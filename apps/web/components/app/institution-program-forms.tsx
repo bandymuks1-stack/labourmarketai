@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
+
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
 
 import {
   createCohortAction,
@@ -144,7 +146,7 @@ export function EditProgramForm({
   const [state, action, pending] = useActionState(updateProgramAction, IDLE);
   return (
     <details className="rounded-md border border-ink-600 p-2" data-testid={`edit-program-${program.id}`}>
-      <summary className="cursor-pointer text-xs text-text-secondary">{labels.editProgram}</summary>
+      <summary className="min-h-11 cursor-pointer content-center text-xs text-text-secondary">{labels.editProgram}</summary>
       <form action={action} className="mt-2 flex flex-col gap-2">
         <input type="hidden" name="programId" value={program.id} readOnly />
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
@@ -266,24 +268,45 @@ export function AssignLearnerForm({
   );
 }
 
+/**
+ * Takes a learner out of a group. Named after the member (every chip used to
+ * carry the same bare "remove"), 44 px, and behind the ONE inline
+ * confirmation, because a misplaced tap on a phone ended a membership.
+ */
 export function RemoveMemberButton({
   cohortId,
   profileId,
+  removeName,
+  removeQuestion,
   labels,
 }: {
   readonly cohortId: string;
   readonly profileId: string;
+  /** "Remove {name}" — the control's accessible name. */
+  readonly removeName: string;
+  /** "Remove {name} from this group?" — the confirm step's question. */
+  readonly removeQuestion: string;
   readonly labels: ProgramFormLabels;
 }) {
   const [, action, pending] = useActionState(setCohortMemberAction, IDLE);
+  const formRef = useRef<HTMLFormElement | null>(null);
   return (
-    <form action={action}>
+    <form ref={formRef} action={action} className="inline-flex">
       <input type="hidden" name="cohortId" value={cohortId} readOnly />
       <input type="hidden" name="profileId" value={profileId} readOnly />
       <input type="hidden" name="status" value="left" readOnly />
-      <button type="submit" disabled={pending} className="text-xs text-text-muted hover:text-text-secondary hover:underline">
-        {labels.remove}
-      </button>
+      <InlineConfirm
+        label={labels.remove}
+        ariaLabel={removeName}
+        question={removeQuestion}
+        confirmLabel={labels.remove}
+        cancelLabel={labels.cancel}
+        onConfirm={() => formRef.current?.requestSubmit()}
+        disabled={pending}
+        touch
+        className="inline-flex min-h-11 min-w-11 items-center justify-center text-xs text-text-muted hover:text-text-secondary hover:underline"
+        testId={`cohort-member-remove-${cohortId}-${profileId}`}
+      />
     </form>
   );
 }
@@ -307,7 +330,7 @@ export function JoinRequestsToggle({
       <button
         type="submit"
         disabled={pending}
-        className="text-xs text-brand-blue hover:underline disabled:opacity-60"
+        className="inline-flex min-h-11 items-center text-xs text-brand-blue hover:underline disabled:opacity-60"
         data-testid={`cohort-join-toggle-submit-${cohortId}`}
       >
         {pending ? labels.saving : open ? labels.closeRequests : labels.openRequests}
@@ -363,7 +386,7 @@ export function DecideJoinRequest({
               e.preventDefault();
               setConfirming(false);
             }}
-            className="text-xs text-text-muted hover:text-text-secondary hover:underline disabled:opacity-60"
+            className="inline-flex min-h-11 items-center text-xs text-text-muted hover:text-text-secondary hover:underline disabled:opacity-60"
           >
             {labels.cancel}
           </button>
@@ -389,7 +412,7 @@ export function DecideJoinRequest({
             name="decision"
             value="decline"
             disabled={pending}
-            className="text-xs text-text-muted hover:text-text-secondary hover:underline disabled:opacity-60"
+            className="inline-flex min-h-11 items-center text-xs text-text-muted hover:text-text-secondary hover:underline disabled:opacity-60"
             data-testid={`cohort-join-decline-${cohortId}-${profileId}`}
           >
             {labels.decline}

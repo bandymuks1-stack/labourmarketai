@@ -208,7 +208,7 @@ function NodeLink({
         </span>
       </span>
       <span className={cn("flex min-w-0 flex-col", row ? "items-start" : "items-center")}>
-        <span className="font-mono text-[0.625rem] uppercase tracking-label text-text-secondary">{node.label}</span>
+        <span className="font-mono text-meta uppercase tracking-label text-text-secondary">{node.label}</span>
         <span
           className={cn(
             "text-sm [overflow-wrap:anywhere]",

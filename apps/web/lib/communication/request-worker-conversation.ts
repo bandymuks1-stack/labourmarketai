@@ -22,6 +22,7 @@ import {
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { refuseStaleWorkspace } from "@/lib/company/stale-workspace";
+import { interestGateForEmployerAction } from "@/lib/opportunities/need-interest";
 
 /**
  * Step 4A — company → worker "request to communicate" from the scouting surface.
@@ -32,7 +33,9 @@ import { refuseStaleWorkspace } from "@/lib/company/stale-workspace";
  *   1. the caller OWNS the demand (customer_requests.profile_id = auth.uid());
  *   2. the worker is on the caller's SHORTLIST for that demand (demand_shortlist,
  *      owner-scoped) and not marked not_fit;
- *   3. the worker is CONTACTABLE (canStartCommunicationOrBooking — Step 3A rule 6).
+ *   3. the worker is CONTACTABLE (canStartCommunicationOrBooking — Step 3A rule 6);
+ *   4. the worker has not WITHDRAWN from this demand, re-read now — an
+ *      unreadable answer refuses (lib/opportunities/need-interest).
  *
  * On success it reuses the existing 0021 communication backend
  * (getOrCreateDirectConversation: dedupes, no new table/policy) to open an
@@ -60,6 +63,10 @@ export type RequestWorkerConversationResult =
         | "worker_unavailable"
         | "needs_migration"
         | "rate_limited"
+        // The worker withdrew from THIS need (candidateActionability rule 3).
+        | "worker_withdrew"
+        // Their raised hand could not be read: nothing was opened.
+        | "interest_unreadable"
         | "error";
     };
 
@@ -166,6 +173,13 @@ export async function requestWorkerConversationAction(input: {
 
   const decision = evaluateCommunicationRequest({ ownsDemand, shortlisted, canContact });
   if (decision !== "allowed") return { ok: false, reason: decision };
+
+  // 4) The worker's own withdrawal from THIS need outranks every employer
+  //    gate above, and a page may be stale or skipped. Re-read here; an
+  //    unread hand fails closed (decision 0022). No row is not a refusal.
+  const interest = await interestGateForEmployerAction(supabase, requestId, workerId);
+  if (interest === "withdrawn") return { ok: false, reason: "worker_withdrew" };
+  if (interest === "unreadable") return { ok: false, reason: "interest_unreadable" };
 
   // A found worker's profile id only through the shortlist/interest door of THIS demand.
   const workerProfileId =

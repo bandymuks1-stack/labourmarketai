@@ -56,6 +56,8 @@ vi.mock("@/components/app/mark-bookings-seen", () => ({
 vi.mock("@/components/app/home/home-retry", () => ({ HomeRetry: () => null }));
 vi.mock("@/components/ui/premium-action-card", () => ({ PremiumActionDeck: () => null }));
 vi.mock("@/components/app/collaboration-checks-note", () => ({ CollaborationChecksNote: () => null }));
+// The agency-candidacy notice (#3651) reads its own data; this guard is about booking controls.
+vi.mock("@/components/app/my-offer-candidacies", () => ({ MyOfferCandidacies: () => null }));
 
 /**
  * Booking lifecycle guard (quality-train PR C).

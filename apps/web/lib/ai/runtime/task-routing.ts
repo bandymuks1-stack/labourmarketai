@@ -635,7 +635,13 @@ export type RouteBlockReason =
    * neither counted as a run nor summed into the month's spend.
    */
   | "daily_run_budget"
-  | "org_daily_run_cap";
+  | "org_daily_run_cap"
+  /**
+   * The person's own monthly AI allowance (OI-197,
+   * lib/billing/person-ai-allowance-core.ts) refused the run before dispatch.
+   * Same reason as above: the ledger row lands as `rejected`.
+   */
+  | "person_monthly_allowance";
 
 export interface TaskRouteDecision {
   readonly taskType: AiTaskType;

@@ -389,13 +389,17 @@ export const DOMAIN_ACTION_CAPABILITIES: readonly CapabilityDescriptor[] = [
 
   // ── MARKETPLACE: service offerings ────────────────────────────────────────
   read("service_offering.list_own", "My service offerings", "The caller's own service offerings in every status (draft, active, paused).", none, async () => (await offeringsMod()).listOwnServiceOfferings()),
-  read("service_offering.discover", "Discover services", "Active service offerings other providers publish, optionally in one country.", z.object({ country: country.optional() }).strict(), async ({ country: c }) =>
+  read("service_offering.discover", "Discover services", "Active service offerings other providers publish (services, including subcontracting services), optionally in one country. A need for workers or a subcontractor is not here: it is published with demand_create_draft.", z.object({ country: country.optional() }).strict(), async ({ country: c }) =>
     (await requestsMod()).listDiscoverableOfferings(c ? { country: c.toUpperCase() } : undefined),
   ),
   oneStep({
     id: "service_offering.create",
     title: "Create a service offering (draft)",
-    description: "Creates a service offering as a DRAFT (not visible to anyone until published with service_offering_status_set_draft/confirm).",
+    description:
+      "Creates a service offering as a DRAFT (not visible to anyone until published with service_offering_status_set_draft/confirm). " +
+      "This is where an organization OFFERS a service, including subcontracting services. Not for needs: looking for workers " +
+      "or for a subcontractor is demand_create_draft with intent hire_workers; offering the organization's own people or " +
+      "teams as workforce is demand_create_draft with intent partner.",
     inputSchema: serviceOffering,
     run: async (input) => (await offeringsMod()).createServiceOffering(input),
   }),

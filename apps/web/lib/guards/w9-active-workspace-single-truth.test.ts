@@ -78,7 +78,9 @@ describe("W9 — the layout has ONE source for the active organization", () => {
     // the dispatcher's, the journal's, the work-log's — cannot come back.
     const resolver = code("lib/company/active-organization.ts");
     expect(resolver).toMatch(
-      /export const getWorkspaceContext = cache\(async function getWorkspaceContext\(\): Promise<WorkspaceContext>/,
+      // The read-only action scope (lib/supabase/request-scope.ts) wraps the
+      // SAME parameterless resolver; it adds no parameter.
+      /export const getWorkspaceContext = cache\(readOnlyScoped\("workspace-context", async function getWorkspaceContext\(\): Promise<WorkspaceContext>/,
     );
     for (const rel of [
       "app/[locale]/dashboard/page.tsx",

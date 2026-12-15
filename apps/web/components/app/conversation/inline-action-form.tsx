@@ -46,6 +46,9 @@ const REFUSAL_KEYS: Readonly<Record<string, string>> = {
   workspace_changed: "conversation.forms.ui.errorStale",
   // A place was given without a country the server can resolve.
   country_required: "conversation.forms.ui.errorCountryRequired",
+  // An offer (partner) carrying a demand-only field — the direction is the
+  // person's to restate, never guessed (OI-194). Nothing was created.
+  intent_direction_conflict: "conversation.forms.ui.errorIntentDirectionConflict",
 };
 function refusalMessageKey(code: string): string | null {
   return Object.prototype.hasOwnProperty.call(REFUSAL_KEYS, code) ? REFUSAL_KEYS[code] : null;
@@ -190,11 +193,13 @@ export function InlineActionForm({
                     ? t("conversation.forms.ui.errorOpenNeedLimitUpgrade")
                     : res.code === "over_open_need_limit_individual"
                       ? t("conversation.forms.ui.errorOpenNeedLimitIndividual")
+                      : res.code === "over_plan_cap"
+                        ? t("planCaps.generic")
                       : res.code === "country_required"
                         ? t("auth.dashboard.wow.demand.form.countryRequired")
                       : t(refusalMessageKey(res.code) ?? "conversation.forms.ui.errorGeneric");
         // The free-plan limit has a way forward: the organization's plan.
-        setPhase({ kind: "error", message, planLink: res.code === "over_open_need_limit_upgrade" });
+        setPhase({ kind: "error", message, planLink: res.code === "over_open_need_limit_upgrade" || res.code === "over_plan_cap" });
       }
     });
   }

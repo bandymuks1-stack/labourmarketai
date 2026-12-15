@@ -180,7 +180,7 @@ describe("the shared authenticated category navigation", () => {
     expect(await partners()).toContain('href="/lt/dashboard/company/education"');
     expect(await partners()).not.toContain('data-card-id="invite-learner"');
     admission.mockResolvedValue({ ...ordinary, education: true, canOpenEducation: true, invitationOrganizationId: "current-org" });
-    expect(await partners()).toContain('href="/lt/dashboard/network?invite=1&amp;type=join_organization&amp;org=current-org&amp;relationship=student"');
+    expect(await partners()).toContain('href="/lt/dashboard/network?invite=1&amp;type=join_organization&amp;relationship=student&amp;org=current-org"');
     admission.mockResolvedValue({ ...ordinary, opensCompanySpace: false, education: true, operatesAgency: true, invitationOrganizationId: "stale" });
     expect(await partners()).not.toContain('data-card-id="invite-learner"');
     expect(await agency()).not.toContain('data-card-id="agency-roster"');
@@ -191,7 +191,7 @@ describe("the shared authenticated category navigation", () => {
     const html = await markup(await SignedInGoalNavigation({ selectedGoal: "work", requestedGroup: "2" }));
     expect(html).toContain('data-rail-part="groups"');
     expect(html).toMatch(/aria-label="1–8, siteNav.links.jobs[^"]*"/);
-    expect(html).toMatch(/aria-label="9–14, todayScreen.home.stations.profile[^"]*"/);
+    expect(html).toMatch(/aria-label="9–15, conversation.results.experiences.title[^"]*"/);
     expect(html).toContain('data-rail-part="range">1–8</span>');
     expect(html).toMatch(/aria-label="[^"]*quickNav.capabilities[^"]*quickNav.background[^"]*"/);
     expect(html).toMatch(/aria-current="page"[^>]*href="\/lt\/dashboard\?category=work&amp;group=2"/);

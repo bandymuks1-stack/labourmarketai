@@ -158,7 +158,10 @@ describe("Calendar and Timesheets load only the selected view", () => {
   it("shows the Timesheets card with a validated return context without loading timesheets or schedules", async () => {
     const html = await renderPlanning({ ...origin, ts: "unknown" });
     expect(html).toContain('data-testid="planning-views"');
+    // The calendar spans every organization unless its URL named one, so an
+    // unscoped calendar's links stay unscoped (PR #4014 round 11).
     expect(html).toContain('href="/dashboard/planning?section=timesheets&amp;view=agenda&amp;date=2026-11-26&amp;source=journal"');
+    expect(html).not.toContain("org=org-b");
     expect(html).not.toContain('data-testid="timesheets-section"');
     expect(reads.calendar).toHaveBeenCalledOnce();
     expect(reads.workload).toHaveBeenCalledOnce();
@@ -181,6 +184,7 @@ describe("Calendar and Timesheets load only the selected view", () => {
       expect(html).toContain('data-testid="timesheets-section"');
       expect(html).toContain('data-testid="planning-timesheets-back"');
       expect(html).toContain('href="/dashboard/planning?view=agenda&amp;date=2026-11-26&amp;source=journal"');
+      expect(html).not.toContain("org=org-b");
       expect(html).toContain('name="calendarOrigin" value="view=agenda&amp;date=2026-11-26&amp;source=journal"');
       expect(html.match(/id="timesheets"/g)).toHaveLength(1);
       expect(html).not.toContain('data-testid="planning-views"');
@@ -199,5 +203,14 @@ describe("Calendar and Timesheets load only the selected view", () => {
     expect(html).toContain('href="/dashboard/planning"');
     expect(html).not.toContain('name="calendarOrigin"');
     expect(html).not.toContain("elsewhere.example");
+  });
+});
+
+describe("a personal render binds nothing (PR #4014 round 8)", () => {
+  it("keeps the calendar's own links bare in the personal workspace", async () => {
+    state.activeWorkspaceId = "personal";
+    const html = await renderPlanning({ section: "timesheets" });
+    expect(html).toContain('href="/dashboard/planning"');
+    expect(html).not.toContain("org=");
   });
 });

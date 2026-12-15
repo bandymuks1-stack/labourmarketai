@@ -85,6 +85,10 @@ export type CompanyPersonLoad =
       readonly signals: PersonCompetencySignalsRead;
       /** Set by `loadCompanyPerson` (the web door); absent from the bare read. */
       readonly profile?: HistoricalPersonProfile;
+      /** Set by `loadCompanyPerson`: true when read through a history READ
+       *  grant (not a governed workspace) — such a card is never the active
+       *  workspace's and is not compared with it. */
+      readonly readOnly?: boolean;
     }
   | { readonly kind: "not-found" }
   | { readonly kind: "hidden" }
@@ -226,6 +230,7 @@ export async function loadCompanyPerson(
   });
   return {
     ...base,
+    readOnly: org.readOnly,
     profile: {
       intelligence,
       cvHistory: intelligence?.organizationContextRecords

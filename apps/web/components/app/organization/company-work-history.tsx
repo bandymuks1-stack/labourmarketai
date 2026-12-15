@@ -73,10 +73,13 @@ export function span(first: string | null, last: string | null, locale: string):
 export async function CompanyWorkHistory({
   locale,
   organizationId = null,
+  workspaceNotice = true,
 }: {
   locale: string;
   /** `?org=` — an organization the caller belongs to, opened by name. */
   organizationId?: string | null;
+  /** False when the page already shows the one workspace notice above (round 9). */
+  workspaceNotice?: boolean;
 }) {
   const load = await loadHistory(locale, organizationId);
   if (load.kind === "hidden") return null;
@@ -151,7 +154,7 @@ export async function CompanyWorkHistory({
 
       {/* Opened for a named organization that is not the active workspace:
           the people / projects doors read the ACTIVE one, so offer the switch. */}
-      {organizationId ? <WorkspaceNotice organizationId={load.organizationId} name={organizationName} /> : null}
+      {organizationId && workspaceNotice ? <WorkspaceNotice organizationId={load.organizationId} name={organizationName} /> : null}
 
       <BusinessHistoryOverview
         business={load.business}
@@ -177,7 +180,9 @@ export async function CompanyWorkHistory({
       <ul id="company-work-history-places" className="grid grid-cols-1 scroll-mt-20 gap-3 md:grid-cols-2" data-testid="company-work-history-places">
         {placed.map((p) => (
           <li key={p.key} className="min-w-0">
-            <PlaceTile p={p} t={t} locale={locale} maxHours={maxHours} organizationId={organizationId} />
+            {/* Bound to the organization this read RESOLVED (round 12): a page
+                opened without `org` still rendered one organization's places. */}
+            <PlaceTile p={p} t={t} locale={locale} maxHours={maxHours} organizationId={load.organizationId} />
           </li>
         ))}
       </ul>
@@ -570,7 +575,7 @@ export async function CompanyPlaceHistory({
                     that cannot open. */}
                 {load.ownPeople[pp.id] && cardsOpen ? (
                   <Link
-                    href={`/dashboard/company/people/${pp.id}${organizationId ? `?org=${encodeURIComponent(organizationId)}` : ""}` as "/dashboard"}
+                    href={`/dashboard/company/people/${pp.id}?org=${encodeURIComponent(load.organizationId)}` as "/dashboard"}
                     data-testid="company-place-person-history-link"
                     data-linked={load.linkedWorkers[pp.id] ? "confirmed" : "no"}
                   >

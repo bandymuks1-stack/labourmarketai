@@ -20,7 +20,11 @@
  *   (f) the gate lists exact paths: a non-ASCII path under .github/ is caught,
  *       `**` crosses a newline and a path with a control character is refused;
  *   (g) the owner approves one exact head SHA by login (unedited comment
- *       `owner-approve <sha>`); any new head needs a new approval.
+ *       `owner-approve <sha>` with no App provenance); any new head needs a
+ *       new approval, and a GitHub review never approves;
+ *   (h) a PR that removes, disables or limits an existing function states the
+ *       functional state before and after; PRs opened before the rule reached
+ *       the base branch are not blocked (§1.15.3).
  *
  * This guard is itself a protected mechanism. STRENGTHENED, never disabled.
  */
@@ -35,7 +39,14 @@ import {
   PRINCIPLE_IDS,
   PROTECTED_LIST_FILE,
   OWNER_APPROVE_COMMAND,
+  OWNER_USER_ID,
+  CAPABILITY_REGISTER_FILE,
+  FUNCTIONAL_STATE_RULE,
+  PLAN_CATALOGUE_FILE,
   evaluateProtectedChange,
+  functionalStateBinds,
+  functionalStateProblems,
+  functionalStateSignals,
   matchesPattern,
   ownerApproval,
   parsePrinciplesSection,
@@ -117,6 +128,28 @@ describe("(a) CODEOWNERS covers exactly the protected list", () => {
   it("CODEOWNERS has no rule the list does not know (no drift either way)", () => {
     const listed = new Set(LIST.paths.map((e) => e.pattern));
     for (const r of codeownersRules()) expect(listed.has(r.pattern), r.pattern).toBe(true);
+  });
+
+  it("auth, roles, access rights and the foundational architecture stay owner-reviewed (owner 2026-12-09)", () => {
+    const rules = codeownersRules().map((r) => r.pattern);
+    for (const p of [
+      "apps/web/lib/product-gate/**",
+      "apps/web/lib/auth/active-role-core*",
+      "apps/web/lib/config/roles.ts",
+      "apps/web/lib/cv-export/**",
+      "apps/web/lib/skills/potential-skills*",
+      "apps/web/lib/journal/hours-ledger*",
+      "apps/web/lib/journal/professional-experience*",
+    ]) {
+      expect(LIST.paths.some((e) => e.pattern === p), p).toBe(true);
+      expect(rules, p).toContain(p);
+    }
+  });
+
+  it("SQL and the architecture decisions are owner-only (mechanism tier)", () => {
+    for (const p of ["supabase/migrations/**", "docs/OWNER_TARGET_ARCHITECTURE_V1.md", "docs/PLATFORM_DOCTRINE.md", "docs/DECISIONS/**"]) {
+      expect(LIST.paths.find((e) => e.pattern === p)?.tier, p).toBe("mechanism");
+    }
   });
 
   it("every protected pattern matches at least one real file", () => {
@@ -282,6 +315,8 @@ describe("(d) the protection protects itself", () => {
     ".github/workflows/quality.yml",
     ".github/workflows/migration-safety.yml",
     ".github/workflows/deploy-vps.yml",
+    ".github/workflows/architecture-status.yml",
+    ".github/workflows/wip-executor.yml",
     "CLAUDE.md",
     "AGENTS.md",
     "docs/AGENT_CHANGE_RULES.md",
@@ -322,7 +357,13 @@ describe("(d) the protection protects itself", () => {
   it("with the owner's approval AND the section it passes; the approval alone does not", () => {
     const changed = [".github/workflows/quality.yml"];
     const sha = "a".repeat(40);
-    const comments = [{ user: { login: LIST.owner.slice(1) }, body: `owner-approve ${sha}`, created_at: "t", updated_at: "t" }];
+    const comments = [{
+      user: { id: OWNER_USER_ID, login: LIST.owner.slice(1), type: "User" },
+      performed_via_github_app: null,
+      body: `owner-approve ${sha}`,
+      created_at: "t",
+      updated_at: "t",
+    }];
     const both = evaluateProtectedChange({ changedFiles: changed, baseList: LIST, headList: LIST, body: FILLED_BODY, headSha: sha, comments });
     expect(both.pass).toBe(true);
     const approvalOnly = evaluateProtectedChange({ changedFiles: changed, baseList: LIST, headList: LIST, body: "", headSha: sha, comments });
@@ -388,13 +429,25 @@ describe("(d) the protection protects itself", () => {
     expect(wf).toMatch(/issues\/\$\{PR_NUMBER\}\/comments/);
     expect(wf).toContain("PR_JSON_FILE:");
     expect(wf).toContain("PR_COMMENTS_FILE:");
+    // A GitHub review is never an approval, so the gate never reads reviews.
+    expect(wf).not.toMatch(/\/reviews/);
+    expect(wf).not.toContain("PR_REVIEWS");
     // The push-time heuristics are gone: the SHA is the binding.
     expect(wf).not.toMatch(/HEAD_FIRST_RUN_AT|HEAD_COMMIT_DATE|actions\/runs/);
     expect(wf).toContain("owner-approve <full 40-character head sha>");
     const gate = read(".github/scripts/product-gate.mjs");
     expect(gate).toContain('process.env.GITHUB_ACTIONS === "true"');
     expect(gate).toContain('"rev-parse", "--verify"');
-    expect(gate).toContain("headSha,\n    comments,");
+    expect(gate).toContain("headSha,\n    comments,\n  });");
+    expect(gate).not.toContain("PR_REVIEWS");
+  });
+
+  it("neither the verifier nor the status writer reads reviews into the evidence", () => {
+    const verify = read(".github/workflows/architecture-protection.yml");
+    const publish = read(".github/workflows/architecture-status.yml");
+    for (const source of [verify, publish]) expect(source).not.toMatch(/\/reviews\?per_page/);
+    expect(verify).toContain(`jq -cS -s '[.[0].body, .[1]]' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/pr-comments.json"`);
+    expect(publish).toContain(`jq -cS -s '[.[0].body, .[1]]'`);
   });
 
   it("isolates status writes and requires the same evidence in the current run attempt", () => {
@@ -425,6 +478,55 @@ describe("(d) the protection protects itself", () => {
     expect(writer).toContain("context=architecture-protection/head");
   });
 
+  it("the WIP executor is inert until configured, serialized, and writes only through the App token", () => {
+    const wf = read(".github/workflows/wip-executor.yml");
+    const triggers = /^on:\n((?:[ \t]+.*\n)+)/m.exec(wf)?.[1] ?? "";
+    expect(triggers.split("\n").filter((l) => /^  [a-z_]+:/.test(l)).map((l) => l.trim())).toEqual(["workflow_dispatch:"]);
+    expect(wf).toContain("environment: wip-executor");
+    expect(wf).toMatch(/concurrency:\n\s+group: wip-register-writer\n\s+cancel-in-progress: false/);
+    const perms = /^permissions:\n((?:[ \t]+.*\n)+)/m.exec(wf)?.[1] ?? "";
+    expect(perms.trim().split("\n").map((l) => l.trim()).sort()).toEqual(["contents: read", "issues: read", "pull-requests: read"]);
+    expect(wf).toContain("GH_TOKEN: ${{ github.token }}");
+    expect(wf).toContain("WIP_WRITE_TOKEN: ${{ steps.app-token.outputs.token }}");
+    expect(wf.match(/^ +permission-[\w-]+: .+$/gm)?.map((l) => l.trim())).toEqual(["permission-issues: write"]);
+    expect(wf).toMatch(/uses: actions\/create-github-app-token@[0-9a-f]{40} #/);
+    for (const u of wf.match(/uses: \S+/g) ?? []) expect(u, u).toMatch(/@[0-9a-f]{40}$/);
+    expect(wf).toContain("vars.WIP_EXECUTOR_APP_ID");
+    expect(wf).toContain("secrets.WIP_EXECUTOR_APP_KEY");
+    expect(wf).toContain("secrets.WIP_REGISTER_SIGNING_KEY");
+    expect(wf).toContain("persist-credentials: false");
+    expect(wf).toContain("if: github.ref == 'refs/heads/main'");
+    // Inputs reach the script through env only, never interpolated into a shell line.
+    for (const line of wf.split("\n").filter((l) => l.includes("${{ inputs."))) {
+      expect(line, line).toMatch(/^\s+INPUT_[A-Z_]+: \$\{\{ inputs\.[a-z_]+ \}\}$/);
+    }
+    expect(wf).toContain("options: [reserve, activate, pause, finish, transfer, bind, bootstrap]");
+    expect(wf).toContain("INPUT_TO_SESSION: ${{ inputs.to_session }}");
+    expect(wf).toContain("INPUT_BINDING: ${{ inputs.binding }}");
+    // The executor stays disabled in the live list until an owner-approved
+    // change enables it with the App's own register comment and a separate
+    // dispatcher identity: no comment id, no dispatcher, explicitly disabled.
+    const executorEntry = (LIST as { wipExecutor?: { enabled?: unknown; dispatchers?: unknown } }).wipExecutor;
+    expect(executorEntry?.enabled).toBe(false);
+    expect(executorEntry).not.toHaveProperty("commentId");
+    expect(executorEntry?.dispatchers).toEqual([]);
+    const script = read(".github/scripts/wip-executor.mjs");
+    expect(script).toContain('from "./work-in-progress.mjs"');
+    expect(script).toContain("dispatchSession(config, dispatch.event, dispatch.env)");
+    expect(script).toContain("evaluateOpeningBinding({ snapshot, pull, opening })");
+    expect(script).toContain("transferDestination: destination.session");
+    expect(script).toContain("evaluateClaimTransition({ snapshot, request, actor: { session } })");
+    // It edits the one configured comment. Its only POST is the one-time
+    // bootstrap: exactly one literal, the #3265 comments endpoint, used once.
+    expect(script.match(/"POST"/g)).toHaveLength(1);
+    expect(script).toContain('export const BOOTSTRAP_POST = Object.freeze(["api", "--method", "POST", "repos/bandymuks1-stack/labourmarketai/issues/3265/comments", "--input", "-"]);');
+    expect(script.match(/BOOTSTRAP_POST/g)).toHaveLength(5);
+    expect(script).toContain("gh([...BOOTSTRAP_POST], JSON.stringify({ body: BOOTSTRAP_PENDING }))");
+    expect(script).toContain('executorConfig(list, { bootstrap: true })');
+    const res = spawnSync(process.execPath, ["--test", ".github/scripts/wip-executor.test.mjs"], { cwd: repoRoot, encoding: "utf8" });
+    expect(res.status, res.stdout + res.stderr).toBe(0);
+  });
+
   it("the gate entry wires the protected-paths mode and its self-tests", () => {
     const gate = read(".github/scripts/product-gate.mjs");
     expect(gate).toContain('process.argv.includes("--protected-paths")');
@@ -440,6 +542,8 @@ describe("(d) the protection protects itself", () => {
       "owner_approve_other_sha_refused",
       "owner_approve_other_login_refused",
       "owner_approve_edited_refused",
+      "owner_review_never_approves",
+      "owner_approve_app_provenance_refused",
     ]) {
       expect(gate).toContain(`["${c}"`);
     }
@@ -586,7 +690,8 @@ describe("(g) the owner approves one exact head SHA, by login, with an unedited 
   const at = "2026-12-05T12:00:00Z";
   const comment = (body: string, login = OWNER, updated = at): PrIssueComment => ({
     id: 1,
-    user: { login, type: "User" },
+    user: { id: OWNER_USER_ID, login, type: "User" },
+    performed_via_github_app: null,
     body,
     created_at: at,
     updated_at: updated,
@@ -609,6 +714,48 @@ describe("(g) the owner approves one exact head SHA, by login, with an unedited 
     expect(v.pass).toBe(true);
     // Login comparison is case-insensitive; surrounding whitespace is ignored.
     expect(mechanismChange(SHA, [comment(`  owner-approve ${SHA.toUpperCase()}\n`, OWNER.toUpperCase())]).pass).toBe(true);
+  });
+
+  it("requires a direct User comment from the pinned account including explicit provenance", () => {
+    expect(OWNER_USER_ID).toBe(265228753);
+    const direct = comment(`owner-approve ${SHA}`);
+    const user = { id: OWNER_USER_ID, login: OWNER, type: "User" };
+    const invalid: PrIssueComment[] = [
+      { ...direct, user: { ...user, type: "Bot" } },
+      { ...direct, user: { ...user, id: 1 } },
+      { ...direct, user: { login: OWNER, type: "User" } },
+      { ...direct, user: { login: OWNER, id: OWNER_USER_ID } },
+      { ...direct, performed_via_github_app: { id: 123 } },
+      { ...direct, performed_via_github_app: true },
+      { user, body: direct.body, created_at: at, updated_at: at },
+    ];
+    for (const candidate of invalid) expect(mechanismChange(SHA, [candidate]).pass).toBe(false);
+    expect(evaluateProtectedChange({
+      changedFiles: [PROTECTED_LIST_FILE],
+      baseList: null, headList: LIST, body: FILLED_BODY, headSha: SHA, comments: [direct],
+    }).pass).toBe(false);
+  });
+
+  it("preserves identity evidence across verification and final publication, even for missing App metadata", () => {
+    const verify = read(".github/workflows/architecture-protection.yml");
+    const publish = read(".github/workflows/architecture-status.yml");
+    const projection = (source: string) => source.match(/--jq '(\.\[\] \| \{id, user: [^']+)'/)?.[1];
+    const fields = projection(verify);
+    expect(fields).toContain("id: .user.id, login: .user.login, type: .user.type");
+    expect(fields).toContain('if has("performed_via_github_app") and .performed_via_github_app == null then null else true end');
+    expect(projection(publish)).toBe(fields);
+    expect(verify).toContain(`github.event.comment.user.id == ${OWNER_USER_ID}`);
+    expect(publish).toContain(`.comment.user.type == "User" and .comment.user.id == ${OWNER_USER_ID}`);
+    expect(publish).toContain(".comment.user.id == .repository.owner.id");
+    expect(publish).toContain(".comment.user.login == .repository.owner.login");
+  });
+
+  it("an owner-comment edit whose earlier text GitHub did not send revokes the status (fail closed)", () => {
+    const publish = read(".github/workflows/architecture-status.yml");
+    // Without `.changes.body.from` the edit cannot be proven harmless; only a
+    // proven non-approval edit may skip revocation.
+    expect(publish).toContain('(.action == "edited" and ((.changes.body.from | type) != "string")) or');
+    expect(publish).toMatch(/\(\[\.comment\.body, \.changes\.body\.from\] \|\s+any\(\.\[\] \| strings; test\("\^\[\[:space:\]\]\*owner-\(approve\|wip-incident\)\[\[:space:\]\]"\)\)\)/);
   });
 
   it("the approval does not replace the Foundational principles section", () => {
@@ -665,5 +812,123 @@ describe("(g) the owner approves one exact head SHA, by login, with an unedited 
       comments: [comment(`owner-approve ${SHA}`, "agent-account")],
     });
     expect(v.pass).toBe(false);
+  });
+
+  // A GitHub review is never owner approval: reviews carry no App provenance,
+  // so an App holding the owner's user token could submit one (review of #3801).
+  it("a review is not approval, whatever its state, identity or commit", () => {
+    const review = { id: 7, user: { id: OWNER_USER_ID, login: OWNER, type: "User" },
+      state: "APPROVED", commit_id: SHA, submitted_at: at };
+    const input = {
+      changedFiles: [".github/workflows/quality.yml"], baseList: LIST, headList: LIST,
+      body: FILLED_BODY, headSha: SHA, comments: [] as PrIssueComment[], reviews: [review],
+    };
+    const v = evaluateProtectedChange(input as Parameters<typeof evaluateProtectedChange>[0]);
+    expect(v.ownerApproved).toBe(false);
+    expect(v.pass).toBe(false);
+    expect(v.problems.join()).toMatch(/no "owner-approve [0-9a-f]{40}" comment/);
+    expect(ownerApproval({ owner: LIST.owner, headSha: SHA, comments: [], reviews: [review] } as Parameters<typeof ownerApproval>[0]).approved).toBe(false);
+    // The comment path is unchanged.
+    expect(evaluateProtectedChange({ ...input, comments: [comment(`owner-approve ${SHA}`)] } as Parameters<typeof evaluateProtectedChange>[0]).pass).toBe(true);
+  });
+});
+
+// ── (h) functional state, owner directive 2026-12-10 (§1.15.3) ─────────────
+
+describe("(h) removing, disabling or limiting a function needs the functional state", () => {
+  const STATE = (before: string, after: string, limit: string) =>
+    `## Functional state (§1.15.3)\n\n- Before: ${before}\n- After: ${after}\n- Temporary limit: ${limit}\n\n## Class\nGREEN\n`;
+  const OK = STATE("visitors open the page /x", "the page moved to /y, /x redirects", "none");
+  const page = "apps/web/app/[locale]/x/page.tsx";
+
+  it("sees a removed route, but not a move that keeps the URL", () => {
+    expect(functionalStateSignals({ deleted: [page, "apps/web/app/api/x/route.ts"] })).toHaveLength(2);
+    expect(functionalStateSignals({ deleted: [page], added: ["apps/web/app/[locale]/(g)/x/page.tsx"] })).toEqual([]);
+    expect(functionalStateSignals({ deleted: ["apps/web/lib/x.ts", "docs/x.md"] })).toEqual([]);
+  });
+
+  it("sees a capability lowered or removed in the LIVE register, but not one raised", () => {
+    const now = read(CAPABILITY_REGISTER_FILE);
+    const lowered = now.replace('status: "BUILT_AND_USABLE"', 'status: "BLOCKED"');
+    expect(functionalStateSignals({ registerBefore: now, registerAfter: now })).toEqual([]);
+    expect(functionalStateSignals({ registerBefore: now, registerAfter: lowered })).toEqual(["capability PER-1: BUILT_AND_USABLE -> BLOCKED"]);
+    expect(functionalStateSignals({ registerBefore: lowered, registerAfter: now })).toEqual([]);
+    expect(functionalStateSignals({ registerBefore: now, registerAfter: now.replace('id: "PER-1"', 'id: "PER-999"') })).toEqual([
+      "capability PER-1: BUILT_AND_USABLE -> removed",
+    ]);
+  });
+
+  it("sees a switch turned off, but not on", () => {
+    const off = "-export const THING_ENABLED = true;\n+export const THING_ENABLED: boolean = false as const;";
+    const on = "-export const THING_ENABLED = false;\n+export const THING_ENABLED = true;";
+    expect(functionalStateSignals({ switchDiff: off })).toEqual(["switch turned off: THING_ENABLED"]);
+    expect(functionalStateSignals({ switchDiff: on })).toEqual([]);
+  });
+
+  it("sees a plan value lowered in the LIVE catalogue, but not raised", () => {
+    const now = read(PLAN_CATALOGUE_FILE);
+    const lowered = now.replace("organization_projects: true", "organization_projects: 1");
+    expect(lowered).not.toBe(now);
+    expect(functionalStateSignals({ plansBefore: now, plansAfter: lowered })).toEqual(["plan value lowered or removed: CATALOGUE_FREE_ORGANIZATION_KEY/organization_projects"]);
+    expect(functionalStateSignals({ plansBefore: lowered, plansAfter: now })).toEqual([]);
+  });
+
+  it("needs Before, After and Temporary limit; the unfilled template does not pass", () => {
+    const s = ["route removed: x"];
+    expect(functionalStateProblems([], "")).toEqual([]);
+    expect(functionalStateProblems(s, "")).toHaveLength(1);
+    expect(functionalStateProblems(s, read(".github/pull_request_template.md"))).toHaveLength(3);
+    expect(functionalStateProblems(s, STATE("", "kept as it was", "none")).join()).toMatch(/"Before"/);
+    expect(functionalStateProblems(s, STATE("worked for everyone", "off", "none")).join()).toMatch(/"After"/);
+    expect(functionalStateProblems(s, STATE("worked for everyone", "worked as before", "yes")).join()).toMatch(/"Temporary limit"/);
+    expect(functionalStateProblems(s, OK)).toEqual([]);
+    expect(functionalStateProblems(s, STATE("worked for everyone", "off for new users", "lifted by the owner after the VAT check"))).toEqual([]);
+  });
+
+  it("does not bind a PR opened before the rule; an unknown date binds", () => {
+    expect(functionalStateBinds({ openedAt: "2026-12-09T00:00:00Z", ruleSince: "2026-12-10T10:00:00+02:00" })).toBe(false);
+    expect(functionalStateBinds({ openedAt: "2026-12-11T00:00:00Z", ruleSince: "2026-12-10T10:00:00+02:00" })).toBe(true);
+    expect(functionalStateBinds({ openedAt: "", ruleSince: "2026-12-10T10:00:00Z" })).toBe(true);
+    expect(functionalStateBinds({ openedAt: "2026-12-09T00:00:00Z", ruleSince: "" })).toBe(true);
+  });
+
+  it("the gate itself blocks a new PR and only warns an older one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lm-functional-state-"));
+    try {
+      const g = (...args: string[]) =>
+        execFileSync("git", args, {
+          cwd: dir,
+          encoding: "utf8",
+          env: { ...process.env, GIT_COMMITTER_DATE: "2026-12-10T12:00:00Z" },
+        });
+      g("init", "-q", "-b", "main");
+      g("config", "user.email", "fixture@example.invalid");
+      g("config", "user.name", "fixture");
+      mkdirSync(join(dir, ".github", "scripts"), { recursive: true });
+      mkdirSync(join(dir, dirname(page)), { recursive: true });
+      writeFileSync(join(dir, PROTECTED_LIST_FILE), JSON.stringify(LIST));
+      writeFileSync(join(dir, ".github/scripts/protected-paths.mjs"), `// ${FUNCTIONAL_STATE_RULE}\n`);
+      writeFileSync(join(dir, page), "export default null;\n");
+      g("add", "-A");
+      g("commit", "-q", "-m", "base");
+      g("checkout", "-q", "-b", "pr");
+      g("rm", "-q", page);
+      g("commit", "-q", "-m", "head");
+      const run = (openedAt: string, body: string) =>
+        spawnSync("node", [join(repoRoot, ".github/scripts/product-gate.mjs"), "--protected-paths"], {
+          cwd: dir,
+          encoding: "utf8",
+          env: { ...process.env, GITHUB_ACTIONS: "", PR_JSON_FILE: "", PR_NUMBER: "1", BASE_SHA: "main", HEAD_REF: "pr", PR_BODY: body, PR_COMMENTS: "[]", PR_CREATED_AT: openedAt },
+        });
+      const older = run("2026-12-09T00:00:00Z", "");
+      expect(older.stdout).toMatch(/::notice::functional state \(PR opened before the rule/);
+      expect(older.status).toBe(0);
+      const newer = run("2026-12-11T00:00:00Z", "");
+      expect(newer.stdout).toMatch(/::error::.*route removed/);
+      expect(newer.status).toBe(1);
+      expect(run("2026-12-11T00:00:00Z", OK).status).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -162,37 +162,50 @@ export const HOURS_CSV_HEADER = [
   "journal_entry_id",
 ] as const;
 
+/** One cell of the hours table: text stays text, an amount stays a number. */
+export type HoursExportCell = string | number;
+
+/**
+ * THE ONE HOURS TABLE. The CSV and the Excel download are two encodings of
+ * these rows, so they cannot disagree: one row per timed line, then the
+ * period's total as its own clearly-labelled row (a sum of the lines above,
+ * nothing more), then how many entries record no duration (SEP-7: real
+ * work, not "0 h").
+ */
+export function hoursExportRows(
+  summary: HoursExportSummary,
+): readonly (readonly HoursExportCell[])[] {
+  const rows: HoursExportCell[][] = summary.rows.map((r) => [
+    r.day,
+    r.dayBasis,
+    r.hours,
+    r.dayUnits,
+    r.work,
+    r.contextTitle,
+    r.organizationName,
+    r.projectTitle,
+    r.derivedFrom,
+    r.metricSource,
+    r.entryId,
+  ]);
+  rows.push(["total", `${summary.start}..${summary.end}`, summary.totalHours, summary.totalDayUnits]);
+  if (summary.untimedEntries > 0) {
+    rows.push(["entries_without_duration", "", "", "", summary.untimedEntries]);
+  }
+  return rows;
+}
+
 export function buildHoursCsv(summary: HoursExportSummary): string {
   const lines: string[] = [HOURS_CSV_HEADER.join(",")];
-  for (const r of summary.rows) {
-    lines.push(
-      [
-        r.day,
-        r.dayBasis,
-        r.hours,
-        r.dayUnits,
-        r.work,
-        r.contextTitle,
-        r.organizationName,
-        r.projectTitle,
-        r.derivedFrom,
-        r.metricSource,
-        r.entryId,
-      ]
-        .map(csvCell)
-        .join(","),
-    );
-  }
-  // The period's totals, as their own clearly-labelled rows — a sum of the
-  // lines above, nothing more.
-  lines.push(["total", `${summary.start}..${summary.end}`, summary.totalHours, summary.totalDayUnits].map(csvCell).join(","));
-  if (summary.untimedEntries > 0) {
-    lines.push(["entries_without_duration", "", "", "", summary.untimedEntries].map(csvCell).join(","));
-  }
+  for (const row of hoursExportRows(summary)) lines.push(row.map(csvCell).join(","));
   // BOM so spreadsheet apps read Lithuanian letters as UTF-8.
   return `﻿${lines.join("\r\n")}\r\n`;
 }
 
 export function hoursCsvFilename(period: HoursExportPeriod, start: string, end: string): string {
   return `work-hours-${period}-${start}_${end}.csv`;
+}
+
+export function hoursXlsxFilename(period: HoursExportPeriod, start: string, end: string): string {
+  return `work-hours-${period}-${start}_${end}.xlsx`;
 }

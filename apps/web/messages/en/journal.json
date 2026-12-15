@@ -451,7 +451,8 @@
       "projectOnCard": "Project: {name}",
       "noProjectOnCard": "No project"
     },
-    "loadFailed": "The review queue could not be loaded. That does not mean there is nothing to review — try again."
+    "loadFailed": "The review queue could not be loaded. That does not mean there is nothing to review — try again.",
+    "mayBeIncomplete": "Too many entries to read at once, so this list may be incomplete."
   },
   "listEmpty": "You don't have any work records yet — your entries will show up here.",
   "listEmptyTitle": "Start building work records",
@@ -865,7 +866,7 @@
     "projectsUnreadable": "Your projects could not be read right now, so nothing was saved. Try again in a moment.",
     "projectAmbiguous": "You are assigned to more than one project. Choose which project these hours belong to before saving (or mark them as not project work).",
     "sessionExpired": "Your session has expired. Please sign in again.",
-    "noWorkerProfile": "Worker profile not found. Open your account settings and enable the worker role.",
+    "noWorkerProfile": "Your personal record could not be opened, so work cannot be recorded right now. Try again later, or write to support if this does not change.",
     "engagementRequired": "Choose the work context (organization or project) this entry belongs to.",
     "projectNotAssignable": "The chosen project is not assigned to you or belongs to another organization. Pick a project from the list.",
     "notesRequired": "Describe what you worked on — the free text is the core of the entry.",
@@ -1210,6 +1211,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# record} other {# records}}",
     "dayEmpty": "{day} — no records",
     "exportHours": "Download hours:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "week",
       "2weeks": "2 weeks",

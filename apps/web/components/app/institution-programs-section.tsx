@@ -97,7 +97,7 @@ export async function InstitutionProgramsSection({
         <SectionHead as="h1" id="institution-programs-title" icon={BookOpen} title={t("title")} />
 
         {read.status === "unavailable" ? (
-          <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-unavailable">{t("unavailable")}</p>
+          <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-programs-unavailable">{t("unavailable")}</p>
         ) : (
           <>
             {/* A link to one group (the brief's door) that this view no longer
@@ -123,31 +123,31 @@ export async function InstitutionProgramsSection({
                 p.cohorts.some((c) => c.members.every((m) => m.status !== "active")),
               );
               return read.membersVisible && waiting > 0 && hasEmptyCohort ? (
-                <p className="text-xs leading-relaxed text-state-warning" data-testid="institution-learners-not-in-cohort">
+                <p className="text-sm leading-relaxed text-state-warning" data-testid="institution-learners-not-in-cohort">
                   {t("unassignedLearners", { count: waiting })}
                 </p>
               ) : null;
             })()}
             {read.programs.length === 0 ? (
-              <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-empty">{t("empty")}</p>
+              <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-programs-empty">{t("empty")}</p>
             ) : pendingOnly && !read.membersVisible ? (
               // `?pending=1` for someone who cannot read the queue (not the
               // institution's own decider): the existing access state, never
               // "nothing is waiting" — the requests are not known (decision 0022).
-              <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-pending-not-for-role">{t("membersNotForRole")}</p>
+              <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-programs-pending-not-for-role">{t("membersNotForRole")}</p>
             ) : shown.length === 0 && read.listMayBeIncomplete ? (
               // The read stopped at its bound: a request may wait in a group past it.
-              <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-pending-incomplete">
+              <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-programs-pending-incomplete">
                 {tRoot("evidenceMedia.import.truncated")}
               </p>
             ) : shown.length === 0 ? (
               // `?pending=1` once every request was answered: said, not widened into the whole list.
-              <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-no-pending">{t("noPendingRequests")}</p>
+              <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-programs-no-pending">{t("noPendingRequests")}</p>
             ) : (
               <>
               {pendingOnly && read.listMayBeIncomplete ? (
                 // Some requests are listed, but the read stopped at its bound: more may wait past it.
-                <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-pending-incomplete">
+                <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-programs-pending-incomplete">
                   {tRoot("evidenceMedia.import.truncated")}
                 </p>
               ) : null}
@@ -236,7 +236,13 @@ export async function InstitutionProgramsSection({
                                     .map((m) => (
                                       <li key={m.profileId} className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-2 py-0.5 text-xs text-text-primary">
                                         {m.label}
-                                        <RemoveMemberButton cohortId={c.id} profileId={m.profileId} labels={labels} />
+                                        <RemoveMemberButton
+                                          cohortId={c.id}
+                                          profileId={m.profileId}
+                                          removeName={t("form.removeMember", { name: m.label })}
+                                          removeQuestion={t("form.removeMemberQuestion", { name: m.label })}
+                                          labels={labels}
+                                        />
                                       </li>
                                     ))}
                                 </ul>
@@ -327,7 +333,7 @@ export async function InstitutionProgramsSection({
                     of nothing is a file that reads as "no programmes". */}
                 <a
                   href={`/${locale}/dashboard/company/institution-report/export?org=${organizationId}`}
-                  className="text-brand-blue hover:underline"
+                  className="inline-flex min-h-11 items-center text-brand-blue hover:underline"
                   data-testid="institution-report-export"
                 >
                   {t("exportReport")} →

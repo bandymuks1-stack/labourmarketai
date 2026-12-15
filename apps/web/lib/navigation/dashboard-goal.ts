@@ -15,9 +15,15 @@ export function dashboardDocumentDirectory(
   search: URLSearchParams,
   headers: Pick<Headers, "get" | "has">,
 ): "menu" | "organization" | null {
-  if (path !== "/dashboard" || search.size !== 1 || headers.has("rsc")) return null;
+  if (path !== "/dashboard" || headers.has("rsc")) return null;
   const dest = headers.get("sec-fetch-dest");
   if (dest ? dest !== "document" : !headers.get("accept")?.includes("text/html")) return null;
+  return dashboardDirectoryFromSearch(search);
+}
+
+/** Initial HTML and hydration must agree on the exact, ungrouped directory. */
+export function dashboardDirectoryFromSearch(search: URLSearchParams): "menu" | "organization" | null {
+  if (search.has("group")) return null;
   const category = selectedDashboardGoalFromSearch(search);
   return category === "organization" || category === "menu" ? category : null;
 }
@@ -42,10 +48,13 @@ export function selectedDashboardGoal(
 }
 
 /** Preserve duplicate values so they receive the same treatment as on the server. */
-export function selectedDashboardGoalFromSearch(search: Pick<URLSearchParams, "getAll" | "size">): DashboardCategory | null {
+export function selectedDashboardGoalFromSearch(search: Pick<URLSearchParams, "getAll" | "forEach">): DashboardCategory | null {
   const categories = search.getAll("category");
   const groups = search.getAll("group");
-  if (categories.length + groups.length !== search.size) return null;
+  // Safari before 17 lacks URLSearchParams.size. Count every entry, including duplicates.
+  let entries = 0;
+  search.forEach(() => { entries += 1; });
+  if (categories.length + groups.length !== entries) return null;
   return selectedDashboardGoal({
     category: categories.length === 1 ? categories[0] : categories,
     group: groups.length <= 1 ? groups[0] : groups,

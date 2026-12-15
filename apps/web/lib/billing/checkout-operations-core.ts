@@ -29,6 +29,7 @@
  */
 
 import type { SubStatus } from "@/lib/billing/webhook-core";
+import { isOneTimePurchaseId } from "@/lib/billing/purchase-kind-core";
 
 /**
  * The open-checkout window. Stripe accepts `expires_at` between 30 minutes and
@@ -141,7 +142,7 @@ export type CheckoutAdmission =
       readonly reason: "subscription_exists";
       readonly localStatus: SubStatus;
       /** Why the refusal stood: provider confirmed, or provider unreachable (fail closed). */
-      readonly provider: "confirmed_live" | "unavailable";
+      readonly provider: "confirmed_live" | "unavailable" | "one_time_local";
     };
 
 export function decideCheckoutAdmission(input: {
@@ -159,6 +160,12 @@ export function decideCheckoutAdmission(input: {
   if (isManual) return { admit: true, reason: "manual_override_only" };
   if (!subscriptionBlocksCheckout(local.status)) {
     return { admit: true, reason: "no_local_subscription" };
+  }
+  // OI-197: a live ONE-TIME purchase (`onetime_<session>`) is no provider
+  // subscription — there is nothing to ask the provider. Its local row is the
+  // truth (paid, not fully refunded): the same add-on is not sold twice.
+  if (isOneTimePurchaseId(local.providerSubscriptionId)) {
+    return { admit: false, reason: "subscription_exists", localStatus: local.status, provider: "one_time_local" };
   }
   if (input.provider && providerStatusIsDead(input.provider.status)) {
     return { admit: true, reason: "healed_from_provider", providerStatus: input.provider.status };

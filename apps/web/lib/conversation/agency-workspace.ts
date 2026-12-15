@@ -16,6 +16,7 @@ import {
 import { listAgencyPlacements } from "@/lib/agency/delegation-read";
 
 import {
+  AGENCY_CHAT_HUB_PATH,
   AGENCY_CHAT_LIST_LIMIT,
   type AgencyBridgeChatResult,
   type AgencyChatProgressRow,
@@ -49,14 +50,19 @@ import {
 export async function loadAgencyBridgeForChat(): Promise<AgencyBridgeChatResult> {
   const company = await requireEmployerCompany();
   if (!company.ok) return { kind: "no-company" };
+  // The hub chip is NOT bound to the active organization (PR #4014 round
+  // 13): the shared requests, offer progress and placements below are read
+  // for the ACCOUNT (every agency it runs), so naming the active one would
+  // claim a scope the answer was not read in.
+  const hubHref = AGENCY_CHAT_HUB_PATH;
   // A READ (the chat's bridge summary): the manager the resolver accepted
   // may read it; the owner/admin-only read answered them "no company".
   const companyRead = await getAccessibleCompanyById(company.companyId);
-  if (companyRead.kind === "needs-migration") return { kind: "needs-migration" };
+  if (companyRead.kind === "needs-migration") return { kind: "needs-migration", hubHref };
   if (companyRead.kind !== "ok" || !companyRead.row) return { kind: "no-company" };
   // The ONE agency rule (lib/company/agency-capability): type OR declared role.
   if (!(await readActsAsAgency(companyRead.row.companyType, company.organizationId))) {
-    return { kind: "not-agency" };
+    return { kind: "not-agency", hubHref };
   }
   const agencyCompanyId = companyRead.row.id;
 
@@ -105,10 +111,10 @@ export async function loadAgencyBridgeForChat(): Promise<AgencyBridgeChatResult>
     progress.kind === "needs-migration" ||
     roster.kind === "needs-migration"
   ) {
-    return { kind: "needs-migration" };
+    return { kind: "needs-migration", hubHref };
   }
   if (connections.kind !== "ok" || shared.kind !== "ok" || progress.kind !== "ok" || roster.kind !== "ok") {
-    return { kind: "error" };
+    return { kind: "error", hubHref };
   }
 
   const rosterRows: AgencyChatRosterWorker[] = roster.rows
@@ -148,6 +154,7 @@ export async function loadAgencyBridgeForChat(): Promise<AgencyBridgeChatResult>
 
   return {
     kind: "ok",
+    hubHref,
     agencyCompanyId,
     connections: connections.rows
       .slice(0, AGENCY_CHAT_LIST_LIMIT)

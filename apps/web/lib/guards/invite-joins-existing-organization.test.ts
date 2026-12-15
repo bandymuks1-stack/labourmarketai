@@ -60,7 +60,8 @@ describe("an invitation into an existing organization", () => {
     ).toBe(false);
     for (const p of ["lib/onboarding/invited-worker-context.ts", "app/[locale]/onboarding/page.tsx"]) {
       const src = read(p);
-      expect(src, p).toContain("readMyInvitationDecision(inviteToken)");
+      expect(src, p).toContain("readMyInvitationRecord(inviteToken)");
+      expect(src, p).toContain("const myDecision = record?.decision ?? null;");
       expect(src, p).toMatch(/expiresAt: \w+\.preview\.expiresAt,\s*\n\s*myDecision,/);
     }
   });

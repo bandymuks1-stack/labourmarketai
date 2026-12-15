@@ -218,6 +218,9 @@ export const WORKER_EXECUTORS: {
       const r = await acceptInvitationByIdAction({
         invitationId: input.invitationId,
         locale: ctx.locale,
+        // The person accepts THIS row in the chat: a revived referral may be
+        // accepted (accept_invitation_by_id_v2 p_allow_revival = true).
+        allowRevival: true,
         noticeSurface: "conversation",
         reviewNotice: input.reviewNotice ?? null,
       });

@@ -10,7 +10,7 @@ import {
   rememberOauthTraceId,
   withOauthTraceId,
 } from "@/lib/auth/oauth-trace";
-import { markSignupPending, recordEvent, trackFunnel } from "@/lib/telemetry/task";
+import { recordEvent, trackFunnel } from "@/lib/telemetry/task";
 import {
   FUNNEL_EVENTS,
   type RegistrationStep,
@@ -91,9 +91,6 @@ type OAuthProviderConfig = {
   /** The button surface class. Provider brand guidelines fix the surface
    *  (Google mandates the white card), so it is config, not a caller prop. */
   readonly buttonClassName: string;
-  /** Marks the pending signup with THIS provider's bounded surface label so
-   *  the onboarding surface emits `signup_completed` exactly once. */
-  readonly markPending: () => void;
   /** Provider-named SAFE failure log: extracts ONLY `.name` + `.message` of
    *  the start error — never the full Error object, whose subclass `cause`
    *  could carry sensitive data — with the provider named in the fixed
@@ -121,8 +118,7 @@ type OAuthButtonProps = {
   nextPath?: string;
   /** Which surface hosts this button. In "signup" context the press is a
    *  registration attempt (emits `registration_started` with first-touch
-   *  attribution) and a NEW user landing on /onboarding is marked so the
-   *  onboarding surface emits `signup_completed`. BOTH auth pages pass
+   *  attribution). BOTH auth pages pass
    *  "signup": the login page's Google button equally creates an account
    *  for a new Google identity, so its attribution may not be dropped.
    *  Default "login" (a conservative default for future surfaces that are
@@ -132,8 +128,7 @@ type OAuthButtonProps = {
    *  the `registration_started` event. Both pages pass `context="signup"`
    *  (see above), so without this the admin funnel counted every returning
    *  user's login-page press as a registration CONVERSION. The event still
-   *  fires from both pages (raw count, attribution, pending marker are
-   *  unchanged); only `lib/admin/conversion-funnel.ts` reads the step, and
+   *  fires from both pages (raw count and attribution are unchanged); only `lib/admin/conversion-funnel.ts` reads the step, and
    *  it counts a conversion for `signup_page` alone. */
   registrationStep?: RegistrationStep;
 };
@@ -226,14 +221,9 @@ function OAuthProviderButton({
           ...(registrationStep ? { step: registrationStep } : {}),
           ...getFirstTouchAttribution(),
         });
-        // The callback routes a NEW user to /onboarding; mark the pending
-        // signup now so the ONBOARDING surface emits `signup_completed`
-        // exactly once (SessionTelemetry emits it only there). A returning
-        // user never mounts /onboarding — the dashboard clears an unconsumed
-        // marker silently — and a cancelled/failed attempt bounces back to
-        // /auth/login?error=…, which clears the marker too. So an optimistic
-        // press-time marker never becomes a false signup count.
-        provider.markPending();
+        // No press-time signup marker: `signup_completed` is recorded once
+        // per account by the server when onboarding completes
+        // (lib/telemetry/signup-completed.ts), whatever the browser.
       }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider.id,
@@ -312,7 +302,6 @@ const GOOGLE_PROVIDER: OAuthProviderConfig = {
   // label invisible (white-on-white). `#1f1f1f` is Google's own button
   // text colour and is theme-independent, matching the fixed `bg-white`.
   buttonClassName: NEUTRAL_SOCIAL_BUTTON_CLASS,
-  markPending: () => markSignupPending("google"),
   logStartFailure: (e) =>
     console.error("[auth] signInWithOAuth(google) failed:", {
       name: e instanceof Error ? e.name : "unknown",
@@ -351,7 +340,6 @@ const LINKEDIN_PROVIDER: OAuthProviderConfig = {
   // differently coloured full-width buttons used to out-shout the form's one
   // primary action on a phone.
   buttonClassName: NEUTRAL_SOCIAL_BUTTON_CLASS,
-  markPending: () => markSignupPending("linkedin_oidc"),
   logStartFailure: (e) =>
     console.error("[auth] signInWithOAuth(linkedin_oidc) failed:", {
       name: e instanceof Error ? e.name : "unknown",
@@ -376,7 +364,6 @@ const FACEBOOK_PROVIDER: OAuthProviderConfig = {
   // Same neutral card as Google and LinkedIn; the label is the dark #1f1f1f
   // on white (well above WCAG AA), the brand blue lives in the mark only.
   buttonClassName: NEUTRAL_SOCIAL_BUTTON_CLASS,
-  markPending: () => markSignupPending("facebook"),
   logStartFailure: (e) =>
     console.error("[auth] signInWithOAuth(facebook) failed:", {
       name: e instanceof Error ? e.name : "unknown",

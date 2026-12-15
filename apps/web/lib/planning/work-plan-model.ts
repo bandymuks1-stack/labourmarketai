@@ -280,6 +280,10 @@ function projectPlanBand(
     statusKey: `planning.planStatus.${entry.status}`,
     href: `/dashboard/planning?view=day&date=${start}`,
     roleContext,
+    // The plan's own organization and project (PR #4014 round 12): a calendar
+    // scoped to one organization keeps only that organization's plans.
+    organizationId: entry.organizationId,
+    projectId: entry.projectId ?? null,
     ...planningMeta({
       startTime: entry.startTime ?? undefined,
       duration: daySpanDays(start, end) ?? undefined,

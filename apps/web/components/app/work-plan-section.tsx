@@ -193,7 +193,11 @@ export async function WorkPlanSection({
             <p className="font-mono text-meta uppercase tracking-label text-text-muted">
               {t("listTitle")}
             </p>
-            {entries.entries.length === 0 ? (
+            {entries.readFailed ? (
+              <p className="mt-2 text-sm text-text-secondary" data-testid="work-plan-read-failed">
+                {tPlanning("sourceNotes.planError")}
+              </p>
+            ) : entries.entries.length === 0 ? (
               <p className="mt-2 text-sm text-text-secondary" data-testid="work-plan-empty">
                 {t("empty")}
               </p>

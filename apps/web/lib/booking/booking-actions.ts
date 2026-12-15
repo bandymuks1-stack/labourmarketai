@@ -30,6 +30,7 @@ import { refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 import { sanitizeDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { interestGateForEmployerAction } from "@/lib/opportunities/need-interest";
 import { firstClash, type FirstClash } from "@/lib/booking/clash-calendar-href";
 
 /**
@@ -136,7 +137,14 @@ export type BookingActionResult =
   | { kind: "rate-limited" }
   | { kind: "error"; message: string };
 
-export type ProposeRefusal = "worker-not-reachable" | "need-closed" | "already-answered";
+export type ProposeRefusal =
+  | "worker-not-reachable"
+  | "need-closed"
+  | "already-answered"
+  /** The worker withdrew from THIS need (candidateActionability rule 3). */
+  | "worker-withdrew"
+  /** Their raised hand could not be read: nothing was proposed. */
+  | "interest-unreadable";
 
 /** The propose RPC's stable refusal words → the action's closed vocabulary.
  *  null = not one of them (the generic classifier decides). */
@@ -272,6 +280,14 @@ export async function proposeBookingAction(
   if (existingStatus === "declined") {
     return { kind: "refused", reason: "already-answered" };
   }
+
+  // The worker's withdrawal from THIS need outranks the proposal, and the
+  // propose RPC does not read interest. A page may be stale or skipped, so the
+  // hand is re-read here; an unread hand fails closed (decision 0022). No row
+  // is not a refusal: a scouted worker who never raised a hand stays bookable.
+  const interest = await interestGateForEmployerAction(supabase, input.requestId, input.workerId);
+  if (interest === "withdrawn") return { kind: "refused", reason: "worker-withdrew" };
+  if (interest === "unreadable") return { kind: "refused", reason: "interest-unreadable" };
 
   // WHAT the worker is offered is the need's own role. The scouting proposal
   // sends only dates + a note, so the booking used to reach the worker as a

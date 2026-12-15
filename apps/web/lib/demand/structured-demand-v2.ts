@@ -563,3 +563,38 @@ export function structuredV2FromDeclaredDemand(input: {
       : {}),
   };
 }
+
+/**
+ * DIRECTION OF A DEMAND-INTAKE ROW (OI-194). `intent` decides the direction:
+ * `hire_workers` → `company_request` (the organization NEEDS people, a team or
+ * a subcontractor — demand), `partner` → `agency_offer` (the organization
+ * OFFERS its own people or teams — supply). `opportunity_type` describes the
+ * opportunity a NEED offers; no surface has ever stored it on an offer.
+ *
+ * So `partner` together with a stated opportunity type contradicts itself:
+ * the words describe a need while the intent files it as supply, where it
+ * would be shown to employers as available workforce and hidden from the
+ * agencies and subcontractors who could answer it. The direction is never
+ * guessed from the other fields — the write is refused and the caller says
+ * which one it meant.
+ */
+export const INTENT_DIRECTION_CONFLICT_MESSAGE =
+  "This describes a need: use intent hire_workers. intent partner is only for an organization OFFERING its own people or teams. Nothing was created.";
+
+/** The raw stated opportunity type of a `structured_v2` wire value, before
+ *  any sanitizing (an invalid value is still a stated one). */
+export function statedOpportunityType(structuredV2: unknown): unknown {
+  if (!structuredV2 || typeof structuredV2 !== "object" || Array.isArray(structuredV2)) return null;
+  return (structuredV2 as { opportunity_type?: unknown }).opportunity_type ?? null;
+}
+
+/** True when `intent` files the row as an OFFER while a demand-only field is
+ *  stated. Empty / null / absent opportunity type = not stated. */
+export function isIntentDirectionConflict(intent: string, opportunityType: unknown): boolean {
+  return (
+    intent === "partner" &&
+    opportunityType !== null &&
+    opportunityType !== undefined &&
+    !(typeof opportunityType === "string" && opportunityType.trim() === "")
+  );
+}

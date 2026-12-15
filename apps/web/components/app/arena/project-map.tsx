@@ -10,6 +10,7 @@ import {
   WORKSPACE_PERSONAL_DOT,
 } from "@/components/app/conversation/chat/workspace-chip";
 import { workspaceAccentIndex } from "@/lib/company/organization-switch";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 
 /**
  * Manager MAP (TASK 07 slice 2 — MAP → ARENA → DRAFT). The infrastructure
@@ -22,9 +23,15 @@ export async function ProjectMap({
   projects,
   locale,
   progress,
+  workspace = null,
 }: {
   projects: ProjectMapCard[];
   locale: string;
+  /** The organization the LIST was explicitly opened for (`?org=A`, its
+   *  read scope). Both project links keep it, so a switch made in another
+   *  tab cannot open A's project for B. `null` (an account-wide list, an
+   *  agency- or team-only result) leaves the links unbound (PR #4014). */
+  workspace?: string | null;
   /** Train D: per-project DERIVED progress (tasks + stages). Optional —
    *  surfaces without the read simply render no progress row. */
   progress?: Readonly<Record<string, ProjectProgress>>;
@@ -56,7 +63,7 @@ export async function ProjectMap({
           >
             {/* Card body → STADIONAS (the live project view, T07.3). */}
             <Link
-              href={`/${locale}/dashboard/projects/${p.id}`}
+              href={keepWorkspaceParam(`/${locale}/dashboard/projects/${p.id}`, workspace)}
               data-testid="project-stadium-link"
               className="flex flex-1 flex-col gap-3"
             >
@@ -190,7 +197,7 @@ export async function ProjectMap({
                 scoped communication entry (systemic-ux-project-v1). */}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <Link
-                href={`/${locale}/dashboard/projects/${p.id}/operations`}
+                href={keepWorkspaceParam(`/${locale}/dashboard/projects/${p.id}/operations`, workspace)}
                 data-testid="project-operations-link"
                 className="inline-flex min-h-11 w-fit items-center font-mono text-meta uppercase tracking-label text-brand-blue hover:underline"
               >

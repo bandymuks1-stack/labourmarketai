@@ -85,9 +85,9 @@ describe("the Work page: two tiers, navigation stays navigation", () => {
   });
 
   it("every card leads to an existing route or to a section the page renders", () => {
-    for (const href of ["/dashboard/company/projects/new", "/dashboard/communication"]) {
-      expect(decks).toContain(`href: "${href}"`);
-    }
+    // An organization door keeps the page's `org` (PR #4014 round 7).
+    expect(decks).toContain('href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg)');
+    expect(decks).toContain('href: "/dashboard/communication"');
     for (const anchor of ["assign-worker", "project-teams", "company-locations", "company-gallery"]) {
       expect(decks).toContain(`#${anchor}`);
     }

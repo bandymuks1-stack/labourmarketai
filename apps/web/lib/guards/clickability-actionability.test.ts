@@ -148,7 +148,8 @@ describe("7. waiting-review chip opens the records that activated it", () => {
   it("the review inbox scrolls directly to its own pending entries", () => {
     const inbox = read("app/[locale]/dashboard/inbox/page.tsx");
     expect(inbox).toContain('const PENDING_EVIDENCE_ANCHOR = "inbox-pending-entries"');
-    expect(inbox).toMatch(/awaitingHref=\{!loadFailed && pending\.length > 0 \? `\/dashboard\/inbox#/);
+    // A filtered (`?org=`) inbox keeps its organization on the anchor (PR #4014 round 6).
+    expect(inbox).toMatch(/awaitingHref=\{!loadFailed && pending\.length > 0 \? workspaceHref\(`\/dashboard\/inbox#/);
     expect(inbox).toMatch(/id=\{PENDING_EVIDENCE_ANCHOR\}[\s\S]{0,180}pending\.map\(/);
   });
 });

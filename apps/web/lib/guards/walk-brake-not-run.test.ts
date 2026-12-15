@@ -39,6 +39,7 @@ const WALK_BRAKES: [string, string][] = [
   ['"Brake (d): minimum gap after the previous walk (waits)"', "brake_d"],
   ['"Brake (e): no production deploy running or just finished"', "brake_we"],
   ['"Brake (a): production health, right before the walk"', "brake_wa"],
+  ['"Brake (g): production serves the pushed commit (push walks; the build is always printed)"', "brake_wg"],
 ];
 const allClear = (ids: string[]) => ids.map((id) => `steps.${id}.outcome == 'success'`).join(" && ");
 
@@ -67,7 +68,7 @@ describe("after a refusal nothing touches production and no walk is counted", ()
     expect(walk).toMatch(/\n {4}needs: \[debounce, budget\]\n[^\n]*\n {4}if: needs\.budget\.outputs\.brake == 'clear'\n/);
   });
 
-  it("the mint needs all three walk brakes clear; the precheck and the walk need the mint", () => {
+  it("the mint needs every walk brake clear; the precheck and the walk need the mint", () => {
     expect(step(walk, "Provision + mint the synthetic cast (allowlist only)")).toContain(
       `if: ${allClear(WALK_BRAKES.map((b) => b[1]))}`,
     );

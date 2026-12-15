@@ -4,6 +4,7 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { readOnlyScoped } from "@/lib/supabase/request-scope";
 import { readProfileRow } from "@/lib/auth/session-profile";
 import { baseIdentityForRole } from "@/lib/config/roles";
 import {
@@ -164,7 +165,7 @@ function unavailable(
  * workspace. Request-cached: an employer page composes many readers and they
  * must all agree on one answer within one request.
  */
-export const resolveEmployerCompanyContext = cache(
+export const resolveEmployerCompanyContext = cache(readOnlyScoped("employer-company-context",
   async function resolveEmployerCompanyContext(): Promise<EmployerCompanyContext> {
     const supabase = await createClient();
     const {
@@ -182,7 +183,7 @@ export const resolveEmployerCompanyContext = cache(
     const workspace = await getWorkspaceContext();
     return resolveEmployerCompanyCore({ supabase, userId: user.id }, workspace);
   },
-);
+));
 
 /**
  * THE employer-company gate chain as an explicit caller (G4 wagon 3) —

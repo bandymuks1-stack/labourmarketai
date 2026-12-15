@@ -65,7 +65,7 @@ describe("plan limits link to the plan of the organization that refused", () => 
     expect(page).toMatch(/<DetailsHashOpener targetId="account-plan" \/>/);
     expect(page).toMatch(/<Fold id="account-plan"/);
     expect(page).toContain('w.kind === "organization" && w.id === org');
-    expect(page).toContain("<OpenWorkspaceButton organizationId={planTarget.id}");
+    expect(page).toContain('<WorkspaceChangedNotice state="changed" organizationId={planTarget.id}');
   });
 
   it("with ?org= the plan shows only when the billing subject IS that organization", () => {
@@ -98,10 +98,11 @@ describe("plan limits link to the plan of the organization that refused", () => 
     }
   });
 
-  it("the org-scoped view is read-only: no pilot pass, order, refresh, portal or LMC", () => {
+  it("the org-scoped view is read-only: no order, refresh, portal or LMC (the pilot pass is retired, FN-7.6)", () => {
     const page = read("app/[locale]/dashboard/account/page.tsx");
-    expect(page).toContain("{org ? null : <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />}");
-    expect(page.match(/<PilotPassSection /g)?.length).toBe(1);
+    // The retired pilot pass offers nothing anywhere on the page any more.
+    expect(page).not.toContain("PilotPassSection");
+    expect(page).not.toContain("pilot_pass");
     expect(page).toContain(
       "<AccountBillingSection billingReturn={org ? null : billing ?? null} readOnly={!!org} openNeedsUsage={planUsage} />",
     );
@@ -129,7 +130,6 @@ describe("plan limits link to the plan of the organization that refused", () => 
     for (const route of ["app/api/billing/pilot-pass/route.ts", "app/api/billing/test-checkout/route.ts", "app/api/billing/refresh/route.ts"]) {
       expect(read(route), route).not.toContain("expectedWorkspaceId");
     }
-    expect(read("components/app/pilot-pass-section.tsx")).not.toContain("onlyFor");
   });
 
   it("the org-scoped view never shows the signed-in person's own LMC balance or movements", () => {

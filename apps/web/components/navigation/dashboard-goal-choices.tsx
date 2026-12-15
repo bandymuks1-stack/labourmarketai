@@ -215,7 +215,10 @@ export function DashboardGoalRail() {
           </Link>
         )}
       </div>
-      <CardRail layout="grid" label={menu.heading} cards={menu.cards} documentLinks rememberGoalEntry size="compact" prevLabel={menu.previous} nextLabel={menu.next} testId="goal-rail" />
+      {/* Home → category is a DOCUMENT load (production walk M-6): the one tap
+          that switches the dashboard from the conversation home to the panel
+          chrome. Menu → category stays a client navigation (MenuCardList). */}
+      <CardRail layout="grid" label={menu.heading} cards={menu.cards} documentLinks="native" rememberGoalEntry size="compact" prevLabel={menu.previous} nextLabel={menu.next} testId="goal-rail" />
     </section>
   );
 }

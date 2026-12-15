@@ -199,7 +199,9 @@ describe("P3.1 renewal — the page action answers the same for every outcome", 
       vi.resetModules();
     }
     expect(new Set(urls)).toEqual(new Set([`/lt/invite/${OLD_TOKEN}?notice=renew_requested`]));
-  });
+    // Three cold imports of the page-action module graph (resetModules between
+    // them): ~4.5 s locally already before 2026-12-04, at the 5 s default.
+  }, 20_000);
 
   it("the response does not wait for the renewal (no timing signal)", async () => {
     vi.resetModules();
@@ -555,9 +557,18 @@ describe("P6.1 — opened (render) and started (human press) are separate", () =
 
   it("M2: the expired partner page and the result page show Sign in for every visitor", () => {
     const page = read("apps/web/app/[locale]/invite/[token]/page.tsx");
-    expect(page).toMatch(/\{renewable \? \(\s+<Link\s+href="\/auth\/login"[\s\S]*?data-testid="invite-closed-signin"/);
+    // Before renewal the sign-in comes back to THIS link (review P1).
+    expect(page).toMatch(/\{renewable \? \(\s+<Link\s+href=\{signInHref\}[\s\S]*?data-testid="invite-closed-signin"/);
+    // After renewal THIS token is retired (review round 13): the result page's
+    // sign-in goes to the Network list, never back to the dead token.
     const branch = page.slice(page.indexOf('notice === "renew_requested"'), page.indexOf("readPublicInvitationPreview(token)"));
-    expect(branch).toMatch(/href="\/auth\/login"[\s\S]*data-testid="invite-renew-signin"/);
+    expect(branch).toMatch(/href=\{renewedSignInHref\}[\s\S]*data-testid="invite-renew-signin"/);
+    expect(branch).not.toMatch(/href=\{signInHref\}/);
+    expect(page).toMatch(
+      /const renewedSignInHref = `\/auth\/login\?next=\$\{encodeURIComponent\(`\/\$\{locale\}\/dashboard\/network\?\$\{AFTER_RENEWAL_QUERY\}`\)\}`;/,
+    );
+    const renewed = page.slice(page.indexOf("const renewedSignInHref"), page.indexOf("const shell"));
+    expect(renewed).not.toMatch(/token/);
   });
 
   it("the expired partner page offers the renewal; the result page reads nothing", () => {

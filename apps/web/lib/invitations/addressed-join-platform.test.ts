@@ -55,13 +55,20 @@ describe("onboarding wiring", () => {
   const actions = readFileSync(join(APP, "lib/auth/actions.ts"), "utf8");
   const complete = actions.slice(actions.indexOf("export async function completeOnboarding"));
 
-  it("looks the invitation up ONLY when no token came in ?next=", () => {
-    expect(page).toMatch(/if \(!inviteToken\) \{[\s\S]{0,200}const invited = await resolveInvitedWorkerContext\(null\);/);
+  it("looks the invitation up ONLY when no live token came in ?next= (a lapsed one resolves only itself)", () => {
+    expect(page).toMatch(/if \(!inviteToken\) \{[\s\S]{0,200}const invited = await resolveInvitedWorkerContext\(safeNext, tokenReads\);/);
   });
 
   it("the wizard never accepts an addressed invitation itself — the server does", () => {
     expect(wizard).not.toMatch(/acceptInvitationByIdAction/);
-    expect(wizard).not.toMatch(/addressedInvitationId/);
+    // Review round 30: the wizard only POSTS the id the page rendered it for
+    // (`addressed_invitation_id`); the server re-checks and accepts it.
+    const uses = wizard.split("\n").filter((l) => l.includes("addressedInvitationId")).map((l) => l.trim());
+    expect(uses).toEqual([
+      "addressedInvitationId = null,",
+      "addressedInvitationId?: string | null;",
+      'if (addressedInvitationId) form.set("addressed_invitation_id", addressedInvitationId);',
+    ]);
   });
 
   it("completeOnboarding accepts it AFTER settling the role and BEFORE redirecting (review on #2846)", () => {

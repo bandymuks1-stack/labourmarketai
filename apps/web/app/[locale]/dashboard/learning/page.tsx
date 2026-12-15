@@ -6,6 +6,7 @@ import {
   listVisibleReviewItems,
   listManagedLearningPolicies,
 } from "@/lib/learning/learning";
+import { getManagedOrganizationIds } from "@/lib/company/managed-organizations";
 import {
   LearningReviewSection,
   type LearningLabels,
@@ -61,6 +62,16 @@ export default async function LearningPage({
     itemsResult.kind === "needs-migration" || policiesResult.kind === "needs-migration";
   const items = itemsResult.kind === "ok" ? itemsResult.rows : [];
   const policies = policiesResult.kind === "ok" ? policiesResult.rows : [];
+  const policiesUnreadable = policiesResult.kind === "unreadable";
+
+  // Manager authority comes from the app-side mirror of manages_organization()
+  // — the same rule the learning_policy_settings RLS applies — NOT from the
+  // presence of policy rows: a policy row exists only after someone set it, so
+  // a manager of an organization with the untouched default (Off) has none.
+  // A visible policy row also proves authority (RLS shows it only to a
+  // manager or admin), so either signal counts.
+  const managedOrganizationIds = await getManagedOrganizationIds();
+  const isManager = managedOrganizationIds.length > 0 || policies.length > 0;
 
   const labels: LearningLabels = {
     notAvailable: t("notAvailable"),
@@ -111,6 +122,8 @@ export default async function LearningPage({
       <LearningReviewSection
         initialItems={items}
         policies={policies}
+        policiesUnreadable={policiesUnreadable}
+        isManager={isManager}
         needsMigration={needsMigration}
         labels={labels}
         viewerWorkerId={viewerWorkerId}

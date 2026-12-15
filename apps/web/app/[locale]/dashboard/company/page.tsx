@@ -1,13 +1,17 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { PageBack } from "@/components/app/premium/page-back";
-import { FolderPlus, History, UserPlus, UserSearch } from "lucide-react";
+import { FolderPlus, Handshake, History, UserPlus, UserSearch } from "lucide-react";
 
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import { actsAsAgency, resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
+import { OPEN_NEEDS_BOARD_HREF } from "@/lib/company/needs-page-doors";
 import {
   getAccessibleCompanyById,
   type CompanyReadResult,
@@ -33,8 +37,9 @@ import { countWorkersWithUnconfirmableWork } from "@/lib/operations/org-members"
 import { countRosterConflicts } from "@/lib/planning/roster-conflicts";
 import { membersWithoutReviewHref, organizationQueueHref } from "@/lib/journal/review-scope";
 import { loadCompanyHomeField } from "@/lib/company/company-home-field";
-import { homeReadbackRows } from "@/lib/company/company-home-field-model";
+import { homeReadbackRows, pendingInvitationCount, splitDecisionEntries } from "@/lib/company/company-home-field-model";
 import { CompanyHomeFieldSection } from "@/components/app/company-home-field-section";
+import { CompanyMarketForYou, loadCompanyMarket } from "@/components/app/company-market-for-you";
 import { OrganizationTodayView } from "@/components/app/organization/organization-today-view";
 import { CompanyNoProfileGuide } from "@/components/app/company-next-actions";
 import { NeedDoorLink } from "@/components/app/need-door-link";
@@ -43,8 +48,6 @@ import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company", "roleDashboards.company.title");
-
-
 
 /**
  * DABAR — the organization's first screen (owner IA correction 2026-09-16,
@@ -76,12 +79,19 @@ export default async function CompanyDashboardPage({
 }: { params: Promise<{ locale: string }>; searchParams?: Promise<{ view?: string | string[] }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // `?org=` naming another workspace: answered here, first (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate("/dashboard/company", searchParams, { roleGate: () => requireRoleOrRedirect(locale, "company") });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const t = await getTranslations("roleDashboards.company");
   const tDoors = await getTranslations("organizationDoors.pages.now");
   const tSpaces = await getTranslations("spaces");
   const tRooms = await getTranslations("companyActionRooms");
+  const tSides = await getTranslations("organizationDoors.pages.needsSides");
 
   // The ACTIVE WORKSPACE's company (membership-validated; the by-id read
   // re-checks the caller's own membership row-side — READ access, so the
@@ -158,6 +168,9 @@ export default async function CompanyDashboardPage({
   // workforce role), never the company TYPE alone. A capability answer only —
   // `listAgencyClients` is still fenced by owns_company + the RPC/RLS.
   const isStaffingAgency = actsAsAgency(companyRow?.companyType, declaredCapabilities);
+  // First-time agency (2026-12-13): the open-needs board, under the Needs page's and board's authority.
+  const showOpenNeedsBoard = isStaffingAgency && employerCtx.kind === "ok" &&
+    projectOrganizationAuthority({ role: employerCtx.role, isCreator: employerCtx.isCreator, invitationDelegate: employerCtx.invitationDelegate }).canManageInvitations;
 
   // ONE parallel batch. The roster read is shared with the home field's
   // who-is-free answer (QA Q-3), so it is created once and both subscribe.
@@ -174,6 +187,7 @@ export default async function CompanyDashboardPage({
     rHomeField,
     clientToDecide,
     rosterConflicts,
+    market,
   ] = await Promise.all([
     listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS),
     listClaimablePublicIntakes(),
@@ -193,16 +207,11 @@ export default async function CompanyDashboardPage({
     // against approved leave) — the SAME reads and rules the planning page's
     // timeline flags, so the number matches what the link opens.
     companyRow ? countRosterConflicts() : Promise.resolve<number | null>(0),
+    loadCompanyMarket(employerCtx), // what is out there: orders to take, partners who offer
   ] as const);
 
-  // UNKNOWN IS NOT ZERO (SEP-7): a failed invitations read is `null` and is
-  // rendered "could not be read", never as "no pending invitations".
-  const pendingCount: number | null =
-    rInvitations === null
-      ? 0
-      : rInvitations.kind === "ok"
-        ? rInvitations.rows.filter((i) => i.status === "pending").length
-        : null;
+  // UNKNOWN IS NOT ZERO (SEP-7): a failed invitations read is `null` ("could not be read").
+  const pendingCount = pendingInvitationCount(rInvitations);
 
   const decisionCandidates: { key: string; count: number | null; href: string }[] = [
     { key: "review", count: reviewPendingCount, href: `/${locale}${organizationQueueHref(capabilityOrgId)}` },
@@ -223,49 +232,35 @@ export default async function CompanyDashboardPage({
     },
     // Planning conflicts (owner programme 2026-10-12, manager clarity in three
     // seconds): who is committed twice on the same days, straight to the list.
-    {
-      key: "conflicts",
-      count: rosterConflicts,
-      href: `/${locale}/dashboard/company/planning#roster-timeline`,
-    },
-    {
-      key: "invitations",
-      count: pendingCount,
-      href: `/${locale}/dashboard/company/people?view=team#company-invitations`,
-    },
-    {
-      key: "claims",
-      count: claimableIntakes.length,
-      href: `/${locale}/dashboard/company/needs#company-claims`,
-    },
+    // This organization's counts name it (`org`, PR #4014 round 6): its page's gate says when the workspace moved.
+    { key: "conflicts", count: rosterConflicts, href: `/${locale}${workspaceLinkHref("/dashboard/company/planning#roster-timeline", capabilityOrgId)}` },
+    { key: "invitations", count: pendingCount, href: `/${locale}${workspaceLinkHref("/dashboard/company/people?view=team#company-invitations", capabilityOrgId)}` },
+    { key: "claims", count: claimableIntakes.length, href: `/${locale}${workspaceLinkHref("/dashboard/company/needs#company-claims", capabilityOrgId)}` },
   ];
-  // UNKNOWN IS NOT ZERO (SEP-7): an entry whose read failed is never dropped as
-  // "nothing waiting" - it is listed apart as "could not be read".
-  const unreadDecisions = decisionCandidates.filter((e) => e.count === null);
-  const decisionEntries = decisionCandidates
-    .map((e) => ({ ...e, count: e.count ?? 0 }))
-    .filter((e) => e.count > 0);
+  // UNKNOWN IS NOT ZERO (SEP-7): a failed read is listed apart, never dropped as "nothing waiting".
+  const { unread: unreadDecisions, entries: decisionEntries } = splitDecisionEntries(decisionCandidates);
 
   const primaryActions = [
+    ...(showOpenNeedsBoard ? [{ key: "open-needs", href: keepWorkspaceParam(OPEN_NEEDS_BOARD_HREF, currentOrg), label: tSides("boardDoor"), icon: <Handshake className="h-4 w-4" aria-hidden /> }] : []),
     {
       key: "project",
-      href: "/dashboard/company/projects/new",
+      href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg),
       label: tDoors("newProject"),
       icon: <FolderPlus className="h-4 w-4" aria-hidden />,
     },
     {
       key: "invite",
-      href: "/dashboard/network?invite=1&type=join_as_employee",
+      href: keepWorkspaceParam("/dashboard/network?invite=1&type=join_as_employee", currentOrg),
       label: tDoors("invite"),
       icon: <UserPlus className="h-4 w-4" aria-hidden />,
     },
     {
       key: "history",
-      href: "/dashboard/company/history",
+      href: keepWorkspaceParam("/dashboard/company/history", currentOrg),
       label: tDoors("importHistory"),
       icon: <History className="h-4 w-4" aria-hidden />,
     },
-  ] as const;
+  ];
 
   return (
     <div className="flex flex-col gap-6" data-testid="company-dashboard">
@@ -363,6 +358,7 @@ export default async function CompanyDashboardPage({
         <CompanyHomeFieldSection
           locale={locale}
           companyType={companyRow?.companyType ?? null}
+          capabilityOrgId={capabilityOrgId}
           capabilities={declaredCapabilities}
           field={rHomeField}
           // ONE read, two directions: its NEEDS are what is missing; an agency's
@@ -375,7 +371,7 @@ export default async function CompanyDashboardPage({
               agencyClientsState && agencyClientsState.kind === "ok"
                 ? agencyClientsState.rows
                 : null,
-            teams: teamBrigades.applied
+            teams: teamBrigades.applied && teamBrigades.error === null
               ? teamBrigades.teams.map((tm) => ({
                   id: tm.id,
                   name: tm.name,
@@ -385,6 +381,9 @@ export default async function CompanyDashboardPage({
           }}
         />
       ) : null}
+
+      {/* WHAT IS OUT THERE — orders to take, partners who offer (one step each). */}
+      <CompanyMarketForYou market={market} companyCountry={companyRow?.country ?? null} needs={homeReadbackRows(demandReadback, "demand")} />
 
       {/* WHAT CAN I DO — the four primary actions, each the canonical one. */}
       <nav

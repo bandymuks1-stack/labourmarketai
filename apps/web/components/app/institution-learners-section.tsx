@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/Card";
 import { Explain } from "@/components/app/premium/grammar";
 import { SectionHead } from "@/components/app/premium/section-head";
 import { PersonPresence } from "@/components/app/work-world/primitives";
+import { Link } from "@/lib/i18n/navigation";
+import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { readInstitutionLearners } from "@/lib/education/institution-learners";
 import { OUTCOMES_K_ANONYMITY_FLOOR, readInstitutionLearnerOutcomes } from "@/lib/education/institution-outcomes";
 
@@ -42,7 +44,7 @@ export async function InstitutionLearnersSection({
       <SectionHead as="h1" id="institution-learners-title" icon={Users} title={t("title")} />
 
       {read.status === "unavailable" ? (
-        <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-learners-unavailable">
+        <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-learners-unavailable">
           {t("unavailable")}
         </p>
       ) : (
@@ -73,7 +75,7 @@ export async function InstitutionLearnersSection({
             <div className="flex flex-col gap-1" data-testid="institution-learner-outcomes">
               <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{t("outcomesTitle")}</h3>
               {outcomes.outcomes.suppressed ? (
-                <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-learner-outcomes-suppressed">
+                <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-learner-outcomes-suppressed">
                   {t("outcomesSuppressed", { count: outcomes.outcomes.learnersConnected, floor: OUTCOMES_K_ANONYMITY_FLOOR })}
                 </p>
               ) : (
@@ -96,7 +98,7 @@ export async function InstitutionLearnersSection({
           ) : null}
 
           {read.invitations.length === 0 ? (
-            <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-learners-empty">
+            <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-learners-empty">
               {t("none")}
             </p>
           ) : (
@@ -120,7 +122,7 @@ export async function InstitutionLearnersSection({
                       size={28}
                     />
                   </div>
-                  <span className="shrink-0 font-mono text-meta uppercase tracking-label text-text-muted">
+                  <span className="shrink-0 font-mono text-meta text-text-muted">
                     {t(
                       row.status === "accepted"
                         ? "statusAccepted"
@@ -139,6 +141,18 @@ export async function InstitutionLearnersSection({
           )}
         </>
       )}
+
+      {/* The learners view's own next step (newcomer walk 2026-12-13): the
+          page's invite button stands only on the education menu, so this view
+          (and its "no students invited yet" state) ended without a way on.
+          The SAME deep link into the ONE invitation panel. */}
+      <Link
+        href={learnerInviteHref(organizationId) as "/dashboard/network"}
+        className="inline-flex min-h-11 w-fit items-center text-sm font-semibold text-brand-blue hover:underline"
+        data-testid="institution-learners-view-invite"
+      >
+        {t("invite")} →
+      </Link>
 
       <Explain summary={tDisclosure("details")}>
         <p>{t("subtitle")}</p>

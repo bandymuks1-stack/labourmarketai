@@ -634,7 +634,8 @@ for (const screen of SCREENS) {
       const main = await profileAt("cv-education");
       const sec = main.getByTestId("worker-education");
       const rowOf = (text: string) => sec.getByTestId("worker-education-row").filter({ hasText: text });
-      await press(rowOf(v.school).getByRole("button", { name: "Edit", exact: true }));
+      // Each row names its own Edit button after the school (FN-11.2).
+      await press(rowOf(v.school).getByRole("button", { name: `Edit ${v.school}`, exact: true }));
       const form = sec.getByTestId("worker-education-form");
       await expect(form.getByTestId("worker-education-institution"), "the edit opens with the saved text").toHaveValue(v.school, { timeout: 30_000 });
       await form.getByTestId("worker-education-institution").fill(v.schoolEdited);

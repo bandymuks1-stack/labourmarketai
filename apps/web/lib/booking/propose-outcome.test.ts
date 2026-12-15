@@ -33,6 +33,8 @@ describe("proposeOutcomeState — every answer has a visible state", () => {
     [{ kind: "refused", reason: "worker-not-reachable" }, "refused_not_reachable"],
     [{ kind: "refused", reason: "need-closed" }, "refused_need_closed"],
     [{ kind: "refused", reason: "already-answered" }, "refused_answered"],
+    [{ kind: "refused", reason: "worker-withdrew" }, "refused_withdrew"],
+    [{ kind: "refused", reason: "interest-unreadable" }, "refused_interest_unread"],
     [{ kind: "conflict" }, "error"],
     [{ kind: "not-authed" }, "error"],
     [{ kind: "error", message: "boom" }, "error"],

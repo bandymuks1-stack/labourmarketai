@@ -91,6 +91,7 @@ import {
   type NotificationEntityType,
   type NotificationEventMetadata,
   type NotificationEventType,
+  type TeamOfferChange,
 } from "./events";
 import {
   hasCurrentWeekDigest,
@@ -794,6 +795,9 @@ export interface DemandInterestNotificationFacts {
   readonly ownerProfileId: string | null;
   readonly actorProfileId: string;
   readonly country: string | null;
+  /** The demand's organization, when the write path holds it: the owner's
+   *  link names that workspace (`?org=`). */
+  readonly organizationId?: string | null;
 }
 
 /**
@@ -852,6 +856,7 @@ export async function emitDemandInterestNotification(
     const metadata = {
       ...(requestId ? { requestId } : {}),
       ...(/^[A-Z]{2}$/.test(country ?? "") ? { country: country as string } : {}),
+      ...(facts.organizationId ? { organizationId: facts.organizationId } : {}),
     };
     const outcome = await emitNotificationEvent(admin, {
       recipientProfileId: owner,
@@ -2738,6 +2743,102 @@ export async function emitHistoryLinkOfferedNotification(
   }
 }
 
+/**
+ * HISTORY LINK ENDED / WITHDRAWN (owner decision 2026-12-09 #1): when a link
+ * between an organization's roster record and a person ends, the other side
+ * is told.
+ *
+ *  - ENDED: the organization withdrew an offer, or a link the person never
+ *    confirmed. RECIPIENT: the person the row named. Never the acting manager.
+ *  - WITHDRAWN: the person withdrew a link they had confirmed. RECIPIENTS: the
+ *    organization's active managers (the roles `manages_organization` reads),
+ *    never the person who acted.
+ *
+ * Neither carries a name, hours or a reason: only that a link ended, and a
+ * door to where it is seen under the recipient's own access.
+ */
+export interface HistoryLinkEndedFacts {
+  /** `organization_people.id` - the roster record. */
+  readonly personId: string;
+  /** The person the row named. */
+  readonly profileId: string;
+  /** auth.uid() of the manager who ended it. */
+  readonly actorProfileId: string;
+  readonly organizationId: string | null;
+}
+
+export async function emitHistoryLinkEndedNotification(
+  facts: HistoryLinkEndedFacts,
+): Promise<NotificationEmitResult> {
+  try {
+    if (facts.profileId === facts.actorProfileId) {
+      return { delivered: false, reason: "self_action" };
+    }
+    const admin = createAdminClient();
+    const d = await deliverDetailed(admin, {
+      recipientProfileId: facts.profileId,
+      eventType: "history_link_ended",
+      entityType: "organization_person",
+      entityId: facts.personId,
+    });
+    return resultFromOutcome(d.outcome, d.email?.kind ?? null);
+  } catch (err) {
+    return undeliveredResult(
+      "history_link_ended",
+      "threw",
+      err instanceof Error ? err.message.slice(0, 200) : undefined,
+    );
+  }
+}
+
+export interface HistoryLinkWithdrawnFacts {
+  /** `organization_people.id` - the roster record. */
+  readonly personId: string;
+  readonly organizationId: string;
+  /** auth.uid() of the person who withdrew. */
+  readonly actorProfileId: string;
+}
+
+/** The membership roles `manages_organization` accepts. */
+const ORGANIZATION_MANAGER_ROLES = ["owner", "admin", "manager", "external_manager"] as const;
+
+export async function emitHistoryLinkWithdrawnNotification(
+  facts: HistoryLinkWithdrawnFacts,
+): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: members } = await asWorkflowClient(admin)
+      .from("company_memberships")
+      .select("profile_id")
+      .eq("organization_id", facts.organizationId)
+      .eq("status", "active")
+      .in("role", [...ORGANIZATION_MANAGER_ROLES]);
+    const recipients = new Set<string>();
+    for (const raw of (members ?? []) as { profile_id?: string }[]) {
+      if (raw.profile_id && raw.profile_id !== facts.actorProfileId) recipients.add(raw.profile_id);
+    }
+    if (recipients.size === 0) {
+      notDelivered("history_link_withdrawn", "recipient_unresolved");
+      return;
+    }
+    for (const recipientProfileId of recipients) {
+      await deliver(admin, {
+        recipientProfileId,
+        eventType: "history_link_withdrawn",
+        entityType: "organization_person",
+        entityId: facts.personId,
+        metadata: { organizationId: facts.organizationId },
+      });
+    }
+  } catch (err) {
+    notDelivered(
+      "history_link_withdrawn",
+      "threw",
+      err instanceof Error ? err.message.slice(0, 200) : undefined,
+    );
+  }
+}
+
 /* ═════════════════════════════════════════════════════════════════════════
  * JOB ALERTS (stream N, 2026-10-01) — a REAL active job that fits what the
  * worker said they want reaches them in the bell, once.
@@ -3020,6 +3121,11 @@ export interface OfferNotificationFacts {
   readonly recipientProfileId: string | null;
   /** auth.uid() of the person who made the offer or answered it. */
   readonly actorProfileId: string;
+  /** The RECIPIENT's organization (the need's organization for a received
+   *  offer, the offering team for an answer), when the write path could read
+   *  it. The link then names that workspace (`?org=`); null keeps today's
+   *  unbound link. Validated as a uuid by the metadata sanitizer. */
+  readonly organizationId?: string | null;
 }
 
 export interface OfferAnsweredFacts extends OfferNotificationFacts {
@@ -3031,9 +3137,11 @@ async function deliverOfferEvent(
   entityType: NotificationEntityType,
   facts: OfferNotificationFacts,
   metadata?: NotificationEventMetadata,
+  dedupeDetail?: string,
 ): Promise<NotificationEmitResult> {
   if (!facts.recipientProfileId) return undeliveredResult(eventType, "recipient_unresolved");
   if (facts.recipientProfileId === facts.actorProfileId) return { delivered: false, reason: "self_action" };
+  if (facts.organizationId) metadata = { ...(metadata ?? {}), organizationId: facts.organizationId };
   try {
     const admin = createAdminClient();
     return resultFromOutcome(
@@ -3043,6 +3151,7 @@ async function deliverOfferEvent(
         entityType,
         entityId: facts.offerId,
         ...(metadata ? { metadata } : {}),
+        ...(dedupeDetail ? { dedupeDetail } : {}),
       }),
     );
   } catch (err) {
@@ -3058,6 +3167,33 @@ export async function emitOfferReceivedNotification(
 ): Promise<NotificationEmitResult> {
   const { eventType, entityType } = OFFER_RECEIVED[facts.kind];
   return deliverOfferEvent(eventType, entityType, facts, facts.requestId ? { requestId: facts.requestId } : undefined);
+}
+
+/**
+ * A live team / company offer CHANGED: new terms, a confirmation, agreed
+ * terms, a withdrawal. The stored type is the existing one that opens the
+ * recipient's own side of the offer (client = received, supplier = answered);
+ * `decision` names the change, and each terms version is its own fact.
+ */
+export async function emitTeamOfferChangeNotification(facts: {
+  readonly offerId: string;
+  readonly to: "client" | "supplier";
+  readonly change: TeamOfferChange;
+  readonly version: number | null;
+  /** Set when the same change can truly recur on one version. */
+  readonly occurrence?: string;
+  readonly requestId: string | null;
+  readonly recipientProfileId: string | null;
+  readonly actorProfileId: string;
+}): Promise<NotificationEmitResult> {
+  const { eventType, entityType } = facts.to === "client" ? OFFER_RECEIVED.team : OFFER_ANSWERED.team;
+  return deliverOfferEvent(
+    eventType,
+    entityType,
+    { kind: "team", offerId: facts.offerId, recipientProfileId: facts.recipientProfileId, actorProfileId: facts.actorProfileId },
+    { decision: facts.change, ...(facts.to === "client" && facts.requestId ? { requestId: facts.requestId } : {}) },
+    [facts.change, facts.version, facts.occurrence].filter((x) => x !== null && x !== undefined).join("-"),
+  );
 }
 
 /** The company answered; the one who offered hears which answer. */

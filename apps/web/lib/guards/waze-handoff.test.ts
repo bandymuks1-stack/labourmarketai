@@ -125,3 +125,11 @@ describe("Open-in-Waze label present in the requested locales", () => {
     });
   }
 });
+
+describe("the handoff has a place in the product", () => {
+  it("an organization's site offers it, from the site's own address and never as a person", () => {
+    const sites = read("components/app/work-objects-section.tsx");
+    expect(sites).toMatch(/<OpenInWaze\s+destination=\{wazeDestinationFromLocation\(\{\s*kind: "project",\s*areaQuery: row\.addressLine \|\| row\.city \? place : null/);
+    expect(sites).not.toMatch(/exactAllowed/);
+  });
+});

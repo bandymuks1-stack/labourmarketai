@@ -37,6 +37,11 @@
 //             walk job is queued behind the `prod-qa-walk` concurrency group —
 //             a refusal there would stop the acceptance campaign's chain.
 //             NOT bypassable.
+//   build     read /api/health `.build` (the deployed commit, 8 hex chars) and
+//             print it as the tested build. A push-triggered walk refuses (NOT
+//             RUN) unless it equals the pushed commit (WALK_SHA): otherwise the
+//             walk would record that commit's specs against an older build.
+//             Other events only report it. NOT bypassable.
 //   count     production walks that reached production in the last 24 h,
 //             cheaply (artifact list + in-flight runs), printed as `used=<n>`.
 //
@@ -119,6 +124,33 @@ export function judgeHealthSamples(samples, t = THRESHOLDS) {
     if (!v.ok) reasons.push(`sample ${i + 1}: ${v.reasons.join(", ")}`);
   });
   return { ok: reasons.length === 0, reasons };
+}
+
+/**
+ * Which build does the walk test, and is it the commit the walk checked out?
+ * /api/health `.build` is the first 8 hex characters of the deployed commit
+ * (app/api/health/route.ts; deploy-vps.yml checks `${SHA:0:8}` the same way).
+ *
+ * A push-triggered walk checks out the pushed commit's specs. If that commit
+ * never deployed (Quality Gates red, a deploy freeze, a docs-only skip, or a
+ * newer push already deployed), production serves another build, and a pass
+ * or fail would be recorded under a commit production never ran: refuse (NOT
+ * RUN). A dispatched or scheduled walk is not tied to one commit: it walks the
+ * build production serves, which is only reported.
+ * @returns {{ ok: boolean, build: string | null, why: string }}
+ */
+export function judgeDeployedBuild({ event, sha, report }) {
+  const raw = report && typeof report === "object" ? report.build : null;
+  const build = typeof raw === "string" && /^[0-9a-f]{7,40}$/.test(raw) ? raw : null;
+  const want = typeof sha === "string" ? sha.slice(0, 8) : "";
+  if (event !== "push") {
+    return { ok: true, build, why: `tested build ${build ?? "unread"} (${event || "unknown"} event: not tied to one commit)` };
+  }
+  if (!build) return { ok: false, build, why: `the deployed build is unreadable; the pushed commit is ${want || "?"}` };
+  if (!want || build.slice(0, 8) !== want) {
+    return { ok: false, build, why: `deployed build ${build} is not the pushed commit ${want || "?"}` };
+  }
+  return { ok: true, build, why: `tested build ${build} = the pushed commit ${want}` };
 }
 
 const DEPLOY_ACTIVE = new Set(["in_progress", "queued", "waiting", "requested", "pending"]);
@@ -407,6 +439,25 @@ async function cmdHealth() {
     refuse(`production is not healthy enough for a walk: ${verdict.reasons.join("; ")}. Every one of ${THRESHOLDS.healthSamples} samples must be HTTP 200 with ok=true, db.ms and auth.ms <= ${THRESHOLDS.healthDbMs} ms and vacancyFreshness answered.`);
   }
   say(`health brake: clear (${THRESHOLDS.healthSamples}/${THRESHOLDS.healthSamples} samples within thresholds)`);
+}
+
+/** The build production serves vs the commit this walk checked out (judgeDeployedBuild). */
+async function cmdBuild() {
+  const url = process.env.HEALTH_URL ?? "https://labourmarket.ai/api/health";
+  let report = null;
+  try {
+    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
+    report = await res.json().catch(() => null);
+  } catch (e) {
+    say(`build check: no answer from health (${e?.name ?? "error"})`);
+  }
+  const verdict = judgeDeployedBuild({ event: process.env.WALK_EVENT ?? "", sha: process.env.WALK_SHA ?? "", report });
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `build=${verdict.build ?? "unread"}\n`);
+  if (!verdict.ok) {
+    say(`**BLOCKED / NOT RUN: ${verdict.why}. The walk did not run; nothing is recorded as a pass or a failure for this commit.**`);
+    refuse(verdict.why);
+  }
+  say(`build check: ${verdict.why}`);
 }
 
 /**
@@ -745,6 +796,7 @@ async function cmdSr1Check() {
 
 const COMMANDS = {
   health: cmdHealth,
+  build: cmdBuild,
   deploy: cmdDeploy,
   errors: cmdErrors,
   supabase: cmdSupabase,

@@ -24,6 +24,7 @@ import {
 } from "@/lib/journal/organization-approvals-model";
 import { utcDayKey } from "@/lib/time/display";
 import { membersWithoutReviewHref, rowsInScope } from "@/lib/journal/review-scope";
+import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 
 /** The cards on this screen. The rest of the queue is one tap away. */
 export const TODAY_VIEW_CARDS = 5;
@@ -240,7 +241,10 @@ export function todayViewDecisions(counts: Readonly<Record<TodayViewDecisionKey,
   const keys = Object.keys(DECISION_DOORS) as TodayViewDecisionKey[];
   const items = keys.flatMap((key) => {
     const count = counts[key];
-    const href = key === "reviewOff" ? membersWithoutReviewHref(organizationId, "recorded") : DECISION_DOORS[key];
+    // An organization door names the organization it counted; the account-wide
+    // queues (pending absences, client review) stay bare — they list every
+    // item the person may decide (lib/navigation/workspace-href.ts allow-list).
+    const href = key === "reviewOff" ? membersWithoutReviewHref(organizationId, "recorded") : workspaceLinkHref(DECISION_DOORS[key], organizationId);
     return count !== null && count > 0 ? [{ key, count, href }] : [];
   });
   const unread = keys.filter((key) => counts[key] === null);

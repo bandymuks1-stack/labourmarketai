@@ -82,7 +82,7 @@ export async function LearningCompassSection({
             ))}
           </ol>
           <div className="mt-1 flex flex-wrap gap-2">
-            <Link href="/dashboard/journal" className="rounded-md bg-gradient-cta px-3 py-1.5 text-xs font-semibold text-text-on-brand transition-opacity hover:opacity-90">
+            <Link href="/dashboard/journal" className="inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-3 py-1.5 text-xs font-semibold text-text-on-brand transition-opacity hover:opacity-90">
               {t("openJournal")}
             </Link>
           </div>
@@ -107,7 +107,7 @@ export async function LearningCompassSection({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1" data-testid="compass-becoming">
-            <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{t("becoming")}</h3>
+            <h3 className="font-mono text-meta tracking-label text-text-muted">{t("becoming")}</h3>
             <p className="text-sm text-text-primary">
               {becoming.professionSlug ? professionLabel(becoming.professionSlug) : t("becomingNone")}
             </p>
@@ -151,7 +151,7 @@ export async function LearningCompassSection({
                       {c.targetProfessionSlug && c.demandCount !== null && c.demandCount > 0 ? (
                         <Link
                           href={importedJobsHref(c.targetProfessionSlug) as "/jobs"}
-                          className="w-fit text-text-primary underline-offset-4 hover:underline"
+                          className="inline-flex min-h-11 w-fit items-center text-text-primary underline-offset-4 hover:underline"
                           data-testid={`compass-cohort-jobs-${c.cohortId}`}
                         >
                           {t("cohortDemandOpen")} →
@@ -307,7 +307,7 @@ export async function LearningCompassSection({
                   </ul>
                   <Link
                     href={action.href as "/dashboard/profile"}
-                    className="inline-block font-medium text-text-primary underline-offset-4 hover:underline"
+                    className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
                     data-testid="compass-recommendation-action"
                     data-action={action.kind}
                   >
@@ -351,7 +351,7 @@ export async function LearningCompassSection({
                                 ? "/dashboard/journal"
                                 : "/dashboard/profile#profile-edit") as "/dashboard/profile"
                           }
-                          className="mt-1 inline-block font-medium text-text-primary underline-offset-4 hover:underline"
+                          className="mt-1 inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
                           data-testid="compass-recommendation-action"
                           data-action={action.kind}
                         >

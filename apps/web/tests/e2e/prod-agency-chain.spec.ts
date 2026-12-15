@@ -274,7 +274,9 @@ test("A-2c. the agency keeps a client record, sees it, and removes it", async ({
   await form.getByTestId("agency-client-add-submit").click();
   const row = section.getByTestId("agency-client-row").filter({ hasText: CLIENT });
   await expect(row, "the saved record is read back").toHaveCount(1, { timeout: 30_000 });
+  // Removal asks first (InlineConfirm): the trigger, then its "yes".
   await row.locator('[data-testid^="agency-client-remove-"]').click();
+  await row.locator('[data-testid^="agency-client-remove-"][data-testid$="-yes"]').click();
   await expect(row, "the record is removed").toHaveCount(0, { timeout: 30_000 });
   await agency.close();
 });
@@ -446,7 +448,7 @@ test("A-6. the client answers the offer", async ({ browser }) => {
     await page.getByTestId("notification-bell").first().click();
     expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
     const link = page.locator(
-      `[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"] a[href$="&request=${requestId}"]:visible`,
+      `[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"] a[href*="request=${requestId}"]:visible`,
     );
     await expect(link, "this run's agency offer is in the client's bell").toBeVisible({ timeout: 30_000 });
     await link.click();

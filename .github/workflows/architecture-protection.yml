@@ -15,6 +15,11 @@ name: Architecture protection
 # CI'd descendant, force-push) has another SHA and needs a new approval; no
 # label, push time or event order is consulted.
 #
+# The comment must come from the pinned owner account (type User, owner id and
+# login) with no App provenance (`performed_via_github_app` null). A GitHub
+# review is never an approval: reviews carry no App provenance, so an App
+# holding the owner's user token could submit one. Reviews are not read.
+#
 # Owner how-to: copy the head SHA from the PR's Commits tab (or
 # `gh pr view <n> --json headRefOid`), comment `owner-approve <sha>`, then
 # re-run this check (Actions → Re-run all jobs, or edit the PR description, which
@@ -106,7 +111,7 @@ jobs:
         run: |
           gh api "repos/${REPO}/pulls/${PR_NUMBER}" > "${RUNNER_TEMP}/pr.json"
           gh api --paginate "repos/${REPO}/issues/${PR_NUMBER}/comments?per_page=100" \
-            --jq '.[] | {id, user: {login: .user.login, type: .user.type}, body, created_at, updated_at}' \
+            --jq '.[] | {id, user: {id: .user.id, login: .user.login, type: .user.type}, performed_via_github_app: (if has("performed_via_github_app") and .performed_via_github_app == null then null else true end), body, created_at, updated_at}' \
             | jq -s '.' > "${RUNNER_TEMP}/pr-comments.json"
 
       - name: Protected paths need §1.14; protection mechanisms need the owner's approval of the head SHA
@@ -153,6 +158,7 @@ jobs:
   revoke-head-status:
     if: >-
       github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+      github.event.comment.user.type == 'User' && github.event.comment.user.id == 265228753 &&
       github.event.comment.user.login == github.event.repository.owner.login
     uses: ./.github/workflows/architecture-status.yml
     permissions:

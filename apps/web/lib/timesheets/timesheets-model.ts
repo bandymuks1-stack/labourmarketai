@@ -355,68 +355,70 @@ function csvRow(cells: readonly string[]): string {
   return cells.map(csvExportCell).join(",");
 }
 
+/** One cell of the export table: text stays text, an amount stays a number. */
+export type TimesheetExportCell = string | number;
+
 /**
- * Build the timesheet CSV: one row per line (real hours per line), then a
- * TOTAL row per unit family. An empty timesheet exports its header + zero
- * totals honestly — never invented rows.
+ * THE ONE EXPORT TABLE. CSV and Excel are two encodings of these rows, so
+ * the two downloads can never disagree on a column or a total. One row per
+ * line (real hours per line), then a TOTAL row per unit family, aligned to
+ * `TIMESHEET_CSV_COLUMNS` (value, unit and hours in their own columns). An
+ * empty timesheet exports its header + zero totals honestly — never
+ * invented rows.
  */
-export function buildTimesheetCsv(sheet: TimesheetRow): string {
-  const rows: string[] = [csvRow([...TIMESHEET_CSV_COLUMNS])];
+export function timesheetExportRows(
+  sheet: TimesheetRow,
+): readonly (readonly TimesheetExportCell[])[] {
+  const rows: TimesheetExportCell[][] = [];
   for (const line of sheet.snapshot.lines) {
-    rows.push(
-      csvRow([
-        sheet.periodStart,
-        sheet.periodEnd,
-        sheet.status,
-        line.day,
-        line.title,
-        line.workTypeKey ?? "",
-        line.projectTitle ?? "",
-        // Empty when the entry's task link was ambiguous — an unattributed
-        // hour is exported as unattributed, never as a guess.
-        line.taskTitle ?? "",
-        String(line.value),
-        line.unit,
-        String(lineHours(line)),
-        line.derivedFrom,
-        line.evidencePhrase ?? "",
-      ]),
-    );
-  }
-  const totals = sheet.snapshot.totals;
-  rows.push(
-    csvRow([
+    rows.push([
       sheet.periodStart,
       sheet.periodEnd,
       sheet.status,
-      "",
-      "TOTAL",
-      "",
-      "",
-      "",
-      "hours",
-      String(totals.totalHours),
-      "",
-      "",
-    ]),
-  );
-  if (totals.totalDayUnits > 0) {
-    rows.push(
-      csvRow([
-        sheet.periodStart,
-        sheet.periodEnd,
-        sheet.status,
-        "",
-        "TOTAL",
-        "",
-        "",
-        "",
-        "days",
-        String(totals.totalDayUnits),
-        "",
-        "",
-      ]),
-    );
+      line.day,
+      line.title,
+      line.workTypeKey ?? "",
+      line.projectTitle ?? "",
+      // Empty when the entry's task link was ambiguous — an unattributed
+      // hour is exported as unattributed, never as a guess.
+      line.taskTitle ?? "",
+      line.value,
+      line.unit,
+      lineHours(line),
+      line.derivedFrom,
+      line.evidencePhrase ?? "",
+    ]);
+  }
+  const totals = sheet.snapshot.totals;
+  const totalRow = (value: number, unit: "hours" | "days"): TimesheetExportCell[] => [
+    sheet.periodStart,
+    sheet.periodEnd,
+    sheet.status,
+    "",
+    "TOTAL",
+    "",
+    "",
+    "",
+    value,
+    unit,
+    "",
+    "",
+    "",
+  ];
+  // The `hours` cell of a TOTAL row stays EMPTY: a sum over the hours
+  // column (in the CSV, or SUM over that column in Excel) must count every
+  // line once, not the lines plus their own total. Day units are never
+  // converted into hours either.
+  rows.push(totalRow(totals.totalHours, "hours"));
+  if (totals.totalDayUnits > 0) rows.push(totalRow(totals.totalDayUnits, "days"));
+  return rows;
+}
+
+/** The timesheet as CSV (RFC-4180, UTF-8, CRLF), from the one export table. */
+export function buildTimesheetCsv(sheet: TimesheetRow): string {
+  const rows: string[] = [csvRow([...TIMESHEET_CSV_COLUMNS])];
+  for (const row of timesheetExportRows(sheet)) {
+    rows.push(csvRow(row.map((cell) => String(cell))));
   }
   return `${rows.join("\r\n")}\r\n`;
 }
@@ -426,6 +428,13 @@ export function timesheetCsvFilename(sheet: {
   readonly periodEnd: string;
 }): string {
   return `timesheet-${sheet.periodStart}-${sheet.periodEnd}.csv`;
+}
+
+export function timesheetXlsxFilename(sheet: {
+  readonly periodStart: string;
+  readonly periodEnd: string;
+}): string {
+  return `timesheet-${sheet.periodStart}-${sheet.periodEnd}.xlsx`;
 }
 
 /* ------------------------------------------------------------------ */

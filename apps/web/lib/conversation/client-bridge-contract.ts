@@ -20,9 +20,17 @@ export interface ClientBridgeShareable {
   readonly demandTitle: string;
 }
 
+/** The partners page: the client bridge answers' chat chip, bound by the server. */
+export const CLIENT_BRIDGE_PARTNERS_PATH = "/dashboard/company/partners";
+
+/**
+ * Every kind that knows its organization carries `partnersHref`, the link the
+ * SERVER bound to that organization (`workspaceHref`, PR #4014 round 7).
+ */
 export type ClientBridgeChatResult =
   | {
       readonly kind: "ok";
+      readonly partnersHref: string;
       /** Invitations still waiting for THIS company's answer. */
       readonly invites: readonly ClientBridgeInvite[];
       /** Active connections × open needs not yet shared with that agency. */
@@ -30,5 +38,5 @@ export type ClientBridgeChatResult =
       readonly activeConnections: number;
     }
   | { readonly kind: "no-company" }
-  | { readonly kind: "needs-migration" }
-  | { readonly kind: "error" };
+  | { readonly kind: "needs-migration"; readonly partnersHref: string }
+  | { readonly kind: "error"; readonly partnersHref: string };

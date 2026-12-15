@@ -5,6 +5,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,6 +29,10 @@ export async function applyConsolidationGroupAction(
   _previous: ConsolidationApplyResult | null,
   form: FormData,
 ): Promise<ConsolidationApplyResult> {
+  // The group was proposed for the workspace the screen SHOWED; a switch in
+  // another tab, on a phone or through MCP must not apply it to another one.
+  // First, outside any try (stale-workspace.ts).
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   return applyConsolidationGroup(String(form.get("group") ?? ""), form.get("decided") === "1");
 }
 

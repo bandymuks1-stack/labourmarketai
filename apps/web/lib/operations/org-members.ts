@@ -90,6 +90,10 @@ export type OrgMembersData = {
    *  `grant_org_manager` admits. Drives whether the control is offered. */
   viewerIsRegisteredOwner: boolean;
   governanceWithoutReviewer: GovernanceWithoutReviewer[];
+  /** The canonical members read (`engagement_contexts`) failed: `members` is
+   *  then empty because it is UNKNOWN, not because the organization has none.
+   *  A caller that claims completeness from `members` must say it is not. */
+  membersReadFailed: boolean;
 };
 
 function nameOf(p: { full_name: string | null; email: string | null } | null): string {
@@ -148,7 +152,7 @@ export async function getOrgMembersData(
   // another (the People page's longest chain). Same queries, same handling of
   // each answer below.
   const [
-    { data: ecRows },
+    { data: ecRows, error: ecError },
     { data: rtRows, error: rtError },
     { data: linkRows },
     { data: membershipRows },
@@ -266,7 +270,14 @@ export async function getOrgMembersData(
   const viewerIsRegisteredOwner =
     org.ownerProfileId !== null && user?.id === org.ownerProfileId;
 
-  return { orgId, members, addable, viewerIsRegisteredOwner, governanceWithoutReviewer };
+  return {
+    orgId,
+    members,
+    addable,
+    viewerIsRegisteredOwner,
+    governanceWithoutReviewer,
+    membersReadFailed: Boolean(ecError) || !ecRows,
+  };
 }
 
 /**

@@ -18,7 +18,7 @@ export type EvidenceLevel = "confirmed" | "recorded" | "declared";
 
 export function Stamp({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
   return (
-    <span className={cn("font-mono text-[0.72rem] uppercase leading-snug tracking-[0.14em] text-text-muted [font-feature-settings:'tnum']", className)}>
+    <span className={cn("font-mono text-meta uppercase leading-snug tracking-[0.14em] text-text-muted [font-feature-settings:'tnum']", className)}>
       {children}
     </span>
   );
@@ -27,7 +27,7 @@ export function Stamp({ children, className }: { readonly children: ReactNode; r
 /** Quiet eyebrow — the first line of every region (neutral, not a colour accent). */
 export function Eyebrow({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
   return (
-    <span className={cn("font-mono text-[0.7rem] uppercase tracking-[0.14em] text-text-muted", className)}>{children}</span>
+    <span className={cn("font-mono text-meta uppercase tracking-[0.14em] text-text-muted", className)}>{children}</span>
   );
 }
 

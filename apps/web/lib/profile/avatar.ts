@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -9,10 +11,13 @@ import { createClient } from "@/lib/supabase/server";
  */
 export const AVATAR_BUCKET = "profile-avatars";
 
-export async function getOwnAvatar(): Promise<{
+/** Request-cached (FN-2.26): the Living CV page and its player card both ask
+ *  for it in one request; each call re-read the profile and minted a new
+ *  signed URL. One read, one URL per request. */
+export const getOwnAvatar = cache(async (): Promise<{
   path: string | null;
   signedUrl: string | null;
-}> {
+}> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -37,7 +42,7 @@ export async function getOwnAvatar(): Promise<{
     .from(AVATAR_BUCKET)
     .createSignedUrl(path, 60 * 60);
   return { path, signedUrl: signed?.signedUrl ?? null };
-}
+});
 /** The one RPC this module calls outside the generated types (D1, 2026-09-30). */
 type AvatarPathRpc = {
   rpc: (

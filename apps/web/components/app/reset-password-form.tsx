@@ -98,9 +98,9 @@ export function ResetPasswordForm() {
   if (ready === "invalid") {
     return (
       <div className="card-border p-8">
-        <h2 className="font-display text-2xl font-bold tracking-tightest text-text-primary">
+        <h1 className="font-display text-2xl font-bold tracking-tightest text-text-primary">
           {t("invalid_title")}
-        </h2>
+        </h1>
         <p className="mt-3 text-sm text-text-secondary">{t("invalid_body")}</p>
         <Link
           href="/auth/forgot-password"

@@ -392,8 +392,9 @@ export async function submitOfferAction(
     const { data: offerRow } = await rpc(supabase).from("agency_candidate_offers").select("request_id").eq("id", offerId).maybeSingle();
     const requestId = (offerRow as { request_id?: string } | null)?.request_id ?? null;
     const { data: need } = requestId
-      ? await rpc(supabase).from("customer_requests").select("profile_id, payload").eq("id", requestId).maybeSingle()
+      ? await rpc(supabase).from("customer_requests").select("profile_id, organization_id, payload").eq("id", requestId).maybeSingle()
       : { data: null };
+    const needRow = need as { profile_id?: string | null; organization_id?: string | null; payload?: unknown } | null;
     // CAL-7 at the agency's commitment moment: the need's dates come from
     // the same payload reading the capacity planner uses, and the worker's
     // held time from the one reservation composition, under the agency's
@@ -408,7 +409,7 @@ export async function submitOfferAction(
               id: requestId,
               title: null,
               status: "open",
-              payload: (need as { payload?: unknown } | null)?.payload ?? null,
+              payload: needRow?.payload ?? null,
             });
             const verdict = await checkWorkerReservation({
               workerId,
@@ -424,8 +425,10 @@ export async function submitOfferAction(
       kind: "candidate",
       offerId,
       requestId,
-      recipientProfileId: (need as { profile_id?: string | null } | null)?.profile_id ?? null,
+      recipientProfileId: needRow?.profile_id ?? null,
       actorProfileId: user.id,
+      // The client's workspace the need belongs to: the bell names it.
+      organizationId: needRow?.organization_id ?? null,
     });
     const verdict = await reservationCheck;
     if (verdict) reservation = { shareId, verdict };

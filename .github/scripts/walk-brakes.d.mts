@@ -23,6 +23,12 @@ export declare function judgeHealthSamples(
   t?: typeof THRESHOLDS,
 ): { ok: boolean; reasons: string[] };
 
+export declare function judgeDeployedBuild(input: {
+  event: string;
+  sha: string;
+  report: unknown;
+}): { ok: boolean; build: string | null; why: string };
+
 export declare function runShippedFromJobs(
   jobs: readonly { name: string; conclusion?: string | null; steps?: readonly { name: string; conclusion?: string | null }[] }[],
 ): boolean;

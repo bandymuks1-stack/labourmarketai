@@ -14,6 +14,9 @@ import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/services", "serviceOfferings.pageTitle");
@@ -30,11 +33,25 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/services", "se
  */
 export default async function ServicesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ need?: string | string[] }>;
 }) {
   const { locale } = await params;
+  // `?need=` — the company home's "Offer our company" door: the offer form
+  // opens on that ONE need (a preselection only; the form re-checks it).
+  const needParam = (await searchParams)?.need;
+  const focusNeed = typeof needParam === "string" && UUID_RE.test(needParam) ? needParam : undefined;
   setRequestLocale(locale);
+  // A link into the organization's offer board (`board=1` or `need=`) names
+  // the organization it was made in (`org`, PR #4014's binding). The ONE
+  // destination gate compares it with the active workspace in this same
+  // request, before any read: after a switch to B in another tab, a door
+  // made in A offers the switch back instead of a form that acts for B
+  // (PR #4077). A bare link (the person's own offerings) is not gated.
+  const linkGate = await workspaceLinkGate("/dashboard/services", searchParams);
+  if (linkGate) return linkGate;
 
   const supabase = await createClient();
   const {
@@ -42,8 +59,13 @@ export default async function ServicesPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login?next=/${locale}/dashboard/services`);
 
-  const t = await getTranslations("serviceOfferings");
-  const result = await listOwnServiceOfferings();
+  // The offerings and the employer context are independent reads: one round
+  // trip instead of two in sequence (screen-to-screen speed, 2026-12-02).
+  const [t, result, employerCtx] = await Promise.all([
+    getTranslations("serviceOfferings"),
+    listOwnServiceOfferings(),
+    resolveEmployerCompanyContext(),
+  ]);
   // A failed read degrades to the same calm "not available" state as an
   // unapplied migration — never to "you have no offerings" (audit 2026-10-16).
   const needsMigration = result.kind === "needs-migration" || result.kind === "unavailable";
@@ -53,7 +75,7 @@ export default async function ServicesPage({
   // for work to offer on: the open needs it may offer ITSELF against are the
   // same form the People door carries, for the same authority (owner/admin;
   // the database re-checks). A person without an organization sees no form.
-  const employerCtx = await resolveEmployerCompanyContext();
+  // (`employerCtx` is read in the batch above.)
   const canOfferOrganization =
     employerCtx.kind === "ok" &&
     projectOrganizationAuthority({
@@ -109,7 +131,15 @@ export default async function ServicesPage({
         labels={labels}
       />
       {canOfferOrganization && employerCtx.kind === "ok" ? (
-        <TeamDemandOfferForm teamId={employerCtx.organizationId} memberCount={0} kind="organization" />
+        <div id="open-needs" className="scroll-mt-20">
+          <TeamDemandOfferForm
+            teamId={employerCtx.organizationId}
+            memberCount={0}
+            kind="organization"
+            defaultOpen={focusNeed !== undefined}
+            initialRequestId={focusNeed}
+          />
+        </div>
       ) : null}
       {/* Cross-link to the other half of the loop — where requests for these
           services arrive and are answered. Quiet, secondary affordance. */}
