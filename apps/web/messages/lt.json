@@ -16014,6 +16014,24 @@
       "opportunitiesCounts": "Iš viso {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Nė vienas dar neįvertintas kaip tinkantis — kodėl, matysite prie kiekvieno galimybių puslapyje.",
       "calendarThisWeek": "Ši savaitė"
+    },
+    "leave": {
+      "intro": "Pagal Jūsų žinutę parengiau atostogų prašymą. Patikrinkite jį žemiau, jei reikia pakeiskite ir išsiųskite.",
+      "title": "Atostogų prašymas, parengtas pagal Jūsų žinutę",
+      "understood": "Užpildyta pagal tai, ką parašėte. Niekas neišsiunčiama, kol nepatvirtinsite.",
+      "datesMissing": "Iš žinutės nepavyko suprasti dienų. Pasirinkite jas žemiau.",
+      "days": "{count, plural, one {# kalendorinė diena} few {# kalendorinės dienos} many {# kalendorinės dienos} other {# kalendorinių dienų}}",
+      "overlap": "Kai kurioms iš šių dienų jau turite pateiktą arba patvirtintą prašymą: {dates}.",
+      "check": "Patikrinti prašymą",
+      "later": "Ne dabar",
+      "confirmTitle": "Išsiųsti šį prašymą?",
+      "confirmLine": "{type} nuo {start} iki {end}",
+      "confirmNote": "Jūsų vadovas gaus pranešimą ir priims sprendimą. Iki tol prašymas lieka pateiktas.",
+      "send": "Išsiųsti prašymą",
+      "change": "Keisti",
+      "sent": "Išsiųsta: {type}, {start} – {end}. Prašymas laukia vadovo sprendimo.",
+      "sentUnverified": "Prašymas išsiųstas, bet kol kas nepavyko jo perskaityti iš naujo. Patikrinkite atostogų puslapyje.",
+      "open": "Atidaryti atostogas ir nebuvimą"
     }
   },
   "landing": {

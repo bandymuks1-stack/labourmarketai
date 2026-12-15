@@ -16014,6 +16014,24 @@
       "opportunitiesCounts": "Totalt {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Ingen bedömd som en matchning ännu – möjlighetssidan förklarar varför vid var och en.",
       "calendarThisWeek": "Den här veckan"
+    },
+    "leave": {
+      "intro": "Utifrån ditt meddelande har jag förberett en ledighetsansökan. Kontrollera den nedan, ändra vid behov och skicka den.",
+      "title": "Ledighetsansökan, förberedd utifrån ditt meddelande",
+      "understood": "Ifylld utifrån det du skrev. Inget skickas förrän du bekräftar.",
+      "datesMissing": "Jag kunde inte läsa dagarna ur ditt meddelande. Välj dem nedan.",
+      "days": "{count, plural, one {# kalenderdag} other {# kalenderdagar}}",
+      "overlap": "Du har redan begärd eller godkänd ledighet några av dessa dagar: {dates}.",
+      "check": "Kontrollera ansökan",
+      "later": "Inte nu",
+      "confirmTitle": "Skicka den här ansökan?",
+      "confirmLine": "{type} från {start} till {end}",
+      "confirmNote": "Din chef får ett meddelande och beslutar. Till dess förblir ansökan begärd.",
+      "send": "Skicka ansökan",
+      "change": "Ändra",
+      "sent": "Skickad: {type}, {start} – {end}. Ansökan väntar på din chefs beslut.",
+      "sentUnverified": "Ansökan skickades, men jag kunde inte läsa tillbaka den ännu. Kontrollera den på ledighetssidan.",
+      "open": "Öppna ledighet och frånvaro"
     }
   },
   "landing": {

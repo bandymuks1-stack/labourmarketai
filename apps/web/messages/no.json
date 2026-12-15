@@ -4861,6 +4861,24 @@
       "engagementsEndedStillVisible": "Merk: dette selskapet kan fortsatt se profilen din så lenge du er tildelt prosjektet deres. Tilgangen opphører når tildelingen avsluttes.",
       "engagementsAlreadyEnded": "Dette arbeidsforholdet var allerede avsluttet. Ingenting ble endret.",
       "engagementsAlreadyEndedAt": "Dette arbeidsforholdet var allerede avsluttet {date}. Ingenting ble endret."
+    },
+    "leave": {
+      "intro": "Ut fra meldingen din har jeg forberedt en permisjonssøknad. Sjekk den nedenfor, endre ved behov og send den.",
+      "title": "Permisjonssøknad, forberedt ut fra meldingen din",
+      "understood": "Fylt ut ut fra det du skrev. Ingenting sendes før du bekrefter.",
+      "datesMissing": "Jeg kunne ikke lese dagene ut av meldingen din. Velg dem nedenfor.",
+      "days": "{count, plural, one {# kalenderdag} other {# kalenderdager}}",
+      "overlap": "Du har allerede søkt om eller fått godkjent fravær på noen av disse dagene: {dates}.",
+      "check": "Sjekk søknaden",
+      "later": "Ikke nå",
+      "confirmTitle": "Sende denne søknaden?",
+      "confirmLine": "{type} fra {start} til {end}",
+      "confirmNote": "Lederen din får beskjed og bestemmer. Til da forblir søknaden innsendt.",
+      "send": "Send søknad",
+      "change": "Endre",
+      "sent": "Sendt: {type}, {start} – {end}. Søknaden venter på lederens avgjørelse.",
+      "sentUnverified": "Søknaden ble sendt, men jeg kunne ikke lese den tilbake ennå. Sjekk den på fraværssiden.",
+      "open": "Åpne permisjon og fravær"
     }
   },
   "landing": {

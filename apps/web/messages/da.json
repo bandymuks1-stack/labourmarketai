@@ -15520,6 +15520,24 @@
       "opportunitiesCounts": "I alt {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Ingen vurderet som match endnu — mulighedssiden forklarer hvorfor ved hver enkelt.",
       "calendarThisWeek": "Denne uge"
+    },
+    "leave": {
+      "intro": "Ud fra din besked har jeg forberedt en orlovsanmodning. Tjek den nedenfor, ret om nødvendigt og send den.",
+      "title": "Orlovsanmodning, forberedt ud fra din besked",
+      "understood": "Udfyldt ud fra det, du skrev. Intet sendes, før du bekræfter.",
+      "datesMissing": "Jeg kunne ikke læse dagene ud af din besked. Vælg dem nedenfor.",
+      "days": "{count, plural, one {# kalenderdag} other {# kalenderdage}}",
+      "overlap": "Du har allerede anmodet om eller fået godkendt fravær på nogle af disse dage: {dates}.",
+      "check": "Tjek anmodningen",
+      "later": "Ikke nu",
+      "confirmTitle": "Send denne anmodning?",
+      "confirmLine": "{type} fra {start} til {end}",
+      "confirmNote": "Din leder får besked og beslutter. Indtil da forbliver anmodningen anmodet.",
+      "send": "Send anmodning",
+      "change": "Ret",
+      "sent": "Sendt: {type}, {start} – {end}. Anmodningen venter på din leders beslutning.",
+      "sentUnverified": "Anmodningen blev sendt, men jeg kunne ikke læse den tilbage endnu. Tjek den på orlovssiden.",
+      "open": "Åbn orlov og fravær"
     }
   },
   "landing": {
