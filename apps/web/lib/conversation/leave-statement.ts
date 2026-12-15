@@ -7,7 +7,7 @@ import {
   parseStartDate,
   parseTimeWindow,
 } from "@/lib/structuring/time-window";
-import { readAvailabilityDay } from "@/lib/conversation/availability-day";
+import { readAvailabilityDay, upcomingWeekdayIso } from "@/lib/conversation/availability-day";
 import type { AbsenceStatus, AbsenceType } from "@/lib/leave/absences-model";
 
 /**
@@ -52,7 +52,7 @@ const KIND_WORDS: ReadonlyArray<{ kind: AbsenceType; re: RegExp }> = [
   {
     kind: "sickness",
     re: new RegExp(
-      `${B}(?:serg\\p{L}*|lig(?:a|os|oje)|nedarbingum\\p{L}*|biuletenis|sick\\p{L}*|ill(?:ness)?(?![\\p{L}])|krank\\p{L}*|ziek\\p{L}*|chor\\p{L}*|zwolnieni\\p{L}*\\s+lekarsk\\p{L}*|бол(?:ен|ею|еет|ьн|ьничн)\\p{L}*|хвор\\p{L}*|лікарнян\\p{L}*|sjuk\\p{L}*|syk\\p{L}*|syg\\p{L}*|slim(?:s|a|ib)\\p{L}*|haige\\p{L}*)`,
+      `${B}(?:serg\\p{L}*|lig(?:a|os|oje)|nedarbingum\\p{L}*|biuletenis|sick\\p{L}*|ill(?:ness)?(?![\\p{L}])|krank\\p{L}*|ziek\\p{L}*|chor\\p{L}*|zwolnieni\\p{L}*\\s+lekarsk\\p{L}*|бол(?:ен|ею|еет|ьн|ьничн)\\p{L}*|хвор\\p{L}*|лікарнян\\p{L}*|sjuk\\p{L}*|syk\\p{L}*|syg\\p{L}*|slim(?:s|a|ib|oj)\\p{L}*|haige\\p{L}*)`,
       "u",
     ),
   },
@@ -91,19 +91,46 @@ const HALF_DAY = new RegExp(
  * sentence, which is not this slice's to decide.
  */
 const EXTRA_MONTH_WORDS: ReadonlyArray<RegExp> = [
-  /^(?:januar|janvar(?:is|a|i)|jaanuar\p{L}*|січ\p{L}*)$/u,
-  /^(?:februar|februar(?:is|a|i)|veebruar\p{L}*|лют\p{L}*)$/u,
-  /^(?:marts|mars|marta|marti|берез\p{L}*)$/u,
-  /^(?:april|aprilis|aprili|aprila|aprill\p{L}*|квіт\p{L}*)$/u,
-  /^(?:maj|mai|maijs|maija|maiji|травн\p{L}*|травен\p{L}*)$/u,
-  /^(?:juni|junijs|junija|juuni\p{L}*|червн\p{L}*|черве\p{L}*)$/u,
-  /^(?:juli|julijs|julija|juuli\p{L}*|липн\p{L}*|липе\p{L}*)$/u,
-  /^(?:august|augusts|augusta|augusti|серпн\p{L}*|серпе\p{L}*)$/u,
-  /^(?:september|septembris|septembra|septembri|вересн\p{L}*|вересе\p{L}*)$/u,
-  /^(?:oktober|oktobris|oktobra|oktobri|oktoober\p{L}*|жовтн\p{L}*|жовте\p{L}*)$/u,
-  /^(?:november|novembris|novembra|novembri|листопад\p{L}*)$/u,
-  /^(?:december|desember|decembris|decembra|decembri|detsember\p{L}*|грудн\p{L}*|груде\p{L}*)$/u,
+  /^(?:januar|janvar\p{L}*|jaanuar\p{L}*|січ\p{L}*)$/u,
+  /^(?:februar\p{L}*|veebruar\p{L}*|лют\p{L}*)$/u,
+  /^(?:marts|mars|marta|martam|marti|martsi(?:st|ni)?|берез\p{L}*)$/u,
+  /^(?:april|aprili\p{L}*|aprila|aprill\p{L}*|квіт\p{L}*)$/u,
+  /^(?:maj|mai|mai(?:st|ni)|maij\p{L}*|травн\p{L}*|травен\p{L}*)$/u,
+  /^(?:juni|junij\p{L}*|juuni\p{L}*|червн\p{L}*|черве\p{L}*)$/u,
+  /^(?:juli|julij\p{L}*|juuli\p{L}*|липн\p{L}*|липе\p{L}*)$/u,
+  /^(?:august|august[aisu]\p{L}*|серпн\p{L}*|серпе\p{L}*)$/u,
+  /^(?:september|septembr\p{L}*|вересн\p{L}*|вересе\p{L}*)$/u,
+  /^(?:oktober|oktobr\p{L}*|oktoob\p{L}*|жовтн\p{L}*|жовте\p{L}*)$/u,
+  /^(?:november|novembr\p{L}*|листопад\p{L}*)$/u,
+  /^(?:december|desember|decembr\p{L}*|detsemb\p{L}*|грудн\p{L}*|груде\p{L}*)$/u,
 ];
+
+/** The days the shared reader does not know (da / no / lv / et / uk), read
+ *  only here for the same reason as the months above. Monday first. */
+const EXTRA_WEEKDAYS: ReadonlyArray<string> = [
+  "mandag|pirmdien|esmaspaev|понеділ",
+  "tirsdag|otrdien|teisipaev|вівтор|вівтір",
+  "onsdag|tresdien|kolmapaev|серед[ауи](?![\\p{L}])",
+  "torsdag|ceturtdien|neljapaev|четвер",
+  "fredag|piektdien|reede|п['’ʼ]?ятниц",
+  "lordag|sestdien|laupaev|субот",
+  "sondag|svetdien|puhapaev|неділ",
+];
+const EXTRA_DAY_AFTER_TOMORROW = new RegExp(`${B}(?:parit|ulehomme|післязавтра)(?![\\p{L}])`, "u");
+const EXTRA_TOMORROW = new RegExp(`${B}(?:rit|ritdien|homme)(?![\\p{L}])`, "u");
+const EXTRA_TODAY = new RegExp(`${B}(?:i\\s?dag|sodien|tana|сьогодні)(?![\\p{L}])`, "u");
+
+function readExtraDay(folded: string, todayIso: string): string | null {
+  if (EXTRA_DAY_AFTER_TOMORROW.test(folded)) return plusDays(todayIso, 2);
+  if (EXTRA_TOMORROW.test(folded)) return plusDays(todayIso, 1);
+  if (EXTRA_TODAY.test(folded)) return todayIso;
+  for (let dow = 0; dow < 7; dow++) {
+    if (new RegExp(`${B}(?:${EXTRA_WEEKDAYS[dow]})`, "u").test(folded)) {
+      return upcomingWeekdayIso(todayIso, dow, false);
+    }
+  }
+  return null;
+}
 
 /** The month one folded word names, across every served language, or null. */
 export function leaveMonthOf(word: string, swedish = false): number | null {
@@ -118,6 +145,15 @@ export function leaveMonthOf(word: string, swedish = false): number | null {
 /** A from-word before the start ("nuo", "from", "с", "ab", "od", "vanaf",
  *  "från"): the person stated a FIRST day, not the only one. */
 const FROM_WORD = new RegExp(`${B}(?:nuo|from|starting|с|со|vanaf|ab|od|fran)\\s`, "u");
+
+/** The same from-word in da / no / lv / et / uk, only right before a day
+ *  ("fra 22", "no 22.", "alates", "з 22"), and the Estonian case ending that
+ *  says it ("22. detsembrist"). The shared start reader does not know them,
+ *  so without this a first day would be filled in as the only day. */
+const EXTRA_FROM_WORD = new RegExp(
+  `${B}(?:fra\\s+(?:den\\s+)?(?:\\d|i\\s|\\p{L}+dag)|no\\s+(?:\\d|rit|\\p{L}+dien)|alates\\s|(?:з|із|від)\\s+(?:\\d|завтра|понеділ|вівтор|серед|четвер|п['’ʼ]?ятниц|субот|неділ))|\\d{1,2}\\.?\\s+\\p{L}+ist(?![\\p{L}])`,
+  "u",
+);
 
 /** The words that join the two ends of a day range ("22–24", "22 to 24"). */
 const RANGE_JOIN =
@@ -183,6 +219,26 @@ function readDayRange(folded: string, todayIso: string, swedish: boolean): { sta
   return null;
 }
 
+/** "22 december til 3 januar", "22. detsembrist 3. jaanuarini" — two named
+ *  days, each with its own month. */
+function readTwoDates(folded: string, todayIso: string, swedish: boolean): { start: string; end: string } | null {
+  const m = folded.match(
+    new RegExp(
+      `(?:^|[^\\p{L}\\d])(\\d{1,2})\\.?\\s+([\\p{L}]+)\\s*(?:(${RANGE_JOIN})\\s*)?(\\d{1,2})\\.?\\s+([\\p{L}]+)`,
+      "u",
+    ),
+  );
+  // Two dates side by side are a range only when something says so: a joining
+  // word, or the Estonian "until" ending.
+  if (!m || (!m[3] && !m[5].endsWith("ni"))) return null;
+  const startMonth = leaveMonthOf(m[2], swedish);
+  const endMonth = leaveMonthOf(m[5], swedish);
+  if (!startMonth || !endMonth) return null;
+  const start = nextOccurrence(todayIso, startMonth, Number.parseInt(m[1], 10));
+  const end = start ? nextOccurrence(start, endMonth, Number.parseInt(m[4], 10)) : null;
+  return start && end ? { start, end } : null;
+}
+
 /** One stated day with no from/until word: "22 December", "gruodžio 22",
  *  "22.12.2026". Numeric "22.12" without a year is NOT read — the order of
  *  day and month differs per country. */
@@ -235,7 +291,7 @@ function readLeaveDays(
   todayIso: string,
   swedish: boolean,
 ): { startDate: string | null; endDate: string | null } {
-  const range = readDayRange(folded, todayIso, swedish);
+  const range = readDayRange(folded, todayIso, swedish) ?? readTwoDates(folded, todayIso, swedish);
   if (range) return { startDate: range.start, endDate: range.end };
 
   const window = parseTimeWindow(text, todayIso);
@@ -254,10 +310,14 @@ function readLeaveDays(
   // ONE named day ("rytoj", "on Friday", "22 December") is that day, or the
   // first of the stated number of days.
   const day =
-    statedStart ?? readAvailabilityDay(text, todayIso) ?? readSingleDate(folded, todayIso, swedish);
+    statedStart ??
+    readAvailabilityDay(text, todayIso) ??
+    readSingleDate(folded, todayIso, swedish) ??
+    readExtraDay(folded, todayIso);
   if (day) {
-    const end = parseEndDate(text, todayIso, day) ?? (days ? plusDays(day, days - 1) : day);
-    return { startDate: day, endDate: end >= day ? end : null };
+    const onlyDay = !statedStart && EXTRA_FROM_WORD.test(folded) ? null : day;
+    const end = parseEndDate(text, todayIso, day) ?? (days ? plusDays(day, days - 1) : onlyDay);
+    return { startDate: day, endDate: end && end >= day ? end : null };
   }
 
   // A coarse window the person named: next week, this week, next month.
@@ -269,6 +329,74 @@ function readLeaveDays(
     return { startDate: window.startIso, endDate: window.endIso };
   }
   return { startDate: null, endDate: null };
+}
+
+/** Words that may stand between "I am" and "sick" without changing who is
+ *  sick or whether they are. Anything else ("I am a nurse for sick people",
+ *  "ich bin nicht krank") is not this statement. */
+const BETWEEN =
+  "(?:(?:tomorrow|today|now|very|really|feeling|still|home|and|morgen|heute|leider|jetzt|noch|uber|ubermorgen|sehr|vandaag|nu|helaas|erg|overmorgen|jutro|dzis|dzisiaj|teraz|niestety|pojutrze|i|idag|imorgon|morgon|tyvarr|mycket|desverre|desvaerre|meget|veldig|rit|sodien|diemzel|loti|homme|tana|kahjuks|vaga|завтра|сегодня|сьогодні|сейчас|зараз|очень|дуже|к|до|сожалению|жаль|[\\p{L}]*(?:dag|tag|day|dien|paeval?))\\s+){0,4}";
+
+/** "I am sick" in the first person, every served language, folded. Third
+ *  persons ("serga", "is sick", "болеет", "slimo") are deliberately absent:
+ *  a manager telling us about somebody else is not asking for their own leave. */
+const I_AM_SICK = new RegExp(
+  `${B}(?:sergu|susirgau|apsirgau|болею|заболел[аи]?|приболел[аи]?|хворію|захворів|захворіла|slimoju|saslimu|zachorowal[ae]m|jaan\\s+haigeks|haigestusin|` +
+    `(?:i\\s+am|i['’]m|im|i\\s+feel)\\s+${BETWEEN}(?:sick|ill)|` +
+    `bin\\s+(?:ich\\s+)?${BETWEEN}krank|` +
+    `(?:ik\\s+ben|ben\\s+ik)\\s+${BETWEEN}ziek|` +
+    `jestem\\s+${BETWEEN}chor[ya]|` +
+    `(?:jag\\s+ar|ar\\s+jag)\\s+${BETWEEN}sjuk|` +
+    `(?:jeg\\s+er|er\\s+jeg)\\s+${BETWEEN}sy[gk]|` +
+    `esmu\\s+${BETWEEN}slim[sa]|olen\\s+${BETWEEN}haige|` +
+    `я\\s+${BETWEEN}(?:болен|больна|хвории|хвора)` +
+    `)(?![\\p{L}])(?!\\s+(?:of|and\\s+tired)(?![\\p{L}]))`,
+  "u",
+);
+
+/** The person asks for something themselves. */
+const I_ASK = new RegExp(
+  `${B}(?:noriu|noreciau|prasau|prasyciau|reikia|imu|imsiu|` +
+    `i\\s+(?:want|need|would\\s+like|am\\s+taking|will\\s+take)|i['’]d\\s+like|` +
+    `хочу|хотел[аи]?|прошу|нуж(?:ен|на|но)|беру|возьму|хотів|хотіла|потріб(?:ен|на|но|ні)|треба|візьму|бажаю|` +
+    `ich\\s+(?:mochte|will|brauche|nehme|hatte)|ik\\s+(?:wil|neem|heb)|chce|chcial[ae]?bym|chcial[ae]?m|prosze|potrzebuje|biore|` +
+    `jag\\s+(?:vill|behover|tar|onskar)|jeg\\s+(?:vil|onsker|trenger|skal|tager|tar|har\\s+brug)|` +
+    `velos|gribu|gribetu|ludzu|vajag|nemsu|soovin|sooviksin|tahan|palun|vajan|votan)(?![\\p{L}])`,
+  "u",
+);
+
+/** A question, or a holiday JOB — neither is a request for leave. */
+const NOT_A_REQUEST = new RegExp(`\\?|${B}(?:holiday|ferie|vacation|summer|semester)[\\s-]*(?:jobb?|work|arbe)`, "u");
+
+/**
+ * THE SPEAKER'S OWN LEAVE, said without the word "request" — "rytoj sergu",
+ * "ich bin morgen krank", "jeg vil gerne have ferie 22–24 december". The
+ * router knows only the filing words, so these sentences never opened the
+ * leave card by themselves and went on to the language model — a sentence
+ * about the person's health.
+ *
+ * Deliberately narrow, because it takes the sentence before anything else
+ * can: the speaker must be the subject, a question is never taken, and
+ *   - "I am sick" counts with a day, or when the statement ends there
+ *     ("sergu diabetu" describes a condition, not an absence);
+ *   - leave counts only with a word of asking AND a day.
+ * Returns what `readLeaveStatement` reads, or `null`.
+ */
+export function readOwnLeaveRequest(text: string, todayIso: string): LeaveStatement | null {
+  const folded = foldText(text ?? "");
+  if (NOT_A_REQUEST.test(folded)) return null;
+  const read = readLeaveStatement(text, todayIso);
+  if (!read) return null;
+  const sick = folded.match(I_AM_SICK);
+  if (sick && read.absenceType === "sickness") {
+    const after = folded.slice((sick.index ?? 0) + sick[0].length);
+    return read.startDate || /^\s*(?:[.,!;:–—-]|$)/u.test(after) ? read : null;
+  }
+  if (!read.startDate || !I_ASK.test(folded)) return null;
+  if (read.absenceType !== "annual_leave" && read.absenceType !== "unpaid") return null;
+  // "Semester" is leave in Swedish only; elsewhere it is a study term.
+  if (/semester/u.test(folded) && !looksSwedish(text ?? "")) return null;
+  return read;
 }
 
 /** Inclusive calendar days between two ISO days; 0 when the range is not one. */

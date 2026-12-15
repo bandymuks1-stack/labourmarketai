@@ -204,7 +204,7 @@ import { loadEmployerVisibilityForChat } from "@/lib/conversation/employer-visib
 import { EMPLOYER_VISIBILITY_HREF } from "@/lib/privacy/employer-visibility";
 import { WorkerInvitationAction } from "@/components/app/conversation/worker-invitation-action";
 import { LeaveRequestAction } from "@/components/app/conversation/leave-request-action";
-import { readLeaveStatement } from "@/lib/conversation/leave-statement";
+import { readLeaveStatement, readOwnLeaveRequest } from "@/lib/conversation/leave-statement";
 import { loadLeaveChatContextAction } from "@/lib/conversation/leave-request-chat";
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { loadCriteriaSummaryForChat, loadWorkCardPrefillForChat } from "@/lib/conversation/criteria-summary";
@@ -7031,6 +7031,36 @@ export function ConversationChat({
       }
 
       const { intent: routedIntent, score: routedScore } = classifyIntent(sent);
+
+      /**
+       * "RYTOJ SERGU" — the speaker's own absence, said without a filing word,
+       * in any served language. No router rule knows these sentences, so they
+       * went to the language model (a sentence about the person's health) or
+       * were swallowed by whatever goal was open. The reader is narrow (first
+       * person, no question), it is asked only when the router found nothing,
+       * and the answer is the SAME leave card: prepared here, sent only by
+       * the person.
+       */
+      if (
+        routedIntent === "unknown" &&
+        identity === "person" &&
+        readOwnLeaveRequest(sent, todayIso()) &&
+        startLeaveRequest(sent)
+      ) {
+        goalRef.current = advanceGoal({
+          goal: goalRef.current,
+          kind: "unrelated",
+          routedIntent: "unknown",
+          text: sent,
+        });
+        trackFunnel(FUNNEL_EVENTS.chatIntentRecognized, {
+          surface: "chat",
+          step: "admin-requests",
+          role_context: roleContextNow,
+          resolution: "deterministic",
+        });
+        return;
+      }
 
       /**
        * ── WHAT KIND OF TURN IS THIS? (owner P0 §4, 2026-09-06) ─────────────

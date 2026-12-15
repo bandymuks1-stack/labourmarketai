@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { classifyIntent } from "./intent-router";
 import {
   isSentLeave,
   leaveCalendarDays,
@@ -7,6 +8,7 @@ import {
   overlappingLeave,
   readAbsenceKind,
   readLeaveStatement,
+  readOwnLeaveRequest,
 } from "./leave-statement";
 
 // A Monday, so "next week" is 2026-12-21 … 2026-12-27.
@@ -105,6 +107,91 @@ describe("readLeaveStatement — what the sentence says, nothing more", () => {
       startDate: "2026-12-22",
       endDate: "2026-12-24",
     });
+  });
+});
+
+describe("readOwnLeaveRequest — the speaker's own absence, every served language", () => {
+  it.each([
+    "rytoj sergu",
+    "Rytoj sergu, neateisiu",
+    "I'm sick tomorrow",
+    "I am sick tomorrow, I will not come",
+    "ich bin morgen krank",
+    "ik ben morgen ziek",
+    "jutro jestem chory",
+    "завтра болею",
+    "Я завтра болен",
+    "я завтра хворію",
+    "jag är sjuk imorgon",
+    "jeg er syg i morgen",
+    "jeg er syk i morgen",
+    "rīt esmu slims",
+    "rīt slimoju",
+    "homme olen haige",
+  ])("prepares one sick day for %s", (sentence) => {
+    expect(classifyIntent(sentence).intent).toBe("unknown");
+    expect(readOwnLeaveRequest(sentence, TODAY)).toEqual({
+      absenceType: "sickness",
+      startDate: "2026-12-15",
+      endDate: "2026-12-15",
+      halfDay: false,
+    });
+  });
+
+  it.each(["sergu", "sergu, negaliu dirbti", "я хвора", "olen haige"])(
+    "takes %s without inventing a day",
+    (sentence) => {
+      expect(readOwnLeaveRequest(sentence, TODAY)).toMatchObject({
+        absenceType: "sickness",
+        startDate: null,
+        endDate: null,
+      });
+    },
+  );
+
+  it.each([
+    ["jeg vil gerne have ferie 22-24 december", "2026-12-22", "2026-12-24"],
+    ["jeg vil ha ferie fra 22 desember", "2026-12-22", null],
+    ["jeg vil ha ferie 22 desember til 3 januar", "2026-12-22", "2027-01-03"],
+    ["vēlos atvaļinājumu no 22. līdz 24. decembrim", "2026-12-22", "2026-12-24"],
+    ["vēlos atvaļinājumu no 22. decembra", "2026-12-22", null],
+    ["soovin puhkust 22. detsembrist 3. jaanuarini", "2026-12-22", "2027-01-03"],
+    ["soovin puhkust reedel", "2026-12-18", "2026-12-18"],
+    ["хочу відпустку з 22 по 24 грудня", "2026-12-22", "2026-12-24"],
+    ["хочу відпустку з 22 грудня", "2026-12-22", null],
+    ["хочу відпустку у п'ятницю", "2026-12-18", "2026-12-18"],
+  ])("reads the days of %s", (sentence, startDate, endDate) => {
+    expect(readOwnLeaveRequest(sentence, TODAY)).toMatchObject({
+      absenceType: "annual_leave",
+      startDate,
+      endDate,
+    });
+  });
+
+  it.each([
+    // somebody else
+    "Jonas rytoj serga",
+    "mano vaikas serga",
+    "он завтра болеет",
+    "I need a nurse for sick people tomorrow",
+    "I am a nurse for sick people",
+    // a question
+    "kas rytoj serga?",
+    "hvor meget ferie har jeg?",
+    "скільки у мене відпустки?",
+    // the opposite, a condition, a figure of speech
+    "nesergu",
+    "ich bin nicht krank",
+    "I am not sick",
+    "sergu diabetu",
+    "jestem chora na cukrzycę",
+    "I'm sick of this job",
+    // not leave
+    "soovin koolitust 22 detsember",
+    "I want a holiday job from 22 December",
+    "I want to start the semester 22 December",
+  ])("leaves %s alone", (sentence) => {
+    expect(readOwnLeaveRequest(sentence, TODAY)).toBeNull();
   });
 });
 
