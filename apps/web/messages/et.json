@@ -28,7 +28,15 @@
     "supplyNote": "Need on inimesed, kelle kohta ütlesite turule, et teil ON, mitte need, keda otsite. Pärast saatmist näevad tööandjad töö liiki, riiki, inimeste arvu ja aega, kuid mitte teie nime, seega ei saa nad seal teiega ühendust võtta. Oma organisatsiooni konkreetsele vajadusele pakkumiseks avage vajaduste tahvel.",
     "supplyBoardDoor": "Avatud vajadused, millele saate pakkumise teha",
     "capacityNeeded": "{count} vajall",
-    "capacityInterested": "{count} huvitatud"
+    "capacityInterested": "{count} huvitatud",
+    "progress": {
+      "label": "Selle päringu edenemine",
+      "reviewing": "Ülevaatamisel: {count}",
+      "awaiting": "Broneeringupakkumised ootavad vastust: {count}",
+      "agreed": "Nõustus kuupäevadega: {count} — määra projekti",
+      "declined": "Keeldus: {count} — vaata teisi kandidaate",
+      "unreadable": "Sinu päringute ülevaatuse ja broneeringute edenemist ei õnnestunud praegu lugeda."
+    }
   },
   "journey": {
     "eyebrow": "Kuidas see töötab",
@@ -4855,6 +4863,24 @@
       "engagementsEndedStillVisible": "Märkus: see ettevõte näeb sinu profiili endiselt, kuni oled tema projekti määratud. See juurdepääs lõpeb määramise lõppedes.",
       "engagementsAlreadyEnded": "See töösuhe oli juba lõpetatud. Midagi ei muudetud.",
       "engagementsAlreadyEndedAt": "See töösuhe oli juba lõpetatud {date}. Midagi ei muudetud."
+    },
+    "leave": {
+      "intro": "Teie sõnumi põhjal valmistasin ette puhkusetaotluse. Palun kontrollige seda allpool, vajadusel muutke ja saatke.",
+      "title": "Puhkusetaotlus, koostatud Teie sõnumi põhjal",
+      "understood": "Täidetud selle järgi, mida kirjutasite. Midagi ei saadeta enne, kui kinnitate.",
+      "datesMissing": "Sõnumist ei õnnestunud päevi lugeda. Palun valige need allpool.",
+      "days": "{count, plural, one {# kalendripäev} other {# kalendripäeva}}",
+      "overlap": "Mõne nende päevade jaoks on Teil juba esitatud või kinnitatud taotlus: {dates}.",
+      "check": "Kontrolli taotlust",
+      "later": "Mitte praegu",
+      "confirmTitle": "Kas saata see taotlus?",
+      "confirmLine": "{type} alates {start} kuni {end}",
+      "confirmNote": "Teie juht saab teate ja otsustab. Seni jääb taotlus esitatuks.",
+      "send": "Saada taotlus",
+      "change": "Muuda",
+      "sent": "Saadetud: {type}, {start} – {end}. Taotlus ootab juhi otsust.",
+      "sentUnverified": "Taotlus saadeti, kuid seda ei õnnestunud veel uuesti lugeda. Palun kontrollige puhkuste lehel.",
+      "open": "Ava puhkused ja puudumised"
     }
   },
   "landing": {

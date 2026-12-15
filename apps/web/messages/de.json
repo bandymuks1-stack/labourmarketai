@@ -2083,7 +2083,15 @@
     "supplyNote": "Das sind Menschen, von denen Sie dem Markt gesagt haben, dass Sie sie HABEN, nicht solche, die Sie suchen. Nach dem Absenden sehen Arbeitgeber die Art der Arbeit, das Land, die Personenzahl und den Zeitraum, aber nicht Ihren Namen, und können Sie dort nicht kontaktieren. Um Ihre Organisation für eine konkrete Anfrage anzubieten, öffnen Sie die Anfragenübersicht.",
     "supplyBoardDoor": "Anfragen, für die Sie anbieten können",
     "capacityNeeded": "{count} benötigt",
-    "capacityInterested": "{count} interessiert"
+    "capacityInterested": "{count} interessiert",
+    "progress": {
+      "label": "Fortschritt dieser Anfrage",
+      "reviewing": "In Prüfung: {count}",
+      "awaiting": "Angebote warten auf Antwort: {count}",
+      "agreed": "Mit den Terminen einverstanden: {count} — einem Projekt zuweisen",
+      "declined": "Abgelehnt: {count} — weitere Kandidaten ansehen",
+      "unreadable": "Der Prüf- und Angebotsfortschritt Ihrer Anfragen konnte gerade nicht gelesen werden."
+    }
   },
   "journey": {
     "eyebrow": "So funktioniert es",
@@ -16010,6 +16018,24 @@
       "opportunitiesCounts": "Gesamt {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Noch keine als passend bewertet — warum, steht neben jeder Zeile auf der Seite der Möglichkeiten.",
       "calendarThisWeek": "Diese Woche"
+    },
+    "leave": {
+      "intro": "Aus Ihrer Nachricht habe ich einen Urlaubsantrag vorbereitet. Bitte prüfen Sie ihn unten, ändern Sie bei Bedarf etwas und senden Sie ihn ab.",
+      "title": "Urlaubsantrag, vorbereitet aus Ihrer Nachricht",
+      "understood": "Ausgefüllt nach dem, was Sie geschrieben haben. Nichts wird gesendet, bevor Sie bestätigen.",
+      "datesMissing": "Die Tage konnte ich aus Ihrer Nachricht nicht lesen. Bitte wählen Sie sie unten aus.",
+      "days": "{count, plural, one {# Kalendertag} other {# Kalendertage}}",
+      "overlap": "Für einige dieser Tage haben Sie bereits einen beantragten oder genehmigten Antrag: {dates}.",
+      "check": "Antrag prüfen",
+      "later": "Nicht jetzt",
+      "confirmTitle": "Diesen Antrag senden?",
+      "confirmLine": "{type} vom {start} bis {end}",
+      "confirmNote": "Ihre Führungskraft wird benachrichtigt und entscheidet. Bis dahin bleibt der Antrag beantragt.",
+      "send": "Antrag senden",
+      "change": "Ändern",
+      "sent": "Gesendet: {type}, {start} – {end}. Der Antrag wartet auf die Entscheidung Ihrer Führungskraft.",
+      "sentUnverified": "Der Antrag wurde gesendet, konnte aber noch nicht zurückgelesen werden. Bitte prüfen Sie ihn auf der Urlaubsseite.",
+      "open": "Urlaub & Abwesenheit öffnen"
     }
   },
   "landing": {

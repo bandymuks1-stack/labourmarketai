@@ -2083,7 +2083,15 @@
     "supplyNote": "Dit zijn mensen waarvan u de markt hebt verteld dat u ze HEEFT, niet mensen die u zoekt. Na verzending zien werkgevers het soort werk, het land, het aantal mensen en de periode, maar niet uw naam, dus ze kunnen daar geen contact met u opnemen. Wilt u uw organisatie aanbieden voor een concrete aanvraag, open dan het overzicht van aanvragen.",
     "supplyBoardDoor": "Aanvragen waarop u kunt aanbieden",
     "capacityNeeded": "{count} nodig",
-    "capacityInterested": "{count} geïnteresseerd"
+    "capacityInterested": "{count} geïnteresseerd",
+    "progress": {
+      "label": "Voortgang van deze aanvraag",
+      "reviewing": "In beoordeling: {count}",
+      "awaiting": "Boekingsvoorstellen wachten op antwoord: {count}",
+      "agreed": "Akkoord met de data: {count} — aan een project toewijzen",
+      "declined": "Afgewezen: {count} — andere kandidaten bekijken",
+      "unreadable": "De voortgang van beoordelingen en boekingen op uw aanvragen kon nu niet worden gelezen."
+    }
   },
   "journey": {
     "eyebrow": "Hoe het werkt",
@@ -16010,6 +16018,24 @@
       "opportunitiesCounts": "Totaal {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Nog geen enkele beoordeeld als passend — waarom staat naast elke rij op de pagina met kansen.",
       "calendarThisWeek": "Deze week"
+    },
+    "leave": {
+      "intro": "Op basis van uw bericht heb ik een verlofaanvraag voorbereid. Controleer deze hieronder, pas zo nodig iets aan en verstuur hem.",
+      "title": "Verlofaanvraag, voorbereid op basis van uw bericht",
+      "understood": "Ingevuld op basis van wat u schreef. Er wordt niets verstuurd voordat u bevestigt.",
+      "datesMissing": "Ik kon de dagen niet uit uw bericht halen. Kies ze hieronder.",
+      "days": "{count, plural, one {# kalenderdag} other {# kalenderdagen}}",
+      "overlap": "Voor sommige van deze dagen heeft u al een aangevraagde of goedgekeurde aanvraag: {dates}.",
+      "check": "Aanvraag controleren",
+      "later": "Niet nu",
+      "confirmTitle": "Deze aanvraag versturen?",
+      "confirmLine": "{type} van {start} tot en met {end}",
+      "confirmNote": "Uw leidinggevende krijgt een melding en beslist. Tot dan blijft de aanvraag aangevraagd.",
+      "send": "Aanvraag versturen",
+      "change": "Wijzigen",
+      "sent": "Verstuurd: {type}, {start} – {end}. De aanvraag wacht op de beslissing van uw leidinggevende.",
+      "sentUnverified": "De aanvraag is verstuurd, maar ik kon hem nog niet teruglezen. Controleer hem op de verlofpagina.",
+      "open": "Verlof & afwezigheid openen"
     }
   },
   "landing": {

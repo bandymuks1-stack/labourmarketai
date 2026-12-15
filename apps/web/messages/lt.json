@@ -2083,7 +2083,15 @@
     "supplyNote": "Čia žmonės, kuriuos rinkai nurodėte TURINTYS, o ne tie, kurių ieškote. Išsiuntus darbdaviai mato darbo rūšį, šalį, žmonių skaičių ir laiką, bet ne jūsų pavadinimą, todėl ten su jumis susisiekti negali. Norėdami pasiūlyti savo organizaciją konkrečiai užklausai, atverkite užklausų lentą.",
     "supplyBoardDoor": "Užklausos, kurioms galite pasiūlyti savo organizaciją",
     "capacityNeeded": "Reikia {count}",
-    "capacityInterested": "{count} pareiškė norą"
+    "capacityInterested": "{count} pareiškė norą",
+    "progress": {
+      "label": "Užklausos eiga",
+      "reviewing": "Peržiūrimi: {count}",
+      "awaiting": "Pasiūlymai laukia atsakymo: {count}",
+      "agreed": "Sutiko su datomis: {count} — priskirti projektui",
+      "declined": "Atsisakė: {count} — žiūrėti kitus kandidatus",
+      "unreadable": "Šiuo metu nepavyko nuskaityti užklausų peržiūros ir pasiūlymų eigos."
+    }
   },
   "journey": {
     "eyebrow": "Kaip tai veikia",
@@ -16010,6 +16018,24 @@
       "opportunitiesCounts": "Iš viso {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Nė vienas dar neįvertintas kaip tinkantis — kodėl, matysite prie kiekvieno galimybių puslapyje.",
       "calendarThisWeek": "Ši savaitė"
+    },
+    "leave": {
+      "intro": "Pagal Jūsų žinutę parengiau atostogų prašymą. Patikrinkite jį žemiau, jei reikia pakeiskite ir išsiųskite.",
+      "title": "Atostogų prašymas, parengtas pagal Jūsų žinutę",
+      "understood": "Užpildyta pagal tai, ką parašėte. Niekas neišsiunčiama, kol nepatvirtinsite.",
+      "datesMissing": "Iš žinutės nepavyko suprasti dienų. Pasirinkite jas žemiau.",
+      "days": "{count, plural, one {# kalendorinė diena} few {# kalendorinės dienos} many {# kalendorinės dienos} other {# kalendorinių dienų}}",
+      "overlap": "Kai kurioms iš šių dienų jau turite pateiktą arba patvirtintą prašymą: {dates}.",
+      "check": "Patikrinti prašymą",
+      "later": "Ne dabar",
+      "confirmTitle": "Išsiųsti šį prašymą?",
+      "confirmLine": "{type} nuo {start} iki {end}",
+      "confirmNote": "Jūsų vadovas gaus pranešimą ir priims sprendimą. Iki tol prašymas lieka pateiktas.",
+      "send": "Išsiųsti prašymą",
+      "change": "Keisti",
+      "sent": "Išsiųsta: {type}, {start} – {end}. Prašymas laukia vadovo sprendimo.",
+      "sentUnverified": "Prašymas išsiųstas, bet kol kas nepavyko jo perskaityti iš naujo. Patikrinkite atostogų puslapyje.",
+      "open": "Atidaryti atostogas ir nebuvimą"
     }
   },
   "landing": {
