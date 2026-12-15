@@ -13,27 +13,34 @@ const CLIENT = "44444444-4444-4444-8444-444444444444";
 
 const rpcResult: { data: unknown; error: unknown } = { data: null, error: null };
 const notifyBooking = vi.fn(async () => undefined);
-const emitCandidateOfferAnsweredNotification = vi.fn(async () => ({ status: "ok" }));
+const emitOfferAnsweredNotification = vi.fn(async () => ({ status: "ok" }));
+const PROPOSER = "55555555-5555-4555-8555-555555555555";
 const tableReads: string[] = [];
+const adminClient = vi.fn();
 
 vi.mock("server-only", () => ({}));
 vi.mock("react", async (orig) => ({ ...(await orig<typeof import("react")>()), cache: <T,>(f: T) => f }));
 vi.mock("@/lib/booking/booking-notify", () => ({ notifyBooking }));
 vi.mock("@/lib/notifications/event-emitters", () => ({
-  emitCandidateOfferAnsweredNotification,
-  emitOfferAnsweredNotification: async () => undefined,
+  emitOfferAnsweredNotification,
   emitOfferReceivedNotification: async () => undefined,
   resolveTeamOfferCounterpart: async () => null,
 }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: adminClient }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: CLIENT } }, error: null }) },
     rpc: async () => rpcResult,
     from: (table: string) => {
-      // Under the column revoke the client cannot read the proposer: any
-      // read of the offer under the caller's session would come back empty.
+      // The client company reads its own offer row under its own session.
       tableReads.push(table);
-      return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) };
+      return {
+        select: () => ({
+          eq: (_column: string, id: string) => ({
+            maybeSingle: async () => ({ data: id === OFFER ? { created_by: PROPOSER } : null, error: null }),
+          }),
+        }),
+      };
     },
   }),
 }));
@@ -41,7 +48,7 @@ vi.mock("@/lib/supabase/server", () => ({
 describe("selectOfferCandidate tells the worker and the agency", () => {
   beforeEach(() => {
     notifyBooking.mockClear();
-    emitCandidateOfferAnsweredNotification.mockClear();
+    emitOfferAnsweredNotification.mockClear();
     tableReads.length = 0;
   });
 
@@ -53,13 +60,17 @@ describe("selectOfferCandidate tells the worker and the agency", () => {
     expect(r).toEqual({ status: "ok", outcome: "selected" });
     expect(notifyBooking).toHaveBeenCalledTimes(1);
     expect(notifyBooking).toHaveBeenCalledWith(expect.anything(), BOOKING, "booking_proposed");
-    // The proposer is resolved by the emitter, never read under the client's session.
-    expect(emitCandidateOfferAnsweredNotification).toHaveBeenCalledWith({
+    // The proposer is read under the client's own session, never with the
+    // admin client: service_role holds no grant on the offer table.
+    expect(emitOfferAnsweredNotification).toHaveBeenCalledWith({
+      kind: "candidate",
       offerId: OFFER,
+      recipientProfileId: PROPOSER,
       actorProfileId: CLIENT,
       decision: "accepted",
     });
-    expect(tableReads).not.toContain("agency_candidate_offers");
+    expect(tableReads).toEqual(["agency_candidate_offers"]);
+    expect(adminClient).not.toHaveBeenCalled();
   });
 
   it("a repeat says nothing again", async () => {
@@ -68,7 +79,7 @@ describe("selectOfferCandidate tells the worker and the agency", () => {
     const { selectOfferCandidate } = await import("./team-offer");
     expect(await selectOfferCandidate(CANDIDATE, null)).toEqual({ status: "ok", outcome: "already_selected" });
     expect(notifyBooking).not.toHaveBeenCalled();
-    expect(emitCandidateOfferAnsweredNotification).not.toHaveBeenCalled();
+    expect(emitOfferAnsweredNotification).not.toHaveBeenCalled();
   });
 
   it("no booking id: the agency still hears, no booking bell", async () => {
@@ -77,7 +88,7 @@ describe("selectOfferCandidate tells the worker and the agency", () => {
     const { selectOfferCandidate } = await import("./team-offer");
     await selectOfferCandidate(CANDIDATE, null);
     expect(notifyBooking).not.toHaveBeenCalled();
-    expect(emitCandidateOfferAnsweredNotification).toHaveBeenCalledTimes(1);
+    expect(emitOfferAnsweredNotification).toHaveBeenCalledTimes(1);
   });
 
   it("a refusal tells no one", async () => {
@@ -87,6 +98,6 @@ describe("selectOfferCandidate tells the worker and the agency", () => {
     const r = await selectOfferCandidate(CANDIDATE, null);
     expect(r.status).not.toBe("ok");
     expect(notifyBooking).not.toHaveBeenCalled();
-    expect(emitCandidateOfferAnsweredNotification).not.toHaveBeenCalled();
+    expect(emitOfferAnsweredNotification).not.toHaveBeenCalled();
   });
 });

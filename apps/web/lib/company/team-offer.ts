@@ -7,7 +7,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { notifyBooking } from "@/lib/booking/booking-notify";
 import {
-  emitCandidateOfferAnsweredNotification,
   emitOfferAnsweredNotification,
   emitOfferReceivedNotification,
   resolveTeamOfferCounterpart,
@@ -531,10 +530,25 @@ export async function selectOfferCandidate(
     if (bookingId && bookingId !== offerId) {
       await notifyBooking(ctx.supabase, bookingId, "booking_proposed");
     }
-    // The proposer is resolved server-side from the decided offer: the
-    // client cannot read `created_by` once the agency column is closed.
+    // Who proposed the candidate is read under the client's OWN session, the
+    // same read as the bridge path (agency_candidate_offers_select admits the
+    // client company). Never with the admin client: service_role holds no
+    // grant on this table, so that read answers nothing and the agency would
+    // silently never hear. Whatever closes `created_by` to the client has to
+    // move both reads together.
     if (offerId) {
-      await emitCandidateOfferAnsweredNotification({ offerId, actorProfileId: ctx.userId, decision: "accepted" });
+      const { data: offerRow } = await asAny(ctx.supabase)
+        .from("agency_candidate_offers")
+        .select("created_by")
+        .eq("id", offerId)
+        .maybeSingle();
+      await emitOfferAnsweredNotification({
+        kind: "candidate",
+        offerId,
+        recipientProfileId: (offerRow as { created_by?: string | null } | null)?.created_by ?? null,
+        actorProfileId: ctx.userId,
+        decision: "accepted",
+      });
     }
   }
   return { status: "ok", outcome };
