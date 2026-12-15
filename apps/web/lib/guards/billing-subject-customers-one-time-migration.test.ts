@@ -85,6 +85,19 @@ describe("migration 20261209210000 — per-subject customers + one-time purchase
     expect(down).toMatch(/add constraint billing_customers_owner_provider_mode_key unique \(owner_id, provider, test_mode\)/);
   });
 
+  it("rollback accepts only purchase data exactly reconstructible by the forward migration", () => {
+    const down = readFileSync(join(ROOT, "rollbacks", `${NAME}.down.sql`), "utf8");
+    const guard = down.replace(/--[^\n]*/g, "").replace(/\s+/g, " ");
+    expect(guard).toContain("provider_payment_intent_id is null and (");
+    expect(guard).toContain("kind = 'recurring' and provider_checkout_session_id is null and left(provider_subscription_id, 10) is distinct from 'pilotpass_'");
+    expect(guard).toContain("kind = 'one_time' and provider_checkout_session_id <> '' and provider_subscription_id = 'pilotpass_' || provider_checkout_session_id");
+    expect(guard).toContain(") is not true$q$ into n");
+    expect(guard).toContain("to_regclass('public.billing_payment_refunds') is not null");
+    expect(guard).toContain("to_regprocedure('public.record_billing_sale_v1(jsonb,boolean,text[],bigint)') is not null");
+    expect(guard.indexOf("lock table public.billing_subscriptions")).toBeLessThan(guard.indexOf("provider_payment_intent_id is null"));
+    expect(guard.indexOf("raise exception 'ROLLBACK REFUSED: billing_subscriptions")).toBeLessThan(guard.indexOf("drop column if exists kind"));
+  });
+
   it("states the CODE rollback boundary: no pre-#4053 build once a 'profile' customer exists", () => {
     expect(sql).toMatch(/CODE ROLLBACK BOUNDARY/);
     expect(sql).toMatch(/select count\(\*\) from public\.billing_customers where subject_type = 'profile'/);
