@@ -2083,7 +2083,15 @@
     "supplyNote": "These are people you told the market you HAVE, not people you asked for. Once sent, employers see the kind of work, the country, how many people and when, without your name, so they cannot contact you from there. To offer your organization for a concrete inquiry, open the inquiry board.",
     "supplyBoardDoor": "Inquiries you can offer on",
     "capacityNeeded": "{count} needed",
-    "capacityInterested": "{count} interested"
+    "capacityInterested": "{count} interested",
+    "progress": {
+      "label": "Progress on this inquiry",
+      "reviewing": "In review: {count}",
+      "awaiting": "Booking proposals awaiting an answer: {count}",
+      "agreed": "Agreed to the dates: {count} — put on a project",
+      "declined": "Declined: {count} — see other candidates",
+      "unreadable": "Review and booking progress on your inquiries could not be read right now."
+    }
   },
   "journey": {
     "eyebrow": "How it works",

@@ -28,7 +28,15 @@
     "supplyNote": "Dette er personer du har fortalt markedet at du HAR, ikke personer du søker etter. Når det er sendt, ser arbeidsgivere type arbeid, land, antall personer og tidspunkt, men ikke navnet ditt, så de kan ikke kontakte deg der. Åpne behovstavlen for å tilby organisasjonen din til et konkret behov.",
     "supplyBoardDoor": "Åpne behov du kan gi tilbud på",
     "capacityNeeded": "{count} trengs",
-    "capacityInterested": "{count} interesserte"
+    "capacityInterested": "{count} interesserte",
+    "progress": {
+      "label": "Fremdrift for denne forespørselen",
+      "reviewing": "Til vurdering: {count}",
+      "awaiting": "Bookingforslag venter på svar: {count}",
+      "agreed": "Har godtatt datoene: {count} — tildel til et prosjekt",
+      "declined": "Avslått: {count} — se andre kandidater",
+      "unreadable": "Fremdriften i vurdering og bookinger på forespørslene dine kunne ikke leses akkurat nå."
+    }
   },
   "journey": {
     "eyebrow": "Slik fungerer det",

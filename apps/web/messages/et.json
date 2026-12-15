@@ -28,7 +28,15 @@
     "supplyNote": "Need on inimesed, kelle kohta ütlesite turule, et teil ON, mitte need, keda otsite. Pärast saatmist näevad tööandjad töö liiki, riiki, inimeste arvu ja aega, kuid mitte teie nime, seega ei saa nad seal teiega ühendust võtta. Oma organisatsiooni konkreetsele vajadusele pakkumiseks avage vajaduste tahvel.",
     "supplyBoardDoor": "Avatud vajadused, millele saate pakkumise teha",
     "capacityNeeded": "{count} vajall",
-    "capacityInterested": "{count} huvitatud"
+    "capacityInterested": "{count} huvitatud",
+    "progress": {
+      "label": "Selle päringu edenemine",
+      "reviewing": "Ülevaatamisel: {count}",
+      "awaiting": "Broneeringupakkumised ootavad vastust: {count}",
+      "agreed": "Nõustus kuupäevadega: {count} — määra projekti",
+      "declined": "Keeldus: {count} — vaata teisi kandidaate",
+      "unreadable": "Sinu päringute ülevaatuse ja broneeringute edenemist ei õnnestunud praegu lugeda."
+    }
   },
   "journey": {
     "eyebrow": "Kuidas see töötab",
