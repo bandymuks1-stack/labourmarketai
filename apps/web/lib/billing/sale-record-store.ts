@@ -6,6 +6,7 @@ import {
   OSS_THRESHOLD_CENTS,
   SELLER_COUNTRY,
   ossStatus,
+  type invoiceSaleReviewReason,
   type OssTotalRow,
   type SaleRecordRow,
 } from "@/lib/billing/sale-record-core";
@@ -24,6 +25,56 @@ const NOT_APPLIED = new Set(["42P01", "PGRST205"]);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function admin(): any {
   return createAdminClient();
+}
+
+/** Use the existing operator review queue for both webhooks and Stripe backfill.
+ * A new adjustment is a new review. Replays preserve earlier operator decisions.
+ */
+export async function queueInvoiceSaleReview(
+  event: { id: string; testMode: boolean; object: Record<string, unknown> },
+  reason: NonNullable<ReturnType<typeof invoiceSaleReviewReason>> | "historical_gross_mismatch",
+  storedGross?: number,
+): Promise<void> {
+  const o = event.object;
+  if (typeof o.id !== "string" || !o.id) throw new Error("invoice_sale_review_without_invoice");
+  const values = [o.total, o.amount_paid, o.amount_due, o.amount_remaining, o.starting_balance,
+    o.ending_balance, o.pre_payment_credit_notes_amount, o.post_payment_credit_notes_amount];
+  const snapshot = values.map(v => typeof v === "number" && Number.isSafeInteger(v) ? v : null);
+  const reviewId = ["internal:sale-review", event.testMode ? "test" : "live", o.id, reason, ...snapshot].join(":");
+  const evidence: Record<string, unknown> = { invoice_id: o.id, source_event_id: event.id };
+  if (storedGross !== undefined) {
+    evidence.recorded_gross = storedGross;
+    evidence.invoice_gross = o.total;
+  }
+  await persistSaleReview(storedGross === undefined ? reviewId : `${reviewId}:${storedGross}`, event.testMode, reason, evidence);
+}
+
+/** Credit-note adjustments arrive on their own lifecycle, independent of the invoice's age.
+ * The note ID and verified event ID distinguish separate same-value adjustments and voids.
+ */
+export async function queueCreditNoteReview(event: {
+  id: string; type: string; testMode: boolean; object: Record<string, unknown>;
+}): Promise<void> {
+  const note = event.object;
+  const invoice = note.invoice;
+  const invoiceId = typeof invoice === "string" ? invoice :
+    invoice && typeof invoice === "object" && "id" in invoice ? invoice.id : null;
+  if (typeof invoiceId !== "string" || !invoiceId || typeof note.id !== "string" || !note.id) {
+    throw new Error("credit_note_missing_identifiers");
+  }
+  const key = ["internal:sale-review", event.testMode ? "test" : "live", invoiceId, note.id, event.id].join(":");
+  await persistSaleReview(key, event.testMode, "credit_note", {
+    invoice_id: invoiceId, credit_note_id: note.id, source_event_id: event.id, source_event_type: event.type,
+  });
+}
+
+async function persistSaleReview(key: string, testMode: boolean, reason: string, evidence: Record<string, unknown>) {
+  const { error } = await admin().from("payment_webhook_events").upsert({
+    provider: "stripe", event_id: key, event_type: "internal.invoice_sale_review",
+    test_mode: testMode, processed: true, processed_at: new Date().toISOString(),
+    error: `sale_record_${reason}`, payload: evidence,
+  }, { onConflict: "provider,event_id", ignoreDuplicates: true });
+  if (error) throw new Error("invoice_sale_review_not_stored");
 }
 
 export type SaleInsertResult = "ok" | "duplicate" | "needs-migration" | "error";
@@ -84,19 +135,26 @@ export async function recordSaleRecord(
   };
 }
 
-/** Which of these invoices already have their record. */
-export async function recordedInvoiceIds(
-  invoiceIds: readonly string[],
-): Promise<{ status: "ok"; ids: ReadonlySet<string> } | { status: "not-applied" | "error" }> {
-  if (invoiceIds.length === 0) return { status: "ok", ids: new Set() };
+/** Existing gross per invoice in the same Stripe mode, for historical reconciliation. */
+export async function recordedInvoiceGross(
+  invoiceIds: readonly string[], testMode: boolean,
+): Promise<{ status: "ok"; amounts: ReadonlyMap<string, number> } | { status: "not-applied" | "error" }> {
+  if (invoiceIds.length === 0) return { status: "ok", amounts: new Map() };
   const { data, error } = await admin()
     .from("billing_sale_records")
-    .select("provider_object_id")
+    .select("provider_object_id, amount_gross")
+    .eq("test_mode", testMode)
     .eq("provider", "stripe")
     .eq("object_kind", "invoice")
     .in("provider_object_id", [...invoiceIds]);
   if (error) return { status: NOT_APPLIED.has(error.code) ? "not-applied" : "error" };
-  return { status: "ok", ids: new Set(((data ?? []) as { provider_object_id: string }[]).map((r) => r.provider_object_id)) };
+  const amounts = new Map<string, number>();
+  for (const row of data ?? []) {
+    const gross = Number(row.amount_gross);
+    if (row.amount_gross == null || !Number.isSafeInteger(gross)) return { status: "error" };
+    amounts.set(row.provider_object_id, gross);
+  }
+  return { status: "ok", amounts };
 }
 
 /**
