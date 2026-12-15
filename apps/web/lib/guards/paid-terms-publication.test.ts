@@ -154,6 +154,18 @@ describe("the Terms page with the switch on and off", () => {
     expect(html).toContain(PAID_SERVICES_TERMS.version);
     expect(html).toContain("Text.");
     expect(html.match(/<h1/g)).toHaveLength(1);
+    // A German reader is told, in German, that the English text follows.
+    expect(html).toMatch(/<p lang="de"[^>]*data-testid="legal-paid-terms-language-note"/);
+  });
+
+  it("on, in the reader's own language → no language note", async () => {
+    vi.resetModules();
+    const t = Object.assign((k: string) => k, { has: () => false });
+    vi.doMock("next-intl/server", () => ({ getTranslations: async () => t, setRequestLocale: () => {} }));
+    vi.doMock("@/lib/legal/paid-terms", () => ({ readPublishedPaidTerms: () => ({ lang: "lt", markdown: APPROVED.lt }) }));
+    const mod = await import("@/app/[locale]/(marketing)/legal/terms/page");
+    const html = renderToStaticMarkup(await mod.default({ params: Promise.resolve({ locale: "lt" }) }));
+    expect(html).not.toContain("legal-paid-terms-language-note");
   });
 });
 

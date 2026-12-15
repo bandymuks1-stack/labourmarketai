@@ -6,6 +6,7 @@ import { HomeRetry } from "@/components/app/home/home-retry";
 import { LevelMark } from "@/components/app/premium/grammar";
 import { StatusChip } from "@/components/app/status-chip";
 import { VerifyEmailPrompt } from "@/components/app/verify-email-prompt";
+import { WorkerInterestButton } from "@/components/app/worker-interest-button";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import {
   loadHomeBecause,
@@ -921,6 +922,21 @@ async function opportunityFocusBlock(
                       →
                     </span>
                   </Link>
+                  {/* ONE TAP FROM THE HOME: the SAME canonical control the
+                      board, the conversation and the context panel render —
+                      its own server action, its own honest copy (what the
+                      employer sees, internal signal only), seeded with the
+                      person's real status. Secondary, never gold. */}
+                  {row.kind === "match" && focus.interest && locale ? (
+                    <div className="pb-2 sm:pl-0" data-testid="home-opportunity-interest">
+                      <WorkerInterestButton
+                        locale={locale}
+                        requestId={row.requestId}
+                        initialStatus={row.interestStatus}
+                        labels={focus.interest}
+                      />
+                    </div>
+                  ) : null}
                 </li>
               );
             })}

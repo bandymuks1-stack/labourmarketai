@@ -2083,7 +2083,15 @@
     "supplyNote": "Čia žmonės, kuriuos rinkai nurodėte TURINTYS, o ne tie, kurių ieškote. Išsiuntus darbdaviai mato darbo rūšį, šalį, žmonių skaičių ir laiką, bet ne jūsų pavadinimą, todėl ten su jumis susisiekti negali. Norėdami pasiūlyti savo organizaciją konkrečiai užklausai, atverkite užklausų lentą.",
     "supplyBoardDoor": "Užklausos, kurioms galite pasiūlyti savo organizaciją",
     "capacityNeeded": "Reikia {count}",
-    "capacityInterested": "{count} pareiškė norą"
+    "capacityInterested": "{count} pareiškė norą",
+    "progress": {
+      "label": "Užklausos eiga",
+      "reviewing": "Peržiūrimi: {count}",
+      "awaiting": "Pasiūlymai laukia atsakymo: {count}",
+      "agreed": "Sutiko su datomis: {count} — priskirti projektui",
+      "declined": "Atsisakė: {count} — žiūrėti kitus kandidatus",
+      "unreadable": "Šiuo metu nepavyko nuskaityti užklausų peržiūros ir pasiūlymų eigos."
+    }
   },
   "journey": {
     "eyebrow": "Kaip tai veikia",
@@ -2199,8 +2207,8 @@
         "unavailable": "Šiuo metu programų įkelti nepavyko. Perkraukite puslapį; tai, ką sukūrėte, neprarasta.",
         "inviteLearners": "Pakviesti besimokančiuosius",
         "exportReport": "Atsisiųsti ataskaitą (CSV)",
-        "exportReportHint": "Programos, srautai, besimokančiųjų skaičiai ir gyva paklausa — kartu su jūsų besimokančiųjų rezultatais. Nežinomi skaičiai rašomi kaip „unknown“, niekada kaip nulis.",
-        "unassignedLearners": "Priimtų besimokančiųjų, dar nepriskirtų grupei: {count}. Priskirkite juos aukščiau esančioje grupėje.",
+        "exportReportHint": "Programos, grupės, besimokančiųjų skaičiai ir gyva paklausa — kartu su jūsų besimokančiųjų rezultatais. Nežinomi skaičiai rašomi kaip „unknown“, niekada kaip nulis.",
+        "unassignedLearners": "Priimtų besimokančiųjų, dar nepriskirtų grupei: {count}. Priskirkite juos žemiau esančioje grupėje.",
         "recognition": {
           "title": "Įrašyti pripažinimą",
           "hint": "Nepriklausomo vertintojo sprendimas, kad žmogaus parodyta kompetencija atitinka formalų reikalavimą. Tai nėra pažymėjimas ir niekada nesukuriamas vien iš darbo įrodymų.",
@@ -2212,7 +2220,7 @@
           "kindProfession": "Profesija",
           "key": "Reikalavimas",
           "country": "Šalis (2 raidės)",
-          "evidence": "Įrodymų įrašų ID",
+          "evidence": "Pažymėti praktikos įrašai",
           "evidenceHint": "Šio besimokančiojo praktikos įrašai, kuriuos yra pažymėjęs kitas asmuo. Pažymėkite tuos, kurie pagrindžia sprendimą.",
           "decision": "Sprendimas",
           "recognised": "Pripažinta",
@@ -2254,7 +2262,7 @@
         "pending": "{count} pakviesti, dar nepriėmė",
         "declined": "{count} atsisakė arba pasibaigė galiojimas",
         "invite": "Kviesti studentus",
-        "none": "Studentų dar nekvietėte — pradėkite nuo apibrėžto realių besimokančiųjų sąrašo.",
+        "none": "Studentų dar nekvietėte. Pakvieskite pirmuosius: kiekvienas kvietimą priima savo paskyra.",
         "statusAccepted": "prisijungė",
         "statusPending": "pakviestas",
         "statusDeclined": "atsisakė",
@@ -2320,7 +2328,7 @@
         "actions": {
           "roster": {
             "label": "Darbuotojų sąrašas ir pakvietimai",
-            "note": "Pridėkite arba pakvieskite savo darbuotojus komandos skiltyje žemiau."
+            "note": "Atidaro skyrių „Žmonės ir komanda“: ten pridėkite arba pakvieskite savo darbuotojus."
           },
           "offer": {
             "label": "Pasiūlyti darbuotojus",
@@ -2445,11 +2453,11 @@
         "inviteDescription": "Jokia paskyra nesukuriama automatiškai — pakviestas žmogus pats užsiregistruoja arba prisijungia. Realių laiškų siuntimas dar neaktyvuotas.",
         "operations": {
           "columnHeading": "Rolė ir žurnalas",
-          "setupNote": "Operacinės rolės dar nepriskirtos. Darbo žurnalo peržiūros ryšys bus įjungiamas tik po saugaus nustatymo.",
+          "setupNote": "Operacinės rolės dar nepriskirtos. Rolę ir darbo žurnalo peržiūrą nustatote kiekvieno žmogaus skiltyje „Rolė ir žurnalas“.",
           "nextActionLabels": {
             "assign_role": "Tolesnis žingsnis: priskirti operacinę rolę (reikia nustatymo)",
             "await_role_enablement": "Tolesnis žingsnis: rolė bus įjungta vėliau",
-            "enable_review": "Tolesnis žingsnis: peržiūra bus įjungta vėliau (reikia nustatymo)",
+            "enable_review": "Tolesnis žingsnis: įjunkite darbo žurnalo peržiūrą",
             "review_entries": "Tolesnis žingsnis: peržiūrėti darbo įrašus",
             "link_worker": "Tolesnis žingsnis: susieti darbuotoją"
           },
@@ -2529,8 +2537,8 @@
           }
         },
         "coordinationHeading": "Rolių koordinavimas",
-        "coordinationBody": "Šiuo metu visi susieti žmonės yra darbuotojai. Meistro, brigadininko ar vadovo rolių priskyrimas ir komandų koordinavimas dar neįjungtas.",
-        "coordinationNextAction": "Galite pakviesti darbuotojus žemiau. Rolių priskyrimas bus pridėtas vėliau.",
+        "coordinationBody": "Meistro, brigadininko ir vadovo rolės dar neįjungtos. Komandas sudarote šiame puslapyje.",
+        "coordinationNextAction": "Pakvieskite darbuotojus žemiau ir kiekvienam priskirkite operacinę rolę.",
         "inviteEmailLabel": "El. pašto adresas",
         "inviteEmailPlaceholder": "pvz. jonas@example.com",
         "inviteNoteLabel": "Žinutė pakviestajam (neprivaloma)",
@@ -5812,13 +5820,13 @@
   },
   "pricing": {
     "checkoutReturn": {
-      "cancelled": "Apmokėjimas atšauktas — niekas nenuskaičiuota ir tavo paskyroje niekas nepasikeitė."
+      "cancelled": "Apmokėjimas atšauktas — niekas nenuskaičiuota ir jūsų paskyroje niekas nepasikeitė."
     },
     "eyebrow": "Kainos",
     "title": "Aiškūs planai —",
     "titleAccent": "sąžininga kaina.",
     "subcopyLive": "Kainos galioja. Aktyvavimas vyksta organizacijos paskyroje per saugų Stripe mokėjimą; šiame puslapyje niekas nenuskaičiuojama.",
-    "subcopy": "Kainos dar nėra galutinės ir sąskaitos už tave šiame puslapyje niekada nepradedamos. Žemiau pateikti planai apibūdina apimtį; aktyvavimas vyksta rankiniu būdu — susisiek ir prieš pradedant suderinsime kainą bei apimtį.",
+    "subcopy": "Kainos dar nėra galutinės ir sąskaitos už jus šiame puslapyje niekada nepradedamos. Žemiau pateikti planai apibūdina apimtį; aktyvavimas vyksta rankiniu būdu — susisiekite ir prieš pradedant suderinsime kainą bei apimtį.",
     "subcopyConfirmed": "Registracija nemokama ir žmonėms, ir organizacijoms, o darbuotojų poreikių skelbimas nemokamas. Siūlomi keturi planai — nemokamas ir mokami START, BUSINESS bei PREMIUM, jie parodyti žemiau. Internetu jų įsigyti dar negalima, ir šiame puslapyje niekas nenuskaičiuojama.",
     "trialNote": "Pirmoji organizacijos prenumerata prasideda 14 dienų bandomuoju laikotarpiu. Po jo kortelė apmokestinama mėnesio kaina, o atšaukti gali iki jo pabaigos.",
     "planCta": "Užsirašyti į šio plano sąrašą",
@@ -5923,7 +5931,7 @@
       "name": "Ypatingi poreikiai",
       "tagline": "Poreikiams, kurių standartiniai planai neapima",
       "question": "Turi ką nors konkretaus omenyje?",
-      "body": "Susisiek, jei turi ypatingų poreikių — juos aptariame kartu. Jokio automatinio plano, jokios paskelbtos kainos.",
+      "body": "Susisiekite, jei turite ypatingų poreikių — juos aptariame kartu. Jokio automatinio plano, jokios paskelbtos kainos.",
       "cta": "Susisiekti"
     },
     "priceFree": "0 €",
@@ -6988,7 +6996,7 @@
       "emptyTeam": "Projektas dar be komandos — pradėkite draftą ir pakvieskite pirmus žmones į aikštę.",
       "emptyTeamCta": "Pradėti draftą",
       "positionsTitle": "Trūkstamos pozicijos",
-      "positionsEmpty": "Pozicijų poreikiai dar neprieinami. Kai bus, čia matysite, kokių žmonių trūksta.",
+      "positionsEmpty": "Trūkstamus žmones aprašykite kaip poreikį — agentūros ir subrangovai galės atsiųsti pasiūlymus.",
       "openOps": "Atidaryti projekto valdymą",
       "gallery": {
         "title": "Darbų galerija",
@@ -9193,7 +9201,8 @@
       "photos": "Nuotraukos",
       "documents": "Dokumentai",
       "reviews": "Atsiliepimai"
-    }
+    },
+    "skillsEmptyCta": "Pridėti įgūdžių"
   },
   "todayScreen": {
     "eyebrow": "Šiandien",
@@ -9715,7 +9724,7 @@
   },
   "planBoundary": {
     "title": "Ką apima kiekvienas planas",
-    "subcopy": "Šiame puslapyje nieko nusipirkti negalima ir kortelės niekas neprašo. Mokami planai rodomi, kad žinotum, ką kiekvienas apima.",
+    "subcopy": "Šiame puslapyje nieko nusipirkti negalima ir kortelės niekas neprašo. Mokami planai rodomi, kad žinotumėte, ką kiekvienas apima.",
     "note": "Planai aprašo apimtį, ne aktyvų mokėjimą. Šiame puslapyje pinigai neimami.",
     "plans": {
       "free_worker": "Nemokamas darbuotojas",
@@ -9785,7 +9794,7 @@
     },
     "enforcement": {
       "free_surface": "Prieinama šiandien",
-      "server_gate": "Prieinama šiandien, pagal tavo teises",
+      "server_gate": "Prieinama šiandien, pagal jūsų teises",
       "declared_boundary_only": "Dar nepasiekiama",
       "admin_rbac": "Vidinė, tik administratoriui"
     }
@@ -10168,7 +10177,7 @@
     "banner": {
       "badge": "Ankstyvoji prieiga",
       "bodyLive": "Planą „START“ galima aktyvuoti paskyroje saugiu mokėjimu. Pirmuosius klientus vis tiek aptarnaujame tiesiogiai: darbuotojų užklausa pateikiama nemokamai, o galutinę apimtį suderiname prieš pradedant.",
-      "body": "Vieši mokėjimai dar neįjungti. Pirmuosius klientus aptarnaujame tiesiogiai: darbuotojų užklausos pateikimas nemokamas, o galutinė kaina visada patvirtinama su tavimi prieš pradedant bet kokį mokamą darbą.",
+      "body": "Vieši mokėjimai dar neįjungti. Pirmuosius klientus aptarnaujame tiesiogiai: darbuotojų užklausos pateikimas nemokamas, o galutinė kaina visada patvirtinama su jumis prieš pradedant bet kokį mokamą darbą.",
       "cta": "Pateikti darbuotojų užklausą"
     },
     "title": "UAB „Nonstop Group“ įdarbinimo paslauga",
@@ -10176,7 +10185,7 @@
     "steps": [
       {
         "title": "Pateik užklausą nemokamai",
-        "body": "Aprašyk reikalingus žmones ar komandą užklausos formoje. Jokio mokesčio, jokios kortelės, niekas nepublikuojama automatiškai."
+        "body": "Aprašykite reikalingus žmones ar komandą užklausos formoje. Jokio mokesčio, jokios kortelės, niekas nepublikuojama automatiškai."
       },
       {
         "title": "Užklausą peržiūri žmogus",
@@ -10184,14 +10193,14 @@
       },
       {
         "title": "Gauni rankiniu būdu patikrintą trumpąjį sąrašą",
-        "body": "Realūs kandidatai ar komandos, žmogaus patikrinti pagal tavo užklausą. Jei tinkamo trumpojo sąrašo sudaryti nepavyksta — mokesčio nėra, o mes niekada nežadame, kad kandidatas tikrai bus rastas."
+        "body": "Realūs kandidatai ar komandos, žmogaus patikrinti pagal jūsų užklausą. Jei tinkamo trumpojo sąrašo sudaryti nepavyksta — mokesčio nėra, o mes niekada nežadame, kad kandidatas tikrai bus rastas."
       },
       {
         "title": "Moki tik už suteiktą paslaugą",
-        "body": "Mokestis už sėkmingą įdarbinimą taikomas tik tada, kai dėl jo su tavimi susitarta iš anksto. Jo dydis ir sąlygos patvirtinami raštu prieš pradedant bet kokį mokamą darbą. Atskiras koordinavimo mokestis taikomas tik tada, kai realiai atliekamas dokumentų ar įvedimo koordinavimas."
+        "body": "Mokestis už sėkmingą įdarbinimą taikomas tik tada, kai dėl jo su jumis susitarta iš anksto. Jo dydis ir sąlygos patvirtinami raštu prieš pradedant bet kokį mokamą darbą. Atskiras koordinavimo mokestis taikomas tik tada, kai realiai atliekamas dokumentų ar įvedimo koordinavimas."
       }
     ],
-    "note": "Kartu veikia du dalykai, o šiame puslapyje aprašytas antrasis. Pati platforma veikia automatiškai: darbo skelbimai yra vieši, atitikimo peržiūra atidaryta be paskyros, o įvardyta užklausa sugeneruoja surikiuotą kandidatų sąrašą su paaiškinimu, kodėl kiekvienas žmogus tinka — užklausa pateikiama be mokesčio. Mokama paslauga aukščiau yra žmogaus darbas: operatorius perskaito tavo užklausą, susisiekia su tavimi ir sąrašą patikrina rankomis, prieš pasiūlydamas bet kurį kandidatą. Visa komanda jau gali pasiūlyti save tavo užklausai kaip vienas vienetas ir, abiem pusėms susitarus, prisijungti prie tavo projekto kaip viena komanda; automatinio visų komandų siūlymo sąraše dar nėra — sąrašas rikiuoja žmones po vieną.",
+    "note": "Kartu veikia du dalykai, o šiame puslapyje aprašytas antrasis. Pati platforma veikia automatiškai: darbo skelbimai yra vieši, atitikimo peržiūra atidaryta be paskyros, o įvardyta užklausa sugeneruoja surikiuotą kandidatų sąrašą su paaiškinimu, kodėl kiekvienas žmogus tinka — užklausa pateikiama be mokesčio. Mokama paslauga aukščiau yra žmogaus darbas: operatorius perskaito jūsų užklausą, susisiekia su jumis ir sąrašą patikrina rankomis, prieš pasiūlydamas bet kurį kandidatą. Visa komanda jau gali pasiūlyti save jūsų užklausai kaip vienas vienetas ir, abiem pusėms susitarus, prisijungti prie jūsų projekto kaip viena komanda; automatinio visų komandų siūlymo sąraše dar nėra — sąrašas rikiuoja žmones po vieną.",
     "ctaLabel": "Pateikti darbuotojų užklausą →"
   },
   "adminLaunchReadiness": {
@@ -13417,6 +13426,9 @@
     "contactEmailLabel": "Kontaktinis el. paštas (nebūtina)",
     "noteLabel": "Pastaba (nebūtina)",
     "removeButton": "Pašalinti klientą",
+    "removeQuestion": "Pašalinti „{name}“ iš jūsų klientų sąrašo?",
+    "removeConfirm": "Taip, pašalinti",
+    "removeCancel": "Atšaukti",
     "assignLabel": "Susieti su klientu",
     "assignNone": "— be kliento —",
     "assignButton": "Susieti",
@@ -13583,7 +13595,7 @@
       "empty": "Išsilavinimo įrašų dar nėra.",
       "notEnabled": "Šiuo metu nepasiekiama.",
       "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
-      "invalid": "Netinkama reikšmė.",
+      "invalid": "Įrašykite mokymo įstaigos pavadinimą (bent 2 simboliai). Metai turi būti nuo 1900 iki 2100, o pabaigos metai negali būti ankstesni už pradžios metus. Toks pat įrašas jau gali būti išsaugotas.",
       "limit": "Pasiektas įrašų limitas.",
       "selfStated": "Įrašėte jūs.",
       "institutionPlaceholder": "Pvz., Vilniaus kolegija, profesinio mokymo centras",
@@ -13617,7 +13629,7 @@
       "empty": "Pasiekimų dar nėra.",
       "notEnabled": "Šiuo metu nepasiekiama.",
       "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
-      "invalid": "Netinkama reikšmė.",
+      "invalid": "Įrašykite pavadinimą (2–160 simbolių). Toks pat įrašas jau gali būti išsaugotas.",
       "limit": "Pasiektas įrašų limitas.",
       "selfStated": "Įrašėte jūs.",
       "declaredBadge": "Pateikta paties",
@@ -16016,6 +16028,24 @@
       "opportunitiesCounts": "Iš viso {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Nė vienas dar neįvertintas kaip tinkantis — kodėl, matysite prie kiekvieno galimybių puslapyje.",
       "calendarThisWeek": "Ši savaitė"
+    },
+    "leave": {
+      "intro": "Pagal Jūsų žinutę parengiau atostogų prašymą. Patikrinkite jį žemiau, jei reikia pakeiskite ir išsiųskite.",
+      "title": "Atostogų prašymas, parengtas pagal Jūsų žinutę",
+      "understood": "Užpildyta pagal tai, ką parašėte. Niekas neišsiunčiama, kol nepatvirtinsite.",
+      "datesMissing": "Iš žinutės nepavyko suprasti dienų. Pasirinkite jas žemiau.",
+      "days": "{count, plural, one {# kalendorinė diena} few {# kalendorinės dienos} many {# kalendorinės dienos} other {# kalendorinių dienų}}",
+      "overlap": "Kai kurioms iš šių dienų jau turite pateiktą arba patvirtintą prašymą: {dates}.",
+      "check": "Patikrinti prašymą",
+      "later": "Ne dabar",
+      "confirmTitle": "Išsiųsti šį prašymą?",
+      "confirmLine": "{type} nuo {start} iki {end}",
+      "confirmNote": "Jūsų vadovas gaus pranešimą ir priims sprendimą. Iki tol prašymas lieka pateiktas.",
+      "send": "Išsiųsti prašymą",
+      "change": "Keisti",
+      "sent": "Išsiųsta: {type}, {start} – {end}. Prašymas laukia vadovo sprendimo.",
+      "sentUnverified": "Prašymas išsiųstas, bet kol kas nepavyko jo perskaityti iš naujo. Patikrinkite atostogų puslapyje.",
+      "open": "Atidaryti atostogas ir nebuvimą"
     }
   },
   "landing": {
@@ -19400,7 +19430,9 @@
         "invitationAccepted": "Kvietimas priimtas. Žemiau patvirtinkite agentūros ryšio prašymą savo įmonės vardu."
       },
       "education": {
-        "title": "Mokymai ir programos"
+        "title": "Mokymai ir programos",
+        "reviewDoor": "Praktikos įrašų peržiūra",
+        "reviewHint": "Čia pažymite besimokančiųjų praktikos įrašus. Įrašai atsiranda, kai skiltyje „Žmonės“ besimokančiajam įjungta žurnalo peržiūra."
       },
       "history": {
         "title": "Duomenų įkėlimas ir istorija",

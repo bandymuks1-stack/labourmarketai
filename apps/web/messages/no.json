@@ -28,7 +28,15 @@
     "supplyNote": "Dette er personer du har fortalt markedet at du HAR, ikke personer du søker etter. Når det er sendt, ser arbeidsgivere type arbeid, land, antall personer og tidspunkt, men ikke navnet ditt, så de kan ikke kontakte deg der. Åpne behovstavlen for å tilby organisasjonen din til et konkret behov.",
     "supplyBoardDoor": "Åpne behov du kan gi tilbud på",
     "capacityNeeded": "{count} trengs",
-    "capacityInterested": "{count} interesserte"
+    "capacityInterested": "{count} interesserte",
+    "progress": {
+      "label": "Fremdrift for denne forespørselen",
+      "reviewing": "Til vurdering: {count}",
+      "awaiting": "Bookingforslag venter på svar: {count}",
+      "agreed": "Har godtatt datoene: {count} — tildel til et prosjekt",
+      "declined": "Avslått: {count} — se andre kandidater",
+      "unreadable": "Fremdriften i vurdering og bookinger på forespørslene dine kunne ikke leses akkurat nå."
+    }
   },
   "journey": {
     "eyebrow": "Slik fungerer det",
@@ -399,6 +407,7 @@
         "event_weekly_digest": "Din ukentlige oversikt over arbeid og muligheter er klar",
         "event_saved_search_match": "Et lagret søk har nye resultater",
         "event_job_alert": "Det er en ny jobb som passer til det du ser etter",
+        "event_invitation_accepted": "Noen har godtatt invitasjonen din",
         "event_message_received": "Du har en ny melding",
         "event_journal_review_decided": "Journalinnlegget ditt er gjennomgått",
         "event_journal_review_decided_approved": "Journalinnlegget ditt er bekreftet",
@@ -1932,7 +1941,8 @@
       "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
       "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
-    }
+    },
+    "skillsEmptyCta": "Legg til ferdigheter"
   },
   "todayScreen": {
     "eyebrow": "[EN] Today",
@@ -2169,7 +2179,7 @@
       "emptyTeam": "[EN] This project has no team yet — start the draft and bring the first people onto the field.",
       "emptyTeamCta": "[EN] Start the draft",
       "positionsTitle": "[EN] Missing positions",
-      "positionsEmpty": "[EN] Position needs are not available yet. When they are, you will see here which people are missing.",
+      "positionsEmpty": "[EN] Describe the people this project is missing as a need; agencies and subcontractors can send offers to it.",
       "openOps": "[EN] Open the management arena",
       "history": {
         "title": "Tidligere arbeid på dette prosjektet",
@@ -4865,6 +4875,24 @@
       "engagementsEndedStillVisible": "Merk: dette selskapet kan fortsatt se profilen din så lenge du er tildelt prosjektet deres. Tilgangen opphører når tildelingen avsluttes.",
       "engagementsAlreadyEnded": "Dette arbeidsforholdet var allerede avsluttet. Ingenting ble endret.",
       "engagementsAlreadyEndedAt": "Dette arbeidsforholdet var allerede avsluttet {date}. Ingenting ble endret."
+    },
+    "leave": {
+      "intro": "Ut fra meldingen din har jeg forberedt en permisjonssøknad. Sjekk den nedenfor, endre ved behov og send den.",
+      "title": "Permisjonssøknad, forberedt ut fra meldingen din",
+      "understood": "Fylt ut ut fra det du skrev. Ingenting sendes før du bekrefter.",
+      "datesMissing": "Jeg kunne ikke lese dagene ut av meldingen din. Velg dem nedenfor.",
+      "days": "{count, plural, one {# kalenderdag} other {# kalenderdager}}",
+      "overlap": "Du har allerede søkt om eller fått godkjent fravær på noen av disse dagene: {dates}.",
+      "check": "Sjekk søknaden",
+      "later": "Ikke nå",
+      "confirmTitle": "Sende denne søknaden?",
+      "confirmLine": "{type} fra {start} til {end}",
+      "confirmNote": "Lederen din får beskjed og bestemmer. Til da forblir søknaden innsendt.",
+      "send": "Send søknad",
+      "change": "Endre",
+      "sent": "Sendt: {type}, {start} – {end}. Søknaden venter på lederens avgjørelse.",
+      "sentUnverified": "Søknaden ble sendt, men jeg kunne ikke lese den tilbake ennå. Sjekk den på fraværssiden.",
+      "open": "Åpne permisjon og fravær"
     }
   },
   "landing": {

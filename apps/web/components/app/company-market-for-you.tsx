@@ -12,6 +12,7 @@ import type { DiscoverableOfferingRow } from "@/lib/marketplace/service-requests
 import {
   nearCountries,
   offerOnNeedHref,
+  openNeedsBoardHref,
   requestOfferingHref,
   selectOrdersToTake,
   selectPartnerOfferings,
@@ -175,8 +176,10 @@ export async function CompanyMarketForYou({
                       ))}
                     </ul>
                   ) : null}
+                  {/* With open orders this is the organization's board (bound to
+                      it); with none it is the person's own "publish an offer". */}
                   <Link
-                    href={"/dashboard/services" as "/dashboard"}
+                    href={(sel.open === 0 ? "/dashboard/services" : openNeedsBoardHref(organizationId)) as "/dashboard"}
                     className={`${ACTION_LINK} mt-auto w-fit`}
                     data-testid="company-market-orders-all"
                   >

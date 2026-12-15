@@ -5,6 +5,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { accountPlanHref } from "@/lib/navigation/account-plan-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -113,6 +114,7 @@ export default async function CompanySettingsPage({
   const tCompany = await getTranslations("roleDashboards.company");
   const tNotes = await getTranslations("featureNotes");
   const tMembers = await getTranslations("organizationMembers");
+  const tPlan = await getTranslations("accountPlan");
 
   // The ONE session workspace resolution the chip renders (identity read
   // inside it) — the membership the directory is keyed on.
@@ -332,6 +334,17 @@ export default async function CompanySettingsPage({
         <FeatureNote testId="feature-note-company">{tNotes("companySpace")}</FeatureNote>
 
       </Fold>
+
+      {/* The organization's plan: the account page's plan fold, naming THIS
+          organization (the same address a plan-limit refusal opens). Before,
+          Settings had no way to it and a company had to guess the account menu. */}
+      <Link
+        href={accountPlanHref(capabilityOrgId) as "/dashboard"}
+        className="self-start text-sm text-brand-blue hover:underline"
+        data-testid="company-settings-plan-link"
+      >
+        {tPlan("title")} →
+      </Link>
 
       <Link
         href="/dashboard/profile"

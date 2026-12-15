@@ -86,6 +86,24 @@ describe("acceptedDestination — the agency-client invitation lands on the part
   });
 });
 
+describe("acceptedDestination — a learner lands on their Learning Compass", () => {
+  it("routes an accepted student invitation to the profile's compass", () => {
+    expect(
+      acceptedDestination({ invitationType: "join_organization", relationshipSlug: "student" }),
+    ).toBe("/dashboard/profile#learning-compass");
+  });
+
+  it("NEGATIVE: other relationships and types keep their destinations", () => {
+    expect(
+      acceptedDestination({ invitationType: "join_organization", relationshipSlug: "employee" }),
+    ).toBe("/dashboard");
+    expect(acceptedDestination({ invitationType: "join_organization" })).toBe("/dashboard");
+    expect(
+      acceptedDestination({ invitationType: "join_project", projectId: "p1", relationshipSlug: "student" }),
+    ).toBe("/dashboard/projects/p1");
+  });
+});
+
 describe("maskEmail — first character, the domain, nothing else", () => {
   it("masks the local part", () => {
     expect(maskEmail("client@example.com")).toBe("c***@example.com");

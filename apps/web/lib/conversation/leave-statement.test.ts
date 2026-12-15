@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  isSentLeave,
+  leaveCalendarDays,
+  leaveMonthOf,
+  overlappingLeave,
+  readAbsenceKind,
+  readLeaveStatement,
+} from "./leave-statement";
+
+// A Monday, so "next week" is 2026-12-21 … 2026-12-27.
+const TODAY = "2026-12-14";
+
+describe("readLeaveStatement — what the sentence says, nothing more", () => {
+  it("is null when no absence is named (the old route answer stays)", () => {
+    expect(readLeaveStatement("noriu pateikti prašymą", TODAY)).toBeNull();
+    expect(readLeaveStatement("Wniosek", TODAY)).toBeNull();
+  });
+
+  it("reads a Lithuanian month-first range", () => {
+    expect(readLeaveStatement("Noriu atostogų gruodžio 22–24", TODAY)).toEqual({
+      absenceType: "annual_leave",
+      startDate: "2026-12-22",
+      endDate: "2026-12-24",
+      halfDay: false,
+    });
+  });
+
+  it("reads a day-first range in English, Polish and Russian", () => {
+    expect(readLeaveStatement("I need holiday 22-24 December", TODAY)).toMatchObject({
+      absenceType: "annual_leave",
+      startDate: "2026-12-22",
+      endDate: "2026-12-24",
+    });
+    expect(readLeaveStatement("urlop od 22 do 24 grudnia", TODAY)).toMatchObject({
+      startDate: "2026-12-22",
+      endDate: "2026-12-24",
+    });
+    expect(readLeaveStatement("отпуск с 22 по 24 декабря", TODAY)).toMatchObject({
+      absenceType: "annual_leave",
+      startDate: "2026-12-22",
+      endDate: "2026-12-24",
+    });
+  });
+
+  it("crosses the year through the shared start / end readers", () => {
+    expect(readLeaveStatement("Leave request from 22 December to 3 January", TODAY)).toMatchObject({
+      startDate: "2026-12-22",
+      endDate: "2027-01-03",
+    });
+  });
+
+  it("keeps a stated start without an end open — the form asks", () => {
+    expect(readLeaveStatement("Хочу подать заявление на отпуск с 5 января", TODAY)).toMatchObject({
+      absenceType: "annual_leave",
+      startDate: "2027-01-05",
+      endDate: null,
+    });
+  });
+
+  it("reads one named day as that day", () => {
+    expect(readLeaveStatement("sick leave tomorrow", TODAY)).toEqual({
+      absenceType: "sickness",
+      startDate: "2026-12-15",
+      endDate: "2026-12-15",
+      halfDay: false,
+    });
+    expect(readLeaveStatement("atostogos 2026-12-30", TODAY)).toMatchObject({
+      startDate: "2026-12-30",
+      endDate: "2026-12-30",
+    });
+  });
+
+  it("reads half a day as one day", () => {
+    expect(readLeaveStatement("half a day of leave on 22 December", TODAY)).toEqual({
+      absenceType: "annual_leave",
+      startDate: "2026-12-22",
+      endDate: "2026-12-22",
+      halfDay: true,
+    });
+  });
+
+  it("reads next week as the coarse window, and the kind before the word leave", () => {
+    expect(readLeaveStatement("unpaid leave next week", TODAY)).toEqual({
+      absenceType: "unpaid",
+      startDate: "2026-12-21",
+      endDate: "2026-12-27",
+      halfDay: false,
+    });
+  });
+
+  it("invents no days when none are written", () => {
+    expect(readLeaveStatement("Ich möchte Urlaub beantragen", TODAY)).toEqual({
+      absenceType: "annual_leave",
+      startDate: null,
+      endDate: null,
+      halfDay: false,
+    });
+  });
+
+  it("reads Swedish only in a Swedish sentence", () => {
+    expect(readLeaveStatement("Jag vill ansöka om semester 22–24 december", TODAY)).toMatchObject({
+      absenceType: "annual_leave",
+      startDate: "2026-12-22",
+      endDate: "2026-12-24",
+    });
+  });
+});
+
+describe("readAbsenceKind", () => {
+  it("names the kind, sickness and unpaid before annual leave", () => {
+    expect(readAbsenceKind("sergu, reikia nedarbingumo")).toBe("sickness");
+    expect(readAbsenceKind("zwolnienie lekarskie")).toBe("sickness");
+    expect(readAbsenceKind("nemokamos atostogos")).toBe("unpaid");
+    expect(readAbsenceKind("Schulung nächste Woche, Urlaub")).toBe("training");
+    expect(readAbsenceKind("verlof aanvragen")).toBe("annual_leave");
+    expect(readAbsenceKind("of course I will send it")).toBeNull();
+  });
+});
+
+describe("leaveMonthOf", () => {
+  it("reads the shared months and the ones only this card needs", () => {
+    expect(leaveMonthOf("gruodzio")).toBe(12);
+    expect(leaveMonthOf("desember")).toBe(12);
+    expect(leaveMonthOf("decembri")).toBe(12);
+    expect(leaveMonthOf("грудня")).toBe(12);
+    expect(leaveMonthOf("vasaros")).toBeNull();
+  });
+});
+
+describe("days, overlap and read-back", () => {
+  it("counts inclusive calendar days, 0 for no range", () => {
+    expect(leaveCalendarDays("2026-12-22", "2026-12-24")).toBe(3);
+    expect(leaveCalendarDays("2026-12-31", "2027-01-01")).toBe(2);
+    expect(leaveCalendarDays("2026-12-24", "2026-12-22")).toBe(0);
+    expect(leaveCalendarDays(null, "2026-12-22")).toBe(0);
+  });
+
+  it("names only live requests that share a day", () => {
+    const rows = [
+      { startDate: "2026-12-20", endDate: "2026-12-22", status: "approved" as const },
+      { startDate: "2026-12-24", endDate: "2026-12-24", status: "cancelled" as const },
+      { startDate: "2026-12-28", endDate: "2026-12-29", status: "requested" as const },
+    ];
+    expect(overlappingLeave(rows, "2026-12-22", "2026-12-24")).toEqual([rows[0]]);
+    expect(overlappingLeave(rows, null, "2026-12-24")).toEqual([]);
+  });
+
+  it("says sent only for the exact stored request", () => {
+    const sent = { absenceType: "annual_leave" as const, startDate: "2026-12-22", endDate: "2026-12-24" };
+    expect(isSentLeave({ ...sent, status: "requested" }, sent)).toBe(true);
+    expect(isSentLeave({ ...sent, status: "approved" }, sent)).toBe(false);
+    expect(isSentLeave({ ...sent, endDate: "2026-12-23", status: "requested" }, sent)).toBe(false);
+  });
+});

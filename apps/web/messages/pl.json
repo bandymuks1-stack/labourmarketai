@@ -2083,7 +2083,15 @@
     "supplyNote": "To osoby, o których powiedzieli Państwo rynkowi, że je Państwo MAJĄ, a nie te, których Państwo szukają. Po wysłaniu pracodawcy widzą rodzaj pracy, kraj, liczbę osób i termin, ale nie Państwa nazwę, więc nie mogą się tam z Państwem skontaktować. Aby zaproponować swoją organizację do konkretnego zapytania, proszę otworzyć tablicę zapytań.",
     "supplyBoardDoor": "Zapytania, na które mogą Państwo złożyć ofertę",
     "capacityNeeded": "Potrzeba {count}",
-    "capacityInterested": "{count} zainteresowanych"
+    "capacityInterested": "{count} zainteresowanych",
+    "progress": {
+      "label": "Postęp tego zapytania",
+      "reviewing": "W przeglądzie: {count}",
+      "awaiting": "Propozycje rezerwacji czekają na odpowiedź: {count}",
+      "agreed": "Zgoda na terminy: {count} — przypisz do projektu",
+      "declined": "Odmowy: {count} — zobacz innych kandydatów",
+      "unreadable": "Nie udało się teraz odczytać postępu przeglądu i rezerwacji Państwa zapytań."
+    }
   },
   "journey": {
     "eyebrow": "Jak to działa",
@@ -2200,7 +2208,7 @@
         "inviteLearners": "Zaproś uczestników",
         "exportReport": "Pobierz raport (CSV)",
         "exportReportHint": "Programy, grupy, liczba uczestników i aktualny popyt — a także wyniki Państwa uczestników. Liczby, których nie znamy, są zapisywane jako nieznane, nigdy jako zero.",
-        "unassignedLearners": "Przyjęci uczestnicy, którzy nie należą jeszcze do żadnej grupy: {count}. Proszę przypisać ich powyżej do grupy.",
+        "unassignedLearners": "Przyjęci uczestnicy, którzy nie należą jeszcze do żadnej grupy: {count}. Proszę przypisać ich poniżej do grupy.",
         "recognition": {
           "title": "Zapisz uznanie",
           "hint": "Decyzja niezależnego oceniającego, że wykazane kompetencje osoby spełniają formalne wymaganie. To nie jest certyfikat i nigdy nie powstaje wyłącznie z dowodów pracy.",
@@ -2212,7 +2220,7 @@
           "kindProfession": "Zawód",
           "key": "Wymaganie",
           "country": "Kraj (2 litery)",
-          "evidence": "ID wpisów dowodowych",
+          "evidence": "Potwierdzone wpisy z praktyki",
           "evidenceHint": "Wpisy praktyki tej osoby uczącej się, które potwierdziła inna osoba. Proszę zaznaczyć te, które uzasadniają decyzję.",
           "decision": "Decyzja",
           "recognised": "Uznano",
@@ -2254,7 +2262,7 @@
         "pending": "{count} zaproszonych, jeszcze nie zaakceptowano",
         "declined": "{count} odrzuconych lub wygasłych",
         "invite": "Zaproś uczniów",
-        "none": "Nie zaproszono jeszcze żadnych uczniów — proszę zacząć od ograniczonej listy realnych uczestników.",
+        "none": "Nie zaproszono jeszcze żadnych uczniów. Proszę zaprosić pierwszych: każdy przyjmuje zaproszenie na własnym koncie.",
         "statusAccepted": "połączony",
         "statusPending": "zaproszony",
         "statusDeclined": "odrzucony",
@@ -2320,7 +2328,7 @@
         "actions": {
           "roster": {
             "label": "Lista pracowników i zaproszenia",
-            "note": "Proszę dodać lub zaprosić własnych pracowników w sekcji zespołu poniżej."
+            "note": "Otwiera „Ludzie i zespół”: tam można dodać lub zaprosić własnych pracowników."
           },
           "offer": {
             "label": "Oferuj pracowników",
@@ -2445,11 +2453,11 @@
         "inviteDescription": "Konto nie jest tworzone automatycznie — zaproszona osoba rejestruje się lub loguje sama. Rzeczywiste wysyłanie e-maili nie jest jeszcze włączone.",
         "operations": {
           "columnHeading": "Rola i dziennik",
-          "setupNote": "Role operacyjne nie są jeszcze przypisane. Przegląd dziennika pracy zostanie włączony dopiero po bezpiecznej konfiguracji.",
+          "setupNote": "Role operacyjne nie są jeszcze przypisane. Rolę i przegląd dziennika pracy ustawiają Państwo dla każdej osoby w sekcji „Rola i dziennik”.",
           "nextActionLabels": {
             "assign_role": "Dalej: proszę przypisać rolę operacyjną (wymagana konfiguracja)",
             "await_role_enablement": "Dalej: rola zostanie włączona później",
-            "enable_review": "Dalej: przegląd zostanie włączony później (wymagana konfiguracja)",
+            "enable_review": "Dalej: włączyć przegląd dziennika pracy",
             "review_entries": "Dalej: proszę przejrzeć wpisy w dzienniku pracy",
             "link_worker": "Dalej: proszę połączyć pracownika"
           },
@@ -2529,8 +2537,8 @@
           }
         },
         "coordinationHeading": "Koordynacja ról",
-        "coordinationBody": "Obecnie każda połączona osoba jest pracownikiem. Przypisywanie ról brygadzisty, majstra czy kierownika oraz koordynacja zespołów nie są jeszcze włączone.",
-        "coordinationNextAction": "Mogą Państwo zaprosić pracowników poniżej. Przypisywanie ról zostanie dodane później.",
+        "coordinationBody": "Role brygadzisty, majstra i kierownika nie są jeszcze włączone. Zespoły tworzą Państwo na tej stronie.",
+        "coordinationNextAction": "Mogą Państwo zaprosić pracowników poniżej i przypisać każdemu rolę operacyjną.",
         "inviteEmailLabel": "Adres e-mail",
         "inviteEmailPlaceholder": "np. jan@example.com",
         "inviteNoteLabel": "Notatka dla zaproszonej osoby (opcjonalnie)",
@@ -5812,13 +5820,13 @@
   },
   "pricing": {
     "checkoutReturn": {
-      "cancelled": "Płatność została anulowana — nic nie pobrano i nic się nie zmieniło na Twoim koncie."
+      "cancelled": "Płatność została anulowana — nic nie pobrano i nic się nie zmieniło na Państwa koncie."
     },
     "eyebrow": "Cennik",
     "title": "Proste plany,",
     "titleAccent": "ustalone uczciwie.",
     "subcopyLive": "Ceny obowiązują. Aktywacja odbywa się na koncie organizacji poprzez bezpieczną płatność Stripe; na tej stronie nic nie jest pobierane.",
-    "subcopy": "Ceny nie są jeszcze ostateczne, a rozliczenie nigdy nie jest tu uruchamiane za Ciebie. Poniższe plany opisują zakres; aktywacja jest ręczna — skontaktuj się, a przed rozpoczęciem potwierdzimy z Tobą cenę i zakres.",
+    "subcopy": "Ceny nie są jeszcze ostateczne, a rozliczenie nigdy nie jest tu uruchamiane za Państwa. Poniższe plany opisują zakres; aktywacja jest ręczna — prosimy o kontakt, a przed rozpoczęciem potwierdzimy z Państwem cenę i zakres.",
     "subcopyConfirmed": "Rejestracja jest bezpłatna dla osób i dla organizacji, a publikowanie zapotrzebowania na pracowników jest bezpłatne. Oferowane są cztery plany: bezpłatny oraz płatne START, BUSINESS i PREMIUM, pokazane poniżej. Nie można ich jeszcze kupić online i na tej stronie nic nie jest pobierane.",
     "trialNote": "Pierwsza subskrypcja organizacji zaczyna się od 14-dniowego okresu próbnego. Po nim z karty pobierana jest cena miesięczna; można zrezygnować przed jego końcem.",
     "planCta": "Dołącz do listy oczekujących na ten plan",
@@ -5907,7 +5915,7 @@
       },
       {
         "q": "Jak przebiegają rozliczenia?",
-        "a": "Płatność kartą przez Stripe. Faktury, historia płatności i rezygnacja znajdują się na koncie Twojej organizacji."
+        "a": "Płatność kartą przez Stripe. Faktury, historia płatności i rezygnacja znajdują się na koncie Państwa organizacji."
       },
       {
         "q": "Czy jest limit aktywnych stanowisk?",
@@ -5922,8 +5930,8 @@
     "individual": {
       "name": "Szczególne wymagania",
       "tagline": "Dla potrzeb wykraczających poza standardowe plany",
-      "question": "Masz coś konkretnego na myśli?",
-      "body": "Skontaktuj się z nami, jeśli masz szczególne wymagania — ustalamy je wspólnie. Bez automatycznego progu, bez publikowanej ceny.",
+      "question": "Mają Państwo coś konkretnego na myśli?",
+      "body": "Prosimy o kontakt, jeśli mają Państwo szczególne wymagania — ustalamy je wspólnie. Bez automatycznego progu, bez publikowanej ceny.",
       "cta": "Skontaktuj się"
     },
     "priceFree": "0 €",
@@ -6988,7 +6996,7 @@
       "emptyTeam": "Ten projekt nie ma jeszcze zespołu — proszę rozpocząć dobór i wprowadzić pierwsze osoby na plac.",
       "emptyTeamCta": "Rozpocznij dobór",
       "positionsTitle": "Brakujące stanowiska",
-      "positionsEmpty": "Potrzeby dotyczące stanowisk nie są jeszcze dostępne. Gdy będą, zobaczą Państwo tutaj, kogo brakuje.",
+      "positionsEmpty": "Brakujące w projekcie osoby proszę opisać jako zapotrzebowanie; agencje i podwykonawcy mogą przesłać na nie oferty.",
       "openOps": "Otwórz zarządzanie projektem",
       "gallery": {
         "title": "Galeria pracy",
@@ -9193,7 +9201,8 @@
       "photos": "Zdjęcia",
       "documents": "Dokumenty",
       "reviews": "Opinie"
-    }
+    },
+    "skillsEmptyCta": "Dodaj umiejętności"
   },
   "todayScreen": {
     "eyebrow": "Dzisiaj",
@@ -9715,7 +9724,7 @@
   },
   "planBoundary": {
     "title": "Co obejmuje każdy plan",
-    "subcopy": "Na tej stronie nic nie można kupić i nikt nie prosi o kartę. Płatne plany są pokazane, abyś wiedział, co obejmuje każdy z nich.",
+    "subcopy": "Na tej stronie nic nie można kupić i nikt nie prosi o kartę. Płatne plany są pokazane, aby wiedzieli Państwo, co obejmuje każdy z nich.",
     "note": "Plany opisują zakres, a nie aktywne rozliczenia. Na tej stronie nic nie jest naliczane.",
     "plans": {
       "free_worker": "Darmowy pracownik",
@@ -9751,7 +9760,7 @@
     "limitValue": "do {count}, gdy ruszą płatne plany",
     "freeToday": {
       "freeTitle": "Darmowe dziś",
-      "free": "Wszystko, z czego możesz dziś korzystać w produkcie, jest bezpłatne i nikt nie prosi o kartę.",
+      "free": "Wszystko, z czego mogą Państwo dziś korzystać w produkcie, jest bezpłatne i nikt nie prosi o kartę.",
       "paidTitle": "Płatny plan",
       "paid": "Nie można go jeszcze kupić.",
       "preparedTitle": "Płatne, jeszcze niedostępne do zakupu",
@@ -10184,14 +10193,14 @@
       },
       {
         "title": "Otrzymujesz ręcznie sprawdzoną krótką listę",
-        "body": "Prawdziwi kandydaci lub zespoły, sprawdzeni przez człowieka pod kątem Twojego zapytania. Jeśli nie uda nam się zebrać odpowiedniej krótkiej listy, nie ma opłaty — i nigdy nie obiecujemy, że kandydat zawsze się znajdzie."
+        "body": "Prawdziwi kandydaci lub zespoły, sprawdzeni przez człowieka pod kątem Państwa zapytania. Jeśli nie uda nam się zebrać odpowiedniej krótkiej listy, nie ma opłaty — i nigdy nie obiecujemy, że kandydat zawsze się znajdzie."
       },
       {
         "title": "Płacisz tylko za zrealizowaną usługę",
         "body": "Opłata za skuteczne zatrudnienie obowiązuje tylko wtedy, gdy została z Tobą wcześniej uzgodniona. Jej wysokość i warunki są potwierdzane na piśmie przed rozpoczęciem jakichkolwiek płatnych prac. Osobna opłata koordynacyjna obowiązuje wyłącznie wtedy, gdy koordynacja dokumentów lub wdrożenia zostanie faktycznie zrealizowana."
       }
     ],
-    "note": "Dwie rzeczy działają równolegle, a ta strona opisuje drugą z nich. Sama platforma jest automatyczna: tablica ofert pracy jest publiczna, podgląd dopasowania jest otwarty bez konta, a podane zapytanie tworzy uporządkowaną krótką listę, która wyjaśnia, dlaczego każda osoba pasuje — podanie zapytania jest bezpłatne. Powyższa płatna usługa jest usługą ludzką: operator czyta Twoje zapytanie, kontaktuje się z Tobą i ręcznie sprawdza krótką listę, zanim ktokolwiek zostanie Ci zaproponowany. Cała ekipa może już zaoferować się na Twoje zapytanie jako jedna jednostka i, gdy obie strony się porozumieją, dołączyć do Twojego projektu jako jeden zespół; automatyczna krótka lista nie proponuje jeszcze całych ekip — porządkuje osoby pojedynczo.",
+    "note": "Dwie rzeczy działają równolegle, a ta strona opisuje drugą z nich. Sama platforma jest automatyczna: tablica ofert pracy jest publiczna, podgląd dopasowania jest otwarty bez konta, a podane zapytanie tworzy uporządkowaną krótką listę, która wyjaśnia, dlaczego każda osoba pasuje — podanie zapytania jest bezpłatne. Powyższa płatna usługa jest usługą ludzką: operator czyta Państwa zapytanie, kontaktuje się z Państwem i ręcznie sprawdza krótką listę, zanim ktokolwiek zostanie Państwu zaproponowany. Cała ekipa może już zaoferować się na Państwa zapytanie jako jedna jednostka i, gdy obie strony się porozumieją, dołączyć do Państwa projektu jako jeden zespół; automatyczna krótka lista nie proponuje jeszcze całych ekip — porządkuje osoby pojedynczo.",
     "ctaLabel": "Złóż zapytanie o siłę roboczą →"
   },
   "adminLaunchReadiness": {
@@ -13417,6 +13426,9 @@
     "contactEmailLabel": "E-mail kontaktowy (opcjonalnie)",
     "noteLabel": "Uwaga (opcjonalnie)",
     "removeButton": "Usuń klienta",
+    "removeQuestion": "Usunąć {name} z listy klientów?",
+    "removeConfirm": "Tak, usuń",
+    "removeCancel": "Anuluj",
     "assignLabel": "Powiąż z klientem",
     "assignNone": "— brak klienta —",
     "assignButton": "Powiąż",
@@ -13583,7 +13595,7 @@
       "empty": "Brak wpisów o wykształceniu.",
       "notEnabled": "Chwilowo niedostępne.",
       "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
-      "invalid": "Nieprawidłowa wartość.",
+      "invalid": "Wpisz nazwę placówki (co najmniej 2 znaki). Lata muszą mieścić się między 1900 a 2100, a rok zakończenia nie może być wcześniejszy niż rok rozpoczęcia. Taki sam wpis może być już zapisany.",
       "limit": "Osiągnięto limit wpisów.",
       "selfStated": "Wprowadzone przez Państwa.",
       "institutionPlaceholder": "np. kolegium w Wilnie, centrum kształcenia technicznego",
@@ -13617,7 +13629,7 @@
       "empty": "Brak osiągnięć.",
       "notEnabled": "Chwilowo niedostępne.",
       "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
-      "invalid": "Nieprawidłowa wartość.",
+      "invalid": "Wpisz tytuł (2–160 znaków). Taki sam wpis może być już zapisany.",
       "limit": "Osiągnięto limit wpisów.",
       "selfStated": "Wprowadzone przez Państwa.",
       "declaredBadge": "Zadeklarowane",
@@ -16016,6 +16028,24 @@
       "opportunitiesCounts": "Razem {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Żadna nie jest jeszcze oceniona jako dopasowanie — strona ofert podaje przyczynę przy każdej z nich.",
       "calendarThisWeek": "Ten tydzień"
+    },
+    "leave": {
+      "intro": "Na podstawie Pana/Pani wiadomości przygotowałem wniosek urlopowy. Proszę sprawdzić go poniżej, w razie potrzeby zmienić i wysłać.",
+      "title": "Wniosek urlopowy przygotowany na podstawie wiadomości",
+      "understood": "Uzupełnione na podstawie tego, co Pan/Pani napisał(a). Nic nie zostanie wysłane bez potwierdzenia.",
+      "datesMissing": "Nie udało się odczytać dni z wiadomości. Proszę wybrać je poniżej.",
+      "days": "{count, plural, one {# dzień kalendarzowy} few {# dni kalendarzowe} many {# dni kalendarzowych} other {# dnia kalendarzowego}}",
+      "overlap": "Na niektóre z tych dni istnieje już złożony lub zatwierdzony wniosek: {dates}.",
+      "check": "Sprawdź wniosek",
+      "later": "Nie teraz",
+      "confirmTitle": "Wysłać ten wniosek?",
+      "confirmLine": "{type} od {start} do {end}",
+      "confirmNote": "Kierownik otrzyma powiadomienie i podejmie decyzję. Do tego czasu wniosek pozostaje złożony.",
+      "send": "Wyślij wniosek",
+      "change": "Zmień",
+      "sent": "Wysłano: {type}, {start} – {end}. Wniosek czeka na decyzję kierownika.",
+      "sentUnverified": "Wniosek został wysłany, ale nie udało się go jeszcze odczytać. Proszę sprawdzić na stronie urlopów.",
+      "open": "Otwórz urlopy i nieobecności"
     }
   },
   "landing": {
@@ -17036,7 +17066,7 @@
       "nav": "Źródło: NAV / Arbeidsplassen.no. Treść ogłoszenia należy do publikującego je pracodawcy; aplikowanie odbywa się przez pierwotne ogłoszenie."
     },
     "provenance": {
-      "externalPublicSource": "Opublikowane przez publiczną służbę zatrudnienia. Pokazujemy tutaj, abyś mógł je znaleźć — to nie jest ogłoszenie labourmarket.ai.",
+      "externalPublicSource": "Opublikowane przez publiczną służbę zatrudnienia. Pokazujemy je tutaj, aby mogli je Państwo znaleźć — to nie jest ogłoszenie labourmarket.ai.",
       "employerHasNotClaimed": "Ten pracodawca nie zarządza jeszcze tym ogłoszeniem na labourmarket.ai, więc aplikacja przebiega przez oryginalne ogłoszenie.",
       "employerManagesHere": "Ten pracodawca zarządza tym ogłoszeniem na labourmarket.ai."
     },
@@ -19400,7 +19430,9 @@
         "invitationAccepted": "Zaproszenie zaakceptowane. Proszę potwierdzić poniżej prośbę agencji o połączenie w imieniu swojej firmy."
       },
       "education": {
-        "title": "Nauka i programy"
+        "title": "Nauka i programy",
+        "reviewDoor": "Przegląd wpisów z praktyki",
+        "reviewHint": "Tutaj zatwierdzają Państwo wpisy z praktyki uczestników. Wpisy pojawiają się, gdy w sekcji „Ludzie” włączono przegląd dziennika dla danego uczestnika."
       },
       "history": {
         "title": "Import danych i historia",

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { ProjectStage } from "@/lib/projects/stages-model";
 import {
+  pendingInvitationCount,
+  splitDecisionEntries,
   attentionChipHref,
   attentionChipInPageAnchor,
   lineDoorHref,
@@ -196,5 +198,28 @@ describe("attentionChipHref — every chip leads to a page, or is not shown", ()
     expect(lineDoorHref(chips, 1)).toBe("/dashboard/company/education?view=programs#cohort-join-requests-c1");
     expect(lineDoorHref(chips, 0)).toBeNull();
     expect(lineDoorHref(chips, 2)).toBeNull();
+  });
+});
+
+describe("company home counts moved out of the page (PR #4077, same behaviour)", () => {
+  it("pending invitations: no read → 0, failed read → null (never 0), ok → pending only", () => {
+    expect(pendingInvitationCount(null)).toBe(0);
+    expect(pendingInvitationCount({ kind: "error" })).toBeNull();
+    expect(pendingInvitationCount({ kind: "needs-migration" })).toBeNull();
+    expect(pendingInvitationCount({ kind: "ok", rows: [{ status: "pending" }, { status: "accepted" }, { status: "pending" }] })).toBe(2);
+  });
+
+  it("decision entries: an unread count is listed apart; zero is dropped; the rest keep their order", () => {
+    const { unread, entries } = splitDecisionEntries([
+      { key: "a", count: 2, href: "/a" },
+      { key: "b", count: null, href: "/b" },
+      { key: "c", count: 0, href: "/c" },
+      { key: "d", count: 1, href: "/d" },
+    ]);
+    expect(unread.map((e) => e.key)).toEqual(["b"]);
+    expect(entries).toEqual([
+      { key: "a", count: 2, href: "/a" },
+      { key: "d", count: 1, href: "/d" },
+    ]);
   });
 });

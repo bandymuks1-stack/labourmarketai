@@ -28,7 +28,15 @@
     "supplyNote": "Need on inimesed, kelle kohta ütlesite turule, et teil ON, mitte need, keda otsite. Pärast saatmist näevad tööandjad töö liiki, riiki, inimeste arvu ja aega, kuid mitte teie nime, seega ei saa nad seal teiega ühendust võtta. Oma organisatsiooni konkreetsele vajadusele pakkumiseks avage vajaduste tahvel.",
     "supplyBoardDoor": "Avatud vajadused, millele saate pakkumise teha",
     "capacityNeeded": "{count} vajall",
-    "capacityInterested": "{count} huvitatud"
+    "capacityInterested": "{count} huvitatud",
+    "progress": {
+      "label": "Selle päringu edenemine",
+      "reviewing": "Ülevaatamisel: {count}",
+      "awaiting": "Broneeringupakkumised ootavad vastust: {count}",
+      "agreed": "Nõustus kuupäevadega: {count} — määra projekti",
+      "declined": "Keeldus: {count} — vaata teisi kandidaate",
+      "unreadable": "Sinu päringute ülevaatuse ja broneeringute edenemist ei õnnestunud praegu lugeda."
+    }
   },
   "journey": {
     "eyebrow": "Kuidas see töötab",
@@ -399,6 +407,7 @@
         "event_weekly_digest": "Sinu nädala töö ja võimaluste kokkuvõte on valmis",
         "event_saved_search_match": "Salvestatud otsingul on uusi tulemusi",
         "event_job_alert": "Ilmus uus töökoht, mis sobib sinu soovidega",
+        "event_invitation_accepted": "Keegi võttis sinu kutse vastu",
         "event_message_received": "Sul on uus sõnum",
         "event_journal_review_decided": "Sinu töölogi kanne on üle vaadatud",
         "event_journal_review_decided_approved": "Sinu töölogi kanne on kinnitatud",
@@ -1932,7 +1941,8 @@
       "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
       "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
-    }
+    },
+    "skillsEmptyCta": "Lisa oskusi"
   },
   "todayScreen": {
     "eyebrow": "[EN] Today",
@@ -2169,7 +2179,7 @@
       "emptyTeam": "[EN] This project has no team yet — start the draft and bring the first people onto the field.",
       "emptyTeamCta": "[EN] Start the draft",
       "positionsTitle": "[EN] Missing positions",
-      "positionsEmpty": "[EN] Position needs are not available yet. When they are, you will see here which people are missing.",
+      "positionsEmpty": "[EN] Describe the people this project is missing as a need; agencies and subcontractors can send offers to it.",
       "openOps": "[EN] Open the management arena",
       "history": {
         "title": "Varasem töö selles projektis",
@@ -4865,6 +4875,24 @@
       "engagementsEndedStillVisible": "Märkus: see ettevõte näeb sinu profiili endiselt, kuni oled tema projekti määratud. See juurdepääs lõpeb määramise lõppedes.",
       "engagementsAlreadyEnded": "See töösuhe oli juba lõpetatud. Midagi ei muudetud.",
       "engagementsAlreadyEndedAt": "See töösuhe oli juba lõpetatud {date}. Midagi ei muudetud."
+    },
+    "leave": {
+      "intro": "Teie sõnumi põhjal valmistasin ette puhkusetaotluse. Palun kontrollige seda allpool, vajadusel muutke ja saatke.",
+      "title": "Puhkusetaotlus, koostatud Teie sõnumi põhjal",
+      "understood": "Täidetud selle järgi, mida kirjutasite. Midagi ei saadeta enne, kui kinnitate.",
+      "datesMissing": "Sõnumist ei õnnestunud päevi lugeda. Palun valige need allpool.",
+      "days": "{count, plural, one {# kalendripäev} other {# kalendripäeva}}",
+      "overlap": "Mõne nende päevade jaoks on Teil juba esitatud või kinnitatud taotlus: {dates}.",
+      "check": "Kontrolli taotlust",
+      "later": "Mitte praegu",
+      "confirmTitle": "Kas saata see taotlus?",
+      "confirmLine": "{type} alates {start} kuni {end}",
+      "confirmNote": "Teie juht saab teate ja otsustab. Seni jääb taotlus esitatuks.",
+      "send": "Saada taotlus",
+      "change": "Muuda",
+      "sent": "Saadetud: {type}, {start} – {end}. Taotlus ootab juhi otsust.",
+      "sentUnverified": "Taotlus saadeti, kuid seda ei õnnestunud veel uuesti lugeda. Palun kontrollige puhkuste lehel.",
+      "open": "Ava puhkused ja puudumised"
     }
   },
   "landing": {

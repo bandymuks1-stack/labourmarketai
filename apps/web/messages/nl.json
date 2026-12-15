@@ -2083,7 +2083,15 @@
     "supplyNote": "Dit zijn mensen waarvan u de markt hebt verteld dat u ze HEEFT, niet mensen die u zoekt. Na verzending zien werkgevers het soort werk, het land, het aantal mensen en de periode, maar niet uw naam, dus ze kunnen daar geen contact met u opnemen. Wilt u uw organisatie aanbieden voor een concrete aanvraag, open dan het overzicht van aanvragen.",
     "supplyBoardDoor": "Aanvragen waarop u kunt aanbieden",
     "capacityNeeded": "{count} nodig",
-    "capacityInterested": "{count} geïnteresseerd"
+    "capacityInterested": "{count} geïnteresseerd",
+    "progress": {
+      "label": "Voortgang van deze aanvraag",
+      "reviewing": "In beoordeling: {count}",
+      "awaiting": "Boekingsvoorstellen wachten op antwoord: {count}",
+      "agreed": "Akkoord met de data: {count} — aan een project toewijzen",
+      "declined": "Afgewezen: {count} — andere kandidaten bekijken",
+      "unreadable": "De voortgang van beoordelingen en boekingen op uw aanvragen kon nu niet worden gelezen."
+    }
   },
   "journey": {
     "eyebrow": "Hoe het werkt",
@@ -2200,7 +2208,7 @@
         "inviteLearners": "Lerenden uitnodigen",
         "exportReport": "Rapport downloaden (CSV)",
         "exportReportHint": "Programma's, cohorten, aantallen lerenden en actuele vraag — samen met de uitkomsten van uw lerenden. Onbekende aantallen worden als unknown geschreven, nooit als nul.",
-        "unassignedLearners": "Geaccepteerde lerenden die nog in geen cohort zitten: {count}. Voeg ze hierboven toe aan een cohort.",
+        "unassignedLearners": "Geaccepteerde lerenden die nog in geen cohort zitten: {count}. Voeg ze hieronder toe aan een cohort.",
         "recognition": {
           "title": "Erkenning vastleggen",
           "hint": "Het besluit van een onafhankelijke beoordelaar dat de getoonde competentie van een persoon aan een formele eis voldoet. Het is geen certificaat en ontstaat nooit alleen uit werkbewijs.",
@@ -2212,7 +2220,7 @@
           "kindProfession": "Beroep",
           "key": "Eis",
           "country": "Land (2 letters)",
-          "evidence": "ID's van bewijsvermeldingen",
+          "evidence": "Bevestigde praktijkvermeldingen",
           "evidenceHint": "Praktijkvermeldingen van deze cursist die door iemand anders zijn bevestigd. Selecteer de vermeldingen die de beslissing onderbouwen.",
           "decision": "Besluit",
           "recognised": "Erkend",
@@ -2254,7 +2262,7 @@
         "pending": "{count} uitgenodigd, nog niet geaccepteerd",
         "declined": "{count} afgewezen of verlopen",
         "invite": "Studenten uitnodigen",
-        "none": "Nog geen studenten uitgenodigd — begin met een afgebakende lijst van echte lerenden.",
+        "none": "Nog geen studenten uitgenodigd. Nodig de eersten uit: ieder accepteert de uitnodiging met een eigen account.",
         "statusAccepted": "verbonden",
         "statusPending": "uitgenodigd",
         "statusDeclined": "afgewezen",
@@ -2320,7 +2328,7 @@
         "actions": {
           "roster": {
             "label": "Werknemersbestand & uitnodigingen",
-            "note": "Voeg uw eigen werknemers toe of nodig ze uit in het teamgedeelte hieronder."
+            "note": "Opent Mensen & team: voeg daar uw eigen werknemers toe of nodig ze uit."
           },
           "offer": {
             "label": "Werknemers aanbieden",
@@ -2445,11 +2453,11 @@
         "inviteDescription": "Er wordt geen account automatisch aangemaakt — de uitgenodigde persoon registreert zich zelf of logt in. Echt e-mails versturen is nog niet geactiveerd.",
         "operations": {
           "columnHeading": "Rol en logboek",
-          "setupNote": "Operationele rollen zijn nog niet toegewezen. Werkjournaalbeoordeling wordt pas ingeschakeld na veilige configuratie.",
+          "setupNote": "Operationele rollen zijn nog niet toegewezen. Stel per persoon de rol en de werkjournaalbeoordeling in onder „Rol en logboek”.",
           "nextActionLabels": {
             "assign_role": "Volgende: wijs een operationele rol toe (configuratie vereist)",
             "await_role_enablement": "Volgende: rol wordt later ingeschakeld",
-            "enable_review": "Volgende: beoordeling wordt later ingeschakeld (configuratie vereist)",
+            "enable_review": "Volgende: zet werkjournaalbeoordeling aan",
             "review_entries": "Volgende: beoordeel werkvermeldingen",
             "link_worker": "Volgende: koppel een werknemer"
           },
@@ -2529,8 +2537,8 @@
           }
         },
         "coordinationHeading": "Rolcoördinatie",
-        "coordinationBody": "Op dit moment is elke gekoppelde persoon een werknemer. Het toewijzen van voorman-, ploegleider- of managerrollen en het coördineren van ploegen is nog niet ingeschakeld.",
-        "coordinationNextAction": "U kunt hieronder werknemers uitnodigen. Roltoewijzing wordt later toegevoegd.",
+        "coordinationBody": "Voorman-, ploegleider- en managerrollen zijn nog niet ingeschakeld. Ploegen stelt u op deze pagina samen.",
+        "coordinationNextAction": "Nodig hieronder werknemers uit en geef ieder een operationele rol.",
         "inviteEmailLabel": "E-mailadres",
         "inviteEmailPlaceholder": "bv. john@example.com",
         "inviteNoteLabel": "Notitie voor de genodigde (optioneel)",
@@ -5812,16 +5820,16 @@
   },
   "pricing": {
     "checkoutReturn": {
-      "cancelled": "De checkout is geannuleerd — er is niets afgeschreven en er is niets veranderd aan je account."
+      "cancelled": "De checkout is geannuleerd — er is niets afgeschreven en er is niets veranderd aan uw account."
     },
     "eyebrow": "Prijzen",
     "title": "Eenvoudige niveaus,",
     "titleAccent": "eerlijk vastgesteld.",
     "subcopyLive": "De prijzen gelden. Activering gebeurt in het organisatieaccount via een veilige Stripe-betaling; op deze pagina wordt niets afgeschreven.",
-    "subcopy": "De prijzen zijn nog niet definitief en facturering wordt op deze pagina nooit voor je gestart. De niveaus hieronder beschrijven de omvang; activering gebeurt handmatig — neem contact op en we bevestigen prijs en omvang met je voordat er iets start.",
+    "subcopy": "De prijzen zijn nog niet definitief en facturering wordt op deze pagina nooit voor u gestart. De niveaus hieronder beschrijven de omvang; activering gebeurt handmatig — neem contact op en we bevestigen prijs en omvang met u voordat er iets start.",
     "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Er worden vier plannen aangeboden: Gratis en de betaalde plannen START, BUSINESS en PREMIUM, ze staan hieronder. Ze kunnen nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
-    "trialNote": "Het eerste abonnement van een organisatie begint met een proefperiode van 14 dagen. Daarna wordt je kaart belast met de maandprijs; je kunt opzeggen voordat de proefperiode eindigt.",
-    "planCta": "Zet je op de wachtlijst voor dit plan",
+    "trialNote": "Het eerste abonnement van een organisatie begint met een proefperiode van 14 dagen. Daarna wordt uw kaart belast met de maandprijs; u kunt opzeggen voordat de proefperiode eindigt.",
+    "planCta": "Zet uzelf op de wachtlijst voor dit plan",
     "featuresLabel": "Inbegrepen",
     "plans": {
       "free": {
@@ -5907,7 +5915,7 @@
       },
       {
         "q": "Hoe verloopt de facturering?",
-        "a": "Kaartbetaling via Stripe. Facturen, betalingsgeschiedenis en opzegging vind je in je organisatieaccount."
+        "a": "Kaartbetaling via Stripe. Facturen, betalingsgeschiedenis en opzegging vindt u in uw organisatieaccount."
       },
       {
         "q": "Is er een limiet op actieve posities?",
@@ -5923,7 +5931,7 @@
       "name": "Bijzondere wensen",
       "tagline": "Voor behoeften buiten de standaardplannen",
       "question": "Iets specifieks in gedachten?",
-      "body": "Neem contact op als je bijzondere wensen hebt — we spreken ze samen af. Geen automatisch niveau, geen gepubliceerde prijs.",
+      "body": "Neem contact op als u bijzondere wensen hebt — we spreken ze samen af. Geen automatisch niveau, geen gepubliceerde prijs.",
       "cta": "Neem contact op"
     },
     "priceFree": "€ 0",
@@ -6988,7 +6996,7 @@
       "emptyTeam": "Dit project heeft nog geen team — start de draft en breng de eerste mensen het veld op.",
       "emptyTeamCta": "Start de draft",
       "positionsTitle": "Ontbrekende posities",
-      "positionsEmpty": "Positiebehoeften zijn nog niet beschikbaar. Zodra ze dat zijn, ziet u hier welke mensen ontbreken.",
+      "positionsEmpty": "Beschrijf de mensen die dit project mist als behoefte; bureaus en onderaannemers kunnen daarop aanbiedingen sturen.",
       "openOps": "Open projectbeheer",
       "gallery": {
         "title": "Werkgalerij",
@@ -9193,7 +9201,8 @@
       "photos": "Foto's",
       "documents": "Documenten",
       "reviews": "Beoordelingen"
-    }
+    },
+    "skillsEmptyCta": "Vaardigheden toevoegen"
   },
   "todayScreen": {
     "eyebrow": "Vandaag",
@@ -9715,7 +9724,7 @@
   },
   "planBoundary": {
     "title": "Wat elk plan omvat",
-    "subcopy": "Op deze pagina kan niets worden gekocht en er wordt geen kaart gevraagd. De betaalde plannen worden getoond zodat je weet wat elk plan omvat.",
+    "subcopy": "Op deze pagina kan niets worden gekocht en er wordt geen kaart gevraagd. De betaalde plannen worden getoond zodat u weet wat elk plan omvat.",
     "note": "Plannen beschrijven omvang, geen actieve facturering. Op deze pagina wordt niets in rekening gebracht.",
     "plans": {
       "free_worker": "Gratis Werknemer",
@@ -9751,7 +9760,7 @@
     "limitValue": "tot {count} zodra betaalde plannen starten",
     "freeToday": {
       "freeTitle": "Vandaag gratis",
-      "free": "Alles wat je vandaag in het product kunt gebruiken is gratis, en er wordt geen kaart gevraagd.",
+      "free": "Alles wat u vandaag in het product kunt gebruiken is gratis, en er wordt geen kaart gevraagd.",
       "paidTitle": "Betaald plan",
       "paid": "Nog niet te koop.",
       "preparedTitle": "Betaald, nog niet te koop",
@@ -10168,27 +10177,27 @@
     "banner": {
       "badge": "Vroege toegang",
       "bodyLive": "Het plan START kan in het account via een veilige betaling worden geactiveerd. De eerste klanten bedienen we nog steeds rechtstreeks: een personeelsaanvraag indienen is gratis en de definitieve omvang wordt vóór de start afgesproken.",
-      "body": "Publieke betalingen zijn nog niet ingeschakeld. De eerste klanten worden direct bediend: een personeelsaanvraag indienen is gratis, en de definitieve prijs wordt altijd met je bevestigd voordat betaald werk begint.",
+      "body": "Publieke betalingen zijn nog niet ingeschakeld. De eerste klanten worden direct bediend: een personeelsaanvraag indienen is gratis, en de definitieve prijs wordt altijd met u bevestigd voordat betaald werk begint.",
       "cta": "Dien een personeelsaanvraag in"
     },
     "title": "Wervingsdienst van UAB “Nonstop Group”",
     "separate": "Dit is een aparte dienst en geen LabourMarket.ai-plan. De platformplannen hierboven bevatten deze dienst niet, en voor het gebruik van het platform is hij niet nodig.",
     "steps": [
       {
-        "title": "Dien je aanvraag gratis in",
-        "body": "Beschrijf welke mensen of welk team je nodig hebt. Geen kosten, geen kaart, niets wordt automatisch gepubliceerd."
+        "title": "Dien uw aanvraag gratis in",
+        "body": "Beschrijf welke mensen of welk team u nodig hebt. Geen kosten, geen kaart, niets wordt automatisch gepubliceerd."
       },
       {
         "title": "Een mens beoordeelt hem",
-        "body": "Een operator leest elke aanvraag, neemt contact met je op en verheldert omvang, timing en voorwaarden voordat er iets in gang wordt gezet."
+        "body": "Een operator leest elke aanvraag, neemt contact met u op en verheldert omvang, timing en voorwaarden voordat er iets in gang wordt gezet."
       },
       {
-        "title": "Je krijgt een handmatig gecontroleerde shortlist",
-        "body": "Echte kandidaten of teams, door een mens gecontroleerd aan de hand van jouw aanvraag. Als we geen geschikte shortlist kunnen samenstellen, betaal je niets — en we beloven nooit dat er altijd een kandidaat wordt gevonden."
+        "title": "U krijgt een handmatig gecontroleerde shortlist",
+        "body": "Echte kandidaten of teams, door een mens gecontroleerd aan de hand van uw aanvraag. Als we geen geschikte shortlist kunnen samenstellen, betaalt u niets — en we beloven nooit dat er altijd een kandidaat wordt gevonden."
       },
       {
-        "title": "Je betaalt alleen voor geleverde dienstverlening",
-        "body": "Een vergoeding voor een geslaagde aanname geldt alleen wanneer die vooraf met je is afgesproken. Het bedrag en de voorwaarden worden schriftelijk bevestigd voordat betaald werk begint. Een aparte coördinatievergoeding geldt alleen wanneer document- of onboardingcoördinatie daadwerkelijk wordt geleverd."
+        "title": "U betaalt alleen voor geleverde dienstverlening",
+        "body": "Een vergoeding voor een geslaagde aanname geldt alleen wanneer die vooraf met u is afgesproken. Het bedrag en de voorwaarden worden schriftelijk bevestigd voordat betaald werk begint. Een aparte coördinatievergoeding geldt alleen wanneer document- of onboardingcoördinatie daadwerkelijk wordt geleverd."
       }
     ],
     "note": "Er lopen twee dingen naast elkaar, en deze pagina beschrijft het tweede. Het platform zelf werkt automatisch: het vacatureoverzicht is openbaar, de match-preview is open zonder account, en een ingediende aanvraag levert een gerangschikte kandidatenlijst met uitleg waarom iemand past — een aanvraag indienen is kosteloos. De betaalde dienst hierboven is het menselijke deel: een medewerker leest uw aanvraag, neemt contact op en controleert de lijst met de hand voordat iemand wordt voorgesteld. Een heel team kan zich al als één geheel op uw aanvraag aanbieden en, zodra beide kanten akkoord zijn, als één team in uw project instappen; de automatische kandidatenlijst stelt nog niet hele teams voor — ze rangschikt mensen één voor één.",
@@ -13417,6 +13426,9 @@
     "contactEmailLabel": "Contact-e-mail (optioneel)",
     "noteLabel": "Notitie (optioneel)",
     "removeButton": "Klant verwijderen",
+    "removeQuestion": "{name} uit uw klantenlijst verwijderen?",
+    "removeConfirm": "Ja, verwijderen",
+    "removeCancel": "Annuleren",
     "assignLabel": "Aan klant koppelen",
     "assignNone": "— geen klant —",
     "assignButton": "Koppelen",
@@ -13583,7 +13595,7 @@
       "empty": "Nog geen opleidingsitems.",
       "notEnabled": "Momenteel niet beschikbaar.",
       "error": "Opslaan mislukt. Probeer opnieuw.",
-      "invalid": "Ongeldige waarde.",
+      "invalid": "Vul de naam van de instelling in (minstens 2 tekens). Jaartallen liggen tussen 1900 en 2100, en het eindjaar kan niet vóór het beginjaar liggen. Een gelijke vermelding is mogelijk al opgeslagen.",
       "limit": "Limiet bereikt.",
       "selfStated": "Door u ingevuld.",
       "institutionPlaceholder": "Bijv. hogeschool, opleidingscentrum",
@@ -13617,7 +13629,7 @@
       "empty": "Nog geen prestaties.",
       "notEnabled": "Momenteel niet beschikbaar.",
       "error": "Opslaan mislukt. Probeer opnieuw.",
-      "invalid": "Ongeldige waarde.",
+      "invalid": "Vul een titel in (2–160 tekens). Een gelijke vermelding is mogelijk al opgeslagen.",
       "limit": "Limiet bereikt.",
       "selfStated": "Door u ingevuld.",
       "declaredBadge": "Zelf opgegeven",
@@ -16016,6 +16028,24 @@
       "opportunitiesCounts": "Totaal {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Nog geen enkele beoordeeld als passend — waarom staat naast elke rij op de pagina met kansen.",
       "calendarThisWeek": "Deze week"
+    },
+    "leave": {
+      "intro": "Op basis van uw bericht heb ik een verlofaanvraag voorbereid. Controleer deze hieronder, pas zo nodig iets aan en verstuur hem.",
+      "title": "Verlofaanvraag, voorbereid op basis van uw bericht",
+      "understood": "Ingevuld op basis van wat u schreef. Er wordt niets verstuurd voordat u bevestigt.",
+      "datesMissing": "Ik kon de dagen niet uit uw bericht halen. Kies ze hieronder.",
+      "days": "{count, plural, one {# kalenderdag} other {# kalenderdagen}}",
+      "overlap": "Voor sommige van deze dagen heeft u al een aangevraagde of goedgekeurde aanvraag: {dates}.",
+      "check": "Aanvraag controleren",
+      "later": "Niet nu",
+      "confirmTitle": "Deze aanvraag versturen?",
+      "confirmLine": "{type} van {start} tot en met {end}",
+      "confirmNote": "Uw leidinggevende krijgt een melding en beslist. Tot dan blijft de aanvraag aangevraagd.",
+      "send": "Aanvraag versturen",
+      "change": "Wijzigen",
+      "sent": "Verstuurd: {type}, {start} – {end}. De aanvraag wacht op de beslissing van uw leidinggevende.",
+      "sentUnverified": "De aanvraag is verstuurd, maar ik kon hem nog niet teruglezen. Controleer hem op de verlofpagina.",
+      "open": "Verlof & afwezigheid openen"
     }
   },
   "landing": {
@@ -19400,7 +19430,9 @@
         "invitationAccepted": "Uitnodiging geaccepteerd. Bevestig hieronder het verbindingsverzoek van het bureau met uw bedrijf."
       },
       "education": {
-        "title": "Opleiding en programma's"
+        "title": "Opleiding en programma's",
+        "reviewDoor": "Beoordeling van praktijkvermeldingen",
+        "reviewHint": "Teken hier de praktijkvermeldingen van uw lerenden af. Vermeldingen verschijnen zodra journaalbeoordeling voor de lerende is ingeschakeld bij Mensen."
       },
       "history": {
         "title": "Gegevens importeren en geschiedenis",
