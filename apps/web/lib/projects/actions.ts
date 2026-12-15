@@ -9,6 +9,7 @@ import { callerCompanyId } from "./projects";
 import { insertProjectForCompany } from "@/lib/projects/create-project-core";
 import type { PlanCapRefusal } from "@/lib/billing/plan-caps-core";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
+import { emitEngagementEndedNotification } from "@/lib/notifications/event-emitters";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { freeColleagues } from "@/lib/projects/free-colleagues";
 import type { ReservationVerdict } from "@/lib/workforce/commitment-reservation";
@@ -275,6 +276,7 @@ export async function endAssignmentAction(
   // workspace that is not acting for the owning company.
   if (!(await callerCompanyId())) return { ok: false, code: "no_company" };
 
+  const activeBefore = await activeEngagementsOf(supabase, workerProfileId);
   const { error } = await asAny(supabase).rpc("end_worker_project_assignment", {
     p_project_id: projectId,
     p_worker_profile_id: workerProfileId,
@@ -285,6 +287,72 @@ export async function endAssignmentAction(
     console.error("[projects] end failed:", error.message);
     return { ok: false, code: "error", message: error.message };
   }
+  await notifyEngagementsEndedByAssignment(supabase, activeBefore);
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+/**
+ * PLACEMENT END TELLS THE WORKER (cross-audience chain, 2026-12-13). When the
+ * ended assignment was the placed worker's last one with this client,
+ * `end_worker_project_assignment` (20260928230000) also ends the placement's
+ * booking engagement with the client. That end used to happen in silence: the
+ * explicit end door (lib/engagements/end-engagement.ts) rings the
+ * `engagement_ended` bell, this one did not. The engagements are read under
+ * the caller's own session before and after the RPC
+ * (`company_worker_engagements_select` admits the company owner); only a row
+ * that was active before and is ended now is announced, through the same
+ * emitter, so the worker hears exactly what changed. Never throws: the end is
+ * already stored.
+ */
+async function activeEngagementsOf(
+  supabase: SupabaseClient,
+  workerProfileId: string,
+): Promise<{ id: string; workerId: string }[]> {
+  try {
+    const { data: worker } = await asAny(supabase)
+      .from("workers")
+      .select("id")
+      .eq("profile_id", workerProfileId)
+      .maybeSingle();
+    const workerId = (worker as { id?: string } | null)?.id;
+    if (!workerId) return [];
+    const { data } = await asAny(supabase)
+      .from("company_worker_engagements")
+      .select("id")
+      .eq("worker_id", workerId)
+      .eq("status", "active");
+    return ((data ?? []) as { id: string }[]).map((r) => ({ id: r.id, workerId }));
+  } catch {
+    return [];
+  }
+}
+
+async function notifyEngagementsEndedByAssignment(
+  supabase: SupabaseClient,
+  before: { id: string; workerId: string }[],
+): Promise<void> {
+  if (before.length === 0) return;
+  try {
+    const { data } = await asAny(supabase)
+      .from("company_worker_engagements")
+      .select("id")
+      .in(
+        "id",
+        before.map((b) => b.id),
+      )
+      .eq("status", "ended");
+    const ended = new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
+    for (const b of before) {
+      if (!ended.has(b.id)) continue;
+      await emitEngagementEndedNotification({
+        engagementId: b.id,
+        actorSide: "company",
+        companyOwnerProfileId: null,
+        workerId: b.workerId,
+      });
+    }
+  } catch {
+    // Emission is an enhancement; the end already succeeded.
+  }
 }

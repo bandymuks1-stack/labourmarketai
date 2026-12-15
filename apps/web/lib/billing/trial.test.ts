@@ -36,11 +36,11 @@ vi.mock("@/lib/billing/config", () => ({
   requireStripeSecret: () => "sk_test_dummy",
   requireStripeWebhookSecret: () => "whsec_dummy",
 }));
-vi.mock("@/lib/billing/prices", () => ({ testPriceIdFor: (k: string) => (k === "company_pilot" ? "price_ORG" : null) }));
+vi.mock("@/lib/billing/prices", () => ({ personAddOnPriceIdFor: () => "price_ADDON", testPriceIdFor: (k: string) => (k === "company_pilot" ? "price_ORG" : null) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({ subject: { type: "organization", id: "org-1" }, payerProfileId: "user-1", billingAuthority: true, role: "owner" })),
 }));
-vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
+vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })), ensureSubjectBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
 vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: vi.fn(async () => ({ kind: "recorded", id: "acc-1" })) }));
 // FN-7.15 pre-charge price check: the approved figure the configured price matches.

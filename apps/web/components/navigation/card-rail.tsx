@@ -439,6 +439,8 @@ export function CardRail({
                         )
                       : compact
                         ? "min-h-[6.5rem] flex-col items-center text-center max-sm:px-2 sm:items-start sm:p-4 sm:text-left"
+                        : horizontalPhoneCards && layout === "grid"
+                        ? "min-h-16 flex-row items-center gap-3 sm:min-h-[7.5rem] sm:flex-col sm:items-start sm:gap-2 sm:p-4"
                         : "min-h-[7.5rem] flex-col sm:p-4",
                     active
                       ? "border-brand-blue bg-ink-800"

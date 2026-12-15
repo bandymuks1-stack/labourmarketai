@@ -127,6 +127,22 @@ const ORGANIZATION_SCOPED_DESTINATIONS: readonly RegExp[] = [
   /^\/dashboard\/planning$/,
 ];
 
+/**
+ * `/dashboard/services` is the PERSON's own offerings page (rows by
+ * `provider_id`), so a bare link stays bare. It is the ORGANIZATION's only
+ * when it opens the organization's open-needs board (`board=1`, the needs
+ * page and company home door) or one need on it (`need=`, the company home's
+ * "Offer our company"): the offer form there acts for exactly one
+ * organization, so such a link names it and the page's gate compares it with
+ * the active workspace (PR #4077: a switch in another tab must not make the
+ * form act for B when the person started from A).
+ */
+export const SERVICES_BOARD_PARAM = "board" as const;
+
+function servicesOpensOrganizationBoard(params: URLSearchParams): boolean {
+  return params.get(SERVICES_BOARD_PARAM) === "1" || params.has("need");
+}
+
 export function isOrganizationScopedDestination(href: string): boolean {
   const hashAt = href.indexOf("#");
   const beforeHash = hashAt === -1 ? href : href.slice(0, hashAt);
@@ -134,6 +150,9 @@ export function isOrganizationScopedDestination(href: string): boolean {
   const pathname = (queryAt === -1 ? beforeHash : beforeHash.slice(0, queryAt)).replace(/\/+$/, "");
   if (pathname === "/dashboard/network") {
     return new URLSearchParams(queryAt === -1 ? "" : beforeHash.slice(queryAt + 1)).get("invite") === "1";
+  }
+  if (pathname === "/dashboard/services") {
+    return servicesOpensOrganizationBoard(new URLSearchParams(queryAt === -1 ? "" : beforeHash.slice(queryAt + 1)));
   }
   return ORGANIZATION_SCOPED_DESTINATIONS.some((pattern) => pattern.test(pathname));
 }
@@ -348,7 +367,13 @@ export function workspaceLinkGateApplies(pathname: string, params: ParamReader):
   const linked = linkedWorkspaceParam(params);
   // A repeated param is invalid and still gated: the page shows "unavailable".
   if (linked.kind === "none" || (linked.kind === "one" && !bindable(linked.id))) return false;
-  return isOrganizationScopedDestination(path) && !pageHandlesWorkspaceParam(path, params);
+  // Classified by path AND query: `/dashboard/network?invite=1` and the
+  // services board (`board=1` / `need=`) are the organization's only by
+  // their query (PR #4077).
+  const query = new URLSearchParams();
+  for (const name of ["invite", SERVICES_BOARD_PARAM, "need"]) for (const v of params.getAll(name)) query.append(name, v);
+  const search = query.toString();
+  return isOrganizationScopedDestination(search ? `${path}?${search}` : path) && !pageHandlesWorkspaceParam(path, params);
 }
 
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

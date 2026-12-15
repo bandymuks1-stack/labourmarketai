@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { BadgeCheck, BookOpen, TrendingUp, Users } from "lucide-react";
+import { BadgeCheck, BookOpen, ClipboardCheck, TrendingUp, Users } from "lucide-react";
 
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
@@ -192,10 +192,21 @@ export default async function CompanyEducationPage({
               {tLearners("invite")} →
             </Link>
           </header>
-          <PremiumActionDeck ariaLabel={t("title")} layout="list" items={sections.map(item => ({
-            key: item.id, label: labels(item.label), icon: item.icon,
-            href: keepWorkspaceParam(`${educationPath}?view=${item.id}`, currentOrg), prefetch: false,
-          }))} />
+          <PremiumActionDeck ariaLabel={t("title")} layout="list" items={[
+            ...sections.map(item => ({
+              key: item.id, label: labels(item.label), icon: item.icon,
+              href: keepWorkspaceParam(`${educationPath}?view=${item.id}`, currentOrg), prefetch: false,
+            })),
+            // Following learners' practice: the ONE review inbox. An active
+            // `student` engagement is journal-reviewable (migration
+            // 20260919210000) and its review-enabled entries carry the
+            // employer basis the inbox lists (journal_entry_review_authority_v1).
+            {
+              key: "review", label: t("reviewDoor"), hint: t("reviewHint"), icon: ClipboardCheck,
+              href: keepWorkspaceParam("/dashboard/inbox", currentOrg), prefetch: false,
+              testId: "education-review-door",
+            },
+          ]} />
         </>
       )}
     </div>

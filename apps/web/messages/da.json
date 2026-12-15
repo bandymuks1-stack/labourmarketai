@@ -6,7 +6,8 @@
     "sameAsInterface": "Samme som grænsefladen",
     "saved": "Gemt.",
     "error": "Ændringen kunne ikke gemmes og blev fortrudt. Prøv igen.",
-    "unavailable": "Denne indstilling er endnu ikke tilgængelig — indtil da følger beskeder grænsefladens sprog."
+    "unavailable": "Denne indstilling er endnu ikke tilgængelig — indtil da følger beskeder grænsefladens sprog.",
+    "readError": "Dit gemte valg kunne ikke læses. Genindlæs siden for at ændre det."
   },
   "companyModel": {
     "today": {
@@ -2024,6 +2025,32 @@
       "invite": "Inviter en partner"
     }
   },
+  "companyMarketForYou": {
+    "title": "Markedet for Deres virksomhed",
+    "lead": "Hvad LabourMarket.ai bringer udefra: åbne ordrer fra andre organisationer, som De kan påtage Dem, og partnere, der tilbyder ydelser. Hver har ét næste skridt.",
+    "orders": {
+      "heading": "Ordrer, De kan påtage Dem",
+      "unreadable": "Åbne ordrer kunne ikke læses lige nu.",
+      "empty": "Der er ingen åbne ordrer fra verificerede organisationer lige nu. Beskriv, hvad Deres virksomhed tilbyder, så ordregivere kan finde Dem.",
+      "summary": "{count, plural, =1 {1 åben ordre, De kan byde på.} other {# åbne ordrer, De kan byde på.}}",
+      "offered": "{count, plural, =1 {De har allerede budt på 1.} other {De har allerede budt på #.}}",
+      "people": "{count, plural, =1 {1 person} other {# personer}}",
+      "anyRole": "Arbejde i enhver rolle",
+      "offer": "Tilbyd vores virksomhed",
+      "all": "Alle åbne ordrer",
+      "publishOffer": "Beskriv, hvad vi tilbyder"
+    },
+    "partners": {
+      "heading": "Partnere, der tilbyder ydelser",
+      "unreadable": "Ydelsestilbud kunne ikke læses lige nu.",
+      "empty": "Ingen partner har endnu offentliggjort en ydelse. Under forespørgsler og ydelser ser De det, når det sker.",
+      "summary": "{count, plural, =1 {1 ydelse tilbudt af en partner.} other {# ydelser tilbudt af partnere.}}",
+      "remote": "Fjernarbejde",
+      "anyPlace": "Sted ikke angivet",
+      "request": "Forespørg denne ydelse",
+      "all": "Alle ydelser og forespørgsler"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Din virksomhed er endnu ikke verificeret, så de behov, du indsender her, vises ikke for arbejdere, før verificeringen er gennemført.",
     "notVerifiedHowTo": "Tilføj registreringsnummer og anmod om en gennemgang",
@@ -2056,7 +2083,15 @@
     "supplyNote": "Det er personer, du har fortalt markedet, at du HAR, ikke personer du søger. Når det er sendt, ser arbejdsgivere arbejdets art, land, antal personer og tidspunkt, men ikke dit navn, så de kan ikke kontakte dig der. Åbn behovstavlen for at tilbyde din organisation til et konkret behov.",
     "supplyBoardDoor": "Åbne behov, du kan give tilbud på",
     "capacityNeeded": "{count} behøves",
-    "capacityInterested": "{count} interesserede"
+    "capacityInterested": "{count} interesserede",
+    "progress": {
+      "label": "Fremdrift for denne forespørgsel",
+      "reviewing": "Gennemgås: {count}",
+      "awaiting": "Bookingforslag venter på svar: {count}",
+      "agreed": "Har accepteret datoerne: {count} — tildel til et projekt",
+      "declined": "Afslået: {count} — se andre kandidater",
+      "unreadable": "Fremdriften i gennemgang og bookinger på dine forespørgsler kunne ikke læses lige nu."
+    }
   },
   "journey": {
     "eyebrow": "Sådan fungerer det",
@@ -2173,7 +2208,7 @@
         "inviteLearners": "Inviter elever",
         "exportReport": "Download rapporten (CSV)",
         "exportReportHint": "Programmer, hold, antal elever og aktuel efterspørgsel — plus dine elevers resultater. Antal, der ikke kendes, skrives som ukendt, aldrig som nul.",
-        "unassignedLearners": "Accepterede elever, der endnu ikke er på et hold: {count}. Tilføj dem fra et hold ovenfor.",
+        "unassignedLearners": "Accepterede elever, der endnu ikke er på et hold: {count}. Tilføj dem fra et hold nedenfor.",
         "recognition": {
           "title": "Registrer en anerkendelse",
           "hint": "En uafhængig bedømmers afgørelse af, at den kompetence, en person har vist, opfylder et formelt krav. Det er ikke et certifikat, og det oprettes aldrig ud fra arbejdsdokumentation alene.",
@@ -2183,9 +2218,9 @@
           "kindDocument": "Dokumenttype",
           "kindSkill": "Færdighed",
           "kindProfession": "Erhverv",
-          "key": "Kravnøgle (slug)",
+          "key": "Krav",
           "country": "Land (2 bogstaver)",
-          "evidence": "ID for dokumentationsposter",
+          "evidence": "Godkendte praktikposter",
           "evidenceHint": "Praktikposter for denne elev, som en anden end eleven har godkendt. Vælg dem, der understøtter afgørelsen.",
           "decision": "Afgørelse",
           "recognised": "Anerkendt",
@@ -2204,7 +2239,15 @@
           "evidenceNone": "Denne elev har endnu ingen praktikpost, der er godkendt af en anden end eleven selv. Få praktikken godkendt først; først derefter kan en anerkendelse henvise til den.",
           "evidenceUnavailable": "Elevens praktikposter kunne ikke læses lige nu. Intet er registreret.",
           "evidenceRecorded": "Registreret",
-          "evidenceConfirmed": "godkendt"
+          "evidenceConfirmed": "godkendt",
+          "keySearch": "Søg i listen",
+          "keyChoose": "Vælg et krav",
+          "keyNoMatch": "Intet i listen passer til denne søgning. Prøv et andet ord.",
+          "keyCatalogueUnavailable": "Listen over krav kunne ikke indlæses lige nu. Skriv kravnøglen i stedet; intet registreres, før De indsender.",
+          "keyManual": "Indtast nøglen manuelt",
+          "keyUseList": "Vælg fra listen",
+          "keyManualHint": "Skriv nøglen præcis som den er registreret, fx en der ikke står på listen: små bogstaver, tal, - eller _.",
+          "keyListCapped": "Listen viser kun de første {count} poster. Hvis De ikke kan finde kravet, så indtast dets nøgle manuelt."
         },
         "requestFrom": "Anmoder om at deltage: {name}",
         "requestUnverified": "Navnet er indtastet af eleven — ikke kontrolleret af nogen.",
@@ -2219,7 +2262,7 @@
         "pending": "{count} inviteret, endnu ikke accepteret",
         "declined": "{count} afvist eller udløbet",
         "invite": "Inviter elever",
-        "none": "Endnu ingen elever inviteret — start med en afgrænset liste over rigtige elever.",
+        "none": "Endnu ingen elever inviteret. Invitér de første: hver enkelt tager imod invitationen med sin egen konto.",
         "statusAccepted": "tilknyttet",
         "statusPending": "inviteret",
         "statusDeclined": "afvist",
@@ -2285,7 +2328,7 @@
         "actions": {
           "roster": {
             "label": "Liste over arbejdstagere og invitationer",
-            "note": "Tilføj eller inviter dine egne arbejdstagere i teamsektionen nedenfor."
+            "note": "Åbner Personer og team: tilføj eller inviter dine egne arbejdstagere der."
           },
           "offer": {
             "label": "Tilbyd arbejdstagere",
@@ -2410,11 +2453,11 @@
         "inviteDescription": "Der oprettes ingen konto automatisk — den inviterede person tilmelder sig eller logger selv ind. Rigtig afsendelse af e-mails er endnu ikke aktiveret.",
         "operations": {
           "columnHeading": "Rolle og journal",
-          "setupNote": "Operationelle roller er endnu ikke tildelt. Gennemgang af arbejdsjournalen aktiveres først efter en sikker opsætning.",
+          "setupNote": "Operationelle roller er endnu ikke tildelt. Indstil hver persons rolle og gennemgang af arbejdsjournalen under „Rolle og journal“.",
           "nextActionLabels": {
             "assign_role": "Næste: tildel en driftsrolle (opsætning påkrævet)",
             "await_role_enablement": "Næste: rollen aktiveres senere",
-            "enable_review": "Næste: gennemgang aktiveres senere (opsætning påkrævet)",
+            "enable_review": "Næste: slå gennemgang af arbejdsjournalen til",
             "review_entries": "Næste: gennemgå arbejdsposter",
             "link_worker": "Næste: tilknyt en arbejdstager"
           },
@@ -2494,8 +2537,8 @@
           }
         },
         "coordinationHeading": "Rollekoordinering",
-        "coordinationBody": "Lige nu er alle tilknyttede personer arbejdstagere. Tildeling af roller som formand, sjakbejs eller leder og koordinering af teams er ikke aktiveret endnu.",
-        "coordinationNextAction": "Du kan invitere arbejdstagere nedenfor. Rolletildeling tilføjes senere.",
+        "coordinationBody": "Roller som formand, sjakbejs og leder er ikke aktiveret endnu. Teams sammensættes på denne side.",
+        "coordinationNextAction": "Invitér arbejdstagere nedenfor, og giv hver af dem en operationel rolle.",
         "inviteEmailLabel": "E-mailadresse",
         "inviteEmailPlaceholder": "f.eks. john@example.com",
         "inviteNoteLabel": "Besked til den inviterede (valgfrit)",
@@ -6492,7 +6535,7 @@
       "emptyTeam": "Dette projekt har endnu intet hold — start draften og få de første folk på banen.",
       "emptyTeamCta": "Start draften",
       "positionsTitle": "Manglende positioner",
-      "positionsEmpty": "Positionsbehov er ikke tilgængelige endnu. Når de er, kan du her se, hvilke folk der mangler.",
+      "positionsEmpty": "Beskriv de personer, projektet mangler, som et behov; bureauer og underleverandører kan sende tilbud på det.",
       "openOps": "Åbn management-arenaen",
       "gallery": {
         "title": "Arbejdsgalleri",
@@ -8697,7 +8740,8 @@
       "photos": "Billeder",
       "documents": "Dokumenter",
       "reviews": "Anbefalinger"
-    }
+    },
+    "skillsEmptyCta": "Tilføj færdigheder"
   },
   "todayScreen": {
     "eyebrow": "I dag",
@@ -9206,6 +9250,15 @@
         "automatic": "automatisk",
         "other": "kollega eller administrator"
       }
+    },
+    "prepared": {
+      "title": "Klar til jeres shortliste",
+      "body": "{count, plural, one {# person passer bedst til dette behov, og I har ikke taget stilling til personen endnu.} other {# personer passer bedst til dette behov, og I har ikke taget stilling til dem endnu.}} Gem dem på jeres shortliste i ét trin.",
+      "confirm": "{count, plural, one {Gem # på shortlisten} other {Gem alle # på shortlisten}}",
+      "editable": "I kan ændre hver beslutning på kandidatens kort nedenfor.",
+      "done": "{count, plural, one {# person gemt på jeres shortliste.} other {# personer gemt på jeres shortliste.}}",
+      "partial": "Ikke alle blev gemt: Der er taget stilling til nogle i mellemtiden, eller de passer ikke længere. Listen nedenfor er opdateret.",
+      "closed": "Dette behov er lukket, så ingen blev gemt."
     }
   },
   "planBoundary": {
@@ -9266,6 +9319,10 @@
       "booking_requests": "Bookingforespørgsler",
       "communication": "Beskeder",
       "team_matching": "Teammatchning",
+      "organization_users": "Brugere i organisationen",
+      "organization_people": "Administrerede personer",
+      "organization_projects": "Projekter",
+      "organization_storage_gb": "Fillagring (GB)",
       "agency_multi_company": "Administration af flere virksomheder",
       "worker_pool": "Arbejdstagerpulje",
       "doc_readiness_tracking": "Opfølgning på dokumentparathed",
@@ -11217,7 +11274,17 @@
     "graceNotice": "Den seneste betaling mislykkedes — abonnementet er i en henstandsperiode, indtil betalingen forsøges igen.",
     "endsOn": "Opsagt — abonnementet er aktivt til og med {date} og fornyes ikke.",
     "endsAtPeriodEnd": "Opsagt — abonnementet er aktivt indtil udgangen af den betalte periode og fornyes ikke.",
+    "cancelOwn": {
+      "open": "Opsig abonnementet {plan}",
+      "confirm": "Bekræft opsigelsen",
+      "keep": "Behold",
+      "working": "Opsiger…",
+      "done": "Opsagt. Abonnementet slutter, når den betalte periode udløber.",
+      "error": "Kunne ikke opsige. Prøv igen om nogle minutter.",
+      "hint": "Du startede dette abonnement. Det gælder til slutningen af den betalte periode."
+    },
     "manage": {
+      "personalOpen": "Betalingsmetoder og fakturaer for private køb",
       "open": "Administrer abonnement",
       "opening": "Åbner…",
       "error": "Faktureringsportalen kunne ikke åbnes",
@@ -12898,6 +12965,9 @@
     "contactEmailLabel": "Kontakt-e-mail (valgfrit)",
     "noteLabel": "Note (valgfrit)",
     "removeButton": "Fjern kunde",
+    "removeQuestion": "Fjern {name} fra din kundeliste?",
+    "removeConfirm": "Ja, fjern",
+    "removeCancel": "Annuller",
     "assignLabel": "Kobl til kunde",
     "assignNone": "— ingen kunde —",
     "assignButton": "Kobl",
@@ -12964,7 +13034,8 @@
     "getLink": "Hent link",
     "newLink": "Nyt link",
     "messageButton": "Besked",
-    "deliveryAccepted": "Leveret — kunden accepterede invitationen og bekræfter nu forbindelsen på sin side Partnere."
+    "deliveryAccepted": "Leveret — kunden accepterede invitationen og bekræfter nu forbindelsen på sin side Partnere.",
+    "openNeedClient": "Kunde fra et åbent behov (valgte din kandidat)"
   },
   "clientBridge": {
     "title": "Bemandingsbureauer",
@@ -13063,7 +13134,7 @@
       "empty": "Ingen uddannelser endnu.",
       "notEnabled": "Ikke tilgængelig lige nu.",
       "error": "Kunne ikke gemme. Prøv igen.",
-      "invalid": "Ugyldig værdi.",
+      "invalid": "Skriv institutionens navn (mindst 2 tegn). Årstal skal ligge mellem 1900 og 2100, og slutåret kan ikke ligge før startåret. En identisk post er måske allerede gemt.",
       "limit": "Grænsen for poster er nået.",
       "selfStated": "Angivet af dig.",
       "institutionPlaceholder": "f.eks. Vilnius College, teknisk uddannelsescenter",
@@ -13097,7 +13168,7 @@
       "empty": "Ingen præstationer endnu.",
       "notEnabled": "Ikke tilgængelig lige nu.",
       "error": "Kunne ikke gemme. Prøv igen.",
-      "invalid": "Ugyldig værdi.",
+      "invalid": "Skriv en titel (2–160 tegn). En identisk post er måske allerede gemt.",
       "limit": "Grænsen for poster er nået.",
       "selfStated": "Angivet af dig.",
       "declaredBadge": "Selvangivet",
@@ -14072,6 +14143,30 @@
         "respondTeamOffer": {
           "label": "Svar på et holds eller en virksomheds tilbud",
           "description": "Aftal i princippet med, eller afvis, et hold eller en virksomhed tilbudt til dit behov."
+        },
+        "offerOrganization": {
+          "label": "Tilbyd vores organisation til et behov",
+          "description": "Tilbyd din organisation som leverandør eller underleverandør til en anden organisations åbne behov."
+        },
+        "proposeOfferTerms": {
+          "label": "Foreslå vilkår for tilbuddet",
+          "description": "Foreslå den næste version af vilkårene for ét tilbud; den anden side kan acceptere eller foreslå sine egne."
+        },
+        "withdrawTeamOffer": {
+          "label": "Træk vores tilbud tilbage",
+          "description": "Træk et tilbud tilbage, som din organisation har givet på en anden organisations behov."
+        },
+        "confirmOfferTerms": {
+          "label": "Bekræft vilkårene for tilbuddet",
+          "description": "Bekræft den seneste version af vilkårene for ét tilbud; når begge sider har bekræftet, er vilkårene aftalt."
+        },
+        "nameOfferCrew": {
+          "label": "Udpeg sjakket til et tilbud",
+          "description": "Udpeg, hvilket af dine sjak der skal udføre arbejdet i et accepteret tilbud."
+        },
+        "startOfferWork": {
+          "label": "Start arbejdet i et tilbud",
+          "description": "Sæt leverandørens sjak på et af dine projekter eller på et nyt, når begge sider har bekræftet vilkårene."
         }
       },
       "education": {
@@ -14663,6 +14758,10 @@
       "chipMyOwnInterest": "Min egen interesse",
       "lmcHint": "Din LMC-saldo og hele historikken over bevægelser findes ét sted.",
       "chipLmc": "Åbn LMC",
+      "commercialHint": "Dine kommercielle forslag og kontrakter er samlet ét sted, og forespørgsler om tjenester et andet. Jeg åbner dem kun — intet sendes, accepteres eller underskrives herfra.",
+      "chipCommercial": "Forslag og kontrakter",
+      "billingPlanHint": "Din plan, abonnementsstatus og betalinger findes på kontosiden. Jeg kan vise dem; bestilling, betaling eller opsigelse er altid dit eget klik dér.",
+      "chipBillingPlan": "Åbn plan og abonnement",
       "briefLearner": "Du er indskrevet hos {organization}. Praktik og læring, du registrerer her, tæller som dokumentation.",
       "briefLearnerUnnamed": "Du er indskrevet som elev. Praktik og læring, du registrerer her, tæller som dokumentation.",
       "chipLogLearning": "Registrer læring eller praktik",
@@ -15468,6 +15567,24 @@
       "opportunitiesCounts": "I alt {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Ingen vurderet som match endnu — mulighedssiden forklarer hvorfor ved hver enkelt.",
       "calendarThisWeek": "Denne uge"
+    },
+    "leave": {
+      "intro": "Ud fra din besked har jeg forberedt en orlovsanmodning. Tjek den nedenfor, ret om nødvendigt og send den.",
+      "title": "Orlovsanmodning, forberedt ud fra din besked",
+      "understood": "Udfyldt ud fra det, du skrev. Intet sendes, før du bekræfter.",
+      "datesMissing": "Jeg kunne ikke læse dagene ud af din besked. Vælg dem nedenfor.",
+      "days": "{count, plural, one {# kalenderdag} other {# kalenderdage}}",
+      "overlap": "Du har allerede anmodet om eller fået godkendt fravær på nogle af disse dage: {dates}.",
+      "check": "Tjek anmodningen",
+      "later": "Ikke nu",
+      "confirmTitle": "Send denne anmodning?",
+      "confirmLine": "{type} fra {start} til {end}",
+      "confirmNote": "Din leder får besked og beslutter. Indtil da forbliver anmodningen anmodet.",
+      "send": "Send anmodning",
+      "change": "Ret",
+      "sent": "Sendt: {type}, {start} – {end}. Anmodningen venter på din leders beslutning.",
+      "sentUnverified": "Anmodningen blev sendt, men jeg kunne ikke læse den tilbage endnu. Tjek den på orlovssiden.",
+      "open": "Åbn orlov og fravær"
     }
   },
   "landing": {
@@ -18852,7 +18969,9 @@
         "invitationAccepted": "Invitationen er accepteret. Bekræft bureauets forbindelsesanmodning nedenfor med din virksomhed."
       },
       "education": {
-        "title": "Læring og programmer"
+        "title": "Læring og programmer",
+        "reviewDoor": "Gennemgang af praktikposter",
+        "reviewHint": "Her godkender du elevernes praktikposter. Posterne vises, når journalgennemgang er slået til for eleven under Personer."
       },
       "history": {
         "title": "Dataimport og historik",
@@ -18884,6 +19003,15 @@
       "needsAgency": {
         "title": "Dit udbud og markedets behov",
         "subtitle": "Hvilke personer eller teams du tilbyder, hvad du allerede har offentliggjort, og hvor matchningen sker."
+      },
+      "needsSides": {
+        "heading": "Hvad vil du gøre?",
+        "needDoor": "Opret et behov",
+        "needNote": "Arbejdstagere eller en underleverandør, som din organisation søger.",
+        "offerDoor": "Tilbyd kapacitet",
+        "offerNote": "Personer eller teams, som din organisation kan stille til rådighed.",
+        "boardDoor": "Åbne behov, du kan give tilbud på",
+        "boardNote": "Andre organisationers behov for arbejdstagere eller underleverandører. Tilbyd din organisation som leverandør."
       }
     },
     "needsAgency": "Udbud"
@@ -19720,6 +19848,26 @@
       "terms_await_other_side": "Det er dine egne vilkår — den anden part besvarer dem.",
       "organization_offer_not_a_unit": "Et virksomhedstilbud tildeles ikke som et team; aftal personerne i samtalen.",
       "terms_changed": "Den anden part har netop foreslået nye vilkår. Gennemgå den seneste version, og svar derefter.",
+      "no_company": "Åbn først virksomhedens arbejdsområde.",
+      "unit_has_no_members": "Det sjak har ingen aktive medlemmer.",
+      "already_started": "Arbejdet i dette tilbud er allerede startet på et andet projekt.",
+      "unit_not_of_company": "Dette sjak har intet medlem på den tilbydende virksomheds personaleliste.",
+      "terms_not_agreed": "Begge sider skal først bekræfte de samme vilkår.",
+      "unit_not_named": "Virksomheden har endnu ikke udpeget sit sjak.",
+      "unit_not_yours": "Det sjak er ikke et af din organisations egne sjak.",
+      "not_an_organization_offer": "Kun et virksomhedstilbud udpeger et sjak.",
+      "terms_missing": "Der er endnu ingen vilkår at bekræfte.",
+      "project_not_created": "Projektet kunne ikke oprettes.",
+      "invalid_title": "Projektets navn skal have 2 til 120 tegn.",
+      "worker_not_discoverable": "Denne person har ikke valgt at være synlig for virksomheder. Personen kan slå det til i sine privatlivsindstillinger.",
+      "candidate_not_open": "Denne kandidat kan ikke længere vælges.",
+      "candidate_not_available": "Denne kandidat er ikke længere tilgængelig.",
+      "client_company_unknown": "Virksomheden bag behovet kunne ikke identificeres.",
+      "worker_not_on_roster": "Den person er ikke på din aktive personaleliste.",
+      "candidate_already_selected": "Kunden har allerede valgt denne kandidat.",
+      "connection_conflict": "Forbindelsen med dette bureau er ændret i mellemtiden. Genindlæs og prøv igen.",
+      "candidate_limit_reached": "Der kan højst foreslås 10 kandidater i ét tilbud.",
+      "not_an_agency_offer": "Kun et vikarbureaus tilbud kan nævne kandidater.",
       "worker_declined": "Personen har bedt om ikke at blive foreslået til dette behov.",
       "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat."
     },
@@ -19816,12 +19964,105 @@
       "proposeFirst": "Foreslå vilkår",
       "proposeNext": "Foreslå ændrede vilkår (en ny version)",
       "propose": "Send vilkår",
-      "proposed": "Version {version} er sendt."
+      "proposed": "Version {version} er sendt.",
+      "place": "Arbejdssted",
+      "placePlaceholder": "f.eks. Vilnius, Žirmūnų g. 1, kundens arbejdsplads",
+      "confirm": "Bekræft version {version}",
+      "confirmedMine": "Bekræftet. Venter på den anden side.",
+      "confirmNeedsTerms": "Foreslå vilkårene her. Begge sider bekræfter derefter den samme version.",
+      "confirmNote": "Begge sider bekræfter den samme version. Det registrerer de aftalte vilkår; det er ikke en underskrift og skaber ikke i sig selv en kontrakt.",
+      "otherNotConfirmed": "den anden side har ikke bekræftet den endnu",
+      "otherConfirmed": "den anden side har bekræftet den",
+      "confirmedByYou": "Du har bekræftet version {version}",
+      "agreedBoth": "Aftalt af begge sider: version {version}",
+      "notConfirmedByYou": "Du har ikke bekræftet version {version}"
     },
     "threadContext": "Om tilbuddet: {subject}",
     "messageAbout": "Sv: {subject}",
     "threadContextShared": "Alle tilbud mellem jer drøftes i denne ene samtale; den blev åbnet for tilbuddet ovenfor.",
-    "profileDisclosure": "Behovets ejer ser din organisations faglige profil og sjakkets størrelse. Medlemmernes CV'er og kontaktoplysninger deles ikke."
+    "profileDisclosure": "Behovets ejer ser din organisations faglige profil og sjakkets størrelse. Medlemmernes CV'er og kontaktoplysninger deles ikke.",
+    "progress": {
+      "heading": "Vejen til arbejdets start",
+      "loading": "Indlæser…",
+      "notYet": "Dette trin er ikke åbent her endnu.",
+      "agreed": "Vilkår aftalt af begge sider (version {version}).",
+      "noTerms": "Ingen vilkår endnu: foreslå dem under Vilkår og forhandling.",
+      "waitingOther": "Du har bekræftet version {version}. Venter på den anden side.",
+      "waitingYou": "Version {version} venter på din bekræftelse.",
+      "crew": "Sjak: {name}, {count, plural, one {# person} other {# personer}}",
+      "crewNotNamedSupplier": "Udpeg det sjak, der skal udføre dette arbejde.",
+      "crewNotNamedReceiver": "Virksomheden har endnu ikke udpeget sit sjak.",
+      "noCrews": "Der kan endnu ikke udpeges et sjak: et sjak skal have mindst ét medlem, der er på din virksomheds personaleliste.",
+      "createCrew": "Opret et på siden Personer og team",
+      "crewLabel": "Sjak",
+      "crewPlaceholder": "Vælg et sjak",
+      "crewSubmit": "Udpeg dette sjak",
+      "crewNamed": "Sjakket er udpeget.",
+      "crewNamedReconfirm": "Sjakket er udpeget. Vilkårene var bekræftet for et andet sjak, så begge sider bekræfter dem igen.",
+      "startNeeds": "Arbejdet kan starte, når begge sider har bekræftet vilkårene, og virksomheden har udpeget sit sjak.",
+      "startIntro": "Begge sider har bekræftet vilkårene, og sjakket er udpeget. Vælg et af dine projekter, eller opret et nyt: sjakket tilføjes, og arbejdet starter dér.",
+      "projectsUnread": "Dine projekter kunne ikke læses lige nu. Du kan stadig oprette et nyt.",
+      "projectLabel": "Projekt",
+      "projectNew": "Opret et nyt projekt",
+      "startSubmitExisting": "Start arbejdet på dette projekt",
+      "openProject": "Åbn projektet",
+      "titleLabel": "Projektets navn",
+      "startSubmit": "Opret projektet, og start arbejdet",
+      "titleInvalid": "Projektets navn skal have 2 til 120 tegn.",
+      "startedReceiver": "Arbejdet er startet: sjakket er på dit projekt.",
+      "startedSupplier": "Arbejdet er startet: dit sjak er på kundens projekt."
+    },
+    "candidates": {
+      "heading": "Navngivne kandidater",
+      "introSupplier": "Foreslå bestemte personer fra din personaleliste. Kun personer, der har valgt at være synlige for virksomheder, kan foreslås, og hver af dem ser på sin side Bookinger, at du har foreslået dem. Kunden ser hver person uden navn: erfaring, land, tilgængelighed, sprog og færdigheder. Navnet vises først, når kunden har valgt personen, og personen har accepteret.",
+      "introReceiver": "Personer, som dette bureau foreslår, vist uden navn eller kontaktoplysninger. Vælger du en, sendes en bookingforespørgsel til personen; navnet vises, når personen accepterer. Du har med bureauet at gøre.",
+      "experience": "Erfaring",
+      "years": "{count, plural, one {# år} other {# år}}",
+      "country": "Arbejder i",
+      "availability": "Tilgængelighed",
+      "availableFrom": "fra {date}",
+      "availabilityValue": {
+        "available": "tilgængelig",
+        "busy": "optaget",
+        "unavailable": "ikke tilgængelig",
+        "unknown": "ikke angivet"
+      },
+      "languages": "Sprog",
+      "skills": "Færdigheder",
+      "confirmed": "bekræftet",
+      "status": {
+        "offered": "Foreslået",
+        "withdrawn": "Trukket tilbage",
+        "selected": "Valgt af kunden"
+      },
+      "booking": {
+        "proposed": "Bookingforespørgsel sendt, venter på personen",
+        "accepted": "Personen har accepteret",
+        "declined": "Personen har afslået",
+        "withdrawn": "Booking trukket tilbage",
+        "expired": "Bookingen er udløbet"
+      },
+      "withdraw": "Træk tilbage",
+      "withdrawn": "Kandidaten er trukket tilbage.",
+      "selectNote": "Valget forbinder din virksomhed med dette bureau, som derefter ser din virksomheds navn: en varig forbindelse, som du kan afslutte på siden Partnere. Det sender også en bookingforespørgsel til personen. Det er ikke en kontrakt.",
+      "noteLabel": "Note til personen (valgfrit)",
+      "select": "Vælg denne kandidat",
+      "selected": "Bookingforespørgsel sendt. Personen beslutter.",
+      "noRoster": "Der er endnu ingen på din personaleliste.",
+      "addLabel": "Person fra din personaleliste",
+      "addPlaceholder": "Vælg en person",
+      "add": "Foreslå denne person",
+      "added": "Kandidaten er foreslået.",
+      "unavailable": "Ikke længere tilgængelig: ikke på din personaleliste eller ikke synlig for virksomheder"
+    },
+    "mine": {
+      "heading": "Bureauer har foreslået dig",
+      "intro": "Et bureau, hvis personaleliste du er på, har foreslået dig uden dit navn til en virksomheds behov. Virksomheden ser først dit navn, hvis den vælger dig, og du accepterer bookingen. Du kan bede om ikke at blive foreslået til et behov.",
+      "role": "til: {role}",
+      "since": "foreslået den {date}",
+      "withdraw": "Foreslå mig ikke til dette",
+      "withdrawn": "Du vil ikke blive foreslået til dette behov."
+    }
   },
   "teamAssignment": {
     "title": "Teams på dette projekt",
@@ -19994,7 +20235,9 @@
     "stateRevoked": "Tilbagekaldt af bedømmeren",
     "stateNotYetValid": "Anerkendt, endnu ikke gyldig",
     "validFrom": "fra {date}",
-    "validUntil": "til {date}"
+    "validUntil": "til {date}",
+    "seeOnCv": "Se det på Deres levende CV",
+    "seeWork": "Åbent arbejde for {profession}"
   },
   "recognisedBy": {
     "title": "Anerkendt af en institution",
@@ -20295,7 +20538,26 @@
     },
     "outside": {
       "title": "Dine muligheder",
-      "barLabel": "Muligheder efter match"
+      "barLabel": "Muligheder efter match",
+      "namedTitle": "Åbent for dig nu",
+      "newMark": "Ny",
+      "matchBasis": "{matched} af {need} efterspurgte færdigheder er allerede i din historik",
+      "strengthsTitle": "Dine færdigheder, som disse job efterspørger",
+      "cvLink": "Åbn dit Levende CV",
+      "unlockTitle": "Næste skridt mod flere muligheder",
+      "unlock": "{skill} efterspørges i {opens, plural, one {# job, der passer til dig} other {# job, der passer til dig}}, men er endnu ikke i din historik.",
+      "unlockAssistNote": "Hvis du allerede udfører dette arbejde, så fortæl assistenten om det: den forbereder en journalpost, og intet gemmes, før du bekræfter det.",
+      "unlockLogWork": "Fortæl assistenten om arbejdet",
+      "unlockProfile": "Tilføj færdigheden til din profil",
+      "learnTitle": "Læringsgrupper til erhverv, hvor denne færdighed bruges",
+      "learnBasis": "Læringsgrupper, der tager imod anmodninger, og hvis program forbereder til et erhverv, hvor denne færdighed bruges.",
+      "learnPrepares": "Forbereder til: {profession}",
+      "learnStarts": "start {date}",
+      "learnAsk": "Anmod om at deltage",
+      "learnRequested": "Din anmodning venter på en afgørelse",
+      "learnAll": "{n, plural, one {Se # gruppe på din profil} other {Se alle # grupper på din profil}}",
+      "learnNone": "Der er endnu ingen åben læringsgruppe på platformen, der forbereder til et erhverv, hvor denne færdighed bruges. Din egen registrering tæller stadig: fortæl assistenten om arbejde, hvor du bruger den.",
+      "learnUnknown": "Læringsgrupperne kunne ikke læses lige nu. Prøv igen senere."
     },
     "chain": {
       "consequence": {
@@ -20327,6 +20589,30 @@
       "partial": "En del af dine data er midlertidigt utilgængelige ({count} af 4 områder).",
       "totalTitle": "Vi kunne ikke læse dine data lige nu",
       "totalBody": "Dine registreringer er i sikkerhed – det er midlertidigt. Prøv igen om lidt."
+    },
+    "start": {
+      "title": "Start her",
+      "pickQuestion": "Hvilket arbejde laver du?",
+      "pickHelp": "Vælg dit fag. Du ser de ledige job i faget, de færdigheder de kræver, og hvor arbejdet er.",
+      "pickField": "Dit fag",
+      "pickPlaceholder": "Vælg et fag",
+      "pickSubmit": "Vis mine job",
+      "pickError": "Dit fag kunne ikke gemmes. Prøv igen.",
+      "openJobs": "{n, plural, one {# ledigt job} other {# ledige job}} for {profession} lige nu",
+      "noneOpen": "Der er ingen job for {profession} i opslag lige nu.",
+      "newThisWeek": "Nye de seneste 7 dage: {n}",
+      "seeJobs": "Se jobbene",
+      "changeTrade": "Skift eller tilføj fag",
+      "skillsTitle": "Færdigheder, jobbene kræver",
+      "skillsHelp": "Tryk på en færdighed, du har, for at føje den til din profil, så job, der kræver den, kan matche dig.",
+      "skillAdd": "Føj {skill} til din profil",
+      "skillHeld": "på din profil",
+      "skillError": "Færdigheden kunne ikke tilføjes. Prøv igen.",
+      "placesTitle": "Hvor arbejdet er",
+      "placeJobs": "{n, plural, one {# job} other {# job}}",
+      "cities": "Byer: {list}",
+      "source": "Talt fra offentlige jobopslag på LabourMarket.ai. Det er ikke hele arbejdsmarkedet.",
+      "windowNote": "Færdigheder og steder er talt over de {window} nyeste opslag."
     }
   },
   "homeTrace": {
@@ -20835,5 +21121,97 @@
       "wrongAccount": "Linket er oprettet til en anden e-mailadresse. Log ind med den adresse, du gav organisationen."
     },
     "wrongAccount": "Linket er oprettet til en anden e-mailadresse. Log ind med den adresse, du gav organisationen."
+  },
+  "cvMarketReach": {
+    "title": "Hvor der efterspørges dit arbejde",
+    "summary": "{count, plural, one {# åbent jobopslag} other {# åbne jobopslag}} for {profession} i {countries, plural, one {# land} other {# lande}}.",
+    "none": "Der er ingen opslag for {profession} lige nu.",
+    "derived": "Du har ikke angivet et fag, så her bruges det, dit registrerede arbejde viser.",
+    "countriesTitle": "Lande — åbn jobbene der",
+    "ads": "{count, plural, one {# opslag} other {# opslag}}",
+    "scopeAll": "Talt over alle åbne opslag.",
+    "scopeWindow": "Lande og færdigheder talt over de {window} nyeste opslag.",
+    "provenTitle": "Dine dokumenterede færdigheder, som arbejdsgivere efterspørger",
+    "onCvTitle": "På dit CV, endnu ikke bekræftet af arbejde",
+    "notYetTitle": "Ofte efterspurgt, endnu ikke på dit CV",
+    "askedIn": "{count, plural, one {i # opslag} other {i # opslag}}",
+    "allJobs": "Alle job: {profession}",
+    "openMap": "Åbn markedskortet",
+    "source": "Fra offentlige jobopslag importeret til LabourMarket.ai. Ikke hele arbejdsmarkedet."
+  },
+  "agencyBusiness": {
+    "title": "Bureauets forretning",
+    "unknown": "Dette kunne ikke læses lige nu. Genindlæs venligst siden.",
+    "next": {
+      "title": "Næste skridt",
+      "none": "Der er intet, der kræver handling lige nu."
+    },
+    "actions": {
+      "propose": "Foreslå {worker}",
+      "proposeWhy": "{worker} passer til “{need}”.",
+      "proposeConfirm": "Foreslå {worker} til “{need}”? Kunden ser forslaget og beslutter.",
+      "proposeConfirmButton": "Bekræft forslaget",
+      "cancel": "Annuller",
+      "working": "Sender…",
+      "proposeDone": "Foreslået. Kunden har fået besked.",
+      "proposeRefused": "Forslaget er ikke muligt: behovet, kundeforbindelsen eller personen er ikke længere tilgængelig.",
+      "proposeRateLimited": "For mange forslag på kort tid. Prøv venligst igen senere.",
+      "proposeFailed": "Forslaget kunne ikke gemmes. Prøv venligst igen.",
+      "followUp": "Skriv til kunden",
+      "followUpWhy": "Forslaget til “{need}” har ventet på kundens svar i over en uge.",
+      "inviteClient": "Inviter en kunde",
+      "inviteClientWhy": "En ny kunde giver nye behov, som bureauets folk kan dække.",
+      "addWorkers": "Tilføj arbejdstagere",
+      "addWorkersWhy": "Tilføj personer til puljen, så de kan foreslås til kunder."
+    },
+    "fitReason": {
+      "profession": "angivet fag",
+      "available": "ledig nu",
+      "country": "i behovets land"
+    },
+    "needs": {
+      "title": "Kundebehov, bureauet kan dække",
+      "none": "Intet åbent kundebehov venter på en person lige nu.",
+      "noClients": "Ingen kunde har delt et behov endnu. Begynd med at invitere en kunde.",
+      "didNotProceed": "Den tidligere kandidat startede ikke, så behovet er åbent igen.",
+      "fitsLabel": "Hvem passer til {need}",
+      "noFit": "Ingen i puljen har endnu et angivet fag, der passer til dette behov. Åbn behovet for selv at vælge en person.",
+      "nobodyLeft": "Alle i puljen er allerede foreslået til dette behov.",
+      "open": "Åbn kundebehov",
+      "onMap": "Kundebehov på kortet"
+    },
+    "pipeline": {
+      "title": "Forslag",
+      "none": "Ingen er foreslået endnu.",
+      "proposed": "Foreslået",
+      "accepted": "Accepteret af kunden",
+      "assigned": "Tildelt",
+      "declined": "Afvist",
+      "didNotProceed": "Startede ikke",
+      "open": "Se alle forslag"
+    },
+    "earnings": {
+      "title": "Indtægter",
+      "none": "Der er endnu ikke registreret en udstedt faktura for organisationen. Registrer fakturaerne for at se, hvad der er tjent, og hvad kunderne stadig skylder.",
+      "earned": "Betalt:",
+      "owed": "Udestående:",
+      "partlyPaid": "Delvist betalte fakturaer (restbeløb ikke registreret): {count}",
+      "source": "Ud fra fakturaerne registreret under Økonomi. Intet er anslået.",
+      "open": "Åbn økonomi"
+    }
+  },
+  "planCaps": {
+    "usersReached": "Denne organisations plan tillader op til {limit} brugere, og {used} er allerede aktive eller inviterede. Der blev ikke sendt nogen invitation, og ingen, der allerede er her, blev fjernet. Vælg en større plan for at tilføje flere.",
+    "usersAcceptReached": "Denne organisations plan har ingen ledig brugerplads lige nu (grænse {limit}). Intet er ændret: invitationen venter stadig. Organisationen kan frigøre en plads eller vælge en større plan.",
+    "peopleReached": "Denne organisations plan tillader op til {limit} personer, og den har allerede {used}. Ingen blev tilføjet, og ingen, der allerede er her, blev fjernet. Vælg en større plan for at tilføje flere.",
+    "peopleBatchReached": "Denne organisations plan tillader op til {limit} personer, og den har allerede {used}, så denne liste kan ikke være der. Intet blev importeret, og ingen, der allerede er her, blev fjernet. Importér færre personer, eller vælg en større plan.",
+    "projectsReached": "Denne organisations plan tillader op til {limit} åbne projekter, og den har allerede {used}. Der blev ikke oprettet noget projekt, og ingen eksisterende projekter blev berørt. Afslut et, eller vælg en større plan.",
+    "generic": "Denne organisations plan har nået sin grænse her. Intet blev tilføjet, og intet, der allerede er her, blev fjernet. Vælg en større plan for at tilføje flere."
+  },
+  "paidTermsConsent": {
+    "terms": "Jeg accepterer vilkårene for betalte tjenester (version {version}).",
+    "termsLink": "Læs vilkårene",
+    "business": "Jeg er bemyndiget til at forpligte denne organisation, som køber som virksomhed, ikke som forbruger.",
+    "required": "Sæt kryds i begge felter for at fortsætte til betaling."
   }
 }
