@@ -292,7 +292,8 @@ describe("webhook route — invoice.paid parity", () => {
     id: `evt_${type}`,
     type,
     testMode: true,
-    object: { parent: { subscription_details: { subscription: "sub_9" } } },
+    object: { id: "in_trial", status: "paid", total: 0, amount_paid: 0, currency: "eur",
+      parent: { subscription_details: { subscription: "sub_9" } } },
   });
 
   // Billing safety v1: the route now also passes the event {id, created} for

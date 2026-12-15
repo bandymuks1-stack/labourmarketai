@@ -1,7 +1,6 @@
 import "server-only";
 
 import type { BillingProvider, BillingWebhookEvent } from "@/lib/billing/provider";
-import { invoiceHadPayment } from "@/lib/billing/billing-funnel";
 import { resolveCheckoutBuyerType } from "@/lib/billing/paid-terms-core";
 import { parseOneTimeAddOnGrant } from "@/lib/billing/purchase-kind-core";
 import { productKindOf } from "@/lib/commercial/plan-catalogue";
@@ -9,6 +8,7 @@ import {
   OSS_PREPARE_THRESHOLD_CENTS,
   OSS_THRESHOLD_CENTS,
   buildSaleRecord,
+  invoiceSaleReviewReason,
   isCrossBorderEu,
   isOneTimeReceiptInvoice,
   parseEuVatNumber,
@@ -19,12 +19,12 @@ import {
   type ViesResult,
 } from "@/lib/billing/sale-record-core";
 import { createViesLookup } from "@/lib/billing/vies-client";
-import { recordSaleRecord, type SaleInsertResult } from "@/lib/billing/sale-record-store";
+import { queueInvoiceSaleReview, recordSaleRecord, type SaleInsertResult } from "@/lib/billing/sale-record-store";
 
 /**
  * SALE RECORD from a signed webhook event (owner decision 2026-12-09). Called
  * by the webhook route AFTER the event's own processing succeeded:
- *   - invoice.paid with money moved  -> a RECURRING sale (organization plans,
+ *   - invoice.paid settled by cash or account credit  -> a RECURRING sale (organization plans,
  *     recurring add-ons; the first payment of a subscription included);
  *   - checkout.session.completed of a paid ONE-TIME person add-on -> a one-time
  *     sale (subscription sessions are never recorded here: their invoice is).
@@ -38,17 +38,20 @@ export interface SaleRecordDeps {
   readonly vies: ViesLookup;
   /** The ONE store write: OSS decision + insert in one transaction. */
   readonly record: typeof recordSaleRecord;
+  readonly queueReview: typeof queueInvoiceSaleReview;
   readonly now: () => Date;
 }
 
 const defaultDeps = (): SaleRecordDeps => ({
   vies: createViesLookup(),
   record: recordSaleRecord,
+  queueReview: queueInvoiceSaleReview,
   now: () => new Date(),
 });
 
 export type SaleRecordOutcome =
   | { kind: "skipped"; reason: string }
+  | { kind: "review"; reason: string }
   | {
       kind: "recorded";
       result: SaleInsertResult;
@@ -68,8 +71,13 @@ export async function recordSaleFromEvent(
   let purchaseKind: "one_time" | "recurring" = "recurring";
   const created = typeof event.created === "number" ? event.created : null;
   if (event.type === "invoice.paid") {
-    if (!invoiceHadPayment(event.object)) return { kind: "skipped", reason: "no_payment" };
+    const reason = invoiceSaleReviewReason(event.object);
+    if (reason) {
+      await deps.queueReview(event, reason);
+      return { kind: "review", reason };
+    }
     facts = saleFactsFromInvoice(event.object);
+    if (!facts && event.object.amount_paid === 0) return { kind: "skipped", reason: "no_payment" };
     // The receipt invoice of a ONE-TIME purchase (invoice_creation) is the
     // same payment as its checkout session: recorded as one-time, and once —
     // the payment intent is unique per sale record, so whichever of the two
