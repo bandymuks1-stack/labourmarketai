@@ -7057,15 +7057,12 @@ export function ConversationChat({
        * nothing in the loop knew there had been a first time.
        */
       const priorGoal = goalRef.current;
-      // A complete request of its own never continues the goal in flight.
-      const turnKind = ownLeave
-        ? "unrelated"
-        : classifyTurn({
-            text: sent,
-            routedIntent,
-            routedScore,
-            goal: priorGoal,
-          });
+      const turnKind = classifyTurn({
+        text: sent,
+        routedIntent,
+        routedScore,
+        goal: priorGoal,
+      });
       // WORK EVIDENCE ACROSS TURNS (addendum §5). A work-logging goal
       // accumulates an EVIDENCE payload beside the discovery filters, so a
       // second sentence about the same day enriches one account instead of
@@ -7078,7 +7075,8 @@ export function ConversationChat({
           : undefined;
       goalRef.current = advanceGoal({
         goal: priorGoal,
-        kind: turnKind,
+        // A complete request of its own never continues the goal in flight.
+        kind: ownLeave ? "unrelated" : turnKind,
         routedIntent,
         text: sent,
         evidence: evidenceTurn,
@@ -7148,6 +7146,7 @@ export function ConversationChat({
       if (intent !== "unknown") {
         trackResolution(intent, continuing ? "goal" : "deterministic");
       }
+      // The own-leave sentence is answered before any continuation of the goal.
       if (ownLeave && startLeaveRequest(sent)) {
         trackResolution("admin-requests", "deterministic");
         return;
