@@ -4356,6 +4356,30 @@ const RULES: IntentRule[] = [
 const FIVE_LANGUAGE_SCORE = 6;
 /** A statement, not a question about the same words. */
 const NOT_ASKED = "^(?!.*\\?)(?!\\s*(?:hvor|hva|hvad|cik|mitu|kui|скільки)\\b).*";
+/**
+ * "I AM NOT LOOKING FOR WORK" — the search verb itself is denied, right before
+ * the work noun, in any served language. It used to open the job search: the
+ * opposite of what was said. The denied words are taken out and the sentence is
+ * read again, so "neieškau darbo, ieškau darbuotojų" still reaches the demand
+ * door; with nothing left it is `unknown`. Folded text, like every pattern.
+ */
+const DENIED_JOB_SEARCH = p(
+  "\\b(?:" +
+    [
+      "ne(?:be)?ieskau\\s+(?:\\w+\\s+)?darbo",
+      "(?:am\\s+not|i'?m\\s+not|not|don'?t)\\s+(?:currently\\s+|actively\\s+)?(?:look(?:ing)?|search(?:ing)?)\\s+for\\s+(?:a\\s+|any\\s+|new\\s+)*(?:job|work)",
+      "не\\s+ищу\\s+(?:новую\\s+)?работу",
+      "suche\\s+(?:derzeit\\s+|aktuell\\s+)?kein\\w*\\s+(?:\\w+\\s+)?(?:arbeit|job|stelle)",
+      "zoek\\s+(?:nu\\s+)?(?:geen|niet)\\s+(?:\\w+\\s+)?(?:werk|baan)",
+      "nie\\s+szukam\\s+(?:\\w+\\s+)?pracy",
+      "soker\\s+inte\\s+(?:\\w+\\s+)?(?:jobb|arbete)",
+      "s[øo](?:ger|ker)\\s+ikke\\s+(?:\\w+\\s+)?(?:arbejde|arbeid|jobb?)",
+      "nemekleju\\s+(?:\\w+\\s+)?darbu",
+      "ei\\s+otsi\\s+(?:\\w+\\s+)?tood",
+      "не\\s+шукаю\\s+(?:\\w+\\s+)?роботу",
+    ].join("|") +
+    ")\\b",
+);
 /** "Vis mit CV" — the table knows the word CV but not these verbs, and so
  *  answered "view, upload or change?" to somebody who had said which. */
 const FIVE_LANGUAGE_CV_VIEW = p(
@@ -4587,6 +4611,9 @@ export function classifyIntent(text: string): IntentMatch {
     // Strictly-greater keeps the earliest rule on ties, which encodes our
     // specificity ordering (log-work before find-work, etc.).
     if (score > best.score) best = { intent: rule.intent, score, matched };
+  }
+  if (best.intent === "find-work" && DENIED_JOB_SEARCH.re.test(q)) {
+    return classifyIntent(q.replace(DENIED_JOB_SEARCH.re, " "));
   }
   if (best.intent === "cv-choose" && FIVE_LANGUAGE_CV_VIEW.re.test(q)) {
     return { ...best, intent: "cv-view" };

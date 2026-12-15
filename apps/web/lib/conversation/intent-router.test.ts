@@ -1762,3 +1762,34 @@ describe("the daily sentences in Danish, Norwegian, Latvian, Estonian and Ukrain
     expect(classifyIntent(sentence).intent).toBe("unknown");
   });
 });
+
+describe("a denied job search never opens the job search", () => {
+  it.each([
+    "neieškau darbo",
+    "I'm not looking for work",
+    "I am not looking for a job",
+    "я не ищу работу",
+    "ich suche keine Arbeit",
+    "nie szukam pracy",
+    "ik zoek geen werk",
+    "jag söker inte jobb",
+    "jeg søger ikke arbejde",
+    "jeg søker ikke jobb",
+    "es nemeklēju darbu",
+    "ma ei otsi tööd",
+    "я не шукаю роботу",
+  ])("%s", (sentence) => {
+    expect(classifyIntent(sentence).intent).toBe("unknown");
+  });
+
+  it("what is said beside the denial is still read", () => {
+    expect(classifyIntent("neieškau darbo, ieškau darbuotojų").intent).toBe("need-workers");
+    expect(classifyIntent("ich suche keine Arbeit, zeig mir meine Nachrichten").intent).toBe("messages-view");
+  });
+
+  it("an ordinary job search is untouched", () => {
+    for (const s of ["ieškau darbo", "I am looking for work", "ich suche Arbeit", "szukam pracy", "ik zoek werk", "ищу работу"]) {
+      expect(classifyIntent(s).intent, s).toBe("find-work");
+    }
+  });
+});
