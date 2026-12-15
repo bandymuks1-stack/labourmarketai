@@ -1713,6 +1713,11 @@ describe("the daily sentences in Danish, Norwegian, Latvian, Estonian and Ukrain
         "täna töötasin 8 tundi",
         "сьогодні працював 8 годин",
         "у п'ятницю працювала з 8 до 17",
+        "jeg vil registrere mit arbejde",
+        "jeg vil registrere arbeidet mitt",
+        "gribu pierakstīt savu darbu",
+        "Tahan oma töö kirja panna",
+        "Я хочу зафіксувати свою роботу",
       ],
     ],
     [

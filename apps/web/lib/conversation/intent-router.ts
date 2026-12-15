@@ -4380,6 +4380,11 @@ const DENIED_JOB_SEARCH = p(
     ].join("|") +
     ")\\b",
 );
+/** "Gribu pierakstīt savu darbu" — lv "darbu" is also the Lithuanian word the
+ *  table reads as a job search, so this one is asked before that answer. */
+const LV_RECORD_WORK = p(
+  "\\b(pierakstīt|reģistrēt|ierakstīt)\\b.{0,16}\\b(darbu|darba|stundas)\\b",
+);
 /** "Vis mit CV" — the table knows the word CV but not these verbs, and so
  *  answered "view, upload or change?" to somebody who had said which. */
 const FIVE_LANGUAGE_CV_VIEW = p(
@@ -4420,6 +4425,10 @@ const FIVE_LANGUAGE_RULES: IntentRule[] = [
       p(NOT_ASKED + "\\b\\d{1,2}([.,]\\d{1,2})?\\s*timer?\\b.{0,60}\\b(arbejdede|arbejdet|arbeidet|jobbet|jobbede)\\b"),
       // … or a clock span ("fra 8 til 17", "no 8 līdz 17", "з 8 до 17").
       p(NOT_ASKED + "\\b(arbejdede|arbeidet|jobbet|jobbede|(no)?strādāj(u|ām)|töötasi(n|me)|(від)?працюва(в|ла|ли))\\b.{0,40}\\b\\d{1,2}([:.]\\d{2})?\\s*(til|līdz|kuni|до|-|–)\\s*\\d{1,2}\\b"),
+      // "I want to record my work" — the journal, never the job search.
+      p("\\b(registrere|notere|skrive\\s+ned|føre|loggføre)\\b.{0,16}\\b(arbejde|arbeid|arbeidet|arbejdet|timer|timene)\\b"),
+      p("\\b(töö|tööd|tunnid|töötunnid)\\s+kirja\\s+panna\\b"),
+      p("\\b(зафіксувати|записати|занотувати)\\b.{0,16}\\b(роботу|години)\\b"),
       // "I worked today", without the hours — they are asked for.
       p(NOT_ASKED + "\\b(i\\s?dag|i\\s?går)\\b.{0,24}\\b((arbejdede|arbeidet|jobbet|jobbede)\\s+(jeg|vi)|(jeg|vi)\\s+(arbejdede|arbeidet|jobbet|jobbede))\\b"),
       p(NOT_ASKED + "\\b(jeg|vi)\\s+(arbejdede|arbeidet|jobbet|jobbede)\\b.{0,40}\\b(i\\s?dag|i\\s?går)\\b"),
@@ -4614,6 +4623,9 @@ export function classifyIntent(text: string): IntentMatch {
   }
   if (best.intent === "find-work" && DENIED_JOB_SEARCH.re.test(q)) {
     return classifyIntent(q.replace(DENIED_JOB_SEARCH.re, " "));
+  }
+  if ((best.intent === "find-work" || best.score === 0) && LV_RECORD_WORK.re.test(q)) {
+    return { intent: "log-work", score: FIVE_LANGUAGE_SCORE, matched: [LV_RECORD_WORK.re.source] };
   }
   if (best.intent === "cv-choose" && FIVE_LANGUAGE_CV_VIEW.re.test(q)) {
     return { ...best, intent: "cv-view" };
