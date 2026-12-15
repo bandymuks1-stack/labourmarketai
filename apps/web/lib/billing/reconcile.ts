@@ -9,6 +9,7 @@ import { ORGANIZATION_PLAN_KEY, PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billin
 import { paidOrganizationPlanDbSlug } from "@/lib/billing/plan-change-core";
 import { getPlans } from "@/lib/marketing/plans";
 import { mapStripeStatus } from "@/lib/billing/webhook-core";
+import { isOneTimePurchaseId } from "@/lib/billing/purchase-kind-core";
 import {
   detectAnomalies,
   summarizeAnomalies,
@@ -188,7 +189,8 @@ export async function runBillingReconciliation(): Promise<ReconciliationReport> 
   const custRows = ((custRes.data ?? []) as any[]);
   truncated = truncated || custRows.length > LIMIT;
   const customers: LocalCustomerRecord[] = custRows.slice(0, LIMIT).map((r) => ({
-    ownerId: String(r.owner_id),
+    // An organization's own customer has no owning person (OI-197 step 7).
+    ownerId: r.owner_id ? String(r.owner_id) : `organization-customer:${r.provider_customer_id}`,
     providerCustomerId: String(r.provider_customer_id),
     testMode: r.test_mode === true,
   }));
@@ -259,6 +261,8 @@ export async function runBillingReconciliation(): Promise<ReconciliationReport> 
         !s.providerSubscriptionId ||
         s.providerSubscriptionId.startsWith("manual_") ||
         s.providerSubscriptionId.startsWith("pilotpass_") ||
+        // OI-197: a one-time purchase has no provider subscription to look up.
+        isOneTimePurchaseId(s.providerSubscriptionId) ||
         s.testMode !== modeIsTest
       ) continue;
       providerLookups += 1;
