@@ -330,9 +330,9 @@ export const PAGE_SEO: Readonly<
         "Tell LabourMarket.ai what your project needs: professions, skills, team size, place, start. You review the draft; nothing is published automatically.",
     },
     lt: {
-      title: "Darbuotojų užklausa — aprašykite reikiamą darbo jėgą",
+      title: "Darbuotojų ar brigados užklausa įmonei",
       description:
-        "Pasakykite LabourMarket.ai, ko reikia projektui: profesijos, įgūdžiai, komanda, vieta, pradžia. Juodraštį peržiūrite jūs — niekas nepublikuojama automatiškai.",
+        "Nurodykite darbo vietą, pradžios datą ir reikalingus įgūdžius. Užklausai dėl darbuotojų ar brigados nereikia paskyros. Jos automatiškai neskelbiame.",
     },
     ru: {
       title: "Запрос на работников — опишите нужную рабочую силу",
