@@ -255,6 +255,13 @@ describe("OI-195: company confirmation is bound inside the same locked write", (
       "receiver_confirmed_by = uid, confirmed_crew_token = v_token", "'replaced_partial_confirmation', v_reset"]);
   });
 
+  it("a one-sided confirmation of another crew summary is not read back as given", () => {
+    expect(sql).toContain("p.supplier_confirmed and not s.stale");
+    expect(sql).toContain("p.receiver_confirmed and not s.stale");
+    expect(sql).toContain("p.supplier_confirmed <> p.receiver_confirmed");
+    expect(sql).toContain("is distinct from c.crew_token as stale");
+  });
+
   it("restores the original routine only before use and refuses drift", () => {
     expect(down).toContain(fnBlock(UP, "confirm_team_demand_offer_terms_v1"));
     expect(down).toContain("md5(p.prosrc)");

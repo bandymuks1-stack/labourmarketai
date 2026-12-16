@@ -87,12 +87,28 @@ set search_path = ''
 as $$
   -- The sole source of public fields and party authorization is v1. One
   -- snapshot binds the assignment (including no crew) to what was shown.
-  select p.*, encode(sha256(convert_to(jsonb_build_array(
-           o.id, o.crew_revision, o.unit_team_org_id, p.unit_named,
-           p.unit_name, p.unit_member_count, p.latest_version
-         )::text, 'UTF8')), 'hex')
+  -- A one-sided confirmation of ANOTHER crew summary is not shown as given:
+  -- confirm v2 would reset it, so its party must be able to confirm again.
+  select p.my_side, p.offer_kind, p.status, p.unit_named, p.unit_name,
+         p.unit_member_count, p.latest_version, p.latest_status,
+         p.supplier_confirmed and not s.stale,
+         p.receiver_confirmed and not s.stale,
+         p.agreed, c.crew_token
     from public.team_demand_offer_progress_v1(p_offer_id) p
-    join public.team_demand_offers o on o.id = p_offer_id;
+    join public.team_demand_offers o on o.id = p_offer_id
+    cross join lateral (
+      select encode(sha256(convert_to(jsonb_build_array(
+               o.id, o.crew_revision, o.unit_team_org_id, p.unit_named,
+               p.unit_name, p.unit_member_count, p.latest_version
+             )::text, 'UTF8')), 'hex') as crew_token
+    ) c
+    cross join lateral (
+      select p.offer_kind = 'organization'
+             and p.supplier_confirmed <> p.receiver_confirmed
+             and (select t.confirmed_crew_token from public.team_demand_offer_terms t
+                   where t.offer_id = o.id and t.version = p.latest_version)
+                 is distinct from c.crew_token as stale
+    ) s;
 $$;
 revoke all on function public.team_demand_offer_progress_v2(uuid) from public, anon, service_role;
 grant execute on function public.team_demand_offer_progress_v2(uuid) to authenticated;

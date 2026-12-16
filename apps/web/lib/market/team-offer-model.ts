@@ -580,6 +580,21 @@ export function parseOfferProgress(raw: unknown): OfferProgress | null {
   };
 }
 
+/** Who confirmed this version of the terms AS SHOWN. The terms list keeps the
+ *  stored confirmations; the progress read drops a one-sided one given for a
+ *  crew summary that has changed since, so its party can confirm again. */
+export function shownConfirmations(
+  version: OfferTermsVersion,
+  progress: OfferProgress | null,
+): { readonly mine: boolean; readonly other: boolean } {
+  const mySide = version.mine ? version.proposedSide : version.proposedSide === "supplier" ? "receiver" : "supplier";
+  const { supplierConfirmed, receiverConfirmed } =
+    progress && progress.latestVersion === version.version ? progress : version;
+  return mySide === "supplier"
+    ? { mine: supplierConfirmed, other: receiverConfirmed }
+    : { mine: receiverConfirmed, other: supplierConfirmed };
+}
+
 /** Never reconstruct consent from a non-unique crew name and count. */
 export function offerCrewToken(p: Pick<OfferProgress, "crewToken">): string | null {
   return p.crewToken;

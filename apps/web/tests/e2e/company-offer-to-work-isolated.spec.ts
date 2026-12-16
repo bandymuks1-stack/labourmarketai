@@ -208,6 +208,10 @@ test("4b. the parties must have seen the same crew summary for one agreement", a
     const shown = await read(CO);
     expect(shown.unit_name).toBe(renamed);
     expect(shown.crew_token).not.toBe(original.crew_token);
+    // The confirmation given for the old summary is no longer shown as given:
+    // the supplier can confirm the changed crew without waiting for the client.
+    expect(shown).toMatchObject({ supplier_confirmed: false, receiver_confirmed: false, agreed: false });
+    expect(await read(SUB)).toMatchObject({ supplier_confirmed: false, receiver_confirmed: false, agreed: false });
     await confirm(CO, shown);
     expect(await read(CO)).toMatchObject({ supplier_confirmed: false, receiver_confirmed: true, agreed: false });
   } finally {

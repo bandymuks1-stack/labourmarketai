@@ -67,7 +67,7 @@ beforeEach(() => {
   hooks.effects = [];
   terms.mockReset().mockResolvedValue({
     status: "ok",
-    versions: [{ version: 1, status: "accepted", mine: false, capacity: null, rateText: "x", startDate: null, endDate: null,
+    versions: [{ version: 1, status: "accepted", mine: false, proposedSide: "supplier", capacity: null, rateText: "x", startDate: null, endDate: null,
       scopeText: null, conditionsText: null, placeText: null, supplierConfirmed: false, receiverConfirmed: false, confirmedByMe: false }],
   });
   progress.mockReset().mockResolvedValue({
@@ -132,13 +132,30 @@ describe("the terms box, mounted before the offer was accepted", () => {
 
   it("reopening discovers a previously confirmed decision was cleared without a status change", async () => {
     terms.mockResolvedValueOnce({ status: "ok", versions: [{
-      version: 1, status: "accepted", confirmedByMe: true, receiverConfirmed: true, supplierConfirmed: false,
+      version: 1, status: "accepted", mine: false, proposedSide: "supplier", confirmedByMe: true, receiverConfirmed: true, supplierConfirmed: false,
     }] });
+    progress.mockResolvedValueOnce({ status: "ok", progress: {
+      mySide: "receiver", offerKind: "organization", latestVersion: 1, crewToken: "a".repeat(64), receiverConfirmed: true, supplierConfirmed: false,
+    } });
     toggle(render("accepted"), true);
     await settle();
     const first = render("accepted");
     expect(find(first, CONFIRM)).toBeNull();
     toggle(first, false);
+    toggle(render("accepted"), true);
+    await settle();
+    expect(find(render("accepted"), CONFIRM)).not.toBeNull();
+  });
+
+  it("a confirmation given for an earlier crew summary can be given again at once", async () => {
+    // The terms list still stores it; the progress read no longer shows it.
+    terms.mockResolvedValue({ status: "ok", versions: [{
+      version: 1, status: "accepted", mine: false, proposedSide: "supplier", confirmedByMe: true, receiverConfirmed: true, supplierConfirmed: false,
+    }] });
+    progress.mockResolvedValue({ status: "ok", progress: {
+      mySide: "receiver", offerKind: "organization", unitNamed: true, unitName: "Renamed crew", unitMemberCount: 4,
+      latestVersion: 1, crewToken: "b".repeat(64), receiverConfirmed: false, supplierConfirmed: false,
+    } });
     toggle(render("accepted"), true);
     await settle();
     expect(find(render("accepted"), CONFIRM)).not.toBeNull();

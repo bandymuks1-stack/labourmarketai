@@ -9,7 +9,7 @@ begin
   for r in select * from (values
       ('public.confirm_team_demand_offer_terms_v1(uuid,integer)', 'ef3905a8a0040b02c6c58c6e7b848313'),
       ('public.confirm_team_demand_offer_terms_v2(uuid,integer,text)', '2010e3adb8a718c3e7bc5a81b74d5dfd'),
-      ('public.team_demand_offer_progress_v2(uuid)', 'e2a740a88db973351a4d8b600fea642b'),
+      ('public.team_demand_offer_progress_v2(uuid)', '7c58fc2ffb76e796e1a12485f942b222'),
       ('public.rotate_offer_crew_revision_v2()', 'bbf0f65bd42f2a834630037acb73e1c9'),
       ('public.team_demand_offer_progress_v1(uuid)', '31eed85f076cb9dc19430e755524f69d')
     ) v(sig, reviewed_source)
