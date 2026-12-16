@@ -45,6 +45,10 @@ the Customer Portal, and Stripe's own event delivery.
 4. **Developers → API keys**: the TEST secret key (`sk_test_…`) and publishable
    key (`pk_test_…`). A restricted TEST key (`rk_test_…`) is not accepted.
 
+Use a Stripe **sandbox** made for this pilot if you can: then nothing else lives
+in it. In a shared TEST mode, write down the ids (`sub_…`) this pilot creates;
+§6 cancels only those.
+
 ## 3. Variables on the isolated stack
 
 The database comes first. Without the first four rows the app falls back to the
@@ -67,8 +71,23 @@ The database comes first. Without the first four rows the app falls back to the
 | `BILLING_STRIPE_TAX_ENABLED` | `true` (stores the tax evidence; Checkout asks Stripe for the tax either way) |
 | `BILLING_PILOT_ORGANIZATION_IDS` | the id of the pilot organization on that stack |
 
-They go into the untracked `apps/web/.env.local`, entered by the owner. Any
-live-shaped key there resolves to `stripe_live_blocked`. Leave
+Start in this order, from the repository root:
+
+1. `pnpm supabase start`, then `pnpm supabase status`: the address must be the local one.
+2. `pnpm -C apps/web dev:acceptance` with no Stripe variable set. It takes the first four rows
+   from `supabase status`, refuses any other address and opens the app on port 3000.
+3. Create the test people of §5 with the app's own sign-up (made-up addresses; this
+   stack asks for no confirmation mail): the pilot
+   organization's owner, a worker, a manager without the billing right, and the
+   owner of a second organization. Set up both organizations.
+4. Read the pilot organization's `id` in the `organizations` table of the local
+   Studio: that is `BILLING_PILOT_ORGANIZATION_IDS`.
+5. Stop the app. The owner sets the other rows in the **same terminal window**, as
+   variables of that window only, and runs `pnpm -C apps/web dev:acceptance` there again. That
+   command does not read `.env.local`, so values written to that file would leave
+   Stripe unconfigured.
+
+Any live-shaped key resolves to `stripe_live_blocked`. Leave
 `STRIPE_PRICE_WORKER_PLUS`, `STRIPE_PRICE_AGENCY_PILOT`,
 `BILLING_PERSON_ENABLED` and `STRIPE_LIVE_ACTIVATION` unset.
 
@@ -76,9 +95,13 @@ live-shaped key there resolves to `stripe_live_blocked`. Leave
 
 Stripe cannot reach `127.0.0.1`, so the Stripe CLI forwards TEST events:
 
+    stripe login
     stripe listen --forward-to http://127.0.0.1:3000/api/billing/webhook
 
-It prints the signing secret for `STRIPE_WEBHOOK_SECRET`. A Dashboard endpoint
+`stripe login` must name the same account (or sandbox) the TEST keys of §2 come
+from; signed in to another one, the CLI forwards that one's events and none of
+this pilot's. It prints the signing secret for `STRIPE_WEBHOOK_SECRET`, so run it
+before step 5 of §3. A Dashboard endpoint
 (needed for LIVE) must be subscribed to every event the app handles:
 
 <!-- webhook-events:start -->
@@ -124,13 +147,13 @@ the address the app was opened at.
 | 3 | Pays with the test card | the plan appears only after the webhook; the event row is `test_mode`, `processed` |
 | 4 | Looks for the order button again, then sends the same order request directly | the button is gone; the request answers 409 `subscription_exists` |
 | 5 | Changes to BUSINESS; waits until the webhook is `processed`, reloads; only then changes to PREMIUM | after each change Stripe and the reloaded account page name the new plan |
-| 6 | The next invoice | it carries the new price and the proration. The app's customer has no test clock and a plan change issues no invoice, so this is read at the natural renewal; until then it is "pending", not passed |
+| 6 | The next invoice | it carries the new price and the proration. The app's customer has no test clock and a plan change issues no invoice, so this is read at the natural renewal; until then it is "pending", not passed. Keep this subscription until then: step 12 uses another one |
 | 7 | The owner of another organization | sees none of this plan and cannot change it |
 | 8 | A worker of the pilot organization (an engagement, no management role) | sees no plan and no billing controls |
 | 9 | A manager without the billing right | may see the plan, cannot change it |
-| 10 | The same signed event posted to the local webhook twice | the second answer says `duplicate: true`; one event row; the plan is unchanged |
+| 10 | The same signed, already processed `customer.subscription.updated` event sent again (`stripe events resend <evt_…>`) | the second answer says `duplicate: true`; one event row; the plan is unchanged |
 | 11 | Refund and credit note in the Dashboard, while PREMIUM is active | both recorded; the plan does not change by itself |
-| 12 | Cancels in the Customer Portal | Stripe shows "cancels at period end"; rights last to that day, then end ("pending" until that day) |
+| 12 | On the **second** organization (add its id to `BILLING_PILOT_ORGANIZATION_IDS`, restart): orders START, then cancels in the Customer Portal | Stripe shows "cancels at period end"; rights last to that day, then end ("pending" until that day) |
 
 Any step that was not run is reported as not run.
 
@@ -138,12 +161,14 @@ Any step that was not run is reported as not run.
 
 In this order, because an event that arrives after billing is off is not applied:
 
-1. While `stripe listen` and the app still run, cancel every TEST subscription in
-   the Dashboard, immediately.
+1. While `stripe listen` and the app still run, cancel in the Dashboard,
+   immediately, the subscriptions **this pilot created** (their ids are in the
+   local `billing_subscriptions` table), and no other TEST subscription.
 2. Check that each `customer.subscription.deleted` row is `processed` and the
    account page shows no paid plan.
 3. Only then set `PAYMENTS_ENABLED=false` (or remove `BILLING_PROVIDER`; never
-   leave it empty), restart the app and stop `stripe listen`.
+   leave it empty), restart the app and stop `stripe listen`. Close the terminal window: its
+   variables go with it.
 
 Nothing in production was touched, so there is nothing to restore there.
 
