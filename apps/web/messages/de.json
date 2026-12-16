@@ -16320,7 +16320,7 @@
     },
     "entry": {
       "label": "Was brauchen Sie?",
-      "placeholder": "Z. B. Wir brauchen 5 Lagerkräfte",
+      "placeholder": "Z. B. 5 Lagerkräfte gesucht",
       "submit": "Weiter",
       "examplesLabel": "Zum Beispiel:",
       "examples": {

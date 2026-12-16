@@ -39,7 +39,7 @@ const WIDTHS = [
 const SIGNATURES = [
   { path: "/en/for-workers", testid: "work-lifecycle-workers", file: "workers-lifecycle" },
   { path: "/en/for-companies", testid: "work-lifecycle-companies", file: "companies-lifecycle" },
-  { path: "/en", testid: "two-sides-lifecycle", file: "home-two-sides" },
+  { path: "/en", testid: "landing-intent-choice", file: "home-goal-choices" },
 ] as const;
 
 for (const s of SIGNATURES) {

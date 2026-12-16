@@ -150,7 +150,6 @@ export function LocaleSwitcher({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t("localeSwitch")}
         className={cn(
           // min-h-11 = the product's 44px touch floor. `py-1.5` alone rendered
           // this 30px tall in the public header, next to a disclosure button
@@ -166,8 +165,6 @@ export function LocaleSwitcher({
           aria-hidden
           className={cn("h-3.5 w-3.5 text-text-muted", compactBelowSm && "hidden sm:block")}
         />
-        {/* The button keeps its `localeSwitch` aria-label in both modes, so
-            the ACCESSIBLE name never shrinks with the visible text. */}
         {compactUntilWide ? (
           <>
             <span className="hidden min-[1800px]:inline">
@@ -185,6 +182,7 @@ export function LocaleSwitcher({
         ) : (
           <span>{NATIVE_LOCALE_NAMES[active] ?? active.toUpperCase()}</span>
         )}
+        <span className="sr-only">{t("localeSwitch")}</span>
         <ChevronDown
           aria-hidden
           className={cn(

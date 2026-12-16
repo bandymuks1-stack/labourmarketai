@@ -16320,7 +16320,7 @@
     },
     "entry": {
       "label": "Vad behöver du?",
-      "placeholder": "T.ex. vi behöver fem lagerarbetare",
+      "placeholder": "T.ex. sök 5 lagerarbetare",
       "submit": "Fortsätt",
       "examplesLabel": "Till exempel:",
       "examples": {
