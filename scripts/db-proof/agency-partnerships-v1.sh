@@ -792,6 +792,16 @@ su "insert into agency_candidate_offers (id,connection_id,request_share_id,agenc
 as $EMP - "select respond_agency_candidate_offer_v2('$OR', 'accepted', 'QA race', '$NOWT');" >/dev/null
 BR=$(su "select booking_id from agency_candidate_offers where id='$OR'")
 su "update booking_requests set status='withdrawn' where id='$BR'" >/dev/null
+# An own offer crossing the end of the connection: nothing open is left behind, in either order, and the
+# two never wait for each other (both lock the connection first, then the share).
+ONWL="select submit_agency_candidate_offer_v1('$SH', '$WL');"
+LEFTWL="select count(*) from agency_candidate_offers where worker_id='$WL' and status='offered'"
+race $EMP "select revoke_agency_client_connection_v1('$CONN');" $L "$ONWL"
+check "connection ended first, the own offer waits and is refused" "waited/share_not_active/0" "$RW/$RB/$(su "$LEFTWL")"
+su "update agency_client_connections set status='active', revoked_at=null where id='$CONN'; update agency_client_request_shares set status='active', revoked_at=null where id='$SH'" >/dev/null
+race $L "$ONWL" $EMP "select revoke_agency_client_connection_v1('$CONN');"
+check "own offer first, ending the connection waits and withdraws it" "waited/0" "$RW/$(su "$LEFTWL")"
+su "update agency_client_connections set status='active', revoked_at=null where id='$CONN'; update agency_client_request_shares set status='active', revoked_at=null where id='$SH'" >/dev/null
 race $EMP "select revoke_agency_client_connection_v1('$CONN');" $EMP "select repropose_agency_booking_v1('$BR',null,null,null,null,null);"
 check "the connection ends first: proposing again waits and is refused" "waited/worker_not_reachable/withdrawn" "$RW/$RB/$(su "select status from booking_requests where id='$BR'")"
 su "update agency_client_connections set status='active' where id='$CONN'; update agency_client_request_shares set status='active' where id='$SH'" >/dev/null

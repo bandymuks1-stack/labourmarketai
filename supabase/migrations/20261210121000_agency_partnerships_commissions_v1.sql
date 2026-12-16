@@ -1268,15 +1268,21 @@ begin
     join public.agency_client_connections c on c.id = s.connection_id
    where s.id = p_request_share_id
      and s.status = 'active'
-     and c.status = 'active'
-     -- Held until the offer exists: a share taken back meanwhile closes it, or this call is refused.
-     for share of s, c;
+     and c.status = 'active';
   if v_conn is null then raise exception 'share_not_active' using errcode = '42501'; end if;
 
   -- The caller must OWN the agency company, and it must act as an agency.
   if not public.owns_company(v_agency) then raise exception 'not_owner' using errcode = '42501'; end if;
   if not public.company_acts_as_agency(v_agency) then
     raise exception 'not_agency' using errcode = '42501';
+  end if;
+  -- Held until the offer exists: a share or connection taken back meanwhile closes the offer too, or
+  -- this call is refused. Connection first, then share: the one lock order.
+  perform public.lock_partner_chain_v1(p_request_share_id, null, null);
+  if not exists (select 1 from public.agency_client_request_shares s
+                   join public.agency_client_connections c on c.id = s.connection_id
+                  where s.id = p_request_share_id and s.status = 'active' and c.status = 'active') then
+    raise exception 'share_not_active' using errcode = '42501';
   end if;
 
   -- The worker must be an ACTIVE roster member of THAT agency company.
@@ -2248,7 +2254,8 @@ as $$
               when bk.status in ('declined', 'withdrawn', 'expired') then 'not_placed'
               else 'pending' end,
          r.placement_term_accepted_at, g.started_at
-    from roles r
+    from (select x.*, row_number() over (partition by x.me order by x.placement_term_accepted_at desc nulls last, x.id) as n
+            from roles x where public.owns_company(x.me)) r
     left join public.companies cc on cc.id = r.counterpart
     left join public.booking_requests bk on bk.id = r.booking_id
     left join lateral (
@@ -2258,9 +2265,9 @@ as $$
          -- An old booking two agencies' offers point at is nobody's placement until it is reconciled.
          and bk.agency_offer_id = r.id
        order by ce.started_at limit 1) g on true
-   where public.owns_company(r.me)
-   order by r.placement_term_accepted_at desc nulls last
-   limit 500;
+   -- The newest 500 of EACH agency: one agency's history never pushes another's out.
+   where r.n <= 500
+   order by r.placement_term_accepted_at desc nulls last;
 $$;
 
 -- ── 9. GDPR: who invited, decided, ended or passed ─────────────────────────
