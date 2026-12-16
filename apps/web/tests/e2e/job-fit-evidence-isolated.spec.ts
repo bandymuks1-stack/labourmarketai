@@ -422,6 +422,12 @@ test("F-5. the board: a real fit band from the work; the licence is a missing FO
 
 // ── F-6 (#4087) ─────────────────────────────────────────────────────────────
 
+/** Undone whatever the test's outcome: a need or an open group left behind answers the next run. */
+const undo: Array<() => void> = [];
+test.afterEach(() => {
+  for (const step of undo.splice(0)) step();
+});
+
 test("F-6. the home's next skill leads to an open learning group and opens it on the profile", async ({ browser }) => {
   // Here and not in production: an open group is listed to every signed-in learner.
   // Two needs ask for the worker's own skills plus one they lack (a tiler's skill).
@@ -433,6 +439,8 @@ test("F-6. the home's next skill leads to an open learning group and opens it on
         "(coalesce(src.payload, '{}'::jsonb) - 'need_skills') || '{\"structured_need\":{\"skill_slugs\":[\"tiling\",\"waterproofing\",\"grouting\"],\"confirmed_by\":\"company\",\"confirmed_at_source\":\"recognized_from_text\"}}'::jsonb",
     }),
   );
+
+  undo.push(() => sqlExec(`update public.customer_requests set status = 'closed' where id in (${needs.map(lit).join(",")})`));
 
   // A training provider signs up. Its cookery group is open from the start, its tiling groups are not.
   const schoolCtx = await browser.newContext({ timezoneId: "UTC" });
@@ -471,6 +479,7 @@ test("F-6. the home's next skill leads to an open learning group and opens it on
       body: JSON.stringify({ p_cohort_id: cohort, p_open: true }),
     });
     expect(r.ok, "the provider opens its group for requests").toBe(true);
+    undo.push(() => sqlExec(`update public.education_cohorts set join_requests_open = false where id = ${lit(cohort)}`));
   };
   const tiling = await programme("Tiling programme", "tiler");
   const open = await group(tiling, "Open group");
@@ -511,9 +520,6 @@ test("F-6. the home's next skill leads to an open learning group and opens it on
   await expect(page.getByTestId(`cohort-join-form-${open}`).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId(`cohort-join-send-${open}`).filter({ visible: true }).first()).toBeEnabled();
   await learnerCtx.close();
-
-  // The proofs below start from the needs they expect.
-  sqlExec(`update public.customer_requests set status = 'closed' where id in (${needs.map(lit).join(",")})`);
 });
 
 // ════════════════════════════════════════════════════════════════════════════

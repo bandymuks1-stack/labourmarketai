@@ -357,10 +357,19 @@ readOnlyTest.describe("institution and company surfaces", () => {
       await search.clear({ timeout: SURFACE_TIMEOUT });
       const named = await choices.first().evaluate((element: HTMLOptionElement) => ({
         index: element.index,
+        key: element.value,
+        label: element.label.trim(),
         localized: Boolean(element.label.trim()) && element.label !== element.value,
       }), undefined, { timeout: SURFACE_TIMEOUT });
       if (!named.localized) throw new Error();
-      await form.getByTestId("recognition-requirement-key").selectOption({ index: named.index }, { timeout: SURFACE_TIMEOUT });
+      // Its own name finds it, and finds it as a filter: a search that matched nothing, or everything, fails.
+      const all = await choices.count();
+      await search.fill(named.label, { timeout: SURFACE_TIMEOUT });
+      await expect(choices).not.toHaveCount(all, { timeout: SURFACE_TIMEOUT });
+      const found = await choices.evaluateAll((os) => (os as HTMLOptionElement[]).map((o) => ({ index: o.index, key: o.value })));
+      const match = found.find((o) => o.key === named.key);
+      if (!match) throw new Error();
+      await form.getByTestId("recognition-requirement-key").selectOption({ index: match.index }, { timeout: SURFACE_TIMEOUT });
     });
   });
 

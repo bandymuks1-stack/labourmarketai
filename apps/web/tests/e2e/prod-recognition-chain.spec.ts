@@ -82,8 +82,9 @@ async function recognitionForm(page: Page) {
   const options = await subject.locator("option").evaluateAll((os) =>
     (os as HTMLOptionElement[]).filter((o) => o.value).map((o) => ({ v: o.value, t: (o.textContent ?? "").trim() })),
   );
-  const pick = (options.find((o) => LEARNER.test(o.t)) ?? (options.length === 1 ? options[0] : undefined))?.v;
-  expect(pick, `the learner is offered as the subject: ${options.map((o) => o.t).join(" | ")}`).toBeTruthy();
+  // Only the synthetic learner, never "the only one there"; and a count, never the names: this log is public.
+  const pick = options.find((o) => LEARNER.test(o.t))?.v;
+  expect(Boolean(pick), `the synthetic learner is offered as the subject (${options.length} learner(s) listed)`).toBe(true);
   await subject.selectOption(pick!);
   return form;
 }

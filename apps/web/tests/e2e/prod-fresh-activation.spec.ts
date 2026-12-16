@@ -355,7 +355,7 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
     const trades = (me?.worker_professions ?? []).map((r) => r.professions?.slug ?? null);
     if (firstRun) {
       expect(me, "first onboarding must persist the worker").toBeDefined();
-      expect(trades, "the selected profession must survive first onboarding").toContain("mason");
+      expect(trades, "the one selected profession, and no other, must survive first onboarding").toEqual(["mason"]);
     }
     const isNew = trades.length === 1 && trades[0] === "mason" && (me?.worker_skills ?? []).length < 3;
     if (!isNew) {
@@ -373,21 +373,27 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
         expect(Number.isInteger(total), "the trade's open jobs are counted").toBe(true);
         return total;
       };
-      const before = await openMasonJobs();
-      await page.goto("/lt/dashboard");
-      await settle(page);
       const start = page.getByTestId("home-start").filter({ visible: true }).first();
-      await expect(start, "the home does not show a new worker where to start").toBeVisible({ timeout: 30_000 });
+      // The same trade's jobs, counted straight from the market before and after the page read it. A count
+      // that moved meanwhile proves nothing about the page, so it is read again.
+      let before = -1;
+      let after = -2;
+      let line = "";
+      for (let i = 0; i < 4 && before !== after; i += 1) {
+        before = await openMasonJobs();
+        await page.goto("/lt/dashboard");
+        await settle(page);
+        await expect(start, "the home does not show a new worker where to start").toBeVisible({ timeout: 30_000 });
+        line = ((await start.getByTestId("home-start-jobs").locator("p").first().textContent()) ?? "").trim();
+        after = await openMasonJobs();
+      }
+      expect(after, "the trade's open jobs kept changing while the page was read").toBe(before);
       await expect(start, "Start here speaks about another trade than the one picked at onboarding").toHaveAttribute("data-profession", "mason");
-      // The same trade's jobs, counted straight from the market before and after the page read it.
-      const line = ((await start.getByTestId("home-start-jobs").locator("p").first().textContent()) ?? "").trim();
-      const after = await openMasonJobs();
       const said = /^Šiuo metu mūrininkas: (\d[\d\s]*) (?:atviras darbas|atviri darbai|atviro darbo|atvirų darbų)$/iu.exec(line);
       const none = /^Šiuo metu darbų profesijai „mūrininkas“ neskelbiama\.$/iu.test(line);
       expect(said !== null || none, "Start here does not say how many jobs the chosen trade has").toBe(true);
       const shown = none ? 0 : Number(said![1]!.replace(/\s/g, ""));
-      expect(shown, "Start here counts fewer jobs than the market holds").toBeGreaterThanOrEqual(Math.min(before, after));
-      expect(shown, "Start here counts more jobs than the market holds").toBeLessThanOrEqual(Math.max(before, after));
+      expect(shown, "Start here counts other than the market holds").toBe(before);
       await expect(start.getByTestId("home-start-source"), "Start here does not name the source of its counts").toBeVisible();
       await expectNoSidewaysScroll(page, "home with Start here (390)");
       await start.getByTestId("home-start-change-trade").click();
