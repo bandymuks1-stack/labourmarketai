@@ -16,8 +16,10 @@
 --   2. worker_forbids_agency_v1(agency, worker): the ONE internal question
 --      every proposing path asks. No grant.
 --   3. set_my_agency_proposal_choice_v1(agency, forbidden): the worker. To
---      forbid, the agency must have this worker on its active roster or have
---      proposed them before; lifting is always possible.
+--      forbid, the agency must have this worker on its active roster, have
+--      proposed them before, or belong to the owner of a brigade the worker
+--      is an active member of (a brigade is offered whole, without a roster
+--      place or a candidacy of each member); lifting is always possible.
 --      list_my_agency_proposal_choices_v1(): the worker's agencies with the
 --      setting (also the privacy export's read of the table).
 --   4. Re-based on their last definitions, each with ONE added refusal and
@@ -199,6 +201,24 @@ begin
       join public.team_demand_offers t on t.id = k.offer_id
       join public.organizations g on g.id = t.team_org_id
      where g.legacy_company_id is not null
+    union
+    -- The agencies of the owner of a brigade I am an active member of: the
+    -- same rows crew_member_forbids_agency_v1 refuses. Only its owner's
+    -- companies can put a brigade forward, so this names nobody else's.
+    select c.id
+      from public.engagement_contexts ec
+      join public.organizations g
+        on g.id = ec.organization_id and g.organization_type = 'team'
+       and g.archived_at is null and g.owner_profile_id is not null
+      join public.companies c
+        on c.profile_id = g.owner_profile_id
+        or exists (select 1 from public.organizations a
+                    where a.legacy_company_id = c.id
+                      and a.owner_profile_id = g.owner_profile_id)
+     where ec.profile_id = auth.uid()
+       and ec.relationship_slug = 'employee'
+       and ec.status = 'active'
+       and public.company_acts_as_agency(c.id)
     union
     select b.agency_company_id from public.worker_agency_proposal_blocks b join me on me.wid = b.worker_id
   )
