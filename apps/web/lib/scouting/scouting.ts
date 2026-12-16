@@ -196,6 +196,23 @@ function stateReadFailed(error: { code?: string } | null | undefined): boolean {
   return Boolean(error) && !(error?.code && STATE_TABLE_ABSENT.has(error.code));
 }
 
+/**
+ * Start a read NOW and judge its answer later, so independent reads wait for
+ * the slowest one instead of for the sum. A read that throws answers as a
+ * failed read (decision 0022): the caller's own `error` check names it.
+ */
+async function startRead(
+  query: PromiseLike<unknown>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): Promise<{ data: any; error: { code?: string } | null }> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (await query) as { data: any; error: { code?: string } | null };
+  } catch {
+    return { data: null, error: { code: "read_threw" } };
+  }
+}
+
 export type ScoutResult =
   | {
       kind: "ok";
@@ -309,7 +326,12 @@ export async function runScoutingCore(
   // to the ACTING agency company and a live connection — then the request row
   // itself is admitted by `customer_requests_select_agency_share`. When the
   // share or the connection ends, both reads say no again.
-  const { data: share, error: shareError } = await asAny(supabase)
+  //
+  // ONE STAGE, NOT SEVEN (perf 2026-12-15). Every read in this batch is keyed
+  // by the need's id (and the caller) alone, and each runs under the caller's
+  // own RLS session, so they are asked together. Nothing read beside the need
+  // is used unless the need itself is admitted below.
+  const shareQuery = asAny(supabase)
     .from("agency_client_request_shares")
     .select("id, agency_client_connections!inner(agency_company_id, status)")
     .eq("request_id", requestId)
@@ -318,21 +340,56 @@ export async function runScoutingCore(
     .eq("agency_client_connections.status", "active")
     .limit(1)
     .maybeSingle();
+  const readRequest = () =>
+    asAny(supabase)
+      .from("customer_requests")
+      .select(
+        "id, title, status, need_summary, role_or_work_type, notes, country, location, language_requirement, payload, created_at, profile_id",
+      )
+      .eq("id", requestId);
+  const [
+    { data: share, error: shareError },
+    ownRequest,
+    { data: bridge, error: bridgeError },
+    { data: loc, error: locError },
+    ints,
+    shortlistRead,
+  ] = await Promise.all([
+    shareQuery,
+    readRequest().or(demandsOfWorkspaceFilter(user.id, employer.organizationId)).maybeSingle(),
+    // Curated esco_uri → slug bridge (sparse until the owner curates links;
+    // matching works on slugs regardless — never blocked on ESCO).
+    startRead(asAny(supabase).from("skills").select("slug, esco_uri").not("esco_uri", "is", null)),
+    // Structured market-map location for THIS demand (owner-scoped RLS read;
+    // city granularity) — beats the free-text location fallback when present.
+    startRead(
+      asAny(supabase)
+        .from("company_demand_locations")
+        .select("city, location_label, active, updated_at")
+        .eq("request_id", requestId)
+        .eq("active", true)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ),
+    // The need's side reads hands through the counterparty read
+    // (lib/opportunities/need-interest.ts, demand_interest_counterparty_states_v1):
+    // a withdrawn hand arrives only as the neutral 'unavailable' (owner
+    // decision 2026-12-07 — the other side is never told the worker withdrew;
+    // before the migration is applied it falls back to
+    // `.from("demand_interest_signals")` and maps the same way). Never throws.
+    readCounterpartyInterest(supabase, requestId),
+    readShortlistForDemand(supabase, user.id, requestId),
+  ]);
   // A share read that did not answer is not "this need is not shared with
   // you" (decision 0022) — but it must not take out the owner's own need
-  // either: the workspace-filtered read below still answers for them, and
+  // either: the workspace-filtered read above still answers for them, and
   // only when that finds nothing is the answer "could not be read".
   const shareUnread = stateReadFailed(shareError);
-  const readRequest = asAny(supabase)
-    .from("customer_requests")
-    .select(
-      "id, title, status, need_summary, role_or_work_type, notes, country, location, language_requirement, payload, created_at, profile_id",
-    )
-    .eq("id", requestId);
-  const { data: req, error } = await (share
-    ? readRequest
-    : readRequest.or(demandsOfWorkspaceFilter(user.id, employer.organizationId))
-  ).maybeSingle();
+  // The workspace's own need is already answered. Only a need a client SHARED
+  // (not in this workspace) is read again without the workspace filter.
+  const { data: req, error } =
+    share && !ownRequest.data ? await readRequest().maybeSingle() : ownRequest;
   if (error) {
     if (error.code === RELATION_NOT_FOUND || error.code === UNDEFINED_COLUMN) {
       return { kind: "needs-migration" };
@@ -343,50 +400,25 @@ export async function runScoutingCore(
     return shareUnread ? { kind: "error", message: "share_read_failed" } : { kind: "not-found" };
   }
 
-  // Curated esco_uri → slug bridge (sparse until the owner curates links;
-  // matching works on slugs regardless — never blocked on ESCO).
   const escoUriToSlug = new Map<string, string>();
   // Reads beside the pool that change how candidates are judged; a failure is
   // named in `retrieval.unreadableFacts`, so the page says the order is not
   // reliable instead of ranking on a silently narrower need.
   const needFactsUnreadable: SupplyFactRead[] = [];
-  try {
-    const { data: bridge, error: bridgeError } = await asAny(supabase)
-      .from("skills")
-      .select("slug, esco_uri")
-      .not("esco_uri", "is", null);
-    // An environment without the optional `esco_uri` column (42703) has no
-    // bridge to read — not a failure. Only this read treats it so: for the
-    // state reads a missing column is a failure (the withdrawal guard must
-    // fail closed).
-    if (bridgeError?.code !== "42703" && stateReadFailed(bridgeError)) needFactsUnreadable.push("skills");
-    for (const b of (bridge ?? []) as { slug: string | null; esco_uri: string | null }[]) {
-      if (b.slug && b.esco_uri) escoUriToSlug.set(b.esco_uri, b.slug);
-    }
-  } catch {
-    needFactsUnreadable.push("skills");
+  // An environment without the optional `esco_uri` column (42703) has no
+  // bridge to read — not a failure. Only this read treats it so: for the
+  // state reads a missing column is a failure (the withdrawal guard must
+  // fail closed).
+  if (bridgeError?.code !== "42703" && stateReadFailed(bridgeError)) needFactsUnreadable.push("skills");
+  for (const b of (bridge ?? []) as { slug: string | null; esco_uri: string | null }[]) {
+    if (b.slug && b.esco_uri) escoUriToSlug.set(b.esco_uri, b.slug);
   }
 
-  // Structured market-map location for THIS demand (owner-scoped RLS read;
-  // city granularity) — beats the free-text location fallback when present.
-  let structuredCity: string | null = null;
-  try {
-    const { data: loc, error: locError } = await asAny(supabase)
-      .from("company_demand_locations")
-      .select("city, location_label, active, updated_at")
-      .eq("request_id", requestId)
-      .eq("active", true)
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    // An unread structured location silently falls back to the free text and
-    // can change who is near: named, like the bridge (decision 0022).
-    if (stateReadFailed(locError)) needFactsUnreadable.push("location");
-    const label = ((loc?.city ?? loc?.location_label ?? "") as string).trim();
-    structuredCity = label !== "" ? label : null;
-  } catch {
-    needFactsUnreadable.push("location");
-  }
+  // An unread structured location silently falls back to the free text and
+  // can change who is near: named, like the bridge (decision 0022).
+  if (stateReadFailed(locError)) needFactsUnreadable.push("location");
+  const locationLabel = ((loc?.city ?? loc?.location_label ?? "") as string).trim();
+  const structuredCity: string | null = locationLabel !== "" ? locationLabel : null;
 
   const { need, source } = buildNeedFromRequestRow(
     structuredCity ? { ...req, location: structuredCity } : req,
@@ -401,34 +433,20 @@ export async function runScoutingCore(
     createdAt: req.created_at,
     ownedByCaller: req.profile_id === user.id,
   };
-  // Worker-initiated interest signals on THIS demand (owner-scoped read via
-  // RLS; table absent pre-apply → empty, the view is simply unchanged).
-  // Read BEFORE the structure check: a hand raised on a need that names no
-  // trade is still a person waiting for this employer (owner decision
-  // 2026-10-22), and the unstructured state used to return before anyone
-  // looked — the worker saw "interested", the employer saw nobody.
+  // The raised hands are judged BEFORE the structure check: a hand raised on a
+  // need that names no trade is still a person waiting for this employer
+  // (owner decision 2026-10-22), and the unstructured state used to return
+  // before anyone looked — the worker saw "interested", the employer saw nobody.
   const interestByWorker: Record<string, string> = {};
   const statesUnreadable: ScoutStateRead[] = [];
-  try {
-    // The need's side reads hands through the counterparty read
-    // (lib/opportunities/need-interest.ts, demand_interest_counterparty_states_v1):
-    // a withdrawn hand arrives only as the neutral 'unavailable' (owner
-    // decision 2026-12-07 — the other side is never told the worker withdrew;
-    // before the migration is applied it falls back to
-    // `.from("demand_interest_signals")` and maps the same way).
-    const ints = await readCounterpartyInterest(supabase, requestId);
-    if (stateReadFailed(ints.error)) statesUnreadable.push("interest");
-    for (const r of ints.rows) {
-      // THE STEP BACK IS KEPT, not dropped (owner ruling 2026-09-22).
-      // Filtering it out here turned "this person is not available for your
-      // opportunity" into "this person never answered" — the same screen,
-      // two opposite facts. `candidateActionability` needs to SEE it to
-      // refuse the proposal; the result map below leaves it out.
-      interestByWorker[r.workerId] = r.status;
-    }
-  } catch {
-    // A thrown read did not answer either (decision 0022).
-    statesUnreadable.push("interest");
+  if (stateReadFailed(ints.error)) statesUnreadable.push("interest");
+  for (const r of ints.rows) {
+    // THE STEP BACK IS KEPT, not dropped (owner ruling 2026-09-22).
+    // Filtering it out here turned "this person is not available for your
+    // opportunity" into "this person never answered" — the same screen,
+    // two opposite facts. `candidateActionability` needs to SEE it to
+    // refuse the proposal; the result map below leaves it out.
+    interestByWorker[r.workerId] = r.status;
   }
 
   // The need's own stated start, from the canonical structured payload —
@@ -445,7 +463,7 @@ export async function runScoutingCore(
   if (source === null) {
     const raised = await readUnassessedHandRaisers(supabase, {
       userId: user.id,
-      requestId,
+      shortlistRead,
       needStatus: req.status,
       needStartsOn,
       nowIso,
@@ -493,7 +511,6 @@ export async function runScoutingCore(
         }
       : poolRetrieval;
 
-  const shortlistRead = await readShortlistForDemand(supabase, user.id, requestId);
   if (shortlistRead === null) statesUnreadable.push("shortlist");
   const shortlist = shortlistRead ?? new Map<string, { status: ShortlistStatus; note: string | null }>();
 
@@ -619,6 +636,8 @@ export async function runScoutingCore(
   };
 }
 
+type ShortlistRead = Map<string, { status: ShortlistStatus; note: string | null }> | null;
+
 /** Existing shortlist statuses + internal notes for this demand
  *  (owner-scoped; the note column existed since 20260612220000 and is now
  *  actually read — extension B). One read for both scouting paths. Null:
@@ -627,7 +646,7 @@ async function readShortlistForDemand(
   supabase: SupabaseClient,
   userId: string,
   requestId: string,
-): Promise<Map<string, { status: ShortlistStatus; note: string | null }> | null> {
+): Promise<ShortlistRead> {
   const shortlist = new Map<string, { status: ShortlistStatus; note: string | null }>();
   try {
     const { data: sl, error } = await asAny(supabase)
@@ -673,7 +692,8 @@ async function readUnassessedHandRaisers(
   supabase: SupabaseClient,
   input: {
     readonly userId: string;
-    readonly requestId: string;
+    /** This demand's shortlist, read beside the need (null = unreadable). */
+    readonly shortlistRead: ShortlistRead;
     readonly needStatus: string | null;
     readonly needStartsOn: string | null;
     readonly nowIso: string;
@@ -694,18 +714,16 @@ async function readUnassessedHandRaisers(
   for (let i = 0; i < raised.length; i += SUPPLY_POOL_BUDGET) {
     batches.push(raised.slice(i, i + SUPPLY_POOL_BUDGET));
   }
-  const [pools, shortlistRead] = await Promise.all([
-    Promise.all(
-      batches.map((workerIds) =>
-        buildSupplyCandidates(supabase, {
-          workerIds,
-          excludeFixtures: input.excludeFixtures,
-          viewerProfileId: input.userId,
-        }),
-      ),
+  const shortlistRead = input.shortlistRead;
+  const pools = await Promise.all(
+    batches.map((workerIds) =>
+      buildSupplyCandidates(supabase, {
+        workerIds,
+        excludeFixtures: input.excludeFixtures,
+        viewerProfileId: input.userId,
+      }),
     ),
-    readShortlistForDemand(supabase, input.userId, input.requestId),
-  ]);
+  );
   const visible = pools.flatMap((p) => p.candidates);
   const shortlist = shortlistRead ?? new Map<string, { status: ShortlistStatus; note: string | null }>();
 

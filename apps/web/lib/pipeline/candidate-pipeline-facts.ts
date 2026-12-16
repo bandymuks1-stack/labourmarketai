@@ -77,6 +77,18 @@ export async function loadDemandPipelineFacts(
   } = await supabase.auth.getUser();
   if (!user) return EMPTY;
 
+  // The conversation door needs nothing from the booking read: both are asked
+  // together. A door that throws answers as an error (the fallback below).
+  const doorRead: Promise<{ data: unknown; error: unknown }> = (async () => {
+    try {
+      return await asAny(supabase).rpc("my_direct_conversations_with_workers_v1", {
+        p_worker_ids: ids,
+      });
+    } catch (error) {
+      return { data: null, error: error ?? true };
+    }
+  })();
+
   const bookingByWorker = new Map<string, string>();
   let unreadable = false;
   try {
@@ -99,19 +111,12 @@ export async function loadDemandPipelineFacts(
     // 0) The definer door (20261018160000): the caller's own direct threads keyed by worker id —
     //    no profile id ever leaves the database. Before that migration it is absent and the
     //    relationship-scoped path below answers as before.
-    try {
-      const { data: door, error: doorError } = await asAny(supabase).rpc(
-        "my_direct_conversations_with_workers_v1",
-        { p_worker_ids: ids },
-      );
-      if (!doorError && Array.isArray(door)) {
-        for (const r of door as { worker_id: string | null }[]) {
-          if (typeof r.worker_id === "string") conversationByWorker.add(r.worker_id);
-        }
-        return { bookingByWorker, conversationByWorker, unreadable };
+    const { data: door, error: doorError } = await doorRead;
+    if (!doorError && Array.isArray(door)) {
+      for (const r of door as { worker_id: string | null }[]) {
+        if (typeof r.worker_id === "string") conversationByWorker.add(r.worker_id);
       }
-    } catch {
-      // fall through to the table path
+      return { bookingByWorker, conversationByWorker, unreadable };
     }
     // 1) Resolve worker → profile ids server-side only (never sent to client).
     const profileToWorker = new Map<string, string>();

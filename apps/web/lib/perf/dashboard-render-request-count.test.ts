@@ -506,7 +506,9 @@ const BOUNDS: Record<"layout" | PagePath, { calls: number; waves: number }> = {
   "/dashboard/communication": { calls: 24, waves: 6 },
   // +1 on company routes: disbanded brigades remain readable with no active
   // brigade. The separate, bounded history read shares the active-list wave.
-  "/dashboard/company": { calls: 50, waves: 7 },
+  // +3 calls, +0 waves (2026-12-14): the market-for-you reads (open needs to offer on,
+  // its readiness probe, partner offerings) run inside the page's one parallel batch.
+  "/dashboard/company": { calls: 53, waves: 7 },
   // The prototype view (2026-11-07), measured with no reviewable entries in the fixture:
   // its queue, skills, links, metrics and exception reads run only when something waits.
   // It skips the default page's reads, so it costs less than the page it lives on.

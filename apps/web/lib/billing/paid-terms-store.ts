@@ -27,7 +27,8 @@ import { isActiveLocale } from "@/lib/i18n/config";
  * Buyer-neutral (OI-193): the row names the billing subject type
  * (organization | profile) and the buyer type (business | consumer). The
  * table's CHECKs bind them: a business row carries the B2B confirmation, a
- * profile subject carries no organization. Only `business` is written today.
+ * profile subject carries no organization. `consumer` rows come only from a
+ * person's add-on order, which is off until the consumer terms exist.
  */
 
 export type RecordPaidTermsResult =
@@ -46,7 +47,16 @@ export async function recordPaidTermsAcceptance(input: {
   testMode: boolean;
   checkoutOperationId: string | null;
   source?: string;
+  /** A consumer order (OI-197): the consumer terms accepted. Their verdict also
+   *  required the express request to start within the withdrawal period, so
+   *  that moment is recorded. Absent = the B2B terms, exactly as before. */
+  consumerTerms?: { readonly slug: string; readonly version: string; readonly documentSha256: string };
 }): Promise<RecordPaidTermsResult> {
+  // The B2B text never covers a consumer, and a consumer text never a business.
+  if ((input.buyerType === "consumer") !== Boolean(input.consumerTerms)) {
+    return { kind: "error", reason: "terms_buyer_mismatch" };
+  }
+  const terms = input.consumerTerms ?? PAID_SERVICES_TERMS;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sb = createAdminClient() as any;
   // The id is minted here (as in checkout-operations-store): no read-back.
@@ -60,15 +70,15 @@ export async function recordPaidTermsAcceptance(input: {
       user_id: input.userId,
       buyer_type: input.buyerType,
       plan_key: input.planKey,
-      terms_slug: PAID_SERVICES_TERMS.slug,
-      terms_version: PAID_SERVICES_TERMS.version,
-      terms_document_sha256: PAID_SERVICES_TERMS.documentSha256,
+      terms_slug: terms.slug,
+      terms_version: terms.version,
+      terms_document_sha256: terms.documentSha256,
       // The verdict already refused a business buyer without the confirmation;
       // a consumer never carries it (DB CHECKs mirror both).
       business_buyer_confirmed: input.buyerType === "business",
-      // TODO(OI-193 consumer-checkout): the consumer's withdrawal
-      // acknowledgement for an immediately supplied item. Never on a business row.
-      withdrawal_acknowledged_at: null,
+      // A consumer's express request to start within the 14 days. Never on a
+      // business row (DB CHECK).
+      withdrawal_acknowledged_at: input.consumerTerms ? new Date().toISOString() : null,
       locale: input.locale,
       test_mode: input.testMode,
       checkout_operation_id: input.checkoutOperationId,

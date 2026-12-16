@@ -167,7 +167,7 @@ export function WorkerInterestButton({
       ) : null}
       {/* Honest scope line — REQUIRED copy: internal signal only. */}
       <p className="text-meta leading-relaxed text-text-secondary" data-testid="interest-identity-consent">{labels.identityConsent}</p>
-      <p className="text-meta leading-relaxed text-text-muted">{labels.internalNote}</p>
+      <p className="text-meta leading-relaxed text-text-muted" data-testid="interest-internal-note">{labels.internalNote}</p>
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/Card";
 import { Explain } from "@/components/app/premium/grammar";
 import { SectionHead } from "@/components/app/premium/section-head";
 import { PersonPresence } from "@/components/app/work-world/primitives";
+import { Link } from "@/lib/i18n/navigation";
+import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { readInstitutionLearners } from "@/lib/education/institution-learners";
 import { OUTCOMES_K_ANONYMITY_FLOOR, readInstitutionLearnerOutcomes } from "@/lib/education/institution-outcomes";
 
@@ -139,6 +141,18 @@ export async function InstitutionLearnersSection({
           )}
         </>
       )}
+
+      {/* The learners view's own next step (newcomer walk 2026-12-13): the
+          page's invite button stands only on the education menu, so this view
+          (and its "no students invited yet" state) ended without a way on.
+          The SAME deep link into the ONE invitation panel. */}
+      <Link
+        href={learnerInviteHref(organizationId) as "/dashboard/network"}
+        className="inline-flex min-h-11 w-fit items-center text-sm font-semibold text-brand-blue hover:underline"
+        data-testid="institution-learners-view-invite"
+      >
+        {t("invite")} →
+      </Link>
 
       <Explain summary={tDisclosure("details")}>
         <p>{t("subtitle")}</p>

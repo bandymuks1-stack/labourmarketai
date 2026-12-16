@@ -11,10 +11,12 @@ import { assertSyntheticAddress, imapConfigured, nextUid, waitForMailLink } from
  * D-5 approval 2026-11-01).
  *
  * Runs only in `.github/workflows/prod-qa-walk.yml` (spec=invited-worker),
- * signed in to `qa.invited@labourmarket.ai`, and only when the owner's
- * read-only synthetic QA mailbox (D-4, `prod-qa-imap.ts`) is configured. The
- * owner's `prod-qa-invited-provision.yml` stored ONE synthetic partner
- * referral addressed to it (`QA-SYNTHETIC-invited-mbx2`) and created the
+ * signed in to `qa.registration@labourmarket.ai` (FN-1.12, 2026-12-08: the
+ * registration walks' own address; `qa.invited@` and its rows are left as they
+ * are), and only when the owner's read-only synthetic QA mailbox (D-4,
+ * `prod-qa-imap.ts`) is configured. The owner's `prod-qa-invited-provision.yml`
+ * (action provision-registration) stored ONE synthetic partner referral
+ * addressed to it (`QA-SYNTHETIC-registration-reg1`) and created the
  * account (confirmed, passwordless, no role). The walk never creates either,
  * and it arrives at the site WITHOUT `?next=/invite/<token>` — the token was
  * discarded at provisioning, exactly like a person who opened the mail
@@ -56,9 +58,9 @@ import { assertSyntheticAddress, imapConfigured, nextUid, waitForMailLink } from
  * with docs/qa/invited-worker-invitation-cleanup.sql, then
  * docs/qa/invited-worker-orphans.sql checks nothing is left.
  */
-const ADDRESS = "qa.invited@labourmarket.ai";
+const ADDRESS = "qa.registration@labourmarket.ai";
 const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
-const SLOT = "invited";
+const SLOT = "registration";
 const state = resolve(__dirname, `.storage-state.prod-qa.${SLOT}.json`);
 const ENABLED = process.env.PROD_QA_WALK === "1" && existsSync(state) && imapConfigured();
 test.skip(!ENABLED, "production walk: runs only in prod-qa-walk.yml with the owner-created invited worker and the QA mailbox (owner D-4)");

@@ -44,6 +44,12 @@ export function checkoutMetadata(input: {
   planKey: string;
   ownerId: string;
   organizationId?: string | null;
+  /**
+   * OI-197 step 9: only a ONE-TIME purchase is marked (`purchase_kind`), so
+   * the webhook can tell it from the retired pilot pass. Omitted (every
+   * organization plan) = the metadata is exactly what it was.
+   */
+  purchaseKind?: "one_time" | "recurring";
 }): CanonicalStripeMetadata {
   const meta: CanonicalStripeMetadata = {
     project: STRIPE_METADATA_PROJECT,
@@ -55,7 +61,33 @@ export function checkoutMetadata(input: {
     owner_id: input.ownerId,
   };
   if (input.organizationId) meta.organization_id = input.organizationId;
+  if (input.purchaseKind === "one_time") meta.purchase_kind = "one_time";
   return meta;
+}
+
+/**
+ * OI-197 step 7 — metadata + Stripe idempotency key of a per-SUBJECT customer
+ * (a person's own customer, or an organization's). The key differs from the
+ * payer customer's `cus1_<owner>`, so a person's own customer is never a
+ * replay of the customer their organization checkouts use.
+ */
+export function subjectCustomerMetadata(input: {
+  subject: { type: "profile" | "organization"; id: string };
+  ownerId: string;
+}): CanonicalStripeMetadata {
+  const meta: CanonicalStripeMetadata = {
+    ...customerMetadata(input.ownerId),
+    billing_subject_type: input.subject.type,
+  };
+  if (input.subject.type === "organization") meta.organization_id = input.subject.id;
+  return meta;
+}
+
+export function subjectCustomerIdempotencyKey(subject: {
+  type: "profile" | "organization";
+  id: string;
+}): string {
+  return `cus2_${subject.type === "organization" ? "org" : "profile"}_${subject.id}`;
 }
 
 /**

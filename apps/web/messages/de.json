@@ -6,7 +6,8 @@
     "sameAsInterface": "Wie die Oberfläche",
     "saved": "Gespeichert.",
     "error": "Die Änderung konnte nicht gespeichert werden und wurde zurückgesetzt. Bitte erneut versuchen.",
-    "unavailable": "Diese Einstellung ist noch nicht verfügbar — bis dahin folgen Nachrichten der Oberflächensprache."
+    "unavailable": "Diese Einstellung ist noch nicht verfügbar — bis dahin folgen Nachrichten der Oberflächensprache.",
+    "readError": "Ihre gespeicherte Auswahl konnte nicht gelesen werden. Laden Sie die Seite neu, um sie zu ändern."
   },
   "companyModel": {
     "today": {
@@ -2024,6 +2025,32 @@
       "invite": "Partner einladen"
     }
   },
+  "companyMarketForYou": {
+    "title": "Der Markt für Ihr Unternehmen",
+    "lead": "Was LabourMarket.ai von außen bringt: offene Aufträge anderer Organisationen, die Sie übernehmen könnten, und Partner, die Leistungen anbieten. Zu jedem gibt es einen nächsten Schritt.",
+    "orders": {
+      "heading": "Aufträge, die Sie übernehmen könnten",
+      "unreadable": "Offene Aufträge konnten gerade nicht gelesen werden.",
+      "empty": "Derzeit gibt es keine offenen Aufträge verifizierter Organisationen. Beschreiben Sie, was Ihr Unternehmen anbietet, damit Auftraggeber Sie finden.",
+      "summary": "{count, plural, =1 {1 offener Auftrag, auf den Sie anbieten können.} other {# offene Aufträge, auf die Sie anbieten können.}}",
+      "offered": "{count, plural, =1 {Auf 1 haben Sie bereits angeboten.} other {Auf # haben Sie bereits angeboten.}}",
+      "people": "{count, plural, =1 {1 Person} other {# Personen}}",
+      "anyRole": "Arbeit jeder Rolle",
+      "offer": "Unser Unternehmen anbieten",
+      "all": "Alle offenen Aufträge",
+      "publishOffer": "Beschreiben, was wir anbieten"
+    },
+    "partners": {
+      "heading": "Partner, die Leistungen anbieten",
+      "unreadable": "Leistungsangebote konnten gerade nicht gelesen werden.",
+      "empty": "Noch hat kein Partner eine Leistung veröffentlicht. Unter Anfragen und Leistungen sehen Sie, wenn es so weit ist.",
+      "summary": "{count, plural, =1 {1 Leistung eines Partners.} other {# Leistungen von Partnern.}}",
+      "remote": "Ortsunabhängig",
+      "anyPlace": "Ort nicht angegeben",
+      "request": "Diese Leistung anfragen",
+      "all": "Alle Leistungen und Anfragen"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Ihr Unternehmen ist noch nicht verifiziert; die hier eingereichten Anfragen werden Arbeitskräften erst nach Abschluss der Verifizierung angezeigt.",
     "notVerifiedHowTo": "Registernummer ergänzen und eine Prüfung anfragen",
@@ -2056,7 +2083,15 @@
     "supplyNote": "Das sind Menschen, von denen Sie dem Markt gesagt haben, dass Sie sie HABEN, nicht solche, die Sie suchen. Nach dem Absenden sehen Arbeitgeber die Art der Arbeit, das Land, die Personenzahl und den Zeitraum, aber nicht Ihren Namen, und können Sie dort nicht kontaktieren. Um Ihre Organisation für eine konkrete Anfrage anzubieten, öffnen Sie die Anfragenübersicht.",
     "supplyBoardDoor": "Anfragen, für die Sie anbieten können",
     "capacityNeeded": "{count} benötigt",
-    "capacityInterested": "{count} interessiert"
+    "capacityInterested": "{count} interessiert",
+    "progress": {
+      "label": "Fortschritt dieser Anfrage",
+      "reviewing": "In Prüfung: {count}",
+      "awaiting": "Angebote warten auf Antwort: {count}",
+      "agreed": "Mit den Terminen einverstanden: {count} — einem Projekt zuweisen",
+      "declined": "Abgelehnt: {count} — weitere Kandidaten ansehen",
+      "unreadable": "Der Prüf- und Angebotsfortschritt Ihrer Anfragen konnte gerade nicht gelesen werden."
+    }
   },
   "journey": {
     "eyebrow": "So funktioniert es",
@@ -2173,7 +2208,7 @@
         "inviteLearners": "Lernende einladen",
         "exportReport": "Bericht herunterladen (CSV)",
         "exportReportHint": "Programme, Kohorten, Lernendenzahlen und aktuelle Nachfrage — zusammen mit den Ergebnissen Ihrer Lernenden. Unbekannte Zahlen werden als unknown geschrieben, niemals als Null.",
-        "unassignedLearners": "Angenommene Lernende, die noch keiner Kohorte angehören: {count}. Weisen Sie sie oben einer Kohorte zu.",
+        "unassignedLearners": "Angenommene Lernende, die noch keiner Kohorte angehören: {count}. Weisen Sie sie unten einer Kohorte zu.",
         "recognition": {
           "title": "Anerkennung erfassen",
           "hint": "Die Entscheidung einer unabhängigen Prüfstelle, dass die gezeigte Kompetenz einer Person eine formale Anforderung erfüllt. Das ist kein Zertifikat und entsteht nie allein aus Arbeitsnachweisen.",
@@ -2183,9 +2218,9 @@
           "kindDocument": "Dokumenttyp",
           "kindSkill": "Fähigkeit",
           "kindProfession": "Beruf",
-          "key": "Anforderungsschlüssel (Slug)",
+          "key": "Anforderung",
           "country": "Land (2 Buchstaben)",
-          "evidence": "IDs der Nachweiseinträge",
+          "evidence": "Bestätigte Praxiseinträge",
           "evidenceHint": "Praxiseinträge dieser lernenden Person, die jemand anderes bestätigt hat. Wählen Sie die aus, die die Entscheidung stützen.",
           "decision": "Entscheidung",
           "recognised": "Anerkannt",
@@ -2204,7 +2239,15 @@
           "evidenceNone": "Diese Person hat noch keinen Praxiseintrag, den jemand anderes bestätigt hat. Bestätigen Sie zuerst die Praxis; erst dann kann eine Anerkennung sie nennen.",
           "evidenceUnavailable": "Die Praxiseinträge konnten gerade nicht gelesen werden. Es wurde nichts erfasst.",
           "evidenceRecorded": "Erfasst",
-          "evidenceConfirmed": "bestätigt"
+          "evidenceConfirmed": "bestätigt",
+          "keySearch": "In der Liste suchen",
+          "keyChoose": "Anforderung auswählen",
+          "keyNoMatch": "Nichts in der Liste passt zu dieser Suche. Versuchen Sie ein anderes Wort.",
+          "keyCatalogueUnavailable": "Die Liste der Anforderungen konnte gerade nicht geladen werden. Geben Sie den Anforderungsschlüssel stattdessen ein; erst beim Absenden wird etwas gespeichert.",
+          "keyManual": "Schlüssel manuell eingeben",
+          "keyUseList": "Aus der Liste wählen",
+          "keyManualHint": "Geben Sie den Schlüssel genau so ein, wie er erfasst ist, etwa einen, der nicht in der Liste steht: Kleinbuchstaben, Ziffern, - oder _.",
+          "keyListCapped": "Die Liste zeigt nur die ersten {count} Einträge. Wenn Sie die Anforderung nicht finden, geben Sie ihren Schlüssel manuell ein."
         },
         "requestFrom": "Bittet um Aufnahme: {name}",
         "requestUnverified": "Vom Lernenden selbst eingegebener Name — nicht überprüft.",
@@ -2219,7 +2262,7 @@
         "pending": "{count} eingeladen, noch nicht angenommen",
         "declined": "{count} abgelehnt oder abgelaufen",
         "invite": "Studierende einladen",
-        "none": "Noch keine Studierenden eingeladen — beginnen Sie mit einer begrenzten Liste echter Lernender.",
+        "none": "Noch keine Studierenden eingeladen. Laden Sie die ersten ein: Jede Person nimmt die Einladung mit ihrem eigenen Konto an.",
         "statusAccepted": "verbunden",
         "statusPending": "eingeladen",
         "statusDeclined": "abgelehnt",
@@ -2285,7 +2328,7 @@
         "actions": {
           "roster": {
             "label": "Arbeitskräfte-Liste & Einladungen",
-            "note": "Fügen Sie Ihre eigenen Arbeitskräfte im Teambereich unten hinzu oder laden Sie sie ein."
+            "note": "Öffnet „Personen & Team“: Dort fügen Sie Ihre eigenen Arbeitskräfte hinzu oder laden sie ein."
           },
           "offer": {
             "label": "Arbeitskräfte anbieten",
@@ -2410,11 +2453,11 @@
         "inviteDescription": "Es wird kein Konto automatisch erstellt — die eingeladene Person registriert sich selbst oder meldet sich an. Echter E-Mail-Versand ist noch nicht aktiviert.",
         "operations": {
           "columnHeading": "Rolle und Journal",
-          "setupNote": "Betriebsrollen sind noch nicht zugewiesen. Die Arbeitsjournal-Prüfung wird erst nach sicherer Einrichtung aktiviert.",
+          "setupNote": "Betriebsrollen sind noch nicht zugewiesen. Rolle und Arbeitsjournal-Prüfung legen Sie bei jeder Person unter „Rolle und Journal“ fest.",
           "nextActionLabels": {
             "assign_role": "Weiter: Betriebsrolle zuweisen (Einrichtung erforderlich)",
             "await_role_enablement": "Weiter: Rolle wird später aktiviert",
-            "enable_review": "Weiter: Prüfung wird später aktiviert (Einrichtung erforderlich)",
+            "enable_review": "Weiter: Arbeitsjournal-Prüfung einschalten",
             "review_entries": "Weiter: Arbeitseinträge prüfen",
             "link_worker": "Weiter: Arbeitskraft verknüpfen"
           },
@@ -2494,8 +2537,8 @@
           }
         },
         "coordinationHeading": "Rollenkoordination",
-        "coordinationBody": "Derzeit ist jede verknüpfte Person eine Arbeitskraft. Die Zuweisung von Polier-, Brigadier- oder Manager-Rollen und die Koordination von Teams ist noch nicht aktiviert.",
-        "coordinationNextAction": "Sie können unten Arbeitskräfte einladen. Die Rollenzuweisung wird später hinzugefügt.",
+        "coordinationBody": "Polier-, Brigadier- und Manager-Rollen sind noch nicht aktiviert. Teams stellen Sie auf dieser Seite zusammen.",
+        "coordinationNextAction": "Laden Sie unten Arbeitskräfte ein und weisen Sie jeder eine Betriebsrolle zu.",
         "inviteEmailLabel": "E-Mail-Adresse",
         "inviteEmailPlaceholder": "z. B. john@example.com",
         "inviteNoteLabel": "Notiz an die eingeladene Person (optional)",
@@ -3841,20 +3884,20 @@
     },
     "preparingReason": {
       "default": "Diese Rolle ist noch nicht verfügbar.",
-      "startAvailable": "Der Einrichtungspfad funktioniert bereits: ein Feld, der rechtliche Name, und Ihr Konto wird angelegt. Der vollständige Arbeitsbereich wird noch ausgebaut.",
+      "startAvailable": "Der Einrichtungspfad funktioniert bereits: ein Feld, der rechtliche Name, und Ihr Unternehmensbereich wird angelegt.",
       "customerPartial": "Der vollständige Käuferbereich ist noch nicht verfügbar. Sie können die Käuferrolle hinzufügen und eine Anfrage ausfüllen."
     },
     "worker": {
       "description": "Arbeiten als Person: Text-first-Profil, Fähigkeiten und Arbeitsjournal. Heute aktiv."
     },
     "company": {
-      "description": "Ihr Unternehmen: Team-, Projekt- und Bedarfsverwaltung. Wird später freigeschaltet."
+      "description": "Ihr Unternehmen: Team-, Projekt- und Bedarfsverwaltung. Heute aktiv."
     },
     "agency": {
-      "description": "Eine Unternehmensfunktion — Kandidaten oder Teams anbieten und Arbeitsanfragen finden. Wird später freigeschaltet."
+      "description": "Eine Unternehmensfunktion — Kandidaten oder Teams anbieten und Arbeitsanfragen finden. Heute aktiv."
     },
     "customer": {
-      "description": "Eine Aktion — Anfragen für Dienstleistungen, Fachkräfte oder Teams einreichen und verwalten. Wird später freigeschaltet."
+      "description": "Eine Aktion — Anfragen für Dienstleistungen, Fachkräfte oder Teams einreichen und verwalten. Heute aktiv."
     },
     "freelancer": {
       "description": "Freelancer: Dienstleistungen und Arbeitshistorie in einem Profil. Noch nicht verfügbar."
@@ -6953,7 +6996,7 @@
       "emptyTeam": "Dieses Projekt hat noch kein Team — starten Sie den Draft und holen Sie die ersten Leute aufs Feld.",
       "emptyTeamCta": "Draft starten",
       "positionsTitle": "Fehlende Positionen",
-      "positionsEmpty": "Der Positionsbedarf ist noch nicht verfügbar. Sobald er es ist, sehen Sie hier, welche Leute fehlen.",
+      "positionsEmpty": "Beschreiben Sie die Personen, die diesem Projekt fehlen, als Bedarf; Agenturen und Subunternehmer können darauf Angebote senden.",
       "openOps": "Management-Arena öffnen",
       "gallery": {
         "title": "Arbeitsgalerie",
@@ -9158,7 +9201,8 @@
       "photos": "Fotos",
       "documents": "Dokumente",
       "reviews": "Bewertungen"
-    }
+    },
+    "skillsEmptyCta": "Fähigkeiten hinzufügen"
   },
   "todayScreen": {
     "eyebrow": "Heute",
@@ -9667,6 +9711,15 @@
         "automatic": "automatisch",
         "other": "Kollege oder Administrator"
       }
+    },
+    "prepared": {
+      "title": "Bereit für Ihre Auswahlliste",
+      "body": "{count, plural, one {# Person passt am besten zu diesem Bedarf, und Sie haben über sie noch nicht entschieden.} other {# Personen passen am besten zu diesem Bedarf, und Sie haben über sie noch nicht entschieden.}} Speichern Sie sie in einem Schritt in Ihrer Auswahlliste.",
+      "confirm": "{count, plural, one {# in der Auswahlliste speichern} other {Alle # in der Auswahlliste speichern}}",
+      "editable": "Jede Entscheidung können Sie unten auf der Karte der Kandidatin oder des Kandidaten ändern.",
+      "done": "{count, plural, one {# Person in Ihrer Auswahlliste gespeichert.} other {# Personen in Ihrer Auswahlliste gespeichert.}}",
+      "partial": "Nicht alle wurden gespeichert: Über einige wurde inzwischen entschieden, oder sie passen nicht mehr. Die Liste unten ist aktuell.",
+      "closed": "Dieser Bedarf ist geschlossen, daher wurde niemand gespeichert."
     }
   },
   "planBoundary": {
@@ -11683,7 +11736,17 @@
     "graceNotice": "Die letzte Zahlung ist fehlgeschlagen — das Abonnement befindet sich bis zum erneuten Versuch in einer Kulanzfrist.",
     "endsOn": "Gekündigt — der Plan bleibt bis {date} aktiv und verlängert sich nicht.",
     "endsAtPeriodEnd": "Gekündigt — der Plan bleibt bis zum Ende des bezahlten Zeitraums aktiv und verlängert sich nicht.",
+    "cancelOwn": {
+      "open": "Abo {plan} kündigen",
+      "confirm": "Kündigung bestätigen",
+      "keep": "Behalten",
+      "working": "Wird gekündigt…",
+      "done": "Gekündigt. Das Abo endet mit dem bezahlten Zeitraum.",
+      "error": "Kündigung nicht möglich. Versuchen Sie es in einigen Minuten erneut.",
+      "hint": "Sie haben dieses Abo abgeschlossen. Es bleibt bis zum Ende des bezahlten Zeitraums aktiv."
+    },
     "manage": {
+      "personalOpen": "Zahlungsmethoden und Rechnungen für persönliche Käufe",
       "open": "Abonnement verwalten",
       "opening": "Wird geöffnet…",
       "error": "Das Abrechnungsportal konnte nicht geöffnet werden",
@@ -13193,6 +13256,10 @@
       "selfStart": "Eigenes Konto anlegen",
       "renewLink": "Neuen Link senden",
       "renewRequested": "Wenn diese Einladung erneuert werden kann, ist ein neuer Link an die Adresse unterwegs, an die sie gesendet wurde.",
+      "renewSignedIn": {
+        "hint": "Tippen Sie auf „Neuen Link senden“: Eine neue Einladung geht an die Adresse, an die diese gesendet wurde. Öffnen Sie sie angemeldet, um sie anzunehmen.",
+        "toNetwork": "Meine Einladungen"
+      },
       "anonExplainer": "Registrieren Sie sich oder melden Sie sich an, um diese Einladung zu beantworten. Konto, Profil und Arbeitsgeschichte bleiben Ihre: Das Annehmen stellt nur die Verbindung her, nie eine verifizierte Fähigkeit, ein Arbeitsverhältnis oder eine Zuweisung.",
       "register": "Registrieren und fortfahren",
       "signIn": "Ich habe bereits ein Konto",
@@ -13365,6 +13432,9 @@
     "contactEmailLabel": "Kontakt-E-Mail (optional)",
     "noteLabel": "Notiz (optional)",
     "removeButton": "Kunde entfernen",
+    "removeQuestion": "{name} aus Ihrer Kundenliste entfernen?",
+    "removeConfirm": "Ja, entfernen",
+    "removeCancel": "Abbrechen",
     "assignLabel": "Mit Kunde verknüpfen",
     "assignNone": "— kein Kunde —",
     "assignButton": "Verknüpfen",
@@ -13531,7 +13601,7 @@
       "empty": "Noch keine Ausbildungseinträge.",
       "notEnabled": "Derzeit nicht verfügbar.",
       "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
-      "invalid": "Ungültiger Wert.",
+      "invalid": "Geben Sie den Namen der Einrichtung ein (mindestens 2 Zeichen). Jahre müssen zwischen 1900 und 2100 liegen, und das Endjahr darf nicht vor dem Startjahr liegen. Ein gleicher Eintrag ist möglicherweise schon gespeichert.",
       "limit": "Limit erreicht.",
       "selfStated": "Von Ihnen eingetragen.",
       "institutionPlaceholder": "z. B. Hochschule, Berufsbildungszentrum",
@@ -13565,7 +13635,7 @@
       "empty": "Noch keine Erfolge.",
       "notEnabled": "Derzeit nicht verfügbar.",
       "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
-      "invalid": "Ungültiger Wert.",
+      "invalid": "Geben Sie einen Titel ein (2–160 Zeichen). Ein gleicher Eintrag ist möglicherweise schon gespeichert.",
       "limit": "Limit erreicht.",
       "selfStated": "Von Ihnen eingetragen.",
       "declaredBadge": "Selbst angegeben",
@@ -15964,6 +16034,24 @@
       "opportunitiesCounts": "Gesamt {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Noch keine als passend bewertet — warum, steht neben jeder Zeile auf der Seite der Möglichkeiten.",
       "calendarThisWeek": "Diese Woche"
+    },
+    "leave": {
+      "intro": "Aus Ihrer Nachricht habe ich einen Urlaubsantrag vorbereitet. Bitte prüfen Sie ihn unten, ändern Sie bei Bedarf etwas und senden Sie ihn ab.",
+      "title": "Urlaubsantrag, vorbereitet aus Ihrer Nachricht",
+      "understood": "Ausgefüllt nach dem, was Sie geschrieben haben. Nichts wird gesendet, bevor Sie bestätigen.",
+      "datesMissing": "Die Tage konnte ich aus Ihrer Nachricht nicht lesen. Bitte wählen Sie sie unten aus.",
+      "days": "{count, plural, one {# Kalendertag} other {# Kalendertage}}",
+      "overlap": "Für einige dieser Tage haben Sie bereits einen beantragten oder genehmigten Antrag: {dates}.",
+      "check": "Antrag prüfen",
+      "later": "Nicht jetzt",
+      "confirmTitle": "Diesen Antrag senden?",
+      "confirmLine": "{type} vom {start} bis {end}",
+      "confirmNote": "Ihre Führungskraft wird benachrichtigt und entscheidet. Bis dahin bleibt der Antrag beantragt.",
+      "send": "Antrag senden",
+      "change": "Ändern",
+      "sent": "Gesendet: {type}, {start} – {end}. Der Antrag wartet auf die Entscheidung Ihrer Führungskraft.",
+      "sentUnverified": "Der Antrag wurde gesendet, konnte aber noch nicht zurückgelesen werden. Bitte prüfen Sie ihn auf der Urlaubsseite.",
+      "open": "Urlaub & Abwesenheit öffnen"
     }
   },
   "landing": {
@@ -19348,7 +19436,9 @@
         "invitationAccepted": "Einladung angenommen. Bestätigen Sie unten die Verbindungsanfrage der Agentur mit Ihrem Unternehmen."
       },
       "education": {
-        "title": "Ausbildung und Programme"
+        "title": "Ausbildung und Programme",
+        "reviewDoor": "Prüfung der Praxiseinträge",
+        "reviewHint": "Hier zeichnen Sie die Praxiseinträge Ihrer Lernenden ab. Einträge erscheinen, sobald die Journalprüfung für die lernende Person unter „Personen“ eingeschaltet ist."
       },
       "history": {
         "title": "Datenimport und Verlauf",
@@ -20624,7 +20714,9 @@
     "stateRevoked": "Von der Prüfstelle widerrufen",
     "stateNotYetValid": "Anerkannt, noch nicht gültig",
     "validFrom": "ab {date}",
-    "validUntil": "bis {date}"
+    "validUntil": "bis {date}",
+    "seeOnCv": "In Ihrem lebendigen Lebenslauf ansehen",
+    "seeWork": "Offene Arbeit für {profession}"
   },
   "recognisedBy": {
     "title": "Von einer Einrichtung anerkannt",
@@ -20925,7 +21017,26 @@
     },
     "outside": {
       "title": "Ihre Möglichkeiten",
-      "barLabel": "Möglichkeiten nach Eignung"
+      "barLabel": "Möglichkeiten nach Eignung",
+      "namedTitle": "Jetzt für Sie offen",
+      "newMark": "Neu",
+      "matchBasis": "{matched} von {need} geforderten Fähigkeiten sind bereits in Ihrem Nachweis",
+      "strengthsTitle": "Ihre Fähigkeiten, nach denen diese Stellen fragen",
+      "cvLink": "Lebenden Lebenslauf öffnen",
+      "unlockTitle": "Nächster Schritt zu mehr Möglichkeiten",
+      "unlock": "{skill} wird in {opens, plural, one {# passenden Stelle} other {# passenden Stellen}} verlangt, steht aber noch nicht in Ihrem Nachweis.",
+      "unlockAssistNote": "Wenn Sie diese Arbeit bereits ausführen, erzählen Sie dem Assistenten davon: Er bereitet einen Journaleintrag vor, und nichts wird gespeichert, bevor Sie es bestätigen.",
+      "unlockLogWork": "Dem Assistenten von dieser Arbeit erzählen",
+      "unlockProfile": "Fähigkeit zum Profil hinzufügen",
+      "learnTitle": "Lerngruppen für Berufe, in denen diese Fähigkeit gebraucht wird",
+      "learnBasis": "Lerngruppen, die Anfragen annehmen und deren Programm auf einen Beruf vorbereitet, in dem diese Fähigkeit gebraucht wird.",
+      "learnPrepares": "Bereitet vor auf: {profession}",
+      "learnStarts": "Beginn {date}",
+      "learnAsk": "Aufnahme anfragen",
+      "learnRequested": "Ihre Anfrage wartet auf eine Entscheidung",
+      "learnAll": "{n, plural, one {Die # Gruppe in Ihrem Profil ansehen} other {Alle # Gruppen in Ihrem Profil ansehen}}",
+      "learnNone": "Auf der Plattform gibt es noch keine offene Lerngruppe, die auf einen Beruf vorbereitet, in dem diese Fähigkeit gebraucht wird. Ihr eigener Nachweis zählt trotzdem: Erzählen Sie dem Assistenten von Arbeit, bei der Sie sie einsetzen.",
+      "learnUnknown": "Die Lerngruppen konnten gerade nicht gelesen werden. Bitte versuchen Sie es später erneut."
     },
     "chain": {
       "consequence": {
@@ -20957,6 +21068,30 @@
       "partial": "Ein Teil Ihrer Daten ist vorübergehend nicht verfügbar ({count} von 4 Bereichen).",
       "totalTitle": "Ihre Daten konnten gerade nicht gelesen werden",
       "totalBody": "Ihre Einträge sind sicher – das ist vorübergehend. Versuchen Sie es gleich noch einmal."
+    },
+    "start": {
+      "title": "Hier beginnen",
+      "pickQuestion": "Welche Arbeit machen Sie?",
+      "pickHelp": "Wählen Sie Ihren Beruf. Sie sehen dann die offenen Stellen dafür, die gefragten Fähigkeiten und wo die Arbeit ist.",
+      "pickField": "Ihr Beruf",
+      "pickPlaceholder": "Beruf wählen",
+      "pickSubmit": "Meine Stellen zeigen",
+      "pickError": "Ihr Beruf konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+      "openJobs": "{n, plural, one {# offene Stelle} other {# offene Stellen}} für {profession} im Moment",
+      "noneOpen": "Für {profession} sind im Moment keine Stellen ausgeschrieben.",
+      "newThisWeek": "Neu in den letzten 7 Tagen: {n}",
+      "seeJobs": "Stellen ansehen",
+      "changeTrade": "Beruf ändern oder hinzufügen",
+      "skillsTitle": "Fähigkeiten, die diese Stellen verlangen",
+      "skillsHelp": "Tippen Sie auf eine Fähigkeit, die Sie haben, um sie Ihrem Profil hinzuzufügen. Stellen, die sie verlangen, können dann zu Ihnen passen.",
+      "skillAdd": "{skill} zu Ihrem Profil hinzufügen",
+      "skillHeld": "in Ihrem Profil",
+      "skillError": "Die Fähigkeit konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.",
+      "placesTitle": "Wo die Arbeit ist",
+      "placeJobs": "{n, plural, one {# Stelle} other {# Stellen}}",
+      "cities": "Städte: {list}",
+      "source": "Gezählt aus öffentlichen Stellenanzeigen auf LabourMarket.ai. Das ist nicht der ganze Arbeitsmarkt.",
+      "windowNote": "Fähigkeiten und Orte werden über die {window} neuesten Anzeigen gezählt."
     }
   },
   "homeTrace": {
@@ -21479,5 +21614,83 @@
     "termsLink": "Bedingungen lesen",
     "business": "Ich bin berechtigt, diese Organisation zu verpflichten, die als Unternehmen kauft, nicht als Verbraucher.",
     "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
+  },
+  "cvMarketReach": {
+    "title": "Wo Ihre Arbeit gefragt ist",
+    "summary": "{count, plural, one {# offene Stellenanzeige} other {# offene Stellenanzeigen}} für {profession} in {countries, plural, one {# Land} other {# Ländern}}.",
+    "none": "Für {profession} wird gerade nichts ausgeschrieben.",
+    "derived": "Sie haben keinen Beruf angegeben, daher wird der Beruf verwendet, den Ihre erfasste Arbeit zeigt.",
+    "countriesTitle": "Länder — die Stellen dort öffnen",
+    "ads": "{count, plural, one {# Anzeige} other {# Anzeigen}}",
+    "scopeAll": "Gezählt über alle offenen Anzeigen.",
+    "scopeWindow": "Länder und Fähigkeiten gezählt über die {window} neuesten Anzeigen.",
+    "provenTitle": "Ihre nachgewiesenen Fähigkeiten, nach denen Arbeitgeber fragen",
+    "onCvTitle": "In Ihrem Lebenslauf, noch nicht durch bestätigte Arbeit belegt",
+    "notYetTitle": "Oft gefragt, noch nicht in Ihrem Lebenslauf",
+    "askedIn": "{count, plural, one {in # Anzeige} other {in # Anzeigen}}",
+    "allJobs": "Alle Stellen: {profession}",
+    "openMap": "Marktkarte öffnen",
+    "source": "Aus öffentlichen Stellenanzeigen, die in LabourMarket.ai importiert wurden. Nicht der gesamte Arbeitsmarkt."
+  },
+  "agencyBusiness": {
+    "title": "Das Geschäft Ihrer Agentur",
+    "unknown": "Dies konnte gerade nicht gelesen werden. Bitte laden Sie die Seite neu.",
+    "next": {
+      "title": "Nächste Schritte",
+      "none": "Im Moment ist nichts von Ihnen zu tun."
+    },
+    "actions": {
+      "propose": "{worker} vorschlagen",
+      "proposeWhy": "{worker} passt zu „{need}“.",
+      "proposeConfirm": "{worker} für „{need}“ vorschlagen? Der Kunde sieht den Vorschlag und entscheidet.",
+      "proposeConfirmButton": "Vorschlag bestätigen",
+      "cancel": "Abbrechen",
+      "working": "Wird gesendet…",
+      "proposeDone": "Vorgeschlagen. Der Kunde wurde benachrichtigt.",
+      "proposeRefused": "Dieser Vorschlag ist nicht möglich: Der Bedarf, die Kundenverbindung oder die Person steht Ihnen nicht mehr zur Verfügung.",
+      "proposeRateLimited": "Zu viele Vorschläge in kurzer Zeit. Bitte versuchen Sie es später erneut.",
+      "proposeFailed": "Der Vorschlag konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+      "followUp": "Dem Kunden schreiben",
+      "followUpWhy": "Ihr Vorschlag für „{need}“ wartet seit über einer Woche auf die Antwort des Kunden.",
+      "inviteClient": "Kunden einladen",
+      "inviteClientWhy": "Ein neuer Kunde bringt neuen Bedarf, den Ihre Leute decken können.",
+      "addWorkers": "Mitarbeiter hinzufügen",
+      "addWorkersWhy": "Fügen Sie Personen zu Ihrem Pool hinzu, um sie Kunden vorschlagen zu können."
+    },
+    "fitReason": {
+      "profession": "genannter Beruf",
+      "available": "jetzt verfügbar",
+      "country": "im Land des Bedarfs"
+    },
+    "needs": {
+      "title": "Kundenbedarf, den Sie decken können",
+      "none": "Derzeit wartet kein offener Kundenbedarf auf eine Person.",
+      "noClients": "Noch kein Kunde hat einen Bedarf mit Ihnen geteilt. Laden Sie einen Kunden ein, um zu beginnen.",
+      "didNotProceed": "Der vorherige Kandidat hat nicht begonnen, daher ist der Bedarf wieder offen.",
+      "fitsLabel": "Wer zu {need} passt",
+      "noFit": "In Ihrem Pool hat noch niemand einen angegebenen Beruf, der zu diesem Bedarf passt. Öffnen Sie den Bedarf, um selbst jemanden auszuwählen.",
+      "nobodyLeft": "Alle Personen in Ihrem Pool wurden für diesen Bedarf bereits vorgeschlagen.",
+      "open": "Kundenbedarf öffnen",
+      "onMap": "Kundenbedarf auf der Karte ansehen"
+    },
+    "pipeline": {
+      "title": "Ihre Vorschläge",
+      "none": "Sie haben noch niemanden vorgeschlagen.",
+      "proposed": "Vorgeschlagen",
+      "accepted": "Vom Kunden angenommen",
+      "assigned": "Eingesetzt",
+      "declined": "Abgelehnt",
+      "didNotProceed": "Nicht begonnen",
+      "open": "Alle Vorschläge ansehen"
+    },
+    "earnings": {
+      "title": "Einnahmen",
+      "none": "Für diese Organisation ist noch keine ausgestellte Rechnung erfasst. Erfassen Sie Ihre Rechnungen, um zu sehen, was Sie verdient haben und was Kunden noch schulden.",
+      "earned": "Bezahlt:",
+      "owed": "Noch offen:",
+      "partlyPaid": "Teilweise bezahlte Rechnungen (Restbetrag nicht erfasst): {count}",
+      "source": "Aus den Rechnungen, die Sie unter Finanzen erfasst haben. Nichts wird geschätzt.",
+      "open": "Finanzen öffnen"
+    }
   }
 }

@@ -610,6 +610,7 @@ export default async function AccountPage({
       <CommunicationLocaleSection
         value={communicationLocale.kind === "ok" ? communicationLocale.value : null}
         available={communicationLocale.kind !== "unavailable"}
+        readFailed={communicationLocale.kind === "error"}
         labels={{
           title: tComm("title"),
           intro: tComm("intro"),
@@ -618,6 +619,7 @@ export default async function AccountPage({
           saved: tComm("saved"),
           error: tComm("error"),
           unavailable: tComm("unavailable"),
+          readError: tComm("readError"),
         }}
       />
 

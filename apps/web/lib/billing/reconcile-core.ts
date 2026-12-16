@@ -13,6 +13,7 @@
 
 import type { SubStatus } from "@/lib/billing/webhook-core";
 import { subscriptionBlocksCheckout } from "@/lib/billing/checkout-operations-core";
+import { isOneTimePurchaseId } from "@/lib/billing/purchase-kind-core";
 
 export interface LocalSubscriptionRecord {
   readonly id: string;
@@ -138,7 +139,9 @@ function isManualRow(s: LocalSubscriptionRecord): boolean {
     s.providerSubscriptionId === null ||
     s.providerSubscriptionId.startsWith("manual_") ||
     // A pilot pass is a one-time payment, not a provider subscription.
-    s.providerSubscriptionId.startsWith("pilotpass_")
+    s.providerSubscriptionId.startsWith("pilotpass_") ||
+    // OI-197: neither is a one-time add-on purchase.
+    isOneTimePurchaseId(s.providerSubscriptionId)
   );
 }
 

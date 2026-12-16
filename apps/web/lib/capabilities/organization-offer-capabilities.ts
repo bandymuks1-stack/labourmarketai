@@ -24,7 +24,7 @@ import { bridgeConversationActionAs, scopedCallerRefusal } from "./conversation-
  * assistant could not. These capabilities are that same live path, nothing
  * parallel:
  *
- *   open_needs.list                  → listOfferableDemand  → list_open_needs_for_offer_v2
+ *   open_needs.list                  → listOfferableDemand  → v3, then v2 or v1 when unapplied
  *   organization_offer.prepare/confirm → company.offer-organization (the ONE
  *                                      dispatcher)          → offer_team_to_demand_v1
  *   organization_offers.sent_list    → listSentOffers       → list_team_demand_offers_for_team_v1
@@ -72,6 +72,9 @@ export function projectOpenNeed(d: OfferableDemand) {
   return {
     requestId: d.requestId,
     roleOrWorkType: d.roleText,
+    opportunityType: d.opportunityType,
+    targetSupply: d.targetSupply,
+    engagementForm: d.engagementForm,
     country: d.country,
     teamSize: d.teamSize,
     start: d.startPeriod,

@@ -21,7 +21,7 @@ const BASED_ON: Record<string, string> = {
   add_offer_candidate_v1: "20261210091000_proposal_paths_refuse_withdrawn_interest_v1",
   submit_agency_candidate_offer_v1: "20261210091000_proposal_paths_refuse_withdrawn_interest_v1",
   propose_booking_request: "20261021095200_booking_propose_reachable_open_v1",
-  offer_team_to_demand_v1: "20261020010000_demand_company_one_rule_v1",
+  offer_team_to_demand_v1: "20261209150000_needs_board_type_synthetic_offer_guard_v1",
   name_team_demand_offer_unit_v1: "20261209230000_company_offer_to_work_v1",
 };
 
@@ -64,7 +64,7 @@ describe("OI-198 — a worker forbids an agency to propose them", () => {
   });
 
   it("a brigade member can forbid the brigade owner's agency before any proposal of their own", () => {
-    const list = body(UP, "list_my_agency_proposal_choices_v1");
+    const list = body(UP, "my_known_agencies_v1");
     const crew = list.slice(list.indexOf("-- The agencies of the owner of a brigade"));
     expect(crew).toMatch(/ec\.profile_id = auth\.uid\(\)/);
     expect(crew).toMatch(/ec\.relationship_slug = 'employee'\s+and ec\.status = 'active'/);
@@ -72,8 +72,17 @@ describe("OI-198 — a worker forbids an agency to propose them", () => {
     expect(crew).toMatch(/c\.profile_id = g\.owner_profile_id/);
     expect(crew).toMatch(/a\.owner_profile_id = g\.owner_profile_id/);
     expect(crew).toMatch(/public\.company_acts_as_agency\(c\.id\)/);
-    // The setter admits exactly what the list shows.
-    expect(body(UP, "set_my_agency_proposal_choice_v1")).toMatch(/from public\.list_my_agency_proposal_choices_v1\(\) l/);
+    // The setter and the list use the same WHOLE set; no page limit on either.
+    const setter = body(UP, "set_my_agency_proposal_choice_v1");
+    expect(setter).toMatch(/from public\.my_known_agencies_v1\(\) k/);
+    expect(setter).not.toMatch(/list_my_agency_proposal_choices_v1/);
+    expect(list).not.toMatch(/\blimit\b/);
+    expect(body(UP, "list_my_agency_proposal_choices_v1")).toMatch(/from public\.my_known_agencies_v1\(\) kn/);
+    expect(body(UP, "list_my_agency_proposal_choices_v1")).not.toMatch(/limit (?!1\))\d/);
+    expect(UP).toMatch(/revoke all on function public\.my_known_agencies_v1\(\) from public, anon, authenticated/);
+    expect(DOWN.indexOf("lock table public.worker_agency_proposal_blocks in access exclusive mode")).toBeLessThan(DOWN.indexOf("and exists (select 1 from public.worker_agency_proposal_blocks)"));
+    // Down: not while the partner functions that ask worker_forbids_agency_v1 are installed.
+    expect(DOWN).toMatch(/to_regclass\('public\.agency_partnerships'\) is not null/);
   });
 
   it("no existing proposal, offer or booking is changed, and lifting keeps the row", () => {
@@ -150,6 +159,18 @@ describe("OI-198 — a worker forbids an agency to propose them", () => {
 
   it("every re-based function is refused unless it is its reviewed revision", () => {
     const guard = UP.slice(UP.indexOf("do $guard$"), UP.indexOf("end $guard$"));
-    for (const fn of Object.keys(BASED_ON)) expect(guard).toMatch(new RegExp(`public\\.${fn}\\([^']*', '[0-9a-f]{32}'`));
+    for (const fn of Object.keys(BASED_ON)) expect(guard).toMatch(new RegExp(`public\\.${fn}\\([^']*', array\\['[0-9a-f]{32}'`));
+    // The production text of propose_booking_request is its replay without comments: both are named.
+    expect(guard).toContain("'823acc903d854871e5c933a546cbcf8f'");
+  });
+});
+
+describe("CI runs the behaviour proof", () => {
+  it("from the booking entry script the workflow already calls", () => {
+    const entry = "supabase/tests/20261114100000_booking_refuses_closed_need_race.sh";
+    expect(read(join(ROOT, ".github/workflows/signup-isolated.yml"))).toContain(`run: bash ${entry}`);
+    expect(read(join(ROOT, entry))).toContain(
+      '\npsql_q < "$HERE/20261210110000_worker_forbids_agency_proposals_regression.sql"\n',
+    );
   });
 });

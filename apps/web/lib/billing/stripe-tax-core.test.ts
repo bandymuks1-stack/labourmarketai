@@ -140,7 +140,13 @@ describe("Checkout tax — the current paid plans carry it, the ended pilot pass
   });
   it("the one-time pilot-pass Checkout is gone (retired, FN-7.6): the subscription Checkout is the only one", () => {
     expect(adapter).not.toContain("createOneTimeCheckoutSession");
-    expect(adapter.match(/checkout\.sessions\.create\(/g)?.length).toBe(1);
+    // OI-197 (owner 2026-12-09): a second create, for a catalogue one-time
+    // PERSON add-on only (mode payment, same automatic tax, billing address required).
+    expect(adapter.match(/checkout\.sessions\.create\(/g)?.length).toBe(2);
+    const start = adapter.indexOf('if (input.mode === "payment")');
+    const once = adapter.slice(start, adapter.indexOf("checkout.sessions.create(", start) + 1500);
+    expect(once).toContain("automatic_tax: { enabled: true }");
+    expect(once).toContain('billing_address_collection: "required"');
   });
 });
 

@@ -31,7 +31,7 @@
 --        propose_booking_request           (20261021095200): the caller owns
 --          the forbidden agency, whatever organization the need carries (or
 --          none), or a need of that agency's own organization.
---        offer_team_to_demand_v1           (20261020010000): a brigade with a
+--        offer_team_to_demand_v1           (20261209150000): a brigade with a
 --          member who forbade an agency of the brigade's owner.
 --        name_team_demand_offer_unit_v1    (20261209230000): a crew with a
 --          member who forbade the offering company, or another agency of the
@@ -50,24 +50,27 @@
 
 begin;
 
--- APPLY AFTER 20261210091000: the two functions below are its bodies plus one (the other three
+-- APPLY AFTER 20261209150000 and 20261210091000: the two functions below are its bodies plus one (the other three
 -- are the revisions named above)
 -- refusal. Any other body aborts here (its own result hashes), so nothing that
--- migration added can be lost.
+-- migration added can be lost. propose_booking_request has two reviewed inputs
+-- of the SAME code: the replay of 20261021095200 and production's stored text
+-- (823acc90..., read 2026-12-16), which is that text without its comments and
+-- blank lines.
 do $guard$
 declare
   r record;
 begin
   for r in select * from (values
-      ('public.add_offer_candidate_v1(uuid,uuid)', '7f9f84251633200381e0f4b7b04102c8'),
-      ('public.submit_agency_candidate_offer_v1(uuid,uuid,text)', '9bb927594e991e10cb91a04fc594060a'),
-      ('public.propose_booking_request(uuid,uuid,text,text,text,text,text)', 'cfcf1dcdc51d4d38d7544a5a5ff5c729'),
-      ('public.offer_team_to_demand_v1(uuid,uuid,text)', 'aea1737fa9e13d6b84e9fd036c3fb336'),
-      ('public.name_team_demand_offer_unit_v1(uuid,uuid)', '5118816b0047082487db32f23ddf7ea4')
+      ('public.add_offer_candidate_v1(uuid,uuid)', array['7f9f84251633200381e0f4b7b04102c8']),
+      ('public.submit_agency_candidate_offer_v1(uuid,uuid,text)', array['9bb927594e991e10cb91a04fc594060a']),
+      ('public.propose_booking_request(uuid,uuid,text,text,text,text,text)', array['cfcf1dcdc51d4d38d7544a5a5ff5c729', '823acc903d854871e5c933a546cbcf8f']),
+      ('public.offer_team_to_demand_v1(uuid,uuid,text)', array['39a2d127d9f27b8f3aa3637f2347a979']),
+      ('public.name_team_demand_offer_unit_v1(uuid,uuid)', array['5118816b0047082487db32f23ddf7ea4'])
     ) v(sig, reviewed)
   loop
-    if md5(pg_get_functiondef(r.sig::regprocedure)) is distinct from r.reviewed then
-      raise exception 'apply 20261210091000_proposal_paths_refuse_withdrawn_interest_v1 first, or re-review: % is not its reviewed revision', r.sig;
+    if not (md5(pg_get_functiondef(r.sig::regprocedure)) = any (r.reviewed)) then
+      raise exception 'apply 20261209150000 and 20261210091000 first, or re-review: % is not its reviewed revision', r.sig;
     end if;
   end loop;
 end $guard$;
@@ -163,26 +166,17 @@ revoke all on function public.crew_member_forbids_agency_v1(uuid, uuid) from pub
 revoke all on function public.crew_member_forbids_agency_v1(uuid, uuid) from anon;
 revoke all on function public.crew_member_forbids_agency_v1(uuid, uuid) from authenticated;
 
--- ── the worker: my agencies and my setting for each ─────────────────────
-create or replace function public.list_my_agency_proposal_choices_v1()
-returns table (
-  agency_company_id uuid,
-  agency_name       text,
-  on_roster         boolean,
-  forbidden         boolean,
-  forbidden_since   timestamptz,
-  lifted_at         timestamptz
-)
-language plpgsql
+-- ── the agencies that are mine to decide about ───────────────────────────
+-- Every agency that has me on its roster, proposed me, can put my brigade forward, or that I already
+-- answered. WHOLE, and so is the list below: an agency beyond any page must be reachable on the
+-- screen, in the data export and by the setter alike. Internal: not callable by signed-in users.
+create or replace function public.my_known_agencies_v1()
+returns table (agency_company_id uuid, on_roster boolean)
+language sql
 stable
 security definer
 set search_path = public
 as $$
-begin
-  if auth.uid() is null then
-    raise exception 'Not authenticated' using errcode = '42501';
-  end if;
-  return query
   with me as (
     select w.id as wid from public.workers w where w.profile_id = auth.uid()
   ), roster as (
@@ -222,14 +216,43 @@ begin
     union
     select b.agency_company_id from public.worker_agency_proposal_blocks b join me on me.wid = b.worker_id
   )
+  select kn.cid, exists (select 1 from roster r where r.cid = kn.cid)
+    from known kn
+   where kn.cid is not null;
+$$;
+revoke all on function public.my_known_agencies_v1() from public, anon, authenticated;
+
+-- ── the worker: my agencies and my setting for each ─────────────────────
+create or replace function public.list_my_agency_proposal_choices_v1()
+returns table (
+  agency_company_id uuid,
+  agency_name       text,
+  on_roster         boolean,
+  forbidden         boolean,
+  forbidden_since   timestamptz,
+  lifted_at         timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  return query
+  with me as (
+    select w.id as wid from public.workers w where w.profile_id = auth.uid()
+  )
   select co.id,
          coalesce(nullif(btrim(co.display_name), ''), nullif(btrim(co.legal_name), ''), '-'),
-         exists (select 1 from roster r where r.cid = co.id),
+         kn.on_roster,
          (lb.bid is not null and lb.lifted is null),
          lb.since,
          lb.lifted
-    from known kn
-    join public.companies co on co.id = kn.cid
+    from public.my_known_agencies_v1() kn
+    join public.companies co on co.id = kn.agency_company_id
     left join lateral (
       select b.id as bid, b.created_at as since, b.lifted_at as lifted
         from public.worker_agency_proposal_blocks b
@@ -237,8 +260,7 @@ begin
        where b.agency_company_id = co.id
        order by (b.lifted_at is null) desc, b.created_at desc
        limit 1) lb on true
-   order by 2, 1
-   limit 200;
+   order by 2, 1;
 end;
 $$;
 
@@ -284,8 +306,9 @@ begin
   if public.worker_forbids_agency_v1(p_agency_company_id, v_worker) then
     return 'forbidden';
   end if;
-  if not exists (select 1 from public.list_my_agency_proposal_choices_v1() l
-                  where l.agency_company_id = p_agency_company_id) then
+  -- The whole set, never a page of it.
+  if not exists (select 1 from public.my_known_agencies_v1() k
+                  where k.agency_company_id = p_agency_company_id) then
     raise exception 'agency_not_yours' using errcode = '22023';
   end if;
   insert into public.worker_agency_proposal_blocks (worker_id, agency_company_id)
@@ -662,6 +685,7 @@ declare
   v_id      uuid;
   v_existing uuid;
   v_kind    text;
+  v_synthetic_offerer boolean;
 begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
@@ -673,13 +697,23 @@ begin
   if not coalesce((
        exists (select 1 from public.organizations o
                 where o.id = p_team_org_id
-                  and o.organization_type in ('team', 'company', 'agency'))
+                  and o.organization_type in ('team', 'company', 'agency', 'other'))
        and (public.manages_organization(p_team_org_id)
             or exists (select 1 from public.organizations o
                         where o.id = p_team_org_id and o.owner_profile_id = uid))
      ), false) then
     raise exception 'Not authorized to offer this team' using errcode = '42501';
   end if;
+
+  -- QA WRITE SAFETY (20261209150000): a synthetic offerer - a QA identity,
+  -- or an organization whose own name carries a fixture label - may offer
+  -- only on a synthetic need (demand_is_synthetic_fixture_v1). It gets the
+  -- same single refusal word as any other need it may not offer on. A real
+  -- organization offering as a real person is unchanged.
+  v_synthetic_offerer := public.is_synthetic_viewer_v1()
+    or exists (select 1 from public.organizations o
+                where o.id = p_team_org_id
+                  and public.is_synthetic_fixture_label_v1(o.display_name, o.legal_name));
 
   if not exists (
     select 1
@@ -693,6 +727,8 @@ begin
        and cr.profile_id <> uid
        and not coalesce(public.has_org_demand_access(cr.organization_id), false)
        and cr.organization_id is distinct from p_team_org_id
+       and (not v_synthetic_offerer
+            or public.demand_is_synthetic_fixture_v1(cr.organization_id, cr.profile_id))
   ) then
     raise exception 'demand_not_offerable' using errcode = '22023';
   end if;
