@@ -75,8 +75,9 @@ The database comes first. Without the first four rows the app falls back to the
 Start in this order, from the repository root:
 
 1. `pnpm supabase start`, then `pnpm supabase status`: the address must be
-   `http://127.0.0.1:54321`. The launcher refuses every other address, also another
-   local port. If an older local stack holds that port, stop it first
+   `http://127.0.0.1:54321`. The launcher refuses every other address except
+   `http://localhost:54321`, also another local port. Leave the `E2E_SUPABASE_*`
+   variables unset: they would be read before `supabase status`. If an older local stack holds that port, stop it first
    (`supabase stop` keeps its data) instead of running the pilot in it.
    Then price START: a database built from migrations alone has no figure for it
    (the first one was set by hand in production), and Checkout answers
@@ -168,7 +169,7 @@ the address the app was opened at.
 | 7 | The owner of another organization | sees none of this plan and cannot change it |
 | 8 | A worker of the pilot organization (an engagement, no management role) | sees no plan and no billing controls |
 | 9 | A manager without the billing right | may see the plan, cannot change it |
-| 10 | The same signed, already processed `customer.subscription.updated` event sent again, from the pilot's terminal window: `pnpm -C apps/web exec tsx scripts/stripe-test-replay.ts <evt_…>` | it prints HTTP 200 and `duplicate: true`; one event row; the plan is unchanged |
+| 10 | The same signed, already processed `customer.subscription.updated` event sent again while the app runs, from a **second** terminal window in which the owner sets only `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (close it afterwards): `pnpm -C apps/web exec tsx scripts/stripe-test-replay.ts <evt_…>` | it prints HTTP 200 and `duplicate: true`; one event row; the plan is unchanged |
 | 11 | Refund and credit note in the Dashboard, while PREMIUM is active | both recorded; the plan does not change by itself |
 | 12 | On the **second** organization (add its id to `BILLING_PILOT_ORGANIZATION_IDS`, restart): orders START, then cancels in the Customer Portal | Stripe shows "cancels at period end"; rights last to that day, then end ("pending" until that day) |
 

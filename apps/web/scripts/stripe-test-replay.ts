@@ -7,7 +7,7 @@
  * `stripe events resend` is made for registered endpoints; the pilot has only a
  * `stripe listen` forwarder, whose answer to a resend is not shown. This prints
  * the route's own answer. It reads STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET
- * from the pilot's terminal window, takes TEST keys only, posts to 127.0.0.1
+ * from the terminal window it runs in, takes TEST keys only, posts to 127.0.0.1
  * only and prints neither value.
  */
 import Stripe from "stripe";
@@ -28,6 +28,8 @@ async function main(): Promise<void> {
   const payload = JSON.stringify(event);
   const res = await fetch(TARGET, {
     method: "POST",
+    // The signed event stays on this machine, whatever the app answers.
+    redirect: "error",
     headers: {
       "content-type": "application/json",
       "stripe-signature": stripe.webhooks.generateTestHeaderString({ payload, secret }),
