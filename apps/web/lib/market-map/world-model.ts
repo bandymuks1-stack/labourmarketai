@@ -271,6 +271,14 @@ export interface WorldObject {
   readonly weight: number;
 }
 
+/**
+ * The project a map member opens, or null. Project members carry `project:<uuid>`
+ * (world-read.ts); a need or a people bucket is never mistaken for a project.
+ */
+export function projectIdOfMember(memberId: string): string | null {
+  return /^project:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(memberId)?.[1] ?? null;
+}
+
 export interface WorldClusterMember {
   readonly id: string;
   readonly label: string;

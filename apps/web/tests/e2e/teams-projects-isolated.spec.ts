@@ -14,6 +14,7 @@ import {
   setUpCompany,
   signUp,
   sql,
+  sqlExec,
   stackMailLink,
   userId,
   onboardInvited,
@@ -465,6 +466,31 @@ test("T-6/T-7. the company assigns the team to a project; the project page names
   await expect(co.locator("#project-teams")).toBeAttached({ timeout: 30_000 });
 });
 
+test("T-7b. the project opens from the map, and coming back keeps the projects layer", async () => {
+  expect(s.projectId, "T-6 created the project").toBeTruthy();
+  const co = as(CO);
+  // The project form asks no place; a placed project is this walk's own fixture.
+  sqlExec(`update public.projects set country = 'LT', city = 'Vilnius' where id = ${lit(s.projectId)}`);
+
+  for (const width of [375, 1280]) {
+    await co.setViewportSize({ width, height: 812 });
+    await co.goto(`${BASE}/en/dashboard/market-map`);
+    const world = co.getByTestId("market-map-world");
+    await world.getByTestId("world-layer-projects").click();
+    const link = world.getByTestId("world-project-link").filter({ hasText: PROJECT });
+    await expect(link, "the project is listed at its place, without touching a marker").toBeVisible({ timeout: 30_000 });
+    expect((await link.boundingBox())!.height, "a finger can hit it").toBeGreaterThanOrEqual(44);
+    await link.click();
+    await co.waitForURL((url) => url.pathname === `/en/dashboard/projects/${s.projectId}`, { timeout: 30_000 });
+    await expect(co.getByTestId("project-stadium")).toBeVisible({ timeout: 30_000 });
+    await co.goBack();
+    await expect(co.getByTestId("world-layer-projects"), "the same layer is open again").toHaveAttribute("aria-pressed", "true", {
+      timeout: 30_000,
+    });
+    await expect(co.getByTestId("world-project-link").filter({ hasText: PROJECT })).toBeVisible({ timeout: 30_000 });
+  }
+});
+
 // ── T-8 ─────────────────────────────────────────────────────────────────────
 
 test("T-8. the organization's CV lists its project, and the project leads back to the organization", async () => {
@@ -576,6 +602,11 @@ test("T-14. another organization sees neither the team, its people nor the proje
   });
   const page = (await out.getByRole("main").textContent()) ?? "";
   for (const secret of [TEAM, W1_NAME, PROJECT]) expect(page).not.toContain(secret);
+
+  await out.goto(`${BASE}/en/dashboard/market-map?layer=projects`);
+  await expect(out.getByTestId("world-layer-projects")).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+  await expect(out.getByTestId("world-layer-state"), "a stranger's map has no such project").toBeVisible({ timeout: 30_000 });
+  await expect(out.getByTestId("world-project-link")).toHaveCount(0);
 
   // The same answer from the database itself, as the outsider's own session.
   expect(await readAs(OUT, `organizations?id=eq.${s.teamId}&select=id`), "team row").toEqual([]);

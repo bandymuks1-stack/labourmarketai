@@ -4,6 +4,8 @@ import { PlacePrecision } from "@/components/app/work-world/primitives";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { Link } from "@/lib/i18n/navigation";
+
 import { MarketMap, type MarketMapViewport } from "./market-map";
 import type {
   MarketAnchor,
@@ -22,6 +24,7 @@ import {
   WORLD_LAYERS,
   WORLD_LAYER_TO_MAP_LAYER,
   WORLD_ROW_LIMIT,
+  projectIdOfMember,
   type WorldCluster,
   type WorldLayer,
   type WorldViewResult,
@@ -196,9 +199,23 @@ export function WorldDiscovery({
     [layer, isStatic, refresh],
   );
 
+  // THE CHOSEN LAYER LIVES IN THE ADDRESS, so coming back from an opened project
+  // (or reloading) returns to the same layer instead of the first one.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("layer");
+    const offered = [...WORLD_LAYERS, ...STATIC_LAYER_ORDER.filter((k) => staticLayers?.[k])];
+    const next = offered.find((l) => l === asked);
+    if (next) setLayerKey(next);
+    // Read once, when the map opens; after that the pills own the layer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const chooseLayer = (next: LayerKey) => {
     if (next === layerKey) return;
     setLayerKey(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("layer", next);
+    window.history.replaceState(window.history.state, "", url);
     setSelectedKey(null);
     if (!(STATIC_LAYER_ORDER as readonly string[]).includes(next)) refresh(next as WorldLayer);
   };
@@ -427,11 +444,28 @@ export function WorldDiscovery({
                       ) : null}
                     </span>
                   </div>
-                  {selected && c.members.length > 0 ? (
+                  {(selected || layerKey === "projects") && c.members.length > 0 ? (
                     <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-text-secondary">
-                      {c.members.map((m) => (
-                        <li key={m.id}>{m.label}</li>
-                      ))}
+                      {c.members.map((m) => {
+                        // A project opens from its place; access is decided by the
+                        // project page itself, exactly as from the project list.
+                        const projectId = projectIdOfMember(m.id);
+                        return (
+                          <li key={m.id}>
+                            {projectId ? (
+                              <Link
+                                href={`/dashboard/projects/${projectId}`}
+                                data-testid="world-project-link"
+                                className="inline-flex min-h-11 items-center font-medium text-brand-blue underline-offset-4 hover:underline"
+                              >
+                                {m.label}
+                              </Link>
+                            ) : (
+                              m.label
+                            )}
+                          </li>
+                        );
+                      })}
                       {c.moreMembers > 0 ? <li>{t("list.more", { count: c.moreMembers })}</li> : null}
                     </ul>
                   ) : null}
