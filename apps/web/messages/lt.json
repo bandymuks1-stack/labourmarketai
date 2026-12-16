@@ -5360,7 +5360,7 @@
         "line1": "Štai kaip atrodo",
         "line2": "galimybių srautas."
       },
-      "subcopy": "Nurodykite, ko reikia kiekvienam projektui, ir matykite paaiškinamą atitikimo kryptį iš laisvų darbuotojų ir agentūrų — per valandas, ne savaites.",
+      "subcopy": "Nurodykite, ko reikia kiekvienam projektui. Matysite, kurie laisvi darbuotojai gali tikti, ir agentūrų jums pasiūlytus kandidatus.",
       "bullets": [
         "Projektas + vieta — tiksliai apibrėžkite poreikį.",
         "Žmonių skaičius — kiek kiekvienos pareigybės reikia.",
@@ -5378,7 +5378,7 @@
         },
         {
           "title": "Palyginkite kandidatus",
-          "desc": "Prie kiekvieno pasiūlymo matysite, kuo darbuotojas ar agentūra atitinka jūsų užklausą. Su kuo susisiekti, sprendžiate jūs."
+          "desc": "Matysite, kiek reikalingų įgūdžių turi kiekvienas darbuotojas ir kiek jų patvirtinta. Su kuo susisiekti, sprendžiate jūs."
         },
         {
           "title": "Susisiekite su kandidatais",
@@ -5396,7 +5396,7 @@
       "items": [
         {
           "q": "Kaip sužinoti, ar kandidatas tinka darbui?",
-          "a": "Matysite, kurie įgūdžiai atitinka jūsų užklausą ir kas patvirtinta. Atitiktis vertinama kiekvienam darbui atskirai."
+          "a": "Matysite, kiek jūsų nurodytų įgūdžių kandidatas turi ir kiek jų patvirtinta. Atitiktis vertinama kiekvienam darbui atskirai."
         },
         {
           "q": "Kiek kainuoja įmonei?",
@@ -5404,11 +5404,11 @@
         },
         {
           "q": "Ar galima ieškoti pagal darbo vietą?",
-          "a": "Taip. Galite rinktis šalį ir regioną. Taip pat atsižvelgiama į darbuotojo buvimo vietą ir pasirengimą persikelti."
+          "a": "Taip. Kandidatus galite atrinkti pagal šalį, įgūdžius ir užimtumą."
         },
         {
           "q": "Kaip parodoma darbuotojo patirtis?",
-          "a": "Matysite darbuotojo įgūdžius, darbo istoriją ir tai, kokia patirtis svarbi jūsų siūlomam darbui."
+          "a": "Matysite, kiek reikalingų įgūdžių darbuotojas turi ir kiek jų patvirtinta. Darbo istorija rodoma tik tada, kai turite teisę ją matyti."
         }
       ]
     },
