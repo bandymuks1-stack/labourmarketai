@@ -500,6 +500,19 @@ export type BookingNotificationEventType = Extract<
   "booking_proposed" | "booking_accepted" | "booking_declined" | "booking_withdrawn"
 >;
 
+/** Only the notification service can resolve a worker withheld from the proposer. */
+async function maskedBookingRecipient(
+  admin: AdminClient, facts: BookingNotificationFacts, eventType: BookingNotificationEventType,
+): Promise<string | null> {
+  if (!facts.ownerProfileId) return null;
+  const { data, error } = await (admin as unknown as {
+    rpc: (fn: string, args: Record<string, string>) => Promise<{ data: unknown; error: unknown }>;
+  }).rpc("agency_booking_notification_recipient_v1", {
+    p_booking_id: facts.bookingId, p_owner_id: facts.ownerProfileId, p_event: eventType,
+  });
+  return !error && typeof data === "string" ? data : null;
+}
+
 /** Booking lifecycle events, from the facts the write path resolved. */
 export async function emitBookingNotification(
   facts: BookingNotificationFacts,
@@ -515,7 +528,7 @@ export async function emitBookingNotification(
     if (eventType === "booking_proposed" || eventType === "booking_withdrawn") {
       const worker = facts.workerId
         ? await workerProfileId(admin, facts.workerId)
-        : null;
+        : await maskedBookingRecipient(admin, facts, eventType);
       if (!worker) return undeliveredResult(eventType, "recipient_unresolved");
       return resultFromOutcome(
         await deliver(admin, {

@@ -23,7 +23,8 @@ import { deriveCandidatePipelineStage } from "@/lib/pipeline/candidate-pipeline"
 
 export interface NeedProgressFact {
   readonly requestId: string;
-  readonly workerId: string;
+  readonly workerId: string | null;
+  readonly bookingId?: string;
   readonly shortlistStatus: string | null;
   readonly bookingStatus: string | null;
 }
@@ -48,8 +49,9 @@ export function summarizeNeedProgress(
   // booking row of the same pair arrive separately.
   const pairs = new Map<string, { requestId: string; shortlist: string | null; booking: string | null }>();
   for (const f of facts) {
-    if (!f.requestId || !f.workerId) continue;
-    const key = `${f.requestId}:${f.workerId}`;
+    if (!f.requestId || (!f.workerId && !f.bookingId)) continue;
+    // Anonymous booking activity must never change a known person’s shortlist stage.
+    const key = f.workerId ? `${f.requestId}:worker:${f.workerId}` : `${f.requestId}:booking:${f.bookingId}`;
     const pair = pairs.get(key) ?? { requestId: f.requestId, shortlist: null, booking: null };
     if (f.shortlistStatus) pair.shortlist = f.shortlistStatus;
     if (f.bookingStatus) pair.booking = f.bookingStatus;

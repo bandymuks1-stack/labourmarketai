@@ -31,8 +31,19 @@ create table public.company_worker_engagements (
 -- replaces with one condition changed: only the columns those bodies touch.
 alter table public.company_worker_engagements add column ended_at timestamptz;
 alter table public.booking_requests add column start_date date, add column expected_end_date date;
+alter table public.booking_requests
+  add column owner_id uuid default auth.uid(),
+  add column organization_id uuid,
+  add column location_country char(2),
+  add column role_text text, add column note text, add column readiness_snapshot jsonb,
+  add column created_at timestamptz default now(), add column updated_at timestamptz default now(),
+  add column response_deadline_date date;
+create table public.company_memberships (profile_id uuid, organization_id uuid, status text, role text);
+alter table public.booking_requests enable row level security;
+grant select on public.booking_requests, public.workers to authenticated;
 create table public.booking_request_events (booking_request_id uuid, event_type text, created_at timestamptz default now());
 create table public.demand_shortlist (request_id uuid, worker_id uuid, owner_id uuid, status text);
+alter table public.booking_request_events add column actor_id uuid;
 create table public.conversations (id uuid primary key, source_type text, source_id uuid);
 create table public.conversation_participants (conversation_id uuid, profile_id uuid);
 create table public.organizations (id uuid primary key, legacy_company_id uuid);

@@ -74,11 +74,13 @@
 -- nullable columns, and its signed-in read grant narrows to the columns any reader uses (§3b).
 -- Replaced here are only this PR's own, unapplied objects from 20261210120000:
 -- respond_agency_candidate_offer_v2, and agency_placement_terms_select (the partner may read the
--- lead's term its forwarded candidate was accepted under). No row is written by the migration itself.
+-- lead's term its forwarded candidate was accepted under). Existing linked bookings are marked as agency-origin.
 -- No money moves.
 --
 -- @plan-cache-proof: n/a — the indexes are uniqueness rules (one open partnership per pair, one active pass per need and partnership) and lookups by their own foreign keys; no existing RPC filters by them
 -- ============================================================================
+
+begin;
 
 do $$
 begin
@@ -329,6 +331,119 @@ grant execute on function public.offer_identity_withheld_v1(uuid) to authenticat
 -- The server tells the proposer of the client's answer (emitCandidateOfferAnsweredNotification):
 -- these columns, for the service role only. It had no read of this table at all.
 grant select (id, created_by, decided_by, decided_at) on public.agency_candidate_offers to service_role;
+
+-- Keep the origin with the booking: erasing an agency, connection or offer may
+-- delete the source row while the booking still belongs to the employer and worker.
+alter table public.booking_requests add column agency_origin boolean not null default false;
+
+create function public.stamp_agency_booking_origin_v1() returns trigger
+language plpgsql set search_path = ''
+as $stamp$
+begin
+  update public.booking_requests set agency_origin = true
+   where id = new.booking_id and not agency_origin;
+  return new;
+end;
+$stamp$;
+revoke all on function public.stamp_agency_booking_origin_v1() from public, anon, authenticated;
+create trigger stamp_agency_booking_origin
+  after insert or update of booking_id on public.agency_candidate_offers
+  for each row when (new.booking_id is not null)
+  execute function public.stamp_agency_booking_origin_v1();
+
+update public.booking_requests b set agency_origin = true
+ where exists (select 1 from public.agency_candidate_offers o where o.booking_id = b.id);
+
+-- The worker and admin keep the original participant access. The existing
+-- permissive policy still decides who may read direct and accepted bookings.
+create policy booking_agency_identity_select on public.booking_requests as restrictive
+  for select to authenticated using (
+    not agency_origin or status = 'accepted' or (select public.is_admin())
+    or exists (select 1 from public.workers w
+                where w.id = booking_requests.worker_id and w.profile_id = (select auth.uid()))
+  );
+
+-- Only approved employer-side booking terms. Mirror the current employer
+-- authority (20261121100200), including membership termination.
+create function public.employer_booking_cards_v1(p_booking_id uuid)
+returns table (id uuid, owner_id uuid, request_id uuid, status text, start_date date,
+               expected_end_date date, location_country char(2), role_text text, created_at timestamptz,
+               updated_at timestamptz, response_deadline_date date)
+language sql stable security definer set search_path = ''
+as $cards$
+  select b.id, b.owner_id, b.request_id, b.status, b.start_date, b.expected_end_date,
+         b.location_country, b.role_text, b.created_at, b.updated_at, b.response_deadline_date
+    from public.booking_requests b
+   where b.agency_origin and b.status <> 'accepted'
+     and (p_booking_id is null or b.id = p_booking_id)
+     and ((b.owner_id = (select auth.uid()) and b.organization_id is null)
+          or public.has_org_demand_access(b.organization_id));
+$cards$;
+revoke all on function public.employer_booking_cards_v1(uuid) from public;
+revoke all on function public.employer_booking_cards_v1(uuid) from anon;
+grant execute on function public.employer_booking_cards_v1(uuid) to authenticated;
+
+-- One snapshot for the register and the proposal budget. Worker/admin raw
+-- rows win, including when the same person also acts for the employer.
+create view public.booking_register_v1 with (security_invoker = true) as
+select b.id, b.owner_id, b.request_id, b.worker_id, b.status, b.start_date,
+       b.expected_end_date, b.location_country, b.role_text, b.note, b.readiness_snapshot,
+       b.created_at, b.updated_at, b.response_deadline_date
+  from public.booking_requests b
+union all
+select c.id, c.owner_id, c.request_id, null::uuid, c.status, c.start_date,
+       c.expected_end_date, c.location_country, c.role_text, null::text, null::jsonb,
+       c.created_at, c.updated_at, c.response_deadline_date
+  from public.employer_booking_cards_v1(null) c
+ where not exists (select 1 from public.booking_requests b where b.id = c.id);
+revoke all on public.booking_register_v1 from public, anon, authenticated;
+grant select on public.booking_register_v1 to authenticated;
+
+-- Confirmation state for all of the caller's proposals on this need. The
+-- caller receives one digest regardless of the PostgREST result-row cap.
+create function public.booking_need_fingerprint_v1(p_request_id uuid)
+returns text language sql stable security invoker set search_path = ''
+as $fingerprint$
+  select encode(sha256(convert_to(coalesce(string_agg(
+    b.id::text || '/' || b.status || '/' || extract(epoch from b.updated_at)::text,
+    ',' order by b.id), ''), 'UTF8')), 'hex')
+    from public.booking_register_v1 b
+   where b.request_id = p_request_id and b.owner_id = (select auth.uid());
+$fingerprint$;
+revoke all on function public.booking_need_fingerprint_v1(uuid) from public, anon;
+grant execute on function public.booking_need_fingerprint_v1(uuid) to authenticated;
+
+-- The history records the event and whether the reader acted. Worker and
+-- other actor identifiers are excluded from masked events on the wire.
+create function public.masked_booking_events_v1(p_booking_ids uuid[])
+returns table(booking_request_id uuid, event_type text, created_at timestamptz, reader_acted boolean)
+language sql stable security definer set search_path = ''
+as $events$
+  select e.booking_request_id, e.event_type, e.created_at, e.actor_id = (select auth.uid())
+    from public.booking_request_events e join public.booking_requests b on b.id = e.booking_request_id
+   where b.id = any(p_booking_ids[1:200]) and b.agency_origin and b.status <> 'accepted'
+     and b.owner_id = (select auth.uid())
+     and (b.organization_id is null or public.has_org_demand_access(b.organization_id) or public.is_admin())
+   order by e.created_at, e.booking_request_id;
+$events$;
+revoke all on function public.masked_booking_events_v1(uuid[]) from public, anon;
+grant execute on function public.masked_booking_events_v1(uuid[]) to authenticated;
+
+-- Resolve the masked worker for the notification service only, after the
+-- authorized domain write. Return one recipient for the exact owner/event.
+create function public.agency_booking_notification_recipient_v1(
+  p_booking_id uuid, p_owner_id uuid, p_event text
+) returns uuid language sql stable security definer set search_path = ''
+as $recipient$
+  select w.profile_id from public.booking_requests b
+    join public.workers w on w.id = b.worker_id
+   where b.id = p_booking_id and b.owner_id = p_owner_id and b.agency_origin
+     and ((b.status = 'proposed' and p_event = 'booking_proposed')
+       or (b.status = 'withdrawn' and p_event = 'booking_withdrawn'));
+$recipient$;
+revoke all on function public.agency_booking_notification_recipient_v1(uuid,uuid,text) from public;
+revoke all on function public.agency_booking_notification_recipient_v1(uuid,uuid,text) from anon, authenticated;
+grant execute on function public.agency_booking_notification_recipient_v1(uuid,uuid,text) to service_role;
 
 -- The client's candidate lists, as main has them (20260901052300, 20261003100000) with ONE column
 -- changed: worker_id is filled only once the worker ACCEPTED the booking (v1 lists open offers only,
@@ -1702,3 +1817,5 @@ grant execute on function public.list_partner_candidate_proposals_v1() to authen
 revoke all on function public.list_agency_commissions_v1() from public;
 revoke all on function public.list_agency_commissions_v1() from anon;
 grant execute on function public.list_agency_commissions_v1() to authenticated;
+
+commit;

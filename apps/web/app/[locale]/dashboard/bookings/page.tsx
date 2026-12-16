@@ -222,12 +222,12 @@ export default async function BookingsPage({
             title={responsesOnly && tNotice ? tNotice("booking_responses") : t("outgoing.title")}
             help={t("outgoing.help")}
             empty={responsesOnly ? "0" : t("outgoing.empty")}
-            rows={responsesOnly && watermark?.kind === "seen" ? ownerResponsesSince(result.outgoing, watermark.seenAt) : result.outgoing}
+            rows={responsesOnly && watermark?.kind === "seen" ? ownerResponsesSince(result.outgoing.filter((r) => r.isOwner), watermark.seenAt) : result.outgoing}
             t={t}
             direction="outgoing"
             nowIso={nowIso}
             renderManage={(row) =>
-              canRescheduleProposal(row.status) ? (
+              row.isOwner && canRescheduleProposal(row.status) ? (
                 // Owner lifecycle controls (P2-PR6): change dates / set a
                 // respond-by date. On an ACCEPTED booking a date change
                 // reopens the worker's decision — it never stays accepted.
@@ -242,7 +242,7 @@ export default async function BookingsPage({
               ) : null
             }
             renderActions={(row) =>
-              row.status === "proposed" ? (
+              !row.isOwner ? null : row.status === "proposed" ? (
                 // The withdraw RPC existed with no UI — a proposer had no way
                 // out of a wrong proposal (lifecycle v1).
                 <BookingWithdrawButton

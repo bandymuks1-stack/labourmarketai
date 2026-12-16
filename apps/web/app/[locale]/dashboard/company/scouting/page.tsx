@@ -1071,7 +1071,7 @@ export default async function CompanyScoutingPage({
               agencyOffers: offeredCandidates.map((oc) => ({
                 // Until the worker accepts, the offer stands for the person.
                 workerId: oc.workerId ?? oc.offerId,
-                bookingStatus: oc.bookingId ? (offerBookingStatus.get(oc.bookingId) ?? "proposed") : null,
+                bookingStatus: oc.bookingId ? (offerBookingStatus.get(oc.bookingId) ?? null) : null,
               })),
             }).map((s) => ({
               key: s.key,
@@ -1116,7 +1116,7 @@ export default async function CompanyScoutingPage({
       {result?.kind === "ok" && demandHistory ? (
         <DemandHistoryList
           history={demandHistory}
-          nameFor={(workerId) =>
+          nameFor={(workerId) => workerId === null ? t("candidate") :
             applicantIdentity.get(workerId)?.name ??
             `${t("candidate")} ${anonymizedToken(anonymizedWorkerLabel(workerId))}`
           }

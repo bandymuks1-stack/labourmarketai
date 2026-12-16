@@ -1,6 +1,7 @@
 "use server";
 
 import { humanBookingNote, previousAgreedTerms } from "@/lib/booking/booking-note";
+import { readBookingRegister } from "@/lib/booking/read-booking-register";
 import "server-only";
 
 import { cache } from "react";
@@ -240,12 +241,10 @@ export async function proposeBookingAction(
     filter: (q: unknown) => unknown,
   ): Promise<{ n: number | null; absent: boolean }> => {
     try {
-      let q = asAny(supabase)
-        .from("booking_requests")
-        .select("id", { count: "exact", head: true })
-        .eq("owner_id", user.id);
-      q = filter(q);
-      const { count, error } = await q;
+      const { count, error } = await readBookingRegister((source) => {
+        const q = asAny(supabase).from(source).select("id", { count: "exact", head: true }).eq("owner_id", user.id);
+        return filter(q) as PromiseLike<{ data: null; count: number | null; error: { code?: string } | null }>;
+      });
       if (error) {
         return { n: null, absent: !!(error.code && ABSENT.has(error.code)) };
       }
@@ -724,8 +723,8 @@ export interface BookingRow {
    *  pre-scoped to the same request + worker (repeat actions, PR 6b).
    *  Opaque ids only — no profile/contact data crosses this boundary. */
   requestId: string;
-  /** workers.id (already client-visible on the scouting propose surface). */
-  workerId: string;
+  /** Null on an agency booking while the worker has not accepted. */
+  workerId: string | null;
   status: BookingStatus;
   startDate: string | null;
   expectedEndDate: string | null;
@@ -829,8 +828,8 @@ async function readMyBookings(
     if (scope === "own-pending" && !workerId) return { kind: "ok", incoming: [], outgoing: [] };
   }
 
-  const readColumns = (columns: string) => {
-    let query = asAny(supabase).from("booking_requests").select(columns);
+  const readSource = (source: "booking_requests" | "booking_register_v1", columns: string) => {
+    let query = asAny(supabase).from(source).select(columns);
     if (scope === "one") {
       query = query.eq("id", bookingId);
       query = workerId
@@ -843,6 +842,9 @@ async function readMyBookings(
     }
     return query.order("created_at", { ascending: false });
   };
+  const readColumns = (columns: string) => scope === "own-pending"
+    ? readSource("booking_requests", columns)
+    : readBookingRegister<unknown[]>((source) => readSource(source, columns));
   const downgrade = deadlineColumnDowngrade();
   let res:
     | { data: unknown[] | null; error: { code?: string; message?: string } | null }
@@ -883,7 +885,7 @@ async function readMyBookings(
     const row: BookingRow = {
       id: r.id,
       requestId: String(r.request_id ?? ""),
-      workerId: String(r.worker_id ?? ""),
+      workerId: typeof r.worker_id === "string" ? r.worker_id : null,
       status: r.status,
       startDate: r.start_date ?? null,
       expectedEndDate: r.expected_end_date ?? null,
@@ -900,7 +902,7 @@ async function readMyBookings(
       ledByOther: null,
       changedFrom: null,
     };
-    if (row.isOwner) outgoing.push(row);
+    if (row.isOwner || row.workerId === null) outgoing.push(row);
     else incoming.push(row);
   }
   await attachProposerAndChangedTerms(supabase, incoming);

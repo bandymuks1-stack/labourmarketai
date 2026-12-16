@@ -41,6 +41,26 @@ begin
   end if;
 end $$;
 
+-- Refuse to discard the only surviving record of agency origin.
+lock table public.booking_requests in access exclusive mode;
+do $origin$
+begin
+  if exists (select 1 from public.booking_requests b where b.agency_origin
+             and not exists (select 1 from public.agency_candidate_offers o where o.booking_id = b.id)) then
+    raise exception 'ROLLBACK REFUSED: a surviving booking has no source offer to reconstruct its agency origin';
+  end if;
+end;
+$origin$;
+drop function public.booking_need_fingerprint_v1(uuid);
+drop view public.booking_register_v1;
+drop policy booking_agency_identity_select on public.booking_requests;
+drop function public.employer_booking_cards_v1(uuid);
+drop function public.masked_booking_events_v1(uuid[]);
+drop function public.agency_booking_notification_recipient_v1(uuid,uuid,text);
+drop trigger stamp_agency_booking_origin on public.agency_candidate_offers;
+drop function public.stamp_agency_booking_origin_v1();
+alter table public.booking_requests drop column agency_origin;
+
 -- Restore 20261210120000's respond_agency_candidate_offer_v2 (verbatim).
 create or replace function public.respond_agency_candidate_offer_v2(
   p_offer_id         uuid,

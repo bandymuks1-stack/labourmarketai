@@ -2,6 +2,7 @@
 
 import "server-only";
 import { createHash } from "node:crypto";
+import { legacyBookingPairFingerprint } from "@/lib/booking/read-booking-register";
 
 import { createClient } from "@/lib/supabase/server";
 import { readOffersOfWorkers } from "@/lib/agency/withheld-offers";
@@ -196,7 +197,7 @@ async function stateFingerprint(
   userId: string,
   actionId: string,
   input: Record<string, unknown>,
-): Promise<string> {
+): Promise<string | null> {
   if (actionId === "worker.respond-booking") {
     const { data } = await supabase
       .from("booking_requests")
@@ -379,16 +380,23 @@ async function stateFingerprint(
      *  second `proposed` event — and, after the worker declined within the
      *  TTL, set the booking back to `proposed`. Bound to that booking's row
      *  state: proposing or answering moves it, so a replay is stale. */
-    const { data, error } = await supabase
-      .from("booking_requests")
-      .select("id, status, updated_at")
-      .eq("request_id", String(input.requestId))
-      .eq("worker_id", String(input.workerId))
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (error) return "booking-pair:unreadable";
-    const rows = (data ?? []) as { id: string; status: string; updated_at: string }[];
-    return rows.length === 0 ? "booking-pair:none" : `booking-pair:${rows[0].id}:${rows[0].status}:${rows[0].updated_at}`;
+    // Fingerprint the entire need regardless of its booking count. This
+    // invalidates a stale card without matching anyone to a masked booking.
+    try {
+      const digest = await untyped(supabase).rpc("booking_need_fingerprint_v1", { p_request_id: String(input.requestId) });
+      if (!digest.error) return typeof digest.data === "string" && /^[a-f0-9]{64}$/.test(digest.data) ? digest.data : null;
+      if (!["42883", "PGRST202"].includes(digest.error.code)) return null;
+      // Before migration or after rollback the original directly readable pair
+      // supplies the legacy fingerprint. New and legacy tokens are distinct.
+      return await legacyBookingPairFingerprint(
+        () => supabase.from("booking_requests").select("id, status, updated_at")
+          .eq("request_id", String(input.requestId)).eq("worker_id", String(input.workerId))
+          .eq("owner_id", userId).limit(1),
+        () => untyped(supabase).from("booking_requests").select("agency_origin").limit(0),
+      );
+    } catch {
+      return null;
+    }
   }
   if (actionId === "agency.propose-candidate") {
     /** Same rule for an agency's offer: after the client decided within the
@@ -502,10 +510,9 @@ export async function prepareConfirmationAction(
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, code: "invalid" };
 
-  const fp = workspaceBoundFingerprint(
-    ws.activeWorkspaceId,
-    await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>),
-  );
+  const state = await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>);
+  if (state === null) return { ok: false, code: "error" };
+  const fp = workspaceBoundFingerprint(ws.activeWorkspaceId, state);
   const token = issueConfirmationToken(tokenSecret(), {
     actionId,
     inputHash: canonicalInputHash(parsed.data),
@@ -566,10 +573,9 @@ export async function dispatchWorkerAction(
   if (requiresConfirmation(desc.confirmation)) {
     const token = opts?.confirmationToken;
     if (!token) return { ok: false, code: "confirmation_required" };
-    const currentFp = workspaceBoundFingerprint(
-      ws.activeWorkspaceId,
-      await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>),
-    );
+    const state = await stateFingerprint(supabase, user.id, actionId, parsed.data as Record<string, unknown>);
+    if (state === null) return { ok: false, code: "error" };
+    const currentFp = workspaceBoundFingerprint(ws.activeWorkspaceId, state);
     const verdict = verifyConfirmationToken(tokenSecret(), token, {
       actionId,
       input: parsed.data,

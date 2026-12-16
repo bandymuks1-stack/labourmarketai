@@ -443,7 +443,15 @@ export function agencyPlacementTermsJourney(): void {
       });
       await expect(co.getByRole("main")).not.toContainText(W1_NAME);
 
-      expect(await readAs(CO, `booking_requests?id=eq.${s.bookingId}&select=status`)).toEqual([{ status: "proposed" }]);
+      await co.goto(`${BASE}/en/dashboard/bookings?booking=${s.bookingId}`);
+      await expect(co.locator("#booking-outgoing").getByTestId(`booking-${s.bookingId}`)).toBeVisible();
+      expect(await readAs(CO, `booking_requests?id=eq.${s.bookingId}&select=id,worker_id`)).toEqual([]);
+      expect(await readAs(CO, `booking_register_v1?id=eq.${s.bookingId}&select=status,worker_id,note,readiness_snapshot`)).toEqual([
+        { status: "proposed", worker_id: null, note: null, readiness_snapshot: null },
+      ]);
+      expect(await readAs(W1, `booking_requests?id=eq.${s.bookingId}&select=worker_id`)).toEqual([{ worker_id: s.w1WorkerId }]);
+      expect(await readAs(W3, `booking_register_v1?id=eq.${s.bookingId}&select=id`)).toEqual([]);
+      expect(await readAs(W1, `notification_events?entity_id=eq.${s.bookingId}&event_type=eq.booking_proposed&select=event_type`)).toEqual([{ event_type: "booking_proposed" }]);
       expect(await readAs(CO, `workers?id=eq.${s.w1WorkerId}&select=id`), "no read of the worker").toEqual([]);
       expect(await readAs(CO, `profiles?id=eq.${await userId(W1)}&select=id`), "no read of the person").toEqual([]);
       const offers = await readAs(CO, "rpc/list_agency_offered_candidates_for_request_v2", { p_request_id: s.needId });
@@ -475,6 +483,8 @@ export function agencyPlacementTermsJourney(): void {
         "placed: one active engagement, for the employer",
       ).toEqual([{ company_id: s.coCompanyId, status: "active" }]);
       // Control for P-5b: the worker's own yes is what opens these reads.
+      expect(await readAs(CO, `booking_requests?id=eq.${s.bookingId}&select=worker_id`)).toEqual([{ worker_id: s.w1WorkerId }]);
+      expect(await readAs(CO, `booking_register_v1?id=eq.${s.bookingId}&select=worker_id`)).toEqual([{ worker_id: s.w1WorkerId }]);
       expect(await readAs(CO, `workers?id=eq.${s.w1WorkerId}&select=id`)).toEqual([{ id: s.w1WorkerId }]);
       const named = await readAs(CO, "rpc/list_agency_offered_candidates_for_request_v2", { p_request_id: s.needId });
       expect(named.filter((o) => o.offer_id === s.offerId).map((o) => o.worker_id)).toEqual([s.w1WorkerId]);

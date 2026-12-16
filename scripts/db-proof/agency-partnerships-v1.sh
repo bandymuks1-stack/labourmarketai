@@ -78,6 +78,13 @@ awk '/^create or replace function public.select_offer_candidate_v1\(/{p=1} p{pri
 PGOPTIONS='-c check_function_bodies=off' run_file "$TMP/selcand.sql"
 run_file "$TERMS"
 run_file "$HERE/agency-partnerships-v1.prelude.sql"
+# Exercise the real prior booking policy and its membership predicate under authenticated.
+awk '/^create or replace function public.has_org_demand_access/{p=1} p{print} p&&/^grant execute/{exit}' \
+  "$REPO/supabase/migrations/20260806200000_org_demand_spine_v2.sql" > "$TMP/org-access.sql"
+run_file "$TMP/org-access.sql"
+awk '/^create policy booking_requests_select/{p=1} p{print} p&&/^  \);/{exit}' \
+  "$REPO/supabase/migrations/20261121100200_former_member_access_arms_v1.sql" > "$TMP/booking-policy.sql"
+run_file "$TMP/booking-policy.sql"
 
 $PSQL -v ON_ERROR_STOP=1 >/dev/null <<SQL
 insert into profiles (id, full_name, is_admin) values
@@ -360,7 +367,52 @@ check "before the worker accepts: the lead's part is pending, 80 %, no amount" "
 check "before the worker accepts: the partner's part is pending, 20 %" "partner/QA-SYNTHETIC Lead agency/20.00/-/pending" \
   "$(as $P - "select role||'/'||counterpart_name||'/'||share_percent||'/'||coalesce(amount::text,'-')||'/'||placement_status from list_agency_commissions_v1();")"
 BK=$(su "select booking_id from agency_candidate_offers where id='$OP'")
+# Distinguish the raw booking from the redacted projection using the caller's own DB role.
+WF=f0000000-0000-4000-8000-000000000001
+check "client cannot read the proposed booking's worker id" "0" \
+  "$(as $EMP - "select count(worker_id) from booking_requests where id='$BK';")"
+check "client reads exactly one masked outgoing booking" "proposed/0/0/0" \
+  "$(as $EMP - "select status||'/'||count(worker_id)||'/'||count(readiness_snapshot)||'/'||count(note) from booking_register_v1 where id='$BK' group by status;")"
+check "the addressed worker reads the raw proposal" "$WP1" \
+  "$(as $WF - "select worker_id from booking_requests where id='$BK';")"
+check "an admin reads the proposed worker once" "$WP1" \
+  "$(as $ADM - "select worker_id from booking_register_v1 where id='$BK';")"
+check "a third party reads no booking or employer summary" "0/0" \
+  "$(as $X - "select (select count(*) from booking_register_v1 where id='$BK')||'/'||(select count(*) from employer_booking_cards_v1('$BK'));")"
+DIRECT=$(su "insert into booking_requests (owner_id,request_id,worker_id) values ('$EMP','$REQ','$WN') returning id;")
+check "the client's direct proposal keeps its worker id" "$WN" \
+  "$(as $EMP - "select worker_id from booking_register_v1 where id='$DIRECT';")"
+# Changing the worker behind a masked proposal produces the same client register.
+FIRSTMASK=$(as $EMP - "select id||'/'||status||'/'||coalesce(worker_id::text,'hidden') from booking_register_v1 where id='$BK';")
+su "update booking_requests set worker_id='$WP2' where id='$BK'" >/dev/null
+check "the same visible booking facts survive a different withheld worker" "$FIRSTMASK" \
+  "$(as $EMP - "select id||'/'||status||'/'||coalesce(worker_id::text,'hidden') from booking_register_v1 where id='$BK';")"
+su "update booking_requests set worker_id='$WP1' where id='$BK'" >/dev/null
+su "insert into booking_request_events (booking_request_id,event_type,actor_id) values ('$BK','proposed','$EMP')" >/dev/null
+check "the owner reads the masked proposal event without an actor id" "proposed/true" \
+  "$(as $EMP - "select event_type||'/'||reader_acted from masked_booking_events_v1(array['$BK'::uuid]);")"
+check "a stranger reads no masked history" "0" \
+  "$(as $X - "select count(*) from masked_booking_events_v1(array['$BK'::uuid]);")"
+DIGEST=$(as $EMP - "select booking_need_fingerprint_v1('$REQ');")
+checkre "the need's booking fingerprint is opaque" "^[a-f0-9]{64}$" "$DIGEST"
+su "update booking_requests set updated_at=updated_at + interval '1 second' where id='$BK'" >/dev/null
+check "changing a masked booking invalidates the need's confirmation" "t" \
+  "$(as $EMP - "select booking_need_fingerprint_v1('$REQ') <> '$DIGEST';")"
+check "the service resolves the recipient only for the matching booking event and owner" "$WF/0/0" \
+  "$(su "set role service_role; select agency_booking_notification_recipient_v1('$BK','$EMP','booking_proposed')||'/'||count(agency_booking_notification_recipient_v1('$BK','$X','booking_proposed'))||'/'||count(agency_booking_notification_recipient_v1('$BK','$EMP','booking_withdrawn'));")"
+checkre "the client cannot resolve the notification recipient" "permission denied" \
+  "$(as $EMP - "select agency_booking_notification_recipient_v1('$BK','$EMP','booking_proposed');")"
+su "update booking_requests set organization_id='$EC' where id='$BK'" >/dev/null
+su "insert into company_memberships values ('$EMP','$EC','active','owner'),('$X','$EC','active','manager')" >/dev/null
+check "a demand manager sees one masked booking in the register" "0/1" \
+  "$(as $X - "select (select count(worker_id) from booking_requests where id='$BK')||'/'||(select count(*) from booking_register_v1 where id='$BK' and worker_id is null);")"
+su "update company_memberships set status='ended' where organization_id='$EC'" >/dev/null
+check "a former owner loses the booking register and its card" "0/0" \
+  "$(as $EMP - "select (select count(*) from booking_register_v1 where id='$BK')||'/'||(select count(*) from employer_booking_cards_v1('$BK') where id='$BK');")"
+su "update company_memberships set status='active' where profile_id='$EMP'" >/dev/null
 su "update booking_requests set status='accepted' where id='$BK'" >/dev/null
+check "client reads the worker's id on the accepted booking exactly once" "$WP1" \
+  "$(as $EMP - "select string_agg(worker_id::text, ',') from booking_register_v1 where id='$BK';")"
 su "insert into company_worker_engagements (source_booking_id) values ('$BK')" >/dev/null
 check "after the worker's own yes the client's list names them" "$WP1" \
   "$(as $EMP - "select worker_id from list_agency_offered_candidates_for_request_v2('$REQ') where offer_id='$OP';")"
@@ -533,7 +585,18 @@ $PSQL -v ON_ERROR_STOP=1 >/dev/null <<SQL
 delete from company_worker_engagements; update agency_candidate_offers set partner_share_id = null, partner_share_percent = null;
 delete from agency_partner_candidate_proposals; delete from agency_partner_request_shares; delete from agency_partnerships;
 SQL
+# A source row can disappear through an agency cascade while its booking survives.
+su "delete from agency_candidate_offers where id='$OD'" >/dev/null
+check "erasing the source offer keeps the declined worker's identity withheld" "0/declined" \
+  "$(as $EMP - "select (select count(worker_id) from booking_requests where id='$BKD')||'/'||(select status from booking_register_v1 where id='$BKD');")"
+checkre "rollback refuses to lose an orphan booking's agency origin" "ROLLBACK REFUSED" \
+  "$($PSQL -v ON_ERROR_STOP=1 -f "$DOWN" 2>&1 | tr -d '\r' | grep -m1 'REFUSED')"
+su "delete from booking_requests where id='$BKD'" >/dev/null
 run_file "$DOWN"
+check "the rollback removes the booking view, employer function and restrictive policy" "0/0/0" \
+  "$(su "select (to_regclass('public.booking_register_v1') is not null)::int||'/'||(to_regprocedure('public.employer_booking_cards_v1(uuid)') is not null)::int||'/'||count(*) from pg_policies where policyname='booking_agency_identity_select';")"
+check "the rollback restores the original raw employer read" "$WP1" \
+  "$(as $EMP - "select worker_id from booking_requests where id='$BK';")"
 check "the rollback drops the three tables and the column" "0/0/0/0" \
   "$(su "select (to_regclass('public.agency_partnerships') is not null)::int||'/'||(to_regclass('public.agency_partner_request_shares') is not null)::int||'/'||(to_regclass('public.agency_partner_candidate_proposals') is not null)::int||'/'||count(*) from information_schema.columns where table_name='agency_candidate_offers' and column_name='partner_share_id'")"
 check "the rollback restores 20261210120000's v2 (no partner rule)" "0" \

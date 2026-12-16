@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { readBookingRegister } from "@/lib/booking/read-booking-register";
 
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -600,10 +601,9 @@ export async function readOfferBookingStatuses(
   if (bookingIds.length === 0) return out;
   try {
     const supabase = await createClient();
-    const { data, error } = await asAny(supabase)
-      .from("booking_requests")
-      .select("id, status")
-      .in("id", [...bookingIds]);
+    const { data, error } = await readBookingRegister<{ id: string; status: string }[]>((source) =>
+      asAny(supabase).from(source).select("id, status").in("id", [...bookingIds]),
+    );
     if (error) return out;
     for (const r of (data ?? []) as { id: string; status: string }[]) out.set(r.id, r.status);
   } catch {
