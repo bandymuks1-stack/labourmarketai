@@ -434,7 +434,13 @@ begin
   returning id into v_aco;
   if v_aco is null then
     select a.id into v_aco from public.agency_candidate_offers a
-     where a.agency_company_id = v_agency and a.request_id = r.id and a.worker_id = c.worker_id and a.status = 'offered';
+     where a.agency_company_id = v_agency and a.request_id = r.id and a.worker_id = c.worker_id and a.status = 'offered'
+       -- The agency's own candidate only: one it forwarded for a partner agency (a column 20261210121000
+       -- adds, so read by name) is another offer, with another split of the fee.
+       and to_jsonb(a) ->> 'partner_share_percent' is null;
+    if v_aco is null then
+      raise exception 'candidate_not_available' using errcode = '22023';
+    end if;
   end if;
 
   -- The EXISTING accept path: the booking is proposed to the worker, who

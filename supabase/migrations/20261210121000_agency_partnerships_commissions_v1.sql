@@ -383,14 +383,14 @@ $orphans$;
 update public.booking_requests b set agency_origin = true
  where exists (select 1 from public.agency_candidate_offers o where o.booking_id = b.id);
 -- Made by this offer's acceptance and by nothing else: one linked offer, decided in the transaction
--- that created the booking. Until now a second offer (or a direct proposal) reused the same row.
+-- that created the booking, and never proposed again (that may have been a direct proposal). Until now a second offer (or a direct proposal) reused the same row.
 update public.booking_requests b set agency_offer_id = o.id
   from public.agency_candidate_offers o
  where o.booking_id = b.id and o.decided_at = b.created_at
    and o.request_id = b.request_id and o.worker_id = b.worker_id
    and (select count(*) from public.agency_candidate_offers x where x.booking_id = b.id) = 1
    and (select count(*) from public.booking_request_events e
-         where e.booking_request_id = b.id and e.event_type = 'proposed' and e.created_at = b.created_at) <= 1;
+         where e.booking_request_id = b.id and e.event_type = 'proposed') <= 1;
 -- An old booking of unclear source may stay as closed history: it cannot be proposed again. A live
 -- one would count for every agency linked to it (production 2026-12-16: none).
 do $ambiguous$
@@ -516,7 +516,13 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.worker_id::text, 0));
   if exists (select 1 from public.booking_requests b
               where b.request_id = new.request_id and b.worker_id = new.worker_id
-                and b.id <> new.id and b.status = 'accepted') then
+                and b.id <> new.id
+                and (b.status = 'accepted'
+                     -- Agreed to, then given new dates: it stands until the worker answers those. Their no
+                     -- ends its hire, which the second agreement would have been resting on.
+                     or (b.status = 'proposed' and exists (
+                           select 1 from public.booking_request_events e
+                            where e.booking_request_id = b.id and e.from_status = 'accepted' and e.to_status = 'proposed')))) then
     raise exception 'Booking already accepted' using errcode = 'P0001';
   end if;
   return new;
@@ -541,7 +547,7 @@ $open$;
 revoke all on function public.withdraw_only_open_booking_v1() from public, anon, authenticated;
 create trigger booking_requests_withdraw_only_open
   before update of status on public.booking_requests
-  for each row when (new.status = 'withdrawn' and old.status not in ('proposed', 'withdrawn'))
+  for each row when (new.status = 'withdrawn' and old.status <> 'proposed')
   execute function public.withdraw_only_open_booking_v1();
 
 -- 20261210110000's writer: only the source is new (null = direct), with each source's own reach and row.
@@ -1169,6 +1175,7 @@ as $function$
       select ce.status, ce.started_at, ce.ended_at
         from public.company_worker_engagements ce
        where ce.source_booking_id = b.id
+         and b.agency_offer_id = o.id
        order by ce.created_at desc limit 1) g on true
     left join lateral (
       select pa.status, pa.assigned_at, pa.ended_at
@@ -1178,7 +1185,9 @@ as $function$
        where pa.worker_id = o.worker_id
          and (org.legacy_company_id = o.client_company_id
               or (p.organization_id is null and p.company_id = o.client_company_id))
-         and pa.assigned_at >= coalesce(o.decided_at, o.created_at)
+         and pa.assigned_at >= coalesce((select min(e.created_at) from public.booking_request_events e
+                                           where e.booking_request_id = b.id and e.event_type = 'accepted'),
+                                        g.started_at, o.decided_at, o.created_at)
          -- Only what followed the worker's yes to THIS offer's booking, not to another agency's.
          and (b.status = 'accepted' or g.started_at is not null)
          and (g.ended_at is null or pa.assigned_at <= g.ended_at)

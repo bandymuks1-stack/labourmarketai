@@ -630,6 +630,11 @@ checkre "the worker agrees to one proposal per need, whoever brought it" "^Booki
   "$($PSQL -c "update booking_requests set status='accepted' where id='$B1'" 2>&1 | tr -d '\r' | sed 's/^ERROR: *//' | head -1)"
 check "and can still say no to the second" "declined" \
   "$(su "begin; update booking_requests set status='declined' where id='$B1' returning status; rollback;" | grep -m1 declined)"
+su "insert into booking_request_events (booking_request_id,event_type,from_status,to_status) values ('$BK','rescheduled','accepted','proposed'); update booking_requests set status='proposed' where id='$BK'" >/dev/null
+checkre "an agreement with new dates still stands until the worker answers them" "^Booking already accepted" \
+  "$($PSQL -c "update booking_requests set status='accepted' where id='$B1'" 2>&1 | tr -d '\r' | sed 's/^ERROR: *//' | head -1)"
+check "and the worker can agree to its new dates" "accepted" "$(su "update booking_requests set status='accepted' where id='$BK' returning status" | head -1)"
+FIRSTB=$(su "select md5(b::text) from booking_requests b where id='$BK'")
 su "update booking_requests set status='declined' where id='$B1'" >/dev/null
 checkre "a withdrawal that crossed the worker's no does not erase it" "^Booking is no longer open" \
   "$($PSQL -c "update booking_requests set status='withdrawn' where id='$B1'" 2>&1 | tr -d '\r' | sed 's/^ERROR: *//' | head -1)"
@@ -858,6 +863,11 @@ check "main's own agency functions and offer read policy were never touched" "0/
   "$(su "select (select count(*) from pg_proc where proname in ('list_agency_offer_progress_v1','list_agency_placements_v1','withdraw_agency_candidate_offer_v1','submit_agency_candidate_offer_v1') and (prosrc like '%agency_offer_owner_v1%' or prosrc like '%already_offered%'))||'/'||(select count(*) from pg_policies where policyname='agency_candidate_offers_select' and qual like '%partner_share_id%')")"
 check "the rollback leaves no new function behind" "0" \
   "$(su "select count(*) from pg_proc where proname in ('invite_agency_partner_v1','list_agency_commissions_v1','propose_partner_candidate_v1','forward_partner_candidate_v1','list_partner_candidate_proposals_v1','agency_offer_owner_v1','lock_partner_chain_v1','agency_offers_of_workers_v1')")"
+# Proposed more than once on one reused row: once the source column is gone, nobody can tell whether the
+# last proposal was the agency's or the employer's own. Live, so it is reconciled by hand, not guessed.
+checkre "a live booking proposed more than once has no certain source" "no single source offer" \
+  "$($PSQL -v ON_ERROR_STOP=1 -f "$MIG" 2>&1 | tr -d '\r' | grep -m1 ERROR)"
+su "delete from booking_request_events where booking_request_id='$BK' and event_type='proposed'" >/dev/null
 run_file "$MIG"
 check "the migration re-applies after the rollback" "1" "$(su "select (to_regclass('public.agency_partnerships') is not null)::int")"
 
