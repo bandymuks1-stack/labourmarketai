@@ -238,7 +238,7 @@ export function WorldDiscovery({
           precision: a.precision ?? "city",
           provenance: a.precision === "country" ? ("derived" as const) : ("fact" as const),
           count: typeof a.weight === "number" ? a.weight : null,
-          members: [] as readonly { id: string; label: string }[],
+          members: [] as readonly { id: string; label: string; workspaceId?: string | null }[],
           moreMembers: 0,
         })),
       )
@@ -498,7 +498,7 @@ interface ListRow {
   readonly provenance: "fact" | "derived";
   /** `null` = the place stands for itself, no quantity (UNKNOWN is not zero). */
   readonly count: number | null;
-  readonly members: readonly { id: string; label: string }[];
+  readonly members: readonly { id: string; label: string; workspaceId?: string | null }[];
   readonly moreMembers: number;
 }
 
