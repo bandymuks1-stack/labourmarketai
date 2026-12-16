@@ -66,6 +66,8 @@ export type PlacementStatus = "pending" | "placed" | "not_placed";
 
 export type Commission = {
   readonly offerId: string;
+  /** Whose commission this is: an account may run several agencies. */
+  readonly agencyCompanyId: string | null;
   readonly role: CommissionRole;
   /** The other agency (lead or partner); null for an agency's own candidate. */
   readonly counterpartName: string | null;
@@ -127,6 +129,7 @@ export function commissionFromRow(r: Record<string, unknown>): Commission | null
   const amount = placementStatus === "placed" ? num(r.amount) : null;
   return {
     offerId,
+    agencyCompanyId: str(r.agency_company_id),
     role,
     counterpartName: role === "direct" ? null : str(r.counterpart_name),
     requestId: str(r.request_id) ?? "",

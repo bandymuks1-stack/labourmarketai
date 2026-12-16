@@ -82,7 +82,9 @@ export async function AgencyPartnershipsSection({
     );
   }
 
-  const { partnerships, passedToMe, myPasses, proposals, commissions } = cooperation;
+  const { partnerships, passedToMe, myPasses, proposals } = cooperation;
+  // The read covers every agency the account runs; the list and the total speak for this one.
+  const commissions = cooperation.commissions.filter((c) => c.agencyCompanyId === companyId);
   const facts = (c: (typeof proposals)[number]) => {
     const rows: Array<[string, string]> = [];
     if (c.experienceYears !== null) rows.push([tFacts("experience"), tFacts("years", { count: c.experienceYears })]);

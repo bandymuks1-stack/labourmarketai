@@ -84,6 +84,7 @@ describe("agency partnerships — rows", () => {
 
   it("an amount is shown only for a placed row", () => {
     expect(commissionFromRow(c)?.amount).toBe(800);
+    expect(commissionFromRow(c)?.agencyCompanyId).toBe("L");
     expect(commissionFromRow({ ...c, placement_status: "pending" })?.amount).toBeNull();
     expect(commissionFromRow({ ...c, placement_status: "not_placed" })?.amount).toBeNull();
     expect(commissionFromRow({ ...c, placement_status: "pending" })?.placedAt).toBeNull();

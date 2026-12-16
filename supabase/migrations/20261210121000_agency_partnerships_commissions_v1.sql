@@ -403,11 +403,12 @@ update public.booking_requests b set agency_offer_id = o.id
    and (select count(*) from public.booking_request_events e
          where e.booking_request_id = b.id and e.event_type = 'proposed') <= 1;
 -- An old booking of unclear source may stay as closed history: it cannot be proposed again. A live
--- one would count for every agency linked to it (production 2026-12-16: none).
+-- one would count for every agency linked to it, and a declined one may be the worker's "no" to the
+-- employer's own proposal, which must keep standing (production 2026-12-16: none of either).
 do $ambiguous$
 begin
   if exists (select 1 from public.booking_requests b
-              where b.agency_origin and b.agency_offer_id is null and b.status in ('proposed', 'accepted')) then
+              where b.agency_origin and b.agency_offer_id is null and b.status in ('proposed', 'accepted', 'declined')) then
     raise exception 'a live agency booking has no single source offer: reconcile it first';
   end if;
 end;
@@ -1267,7 +1268,9 @@ begin
     join public.agency_client_connections c on c.id = s.connection_id
    where s.id = p_request_share_id
      and s.status = 'active'
-     and c.status = 'active';
+     and c.status = 'active'
+     -- Held until the offer exists: a share taken back meanwhile closes it, or this call is refused.
+     for share of s, c;
   if v_conn is null then raise exception 'share_not_active' using errcode = '42501'; end if;
 
   -- The caller must OWN the agency company, and it must act as an agency.
@@ -1944,7 +1947,8 @@ begin
       join public.agency_partnerships p on p.id = ps.partnership_id
      where ps.id = v_offer.partner_share_id
        and (p_decision <> 'accepted' or (ps.status = 'active' and p.status = 'active'));
-    if v_term_from is null then raise exception 'partnership_not_active' using errcode = 'P0004'; end if;
+    -- The same words as for any offer no longer open: the client is not told that a partner stood behind it.
+    if v_term_from is null then raise exception 'offer_not_open' using errcode = 'P0004'; end if;
   end if;
 
   if p_decision = 'accepted' then

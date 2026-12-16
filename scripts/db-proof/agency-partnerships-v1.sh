@@ -698,7 +698,7 @@ PRO3=$(as $P - "select propose_partner_candidate_v1('$PS2', '$WP2');")
 OP3=$(as $L - "select forward_partner_candidate_v1('$PRO3', null);")
 PRY=$(as $P - "select propose_partner_candidate_v1('$PS2', '$WP1');")
 su "update agency_partnerships set status='ended' where id='$PID'" >/dev/null
-check "a partner offer cannot be accepted once the partnership is not active" "partnership_not_active" \
+check "a partner offer cannot be accepted once the partnership is not active, in the words of any closed offer" "offer_not_open" \
   "$(as $EMP - "select respond_agency_candidate_offer_v2('$OP3', 'accepted', null, (select id from agency_placement_terms where company_id='$LC' and retired_at is null));")"
 su "update agency_partnerships set status='active' where id='$PID'" >/dev/null
 check "a third agency cannot end the partnership" "partnership_not_found" \

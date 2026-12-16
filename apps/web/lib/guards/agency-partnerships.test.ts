@@ -277,7 +277,9 @@ describe("agency partnerships — the database keeps every rule", () => {
     const v2 = fn("respond_agency_candidate_offer_v2");
     expect(v2).toMatch(/select p\.lead_company_id into v_term_from/);
     expect(v2).toMatch(/where t\.company_id = v_term_from and t\.retired_at is null/);
-    expect(v2).toMatch(/raise exception 'partnership_not_active'/);
+    // Never told to the client that a partner stood behind the offer.
+    expect(v2).toMatch(/if v_term_from is null then raise exception 'offer_not_open'/);
+    expect(v2).not.toMatch(/raise exception 'partnership/);
     // The decision and the booking are still v1's.
     expect(v2).toMatch(/public\.respond_agency_candidate_offer_v1\(p_offer_id, p_decision, p_note\)/);
   });
