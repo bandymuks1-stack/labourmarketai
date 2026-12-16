@@ -340,9 +340,12 @@ readOnlyTest.describe("institution and company surfaces", () => {
     const link = page.locator('a[href*="/dashboard/company/education?"][href*="view=recognition"]');
     await follow(page, link, EDUCATION, page.getByTestId("education-back"), (url) => url.searchParams.get("view") === "recognition");
     const form = page.getByTestId("record-recognition");
-    // The form streams in after the view opens: an instant read skipped this check on a page that had it.
-    const formShown = await form.waitFor({ state: "visible", timeout: SURFACE_TIMEOUT }).then(() => true, () => false);
-    test.skip(!formShown, "NOT VERIFIED: the institution has no available recognition form or existing learner");
+    // The form streams in after the view opens. Only the page's own words that there is no
+    // learner yet skip this check; "unavailable" or neither answer is a failure.
+    const noLearners = page.getByText(/Dar nėra prisijungusių besimokančiųjų|No connected learners to assign yet/).filter({ visible: true }).first();
+    await scoutingCheck("The recognition view showed neither its form nor that there are no learners yet", () =>
+      form.or(noLearners).first().waitFor({ state: "visible", timeout: SURFACE_TIMEOUT }));
+    test.skip(!(await form.isVisible()), "NOT VERIFIED: the institution has no connected learner yet");
     const kind = form.getByTestId("recognition-requirement-kind");
     const search = form.getByTestId("recognition-requirement-search");
     const choices = form.getByTestId("recognition-requirement-key").locator('option[value]:not([value=""])');

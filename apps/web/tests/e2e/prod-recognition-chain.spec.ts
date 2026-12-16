@@ -222,12 +222,19 @@ test("R-3d (#4081). Beta finds a recognition requirement by name; nothing is rec
   await expect(choices).toHaveCount(0);
   await search.clear();
   await expect.poll(() => choices.count(), { timeout: 15_000 }).toBeGreaterThan(0);
-  const first = await choices.first().evaluate((o: HTMLOptionElement) => ({ value: o.value, label: o.label.trim() }));
+  const all = await choices.evaluateAll((os) => (os as HTMLOptionElement[]).map((o) => ({ value: o.value, label: o.label.trim() })));
+  const first = all[0]!;
   expect(first.label !== "" && first.label !== first.value, "the requirement is offered by its name, not its key").toBe(true);
-  // A search by that name keeps it on offer (a filter that empties on every word would fail here).
+  const unrelated = all.find((o) => !o.label.toLowerCase().includes(first.label.toLowerCase()) && !first.label.toLowerCase().includes(o.label.toLowerCase()));
+  expect(unrelated, "the list holds another requirement to tell apart").toBeTruthy();
+  // A search by that name keeps it on offer and takes the unrelated one away.
   await search.fill(first.label);
-  await expect.poll(() => choices.evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value)), { timeout: 15_000 }).toContain(first.value);
-  await form.getByTestId("recognition-requirement-key").selectOption(first.value);
+  const offered = () => choices.evaluateAll((os) => (os as HTMLOptionElement[]).map((o) => o.value));
+  await expect.poll(async () => (await offered()).includes(unrelated!.value), { timeout: 15_000 }).toBe(false);
+  expect(await offered(), "the searched requirement stays on offer").toContain(first.value);
+  const key = form.getByTestId("recognition-requirement-key");
+  await key.selectOption(first.value);
+  await expect(key).toHaveValue(first.value);
   console.info("[recognition] #4081 requirement search: VERIFIED");
   // Never submitted: a recognition is a permanent row.
   await close();

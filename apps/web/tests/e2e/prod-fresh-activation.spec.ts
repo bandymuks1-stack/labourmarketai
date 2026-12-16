@@ -343,25 +343,55 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
     console.info(`[fresh] journal entries of this run=${ofThisRun}`);
     expect(ofThisRun, "the first entry was written more than once (or not at all)").toBe(1);
 
-    // #4088 "START HERE": this person named a trade at onboarding and holds fewer than three
-    // skills, so the home opens with the next step. The long-onboarded cast is past it, which
-    // is why role-routes can only skip it. Read-only: nothing is added or changed.
-    await page.goto("/lt/dashboard");
-    await settle(page);
-    const start = page.getByTestId("home-start").filter({ visible: true }).first();
-    await expect(start, "the home does not show a new worker where to start").toBeVisible({ timeout: 30_000 });
-    await expect(start, "Start here speaks about another trade than the one picked at onboarding").toHaveAttribute("data-profession", "mason");
-    // The count itself, or the plain words that nothing is open: the block also holds links.
-    await expect(start.getByTestId("home-start-jobs").locator("p").first(), "Start here does not count the trade's jobs").toHaveText(
-      /^(Šiuo metu .+: \d[\d\s]* atvir\S+ darb\S+|Šiuo metu darbų profesijai .+ neskelbiama\.)$/,
+    // #4088 "START HERE": shown to a person who named one trade and holds fewer than three skills.
+    // The account is single-use: after earlier runs it may be past that, and then the block is rightly
+    // gone. Its own rows decide which it is, so a missing block is never excused by a guess.
+    const own = await qaApi(
+      `/rest/v1/workers?select=worker_professions(professions(slug)),worker_skills(skill_id)&profile_id=eq.${encodeURIComponent(subOf("freshworker"))}`,
+      bearerOf("freshworker"),
     );
-    await expect(start.getByTestId("home-start-source"), "Start here does not name the source of its counts").toBeVisible();
-    console.info("[fresh] #4088 start here: VERIFIED");
-    await expectNoSidewaysScroll(page, "home with Start here (390)");
-    await start.getByTestId("home-start-change-trade").click();
-    await page.waitForURL((u) => u.pathname === "/lt/dashboard/profile" && u.hash === "#profile-edit", { timeout: 30_000 });
-    await expect(page.getByTestId("profile-edit-disclosure").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
-
+    expect(own.status, "the worker's own trades and skills answered").toBe(200);
+    const [me] = (await own.json()) as { worker_professions: { professions: { slug: string } | null }[]; worker_skills: unknown[] }[];
+    const trades = (me?.worker_professions ?? []).map((r) => r.professions?.slug ?? null);
+    const isNew = trades.length === 1 && trades[0] === "mason" && (me?.worker_skills ?? []).length < 3;
+    if (!isNew) {
+      test.info().annotations.push({ type: "NOT VERIFIED", description: "#4088: the fresh worker is past its first steps" });
+      console.info(`[fresh] #4088 start here: NOT VERIFIED (trades=${trades.length} skills=${(me?.worker_skills ?? []).length}; needs one trade and fewer than 3 skills)`);
+    } else {
+      const openMasonJobs = async (): Promise<number> => {
+        const r = await qaApi(
+          `/rest/v1/public_vacancies?select=id&profession_slug=eq.mason&is_active=eq.true&or=(expires_at.is.null,expires_at.gt.${encodeURIComponent(new Date().toISOString())})&limit=1`,
+          bearerOf("freshworker"),
+          { prefer: "count=exact" },
+        );
+        expect([200, 206], "the trade's open jobs answered").toContain(r.status);
+        const total = Number((r.headers.get("content-range") ?? "").split("/")[1] || NaN);
+        expect(Number.isInteger(total), "the trade's open jobs are counted").toBe(true);
+        return total;
+      };
+      const before = await openMasonJobs();
+      await page.goto("/lt/dashboard");
+      await settle(page);
+      const start = page.getByTestId("home-start").filter({ visible: true }).first();
+      await expect(start, "the home does not show a new worker where to start").toBeVisible({ timeout: 30_000 });
+      await expect(start, "Start here speaks about another trade than the one picked at onboarding").toHaveAttribute("data-profession", "mason");
+      // The same trade's jobs, counted straight from the market before and after the page read it.
+      const line = ((await start.getByTestId("home-start-jobs").locator("p").first().textContent()) ?? "").trim();
+      const after = await openMasonJobs();
+      const said = /^Šiuo metu mūrininkas: (\d[\d\s]*) (?:atviras darbas|atviri darbai|atviro darbo|atvirų darbų)$/iu.exec(line);
+      const none = /^Šiuo metu darbų profesijai „mūrininkas“ neskelbiama\.$/iu.test(line);
+      expect(said !== null || none, "Start here does not say how many jobs the chosen trade has").toBe(true);
+      const shown = none ? 0 : Number(said![1]!.replace(/\s/g, ""));
+      expect(shown, "Start here counts fewer jobs than the market holds").toBeGreaterThanOrEqual(Math.min(before, after));
+      expect(shown, "Start here counts more jobs than the market holds").toBeLessThanOrEqual(Math.max(before, after));
+      await expect(start.getByTestId("home-start-source"), "Start here does not name the source of its counts").toBeVisible();
+      await expectNoSidewaysScroll(page, "home with Start here (390)");
+      await start.getByTestId("home-start-change-trade").click();
+      await page.waitForURL((u) => u.pathname === "/lt/dashboard/profile" && u.hash === "#profile-edit", { timeout: 30_000 });
+      await expect(page.getByTestId("profile-edit-disclosure").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+      // Said only now: the count, its source and the way on have all been proven.
+      console.info("[fresh] #4088 start here: VERIFIED");
+    }
   } finally {
     await ctx.close();
   }

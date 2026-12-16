@@ -210,8 +210,10 @@ async function signUp(page: Page, address: string): Promise<void> {
 }
 
 async function onboard(page: Page, intent: string, displayName: string): Promise<void> {
-  await page.getByTestId(`onboarding-intent-${intent}`).click();
-  await expect(page.getByTestId(`onboarding-intent-${intent}`)).toHaveAttribute("aria-pressed", "true");
+  // A door's `next` may already have chosen the intent: a click would then take it back.
+  const choice = page.getByTestId(`onboarding-intent-${intent}`);
+  if ((await choice.getAttribute("aria-pressed")) !== "true") await choice.click();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("onboarding-intents-continue").click();
   await page.getByTestId("onboarding-display-name").fill(displayName);
   await page.getByTestId("onboarding-country").click();
@@ -432,17 +434,7 @@ test("F-6. the home's next skill leads to an open learning group and opens it on
     }),
   );
 
-  const learnerCtx = await browser.newContext({ timezoneId: "UTC" });
-  const page = await learnerCtx.newPage();
-  await signIn(page, WORKER);
-  await page.goto(`${BASE}/en/dashboard`);
-  const unlock = page.getByTestId("home-opportunity-unlock").filter({ visible: true }).first();
-  await expect(unlock, "the home names the skill most of the matching needs ask for").toHaveAttribute("data-skill", "grouting", {
-    timeout: 60_000,
-  });
-  await expect(unlock.getByTestId("home-skill-learning"), "no group is open yet, and it says so").toHaveAttribute("data-state", "none");
-
-  // A training provider signs up and opens one group for requests; a second one stays closed.
+  // A training provider signs up. Its cookery group is open from the start, its tiling groups are not.
   const schoolCtx = await browser.newContext({ timezoneId: "UTC" });
   const school = await schoolCtx.newPage();
   const door = "/dashboard/start/company?capability=training_provider";
@@ -464,21 +456,40 @@ test("F-6. the home's next skill leads to an open learning group and opens it on
   await schoolCtx.close();
   const [org] = await db<Array<{ id: string }>>(`organizations?owner_profile_id=eq.${await userId(SCHOOL)}&select=id`);
   expect(org, "the training provider's organization is stored").toBeTruthy();
-  const program = await rpcAs<string>(SCHOOL, "create_education_program_v1", {
-    p_organization_id: org!.id,
-    p_name: `Tiling programme ${RUN}`,
-    p_target_profession_slug: "tiler",
+  const programme = (name: string, profession: string) =>
+    rpcAs<string>(SCHOOL, "create_education_program_v1", {
+      p_organization_id: org!.id,
+      p_name: `${name} ${RUN}`,
+      p_target_profession_slug: profession,
+    });
+  const group = (program: string, name: string) =>
+    rpcAs<string>(SCHOOL, "create_education_cohort_v1", { p_program_id: program, p_name: `${name} ${RUN}`, p_starts_on: null, p_ends_on: null });
+  const openForRequests = async (cohort: string) => {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/set_education_cohort_join_requests_v1`, {
+      method: "POST",
+      headers: { apikey: SB_ANON, Authorization: `Bearer ${await tokenOf(SCHOOL)}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_cohort_id: cohort, p_open: true }),
+    });
+    expect(r.ok, "the provider opens its group for requests").toBe(true);
+  };
+  const tiling = await programme("Tiling programme", "tiler");
+  const open = await group(tiling, "Open group");
+  const closed = await group(tiling, "Closed group");
+  // Open to everyone, but for a trade that does not use the skill: it must never be named here.
+  const unrelated = await group(await programme("Cookery programme", "cook"), "Cookery group");
+  await openForRequests(unrelated);
+
+  const learnerCtx = await browser.newContext({ timezoneId: "UTC" });
+  const page = await learnerCtx.newPage();
+  await signIn(page, WORKER);
+  await page.goto(`${BASE}/en/dashboard`);
+  const unlock = page.getByTestId("home-opportunity-unlock").filter({ visible: true }).first();
+  await expect(unlock, "the home names the skill most of the matching needs ask for").toHaveAttribute("data-skill", "grouting", {
+    timeout: 60_000,
   });
-  const group = (name: string) =>
-    rpcAs<string>(SCHOOL, "create_education_cohort_v1", { p_program_id: program, p_name: name, p_starts_on: null, p_ends_on: null });
-  const open = await group(`Open group ${RUN}`);
-  const closed = await group(`Closed group ${RUN}`);
-  const setOpen = await fetch(`${SB_URL}/rest/v1/rpc/set_education_cohort_join_requests_v1`, {
-    method: "POST",
-    headers: { apikey: SB_ANON, Authorization: `Bearer ${await tokenOf(SCHOOL)}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_cohort_id: open, p_open: true }),
-  });
-  expect(setOpen.ok, "the provider opens its group for requests").toBe(true);
+  await expect(unlock.getByTestId("home-skill-learning"), "no tiling group is open yet, and the open cookery group is not offered instead").toHaveAttribute("data-state", "none");
+
+  await openForRequests(open);
 
   // The same home now leads from the skill to that group; the closed one is not named.
   await page.reload();
@@ -487,7 +498,7 @@ test("F-6. the home's next skill leads to an open learning group and opens it on
   const named = learning.getByTestId("home-skill-learning-group");
   await expect(named).toHaveCount(1);
   await expect(named).toHaveAttribute("data-cohort", open);
-  expect(open).not.toBe(closed);
+  expect(new Set([open, closed, unrelated]).size).toBe(3);
   await named.click();
   await page.waitForURL(
     (u) => u.pathname === "/en/dashboard/profile" && u.searchParams.get("joinCohort") === open && u.hash === `#learner-cohort-${open}`,
@@ -496,6 +507,9 @@ test("F-6. the home's next skill leads to an open learning group and opens it on
   await expect(page.locator(`[id="learner-cohort-${open}"]`).first(), "the link opens that group's join request").toBeVisible({
     timeout: 60_000,
   });
+  // The request itself can be sent from here (not sent: the join chain has its own proof).
+  await expect(page.getByTestId(`cohort-join-form-${open}`).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId(`cohort-join-send-${open}`).filter({ visible: true }).first()).toBeEnabled();
   await learnerCtx.close();
 
   // The proofs below start from the needs they expect.
