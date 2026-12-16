@@ -199,7 +199,7 @@ jobs:
         if: steps.resolve.outputs.skip != 'true'
         with:
           ref: ${{ steps.resolve.outputs.sha }}
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         if: steps.resolve.outputs.skip != 'true'
       - uses: actions/setup-node@v4
         if: steps.resolve.outputs.skip != 'true'
@@ -242,7 +242,7 @@ jobs:
           sha256=$(sha256sum "labourmarket-web-standalone-${SHA}.tgz" | cut -d' ' -f1)
           echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
           ls -la "labourmarket-web-standalone-${SHA}.tgz"; echo "sha256 $sha256" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.resolve.outputs.skip != 'true'
         with:
           name: standalone-${{ steps.resolve.outputs.sha }}

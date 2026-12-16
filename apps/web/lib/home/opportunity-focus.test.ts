@@ -174,7 +174,7 @@ describe("the unlock step — the requirement most often missing", () => {
 
   it("the step goes through EXISTING doors: the assistant's work-log flow and the profile's skills", () => {
     expect(LOG_WORK_HREF).toBe("/dashboard?intent=log-work");
-    expect(PROFILE_SKILLS_HREF).toBe("/dashboard/profile#capabilities");
+    expect(PROFILE_SKILLS_HREF).toBe("/dashboard/profile?tab=skills#capabilities");
   });
 });
 

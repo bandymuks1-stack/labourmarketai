@@ -54,7 +54,7 @@ export function LeaveRequestAction({
   const [phase, setPhase] = useState<Phase>({ kind: "edit" });
   const [absenceType, setAbsenceType] = useState<AbsenceType>(draft.absenceType ?? "annual_leave");
   const [startDate, setStartDate] = useState(draft.startDate ?? "");
-  const [endDate, setEndDate] = useState(draft.endDate ?? draft.startDate ?? "");
+  const [endDate, setEndDate] = useState(draft.endDate ?? "");
   const [halfDay, setHalfDay] = useState(draft.halfDay);
   const [note, setNote] = useState("");
 
@@ -105,7 +105,7 @@ export function LeaveRequestAction({
     <div className="flex max-w-xl flex-col gap-3 rounded-card border border-ink-500 bg-ink-800/40 p-3" data-testid="conversation-leave-action">
       <p className="text-basis font-semibold text-text-primary">{t("title")}</p>
       <p className="text-support text-text-secondary">
-        {draft.startDate ? t("understood") : t("datesMissing")}
+        {draft.startDate || draft.endDate ? t("understood") : t("datesMissing")}
       </p>
 
       <div className="flex flex-wrap items-end gap-2">

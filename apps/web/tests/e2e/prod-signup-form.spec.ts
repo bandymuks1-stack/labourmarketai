@@ -194,10 +194,18 @@ test("S-1..S-6 (1.1, FN-1.12). sign-up, one confirmation, onboarding keeps the p
 
     let slug = "";
     await test.step("S-3. onboarding keeps the profession across a reload and ends on the dashboard", async () => {
-      await page.getByTestId("onboarding-intent-work").click();
-      await expect(page.getByTestId("onboarding-intent-work")).toHaveAttribute("aria-pressed", "true");
-      await page.getByTestId("onboarding-intents-continue").click();
-      await expect(page.getByTestId("onboarding-display-name")).toBeVisible();
+      // A verified person with a platform referral starts on step 2: the role is not asked again.
+      const intent = page.getByTestId("onboarding-intent-work");
+      const name = page.getByTestId("onboarding-display-name");
+      await expect(intent.or(name).first(), "onboarding opened on one of its steps").toBeVisible();
+      const roleAsked = await intent.isVisible();
+      console.info(`[signup-form] role question asked=${roleAsked}`);
+      if (roleAsked) {
+        await intent.click();
+        await expect(intent).toHaveAttribute("aria-pressed", "true");
+        await page.getByTestId("onboarding-intents-continue").click();
+      }
+      await expect(name).toBeVisible();
       slug = await pickProfessionAndProveReload(page, "Bricklay", {
         forbiddenInDraft: "QA-SYNTHETIC",
         onStep2: () => page.getByTestId("onboarding-display-name").isVisible().catch(() => false),
