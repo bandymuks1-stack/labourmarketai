@@ -226,8 +226,10 @@ const termsGet = read(
     if (rows.some((v) => v.supplierConfirmed || v.receiverConfirmed)) {
       const now = await loadOfferProgress(offerId);
       if (now.status !== "ok") return readFailure(now.status);
-      const progress = now.rows[0] ?? null;
-      rows = rows.map((v) => withShownConfirmations(v, progress));
+      // No row: the caller stopped being a party between the two reads, and
+      // a caller who is not a party gets no versions.
+      const progress = now.rows[0];
+      rows = progress ? rows.map((v) => withShownConfirmations(v, progress)) : [];
     }
     return {
       ok: true,

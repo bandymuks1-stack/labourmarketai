@@ -335,6 +335,9 @@ describe("organization_offers.sent_list and organization_offer.terms.get", () =>
     expect(await get()).toMatchObject({ ok: true, data: { versions: [{ supplierConfirmed: true }] } });
     loadOfferProgress.mockResolvedValueOnce({ status: "unavailable" });
     expect(await get()).toMatchObject({ ok: false, code: "unavailable" });
+    // Access lost between the two reads: no versions, not the ones read before.
+    loadOfferProgress.mockResolvedValueOnce({ status: "ok", rows: [] });
+    expect(await get()).toMatchObject({ ok: true, data: { versions: [], answerableVersion: null } });
   });
 });
 
