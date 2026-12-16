@@ -62,7 +62,7 @@ export type Partnership = {
 };
 
 export type CommissionRole = "direct" | "lead" | "partner";
-export type PlacementStatus = "pending" | "placed" | "not_placed";
+export type PlacementStatus = "pending" | "placed" | "not_placed" | "unresolved";
 
 export type Commission = {
   readonly offerId: string;
@@ -85,7 +85,7 @@ export type Commission = {
 const SIDES: readonly PartnershipSide[] = ["lead", "partner", "invited"];
 const STATUSES: readonly PartnershipStatus[] = ["pending", "active", "declined", "ended"];
 const ROLES: readonly CommissionRole[] = ["direct", "lead", "partner"];
-const PLACEMENT: readonly PlacementStatus[] = ["pending", "placed", "not_placed"];
+const PLACEMENT: readonly PlacementStatus[] = ["pending", "placed", "not_placed", "unresolved"];
 
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
 const num = (v: unknown): number | null => {
@@ -141,6 +141,26 @@ export function commissionFromRow(r: Record<string, unknown>): Commission | null
     acceptedAt: str(r.accepted_at),
     placedAt: placementStatus === "placed" ? str(r.placed_at) : null,
   };
+}
+
+/** Database totals include placed commissions older than the recent activity window. */
+export function commissionLedgerFromResult(value: unknown, companyId: string) {
+  if (!value || typeof value !== "object" || !("commissions" in value) || !Array.isArray(value.commissions)
+      || !("due" in value) || !value.due || typeof value.due !== "object" || Array.isArray(value.due)) return null;
+  const commissions: Commission[] = [];
+  for (const row of value.commissions) {
+    if (!row || typeof row !== "object") return null;
+    const commission = commissionFromRow(row);
+    if (!commission || commission.agencyCompanyId !== companyId) return null;
+    commissions.push(commission);
+  }
+  const due = new Map<string, number>();
+  for (const [currency, valueDue] of Object.entries(value.due)) {
+    const amount = num(valueDue);
+    if (!/^[A-Z]{3}$/.test(currency) || amount === null || amount < 0) return null;
+    due.set(currency, amount);
+  }
+  return { commissions, due };
 }
 
 /** The share a partner may be offered: (0, 100), at most two decimals. */

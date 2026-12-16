@@ -21829,6 +21829,7 @@
       "status": {
         "pending": "Wacht op plaatsing",
         "placed": "Verschuldigd",
+        "unresolved": "Koppeling met het aanbod is onduidelijk",
         "not_placed": "Niet geplaatst"
       },
       "due": "Verschuldigd: {total}"

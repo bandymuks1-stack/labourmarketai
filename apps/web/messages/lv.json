@@ -9120,6 +9120,7 @@
       "status": {
         "pending": "Gaida iekārtošanu",
         "placed": "Maksājama",
+        "unresolved": "Saistība ar piedāvājumu nav noskaidrota",
         "not_placed": "Nav iekārtots"
       },
       "due": "Maksājams: {total}"

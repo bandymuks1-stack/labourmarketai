@@ -114,6 +114,7 @@ export const CANONICAL_APP_RPCS = [
   "forward_partner_candidate_v1",
   "invite_agency_partner_v1",
   "join_suggested_agency_v1",
+  "agency_commission_ledger_v1",
   "list_agency_commissions_v1",
   "list_agency_partnerships_v1",
   "list_agency_suggestions_for_me_v1",

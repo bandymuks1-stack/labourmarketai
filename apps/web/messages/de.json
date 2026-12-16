@@ -21829,6 +21829,7 @@
       "status": {
         "pending": "Wartet auf Vermittlung",
         "placed": "Fällig",
+        "unresolved": "Zuordnung zum Angebot ungeklärt",
         "not_placed": "Nicht vermittelt"
       },
       "due": "Fällig: {total}"

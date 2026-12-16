@@ -21829,6 +21829,7 @@
       "status": {
         "pending": "Waiting for placement",
         "placed": "Due",
+        "unresolved": "Offer attribution unresolved",
         "not_placed": "Not placed"
       },
       "due": "Due: {total}"

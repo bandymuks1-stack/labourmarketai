@@ -9120,6 +9120,7 @@
       "status": {
         "pending": "Venter på formidling",
         "placed": "Forfalt",
+        "unresolved": "Tilknytning til tilbudet er uavklart",
         "not_placed": "Ikke formidlet"
       },
       "due": "Forfaller: {total}"

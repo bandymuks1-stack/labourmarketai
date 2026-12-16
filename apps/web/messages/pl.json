@@ -21829,6 +21829,7 @@
       "status": {
         "pending": "Oczekuje na zatrudnienie",
         "placed": "Należna",
+        "unresolved": "Nie ustalono powiązania z ofertą",
         "not_placed": "Nie zatrudniono"
       },
       "due": "Należne: {total}"

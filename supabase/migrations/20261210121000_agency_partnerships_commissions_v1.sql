@@ -2202,7 +2202,7 @@ grant execute on function public.list_my_partner_proposals_v1() to authenticated
 
 -- COMMISSIONS. Every accepted offer with an accepted term that involves the caller's agency, with the
 -- caller's role, its share of the term, and whether the placement that makes it due has happened.
-create or replace function public.list_agency_commissions_v1()
+create or replace function public.agency_commission_rows_v1(p_agency_company_id uuid)
 returns table (
   offer_id          uuid,
   agency_company_id uuid,
@@ -2251,11 +2251,11 @@ as $$
          r.request_id, r.term_id, r.fee_amount, r.currency, r.share,
          case when g.started_at is not null then r.due end,
          case when g.started_at is not null then 'placed'
+              when bk.id is not null and bk.agency_offer_id is distinct from r.id then 'unresolved'
               when bk.status in ('declined', 'withdrawn', 'expired') then 'not_placed'
               else 'pending' end,
          r.placement_term_accepted_at, g.started_at
-    from (select x.*, row_number() over (partition by x.me order by x.placement_term_accepted_at desc nulls last, x.id) as n
-            from roles x where public.owns_company(x.me)) r
+    from roles r
     left join public.companies cc on cc.id = r.counterpart
     left join public.booking_requests bk on bk.id = r.booking_id
     left join lateral (
@@ -2265,9 +2265,68 @@ as $$
          -- An old booking two agencies' offers point at is nobody's placement until it is reconciled.
          and bk.agency_offer_id = r.id
        order by ce.started_at limit 1) g on true
-   -- The newest 500 of EACH agency: one agency's history never pushes another's out.
-   where r.n <= 500
-   order by r.placement_term_accepted_at desc nulls last;
+   where public.owns_company(r.me)
+     and (p_agency_company_id is null or r.me = p_agency_company_id);
+$$;
+-- Only the definer RPCs below may consume the uncapped row set.
+revoke all on function public.agency_commission_rows_v1(uuid) from public, anon, authenticated, service_role;
+
+-- Preserve the existing cross-agency list of the newest 500 rows of EACH authorized agency.
+create or replace function public.list_agency_commissions_v1()
+returns table (
+  offer_id          uuid,
+  agency_company_id uuid,
+  role              text,
+  counterpart_name  text,
+  request_id        uuid,
+  term_id           uuid,
+  fee_amount        numeric,
+  currency          text,
+  share_percent     numeric,
+  amount            numeric,
+  placement_status  text,
+  accepted_at       timestamptz,
+  placed_at         timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select c.offer_id, c.agency_company_id, c.role, c.counterpart_name, c.request_id, c.term_id,
+         c.fee_amount, c.currency, c.share_percent, c.amount, c.placement_status, c.accepted_at, c.placed_at
+    from (
+      select r.*, row_number() over (partition by r.agency_company_id
+                                    order by r.accepted_at desc nulls last, r.offer_id, r.role) as n
+        from public.agency_commission_rows_v1(null) r
+    ) c
+   where c.n <= 500
+   order by c.accepted_at desc nulls last, c.offer_id, c.role;
+$$;
+
+-- The selected agency's recent activity and complete amounts due use one snapshot.
+create or replace function public.agency_commission_ledger_v1(p_agency_company_id uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with scoped as materialized (
+    select c.* from public.agency_commission_rows_v1(p_agency_company_id) c
+     where p_agency_company_id is not null and c.agency_company_id = p_agency_company_id
+  ),
+  recent as (
+    select * from scoped order by accepted_at desc nulls last, offer_id, role limit 500
+  ),
+  due as (
+    select currency, sum(amount) as amount from scoped where amount is not null group by currency
+  )
+  select jsonb_build_object(
+    'commissions', coalesce((select jsonb_agg(to_jsonb(r) order by r.accepted_at desc nulls last, r.offer_id, r.role)
+                                from recent r), '[]'::jsonb),
+    'due', coalesce((select jsonb_object_agg(currency, amount) from due), '{}'::jsonb)
+  );
 $$;
 
 -- ── 9. GDPR: who invited, decided, ended or passed ─────────────────────────
@@ -2359,5 +2418,8 @@ grant execute on function public.list_partner_candidate_proposals_v1() to authen
 revoke all on function public.list_agency_commissions_v1() from public;
 revoke all on function public.list_agency_commissions_v1() from anon;
 grant execute on function public.list_agency_commissions_v1() to authenticated;
+revoke all on function public.agency_commission_ledger_v1(uuid) from public;
+revoke all on function public.agency_commission_ledger_v1(uuid) from anon;
+grant execute on function public.agency_commission_ledger_v1(uuid) to authenticated;
 
 commit;

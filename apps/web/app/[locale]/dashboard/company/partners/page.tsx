@@ -247,7 +247,7 @@ export default async function CompanyPartnersPage({
       readOwnPlacementTerm(ownCompany.id),
       getTranslations("agencyPlacementTerm"),
       // Partner agencies and commissions (register 4.30, migration 20261210121000).
-      readAgencyCooperation(),
+      readAgencyCooperation(ownCompany.id),
     ]);
     const dual = await dualChain;
     const dualClient = dual ? dual.client : null;

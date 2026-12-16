@@ -45,6 +45,7 @@ const FUNCTIONS = [
   "list_partner_shared_requests_v1",
   "list_partner_candidate_proposals_v1",
   "list_agency_commissions_v1",
+  "agency_commission_ledger_v1",
 ];
 
 describe("agency partnerships — the database keeps every rule", () => {
@@ -237,7 +238,7 @@ describe("agency partnerships — the database keeps every rule", () => {
 
   it("a deleted partner never turns its candidate into the lead's own, and cannot be accepted", () => {
     expect(sql).toMatch(/check \(partner_share_id is null or partner_share_percent is not null\)/);
-    expect(fn("list_agency_commissions_v1")).toMatch(/'direct'::text as role[\s\S]{0,160}where b\.pct is null/);
+    expect(fn("agency_commission_rows_v1")).toMatch(/'direct'::text as role[\s\S]{0,160}where b\.pct is null/);
     expect(fn("respond_agency_candidate_offer_v2")).toMatch(
       /partner_share_percent is not null and \(v_offer\.partner_share_id is not null or p_decision = 'accepted'\)/,
     );
@@ -292,7 +293,7 @@ describe("agency partnerships — the database keeps every rule", () => {
   });
 
   it("a commission is due only on a placement and is split by the fixed share", () => {
-    const c = fn("list_agency_commissions_v1");
+    const c = fn("agency_commission_rows_v1");
     expect(c).toMatch(/case when g\.started_at is not null then r\.due end/);
     // Rounded ONCE, for the partner; the lead gets the rest, so the parts are the fee exactly.
     expect(c.match(/round\(/g)).toHaveLength(1);
@@ -396,7 +397,7 @@ describe("agency partnerships — the app holds no rule and no service role", ()
   it("the section lives on the agency's partners page only", () => {
     const page = read("apps/web/app/[locale]/dashboard/company/partners/page.tsx");
     expect(page).toContain("<AgencyPartnershipsSection");
-    expect(page).toContain("readAgencyCooperation()");
+    expect(page).toContain("readAgencyCooperation(ownCompany.id)");
   });
 });
 

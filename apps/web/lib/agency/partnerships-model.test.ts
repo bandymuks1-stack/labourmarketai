@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   commissionFromRow,
   dueByCurrency,
+  commissionLedgerFromResult,
   parseSharePercent,
   partnershipErrorCode,
   partnershipFromRow,
@@ -87,11 +88,21 @@ describe("agency partnerships — rows", () => {
     expect(commissionFromRow(c)?.agencyCompanyId).toBe("L");
     expect(commissionFromRow({ ...c, placement_status: "pending" })?.amount).toBeNull();
     expect(commissionFromRow({ ...c, placement_status: "not_placed" })?.amount).toBeNull();
+    expect(commissionFromRow({ ...c, placement_status: "unresolved" })).toMatchObject({
+      agencyCompanyId: "L", placementStatus: "unresolved", amount: null, placedAt: null,
+    });
     expect(commissionFromRow({ ...c, placement_status: "pending" })?.placedAt).toBeNull();
   });
 
   it("an agency's own candidate names no counterpart", () => {
     expect(commissionFromRow({ ...c, role: "direct", counterpart_name: "x" })?.counterpartName).toBeNull();
+  });
+
+  it("uses the entire selected agency's totals even when older currencies have no visible rows", () => {
+    const value = { commissions: [c], due: { EUR: 480800, SEK: 300 } };
+    expect([...commissionLedgerFromResult(value, "L")!.due]).toEqual([["EUR", 480800], ["SEK", 300]]);
+    expect(commissionLedgerFromResult(value, "other")).toBeNull();
+    expect(commissionLedgerFromResult({ commissions: [c] }, "L")).toBeNull();
   });
 
   it("totals are per currency and only of what is due", () => {

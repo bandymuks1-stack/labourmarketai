@@ -21829,6 +21829,7 @@
       "status": {
         "pending": "Väntar på placering",
         "placed": "Förfallen",
+        "unresolved": "Kopplingen till erbjudandet är oklar",
         "not_placed": "Inte placerad"
       },
       "due": "Förfaller: {total}"

@@ -9120,6 +9120,7 @@
       "status": {
         "pending": "Ootab töölevõtmist",
         "placed": "Tasumisele kuuluv",
+        "unresolved": "Seos pakkumisega on ebaselge",
         "not_placed": "Tööle ei võetud"
       },
       "due": "Tasumisele kuulub: {total}"

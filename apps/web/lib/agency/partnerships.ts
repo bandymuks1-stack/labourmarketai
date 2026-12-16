@@ -2,7 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import {
-  commissionFromRow,
+  commissionLedgerFromResult,
   partnershipFromRow,
   proposalFromRow,
   type CandidateProposal,
@@ -43,6 +43,7 @@ export type AgencyCooperation =
       /** Partner candidates: for the lead to review, or the partner's own to follow. */
       readonly proposals: readonly CandidateProposal[];
       readonly commissions: readonly Commission[];
+      readonly due: ReadonlyMap<string, number>;
     }
   | { readonly kind: "unavailable" };
 
@@ -50,7 +51,7 @@ export type AgencyCooperation =
 const db = (supabase: unknown): any => supabase;
 type Rows = Record<string, unknown>[];
 
-export async function readAgencyCooperation(): Promise<AgencyCooperation> {
+export async function readAgencyCooperation(companyId: string): Promise<AgencyCooperation> {
   const supabase = await createClient();
   const [p, passed, mine, proposals, commissions] = await Promise.all([
     db(supabase).rpc("list_agency_partnerships_v1"),
@@ -61,11 +62,13 @@ export async function readAgencyCooperation(): Promise<AgencyCooperation> {
       .eq("status", "active")
       .limit(500),
     db(supabase).rpc("list_partner_candidate_proposals_v1"),
-    db(supabase).rpc("list_agency_commissions_v1"),
+    db(supabase).rpc("agency_commission_ledger_v1", { p_agency_company_id: companyId }),
   ]);
   const errors = [p.error, passed.error, mine.error, proposals.error, commissions.error].filter(Boolean);
   // Not applied (or refused): one honest "unavailable", never a partial picture.
   if (errors.length > 0) return { kind: "unavailable" };
+  const ledger = commissionLedgerFromResult(commissions.data, companyId);
+  if (!ledger) return { kind: "unavailable" };
   return {
     kind: "ok",
     partnerships: ((p.data ?? []) as Rows).map(partnershipFromRow).filter((x): x is Partnership => x !== null),
@@ -95,8 +98,6 @@ export async function readAgencyCooperation(): Promise<AgencyCooperation> {
     proposals: ((proposals.data ?? []) as Rows)
       .map(proposalFromRow)
       .filter((x): x is CandidateProposal => x !== null),
-    commissions: ((commissions.data ?? []) as Rows)
-      .map(commissionFromRow)
-      .filter((x): x is Commission => x !== null),
+    ...ledger,
   };
 }

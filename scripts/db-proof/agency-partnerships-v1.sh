@@ -810,8 +810,8 @@ check "proposing again first: the end of the connection waits" "waited/revoked/p
 su "update agency_client_connections set status='active' where id='$CONN'; update agency_client_request_shares set status='active' where id='$SH'" >/dev/null
 # Two offers on one old booking of unclear source, with a hire behind it: no agency is owed for it.
 su "insert into company_worker_engagements (source_booking_id) values ('$BR'); update booking_requests set agency_offer_id=null, status='expired' where id='$BR'" >/dev/null
-check "a hire of unclear source makes no commission due" "not_placed/-" \
-  "$(as $L - "select placement_status||'/'||coalesce(amount::text,'-') from list_agency_commissions_v1() where offer_id='$OR';")"
+check "a hire of unclear source remains unattributed with no amount or date" "unresolved/-/-" \
+  "$(as $L - "select placement_status||'/'||coalesce(amount::text,'-')||'/'||coalesce(placed_at::text,'-') from list_agency_commissions_v1() where offer_id='$OR';")"
 su "delete from company_worker_engagements where source_booking_id='$BR'; delete from booking_request_events where booking_request_id='$BR'; delete from agency_candidate_offers where id='$OR'; delete from booking_requests where id='$BR'" >/dev/null
 
 # Nine open proposals; two sessions propose to two people at once: the budget of ten holds.
@@ -825,6 +825,49 @@ check "two proposals at once cannot pass the budget of ten together" "waited/Too
   "$RW/$RB/$(su "select count(*) from booking_requests where owner_id='$EMP' and status='proposed'")"
 su "delete from booking_request_events where booking_request_id in (select id from booking_requests where request_id='$BUDGETREQ'); delete from booking_requests where note='QA budget' or request_id='$BUDGETREQ'; delete from customer_requests where id='$BUDGETREQ'; delete from proof_reach" >/dev/null
 
+# One principal governs both agencies. The 501 newer rows all belong to B; A's oldest
+# currency is outside its own 500-row display. Roll back every synthetic fixture together.
+check "commission ledger scopes before the display cap, totals all currencies, and rejects other owners" "t" \
+  "$($PSQL -v ON_ERROR_STOP=1 -v caller="$L" -v outsider="$X" -v client="$EC" -v req="$REQ" -v worker="$WL" \
+            -v a=91000000-0000-4000-8000-000000000001 -v b=91000000-0000-4000-8000-000000000002 <<'LEDGER'
+begin;
+insert into companies(id, profile_id, company_type) values
+  (:'a', :'caller', 'staffing_agency'), (:'b', :'caller', 'staffing_agency');
+insert into agency_placement_terms(company_id, currency, fee_amount, condition_text, condition_language, retired_at) values
+  (:'a','EUR',10,'QA','en',null), (:'a','SEK',1.23,'QA','en',now()), (:'b','USD',7,'QA','en',null);
+create temp table ledger_fixture on commit drop as
+  select t.id as term, t.company_id, gen_random_uuid() as offer, gen_random_uuid() as booking,
+    case t.currency when 'SEK' then '2160-01-01'::timestamptz when 'EUR' then '2161-01-01'::timestamptz
+      else '2162-01-01'::timestamptz end as accepted_at
+    from agency_placement_terms t
+    cross join lateral generate_series(1,case when t.currency='SEK' then 1 else 501 end) n
+   where t.company_id in (:'a', :'b');
+insert into agency_candidate_offers(id,agency_company_id,client_company_id,request_id,worker_id,status,
+                                   accepted_placement_term_id,placement_term_accepted_at)
+  select offer,company_id,:'client',:'req',:'worker','accepted',term,accepted_at from ledger_fixture;
+insert into booking_requests(id,request_id,worker_id,status,agency_origin,agency_offer_id)
+  select booking,:'req',:'worker','accepted',true,offer from ledger_fixture;
+update agency_candidate_offers o set booking_id=f.booking from ledger_fixture f where o.id=f.offer;
+insert into company_worker_engagements(source_booking_id) select booking from ledger_fixture;
+set local role authenticated;
+set local app.uid = :'caller';
+with ledger as (select agency_commission_ledger_v1(:'a') as a, agency_commission_ledger_v1(:'b') as b)
+select jsonb_array_length(a->'commissions') = 500 and jsonb_array_length(b->'commissions') = 500
+   and not exists (select 1 from jsonb_array_elements(a->'commissions') x
+                    where x->>'agency_company_id' <> :'a' or x->>'currency' <> 'EUR')
+   and not exists (select 1 from jsonb_array_elements(b->'commissions') x where x->>'agency_company_id' <> :'b')
+   and a->'due' = '{"EUR":5010,"SEK":1.23}'::jsonb and b->'due' = '{"USD":3507}'::jsonb
+   and (select count(*) filter (where agency_company_id=:'a')=500
+               and count(*) filter (where agency_company_id=:'b')=500 from list_agency_commissions_v1())
+   as owner_ok from ledger \gset
+set local app.uid = :'outsider';
+select :'owner_ok'::boolean and agency_commission_ledger_v1(:'a') = '{"commissions":[],"due":{}}'::jsonb
+   and agency_commission_ledger_v1(null) = '{"commissions":[],"due":{}}'::jsonb
+   and not has_function_privilege('authenticated','public.agency_commission_rows_v1(uuid)','EXECUTE');
+rollback;
+LEDGER
+)"
+
 echo "== 9. GRANTS ======================================================================"
 for f in "invite_agency_partner_v1(uuid,text,numeric)" "accept_agency_partnership_v1(uuid,uuid)" \
          "decline_agency_partnership_v1(uuid)" "end_agency_partnership_v1(uuid)" \
@@ -833,7 +876,7 @@ for f in "invite_agency_partner_v1(uuid,text,numeric)" "accept_agency_partnershi
          "return_partner_candidate_v1(uuid,text)" "withdraw_partner_candidate_v1(uuid)" \
          "respond_agency_candidate_offer_v2(uuid,text,text,uuid)" \
          "list_agency_partnerships_v1()" "list_partner_shared_requests_v1()" \
-         "list_partner_candidate_proposals_v1()" "list_agency_commissions_v1()" "agency_offers_of_workers_v1(uuid[])"; do
+         "list_partner_candidate_proposals_v1()" "list_agency_commissions_v1()" "agency_commission_ledger_v1(uuid)" "agency_offers_of_workers_v1(uuid[])"; do
   check "anon cannot execute $f" "f/t" \
     "$(su "select has_function_privilege('anon','public.$f','execute')||'/'||has_function_privilege('authenticated','public.$f','execute')" | sed 's/true/t/g; s/false/f/g')"
 done
@@ -888,7 +931,7 @@ check "the rollback restores the full read grant" "t" \
 check "main's own agency functions and offer read policy were never touched" "0/0" \
   "$(su "select (select count(*) from pg_proc where proname in ('list_agency_offer_progress_v1','list_agency_placements_v1','withdraw_agency_candidate_offer_v1','submit_agency_candidate_offer_v1') and (prosrc like '%agency_offer_owner_v1%' or prosrc like '%already_offered%'))||'/'||(select count(*) from pg_policies where policyname='agency_candidate_offers_select' and qual like '%partner_share_id%')")"
 check "the rollback leaves no new function behind" "0" \
-  "$(su "select count(*) from pg_proc where proname in ('invite_agency_partner_v1','list_agency_commissions_v1','propose_partner_candidate_v1','forward_partner_candidate_v1','list_partner_candidate_proposals_v1','agency_offer_owner_v1','lock_partner_chain_v1','agency_offers_of_workers_v1')")"
+  "$(su "select count(*) from pg_proc where proname in ('invite_agency_partner_v1','list_agency_commissions_v1','agency_commission_ledger_v1','agency_commission_rows_v1','propose_partner_candidate_v1','forward_partner_candidate_v1','list_partner_candidate_proposals_v1','agency_offer_owner_v1','lock_partner_chain_v1','agency_offers_of_workers_v1')")"
 run_file "$MIG"
 check "the migration re-applies after the rollback" "1" "$(su "select (to_regclass('public.agency_partnerships') is not null)::int")"
 

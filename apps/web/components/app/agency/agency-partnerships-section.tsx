@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { PartnershipActionForm } from "@/components/app/agency/partnership-action-form";
 import type { AgencyCooperation } from "@/lib/agency/partnerships";
-import { dueByCurrency, PARTNERSHIP_ERROR_CODES } from "@/lib/agency/partnerships-model";
+import { PARTNERSHIP_ERROR_CODES } from "@/lib/agency/partnerships-model";
 import {
   acceptPartnershipAction,
   declinePartnershipAction,
@@ -82,9 +82,7 @@ export async function AgencyPartnershipsSection({
     );
   }
 
-  const { partnerships, passedToMe, myPasses, proposals } = cooperation;
-  // The read covers every agency the account runs; the list and the total speak for this one.
-  const commissions = cooperation.commissions.filter((c) => c.agencyCompanyId === companyId);
+  const { partnerships, passedToMe, myPasses, proposals, commissions, due } = cooperation;
   const facts = (c: (typeof proposals)[number]) => {
     const rows: Array<[string, string]> = [];
     if (c.experienceYears !== null) rows.push([tFacts("experience"), tFacts("years", { count: c.experienceYears })]);
@@ -113,7 +111,6 @@ export async function AgencyPartnershipsSection({
     ...sharedNeeds.map((n) => [n.requestId, n.title] as const),
   ]);
   const partnerNameById = new Map(partnerships.map((p) => [p.id, p.partnerName ?? ""]));
-  const due = dueByCurrency(commissions);
 
   return (
     <Card className="flex flex-col gap-5" data-testid="agency-partnerships">

@@ -21368,6 +21368,7 @@
       "status": {
         "pending": "Venter på formidling",
         "placed": "Forfalden",
+        "unresolved": "Det er uklart, hvilket tilbud aftalen vedrører",
         "not_placed": "Ikke formidlet"
       },
       "due": "Forfalder: {total}"

@@ -21829,6 +21829,7 @@
       "status": {
         "pending": "Laukiama įdarbinimo",
         "placed": "Mokėtina",
+        "unresolved": "Neaišku, kuriam pasiūlymui priskirti",
         "not_placed": "Neįdarbintas"
       },
       "due": "Mokėtina: {total}"
