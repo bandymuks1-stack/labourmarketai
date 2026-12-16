@@ -120,6 +120,16 @@ describe("people: roster + worker links + pending worker invitations", () => {
     expect(queries.find((q) => q.table === "company_worker_invitations")!.filters).toContainEqual({ op: "eq", col: "status", val: "pending" });
   });
 
+  it("people recorded as FORMER are history: they take no place in the plan", async () => {
+    const { client, queries } = fakeDb({ organization_people: 1 });
+    await gatePlanCap({ supabase: client, userId: "u-1", organizationId: "o-1" }, "organization_people");
+    const filters = queries.find((q) => q.table === "organization_people")!.filters;
+    expect(filters.filter((f) => f.col === "relationship_kind")).toEqual([
+      { op: "neq", col: "relationship_kind", val: "former_employee" },
+      { op: "neq", col: "relationship_kind", val: "graduate" },
+    ]);
+  });
+
   it("a batch that does not fit is refused as a whole", async () => {
     const { client } = fakeDb({ organization_people: 40, company_workers: 0, company_worker_invitations: 0 });
     const r = await gatePlanCap({ supabase: client, userId: "u-1", organizationId: "o-1" }, "organization_people", { adding: 11 });

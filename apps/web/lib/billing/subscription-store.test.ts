@@ -70,6 +70,10 @@ function installFakeAdmin(handler: Handler): Call[] {
             return builder;
           },
           order: () => builder,
+          or(expr: string) {
+            call.filters.push(["or", expr]);
+            return builder;
+          },
           limit: (count: number) => {
             call.filters.push(["limit", count]);
             return builder;
@@ -229,6 +233,25 @@ describe("upsertSubscription — (owner, plan, provider) collision fallback", ()
     // owner/plan/provider are the row's identity — never rewritten.
     expect(patch.owner_id).toBeUndefined();
     expect(patch.plan_key).toBeUndefined();
+  });
+
+  it("23505: the colliding-row lookup applies the unique index's predicate IN THE QUERY, before its limit", async () => {
+    // Review of #4053: ended one-time rows are outside the personal index; a
+    // JS filter after the limit could let 20 of them hide the colliding row.
+    const calls = installFakeAdmin((call) => {
+      if (call.op === "upsert") return { error: { code: "23505" } };
+      if (isHeldRowSelect(call)) return { data: [{ id: "row-live", provider_subscription_id: "sub_old", status: "cancelled" }] };
+      return {};
+    });
+    expect(await upsertSubscription(SUB)).toBe("ok");
+    const held = calls.find(isHeldRowSelect)!;
+    const or = held.filters.findIndex(([c]) => c === "or");
+    const limit = held.filters.findIndex(([c]) => c === "limit");
+    expect(held.filters[or]).toEqual(["or", "kind.neq.one_time,status.not.in.(cancelled,expired)"]);
+    expect(or).toBeGreaterThanOrEqual(0);
+    expect(limit).toBeGreaterThan(or);
+    // Only the colliding row is updated, never an ended one-time row of the plan.
+    expect(calls.find((c) => c.op === "update")!.filters).toContainEqual(["id", "row-live"]);
   });
 
   it("23505 when a paid one-time pass replaces an older row → the known payment outcome replaces the old one", async () => {
@@ -418,16 +441,24 @@ describe("upsertSubscription — (owner, plan, provider) collision fallback", ()
   });
 
   it("redelivery of the same plan-change event is idempotent (no second re-key, still ok)", async () => {
-    const world = planSlotWorld([
-      { id: "row_old_start", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "sub_old", status: "cancelled" },
-      { id: "row_live", owner_id: "owner_1", organization_id: ORG, plan_key: "company_business", provider_subscription_id: "sub_live", status: "active" },
-    ]);
-    expect(await upsertSubscription(ORG_SUB)).toBe("ok");
-    const snapshot = JSON.stringify(world.rows);
-    world.calls.length = 0;
-    expect(await upsertSubscription(ORG_SUB)).toBe("ok");
-    expect(world.calls.filter((c) => c.op === "update")).toHaveLength(0);
-    expect(JSON.stringify(world.rows)).toBe(snapshot);
+    // The store stamps `updated_at` from the clock: frozen, so the snapshot
+    // compares every column and cannot differ by a millisecond.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T00:00:00.000Z") });
+    try {
+      const world = planSlotWorld([
+        { id: "row_old_start", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "sub_old", status: "cancelled" },
+        { id: "row_live", owner_id: "owner_1", organization_id: ORG, plan_key: "company_business", provider_subscription_id: "sub_live", status: "active" },
+      ]);
+      expect(await upsertSubscription(ORG_SUB)).toBe("ok");
+      const snapshot = JSON.stringify(world.rows);
+      expect(snapshot).toContain('"updated_at":"2026-12-10T00:00:00.000Z"');
+      world.calls.length = 0;
+      expect(await upsertSubscription(ORG_SUB)).toBe("ok");
+      expect(world.calls.filter((c) => c.op === "update")).toHaveLength(0);
+      expect(JSON.stringify(world.rows)).toBe(snapshot);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a plan change onto a slot held by ANOTHER LIVE subscription is still refused (conflict-live-subscription, nothing re-keyed)", async () => {

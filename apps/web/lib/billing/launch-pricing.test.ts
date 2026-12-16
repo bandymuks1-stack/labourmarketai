@@ -182,9 +182,13 @@ describe("one canonical path, honest surfaces (source pins)", () => {
     expect(T).toMatch(/href="\/dashboard\/account"/);
     expect(T).not.toMatch(/TestCheckoutButton|BillingTestCheckout/);
     expect(T).toMatch(/href="\/company-need"/);
-    // OI-189: the BUSINESS / PREMIUM cards render only while orderable (deny by default).
+    // OI-189 / 2026-12-10: every priced plan is SHOWN; the order link needs the plan to be
+    // orderable (deny by default) — lib/marketing/pricing-cards-core.test.ts.
     expect(read("lib/marketing/plans.ts")).toMatch(/PLAN_SLUGS = \["free", "business", "org_business", "org_premium"\] as const/);
-    expect(T).toMatch(/!ORDERABLE_ONLY_PLAN_SLUGS\.includes\(slug\) \|\| \(billingOn && confirmed && orderable\.has\(slug\)\)/);
+    expect(T).toMatch(/\{PLAN_SLUGS\.map\(/);
+    expect(T).toMatch(/const open = pricingCardOpen\(\{ slug, billingOn, confirmed, orderableSlugs: orderable \}\);/);
+    expect(T).toMatch(/\{open \? \(\s*<TrackedCta\s+href="\/dashboard\/account"/);
+    expect(T.match(/href="\/dashboard\/account"/g), "one order link, behind `open`").toHaveLength(1);
   });
 });
 

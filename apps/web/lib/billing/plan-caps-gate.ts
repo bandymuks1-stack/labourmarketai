@@ -6,6 +6,7 @@ import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
 import { entitlementAllows } from "@/lib/billing/entitlements-v1";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+  HISTORICAL_PEOPLE_RELATIONSHIPS,
   decidePlanCap,
   planCapLimit,
   type PlanCapGate,
@@ -24,6 +25,8 @@ import {
  *   organization_users    member invite + member accept   lib/company/membership-actions.ts
  *   organization_people   roster invite                   lib/company/actions.ts
  *                         roster person add (one)         lib/organization-evidence/import-core.ts
+ *                         (never for an imported work record: past work is
+ *                         history, and no plan limits history)
  *                         roster import (batch)           lib/organization-people/ingest-service.ts
  *   organization_projects project create (every door)     lib/projects/create-project-core.ts
  *
@@ -41,7 +44,9 @@ import {
  *             worker invitations (company side) + roster people the platform
  *             does not already know as an account (`organization_people` not
  *             `linked`, so a linked person who is also a worker link is not
- *             counted twice).
+ *             counted twice). People whose relationship is PAST (a former
+ *             employee, a graduate) are history, not managed people: neither
+ *             counted nor refused.
  *   projects  projects not yet `completed` (draft, live, paused): completing a
  *             project frees its place; history is never counted against a plan.
  */
@@ -112,13 +117,13 @@ export async function countOrganizationMembers(
 }
 
 export async function countOrganizationPeople(db: SupabaseClient, organizationId: string): Promise<Count> {
-  const roster = await headCount(
-    asAny(db)
-      .from("organization_people")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", organizationId)
-      .neq("link_state", "linked"),
-  );
+  let rosterQuery = asAny(db)
+    .from("organization_people")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", organizationId)
+    .neq("link_state", "linked");
+  for (const kind of HISTORICAL_PEOPLE_RELATIONSHIPS) rosterQuery = rosterQuery.neq("relationship_kind", kind);
+  const roster = await headCount(rosterQuery);
   if (roster === null) return null;
 
   // The organization's legacy company (worker links and worker invitations

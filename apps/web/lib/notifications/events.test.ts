@@ -382,6 +382,9 @@ describe("NOTIFICATION_EVENT_TYPES (runtime list)", () => {
     for (const t of ["team_offer_received", "team_offer_answered", "candidate_offer_received", "candidate_offer_answered"]) {
       expect(NOTIFICATION_EVENT_TYPES).toContain(t);
     }
-    expect(NOTIFICATION_EVENT_TYPES.length).toBe(30);
+    // v13: a link between a roster record and a person ended (each side told).
+    expect(NOTIFICATION_EVENT_TYPES).toContain("history_link_ended");
+    expect(NOTIFICATION_EVENT_TYPES).toContain("history_link_withdrawn");
+    expect(NOTIFICATION_EVENT_TYPES.length).toBe(32);
   });
 });

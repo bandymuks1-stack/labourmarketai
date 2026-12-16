@@ -555,3 +555,25 @@ test("A-6. each dashboard section renders exactly once, on repeated full loads a
     await ctx.close();
   }
 });
+
+test("A-7. on sign-in the agency sees its business: needs to fill, proposals, recorded earnings and a next step", async ({ browser }) => {
+  // Owner priority 2026-12-14: the agency home carries the business card
+  // (components/app/organization/agency-business-card.tsx). A fresh agency
+  // has no client yet, so every part answers honestly — nothing proposed, no
+  // invoice recorded — and the next step is to invite a client. Phone width.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await signIn(page, OWNER);
+  await page.goto(`${BASE}/en/dashboard`);
+  const card = page.getByTestId("agency-business");
+  await expect(card, "the agency home shows the agency's business").toBeVisible({ timeout: 60_000 });
+  await expect(card.getByTestId("agency-business-needs")).toContainText("No client has shared a need with you yet");
+  await expect(card.getByTestId("agency-business-pipeline")).toContainText("You have not proposed anyone yet.");
+  await expect(card.getByTestId("agency-business-earnings")).toContainText("No issued invoice is recorded");
+  const invite = card.locator('[data-testid="agency-business-action"][data-action="invite-client"]');
+  await expect(invite, "with no client, the next step is to invite one").toBeVisible();
+  await invite.getByRole("link").click();
+  await expect(page).toHaveURL(/\/en\/dashboard\/company\/partners#invite-client$/, { timeout: 30_000 });
+  await expect(page.getByTestId("agency-bridge-invite-form")).toBeVisible({ timeout: 30_000 });
+  await ctx.close();
+});

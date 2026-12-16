@@ -166,9 +166,9 @@ describe("work-abroad journey describes the live interest loop", () => {
 });
 
 describe("the public plan boundary lists only plans a visitor can choose", () => {
-  it("the internal administrator plan is filtered out before rendering", () => {
+  it("the internal administrator plan and the deferred plans are filtered out before rendering", () => {
     const src = read("components/marketing/pre-payment-plan-boundary.tsx");
-    expect(src).toMatch(/PRE_PAYMENT_PLANS\.filter\(\(plan\) => plan\.audience !== "admin"\)\.map\(/);
+    expect(src).toMatch(/PRE_PAYMENT_PLANS\.filter\(\(plan\) => plan\.audience !== "admin" && plan\.launch !== "deferred"\)\.map\(/);
     expect(src).not.toMatch(/\{PRE_PAYMENT_PLANS\.map\(/);
   });
 });

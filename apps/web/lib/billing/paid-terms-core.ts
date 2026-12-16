@@ -20,28 +20,41 @@
  * (lib/billing/paid-terms-store.ts) before any Checkout Session exists.
  *
  * VERSION IDENTITY. `version` names the dated text; `documentSha256` is the
- * sha256 of the Lithuanian text (primary, 14.3) with LF line endings. Until
- * the lawyer-approved text is published (checklist F1), the version points at
- * the v3 DRAFT (`docs/legal/drafts/paid-services-terms-draft-v1.lt.md`);
+ * sha256 of the Lithuanian text (primary, 14.3) with LF line endings;
  * lib/billing/paid-terms-core.test.ts re-hashes that file, so any edit to the
  * text fails CI until the version and hash here move with it. Publishing the
  * final text = a new version + hash here (and the public page at `path`).
  */
 
+export const PAID_TERMS_ANCHOR = "paid-services-terms";
+
 export const PAID_SERVICES_TERMS = {
   slug: "paid-services-terms",
-  /** Dated version of the text the buyer accepts (v3 draft of 2026-11-29, corrected to the built product on 2026-12-09, OI-193). */
-  version: "2026-12-09.v3.1-draft",
+  /** Dated version of the text the buyer accepts. */
+  version: "2026-12-10.v4",
   /** sha256 of the LT text (LF line endings) — pinned by the test. */
-  documentSha256: "49ea3732337a7490e14efa6fd46b5a0243868047bd7eca8fff24aeca4c8a6fe5",
+  documentSha256: "f8788ce964327ec0abb387d937722e50e649a252cdcb549a1ce253109b97d287",
   /** Repository source of the text the hash covers. */
-  sourcePath: "docs/legal/drafts/paid-services-terms-draft-v1.lt.md",
+  sourcePath: "docs/legal/paid-services-terms-v4.lt.md",
   /**
-   * The public route the terms are published at (checklist F1/F3). NOT built
-   * yet: the page ships with the lawyer-approved text, never the draft.
+   * Where the terms are published (checklist F1/F3): a section of the Terms of
+   * Service page, absent until PAID_TERMS_STATUS is `approved`.
    */
-  path: "/legal/paid-terms",
+  path: `/legal/terms#${PAID_TERMS_ANCHOR}`,
 } as const;
+
+/**
+ * Whether the pinned version above is the APPROVED text — the ONE switch.
+ *
+ * `draft` (deny by default): nothing is published, the consent box carries no
+ * link, and no LIVE order or plan change is accepted.
+ * `approved`: set ONLY by the PR that publishes the approved text
+ * (docs/legal/drafts/paid-b2b-services-terms-v4-open-questions.md): the text in
+ * content/legal/paid-terms-text.ts, its version and hash above, this constant.
+ * lib/guards/paid-terms-publication.test.ts refuses `approved` without them.
+ */
+export type PaidTermsStatus = "draft" | "approved";
+export const PAID_TERMS_STATUS: PaidTermsStatus = "approved" as PaidTermsStatus;
 
 /** Mirrors `billing_paid_terms_acceptances.buyer_type`. */
 export type PaidTermsBuyerType = "business" | "consumer";
@@ -57,10 +70,31 @@ export type PaidTermsSubjectType = "organization" | "profile";
  * consumer (B2C terms, consumer VAT, withdrawal acknowledgement — record
  * `withdrawal_acknowledged_at` for an immediately supplied item) returns
  * "consumer" here, for a profile subject only. Not built: no consumer product
- * is sold and no consumer terms are published. Until then every checkout,
- * organization or profile subject, is a business purchase.
+ * is sold and no consumer terms are published. Until then every PLAN
+ * checkout, organization or profile subject, is a business purchase.
+ *
+ * OI-197: a person ADD-ON resolves to "consumer" already, so the verdict below
+ * refuses it with `consumer_checkout_not_offered` (403) — the B2B terms never
+ * cover a consumer.
+ * TODO(OI-197 B2C terms): publish the lawyer-approved consumer terms (14-day
+ * withdrawal + immediate-supply acknowledgement, VAT-inclusive price,
+ * "order with obligation to pay" button, consumer dispute body) as their own
+ * version + hash, and accept them in `evaluatePaidTermsAcceptance` for
+ * buyerType "consumer". Needs RED step 6 first (buyer_type-aware CHECK and a
+ * person-readable RLS on billing_paid_terms_acceptances).
  */
-export function resolveCheckoutBuyerType(_input: { subjectType: PaidTermsSubjectType }): PaidTermsBuyerType {
+export function resolveCheckoutBuyerType(input: {
+  subjectType: PaidTermsSubjectType;
+  /**
+   * OI-197: the product kind, decided by the server from the catalogue. A
+   * person ADD-ON (`lib/commercial/plan-catalogue.ts` PERSON_ADDON_CATALOGUE)
+   * bought by a profile subject is a CONSUMER purchase (coordinator decision
+   * 2026-12-09: consumer prices are shown with VAT, B2B and B2C terms are
+   * separate). Absent = a plan, exactly as before.
+   */
+  productKind?: "plan" | "addon";
+}): PaidTermsBuyerType {
+  if (input.productKind === "addon" && input.subjectType === "profile") return "consumer";
   return "business";
 }
 

@@ -16,6 +16,8 @@ import type { SubStatus } from "@/lib/billing/webhook-core";
 import { resolveBillingSubject, type BillingSubject } from "@/lib/billing/billing-subject";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
 import { readDisputeHold } from "@/lib/billing/dispute-state";
+import { readPersonAddOns } from "@/lib/billing/person-addons";
+import { isPersonAddOnKey, type PersonAddOns } from "@/lib/billing/person-addons-core";
 
 /**
  * Effective entitlements (Stripe sprint PR5) — the server read path. Joins the
@@ -23,6 +25,8 @@ import { readDisputeHold } from "@/lib/billing/dispute-state";
  * their real (test) subscription / manual override into an EntitlementContext.
  * Degrades to free/permissive when the billing tables are absent (PR2 pending)
  * or billing is disabled — the existing pilot is never retroactively locked.
+ * A FAILED subscription read is `unknown`: no limit is enforced on it and no
+ * paid plan is claimed.
  */
 
 const RELATION_ABSENT = "42P01";
@@ -52,6 +56,14 @@ export interface EffectiveEntitlements extends EntitlementContext {
    * null / absent = no hold (every person, signed-out and VIP read).
    */
   readonly disputeHold?: "open" | "lost_unpaid" | null;
+  /**
+   * OI-197 ADD-ON LAYER: the person's own add-ons, resolved from their
+   * IDENTITY (profiles.id) in every workspace — personal or organization — and
+   * stacked on the base. Answered only by `personHasAddOn`; it never extends
+   * the organization plan above (`entitlementAllows` does not read it).
+   * Absent for a signed-out reader. Empty while nothing is sold.
+   */
+  readonly personAddOns?: PersonAddOns;
 }
 
 /**
@@ -155,6 +167,9 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
   let currentPeriodEnd: string | null = null;
   let manualOverridePlanKey: string | null = null;
   let disputeHold: "open" | "lost_unpaid" | null = null;
+  // The subscription could not be read: UNKNOWN, never free (owner rule: a
+  // payer does not lose the plan to a technical read failure).
+  let subscriptionReadFailed = false;
   // The service-role reader of an ORGANIZATION subject (set below); the
   // dispute records are admin-read only and are read through it.
   let orgReader: SupabaseClient | null = null;
@@ -227,8 +242,11 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
   }
   const { data: subs, error } = subsQueryResult;
   if (!error) {
+    // OI-197: a person add-on row is never a subject's PLAN — it is read on
+    // its own axis below (readPersonAddOns), so it can neither replace the
+    // person's free base nor stand in for an organization plan.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rows = (subs ?? []) as any[];
+    const rows = ((subs ?? []) as any[]).filter((r) => !isPersonAddOnKey(r.plan_key));
     const override = rows.find(
       (r) =>
         String(r.provider_subscription_id ?? "").startsWith("manual_") &&
@@ -270,19 +288,43 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
       }
     }
   } else if (error.code !== RELATION_ABSENT) {
-    // a non-absent error → stay free/permissive, never throw into a page
+    // Never throw into a page; never call it free. No id is logged.
+    subscriptionReadFailed = true;
+  }
+  // The service-role reader was unavailable: the user client sees only the
+  // payer's own rows, so "no rows" is not an answer about the organization.
+  if (!error && actsForOrganization && !orgReader && (subs ?? []).length === 0) {
+    subscriptionReadFailed = true;
+  }
+  if (subscriptionReadFailed && billingActive) {
+    console.error("[billing/entitlements] subscription unreadable; plan unknown, limits not enforced on this read", {
+      code: error?.code ?? "service_reader_unavailable",
+      subject: subject?.type ?? null,
+    });
   }
 
-  const ctx = resolveEntitlements({
-    billingActive,
-    isAdmin: adminShortcut,
-    audience,
-    subscriptionPlanKey,
-    subscriptionStatus,
-    manualOverridePlanKey,
-    // The PROVEN organization subject, never a client value (owner 2026-11-15).
-    vip: actsForOrganization && isVipOrganization(subject?.id),
+  // OI-197: the person's own add-ons, by identity only (no role, no workspace,
+  // no organization goes in), in whichever workspace this read runs. Stacked
+  // next to the plan context; `entitlementAllows` never reads it. The dispute
+  // records are admin-read only: the service-role reader is created lazily,
+  // and only when the person holds add-on rows.
+  const personAddOns = await readPersonAddOns(supabase, user.id, {
+    disputeReader: () => createAdminClient() as unknown as SupabaseClient,
   });
+  const ctx = {
+    personAddOns,
+    ...resolveEntitlements({
+      billingActive,
+      isAdmin: adminShortcut,
+      audience,
+      subscriptionPlanKey,
+      subscriptionStatus,
+      manualOverridePlanKey,
+      subscriptionReadFailed,
+      // The PROVEN organization subject, never a client value (owner 2026-11-15).
+      vip: actsForOrganization && isVipOrganization(subject?.id),
+    }),
+  };
   // A VIP plan has no period and nothing ends at it: the old pilot pass's end
   // date and cancel flag are not shown as the plan's (owner 2026-11-15).
   if (ctx.source === "vip") return { ...ctx, profileId: user.id, cancelAtPeriodEnd: false, currentPeriodEnd: null };

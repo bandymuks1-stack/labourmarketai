@@ -36,6 +36,17 @@ import { getPlan } from "@/lib/billing/plans";
 
 export type { PlanCapKey, PlanCapTier } from "@/lib/commercial/plan-caps-ladder";
 
+/**
+ * Relationships that are PAST by their own meaning. Recording such a person
+ * records professional history, which no organization plan may limit (owner
+ * rule 2026-12-09): they are neither refused by the people cap nor counted.
+ */
+export const HISTORICAL_PEOPLE_RELATIONSHIPS = ["former_employee", "graduate"] as const;
+
+export function isHistoricalPeopleRelationship(kind: string | null | undefined): boolean {
+  return (HISTORICAL_PEOPLE_RELATIONSHIPS as readonly string[]).includes(kind ?? "");
+}
+
 export type PlanCapNext = PlanCapTier | "enterprise";
 
 export type PlanCapGate =

@@ -191,6 +191,28 @@
         "title": "Die Nachfrage nach digitalen Fähigkeiten steigt",
         "summary": "Der Skills Forecast von Cedefop zeigt eine wachsende Nachfrage nach digitalen und höherqualifizierten Fähigkeiten über alle Berufe hinweg, auch in den Niederlanden."
       }
+    },
+    "SE": {
+      "intro": "Schweden — quellenbasierte Signale für Arbeitskräfte und Arbeitgeber.",
+      "shortages": {
+        "title": "Engpässe im Gesundheitswesen und im Bau",
+        "summary": "Laut EURES gab es 2024 in Schweden die meisten Engpassberufe bei akademischen Gesundheitsberufen, Bau- und verwandten Handwerksberufen (ohne Elektriker) und Gesundheitsfachkräften."
+      },
+      "surplus": {
+        "title": "Überschüsse in Wirtschaft und Verwaltung sowie bei Hilfsarbeiten",
+        "summary": "Laut EURES gab es 2024 die meisten Überschussberufe bei akademischen und nicht akademischen Fachkräften in Wirtschaft und Verwaltung sowie bei Hilfsarbeitskräften in Bergbau, Bau, Industrie und Transport."
+      }
+    },
+    "NO": {
+      "intro": "Norwegen — quellenbasierte Signale für Arbeitskräfte und Arbeitgeber.",
+      "shortages": {
+        "title": "Engpässe in Bau, Ingenieurwesen und Lehre",
+        "summary": "Laut EURES gab es 2024 in Norwegen die meisten Engpassberufe bei Bau- und verwandten Handwerksberufen (ohne Elektriker), in Naturwissenschaft und Ingenieurwesen sowie bei Lehrkräften."
+      },
+      "surplus": {
+        "title": "Überschüsse bei Reinigung, Hilfsarbeiten und Datenerfassung",
+        "summary": "Laut EURES gab es 2024 die meisten Überschussberufe bei Reinigungs- und Hilfspersonal, Hilfsarbeitskräften in Bergbau, Bau, Industrie und Transport sowie Bürokräften im Finanz-, Statistik- und Lagerwesen."
+      }
     }
   }
 }

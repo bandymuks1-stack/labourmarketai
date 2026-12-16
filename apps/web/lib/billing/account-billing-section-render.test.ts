@@ -16,12 +16,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { activeLocales } from "@/lib/i18n/config";
+import { activeLocales, locales } from "@/lib/i18n/config";
 
 const state = vi.hoisted(() => ({
   locale: "en",
   trialEnabled: true,
   config: { state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" },
+  portalConfig: { state: "stripe_live", testMode: false },
   ent: {
     effectivePlanKey: "free_organization",
     source: "free",
@@ -67,9 +68,17 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async (ns: string) => scoped(state.locale, ns)),
   getLocale: vi.fn(async () => state.locale),
 }));
+// The terms are published in these scenarios; the draft case sets it to false.
+const termsPublished = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/legal/paid-terms", () => ({
+  isPaidTermsPublished: () => termsPublished.on,
+  paidOrdersOpen: (c: { testMode: boolean }) => c.testMode || termsPublished.on,
+}));
 vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => state.config,
   getBillingConfigFor: () => state.config,
+  getPortalBillingConfig: () => state.portalConfig,
+  getPersonBillingConfig: () => profile.config,
   billingTrialEnabled: () => state.trialEnabled,
   // Stripe Tax switch OFF (the default): the section reads no tax evidence.
   billingStripeTaxEnabled: () => false,
@@ -77,9 +86,31 @@ vi.mock("@/lib/billing/config", () => ({
 vi.mock("@/lib/billing/effective-entitlements", () => ({
   getEffectiveEntitlements: vi.fn(async () => state.ent),
 }));
-vi.mock("@/lib/billing/customer-store", () => ({
-  findBillingCustomer: vi.fn(async () => ({ status: "absent" })),
+const profile = vi.hoisted(() => ({
+  config: { state: "disabled", testMode: false },
+  lookup: vi.fn(),
+  access: vi.fn(),
 }));
+const portal = vi.hoisted(() => ({ found: false, payer: false, access: "allowed" }));
+vi.mock("@/lib/billing/portal-customer", () => ({
+  findOrganizationPortalCustomer: vi.fn(async () =>
+    portal.found ? { status: "found", customerId: "cus_payer" } : { status: "absent" },
+  ),
+  portalCustomerAccess: vi.fn(async (input: { profileOnly?: boolean }) =>
+    input.profileOnly ? profile.access(input) : portal.access,
+  ),
+}));
+vi.mock("@/lib/billing/customer-store", () => ({
+  findSubjectBillingCustomer: profile.lookup,
+  findBillingCustomer: vi.fn(async () =>
+    portal.payer ? { status: "found", customerId: "cus_payer" } : { status: "absent" },
+  ),
+}));
+const cancelOnly = vi.hoisted(() => ({ list: [] as { id: string; planKey: string; providerSubscriptionId: string }[] }));
+vi.mock("@/lib/billing/own-subscription-cancel", () => ({
+  listCancelOnlySubscriptions: vi.fn(async () => ({ status: "ok", subscriptions: cancelOnly.list })),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => state.subject),
@@ -101,6 +132,9 @@ async function render(billingReturn: string | null): Promise<string> {
 
 beforeEach(() => {
   state.locale = "en";
+  profile.config = { state: "disabled", testMode: false };
+  profile.lookup.mockReset().mockResolvedValue({ status: "found", customerId: "cus_profile" });
+  profile.access.mockReset().mockResolvedValue("allowed");
   state.trialEnabled = true;
   state.config = { state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" };
   state.ent = {
@@ -113,6 +147,154 @@ beforeEach(() => {
     currentPeriodEnd: null,
   };
   state.subject = { ...state.subject, billingAuthority: true };
+});
+
+describe("personal purchase portal", () => {
+  const personalButton = 'data-testid="billing-profile-portal-open"';
+  const payerButton = 'data-testid="billing-portal-open"';
+
+  beforeEach(() => {
+    const previous = state.subject;
+    state.subject = { ...previous, subject: { type: "profile", id: "member-2" }, billingAuthority: true };
+    profile.config = { state: "stripe_live", testMode: false };
+    return () => {
+      state.subject = previous;
+      state.portalConfig = { state: "stripe_live", testMode: false };
+      portal.payer = false;
+    };
+  });
+
+  it.each(locales)("%s: has a personal purchase label distinct from the payer action", (locale) => {
+    const t = scoped(locale, "accountBilling");
+    expect(t.has("manage.personalOpen")).toBe(true);
+    expect(t("manage.personalOpen")).not.toBe(t("manage.open"));
+  });
+
+  it.each(activeLocales)("%s: both actions remain distinct even outside the organization pilot", async (locale) => {
+    state.locale = locale;
+    state.config = { ...state.config, state: "disabled" };
+    portal.payer = true;
+    const html = await render(null);
+    const t = scoped(locale, "accountBilling");
+    expect(html).toContain(personalButton);
+    expect(html).toContain(payerButton);
+    expect(html).toContain(t("manage.personalOpen"));
+    expect(html).not.toContain(t("disabled"));
+    expect(html).not.toContain("cus_");
+    expect(html).not.toContain("account-billing-order");
+    expect(profile.lookup).toHaveBeenCalledWith({ subject: { type: "profile", id: "member-2" }, testMode: false });
+    expect(profile.access).toHaveBeenCalledWith(expect.objectContaining({
+      caller: expect.objectContaining({ userId: "member-2" }), customerId: "cus_profile", testMode: false, profileOnly: true,
+    }));
+  });
+
+  it("only opens a profile in its own mode and shows the test badge", async () => {
+    state.config = { ...state.config, state: "disabled" };
+    profile.config = { state: "stripe_test", testMode: true };
+    expect(await render(null)).not.toContain(personalButton);
+    expect(profile.lookup).not.toHaveBeenCalled();
+    state.portalConfig = { state: "stripe_test", testMode: true };
+    const html = await render(null);
+    expect(html).toContain(personalButton);
+    expect(html).not.toContain(payerButton);
+    expect(html).toContain(scoped("en", "accountBilling")("testBadge"));
+    expect(profile.lookup).toHaveBeenCalledWith({ subject: { type: "profile", id: "member-2" }, testMode: true });
+  });
+
+  it("does not look up a profile when disabled, read-only, mismatched or in an organization", async () => {
+    profile.config.state = "disabled";
+    expect(await render(null)).not.toContain(personalButton);
+    profile.config.state = "stripe_live";
+    expect(renderToStaticMarkup(await AccountBillingSection({ readOnly: true }))).not.toContain(personalButton);
+    const own = state.subject;
+    for (const context of [
+      { ...own, billingAuthority: false }, { ...own, payerProfileId: "other" },
+      { ...own, subject: { type: "profile", id: "other" } },
+      { ...own, subject: { type: "organization", id: "org-1" } },
+    ]) {
+      state.subject = context;
+      expect(await render(null)).not.toContain(personalButton);
+    }
+    expect(profile.lookup).not.toHaveBeenCalled();
+    expect(profile.access).not.toHaveBeenCalled();
+  });
+
+  it("missing or unreadable personal evidence leaves the payer's own control intact", async () => {
+    portal.payer = true;
+    profile.lookup.mockResolvedValueOnce({ status: "absent" }).mockResolvedValueOnce({ status: "needs-migration" })
+      .mockRejectedValueOnce(new Error("unavailable"));
+    profile.access.mockResolvedValueOnce("refused").mockResolvedValueOnce("error");
+    for (let i = 0; i < 5; i++) {
+      const html = await render(null);
+      expect(html).not.toContain(personalButton);
+      expect(html).toContain(payerButton);
+    }
+    expect(profile.access).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("M6: the portal control follows billing authority, not who paid", () => {
+  const button = (html: string) => html.includes(JSON.parse(readFileSync(join(WEB, "messages", "en.json"), "utf8")).accountBilling.manage.open);
+  it("a billing manager who did not pay sees it; a refused or customer-less one does not", async () => {
+    portal.found = true;
+    portal.access = "allowed";
+    const html = await render(null);
+    expect(button(html)).toBe(true);
+    expect(html).toContain('data-testid="billing-organization-portal-open"');
+    expect(html).not.toContain('data-testid="billing-portal-open"');
+    expect(html).not.toContain('data-testid="billing-profile-portal-open"');
+    portal.access = "refused";
+    expect(button(await render(null))).toBe(false);
+    portal.access = "allowed";
+    state.subject = { ...state.subject, billingAuthority: false };
+    expect(button(await render(null))).toBe(false);
+    portal.found = false;
+  });
+});
+
+describe("whoever still pays reaches the portal, outside the pilot list too", () => {
+  const button = (html: string) => html.includes(JSON.parse(readFileSync(join(WEB, "messages", "en.json"), "utf8")).accountBilling.manage.open);
+  it("personal workspace during the pilot: the button is there for a payer only, and only while payments run", async () => {
+    const before = state.subject;
+    state.subject = { ...before, subject: { type: "profile", id: "member-2" }, billingAuthority: true };
+    state.config = { ...state.config, state: "disabled" };
+    try {
+      portal.payer = true;
+      portal.access = "allowed";
+      expect(button(await render(null))).toBe(true);
+      portal.access = "refused";
+      expect(button(await render(null))).toBe(false);
+      portal.access = "allowed";
+      state.portalConfig.state = "disabled";
+      expect(button(await render(null))).toBe(false);
+      state.portalConfig.state = "stripe_live";
+      portal.payer = false;
+      expect(button(await render(null))).toBe(false);
+    } finally {
+      portal.payer = false;
+      state.portalConfig.state = "stripe_live";
+      state.subject = before;
+    }
+  });
+});
+
+describe("M2: armed billing without published terms says why nothing can be ordered", () => {
+  it.each(activeLocales)("%s: a plain sentence for the billing manager, no order button", async (locale) => {
+    state.locale = locale;
+    termsPublished.on = false;
+    try {
+      const html = await render(null);
+      expect(html).toContain('data-testid="account-billing-orders-closed"');
+      expect(html).not.toContain("MISSING:");
+      expect(html).not.toContain('data-testid="account-billing-order"');
+      state.subject = { ...state.subject, billingAuthority: false };
+      expect(await render(null)).not.toContain("account-billing-orders-closed");
+    } finally {
+      termsPublished.on = true;
+    }
+    state.subject = { ...state.subject, billingAuthority: true };
+    expect(await render(null)).not.toContain("account-billing-orders-closed");
+  });
 });
 
 describe("the organization's invoices sit inside the billing section (registry 7.20)", () => {
@@ -194,6 +376,19 @@ describe("the paid return with no row yet", () => {
 });
 
 describe("Paid Services Terms + business buyer before the order (OI-188)", () => {
+  it("LIVE with the terms still a draft: no order button and no link to them (OI-192)", async () => {
+    state.locale = "en";
+    termsPublished.on = false;
+    try {
+      const html = await render(null);
+      expect(html).not.toContain('data-testid="account-billing-order"');
+      expect(html).not.toContain("/legal/terms#");
+      expect(html).not.toContain("MISSING:");
+    } finally {
+      termsPublished.on = true;
+    }
+  });
+
   it("both checkboxes render from the REAL catalog in every active locale, the terms link carries the locale, and the Order button starts disabled", async () => {
     for (const loc of activeLocales) {
       state.locale = loc;
@@ -205,7 +400,7 @@ describe("Paid Services Terms + business buyer before the order (OI-188)", () =>
       }
       expect(html, loc).toContain('data-testid="paid-terms-accept-company_pilot"');
       expect(html, loc).toContain('data-testid="paid-terms-business-company_pilot"');
-      expect(html, loc).toContain(`href="/${loc}/legal/paid-terms"`);
+      expect(html, loc).toContain(`href="/${loc}/legal/terms#paid-services-terms"`);
       expect(html, loc).toMatch(/<button[^>]*disabled=""[^>]*data-testid="test-checkout-company_pilot"/);
       expect(html, loc).not.toContain("MISSING:");
     }
@@ -370,5 +565,19 @@ describe("cancelled at period end (registry 7.18, 2026-10-21)", () => {
     paidUntil("2026-11-21T10:00:00Z");
     state.ent = { ...state.ent, active: false, subscriptionStatus: "cancelled" };
     expect(await render(null)).not.toContain('data-testid="account-billing-ends-on"');
+  });
+});
+
+describe("a payer who left the organization", () => {
+  it("gets a cancel-only button for their own subscription: no portal, no provider id", async () => {
+    cancelOnly.list = [{ id: "row-1", planKey: "company_pilot", providerSubscriptionId: "sub_secret" }];
+    try {
+      const html = await render(null);
+      expect(html).toContain('data-testid="billing-cancel-own"');
+      expect(html).not.toContain("sub_secret");
+    } finally {
+      cancelOnly.list = [];
+    }
+    expect(await render(null)).not.toContain('data-testid="billing-cancel-own"');
   });
 });

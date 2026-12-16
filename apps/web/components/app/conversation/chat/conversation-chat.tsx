@@ -59,7 +59,10 @@ import {
 } from "@/lib/conversation/education-question";
 import { readStatedProgress, type StatedProgress } from "@/lib/conversation/progress-status-phrase";
 import { loadAgencyBridgeForChat } from "@/lib/conversation/agency-workspace";
+import { isOpenNeedConnection } from "@/lib/agency/bridge-model";
 import { loadClientOffersForChat } from "@/lib/conversation/client-offers";
+import { loadOfferTermsAction } from "@/lib/company/team-offer-actions";
+import { acceptStep } from "@/lib/market/team-offer-model";
 import { openTeamOfferThreadForChat } from "@/lib/company/team-offer-conversation";
 import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
 import { listDiscoverableOfferings } from "@/lib/marketplace/service-requests";
@@ -200,6 +203,9 @@ import { DiscoverabilityConsent } from "@/components/app/discoverability-consent
 import { loadEmployerVisibilityForChat } from "@/lib/conversation/employer-visibility-chat";
 import { EMPLOYER_VISIBILITY_HREF } from "@/lib/privacy/employer-visibility";
 import { WorkerInvitationAction } from "@/components/app/conversation/worker-invitation-action";
+import { LeaveRequestAction } from "@/components/app/conversation/leave-request-action";
+import { readLeaveStatement } from "@/lib/conversation/leave-statement";
+import { loadLeaveChatContextAction } from "@/lib/conversation/leave-request-chat";
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { loadCriteriaSummaryForChat, loadWorkCardPrefillForChat } from "@/lib/conversation/criteria-summary";
 import { loadProfileSummaryForChat } from "@/lib/conversation/profile-summary";
@@ -739,6 +745,7 @@ export type ChatLabels = {
   agencyClientDemandIntro: string;
   agencyClientsLine: string;
   agencyClientActive: string;
+  agencyClientOpenNeed: string;
   agencyClientPending: string;
   agencyClientDemandNone: string;
   agencyProposalsIntro: string;
@@ -1105,6 +1112,7 @@ export function ConversationChat({
    * invented one.
    */
   const t = useTranslations("conversation.chat");
+  const tOfferTerms = useTranslations("teamDemandOffer.terms");
   const tSummary = useTranslations("conversation.summary");
   /** V9 value-intent: slug → localized work-type label for honest readbacks
    *  and demand-form prefill (the ONE taxonomy label map, not a new list). */
@@ -1118,6 +1126,8 @@ export function ConversationChat({
   const tRelationships = useTranslations("relationshipTypes");
   const tInvitePage = useTranslations("network.invitePage");
   const tMarket = useTranslations("marketplace");
+  /** The leave request the conversation prepares from a sentence. */
+  const tLeave = useTranslations("conversation.leave");
   /** The AI's hand on World State, published by the bridge inside the provider. */
   const worldRef = useRef<AiWorldStateHandle | null>(null);
   const auth = useAuthOptional();
@@ -3527,10 +3537,51 @@ export function ConversationChat({
   /** The receiver's answer to a brigade / company offer — the same confirmed
    *  canonical action as the scouting page's buttons (2026-10-11). */
   const runTeamOfferDecision = useCallback(
-    (offerId: string, decision: "accepted" | "declined") => {
+    async (offerId: string, decision: "accepted" | "declined", shownVersion?: number): Promise<void> => {
       setTyping(true);
-      const input = { offerId, decision };
-      prepareConfirmationAction("company.respond-team-offer", input)
+      // Nobody agrees to terms they have not seen: open terms are shown first,
+      // and the answer then carries exactly the version that was shown.
+      let expectedVersion: number | null = null;
+      if (decision === "accepted") {
+        const terms = await loadOfferTermsAction({ offerId }).catch(() => ({ status: "error" as const }));
+        if (terms.status !== "ok") {
+          setTyping(false);
+          assistant(tOfferTerms("unavailable"));
+          return;
+        }
+        const step = acceptStep(terms.versions, shownVersion);
+        if (step.kind !== "send") {
+          setTyping(false);
+          const v = terms.versions.find((x) => x.status === "proposed")!;
+          const row = (label: string, value: string | number | null) => (value === null ? [] : [`• ${label}: ${value}`]);
+          assistant(
+            [
+              v.mine ? tOfferTerms("byYou") : tOfferTerms("byOther"),
+              ...row(tOfferTerms("capacity"), v.capacity),
+              ...row(tOfferTerms("rate"), v.rateText),
+              ...row(tOfferTerms("start"), v.startDate),
+              ...row(tOfferTerms("end"), v.endDate),
+              ...row(tOfferTerms("place"), v.placeText),
+              ...row(tOfferTerms("scope"), v.scopeText),
+              ...row(tOfferTerms("conditions"), v.conditionsText),
+              ...(v.mine ? [] : [tOfferTerms("agreeNote")]),
+            ].join("\n"),
+            [
+              ...(step.kind === "show"
+                ? [
+                    { id: `team-offer-agree:${offerId}:${step.version}`, label: tOfferTerms("agree", { version: step.version }) },
+                    { id: `team-offer-decline:${offerId}`, label: labels.chipOfferDecline },
+                  ]
+                : []),
+              { id: `team-offer-thread:${offerId}`, label: labels.chipTeamOfferThread },
+            ],
+          );
+          return;
+        }
+        expectedVersion = step.expectedVersion;
+      }
+      const input = { offerId, decision, ...(expectedVersion === null ? {} : { expectedVersion }) };
+      return prepareConfirmationAction("company.respond-team-offer", input)
         .then((prep) => {
           if (!prep.ok) {
             setTyping(false);
@@ -3557,7 +3608,52 @@ export function ConversationChat({
           assistant(labels.offerDecisionFailed);
         });
     },
-    [assistant, locale, labels.teamOfferAgreed, labels.teamOfferDeclined, labels.offerDecisionFailed, labels.chipTeamOfferThread, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext],
+    [assistant, locale, tOfferTerms, labels.chipOfferDecline, labels.teamOfferAgreed, labels.teamOfferDeclined, labels.offerDecisionFailed, labels.chipTeamOfferThread, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext],
+  );
+
+  /**
+   * LEAVE IN A SENTENCE (#4040: the platform prepares, the person confirms).
+   * "Noriu atostogų gruodžio 22–24" used to get only the route hint to the
+   * requests area, where leave is not filed (the requests engine keeps leave
+   * out of its vocabulary). Now, when the sentence names an absence and the
+   * person has a worker record, the chat prepares the request on the leave
+   * card with what the sentence said — kind, days, half day — for the person
+   * to check, change and send. The send is the leave page's own write
+   * (`requestAbsenceAction`, via `sendLeaveFromChatAction`); nothing is sent
+   * from here. Anything else — no absence word, no worker record, the leave
+   * store not answering — keeps the reply it always had: the route hint and
+   * the requests-area chip (pinned by the owner's examples). Returns whether
+   * it took the sentence.
+   */
+  const startLeaveRequest = useCallback(
+    (sentence: string): boolean => {
+      const draft = readLeaveStatement(sentence, todayIso());
+      if (!draft) return false;
+      const routeHint = () =>
+        assistant(labels.adminRouteHint, [
+          { id: "link:/dashboard/network?area=requests", label: labels.adminRequestsChip },
+        ]);
+      setTyping(true);
+      loadLeaveChatContextAction()
+        .then((ctx) => {
+          setTyping(false);
+          if (ctx.kind !== "ok") {
+            routeHint();
+            return;
+          }
+          assistant(tLeave("intro"), [
+            { id: "link:/dashboard/absences", label: labels.absencesChip },
+            { id: "link:/dashboard/network?area=requests", label: labels.adminRequestsChip },
+          ]);
+          pushEmbed(<LeaveRequestAction draft={draft} rows={ctx.rows} />);
+        })
+        .catch(() => {
+          setTyping(false);
+          routeHint();
+        });
+      return true;
+    },
+    [assistant, pushEmbed, tLeave, labels.adminRouteHint, labels.adminRequestsChip, labels.absencesChip],
   );
 
   /**
@@ -4178,7 +4274,7 @@ export function ConversationChat({
               ? labels.agencyClientsLine.replace(
                   "{list}",
                   res.connections
-                    .map((c) => `${c.invitedEmail} (${c.status === "active" ? labels.agencyClientActive : labels.agencyClientPending})`)
+                    .map((c) => `${isOpenNeedConnection(c.invitedEmail) ? labels.agencyClientOpenNeed : c.invitedEmail} (${c.status === "active" ? labels.agencyClientActive : labels.agencyClientPending})`)
                     .join(", "),
                 )
               : null;
@@ -6231,9 +6327,11 @@ export function ConversationChat({
             // A brigade / company offer: the chip carries the offer id only;
             // the RPC re-checks that the caller receives the need.
             user(chip.label);
-            runTeamOfferDecision(
-              chip.id.slice(chip.id.indexOf(":") + 1),
+            const [, offerId, version] = chip.id.split(":");
+            void runTeamOfferDecision(
+              offerId,
               chip.id.startsWith("team-offer-agree:") ? "accepted" : "declined",
+              version ? Number(version) : undefined,
             );
           } else if (chip.id.startsWith("team-offer-thread:")) {
             // The negotiation thread of one offer — the same server gate as
@@ -7916,13 +8014,15 @@ export function ConversationChat({
           ]),
         // "Noriu pateikti atostogų prašymą" — the filing half of the same
         // engine (leave, trip, expense), same routing rule.
-        adminRequests: () =>
+        adminRequests: () => {
+          if (startLeaveRequest(text)) return;
           assistant(labels.adminRouteHint, [
             {
               id: "link:/dashboard/network?area=requests",
               label: labels.adminRequestsChip,
             },
-          ]),
+          ]);
+        },
         // "Parodyk mano tabelį" — the timesheet documents live under the
         // planning page's dedicated timesheets view.
         timesheets: () =>
@@ -8343,7 +8443,7 @@ export function ConversationChat({
           askToClarify(t("answerFailed"));
         });
     },
-    [presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly],
+    [startLeaveRequest, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly],
   );
 
   /**

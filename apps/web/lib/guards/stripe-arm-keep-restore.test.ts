@@ -8,6 +8,52 @@ import { describe, expect, it } from "vitest";
  * first (never pruned), and `restore` puts that snapshot back.
  */
 const SRC = readFileSync(join(__dirname, "..", "..", "..", "..", "ops", "vps", "lm-stripe-arm.sh"), "utf8");
+const ENV_SET = readFileSync(join(__dirname, "..", "..", "..", "..", "ops", "vps", "lm-env-set.sh"), "utf8");
+
+describe("the three sold plans", () => {
+  it("prompts name the approved figures, never the former EUR 99", () => {
+    expect(SRC).toContain("START EUR 95/month");
+    expect(SRC).toContain("optional_price BUSINESS 495 STRIPE_PRICE_COMPANY_BUSINESS");
+    expect(SRC).toContain("optional_price PREMIUM 995 STRIPE_PRICE_COMPANY_PREMIUM");
+    expect(SRC).not.toMatch(/EUR 99\b/);
+  });
+
+  it("an optional price is kept only in the same mode, is price_..., and an empty one is unset", () => {
+    expect(SRC).toMatch(/\[ "\$OLDMODE" != "\$MODE" \] \|\| KEEP=\$\(cur "\$3"\)/);
+    expect(SRC).toMatch(/""\|price_\*\) printf '%s' "\$v";; \*\) return 1/);
+    expect(SRC).toMatch(/sh "\$SET" "\$1" --unset/);
+  });
+
+  it("the BUSINESS / PREMIUM checks and the same-price check run before the first write", () => {
+    const firstPut = SRC.indexOf('put BILLING_PILOT_ORGANIZATION_IDS "$PILOT"');
+    for (const check of ["STOP: no valid BUSINESS price id", "STOP: no valid PREMIUM price id", "STOP: two plans have the same price id"]) {
+      const at = SRC.indexOf(check);
+      expect(at, check).toBeGreaterThan(0);
+      expect(at, check).toBeLessThan(firstPut);
+    }
+  });
+
+  it("ALL_ORGANIZATIONS is still refused here, and lm-env-set.sh validates every price slot", () => {
+    expect(SRC).toContain('""|ALL_ORGANIZATIONS) echo "STOP: name the pilot organization id(s)');
+    for (const slot of ["STRIPE_PRICE_COMPANY_PILOT", "STRIPE_PRICE_COMPANY_BUSINESS", "STRIPE_PRICE_COMPANY_PREMIUM"]) {
+      expect(ENV_SET).toMatch(new RegExp(`\\b${slot}\\b[^)]*\\) case "\\$VALUE" in price_\\*`));
+    }
+  });
+});
+
+describe("switching off and restoring never depend on the validations of arming", () => {
+  it("the lm-env-set.sh version checks run for test|live only", () => {
+    const gate = SRC.indexOf('case "$MODE" in test|live)');
+    const end = SRC.indexOf(";; esac", gate);
+    expect(gate).toBeGreaterThan(0);
+    for (const check of ['grep -q STRIPE_PRICE_COMPANY_PREMIUM "$SET"', 'grep -q BILLING_PILOT_ORGANIZATION_IDS "$SET"']) {
+      const at = SRC.indexOf(check);
+      expect(at).toBeGreaterThan(gate);
+      expect(at).toBeLessThan(end);
+      expect(SRC.lastIndexOf(check)).toBe(at);
+    }
+  });
+});
 
 describe("lm-stripe-arm.sh keeps, snapshots and restores", () => {
   it("snapshots the env before the first change of an arm/off run", () => {

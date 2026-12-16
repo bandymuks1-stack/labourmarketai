@@ -21,7 +21,10 @@
  *       `**` crosses a newline and a path with a control character is refused;
  *   (g) the owner approves one exact head SHA by login (unedited comment
  *       `owner-approve <sha>` with no App provenance); any new head needs a
- *       new approval, and a GitHub review never approves.
+ *       new approval, and a GitHub review never approves;
+ *   (h) a PR that removes, disables or limits an existing function states the
+ *       functional state before and after; PRs opened before the rule reached
+ *       the base branch are not blocked (§1.15.3).
  *
  * This guard is itself a protected mechanism. STRENGTHENED, never disabled.
  */
@@ -37,7 +40,13 @@ import {
   PROTECTED_LIST_FILE,
   OWNER_APPROVE_COMMAND,
   OWNER_USER_ID,
+  CAPABILITY_REGISTER_FILE,
+  FUNCTIONAL_STATE_RULE,
+  PLAN_CATALOGUE_FILE,
   evaluateProtectedChange,
+  functionalStateBinds,
+  functionalStateProblems,
+  functionalStateSignals,
   matchesPattern,
   ownerApproval,
   parsePrinciplesSection,
@@ -821,5 +830,105 @@ describe("(g) the owner approves one exact head SHA, by login, with an unedited 
     expect(ownerApproval({ owner: LIST.owner, headSha: SHA, comments: [], reviews: [review] } as Parameters<typeof ownerApproval>[0]).approved).toBe(false);
     // The comment path is unchanged.
     expect(evaluateProtectedChange({ ...input, comments: [comment(`owner-approve ${SHA}`)] } as Parameters<typeof evaluateProtectedChange>[0]).pass).toBe(true);
+  });
+});
+
+// ── (h) functional state, owner directive 2026-12-10 (§1.15.3) ─────────────
+
+describe("(h) removing, disabling or limiting a function needs the functional state", () => {
+  const STATE = (before: string, after: string, limit: string) =>
+    `## Functional state (§1.15.3)\n\n- Before: ${before}\n- After: ${after}\n- Temporary limit: ${limit}\n\n## Class\nGREEN\n`;
+  const OK = STATE("visitors open the page /x", "the page moved to /y, /x redirects", "none");
+  const page = "apps/web/app/[locale]/x/page.tsx";
+
+  it("sees a removed route, but not a move that keeps the URL", () => {
+    expect(functionalStateSignals({ deleted: [page, "apps/web/app/api/x/route.ts"] })).toHaveLength(2);
+    expect(functionalStateSignals({ deleted: [page], added: ["apps/web/app/[locale]/(g)/x/page.tsx"] })).toEqual([]);
+    expect(functionalStateSignals({ deleted: ["apps/web/lib/x.ts", "docs/x.md"] })).toEqual([]);
+  });
+
+  it("sees a capability lowered or removed in the LIVE register, but not one raised", () => {
+    const now = read(CAPABILITY_REGISTER_FILE);
+    const lowered = now.replace('status: "BUILT_AND_USABLE"', 'status: "BLOCKED"');
+    expect(functionalStateSignals({ registerBefore: now, registerAfter: now })).toEqual([]);
+    expect(functionalStateSignals({ registerBefore: now, registerAfter: lowered })).toEqual(["capability PER-1: BUILT_AND_USABLE -> BLOCKED"]);
+    expect(functionalStateSignals({ registerBefore: lowered, registerAfter: now })).toEqual([]);
+    expect(functionalStateSignals({ registerBefore: now, registerAfter: now.replace('id: "PER-1"', 'id: "PER-999"') })).toEqual([
+      "capability PER-1: BUILT_AND_USABLE -> removed",
+    ]);
+  });
+
+  it("sees a switch turned off, but not on", () => {
+    const off = "-export const THING_ENABLED = true;\n+export const THING_ENABLED: boolean = false as const;";
+    const on = "-export const THING_ENABLED = false;\n+export const THING_ENABLED = true;";
+    expect(functionalStateSignals({ switchDiff: off })).toEqual(["switch turned off: THING_ENABLED"]);
+    expect(functionalStateSignals({ switchDiff: on })).toEqual([]);
+  });
+
+  it("sees a plan value lowered in the LIVE catalogue, but not raised", () => {
+    const now = read(PLAN_CATALOGUE_FILE);
+    const lowered = now.replace("organization_projects: true", "organization_projects: 1");
+    expect(lowered).not.toBe(now);
+    expect(functionalStateSignals({ plansBefore: now, plansAfter: lowered })).toEqual(["plan value lowered or removed: CATALOGUE_FREE_ORGANIZATION_KEY/organization_projects"]);
+    expect(functionalStateSignals({ plansBefore: lowered, plansAfter: now })).toEqual([]);
+  });
+
+  it("needs Before, After and Temporary limit; the unfilled template does not pass", () => {
+    const s = ["route removed: x"];
+    expect(functionalStateProblems([], "")).toEqual([]);
+    expect(functionalStateProblems(s, "")).toHaveLength(1);
+    expect(functionalStateProblems(s, read(".github/pull_request_template.md"))).toHaveLength(3);
+    expect(functionalStateProblems(s, STATE("", "kept as it was", "none")).join()).toMatch(/"Before"/);
+    expect(functionalStateProblems(s, STATE("worked for everyone", "off", "none")).join()).toMatch(/"After"/);
+    expect(functionalStateProblems(s, STATE("worked for everyone", "worked as before", "yes")).join()).toMatch(/"Temporary limit"/);
+    expect(functionalStateProblems(s, OK)).toEqual([]);
+    expect(functionalStateProblems(s, STATE("worked for everyone", "off for new users", "lifted by the owner after the VAT check"))).toEqual([]);
+  });
+
+  it("does not bind a PR opened before the rule; an unknown date binds", () => {
+    expect(functionalStateBinds({ openedAt: "2026-12-09T00:00:00Z", ruleSince: "2026-12-10T10:00:00+02:00" })).toBe(false);
+    expect(functionalStateBinds({ openedAt: "2026-12-11T00:00:00Z", ruleSince: "2026-12-10T10:00:00+02:00" })).toBe(true);
+    expect(functionalStateBinds({ openedAt: "", ruleSince: "2026-12-10T10:00:00Z" })).toBe(true);
+    expect(functionalStateBinds({ openedAt: "2026-12-09T00:00:00Z", ruleSince: "" })).toBe(true);
+  });
+
+  it("the gate itself blocks a new PR and only warns an older one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lm-functional-state-"));
+    try {
+      const g = (...args: string[]) =>
+        execFileSync("git", args, {
+          cwd: dir,
+          encoding: "utf8",
+          env: { ...process.env, GIT_COMMITTER_DATE: "2026-12-10T12:00:00Z" },
+        });
+      g("init", "-q", "-b", "main");
+      g("config", "user.email", "fixture@example.invalid");
+      g("config", "user.name", "fixture");
+      mkdirSync(join(dir, ".github", "scripts"), { recursive: true });
+      mkdirSync(join(dir, dirname(page)), { recursive: true });
+      writeFileSync(join(dir, PROTECTED_LIST_FILE), JSON.stringify(LIST));
+      writeFileSync(join(dir, ".github/scripts/protected-paths.mjs"), `// ${FUNCTIONAL_STATE_RULE}\n`);
+      writeFileSync(join(dir, page), "export default null;\n");
+      g("add", "-A");
+      g("commit", "-q", "-m", "base");
+      g("checkout", "-q", "-b", "pr");
+      g("rm", "-q", page);
+      g("commit", "-q", "-m", "head");
+      const run = (openedAt: string, body: string) =>
+        spawnSync("node", [join(repoRoot, ".github/scripts/product-gate.mjs"), "--protected-paths"], {
+          cwd: dir,
+          encoding: "utf8",
+          env: { ...process.env, GITHUB_ACTIONS: "", PR_JSON_FILE: "", PR_NUMBER: "1", BASE_SHA: "main", HEAD_REF: "pr", PR_BODY: body, PR_COMMENTS: "[]", PR_CREATED_AT: openedAt },
+        });
+      const older = run("2026-12-09T00:00:00Z", "");
+      expect(older.stdout).toMatch(/::notice::functional state \(PR opened before the rule/);
+      expect(older.status).toBe(0);
+      const newer = run("2026-12-11T00:00:00Z", "");
+      expect(newer.stdout).toMatch(/::error::.*route removed/);
+      expect(newer.status).toBe(1);
+      expect(run("2026-12-11T00:00:00Z", OK).status).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

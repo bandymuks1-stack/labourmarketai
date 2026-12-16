@@ -386,3 +386,14 @@ describe("labels exist and are translated in all 11 locales", () => {
     }
   });
 });
+
+describe("a signed-out visitor is offered sign-up for setup doors (walk 2026-12-13)", () => {
+  // A first-time visitor has no account: "Set up your agency", "Your network"
+  // and the institution door open SIGN-UP that returns to the setup. The
+  // sign-up page offers sign-in, keeping `next`, to people who have one.
+  it.each(["setUpAgency", "network", "setUpInstitution"])("%s has a sign-up guest door back to its page", (id) => {
+    const link = PUBLIC_INTENTS.flatMap((i) => i.links).find((l) => l.id === id);
+    expect(link?.account).toBe(true);
+    expect(link?.guestHref).toBe(`/auth/signup?next=${encodeURIComponent(link!.href)}`);
+  });
+});

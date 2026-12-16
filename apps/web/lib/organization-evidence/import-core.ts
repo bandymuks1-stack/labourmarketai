@@ -9,7 +9,7 @@ import {
   type ResolveEntity,
 } from "@/lib/timesheet-import/resolve-entities";
 import { orgDisplayName } from "@/lib/company/org-display";
-import { planCapRefusal, type PlanCapRefusal } from "@/lib/billing/plan-caps-core";
+import { isHistoricalPeopleRelationship, planCapRefusal, type PlanCapRefusal } from "@/lib/billing/plan-caps-core";
 import {
   anyStandingDispute,
   contestWithdrawnBy,
@@ -345,6 +345,11 @@ export async function createImportSession(
     created_by: store.userId,
     notes: input.notes ?? null,
   });
+  // 42501 here is the database REFUSING this caller the envelope (M1 P2:
+  // governance on both organizations, and a supplier_role the supplying
+  // organization holds as a declared capability) - a refusal, never "the
+  // store could not be read" (the outage it was reported as, #4077 D-12).
+  if (inserted.error?.code === "42501") return { kind: "not-authorized", reason: "not-authorized" };
   if (inserted.error) return classify(inserted.error);
 
   const bytesSha256 =
@@ -1785,6 +1790,8 @@ export interface RosterPersonView {
   readonly externalRef: string | null;
   readonly relationshipKind: string | null;
   readonly linkState: string | null;
+  /** How a link was made (`worker_confirmed` = the person accepted it). */
+  readonly linkMethod: string | null;
 }
 
 /**
@@ -1814,7 +1821,7 @@ export async function listRosterPeople(
 
   let q = db(caller.supabase)
     .from("organization_people")
-    .select("id, display_name, external_ref, relationship_kind, link_state")
+    .select("id, display_name, external_ref, relationship_kind, link_state, link_method")
     .eq("organization_id", org.organizationId)
     .order("display_name", { ascending: true })
     .limit(Math.min(Math.max(input.limit ?? 200, 1), 500));
@@ -1834,6 +1841,7 @@ export async function listRosterPeople(
       externalRef: (p.external_ref as string | null) ?? null,
       relationshipKind: (p.relationship_kind as string | null) ?? null,
       linkState: (p.link_state as string | null) ?? null,
+      linkMethod: (p.link_method as string | null) ?? null,
     })),
   };
 }
@@ -1862,8 +1870,8 @@ async function rosterRoom(
   caller: EvidenceCaller,
   organizationId: string,
   adding: number,
-): Promise<{ ok: true; limit: number | null; used: number } | EvidenceImportFailure> {
-  if (isEvidenceStore(caller)) return { ok: true, limit: null, used: 0 };
+): Promise<EvidenceImportFailure | null> {
+  if (isEvidenceStore(caller)) return null;
   // Loaded when a person is actually about to be written, not at module load:
   // this module is also reached by READ paths (the journal save reads worker
   // evidence through it), and the gate brings the entitlement resolver and
@@ -1875,19 +1883,23 @@ async function rosterRoom(
     { adding },
   );
   if (!gate.allowed) return { kind: "over-plan-cap", ...planCapRefusal(gate) };
-  return { ok: true, limit: gate.enforced ? gate.limit : null, used: gate.used };
+  return null;
 }
 
-/** Proof that the plan commit below has ALREADY checked the plan's room for
- *  this person (it checks once per commit and counts what it creates). The
- *  symbol is not exported, so no other module can claim it. */
-const COMMIT_CHECKED_ROOM: unique symbol = Symbol("commit-checked-room");
-type CommitCheckedRoom = { readonly [COMMIT_CHECKED_ROOM]: true };
+/**
+ * The person is created because a WORK RECORD names them: an import commit, or
+ * one staged row of an import. That is recording past work, so the plan's
+ * people cap does not apply — no organization plan may limit a person's
+ * professional history (owner rule 2026-12-09). Pass it only where a staged
+ * row of the caller's own import is the reason; a transport never forwards it
+ * from a client.
+ */
+export type RosterPersonReason = { readonly namedByImportedWork: true };
 
 export async function createRosterPerson(
   caller: EvidenceCaller,
   input: RosterPersonInput,
-  checked?: CommitCheckedRoom,
+  reason?: RosterPersonReason,
 ): Promise<EvidenceImportResult<{ personId: string; displayName: string }>> {
   const name = tidy(input.displayName);
   if (name.length < 1 || name.length > 200) {
@@ -1900,9 +1912,11 @@ export async function createRosterPerson(
   const org = await store.resolveOrganization(input.organizationId);
   if (!org.ok) return refuseOrg(org);
   // FN-7.15: the plan's people cap, checked BEFORE the person is written.
-  if (checked?.[COMMIT_CHECKED_ROOM] !== true) {
-    const room = await rosterRoom(caller, org.organizationId, 1);
-    if (!("ok" in room)) return room;
+  // Never for professional history: imported work, or a person recorded as
+  // having ALREADY left.
+  if (reason?.namedByImportedWork !== true && !isHistoricalPeopleRelationship(input.relationshipKind)) {
+    const refused = await rosterRoom(caller, org.organizationId, 1);
+    if (refused) return refused;
   }
 
   const res = await store.insertRosterPerson({
@@ -2210,7 +2224,6 @@ async function applyPlan(
   const staged = rowsRes.data;
 
   if (plan.createPeople) {
-    let peopleRoom: { readonly limit: number | null; readonly used: number } | undefined;
     const roster = await readRoster(store, session.organizationId);
     if (!roster.ok) return roster.failure;
     const current = [...roster.value];
@@ -2231,30 +2244,13 @@ async function applyPlan(
         if (m.kind === "matched") personId = m.personId;
         else if (m.kind === "ambiguous") continue;
         else {
-          // FN-7.15: the plan's people cap. Resolved ONCE per commit (one
-          // entitlement read and one count), then every person this commit
-          // creates is counted against the same room — an import is never
-          // N entitlement reads, and never one person over the figure.
-          if (peopleRoom === undefined) {
-            const r = await rosterRoom(caller, session.organizationId, 1);
-            if (!("ok" in r)) return r;
-            peopleRoom = r;
-          }
-          if (peopleRoom.limit !== null && peopleRoom.used + createdPeople + 1 > peopleRoom.limit) {
-            // Out of room by this commit's own count: ask once more with a
-            // fresh count (a colleague may have freed a place meanwhile). The
-            // fresh count already includes what this commit created.
-            const fresh = await rosterRoom(caller, session.organizationId, 1);
-            if (!("ok" in fresh)) return fresh;
-            peopleRoom = { limit: fresh.limit, used: fresh.used - createdPeople };
-          }
           const created = await createRosterPerson(caller, {
             organizationId: session.organizationId,
             displayName: label,
             externalRef,
             relationshipKind: plan.relationshipKind ?? "other",
             sourceNote: `evidence import ${sessionId}`,
-          }, { [COMMIT_CHECKED_ROOM]: true });
+          }, { namedByImportedWork: true });
           if (created.kind !== "ok") return created;
           personId = created.personId;
           createdPeople += 1;
@@ -3909,7 +3905,7 @@ export async function listSubjectRosterLinks(
   const peopleRes = await query.limit(personId ? 1 : 200);
   if (peopleRes.error) return classify(peopleRes.error);
 
-  const links: SubjectRosterLink[] = (
+  const joined: SubjectRosterLink[] = (
     (peopleRes.data ?? []) as Record<string, unknown>[]
   ).map((r) => {
     const org = r.organizations as {
@@ -3927,6 +3923,32 @@ export async function listSubjectRosterLinks(
       linkMethod: (r.link_method as string | null) ?? null,
     };
   });
+
+  // WHO NAMED ME. The join above reads the organization only for its owner or
+  // members; a FORMER worker is neither, and their own offer and history then
+  // read "an organization". The existing reader of the names behind the
+  // caller's OWN links (`my_historical_organization_names_v2`) names them, and
+  // nothing else. Asked only when a name is missing; where it cannot answer,
+  // the name stays unknown, exactly as before.
+  let links = joined;
+  const unnamed = [
+    ...new Set(joined.filter((l) => !l.organizationName && l.linkState !== "unlinked").map((l) => l.organizationId)),
+  ];
+  if (unnamed.length > 0) {
+    const namesRes = await db(caller.supabase).rpc("my_historical_organization_names_v2", {
+      p_org_ids: unnamed.slice(0, 100),
+    });
+    if (!namesRes.error) {
+      const names = new Map(
+        ((namesRes.data ?? []) as { organization_id: string; display_name: string | null; legal_name: string | null }[]).map(
+          (n) => [n.organization_id, orgDisplayName(n.display_name, n.legal_name)] as const,
+        ),
+      );
+      links = joined.map((l) =>
+        l.organizationName ? l : { ...l, organizationName: names.get(l.organizationId) ?? null },
+      );
+    }
+  }
 
   return { kind: "ok", links };
 }

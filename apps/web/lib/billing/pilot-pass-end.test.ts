@@ -81,7 +81,15 @@ describe("nothing renews the pass or charges again", () => {
 
   it("the one-time pass session no longer exists in the provider: no new pass can be paid (FN-7.6)", () => {
     expect(adapter).not.toContain("createOneTimeCheckoutSession");
-    expect(adapter).not.toContain('mode: "payment"');
+    // 2026-12-09 (owner: one payment mechanism, one-time AND recurring): the
+    // adapter has ONE payment-mode branch again, but only for a catalogue
+    // one-time PERSON add-on (checkoutModeFor) — never the retired pass: its
+    // ids, route (410) and method stay gone, and the branch refuses a trial
+    // and never saves the card for later charging (asserted just below).
+    expect(adapter.match(/mode: "payment"/g) ?? []).toHaveLength(1);
+    expect(adapter).toMatch(/if \(input\.mode === "payment"\)/);
+    expect(adapter).toContain("trial_not_allowed_for_one_time");
+    expect(adapter).not.toContain("pilotpass_");
     expect(adapter).not.toContain("setup_future_usage");
     expect(adapter).not.toContain("off_session");
   });
@@ -102,7 +110,8 @@ describe("nothing renews the pass or charges again", () => {
   });
 
   it("recovery and reconciliation never look a pass up at the provider or move its row", () => {
-    expect(read("lib/billing/reconcile.ts")).toMatch(/startsWith\("pilotpass_"\)[\s\S]{0,80}continue;/);
+    // OI-197: one-time purchase ids (onetime_) are skipped in the same condition.
+    expect(read("lib/billing/reconcile.ts")).toMatch(/startsWith\("pilotpass_"\)[\s\S]{0,200}isOneTimePurchaseId\(s\.providerSubscriptionId\)[\s\S]{0,80}continue;/);
     expect(read("lib/billing/reconcile-core.ts")).toContain('s.providerSubscriptionId.startsWith("pilotpass_")');
   });
 

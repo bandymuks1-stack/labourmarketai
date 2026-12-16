@@ -562,6 +562,13 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // is the server-resolved billing subject. Writes nothing; no chat table.
       "lib/billing/dispute-state.ts",
       "lib/billing/effective-entitlements.ts",
+      // 2026-12-10 (owner decision 2026-12-09, no new limit for existing
+      // organizations): READ-ONLY, one column (organizations.created_at) of
+      // the ONE organization the caller's employer gate proved. Service role
+      // because a governance member without an engagement row cannot see the
+      // row, and "cannot see" must not become "exempt". Returns
+      // existing|new|unknown; writes nothing; touches no chat table.
+      "lib/billing/existing-organization.ts",
       // 2026-12-09 (OI-188): the checkout route's Paid Services Terms
       // acceptance writer — billing_paid_terms_acceptances only, insert-only,
       // service role is the only write path. No chat table, nothing outbound.
@@ -572,8 +579,24 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // member list from them). Scoped by the organization their OWN
       // invitation names; returns a number, never a row; writes nothing;
       // touches no chat table. CHAT_VISIBILITY_AUDIT.md row.
+      // 2026-12-10 (OI-197): READ-ONLY chargeback-hold read for the caller's OWN
+      // add-ons (dispute-state.ts, the same read effective-entitlements makes).
+      // Runs only with BILLING_PERSON_ENABLED on (off). No chat table.
+      "lib/billing/person-ai-allowance.ts",
       "lib/billing/plan-caps-gate.ts",
+      // 2026-12-10 (cancel self-service): READ-ONLY billing_subscriptions,
+      // because their RLS shows a row only to the PAYER and any billing
+      // manager must reach the organization's subscription. The organization
+      // is the server-resolved billing subject; every subscription on the
+      // customer is re-checked against the caller's manage-billing authority.
+      // Writes nothing; touches no chat table.
+      "lib/billing/portal-customer.ts",
       "lib/billing/reconcile.ts",
+      // 2026-12-09 (owner decision, SELLER_AND_VAT): the sale-record store.
+      // Writes ONLY billing_sale_records (append-only: SELECT + INSERT) from the
+      // signed webhook, which has no user session, and reads the same table for
+      // the OSS running total. No chat table, nothing outbound.
+      "lib/billing/sale-record-store.ts",
       "lib/billing/subscription-store.ts",
       // 2026-10-23 (Stripe Tax, owner order): the tax evidence store. Writes
       // ONLY billing_tax_evidence from the signed webhook (no user session) —
@@ -617,6 +640,10 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/lmc/compensation.ts",
       "lib/lmc/wallet.ts",
       "lib/notifications/event-emitters.ts",
+      // 2026-12-10 (OI-197): READ-ONLY chargeback-hold read for the caller's OWN
+      // add-ons (dispute-state.ts, the same read effective-entitlements makes).
+      // Runs only with BILLING_PERSON_ENABLED on (off). No chat table.
+      "lib/person-addons/cv-translation.ts",
       "lib/profile/avatar.ts",
       "lib/sales/lead-intake.ts",
       "lib/supply-bridge/feed-source.ts",

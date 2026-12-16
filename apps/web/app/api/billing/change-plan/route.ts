@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getBillingConfigFor } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
 import { testPriceIdFor } from "@/lib/billing/prices";
+import { verifyCheckoutPrice } from "@/lib/billing/checkout-price-check";
 import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
@@ -15,6 +16,7 @@ import {
   planChangeIdempotencyKey,
 } from "@/lib/billing/plan-change-core";
 import type { SubStatus } from "@/lib/billing/webhook-core";
+import { paidOrdersOpen } from "@/lib/legal/paid-terms";
 import { acceptPaidTermsForOrder } from "@/lib/billing/paid-terms-store";
 import { readOrganizationDisputeHold } from "@/lib/billing/dispute-state";
 
@@ -103,7 +105,14 @@ export async function POST(req: Request) {
       if (lookup.status !== "found" && lookup.status !== "none") {
         return NextResponse.json({ ok: false, reason: "plan_change_unavailable", testMode: config.testMode }, { status: 503 });
       }
-      if (lookup.status === "found" && LIVE_STATES.includes(lookup.row.status)) {
+      // Only a real Stripe subscription can be moved: an ended pilot pass or a
+      // manual override also holds the START slot and must not hide the paid
+      // BUSINESS / PREMIUM row behind it.
+      if (
+        lookup.status === "found" &&
+        lookup.row.providerSubscriptionId?.startsWith("sub_") &&
+        LIVE_STATES.includes(lookup.row.status)
+      ) {
         current = { planKey, status: lookup.row.status, providerSubscriptionId: lookup.row.providerSubscriptionId };
         break;
       }
@@ -127,11 +136,35 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, reason: gate.reason, testMode: config.testMode }, { status: gate.status });
   }
 
+  // No LIVE move to another paid plan while the terms text is a draft
+  // (OI-192). "keep" orders nothing.
+  if (gate.direction !== "keep" && !paidOrdersOpen(config)) {
+    return NextResponse.json({ ok: false, reason: "terms_not_published", testMode: config.testMode }, { status: 503 });
+  }
+
   const priceId = testPriceIdFor(gate.toPlanKey);
   const providerSubscriptionId = current?.providerSubscriptionId ?? null;
   if (!priceId || !providerSubscriptionId) {
     // Defensive — the gate already covers both.
     return NextResponse.json({ ok: false, reason: "plan_not_orderable" }, { status: 400 });
+  }
+
+  const provider = await getBillingProvider();
+  if (!provider.changeSubscriptionPlan) {
+    return NextResponse.json({ ok: false, reason: "payments_disabled" }, { status: 400 });
+  }
+
+  // FN-7.15 (runbook gap G-1): the target plan's configured Stripe price must
+  // equal the published figure (EUR, monthly, excluding VAT) before anything
+  // is recorded or changed; unreadable → refused. "keep" moves to no price.
+  if (gate.direction !== "keep") {
+    const priceCheck = await verifyCheckoutPrice({ planKey: gate.toPlanKey, priceId, provider });
+    if (!priceCheck.ok) {
+      return NextResponse.json(
+        { ok: false, reason: priceCheck.reason, testMode: config.testMode },
+        { status: 503 },
+      );
+    }
   }
 
   // A move to ANOTHER paid plan is a new paid order: the current Paid Services
@@ -154,10 +187,6 @@ export async function POST(req: Request) {
     }
   }
 
-  const provider = await getBillingProvider();
-  if (!provider.changeSubscriptionPlan) {
-    return NextResponse.json({ ok: false, reason: "payments_disabled" }, { status: 400 });
-  }
   const result = await provider.changeSubscriptionPlan({
     providerSubscriptionId,
     priceId,

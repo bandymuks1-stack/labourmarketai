@@ -191,6 +191,28 @@
         "title": "De vraag naar digitale vaardigheden stijgt",
         "summary": "De Skills Forecast van Cedefop wijst op een groeiende vraag naar digitale en hogere vaardigheden in alle beroepen, ook in Nederland."
       }
+    },
+    "SE": {
+      "intro": "Zweden — brongebaseerde signalen voor werknemers en werkgevers.",
+      "shortages": {
+        "title": "Tekorten in de zorg en de bouw",
+        "summary": "Volgens EURES kwamen tekortberoepen in Zweden in 2024 het vaakst voor bij zorgprofessionals, bouwvakkers en verwante vakmensen (zonder elektriciens) en ondersteunende zorgberoepen."
+      },
+      "surplus": {
+        "title": "Overschotten in bedrijfsvoering en administratie en bij ongeschoold werk",
+        "summary": "Volgens EURES kwamen overschotberoepen in 2024 het vaakst voor bij specialisten en medewerkers bedrijfsvoering en administratie en bij ongeschoolde arbeiders in mijnbouw, bouw, industrie en vervoer."
+      }
+    },
+    "NO": {
+      "intro": "Noorwegen — brongebaseerde signalen voor werknemers en werkgevers.",
+      "shortages": {
+        "title": "Tekorten in de bouw, techniek en het onderwijs",
+        "summary": "Volgens EURES kwamen tekortberoepen in Noorwegen in 2024 het vaakst voor bij bouwvakkers en verwante vakmensen (zonder elektriciens), wetenschappers en ingenieurs, en onderwijsgevenden."
+      },
+      "surplus": {
+        "title": "Overschotten bij schoonmakers, ongeschoold werk en administratief personeel",
+        "summary": "Volgens EURES kwamen overschotberoepen in 2024 het vaakst voor bij schoonmakers en helpers, ongeschoolde arbeiders in mijnbouw, bouw, industrie en vervoer, en administratief personeel voor cijfer- en voorraadregistratie."
+      }
     }
   }
 }

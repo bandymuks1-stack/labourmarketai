@@ -165,6 +165,7 @@ export function GoalNavigator({
               testId="function-rail"
               layout="grid"
               size={publicDirectory ? "regular" : "compact"}
+              horizontalPhoneCards={publicDirectory}
               cards={active.functions}
               mobileGroups={selectedGoal && !publicDirectory ? {
                 href: dashboardGoalHref(selectedGoal), requestedGroup,
