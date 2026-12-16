@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useUrlQuery } from "@/lib/auth/use-url-query";
+import { companyNeedPasswordLink } from "@/lib/staffing/company-need-auth-return";
 
 import { AuthCarriedIntent } from "@/components/app/auth-carried-intent";
 import { Button } from "@/components/ui/Button";
@@ -95,6 +96,7 @@ export function LoginForm({
   const { searchParams, ready: queryReady } = useUrlQuery();
   const nextParam = searchParams.get("next");
   const nextPath = getSafeReturnPath(nextParam, locale);
+  const forgotHref = companyNeedPasswordLink("/auth/forgot-password", locale, searchParams.size === 1 ? nextParam : null);
   const oauthErrorCode = searchParams.get("error");
   const oauthTrace = searchParams.get("trace");
   // `reset-password` routes here with `?reset=1` after `updateUser` succeeded.
@@ -437,12 +439,13 @@ export function LoginForm({
       <label className="flex flex-col gap-1.5 text-xs text-text-secondary">
         <span className="flex items-center justify-between">
           {t("password_label")}
-          <Link
-            href="/auth/forgot-password"
-            className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne"
-          >
-            {t("forgot_password")}
-          </Link>
+          {queryReady ? (
+            <Link href={forgotHref} className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne">
+              {t("forgot_password")}
+            </Link>
+          ) : (
+            <span role="link" aria-disabled="true" className="inline-flex min-h-11 items-center">{t("forgot_password")}</span>
+          )}
         </span>
         <input
           type="password"
@@ -536,13 +539,19 @@ export function LoginForm({
         className="flex flex-col items-center gap-1 border-t border-ink-600/60 pt-4 text-center"
         data-testid="login-recover"
       >
-        <Link
-          href="/auth/forgot-password"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:text-brand-champagne"
-          data-testid="login-recover-link"
-        >
-          {t("reset_password_cta")}
-        </Link>
+        {queryReady ? (
+          <Link
+            href={forgotHref}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:text-brand-champagne"
+            data-testid="login-recover-link"
+          >
+            {t("reset_password_cta")}
+          </Link>
+        ) : (
+          <span role="link" aria-disabled="true" className="inline-flex min-h-11 items-center text-sm font-semibold">
+            {t("reset_password_cta")}
+          </span>
+        )}
         <p className="text-meta leading-relaxed text-text-muted">
           {t("reset_password_help")}
         </p>

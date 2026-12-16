@@ -11,6 +11,27 @@ async function chooseLithuanian(page: Page) {
 
 /** Registered by translated-page-survives.spec.ts, which the e2e-smoke check runs. */
 export function companyNeedLocaleDraftTests(): void {
+  test("both login recovery links retain only the public selections on an unsubmitted return", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/lt/company-need${query}`);
+    const form = page.getByTestId("company-need-form");
+    await expect(form.locator("[name=engagement_model]")).toHaveValue("subcontracting");
+    await form.locator("[name=number_of_workers]").fill("8");
+    await form.locator("[name=description]").fill("Example private note");
+    await page.getByTestId("need-bridge-login").click();
+    const safe = "/lt/company-need?number_of_workers=8&engagement=subcontracting&from=companies_need_subcontracting";
+    const forgot = `/lt/auth/forgot-password?next=${encodeURIComponent(safe)}`;
+    const links = page.locator('a[href*="/auth/forgot-password"]');
+    await expect(links).toHaveCount(2);
+    for (const link of await links.all()) await expect(link).toHaveAttribute("href", forgot);
+    await page.getByTestId("login-recover-link").click();
+    const login = `/lt/auth/login?next=${encodeURIComponent(safe)}`;
+    const back = page.locator('form a[href*="/auth/login"]');
+    await expect(back).toHaveAttribute("href", login);
+    await back.click();
+    await expect(page).toHaveURL((url) => url.pathname + url.search === login);
+  });
+
   for (const width of [375, 1280]) {
     test.describe(`company-need language selection at ${width}px`, () => {
       test.use({ viewport: { width, height: 812 } });

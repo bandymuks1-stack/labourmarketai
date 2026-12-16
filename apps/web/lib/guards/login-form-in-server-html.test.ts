@@ -46,6 +46,10 @@ describe("the login form is part of the server HTML", () => {
     }
     expect(html).toContain("signup_link");
     expect(html).not.toContain("/auth/signup");
+    expect(html).not.toContain("/auth/forgot-password");
+    for (const label of ["forgot_password", "reset_password_cta"]) {
+      expect(html).toMatch(new RegExp('<span role="link" aria-disabled="true"[^>]*>' + label + '</span>'));
+    }
   });
 
   it("the form does not call useSearchParams()", () => {
