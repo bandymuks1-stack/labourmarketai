@@ -343,6 +343,21 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
     console.info(`[fresh] journal entries of this run=${ofThisRun}`);
     expect(ofThisRun, "the first entry was written more than once (or not at all)").toBe(1);
 
+    // #4088 "START HERE": this person named a trade at onboarding and holds fewer than three
+    // skills, so the home opens with the next step. The long-onboarded cast is past it, which
+    // is why role-routes can only skip it. Read-only: nothing is added or changed.
+    await page.goto("/lt/dashboard");
+    await settle(page);
+    const start = page.getByTestId("home-start").filter({ visible: true }).first();
+    await expect(start, "the home does not show a new worker where to start").toBeVisible({ timeout: 30_000 });
+    await expect(start.getByTestId("home-start-jobs"), "Start here does not count the trade's jobs").toBeVisible();
+    await expect(start.getByTestId("home-start-source"), "Start here does not name the source of its counts").toBeVisible();
+    console.info(`[fresh] start here: trade=${(await start.getAttribute("data-profession")) ?? "?"}`);
+    await expectNoSidewaysScroll(page, "home with Start here (390)");
+    await start.getByTestId("home-start-change-trade").click();
+    await page.waitForURL((u) => u.pathname === "/lt/dashboard/profile" && u.hash === "#profile-edit", { timeout: 30_000 });
+    await expect(page.getByTestId("profile-edit-disclosure").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+
   } finally {
     await ctx.close();
   }
@@ -447,6 +462,19 @@ test("fresh company: onboarding, the company, a described need, visible where th
     await expect(room, "the candidates room for the new need does not open").toBeVisible({ timeout: 30_000 });
     const candidates = await inMain(page).locator('[data-testid^="scout-candidate-"]').count();
     console.info(`[fresh] scouting for the new need: open, candidates listed=${candidates}`);
+
+    // #4086 THE PREPARED SHORTLIST, while this run's own need is open (role-routes finds none: every
+    // walk closes its needs). Shown only when somebody is a strong or possible fit, so an absent
+    // panel is recorded as not verified, never as a pass. Nothing is saved.
+    const prepared = inMain(page).getByTestId("prepared-shortlist");
+    const offered = await prepared.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
+    if (offered) {
+      await expect(prepared.getByTestId("prepared-shortlist-rows").getByRole("listitem").first()).toBeVisible();
+      await expect(prepared.getByTestId("prepared-shortlist-confirm")).toBeEnabled();
+    } else {
+      test.info().annotations.push({ type: "not-verified", description: "#4086: nobody fits this run's need well enough for a prepared shortlist" });
+    }
+    console.info(`[fresh] #4086 prepared shortlist: ${offered ? "VERIFIED" : "NOT VERIFIED (nobody fits well enough)"}`);
 
     // ROLE: the new account is the company's OWNER (its own membership row).
     const token = bearerOf("freshcompany");

@@ -204,6 +204,25 @@ test("R-3c. what earlier runs left: a signed-off practice day, a recognition, bo
   console.info(`[recognition] earlier runs left: signed-off practice day=${signedOffExists} recognition=${recognitionExists}`);
 });
 
+test("R-3d (#4081). Beta finds a recognition requirement by name; nothing is recorded", async ({ browser }) => {
+  // Here, not only in role-routes: R-1…R-3 guarantee the form has a learner.
+  const { page, close } = await as(browser, "owner");
+  const form = await recognitionForm(page);
+  const choices = form.getByTestId("recognition-requirement-key").locator('option[value]:not([value=""])');
+  await form.getByTestId("recognition-requirement-kind").selectOption("profession");
+  const search = form.getByTestId("recognition-requirement-search");
+  await search.fill("zz-qa-no-such-requirement-4081");
+  await expect(form.getByTestId("recognition-requirement-no-match")).toBeVisible({ timeout: 15_000 });
+  await expect(choices).toHaveCount(0);
+  await search.clear();
+  await expect.poll(() => choices.count(), { timeout: 15_000 }).toBeGreaterThan(0);
+  const first = await choices.first().evaluate((o: HTMLOptionElement) => ({ value: o.value, label: o.label.trim() }));
+  expect(first.label !== "" && first.label !== first.value, "the requirement is offered by its name, not its key").toBe(true);
+  await form.getByTestId("recognition-requirement-key").selectOption(first.value);
+  // Never submitted: a recognition is a permanent row.
+  await close();
+});
+
 test("R-4/R-5. the practice day and its sign-off are NOT written in production", () => {
   notInProduction(
     "the quick record of a practice day and Beta's sign-off: both permanent. Proven on the local stack by recognition-chain-isolated.spec.ts (owner 2026-11-14, item 7)",

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { test, expect, type Browser, type Page } from "./prod-walk";
 import { openEducationView } from "./education-view-link";
+import { professionsForSkill } from "../../lib/taxonomy/profession-skills";
 
 /**
  * PRODUCTION J-12 LEARNER JOIN REQUEST — owner decision 2026-11-02 (decision
@@ -66,8 +67,17 @@ const cohortRow = (page: Page) => page.locator('li[data-testid^="cohort-"]', { h
 let cohortId = "";
 let learnerId = "";
 let programId = "";
+/** J-6's own group (the next-skill check); archived by the same clean-up. */
+let skillCohortId = "";
 
 test.afterAll(async () => {
+  if (ENABLED && skillCohortId) {
+    const done = await qaApi("/rest/v1/rpc/archive_education_cohort_v1", bearerOf("owner"), {
+      method: "POST",
+      body: { p_cohort_id: skillCohortId },
+    });
+    console.info(`[join] clean-up: next-skill group archived ${done.status}`);
+  }
   if (!ENABLED || !cohortId) return;
   // No synthetic member stays in the group, and the group itself is archived
   // (archiving also closes it for requests and declines anything pending).
@@ -561,4 +571,65 @@ test("J-5 (11.2 verdict). the brief step's result, reported after acceptance and
   expect(briefVerdict, "J-2d ran").not.toBeNull();
   if (briefVerdict?.kind === "failed") throw briefVerdict.error;
   test.skip(briefVerdict?.kind === "not-proven", briefVerdict?.kind === "not-proven" ? briefVerdict.why : "");
+});
+
+test("J-6 (#4087). the home's next skill names an open learning group and opens it on the profile", async ({ browser }) => {
+  // Which skill is next is the product's own answer for this learner, so it is read, not assumed.
+  const learner = await as(browser, "worker2");
+  await learner.page.goto("/lt/dashboard");
+  const unlock = learner.page.getByTestId("home-opportunity-unlock").filter({ visible: true }).first();
+  const shown = await unlock.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
+  const skill = shown ? await unlock.getAttribute("data-skill") : null;
+  const profession = skill ? professionsForSkill(skill)[0] : undefined;
+  if (!profession) {
+    await learner.close();
+    console.info("[join] #4087 NOT VERIFIED: the learner's home names no next skill with a profession");
+    test.skip(true, "NOT VERIFIED: the learner's home names no next skill with a profession");
+    return;
+  }
+
+  // A programme that prepares for that profession: reused by name, created once.
+  const programName = `QA-SYNTHETIC programa ${profession}`;
+  const groupName = `QA-SYNTHETIC įgūdžio grupė ${RUN}`;
+  const { page, close } = await as(browser, "owner");
+  await education(page);
+  const program = page.locator('[data-testid^="program-"]', { hasText: programName }).first();
+  if ((await program.count()) === 0) {
+    await page.getByTestId("program-name").fill(programName);
+    await page.getByTestId("program-profession").selectOption(profession);
+    await page.getByTestId("program-create").click();
+    await expect(program).toBeVisible({ timeout: 30_000 });
+    await page.reload();
+  }
+  const form = program.locator('[data-testid^="create-cohort-form-"]').first();
+  await expect(form).toBeVisible({ timeout: 30_000 });
+  const id = (await form.getAttribute("data-testid"))!.replace("create-cohort-form-", "");
+  await page.getByTestId(`cohort-name-${id}`).fill(groupName);
+  await page.getByTestId(`cohort-create-${id}`).click();
+  const row = page.locator('li[data-testid^="cohort-"]', { hasText: groupName }).first();
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  const toggle = row.locator('form[data-testid^="cohort-join-toggle-"]');
+  await expect(toggle).toBeVisible({ timeout: 30_000 });
+  skillCohortId = (await toggle.getAttribute("data-testid"))!.replace("cohort-join-toggle-", "");
+  await page.getByTestId(`cohort-join-toggle-submit-${skillCohortId}`).click();
+  await page.reload();
+  await expect(row.getByText(/gali rasti šią grupę/)).toBeVisible({ timeout: 30_000 });
+  await close();
+
+  // The learner's home now leads from the skill to that group, and the link opens it.
+  await learner.page.reload();
+  const learning = learner.page.getByTestId("home-skill-learning").filter({ visible: true }).first();
+  await expect(learning).toHaveAttribute("data-state", "groups", { timeout: 30_000 });
+  // The home names two groups; with more open ones the rest are on the profile.
+  const named = learning.getByTestId("home-skill-learning-group").first();
+  const target = (await named.getAttribute("data-cohort")) ?? "";
+  expect(target).toMatch(/^[0-9a-f-]{36}$/);
+  await named.click();
+  await learner.page.waitForURL((u) => u.pathname === "/lt/dashboard/profile" && u.searchParams.get("joinCohort") === target, {
+    timeout: 30_000,
+  });
+  await expect(learner.page.getByTestId(`learner-cohort-${target}`).filter({ visible: true })).toBeVisible({ timeout: 30_000 });
+  console.info("[join] #4087 next-skill learning group: VERIFIED");
+  await learner.close();
 });
