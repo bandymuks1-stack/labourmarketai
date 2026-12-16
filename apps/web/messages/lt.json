@@ -5378,7 +5378,7 @@
         },
         {
           "title": "Palyginkite kandidatus",
-          "desc": "Kai darbuotojo duomenų pakanka, matysite, kiek reikalingų įgūdžių jis turi ir kiek jų patvirtinta. Su kuo susisiekti, sprendžiate jūs."
+          "desc": "Kai darbuotojo duomenų pakanka, matysite, kiek reikalingų įgūdžių jis turi ir kiek jų patvirtino vadovas. Su kuo susisiekti, sprendžiate jūs."
         },
         {
           "title": "Susisiekite su kandidatais",
@@ -5396,7 +5396,7 @@
       "items": [
         {
           "q": "Kaip sužinoti, ar kandidatas tinka darbui?",
-          "a": "Kai duomenų pakanka, matysite, kiek jūsų nurodytų įgūdžių kandidatas turi ir kiek jų patvirtinta. Atitiktis vertinama kiekvienam darbui atskirai."
+          "a": "Kai duomenų pakanka, matysite, kiek jūsų nurodytų įgūdžių kandidatas turi ir kiek jų patvirtino vadovas. Atitiktis vertinama kiekvienam darbui atskirai."
         },
         {
           "q": "Kiek kainuoja įmonei?",
@@ -5408,7 +5408,7 @@
         },
         {
           "q": "Kaip parodoma darbuotojo patirtis?",
-          "a": "Matysite, kiek reikalingų įgūdžių darbuotojas turi ir kiek jų patvirtinta. Darbo istorija rodoma tik tada, kai turite teisę ją matyti."
+          "a": "Kai duomenų pakanka, matysite, kiek reikalingų įgūdžių darbuotojas turi ir kiek jų patvirtino vadovas. Darbo istorija rodoma tik tada, kai turite teisę ją matyti."
         }
       ]
     },
@@ -11057,15 +11057,15 @@
     "aiBlockers": "Ką dar reikia patikslinti",
     "aiNone": "Pasiūlymas nesukurtas — peržiūrėkite savo duomenis.",
     "statusInvalid": "Kai kuriuos duomenis reikia pataisyti. Patikrinkite formą.",
-    "statusError": "Nepavyko patvirtinti, kad gavome užklausą. Bandykite dar kartą vėliau.",
-    "bridgeNote": "Kai pamatysite „Užklausa gauta“, galėsite ją perimti. Prisijunkite arba sukurkite nemokamą įmonės paskyrą tuo pačiu el. pašto adresu ir jį patvirtinkite. Paskyroje taip pat galite skelbti darbus ir išsaugoti kandidatus.",
+    "statusError": "Nežinome, ar gavome jūsų užklausą. Bandykite dar kartą vėliau.",
+    "bridgeNote": "Kai pamatysite „Užklausa gauta“, galėsite ją perimti. Prisijunkite arba sukurkite nemokamą įmonės paskyrą tuo pačiu el. pašto adresu ir parodykite, kad adresas jūsų. Paskyroje taip pat galite skelbti darbus ir išsaugoti kandidatus.",
     "bridgeSignup": "Susikurti nemokamą paskyrą",
     "bridgeLogin": "Prisijungti",
     "autoSuggested": "Pasiūlyta pagal jūsų aprašymą — patikrinkite ir, jei reikia, pataisykite. Nieko nepateikiame automatiškai.",
-    "preparedTitle": "Nepavyko patvirtinti, kad gavome užklausą",
+    "preparedTitle": "Nežinome, ar gavome jūsų užklausą",
     "preparedBody": "Patikrinkite įvestus duomenis ir po kelių minučių bandykite dar kartą. Paskyros tam nereikia.",
     "receivedTitle": "Užklausa gauta",
-    "receivedBody": "Jei norite ją matyti įmonės paskyroje, prisijunkite arba užsiregistruokite tuo pačiu el. pašto adresu. Patvirtinkite adresą ir perimkite užklausą savo paskyroje. Užklausa nesusiejama automatiškai. Paskyros su kitu adresu jos nemato.",
+    "receivedBody": "Jei norite ją matyti įmonės paskyroje, prisijunkite arba užsiregistruokite tuo pačiu el. pašto adresu. Kai parodysite, kad adresas jūsų, užklausą galėsite perimti savo paskyroje. Užklausa nesusiejama automatiškai. Paskyros su kitu adresu jos nemato.",
     "partnerRouteTitle": "Statybų užklausoms — partnerių įmonių kelias",
     "partnerRouteBody": "Jeigu tinkamo tiesioginio darbuotojo atitikmens dar nėra, statybų užklausoms pirmiausia galime rekomenduoti kreiptis į mūsų partnerę UAB „Nonstop Group“ (LT) — platformos operatorę. Tai padeda greičiau suderinti dokumentus, atsakomybes ir įdarbinimo eigą, kiekvieną žingsnį koordinuojant žmogui."
   },
