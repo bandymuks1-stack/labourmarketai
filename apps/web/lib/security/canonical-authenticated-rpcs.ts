@@ -185,6 +185,7 @@ export const CANONICAL_APP_RPCS = [
   "propose_team_enquiry_v1",
   "provision_agency_worker_engagement_context",
   "provision_company_worker_engagement_context",
+  "repropose_agency_booking_v1",
   "recompute_worker_skill_confidence_from_manager_approval_v1",
   "record_external_action_receipt_v1",
   "record_identity_resolution_event_v1",

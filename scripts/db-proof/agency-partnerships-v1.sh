@@ -136,6 +136,13 @@ for f in "submit_agency_candidate_offer_v1(uuid,uuid,text)" "withdraw_agency_can
   su "revoke all on function public.$f from public; grant execute on function public.$f to authenticated" >/dev/null
 done
 
+# An agency booking whose source was erased before this migration is never guessed at: it refuses.
+su "insert into audit_logs (action, entity, entity_id) values ('agency_client_connection_accepted', 'agency_client_connections', '99999999-0000-4000-8000-000000000099')" >/dev/null
+checkre "a lost agency connection from before the migration stops it" "reconcile the bookings" \
+  "$($PSQL -v ON_ERROR_STOP=1 -f "$MIG" 2>&1 | tr -d '\r' | grep -m1 ERROR)"
+check "and nothing of it was kept" "0/0" \
+  "$(su "select (select count(*) from information_schema.columns where table_name='booking_requests' and column_name='agency_origin')||'/'||(select count(*) from pg_class where relname='agency_partnerships')")"
+su "delete from audit_logs where entity_id='99999999-0000-4000-8000-000000000099'" >/dev/null
 run_file "$MIG"
 COND="QA-SYNTHETIC condition: due only on an actual placement"
 
@@ -402,6 +409,32 @@ check "the service resolves the recipient only for the matching booking event an
   "$(su "set role service_role; select agency_booking_notification_recipient_v1('$BK','$EMP','booking_proposed')||'/'||count(agency_booking_notification_recipient_v1('$BK','$X','booking_proposed'))||'/'||count(agency_booking_notification_recipient_v1('$BK','$EMP','booking_withdrawn'));")"
 checkre "the client cannot resolve the notification recipient" "permission denied" \
   "$(as $EMP - "select agency_booking_notification_recipient_v1('$BK','$EMP','booking_proposed');")"
+# The masked booking is not reachable, returned or rewritten by a proposal keyed by a known worker id.
+D7="null,null,null,null,null"
+checkre "an agency's offer alone is no direct reach" "worker_not_reachable" \
+  "$(as $EMP - "select propose_booking_request_v3('$REQ','$WP1',$D7);")"
+su "insert into proof_reach values ('$EMP','$WP1'),('$EMP','$WP2')" >/dev/null
+BEFORE=$(su "select md5(b::text) from booking_requests b where id='$BK'")
+checkre "a proposal to the person behind the masked booking gets the neutral refusal" "^worker_unavailable" \
+  "$(as $EMP - "select propose_booking_request_v3('$REQ','$WP1',$D7);")"
+check "and leaves the booking as it was" "$BEFORE" "$(su "select md5(b::text) from booking_requests b where id='$BK'")"
+checkre "a directly reachable person is still proposed to" "^[0-9a-f-]{36}$" \
+  "$(as $EMP - "select propose_booking_request_v3('$REQ','$WP2',$D7);")"
+check "and that direct booking is not marked as an agency's" "false" \
+  "$(su "select agency_origin::text from booking_requests where request_id='$REQ' and worker_id='$WP2' and owner_id='$EMP'")"
+su "delete from booking_requests where request_id='$REQ' and worker_id='$WP2' and owner_id='$EMP'" >/dev/null
+su "delete from proof_reach" >/dev/null
+checkre "the internal proposal body is closed to signed-in callers" "permission denied" \
+  "$(as $EMP - "select propose_booking_for_pair_v1('$REQ','$WP1',$D7);")"
+checkre "an open masked booking is not proposed again" "booking_not_reopenable" \
+  "$(as $EMP - "select repropose_agency_booking_v1('$BK',null,null,null,null,null);")"
+su "update booking_requests set status='withdrawn' where id='$BK'" >/dev/null
+checkre "nobody else proposes the employer's booking again" "Not your demand" \
+  "$(as $X - "select repropose_agency_booking_v1('$BK',null,null,null,null,null);")"
+check "the employer proposes its withdrawn agency booking again, by the booking" "$BK" \
+  "$(as $EMP - "select repropose_agency_booking_v1('$BK','2027-02-01',null,null,null,null);")"
+check "with the new date and the worker still withheld" "proposed/2027-02-01/0" \
+  "$(as $EMP - "select status||'/'||start_date||'/'||count(worker_id) from booking_register_v1 where id='$BK' group by status,start_date;")"
 su "update booking_requests set organization_id='$EC' where id='$BK'" >/dev/null
 su "insert into company_memberships values ('$EMP','$EC','active','owner'),('$X','$EC','active','manager')" >/dev/null
 check "a demand manager sees one masked booking in the register" "0/1" \
@@ -595,6 +628,10 @@ checkre "rollback refuses to lose an orphan booking's agency origin" "ROLLBACK R
   "$($PSQL -v ON_ERROR_STOP=1 -f "$DOWN" 2>&1 | tr -d '\r' | grep -m1 'REFUSED')"
 su "delete from booking_requests where id='$BKD'" >/dev/null
 run_file "$DOWN"
+check "the rollback leaves one proposal door, open to signed-in callers" "1/0/0/t" \
+  "$(su "select (select count(*) from pg_proc where proname='propose_booking_request_v3')||'/'||(select count(*) from pg_proc where proname='propose_booking_for_pair_v1')||'/'||(select count(*) from pg_proc where proname='repropose_agency_booking_v1')||'/'||case when has_function_privilege('authenticated','public.propose_booking_request_v3(uuid,uuid,text,text,text,text,text)','execute') then 't' else 'f' end")"
+check "and the client's answer calls it again" "ea11f3ef475618bb8d4b96732b61f800" \
+  "$(su "select md5(pg_get_functiondef('public.respond_agency_candidate_offer_v1(uuid,text,text)'::regprocedure))")"
 check "the rollback removes the booking view, employer function and restrictive policy" "0/0/0" \
   "$(su "select (to_regclass('public.booking_register_v1') is not null)::int||'/'||(to_regprocedure('public.employer_booking_cards_v1(uuid)') is not null)::int||'/'||count(*) from pg_policies where policyname='booking_agency_identity_select';")"
 check "the rollback restores the original raw employer read" "$WP1" \

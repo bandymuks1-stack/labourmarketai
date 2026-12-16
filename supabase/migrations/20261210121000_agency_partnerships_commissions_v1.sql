@@ -87,6 +87,9 @@ begin
   if to_regprocedure('public.worker_forbids_agency_v1(uuid, uuid)') is null then
     raise exception 'apply 20261210110000_worker_forbids_agency_proposals_v1 first';
   end if;
+  if md5(pg_get_functiondef('public.respond_agency_candidate_offer_v1(uuid,text,text)'::regprocedure)) is distinct from 'ea11f3ef475618bb8d4b96732b61f800' then
+    raise exception 'respond_agency_candidate_offer_v1 is not its reviewed revision: re-review before applying';
+  end if;
   if md5(pg_get_functiondef('public.submit_agency_candidate_offer_v1(uuid,uuid,text)'::regprocedure)) is distinct from '759ff6f30299649b2ab5e4d07f69bde7' then
     raise exception 'apply 20261210110000_worker_forbids_agency_proposals_v1 first, or re-review: submit_agency_candidate_offer_v1 is not its reviewed revision';
   end if;
@@ -351,8 +354,26 @@ create trigger stamp_agency_booking_origin
   for each row when (new.booking_id is not null)
   execute function public.stamp_agency_booking_origin_v1();
 
+-- An agency booking is born only over an accepted connection, and every acceptance is audited
+-- (agency_client_connection_accepted). If such a connection, or an accepted offer's booking link, is
+-- gone, a booking may have lost its origin before this column existed: it would be shown with the
+-- worker's identity. Refuse until it is reconciled by hand, never guess (production 2026-12-16: none).
+do $orphans$
+begin
+  if exists (select 1 from public.audit_logs a
+              where a.action = 'agency_client_connection_accepted'
+                and not exists (select 1 from public.agency_client_connections c where c.id = a.entity_id))
+     or exists (select 1 from public.agency_candidate_offers o
+                 where o.status = 'accepted' and o.booking_id is null) then
+    raise exception 'an earlier agency connection or booking link is gone: reconcile the bookings'' agency origin first';
+  end if;
+end;
+$orphans$;
+
 update public.booking_requests b set agency_origin = true
  where exists (select 1 from public.agency_candidate_offers o where o.booking_id = b.id);
+create index booking_requests_agency_unanswered on public.booking_requests (owner_id)
+  where agency_origin and status <> 'accepted';
 
 -- The worker and admin keep the original participant access. The existing
 -- permissive policy still decides who may read direct and accepted bookings.
@@ -445,6 +466,138 @@ $recipient$;
 revoke all on function public.agency_booking_notification_recipient_v1(uuid,uuid,text) from public;
 revoke all on function public.agency_booking_notification_recipient_v1(uuid,uuid,text) from anon, authenticated;
 grant execute on function public.agency_booking_notification_recipient_v1(uuid,uuid,text) to service_role;
+
+-- The proposal door, split by what the caller knows. Choosing an agency's anonymous candidate and
+-- proposing to a person the employer already reaches wrote the same (need, worker) row: a proposal
+-- keyed by a known worker id returned, or rewrote, the masked booking and so named its worker.
+-- The reviewed body (20261210091000) is kept as it is under an internal name; signed-in callers get
+-- a door that never reaches a masked booking and does not count an agency's offer as their own reach.
+alter function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) rename to propose_booking_for_pair_v1;
+revoke all on function public.propose_booking_for_pair_v1(uuid, uuid, text, text, text, text, text) from public;
+revoke all on function public.propose_booking_for_pair_v1(uuid, uuid, text, text, text, text, text) from anon, authenticated;
+
+create function public.propose_booking_request_v3(
+  p_request_id uuid, p_worker_id uuid, p_start_date text, p_expected_end_date text,
+  p_location_country text, p_role_text text, p_note text
+) returns uuid language plpgsql security definer set search_path = ''
+as $door$
+declare
+  v_uid     uuid := (select auth.uid());
+  v_booking uuid;
+begin
+  if v_uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  if not coalesce(public.can_view_worker(p_worker_id), false) then
+    raise exception 'worker_not_reachable' using errcode = '42501';
+  end if;
+  -- The same answer as for a worker who withdrew their interest or forbade the caller.
+  if exists (select 1 from public.booking_requests b
+              where b.owner_id = v_uid and b.request_id = p_request_id and b.worker_id = p_worker_id
+                and b.agency_origin and b.status <> 'accepted') then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+  v_booking := public.propose_booking_for_pair_v1(p_request_id, p_worker_id, p_start_date,
+    p_expected_end_date, p_location_country, p_role_text, p_note);
+  -- The agency's candidate was accepted in between: undo, with the same answer.
+  if exists (select 1 from public.booking_requests b where b.id = v_booking and b.agency_origin
+                and b.status <> 'accepted') then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+  return v_booking;
+end;
+$door$;
+revoke all on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) from public;
+revoke all on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) from anon;
+grant execute on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) to authenticated;
+
+-- "Propose again" on an agency booking the employer withdrew itself: by the booking, without learning
+-- whose it is. Every rule of the proposal (open need, the worker's own no, budget, reach) still applies.
+create function public.repropose_agency_booking_v1(
+  p_booking_id uuid, p_start_date text, p_expected_end_date text,
+  p_location_country text, p_role_text text, p_note text
+) returns uuid language plpgsql security definer set search_path = ''
+as $again$
+declare
+  v_uid uuid := (select auth.uid());
+  v_b   public.booking_requests%rowtype;
+begin
+  if v_uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  select * into v_b from public.booking_requests
+   where id = p_booking_id and owner_id = v_uid and agency_origin for update;
+  if v_b.id is null then raise exception 'Not your demand' using errcode = '42501'; end if;
+  if v_b.status not in ('withdrawn', 'expired') then
+    raise exception 'booking_not_reopenable' using errcode = 'P0001';
+  end if;
+  return public.propose_booking_for_pair_v1(v_b.request_id, v_b.worker_id, p_start_date,
+    p_expected_end_date, p_location_country, p_role_text, p_note);
+end;
+$again$;
+revoke all on function public.repropose_agency_booking_v1(uuid, text, text, text, text, text) from public;
+revoke all on function public.repropose_agency_booking_v1(uuid, text, text, text, text, text) from anon;
+grant execute on function public.repropose_agency_booking_v1(uuid, text, text, text, text, text) to authenticated;
+
+-- 20261008090000's body verbatim; only the proposal it makes goes through the internal name.
+create or replace function public.respond_agency_candidate_offer_v1(p_offer_id uuid, p_decision text, p_note text default null::text)
+returns uuid
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+declare
+  v_uid     uuid := auth.uid();
+  v_note    text := nullif(btrim(coalesce(p_note, '')), '');
+  v_offer   public.agency_candidate_offers%rowtype;
+  v_booking uuid;
+  v_role    text;
+begin
+  if v_uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  if p_decision not in ('accepted', 'declined') then
+    raise exception 'invalid_decision' using errcode = '22023';
+  end if;
+  if v_note is not null and char_length(v_note) > 500 then
+    raise exception 'invalid_note' using errcode = '22023';
+  end if;
+
+  select * into v_offer from public.agency_candidate_offers where id = p_offer_id for update;
+  if v_offer.id is null then raise exception 'offer_not_found' using errcode = '42501'; end if;
+
+  if not public.owns_company(v_offer.client_company_id) then
+    raise exception 'not_owner' using errcode = '42501';
+  end if;
+  if v_offer.status <> 'offered' then
+    raise exception 'offer_not_open' using errcode = 'P0004';
+  end if;
+  -- Defence in depth: the offer's authority is the request share. A withdrawn
+  -- share means the offer is not actionable, whatever the row says.
+  if not exists (select 1 from public.agency_client_request_shares s
+                  where s.id = v_offer.request_share_id and s.status = 'active') then
+    raise exception 'offer_not_open' using errcode = 'P0004';
+  end if;
+
+  if p_decision = 'accepted' then
+    select left(coalesce(nullif(btrim(r.payload->>'role'), ''),
+                         nullif(btrim(r.role_or_work_type), ''),
+                         nullif(btrim(r.title), '')), 200)
+      into v_role
+      from public.customer_requests r where r.id = v_offer.request_id;
+    v_booking := public.propose_booking_for_pair_v1(
+      v_offer.request_id, v_offer.worker_id,
+      null, null, null, v_role,
+      v_note
+    );
+  end if;
+
+  update public.agency_candidate_offers
+     set status        = p_decision,
+         decided_at    = now(),
+         decided_by    = v_uid,
+         decision_note = v_note,
+         booking_id    = v_booking,
+         updated_at    = now()
+   where id = p_offer_id;
+
+  return coalesce(v_booking, p_offer_id);
+end;
+$function$;
 
 -- The client's candidate lists, as main has them (20260901052300, 20261003100000) with ONE column
 -- changed: worker_id is filled only once the worker ACCEPTED the booking (v1 lists open offers only,

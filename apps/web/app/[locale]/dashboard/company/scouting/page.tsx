@@ -1071,7 +1071,8 @@ export default async function CompanyScoutingPage({
               agencyOffers: offeredCandidates.map((oc) => ({
                 // Until the worker accepts, the offer stands for the person.
                 workerId: oc.workerId ?? oc.offerId,
-                bookingStatus: oc.bookingId ? (offerBookingStatus.get(oc.bookingId) ?? null) : null,
+                // A booking exists even when its answer could not be read: it stays at the offer step.
+                bookingStatus: oc.bookingId ? (offerBookingStatus.get(oc.bookingId) ?? "unknown") : null,
               })),
             }).map((s) => ({
               key: s.key,

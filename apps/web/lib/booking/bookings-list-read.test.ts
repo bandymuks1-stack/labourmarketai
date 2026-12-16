@@ -137,12 +137,30 @@ describe("listMyBookings: a failed read is read-failed, never an empty list", ()
       created_at: "2026-10-24T08:10:54Z",
     };
     vi.mocked(createClient).mockResolvedValue(clientAnswering({ data: [row], error: null }) as never);
+    vi.mocked(readWorkerCoreRow).mockResolvedValueOnce({ ok: true, value: { id: "w-1" } } as never);
     const res = await listMyBookings();
     expect(res.kind).toBe("ok");
     if (res.kind === "ok") {
       expect(res.incoming.map((r) => r.id)).toEqual(["b-1"]);
       expect(res.outgoing).toEqual([]);
     }
+  });
+
+  it("a colleague's accepted booking stays on the employer's side, never on the reader's own calendar", async () => {
+    const row = { id: "b-2", owner_id: "u-company", request_id: "r-1", worker_id: "w-other", status: "accepted" };
+    for (const own of [null, { id: "w-1" }]) {
+      vi.mocked(createClient).mockResolvedValue(clientAnswering({ data: [row], error: null }) as never);
+      vi.mocked(readWorkerCoreRow).mockResolvedValueOnce({ ok: true, value: own } as never);
+      const res = await listMyBookings();
+      expect(res).toMatchObject({ kind: "ok", incoming: [], outgoing: [{ id: "b-2", isOwner: false }] });
+    }
+  });
+
+  it("whose booking it is stays unknown when the reader's own worker cannot be read", async () => {
+    const row = { id: "b-3", owner_id: "u-company", worker_id: "w-other", status: "accepted" };
+    vi.mocked(createClient).mockResolvedValue(clientAnswering({ data: [row], error: null }) as never);
+    vi.mocked(readWorkerCoreRow).mockResolvedValueOnce({ ok: false } as never);
+    await expect(listMyBookings()).resolves.toEqual({ kind: "read-failed" });
   });
 });
 
@@ -191,8 +209,8 @@ describe("booking notice records", () => {
 
     await expect(listMyBookings()).resolves.toMatchObject({
       kind: "ok",
-      incoming: [{ id: "mine" }, { id: "colleague" }, { id: "decided" }],
-      outgoing: [{ id: "self-proposed" }],
+      incoming: [{ id: "mine" }, { id: "decided" }],
+      outgoing: [{ id: "colleague" }, { id: "self-proposed" }],
     });
     expect(client.filter).not.toHaveBeenCalled();
     await expect(listMyPendingIncomingBookings()).resolves.toMatchObject({

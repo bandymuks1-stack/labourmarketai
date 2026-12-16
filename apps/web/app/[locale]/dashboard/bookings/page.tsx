@@ -273,11 +273,12 @@ export default async function BookingsPage({
                 // worker's answer stands (20261021095200); the next step is
                 // another worker.
                 <div className="flex flex-wrap items-center gap-2">
-                  {canProposeAgain(row.status) && row.requestId && row.workerId ? (
+                  {canProposeAgain(row.status) && row.requestId ? (
                     <ProposeBookingButton
                       locale={locale}
                       requestId={row.requestId}
                       workerId={row.workerId}
+                      agencyBookingId={row.workerId ? null : row.id}
                       countryCode={row.locationCountry}
                       variant="rebook"
                       labels={{
