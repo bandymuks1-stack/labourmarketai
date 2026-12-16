@@ -60,6 +60,9 @@ const HANDLED = new Set([
   "invoice.upcoming",
 ]);
 
+/** The same set, for the owner's event lists to be checked against. */
+export const HANDLED_EVENT_TYPES: readonly string[] = [...HANDLED];
+
 export function isHandledEventType(type: string): boolean {
   return HANDLED.has(type);
 }

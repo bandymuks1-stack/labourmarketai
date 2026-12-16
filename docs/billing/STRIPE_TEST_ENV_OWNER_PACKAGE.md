@@ -47,8 +47,16 @@ the Customer Portal, and Stripe's own event delivery.
 
 ## 3. Variables on the isolated stack
 
+The database comes first. Without the first four rows the app falls back to the
+**production** database address, so the pilot must not start until
+`supabase status` and these rows agree (`billing-isolated.yml` does the same):
+
 | Name | Value shape |
 |---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | exactly `http://127.0.0.1:54321` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the local stack's own key |
+| `SUPABASE_SERVICE_ROLE_KEY` | the local stack's own key |
+| `LM_ACCEPTANCE_MODE` | `1` |
 | `PAYMENTS_ENABLED` | `true` |
 | `BILLING_PROVIDER` | `stripe` |
 | `STRIPE_MODE` | `test` |
@@ -56,7 +64,7 @@ the Customer Portal, and Stripe's own event delivery.
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…`, printed by `stripe listen` (§4) |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_…` (read at build time) |
 | the three `STRIPE_PRICE_COMPANY_*` | `price_…` from §2 |
-| `BILLING_STRIPE_TAX_ENABLED` | `true` (unset, Checkout adds no tax and no tax evidence is stored) |
+| `BILLING_STRIPE_TAX_ENABLED` | `true` (stores the tax evidence; Checkout asks Stripe for the tax either way) |
 | `BILLING_PILOT_ORGANIZATION_IDS` | the id of the pilot organization on that stack |
 
 They go into the untracked `apps/web/.env.local`, entered by the owner. Any
@@ -103,32 +111,40 @@ Card `4242 4242 4242 4242`, any future date, any CVC, a Lithuanian billing
 address (the TEST tax registration). Only on a page whose address is
 `checkout.stripe.com` and whose session starts `cs_test_`.
 
-**After Checkout or the Portal, do not use the page Stripe returns to.** The
-return address is always `https://labourmarket.ai` (a payment's return address
-is never taken from the request), so it opens production, where this
-organization does not exist. Close it and open `http://127.0.0.1:3000` again.
+**After Checkout, do not use the page Stripe returns to.** That address is
+always `https://labourmarket.ai` (a payment's return address is never taken from
+the request), so it opens production, where this organization does not exist.
+Close it and open `http://127.0.0.1:3000` again. The Customer Portal returns to
+the address the app was opened at.
 
 | # | Step | Passes when |
 |---|---|---|
 | 1 | Declined card `4000 0000 0000 0002`, then close Checkout | no plan is granted; this runs first, because an organization with a subscription is refused a new order |
 | 2 | The organization owner orders START | Checkout shows START, €95.00 plus the calculated tax |
 | 3 | Pays with the test card | the plan appears only after the webhook; the event row is `test_mode`, `processed` |
-| 4 | Orders again | refused: the organization already has a subscription |
-| 5 | Changes to BUSINESS, then PREMIUM | the subscription in Stripe and the account page name the new plan at once |
-| 6 | The next invoice, after a Stripe test clock or the next period | it carries the new price and the proration; a plan change alone issues no invoice, so without this step the invoice is "not run" |
+| 4 | Looks for the order button again, then sends the same order request directly | the button is gone; the request answers 409 `subscription_exists` |
+| 5 | Changes to BUSINESS; waits until the webhook is `processed`, reloads; only then changes to PREMIUM | after each change Stripe and the reloaded account page name the new plan |
+| 6 | The next invoice | it carries the new price and the proration. The app's customer has no test clock and a plan change issues no invoice, so this is read at the natural renewal; until then it is "pending", not passed |
 | 7 | The owner of another organization | sees none of this plan and cannot change it |
 | 8 | A worker of the pilot organization (an engagement, no management role) | sees no plan and no billing controls |
 | 9 | A manager without the billing right | may see the plan, cannot change it |
-| 10 | The same event sent twice (`stripe events resend`) | one record, no second effect |
-| 11 | Cancels in the Customer Portal | Stripe shows "cancels at period end"; rights last to that day, then end |
-| 12 | Refund and credit note in the Dashboard | both recorded; the plan does not change by itself |
+| 10 | The same signed event posted to the local webhook twice | the second answer says `duplicate: true`; one event row; the plan is unchanged |
+| 11 | Refund and credit note in the Dashboard, while PREMIUM is active | both recorded; the plan does not change by itself |
+| 12 | Cancels in the Customer Portal | Stripe shows "cancels at period end"; rights last to that day, then end ("pending" until that day) |
 
 Any step that was not run is reported as not run.
 
 ## 6. Stopping and rolling back
 
-Set `PAYMENTS_ENABLED=false` (or remove `BILLING_PROVIDER`; never leave it
-empty) and restart the app. Cancel the TEST subscriptions in the Dashboard.
+In this order, because an event that arrives after billing is off is not applied:
+
+1. While `stripe listen` and the app still run, cancel every TEST subscription in
+   the Dashboard, immediately.
+2. Check that each `customer.subscription.deleted` row is `processed` and the
+   account page shows no paid plan.
+3. Only then set `PAYMENTS_ENABLED=false` (or remove `BILLING_PROVIDER`; never
+   leave it empty), restart the app and stop `stripe listen`.
+
 Nothing in production was touched, so there is nothing to restore there.
 
 ## 7. What this does not authorize
