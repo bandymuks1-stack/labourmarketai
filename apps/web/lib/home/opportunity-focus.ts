@@ -56,7 +56,7 @@ export const OPPORTUNITY_BOARD_HREF = "/dashboard/opportunities";
  *  becomes evidence on the Living CV. */
 export const LOG_WORK_HREF = "/dashboard?intent=log-work";
 /** Where the person states a skill on their own profile. */
-export const PROFILE_SKILLS_HREF = "/dashboard/profile#capabilities";
+export const PROFILE_SKILLS_HREF = "/dashboard/profile?tab=skills#capabilities";
 /** The person's Living CV. */
 export const LIVING_CV_HREF = "/cv";
 
