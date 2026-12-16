@@ -257,6 +257,15 @@ interface SaidDay {
     | { readonly kind: "exact"; readonly iso: string }
     | { readonly kind: "month-day"; readonly month: number; readonly day: number }
     | { readonly kind: "weekday"; readonly dow: number; readonly next: boolean };
+  /** The weekday said beside a date ("Friday, December 25"), 0 = Monday. */
+  readonly besideDow?: number;
+}
+
+/** The date, unless the weekday said beside it is another day: "Thursday,
+ *  December 25, 2026" is a Friday, and only the person knows which was meant. */
+function agreed(day: SaidDay, iso: string | null): string | null {
+  if (!iso || day.besideDow === undefined) return iso;
+  return (utc(iso).getUTCDay() + 6) % 7 === day.besideDow ? iso : null;
 }
 
 const RELATIVE_DAYS: ReadonlyArray<{ plus: number; re: RegExp }> = [
@@ -328,10 +337,12 @@ function readDays(folded: string, todayIso: string, swedish: boolean): SaidDay[]
     const last = days[days.length - 1];
     if (day.at < (last?.to ?? 0)) continue;
     // "Friday, December 25" / "25 December (Friday)" is ONE day, said twice:
-    // the date is the one that names it.
+    // the date names it, and the weekday must agree with it (`agreed`).
     const beside = last && SAME_DAY_GAP.test(folded.slice(last.to, day.at));
-    if (beside && (last.said.kind === "weekday") !== (day.said.kind === "weekday")) {
-      days[days.length - 1] = { at: last.at, to: day.to, said: last.said.kind === "weekday" ? day.said : last.said };
+    if (beside && last.said.kind === "weekday" && day.said.kind !== "weekday") {
+      days[days.length - 1] = { at: last.at, to: day.to, said: day.said, besideDow: last.said.dow };
+    } else if (beside && last.said.kind !== "weekday" && last.besideDow === undefined && day.said.kind === "weekday") {
+      days[days.length - 1] = { at: last.at, to: day.to, said: last.said, besideDow: day.said.dow };
     } else {
       days.push(day);
     }
@@ -360,8 +371,8 @@ function undatedDay(todayIso: string, month: number, day: number, sick: boolean)
  *  began on the Monday gone by, not on the next one. */
 function asStart(day: SaidDay, todayIso: string, sick = false, since = false): string | null {
   const { said } = day;
-  if (said.kind === "exact") return said.iso;
-  if (said.kind === "month-day") return undatedDay(todayIso, said.month, said.day, sick);
+  if (said.kind === "exact") return agreed(day, said.iso);
+  if (said.kind === "month-day") return agreed(day, undatedDay(todayIso, said.month, said.day, sick));
   const coming = upcomingWeekdayIso(todayIso, said.dow, said.next);
   return sick && since && !said.next && coming > todayIso ? plusDays(coming, -7) : coming;
 }
@@ -369,10 +380,12 @@ function asStart(day: SaidDay, todayIso: string, sick = false, since = false): s
 /** The last day, counted from the start; null when the two do not close. */
 function asEnd(day: SaidDay, start: string): string | null {
   const { said } = day;
-  if (said.kind === "exact") return said.iso >= start ? said.iso : null;
+  if (said.kind === "exact") return said.iso >= start ? agreed(day, said.iso) : null;
   if (said.kind === "weekday") return upcomingWeekdayIso(start, said.dow, true);
   const end = nextOccurrence(start, said.month, said.day);
-  return end && utc(end).getTime() - utc(start).getTime() <= LONGEST_UNDATED_RANGE_DAYS * 86_400_000 ? end : null;
+  return end && utc(end).getTime() - utc(start).getTime() <= LONGEST_UNDATED_RANGE_DAYS * 86_400_000
+    ? agreed(day, end)
+    : null;
 }
 
 /** The kind of absence a sentence names, or null. */
@@ -501,13 +514,13 @@ function readLeaveDays(
             from <= end &&
             utc(end).getTime() - utc(from).getTime() <= LONGEST_UNDATED_RANGE_DAYS * 86_400_000;
           if (sameYear && (close(sameYear) || (sameYear >= todayIso && sameYear <= end))) {
-            return { startDate: sameYear, endDate: end };
+            return { startDate: agreed(first, sameYear), endDate: agreed(second, end) };
           }
           const yearBefore = exactDay(year - 1, month, day);
           if (yearBefore && yearBefore >= todayIso && close(yearBefore)) {
-            return { startDate: yearBefore, endDate: end };
+            return { startDate: agreed(first, yearBefore), endDate: agreed(second, end) };
           }
-          if (sameYear && sameYear >= todayIso) return { startDate: sameYear, endDate: null };
+          if (sameYear && sameYear >= todayIso) return { startDate: agreed(first, sameYear), endDate: null };
           return { startDate: start, endDate: null };
         }
         return { startDate: start, endDate: start ? asEnd(second, start) : null };
@@ -652,7 +665,12 @@ export function readOwnLeaveRequest(text: string, todayIso: string): LeaveStatem
     const after = folded.slice((sick.index ?? 0) + sick[0].length);
     return read.startDate || read.endDate || /^\s*(?:[.,!;:–—-]|$)/u.test(after) ? read : null;
   }
-  if (!(read.startDate || read.endDate) || !I_ASK.test(folded)) return null;
+  // Days that contradict each other still open the card, with them empty.
+  const namesDays =
+    read.startDate !== null ||
+    read.endDate !== null ||
+    readDays(folded, todayIso, looksSwedish(text ?? "")).length > 0;
+  if (!namesDays || !I_ASK.test(folded)) return null;
   if (read.absenceType !== "annual_leave" && read.absenceType !== "unpaid") return null;
   // "The unpaid invoice" is not leave: unpaid needs a leave word beside it.
   if (read.absenceType === "unpaid" && !UNPAID_LEAVE.test(folded)) return null;
