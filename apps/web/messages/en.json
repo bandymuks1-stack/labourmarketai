@@ -11099,6 +11099,25 @@
     "permissionNote": "Without the worker's individual confirmation a candidate cannot be introduced to a company."
   },
   "matchPreview": {
+    "reasons": {
+      "sameTrade": "The worker’s trade matches the company’s need.",
+      "differentTrade": "The company needs a different trade.",
+      "ownAccommodation": "The worker has their own accommodation.",
+      "missingAccommodation": "The worker needs accommodation and the company does not provide it.",
+      "providedAccommodation": "The company provides the accommodation the worker needs.",
+      "unknownAccommodation": "There is too little information about accommodation.",
+      "ownTransport": "The worker has their own transport.",
+      "missingTransport": "The worker needs a pickup and the company does not provide transport.",
+      "providedTransport": "The company provides the transport the worker needs.",
+      "unknownTransport": "The worker’s transport situation is unspecified.",
+      "noLanguageRequirement": "The company has no language requirement.",
+      "sharedLanguage": "The worker lists at least one language the company requires.",
+      "languageFlexible": "The worker has not listed a required language, but the company accepts people who do not speak English.",
+      "languageRequired": "The worker has not listed a required language and the company does not accept people who do not speak English.",
+      "missingDate": "The worker’s availability date or the company’s start date is missing.",
+      "availableByStart": "The worker is available by the start date.",
+      "availableAfterStart": "The worker is available only after the start date."
+    },
     "title": "Match preview",
     "metaDescription": "Enter a worker's facts and a company need to see how they fit. This is a preview tool — it computes fit and explains it, but does not book or save anything.",
     "subtitle": "Enter a worker's facts and a company need to see how they fit. This is a preview tool — it computes fit and explains it, but does not book or save anything.",

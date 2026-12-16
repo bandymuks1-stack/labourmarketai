@@ -11099,6 +11099,25 @@
     "permissionNote": "Utan arbetstagarens individuella bekräftelse kan en kandidat inte presenteras för ett företag."
   },
   "matchPreview": {
+    "reasons": {
+      "sameTrade": "Personens yrke motsvarar företagets behov.",
+      "differentTrade": "Företaget söker någon med ett annat yrke.",
+      "ownAccommodation": "Personen har eget boende.",
+      "missingAccommodation": "Personen behöver boende och företaget erbjuder inget.",
+      "providedAccommodation": "Företaget erbjuder det boende som personen behöver.",
+      "unknownAccommodation": "Uppgifterna om boende är ofullständiga.",
+      "ownTransport": "Personen har egen transport.",
+      "missingTransport": "Personen behöver hämtas och företaget erbjuder ingen transport.",
+      "providedTransport": "Företaget erbjuder den transport som personen behöver.",
+      "unknownTransport": "Det framgår inte hur personen tar sig till arbetet.",
+      "noLanguageRequirement": "Företaget har inga språkkrav.",
+      "sharedLanguage": "Personen har angett minst ett av de språk som företaget kräver.",
+      "languageFlexible": "Personen har inte angett något av de språk som krävs, men företaget tar även emot personer som inte talar engelska.",
+      "languageRequired": "Personen har inte angett något av de språk som krävs och företaget tar inte emot personer som inte talar engelska.",
+      "missingDate": "Uppgift om när personen är tillgänglig eller när arbetet börjar saknas.",
+      "availableByStart": "Personen är tillgänglig senast på startdagen.",
+      "availableAfterStart": "Personen är tillgänglig först efter startdagen."
+    },
     "title": "Förhandsvisning av matchning",
     "metaDescription": "Ange en arbetstagares uppgifter och ett företags behov för att se hur de passar ihop. Detta är ett förhandsvisningsverktyg – det beräknar och förklarar matchningen, men bokar eller sparar ingenting.",
     "subtitle": "Ange en arbetstagares uppgifter och ett företags behov för att se hur de passar ihop. Detta är ett förhandsvisningsverktyg – det beräknar och förklarar matchningen, men bokar eller sparar ingenting.",

@@ -11099,6 +11099,25 @@
     "permissionNote": "Ohne die individuelle Bestätigung der Arbeitskraft kann ein Kandidat keinem Unternehmen vorgestellt werden."
   },
   "matchPreview": {
+    "reasons": {
+      "sameTrade": "Der Beruf entspricht dem Bedarf des Unternehmens.",
+      "differentTrade": "Das Unternehmen sucht eine andere Berufsqualifikation.",
+      "ownAccommodation": "Die Arbeitskraft hat eine eigene Unterkunft.",
+      "missingAccommodation": "Die Arbeitskraft braucht eine Unterkunft, das Unternehmen stellt keine.",
+      "providedAccommodation": "Das Unternehmen stellt die benötigte Unterkunft.",
+      "unknownAccommodation": "Die Angaben zur Unterkunft sind unvollständig.",
+      "ownTransport": "Die Arbeitskraft hat eine eigene Fahrmöglichkeit.",
+      "missingTransport": "Die Arbeitskraft muss abgeholt werden, das Unternehmen bietet keinen Transport an.",
+      "providedTransport": "Das Unternehmen bietet den benötigten Transport an.",
+      "unknownTransport": "Zur Anfahrt der Arbeitskraft fehlen Angaben.",
+      "noLanguageRequirement": "Das Unternehmen hat keine Sprachanforderungen.",
+      "sharedLanguage": "Die Arbeitskraft gibt mindestens eine der geforderten Sprachen an.",
+      "languageFlexible": "Keine der geforderten Sprachen ist angegeben. Das Unternehmen akzeptiert aber auch Personen ohne Englischkenntnisse.",
+      "languageRequired": "Keine der geforderten Sprachen ist angegeben. Das Unternehmen akzeptiert keine Personen ohne Englischkenntnisse.",
+      "missingDate": "Das Verfügbarkeitsdatum oder der Arbeitsbeginn fehlt.",
+      "availableByStart": "Die Arbeitskraft ist spätestens zum Arbeitsbeginn verfügbar.",
+      "availableAfterStart": "Die Arbeitskraft ist erst nach dem vorgesehenen Arbeitsbeginn verfügbar."
+    },
     "title": "Match-Vorschau",
     "metaDescription": "Geben Sie Fakten einer Arbeitskraft und einen Personalbedarf ein und sehen Sie die Passung. Das Werkzeug erklärt sie, bucht oder speichert aber nichts.",
     "subtitle": "Geben Sie die Fakten einer Arbeitskraft und einen Personalbedarf ein, um zu sehen, wie sie zusammenpassen. Dies ist ein Vorschau-Werkzeug — es berechnet die Passung und erklärt sie, bucht oder speichert aber nichts.",

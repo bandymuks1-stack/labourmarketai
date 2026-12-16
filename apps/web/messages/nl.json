@@ -11099,6 +11099,25 @@
     "permissionNote": "Zonder de individuele bevestiging van de werknemer kan een kandidaat niet aan een bedrijf worden voorgesteld."
   },
   "matchPreview": {
+    "reasons": {
+      "sameTrade": "Het vak van de werknemer sluit aan bij de vraag van het bedrijf.",
+      "differentTrade": "Het bedrijf zoekt iemand met een ander vak.",
+      "ownAccommodation": "De werknemer heeft eigen huisvesting.",
+      "missingAccommodation": "De werknemer heeft huisvesting nodig en het bedrijf biedt die niet aan.",
+      "providedAccommodation": "Het bedrijf biedt de huisvesting die de werknemer nodig heeft.",
+      "unknownAccommodation": "Er is onvoldoende informatie over de huisvesting.",
+      "ownTransport": "De werknemer heeft eigen vervoer.",
+      "missingTransport": "De werknemer moet worden opgehaald en het bedrijf biedt geen vervoer aan.",
+      "providedTransport": "Het bedrijf biedt het vervoer dat de werknemer nodig heeft.",
+      "unknownTransport": "Het is niet aangegeven hoe de werknemer naar het werk komt.",
+      "noLanguageRequirement": "Het bedrijf stelt geen taaleisen.",
+      "sharedLanguage": "De werknemer noemt minstens één van de gevraagde talen.",
+      "languageFlexible": "De werknemer noemt geen van de gevraagde talen, maar het bedrijf accepteert ook mensen die geen Engels spreken.",
+      "languageRequired": "De werknemer noemt geen van de gevraagde talen en het bedrijf accepteert geen mensen die geen Engels spreken.",
+      "missingDate": "De beschikbaarheidsdatum of de startdatum ontbreekt.",
+      "availableByStart": "De werknemer is uiterlijk op de startdatum beschikbaar.",
+      "availableAfterStart": "De werknemer is pas na de startdatum beschikbaar."
+    },
     "title": "Matchvoorbeeld",
     "metaDescription": "Voer de gegevens van een werknemer en een personeelsbehoefte in en zie hoe ze passen. Deze tool legt de fit uit, maar boekt of bewaart niets.",
     "subtitle": "Voer de gegevens van een werknemer en een personeelsbehoefte in om te zien hoe ze bij elkaar passen. Dit is een voorbeeldtool — hij berekent de fit en legt die uit, maar boekt of bewaart niets.",
