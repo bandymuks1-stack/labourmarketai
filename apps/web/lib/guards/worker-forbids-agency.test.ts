@@ -63,6 +63,19 @@ describe("OI-198 — a worker forbids an agency to propose them", () => {
     expect(UP).not.toMatch(/grant execute on function public\.propose_booking_request\(/);
   });
 
+  it("a brigade member can forbid the brigade owner's agency before any proposal of their own", () => {
+    const list = body(UP, "list_my_agency_proposal_choices_v1");
+    const crew = list.slice(list.indexOf("-- The agencies of the owner of a brigade"));
+    expect(crew).toMatch(/ec\.profile_id = auth\.uid\(\)/);
+    expect(crew).toMatch(/ec\.relationship_slug = 'employee'\s+and ec\.status = 'active'/);
+    expect(crew).toMatch(/g\.organization_type = 'team'/);
+    expect(crew).toMatch(/c\.profile_id = g\.owner_profile_id/);
+    expect(crew).toMatch(/a\.owner_profile_id = g\.owner_profile_id/);
+    expect(crew).toMatch(/public\.company_acts_as_agency\(c\.id\)/);
+    // The setter admits exactly what the list shows.
+    expect(body(UP, "set_my_agency_proposal_choice_v1")).toMatch(/from public\.list_my_agency_proposal_choices_v1\(\) l/);
+  });
+
   it("no existing proposal, offer or booking is changed, and lifting keeps the row", () => {
     const own = UP.slice(0, UP.indexOf("the proposing paths"));
     expect(own).not.toMatch(/(update|delete from) public\.(team_demand|agency_candidate|booking_requests)/);
