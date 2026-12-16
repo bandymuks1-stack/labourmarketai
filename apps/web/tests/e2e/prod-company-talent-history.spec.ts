@@ -284,7 +284,21 @@ test("K-3 (4.12). Gama shortlists the person as 'saved' with an internal note; b
     await expect(prepared.getByTestId("prepared-shortlist-confirm")).toBeEnabled();
     // The list holds the best five. Five better candidates may rightly leave this person out; a shorter list may not.
     if (!(await prepared.getByTestId(`prepared-shortlist-row-${workerId}`).isVisible())) {
-      expect(await rows.count(), "the hand-raiser is missing from a prepared shortlist that still has room").toBe(5);
+      const idsOf = (l: Locator, prefix: string) =>
+        l.evaluateAll((els, p) => els.map((el) => (el.getAttribute("data-testid") ?? "").slice(p.length)), prefix);
+      const prefixes = { row: "prepared-shortlist-row-", card: "scout-shortlist-" };
+      const picked = await idsOf(rows, prefixes.row);
+      expect(picked.length, "the hand-raiser is missing from a prepared shortlist that still has room").toBe(5);
+      // The candidate cards stand in ranking order: every one of the five must come before this person.
+      const ranked = (await idsOf(inMain(page).locator(`[data-testid^="${prefixes.card}"]`), prefixes.card)).filter((id) =>
+        /^[0-9a-f-]{36}$/i.test(id),
+      );
+      const own = ranked.indexOf(workerId);
+      expect(own, "the hand-raiser's own card is listed").toBeGreaterThanOrEqual(0);
+      expect(
+        picked.filter((id) => ranked.indexOf(id) < 0 || ranked.indexOf(id) > own).length,
+        "the prepared shortlist left out the hand-raiser for a lower-ranked candidate",
+      ).toBe(0);
       test.info().annotations.push({ type: "NOT VERIFIED", description: "#4086: five better-ranked candidates fill the prepared shortlist" });
       console.info("[talent] #4086 prepared shortlist: NOT VERIFIED (full without the hand-raiser)");
     } else {

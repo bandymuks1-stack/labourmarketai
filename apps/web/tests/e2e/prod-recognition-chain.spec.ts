@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { inviteCapGate } from "./invite-cap";
 import { test, expect, type Browser, type Locator, type Page } from "./prod-walk";
 import { openEducationView } from "./education-view-link";
+import { bearerOf, subOf } from "./prod-qa-api";
 
 /**
  * PRODUCTION — A POSITIVE RECOGNITION FROM REAL EVIDENCE, READ-ONLY (owner 2026-10-12 §4: prove
@@ -80,10 +81,12 @@ async function recognitionForm(page: Page) {
   const form = await openRecognitionForm(page);
   const subject = form.locator('select[name="subjectProfileId"]');
   const options = await subject.locator("option").evaluateAll((os) =>
-    (os as HTMLOptionElement[]).filter((o) => o.value).map((o) => ({ v: o.value, t: (o.textContent ?? "").trim() })),
+    (os as HTMLOptionElement[]).map((o) => o.value).filter(Boolean),
   );
-  // Only the synthetic learner, never "the only one there"; and a count, never the names: this log is public.
-  const pick = options.find((o) => LEARNER.test(o.t))?.v;
+  // The learner this walk signs in as, by profile id: a label can be missing or shared. And a count,
+  // never the names: this log is public.
+  const learner = subOf(bearerOf("worker2"));
+  const pick = options.find((v) => v === learner);
   expect(Boolean(pick), `the synthetic learner is offered as the subject (${options.length} learner(s) listed)`).toBe(true);
   await subject.selectOption(pick!);
   return form;

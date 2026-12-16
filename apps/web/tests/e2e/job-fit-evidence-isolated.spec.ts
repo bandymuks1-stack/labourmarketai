@@ -431,16 +431,15 @@ test.afterEach(() => {
 test("F-6. the home's next skill leads to an open learning group and opens it on the profile", async ({ browser }) => {
   // Here and not in production: an open group is listed to every signed-in learner.
   // Two needs ask for the worker's own skills plus one they lack (a tiler's skill).
-  const needs = ["north", "south"].map((side) =>
-    cloneNeed(state.freeNeed, {
+  for (const side of ["north", "south"]) {
+    const need = cloneNeed(state.freeNeed, {
       role: `Bathroom tiler ${side} ${RUN}`,
       summary: "Bathroom tiling with grouting",
       payloadSql:
         "(coalesce(src.payload, '{}'::jsonb) - 'need_skills') || '{\"structured_need\":{\"skill_slugs\":[\"tiling\",\"waterproofing\",\"grouting\"],\"confirmed_by\":\"company\",\"confirmed_at_source\":\"recognized_from_text\"}}'::jsonb",
-    }),
-  );
-
-  undo.push(() => sqlExec(`update public.customer_requests set status = 'closed' where id in (${needs.map(lit).join(",")})`));
+    });
+    undo.push(() => sqlExec(`update public.customer_requests set status = 'closed' where id = ${lit(need)}`));
+  }
 
   // A training provider signs up. Its cookery group is open from the start, its tiling groups are not.
   const schoolCtx = await browser.newContext({ timezoneId: "UTC" });

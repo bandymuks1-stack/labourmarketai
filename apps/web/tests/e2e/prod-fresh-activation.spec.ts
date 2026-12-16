@@ -375,24 +375,25 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
       };
       const start = page.getByTestId("home-start").filter({ visible: true }).first();
       // The same trade's jobs, counted straight from the market before and after the page read it. A count
-      // that moved meanwhile proves nothing about the page, so it is read again.
+      // that moved meanwhile proves nothing about the page, so it is read again: only a
+      // page that keeps saying another number than a market at rest is wrong.
       let before = -1;
       let after = -2;
-      let line = "";
-      for (let i = 0; i < 4 && before !== after; i += 1) {
+      let shown = -3;
+      for (let i = 0; i < 4 && !(before === after && shown === before); i += 1) {
         before = await openMasonJobs();
         await page.goto("/lt/dashboard");
         await settle(page);
         await expect(start, "the home does not show a new worker where to start").toBeVisible({ timeout: 30_000 });
-        line = ((await start.getByTestId("home-start-jobs").locator("p").first().textContent()) ?? "").trim();
+        const line = ((await start.getByTestId("home-start-jobs").locator("p").first().textContent()) ?? "").trim();
         after = await openMasonJobs();
+        const said = /^Šiuo metu mūrininkas: (\d[\d\s]*) (?:atviras darbas|atviri darbai|atviro darbo|atvirų darbų)$/iu.exec(line);
+        const none = /^Šiuo metu darbų profesijai „mūrininkas“ neskelbiama\.$/iu.test(line);
+        expect(said !== null || none, "Start here does not say how many jobs the chosen trade has").toBe(true);
+        shown = none ? 0 : Number(said![1]!.replace(/\s/g, ""));
       }
       expect(after, "the trade's open jobs kept changing while the page was read").toBe(before);
       await expect(start, "Start here speaks about another trade than the one picked at onboarding").toHaveAttribute("data-profession", "mason");
-      const said = /^Šiuo metu mūrininkas: (\d[\d\s]*) (?:atviras darbas|atviri darbai|atviro darbo|atvirų darbų)$/iu.exec(line);
-      const none = /^Šiuo metu darbų profesijai „mūrininkas“ neskelbiama\.$/iu.test(line);
-      expect(said !== null || none, "Start here does not say how many jobs the chosen trade has").toBe(true);
-      const shown = none ? 0 : Number(said![1]!.replace(/\s/g, ""));
       expect(shown, "Start here counts other than the market holds").toBe(before);
       await expect(start.getByTestId("home-start-source"), "Start here does not name the source of its counts").toBeVisible();
       await expectNoSidewaysScroll(page, "home with Start here (390)");

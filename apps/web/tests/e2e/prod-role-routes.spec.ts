@@ -370,6 +370,7 @@ readOnlyTest.describe("institution and company surfaces", () => {
       const match = found.find((o) => o.key === named.key);
       if (!match) throw new Error();
       await form.getByTestId("recognition-requirement-key").selectOption({ index: match.index }, { timeout: SURFACE_TIMEOUT });
+      await expect(form.getByTestId("recognition-requirement-key")).toHaveValue(named.key, { timeout: SURFACE_TIMEOUT });
     });
   });
 
