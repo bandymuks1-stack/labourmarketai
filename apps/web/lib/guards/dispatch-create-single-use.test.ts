@@ -19,7 +19,7 @@ describe("non-idempotent creates are single-use confirmations", () => {
     ["company.create-programme", 'from("education_programs")'],
     ["company.create-cohort", 'from("education_cohorts")'],
     ["company.request-readiness", 'from("conversation_messages")'],
-    ["company.propose-booking", "booking_need_fingerprint_v1"],
+    ["company.propose-booking", "bookingNeedFingerprint("],
     ["agency.propose-candidate", 'readOffersOfWorkers('],
     ["company.confirm-work", 'from("journal_entry_confirmations")'],
   ])("%s binds to a state its own write changes", (action, binding) => {

@@ -2,7 +2,7 @@
 
 import "server-only";
 import { createHash } from "node:crypto";
-import { legacyBookingPairFingerprint } from "@/lib/booking/read-booking-register";
+import { bookingNeedFingerprint } from "@/lib/booking/read-booking-register";
 
 import { createClient } from "@/lib/supabase/server";
 import { readOffersOfWorkers } from "@/lib/agency/withheld-offers";
@@ -380,23 +380,13 @@ async function stateFingerprint(
      *  second `proposed` event — and, after the worker declined within the
      *  TTL, set the booking back to `proposed`. Bound to that booking's row
      *  state: proposing or answering moves it, so a replay is stale. */
-    // Fingerprint the entire need regardless of its booking count. This
-    // invalidates a stale card without matching anyone to a masked booking.
-    try {
-      const digest = await untyped(supabase).rpc("booking_need_fingerprint_v1", { p_request_id: String(input.requestId) });
-      if (!digest.error) return typeof digest.data === "string" && /^[a-f0-9]{64}$/.test(digest.data) ? digest.data : null;
-      if (!["42883", "PGRST202"].includes(digest.error.code)) return null;
-      // Before migration or after rollback the original directly readable pair
-      // supplies the legacy fingerprint. New and legacy tokens are distinct.
-      return await legacyBookingPairFingerprint(
-        () => supabase.from("booking_requests").select("id, status, updated_at")
-          .eq("request_id", String(input.requestId)).eq("worker_id", String(input.workerId))
-          .eq("owner_id", userId).limit(1),
-        () => untyped(supabase).from("booking_requests").select("agency_origin").limit(0),
-      );
-    } catch {
-      return null;
-    }
+    // Read over the entire need, so a stale card is refused without matching
+    // anyone to a masked booking.
+    return bookingNeedFingerprint(untyped(supabase), {
+      userId,
+      requestId: String(input.requestId),
+      workerId: String(input.workerId),
+    });
   }
   if (actionId === "agency.propose-candidate") {
     /** Same rule for an agency's offer: after the client decided within the

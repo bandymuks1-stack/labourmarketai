@@ -31,3 +31,33 @@ export async function legacyBookingPairFingerprint(
   return marker.error?.code === "42703" && /\bagency_origin\b/i.test(marker.error.message ?? "")
     ? "booking-pair:none" : null;
 }
+
+/** The state a proposal confirmation is bound to: one digest over the caller's
+ * bookings on the need (booking_need_fingerprint_v1, read-only). Null when it
+ * cannot be read: the confirmation is then refused, never guessed. */
+export async function bookingNeedFingerprint(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  pair: { userId: string; requestId: string; workerId: string },
+): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.rpc("booking_need_fingerprint_v1", { p_request_id: pair.requestId });
+    if (!error) return typeof data === "string" && /^[a-f0-9]{64}$/.test(data) ? data : null;
+    if (!["42883", "PGRST202"].includes(error.code)) return null;
+    // Before the migration or after its rollback the directly readable pair
+    // supplies the legacy fingerprint. New and legacy tokens are distinct.
+    return await legacyBookingPairFingerprint(
+      () =>
+        supabase
+          .from("booking_requests")
+          .select("id, status, updated_at")
+          .eq("request_id", pair.requestId)
+          .eq("worker_id", pair.workerId)
+          .eq("owner_id", pair.userId)
+          .limit(1),
+      () => supabase.from("booking_requests").select("agency_origin").limit(0),
+    );
+  } catch {
+    return null;
+  }
+}
