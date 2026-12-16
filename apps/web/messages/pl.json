@@ -9867,6 +9867,7 @@
       "findAnother": "Znajdź innego pracownika",
       "proposeAgain": "Zaproponuj ponownie z nowymi datami",
       "needClosed": "Pracodawca zamknął to zapotrzebowanie, więc nie można go już przyjąć. Nadal mogą Państwo je odrzucić.",
+      "alreadyAgreed": "Na tę samą potrzebę przyjęto już inną propozycję, więc tej nie można dodatkowo przyjąć. Można ją odrzucić.",
       "interestWithdrawn": "Zainteresowanie tą potrzebą zostało wycofane, więc tej propozycji nie można teraz przyjąć. Aby ją przyjąć, prosimy ponownie zgłosić zainteresowanie potrzebą albo ją odrzucić.",
       "planning": "Zobacz w kalendarzu"
     },

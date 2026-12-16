@@ -173,6 +173,8 @@ function classify(error: { code?: string; message?: string }): BookingActionResu
     return { kind: "conflict" };
   }
   if (/\bdemand_closed\b/.test(error.message ?? "")) return { kind: "need-closed" };
+  // 20261210121000: a person agrees to one proposal per need, whoever brought it.
+  if (/booking already accepted/i.test(error.message ?? "")) return { kind: "already-accepted" };
   // 20261210091000 (RED, once applied). Reached only from the worker's own
   // respond paths: the company-side doors map this code to the neutral
   // refusal before they get here.
@@ -291,7 +293,7 @@ export async function proposeBookingAction(
     if (existingError && !(existingError.code && ABSENT.has(existingError.code))) {
       return { kind: "error", message: "existing booking unreadable" };
     }
-    // Up to two rows: the caller's own proposal and an agency booking already accepted.
+    // The caller's own proposal, and any agency booking this worker already accepted.
     const existingStatuses = ((existing ?? []) as { status?: string }[]).map((r) => r.status);
     if (existingStatuses.includes("accepted")) {
       return { kind: "already-accepted" };

@@ -3086,6 +3086,7 @@
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
       "needClosed": "Arbeidsgiveren har lukket dette behovet, så forslaget kan ikke lenger godtas. Du kan fortsatt avslå det.",
+      "alreadyAgreed": "Du har allerede godtatt et annet forslag for det samme behovet, så dette kan ikke godtas i tillegg. Du kan avslå det.",
       "interestWithdrawn": "Du har trukket tilbake interessen din for dette behovet, så forslaget kan ikke godtas nå. Vis interesse for behovet igjen for å godta det, eller avslå det."
     },
     "propose": {

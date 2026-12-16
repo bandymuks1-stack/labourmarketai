@@ -9867,6 +9867,7 @@
       "findAnother": "Andere werknemer zoeken",
       "proposeAgain": "Opnieuw voorstellen met nieuwe datums",
       "needClosed": "De werkgever heeft deze vraag gesloten, dus u kunt het voorstel niet meer accepteren. Afwijzen kan nog wel.",
+      "alreadyAgreed": "U bent voor dezelfde behoefte al met een ander voorstel akkoord gegaan, dus dit voorstel kan niet ook worden geaccepteerd. U kunt het afwijzen.",
       "interestWithdrawn": "U hebt uw interesse in deze behoefte ingetrokken, dus dit voorstel kan nu niet worden geaccepteerd. U kunt opnieuw interesse in de behoefte tonen om het te accepteren, of het afwijzen.",
       "planning": "Bekijk in kalender"
     },

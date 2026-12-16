@@ -3086,6 +3086,7 @@
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
       "needClosed": "Darba devējs šo vajadzību slēdza, tāpēc piedāvājumu vairs nevar pieņemt. Jūs joprojām varat to noraidīt.",
+      "alreadyAgreed": "Jūs jau piekritāt citam piedāvājumam par šo pašu vajadzību, tāpēc šo papildus pieņemt nevar. Varat to noraidīt.",
       "interestWithdrawn": "Jūs atsaucāt savu interesi par šo vajadzību, tāpēc šo piedāvājumu tagad nevar pieņemt. Lai to pieņemtu, vēlreiz izrādiet interesi par vajadzību vai noraidiet to."
     },
     "propose": {

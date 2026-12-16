@@ -9868,6 +9868,7 @@
       "proposeAgain": "Föreslå igen med nya datum",
       "planning": "Visa i kalendern",
       "needClosed": "Arbetsgivaren har stängt detta behov, så förslaget kan inte längre accepteras. Du kan fortfarande tacka nej.",
+      "alreadyAgreed": "Du har redan accepterat ett annat förslag för samma behov, så det här kan inte också accepteras. Du kan avböja det.",
       "interestWithdrawn": "Du har dragit tillbaka ditt intresse för det här behovet, så förslaget kan inte accepteras nu. Visa intresse för behovet igen för att acceptera det, eller avböj det."
     },
     "connections": {

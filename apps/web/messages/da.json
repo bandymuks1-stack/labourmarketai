@@ -9406,6 +9406,7 @@
       "findAnother": "Find en anden arbejdstager",
       "proposeAgain": "Foreslå igen med nye datoer",
       "needClosed": "Arbejdsgiveren har lukket dette behov, så forslaget kan ikke længere accepteres. Du kan stadig afvise det.",
+      "alreadyAgreed": "Du har allerede accepteret et andet forslag til det samme behov, så dette kan ikke også accepteres. Du kan afvise det.",
       "interestWithdrawn": "Du har trukket din interesse i dette behov tilbage, så forslaget kan ikke accepteres nu. Vis interesse for behovet igen for at acceptere det, eller afvis det.",
       "planning": "Se i planlægning"
     },

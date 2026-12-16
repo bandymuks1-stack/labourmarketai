@@ -9867,6 +9867,7 @@
       "findAnother": "Find another worker",
       "proposeAgain": "Propose again with new dates",
       "needClosed": "The employer closed this need, so it can no longer be accepted. You can still decline it.",
+      "alreadyAgreed": "You already agreed to another proposal for this same need, so this one cannot be accepted too. You can decline it.",
       "interestWithdrawn": "You withdrew your interest in this need, so this proposal cannot be accepted now. Show interest in the need again to accept it, or decline it.",
       "planning": "View in calendar"
     },

@@ -152,7 +152,32 @@ checkre "a lost agency connection from before the migration stops it" "reconcile
 check "and nothing of it was kept" "0/0" \
   "$(su "select (select count(*) from information_schema.columns where table_name='booking_requests' and column_name='agency_origin')||'/'||(select count(*) from pg_class where relname='agency_partnerships')")"
 su "delete from audit_logs where entity_id='99999999-0000-4000-8000-000000000099'" >/dev/null
+# Bookings from before the migration, when every decision on one person reused one row: HB1 made by one
+# offer; HB2 reached by two offers; HB3 made directly and later reached by an offer.
+HB1=40000000-0000-4000-8000-000000000001; HB2=40000000-0000-4000-8000-000000000002; HB3=40000000-0000-4000-8000-000000000003
+HO1=41000000-0000-4000-8000-000000000001
+su "insert into booking_requests (id,owner_id,request_id,worker_id,status,created_at) values
+ ('$HB1','$EMP','$REQX','$WP1','withdrawn','2026-01-01'),('$HB2','$EMP','$REQX','$WP2','proposed','2026-01-01'),('$HB3','$EMP','$REQX','$WL','expired','2026-01-01');
+insert into agency_candidate_offers (id,connection_id,request_share_id,agency_company_id,client_company_id,request_id,worker_id,status,booking_id,decided_at) values
+ ('$HO1','$CONNX','$SHX','$XC','$EC','$REQX','$WP1','accepted','$HB1','2026-01-01'),
+ (gen_random_uuid(),'$CONNX','$SHX','$XC','$EC','$REQX','$WP2','accepted','$HB2','2026-01-01'),
+ (gen_random_uuid(),'$CONN','$SHX','$LC','$EC','$REQX','$WP2','accepted','$HB2','2026-01-02'),
+ (gen_random_uuid(),'$CONNX','$SHX','$XC','$EC','$REQX','$WL','accepted','$HB3','2026-01-05');" >/dev/null
+checkre "a LIVE old booking that two offers reached stops the migration" "no single source offer" \
+  "$($PSQL -v ON_ERROR_STOP=1 -f "$MIG" 2>&1 | tr -d '\r' | grep -m1 ERROR)"
+su "update booking_requests set status='expired' where id='$HB2'" >/dev/null
 run_file "$MIG"
+check "an old booking keeps its source only when exactly one offer made it" "$HO1/-/-" \
+  "$(su "select string_agg(coalesce(agency_offer_id::text,'-'), '/' order by id) from booking_requests where id in ('$HB1','$HB2','$HB3')")"
+check "and all three keep the worker withheld" "0" \
+  "$(as $EMP - "select count(worker_id) from booking_register_v1 where id in ('$HB1','$HB2','$HB3');")"
+for old in "$HB2" "$HB3"; do
+  checkre "an old booking of unclear source is not proposed again through some other offer" "^booking_not_reopenable" \
+    "$(as $EMP - "select repropose_agency_booking_v1('$old',null,null,null,null,null);")"
+done
+check "the old booking of one certain source is" "$HB1" \
+  "$(as $EMP - "select repropose_agency_booking_v1('$HB1',null,null,null,null,null);")"
+su "delete from booking_request_events where booking_request_id='$HB1'; delete from agency_candidate_offers where request_id='$REQX'; delete from booking_requests where request_id='$REQX'" >/dev/null
 COND="QA-SYNTHETIC condition: due only on an actual placement"
 
 echo "== 1. THE LEAD INVITES A PARTNER AGENCY ========================================="
@@ -456,7 +481,16 @@ check "and the masked booking and its history stay as they were" "$BEFORE" \
   "$(su "select md5(b::text)||'/'||(select count(*) from booking_request_events e where e.booking_request_id=b.id) from booking_requests b where id='$BK'")"
 su "delete from proof_reach" >/dev/null
 checkre "the internal proposal body is closed to signed-in callers" "permission denied" \
-  "$(as $EMP - "select propose_booking_for_pair_v1('$REQ','$WP1',$D7,true);")"
+  "$(as $EMP - "select propose_booking_for_pair_v1('$REQ','$WP1',$D7,'$OP'::uuid);")"
+# What the database says when it refuses must not carry the withheld row.
+raw() { printf "begin;\nset local role authenticated;\nset local app.uid='%s';\n%s\nrollback;\n" "$1" "$2" | $PSQL -v VERBOSITY=verbose -f - 2>&1 | tr -d '\r'; }
+su "update booking_requests set status='withdrawn' where id='$BK'" >/dev/null
+for bad in "null,null,null,repeat('r',201),null" "null,null,null,null,repeat('n',2001)"; do
+  OUT=$(raw $EMP "select repropose_agency_booking_v1('$BK',$bad);")
+  check "terms the table refuses: a plain refusal that names no worker" "1/0" \
+    "$(echo "$OUT" | grep -c 'invalid_terms')/$(echo "$OUT" | grep -c "$WP1")"
+done
+su "update booking_requests set status='proposed' where id='$BK'" >/dev/null
 checkre "an open masked booking is not proposed again" "booking_not_reopenable" \
   "$(as $EMP - "select repropose_agency_booking_v1('$BK',null,null,null,null,null);")"
 su "update booking_requests set status='withdrawn' where id='$BK'" >/dev/null
@@ -485,6 +519,28 @@ check "the masked booking still names the employer's own organization" "$EC" \
 su "update company_memberships set status='ended' where organization_id='$EC'" >/dev/null
 check "a former owner loses the booking register and its card" "0/0" \
   "$(as $EMP - "select (select count(*) from booking_register_v1 where id='$BK')||'/'||(select count(*) from employer_booking_cards_v1('$BK') where id='$BK');")"
+# A historical agency agreement that the caller cannot see has the same result
+# as no agreement. Both workers are independently reachable on this personal demand.
+su "insert into proof_reach values ('$EMP','$WP1'),('$EMP','$WP2'),('$EMP','$WN')" >/dev/null
+su "set session_replication_role=replica; update booking_requests set status='accepted' where id='$BK'" >/dev/null
+direct_state() {
+  su "select coalesce(md5(string_agg(b::text, ',' order by b.id)), '-')||'/'||(select count(*) from booking_request_events e join booking_requests r on r.id=e.booking_request_id where r.request_id='$REQ' and r.owner_id='$EMP') from booking_requests b where b.request_id='$REQ' and b.owner_id='$EMP'"
+}
+BEFORE_DIRECT=$(direct_state)
+for who in "$WP1" "$WP2"; do
+  check "an independent direct proposal succeeds regardless of an inaccessible agreement: $who" "true" \
+    "$(as $EMP - "select (propose_booking_request_v3('$REQ','$who',$D7) <> '$BK')::text; rollback;")"
+done
+check "a historical agency agreement also leaves an ordinary direct booking actionable" "$DIRECT" \
+  "$(as $EMP - "select propose_booking_request_v3('$REQ','$WN',$D7); rollback;")"
+check "rollback of the direct probes restores every booking and event count" "$BEFORE_DIRECT" "$(direct_state)"
+su "update booking_requests set organization_id='$EC' where id='$DIRECT'" >/dev/null
+BEFORE_DIRECT=$(direct_state)
+checkre "a personal demand cannot reopen a direct booking from a former organization" "^Not your demand" \
+  "$(as $EMP - "select propose_booking_request_v3('$REQ','$WN',$D7);")"
+check "the refused direct booking and history are untouched" "$BEFORE_DIRECT" "$(direct_state)"
+su "update booking_requests set organization_id=null where id='$DIRECT'" >/dev/null
+su "set session_replication_role=replica; update booking_requests set status='proposed' where id='$BK'" >/dev/null
 su "update customer_requests set organization_id='$EC' where id='$REQ'" >/dev/null
 for closed_status in withdrawn expired; do
   su "update booking_requests set status='$closed_status' where id='$BK'" >/dev/null
@@ -495,6 +551,12 @@ for closed_status in withdrawn expired; do
     "$(su "select md5(b::text)||'/'||(select count(*) from booking_request_events e where e.booking_request_id=b.id) from booking_requests b where b.id='$BK'")"
 done
 su "update booking_requests set organization_id=null where id='$BK'" >/dev/null
+BEFORE_DIRECT=$(direct_state)
+for who in "$WN" "$WP2"; do
+  checkre "a former demand organization refuses a personal direct booking and a new one: $who" "^Not your demand" \
+    "$(as $EMP - "select propose_booking_request_v3('$REQ','$who',$D7);")"
+done
+check "the former demand member leaves all direct rows and events intact" "$BEFORE_DIRECT" "$(direct_state)"
 checkre "personal booking attribution cannot reopen a former organization's need" "^Not your demand" \
   "$(as $EMP - "select repropose_agency_booking_v1('$BK',null,null,null,null,null);")"
 su "update booking_requests set organization_id='$EC' where id='$BK'" >/dev/null
@@ -502,6 +564,13 @@ su "update company_memberships set status='active' where profile_id='$EMP'" >/de
 check "the restored owner can reopen the same expired booking" "$BK" \
   "$(as $EMP - "select repropose_agency_booking_v1('$BK','2027-03-01',null,null,null,null);")"
 su "update booking_requests set status='accepted' where id='$BK'" >/dev/null
+BEFORE_DIRECT=$(direct_state)
+checkre "the restored owner cannot create a direct duplicate of an accepted agency agreement" "^Booking already accepted" \
+  "$(as $EMP - "select propose_booking_request_v3('$REQ','$WP1',$D7);")"
+check "the accepted agreement and its event count survive the duplicate refusal" "$BEFORE_DIRECT" "$(direct_state)"
+check "the restored owner can still update their ordinary direct booking" "$DIRECT" \
+  "$(as $EMP - "select propose_booking_request_v3('$REQ','$WN',$D7);")"
+su "delete from proof_reach where profile_id='$EMP' and worker_id in ('$WP1','$WP2','$WN')" >/dev/null
 check "client reads the worker's id on the accepted booking exactly once" "$WP1" \
   "$(as $EMP - "select string_agg(worker_id::text, ',') from booking_register_v1 where id='$BK';")"
 su "insert into company_worker_engagements (source_booking_id) values ('$BK')" >/dev/null
@@ -525,6 +594,46 @@ check "the lead's own candidate: direct, 100 %, pending until placed" "direct/10
 su "update booking_requests set status='declined' where id='$BKD'" >/dev/null
 check "a declined booking is not placed and carries no amount" "not_placed/-" \
   "$(as $L - "select placement_status||'/'||coalesce(amount::text,'-') from list_agency_commissions_v1() where offer_id='$OD';")"
+
+echo "== 6b. ANOTHER AGENCY OFFERS THE SAME WORKER FOR THE SAME NEED ==================="
+SH2=20000000-0000-4000-8000-0000000000e2; O1=30000000-0000-4000-8000-0000000000e1; O2=30000000-0000-4000-8000-0000000000e2
+su "insert into agency_client_request_shares (id,status,connection_id,request_id) values ('$SH2','active','$CONNX','$REQ');
+insert into agency_candidate_offers (id,connection_id,request_share_id,agency_company_id,client_company_id,request_id,worker_id) values
+ ('$O1','$CONNX','$SH2','$XC','$EC','$REQ','$WP1'),('$O2','$CONNX','$SH2','$XC','$EC','$REQ','$WP2')" >/dev/null
+for o in "$O1" "$O2"; do
+  OUT=$(raw $EMP "select respond_agency_candidate_offer_v2('$o', null, null, null);")
+  check "no decision is refused without the offer's worker in the answer" "1/0" \
+    "$(echo "$OUT" | grep -c 'invalid_decision')/$(echo "$OUT" | grep -cE "$WP1|$WP2")"
+done
+FIRSTB=$(su "select md5(b::text) from booking_requests b where id='$BK'"); FIRSTO=$(su "select md5(o::text) from agency_candidate_offers o where id='$OP'")
+# WP1 already agreed through the lead (the client knows that name); WP2 never did. Same answer.
+for o in "$O1" "$O2"; do
+  as $EMP - "select respond_agency_candidate_offer_v2('$o', 'accepted', 'QA second', null);" >/dev/null
+  check "the second agency's candidate gets that offer's own masked booking" "accepted/proposed/true/true/0" \
+    "$(su "select o.status||'/'||b.status||'/'||(b.agency_offer_id=o.id)||'/'||(b.id<>'$BK') from agency_candidate_offers o join booking_requests b on b.id=o.booking_id where o.id='$o'")/$(as $EMP - "select count(worker_id) from booking_register_v1 where id=(select booking_id from agency_candidate_offers where id='$o');")"
+done
+B1=$(su "select booking_id from agency_candidate_offers where id='$O1'")
+check "the first agency's booking and decision are untouched" "$FIRSTB/$FIRSTO" \
+  "$(su "select md5(b::text) from booking_requests b where id='$BK'")/$(su "select md5(o::text) from agency_candidate_offers o where id='$OP'")"
+check "each agency follows its own offer: placed for one, waiting for the other" "accepted/booking_started" \
+  "$(as $L - "select review_stage from list_agency_offer_progress_v1() where offer_id='$OP';")/$(as $X - "select review_stage from list_agency_offer_progress_v1() where offer_id='$O1';")"
+checkre "the worker agrees to one proposal per need, whoever brought it" "^Booking already accepted" \
+  "$($PSQL -c "update booking_requests set status='accepted' where id='$B1'" 2>&1 | tr -d '\r' | sed 's/^ERROR: *//' | head -1)"
+check "and can still say no to the second" "declined" \
+  "$(su "begin; update booking_requests set status='declined' where id='$B1' returning status; rollback;" | grep -m1 declined)"
+su "update booking_requests set status='withdrawn' where id='$B1'" >/dev/null
+check "proposing the second again reopens the second, with its own terms" "$B1/QA again/$FIRSTB" \
+  "$(as $EMP - "select repropose_agency_booking_v1('$B1',null,null,null,null,'QA again');")/$(su "select note from booking_requests where id='$B1'")/$(su "select md5(b::text) from booking_requests b where id='$BK'")"
+su "update booking_requests set status='withdrawn' where id='$B1'; update agency_client_request_shares set status='revoked' where id='$SH2'" >/dev/null
+checkre "another agency's live offer of the same worker does not stand in for a revoked one" "^worker_not_reachable" \
+  "$(as $EMP - "select repropose_agency_booking_v1('$B1',null,null,null,null,null);")"
+su "update agency_client_request_shares set status='active' where id='$SH2'; update agency_client_connections set status='revoked' where id='$CONNX'" >/dev/null
+checkre "nor for one whose agency connection ended" "^worker_not_reachable" \
+  "$(as $EMP - "select repropose_agency_booking_v1('$B1',null,null,null,null,null);")"
+su "update agency_client_connections set status='active' where id='$CONNX'; delete from agency_candidate_offers where id='$O1'" >/dev/null
+checkre "an erased offer leaves its booking closed for good" "^booking_not_reopenable" \
+  "$(as $EMP - "select repropose_agency_booking_v1('$B1',null,null,null,null,null);")"
+su "delete from booking_request_events where booking_request_id in (select id from booking_requests where note like 'QA %' and id <> '$BK'); delete from agency_candidate_offers where request_share_id='$SH2'; delete from booking_requests where note like 'QA %' and id <> '$BK'; delete from agency_client_request_shares where id='$SH2'" >/dev/null
 
 echo "== 7. TERM HISTORY: THE PARTNER KEEPS READING THE TERM IT WAS PLACED UNDER ======"
 as $L - "select set_agency_placement_term_v1('$LC', 1200, 'EUR', '$COND', 'en');" >/dev/null
@@ -646,6 +755,17 @@ su "update agency_client_connections set status='active' where id='$CONN'; updat
 fresh; race $EMP "select revoke_agency_client_connection_v1('$CONN');" $L "select forward_partner_candidate_v1('$RR', null);"
 check "the client's revoke first, forward waits and is refused" "waited/proposal_not_open/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED" | cut -d/ -f1)"
 su "update agency_client_connections set status='active' where id='$CONN'; update agency_client_request_shares set status='active' where id='$SH'" >/dev/null; stop
+
+# Nine open proposals; two sessions propose to two people at once: the budget of ten holds.
+su "insert into proof_reach values ('$EMP','$WP1'),('$EMP','$WP2');
+update booking_requests set status='expired' where owner_id='$EMP' and status='proposed';
+set session_replication_role=replica; insert into booking_requests (owner_id,request_id,worker_id,status,note,created_at) select '$EMP', gen_random_uuid(), '$WN', 'proposed', 'QA budget', now() - interval '2 days' from generate_series(1,9)" >/dev/null
+BUDGETREQ=20000000-0000-4000-8000-0000000000f1
+su "insert into customer_requests (id,title,country,profile_id) values ('$BUDGETREQ','QA-SYNTHETIC budget','LT','$EMP')" >/dev/null
+race $EMP "select propose_booking_request_v3('$BUDGETREQ','$WP1',$D7);" $EMP "select propose_booking_request_v3('$BUDGETREQ','$WP2',$D7);"
+check "two proposals at once cannot pass the budget of ten together" "waited/Too many open booking proposals/10" \
+  "$RW/$RB/$(su "select count(*) from booking_requests where owner_id='$EMP' and status='proposed'")"
+su "delete from booking_request_events where booking_request_id in (select id from booking_requests where request_id='$BUDGETREQ'); delete from booking_requests where note='QA budget' or request_id='$BUDGETREQ'; delete from customer_requests where id='$BUDGETREQ'; delete from proof_reach" >/dev/null
 
 echo "== 9. GRANTS ======================================================================"
 for f in "invite_agency_partner_v1(uuid,text,numeric)" "accept_agency_partnership_v1(uuid,uuid)" \

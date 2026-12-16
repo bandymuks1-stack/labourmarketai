@@ -14,7 +14,8 @@ vi.mock("@/lib/company/employer-company-context", () => ({
 vi.mock("@/lib/company/stale-workspace", () => ({ refuseStaleWorkspace: vi.fn(async () => undefined) }));
 
 import { createClient } from "@/lib/supabase/server";
-import { proposeBookingAction } from "./booking-actions";
+import { mapKind } from "@/lib/conversation/executor-contract";
+import { proposeBookingAction, respondBookingAction } from "./booking-actions";
 
 /** A register that is not there yet answers a GET with its code; a HEAD answer carries none. */
 function client(register: "present" | "absent", rpc: ReturnType<typeof vi.fn>, pair: { status: string }[] = []) {
@@ -80,5 +81,15 @@ describe("proposing again on an agency booking whose worker is withheld", () => 
     await expect(proposeBookingAction({ locale: "lt", requestId: "r-1", workerId: "w-1", role: "mason" }))
       .resolves.toEqual(expected);
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("a second proposal for a need the worker already agreed to", () => {
+  it("is refused with its own answer, not a generic error", async () => {
+    const rpc = vi.fn(async () => ({ data: null, error: { code: "P0001", message: "Booking already accepted" } }));
+    vi.mocked(createClient).mockResolvedValue(client("present", rpc as never) as never);
+    const res = await respondBookingAction({ locale: "lt", bookingId: "b-2", decision: "accepted" });
+    expect(res).toEqual({ kind: "already-accepted" });
+    expect(mapKind(res.kind)).toBe("already_accepted");
   });
 });

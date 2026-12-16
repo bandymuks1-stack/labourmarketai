@@ -55,16 +55,19 @@ $origin$;
 do $pairs$
 begin
   if exists (select 1 from public.booking_requests group by owner_id, request_id, worker_id having count(*) > 1) then
-    raise exception 'ROLLBACK REFUSED: a need holds both a direct and an agency booking of one worker';
+    raise exception 'ROLLBACK REFUSED: a need holds more than one booking of one worker';
   end if;
 end;
 $pairs$;
-alter table public.booking_requests drop constraint booking_requests_owner_request_worker_origin_key;
+drop trigger booking_requests_one_agreement_per_need on public.booking_requests;
+drop function public.one_agreement_per_need_v1();
+drop index public.booking_requests_one_direct_per_pair;
+drop index public.booking_requests_one_per_agency_offer;
 alter table public.booking_requests add constraint booking_requests_owner_id_request_id_worker_id_key
   unique (owner_id, request_id, worker_id);
 drop function public.repropose_agency_booking_v1(uuid, text, text, text, text, text);
-drop function public.propose_booking_for_pair_v1(uuid, uuid, text, text, text, text, text, boolean);
-drop function public.propose_booking_request(uuid, uuid, text, text, text, text, text, boolean);
+drop function public.propose_booking_for_pair_v1(uuid, uuid, text, text, text, text, text, uuid);
+drop function public.propose_booking_request(uuid, uuid, text, text, text, text, text, uuid);
 -- 20261210110000's writer, 20261210091000's door and 20261008090000's answer, verbatim.
 create or replace function public.propose_booking_request(
   p_request_id uuid,
@@ -342,6 +345,7 @@ drop function public.masked_booking_events_v1(uuid[]);
 drop function public.agency_booking_notification_recipient_v1(uuid,uuid,text);
 drop trigger stamp_agency_booking_origin on public.agency_candidate_offers;
 drop function public.stamp_agency_booking_origin_v1();
+alter table public.booking_requests drop column agency_offer_id;
 alter table public.booking_requests drop column agency_origin;
 
 -- Restore 20261210120000's respond_agency_candidate_offer_v2 (verbatim).
