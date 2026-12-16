@@ -54,7 +54,7 @@ export function summarizeNeedProgress(
     const key = f.workerId ? `${f.requestId}:worker:${f.workerId}` : `${f.requestId}:booking:${f.bookingId}`;
     const pair = pairs.get(key) ?? { requestId: f.requestId, shortlist: null, booking: null };
     if (f.shortlistStatus) pair.shortlist = f.shortlistStatus;
-    if (f.bookingStatus) pair.booking = f.bookingStatus;
+    if (f.bookingStatus && pair.booking !== "accepted") pair.booking = f.bookingStatus;
     pairs.set(key, pair);
   }
 

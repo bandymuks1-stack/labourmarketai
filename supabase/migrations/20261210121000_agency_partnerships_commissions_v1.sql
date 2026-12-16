@@ -90,6 +90,10 @@ begin
   if md5(pg_get_functiondef('public.respond_agency_candidate_offer_v1(uuid,text,text)'::regprocedure)) is distinct from 'ea11f3ef475618bb8d4b96732b61f800' then
     raise exception 'respond_agency_candidate_offer_v1 is not its reviewed revision: re-review before applying';
   end if;
+  if md5(pg_get_functiondef('public.propose_booking_request_v3(uuid,uuid,text,text,text,text,text)'::regprocedure)) is distinct from 'cad5b31b35560001f062baf9b3e0be16'
+     or md5(pg_get_functiondef('public.propose_booking_request(uuid,uuid,text,text,text,text,text)'::regprocedure)) is distinct from 'f1ed81207aa3d62531dc086cfb17f9ae' then
+    raise exception 'the booking proposal functions are not their reviewed revisions: re-review before applying';
+  end if;
   if md5(pg_get_functiondef('public.submit_agency_candidate_offer_v1(uuid,uuid,text)'::regprocedure)) is distinct from '759ff6f30299649b2ab5e4d07f69bde7' then
     raise exception 'apply 20261210110000_worker_forbids_agency_proposals_v1 first, or re-review: submit_agency_candidate_offer_v1 is not its reviewed revision';
   end if;
@@ -467,42 +471,242 @@ revoke all on function public.agency_booking_notification_recipient_v1(uuid,uuid
 revoke all on function public.agency_booking_notification_recipient_v1(uuid,uuid,text) from anon, authenticated;
 grant execute on function public.agency_booking_notification_recipient_v1(uuid,uuid,text) to service_role;
 
--- The proposal door, split by what the caller knows. Choosing an agency's anonymous candidate and
--- proposing to a person the employer already reaches wrote the same (need, worker) row: a proposal
--- keyed by a known worker id returned, or rewrote, the masked booking and so named its worker.
--- The reviewed body (20261210091000) is kept as it is under an internal name; signed-in callers get
--- a door that never reaches a masked booking and does not count an agency's offer as their own reach.
-alter function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) rename to propose_booking_for_pair_v1;
-revoke all on function public.propose_booking_for_pair_v1(uuid, uuid, text, text, text, text, text) from public;
-revoke all on function public.propose_booking_for_pair_v1(uuid, uuid, text, text, text, text, text) from anon, authenticated;
+-- One (need, worker) pair may hold two proposals: the one the employer made to a person it already
+-- reaches, and the one made by choosing an agency's anonymous candidate. They shared one row, so a
+-- proposal to a known person returned, rewrote or was refused by the masked booking, and each of
+-- those answers named its worker. Now neither path reads, writes or is answered by the other's row:
+-- the same proposal gets the same answer whatever is masked. The worker sees and answers both.
+alter table public.booking_requests drop constraint booking_requests_owner_id_request_id_worker_id_key;
+alter table public.booking_requests add constraint booking_requests_owner_request_worker_origin_key
+  unique (owner_id, request_id, worker_id, agency_origin);
 
-create function public.propose_booking_request_v3(
+-- 20261210110000's writer: only the origin is new, with each origin's own reach.
+drop function public.propose_booking_request(uuid, uuid, text, text, text, text, text);
+create function public.propose_booking_request(
+  p_request_id uuid,
+  p_worker_id uuid,
+  p_start_date text,
+  p_expected_end_date text,
+  p_location_country text,
+  p_role_text text,
+  p_note text,
+  p_agency_origin boolean
+)
+returns uuid
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+declare
+  uid       uuid := auth.uid();
+  v_start   date := nullif(p_start_date, '')::date;
+  v_end     date := nullif(p_expected_end_date, '')::date;
+  v_country char(2) := nullif(trim(coalesce(p_location_country, '')), '');
+  v_snapshot jsonb;
+  row_id    uuid;
+  v_need_status text;
+  v_existing    text;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select cr.status into v_need_status
+    from public.customer_requests cr
+   where cr.id = p_request_id and cr.profile_id = uid;
+  if not found then
+    raise exception 'Not your demand' using errcode = '42501';
+  end if;
+  -- The worker must be one this company may contact (see header).
+  -- An agency's candidate is reached through its live share alone: whether the
+  -- caller also reaches that person directly would say something about who it is.
+  if not coalesce((case when not p_agency_origin then public.can_view_worker(p_worker_id)
+       else exists (
+         select 1
+           from public.agency_candidate_offers o
+           join public.agency_client_request_shares s
+             on s.id = o.request_share_id and s.status = 'active'
+          where o.request_id = p_request_id
+            and o.worker_id = p_worker_id
+            and o.status in ('offered', 'accepted')
+            and public.owns_company(o.client_company_id)) end), false) then
+    raise exception 'worker_not_reachable' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.workers w where w.id = p_worker_id) then
+    raise exception 'Unknown worker' using errcode = 'P0002';
+  end if;
+  -- OI-198: the caller is an agency this worker forbade to propose them: the
+  -- need's organization, or any company the caller owns (a need with no
+  -- organization, or one of a sibling company, is no way round). A client's
+  -- choice of a candidate is the CLIENT's own call: not this path.
+  perform 1 from public.workers w where w.id = p_worker_id for key share;
+  if exists (
+       select 1
+         from public.worker_agency_proposal_blocks b
+         join public.companies c on c.id = b.agency_company_id
+        where b.worker_id = p_worker_id
+          and b.lifted_at is null
+          and (c.profile_id = uid
+               or public.owns_company(c.id)
+               or exists (select 1
+                            from public.organizations g
+                           where g.legacy_company_id = c.id
+                             and (g.owner_profile_id = uid
+                                  or g.id = (select cr.organization_id
+                                               from public.customer_requests cr
+                                              where cr.id = p_request_id))))) then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+  -- A proposal is made on an OPEN need.
+  if v_need_status is not distinct from 'closed' then
+    raise exception 'demand_closed' using errcode = 'P0001';
+  end if;
+  if v_end is not null and v_start is not null and v_end < v_start then
+    raise exception 'End date before start date' using errcode = '22023';
+  end if;
+
+  select br.status into v_existing
+    from public.booking_requests br
+   where br.owner_id = uid
+     and br.request_id = p_request_id
+     and br.worker_id = p_worker_id
+     and br.agency_origin = p_agency_origin
+     for update;
+  -- An accepted proposal is an agreement: its terms are not rewritten here.
+  if v_existing = 'accepted' then
+    raise exception 'Booking already accepted' using errcode = 'P0001';
+  end if;
+  -- The worker's "no" stands: a declined proposal is not turned back into an
+  -- open one without the worker's new consent. (A proposal the company
+  -- withdrew itself may be made again — below — under the checks above.)
+  if v_existing = 'declined' then
+    raise exception 'booking_not_reopenable' using errcode = 'P0001';
+  end if;
+  -- The proposal budget (COMPANY_REQUEST_LIMITS: 10 open, 30 a day) is
+  -- enforced HERE, where every caller passes: the app check alone could be
+  -- skipped by calling this function directly, and a proposal made again
+  -- after the company's own withdrawal reuses the old row, so the day is
+  -- counted from PROPOSAL EVENTS, not row creation (each call writes one).
+  if v_existing is distinct from 'proposed'
+     and (select count(*) from public.booking_requests b
+           where b.owner_id = uid and b.status = 'proposed') >= 10 then
+    raise exception 'Booking proposal limit reached (open)' using errcode = 'P0001';
+  end if;
+  if (select count(*)
+        from public.booking_request_events ev
+        join public.booking_requests b on b.id = ev.booking_request_id
+       where b.owner_id = uid
+         and ev.event_type = 'proposed'
+         and ev.created_at > now() - interval '24 hours') >= 30 then
+    raise exception 'Booking proposal limit reached (day)' using errcode = 'P0001';
+  end if;
+
+  select jsonb_build_object(
+           'captured_at', now(),
+           'availability_status', w.availability_status,
+           'available_from', w.available_from,
+           'preferred_countries', w.preferred_countries,
+           'verified_skill_count', (
+             select count(*) from public.worker_skills ws
+              where ws.worker_id = w.id and ws.verified),
+           'document_count', (
+             select count(*) from public.worker_documents wd
+              where wd.worker_id = w.id)
+         )
+    into v_snapshot
+    from public.workers w where w.id = p_worker_id;
+
+  insert into public.booking_requests
+      (owner_id, request_id, worker_id, status, start_date, expected_end_date,
+       location_country, role_text, note, readiness_snapshot, agency_origin)
+    values (uid, p_request_id, p_worker_id, 'proposed', v_start, v_end,
+            v_country, nullif(trim(coalesce(p_role_text,'')), ''),
+            nullif(trim(coalesce(p_note,'')), ''), coalesce(v_snapshot, '{}'::jsonb), p_agency_origin)
+  on conflict (owner_id, request_id, worker_id, agency_origin)
+  do update set
+       status = case when public.booking_requests.status in ('expired', 'withdrawn')
+                     then 'proposed' else public.booking_requests.status end,
+       start_date = excluded.start_date,
+       expected_end_date = excluded.expected_end_date,
+       location_country = excluded.location_country,
+       role_text = excluded.role_text,
+       note = excluded.note,
+       readiness_snapshot = excluded.readiness_snapshot,
+       updated_at = now()
+  returning id into row_id;
+
+  insert into public.booking_request_events
+      (booking_request_id, actor_id, event_type, from_status, to_status)
+    values (row_id, uid, 'proposed', null, 'proposed');
+
+  return row_id;
+end;
+$function$;
+revoke all on function public.propose_booking_request(uuid, uuid, text, text, text, text, text, boolean) from public;
+revoke all on function public.propose_booking_request(uuid, uuid, text, text, text, text, text, boolean) from anon, authenticated;
+
+-- 20261210091000's proposal rules: only the origin is new.
+CREATE FUNCTION public.propose_booking_for_pair_v1(p_request_id uuid, p_worker_id uuid, p_start_date text, p_expected_end_date text, p_location_country text, p_role_text text, p_note text, p_agency_origin boolean)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_uid  uuid := auth.uid();
+  v_open int;
+  v_day  int;
+  v_interest text;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+
+  select count(*) into v_open from public.booking_requests
+   where owner_id = v_uid and status = 'proposed';
+  if v_open >= 10 then
+    raise exception 'Too many open booking proposals' using errcode = 'P0004';
+  end if;
+  select count(*) into v_day from public.booking_requests
+   where owner_id = v_uid and created_at > now() - interval '24 hours';
+  if v_day >= 30 then
+    raise exception 'Booking proposal daily limit reached' using errcode = 'P0004';
+  end if;
+
+  select lower(btrim(s.status)) into v_interest
+    from public.customer_requests cr
+    join public.demand_interest_signals s on s.request_id = cr.id
+   where cr.id = p_request_id
+     and cr.profile_id = v_uid
+     and s.worker_id = p_worker_id
+     for share of s;
+  if v_interest = 'withdrawn' then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+
+  return public.propose_booking_request(
+    p_request_id, p_worker_id, p_start_date, p_expected_end_date,
+    p_location_country, p_role_text, p_note, p_agency_origin);
+end;
+$function$;
+revoke all on function public.propose_booking_for_pair_v1(uuid, uuid, text, text, text, text, text, boolean) from public;
+revoke all on function public.propose_booking_for_pair_v1(uuid, uuid, text, text, text, text, text, boolean) from anon, authenticated;
+
+-- The signed-in caller's door: a proposal to a person it already reaches.
+create or replace function public.propose_booking_request_v3(
   p_request_id uuid, p_worker_id uuid, p_start_date text, p_expected_end_date text,
   p_location_country text, p_role_text text, p_note text
 ) returns uuid language plpgsql security definer set search_path = ''
 as $door$
-declare
-  v_uid     uuid := (select auth.uid());
-  v_booking uuid;
 begin
-  if v_uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
-  if not coalesce(public.can_view_worker(p_worker_id), false) then
-    raise exception 'worker_not_reachable' using errcode = '42501';
-  end if;
-  -- The same answer as for a worker who withdrew their interest or forbade the caller.
+  if (select auth.uid()) is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  -- Accepted means named: the employer already reads whose agreement this is.
   if exists (select 1 from public.booking_requests b
-              where b.owner_id = v_uid and b.request_id = p_request_id and b.worker_id = p_worker_id
-                and b.agency_origin and b.status <> 'accepted') then
-    raise exception 'worker_unavailable' using errcode = 'P0001';
+              where b.owner_id = (select auth.uid()) and b.request_id = p_request_id
+                and b.worker_id = p_worker_id and b.agency_origin and b.status = 'accepted') then
+    raise exception 'Booking already accepted' using errcode = 'P0001';
   end if;
-  v_booking := public.propose_booking_for_pair_v1(p_request_id, p_worker_id, p_start_date,
-    p_expected_end_date, p_location_country, p_role_text, p_note);
-  -- The agency's candidate was accepted in between: undo, with the same answer.
-  if exists (select 1 from public.booking_requests b where b.id = v_booking and b.agency_origin
-                and b.status <> 'accepted') then
-    raise exception 'worker_unavailable' using errcode = 'P0001';
-  end if;
-  return v_booking;
+  return public.propose_booking_for_pair_v1(p_request_id, p_worker_id, p_start_date,
+    p_expected_end_date, p_location_country, p_role_text, p_note, false);
 end;
 $door$;
 revoke all on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) from public;
@@ -519,16 +723,33 @@ as $again$
 declare
   v_uid uuid := (select auth.uid());
   v_b   public.booking_requests%rowtype;
+  v_need_org uuid;
+  v_org uuid;
 begin
   if v_uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
   select * into v_b from public.booking_requests
    where id = p_booking_id and owner_id = v_uid and agency_origin for update;
   if v_b.id is null then raise exception 'Not your demand' using errcode = '42501'; end if;
+  select r.organization_id into v_need_org from public.customer_requests r
+   where r.id = v_b.request_id and r.profile_id = v_uid for share;
+  if not found then raise exception 'Not your demand' using errcode = '42501'; end if;
+  -- Historical attribution also permits a personal booking on a now-attributed
+  -- need. Both records must still be actionable by this proposer. Lock the
+  -- active memberships first so termination and a successful reopen serialize.
+  for v_org in select distinct org from unnest(array[v_b.organization_id, v_need_org]) as o(org)
+                where org is not null order by org
+  loop
+    perform 1 from public.company_memberships m
+     where m.organization_id = v_org and m.profile_id = v_uid and m.status = 'active' for share;
+    if not found or not public.has_org_demand_access(v_org) then
+      raise exception 'Not your demand' using errcode = '42501';
+    end if;
+  end loop;
   if v_b.status not in ('withdrawn', 'expired') then
     raise exception 'booking_not_reopenable' using errcode = 'P0001';
   end if;
   return public.propose_booking_for_pair_v1(v_b.request_id, v_b.worker_id, p_start_date,
-    p_expected_end_date, p_location_country, p_role_text, p_note);
+    p_expected_end_date, p_location_country, p_role_text, p_note, true);
 end;
 $again$;
 revoke all on function public.repropose_agency_booking_v1(uuid, text, text, text, text, text) from public;
@@ -582,7 +803,7 @@ begin
     v_booking := public.propose_booking_for_pair_v1(
       v_offer.request_id, v_offer.worker_id,
       null, null, null, v_role,
-      v_note
+      v_note, true
     );
   end if;
 
@@ -598,6 +819,7 @@ begin
   return coalesce(v_booking, p_offer_id);
 end;
 $function$;
+revoke all on function public.respond_agency_candidate_offer_v1(uuid, text, text) from public, anon, authenticated;
 
 -- The client's candidate lists, as main has them (20260901052300, 20261003100000) with ONE column
 -- changed: worker_id is filled only once the worker ACCEPTED the booking (v1 lists open offers only,

@@ -51,10 +51,222 @@ begin
   end if;
 end;
 $origin$;
--- The one proposal door back, and 20261008090000's respond_agency_candidate_offer_v1 (verbatim).
+-- One row per pair again. Two live proposals of one pair cannot be merged without losing one.
+do $pairs$
+begin
+  if exists (select 1 from public.booking_requests group by owner_id, request_id, worker_id having count(*) > 1) then
+    raise exception 'ROLLBACK REFUSED: a need holds both a direct and an agency booking of one worker';
+  end if;
+end;
+$pairs$;
+alter table public.booking_requests drop constraint booking_requests_owner_request_worker_origin_key;
+alter table public.booking_requests add constraint booking_requests_owner_id_request_id_worker_id_key
+  unique (owner_id, request_id, worker_id);
 drop function public.repropose_agency_booking_v1(uuid, text, text, text, text, text);
-drop function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text);
-alter function public.propose_booking_for_pair_v1(uuid, uuid, text, text, text, text, text) rename to propose_booking_request_v3;
+drop function public.propose_booking_for_pair_v1(uuid, uuid, text, text, text, text, text, boolean);
+drop function public.propose_booking_request(uuid, uuid, text, text, text, text, text, boolean);
+-- 20261210110000's writer, 20261210091000's door and 20261008090000's answer, verbatim.
+create or replace function public.propose_booking_request(
+  p_request_id uuid,
+  p_worker_id uuid,
+  p_start_date text,
+  p_expected_end_date text,
+  p_location_country text,
+  p_role_text text,
+  p_note text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+declare
+  uid       uuid := auth.uid();
+  v_start   date := nullif(p_start_date, '')::date;
+  v_end     date := nullif(p_expected_end_date, '')::date;
+  v_country char(2) := nullif(trim(coalesce(p_location_country, '')), '');
+  v_snapshot jsonb;
+  row_id    uuid;
+  v_need_status text;
+  v_existing    text;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select cr.status into v_need_status
+    from public.customer_requests cr
+   where cr.id = p_request_id and cr.profile_id = uid;
+  if not found then
+    raise exception 'Not your demand' using errcode = '42501';
+  end if;
+  -- The worker must be one this company may contact (see header).
+  if not coalesce((
+       public.can_view_worker(p_worker_id)
+       or exists (
+         select 1
+           from public.agency_candidate_offers o
+           join public.agency_client_request_shares s
+             on s.id = o.request_share_id and s.status = 'active'
+          where o.request_id = p_request_id
+            and o.worker_id = p_worker_id
+            and o.status in ('offered', 'accepted')
+            and public.owns_company(o.client_company_id))
+     ), false) then
+    raise exception 'worker_not_reachable' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.workers w where w.id = p_worker_id) then
+    raise exception 'Unknown worker' using errcode = 'P0002';
+  end if;
+  -- OI-198: the caller is an agency this worker forbade to propose them: the
+  -- need's organization, or any company the caller owns (a need with no
+  -- organization, or one of a sibling company, is no way round). A client's
+  -- choice of a candidate is the CLIENT's own call: not this path.
+  perform 1 from public.workers w where w.id = p_worker_id for key share;
+  if exists (
+       select 1
+         from public.worker_agency_proposal_blocks b
+         join public.companies c on c.id = b.agency_company_id
+        where b.worker_id = p_worker_id
+          and b.lifted_at is null
+          and (c.profile_id = uid
+               or public.owns_company(c.id)
+               or exists (select 1
+                            from public.organizations g
+                           where g.legacy_company_id = c.id
+                             and (g.owner_profile_id = uid
+                                  or g.id = (select cr.organization_id
+                                               from public.customer_requests cr
+                                              where cr.id = p_request_id))))) then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+  -- A proposal is made on an OPEN need.
+  if v_need_status is not distinct from 'closed' then
+    raise exception 'demand_closed' using errcode = 'P0001';
+  end if;
+  if v_end is not null and v_start is not null and v_end < v_start then
+    raise exception 'End date before start date' using errcode = '22023';
+  end if;
+
+  select br.status into v_existing
+    from public.booking_requests br
+   where br.owner_id = uid
+     and br.request_id = p_request_id
+     and br.worker_id = p_worker_id
+     for update;
+  -- An accepted proposal is an agreement: its terms are not rewritten here.
+  if v_existing = 'accepted' then
+    raise exception 'Booking already accepted' using errcode = 'P0001';
+  end if;
+  -- The worker's "no" stands: a declined proposal is not turned back into an
+  -- open one without the worker's new consent. (A proposal the company
+  -- withdrew itself may be made again — below — under the checks above.)
+  if v_existing = 'declined' then
+    raise exception 'booking_not_reopenable' using errcode = 'P0001';
+  end if;
+  -- The proposal budget (COMPANY_REQUEST_LIMITS: 10 open, 30 a day) is
+  -- enforced HERE, where every caller passes: the app check alone could be
+  -- skipped by calling this function directly, and a proposal made again
+  -- after the company's own withdrawal reuses the old row, so the day is
+  -- counted from PROPOSAL EVENTS, not row creation (each call writes one).
+  if v_existing is distinct from 'proposed'
+     and (select count(*) from public.booking_requests b
+           where b.owner_id = uid and b.status = 'proposed') >= 10 then
+    raise exception 'Booking proposal limit reached (open)' using errcode = 'P0001';
+  end if;
+  if (select count(*)
+        from public.booking_request_events ev
+        join public.booking_requests b on b.id = ev.booking_request_id
+       where b.owner_id = uid
+         and ev.event_type = 'proposed'
+         and ev.created_at > now() - interval '24 hours') >= 30 then
+    raise exception 'Booking proposal limit reached (day)' using errcode = 'P0001';
+  end if;
+
+  select jsonb_build_object(
+           'captured_at', now(),
+           'availability_status', w.availability_status,
+           'available_from', w.available_from,
+           'preferred_countries', w.preferred_countries,
+           'verified_skill_count', (
+             select count(*) from public.worker_skills ws
+              where ws.worker_id = w.id and ws.verified),
+           'document_count', (
+             select count(*) from public.worker_documents wd
+              where wd.worker_id = w.id)
+         )
+    into v_snapshot
+    from public.workers w where w.id = p_worker_id;
+
+  insert into public.booking_requests
+      (owner_id, request_id, worker_id, status, start_date, expected_end_date,
+       location_country, role_text, note, readiness_snapshot)
+    values (uid, p_request_id, p_worker_id, 'proposed', v_start, v_end,
+            v_country, nullif(trim(coalesce(p_role_text,'')), ''),
+            nullif(trim(coalesce(p_note,'')), ''), coalesce(v_snapshot, '{}'::jsonb))
+  on conflict (owner_id, request_id, worker_id)
+  do update set
+       status = case when public.booking_requests.status in ('expired', 'withdrawn')
+                     then 'proposed' else public.booking_requests.status end,
+       start_date = excluded.start_date,
+       expected_end_date = excluded.expected_end_date,
+       location_country = excluded.location_country,
+       role_text = excluded.role_text,
+       note = excluded.note,
+       readiness_snapshot = excluded.readiness_snapshot,
+       updated_at = now()
+  returning id into row_id;
+
+  insert into public.booking_request_events
+      (booking_request_id, actor_id, event_type, from_status, to_status)
+    values (row_id, uid, 'proposed', null, 'proposed');
+
+  return row_id;
+end;
+$function$;
+revoke all on function public.propose_booking_request(uuid, uuid, text, text, text, text, text) from public, anon, authenticated;
+CREATE OR REPLACE FUNCTION public.propose_booking_request_v3(p_request_id uuid, p_worker_id uuid, p_start_date text, p_expected_end_date text, p_location_country text, p_role_text text, p_note text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_uid  uuid := auth.uid();
+  v_open int;
+  v_day  int;
+  v_interest text;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+
+  select count(*) into v_open from public.booking_requests
+   where owner_id = v_uid and status = 'proposed';
+  if v_open >= 10 then
+    raise exception 'Too many open booking proposals' using errcode = 'P0004';
+  end if;
+  select count(*) into v_day from public.booking_requests
+   where owner_id = v_uid and created_at > now() - interval '24 hours';
+  if v_day >= 30 then
+    raise exception 'Booking proposal daily limit reached' using errcode = 'P0004';
+  end if;
+
+  select lower(btrim(s.status)) into v_interest
+    from public.customer_requests cr
+    join public.demand_interest_signals s on s.request_id = cr.id
+   where cr.id = p_request_id
+     and cr.profile_id = v_uid
+     and s.worker_id = p_worker_id
+     for share of s;
+  if v_interest = 'withdrawn' then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+
+  return public.propose_booking_request(
+    p_request_id, p_worker_id, p_start_date, p_expected_end_date,
+    p_location_country, p_role_text, p_note);
+end;
+$function$;
 revoke all on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) from public;
 revoke all on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) from anon;
 grant execute on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) to authenticated;
@@ -120,6 +332,7 @@ begin
   return coalesce(v_booking, p_offer_id);
 end;
 $function$;
+revoke all on function public.respond_agency_candidate_offer_v1(uuid, text, text) from public, anon, authenticated;
 
 drop function public.booking_need_fingerprint_v1(uuid);
 drop view public.booking_register_v1;

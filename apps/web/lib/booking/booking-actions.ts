@@ -287,20 +287,20 @@ export async function proposeBookingAction(
       .select("status")
       .eq("owner_id", user.id)
       .eq("request_id", input.requestId)
-      .eq("worker_id", input.workerId)
-      .maybeSingle();
+      .eq("worker_id", input.workerId);
     if (existingError && !(existingError.code && ABSENT.has(existingError.code))) {
       return { kind: "error", message: "existing booking unreadable" };
     }
-    if ((existing as { status?: string } | null)?.status === "accepted") {
+    // Up to two rows: the caller's own proposal and an agency booking already accepted.
+    const existingStatuses = ((existing ?? []) as { status?: string }[]).map((r) => r.status);
+    if (existingStatuses.includes("accepted")) {
       return { kind: "already-accepted" };
     }
     // The worker's "no" stands (20261021095200, owner decision 2026-10-21): a
     // DECLINED proposal is not re-opened without the worker's new consent. The
     // RPC refuses the same; this is the clean signal before any write. A
     // proposal the company withdrew itself may be made again.
-    const existingStatus = (existing as { status?: string } | null)?.status;
-    if (existingStatus === "declined") {
+    if (existingStatuses.includes("declined")) {
       return { kind: "refused", reason: "already-answered" };
     }
 

@@ -41,40 +41,27 @@ alter table public.booking_requests
 create table public.company_memberships (profile_id uuid, organization_id uuid, status text, role text);
 alter table public.booking_requests enable row level security;
 grant select on public.booking_requests, public.workers to authenticated;
--- The proposal door 20261210121000 splits, with production's signature and its upsert on the pair
--- (its own checks are proven by booking-propose proofs). proof_reach = whom a caller reaches directly.
+-- The real proposal writer and door are loaded by the script; here is what they read. The terms
+-- proof's stand-in door goes. proof_reach = whom a caller reaches directly.
 drop function public.propose_booking_request_v3(uuid, uuid, uuid, date, date, text, text);
 create table public.proof_reach (profile_id uuid, worker_id uuid);
 create function public.can_view_worker(w uuid) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from proof_reach r where r.profile_id = auth.uid() and r.worker_id = w) $$;
-create function public.propose_booking_request_v3(
-  p_request_id uuid, p_worker_id uuid, p_start_date text, p_expected_end_date text,
-  p_location_country text, p_role_text text, p_note text
-) returns uuid language plpgsql security definer set search_path = public as $$
-declare v uuid;
-begin
-  select id into v from public.booking_requests
-   where owner_id = auth.uid() and request_id = p_request_id and worker_id = p_worker_id and status <> 'accepted' limit 1;
-  if v is null then
-    insert into public.booking_requests (request_id, worker_id, role, start_date)
-    values (p_request_id, p_worker_id, p_role_text, nullif(p_start_date, '')::date) returning id into v;
-  else
-    update public.booking_requests set status = 'proposed', start_date = nullif(p_start_date, '')::date,
-           updated_at = now() where id = v;
-  end if;
-  return v;
-end $$;
-grant execute on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) to authenticated;
-create table public.booking_request_events (booking_request_id uuid, event_type text, created_at timestamptz default now());
+alter table public.booking_requests add constraint booking_requests_owner_id_request_id_worker_id_key
+  unique (owner_id, request_id, worker_id);
+create table public.worker_agency_proposal_blocks (worker_id uuid, agency_company_id uuid, lifted_at timestamptz);
+create table public.worker_documents (id uuid, worker_id uuid);
+alter table public.workers add column preferred_countries text[];
+create table public.booking_request_events (booking_request_id uuid, event_type text, from_status text, to_status text, created_at timestamptz default now());
 create table public.demand_shortlist (request_id uuid, worker_id uuid, owner_id uuid, status text);
 alter table public.booking_request_events add column actor_id uuid;
 create table public.conversations (id uuid primary key, source_type text, source_id uuid);
 create table public.conversation_participants (conversation_id uuid, profile_id uuid);
-create table public.organizations (id uuid primary key, legacy_company_id uuid);
+create table public.organizations (id uuid primary key, legacy_company_id uuid, owner_profile_id uuid);
 create table public.projects (id uuid primary key, organization_id uuid, company_id uuid);
 create table public.project_worker_assignments (project_id uuid, worker_id uuid, status text,
   assigned_at timestamptz default now(), ended_at timestamptz);
-alter table public.customer_requests add column profile_id uuid;
+alter table public.customer_requests add column profile_id uuid, add column organization_id uuid;
 
 -- 20261003151000_email_verified_boundary_v1: the CALLING session's proven e-mail. Stand-in: a
 -- session setting, verified unless the proof says otherwise (R2 P2-2 cases set it false).

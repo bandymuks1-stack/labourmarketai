@@ -100,7 +100,8 @@ export async function loadDemandPipelineFacts(
       .in("worker_id", ids);
     if (factReadFailed(bookingError)) unreadable = true;
     for (const r of (data ?? []) as { worker_id: string; status: string }[]) {
-      bookingByWorker.set(r.worker_id, r.status);
+      // A direct and an accepted agency booking may stand side by side: the agreement wins.
+      if (bookingByWorker.get(r.worker_id) !== "accepted") bookingByWorker.set(r.worker_id, r.status);
     }
   } catch {
     unreadable = true;

@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 import { proposeBookingAction } from "./booking-actions";
 
 /** A register that is not there yet answers a GET with its code; a HEAD answer carries none. */
-function client(register: "present" | "absent", rpc: ReturnType<typeof vi.fn>) {
+function client(register: "present" | "absent", rpc: ReturnType<typeof vi.fn>, pair: { status: string }[] = []) {
   const from = vi.fn((table: string) => {
     let head = false;
     const q: Record<string, unknown> = {};
@@ -31,7 +31,7 @@ function client(register: "present" | "absent", rpc: ReturnType<typeof vi.fn>) {
       Promise.resolve(
         table === "booking_register_v1" && register === "absent"
           ? { data: null, count: null, error: head ? { message: "" } : { code: "PGRST205", message: "not found" } }
-          : { data: [], count: 0, error: null },
+          : { data: table === "booking_requests" ? pair : [], count: 0, error: null },
       ).then(done);
     return q;
   });
@@ -69,5 +69,16 @@ describe("proposing again on an agency booking whose worker is withheld", () => 
     const res = await proposeBookingAction({ locale: "lt", requestId: "r-1", workerId: "w-1", role: "mason" });
     expect(res).toEqual({ kind: "ok", status: "proposed" });
     expect(rpc).toHaveBeenCalledWith("propose_booking_request_v3", expect.objectContaining({ p_worker_id: "w-1" }));
+  });
+
+  it.each([
+    [[{ status: "withdrawn" }, { status: "accepted" }], { kind: "already-accepted" }],
+    [[{ status: "declined" }], { kind: "refused", reason: "already-answered" }],
+  ])("two visible rows of one pair are both read: %j", async (pair, expected) => {
+    const rpc = vi.fn();
+    vi.mocked(createClient).mockResolvedValue(client("present", rpc, pair) as never);
+    await expect(proposeBookingAction({ locale: "lt", requestId: "r-1", workerId: "w-1", role: "mason" }))
+      .resolves.toEqual(expected);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
