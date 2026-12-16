@@ -204,7 +204,7 @@ import { loadEmployerVisibilityForChat } from "@/lib/conversation/employer-visib
 import { EMPLOYER_VISIBILITY_HREF } from "@/lib/privacy/employer-visibility";
 import { WorkerInvitationAction } from "@/components/app/conversation/worker-invitation-action";
 import { LeaveRequestAction } from "@/components/app/conversation/leave-request-action";
-import { readLeaveStatement, readOwnLeaveRequest } from "@/lib/conversation/leave-statement";
+import { isExistingLeaveChange, readLeaveStatement, readOwnLeaveRequest } from "@/lib/conversation/leave-statement";
 import { loadLeaveChatContextAction } from "@/lib/conversation/leave-request-chat";
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { loadCriteriaSummaryForChat, loadWorkCardPrefillForChat } from "@/lib/conversation/criteria-summary";
@@ -3627,6 +3627,11 @@ export function ConversationChat({
    */
   const startLeaveRequest = useCallback(
     (sentence: string): boolean => {
+      // Cancel / change leave already filed: the person's own leave list.
+      if (isExistingLeaveChange(sentence)) {
+        assistant(labels.adminRouteHint, [{ id: "link:/dashboard/absences", label: labels.absencesChip }]);
+        return true;
+      }
       const draft = readLeaveStatement(sentence, todayIso());
       if (!draft) return false;
       const routeHint = () =>
