@@ -3,7 +3,6 @@ import { looksSwedish } from "@/lib/structuring/looks-swedish";
 import {
   monthOf,
   parseDurationDays,
-  parseStartDate,
   parseTimeWindow,
 } from "@/lib/structuring/time-window";
 import { upcomingWeekdayIso, weekdayIndexOf } from "@/lib/conversation/availability-day";
@@ -72,7 +71,7 @@ const KIND_WORDS: ReadonlyArray<{ kind: AbsenceType; re: RegExp }> = [
   {
     kind: "annual_leave",
     re: new RegExp(
-      `${B}(?:atostog\\p{L}*|(?<!(?:^|[^\\p{L}])(?:to|will|can|i|we|you|they|he|she|must|may|could|should|would|not)\\s)leave(?!\\s+(?:(?:the|a|an)\\s+\\p{L}|early|work|home|now|here|this|my|me|you))|holiday\\p{L}*|vacation\\p{L}*|time\\s*off|days?\\s+off|urlaub\\p{L}*|verlof\\p{L}*|vakantie\\p{L}*|urlop\\p{L}*|отпуск\\p{L}*|відпустк\\p{L}*|видпустк\\p{L}*|semester\\p{L}*|ledighet\\p{L}*|ferie\\p{L}*|atvalinajum\\p{L}*|puhkus\\p{L}*)`,
+      `${B}(?:atostog\\p{L}*|(?<!(?:^|[^\\p{L}])(?:to|will|can|i|we|you|they|he|she|must|may|could|should|would|not|ll)\\s)leave(?!\\s+the\\s+(?:office|house|building|site|country|company|job|meeting)(?![\\p{L}]))|holiday\\p{L}*|vacation\\p{L}*|time\\s*off|days?\\s+off|urlaub\\p{L}*|verlof\\p{L}*|vakantie\\p{L}*|urlop\\p{L}*|отпуск\\p{L}*|відпустк\\p{L}*|видпустк\\p{L}*|semester\\p{L}*|ledighet\\p{L}*|ferie\\p{L}*|atvalinajum\\p{L}*|puhkus\\p{L}*)`,
       "u",
     ),
   },
@@ -159,6 +158,8 @@ const RANGE_GAP = new RegExp(
   `^\\s*(?:d(?:\\.|ienos))?[\\s,]*(?:ir\\s+)?${RANGE_JOIN}(?:\\s+(?:og|och|en)\\s+(?:med|met))?(?:\\s+(?:the|den|dem|der|zum|de|pat))?\\s*$`,
   "u",
 );
+
+const JOIN_AFTER = new RegExp(`^\\s*(?:d\\.\\s*)?${RANGE_JOIN}\\s`, "u");
 
 /** A range that runs over new year is real; one that needs most of a year to
  *  close ("22 December to 20 December") is a slip — the form asks instead. */
@@ -352,9 +353,22 @@ export function readAbsenceKind(text: string): AbsenceType | null {
   return null;
 }
 
-/** The sentence names leave, and asks to cancel, change or not have it. */
+/** What a cancellation must name to be about leave, not about a shift. */
+const LEAVE_OR_REQUEST = new RegExp(
+  `${KIND_WORDS.map(({ re }) => re.source).join("|")}|${B}(?:request|prasym\\p{L}*|заявл\\p{L}*|заяв[ауи]|запрос\\p{L}*|antrag|aanvraag|wnios\\p{L}*|anso[kg]\\p{L}*|soknad\\p{L}*|pieteikum\\p{L}*|iesniegum\\p{L}*|taotlus\\p{L}*)`,
+  "u",
+);
+
+/** The sentence names leave, and asks to cancel, change or not have it. The
+ *  speaker's own sickness is still new when what is cancelled is something
+ *  else ("I'm sick tomorrow, cancel my shift"). */
 function isNotNewLeave(folded: string, kind: AbsenceType): boolean {
-  return NOT_NEW_LEAVE.test(folded) && !(kind === "sickness" && I_AM_SICK.test(folded));
+  if (!NOT_NEW_LEAVE.test(folded)) return false;
+  if (kind !== "sickness" || !I_AM_SICK.test(folded)) return true;
+  return folded
+    .replace(I_AM_SICK, " ")
+    .split(/[,;.!?]|\s(?:and|ir|и|und|en|i|och|og|un|ja|та|і)\s/u)
+    .some((clause) => NOT_NEW_LEAVE.test(clause) && LEAVE_OR_REQUEST.test(clause));
 }
 
 /** Whether the sentence is about leave already filed (cancel, withdraw,
@@ -377,8 +391,31 @@ export function readLeaveStatement(text: string, todayIso: string): LeaveStateme
   if (isNotNewLeave(folded, absenceType)) return null;
   const swedish = looksSwedish(text ?? "");
   const halfDay = HALF_DAY.test(folded);
-  const { startDate, endDate } = readLeaveDays(text ?? "", folded, todayIso, swedish);
+  const days = readLeaveDays(text ?? "", leaveClause(folded, todayIso, swedish), todayIso, swedish);
+  const { endDate } = days;
+  // "This week" asked for on a Tuesday does not ask for the Monday gone by; a
+  // sickness may well have started then.
+  const startDate =
+    days.thisWeek && absenceType !== "sickness" && days.startDate && days.startDate < todayIso
+      ? todayIso
+      : days.startDate;
   return { absenceType, startDate, endDate: halfDay && startDate ? startDate : endDate, halfDay };
+}
+
+/** The words the days are read from. "I work tomorrow, I need leave on Friday":
+ *  the day beside the leave word is the one asked for, not the first day in
+ *  the sentence. A clause that says only a last day keeps the whole sentence. */
+function leaveClause(folded: string, todayIso: string, swedish: boolean): string {
+  const clauses = folded.split(/[;!?]|,\s(?!\d{4}(?!\d))|(?<=\p{L})\.\s/u);
+  if (clauses.length < 2) return folded;
+  const own = clauses.find((c) => KIND_WORDS.some(({ re }) => re.test(c)) && readDays(c, todayIso, swedish).length > 0);
+  if (!own) return folded;
+  const [whole] = readDays(folded, todayIso, swedish);
+  const [said] = readDays(own, todayIso, swedish);
+  if (UNTIL_BEFORE.test(own.slice(0, said.at)) || asStart(said, todayIso) === (whole && asStart(whole, todayIso))) {
+    return folded;
+  }
+  return own;
 }
 
 function readLeaveDays(
@@ -386,7 +423,7 @@ function readLeaveDays(
   folded: string,
   todayIso: string,
   swedish: boolean,
-): { startDate: string | null; endDate: string | null } {
+): { startDate: string | null; endDate: string | null; thisWeek?: boolean } {
   const range = readDayRange(folded, todayIso, swedish);
   if (range) return { startDate: range.start, endDate: range.end };
 
@@ -407,13 +444,17 @@ function readLeaveDays(
         UNTIL_ENDING.test(folded.slice(second.at, second.to));
       if (isRange) {
         // "22 December to 3 January 2028": the year said once is the end's.
+        // It never moves the start into the past year: "25 December until
+        // tomorrow" does not close, so the end stays for the person to say.
         if (first.said.kind === "month-day" && second.said.kind === "exact") {
           const { month, day } = first.said;
           const end = second.said.iso;
           const year = Number(end.slice(0, 4));
           const sameYear = exactDay(year, month, day);
-          const from = sameYear && sameYear <= end ? sameYear : exactDay(year - 1, month, day);
-          return { startDate: from, endDate: from ? end : null };
+          if (sameYear && sameYear <= end) return { startDate: sameYear, endDate: end };
+          const yearBefore = exactDay(year - 1, month, day);
+          if (yearBefore && yearBefore >= todayIso) return { startDate: yearBefore, endDate: end };
+          return { startDate: start, endDate: null };
         }
         return { startDate: start, endDate: start ? asEnd(second, start) : null };
       }
@@ -425,15 +466,21 @@ function readLeaveDays(
     // Only a LAST day was said: the first is not guessed.
     if (UNTIL_BEFORE.test(before) || UNTIL_ENDING.test(own)) return { startDate: null, endDate: start };
     if (length && start) return { startDate: start, endDate: plusDays(start, length - 1) };
+    // "1 March to 2027-02-31": a last day was said but is not a real day.
+    if (JOIN_AFTER.test(folded.slice(first.to))) return { startDate: start, endDate: null };
     const fromOnly =
       FROM_BEFORE.test(before.replace(NEXT_BEFORE, " ").replace(/\s+$/u, " ")) || FROM_ENDING.test(own);
     return { startDate: start, endDate: fromOnly ? null : start };
   }
 
-  // A whole month after a from-word ("nuo spalio"): the shared reader's rule.
-  const monthStart = parseStartDate(text, todayIso);
-  if (monthStart) {
-    return { startDate: monthStart, endDate: length ? plusDays(monthStart, length - 1) : null };
+  // A whole month after a from-word ("nuo spalio"), with no day beside it:
+  // its first day, or today when that month is running. A day that does not
+  // exist ("2027-02-31", "30 February") is nothing, never the nearest one.
+  for (const m of folded.matchAll(/(?<![\p{L}\d]|\d[.\s]{1,2})\p{L}+(?!\p{L}|\s*\d)/gu)) {
+    const month = leaveMonthOf(m[0], swedish);
+    if (!month || !FROM_BEFORE.test(folded.slice(0, m.index))) continue;
+    const from = utc(todayIso).getUTCMonth() + 1 === month ? todayIso : nextOccurrence(todayIso, month, 1);
+    return { startDate: from, endDate: from && length ? plusDays(from, length - 1) : null };
   }
 
   // A coarse window the person named: next week, this week, next month.
@@ -442,7 +489,7 @@ function readLeaveDays(
     window.startIso &&
     window.endIso
   ) {
-    return { startDate: window.startIso, endDate: window.endIso };
+    return { startDate: window.startIso, endDate: window.endIso, thisWeek: window.kind === "this_week" };
   }
   return { startDate: null, endDate: null };
 }
@@ -503,7 +550,11 @@ const NOT_NEW_LEAVE = new RegExp(
     `avbok\\p{L}*|stalla\\s+in|ta\\s+tillbaka|andra|aflys\\p{L}*|avlys\\p{L}*|avbestill\\p{L}*|tr(?:e|ae)kke|(?:a?e)ndre|flytte|` +
     `atcel\\p{L}*|mainit|parcel\\p{L}*|tuhista\\p{L}*|muuta|` +
     `(?:не|nie)\\s+(?:хочу|хотел[аи]?|прошу|нуж(?:ен|на|но)|беру|возьму|хотів|хотіла|потріб(?:ен|на|но|ні)|треба|візьму|бажаю|chce|chcial\\p{L}*|prosze|potrzebuje|biore)|` +
-    `kein\\p{L}*\\s+(?:\\p{L}+\\s+){0,2}urlaub|geen\\s+(?:\\p{L}+\\s+){0,2}(?:verlof|vakantie)|` +
+    `nenor\\p{L}*|nereik\\p{L}*|neprasau|neprasyciau|neimsiu|neimu|negrib\\p{L}*|nevajag|nevelos|ei\\s+(?:soovi\\p{L}*|taha|vaja|vota)|` +
+    `(?:no|(?:don['’]?t|do\\s+not|not)\\s+(?:want|need|take|taking|request|ask\\p{L}*\\s+for))\\s+(?:\\p{L}+\\s+){0,3}(?:leave|holiday\\p{L}*|vacation|time\\s*off)|` +
+    `(?:kein\\p{L}*|nicht)\\s+(?:\\p{L}+\\s+){0,2}urlaub\\p{L}*|(?:geen|niet)\\s+(?:\\p{L}+\\s+){0,3}(?:verlof|vakantie)|` +
+    `(?:inte|ingen)\\s+(?:\\p{L}+\\s+){0,3}(?:semester|ledig\\p{L}*)|(?:ikke|ingen)\\s+(?:\\p{L}+\\s+){0,3}(?:ferie\\p{L}*|fri|orlov)|` +
+    `(?:не|без|nie|bez)\\s+(?:\\p{L}+\\s+){0,2}(?:отпуск\\p{L}*|відпустк\\p{L}*|видпустк\\p{L}*|urlop\\p{L}*)|` +
     `(?:vill|behover|vil|onsker|trenger|skal|tar|tager)\\s+(?:inte|ikke)` +
     `)(?![\\p{L}])`,
   "u",

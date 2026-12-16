@@ -238,6 +238,16 @@ describe("readLeaveStatement — the shared entry: changes and exact days", () =
     "I want to cancel my leave request tomorrow",
     "cancel my sick leave request tomorrow",
     "хочу отменить заявление на отпуск",
+    "I am sick today, please cancel my sick leave request for tomorrow",
+    "sergu šiandien, atšaukite mano atostogų prašymą rytoj",
+    "Ich möchte morgen nicht in Urlaub gehen",
+    "I want no leave tomorrow",
+    "I don't want any leave tomorrow",
+    "nenoriu atostogų rytoj",
+    "jeg vil ikke ha ferie i morgen",
+    "jag vill inte ha semester imorgon",
+    "ik wil morgen niet met vakantie",
+    "negribu atvaļinājumu rīt",
   ])("%s never becomes a new card, whatever route it came by", (sentence) => {
     expect(readLeaveStatement(sentence, ON)).toBeNull();
     expect(isExistingLeaveChange(sentence)).toBe(true);
@@ -271,10 +281,31 @@ describe("readLeaveStatement — the shared entry: changes and exact days", () =
     ["ich möchte Urlaub vom 22. bis zum 24. Dezember", "2026-12-22", "2026-12-24"],
     ["chcę urlop od jutra do piątku", "2026-12-16", "2026-12-18"],
     ["soovin puhkust esmaspäevast reedeni", "2026-12-21", "2026-12-25"],
+    ["I want leave from 25 December until tomorrow", "2026-12-25", null],
+    ["I want leave 22 December to 20 December 2026", "2026-12-22", null],
+    ["I don't want to work tomorrow, I need leave on Friday", "2026-12-18", "2026-12-18"],
+    ["ich kann morgen nicht arbeiten, ich brauche Urlaub am Freitag", "2026-12-18", "2026-12-18"],
+    ["I want leave this Friday", "2026-12-18", "2026-12-18"],
+    ["I want leave 1 March to 2027-02-31", "2027-03-01", null],
+    ["noriu atostogų nuo sausio", "2027-01-01", null],
     ["I want leave on Friday", "2026-12-18", "2026-12-18"],
   ])("%s → %s … %s", (sentence, startDate, endDate) => {
     expect(readOwnLeaveRequest(sentence, ON)).toMatchObject({ startDate, endDate });
   });
+
+  it("this week is the week, and the speaker's leave", () => {
+    const read = readOwnLeaveRequest("I would like leave this week", ON);
+    expect(read?.absenceType).toBe("annual_leave");
+    expect(read?.startDate).toBe("2026-12-15");
+    expect(read?.endDate).toBe("2026-12-20");
+  });
+
+  it.each(["I want leave on 2027-02-31", "I want leave from 2027-02-31", "I want leave from 30 February"])(
+    "%s names no real day, so none is filled in",
+    (sentence) => {
+      expect(readLeaveStatement(sentence, ON)).toMatchObject({ startDate: null, endDate: null });
+    },
+  );
 
   it.each(["I need to leave the office tomorrow", "I want to leave early tomorrow", "I need the unpaid invoice tomorrow"])(
     "%s is not leave",
