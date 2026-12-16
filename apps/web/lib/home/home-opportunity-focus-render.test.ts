@@ -189,7 +189,7 @@ describe("the opportunity region names what is open for the person now", () => {
       expect(out).toMatch(/focus-skill-missing[^<]*2|2[^<]*focus-skill-missing/);
       // The doors are the existing ones.
       expect(out).toContain('href="/dashboard?intent=log-work"');
-      expect(out).toContain('href="/dashboard/profile#capabilities"');
+      expect(out).toContain('href="/dashboard/profile?tab=skills#capabilities"');
       expect(out).toContain('href="/cv"');
       expect(out).toContain('href="/dashboard/opportunities?view=all#opp-11111111-1111-4111-8111-111111111111"');
       // No gold: the home's one primary action is the work card's.
@@ -359,6 +359,10 @@ describe("a named match can be answered in one tap from the home", () => {
       expect(out).toContain('data-testid="interest-withdraw"');
       // The honest scope lines travel with the control.
       expect(out).toContain('data-testid="interest-identity-consent"');
+      const note = bag(locale).internalNote;
+      expect(note.trim()).not.toBe("");
+      const renderedNote = renderToStaticMarkup(createElement("p", { "data-testid": "interest-internal-note" }, note));
+      expect(out).toContain(renderedNote.slice("<p ".length));
       // No gold: the home's one primary action stays the work card's.
       expect(out).not.toContain("bg-gradient-cta");
     });

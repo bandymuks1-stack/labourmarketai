@@ -295,12 +295,18 @@ async function visible(locator: Locator, message: string): Promise<void> {
 }
 
 async function openSurface(page: Page, path: string, marker: string): Promise<void> {
-  await scoutingCheck("The expected signed-in route did not open", async () => {
-    const response = await page.goto(path, { waitUntil: "domcontentloaded", timeout: SURFACE_TIMEOUT });
-    const wanted = new URL(path, PRODUCTION_ORIGIN);
-    const opened = new URL(page.url());
-    if (!response?.ok() || opened.origin !== wanted.origin || opened.pathname !== wanted.pathname) throw new Error();
+  const response = await page.goto(path, { waitUntil: "domcontentloaded", timeout: SURFACE_TIMEOUT }).catch((error: unknown) => {
+    if (error instanceof Error && error.name === "TimeoutError") throw new Error("The signed-in route timed out");
+    throw new Error("The signed-in route returned no HTTP response");
   });
+  const wanted = new URL(path, PRODUCTION_ORIGIN);
+  const opened = new URL(page.url());
+  if (opened.origin === wanted.origin && /\/auth\/(?:login|sign-?in)\/?$/.test(opened.pathname)) {
+    throw new Error("The signed-in route redirected to sign-in");
+  }
+  if (!response) throw new Error("The signed-in route returned no HTTP response");
+  if (!response.ok()) throw new Error("The signed-in route returned HTTP " + response.status());
+  if (opened.origin !== wanted.origin || opened.pathname !== wanted.pathname) throw new Error("The signed-in route opened the wrong destination");
   await visible(page.getByTestId(marker).first(), "The expected signed-in surface was not visible");
 }
 
@@ -450,7 +456,7 @@ readOnlyTest.describe("worker surfaces", () => {
       "NOT VERIFIED: the synthetic opportunities do not exhibit names, matching skills and a next skill together");
     await visible(named.getByRole("link").first(), "A named opportunity did not offer a link");
     await follow(page, unlock.getByTestId("home-opportunity-unlock-profile"), DASHBOARD + "/profile",
-      page.locator("#capabilities"), (url) => url.hash === "#capabilities");
+      page.locator("details#capabilities[open]"), (url) => url.searchParams.get("tab") === "skills" && url.hash === "#capabilities");
   });
 
   readOnlyTest("#4089 a named platform opportunity offers the canonical interest control on home", async ({ surface: page }) => {
