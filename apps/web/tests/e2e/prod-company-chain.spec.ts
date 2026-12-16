@@ -262,17 +262,6 @@ test("C-2 (4.11). Gama opens its need and sees the person who raised a hand", as
   await expect(candidate, "the hand-raiser is in Gama's candidate list").toBeVisible({ timeout: 60_000 });
   await expect(candidate.getByTestId(`scout-interest-${workerId}`)).toBeVisible();
   await expect(candidate.getByTestId(`interest-ack-${workerId}`)).toHaveAttribute("data-interest-status", "interested");
-  // #4086: the platform's own first pass over these candidates, offered before anything is saved.
-  // Only a strong or possible fit is proposed, so an absent panel is "not verified", not a pass.
-  const prepared = inMain(page).getByTestId("prepared-shortlist");
-  const offered = await prepared.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
-  if (offered) {
-    await expect(prepared.getByTestId("prepared-shortlist-rows").getByRole("listitem").first()).toBeVisible();
-    await expect(prepared.getByTestId("prepared-shortlist-confirm")).toBeEnabled();
-  } else {
-    test.info().annotations.push({ type: "not-verified", description: "#4086: nobody fits this run's need well enough for a prepared shortlist" });
-  }
-  console.info(`[company-chain] #4086 prepared shortlist: ${offered ? "VERIFIED" : "NOT VERIFIED (nobody fits well enough)"}`);
   await ctx.close();
 });
 

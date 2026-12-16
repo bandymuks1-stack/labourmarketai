@@ -66,13 +66,18 @@ let signedOffExists = false;
 let recognitionExists = false;
 
 /** Beta's recognition form with the learner chosen, so the evidence list is theirs. */
-async function recognitionForm(page: Page) {
+async function openRecognitionForm(page: Page) {
   await page.goto("/lt/dashboard");
   await workspace(page, BETA);
   await page.goto("/lt/dashboard/company/education");
   await openEducationView(page, "recognition", { requireOrg: false });
   const form = page.getByTestId("record-recognition");
   await expect(form).toBeVisible({ timeout: 30_000 });
+  return form;
+}
+
+async function recognitionForm(page: Page) {
+  const form = await openRecognitionForm(page);
   const subject = form.locator('select[name="subjectProfileId"]');
   const options = await subject.locator("option").evaluateAll((os) =>
     (os as HTMLOptionElement[]).filter((o) => o.value).map((o) => ({ v: o.value, t: (o.textContent ?? "").trim() })),
@@ -207,7 +212,8 @@ test("R-3c. what earlier runs left: a signed-off practice day, a recognition, bo
 test("R-3d (#4081). Beta finds a recognition requirement by name; nothing is recorded", async ({ browser }) => {
   // Here, not only in role-routes: R-1…R-3 guarantee the form has a learner.
   const { page, close } = await as(browser, "owner");
-  const form = await recognitionForm(page);
+  // No learner is chosen: this check needs none, and their labels stay out of the log.
+  const form = await openRecognitionForm(page);
   const choices = form.getByTestId("recognition-requirement-key").locator('option[value]:not([value=""])');
   await form.getByTestId("recognition-requirement-kind").selectOption("profession");
   const search = form.getByTestId("recognition-requirement-search");
@@ -218,7 +224,11 @@ test("R-3d (#4081). Beta finds a recognition requirement by name; nothing is rec
   await expect.poll(() => choices.count(), { timeout: 15_000 }).toBeGreaterThan(0);
   const first = await choices.first().evaluate((o: HTMLOptionElement) => ({ value: o.value, label: o.label.trim() }));
   expect(first.label !== "" && first.label !== first.value, "the requirement is offered by its name, not its key").toBe(true);
+  // A search by that name keeps it on offer (a filter that empties on every word would fail here).
+  await search.fill(first.label);
+  await expect.poll(() => choices.evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value)), { timeout: 15_000 }).toContain(first.value);
   await form.getByTestId("recognition-requirement-key").selectOption(first.value);
+  console.info("[recognition] #4081 requirement search: VERIFIED");
   // Never submitted: a recognition is a permanent row.
   await close();
 });

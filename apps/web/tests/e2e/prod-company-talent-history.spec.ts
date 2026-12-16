@@ -277,6 +277,11 @@ test("K-3 (4.12). Gama shortlists the person as 'saved' with an internal note; b
   const { ctx, page } = await as(browser, "manager");
   await useWorkspace(page, GAMA);
   let block = await shortlistBlock(page);
+  await test.step("#4086 the verified hand-raiser is in this need's prepared shortlist before any decision", async () => {
+    const prepared = inMain(page).getByTestId("prepared-shortlist");
+    await expect(prepared.getByTestId(`prepared-shortlist-row-${workerId}`)).toBeVisible({ timeout: 30_000 });
+    await expect(prepared.getByTestId("prepared-shortlist-confirm")).toBeEnabled();
+  });
   // ACT 1: the decision.
   const saved = block.getByRole("button", { name: "Išsaugota", exact: true });
   await saved.click();

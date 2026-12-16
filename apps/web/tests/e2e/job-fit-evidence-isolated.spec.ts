@@ -65,6 +65,7 @@ const FIXTURE = email("fixture");
 // organization on the free plan; the intake form is not offered for a second).
 const LOGISTICS = email("logistics");
 const ADMIN = email("admin");
+const SCHOOL = email("school");
 const PRIVATE_WORD = `cottage${RUN}`;
 const WORK_TEXT = `Tiled the bathroom floor, waterproofing in the shower at the ${PRIVATE_WORD}, 7 hours`;
 // A real-looking organization (no fixture marker) — its needs are market reality.
@@ -415,6 +416,90 @@ test("F-5. the board: a real fit band from the work; the licence is a missing FO
   const text = (await page.getByRole("main").textContent()) ?? "";
   expect(text, "no employer free text on the worker board").not.toContain(`${RUN}harbour`);
   await ctx.close();
+});
+
+// ── F-6 (#4087) ─────────────────────────────────────────────────────────────
+
+test("F-6. the home's next skill leads to an open learning group and opens it on the profile", async ({ browser }) => {
+  // Here and not in production: an open group is listed to every signed-in learner.
+  // Two needs ask for the worker's own skills plus one they lack (a tiler's skill).
+  const needs = ["north", "south"].map((side) =>
+    cloneNeed(state.freeNeed, {
+      role: `Bathroom tiler ${side} ${RUN}`,
+      summary: "Bathroom tiling with grouting",
+      payloadSql:
+        "(coalesce(src.payload, '{}'::jsonb) - 'need_skills') || '{\"structured_need\":{\"skill_slugs\":[\"tiling\",\"waterproofing\",\"grouting\"],\"confirmed_by\":\"company\",\"confirmed_at_source\":\"recognized_from_text\"}}'::jsonb",
+    }),
+  );
+
+  const learnerCtx = await browser.newContext({ timezoneId: "UTC" });
+  const page = await learnerCtx.newPage();
+  await signIn(page, WORKER);
+  await page.goto(`${BASE}/en/dashboard`);
+  const unlock = page.getByTestId("home-opportunity-unlock").filter({ visible: true }).first();
+  await expect(unlock, "the home names the skill most of the matching needs ask for").toHaveAttribute("data-skill", "grouting", {
+    timeout: 60_000,
+  });
+  await expect(unlock.getByTestId("home-skill-learning"), "no group is open yet, and it says so").toHaveAttribute("data-state", "none");
+
+  // A training provider signs up and opens one group for requests; a second one stays closed.
+  const schoolCtx = await browser.newContext({ timezoneId: "UTC" });
+  const school = await schoolCtx.newPage();
+  const door = "/dashboard/start/company?capability=training_provider";
+  await school.goto(`${BASE}/en/auth/signup?next=${encodeURIComponent(door)}`);
+  await school.locator('input[type="email"]').fill(SCHOOL);
+  await school.locator('input[name="password"]').fill(PASSWORD);
+  await school.locator('input[name="confirm_password"]').fill(PASSWORD);
+  await school.locator('form button[type="submit"]').click();
+  await school.waitForURL(/\/en\/onboarding/, { timeout: 60_000 });
+  await expect(school.getByTestId("onboarding-intents")).toBeVisible({ timeout: 30_000 });
+  await onboard(school, "education", `Synthetic School Lead ${RUN}`);
+  await school.waitForURL(/\/en\/dashboard\/start\/company/, { timeout: 60_000 });
+  await school.getByTestId("company-setup-legal-name").fill(`Fit Proof School ${RUN}`);
+  await school.getByTestId("company-setup-country").selectOption("LT");
+  await school.getByTestId("company-setup-save-draft").click();
+  await expect(school.getByTestId("company-setup-result").or(school.getByTestId("company-setup-next")).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await schoolCtx.close();
+  const [org] = await db<Array<{ id: string }>>(`organizations?owner_profile_id=eq.${await userId(SCHOOL)}&select=id`);
+  expect(org, "the training provider's organization is stored").toBeTruthy();
+  const program = await rpcAs<string>(SCHOOL, "create_education_program_v1", {
+    p_organization_id: org!.id,
+    p_name: `Tiling programme ${RUN}`,
+    p_target_profession_slug: "tiler",
+  });
+  const group = (name: string) =>
+    rpcAs<string>(SCHOOL, "create_education_cohort_v1", { p_program_id: program, p_name: name, p_starts_on: null, p_ends_on: null });
+  const open = await group(`Open group ${RUN}`);
+  const closed = await group(`Closed group ${RUN}`);
+  const setOpen = await fetch(`${SB_URL}/rest/v1/rpc/set_education_cohort_join_requests_v1`, {
+    method: "POST",
+    headers: { apikey: SB_ANON, Authorization: `Bearer ${await tokenOf(SCHOOL)}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_cohort_id: open, p_open: true }),
+  });
+  expect(setOpen.ok, "the provider opens its group for requests").toBe(true);
+
+  // The same home now leads from the skill to that group; the closed one is not named.
+  await page.reload();
+  const learning = unlock.getByTestId("home-skill-learning");
+  await expect(learning).toHaveAttribute("data-state", "groups", { timeout: 60_000 });
+  const named = learning.getByTestId("home-skill-learning-group");
+  await expect(named).toHaveCount(1);
+  await expect(named).toHaveAttribute("data-cohort", open);
+  expect(open).not.toBe(closed);
+  await named.click();
+  await page.waitForURL(
+    (u) => u.pathname === "/en/dashboard/profile" && u.searchParams.get("joinCohort") === open && u.hash === `#learner-cohort-${open}`,
+    { timeout: 60_000 },
+  );
+  await expect(page.locator(`[id="learner-cohort-${open}"]`).first(), "the link opens that group's join request").toBeVisible({
+    timeout: 60_000,
+  });
+  await learnerCtx.close();
+
+  // The proofs below start from the needs they expect.
+  sqlExec(`update public.customer_requests set status = 'closed' where id in (${needs.map(lit).join(",")})`);
 });
 
 // ════════════════════════════════════════════════════════════════════════════
