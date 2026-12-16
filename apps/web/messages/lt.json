@@ -5369,24 +5369,24 @@
       ]
     },
     "journey": {
-      "eyebrow": "Kaip veikia atitikimo kryptis jums",
-      "headline": "Nuo poreikio iki samdymo",
+      "eyebrow": "Kaip vyksta atranka",
+      "headline": "Nuo užklausos iki susitarimo",
       "steps": [
         {
-          "title": "Sukurkite projektą ir poreikį",
-          "desc": "Apibrėžkite pareigybes, skaičių ir įgūdžius."
+          "title": "Aprašykite darbą",
+          "desc": "Nurodykite darbo vietą, pradžios datą, žmonių skaičių ir reikalingus įgūdžius."
         },
         {
-          "title": "Pamatykite, kas tinka",
-          "desc": "Darbuotojai ir agentūros, kurių įrašai atitinka jūsų poreikį, išrikiuojami pagal atitiktį su priežastimis — tai signalas, ne garantija. Su kuo susisiekti, sprendžiate jūs."
+          "title": "Palyginkite kandidatus",
+          "desc": "Prie kiekvieno pasiūlymo matysite, kuo darbuotojas ar agentūra atitinka jūsų užklausą. Su kuo susisiekti, sprendžiate jūs."
         },
         {
-          "title": "Susisiekite tiesiogiai",
-          "desc": "Susisiekite su norimais žmonėmis — be tarpininko."
+          "title": "Susisiekite su kandidatais",
+          "desc": "Rašykite tiesiogiai ir aptarkite darbo sąlygas."
         },
         {
-          "title": "Samdykite greičiau",
-          "desc": "Užpildykite pareigybes per dienas, atsekamai."
+          "title": "Sutarkite dėl darbo",
+          "desc": "Patikslinkite, kas dirbs, kada prasidės darbas ir kokios sąlygos priimtinos abiem pusėms."
         }
       ]
     },
@@ -5395,29 +5395,29 @@
       "headline": "Aiškūs atsakymai",
       "items": [
         {
-          "q": "Kaip rodomi atitikimo signalai?",
-          "a": "Visada konkrečiam poreikiui: aprėptis ir atitikimas pagal darbuotojų įgūdžių įrašus, patikimumą ir saugą, su priežastimis. Niekada vienas universalus įvertinimas, palyginamas tarp žmonių."
+          "q": "Kaip sužinoti, ar kandidatas tinka darbui?",
+          "a": "Matysite, kurie įgūdžiai atitinka jūsų užklausą ir kas patvirtinta. Atitiktis vertinama kiekvienam darbui atskirai."
         },
         {
           "q": "Kiek kainuoja įmonei?",
-          "a": "Registracija ir darbuotojų užklausos pateikimas nemokami. Mokamas organizacijos planas, jo kaina ir ar jį šiandien galima aktyvuoti — kainodaros puslapyje."
+          "a": "Registracija ir užklausos pateikimas nemokami. Planų kainas ir informaciją apie jų aktyvavimą rasite kainodaros puslapyje."
         },
         {
-          "q": "Ar galima atrinkti pagal lokaciją?",
-          "a": "Taip — pagal šalį ir regioną, atsižvelgiant į darbuotojo vietą ir pasirengimą keltis."
+          "q": "Ar galima ieškoti pagal darbo vietą?",
+          "a": "Taip. Galite rinktis šalį ir regioną. Taip pat atsižvelgiama į darbuotojo buvimo vietą ir pasirengimą persikelti."
         },
         {
           "q": "Kaip parodoma darbuotojo patirtis?",
-          "a": "Pagal darbuotojų įgūdžių įrašus, struktūruotą darbo istoriją ir kontekstinius atitikimo signalus — ne savadarbiai CV."
+          "a": "Matysite darbuotojo įgūdžius, darbo istoriją ir tai, kokia patirtis svarbi jūsų siūlomam darbui."
         }
       ]
     },
     "cta": {
       "headline": {
-        "line1": "Nustokite laukti savaites",
-        "line2": "kol užpildysite pareigybę."
+        "line1": "Ieškote žmonių",
+        "line2": "savo projektui?"
       },
-      "subcopy": "Sukurkite įmonės paskyrą, paskelbkite darbo poreikį ir matykite, kurie prieinami darbuotojai jį atitinka.",
+      "subcopy": "Prisiregistruokite, kad galėtumėte stebėti įmonės užklausas ir peržiūrėti tinkamus kandidatus.",
       "button": "Sukurti įmonės paskyrą"
     }
   },
@@ -5660,24 +5660,24 @@
       "eyebrow": "Įmonėms",
       "title": "Raskite darbuotojų",
       "titleAccent": "savo projektams.",
-      "subcopy": "Nurodykite, kokių specialistų, kiek ir nuo kada reikia kiekvienam projektui. Užklausa nemokama ir be paskyros; su nemokama paskyra dar matysite, kurie laisvi darbuotojai ir agentūros tinka.",
+      "subcopy": "Kokių specialistų ieškote? Nurodykite, kur, kada ir kiek žmonių reikia. Užklausą galite pateikti nemokamai, net ir be paskyros. Prisiregistravę matysite, kurie darbuotojai ir agentūros gali tikti.",
       "benefits": [
         {
-          "title": "Paklausa pagal projektą",
-          "body": "Apibrėžkite pareigybes, žmonių skaičių ir įgūdžius kiekvienam projektui — ne miglotus skelbimus."
+          "title": "Ko reikia projektui?",
+          "body": "Nurodykite, kiek žmonių ieškote, kokius darbus jie atliks ir kokių įgūdžių reikia."
         },
         {
-          "title": "Atitiktis konkrečiam darbui",
-          "body": "Matote, kurie laisvi darbuotojai ir agentūros tinka kiekvienam konkrečiam poreikiui — sąžiningai, pagal poreikį."
+          "title": "Kas gali atlikti darbą?",
+          "body": "Palyginkite darbuotojų įgūdžius ir užimtumą su savo projekto reikalavimais."
         },
         {
-          "title": "Agentūros, kai reikia",
-          "body": "Pasinaudokite registruotų agentūrų rezervu papildomam pajėgumui neprarandant matomumo."
+          "title": "Kada rinktis agentūrą?",
+          "body": "Jei reikia papildomų žmonių, peržiūrėkite ir registruotų agentūrų siūlomus kandidatus."
         }
       ],
       "screenshot": "Įmonės paklausos srautas",
       "cta": "Aprašyti, kokių darbuotojų reikia",
-      "calculatorBody": "Prieš ieškant darbuotojų, įvertinkite darbą: darbo valandas, medžiagas, įrangą ir keliones — savo skaičiais.",
+      "calculatorBody": "Įvertinkite projekto kainą pagal darbo valandas, medžiagų, įrangos ir kelionių išlaidas.",
       "calculatorLink": "Apskaičiuokite projekto kainą",
       "markets": {
         "lu": {
@@ -20076,7 +20076,7 @@
   "workLifecycle": {
     "pending": "Dar ne",
     "title": "Kas nutinka su jūsų darbu",
-    "titleCompany": "Kas nutinka su jūsų vykdomu darbu",
+    "titleCompany": "Kaip komanda dirba projekte",
     "example": "Pavyzdys — ne tikras žmogus ir ne tikri duomenys",
     "open": "Atidaryti darbo erdvėje",
     "list": "Darbo gyvavimo ciklo žingsniai",
@@ -20136,7 +20136,7 @@
       "project": {
         "label": "Projektas",
         "fact": "Rudens meniu pristatymas",
-        "detail": "Komandos organizuojamos aplink projektą, kurį vykdo."
+        "detail": "Matote, kuri komanda dirba prie projekto."
       },
       "work": {
         "label": "Darbas",
