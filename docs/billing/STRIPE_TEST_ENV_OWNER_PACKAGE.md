@@ -169,7 +169,7 @@ the address the app was opened at.
 | 7 | The owner of another organization | sees none of this plan and cannot change it |
 | 8 | A worker of the pilot organization (an engagement, no management role) | sees no plan and no billing controls |
 | 9 | A manager without the billing right | may see the plan, cannot change it |
-| 10 | The same signed, already processed `customer.subscription.updated` event sent again while the app runs, from a **second** terminal window in which the owner sets only `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (close it afterwards): `pnpm -C apps/web exec tsx scripts/stripe-test-replay.ts <evt_…>` | it prints HTTP 200 and `duplicate: true`; one event row; the plan is unchanged |
+| 10 | The same signed, already processed `customer.subscription.updated` event sent again while the app runs, from a **second** terminal at the same checkout with the same window-scoped `PAYMENTS_ENABLED`, `BILLING_PROVIDER`, `STRIPE_MODE`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `BILLING_PILOT_ORGANIZATION_IDS`. Leave the app and listener running and the local ledger intact. Local Supabase credentials are resolved as in step 2. Close the second terminal afterwards: `pnpm -C apps/web exec tsx scripts/stripe-test-replay.ts <evt_…>` | it prints HTTP 200 and `duplicate: true`; one event row; the plan is unchanged |
 | 11 | Refund and credit note in the Dashboard, while PREMIUM is active | both recorded; the plan does not change by itself |
 | 12 | On the **second** organization (add its id to `BILLING_PILOT_ORGANIZATION_IDS`, restart): orders START, then cancels in the Customer Portal | Stripe shows "cancels at period end"; rights last to that day, then end ("pending" until that day) |
 
