@@ -353,9 +353,13 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
     expect(own.status, "the worker's own trades and skills answered").toBe(200);
     const [me] = (await own.json()) as { worker_professions: { professions: { slug: string } | null }[]; worker_skills: unknown[] }[];
     const trades = (me?.worker_professions ?? []).map((r) => r.professions?.slug ?? null);
+    if (firstRun) {
+      expect(me, "first onboarding must persist the worker").toBeDefined();
+      expect(trades, "the selected profession must survive first onboarding").toContain("mason");
+    }
     const isNew = trades.length === 1 && trades[0] === "mason" && (me?.worker_skills ?? []).length < 3;
     if (!isNew) {
-      test.info().annotations.push({ type: "NOT VERIFIED", description: "#4088: the fresh worker is past its first steps" });
+      test.info().annotations.push({ type: "NOT VERIFIED", description: "#4088: the saved profile does not match the single-mason test fixture" });
       console.info(`[fresh] #4088 start here: NOT VERIFIED (trades=${trades.length} skills=${(me?.worker_skills ?? []).length}; needs one trade and fewer than 3 skills)`);
     } else {
       const openMasonJobs = async (): Promise<number> => {
