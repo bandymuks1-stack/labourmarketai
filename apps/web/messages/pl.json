@@ -16320,7 +16320,7 @@
     },
     "entry": {
       "label": "Czego Państwo potrzebują?",
-      "placeholder": "Np. szukam magazyniera",
+      "placeholder": "Np. szukam 5 magazynierów",
       "submit": "Dalej",
       "examplesLabel": "Na przykład:",
       "examples": {
