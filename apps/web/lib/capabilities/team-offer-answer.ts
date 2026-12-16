@@ -1,5 +1,5 @@
 import type { ExecResult } from "@/lib/conversation/executor-contract";
-import { confirmableTerms, offerCrewReference, offerCrewToken, projectTermsVersion } from "@/lib/market/team-offer-model";
+import { confirmableTerms, offerCrewReference, offerCrewToken, projectTermsVersion, withShownConfirmations } from "@/lib/market/team-offer-model";
 
 /**
  * Agreeing to a brigade / company offer through an assistant: nobody agrees
@@ -79,7 +79,9 @@ async function withCurrentCrew(input: { offerId: string; version: number }): Pro
   }
   const terms = await listOfferTerms(input.offerId);
   if (terms.status !== "ok") return { ok: false, code: terms.status };
-  const latest = confirmableTerms(terms.rows);
+  const newest = confirmableTerms(terms.rows);
+  // Never an earlier crew's confirmation beside the crew shown here.
+  const latest = newest && withShownConfirmations(newest, p);
   if (!latest || latest.version !== p.latestVersion || latest.version !== input.version) {
     return {
       ok: false, code: "terms_changed",

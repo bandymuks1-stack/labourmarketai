@@ -18,7 +18,7 @@ import {
   confirmableTerms,
   offerCrewReference,
   offerCrewToken,
-  shownConfirmations,
+  withShownConfirmations,
   type OfferProgress,
   type OfferTermsVersion,
   type TeamOfferRefusal,
@@ -181,8 +181,9 @@ export function TeamOfferTerms({
 
   const versions: readonly OfferTermsVersion[] = data?.status === "ok" ? data.versions : [];
   const answerable = answerableTerms(versions);
-  const confirmable = offerStatus === "accepted" ? confirmableTerms(versions) : null;
-  const confirmations = confirmable && shownConfirmations(confirmable, crew);
+  // The confirmations as the progress read has them, not as once stored.
+  const latest = offerStatus === "accepted" ? confirmableTerms(versions) : null;
+  const confirmable = latest && withShownConfirmations(latest, crew);
   // The shared Input/Textarea carry the field look; this only adds the phone floor.
   const input = "min-h-11 max-sm:text-base";
 
@@ -266,9 +267,9 @@ export function TeamOfferTerms({
                   <>
                     <p className="text-meta text-text-muted">{t("confirmNote")}</p>
                     <p className="text-xs text-text-secondary">
-                      {confirmations?.mine ? t("confirmedByYou", { version: confirmable.version }) : t("notConfirmedByYou", { version: confirmable.version })}
+                      {confirmable.confirmedByMe ? t("confirmedByYou", { version: confirmable.version }) : t("notConfirmedByYou", { version: confirmable.version })}
                       {" · "}
-                      {confirmations?.other ? t("otherConfirmed") : t("otherNotConfirmed")}
+                      {otherConfirmed(confirmable) ? t("otherConfirmed") : t("otherNotConfirmed")}
                     </p>
                     {crew?.offerKind === "organization" ? (
                       <p className="text-xs text-text-primary" data-testid={`team-offer-terms-crew-${offerId}`}>
@@ -280,9 +281,9 @@ export function TeamOfferTerms({
                         {offerCrewReference(crew) ? <bdi className="whitespace-nowrap"> · #{offerCrewReference(crew)}</bdi> : null}
                       </p>
                     ) : null}
-                    {!confirmations?.mine && (!crew?.crewToken || crew.latestVersion !== confirmable.version) ? (
+                    {!confirmable.confirmedByMe && (!crew?.crewToken || crew.latestVersion !== confirmable.version) ? (
                       <p className="text-xs text-text-muted">{t("unavailable")}</p>
-                    ) : !confirmations?.mine ? (
+                    ) : !confirmable.confirmedByMe ? (
                       <div>
                         <Button className="min-h-11" type="button" size="sm" disabled={pending} onClick={confirm}
                           data-testid={`team-offer-terms-confirm-submit-${offerId}`}>
@@ -356,6 +357,13 @@ export function TeamOfferTerms({
       </div>
     </details>
   );
+}
+
+/** Whether the OTHER party confirmed this version: the reader's side is the
+ *  author's when the version is `mine`, the opposite side otherwise. */
+function otherConfirmed(v: OfferTermsVersion): boolean {
+  const mySide = v.mine ? v.proposedSide : v.proposedSide === "supplier" ? "receiver" : "supplier";
+  return mySide === "supplier" ? v.receiverConfirmed : v.supplierConfirmed;
 }
 
 function Row({ k, v, wide }: { k: string; v: string; wide?: boolean }) {

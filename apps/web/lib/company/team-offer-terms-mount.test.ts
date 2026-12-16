@@ -161,6 +161,20 @@ describe("the terms box, mounted before the offer was accepted", () => {
     expect(find(render("accepted"), CONFIRM)).not.toBeNull();
   });
 
+  it("an agreement undone by a new crew is not shown as agreed", async () => {
+    // Terms read just before the crew was replaced, progress just after.
+    terms.mockResolvedValue({ status: "ok", versions: [{
+      version: 1, status: "accepted", mine: false, proposedSide: "supplier", confirmedByMe: true, receiverConfirmed: true, supplierConfirmed: true,
+    }] });
+    progress.mockResolvedValue({ status: "ok", progress: {
+      mySide: "receiver", offerKind: "organization", unitNamed: true, unitName: "Other crew", unitMemberCount: 3,
+      latestVersion: 1, crewToken: "c".repeat(64), receiverConfirmed: false, supplierConfirmed: false,
+    } });
+    toggle(render("accepted"), true);
+    await settle();
+    expect(find(render("accepted"), CONFIRM)).not.toBeNull();
+  });
+
   it("a delayed read from a previous opening cannot replace the retry", async () => {
     let finish: (v: unknown) => void = () => {};
     progress.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));

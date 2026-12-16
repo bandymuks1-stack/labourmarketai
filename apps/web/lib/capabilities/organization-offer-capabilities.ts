@@ -5,6 +5,7 @@ import {
   answerableTerms,
   projectTermsVersion,
   startWorkBlockers,
+  withShownConfirmations,
   type OfferableDemand,
   type SentTeamOffer,
 } from "@/lib/market/team-offer-model";
@@ -216,15 +217,24 @@ const termsGet = read(
     "company_respond-team-offer_prepare.",
   z.object({ offerId: z.string().uuid() }).strict(),
   async ({ offerId }) => {
-    const { listOfferTerms } = await import("@/lib/company/team-offer");
+    const { listOfferTerms, loadOfferProgress } = await import("@/lib/company/team-offer");
     const r = await listOfferTerms(offerId);
     if (r.status !== "ok") return readFailure(r.status);
+    // A stored confirmation may be of a crew that has changed since: the
+    // progress read says which of them still stand.
+    let rows = r.rows;
+    if (rows.some((v) => v.supplierConfirmed || v.receiverConfirmed)) {
+      const now = await loadOfferProgress(offerId);
+      if (now.status !== "ok") return readFailure(now.status);
+      const progress = now.rows[0] ?? null;
+      rows = rows.map((v) => withShownConfirmations(v, progress));
+    }
     return {
       ok: true,
       data: {
         offerId,
-        versions: r.rows.map(projectTermsVersion),
-        answerableVersion: answerableTerms(r.rows)?.version ?? null,
+        versions: rows.map(projectTermsVersion),
+        answerableVersion: answerableTerms(rows)?.version ?? null,
       },
     };
   },

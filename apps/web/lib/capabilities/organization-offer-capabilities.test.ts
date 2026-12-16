@@ -125,6 +125,7 @@ beforeEach(() => {
   listOfferableDemand.mockReset();
   listSentOffers.mockReset();
   listOfferTerms.mockReset();
+  loadOfferProgress.mockReset();
   openThread.mockReset();
   openThread.mockResolvedValue({ route: null });
   employer = { ok: true, companyId: "co-1", organizationId: "org-1", organizationName: "Builder Org", role: "owner" };
@@ -317,6 +318,23 @@ describe("organization_offers.sent_list and organization_offer.terms.get", () =>
       [1, "supplier", true],
     ]);
     expect(JSON.stringify(r)).not.toContain("person-1");
+    expect(loadOfferProgress, "nothing confirmed, nothing more to read").not.toHaveBeenCalled();
+  });
+
+  it("a confirmation of a crew that changed since is not told as still given", async () => {
+    const stored = parseTermsVersion({
+      version: 2, proposed_side: "supplier", mine: true, status: "accepted",
+      supplier_confirmed: true, receiver_confirmed: false, confirmed_by_me: true, created_at: "x",
+    });
+    const get = () => inScope(() => runCapability("organization_offer.terms.get", bearer, { offerId: OFFER }));
+    listOfferTerms.mockResolvedValue({ status: "ok", rows: [stored] });
+    const now = { mySide: "supplier", latestVersion: 2, supplierConfirmed: false, receiverConfirmed: false };
+    loadOfferProgress.mockResolvedValueOnce({ status: "ok", rows: [now] });
+    expect(await get()).toMatchObject({ ok: true, data: { versions: [{ supplierConfirmed: false, receiverConfirmed: false }] } });
+    loadOfferProgress.mockResolvedValueOnce({ status: "ok", rows: [{ ...now, supplierConfirmed: true }] });
+    expect(await get()).toMatchObject({ ok: true, data: { versions: [{ supplierConfirmed: true }] } });
+    loadOfferProgress.mockResolvedValueOnce({ status: "unavailable" });
+    expect(await get()).toMatchObject({ ok: false, code: "unavailable" });
   });
 });
 
@@ -615,6 +633,14 @@ describe("confirming terms names the crew that was shown; texts match behaviour"
     const input = { offerId: OFFER, version: 2, crewToken: "b".repeat(64) };
     expect(prepare).toHaveBeenCalledWith("company.confirm-offer-terms", input);
     expect(r).toMatchObject({ ok: true, data: { input, crewName: "North crew", crewMemberCount: 5, crewReference: "b".repeat(12), currentTerms: { version: 2, rateText: "24 EUR/h" } } });
+  });
+
+  it("an earlier crew's confirmation is never shown beside the crew of today", async () => {
+    listOfferTerms.mockResolvedValue({ status: "ok", rows: [{ version: 2, status: "accepted", supplierConfirmed: true, receiverConfirmed: true }] });
+    loadOfferProgress.mockResolvedValue({ status: "ok", rows: [progress({ supplierConfirmed: false })] });
+    expect(await inScope(() =>
+      runCapability("organization_offer.terms_confirm.prepare", bearer, { offerId: OFFER, version: 2 }),
+    )).toMatchObject({ ok: true, data: { currentTerms: { supplierConfirmed: false, receiverConfirmed: false } } });
   });
 
   it("no token when the offer is not the caller's", async () => {
