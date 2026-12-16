@@ -103,7 +103,7 @@ const render = (locale: string, tab: OrganizationLivingTab = "overview", input: 
     createElement(CompanyTeamProfile, {
       view: buildOrganizationLivingCv(IDENTITY, input, locale),
       t: translator(locale),
-      member: { locale, tab, tabHref },
+      member: { organizationId: "org-1", locale, tab, tabHref },
     }),
   );
 
@@ -313,7 +313,7 @@ describe("organization Living CV — model", () => {
       createElement(CompanyTeamProfile, {
         view: buildOrganizationLivingCv(IDENTITY, { ...FULL, journal: null }, "en"),
         t: translator("en"),
-        member: { locale: "en", tab: "experience", tabHref },
+        member: { organizationId: "org-1", locale: "en", tab: "experience", tabHref },
       }),
     );
     expect(exp).not.toContain('data-testid="org-living-confirmed"');
@@ -322,7 +322,7 @@ describe("organization Living CV — model", () => {
       createElement(CompanyTeamProfile, {
         view: buildOrganizationLivingCv(IDENTITY, { ...FULL, journal: null }, "en"),
         t: translator("en"),
-        member: { locale: "en", tab: "overview", tabHref },
+        member: { organizationId: "org-1", locale: "en", tab: "overview", tabHref },
       }),
     );
     expect(overview).not.toContain('data-testid="org-living-ring"');
@@ -385,7 +385,7 @@ describe("organization Living CV — model", () => {
       createElement(CompanyTeamProfile, {
         view: buildOrganizationLivingCv(IDENTITY, { ...FULL, clients: ["A", "B", "C", "D", "E"] }, "en"),
         t: translator("en"),
-        member: { locale: "en", tab: "experience", tabHref },
+        member: { organizationId: "org-1", locale: "en", tab: "experience", tabHref },
       }),
     );
     expect(html).toContain("Work done for: A, B, C and 2 more");
@@ -396,7 +396,7 @@ describe("organization Living CV — rendered", () => {
   it("renders the canonical history slot without repeating its recorded-hours total", () => {
     const html = renderToStaticMarkup(createElement(CompanyTeamProfile, {
       view: buildOrganizationLivingCv(IDENTITY, FULL, "en"), t: translator("en"),
-      member: { locale: "en", tab: "experience", tabHref, history: createElement("section", { "data-testid": "canonical-history" }, "2019–2025") },
+      member: { organizationId: "org-1", locale: "en", tab: "experience", tabHref, history: createElement("section", { "data-testid": "canonical-history" }, "2019–2025") },
     }));
     expect(html).toContain('data-testid="canonical-history"');
     expect(html).toContain('data-testid="org-living-confirmed"');
@@ -477,6 +477,21 @@ describe("organization Living CV — rendered", () => {
     expect(team).toContain('data-testid="org-living-team-figures"');
     expect(team).toContain("37");
     expect(team).not.toMatch(/Jonas|Petras|@/);
+  });
+
+  it("opens each visible project in the source organization's workspace", () => {
+    const projects = render("lt", "projects");
+    for (const id of ["p1", "p2"]) {
+      expect(projects).toContain(`href="/lt/dashboard/projects/${id}?org=org-1"`);
+    }
+    expect(projects).not.toContain("/dashboard/projects/p3");
+    expect(render("lt", "projects", { ...FULL, projects: null })).not.toContain("/dashboard/projects/");
+    const publicView = buildCompanyTeamProfile({
+      profile: { id: "org-1", displayName: "A", tagline: null, description: null, country: null,
+        website: null, contactEmail: null, contactPhone: null }, listings: [],
+    }, "lt");
+    expect(renderToStaticMarkup(createElement(CompanyTeamProfile, { view: publicView, t: translator("lt") })))
+      .not.toContain("/dashboard/projects/");
   });
 
   it("3 + 5: projects ongoing and completed; a work-only gallery", () => {
