@@ -342,3 +342,17 @@ describe("the bookings page renders read-failed as a named, retryable state", ()
     }
   });
 });
+
+describe("the organization calendar", () => {
+  it("reads a booking's organization from the register, so a masked proposal stays on it", () => {
+    const planning = readFileSync(join(__dirname, "../planning/planning.ts"), "utf8");
+    const reader = planning.slice(planning.indexOf("async function readBookingOrganizations"), planning.indexOf("async function readProjectOrganizations"));
+    expect(reader).toContain("readBookingRegister<");
+    expect(reader).not.toContain('from("booking_requests")');
+    const sql = readFileSync(
+      join(__dirname, "../../../../supabase/migrations/20261210121000_agency_partnerships_commissions_v1.sql"),
+      "utf8",
+    );
+    expect(sql).toMatch(/create view public\.booking_register_v1[\s\S]*?b\.organization_id[\s\S]*?c\.organization_id/);
+  });
+});

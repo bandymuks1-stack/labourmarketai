@@ -406,6 +406,8 @@ su "update booking_requests set organization_id='$EC' where id='$BK'" >/dev/null
 su "insert into company_memberships values ('$EMP','$EC','active','owner'),('$X','$EC','active','manager')" >/dev/null
 check "a demand manager sees one masked booking in the register" "0/1" \
   "$(as $X - "select (select count(worker_id) from booking_requests where id='$BK')||'/'||(select count(*) from booking_register_v1 where id='$BK' and worker_id is null);")"
+check "the masked booking still names the employer's own organization" "$EC" \
+  "$(as $EMP - "select organization_id from booking_register_v1 where id='$BK' and worker_id is null;")"
 su "update company_memberships set status='ended' where organization_id='$EC'" >/dev/null
 check "a former owner loses the booking register and its card" "0/0" \
   "$(as $EMP - "select (select count(*) from booking_register_v1 where id='$BK')||'/'||(select count(*) from employer_booking_cards_v1('$BK') where id='$BK');")"

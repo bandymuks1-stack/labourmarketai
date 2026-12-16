@@ -368,11 +368,12 @@ create policy booking_agency_identity_select on public.booking_requests as restr
 create function public.employer_booking_cards_v1(p_booking_id uuid)
 returns table (id uuid, owner_id uuid, request_id uuid, status text, start_date date,
                expected_end_date date, location_country char(2), role_text text, created_at timestamptz,
-               updated_at timestamptz, response_deadline_date date)
+               updated_at timestamptz, response_deadline_date date, organization_id uuid)
 language sql stable security definer set search_path = ''
 as $cards$
   select b.id, b.owner_id, b.request_id, b.status, b.start_date, b.expected_end_date,
-         b.location_country, b.role_text, b.created_at, b.updated_at, b.response_deadline_date
+         b.location_country, b.role_text, b.created_at, b.updated_at, b.response_deadline_date,
+         b.organization_id
     from public.booking_requests b
    where b.agency_origin and b.status <> 'accepted'
      and (p_booking_id is null or b.id = p_booking_id)
@@ -388,12 +389,12 @@ grant execute on function public.employer_booking_cards_v1(uuid) to authenticate
 create view public.booking_register_v1 with (security_invoker = true) as
 select b.id, b.owner_id, b.request_id, b.worker_id, b.status, b.start_date,
        b.expected_end_date, b.location_country, b.role_text, b.note, b.readiness_snapshot,
-       b.created_at, b.updated_at, b.response_deadline_date
+       b.created_at, b.updated_at, b.response_deadline_date, b.organization_id
   from public.booking_requests b
 union all
 select c.id, c.owner_id, c.request_id, null::uuid, c.status, c.start_date,
        c.expected_end_date, c.location_country, c.role_text, null::text, null::jsonb,
-       c.created_at, c.updated_at, c.response_deadline_date
+       c.created_at, c.updated_at, c.response_deadline_date, c.organization_id
   from public.employer_booking_cards_v1(null) c
  where not exists (select 1 from public.booking_requests b where b.id = c.id);
 revoke all on public.booking_register_v1 from public, anon, authenticated;
