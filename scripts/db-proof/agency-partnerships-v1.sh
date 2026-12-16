@@ -613,6 +613,15 @@ for o in "$O1" "$O2"; do
     "$(su "select o.status||'/'||b.status||'/'||(b.agency_offer_id=o.id)||'/'||(b.id<>'$BK') from agency_candidate_offers o join booking_requests b on b.id=o.booking_id where o.id='$o'")/$(as $EMP - "select count(worker_id) from booking_register_v1 where id=(select booking_id from agency_candidate_offers where id='$o');")"
 done
 B1=$(su "select booking_id from agency_candidate_offers where id='$O1'")
+# The worker forbade an agency the CLIENT owns: the client's answer on an anonymous candidate must not
+# tell which of two reachable workers that is.
+su "insert into companies (id,profile_id,display_name,company_type) values ('c0000000-0000-4000-8000-0000000000ee','$EMP','QA-SYNTHETIC client-owned agency','staffing_agency'); insert into worker_agency_proposal_blocks (worker_id,agency_company_id) values ('$WP1','c0000000-0000-4000-8000-0000000000ee'),('$WP2','c0000000-0000-4000-8000-0000000000ee'); update booking_requests set status='withdrawn' where id='$B1'" >/dev/null
+check "a worker's ban on the client's own agency is not told through an anonymous candidate" "$B1" \
+  "$(as $EMP - "select repropose_agency_booking_v1('$B1',null,null,null,null,'QA second');")"
+su "insert into proof_reach values ('$EMP','$WP2')" >/dev/null
+checkre "while a direct proposal by that client is still refused for it" "^worker_unavailable" \
+  "$(as $EMP - "select propose_booking_request_v3('$REQ','$WP2',$D7);")"
+su "delete from proof_reach; delete from worker_agency_proposal_blocks; delete from companies where id='c0000000-0000-4000-8000-0000000000ee'" >/dev/null
 check "the first agency's booking and decision are untouched" "$FIRSTB/$FIRSTO" \
   "$(su "select md5(b::text) from booking_requests b where id='$BK'")/$(su "select md5(o::text) from agency_candidate_offers o where id='$OP'")"
 check "each agency follows its own offer: placed for one, waiting for the other" "accepted/booking_started" \
@@ -621,7 +630,10 @@ checkre "the worker agrees to one proposal per need, whoever brought it" "^Booki
   "$($PSQL -c "update booking_requests set status='accepted' where id='$B1'" 2>&1 | tr -d '\r' | sed 's/^ERROR: *//' | head -1)"
 check "and can still say no to the second" "declined" \
   "$(su "begin; update booking_requests set status='declined' where id='$B1' returning status; rollback;" | grep -m1 declined)"
-su "update booking_requests set status='withdrawn' where id='$B1'" >/dev/null
+su "update booking_requests set status='declined' where id='$B1'" >/dev/null
+checkre "a withdrawal that crossed the worker's no does not erase it" "^Booking is no longer open" \
+  "$($PSQL -c "update booking_requests set status='withdrawn' where id='$B1'" 2>&1 | tr -d '\r' | sed 's/^ERROR: *//' | head -1)"
+su "update booking_requests set status='proposed' where id='$B1'; update booking_requests set status='withdrawn' where id='$B1'" >/dev/null
 check "proposing the second again reopens the second, with its own terms" "$B1/QA again/$FIRSTB" \
   "$(as $EMP - "select repropose_agency_booking_v1('$B1',null,null,null,null,'QA again');")/$(su "select note from booking_requests where id='$B1'")/$(su "select md5(b::text) from booking_requests b where id='$BK'")"
 su "update booking_requests set status='withdrawn' where id='$B1'; update agency_client_request_shares set status='revoked' where id='$SH2'" >/dev/null
@@ -755,6 +767,24 @@ su "update agency_client_connections set status='active' where id='$CONN'; updat
 fresh; race $EMP "select revoke_agency_client_connection_v1('$CONN');" $L "select forward_partner_candidate_v1('$RR', null);"
 check "the client's revoke first, forward waits and is refused" "waited/proposal_not_open/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED" | cut -d/ -f1)"
 su "update agency_client_connections set status='active' where id='$CONN'; update agency_client_request_shares set status='active' where id='$SH'" >/dev/null; stop
+
+# Proposing again and ending the agency connection at the same moment: one of them waits for the other.
+OR=30000000-0000-4000-8000-0000000000f9; NOWT=$(su "select id from agency_placement_terms where company_id='$LC' and retired_at is null")
+su "insert into agency_candidate_offers (id,connection_id,request_share_id,agency_company_id,client_company_id,request_id,worker_id) values ('$OR','$CONN','$SH','$LC','$EC','$REQ','$WP2')" >/dev/null
+as $EMP - "select respond_agency_candidate_offer_v2('$OR', 'accepted', 'QA race', '$NOWT');" >/dev/null
+BR=$(su "select booking_id from agency_candidate_offers where id='$OR'")
+su "update booking_requests set status='withdrawn' where id='$BR'" >/dev/null
+race $EMP "select revoke_agency_client_connection_v1('$CONN');" $EMP "select repropose_agency_booking_v1('$BR',null,null,null,null,null);"
+check "the connection ends first: proposing again waits and is refused" "waited/worker_not_reachable/withdrawn" "$RW/$RB/$(su "select status from booking_requests where id='$BR'")"
+su "update agency_client_connections set status='active' where id='$CONN'; update agency_client_request_shares set status='active' where id='$SH'" >/dev/null
+race $EMP "select repropose_agency_booking_v1('$BR',null,null,null,null,null);" $L "select revoke_agency_client_connection_v1('$CONN');"
+check "proposing again first: the end of the connection waits" "waited/revoked/proposed" "$RW/$RB/$(su "select status from booking_requests where id='$BR'")"
+su "update agency_client_connections set status='active' where id='$CONN'; update agency_client_request_shares set status='active' where id='$SH'" >/dev/null
+# Two offers on one old booking of unclear source, with a hire behind it: no agency is owed for it.
+su "insert into company_worker_engagements (source_booking_id) values ('$BR'); update booking_requests set agency_offer_id=null, status='expired' where id='$BR'" >/dev/null
+check "a hire of unclear source makes no commission due" "not_placed/-" \
+  "$(as $L - "select placement_status||'/'||coalesce(amount::text,'-') from list_agency_commissions_v1() where offer_id='$OR';")"
+su "delete from company_worker_engagements where source_booking_id='$BR'; delete from booking_request_events where booking_request_id='$BR'; delete from agency_candidate_offers where id='$OR'; delete from booking_requests where id='$BR'" >/dev/null
 
 # Nine open proposals; two sessions propose to two people at once: the budget of ten holds.
 su "insert into proof_reach values ('$EMP','$WP1'),('$EMP','$WP2');

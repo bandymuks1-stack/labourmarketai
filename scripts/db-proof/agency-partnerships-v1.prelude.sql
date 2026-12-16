@@ -38,6 +38,11 @@ alter table public.booking_requests
   add column role_text text, add column note text, add column readiness_snapshot jsonb,
   add column created_at timestamptz default now(), add column updated_at timestamptz default now(),
   add column response_deadline_date date;
+-- The table's own limits, as production has them.
+alter table public.booking_requests
+  add constraint booking_requests_role_text_check check (role_text is null or char_length(role_text) <= 200),
+  add constraint booking_requests_note_check check (note is null or char_length(note) <= 2000),
+  add constraint booking_requests_check check (expected_end_date is null or start_date is null or expected_end_date >= start_date);
 create table public.company_memberships (profile_id uuid, organization_id uuid, status text, role text);
 alter table public.booking_requests enable row level security;
 grant select on public.booking_requests, public.workers to authenticated;

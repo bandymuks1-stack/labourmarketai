@@ -395,16 +395,16 @@ const CLASH_READ_CAP = 200;
  * offer's start — never a day view that would claim the clash is there.
  * Read-only, and never turns the conflict into anything else.
  */
-async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promise<FirstClash | null> {
+async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promise<FirstClash | "same-need" | null> {
   try {
     const { data: offer, error: offerError } = await asAny(supabase)
       .from("booking_requests")
-      .select("worker_id, start_date, expected_end_date")
+      .select("worker_id, request_id, start_date, expected_end_date")
       .eq("id", bookingId)
       .maybeSingle();
     if (offerError) return null;
     const o = (offer ?? null) as
-      | { worker_id?: string | null; start_date?: string | null; expected_end_date?: string | null }
+      | { worker_id?: string | null; request_id?: string | null; start_date?: string | null; expected_end_date?: string | null }
       | null;
     // Both days go into the filter below: only plain ISO days are used.
     if (!o?.worker_id || !o.start_date || !/^\d{4}-\d{2}-\d{2}$/.test(o.start_date)) return null;
@@ -416,7 +416,7 @@ async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promis
     // as in the database's overlap constraint).
     const { data: rows, error: rowsError } = await asAny(supabase)
       .from("booking_requests")
-      .select("id, start_date, expected_end_date")
+      .select("id, request_id, start_date, expected_end_date")
       .eq("worker_id", o.worker_id)
       .eq("status", "accepted")
       .neq("id", bookingId)
@@ -428,6 +428,10 @@ async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promis
       .order("start_date", { ascending: true })
       .limit(CLASH_READ_CAP);
     if (rowsError) return null;
+    // An agreement on the SAME need cannot be overridden by "accept anyway" (20261210121000).
+    if (o.request_id && ((rows ?? []) as { request_id?: string | null }[]).some((r) => r.request_id === o.request_id)) {
+      return "same-need";
+    }
     const accepted = (
       (rows ?? []) as { id?: string | null; start_date?: string | null; expected_end_date?: string | null }[]
     ).map((r) => ({ id: r.id ?? null, startDate: r.start_date ?? null, endDate: r.expected_end_date ?? null }));
@@ -443,6 +447,7 @@ export async function respondBookingAction(input: RespondBookingInput): Promise<
   const supabase = await createClient();
   const clash = await clashFromFor(supabase, input.bookingId);
   if (!clash) return res;
+  if (clash === "same-need") return { kind: "already-accepted" };
   return clash.bookingId
     ? { kind: "conflict", clashFrom: clash.day, clashBookingId: clash.bookingId }
     : { kind: "conflict", clashFrom: clash.day };

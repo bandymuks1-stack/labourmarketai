@@ -61,6 +61,8 @@ end;
 $pairs$;
 drop trigger booking_requests_one_agreement_per_need on public.booking_requests;
 drop function public.one_agreement_per_need_v1();
+drop trigger booking_requests_withdraw_only_open on public.booking_requests;
+drop function public.withdraw_only_open_booking_v1();
 drop index public.booking_requests_one_direct_per_pair;
 drop index public.booking_requests_one_per_agency_offer;
 alter table public.booking_requests add constraint booking_requests_owner_id_request_id_worker_id_key

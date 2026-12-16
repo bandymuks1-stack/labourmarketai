@@ -371,7 +371,7 @@ create trigger stamp_agency_booking_origin
 do $orphans$
 begin
   if exists (select 1 from public.audit_logs a
-              where a.action = 'agency_client_connection_accepted'
+              where a.action in ('agency_client_connection_accepted', 'agency_client_connection_from_open_need_v1')
                 and not exists (select 1 from public.agency_client_connections c where c.id = a.entity_id))
      or exists (select 1 from public.agency_candidate_offers o
                  where o.status = 'accepted' and o.booking_id is null) then
@@ -388,7 +388,9 @@ update public.booking_requests b set agency_offer_id = o.id
   from public.agency_candidate_offers o
  where o.booking_id = b.id and o.decided_at = b.created_at
    and o.request_id = b.request_id and o.worker_id = b.worker_id
-   and (select count(*) from public.agency_candidate_offers x where x.booking_id = b.id) = 1;
+   and (select count(*) from public.agency_candidate_offers x where x.booking_id = b.id) = 1
+   and (select count(*) from public.booking_request_events e
+         where e.booking_request_id = b.id and e.event_type = 'proposed' and e.created_at = b.created_at) <= 1;
 -- An old booking of unclear source may stay as closed history: it cannot be proposed again. A live
 -- one would count for every agency linked to it (production 2026-12-16: none).
 do $ambiguous$
@@ -526,6 +528,22 @@ create trigger booking_requests_one_agreement_per_need
   for each row when (new.status = 'accepted' and old.status is distinct from 'accepted')
   execute function public.one_agreement_per_need_v1();
 
+-- Only an open proposal is withdrawn. Both withdraw functions read the status without a lock and then
+-- write by id alone, so a withdrawal crossing the worker's answer erased it, and a "no" could be
+-- proposed again. OLD here is the row as it stands once the other side has committed.
+create function public.withdraw_only_open_booking_v1() returns trigger
+language plpgsql set search_path = ''
+as $open$
+begin
+  raise exception 'Booking is no longer open' using errcode = '22023';
+end;
+$open$;
+revoke all on function public.withdraw_only_open_booking_v1() from public, anon, authenticated;
+create trigger booking_requests_withdraw_only_open
+  before update of status on public.booking_requests
+  for each row when (new.status = 'withdrawn' and old.status not in ('proposed', 'withdrawn'))
+  execute function public.withdraw_only_open_booking_v1();
+
 -- 20261210110000's writer: only the source is new (null = direct), with each source's own reach and row.
 drop function public.propose_booking_request(uuid, uuid, text, text, text, text, text);
 create function public.propose_booking_request(
@@ -591,9 +609,10 @@ begin
   -- OI-198: the caller is an agency this worker forbade to propose them: the
   -- need's organization, or any company the caller owns (a need with no
   -- organization, or one of a sibling company, is no way round). A client's
-  -- choice of a candidate is the CLIENT's own call: not this path.
+  -- choice of a candidate is the CLIENT's own call: not this path. Asking it there
+  -- would also tell a client that owns an agency which worker forbade it.
   perform 1 from public.workers w where w.id = p_worker_id for key share;
-  if exists (
+  if p_agency_offer_id is null and exists (
        select 1
          from public.worker_agency_proposal_blocks b
          join public.companies c on c.id = b.agency_company_id
@@ -815,10 +834,20 @@ as $again$
 declare
   v_uid uuid := (select auth.uid());
   v_b   public.booking_requests%rowtype;
+  v_share uuid;
+  v_partnership uuid;
+  v_partner_share uuid;
   v_need_org uuid;
   v_org uuid;
 begin
   if v_uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  -- The relationship first, in its one lock order: ending it waits for this proposal, or is seen by it.
+  select o.request_share_id, ps.partnership_id, o.partner_share_id into v_share, v_partnership, v_partner_share
+    from public.booking_requests b
+    join public.agency_candidate_offers o on o.id = b.agency_offer_id
+    left join public.agency_partner_request_shares ps on ps.id = o.partner_share_id
+   where b.id = p_booking_id and b.owner_id = v_uid;
+  if found then perform public.lock_partner_chain_v1(v_share, v_partnership, v_partner_share); end if;
   select * into v_b from public.booking_requests
    where id = p_booking_id and owner_id = v_uid and agency_origin for update;
   if v_b.id is null then raise exception 'Not your demand' using errcode = '42501'; end if;
@@ -1150,6 +1179,9 @@ as $function$
          and (org.legacy_company_id = o.client_company_id
               or (p.organization_id is null and p.company_id = o.client_company_id))
          and pa.assigned_at >= coalesce(o.decided_at, o.created_at)
+         -- Only what followed the worker's yes to THIS offer's booking, not to another agency's.
+         and (b.status = 'accepted' or g.started_at is not null)
+         and (g.ended_at is null or pa.assigned_at <= g.ended_at)
        order by pa.assigned_at desc limit 1) a on true
    where public.owns_company(o.agency_company_id)
      and o.status = 'accepted'
@@ -2193,6 +2225,8 @@ as $$
       select ce.started_at
         from public.company_worker_engagements ce
        where ce.source_booking_id = r.booking_id and ce.started_at is not null
+         -- An old booking two agencies' offers point at is nobody's placement until it is reconciled.
+         and bk.agency_offer_id = r.id
        order by ce.started_at limit 1) g on true
    where public.owns_company(r.me)
    order by r.placement_term_accepted_at desc nulls last
