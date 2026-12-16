@@ -80,7 +80,9 @@ export interface OfferProgressRow {
 /** An agency-offered candidate for a request the CLIENT owns (client side). */
 export interface OfferedCandidateRow {
   readonly offerId: string;
-  readonly workerId: string;
+  /** Null until the worker accepted the booking (20261210121000): the client
+   *  chooses by the offer, and does not learn who it is before that. */
+  readonly workerId: string | null;
   readonly agencyName: string;
   readonly note: string | null;
   readonly createdAt: string;

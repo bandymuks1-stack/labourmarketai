@@ -87,7 +87,7 @@ export async function OfferNoticePanel({
           <Card compact className="flex flex-col gap-3" data-offer-id={offerId}>
             <h2 className="text-base font-semibold text-text-primary">{name}</h2>
             <div className="flex flex-wrap items-center gap-2">
-              <span>{anonymizedToken(anonymizedWorkerLabel(offer.workerId))}</span>
+              <span>{anonymizedToken(anonymizedWorkerLabel(offer.workerId ?? offer.offerId))}</span>
               <span className="text-xs text-text-muted">{tCandidate("via")}: {offer.agencyName}</span>
               <StatusChip variant="neutral" testid={`scout-offer-status-${offer.offerStatus}`}>
                 {tCandidate(`status.${offer.offerStatus}`)}

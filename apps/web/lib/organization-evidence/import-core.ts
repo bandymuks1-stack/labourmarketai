@@ -345,6 +345,11 @@ export async function createImportSession(
     created_by: store.userId,
     notes: input.notes ?? null,
   });
+  // 42501 here is the database REFUSING this caller the envelope (M1 P2:
+  // governance on both organizations, and a supplier_role the supplying
+  // organization holds as a declared capability) - a refusal, never "the
+  // store could not be read" (the outage it was reported as, #4077 D-12).
+  if (inserted.error?.code === "42501") return { kind: "not-authorized", reason: "not-authorized" };
   if (inserted.error) return classify(inserted.error);
 
   const bytesSha256 =

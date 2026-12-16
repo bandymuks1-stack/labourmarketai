@@ -1,14 +1,26 @@
 -- ROLLBACK of 20261210110000_worker_forbids_agency_proposals_v1
 -- Refuses while any worker's setting exists: dropping it would silently undo a
 -- person's own "do not propose me". Restores the five functions verbatim
--- (add_offer_candidate_v1 and submit_agency_candidate_offer_v1 as 20261210091000 leaves them).
+-- (add_offer_candidate_v1 and submit_agency_candidate_offer_v1 as 20261210091000 leaves them,
+-- offer_team_to_demand_v1 as 20261209150000 leaves it).
 begin;
 
 do $$
 begin
+  -- Writers wait from before the check until the drop commits: a setting saved in between would be
+  -- dropped unseen.
+  if to_regclass('public.worker_agency_proposal_blocks') is not null then
+    lock table public.worker_agency_proposal_blocks in access exclusive mode;
+  end if;
   if to_regclass('public.worker_agency_proposal_blocks') is not null
      and exists (select 1 from public.worker_agency_proposal_blocks) then
     raise exception 'worker_agency_proposal_blocks holds workers'' own settings; rollback refused';
+  end if;
+  -- Later migrations first. The partner functions of 20261210121000 ask worker_forbids_agency_v1, which
+  -- is dropped below: with them installed, every partner proposal and forward would fail at run time.
+  if to_regclass('public.agency_partnerships') is not null
+     or to_regclass('public.agency_placement_terms') is not null then
+    raise exception 'ROLLBACK REFUSED: roll back 20261210121000 and 20261210120000 first';
   end if;
 end $$;
 
@@ -336,6 +348,7 @@ declare
   v_id      uuid;
   v_existing uuid;
   v_kind    text;
+  v_synthetic_offerer boolean;
 begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
@@ -347,13 +360,23 @@ begin
   if not coalesce((
        exists (select 1 from public.organizations o
                 where o.id = p_team_org_id
-                  and o.organization_type in ('team', 'company', 'agency'))
+                  and o.organization_type in ('team', 'company', 'agency', 'other'))
        and (public.manages_organization(p_team_org_id)
             or exists (select 1 from public.organizations o
                         where o.id = p_team_org_id and o.owner_profile_id = uid))
      ), false) then
     raise exception 'Not authorized to offer this team' using errcode = '42501';
   end if;
+
+  -- QA WRITE SAFETY (20261209150000): a synthetic offerer - a QA identity,
+  -- or an organization whose own name carries a fixture label - may offer
+  -- only on a synthetic need (demand_is_synthetic_fixture_v1). It gets the
+  -- same single refusal word as any other need it may not offer on. A real
+  -- organization offering as a real person is unchanged.
+  v_synthetic_offerer := public.is_synthetic_viewer_v1()
+    or exists (select 1 from public.organizations o
+                where o.id = p_team_org_id
+                  and public.is_synthetic_fixture_label_v1(o.display_name, o.legal_name));
 
   if not exists (
     select 1
@@ -367,6 +390,8 @@ begin
        and cr.profile_id <> uid
        and not coalesce(public.has_org_demand_access(cr.organization_id), false)
        and cr.organization_id is distinct from p_team_org_id
+       and (not v_synthetic_offerer
+            or public.demand_is_synthetic_fixture_v1(cr.organization_id, cr.profile_id))
   ) then
     raise exception 'demand_not_offerable' using errcode = '22023';
   end if;
@@ -496,6 +521,7 @@ revoke all on function public.name_team_demand_offer_unit_v1(uuid, uuid) from pu
 revoke all on function public.name_team_demand_offer_unit_v1(uuid, uuid) from anon;
 grant execute on function public.name_team_demand_offer_unit_v1(uuid, uuid) to authenticated;
 
+drop function if exists public.my_known_agencies_v1();
 drop function if exists public.worker_forbids_agency_v1(uuid, uuid);
 drop function if exists public.crew_member_forbids_agency_v1(uuid, uuid);
 

@@ -20,7 +20,7 @@ describe("non-idempotent creates are single-use confirmations", () => {
     ["company.create-cohort", 'from("education_cohorts")'],
     ["company.request-readiness", 'from("conversation_messages")'],
     ["company.propose-booking", 'from("booking_requests")'],
-    ["agency.propose-candidate", 'from("agency_candidate_offers")'],
+    ["agency.propose-candidate", 'readOffersOfWorkers('],
     ["company.confirm-work", 'from("journal_entry_confirmations")'],
   ])("%s binds to a state its own write changes", (action, binding) => {
     const at = fp.indexOf(`actionId === "${action}"`);

@@ -17,10 +17,6 @@ import { isInterestWithdrawn } from "@/lib/scouting/candidate-actionability";
  * pairs and incomplete lists stay unreadable until the RPC answers.
  */
 
-/** Only a table that is not installed (42P01) answers "no rows". Anything
- *  else — including a schema-cache miss (PGRST205) on a table that does
- *  exist — is a read that did not answer, and the gate fails closed. */
-const TABLE_ABSENT = new Set(["42P01"]);
 /** Neither a stale function cache nor a missing SQL dependency establishes the schema version. */
 const FUNCTION_FALLBACK = new Set(["42883", "PGRST202"]);
 
@@ -119,11 +115,9 @@ export async function readWorkerInterestOnNeed(
   workerId: string,
 ): Promise<NeedInterestRead> {
   const read = await readCounterpartyInterest(supabase, requestId, workerId);
-  if (read.error) {
-    return read.error.code && TABLE_ABSENT.has(read.error.code)
-      ? { kind: "ok", status: null }
-      : { kind: "unreadable" };
-  }
+  // The RPC reads multiple relations. A missing dependency cannot prove that
+  // this worker never withdrew from the need.
+  if (read.error) return { kind: "unreadable" };
   const own = read.rows.find((r) => r.workerId === workerId);
   return { kind: "ok", status: own?.status ?? null };
 }

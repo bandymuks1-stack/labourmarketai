@@ -5,7 +5,7 @@ import { join } from "node:path";
 const cfg = vi.hoisted(() => ({ state: "stripe_live" as string, testMode: false }));
 vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => cfg, billingStripeTaxEnabled: () => false }));
 vi.mock("@/lib/billing/billing-subject", () => ({ resolveBillingSubject: vi.fn() }));
-vi.mock("@/lib/billing/customer-store", () => ({ findBillingCustomer: vi.fn() }));
+vi.mock("@/lib/billing/customer-store", () => ({ findBillingCustomer: vi.fn(), findSubjectBillingCustomer: vi.fn(async () => ({ status: "absent" })) }));
 vi.mock("@/lib/billing/subscription-store", () => ({ findScopedSubscription: vi.fn(), hasRecentUserRefreshForSubject: vi.fn() }));
 vi.mock("@/lib/billing/reconcile-subscription", () => ({ RECONCILE_EVENT_TYPE: "reconcile.subscription", reconcileSubscription: vi.fn() }));
 

@@ -3218,20 +3218,32 @@ export async function emitCandidateOfferAnsweredNotification(facts: {
   readonly offerId: string;
   readonly actorProfileId: string;
   readonly decision: "accepted" | "declined";
+  /** The decider's own session. Until 20261210121000 the service role has no
+   *  read of this table and the session still has the column; after it, the
+   *  other way round. Exactly one of the two answers. */
+  readonly session?: unknown;
 }): Promise<NotificationEmitResult> {
   let recipientProfileId: string | null = null;
-  try {
-    const admin = createAdminClient();
-    const { data } = await asAnyClient(admin)
+  const proposerBy = (client: unknown) =>
+    asAnyClient(client as ReturnType<typeof createAdminClient>)
       .from("agency_candidate_offers")
       .select("created_by")
       .eq("id", facts.offerId)
       .eq("decided_by", facts.actorProfileId)
       .not("decided_at", "is", null)
       .maybeSingle();
-    recipientProfileId = (data as { created_by?: string | null } | null)?.created_by ?? null;
+  try {
+    let read = await proposerBy(createAdminClient());
+    if (read.error && facts.session) read = await proposerBy(facts.session);
+    recipientProfileId = (read.data as { created_by?: string | null } | null)?.created_by ?? null;
   } catch {
     recipientProfileId = null;
   }
-  return emitOfferAnsweredNotification({ kind: "candidate", ...facts, recipientProfileId });
+  return emitOfferAnsweredNotification({
+    kind: "candidate",
+    offerId: facts.offerId,
+    actorProfileId: facts.actorProfileId,
+    decision: facts.decision,
+    recipientProfileId,
+  });
 }

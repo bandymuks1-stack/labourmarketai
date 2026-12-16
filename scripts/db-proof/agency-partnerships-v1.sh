@@ -62,6 +62,8 @@ REQX=20000000-0000-4000-8000-000000000003; SHX=20000000-0000-4000-8000-000000000
 PE=partner@example.test
 
 run_file "$HERE/agency-placement-terms-v1.prelude.sql"
+# The migration lets the service role read who proposed an offer (four columns, nothing else).
+su "do \$\$ begin create role service_role nologin; exception when duplicate_object then null; end \$\$;" >/dev/null
 awk '/^create or replace function public.respond_agency_candidate_offer_v1/{p=1} p{print} p&&/^\$function\$;/{exit}' "$V1SRC" > "$TMP/v1.sql"
 [ -s "$TMP/v1.sql" ] || { echo "could not cut respond_agency_candidate_offer_v1"; exit 1; }
 run_file "$TMP/v1.sql"
@@ -104,6 +106,10 @@ insert into agency_client_request_shares (id, status, connection_id, request_id)
 SQL
 
 # The client's candidate list as main has it (20261003100000), to prove what the client sees.
+V1LIST="$REPO/supabase/migrations/20260901052300_agency_disclosure_revocation_v1.sql"
+awk '/^create or replace function public.list_agency_offered_candidates_for_request_v1/{p=1} p{print} p&&/^\$\$;/{exit}' "$V1LIST" > "$TMP/v1list.sql"
+[ -s "$TMP/v1list.sql" ] || { echo "could not cut list_agency_offered_candidates_for_request_v1"; exit 1; }
+run_file "$TMP/v1list.sql"
 V2LIST="$REPO/supabase/migrations/20261003100000_list_agency_offered_candidates_v2_connection_gate_v1.sql"
 awk '/^create or replace function public.list_agency_offered_candidates_for_request_v2/{p=1} p{print} p&&/^\$\$;/{exit}' "$V2LIST" > "$TMP/v2list.sql"
 [ -s "$TMP/v2list.sql" ] || { echo "could not cut list_agency_offered_candidates_for_request_v2"; exit 1; }
@@ -279,9 +285,17 @@ check "decision 0033: the forward is audited with the whole chain, by the lead" 
 check "(a) the audit trail is not readable by the client or either agency" "0/0/0" \
   "$(as $EMP - "select count(*) from audit_logs;")/$(as $L - "select count(*) from audit_logs;")/$(as $P - "select count(*) from audit_logs;")"
 check "(a) no readable column of the client's row holds the partner's company or staff id" "0" \
-  "$(as $EMP - "select count(*) from (select row_to_json(t)::text j from (select id, connection_id, request_share_id, agency_company_id, client_company_id, request_id, worker_id, status, note, created_at, withdrawn_at, updated_at, booking_id, decision_note, decided_by, decided_at, accepted_placement_term_id, placement_term_accepted_at from agency_candidate_offers where id='$OP') t) x where j like '%$PC%' or j like '%$P%';")"
+  "$(as $EMP - "select count(*) from (select row_to_json(t)::text j from (select id, connection_id, request_share_id, agency_company_id, client_company_id, request_id, status, note, created_at, withdrawn_at, updated_at, booking_id, decision_note, decided_by, decided_at, accepted_placement_term_id, placement_term_accepted_at from agency_candidate_offers where id='$OP') t) x where j like '%$PC%' or j like '%$P%';")"
 checkre "(a) the client cannot read who created the offer" "permission denied" \
   "$(as $EMP - "select created_by from agency_candidate_offers where id='$OP';")"
+checkre "(a) nor, before the worker's consent, WHO the worker is from the row" "permission denied" \
+  "$(as $EMP - "select worker_id from agency_candidate_offers where id='$OP';")"
+check "the service role reads who proposed and who answered, and no worker" "t/t/f" \
+  "$(su "select has_column_privilege('service_role','public.agency_candidate_offers','created_by','select')||'/'||has_column_privilege('service_role','public.agency_candidate_offers','decided_by','select')||'/'||has_column_privilege('service_role','public.agency_candidate_offers','worker_id','select');" | sed 's/true/t/g;s/false/f/g')"
+check "(a) the client chooses by the offer: both lists carry it, neither says who the worker is" "1/1/0" \
+  "$(as $EMP - "select (select count(*) from list_agency_offered_candidates_for_request_v2('$REQ') where offer_id='$OP')||'/'||(select count(*) from list_agency_offered_candidates_for_request_v1('$REQ') where offer_id='$OP')||'/'||((select count(*) from list_agency_offered_candidates_for_request_v2('$REQ') where worker_id is not null) + (select count(*) from list_agency_offered_candidates_for_request_v1('$REQ') where worker_id is not null));")"
+check "the agency's own question names no forwarded worker to the lead, and answers no one else" "0/0/0" \
+  "$(as $L - "select count(*) from agency_offers_of_workers_v1(array['$WP1']::uuid[]);")/$(as $EMP - "select count(*) from agency_offers_of_workers_v1(array['$WP1']::uuid[]);")/$(as $X - "select count(*) from agency_offers_of_workers_v1(array['$WP1']::uuid[]);")"
 checkre "(a) nor who withdrew an offer" "permission denied" \
   "$(as $EMP - "select withdrawn_by from agency_candidate_offers where id='$OP';")"
 checkre "(a) nor that it came through a partner" "permission denied" \
@@ -300,6 +314,8 @@ ODIR=$(as $L - "select submit_agency_candidate_offer_v1('$SH', '$WL', 'QA-SYNTHE
 checkre "(d) the lead's direct offer is made as before" "^[0-9a-f-]{36}$" "$ODIR"
 check "(d) a direct offer: agency = the lead, no partner step" "$LC/true" \
   "$(su "select agency_company_id||'/'||(partner_share_id is null) from agency_candidate_offers where id='$ODIR'")"
+check "(d) the lead asks about its own worker and finds its direct offer; the client does not" "$ODIR/$SH/offered/0" \
+  "$(as $L - "select offer_id||'/'||request_share_id||'/'||offer_status from agency_offers_of_workers_v1(array['$WL']::uuid[]);")/$(as $EMP - "select count(*) from agency_offers_of_workers_v1(array['$WL']::uuid[]);")"
 check "(d) offering it again re-affirms the same offer" "$ODIR" \
   "$(as $L - "select submit_agency_candidate_offer_v1('$SH', '$WL');")"
 check "(d) the client sees it under the lead, the lead follows it" "QA-SYNTHETIC Lead agency/1" \
@@ -318,6 +334,11 @@ check "(d) the lead withdraws its direct offer, as before" "t/withdrawn" \
   "$(as $L - "select withdraw_agency_candidate_offer_v1('$ODIR');")/$(su "select status from agency_candidate_offers where id='$ODIR'")"
 
 echo "== 5. THE CLIENT ACCEPTS ON THE LEAD'S TERM ====================================="
+as $L - "select set_agency_placement_term_v1('$LC', 900, 'EUR', '$COND', 'en');" >/dev/null
+GONE=$(su "select id from agency_placement_terms where company_id='$LC' and retired_at is null")
+as $L - "select retire_agency_placement_term_v1('$LC');" >/dev/null
+check "a term withdrawn WITHOUT a replacement cannot be accepted any more" "placement_term_not_accepted/offered" \
+  "$(as $EMP - "select respond_agency_candidate_offer_v2('$OP', 'accepted', null, '$GONE');")/$(su "select status from agency_candidate_offers where id='$OP'")"
 as $L - "select set_agency_placement_term_v1('$LC', 1000, 'EUR', '$COND', 'en');" >/dev/null
 as $P - "select set_agency_placement_term_v1('$PC', 500, 'EUR', '$COND', 'en');" >/dev/null
 LT=$(su "select id from agency_placement_terms where company_id='$LC' and retired_at is null")
@@ -341,6 +362,8 @@ check "before the worker accepts: the partner's part is pending, 20 %" "partner/
 BK=$(su "select booking_id from agency_candidate_offers where id='$OP'")
 su "update booking_requests set status='accepted' where id='$BK'" >/dev/null
 su "insert into company_worker_engagements (source_booking_id) values ('$BK')" >/dev/null
+check "after the worker's own yes the client's list names them" "$WP1" \
+  "$(as $EMP - "select worker_id from list_agency_offered_candidates_for_request_v2('$REQ') where offer_id='$OP';")"
 check "after the placement: the lead's part is due, 800.00 EUR" "placed/800.00/EUR" \
   "$(as $L - "select placement_status||'/'||amount||'/'||currency from list_agency_commissions_v1();")"
 check "after the placement: the partner's part is due, 200.00 EUR" "placed/200.00/EUR" \
@@ -423,6 +446,64 @@ check "...it is ended, with no partner and the lead recorded as ending it" "ende
 check "...and it can no longer be accepted" "invitation_not_found" \
   "$(as $P withdrawn-invite@example.test "select accept_agency_partnership_v1('$WPID', '$PC');" | grep -o 'invitation_not_found' | head -1)"
 
+echo "== 8b. TWO SESSIONS: NOTHING IS ADDED UNDER A PARENT THAT IS BEING CLOSED ==="
+# Session A does its act and keeps the transaction open; session B starts, must WAIT for A (seen in
+# pg_stat_activity), then A commits. Both orders of each pair.
+race() { # <uidA> <sqlA> <uidB> <sqlB>  -> RB = B's answer, RW = whether B waited
+  local n="race_$RANDOM$RANDOM" i
+  rm -f "$TMP/go" "$TMP/a.out" "$TMP/b.out"
+  { printf "set application_name='a%s';\nbegin;\nset local role authenticated;\nset local app.uid='%s';\n%s\n" "$n" "$1" "$2"
+    while [ ! -e "$TMP/go" ]; do sleep 0.1; done; echo "commit;"; } | $PSQL -v ON_ERROR_STOP=0 > "$TMP/a.out" 2>&1 & local pa=$!
+  # A has done its act and holds its locks: idle in the open transaction, last statement the act itself.
+  RA=no
+  for i in $(seq 1 100); do
+    [ "$(su "select count(*) from pg_stat_activity where application_name='a$n' and state='idle in transaction' and query not like 'set %' and query <> 'begin;'")" = 1 ] && { RA=ready; break; }; sleep 0.1; done
+  printf "set application_name='%s';\nbegin;\nset local role authenticated;\nset local app.uid='%s';\n%s\ncommit;\n" "$n" "$3" "$4" \
+    | $PSQL -v ON_ERROR_STOP=0 > "$TMP/b.out" 2>&1 & local pb=$!
+  RW=no
+  for i in $(seq 1 30); do
+    [ "$(su "select count(*) from pg_stat_activity where application_name='$n' and wait_event_type='Lock'")" = 1 ] && { RW=waited; break; }; sleep 0.1; done
+  touch "$TMP/go"; wait $pa $pb
+  # A must really have committed its act: an error in A would make B's answer prove nothing.
+  { [ "$RA" = ready ] && ! grep -q 'ERROR' "$TMP/a.out"; } || RW="first session failed: $(grep -m1 ERROR "$TMP/a.out")"
+  RB=$(tr -d '\r' < "$TMP/b.out" | sed 's/^psql:<stdin>:[0-9]*: //; s/^ERROR: *//' | grep -vE '^(BEGIN|COMMIT|ROLLBACK|SET|$)' | head -1); }
+OPEN_UNDER_CLOSED="select (select count(*) from agency_candidate_offers o join agency_partner_request_shares s on s.id=o.partner_share_id join agency_partnerships p on p.id=s.partnership_id join agency_client_request_shares cs on cs.id=s.client_share_id join agency_client_connections c on c.id=cs.connection_id where o.status='offered' and (s.status<>'active' or p.status<>'active' or cs.status<>'active' or c.status<>'active'))||'/'||(select count(*) from agency_partner_candidate_proposals pr join agency_partner_request_shares s on s.id=pr.partner_share_id where pr.status='proposed' and s.status<>'active')||'/'||(select count(*) from agency_partner_request_shares s join agency_partnerships p on p.id=s.partnership_id where s.status='active' and p.status<>'active')"
+awk '/^create or replace function public.revoke_agency_client_connection_v1/{p=1} p{print} p&&/^\$(function)?\$;/{exit}' \
+  "$REPO/supabase/migrations/20260901052300_agency_disclosure_revocation_v1.sql" > "$TMP/revoke.sql"
+[ -s "$TMP/revoke.sql" ] || { echo "could not cut revoke_agency_client_connection_v1"; exit 1; }
+# The columns the real tables have and the small prelude does not.
+su "alter table agency_client_connections add column if not exists revoked_by uuid, add column if not exists revoked_at timestamptz; alter table agency_client_request_shares add column if not exists revoked_by uuid, add column if not exists revoked_at timestamptz; alter table agency_candidate_offers add column if not exists updated_at timestamptz" >/dev/null
+run_file "$TMP/revoke.sql"
+fresh() { # a live partnership, pass and proposal: RP RS RR
+  RP=$(as $L - "select invite_agency_partner_v1('$LC', '$PE', 20);")
+  as $P $PE "select accept_agency_partnership_v1('$RP', '$PC');" >/dev/null
+  RS=$(as $L - "select share_request_with_partner_v1('$RP', '$SH');")
+  RR=$(as $P - "select propose_partner_candidate_v1('$RS', '$WP2');"); }
+stop() { as $L - "select end_agency_partnership_v1('$RP');" >/dev/null; }
+
+fresh; race $L "select forward_partner_candidate_v1('$RR', null);" $L "select unshare_request_with_partner_v1('$RS');"
+check "forward first, unshare waits and withdraws the new offer" "waited/$RS/0/0/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED")"; stop
+fresh; race $L "select unshare_request_with_partner_v1('$RS');" $L "select forward_partner_candidate_v1('$RR', null);"
+check "unshare first, forward waits and is refused" "waited/proposal_not_open/0/0/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED")"; stop
+fresh; race $L "select forward_partner_candidate_v1('$RR', null);" $P "select end_agency_partnership_v1('$RP');"
+check "forward first, the partner's end waits and withdraws the new offer" "waited/$RP/0/0/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED")"
+fresh; race $P "select end_agency_partnership_v1('$RP');" $L "select forward_partner_candidate_v1('$RR', null);"
+check "end first, forward waits and is refused" "waited/proposal_not_open/0/0/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED")"
+fresh; race $P "select propose_partner_candidate_v1('$RS', '$WP1');" $L "select unshare_request_with_partner_v1('$RS');"
+check "propose first, unshare waits and closes the new proposal" "waited/$RS/0/0/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED")"
+race $P "select end_agency_partnership_v1('$RP');" $L "select share_request_with_partner_v1('$RP', '$SH');"
+check "end first, a new pass waits and is refused" "waited/partnership_not_active/0/0/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED")"
+fresh; race $L "select unshare_request_with_partner_v1('$RS');" $P "select propose_partner_candidate_v1('$RS', '$WP1');"
+check "unshare first, propose waits and is refused" "waited/share_not_active/0/0/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED")"
+race $L "select share_request_with_partner_v1('$RP', '$SH');" $P "select end_agency_partnership_v1('$RP');"
+check "a new pass first, end waits and revokes it" "waited/$RP/0/0/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED")"
+fresh; race $L "select forward_partner_candidate_v1('$RR', null);" $EMP "select revoke_agency_client_connection_v1('$CONN');"
+check "forward first, the client's own revoke waits and withdraws the new offer" "waited/revoked/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED" | cut -d/ -f1)"
+su "update agency_client_connections set status='active' where id='$CONN'; update agency_client_request_shares set status='active' where id='$SH'" >/dev/null; stop
+fresh; race $EMP "select revoke_agency_client_connection_v1('$CONN');" $L "select forward_partner_candidate_v1('$RR', null);"
+check "the client's revoke first, forward waits and is refused" "waited/proposal_not_open/0" "$RW/$RB/$(su "$OPEN_UNDER_CLOSED" | cut -d/ -f1)"
+su "update agency_client_connections set status='active' where id='$CONN'; update agency_client_request_shares set status='active' where id='$SH'" >/dev/null; stop
+
 echo "== 9. GRANTS ======================================================================"
 for f in "invite_agency_partner_v1(uuid,text,numeric)" "accept_agency_partnership_v1(uuid,uuid)" \
          "decline_agency_partnership_v1(uuid)" "end_agency_partnership_v1(uuid)" \
@@ -431,20 +512,23 @@ for f in "invite_agency_partner_v1(uuid,text,numeric)" "accept_agency_partnershi
          "return_partner_candidate_v1(uuid,text)" "withdraw_partner_candidate_v1(uuid)" \
          "respond_agency_candidate_offer_v2(uuid,text,text,uuid)" \
          "list_agency_partnerships_v1()" "list_partner_shared_requests_v1()" \
-         "list_partner_candidate_proposals_v1()" "list_agency_commissions_v1()"; do
+         "list_partner_candidate_proposals_v1()" "list_agency_commissions_v1()" "agency_offers_of_workers_v1(uuid[])"; do
   check "anon cannot execute $f" "f/t" \
     "$(su "select has_function_privilege('anon','public.$f','execute')||'/'||has_function_privilege('authenticated','public.$f','execute')" | sed 's/true/t/g; s/false/f/g')"
 done
 
+check "the lock helper is internal: no signed-in caller, no anon" "f/f" \
+  "$(su "select has_function_privilege('anon','public.lock_partner_chain_v1(uuid,uuid,uuid)','execute')||'/'||has_function_privilege('authenticated','public.lock_partner_chain_v1(uuid,uuid,uuid)','execute')" | sed 's/true/t/g; s/false/f/g')"
 check "R2 P2-1: a signed-in caller can no longer call v1 directly" "f" \
   "$(su "select has_function_privilege('authenticated','public.respond_agency_candidate_offer_v1(uuid,text,text)','execute')" | sed 's/true/t/g; s/false/f/g')"
 checkre "R2 P2-1: a direct v1 call on the term-carrying partner offer is refused" "permission denied" \
   "$(as $EMP - "select respond_agency_candidate_offer_v1('$OP', 'declined', null);")"
 
 echo "== 10. ROLLBACK =================================================================="
+NPART=$(su "select count(*) from agency_partnerships")
 checkre "the rollback refuses while partnerships exist" "ROLLBACK REFUSED" \
   "$($PSQL -v ON_ERROR_STOP=1 -f "$DOWN" 2>&1 | tr -d '\r' | grep -m1 'REFUSED')"
-check "a refused rollback changed nothing (two partnerships and the withdrawn invitation)" "3" "$(su "select count(*) from agency_partnerships")"
+check "a refused rollback changed nothing" "$NPART" "$(su "select count(*) from agency_partnerships")"
 $PSQL -v ON_ERROR_STOP=1 >/dev/null <<SQL
 delete from company_worker_engagements; update agency_candidate_offers set partner_share_id = null, partner_share_percent = null;
 delete from agency_partner_candidate_proposals; delete from agency_partner_request_shares; delete from agency_partnerships;
@@ -465,7 +549,7 @@ check "the rollback restores the full read grant" "t" \
 check "main's own agency functions and offer read policy were never touched" "0/0" \
   "$(su "select (select count(*) from pg_proc where proname in ('list_agency_offer_progress_v1','list_agency_placements_v1','withdraw_agency_candidate_offer_v1','submit_agency_candidate_offer_v1') and (prosrc like '%agency_offer_owner_v1%' or prosrc like '%already_offered%'))||'/'||(select count(*) from pg_policies where policyname='agency_candidate_offers_select' and qual like '%partner_share_id%')")"
 check "the rollback leaves no new function behind" "0" \
-  "$(su "select count(*) from pg_proc where proname in ('invite_agency_partner_v1','list_agency_commissions_v1','propose_partner_candidate_v1','forward_partner_candidate_v1','list_partner_candidate_proposals_v1','agency_offer_owner_v1')")"
+  "$(su "select count(*) from pg_proc where proname in ('invite_agency_partner_v1','list_agency_commissions_v1','propose_partner_candidate_v1','forward_partner_candidate_v1','list_partner_candidate_proposals_v1','agency_offer_owner_v1','lock_partner_chain_v1','agency_offers_of_workers_v1')")"
 run_file "$MIG"
 check "the migration re-applies after the rollback" "1" "$(su "select (to_regclass('public.agency_partnerships') is not null)::int")"
 

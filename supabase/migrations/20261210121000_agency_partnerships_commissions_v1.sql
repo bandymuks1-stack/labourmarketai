@@ -88,9 +88,18 @@ begin
   if md5(pg_get_functiondef('public.submit_agency_candidate_offer_v1(uuid,uuid,text)'::regprocedure)) is distinct from '759ff6f30299649b2ab5e4d07f69bde7' then
     raise exception 'apply 20261210110000_worker_forbids_agency_proposals_v1 first, or re-review: submit_agency_candidate_offer_v1 is not its reviewed revision';
   end if;
-  if md5(pg_get_functiondef('public.list_agency_offer_progress_v1()'::regprocedure)) is distinct from '4923e6a93e3f5b1d37109d2312bdbd3a'
+  -- Two reviewed inputs of the SAME code: the replay, and production's stored text
+  -- (f3696f45..., read 2026-12-16), which lacks one trailing source comment.
+  if md5(pg_get_functiondef('public.list_agency_offer_progress_v1()'::regprocedure))
+       not in ('4923e6a93e3f5b1d37109d2312bdbd3a', 'f3696f455946a863dafa0de89e3315e9')
      or md5(pg_get_functiondef('public.list_agency_placements_v1()'::regprocedure)) is distinct from '71d25a4197846111b25bf428c94ec443' then
     raise exception 'list_agency_offer_progress_v1 or list_agency_placements_v1 is not its reviewed revision: re-review before applying';
+  end if;
+  -- v1: the replay and production's stored text (14997672..., read 2026-12-16) differ by one comment.
+  if md5(pg_get_functiondef('public.list_agency_offered_candidates_for_request_v1(uuid)'::regprocedure))
+       not in ('d4f5c0db30c0db233157015f5c662444', '14997672d3b30e31c62979eb99a1d478')
+     or md5(pg_get_functiondef('public.list_agency_offered_candidates_for_request_v2(uuid)'::regprocedure)) is distinct from 'cd64f26d196eca7c4b3a24b80168bfa0' then
+    raise exception 'list_agency_offered_candidates_for_request_v1 or _v2 is not its reviewed revision: re-review before applying';
   end if;
 end $$;
 
@@ -262,12 +271,15 @@ create index if not exists agency_candidate_offers_partner_share
 
 -- ── 3b. The client sees only its own agency (owner principle 2026-11-19) ────
 -- Signed-in callers read only the columns any reader uses. Not readable: created_by and withdrawn_by
--- (actor columns no reader uses) and partner_share_id / partner_share_percent (that a candidate came through a partner). Definer functions and the service role are unaffected. The four app readers
--- (scouting counts, the term on an offer, the marketplace count, the conversation's offer pair) select
--- only granted columns.
+-- (actor columns no reader uses), partner_share_id / partner_share_percent (that a candidate came
+-- through a partner) and worker_id: the client reads this row before the worker consented to
+-- anything. The client chooses BY THE OFFER (its id) from list_agency_offered_candidates_for_request_v2
+-- below, which names the worker only once they accepted the booking; the agency asks
+-- about its own workers through agency_offers_of_workers_v1 below. Definer functions and the
+-- service role are unaffected.
 revoke select on public.agency_candidate_offers from authenticated;
 grant select (id, connection_id, request_share_id, agency_company_id, client_company_id, request_id,
-              worker_id, status, note, created_at, withdrawn_at, updated_at, booking_id, decision_note,
+              status, note, created_at, withdrawn_at, updated_at, booking_id, decision_note,
               decided_by, decided_at, accepted_placement_term_id, placement_term_accepted_at)
   on public.agency_candidate_offers to authenticated;
 
@@ -313,6 +325,132 @@ $$;
 revoke all on function public.offer_identity_withheld_v1(uuid) from public;
 revoke all on function public.offer_identity_withheld_v1(uuid) from anon;
 grant execute on function public.offer_identity_withheld_v1(uuid) to authenticated;
+
+-- The server tells the proposer of the client's answer (emitCandidateOfferAnsweredNotification):
+-- these columns, for the service role only. It had no read of this table at all.
+grant select (id, created_by, decided_by, decided_at) on public.agency_candidate_offers to service_role;
+
+-- The client's candidate lists, as main has them (20260901052300, 20261003100000) with ONE column
+-- changed: worker_id is filled only once the worker ACCEPTED the booking (v1 lists open offers only,
+-- so never). The choice is made by offer_id, which respond_agency_candidate_offer_v2 takes.
+create or replace function public.list_agency_offered_candidates_for_request_v1(p_request_id uuid)
+returns table (
+  offer_id     uuid,
+  worker_id    uuid,
+  agency_name  text,
+  note         text,
+  created_at   timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select o.id, null::uuid, coalesce(ac.display_name, ac.legal_name), o.note, o.created_at
+    from public.agency_candidate_offers o
+    join public.companies ac on ac.id = o.agency_company_id
+    join public.agency_client_request_shares s on s.id = o.request_share_id
+    join public.agency_client_connections c on c.id = o.connection_id
+   where o.request_id = p_request_id
+     and o.status = 'offered'
+     and c.status = 'active'
+     and s.status = 'active'
+     and exists (select 1 from public.customer_requests r
+                  where r.id = o.request_id and r.profile_id = auth.uid())  -- caller owns the demand
+   order by o.created_at desc
+   limit 100;
+$$;
+
+create or replace function public.list_agency_offered_candidates_for_request_v2(p_request_id uuid)
+returns table (
+  offer_id     uuid,
+  worker_id    uuid,
+  agency_name  text,
+  note         text,
+  offer_status text,
+  booking_id   uuid,
+  decided_at   timestamptz,
+  created_at   timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select o.id,
+         case when exists (select 1 from public.booking_requests cb
+                            where cb.id = o.booking_id and cb.status = 'accepted') then o.worker_id end,
+         coalesce(ac.display_name, ac.legal_name), o.note,
+         o.status, o.booking_id, o.decided_at, o.created_at
+    from public.agency_candidate_offers o
+    join public.companies ac on ac.id = o.agency_company_id
+    join public.agency_client_request_shares s on s.id = o.request_share_id
+    join public.agency_client_connections c on c.id = o.connection_id
+   where o.request_id = p_request_id
+     and o.status <> 'withdrawn'
+     and c.status = 'active'
+     and s.status = 'active'
+     and exists (select 1 from public.customer_requests r
+                  where r.id = o.request_id and r.profile_id = auth.uid())  -- caller owns the demand
+   order by (o.status = 'offered') desc, o.created_at desc
+   limit 100;
+$$;
+revoke all on function public.list_agency_offered_candidates_for_request_v1(uuid) from public;
+revoke all on function public.list_agency_offered_candidates_for_request_v1(uuid) from anon;
+grant execute on function public.list_agency_offered_candidates_for_request_v1(uuid) to authenticated;
+revoke all on function public.list_agency_offered_candidates_for_request_v2(uuid) from public;
+revoke all on function public.list_agency_offered_candidates_for_request_v2(uuid) from anon;
+grant execute on function public.list_agency_offered_candidates_for_request_v2(uuid) to authenticated;
+
+-- "Which of these workers did MY agency offer, and where": what the agency read off the row before
+-- worker_id was closed there. The caller names the workers; only offers of the caller's own agency
+-- answer, and never one whose worker is still withheld from it. An admin reads every agency's.
+create or replace function public.agency_offers_of_workers_v1(p_worker_ids uuid[])
+returns table (offer_id uuid, worker_id uuid, request_share_id uuid, offer_status text, created_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select o.id, o.worker_id, o.request_share_id, o.status, o.created_at
+    from public.agency_candidate_offers o
+   where o.worker_id = any (p_worker_ids)
+     and (public.is_admin()
+          or (public.owns_company(o.agency_company_id) and not public.offer_identity_withheld_v1(o.id)))
+   order by o.created_at desc, o.id;
+$$;
+revoke all on function public.agency_offers_of_workers_v1(uuid[]) from public;
+revoke all on function public.agency_offers_of_workers_v1(uuid[]) from anon;
+grant execute on function public.agency_offers_of_workers_v1(uuid[]) to authenticated;
+
+-- The person's own: each time an agency offered them to its client. The person takes no argument
+-- (auth.uid()); the agency named is the one whose roster they are on, never the other agency or the
+-- client. For the personal data export, which read nothing here: the table never admitted them.
+create or replace function public.list_my_agency_offers_v1()
+returns table (offer_id uuid, agency_name text, role text, status text, created_at timestamptz,
+               decided_at timestamptz, withdrawn_at timestamptz, booking_id uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select o.id,
+         (select coalesce(nullif(btrim(c.display_name), ''), nullif(btrim(c.legal_name), ''))
+            from public.companies c
+           where c.id = case when o.partner_share_percent is null then o.agency_company_id
+                             else public.agency_offer_owner_v1(o.agency_company_id, o.partner_share_id) end
+             -- A partner whose company is gone: no name, never the lead's.
+             and (o.partner_share_percent is null or o.partner_share_id is not null)),
+         r.role_or_work_type, o.status, o.created_at, o.decided_at, o.withdrawn_at, o.booking_id
+    from public.workers w
+    join public.agency_candidate_offers o on o.worker_id = w.id
+    join public.customer_requests r on r.id = o.request_id
+   where w.profile_id = (select auth.uid())
+   order by o.created_at desc, o.id;
+$$;
+revoke all on function public.list_my_agency_offers_v1() from public;
+revoke all on function public.list_my_agency_offers_v1() from anon;
+grant execute on function public.list_my_agency_offers_v1() to authenticated;
 
 drop policy if exists agency_candidate_offers_select on public.agency_candidate_offers;
 create policy agency_candidate_offers_select on public.agency_candidate_offers for select
@@ -710,6 +848,36 @@ begin
 end;
 $$;
 
+-- ONE lock order for the whole chain: client connection, client share, partnership, partner share,
+-- then the proposal, then the offer. Whoever ADDS something below (a pass, a proposal, an offer)
+-- takes its parents in this order, shared, and reads their state only afterwards; whoever CLOSES a
+-- parent updates it before its children. So nothing can be added below a parent that is being
+-- closed: it waits, then finds the parent closed. The client's own revoke_agency_client_connection_v1
+-- and unshare_request_v1 already go connection, share, offers. Internal: not callable by signed-in
+-- users; the callers below check authority first.
+create or replace function public.lock_partner_chain_v1(
+  p_client_share_id  uuid,
+  p_partnership_id   uuid,
+  p_partner_share_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform 1 from public.agency_client_connections c
+    where c.id = (select s.connection_id from public.agency_client_request_shares s where s.id = p_client_share_id)
+    for share;
+  perform 1 from public.agency_client_request_shares s where s.id = p_client_share_id for share;
+  perform 1 from public.agency_partnerships p where p.id = p_partnership_id for share;
+  if p_partner_share_id is not null then
+    perform 1 from public.agency_partner_request_shares ps where ps.id = p_partner_share_id for share;
+  end if;
+end;
+$$;
+revoke all on function public.lock_partner_chain_v1(uuid, uuid, uuid) from public, anon, authenticated;
+
 -- ── 5. The lead passes a client need to the partner, or takes it back ──────
 create or replace function public.share_request_with_partner_v1(
   p_partnership_id  uuid,
@@ -733,6 +901,11 @@ begin
     from public.agency_partnerships p
    where p.id = p_partnership_id and p.status = 'active';
   if v_lead is null or not public.owns_company(v_lead) then
+    raise exception 'partnership_not_active' using errcode = '42501';
+  end if;
+  -- The parents are held from here on, and their state is read after that.
+  perform public.lock_partner_chain_v1(p_client_share_id, p_partnership_id, null);
+  if not exists (select 1 from public.agency_partnerships p where p.id = p_partnership_id and p.status = 'active') then
     raise exception 'partnership_not_active' using errcode = '42501';
   end if;
   -- The need must be shared with THIS lead, live, by its client.
@@ -797,6 +970,13 @@ begin
   if v_lead is null or not public.owns_company(v_lead) then
     raise exception 'partner_share_not_found' using errcode = '42501';
   end if;
+  -- The pass is closed BEFORE its children: a proposal or a forward in flight either finished first
+  -- and is closed below, or waits here and then finds the pass revoked. Two unshares: one wins.
+  perform 1 from public.agency_partnerships p where p.id = v_pship for share;
+  update public.agency_partner_request_shares
+     set status = 'revoked', revoked_by = v_uid, revoked_at = now()
+   where id = p_partner_share_id and status = 'active';
+  if not found then raise exception 'partner_share_not_found' using errcode = '42501'; end if;
   update public.agency_candidate_offers
      set status = 'withdrawn', withdrawn_by = v_uid, withdrawn_at = now()
    where partner_share_id = p_partner_share_id and status = 'offered';
@@ -805,9 +985,6 @@ begin
   update public.agency_partner_candidate_proposals
      set status = 'withdrawn', decided_by = v_uid, decided_at = now(), updated_at = now()
    where partner_share_id = p_partner_share_id and status = 'proposed';
-  update public.agency_partner_request_shares
-     set status = 'revoked', revoked_by = v_uid, revoked_at = now()
-   where id = p_partner_share_id;
   -- Decision 0033 traceability (R2 P3-b): taking a need back is audited (admin-only read).
   insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
   values (v_uid, 'agency_partner_need_revoked', 'agency_partner_request_shares', p_partner_share_id,
@@ -838,6 +1015,7 @@ declare
   v_partner uuid;
   v_lead    uuid;
   v_pship   uuid;
+  v_cshare  uuid;
   v_request uuid;
   v_interest text;
   v_id      uuid;
@@ -845,6 +1023,15 @@ begin
   if v_uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
   if v_note is not null and char_length(v_note) > 500 then raise exception 'invalid_note' using errcode = '22023'; end if;
 
+  -- The parents first, in the one lock order (lock_partner_chain_v1). Only for the partner itself:
+  -- anyone else is refused below without holding anyone's rows.
+  select p.partner_company_id, p.id, ps.client_share_id into v_partner, v_pship, v_cshare
+    from public.agency_partner_request_shares ps
+    join public.agency_partnerships p on p.id = ps.partnership_id
+   where ps.id = p_partner_share_id;
+  if public.owns_company(v_partner) then
+    perform public.lock_partner_chain_v1(v_cshare, v_pship, p_partner_share_id);
+  end if;
   -- Everything must be live: the pass, the partnership, the client's share and its connection.
   select p.partner_company_id, p.lead_company_id, p.id, s.request_id
     into v_partner, v_lead, v_pship, v_request
@@ -935,6 +1122,16 @@ begin
   if v_uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
   if v_note is not null and char_length(v_note) > 500 then raise exception 'invalid_note' using errcode = '22023'; end if;
 
+  -- The parents first, in the one lock order (lock_partner_chain_v1), for the lead only. Their state
+  -- is read by the next statement, which starts after the locks are held.
+  select p.lead_company_id, p.id, ps.id, ps.client_share_id into v_lead, v_pship, v_pshare, v_share
+    from public.agency_partner_candidate_proposals pr
+    join public.agency_partner_request_shares ps on ps.id = pr.partner_share_id
+    join public.agency_partnerships p on p.id = ps.partnership_id
+   where pr.id = p_proposal_id;
+  if public.owns_company(v_lead) then
+    perform public.lock_partner_chain_v1(v_share, v_pship, v_pshare);
+  end if;
   select pr.worker_id, pr.partner_share_id, p.lead_company_id, p.partner_company_id, p.id, p.partner_share_percent,
          s.id, c.id, c.client_company_id, s.request_id
     into v_worker, v_pshare, v_lead, v_partner, v_pship, v_pct, v_share, v_conn, v_client, v_request
@@ -1111,8 +1308,9 @@ begin
       from public.agency_placement_terms t
      where t.company_id = v_term_from and t.retired_at is null;
     -- The employer must accept the term they were shown, and only that one:
-    -- a term changed since the page was read is refused, never assumed.
-    if v_term is not null and p_accepted_term_id is distinct from v_term then
+    -- a term changed since the page was read is refused, never assumed. So is
+    -- one withdrawn without a replacement: no current term answers null only.
+    if p_accepted_term_id is distinct from v_term then
       raise exception 'placement_term_not_accepted' using errcode = 'P0004';
     end if;
   end if;

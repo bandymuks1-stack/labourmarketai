@@ -6,7 +6,8 @@
     "sameAsInterface": "Taki sam jak interfejs",
     "saved": "Zapisano.",
     "error": "Nie udało się zapisać zmiany i została cofnięta. Spróbuj ponownie.",
-    "unavailable": "To ustawienie nie jest jeszcze dostępne — do tego czasu wiadomości są w języku interfejsu."
+    "unavailable": "To ustawienie nie jest jeszcze dostępne — do tego czasu wiadomości są w języku interfejsu.",
+    "readError": "Nie udało się odczytać zapisanego wyboru. Odśwież stronę, aby go zmienić."
   },
   "companyModel": {
     "today": {
@@ -2024,6 +2025,32 @@
       "invite": "Zaproś partnera"
     }
   },
+  "companyMarketForYou": {
+    "title": "Rynek dla Państwa firmy",
+    "lead": "Co LabourMarket.ai przynosi z zewnątrz: otwarte zlecenia innych organizacji, które mogą Państwo przyjąć, oraz partnerów oferujących usługi. Przy każdym jest jeden następny krok.",
+    "orders": {
+      "heading": "Zlecenia, które mogą Państwo przyjąć",
+      "unreadable": "Nie udało się teraz odczytać otwartych zleceń.",
+      "empty": "Obecnie zweryfikowane organizacje nie mają otwartych zleceń. Proszę opisać, co oferuje Państwa firma, aby zleceniodawcy mogli Państwa znaleźć.",
+      "summary": "{count, plural, one {# otwarte zlecenie, na które mogą Państwo złożyć ofertę.} few {# otwarte zlecenia, na które mogą Państwo złożyć ofertę.} many {# otwartych zleceń, na które mogą Państwo złożyć ofertę.} other {# otwartego zlecenia, na które mogą Państwo złożyć ofertę.}}",
+      "offered": "{count, plural, one {Na # złożyli już Państwo ofertę.} few {Na # złożyli już Państwo ofertę.} many {Na # złożyli już Państwo ofertę.} other {Na # złożyli już Państwo ofertę.}}",
+      "people": "{count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}",
+      "anyRole": "Praca w dowolnej roli",
+      "offer": "Zaoferuj naszą firmę",
+      "all": "Wszystkie otwarte zlecenia",
+      "publishOffer": "Opisz, co oferujemy"
+    },
+    "partners": {
+      "heading": "Partnerzy oferujący usługi",
+      "unreadable": "Nie udało się teraz odczytać ofert usług.",
+      "empty": "Żaden partner nie opublikował jeszcze usługi. W zapytaniach i usługach zobaczą Państwo, gdy to nastąpi.",
+      "summary": "{count, plural, one {# usługa oferowana przez partnera.} few {# usługi oferowane przez partnerów.} many {# usług oferowanych przez partnerów.} other {# usługi oferowanej przez partnerów.}}",
+      "remote": "Zdalnie",
+      "anyPlace": "Miejsce nie podane",
+      "request": "Zapytaj o tę usługę",
+      "all": "Wszystkie usługi i zapytania"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Państwa firma nie jest jeszcze zweryfikowana, dlatego zgłoszone tu zapytania nie są pokazywane pracownikom do czasu zakończenia weryfikacji.",
     "notVerifiedHowTo": "Dodaj numer rejestrowy i poproś o weryfikację",
@@ -2056,7 +2083,15 @@
     "supplyNote": "To osoby, o których powiedzieli Państwo rynkowi, że je Państwo MAJĄ, a nie te, których Państwo szukają. Po wysłaniu pracodawcy widzą rodzaj pracy, kraj, liczbę osób i termin, ale nie Państwa nazwę, więc nie mogą się tam z Państwem skontaktować. Aby zaproponować swoją organizację do konkretnego zapytania, proszę otworzyć tablicę zapytań.",
     "supplyBoardDoor": "Zapytania, na które mogą Państwo złożyć ofertę",
     "capacityNeeded": "Potrzeba {count}",
-    "capacityInterested": "{count} zainteresowanych"
+    "capacityInterested": "{count} zainteresowanych",
+    "progress": {
+      "label": "Postęp tego zapytania",
+      "reviewing": "W przeglądzie: {count}",
+      "awaiting": "Propozycje rezerwacji czekają na odpowiedź: {count}",
+      "agreed": "Zgoda na terminy: {count} — przypisz do projektu",
+      "declined": "Odmowy: {count} — zobacz innych kandydatów",
+      "unreadable": "Nie udało się teraz odczytać postępu przeglądu i rezerwacji Państwa zapytań."
+    }
   },
   "journey": {
     "eyebrow": "Jak to działa",
@@ -2173,7 +2208,7 @@
         "inviteLearners": "Zaproś uczestników",
         "exportReport": "Pobierz raport (CSV)",
         "exportReportHint": "Programy, grupy, liczba uczestników i aktualny popyt — a także wyniki Państwa uczestników. Liczby, których nie znamy, są zapisywane jako nieznane, nigdy jako zero.",
-        "unassignedLearners": "Przyjęci uczestnicy, którzy nie należą jeszcze do żadnej grupy: {count}. Proszę przypisać ich powyżej do grupy.",
+        "unassignedLearners": "Przyjęci uczestnicy, którzy nie należą jeszcze do żadnej grupy: {count}. Proszę przypisać ich poniżej do grupy.",
         "recognition": {
           "title": "Zapisz uznanie",
           "hint": "Decyzja niezależnego oceniającego, że wykazane kompetencje osoby spełniają formalne wymaganie. To nie jest certyfikat i nigdy nie powstaje wyłącznie z dowodów pracy.",
@@ -2183,9 +2218,9 @@
           "kindDocument": "Typ dokumentu",
           "kindSkill": "Umiejętność",
           "kindProfession": "Zawód",
-          "key": "Klucz wymagania (slug)",
+          "key": "Wymaganie",
           "country": "Kraj (2 litery)",
-          "evidence": "ID wpisów dowodowych",
+          "evidence": "Potwierdzone wpisy z praktyki",
           "evidenceHint": "Wpisy praktyki tej osoby uczącej się, które potwierdziła inna osoba. Proszę zaznaczyć te, które uzasadniają decyzję.",
           "decision": "Decyzja",
           "recognised": "Uznano",
@@ -2204,7 +2239,15 @@
           "evidenceNone": "Ta osoba nie ma jeszcze wpisu praktyki potwierdzonego przez kogoś innego. Najpierw proszę potwierdzić jej praktykę; dopiero wtedy uznanie może się na nią powołać.",
           "evidenceUnavailable": "Nie udało się teraz odczytać wpisów praktyki. Nic nie zapisano.",
           "evidenceRecorded": "Zapisano",
-          "evidenceConfirmed": "potwierdzono"
+          "evidenceConfirmed": "potwierdzono",
+          "keySearch": "Szukaj na liście",
+          "keyChoose": "Proszę wybrać wymaganie",
+          "keyNoMatch": "Nic na liście nie pasuje do tego wyszukiwania. Proszę spróbować innego słowa.",
+          "keyCatalogueUnavailable": "Nie udało się teraz wczytać listy wymagań. Proszę wpisać klucz wymagania ręcznie; nic nie zostanie zapisane przed wysłaniem.",
+          "keyManual": "Wpisz klucz ręcznie",
+          "keyUseList": "Wybierz z listy",
+          "keyManualHint": "Proszę wpisać klucz dokładnie tak, jak został zapisany, np. taki, którego nie ma na liście: małe litery, cyfry, - lub _.",
+          "keyListCapped": "Lista pokazuje tylko pierwsze {count} pozycji. Jeśli nie mogą Państwo znaleźć wymagania, proszę wpisać jego klucz ręcznie."
         },
         "requestFrom": "Prosi o dołączenie: {name}",
         "requestUnverified": "Imię wpisane przez uczącego się — niezweryfikowane.",
@@ -2219,7 +2262,7 @@
         "pending": "{count} zaproszonych, jeszcze nie zaakceptowano",
         "declined": "{count} odrzuconych lub wygasłych",
         "invite": "Zaproś uczniów",
-        "none": "Nie zaproszono jeszcze żadnych uczniów — proszę zacząć od ograniczonej listy realnych uczestników.",
+        "none": "Nie zaproszono jeszcze żadnych uczniów. Proszę zaprosić pierwszych: każdy przyjmuje zaproszenie na własnym koncie.",
         "statusAccepted": "połączony",
         "statusPending": "zaproszony",
         "statusDeclined": "odrzucony",
@@ -2285,7 +2328,7 @@
         "actions": {
           "roster": {
             "label": "Lista pracowników i zaproszenia",
-            "note": "Proszę dodać lub zaprosić własnych pracowników w sekcji zespołu poniżej."
+            "note": "Otwiera „Ludzie i zespół”: tam można dodać lub zaprosić własnych pracowników."
           },
           "offer": {
             "label": "Oferuj pracowników",
@@ -2410,11 +2453,11 @@
         "inviteDescription": "Konto nie jest tworzone automatycznie — zaproszona osoba rejestruje się lub loguje sama. Rzeczywiste wysyłanie e-maili nie jest jeszcze włączone.",
         "operations": {
           "columnHeading": "Rola i dziennik",
-          "setupNote": "Role operacyjne nie są jeszcze przypisane. Przegląd dziennika pracy zostanie włączony dopiero po bezpiecznej konfiguracji.",
+          "setupNote": "Role operacyjne nie są jeszcze przypisane. Rolę i przegląd dziennika pracy ustawiają Państwo dla każdej osoby w sekcji „Rola i dziennik”.",
           "nextActionLabels": {
             "assign_role": "Dalej: proszę przypisać rolę operacyjną (wymagana konfiguracja)",
             "await_role_enablement": "Dalej: rola zostanie włączona później",
-            "enable_review": "Dalej: przegląd zostanie włączony później (wymagana konfiguracja)",
+            "enable_review": "Dalej: włączyć przegląd dziennika pracy",
             "review_entries": "Dalej: proszę przejrzeć wpisy w dzienniku pracy",
             "link_worker": "Dalej: proszę połączyć pracownika"
           },
@@ -2494,8 +2537,8 @@
           }
         },
         "coordinationHeading": "Koordynacja ról",
-        "coordinationBody": "Obecnie każda połączona osoba jest pracownikiem. Przypisywanie ról brygadzisty, majstra czy kierownika oraz koordynacja zespołów nie są jeszcze włączone.",
-        "coordinationNextAction": "Mogą Państwo zaprosić pracowników poniżej. Przypisywanie ról zostanie dodane później.",
+        "coordinationBody": "Role brygadzisty, majstra i kierownika nie są jeszcze włączone. Zespoły tworzą Państwo na tej stronie.",
+        "coordinationNextAction": "Mogą Państwo zaprosić pracowników poniżej i przypisać każdemu rolę operacyjną.",
         "inviteEmailLabel": "Adres e-mail",
         "inviteEmailPlaceholder": "np. jan@example.com",
         "inviteNoteLabel": "Notatka dla zaproszonej osoby (opcjonalnie)",
@@ -3841,20 +3884,20 @@
     },
     "preparingReason": {
       "default": "Ta rola nie jest jeszcze dostępna.",
-      "startAvailable": "Ścieżka konfiguracji już działa: jedno pole, nazwa prawna, i Państwa konto jest utworzone. Pełna przestrzeń robocza jest jeszcze uzupełniana.",
+      "startAvailable": "Ścieżka konfiguracji już działa: jedno pole, nazwa prawna, i przestrzeń Państwa firmy jest utworzona.",
       "customerPartial": "Pełna przestrzeń kupującego nie jest jeszcze dostępna. Mogą Państwo dodać rolę kupującego i wypełnić zapytanie."
     },
     "worker": {
       "description": "Praca jako osoba: profil oparty na tekście, umiejętności i dziennik pracy. Aktywne już dziś."
     },
     "company": {
-      "description": "Państwa firma: zarządzanie zespołem, projektami i zapotrzebowaniem. Zostanie włączone później."
+      "description": "Państwa firma: zarządzanie zespołem, projektami i zapotrzebowaniem. Aktywne już dziś."
     },
     "agency": {
-      "description": "Funkcja firmy — można oferować kandydatów lub zespoły i znajdować zapytania o pracę. Zostanie włączone później."
+      "description": "Funkcja firmy — można oferować kandydatów lub zespoły i znajdować zapytania o pracę. Aktywne już dziś."
     },
     "customer": {
-      "description": "Działanie — można składać zapytania o usługi, specjalistów lub zespoły i nimi zarządzać. Zostanie włączone później."
+      "description": "Działanie — można składać zapytania o usługi, specjalistów lub zespoły i nimi zarządzać. Aktywne już dziś."
     },
     "freelancer": {
       "description": "Freelancer: usługi i historia pracy w jednym profilu. Jeszcze niedostępne."
@@ -5777,13 +5820,13 @@
   },
   "pricing": {
     "checkoutReturn": {
-      "cancelled": "Płatność została anulowana — nic nie pobrano i nic się nie zmieniło na Twoim koncie."
+      "cancelled": "Płatność została anulowana — nic nie pobrano i nic się nie zmieniło na Państwa koncie."
     },
     "eyebrow": "Cennik",
     "title": "Proste plany,",
     "titleAccent": "ustalone uczciwie.",
     "subcopyLive": "Ceny obowiązują. Aktywacja odbywa się na koncie organizacji poprzez bezpieczną płatność Stripe; na tej stronie nic nie jest pobierane.",
-    "subcopy": "Ceny nie są jeszcze ostateczne, a rozliczenie nigdy nie jest tu uruchamiane za Ciebie. Poniższe plany opisują zakres; aktywacja jest ręczna — skontaktuj się, a przed rozpoczęciem potwierdzimy z Tobą cenę i zakres.",
+    "subcopy": "Ceny nie są jeszcze ostateczne, a rozliczenie nigdy nie jest tu uruchamiane za Państwa. Poniższe plany opisują zakres; aktywacja jest ręczna — prosimy o kontakt, a przed rozpoczęciem potwierdzimy z Państwem cenę i zakres.",
     "subcopyConfirmed": "Rejestracja jest bezpłatna dla osób i dla organizacji, a publikowanie zapotrzebowania na pracowników jest bezpłatne. Oferowane są cztery plany: bezpłatny oraz płatne START, BUSINESS i PREMIUM, pokazane poniżej. Nie można ich jeszcze kupić online i na tej stronie nic nie jest pobierane.",
     "trialNote": "Pierwsza subskrypcja organizacji zaczyna się od 14-dniowego okresu próbnego. Po nim z karty pobierana jest cena miesięczna; można zrezygnować przed jego końcem.",
     "planCta": "Dołącz do listy oczekujących na ten plan",
@@ -5872,7 +5915,7 @@
       },
       {
         "q": "Jak przebiegają rozliczenia?",
-        "a": "Płatność kartą przez Stripe. Faktury, historia płatności i rezygnacja znajdują się na koncie Twojej organizacji."
+        "a": "Płatność kartą przez Stripe. Faktury, historia płatności i rezygnacja znajdują się na koncie Państwa organizacji."
       },
       {
         "q": "Czy jest limit aktywnych stanowisk?",
@@ -5887,8 +5930,8 @@
     "individual": {
       "name": "Szczególne wymagania",
       "tagline": "Dla potrzeb wykraczających poza standardowe plany",
-      "question": "Masz coś konkretnego na myśli?",
-      "body": "Skontaktuj się z nami, jeśli masz szczególne wymagania — ustalamy je wspólnie. Bez automatycznego progu, bez publikowanej ceny.",
+      "question": "Mają Państwo coś konkretnego na myśli?",
+      "body": "Prosimy o kontakt, jeśli mają Państwo szczególne wymagania — ustalamy je wspólnie. Bez automatycznego progu, bez publikowanej ceny.",
       "cta": "Skontaktuj się"
     },
     "priceFree": "0 €",
@@ -6953,7 +6996,7 @@
       "emptyTeam": "Ten projekt nie ma jeszcze zespołu — proszę rozpocząć dobór i wprowadzić pierwsze osoby na plac.",
       "emptyTeamCta": "Rozpocznij dobór",
       "positionsTitle": "Brakujące stanowiska",
-      "positionsEmpty": "Potrzeby dotyczące stanowisk nie są jeszcze dostępne. Gdy będą, zobaczą Państwo tutaj, kogo brakuje.",
+      "positionsEmpty": "Brakujące w projekcie osoby proszę opisać jako zapotrzebowanie; agencje i podwykonawcy mogą przesłać na nie oferty.",
       "openOps": "Otwórz zarządzanie projektem",
       "gallery": {
         "title": "Galeria pracy",
@@ -9158,7 +9201,8 @@
       "photos": "Zdjęcia",
       "documents": "Dokumenty",
       "reviews": "Opinie"
-    }
+    },
+    "skillsEmptyCta": "Dodaj umiejętności"
   },
   "todayScreen": {
     "eyebrow": "Dzisiaj",
@@ -9667,11 +9711,20 @@
         "automatic": "automatycznie",
         "other": "współpracownik lub administrator"
       }
+    },
+    "prepared": {
+      "title": "Gotowe do Państwa krótkiej listy",
+      "body": "{count, plural, one {# osoba najlepiej pasuje do tej potrzeby i nie podjęli Państwo jeszcze decyzji w jej sprawie.} few {# osoby najlepiej pasują do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.} many {# osób najlepiej pasuje do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.} other {# osoby najlepiej pasują do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.}} Proszę zapisać je na krótkiej liście jednym krokiem.",
+      "confirm": "{count, plural, one {Zapisz # na krótkiej liście} few {Zapisz wszystkie # na krótkiej liście} many {Zapisz wszystkie # na krótkiej liście} other {Zapisz wszystkie # na krótkiej liście}}",
+      "editable": "Każdą decyzję można zmienić na karcie kandydata poniżej.",
+      "done": "{count, plural, one {# osoba zapisana na krótkiej liście.} few {# osoby zapisane na krótkiej liście.} many {# osób zapisanych na krótkiej liście.} other {# osoby zapisane na krótkiej liście.}}",
+      "partial": "Nie wszystkie osoby zostały zapisane: w sprawie niektórych podjęto już decyzję lub przestały pasować. Lista poniżej jest aktualna.",
+      "closed": "Ta potrzeba jest zamknięta, więc nikogo nie zapisano."
     }
   },
   "planBoundary": {
     "title": "Co obejmuje każdy plan",
-    "subcopy": "Na tej stronie nic nie można kupić i nikt nie prosi o kartę. Płatne plany są pokazane, abyś wiedział, co obejmuje każdy z nich.",
+    "subcopy": "Na tej stronie nic nie można kupić i nikt nie prosi o kartę. Płatne plany są pokazane, aby wiedzieli Państwo, co obejmuje każdy z nich.",
     "note": "Plany opisują zakres, a nie aktywne rozliczenia. Na tej stronie nic nie jest naliczane.",
     "plans": {
       "free_worker": "Darmowy pracownik",
@@ -9707,7 +9760,7 @@
     "limitValue": "do {count}, gdy ruszą płatne plany",
     "freeToday": {
       "freeTitle": "Darmowe dziś",
-      "free": "Wszystko, z czego możesz dziś korzystać w produkcie, jest bezpłatne i nikt nie prosi o kartę.",
+      "free": "Wszystko, z czego mogą Państwo dziś korzystać w produkcie, jest bezpłatne i nikt nie prosi o kartę.",
       "paidTitle": "Płatny plan",
       "paid": "Nie można go jeszcze kupić.",
       "preparedTitle": "Płatne, jeszcze niedostępne do zakupu",
@@ -9894,9 +9947,9 @@
       "notRecordable": "Te daty pokrywają się z już zaakceptowaną rezerwacją, a takiego nakładania się nie można jeszcze zapisać, więc mogą Państwo odrzucić tę ofertę albo zostawić ją otwartą, aby firma mogła zmienić daty."
     },
     "proposedBy": "Proponuje: {name}",
+    "termsChanged": "Firma zmieniła warunki. Wcześniej zgodzili się Państwo na: {previous}. Proszę zdecydować ponownie co do nowych dat.",
     "ledByOther": "Agencja {agency} zaproponowała Pana/Panią innej organizacji, która prowadzi to zatrudnienie i rozmawia z firmą. Jeśli Pan/Pani się zgodzi, ta organizacja również pozna Pana/Pani imię i nazwisko.",
-    "ledByOtherUnknown": "Nie udało się sprawdzić, czy to zatrudnienie prowadzi inna organizacja. Odśwież stronę, zanim się zgodzisz.",
-    "termsChanged": "Firma zmieniła warunki. Wcześniej zgodzili się Państwo na: {previous}. Proszę zdecydować ponownie co do nowych dat."
+    "ledByOtherUnknown": "Nie udało się sprawdzić, czy to zatrudnienie prowadzi inna organizacja. Odśwież stronę, zanim się zgodzisz."
   },
   "adminReadiness": {
     "eyebrow": "GOTOWOŚĆ PŁATNOŚCI",
@@ -10143,14 +10196,14 @@
       },
       {
         "title": "Otrzymujesz ręcznie sprawdzoną krótką listę",
-        "body": "Prawdziwi kandydaci lub zespoły, sprawdzeni przez człowieka pod kątem Twojego zapytania. Jeśli nie uda nam się zebrać odpowiedniej krótkiej listy, nie ma opłaty — i nigdy nie obiecujemy, że kandydat zawsze się znajdzie."
+        "body": "Prawdziwi kandydaci lub zespoły, sprawdzeni przez człowieka pod kątem Państwa zapytania. Jeśli nie uda nam się zebrać odpowiedniej krótkiej listy, nie ma opłaty — i nigdy nie obiecujemy, że kandydat zawsze się znajdzie."
       },
       {
         "title": "Płacisz tylko za zrealizowaną usługę",
         "body": "Opłata za skuteczne zatrudnienie obowiązuje tylko wtedy, gdy została z Tobą wcześniej uzgodniona. Jej wysokość i warunki są potwierdzane na piśmie przed rozpoczęciem jakichkolwiek płatnych prac. Osobna opłata koordynacyjna obowiązuje wyłącznie wtedy, gdy koordynacja dokumentów lub wdrożenia zostanie faktycznie zrealizowana."
       }
     ],
-    "note": "Dwie rzeczy działają równolegle, a ta strona opisuje drugą z nich. Sama platforma jest automatyczna: tablica ofert pracy jest publiczna, podgląd dopasowania jest otwarty bez konta, a podane zapytanie tworzy uporządkowaną krótką listę, która wyjaśnia, dlaczego każda osoba pasuje — podanie zapytania jest bezpłatne. Powyższa płatna usługa jest usługą ludzką: operator czyta Twoje zapytanie, kontaktuje się z Tobą i ręcznie sprawdza krótką listę, zanim ktokolwiek zostanie Ci zaproponowany. Cała ekipa może już zaoferować się na Twoje zapytanie jako jedna jednostka i, gdy obie strony się porozumieją, dołączyć do Twojego projektu jako jeden zespół; automatyczna krótka lista nie proponuje jeszcze całych ekip — porządkuje osoby pojedynczo.",
+    "note": "Dwie rzeczy działają równolegle, a ta strona opisuje drugą z nich. Sama platforma jest automatyczna: tablica ofert pracy jest publiczna, podgląd dopasowania jest otwarty bez konta, a podane zapytanie tworzy uporządkowaną krótką listę, która wyjaśnia, dlaczego każda osoba pasuje — podanie zapytania jest bezpłatne. Powyższa płatna usługa jest usługą ludzką: operator czyta Państwa zapytanie, kontaktuje się z Państwem i ręcznie sprawdza krótką listę, zanim ktokolwiek zostanie Państwu zaproponowany. Cała ekipa może już zaoferować się na Państwa zapytanie jako jedna jednostka i, gdy obie strony się porozumieją, dołączyć do Państwa projektu jako jeden zespół; automatyczna krótka lista nie proponuje jeszcze całych ekip — porządkuje osoby pojedynczo.",
     "ctaLabel": "Złóż zapytanie o siłę roboczą →"
   },
   "adminLaunchReadiness": {
@@ -11685,7 +11738,17 @@
     "graceNotice": "Ostatnia płatność nie powiodła się — subskrypcja jest w okresie karencji do czasu ponowienia próby.",
     "endsOn": "Anulowano — plan pozostaje aktywny do {date} i nie zostanie odnowiony.",
     "endsAtPeriodEnd": "Anulowano — plan pozostaje aktywny do końca opłaconego okresu i nie zostanie odnowiony.",
+    "cancelOwn": {
+      "open": "Anuluj subskrypcję {plan}",
+      "confirm": "Potwierdź anulowanie",
+      "keep": "Zachowaj",
+      "working": "Anulowanie…",
+      "done": "Anulowano. Subskrypcja zakończy się z końcem opłaconego okresu.",
+      "error": "Nie udało się anulować. Proszę spróbować za kilka minut.",
+      "hint": "Subskrypcja rozpoczęta z tego konta. Działa do końca opłaconego okresu."
+    },
     "manage": {
+      "personalOpen": "Metody płatności i faktury za zakupy prywatne",
       "open": "Zarządzaj subskrypcją",
       "opening": "Otwieranie…",
       "error": "Nie udało się otworzyć portalu rozliczeniowego",
@@ -13195,6 +13258,10 @@
       "selfStart": "Utwórz własne konto",
       "renewLink": "Wyślij nowy link",
       "renewRequested": "Jeśli to zaproszenie można odnowić, nowy link został wysłany na adres, na który je wysłano.",
+      "renewSignedIn": {
+        "hint": "Naciśnij „Wyślij nowy link”, a nowe zaproszenie trafi na adres, na który wysłano to. Otwórz je po zalogowaniu, aby je przyjąć.",
+        "toNetwork": "Moje zaproszenia"
+      },
       "anonExplainer": "Proszę się zarejestrować lub zalogować, aby odpowiedzieć na to zaproszenie. Konto, profil i historia pracy pozostają Państwa: przyjęcie tworzy jedynie połączenie, nigdy zweryfikowanej umiejętności, zatrudnienia ani przydziału.",
       "register": "Zarejestruj się i kontynuuj",
       "signIn": "Mam już konto",
@@ -13367,6 +13434,9 @@
     "contactEmailLabel": "E-mail kontaktowy (opcjonalnie)",
     "noteLabel": "Uwaga (opcjonalnie)",
     "removeButton": "Usuń klienta",
+    "removeQuestion": "Usunąć {name} z listy klientów?",
+    "removeConfirm": "Tak, usuń",
+    "removeCancel": "Anuluj",
     "assignLabel": "Powiąż z klientem",
     "assignNone": "— brak klienta —",
     "assignButton": "Powiąż",
@@ -13544,7 +13614,7 @@
       "empty": "Brak wpisów o wykształceniu.",
       "notEnabled": "Chwilowo niedostępne.",
       "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
-      "invalid": "Nieprawidłowa wartość.",
+      "invalid": "Wpisz nazwę placówki (co najmniej 2 znaki). Lata muszą mieścić się między 1900 a 2100, a rok zakończenia nie może być wcześniejszy niż rok rozpoczęcia. Taki sam wpis może być już zapisany.",
       "limit": "Osiągnięto limit wpisów.",
       "selfStated": "Wprowadzone przez Państwa.",
       "institutionPlaceholder": "np. kolegium w Wilnie, centrum kształcenia technicznego",
@@ -13578,7 +13648,7 @@
       "empty": "Brak osiągnięć.",
       "notEnabled": "Chwilowo niedostępne.",
       "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
-      "invalid": "Nieprawidłowa wartość.",
+      "invalid": "Wpisz tytuł (2–160 znaków). Taki sam wpis może być już zapisany.",
       "limit": "Osiągnięto limit wpisów.",
       "selfStated": "Wprowadzone przez Państwa.",
       "declaredBadge": "Zadeklarowane",
@@ -15977,6 +16047,24 @@
       "opportunitiesCounts": "Razem {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Żadna nie jest jeszcze oceniona jako dopasowanie — strona ofert podaje przyczynę przy każdej z nich.",
       "calendarThisWeek": "Ten tydzień"
+    },
+    "leave": {
+      "intro": "Na podstawie Pana/Pani wiadomości przygotowałem wniosek urlopowy. Proszę sprawdzić go poniżej, w razie potrzeby zmienić i wysłać.",
+      "title": "Wniosek urlopowy przygotowany na podstawie wiadomości",
+      "understood": "Uzupełnione na podstawie tego, co Pan/Pani napisał(a). Nic nie zostanie wysłane bez potwierdzenia.",
+      "datesMissing": "Nie udało się odczytać dni z wiadomości. Proszę wybrać je poniżej.",
+      "days": "{count, plural, one {# dzień kalendarzowy} few {# dni kalendarzowe} many {# dni kalendarzowych} other {# dnia kalendarzowego}}",
+      "overlap": "Na niektóre z tych dni istnieje już złożony lub zatwierdzony wniosek: {dates}.",
+      "check": "Sprawdź wniosek",
+      "later": "Nie teraz",
+      "confirmTitle": "Wysłać ten wniosek?",
+      "confirmLine": "{type} od {start} do {end}",
+      "confirmNote": "Kierownik otrzyma powiadomienie i podejmie decyzję. Do tego czasu wniosek pozostaje złożony.",
+      "send": "Wyślij wniosek",
+      "change": "Zmień",
+      "sent": "Wysłano: {type}, {start} – {end}. Wniosek czeka na decyzję kierownika.",
+      "sentUnverified": "Wniosek został wysłany, ale nie udało się go jeszcze odczytać. Proszę sprawdzić na stronie urlopów.",
+      "open": "Otwórz urlopy i nieobecności"
     }
   },
   "landing": {
@@ -16997,7 +17085,7 @@
       "nav": "Źródło: NAV / Arbeidsplassen.no. Treść ogłoszenia należy do publikującego je pracodawcy; aplikowanie odbywa się przez pierwotne ogłoszenie."
     },
     "provenance": {
-      "externalPublicSource": "Opublikowane przez publiczną służbę zatrudnienia. Pokazujemy tutaj, abyś mógł je znaleźć — to nie jest ogłoszenie labourmarket.ai.",
+      "externalPublicSource": "Opublikowane przez publiczną służbę zatrudnienia. Pokazujemy je tutaj, aby mogli je Państwo znaleźć — to nie jest ogłoszenie labourmarket.ai.",
       "employerHasNotClaimed": "Ten pracodawca nie zarządza jeszcze tym ogłoszeniem na labourmarket.ai, więc aplikacja przebiega przez oryginalne ogłoszenie.",
       "employerManagesHere": "Ten pracodawca zarządza tym ogłoszeniem na labourmarket.ai."
     },
@@ -19361,7 +19449,9 @@
         "invitationAccepted": "Zaproszenie zaakceptowane. Proszę potwierdzić poniżej prośbę agencji o połączenie w imieniu swojej firmy."
       },
       "education": {
-        "title": "Nauka i programy"
+        "title": "Nauka i programy",
+        "reviewDoor": "Przegląd wpisów z praktyki",
+        "reviewHint": "Tutaj zatwierdzają Państwo wpisy z praktyki uczestników. Wpisy pojawiają się, gdy w sekcji „Ludzie” włączono przegląd dziennika dla danego uczestnika."
       },
       "history": {
         "title": "Import danych i historia",
@@ -20261,8 +20351,8 @@
       "not_an_agency_offer": "Kandydatów może wskazać tylko oferta agencji pracy.",
       "worker_declined": "Ta osoba poprosiła, by nie proponować jej do tej potrzeby.",
       "not_need_owner": "Kandydata może wybrać tylko osoba, która opublikowała tę potrzebę.",
-      "placement_term_not_accepted": "Aby przyjąć tego kandydata, najpierw zaakceptuj opłatę agencji za zatrudnienie.",
-      "agency_not_yours": "Ta firma nie jest Państwa agencją."
+      "agency_not_yours": "Ta firma nie jest Państwa agencją.",
+      "placement_term_not_accepted": "Aby przyjąć tego kandydata, najpierw zaakceptuj opłatę agencji za zatrudnienie."
     },
     "received": {
       "title": "Zespoły zaproponowane do tego zapotrzebowania",
@@ -20638,7 +20728,9 @@
     "stateRevoked": "Cofnięte przez oceniającego",
     "stateNotYetValid": "Uznano, jeszcze nieważne",
     "validFrom": "od {date}",
-    "validUntil": "do {date}"
+    "validUntil": "do {date}",
+    "seeOnCv": "Zobacz w swoim żywym CV",
+    "seeWork": "Otwarta praca: {profession}"
   },
   "recognisedBy": {
     "title": "Uznane przez instytucję",
@@ -20939,7 +21031,26 @@
     },
     "outside": {
       "title": "Państwa możliwości",
-      "barLabel": "Możliwości według dopasowania"
+      "barLabel": "Możliwości według dopasowania",
+      "namedTitle": "Otwarte dla Państwa teraz",
+      "newMark": "Nowe",
+      "matchBasis": "{matched} z {need} wymaganych umiejętności jest już w Państwa zapisie",
+      "strengthsTitle": "Państwa umiejętności, których wymagają te oferty",
+      "cvLink": "Otwórz żywe CV",
+      "unlockTitle": "Następny krok do większej liczby możliwości",
+      "unlock": "Umiejętność „{skill}” jest wymagana w {opens, plural, one {# pasującej ofercie} few {# pasujących ofertach} many {# pasujących ofertach} other {# pasujących ofertach}}, ale nie ma jej jeszcze w Państwa zapisie.",
+      "unlockAssistNote": "Jeśli wykonują już Państwo taką pracę, proszę opowiedzieć o niej asystentowi: przygotuje wpis w dzienniku, a nic nie zostanie zapisane bez Państwa potwierdzenia.",
+      "unlockLogWork": "Opowiedz asystentowi o tej pracy",
+      "unlockProfile": "Dodaj umiejętność do profilu",
+      "learnTitle": "Grupy szkoleniowe dla zawodów wykorzystujących tę umiejętność",
+      "learnBasis": "Grupy szkoleniowe przyjmujące zgłoszenia, których program przygotowuje do zawodu wykorzystującego tę umiejętność.",
+      "learnPrepares": "Przygotowuje do zawodu: {profession}",
+      "learnStarts": "start {date}",
+      "learnAsk": "Poprosić o przyjęcie",
+      "learnRequested": "Państwa zgłoszenie czeka na decyzję",
+      "learnAll": "{n, plural, one {Zobacz # grupę w profilu} few {Zobacz wszystkie # grupy w profilu} many {Zobacz wszystkie # grup w profilu} other {Zobacz wszystkie # grupy w profilu}}",
+      "learnNone": "Na platformie nie ma jeszcze otwartej grupy szkoleniowej przygotowującej do zawodu, który wykorzystuje tę umiejętność. Państwa własny zapis nadal się liczy: proszę opowiedzieć asystentowi o pracy, w której ją Państwo wykorzystują.",
+      "learnUnknown": "Nie udało się teraz odczytać grup szkoleniowych. Proszę spróbować później."
     },
     "chain": {
       "consequence": {
@@ -20971,6 +21082,30 @@
       "partial": "Część danych jest chwilowo niedostępna ({count} z 4 obszarów).",
       "totalTitle": "Nie udało się teraz wczytać Państwa danych",
       "totalBody": "Państwa wpisy są bezpieczne — to chwilowy problem. Proszę spróbować ponownie za moment."
+    },
+    "start": {
+      "title": "Proszę zacząć tutaj",
+      "pickQuestion": "Jaką pracę Państwo wykonują?",
+      "pickHelp": "Proszę wybrać swój zawód. Zobaczą Państwo otwarte oferty pracy, umiejętności, których wymagają, i gdzie jest praca.",
+      "pickField": "Zawód",
+      "pickPlaceholder": "Proszę wybrać zawód",
+      "pickSubmit": "Proszę pokazać oferty",
+      "pickError": "Nie udało się zapisać zawodu. Proszę spróbować ponownie.",
+      "openJobs": "{profession}: {n, plural, one {# otwarta oferta} few {# otwarte oferty} many {# otwartych ofert} other {# otwartej oferty}} w tej chwili",
+      "noneOpen": "Dla zawodu {profession} nie ma teraz ogłoszonych ofert.",
+      "newThisWeek": "Nowe w ostatnich 7 dniach: {n}",
+      "seeJobs": "Oferty pracy",
+      "changeTrade": "Proszę zmienić lub dodać zawód",
+      "skillsTitle": "Umiejętności, których wymagają te oferty",
+      "skillsHelp": "Proszę dotknąć umiejętności, którą Państwo mają, aby dodać ją do profilu — oferty, które jej wymagają, będą mogły do Państwa pasować.",
+      "skillAdd": "Proszę dodać {skill} do profilu",
+      "skillHeld": "w Państwa profilu",
+      "skillError": "Nie udało się dodać umiejętności. Proszę spróbować ponownie.",
+      "placesTitle": "Gdzie jest praca",
+      "placeJobs": "{n, plural, one {# oferta} few {# oferty} many {# ofert} other {# oferty}}",
+      "cities": "Miasta: {list}",
+      "source": "Policzone z publicznych ogłoszeń o pracę w LabourMarket.ai. To nie jest cały rynek pracy.",
+      "windowNote": "Umiejętności i miejsca policzono w {window} najnowszych ogłoszeniach."
     }
   },
   "homeTrace": {
@@ -21493,6 +21628,84 @@
     "termsLink": "Przeczytaj warunki",
     "business": "Jestem upoważniony(-a) do zaciągania zobowiązań w imieniu tej organizacji, która kupuje jako przedsiębiorca, nie jako konsument.",
     "required": "Aby przejść do płatności, należy zaznaczyć oba pola."
+  },
+  "cvMarketReach": {
+    "title": "Gdzie jest popyt na tę pracę",
+    "summary": "{count, plural, one {# otwarte ogłoszenie} few {# otwarte ogłoszenia} many {# otwartych ogłoszeń} other {# otwartego ogłoszenia}} dla zawodu {profession} w {countries, plural, one {# kraju} few {# krajach} many {# krajach} other {# kraju}}.",
+    "none": "Obecnie nie ma ogłoszeń dla zawodu {profession}.",
+    "derived": "Nie podano zawodu, więc użyto tego, który wynika z zapisanej pracy.",
+    "countriesTitle": "Kraje — otwórz tamtejsze oferty",
+    "ads": "{count, plural, one {# ogłoszenie} few {# ogłoszenia} many {# ogłoszeń} other {# ogłoszenia}}",
+    "scopeAll": "Policzono ze wszystkich otwartych ogłoszeń.",
+    "scopeWindow": "Kraje i umiejętności policzono z {window} najnowszych ogłoszeń.",
+    "provenTitle": "Potwierdzone umiejętności z CV, o które pytają pracodawcy",
+    "onCvTitle": "W CV, jeszcze niepotwierdzone pracą",
+    "notYetTitle": "Często wymagane, jeszcze nie w CV",
+    "askedIn": "{count, plural, one {w # ogłoszeniu} few {w # ogłoszeniach} many {w # ogłoszeniach} other {w # ogłoszenia}}",
+    "allJobs": "Wszystkie oferty: {profession}",
+    "openMap": "Otwórz mapę rynku",
+    "source": "Z publicznych ogłoszeń o pracę zaimportowanych do LabourMarket.ai. To nie cały rynek pracy."
+  },
+  "agencyBusiness": {
+    "title": "Działalność agencji",
+    "unknown": "Nie udało się tego teraz odczytać. Proszę odświeżyć stronę.",
+    "next": {
+      "title": "Następne kroki",
+      "none": "W tej chwili nic nie wymaga działania."
+    },
+    "actions": {
+      "propose": "Zaproponuj: {worker}",
+      "proposeWhy": "{worker} pasuje do potrzeby „{need}”.",
+      "proposeConfirm": "Zaproponować {worker} do potrzeby „{need}”? Klient zobaczy propozycję i zdecyduje.",
+      "proposeConfirmButton": "Potwierdź propozycję",
+      "cancel": "Anuluj",
+      "working": "Wysyłanie…",
+      "proposeDone": "Zaproponowano. Klient został powiadomiony.",
+      "proposeRefused": "Ta propozycja nie jest możliwa: potrzeba, połączenie z klientem lub osoba nie są już dostępne.",
+      "proposeRateLimited": "Zbyt wiele propozycji w krótkim czasie. Proszę spróbować później.",
+      "proposeFailed": "Nie udało się zapisać propozycji. Proszę spróbować ponownie.",
+      "followUp": "Napisz do klienta",
+      "followUpWhy": "Propozycja do potrzeby „{need}” czeka na odpowiedź klienta ponad tydzień.",
+      "inviteClient": "Zaproś klienta",
+      "inviteClientWhy": "Nowy klient to nowe potrzeby, które mogą wypełnić ludzie agencji.",
+      "addWorkers": "Dodaj pracowników",
+      "addWorkersWhy": "Proszę dodać osoby do bazy, aby móc proponować je klientom."
+    },
+    "fitReason": {
+      "profession": "wskazany zawód",
+      "available": "dostępny teraz",
+      "country": "w kraju potrzeby"
+    },
+    "needs": {
+      "title": "Potrzeby klientów do wypełnienia",
+      "none": "Obecnie żadna otwarta potrzeba klienta nie czeka na osobę.",
+      "noClients": "Żaden klient nie udostępnił jeszcze potrzeby. Na początek proszę zaprosić klienta.",
+      "didNotProceed": "Poprzedni kandydat nie rozpoczął pracy, więc potrzeba jest znowu otwarta.",
+      "fitsLabel": "Kto pasuje: {need}",
+      "noFit": "Nikt z bazy nie ma jeszcze wskazanego zawodu pasującego do tej potrzeby. Proszę otworzyć potrzebę i wybrać osobę samodzielnie.",
+      "nobodyLeft": "Wszystkie osoby z bazy zostały już zaproponowane do tej potrzeby.",
+      "open": "Otwórz potrzeby klientów",
+      "onMap": "Potrzeby klientów na mapie"
+    },
+    "pipeline": {
+      "title": "Propozycje",
+      "none": "Nikt nie został jeszcze zaproponowany.",
+      "proposed": "Zaproponowano",
+      "accepted": "Przyjęte przez klienta",
+      "assigned": "Przydzielono",
+      "declined": "Odrzucono",
+      "didNotProceed": "Nie rozpoczął",
+      "open": "Zobacz wszystkie propozycje"
+    },
+    "earnings": {
+      "title": "Przychody",
+      "none": "Dla tej organizacji nie zarejestrowano jeszcze żadnej wystawionej faktury. Rejestrowanie faktur pokaże, ile zarobiono i ile klienci jeszcze są winni.",
+      "earned": "Zapłacono:",
+      "owed": "Do zapłaty:",
+      "partlyPaid": "Faktury częściowo opłacone (pozostała kwota niezarejestrowana): {count}",
+      "source": "Na podstawie faktur zarejestrowanych w Finansach. Nic nie jest szacowane.",
+      "open": "Otwórz finanse"
+    }
   },
   "agencySuggestion": {
     "eyebrow": "Agencja rekrutacyjna",

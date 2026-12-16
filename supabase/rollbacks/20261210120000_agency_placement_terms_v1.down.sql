@@ -13,6 +13,10 @@ declare
   n_sugg  bigint;
   n_acc   bigint;
 begin
+  -- Writers wait from before the count until the drops commit: a term accepted or stated in between
+  -- would be dropped unseen.
+  lock table public.agency_candidate_offers, public.agency_placement_terms, public.platform_suggested_agencies
+    in access exclusive mode;
   select count(*) into n_terms from public.agency_placement_terms;
   select count(*) into n_sugg from public.platform_suggested_agencies;
   select count(*) into n_acc from public.agency_candidate_offers where accepted_placement_term_id is not null;

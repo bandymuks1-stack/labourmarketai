@@ -94,19 +94,30 @@ async function authed(): Promise<{ supabase: SupabaseClient; userId: string } | 
  */
 const teamOfferCounterpart = resolveTeamOfferCounterpart;
 
+const READ_PAGE = 1000;
+
 async function readRows<T>(
   rpc: string,
   args: Record<string, unknown>,
   parse: (raw: unknown) => T | null,
+  /** Read every page: the API answers at most 1000 rows at a time. */
+  whole = false,
 ): Promise<ReadResult<T>> {
   try {
     const ctx = await authed();
     if (!ctx) return { status: "unavailable" };
-    const { data, error } = await asAny(ctx.supabase).rpc(rpc, args);
-    if (error) {
-      return error.code && MISSING.has(error.code) ? { status: "needs_migration" } : { status: "unavailable" };
+    const raw: unknown[] = [];
+    for (;;) {
+      const read = asAny(ctx.supabase).rpc(rpc, args);
+      const { data, error } = await (whole ? read.range(raw.length, raw.length + READ_PAGE - 1) : read);
+      if (error) {
+        return error.code && MISSING.has(error.code) ? { status: "needs_migration" } : { status: "unavailable" };
+      }
+      const page: unknown[] = Array.isArray(data) ? data : [];
+      raw.push(...page);
+      if (!whole || page.length < READ_PAGE) break;
     }
-    const rows = (Array.isArray(data) ? data : []).flatMap((r: unknown) => {
+    const rows = raw.flatMap((r: unknown) => {
       const p = parse(r);
       return p ? [p] : [];
     });
@@ -120,8 +131,13 @@ async function readRows<T>(
 /** Open demand the manager of `teamId` may offer against (worker-board whitelist).
  *  v2 (20261122170000) = the same rows with duration, language, skills and
  *  tools, and no client column. Until it is applied, v1 answers; the model
- *  never reads v1's company_name, so the client is not shown either way. */
+ *  never reads v1's company_name, so the client is not shown either way.
+ *  v3 (20261209150000) = v2 + the need's kind (opportunity_type,
+ *  target_supply, engagement_form; closed vocabularies). Until it is
+ *  applied, v2 answers and the kind reads as unknown. */
 export async function listOfferableDemand(teamId: string): Promise<ReadResult<OfferableDemand>> {
+  const v3 = await readRows("list_open_needs_for_offer_v3", { p_team_org_id: teamId }, parseOfferableDemand);
+  if (v3.status !== "needs_migration") return v3;
   const v2 = await readRows("list_open_needs_for_offer_v2", { p_team_org_id: teamId }, parseOfferableDemand);
   if (v2.status !== "needs_migration") return v2;
   return readRows("list_open_demand_for_team_offer_v1", { p_team_org_id: teamId }, parseOfferableDemand);
@@ -473,7 +489,7 @@ export function listMyOfferCandidacies(): Promise<ReadResult<MyOfferCandidacy>> 
 
 /** The worker: their agencies and whether each may propose them (OI-198). */
 export function listMyAgencyProposalChoices(): Promise<ReadResult<MyAgencyProposalChoice>> {
-  return readRows("list_my_agency_proposal_choices_v1", {}, parseMyAgencyProposalChoice);
+  return readRows("list_my_agency_proposal_choices_v1", {}, parseMyAgencyProposalChoice, true);
 }
 
 /** The worker forbids one agency to propose them, or allows it again. */

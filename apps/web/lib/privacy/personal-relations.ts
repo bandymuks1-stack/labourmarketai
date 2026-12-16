@@ -248,7 +248,15 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   // arrived and what they said about it; it names the inviter only by id.
   { table: "invitation_acceptances", key: "profile_id" },
   { table: "matches", key: "worker_id" },
-  { table: "agency_candidate_offers", key: "worker_id" },
+  // An agency's offer of THIS person to its client. The table never admitted
+  // the person, so the bundle said "nothing found"; their own function answers.
+  {
+    table: "agency_candidate_offers",
+    key: "worker_id",
+    rpc: "list_my_agency_offers_v1",
+    rlsNote:
+      "Each time an agency offered you to its client: your agency, the role, the status and the dates. The client company and the notes between the companies are not given here. Until the read function is applied in production this relation is listed as unavailable.",
+  },
   // A partner agency's proposal of THIS person to a lead agency, before any
   // client saw it (20261210121000, owner decision 2026-11-20). Theirs: which
   // agency proposed them and what became of it. Read through the person's own
@@ -657,6 +665,11 @@ export type WithheldRelation = {
  * still withheld, because handing it over would hand over someone else too.
  */
 export const WITHHELD_RELATIONS: readonly WithheldRelation[] = [
+  {
+    table: "billing_sale_records",
+    reason:
+      "the seller's VAT record of each payment you made (billing country, card country, amounts, VAT treatment and the VAT-number check), kept 10 years for accounting (20261209210000) — held server-side with no read path for your own session; your payments and invoices are shown to you on the billing page, and the record is available on request through the data-protection channel",
+  },
   {
     table: "organization_history_read_grants_v1",
     reason:

@@ -142,6 +142,34 @@ describe("agency partnerships — the database keeps every rule", () => {
     );
   });
 
+  it("one lock order: who adds below a parent holds it first, who closes it closes it before its children", () => {
+    const lock = fn("lock_partner_chain_v1");
+    const at = ["agency_client_connections c", "agency_client_request_shares s where", "agency_partnerships p", "agency_partner_request_shares ps"].map((s) => lock.indexOf(s));
+    expect(at.every((n) => n > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(sql).toMatch(/revoke all on function public\.lock_partner_chain_v1\(uuid, uuid, uuid\) from public, anon, authenticated/);
+    for (const name of ["share_request_with_partner_v1", "propose_partner_candidate_v1", "forward_partner_candidate_v1"]) {
+      const body = fn(name);
+      const held = body.indexOf("perform public.lock_partner_chain_v1(");
+      expect(held, name).toBeGreaterThan(0);
+      // The state that decides is read after the locks, never before only.
+      expect(body.indexOf("status = 'active'", held), name).toBeGreaterThan(held);
+    }
+    const un = fn("unshare_request_with_partner_v1");
+    expect(un.indexOf("update public.agency_partner_request_shares")).toBeLessThan(un.indexOf("update public.agency_candidate_offers"));
+  });
+
+  it("the offer row does not say who the worker is; the term compares null-safe", () => {
+    const grant = sql.slice(sql.indexOf("grant select (id, connection_id"), sql.indexOf("on public.agency_candidate_offers to authenticated"));
+    expect(grant).not.toMatch(/worker_id|created_by|withdrawn_by|partner_share/);
+    for (const text of [sql, read(MIG_TERMS)]) {
+      expect(text).toMatch(/if p_accepted_term_id is distinct from v_term then/);
+      expect(text).not.toMatch(/v_term is not null and p_accepted_term_id/);
+    }
+    expect(fn("agency_offers_of_workers_v1")).toMatch(/owns_company\(o\.agency_company_id\) and not public\.offer_identity_withheld_v1\(o\.id\)/);
+    expect(fn("list_my_agency_offers_v1")).toMatch(/w\.profile_id = \(select auth\.uid\(\)\)/);
+  });
+
   it("every function taken over from main is replaced only at its reviewed revision", () => {
     expect(read(MIG_TERMS)).toMatch(/md5\(pg_get_functiondef\('public\.select_offer_candidate_v1\(uuid,text\)'/);
     expect(sql).toMatch(/md5\(pg_get_functiondef\('public\.list_agency_offer_progress_v1\(\)'/);
@@ -398,5 +426,16 @@ describe("agency partnerships — copy in every catalog", () => {
 
   it("the invitation is 'created', never 'sent': no e-mail is wired", () => {
     expect((ns("en").invite as Record<string, string>).sent).toMatch(/^Invitation created\./);
+  });
+});
+
+describe("CI runs the placement-terms walk", () => {
+  it("from the agency spec the workflow already lists, with every step registered", () => {
+    expect(read(".github/workflows/signup-isolated.yml")).toContain("tests/e2e/agency-roles-isolated.spec.ts");
+    expect(read("apps/web/tests/e2e/agency-roles-isolated.spec.ts")).toMatch(/^agencyPlacementTermsJourney\(\);$/m);
+    const walk = read("apps/web/tests/e2e/agency-placement-terms-journey.ts");
+    for (const step of ["P-1", "P-2", "P-3", "P-4", "P-5", "P-5b", "P-6", "P-7", "P-8"]) {
+      expect(walk, step).toContain(`test("${step}. `);
+    }
   });
 });

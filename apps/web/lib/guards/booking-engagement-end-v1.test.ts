@@ -1887,14 +1887,20 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261204130000_invitation_registered_in_time_v1.sql",
       // 2026-12-08 signup_completed once per account (#4001). RED draft, needs-human-gate, NOT applied; owner approves and applies.
       "20261208190000_signup_completed_once_per_account.sql",
+      // 2026-12-08 FN-1.12 D1 (stable Google facts for revival). RED draft, needs-human-gate, NOT applied.
+      "20261209060000_invitation_revival_stable_identity_v1.sql",
       // 2026-12-09 Paid Services Terms acceptance + business buyer (OI-188). RED draft, needs-human-gate, NOT applied; owner approves and applies.
       "20261209080000_billing_paid_terms_acceptances_v1.sql",
       // 2026-12-09 BUSINESS / PREMIUM plan rows (OI-189). RED draft, needs-human-gate, NOT applied; owner approves and applies.
       "20261209090000_plans_business_premium_v1.sql",
       // 2026-12-09 OI-194: subcontracting needs stored as supply reclassified as demand. RED; APPLIED 2026-12-09 on the owner's order (ledger version 20261209083254).
       "20261209120000_reclassify_subcontract_needs_v1.sql",
+      // 2026-12-09 OI-195 F4+F8: open-needs board v3 (need kind) + synthetic offerer refusal. RED draft, needs-human-gate, NOT applied.
+      "20261209150000_needs_board_type_synthetic_offer_guard_v1.sql",
       // Lane H #3311: the former-worker history claim (RED draft, needs-human-gate, NOT applied).
       "20261209200000_roster_history_claim_v1.sql",
+      // 2026-12-09 billing subject customers + one-time purchases + sale records (OI-197 steps 7-8, SELLER_AND_VAT). RED draft, needs-human-gate, NOT applied; owner approves and applies.
+      "20261209210000_billing_subject_customers_one_time_v1.sql",
       // Lane H #3651: company offer to work + agency named candidates (RED draft, needs-human-gate, NOT applied).
       "20261209230000_company_offer_to_work_v1.sql",
       "20261209233000_agency_open_need_candidates_v1.sql",
@@ -1910,6 +1916,8 @@ describe("the migration set is exactly what this slice declared", () => {
       // 2026-11-18 Lane H (register 4.30): agency-to-agency partnerships and commissions. RED draft #3353,
       // the marker is the human-gate acknowledgement, NOT applied.
       "20261210121000_agency_partnerships_commissions_v1.sql",
+      // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). RED draft, needs-human-gate, NOT applied.
+      "20261214120000_billing_payment_atomicity_v1.sql",
     ]);
   });
 

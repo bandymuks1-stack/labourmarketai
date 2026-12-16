@@ -70,6 +70,10 @@ function installFakeAdmin(handler: Handler): Call[] {
             return builder;
           },
           order: () => builder,
+          or(expr: string) {
+            call.filters.push(["or", expr]);
+            return builder;
+          },
           limit: (count: number) => {
             call.filters.push(["limit", count]);
             return builder;
@@ -229,6 +233,25 @@ describe("upsertSubscription — (owner, plan, provider) collision fallback", ()
     // owner/plan/provider are the row's identity — never rewritten.
     expect(patch.owner_id).toBeUndefined();
     expect(patch.plan_key).toBeUndefined();
+  });
+
+  it("23505: the colliding-row lookup applies the unique index's predicate IN THE QUERY, before its limit", async () => {
+    // Review of #4053: ended one-time rows are outside the personal index; a
+    // JS filter after the limit could let 20 of them hide the colliding row.
+    const calls = installFakeAdmin((call) => {
+      if (call.op === "upsert") return { error: { code: "23505" } };
+      if (isHeldRowSelect(call)) return { data: [{ id: "row-live", provider_subscription_id: "sub_old", status: "cancelled" }] };
+      return {};
+    });
+    expect(await upsertSubscription(SUB)).toBe("ok");
+    const held = calls.find(isHeldRowSelect)!;
+    const or = held.filters.findIndex(([c]) => c === "or");
+    const limit = held.filters.findIndex(([c]) => c === "limit");
+    expect(held.filters[or]).toEqual(["or", "kind.neq.one_time,status.not.in.(cancelled,expired)"]);
+    expect(or).toBeGreaterThanOrEqual(0);
+    expect(limit).toBeGreaterThan(or);
+    // Only the colliding row is updated, never an ended one-time row of the plan.
+    expect(calls.find((c) => c.op === "update")!.filters).toContainEqual(["id", "row-live"]);
   });
 
   it("23505 when a paid one-time pass replaces an older row → the known payment outcome replaces the old one", async () => {

@@ -5,18 +5,20 @@ import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { resolveEmployerCompanyCore } from "@/lib/company/employer-company-context";
 import { hasOrganizationCapability } from "@/lib/company/role-capabilities";
 import type { DomainCaller } from "@/lib/domain/caller";
-import type { CustomerLookup } from "@/lib/billing/customer-store";
+import { findBillingCustomer, type CustomerLookup } from "@/lib/billing/customer-store";
 
 /**
  * WHOSE customer the portal may open.
  *
  * The plan belongs to the ORGANIZATION, so any of its billing managers must
  * reach its subscription (cancel, card, invoices), whoever paid; a former
- * member who does not pay must not. The Stripe customer is still keyed by the PAYER, so one
- * customer may carry several organizations' subscriptions: it is opened only
- * when EVERY stored subscription on it is one the caller may manage, or when
- * the caller is the PAYER of every one of them: whoever pays can always
- * cancel what they pay for, also after losing a role.
+ * member who does not pay must not. A new plan sits on the organization's OWN
+ * Stripe customer; an older one sits on its PAYER's, which may carry several
+ * organizations' subscriptions. A customer is opened only when EVERY stored
+ * subscription on it is one the caller may manage, or when it is the caller's
+ * OWN customer and they pay every one of them. Whoever started a subscription
+ * on an organization's customer and has left may only cancel it
+ * (own-subscription-cancel.ts).
  *
  * Every id is server-resolved; nothing here comes from a request. Read-only,
  * and an unreadable answer is never a permission.
@@ -63,6 +65,8 @@ export async function portalCustomerAccess(input: {
   caller: DomainCaller;
   customerId: string;
   testMode: boolean;
+  /** Strictly personal add-on customer, already resolved by profile and mode. */
+  profileOnly?: boolean;
 }): Promise<PortalCustomerAccess> {
   try {
     const { data, error } = await admin()
@@ -76,7 +80,20 @@ export async function portalCustomerAccess(input: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rows = (data ?? []) as any[];
     if (rows.length > 200) return "error";
-    if (rows.length > 0 && rows.every((r) => r.owner_id === input.caller.userId)) return "allowed";
+    if (input.profileOnly) {
+      // No legacy payer exception or manager permissions on a personal portal.
+      // One-time purchases and subscriptions both live in this same ledger.
+      return CUSTOMER_ID.test(input.customerId) && rows.length > 0 && rows.every((r) =>
+        r.owner_id === input.caller.userId && r.organization_id === null && r.origin_organization_id === null
+      ) ? "allowed" : "refused";
+    }
+    if (rows.length > 0 && rows.every((r) => r.owner_id === input.caller.userId)) {
+      // The caller's OWN customer only: an organization's customer also shows
+      // its cards, billing data and everybody's invoices, and `owner_id` says
+      // who once started the checkout, not who may see that.
+      const own = await findBillingCustomer(input.caller.userId);
+      if (own.status === "found" && own.customerId === input.customerId) return "allowed";
+    }
     const organizations = new Set<string>();
     for (const r of rows) {
       const org = r.organization_id ?? r.origin_organization_id;

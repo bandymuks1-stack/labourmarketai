@@ -8,6 +8,7 @@ import {
   type SubscriptionUpsert,
 } from "@/lib/billing/webhook-core";
 import type { BillingScope } from "@/lib/billing/checkout-operations-core";
+import { isOneTimePurchaseId } from "@/lib/billing/purchase-kind-core";
 
 /**
  * Subscription store (Stripe sprint PR4) — the SERVER-only write path for the
@@ -34,6 +35,9 @@ import type { BillingScope } from "@/lib/billing/checkout-operations-core";
 const RELATION_ABSENT = "42P01";
 const UNIQUE_VIOLATION = "23505";
 const UNDEFINED_COLUMN = "42703";
+/** Postgres: function absent; PostgREST: function not in its schema cache. */
+const UNDEFINED_FUNCTION = "42883";
+const FUNCTION_NOT_IN_SCHEMA_CACHE = "PGRST202";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function admin(): any {
@@ -211,6 +215,16 @@ function safetyColumnsFor(u: SubscriptionUpsert): Record<string, unknown> {
   return cols;
 }
 
+/** The one-time columns a write carries (empty for every recurring row). */
+function oneTimeColumnsFor(u: SubscriptionUpsert): Record<string, unknown> {
+  if (u.kind !== "one_time") return {};
+  return {
+    kind: "one_time",
+    provider_checkout_session_id: u.providerCheckoutSessionId ?? null,
+    provider_payment_intent_id: u.providerPaymentIntentId ?? null,
+  };
+}
+
 interface ExistingRow {
   id: string;
   owner_id: string | null;
@@ -321,6 +335,12 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
   // Only when the caller KNOWS the outcome (a paid one-time session); every
   // subscription keeps receiving it from its invoice events, as before.
   if (u.lastPaymentStatus) row.last_payment_status = u.lastPaymentStatus;
+  // OI-197 step 8: a one-time purchase carries its kind and ids. Without the
+  // columns (20261209210000 unapplied, 42703) it is never stored as a
+  // recurring row: the write below ends in needs-migration and the event
+  // stays open for a redelivery after the apply.
+  const oneTime = oneTimeColumnsFor(u);
+  Object.assign(row, oneTime);
   const safety = safetyAvailable ? safetyColumnsFor(u) : {};
   const hasSafety = Object.keys(safety).length > 0;
 
@@ -372,16 +392,33 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     heldQuery = u.organizationId
       ? heldQuery.eq("organization_id", u.organizationId)
       : heldQuery.eq("owner_id", ownerId).is("origin_organization_id", null);
-    let { data: held, error: heldErr } = await heldQuery.maybeSingle();
+    // Review of #4053 (20261214120000): for a PERSON, an ENDED one-time row is
+    // outside the personal unique index (a new purchase gets its own row), so
+    // it is never the row this conflict is about and is never superseded. The
+    // index's own predicate is applied IN THE DATABASE, before the limit: any
+    // number of old ended rows can never hide the one row that collides. An
+    // ORGANIZATION keeps its index exactly (20260806220000): every row of the
+    // organization + plan collides, an ended one-time pass included, and is
+    // superseded / re-keyed by id as before.
+    const personalScope = !u.organizationId;
+    if (personalScope) heldQuery = heldQuery.or("kind.neq.one_time,status.not.in.(cancelled,expired)");
+    let { data: heldRows, error: heldErr } = await heldQuery.limit(20);
     if (heldErr?.code === UNDEFINED_COLUMN) {
-      ({ data: held, error: heldErr } = await sb
+      ({ data: heldRows, error: heldErr } = await sb
         .from("billing_subscriptions")
         .select("id, owner_id, provider_subscription_id, status, test_mode")
         .eq("provider", "stripe")
         .eq("owner_id", ownerId)
         .eq("plan_key", planKey)
-        .maybeSingle());
+        .limit(20));
     }
+    const heldList = (Array.isArray(heldRows) ? heldRows : heldRows ? [heldRows] : []) as Array<Record<string, unknown>>;
+    const colliding = personalScope
+      ? heldList.filter(
+          (r) => !(isOneTimePurchaseId(r.provider_subscription_id) && (r.status === "cancelled" || r.status === "expired")),
+        )
+      : heldList;
+    const held = colliding.length === 1 ? colliding[0] : null;
     if (heldErr || !held) return "error";
     const heldSubId =
       typeof held.provider_subscription_id === "string"
@@ -449,6 +486,19 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     // The superseded row's old outcome (possibly "failed") must not survive a
     // paid one-time session: no later invoice event would correct it.
     if (u.lastPaymentStatus) patch.last_payment_status = u.lastPaymentStatus;
+    // OI-197 step 8: a new one-time purchase brings its kind and ids; a
+    // subscription superseding an ended ONE-TIME row turns it back into a
+    // recurring row (its old session / payment ids no longer describe it).
+    // Superseding any other row patches exactly what it did before.
+    if (u.kind === "one_time") {
+      Object.assign(patch, oneTime);
+    } else if (isOneTimePurchaseId(heldSubId)) {
+      Object.assign(patch, {
+        kind: "recurring",
+        provider_checkout_session_id: null,
+        provider_payment_intent_id: null,
+      });
+    }
     const scoped = (p: Record<string, unknown>) => {
       let q = sb
         .from("billing_subscriptions")
@@ -456,6 +506,9 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
         .eq("provider", "stripe")
         .eq("owner_id", ownerId)
         .eq("plan_key", planKey);
+      // Only the colliding row: an ended one-time row of the same plan (its
+      // own history, 20261214120000) is never overwritten.
+      if (heldRowId) q = q.eq("id", heldRowId);
       q = u.organizationId
         ? q.eq("organization_id", u.organizationId)
         : q.is("origin_organization_id", null);
@@ -469,16 +522,63 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
       ({ error: updErr } = await scoped(patch));
     }
     if (updErr?.code === UNDEFINED_COLUMN) {
-      ({ error: updErr } = await sb
+      let legacy = sb
         .from("billing_subscriptions")
         .update(patch)
         .eq("provider", "stripe")
         .eq("owner_id", ownerId)
-        .eq("plan_key", planKey));
+        .eq("plan_key", planKey);
+      if (heldRowId) legacy = legacy.eq("id", heldRowId);
+      ({ error: updErr } = await legacy);
     }
     if (!updErr) return "ok";
     if (updErr.code === RELATION_ABSENT) return "needs-migration";
     return "error";
+  }
+  return "error";
+}
+
+/**
+ * OI-197 step 9 (+ review of #4053) — the DURABLE refund state of one Stripe
+ * PaymentIntent. Every charge.refunded that names a payment intent is recorded
+ * (full or partial) in ONE database transaction
+ * (record_payment_refund_v1, 20261214120000), which also ends a PERSON's
+ * one-time row paid by that payment intent when the refund is FULL. A refund
+ * that arrives BEFORE the purchase row exists is kept, not dropped: the trigger
+ * billing_one_time_refund_guard_v1 writes that row `cancelled` when it arrives.
+ * Monotonic (a replay or a late older event never lowers it), so it is
+ * idempotent. A refund of a SUBSCRIPTION invoice is recorded and ends nothing:
+ * only one-time rows carry a payment intent.
+ *
+ * Until 20261214120000 is applied the function is absent: "needs-migration",
+ * which the route answers with a RETRYABLE status (Stripe redelivers until
+ * the apply), never a silent "ok" — a refund is never forgotten. TEST and LIVE
+ * refunds are kept apart by test_mode in the key, the lock and the revocation.
+ */
+export async function recordPaymentRefund(input: {
+  paymentIntentId: string;
+  amountRefundedCents: number;
+  fullyRefunded: boolean;
+  currency: string | null;
+  testMode: boolean;
+  event: { id: string; created?: number | null };
+}): Promise<StoreResult> {
+  const { error } = await admin().rpc("record_payment_refund_v1", {
+    p_payment_intent_id: input.paymentIntentId,
+    p_amount_refunded_cents: Math.max(0, Math.trunc(input.amountRefundedCents)),
+    p_fully_refunded: input.fullyRefunded,
+    p_currency: input.currency,
+    p_test_mode: input.testMode,
+    p_event_id: input.event.id,
+    p_event_created_at: isoFromUnixSeconds(input.event.created ?? null),
+  });
+  if (!error) return "ok";
+  if (
+    error.code === UNDEFINED_FUNCTION ||
+    error.code === FUNCTION_NOT_IN_SCHEMA_CACHE ||
+    error.code === RELATION_ABSENT
+  ) {
+    return "needs-migration";
   }
   return "error";
 }

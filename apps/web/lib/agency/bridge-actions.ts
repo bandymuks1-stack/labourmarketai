@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { agencyBoardBurstLimited } from "@/lib/agency/board-abuse-guard";
 import { decideAgencyOffer } from "@/lib/agency/board-abuse-limits";
-import { readWithheldOffers, withheldCounts } from "./withheld-offers";
+import { readOffersOfWorkers, readWithheldOffers, withheldCounts } from "./withheld-offers";
 import { proposalLimitOf, type ProposalLimit } from "@/lib/booking/proposal-limit";
 import { resolveCountryCode } from "@/lib/location/country-model";
 import { notifyBooking } from "@/lib/booking/booking-notify";
@@ -369,24 +369,26 @@ export async function submitOfferAction(
     }
   })();
   const agencyCompanyId = board?.agencyCompanyId;
-  const [onNeed, today] = agencyCompanyId
+  const [onNeed, today, ofWorker] = agencyCompanyId
     ? await Promise.all([
         rpc(supabase)
           .from("agency_candidate_offers")
           .select("id", { count: "exact", head: true })
           .eq("request_share_id", shareId)
-          .eq("status", "offered")
-          .neq("worker_id", workerId),
+          .eq("status", "offered"),
         rpc(supabase)
           .from("agency_candidate_offers")
           .select("id", { count: "exact", head: true })
           .eq("agency_company_id", agencyCompanyId)
           .gte("created_at", since),
-      ]).catch(() => [null, null] as const)
-    : ([null, null] as const);
+        readOffersOfWorkers(rpc(supabase), [workerId]),
+      ]).catch(() => [null, null, null] as const)
+    : ([null, null, null] as const);
+  // Offering the same worker again is not one more candidate on the need.
+  const already = ofWorker?.filter((o) => o.requestShareId === shareId && o.status === "offered").length ?? 0;
   const cap = decideAgencyOffer({
     burstLimited: await agencyBoardBurstLimited("offer", user.id),
-    openOnNeed: onNeed && !onNeed.error && typeof onNeed.count === "number" ? onNeed.count + (board?.hidden.openOnNeed ?? 0) : null,
+    openOnNeed: ofWorker && onNeed && !onNeed.error && typeof onNeed.count === "number" ? onNeed.count - already + (board?.hidden.openOnNeed ?? 0) : null,
     last24h: today && !today.error && typeof today.count === "number" ? today.count + (board?.hidden.last24h ?? 0) : null,
   });
   if (!cap.allowed) return { status: "rate-limited" };
@@ -513,7 +515,7 @@ export async function respondCandidateOfferAction(
   }
   emitFirstRealAction("company", "offer_" + decision, "agency_candidate_offer");
   if (auth.user) {
-    await emitCandidateOfferAnsweredNotification({ offerId, actorProfileId: auth.user.id, decision });
+    await emitCandidateOfferAnsweredNotification({ offerId, actorProfileId: auth.user.id, decision, session: supabase });
   }
   revalidatePath("/[locale]/dashboard/company/scouting", "page");
   revalidatePath("/[locale]/dashboard/company", "page");

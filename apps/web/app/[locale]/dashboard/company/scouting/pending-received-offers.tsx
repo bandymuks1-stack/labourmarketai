@@ -77,11 +77,11 @@ export async function PendingReceivedOffers({ kind }: { kind: "teams" | "candida
           </h2>
           <ul className="flex flex-col gap-3">
             {offers.map((offer) => (
-              <li key={offer.offerId} data-testid={`scout-offered-${offer.workerId}`} data-offer-id={offer.offerId}>
+              <li key={offer.offerId} data-testid={`scout-offered-${offer.offerId}`} data-offer-id={offer.offerId}>
                 <Card compact className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full border border-brand-blue/40 bg-brand-blue/10 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-brand-blue">
-                      {anonymizedToken(anonymizedWorkerLabel(offer.workerId))}
+                      {anonymizedToken(anonymizedWorkerLabel(offer.workerId ?? offer.offerId))}
                     </span>
                     <span className="text-xs text-text-muted">{tOffered("via")}: {offer.agencyName}</span>
                     {offer.note ? <p className="w-full break-words text-xs text-text-secondary">{offer.note}</p> : null}

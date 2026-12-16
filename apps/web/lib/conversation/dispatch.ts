@@ -4,6 +4,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { createClient } from "@/lib/supabase/server";
+import { readOffersOfWorkers } from "@/lib/agency/withheld-offers";
 import { readActiveProfileRoles } from "@/lib/auth/profile-roles";
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import { env } from "@/lib/env";
@@ -393,16 +394,10 @@ async function stateFingerprint(
     /** Same rule for an agency's offer: after the client decided within the
      *  TTL, a replay opened a NEW offer. Bound to the newest offer of this
      *  (share, worker). */
-    const { data, error } = await untyped(supabase)
-      .from("agency_candidate_offers")
-      .select("id, status")
-      .eq("request_share_id", String(input.shareId))
-      .eq("worker_id", String(input.workerId))
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (error) return "offer-pair:unreadable";
-    const rows = (data ?? []) as { id: string; status: string }[];
-    return rows.length === 0 ? "offer-pair:none" : `offer-pair:${rows[0].id}:${rows[0].status}`;
+    const offers = await readOffersOfWorkers(untyped(supabase), [String(input.workerId)]);
+    if (!offers) return "offer-pair:unreadable";
+    const newest = offers.find((o) => o.requestShareId === String(input.shareId));
+    return newest ? `offer-pair:${newest.offerId}:${newest.status}` : "offer-pair:none";
   }
   if (actionId === "company.confirm-work") {
     /** ONE CONFIRMATION ROW PER CONFIRMATION. The append-only

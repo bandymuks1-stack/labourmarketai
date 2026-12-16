@@ -287,8 +287,9 @@ begin
       from public.agency_placement_terms t
      where t.company_id = v_offer.agency_company_id and t.retired_at is null;
     -- The employer must accept the term they were shown, and only that one:
-    -- a term changed since the page was read is refused, never assumed.
-    if v_term is not null and p_accepted_term_id is distinct from v_term then
+    -- a term changed since the page was read is refused, never assumed. So is
+    -- one withdrawn without a replacement: no current term answers null only.
+    if p_accepted_term_id is distinct from v_term then
       raise exception 'placement_term_not_accepted' using errcode = 'P0004';
     end if;
   end if;

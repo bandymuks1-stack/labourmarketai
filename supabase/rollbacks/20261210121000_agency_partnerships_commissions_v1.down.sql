@@ -14,6 +14,11 @@ declare
   n_offers bigint;
   n_props  bigint;
 begin
+  -- Writers wait from before the count until the drops commit: a row written in between would be
+  -- dropped unseen.
+  lock table public.agency_partnerships, public.agency_partner_request_shares,
+             public.agency_partner_candidate_proposals, public.agency_candidate_offers
+    in access exclusive mode;
   select count(*) into n_props from public.agency_partner_candidate_proposals;
   select count(*) into n_part from public.agency_partnerships;
   select count(*) into n_pass from public.agency_partner_request_shares;
@@ -67,8 +72,9 @@ begin
       from public.agency_placement_terms t
      where t.company_id = v_offer.agency_company_id and t.retired_at is null;
     -- The employer must accept the term they were shown, and only that one:
-    -- a term changed since the page was read is refused, never assumed.
-    if v_term is not null and p_accepted_term_id is distinct from v_term then
+    -- a term changed since the page was read is refused, never assumed. So is
+    -- one withdrawn without a replacement: no current term answers null only.
+    if p_accepted_term_id is distinct from v_term then
       raise exception 'placement_term_not_accepted' using errcode = 'P0004';
     end if;
   end if;
@@ -107,7 +113,78 @@ create policy agency_placement_terms_select on public.agency_placement_terms
     or public.is_admin()
   );
 
+-- The client's two candidate lists, verbatim as main has them.
+create or replace function public.list_agency_offered_candidates_for_request_v1(p_request_id uuid)
+returns table (
+  offer_id     uuid,
+  worker_id    uuid,
+  agency_name  text,
+  note         text,
+  created_at   timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select o.id, o.worker_id, coalesce(ac.display_name, ac.legal_name), o.note, o.created_at
+    from public.agency_candidate_offers o
+    join public.companies ac on ac.id = o.agency_company_id
+    join public.agency_client_request_shares s on s.id = o.request_share_id
+    join public.agency_client_connections c on c.id = o.connection_id
+   where o.request_id = p_request_id
+     and o.status = 'offered'
+     and c.status = 'active'
+     and s.status = 'active'
+     and exists (select 1 from public.customer_requests r
+                  where r.id = o.request_id and r.profile_id = auth.uid())  -- caller owns the demand
+   order by o.created_at desc
+   limit 100;
+$$;
+
+create or replace function public.list_agency_offered_candidates_for_request_v2(p_request_id uuid)
+returns table (
+  offer_id     uuid,
+  worker_id    uuid,
+  agency_name  text,
+  note         text,
+  offer_status text,
+  booking_id   uuid,
+  decided_at   timestamptz,
+  created_at   timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select o.id, o.worker_id, coalesce(ac.display_name, ac.legal_name), o.note,
+         o.status, o.booking_id, o.decided_at, o.created_at
+    from public.agency_candidate_offers o
+    join public.companies ac on ac.id = o.agency_company_id
+    join public.agency_client_request_shares s on s.id = o.request_share_id
+    join public.agency_client_connections c on c.id = o.connection_id
+   where o.request_id = p_request_id
+     and o.status <> 'withdrawn'
+     and c.status = 'active'
+     and s.status = 'active'
+     and exists (select 1 from public.customer_requests r
+                  where r.id = o.request_id and r.profile_id = auth.uid())  -- caller owns the demand
+   order by (o.status = 'offered') desc, o.created_at desc
+   limit 100;
+$$;
+revoke all on function public.list_agency_offered_candidates_for_request_v1(uuid) from public;
+revoke all on function public.list_agency_offered_candidates_for_request_v1(uuid) from anon;
+grant execute on function public.list_agency_offered_candidates_for_request_v1(uuid) to authenticated;
+revoke all on function public.list_agency_offered_candidates_for_request_v2(uuid) from public;
+revoke all on function public.list_agency_offered_candidates_for_request_v2(uuid) from anon;
+grant execute on function public.list_agency_offered_candidates_for_request_v2(uuid) to authenticated;
+revoke select (id, created_by, decided_by, decided_at) on public.agency_candidate_offers from service_role;
+
 drop function if exists public.placement_term_accepted_for_caller_v1(uuid);
+drop function if exists public.agency_offers_of_workers_v1(uuid[]);
+drop function if exists public.list_my_agency_offers_v1();
+drop function if exists public.lock_partner_chain_v1(uuid, uuid, uuid);
 drop function if exists public.list_agency_commissions_v1();
 drop function if exists public.list_partner_candidate_proposals_v1();
 drop function if exists public.list_my_partner_proposals_v1();

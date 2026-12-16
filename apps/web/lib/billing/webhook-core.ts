@@ -44,6 +44,11 @@ const HANDLED = new Set([
   // state is touched). Delivered only if the endpoint subscribes to it; the
   // local window closes the operation regardless.
   "checkout.session.expired",
+  // Review of #4053: the delayed result of an ASYNCHRONOUS payment (e.g. a
+  // bank debit) of a person's one-time add-on — the session completed unpaid
+  // (pending, no entitlement); succeeded grants it, failed ends it.
+  "checkout.session.async_payment_succeeded",
+  "checkout.session.async_payment_failed",
   // Stripe Tax (owner order 2026-10-23): the asynchronous VIES/HMRC result of a
   // collected VAT id. Moves no subscription state — it records the
   // verification on the tax evidence rows (lib/billing/tax-evidence-apply.ts).
@@ -142,6 +147,15 @@ export interface SubscriptionUpsert {
    * regresses an existing row's status); default "subscription".
    */
   transitionKind?: "link" | "subscription";
+  /**
+   * OI-197 step 8 — set ONLY for a one-time purchase ("one_time"), with its
+   * Checkout Session (idempotency) and PaymentIntent (what a refund names).
+   * Omitted = a recurring row: the write carries none of these columns, so
+   * every subscription row (all organization plans) is written as before.
+   */
+  kind?: "one_time";
+  providerCheckoutSessionId?: string | null;
+  providerPaymentIntentId?: string | null;
 }
 
 function isoFromUnix(v: unknown): string | null {

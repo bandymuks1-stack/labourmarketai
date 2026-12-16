@@ -556,7 +556,7 @@ export async function listOfferedCandidatesForRequest(requestId: string): Promis
 export const readOfferedCandidatesForRequest = cache(async (requestId: string): Promise<readonly OfferedCandidateRow[] | null> => {
   const toRow = (r: Record<string, unknown>): OfferedCandidateRow => ({
     offerId: r.offer_id as string,
-    workerId: r.worker_id as string,
+    workerId: (r.worker_id as string | null) ?? null,
     agencyName: (r.agency_name as string | null) ?? "—",
     note: (r.note as string | null) ?? null,
     createdAt: r.created_at as string,

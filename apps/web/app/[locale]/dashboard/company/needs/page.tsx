@@ -25,6 +25,7 @@ import { DemandRequestButton } from "@/components/app/demand-request-button";
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { DemandRequestsReadback } from "@/components/app/demand-requests-readback";
+import { loadNeedProgress } from "@/lib/demand/need-progress-read";
 import { ClaimPublicIntakeCard } from "@/components/app/claim-public-intake-card";
 import { PublicDemandSection } from "@/components/app/public-demand-section";
 import { CompanyScoutingBridge } from "@/components/app/company-scouting-bridge";
@@ -161,6 +162,14 @@ export default async function CompanyNeedsPage({
 
   const [demandReadback, claimableState, rPendingInterest, readbackLabels, openNeedsUsage] =
     await pageReads;
+  // WHERE EACH NEED STANDS: the caller's own shortlist and booking facts on
+  // these needs, the same rows the need's scouting page reads.
+  const needProgress =
+    demandReadback.kind === "ok"
+      ? await loadNeedProgress(
+          demandReadback.rows.filter((r) => r.direction === "demand").map((r) => r.id),
+        )
+      : undefined;
 
   // An unverified address reads NOTHING from the intake queue (the service role is
   // never reached); the page offers the progressive proof instead — and says
@@ -354,6 +363,8 @@ export default async function CompanyNeedsPage({
         locale={locale}
         pendingInterest={pendingInterest}
         companyVerificationStatus={companyRow.verificationStatus}
+        progress={needProgress}
+        workspaceOrg={currentOrg}
       />
 
       {/* Canonical-journey P3 — claim bridge: the caller's own PUBLIC
