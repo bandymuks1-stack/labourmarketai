@@ -884,6 +884,9 @@ const RULES: IntentRule[] = [
   {
     intent: "journal-recent",
     patterns: [
+      // "My hours", the whole sentence: the hours already recorded. A longer
+      // sentence keeps the rule that reads it.
+      p("^\\s*(?:(?:parodyk|rodyk|show|open|покажи|toon|zeig|poka[zż]|visa|vis|par[aā]di|n[äa]ita|покажи)\\s+)?(?:(?:me|man|mir|mij|mi)\\s+)?(?:mano\\s+(?:dirbt\\S+\\s+)?valand\\S+|my\\s+(?:worked\\s+)?hours|мои\\s+(?:рабочие\\s+)?часы|mijn\\s+uren|meine\\s+stunden|moje\\s+godziny|mina\\s+timmar|mine\\s+timer|manas\\s+stundas|minu\\s+tunnid|мої\\s+години)\\s*[?.!]*\\s*$", 7),
       p("(parodyk|rodyk|show|покажи|zeig|toon|laat|poka[zż]|wy[sś]wietl)\\s*.{0,20}(žurnal|journal|дневник|tagebuch|dagboek|dziennik)", 5),
       p("(paskutin|latest|last|последн|letzte|laatste|ostatni)\\s*.{0,18}(įraš|entr|запис|eintrag|einträge|wpis)", 5),
       p("(mano|my|мой|mein|mijn|m[oó]j)\\s+(žurnal|journal|дневник|tagebuch|dagboek|dziennik)", 4),
@@ -2581,6 +2584,9 @@ const RULES: IntentRule[] = [
   {
     intent: "move-worker",
     patterns: [
+      // "…to another site": the same move, the place said without the word
+      // "project". A colleague is moved; "move me / my shift" is not this.
+      p("(?:perkelk|perkelti|\\bmove|переведи|перевести|перемести|verplaats|versetze|przenie[sś])\\S*\\s+(?!(?:me|mane|меня|mij|mich|mnie|my|mano|mijn|mein\\S*)\\b).{2,40}\\s(?:į\\s+kit\\S*\\s+objekt|to\\s+(?:another|a\\s+different|the\\s+other)\\s+site|на\\s+друг\\S*\\s+(?:объект|стройк)|naar\\s+een\\s+andere\\s+(?:locatie|bouwplaats|werkplek)|auf\\s+eine\\s+andere\\s+baustelle|na\\s+inn\\S*\\s+budow)", 12),
       // §11 WHAT-IF: "perkelk Joną į projektą Vilnius", "move John to project
       // Riga", "verplaats Jan naar project Utrecht", "versetze Jan in das
       // Projekt Berlin", "переведи Ивана на проект Рига", "przenieś Jana do projektu".
@@ -2793,7 +2799,7 @@ const RULES: IntentRule[] = [
       p("(pertrauk|pietūs|pietus|break|lunch|обед|перерыв|przerw|obiad)", 1),
       // "objekte / site / на объекте" — a work site
       // Not "the site address", "I can't come to the site", "put Peter on the site".
-      p("^(?!.*(?:adres|address|адрес|negaliu|can'?t|cannot|не\\s+могу|nie\\s+mog|\\bput\\b|поставь|postaw|paskirk)).*(objekt|statyb|site|site\\b|стройк|объект|budow)", 1),
+      p("^(?!.*(?:adres|address|адрес|negaliu|can'?t|cannot|не\\s+могу|nie\\s+mog|\\bput\\b|поставь|postaw|paskirk|priskirk|\\bassign|назнач|przypisz|przydziel|zuweisen|toewijzen|norīko)).*(objekt|statyb|site|site\\b|стройк|объект|budow)", 1),
       // explicit journal words. The LT stem was the only one here, so an
       // English "fill in my work journal" or a Russian "запиши работу в
       // журнал" fell through to the unknown fallback while the identical

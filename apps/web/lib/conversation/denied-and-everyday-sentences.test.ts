@@ -55,10 +55,24 @@ describe("the right door for neighbouring questions", () => {
     ["kas prašo atostogų", "admin-approvals"],
     ["which leave requests are waiting", "admin-approvals"],
     ["nodig een klant uit", "invite-client"],
+    ["perkelk Petrą į kitą objektą", "move-worker"],
+    ["move Peter to another site", "move-worker"],
     ["suche Arbeit als Schweisser", "find-work"],
     ["welche Kunden brauchen Leute", "client-demand"],
     ["noriu pasiūlyti suvirintoją klientui", "propose-candidate"],
   ])("%s → %s", (sentence, intent) => {
     expect(intentOf(sentence)).toBe(intent);
+  });
+});
+
+describe("\"my hours\" shows the hours already recorded, in all 12 languages", () => {
+  it.each([
+    "mano valandos", "my hours", "мои часы", "mijn uren", "meine Stunden", "moje godziny", "mina timmar",
+    "mine timer", "manas stundas", "minu tunnid", "мої години", "show my hours",
+  ])("%s", (sentence) => expect(intentOf(sentence)).toBe("journal-recent"));
+
+  it("assigning a colleague to a site is not a work-log entry", () => {
+    expect(intentOf("priskirk Petrą prie objekto")).not.toBe("log-work");
+    expect(intentOf("assign Peter to the site")).not.toBe("log-work");
   });
 });
