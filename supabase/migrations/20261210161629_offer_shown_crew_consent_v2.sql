@@ -1,3 +1,6 @@
+-- @human-gate-approved — acknowledgement ONLY that this is an intentional RED
+-- change (SECURITY DEFINER functions with grants). It is NOT the owner's
+-- approval of a head: the PR stays needs-human-gate until that is given.
 -- OI-195 / #4064. RED. Requires 20261209230000. Does not replace or
 -- depend on a particular naming body: compatible before/after #4065.
 -- Install before clients. Old company confirmations require a refresh.
