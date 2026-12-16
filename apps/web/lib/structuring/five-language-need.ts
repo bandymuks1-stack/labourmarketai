@@ -65,14 +65,6 @@ const WORDS: ReadonlyArray<readonly [RegExp, string]> = [
   [stem("medarbejder|medarbeider|arbejder|arbeider|arbeidstaker|håndværker|håndverker|darbiniek|strādniek|cilvēk|tööta|tööli|inimes|працівник|робітник|люд(?:ей|и|ям)|осіб"), "workers"],
   [word("folk|personer|mand"), "workers"],
 
-  // ── units: "5 års erfaring" is not five people ──────────────────────────
-  [word("års?|året|gad(?:us?|iem|i)|aasta(?:t|ne|se)?|рок(?:и|ів|у)|рік"), "years"],
-  [stem("måned|mēneš|kuu(?:d|ks|line)(?!\\p{L})|місяц"), "months"],
-  [word("uger?|ukers?|uke|nedēļ(?:as|u|ām)|nädala(?:t|ks)?|тиж(?:ні|нів|день)"), "weeks"],
-  [word("dage?|dagers?|dien(?:as|u|ām)|päeva(?:ks)?|дн(?:і|ів)|день"), "days"],
-  [word("timer?|timen|stund(?:as|u|ām)|tundi|годин[иу]?"), "hours"],
-  [word("kr|kroner|eiro|eurot?|євро|грн|гривень"), "eur"],
-
   // ── the request ─────────────────────────────────────────────────────────
   [word("har brug for|mangler|søger|søker|trenger|leder efter|ser etter|leter etter|vajag|vajadzīg(?:i|s|a|as)|meklēja?m?|meklēju|vajame|vajan|vaja|otsin|otsime|потрібн(?:і|о|ий|а)|шукаємо|шукаю"), "need"],
 
@@ -81,6 +73,14 @@ const WORDS: ReadonlyArray<readonly [RegExp, string]> = [
   [word("denne uge|denne uken?|næste uge|neste uke|šonedēļ|nākamnedēļ|sel nädalal|järgmisel nädalal|(?:на )?цього тижня|на цьому тижні|наступного тижня"), "this week"],
   [word("næste måned|neste måned|nākammēnes|järgmisel kuul|наступного місяця"), "next month"],
   [stem("fleksib|elastīg|paindlik|гнучк"), "flexible"],
+
+  // ── units: "5 års erfaring" is not five people; read after "neste uke" ──
+  [word("års?|året|gad(?:us?|iem|i)|aasta(?:t|ne|se)?|рок(?:и|ів|у)|рік"), "years"],
+  [stem("måned|mēneš|kuu(?:d|ks|line)(?!\\p{L})|місяц"), "months"],
+  [word("uger?|ukers?|uke|nedēļ(?:as|u|ām)|nädala(?:t|ks)?|тиж(?:ні|нів|день)"), "weeks"],
+  [word("dage?|dagers?|dien(?:as|u|ām)|päeva(?:ks)?|дн(?:і|ів)|день"), "days"],
+  [word("timer?|timen|stund(?:as|u|ām)|tundi|годин[иу]?"), "hours"],
+  [word("kr|kroner|eiro|eurot?|євро|грн|гривень"), "eur"],
 
   // ── housing ─────────────────────────────────────────────────────────────
   [word("(?:uden|uten|ingen|ikke)\\s+(?:bolig|overnatting|indkvartering|innkvartering|losji)|bez\\s+(?:dzīvokļa|dzīvesvietas|izmitināšanas)|ilma\\s+(?:majutuseta|majutus)|без\\s+(?:житла|проживання)"), "no accommodation"],
@@ -110,7 +110,7 @@ const WORDS: ReadonlyArray<readonly [RegExp, string]> = [
   [word("гамбур[гз]\\p{L}*"), "hamburg"],
   [word("вільнюс\\p{L}*|viļņ\\p{L}*"), "vilnius"],
   [word("каунас\\p{L}*"), "kaunas"],
-  [word("ри[гз][аиіу]|riias|riiga"), "riga"],
+  [word("ри[гз][аиіу]|rīg\\p{L}*|riias|riiga"), "riga"],
   [word("таллін\\p{L}*"), "tallinn"],
   [word("стокгольм\\p{L}*"), "stockholm"],
 ];
