@@ -15,6 +15,7 @@ import { isIsoCountry } from "@/lib/location/country-model";
 import { foldText } from "./normalize";
 import { digitizeWordNumbers, parseWordNumber } from "./word-numbers";
 import { looksSwedish } from "./looks-swedish";
+import { inKnownNeedWords, isFiveLanguageNeed } from "./five-language-need";
 
 export type StartPeriod = "flexible" | "this_week" | "urgent";
 export type AccommodationOffer =
@@ -673,6 +674,20 @@ function needIsSwedish(input: NeedStructureInput): boolean {
   return looksSwedish(`${input.role ?? ""} ${input.description ?? ""} ${input.notes ?? ""}`);
 }
 
+/** A need in da / no / lv / et / uk, with its words read as the ones the rules
+ *  below know (`five-language-need.ts`); every other need unchanged. */
+function knownInput(input: NeedStructureInput): NeedStructureInput {
+  const whole = [input.role, input.description, input.location, input.notes].filter(Boolean).join(" ");
+  if (!isFiveLanguageNeed(whole)) return input;
+  const known = (s: string | null | undefined) => (s ? inKnownNeedWords(s) : s);
+  return {
+    role: known(input.role),
+    description: known(input.description),
+    location: known(input.location),
+    notes: known(input.notes),
+  };
+}
+
 function needRoleHay(input: NeedStructureInput): string {
   return `${normNeedText(input.role)} ${normNeedText(input.description)} ${normNeedText(input.notes)}`.trim();
 }
@@ -708,7 +723,8 @@ function recognisedWorkType(roleHay: string, swedish: boolean): {
  * bare number after a demand verb ("reikia 3, ..."): a reader that turns the
  * count into a claim (the recognizer's "scope" field) needs the noun.
  */
-export function countPeopleInNeed(input: NeedStructureInput): number | null {
+export function countPeopleInNeed(stated: NeedStructureInput): number | null {
+  const input = knownInput(stated);
   const roleHay = needRoleHay(input);
   const swedish = needIsSwedish(input);
   // "3 brigadų po 4 žmones" is 3 × 4 = 12 people — never 3 or 4. Teams the
@@ -719,7 +735,8 @@ export function countPeopleInNeed(input: NeedStructureInput): number | null {
   return detectPeopleCount(wt.hay, wt.needle, swedish);
 }
 
-export function structureNeed(input: NeedStructureInput): NeedStructureSuggestion {
+export function structureNeed(stated: NeedStructureInput): NeedStructureSuggestion {
+  const input = knownInput(stated);
   const reasons: string[] = [];
   // Role + description + notes drive the work type; location is weighted first
   // for the country. Free text is read here ONLY to derive closed-set values —
