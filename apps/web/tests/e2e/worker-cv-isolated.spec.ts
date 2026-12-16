@@ -183,6 +183,15 @@ test("G-1. a worker signs up on a phone, fills the profile, and reads it back on
   await clickUntilVisible(education.getByTestId("worker-education-add-open"), education.getByTestId("worker-education-form"));
   await education.getByTestId("worker-education-institution").fill(SCHOOL);
   await choose(page, education.getByTestId("worker-education-type"), /vocational/i);
+  const startYear = education.locator('[aria-labelledby="education-start-year-label"]');
+  const endYear = education.locator('[aria-labelledby="education-end-year-label"]');
+  await startYear.pressSequentially("2e");
+  await education.getByTestId("worker-education-save").click();
+  await expect(education.getByTestId("worker-education-error")).toBeVisible();
+  await expect(startYear).toHaveValue("2e");
+  await expect(education.getByTestId("worker-education-row").filter({ hasText: SCHOOL })).toHaveCount(0);
+  await startYear.fill("2016");
+  await endYear.fill("2019");
   await education.getByTestId("worker-education-save").click();
   await expect(
     education.getByTestId("worker-education-row").filter({ hasText: SCHOOL }),
@@ -208,10 +217,10 @@ test("G-1. a worker signs up on a phone, fills the profile, and reads it back on
     `worker_languages?worker_id=eq.${state.workerId}&select=lang,level`,
   );
   expect(storedLanguages).toEqual([{ lang: "de", level: "B2" }]);
-  const storedEducation = await db<Array<{ institution_name: string; education_type_slug: string }>>(
-    `worker_education?profile_id=eq.${state.profileId}&select=institution_name,education_type_slug`,
+  const storedEducation = await db<Array<{ institution_name: string; education_type_slug: string; start_year: number; end_year: number }>>(
+    `worker_education?profile_id=eq.${state.profileId}&select=institution_name,education_type_slug,start_year,end_year`,
   );
-  expect(storedEducation).toEqual([{ institution_name: SCHOOL, education_type_slug: "vocational" }]);
+  expect(storedEducation).toEqual([{ institution_name: SCHOOL, education_type_slug: "vocational", start_year: 2016, end_year: 2019 }]);
 
   // The CV carries all three.
   await page.goto(`${BASE}/en/cv`);
@@ -223,10 +232,9 @@ test("G-1. a worker signs up on a phone, fills the profile, and reads it back on
   // the block the way the worker does and check what is actually on screen.
   await page.getByTestId("cv-tab-documents").click();
   await page.waitForURL(/[?&]tab=documents\b/, { timeout: 30_000 });
-  await expect(
-    page.getByTestId("cv-education-row").filter({ hasText: SCHOOL }),
-    "the CV shows the education line",
-  ).toBeVisible({ timeout: 30_000 });
+  const cvEducation = page.getByTestId("cv-education-row").filter({ hasText: SCHOOL });
+  await expect(cvEducation, "the CV shows the education line").toBeVisible({ timeout: 30_000 });
+  await expect(cvEducation).toContainText("2016–2019");
   const cvLanguages = page.getByTestId("cv-languages");
   await expect(cvLanguages, "the CV shows the languages").toBeVisible();
   await expect(cvLanguages.getByText(/(Deutsch|German|DE) · B2/).first(), "the CV shows the language").toBeVisible();

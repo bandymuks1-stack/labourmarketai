@@ -3,7 +3,7 @@ import {
   WORKER_LANGUAGE_LEVELS,
   WORKER_LANGUAGE_NATIVE_NAMES,
 } from "@/lib/worker/worker-languages-model";
-import { EDUCATION_TYPE_SLUGS } from "@/lib/worker/worker-education-model";
+import { EDUCATION_TYPE_SLUGS, parseEducationYear } from "@/lib/worker/worker-education-model";
 import { SELF_DECLARED_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
 
 /**
@@ -15,7 +15,7 @@ import { SELF_DECLARED_RELATIONSHIPS } from "@/lib/player-card/work-history-mode
  */
 
 export type FieldSpec =
-  | { name: string; kind: "text" | "textarea"; labelKey: string; placeholderKey?: string; required?: boolean; maxLength?: number }
+  | { name: string; kind: "text" | "textarea"; labelKey: string; placeholderKey?: string; required?: boolean; maxLength?: number; inputMode?: "numeric" }
   | { name: string; kind: "number"; labelKey: string; placeholderKey?: string; min?: number; max?: number; required?: boolean }
   | { name: string; kind: "select"; labelKey: string; required?: boolean; options: ReadonlyArray<{ value: string; label?: string; labelKey?: string }> }
   | { name: string; kind: "tristate"; labelKey: string }
@@ -41,6 +41,12 @@ const numOrNull = (v: unknown) => {
   const n = Number.parseInt(String(v ?? ""), 10);
   return Number.isFinite(n) ? n : null;
 };
+
+function educationYearField(value: FormState[string] | undefined) {
+  const raw = String(value ?? "").trim();
+  // Keep malformed input for the numeric schema to reject during review.
+  return raw === "" ? null : (parseEducationYear(raw) ?? raw);
+}
 
 /** One typed country field holds a code OR a name; the longest CLDR country
  *  name in any product language is well under this, and the zod schema
@@ -121,16 +127,16 @@ export const WORKER_FORMS: readonly WorkerFormSpec[] = [
       { name: "institution", kind: "text", labelKey: "conversation.forms.fields.institution", placeholderKey: "conversation.forms.fields.institutionPlaceholder", required: true, maxLength: 200 },
       { name: "program", kind: "text", labelKey: "conversation.forms.fields.program", placeholderKey: "conversation.forms.fields.programPlaceholder", maxLength: 200 },
       { name: "educationTypeSlug", kind: "select", labelKey: "conversation.forms.fields.educationType", required: true, options: educationTypeOptions },
-      { name: "startYear", kind: "number", labelKey: "conversation.forms.fields.startYear", placeholderKey: "conversation.forms.fields.yyyy", min: 1900, max: 2100 },
-      { name: "endYear", kind: "number", labelKey: "conversation.forms.fields.endYear", placeholderKey: "conversation.forms.fields.yyyy", min: 1900, max: 2100 },
+      { name: "startYear", kind: "text", inputMode: "numeric", labelKey: "conversation.forms.fields.startYear", placeholderKey: "conversation.forms.fields.yyyy" },
+      { name: "endYear", kind: "text", inputMode: "numeric", labelKey: "conversation.forms.fields.endYear", placeholderKey: "conversation.forms.fields.yyyy" },
       { name: "isCurrent", kind: "checkbox", labelKey: "conversation.forms.fields.ongoing" },
     ],
     build: (st) => ({
       institution: s(st.institution),
       program: s(st.program) || null,
       educationTypeSlug: s(st.educationTypeSlug),
-      startYear: numOrNull(st.startYear),
-      endYear: numOrNull(st.endYear),
+      startYear: educationYearField(st.startYear),
+      endYear: educationYearField(st.endYear),
       isCurrent: st.isCurrent === true,
     }),
   },
