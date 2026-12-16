@@ -35,9 +35,14 @@ the Customer Portal, and Stripe's own event delivery.
 
    Before every order the app reads the price from Stripe and refuses it unless
    it is active, EUR, monthly, tax-exclusive and equal to the figure in `plans`.
-2. **Settings → Billing → Customer portal**: cancel subscription on, update
-   payment method on, invoice history on. Save.
-3. **Developers → API keys**: the TEST secret key (`sk_test_…`) and publishable
+2. **Settings → Billing → Customer portal**: cancel subscription on, with
+   **cancel at end of billing period** (not "immediately"), update payment
+   method on, invoice history on. Save.
+3. **Settings → Tax**, still in TEST mode: origin address, the preset product
+   tax code, and one TEST registration for Lithuania. Without a registration
+   Checkout adds €0 tax and step 2 below cannot pass. Which tax rules are right
+   for LIVE is the accountant's decision; this only makes the calculation run.
+4. **Developers → API keys**: the TEST secret key (`sk_test_…`) and publishable
    key (`pk_test_…`). A restricted TEST key (`rk_test_…`) is not accepted.
 
 ## 3. Variables on the isolated stack
@@ -51,6 +56,7 @@ the Customer Portal, and Stripe's own event delivery.
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…`, printed by `stripe listen` (§4) |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_…` (read at build time) |
 | the three `STRIPE_PRICE_COMPANY_*` | `price_…` from §2 |
+| `BILLING_STRIPE_TAX_ENABLED` | `true` (unset, Checkout adds no tax and no tax evidence is stored) |
 | `BILLING_PILOT_ORGANIZATION_IDS` | the id of the pilot organization on that stack |
 
 They go into the untracked `apps/web/.env.local`, entered by the owner. Any
@@ -93,20 +99,29 @@ gate document and the code the same.
 
 ## 5. The pilot, step by step
 
-Card `4242 4242 4242 4242`, any future date, any CVC. Only on a page whose
-address is `checkout.stripe.com` and whose session starts `cs_test_`.
+Card `4242 4242 4242 4242`, any future date, any CVC, a Lithuanian billing
+address (the TEST tax registration). Only on a page whose address is
+`checkout.stripe.com` and whose session starts `cs_test_`.
+
+**After Checkout or the Portal, do not use the page Stripe returns to.** The
+return address is always `https://labourmarket.ai` (a payment's return address
+is never taken from the request), so it opens production, where this
+organization does not exist. Close it and open `http://127.0.0.1:3000` again.
 
 | # | Step | Passes when |
 |---|---|---|
-| 1 | The organization owner orders START | Checkout shows START, €95.00 plus tax |
-| 2 | Pays with the test card | the plan appears only after the webhook; the event row is `test_mode`, `processed` |
-| 3 | Orders again | refused: the organization already has a subscription |
-| 4 | Changes to BUSINESS, then PREMIUM | the invoice and the account page name the new plan |
-| 5 | Another organization, and an employee without billing rights | neither sees or can change the plan |
-| 6 | Declined card `4000 0000 0000 0002` | no plan is granted |
-| 7 | The same event sent twice (`stripe events resend`) | one record, no second effect |
-| 8 | Cancels in the Customer Portal | rights last to the end of the paid period, then end |
-| 9 | Refund and credit note in the Dashboard | both recorded; the plan does not change by itself |
+| 1 | Declined card `4000 0000 0000 0002`, then close Checkout | no plan is granted; this runs first, because an organization with a subscription is refused a new order |
+| 2 | The organization owner orders START | Checkout shows START, €95.00 plus the calculated tax |
+| 3 | Pays with the test card | the plan appears only after the webhook; the event row is `test_mode`, `processed` |
+| 4 | Orders again | refused: the organization already has a subscription |
+| 5 | Changes to BUSINESS, then PREMIUM | the subscription in Stripe and the account page name the new plan at once |
+| 6 | The next invoice, after a Stripe test clock or the next period | it carries the new price and the proration; a plan change alone issues no invoice, so without this step the invoice is "not run" |
+| 7 | The owner of another organization | sees none of this plan and cannot change it |
+| 8 | A worker of the pilot organization (an engagement, no management role) | sees no plan and no billing controls |
+| 9 | A manager without the billing right | may see the plan, cannot change it |
+| 10 | The same event sent twice (`stripe events resend`) | one record, no second effect |
+| 11 | Cancels in the Customer Portal | Stripe shows "cancels at period end"; rights last to that day, then end |
+| 12 | Refund and credit note in the Dashboard | both recorded; the plan does not change by itself |
 
 Any step that was not run is reported as not run.
 

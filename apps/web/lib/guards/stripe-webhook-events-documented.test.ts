@@ -12,7 +12,8 @@ import { isHandledEventType } from "@/lib/billing/webhook-core";
  */
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const read = (...p: string[]) => readFileSync(join(ROOT, ...p), "utf8");
-const EVENT = /["`]((?:checkout\.session|customer|invoice|charge|credit_note)\.[a-z_.]+)["`]/g;
+/** Any quoted dotted name: an event family nobody thought of must count too. */
+const EVENT = /["`]([a-z][a-z_]*(?:\.[a-z_]+)+)["`]/g;
 const events = (text: string): string[] => [...new Set([...text.matchAll(EVENT)].map((m) => m[1]))].sort();
 
 const core = read("apps", "web", "lib", "billing", "webhook-core.ts");
