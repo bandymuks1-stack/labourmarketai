@@ -195,6 +195,41 @@ describe("readOwnLeaveRequest — the speaker's own absence, every served langua
   });
 });
 
+describe("readOwnLeaveRequest — changing, cancelling or not wanting leave is not a new request", () => {
+  const TODAY_ISO = "2026-12-15";
+  it.each([
+    "I want to cancel my leave tomorrow",
+    "I need to change my holiday on Friday",
+    "noriu atšaukti atostogas rytoj",
+    "noriu pakeisti atostogas gruodžio 22",
+    "хочу отменить отпуск завтра",
+    "не хочу отпуск завтра",
+    "хочу скасувати відпустку завтра",
+    "ich möchte meinen Urlaub morgen stornieren",
+    "ich brauche morgen keinen Urlaub",
+    "ik wil mijn verlof morgen annuleren",
+    "chcę anulować urlop jutro",
+    "nie chcę urlopu jutro",
+    "jag vill avboka min ledighet imorgon",
+    "jeg vil aflyse min ferie i morgen",
+    "jeg vil avlyse ferien i morgen",
+    "gribu atcelt atvaļinājumu rīt",
+    "soovin puhkuse homme tühistada",
+  ])("%s", (sentence) => {
+    expect(readOwnLeaveRequest(sentence, TODAY_ISO)).toBeNull();
+  });
+
+  it("a sickness that also cancels a shift is still the sickness", () => {
+    expect(readOwnLeaveRequest("I'm sick tomorrow, cancel my shift", TODAY_ISO)?.absenceType).toBe("sickness");
+  });
+
+  it.each(["jeg er syk fra i morgen", "jeg er syg fra i morgen"])("%s states no end, so none is filled in", (sentence) => {
+    const read = readOwnLeaveRequest(sentence, TODAY_ISO);
+    expect(read?.startDate).toBe("2026-12-16");
+    expect(read?.endDate).toBeNull();
+  });
+});
+
 describe("readAbsenceKind", () => {
   it("names the kind, sickness and unpaid before annual leave", () => {
     expect(readAbsenceKind("sergu, reikia nedarbingumo")).toBe("sickness");

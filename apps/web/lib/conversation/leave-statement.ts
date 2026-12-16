@@ -151,7 +151,7 @@ const FROM_WORD = new RegExp(`${B}(?:nuo|from|starting|с|со|vanaf|ab|od|fran)
  *  says it ("22. detsembrist"). The shared start reader does not know them,
  *  so without this a first day would be filled in as the only day. */
 const EXTRA_FROM_WORD = new RegExp(
-  `${B}(?:fra\\s+(?:den\\s+)?(?:\\d|i\\s|\\p{L}+dag)|no\\s+(?:\\d|rit|\\p{L}+dien)|alates\\s|(?:з|із|від)\\s+(?:\\d|завтра|понеділ|вівтор|серед|четвер|п['’ʼ]?ятниц|субот|неділ))|\\d{1,2}\\.?\\s+\\p{L}+ist(?![\\p{L}])`,
+  `${B}(?:fra\\s+(?:den\\s+)?(?:\\d|i\\s|imorgen|\\p{L}+dag)|no\\s+(?:\\d|rit|\\p{L}+dien)|alates\\s|(?:з|із|від)\\s+(?:\\d|завтра|понеділ|вівтор|серед|четвер|п['’ʼ]?ятниц|субот|неділ))|\\d{1,2}\\.?\\s+\\p{L}+ist(?![\\p{L}])`,
   "u",
 );
 
@@ -315,7 +315,9 @@ function readLeaveDays(
     readSingleDate(folded, todayIso, swedish) ??
     readExtraDay(folded, todayIso);
   if (day) {
-    const onlyDay = !statedStart && EXTRA_FROM_WORD.test(folded) ? null : day;
+    // Whichever reader found the day: "fra i morgen" states a FIRST day, and
+    // the shared reader knows "morgen" without knowing "fra".
+    const onlyDay = EXTRA_FROM_WORD.test(folded) ? null : day;
     const end = parseEndDate(text, todayIso, day) ?? (days ? plusDays(day, days - 1) : onlyDay);
     return { startDate: day, endDate: end && end >= day ? end : null };
   }
@@ -368,6 +370,26 @@ const I_ASK = new RegExp(
 /** A question, or a holiday JOB — neither is a request for leave. */
 const NOT_A_REQUEST = new RegExp(`\\?|${B}(?:holiday|ferie|vacation|summer|semester)[\\s-]*(?:jobb?|work|arbe)`, "u");
 
+/** Asking to cancel, withdraw or change leave already filed, or saying leave is
+ *  NOT wanted. "I want to cancel my leave tomorrow" asks, names leave and a
+ *  day, and means the opposite of a new request. Checked only for asked-for
+ *  leave: "I'm sick tomorrow, cancel my shift" is still a sickness. */
+const NOT_NEW_LEAVE = new RegExp(
+  `${B}(?:` +
+    `atsauk\\p{L}*|atsiim\\p{L}*|anuliuo\\p{L}*|atsisak\\p{L}*|istrin\\p{L}*|pakeis\\p{L}*|perkel\\p{L}*|` +
+    `cancel\\p{L}*|withdraw\\p{L}*|revoke|delete|change|shorten|extend|reschedule|move\\s+(?:my|the)|` +
+    `отмен\\p{L}*|отозв\\p{L}*|перенес\\p{L}*|измен\\p{L}*|скас\\p{L}*|відклик\\p{L}*|змін\\p{L}*|` +
+    `stornier\\p{L}*|absag\\p{L}*|zuruckzieh\\p{L}*|verschieb\\p{L}*|(?:ver)?andern|annull?er\\p{L}*|annuleer|intrek\\p{L}*|wijzig\\p{L}*|verzett\\p{L}*|` +
+    `anulow\\p{L}*|odwol\\p{L}*|wycof\\p{L}*|zmien\\p{L}*|przesun\\p{L}*|przeloz\\p{L}*|` +
+    `avbok\\p{L}*|stalla\\s+in|ta\\s+tillbaka|andra|aflys\\p{L}*|avlys\\p{L}*|avbestill\\p{L}*|tr(?:e|ae)kke|(?:a?e)ndre|flytte|` +
+    `atcel\\p{L}*|mainit|parcel\\p{L}*|tuhista\\p{L}*|muuta|` +
+    `(?:не|nie)\\s+(?:хочу|хотел[аи]?|прошу|нуж(?:ен|на|но)|беру|возьму|хотів|хотіла|потріб(?:ен|на|но|ні)|треба|візьму|бажаю|chce|chcial\\p{L}*|prosze|potrzebuje|biore)|` +
+    `kein\\p{L}*\\s+(?:\\p{L}+\\s+){0,2}urlaub|geen\\s+(?:\\p{L}+\\s+){0,2}(?:verlof|vakantie)|` +
+    `(?:vill|behover|vil|onsker|trenger|skal|tar|tager)\\s+(?:inte|ikke)` +
+    `)(?![\\p{L}])`,
+  "u",
+);
+
 /**
  * THE SPEAKER'S OWN LEAVE, said without the word "request" — "rytoj sergu",
  * "ich bin morgen krank", "jeg vil gerne have ferie 22–24 december". The
@@ -392,7 +414,7 @@ export function readOwnLeaveRequest(text: string, todayIso: string): LeaveStatem
     const after = folded.slice((sick.index ?? 0) + sick[0].length);
     return read.startDate || /^\s*(?:[.,!;:–—-]|$)/u.test(after) ? read : null;
   }
-  if (!read.startDate || !I_ASK.test(folded)) return null;
+  if (!read.startDate || !I_ASK.test(folded) || NOT_NEW_LEAVE.test(folded)) return null;
   if (read.absenceType !== "annual_leave" && read.absenceType !== "unpaid") return null;
   // "Semester" is leave in Swedish only; elsewhere it is a study term.
   if (/semester/u.test(folded) && !looksSwedish(text ?? "")) return null;
