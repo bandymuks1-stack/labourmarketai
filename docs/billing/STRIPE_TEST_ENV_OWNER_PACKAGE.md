@@ -45,9 +45,9 @@ the Customer Portal, and Stripe's own event delivery.
 4. **Developers → API keys**: the TEST secret key (`sk_test_…`) and publishable
    key (`pk_test_…`). A restricted TEST key (`rk_test_…`) is not accepted.
 
-Use a Stripe **sandbox** made for this pilot if you can: then nothing else lives
-in it. In a shared TEST mode, write down the ids (`sub_…`) this pilot creates;
-§6 cancels only those.
+Do all of this in a Stripe **sandbox made for this pilot**, not in a shared TEST
+mode: the CLI forwards every event of the account it is signed in to, and the app
+records an event before it knows whose it is.
 
 ## 3. Variables on the isolated stack
 
@@ -68,14 +68,31 @@ The database comes first. Without the first four rows the app falls back to the
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…`, printed by `stripe listen` (§4) |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_…` (read at build time) |
 | the three `STRIPE_PRICE_COMPANY_*` | `price_…` from §2 |
+| `BILLING_TRIAL_ENABLED` | `false`: a trial would leave step 3 without a charge and step 11 without a refund |
 | `BILLING_STRIPE_TAX_ENABLED` | `true` (stores the tax evidence; Checkout asks Stripe for the tax either way) |
 | `BILLING_PILOT_ORGANIZATION_IDS` | the id of the pilot organization on that stack |
 
 Start in this order, from the repository root:
 
-1. `pnpm supabase start`, then `pnpm supabase status`: the address must be the local one.
-2. `pnpm -C apps/web dev:acceptance` with no Stripe variable set. It takes the first four rows
-   from `supabase status`, refuses any other address and opens the app on port 3000.
+1. `pnpm supabase start`, then `pnpm supabase status`: the address must be
+   `http://127.0.0.1:54321`. The launcher refuses every other address, also another
+   local port. If an older local stack holds that port, stop it first
+   (`supabase stop` keeps its data) instead of running the pilot in it.
+   Then price START: a database built from migrations alone has no figure for it
+   (the first one was set by hand in production), and Checkout answers
+   `plan_not_active`. In the SQL editor of the **local** Studio
+   (`http://127.0.0.1:54323`):
+
+       update public.plans set price_eur_monthly = 95, name_en = 'START', name_lt = 'START'
+        where slug = 'business' and price_eur_monthly is null;
+       select slug, price_eur_monthly, active from public.plans
+        where slug in ('business', 'org_business', 'org_premium');
+
+   Go on only when it shows 95, 495 and 995, all active.
+2. `pnpm -C apps/web dev:acceptance -- -H 127.0.0.1 -p 3000` with no Stripe variable set. It takes the first four rows
+   from `supabase status` and refuses any other address. Wait for "Ready" on port 3000;
+   if it says the port is in use, stop what holds it, never take another port:
+   §4 sends the events to 3000.
 3. Create the test people of §5 with the app's own sign-up (made-up addresses; this
    stack asks for no confirmation mail): the pilot
    organization's owner, a worker, a manager without the billing right, and the
@@ -83,7 +100,7 @@ Start in this order, from the repository root:
 4. Read the pilot organization's `id` in the `organizations` table of the local
    Studio: that is `BILLING_PILOT_ORGANIZATION_IDS`.
 5. Stop the app. The owner sets the other rows in the **same terminal window**, as
-   variables of that window only, and runs `pnpm -C apps/web dev:acceptance` there again. That
+   variables of that window only, and runs the command of step 2 there again. That
    command does not read `.env.local`, so values written to that file would leave
    Stripe unconfigured.
 
@@ -151,7 +168,7 @@ the address the app was opened at.
 | 7 | The owner of another organization | sees none of this plan and cannot change it |
 | 8 | A worker of the pilot organization (an engagement, no management role) | sees no plan and no billing controls |
 | 9 | A manager without the billing right | may see the plan, cannot change it |
-| 10 | The same signed, already processed `customer.subscription.updated` event sent again (`stripe events resend <evt_…>`) | the second answer says `duplicate: true`; one event row; the plan is unchanged |
+| 10 | The same signed, already processed `customer.subscription.updated` event sent again, from the pilot's terminal window: `pnpm -C apps/web exec tsx scripts/stripe-test-replay.ts <evt_…>` | it prints HTTP 200 and `duplicate: true`; one event row; the plan is unchanged |
 | 11 | Refund and credit note in the Dashboard, while PREMIUM is active | both recorded; the plan does not change by itself |
 | 12 | On the **second** organization (add its id to `BILLING_PILOT_ORGANIZATION_IDS`, restart): orders START, then cancels in the Customer Portal | Stripe shows "cancels at period end"; rights last to that day, then end ("pending" until that day) |
 

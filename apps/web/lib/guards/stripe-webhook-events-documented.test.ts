@@ -31,7 +31,9 @@ describe("the owner's Stripe event lists", () => {
   it("the TEST pilot package names every event the code acts on, and no other", () => {
     const doc = read("docs", "billing", "STRIPE_TEST_ENV_OWNER_PACKAGE.md");
     const list = doc.slice(doc.indexOf("<!-- webhook-events:start -->"), doc.indexOf("<!-- webhook-events:end -->"));
-    expect(events(list)).toEqual(expected);
+    // Only what the reader sees: a bullet hidden in a comment is not an instruction.
+    const shown = list.replace(/<!--[\s\S]*?-->/g, "").split("\n").filter((l) => l.startsWith("- ")).join("\n");
+    expect(events(shown)).toEqual(expected);
   });
 
   it("the LIVE gate document names the same events in its webhook step", () => {
