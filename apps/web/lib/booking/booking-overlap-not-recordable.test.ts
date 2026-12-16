@@ -149,7 +149,7 @@ describe("respondBookingAction: the refused acknowledgement is its own answer", 
 describe("an overlap with an agreement on the SAME need is not a date clash", () => {
   it.each([
     ["r-1", { kind: "already-accepted" }],
-    ["r-2", { kind: "conflict", clashFrom: "2027-02-01", clashBookingId: "b-1" }],
+    ["r-2", { kind: "conflict", clashFrom: "2027-02-01", clashBookingId: "11111111-2222-4333-8444-555555555555" }],
   ])("agreed on need %s", async (agreedNeed, expected) => {
     const { client } = clientAnswering({ respond_booking_request_v3: { data: null, error: HAND_CHECK } });
     const q: Record<string, unknown> = {};
@@ -159,7 +159,7 @@ describe("an overlap with an agreement on the SAME need is not a date clash", ()
       error: null,
     });
     q.limit = async () => ({
-      data: [{ id: "b-1", request_id: agreedNeed, start_date: "2027-01-01", expected_end_date: "2027-04-01" }],
+      data: [{ id: "11111111-2222-4333-8444-555555555555", request_id: agreedNeed, start_date: "2027-01-01", expected_end_date: "2027-04-01" }],
       error: null,
     });
     client.from = vi.fn(() => q) as never;

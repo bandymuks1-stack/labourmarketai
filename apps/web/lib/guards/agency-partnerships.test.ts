@@ -110,7 +110,7 @@ describe("agency partnerships — the database keeps every rule", () => {
     const fwd = fn("forward_partner_candidate_v1");
     expect(fwd).toMatch(/if not public\.owns_company\(v_lead\) then raise exception 'not_owner'/);
     expect(fwd).toMatch(/values\s+\(v_conn, v_share, v_lead, v_client, v_request, v_worker, 'offered', v_note, v_uid, v_pshare, v_pct\)/);
-    expect(fwd).toMatch(/on conflict \(agency_company_id, request_id, worker_id\) where \(status = 'offered'\) do nothing/);
+    expect(fwd).toMatch(/on conflict \(partner_share_id, worker_id\) where \(status = 'offered' and partner_share_percent is not null\) do nothing/);
     expect(fwd).toMatch(/if v_id is null then raise exception 'worker_unavailable'/);
     // The partner's note is never copied into the offer: only p_note (the lead's) is.
     expect(fwd).not.toMatch(/pr\.note/);
@@ -202,7 +202,7 @@ describe("agency partnerships — the database keeps every rule", () => {
     expect(down).toContain("drop function if exists public.offer_identity_withheld_v1(uuid);");
   });
 
-  it("an own offer of a worker who is a hidden candidate is refused neutrally and never doubled", () => {
+  it("an own offer of a worker who is a hidden candidate is made as any other, so it names nobody", () => {
     expect(sql).not.toMatch(/raise exception 'already_offered'/);
     const cut = (s: string) => {
       const at = s.indexOf("create or replace function public.submit_agency_candidate_offer_v1(");
@@ -210,12 +210,10 @@ describe("agency partnerships — the database keeps every rule", () => {
       return s.slice(at, s.indexOf("$function$;", at));
     };
     const submit = cut(sql);
-    const hidden = submit.indexOf("o.partner_share_percent is not null");
-    expect(hidden).toBeGreaterThan(-1);
-    expect(hidden).toBeLessThan(submit.indexOf("insert into public.agency_candidate_offers"));
-    expect(submit).toMatch(/o\.status = 'accepted' and b\.status = 'proposed'[\s\S]{0,60}raise exception 'worker_unavailable'/);
-    // The race: an offer forwarded meanwhile is not updated, so it answers the same.
-    expect(submit).toMatch(/where public\.agency_candidate_offers\.partner_share_percent is null\s+returning id into v_id;\s+if v_id is null then raise exception 'worker_unavailable'/);
+    // Two sources, two keys: a refusal exactly when the hidden candidate is this worker would name them.
+    expect(submit).not.toContain("partner_share_percent is not null");
+    expect(submit).toMatch(/on conflict \(agency_company_id, request_id, worker_id\) where \(status = 'offered' and partner_share_percent is null\)/);
+    expect(sql).toMatch(/create unique index uq_offer_active_partner on public\.agency_candidate_offers \(partner_share_id, worker_id\)/);
     // What the reviewed function refuses, it still refuses; the rollback gives it back.
     for (const rule of ["'share_not_active'", "'not_owner'", "'not_agency'", "'worker_not_on_roster'", "worker_forbids_agency_v1(v_agency, p_worker_id)"]) expect(submit).toContain(rule);
     expect(cut(read(DOWN))).not.toContain("partner_share_percent");

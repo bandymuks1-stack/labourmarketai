@@ -171,6 +171,10 @@ check "an old booking keeps its source only when exactly one offer made it" "$HO
   "$(su "select string_agg(coalesce(agency_offer_id::text,'-'), '/' order by id) from booking_requests where id in ('$HB1','$HB2','$HB3')")"
 check "and all three keep the worker withheld" "0" \
   "$(as $EMP - "select count(worker_id) from booking_register_v1 where id in ('$HB1','$HB2','$HB3');")"
+check "the client's list links no old booking of unclear source, and still the certain one" "0/1" \
+  "$(as $EMP - "select count(*) filter (where booking_id in ('$HB2','$HB3'))||'/'||count(*) filter (where booking_id='$HB1') from list_agency_offered_candidates_for_request_v2('$REQX');")"
+checkre "nor does the offer row itself" "permission denied" \
+  "$(as $EMP - "select booking_id from agency_candidate_offers where request_id='$REQX';")"
 for old in "$HB2" "$HB3"; do
   checkre "an old booking of unclear source is not proposed again through some other offer" "^booking_not_reopenable" \
     "$(as $EMP - "select repropose_agency_booking_v1('$old',null,null,null,null,null);")"
@@ -333,7 +337,7 @@ check "decision 0033: the forward is audited with the whole chain, by the lead" 
 check "(a) the audit trail is not readable by the client or either agency" "0/0/0" \
   "$(as $EMP - "select count(*) from audit_logs;")/$(as $L - "select count(*) from audit_logs;")/$(as $P - "select count(*) from audit_logs;")"
 check "(a) no readable column of the client's row holds the partner's company or staff id" "0" \
-  "$(as $EMP - "select count(*) from (select row_to_json(t)::text j from (select id, connection_id, request_share_id, agency_company_id, client_company_id, request_id, status, note, created_at, withdrawn_at, updated_at, booking_id, decision_note, decided_by, decided_at, accepted_placement_term_id, placement_term_accepted_at from agency_candidate_offers where id='$OP') t) x where j like '%$PC%' or j like '%$P%';")"
+  "$(as $EMP - "select count(*) from (select row_to_json(t)::text j from (select id, connection_id, request_share_id, agency_company_id, client_company_id, request_id, status, note, created_at, withdrawn_at, updated_at, decision_note, decided_by, decided_at, accepted_placement_term_id, placement_term_accepted_at from agency_candidate_offers where id='$OP') t) x where j like '%$PC%' or j like '%$P%';")"
 checkre "(a) the client cannot read who created the offer" "permission denied" \
   "$(as $EMP - "select created_by from agency_candidate_offers where id='$OP';")"
 checkre "(a) nor, before the worker's consent, WHO the worker is from the row" "permission denied" \
@@ -368,14 +372,19 @@ check "(d) offering it again re-affirms the same offer" "$ODIR" \
   "$(as $L - "select submit_agency_candidate_offer_v1('$SH', '$WL');")"
 check "(d) the client sees it under the lead, the lead follows it" "QA-SYNTHETIC Lead agency/1" \
   "$(as $EMP - "select agency_name from list_agency_offered_candidates_for_request_v2('$REQ') where offer_id='$ODIR';")/$(as $L - "select count(*) from list_agency_offer_progress_v1() where offer_id='$ODIR';")"
-# A worker on BOTH rosters: the lead already offered them directly, so a partner's proposal of the
-# same worker on the same need cannot become a second offer.
-su "insert into company_workers (company_id, worker_id, status) values ('$PC','$WL','active')" >/dev/null
+# A worker on BOTH rosters. The lead's own offer and the partner's forwarded candidate are two offers:
+# a refusal of either would tell the lead who the anonymous candidate is.
+su "insert into company_workers (company_id, worker_id, status) values ('$PC','$WL','active'),('$LC','$WP1','active')" >/dev/null
 PRW=$(as $P - "select propose_partner_candidate_v1('$PS', '$WL');")
-check "(d) a forward never makes a second offer of a worker the lead already offered" "worker_unavailable" \
-  "$(as $L - "select forward_partner_candidate_v1('$PRW', null);")"
-check "(d) the refused forward changed nothing" "proposed/true" \
-  "$(su "select (select status from agency_partner_candidate_proposals where id='$PRW')||'/'||(select partner_share_id is null from agency_candidate_offers where id='$ODIR')")"
+OFW=$(as $L - "select forward_partner_candidate_v1('$PRW', null);")
+checkre "(d) a partner's candidate the lead already offers itself is forwarded as any other" "^[0-9a-f-]{36}$" "$OFW"
+check "(d) as another offer, with its own source, and the lead's own is untouched" "true/true/offered" \
+  "$(su "select ('$OFW'<>'$ODIR')||'/'||(select partner_share_id is not null from agency_candidate_offers where id='$OFW')||'/'||(select status from agency_candidate_offers where id='$ODIR' and partner_share_id is null)")"
+OWN=$(as $L - "select submit_agency_candidate_offer_v1('$SH', '$WP1');")
+checkre "(d) offering an own worker who is also an open anonymous candidate tells nothing" "^[0-9a-f-]{36}$" "$OWN"
+check "(d) and re-affirming it returns the own offer, not the partner's" "$OWN/offered" \
+  "$(as $L - "select submit_agency_candidate_offer_v1('$SH', '$WP1');")/$(su "select status from agency_candidate_offers where id='$OP'")"
+su "update agency_partner_candidate_proposals set status='proposed', offer_id=null, decided_by=null, decided_at=null where id='$PRW'; delete from agency_candidate_offers where id in ('$OFW','$OWN'); delete from company_workers where company_id='$LC' and worker_id='$WP1'" >/dev/null
 as $L - "select return_partner_candidate_v1('$PRW', null);" >/dev/null
 su "delete from company_workers where company_id='$PC' and worker_id='$WL'" >/dev/null
 check "(d) the lead withdraws its direct offer, as before" "t/withdrawn" \
@@ -574,6 +583,10 @@ su "delete from proof_reach where profile_id='$EMP' and worker_id in ('$WP1','$W
 check "client reads the worker's id on the accepted booking exactly once" "$WP1" \
   "$(as $EMP - "select string_agg(worker_id::text, ',') from booking_register_v1 where id='$BK';")"
 su "insert into company_worker_engagements (source_booking_id) values ('$BK')" >/dev/null
+su "update company_memberships set status='ended' where organization_id='$EC' and profile_id='$EMP'" >/dev/null
+check "the former employer cannot read an accepted identity through the offer RPC" "0" \
+  "$(as $EMP - "select count(*) from list_agency_offered_candidates_for_request_v2('$REQ') where offer_id='$OP';")"
+su "update company_memberships set status='active' where organization_id='$EC' and profile_id='$EMP'" >/dev/null
 check "after the worker's own yes the client's list names them" "$WP1" \
   "$(as $EMP - "select worker_id from list_agency_offered_candidates_for_request_v2('$REQ') where offer_id='$OP';")"
 check "after the placement: the lead's part is due, 800.00 EUR" "placed/800.00/EUR" \
@@ -610,7 +623,7 @@ FIRSTB=$(su "select md5(b::text) from booking_requests b where id='$BK'"); FIRST
 for o in "$O1" "$O2"; do
   as $EMP - "select respond_agency_candidate_offer_v2('$o', 'accepted', 'QA second', null);" >/dev/null
   check "the second agency's candidate gets that offer's own masked booking" "accepted/proposed/true/true/0" \
-    "$(su "select o.status||'/'||b.status||'/'||(b.agency_offer_id=o.id)||'/'||(b.id<>'$BK') from agency_candidate_offers o join booking_requests b on b.id=o.booking_id where o.id='$o'")/$(as $EMP - "select count(worker_id) from booking_register_v1 where id=(select booking_id from agency_candidate_offers where id='$o');")"
+    "$(su "select o.status||'/'||b.status||'/'||(b.agency_offer_id=o.id)||'/'||(b.id<>'$BK') from agency_candidate_offers o join booking_requests b on b.id=o.booking_id where o.id='$o'")/$(as $EMP - "select count(worker_id) from booking_register_v1 where id='$(su "select booking_id from agency_candidate_offers where id='$o'")';")"
 done
 B1=$(su "select booking_id from agency_candidate_offers where id='$O1'")
 # The worker forbade an agency the CLIENT owns: the client's answer on an anonymous candidate must not
@@ -838,6 +851,9 @@ check "erasing the source offer keeps the declined worker's identity withheld" "
 checkre "rollback refuses to lose an orphan booking's agency origin" "ROLLBACK REFUSED" \
   "$($PSQL -v ON_ERROR_STOP=1 -f "$DOWN" 2>&1 | tr -d '\r' | grep -m1 'REFUSED')"
 su "delete from booking_requests where id='$BKD'" >/dev/null
+checkre "rollback refuses while an agency booking was proposed again from its exact offer" "proposed again" \
+  "$($PSQL -v ON_ERROR_STOP=1 -f "$DOWN" 2>&1 | tr -d '\r' | grep -m1 'REFUSED')"
+su "delete from booking_request_events e using booking_requests b where b.id=e.booking_request_id and b.agency_origin and e.event_type='proposed'" >/dev/null
 run_file "$DOWN"
 check "the rollback leaves one proposal door, open to signed-in callers" "1/0/0/t" \
   "$(su "select (select count(*) from pg_proc where proname='propose_booking_request_v3')||'/'||(select count(*) from pg_proc where proname='propose_booking_for_pair_v1' or (proname='propose_booking_request' and pronargs=8))||'/'||(select count(*) from pg_proc where proname='repropose_agency_booking_v1')||'/'||case when has_function_privilege('authenticated','public.propose_booking_request_v3(uuid,uuid,text,text,text,text,text)','execute') then 't' else 'f' end")"
@@ -863,11 +879,6 @@ check "main's own agency functions and offer read policy were never touched" "0/
   "$(su "select (select count(*) from pg_proc where proname in ('list_agency_offer_progress_v1','list_agency_placements_v1','withdraw_agency_candidate_offer_v1','submit_agency_candidate_offer_v1') and (prosrc like '%agency_offer_owner_v1%' or prosrc like '%already_offered%'))||'/'||(select count(*) from pg_policies where policyname='agency_candidate_offers_select' and qual like '%partner_share_id%')")"
 check "the rollback leaves no new function behind" "0" \
   "$(su "select count(*) from pg_proc where proname in ('invite_agency_partner_v1','list_agency_commissions_v1','propose_partner_candidate_v1','forward_partner_candidate_v1','list_partner_candidate_proposals_v1','agency_offer_owner_v1','lock_partner_chain_v1','agency_offers_of_workers_v1')")"
-# Proposed more than once on one reused row: once the source column is gone, nobody can tell whether the
-# last proposal was the agency's or the employer's own. Live, so it is reconciled by hand, not guessed.
-checkre "a live booking proposed more than once has no certain source" "no single source offer" \
-  "$($PSQL -v ON_ERROR_STOP=1 -f "$MIG" 2>&1 | tr -d '\r' | grep -m1 ERROR)"
-su "delete from booking_request_events where booking_request_id='$BK' and event_type='proposed'" >/dev/null
 run_file "$MIG"
 check "the migration re-applies after the rollback" "1" "$(su "select (to_regclass('public.agency_partnerships') is not null)::int")"
 

@@ -49,6 +49,12 @@ begin
              and not exists (select 1 from public.agency_candidate_offers o where o.booking_id = b.id)) then
     raise exception 'ROLLBACK REFUSED: a surviving booking has no source offer to reconstruct its agency origin';
   end if;
+  -- Proposed again from its exact offer: without agency_offer_id nobody can tell that from a direct proposal.
+  if exists (select 1 from public.booking_requests b where b.agency_offer_id is not null
+             and (select count(*) from public.booking_request_events e
+                   where e.booking_request_id = b.id and e.event_type = 'proposed') > 1) then
+    raise exception 'ROLLBACK REFUSED: an agency booking was proposed again; its source would be lost';
+  end if;
 end;
 $origin$;
 -- One row per pair again. Two live proposals of one pair cannot be merged without losing one.
@@ -718,6 +724,10 @@ drop function if exists public.agency_offer_owner_v1(uuid, uuid);
 grant select on public.agency_candidate_offers to authenticated;
 
 drop index if exists public.agency_candidate_offers_partner_share;
+drop index public.uq_offer_active_partner;
+drop index public.uq_offer_active;
+create unique index uq_offer_active on public.agency_candidate_offers (agency_company_id, request_id, worker_id)
+  where status = 'offered';
 alter table public.agency_candidate_offers
   drop constraint if exists agency_candidate_offers_partner_share_kept,
   drop column if exists partner_share_percent,

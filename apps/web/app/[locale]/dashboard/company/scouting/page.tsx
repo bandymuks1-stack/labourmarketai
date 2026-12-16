@@ -1545,8 +1545,9 @@ export default async function CompanyScoutingPage({
                   ) : null}
                   {/* Proposing dates is the need author's act: the database function
                       refuses anyone else ("Not your demand"). A colleague is not
-                      given a button that always fails; the line above says who can. */}
-                  {result?.kind === "ok" && result.demand.ownedByCaller ? (
+                      given a button that always fails; the line above says who can.
+                      An accepted candidate already has the booking. */}
+                  {result?.kind === "ok" && result.demand.ownedByCaller && oc.offerStatus !== "accepted" ? (
                     <ProposeBookingButton
                       locale={locale}
                       requestId={selected}

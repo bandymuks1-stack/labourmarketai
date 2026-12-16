@@ -278,17 +278,28 @@ comment on column public.agency_candidate_offers.partner_share_id is
 create index if not exists agency_candidate_offers_partner_share
   on public.agency_candidate_offers (partner_share_id) where partner_share_id is not null;
 
+-- One open offer per worker and need, now per SOURCE: the agency's own, and one for each pass it forwarded.
+-- Shared, the key told who an anonymous candidate is: offering the agency's own worker, or choosing
+-- them on an open need, was refused exactly when the hidden candidate was that worker. Each offer has
+-- its own booking, the worker sees all of them and agrees to one.
+drop index public.uq_offer_active;
+create unique index uq_offer_active on public.agency_candidate_offers (agency_company_id, request_id, worker_id)
+  where status = 'offered' and partner_share_percent is null;
+create unique index uq_offer_active_partner on public.agency_candidate_offers (partner_share_id, worker_id)
+  where status = 'offered' and partner_share_percent is not null;
+
 -- ── 3b. The client sees only its own agency (owner principle 2026-11-19) ────
 -- Signed-in callers read only the columns any reader uses. Not readable: created_by and withdrawn_by
 -- (actor columns no reader uses), partner_share_id / partner_share_percent (that a candidate came
 -- through a partner) and worker_id: the client reads this row before the worker consented to
 -- anything. The client chooses BY THE OFFER (its id) from list_agency_offered_candidates_for_request_v2
 -- below, which names the worker only once they accepted the booking; the agency asks
--- about its own workers through agency_offers_of_workers_v1 below. Definer functions and the
+-- about its own workers through agency_offers_of_workers_v1 below. Nor booking_id: two old offers of one
+-- worker share a booking, so the id would tell that they are one person; the list names it when certain. Definer functions and the
 -- service role are unaffected.
 revoke select on public.agency_candidate_offers from authenticated;
 grant select (id, connection_id, request_share_id, agency_company_id, client_company_id, request_id,
-              status, note, created_at, withdrawn_at, updated_at, booking_id, decision_note,
+              status, note, created_at, withdrawn_at, updated_at, decision_note,
               decided_by, decided_at, accepted_placement_term_id, placement_term_accepted_at)
   on public.agency_candidate_offers to authenticated;
 
@@ -522,7 +533,11 @@ begin
                      -- ends its hire, which the second agreement would have been resting on.
                      or (b.status = 'proposed' and exists (
                            select 1 from public.booking_request_events e
-                            where e.booking_request_id = b.id and e.from_status = 'accepted' and e.to_status = 'proposed')))) then
+                            where e.booking_request_id = b.id and e.from_status = 'accepted' and e.to_status = 'proposed'
+                              -- Withdrawn or expired since: a proposal made again is a new one.
+                              and not exists (select 1 from public.booking_request_events l
+                                               where l.booking_request_id = b.id and l.created_at >= e.created_at
+                                                 and l.to_status in ('withdrawn', 'expired', 'declined')))))) then
     raise exception 'Booking already accepted' using errcode = 'P0001';
   end if;
   return new;
@@ -698,6 +713,8 @@ begin
   if v_existing_id is not null then
     update public.booking_requests br
        set status = case when br.status in ('expired', 'withdrawn') then 'proposed' else br.status end,
+           -- The old answer-by date belonged to the proposal that ended.
+           response_deadline_date = case when br.status in ('expired', 'withdrawn') then null else br.response_deadline_date end,
            start_date = v_start,
            expected_end_date = v_end,
            location_country = v_country,
@@ -977,7 +994,12 @@ as $$
      and c.status = 'active'
      and s.status = 'active'
      and exists (select 1 from public.customer_requests r
-                  where r.id = o.request_id and r.profile_id = auth.uid())  -- caller owns the demand
+                  where r.id = o.request_id and r.profile_id = auth.uid()
+                    and (r.organization_id is null or public.has_org_demand_access(r.organization_id)))
+     and (o.booking_id is null or exists (
+          select 1 from public.booking_requests owned
+           where owned.id = o.booking_id
+             and (owned.organization_id is null or public.has_org_demand_access(owned.organization_id))))
    order by o.created_at desc
    limit 100;
 $$;
@@ -1002,7 +1024,9 @@ as $$
          case when exists (select 1 from public.booking_requests cb
                             where cb.id = o.booking_id and cb.status = 'accepted') then o.worker_id end,
          coalesce(ac.display_name, ac.legal_name), o.note,
-         o.status, o.booking_id, o.decided_at, o.created_at
+         o.status, case when exists (select 1 from public.booking_requests src
+                                     where src.id = o.booking_id and src.agency_offer_id = o.id)
+                        then o.booking_id end, o.decided_at, o.created_at
     from public.agency_candidate_offers o
     join public.companies ac on ac.id = o.agency_company_id
     join public.agency_client_request_shares s on s.id = o.request_share_id
@@ -1012,7 +1036,12 @@ as $$
      and c.status = 'active'
      and s.status = 'active'
      and exists (select 1 from public.customer_requests r
-                  where r.id = o.request_id and r.profile_id = auth.uid())  -- caller owns the demand
+                  where r.id = o.request_id and r.profile_id = auth.uid()
+                    and (r.organization_id is null or public.has_org_demand_access(r.organization_id)))
+     and (o.booking_id is null or exists (
+          select 1 from public.booking_requests owned
+           where owned.id = o.booking_id
+             and (owned.organization_id is null or public.has_org_demand_access(owned.organization_id))))
    order by (o.status = 'offered') desc, o.created_at desc
    limit 100;
 $$;
@@ -1190,7 +1219,9 @@ as $function$
                                         g.started_at, o.decided_at, o.created_at)
          -- Only what followed the worker's yes to THIS offer's booking, not to another agency's.
          and (b.status = 'accepted' or g.started_at is not null)
-         and (g.ended_at is null or pa.assigned_at <= g.ended_at)
+         -- After this hire ended, only what ended with it: an assignment opened again keeps its first date,
+         -- so a later one, through another agency, would look like this one's.
+         and (g.ended_at is null or (pa.assigned_at <= g.ended_at and pa.ended_at <= g.ended_at))
        order by pa.assigned_at desc limit 1) a on true
    where public.owns_company(o.agency_company_id)
      and o.status = 'accepted'
@@ -1268,17 +1299,6 @@ begin
     raise exception 'worker_unavailable' using errcode = 'P0001';
   end if;
 
-  -- A partner agency's candidate the caller may not know yet (§3c): its answer must not say that the
-  -- candidate is this worker, so it is the neutral refusal, and no second offer is made. The same while
-  -- the client has chosen the candidate and the worker has not answered.
-  if exists (select 1 from public.agency_candidate_offers o
-               left join public.booking_requests b on b.id = o.booking_id
-              where o.agency_company_id = v_agency and o.request_id = v_request
-                and o.worker_id = p_worker_id and o.partner_share_percent is not null
-                and (o.status = 'offered' or (o.status = 'accepted' and b.status = 'proposed'))) then
-    raise exception 'worker_unavailable' using errcode = 'P0001';
-  end if;
-
   -- Idempotent: re-affirm an existing active offer, never duplicate.
   insert into public.agency_candidate_offers
     (connection_id, request_share_id, agency_company_id, client_company_id,
@@ -1287,16 +1307,13 @@ begin
     (v_conn, p_request_share_id, v_agency, v_client, v_request, p_worker_id, 'offered', v_note, v_uid)
   -- A re-offer re-binds to the CURRENT active share/connection (a stale row
   -- from a previously revoked connection must never keep the old provenance).
-  on conflict (agency_company_id, request_id, worker_id) where (status = 'offered')
+  on conflict (agency_company_id, request_id, worker_id) where (status = 'offered' and partner_share_percent is null)
   do update set connection_id     = excluded.connection_id,
                 request_share_id  = excluded.request_share_id,
                 client_company_id = excluded.client_company_id,
                 note              = coalesce(excluded.note, public.agency_candidate_offers.note),
                 updated_at        = now()
-  -- A partner's candidate forwarded at this very moment is not re-affirmed either.
-  where public.agency_candidate_offers.partner_share_percent is null
   returning id into v_id;
-  if v_id is null then raise exception 'worker_unavailable' using errcode = 'P0001'; end if;
   return v_id;
 end;
 $function$;
@@ -1792,13 +1809,13 @@ begin
     raise exception 'worker_unavailable' using errcode = '22023';
   end if;
 
-  -- One open candidate per worker and need: a worker the lead already offered is not offered twice.
+  -- One open candidate per worker and pass. The lead's own offer of the same person is another offer.
   insert into public.agency_candidate_offers
     (connection_id, request_share_id, agency_company_id, client_company_id,
      request_id, worker_id, status, note, created_by, partner_share_id, partner_share_percent)
   values
     (v_conn, v_share, v_lead, v_client, v_request, v_worker, 'offered', v_note, v_uid, v_pshare, v_pct)
-  on conflict (agency_company_id, request_id, worker_id) where (status = 'offered') do nothing
+  on conflict (partner_share_id, worker_id) where (status = 'offered' and partner_share_percent is not null) do nothing
   returning id into v_id;
   -- Neutral, never "already offered": that would say which of the lead's own candidates this is.
   if v_id is null then raise exception 'worker_unavailable' using errcode = '22023'; end if;
