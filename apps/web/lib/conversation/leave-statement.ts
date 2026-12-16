@@ -138,7 +138,7 @@ export function leaveMonthOf(word: string, swedish = false): number | null {
 
 /** A from-word right before a day: the person stated a FIRST day. */
 const FROM_BEFORE =
-  /(?:^|[^\p{L}])(?:nuo|from|starting(?:\s+(?:on|from))?|as\s+of|since|с|со|з|із|від|vanaf|van|ab|vom|von|seit|od|fran(?:\s+och\s+med)?|fra(?:\s+og\s+med)?|no|alates)(?:\s+(?:the|den|dem|de|der))?\s+$/u;
+  /(?:^|[^\p{L}])(?:nuo|from|starting(?:\s+(?:on|from))?|as\s+of|since|sinds|sedan|siden|kops|с|со|з|із|від|vanaf|van|ab|vom|von|seit|od|fran(?:\s+och\s+med)?|fra(?:\s+og\s+med)?|no|alates)(?:\s+(?:the|den|dem|de|der))?\s+$/u;
 /** An until-word right before a day: the person stated a LAST day. */
 const UNTIL_BEFORE =
   /(?:^|[^\p{L}])(?:iki|until|till|til(?:\s+og\s+med)?|to|through|до|по|bis(?:\s+zum)?|tot(?:\s+en\s+met)?|t\/m|do|(?:fram\s+)?till(?:\s+och\s+med)?|lidz|kuni)(?:\s+(?:the|den|dem|de|der|pat))?\s+$/u;
@@ -213,6 +213,7 @@ function readDayRange(
   folded: string,
   todayIso: string,
   swedish: boolean,
+  sick: boolean,
 ): { start: string; end: string | null } | null {
   const join = `\\s*(?:d\\.\\s*)?${RANGE_JOIN}\\s*(?:(?:the|den|zum)\\s+)?`;
   const dayFirst = folded.match(
@@ -240,7 +241,7 @@ function readDayRange(
     const month = leaveMonthOf(word, swedish);
     if (!month) continue;
     const from = Number.parseInt(a, 10);
-    const start = year ? exactDay(Number(year), month, from) : nextOccurrence(todayIso, month, from);
+    const start = year ? exactDay(Number(year), month, from) : undatedDay(todayIso, month, from, sick);
     if (!start) continue;
     const to = Number.parseInt(b, 10);
     return { start, end: to >= from ? sameMonth(start, to) : null };
@@ -272,6 +273,8 @@ const RELATIVE_DAYS: ReadonlyArray<{ plus: number; re: RegExp }> = [
     re: /(?<![\p{L}])(?:siandien|siandienos|today|сегодня(?:шн\p{L}*\s+дня)?|сьогодні|vandaag|heute|dzis|dzisiaj|i\s?dag|sodien|tana|tanasest)(?![\p{L}])/gu,
   },
 ];
+
+const SAME_DAY_GAP = /^[\s,.(]*(?:(?:the|den|dem|de|d\.?)\s+)?$/u;
 
 /** Every day the sentence names, in order, each read once. */
 function readDays(folded: string, todayIso: string, swedish: boolean): SaidDay[] {
@@ -322,17 +325,45 @@ function readDays(folded: string, todayIso: string, swedish: boolean): SaidDay[]
   found.sort((a, b) => a.at - b.at || b.to - a.to);
   const days: SaidDay[] = [];
   for (const day of found) {
-    if (day.at >= (days[days.length - 1]?.to ?? 0)) days.push(day);
+    const last = days[days.length - 1];
+    if (day.at < (last?.to ?? 0)) continue;
+    // "Friday, December 25" / "25 December (Friday)" is ONE day, said twice:
+    // the date is the one that names it.
+    const beside = last && SAME_DAY_GAP.test(folded.slice(last.to, day.at));
+    if (beside && (last.said.kind === "weekday") !== (day.said.kind === "weekday")) {
+      days[days.length - 1] = { at: last.at, to: day.to, said: last.said.kind === "weekday" ? day.said : last.said };
+    } else {
+      days.push(day);
+    }
   }
   return days;
 }
 
-/** The first day a said day can be, on or after today. */
-function asStart(day: SaidDay, todayIso: string): string | null {
+/** How far back a sickness already running may have begun and still be what
+ *  the person means by a day without a year. */
+const SICK_SINCE_DAYS = 31;
+
+/** A month and day without a year: on or after today, or — for a sickness,
+ *  which is usually told once it has begun — the same day just gone by. */
+function undatedDay(todayIso: string, month: number, day: number, sick: boolean): string | null {
+  if (sick) {
+    const year = utc(todayIso).getUTCFullYear();
+    const recent = [exactDay(year, month, day), exactDay(year - 1, month, day)].find(
+      (iso) => iso !== null && iso < todayIso && iso >= plusDays(todayIso, -SICK_SINCE_DAYS),
+    );
+    if (recent) return recent;
+  }
+  return nextOccurrence(todayIso, month, day);
+}
+
+/** The first day a said day can be. `since`: a sickness told "from Monday"
+ *  began on the Monday gone by, not on the next one. */
+function asStart(day: SaidDay, todayIso: string, sick = false, since = false): string | null {
   const { said } = day;
   if (said.kind === "exact") return said.iso;
-  if (said.kind === "month-day") return nextOccurrence(todayIso, said.month, said.day);
-  return upcomingWeekdayIso(todayIso, said.dow, said.next);
+  if (said.kind === "month-day") return undatedDay(todayIso, said.month, said.day, sick);
+  const coming = upcomingWeekdayIso(todayIso, said.dow, said.next);
+  return sick && since && !said.next && coming > todayIso ? plusDays(coming, -7) : coming;
 }
 
 /** The last day, counted from the start; null when the two do not close. */
@@ -359,16 +390,19 @@ const LEAVE_OR_REQUEST = new RegExp(
   "u",
 );
 
-/** The sentence names leave, and asks to cancel, change or not have it. The
- *  speaker's own sickness is still new when what is cancelled is something
- *  else ("I'm sick tomorrow, cancel my shift"). */
+const CLAUSE_EDGE = /[,;.!?]|\s(?:and|but|ir|bet|и|но|und|aber|en|maar|i|ale|och|men|og|un|ja|aga|та|і|але)\s/u;
+
+/** The sentence names leave, and asks to cancel, change or not have it.
+ *  What is cancelled is read in its own clause: "I want leave tomorrow, cancel
+ *  my shift" and "I'm sick tomorrow, cancel my shift" still ask for new leave;
+ *  "my leave tomorrow, cancel it" does not. */
 function isNotNewLeave(folded: string, kind: AbsenceType): boolean {
-  if (!NOT_NEW_LEAVE.test(folded)) return false;
-  if (kind !== "sickness" || !I_AM_SICK.test(folded)) return true;
-  return folded
-    .replace(I_AM_SICK, " ")
-    .split(/[,;.!?]|\s(?:and|ir|и|und|en|i|och|og|un|ja|та|і)\s/u)
-    .some((clause) => NOT_NEW_LEAVE.test(clause) && LEAVE_OR_REQUEST.test(clause));
+  if (LEAVE_DENIED.test(folded)) return true;
+  if (!CHANGE_WORD.test(folded)) return false;
+  const sick = kind === "sickness" && I_AM_SICK.test(folded);
+  const clauses = (sick ? folded.replace(I_AM_SICK, " ") : folded).split(CLAUSE_EDGE);
+  if (clauses.some((c) => CHANGE_WORD.test(c) && LEAVE_OR_REQUEST.test(c))) return true;
+  return !(sick || clauses.some((c) => I_ASK.test(c) && KIND_WORDS.some(({ re }) => re.test(c))));
 }
 
 /** Whether the sentence is about leave already filed (cancel, withdraw,
@@ -391,7 +425,7 @@ export function readLeaveStatement(text: string, todayIso: string): LeaveStateme
   if (isNotNewLeave(folded, absenceType)) return null;
   const swedish = looksSwedish(text ?? "");
   const halfDay = HALF_DAY.test(folded);
-  const days = readLeaveDays(text ?? "", leaveClause(folded, todayIso, swedish), todayIso, swedish);
+  const days = readLeaveDays(text ?? "", leaveClause(folded, todayIso, swedish), todayIso, swedish, absenceType === "sickness");
   const { endDate } = days;
   // "This week" asked for on a Tuesday does not ask for the Monday gone by; a
   // sickness may well have started then.
@@ -406,16 +440,23 @@ export function readLeaveStatement(text: string, todayIso: string): LeaveStateme
  *  the day beside the leave word is the one asked for, not the first day in
  *  the sentence. A clause that says only a last day keeps the whole sentence. */
 function leaveClause(folded: string, todayIso: string, swedish: boolean): string {
-  const clauses = folded.split(/[;!?]|,\s(?!\d{4}(?!\d))|(?<=\p{L})\.\s/u);
-  if (clauses.length < 2) return folded;
+  const days = readDays(folded, todayIso, swedish);
+  if (days.length < 2) return folded;
+  const clauses: string[] = [];
+  let from = 0;
+  for (const edge of folded.matchAll(/[;!?]|,\s|(?<=\p{L})\.\s/gu)) {
+    // A comma inside one day ("Friday, December 25, 2026") parts nothing.
+    if (days.some((d) => edge.index >= d.at && edge.index < d.to)) continue;
+    clauses.push(folded.slice(from, edge.index));
+    from = edge.index + edge[0].length;
+  }
+  clauses.push(folded.slice(from));
   const own = clauses.find((c) => KIND_WORDS.some(({ re }) => re.test(c)) && readDays(c, todayIso, swedish).length > 0);
   if (!own) return folded;
-  const [whole] = readDays(folded, todayIso, swedish);
   const [said] = readDays(own, todayIso, swedish);
-  if (UNTIL_BEFORE.test(own.slice(0, said.at)) || asStart(said, todayIso) === (whole && asStart(whole, todayIso))) {
-    return folded;
-  }
-  return own;
+  return UNTIL_BEFORE.test(own.slice(0, said.at)) || asStart(said, todayIso) === asStart(days[0], todayIso)
+    ? folded
+    : own;
 }
 
 function readLeaveDays(
@@ -423,8 +464,9 @@ function readLeaveDays(
   folded: string,
   todayIso: string,
   swedish: boolean,
+  sick: boolean,
 ): { startDate: string | null; endDate: string | null; thisWeek?: boolean } {
-  const range = readDayRange(folded, todayIso, swedish);
+  const range = readDayRange(folded, todayIso, swedish, sick);
   if (range) return { startDate: range.start, endDate: range.end };
 
   const window = parseTimeWindow(text, todayIso);
@@ -435,7 +477,9 @@ function readLeaveDays(
     const second = days[1];
     const before = folded.slice(0, first.at);
     const own = folded.slice(first.at, first.to);
-    const start = asStart(first, todayIso);
+    const fromOnly =
+      FROM_BEFORE.test(before.replace(NEXT_BEFORE, " ").replace(/\s+$/u, " ")) || FROM_ENDING.test(own);
+    const start = asStart(first, todayIso, sick, fromOnly);
     if (second) {
       const gap = folded.slice(first.to, second.at);
       const isRange =
@@ -451,9 +495,19 @@ function readLeaveDays(
           const end = second.said.iso;
           const year = Number(end.slice(0, 4));
           const sameYear = exactDay(year, month, day);
-          if (sameYear && sameYear <= end) return { startDate: sameYear, endDate: end };
+          // Within the year the person named, or close by; never most of a
+          // year that nobody stated.
+          const close = (from: string) =>
+            from <= end &&
+            utc(end).getTime() - utc(from).getTime() <= LONGEST_UNDATED_RANGE_DAYS * 86_400_000;
+          if (sameYear && (close(sameYear) || (sameYear >= todayIso && sameYear <= end))) {
+            return { startDate: sameYear, endDate: end };
+          }
           const yearBefore = exactDay(year - 1, month, day);
-          if (yearBefore && yearBefore >= todayIso) return { startDate: yearBefore, endDate: end };
+          if (yearBefore && yearBefore >= todayIso && close(yearBefore)) {
+            return { startDate: yearBefore, endDate: end };
+          }
+          if (sameYear && sameYear >= todayIso) return { startDate: sameYear, endDate: null };
           return { startDate: start, endDate: null };
         }
         return { startDate: start, endDate: start ? asEnd(second, start) : null };
@@ -468,8 +522,6 @@ function readLeaveDays(
     if (length && start) return { startDate: start, endDate: plusDays(start, length - 1) };
     // "1 March to 2027-02-31": a last day was said but is not a real day.
     if (JOIN_AFTER.test(folded.slice(first.to))) return { startDate: start, endDate: null };
-    const fromOnly =
-      FROM_BEFORE.test(before.replace(NEXT_BEFORE, " ").replace(/\s+$/u, " ")) || FROM_ENDING.test(own);
     return { startDate: start, endDate: fromOnly ? null : start };
   }
 
@@ -498,7 +550,7 @@ function readLeaveDays(
  *  sick or whether they are. Anything else ("I am a nurse for sick people",
  *  "ich bin nicht krank") is not this statement. */
 const BETWEEN =
-  "(?:(?:tomorrow|today|now|very|really|feeling|still|home|and|morgen|heute|leider|jetzt|noch|uber|ubermorgen|sehr|vandaag|nu|helaas|erg|overmorgen|jutro|dzis|dzisiaj|teraz|niestety|pojutrze|i|idag|imorgon|morgon|tyvarr|mycket|desverre|desvaerre|meget|veldig|rit|sodien|diemzel|loti|homme|tana|kahjuks|vaga|завтра|сегодня|сьогодні|сейчас|зараз|очень|дуже|к|до|сожалению|жаль|[\\p{L}]*(?:dag|tag|day|dien|paeval?))\\s+){0,4}";
+  "(?:(?:since|seit|ab|sinds|vanaf|sedan|siden|fran|fra|mittwoch|tomorrow|today|now|very|really|feeling|still|home|and|morgen|heute|leider|jetzt|noch|uber|ubermorgen|sehr|vandaag|nu|helaas|erg|overmorgen|jutro|dzis|dzisiaj|teraz|niestety|pojutrze|i|idag|imorgon|morgon|tyvarr|mycket|desverre|desvaerre|meget|veldig|rit|sodien|diemzel|loti|homme|tana|kahjuks|vaga|завтра|сегодня|сьогодні|сейчас|зараз|очень|дуже|к|до|сожалению|жаль|[\\p{L}]*(?:dag|tag|day|dien|paeval?))\\s+){0,4}";
 
 /** "I am sick" in the first person, every served language, folded. Third
  *  persons ("serga", "is sick", "болеет", "slimo") are deliberately absent:
@@ -540,7 +592,7 @@ const NOT_A_REQUEST = new RegExp(`\\?|${B}(?:holiday|ferie|vacation|summer|semes
  *  NOT wanted. "I want to cancel my leave tomorrow" asks, names leave and a
  *  day, and means the opposite of a new request. The one
  *  exception: "I'm sick tomorrow, cancel my shift" is still a sickness. */
-const NOT_NEW_LEAVE = new RegExp(
+const CHANGE_WORD = new RegExp(
   `${B}(?:` +
     `atsauk\\p{L}*|atsiim\\p{L}*|anuliuo\\p{L}*|atsisak\\p{L}*|istrin\\p{L}*|pakeis\\p{L}*|perkel\\p{L}*|` +
     `cancel\\p{L}*|withdraw\\p{L}*|revoke|delete|change|shorten|extend|reschedule|move\\s+(?:my|the)|` +
@@ -548,14 +600,30 @@ const NOT_NEW_LEAVE = new RegExp(
     `stornier\\p{L}*|absag\\p{L}*|zuruckzieh\\p{L}*|verschieb\\p{L}*|(?:ver)?andern|annull?er\\p{L}*|annuleer|intrek\\p{L}*|wijzig\\p{L}*|verzett\\p{L}*|` +
     `anulow\\p{L}*|odwol\\p{L}*|wycof\\p{L}*|zmien\\p{L}*|przesun\\p{L}*|przeloz\\p{L}*|` +
     `avbok\\p{L}*|stalla\\s+in|ta\\s+tillbaka|andra|aflys\\p{L}*|avlys\\p{L}*|avbestill\\p{L}*|tr(?:e|ae)kke|(?:a?e)ndre|flytte|` +
-    `atcel\\p{L}*|mainit|parcel\\p{L}*|tuhista\\p{L}*|muuta|` +
-    `(?:не|nie)\\s+(?:хочу|хотел[аи]?|прошу|нуж(?:ен|на|но)|беру|возьму|хотів|хотіла|потріб(?:ен|на|но|ні)|треба|візьму|бажаю|chce|chcial\\p{L}*|prosze|potrzebuje|biore)|` +
-    `nenor\\p{L}*|nereik\\p{L}*|neprasau|neprasyciau|neimsiu|neimu|negrib\\p{L}*|nevajag|nevelos|ei\\s+(?:soovi\\p{L}*|taha|vaja|vota)|` +
-    `(?:no|(?:don['’]?t|do\\s+not|not)\\s+(?:want|need|take|taking|request|ask\\p{L}*\\s+for))\\s+(?:\\p{L}+\\s+){0,3}(?:leave|holiday\\p{L}*|vacation|time\\s*off)|` +
-    `(?:kein\\p{L}*|nicht)\\s+(?:\\p{L}+\\s+){0,2}urlaub\\p{L}*|(?:geen|niet)\\s+(?:\\p{L}+\\s+){0,3}(?:verlof|vakantie)|` +
-    `(?:inte|ingen)\\s+(?:\\p{L}+\\s+){0,3}(?:semester|ledig\\p{L}*)|(?:ikke|ingen)\\s+(?:\\p{L}+\\s+){0,3}(?:ferie\\p{L}*|fri|orlov)|` +
-    `(?:не|без|nie|bez)\\s+(?:\\p{L}+\\s+){0,2}(?:отпуск\\p{L}*|відпустк\\p{L}*|видпустк\\p{L}*|urlop\\p{L}*)|` +
-    `(?:vill|behover|vil|onsker|trenger|skal|tar|tager)\\s+(?:inte|ikke)` +
+    `atcel\\p{L}*|mainit|parcel\\p{L}*|tuhista\\p{L}*|muuta` +
+    `)(?![\\p{L}])`,
+  "u",
+);
+
+/** Leave itself is not wanted. The denial must reach the LEAVE word: "leave
+ *  tomorrow, no hotel needed" denies the hotel and still asks for leave. */
+const LEAVE_DENIED = new RegExp(
+  `${B}(?:` +
+    [
+      // lt / lv / et
+      "ne(?:be)?(?:nor|reik|pras|im)\\p{L}*\\s+(?:\\p{L}+\\s+){0,2}atostog\\p{L}*|atostog\\p{L}*\\s+(?:\\p{L}+\\s+)?ne(?:be)?(?:nor|reik|pras|im)\\p{L}*",
+      "(?:negrib\\p{L}*|nevajag|nevelos)\\s+(?:\\p{L}+\\s+){0,2}atvalinajum\\p{L}*|atvalinajum\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:negrib\\p{L}*|nevajag|nevelos)",
+      "ei\\s+(?:soovi\\p{L}*|taha|vaja|vota)\\s+(?:\\p{L}+\\s+){0,2}puhkus\\p{L}*|puhkus\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:ei\\s+(?:soovi\\p{L}*|taha|vaja|vota)|pole\\s+vaja)",
+      // en
+      "(?:no\\s+(?:\\p{L}+\\s+)?|(?:don['’]?t|do\\s+not|not)\\s+(?:want|need|take|taking|request|ask\\p{L}*\\s+for|going?\\s+on)\\s+(?:\\p{L}+\\s+){0,2})(?:leave|holiday\\p{L}*|vacation|time\\s*off)",
+      // de / nl
+      "(?:kein\\p{L}*\\s+(?:\\p{L}+\\s+)?|nicht\\s+(?:\\p{L}+\\s+){0,2})urlaub\\p{L}*|(?:geen\\s+(?:\\p{L}+\\s+)?|niet\\s+(?:\\p{L}+\\s+){0,2})(?:verlof|vakantie)",
+      // sv / da / no
+      "(?:ingen\\s+(?:\\p{L}+\\s+)?|inte\\s+(?:\\p{L}+\\s+){0,3})(?:semester|ledig\\p{L}*)|(?:ingen\\s+(?:\\p{L}+\\s+)?|ikke\\s+(?:\\p{L}+\\s+){0,3})(?:ferie\\p{L}*|fri|orlov)",
+      // ru / uk / pl
+      "(?:не|nie)\\s+(?:\\p{L}+\\s+){0,2}(?:отпуск\\p{L}*|відпустк\\p{L}*|видпустк\\p{L}*|urlop\\p{L}*)",
+      "(?:отпуск|відпустк|видпустк|urlop)\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:мне\\s+)?(?:не|nie)\\s+(?:хочу|нуж\\p{L}*|потріб\\p{L}*|треба|chce|potrzebuje)",
+    ].join("|") +
     `)(?![\\p{L}])`,
   "u",
 );

@@ -248,6 +248,9 @@ describe("readLeaveStatement — the shared entry: changes and exact days", () =
     "jag vill inte ha semester imorgon",
     "ik wil morgen niet met vakantie",
     "negribu atvaļinājumu rīt",
+    "atostogų rytoj nereikia",
+    "отпуск завтра не нужен",
+    "my leave tomorrow, please cancel it",
   ])("%s never becomes a new card, whatever route it came by", (sentence) => {
     expect(readLeaveStatement(sentence, ON)).toBeNull();
     expect(isExistingLeaveChange(sentence)).toBe(true);
@@ -285,12 +288,42 @@ describe("readLeaveStatement — the shared entry: changes and exact days", () =
     ["I want leave 22 December to 20 December 2026", "2026-12-22", null],
     ["I don't want to work tomorrow, I need leave on Friday", "2026-12-18", "2026-12-18"],
     ["ich kann morgen nicht arbeiten, ich brauche Urlaub am Freitag", "2026-12-18", "2026-12-18"],
+    ["Noriu atostogų rytoj, viešbučio nereikia", "2026-12-16", "2026-12-16"],
+    ["Noriu atostogų rytoj, nereikia priemokos", "2026-12-16", "2026-12-16"],
+    ["хочу отпуск завтра, гостиница не нужна", "2026-12-16", "2026-12-16"],
+    ["chcę urlop jutro, nie potrzebuję hotelu", "2026-12-16", "2026-12-16"],
+    ["jag vill ha semester imorgon, vill inte ha hotell", "2026-12-16", "2026-12-16"],
+    ["vēlos atvaļinājumu rīt, viesnīcu nevajag", "2026-12-16", "2026-12-16"],
+    ["soovin puhkust homme, hotelli ei soovi", "2026-12-16", "2026-12-16"],
+    ["I want leave tomorrow, cancel my shift", "2026-12-16", "2026-12-16"],
+    ["I want leave 22 December to 20 December 2027", "2027-12-22", null],
+    ["I want leave 1 March to 20 December 2027", "2027-03-01", "2027-12-20"],
+    ["I want leave on Friday, December 25", "2026-12-25", "2026-12-25"],
+    ["I work tomorrow, I want leave on Friday, December 25, 2026", "2026-12-25", "2026-12-25"],
+    ["I want leave on 25 December (Friday)", "2026-12-25", "2026-12-25"],
+    ["I want leave from Monday, 21 December to Wednesday, 23 December", "2026-12-21", "2026-12-23"],
+    ["jeg vil have ferie fredag den 25. december", "2026-12-25", "2026-12-25"],
     ["I want leave this Friday", "2026-12-18", "2026-12-18"],
     ["I want leave 1 March to 2027-02-31", "2027-03-01", null],
     ["noriu atostogų nuo sausio", "2027-01-01", null],
     ["I want leave on Friday", "2026-12-18", "2026-12-18"],
   ])("%s → %s … %s", (sentence, startDate, endDate) => {
     expect(readOwnLeaveRequest(sentence, ON)).toMatchObject({ startDate, endDate });
+  });
+
+  it.each([
+    ["I'm sick since Monday", "2026-12-14", null],
+    ["sergu nuo pirmadienio", "2026-12-14", null],
+    ["sergu nuo pirmadienio iki penktadienio", "2026-12-14", "2026-12-18"],
+    ["sergu nuo gruodžio 12", "2026-12-12", null],
+    ["ich bin seit Montag krank", "2026-12-14", null],
+    ["ik ben sinds maandag ziek", "2026-12-14", null],
+    ["ich bin ab morgen krank", "2026-12-16", null],
+    ["slimoju kopš pirmdienas", "2026-12-14", null],
+    ["I'm sick from next Monday", "2026-12-21", null],
+    ["I'm sick on Friday", "2026-12-18", "2026-12-18"],
+  ])("a sickness already running: %s → %s … %s", (sentence, startDate, endDate) => {
+    expect(readOwnLeaveRequest(sentence, ON)).toMatchObject({ absenceType: "sickness", startDate, endDate });
   });
 
   it("this week is the week, and the speaker's leave", () => {
