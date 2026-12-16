@@ -10988,6 +10988,9 @@
     "bridgeLogin": "Heeft u al een account? Log in"
   },
   "companyNeed": {
+    "changeLanguageQuestion": "Als u van taal wisselt, gaan uw ingevulde gegevens verloren. Wilt u wisselen?",
+    "changeLanguageDiscard": "Wisselen en wissen",
+    "changeLanguageCancel": "Op het formulier blijven",
     "title": "Start een personeelsaanvraag",
     "subtitle": "Geef aan wie u zoekt, waar het werk is en wanneer het begint. We publiceren niets automatisch.",
     "companyName": "Bedrijfsnaam",

@@ -10988,6 +10988,9 @@
     "bridgeLogin": "Mają Państwo już konto? Zaloguj się"
   },
   "companyNeed": {
+    "changeLanguageQuestion": "Zmiana języka spowoduje utratę wpisanych danych. Zmienić język?",
+    "changeLanguageDiscard": "Zmień i wyczyść",
+    "changeLanguageCancel": "Zostań w formularzu",
     "title": "Rozpocznij zapytanie o pracowników",
     "subtitle": "Proszę podać, kogo Państwo szukają, gdzie będzie wykonywana praca i od kiedy. Niczego nie publikujemy automatycznie.",
     "companyName": "Nazwa firmy",

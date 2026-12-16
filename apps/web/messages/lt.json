@@ -10988,6 +10988,9 @@
     "bridgeLogin": "Jau turite paskyrą? Prisijungti"
   },
   "companyNeed": {
+    "changeLanguageQuestion": "Pakeitus kalbą įvesti duomenys dings. Ar keisti kalbą?",
+    "changeLanguageDiscard": "Keisti ir išvalyti",
+    "changeLanguageCancel": "Likti formoje",
     "title": "Užklausa dėl darbuotojų ar brigados",
     "subtitle": "Nurodykite, kokių specialistų reikia, kur jie dirbs ir kada galėtų pradėti.",
     "companyName": "Įmonės pavadinimas",

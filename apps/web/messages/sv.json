@@ -10988,6 +10988,9 @@
     "bridgeLogin": "Har du redan ett konto? Logga in"
   },
   "companyNeed": {
+    "changeLanguageQuestion": "Om du byter språk försvinner det du har fyllt i. Vill du byta språk?",
+    "changeLanguageDiscard": "Byt och rensa",
+    "changeLanguageCancel": "Stanna i formuläret",
     "title": "Starta en förfrågan om arbetskraft",
     "subtitle": "Ange vilka ni söker, var arbetet ska utföras och när det börjar. Vi publicerar ingenting automatiskt.",
     "companyName": "Företagsnamn",

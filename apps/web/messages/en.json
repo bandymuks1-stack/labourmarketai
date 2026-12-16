@@ -10988,6 +10988,9 @@
     "bridgeLogin": "Already have an account? Sign in"
   },
   "companyNeed": {
+    "changeLanguageQuestion": "Changing the language will clear your entries. Change language?",
+    "changeLanguageDiscard": "Change and clear",
+    "changeLanguageCancel": "Stay on this form",
     "title": "Start a workforce inquiry",
     "subtitle": "Tell us who you need, where the work is and when it starts. Nothing is published automatically.",
     "companyName": "Company name",

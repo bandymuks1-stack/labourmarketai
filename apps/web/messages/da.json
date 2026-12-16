@@ -10527,6 +10527,9 @@
     "bridgeLogin": "Har du allerede en konto? Log ind"
   },
   "companyNeed": {
+    "changeLanguageQuestion": "Dine indtastninger går tabt, hvis du skifter sprog. Vil du skifte sprog?",
+    "changeLanguageDiscard": "Skift og ryd",
+    "changeLanguageCancel": "Bliv i formularen",
     "title": "Start en forespørgsel om arbejdskraft",
     "subtitle": "Angiv, hvem I søger, hvor arbejdet foregår, og hvornår det begynder. Vi offentliggør ikke noget automatisk.",
     "companyName": "Virksomhedsnavn",
