@@ -204,7 +204,7 @@ import { loadEmployerVisibilityForChat } from "@/lib/conversation/employer-visib
 import { EMPLOYER_VISIBILITY_HREF } from "@/lib/privacy/employer-visibility";
 import { WorkerInvitationAction } from "@/components/app/conversation/worker-invitation-action";
 import { LeaveRequestAction } from "@/components/app/conversation/leave-request-action";
-import { readLeaveStatement } from "@/lib/conversation/leave-statement";
+import { isExistingLeaveChange, readLeaveStatement, readOwnLeaveRequest } from "@/lib/conversation/leave-statement";
 import { loadLeaveChatContextAction } from "@/lib/conversation/leave-request-chat";
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { loadCriteriaSummaryForChat, loadWorkCardPrefillForChat } from "@/lib/conversation/criteria-summary";
@@ -3627,6 +3627,11 @@ export function ConversationChat({
    */
   const startLeaveRequest = useCallback(
     (sentence: string): boolean => {
+      // Cancel / change leave already filed: the person's own leave list.
+      if (isExistingLeaveChange(sentence)) {
+        assistant(labels.adminRouteHint, [{ id: "link:/dashboard/absences", label: labels.absencesChip }]);
+        return true;
+      }
       const draft = readLeaveStatement(sentence, todayIso());
       if (!draft) return false;
       const routeHint = () =>
@@ -7033,6 +7038,18 @@ export function ConversationChat({
       const { intent: routedIntent, score: routedScore } = classifyIntent(sent);
 
       /**
+       * "RYTOJ SERGU" — the speaker's own absence, said without a filing word,
+       * in any served language. No router rule knows these sentences, so they
+       * went to the language model (a sentence about the person's health) or
+       * were swallowed by whatever goal was open. The reader is narrow (first
+       * person, no question), it is asked only when the router found nothing,
+       * and the answer is the SAME leave card: prepared here, sent only by
+       * the person.
+       */
+      const ownLeave =
+        routedIntent === "unknown" && identity === "person" && readOwnLeaveRequest(sent, todayIso()) !== null;
+
+      /**
        * ── WHAT KIND OF TURN IS THIS? (owner P0 §4, 2026-09-06) ─────────────
        *
        * The deterministic router stays the floor and has just run. This asks
@@ -7063,7 +7080,8 @@ export function ConversationChat({
           : undefined;
       goalRef.current = advanceGoal({
         goal: priorGoal,
-        kind: turnKind,
+        // A complete request of its own never continues the goal in flight.
+        kind: ownLeave ? "unrelated" : turnKind,
         routedIntent,
         text: sent,
         evidence: evidenceTurn,
@@ -7132,6 +7150,11 @@ export function ConversationChat({
         );
       if (intent !== "unknown") {
         trackResolution(intent, continuing ? "goal" : "deterministic");
+      }
+      // The own-leave sentence is answered before any continuation of the goal.
+      if (ownLeave && startLeaveRequest(sent)) {
+        trackResolution("admin-requests", "deterministic");
+        return;
       }
 
       // MY SPACE §4C — the typed sentence is a use of the SAME reference its
