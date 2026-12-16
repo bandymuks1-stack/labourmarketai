@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { readOpenDemandForWorkersOnce } from "@/lib/demand/canonical-demand";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import {
   DEMAND_KIND_OR_FILTER,
@@ -16,6 +17,7 @@ import {
   type CanonicalDemand,
 } from "@/lib/demand/canonical-demand-model";
 import { COUNTRY_CENTROID, listKnownCities } from "@/lib/location/city-coordinates";
+import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
 import { getOwnMarketSignals } from "./signals";
 import { buildPersonPresenceLayer } from "./spatial-entities";
 import {
@@ -58,7 +60,7 @@ import {
  *             — RLS `profile_id = auth.uid()` → index
  *             customer_requests_profile_idx (profile_id, created_at desc)
  *             bounds the scan to the caller's rows in creation order.
- *   projects· projects select id, title, country, city, status
+ *   projects· projects select id, title, country, city, status, organization_id
  *             where country in ($countries)
  *             order by created_at desc limit WORLD_ROW_LIMIT + 1
  *             — RLS owns_company / active relationship / admin; tenant-bounded.
@@ -299,6 +301,7 @@ interface ProjectRow {
   readonly country: string | null;
   readonly city: string | null;
   readonly status: string | null;
+  readonly organization_id: string | null;
 }
 
 async function readProjects(
@@ -308,7 +311,7 @@ async function readProjects(
   const out = emptyRead();
   const res = await asAny(supabase)
     .from("projects")
-    .select("id, title, country, city, status")
+    .select("id, title, country, city, status, organization_id")
     .in("country", [...countries])
     .order("created_at", { ascending: false })
     .limit(WORLD_ROW_LIMIT + 1);
@@ -316,6 +319,9 @@ async function readProjects(
 
   const rows = (res.data ?? []) as ProjectRow[];
   if (rows.length > WORLD_ROW_LIMIT) out.truncated = true;
+  // The layer spans organizations: each project names ITS organization, never
+  // the active one (the project list's rule, `rowWorkspaceOf`).
+  const workspaces = rows.length > 0 ? (await getWorkspaceContext()).workspaces : [];
   for (const p of rows.slice(0, WORLD_ROW_LIMIT)) {
     const placed = placeWorldRow(p.country, p.city);
     if (!placed) {
@@ -333,6 +339,7 @@ async function readProjects(
       precision: placed.precision,
       provenance: placed.provenance,
       weight: 1,
+      workspaceId: rowWorkspaceOf(p.organization_id, workspaces),
     });
   }
   return out;

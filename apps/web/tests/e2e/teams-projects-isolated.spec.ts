@@ -480,6 +480,7 @@ test("T-7b. the project opens from the map, and coming back keeps the projects l
     const link = world.getByTestId("world-project-link").filter({ hasText: PROJECT });
     await expect(link, "the project is listed at its place, without touching a marker").toBeVisible({ timeout: 30_000 });
     expect((await link.boundingBox())!.height, "a finger can hit it").toBeGreaterThanOrEqual(44);
+    await expect(link, "the link names the project's own organization").toHaveAttribute("href", /[?&]org=[0-9a-f-]{36}/);
     await link.click();
     await co.waitForURL((url) => url.pathname === `/en/dashboard/projects/${s.projectId}`, { timeout: 30_000 });
     await expect(co.getByTestId("project-stadium")).toBeVisible({ timeout: 30_000 });

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/lib/i18n/navigation";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 import { MarketMap, type MarketMapViewport } from "./market-map";
 import type {
@@ -454,7 +455,7 @@ export function WorldDiscovery({
                           <li key={m.id}>
                             {projectId ? (
                               <Link
-                                href={`/dashboard/projects/${projectId}`}
+                                href={workspaceHref(`/dashboard/projects/${projectId}`, m.workspaceId) as "/dashboard"}
                                 data-testid="world-project-link"
                                 className="inline-flex min-h-11 items-center font-medium text-brand-blue underline-offset-4 hover:underline"
                               >

@@ -169,6 +169,19 @@ describe("placeWorldRow — fact vs derived, never invented", () => {
   });
 });
 
+describe("a project on the map names its own organization", () => {
+  it("carries each project's organization to its list entry, and none where there is none", () => {
+    const r = clusterWorldObjects(
+      [obj({ id: "project:a", weight: 2, workspaceId: "org-a" }), obj({ id: "project:b", workspaceId: null })],
+      { bounds: EUROPE, zoom: 7 },
+    );
+    expect(r.clusters[0]?.members).toEqual([
+      { id: "project:a", label: "project:a", weight: 2, workspaceId: "org-a" },
+      { id: "project:b", label: "project:b", weight: 1 },
+    ]);
+  });
+});
+
 describe("clusterWorldObjects — viewport, scale, determinism", () => {
   const vilnius = [obj({ id: "a", weight: 3 }), obj({ id: "b", weight: 2 })];
   const kaunas = obj({ id: "c", placeLabel: "Kaunas", lat: 54.8985, lng: 23.9036, weight: 1 });
