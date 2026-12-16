@@ -55,10 +55,17 @@ export async function replayPilotDuplicate(id: string): Promise<void> {
       || !organizationId || !pilots.has(organizationId.toLowerCase())) {
     throw new ReplayRefused("The subscription must belong to a listed pilot organization.");
   }
-  const binding = await db.from("billing_subscriptions").select("provider_subscription_id")
+  const customer = subscription.customer;
+  // Stripe can return an id or an expanded customer. Both must match the local subscription.
+  const customerId = typeof customer === "string" ? customer : customer?.object === "customer" ? customer.id : null;
+  if (typeof customerId !== "string" || !/^cus_[a-zA-Z0-9]+$/.test(customerId)) {
+    throw new ReplayRefused("The TEST subscription has no valid Stripe customer.");
+  }
+  const binding = await db.from("billing_subscriptions").select("provider_subscription_id,provider_customer_id")
     .eq("provider", "stripe").eq("test_mode", true).eq("provider_subscription_id", subscription.id)
-    .eq("organization_id", organizationId).maybeSingle();
-  if (binding.error || binding.data?.provider_subscription_id !== subscription.id) {
+    .eq("organization_id", organizationId).eq("provider_customer_id", customerId).maybeSingle();
+  if (binding.error || binding.data?.provider_subscription_id !== subscription.id
+      || binding.data.provider_customer_id !== customerId) {
     throw new ReplayRefused("The TEST subscription is not linked to that organization in the local ledger.");
   }
 

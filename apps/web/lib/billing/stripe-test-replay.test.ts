@@ -13,7 +13,7 @@ const org = "10000000-0000-4000-8000-000000000001";
 const other = "10000000-0000-4000-8000-000000000002";
 const id = "evt_pilot";
 const type = "customer.subscription.updated";
-const sub = { id: "sub_pilot", object: "subscription", livemode: false, metadata: { organization_id: org } };
+const sub = { id: "sub_pilot", customer: "cus_pilot", object: "subscription", livemode: false, metadata: { organization_id: org } };
 const event = { id, object: "event", type, livemode: false, data: { object: sub } };
 const api = "http://127.0.0.1:54321";
 const target = "http://127.0.0.1:3000/api/billing/webhook";
@@ -31,7 +31,7 @@ describe("Stripe TEST pilot duplicate replay", () => {
       E2E_SUPABASE_URL: api, E2E_SUPABASE_ANON_KEY: "fixture-anon", E2E_SUPABASE_SERVICE_ROLE_KEY: "fixture-service",
     })) vi.stubEnv(k, v);
     marker = { provider: "stripe", event_id: id, event_type: type, processed: true, test_mode: true };
-    binding = { provider: "stripe", test_mode: true, organization_id: org, provider_subscription_id: sub.id };
+    binding = { provider: "stripe", test_mode: true, organization_id: org, provider_subscription_id: sub.id, provider_customer_id: sub.customer };
     ack = { ok: true, received: true, duplicate: true };
     status = 200;
     post = undefined;
@@ -60,6 +60,27 @@ describe("Stripe TEST pilot duplicate replay", () => {
     expect(JSON.parse(String(post?.body))).toEqual(event);
   });
 
+  it("accepts the same customer as an expanded Stripe object", async () => {
+    const expandedEvent = { ...event, data: { object: { ...sub, customer: { object: "customer", id: sub.customer } } } };
+    retrieve.mockResolvedValueOnce(expandedEvent);
+    await replayPilotDuplicate(id);
+    expect(sign).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(post?.body))).toEqual(expandedEvent);
+  });
+
+  it.each([
+    undefined, null, "", "sub_pilot", "cus_foreign",
+    { object: "customer" }, { object: "subscription", id: sub.customer },
+    { object: "customer", id: "cus_foreign" },
+  ])("rejects a missing, invalid or mismatched Stripe customer before signing", async (customer) => {
+    retrieve.mockResolvedValueOnce({ ...event, data: { object: { ...sub, customer } } });
+    const error = await replayPilotDuplicate(id).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(replayFailureMessage(error)).not.toMatch(/cus_|sub_|evt_/);
+    expect(sign).not.toHaveBeenCalled();
+    expect(post).toBeUndefined();
+  });
+
   it.each([
     { processed: false }, { test_mode: false }, { event_id: "evt_other" },
     { event_type: "invoice.paid" }, { provider: "other" },
@@ -82,7 +103,8 @@ describe("Stripe TEST pilot duplicate replay", () => {
     expect(post).toBeUndefined();
   });
 
-  it.each([{ organization_id: other }, { test_mode: false }, { provider_subscription_id: "sub_other" }])(
+  it.each([{ organization_id: other }, { test_mode: false }, { provider_subscription_id: "sub_other" },
+    { provider_customer_id: null }, { provider_customer_id: "cus_other" }])(
     "requires the local subscription binding (%o)", async (change) => {
       Object.assign(binding, change);
       await expect(replayPilotDuplicate(id)).rejects.toThrow("not linked");
