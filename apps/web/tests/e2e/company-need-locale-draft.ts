@@ -51,6 +51,19 @@ export function companyNeedLocaleDraftTests(): void {
     });
   }
 
+  test("the question is asked in Lithuanian too, and the way back to English works", async ({ page }) => {
+    await page.goto(to);
+    const form = page.getByTestId("company-need-form");
+    await expect(form.locator("[name=engagement_model]")).toHaveValue("subcontracting");
+    await form.locator("[name=company_name]").fill("Example QA company");
+    await page.locator("header button[aria-haspopup=menu]").filter({ hasText: "Kalba" }).first().click();
+    await page.getByTestId("locale-switcher-menu").getByRole("menuitem", { name: "English" }).click();
+    await expect(page.getByTestId("locale-discard")).toContainText("Pakeitus kalbą įvesti duomenys dings. Ar keisti kalbą?");
+    await page.getByTestId("locale-discard-yes").click();
+    await expect(page).toHaveURL((url) => url.pathname + url.search === from);
+    await expect(form.locator("[name=company_name]")).toHaveValue("");
+  });
+
   test("a partially typed native date also asks before clearing", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "This exercises Chromium's segmented date input.");
     await page.goto(from);

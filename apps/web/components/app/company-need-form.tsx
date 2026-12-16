@@ -203,7 +203,8 @@ export function CompanyNeedForm({
     typedRef.current = form
       ? Array.from(form.elements).flatMap((el) => {
           if (el instanceof HTMLInputElement) {
-            if (!el.name || el.type === "hidden") return [];
+            // Nor the field no person sees: put back, it would refuse every later send.
+            if (!el.name || el.type === "hidden" || el.hasAttribute("aria-hidden")) return [];
             return [{ name: el.name, value: el.value, checked: el.type === "checkbox" || el.type === "radio" ? el.checked : undefined }];
           }
           if ((el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) && el.name) {

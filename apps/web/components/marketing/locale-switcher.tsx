@@ -231,7 +231,10 @@ export function LocaleSwitcher({
 
       <Panel inline={inline} open={open} anchorRef={ref} onClose={closeMenu}>
         {discard && (
-          <div className="w-64 max-w-full [&_.ml-auto]:flex-wrap [&_button]:min-h-11 [&_button]:min-w-11">
+          <div
+            // The bar takes focus on its "yes": the key still held from choosing the language is not an answer.
+            onKeyDownCapture={(e) => { if (e.repeat) e.preventDefault(); }}
+            className="w-64 max-w-full [&_.ml-auto]:flex-wrap [&_button]:min-h-11 [&_button]:min-w-11">
             <InlineConfirmBar
               question={discard.question}
               confirmLabel={discard.confirm}

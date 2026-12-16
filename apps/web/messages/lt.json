@@ -5378,7 +5378,7 @@
         },
         {
           "title": "Palyginkite kandidatus",
-          "desc": "Matysite, kiek reikalingų įgūdžių turi kiekvienas darbuotojas ir kiek jų patvirtinta. Su kuo susisiekti, sprendžiate jūs."
+          "desc": "Kai darbuotojo duomenų pakanka, matysite, kiek reikalingų įgūdžių jis turi ir kiek jų patvirtinta. Su kuo susisiekti, sprendžiate jūs."
         },
         {
           "title": "Susisiekite su kandidatais",
@@ -5396,7 +5396,7 @@
       "items": [
         {
           "q": "Kaip sužinoti, ar kandidatas tinka darbui?",
-          "a": "Matysite, kiek jūsų nurodytų įgūdžių kandidatas turi ir kiek jų patvirtinta. Atitiktis vertinama kiekvienam darbui atskirai."
+          "a": "Kai duomenų pakanka, matysite, kiek jūsų nurodytų įgūdžių kandidatas turi ir kiek jų patvirtinta. Atitiktis vertinama kiekvienam darbui atskirai."
         },
         {
           "q": "Kiek kainuoja įmonei?",
@@ -5404,7 +5404,7 @@
         },
         {
           "q": "Ar galima ieškoti pagal darbo vietą?",
-          "a": "Taip. Kandidatus galite atrinkti pagal šalį, įgūdžius ir užimtumą."
+          "a": "Nurodykite darbo vietą užklausoje. Kandidatus galite atrinkti pagal šalį, kurioje jie dabar yra, taip pat pagal įgūdžius ir užimtumą."
         },
         {
           "q": "Kaip parodoma darbuotojo patirtis?",
