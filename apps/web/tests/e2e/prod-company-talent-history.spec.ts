@@ -288,7 +288,7 @@ test("K-3 (4.12). Gama shortlists the person as 'saved' with an internal note; b
         l.evaluateAll((els, p) => els.map((el) => (el.getAttribute("data-testid") ?? "").slice(p.length)), prefix);
       const prefixes = { row: "prepared-shortlist-row-", card: "scout-shortlist-" };
       const picked = await idsOf(rows, prefixes.row);
-      expect(picked.length, "the hand-raiser is missing from a prepared shortlist that still has room").toBe(5);
+      expect(new Set(picked).size, "the hand-raiser is missing from a prepared shortlist that still has room").toBe(5);
       // The candidate cards stand in ranking order: every one of the five must come before this person.
       const ranked = (await idsOf(inMain(page).locator(`[data-testid^="${prefixes.card}"]`), prefixes.card)).filter((id) =>
         /^[0-9a-f-]{36}$/i.test(id),
