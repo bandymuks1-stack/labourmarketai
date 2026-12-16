@@ -3884,20 +3884,20 @@
     },
     "preparingReason": {
       "default": "Ta rola nie jest jeszcze dostępna.",
-      "startAvailable": "Ścieżka konfiguracji już działa: jedno pole, nazwa prawna, i Państwa konto jest utworzone. Pełna przestrzeń robocza jest jeszcze uzupełniana.",
+      "startAvailable": "Ścieżka konfiguracji już działa: jedno pole, nazwa prawna, i przestrzeń Państwa firmy jest utworzona.",
       "customerPartial": "Pełna przestrzeń kupującego nie jest jeszcze dostępna. Mogą Państwo dodać rolę kupującego i wypełnić zapytanie."
     },
     "worker": {
       "description": "Praca jako osoba: profil oparty na tekście, umiejętności i dziennik pracy. Aktywne już dziś."
     },
     "company": {
-      "description": "Państwa firma: zarządzanie zespołem, projektami i zapotrzebowaniem. Zostanie włączone później."
+      "description": "Państwa firma: zarządzanie zespołem, projektami i zapotrzebowaniem. Aktywne już dziś."
     },
     "agency": {
-      "description": "Funkcja firmy — można oferować kandydatów lub zespoły i znajdować zapytania o pracę. Zostanie włączone później."
+      "description": "Funkcja firmy — można oferować kandydatów lub zespoły i znajdować zapytania o pracę. Aktywne już dziś."
     },
     "customer": {
-      "description": "Działanie — można składać zapytania o usługi, specjalistów lub zespoły i nimi zarządzać. Zostanie włączone później."
+      "description": "Działanie — można składać zapytania o usługi, specjalistów lub zespoły i nimi zarządzać. Aktywne już dziś."
     },
     "freelancer": {
       "description": "Freelancer: usługi i historia pracy w jednym profilu. Jeszcze niedostępne."
@@ -13254,6 +13254,10 @@
       "selfStart": "Utwórz własne konto",
       "renewLink": "Wyślij nowy link",
       "renewRequested": "Jeśli to zaproszenie można odnowić, nowy link został wysłany na adres, na który je wysłano.",
+      "renewSignedIn": {
+        "hint": "Naciśnij „Wyślij nowy link”, a nowe zaproszenie trafi na adres, na który wysłano to. Otwórz je po zalogowaniu, aby je przyjąć.",
+        "toNetwork": "Moje zaproszenia"
+      },
       "anonExplainer": "Proszę się zarejestrować lub zalogować, aby odpowiedzieć na to zaproszenie. Konto, profil i historia pracy pozostają Państwa: przyjęcie tworzy jedynie połączenie, nigdy zweryfikowanej umiejętności, zatrudnienia ani przydziału.",
       "register": "Zarejestruj się i kontynuuj",
       "signIn": "Mam już konto",

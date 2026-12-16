@@ -3884,20 +3884,20 @@
     },
     "preparingReason": {
       "default": "Diese Rolle ist noch nicht verfügbar.",
-      "startAvailable": "Der Einrichtungspfad funktioniert bereits: ein Feld, der rechtliche Name, und Ihr Konto wird angelegt. Der vollständige Arbeitsbereich wird noch ausgebaut.",
+      "startAvailable": "Der Einrichtungspfad funktioniert bereits: ein Feld, der rechtliche Name, und Ihr Unternehmensbereich wird angelegt.",
       "customerPartial": "Der vollständige Käuferbereich ist noch nicht verfügbar. Sie können die Käuferrolle hinzufügen und eine Anfrage ausfüllen."
     },
     "worker": {
       "description": "Arbeiten als Person: Text-first-Profil, Fähigkeiten und Arbeitsjournal. Heute aktiv."
     },
     "company": {
-      "description": "Ihr Unternehmen: Team-, Projekt- und Bedarfsverwaltung. Wird später freigeschaltet."
+      "description": "Ihr Unternehmen: Team-, Projekt- und Bedarfsverwaltung. Heute aktiv."
     },
     "agency": {
-      "description": "Eine Unternehmensfunktion — Kandidaten oder Teams anbieten und Arbeitsanfragen finden. Wird später freigeschaltet."
+      "description": "Eine Unternehmensfunktion — Kandidaten oder Teams anbieten und Arbeitsanfragen finden. Heute aktiv."
     },
     "customer": {
-      "description": "Eine Aktion — Anfragen für Dienstleistungen, Fachkräfte oder Teams einreichen und verwalten. Wird später freigeschaltet."
+      "description": "Eine Aktion — Anfragen für Dienstleistungen, Fachkräfte oder Teams einreichen und verwalten. Heute aktiv."
     },
     "freelancer": {
       "description": "Freelancer: Dienstleistungen und Arbeitshistorie in einem Profil. Noch nicht verfügbar."
@@ -13254,6 +13254,10 @@
       "selfStart": "Eigenes Konto anlegen",
       "renewLink": "Neuen Link senden",
       "renewRequested": "Wenn diese Einladung erneuert werden kann, ist ein neuer Link an die Adresse unterwegs, an die sie gesendet wurde.",
+      "renewSignedIn": {
+        "hint": "Tippen Sie auf „Neuen Link senden“: Eine neue Einladung geht an die Adresse, an die diese gesendet wurde. Öffnen Sie sie angemeldet, um sie anzunehmen.",
+        "toNetwork": "Meine Einladungen"
+      },
       "anonExplainer": "Registrieren Sie sich oder melden Sie sich an, um diese Einladung zu beantworten. Konto, Profil und Arbeitsgeschichte bleiben Ihre: Das Annehmen stellt nur die Verbindung her, nie eine verifizierte Fähigkeit, ein Arbeitsverhältnis oder eine Zuweisung.",
       "register": "Registrieren und fortfahren",
       "signIn": "Ich habe bereits ein Konto",

@@ -336,14 +336,25 @@ export default async function CompanyScoutingPage({
   const tPipe = await getTranslations("candidatePipeline");
   // Localized skill names for the bounded facet chips (Wagon 1).
   const tSkill = await getTranslations("skillNames");
-  const [demands, pendingInterest, availableSupply] = await Promise.all([
-    listCompanyDemands(),
+  // STARTED NOW, AWAITED WHERE NEEDED (perf 2026-12-15). The need picker's
+  // reads choose the need only when the link named none; with `?request=` the
+  // candidate search does not wait for them. The supply half of discovery
+  // depends on nothing here, so nothing waits for it before it is rendered.
+  const availableSupplyRead = listAvailableSupplyForEmployer({ limit: 50 });
+  const pickerRead = Promise.all([
+    // A brigade / team that OFFERED ITSELF is counted on the listed needs.
+    listCompanyDemands().then(async (rows) => ({
+      demands: rows,
+      teamOffersWaiting: await countOpenTeamOffersByDemand(rows.map((d) => d.id)),
+    })),
     listPendingInterestCountsForCompany(),
-    // The supply half of discovery. In the SAME batch as the demand reads —
-    // it depends on nothing they produce, so a serial await would cost a
-    // render stage for nothing.
-    listAvailableSupplyForEmployer({ limit: 50 }),
+    // Only ever chooses the need, so it is not read when the link named one.
+    request === undefined ? countOpenCandidateOffersByRequest(employerContext.companyId) : null,
   ]);
+  // Both are awaited below; this only keeps a rejection from being reported
+  // as unhandled while another read is still running.
+  availableSupplyRead.catch(() => {});
+  pickerRead.catch(() => {});
   /**
    * SOMEBODY WAITING OUTRANKS EVERY OTHER DEFAULT.
    *
@@ -366,26 +377,24 @@ export default async function CompanyScoutingPage({
   // no `?request=` (its href is per signal type), so without this the page
   // opened whichever need the rules below picked and the offer the bell
   // announced was nowhere on it.
-  const [teamOffersWaiting, agencyOffersWaiting] = await Promise.all([
-    countOpenTeamOffersByDemand(demands.map((d) => d.id)),
-    countOpenCandidateOffersByRequest(employerContext.companyId),
-  ]);
+  const unasked = request === undefined ? await pickerRead : null;
+  const choices = unasked?.[0].demands ?? [];
   const mostAgencyOffered = mostOfferedOpenRequest(
-    agencyOffersWaiting,
-    demands.filter((d) => d.status !== "closed").map((d) => d.id),
+    unasked?.[2] ?? new Map<string, number>(),
+    choices.filter((d) => d.status !== "closed").map((d) => d.id),
   );
-  const mostTeamOffered = [...teamOffersWaiting.entries()]
+  const mostTeamOffered = [...(unasked?.[0].teamOffersWaiting ?? [])]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
-  const mostAwaited = [...pendingInterest.entries()]
-    .filter(([id]) => demands.some((d) => d.id === id))
+  const mostAwaited = [...(unasked?.[1] ?? [])]
+    .filter(([id]) => choices.some((d) => d.id === id))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   const selected =
     request ??
     mostTeamOffered ??
     mostAgencyOffered ??
     mostAwaited ??
-    demands.find((d) => d.structured)?.id ??
-    demands[0]?.id ??
+    choices.find((d) => d.structured)?.id ??
+    choices[0]?.id ??
     null;
   // READ STAGES, NOT ONE AWAIT PER READ. Every read below depends either on
   // the selected need alone or on the scouting result, so each group runs as
@@ -408,6 +417,11 @@ export default async function CompanyScoutingPage({
     selected
       ? getScoutingContactRequestStates(selected)
       : Promise.resolve<ScoutingContactRequestStates>({ applied: false, byWorker: {} }),
+  ]);
+  // The picker and the supply list, running since before stage 1.
+  const [[{ demands, teamOffersWaiting }, pendingInterest], availableSupply] = await Promise.all([
+    pickerRead,
+    availableSupplyRead,
   ]);
   const offeredCandidates = offeredRead?.status === "ok" ? offeredRead.rows : [];
   const offeredUnreadable = offeredRead !== null && offeredRead.status !== "ok";
