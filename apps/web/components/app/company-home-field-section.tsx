@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import {
   AlertTriangle,
   ArrowRight,
@@ -223,6 +224,7 @@ const HOME_CAPACITY_VISIBLE = 4;
 export async function CompanyHomeFieldSection({
   locale,
   capabilities,
+  capabilityOrgId,
   field,
   needs,
   offers,
@@ -234,6 +236,7 @@ export async function CompanyHomeFieldSection({
   readonly companyType?: string | null;
   readonly locale: string;
   readonly capabilities: readonly string[];
+  readonly capabilityOrgId: string | null | undefined;
   readonly field: CompanyHomeField;
   readonly needs:
     | { readonly kind: "ok"; readonly rows: readonly CustomerRequestRow[] }
@@ -313,7 +316,14 @@ export async function CompanyHomeFieldSection({
   const projectsHref = "/dashboard/projects" as "/dashboard";
   const planningHref = "/dashboard/company/planning" as "/dashboard";
   const inviteHref = WORKER_INVITE_HREF as "/dashboard";
-  const partnerInviteHref = "/dashboard/network" as "/dashboard";
+  // An agency invites a CLIENT on the partners door (the agency bridge): the
+  // invitation there also creates the agency-client connection the client
+  // confirms. The generic invite page would send a bare company invitation
+  // that never connects the two (first-time agency walk, 2026-12-13).
+  // `partners.clients` is read only in agency mode (the company page).
+  const partnerInviteHref = (
+    partners.clients !== null ? "/dashboard/company/partners#company-agency" : "/dashboard/network"
+  ) as "/dashboard";
   // The doors (IA 2026-09-16): a need is asked for on the Needs door, a
   // partner's invitation is answered on the Partners door — never an anchor
   // into a section this screen no longer holds.
@@ -354,13 +364,17 @@ export async function CompanyHomeFieldSection({
           ) : (
             <span className="text-meta text-text-muted">{t("rolesNone")}</span>
           )}
-          <a
-            href="#company-capabilities"
-            className="ml-1 inline-flex min-h-11 items-center text-meta font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
-            data-testid="company-home-roles-edit"
-          >
-            {t("rolesDeclare")} →
-          </a>
+          {/* The capability card lives on the settings door, not on this
+              screen: a bare `#company-capabilities` anchor here went nowhere. */}
+          {capabilityOrgId ? (
+            <Link
+              href={workspaceLinkHref("/dashboard/company/settings#company-capabilities", capabilityOrgId) as "/dashboard"}
+              className="ml-1 inline-flex min-h-11 items-center text-meta font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              data-testid="company-home-roles-edit"
+            >
+              {t("rolesDeclare")} →
+            </Link>
+          ) : null}
         </div>
       </header>
 

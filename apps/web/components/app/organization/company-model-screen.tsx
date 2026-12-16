@@ -5,6 +5,7 @@ import { OrganizationApprovalsCard } from "@/components/app/arena/confirm-pulse"
 import { AreaSwitcher } from "@/components/app/area-switcher";
 import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 import { NeedDoorLink } from "@/components/app/need-door-link";
+import { AgencyBusinessCard } from "@/components/app/organization/agency-business-card";
 import { Link } from "@/lib/i18n/navigation";
 import { learnerInviteHref, ORGANIZATION_WORK_AREAS, PEOPLE_MENU_HREF } from "@/lib/navigation/work-areas";
 import { COMPANY_OFFER_INTAKE_HREF } from "@/lib/company/company-home-field-model";
@@ -95,6 +96,15 @@ export async function CompanyModelScreen({
       ) : (
         <NeedDoorLink surface="company_model" testId="company-model-primary" className={primaryClassName} />
       )}
+      {/* AN AGENCY'S BUSINESS (owner priority 2026-12-14): needs its pool can
+          fill and who fits, its proposals' pipeline, recorded earnings and up
+          to three one-click next steps — right under its one primary. Streams
+          in its own boundary so the home never waits on it. */}
+      {agency && !learnerInviteOrganizationId ? (
+        <Suspense fallback={<div data-testid="agency-business-pending" className="min-h-[12rem]" aria-hidden />}>
+          <AgencyBusinessCard />
+        </Suspense>
+      ) : null}
       {/* THE SIX GOALS (owner P0 2026-11-23, CAROUSEL_NAVIGATION_SPEC N4):
           the public home's navigator, each goal opening what this
           organization may use. After the approvals and the one primary

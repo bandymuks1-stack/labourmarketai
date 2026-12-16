@@ -379,7 +379,7 @@ export function AgencyBridgeSection({
                 })}
               </ul>
             )}
-            <form action={inviteAction} className="flex flex-col gap-2 sm:flex-row sm:items-end" data-testid="agency-bridge-invite-form">
+            <form id="invite-client" action={inviteAction} className="flex scroll-mt-20 flex-col gap-2 sm:flex-row sm:items-end" data-testid="agency-bridge-invite-form">
               <input type="hidden" name="agencyCompanyId" value={agencyCompanyId} />
               <input type="hidden" name="locale" value={locale} />
               <label className="flex min-w-48 flex-1 flex-col gap-1">

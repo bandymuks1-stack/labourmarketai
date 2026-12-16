@@ -39,25 +39,30 @@ export async function loadDemandHistory(requestId: string): Promise<DemandHistor
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  let need: { created_at: string; status: string; closed_outcome?: string | null } | null = null;
-  {
+  // The need's own facts and its proposals are keyed by the need's id alone:
+  // asked together. The proposals are used only when the need is readable.
+  const needRead = (async (): Promise<{
+    created_at: string;
+    status: string;
+    closed_outcome?: string | null;
+  } | null> => {
     const withOutcome = await asAny(supabase)
       .from("customer_requests")
       .select("created_at, status, closed_outcome")
       .eq("id", requestId)
       .maybeSingle();
-    if (!withOutcome.error) need = withOutcome.data;
-    else {
-      // The lifecycle migration (closed_outcome) is not applied here.
-      const plain = await asAny(supabase)
-        .from("customer_requests")
-        .select("created_at, status")
-        .eq("id", requestId)
-        .maybeSingle();
-      if (!plain.error) need = plain.data;
-    }
-  }
-  if (!need) return null;
+    if (!withOutcome.error) return withOutcome.data;
+    // The lifecycle migration (closed_outcome) is not applied here.
+    const plain = await asAny(supabase)
+      .from("customer_requests")
+      .select("created_at, status")
+      .eq("id", requestId)
+      .maybeSingle();
+    return plain.error ? null : plain.data;
+  })();
+  // Awaited below; this only keeps a rejection from being reported as
+  // unhandled while the proposals are still being read.
+  needRead.catch(() => {});
 
   const events: DemandHistoryBookingEvent[] = [];
   try {
@@ -90,6 +95,9 @@ export async function loadDemandHistory(requestId: string): Promise<DemandHistor
   } catch {
     // The booking tables are not applied here: the history keeps the need's own facts.
   }
+
+  const need = await needRead;
+  if (!need) return null;
 
   return buildDemandHistory({
     readerId: user.id,

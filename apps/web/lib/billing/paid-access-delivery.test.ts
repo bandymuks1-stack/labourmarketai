@@ -45,7 +45,11 @@ vi.mock("@/lib/billing/provider", () => ({
 
 const UNIQUE: { cols: string[]; where?: (r: Row) => boolean }[] = [
   { cols: ["provider", "provider_subscription_id"] },
-  { cols: ["owner_id", "plan_key", "provider"], where: (r) => r.origin_organization_id == null },
+  // As 20261214120000: ended one-time rows are outside the personal index.
+  {
+    cols: ["owner_id", "plan_key", "provider"],
+    where: (r) => r.origin_organization_id == null && !(r.kind === "one_time" && (r.status === "cancelled" || r.status === "expired")),
+  },
   { cols: ["organization_id", "plan_key", "provider"], where: (r) => r.organization_id != null },
 ];
 const DUP = { code: "23505" };
@@ -109,6 +113,22 @@ function table(name: string) {
     eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
     is: (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), q),
     in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
+    // PostgREST `or`: the subset the store uses ("col.neq.v" / "col.not.in.(a,b)").
+    // A row without `kind` is a recurring row (the column's default).
+    or: (expr: string) => {
+      const parts = expr.match(/[^,(]+(?:\([^)]*\))?/g) ?? [];
+      const tests = parts.map((p) => {
+        const m = p.match(/^(\w+)\.(neq|not\.in)\.(.*)$/);
+        if (!m) throw new Error(`fake or(): unsupported ${p}`);
+        const [, col, opr, val] = m;
+        const value = (r: Row) => (col === "kind" ? (r.kind ?? "recurring") : r[col]);
+        if (opr === "neq") return (r: Row) => value(r) !== val;
+        const set = val.replace(/^\(|\)$/g, "").split(",");
+        return (r: Row) => !set.includes(String(value(r)));
+      });
+      filters.push((r) => tests.some((t) => t(r)));
+      return q;
+    },
     order: (col: string, o: { ascending?: boolean } = {}) => ((sort = { col, asc: o.ascending !== false }), q),
     limit: () => q,
     maybeSingle: () => ((one = true), q),
@@ -285,6 +305,23 @@ describe("the ended 1 EUR pass row (the exact shape left in the live table)", ()
       }
     },
   );
+
+  it("review of #4053: an organization's EXPIRED one-time row (kind one_time) still collides under the ORGANIZATION index; company_pilot is bought, the pass history is kept", async () => {
+    for (const order of [["link", "sub"], ["sub", "link"]]) {
+      const ended = { ...PASS, kind: "one_time", status: "expired", provider_checkout_session_id: "cs_live_x" };
+      w.rows.billing_subscriptions = [{ ...ended }];
+      w.truth = subObject("active", "company_pilot");
+      for (const k of order) expect(await send(k === "link" ? link(T + 5, "company_pilot") : sub("created", T, "active", "company_pilot"))).toBe(200);
+      expect(bought()).toMatchObject({ status: "active", plan_key: "company_pilot" });
+      expect(await entitlement()).toMatchObject({ effectivePlanKey: "company_pilot", source: "subscription", active: true });
+      expect(subs()).toHaveLength(2);
+      // The ended pass row is the one that was moved out of the way (by id), its history intact.
+      expect(subs().find((r) => r.id === "pass")).toMatchObject({
+        provider_subscription_id: "pilotpass_cs_live_x", provider_customer_id: "cus_1", status: "expired", kind: "one_time",
+        provider_checkout_session_id: "cs_live_x", current_period_end: PASS.current_period_end,
+      });
+    }
+  });
 
   it("(b) it grants nothing", async () => {
     subs().push({ ...PASS });

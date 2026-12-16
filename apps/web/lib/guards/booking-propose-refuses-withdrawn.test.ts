@@ -607,7 +607,8 @@ describe("the other side never reads the word 'withdrawn' (counterparty reads)",
     expect(pair).toMatch(/isInterestWithdrawn\(r\.status\) \? COUNTERPARTY_UNAVAILABLE : r\.status/);
     expect(pair).toContain('const FUNCTION_FALLBACK = new Set(["42883", "PGRST202"]);');
     const scouting = read("lib/scouting/scouting.ts");
-    expect(scouting).toContain("await readCounterpartyInterest(supabase, requestId)");
+    // One of the parallel reads of the demand page (#4104), still through the one counterparty read.
+    expect(scouting).toMatch(/await Promise\.all\(\[[\s\S]*?\n {4}readCounterpartyInterest\(supabase, requestId\),/);
     expect(scouting).toMatch(/interestByWorker: Object\.fromEntries\(\s*Object\.entries\(interestByWorker\)\.filter\(\(\[, status\]\) => !isInterestWithdrawn\(status\)\),/);
     // The neutral spelling is a step back for every refusal.
     expect(isInterestWithdrawn("unavailable")).toBe(true);
@@ -623,5 +624,17 @@ describe("the other side never reads the word 'withdrawn' (counterparty reads)",
     expect(rollup).not.toMatch(/\bINTEREST_STATUSES\b/);
     const ack = read("components/app/company-interest-ack.tsx");
     expect(ack).toContain('r.kind === "no-signal") setFailure("not-available")');
+  });
+});
+
+describe("CI runs the database proofs, through the booking entry the workflow already calls", () => {
+  it("workflow → entry script → both proofs, and a failure stops the step", () => {
+    const entry = "supabase/tests/20261114100000_booking_refuses_closed_need_race.sh";
+    const text = (p: string) => readFileSync(join(ROOT, p), "utf8").replace(/\r\n/g, "\n");
+    expect(text(".github/workflows/signup-isolated.yml")).toContain(`run: bash ${entry}`);
+    const sh = text(entry);
+    expect(sh).toMatch(/^set -euo pipefail$/m);
+    expect(sh).toMatch(new RegExp(`^psql_q < "\\$HERE/${NAME.replace(/_v1$/, "")}_regression\\.sql"$`, "m"));
+    expect(sh).toMatch(new RegExp(`^DB_CONTAINER="\\$DB_CONTAINER" bash "\\$HERE/${NAME.replace(/_v1$/, "")}_race\\.sh"$`, "m"));
   });
 });

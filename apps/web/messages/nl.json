@@ -6,7 +6,8 @@
     "sameAsInterface": "Zelfde als de interface",
     "saved": "Opgeslagen.",
     "error": "De wijziging kon niet worden opgeslagen en is teruggedraaid. Probeer het opnieuw.",
-    "unavailable": "Deze instelling is nog niet beschikbaar — berichten volgen tot die tijd de interfacetaal."
+    "unavailable": "Deze instelling is nog niet beschikbaar — berichten volgen tot die tijd de interfacetaal.",
+    "readError": "Uw opgeslagen keuze kon niet worden gelezen. Laad de pagina opnieuw om deze te wijzigen."
   },
   "companyModel": {
     "today": {
@@ -2024,6 +2025,32 @@
       "invite": "Een partner uitnodigen"
     }
   },
+  "companyMarketForYou": {
+    "title": "De markt voor uw bedrijf",
+    "lead": "Wat LabourMarket.ai van buiten brengt: open opdrachten van andere organisaties die u zou kunnen aannemen, en partners die diensten aanbieden. Elk met één volgende stap.",
+    "orders": {
+      "heading": "Opdrachten die u kunt aannemen",
+      "unreadable": "Open opdrachten konden nu niet worden gelezen.",
+      "empty": "Er zijn nu geen open opdrachten van geverifieerde organisaties. Beschrijf wat uw bedrijf aanbiedt, zodat opdrachtgevers u vinden.",
+      "summary": "{count, plural, =1 {1 open opdracht waarop u kunt aanbieden.} other {# open opdrachten waarop u kunt aanbieden.}}",
+      "offered": "{count, plural, =1 {Op 1 heeft u al aangeboden.} other {Op # heeft u al aangeboden.}}",
+      "people": "{count, plural, =1 {1 persoon} other {# personen}}",
+      "anyRole": "Werk in elke rol",
+      "offer": "Ons bedrijf aanbieden",
+      "all": "Alle open opdrachten",
+      "publishOffer": "Beschrijven wat wij aanbieden"
+    },
+    "partners": {
+      "heading": "Partners die diensten aanbieden",
+      "unreadable": "Dienstaanbiedingen konden nu niet worden gelezen.",
+      "empty": "Nog geen partner heeft een dienst gepubliceerd. Bij aanvragen en diensten ziet u het zodra dat gebeurt.",
+      "summary": "{count, plural, =1 {1 dienst aangeboden door een partner.} other {# diensten aangeboden door partners.}}",
+      "remote": "Op afstand",
+      "anyPlace": "Plaats niet vermeld",
+      "request": "Deze dienst aanvragen",
+      "all": "Alle diensten en aanvragen"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Uw bedrijf is nog niet geverifieerd; de aanvragen die u hier indient worden pas aan werknemers getoond zodra de verificatie is afgerond.",
     "notVerifiedHowTo": "Registratienummer toevoegen en een controle aanvragen",
@@ -2056,7 +2083,15 @@
     "supplyNote": "Dit zijn mensen waarvan u de markt hebt verteld dat u ze HEEFT, niet mensen die u zoekt. Na verzending zien werkgevers het soort werk, het land, het aantal mensen en de periode, maar niet uw naam, dus ze kunnen daar geen contact met u opnemen. Wilt u uw organisatie aanbieden voor een concrete aanvraag, open dan het overzicht van aanvragen.",
     "supplyBoardDoor": "Aanvragen waarop u kunt aanbieden",
     "capacityNeeded": "{count} nodig",
-    "capacityInterested": "{count} geïnteresseerd"
+    "capacityInterested": "{count} geïnteresseerd",
+    "progress": {
+      "label": "Voortgang van deze aanvraag",
+      "reviewing": "In beoordeling: {count}",
+      "awaiting": "Boekingsvoorstellen wachten op antwoord: {count}",
+      "agreed": "Akkoord met de data: {count} — aan een project toewijzen",
+      "declined": "Afgewezen: {count} — andere kandidaten bekijken",
+      "unreadable": "De voortgang van beoordelingen en boekingen op uw aanvragen kon nu niet worden gelezen."
+    }
   },
   "journey": {
     "eyebrow": "Hoe het werkt",
@@ -2173,7 +2208,7 @@
         "inviteLearners": "Lerenden uitnodigen",
         "exportReport": "Rapport downloaden (CSV)",
         "exportReportHint": "Programma's, cohorten, aantallen lerenden en actuele vraag — samen met de uitkomsten van uw lerenden. Onbekende aantallen worden als unknown geschreven, nooit als nul.",
-        "unassignedLearners": "Geaccepteerde lerenden die nog in geen cohort zitten: {count}. Voeg ze hierboven toe aan een cohort.",
+        "unassignedLearners": "Geaccepteerde lerenden die nog in geen cohort zitten: {count}. Voeg ze hieronder toe aan een cohort.",
         "recognition": {
           "title": "Erkenning vastleggen",
           "hint": "Het besluit van een onafhankelijke beoordelaar dat de getoonde competentie van een persoon aan een formele eis voldoet. Het is geen certificaat en ontstaat nooit alleen uit werkbewijs.",
@@ -2183,9 +2218,9 @@
           "kindDocument": "Documenttype",
           "kindSkill": "Vaardigheid",
           "kindProfession": "Beroep",
-          "key": "Eissleutel (slug)",
+          "key": "Eis",
           "country": "Land (2 letters)",
-          "evidence": "ID's van bewijsvermeldingen",
+          "evidence": "Bevestigde praktijkvermeldingen",
           "evidenceHint": "Praktijkvermeldingen van deze cursist die door iemand anders zijn bevestigd. Selecteer de vermeldingen die de beslissing onderbouwen.",
           "decision": "Besluit",
           "recognised": "Erkend",
@@ -2204,7 +2239,15 @@
           "evidenceNone": "Deze cursist heeft nog geen praktijkvermelding die door iemand anders is bevestigd. Bevestig eerst de praktijk; pas dan kan een erkenning ernaar verwijzen.",
           "evidenceUnavailable": "De praktijkvermeldingen konden nu niet worden gelezen. Er is niets vastgelegd.",
           "evidenceRecorded": "Vastgelegd",
-          "evidenceConfirmed": "bevestigd"
+          "evidenceConfirmed": "bevestigd",
+          "keySearch": "Zoeken in de lijst",
+          "keyChoose": "Kies een eis",
+          "keyNoMatch": "Niets in de lijst past bij deze zoekopdracht. Probeer een ander woord.",
+          "keyCatalogueUnavailable": "De lijst met eisen kon nu niet worden geladen. Typ in plaats daarvan de eissleutel; er wordt niets vastgelegd tot u verzendt.",
+          "keyManual": "Sleutel handmatig invoeren",
+          "keyUseList": "Kiezen uit de lijst",
+          "keyManualHint": "Voer de sleutel precies in zoals die is vastgelegd, bijvoorbeeld een die niet in de lijst staat: kleine letters, cijfers, - of _.",
+          "keyListCapped": "De lijst toont alleen de eerste {count} items. Vindt u de vereiste niet, voer dan de sleutel handmatig in."
         },
         "requestFrom": "Vraagt om deel te nemen: {name}",
         "requestUnverified": "Naam ingevuld door de lerende — niet geverifieerd.",
@@ -2219,7 +2262,7 @@
         "pending": "{count} uitgenodigd, nog niet geaccepteerd",
         "declined": "{count} afgewezen of verlopen",
         "invite": "Studenten uitnodigen",
-        "none": "Nog geen studenten uitgenodigd — begin met een afgebakende lijst van echte lerenden.",
+        "none": "Nog geen studenten uitgenodigd. Nodig de eersten uit: ieder accepteert de uitnodiging met een eigen account.",
         "statusAccepted": "verbonden",
         "statusPending": "uitgenodigd",
         "statusDeclined": "afgewezen",
@@ -2285,7 +2328,7 @@
         "actions": {
           "roster": {
             "label": "Werknemersbestand & uitnodigingen",
-            "note": "Voeg uw eigen werknemers toe of nodig ze uit in het teamgedeelte hieronder."
+            "note": "Opent Mensen & team: voeg daar uw eigen werknemers toe of nodig ze uit."
           },
           "offer": {
             "label": "Werknemers aanbieden",
@@ -2410,11 +2453,11 @@
         "inviteDescription": "Er wordt geen account automatisch aangemaakt — de uitgenodigde persoon registreert zich zelf of logt in. Echt e-mails versturen is nog niet geactiveerd.",
         "operations": {
           "columnHeading": "Rol en logboek",
-          "setupNote": "Operationele rollen zijn nog niet toegewezen. Werkjournaalbeoordeling wordt pas ingeschakeld na veilige configuratie.",
+          "setupNote": "Operationele rollen zijn nog niet toegewezen. Stel per persoon de rol en de werkjournaalbeoordeling in onder „Rol en logboek”.",
           "nextActionLabels": {
             "assign_role": "Volgende: wijs een operationele rol toe (configuratie vereist)",
             "await_role_enablement": "Volgende: rol wordt later ingeschakeld",
-            "enable_review": "Volgende: beoordeling wordt later ingeschakeld (configuratie vereist)",
+            "enable_review": "Volgende: zet werkjournaalbeoordeling aan",
             "review_entries": "Volgende: beoordeel werkvermeldingen",
             "link_worker": "Volgende: koppel een werknemer"
           },
@@ -2494,8 +2537,8 @@
           }
         },
         "coordinationHeading": "Rolcoördinatie",
-        "coordinationBody": "Op dit moment is elke gekoppelde persoon een werknemer. Het toewijzen van voorman-, ploegleider- of managerrollen en het coördineren van ploegen is nog niet ingeschakeld.",
-        "coordinationNextAction": "U kunt hieronder werknemers uitnodigen. Roltoewijzing wordt later toegevoegd.",
+        "coordinationBody": "Voorman-, ploegleider- en managerrollen zijn nog niet ingeschakeld. Ploegen stelt u op deze pagina samen.",
+        "coordinationNextAction": "Nodig hieronder werknemers uit en geef ieder een operationele rol.",
         "inviteEmailLabel": "E-mailadres",
         "inviteEmailPlaceholder": "bv. john@example.com",
         "inviteNoteLabel": "Notitie voor de genodigde (optioneel)",
@@ -3841,20 +3884,20 @@
     },
     "preparingReason": {
       "default": "Deze rol is nog niet beschikbaar.",
-      "startAvailable": "Het setup-pad werkt al: één veld, de juridische naam, en uw account wordt aangemaakt. De volledige werkruimte wordt nog ingevuld.",
+      "startAvailable": "Het setup-pad werkt al: één veld, de juridische naam, en uw bedrijfsruimte wordt aangemaakt.",
       "customerPartial": "De volledige kopersruimte is nog niet beschikbaar. U kunt de kopersrol toevoegen en een aanvraag invullen."
     },
     "worker": {
       "description": "Werken als persoon: tekst-eerst profiel, vaardigheden en werkjournaal. Vandaag actief."
     },
     "company": {
-      "description": "Uw bedrijf: beheer van ploegen, projecten en behoeften. Wordt later ingeschakeld."
+      "description": "Uw bedrijf: beheer van ploegen, projecten en behoeften. Vandaag actief."
     },
     "agency": {
-      "description": "Een bedrijfscapaciteit — bied kandidaten of ploegen aan en vind werkaanvragen. Wordt later ingeschakeld."
+      "description": "Een bedrijfscapaciteit — bied kandidaten of ploegen aan en vind werkaanvragen. Vandaag actief."
     },
     "customer": {
-      "description": "Een handeling — dien aanvragen in voor diensten, specialisten of ploegen en beheer ze. Wordt later ingeschakeld."
+      "description": "Een handeling — dien aanvragen in voor diensten, specialisten of ploegen en beheer ze. Vandaag actief."
     },
     "freelancer": {
       "description": "Freelancer: diensten en werkgeschiedenis in één profiel. Nog niet beschikbaar."
@@ -5777,16 +5820,16 @@
   },
   "pricing": {
     "checkoutReturn": {
-      "cancelled": "De checkout is geannuleerd — er is niets afgeschreven en er is niets veranderd aan je account."
+      "cancelled": "De checkout is geannuleerd — er is niets afgeschreven en er is niets veranderd aan uw account."
     },
     "eyebrow": "Prijzen",
     "title": "Eenvoudige niveaus,",
     "titleAccent": "eerlijk vastgesteld.",
     "subcopyLive": "De prijzen gelden. Activering gebeurt in het organisatieaccount via een veilige Stripe-betaling; op deze pagina wordt niets afgeschreven.",
-    "subcopy": "De prijzen zijn nog niet definitief en facturering wordt op deze pagina nooit voor je gestart. De niveaus hieronder beschrijven de omvang; activering gebeurt handmatig — neem contact op en we bevestigen prijs en omvang met je voordat er iets start.",
+    "subcopy": "De prijzen zijn nog niet definitief en facturering wordt op deze pagina nooit voor u gestart. De niveaus hieronder beschrijven de omvang; activering gebeurt handmatig — neem contact op en we bevestigen prijs en omvang met u voordat er iets start.",
     "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Er worden vier plannen aangeboden: Gratis en de betaalde plannen START, BUSINESS en PREMIUM, ze staan hieronder. Ze kunnen nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
-    "trialNote": "Het eerste abonnement van een organisatie begint met een proefperiode van 14 dagen. Daarna wordt je kaart belast met de maandprijs; je kunt opzeggen voordat de proefperiode eindigt.",
-    "planCta": "Zet je op de wachtlijst voor dit plan",
+    "trialNote": "Het eerste abonnement van een organisatie begint met een proefperiode van 14 dagen. Daarna wordt uw kaart belast met de maandprijs; u kunt opzeggen voordat de proefperiode eindigt.",
+    "planCta": "Zet uzelf op de wachtlijst voor dit plan",
     "featuresLabel": "Inbegrepen",
     "plans": {
       "free": {
@@ -5872,7 +5915,7 @@
       },
       {
         "q": "Hoe verloopt de facturering?",
-        "a": "Kaartbetaling via Stripe. Facturen, betalingsgeschiedenis en opzegging vind je in je organisatieaccount."
+        "a": "Kaartbetaling via Stripe. Facturen, betalingsgeschiedenis en opzegging vindt u in uw organisatieaccount."
       },
       {
         "q": "Is er een limiet op actieve posities?",
@@ -5888,7 +5931,7 @@
       "name": "Bijzondere wensen",
       "tagline": "Voor behoeften buiten de standaardplannen",
       "question": "Iets specifieks in gedachten?",
-      "body": "Neem contact op als je bijzondere wensen hebt — we spreken ze samen af. Geen automatisch niveau, geen gepubliceerde prijs.",
+      "body": "Neem contact op als u bijzondere wensen hebt — we spreken ze samen af. Geen automatisch niveau, geen gepubliceerde prijs.",
       "cta": "Neem contact op"
     },
     "priceFree": "€ 0",
@@ -6953,7 +6996,7 @@
       "emptyTeam": "Dit project heeft nog geen team — start de draft en breng de eerste mensen het veld op.",
       "emptyTeamCta": "Start de draft",
       "positionsTitle": "Ontbrekende posities",
-      "positionsEmpty": "Positiebehoeften zijn nog niet beschikbaar. Zodra ze dat zijn, ziet u hier welke mensen ontbreken.",
+      "positionsEmpty": "Beschrijf de mensen die dit project mist als behoefte; bureaus en onderaannemers kunnen daarop aanbiedingen sturen.",
       "openOps": "Open projectbeheer",
       "gallery": {
         "title": "Werkgalerij",
@@ -9158,7 +9201,8 @@
       "photos": "Foto's",
       "documents": "Documenten",
       "reviews": "Beoordelingen"
-    }
+    },
+    "skillsEmptyCta": "Vaardigheden toevoegen"
   },
   "todayScreen": {
     "eyebrow": "Vandaag",
@@ -9667,11 +9711,20 @@
         "automatic": "automatisch",
         "other": "collega of beheerder"
       }
+    },
+    "prepared": {
+      "title": "Klaar voor uw shortlist",
+      "body": "{count, plural, one {# persoon past het best bij deze behoefte en u hebt nog niet over deze persoon beslist.} other {# personen passen het best bij deze behoefte en u hebt nog niet over hen beslist.}} Sla ze in één stap op in uw shortlist.",
+      "confirm": "{count, plural, one {# opslaan in de shortlist} other {Alle # opslaan in de shortlist}}",
+      "editable": "U kunt elke beslissing hieronder op de kaart van de kandidaat wijzigen.",
+      "done": "{count, plural, one {# persoon opgeslagen in uw shortlist.} other {# personen opgeslagen in uw shortlist.}}",
+      "partial": "Niet iedereen is opgeslagen: over sommigen is intussen beslist of ze passen niet meer. De lijst hieronder is bijgewerkt.",
+      "closed": "Deze behoefte is gesloten, dus er is niemand opgeslagen."
     }
   },
   "planBoundary": {
     "title": "Wat elk plan omvat",
-    "subcopy": "Op deze pagina kan niets worden gekocht en er wordt geen kaart gevraagd. De betaalde plannen worden getoond zodat je weet wat elk plan omvat.",
+    "subcopy": "Op deze pagina kan niets worden gekocht en er wordt geen kaart gevraagd. De betaalde plannen worden getoond zodat u weet wat elk plan omvat.",
     "note": "Plannen beschrijven omvang, geen actieve facturering. Op deze pagina wordt niets in rekening gebracht.",
     "plans": {
       "free_worker": "Gratis Werknemer",
@@ -9707,7 +9760,7 @@
     "limitValue": "tot {count} zodra betaalde plannen starten",
     "freeToday": {
       "freeTitle": "Vandaag gratis",
-      "free": "Alles wat je vandaag in het product kunt gebruiken is gratis, en er wordt geen kaart gevraagd.",
+      "free": "Alles wat u vandaag in het product kunt gebruiken is gratis, en er wordt geen kaart gevraagd.",
       "paidTitle": "Betaald plan",
       "paid": "Nog niet te koop.",
       "preparedTitle": "Betaald, nog niet te koop",
@@ -10125,27 +10178,27 @@
     "banner": {
       "badge": "Vroege toegang",
       "bodyLive": "Het plan START kan in het account via een veilige betaling worden geactiveerd. De eerste klanten bedienen we nog steeds rechtstreeks: een personeelsaanvraag indienen is gratis en de definitieve omvang wordt vóór de start afgesproken.",
-      "body": "Publieke betalingen zijn nog niet ingeschakeld. De eerste klanten worden direct bediend: een personeelsaanvraag indienen is gratis, en de definitieve prijs wordt altijd met je bevestigd voordat betaald werk begint.",
+      "body": "Publieke betalingen zijn nog niet ingeschakeld. De eerste klanten worden direct bediend: een personeelsaanvraag indienen is gratis, en de definitieve prijs wordt altijd met u bevestigd voordat betaald werk begint.",
       "cta": "Dien een personeelsaanvraag in"
     },
     "title": "Wervingsdienst van UAB “Nonstop Group”",
     "separate": "Dit is een aparte dienst en geen LabourMarket.ai-plan. De platformplannen hierboven bevatten deze dienst niet, en voor het gebruik van het platform is hij niet nodig.",
     "steps": [
       {
-        "title": "Dien je aanvraag gratis in",
-        "body": "Beschrijf welke mensen of welk team je nodig hebt. Geen kosten, geen kaart, niets wordt automatisch gepubliceerd."
+        "title": "Dien uw aanvraag gratis in",
+        "body": "Beschrijf welke mensen of welk team u nodig hebt. Geen kosten, geen kaart, niets wordt automatisch gepubliceerd."
       },
       {
         "title": "Een mens beoordeelt hem",
-        "body": "Een operator leest elke aanvraag, neemt contact met je op en verheldert omvang, timing en voorwaarden voordat er iets in gang wordt gezet."
+        "body": "Een operator leest elke aanvraag, neemt contact met u op en verheldert omvang, timing en voorwaarden voordat er iets in gang wordt gezet."
       },
       {
-        "title": "Je krijgt een handmatig gecontroleerde shortlist",
-        "body": "Echte kandidaten of teams, door een mens gecontroleerd aan de hand van jouw aanvraag. Als we geen geschikte shortlist kunnen samenstellen, betaal je niets — en we beloven nooit dat er altijd een kandidaat wordt gevonden."
+        "title": "U krijgt een handmatig gecontroleerde shortlist",
+        "body": "Echte kandidaten of teams, door een mens gecontroleerd aan de hand van uw aanvraag. Als we geen geschikte shortlist kunnen samenstellen, betaalt u niets — en we beloven nooit dat er altijd een kandidaat wordt gevonden."
       },
       {
-        "title": "Je betaalt alleen voor geleverde dienstverlening",
-        "body": "Een vergoeding voor een geslaagde aanname geldt alleen wanneer die vooraf met je is afgesproken. Het bedrag en de voorwaarden worden schriftelijk bevestigd voordat betaald werk begint. Een aparte coördinatievergoeding geldt alleen wanneer document- of onboardingcoördinatie daadwerkelijk wordt geleverd."
+        "title": "U betaalt alleen voor geleverde dienstverlening",
+        "body": "Een vergoeding voor een geslaagde aanname geldt alleen wanneer die vooraf met u is afgesproken. Het bedrag en de voorwaarden worden schriftelijk bevestigd voordat betaald werk begint. Een aparte coördinatievergoeding geldt alleen wanneer document- of onboardingcoördinatie daadwerkelijk wordt geleverd."
       }
     ],
     "note": "Er lopen twee dingen naast elkaar, en deze pagina beschrijft het tweede. Het platform zelf werkt automatisch: het vacatureoverzicht is openbaar, de match-preview is open zonder account, en een ingediende aanvraag levert een gerangschikte kandidatenlijst met uitleg waarom iemand past — een aanvraag indienen is kosteloos. De betaalde dienst hierboven is het menselijke deel: een medewerker leest uw aanvraag, neemt contact op en controleert de lijst met de hand voordat iemand wordt voorgesteld. Een heel team kan zich al als één geheel op uw aanvraag aanbieden en, zodra beide kanten akkoord zijn, als één team in uw project instappen; de automatische kandidatenlijst stelt nog niet hele teams voor — ze rangschikt mensen één voor één.",
@@ -11683,7 +11736,17 @@
     "graceNotice": "De laatste betaling is mislukt — het abonnement zit in een respijtperiode tot een nieuwe poging.",
     "endsOn": "Opgezegd — het abonnement blijft actief tot {date} en wordt niet verlengd.",
     "endsAtPeriodEnd": "Opgezegd — het abonnement blijft actief tot het einde van de betaalde periode en wordt niet verlengd.",
+    "cancelOwn": {
+      "open": "Abonnement {plan} opzeggen",
+      "confirm": "Opzegging bevestigen",
+      "keep": "Behouden",
+      "working": "Bezig met opzeggen…",
+      "done": "Opgezegd. Het abonnement eindigt aan het einde van de betaalde periode.",
+      "error": "Opzeggen is niet gelukt. Probeer het over enkele minuten opnieuw.",
+      "hint": "U hebt dit abonnement gestart. Het blijft actief tot het einde van de betaalde periode."
+    },
     "manage": {
+      "personalOpen": "Betaalmethoden en facturen voor persoonlijke aankopen",
       "open": "Abonnement beheren",
       "opening": "Openen…",
       "error": "Het factureringsportaal kon niet worden geopend",
@@ -13193,6 +13256,10 @@
       "selfStart": "Eigen account aanmaken",
       "renewLink": "Nieuwe link sturen",
       "renewRequested": "Als deze uitnodiging kan worden vernieuwd, is er een nieuwe link onderweg naar het adres waarnaar ze is verstuurd.",
+      "renewSignedIn": {
+        "hint": "Druk op ‘Nieuwe link sturen’: er gaat een nieuwe uitnodiging naar het adres waarnaar deze is verstuurd. Open die terwijl u bent ingelogd om te accepteren.",
+        "toNetwork": "Mijn uitnodigingen"
+      },
       "anonExplainer": "Registreer of log in om deze uitnodiging te beantwoorden. Uw account, profiel en werkgeschiedenis blijven van u: aannemen legt alleen de verbinding, nooit een geverifieerde vaardigheid, dienstverband of toewijzing.",
       "register": "Registreren en doorgaan",
       "signIn": "Ik heb al een account",
@@ -13365,6 +13432,9 @@
     "contactEmailLabel": "Contact-e-mail (optioneel)",
     "noteLabel": "Notitie (optioneel)",
     "removeButton": "Klant verwijderen",
+    "removeQuestion": "{name} uit uw klantenlijst verwijderen?",
+    "removeConfirm": "Ja, verwijderen",
+    "removeCancel": "Annuleren",
     "assignLabel": "Aan klant koppelen",
     "assignNone": "— geen klant —",
     "assignButton": "Koppelen",
@@ -13531,7 +13601,7 @@
       "empty": "Nog geen opleidingsitems.",
       "notEnabled": "Momenteel niet beschikbaar.",
       "error": "Opslaan mislukt. Probeer opnieuw.",
-      "invalid": "Ongeldige waarde.",
+      "invalid": "Vul de naam van de instelling in (minstens 2 tekens). Jaartallen liggen tussen 1900 en 2100, en het eindjaar kan niet vóór het beginjaar liggen. Een gelijke vermelding is mogelijk al opgeslagen.",
       "limit": "Limiet bereikt.",
       "selfStated": "Door u ingevuld.",
       "institutionPlaceholder": "Bijv. hogeschool, opleidingscentrum",
@@ -13565,7 +13635,7 @@
       "empty": "Nog geen prestaties.",
       "notEnabled": "Momenteel niet beschikbaar.",
       "error": "Opslaan mislukt. Probeer opnieuw.",
-      "invalid": "Ongeldige waarde.",
+      "invalid": "Vul een titel in (2–160 tekens). Een gelijke vermelding is mogelijk al opgeslagen.",
       "limit": "Limiet bereikt.",
       "selfStated": "Door u ingevuld.",
       "declaredBadge": "Zelf opgegeven",
@@ -15964,6 +16034,24 @@
       "opportunitiesCounts": "Totaal {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Nog geen enkele beoordeeld als passend — waarom staat naast elke rij op de pagina met kansen.",
       "calendarThisWeek": "Deze week"
+    },
+    "leave": {
+      "intro": "Op basis van uw bericht heb ik een verlofaanvraag voorbereid. Controleer deze hieronder, pas zo nodig iets aan en verstuur hem.",
+      "title": "Verlofaanvraag, voorbereid op basis van uw bericht",
+      "understood": "Ingevuld op basis van wat u schreef. Er wordt niets verstuurd voordat u bevestigt.",
+      "datesMissing": "Ik kon de dagen niet uit uw bericht halen. Kies ze hieronder.",
+      "days": "{count, plural, one {# kalenderdag} other {# kalenderdagen}}",
+      "overlap": "Voor sommige van deze dagen heeft u al een aangevraagde of goedgekeurde aanvraag: {dates}.",
+      "check": "Aanvraag controleren",
+      "later": "Niet nu",
+      "confirmTitle": "Deze aanvraag versturen?",
+      "confirmLine": "{type} van {start} tot en met {end}",
+      "confirmNote": "Uw leidinggevende krijgt een melding en beslist. Tot dan blijft de aanvraag aangevraagd.",
+      "send": "Aanvraag versturen",
+      "change": "Wijzigen",
+      "sent": "Verstuurd: {type}, {start} – {end}. De aanvraag wacht op de beslissing van uw leidinggevende.",
+      "sentUnverified": "De aanvraag is verstuurd, maar ik kon hem nog niet teruglezen. Controleer hem op de verlofpagina.",
+      "open": "Verlof & afwezigheid openen"
     }
   },
   "landing": {
@@ -19348,7 +19436,9 @@
         "invitationAccepted": "Uitnodiging geaccepteerd. Bevestig hieronder het verbindingsverzoek van het bureau met uw bedrijf."
       },
       "education": {
-        "title": "Opleiding en programma's"
+        "title": "Opleiding en programma's",
+        "reviewDoor": "Beoordeling van praktijkvermeldingen",
+        "reviewHint": "Teken hier de praktijkvermeldingen van uw lerenden af. Vermeldingen verschijnen zodra journaalbeoordeling voor de lerende is ingeschakeld bij Mensen."
       },
       "history": {
         "title": "Gegevens importeren en geschiedenis",
@@ -20612,7 +20702,9 @@
     "stateRevoked": "Door de beoordelaar ingetrokken",
     "stateNotYetValid": "Erkend, nog niet geldig",
     "validFrom": "vanaf {date}",
-    "validUntil": "tot {date}"
+    "validUntil": "tot {date}",
+    "seeOnCv": "Bekijk het op uw levende cv",
+    "seeWork": "Open werk voor {profession}"
   },
   "recognisedBy": {
     "title": "Erkend door een instelling",
@@ -20913,7 +21005,26 @@
     },
     "outside": {
       "title": "Uw kansen",
-      "barLabel": "Kansen naar geschiktheid"
+      "barLabel": "Kansen naar geschiktheid",
+      "namedTitle": "Nu voor u open",
+      "newMark": "Nieuw",
+      "matchBasis": "{matched} van {need} gevraagde vaardigheden staan al in uw dossier",
+      "strengthsTitle": "Uw vaardigheden waar deze banen om vragen",
+      "cvLink": "Uw levend cv openen",
+      "unlockTitle": "Volgende stap naar meer kansen",
+      "unlock": "{skill} wordt gevraagd in {opens, plural, one {# baan die bij u past} other {# banen die bij u passen}}, maar staat nog niet in uw dossier.",
+      "unlockAssistNote": "Doet u dit werk al? Vertel het de assistent: die bereidt een journaalregistratie voor, en er wordt niets opgeslagen tot u het bevestigt.",
+      "unlockLogWork": "Vertel de assistent over dit werk",
+      "unlockProfile": "Vaardigheid aan uw profiel toevoegen",
+      "learnTitle": "Leergroepen voor beroepen waarin deze vaardigheid wordt gebruikt",
+      "learnBasis": "Leergroepen die aanvragen aannemen en waarvan het programma opleidt tot een beroep waarin deze vaardigheid wordt gebruikt.",
+      "learnPrepares": "Leidt op tot: {profession}",
+      "learnStarts": "start {date}",
+      "learnAsk": "Vragen om deel te nemen",
+      "learnRequested": "Uw aanvraag wacht op een besluit",
+      "learnAll": "{n, plural, one {Bekijk de # groep op uw profiel} other {Bekijk alle # groepen op uw profiel}}",
+      "learnNone": "Er is op het platform nog geen open leergroep die opleidt tot een beroep waarin deze vaardigheid wordt gebruikt. Uw eigen registratie telt toch: vertel de assistent over werk waarbij u haar gebruikt.",
+      "learnUnknown": "De leergroepen konden nu niet worden gelezen. Probeer het later opnieuw."
     },
     "chain": {
       "consequence": {
@@ -20945,6 +21056,30 @@
       "partial": "Een deel van uw gegevens is tijdelijk niet beschikbaar ({count} van 4 onderdelen).",
       "totalTitle": "We konden uw gegevens nu niet lezen",
       "totalBody": "Uw registraties zijn veilig — dit is tijdelijk. Probeer het zo opnieuw."
+    },
+    "start": {
+      "title": "Begin hier",
+      "pickQuestion": "Welk werk doet u?",
+      "pickHelp": "Kies uw vak. U ziet dan de open vacatures ervoor, de gevraagde vaardigheden en waar het werk is.",
+      "pickField": "Uw vak",
+      "pickPlaceholder": "Kies een vak",
+      "pickSubmit": "Toon mijn vacatures",
+      "pickError": "Uw vak kon niet worden opgeslagen. Probeer het opnieuw.",
+      "openJobs": "{n, plural, one {# open vacature} other {# open vacatures}} voor {profession} op dit moment",
+      "noneOpen": "Voor {profession} worden op dit moment geen vacatures geadverteerd.",
+      "newThisWeek": "Nieuw in de laatste 7 dagen: {n}",
+      "seeJobs": "Bekijk de vacatures",
+      "changeTrade": "Uw vak wijzigen of toevoegen",
+      "skillsTitle": "Vaardigheden die deze vacatures vragen",
+      "skillsHelp": "Tik op een vaardigheid die u heeft om die aan uw profiel toe te voegen, zodat vacatures die erom vragen bij u passen.",
+      "skillAdd": "{skill} aan uw profiel toevoegen",
+      "skillHeld": "in uw profiel",
+      "skillError": "De vaardigheid kon niet worden toegevoegd. Probeer het opnieuw.",
+      "placesTitle": "Waar het werk is",
+      "placeJobs": "{n, plural, one {# vacature} other {# vacatures}}",
+      "cities": "Steden: {list}",
+      "source": "Geteld uit openbare vacatures op LabourMarket.ai. Dit is niet de hele arbeidsmarkt.",
+      "windowNote": "Vaardigheden en plaatsen zijn geteld over de {window} nieuwste vacatures."
     }
   },
   "homeTrace": {
@@ -21467,5 +21602,83 @@
     "termsLink": "Lees de voorwaarden",
     "business": "Ik ben bevoegd deze organisatie te binden, die als bedrijf koopt, niet als consument.",
     "required": "Vink beide vakjes aan om naar de betaling te gaan."
+  },
+  "cvMarketReach": {
+    "title": "Waar uw werk gevraagd wordt",
+    "summary": "{count, plural, one {# open vacature} other {# open vacatures}} voor {profession} in {countries, plural, one {# land} other {# landen}}.",
+    "none": "Er wordt nu niets geadverteerd voor {profession}.",
+    "derived": "U hebt geen beroep opgegeven, dus dit gebruikt het beroep dat uw vastgelegde werk laat zien.",
+    "countriesTitle": "Landen — open de banen daar",
+    "ads": "{count, plural, one {# vacature} other {# vacatures}}",
+    "scopeAll": "Geteld over alle open vacatures.",
+    "scopeWindow": "Landen en vaardigheden geteld over de {window} nieuwste vacatures.",
+    "provenTitle": "Uw aangetoonde vaardigheden waar werkgevers om vragen",
+    "onCvTitle": "Op uw cv, nog niet bevestigd door werk",
+    "notYetTitle": "Vaak gevraagd, nog niet op uw cv",
+    "askedIn": "{count, plural, one {in # vacature} other {in # vacatures}}",
+    "allJobs": "Alle banen: {profession}",
+    "openMap": "Open de marktkaart",
+    "source": "Uit openbare vacatures die in LabourMarket.ai zijn geïmporteerd. Niet de hele arbeidsmarkt."
+  },
+  "agencyBusiness": {
+    "title": "De activiteiten van uw bureau",
+    "unknown": "Dit kon nu niet worden gelezen. Laad de pagina opnieuw.",
+    "next": {
+      "title": "Volgende stappen",
+      "none": "Er is op dit moment niets voor u te doen."
+    },
+    "actions": {
+      "propose": "{worker} voorstellen",
+      "proposeWhy": "{worker} past bij „{need}”.",
+      "proposeConfirm": "{worker} voorstellen voor „{need}”? De klant ziet het voorstel en beslist.",
+      "proposeConfirmButton": "Voorstel bevestigen",
+      "cancel": "Annuleren",
+      "working": "Bezig met verzenden…",
+      "proposeDone": "Voorgesteld. De klant is op de hoogte gebracht.",
+      "proposeRefused": "Dit voorstel is niet mogelijk: de behoefte, de klantverbinding of de persoon is niet meer voor u beschikbaar.",
+      "proposeRateLimited": "Te veel voorstellen in korte tijd. Probeer het later opnieuw.",
+      "proposeFailed": "Het voorstel kon niet worden opgeslagen. Probeer het opnieuw.",
+      "followUp": "De klant een bericht sturen",
+      "followUpWhy": "Uw voorstel voor „{need}” wacht al meer dan een week op het antwoord van de klant.",
+      "inviteClient": "Een klant uitnodigen",
+      "inviteClientWhy": "Een nieuwe klant brengt nieuwe behoeften die uw mensen kunnen invullen.",
+      "addWorkers": "Medewerkers toevoegen",
+      "addWorkersWhy": "Voeg mensen toe aan uw pool, zodat u ze aan klanten kunt voorstellen."
+    },
+    "fitReason": {
+      "profession": "genoemd beroep",
+      "available": "nu beschikbaar",
+      "country": "in het land van de behoefte"
+    },
+    "needs": {
+      "title": "Klantbehoeften die u kunt invullen",
+      "none": "Er wacht nu geen open klantbehoefte op een persoon.",
+      "noClients": "Nog geen klant heeft een behoefte met u gedeeld. Nodig een klant uit om te beginnen.",
+      "didNotProceed": "De vorige kandidaat is niet begonnen, dus de behoefte is weer open.",
+      "fitsLabel": "Wie past bij {need}",
+      "noFit": "Niemand in uw pool heeft nog een opgegeven beroep dat bij deze behoefte past. Open de behoefte om zelf iemand te kiezen.",
+      "nobodyLeft": "Iedereen in uw pool is al voor deze behoefte voorgesteld.",
+      "open": "Klantbehoeften openen",
+      "onMap": "Klantbehoeften op de kaart bekijken"
+    },
+    "pipeline": {
+      "title": "Uw voorstellen",
+      "none": "U hebt nog niemand voorgesteld.",
+      "proposed": "Voorgesteld",
+      "accepted": "Aanvaard door klant",
+      "assigned": "Ingezet",
+      "declined": "Afgewezen",
+      "didNotProceed": "Niet begonnen",
+      "open": "Alle voorstellen bekijken"
+    },
+    "earnings": {
+      "title": "Inkomsten",
+      "none": "Voor deze organisatie is nog geen uitgegeven factuur geregistreerd. Registreer uw facturen om te zien wat u hebt verdiend en wat klanten nog verschuldigd zijn.",
+      "earned": "Betaald:",
+      "owed": "Nog te ontvangen:",
+      "partlyPaid": "Gedeeltelijk betaalde facturen (resterend bedrag niet geregistreerd): {count}",
+      "source": "Op basis van de facturen die u in Financiën hebt geregistreerd. Er wordt niets geschat.",
+      "open": "Financiën openen"
+    }
   }
 }

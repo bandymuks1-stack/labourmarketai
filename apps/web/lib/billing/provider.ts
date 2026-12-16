@@ -39,6 +39,18 @@ export interface CheckoutSessionInput {
    * the price it is about to describe.
    */
   readonly trialPeriodDays?: number;
+  /**
+   * OI-197 step 9: the Checkout mode, server-decided from the catalogue
+   * (purchase-kind-core.checkoutModeFor). Omitted = "subscription" — every
+   * organization plan omits it, so its session parameters are unchanged.
+   * "payment" = a one-time purchase (no subscription, no trial).
+   */
+  readonly mode?: "subscription" | "payment";
+  /**
+   * OI-197: "consumer" (a person's add-on, B2C) turns tax-id collection off.
+   * Omitted = the business checkout exactly as before.
+   */
+  readonly buyerType?: "business" | "consumer";
   readonly successUrl: string;
   readonly cancelUrl: string;
 }
@@ -141,12 +153,20 @@ export type RetrieveChargeCustomerResult =
 
 export type CheckoutSessionResult =
   | { ok: true; url: string; sessionId: string; testMode: boolean }
-  | { ok: false; reason: string };
+  /** `idempotencyMismatch`: the key was first used with other parameters; no
+   *  session was created. */
+  | { ok: false; reason: string; idempotencyMismatch?: boolean };
 
 export interface CreateCustomerInput {
   readonly ownerId: string;
   readonly email?: string | null;
   readonly metadata: Readonly<Record<string, string>>;
+  /**
+   * OI-197 step 7: a per-SUBJECT customer needs its own Stripe idempotency key
+   * (a person's own customer must never replay the payer customer created
+   * under `cus1_<owner>`). Omitted = the payer key, exactly as before.
+   */
+  readonly idempotencyKey?: string;
 }
 
 export type CreateCustomerResult =
@@ -201,6 +221,17 @@ export interface BillingWebhookEvent {
   readonly previousAttributes?: Record<string, unknown> | null;
 }
 
+/** One provider customer's contact e-mail and our own marker of who set it. */
+export type CustomerContactResult =
+  | { ok: true; email: string | null; metadata: Readonly<Record<string, string>> }
+  | { ok: false; reason: string };
+
+/** An existing Checkout Session: its link only while it can still be paid. */
+export type ResumeCheckoutResult =
+  | { ok: true; state: "open"; url: string }
+  | { ok: true; state: "complete" | "expired" }
+  | { ok: false; reason: string };
+
 export interface BillingProvider {
   readonly id: "noop" | "stripe_test" | "stripe_live";
   readonly active: boolean;
@@ -209,6 +240,17 @@ export interface BillingProvider {
   ): Promise<CheckoutSessionResult>;
   /** Create a provider TEST customer for a profile (canonical metadata). */
   createCustomer(input: CreateCustomerInput): Promise<CreateCustomerResult>;
+  /** READ-ONLY: the session an open checkout operation already produced. */
+  resumeCheckoutSession?(sessionId: string): Promise<ResumeCheckoutResult>;
+  /** End ONE subscription at the end of its paid period (never now, never a
+   *  refund), ONCE: after a manager resumed it, `already_cancelled_once`. */
+  cancelSubscriptionAtPeriodEnd?(providerSubscriptionId: string): Promise<{ ok: true } | { ok: false; reason: string }>;
+  /** READ-ONLY: a customer's contact e-mail. */
+  retrieveCustomerContact?(customerId: string): Promise<CustomerContactResult>;
+  /** Set a customer's contact e-mail and whose it is. */
+  updateCustomerContact?(input: { customerId: string; email: string; contactId: string }): Promise<{ ok: boolean }>;
+  /** READ-ONLY (sale records): paid invoices created since, newest first, one page. */
+  listPaidInvoices?(input: { createdSinceUnix: number; startingAfter?: string }): Promise<ListCustomerInvoicesResult>;
   /** Create a Customer Portal session for the caller's OWN customer. */
   createPortalSession(input: PortalSessionInput): Promise<PortalSessionResult>;
   /**
@@ -259,7 +301,17 @@ export interface BillingProvider {
    * provider has none; never creates, updates or charges anything.
    */
   retrieveChargeCustomer?(chargeId: string): Promise<RetrieveChargeCustomerResult>;
+  /**
+   * READ-ONLY (sale records, owner decision 2026-12-09): the second location
+   * proof of a payment — the card issuer country of its latest charge.
+   * Optional — the noop provider has none; never creates or charges anything.
+   */
+  retrievePaymentLocation?(paymentIntentId: string): Promise<RetrievePaymentLocationResult>;
 }
+
+export type RetrievePaymentLocationResult =
+  | { ok: true; chargeId: string | null; cardCountry: string | null }
+  | { ok: false; reason: string };
 
 /**
  * Returns the active provider. `stripe_test` → the Stripe adapter in test

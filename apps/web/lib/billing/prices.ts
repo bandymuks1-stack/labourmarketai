@@ -28,3 +28,23 @@ export function testPriceIdFor(planKey: string): string | null {
       return null;
   }
 }
+
+/**
+ * Person add-on -> Stripe price id (OI-197). The price must be recurring and
+ * VAT INCLUSIVE; the checkout compares it with the approved gross price before
+ * it creates anything. Unset = not orderable.
+ */
+export function personAddOnPriceIdFor(slug: string, interval: "month" | "year"): string | null {
+  switch (`${slug}:${interval}`) {
+    case "person_ai_plus:month":
+      return env.STRIPE_PRICE_PERSON_AI_PLUS_MONTHLY ?? null;
+    case "person_ai_plus:year":
+      return env.STRIPE_PRICE_PERSON_AI_PLUS_YEARLY ?? null;
+    case "person_cv_languages:month":
+      return env.STRIPE_PRICE_PERSON_CV_LANGUAGES_MONTHLY ?? null;
+    case "person_ai_cv_bundle:month":
+      return env.STRIPE_PRICE_PERSON_AI_CV_BUNDLE_MONTHLY ?? null;
+    default:
+      return null;
+  }
+}

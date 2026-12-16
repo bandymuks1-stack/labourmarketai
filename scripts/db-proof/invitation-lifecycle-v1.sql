@@ -208,7 +208,7 @@ reset role;
 insert into r values ('LC2N nothing accepted', (select count(*)::text from public.invitation_acceptances where invitation_id = '10000000-0000-0000-0000-000000003621'), '0');
 
 -- LC2M: the same kind of registrant whose last Google observation predates the lapse proves the
--- mailbox in THIS session through the existing one-time verification -> revived (ambiguous case).
+-- mailbox in THIS session through the existing one-time verification. The expected decision depends on the migration.
 insert into public.invitations (id, invitation_type, invited_email, external_source_slug, created_at, expires_at, status, max_uses, declared_context, token_hash)
 values ('10000000-0000-0000-0000-000000003631', 'join_platform', 'test-lc2m@gmail.com', 'lc2p', now() - interval '42 days', now() - interval '28 days', 'pending', 1, '{"x":1}',
         encode(extensions.digest('tok-lc2m', 'sha256'), 'hex'));
@@ -222,8 +222,17 @@ insert into r values ('LC2M invitation challenge requested', (public.request_ema
 select pg_sleep(1.2);
 select public.t_as_s('00000000-0000-0000-0000-000000003631', 'test-lc2m@gmail.com', '50000000-0000-0000-0000-000000003631', 'otp', floor(extract(epoch from clock_timestamp()))::bigint);
 insert into r values ('LC2M mailbox proved in this session', (public.confirm_my_email_v1()) ->> 'outcome', 'verified');
-insert into r values ('LC2M rule revives (Google observation before the lapse + this session''s proof)', public.invitation_registered_in_time_v1('10000000-0000-0000-0000-000000003631')::text, 'true');
-insert into r values ('LC2M accepted by id with revival', public.t_oc(public.accept_invitation_by_id_v2('10000000-0000-0000-0000-000000003631', true)), 'accepted');
+-- Same input in both runs. With stable identity, a proof after the lapse does
+-- not date registration for this unconfirmed account (compare H19 and H20).
+\if :{?stable_identity_up}
+  \set lc2m_rule false
+  \set lc2m_outcome expired
+\else
+  \set lc2m_rule true
+  \set lc2m_outcome accepted
+\endif
+insert into r values ('LC2M revival rule after this session''s proof', public.invitation_registered_in_time_v1('10000000-0000-0000-0000-000000003631')::text, :'lc2m_rule');
+insert into r values ('LC2M acceptance by id after this session''s proof', public.t_oc(public.accept_invitation_by_id_v2('10000000-0000-0000-0000-000000003631', true)), :'lc2m_outcome');
 select public.t_as_s('00000000-0000-0000-0000-000000003631', 'test-lc2m@gmail.com', '50000000-0000-0000-0000-000000003632', 'otp', floor(extract(epoch from clock_timestamp()))::bigint);
 insert into r values ('LC2M another session without its own proof: email_unverified', public.t_oc(public.accept_invitation_by_id_v2('10000000-0000-0000-0000-000000003631', true)), 'email_unverified');
 reset role;

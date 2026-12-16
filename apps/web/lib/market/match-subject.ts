@@ -162,10 +162,14 @@ async function retrievePoolIds(
   supabase: SupabaseClient,
   plan: SupplyRetrievalPlan,
 ): Promise<TierResult[]> {
-  const tiers: TierResult[] = [];
+  // THE THREE DEMAND TIERS ARE INDEPENDENT (perf 2026-12-15): none needs
+  // another's answer, so they run side by side and Stage 1 waits for the
+  // slowest tier, not for their sum. The returned order stays skill,
+  // profession, location. Only the backfill depends on what they found.
 
   // ── skill tier ────────────────────────────────────────────────────────
-  if (plan.skillSlugs.length > 0 || plan.escoUris.length > 0) {
+  const skillTier = async (): Promise<TierResult | null> => {
+    if (plan.skillSlugs.length === 0 && plan.escoUris.length === 0) return null;
     const skillIds = new Set<string>();
     const skillLookups: Promise<unknown>[] = [];
     if (plan.skillSlugs.length > 0) {
@@ -190,24 +194,22 @@ async function retrievePoolIds(
         if (typeof row.id === "string") skillIds.add(row.id);
       }
     }
-    if (skillIds.size > 0) {
-      tiers.push(
-        await readIdTier(
-          "skill",
-          asAny(supabase)
-            .from("worker_skills")
-            .select("worker_id")
-            .in("skill_id", [...skillIds].sort())
-            .order("worker_id", { ascending: true })
-            .limit(STAGE1_ID_SCAN_CAP),
-          "worker_id",
-        ),
-      );
-    }
-  }
+    if (skillIds.size === 0) return null;
+    return readIdTier(
+      "skill",
+      asAny(supabase)
+        .from("worker_skills")
+        .select("worker_id")
+        .in("skill_id", [...skillIds].sort())
+        .order("worker_id", { ascending: true })
+        .limit(STAGE1_ID_SCAN_CAP),
+      "worker_id",
+    );
+  };
 
   // ── profession tier ───────────────────────────────────────────────────
-  if (plan.professionSlug) {
+  const professionTier = async (): Promise<TierResult | null> => {
+    if (!plan.professionSlug) return null;
     let professionIds: string[] = [];
     try {
       const { data } = await asAny(supabase)
@@ -220,28 +222,26 @@ async function retrievePoolIds(
     } catch {
       professionIds = [];
     }
-    if (professionIds.length > 0) {
-      tiers.push(
-        await readIdTier(
-          "profession",
-          asAny(supabase)
-            .from("worker_professions")
-            .select("worker_id")
-            .in("profession_id", professionIds.sort())
-            .order("worker_id", { ascending: true })
-            .limit(STAGE1_ID_SCAN_CAP),
-          "worker_id",
-        ),
-      );
-    }
-  }
+    if (professionIds.length === 0) return null;
+    return readIdTier(
+      "profession",
+      asAny(supabase)
+        .from("worker_professions")
+        .select("worker_id")
+        .in("profession_id", professionIds.sort())
+        .order("worker_id", { ascending: true })
+        .limit(STAGE1_ID_SCAN_CAP),
+      "worker_id",
+    );
+  };
 
   // ── location tier ─────────────────────────────────────────────────────
   // Two narrow reads instead of one `or(...)` string: the country code never
   // has to be concatenated into a PostgREST filter expression. `ilike` with no
   // wildcard is an exact case-insensitive compare, matching the engine's own
   // trim+lowercase comparison (match-v1.ts:322).
-  if (plan.countryCode) {
+  const locationTier = async (): Promise<TierResult | null> => {
+    if (!plan.countryCode) return null;
     const cc = plan.countryCode;
     const [here, mobile, discovered] = await Promise.all([
       readIdTier(
@@ -269,13 +269,17 @@ async function retrievePoolIds(
       readDiscoverableWorkerIds(supabase, cc, STAGE1_ID_SCAN_CAP),
     ]);
     // One `location` tier, so being both resident AND mobile scores once.
-    tiers.push({
+    return {
       tier: "location",
       ids: [...here.ids, ...mobile.ids, ...discovered.ids],
       truncated:
         here.truncated || mobile.truncated || discovered.ids.length >= STAGE1_ID_SCAN_CAP,
-    });
-  }
+    };
+  };
+
+  const tiers = (await Promise.all([skillTier(), professionTier(), locationTier()])).filter(
+    (t): t is TierResult => t !== null,
+  );
 
   // ── backfill ──────────────────────────────────────────────────────────
   // Only when the demand tiers left room. Ordered by id — deterministic, and

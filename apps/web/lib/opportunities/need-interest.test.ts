@@ -173,9 +173,9 @@ describe("the pair reader", () => {
     expect(await interestGateForEmployerAction(supabase as never, "need-1", "worker-1")).toBe("allowed");
   });
 
-  it("a table that is not installed is honest 'no rows'", async () => {
+  it("a missing RPC dependency cannot establish an absent withdrawal", async () => {
     answers.demand_interest_signals = { data: null, error: { code: "42P01" } };
-    expect(await interestGateForEmployerAction(supabase as never, "need-1", "worker-1")).toBe("allowed");
+    expect(await interestGateForEmployerAction(supabase as never, "need-1", "worker-1")).toBe("unreadable");
   });
 
   it("a failed or thrown read is unreadable, never 'still raised'", async () => {
@@ -217,8 +217,8 @@ describe("contact (company.contact-worker, scouting button)", () => {
     expect(conversationsOpened).toEqual([]);
   });
 
-  it("an unread hand is refused and nothing is opened", async () => {
-    answers.demand_interest_signals = { data: null, error: { code: "57014" } };
+  it.each(["57014", "42P01"])("an unread hand (%s) is refused and nothing is opened", async (code) => {
+    answers.demand_interest_signals = { data: null, error: { code } };
     expect(await contact()).toEqual({ ok: false, reason: "interest_unreadable" });
     expect(conversationsOpened).toEqual([]);
   });

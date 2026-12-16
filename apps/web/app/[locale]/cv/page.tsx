@@ -38,6 +38,9 @@ import { organizationHistoryLines } from "@/components/app/cv/organization-histo
 import { FORMER_NAME_RELATIONS, periodFor } from "@/lib/journal/professional-experience";
 import { experienceStopsOf, type ExperienceStop } from "@/lib/cv-export/experience-stops";
 import { PremiumLivingCv, type PremiumCvFact } from "@/components/app/cv/premium-living-cv";
+import { Suspense } from "react";
+import { CvMarketReach } from "@/components/app/cv/cv-market-reach";
+import { bestEvidencedProfession } from "@/lib/opportunities/adjacent-directions";
 import { CvSkillOverview, CvEvidenceMix, type CvSkillOverviewRow, type CvEvidenceSlice } from "@/components/app/cv/cv-overview-analytics";
 import { CvBlockTabs, CvTabPanel, CV_BLOCKS, parseCvBlock, type CvBlock } from "@/components/app/cv/cv-block-tabs";
 import { CvHashToBlock } from "@/components/app/cv/cv-hash-to-block";
@@ -235,6 +238,40 @@ export default async function VerifiedCvPage({
       ...cv.declaredClaims.flatMap((c) => c.mappedSlugs ?? []),
     ],
   );
+
+  // LIVING CV -> MARKET (#4040): the same evidenced/known split, handed to the
+  // "where your work is asked for" section. Its profession is the declared
+  // primary one, else the one recorded work evidences (exactly how the market
+  // map's jobs layer and the opportunities market panel resolve it).
+  const marketProvenSkills = [...cv.tiers.confirmed, ...livePracticeSlugs];
+  const marketHeldSkills = [
+    ...cv.tiers.evidence,
+    ...cv.tiers.declared,
+    ...cv.declaredClaims.flatMap((c) => c.mappedSlugs ?? []),
+  ];
+  const marketDeclaredProfession =
+    cv.professionSlugs.find((p) => p.isPrimary && p.slug)?.slug ??
+    cv.professionSlugs.find((p) => p.slug)?.slug ??
+    null;
+  const marketProfession =
+    marketDeclaredProfession ??
+    bestEvidencedProfession({
+      workerSkillSlugs: [...marketProvenSkills, ...marketHeldSkills],
+      declaredProfessionSlug: null,
+    });
+  const marketReach =
+    template !== "eu" ? (
+      // Streams in after the CV itself: the market read never holds back the document.
+      <Suspense fallback={null}>
+        <CvMarketReach
+          professionSlug={marketProfession}
+          derived={!marketDeclaredProfession && !!marketProfession}
+          provenSkillSlugs={marketProvenSkills}
+          heldSkillSlugs={marketHeldSkills}
+          locale={locale}
+        />
+      </Suspense>
+    ) : null;
 
   // ONE presentation for every skill on this document: tiers from the
   // catalogue rows, free labels folded into the skill they already are or
@@ -1166,6 +1203,7 @@ export default async function VerifiedCvPage({
                 rows={overviewSkills}
                 action={<a href={`${blockHref("experience")}#cv-skills`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand-blue">{t("blocks.experience")} →</a>}
               />
+              {marketReach}
               <div className="grid min-w-0 items-start gap-5 md:grid-cols-2">
               <CvEvidenceMix
                 title={tPremium("analytics.evidenceTitle")}
@@ -1189,6 +1227,11 @@ export default async function VerifiedCvPage({
         {activeBlock === "experience" ? <OrganizationsLeadership locale={locale} /> : null}
         {/* THE CAREER JOURNEY — screen-only route over the same rows. */}
         {template !== "eu" ? <CareerJourneyMap journey={journey} labels={journeyLabels} /> : null}
+
+        {/* WHERE YOUR WORK IS ASKED FOR (#4040): the CV's door to the market
+            map and the filtered opportunities board. Screen-only; only the
+            active block reads it. */}
+        {activeBlock === "experience" ? marketReach : null}
 
         {/* THE SHARED CONSEQUENCE TRACE (owner 2026-10-14 §4): the same
             chains the home draws, here only the work that feeds this CV —
@@ -1829,7 +1872,18 @@ export default async function VerifiedCvPage({
             );
           })}
           {presentation.visible === 0 ? (
-            <p className={`text-text-muted ${bodyText}`}>{t("skillsEmpty")}</p>
+            <p className={`text-text-muted ${bodyText}`}>
+              {t("skillsEmpty")}{" "}
+              {/* The next step, on screen only: an empty skills block is a
+                  newcomer's first CV state and must not be a dead end. */}
+              <Link
+                href="/dashboard/profile?tab=skills"
+                className="font-medium text-brand-blue hover:underline print:hidden"
+                data-testid="cv-skills-empty-cta"
+              >
+                {t("skillsEmptyCta")}
+              </Link>
+            </p>
           ) : null}
           {/* Possible capabilities (decision 0023) — the person's own view
               only: a hypothesis is labelled as one and never printed onto
