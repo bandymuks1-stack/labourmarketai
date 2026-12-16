@@ -576,6 +576,11 @@ const RENAME_NAMED_DE =
 const RENAME_ORG_PL = "(\\bfirm|agencj|organizacj|sp[oó][lł]k)";
 const RENAME_ORG_SV = "(foretag|firma|firman|bolag|organisation|byra|agentur)";
 
+/** "tomorrow / next week" in the served languages, folded like the sentence. */
+const TOMORROW =
+  "\\b(rytoj|kit[aą]\\s+savait\\w*|tomorrow|next\\s+week|завтра|на\\s+следующей\\s+неделе|morgen|n[äa]chste\\s+woche|volgende\\s+week|jutro|w\\s+przysz[lł]ym\\s+tygodniu|i\\s?morgon|n[äa]sta\\s+vecka)\\b";
+const NOT_TOMORROW = "(?!.{0,12}" + TOMORROW + ")";
+
 const RULES: IntentRule[] = [
   /**
    * ── SUPPLY DIRECTION — "AŠ TURIU / GALIU" (owner window 7 §4, 2026-09-06)
@@ -1096,7 +1101,7 @@ const RULES: IntentRule[] = [
       p("(statisti|statystyk|\\bstats\\b|статисти)[^?.!]{0,24}(projekt|project|проект)", 7),
       p("(отчёт|отчет)", 4),
       p("\\braport", 4), // pl — "przygotuj raport" (not the nl `rapport`)
-      p("(bericht|rapport)", 3),
+      p("(\\bbericht(?!en\\b)|\\w{3,}bericht|rapport)", 3),
       // pl — "przygotuj zestawienie godzin"
       p("(przygotuj|zr[oó]b|wygeneruj)\\s*.{0,16}(raport|zestawieni|podsumowani)", 5),
       // sv — "Visa mina godkända timmar", "Ta fram en rapport". `rapport`
@@ -1422,6 +1427,7 @@ const RULES: IntentRule[] = [
   {
     intent: "invite-client",
     patterns: [
+      p("^(nodig|lade)\\s+.{0,30}\\b(?:klant|kunde)\\w*.{0,40}\\b(uit|ein)\\b", 9), // nl / de separable
       // verb → client: "noriu pakviesti klientą", "pridėti klientą", "noriu
       // prijungti įmonę kaip klientą", "invite a client", "Kunden einladen",
       // "klant uitnodigen", "пригласить клиента"
@@ -1450,7 +1456,7 @@ const RULES: IntentRule[] = [
       // Measured 2026-10-11: the Dutch sentence routed to a staffing NEED
       // ("nodig" = needed). Anchored at the sentence start, so a need that
       // merely contains "nodig … uit Polen" never becomes an invitation.
-      p("^(nodig|lade)\\s+.{1,60}\\b(uit|ein)\\b", 9),
+      p("^(nodig|lade)\\s+(?!.{0,30}\\b(?:klant|kunde)).{1,60}\\b(uit|ein)\\b", 9),
       // "in ons team" / "in het team" / "ins Team" / "in unser Team" after an
       // invite verb.
       p("(uitnodig|einlad|invite|pakvies|zapro[sś])\\w*\\s*.{0,40}(in\\s+ons\\s+team|in\\s+het\\s+team|ins\\s+team|in\\s+unser\\s+team)", 9),
@@ -1462,6 +1468,8 @@ const RULES: IntentRule[] = [
   {
     intent: "client-demand",
     patterns: [
+      // The client is the one who needs: "welche Kunden brauchen Leute".
+      p("(?:welche\\s+kunden\\s+(?:brauchen|suchen)|w(?:at|elke)\\s+(?:hebben\\s+)?klanten\\s+(?:hebben\\s+)?(?:nodig|zoeken))", 12),
       // "PARODYK MANO KLIENTUS" (AGENCY Chat ↔ visual loop walk, 2026-09-29):
       // scored 0 and the model fallback opened the INVITE form — a write for a
       // read. Showing the clients is this read; an invite verb keeps invite.
@@ -1494,6 +1502,8 @@ const RULES: IntentRule[] = [
   {
     intent: "propose-candidate",
     patterns: [
+      // Offer + a person's trade + "to the client": a candidate, not a service.
+      p("(?:pasi[uū]ly\\w*|si[uū]lau|offer|propose|предложить|предлагаю|anbieten|aanbieden|zaproponowa[cć]|zaoferowa[cć]|erbjuda)\\b(?!.{0,40}(?:paslaug|service|услуг|dienst|us[lł]ug|tj[aä]nst)).{0,40}\\b(?:klientui|(?:the|a|our)\\s+client|клиенту|dem\\s+kunden|de\\s+klant|klientowi|kunden)\\b", 9),
       // "pasiūlyk kandidatą", "siūlyti darbuotoją", "propose a candidate",
       // "Kandidaten vorschlagen", "kandidaat voorstellen", "предложить кандидата"
       // pl: `zaproponuj` / `proponu` only — the INFINITIVE `zaproponować`
@@ -1790,6 +1800,9 @@ const RULES: IntentRule[] = [
     // never grows a second view of it.
     intent: "admin-approvals",
     patterns: [
+      // "Which leave requests are waiting?" / "Who is asking for leave?" — the
+      // approver's queue, not the asker's own request and not candidates.
+      p("(?:atostog\\w*\\s+pra[sš]ym\\w*.{0,12}(?:lauki|nepatvirt)|(?:lauki\\w*|nepatvirtint\\w*)\\s+atostog\\w*\\s+pra[sš]ym|\\bkas\\s+pra[sš]o\\s+(?:atostog|laisv)|leave\\s+requests?\\s+(?:are\\s+)?(?:waiting|pending)|(?:pending|waiting)\\s+leave\\s+requests?|\\bwho\\s+(?:is\\s+)?ask(?:s|ed|ing)\\s+for\\s+leave|заявк\\S*\\s+на\\s+отпуск\\s+(?:жд|ожида)|кто\\s+просит\\s+отпуск|verlofaanvragen\\s+(?:staan\\s+open|wachten)|urlaubsantr[aä]ge\\s+(?:warten|sind\\s+offen)|wnioski\\s+urlopowe\\s+czekaj)", 14),
       p("(ką|ka)\\s+(tur(iu|ėsiu)|reikia)\\s*.{0,12}patvirtin", 6),
       p("\\bpatvirtin(ti|imai|imo|imus)\\b", 4),
       p("\\btvirtinim", 4),
@@ -2779,7 +2792,8 @@ const RULES: IntentRule[] = [
       // break / lunch minutes
       p("(pertrauk|pietūs|pietus|break|lunch|обед|перерыв|przerw|obiad)", 1),
       // "objekte / site / на объекте" — a work site
-      p("(objekt|statyb|site|site\\b|стройк|объект|budow)", 1),
+      // Not "the site address", "I can't come to the site", "put Peter on the site".
+      p("^(?!.*(?:adres|address|адрес|negaliu|can'?t|cannot|не\\s+могу|nie\\s+mog|\\bput\\b|поставь|postaw|paskirk)).*(objekt|statyb|site|site\\b|стройк|объект|budow)", 1),
       // explicit journal words. The LT stem was the only one here, so an
       // English "fill in my work journal" or a Russian "запиши работу в
       // журнал" fell through to the unknown fallback while the identical
@@ -3125,7 +3139,8 @@ const RULES: IntentRule[] = [
       // "laisvas dienas" AND the counted form "laisvas trims dienoms" —
       // one intervening word allowed (V10: the equipment-availability
       // fixture routed `unknown` without it).
-      p("laisv\\w{0,4}\\s+(?:\\S+\\s+)?dien", 3),
+      // — but "noriu pasiimti laisvą dieną" asks for a day off.
+      p("^(?!.*\\b(?:nor\\w+|reik\\w*|pra[sš]\\w*|pasiim\\w+|gal\\w+\\s+gau\\w*)\\b.{0,24}laisv).*laisv\\w{0,4}\\s+(?:\\S+\\s+)?dien", 3),
       p("\\bturiu\\b\\s*.{0,16}laisv", 3),
       // V10: a MACHINE stated free is an offer of its capacity.
       p("(ekskavator|krautuv|traktor|kran|pastoli|stakl|generator|kompresor|priekab|excavator|forklift|scaffold|экскаватор|погрузчик)\\w*.{0,16}(laisv|available|free|свободн)", 4),
@@ -3487,6 +3502,8 @@ const RULES: IntentRule[] = [
   {
     intent: "find-work",
     patterns: [
+      // "Suche Arbeit als Schweißer" — the trade must not turn it into a need.
+      p("\\bsuche\\s+(?:eine?n?\\s+)?(?:neue\\w*\\s+)?(?:arbeit|job|stelle)\\s+als\\b", 8),
       // ── THE PERSON SEEKS WORK, NOT A WORKER (SEP-4: DEMAND ≠ SUPPLY) ────
       //
       // Measured 2026-09-08 on the PUBLIC ENTRY, the first sentence a visitor
@@ -3779,13 +3796,13 @@ const RULES: IntentRule[] = [
      */
     intent: "current-work",
     patterns: [
-      p("\\bkur\\s+(as\\s+)?(dabar\\s+)?(as\\s+)?dirbu\\b", 7),
-      p("\\bwhere\\s+(do|am)\\s+i\\s+(currently\\s+|now\\s+)?work(ing)?\\b", 7),
-      p("где\\s+я\\s+(сейчас\\s+)?работаю", 7),
-      p("\\bwo\\s+arbeite\\s+ich\\b", 7),
-      p("\\bwaar\\s+werk\\s+ik\\b", 7),
-      p("\\bgdzie\\s+(teraz\\s+)?pracuj[eę]\\b", 7),
-      sv("\\bvar\\s+(jobbar|arbetar)\\s+jag\\b", 7), // sv — "Var jobbar jag nu?"
+      p("\\bkur\\s+(as\\s+)?(dabar\\s+)?(as\\s+)?dirbu\\b" + NOT_TOMORROW, 7),
+      p("where\\s+(do|am)\\s+i\\s+(currently\\s+|now\\s+)?work(ing)?\\b" + NOT_TOMORROW, 7),
+      p("где\\s+я\\s+(сейчас\\s+)?работаю" + NOT_TOMORROW, 7),
+      p("\\bwo\\s+arbeite\\s+ich\\b" + NOT_TOMORROW, 7),
+      p("\\bwaar\\s+werk\\s+ik\\b" + NOT_TOMORROW, 7),
+      p("\\bgdzie\\s+(teraz\\s+)?pracuj[eę]\\b" + NOT_TOMORROW, 7),
+      sv("\\bvar\\s+(jobbar|arbetar)\\s+jag\\b" + NOT_TOMORROW, 7), // sv — "Var jobbar jag nu?"
     ],
   },
   {
@@ -3841,6 +3858,10 @@ const RULES: IntentRule[] = [
         6,
       ),
       p("(mano|my|мои|meine|mijn|moje|moich)\\s+(žinut|messages?|сообщени|nachrichten|berichten|wiadomo[sś]c)", 5),
+      // The bare noun, "new messages", "I got a message" — the inbox. The lone
+      // Lithuanian noun used to score for `write-employer`, which can open a
+      // thread with a real employer.
+      p("^\\s*(?:ar\\s+|do\\s+i\\s+have\\s+|heb\\s+ik\\s+|habe\\s+ich\\s+)?(?:(?:yra|turiu|gavau|any|all|visos|все|alle|wszystkie|alla|new|nauj\\w*|neue|nieuwe|нов\\S{1,3}|now[ae]|nya)\\s+){0,3}(žinut\\w*|messages?|сообщени\\S{0,2}|nachrichten|berichten|wiadomo[sś]ci)\\s*[?.!]*\\s*$", 5),
       p("(neperskaityt|unread|непрочитан|ungelesen|ongelezen|nieprzeczytan)", 4),
       sv("\\b(visa|oppna)\\b\\s*.{0,14}meddelande", 6), // sv — "Visa mina meddelanden"
       sv("\\bmina\\s+meddelande", 5), // sv
@@ -3930,7 +3951,6 @@ const RULES: IntentRule[] = [
       sv("(arbetsgivaren|till\\s+foretaget)", 2), // sv
       p("(napisz|napisa[cć]|wy[sś]lij)\\s*.{0,24}(pracodawc|firm|klient)", 3), // pl
       p("(šiai\\s+įmonei|darbdaviui|to\\s+the\\s+employer|работодател|dem\\s+arbeitgeber|de\\s+werkgever|pracodawc|do\\s+tej\\s+firmy)", 2),
-      p("\\bžinut", 1),
     ],
   },
   {
@@ -3951,6 +3971,9 @@ const RULES: IntentRule[] = [
   {
     intent: "calendar-view",
     patterns: [
+      // "Where do I work tomorrow?" — a planned day, not the current workplace.
+      p("\\b(kur\\s+(as\\s+)?dirbu|kur\\s+dirbsiu|where\\s+(do|am|will)\\s+i\\s+work(ing)?|где\\s+я\\s+(буду\\s+)?работа(ю|ть)|wo\\s+arbeite\\s+ich|waar\\s+werk\\s+ik|gdzie\\s+(pracuj[eę]|b[eę]d[eę]\\s+pracow))\\b.{0,12}" + TOMORROW, 6),
+      sv("\\bvar\\s+(jobbar|arbetar)\\s+jag\\b.{0,12}" + TOMORROW, 6),
       p("(kada|when|wann|wanneer|kiedy).{0,20}(susitikim|meeting|pamain|shift|event|įvyk|termin|afspraak|spotkani|zmian[aęy]\\b|wydarzeni)", 3),
       p("\\bkalendor", 3),
       p("\\bcalendar\\b", 3),
@@ -4367,6 +4390,13 @@ const DENIED_JOB_SEARCH = p(
   "\\b(?:" +
     [
       "ne(?:be)?ieskau\\s+(?:\\w+\\s+)?darbo",
+      "ne(?:be)?(?:noriu|reikia)\\s+(?:\\w+\\s+)?darbo",
+      "brauche\\s+kein\\w*\\s+(?:job|arbeit)",
+      "nie\\s+potrzebuj[eę]\\s+pracy",
+      "behover\\s+(?:inget|inte)\\s+(?:\\w+\\s+)?(?:jobb|arbete)",
+      "(?:don'?t|do\\s+not)\\s+(?:need|want)\\s+(?:a\\s+|any\\s+)?(?:new\\s+)?(?:job|work)",
+      "nevajag\\s+(?:\\w+\\s+)?darbu",
+      "ikke\\s+brug\\s+for\\s+(?:et\\s+)?(?:job|arbejde)",
       "(?:am\\s+not|i'?m\\s+not|not|don'?t)\\s+(?:currently\\s+|actively\\s+)?(?:look(?:ing)?|search(?:ing)?)\\s+for\\s+(?:a\\s+|any\\s+|new\\s+)*(?:job|work)",
       "не\\s+ищу\\s+(?:новую\\s+)?работу",
       "suche\\s+(?:derzeit\\s+|aktuell\\s+)?kein\\w*\\s+(?:\\w+\\s+)?(?:arbeit|job|stelle)",
@@ -4379,6 +4409,69 @@ const DENIED_JOB_SEARCH = p(
       "не\\s+шукаю\\s+(?:\\w+\\s+)?роботу",
     ].join("|") +
     ")\\b",
+);
+/**
+ * "DON'T WRITE TO THE EMPLOYER", "I'm NOT available", "we NO LONGER need
+ * workers" — the words of an action, denied. The table weighs words, so each of
+ * these did what the person had just refused; some of those doors act at once.
+ *
+ * For the intents below the clause that carries the denial is taken out and the
+ * rest is read again; with nothing left the sentence is `unknown` and goes to
+ * the model. A MISS only costs that step; carrying out the opposite of what was
+ * said is the defect. Not a denial: "not before Monday", "not only welders".
+ */
+const DENIABLE: ReadonlySet<RoutedIntent> = new Set<RoutedIntent>([
+  "write-employer", "availability", "accept-offer", "need-workers", "log-work", "confirm-work",
+  "move-worker", "invite-client", "invite-candidate", "create-project", "rename-organization",
+  "language-statement", "profession-statement",
+]);
+const DENIAL = p(
+  "(?:" +
+    [
+      "\\b(?:not|never|don'?t|doesn'?t|didn'?t|haven'?t|hasn'?t|isn'?t|aren'?t|can'?t|cannot|won'?t|no\\s+longer)\\b(?!\\s+(?:forget|before|earlier|later|only|just|until|less|more)\\b)",
+      // lt — the denied verb is one word
+      "\\bne(?:be)?(?:ra[sš]y|si[uų]s|patvirtin|perkel|kvie|pakvie|sukur|kur(?:k|ti|siu)|pervadin|dirb|reik|gali|es(?:u|ame)|kalb|prii?m|samd|iesko(?:me|m)\\b)\\w*",
+      "\\bnesu\\b",
+      "\\bн[еі]\\b(?!\\s+(?:раньше|позже|ранее|только|менее|более|раніше|пізніше|тільки|лише|менше|більше)\\b)",
+      "\\b(?:nicht|kein\\w*)\\b(?!\\s+(?:vor|fr[uü]her|sp[aä]ter|nur|weniger|mehr\\s+als)\\b)",
+      "\\b(?:niet|geen)\\b(?!\\s+(?:voor|eerder|later|alleen|minder|meer\\s+dan)\\b)",
+      "\\bnie\\b(?!\\s+(?:wcze[sś]niej|p[oó][zź]niej|tylko|mniej|wi[eę]cej)\\b)",
+      "\\b(?:inte|inga|inget|ikke)\\b(?!\\s+(?:f[oö]re?|f[oö]rr[aä]n|senare|senere|bara|bare|kun|mindre|mer)\\b)",
+      "\\bne(?:vajag|str[aā]d[aā]|varu|esmu|run[aā]ju|raksti|apstiprin|pie[nņ]em)\\w*",
+      "\\b(?:ei|[aä]ra|pole)\\b",
+    ].join("|") +
+    ")",
+);
+const CLAUSE_EDGE = /[,;.!?]+|\s(?:but|bet|however|но|а|але|aber|sondern|maar|ale|lecz|men|utan|bet gan|aga|vaid)\s/u;
+function withoutDeniedClause(q: string): string | null {
+  if (!DENIAL.re.test(q)) return null;
+  return q
+    .split(CLAUSE_EDGE)
+    .filter((clause) => !DENIAL.re.test(clause))
+    .join(", ")
+    .trim();
+}
+
+/**
+ * The lone word "work" / "job" scores 1–2 for the job search, so "I'll be late
+ * for work", "they didn't pay me for the work" and "I want to quit my job"
+ * opened it. Those are left to the model; "I finished the job" is the journal.
+ */
+const ABOUT_THE_JOB_HELD = p(
+  "(?:" +
+    [
+      "v[eė]luo\\w*|neateis\\w*|nesumok[eė]j\\w*|neapmok[eė]j\\w*|i[sš]ei(?:ti|nu|siu)\\s+i[sš]\\s+darbo|mesti\\s+darb",
+      "\\blate\\s+(?:for|to)\\s+work|\\bquit\\b|\\bresign|(?:n't|not|never)\\s+(?:been\\s+)?pa(?:y|id)\\b",
+      "опозда\\w*|не\\s+(?:за)?плат\\w*|уволиться|уволен|запізн\\w*|звільнитися",
+      "k[uü]ndig\\w*|nicht\\s+bezahlt|zu\\s+sp[aä]t\\s+zur\\s+arbeit|te\\s+laat\\s+op\\s+(?:het\\s+)?werk|ontslag|niet\\s+betaald",
+      "sp[oó][zź]ni\\w*|zrezygnowa\\w*|nie\\s+zap[lł]aci\\w*",
+      "f[oö]rsenad|inte\\s+f[aå]tt\\s+betalt|s[aä]ga\\s+upp",
+      "kav[eē]\\w*|aiziet\\s+no\\s+darba|nesamaks\\w*|nevaru\\s+atn[aā]kt",
+    ].join("|") +
+    ")",
+);
+const FINISHED_WORK = p(
+  "\\b(?:(?:pa)?baigiau\\b.{0,12}\\bdarb|(?:i\\s+)?(?:have\\s+)?finished\\s+(?:the|my|this)\\s+(?:job|work)|(?:за)?кончил[аи]?\\s+(?:эту\\s+)?работу|sko[nń]czy[lł][ae]?m\\s+(?:t[eę]\\s+)?prac|arbeit\\s+(?:ist\\s+)?fertig|werk\\s+(?:is\\s+)?(?:klaar|af)\\b|pabeidzu\\s+darbu|закінчи(?:в|ла)\\s+роботу)",
 );
 /** "Gribu pierakstīt savu darbu" — lv "darbu" is also the Lithuanian word the
  *  table reads as a job search, so this one is asked before that answer. */
@@ -4621,8 +4714,22 @@ export function classifyIntent(text: string): IntentMatch {
     // specificity ordering (log-work before find-work, etc.).
     if (score > best.score) best = { intent: rule.intent, score, matched };
   }
+  if (best.intent === "find-work" && FINISHED_WORK.re.test(q) && !DENIAL.re.test(q)) {
+    return { intent: "log-work", score: best.score, matched: [FINISHED_WORK.re.source] };
+  }
+  if (best.intent === "find-work" && ABOUT_THE_JOB_HELD.re.test(q)) {
+    return { intent: "unknown", score: 0, matched: [] };
+  }
   if (best.intent === "find-work" && DENIED_JOB_SEARCH.re.test(q)) {
     return classifyIntent(q.replace(DENIED_JOB_SEARCH.re, " "));
+  }
+  // Hours beside the denial ("worked 8 hours, had no break") are still work.
+  if (DENIABLE.has(best.intent) && !(best.intent === "log-work" && /\d/.test(q))) {
+    const rest = withoutDeniedClause(q);
+    if (rest !== null) {
+      if (best.intent === "accept-offer") return { ...best, intent: "offers" };
+      return rest ? classifyIntent(rest) : { intent: "unknown", score: 0, matched: [] };
+    }
   }
   if ((best.intent === "find-work" || best.score === 0) && LV_RECORD_WORK.re.test(q)) {
     return { intent: "log-work", score: FIVE_LANGUAGE_SCORE, matched: [LV_RECORD_WORK.re.source] };
@@ -4633,6 +4740,10 @@ export function classifyIntent(text: string): IntentMatch {
   if (best.score > 0) return best;
   for (const rule of FIVE_LANGUAGE_RULES) {
     const hit = rule.patterns.find((pattern) => pattern.re.test(q));
+    if (hit && DENIABLE.has(rule.intent) && !(rule.intent === "log-work" && /\d/.test(q))) {
+      const rest = withoutDeniedClause(q);
+      if (rest !== null) return rest ? classifyIntent(rest) : best;
+    }
     if (hit) return { intent: rule.intent, score: FIVE_LANGUAGE_SCORE, matched: [hit.re.source] };
   }
   return best;

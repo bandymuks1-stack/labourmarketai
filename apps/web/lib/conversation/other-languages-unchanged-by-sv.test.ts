@@ -338,7 +338,37 @@ const PLAN_BY_SENTENCE: readonly Intended[] = [
   },
 ];
 
-const INTENDED: readonly Intended[] = [...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS];
+/**
+ * A DENIED ACTION IS NOT THE ACTION (2026-12-16).
+ *
+ * The router weighed words, so "Not available on Friday" opened the
+ * availability form and a sentence saying an entry is NOT confirmed opened the
+ * confirmation. A denied clause no longer starts an action intent. Dutch
+ * "berichten" (messages) is also no longer read as "bericht" (a report).
+ */
+const DENIED_ACTIONS_DO_NOTHING: readonly Intended[] = [
+  { sentence: "Not available on Friday", reader: "route", now: ["unknown", 0] },
+  { sentence: "Not available on Friday", reader: "turn", now: "unrelated" },
+  { sentence: "opens a form for an organization it cannot rename", reader: "route", now: ["unknown", 0] },
+  { sentence: "linking NEVER promotes an unconfirmed entry to confirmed (§7)", reader: "route", now: ["unknown", 0] },
+  { sentence: "work_journal when journal-supported and not verified", reader: "route", now: ["unknown", 0] },
+  { sentence: "work_journal when journal-supported and not verified", reader: "turn", now: "unrelated" },
+  { sentence: "run-agent derives expectedInputTokens — not left to call sites", reader: "route", now: ["unknown", 0] },
+  { sentence: "run-agent derives expectedInputTokens — not left to call sites", reader: "turn", now: "unrelated" },
+  { sentence: "add column if not exists grants_worker_visibility boolean not null default false", reader: "route", now: ["unknown", 0] },
+  { sentence: "organization day records that describe a live journal entry are not named twice", reader: "route", now: ["unknown", 0] },
+  { sentence: "organization day records that describe a live journal entry are not named twice", reader: "turn", now: "unrelated" },
+  { sentence: "Для этого работника проверка ещё не включена.", reader: "route", now: ["unknown", 0] },
+  { sentence: "Для этого работника проверка ещё не включена.", reader: "turn", now: "unrelated" },
+  { sentence: "Не актуальный список открытых вакансий и не спрос конкретного работодателя.", reader: "route", now: ["unknown", 0] },
+  { sentence: "{period} — keine Tagebucheinträge.", reader: "route", now: ["unknown", 0] },
+  { sentence: "{period} — keine Tagebucheinträge.", reader: "turn", now: "unrelated" },
+  { sentence: "Berichten, kandidaatoverzichten, teamselectie en boekingen blijven beschikbaar zoals in het gratis plan.", reader: "route", now: ["offers", 2] },
+  { sentence: "Żaden członek zespołu nie ma powiązanego profilu pracownika.", reader: "route", now: ["unknown", 0] },
+  { sentence: "Żaden członek zespołu nie ma powiązanego profilu pracownika.", reader: "turn", now: "unrelated" },
+];
+
+const INTENDED: readonly Intended[] = [...DENIED_ACTIONS_DO_NOTHING, ...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS];
 
 /**
  * (c) A SENTENCE THAT STATES NO STATE WRITES NONE (review finding 4).
