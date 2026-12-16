@@ -56,6 +56,18 @@ const SV_STUDENTS = /((?<![\p{L}])elev(er|en|erna)?(?![\p{L}])|studerande|deltag
 const SV_SKILLS = /(färdighet|fardighet|saknar|saknas)/;
 const SV_FIT = /(passar|lämplig|lamplig|arbetsgivar)/;
 const SV_ASSIGN = /tilldela/;
+// Enrolment, a register (noun) and a programme registration command are
+// different requests. Only an explicit programme or cohort object opens
+// an editor. The institution questions still take precedence below.
+const CREATE_COMMANDS = [
+  /^(?:opleiding|groep)\s+aanmaken$/u,
+  /^(?:prašau\s+|prasau\s+|noriu\s+)?(?:už|uz|į|i)?registruo(?:k|ti|kite)\s+(?:mokymo\s+|studijų\s+)?(?:program[ąa]|grup[ęe])$/u,
+  /^(?:please\s+)?register\s+(?:a\s+|the\s+)?(?:training\s+)?(?:program(?:me)?|cohort)$/u,
+  /^(?:(?:ein\s+)?(?:programm|gruppe)\s+registrieren|registriere\s+(?:ein\s+)?programm)$/u,
+  /^(?:(?:een\s+)?(?:opleiding|groep)\s+registreren|registreer\s+(?:een\s+)?(?:opleiding|groep))$/u,
+  /^(?:за)?регистрир(?:уй|уйте|овать)\s+(?:программу|группу)$/u,
+  /^(?:zarejestruj|zarejestrowa[cć]|(?:u|s)tw[oó]rz|utworzy[cć]|za[lł][oó][zż]|za[lł]o[zż]y[cć])\s+(?:program|grup[ęe])$/u,
+];
 const SV_CREATES = /skapa|registrera|l[äa]gg\s+(upp|till)|(?:^|[^\p{L}])ny(?:tt|a)?(?![\p{L}])/u;
 
 /**
@@ -65,7 +77,8 @@ const SV_CREATES = /skapa|registrera|l[äa]gg\s+(upp|till)|(?:^|[^\p{L}])ny(?:tt
  * utbildningsprogram" routed to `programmes` and then only LISTED them.
  */
 export function educationModeFromText(text: string): "list" | "create" | "cohort" | "assign" | EducationQuestionKind {
-  const q = (text ?? "").toLowerCase();
+  const q = (text ?? "").normalize("NFC").toLowerCase();
+  const commandText = q.trim().replace(/[.!]$/u, "").trimEnd();
   // Window 6 (lane C): a lecturer's QUESTION about students (outcomes, who
   // fits, what skills are missing, where to do practice) is answered from the
   // institution's real reads — never routed to the owner's own worker answer.
@@ -73,9 +86,12 @@ export function educationModeFromText(text: string): "list" | "create" | "cohort
   const swedish = looksSwedish(text);
   const question = questionKind(q, swedish);
   if (question) return question;
-  if (/priskir|assign|zuweis|toewijz|назнач|zapisz/.test(q) || (swedish && SV_ASSIGN.test(q))) return "assign";
+  if (/priskir|assign|zuweis|toewijz|назнач|zapisz/.test(q) ||
+      /^\s*(?:przypisz\s+ucznia(?:\s+do\s+grupy)?|tilldela\s+elev)[.!]?\s*$/u.test(q) ||
+      (swedish && SV_ASSIGN.test(q))) return "assign";
   const creates =
     /sukur|kurti|prid[eė]|nauj|create|new|add|erstell|anleg|maak|nieuw|создать|создай|нов/.test(q) ||
+    CREATE_COMMANDS.some((command) => command.test(commandText)) ||
     (swedish && SV_CREATES.test(q));
   if (creates && /grup|kohort|cohort|groep|gruppe|групп|поток|когорт/.test(q)) return "cohort";
   if (creates) return "create";

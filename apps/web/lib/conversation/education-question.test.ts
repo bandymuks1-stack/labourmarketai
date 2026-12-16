@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { classifyIntent } from "@/lib/conversation/intent-router";
-import { EDUCATION_QUESTION_KINDS, educationQuestionKind, isEducationQuestionKind } from "@/lib/conversation/education-question";
+import { activeLocales } from "@/lib/i18n/config";
+import { EDUCATION_QUESTION_KINDS, educationModeFromText, educationQuestionKind, isEducationQuestionKind } from "@/lib/conversation/education-question";
 
 /**
  * Window 6, lane C — prod walk 2026-09-06 on ca96605b, college staff acting
@@ -17,6 +18,55 @@ import { EDUCATION_QUESTION_KINDS, educationQuestionKind, isEducationQuestionKin
 
 const APP = join(__dirname, "..", "..");
 const read = (rel: string) => readFileSync(join(APP, rel), "utf8");
+
+describe("typing the institution buttons reaches the same authorised conversation flow", () => {
+  it.each(activeLocales.map((locale) => [locale]))("%s uses the actual labels, including the short assignment without a group", (locale) => {
+    const labels = JSON.parse(read('messages/' + locale + '.json')).conversation.chat as Record<string, string>;
+    for (const [key, mode] of [
+      ["chipCreateProgramme", "create"],
+      ["chipCreateCohort", "cohort"],
+      ["chipAssignLearner", "assign"],
+    ] as const) {
+      const phrase = labels[key];
+      expect(classifyIntent(phrase).intent, phrase).toBe("programmes");
+      expect(educationModeFromText(phrase), phrase).toBe(mode);
+    }
+    const invite = labels.chipInviteStudent;
+    expect(classifyIntent(invite).intent, invite).toBe("invite-student");
+  });
+
+  it.each([
+    ["Užregistruok mokymo programą", "create"],
+    ["Noriu registruoti programą", "create"],
+    ["Register a training programme", "create"],
+    ["Programm registrieren", "create"],
+    ["Opleiding registreren", "create"],
+    ["Зарегистрируй программу", "create"],
+    ["Zarejestruj program", "create"],
+    ["Załóż grupę", "cohort"],
+    ["UTWORZ GRUPE", "cohort"],
+    ["Przypisz ucznia do grupy", "assign"],
+    ["Show registered programs", "list"],
+    ["Show the register of programmes", "list"],
+    ["Show our programme register", "list"],
+    ["Which programmes can I register for?", "list"],
+    ["Register me for a training programme", "list"],
+    ["Register a learner for a programme", "list"],
+    ["  Please register a training programme! ", "create"],
+    ["Register a programme for me?", "list"],
+    ["Pokaż moje programy", "list"],
+    ["Rodyk programos rezultatus", "outcomes"],
+  ])("%s selects %s without creating any record", (text, mode) => {
+    expect(classifyIntent(text).intent).toBe("programmes");
+    expect(educationModeFromText(text)).toBe(mode);
+  });
+
+  it.each(["registruoti darbo laiką", "Assign a project", "parašyk studentui", "invite a worker"])(
+    "%s does not open programme management", (text) => {
+      expect(classifyIntent(text).intent).not.toBe("programmes");
+    },
+  );
+});
 
 describe("the router keeps a lecturer's questions about students in the institution's family", () => {
   it.each([
