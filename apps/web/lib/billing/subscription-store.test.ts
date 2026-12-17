@@ -71,6 +71,9 @@ function installFakeAdmin(handler: Handler): Call[] {
             return builder;
           },
           order: () => builder,
+          range(from: number, to: number) { call.filters.push(["range", [from, to]]); return builder; },
+          in(col: string, values: string[]) { call.filters.push([col, values]); return builder; },
+          like(col: string, pattern: string) { call.filters.push([col, pattern]); return builder; },
           or(expr: string) {
             call.filters.push(["or", expr]);
             return builder;
@@ -108,10 +111,46 @@ describe("organization plan change read", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatchObject({
       table: "billing_subscriptions", op: "select",
-      args: ["plan_key, status, provider_subscription_id, current_period_end", { count: "exact" }],
+      args: ["id, plan_key, status, provider_subscription_id, provider_customer_id, current_period_end", { count: "exact" }],
       filters: [["provider", "stripe"], ["organization_id", "org-1"], ["test_mode", true]],
     });
   });
+  it.each([false, true])("reads past 1,000 closed rows and retains every open obligation (second = %s)", async (second) => {
+    const history = Array.from({ length: 1_000 }, (_, i) => ({
+      ...row, id: String(i), status: "cancelled", provider_subscription_id: `sub_closed_${i}`,
+    }));
+    const live = [{ ...row, id: "current" }];
+    if (second) live.push({ ...row, status: "unpaid", id: "other", provider_subscription_id: "sub_other" });
+    const all = [...history, ...live];
+    installFakeAdmin((call) => {
+      const filters = Object.fromEntries(call.filters);
+      if (filters.status) {
+        expect(filters.provider_subscription_id).toBe("sub\\_%");
+        return { data: live, count: live.length };
+      }
+      const [from, to] = (filters.range ?? [0, 999]) as number[];
+      return { data: all.slice(from, to + 1), count: all.length };
+    });
+    const rows = await readOrganizationPlanChangeRows("org-1", false);
+    expect(rows?.filter((item) => item.status !== "cancelled")).toEqual(live);
+  });
+  it.each(["changed count", "repeated row", "failed page", "new obligation", "changed tier"])(
+    "refuses inconsistent evidence during pagination (%s)", async (change) => {
+      const current = { ...row, id: "current" };
+      const closed = { ...row, id: "closed", status: "cancelled" };
+      installFakeAdmin((call) => {
+        const filters = Object.fromEntries(call.filters);
+        if (filters.status) {
+          return { data: [{ ...current, plan_key: change === "changed tier" ? "company_business" : row.plan_key }],
+            count: change === "new obligation" ? 2 : 1 };
+        }
+        if (!filters.range) return { data: [closed], count: 2 };
+        if (change === "failed page") return { error: { code: "XX000" } };
+        return { data: [change === "repeated row" ? closed : current], count: change === "changed count" ? 3 : 2 };
+      });
+      expect(await readOrganizationPlanChangeRows("org-1", false)).toBeNull();
+    },
+  );
   it.each([2, null])("refuses a partial or uncounted read (%s)", async (count) => {
     installFakeAdmin(() => ({ data: [row], count }));
     expect(await readOrganizationPlanChangeRows("org-1", false)).toBeNull();

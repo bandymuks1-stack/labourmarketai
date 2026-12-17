@@ -51,6 +51,8 @@ function fakeClient(kind: "user" | "admin") {
         eq(c: string, v: unknown) { call.filters.push([c, v]); return b; },
         is(c: string, v: unknown) { call.filters.push([c, v]); return b; },
         order() { return b; },
+        in(c: string, v: unknown) { call.filters.push([c, v]); return b; },
+        limit() { return b; },
         then(ok: (v: unknown) => unknown, err?: (e: unknown) => unknown) {
           return Promise.resolve(finish()).then(ok, err);
         },
@@ -160,11 +162,16 @@ describe("organization subject — the co-manager resolves the organization's ro
     });
   });
 
-  it.each(["payer-only", "truncated", "uncounted"])("a %s read cannot restore an older paid plan", async (mode) => {
+  it.each(["payer-only", "uncounted"])("a %s read cannot restore an older paid plan", async (mode) => {
     state.adminThrows = mode === "payer-only";
     scopedRows([{ ...ORG_ROW, provider_subscription_id: "sub_closed", status: "cancelled" }, ORG_ROW],
-      mode === "uncounted" ? null : mode === "truncated" ? 3 : 2);
+      mode === "uncounted" ? null : 2);
     expect(await getEffectiveEntitlements()).toMatchObject({ source: "free", active: false, subscriptionStatus: "cancelled" });
+  });
+
+  it("an inconsistent paged history keeps limits enforced", async () => {
+    scopedRows([{ ...ORG_ROW, status: "cancelled" }, ORG_ROW], 3);
+    expect(await getEffectiveEntitlements()).toMatchObject({ source: "free", enforced: true, active: false });
   });
 
   it("two qualifying organization plans keep their existing newest-first order", async () => {
@@ -185,7 +192,8 @@ describe("organization subject — the co-manager resolves the organization's ro
 
   it("a TEST-mode row does not entitle a LIVE workspace: the mode filter follows the config", async () => {
     // The fake answers ONLY when asked for test rows — a live read must ask for live rows.
-    state.handler = (c) => (filtersOf(c).test_mode === true ? { data: [ORG_ROW] } : { data: [] });
+    state.handler = (c) => (c.table === "billing_subscriptions" && filtersOf(c).test_mode === true
+      ? { data: [ORG_ROW] } : { data: [], count: 0 });
 
     const live = await getEffectiveEntitlements();
     expect(live.source).toBe("free");

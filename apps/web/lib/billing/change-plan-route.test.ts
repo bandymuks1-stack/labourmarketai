@@ -226,6 +226,16 @@ describe("change-plan route", () => {
     expect(change).toHaveBeenCalledWith(expect.objectContaining({ providerSubscriptionId: "sub_premium", direction: "downgrade" }));
   });
 
+  it.each(["incomplete", "unavailable"])("a %s dispute read refuses billing before price, terms or provider", async (kind) => {
+    hold.kind = kind;
+    const res = await post({ planKey: "company_business" });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ reason: "plan_change_unavailable" });
+    expect(priceRead.calls).toEqual([]);
+    expect(change).not.toHaveBeenCalled();
+    expect(acceptTerms).not.toHaveBeenCalled();
+  });
+
   it("an incomplete ledger read is refused before a price, terms or provider change", async () => {
     state.missingRows = 1;
     expect((await post({ planKey: "company_business" })).status).toBe(503);

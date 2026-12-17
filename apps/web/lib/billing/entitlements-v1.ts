@@ -77,8 +77,10 @@ export interface ResolveEntitlementsInput {
 }
 
 /** Status of a provider subscription that currently grants plan rights, including grace. */
+export const ENTITLING_STATUSES = ["active", "trialing", "past_due"] as const;
+
 export function subscriptionStatusEntitles(s: string | null): boolean {
-  return s === "active" || s === "trialing" || s === "past_due";
+  return ENTITLING_STATUSES.some((status) => status === s);
 }
 
 export function resolveEntitlements(

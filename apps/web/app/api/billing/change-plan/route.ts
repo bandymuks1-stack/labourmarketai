@@ -13,7 +13,7 @@ import { isPaidPlanOrderableNow } from "@/lib/billing/orderable-plans";
 import {
   displayedOrganizationPlan,
   evaluatePlanChangeRequest,
-  isPaidOrganizationPlanKey,
+  isOrganizationBillingObligation,
   planChangeIdempotencyKey,
 } from "@/lib/billing/plan-change-core";
 import type { SubStatus } from "@/lib/billing/webhook-core";
@@ -52,8 +52,6 @@ const Schema = z
   })
   .strict();
 
-const LIVE_STATES: readonly SubStatus[] = ["active", "trialing", "past_due", "incomplete", "unpaid"];
-
 export async function POST(req: Request) {
   let raw: unknown;
   try {
@@ -91,6 +89,7 @@ export async function POST(req: Request) {
 
   const config = getBillingConfigFor(workspaceOrganizationId);
 
+  let disputeHold = false;
   let current: { planKey: string; status: SubStatus; providerSubscriptionId: string | null } | null = null;
   if (organizationId && (config.state === "stripe_test" || config.state === "stripe_live")) {
     // All tiers in one snapshot. A partial read cannot establish that the
@@ -102,14 +101,14 @@ export async function POST(req: Request) {
       const rows = await readOrganizationPlanChangeRows(organizationId, config.testMode);
       if (!rows) return unavailable();
       const displayed = displayedOrganizationPlan(rows, new Date());
-      const billingIds = new Set(rows.filter((row) =>
-        row.provider_subscription_id?.startsWith("sub_") &&
-        isPaidOrganizationPlanKey(row.plan_key) && LIVE_STATES.includes(row.status),
-      ).map((row) => row.provider_subscription_id));
+      const billingIds = new Set(rows.filter(isOrganizationBillingObligation).map((row) => row.provider_subscription_id));
       if (billingIds.size > 1) {
         return NextResponse.json({ ok: false, reason: "plan_change_unavailable", testMode: config.testMode }, { status: 409 });
       }
       if (displayed?.plan_key && billingIds.has(displayed.provider_subscription_id)) {
+        const hold = await readOrganizationDisputeHold(rows, config.testMode);
+        if (hold.kind === "incomplete" || hold.kind === "unavailable") return unavailable();
+        disputeHold = hold.kind !== "none";
         current = { planKey: displayed.plan_key, status: displayed.status, providerSubscriptionId: displayed.provider_subscription_id };
       }
     } catch {
@@ -125,10 +124,7 @@ export async function POST(req: Request) {
     targetOrderable: await isPaidPlanOrderableNow(targetPlanKey),
     current,
     // N3 (review of #4056): the organization's own dispute hold (S2 scope).
-    disputeHold:
-      organizationId !== null && current !== null
-        ? (await readOrganizationDisputeHold(organizationId, config.testMode)).kind !== "none"
-        : false,
+    disputeHold,
   });
   if (!gate.ok) {
     return NextResponse.json({ ok: false, reason: gate.reason, testMode: config.testMode }, { status: gate.status });

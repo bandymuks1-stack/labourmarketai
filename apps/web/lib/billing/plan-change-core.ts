@@ -47,6 +47,13 @@ export type OrganizationPlanRow = {
   current_period_end?: string | null;
 };
 
+export const BILLING_OBLIGATION_STATES: readonly SubStatus[] = ["active", "trialing", "past_due", "incomplete", "unpaid"];
+
+export function isOrganizationBillingObligation(row: OrganizationPlanRow): boolean {
+  return row.provider_subscription_id?.startsWith("sub_") === true &&
+    isPaidOrganizationPlanKey(row.plan_key) && BILLING_OBLIGATION_STATES.includes(row.status);
+}
+
 /** Rows are newest first, from the same authorized organization and Stripe mode. */
 export function displayedOrganizationPlan<T extends OrganizationPlanRow>(rows: readonly T[], now: Date): T | undefined {
   const providerRows = rows.filter((row) =>
