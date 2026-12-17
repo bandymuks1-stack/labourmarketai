@@ -467,7 +467,7 @@ function seasonsOf(cv: AthleteCvInput, names: AthleteNames): AthleteSeason[] {
     const line = e.id
       ? (pe?.lines ?? []).find((l) => l.engagementContextId === e.id && l.projectId !== null)
       : undefined;
-    const current = e.current && !!e.startedAt;
+    const current = e.current && !e.endedAt;
     return {
       ...BLANK,
       key: `own:${e.id ?? i}`,
@@ -674,7 +674,7 @@ export function withSeasonPhotos(
 
 /**
  * A season's period in the reader's language. A stated year stays a year; an
- * organization's date is a real date, shown to the month. null = no date at all.
+ * organization's date is a real date, shown to the month. null = no date or explicit current status.
  */
 export function seasonPeriodLabel(period: AthleteSeasonPeriod, locale: string, present: string): string | null {
   const month = (iso: string | null) =>

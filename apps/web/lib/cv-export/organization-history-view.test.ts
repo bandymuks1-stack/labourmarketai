@@ -18,10 +18,13 @@ function entry(i: number): CvOrganizationHistoryEntry {
   };
 }
 
-function render(entries: CvOrganizationHistoryEntry[]) {
+function render(
+  entries: CvOrganizationHistoryEntry[],
+  periodLabelOf: (v: string) => string | null = (v: string) => v === "private-sheet" ? "Earlier entity QA" : null,
+) {
   const view: ReactNode = createElement(CvOrganizationHistory, {
     entries, headingClassName: "", bodyClassName: "",
-    periodLabelOf: (v: string) => v === "private-sheet" ? "Earlier entity QA" : null,
+    periodLabelOf,
   });
   return renderToStaticMarkup(createElement(NextIntlClientProvider, {
     locale: "lt", messages, timeZone: "UTC", children: view,
@@ -29,6 +32,19 @@ function render(entries: CvOrganizationHistoryEntry[]) {
 }
 
 describe("organization history on the Living CV", () => {
+  it("resolves each sheet once per view without leaking a name into another view", () => {
+    const rows = [entry(1), entry(2), ...[3, 4].map(i => ({ ...entry(i), sourceLabel: "private-missing" }))];
+    const calls: string[] = [];
+    const html = render(rows, label => {
+      calls.push(label);
+      return label === "private-sheet" ? "Former QA entity" : null;
+    });
+    expect(calls.sort()).toEqual(["private-missing", "private-sheet"]);
+    expect(html).toContain("Former QA entity");
+    expect(html).not.toContain("private-");
+    expect(render(rows, () => null)).not.toContain("Former QA entity");
+  });
+
   it("keeps every entry printable once and offers the ninth in all relevant filters", () => {
     const html = render(Array.from({ length: 9 }, (_, i) => entry(i + 1)));
     expect(html.match(/data-testid="cv-organization-history-entry"/g)).toHaveLength(9);

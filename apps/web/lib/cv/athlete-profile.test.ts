@@ -313,7 +313,16 @@ describe("seasons: one history, newest first, evidence apart", () => {
     expect(p.seasons[0]?.period).toMatchObject({ from: "2020-01-01", to: null, current: false });
   });
 
-  it("orders current first, then by end date, with undated last", () => {
+  it("distinguishes an explicitly current undated role from a merely undated one", () => {
+    const p = build(blank({ workHistory: [
+      engagement({ id: "earlier", startedAt: null, endedAt: null, current: false }),
+      engagement({ id: "now", startedAt: null, endedAt: null, current: true }),
+    ] }));
+    expect(p.seasons.map((s) => seasonPeriodLabel(s.period, "en", "now"))).toEqual(["now", null]);
+    expect(p.seasons[0]?.period).toMatchObject({ from: null, to: null });
+  });
+
+  it("orders current first, then by end date, with unknown periods last", () => {
     const p = build(
       blank({
         workHistory: [

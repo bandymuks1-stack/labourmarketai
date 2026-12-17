@@ -49,7 +49,7 @@ import { playerInitials } from "@/lib/identity/player-identity";
 import { countryDisplayName } from "@/lib/location/country-model";
 import { ownEngagementHeading } from "@/lib/cv-export/own-engagement-heading";
 import { endedUnnamedOrganizationContexts } from "@/lib/journal/engagement-label";
-import { statedDateLabel } from "@/lib/cv/period-dates";
+import { statedDateLabel, statedIntervalLabel } from "@/lib/cv/period-dates";
 import {
   buildEuFormatCv,
   resolveEuFormatDocument,
@@ -145,6 +145,12 @@ export default async function VerifiedCvPage({
   const tRole = await getTranslations("auth.signup.role");
   const tDocTypes = await getTranslations("documents.types");
   const tEduTypes = await getTranslations("cvSections.educationTypes");
+  const tDates = await getTranslations("cvImport");
+  const periodWords = {
+    start: tDates("fieldStart"),
+    end: tDates("fieldEnd"),
+    present: tPremium("present"),
+  };
   const tOrgHist = await getTranslations("cvOrganizationHistory");
   const tLead = await getTranslations("organizationsLeadership");
   const tHistCtx = await getTranslations("historyContext");
@@ -541,7 +547,7 @@ export default async function VerifiedCvPage({
           ? `${start} – ${end}`
           : start && e.current
             ? `${start} – ${t("present")}`
-            : (start ?? end ?? "");
+            : (start ?? end ?? (e.current ? t("present") : ""));
       return (
         <li
           key={`${e.relationship}-${i}`}
@@ -1491,10 +1497,12 @@ export default async function VerifiedCvPage({
             <h2 className={sectionTitle}>{t("educationTitle")}</h2>
             <ul className="flex flex-col gap-2">
               {cv.education.map((e, i) => {
-                const range =
-                  e.startYear || e.endYear || e.isCurrent
-                    ? `${e.startYear ?? ""}–${e.isCurrent ? t("present") : (e.endYear ?? "")}`
-                    : null;
+                const range = statedIntervalLabel(
+                  e.startYear == null ? null : String(e.startYear),
+                  e.endYear == null ? null : String(e.endYear),
+                  e.isCurrent,
+                  periodWords,
+                );
                 return (
                   <li key={i} className="flex flex-col border-l-2 border-ink-600 pl-3" data-testid="cv-education-row">
                     <span className={`font-semibold ${bodyText}`}>

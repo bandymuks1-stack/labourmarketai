@@ -174,7 +174,12 @@ describe("periods state only what was recorded", () => {
     expect(entry("2019-01-01", null, "UAB Statyba", true).period).toBe("2019-01-01 – present");
   });
 
-  it("no dates at all means no period, never today", () => {
+  it("prints a status without inventing dates for an explicitly active job", () => {
+    expect(entry(null, null, null, true).period).toBe("present");
+    expect(entry(null, null, "UAB Statyba", true).period).toBe("present");
+  });
+
+  it("no dates and no active status means no period", () => {
     expect(entry(null, null).period).toBeNull();
   });
 
@@ -348,6 +353,26 @@ describe("positions the engagement list cannot carry reach the EU CV (decision 0
     from: null,
     to: null,
   };
+
+  it("preserves source when an active engagement and a membership have identical visible fields", () => {
+    const eu = buildEuFormatCv({
+      ...EMPTY,
+      workHistory: [{
+        orgName: "UAB Nonstop Group", organizationType: "company", relationship: "manager",
+        kind: "employment", title: null, startedAt: null, endedAt: null, current: true,
+        id: null, description: null, operationsRole: null, projectName: null, recorded: null,
+      }],
+      professionalExperience: pe([membership]),
+    });
+    expect(eu.workExperience.map(e => [e.source, e.ongoing])).toEqual([
+      ["engagement", true], ["position", true],
+    ]);
+    const [job, role] = resolveEuFormatDocument(eu, R).workExperience;
+    expect(job?.heading).toBe(role?.heading);
+    expect(job?.subheading).toBe(role?.subheading);
+    expect(job?.period).toBe("present");
+    expect(role?.period).toBeNull();
+  });
 
   it("an earlier legal entity's role and a governing membership become work-experience lines", () => {
     const eu = buildEuFormatCv({ ...EMPTY, professionalExperience: pe([earlier, membership]) });

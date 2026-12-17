@@ -52,15 +52,22 @@ export function CvOrganizationHistory({
   const tRel = useTranslations("evidenceImport.relationship");
   if (entries.length === 0) return null;
 
+  // These are shared only for the current authorized render. Keep source labels server-side.
+  const hoursFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const periods = new Map<string, string | null>();
+  const periodLabel = periodLabelOf && ((source: string) => {
+    if (!periods.has(source)) periods.set(source, periodLabelOf(source));
+    return periods.get(source) ?? null;
+  });
   const words = {
     t: (k: string, v?: Record<string, string | number>) => t(k as never, v as never),
     h: (k: string, v?: Record<string, string | number>) => h(k as never, v as never),
     role: (s: string) => (ROLES.has(s) ? tRole(s as never) : null),
     sourceKind: (s: string) => (SOURCE_KINDS.has(s) ? tKind(s as never) : null),
     relationship: (s: string) => (RELATIONSHIPS.has(s) ? tRel(s as never) : null),
-    hours: (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n),
+    hours: (n: number) => hoursFormat.format(n),
     date: (iso: string) => formatUtcDate(iso, locale),
-    periodLabel: periodLabelOf,
+    periodLabel,
   };
   return (
     <section

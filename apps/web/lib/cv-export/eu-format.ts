@@ -63,6 +63,8 @@ export const EU_SECTION_ORDER: readonly EuSectionId[] = [
 
 /** One dated entry — a job, a placement or a course. */
 export interface EuDatedEntry {
+  /** A governing position can be current but supplies no job dates. */
+  readonly source: "engagement" | "position";
   /** What the person did: their own engagement title, else the relationship. */
   readonly title: string | null;
   /** Where: the organization as recorded, or null when none is stored. */
@@ -207,7 +209,7 @@ export function resolveEuFormatDocument(
       e.organization ? r.date(e.endedAt) : r.statedDate(e.endedAt, "end"),
       r.present,
       e.ongoing,
-    ),
+    ) ?? (e.source === "engagement" && e.ongoing && !e.startedAt && !e.endedAt ? r.present : null),
     note: e.title ? r.relationship(e.relationship) : null,
   }));
 
@@ -284,6 +286,7 @@ export function buildEuFormatCv(cv: VerifiedCvData): EuFormatCv {
   const earlierEntitiesWithoutRole = stops.filter((s) => s.kind === "earlier_legal_entity" && s.roles.length === 0);
   const workExperience: EuDatedEntry[] = [
     ...cv.workHistory.map((e) => ({
+      source: "engagement" as const,
       title: trimOrNull(e.title),
       organization: trimOrNull(e.orgName),
       relationship: e.relationship,
@@ -305,7 +308,7 @@ export function buildEuFormatCv(cv: VerifiedCvData): EuFormatCv {
         const key = `${r.relationship}|${startedAt ?? ""}|${endedAt ?? ""}|${r.current}`;
         if (seen.has(key)) return [];
         seen.add(key);
-        return [{ title: null, organization: trimOrNull(s.name), relationship: r.relationship, startedAt, endedAt, ongoing: r.current }];
+        return [{ source: "position" as const, title: null, organization: trimOrNull(s.name), relationship: r.relationship, startedAt, endedAt, ongoing: r.current }];
       });
     }),
   ];

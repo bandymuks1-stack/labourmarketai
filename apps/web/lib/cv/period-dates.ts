@@ -106,3 +106,18 @@ export function statedDateLabel(
   }
   return formatUtcDate(iso, locale);
 }
+
+/** Use only boundaries the person supplied. A lone end is not a start and a
+ * missing end never implies that work or education continues. */
+export function statedIntervalLabel(
+  start: string | null,
+  end: string | null,
+  current: boolean,
+  words: { start: string; end: string; present: string },
+): string | null {
+  if (start && end) return `${start}–${end}`;
+  if (current && !end) return start ? `${start}–${words.present}` : words.present;
+  if (start) return `${words.start} ${start}`;
+  if (end) return `${words.end} ${end}`;
+  return null;
+}
