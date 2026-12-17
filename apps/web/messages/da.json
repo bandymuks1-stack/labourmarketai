@@ -20288,7 +20288,7 @@
       },
       "none": {
         "record": "Ingen registreringer endnu. Importér registreringer først, eller vedhæft til et sted, en person eller organisationen.",
-        "place": "Ingen steder registreret endnu.",
+        "place": "Der er ingen gemte steder, som dette foto kan knyttes til.",
         "person": "Ingen personer på listen endnu."
       },
       "truncated": "Kun de første poster vises.",

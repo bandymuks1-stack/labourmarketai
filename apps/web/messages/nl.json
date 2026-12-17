@@ -20749,7 +20749,7 @@
       },
       "none": {
         "record": "Nog geen vastleggingen. Importeer eerst vastleggingen of voeg toe aan een plek, een persoon of de organisatie.",
-        "place": "Nog geen plekken vastgelegd.",
+        "place": "Er zijn geen opgeslagen plekken om deze foto aan te koppelen.",
         "person": "Nog geen personen in de lijst."
       },
       "truncated": "Alleen de eerste items worden getoond.",

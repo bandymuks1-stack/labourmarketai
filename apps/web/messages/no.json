@@ -7965,7 +7965,7 @@
       },
       "none": {
         "record": "Ingen registreringer ennå. Importer registreringer først, eller legg ved til et sted, en person eller organisasjonen.",
-        "place": "Ingen steder registrert ennå.",
+        "place": "Det finnes ingen lagrede steder som dette bildet kan knyttes til.",
         "person": "Ingen personer på listen ennå."
       },
       "truncated": "Bare de første oppføringene vises.",

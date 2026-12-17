@@ -20749,7 +20749,7 @@
       },
       "none": {
         "record": "Inga registreringar ännu. Importera registreringar först, eller bifoga till en plats, en person eller organisationen.",
-        "place": "Inga platser registrerade ännu.",
+        "place": "Det finns inga sparade platser att koppla fotot till.",
         "person": "Inga personer i personallistan ännu."
       },
       "truncated": "Bara de första posterna visas.",

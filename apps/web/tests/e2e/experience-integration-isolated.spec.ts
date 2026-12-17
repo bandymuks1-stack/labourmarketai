@@ -709,6 +709,16 @@ test("EX-4. A's company surfaces: R1 opens W1's own page (confirmed), R2 stays a
     String(R1_RECORDS.length + R2_RECORDS.length),
   );
 
+  // These two places come from import labels. Photos can target their records.
+  const photos = o.getByRole("main").getByTestId("historical-photo-import");
+  await expect(photos.getByTestId("historical-photo-kind-place")).toBeChecked();
+  await expect(photos.getByTestId("historical-photo-no-choices")).toHaveText("No saved places are available for this photo.");
+  await photos.getByText("An evidence record", { exact: true }).click();
+  const recordChoices = photos.getByTestId("historical-photo-anchor");
+  for (const ref of ["r1", "r2"]) {
+    await expect(recordChoices).toContainText(`QA-SYNTHETIC history ${ref} ${RUN}`);
+  }
+
   // One place's detail, from its tile: the person who worked there opens A's
   // own card for that roster row (R1's says the person confirmed the link,
   // R2's does not), and the card opens. Never a chip that leads nowhere.

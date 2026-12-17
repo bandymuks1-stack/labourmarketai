@@ -7965,7 +7965,7 @@
       },
       "none": {
         "record": "Ierakstu vēl nav. Vispirms importējiet ierakstus vai pievienojiet vietai, personai vai organizācijai.",
-        "place": "Vietu vēl nav.",
+        "place": "Nav saglabātu vietu, kurām varētu piesaistīt šo fotoattēlu.",
         "person": "Sarakstā vēl nav personu."
       },
       "truncated": "Tiek rādīti tikai pirmie ieraksti.",

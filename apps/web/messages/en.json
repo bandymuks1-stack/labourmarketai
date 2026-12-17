@@ -20749,7 +20749,7 @@
       },
       "none": {
         "record": "No evidence records yet. Import records first, or attach to a place, a person or the organization.",
-        "place": "No places on record yet.",
+        "place": "No saved places are available for this photo.",
         "person": "No people on the roster yet."
       },
       "truncated": "Only the first entries are listed.",

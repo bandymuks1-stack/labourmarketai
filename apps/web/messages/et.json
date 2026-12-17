@@ -7965,7 +7965,7 @@
       },
       "none": {
         "record": "Kirjeid veel pole. Importige kõigepealt kirjed või lisage kohale, isikule või organisatsioonile.",
-        "place": "Kohti pole veel registreeritud.",
+        "place": "Pole ühtegi salvestatud kohta, millega seda fotot siduda.",
         "person": "Nimekirjas pole veel isikuid."
       },
       "truncated": "Loetletud on ainult esimesed kirjed.",

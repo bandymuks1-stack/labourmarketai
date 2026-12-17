@@ -20749,7 +20749,7 @@
       },
       "none": {
         "record": "Noch keine Nachweise. Importieren Sie zuerst Nachweise oder hängen Sie an einen Ort, eine Person oder die Organisation an.",
-        "place": "Noch keine Orte erfasst.",
+        "place": "Es gibt keine gespeicherten Orte, denen dieses Foto zugeordnet werden kann.",
         "person": "Noch keine Personen in der Liste."
       },
       "truncated": "Nur die ersten Einträge werden aufgelistet.",

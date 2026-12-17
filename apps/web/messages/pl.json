@@ -20749,7 +20749,7 @@
       },
       "none": {
         "record": "Brak jeszcze wpisów. Najpierw proszę zaimportować wpisy albo dołączyć do miejsca, osoby lub organizacji.",
-        "place": "Brak jeszcze miejsc.",
+        "place": "Brak zapisanych miejsc, do których można przypisać to zdjęcie.",
         "person": "Brak jeszcze osób na liście."
       },
       "truncated": "Wyświetlono tylko pierwsze pozycje.",

@@ -20749,7 +20749,7 @@
       },
       "none": {
         "record": "Įrašų dar nėra. Pirmiausia importuokite įrašus arba pridėkite prie vietos, asmens ar organizacijos.",
-        "place": "Vietų dar nėra.",
+        "place": "Nėra išsaugotų vietų, prie kurių galima pridėti šią nuotrauką.",
         "person": "Sąraše dar nėra asmenų."
       },
       "truncated": "Rodomi tik pirmieji įrašai.",
