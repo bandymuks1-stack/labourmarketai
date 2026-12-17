@@ -11102,6 +11102,25 @@
     "permissionNote": "Bez indywidualnego potwierdzenia pracownika kandydat nie może zostać przedstawiony firmie."
   },
   "matchPreview": {
+    "reasons": {
+      "sameTrade": "Zawód pracownika odpowiada potrzebom firmy.",
+      "differentTrade": "Firma potrzebuje osoby wykonującej inny zawód.",
+      "ownAccommodation": "Pracownik ma własne zakwaterowanie.",
+      "missingAccommodation": "Pracownik potrzebuje zakwaterowania, a firma go nie zapewnia.",
+      "providedAccommodation": "Firma zapewnia pracownikowi potrzebne zakwaterowanie.",
+      "unknownAccommodation": "Brakuje informacji o zakwaterowaniu.",
+      "ownTransport": "Pracownik ma własny transport.",
+      "missingTransport": "Pracownika trzeba odebrać, a firma nie zapewnia transportu.",
+      "providedTransport": "Firma zapewnia pracownikowi potrzebny transport.",
+      "unknownTransport": "Nie podano, jak pracownik dotrze do pracy.",
+      "noLanguageRequirement": "Firma nie ma wymagań językowych.",
+      "sharedLanguage": "Pracownik podał co najmniej jeden z wymaganych języków.",
+      "languageFlexible": "Pracownik nie podał żadnego z wymaganych języków, ale firma przyjmuje również osoby, które nie mówią po angielsku.",
+      "languageRequired": "Pracownik nie podał żadnego z wymaganych języków, a firma nie przyjmuje osób, które nie mówią po angielsku.",
+      "missingDate": "Brakuje daty dostępności pracownika lub daty rozpoczęcia pracy.",
+      "availableByStart": "Pracownik jest dostępny najpóźniej w dniu rozpoczęcia pracy.",
+      "availableAfterStart": "Pracownik jest dostępny dopiero po dacie rozpoczęcia pracy."
+    },
     "title": "Podgląd dopasowania",
     "metaDescription": "Można wpisać dane pracownika i potrzebę firmy i zobaczyć, jak do siebie pasują. Narzędzie wyjaśnia dopasowanie, ale niczego nie rezerwuje ani nie zapisuje.",
     "subtitle": "Proszę wprowadzić dane pracownika i zapotrzebowanie firmy, aby zobaczyć dopasowanie. To narzędzie podglądowe — oblicza dopasowanie i je wyjaśnia, ale niczego nie rezerwuje ani nie zapisuje.",

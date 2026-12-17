@@ -10641,6 +10641,25 @@
     "permissionNote": "Uden arbejdstagerens individuelle bekræftelse kan en kandidat ikke præsenteres for en virksomhed."
   },
   "matchPreview": {
+    "reasons": {
+      "sameTrade": "Personens fag svarer til virksomhedens behov.",
+      "differentTrade": "Virksomheden søger en person med et andet fag.",
+      "ownAccommodation": "Personen har egen bolig.",
+      "missingAccommodation": "Personen har brug for indkvartering, og virksomheden tilbyder ingen.",
+      "providedAccommodation": "Virksomheden tilbyder den indkvartering, som personen har brug for.",
+      "unknownAccommodation": "Der mangler oplysninger om indkvarteringen.",
+      "ownTransport": "Personen har egen transport.",
+      "missingTransport": "Personen skal hentes, og virksomheden tilbyder ingen transport.",
+      "providedTransport": "Virksomheden tilbyder den transport, som personen har brug for.",
+      "unknownTransport": "Det er ikke oplyst, hvordan personen kommer på arbejde.",
+      "noLanguageRequirement": "Virksomheden stiller ingen sprogkrav.",
+      "sharedLanguage": "Personen har angivet mindst ét af de sprog, som virksomheden kræver.",
+      "languageFlexible": "Personen har ikke angivet nogen af de krævede sprog, men virksomheden tager også imod personer, der ikke taler engelsk.",
+      "languageRequired": "Personen har ikke angivet nogen af de krævede sprog, og virksomheden tager ikke imod personer, der ikke taler engelsk.",
+      "missingDate": "Der mangler en dato for, hvornår personen er til rådighed, eller hvornår arbejdet begynder.",
+      "availableByStart": "Personen er til rådighed senest på startdatoen.",
+      "availableAfterStart": "Personen er først til rådighed efter startdatoen."
+    },
     "title": "Forhåndsvisning af match",
     "metaDescription": "Indtast en arbejdstagers oplysninger og en virksomheds behov for at se, hvordan de passer sammen. Dette er et forhåndsvisningsværktøj — det beregner og forklarer matchet, men booker eller gemmer intet.",
     "subtitle": "Indtast en arbejdstagers oplysninger og en virksomheds behov for at se, hvordan de passer sammen. Dette er et forhåndsvisningsværktøj — det beregner og forklarer matchet, men booker eller gemmer intet.",

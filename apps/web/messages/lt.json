@@ -11102,6 +11102,25 @@
     "permissionNote": "Be darbuotojo individualaus patvirtinimo kandidatas negali būti pristatytas įmonei."
   },
   "matchPreview": {
+    "reasons": {
+      "sameTrade": "Darbuotojo amatas atitinka įmonės poreikį.",
+      "differentTrade": "Įmonei reikia kito amato specialisto.",
+      "ownAccommodation": "Darbuotojas turi kur apsistoti.",
+      "missingAccommodation": "Darbuotojui reikia apgyvendinimo, o įmonė jo nesuteikia.",
+      "providedAccommodation": "Įmonė suteikia darbuotojui reikalingą apgyvendinimą.",
+      "unknownAccommodation": "Trūksta informacijos apie apgyvendinimą.",
+      "ownTransport": "Darbuotojas turi savo transportą.",
+      "missingTransport": "Darbuotoją reikia paimti, o įmonė transporto nesuteikia.",
+      "providedTransport": "Įmonė suteikia darbuotojui reikalingą transportą.",
+      "unknownTransport": "Nenurodyta, kaip darbuotojas atvyks.",
+      "noLanguageRequirement": "Įmonė nekelia kalbos reikalavimų.",
+      "sharedLanguage": "Darbuotojas nurodė bent vieną iš įmonės reikalaujamų kalbų.",
+      "languageFlexible": "Darbuotojas nenurodė nė vienos reikalaujamos kalbos, tačiau įmonė priima ir nekalbančius angliškai.",
+      "languageRequired": "Darbuotojas nenurodė nė vienos reikalaujamos kalbos, o įmonė nepriima nekalbančių angliškai.",
+      "missingDate": "Trūksta datos, nuo kada darbuotojas laisvas arba kada prasideda darbas.",
+      "availableByStart": "Darbuotojas gali pradėti iki nurodytos darbo pradžios arba tą pačią dieną.",
+      "availableAfterStart": "Darbuotojas gali pradėti tik po nurodytos darbo pradžios."
+    },
     "title": "Atitikimo peržiūra",
     "metaDescription": "Įveskite darbuotojo duomenis ir įmonės poreikį ir pamatykite, kaip jie dera. Peržiūros įrankis apskaičiuoja atitikimą ir jį paaiškina, bet nieko neišsaugo.",
     "subtitle": "Įveskite darbuotojo duomenis ir įmonės poreikį, kad pamatytumėte, kaip jie dera. Tai peržiūros įrankis — jis apskaičiuoja atitikimą ir jį paaiškina, bet nieko nerezervuoja ir neišsaugo.",
