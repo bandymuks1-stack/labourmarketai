@@ -49,7 +49,7 @@ import { playerInitials } from "@/lib/identity/player-identity";
 import { countryDisplayName } from "@/lib/location/country-model";
 import { ownEngagementHeading } from "@/lib/cv-export/own-engagement-heading";
 import { endedUnnamedOrganizationContexts } from "@/lib/journal/engagement-label";
-import { statedDateLabel, statedIntervalLabel } from "@/lib/cv/period-dates";
+import { recordedDateLabel, statedDateLabel, statedIntervalLabel } from "@/lib/cv/period-dates";
 import {
   buildEuFormatCv,
   resolveEuFormatDocument,
@@ -1107,21 +1107,13 @@ export default async function VerifiedCvPage({
               // The on-screen CV labels a declared certificate; the EU CV
               // keeps the same label instead of printing it like a document.
               declaredCertificate: t("declaredCertHint"),
-              date: (iso) => formatUtcDate(iso, locale),
+              date: (iso, precision) => recordedDateLabel(iso, locale, precision),
               statedDate: (iso, edge) => statedDateLabel(iso, edge, locale),
               present: t("present"),
+              periodWords,
               earlierEntity: (s) => {
                 const line = stopEntry(s);
-                return { heading: line.title, subheading: line.subtitle, period:
-                    // One recorded day is that day, not the edges of a span.
-                    s.from && s.from === s.to
-                      ? formatUtcDate(s.from, locale)
-                      : statedIntervalLabel(
-                          statedDateLabel(s.from, "start", locale),
-                          statedDateLabel(s.to, "end", locale),
-                          s.current,
-                          periodWords,
-                        ), note: line.detail };
+                return { heading: line.title, subheading: line.subtitle, note: line.detail };
               },
               // Organization-provided history: the SAME composition the
               // on-screen CV uses, so the two documents never disagree.
@@ -1332,21 +1324,16 @@ export default async function VerifiedCvPage({
             </div>
           ) : null}
           {!summaryHasFigures ? null : !compact ? (
-            <dl className="mt-4 grid grid-cols-3 gap-3" data-testid="cv-summary">
+            <dl className="mt-4 grid min-w-0 sm:grid-cols-3 sm:gap-3" data-testid="cv-summary">
               {summary.map((s) => (
                 <div
                   key={s.key}
-                  className="min-w-0 rounded-lg border border-ink-600 p-2 text-center sm:p-3"
+                  className="flex min-w-0 items-center justify-between gap-3 border-ink-600 py-2 max-sm:border-b max-sm:last:border-b-0 sm:block sm:rounded-lg sm:border sm:p-3 sm:text-center"
                 >
-                  {/* A third of a phone is ~100px: one long compound word
-                      ("Dagboekregistraties", "Tagebucheinträge") overflowed
-                      the tile and the page slid 21px sideways (UX review
-                      2026-10-24). It hyphenates where the locale's dictionary
-                      can, and breaks inside the word where it cannot. */}
-                  <dt className="hyphens-auto break-words text-meta uppercase tracking-wide text-text-muted">
+                  <dt className="min-w-0 hyphens-auto break-words text-sm text-text-secondary sm:text-meta sm:uppercase sm:tracking-wide sm:text-text-muted">
                     {t(`summary.${s.key}`)}
                   </dt>
-                  <dd className="mt-1 font-display text-2xl font-bold">
+                  <dd className="shrink-0 font-display text-xl font-bold tabular-nums sm:mt-1 sm:text-2xl">
                     {s.text}
                   </dd>
                 </div>
@@ -1860,8 +1847,8 @@ export default async function VerifiedCvPage({
                               : t("skillHoursOwn", {
                                   hours: fmtHours(hours),
                                 })}
-                            {facts && facts.share > 0
-                              ? ` · ${t("skillShare", { share: Math.round(facts.share * 100) })}`
+                            {facts?.recordedShare !== undefined && facts.recordedShare > 0
+                              ? ` · ${t("skillShare", { share: Math.round(facts.recordedShare * 100) })}`
                               : ""}
                             {facts && facts.entries > 0
                               ? ` · ${t("skillEntries", { count: facts.entries })}`

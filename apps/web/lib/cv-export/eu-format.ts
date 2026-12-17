@@ -39,7 +39,7 @@
  * pass labels in; this decides only WHAT is in the document and in what order.
  */
 
-import type { PeriodEdge } from "@/lib/cv/period-dates";
+import { statedIntervalLabel, type PeriodEdge, type StatedPrecision } from "@/lib/cv/period-dates";
 import type { CvSkillTier } from "./skill-tiers";
 import type { CvOrganizationHistoryEntry } from "./organization-history";
 import type { VerifiedCvData } from "./verified-cv";
@@ -73,6 +73,8 @@ export interface EuDatedEntry {
   readonly relationship: string;
   readonly startedAt: string | null;
   readonly endedAt: string | null;
+  /** A derived legal-entity role inherits the precision of the period endpoints. */
+  readonly periodPrecision?: Pick<ExperienceStop, "fromPrecision" | "toPrecision">;
   /** True only when the underlying relationship is explicitly current. */
   readonly ongoing: boolean;
 }
@@ -148,11 +150,12 @@ export interface EuFormatResolvers {
    *  in callers that print no certificates. */
   readonly declaredCertificate?: string;
   /** ISO date → the reader's format, or null when the date is absent. */
-  readonly date: (iso: string | null) => string | null;
+  readonly date: (iso: string | null, precision?: StatedPrecision) => string | null;
   readonly statedDate: (iso: string | null, edge: PeriodEdge) => string | null;
   /** "2019 – 2022", "2019 – present", "2019" — never an invented endpoint. */
   readonly present: string;
-  readonly earlierEntity: (stop: ExperienceStop) => EuDisplayEntry;
+  readonly periodWords: Parameters<typeof statedIntervalLabel>[3];
+  readonly earlierEntity: (stop: ExperienceStop) => Omit<EuDisplayEntry, "period">;
   /** One organization-provided history entry -> its printed lines. Absent in
    *  callers that do not render that group (it is then omitted, not blank). */
   readonly organizationHistory?: (e: CvOrganizationHistoryEntry) => EuDisplayEntry;
@@ -204,16 +207,28 @@ export function resolveEuFormatDocument(
     heading: e.title ?? r.relationship(e.relationship),
     subheading: e.organization,
     period: period(
-      // No organization: the person's own statement, at the precision stated.
-      e.organization ? r.date(e.startedAt) : r.statedDate(e.startedAt, "start"),
-      e.organization ? r.date(e.endedAt) : r.statedDate(e.endedAt, "end"),
+      e.organization || e.periodPrecision
+        ? r.date(e.startedAt, e.periodPrecision?.fromPrecision)
+        : r.statedDate(e.startedAt, "start"),
+      e.organization || e.periodPrecision
+        ? r.date(e.endedAt, e.periodPrecision?.toPrecision)
+        : r.statedDate(e.endedAt, "end"),
       r.present,
       e.ongoing,
     ) ?? (e.source === "engagement" && e.ongoing && !e.startedAt && !e.endedAt ? r.present : null),
     note: e.title ? r.relationship(e.relationship) : null,
   }));
 
-  workExperience.push(...cv.earlierEntitiesWithoutRole.map(r.earlierEntity));
+  for (const stop of cv.earlierEntitiesWithoutRole) {
+    const start = r.date(stop.from, stop.fromPrecision);
+    const end = r.date(stop.to, stop.toPrecision);
+    workExperience.push({
+      ...r.earlierEntity(stop),
+      period: stop.from && stop.from === stop.to && start === end
+        ? start
+        : statedIntervalLabel(start, end, stop.current, r.periodWords),
+    });
+  }
 
   const education = cv.education.map((e) => ({
     heading: e.programOrField ?? r.educationType(e.educationTypeSlug),
@@ -308,7 +323,16 @@ export function buildEuFormatCv(cv: VerifiedCvData): EuFormatCv {
         const key = `${r.relationship}|${startedAt ?? ""}|${endedAt ?? ""}|${r.current}`;
         if (seen.has(key)) return [];
         seen.add(key);
-        return [{ source: "position" as const, title: null, organization: trimOrNull(s.name), relationship: r.relationship, startedAt, endedAt, ongoing: r.current }];
+        return [{
+          source: "position" as const,
+          title: null,
+          organization: trimOrNull(s.name),
+          relationship: r.relationship,
+          startedAt,
+          endedAt,
+          ongoing: r.current,
+          ...(r.derived ? { periodPrecision: { fromPrecision: s.fromPrecision, toPrecision: s.toPrecision } } : {}),
+        }];
       });
     }),
   ];

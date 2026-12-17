@@ -51,12 +51,21 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export const isPlannedDay = (day: string, historyEndIso: string): boolean =>
   isValidIsoDate(day) && day > historyEndIso;
 
+/** An aggregate has no daily breakdown. Keep it in the source ledger until
+ *  neither bound extends beyond the inclusive history end. */
+export function periodExtendsBeyondHistory(
+  period: Pick<WorkIntelligenceOrganizationPeriodRecord, "periodStart" | "periodEnd">,
+  historyEndIso: string,
+): boolean {
+  return isPlannedDay(period.periodEnd, historyEndIso) || isPlannedDay(period.periodStart, historyEndIso);
+}
+
 export function organizationAllTime(wi: WorkIntelligence | null): OrganizationAllTime | null {
   const all = wi?.organizationRecords?.find((p) => p.key === "all") ?? null;
   if (!wi || !all) return null;
   // The same rule as the person's experience: what has not come yet is a plan.
   const notYet = (day: string) => isPlannedDay(day, wi.historyEndIso);
-  const periods = (wi.organizationPeriodRecords ?? []).filter((p) => !notYet(p.periodStart));
+  const periods = (wi.organizationPeriodRecords ?? []).filter((p) => !periodExtendsBeyondHistory(p, wi.historyEndIso));
   const dayRecords = (wi.organizationDayRecords ?? wi.organizationContextRecords ?? []).filter(
     (r) => r.status !== "rejected" && Number.isFinite(r.hours) && r.hours > 0,
   );

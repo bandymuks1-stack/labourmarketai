@@ -1,4 +1,4 @@
-import { statedIsoText, type PeriodEdge } from "@/lib/cv/period-dates";
+import { recordedDateLabel, statedIsoText, type PeriodEdge } from "@/lib/cv/period-dates";
 import { describe, expect, it } from "vitest";
 
 import { buildEuFormatCv, resolveEuFormatDocument } from "./eu-format";
@@ -67,10 +67,10 @@ const R = {
   date: (iso: string | null) => iso,
   statedDate: (iso: string | null, edge: PeriodEdge) => statedIsoText(iso, edge),
   present: "present",
+  periodWords: { start: "Start", end: "End", present: "present" },
   earlierEntity: (s: ExperienceStop) => ({
     heading: s.name ?? "",
     subheading: s.administeredByName,
-    period: [s.from, s.to].filter(Boolean).join(" – ") || null,
     note: s.hours === null ? null : `${s.hours} h`,
   }),
 };
@@ -390,9 +390,60 @@ describe("positions the engagement list cannot carry reach the EU CV (decision 0
     expect(doc.workExperience).toEqual([{
       heading: "Vivat Rex",
       subheading: "Labour market ai Sp. z o.o",
-      period: "2019-02-01 – 2020-06-30",
+      period: "2019-02-01–2020-06-30",
       note: "24 h",
     }]);
+  });
+
+  describe.each([false, true])("earlier organization dates (derived role: %s)", (hasRole) => {
+    function printed(
+      from: string | null,
+      to: string | null,
+      fromPrecision?: "day" | "month" | "year",
+      toPrecision?: "day" | "month" | "year",
+      observedFrom = from,
+    ) {
+      const row = {
+        ...earlier,
+        from: observedFrom,
+        to,
+        roles: hasRole ? [{ ...earlier.roles[0], startedAt: from, endedAt: to }] : [],
+        periodId: "period-v",
+        businessPeriods: [{ id: "period-v", from, to, fromPrecision, toPrecision }],
+      };
+      return resolveEuFormatDocument(buildEuFormatCv({ ...EMPTY, professionalExperience: pe([row]) }), {
+        ...R, date: (iso, precision) => recordedDateLabel(iso, "en-GB", precision),
+      }).workExperience[0]?.period;
+    }
+
+    it("keeps explicitly recorded days at calendar edges and legacy day-precision dates", () => {
+      const dash = hasRole ? " – " : "–";
+      expect(printed("2024-01-01", "2024-03-31", "day", "day")).toBe("01/01/2024" + dash + "31/03/2024");
+      expect(printed("2024-01-01", "2024-03-31")).toBe("01/01/2024" + dash + "31/03/2024");
+    });
+
+    it("uses the source month or year even when the stored endpoint is an exact-looking day", () => {
+      const dash = hasRole ? " – " : "–";
+      expect(printed("2022-01-11", "2026-01-31", "day", "month")).toBe("11/01/2022" + dash + "Jan 2026");
+      expect(printed("2022-01-01", "2026-01-31", "year", "month")).toBe("2022" + dash + "Jan 2026");
+    });
+
+    it("keeps the precision of the observed date when work extends the stated period", () => {
+      expect(printed("2024-02-01", "2024-03-31", "month", "month", "2024-01-01"))
+        .toBe("01/01/2024" + (hasRole ? " – " : "–") + "Mar 2024");
+    });
+  });
+
+  it("prints a single exact recorded day once and labels an end-only statement at its recorded precision", () => {
+    const row = { ...earlier, roles: [], periodId: "period-v" };
+    const period = (from: string | null, to: string, precision: "month" | "day") => {
+      const cv = buildEuFormatCv({ ...EMPTY, professionalExperience: pe([{ ...row, from, to,
+        businessPeriods: [{ id: "period-v", from, to, fromPrecision: precision, toPrecision: precision }],
+      }]) });
+      return resolveEuFormatDocument(cv, { ...R, date: (iso, p) => recordedDateLabel(iso, "en-GB", p) }).workExperience[0]?.period;
+    };
+    expect(period("2024-01-01", "2024-01-01", "day")).toBe("01/01/2024");
+    expect(period(null, "2024-03-31", "month")).toBe("End Mar 2024");
   });
 
   it("an UNKNOWN end never prints 'present'; a current role does", () => {

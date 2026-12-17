@@ -99,11 +99,19 @@ export function statedDateLabel(
   finest: "month" | "day" = "day",
 ): string | null {
   const precision = statedPrecision(iso, edge);
-  if (!precision || !iso) return null;
+  if (!precision) return null;
+  return recordedDateLabel(iso, locale, precision === "day" ? finest : precision);
+}
+
+/** Organization records carry their own precision; an unqualified ISO date records a day. */
+export function recordedDateLabel(
+  iso: string | null | undefined,
+  locale: string,
+  precision: StatedPrecision = "day",
+): string | null {
+  if (!iso) return null;
   if (precision === "year") return formatUtcDate(iso, locale, { year: "numeric" });
-  if (precision === "month" || finest === "month") {
-    return formatUtcDate(iso, locale, { year: "numeric", month: "short" });
-  }
+  if (precision === "month") return formatUtcDate(iso, locale, { year: "numeric", month: "short" });
   return formatUtcDate(iso, locale);
 }
 

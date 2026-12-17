@@ -27,7 +27,7 @@
  *    the model drops rejected).
  */
 
-import { isPlannedDay } from "@/lib/journal/organization-all-time";
+import { isPlannedDay, periodExtendsBeyondHistory } from "@/lib/journal/organization-all-time";
 import type {
   HistoryClient,
   ProofConcept,
@@ -181,7 +181,7 @@ export function buildCvOrganizationHistory(
     widen(a, r.workDate, r.workDate);
   }
   for (const r of periodRecords) {
-    if (!r.context || !(Number.isFinite(r.hours) && r.hours > 0) || isPlannedDay(r.periodStart, historyEndIso)) continue;
+    if (!r.context || !(Number.isFinite(r.hours) && r.hours > 0) || periodExtendsBeyondHistory(r, historyEndIso)) continue;
     const a = accFor(map, r.context);
     fold(a, r.context);
     a.periodHours += r.hours;

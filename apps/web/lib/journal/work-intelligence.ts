@@ -150,6 +150,11 @@ import { isValidIsoDate } from "@/lib/journal/work-date";
 const DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
+/** The skill's attributed hours as a fraction of every recorded hour in the same window. */
+export function shareOfRecordedHours(attributedHours: number, recordedHours: number): number {
+  return recordedHours > 0 ? round2(attributedHours / recordedHours) : 0;
+}
+
 /** One live journal entry as this module needs to read it. */
 export type WorkIntelligenceEntry = {
   readonly entryId: string;
@@ -413,6 +418,8 @@ export type SkillWorkTime = {
   readonly lastWorkedDay: string | null;
   /** Share of the person's own ATTRIBUTED hours, 0..1 (0 when none). */
   readonly share: number;
+  /** Share of ALL recorded hours in the same focus window, 0..1 (0 when none). */
+  readonly recordedShare: number;
   /** Direction of the person's own USE of this skill — the hours of the
    *  entries it is linked to (attributed or involvement alike, this is a
    *  direction, not a total) in the focus window's last 30 days against
@@ -1100,6 +1107,7 @@ export function deriveWorkIntelligence(
     [...skillAcc.values()].reduce((sum, a) => sum + a.attributed, 0),
   );
 
+  const recordedHours = periods.find((p) => p.key === scope)?.hours ?? 0;
   const skills: SkillWorkTime[] = [...rowsById.entries()].map(([skillId, row]) => {
     const a = skillAcc.get(skillId);
     const attributed = round2(a?.attributed ?? 0);
@@ -1118,6 +1126,7 @@ export function deriveWorkIntelligence(
       firstWorkedDay: a?.first ?? null,
       lastWorkedDay: a?.last ?? null,
       share: attributedHours > 0 ? round2(attributed / attributedHours) : 0,
+      recordedShare: shareOfRecordedHours(attributed, recordedHours),
       trend: trendOf(a?.recent ?? 0, a?.prior ?? 0),
       provenance: a?.prov ?? { recognized: 0, manual: 0, confirmed: 0, unrecorded: 0 },
     };

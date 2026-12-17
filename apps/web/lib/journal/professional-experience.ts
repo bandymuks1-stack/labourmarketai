@@ -12,7 +12,7 @@ import type {
   WorkIntelligenceOrganizationPeriodRecord,
   WorkIntelligenceOrganizationRecord,
 } from "@/lib/journal/work-intelligence";
-import { isPlannedDay } from "@/lib/journal/organization-all-time";
+import { isPlannedDay, periodExtendsBeyondHistory } from "@/lib/journal/organization-all-time";
 import { isValidIsoDate } from "@/lib/journal/work-date";
 import { innerPeriodBound } from "@/lib/organization-evidence/business-history";
 import type { HistoryContext } from "@/lib/organization-evidence/professional-history-context";
@@ -483,7 +483,7 @@ export function deriveProfessionalExperience(input: {
     const dayRecords = recordedDays.filter((r) => !notYet(r.workDate));
     const periodRecords = organizationUnknown
       ? []
-      : (wi.organizationPeriodRecords ?? []).filter((p) => !notYet(p.periodStart));
+      : (wi.organizationPeriodRecords ?? []).filter((p) => !periodExtendsBeyondHistory(p, wi.historyEndIso));
 
     // ── organization day records, grouped by what they describe ──────────
     type DayAcc = {

@@ -637,9 +637,19 @@ describe("dedup and honesty rules", () => {
     });
     expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours?.total ?? 0).toBe(0);
     expect(organizationAllTime(wi)).toMatchObject({ totalHours: 0, from: null, to: null });
-    // Without any day record inside it, only the start date keeps the plan out.
+    // A wholly future period is excluded even without any daily records.
     const planned = model({ periodRecords: [period("p", "org-a", "2027-01-01", "2027-01-31", 160), period("q", "org-a", "2026-01-01", "2026-01-31", 6)] });
     expect(organizationAllTime(planned)).toMatchObject({ totalHours: 6, from: "2026-01-01", to: "2026-01-31" });
+  });
+
+  it("a period beyond the horizon does not absorb journal work already recorded within it", () => {
+    const wi = model({
+      entries: [entry("done", "ctx-a", TODAY, 6)],
+      periodRecords: [period("open", "org-a", "2026-10-01", "2026-10-31", 160)],
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    expect(exp.hours).toMatchObject({ total: 6, journal: 6, organizationPeriods: 0, notCounted: 0 });
+    expect(exp.to).toBe(TODAY);
   });
 
   it("an undatable entry is never placed on the day of an untimed one", () => {
