@@ -1,3 +1,4 @@
+import { isValidIsoDate } from "@/lib/journal/work-date";
 import { spanHoldsAnyDay } from "@/lib/organization-evidence/hours-counted-once";
 import type {
   WorkIntelligence,
@@ -49,7 +50,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export function organizationAllTime(wi: WorkIntelligence | null): OrganizationAllTime | null {
   const all = wi?.organizationRecords?.find((p) => p.key === "all") ?? null;
   if (!wi || !all) return null;
-  const periods = wi.organizationPeriodRecords ?? [];
+  // The same rule as the person's experience: what has not come yet is a plan.
+  const notYet = (day: string) => isValidIsoDate(day) && day > wi.historyEndIso;
+  const periods = (wi.organizationPeriodRecords ?? []).filter((p) => !notYet(p.periodStart));
   const dayRecords = (wi.organizationDayRecords ?? wi.organizationContextRecords ?? []).filter(
     (r) => r.status !== "rejected" && Number.isFinite(r.hours) && r.hours > 0,
   );
@@ -62,7 +65,7 @@ export function organizationAllTime(wi: WorkIntelligence | null): OrganizationAl
     if (from === null || a < from) from = a;
     if (to === null || b > to) to = b;
   };
-  for (const r of dayRecords) widen(r.workDate, r.workDate);
+  for (const r of dayRecords) if (!notYet(r.workDate)) widen(r.workDate, r.workDate);
 
   const overlapping: WorkIntelligenceOrganizationPeriodRecord[] = [];
   for (const p of periods) {

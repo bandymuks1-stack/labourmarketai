@@ -1112,12 +1112,16 @@ export default async function VerifiedCvPage({
               present: t("present"),
               earlierEntity: (s) => {
                 const line = stopEntry(s);
-                return { heading: line.title, subheading: line.subtitle, period: statedIntervalLabel(
-                    statedDateLabel(s.from, "start", locale),
-                    statedDateLabel(s.to, "end", locale),
-                    s.current,
-                    periodWords,
-                  ), note: line.detail };
+                return { heading: line.title, subheading: line.subtitle, period:
+                    // One recorded day is that day, not the edges of a span.
+                    s.from && s.from === s.to
+                      ? formatUtcDate(s.from, locale)
+                      : statedIntervalLabel(
+                          statedDateLabel(s.from, "start", locale),
+                          statedDateLabel(s.to, "end", locale),
+                          s.current,
+                          periodWords,
+                        ), note: line.detail };
               },
               // Organization-provided history: the SAME composition the
               // on-screen CV uses, so the two documents never disagree.

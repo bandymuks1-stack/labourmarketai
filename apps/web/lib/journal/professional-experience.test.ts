@@ -636,6 +636,7 @@ describe("dedup and honesty rules", () => {
       periodRecords: [period("p", "org-a", "2027-01-01", "2027-01-31", 160)],
     });
     expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours?.total ?? 0).toBe(0);
+    expect(organizationAllTime(wi)).toMatchObject({ totalHours: 0, from: null, to: null });
   });
 
   it("an undatable entry is never placed on the day of an untimed one", () => {
