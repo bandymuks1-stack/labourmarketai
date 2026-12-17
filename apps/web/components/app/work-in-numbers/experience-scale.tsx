@@ -334,7 +334,12 @@ export async function ExperienceScale({
                       {p.organizationName ? ` · ${p.organizationName}` : ""}
                       {spanWords(p.from, p.to) ? ` · ${spanWords(p.from, p.to)}` : ""}
                     </span>
-                    <span className="font-mono [font-feature-settings:'tnum']">{p.totalHours > 0 ? hours(p.totalHours) : t("experience.rowNoHours")}</span>
+                    <span className="font-mono [font-feature-settings:'tnum']">{p.totalHours > 0 || p.listedApartHours === 0
+                        ? p.totalHours > 0 ? hours(p.totalHours) : t("experience.rowNoHours")
+                        : null}
+                      {p.listedApartHours > 0
+                        ? `${p.totalHours > 0 ? " · " : ""}${hours(p.listedApartHours)} (${t("experience.notCountedTitle")})`
+                        : null}</span>
                   </li>
                 ))}
               </ul>

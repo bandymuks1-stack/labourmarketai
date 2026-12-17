@@ -1242,8 +1242,8 @@ export function deriveWorkIntelligence(
   // The same horizon as the `all` period row: a day that has not come yet is
   // not history.
   const historyEnd = workPeriodBounds("all", input.todayIso, null, input.horizonIso).endIso;
-  for (const d of derived) {
-    if (DAY_RX.test(d.time.day) && d.time.day > historyEnd) continue;
+  const history = derived.filter((d) => !DAY_RX.test(d.time.day) || d.time.day <= historyEnd);
+  for (const d of history) {
     const ctx = d.entry.engagementContextId ?? null;
     const project = d.entry.projectId ?? null;
     const key = `${ctx ?? ""}|${project ?? ""}`;
@@ -1256,7 +1256,7 @@ export function deriveWorkIntelligence(
     a.hours += d.time.totalHours;
     // An untimed entry counts on the day the person STATED; the day it was
     // merely typed in says nothing about when the work was.
-    if (DAY_RX.test(d.time.day) && (d.time.totalHours > 0 || d.time.dayBasis === "stated")) {
+    if (DAY_RX.test(d.time.day) && (d.time.totalHours > 0 || (d.time.dayBasis === "stated" && isValidIsoDate(d.time.day)))) {
       const bucket = a.entryDays.get(d.time.day) ?? { entries: 0, hasStatedWorkDay: false };
       bucket.entries += 1;
       bucket.hasStatedWorkDay ||= d.time.dayBasis === "stated" && isValidIsoDate(d.time.day);
@@ -1300,7 +1300,9 @@ export function deriveWorkIntelligence(
           `${y.engagementContextId ?? ""}|${y.projectId ?? ""}`,
         ),
     );
-  const entryIds = derived.map((d) => d.entry.entryId).sort();
+  // Only an entry that is itself in the history may stand for an organization's
+  // record of the same work.
+  const entryIds = history.map((d) => d.entry.entryId).sort();
 
   // ── months (always all-time — the evolution axis) ─────────────────────
   const monthAcc = new Map<string, { hours: number; confirmed: number; entries: number }>();
@@ -1378,7 +1380,7 @@ export function deriveWorkIntelligence(
   // ── the organization's hour records — a ledger beside, never inside ──
   // Derived after every journal figure is final: nothing above can see it.
   const orgRows = input.organizationRecords ?? null;
-  const liveEntryIds = new Set(derived.map((d) => d.entry.entryId));
+  const liveEntryIds = new Set(history.map((d) => d.entry.entryId));
   const organizationRecords: readonly OrganizationRecordTotals[] | null =
     orgRows === null
       ? null

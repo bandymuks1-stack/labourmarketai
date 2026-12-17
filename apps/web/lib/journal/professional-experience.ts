@@ -294,6 +294,9 @@ export type ExperienceProject = {
   readonly organizationName: string | null;
   readonly journalHours: number;
   readonly organizationHours: number;
+  /** The person's own hours here that an organization's period already holds:
+   *  shown with the project, never in a total. */
+  readonly listedApartHours: number;
   /** Hours of this project the overlap-capacity check took from estimates. */
   readonly capacityExcessHours: number;
   /** journalHours + organizationHours − capacityExcessHours. */
@@ -907,12 +910,12 @@ export function deriveProfessionalExperience(input: {
     );
 
   // ── per project: counted hours only; a project the records name ──────
-  // A project written down without any duration stays a project of the history
-  // even when an organization's period covers its days: nothing of it is counted
-  // twice, because it carries no hour.
+  // A project the person wrote down stays a project of the history even when an
+  // organization's period covers its days: those hours stand apart, uncounted.
   const projAcc = new Map<string, ExperienceProject>();
   for (const l of lines) {
-    if (!l.projectId || (!l.counted && l.hours > 0)) continue;
+    if (!l.projectId || (!l.counted && l.source !== "journal")) continue;
+    const countedHours = l.counted ? l.hours : 0;
     const key = `${l.organizationId ?? ""}|${l.projectId}`;
     const p = projAcc.get(key) ?? {
       key,
@@ -922,6 +925,7 @@ export function deriveProfessionalExperience(input: {
       organizationName: l.organizationName,
       journalHours: 0,
       organizationHours: 0,
+      listedApartHours: 0,
       capacityExcessHours: 0,
       totalHours: 0,
       byState: zeroStates(),
@@ -931,8 +935,9 @@ export function deriveProfessionalExperience(input: {
     projAcc.set(key, {
       ...p,
       projectName: p.projectName ?? l.projectName,
-      journalHours: p.journalHours + (l.source === "journal" ? l.hours : 0),
-      organizationHours: p.organizationHours + (l.source === "journal" ? 0 : l.hours),
+      journalHours: p.journalHours + (l.source === "journal" ? countedHours : 0),
+      organizationHours: p.organizationHours + (l.source === "journal" ? 0 : countedHours),
+      listedApartHours: p.listedApartHours + (l.hours - countedHours),
       capacityExcessHours: p.capacityExcessHours + (cutOfLine.get(l.key) ?? 0),
       totalHours: 0,
       byState: addStates(p.byState, l),
@@ -945,6 +950,7 @@ export function deriveProfessionalExperience(input: {
       ...p,
       journalHours: round2(p.journalHours),
       organizationHours: round2(p.organizationHours),
+      listedApartHours: round2(p.listedApartHours),
       capacityExcessHours: round2(p.capacityExcessHours),
       totalHours: round2(p.journalHours + p.organizationHours - p.capacityExcessHours),
       byState: roundStates(p.byState),
