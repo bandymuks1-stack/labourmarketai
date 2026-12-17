@@ -148,7 +148,8 @@ export function WorkHistoryTimeline({
                     : laneFill
                 }`}
                 style={{
-                  left: `${lane.startFraction * 100}%`,
+                  // The bar is at least 6% wide, so it starts where that still fits.
+                  left: `${Math.min(lane.startFraction, 0.94) * 100}%`,
                   width: `${Math.max(6, (lane.endFraction - lane.startFraction) * 100)}%`,
                 }}
               >

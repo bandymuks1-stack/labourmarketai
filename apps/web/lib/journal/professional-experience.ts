@@ -475,7 +475,12 @@ export function deriveProfessionalExperience(input: {
     const dayRecords = organizationUnknown
       ? []
       : (wi.organizationDayRecords ?? wi.organizationContextRecords ?? []).filter(
-          (r) => r.status !== "rejected" && Number.isFinite(r.hours) && r.hours > 0,
+          (r) =>
+            r.status !== "rejected" &&
+            Number.isFinite(r.hours) &&
+            r.hours > 0 &&
+            // A day that has not come yet is a plan, not history.
+            !(isValidIsoDate(r.workDate) && r.workDate > wi.historyEndIso),
         );
     const periodRecords = organizationUnknown ? [] : (wi.organizationPeriodRecords ?? []);
 

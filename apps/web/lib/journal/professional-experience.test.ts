@@ -622,6 +622,31 @@ describe("dedup and honesty rules", () => {
     expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours).toMatchObject({ total: 8, journal: 0, organizationDays: 8 });
   });
 
+  it("work that has not come yet is not history, whoever recorded it", () => {
+    const rec = (journalEntryId: string | null) => ({ id: "d", workDate: "2027-01-03", hours: 8, source: "import" as const, status: "recorded" as const, organizationId: "org-a", journalEntryId });
+    for (const link of ["future", null]) {
+      const wi = model({ entries: [entry("future", "ctx-a", "2027-01-03", 0)], dayRecords: [rec(link)] });
+      expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours?.total ?? 0).toBe(0);
+    }
+  });
+
+  it("an impossible date gives no day but loses no hours", () => {
+    const wi = model({ entries: [entry("bad", "ctx-a", "2026-13-01", 4)] });
+    expect(wi.journalAllTime).toMatchObject([{ hours: 4, entries: 1, firstWorkedDay: null, lastWorkedDay: null }]);
+    expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours).toMatchObject({ total: 4, journal: 4 });
+  });
+
+  it("a chosen range names the hours its own entries describe", () => {
+    const wi = deriveWorkIntelligence({
+      entries: [entry("e", "ctx-a", "2027-01-03", 8)], skills: [], todayIso: TODAY, focus: "all",
+      focusRange: { startIso: "2027-01-01", endIso: "2027-01-31" },
+      organizationRecords: [{ id: "d", workDate: "2027-01-03", hours: 8, source: "import", status: "recorded", organizationId: "org-a", journalEntryId: "e" }],
+      organizationPeriodRecords: [],
+    });
+    expect(wi.organizationRecords!.find((p) => p.key === "range")).toMatchObject({ hours: 8, linkedHours: 8 });
+    expect(wi.organizationRecords!.find((p) => p.key === "all")).toMatchObject({ linkedHours: 0 });
+  });
+
   it("the figures printed beside a job and the days beside them come from the same entries", () => {
     const wi = model({ entries: [entry("untimed", "ctx-a", "2026-02-01", 0), entry("timed", "ctx-a", "2026-03-26", 5)] });
     expect(wi.contexts.find((c) => c.engagementContextId === "ctx-a")).toMatchObject({

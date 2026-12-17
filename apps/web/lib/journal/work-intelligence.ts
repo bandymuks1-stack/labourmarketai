@@ -609,6 +609,8 @@ export type WorkIntelligence = {
    *  so a reading beside the model can tell an organization record that
    *  describes one of THESE entries from one that describes other work. */
   readonly entryIds: readonly string[];
+  /** The last day the all-time history reaches: a later day has not come yet. */
+  readonly historyEndIso: string;
   /** Oldest → newest, only months that carry at least one entry. */
   readonly months: readonly MonthWorkTime[];
   readonly outputs: readonly OutputTotal[];
@@ -1242,7 +1244,7 @@ export function deriveWorkIntelligence(
   // The same horizon as the `all` period row: a day that has not come yet is
   // not history.
   const historyEnd = workPeriodBounds("all", input.todayIso, null, input.horizonIso).endIso;
-  const history = derived.filter((d) => !DAY_RX.test(d.time.day) || d.time.day <= historyEnd);
+  const history = derived.filter((d) => !isValidIsoDate(d.time.day) || d.time.day <= historyEnd);
   for (const d of history) {
     const ctx = d.entry.engagementContextId ?? null;
     const project = d.entry.projectId ?? null;
@@ -1380,12 +1382,15 @@ export function deriveWorkIntelligence(
   // ── the organization's hour records — a ledger beside, never inside ──
   // Derived after every journal figure is final: nothing above can see it.
   const orgRows = input.organizationRecords ?? null;
-  const liveEntryIds = new Set(entryIds);
   const organizationRecords: readonly OrganizationRecordTotals[] | null =
     orgRows === null
       ? null
       : periodKeys.map((key) => {
           const bounds = workPeriodBounds(key, input.todayIso, focusRange, input.horizonIso);
+          // An entry dated after the period cannot stand for a record inside it.
+          const liveEntryIds = new Set(
+            derived.filter((d) => !isValidIsoDate(d.time.day) || d.time.day <= bounds.endIso).map((d) => d.entry.entryId),
+          );
           let hours = 0;
           let rows = 0;
           let importedHours = 0;
@@ -1481,6 +1486,7 @@ export function deriveWorkIntelligence(
     contexts,
     journalAllTime,
     entryIds,
+    historyEndIso: historyEnd,
     months,
     outputs,
     evidence,

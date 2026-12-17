@@ -174,11 +174,11 @@ describe("2 · the reading is pure, finance-free and person-scoped", () => {
     expect(end).toBeGreaterThan(at);
     const block = source.slice(at, end);
     expect(block).toContain('const historyEnd = workPeriodBounds("all", input.todayIso, null, input.horizonIso).endIso;');
-    expect(block).toContain("const history = derived.filter((d) => !DAY_RX.test(d.time.day) || d.time.day <= historyEnd);");
+    expect(block).toContain("const history = derived.filter((d) => !isValidIsoDate(d.time.day) || d.time.day <= historyEnd);");
     expect(block).toMatch(/for \(const d of history\)/);
     expect(block).not.toMatch(/scoped|focus/i);
     expect(source.slice(end)).toMatch(/^const entryIds = history\.map\(\(d\) => d\.entry\.entryId\)\.sort\(\);/);
-    expect(source).toContain("const liveEntryIds = new Set(entryIds);");
+    expect(source).toContain("derived.filter((d) => !isValidIsoDate(d.time.day) || d.time.day <= bounds.endIso)");
   });
 });
 
