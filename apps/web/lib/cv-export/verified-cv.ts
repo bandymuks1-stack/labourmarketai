@@ -40,6 +40,7 @@ import {
   confirmedHoursBySlug,
   type WorkIntelligence,
 } from "@/lib/journal/work-intelligence";
+import { resolveWorkDay, type WorkTimeMetricRow } from "@/lib/journal/work-time";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import { readDisputedEntrySkills, withoutDisputedLinks } from "@/lib/journal/entry-skill-disputes";
 import {
@@ -130,7 +131,7 @@ export type VerifiedCvEngagement = {
 export type VerifiedCvProofRow = {
   /** Date of the confirmation (the legally meaningful act). */
   confirmedAt: string;
-  /** Date of the underlying work entry. */
+  /** The day of the confirmed work (as stated; else the day it was saved). */
   entryDate: string;
   /** Project title the worker's own entry links to, if any. */
   projectTitle: string | null;
@@ -931,12 +932,27 @@ export async function buildVerifiedCv(
       }
     }
 
+    // The day the person WORKED, as they stated it. An entry written later
+    // keeps its own day; the day it was saved stands in only when none is stated.
+    const workDates = new Map<string, WorkTimeMetricRow[]>();
+    for (const m of (confirmedRows.length > 0
+      ? await readByIdChunks<WorkTimeMetricRow & { entry_id: string }>(confirmedRows.map((r) => r.entryId), (ids) =>
+          supabase
+            .from("journal_entry_metrics")
+            .select("id, entry_id, metric_slug, value_text, value_numeric, unit_slug, created_at")
+            .eq("metric_slug", "work_date")
+            .in("entry_id", ids)
+            .order("entry_id", { ascending: true })
+            .order("id", { ascending: true }),
+        )
+      : null) ?? []) workDates.set(m.entry_id, [...(workDates.get(m.entry_id) ?? []), m]);
+
     for (const row of confirmedRows) {
       const entry = entryById.get(row.entryId);
       const pid = entry?.projectId ?? null;
       proof.push({
         confirmedAt: row.confirmedAt,
-        entryDate: entry?.createdAt ?? row.confirmedAt,
+        entryDate: resolveWorkDay(workDates.get(row.entryId) ?? [], entry?.createdAt ?? row.confirmedAt),
         projectTitle: pid ? (projectTitleById.get(pid) ?? null) : null,
         projectId: pid,
         confirmerRole: row.confirmerRole,

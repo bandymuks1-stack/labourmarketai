@@ -749,6 +749,17 @@ export default async function VerifiedCvPage({
     const held = row.projectId ? confirmationByProject.get(row.projectId) : undefined;
     if (row.projectId && (!held || (ownWord(held) && !ownWord(row)))) confirmationByProject.set(row.projectId, row);
   }
+  const confirmationLine = (c: (typeof cv.proof)[number]) =>
+    [
+      t("history.chain.confirmedBy", {
+        role: tRel.has(c.confirmerRole) ? tRel(c.confirmerRole) : c.confirmerRole,
+        date: formatUtcDate(c.entryDate, locale) ?? "",
+      }),
+      c.automatic ? tTier("autoConfirmQualifier") : null,
+      c.selfConfirmed ? tTier("selfConfirmQualifier") : null,
+    ].filter(Boolean).join(" · ");
+  const rowsPerProject = new Map<string, number>();
+  for (const p of experience?.projects ?? []) rowsPerProject.set(p.projectId, (rowsPerProject.get(p.projectId) ?? 0) + 1);
   const workedProjects = (experience?.projects ?? []).map((p) => {
     const monthOf = (iso: string | null) => (iso ? formatUtcDate(iso, locale, { month: "short", year: "numeric" }) : null);
     const span = [...new Set([monthOf(p.from), monthOf(p.to)])].filter(Boolean).join(" – ");
@@ -761,16 +772,9 @@ export default async function VerifiedCvPage({
       key: p.key,
       title: p.projectName ?? c?.projectTitle ?? tIntel("experience.projectUnnamed"),
       detail: [p.organizationName, span].filter(Boolean).join(" · "),
-      confirmation: c
-        ? [
-            t("history.chain.confirmedBy", {
-              role: tRel.has(c.confirmerRole) ? tRel(c.confirmerRole) : c.confirmerRole,
-              date: formatUtcDate(c.entryDate, locale) ?? "",
-            }),
-            c.automatic ? tTier("autoConfirmQualifier") : null,
-            c.selfConfirmed ? tTier("selfConfirmQualifier") : null,
-          ].filter(Boolean).join(" · ")
-        : null,
+      // One project held through two organizations: the confirmation does not say
+      // which of the rows it is for, so it stays in the confirmed-work table.
+      confirmation: c && rowsPerProject.get(p.projectId) === 1 ? confirmationLine(c) : null,
       // With the total unknown, the same hour may stand in two records: no figure is given.
       hours: experience?.hours
         ? [
@@ -782,10 +786,9 @@ export default async function VerifiedCvPage({
   });
   // Confirmed work whose project the experience reading does not hold keeps its row.
   const workedIds = new Set((experience?.projects ?? []).map((p) => p.projectId));
-  const unheldTitles = new Set(
-    cv.proof.filter((row) => !row.projectId || !workedIds.has(row.projectId)).map((row) => row.projectTitle?.trim()),
+  const confirmedOnlyProjects = [...confirmationByProject].flatMap(([id, c]) =>
+    !workedIds.has(id) && c.projectTitle?.trim() ? [{ key: id, title: c.projectTitle.trim(), confirmation: confirmationLine(c) }] : [],
   );
-  const confirmedOnlyProjects = cv.projects.filter((p) => unheldTitles.has(p.title));
   // Overview graphics are projections of the SAME skill presentation and
   // capacity-adjusted hours ledger. The full evidence register stays below.
   const overviewContexts = new Map(cv.workHistory.filter((context) => context.id).map((context) => [context.id, context]));
@@ -2013,11 +2016,9 @@ export default async function VerifiedCvPage({
                 </li>
               ))}
               {confirmedOnlyProjects.map((p) => (
-                <li key={p.title} className={`flex items-baseline gap-2 ${bodyText}`}>
+                <li key={p.key} className={bodyText}>
                   <span className="font-medium">{p.title}</span>
-                  <span className="text-xs text-text-muted">
-                    {formatUtcDate(p.lastConfirmedAt, locale)}
-                  </span>
+                  <span className="block text-xs text-text-secondary">{p.confirmation}</span>
                 </li>
               ))}
             </ul>
