@@ -52,16 +52,16 @@ kurių statyba dar nepatvirtinta ([registro skyrius „Future modules“](../pro
 
 ## Matrica: pradėti veikiančių funkcijų pagerinimai
 
-Šios funkcijos jau LIVE_VERIFIED, bet peržiūros rado trūkumų. Kodas paruoštas šakose, produkcijoje jo dar nėra.
+Šios funkcijos jau LIVE_VERIFIED, bet peržiūros rado trūkumų. Kodas paruoštas PR arba šakose, produkcijoje jo dar nėra.
 
 | Sritis / kelionė | Savininko vizija | Dabartinė būsena | Trūkumas | Konkretus darbas | PR / priklausomybė | Atsakingas etapas | Planuojama data | Įrodymas |
 |---|---|---|---|---|---|---|---|---|
 | 2.26, 2.4 Asmens Living CV istorija | Istoriniai duomenys atsispindi nepriekaištingai | IN_PROGRESS | Dalis datų, darbdavių ir valandų rodoma netiksliai | Užbaigti peržiūrą, sujungti, patikrinti | šaka `fix/cc/living-cv-history-period` | Agentas | 2026-12-22 | testai ir nepriklausoma peržiūra vyksta |
 | 2.5 Darbo tęstinumo pasirinkimas | Žmogus pats pasako, ar dar dirba | BLOCKED | Reikia duomenų bazės pakeitimo | Pritaikyti SQL, tada diegti | šakos `fix/cc/cv-history-stated-current-sql`, `feat/cc/cv-period-choice` | Savininkas, tada agentas | 2026-12-27 | izoliuotas duomenų bazės bandymas praėjo |
-| 2.4 Žaidėjo kortelės portretas | Viena premium tapatybė | IN_PROGRESS | Portretas ir hierarchija netolygūs | Sujungti ir patikrinti | šaka `fix/cc/player-card-portrait` | Agentas | 2026-12-22 | 2897 testai žali |
-| 2.7 Išsilavinimo metai | Tiksli mokymosi istorija | IN_PROGRESS | Metai prarandami arba rodomi netiksliai | Sujungti ir patikrinti | šaka `fix/cc/cv-education-years` | Agentas | 2026-12-22 | testai žali |
-| 3.36 Įmonės Living CV | Projektai, komandos, rezultatai | IN_PROGRESS | Projektai nesusieti su istorija | Sujungti ir patikrinti | šaka `feat/cc/company-cv-project-links` | Agentas | 2026-12-22 | testai eilėje |
-| 12.1 Pasaulio žemėlapis | Žemėlapis valdo platformos funkcijas | IN_PROGRESS | Iš žemėlapio neatidaromi projektai | Sujungti ir patikrinti | šaka `feat/cc/map-opens-projects` | Agentas | 2026-12-22 | testai eilėje |
+| 2.4 Žaidėjo kortelės portretas | Viena premium tapatybė | IN_PROGRESS | Portretas ir hierarchija netolygūs | Sujungti ir patikrinti | #4108 | Agentas | 2026-12-22 | 2897 testai žali |
+| 2.7 Išsilavinimo metai | Tiksli mokymosi istorija | IN_PROGRESS | Metai prarandami arba rodomi netiksliai | Sujungti ir patikrinti | #4106 | Agentas | 2026-12-22 | testai žali |
+| 3.36 Įmonės Living CV | Projektai, komandos, rezultatai | IN_PROGRESS | Projektai nesusieti su istorija | Sujungti ir patikrinti | #4112 | Agentas | 2026-12-22 | testai eilėje |
+| 12.1 Pasaulio žemėlapis | Žemėlapis valdo platformos funkcijas | IN_PROGRESS | Iš žemėlapio neatidaromi projektai | Sujungti ir patikrinti | #4113 | Agentas | 2026-12-22 | testai eilėje |
 | 8.11 Svetainė telefone | 375 px yra privalomas | IN_PROGRESS | Vienas telefono patikros žingsnis dar nepraėjo | Ištaisyti ir pakartoti patikrą | — | Agentas | 2026-12-27 | patikra 47656446779 |
 
 ## Matrica: registro funkcijos, kurios dar ne LIVE_VERIFIED (86)

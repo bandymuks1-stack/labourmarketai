@@ -11,7 +11,7 @@ Atnaujinamas kas 7 dienas; kitas atnaujinimas 2026-12-24.
 
 | Kas | Data | Pasitikėjimas | Nuo ko priklauso |
 |---|---|---|---|
-| Pirmas aiškiai matomas pagerėjimas | **2026-12-22** | vidutinis | registro įrašas ir PR patvirtinimai iki 2026-12-19 |
+| Pirmas aiškiai matomas pagerėjimas | **2026-12-22** | vidutinis | PR patvirtinimai iki 2026-12-19 |
 | COMMERCIAL_READY | **2027-01-12** | vidutinis arba žemas | teisinės sąlygos ir keturi duomenų bazės PR iki 2026-12-29 |
 | FULL_VISION_COMPLETE | **2027-09-02** | žemas | 45 ir daugiau punktų laukia savininko sprendimų, paskyrų ar raktų |
 
@@ -29,8 +29,8 @@ Preliminaraus grafiko pilnos vizijos data nepagrįsta faktais:
 
 ## Kritinis kelias iki COMMERCIAL_READY
 
-1. Savininkas išsaugo darbų registro tekstą (#3265). Be jo PR negali praeiti privalomos patikros.
-2. Sujungiamos paruoštos Living CV, kortelės, įmonės CV ir žemėlapio šakos.
+1. Darbų registras (#3265) atnaujintas 2026-12-17. Šis žingsnis baigtas.
+2. Savininkui patvirtinus sujungiami #4106–#4113 ir istorijos PR.
 3. Savininkas patvirtina #4064, tada #3980, #4065, #3353 ir jų duomenų bazės pakeitimus.
 4. Produkcijoje patikrinamas tiesioginis darbdavio kelias: poreikis, kandidatas, sprendimas, darbo pradžia.
 5. Užbaigiami atviri P0 ir P1 punktai, telefonas ir kalbos.
@@ -44,7 +44,7 @@ Viešas mokamų planų pardavimas lieka išjungtas, kol neįvykdytas 6 žingsnis
 | Etapas | Numatyta data | Būsena | Darbų apimtis | Rizika |
 |---|---|---|---|---|
 | Faktinė būsena, matrica, datos | 2026-12-17–18 | PR_READY | šie trys dokumentai | — |
-| Istorijos, prieigų ir valandų klaidos | 2026-12-19–22 | IN_PROGRESS | istorijos, žemėlapio, įmonės CV, išsilavinimo šakos | laukia registro įrašo |
+| Istorijos, prieigų ir valandų klaidos | 2026-12-19–22 | IN_PROGRESS | istorijos, žemėlapio, įmonės CV, išsilavinimo šakos | laukia CI ir patvirtinimų |
 | Premium dizaino sistema ir pirmi paviršiai | 2026-12-23–27 | NOT_STARTED | Living CV, žaidėjo kortelė, „Mano erdvė“ | šventinis laikotarpis |
 | Pagrindinių ekranų suvienodinimas, 375 px, kalbos | 2026-12-28–2027-01-05 | NOT_STARTED | darbuotojo ir įmonės ekranai, matricos produkcijos bandymai | vertimų apimtis |
 | Komercinės kelionės ir teisiniai vartai | 2027-01-06–12 | NOT_STARTED | tiesioginis darbdavio kelias, mokamos ribos | teisinis sprendimas |
