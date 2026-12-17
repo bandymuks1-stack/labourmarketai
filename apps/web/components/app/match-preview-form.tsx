@@ -187,8 +187,9 @@ export function MatchPreviewForm({
 
       <form
         action={formAction}
-        // React empties a form after its own `action` run, without a reset event
-        // we could stop. Sending the answers ourselves keeps them on screen.
+        // After its own `action` run React resets the form, and refusing the
+        // reset event did not keep the chosen list values (browser check,
+        // #4111). Sending the answers ourselves starts no reset.
         onSubmit={(event) => {
           event.preventDefault();
           const form = event.currentTarget;
