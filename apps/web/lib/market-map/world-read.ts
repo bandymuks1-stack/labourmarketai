@@ -328,6 +328,12 @@ async function readProjects(
       out.unplaced += 1;
       continue;
     }
+    const workspaceId = rowWorkspaceOf(p.organization_id, context?.workspaces ?? []);
+    // A workspace list that could not be read in full cannot say whose project
+    // this is: no link is made from it, the layer asks to be read again.
+    if (p.organization_id && !workspaceId && context?.membershipsComplete === false) {
+      return { ...emptyRead(), error: "workspaces_read_incomplete" };
+    }
     out.objects.push({
       id: `project:${p.id}`,
       layer: "projects",
@@ -339,11 +345,7 @@ async function readProjects(
       precision: placed.precision,
       provenance: placed.provenance,
       weight: 1,
-      // A workspace list that could not be read in full proves no absence: the
-      // link then names the project's organization and its gate answers.
-      workspaceId:
-        rowWorkspaceOf(p.organization_id, context?.workspaces ?? []) ??
-        (context?.membershipsComplete === false ? (p.organization_id ?? null) : null),
+      workspaceId,
     });
   }
   return out;
