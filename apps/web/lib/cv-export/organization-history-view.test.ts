@@ -26,7 +26,7 @@ function render(
     entries, headingClassName: "", bodyClassName: "",
     periodLabelOf,
   });
-  const intl = { locale: "lt", messages, timeZone: "UTC" } as ComponentProps<typeof NextIntlClientProvider>;
+  const intl = { locale: "lt", messages, timeZone: "UTC" } as unknown as ComponentProps<typeof NextIntlClientProvider>;
   return renderToStaticMarkup(createElement(NextIntlClientProvider, intl, view));
 }
 

@@ -20595,7 +20595,7 @@
   },
   "cvOrganizationHistory": {
     "organization": "Organisatie",
-    "project": "Project",
+    "project": "Projectnaam",
     "year": "Jaar van eerste registratie",
     "any": "Alle",
     "clear": "Filters wissen",
