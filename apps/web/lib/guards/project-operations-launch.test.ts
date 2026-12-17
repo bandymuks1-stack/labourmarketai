@@ -58,7 +58,8 @@ describe("access control — manager-gated, project-scoped", () => {
   it("the CSV route rejects anon (401) and non-managers (403)", () => {
     expect(csvRoute).toMatch(/status:\s*401/);
     expect(csvRoute).toMatch(/status:\s*403/);
-    expect(csvRoute).toMatch(/if \(!\(await callerManagesProject\(id\)\)\)/);
+    expect(csvRoute).toMatch(/await callerManagesProject\(id\)/);
+    expect(csvRoute).toMatch(/status:\s*503/);
     expect(csvRoute).toMatch(/getProjectOperations/);
   });
 });

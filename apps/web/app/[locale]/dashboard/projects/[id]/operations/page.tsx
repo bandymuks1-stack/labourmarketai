@@ -132,7 +132,9 @@ export default async function ProjectOperationsPage({
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-4">
         <PageTitle>{t("eyebrow")}</PageTitle>
-        <p className="card-border p-4 text-sm text-text-secondary">{t("managerOnly")}</p>
+        <p className="card-border p-4 text-sm text-text-secondary" data-testid="ops-not-authorized">
+          {t("managerOnly")}
+        </p>
       </div>
     );
   }

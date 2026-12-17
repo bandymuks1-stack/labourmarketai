@@ -15,19 +15,18 @@ describe("who gets a project's manager pages", () => {
   beforeEach(() => {
     rpc.mockReset();
     vi.mocked(createClient).mockResolvedValue({ rpc } as unknown as Awaited<ReturnType<typeof createClient>>);
-    vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  it("is the database's answer about THIS project; anything but a clear yes is no", async () => {
+  it("is the database's answer about THIS project; an unreadable answer is neither yes nor no", async () => {
     rpc.mockResolvedValueOnce({ data: true, error: null });
     expect(await callerManagesProject("p-1")).toBe(true);
     expect(rpc).toHaveBeenCalledWith("can_manage_project", { p_project_id: "p-1" });
     rpc.mockResolvedValueOnce({ data: false, error: null });
     expect(await callerManagesProject("p-2")).toBe(false);
     rpc.mockResolvedValueOnce({ data: true, error: { code: "57014" } });
-    expect(await callerManagesProject("p-3")).toBe(false);
+    await expect(callerManagesProject("p-3")).rejects.toThrow("project_manage_authority_unreadable:57014");
     rpc.mockRejectedValueOnce(new Error("network"));
-    expect(await callerManagesProject("p-4")).toBe(false);
+    await expect(callerManagesProject("p-4")).rejects.toThrow("network");
   });
 
   it("the project page, its operations and its report all ask it before reading the manager view", () => {

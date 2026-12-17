@@ -221,8 +221,9 @@ export function WorldDiscovery({
   // answer still on its way is dropped.
   useEffect(() => {
     if (!isStatic) {
-      // The first layer's places came with the page.
-      if (viewportRef.current || layer !== initialLayer) refresh(layer);
+      // The first layer's places came with the page; once anything was asked
+      // for, every choice asks again.
+      if (viewportRef.current || seqRef.current > 0 || layer !== initialLayer) refresh(layer);
       return;
     }
     if (timerRef.current) clearTimeout(timerRef.current);

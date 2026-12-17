@@ -321,7 +321,7 @@ async function readProjects(
   if (rows.length > WORLD_ROW_LIMIT) out.truncated = true;
   // The layer spans organizations: each project names ITS organization, never
   // the active one (the project list's rule, `rowWorkspaceOf`).
-  const workspaces = rows.some((p) => p.organization_id) ? (await getWorkspaceContext()).workspaces : [];
+  const context = rows.some((p) => p.organization_id) ? await getWorkspaceContext() : null;
   for (const p of rows.slice(0, WORLD_ROW_LIMIT)) {
     const placed = placeWorldRow(p.country, p.city);
     if (!placed) {
@@ -339,7 +339,11 @@ async function readProjects(
       precision: placed.precision,
       provenance: placed.provenance,
       weight: 1,
-      workspaceId: rowWorkspaceOf(p.organization_id, workspaces),
+      // A workspace list that could not be read in full proves no absence: the
+      // link then names the project's organization and its gate answers.
+      workspaceId:
+        rowWorkspaceOf(p.organization_id, context?.workspaces ?? []) ??
+        (context?.membershipsComplete === false ? (p.organization_id ?? null) : null),
     });
   }
   return out;

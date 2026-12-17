@@ -32,7 +32,11 @@ export async function GET(
     return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
   }
 
-  if (!(await callerManagesProject(id))) {
+  const manages = await callerManagesProject(id).catch(() => null);
+  if (manages === null) {
+    return NextResponse.json({ error: "temporarily_unavailable" }, { status: 503 });
+  }
+  if (!manages) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
