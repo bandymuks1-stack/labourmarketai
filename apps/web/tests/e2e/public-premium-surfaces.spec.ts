@@ -34,7 +34,7 @@ const VIEWPORTS = [
 const SURFACES = [
   { path: "/en/for-workers", testid: "work-lifecycle-workers" },
   { path: "/en/for-companies", testid: "work-lifecycle-companies" },
-  { path: "/en", testid: "two-sides-lifecycle" },
+  { path: "/en", testid: "landing-intent-choice" },
 ] as const;
 
 for (const s of SURFACES) {

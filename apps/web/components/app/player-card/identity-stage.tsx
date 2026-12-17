@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { CircleDashed, MapPin } from "lucide-react";
+import { CircleDashed, MapPin, Pencil } from "lucide-react";
 
 import { PLAYER_AVATAR_PX } from "@/lib/identity/player-identity";
 import { PersonPortrait } from "@/components/app/identity/person-portrait";
 import { cn } from "@/lib/utils";
+import { Link } from "@/lib/i18n/navigation";
 
 /**
  * THE IDENTITY STAGE — the person as the primary visual object of the
@@ -66,6 +67,7 @@ export function IdentityStage({
   facts = [],
   trailing,
   children,
+  editPortraitLabel,
   avatarTestids = { photo: "identity-stage-photo", monogram: "identity-stage-monogram" },
 }: {
   readonly name: string;
@@ -88,9 +90,20 @@ export function IdentityStage({
   readonly trailing?: ReactNode;
   /** Lines under the identity (provenance words, status). */
   readonly children?: ReactNode;
+  /** Supplied only on your own identity. Other people’s portraits stay read-only. */
+  readonly editPortraitLabel?: string;
   readonly avatarTestids?: { readonly photo: string; readonly monogram: string };
 }) {
   const px = PLAYER_AVATAR_PX.portrait;
+  const portrait = (
+    <PersonPortrait
+      name={name}
+      avatarUrl={avatarUrl}
+      initials={initials}
+      width={`clamp(96px, 30vw, ${px}px)`}
+      testids={avatarTestids}
+    />
+  );
   return (
     <div
       className="identity-stage relative isolate overflow-hidden rounded-2xl border border-ink-600 bg-surface-1/60 p-4 sm:p-6"
@@ -114,13 +127,21 @@ export function IdentityStage({
         {/* ── THE PERSON ───────────────────────────────────────────────── */}
         <div className="identity-stage-person flex items-stretch gap-3 sm:row-span-2">
           {edge}
-          <PersonPortrait
-            name={name}
-            avatarUrl={avatarUrl}
-            initials={initials}
-            width={`clamp(96px, 30vw, ${px}px)`}
-            testids={avatarTestids}
-          />
+          {editPortraitLabel ? (
+            <Link
+              href="/dashboard/profile?tab=details#profile-identity"
+              aria-label={editPortraitLabel}
+              title={editPortraitLabel}
+              prefetch={false}
+              data-testid="identity-edit-portrait"
+              className="group/portrait relative inline-flex self-start rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+            >
+              {portrait}
+              <span aria-hidden className="absolute bottom-1 right-1 grid size-8 place-items-center rounded-full border border-ink-500 bg-surface-1 text-text-primary shadow-sm motion-safe:transition-colors group-hover/portrait:border-brand-blue group-hover/portrait:text-brand-blue">
+                <Pencil size={16} />
+              </span>
+            </Link>
+          ) : portrait}
         </div>
 
         {/* ── WHO, WHAT, WHERE, NOW ───────────────────────────────────── */}

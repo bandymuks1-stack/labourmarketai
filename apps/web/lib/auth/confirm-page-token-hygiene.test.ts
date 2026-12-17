@@ -72,6 +72,28 @@ describe("recovery pages render the intended action", () => {
   const token_hash = "cd".repeat(32);
   const link = { token_hash, type: "recovery" };
 
+  it("only the ordinary request form's login link can carry the bounded public need", async () => {
+    const base = "/lt/company-need";
+    const safe = `${base}?number_of_workers=8&engagement=subcontracting&from=companies_need_subcontracting`;
+    const next = `${safe}&description=private-note&expected_duration=private-duration&token=private-value`;
+    const render = async (query: Record<string, string | string[] | undefined>) =>
+      renderToStaticMarkup(await ForgotPasswordPage({ params, searchParams: Promise.resolve(query) }));
+    const ordinary = await render({ next });
+    expect(ordinary).toContain(`href="/auth/login?next=${encodeURIComponent(safe)}"`);
+    expect(ordinary).not.toContain("private-");
+    for (const query of [
+      { next, error: "link_expired" }, { next: [next, next] }, { next: "/lt/invite/private-value" },
+      { next: "/en/company-need" }, { next: "//example.invalid" }, { next: `${base}#private-fragment` },
+    ]) {
+      expect(await render(query)).toContain('href="/auth/login"');
+    }
+    const invalid = await render({ next: `${base}?number_of_workers=1001&engagement=unknown&from=private-id` });
+    expect(invalid).toContain(`href="/auth/login?next=${encodeURIComponent(base)}"`);
+    const confirm = await render({ ...link, next });
+    expect(confirm).not.toMatch(/company-need|private-|name="next"/);
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
   it("a direct link can change only to a known local locale and carries no signup intent", async () => {
     const searchParams = Promise.resolve({ ...link, rt: "https://labourmarket.ai/en/auth/reset-password?next=/invite" });
     await expect(ForgotPasswordPage({ params, searchParams })).rejects.toThrow(
