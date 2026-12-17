@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import {
   previewMatchAction,
   type MatchPreviewState,
@@ -187,9 +187,16 @@ export function MatchPreviewForm({
 
       <form
         action={formAction}
-        onSubmit={(event) => setSubmission({ previous: state, facts: comparisonFacts(event.currentTarget, labels) })}
+        // React empties a form after its own `action` run, without a reset event
+        // we could stop. Sending the answers ourselves keeps them on screen.
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          setSubmission({ previous: state, facts: comparisonFacts(form, labels) });
+          const answers = new FormData(form);
+          startTransition(() => formAction(answers));
+        }}
         onChange={() => setSubmission("edited")}
-        onReset={(event) => event.preventDefault()}
         className="grid gap-6 md:grid-cols-2"
         data-testid="match-preview-form"
       >
