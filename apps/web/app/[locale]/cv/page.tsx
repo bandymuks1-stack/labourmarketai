@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { OrganizationsLeadership } from "@/components/app/organization/organizations-leadership";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Check } from "lucide-react";
+import { BadgeCheck, CalendarRange, Check, Clock, Layers } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
 import { PrintButton } from "@/components/app/print-button";
 import { chipLinkClassName } from "@/components/ui/Chip";
@@ -726,16 +726,18 @@ export default async function VerifiedCvPage({
         value: fromYear === toYear ? fromYear : `${fromYear}–${toYear}`,
         label: tPremium("facts.span"),
         testid: "premium-cv-fact-span",
+        href: blockHref("experience"),
+        icon: CalendarRange,
       });
     if (experience.projects.length > 0)
-      premiumFacts.push({ value: String(experience.projects.length), label: tPremium("facts.projects"), testid: "premium-cv-fact-projects" });
+      premiumFacts.push({ value: String(experience.projects.length), label: tPremium("facts.projects"), testid: "premium-cv-fact-projects", href: blockHref("projects"), icon: Layers });
     // The total keeps its qualifier: it holds every provenance (journal,
     // organization-reported, estimated), so it is "professional experience in
     // total", never "hours worked"; the manager-confirmed part stands beside it.
     if (experience.hours !== null && experience.hours.total > 0) {
-      premiumFacts.push({ value: premiumHours(experience.hours.total), label: tPremium("facts.experienceTotal"), testid: "premium-cv-fact-hours" });
+      premiumFacts.push({ value: premiumHours(experience.hours.total), label: tPremium("facts.experienceTotal"), testid: "premium-cv-fact-hours", href: blockHref("experience"), icon: Clock });
       if (experience.hours.journalConfirmed > 0)
-        premiumFacts.push({ value: premiumHours(experience.hours.journalConfirmed), label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours" });
+        premiumFacts.push({ value: premiumHours(experience.hours.journalConfirmed), label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours", href: blockHref("experience"), icon: BadgeCheck });
     }
   }
   // Overview graphics are projections of the SAME skill presentation and
@@ -1182,7 +1184,7 @@ export default async function VerifiedCvPage({
             /* Overview introduces the person; the Experience block retains
                the full printable summary without repeating it on screen. */
             summary={activeBlock === "overview" ? cv.professionalSummary : null}
-            facts={premiumFacts.filter((fact) => fact.testid === "premium-cv-fact-projects")}
+            facts={premiumFacts}
             portraitUrl={identityFacts.portraitUrl}
             initials={playerInitials(cv.personName)}
             countryCode={identityFacts.countryCode}

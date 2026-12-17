@@ -92,6 +92,14 @@ describe("2 · the fact strip: years, projects, hours from the ONE experience re
     expect(html).toContain('data-testid="premium-cv-fact-projects"');
     expect(html).not.toContain(">0<");
   });
+
+  it("the Overview shows every known fact, and each opens the records behind it (owner standard 2026-11-26)", () => {
+    expect(page).toContain("facts={premiumFacts}");
+    for (const id of ["span", "projects", "hours", "confirmed-hours"])
+      expect(page, id).toMatch(new RegExp(`testid: "premium-cv-fact-${id}",\\s+href: blockHref\\("(experience|projects)"\\)`));
+    const html = render({ facts: [{ value: "120 h", label: "confirmed", href: "?tab=experience" }] });
+    expect(html).toMatch(/<a href="\?tab=experience" aria-label="confirmed: 120 h"/);
+  });
 });
 
 describe("3 · one screen per block (decision 0034)", () => {
@@ -118,8 +126,8 @@ describe("3 · one screen per block (decision 0034)", () => {
   it("no helper text on the hero (decision 0032): it renders only the strings the page passes", () => {
     const html = render({ facts: [{ value: "3", label: "projects" }] });
     const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    // name ×2 (card + heading), profession ×2, the fact — and nothing else.
-    expect(text).toBe("Darbuotojas Nr. 1 Plytelių klojėjas Darbuotojas Nr. 1 Plytelių klojėjas 3 projects");
+    // name ×2 (card + heading), profession ×2, the fact (label, then value) — and nothing else.
+    expect(text).toBe("Darbuotojas Nr. 1 Plytelių klojėjas Darbuotojas Nr. 1 Plytelių klojėjas projects 3");
   });
 });
 
