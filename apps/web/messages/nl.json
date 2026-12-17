@@ -20594,6 +20594,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisatie",
+    "project": "Project",
+    "year": "Jaar van eerste registratie",
+    "any": "Alle",
+    "clear": "Filters wissen",
+    "expand": "Volledige geschiedenis tonen",
+    "collapse": "Minder tonen",
+    "shown": "Getoond",
+    "none": "Geen overeenkomende gegevens",
+    "proof": "Onderbouwing",
     "title": "Door organisaties aangeleverde werkgeschiedenis",
     "note": "Overgenomen uit de eigen registraties van de hier genoemde organisaties. Niet zelf verklaard en niet onafhankelijk geverifieerd.",
     "untitled": "Door een organisatie geregistreerd werk",

@@ -20594,6 +20594,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organizacija",
+    "project": "Projektas",
+    "year": "Pirmo įrašo metai",
+    "any": "Be filtro",
+    "clear": "Išvalyti filtrus",
+    "expand": "Rodyti visą istoriją",
+    "collapse": "Rodyti mažiau",
+    "shown": "Rodoma",
+    "none": "Tokių įrašų nėra",
+    "proof": "Pagrindimas",
     "title": "Organizacijų pateikta darbo istorija",
     "note": "Paimta iš čia nurodytų organizacijų įrašų. Ji nėra paties žmogaus deklaruota ir nėra nepriklausomai patikrinta.",
     "untitled": "Organizacijos užfiksuotas darbas",

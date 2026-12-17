@@ -20133,6 +20133,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisation",
+    "project": "Projekt",
+    "year": "År for første registrering",
+    "any": "Alle",
+    "clear": "Ryd filtre",
+    "expand": "Vis hele historikken",
+    "collapse": "Vis mindre",
+    "shown": "Viser",
+    "none": "Ingen matchende registreringer",
+    "proof": "Dokumentation",
     "title": "Arbejdshistorik leveret af organisationer",
     "note": "Hentet fra de nævnte organisationers egne registreringer. Den er hverken selverklæret eller uafhængigt verificeret.",
     "untitled": "Arbejde registreret af en organisation",

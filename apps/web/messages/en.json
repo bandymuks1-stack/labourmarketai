@@ -20594,6 +20594,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organization",
+    "project": "Project",
+    "year": "First record year",
+    "any": "All",
+    "clear": "Clear filters",
+    "expand": "Show full history",
+    "collapse": "Show less",
+    "shown": "Showing",
+    "none": "No matching records",
+    "proof": "Evidence",
     "title": "Work history supplied by organizations",
     "note": "Taken from the records of the organizations named here. It is not self-declared and not independently verified.",
     "untitled": "Work recorded by an organization",

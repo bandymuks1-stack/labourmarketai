@@ -20594,6 +20594,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisation",
+    "project": "Projekt",
+    "year": "År för första posten",
+    "any": "Alla",
+    "clear": "Rensa filter",
+    "expand": "Visa hela historiken",
+    "collapse": "Visa mindre",
+    "shown": "Visar",
+    "none": "Inga matchande poster",
+    "proof": "Underlag",
     "title": "Arbetshistorik som tillhandahållits av organisationer",
     "note": "Hämtad ur de angivna organisationernas egna uppgifter. Den är varken självdeklarerad eller oberoende verifierad.",
     "untitled": "Arbete registrerat av en organisation",

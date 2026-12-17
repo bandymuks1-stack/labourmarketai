@@ -20594,6 +20594,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisation",
+    "project": "Projekt",
+    "year": "Jahr des ersten Eintrags",
+    "any": "Alle",
+    "clear": "Filter zurücksetzen",
+    "expand": "Gesamten Verlauf anzeigen",
+    "collapse": "Weniger anzeigen",
+    "shown": "Angezeigt",
+    "none": "Keine passenden Einträge",
+    "proof": "Nachweis",
     "title": "Von Organisationen gelieferte Arbeitshistorie",
     "note": "Aus den Unterlagen der hier genannten Organisationen übernommen. Sie ist weder selbst erklärt noch unabhängig überprüft.",
     "untitled": "Von einer Organisation erfasste Arbeit",

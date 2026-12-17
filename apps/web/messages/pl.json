@@ -20594,6 +20594,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organizacja",
+    "project": "Projekt",
+    "year": "Rok pierwszego wpisu",
+    "any": "Wszystkie",
+    "clear": "Wyczyść filtry",
+    "expand": "Pokaż całą historię",
+    "collapse": "Pokaż mniej",
+    "shown": "Wyświetlono",
+    "none": "Brak pasujących wpisów",
+    "proof": "Potwierdzenie",
     "title": "Historia pracy dostarczona przez organizacje",
     "note": "Pochodzi z własnych zapisów wymienionych tu organizacji. Nie jest zadeklarowana przez samą osobę ani niezależnie zweryfikowana.",
     "untitled": "Praca zarejestrowana przez organizację",
