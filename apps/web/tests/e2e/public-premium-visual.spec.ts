@@ -21,9 +21,8 @@ import { expect, test } from "@playwright/test";
  *     pnpm exec playwright test tests/e2e/public-premium-visual.spec.ts \
  *     --project=chromium --workers=1 --update-snapshots
  *
- * `home-goal-choices` has no baseline yet: the home no longer shows the element
- * its old picture (`home-two-sides`) was taken of. The first opted-in run writes
- * it; look at it before committing it.
+ * The six baselines were taken from the public pages on 2026-12-17 and looked
+ * at before they were committed. They hold interface text only, no people's data.
  *
  * A diff is a prompt to LOOK, not to regenerate: review the attached
  * expected/actual/diff images before accepting a new baseline.
