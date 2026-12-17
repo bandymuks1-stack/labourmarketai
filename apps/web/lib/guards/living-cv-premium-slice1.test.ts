@@ -97,6 +97,10 @@ describe("2 · the fact strip: years, projects, hours from the ONE experience re
     expect(page).toContain("const workedProjects = (experience?.projects ?? []).map(");
     expect(page).toMatch(/\{workedProjects\.map\(/);
     expect(page).toMatch(/\{confirmedOnlyProjects\.map\(/);
+    // A confirmation is joined by the project itself and keeps whose word it is.
+    expect(page).toContain("confirmationByProject.get(p.projectId)");
+    expect(page).toContain('c.selfConfirmed ? tTier("selfConfirmQualifier") : null');
+    expect(page).toContain("hours: experience?.hours\n");
     expect(page).toContain('organizationUnknown ? "facts.recorded" : "facts.experienceTotal"');
   });
 

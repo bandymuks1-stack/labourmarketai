@@ -134,6 +134,8 @@ export type VerifiedCvProofRow = {
   entryDate: string;
   /** Project title the worker's own entry links to, if any. */
   projectTitle: string | null;
+  /** The linked project itself: titles repeat, projects do not. */
+  projectId?: string | null;
   /** Confirmer's relationship ROLE (manager / owner / external_manager) —
    *  deliberately never the person's name (default-closed, §4). */
   confirmerRole: string;
@@ -936,6 +938,7 @@ export async function buildVerifiedCv(
         confirmedAt: row.confirmedAt,
         entryDate: entry?.createdAt ?? row.confirmedAt,
         projectTitle: pid ? (projectTitleById.get(pid) ?? null) : null,
+        projectId: pid,
         confirmerRole: row.confirmerRole,
         automatic: row.automatic,
         selfConfirmed: row.selfConfirmed,

@@ -740,26 +740,52 @@ export default async function VerifiedCvPage({
         premiumFacts.push({ value: premiumHours(experience.hours.journalConfirmed), label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours", href: blockHref("experience"), icon: BadgeCheck });
     }
   }
-  const projectTitleKey = (title: string) => title.trim().toLocaleLowerCase(locale);
-  const confirmedProjects = new Map(cv.projects.map((p) => [projectTitleKey(p.title), p]));
+  // A confirmation belongs to a project by its identity, never by a shared
+  // name, and keeps who gave it: somebody else's word before the person's own
+  // or a standing rule's.
+  const confirmationByProject = new Map<string, (typeof cv.proof)[number]>();
+  const ownWord = (row: (typeof cv.proof)[number]) => row.selfConfirmed || row.automatic;
+  for (const row of cv.proof) {
+    const held = row.projectId ? confirmationByProject.get(row.projectId) : undefined;
+    if (row.projectId && (!held || (ownWord(held) && !ownWord(row)))) confirmationByProject.set(row.projectId, row);
+  }
   const workedProjects = (experience?.projects ?? []).map((p) => {
     const monthOf = (iso: string | null) => (iso ? formatUtcDate(iso, locale, { month: "short", year: "numeric" }) : null);
     const span = [...new Set([monthOf(p.from), monthOf(p.to)])].filter(Boolean).join(" – ");
-    const confirmed = p.projectName ? confirmedProjects.get(projectTitleKey(p.projectName)) : undefined;
+    const c = confirmationByProject.get(p.projectId);
+    // Quarter hours stay exact, so the rows add up to the total above them.
+    const exact = (h: number) => formatDuration(Math.round(h * 100) / 100, "hours", durationLocale(locale), { splitFractions: false });
     // Hours that exist but stand outside the total are named, never "none".
     const apart = p.listedApartHours + (p.totalHours > 0 ? 0 : p.journalHours + p.organizationHours);
     return {
       key: p.key,
-      title: p.projectName ?? tIntel("experience.projectUnnamed"),
-      detail: [p.organizationName, span, confirmed ? `${t("tiers.confirmed")} ${formatUtcDate(confirmed.lastConfirmedAt, locale)}` : null].filter(Boolean).join(" · "),
-      hours: [
-        p.totalHours > 0 ? premiumHours(p.totalHours) : null,
-        apart > 0 ? `${premiumHours(apart)} (${tIntel("experience.notCountedTitle")})` : null,
-      ].filter(Boolean).join(" · ") || tIntel("experience.rowNoHours"),
+      title: p.projectName ?? c?.projectTitle ?? tIntel("experience.projectUnnamed"),
+      detail: [p.organizationName, span].filter(Boolean).join(" · "),
+      confirmation: c
+        ? [
+            t("history.chain.confirmedBy", {
+              role: tRel.has(c.confirmerRole) ? tRel(c.confirmerRole) : c.confirmerRole,
+              date: formatUtcDate(c.entryDate, locale) ?? "",
+            }),
+            c.automatic ? tTier("autoConfirmQualifier") : null,
+            c.selfConfirmed ? tTier("selfConfirmQualifier") : null,
+          ].filter(Boolean).join(" · ")
+        : null,
+      // With the total unknown, the same hour may stand in two records: no figure is given.
+      hours: experience?.hours
+        ? [
+            p.totalHours > 0 ? exact(p.totalHours) : null,
+            apart > 0 ? `${exact(apart)} (${tIntel("experience.notCountedTitle")})` : null,
+          ].filter(Boolean).join(" · ") || tIntel("experience.rowNoHours")
+        : null,
     };
   });
-  const workedTitles = new Set(workedProjects.map((p) => projectTitleKey(p.title)));
-  const confirmedOnlyProjects = cv.projects.filter((p) => !workedTitles.has(projectTitleKey(p.title)));
+  // Confirmed work whose project the experience reading does not hold keeps its row.
+  const workedIds = new Set((experience?.projects ?? []).map((p) => p.projectId));
+  const unheldTitles = new Set(
+    cv.proof.filter((row) => !row.projectId || !workedIds.has(row.projectId)).map((row) => row.projectTitle?.trim()),
+  );
+  const confirmedOnlyProjects = cv.projects.filter((p) => unheldTitles.has(p.title));
   // Overview graphics are projections of the SAME skill presentation and
   // capacity-adjusted hours ledger. The full evidence register stays below.
   const overviewContexts = new Map(cv.workHistory.filter((context) => context.id).map((context) => [context.id, context]));
@@ -1981,8 +2007,9 @@ export default async function VerifiedCvPage({
                   <span className="min-w-0 [overflow-wrap:anywhere]">
                     <span className="font-medium">{p.title}</span>
                     {p.detail ? <span className="block text-xs text-text-muted">{p.detail}</span> : null}
+                    {p.confirmation ? <span className="block text-xs text-text-secondary">{p.confirmation}</span> : null}
                   </span>
-                  <span className="text-xs tabular-nums text-text-secondary">{p.hours}</span>
+                  {p.hours ? <span className="text-xs tabular-nums text-text-secondary">{p.hours}</span> : null}
                 </li>
               ))}
               {confirmedOnlyProjects.map((p) => (
