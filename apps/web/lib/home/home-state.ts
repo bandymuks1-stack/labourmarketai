@@ -12,6 +12,7 @@ import type {
   TodayOpportunity,
   TodayWork,
 } from "@/lib/today/today-model";
+import type { OpportunityFocus } from "./opportunity-focus";
 
 /**
  * THE HOME STATE — the PURE model behind the four regions of the one
@@ -144,7 +145,14 @@ export type BecauseRegion =
   | { readonly kind: "unknown" };
 
 export type OutsideRegion =
-  | { readonly kind: "known"; readonly opportunity: TodayOpportunity }
+  | {
+      readonly kind: "known";
+      readonly opportunity: TodayOpportunity;
+      /** The same rows in names — concrete opportunities, the person's
+       *  matching skills and the one step that opens more
+       *  (`lib/home/opportunity-focus.ts`). Absent = nothing to name. */
+      readonly focus?: OpportunityFocus | null;
+    }
   | { readonly kind: "unknown" };
 
 export type HomeInputs = {
@@ -241,7 +249,7 @@ export function deriveBecause(events: readonly NotificationEventRow[] | null): B
       renderedType: notificationRenderedType(e.eventType, e.metadata),
       subject: { kind: EVENT_SUBJECT[e.entityType] ?? "relationship", id: e.entityId, label: null },
       occurredAt: e.createdAt,
-      href: notificationEventHref(e.entityType, e.metadata) ?? "/dashboard/activity",
+      href: notificationEventHref(e.entityType, e.metadata, e.entityId, e.eventType) ?? "/dashboard/activity",
       read: e.readAt !== null,
     };
     const chain = CAUSAL_CHAINS[e.eventType];
@@ -255,10 +263,15 @@ export function deriveBecause(events: readonly NotificationEventRow[] | null): B
   };
 }
 
-export function deriveOutside(opportunity: TodayOpportunity): OutsideRegion {
+export function deriveOutside(
+  opportunity: TodayOpportunity,
+  focus: OpportunityFocus | null = null,
+): OutsideRegion {
   // "unknown" = the reader failed. "none" / "no-worker" / "unavailable" are
   // honest, DISTINCT answers the view states in its own words.
   if (opportunity.kind === "unknown") return UNKNOWN;
+  // Names are drawn only beside the band reading they belong to.
+  if (focus && opportunity.kind === "bands") return { kind: "known", opportunity, focus };
   return { kind: "known", opportunity };
 }
 

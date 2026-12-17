@@ -102,6 +102,11 @@ describe("classifyCvState", () => {
     expect(classifyCvState(ok(cv)).presence).toBe("empty");
   });
 
+  it("a CV that could not be read is 'unreadable', never 'not a worker' or 'empty' (decision 0022)", () => {
+    const s = classifyCvState({ ok: false, code: "unavailable" });
+    expect(s.presence).toBe("unreadable");
+  });
+
   it("no worker record is its own answer, never 'empty'", () => {
     const s = classifyCvState({ ok: false, code: "no_worker" });
     expect(s.presence).toBe("not_a_worker");

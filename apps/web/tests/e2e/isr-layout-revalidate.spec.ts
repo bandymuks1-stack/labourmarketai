@@ -19,7 +19,7 @@ import { test, expect, type APIRequestContext, type Page } from "@playwright/tes
  * route when it still has a previous cache entry. With none, it throws
  * NoFallbackError, the request falls through to app/[locale]/[...rest]
  * (notFound), and that 404 is cached under the real page's key.
- * `patches/next@15.5.24.patch` regenerates a path that was PRERENDERED at
+ * `patches/next@15.5.29.patch` regenerates a path that was PRERENDERED at
  * build time instead; an unknown path still gets the no-fallback 404.
  *
  * This spec drives the real trigger: a signed-in fixture user calls the real

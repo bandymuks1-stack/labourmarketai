@@ -17,7 +17,7 @@
  * i.e. in the render phase it does nothing at all; `markRootSuspended` then
  * clears `root.pingedLanes` and the lane is parked forever (main thread idle,
  * no pending promise). Upstream React records the ping in that case instead;
- * `patches/next@15.5.24.patch` backports exactly that. With only that change,
+ * `patches/next@15.5.29.patch` backports exactly that. With only that change,
  * on the same build, `?compose=full` went from 1/10 to 10/10.
  *
  * This guard fails if a Next upgrade (or a lost patch) brings the old branch

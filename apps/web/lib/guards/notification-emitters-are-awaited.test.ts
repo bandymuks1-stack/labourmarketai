@@ -37,6 +37,8 @@ const WRITE_PATH_EMITTER_FILES = [
   "lib/booking/booking-notify.ts",
   "lib/leave/absences-actions.ts",
   "lib/engagements/end-engagement.ts",
+  // The placement end inside an assignment end (cross-audience chain, 2026-12-13).
+  "lib/projects/actions.ts",
   "lib/tasks/task-actions.ts",
   "lib/tasks/task-approval-actions.ts",
   "lib/documents/org-document-actions.ts",
@@ -97,12 +99,16 @@ describe("the emitters themselves await the insert (event-emitters.ts)", () => {
   const emitters = read("lib", "notifications", "event-emitters.ts");
 
   it("write-path emitters ride the awaited insert, not the background wrapper", () => {
-    // Exactly the three approved READ-TIME emitters may still detach their
-    // insert: emitWorkerDocumentExpiringNotifications,
-    // emitOrgDocumentExpiringNotifications, maybeEmitWeeklyDigestInBackground.
+    // Only the approved READ-TIME emitters may still detach their insert:
+    // emitWorkerDocumentExpiringNotifications and
+    // maybeEmitWeeklyDigestInBackground. emitOrgDocumentExpiringNotifications
+    // (itself detached, read-time) now AWAITS one batch insert per recipient
+    // right after that recipient's re-check (#3934).
     const calls = emitters.match(/emitNotificationEventInBackground\(/g) ?? [];
-    expect(calls).toHaveLength(3);
-    // ...and all three live in the read-time section at the bottom — no
+    expect(calls).toHaveLength(2);
+    const org = emitters.slice(emitters.indexOf("export function emitOrgDocumentExpiringNotifications"));
+    expect(org).toMatch(/await emitNotificationEvents\(/);
+    // ...and both live in the read-time section at the bottom — no
     // write-path emitter above it detaches.
     const readTimeStart = emitters.indexOf(
       "export function emitWorkerDocumentExpiringNotifications",

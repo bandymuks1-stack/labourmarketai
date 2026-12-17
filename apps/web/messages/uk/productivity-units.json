@@ -1,0 +1,16 @@
+{
+  "minutes": "хв",
+  "hours": "год",
+  "days": "дн.",
+  "square_meters": "м²",
+  "meters": "м",
+  "pieces": "шт.",
+  "kilograms": "кг",
+  "packages": "пакунки",
+  "box_per_day": "ящиків/день",
+  "square_meters_per_day": "м²/день",
+  "kilometers": "км",
+  "pallets": "піддони",
+  "covers": "гості",
+  "cases": "справи"
+}

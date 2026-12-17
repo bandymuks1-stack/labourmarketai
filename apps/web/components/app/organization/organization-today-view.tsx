@@ -8,6 +8,9 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { QuickConfirmQueue } from "@/components/app/quick-confirm-queue";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
+import { UNKNOWN_REVIEW_ORGANIZATION } from "@/lib/journal/review-scope";
+import { membersWithoutReviewHref, organizationQueueHref, outsideOrganizationQueueHref, ownUnconfirmedJournalHref, REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import type { TodayViewAmount, TodayViewWorkLoad } from "@/lib/company/organization-today-view-model";
 import { loadOrganizationTodayView } from "@/lib/company/organization-today-view";
 import type { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
@@ -72,6 +75,7 @@ export async function OrganizationTodayView({
   const decisionLabel = (key: (typeof decisions.unread)[number]) =>
     key === "absences" ? tToday("pendingDecisions") : tDecisions(`decisions.${key}`);
   const reason = approvals.reason;
+  const queueHref = organizationQueueHref(organizationId) as "/dashboard";
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="organization-today-view">
@@ -91,7 +95,8 @@ export async function OrganizationTodayView({
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card className="flex flex-col gap-4">
           <section className="flex flex-col gap-4" aria-labelledby="organization-today-approvals" data-testid="organization-today-approvals" data-state={approvals.state}>
-            <h2 id="organization-today-approvals" className="flex flex-col gap-1 font-display font-semibold text-text-primary">
+            {approvals.state !== "not-reviewer" && <h2 id="organization-today-approvals" className="font-display font-semibold text-text-primary">
+              <Link href={queueHref} prefetch={false} className="flex min-h-11 flex-col justify-center gap-1 rounded-md hover:underline">
               {approvals.waiting === null ? (
                 <span className="text-2xl leading-tight tracking-tight">{tApprovals("titleUnknown")}</span>
               ) : (
@@ -105,23 +110,31 @@ export async function OrganizationTodayView({
                   </span>
                 </>
               )}
-            </h2>
+              </Link>
+            </h2>}
 
-            {approvals.state === "unreadable" ? (
+            {approvals.incomplete && (
+              <Notice tone="warning" destination={{ href: UNKNOWN_REVIEW_ORGANIZATION, label: t("unassignedAction") }}>
+                {t("unknownOrganization")}
+              </Notice>
+            )}
+            {approvals.state === "unreadable" && !approvals.incomplete ? (
               <>
                 <p className="text-sm leading-relaxed text-text-secondary" data-testid="organization-today-approvals-unread">
                   {tPulse("unreadable")}
                 </p>
-                <Link href={"/dashboard/inbox/quick" as "/dashboard"} className={LINE_LINK}>
+                <Link href={queueHref} className={LINE_LINK}>
                   {tPulse("zeroCta")} →
                 </Link>
               </>
             ) : null}
 
             {approvals.state === "not-reviewer" ? (
-              <p className="text-sm leading-relaxed text-text-secondary" data-testid="organization-today-not-reviewer">
+              <Notice testId="organization-today-not-reviewer"
+                title={<h2 id="organization-today-approvals">{t("reviewTitle")}</h2>}
+                destination={{ href: REVIEW_ACCESS_HELP, label: t("reviewHelp"), testId: "approval-notice-link" }}>
                 {t("notReviewer")}
-              </p>
+              </Notice>
             ) : null}
 
             {approvals.state === "waiting" ? (
@@ -190,14 +203,17 @@ export async function OrganizationTodayView({
 
             {approvals.moreHere > 0 || approvals.elsewhere > 0 ? (
               <div className="flex flex-col gap-1">
-                {approvals.elsewhere > 0 ? (
-                  <p className="text-sm leading-relaxed text-text-secondary" data-testid="organization-today-elsewhere">
+                {approvals.elsewhere > 0 && organizationId ? (
+                  <Link href={outsideOrganizationQueueHref(organizationId) as "/dashboard"} prefetch={false}
+                    className="flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="organization-today-elsewhere">
                     {t("elsewhere", { n: approvals.elsewhere })}
-                  </p>
+                  </Link>
                 ) : null}
-                <Link href={"/dashboard/inbox/quick" as "/dashboard"} className={LINE_LINK} data-testid="organization-today-all">
-                  {tApprovals("seeAll", { n: (approvals.waiting ?? 0) + approvals.elsewhere })} →
-                </Link>
+                {approvals.moreHere > 0 && approvals.waiting !== null && (
+                  <Link href={queueHref} className={LINE_LINK} data-testid="organization-today-all">
+                    {tApprovals("seeAll", { n: approvals.waiting ?? 0 })} →
+                  </Link>
+                )}
               </div>
             ) : null}
 
@@ -208,22 +224,24 @@ export async function OrganizationTodayView({
             ) : null}
 
             {approvals.state !== "not-reviewer" && reason.reviewOff ? (
-              <div className="flex flex-col gap-1" data-testid="organization-today-review-off">
-                <p className="text-sm leading-relaxed text-text-secondary">
+              <Link href={membersWithoutReviewHref(organizationId, "off") as "/dashboard"} prefetch={false}
+                className="flex min-h-11 flex-col justify-center gap-1 rounded-md hover:underline" data-testid="organization-today-review-off">
+                <span className="text-sm leading-relaxed text-text-secondary">
                   {tApprovals("reviewOff", { off: reason.reviewOff.reviewOff, total: reason.reviewOff.total })}
-                </p>
-                <Link href={"/dashboard/company/people#org-members" as "/dashboard"} className={LINE_LINK}>
+                </span>
+                <span className="text-sm font-medium text-brand-blue">
                   {tApprovals("enable")} →
-                </Link>
-              </div>
+                </span>
+              </Link>
             ) : null}
 
-            {reason.ownUnconfirmed > 0 ? (
-              <p className="text-xs leading-relaxed text-text-muted" data-testid="organization-today-own">
+            {reason.ownUnconfirmed > 0 && organizationId ? (
+              <Link href={ownUnconfirmedJournalHref(organizationId) as "/dashboard"} prefetch={false}
+                className="flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="organization-today-own">
                 {tApprovals(reason.otherReviewer === true ? "own" : reason.otherReviewer === false ? "ownAlone" : "ownUnknown", {
                   n: reason.ownUnconfirmed,
                 })}
-              </p>
+              </Link>
             ) : null}
           </section>
         </Card>

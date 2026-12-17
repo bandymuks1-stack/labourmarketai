@@ -14,7 +14,10 @@ import * as Plans from "@/lib/billing/plans";
 import { resolveEntitlements, entitlementAllows } from "@/lib/billing/entitlements-v1";
 import { LMC_PURCHASES_ENABLED, LMC_PROMOTIONAL_GRANTS_ENABLED, LMC_REFERRALS_ENABLED, STRIPE_LMC_TOPUPS_ENABLED, LIVE_PAYMENTS_ENABLED, LMC_SPENDING_ENABLED, LMC_COMPENSATION_ENABLED } from "@/lib/billing/lmc-flags";
 import {
+  CATALOGUE_BUSINESS_KEY,
   CATALOGUE_DEFERRED_KEYS,
+  CATALOGUE_PAID_ORGANIZATION_KEYS,
+  CATALOGUE_PREMIUM_KEY,
   CATALOGUE_FREE_ORGANIZATION_KEY,
   CATALOGUE_ORGANIZATION_KEY,
   PLAN_CATALOGUE,
@@ -56,6 +59,9 @@ describe("plans.ts exports are derived from the catalogue with identical values"
     expect(Plans.FREE_ORGANIZATION_PLAN_KEY).toBe(CATALOGUE_FREE_ORGANIZATION_KEY);
     expect(Plans.ORGANIZATION_PLAN_KEY).toBe(CATALOGUE_ORGANIZATION_KEY);
     expect([...Plans.DEFERRED_PLAN_KEYS]).toEqual([...CATALOGUE_DEFERRED_KEYS]);
+    expect(Plans.BUSINESS_PLAN_KEY).toBe(CATALOGUE_BUSINESS_KEY);
+    expect(Plans.PREMIUM_PLAN_KEY).toBe(CATALOGUE_PREMIUM_KEY);
+    expect([...Plans.PAID_ORGANIZATION_PLAN_KEYS]).toEqual([...CATALOGUE_PAID_ORGANIZATION_KEYS]);
   });
 
   it("live limits: organization has NO numeric ceiling (boolean true, owner 2026-10-06), free organization 1, agency 25 (deferred)", () => {
@@ -83,16 +89,19 @@ describe("commercial block invariants", () => {
     }
   });
 
-  it("only the one organization plan is sellable and decided; deferred plans stay open and never reach the DB", () => {
-    expect(PLAN_CATALOGUE.filter((p) => p.launch === "sellable").map((p) => p.slug)).toEqual(["company_pilot"]);
+  it("the three paid organization plans (START, BUSINESS, PREMIUM) are sellable and decided; deferred plans stay open and never reach the DB", () => {
+    expect(PLAN_CATALOGUE.filter((p) => p.launch === "sellable").map((p) => p.slug)).toEqual(["company_pilot", "company_business", "company_premium"]);
     for (const p of PLAN_CATALOGUE.filter((x) => x.launch === "deferred")) {
       expect("status" in p.commercial.price ? p.commercial.price.status : "db").toBe("open");
       expect(p.commercial.dbSlug).toBeNull();
     }
-    const org = PLAN_CATALOGUE.find((p) => p.slug === "company_pilot")!.commercial;
-    expect(org.currency).toMatchObject({ status: "decided", value: "EUR" });
-    expect(org.interval).toMatchObject({ status: "decided", value: "month" });
-    expect(org.taxBasis).toMatchObject({ status: "decided", value: "exclusive" });
+    for (const key of ["company_pilot", "company_business", "company_premium"]) {
+      const org = PLAN_CATALOGUE.find((p) => p.slug === key)!.commercial;
+      expect(org.currency).toMatchObject({ status: "decided", value: "EUR" });
+      expect(org.interval).toMatchObject({ status: "decided", value: "month" });
+      expect(org.taxBasis).toMatchObject({ status: "decided", value: "exclusive" });
+      expect(org.stripeSlot).toBe(key);
+    }
   });
 
   it("every plan declares annual as open and LMC as open questions, never as entitlements", () => {
@@ -119,20 +128,24 @@ describe("commercial block invariants", () => {
 });
 
 describe("adapters are pure projections", () => {
-  it("DB adapter: free_organization -> free, company_pilot -> business, nothing else", () => {
+  it("DB adapter: free_organization -> free, company_pilot -> business, company_business -> org_business, company_premium -> org_premium, nothing else", () => {
     const rows = dbDisplayAdapter.rows();
     expect(rows.map((r) => [r.planKey, r.dbSlug, r.expectActive])).toEqual([
       ["free_organization", "free", true],
       ["company_pilot", "business", true],
+      ["company_business", "org_business", true],
+      ["company_premium", "org_premium", true],
     ]);
     expect(dbDisplayAdapter.retiredRows()).toBe(RETIRED_DB_ROWS);
   });
 
-  it("Stripe adapter: one slot per paying plan key; only company_pilot sellable; deferred slots unset", () => {
+  it("Stripe adapter: one slot per paying plan key; the three organization plans sellable; deferred slots unset", () => {
     const s = stripePaymentAdapter.slots();
     expect(s.map((x) => [x.planKey, x.slotId, x.sellable])).toEqual([
       ["worker_plus", "worker_plus", false],
       ["company_pilot", "company_pilot", true],
+      ["company_business", "company_business", true],
+      ["company_premium", "company_premium", true],
       ["agency_pilot", "agency_pilot", false],
     ]);
     expect(stripePaymentAdapter.slotFor("free_organization")).toBeNull();

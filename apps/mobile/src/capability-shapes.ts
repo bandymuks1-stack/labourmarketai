@@ -536,13 +536,25 @@ export function asksState(p: WorkerProject): "ok" | "unavailable" | "not_read" |
   return read;
 }
 
+/** `calendar.agenda.get` — the agenda summary the web chat answers with,
+ *  already written in the caller's language, plus the real conflict count. */
+export type CalendarAgendaData = {
+  readonly kind: "summary";
+  readonly text: string;
+  readonly conflictCount: number;
+};
+
 export type WorkerProjectsData =
   | {
       readonly kind: "ok";
       readonly projects: readonly WorkerProject[];
       readonly activeCount: number;
+      /** Every project, active and ended. Absent from an older server. */
+      readonly totalCount?: number;
     }
   | { readonly kind: "empty" };
+
+export { projectsCapped } from "./projects-capped";
 
 // ── offers: proposals and invitations addressed to me ─────────────────────
 // booking.list and invitations.list are the web pages' own reads; the answer
@@ -559,6 +571,10 @@ export type BookingOffer = {
   readonly note: string | null;
   readonly proposerName: string | null;
   readonly responseDeadlineDate: string | null;
+  /** The ACCEPTED dates this open proposal replaced: set only while the
+   *  worker is asked again after the company changed an accepted booking
+   *  (lib/booking BookingRow.changedFrom). Absent from an older server. */
+  readonly changedFrom?: { readonly startDate: string | null; readonly expectedEndDate: string | null } | null;
 };
 
 export type BookingListData = {
@@ -721,6 +737,14 @@ export type ClientOffersData = {
   readonly offers: readonly ClientAgencyOffer[];
   readonly teamOffers: readonly ClientTeamOffer[];
   readonly openDemands: number;
+  /**
+   * True when a need's agency-candidate (`offersUnreadable`) or team-offer
+   * (`teamOffersUnreadable`) read did not answer: the list may be incomplete,
+   * and an empty one is "could not read", never "nobody offered" (decision
+   * 0022). Optional: a server from before the flag sends neither.
+   */
+  readonly offersUnreadable?: boolean;
+  readonly teamOffersUnreadable?: boolean;
 };
 
 /**
@@ -778,3 +802,63 @@ export type AgencyClientsData =
       readonly progress: readonly AgencyProposal[];
     }
   | { readonly kind: "not-agency" };
+
+/**
+ * journal.review_queue.get (`apps/web/lib/capabilities/employer-operations-
+ * capabilities.ts`): the work entries waiting for the caller's decision. An
+ * entry here is the person's own record — not rejected and not verified.
+ */
+export type JournalReviewEntry = {
+  readonly entryId: string;
+  readonly person: { readonly workerProfileId: string | null; readonly name: string | null };
+  readonly text: string | null;
+  readonly projectId: string | null;
+  readonly writtenAt: string;
+};
+export type JournalReviewQueueData = { readonly pending: readonly JournalReviewEntry[]; readonly total: number };
+/** `REVIEW_DECISIONS` in `apps/web/lib/journal/review-status.ts`. */
+export type JournalReviewDecision = "approved" | "changes_requested" | "rejected";
+
+/**
+ * client.agency_connections.get (`apps/web/lib/conversation/client-bridge-
+ * contract.ts`, kind "ok"): the agency invitations waiting for this company's
+ * answer, and its open needs not yet shared with a connected agency.
+ */
+export type ClientAgencyInvite = { readonly connectionId: string; readonly agencyName: string; readonly createdAt: string };
+export type ClientAgencyShareable = {
+  readonly connectionId: string;
+  readonly agencyName: string;
+  readonly requestId: string;
+  readonly demandTitle: string;
+};
+export type ClientAgenciesData = {
+  readonly kind: "ok";
+  readonly invites: readonly ClientAgencyInvite[];
+  readonly shareable: readonly ClientAgencyShareable[];
+  readonly activeConnections: number;
+};
+
+/**
+ * absence.mine.list / absence.pending_review.list (`apps/web/lib/leave/
+ * absences.ts`, types in absences-model.ts). `workerId` is the caller's own
+ * worker record — the one absence.request needs.
+ */
+export type AbsenceType = "annual_leave" | "sickness" | "unpaid" | "training" | "other";
+export type AbsenceStatus = "requested" | "approved" | "rejected" | "cancelled";
+export type WorkerAbsence = {
+  readonly id: string;
+  readonly workerId: string;
+  readonly workerName: string | null;
+  readonly absenceType: AbsenceType;
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly halfDay: boolean;
+  readonly note: string | null;
+  readonly status: AbsenceStatus;
+};
+export type MyAbsencesData =
+  | { readonly applied: false }
+  | { readonly applied: true; readonly workerId: string | null; readonly absences: readonly WorkerAbsence[] };
+export type ManagerAbsencesData =
+  | { readonly applied: false; readonly readFailed?: true }
+  | { readonly applied: true; readonly pending: readonly WorkerAbsence[] };

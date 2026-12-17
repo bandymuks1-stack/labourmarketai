@@ -35,7 +35,7 @@ vi.mock("@/lib/data/worker-core", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: m.createClient }));
 // Readers the head does not use — stubbed so importing the module reads nothing.
-vi.mock("@/lib/booking/booking-actions", () => ({ listMyBookings: vi.fn() }));
+vi.mock("@/lib/booking/booking-actions", () => ({ listMyPendingIncomingBookings: vi.fn() }));
 vi.mock("@/lib/communication/unread", () => ({ getUnreadConversationIdsResult: vi.fn() }));
 vi.mock("@/lib/invitations/attention", () => ({ listInvitationsAddressedToMe: vi.fn() }));
 vi.mock("@/lib/journal/growth-reading", () => ({ deriveGrowthReading: vi.fn() }));

@@ -41,6 +41,15 @@ export function csvSafeCell(value: string): string {
   return csvCell(guarded);
 }
 
+/**
+ * A cell of an export that mixes free text with amounts: text a person typed
+ * is guarded like csvSafeCell, a plain signed number ("-12.50") stays a
+ * number (a spreadsheet reads it as a value, never as a formula).
+ */
+export function csvExportCell(value: string): string {
+  return /^-\d+(?:\.\d+)?$/.test(value) ? csvCell(value) : csvSafeCell(value);
+}
+
 function csvRow(cells: string[]): string {
   return cells.map(csvCell).join(",");
 }
@@ -49,19 +58,19 @@ function workerRow(w: WorkerOps): string[] {
   return [
     w.name,
     w.operationalStatus ?? "not_set",
-    w.ready ? "ready_checked_fields" : "not_ready",
-    String(w.declaredSkills),
+    w.ready ? "ready_checked_fields" : w.readinessUnknown ? "unknown" : "not_ready",
+    w.declaredSkills === null ? "unknown" : String(w.declaredSkills),
     w.confirmedSkills === null ? "unknown" : String(w.confirmedSkills),
-    String(w.journalEntries),
-    String(w.openReviewItems),
+    w.journalEntries === null ? "unknown" : String(w.journalEntries),
+    w.openReviewItems === null ? "unknown" : String(w.openReviewItems),
     String(w.docsMissing),
     String(w.docsReceived),
     String(w.docsChecked),
     String(w.docsBlocked),
-    w.declaredSkills <= 0 ? "yes" : "no", // needs_skill_info (manager-visible proxy)
+    w.declaredSkills === null ? "unknown" : w.declaredSkills <= 0 ? "yes" : "no", // needs_skill_info (manager-visible proxy)
     w.lastActivity ?? "",
     w.missing.join("|"),
-    w.needsFollowUp ? "yes" : "no",
+    w.journalEntries === null ? "unknown" : w.needsFollowUp ? "yes" : "no",
     w.assignedAt,
   ];
 }

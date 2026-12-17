@@ -98,7 +98,7 @@ export function PersonalWorkspaceIntro({
                   {intro.met.map((key) => labels.pillar[key]).join(" · ")}
                 </p>
               )}
-              {intro.nextMissing === null ? (
+              {intro.nextMissing === null && intro.hasUnknown ? null : intro.nextMissing === null ? (
                 <p
                   data-testid="personal-workspace-intro-complete"
                   className="text-support text-text-secondary"

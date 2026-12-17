@@ -375,17 +375,18 @@ async function countInstructionsSent(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: any,
   projectId: string,
-): Promise<number> {
+): Promise<number | null> {
+  // A count that could not be read is UNKNOWN, never 0 (decision 0022).
   try {
     const { count, error } = await supabase
       .from("conversation_messages")
       .select("*", { count: "exact", head: true })
       .eq("project_id", projectId)
       .eq("is_instruction", true);
-    if (error || typeof count !== "number") return 0;
+    if (error || typeof count !== "number") return null;
     return count;
   } catch {
-    return 0;
+    return null;
   }
 }
 
@@ -499,7 +500,7 @@ export function composeProjectOperations(
   readiness: ReadonlyMap<string, WorkerReadiness>,
   statuses: ReadonlyMap<string, OperationalStatus>,
   items: ReadonlyMap<string, ReadinessItem[]>,
-  instructionsSent: number,
+  instructionsSent: number | null,
 ): ProjectOperations {
   const EMPTY: WorkerReadiness = {
     journalEntries: 0,

@@ -55,23 +55,35 @@ describe("onboarding wiring", () => {
   const actions = readFileSync(join(APP, "lib/auth/actions.ts"), "utf8");
   const complete = actions.slice(actions.indexOf("export async function completeOnboarding"));
 
-  it("looks the invitation up ONLY when no token came in ?next=", () => {
-    expect(page).toMatch(/if \(!inviteToken\) \{[\s\S]{0,200}const invited = await resolveInvitedWorkerContext\(null\);/);
+  it("looks the invitation up ONLY when no live token came in ?next= (a lapsed one resolves only itself)", () => {
+    expect(page).toMatch(/if \(!inviteToken\) \{[\s\S]{0,200}const invited = await resolveInvitedWorkerContext\(safeNext, tokenReads\);/);
   });
 
   it("the wizard never accepts an addressed invitation itself — the server does", () => {
     expect(wizard).not.toMatch(/acceptInvitationByIdAction/);
-    expect(wizard).not.toMatch(/addressedInvitationId/);
+    // Review round 30: the wizard only POSTS the id the page rendered it for
+    // (`addressed_invitation_id`); the server re-checks and accepts it.
+    const uses = wizard.split("\n").filter((l) => l.includes("addressedInvitationId")).map((l) => l.trim());
+    expect(uses).toEqual([
+      "addressedInvitationId = null,",
+      "addressedInvitationId?: string | null;",
+      'if (addressedInvitationId) form.set("addressed_invitation_id", addressedInvitationId);',
+    ]);
   });
 
   it("completeOnboarding accepts it AFTER settling the role and BEFORE redirecting (review on #2846)", () => {
     const settle = complete.indexOf('if (invited.workerImplied) roles = ["worker"];');
-    const accept = complete.indexOf("await acceptInvitationByIdAction({");
+    const accept = complete.indexOf('await acceptInvitedInvitation(invited, { locale, surface: "onboarding" });');
     const firstRedirect = complete.indexOf("redirect(");
     expect(settle).toBeGreaterThan(-1);
     expect(accept).toBeGreaterThan(settle);
     expect(accept).toBeLessThan(firstRedirect);
-    expect(complete).toMatch(/invitationId: invited\.addressedInvitationId,[\s\S]{0,80}noticeSurface: "onboarding"/);
+  });
+
+  it("the server accepts WITH a token too (P1 2026-11-30) — no `if (invited.addressedInvitationId)` gate", () => {
+    expect(complete).not.toMatch(/if \(invited\.addressedInvitationId\)/);
+    const resolver = readFileSync(join(APP, "lib/onboarding/invited-worker-context.ts"), "utf8");
+    expect(resolver).toMatch(/byToken\s*\?\s*await acceptInvitationAction\(/);
   });
 
   it("the token path keeps its own accept in the wizard (its preview survives acceptance)", () => {

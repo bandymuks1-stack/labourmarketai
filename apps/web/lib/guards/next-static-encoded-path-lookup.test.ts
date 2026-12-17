@@ -16,7 +16,7 @@
  * So `[locale]/(marketing)` and `%5Blocale%5D/(marketing)` resolve, and a path
  * with encoded parentheses does not.
  *
- * `patches/next@15.5.24.patch` adds one more attempt: encode the DECODED path.
+ * `patches/next@15.5.29.patch` adds one more attempt: encode the DECODED path.
  * nginx forwards the request URI untouched (ops/vps/labourmarket.ai.nginx.conf,
  * `proxy_pass` without a URI), so the fix belongs in the server that answers,
  * and it ships with the normal release — no VPS step.

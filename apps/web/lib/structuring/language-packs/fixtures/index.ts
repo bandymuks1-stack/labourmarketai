@@ -18,6 +18,7 @@ import { FI_FIXTURES } from "./fi";
 import { DA_FIXTURES } from "./da";
 import { NO_FIXTURES } from "./no";
 import { SV_FIXTURES } from "./sv";
+import { UK_FIXTURES } from "./uk";
 
 export const LANGUAGE_FIXTURES: Readonly<
   Record<RecognitionLanguage, LanguageFixtures | null>
@@ -34,4 +35,5 @@ export const LANGUAGE_FIXTURES: Readonly<
   da: DA_FIXTURES,
   no: NO_FIXTURES,
   sv: SV_FIXTURES,
+  uk: UK_FIXTURES,
 };

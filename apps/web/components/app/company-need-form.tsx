@@ -74,10 +74,13 @@ export interface CompanyNeedFormLabels {
   readonly aiNone: string;
   readonly statusInvalid: string;
   readonly statusError: string;
+  readonly changeLanguageQuestion: string;
+  readonly changeLanguageDiscard: string;
+  readonly changeLanguageCancel: string;
 }
 
 const FIELD =
-  "rounded-md border border-border-default bg-surface-1 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue";
+  "max-sm:min-h-11 rounded-md border border-border-default bg-surface-1 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue";
 const LABEL = "flex flex-col gap-1 text-xs";
 const HELP = "text-meta text-text-muted";
 
@@ -115,6 +118,7 @@ export function CompanyNeedForm({
   // Kept in a ref and written at submit time, like the fill-time stamp below.
   const entryRef = useRef("");
   const entryInputRef = useRef<HTMLInputElement>(null);
+  const prefilledValues = useRef(new Map<string, string>());
 
   // Optional bounded prefill from query params (calculator bridge v1) — only
   // fields the server action already accepts, validated by the adapter and
@@ -136,6 +140,7 @@ export function CompanyNeedForm({
         emptyValues.includes(el.value)
       ) {
         el.value = value;
+        prefilledValues.current.set(name, el.value);
       }
     };
     setIf(
@@ -150,6 +155,24 @@ export function CompanyNeedForm({
     entryRef.current = prefill.entry ?? "";
     if (entryInputRef.current) entryInputRef.current.value = entryRef.current;
     setIf("engagement_model", prefill.engagement, ["employment"]); // employment is the untouched default
+
+    // Compare at the moment of navigation, including browser autofill and edits
+    // made before hydration. Only URL defaults live in the map.
+    const skipDiscardPromptIfClean = (event: Event) => {
+      const edited = Array.from(form.elements).some((el) => {
+        if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) return false;
+        if (!el.name || el.type === "hidden" || el.hasAttribute("aria-hidden")) return false;
+        // Native date/number controls can display a partial value while .value is empty.
+        if (el instanceof HTMLInputElement && el.validity.badInput) return true;
+        const initial = el instanceof HTMLSelectElement
+          ? Array.from(el.options).find((option) => option.defaultSelected)?.value ?? el.options[0]?.value
+          : el.defaultValue;
+        return el.value !== (prefilledValues.current.get(el.name) ?? initial);
+      });
+      if (!edited) event.preventDefault();
+    };
+    form.addEventListener("locale-discard-prompt", skipDiscardPromptIfClean);
+    return () => form.removeEventListener("locale-discard-prompt", skipDiscardPromptIfClean);
   }, []);
 
   // Spam guard: when the form appeared, sent in a hidden field. Taken after
@@ -168,10 +191,55 @@ export function CompanyNeedForm({
     if (shownAt.current === 0) shownAt.current = Date.now();
     if (stampRef.current) stampRef.current.value = String(shownAt.current);
   }, [state]);
+  // WHAT WAS TYPED SURVIVES A REFUSED SEND (owner P0 2026-11-22): React
+  // resets an action form after every send, so the visible fields are taken
+  // at submit and put back when the send did not succeed. Hidden fields keep
+  // their own handling above; a successful send stays reset.
+  const typedRef = useRef<Array<{ name: string; value: string; checked?: boolean }>>([]);
   function stampOnSubmit() {
     if (stampRef.current && shownAt.current > 0) stampRef.current.value = String(shownAt.current);
     if (entryInputRef.current) entryInputRef.current.value = entryRef.current;
+    const form = formRef.current;
+    typedRef.current = form
+      ? Array.from(form.elements).flatMap((el) => {
+          if (el instanceof HTMLInputElement) {
+            // Nor the field no person sees: put back, it would refuse every later send.
+            if (!el.name || el.type === "hidden" || el.hasAttribute("aria-hidden")) return [];
+            return [{ name: el.name, value: el.value, checked: el.type === "checkbox" || el.type === "radio" ? el.checked : undefined }];
+          }
+          if ((el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) && el.name) {
+            return [{ name: el.name, value: el.value }];
+          }
+          return [];
+        })
+      : [];
   }
+  useEffect(() => {
+    if (!state) return;
+    if (state.ok && state.persisted) {
+      typedRef.current = [];
+      prefilledValues.current.clear();
+      return;
+    }
+    const form = formRef.current;
+    if (!form) return;
+    const refill = () => {
+      for (const f of typedRef.current) {
+        for (const el of Array.from(form.elements)) {
+          if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) continue;
+          if (el.name !== f.name) continue;
+          if (el instanceof HTMLInputElement && f.checked !== undefined) {
+            if (el.value === f.value || el.type === "checkbox") el.checked = f.checked;
+          } else {
+            el.value = f.value;
+          }
+        }
+      }
+    };
+    refill();
+    // React's own reset can land after this effect in the same commit.
+    queueMicrotask(refill);
+  }, [state]);
 
   function handleFirstInteraction() {
     if (startedRef.current) return;
@@ -204,6 +272,9 @@ export function CompanyNeedForm({
         action={formAction}
         className="flex flex-col gap-4"
         data-testid="company-need-form"
+        data-locale-discard-question={labels.changeLanguageQuestion}
+        data-locale-discard-confirm={labels.changeLanguageDiscard}
+        data-locale-discard-cancel={labels.changeLanguageCancel}
         onFocusCapture={handleFirstInteraction}
         onSubmitCapture={stampOnSubmit}
       >
@@ -426,6 +497,16 @@ export function CompanyNeedForm({
                     </p>
                   ) : null}
                 </div>
+              ) : state.draftStatus === "disabled" ? (
+                // AI off: say so (the label the page already passes), never
+                // a silent gap where the suggestion would have been.
+                <p className="text-xs text-text-secondary" data-testid="company-need-ai-disabled">
+                  {labels.aiDisabled}
+                </p>
+              ) : state.draftStatus === "needs_review" ? (
+                <p className="text-xs text-text-secondary" data-testid="company-need-ai-none">
+                  {labels.aiNone}
+                </p>
               ) : null}
 
               {/* Construction-only honest fallback: if there is no suitable

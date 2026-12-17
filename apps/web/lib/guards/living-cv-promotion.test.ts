@@ -46,10 +46,25 @@ describe("living-CV promotion — honesty contract", () => {
   });
 
   it("flow promotes only after the confirmed claims were saved", () => {
-    const saveIdx = flow.indexOf("await saveProfileSkillClaimsAction(confirmedClaims)");
-    const promoIdx = flow.indexOf("promoteConfirmedClaimsAction(confirmedClaims)");
+    // CV-18 / G-10: the save and the promotion run through the shared
+    // CV-import proposal state; each is exactly the named server action.
+    const hook = read("components/app/use-cv-import-proposals.ts");
+    expect(hook).toMatch(/const saveConfirmed = [\s\S]{0,300}await saveProfileSkillClaimsAction\(/);
+    expect(hook).toMatch(/const promote = [\s\S]{0,200}promoteConfirmedClaimsAction\(/);
+    const saveIdx = flow.indexOf("await cvProposals.saveConfirmed(confirmedClaims)");
+    const promoIdx = flow.indexOf("cvProposals.promote(saved)");
     expect(saveIdx).toBeGreaterThan(-1);
     expect(promoIdx).toBeGreaterThan(saveIdx);
+  });
+
+  it("saved claims are promoted even when the person left the review during the save", () => {
+    // Codex P2 on #3730: Rescan / Back to text while the save ran returned
+    // before the promotion, leaving profile_skill_claims saved but the
+    // catalogued worker_skills absent. The stale-run branch must still promote.
+    const after = flow.slice(flow.indexOf("await cvProposals.saveConfirmed(confirmedClaims)"));
+    expect(after).toMatch(
+      /^await cvProposals\.saveConfirmed\(confirmedClaims\);\s*if \(id !== importRun\.current\) \{[\s\S]{0,400}?cvProposals\.promote\(saved\)[\s\S]{0,40}?return;\s*\}/,
+    );
   });
 
   it("delta line renders only from the real promotion result", () => {

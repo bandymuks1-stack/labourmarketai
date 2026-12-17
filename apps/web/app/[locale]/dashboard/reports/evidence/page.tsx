@@ -43,7 +43,11 @@ export default async function EvidenceReportPage({
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-3">
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary" data-testid="evidence-report-not-worker">{t("notWorker")}</p>
+        {cvRes.code === "unavailable" ? (
+          <p className="text-sm text-text-secondary" data-testid="evidence-report-unavailable">{t("unavailable")}</p>
+        ) : (
+          <p className="text-sm text-text-secondary" data-testid="evidence-report-not-worker">{t("notWorker")}</p>
+        )}
         <Link href="/dashboard/profile" className="text-sm font-medium text-brand-blue hover:underline">{t("back")} →</Link>
       </div>
     );

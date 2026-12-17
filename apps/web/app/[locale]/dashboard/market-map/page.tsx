@@ -70,11 +70,28 @@ export default async function MarketMapPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
 
-  const tMap = await getTranslations("marketMap");
-  const tProfessions = await getTranslations("professions");
-  const tMarketplace = await getTranslations("marketplace");
-  const tRec = await getTranslations("marketRecognition");
-  const tCountries = await getTranslations("labourMarket");
+  // THE MAP'S OWN READS START FIRST (phone LCP 2026-12-02). The world view,
+  // the vacancy volume and the company territory need nothing the owner
+  // reads below return, yet they waited for that whole batch — a second
+  // serial stage on every visit. They now run beside it. Same reads, same
+  // inputs; awaited where they were awaited.
+  const mapReads = Promise.all([
+    loadWorldView({
+      bounds: DEFAULT_WORLD_BOUNDS,
+      zoom: DEFAULT_WORLD_ZOOM,
+      layer: "demand",
+    }),
+    loadVacancyVolume(),
+    getOwnSpatialCollections(),
+  ]);
+  mapReads.catch(() => {}); // awaited (and so thrown) below
+  const [tMap, tProfessions, tMarketplace, tRec, tCountries] = await Promise.all([
+    getTranslations("marketMap"),
+    getTranslations("professions"),
+    getTranslations("marketplace"),
+    getTranslations("marketRecognition"),
+    getTranslations("labourMarket"),
+  ]);
   // Owner-scoped current state for the capture forms (RLS — caller's own rows).
   const [preferred, login, demand, availability, capabilities, profileRes, avatar] =
     await Promise.all([
@@ -96,15 +113,7 @@ export default async function MarketMapPage({
   // the client for the real viewport on every pan/zoom. Public vacancy volume
   // (the caller's occupation) and the owner's company territory are read once
   // and offered as further layers of the SAME map.
-  const [initialWorld, vacancyVolume, spatial] = await Promise.all([
-    loadWorldView({
-      bounds: DEFAULT_WORLD_BOUNDS,
-      zoom: DEFAULT_WORLD_ZOOM,
-      layer: "demand",
-    }),
-    loadVacancyVolume(),
-    getOwnSpatialCollections(),
-  ]);
+  const [initialWorld, vacancyVolume, spatial] = await mapReads;
 
   const countryName = (code: string) =>
     tCountries.has(`countryNames.${code}`) ? tCountries(`countryNames.${code}`) : code;

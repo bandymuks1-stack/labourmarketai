@@ -76,6 +76,7 @@ const PINNED_CLAIM_IDS = [
   "employer.inquiry-free",
   "employer.one-position-free",
   "employer.organization-plan-99-per-month",
+  "employer.start-plan-95-per-month",
   "employer.vat-via-stripe-tax",
   "partner.pool-in-motion",
   "partner.manage-post-broker",

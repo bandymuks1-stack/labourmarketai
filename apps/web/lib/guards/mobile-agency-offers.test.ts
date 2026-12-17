@@ -28,6 +28,8 @@ const SAME_WORDS: Record<string, string> = {
   "agencyOffers.failed": "offerDecisionFailed",
   "agencyOffers.teamAgreed": "teamOfferAgreed",
   "agencyOffers.teamDeclined": "teamOfferDeclined",
+  "agencyOffers.candidatesUnavailable": "clientOffersUnavailable",
+  "agencyOffers.teamsUnavailable": "teamOffersUnavailable",
 };
 
 describe("mobile agency offers", () => {
@@ -44,6 +46,17 @@ describe("mobile agency offers", () => {
 
   it("confirms with the prepare's own input and token", () => {
     expect(screen).toMatch(/args: \{ input: prepared\.input, confirmationToken: prepared\.confirmationToken \}/);
+  });
+
+  it("a read that did not answer is never shown as 'nobody offered' (decision 0022)", () => {
+    const shapes = read("apps/mobile/src/capability-shapes.ts");
+    expect(shapes).toContain("readonly offersUnreadable?: boolean;");
+    expect(shapes).toContain("readonly teamOffersUnreadable?: boolean;");
+    const unavailable = screen.indexOf('testID="agency-offers-unavailable"');
+    const none = screen.indexOf('testID="agency-offers-none"');
+    expect(unavailable).toBeGreaterThan(-1);
+    expect(none).toBeGreaterThan(unavailable);
+    expect(screen).toContain("{unreadNotes}");
   });
 
   it("only an open team offer can be answered", () => {

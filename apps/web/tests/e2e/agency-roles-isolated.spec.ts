@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { collectPageErrors, expectRenderedOnce } from "./render-once";
+import { onboardInvited } from "./isolated-web-a-helpers";
 
 /**
  * AGENCY ROLES AND PERMISSIONS, end to end, on a THROWAWAY LOCAL Supabase
@@ -226,6 +227,10 @@ test("A-2. the owner invites a person by link; they register through it and acce
 
   // The owner creates a single-use "join my organization" LINK.
   const owner = await as(browser, OWNER);
+  await owner.page.goto(`${BASE}/en/dashboard/company/people`);
+  await owner.page.getByTestId("company-invite-link").click();
+  await expect(owner.page.getByTestId("invite-organization")).toHaveValue(state.orgId);
+  await expect(owner.page.getByTestId("invite-type")).toHaveValue("join_as_employee");
   await owner.page.goto(
     `${BASE}/en/dashboard/network?invite=1&type=join_organization&org=${state.orgId}#network-invite`,
   );
@@ -255,7 +260,7 @@ test("A-2. the owner invites a person by link; they register through it and acce
   if (await confirm.count()) await confirm.fill(PASSWORD);
   await page.locator('form button[type="submit"]').click();
   await page.waitForURL(/\/en\/(onboarding|invite|dashboard)/, { timeout: 60_000 });
-  if (/\/onboarding/.test(page.url())) await onboard(page, "work", MEMBER_NAME);
+  if (/\/onboarding/.test(page.url())) await onboardInvited(page, MEMBER_NAME);
   await page.waitForURL(/\/en\/(dashboard|invite)/, { timeout: 60_000 });
   if (/\/invite\//.test(page.url())) {
     const accept = page.getByTestId("invite-accept");
@@ -299,9 +304,18 @@ test("A-2. the owner invites a person by link; they register through it and acce
   });
 
   // The owner gives that person a LIMITED governance seat: member.
+  // R on #3523 (P3): after load, a hidden server copy of this page stayed in
+  // the DOM (`div[hidden][id^="S:"]`, the form outside <main>). The page must
+  // settle into one copy and raise no client error.
+  const settingsErrors: string[] = [];
+  owner.page.on("pageerror", (e) => settingsErrors.push(String(e.message).slice(0, 300)));
   await owner.page.goto(`${BASE}/en/dashboard/company/settings#organization-members`);
   const form = owner.page.getByTestId("org-members-invite-form");
   await expect(form, "the owner administers members").toBeVisible({ timeout: 30_000 });
+  await expect(owner.page.locator('div[hidden][id^="S:"]'), "no leftover hidden copy of the settings page").toHaveCount(0, {
+    timeout: 15_000,
+  });
+  expect(settingsErrors, "the settings page raises no client error").toEqual([]);
   await form.getByTestId("org-members-invite-email").fill(MEMBER);
   await form.getByTestId("org-members-invite-role").selectOption("member");
   await form.getByTestId("org-members-invite-submit").click();
@@ -384,10 +398,15 @@ test("A-3. the member is refused owner-only surfaces; the owner administers role
   // The owner CAN administer members: they raise the seat to manager.
   const owner = await as(browser, OWNER);
   await owner.page.goto(`${BASE}/en/dashboard/company/settings#organization-members`);
-  await expect(owner.page.getByTestId("org-members-invite-form")).toBeVisible({ timeout: 30_000 });
-  await owner.page.getByTestId(`org-member-role-select-${state.membershipId}`).selectOption("manager");
-  await owner.page.getByTestId(`org-member-role-save-${state.membershipId}`).click();
-  await expect(owner.page.getByTestId("org-members-row-result")).toBeVisible({ timeout: 30_000 });
+  // Scoped to <main>, like J-DEC (#3487): while the page streams in, React
+  // can hold a second, server-rendered copy of the form outside it (an
+  // unhydrated <form method="POST">), and a whole-page strict locator then
+  // resolves to 2 elements (signup-isolated run 44414625487).
+  const ownerMain = owner.page.getByRole("main");
+  await expect(ownerMain.getByTestId("org-members-invite-form")).toBeVisible({ timeout: 30_000 });
+  await ownerMain.getByTestId(`org-member-role-select-${state.membershipId}`).selectOption("manager");
+  await ownerMain.getByTestId(`org-member-role-save-${state.membershipId}`).click();
+  await expect(ownerMain.getByTestId("org-members-row-result")).toBeVisible({ timeout: 30_000 });
   await expect
     .poll(
       async () =>
@@ -535,4 +554,26 @@ test("A-6. each dashboard section renders exactly once, on repeated full loads a
     }
     await ctx.close();
   }
+});
+
+test("A-7. on sign-in the agency sees its business: needs to fill, proposals, recorded earnings and a next step", async ({ browser }) => {
+  // Owner priority 2026-12-14: the agency home carries the business card
+  // (components/app/organization/agency-business-card.tsx). A fresh agency
+  // has no client yet, so every part answers honestly — nothing proposed, no
+  // invoice recorded — and the next step is to invite a client. Phone width.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await signIn(page, OWNER);
+  await page.goto(`${BASE}/en/dashboard`);
+  const card = page.getByTestId("agency-business");
+  await expect(card, "the agency home shows the agency's business").toBeVisible({ timeout: 60_000 });
+  await expect(card.getByTestId("agency-business-needs")).toContainText("No client has shared a need with you yet");
+  await expect(card.getByTestId("agency-business-pipeline")).toContainText("You have not proposed anyone yet.");
+  await expect(card.getByTestId("agency-business-earnings")).toContainText("No issued invoice is recorded");
+  const invite = card.locator('[data-testid="agency-business-action"][data-action="invite-client"]');
+  await expect(invite, "with no client, the next step is to invite one").toBeVisible();
+  await invite.getByRole("link").click();
+  await expect(page).toHaveURL(/\/en\/dashboard\/company\/partners#invite-client$/, { timeout: 30_000 });
+  await expect(page.getByTestId("agency-bridge-invite-form")).toBeVisible({ timeout: 30_000 });
+  await ctx.close();
 });

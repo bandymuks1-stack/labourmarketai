@@ -191,7 +191,7 @@ test("the work card saves through a translated page and a plain one, and what wa
   {
     const { ctx, page, crashes } = await open(browser, true);
     try {
-      await page.goto("/lt/dashboard/profile#cv-availability");
+      await page.goto("/lt/dashboard/profile?tab=details#cv-availability");
       await page.waitForLoadState("load");
       const main = inMain(page);
       await expect(main.getByTestId("profile-work-card-editor")).toBeVisible({ timeout: 60_000 });
@@ -220,7 +220,7 @@ test("the work card saves through a translated page and a plain one, and what wa
     const label = `profile editor translated ${locale}`;
     const { ctx, page, crashes } = await open(browser, true);
     try {
-      await page.goto(`/${locale}/dashboard/profile#cv-availability`);
+      await page.goto(`/${locale}/dashboard/profile?tab=details#cv-availability`);
       await page.waitForLoadState("load");
       const main = inMain(page);
       await expect(main.getByTestId("profile-work-card-editor")).toBeVisible({ timeout: 60_000 });
@@ -244,14 +244,14 @@ test("the work card saves through a translated page and a plain one, and what wa
 
   // The profile's other forms, translated: add with a double click, then remove.
   for (const f of [
-    { name: "education", hash: "cv-education", box: "worker-education", open: "worker-education-add-open", form: "worker-education-form", input: "worker-education-institution", type: "worker-education-type", typeName: "Profesinis", save: "worker-education-save", row: "worker-education-row", remove: '[data-testid^="worker-education-remove-"]' },
+    { name: "education", hash: "cv-education", box: "worker-education", open: "worker-education-add-open", form: "worker-education-form", input: "worker-education-institution", type: "worker-education-type", typeName: "Profesinis", save: "worker-education-save", row: "worker-education-row", remove: '[data-testid^="worker-education-remove-"]', confirm: '[data-testid^="worker-education-remove-"][data-testid$="-yes"]' },
     { name: "certificate", hash: "cv-achievements", box: "worker-achievements", open: "worker-achievements-add-open", form: "worker-achievements-form", input: "worker-achievements-title", type: "worker-achievements-type", typeName: "Nurodytas sertifikatas", save: "worker-achievements-save", row: "worker-achievements-row", remove: '[data-testid^="worker-achievements-remove-"]' },
   ]) {
     const label = `profile ${f.name} form translated`;
     const title = `${TAG} vertimas ${f.name}`;
     const { ctx, page, crashes } = await open(browser, true);
     try {
-      await page.goto(`/lt/dashboard/profile#${f.hash}`);
+      await page.goto(`/lt/dashboard/profile?tab=background#${f.hash}`);
       await page.waitForLoadState("load");
       const box = inMain(page).getByTestId(f.box);
       await expect(box).toBeVisible({ timeout: 60_000 });
@@ -267,6 +267,13 @@ test("the work card saves through a translated page and a plain one, and what wa
       await settled(page);
       const rows = await row.count();
       await row.first().locator(f.remove).first().click();
+      // Education removal asks once (InlineConfirm, FN-11.2 S12). This walk
+      // runs against production, which may still be a build without the step:
+      // confirm when it appears, never wait on a step the build does not have.
+      if (f.confirm) {
+        const yes = row.first().locator(f.confirm).first();
+        if (await yes.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false)) await yes.click();
+      }
       await expect(row).toHaveCount(0, { timeout: SAVE_WAIT });
       await settled(page);
       const dead = await deadScreen(page);
@@ -282,7 +289,7 @@ test("the work card saves through a translated page and a plain one, and what wa
   {
     const { ctx, page } = await open(browser, false);
     try {
-      await page.goto("/lt/dashboard/profile#cv-availability");
+      await page.goto("/lt/dashboard/profile?tab=details#cv-availability");
       const main = inMain(page);
       await expect(main.getByTestId("profile-work-card-editor")).toBeVisible({ timeout: 60_000 });
       const toggle = main.getByTestId("work-card-editor-toggle");

@@ -30,7 +30,7 @@ describe("the intent registry is the enumerable routing contract", () => {
     // updates the union but not this expectation fails HERE, loudly, instead
     // of silently shipping unclassified. 33 → 35 with G8 (`projects` and
     // `candidates` — the chip surfaces, reachable by sentence); 35 → 36 with
-    // `timesheets` (the planning #timesheets area, reachable by sentence);
+    // `timesheets` (the dedicated planning view, reachable by sentence);
     // 36 → 42 with the §9 chat-first coverage slice, which gives the six
     // domains that shipped reachable ONLY by URL a sentence each
     // (hours-import, work-hours, absences, documents, market-map, activity);
@@ -134,7 +134,11 @@ describe("the intent registry is the enumerable routing contract", () => {
     // 91 -> 92: open-conversation - 'parašyk Jonui' opens the ONE conversation.
     // 92 -> 93: new-jobs - the new ads over the one job-alert matching.
     // 93 -> 94: what-changed - the ONE consequence trace, read in the chat.
-    expect(entries.length).toBe(94);
+    // 94 -> 95: offer-team (owner P1 2026-11-22) - "Noriu pasiūlyti savo
+    // komandą" reached offer-value / my-team; it opens the ONE team-offer form.
+    // 95 -> 97: commercial + billing-plan - orders and the plan by sentence
+    // (owner P0 2026-11-12); both route-class, neither can commit money.
+    expect(entries.length).toBe(97);
     expect(Object.keys(INTENT_REGISTRY)).not.toContain("unknown");
   });
 
@@ -185,6 +189,8 @@ describe("the intent registry is the enumerable routing contract", () => {
       "need-workers",
       // SUPPLY — the same canonical intake as a need, stamped "partner".
       "offer-capacity",
+      // "Noriu pasiūlyti savo komandą" — the ONE team-offer form; its button is the act.
+      "offer-team",
       // "mano atlyginimo lūkestis nuo 2500 iki 3500" — the work card opened
       // with the figures; the form's save is the write.
       "pay-statement",
@@ -215,6 +221,12 @@ describe("the intent registry is the enumerable routing contract", () => {
       "activity",
       "admin-approvals",
       "admin-requests",
+      // "Kokia mano prenumerata?" — the account plan fold. A door only:
+      // ordering, paying and cancelling stay the person's own click there.
+      "billing-plan",
+      // "Parodyk mano sutartis" — the commercial and service-request screens.
+      // Nothing is created, sent, accepted or signed by the sentence.
+      "commercial",
       "company-overview",
       "create-organization",
       // The three CV doors are all route-class on purpose: each hands over a
@@ -319,5 +331,13 @@ describe("the component implements the registry, not a parallel map", () => {
     expect(CHAT).toMatch(/employerCandidates: \(\) => startEmployerCandidates\(\)/);
     expect(CHAT).toMatch(/case "projects":[\s\S]{0,200}?startProjects\(\)/);
     expect(CHAT).toMatch(/case "candidates":[\s\S]{0,200}?startEmployerCandidates\(\)/);
+  });
+});
+
+describe("Timesheets chat shortcut", () => {
+  it("opens the dedicated calendar view directly", () => {
+    const source = readFileSync(join(__dirname, "../../components/app/conversation/chat/conversation-chat.tsx"), "utf8");
+    expect(source).toContain('id: "link:/dashboard/planning?section=timesheets"');
+    expect(source).not.toContain('id: "link:/dashboard/planning#timesheets"');
   });
 });

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { countRequestsForAdminReview } from "@/lib/buyer/admin-request-review";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -81,6 +83,31 @@ describe("Guard: admin request-review listing is read-only", () => {
     expect(src).toMatch(/mime_type/);
     expect(src).toMatch(/computeExtractionReadiness\(/);
     expect(src).toMatch(/hasUsefulDescription/);
+  });
+});
+
+describe("Overview counts the same bounded manual-review listing", () => {
+  it.each([
+    { admitted: true, error: null, expected: 3 },
+    { admitted: true, error: { code: "42P01" }, expected: 0 },
+    { admitted: true, error: { code: "08006" }, expected: 0 },
+    { admitted: false, error: null, expected: 0 },
+  ])("returns $expected with user signal $admitted and error $error", async ({ admitted, error, expected }) => {
+    const limit = vi.fn().mockResolvedValue({ data: error ? null : [{}, {}, {}], error });
+    const order = vi.fn().mockReturnValue({ limit });
+    const select = vi.fn().mockReturnValue({ order });
+    const from = vi.fn().mockReturnValue({ select });
+    const getUser = vi.fn().mockResolvedValue({ data: { user: admitted ? { id: "operator" } : null } });
+    const client = { from, auth: { getUser } } as unknown as SupabaseClient;
+    await expect(countRequestsForAdminReview(client)).resolves.toBe(expected);
+    if (admitted) {
+      expect(from).toHaveBeenCalledExactlyOnceWith("customer_requests");
+      expect(select).toHaveBeenCalledExactlyOnceWith("status");
+      expect(order).toHaveBeenCalledExactlyOnceWith("created_at", { ascending: false });
+      expect(limit).toHaveBeenCalledExactlyOnceWith(20);
+    } else {
+      expect(from).not.toHaveBeenCalled();
+    }
   });
 });
 

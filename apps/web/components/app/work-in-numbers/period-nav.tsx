@@ -73,7 +73,7 @@ export function PeriodNav({
     >
       {/* The windows read the JOURNAL only — an organization's span (months,
           no days) is never placed into a journal window (#2169, 2026-10-15). */}
-      <span className="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-text-muted" data-testid="wi-period-nav-scope">
+      <span className="font-mono text-meta uppercase tracking-[0.14em] text-text-muted" data-testid="wi-period-nav-scope">
         {t("experience.periodsLabel")}
       </span>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">

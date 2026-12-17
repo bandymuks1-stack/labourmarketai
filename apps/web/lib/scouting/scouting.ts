@@ -17,7 +17,7 @@ import { matchWorkerToNeed, compareMatches, type MatchNeed } from "@/lib/market/
 import { buildSupplyCandidates } from "@/lib/market/match-subject";
 import { SUPPLY_POOL_BUDGET } from "@/lib/market/supply-retrieval";
 import { isSyntheticFixtureLabel } from "@/lib/qa/synthetic-fixture";
-import type { SupplyRetrievalReport } from "@/lib/market/supply-retrieval";
+import type { SupplyFactRead, SupplyRetrievalReport } from "@/lib/market/supply-retrieval";
 import {
   toScoutSafeCandidate,
   toUnassessedHandRaiser,
@@ -115,23 +115,26 @@ export interface CompanyDemand {
  */
 export async function listCompanyDemands(): Promise<CompanyDemand[]> {
   // A fresh array per caller over the request-shared read (callers filter it).
-  return [...(await readCompanyDemandsOnce())];
+  return [...((await readCompanyDemandsResult())?.rows ?? [])];
 }
 
 /** Read ONCE per server render (perf 2026-10-22): the opening brief's agency
  *  offers line and the bell's team-offer count both listed the company's
  *  demands in the same `/dashboard/company` render. React `cache()` is
  *  request-scoped — every navigation and every server action reads again. */
-const readCompanyDemandsOnce = cache(async (): Promise<readonly CompanyDemand[]> => readCompanyDemands());
+export const readCompanyDemandsResult = cache(readCompanyDemands);
 
-async function readCompanyDemands(): Promise<CompanyDemand[]> {
+const COMPANY_DEMAND_SCAN_LIMIT = 50;
+type CompanyDemandRead = { readonly rows: readonly CompanyDemand[]; readonly truncated: boolean };
+
+async function readCompanyDemands(): Promise<CompanyDemandRead | null> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return [];
+  if (!user) return { rows: [], truncated: false };
   const ctx = await resolveEmployerCompanyContext();
-  if (ctx.kind !== "ok") return [];
+  if (ctx.kind !== "ok") return { rows: [], truncated: false };
   try {
     // DIRECTION (SEP-4). Scouting looks for PEOPLE to fill a need. An agency's
     // own `agency_offer` is a declaration that it HAS people, and it lives in
@@ -142,13 +145,15 @@ async function readCompanyDemands(): Promise<CompanyDemand[]> {
     // active workspace's organization (the SELECT policy already grants a
     // colleague with has_org_demand_access exactly that; this read just
     // stopped asking for less than it was allowed).
-    const { data } = await asAny(supabase)
+    const { data, error } = await asAny(supabase)
       .from("customer_requests")
       .select("id, title, status, payload, created_at, kind, profile_id")
       .or(demandsOfWorkspaceFilter(user.id, ctx.organizationId))
       .order("created_at", { ascending: false })
-      .limit(50);
-    return ((data ?? []) as {
+      .order("id")
+      .limit(COMPANY_DEMAND_SCAN_LIMIT + 1);
+    if (error) return null;
+    const storageRows = (data ?? []) as {
       id: string;
       title: string | null;
       status: string | null;
@@ -156,7 +161,8 @@ async function readCompanyDemands(): Promise<CompanyDemand[]> {
       created_at: string;
       kind: string | null;
       profile_id: string | null;
-    }[]).filter((r) => isLabourDemandRow(r)).map((r) => ({
+    }[];
+    const rows = storageRows.slice(0, COMPANY_DEMAND_SCAN_LIMIT).filter(isLabourDemandRow).map<CompanyDemand>((r) => ({
       ownedByCaller: r.profile_id === user.id,
       id: r.id,
       // RAW stored title. The data layer does not get to pick a display
@@ -172,8 +178,36 @@ async function readCompanyDemands(): Promise<CompanyDemand[]> {
       needSource: parseStructuredNeed(r.payload) !== null ? "human_structured" : null,
       createdAt: r.created_at,
     }));
+    return { rows, truncated: storageRows.length > COMPANY_DEMAND_SCAN_LIMIT };
   } catch {
-    return [];
+    return null;
+  }
+}
+
+/** The candidate-state reads scouting makes besides the pool itself. */
+export type ScoutStateRead = "interest" | "shortlist";
+
+/** A table that is not installed yet answers "no rows" honestly; any other
+ *  error is a read that did not answer. */
+const STATE_TABLE_ABSENT = new Set(["42P01", "PGRST205"]);
+function stateReadFailed(error: { code?: string } | null | undefined): boolean {
+  return Boolean(error) && !(error?.code && STATE_TABLE_ABSENT.has(error.code));
+}
+
+/**
+ * Start a read NOW and judge its answer later, so independent reads wait for
+ * the slowest one instead of for the sum. A read that throws answers as a
+ * failed read (decision 0022): the caller's own `error` check names it.
+ */
+async function startRead(
+  query: PromiseLike<unknown>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): Promise<{ data: any; error: { code?: string } | null }> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (await query) as { data: any; error: { code?: string } | null };
+  } catch {
+    return { data: null, error: { code: "read_threw" } };
   }
 }
 
@@ -202,6 +236,10 @@ export type ScoutResult =
        *  second reduction. Optional: older callers/tests build results
        *  without it. */
       need?: MatchNeed;
+      /** Candidate states whose read did not answer (decision 0022): a
+       *  missing "raised a hand" / "shortlisted" marker is then UNKNOWN, not
+       *  "never happened". Optional: older callers/tests omit it. */
+      statesUnreadable?: readonly ScoutStateRead[];
     }
   | { kind: "not-found" }
   /**
@@ -212,7 +250,13 @@ export type ScoutResult =
    * band, no rank, no fit. Empty when nobody (visible, not withdrawn) raised a
    * hand — the plain "not structured" state, exactly as before.
    */
-  | { kind: "not-structured"; demand: CompanyDemand; handRaisers: UnassessedHandRaiser[] }
+  | {
+      kind: "not-structured";
+      demand: CompanyDemand;
+      handRaisers: UnassessedHandRaiser[];
+      /** As on `ok`: an empty hand-raiser list over a failed read is not "nobody". */
+      statesUnreadable?: readonly ScoutStateRead[];
+    }
   | { kind: "needs-migration" }
   /** W8 slice 1: the caller is not acting for a company right now. Its own
    *  kind, never "not-found" — "you are in your personal space" and "that
@@ -279,7 +323,12 @@ export async function runScoutingCore(
   // to the ACTING agency company and a live connection — then the request row
   // itself is admitted by `customer_requests_select_agency_share`. When the
   // share or the connection ends, both reads say no again.
-  const { data: share } = await asAny(supabase)
+  //
+  // ONE STAGE, NOT SEVEN (perf 2026-12-15). Every read in this batch is keyed
+  // by the need's id (and the caller) alone, and each runs under the caller's
+  // own RLS session, so they are asked together. Nothing read beside the need
+  // is used unless the need itself is admitted below.
+  const shareQuery = asAny(supabase)
     .from("agency_client_request_shares")
     .select("id, agency_client_connections!inner(agency_company_id, status)")
     .eq("request_id", requestId)
@@ -288,56 +337,86 @@ export async function runScoutingCore(
     .eq("agency_client_connections.status", "active")
     .limit(1)
     .maybeSingle();
-  const readRequest = asAny(supabase)
-    .from("customer_requests")
-    .select(
-      "id, title, status, need_summary, role_or_work_type, notes, country, location, language_requirement, payload, created_at, profile_id",
-    )
-    .eq("id", requestId);
-  const { data: req, error } = await (share
-    ? readRequest
-    : readRequest.or(demandsOfWorkspaceFilter(user.id, employer.organizationId))
-  ).maybeSingle();
+  const readRequest = () =>
+    asAny(supabase)
+      .from("customer_requests")
+      .select(
+        "id, title, status, need_summary, role_or_work_type, notes, country, location, language_requirement, payload, created_at, profile_id",
+      )
+      .eq("id", requestId);
+  const [
+    { data: share, error: shareError },
+    ownRequest,
+    { data: bridge, error: bridgeError },
+    { data: loc, error: locError },
+    { data: ints, error: intsError },
+    shortlistRead,
+  ] = await Promise.all([
+    shareQuery,
+    readRequest().or(demandsOfWorkspaceFilter(user.id, employer.organizationId)).maybeSingle(),
+    // Curated esco_uri → slug bridge (sparse until the owner curates links;
+    // matching works on slugs regardless — never blocked on ESCO).
+    startRead(asAny(supabase).from("skills").select("slug, esco_uri").not("esco_uri", "is", null)),
+    // Structured market-map location for THIS demand (owner-scoped RLS read;
+    // city granularity) — beats the free-text location fallback when present.
+    startRead(
+      asAny(supabase)
+        .from("company_demand_locations")
+        .select("city, location_label, active, updated_at")
+        .eq("request_id", requestId)
+        .eq("active", true)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ),
+    // Worker-initiated interest signals on THIS demand (owner-scoped read via
+    // RLS; table absent pre-apply → empty, the view is simply unchanged).
+    startRead(
+      asAny(supabase)
+        .from("demand_interest_signals")
+        .select("worker_id, status")
+        .eq("request_id", requestId),
+    ),
+    readShortlistForDemand(supabase, user.id, requestId),
+  ]);
+  // A share read that did not answer is not "this need is not shared with
+  // you" (decision 0022) — but it must not take out the owner's own need
+  // either: the workspace-filtered read above still answers for them, and
+  // only when that finds nothing is the answer "could not be read".
+  const shareUnread = stateReadFailed(shareError);
+  // The workspace's own need is already answered. Only a need a client SHARED
+  // (not in this workspace) is read again without the workspace filter.
+  const { data: req, error } =
+    share && !ownRequest.data ? await readRequest().maybeSingle() : ownRequest;
   if (error) {
     if (error.code === RELATION_NOT_FOUND || error.code === UNDEFINED_COLUMN) {
       return { kind: "needs-migration" };
     }
     return { kind: "error", message: error.message };
   }
-  if (!req) return { kind: "not-found" };
+  if (!req) {
+    return shareUnread ? { kind: "error", message: "share_read_failed" } : { kind: "not-found" };
+  }
 
-  // Curated esco_uri → slug bridge (sparse until the owner curates links;
-  // matching works on slugs regardless — never blocked on ESCO).
   const escoUriToSlug = new Map<string, string>();
-  try {
-    const { data: bridge } = await asAny(supabase)
-      .from("skills")
-      .select("slug, esco_uri")
-      .not("esco_uri", "is", null);
-    for (const b of (bridge ?? []) as { slug: string | null; esco_uri: string | null }[]) {
-      if (b.slug && b.esco_uri) escoUriToSlug.set(b.esco_uri, b.slug);
-    }
-  } catch {
-    // bridge unavailable → slugs-only (still fully functional)
+  // Reads beside the pool that change how candidates are judged; a failure is
+  // named in `retrieval.unreadableFacts`, so the page says the order is not
+  // reliable instead of ranking on a silently narrower need.
+  const needFactsUnreadable: SupplyFactRead[] = [];
+  // An environment without the optional `esco_uri` column (42703) has no
+  // bridge to read — not a failure. Only this read treats it so: for the
+  // state reads a missing column is a failure (the withdrawal guard must
+  // fail closed).
+  if (bridgeError?.code !== "42703" && stateReadFailed(bridgeError)) needFactsUnreadable.push("skills");
+  for (const b of (bridge ?? []) as { slug: string | null; esco_uri: string | null }[]) {
+    if (b.slug && b.esco_uri) escoUriToSlug.set(b.esco_uri, b.slug);
   }
 
-  // Structured market-map location for THIS demand (owner-scoped RLS read;
-  // city granularity) — beats the free-text location fallback when present.
-  let structuredCity: string | null = null;
-  try {
-    const { data: loc } = await asAny(supabase)
-      .from("company_demand_locations")
-      .select("city, location_label, active, updated_at")
-      .eq("request_id", requestId)
-      .eq("active", true)
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const label = ((loc?.city ?? loc?.location_label ?? "") as string).trim();
-    structuredCity = label !== "" ? label : null;
-  } catch {
-    // table absent in this environment → free-text fallback below
-  }
+  // An unread structured location silently falls back to the free text and
+  // can change who is near: named, like the bridge (decision 0022).
+  if (stateReadFailed(locError)) needFactsUnreadable.push("location");
+  const locationLabel = ((loc?.city ?? loc?.location_label ?? "") as string).trim();
+  const structuredCity: string | null = locationLabel !== "" ? locationLabel : null;
 
   const { need, source } = buildNeedFromRequestRow(
     structuredCity ? { ...req, location: structuredCity } : req,
@@ -352,29 +431,21 @@ export async function runScoutingCore(
     createdAt: req.created_at,
     ownedByCaller: req.profile_id === user.id,
   };
-  // Worker-initiated interest signals on THIS demand (owner-scoped read via
-  // RLS; table absent pre-apply → empty, the view is simply unchanged).
-  // Read BEFORE the structure check: a hand raised on a need that names no
-  // trade is still a person waiting for this employer (owner decision
-  // 2026-10-22), and the unstructured state used to return before anyone
-  // looked — the worker saw "interested", the employer saw nobody.
+  // The raised hands are judged BEFORE the structure check: a hand raised on a
+  // need that names no trade is still a person waiting for this employer
+  // (owner decision 2026-10-22), and the unstructured state used to return
+  // before anyone looked — the worker saw "interested", the employer saw nobody.
   const interestByWorker: Record<string, string> = {};
-  try {
-    const { data: ints } = await asAny(supabase)
-      .from("demand_interest_signals")
-      .select("worker_id, status")
-      .eq("request_id", requestId);
-    for (const r of (ints ?? []) as { worker_id: string; status: string }[]) {
-      // WITHDRAWN IS KEPT, not dropped (owner ruling 2026-09-22). Filtering
-      // it out here turned "this person withdrew from your opportunity" into
-      // "this person never answered" — the same screen, two opposite facts.
-      // `candidateActionability` needs to SEE the withdrawal to refuse the
-      // proposal; the display map below still hides it from the interest
-      // chip, which is a presentation choice, not a loss of the fact.
-      interestByWorker[r.worker_id] = r.status;
-    }
-  } catch {
-    // owner-gated migration not applied yet → no interest signals
+  const statesUnreadable: ScoutStateRead[] = [];
+  if (stateReadFailed(intsError)) statesUnreadable.push("interest");
+  for (const r of (ints ?? []) as { worker_id: string; status: string }[]) {
+    // WITHDRAWN IS KEPT, not dropped (owner ruling 2026-09-22). Filtering
+    // it out here turned "this person withdrew from your opportunity" into
+    // "this person never answered" — the same screen, two opposite facts.
+    // `candidateActionability` needs to SEE the withdrawal to refuse the
+    // proposal; the display map below still hides it from the interest
+    // chip, which is a presentation choice, not a loss of the fact.
+    interestByWorker[r.worker_id] = r.status;
   }
 
   // The need's own stated start, from the canonical structured payload —
@@ -389,18 +460,21 @@ export async function runScoutingCore(
   // the text, no detectable profession) → honest unstructured state, plus the
   // people who raised a hand on it. Nothing is matched, scored or ranked.
   if (source === null) {
+    const raised = await readUnassessedHandRaisers(supabase, {
+      userId: user.id,
+      shortlistRead,
+      needStatus: req.status,
+      needStartsOn,
+      nowIso,
+      interestByWorker,
+      excludeFixtures: !isSyntheticFixtureLabel(employer.organizationName),
+    });
+    if (raised.shortlistUnreadable) statesUnreadable.push("shortlist");
     return {
       kind: "not-structured",
       demand,
-      handRaisers: await readUnassessedHandRaisers(supabase, {
-        userId: user.id,
-        requestId,
-        needStatus: req.status,
-        needStartsOn,
-        nowIso,
-        interestByWorker,
-        excludeFixtures: !isSyntheticFixtureLabel(employer.organizationName),
-      }),
+      handRaisers: raised.handRaisers,
+      ...(statesUnreadable.length > 0 ? { statesUnreadable } : {}),
     };
   }
 
@@ -419,7 +493,7 @@ export async function runScoutingCore(
   // pinned (they stay a fact for actionability, not a reason to retrieve).
   // The person searching is never their own candidate: their own worker row
   // reads back to them (employer-flow audit 2026-11-15).
-  const { candidates: supply, retrieval } = await buildSupplyCandidates(supabase, {
+  const { candidates: supply, retrieval: poolRetrieval } = await buildSupplyCandidates(supabase, {
     need,
     excludeFixtures: !isSyntheticFixtureLabel(employer.organizationName),
     viewerProfileId: user.id,
@@ -428,7 +502,16 @@ export async function runScoutingCore(
       .map(([workerId]) => workerId),
   });
 
-  const shortlist = await readShortlistForDemand(supabase, user.id, requestId);
+  const retrieval: SupplyRetrievalReport =
+    needFactsUnreadable.length > 0
+      ? {
+          ...poolRetrieval,
+          unreadableFacts: [...new Set([...poolRetrieval.unreadableFacts, ...needFactsUnreadable])],
+        }
+      : poolRetrieval;
+
+  if (shortlistRead === null) statesUnreadable.push("shortlist");
+  const shortlist = shortlistRead ?? new Map<string, { status: ShortlistStatus; note: string | null }>();
 
   // Facet allowlists come from the visible supply itself; the requested
   // filters are clamped to them (a probe value matching nothing is dropped)
@@ -530,24 +613,43 @@ export async function runScoutingCore(
     metadata: { candidate_count: candidates.length, surface: "scouting" },
   });
 
-  return { kind: "ok", demand, candidates, interestByWorker, facets, filters, retrieval, need };
+  // INTEREST UNKNOWN: anyone here may have withdrawn from this need, and a
+  // withdrawal outranks every employer action. Until the read answers, no
+  // contact or booking is offered to anyone (decision 0022); the list itself
+  // stays, so the employer still sees who fits.
+  const interestUnknown = statesUnreadable.includes("interest");
+  return {
+    kind: "ok",
+    demand,
+    candidates: interestUnknown ? candidates.map((c) => ({ ...c, canContact: false })) : candidates,
+    interestByWorker,
+    facets,
+    filters,
+    retrieval,
+    need,
+    ...(statesUnreadable.length > 0 ? { statesUnreadable } : {}),
+  };
 }
+
+type ShortlistRead = Map<string, { status: ShortlistStatus; note: string | null }> | null;
 
 /** Existing shortlist statuses + internal notes for this demand
  *  (owner-scoped; the note column existed since 20260612220000 and is now
- *  actually read — extension B). One read for both scouting paths. */
+ *  actually read — extension B). One read for both scouting paths. Null:
+ *  the read did not answer — never "nobody is shortlisted" (decision 0022). */
 async function readShortlistForDemand(
   supabase: SupabaseClient,
   userId: string,
   requestId: string,
-): Promise<Map<string, { status: ShortlistStatus; note: string | null }>> {
+): Promise<ShortlistRead> {
   const shortlist = new Map<string, { status: ShortlistStatus; note: string | null }>();
   try {
-    const { data: sl } = await asAny(supabase)
+    const { data: sl, error } = await asAny(supabase)
       .from("demand_shortlist")
       .select("worker_id, status, note")
       .eq("owner_id", userId)
       .eq("request_id", requestId);
+    if (stateReadFailed(error)) return null;
     for (const r of (sl ?? []) as {
       worker_id: string;
       status: ShortlistStatus;
@@ -556,7 +658,7 @@ async function readShortlistForDemand(
       shortlist.set(r.worker_id, { status: r.status, note: r.note ?? null });
     }
   } catch {
-    // table absent (pre-apply) → no shortlist statuses yet
+    return null;
   }
   return shortlist;
 }
@@ -585,18 +687,19 @@ async function readUnassessedHandRaisers(
   supabase: SupabaseClient,
   input: {
     readonly userId: string;
-    readonly requestId: string;
+    /** This demand's shortlist, read beside the need (null = unreadable). */
+    readonly shortlistRead: ShortlistRead;
     readonly needStatus: string | null;
     readonly needStartsOn: string | null;
     readonly nowIso: string;
     readonly interestByWorker: Readonly<Record<string, string>>;
     readonly excludeFixtures: boolean;
   },
-): Promise<UnassessedHandRaiser[]> {
+): Promise<{ handRaisers: UnassessedHandRaiser[]; shortlistUnreadable: boolean }> {
   const raised = Object.entries(input.interestByWorker)
     .filter(([, status]) => status !== "withdrawn")
     .map(([workerId]) => workerId);
-  if (raised.length === 0) return [];
+  if (raised.length === 0) return { handRaisers: [], shortlistUnreadable: false };
 
   // EVERY hand-raiser, in pool-sized batches: one call takes at most
   // SUPPLY_POOL_BUDGET ids and drops the rest, so a need with more hands than
@@ -606,21 +709,20 @@ async function readUnassessedHandRaisers(
   for (let i = 0; i < raised.length; i += SUPPLY_POOL_BUDGET) {
     batches.push(raised.slice(i, i + SUPPLY_POOL_BUDGET));
   }
-  const [pools, shortlist] = await Promise.all([
-    Promise.all(
-      batches.map((workerIds) =>
-        buildSupplyCandidates(supabase, {
-          workerIds,
-          excludeFixtures: input.excludeFixtures,
-          viewerProfileId: input.userId,
-        }),
-      ),
+  const shortlistRead = input.shortlistRead;
+  const pools = await Promise.all(
+    batches.map((workerIds) =>
+      buildSupplyCandidates(supabase, {
+        workerIds,
+        excludeFixtures: input.excludeFixtures,
+        viewerProfileId: input.userId,
+      }),
     ),
-    readShortlistForDemand(supabase, input.userId, input.requestId),
-  ]);
+  );
   const visible = pools.flatMap((p) => p.candidates);
+  const shortlist = shortlistRead ?? new Map<string, { status: ShortlistStatus; note: string | null }>();
 
-  return visible
+  const handRaisers = visible
     .flatMap((c) => {
       // Only the ids asked for come back; a row without its own hand is not
       // a hand-raiser, so it is not shown here under any label.
@@ -658,6 +760,7 @@ async function readUnassessedHandRaisers(
       }),
     )
     .sort((a, b) => a.workerId.localeCompare(b.workerId));
+  return { handRaisers, shortlistUnreadable: shortlistRead === null };
 }
 
 export type ShortlistWriteResult =
@@ -748,12 +851,14 @@ export async function setShortlistCore(
   // The need: own row OR a row of the acting organization (SELECT policy:
   // creator or has_org_demand_access). A clean not-owner signal, never a
   // silent FK error.
-  const { data: req } = await asAny(supabase)
+  const { data: req, error: reqError } = await asAny(supabase)
     .from("customer_requests")
     .select("id, status, profile_id")
     .eq("id", input.requestId)
     .or(demandsOfWorkspaceFilter(user.id, employer.organizationId))
     .maybeSingle();
+  // A read that did not answer is not "not yours" (decision 0022).
+  if (reqError) return { kind: "error", message: "need_read_failed" };
   if (!req) return { kind: "not-owner" };
   // A colleague's need: role/capability, not membership, decides.
   if (req.profile_id !== user.id && !hasOrganizationCapability(employer.role, "manage-demand")) {
@@ -770,13 +875,16 @@ export async function setShortlistCore(
   // note-less write and to satisfy the not_fit reason rule honestly.
   let existingNote: string | null = null;
   try {
-    const { data: existing } = await asAny(supabase)
+    const { data: existing, error: noteError } = await asAny(supabase)
       .from("demand_shortlist")
       .select("note")
       .eq("owner_id", user.id)
       .eq("request_id", input.requestId)
       .eq("worker_id", input.workerId)
       .maybeSingle();
+    // Unread, the stored reason is unknown: refused as an error rather than
+    // judged "no reason given" (decision 0022).
+    if (stateReadFailed(noteError)) return { kind: "error", message: "note_read_failed" };
     existingNote = (existing?.note as string | null) ?? null;
   } catch {
     // table absent → the upsert below returns needs-migration

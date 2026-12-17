@@ -1244,6 +1244,19 @@ export function normalizeClaimLabel(label: string): string {
   return label.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+/** The longest label `profile_skill_claims` stores. */
+export const MAX_CLAIM_LABEL_LEN = 80;
+
+/**
+ * The label `saveProfileSkillClaims` actually persists: trimmed, internal
+ * whitespace collapsed, capped at {@link MAX_CLAIM_LABEL_LEN}. The ONE rule:
+ * the writer applies it, and any check whether a label is already saved
+ * applies it too, so a long label is recognised once stored.
+ */
+export function cleanClaimLabel(input: string): string {
+  return input.trim().replace(/\s+/g, " ").slice(0, MAX_CLAIM_LABEL_LEN);
+}
+
 /** Semantic-dedup metadata per canonical claim label (universal journal
  *  pipeline v2). Built once from the DICTIONARY rows that declare any. */
 const CLAIM_ROW_META: ReadonlyMap<string, JournalClaimRowMeta> = (() => {

@@ -3,6 +3,7 @@ import "server-only";
 import { getProjectGallery } from "@/lib/journal/project-gallery";
 import { getOwnAvatar } from "@/lib/profile/avatar";
 import { createClient } from "@/lib/supabase/server";
+import { readWorkerCoreRow } from "@/lib/data/worker-core";
 
 import type { AthleteSeasonPhoto } from "./athlete-profile";
 
@@ -30,13 +31,12 @@ async function readOwnWorker(
 ): Promise<{ workerId: string | null; countryCode: string | null }> {
   if (!profileId) return { workerId: null, countryCode: null };
   try {
+    // The ONE request-cached `workers` row (lib/data/worker-core); any failure
+    // or absence is an absent fact, as before.
     const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("workers")
-      .select("id, current_location_country")
-      .eq("profile_id", profileId)
-      .maybeSingle();
-    if (error || !data) return { workerId: null, countryCode: null };
+    const read = await readWorkerCoreRow({ supabase, userId: profileId });
+    const data = read.ok ? read.value : null;
+    if (!data) return { workerId: null, countryCode: null };
     return { workerId: data.id, countryCode: data.current_location_country ?? null };
   } catch {
     return { workerId: null, countryCode: null };

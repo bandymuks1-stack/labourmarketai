@@ -59,6 +59,11 @@ export async function loadProjectReadinessForChat(input: {
     if (!ops) return { kind: "not-found", projects: live.slice(0, READINESS_CHAT_ASK_LIMIT) };
     // The people's answers in the instruction threads (the instruction channel's own read; empty on failure).
     const replies = await listProjectInstructionReplies(projectId).catch(() => new Map<string, InstructionReply>());
+    // A person whose skills or journal could not be read is neither ready nor
+    // missing anything (decision 0022): the chat would call them "not ready"
+    // with no gap to name. The reads are one batch for the whole crew, so the
+    // answer is "could not be read", the chat's existing unavailable line.
+    if (ops.workers.some((w) => w.readinessUnknown)) return { kind: "error" };
     const workers: ReadinessChatWorker[] = ops.workers.map((w) => {
       const ratio = deriveReadinessRatio(w.readinessItems);
       return {

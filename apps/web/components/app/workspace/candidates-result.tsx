@@ -9,6 +9,7 @@ import {
   prepareConfirmationAction,
 } from "@/lib/conversation/dispatch";
 import { useAuthOptional } from "@/lib/auth/context";
+import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import {
   loadEmployerCandidatesForChat,
   loadEmployerDemandsForChat,
@@ -340,6 +341,11 @@ function CandidateList({
         {/* NOT "no candidates": there is nothing to match against yet. */}
         <p className="text-basis text-text-secondary">{t("candidatesNotStructured")}</p>
         <DemandActions demand={view.demand} locale={locale} onDone={reload} />
+        {view.statesUnreadable && (
+          <p className="text-meta text-state-amber" data-testid="candidates-hand-raisers-states-unreadable">
+            {t("candidatesStatesUnreadable")}
+          </p>
+        )}
         {/* Owner decision 2026-10-22: people who raised a hand on this need
             are shown NOW — labelled, never matched. The note says the match
             was not assessed; each row repeats it where a match line would be. */}
@@ -395,6 +401,11 @@ function CandidateList({
           {t("candidatesRetrievalCapped")}
         </p>
       )}
+      {view.statesUnreadable && (
+        <p className="text-meta text-state-amber" data-testid="candidates-states-unreadable">
+          {t("candidatesStatesUnreadable")}
+        </p>
+      )}
 
       {view.candidates.length === 0 ? (
         <p className="text-basis text-text-secondary" data-testid="candidates-empty">
@@ -409,6 +420,7 @@ function CandidateList({
                 requestId={view.demand.requestId}
                 locale={locale}
                 onDone={reload}
+                contactPaused={view.interestUnknown}
               />
             </li>
           ))}
@@ -533,6 +545,7 @@ function CandidateCard({
   requestId,
   locale,
   onDone,
+  contactPaused = false,
 }: {
   /** A ranked candidate, or a hand-raiser on a need that names no trade —
    *  the latter carries NO match fields and says so instead. */
@@ -540,6 +553,8 @@ function CandidateCard({
   requestId: string;
   locale: string;
   onDone: () => void;
+  /** Raised hands could not be read: contact is withheld for that reason. */
+  contactPaused?: boolean;
 }) {
   const t = useTranslations("conversation.results");
   const tStage = useTranslations("candidatePipeline.stage");
@@ -666,7 +681,7 @@ function CandidateCard({
 
           {!candidate.canContact && (
             <p className="text-meta text-text-muted" data-testid="candidate-cannot-contact">
-              {t("candidateCannotContact")}
+              {contactPaused ? t("candidateContactPaused") : t("candidateCannotContact")}
             </p>
           )}
 
@@ -836,12 +851,16 @@ function ActionButton({
   const t = useTranslations("conversation.results");
   const tUi = useTranslations("conversation.forms.ui");
   const tChat = useTranslations("conversation.chat");
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   // The organization these rows were read for — sent with the write so a
   // switch made elsewhere meanwhile is refused (`stale_context`) instead of
   // acting in an organization other than the one on screen.
   const expectedWorkspaceId = useAuthOptional()?.activeWorkspaceId ?? undefined;
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // The plan does not include this action (`plan_limit`): the refusal links
+  // the plan of the organization on screen, like the standalone booking form.
+  const [planLink, setPlanLink] = useState(false);
   const [done, setDone] = useState(false);
 
   // The registry's confirmation tier decides this, not the caller's opinion:
@@ -853,6 +872,7 @@ function ActionButton({
 
   const run = useCallback(() => {
     setError(null);
+    setPlanLink(false);
     start(async () => {
       let confirmationToken: string | undefined;
       if (needsToken) {
@@ -883,8 +903,18 @@ function ActionButton({
         onDone();
         return;
       }
+      // Reopening a closed need over the free plan's active-position limit is
+      // the same refusal the chat form names (inline-action-form): the limit
+      // message and the plan link; the paid ceiling names the individual plan.
+      setPlanLink(res.code === "plan_limit" || res.code === "over_open_need_limit_upgrade");
       setError(
-        res.code === "stale_context"
+        res.code === "plan_limit"
+          ? t("actionPlanLimit")
+          : res.code === "over_open_need_limit_upgrade"
+          ? tUi("errorOpenNeedLimitUpgrade")
+          : res.code === "over_open_need_limit_individual"
+          ? tUi("errorOpenNeedLimitIndividual")
+          : res.code === "stale_context"
           ? tChat("staleContext")
           : res.code === "invalid"
             ? tUi("errorInvalid")
@@ -898,10 +928,14 @@ function ActionButton({
                     ? t("actionReasonRequired")
                     : res.code === "not_authorized"
                       ? t("actionNotAuthorized")
-                      : tUi("errorGeneric"),
+                      : res.code === "worker_withdrew"
+                        ? tRecheck("withdrew")
+                        : res.code === "interest_unreadable"
+                          ? tRecheck("interestUnread")
+                          : tUi("errorGeneric"),
       );
     });
-  }, [actionId, input, locale, needsToken, onDone, t, tUi, tChat, expectedWorkspaceId]);
+  }, [actionId, input, locale, needsToken, onDone, t, tUi, tChat, tRecheck, expectedWorkspaceId]);
 
   return (
     <span className="flex flex-col gap-1">
@@ -921,6 +955,7 @@ function ActionButton({
           data-testid={`${testId}-error`}
         >
           {error}
+          {planLink ? <PlanLimitLink workspaceId={expectedWorkspaceId} testId={`${testId}-plan-link`} /> : null}
         </span>
       )}
     </span>

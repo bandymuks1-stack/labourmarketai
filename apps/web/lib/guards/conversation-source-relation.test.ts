@@ -196,6 +196,7 @@ describe("§8-2 exact stamping — each caller passes its own type, no other", (
         src.indexOf('!== "allowed"'),
         src.indexOf('status !== "accepted"'),
         src.indexOf('interestStatus === "withdrawn"'),
+        src.indexOf("isInterestWithdrawn(signal.status)"),
       );
       const stamp = src.indexOf(`type: "${type}"`);
       expect(gate, `${rel} gate`).toBeGreaterThan(-1);

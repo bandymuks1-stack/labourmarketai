@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { maybeDispatchNotificationEmail } from "./email-dispatch";
+import * as notificationEmail from "@/lib/email/notification-email";
 import type { NotificationPreferenceRow } from "./notification-preferences";
 
 /**
@@ -105,6 +106,19 @@ describe("maybeDispatchNotificationEmail", () => {
     const { client } = fakeAdmin({ email: null });
     const outcome = await maybeDispatchNotificationEmail(client, INPUT, OPT_IN);
     expect(outcome).toEqual({ kind: "no_recipient_email" });
+  });
+
+  it("passes the persisted task ID to the email renderer", async () => {
+    vi.stubEnv("INVITE_EMAIL_PROVIDER", "log");
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const render = vi.spyOn(notificationEmail, "renderNotificationEmail");
+    const { client } = fakeAdmin({ email: "person@example.com" });
+    const entityId = "f02b8d6b-4f8f-494b-99c3-284af789de6c";
+    const outcome = await maybeDispatchNotificationEmail(client, {
+      recipientProfileId: RECIPIENT, eventType: "work_task_assigned", entityType: "work_task", entityId,
+    }, [{ notificationType: "work_task_assigned", channel: "email", enabled: true }]);
+    expect(outcome).toEqual({ kind: "logged" });
+    expect(render).toHaveBeenCalledWith(expect.objectContaining({ entityType: "work_task", entityId }));
   });
 
   it("an unreadable profiles row is the same tagged skip, never a guessed address", async () => {

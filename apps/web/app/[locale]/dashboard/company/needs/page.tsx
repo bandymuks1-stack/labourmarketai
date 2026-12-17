@@ -1,17 +1,21 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { UserSearch } from "lucide-react";
+import { Handshake, UserSearch } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
   getActiveOrganizationContext,
   governedActiveOrganizationId,
 } from "@/lib/company/active-organization";
-import { actsAsAgency, resolveNeedsAudience } from "@/lib/company/agency-capability";
+import { actsAsAgency, resolveNeedsSides } from "@/lib/company/agency-capability";
+import { needsPageDoors } from "@/lib/company/needs-page-doors";
+import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
-import { listOwnCustomerRequests } from "@/lib/buyer/customer-requests";
+import { EMPLOYER_DEMAND_KINDS, listOwnCustomerRequests } from "@/lib/buyer/customer-requests";
 import { listClaimablePublicIntakesState } from "@/lib/company/claim-public-intake";
 import { VerifyEmailPrompt } from "@/components/app/verify-email-prompt";
 import { listPendingInterestCountsForCompany } from "@/lib/opportunities/interest";
@@ -21,6 +25,7 @@ import { DemandRequestButton } from "@/components/app/demand-request-button";
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { DemandRequestsReadback } from "@/components/app/demand-requests-readback";
+import { loadNeedProgress } from "@/lib/demand/need-progress-read";
 import { ClaimPublicIntakeCard } from "@/components/app/claim-public-intake-card";
 import { PublicDemandSection } from "@/components/app/public-demand-section";
 import { CompanyScoutingBridge } from "@/components/app/company-scouting-bridge";
@@ -32,9 +37,6 @@ import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/needs", "organizationDoors.pages.needs.title");
 
 
-// W3 rows 7/8/25: the employer demand kinds the owner readback is scoped to —
-// a dual-role user's buyer service requests stay in the buyer room.
-const EMPLOYER_DEMAND_KINDS = ["company_request", "agency_offer"] as const;
 
 /**
  * POREIKIAI — the organization's demand door (owner IA correction
@@ -66,16 +68,34 @@ export default async function CompanyNeedsPage({
       ? repeatRaw
       : null;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/needs", sp, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const tNeeds = await getTranslations("organizationDoors.pages.needs");
   const tNeedsAgency = await getTranslations("organizationDoors.pages.needsAgency");
+  const tSides = await getTranslations("organizationDoors.pages.needsSides");
   const tWow = await getTranslations("auth.dashboard.wow");
   const tFlow = await getTranslations("auth.dashboard.wow.flow");
   const tReadback = await getTranslations("demandReadback");
   const tClaim = await getTranslations("companyClaimIntake");
 
   const employerCtx = await resolveEmployerCompanyContext();
+  // The org context needs the company row only to CONFIRM which organization
+  // it mirrors, so it starts alongside the company read, as on the company
+  // home (request-cached: the await below reuses this promise). A failure
+  // still throws where it is awaited; until then it is not unhandled.
+  const earlyOrgContext = getActiveOrganizationContext();
+  void earlyOrgContext.catch(() => undefined);
   // READ access (any governance role the resolver accepted).
   const companyProfile =
     employerCtx.kind === "ok" ? await getAccessibleCompanyById(employerCtx.companyId) : null;
@@ -94,7 +114,18 @@ export default async function CompanyNeedsPage({
       </div>
     );
   }
-  const orgContext = await getActiveOrganizationContext();
+  // The page's own reads depend on nothing the capability answer decides, so
+  // they start now and run alongside the capability read (one round trip
+  // less). Same reads, same arguments, read only for a real company row.
+  const pageReads = Promise.all([
+    listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS),
+    listClaimablePublicIntakesState(),
+    listPendingInterestCountsForCompany(),
+    readDemandReadbackLabels(),
+    readOpenNeedsUsage(),
+  ]);
+  void pageReads.catch(() => undefined);
+  const orgContext = await earlyOrgContext;
   const capabilityOrgId =
     orgContext.organizations.find((o) => o.legacyCompanyId === companyRow.id)?.id ??
     // Only a GOVERNED active organization — never an employee-only one.
@@ -103,13 +134,26 @@ export default async function CompanyNeedsPage({
     ? await readOrganizationCapabilities(capabilityOrgId)
     : [];
   // ORG-2: agency is a capability (type OR declared workforce role), not the
-  // company type alone. An organization that is BOTH agency and client chooses
-  // its audience; the choice only selects an already-allowed demand kind.
-  const { audience, canChoose } = resolveNeedsAudience({
+  // company type alone. OI-195: an organization that is BOTH agency and client
+  // sees BOTH sides with both doors (never an either/or switch); `?audience=`
+  // only picks which intake opens. It selects an already-allowed demand kind.
+  const { sides, primary: audience } = resolveNeedsSides({
     companyType: companyRow.companyType,
     capabilities: declaredCapabilities,
     requested: sp?.audience,
   });
+  // The open-needs board door: the same authority "What we offer" checks
+  // before it renders its form (the database re-checks on every offer).
+  const canOfferOnBoard =
+    employerCtx.kind === "ok" &&
+    projectOrganizationAuthority({
+      role: employerCtx.role,
+      isCreator: employerCtx.isCreator,
+      invitationDelegate: employerCtx.invitationDelegate,
+    }).canManageInvitations;
+  const doors = needsPageDoors({ sides, primary: audience, canOfferOnBoard });
+  const sideDoors = doors.filter((d) => d.key !== "board");
+  const boardDoor = doors.find((d) => d.key === "board") ?? null;
   const isStaffingAgency = audience === "offer";
   const actsAgency = actsAsAgency(companyRow.companyType, declaredCapabilities);
   // SEP-4: an agency's page is about what it OFFERS; the wizard below runs
@@ -117,13 +161,15 @@ export default async function CompanyNeedsPage({
   const t = isStaffingAgency ? tNeedsAgency : tNeeds;
 
   const [demandReadback, claimableState, rPendingInterest, readbackLabels, openNeedsUsage] =
-    await Promise.all([
-      listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS),
-      listClaimablePublicIntakesState(),
-      listPendingInterestCountsForCompany(),
-      readDemandReadbackLabels(),
-      readOpenNeedsUsage(),
-    ]);
+    await pageReads;
+  // WHERE EACH NEED STANDS: the caller's own shortlist and booking facts on
+  // these needs, the same rows the need's scouting page reads.
+  const needProgress =
+    demandReadback.kind === "ok"
+      ? await loadNeedProgress(
+          demandReadback.rows.filter((r) => r.direction === "demand").map((r) => r.id),
+        )
+      : undefined;
 
   // An unverified address reads NOTHING from the intake queue (the service role is
   // never reached); the page offers the progressive proof instead — and says
@@ -145,6 +191,16 @@ export default async function CompanyNeedsPage({
   // Intent follows the company's own type: a staffing agency supplies
   // candidates (partner), any other company hires (hire_workers).
   const demandIntent = isStaffingAgency ? ("partner" as const) : ("hire_workers" as const);
+  // E-4 (UX gaps 2026-11-18): "Fill from my last request" only when there is
+  // one. Derived from the readback this page already reads (the caller's own
+  // rows of this direction, any status, drafts included); unknown (a failed
+  // read) keeps the button, as before.
+  const hasOwnPreviousRequest =
+    demandReadback.kind === "ok"
+      ? demandReadback.rows.some(
+          (r) => r.ownedByCaller && r.direction === (demandIntent === "partner" ? "supply" : "demand"),
+        )
+      : null;
   const demandPilotKey = demandIntent === "hire_workers" ? "hire" : "partner";
 
   return (
@@ -156,7 +212,7 @@ export default async function CompanyNeedsPage({
 
       {/* THE NEXT STEP FIRST: matching lives one door further. */}
       <Link
-        href="/dashboard/company/scouting"
+        href={keepWorkspaceParam("/dashboard/company/scouting", currentOrg)}
         data-testid="company-needs-matching-door"
         className="flex items-center gap-3 rounded-card border border-ink-600 bg-ink-800/40 px-4 py-3 transition-colors hover:border-brand-blue"
       >
@@ -166,6 +222,24 @@ export default async function CompanyNeedsPage({
           <span className="text-xs text-text-secondary">{tNeeds("matchingNote")}</span>
         </span>
       </Link>
+
+      {/* OI-195: the SUPPLY side's door — other organizations' open needs
+          (workers or a subcontractor) this organization may offer itself on.
+          No agency role is required; the client stays unnamed until it
+          accepts. */}
+      {boardDoor ? (
+        <Link
+          href={keepWorkspaceParam(boardDoor.href, currentOrg) as "/dashboard"}
+          data-testid="company-needs-open-needs-door"
+          className="flex items-center gap-3 rounded-card border border-ink-600 bg-ink-800/40 px-4 py-3 transition-colors hover:border-brand-blue"
+        >
+          <Handshake className="h-5 w-5 shrink-0 text-brand-cyan" aria-hidden />
+          <span className="flex min-w-0 flex-col">
+            <span className="font-semibold text-text-primary">{tSides("boardDoor")} →</span>
+            <span className="text-xs text-text-secondary">{tSides("boardNote")}</span>
+          </span>
+        </Link>
+      ) : null}
 
       {/* The CANONICAL demand intake. #demand-intake is the stable anchor
           every demand door in the product targets. Position pinned by
@@ -192,36 +266,33 @@ export default async function CompanyNeedsPage({
               {tWow(`demand.${demandPilotKey}.body`)}
             </p>
           </div>
-          {canChoose ? (
-            <div
-              className="flex flex-wrap gap-2"
-              role="group"
-              data-testid="company-needs-audience-choice"
-            >
-              <Link
-                href="/dashboard/company/needs?audience=need#demand-intake"
-                aria-current={!isStaffingAgency ? "true" : undefined}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  !isStaffingAgency
-                    ? "border-brand-cyan/60 bg-brand-cyan/10 text-text-primary"
-                    : "border-border text-text-secondary"
-                }`}
-                data-testid="company-needs-audience-need"
-              >
-                {tWow("demand.hire.title")}
-              </Link>
-              <Link
-                href="/dashboard/company/needs?audience=offer#demand-intake"
-                aria-current={isStaffingAgency ? "true" : undefined}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  isStaffingAgency
-                    ? "border-brand-cyan/60 bg-brand-cyan/10 text-text-primary"
-                    : "border-border text-text-secondary"
-                }`}
-                data-testid="company-needs-audience-offer"
-              >
-                {tWow("demand.partner.title")}
-              </Link>
+          {/* OI-195: BOTH sides, side by side, for an organization that has
+              both — publish a need AND offer capacity. Each door keeps the
+              `?audience=` deep link; the intake below is the active one. */}
+          {sideDoors.length > 0 ? (
+            <div className="flex flex-col gap-2" data-testid="company-needs-sides">
+              <span className="text-meta font-medium text-text-secondary">{tSides("heading")}</span>
+              <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={tSides("heading")}>
+                {sideDoors.map((door) => (
+                  <Link
+                    key={door.key}
+                    href={keepWorkspaceParam(door.href, currentOrg) as "/dashboard"}
+                    aria-current={door.active ? "true" : undefined}
+                    data-testid={`company-needs-audience-${door.key}`}
+                    data-active={door.active ? "true" : "false"}
+                    className={`flex min-h-11 flex-col gap-0.5 rounded-card border px-4 py-3 transition-colors hover:border-brand-blue ${
+                      door.active ? "border-brand-blue bg-brand-blue/5" : "border-ink-600 bg-ink-800/40"
+                    }`}
+                  >
+                    <span className="font-semibold text-text-primary">
+                      {door.key === "need" ? tSides("needDoor") : tSides("offerDoor")}
+                    </span>
+                    <span className="text-xs text-text-secondary">
+                      {door.key === "need" ? tSides("needNote") : tSides("offerNote")}
+                    </span>
+                  </Link>
+                ))}
+              </div>
             </div>
           ) : null}
           {/* The intake rendered (activation audit 2026-10-26 §2): the step
@@ -242,6 +313,7 @@ export default async function CompanyNeedsPage({
             intent={demandIntent}
             stepTitles={[tFlow("company.c1"), tFlow("company.c2"), tFlow("company.c3")]}
             repeatRequestId={repeatRequestId}
+            hasOwnPreviousRequest={hasOwnPreviousRequest}
             usage={openNeedsUsage}
             organizationId={employerCtx.kind === "ok" ? employerCtx.organizationId : null}
           />
@@ -291,13 +363,15 @@ export default async function CompanyNeedsPage({
         locale={locale}
         pendingInterest={pendingInterest}
         companyVerificationStatus={companyRow.verificationStatus}
+        progress={needProgress}
+        workspaceOrg={currentOrg}
       />
 
       {/* Canonical-journey P3 — claim bridge: the caller's own PUBLIC
           /company-need submissions continue here as a real draft demand. */}
       {claimableState.status === "email_unverified" ? (
         <div id="company-claims-verify" className="scroll-mt-20">
-          <VerifyEmailPrompt locale={locale} next="/dashboard/company/needs" variant="intake" />
+          <VerifyEmailPrompt locale={locale} next={keepWorkspaceParam("/dashboard/company/needs", currentOrg)} variant="intake" />
         </div>
       ) : null}
       {claimableIntakes.length > 0 ? (

@@ -1138,6 +1138,53 @@ html[data-consent-decided] [data-testid="analytics-consent-banner"] {
     :is(button, [role="button"], a[href], label):is(.min-h-16) {
     min-height: 4rem;
   }
+  /* The same floor clamps WIDTH too: a declared `min-w-11` (44 px) rendered at
+     40 px on phones (UX gap W-6, licence toggles, isolated walk 2026-11-19).
+     Restored the same way, equally specific and later. */
+  :is([data-chrome], [data-mobile-sheet])
+    :is(button, [role="button"], a[href], label):is(.min-w-11, .min-w-\[2\.75rem\]) {
+    min-width: 2.75rem;
+  }
+}
+
+/* Function directories keep every label visible, including when it wraps. */
+@media (max-width: 639px) {
+  .lm-action-directory > ul {
+    grid-auto-rows: auto;
+    gap: 0.375rem;
+  }
+  .lm-action-directory li { min-width: 0; }
+  .lm-action-directory a.lm-card3d[data-size] {
+    min-height: 44px;
+    gap: 0.375rem;
+    padding: 0.375rem 0.5rem;
+  }
+  .lm-action-directory a > span[aria-hidden="true"],
+  .lm-queue-directory a[data-rail-card] > span[aria-hidden="true"] {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .lm-action-directory a > span[aria-hidden="true"] > svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  .lm-action-directory .text-balance {
+    text-wrap: wrap;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+  .lm-queue-directory [data-rail-part="track"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+  .lm-queue-directory [data-rail-part="track"] a[data-rail-card] {
+    min-height: 44px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.375rem;
+  }
 }
 
 /* ── living worker hero (landing) ─────────────────────────────────────────

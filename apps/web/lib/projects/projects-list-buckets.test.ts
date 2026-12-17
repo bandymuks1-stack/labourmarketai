@@ -4,6 +4,12 @@ vi.mock("server-only", () => ({}));
 
 type Row = { id: string; title: string; status: string | null; created_at: string; record_state?: "duplicate" };
 let rows: Row[] = [];
+/** When true, the WORKING (non-completed) bucket read fails. */
+let failWorking = false;
+/** When true, the FINISHED bucket read fails. */
+let failFinished = false;
+/** When set, getUser fails with this error name (and no user). */
+let authErrorName: string | null = null;
 
 /** Minimal PostgREST-like builder over `rows` for the filters the list uses. */
 function builder() {
@@ -15,6 +21,8 @@ function builder() {
   let noDuplicates = false;
   const q: Record<string, unknown> = {};
   const result = () => {
+    if (failWorking && completed === false && !head) return { data: null, error: { code: "XX000" } };
+    if (failFinished && completed === true && !head) return { data: null, error: { code: "XX000" } };
     let r = none ? [] : rows.filter((x) =>
       completed === null ? true : completed ? x.status === "completed" : x.status !== "completed",
     );
@@ -69,7 +77,12 @@ function builder() {
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
+    auth: {
+      getUser: async () =>
+        authErrorName
+          ? { data: { user: null }, error: { name: authErrorName } }
+          : { data: { user: { id: "u1" } }, error: null },
+    },
     from: () => builder(),
   }),
 }));
@@ -82,6 +95,7 @@ import {
   MANAGED_PROJECTS_BUCKET_LIMIT,
   countManagedProjects,
   listManagedProjects,
+  listManagedProjectsResult,
 } from "./projects";
 
 function seed(completedN: number, activeN: number) {
@@ -139,5 +153,51 @@ describe("listManagedProjects active/finished buckets", () => {
   it("reports real, uncapped counts per bucket", async () => {
     seed(180, 10);
     expect(await countManagedProjects()).toEqual({ active: 10, archived: 180 });
+  });
+});
+
+describe("listManagedProjectsResult keeps a failed read apart from an empty list (Codex P2 on #3254)", () => {
+  beforeEach(() => {
+    seed(0, 3);
+    failWorking = false;
+    failFinished = false;
+    authErrorName = null;
+  });
+
+  it("a readable list is ok with its rows", async () => {
+    const r = await listManagedProjectsResult();
+    expect(r.status).toBe("ok");
+    expect(r.status === "ok" && r.rows.map((p) => p.id).sort()).toEqual(["a0", "a1", "a2"]);
+  });
+
+  it("no projects at all is ok with no rows — a real empty list", async () => {
+    seed(0, 0);
+    expect(await listManagedProjectsResult()).toEqual({ status: "ok", rows: [], finishedRead: true });
+  });
+
+  it("a failed working-list read is unavailable, never an empty ok", async () => {
+    failWorking = true;
+    expect(await listManagedProjectsResult()).toEqual({ status: "unavailable" });
+  });
+
+  it("listManagedProjects keeps its page contract: unreadable shows nothing", async () => {
+    failWorking = true;
+    expect(await listManagedProjects()).toEqual([]);
+  });
+
+  it("a failed FINISHED read keeps the working rows and says the finished list was not read", async () => {
+    seed(2, 1);
+    failFinished = true;
+    const r = await listManagedProjectsResult();
+    expect(r.status === "ok" && r.rows.map((p) => p.id)).toEqual(["a0"]);
+    expect(r.status === "ok" && r.finishedRead).toBe(false);
+  });
+
+  it("an auth failure is unavailable; a signed-out caller is ok with no rows", async () => {
+    authErrorName = "AuthApiError";
+    expect(await listManagedProjectsResult()).toEqual({ status: "unavailable" });
+    expect(await listManagedProjects()).toEqual([]);
+    authErrorName = "AuthSessionMissingError";
+    expect(await listManagedProjectsResult()).toEqual({ status: "ok", rows: [], finishedRead: true });
   });
 });

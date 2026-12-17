@@ -7,10 +7,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { MessageSquare } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { handOffTeamOfferAction, respondToTeamOfferAction } from "@/lib/company/team-offer-actions";
+import { handOffTeamOfferAction, loadOfferTermsAction, respondToTeamOfferAction } from "@/lib/company/team-offer-actions";
 import { openTeamOfferConversationAction } from "@/lib/company/team-offer-conversation";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
+import { AssignedProjectLink } from "@/components/app/assigned-project-link";
+import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
+import { OfferCandidatesPanel } from "@/components/app/offer-candidates-panel";
+import { acceptStep } from "@/lib/market/team-offer-model";
 import type { OfferMatchView, ReceivedTeamOffer, TeamOfferRefusal } from "@/lib/market/team-offer-model";
 
 /**
@@ -30,11 +34,16 @@ import type { OfferMatchView, ReceivedTeamOffer, TeamOfferRefusal } from "@/lib/
  */
 export function TeamOffersReceived({
   requestId,
+  demandTitle,
   offers,
   projects,
   needOpen,
+  needTitle = null,
 }: {
   requestId: string;
+  demandTitle?: string;
+  /** The need's title, prefilled as the new project's name. */
+  needTitle?: string | null;
   offers: readonly { offer: ReceivedTeamOffer; match: OfferMatchView | null }[];
   projects: readonly { id: string; title: string | null }[];
   needOpen: boolean;
@@ -42,6 +51,7 @@ export function TeamOffersReceived({
   const t = useTranslations("teamDemandOffer");
   const locale = useLocale();
   const tSkill = useTranslations("skillNames");
+  const tCriterion = useTranslations("opportunities.discovery.criterion");
   const router = useRouter();
   const uid = useId();
   const [pending, startTransition] = useTransition();
@@ -49,12 +59,46 @@ export function TeamOffersReceived({
   const [msg, setMsg] = useState<Record<string, { ok: boolean; text: string }>>({});
 
   const skillLabel = (slug: string) => (tSkill.has(slug) ? tSkill(slug) : slug);
+  // A criterion or missing-data code is never printed raw: a code without a
+  // label is left out of the sentence rather than shown to the company.
+  const criterionLabels = (codes: readonly string[]) =>
+    codes.filter((c) => tCriterion.has(c)).map((c) => tCriterion(c));
+  const missingLabels = (missing: readonly string[], missingData: readonly string[]) => [
+    ...criterionLabels(missing),
+    ...missingData.filter((c) => t.has(`received.missingData.${c}`)).map((c) => t(`received.missingData.${c}`)),
+  ];
   const refusalText = (s: TeamOfferRefusal) => t(`refusal.${s}`);
   const note = (offerId: string, ok: boolean, text: string) => setMsg((m) => ({ ...m, [offerId]: { ok, text } }));
 
+  // The other side's terms version each offer has ON SCREEN, and the signal
+  // that unfolds its terms box.
+  const [shownVersion, setShownVersion] = useState<Record<string, number | null>>({});
+  const [openTerms, setOpenTerms] = useState<Record<string, number>>({});
+  const showTerms = (offerId: string) => setOpenTerms((o) => ({ ...o, [offerId]: (o[offerId] ?? 0) + 1 }));
+
   function respond(offerId: string, decision: "accept" | "decline") {
     startTransition(async () => {
-      const r = await respondToTeamOfferAction({ offerId, decision });
+      let expectedVersion: number | null = null;
+      if (decision === "accept") {
+        // Agreeing is agreeing to the terms the person can SEE: terms not yet
+        // opened (or newer than those on screen) are shown first.
+        const terms = await loadOfferTermsAction({ offerId });
+        if (terms.status === "ok") {
+          const step = acceptStep(terms.versions, shownVersion[offerId]);
+          if (step.kind !== "send") {
+            showTerms(offerId);
+            note(
+              offerId,
+              step.kind === "show",
+              step.kind === "show" ? t("received.readTermsFirst", { version: step.version }) : refusalText("terms_await_other_side"),
+            );
+            return;
+          }
+          expectedVersion = step.expectedVersion;
+        }
+      }
+      const r = await respondToTeamOfferAction({ offerId, decision, expectedVersion });
+      if (r.status === "terms_changed") showTerms(offerId);
       if (r.status === "ok") {
         note(offerId, true, t(`received.outcome.${r.outcome}`));
         router.refresh();
@@ -79,9 +123,9 @@ export function TeamOffersReceived({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-ink-600 p-4" data-testid="scouting-team-offers">
+    <section aria-labelledby={`${uid}-title`} className="flex flex-col gap-3 rounded-lg border border-ink-600 p-4" data-testid="scouting-team-offers">
       <header className="flex flex-col gap-1">
-        <h2 className="font-display text-base font-semibold text-text-primary">{t("received.title")}</h2>
+        <h2 id={`${uid}-title`} className="font-display text-base font-semibold text-text-primary">{demandTitle ?? t("received.title")}</h2>
         <p className="text-xs leading-relaxed text-text-secondary">{t("received.subtitle")}</p>
         <p className="text-meta leading-relaxed text-text-muted">{t("received.privacy")}</p>
       </header>
@@ -108,7 +152,9 @@ export function TeamOffersReceived({
                     {t("received.kindOrganization")}
                   </span>
                 ) : null}
-                <span className="text-xs text-text-secondary">{t("received.members", { count: offer.memberCount })}</span>
+                {offer.offerKind === "team" ? (
+                  <span className="text-xs text-text-secondary">{t("received.members", { count: offer.memberCount })}</span>
+                ) : null}
                 {size ? <span className="text-xs text-text-secondary">{size}</span> : null}
               </div>
 
@@ -137,6 +183,7 @@ export function TeamOffersReceived({
                     </dd>
                   </div>
                 ) : null}
+                {offer.offerKind === "team" ? (
                 <div className="flex flex-col gap-0.5 sm:col-span-2">
                   <dt className="font-mono text-meta uppercase tracking-label text-text-muted">
                     {t("received.skills")}
@@ -159,6 +206,7 @@ export function TeamOffersReceived({
                     )}
                   </dd>
                 </div>
+                ) : null}
                 {offer.languages.length > 0 ? (
                   <div className="flex flex-col gap-0.5 sm:col-span-2">
                     <dt className="font-mono text-meta uppercase tracking-label text-text-muted">
@@ -173,7 +221,7 @@ export function TeamOffersReceived({
                 ) : null}
               </dl>
 
-              {match ? (
+              {offer.offerKind === "organization" ? null : match ? (
                 <div className="flex flex-col gap-1 rounded-md border border-ink-600 bg-ink-800/40 p-2" data-testid={`team-offer-match-${offer.offerId}`}>
                   <span className="text-xs text-text-primary">
                     {t("received.fit")}: {t(`received.matchStatus.${match.status}`)}
@@ -184,14 +232,14 @@ export function TeamOffersReceived({
                   <span className="text-meta text-text-muted">
                     {t(`received.basis.${match.basis === "member_results" ? "members" : "aggregate"}`)}
                   </span>
-                  {match.blockers.length > 0 ? (
+                  {criterionLabels(match.blockers).length > 0 ? (
                     <span className="text-meta text-state-danger">
-                      {t("received.blockers", { list: match.blockers.join(", ") })}
+                      {t("received.blockers", { list: criterionLabels(match.blockers).join(", ") })}
                     </span>
                   ) : null}
-                  {match.missing.length > 0 || match.missingData.length > 0 ? (
+                  {missingLabels(match.missing, match.missingData).length > 0 ? (
                     <span className="text-meta text-text-muted">
-                      {t("received.missing", { list: [...match.missing, ...match.missingData].join(", ") })}
+                      {t("received.missing", { list: missingLabels(match.missing, match.missingData).join(", ") })}
                     </span>
                   ) : null}
                 </div>
@@ -201,7 +249,10 @@ export function TeamOffersReceived({
 
               {offer.note ? (
                 <p className="text-xs text-text-secondary">
-                  <span className="text-text-muted">{t("received.note")}:</span> {offer.note}
+                  <span className="text-text-muted">
+                    {offer.offerKind === "organization" ? t("received.noteCompany") : t("received.note")}:
+                  </span>{" "}
+                  {offer.note}
                 </p>
               ) : null}
 
@@ -218,13 +269,20 @@ export function TeamOffersReceived({
                     data-testid={`team-offer-message-${offer.offerId}`}
                     className="inline-flex min-h-11 items-center gap-1 rounded-md border border-brand-blue/50 bg-brand-blue/10 px-3 text-xs font-semibold text-brand-blue transition-colors hover:border-brand-blue"
                   >
-                    <MessageSquare className="h-3.5 w-3.5" aria-hidden /> {t("received.message")}
+                    <MessageSquare className="h-3.5 w-3.5" aria-hidden />{" "}
+                    {offer.offerKind === "organization" ? t("received.messageCompany") : t("received.message")}
                   </button>
                 </form>
               ) : null}
 
               {offer.status === "offered" || offer.status === "accepted" || offer.status === "assigned" ? (
-                <TeamOfferTerms offerId={offer.offerId} offerOpen={offer.status === "offered"} canAgree />
+                <TeamOfferTerms
+                  offerId={offer.offerId}
+                  offerStatus={offer.status}
+                  canAgree
+                  openSignal={openTerms[offer.offerId] ?? 0}
+                  onShown={(version) => setShownVersion((s) => ({ ...s, [offer.offerId]: version }))}
+                />
               ) : null}
 
               {offer.status === "offered" ? (
@@ -232,6 +290,7 @@ export function TeamOffersReceived({
                   <Button
                     type="button"
                     size="sm"
+                    className="min-h-11 sm:min-h-9"
                     disabled={pending || !needOpen}
                     onClick={() => respond(offer.offerId, "accept")}
                     data-testid={`team-offer-accept-${offer.offerId}`}
@@ -242,6 +301,7 @@ export function TeamOffersReceived({
                     type="button"
                     size="sm"
                     variant="ghost"
+                    className="min-h-11 sm:min-h-9"
                     disabled={pending}
                     onClick={() => respond(offer.offerId, "decline")}
                     data-testid={`team-offer-decline-${offer.offerId}`}
@@ -251,10 +311,23 @@ export function TeamOffersReceived({
                 </div>
               ) : null}
 
-              {offer.status === "accepted" && offer.offerKind === "organization" ? (
-                <p className="text-xs text-text-secondary" data-testid={`team-offer-org-next-${offer.offerId}`}>
-                  {t("received.orgNext")}
-                </p>
+              {offer.offerKind === "organization" && (offer.status === "offered" || offer.status === "accepted") ? (
+                // Candidates the agency named: a pseudonym and facts; the
+                // client's choice proposes a booking to the worker.
+                <OfferCandidatesPanel offerId={offer.offerId} side="receiver" />
+              ) : null}
+
+              {(offer.status === "accepted" || offer.status === "assigned") && offer.offerKind === "organization" ? (
+                // After the preliminary yes: confirm the terms together, the
+                // company names its crew, then the work starts on a project.
+                <div className="flex flex-col gap-2">
+                  {offer.status === "accepted" ? (
+                    <p className="text-xs text-text-secondary" data-testid={`team-offer-org-next-${offer.offerId}`}>
+                      {t("received.orgNext")}
+                    </p>
+                  ) : null}
+                  <OfferProgressPanel offerId={offer.offerId} side="receiver" needTitle={needTitle} />
+                </div>
               ) : offer.status === "accepted" ? (
                 projects.length === 0 ? (
                   <p className="text-xs text-text-muted">
@@ -286,6 +359,7 @@ export function TeamOffersReceived({
                       <Button
                         type="button"
                         size="sm"
+                        className="min-h-11 sm:min-h-9"
                         disabled={pending || !projectByOffer[offer.offerId]}
                         onClick={() => assign(offer.offerId)}
                         data-testid={`team-offer-assign-submit-${offer.offerId}`}
@@ -298,7 +372,10 @@ export function TeamOffersReceived({
               ) : null}
 
               {offer.status === "assigned" ? (
-                <p className="text-xs text-state-success">{t("received.assignedNote")}</p>
+                <div className="flex flex-col gap-1">
+                  <p className="text-xs text-state-success">{t("received.assignedNote")}</p>
+                  {offer.assignmentId ? <AssignedProjectLink assignmentId={offer.assignmentId} /> : null}
+                </div>
               ) : null}
 
               {m ? (

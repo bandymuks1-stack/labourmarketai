@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
-import { isMigrationMissingCode } from "@/lib/tasks/task-model";
+import { isMigrationMissingCode, parseTaskReturnView } from "@/lib/tasks/task-model";
 import {
   UNLINK_REASON_MAX,
   isLinkResultCode,
@@ -69,7 +69,7 @@ function readContext(formData: FormData): FormContext {
   const rawLocale = String(formData.get("locale") ?? "lt");
   return {
     locale: LOCALE_RX.test(rawLocale) ? rawLocale : "lt",
-    view: formData.get("view") === "board" ? "board" : null,
+    view: parseTaskReturnView(formData.get("view")),
     project: String(formData.get("project") ?? "") || null,
   };
 }
@@ -77,7 +77,7 @@ function readContext(formData: FormData): FormContext {
 /** Rebuild the tasks-page URL from VALIDATED parts only (never raw input). */
 function tasksUrl(ctx: FormContext, notice: Notice): string {
   const params = new URLSearchParams();
-  if (ctx.view === "board") params.set("view", "board");
+  if (ctx.view) params.set("view", ctx.view);
   if (ctx.project && UUID_RX.test(ctx.project)) {
     params.set("project", ctx.project);
   }

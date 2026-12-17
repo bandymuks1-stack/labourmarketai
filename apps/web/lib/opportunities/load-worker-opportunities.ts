@@ -158,6 +158,11 @@ export type WorkerOpportunitiesResult =
        *  simply does not come back from the reader, so nothing stale renders.
        *  Empty (and the group hidden) when the worker has none. */
       readonly savedVacancies: readonly SavedVacancyRow[];
+      /** FALSE when the saved-ad ids or their previews could not be read —
+       *  then `savedVacancies` is empty because nobody looked, not because the
+       *  worker saved none (decision 0022: a failed read is unknown, never
+       *  "none"). */
+      readonly savedVacanciesReadable: boolean;
       /** "Mano susidomėjimai" (extension A): the worker's OWN interest
        *  signals as display rows, INDEPENDENT of board visibility — a signal
        *  on a closed demand stays, honestly labelled. Empty while the
@@ -189,7 +194,7 @@ type ReadyBoard = Extract<WorkerOpportunitiesResult, { kind: "ready" }>;
  *  demand, matched by the same engine, plus the worker's own signals. */
 export type WorkerPlatformDemandResult =
   | { readonly kind: "no-worker" }
-  | (Omit<ReadyBoard, "externalVacancies" | "savedVacancies"> & {
+  | (Omit<ReadyBoard, "externalVacancies" | "savedVacancies" | "savedVacanciesReadable"> & {
       readonly externalVacancies: null;
     });
 
@@ -315,11 +320,20 @@ async function loadBoard(
     // through the same browsable predicate the board uses, so an expired
     // bookmark drops out instead of rendering a job that no longer exists.
     readExternalSupply
-      ? listSavedPublicVacancyIds(supabase, ctx.workerId).then((saved) =>
-          saved.available && saved.vacancyIds.size > 0
-            ? listPublicVacancyPreviewsByIds(supabase, [...saved.vacancyIds], nowIso)
-            : null,
-        )
+      ? listSavedPublicVacancyIds(supabase, ctx.workerId).then(
+          async (
+            saved,
+          ): Promise<
+            | Awaited<ReturnType<typeof listPublicVacancyPreviewsByIds>>
+            | { readonly status: "unreadable" }
+            | null
+          > =>
+          !saved.available
+            ? ({ status: "unreadable" } as const)
+            : saved.vacancyIds.size > 0
+              ? listPublicVacancyPreviewsByIds(supabase, [...saved.vacancyIds], nowIso)
+              : null,
+          )
       : null,
   ]);
   const journalEntryCount =
@@ -507,6 +521,10 @@ async function loadBoard(
 
   // Own saved public vacancies, read above (ids → live previews).
   let savedVacancies: readonly SavedVacancyRow[] = [];
+  // Readable unless a read was attempted and did not answer: the saved ids
+  // failed, or the previews of saved ids came back other than "ok".
+  const savedVacanciesReadable =
+    savedVacancyPreviews === null || savedVacancyPreviews.status === "ok";
   if (savedVacancyPreviews) {
     const previews = savedVacancyPreviews;
     if (previews.status === "ok") {
@@ -532,6 +550,7 @@ async function loadBoard(
     savedAvailable: mySaved.available,
     savedRequestIds: [...mySaved.requestIds],
     savedVacancies,
+    savedVacanciesReadable,
     myInterestRows,
     opportunities,
     externalVacancies,

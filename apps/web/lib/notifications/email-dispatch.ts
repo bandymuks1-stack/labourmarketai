@@ -87,7 +87,7 @@ export async function maybeDispatchNotificationEmail(
   input: Pick<
     NotificationEventInput,
     "recipientProfileId" | "eventType" | "entityType" | "metadata"
-  >,
+  > & { readonly entityId?: string },
   prefRows: readonly NotificationPreferenceRow[],
 ): Promise<NotificationEmailDispatchOutcome> {
   try {
@@ -123,6 +123,7 @@ export async function maybeDispatchNotificationEmail(
     const rendered = await renderNotificationEmail({
       eventType: input.eventType,
       entityType: input.entityType,
+      entityId: input.entityId,
       locale: row?.locale ?? undefined,
       metadata: input.metadata,
     });

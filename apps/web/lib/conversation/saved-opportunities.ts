@@ -31,6 +31,9 @@ export async function loadSavedOpportunitiesForChat(): Promise<SavedOpportunitie
     const board = await loadWorkerOpportunityBoard("conversation");
     if (board.kind !== "ready") return { kind: "no-worker" };
     if (!board.capabilities.savedAvailable) return { kind: "unavailable" };
+    // Saved public ads that could not be read are not "no saved ads": a list
+    // without them would tell the person their bookmarks are gone.
+    if (!board.savedVacanciesReadable) return { kind: "unavailable" };
     const saved = new Set(board.savedRequestIds);
     // The role is a work-type SLUG ("mason"); the page names it through the
     // work-type labels — the chat says the same word (walk 2026-09-29).

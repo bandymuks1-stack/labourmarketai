@@ -155,7 +155,7 @@ export function buildAiRunRow(
       : null,
     escalation_applied: record.escalation,
     // Bounded like every other free-text column. `RouteBlockReason` is a
-    // closed three-member union today, all far under the 64-char CHECK, so
+    // closed union whose members are all far under the 64-char CHECK, so
     // this changes no current row — but the column is the one field the
     // docblock's "can never fail on size" promise did not actually cover, and
     // a persistence failure here is SILENT by design (best-effort write). A

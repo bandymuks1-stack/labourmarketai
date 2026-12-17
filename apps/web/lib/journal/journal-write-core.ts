@@ -381,7 +381,11 @@ export type JournalSaveErrorCode =
   /** The worker has 2+ active projects in this entry's organization and the
    *  request named none. Every entry path shares this rule: the hours are
    *  never silently saved against no project (handoff 2026-10-02 §2). */
-  | "project_required";
+  | "project_required"
+  /** The worker's active projects could not be read, so whether this entry
+   *  must name one is unknown. Refused and said, never saved against no
+   *  project (decision 0022). Nothing is stored; the person tries again. */
+  | "projects_unreadable";
 
 export type ParsedFragmentInput = {
   rawPhrase: string;
@@ -697,12 +701,13 @@ export async function legacyTwoStepSave(
 
 /** The ONE attribution rule applied before a token/save: when the worker has
  *  2+ ACTIVE projects in this entry's organization the human must choose
- *  first. `null` = nothing to ask. */
+ *  first. `null` = nothing to ask. `"unavailable"` = the projects could not
+ *  be read, so whether to ask is unknown (the caller refuses, never drafts). */
 export async function projectsToChooseFrom(
   supabase: SupabaseClient,
   userId: string,
   engagementContextId: string,
-): Promise<AssignedProject[] | null> {
+): Promise<AssignedProject[] | null | "unavailable"> {
   const { data: worker } = await supabase
     .from("workers")
     .select("id")
@@ -716,6 +721,7 @@ export async function projectsToChooseFrom(
     .maybeSingle();
   if (!ctx) return null;
   const byOrg = await readActiveProjectsByOrg(supabase, worker.id);
+  if (byOrg === null) return "unavailable";
   const projects = projectsForContext(byOrg, ctx.organization_id);
   return projectPromptFor(projects) === "ask" ? projects : null;
 }
@@ -735,11 +741,20 @@ export async function createJournalEntryCore(
 ): Promise<CreateJournalEntryResult> {
   const { supabase, userId, t } = deps;
 
-  const { data: worker } = await supabase
+  const { data: worker, error: workerError } = await supabase
     .from("workers")
     .select("id")
     .eq("profile_id", userId)
     .maybeSingle();
+  // A read that did not answer is never "you have no personal record": every
+  // account has one (0009 trigger). Nothing is saved either way.
+  if (workerError) {
+    return {
+      ok: false,
+      code: "entry_insert_failed",
+      message: t("saveFailed", { reason: t("unknownReason") }),
+    };
+  }
   if (!worker) {
     return {
       ok: false,
@@ -1063,13 +1078,20 @@ export async function createJournalEntryCore(
   // saved: the caller must ask which (or "not project work"). One project is
   // auto-attributed by the database, none asks nothing.
   if (projectChoice.kind === "absent") {
-    const { data: ctxOrg } = await supabase
+    const { data: ctxOrg, error: ctxOrgError } = await supabase
       .from("engagement_contexts")
       .select("organization_id")
       .eq("id", engagementId)
       .maybeSingle();
+    // Unread, the rule cannot be applied: refused and said (decision 0022).
+    if (ctxOrgError) {
+      return { ok: false, code: "projects_unreadable", message: t("projectsUnreadable") };
+    }
     if (ctxOrg) {
       const byOrg = await readActiveProjectsByOrg(supabase, worker.id);
+      if (byOrg === null) {
+        return { ok: false, code: "projects_unreadable", message: t("projectsUnreadable") };
+      }
       const projects = projectsForContext(byOrg, ctxOrg.organization_id);
       if (projectPromptFor(projects) === "ask") {
         return {

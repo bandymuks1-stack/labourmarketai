@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const plans = vi.hoisted(() => ({
-  rows: [{ slug: "business", name_en: "Organization", name_lt: null, price_eur_monthly: 99 }] as
+  rows: [{ slug: "business", name_en: "START", name_lt: null, price_eur_monthly: 95 }] as
     | { slug: string; name_en: string | null; name_lt: string | null; price_eur_monthly: number | null }[]
     | null,
 }));
@@ -32,7 +32,7 @@ async function served(): Promise<{ res: Response; body: PublicClaimsPayload }> {
 
 describe("GET /api/public/claims/v1", () => {
   beforeEach(() => {
-    plans.rows = [{ slug: "business", name_en: "Organization", name_lt: null, price_eur_monthly: 99 }];
+    plans.rows = [{ slug: "business", name_en: "START", name_lt: null, price_eur_monthly: 95 }];
   });
 
   it("answers 200 JSON, publicly cacheable for 300 s", async () => {
@@ -77,6 +77,7 @@ describe("GET /api/public/claims/v1", () => {
     const retired = body.claims.filter((c) => c.status === "RETIRED");
     expect(retired.map((c) => c.claimId).sort()).toEqual([
       "employer.one-position-free",
+      "employer.organization-plan-99-per-month",
       "employer.organization-plan-price",
       "employer.vat-via-stripe-tax",
       "platform.four-entry-paths",
@@ -99,24 +100,24 @@ describe("GET /api/public/claims/v1", () => {
 
   it("separate elements stay separate fragments (never concatenated)", async () => {
     const { body } = await served();
-    const plan = body.claims.find((c) => c.claimId === "employer.organization-plan-99-per-month")!;
+    const plan = body.claims.find((c) => c.claimId === "employer.start-plan-95-per-month")!;
     expect(plan.pages).toHaveLength(1);
     expect(plan.pages[0].path).toBe("/en/pricing");
     expect(plan.pages[0].fragments).toEqual([
       enMessages.pricing.plans.business.name,
       enMessages.pricing.plans.business.tagline,
-      "€99/month",
+      "€95/month",
       enMessages.pricing.plans.business.features[0],
     ]);
   });
 
   it("the price fragment follows plans.price_eur_monthly, and is omitted when the page shows no price", async () => {
-    plans.rows = [{ slug: "business", name_en: "Organization", name_lt: null, price_eur_monthly: 129 }];
-    let plan = (await served()).body.claims.find((c) => c.claimId === "employer.organization-plan-99-per-month")!;
+    plans.rows = [{ slug: "business", name_en: "START", name_lt: null, price_eur_monthly: 129 }];
+    let plan = (await served()).body.claims.find((c) => c.claimId === "employer.start-plan-95-per-month")!;
     expect(plan.pages[0].fragments).toContain("€129/month");
 
     plans.rows = null; // the plans read failed — PricingTable renders no price
-    plan = (await served()).body.claims.find((c) => c.claimId === "employer.organization-plan-99-per-month")!;
+    plan = (await served()).body.claims.find((c) => c.claimId === "employer.start-plan-95-per-month")!;
     expect(plan.pages[0].fragments).toEqual([
       enMessages.pricing.plans.business.name,
       enMessages.pricing.plans.business.tagline,

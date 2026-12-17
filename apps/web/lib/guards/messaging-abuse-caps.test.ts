@@ -243,7 +243,8 @@ describe("§8.2 demand context in conversations (read-only real data)", () => {
     // demand row whose ownership + worker interest it verified…
     const interest = read("lib/communication/contact-interested-worker.ts");
     expect(interest).toMatch(/demand\.title/);
-    expect(interest).toMatch(/interestStatus === "withdrawn"/);
+    // (the ONE pair reader + the ONE withdrawal rule, candidate-actionability)
+    expect(interest).toMatch(/isInterestWithdrawn\(signal\.status\)/);
     // …the booking action (lifecycle v1) derives it from the REAL accepted
     // booking row's role_text it verified server-side…
     const booking = read("lib/booking/booking-conversation.ts");

@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
+import { HomeFirstValueView } from "@/components/app/home/home-first-value";
 import { HomeRetry } from "@/components/app/home/home-retry";
 import { LevelMark } from "@/components/app/premium/grammar";
 import { StatusChip } from "@/components/app/status-chip";
+import { VerifyEmailPrompt } from "@/components/app/verify-email-prompt";
+import { WorkerInterestButton } from "@/components/app/worker-interest-button";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import {
   loadHomeBecause,
@@ -12,6 +15,7 @@ import {
   loadHomeRunning,
   loadHomeWaiting,
 } from "@/lib/home/home-server";
+import { loadHomeFirstValue } from "@/lib/home/first-value-server";
 import type { PersonalRecord } from "@/lib/home/personal-record";
 import type {
   BecauseRegion,
@@ -23,7 +27,11 @@ import type {
 import type { ActiveLocale } from "@/lib/i18n/config";
 import { Link } from "@/lib/i18n/navigation";
 import type { GrowthDirection } from "@/lib/journal/growth-reading";
-import { FIT_BAND_ORDER } from "@/lib/opportunities/fit-band";
+import { journalCheckRecordsHref } from "@/lib/journal/journal-record-selection";
+import { FIT_BAND_ORDER, type FitBand } from "@/lib/opportunities/fit-band";
+import { LIVING_CV_HREF, type FocusRow, type OpportunityFocus } from "@/lib/home/opportunity-focus";
+import type { SkillLearning } from "@/lib/home/skill-learning";
+import { buildWorkTypeLabelMap } from "@/lib/taxonomy/work-categories";
 import { formatUtcDate } from "@/lib/time/display";
 import {
   isTodayGrowthShown,
@@ -114,7 +122,8 @@ function Reading({ label }: { readonly label: string }) {
  *           BECAUSE) — RUNNING usually grows past it, but it sits last in its
  *           column, so what it pushes is below it;
  *
- * and `HomeLinePending` reserves the compact employer-visibility line.
+ * and `HomeLinePending` reserves the compact employer-visibility line
+ * (its status, sentence, private-data line and control).
  * Minimum heights only: nothing is clipped, nothing is hidden.
  */
 const PENDING_RESERVE = {
@@ -149,13 +158,36 @@ export function HomeRegionPending({
 }
 
 /** The pending state of the compact employer-visibility line (a compact
- *  `Card`: a status sentence and its one 44 px control). */
-export function HomeLinePending() {
+ *  `Card`: the status line, its one- or two-line sentence, the private-data
+ *  line and its one 44 px control).
+ *
+ *  SIZED FROM A MEASUREMENT (phone LCP/CLS pass, 2026-12-02). The reserve
+ *  was one line (96 px); ux-metrics phone 46922586504 measured the resolved
+ *  block at 221–261 px on a 390 px phone in every locale, and it was the
+ *  block that moved most (`cls_top=home-employer-visibility`, growth
+ *  97–179 px) on six of the eleven worker home loads. It now reserves the
+ *  smallest usual answer — 208 px on a phone, where the sentences wrap to
+ *  two or three lines, 160 px from `sm`, where they fit on one or two.
+ *  An account with no worker row keeps the one-line reserve: its answer is
+ *  nothing (or the failed-read line), so the big reserve would collapse. */
+export const LINE_PENDING_RESERVE = {
+  /** The consent block a worker row answers with. */
+  consent: "min-h-52 sm:min-h-40",
+  /** No worker row: nothing, or the one-line "could not be read" answer. */
+  line: "min-h-24",
+} as const;
+
+export function HomeLinePending({
+  reserve = "consent",
+}: {
+  readonly reserve?: keyof typeof LINE_PENDING_RESERVE;
+}) {
   return (
     <div
       aria-hidden
       data-testid="home-line-pending"
-      className="min-h-24 rounded-card border border-ink-600/70 bg-ink-800/40 p-4"
+      data-reserve={reserve}
+      className={cn("rounded-card border border-ink-600/70 bg-ink-800/40 p-4", LINE_PENDING_RESERVE[reserve])}
     >
       <span className="block h-5 w-3/4 animate-pulse rounded bg-ink-700/70 motion-reduce:animate-none" />
     </div>
@@ -168,8 +200,8 @@ import { Region, Unreadable, retryLabels, type RetryLabels } from "@/components/
 // ───────────────────────── 01 · WAITING ─────────────────────────
 
 export async function HomeWaiting({ locale }: { readonly locale: ActiveLocale }) {
-  const { region, unknownDoors } = await loadHomeWaiting();
-  return <HomeWaitingView locale={locale} region={region} unknownDoors={unknownDoors} />;
+  const { region, unknownDoors, mailboxProof } = await loadHomeWaiting();
+  return <HomeWaitingView locale={locale} region={region} unknownDoors={unknownDoors} mailboxProof={mailboxProof} />;
 }
 
 /** Data-driven view, so every state is provable without a database
@@ -178,10 +210,14 @@ export async function HomeWaitingView({
   locale,
   region,
   unknownDoors,
+  mailboxProof = false,
 }: {
   readonly locale: ActiveLocale;
   readonly region: WaitingRegion;
   readonly unknownDoors: readonly TodayDoorKind[];
+  /** Invitations wait on the person proving their mailbox (W-1): the
+   *  existing proof prompt, never "could not be read". */
+  readonly mailboxProof?: boolean;
 }) {
   const [t, tRegion, tCard, tJournal, tUnits] = await Promise.all([
     getTranslations("todayScreen.home"),
@@ -194,14 +230,16 @@ export async function HomeWaitingView({
   const fmtHours = (h: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(h);
   const unitName = (slug: string) => (tUnits.has(slug) ? tUnits(slug) : slug);
 
-  /** A door carries its own route; the journal's own items open the journal. */
-  const openItemHref = (item: TodayOpenItem): string => ("href" in item ? item.href : "/dashboard/journal");
+  const openItemHref = (item: TodayOpenItem): string =>
+    item.kind === "check" ? journalCheckRecordsHref(item.check) : item.href;
   const openItemText = (item: TodayOpenItem): string => {
     switch (item.kind) {
       case "offers":
         return t("open.offers", { n: item.count });
       case "invitations":
         return t("open.invitations", { n: item.count });
+      case "referral":
+        return t("open.referralReview", { n: item.count });
       case "unread":
         return t("open.unread", { n: item.count });
       case "untimed":
@@ -258,7 +296,9 @@ export async function HomeWaitingView({
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between" data-testid="today-next">
           <div className="min-w-0">
             <p className="font-display text-body font-semibold text-text-primary sm:text-card-title">{tCard(`next.${next.next.dim}`)}</p>
-            <p className={`mt-1 ${NOTE}`}>{tCard(next.next.whyKey)}</p>
+            {/* No "why" line under the action (owner decisions 0032 and 0034:
+                no explanatory text; the action names itself). The chat's
+                player card still says why when asked. */}
             {next.next.stale ? (
               <p className={`mt-1 ${NOTE}`} data-testid="today-next-stale">
                 {tCard("stale.body")}
@@ -273,6 +313,7 @@ export async function HomeWaitingView({
                 data-testid="today-next-secondary"
                 data-dim={next.next.secondary.dim}
                 className="mt-1 inline-flex min-h-11 items-center text-support font-medium text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
+                prefetch={false}
               >
                 {tCard(`next.${next.next.secondary.dim}`)} →
               </Link>
@@ -283,6 +324,7 @@ export async function HomeWaitingView({
             href={next.next.href as "/dashboard"}
             data-testid="today-next-cta"
             className={`${buttonLinkClassName("primary")} shrink-0 max-md:w-full`}
+            prefetch={false}
           >
             {tCard(`next.${next.next.dim}`)}
           </Link>
@@ -303,7 +345,7 @@ export async function HomeWaitingView({
         >
           {open.map(({ item }, i) => (
             <li key={item.kind === "check" ? item.check.key : `${item.kind}-${i}`}>
-              <Link href={openItemHref(item) as "/dashboard"} data-testid={`today-open-${item.kind}`} className={ROW_LINK}>
+              <Link href={openItemHref(item) as "/dashboard"} data-testid={`today-open-${item.kind}`} className={ROW_LINK} prefetch={false}>
                 <span className="flex min-w-0 items-center gap-3">
                   <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-text-muted" />
                   <span className="min-w-0">{openItemText(item)}</span>
@@ -318,12 +360,27 @@ export async function HomeWaitingView({
       ) : null}
 
       {openUnknown ? (
-        <div className={cn(open.length > 0 || next ? "border-t border-ink-600/60 pt-3" : "")}>
+        <div
+          className={cn(open.length > 0 || next ? "border-t border-ink-600/60 pt-3" : "")}
+          // Which reading is unknown (no text): the journal's, and/or the door
+          // counters that could not be given (UX gap W-1 diagnosis).
+          data-journal-unknown={region.openUnknown ? "true" : undefined}
+          data-doors-unknown={unknownDoors.length > 0 ? unknownDoors.join(" ") : undefined}
+        >
           <Unreadable text={t("open.unknown")} testid="today-open-unknown" labels={rl} />
         </div>
       ) : null}
 
-      {!next && open.length === 0 && !openUnknown && !region.nextUnknown ? (
+      {/* Invitations reach only a proven mailbox (network page, the same
+          prompt and words): offered here instead of a false "could not be
+          read", and never as "no invitations" (W-1, 2026-11-19). */}
+      {mailboxProof ? (
+        <div className={cn(open.length > 0 || next || openUnknown ? "border-t border-ink-600/60 pt-3" : "")} data-testid="home-mailbox-proof">
+          <VerifyEmailPrompt locale={locale} next="/dashboard" />
+        </div>
+      ) : null}
+
+      {!next && open.length === 0 && !openUnknown && !mailboxProof && !region.nextUnknown ? (
         <p className={NOTE} data-testid="home-waiting-clear">
           {tRegion("clear")}
         </p>
@@ -362,7 +419,7 @@ export async function HomeRunningView({
   const skillName = (slug: string) => (tSkill.has(slug) ? tSkill(slug) : slug);
   const professionName = (id: string) => (tProf.has(id) ? tProf(id) : id);
   const journalLink = (
-    <Link href="/dashboard/journal" data-testid="today-work-open" className={`${buttonLinkClassName("secondary")} shrink-0`}>
+    <Link href="/dashboard/journal" data-testid="today-work-open" className={`${buttonLinkClassName("secondary")} shrink-0`} prefetch={false}>
       {t("stations.journal")}
     </Link>
   );
@@ -478,6 +535,7 @@ export async function HomeRunningView({
                   href={`/dashboard/projects/${p.projectId}` as "/dashboard"}
                   data-testid={`today-project-${p.projectId}`}
                   className="group -mx-3 flex min-h-11 h-full items-center justify-between gap-3 rounded-control px-3 py-2 transition-colors sm:mx-0 sm:items-start sm:border sm:border-ink-600/60 sm:bg-ink-900/30 sm:px-3.5 sm:py-3 hover:border-ink-500 hover:bg-ink-700/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  prefetch={false}
                 >
                   <span className="flex min-w-0 items-baseline gap-2 sm:flex-col sm:gap-0">
                     <span className="truncate text-support font-medium text-text-primary sm:text-body">{p.title?.trim() || t("projects.untitled")}</span>
@@ -491,7 +549,7 @@ export async function HomeRunningView({
             ))}
           </ul>
           {projects.length > HOME_PROJECTS_SHOWN ? (
-            <Link href="/dashboard/projects" data-testid="today-projects-all" className={`${ROW_LINK} mt-1 text-support text-text-secondary`}>
+            <Link href="/dashboard/projects" data-testid="today-projects-all" className={`${ROW_LINK} mt-1 text-support text-text-secondary`} prefetch={false}>
               <span>{t("projects.all", { count: projects.length })}</span>
               <span aria-hidden className={ARROW}>
                 →
@@ -518,7 +576,7 @@ export async function HomeRunningView({
               <p className={`mt-1 ${NOTE}`}>{t("growth.unknown")}</p>
             )}
           </div>
-          <Link href={stationHref("numbers")} data-testid="today-growth-open" className={SECONDARY}>
+          <Link href={stationHref("numbers")} data-testid="today-growth-open" className={SECONDARY} prefetch={false}>
             {t("stations.numbers")}
           </Link>
         </div>
@@ -597,8 +655,21 @@ function PersonalRecordLine({
 
 // ───────────────────────── 03 · OUTSIDE (Tavo galimybės) ─────────────────────────
 
-export async function HomeOutside() {
-  return <HomeOutsideView outside={await loadHomeOutside()} />;
+export async function HomeOutside({ locale }: { readonly locale?: ActiveLocale } = {}) {
+  // FIRST VALUE (owner direction 2026-12-14): for a person who has just
+  // arrived — no trade from the catalogue, or fewer than three skills — the
+  // "start here" block stands above this region, inside the SAME boundary, so
+  // no new placeholder appears or collapses on anyone else's home. It reads in
+  // parallel and is left out once read when it has nothing to say.
+  const [outside, start] = await Promise.all([loadHomeOutside(), loadHomeFirstValue()]);
+  const market = <HomeOutsideView outside={outside} locale={locale} />;
+  if (start.view.kind === "hidden") return market;
+  return (
+    <>
+      <HomeFirstValueView start={start} locale={locale} />
+      {market}
+    </>
+  );
 }
 
 /** Fit bands as luminance steps — strongest brightest; never gold, never green. */
@@ -610,7 +681,15 @@ const BAND_TONE: Record<string, string> = {
   not_assessed: "bg-ink-500",
 };
 
-export async function HomeOutsideView({ outside }: { readonly outside: OutsideRegion }) {
+export async function HomeOutsideView({
+  outside,
+  locale,
+}: {
+  readonly outside: OutsideRegion;
+  /** Names the role of a match in the reader's language; without it a row
+   *  is headed by the company (or the honest "role unknown"). */
+  readonly locale?: ActiveLocale;
+}) {
   const [t, tResults, tRegion] = await Promise.all([
     getTranslations("todayScreen.home"),
     getTranslations("conversation.results"),
@@ -624,10 +703,17 @@ export async function HomeOutsideView({ outside }: { readonly outside: OutsideRe
   if (!isTodayOpportunityShown(o)) return null;
 
   const openLink = (
-    <Link href="/dashboard/opportunities" data-testid="today-opportunity-open" className={`${buttonLinkClassName("secondary")} shrink-0`}>
+    <Link href="/dashboard/opportunities" data-testid="today-opportunity-open" className={`${buttonLinkClassName("secondary")} shrink-0`} prefetch={false}>
       {t("opportunity.open")}
     </Link>
   );
+
+  // Resolved here, not as a nested async component: the region stays one
+  // awaited view (the render proofs draw it to static markup).
+  const focusBlock =
+    o.kind === "bands" && outside.kind === "known" && outside.focus
+      ? await opportunityFocusBlock(outside.focus, locale)
+      : null;
 
   let body: ReactNode;
   switch (o.kind) {
@@ -655,6 +741,7 @@ export async function HomeOutsideView({ outside }: { readonly outside: OutsideRe
             ))}
             {o.more > 0 ? <li className="text-support text-text-muted sm:pl-5">{t("opportunity.more", { n: o.more })}</li> : null}
           </ul>
+          {focusBlock}
         </div>
       );
       break;
@@ -690,6 +777,233 @@ export async function HomeOutsideView({ outside }: { readonly outside: OutsideRe
   );
 }
 
+/** The band → chip word, the SAME five words the board and the
+ *  conversation's result use (`conversation.findWork.fit*`). */
+const FOCUS_BAND_LABEL: Record<FitBand, string> = {
+  strong: "fitStrong",
+  possible: "fitPossible",
+  missing_requirement: "fitMissingRequirement",
+  conflict: "fitConflict",
+  not_assessed: "fitNotAssessed",
+};
+
+/**
+ * THE SAME ROWS IN NAMES (owner priority 2026-12-14): which opportunities are
+ * open for the person now, which of THEIR skills earn them, and the one step
+ * that opens more — every word from the reader's rows
+ * (`lib/home/opportunity-focus.ts`). Quiet links only: the one gold action of
+ * the home stays the work card's.
+ */
+async function opportunityFocusBlock(
+  focus: OpportunityFocus,
+  locale: ActiveLocale | undefined,
+): Promise<ReactNode> {
+  const [tFocus, tFind, tSkill, tOpp, tlm, tProf] = await Promise.all([
+    getTranslations("homeRegions.outside"),
+    getTranslations("conversation.findWork"),
+    getTranslations("skillNames"),
+    getTranslations("opportunities"),
+    getTranslations("labourMarket"),
+    getTranslations("professions"),
+  ]);
+  const professionName = (slug: string) => (tProf.has(slug) ? tProf(slug) : slug);
+  // LEARNING GROUPS FOR THE NEXT SKILL (`lib/home/skill-learning.ts`): the open
+  // learning groups whose programme prepares for a profession that uses the
+  // skill, each opening the EXISTING join request on the profile. No group →
+  // said plainly, with the journal route; a failed read → named, not hidden.
+  const learnBlock = (learn: SkillLearning): ReactNode => (
+    <div className="flex flex-col gap-2 border-t border-ink-600/60 pt-3" data-testid="home-skill-learning" data-state={learn.kind}>
+      <p className={LABEL}>{tFocus("learnTitle")}</p>
+      {learn.kind === "unknown" ? (
+        <p className="text-meta text-text-muted" data-testid="home-skill-learning-unknown">{tFocus("learnUnknown")}</p>
+      ) : learn.kind === "none" ? (
+        <p className="text-meta text-text-muted" data-testid="home-skill-learning-none">{tFocus("learnNone")}</p>
+      ) : (
+        <>
+          <p className="text-meta text-text-muted">{tFocus("learnBasis")}</p>
+          <ul className="flex flex-col gap-1" data-testid="home-skill-learning-groups">
+            {learn.groups.map((g) => (
+              <li key={g.cohortId}>
+                <Link
+                  href={g.href as "/dashboard"}
+                  data-testid="home-skill-learning-group"
+                  data-cohort={g.cohortId}
+                  className="group -mx-3 flex min-h-11 items-start justify-between gap-4 rounded-control px-3 py-2 text-support text-text-primary transition-colors hover:bg-ink-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:py-2.5 sm:text-body"
+                  prefetch={false}
+                >
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-medium">{g.programName}</span>
+                    <span className="text-meta text-text-muted">
+                      {[g.cohortName, g.institutionName, g.startsOn ? tFocus("learnStarts", { date: formatUtcDate(g.startsOn, locale ?? "en") ?? g.startsOn }) : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    <span className="text-meta text-text-secondary">
+                      {tFocus("learnPrepares", { profession: professionName(g.professionSlug) })}
+                      {" · "}
+                      {g.requested ? tFocus("learnRequested") : tFocus("learnAsk")}
+                    </span>
+                  </span>
+                  <span aria-hidden className={ARROW}>
+                    →
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {learn.total > learn.groups.length ? (
+            <Link
+              href={learn.allHref as "/dashboard"}
+              data-testid="home-skill-learning-all"
+              className="inline-flex min-h-11 items-center text-support text-text-secondary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              prefetch={false}
+            >
+              {tFocus("learnAll", { n: learn.total })}
+            </Link>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+  const workLabels: Record<string, string> = locale ? buildWorkTypeLabelMap(locale) : {};
+  const skillName = (slug: string) => (tSkill.has(slug) ? tSkill(slug) : slug);
+  const countryName = (code: string | null) =>
+    code && tlm.has(`countryNames.${code}`) ? tlm(`countryNames.${code}`) : code;
+  const rowText = (row: FocusRow): { heading: string; sub: string } => {
+    if (row.kind === "match") {
+      const role = (row.roleSlug && workLabels[row.roleSlug]) || null;
+      const heading = role ?? row.companyName ?? tOpp("fieldRoleUnknown");
+      const place = [row.locationLabel, countryName(row.country)].filter(Boolean).join(" · ");
+      const sub = [role ? row.companyName : null, place].filter(Boolean).join(" · ");
+      return { heading, sub };
+    }
+    const place = [row.city, countryName(row.country)].filter(Boolean).join(" · ");
+    return { heading: row.title, sub: [row.employerName, place].filter(Boolean).join(" · ") };
+  };
+
+  return (
+    <div className="flex flex-col gap-4 border-t border-ink-600/60 pt-4" data-testid="home-opportunity-focus">
+      {focus.rows.length > 0 ? (
+        <div>
+          <p className={LABEL}>{tFocus("namedTitle")}</p>
+          <ul className="mt-1 flex flex-col" data-testid="home-opportunity-named">
+            {focus.rows.map((row) => {
+              const { heading, sub } = rowText(row);
+              return (
+                <li key={row.key}>
+                  <Link
+                    href={row.href as "/dashboard"}
+                    data-testid={`home-opportunity-row-${row.kind}`}
+                    data-band={row.band}
+                    className="group -mx-3 flex min-h-11 items-start justify-between gap-4 rounded-control px-3 py-2 text-support text-text-primary transition-colors hover:bg-ink-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:py-2.5 sm:text-body"
+                    prefetch={false}
+                  >
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="min-w-0 break-words font-medium text-text-primary">{heading}</span>
+                        {row.kind === "match" && row.isNew ? (
+                          <span className="text-meta font-semibold text-text-secondary">{tFocus("newMark")}</span>
+                        ) : null}
+                      </span>
+                      {sub ? <span className="text-meta text-text-muted">{sub}</span> : null}
+                      <span className="text-meta text-text-secondary">
+                        {tFind(FOCUS_BAND_LABEL[row.band])}
+                        {row.kind === "match" && row.need > 0
+                          ? ` · ${tFocus("matchBasis", { matched: row.matched, need: row.need })}`
+                          : null}
+                      </span>
+                      {row.kind === "external" && row.attributionText ? (
+                        <span className="text-meta text-text-muted" data-testid="home-opportunity-attribution">
+                          {row.attributionText}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span aria-hidden className={ARROW}>
+                      →
+                    </span>
+                  </Link>
+                  {/* ONE TAP FROM THE HOME: the SAME canonical control the
+                      board, the conversation and the context panel render —
+                      its own server action, its own honest copy (what the
+                      employer sees, internal signal only), seeded with the
+                      person's real status. Secondary, never gold. */}
+                  {row.kind === "match" && focus.interest && locale ? (
+                    <div className="pb-2 sm:pl-0" data-testid="home-opportunity-interest">
+                      <WorkerInterestButton
+                        locale={locale}
+                        requestId={row.requestId}
+                        initialStatus={row.interestStatus}
+                        labels={focus.interest}
+                      />
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+
+      {focus.strengths.length > 0 ? (
+        <div data-testid="home-opportunity-strengths">
+          <p className={LABEL}>{tFocus("strengthsTitle")}</p>
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            {focus.strengths.map((slug) => (
+              <li
+                key={slug}
+                className="rounded-control border border-ink-600/70 bg-ink-900/40 px-2.5 py-1 text-meta text-text-primary"
+              >
+                {skillName(slug)}
+              </li>
+            ))}
+          </ul>
+          <Link
+            href={LIVING_CV_HREF as "/dashboard"}
+            data-testid="home-opportunity-cv"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-3 text-support text-text-secondary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:justify-start mt-1 -ml-3"
+            prefetch={false}
+          >
+            {tFocus("cvLink")} <span aria-hidden>→</span>
+          </Link>
+        </div>
+      ) : null}
+
+      {focus.unlock ? (
+        <div
+          className="flex flex-col gap-2 rounded-control border border-ink-600/60 bg-ink-900/30 p-3 sm:p-4"
+          data-testid="home-opportunity-unlock"
+          data-skill={focus.unlock.skillSlug}
+        >
+          <p className={LABEL}>{tFocus("unlockTitle")}</p>
+          <p className="text-body text-text-primary">
+            {tFocus("unlock", { skill: skillName(focus.unlock.skillSlug), opens: focus.unlock.opens })}
+          </p>
+          <p className="text-meta text-text-muted">{tFocus("unlockAssistNote")}</p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Link
+              href={focus.unlock.logWorkHref as "/dashboard"}
+              data-testid="home-opportunity-unlock-log"
+              className={SECONDARY}
+              prefetch={false}
+            >
+              {tFocus("unlockLogWork")}
+            </Link>
+            <Link
+              href={focus.unlock.profileHref as "/dashboard"}
+              data-testid="home-opportunity-unlock-profile"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-3 text-support text-text-secondary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:justify-start"
+              prefetch={false}
+            >
+              {tFocus("unlockProfile")}
+            </Link>
+          </div>
+          {focus.unlock.learn ? learnBlock(focus.unlock.learn) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 // ───────────────────────── 04 · BECAUSE (Naujausi įvykiai) ─────────────────────────
 
 /** On the home the causal chains live in the consequence trace ("Kas
@@ -717,7 +1031,7 @@ export async function HomeBecauseView({
   ]);
   const rl = await retryLabels();
   const allLink = (
-    <Link href="/dashboard/activity" data-testid="home-because-all" className="inline-flex min-h-11 items-center text-support text-text-secondary underline-offset-4 hover:text-text-primary hover:underline">
+    <Link href="/dashboard/activity" data-testid="home-because-all" className="inline-flex min-h-11 items-center text-support text-text-secondary underline-offset-4 hover:text-text-primary hover:underline" prefetch={false}>
       {tRegion("all")}
     </Link>
   );
@@ -744,7 +1058,7 @@ export async function HomeBecauseView({
         {causes.map((c, i) => (
           <li key={c.id} className={cn("relative pl-6", i >= HOME_EVENTS_SHOWN_PHONE && "max-sm:hidden")}>
             <span aria-hidden className="absolute left-0 top-3.5 h-[11px] w-[11px] rounded-full border-2 border-ink-800 bg-text-secondary" />
-            <Link href={c.href as "/dashboard"} data-testid={`home-cause-${c.eventType}`} className={`${ROW_LINK} items-start`}>
+            <Link href={c.href as "/dashboard"} data-testid={`home-cause-${c.eventType}`} className="group -mx-3 flex min-h-11 items-start justify-between gap-4 rounded-control px-3 py-2 text-support text-text-primary transition-colors hover:bg-ink-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:py-2.5 sm:text-body" prefetch={false}>
               <span className="flex min-w-0 flex-col gap-1.5">
                 <span className="font-medium">{label(c)}</span>
                 {/* EVENT → CONSEQUENCE → STATE — drawn only because the
@@ -765,7 +1079,7 @@ export async function HomeBecauseView({
         ))}
         {events.map((c, i) => (
           <li key={c.id} className={cn("relative pl-6", causes.length + i >= HOME_EVENTS_SHOWN_PHONE && "max-sm:hidden")} data-testid="home-events">
-            <Link href={c.href as "/dashboard"} className={`${ROW_LINK} text-support`}>
+            <Link href={c.href as "/dashboard"} className={`${ROW_LINK} text-support`} prefetch={false}>
               <span className="flex min-w-0 items-center gap-2">
                 {/* A journal entry someone else confirmed: the grammar's
                     solid mark (a second party stands behind it). */}

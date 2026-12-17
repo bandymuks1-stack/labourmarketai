@@ -526,3 +526,75 @@ export function parseAmountToCents(raw: string): number | null {
   const value = Number(whole) * 100 + Number((frac + "00").slice(0, 2));
   return Number.isSafeInteger(value) ? value : null;
 }
+
+/**
+ * THE ONE MAPPER from a declared demand (the chat's and MCP's shared input
+ * shape) to the `structured_v2` cluster the canonical submit sanitizes.
+ * Both callers used to build it themselves; the MCP copy kept only the
+ * opportunity type, so a need created there lost its start and end day and
+ * its team split (duplication audit AI-2 / simplification plan F7).
+ *
+ * Nothing is inferred: a field appears only when the person stated it. A team
+ * needs both numbers; whether it still explains `team_size` is checked by the
+ * canonical submit (`teamCompositionFor`), never here.
+ */
+export function structuredV2FromDeclaredDemand(input: {
+  readonly opportunityType?: OpportunityType | null;
+  readonly startDate?: string | null;
+  readonly endDate?: string | null;
+  readonly teamCount?: number | null;
+  readonly perTeamSize?: number | null;
+}): Record<string, unknown> | undefined {
+  const team =
+    input.teamCount != null && input.perTeamSize != null
+      ? { count: input.teamCount, per_team: input.perTeamSize }
+      : null;
+  if (!input.opportunityType && !input.startDate && !input.endDate && !team) return undefined;
+  return {
+    ...(input.opportunityType ? { opportunity_type: input.opportunityType } : {}),
+    ...(team ? { team } : {}),
+    ...(input.startDate || input.endDate
+      ? {
+          time: {
+            ...(input.startDate ? { start_earliest: input.startDate } : {}),
+            ...(input.endDate ? { end_date: input.endDate } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
+/**
+ * DIRECTION OF A DEMAND-INTAKE ROW (OI-194). `intent` decides the direction:
+ * `hire_workers` → `company_request` (the organization NEEDS people, a team or
+ * a subcontractor — demand), `partner` → `agency_offer` (the organization
+ * OFFERS its own people or teams — supply). `opportunity_type` describes the
+ * opportunity a NEED offers; no surface has ever stored it on an offer.
+ *
+ * So `partner` together with a stated opportunity type contradicts itself:
+ * the words describe a need while the intent files it as supply, where it
+ * would be shown to employers as available workforce and hidden from the
+ * agencies and subcontractors who could answer it. The direction is never
+ * guessed from the other fields — the write is refused and the caller says
+ * which one it meant.
+ */
+export const INTENT_DIRECTION_CONFLICT_MESSAGE =
+  "This describes a need: use intent hire_workers. intent partner is only for an organization OFFERING its own people or teams. Nothing was created.";
+
+/** The raw stated opportunity type of a `structured_v2` wire value, before
+ *  any sanitizing (an invalid value is still a stated one). */
+export function statedOpportunityType(structuredV2: unknown): unknown {
+  if (!structuredV2 || typeof structuredV2 !== "object" || Array.isArray(structuredV2)) return null;
+  return (structuredV2 as { opportunity_type?: unknown }).opportunity_type ?? null;
+}
+
+/** True when `intent` files the row as an OFFER while a demand-only field is
+ *  stated. Empty / null / absent opportunity type = not stated. */
+export function isIntentDirectionConflict(intent: string, opportunityType: unknown): boolean {
+  return (
+    intent === "partner" &&
+    opportunityType !== null &&
+    opportunityType !== undefined &&
+    !(typeof opportunityType === "string" && opportunityType.trim() === "")
+  );
+}

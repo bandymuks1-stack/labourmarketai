@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { Briefcase, Trash2 } from "lucide-react";
+import { useActionState, useRef } from "react";
+import { Briefcase } from "lucide-react";
 
 import {
   demandStatusTone,
@@ -16,10 +16,12 @@ import {
   saveAgencyClientAction,
   type AgencyClientActionState,
 } from "@/lib/agency/clients-actions";
+import { FoldedRows } from "@/components/app/folded-rows";
 import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
 
 /**
  * "Klientai" — staffing-agency client panel (canonical journey P5).
@@ -40,6 +42,8 @@ export interface AgencyClientsLabels {
   readonly notLinkable: string;
   readonly clientsEmpty: string;
   readonly demandsHeading: string;
+  /** "Show all ({count})" with `{count}` left for the list to fill. */
+  readonly showAll: string;
   readonly demandsEmpty: string;
   readonly demandsEmptyCta: string;
   readonly unassignedHeading: string;
@@ -52,6 +56,10 @@ export interface AgencyClientsLabels {
   readonly noteLabel: string;
   readonly addButton: string;
   readonly removeButton: string;
+  /** "Remove {name} …?" with `{name}` left for the row to fill. */
+  readonly removeQuestion: string;
+  readonly removeConfirm: string;
+  readonly removeCancel: string;
   readonly assignLabel: string;
   readonly assignNone: string;
   readonly assignButton: string;
@@ -117,6 +125,42 @@ function DemandRow({
   );
 }
 
+/**
+ * Removing a client is one tap away from a mistake, so it asks first (the
+ * app's ONE confirmation mechanism, InlineConfirm): the question names the
+ * client, the second tap submits the same server action as before.
+ */
+function RemoveClientForm({
+  clientId,
+  clientName,
+  action,
+  labels,
+}: {
+  clientId: string;
+  clientName: string;
+  action: (formData: FormData) => void;
+  labels: AgencyClientsLabels;
+}) {
+  const formRef = useRef<HTMLFormElement | null>(null);
+  return (
+    <form ref={formRef} action={action} className="shrink-0">
+      <input type="hidden" name="id" value={clientId} />
+      <InlineConfirm
+        label={labels.removeButton}
+        ariaLabel={`${labels.removeButton}: ${clientName}`}
+        question={labels.removeQuestion.replace("{name}", clientName)}
+        confirmLabel={labels.removeConfirm}
+        cancelLabel={labels.removeCancel}
+        tier="strong_irreversible"
+        touch
+        onConfirm={() => formRef.current?.requestSubmit()}
+        className="inline-flex min-h-11 items-center rounded-control border border-ink-500 px-3 text-xs text-text-muted transition-colors hover:border-state-danger hover:text-state-danger"
+        testId={`agency-client-remove-${clientId}`}
+      />
+    </form>
+  );
+}
+
 export function AgencyClientsSection({
   clients,
   demands,
@@ -128,6 +172,7 @@ export function AgencyClientsSection({
   locale: string;
   labels: AgencyClientsLabels;
 }) {
+  const showAll = (count: number) => labels.showAll.replace("{count}", String(count));
   const [saveState, saveAction, savePending] = useActionState(
     saveAgencyClientAction,
     IDLE,
@@ -210,17 +255,12 @@ export function AgencyClientsSection({
                           </span>
                         )}
                       </div>
-                      <form action={removeAction}>
-                        <input type="hidden" name="id" value={client.id} />
-                        <Button
-                          type="submit"
-                          aria-label={labels.removeButton}
-                          title={labels.removeButton} variant="secondary" size="sm" className="min-h-11 min-w-11 text-text-muted hover:border-state-danger hover:text-state-danger"
-                          data-testid={`agency-client-remove-${client.id}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                        </Button>
-                      </form>
+                      <RemoveClientForm
+                        clientId={client.id}
+                        clientName={client.name}
+                        action={removeAction}
+                        labels={labels}
+                      />
                     </div>
                     {linked.length === 0 ? (
                       <p className="text-xs text-text-muted">
@@ -253,8 +293,12 @@ export function AgencyClientsSection({
                   ? labels.unassignedHeading
                   : labels.demandsHeading}
               </h3>
-              <ul className="flex flex-col gap-1.5">
-                {unassigned.map((d) => (
+              <FoldedRows
+                rows={unassigned}
+                showAll={showAll}
+                testId="agency-clients-unassigned-rest"
+                listClassName="flex flex-col gap-1.5"
+                render={(d) => (
                   <DemandRow key={d.id} demand={d} locale={locale} labels={labels}>
                     {clientRows.length > 0 && (
                       <form
@@ -288,8 +332,8 @@ export function AgencyClientsSection({
                       </form>
                     )}
                   </DemandRow>
-                ))}
-              </ul>
+                )}
+              />
             </div>
           )}
 
@@ -300,7 +344,7 @@ export function AgencyClientsSection({
             >
               {labels.demandsEmpty}{" "}
               <a
-                href={`/${locale}/dashboard/company/needs#demand-intake`}
+                href={`/${locale}/dashboard/company/needs?audience=need#demand-intake`}
                 className="font-semibold text-brand-blue hover:underline"
               >
                 {labels.demandsEmptyCta} →
@@ -395,18 +439,20 @@ export function AgencyClientsSection({
             >
               {labels.demandsEmpty}{" "}
               <a
-                href={`/${locale}/dashboard/company/needs#demand-intake`}
+                href={`/${locale}/dashboard/company/needs?audience=need#demand-intake`}
                 className="font-semibold text-brand-blue hover:underline"
               >
                 {labels.demandsEmptyCta} →
               </a>
             </p>
           ) : (
-            <ul className="flex flex-col gap-1.5">
-              {demandRows.map((d) => (
-                <DemandRow key={d.id} demand={d} locale={locale} labels={labels} />
-              ))}
-            </ul>
+            <FoldedRows
+              rows={demandRows}
+              showAll={showAll}
+              testId="agency-clients-demands-rest"
+              listClassName="flex flex-col gap-1.5"
+              render={(d) => <DemandRow key={d.id} demand={d} locale={locale} labels={labels} />}
+            />
           )}
         </div>
       )}

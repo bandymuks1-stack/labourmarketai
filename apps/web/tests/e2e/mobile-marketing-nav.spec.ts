@@ -79,7 +79,7 @@ async function headerOverflow(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const vw = window.innerWidth;
     const out: string[] = [];
-    document.querySelectorAll("header *").forEach((el) => {
+    document.querySelectorAll("header *, [data-navigation-screen] a").forEach((el) => {
       const r = el.getBoundingClientRect();
       if (r.width > 0 && (r.right > vw + 0.5 || r.left < -0.5)) {
         out.push(
@@ -123,7 +123,7 @@ for (const width of MOBILE_WIDTHS) {
         [],
       );
       await expect(page.getByTestId("mobile-nav-menu")).toHaveCount(0);
-      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(toggle).toHaveAttribute("href", "/lt/navigation/menu");
 
       // The trigger is a real 44px target — measured, not inferred.
       const box = await toggle.boundingBox();
@@ -135,10 +135,15 @@ for (const width of MOBILE_WIDTHS) {
         MIN_TOUCH_PX,
       );
 
+      const headerAuth = page.getByTestId("header-auth");
+      await expect(headerAuth.locator("a[href*='/auth/login']")).toBeVisible();
+      if (width < 640) await expect(headerAuth.locator("a[href*='/auth/signup']")).toBeHidden();
+      else await expect(headerAuth.locator("a[href*='/auth/signup']")).toBeVisible();
       await toggle.click();
       const menu = page.getByTestId("mobile-nav-menu");
       await expect(menu).toBeVisible();
-      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(page).toHaveURL(/\/lt\/navigation\/menu$/);
+      await expect(page.locator("header, footer, [role=dialog]")).toHaveCount(0);
 
       // OPEN: still nothing escaping (the panel is right-anchored).
       expect(await headerOverflow(page), `open header overflow at ${width}px`).toEqual(
@@ -159,16 +164,15 @@ for (const width of MOBILE_WIDTHS) {
         ).toBeVisible();
       }
 
-      // Every marketing row is a >= 44px touch target, measured live. Scoped
-      // to DIRECT children: the auth section below is a nested div that is
-      // display:none from `sm` up, and a hidden element has no box to measure.
-      const rows = await menu.locator("> a").all();
+      // Measure every destination, including the two primary shortcuts.
+      const rows = await menu.locator('a[data-testid^="mobile-nav-item-"]').all();
       expect(rows.length, "menu row count").toBeGreaterThanOrEqual(
         EXPECTED_LINKS.length + EXPECTED_ANCHORS.length,
       );
       for (const row of rows) {
         const rb = await row.boundingBox();
         expect(rb, "row bounding box").not.toBeNull();
+        expect(rb!.width).toBeGreaterThanOrEqual(44);
         expect(
           rb!.height,
           `row "${(await row.textContent())?.trim()}" height at ${width}px`,
@@ -179,18 +183,9 @@ for (const width of MOBILE_WIDTHS) {
       // width. Sign up is beside it from `sm`; below `sm` it is the first
       // thing in the panel, next to the theme toggle that moved there.
       const inPanel = menu.getByTestId("mobile-nav-auth");
-      const headerAuth = page.getByTestId("header-auth");
-      await expect(headerAuth.locator("a[href*='/auth/login']")).toBeVisible();
-      if (width < 640) {
-        await expect(inPanel, `Sign up leads the panel at ${width}px`).toBeVisible();
-        await expect(inPanel.locator("a[href*='/auth/signup']")).toBeVisible();
-        await expect(inPanel.getByTestId("menu-theme-toggle")).toBeVisible();
-        await expect(headerAuth.locator("a[href*='/auth/signup']")).toBeHidden();
-      } else {
-        await expect(inPanel, `the panel carries no auth row at ${width}px`).toBeHidden();
-        await expect(headerAuth.locator("a[href*='/auth/signup']")).toBeVisible();
-        await expect(page.getByTestId("public-theme-toggle")).toBeVisible();
-      }
+      await expect(inPanel.locator("a[href*='/auth/login']")).toBeVisible();
+      await expect(inPanel.locator("a[href*='/auth/signup']")).toBeVisible();
+      await expect(inPanel.getByTestId("menu-theme-toggle")).toBeVisible();
 
       await page.screenshot({
         path: join(SHOTS, `open-${width}.png`),
@@ -222,8 +217,8 @@ for (const width of MOBILE_WIDTHS) {
       // the classic mobile-menu defect.
       await expect(page.getByTestId("mobile-nav-menu")).toHaveCount(0);
       await expect(page.getByTestId("mobile-nav-toggle")).toHaveAttribute(
-        "aria-expanded",
-        "false",
+        "href",
+        "/lt/navigation/menu",
       );
       expect(
         await headerOverflow(page),

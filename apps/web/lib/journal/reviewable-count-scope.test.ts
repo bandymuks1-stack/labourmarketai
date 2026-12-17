@@ -72,6 +72,12 @@ beforeEach(() => {
 });
 
 describe("a reviewer in two organizations", () => {
+  it("keeps a company card's count with the organization its destination names", async () => {
+    state.active = BETA;
+    expect(await countReviewablePendingEntries(ALFA)).toBe(3);
+    expect(await countReviewablePendingEntries("unrelated")).toBe(0);
+  });
+
   it("counts only Alfa's entries under Alfa", async () => {
     state.active = ALFA;
     expect(await countReviewablePendingEntries()).toBe(3);

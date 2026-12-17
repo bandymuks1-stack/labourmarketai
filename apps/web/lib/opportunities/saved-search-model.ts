@@ -105,25 +105,31 @@ export function hasAnyCriteria(filters: DiscoveryFilterState): boolean {
 }
 
 /**
- * Read each saved search against the cards the worker's own board read
- * returned.
+ * Read one saved search against the caller's board. Share the new subset
+ * between the alert count and the focused destination.
  */
+export function readSavedSearchMatches<T extends { readonly need: OpportunityNeed }>(
+  search: SavedSearch,
+  cards: readonly T[],
+): { matches: T[]; newMatches: T[] | null } {
+  const matches = applyDiscoveryFilters(cards, search.criteria);
+  const anyUndated = matches.some((c) => !c.need.createdAt || !Number.isFinite(Date.parse(c.need.createdAt)));
+  const lastSeenAt = search.lastSeenAt;
+  const newMatches = anyUndated || (lastSeenAt !== null && !Number.isFinite(Date.parse(lastSeenAt)))
+    ? null
+    : lastSeenAt === null
+      ? matches
+      : matches.filter((c) => (c.need.createdAt as string) > lastSeenAt);
+  return { matches, newMatches };
+}
+
 export function readSavedSearches<T extends { readonly need: OpportunityNeed }>(
   searches: readonly SavedSearch[],
   cards: readonly T[],
 ): readonly SavedSearchReading[] {
   return searches.map((search) => {
-    const matches = applyDiscoveryFilters(cards, search.criteria);
-    // One undated match is enough to make the whole count unknowable: we
-    // cannot say "3 new" while a fourth might also be new.
-    const anyUndated = matches.some((c) => !c.need.createdAt);
-    const newSinceSeen = anyUndated
-      ? null
-      : search.lastSeenAt === null
-        ? matches.length
-        : matches.filter((c) => (c.need.createdAt as string) > (search.lastSeenAt as string))
-            .length;
-    return { ...search, matchCount: matches.length, newSinceSeen };
+    const { matches, newMatches } = readSavedSearchMatches(search, cards);
+    return { ...search, matchCount: matches.length, newSinceSeen: newMatches?.length ?? null };
   });
 }
 

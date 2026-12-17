@@ -3,6 +3,7 @@
 import { toActiveLocale } from "@/lib/i18n/config";
 import { acceptInvitationAction } from "@/lib/invitations/actions";
 import { readInvitationSignupContext } from "@/lib/invitations/signup-bridge";
+import { retryInvitedAcceptanceAtSignIn } from "@/lib/onboarding/invited-worker-context";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -62,6 +63,14 @@ export type AddressedSignupResult =
   | { status: "unavailable" }
   | { status: "error"; code: string | null; message: string; httpStatus: number | null };
 
+/** The form's metadata without `role` (and never a prototype key). */
+const DROPPED_METADATA_KEYS = new Set(["role", "__proto__", "constructor", "prototype"]);
+function withoutRole(metadata: Record<string, string> | undefined): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(metadata ?? {}).filter(([k]) => !DROPPED_METADATA_KEYS.has(k)),
+  );
+}
+
 export async function signUpAddressedInviteAction(input: {
   token: string;
   password: string;
@@ -80,7 +89,9 @@ export async function signUpAddressedInviteAction(input: {
     password: String(input.password ?? ""),
     options: {
       emailRedirectTo: input.emailRedirectTo,
-      data: { locale: input.locale, ...(input.metadata ?? {}) },
+      // Roles are never taken from the form: the role column is decided in
+      // onboarding and by the database's own allow-list, so `role` is dropped.
+      data: { locale: input.locale, ...withoutRole(input.metadata) },
     },
   });
   if (error) {
@@ -133,4 +144,40 @@ export async function resendAddressedInviteConfirmationAction(input: {
     };
   }
   return { status: "sent" };
+}
+
+/**
+ * THE RETRY AT A PASSWORD SIGN-IN (P1, 2026-11-30). The password form signs in
+ * in the browser, so no server route sees that moment; the form calls this
+ * right after a successful sign-in. Only for an ONBOARDED person (a person not
+ * yet onboarded is accepted by `completeOnboarding`); the same helper as the
+ * auth callback, so the two sign-in doors cannot drift apart. Never throws.
+ */
+export async function retryInvitationAcceptanceAtSignIn(input: {
+  locale: string;
+  /** The sign-in's `?next=` destination: a sign-in from an invitation link
+   *  considers ONLY that link's invitation (retryInvitedAcceptanceAtSignIn). */
+  next?: string | null;
+}): Promise<{ kind: "none" | "accepted" | "failed" }> {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { kind: "none" };
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("onboarded_at")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!profile?.onboarded_at) return { kind: "none" };
+    const r = await retryInvitedAcceptanceAtSignIn(
+      toActiveLocale(input.locale),
+      user.created_at ?? null,
+      typeof input.next === "string" ? input.next : null,
+    );
+    return { kind: r.kind };
+  } catch {
+    return { kind: "none" };
+  }
 }

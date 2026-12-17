@@ -23,11 +23,11 @@ describe("rows 9/10 — the spine carries both service-request signals", () => {
   const signals = read("lib/notifications/spine-signals.ts");
 
   it("incoming-service-requests + service-request-responses exist with the canonical href", () => {
-    for (const id of ["incoming-service-requests", "service-request-responses"]) {
+    for (const [id, view] of [["incoming-service-requests", "incoming-pending"], ["service-request-responses", "responses"]]) {
       const at = signals.indexOf(`id: "${id}"`);
       expect(at, `${id} missing from the spine catalogue`).toBeGreaterThan(-1);
       const block = signals.slice(at, at + 300);
-      expect(block).toMatch(/href:\s*"\/dashboard\/service-requests"/);
+      expect(block).toContain(`href: "/dashboard/service-requests?view=${view}"`);
     }
   });
 

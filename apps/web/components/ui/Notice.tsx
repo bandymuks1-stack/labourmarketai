@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
+import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 export type NoticeTone = "info" | "success" | "warning" | "error";
@@ -28,30 +29,43 @@ export function Notice({
   title,
   children,
   action,
+  destination,
   testId,
   className,
 }: {
   tone?: NoticeTone;
   title?: ReactNode;
   children?: ReactNode;
-  /** One optional action, e.g. a retry button or a link. */
-  action?: ReactNode;
   testId?: string;
   className?: string;
-}) {
+} & (
+  | { action?: ReactNode; destination?: never }
+  | { action?: never; destination: { href: ComponentProps<typeof Link>["href"]; label: string; testId?: string } }
+)) {
   const { box, icon: Icon } = TONE[tone];
+  const content = (
+    <>
+      <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        {title && <div className="font-semibold leading-snug text-text-primary">{title}</div>}
+        {children && <div className="leading-snug">{children}</div>}
+        {destination && <span className="font-medium text-brand-blue group-hover:underline">{destination.label} <span aria-hidden>→</span></span>}
+      </div>
+    </>
+  );
   return (
     <div
       role={tone === "error" || tone === "warning" ? "alert" : "status"}
       data-testid={testId}
       data-tone={tone}
-      className={cn("flex items-start gap-3 rounded-xl border px-4 py-3 text-sm", box, className)}
+      className={cn("rounded-xl border text-sm", !destination && "flex items-start gap-3 px-4 py-3", box, className)}
     >
-      <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {title && <p className="font-semibold leading-snug text-text-primary">{title}</p>}
-        {children && <div className="leading-snug">{children}</div>}
-      </div>
+      {destination ? (
+        <Link href={destination.href} prefetch={false} data-testid={destination.testId}
+          className="group flex min-h-11 w-full items-start gap-3 rounded-[inherit] px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue">
+          {content}
+        </Link>
+      ) : content}
       {action && <div className="shrink-0">{action}</div>}
     </div>
   );

@@ -19,7 +19,7 @@ import { join } from "node:path";
  *      manager-only, and no explanatory paragraph sits over the grid;
  *   3. journal work is still projected onto its day (one fact, two views —
  *      the 9 h entry on 2026-09-27 appears on the 27th, no second record);
- *   4. timesheets are folded, not removed.
+ *   4. the calendar offers a direct link to the standalone timesheets view.
  */
 const web = join(__dirname, "..", "..");
 const read = (p: string) => readFileSync(join(web, p), "utf8");
@@ -72,8 +72,20 @@ describe("journal work stays on its day — one fact, two views", () => {
   });
 });
 
-describe("timesheets are folded, not removed", () => {
-  it("the timesheet section is still mounted, inside a fold", () => {
-    expect(PAGE).toMatch(/<details[\s\S]{0,300}id="timesheets"[\s\S]{0,800}<TimesheetsSection/);
+describe("Timesheets has its own addressed calendar view", () => {
+  it("offers a private, click-to-load card before the calendar controls", () => {
+    const link = PAGE.indexOf('testId="planning-timesheets-link"');
+    const views = PAGE.indexOf('data-testid="planning-views"');
+    expect(link).toBeGreaterThan(-1);
+    expect(link).toBeLessThan(views);
+    expect(PAGE).toMatch(/<PremiumActionCard[\s\S]{0,350}prefetch=\{false\}[\s\S]{0,70}testId="planning-timesheets-link"/);
+    expect(PAGE).not.toContain('data-testid="planning-timesheets-fold"');
+  });
+
+  it("bridges the legacy hash and selects the timesheet branch before calendar reads", () => {
+    expect(PAGE).toContain('const TIMESHEET_HASH = { timesheets: "timesheets" }');
+    expect(PAGE).toContain('<HashTabRedirect tabByAnchor={TIMESHEET_HASH} current="calendar" param="section" />');
+    expect(PAGE.indexOf("<TimesheetsSection")).toBeGreaterThan(-1);
+    expect(PAGE.indexOf("<TimesheetsSection")).toBeLessThan(PAGE.indexOf("getPlanning({"));
   });
 });

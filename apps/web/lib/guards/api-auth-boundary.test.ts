@@ -58,6 +58,10 @@ const CLASSIFICATION: Record<
     class: "public",
     why: "The pre-auth funnel. Anonymous by design, rate-limited, its own client.",
   },
+  "telemetry/signup-repair/route.ts": {
+    class: "cookie-only",
+    why: "The signup_completed later-visit repair (Codex P2, round 15): a same-origin fetch from the signed-in dashboard instead of a Server Action, so it never queues ahead of a form action. Rate-limited, 4 KB body, the person's own account only (the recorder reads auth.uid()); a non-browser client has no analytics consent to state.",
+  },
   "billing/portal/route.ts": {
     class: "cookie-only",
     why: "Money surface. It redirects a BROWSER to Stripe's hosted portal, so a non-browser caller has nothing to do with the response. No product need, and billing is where a mistake is least recoverable.",
@@ -70,9 +74,17 @@ const CLASSIFICATION: Record<
     class: "cookie-only",
     why: "Same reasoning as the portal, and test-mode only on top of it: it starts a Stripe Checkout a browser then completes.",
   },
-  "billing/pilot-pass/route.ts": {
+  "billing/change-plan/route.ts": {
     class: "cookie-only",
-    why: "The organization pilot pass (1 EUR once -> the paid plan for the pilot period): a plain form POST from the signed-in account page, answered with a 303 to Stripe's hosted page that a BROWSER completes. No input; owner switch + pilot organization + billing authority + no active plan gate it. Money surface - a non-browser caller has no product reason to start it.",
+    why: "Money surface (OI-189): moves the organization's ONE existing subscription between START, BUSINESS and PREMIUM from the signed-in account page. Input is the target plan key only; organization, billing authority, subscription, price and direction are resolved server-side. A non-browser caller has no product reason to change a paid plan, and billing is where a mistake is least recoverable.",
+  },
+  "billing/cancel/route.ts": {
+    class: "cookie-only",
+    why: "Money surface: a person ends, at the end of the paid period, ONE subscription they started themself and can no longer reach in the portal (they left the organization). Input is our own row id, which must be one of the caller's own rows; nothing about the organization is answered. A browser control on the account page, and billing is where a mistake is least recoverable.",
+  },
+  "billing/pilot-pass/route.ts": {
+    class: "public",
+    why: "RETIRED offer (FN-7.6): the 1 EUR organization pilot pass ended 2026-11-22. The route only answers 410 Gone, reason offer_ended, so an old bookmark or cached form gets an honest answer. It reads no request, resolves no identity, touches no database and creates no provider session (the one-time session was removed from the billing provider).",
   },
   "billing/refresh/route.ts": {
     class: "cookie-only",
@@ -81,6 +93,10 @@ const CLASSIFICATION: Record<
   "billing/reconcile/route.ts": {
     class: "cookie-only",
     why: "Billing safety v1: the superadmin's READ-ONLY reconciliation report (local billing tables vs the provider's view). Operator surface for a browser session; it takes no input, writes nothing and never charges — a non-browser caller has no product reason to read an anomaly report.",
+  },
+  "cron/timesheet-reports/route.ts": {
+    class: "public",
+    why: "Machine transport only: existing VPS cron, CRON_SECRET authentication, nginx blocks external cron requests. Bounded self-opted-in schedules; stored actor only, existing approval and consent checks; counts only. No user bearer or cookie identity.",
   },
   "cron/billing-recovery/route.ts": {
     class: "public",
@@ -150,6 +166,14 @@ const CLASSIFICATION: Record<
     class: "shared",
     why: "The representative canonical READ and WRITE. Authority stays with ownsWorker + RLS.",
   },
+  "communication/attachments/[attachmentId]/route.ts": {
+    class: "shared",
+    why: "The one door to a chat attachment's bytes (#3878 owner condition: a removed participant loses access). Access is decided per request by the attachment row's RLS under the caller's own client and the bytes are streamed with no-store, because a storage URL the CDN has cached outlives a removal. A bearer client reads the same files the web thread shows, no more.",
+  },
+  "buyer/attachments/[attachmentId]/route.ts": {
+    class: "shared",
+    why: "Opens a file attached to a buyer request. The row's RLS and the bucket policy (owner or platform admin, migration 0029) decide under the caller's own client; bytes are streamed no-store, no link is minted. A bearer client reads what its person reads on the web: their own files, and for a platform admin any request's files, each of those openings left as a server log line.",
+  },
   "documents/file/[fileId]/route.ts": {
     class: "shared",
     why: "The one document download door, and the most authorization-heavy read in app/api — which is exactly why it is worth proving over the new transport rather than avoiding.",
@@ -157,6 +181,10 @@ const CLASSIFICATION: Record<
   "referrals/external/v1/route.ts": {
     class: "public",
     why: "The approved-partner referral door (universal invitation/referral network v1). Identity is the SOURCE'S OWN machine secret (lib/api/external-referral-auth.ts, one secret per registered source, constant-time compared, refused while unset) — not a user — so there is no cookie path and no bearer-user path. It stores exactly one canonical invitation per (source, reference) through a service_role-only SECURITY DEFINER function that re-checks consent and idempotency itself, and answers with the invitation id and a one-time link; it never reads or returns any existing worker.",
+  },
+  "demand/just-saved/route.ts": {
+    class: "cookie-only",
+    why: "The need form's own question after its submit answer was lost (production run 45241051644): was this exact need just saved? A same-origin fetch from the signed-in page, read-only, own rows under RLS and the employer workspace gate, answering an id or null. An assistant over /api/mcp gets the submit's answer directly and has nothing to recover.",
   },
   "mcp/route.ts": {
     class: "shared",

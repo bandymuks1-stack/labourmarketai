@@ -75,8 +75,8 @@ describe("canRequestAgain — pure, default-closed, exhaustive", () => {
 
 describe("rebook wiring — existing propose flow, company side only", () => {
   const PAGE = read("app/[locale]/dashboard/bookings/page.tsx");
-  const INCOMING_START = PAGE.indexOf('title={t("incoming.title")}');
-  const OUTGOING_START = PAGE.indexOf('title={t("outgoing.title")}');
+  const INCOMING_START = PAGE.indexOf('direction="incoming"');
+  const OUTGOING_START = PAGE.indexOf('direction="outgoing"');
   const INCOMING = PAGE.slice(INCOMING_START, OUTGOING_START);
   const OUTGOING = PAGE.slice(OUTGOING_START);
 

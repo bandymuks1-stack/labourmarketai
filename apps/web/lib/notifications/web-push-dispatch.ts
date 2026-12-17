@@ -60,7 +60,7 @@ type SubscriptionRow = { id: string; endpoint: string; p256dh: string; auth: str
 
 export async function maybeDispatchWebPush(
   admin: DbClient,
-  input: Pick<NotificationEventInput, "recipientProfileId" | "eventType" | "entityType" | "metadata">,
+  input: Pick<NotificationEventInput, "recipientProfileId" | "eventType" | "entityType" | "metadata"> & { readonly entityId?: string },
   prefRows: readonly NotificationPreferenceRow[],
   deps: { readonly fetchImpl?: typeof fetch; readonly env?: Record<string, string | undefined> } = {},
 ): Promise<WebPushDispatchOutcome> {
@@ -86,6 +86,7 @@ export async function maybeDispatchWebPush(
     const rendered = await renderNotificationEmail({
       eventType: input.eventType,
       entityType: input.entityType,
+      entityId: input.entityId,
       locale: (profile as { locale?: string | null } | null)?.locale ?? undefined,
       metadata: input.metadata,
     });

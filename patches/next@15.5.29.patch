@@ -1,0 +1,196 @@
+diff --git a/dist/build/templates/app-page.js b/dist/build/templates/app-page.js
+index c55b73f..0fe9487 100644
+--- a/dist/build/templates/app-page.js
++++ b/dist/build/templates/app-page.js
+@@ -491,6 +491,12 @@ async function handler(req, res, ctx) {
+             if (isOnDemandRevalidate && (fallbackMode !== _fallback.FallbackMode.NOT_FOUND || previousCacheEntry)) {
+                 fallbackMode = _fallback.FallbackMode.BLOCKING_STATIC_RENDER;
+             }
++            // labourmarketai patch: a path PRERENDERED at build time is a known
++            // fallback: false path. A tag/path invalidation makes the cache return
++            // no entry at all, so regenerate it instead of the no-fallback 404.
++            if (fallbackMode === _fallback.FallbackMode.NOT_FOUND && isPrerendered) {
++                fallbackMode = _fallback.FallbackMode.BLOCKING_STATIC_RENDER;
++            }
+             if (!minimalMode && fallbackMode !== _fallback.FallbackMode.BLOCKING_STATIC_RENDER && staticPathKey && !didRespond && !isDraftMode && pageIsDynamic && (isProduction || !isPrerendered)) {
+                 // if the page has dynamicParams: false and this pathname wasn't
+                 // prerendered trigger the no fallback handling
+diff --git a/dist/compiled/react-dom/cjs/react-dom-client.development.js b/dist/compiled/react-dom/cjs/react-dom-client.development.js
+index 4376913..2e3b881 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-client.development.js
++++ b/dist/compiled/react-dom/cjs/react-dom-client.development.js
+@@ -15776,6 +15776,14 @@
+           break;
+         case 5:
+           resetHooksOnUnwind(unitOfWork);
++          // labourmarketai patch (#418): the first attempt CLAIMED this host
++          // instance and moved the hydration cursor to its first child before
++          // its children suspended; rewind the cursor to the claimed instance
++          // so the replay claims the same node instead of mismatching.
++          null === current &&
++            isHydrating &&
++            null !== unitOfWork.stateNode &&
++            (nextHydratableInstance = unitOfWork.stateNode);
+         default:
+           unwindInterruptedWork(current, unitOfWork),
+             (unitOfWork = workInProgress =
+@@ -16469,8 +16477,9 @@
+           (workInProgressRootRenderLanes & 62914560) ===
+             workInProgressRootRenderLanes &&
+           now$1() - globalMostRecentFallbackTime < FALLBACK_THROTTLE_MS)
+-          ? (executionContext & RenderContext) === NoContext &&
+-            prepareFreshStack(root, 0)
++          ? (executionContext & RenderContext) === NoContext
++            ? prepareFreshStack(root, 0)
++            : (workInProgressRootPingedLanes |= pingedLanes)
+           : (workInProgressRootPingedLanes |= pingedLanes),
+         workInProgressSuspendedRetryLanes === workInProgressRootRenderLanes &&
+           (workInProgressSuspendedRetryLanes = 0));
+diff --git a/dist/compiled/react-dom/cjs/react-dom-client.production.js b/dist/compiled/react-dom/cjs/react-dom-client.production.js
+index 755076a..4fda16b 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-client.production.js
++++ b/dist/compiled/react-dom/cjs/react-dom-client.production.js
+@@ -11210,6 +11210,14 @@ function replaySuspendedUnitOfWork(unitOfWork) {
+       break;
+     case 5:
+       resetHooksOnUnwind(next);
++      // labourmarketai patch (#418): the first attempt CLAIMED this host
++      // instance and moved the hydration cursor to its first child before its
++      // children suspended; rewind the cursor to the claimed instance so the
++      // replay claims the same node instead of mismatching on its child.
++      null === current &&
++        isHydrating &&
++        null !== next.stateNode &&
++        (nextHydratableInstance = next.stateNode);
+     default:
+       unwindInterruptedWork(current, next),
+         (next = workInProgress =
+@@ -11733,7 +11741,9 @@ function pingSuspendedRoot(root, wakeable, pingedLanes) {
+       (workInProgressRootRenderLanes & 62914560) ===
+         workInProgressRootRenderLanes &&
+       300 > now() - globalMostRecentFallbackTime)
+-      ? 0 === (executionContext & 2) && prepareFreshStack(root, 0)
++      ? 0 === (executionContext & 2)
++        ? prepareFreshStack(root, 0)
++        : (workInProgressRootPingedLanes |= pingedLanes)
+       : (workInProgressRootPingedLanes |= pingedLanes),
+     workInProgressSuspendedRetryLanes === workInProgressRootRenderLanes &&
+       (workInProgressSuspendedRetryLanes = 0));
+diff --git a/dist/compiled/react-dom/cjs/react-dom-profiling.development.js b/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
+index 43d0363..4e167c9 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
++++ b/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
+@@ -15784,6 +15784,14 @@
+           break;
+         case 5:
+           resetHooksOnUnwind(unitOfWork);
++          // labourmarketai patch (#418): the first attempt CLAIMED this host
++          // instance and moved the hydration cursor to its first child before
++          // its children suspended; rewind the cursor to the claimed instance
++          // so the replay claims the same node instead of mismatching.
++          null === current &&
++            isHydrating &&
++            null !== unitOfWork.stateNode &&
++            (nextHydratableInstance = unitOfWork.stateNode);
+         default:
+           unwindInterruptedWork(current, unitOfWork),
+             (unitOfWork = workInProgress =
+@@ -16477,8 +16485,9 @@
+           (workInProgressRootRenderLanes & 62914560) ===
+             workInProgressRootRenderLanes &&
+           now$1() - globalMostRecentFallbackTime < FALLBACK_THROTTLE_MS)
+-          ? (executionContext & RenderContext) === NoContext &&
+-            prepareFreshStack(root, 0)
++          ? (executionContext & RenderContext) === NoContext
++            ? prepareFreshStack(root, 0)
++            : (workInProgressRootPingedLanes |= pingedLanes)
+           : (workInProgressRootPingedLanes |= pingedLanes),
+         workInProgressSuspendedRetryLanes === workInProgressRootRenderLanes &&
+           (workInProgressSuspendedRetryLanes = 0));
+diff --git a/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js b/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
+index 85185b0..12a0159 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
++++ b/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
+@@ -11814,6 +11814,14 @@ function replaySuspendedUnitOfWork(unitOfWork) {
+       break;
+     case 5:
+       resetHooksOnUnwind(next);
++      // labourmarketai patch (#418): the first attempt CLAIMED this host
++      // instance and moved the hydration cursor to its first child before its
++      // children suspended; rewind the cursor to the claimed instance so the
++      // replay claims the same node instead of mismatching on its child.
++      null === current &&
++        isHydrating &&
++        null !== next.stateNode &&
++        (nextHydratableInstance = next.stateNode);
+     default:
+       unwindInterruptedWork(current, next),
+         (next = workInProgress =
+@@ -12404,7 +12412,9 @@ function pingSuspendedRoot(root, wakeable, pingedLanes) {
+       (workInProgressRootRenderLanes & 62914560) ===
+         workInProgressRootRenderLanes &&
+       300 > now$1() - globalMostRecentFallbackTime)
+-      ? 0 === (executionContext & 2) && prepareFreshStack(root, 0)
++      ? 0 === (executionContext & 2)
++        ? prepareFreshStack(root, 0)
++        : (workInProgressRootPingedLanes |= pingedLanes)
+       : (workInProgressRootPingedLanes |= pingedLanes),
+     workInProgressSuspendedRetryLanes === workInProgressRootRenderLanes &&
+       (workInProgressSuspendedRetryLanes = 0));
+diff --git a/dist/esm/build/templates/app-page.js b/dist/esm/build/templates/app-page.js
+index e40ef19..17805b0 100644
+--- a/dist/esm/build/templates/app-page.js
++++ b/dist/esm/build/templates/app-page.js
+@@ -413,6 +413,12 @@ export async function handler(req, res, ctx) {
+             if (isOnDemandRevalidate && (fallbackMode !== FallbackMode.NOT_FOUND || previousCacheEntry)) {
+                 fallbackMode = FallbackMode.BLOCKING_STATIC_RENDER;
+             }
++            // labourmarketai patch: a path PRERENDERED at build time is a known
++            // fallback: false path. A tag/path invalidation makes the cache return
++            // no entry at all, so regenerate it instead of the no-fallback 404.
++            if (fallbackMode === FallbackMode.NOT_FOUND && isPrerendered) {
++                fallbackMode = FallbackMode.BLOCKING_STATIC_RENDER;
++            }
+             if (!minimalMode && fallbackMode !== FallbackMode.BLOCKING_STATIC_RENDER && staticPathKey && !didRespond && !isDraftMode && pageIsDynamic && (isProduction || !isPrerendered)) {
+                 // if the page has dynamicParams: false and this pathname wasn't
+                 // prerendered trigger the no fallback handling
+diff --git a/dist/esm/server/lib/router-utils/filesystem.js b/dist/esm/server/lib/router-utils/filesystem.js
+index 6fe5d4d..3112c99 100644
+--- a/dist/esm/server/lib/router-utils/filesystem.js
++++ b/dist/esm/server/lib/router-utils/filesystem.js
+@@ -393,6 +393,15 @@ export async function setupFsCheck(opts) {
+                             // encode the special characters in the path and retrieve again to determine if path exists.
+                             const encodedCurItemPath = encodeURIPath(curItemPath);
+                             matchedItem = items.has(encodedCurItemPath);
++                            // labourmarket.ai patch (2026-11-12): a proxy that percent-encodes every
++                            // reserved character asks for `%5Blocale%5D/%28marketing%29/...`, while the
++                            // item is registered as `%5Blocale%5D/(marketing)/...` (encodeURIComponent
++                            // leaves `( ) ! ' * ~` alone). Re-encode the DECODED path so every spelling
++                            // of one existing file resolves to it.
++                            if (!matchedItem && curDecodedItemPath !== curItemPath) {
++                                matchedItem = items.has(encodeURIPath(curDecodedItemPath));
++                                if (matchedItem) curItemPath = curDecodedItemPath;
++                            }
+                         } catch  {}
+                     }
+                 }
+diff --git a/dist/server/lib/router-utils/filesystem.js b/dist/server/lib/router-utils/filesystem.js
+index 027577b..ef230b5 100644
+--- a/dist/server/lib/router-utils/filesystem.js
++++ b/dist/server/lib/router-utils/filesystem.js
+@@ -461,6 +461,15 @@ async function setupFsCheck(opts) {
+                             // encode the special characters in the path and retrieve again to determine if path exists.
+                             const encodedCurItemPath = (0, _encodeuripath.encodeURIPath)(curItemPath);
+                             matchedItem = items.has(encodedCurItemPath);
++                            // labourmarket.ai patch (2026-11-12): a proxy that percent-encodes every
++                            // reserved character asks for `%5Blocale%5D/%28marketing%29/...`, while the
++                            // item is registered as `%5Blocale%5D/(marketing)/...` (encodeURIComponent
++                            // leaves `( ) ! ' * ~` alone). Re-encode the DECODED path so every spelling
++                            // of one existing file resolves to it.
++                            if (!matchedItem && curDecodedItemPath !== curItemPath) {
++                                matchedItem = items.has((0, _encodeuripath.encodeURIPath)(curDecodedItemPath));
++                                if (matchedItem) curItemPath = curDecodedItemPath;
++                            }
+                         } catch  {}
+                     }
+                 }

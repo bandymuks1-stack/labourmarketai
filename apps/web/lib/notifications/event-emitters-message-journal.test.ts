@@ -48,6 +48,16 @@ function fakeAdmin() {
           state.inserts.push(payload);
           return { error: null };
         },
+        // ON CONFLICT DO NOTHING + returning, as the emit sends it: a repeat returns no row.
+        upsert: (payload: Insert) => ({
+          select: async () => {
+            const key = `${payload.recipient_profile_id}|${payload.dedupe_key}`;
+            if (state.seen.has(key)) return { data: [], error: null };
+            state.seen.add(key);
+            state.inserts.push(payload);
+            return { data: [{ id: "x" }], error: null };
+          },
+        }),
       };
     },
   };
@@ -215,7 +225,7 @@ describe("journal_review_decided", () => {
   const base = { entryId: ENTRY, workerId: WORKER_ID, actorProfileId: AUTHOR };
 
   it.each(["approved", "rejected", "changes_requested"] as const)(
-    "tells the worker about a %s decision and carries only the decision",
+    "tells the worker about a %s decision and carries the entry link without the note",
     async (decision) => {
       const res = await emitJournalReviewDecisionNotification({ ...base, decision });
       expect(res).toMatchObject({ delivered: true, outcome: "written" });
@@ -223,7 +233,8 @@ describe("journal_review_decided", () => {
       expect(row.recipient_profile_id).toBe(OTHER);
       expect(row.event_type).toBe("journal_review_decided");
       expect(row.entity_type).toBe("journal_entry");
-      expect(row.metadata).toEqual({ decision });
+      expect(row.metadata).toEqual({ decision, journalEntryId: ENTRY });
+      expect(row.entity_id).not.toBe(ENTRY);
       expect(notificationRenderedType("journal_review_decided", { decision })).toBe(
         `event_journal_review_decided_${decision}`,
       );

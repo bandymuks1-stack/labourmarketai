@@ -1,0 +1,648 @@
+// WIP EXECUTOR — the only writer of the signed WIP register comment on #3265.
+//
+// Run by .github/workflows/wip-executor.yml (workflow_dispatch, environment
+// `wip-executor`, serialized by the `wip-register-writer` concurrency group).
+// INERT until the owner configures it: without a complete `wipExecutor` entry
+// in .github/protected-paths.json, the App id variable, the App key and the
+// signing key it exits 1 and writes nothing.
+//
+// What it does, and nothing else:
+//   1. reads the authoritative register exactly as both gates do
+//      (readWorkRegistry from work-in-progress.mjs);
+//   2. validates one transition or opening binding with the shared WIP rules;
+//   3. signs the complete next snapshot with encodeCoordinatorRegister and
+//      PATCHes the one configured register comment on #3265;
+//   4. reads it back through readWorkRegistry and fails if the gates would not
+//      accept exactly the snapshot it wrote.
+//
+// It posts exactly one comment ever (the one-time `bootstrap` action, see
+// BOOTSTRAP_POST), never edits any other comment, and never
+// accepts or writes `owner-approve` / `owner-wip-*` lines: owner authority is
+// the owner's alone. The WIP rules themselves live in work-in-progress.mjs
+// (Codex-owned); this file only wires them to GitHub and adds no policy.
+//
+// Activation config (placeholders; added to .github/protected-paths.json only
+// in an owner-approved change, never before the App exists):
+//   "wipExecutor": {
+//     "appId":     <numeric App ID of lm-wip-executor>,
+//     "botId":     <numeric id of lm-wip-executor[bot]>,
+//     "commentId": <id of the first #3265 comment POSTED BY THAT APP, holding the
+//                   bootstrapClaims() snapshot; never the owner's 7458677244>,
+//     "publicKey": "<Ed25519 SPKI PEM of WIP_REGISTER_SIGNING_KEY>",
+//     "dispatchers": [{ "id": <n>, "login": "<agent identity>", "type": "User",
+//                       "session": "<register session>", "canTransfer": false }],
+//     "queueBaseline": { "cutoverAt": "2026-12-08T00:00:00Z",
+//                        "historical": [{ "number": <= 4022, "branch": "...",
+//                          "sha": "<head at cutover>", "seenAt": "<server time < cutover>" }] }
+//   }
+// While any id is missing the executor and the queue baseline stay off.
+
+import { execFileSync } from "node:child_process";
+import { createPrivateKey, createPublicKey } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import {
+  auditLegacyBaseline,
+  countAgentQueue,
+  encodeCoordinatorRegister,
+  queueBaselineDrift,
+  queueSummary,
+  evaluateClaimTransition,
+  evaluateOpeningBinding,
+  loadDependabotEvidence,
+  openingPeriod,
+  readClaims,
+  readWorkRegistry,
+} from "./work-in-progress.mjs";
+import { OWNER_USER_ID, ownerLogin } from "./protected-paths.mjs";
+
+export const REPO = "bandymuks1-stack/labourmarketai";
+export const REGISTER_ISSUE = 3265;
+export const CONFIG_FILE = ".github/protected-paths.json";
+export const EXECUTOR_ACTIONS = ["reserve", "activate", "pause", "finish", "transfer", "bind"];
+// The one POST the executor can make: the first register comment, once.
+export const BOOTSTRAP_POST = Object.freeze(["api", "--method", "POST", "repos/bandymuks1-stack/labourmarketai/issues/3265/comments", "--input", "-"]);
+export const BOOTSTRAP_PENDING = "WIP-REGISTER-V1 bootstrap-pending";
+const OWNER_AUTHORITY_RE = /owner-(?:approve|wip)/i;
+const CONTROL_RE = /[\u0000-\u001f\u007f]/;
+
+/**
+ * The executor config from the protected list, or a reason it is disabled.
+ * Disabled (fail closed) when absent, not an object, `enabled === false`, or
+ * any id / key is missing. `readWorkRegistry` re-checks the same fields.
+ */
+export function executorConfig(list, { bootstrap = false } = {}) {
+  const cfg = list?.wipExecutor;
+  if (cfg === undefined || cfg === null) return { config: null, reason: "wipExecutor is not configured — the executor is disabled" };
+  if (typeof cfg !== "object" || Array.isArray(cfg)) return { config: null, reason: "wipExecutor is not an object" };
+  // Bootstrap runs only while the gates are still on the owner's lines
+  // (enabled:false), the protected list asks for it, and no register comment
+  // is pinned. Normal writes refuse while the bootstrap flag is still set.
+  if (bootstrap) {
+    if (cfg.enabled !== false || cfg.bootstrap !== true || Object.hasOwn(cfg, "commentId")) {
+      return { config: null, reason: "WIP_BOOTSTRAP_DISABLED" };
+    }
+  } else if (cfg.enabled === false || cfg.bootstrap !== undefined) {
+    return { config: null, reason: "wipExecutor is disabled" };
+  }
+  const ids = bootstrap ? ["appId", "botId"] : ["appId", "botId", "commentId"];
+  if (!ids.every((k) => Number.isSafeInteger(cfg[k]) && cfg[k] > 0) || typeof cfg.publicKey !== "string" || !cfg.publicKey) {
+    return { config: null, reason: "wipExecutor needs appId, botId, commentId and publicKey" };
+  }
+  // Each protected main-branch binding maps one independent GitHub actor to
+  // one lane. Neither the owner account nor the register writer is a dispatcher.
+  const actors = cfg.dispatchers;
+  const invalid = { config: null, reason: "WIP_DISPATCH_BINDINGS_INVALID" };
+  if (!Array.isArray(actors) || !actors.length) return invalid;
+  const idsSeen = new Set(), logins = new Set(), sessions = new Set();
+  for (const actor of actors) {
+    if (!Number.isSafeInteger(actor?.id) || actor.id <= 0 || actor.id === OWNER_USER_ID || actor.id === cfg.botId ||
+        !["User", "Bot"].includes(actor.type) || typeof actor.login !== "string" ||
+        (actor.canTransfer !== undefined && typeof actor.canTransfer !== "boolean") ||
+        !/^[a-zA-Z0-9][a-zA-Z0-9-]*(?:\[bot\])?$/.test(actor.login) ||
+        typeof actor.session !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(actor.session) ||
+        idsSeen.has(actor.id) || logins.has(actor.login.toLowerCase()) || sessions.has(actor.session)) return invalid;
+    idsSeen.add(actor.id);
+    logins.add(actor.login.toLowerCase());
+    sessions.add(actor.session);
+  }
+  return { config: { appId: cfg.appId, botId: cfg.botId, commentId: bootstrap ? null : cfg.commentId, publicKey: cfg.publicKey, dispatchers: actors,
+    ...(cfg.queueBaseline === undefined ? {} : { queueBaseline: cfg.queueBaseline }) }, reason: null };
+}
+
+// GitHub supplies the event and default environment. Dispatch inputs only
+// identify the requested lane; they never determine the acting identity.
+export function dispatchSession(config, event, env) {
+  const sender = event?.sender;
+  if (env.GITHUB_ACTIONS !== "true" || env.GITHUB_EVENT_NAME !== "workflow_dispatch" ||
+      env.GITHUB_RUN_ATTEMPT !== "1" || env.GITHUB_REF !== "refs/heads/main" ||
+      env.GITHUB_REPOSITORY !== REPO || env.GITHUB_REPOSITORY_ID !== "1243113536" ||
+      env.GITHUB_WORKFLOW_REF !== REPO + "/.github/workflows/wip-executor.yml@refs/heads/main" ||
+      event?.repository?.id !== 1243113536 || event.repository.full_name !== REPO ||
+      !sender || env.GITHUB_ACTOR_ID !== String(sender.id) || env.GITHUB_ACTOR !== sender.login ||
+      env.GITHUB_TRIGGERING_ACTOR !== sender.login) return null;
+  const actor = config.dispatchers.find((entry) =>
+    entry.id === sender.id && entry.login === sender.login && entry.type === sender.type);
+  return actor?.session ?? null;
+}
+
+/** Validate the dispatch inputs; returns { request, session, problems }. */
+export function parseRequest(input) {
+  const problems = [];
+  const action = String(input?.action ?? "").trim();
+  const item = String(input?.item ?? "").trim();
+  const branch = String(input?.branch ?? "").trim();
+  const session = String(input?.session ?? "").trim();
+  const expectedRevision = String(input?.expectedRevision ?? "").trim();
+  const toSession = String(input?.toSession ?? "");
+  const binding = String(input?.binding ?? "");
+  for (const [name, value] of Object.entries({ action, item, branch, session, expectedRevision })) {
+    if (!value) problems.push(`input ${name} is empty`);
+    if (CONTROL_RE.test(value)) problems.push(`input ${name} contains a control character`);
+    if (OWNER_AUTHORITY_RE.test(value)) problems.push(`input ${name} carries owner authority text — the executor never writes owner lines`);
+  }
+  if (action && !EXECUTOR_ACTIONS.includes(action)) {
+    problems.push(`action ${JSON.stringify(action)} is not executable here (allowed: ${EXECUTOR_ACTIONS.join(", ")})`);
+  }
+  if (expectedRevision && !/^[a-f0-9]{64}$/.test(expectedRevision)) problems.push("expected revision is not a register revision");
+  const request = { action, item, branch, expectedRevision };
+  if (action === "transfer") {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(toSession) || OWNER_AUTHORITY_RE.test(toSession)) {
+      problems.push("WIP_INVALID_DESTINATION");
+    }
+    request.toSession = toSession;
+  } else if (toSession) problems.push("WIP_UNEXPECTED_DESTINATION");
+  if (action === "bind") {
+    if (!/^[1-9][0-9]*@[a-f0-9]{40}$/.test(binding)) problems.push("WIP_INVALID_BINDING");
+    request.binding = binding;
+  } else if (binding) problems.push("WIP_UNEXPECTED_BINDING");
+  return { request, session, problems };
+}
+
+/** The live claims after an accepted transition. DONE leaves the live list. */
+export function nextClaims(claims, request, claim) {
+  // evaluateClaimTransition already refused any request with more than one
+  // related claim, so at most one entry matches.
+  const same = (c) => c.item === request.item && c.branch === request.branch;
+  if (claim.state === "DONE") return claims.filter((c) => !same(c));
+  const next = { item: claim.item, branch: claim.branch, session: claim.session, state: claim.state, pull: claim.pull, openedAt: claim.openedAt };
+  const at = claims.findIndex(same);
+  // A transfer can carry an existing initial marker, never mint one.
+  if (request.action === "transfer" && claims[at]?.parked && claim.parked) next.parked = true;
+  return at === -1 ? [...claims, next] : claims.map((c, i) => (i === at ? next : c));
+}
+
+/** The signing key must be the configured register key (ed25519). */
+export function signingKeyMatches(privateKey, publicKeyPem) {
+  try {
+    if (privateKey.asymmetricKeyType !== "ed25519") return false;
+    const derived = createPublicKey(privateKey).export({ type: "spki", format: "der" });
+    const pinned = createPublicKey(publicKeyPem).export({ type: "spki", format: "der" });
+    return derived.equals(pinned);
+  } catch {
+    return false;
+  }
+}
+
+/** A second strictly after `lastSecondIso` (GitHub's updated_at), as epoch ms. */
+export function nextWritableSecond(lastSecondIso, nowMs) {
+  const last = Date.parse(String(lastSecondIso ?? ""));
+  const floor = Number.isFinite(last) ? last + 1000 : 0;
+  return Math.max(Math.floor(nowMs / 1000) * 1000, floor);
+}
+
+/**
+ * Pure core: decide and sign one change. Returns { problems } or
+ * { body, claims } — never a body when anything is unproven.
+ */
+export function planWrite({ comments, owner, config, snapshotExtras, request, session: requestedSession, dispatch, privateKey, now }) {
+  const session = dispatch && dispatchSession(config, dispatch.event, dispatch.env);
+  if (!session || session !== requestedSession) return { problems: ["WIP_DISPATCH_UNAUTHORIZED"] };
+  let registry;
+  try {
+    registry = readWorkRegistry(comments, owner, config);
+  } catch (e) {
+    return { problems: [`the current register is not verifiable: ${e.message}`] };
+  }
+  const snapshot = { ...snapshotExtras, owner, claims: registry.claims, revision: registry.revision, queue: registry.queue };
+  if (request.expectedRevision !== registry.revision) return { problems: ["WIP_STALE_REVISION"] };
+  const verdict = decideRequest(snapshot, request, session, config);
+  if (verdict.problems.length > 0 || !verdict.claim) return { problems: verdict.problems.length ? verdict.problems : ["transition refused"] };
+  const claims = nextClaims(registry.claims, request, verdict.claim);
+  const body = signRegister({ comments, owner, config, claims, privateKey, now });
+  if (!body) return { problems: ["the signed register is not a single WIP-REGISTER-V1 line"] };
+  return { problems: [], body, claims, revision: registry.revision };
+}
+
+function decideRequest(snapshot, request, session, config) {
+  const { item, branch, action } = request;
+  const current = snapshot.claims.find((claim) => claim.item === item && claim.branch === branch);
+  const related = snapshot.pulls.filter((pr) => pr.head?.repo?.full_name === REPO && pr.head.ref === branch);
+  if (related.length > 1) return { problems: ["WIP_CONFLICTING_PULL"] };
+  const [pull] = related;
+  if (action === "bind") {
+    if (!current || current.session !== session || current.state !== "ACTIVE") {
+      return { problems: ["WIP_SESSION_MISMATCH"] };
+    }
+    const opening = snapshot.openings?.[pull?.number];
+    if (!pull || request.binding !== pull.number + "@" + pull.head.sha ||
+        (current.pull === pull.number && current.openedAt === opening?.openedAt)) {
+      return { problems: ["WIP_STALE_BINDING"] };
+    }
+    const result = evaluateOpeningBinding({ snapshot, pull, opening });
+    if (result.claim && (result.claim.item !== item || result.claim.session !== session)) {
+      return { problems: ["WIP_WRONG_WORK_ITEM"] };
+    }
+    return result;
+  }
+  if (action === "transfer") {
+    const source = config.dispatchers.find((entry) => entry.session === session);
+    const destination = config.dispatchers.find((entry) => entry.session === request.toSession);
+    if (!source?.canTransfer) return { problems: ["WIP_TRANSFER_FORBIDDEN"] };
+    if (!destination) return { problems: ["WIP_INVALID_DESTINATION"] };
+    if (pull && current?.pull !== pull.number) return { problems: ["WIP_STALE_BINDING"] };
+    return evaluateClaimTransition({ snapshot, request, actor: {
+      session, canTransfer: source.canTransfer, transferDestination: destination.session,
+    } });
+  }
+  return evaluateClaimTransition({ snapshot, request, actor: { session } });
+}
+
+/**
+ * Sign `claims` (already validated) as the complete register. The body is one
+ * line starting with the register prefix, so it can never read as an
+ * `owner-*` command line.
+ */
+export function signRegister({ comments, owner, config, claims, privateKey, now }) {
+  const body = encodeCoordinatorRegister({
+    ownerClaims: readClaims(comments, owner), claims, commentId: config.commentId, privateKey, now,
+  });
+  return body.startsWith("WIP-REGISTER-V1 ") && !CONTROL_RE.test(body) ? body : null;
+}
+
+// Only an exact echo of our own signed payload with a different server
+// second is retryable. Never overwrite another revision on a failed read.
+export function verifyWriteReceipt({ comments, owner, config, body, written, signedAt }) {
+  const entries = comments.filter((entry) => entry?.id === config.commentId);
+  const entry = entries[0];
+  if (entries.length !== 1 || written?.id !== config.commentId || written.body !== body ||
+      entry.body !== body || entry.updated_at !== written.updated_at) throw new Error("WIP_WRITE_CONFLICT");
+  const second = new Date(Math.floor(signedAt / 1000) * 1000).toISOString().replace(".000Z", "Z");
+  if (entry.updated_at === second) return readWorkRegistry(comments, owner, config);
+  if (!Number.isFinite(Date.parse(entry.updated_at)) || Math.abs(Date.parse(entry.updated_at) - Date.parse(second)) > 3000) {
+    throw new Error("WIP_WRITE_CLOCK_DRIFT");
+  }
+  // Check every other invariant, including the signature, using the expected
+  // second. This is diagnostic only. Both real readers still reject the edit.
+  readWorkRegistry(comments.map((c) => c === entry ? { ...c, updated_at: second } : c), owner, config);
+  return null;
+}
+
+// Offline only: node .github/scripts/wip-executor.mjs --activation-preflight < export.json
+// Supply {repository, issue, complete, comments, pulls, eventsByPull} with
+// every page of #3265, open PRs and their opening histories keyed by PR number.
+// Only the checkout supplies policy and public pins. Never echo the export.
+export function activationPreflight({ snapshot, list, coordination, functions }) {
+  const report = { offline: true, total: 0, active: 0, matched: 0, holds: [] };
+  let baseline;
+  try {
+    baseline = auditLegacyBaseline({ snapshot, owner: list?.owner, coordination, functions });
+  } catch {
+    report.holds.push({ code: "WIP_INCOMPLETE_EXPORT" });
+    return report;
+  }
+  const { normalized, active, total, holds } = baseline;
+  Object.assign(report, { active, total, matched: normalized.length, holds });
+  const { config } = executorConfig(list);
+  if (!config || !config.publicKey.startsWith("-----BEGIN PUBLIC KEY-----")) {
+    holds.push({ code: "WIP_PUBLIC_CONFIG_REQUIRED" }, { code: "WIP_SIGNED_REGISTER_UNVERIFIED" });
+    return report;
+  }
+  for (const claim of normalized) {
+    if (!config.dispatchers.some((actor) => actor.session === claim.session)) {
+      holds.push({ code: "WIP_DISPATCH_BINDING_REQUIRED", pull: claim.pull });
+    }
+  }
+  let signed;
+  try {
+    signed = readWorkRegistry(snapshot.comments, list.owner, config);
+  } catch {
+    holds.push({ code: "WIP_SIGNED_REGISTER_UNVERIFIED" });
+    return report;
+  }
+  if (signed.queue) {
+    report.queue = countAgentQueue({ ...signed, pulls: snapshot.pulls });
+    report.queueSummary = queueSummary({ ...signed, pulls: snapshot.pulls });
+    // Closed or merged pins only shrink the backlog. A pinned number on
+    // another branch, or a cutover WAITING claim without its signed marker,
+    // would substitute or misplace work, so activation holds.
+    for (const pull of queueBaselineDrift({ ...signed, pulls: snapshot.pulls })) {
+      holds.push({ code: "WIP_QUEUE_BASELINE_MISMATCH", pull });
+    }
+  }
+  // At first activation the signed state must preserve every live owner
+  // claim. Ordering is immaterial. A valid signature alone is insufficient.
+  if (signed.claims.length !== total || normalized.some((claim) =>
+    !signed.claims.some((c) => Object.keys(claim).every((key) => c[key] === claim[key])))) {
+    holds.push({ code: "WIP_CUTOVER_MISMATCH" });
+  }
+  return report;
+}
+
+/**
+ * First signed entry (empty-register bootstrap), offline and pure: the exact
+ * claims the first WIP-REGISTER-V1 revision must carry. Every live owner
+ * claim is kept as audited; a WAITING claim pinned as initialWaiting in the
+ * protected queueBaseline gets its one-time parked marker. Anything the audit
+ * holds returns no claims. Signing and the one-time post stay with the App;
+ * activationPreflight must then accept the posted comment before the owner
+ * pins its id as wipExecutor.commentId.
+ */
+export function bootstrapClaims({ snapshot, list, coordination, functions }) {
+  let baseline;
+  try {
+    baseline = auditLegacyBaseline({ snapshot, owner: list?.owner, coordination, functions });
+  } catch {
+    return { claims: null, holds: [{ code: "WIP_INCOMPLETE_EXPORT" }] };
+  }
+  if (baseline.holds.length) return { claims: null, holds: baseline.holds };
+  const pins = list?.wipExecutor?.queueBaseline?.historical;
+  const waiting = Array.isArray(pins) ? pins.filter((pin) => pin?.initialWaiting) : [];
+  const claims = baseline.normalized.map((claim) => waiting.some((pin) => claim.state === "WAITING" &&
+    pin.number === claim.pull && pin.branch === claim.branch && pin.initialWaiting.item === claim.item &&
+    pin.initialWaiting.openedAt === claim.openedAt) ? { ...claim, parked: true } : claim);
+  return { claims, holds: [] };
+}
+
+/**
+ * One-time bootstrap, pure core. Only a listed dispatcher, only while the
+ * protected list is in bootstrap state, and only if the App has no comment on
+ * #3265 yet (or exactly its own unfinished pending placeholder, to resume).
+ * Returns { problems } or { claims, resumeId } — never a body.
+ */
+export function planBootstrap({ list, dispatch, snapshot, coordination, functions }) {
+  const { config, reason } = executorConfig(list, { bootstrap: true });
+  if (!config) return { problems: [reason] };
+  if (!dispatch || !dispatchSession(config, dispatch.event, dispatch.env)) return { problems: ["WIP_DISPATCH_UNAUTHORIZED"] };
+  const comments = Array.isArray(snapshot?.comments) ? snapshot.comments : null;
+  if (!comments) return { problems: ["WIP_INCOMPLETE_EXPORT"] };
+  const own = comments.filter((c) => c?.user?.id === config.botId || c?.performed_via_github_app?.id === config.appId);
+  let resumeId = null;
+  if (own.length === 1 && own[0].body === BOOTSTRAP_PENDING && own[0].user?.id === config.botId &&
+      own[0].user?.type === "Bot" && own[0].performed_via_github_app?.id === config.appId &&
+      Number.isSafeInteger(own[0].id) && own[0].id > 0) resumeId = own[0].id;
+  else if (own.length) return { problems: ["WIP_BOOTSTRAP_EXISTS"] };
+  const first = bootstrapClaims({ snapshot, list, coordination, functions });
+  if (!first.claims) return { problems: first.holds.map((hold) => hold.code) };
+  return { problems: [], config, claims: first.claims, resumeId };
+}
+
+function offlinePreflight() {
+  try {
+    const report = activationPreflight({
+      snapshot: JSON.parse(readFileSync(0, "utf8")),
+      list: JSON.parse(readFileSync(CONFIG_FILE, "utf8")),
+      coordination: readFileSync("docs/program/COORDINATION_REGISTER.md", "utf8"),
+      functions: readFileSync("docs/program/FUNCTION_REGISTER.md", "utf8"),
+    });
+    console.log(JSON.stringify(report));
+    process.exitCode = report.holds.length ? 1 : 0;
+  } catch {
+    console.error("WIP_PREFLIGHT_INPUT_INVALID");
+    process.exitCode = 1;
+  }
+}
+
+// ── GitHub I/O (only in the workflow) ─────────────────────────────────────
+
+function gh(args, input) {
+  // Only the pinned comment PATCH receives the App token. No gh subprocess
+  // needs signing material, and all reads use the read-only workflow token.
+  const { WIP_WRITE_TOKEN, WIP_REGISTER_SIGNING_KEY, ...env } = process.env;
+  if (input !== undefined) {
+    const bootstrapPost = args.length === BOOTSTRAP_POST.length && args.every((arg, i) => arg === BOOTSTRAP_POST[i]);
+    if ((!bootstrapPost && (args[1] !== "--method" || args[2] !== "PATCH")) || !WIP_WRITE_TOKEN) throw new Error("WIP_WRITE_REFUSED");
+    env.GH_TOKEN = WIP_WRITE_TOKEN;
+  }
+  return execFileSync("gh", args, { encoding: "utf8", input, env, maxBuffer: 64 * 1024 * 1024 });
+}
+
+function pages(path) {
+  const result = JSON.parse(gh(["api", "--paginate", "--slurp", path]));
+  if (!Array.isArray(result) || !result.length || !result.every(Array.isArray)) throw new Error("incomplete GitHub snapshot");
+  return result.flat();
+}
+
+export function liveOpenings(pulls, branch, readPages = pages) {
+  const matched = pulls.filter((pr) => pr.head?.repo?.full_name === REPO && pr.head.ref === branch);
+  if (matched.length > 1) throw new Error("WIP_CONFLICTING_PULL");
+  if (!matched.length) return {};
+  const [pr] = matched;
+  if (pr.state !== "open" || !/^[0-9a-f]{40}$/.test(pr.head.sha)) throw new Error("WIP_UNVERIFIED_OPENING");
+  return { [pr.number]: { number: pr.number, ...openingPeriod(pr, undefined, readPages) } };
+}
+
+function branchExists(branch) {
+  try {
+    gh(["api", `repos/${REPO}/branches/${encodeURIComponent(branch)}`, "--silent"]);
+    return true;
+  } catch (e) {
+    return /HTTP 404/.test(String(e?.stderr ?? e?.message)) ? false : undefined;
+  }
+}
+
+function pullState(number) {
+  const pr = JSON.parse(gh(["api", `repos/${REPO}/pulls/${number}`]));
+  return pr.merged ? "merged" : pr.state;
+}
+
+export function requireCurrentPolicy(sha, readRef = (path) => JSON.parse(gh(["api", path]))) {
+  if (typeof sha !== "string" || !/^[0-9a-f]{40}$/.test(sha) ||
+      readRef(`repos/${REPO}/git/ref/heads/main`)?.object?.sha !== sha) {
+    throw new Error("WIP_STALE_POLICY");
+  }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function main() {
+  const fail = (msg) => {
+    console.error(`::error::wip-executor: ${msg}`);
+    process.exit(1);
+  };
+  if (process.env.GITHUB_REPOSITORY !== REPO) fail("wrong repository");
+  if (process.env.GITHUB_REF !== "refs/heads/main") fail("runs only from main");
+  for (const name of ["GH_TOKEN", "WIP_WRITE_TOKEN", "WIP_EXECUTOR_APP_ID", "WIP_REGISTER_SIGNING_KEY"]) {
+    if (!process.env[name]) fail(`${name} is missing`);
+  }
+  const list = JSON.parse(readFileSync(CONFIG_FILE, "utf8"));
+  const owner = list.owner;
+  if (!ownerLogin(owner)) fail("the protected list names no owner");
+  if (process.env.INPUT_ACTION === "bootstrap") return bootstrap(list, owner, fail);
+  const { config, reason } = executorConfig(list);
+  if (!config) fail(reason);
+  if (String(config.appId) !== String(process.env.WIP_EXECUTOR_APP_ID).trim()) fail("WIP_EXECUTOR_APP_ID does not match wipExecutor.appId");
+
+  let privateKey;
+  try {
+    privateKey = createPrivateKey(process.env.WIP_REGISTER_SIGNING_KEY);
+  } catch {
+    fail("WIP_REGISTER_SIGNING_KEY is not a private key");
+  }
+  if (!signingKeyMatches(privateKey, config.publicKey)) fail("the signing key does not match wipExecutor.publicKey");
+
+  const { request, session, problems } = parseRequest({
+    action: process.env.INPUT_ACTION, item: process.env.INPUT_ITEM, branch: process.env.INPUT_BRANCH,
+    session: process.env.INPUT_SESSION, expectedRevision: process.env.INPUT_EXPECTED_REVISION,
+    toSession: process.env.INPUT_TO_SESSION, binding: process.env.INPUT_BINDING,
+  });
+  if (problems.length) fail(problems.join("; "));
+
+  const dispatch = { event: JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")), env: process.env };
+  if (dispatchSession(config, dispatch.event, dispatch.env) !== session) fail("WIP_DISPATCH_UNAUTHORIZED");
+  const laneComments = () => pages(`repos/${REPO}/issues/${REGISTER_ISSUE}/comments?per_page=100`);
+  let comments = laneComments();
+  const registry = readWorkRegistry(comments, owner, config);
+  if (registry.revision !== request.expectedRevision) fail("WIP_STALE_REVISION");
+  const current = registry.claims.find((c) => c.item === request.item || c.branch === request.branch);
+  const readFacts = () => {
+    const pulls = pages(`repos/${REPO}/pulls?state=open&per_page=100`).map((pr) => ({
+      number: pr.number, state: pr.state, body: pr.body, created_at: pr.created_at,
+      user: { id: pr.user?.id, login: pr.user?.login, type: pr.user?.type },
+      head: { ref: pr.head.ref, sha: pr.head.sha, repo: { full_name: pr.head.repo?.full_name, id: pr.head.repo?.id } },
+    })).sort((a, b) => a.number - b.number);
+    // Same commit-provenance check as the read-only gates (fail closed).
+    loadDependabotEvidence(pulls, pages);
+    const pullStates = {};
+    if (current?.pull && !pulls.some((p) => p.number === current.pull)) pullStates[current.pull] = pullState(current.pull);
+    return {
+      pulls, pullStates, openings: liveOpenings(pulls, request.branch),
+      branchExists: request.action === "reserve" && !pulls.some((p) =>
+        p.head.repo.full_name === REPO && p.head.ref === request.branch) ? branchExists(request.branch) : undefined,
+    };
+  };
+  const facts = readFacts();
+  const snapshotExtras = {
+    ...facts,
+    coordination: readFileSync("docs/program/COORDINATION_REGISTER.md", "utf8"),
+    functions: readFileSync("docs/program/FUNCTION_REGISTER.md", "utf8"),
+  };
+
+  // At most one signed revision per second, and the signature's second must
+  // equal the comment's updated_at second (readWorkRegistry checks it). The
+  // transition is decided ONCE against the verified revision; a retry only
+  // re-signs the same claims in a later second, and only while the owner's
+  // own lines are unchanged.
+  const plan = planWrite({ comments, owner, config, snapshotExtras, request, session, dispatch, privateKey, now: Date.now() });
+  if (plan.problems.length) fail(plan.problems.join("; "));
+  console.log(`wip-executor: ${request.action} ${request.item} ${request.branch} accepted against revision ${plan.revision}.`);
+  const ownerBaseline = JSON.stringify(readClaims(comments, owner));
+  let previous = comments.find((c) => c?.id === config.commentId);
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const writeAt = nextWritableSecond(previous.updated_at, Date.now());
+    const wait = writeAt + 50 - Date.now();
+    if (wait > 4000) fail("WIP_WRITE_CLOCK_DRIFT");
+    if (wait > 0) await sleep(wait);
+    if (JSON.stringify(readFacts()) !== JSON.stringify(facts)) fail("WIP_CHANGED_PULL_SNAPSHOT");
+    comments = laneComments();
+    const live = comments.filter((entry) => entry?.id === config.commentId);
+    if (live.length !== 1 || live[0].body !== previous.body || live[0].updated_at !== previous.updated_at ||
+        live[0].user?.id !== config.botId || live[0].performed_via_github_app?.id !== config.appId) fail("WIP_WRITE_CONFLICT");
+    if (JSON.stringify(readClaims(comments, owner)) !== ownerBaseline) {
+      fail("the owner's own WIP lines changed during the write; dispatch again");
+    }
+    // Last network read on every attempt, after paginating PRs and comments.
+    requireCurrentPolicy(process.env.GITHUB_SHA);
+    const signedAt = Date.now();
+    const body = signRegister({ comments, owner, config, claims: plan.claims, privateKey, now: signedAt });
+    if (!body) fail("the signed register is not a single WIP-REGISTER-V1 line");
+    const written = JSON.parse(gh(
+      ["api", "--method", "PATCH", `repos/${REPO}/issues/comments/${config.commentId}`, "--input", "-"],
+      JSON.stringify({ body }),
+    ));
+    previous = written;
+    comments = laneComments();
+    const back = verifyWriteReceipt({ comments, owner, config, body, written, signedAt });
+    if (!back) {
+      console.log(`::warning::wip-executor: attempt ${attempt} crossed a GitHub timestamp second.`);
+      continue;
+    }
+    if (JSON.stringify(back.claims) !== JSON.stringify(plan.claims)) fail("the register read back differs from the snapshot written");
+    console.log(`wip-executor: register written and verified; new revision ${back.revision}.`);
+    return;
+  }
+  fail("the written register does not verify; the gates fail closed until a valid revision is written");
+}
+
+// One-time: create the App's register comment and sign the audited first
+// snapshot into it. Its id goes into wipExecutor.commentId only through an
+// owner-approved change, after activationPreflight accepts it.
+async function bootstrap(list, owner, fail) {
+  const { config, reason } = executorConfig(list, { bootstrap: true });
+  if (!config) fail(reason);
+  if (String(config.appId) !== String(process.env.WIP_EXECUTOR_APP_ID).trim()) fail("WIP_EXECUTOR_APP_ID does not match wipExecutor.appId");
+  let privateKey;
+  try {
+    privateKey = createPrivateKey(process.env.WIP_REGISTER_SIGNING_KEY);
+  } catch {
+    fail("WIP_REGISTER_SIGNING_KEY is not a private key");
+  }
+  if (!signingKeyMatches(privateKey, config.publicKey)) fail("the signing key does not match wipExecutor.publicKey");
+  for (const name of ["INPUT_ITEM", "INPUT_BRANCH", "INPUT_EXPECTED_REVISION", "INPUT_TO_SESSION", "INPUT_BINDING"]) {
+    if (process.env[name]) fail("bootstrap takes only the session input");
+  }
+  const dispatch = { event: JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")), env: process.env };
+  const session = dispatchSession(config, dispatch.event, dispatch.env);
+  if (!session || session !== String(process.env.INPUT_SESSION ?? "").trim()) fail("WIP_DISPATCH_UNAUTHORIZED");
+  const laneComments = () => pages(`repos/${REPO}/issues/${REGISTER_ISSUE}/comments?per_page=100`);
+  const exportNow = () => {
+    const comments = laneComments();
+    const pulls = pages(`repos/${REPO}/pulls?state=open&per_page=100`);
+    const eventsByPull = {};
+    for (const claim of readClaims(comments, owner)) {
+      if (claim.pull) eventsByPull[claim.pull] = pages(`repos/${REPO}/issues/${claim.pull}/events?per_page=100`);
+    }
+    return { complete: true, repository: REPO, issue: REGISTER_ISSUE, comments, pulls, eventsByPull };
+  };
+  const files = {
+    coordination: readFileSync("docs/program/COORDINATION_REGISTER.md", "utf8"),
+    functions: readFileSync("docs/program/FUNCTION_REGISTER.md", "utf8"),
+  };
+  let snapshot = exportNow();
+  const plan = planBootstrap({ list, dispatch, snapshot, ...files });
+  if (plan.problems.length) fail(plan.problems.join("; "));
+  requireCurrentPolicy(process.env.GITHUB_SHA);
+  let commentId = plan.resumeId;
+  if (!commentId) {
+    const created = JSON.parse(gh([...BOOTSTRAP_POST], JSON.stringify({ body: BOOTSTRAP_PENDING })));
+    if (!Number.isSafeInteger(created?.id) || created.user?.id !== config.botId) fail("WIP_BOOTSTRAP_CREATE_UNVERIFIED");
+    commentId = created.id;
+  }
+  const target = { ...config, commentId };
+  let previous = laneComments().find((c) => c?.id === commentId);
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (!previous || previous.body !== BOOTSTRAP_PENDING) fail("WIP_WRITE_CONFLICT");
+    const writeAt = nextWritableSecond(previous.updated_at, Date.now());
+    const wait = writeAt + 50 - Date.now();
+    if (wait > 4000) fail("WIP_WRITE_CLOCK_DRIFT");
+    if (wait > 0) await sleep(wait);
+    // Re-audit right before signing: the claims must not have moved.
+    snapshot = exportNow();
+    const again = planBootstrap({ list, dispatch, snapshot, ...files });
+    if (again.problems.length || again.resumeId !== commentId ||
+        JSON.stringify(again.claims) !== JSON.stringify(plan.claims)) fail("WIP_CHANGED_PULL_SNAPSHOT");
+    requireCurrentPolicy(process.env.GITHUB_SHA);
+    const signedAt = Date.now();
+    const body = signRegister({ comments: snapshot.comments, owner, config: target, claims: plan.claims, privateKey, now: signedAt });
+    if (!body) fail("the signed register is not a single WIP-REGISTER-V1 line");
+    const written = JSON.parse(gh(
+      ["api", "--method", "PATCH", `repos/${REPO}/issues/comments/${commentId}`, "--input", "-"],
+      JSON.stringify({ body }),
+    ));
+    const back = verifyWriteReceipt({ comments: laneComments(), owner, config: target, body, written, signedAt });
+    if (!back) {
+      // Crossed a second: put the placeholder back so a retry starts clean.
+      previous = JSON.parse(gh(
+        ["api", "--method", "PATCH", `repos/${REPO}/issues/comments/${commentId}`, "--input", "-"],
+        JSON.stringify({ body: BOOTSTRAP_PENDING }),
+      ));
+      continue;
+    }
+    if (JSON.stringify(back.claims) !== JSON.stringify(plan.claims)) fail("the register read back differs from the snapshot written");
+    console.log(`wip-executor: bootstrap register comment ${commentId} written and verified (revision ${back.revision}).`);
+    console.log("Next: activationPreflight on a fresh export, then an owner-approved change sets commentId, removes bootstrap and enables.");
+    return;
+  }
+  fail("the bootstrap register does not verify; nothing is pinned, retry once the clock settles");
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.argv.length === 3 && process.argv[2] === "--activation-preflight") offlinePreflight();
+  else if (process.argv.length !== 2) {
+    console.error("WIP_UNEXPECTED_ARGUMENTS");
+    process.exitCode = 1;
+  } else main().catch((e) => {
+    console.error(`::error::wip-executor: ${e.message} — fail closed.`);
+    process.exit(1);
+  });
+}

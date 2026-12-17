@@ -7,6 +7,8 @@ import {
   isLiveSecret,
   isStripeActive,
   billingConfigForSubject,
+  billingConfigForPerson,
+  parsePersonBillingEnabled,
   parsePilotOrganizations,
   type BillingConfig,
 } from "@/lib/billing/config-core";
@@ -63,14 +65,48 @@ export function getBillingConfigFor(organizationId: string | null): BillingConfi
   );
 }
 
-/** Server-only: whether a NEW organization subscription starts with the 14-day trial. */
-export function billingTrialEnabled(): boolean {
-  return env.BILLING_TRIAL_ENABLED !== "false";
+/**
+ * Server-only: the billing config of the customer portal, which ignores the
+ * pilot list: whoever still pays can always cancel. It offers no purchase.
+ */
+export function getPortalBillingConfig(): BillingConfig {
+  return getBillingConfig();
 }
 
-/** Server-only: whether the organization pilot pass (1 € → the plan for the pilot period) is on. */
-export function billingPilotPassEnabled(): boolean {
-  return env.BILLING_PILOT_PASS_ENABLED === "true";
+/**
+ * Server-only: whether a person may buy a person add-on (OI-197). OFF unless
+ * `BILLING_PERSON_ENABLED` is exactly "true". Independent of the organization
+ * pilot list.
+ */
+export function personBillingEnabled(): boolean {
+  return parsePersonBillingEnabled(env.BILLING_PERSON_ENABLED);
+}
+
+/**
+ * Server-only: the billing config for a PERSON's own purchase or add-on read
+ * (OI-197). Same adapter as the organizations; behind the person switch only.
+ */
+export function getPersonBillingConfig(): BillingConfig {
+  return billingConfigForPerson(getBillingConfig(), personBillingEnabled());
+}
+
+/** Server-only: whether a NEW organization subscription starts with the 14-day trial.
+ *  Off unless the env says exactly "true" (owner 2026-11-29: no public trial). */
+export function billingTrialEnabled(): boolean {
+  return env.BILLING_TRIAL_ENABLED === "true";
+}
+
+/**
+ * Server-only: whether Stripe Tax evidence is switched on (owner order
+ * 2026-10-23, default OFF). On = the webhook records the tax evidence and the
+ * review flags (billing_tax_evidence); off = it records none — exactly the
+ * behaviour before the switch. The switch never alters a Checkout: the paid
+ * plans' subscription Checkout (START €95, BUSINESS €495, PREMIUM €995) already
+ * asks for automatic tax under the 2026-09-05 pricing decision
+ * (checkout-tax-pins.test.ts).
+ */
+export function billingStripeTaxEnabled(): boolean {
+  return env.BILLING_STRIPE_TAX_ENABLED === "true";
 }
 
 /** Server-only: whether billing is restricted to a pilot list (true unless ALL_ORGANIZATIONS). */

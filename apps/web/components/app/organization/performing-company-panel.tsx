@@ -108,6 +108,7 @@ export async function PerformingCompanyPanel({ locale }: { locale: string }) {
                   ))}
                 </p>
                 <PerformingCompanyForm
+                  workspaceId={org.organizationId}
                   action={attributePersonToPerformingCompanyAction}
                   labels={labels}
                   personId={personId}

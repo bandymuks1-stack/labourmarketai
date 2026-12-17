@@ -1,7 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { MessageCircle } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import { AuthCtaLink } from "@/components/layouts/auth-cta-link";
+import { HeaderAuthCtaLink } from "@/components/layouts/header-auth-cta-link";
 import { NavAuthCtas } from "@/components/layouts/nav-auth-ctas";
 import { MobileNavMenu } from "@/components/layouts/mobile-nav-menu";
 import { IntentMegaMenu } from "@/components/layouts/intent-mega-menu";
@@ -94,12 +96,16 @@ function visibleLinks(): readonly NavLink[] {
  * there; on every inner page it carries the six goals.
  */
 export async function SiteNav({
-  goalsOnPage = false,
-}: { goalsOnPage?: boolean } = {}) {
+  goalsOnPage = false, directory, fromWorkerIntake = false,
+}: { goalsOnPage?: boolean; directory?: "menu" | "more"; fromWorkerIntake?: boolean } = {}) {
   const t = await getTranslations("nav");
   // "My space" already exists as the dashboard's own tab label; reusing it keeps
   // the frozen `nav` namespace untouched.
   const tSpace = await getTranslations("auth.dashboard.tabs");
+  const [tActions, tPlaces] = await Promise.all([
+    getTranslations("auth.onboarding"),
+    getTranslations("todayScreen.home.stations"),
+  ]);
   const locale = await getLocale();
   const links = visibleLinks();
   // Premium navigation (owner P0 2026-11-12): the six intents, labels resolved
@@ -125,6 +131,20 @@ export async function SiteNav({
   // chat). A signed-out visitor is sent to the landing's question box instead
   // (`guestHref`, desktop bar); the phone menu marks it as a signed-in entry.
   const assistant = { href: ASSISTANT_HREF, guestHref: ASSISTANT_GUEST_HREF, label: tIntent("assistant") };
+  // The same entry as one icon, for the header between `md` and `lg` (N2).
+  // The conversation home is behind sign-in: never prefetched from here.
+  const assistantIcon = (href: string) => (
+    <Link
+      href={href as "/"}
+      prefetch={false}
+      aria-label={assistant.label}
+      title={assistant.label}
+      data-testid="header-assistant"
+      className="inline-flex size-11 items-center justify-center rounded-full border border-ink-500 text-text-primary transition-colors hover:border-brand-blue hover:text-brand-blue motion-reduce:transition-none"
+    >
+      <MessageCircle aria-hidden className="size-5 text-brand-blue" />
+    </Link>
+  );
 
   // ONE definition, rendered in exactly one place at any given width: in the
   // header from `sm` up, inside the disclosure below it. Sharing the fragment
@@ -134,23 +154,27 @@ export async function SiteNav({
   //   from `sm`    — Sign up beside it;
   //   below `sm`   — Sign up is the first thing in the menu.
   // Owner fix list 2026-11-12: on a phone neither was visible in the header.
+  // On the worker intake only, both carry the profile builder as `next`
+  // (HeaderAuthCtaLink), so what was typed there reaches the composer.
   const loginCta = (
-    <AuthCtaLink
+    <HeaderAuthCtaLink
       relPath={`/${locale}/auth/login`}
-      className="flex min-h-11 items-center whitespace-nowrap rounded-control px-1 text-sm font-medium text-text-primary transition-colors hover:text-brand-blue sm:px-0 sm:font-normal sm:text-text-secondary sm:hover:text-text-primary"
+      fromWorkerIntake={fromWorkerIntake}
+      className="flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-control px-1 text-sm font-medium text-text-primary transition-colors hover:text-brand-blue sm:px-0 sm:font-normal sm:text-text-secondary sm:hover:text-text-primary"
     >
       {t("login")}
-    </AuthCtaLink>
+    </HeaderAuthCtaLink>
   );
   const signupCta = (
-    <AuthCtaLink
+    <HeaderAuthCtaLink
       relPath={`/${locale}/auth/signup`}
+      fromWorkerIntake={fromWorkerIntake}
       className={buttonLinkClassName("primary", "sm")}
     >
       {/* Named for what it does (owner 2026-11-12): "Start now" did not say
           that it creates an account. */}
       {tIntent("signUp")}
-    </AuthCtaLink>
+    </HeaderAuthCtaLink>
   );
   const memberCta = (
     <AuthCtaLink
@@ -191,6 +215,47 @@ export async function SiteNav({
     />
   );
   const themeLabels = { toDark: t("themeToDark"), toLight: t("themeToLight") };
+
+  const mobileMenu = (
+    <MobileNavMenu
+      directory={directory}
+      className="lg:hidden"
+      items={moreLinks}
+      openLabel={t("menuOpen")}
+      backLabel={tActions("back")}
+      placesLabel={tPlaces("title")}
+      goalsLabel={tIntent("nav.heading")}
+      closeLabel={t("menuClose")}
+      intents={intents}
+      accountLabel={tIntent("account")}
+      signUpLabel={tIntent("signUp")}
+      assistant={assistant}
+      // Below `sm` the panel also carries the auth CTAs the header row
+      // cannot fit; from `sm` up the whole section is display:none and
+      // the header renders them instead. `sm:hidden` sits on the
+      // SECTION, not inside it — on an inner wrapper it left an empty
+      // bordered strip in the panel at 768px.
+      //
+      // The `key` is REQUIRED even though this is a lone slot prop, not
+      // a list: MobileNavMenu renders it in a static-children array
+      // beside {items.map(...)}, and the dev JSX runtime cannot mark a
+      // Flight-deserialized element as validated (`_store.validated` is
+      // non-writable once an element has crossed the server→client
+      // boundary), so React demands a key. Without it every public page
+      // logged a "unique key prop" warning.
+      authSection={
+        <div
+          key="mobile-nav-auth"
+          data-testid="mobile-nav-auth"
+          className="flex flex-wrap items-center justify-between gap-2"
+        >
+          <NavAuthCtas guest={<>{loginCta}{signupCta}</>} member={memberCta} />
+          <ThemeToggleIcon labels={themeLabels} testId="menu-theme-toggle" />
+        </div>
+      }
+    />
+  );
+  if (directory) return mobileMenu;
 
   return (
     <header className="relative z-20 border-b border-ink-600/60">
@@ -253,45 +318,23 @@ export async function SiteNav({
           <span className="hidden sm:inline-flex">
             <ThemeToggleIcon labels={themeLabels} />
           </span>
-          <LocaleSwitcher className="flex" compactBelowSm />
+          {/* THE ASSISTANT, VISIBLE BELOW lg (owner P0 2026-11-23: "AI asistentas
+              aiškiai matomas ir pasiekiamas"; CAROUSEL_NAVIGATION_SPEC N2).
+              From lg the intent bar carries it; between md and lg it sits here,
+              in the room the language code frees (measured: below md the row
+              has no room for it in German without pushing the menu off). Same destinations as the
+              bar: the conversation home signed in, the landing's question box
+              (`/#find`) signed out. */}
+          <span className="hidden md:inline-flex lg:hidden">
+            <NavAuthCtas guest={assistantIcon(ASSISTANT_GUEST_HREF)} member={assistantIcon(ASSISTANT_HREF)} />
+          </span>
+          <LocaleSwitcher className="flex" compactBelowSm compactBelowLg />
           {/* Beta foundation audit M1: below lg the primary links above are
               display:none, which used to leave a phone visitor with NO path to
               any marketing page from the header. The disclosure menu carries
               the SAME link list (incl. the vision gate) — the list is built
               here so this server component stays the single source of truth. */}
-          <MobileNavMenu
-            className="lg:hidden"
-            items={moreLinks}
-            openLabel={t("menuOpen")}
-            closeLabel={t("menuClose")}
-            intents={intents}
-            accountLabel={tIntent("account")}
-            signUpLabel={tIntent("signUp")}
-            assistant={assistant}
-            // Below `sm` the panel also carries the auth CTAs the header row
-            // cannot fit; from `sm` up the whole section is display:none and
-            // the header renders them instead. `sm:hidden` sits on the
-            // SECTION, not inside it — on an inner wrapper it left an empty
-            // bordered strip in the panel at 768px.
-            //
-            // The `key` is REQUIRED even though this is a lone slot prop, not
-            // a list: MobileNavMenu renders it in a static-children array
-            // beside {items.map(...)}, and the dev JSX runtime cannot mark a
-            // Flight-deserialized element as validated (`_store.validated` is
-            // non-writable once an element has crossed the server→client
-            // boundary), so React demands a key. Without it every public page
-            // logged a "unique key prop" warning.
-            authSection={
-              <div
-                key="mobile-nav-auth"
-                data-testid="mobile-nav-auth"
-                className="mb-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-ink-600 px-3 pb-3 pt-1.5 sm:hidden"
-              >
-                <NavAuthCtas guest={signupCta} member={null} />
-                <ThemeToggleIcon labels={themeLabels} testId="menu-theme-toggle" />
-              </div>
-            }
-          />
+          {mobileMenu}
         </div>
       </div>
       {/* THE INTENT BAR (owner P0 2026-11-12): the six intents are the first

@@ -4,7 +4,8 @@ import { useActionState, useEffect, useRef, useState } from "react";
 
 import { useRouter } from "@/lib/i18n/navigation";
 import type { EvidenceImportActionState } from "@/lib/organization-evidence/import-actions";
-import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { RenderedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /**
  * The interactive shells of the evidence-import workspace.
@@ -93,6 +94,7 @@ export interface SourceFormLabels {
 }
 
 export function EvidenceSourceForm({
+  workspaceId,
   action,
   labels,
   supplierRoles,
@@ -109,6 +111,9 @@ export function EvidenceSourceForm({
   sourceKinds: readonly Option[];
   languages: readonly Option[];
   defaultLanguage: string;
+  /** The workspace the PAGE RENDER that produced this form's content was
+   *  read in — never the shell's value (a cached layout can lag a switch). */
+  workspaceId: string;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -124,11 +129,14 @@ export function EvidenceSourceForm({
   // with the colleague who has to resolve the names.
   useEffect(() => {
     if (state.kind === "ok" && state.sessionId) {
+      // The resume URL names the organization the source was staged in
+      // (round 12): reopened after a switch, the page compares it with the
+      // active workspace instead of showing the session under another one.
       router.replace(
-        `/dashboard/company/history?evidenceSession=${state.sessionId}#evidence-import`,
+        workspaceHref(`/dashboard/company/history?evidenceSession=${state.sessionId}#evidence-import`, workspaceId) as "/dashboard",
       );
     }
-  }, [state, router]);
+  }, [state, router, workspaceId]);
 
   // FILE FIRST (owner entry contract 2026-09-16 P0-B). Choosing a file IS the
   // request: the form submits itself and the server inspects the file — type,
@@ -154,7 +162,7 @@ export function EvidenceSourceForm({
       className="flex flex-col gap-4"
       data-testid="evidence-source-form"
     >
-      <DisplayedWorkspaceField />
+      <RenderedWorkspaceField workspaceId={workspaceId} />
       {/* THE PRIMARY ACTION: one drop zone, one button, nothing to fill in. */}
       <label
         htmlFor="evidence-source-file"
@@ -299,6 +307,7 @@ export interface RowResolveLabels {
 }
 
 export function EvidenceRowResolve({
+  workspaceId,
   resolveAction,
   createAction,
   labels,
@@ -325,6 +334,9 @@ export function EvidenceRowResolve({
   people: readonly Option[];
   places: readonly Option[];
   relationships: readonly Option[];
+  /** The workspace the PAGE RENDER that produced this form's content was
+   *  read in — never the shell's value (a cached layout can lag a switch). */
+  workspaceId: string;
 }) {
   const [resolveState, resolve, resolving] = useActionState<
     EvidenceImportActionState,
@@ -345,6 +357,7 @@ export function EvidenceRowResolve({
         <form action={resolve} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="row_id" value={rowId} />
           <input type="hidden" name="session_id" value={sessionId} />
+          <RenderedWorkspaceField workspaceId={workspaceId} />
           {people.length > 0 && (
             <label className="flex min-w-48 flex-col gap-1">
               <span className={labelText}>{labels.choosePerson}</span>
@@ -384,6 +397,7 @@ export function EvidenceRowResolve({
         <form action={create} className="mt-2 flex flex-wrap items-end gap-2">
           <input type="hidden" name="row_id" value={rowId} />
           <input type="hidden" name="session_id" value={sessionId} />
+          <RenderedWorkspaceField workspaceId={workspaceId} />
           <label className="flex min-w-48 flex-col gap-1">
             <span className={labelText}>{labels.displayName}</span>
             <input
@@ -472,6 +486,7 @@ function commitCounts(note: string | undefined): Record<string, string> | null {
 }
 
 export function EvidenceCommitForm({
+  workspaceId,
   action,
   labels,
   sessionId,
@@ -492,6 +507,9 @@ export function EvidenceCommitForm({
   readyCount: number;
   evidenceStates: readonly Option[];
   plan: CommitPlanSummary;
+  /** The workspace the PAGE RENDER that produced this form's content was
+   *  read in — never the shell's value (a cached layout can lag a switch). */
+  workspaceId: string;
 }) {
   const [state, submit, pending] = useActionState<
     EvidenceImportActionState,
@@ -509,6 +527,7 @@ export function EvidenceCommitForm({
       data-testid="evidence-commit-form"
     >
       <input type="hidden" name="session_id" value={sessionId} />
+      <RenderedWorkspaceField workspaceId={workspaceId} />
       <input
         type="hidden"
         name="confirmation_token"
@@ -627,6 +646,7 @@ export interface WithdrawFormLabels {
 }
 
 export function EvidenceWithdrawForm({
+  workspaceId,
   action,
   labels,
   sessionId,
@@ -637,6 +657,9 @@ export function EvidenceWithdrawForm({
   ) => Promise<EvidenceImportActionState>;
   labels: WithdrawFormLabels;
   sessionId: string;
+  /** The workspace the PAGE RENDER that produced this form's content was
+   *  read in — never the shell's value (a cached layout can lag a switch). */
+  workspaceId: string;
 }) {
   const [state, submit, pending] = useActionState<
     EvidenceImportActionState,
@@ -651,6 +674,7 @@ export function EvidenceWithdrawForm({
       data-testid="evidence-withdraw-form"
     >
       <input type="hidden" name="session_id" value={sessionId} />
+      <RenderedWorkspaceField workspaceId={workspaceId} />
       <label className="flex max-w-md flex-col gap-1">
         <span className={labelText}>{labels.note}</span>
         <input name="note" maxLength={1000} className={field} />
@@ -676,6 +700,7 @@ export interface AttestFormLabels {
 }
 
 export function EvidenceAttestForm({
+  workspaceId,
   action,
   labels,
   recordId,
@@ -695,6 +720,9 @@ export function EvidenceAttestForm({
   sessionId: string;
   roles: readonly Option[];
   defaultRole: string;
+  /** The workspace the PAGE RENDER that produced this form's content was
+   *  read in — never the shell's value (a cached layout can lag a switch). */
+  workspaceId: string;
 }) {
   const [state, submit, pending] = useActionState<
     EvidenceImportActionState,
@@ -710,6 +738,7 @@ export function EvidenceAttestForm({
     >
       {recordId && <input type="hidden" name="record_id" value={recordId} />}
       <input type="hidden" name="session_id" value={sessionId} />
+      <RenderedWorkspaceField workspaceId={workspaceId} />
       <label className="flex min-w-40 flex-col gap-1">
         <span className={labelText}>{labels.attestRole}</span>
         <select name="actor_role" className={field} defaultValue={defaultRole}>
@@ -752,6 +781,7 @@ export interface LabelResolveLabels {
  * saved, and saving writes staging only.
  */
 export function EvidenceLabelResolveForm({
+  workspaceId,
   action,
   labels,
   sessionId,
@@ -771,6 +801,9 @@ export function EvidenceLabelResolveForm({
   /** Existing objects (an id) and other places this file names (`alias:<name>`). */
   candidates: readonly Option[];
   defaultChoice?: string;
+  /** The workspace the PAGE RENDER that produced this form's content was
+   *  read in — never the shell's value (a cached layout can lag a switch). */
+  workspaceId: string;
 }) {
   const [state, submit, pending] = useActionState<
     EvidenceImportActionState,
@@ -784,6 +817,7 @@ export function EvidenceLabelResolveForm({
       data-label-key={labelKey}
     >
       <input type="hidden" name="session_id" value={sessionId} />
+      <RenderedWorkspaceField workspaceId={workspaceId} />
       <input type="hidden" name="label_key" value={labelKey} />
       <p className="text-sm text-text-primary">
         {labels.question}: <span className="font-semibold">“{sourceLabel}”</span>
@@ -841,6 +875,7 @@ export interface TimeSemanticsLabels {
  * other is required (and the core refuses a start alone, too).
  */
 export function EvidenceTimeSemanticsForm({
+  workspaceId,
   action,
   labels,
   sessionId,
@@ -857,6 +892,9 @@ export function EvidenceTimeSemanticsForm({
   rowIds: readonly string[];
   suggestedKind: "period_aggregate" | "unknown";
   suggestedRemote: boolean | null;
+  /** The workspace the PAGE RENDER that produced this form's content was
+   *  read in — never the shell's value (a cached layout can lag a switch). */
+  workspaceId: string;
 }) {
   const [state, submit, pending] = useActionState<
     EvidenceImportActionState,
@@ -873,6 +911,7 @@ export function EvidenceTimeSemanticsForm({
       data-rows={rowIds.length}
     >
       <input type="hidden" name="session_id" value={sessionId} />
+      <RenderedWorkspaceField workspaceId={workspaceId} />
       {rowIds.map((id) => (
         <input key={id} type="hidden" name="row_id" value={id} />
       ))}

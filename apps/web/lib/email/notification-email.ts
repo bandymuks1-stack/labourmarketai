@@ -83,6 +83,7 @@ async function loadMessages(locale: ActiveLocale): Promise<MessageTree> {
 export async function renderNotificationEmail(input: {
   readonly eventType: string;
   readonly entityType: string;
+  readonly entityId?: string;
   readonly locale?: string;
   /** The stored row's safe render hints (e.g. a digest's `focus`), so the
    *  e-mail says exactly what the bell says and links where the bell links.
@@ -118,7 +119,7 @@ export async function renderNotificationEmail(input: {
   // journal digest on the journal). An unmapped entity falls back to the
   // activity centre (the durable feed).
   const path =
-    notificationEventHref(input.entityType, input.metadata) ?? "/dashboard/activity";
+    notificationEventHref(input.entityType, input.metadata, input.entityId, input.eventType) ?? "/dashboard/activity";
   const deepLink = `${CANONICAL_ORIGIN}/${locale}${path}`;
   const manageLink = `${CANONICAL_ORIGIN}/${locale}/dashboard/account`;
 

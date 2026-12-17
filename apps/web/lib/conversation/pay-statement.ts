@@ -1,4 +1,5 @@
 import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { foldText } from "@/lib/structuring/normalize";
 
 /**
  * A STATED PAY EXPECTATION (owner continuation command 2026-09-29 §5).
@@ -41,13 +42,6 @@ export type PayStatement =
 const MIN_MONTHLY = 100;
 const MAX_MONTHLY = 100_000;
 
-function fold(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
-}
-
 // "3000", "3 000", "3.000", "3,000", "2500.50" → integer euros.
 const NUM = String.raw`(\d{1,3}(?:[ ., ]\d{3})+|\d+)(?:[.,]\d{1,2})?`;
 
@@ -65,8 +59,11 @@ const PER_TIME =
 const SV_PER_TIME = /^[\s.,]*(\/|per|pr\.?|i)?\s*(dag\b|dagen\b|timm|tim\b|veck)/;
 
 // A named currency that is not the euro, right after a figure ("30 000 kr",
-// "8000 zł", "3000 SEK") or right before it ("SEK 30000", "$3000"). Folded.
-const OTHER_CURRENCY_AFTER = /^\s*(kr(?![\p{L}])|kronor|sek(?![\p{L}])|nok(?![\p{L}])|dkk(?![\p{L}])|zł|zl(?![\p{L}])|pln(?![\p{L}])|usd(?![\p{L}])|gbp(?![\p{L}])|chf(?![\p{L}])|\$|£)/u;
+// "8000 zł", "3000 SEK") or right before it ("SEK 30000", "$3000"). Folded:
+// `foldText` turns "ł" into "l", so "zł" arrives as "zl" and the written-out
+// złoty ("złotych", "złoty", "złote") as "zlot…". Both are PLN, never a euro
+// minimum (`zl(?=ot)` — the word form; `zl(?![\p{L}])` — the symbol).
+const OTHER_CURRENCY_AFTER = /^\s*(kr(?![\p{L}])|kronor|sek(?![\p{L}])|nok(?![\p{L}])|dkk(?![\p{L}])|zl(?=ot)|zl(?![\p{L}])|pln(?![\p{L}])|usd(?![\p{L}])|gbp(?![\p{L}])|chf(?![\p{L}])|\$|£)/u;
 const OTHER_CURRENCY_BEFORE = /(?:^|[^\p{L}])(sek|nok|dkk|pln|usd|gbp|chf|\$|£)\s*$/u;
 
 const FROM_WORDS = String.raw`(?:nuo|maziausiai|ne\s+maziau(?:\s+(?:kaip|nei))?|bent|from|at\s+least|minimum|min\.?|от|минимум|не\s+менее|ab|mindestens|vanaf|minimaal|od|co\s+najmniej|minimum)`;
@@ -81,7 +78,7 @@ const SV_TO_WORDS = String.raw`(?:(?<![a-z])(?:upp\s+till|till|hogst|som\s+mest)
 const CUR = String.raw`\s*(?:€|eur\w*|евро)?\s*`;
 
 export function readPayStatement(text: string): PayStatement {
-  const q = fold(text ?? "");
+  const q = foldText(text ?? "");
   const swedish = looksSwedish(text);
   const fromWords = swedish ? `(?:${FROM_WORDS}|${SV_FROM_WORDS})` : FROM_WORDS;
   const toWords = swedish ? `(?:${TO_WORDS}|${SV_TO_WORDS})` : TO_WORDS;

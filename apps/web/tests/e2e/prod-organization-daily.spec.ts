@@ -151,6 +151,12 @@ test("the owner approves a worker's hours from the first screen", async ({ brows
   const card = page.getByTestId("organization-approvals").filter({ visible: true });
   await expect(card).toHaveAttribute("data-state", "waiting", { timeout: 60_000 });
   await expect(card.getByTestId("organization-approvals-title")).toContainText("Laukia patvirtinimo:");
+  const countLink = card.getByTestId("organization-approvals-title").getByRole("link");
+  await expect(countLink).toHaveAttribute("href", /\/dashboard\/inbox\/quick\?organization=[0-9a-f-]+$/i);
+  await countLink.click();
+  await expect(inMain(page).getByTestId(`quick-confirm-tap-${entryId}`)).toBeVisible({ timeout: 30_000 });
+  await page.goBack();
+  await expect(card).toHaveAttribute("data-state", "waiting");
   // The card holds the oldest few, so older synthetic entries can push this one to the queue.
   const here = card.getByTestId(`quick-confirm-tap-${entryId}`);
   const onCard = (await here.count()) > 0;

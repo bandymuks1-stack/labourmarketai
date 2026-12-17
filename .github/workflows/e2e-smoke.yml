@@ -38,6 +38,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -48,6 +49,8 @@ concurrency:
 
 jobs:
   e2e-smoke:
+    # Not on a DRAFT pull request (runner load, 2026-11-24): it runs when the PR is marked ready.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -110,6 +113,7 @@ jobs:
         tests/e2e/translated-page-survives.spec.ts
         tests/e2e/worker-profile-door.spec.ts
         tests/e2e/create-cv-menu-entry.spec.ts
+        tests/e2e/overlay-viewport-fit.spec.ts
       # Excludes the env-dependent describe block named above. If that title
       # ever changes, the block comes BACK IN and this job goes red — it can
       # never silently drop coverage, which is the safe direction. And if the
@@ -231,7 +235,7 @@ jobs:
 
       - name: Upload traces and videos on failure
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-smoke-artifacts
           path: |

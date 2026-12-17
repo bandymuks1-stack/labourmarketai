@@ -36,9 +36,15 @@ import {
   countOrgAiRunsTodayBestEffort,
   resolveOrgDailyRunCap,
 } from "./runtime/org-run-cap";
-import { persistUsageCostEvent } from "@/lib/usage/usage-cost-store";
+import {
+  noteMonthAiSpend,
+  readMonthAiSpendEurBestEffort,
+  resolveMonthlyCostCapEur,
+} from "./runtime/monthly-cost-cap";
+import { buildUsageCostEventRow, persistUsageCostEvent } from "@/lib/usage/usage-cost-store";
 import { resolveAnalyticsAttribution } from "@/lib/telemetry/analytics-attribution";
 import { getPromptEntry } from "./registry/registry";
+import { taskTypeForAgent } from "./runtime/task-routing";
 import { runAiAgentCore, type AiAgentOutcome, type RunAgentOptions } from "./run-agent";
 import type { AiAgentKey } from "./registry/types";
 
@@ -80,6 +86,45 @@ export async function runAiAgent<T = unknown>(
     }
   }
 
+  // Monthly euro cap (live runs only; OFF unless AI_MONTHLY_COST_CAP_EUR is
+  // set). FAIL-CLOSED: an unreadable spend stays null and the core refuses —
+  // see runtime/monthly-cost-cap.ts.
+  let monthlyCostCapEur = opts.monthlyCostCapEur;
+  let monthAiSpendEur = opts.monthAiSpendEur;
+  if (monthlyCostCapEur === undefined && cfg.state === "live") {
+    monthlyCostCapEur = resolveMonthlyCostCapEur();
+    if (monthlyCostCapEur !== null && monthAiSpendEur === undefined) {
+      monthAiSpendEur = await readMonthAiSpendEurBestEffort(undefined, new Date(), monthlyCostCapEur);
+    }
+  }
+
+  // Per-person monthly AI allowance (OI-197; live runs only). Applies only to
+  // a METERED task of a run tied to a person and NOT to an organization, and
+  // only while the meter is live (BILLING_PERSON_ENABLED on + owner figures
+  // set) — dark today, so nothing is imported or read. Fails open.
+  let personAiAllowance = opts.personAiAllowance;
+  if (personAiAllowance === undefined && cfg.state === "live" && opts.profileId) {
+    try {
+      const meter = await import("@/lib/billing/person-ai-allowance-core");
+      if (meter.isPersonMeteredAiTask(taskTypeForAgent(agent))) {
+        let organizationId: string | null = null;
+        try {
+          organizationId = (await resolveAnalyticsAttribution()).organizationId;
+        } catch {
+          // no request context — a personal run
+        }
+        const { personAiAllowanceForRun } = await import("@/lib/billing/person-ai-allowance");
+        personAiAllowance = await personAiAllowanceForRun(
+          opts.profileId,
+          taskTypeForAgent(agent),
+          organizationId,
+        );
+      }
+    } catch {
+      personAiAllowance = undefined;
+    }
+  }
+
   // The server boundary is the only place that can observe what the operator
   // configured, so it is the only place that can hand the core a chain. Callers
   // that pass their own states (tests, evals) keep them.
@@ -88,6 +133,9 @@ export async function runAiAgent<T = unknown>(
     runsToday,
     orgRunsToday,
     orgDailyRunCap,
+    monthlyCostCapEur,
+    monthAiSpendEur,
+    personAiAllowance,
     providerStates: opts.providerStates ?? getAiProviderStates(ctx),
     // A provider that just answered 429 / 5xx / timed out is tried LAST on the
     // next run (free allowances stay spent for a window). Callers that supply
@@ -164,6 +212,11 @@ export async function runAiAgent<T = unknown>(
         requestContext: agent,
         eventId: runId,
       });
+      // Keep this instance's month total current without re-reading the
+      // ledger (runtime/monthly-cost-cap.ts). Only a row that landed counts.
+      if (costPersisted && monthlyCostCapEur !== undefined && monthlyCostCapEur !== null) {
+        noteMonthAiSpend(buildUsageCostEventRow(outcome.routing));
+      }
     }
     if (!persisted) {
       // W14 audit P0-2. `persistAiRunAudit` reports whether the row landed,

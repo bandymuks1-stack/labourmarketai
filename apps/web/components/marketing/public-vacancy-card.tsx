@@ -1,8 +1,11 @@
+import { Badge } from "@/components/ui/Badge";
+import { vacancySourceName, vacancyOriginLabels } from "./public-vacancy-card-facts";
 import { Link } from "@/lib/i18n/navigation";
 import type { ActiveLocale } from "@/lib/i18n/config";
 import type { PublicVacancyPreview } from "@/lib/vacancy-store/public-vacancy-preview";
 import { formatUtcDate } from "@/lib/time/display";
 import { PlaceTimeStamp } from "@/components/app/work-world/primitives";
+import { publicJobCatalogueName } from "@/lib/seo/public-job-json-ld";
 import { vacancyPayLabel } from "@/lib/vacancy-store/vacancy-pay-label";
 
 /**
@@ -146,7 +149,7 @@ export function PublicVacancyCard({
    * member read path. Never passed for an anonymous viewer; the anonymous
    * projection cannot carry them (owner directive 2026-08-24).
    */
-  readonly memberFacts?: { readonly employer: string | null; readonly place: string | null } | null;
+  readonly memberFacts?: { readonly employer: string | null; readonly place: string | null; readonly attributionCode?: string | null; readonly hasApplicationUrl?: boolean } | null;
   /** Already-localized "employer and place after sign-in" line, passed by the
    *  board for an anonymous viewer INSTEAD of `memberFacts`, so the card says
    *  what exists instead of leaving the gap unexplained. Omitted = no line. */
@@ -186,6 +189,8 @@ export function PublicVacancyCard({
   readonly sourceLanguageLabel?: string;
 }) {
   const chips = vacancyFactChips(vacancy, locale);
+  const origin = vacancyOriginLabels(locale);
+  const sourceName = vacancySourceName(memberFacts?.attributionCode ?? vacancy.attributionCode);
   const memberLine = memberFacts
     ? [memberFacts.employer, memberFacts.place].filter((x): x is string => Boolean(x)).join(" · ")
     : "";
@@ -204,19 +209,18 @@ export function PublicVacancyCard({
   // is then the localized profession, or the source occupation label. When the
   // occupation had to become the heading, repeating it as the subline below
   // would say the same thing twice, so it is suppressed there.
-  const heading =
-    vacancy.title ?? headingFallback ?? vacancy.occupation ?? genericTitle ?? "—";
+  const occupation = vacancy.occupation?.trim() || null;
+  const localizedProfession = publicJobCatalogueName(vacancy, headingFallback);
+  const heading = vacancy.title ?? localizedProfession ?? occupation ?? genericTitle ?? "—";
   // The generic noun is OUR text in the reader's language, never the publisher's.
   const headingIsPublisherText =
-    vacancy.title !== null || (!headingFallback && vacancy.occupation !== null);
-  const occupationSubline =
-    vacancy.occupation && heading !== vacancy.occupation
-      ? vacancy.occupation
-      : null;
+    vacancy.title !== null || (!localizedProfession && occupation !== null);
+  const occupationSubline = occupation !== heading ? occupation : null;
 
   return (
     <Link
       href={`/jobs/${vacancy.id}`}
+      data-testid="public-vacancy-card"
       className="block rounded-lg border p-4 transition-colors hover:bg-surface-2/60 focus-visible:outline focus-visible:outline-2"
     >
       <div className="flex items-start justify-between gap-3">
@@ -231,6 +235,11 @@ export function PublicVacancyCard({
             {savedLabel}
           </span>
         )}
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary" data-testid="job-origin" data-origin="external">
+        <Badge tone="neutral" className="font-sans normal-case tracking-normal">{sourceName ?? origin.external}</Badge>
+        <span>{memberFacts?.hasApplicationUrl === true ? origin.source_original : memberFacts?.hasApplicationUrl === false ? origin.unavailable : origin.external_unchecked}</span>
       </div>
 
       {/* THE AD'S OWN LANGUAGE, ON ONE LINE (owner §6, 2026-09-27).

@@ -1,5 +1,7 @@
 "use server";
 
+import { parseTaskReturnView } from "@/lib/tasks/task-model";
+
 import "server-only";
 
 import { redirect } from "next/navigation";
@@ -59,14 +61,14 @@ function readContext(formData: FormData): FormContext {
   const rawLocale = String(formData.get("locale") ?? "lt");
   return {
     locale: LOCALE_RX.test(rawLocale) ? rawLocale : "lt",
-    view: formData.get("view") === "board" ? "board" : null,
+    view: parseTaskReturnView(formData.get("view")),
     project: String(formData.get("project") ?? "") || null,
   };
 }
 
 function tasksUrl(ctx: FormContext, notice: Notice): string {
   const params = new URLSearchParams();
-  if (ctx.view === "board") params.set("view", "board");
+  if (ctx.view) params.set("view", ctx.view);
   if (ctx.project && UUID_RX.test(ctx.project)) params.set("project", ctx.project);
   params.set("notice", notice);
   return `/${ctx.locale}/dashboard/tasks?${params.toString()}`;

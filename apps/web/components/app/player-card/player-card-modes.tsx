@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { PLAYER_CARD_MODES, type PlayerCardMode } from "@/lib/player-card/card-modes";
@@ -38,6 +38,7 @@ export function PlayerCardModes({
   /** The identity stage (name, professions, figures). */
   stage?: ReactNode;
 }) {
+  const id = useId();
   const [mode, setMode] = useState<PlayerCardMode>(initialMode);
   // A new initial mode from the caller (the chat asking again) wins.
   useEffect(() => setMode(initialMode), [initialMode]);
@@ -58,7 +59,7 @@ export function PlayerCardModes({
     <div
       role="tablist"
       aria-label={label}
-      className="flex flex-wrap gap-x-1 pb-0.5"
+      className="flex flex-wrap gap-1 rounded-card border border-ink-600 bg-ink-800/40 p-1"
       data-testid="player-card-modes"
     >
       {PLAYER_CARD_MODES.map((key) => (
@@ -66,12 +67,33 @@ export function PlayerCardModes({
           key={key}
           type="button"
           role="tab"
+          id={id + "-" + key}
           aria-selected={mode === key}
+          aria-controls={mode === key && sections[key] ? id + "-panel" : undefined}
+          tabIndex={mode === key ? 0 : -1}
+          onKeyDown={(event) => {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const index = PLAYER_CARD_MODES.indexOf(key);
+            const last = PLAYER_CARD_MODES.length - 1;
+            let target: number;
+            switch (event.key) {
+              case "ArrowRight": target = index === last ? 0 : index + 1; break;
+              case "ArrowLeft": target = index === 0 ? last : index - 1; break;
+              case "Home": target = 0; break;
+              case "End": target = last; break;
+              default: return;
+            }
+            event.preventDefault();
+            const next = PLAYER_CARD_MODES[target];
+            if (!next) return;
+            choose(next);
+            document.getElementById(id + "-" + next)?.focus();
+          }}
           onClick={() => choose(key)}
           data-testid={`player-card-mode-${key}`}
           className={cn(
-            "inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 font-mono text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue",
-            mode === key ? "border-brand-blue text-text-primary" : "border-transparent text-text-muted hover:text-text-primary",
+            "inline-flex min-h-11 min-w-0 max-w-full flex-auto items-center justify-center rounded-md border px-3 py-1 text-center text-sm font-medium leading-snug [overflow-wrap:anywhere] motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue",
+            mode === key ? "border-brand-blue bg-brand-blue/10 font-semibold text-text-primary" : "border-transparent text-text-secondary hover:bg-ink-700/60 hover:text-text-primary",
           )}
         >
           {modeLabels[key]}
@@ -90,9 +112,12 @@ export function PlayerCardModes({
         <div
           key={mode}
           role="tabpanel"
+          id={id + "-panel"}
+          aria-labelledby={id + "-" + mode}
+          tabIndex={0}
           data-mode={mode}
           data-testid="player-card-mode-panel"
-          className="rise-in flex flex-col gap-5"
+          className="rise-in flex flex-col gap-5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
         >
           {sections[mode]}
         </div>

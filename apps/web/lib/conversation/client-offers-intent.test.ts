@@ -62,6 +62,8 @@ describe("the client's agency offers, by sentence", () => {
     expect(READ).toContain("requireEmployerCompany()");
     expect(READ).toContain("listCompanyDemands()");
     expect(READ).toContain("listOfferedCandidatesForRequest(d.id)");
+    // A failed read is never an empty list (decision 0022).
+    expect(READ).toContain('if (read.status !== "ok") {');
     expect(READ).toContain('r.offerStatus === "offered"');
     expect(READ).toContain('d.status !== "closed" && d.status !== "draft"');
     expect(READ).not.toMatch(/\.from\("|\.rpc\(/);
@@ -75,7 +77,7 @@ describe("the client's agency offers, by sentence", () => {
     expect(CHAT).toContain('chip.id.startsWith("offer-accept:") || chip.id.startsWith("offer-decline:")');
     // An agency workspace asking "what was offered" means its own proposals.
     expect(CHAT).toContain('handleChipRef.current({ id: "agency:progress", label: "" });');
-    const fn = CHAT.slice(CHAT.indexOf("const startClientOffers = useCallback"), CHAT.indexOf("[identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, fallbackText, starterChips]"));
+    const fn = CHAT.slice(CHAT.indexOf("const startClientOffers = useCallback"), CHAT.indexOf("[identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, answerNeedsOrganization]"));
     expect(fn).not.toContain("link:/dashboard");
   });
 

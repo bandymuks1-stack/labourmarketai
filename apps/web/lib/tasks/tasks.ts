@@ -35,6 +35,7 @@ import {
   isValidWorkTaskEventAction,
   isValidWorkTaskPriority,
   isValidWorkTaskStatus,
+  taskNeedsAttention,
   type MyTasksResult,
   type TaskAttentionCounts,
   type TaskBlocker,
@@ -246,18 +247,41 @@ export async function readWorkTaskReservationFacts(
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function taskAttentionCandidates(query: any, profileId: string) {
+  return query
+    .or(`assignee_profile_id.eq.${profileId},created_by.eq.${profileId}`)
+    .in("status", [...OPEN_WORK_TASK_STATUSES])
+    .order("id", { ascending: true });
+}
+
 /** Tasks where I am the assignee OR the creator — the "my tasks" view. */
-export async function listMyTasks(): Promise<MyTasksResult> {
+export async function listMyTasks(attentionAt?: Date): Promise<MyTasksResult> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { status: "not-authed" };
 
-  const res = await runTaskQuery(supabase, (q) =>
-    q.or(`assignee_profile_id.eq.${user.id},created_by.eq.${user.id}`),
-  );
-  return mapResult(res);
+  const result = mapResult(await runTaskQuery(supabase, (query) => attentionAt
+    ? taskAttentionCandidates(query, user.id)
+    : query.or(`assignee_profile_id.eq.${user.id},created_by.eq.${user.id}`)));
+  return attentionAt && result.status === "ok"
+    ? { ...result, tasks: result.tasks.filter((task) => taskNeedsAttention(task, attentionAt)) }
+    : result;
+}
+
+/** A task link is independent of the current list's read limit and status. */
+export async function readLinkedWorkTask(
+  supabase: SupabaseClient,
+  taskId: string,
+  projectId: string | null,
+): Promise<MyTasksResult> {
+  if (!UUID_RX.test(taskId)) return { status: "ok", tasks: [], error: null };
+  return mapResult(await runTaskQuery(supabase, (query) => {
+    const exact = query.eq("id", taskId);
+    return projectId ? exact.eq("project_id", projectId) : exact;
+  }));
 }
 
 /**
@@ -403,12 +427,7 @@ export async function getTaskAttentionCounts(): Promise<TaskAttentionCounts> {
   } = await supabase.auth.getUser();
   if (!user) return ZERO_TASK_ATTENTION;
 
-  const res = await asAny(supabase)
-    .from("work_tasks")
-    .select("status, due_at")
-    .or(`assignee_profile_id.eq.${user.id},created_by.eq.${user.id}`)
-    .in("status", [...OPEN_WORK_TASK_STATUSES])
-    .limit(WORK_TASK_READ_LIMIT);
+  const res = await taskAttentionCandidates(orderedTaskQuery(supabase, "status, due_at"), user.id);
 
   if (res.error) return ZERO_TASK_ATTENTION;
 

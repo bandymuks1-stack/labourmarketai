@@ -15,7 +15,14 @@ import { loadConsolidationProposal } from "@/lib/projects/historical-consolidati
  * administrator from the audit log. Never shown to anyone without
  * governance authority; renders nothing when there is nothing to propose.
  */
-export async function HistoricalConsolidationPanel({ organizationId }: { organizationId: string }) {
+export async function HistoricalConsolidationPanel({
+  organizationId,
+  workspaceId,
+}: {
+  organizationId: string;
+  /** The active workspace of the Projects page render that chose `organizationId`. */
+  workspaceId: string;
+}) {
   const supabase = await createClient();
   const proposal = await loadConsolidationProposal(supabase, organizationId);
   if (!proposal || proposal.groups.length === 0) return null;
@@ -52,6 +59,7 @@ export async function HistoricalConsolidationPanel({ organizationId }: { organiz
               ) : null}
               <HistoricalConsolidationApplyForm
                 groupKey={g.key}
+                workspaceId={workspaceId}
                 needsDecision={g.level === "B"}
                 labels={{
                   apply: t("apply", { rows: g.fragmentIds.length }),

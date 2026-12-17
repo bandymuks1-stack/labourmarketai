@@ -31,20 +31,28 @@ describe("act two — the database flag gates new live checkouts only", () => {
   const flag = readFileSync(join(web, "lib/commercial/live-payments-flag.ts"), "utf8");
 
   it("the checkout route refuses a live session unless the flag reads enabled", () => {
-    expect(route).toContain('if (config.state === "stripe_live") {');
-    expect(route).toMatch(/const flag = await readLivePaymentsEnabled\(\);\s*if \(flag\.kind !== "enabled"\)/);
+    expect(route).toContain('if (state === "stripe_live" && !(await readLivePaymentsEnabled()))');
     expect(route).toContain('reason: "live_not_enabled"');
-    // the check precedes session creation and the operation identity
-    expect(route.indexOf("readLivePaymentsEnabled()")).toBeLessThan(route.indexOf("openCheckoutOperation("));
-    expect(route.indexOf("readLivePaymentsEnabled()")).toBeLessThan(route.indexOf("createCheckoutSession("));
+    for (const [config, start] of [
+      ["personConfig", "startPersonAddOnCheckout("],
+      ["config", "verifyCheckoutPrice("],
+      ["config", "openCheckoutOperation("],
+      ["config", "createCheckoutSession("],
+    ] as const) {
+      const gate = route.indexOf('const refusal = await liveCheckoutRefusal(' + config + '.state);');
+      expect(gate).toBeGreaterThan(-1);
+      expect(route.indexOf(start)).toBeGreaterThan(gate);
+      expect(route.slice(gate, route.indexOf(start))).toContain("if (refusal) return refusal;");
+    }
   });
 
-  it("the flag read is server-only, owner-only by policy, and fails closed", () => {
+  it("the server can read only the owner's switch and all read failures refuse checkout", () => {
     expect(flag).toContain('import "server-only";');
-    expect(flag).toContain('.eq("key", "live_payments_enabled")');
-    expect(flag).toMatch(/if \(error\) return \{ kind: "unavailable" \};/);
-    expect(flag).toMatch(/catch \{\s*return \{ kind: "unavailable" \};/);
-    expect(flag).toContain('data?.enabled === true ? { kind: "enabled" } : { kind: "disabled" }');
+    expect(flag).toMatch(/\.rpc\("lmc_flag_enabled",\s*\{\s*p_key: "live_payments_enabled",?\s*\}\)/);
+    expect(flag).toContain("return !error && data === true;");
+    expect(flag).toMatch(/catch \{\s*return false;/);
+    expect(flag.match(/\.rpc\(/g)).toHaveLength(1);
+    expect(flag).not.toMatch(/\.from\(|\.insert\(|\.update\(|\.delete\(|\.upsert\(/);
   });
 
   it("the webhook and the portal are not gated by act two (paid customers are honoured)", () => {

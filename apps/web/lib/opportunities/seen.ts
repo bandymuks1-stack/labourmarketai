@@ -100,13 +100,16 @@ export type SeenReadResult =
 export async function readMyOpportunitySeen(
   supabase: SupabaseClient,
   profileId: string,
+  requestIds?: readonly string[],
 ): Promise<SeenReadResult> {
   if (seenStoreAbsent) return { kind: "feature_unavailable" };
+  if (requestIds?.length === 0) return { kind: "ok", seenIds: new Set() };
   try {
-    const { data, error } = await asAny(supabase)
+    const own = asAny(supabase)
       .from("worker_opportunity_seen")
       .select("customer_request_id")
       .eq("profile_id", profileId);
+    const { data, error } = await (requestIds ? own.in("customer_request_id", requestIds) : own);
     if (error) {
       const code = (error as { code?: string }).code;
       if (isFeatureAbsentCode(code)) {

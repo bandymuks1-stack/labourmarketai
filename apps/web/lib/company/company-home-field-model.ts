@@ -267,6 +267,30 @@ export function deriveHomeOffers(input: {
  * with no page equivalent yields `null` and the chip is not shown — the
  * line stays, because the fact is real; only the shortcut is missing.
  */
+/**
+ * The bare `#anchor` when a chip's href points at a section of the company
+ * home itself (`/dashboard/company#id`), else null. Only then may the chip be
+ * a plain in-page `<a>`; a hash on ANOTHER page (`/dashboard/company/education
+ * ?view=programs#...`, `/dashboard/company/partners#...`) must keep its whole
+ * path, otherwise stripping the prefix sends the reader to a non-existent page.
+ */
+export function attentionChipInPageAnchor(href: string): string | null {
+  const home = "/dashboard/company";
+  return href.startsWith(`${home}#`) ? href.slice(home.length) : null;
+}
+
+/**
+ * The page a brief line opens itself: the href of the chip that names this
+ * line as its own (`OpeningChip.line`), when that chip leads to a page.
+ */
+export function lineDoorHref(
+  chips: ReadonlyArray<{ readonly id: string; readonly line?: number }>,
+  lineIndex: number,
+): string | null {
+  const chip = chips.find((c) => c.line === lineIndex);
+  return chip ? attentionChipHref(chip.id) : null;
+}
+
 export function attentionChipHref(chipId: string): string | null {
   if (chipId.startsWith("link:")) {
     const path = chipId.slice("link:".length);
@@ -346,5 +370,32 @@ export function deriveOutlookGaps(
     peakFree: peak.free,
     peakFreeFrom: peak.free > 0 ? peak.from : null,
     unclear: Math.max(...outlook.map((w) => w.unclear)),
+  };
+}
+
+/**
+ * Pending invitations on the company home (moved from the page, PR #4077).
+ * No read (not a company) → 0; a FAILED read → null, rendered "could not be
+ * read", never as "no pending invitations" (UNKNOWN IS NOT ZERO, SEP-7).
+ */
+export function pendingInvitationCount(
+  read: { readonly kind: "ok"; readonly rows: readonly { readonly status: string }[] } | { readonly kind: string } | null,
+): number | null {
+  if (read === null) return 0;
+  return read.kind === "ok" && "rows" in read ? read.rows.filter((i) => i.status === "pending").length : null;
+}
+
+/**
+ * The home's decision entries (moved from the page, PR #4077). UNKNOWN IS
+ * NOT ZERO (SEP-7): an entry whose read failed is never dropped as "nothing
+ * waiting" — it is listed apart as "could not be read"; the rest show only
+ * when something waits.
+ */
+export function splitDecisionEntries<T extends { readonly count: number | null }>(
+  candidates: readonly T[],
+): { unread: T[]; entries: (T & { count: number })[] } {
+  return {
+    unread: candidates.filter((e) => e.count === null),
+    entries: candidates.map((e) => ({ ...e, count: e.count ?? 0 })).filter((e) => e.count > 0),
   };
 }

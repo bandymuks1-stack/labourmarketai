@@ -114,7 +114,8 @@ export async function getWorkerCard(
     name: string;
     professionName: string | null;
     skillsCount: number;
-    evidenceCount: number;
+    /** null = the evidence count could not be read (UNKNOWN). */
+    evidenceCount: number | null;
   },
   opts: {
     /** The worker's card columns, ALREADY READ this request (home CLS P0,

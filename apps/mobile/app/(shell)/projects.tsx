@@ -3,7 +3,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
-import { asksTotal, asksTotalLabel, type WorkerProjectsData } from "../../src/capability-shapes";
+import {
+  asksTotal,
+  asksTotalLabel,
+  projectsCapped,
+  type WorkerProjectsData,
+} from "../../src/capability-shapes";
 import { useLocale } from "../../src/i18n/locale-context";
 import { traceTestId, useRequestTrace } from "../../src/request-trace";
 import { CapabilityGate } from "../../src/screens/capability-gate";
@@ -74,8 +79,7 @@ export default function Screen() {
                     ) : null}
                   </Pressable>
                 ))}
-                {data.activeCount >
-                data.projects.filter((p) => p.assignmentStatus === "active").length ? (
+                {projectsCapped(data) ? (
                   // The read is capped for display; say so instead of letting
                   // the list pass for all of them.
                   <Body muted>{t("projects.moreOnWeb")}</Body>

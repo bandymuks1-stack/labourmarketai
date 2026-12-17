@@ -5,6 +5,7 @@ import type { OpportunityNeed } from "@/lib/opportunities/opportunity-fit";
 import {
   alertableSearches,
   hasAnyCriteria,
+  readSavedSearchMatches,
   readSavedSearches,
   savedSearchHref,
   toDiscoveryFilterState,
@@ -98,9 +99,13 @@ describe("matching is the board's own, and counts what the worker can see", () =
   });
 
   it("counts only matches created after the worker last looked", () => {
-    const [r] = readSavedSearches([search("s", { country: "NL" }, "2026-09-11")], cards);
+    const saved = search("s", { country: "NL" }, "2026-09-11");
+    const [r] = readSavedSearches([saved], cards);
+    const results = readSavedSearchMatches(saved, cards);
     expect(r.matchCount).toBe(2);
     expect(r.newSinceSeen).toBe(1);
+    expect(results.matches.map(({ need }) => need.id)).toEqual(["a", "c"]);
+    expect(results.newMatches?.map(({ need }) => need.id)).toEqual(["c"]);
   });
 
   it("nothing new is a real zero when every match carries a date", () => {
@@ -114,9 +119,11 @@ describe("'new' is unknown, not zero, when it cannot be known — SEP-7", () => 
     // We cannot say "3 new" while a fourth might also be new, and we must
     // not say "nothing new" either — that is a claim on no evidence.
     const cards = [need("a", "welder", "NL", "2026-09-10"), need("b", "welder", "NL", null)];
-    const [r] = readSavedSearches([search("s", { profession: "welder" }, "2026-01-01")], cards);
+    const saved = search("s", { profession: "welder" }, "2026-01-01");
+    const [r] = readSavedSearches([saved], cards);
     expect(r.matchCount).toBe(2);
     expect(r.newSinceSeen).toBeNull();
+    expect(readSavedSearchMatches(saved, cards).newMatches).toBeNull();
   });
 
   it("an unknown count never triggers an alert", () => {

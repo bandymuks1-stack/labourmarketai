@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * R-2, GREEN half (2026-09-19 completion window).
@@ -51,13 +52,13 @@ describe("R-2 GREEN — the section on the people page", () => {
     expect(page).toMatch(/listBookedPeople\(companyRow\.id, \{/);
     expect(page).toMatch(/excludeWorkerIds: new Set\(activeWorkerRows\.map\(\(w\) => w\.workerId\)\)/);
     expect(page).toMatch(/memberProfileIds: new Set\(/);
-    expect(page).toMatch(/<BookedPeopleSection result=\{bookedPeople\} \/>/);
+    expect(page).toContain("<BookedPeopleSection result={bookedPeople} inviteHref={inviteHref} />");
   });
 
   it("names the honest evidence state and exits to the canonical employee invitation", () => {
     expect(section).toMatch(/data-testid="booked-person-not-reviewable"/);
     expect(section).toMatch(/data-testid="booked-person-member"/);
-    expect(section).toMatch(/href=\{"\/dashboard\/network\?type=join_as_employee"/);
+    expect(section).toContain('href={inviteHref as "/dashboard"}');
     expect(section).toMatch(/data-testid="booked-person-invite-link"/);
   });
 
@@ -81,8 +82,7 @@ describe("R-2 GREEN — the section on the people page", () => {
 });
 
 describe("R-2 GREEN — copy in every active locale says the same true thing", () => {
-  const locales = ["en", "lt", "ru", "nl", "de"] as const;
-  for (const loc of locales) {
+  for (const loc of activeLocales) {
     it(`${loc}: the not-reviewable state names the worker's acceptance as the only way in`, () => {
       const json = JSON.parse(read(`messages/${loc}.json`));
       const booked = json.organizationDoors.pages.people.booked;
@@ -92,6 +92,7 @@ describe("R-2 GREEN — copy in every active locale says the same true thing", (
         expect(booked[k], `${loc}.${k}`).not.toMatch(/\[EN\]|demo/i);
       }
       expect(booked.since).toMatch(/\{date\}/);
+      expect(booked.memberState).not.toMatch(/below|žemiau|ниже|hieronder|unten|poniżej|nedan/i);
     });
   }
 });
@@ -131,12 +132,13 @@ describe("R-2 GREEN — the section renders each truth as its own state", () => 
 
   it("booked-only → not-reviewable sentence + the employee-invitation exit; member → members-panel sentence, no exit", async () => {
     const { BookedPeopleSection } = await import("@/components/app/booked-people-section");
-    const html = renderToStaticMarkup(await BookedPeopleSection({ result: { kind: "ok", rows } }));
+    const inviteHref = "/dashboard/network?invite=1&type=join_as_employee&org=selected-organization";
+    const html = renderToStaticMarkup(await BookedPeopleSection({ result: { kind: "ok", rows }, inviteHref }));
     expect(html).toContain('data-testid="booked-people"');
     expect(html).toContain('data-testid="booked-person-e-booked-only"');
     expect(html).toContain('data-member="false"');
     expect(html).toContain('data-testid="booked-person-not-reviewable"');
-    expect(html).toContain('href="/dashboard/network?type=join_as_employee"');
+    expect(html).toContain('href="/dashboard/network?invite=1&amp;type=join_as_employee&amp;org=selected-organization"');
     expect(html).toContain("since:2026-09-04");
     expect(html).toContain("Jonas");
     // The member row: no invitation exit anywhere near it.
@@ -146,6 +148,14 @@ describe("R-2 GREEN — the section renders each truth as its own state", () => 
     // Unnamed is stated, never replaced by an id.
     expect(memberRow).toContain("unnamed");
     expect(memberRow).not.toContain("w2");
+  });
+
+  it("a reader sees the same booking and review status without a worker invitation", async () => {
+    const { BookedPeopleSection } = await import("@/components/app/booked-people-section");
+    const html = renderToStaticMarkup(await BookedPeopleSection({ result: { kind: "ok", rows }, inviteHref: null }));
+    expect(html).toContain('data-testid="booked-person-not-reviewable"');
+    expect(html).toContain('data-testid="booked-person-member"');
+    expect(html).not.toContain("booked-person-invite-link");
   });
 
   it("empty and needs-migration render nothing; a failed read renders the error sentence and no list", async () => {

@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { readJoinableCohorts, type CohortJoinRead } from "@/lib/education/cohort-join";
 import { readMyNotificationEvents, type NotificationEventRow } from "@/lib/notifications/events";
 import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
 import { createClient } from "@/lib/supabase/server";
@@ -22,6 +23,8 @@ import {
 } from "@/lib/today/today-server";
 
 import { deriveBecause, deriveOutside, deriveRunning, deriveWaiting, type HomeProject } from "./home-state";
+import { deriveOpportunityFocus, type OpportunityFocus } from "./opportunity-focus";
+import { deriveSkillLearning } from "./skill-learning";
 import { derivePersonalRecord } from "./personal-record";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 
@@ -88,6 +91,8 @@ export const loadHomeWaiting = cache(async () => {
     region: deriveWaiting(deriveTodayNext(head.workCard), deriveTodayOpenItems(workIntelligence, attention)),
     /** Which door counters could not be read — named, never rendered as 0. */
     unknownDoors: unknownTodayDoors(attention),
+    /** The invitations wait on a mailbox proof, not a fault (W-1). */
+    mailboxProof: attention?.invitationsNeedMailboxProof === true,
   };
 });
 
@@ -110,6 +115,23 @@ export const loadHomeRecord = cache(async () => {
 
 export const loadHomeBecause = cache(async () => deriveBecause(await loadHomeEvents()));
 
-export const loadHomeOutside = cache(async () =>
-  deriveOutside(deriveTodayOpportunity(await loadTodayOpportunities())),
-);
+/** The market region: the band reading AND the same rows in names (the
+ *  concrete opportunities, the person's matching skills, the one step that
+ *  opens more) — both from the ONE request-cached opportunities read. */
+export const loadHomeOutside = cache(async () => {
+  // The learning-group read runs beside the opportunities read; it is used
+  // only when the home shows a missing skill.
+  const [view, groups] = await Promise.all([
+    loadTodayOpportunities(),
+    readJoinableCohorts().catch(() => null),
+  ]);
+  return deriveOutside(deriveTodayOpportunity(view), withLearning(deriveOpportunityFocus(view), groups));
+});
+
+/** The next missing skill, joined to the learning groups an institution has
+ *  opened (J-12 read, the person's own session). A failed read is `unknown`,
+ *  never "no groups". */
+function withLearning(focus: OpportunityFocus | null, groups: CohortJoinRead | null): OpportunityFocus | null {
+  if (!focus?.unlock) return focus;
+  return { ...focus, unlock: { ...focus.unlock, learn: deriveSkillLearning(focus.unlock.skillSlug, groups) } };
+}

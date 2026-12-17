@@ -71,6 +71,9 @@ export interface OperationsBoardLabels {
   noWorkers: string;
   readyChip: string;
   notReadyChip: string;
+  /** Skills or journal could not be read: readiness is not known (decision 0022). */
+  readinessUnknownChip: string;
+  readinessUnknownNote: string;
   declaredSkills: string;
   confirmedSkills: string;
   evidence: string;
@@ -175,7 +178,8 @@ function Counter({
   onActivate,
   href,
 }: {
-  value: number;
+  /** `null` = could not be read: shown as "—", never 0. */
+  value: number | null;
   label: string;
   hint?: string;
   testid: string;
@@ -197,7 +201,7 @@ function Counter({
           emphasis ? "text-state-success" : "text-text-primary"
         }`}
       >
-        {value}
+        {value ?? "—"}
       </span>
       <span className="font-mono text-meta uppercase tracking-label text-text-muted">
         {label}
@@ -207,7 +211,7 @@ function Counter({
       ) : null}
     </>
   );
-  const accessibleName = `${label} (${value}) — ${openHint}`;
+  const accessibleName = `${label} (${value ?? "—"}) — ${openHint}`;
   if (href) {
     return (
       <Link href={href} data-testid={testid} aria-label={accessibleName} className={surface}>
@@ -537,7 +541,11 @@ function WorkerCard({
             }`}
             data-testid="ops-worker-readiness"
           >
-            {worker.ready ? labels.readyChip : labels.notReadyChip}
+            {worker.ready
+              ? labels.readyChip
+              : worker.readinessUnknown
+                ? labels.readinessUnknownChip
+                : labels.notReadyChip}
           </span>
         </div>
       </header>
@@ -551,7 +559,7 @@ function WorkerCard({
       <dl className="grid grid-cols-2 gap-2 text-meta sm:grid-cols-4">
         <div>
           <dt className="text-text-muted">{labels.declaredSkills}</dt>
-          <dd className="font-display text-sm text-text-primary">{worker.declaredSkills}</dd>
+          <dd className="font-display text-sm text-text-primary">{worker.declaredSkills ?? "—"}</dd>
         </div>
         <div>
           <dt className="text-text-muted">{labels.confirmedSkills}</dt>
@@ -559,11 +567,11 @@ function WorkerCard({
         </div>
         <div>
           <dt className="text-text-muted">{labels.evidence}</dt>
-          <dd className="font-display text-sm text-text-primary">{worker.journalEntries}</dd>
+          <dd className="font-display text-sm text-text-primary">{worker.journalEntries ?? "—"}</dd>
         </div>
         <div>
           <dt className="text-text-muted">{labels.reviewItems}</dt>
-          <dd className="font-display text-sm text-text-primary">{worker.openReviewItems}</dd>
+          <dd className="font-display text-sm text-text-primary">{worker.openReviewItems ?? "—"}</dd>
         </div>
       </dl>
 
@@ -637,7 +645,7 @@ export function ProjectOperationsBoard({
         case "ready":
           return w.ready;
         case "needsSkillInfo":
-          return w.declaredSkills <= 0;
+          return w.declaredSkills !== null && w.declaredSkills <= 0;
         case "needsEvidence":
           return w.missing.includes("work_evidence");
         case "docsChecked":
@@ -699,6 +707,11 @@ export function ProjectOperationsBoard({
         <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
           {labels.countersTitle}
         </h2>
+        {counters.readinessUnknown > 0 ? (
+          <p className="text-meta leading-relaxed text-text-secondary" data-testid="ops-readiness-unknown">
+            {labels.readinessUnknownNote} ({counters.readinessUnknown})
+          </p>
+        ) : null}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           <Counter
             testid="ops-total"

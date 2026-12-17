@@ -15,6 +15,15 @@ export type ExecResult =
       existing?: string;
       /** Fields the caller must supply before retrying (e.g. ["country"]). */
       missing?: readonly string[];
+      /** A booking clash (code "conflict"): the first clashing day, when known. */
+      clashFrom?: string;
+      /** A booking clash: the accepted booking it collides with, when known. */
+      clashBookingId?: string;
+      /** The offer terms as they stand now (code "terms_changed"), to be shown
+       *  to the person before preparing again. */
+      currentTerms?: Record<string, unknown> | null;
+      /** The supplier's crew as it stands now (code "crew_changed"). */
+      currentCrew?: { readonly name: string | null; readonly memberCount: number };
     };
 
 /**

@@ -1,8 +1,12 @@
 import { getTranslations } from "next-intl/server";
+import { Users } from "lucide-react";
 
 import { Card } from "@/components/ui/Card";
-import { Link } from "@/lib/i18n/navigation";
+import { Explain } from "@/components/app/premium/grammar";
+import { SectionHead } from "@/components/app/premium/section-head";
 import { PersonPresence } from "@/components/app/work-world/primitives";
+import { Link } from "@/lib/i18n/navigation";
+import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { readInstitutionLearners } from "@/lib/education/institution-learners";
 import { OUTCOMES_K_ANONYMITY_FLOOR, readInstitutionLearnerOutcomes } from "@/lib/education/institution-outcomes";
 
@@ -24,6 +28,7 @@ export async function InstitutionLearnersSection({
   readonly organizationId: string;
 }) {
   const t = await getTranslations("roleDashboards.company.learners");
+  const tDisclosure = await getTranslations("common.disclosure");
   const [read, outcomes] = await Promise.all([
     readInstitutionLearners(organizationId),
     readInstitutionLearnerOutcomes(organizationId),
@@ -36,15 +41,10 @@ export async function InstitutionLearnersSection({
       data-testid="institution-learners"
       aria-labelledby="institution-learners-title"
     >
-      <header className="flex flex-col gap-1">
-        <h2 id="institution-learners-title" className="font-display text-base font-semibold text-text-primary">
-          {t("title")}
-        </h2>
-        <p className="text-xs leading-relaxed text-text-secondary">{t("subtitle")}</p>
-      </header>
+      <SectionHead as="h1" id="institution-learners-title" icon={Users} title={t("title")} />
 
       {read.status === "unavailable" ? (
-        <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-learners-unavailable">
+        <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-learners-unavailable">
           {t("unavailable")}
         </p>
       ) : (
@@ -75,7 +75,7 @@ export async function InstitutionLearnersSection({
             <div className="flex flex-col gap-1" data-testid="institution-learner-outcomes">
               <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{t("outcomesTitle")}</h3>
               {outcomes.outcomes.suppressed ? (
-                <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-learner-outcomes-suppressed">
+                <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-learner-outcomes-suppressed">
                   {t("outcomesSuppressed", { count: outcomes.outcomes.learnersConnected, floor: OUTCOMES_K_ANONYMITY_FLOOR })}
                 </p>
               ) : (
@@ -98,7 +98,7 @@ export async function InstitutionLearnersSection({
           ) : null}
 
           {read.invitations.length === 0 ? (
-            <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-learners-empty">
+            <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-learners-empty">
               {t("none")}
             </p>
           ) : (
@@ -113,12 +113,16 @@ export async function InstitutionLearnersSection({
                       built ONLY from what the institution typed itself — the
                       name it entered, the e-mail beneath it — never from the
                       learner's profile (least-privilege ruling 2026-08-27). */}
-                  <PersonPresence
-                    name={row.invitedName ?? row.invitedEmail}
-                    role={row.invitedName ? row.invitedEmail : null}
-                    size={28}
-                  />
-                  <span className="shrink-0 font-mono text-meta uppercase tracking-label text-text-muted">
+                  {/* min-w-0: a long e-mail used to push the status past the
+                      phone's right edge (owner phone report 2026-11-20). */}
+                  <div className="min-w-0 flex-1">
+                    <PersonPresence
+                      name={row.invitedName ?? row.invitedEmail}
+                      role={row.invitedName ? row.invitedEmail : null}
+                      size={28}
+                    />
+                  </div>
+                  <span className="shrink-0 font-mono text-meta text-text-muted">
                     {t(
                       row.status === "accepted"
                         ? "statusAccepted"
@@ -138,17 +142,21 @@ export async function InstitutionLearnersSection({
         </>
       )}
 
-      {/* Deep link straight into the ONE invitation panel with the right
-          type, organisation and relationship pre-selected (`join_organization`
-          + `student`), so inviting a learner is one click, not four
-          collapsed-panel steps. Same pattern the chat home uses. */}
+      {/* The learners view's own next step (newcomer walk 2026-12-13): the
+          page's invite button stands only on the education menu, so this view
+          (and its "no students invited yet" state) ended without a way on.
+          The SAME deep link into the ONE invitation panel. */}
       <Link
-        href={`/dashboard/network?type=join_organization&org=${organizationId}&relationship=student` as "/dashboard/network"}
-        className="inline-flex w-fit items-center gap-1.5 rounded-md bg-gradient-cta px-3 py-1.5 text-xs font-semibold text-text-on-brand transition-opacity hover:opacity-90"
-        data-testid="institution-learners-invite"
+        href={learnerInviteHref(organizationId) as "/dashboard/network"}
+        className="inline-flex min-h-11 w-fit items-center text-sm font-semibold text-brand-blue hover:underline"
+        data-testid="institution-learners-view-invite"
       >
         {t("invite")} →
       </Link>
+
+      <Explain summary={tDisclosure("details")}>
+        <p>{t("subtitle")}</p>
+      </Explain>
     </section>
     </Card>
   );

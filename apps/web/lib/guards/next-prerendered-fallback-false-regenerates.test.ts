@@ -14,7 +14,7 @@
  * NoFallbackError: the request falls through to app/[locale]/[...rest]
  * (notFound) and that 404 is cached under the real page's key.
  *
- * `patches/next@15.5.24.patch` adds one branch: when the requested path is in
+ * `patches/next@15.5.29.patch` adds one branch: when the requested path is in
  * the prerender manifest (`isPrerendered`), a NOT_FOUND fallback becomes a
  * blocking render. An unknown path is not in the manifest, so it still gets the
  * no-fallback 404 — the P2-1 guarantee (an unknown dotted apex path is 404,
@@ -59,7 +59,12 @@ describe("Next app-page regenerates a prerendered fallback: false path (patches/
       const thrown = src.indexOf("NoFallbackError()", at);
       expect(thrown, `${kind}: the branch must run before NoFallbackError is thrown`).toBeGreaterThan(at);
       // isPrerendered is the exact-path manifest lookup, not the route pattern.
-      expect(src).toMatch(/const isPrerendered = !!prerenderManifest\.routes\[resolvedPathname\];/);
+      // Since 15.5.29 Next also requires the manifest entry to belong to this
+      // route module (isRouteCacheOwner), so the branch can only regenerate a
+      // path this page itself prerendered.
+      expect(src).toMatch(
+        /const isPrerendered = !!prerenderManifest\.routes\[resolvedPathname\] && \(routeModule\.isDev \|\| (?:\(0, _routecachekey\.isRouteCacheOwner\)|isRouteCacheOwner)\(resolvedPathname, routeModule\.cacheOwner, prerenderManifest\.routes\[resolvedPathname\]\)\);/,
+      );
     });
   }
 });

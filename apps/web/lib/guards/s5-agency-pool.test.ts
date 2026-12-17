@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCanonicallyRedirected } from "./canonical-redirects";
+import { isCanonicallyRedirected, redirectFor } from "./canonical-redirects";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -50,7 +50,8 @@ describe("pool visibility boundary — own agency only", () => {
   // the owner-gated agencies→companies data task.
   it("the pool route is a redirect stub to the canonical company roster", () => {
     // W1: the pool page is retired — it can contain nothing at all.
-    expect(isCanonicallyRedirected("/dashboard/agency/pool", "/dashboard/company")).toBe(true);
+    expect(redirectFor("/dashboard/agency/pool")).toBe("/dashboard/company/people#company-team");
+    expect(read("app/[locale]/dashboard/company/people/page.tsx")).toContain('id="company-team"');
   });
 });
 

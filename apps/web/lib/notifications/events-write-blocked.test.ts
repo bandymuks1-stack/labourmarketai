@@ -31,9 +31,11 @@ function clientAnswering(code: string | null) {
   let inserts = 0;
   const client = {
     from: () => ({
-      insert: () => {
+      upsert: () => {
         inserts += 1;
-        return Promise.resolve({ error: code ? { code } : null });
+        return {
+          select: () => Promise.resolve(code ? { data: null, error: { code } } : { data: [{ id: "x" }], error: null }),
+        };
       },
     }),
   } as never;

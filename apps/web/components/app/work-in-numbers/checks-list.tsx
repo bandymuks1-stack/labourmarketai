@@ -1,5 +1,6 @@
 import { JournalWorkTimeCheckAck } from "@/components/app/journal-work-time-check-ack";
 import { Link } from "@/lib/i18n/navigation";
+import { journalCheckRecordsHref } from "@/lib/journal/journal-record-selection";
 import type { WorkTimeCheck } from "@/lib/journal/work-time-plausibility";
 import { splitChecks } from "@/lib/journal/work-in-numbers-view";
 
@@ -71,7 +72,7 @@ export function ChecksList({
             <span className="text-support leading-relaxed text-text-primary">{checkSentence(c)}</span>
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Link
-                href={`/dashboard/journal?date=${c.day}#journal-entries` as "/dashboard"}
+                href={journalCheckRecordsHref(c) as "/dashboard"}
                 className="inline-flex min-h-11 items-center text-meta font-medium text-brand-blue hover:underline"
                 data-testid={`wi-check-open-${c.code}`}
               >

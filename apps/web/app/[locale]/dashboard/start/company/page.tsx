@@ -17,7 +17,8 @@ import {
   resolveEmployerCompanyContext,
   resolveEmployerCompanyCore,
 } from "@/lib/company/employer-company-context";
-import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { getActiveOrganizationContext, getWorkspaceContext } from "@/lib/company/active-organization";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { AGENCY_CONNECTION_PENDING_NOTICE } from "@/lib/invitations/model";
 import {
   CompanySetupForm,
@@ -26,6 +27,8 @@ import {
 import { Card } from "@/components/ui/Card";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/start/company");
@@ -79,6 +82,11 @@ export default async function CompanyStartPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   // Universal first-run router presets (lib/onboarding/first-run-intent.ts):
   // an agency intent pre-selects the staffing_agency company TYPE, an
   // education intent declares the training_provider CAPABILITY once the
@@ -143,7 +151,7 @@ export default async function CompanyStartPage({
   // Resolved through the SAME employer chain with that workspace as the
   // active one, so the membership gate (`workspace.workspaces`) still
   // decides — a foreign or made-up id resolves to nothing. No fallback.
-  const requestedOrg = typeof sp.org === "string" ? sp.org.trim() : "";
+  const requestedOrg = normalizeWorkspaceParam(sp.org) ?? "";
   let requestedOrgState: "edit" | "no-company-profile" | "not-available" | null = null;
 
   if (requestedOrg !== "") {
@@ -207,6 +215,15 @@ export default async function CompanyStartPage({
   // First setup of a shell: the form CREATES the identity (title, presets)
   // even though it technically edits an existing row.
   const firstSetup = company !== null && isShellRow(company);
+  // Several owned organizations: each row opens ITS workspace (the
+  // workspace-bound link), instead of a list nobody could choose from.
+  const workspaceOfCompany = new Map<string, string>(
+    ambiguous
+      ? (await getActiveOrganizationContext()).organizations
+          .filter((o) => o.legacyCompanyId !== null)
+          .map((o) => [o.legacyCompanyId as string, o.id])
+      : [],
+  );
 
 
   const formLabels: CompanySetupFormLabels = {
@@ -246,6 +263,7 @@ export default async function CompanyStartPage({
     statusInvalidCountry: t("statusInvalidCountry"),
     registrationCode: t("registrationCode"),
     registrationCodeHelp: t("registrationCodeHelp"),
+    optionalDetails: t("optionalDetails"),
     address: t("address"),
     addressPlaceholder: t("addressPlaceholder"),
     website: t("website"),
@@ -436,7 +454,17 @@ export default async function CompanyStartPage({
             <ul className="flex flex-col gap-1 text-sm text-text-primary">
               {ownedRows.map((row) => (
                 <li key={row.id} data-testid="company-start-owned-row">
-                  {row.legalName ?? row.displayName ?? row.id.slice(0, 8)}
+                  {workspaceOfCompany.has(row.id) ? (
+                    <Link
+                      href={workspaceHref("/dashboard/company", workspaceOfCompany.get(row.id)) as "/dashboard"}
+                      className="inline-flex min-h-11 items-center text-brand-blue hover:underline"
+                      data-testid="company-start-owned-row-open"
+                    >
+                      {row.legalName ?? row.displayName ?? row.id.slice(0, 8)} →
+                    </Link>
+                  ) : (
+                    row.legalName ?? row.displayName ?? row.id.slice(0, 8)
+                  )}
                 </li>
               ))}
             </ul>

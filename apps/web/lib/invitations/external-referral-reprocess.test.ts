@@ -25,8 +25,7 @@ const row = (over: Partial<ReferralRow> = {}): ReferralRow => {
     ...over,
   };
 };
-const select = (rows: ReferralRow[], accounts: string[] = []) =>
-  selectReprocessCandidates(rows, { now: NOW, existingAccountEmails: new Set(accounts) });
+const select = (rows: ReferralRow[]) => selectReprocessCandidates(rows, { now: NOW });
 
 function deps(over: Partial<ReprocessDeps> = {}) {
   const calls = { reissue: [] as string[], send: [] as string[], mark: [] as string[] };
@@ -62,10 +61,8 @@ describe("who may receive a fresh link", () => {
         row({ expiresAt: "2026-10-27T11:59:00Z" }),
         row({ invitedEmail: null }),
         row({ invitedEmail: "qa.worker+x@labourmarket.ai" }),
-        row({ invitedEmail: "member@mail.lt" }),
         row(),
       ],
-      ["member@mail.lt"],
     );
     expect(s.eligible).toHaveLength(1);
     expect(s.excluded).toEqual({
@@ -76,7 +73,6 @@ describe("who may receive a fresh link", () => {
       expired: 1,
       no_address: 1,
       synthetic_address: 1,
-      has_account: 1,
     });
   });
 
@@ -95,7 +91,6 @@ describe("who may receive a fresh link", () => {
     const other = row({ invitedEmail: "other@mail.lt" });
     const s = selectReprocessCandidates([older, other], {
       now: NOW,
-      existingAccountEmails: new Set(),
       alreadyMailedEmails: new Set(["same@mail.lt"]),
     });
     expect(s.eligible.map((r) => r.id)).toEqual([other.id]);
@@ -219,7 +214,6 @@ describe("a stuck reservation never occupies a slot", () => {
     const next = row({ invitedEmail: "next@mail.lt" });
     const s = selectReprocessCandidates([stuck, next], {
       now: NOW,
-      existingAccountEmails: new Set(),
       reservedEmails: new Set(["stuck@mail.lt"]),
     });
     expect(s.eligible.map((r) => r.id)).toEqual([next.id]);
@@ -234,7 +228,6 @@ describe("a stuck reservation never occupies a slot", () => {
     const free = row({ invitedEmail: "free@mail.lt" });
     const s = selectReprocessCandidates([...reserved, free], {
       now: NOW,
-      existingAccountEmails: new Set(),
       reservedEmails: new Set(reserved.map((r) => r.invitedEmail!)),
     });
     expect(s.eligible.map((r) => r.invitedEmail)).toEqual(["free@mail.lt"]);

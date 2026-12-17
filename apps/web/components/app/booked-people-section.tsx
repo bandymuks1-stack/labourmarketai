@@ -23,8 +23,8 @@ import type { BookedPeopleResult } from "@/lib/company/booked-people";
  *                        not open a journal. Invite them to join as an
  *                        employee; the moment THEY accept, the context exists
  *                        and you can enable review."
- *   isMember = true   → "Organization member — journal review is governed in
- *                        the members panel below."
+ *   isMember = true   → "Organization member. Journal review is managed in
+ *                        the members panel."
  *
  * The exit is the ONE canonical invitation surface (/dashboard/network,
  * type=join_as_employee). Acceptance provisions the `employee` engagement
@@ -37,8 +37,10 @@ import type { BookedPeopleResult } from "@/lib/company/booked-people";
  */
 export async function BookedPeopleSection({
   result,
+  inviteHref,
 }: {
   result: BookedPeopleResult;
+  inviteHref?: string | null;
 }) {
   const t = await getTranslations("organizationDoors.pages.people.booked");
 
@@ -100,13 +102,15 @@ export async function BookedPeopleSection({
                   >
                     {t("notReviewableState")}
                   </p>
-                  <Link
-                    href={"/dashboard/network?type=join_as_employee" as "/dashboard"}
-                    className="w-fit text-sm font-medium text-brand-blue underline-offset-2 hover:underline"
-                    data-testid="booked-person-invite-link"
-                  >
-                    {t("inviteExit")}
-                  </Link>
+                  {inviteHref && (
+                    <Link
+                      href={inviteHref as "/dashboard"}
+                      className="inline-flex min-h-11 min-w-11 w-fit items-center text-sm font-medium text-brand-blue underline-offset-2 hover:underline"
+                      data-testid="booked-person-invite-link"
+                    >
+                      {t("inviteExit")}
+                    </Link>
+                  )}
                 </div>
               )}
             </li>

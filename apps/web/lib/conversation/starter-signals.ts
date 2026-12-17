@@ -10,6 +10,7 @@ import { readOrganizationCapabilities } from "@/lib/organizations/capability-rea
 import { organizationCapabilities } from "@/lib/organizations/capabilities";
 import { isEducationFirstWorkspace } from "@/lib/conversation/education-home";
 import { listSharedRequestsForAgency, listAgencyOfferProgress } from "@/lib/agency/bridge-read";
+import type { OfferProgressState, SharedRequestsState } from "@/lib/agency/bridge-model";
 import { DEMAND_KIND_OR_FILTER } from "@/lib/demand/market-direction";
 import { ROLLUP_OPEN_DEMAND_STATUSES } from "@/lib/company/org-demand-rollup";
 import {
@@ -47,6 +48,17 @@ export interface WorkspaceStarterContext {
   /** The active organization's id (membership-validated) — for reads that
    *  are keyed by organization (learners, programmes). */
   readonly organizationId: string | null;
+  /** The two agency bridge reads this context already ran (an agency
+   *  workspace only; `null` for a read that threw). A server caller in the
+   *  same request, the employer opening brief, uses an `ok` answer instead
+   *  of running the same RPC again. Server-side only: never rendered, never
+   *  passed to a client component. */
+  readonly agencyBridgeReads?: AgencyBridgeReads | null;
+}
+
+export interface AgencyBridgeReads {
+  readonly shared: SharedRequestsState | null;
+  readonly progress: OfferProgressState | null;
 }
 
 const PERSON_SIGNALS: StarterSignals = {
@@ -132,9 +144,13 @@ export async function loadPersonStarterFacts(): Promise<PersonStarterFacts> {
         .is("organization_id", null)
         .not("title", "is", null),
     ),
+    // Count journal entries belonging to the current worker.
     count((c) =>
       liveJournalEntriesOnly(
-        c.from("journal_entries").select("id", { count: "exact", head: true }),
+        c
+          .from("journal_entries")
+          .select("id, workers!inner(profile_id)", { count: "exact", head: true })
+          .eq("workers.profile_id", uid),
       ),
     ),
   ]);
@@ -201,6 +217,16 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
     }
   };
 
+  // The two bridge RPCs run once here; their answers give the counts below
+  // AND travel with the context, so the opening brief (a server action, where
+  // React cache() does not dedupe) does not run them a second time.
+  const sharedRead: Promise<SharedRequestsState | null> = agencyWorkspace
+    ? safe<SharedRequestsState | null>(() => listSharedRequestsForAgency(), null)
+    : Promise.resolve(null);
+  const progressRead: Promise<OfferProgressState | null> = agencyWorkspace
+    ? safe<OfferProgressState | null>(() => listAgencyOfferProgress(), null)
+    : Promise.resolve(null);
+
   const [openDemands, projects, roster, connActive, connPending, shared, proposals, learners, programmes] =
     await Promise.all([
       count((c) =>
@@ -245,18 +271,8 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
               .eq("status", "pending"),
           )
         : Promise.resolve<Fact>(null),
-      agencyWorkspace
-        ? safe(async () => {
-            const res = await listSharedRequestsForAgency();
-            return res.kind === "ok" ? res.rows.length : null;
-          }, null as Fact)
-        : Promise.resolve<Fact>(null),
-      agencyWorkspace
-        ? safe(async () => {
-            const res = await listAgencyOfferProgress();
-            return res.kind === "ok" ? res.rows.length : null;
-          }, null as Fact)
-        : Promise.resolve<Fact>(null),
+      sharedRead.then((res): Fact => (res?.kind === "ok" ? res.rows.length : null)),
+      progressRead.then((res): Fact => (res?.kind === "ok" ? res.rows.length : null)),
       hasEducation
         ? count((c) =>
             c
@@ -305,6 +321,9 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
     educationWorkspace: educationFirst,
     organizationName,
     organizationId,
+    agencyBridgeReads: agencyWorkspace
+      ? { shared: await sharedRead, progress: await progressRead }
+      : null,
   };
 }
 

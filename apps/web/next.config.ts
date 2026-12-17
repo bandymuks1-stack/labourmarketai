@@ -104,6 +104,9 @@ function contentSecurityPolicyReportOnly(): string {
   ].join("; ");
 }
 
+/** `/[locale]/auth/forgot-password` only (see headers() below). */
+const AUTH_CONFIRM_HEADERS = [{ key: "Referrer-Policy", value: "no-referrer" }];
+
 const SECURITY_HEADERS = [
   // Clickjacking. `frame-ancestors` in CSP is the modern control, but that is
   // Report-Only for now, so this is the one actually enforcing it today.
@@ -149,7 +152,7 @@ const W1_CANONICAL_REDIRECTS = [
   { source: "/:locale/dashboard/marketplace", destination: "/:locale/dashboard/market-map", permanent: true },
   { source: "/:locale/dashboard/player-card", destination: "/:locale/dashboard/journal", permanent: true },
   { source: "/:locale/dashboard/agency", destination: "/:locale/dashboard/company", permanent: true },
-  { source: "/:locale/dashboard/agency/pool", destination: "/:locale/dashboard/company#company-team", permanent: true },
+  { source: "/:locale/dashboard/agency/pool", destination: "/:locale/dashboard/company/people#company-team", permanent: true },
   { source: "/:locale/dashboard/start/agency", destination: "/:locale/dashboard/start/company", permanent: true },
 ] as const;
 
@@ -211,7 +214,13 @@ const nextConfig: NextConfig = {
     return [...LEGACY_HOST_REDIRECTS, ...W1_CANONICAL_REDIRECTS, ...ENTRY_SHORTCUT_REDIRECTS];
   },
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // The e-mail confirm page's URL carries a live one-time token_hash: it
+      // sends no Referer at all, not even to this origin's own assets and
+      // logs. Listed AFTER the catch-all, so this value wins for the path.
+      { source: "/:locale/auth/forgot-password", headers: AUTH_CONFIRM_HEADERS },
+    ];
   },
   webpack(config) {
     // `patches/next@*.patch` edits Next's vendored React (see the patch file).

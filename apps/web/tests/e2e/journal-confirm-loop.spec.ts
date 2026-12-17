@@ -95,10 +95,21 @@ for (const theme of ["dark", "light"] as Theme[]) {
         path: testInfo.outputPath(`journal-${theme}.png`),
         fullPage: true,
       });
+      const workDay = await worker.getByTestId("journal-day-group").filter({ hasText: entryText }).getAttribute("data-day");
+      expect(workDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      await worker.goto(`/lt/dashboard/journal?date=${workDay}`);
+      await worker.getByTestId("journal-status-details").locator("summary").first().click();
+      await worker.getByTestId("journal-evidence-status-strip").getByTestId("evidence-awaiting-review-link").click();
+      await expect(worker).toHaveURL(/evidence=awaiting#journal-focused-records$/);
+      const waitingRecordsUrl = new URL(worker.url());
+      expect(waitingRecordsUrl.searchParams.get("date")).toBe(workDay);
+      await expect(worker.locator("#journal-focused-records").getByText(entryText)).toBeVisible();
 
       // ── Manager: the entry is reviewable in the inbox ─────────────────
       const manager = await loginAs(browser, MANAGER, theme);
       await manager.goto("/lt/dashboard/inbox");
+      await manager.getByTestId("inbox-evidence-status-strip").getByTestId("evidence-awaiting-review-link").click();
+      await expect(manager).toHaveURL(/\/dashboard\/inbox#inbox-pending-entries$/);
       // Scoped to <main>: the page streams in through a hidden
       // `<div id="S:n">` that Next.js swaps into place, and for that moment
       // the same card exists twice — an unscoped locator then fails strict
@@ -106,7 +117,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       // a person ever sees.
       const entryCard = manager
         .getByRole("main")
-        .locator('li[data-testid^="inbox-entry-"]')
+        .locator('#inbox-pending-entries li[data-testid^="inbox-entry-"]')
         .filter({ hasText: entryText });
       await expect(entryCard).toBeVisible({ timeout: 15_000 });
 
@@ -149,6 +160,8 @@ for (const theme of ["dark", "light"] as Theme[]) {
         path: testInfo.outputPath(`journal-after-approve-${theme}.png`),
         fullPage: true,
       });
+      await worker.goto(waitingRecordsUrl.toString());
+      await expect(worker.locator("#journal-focused-records").getByText(entryText)).toHaveCount(0);
 
       await worker.context().close();
       await manager.context().close();

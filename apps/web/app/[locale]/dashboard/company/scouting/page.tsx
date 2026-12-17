@@ -3,15 +3,25 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { resolveNeedsAudience } from "@/lib/company/agency-capability";
+import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
+import { pageWorkspaceOf, repeatedWorkspaceParamNotice, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { linkedOrganizationAdmissible } from "@/lib/auth/org-link-recovery";
+import { readOrganizationCapabilitiesState } from "@/lib/organizations/capability-read";
 import { EmployerContextNotice } from "@/components/app/employer-context-notice";
+import { NeedDoorLink } from "@/components/app/need-door-link";
 import {
   listCompanyDemands,
   runScouting,
   type ScoutSafeCandidate,
   type ShortlistStatus,
 } from "@/lib/scouting/scouting";
-import { listPendingInterestCountsForCompany } from "@/lib/opportunities/interest";
+import { listPendingInterestCountsForCompany, readEmployerInterestNotice } from "@/lib/opportunities/interest";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { resolveDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { anonymizedToken } from "@/lib/scouting/scout-safe-view";
 import { anonymizedWorkerLabel } from "@/lib/visibility/worker-profile-visibility";
@@ -45,11 +55,12 @@ import {
 import { getApplicantIdentity, type ApplicantIdentity } from "@/lib/scouting/applicant-identity";
 import { personMonogram } from "@/lib/visual/avatar-monogram";
 import { ScoutingShortlistButtons } from "@/components/app/scouting-shortlist-buttons";
+import { PreparedShortlistPanel, type PreparedShortlistRow } from "@/components/app/prepared-shortlist-panel";
+import { prepareShortlist } from "@/lib/scouting/prepared-shortlist";
 import { CompanyInterestAck } from "@/components/app/company-interest-ack";
 import { DemandLifecycleControls } from "@/components/app/demand-lifecycle-controls";
 import { JourneyStrip } from "@/components/app/journey-strip";
 import { buildDemandJourney } from "@/lib/demand/demand-journey-model";
-import { FeatureNote } from "@/components/app/feature-note";
 import { AutoMatchReceiptNote } from "@/components/app/auto-match-receipt-note";
 import { readLastAutoMatchReceipt } from "@/lib/scouting/auto-match";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
@@ -72,8 +83,14 @@ import { loadDemandHistory } from "@/lib/demand/demand-history-facts";
 import { DemandHistoryList } from "@/components/app/demand-history-list";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { Card } from "@/components/ui/Card";
+import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
+import { chipLinkClassName } from "@/components/ui/Chip";
+import { buttonLinkClassName } from "@/components/ui/Button";
+import { Check } from "lucide-react";
 import { CollaborationChecksNote } from "@/components/app/collaboration-checks-note";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { PendingReceivedOffers, offerDecisionLabels } from "./pending-received-offers";
+import { OfferNoticePanel } from "../offer-notice-panel";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/scouting", "scouting.title");
@@ -85,10 +102,12 @@ function hasStandingInterest(status: string | null | undefined): boolean {
   return status === "interested" || status === "reviewed" || status === "contacted";
 }
 
-const READINESS_TONE: Record<CompanyCandidateLabel, string> = {
-  can_be_considered: "border-state-success/40 bg-state-success/10 text-state-success",
-  limited_information: "border-state-amber/40 bg-state-amber/10 text-state-amber",
-  not_enough_information: "border-ink-500 bg-ink-800/40 text-text-muted",
+/** Readiness label -> the shared status pill's tone (phone pass 2026-11-19:
+ *  was a hand-written pill with the same three colour families). */
+const READINESS_TONE: Record<CompanyCandidateLabel, StatusChipVariant> = {
+  can_be_considered: "success",
+  limited_information: "attention",
+  not_enough_information: "neutral",
 };
 
 /** Visual tone per canonical pipeline stage (derived, never stored — P4). */
@@ -124,6 +143,21 @@ const FRESHNESS_TONE: Record<"active" | "recent" | "dormant", string> = {
  * candidates, no fake scores, no fake verification.
  */
 
+function interestAcknowledgementLabels(t: Awaited<ReturnType<typeof getTranslations>>) {
+  return {
+    statusLabels: Object.fromEntries(
+      ["interested", "reviewed", "contacted"]
+        .filter((status) => t.has(`ack.status.${status}`))
+        .map((status) => [status, t(`ack.status.${status}` as never)]),
+    ),
+    markReviewed: t("ack.markReviewed"),
+    markContacted: t("ack.markContacted"),
+    internalNote: t("ack.internalNote"),
+    error: t("ack.error"),
+    notAvailable: t("ack.notAvailable"),
+  };
+}
+
 export default async function CompanyScoutingPage({
   params,
   searchParams,
@@ -131,20 +165,72 @@ export default async function CompanyScoutingPage({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
     request?: string;
+    interestNotice?: string | string[];
+    needs?: string;
+    pendingOffers?: string;
+    offerNotice?: string | string[];
+    offer?: string | string[];
+    /** The organization a notice was sent for (lib/navigation/workspace-href.ts). */
+    org?: string | string[];
     skill?: string;
     country?: string;
     available?: string;
   }>;
 }) {
   const { locale } = await params;
-  const { request, ...rawFilterParams } = await searchParams;
+  const { request, interestNotice, needs, pendingOffers, offerNotice, offer, org, ...rawFilterParams } = await searchParams;
+  // On a phone the need picker shows the first few needs and the chosen one;
+  // "Show all" opens the rest (design audit 2026-11-22: 14 needs took ~750 px).
+  const PICKER_VISIBLE = 5;
+  const showAllNeeds = needs === "all";
   // Bounded facet filters (Wagon 1): syntax-validated here, allowlisted
   // against the visible supply inside runScouting — never widening.
   const requestedFilters = parseScoutFilterParams(rawFilterParams);
   setRequestLocale(locale);
-  await requireRoleOrRedirect(locale, "company");
-
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
+  // A `?org=` link naming another workspace, outside the offer and interest
+  // notices: the switch (or "unavailable") INSTEAD of the page, decided in
+  // this request before any read (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate("/dashboard/company/scouting", searchParams, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
   const t = await getTranslations("scouting");
+  // NOTICE RECOVERY BEFORE THE ROLE GATE (PR #4014): a `?org=` link
+  // naming an organization the person governs while another workspace is
+  // active answers "open <org>" here — a manager whose access is that
+  // membership (no `profile_roles.company`) is never redirected by the role
+  // gate first, and nothing of the active workspace renders. A membership list
+  // that could not be read in full answers "try again" here the same way
+  // (`linkedOrganizationAdmissible`, round 6). Anyone else, and
+  // any link without `?org=`, meets the unchanged role gate.
+  const requestedOrg = Array.isArray(org) ? org[0] : org;
+  const recoveryWorkspace = requestedOrg ? await getWorkspaceContext() : null;
+  if (
+    recoveryWorkspace && requestedOrg
+    && linkedOrganizationAdmissible(recoveryWorkspace, requestedOrg)
+    && requestedOrg.toLowerCase() !== recoveryWorkspace.activeWorkspaceId.toLowerCase()
+  ) {
+    const elsewhere = await linkedWorkspaceNotice(requestedOrg);
+    if (elsewhere) {
+      return (
+        <section className="mx-auto flex w-full max-w-content flex-col gap-4" data-testid="scouting-workspace-recovery">
+          <PageTitle>{t("title")}</PageTitle>
+          {elsewhere}
+        </section>
+      );
+    }
+  }
+  const viewerId = await requireRoleOrRedirect(locale, "company");
+
+  const tDisclosure = await getTranslations("common.disclosure");
 
   // W8 slice 1 — ACTING CONTEXT FIRST. Holding the company role gets you onto
   // this route; it does not say which company you are acting for. Without an
@@ -152,7 +238,23 @@ export default async function CompanyScoutingPage({
   // NOTHING, so a personal workspace (or an organization with no company
   // binding) can never be shown another context's demands and candidates.
   const employerContext = await resolveEmployerCompanyContext();
+  if (interestNotice === undefined && offerNotice !== undefined) {
+    return <OfferNoticePanel employer={employerContext} surface="scouting" rawKind={offerNotice}
+      rawOfferId={offer} rawRequestId={request} rawOrganizationId={org} backLabel={t("title")} />;
+  }
+  // An interest notice sent for ANOTHER of the person's organizations: the
+  // signal lives there. Say so and offer it, before any "no company" or
+  // "not available" answer (audit 2026-12-04 P2).
+  const interestElsewhere = interestNotice !== undefined ? await linkedWorkspaceNotice(org) : null;
   if (employerContext.kind !== "ok") {
+    if (interestElsewhere) {
+      return (
+        <section id="scouting-interest-notice" className="mx-auto flex w-full max-w-content scroll-mt-20 flex-col gap-4" data-testid="scouting-interest-notice">
+          <PageTitle>{t("title")}</PageTitle>
+          {interestElsewhere}
+        </section>
+      );
+    }
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-6">
         <header className="flex flex-col gap-1">
@@ -166,6 +268,66 @@ export default async function CompanyScoutingPage({
       </div>
     );
   }
+  if (interestNotice !== undefined) {
+    const tNotice = await getTranslations("auth.notifications.types");
+    const signal = isUuid(interestNotice) && (request === undefined || isUuid(request))
+      ? await readEmployerInterestNotice(
+          await createSupabaseServerClient(),
+          viewerId,
+          interestNotice.toLowerCase(),
+          request?.toLowerCase(),
+        )
+      : { kind: "not-owner" as const };
+    const identity = signal.kind === "ok" ? await getApplicantIdentity(signal.requestId, signal.workerId) : null;
+    const tDemand = await getTranslations("demandReadback.syntheticTitle");
+    const tPersonal = await getTranslations("opportunities.myInterest");
+    const tCommunication = await getTranslations("communication");
+    return (
+      <section id="scouting-interest-notice" className="mx-auto flex w-full max-w-content scroll-mt-20 flex-col gap-4" data-testid="scouting-interest-notice">
+        <PageTitle>{tNotice("event_demand_interest_expressed")}</PageTitle>
+        {signal.kind === "ok" ? (
+          <Card compact className="flex flex-col gap-3">
+            {signal.demandTitle && <h2 className="text-sm font-semibold text-text-primary">
+              {resolveDemandTitle(signal.demandTitle, {
+                hiringWorkers: tDemand("hiringWorkers"),
+                agencyPartnership: tDemand("agencyPartnership"),
+              })}
+            </h2>}
+            <p className="text-sm text-text-secondary">{identity?.name ?? t("identity.nameHidden")}</p>
+            {signal.demandOpen && signal.status !== "withdrawn" ? (
+              <CompanyInterestAck
+                locale={locale}
+                requestId={signal.requestId}
+                workerId={signal.workerId}
+                initialStatus={signal.status}
+                labels={interestAcknowledgementLabels(t)}
+              />
+            ) : (
+              <>
+                <p className="text-sm text-text-secondary">
+                  {signal.status === "withdrawn" ? tPersonal("status.withdrawn") : t(`ack.status.${signal.status}`)}
+                </p>
+                <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${signal.requestId}`, currentOrg)} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-open-need">
+                  {tPersonal("viewDemand")} →
+                </Link>
+              </>
+            )}
+          </Card>
+        ) : interestElsewhere ?? (
+          <div className="flex flex-col items-start gap-2">
+            <p role="status" className="text-sm text-text-secondary">{t("ack.notAvailable")}</p>
+            <Link href={`/${locale}/dashboard/communication`} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-recovery">
+              {tCommunication("title")} →
+            </Link>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  if (pendingOffers === "teams" || pendingOffers === "candidates") {
+    return <PendingReceivedOffers kind={pendingOffers} />;
+  }
   // Contract-v2 criterion vocabulary is localized ONCE, in the shared
   // opportunities.discovery namespace (same tier explanation both sides see).
   const tCrit = await getTranslations("opportunities.discovery.criterion");
@@ -174,14 +336,25 @@ export default async function CompanyScoutingPage({
   const tPipe = await getTranslations("candidatePipeline");
   // Localized skill names for the bounded facet chips (Wagon 1).
   const tSkill = await getTranslations("skillNames");
-  const [demands, pendingInterest, availableSupply] = await Promise.all([
-    listCompanyDemands(),
+  // STARTED NOW, AWAITED WHERE NEEDED (perf 2026-12-15). The need picker's
+  // reads choose the need only when the link named none; with `?request=` the
+  // candidate search does not wait for them. The supply half of discovery
+  // depends on nothing here, so nothing waits for it before it is rendered.
+  const availableSupplyRead = listAvailableSupplyForEmployer({ limit: 50 });
+  const pickerRead = Promise.all([
+    // A brigade / team that OFFERED ITSELF is counted on the listed needs.
+    listCompanyDemands().then(async (rows) => ({
+      demands: rows,
+      teamOffersWaiting: await countOpenTeamOffersByDemand(rows.map((d) => d.id)),
+    })),
     listPendingInterestCountsForCompany(),
-    // The supply half of discovery. In the SAME batch as the demand reads —
-    // it depends on nothing they produce, so a serial await would cost a
-    // render stage for nothing.
-    listAvailableSupplyForEmployer({ limit: 50 }),
+    // Only ever chooses the need, so it is not read when the link named one.
+    request === undefined ? countOpenCandidateOffersByRequest(employerContext.companyId) : null,
   ]);
+  // Both are awaited below; this only keeps a rejection from being reported
+  // as unhandled while another read is still running.
+  availableSupplyRead.catch(() => {});
+  pickerRead.catch(() => {});
   /**
    * SOMEBODY WAITING OUTRANKS EVERY OTHER DEFAULT.
    *
@@ -204,26 +377,24 @@ export default async function CompanyScoutingPage({
   // no `?request=` (its href is per signal type), so without this the page
   // opened whichever need the rules below picked and the offer the bell
   // announced was nowhere on it.
-  const [teamOffersWaiting, agencyOffersWaiting] = await Promise.all([
-    countOpenTeamOffersByDemand(demands.map((d) => d.id)),
-    countOpenCandidateOffersByRequest(employerContext.companyId),
-  ]);
+  const unasked = request === undefined ? await pickerRead : null;
+  const choices = unasked?.[0].demands ?? [];
   const mostAgencyOffered = mostOfferedOpenRequest(
-    agencyOffersWaiting,
-    demands.filter((d) => d.status !== "closed").map((d) => d.id),
+    unasked?.[2] ?? new Map<string, number>(),
+    choices.filter((d) => d.status !== "closed").map((d) => d.id),
   );
-  const mostTeamOffered = [...teamOffersWaiting.entries()]
+  const mostTeamOffered = [...(unasked?.[0].teamOffersWaiting ?? [])]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
-  const mostAwaited = [...pendingInterest.entries()]
-    .filter(([id]) => demands.some((d) => d.id === id))
+  const mostAwaited = [...(unasked?.[1] ?? [])]
+    .filter(([id]) => choices.some((d) => d.id === id))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   const selected =
     request ??
     mostTeamOffered ??
     mostAgencyOffered ??
     mostAwaited ??
-    demands.find((d) => d.structured)?.id ??
-    demands[0]?.id ??
+    choices.find((d) => d.structured)?.id ??
+    choices[0]?.id ??
     null;
   // READ STAGES, NOT ONE AWAIT PER READ. Every read below depends either on
   // the selected need alone or on the scouting result, so each group runs as
@@ -234,12 +405,12 @@ export default async function CompanyScoutingPage({
   // lib/guards/scouting-read-stages.test.ts.
   //
   // Stage 1 — needs only the selected need.
-  const [result, offeredCandidates, contactRequests] = await Promise.all([
+  const [result, offeredRead, contactRequests] = await Promise.all([
     selected ? runScouting(selected, requestedFilters) : null,
     // Agency-proposed candidates for THIS demand (the caller owns it; the RPC
-    // returns rows only to the request owner). Empty until the owner-gated
-    // bridge migration is applied.
-    selected ? listOfferedCandidatesForRequest(selected) : [],
+    // returns rows only to the request owner). A read that does not answer is
+    // "unavailable" and is shown as such, never as "no agency offered".
+    selected ? listOfferedCandidatesForRequest(selected) : null,
     // Contact-detail ask states for THIS demand (Wagon 1) — owner-scoped read;
     // applied:false while the draft-gated model is not applied (honest note,
     // no dead button).
@@ -247,6 +418,13 @@ export default async function CompanyScoutingPage({
       ? getScoutingContactRequestStates(selected)
       : Promise.resolve<ScoutingContactRequestStates>({ applied: false, byWorker: {} }),
   ]);
+  // The picker and the supply list, running since before stage 1.
+  const [[{ demands, teamOffersWaiting }, pendingInterest], availableSupply] = await Promise.all([
+    pickerRead,
+    availableSupplyRead,
+  ]);
+  const offeredCandidates = offeredRead?.status === "ok" ? offeredRead.rows : [];
+  const offeredUnreadable = offeredRead !== null && offeredRead.status !== "ok";
   // An AGENCY working on a need its client SHARED (owner decision 2026-09-28
   // B): it may read the need and see who fits, and it presents candidates from
   // its OWN roster (partners page). The client-owner actions — contact,
@@ -342,14 +520,14 @@ export default async function CompanyScoutingPage({
 
   // Shareable filter links: preserve the selected demand, toggle one facet.
   const filterHref = (next: Partial<ScoutFilters>): string => {
-    if (!selected) return `/${locale}/dashboard/company/scouting`;
+    if (!selected) return keepWorkspaceParam(`/${locale}/dashboard/company/scouting`, currentOrg);
     const active = result?.kind === "ok" ? result.filters : requestedFilters;
     const merged = { ...active, ...next };
     const params = new URLSearchParams({ request: selected });
     if (merged.skill) params.set("skill", merged.skill);
     if (merged.country) params.set("country", merged.country);
     if (merged.availableNow) params.set("available", "1");
-    return `/${locale}/dashboard/company/scouting?${params.toString()}`;
+    return keepWorkspaceParam(`/${locale}/dashboard/company/scouting?${params.toString()}`, currentOrg);
   };
 
   // W10 slice 3: "we did not compare everyone" is true when the pool budget
@@ -364,6 +542,16 @@ export default async function CompanyScoutingPage({
   // a worker with none, so the ranking itself is what is untrustworthy.
   const factsUnreadable =
     result?.kind === "ok" && result.retrieval.unreadableFacts.length > 0;
+  // Raised hands, shortlist, bookings or conversations that could not be
+  // read: a missing marker below is then unknown, never "did not happen".
+  // Contact is withheld from everyone while raised hands are unknown (anyone
+  // may have withdrawn): the reason shown is that, never "no availability".
+  const interestUnread =
+    result?.kind === "ok" && (result.statesUnreadable ?? []).includes("interest");
+  const statesUnreadable =
+    ((result?.kind === "ok" || result?.kind === "not-structured") &&
+      (result.statesUnreadable?.length ?? 0) > 0) ||
+    pipelineFacts?.unreadable === true;
 
   const statusLabels = {
     strong: t("status.strong"),
@@ -411,26 +599,48 @@ export default async function CompanyScoutingPage({
     return t.has(key) ? t(key) : t("availabilityValue.unknown");
   };
 
-  return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm leading-relaxed text-text-secondary">{t("intro")}</p>
-      </header>
+  // PREPARED SHORTLIST (owner direction 2026-12-14): the best-fitting people
+  // the company has not decided on yet, saved in one click. The selection is
+  // the pure model over THIS page's own ranked candidates; the confirm selects
+  // again on the server. Owner-side only, open needs only.
+  const preparedPicks =
+    result?.kind === "ok" && !actsForClient && needOpen
+      ? prepareShortlist(result.candidates, {
+          shortlistUnreadable: (result.statesUnreadable ?? []).includes("shortlist"),
+        })
+      : [];
+  const preparedRows: PreparedShortlistRow[] =
+    result?.kind === "ok"
+      ? preparedPicks.flatMap((pick) => {
+          const c = result.candidates.find((x) => x.workerId === pick.workerId);
+          if (!c) return [];
+          return [
+            {
+              workerId: c.workerId,
+              name:
+                applicantIdentity.get(c.workerId)?.name ??
+                `${t("candidate")} ${anonymizedToken(c.preview.anonymizedLabel)}`,
+              profession: c.professionSlug ? professionName(c.professionSlug) : null,
+              fit: statusLabels[pick.status],
+              reasons: c.match.reasons
+                .filter((r) => r.code !== "skill_fit")
+                .slice(0, 2)
+                .map((r) => reason(r.code)),
+            },
+          ];
+        })
+      : [];
 
-      {/* Honest matching status (audit P1): what works today vs what an active
-          candidate stream still depends on. No guaranteed/instant/AI claims. */}
-      <section
-        className="flex flex-col gap-1.5 rounded-lg border border-ink-600 bg-ink-800/40 px-4 py-3"
-        data-testid="scouting-status-note"
-      >
-        <p className="text-sm font-semibold text-text-primary">{t("statusNote.title")}</p>
-        <p className="text-xs leading-relaxed text-text-secondary">{t("statusNote.signals")}</p>
-        <p className="text-xs leading-relaxed text-text-secondary">{t("statusNote.stream")}</p>
-        <p className="text-xs leading-relaxed text-text-secondary">{t("statusNote.fill")}</p>
-        <p className="text-xs leading-relaxed text-text-muted">{t("statusNote.disclaimer")}</p>
-      </section>
-
+  // E-1: a structured-less need with nobody's hand up yet offers the available
+  // workforce as the action, right under its status card.
+  // Not while the raised hands could not be read: "nobody's hand up" would
+  // then be a guess (decision 0022).
+  const supplyIsTheAction =
+    result?.kind === "not-structured" &&
+    handRaisers.length === 0 &&
+    !(result.statesUnreadable ?? []).includes("interest");
+  const guidanceTop = (
+    <>
       {/* Privacy frame — contacts hidden, profile-safe only (Step 3A policy). */}
       <section
         className="flex flex-col gap-1.5 rounded-lg border border-brand-blue/25 bg-brand-blue/5 px-4 py-3"
@@ -447,16 +657,10 @@ export default async function CompanyScoutingPage({
         </p>
       </section>
 
-      {/* AVAILABLE WORKFORCE (2026-09-07) — the supply half of discovery, beside
-          the candidate half rather than in a separate product. Until this
-          landed, an agency's declared capacity was readable only by that agency
-          and an admin: the supply side of the market was written and
-          undiscoverable. */}
-      <AvailableSupplySection state={availableSupply} />
-
-      {/* Honest visibility: based on readiness/trust/permissions — NOT payment.
-          Paid wider access is inert while billing is disabled; no fake unlock. */}
-      <FeatureNote testId="scouting-visibility-note">{t("visibilityNote")}</FeatureNote>
+    </>
+  );
+  const guidanceBottom = (
+    <>
 
       {/* Trust: how matching works — deterministic, honest, no fake score. */}
       <details className="group rounded-lg border border-ink-600 bg-ink-800/40" data-testid="scouting-how">
@@ -464,6 +668,22 @@ export default async function CompanyScoutingPage({
           {t("how.title")}
         </summary>
         <div className="flex flex-col gap-3 px-4 pb-4 text-xs leading-relaxed text-text-secondary">
+          {/* Honest matching status (audit P1): what works today vs what an
+              active candidate stream still depends on. Behind the "how
+              matching works" disclosure since decision 0034 (one block per
+              screen, 2026-11-24): kept whole, no longer an always-open card
+              above the candidates. */}
+          <div className="flex flex-col gap-1.5" data-testid="scouting-status-note">
+            <p className="font-semibold text-text-primary">{t("statusNote.title")}</p>
+            <p>{t("statusNote.signals")}</p>
+            <p>{t("statusNote.stream")}</p>
+            <p>{t("statusNote.fill")}</p>
+            <p className="text-text-muted">{t("statusNote.disclaimer")}</p>
+          </div>
+          {/* Honest visibility: based on readiness/trust/permissions — NOT
+              payment. Paid wider access is inert while billing is disabled; no
+              fake unlock. In the same disclosure since decision 0034. */}
+          <p data-testid="scouting-visibility-note">{t("visibilityNote")}</p>
           <p>{t("how.intro")}</p>
           <ul className="flex flex-col gap-1.5">
             {(["strong", "possible", "weak", "insufficient_data"] as const).map((k) => (
@@ -481,30 +701,111 @@ export default async function CompanyScoutingPage({
         </div>
       </details>
 
+    </>
+  );
+  const supply = (
+    <>
+      {/* AVAILABLE WORKFORCE (2026-09-07) — the supply half of discovery, beside
+          the candidate half rather than in a separate product. Until this
+          landed, an agency's declared capacity was readable only by that agency
+          and an admin: the supply side of the market was written and
+          undiscoverable. */}
+      <AvailableSupplySection state={availableSupply} />
+
+    </>
+  );
+
+  const [emptyDemandCompany, emptyDemandCapabilities] = demands.length === 0
+    ? await Promise.all([
+        getAccessibleCompanyById(employerContext.companyId),
+        readOrganizationCapabilitiesState(employerContext.organizationId),
+      ])
+    : [null, null] as const;
+  // Only staffing-type companies default to the offer intake. A dual-role
+  // company can choose the hiring form; an agency-only workspace works from
+  // the needs its clients share in Clients and partners.
+  const emptyDemandAudience =
+    emptyDemandCompany?.kind === "ok" && emptyDemandCompany.row && emptyDemandCapabilities?.kind === "ok"
+      ? resolveNeedsAudience({
+          companyType: emptyDemandCompany.row.companyType,
+          capabilities: emptyDemandCapabilities.capabilities,
+        })
+      : null;
+  const tPartners = emptyDemandAudience?.audience === "offer" && !emptyDemandAudience.canChoose
+    ? await getTranslations("organizationDoors.pages.partners")
+    : null;
+  const tOrganization = demands.length === 0 && !emptyDemandAudience
+    ? await getTranslations("organizationDoors")
+    : null;
+
+  return (
+    <div className="mx-auto flex w-full max-w-content flex-col gap-6">
+      <header className="flex flex-col gap-1">
+        <PageTitle>{t("title")}</PageTitle>
+        <p className="text-sm leading-relaxed text-text-secondary">{t("intro")}</p>
+      </header>
+
+      {/* A CHOSEN NEED COMES FIRST (UX gaps 2026-11-18, E-1). Opened from the
+          need just saved, the page used to lead with four explanatory cards and
+          put the need's own state about 1,700 px down. With a need chosen, its
+          state, its people and its actions follow the picker directly, and the
+          general explanation moves below them. */}
+      {selected ? null : (
+        <>
+          {guidanceTop}
+          {supply}
+          {guidanceBottom}
+        </>
+      )}
+
       {/* Demand picker */}
       {demands.length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-md border border-dashed border-ink-500 px-4 py-6">
-          <p className="text-sm text-text-secondary">{t("noDemands")}</p>
-          <Link
-            href={`/${locale}/dashboard/company/needs#demand-intake`}
-            className="rounded-md border border-brand-blue px-3 py-1.5 text-xs font-semibold text-text-primary hover:border-brand-blue/80"
-            data-testid="scouting-no-demands-cta"
-          >
-            {t("noDemandsCta")} →
-          </Link>
+          {tPartners ? (
+            <>
+              <p className="text-sm text-text-secondary">{tPartners("subtitle")}</p>
+              <Link
+                href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)}
+                className={buttonLinkClassName("secondary", "sm")}
+                data-testid="scouting-no-demands-partners"
+              >
+                {tPartners("title")}
+              </Link>
+            </>
+          ) : tOrganization ? (
+            <Link
+              href={keepWorkspaceParam(`/${locale}/dashboard/company/needs`, currentOrg)}
+              className={buttonLinkClassName("secondary", "sm")}
+              data-testid="scouting-no-demands-needs"
+            >
+              {tOrganization("needs")}
+            </Link>
+          ) : (
+            <>
+              <p className="text-sm text-text-secondary">{t("noDemands")}</p>
+              <NeedDoorLink
+                surface="company_scouting_empty"
+                testId="scouting-no-demands-cta"
+                forceNeedAudience={emptyDemandAudience?.audience === "offer"}
+                className={buttonLinkClassName("secondary", "sm")}
+              />
+            </>
+          )}
         </div>
       ) : (
         <nav className="flex flex-wrap gap-2" aria-label={t("pickDemand")}>
-          {demands.map((d) => (
+          {demands.map((d, i) => (
             <Link
               key={d.id}
-              href={`/${locale}/dashboard/company/scouting?request=${d.id}`}
-              className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
-                selected === d.id
-                  ? "border-brand-blue bg-brand-blue/10 text-text-primary"
-                  : "border-ink-500 text-text-secondary hover:border-brand-blue hover:text-text-primary"
+              href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${d.id}`, currentOrg)}
+              aria-current={selected === d.id ? "page" : undefined}
+              className={`${chipLinkClassName(selected === d.id)} max-w-full${
+                !showAllNeeds && i >= PICKER_VISIBLE && selected !== d.id ? " max-sm:hidden" : ""
               }`}
             >
+              {selected === d.id ? (
+                <Check aria-hidden className="h-4 w-4 shrink-0 text-brand-blue" />
+              ) : null}
               {resolveDemandTitle(d.title, demandTitleLabels) ||
                 tDemandReadback("untitledInquiry")}
               {/* HOW MANY PEOPLE ARE WAITING ON THIS ONE. Without it the
@@ -536,6 +837,15 @@ export default async function CompanyScoutingPage({
               ) : null}
             </Link>
           ))}
+          {!showAllNeeds && demands.length > PICKER_VISIBLE ? (
+            <Link
+              href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?${selected ? `request=${selected}&` : ""}needs=all`, currentOrg)}
+              className={`${chipLinkClassName(false)} sm:hidden`}
+              data-testid="scouting-needs-show-all"
+            >
+              {tDisclosure("showAll", { count: demands.length })}
+            </Link>
+          ) : null}
         </nav>
       )}
 
@@ -571,6 +881,27 @@ export default async function CompanyScoutingPage({
         <AutoMatchReceiptNote receipt={autoMatchReceipt} locale={locale} />
       ) : null}
 
+      {/* The prepared shortlist: draft here, confirm with one click. Rendered
+          whenever the need is the owner's and open, so its result line
+          survives the refresh that follows a confirm. */}
+      {result?.kind === "ok" && !actsForClient && needOpen ? (
+        <PreparedShortlistPanel
+          locale={locale}
+          requestId={result.demand.id}
+          rows={preparedRows}
+          labels={{
+            title: t("prepared.title"),
+            body: t("prepared.body", { count: preparedRows.length }),
+            confirm: t("prepared.confirm", { count: preparedRows.length }),
+            editable: t("prepared.editable"),
+            done: t("prepared.done", { count: preparedRows.length }),
+            partial: t("prepared.partial"),
+            closed: t("prepared.closed"),
+            error: t("shortlistError"),
+          }}
+        />
+      ) : null}
+
       {/* Before any offer or booking for this need: the mutual, neutral
           pre-agreement recommendation (decision 0021 extension, 2026-10-24) —
           advice to both sides, never a filter on the candidates below. */}
@@ -596,6 +927,15 @@ export default async function CompanyScoutingPage({
         </p>
       ) : null}
 
+      {statesUnreadable ? (
+        <p
+          className="rounded-md border border-state-warning/40 bg-state-warning/10 px-4 py-3 text-xs leading-relaxed text-text-secondary"
+          data-testid="scouting-states-unreadable"
+        >
+          {t("pool.statesUnreadable")}
+        </p>
+      ) : null}
+
       {/* Bounded facet filters (Wagon 1): chips from the VISIBLE supply only
           (server-validated allowlist), URL-param driven (shareable), strictly
           narrowing — never widening beyond can_view_worker. */}
@@ -608,19 +948,34 @@ export default async function CompanyScoutingPage({
           data-testid="scouting-filters"
           aria-label={t("filters.title")}
         >
-          <p className="font-mono text-meta uppercase tracking-label text-text-muted">
-            {t("filters.title")}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <p className="font-mono text-meta uppercase tracking-label text-text-muted">
+              {t("filters.title")}
+            </p>
+            {/* The way back out of a narrowed list sits beside the title, so
+                it stays in reach when the chips below scroll sideways. */}
+            {hasActiveScoutFilters(result.filters) ? (
+              <Link
+                href={filterHref({ skill: null, country: null, availableNow: false })}
+                data-testid="scout-filter-clear"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-brand-blue hover:text-brand-champagne"
+              >
+                {t("filters.clear")}
+              </Link>
+            ) : null}
+          </div>
+          {/* The chips wrap at every width, and a long label wraps inside its
+              chip (max-w-full), so no filter is ever cut off on a phone. */}
+          <div className="flex flex-wrap gap-2">
             <Link
               href={filterHref({ availableNow: !result.filters.availableNow })}
               data-testid="scout-filter-available"
-              className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
-                result.filters.availableNow
-                  ? "border-brand-blue bg-brand-blue/10 text-text-primary"
-                  : "border-ink-500 text-text-secondary hover:border-brand-blue hover:text-text-primary"
-              }`}
+              aria-current={result.filters.availableNow ? "true" : undefined}
+              className={`${chipLinkClassName(result.filters.availableNow)} max-w-full`}
             >
+              {result.filters.availableNow ? (
+                <Check aria-hidden className="h-4 w-4 shrink-0 text-brand-blue" />
+              ) : null}
               {t("filters.availableNow")}
             </Link>
             {result.facets.countries.map((cc) => (
@@ -630,12 +985,12 @@ export default async function CompanyScoutingPage({
                   country: result.filters.country === cc ? null : cc,
                 })}
                 data-testid={`scout-filter-country-${cc}`}
-                className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
-                  result.filters.country === cc
-                    ? "border-brand-blue bg-brand-blue/10 text-text-primary"
-                    : "border-ink-500 text-text-secondary hover:border-brand-blue hover:text-text-primary"
-                }`}
+                aria-current={result.filters.country === cc ? "true" : undefined}
+                className={`${chipLinkClassName(result.filters.country === cc)} max-w-full`}
               >
+                {result.filters.country === cc ? (
+                  <Check aria-hidden className="h-4 w-4 shrink-0 text-brand-blue" />
+                ) : null}
                 {countryDisplayName(cc, locale)}
               </Link>
             ))}
@@ -646,24 +1001,15 @@ export default async function CompanyScoutingPage({
                   skill: result.filters.skill === s ? null : s,
                 })}
                 data-testid={`scout-filter-skill-${s}`}
-                className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
-                  result.filters.skill === s
-                    ? "border-brand-blue bg-brand-blue/10 text-text-primary"
-                    : "border-ink-500 text-text-secondary hover:border-brand-blue hover:text-text-primary"
-                }`}
+                aria-current={result.filters.skill === s ? "true" : undefined}
+                className={`${chipLinkClassName(result.filters.skill === s)} max-w-full`}
               >
+                {result.filters.skill === s ? (
+                  <Check aria-hidden className="h-4 w-4 shrink-0 text-brand-blue" />
+                ) : null}
                 {tSkill.has(s as never) ? tSkill(s as never) : s.replace(/-/g, " ")}
               </Link>
             ))}
-            {hasActiveScoutFilters(result.filters) ? (
-              <Link
-                href={filterHref({ skill: null, country: null, availableNow: false })}
-                data-testid="scout-filter-clear"
-                className="rounded-full border border-transparent px-3 py-1.5 text-xs font-medium text-brand-blue hover:text-brand-champagne"
-              >
-                {t("filters.clear")}
-              </Link>
-            ) : null}
           </div>
         </section>
       ) : null}
@@ -787,6 +1133,7 @@ export default async function CompanyScoutingPage({
           {t("notStructured")}
         </p>
       ) : null}
+      {supplyIsTheAction ? supply : null}
       {/* PEOPLE WHO RAISED A HAND on a need that names no trade (owner
           decision 2026-10-22). Shown NOW, beside the explanation above, and
           labelled: the trade match was NOT assessed, so there is no status,
@@ -875,25 +1222,17 @@ export default async function CompanyScoutingPage({
                     chips={
                       <>
                         {h.actionability.kind === "actionable_later" ? (
-                          <span
-                            className="rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-secondary"
-                            data-testid="candidate-available-later"
-                          >
+                          <StatusChip variant="neutral" testid="candidate-available-later">
                             {t("actionability.availableFromChip", { date: h.actionability.availableFrom })}
-                          </span>
+                          </StatusChip>
                         ) : null}
                         {p.rate.minEur != null ? (
-                          <span className="rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-secondary">
-                            {t("rateFrom", { min: p.rate.minEur })}
-                          </span>
+                          <StatusChip variant="neutral">{t("rateFrom", { min: p.rate.minEur })}</StatusChip>
                         ) : null}
                         {p.experienceYears != null && p.experienceYears > 0 ? (
-                          <span
-                            className="rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-secondary"
-                            data-testid={`scout-experience-${h.workerId}`}
-                          >
+                          <StatusChip variant="neutral" testid={`scout-experience-${h.workerId}`}>
                             {t("experienceYearsValue", { years: p.experienceYears })}
-                          </span>
+                          </StatusChip>
                         ) : null}
                         <p className="basis-full text-meta leading-relaxed text-text-muted">
                           {t("handRaisers.ownWords")}
@@ -911,7 +1250,7 @@ export default async function CompanyScoutingPage({
                       {actsForClient ? (
                         <p className="text-meta text-text-muted" data-testid={`scout-agency-present-${h.workerId}`}>
                           {t("agencyPresent.note")}{" "}
-                          <Link href={`/${locale}/dashboard/company/partners`} className="text-brand-blue hover:underline">
+                          <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)} className="text-brand-blue hover:underline">
                             {t("agencyPresent.link")} →
                           </Link>
                         </p>
@@ -1005,20 +1344,10 @@ export default async function CompanyScoutingPage({
                             requestId={result.demand.id}
                             workerId={h.workerId}
                             initialStatus={h.interestStatus}
-                            labels={{
-                              statusLabels: Object.fromEntries(
-                                ["interested", "reviewed", "contacted"]
-                                  .filter((s) => t.has(`ack.status.${s}`))
-                                  .map((s) => [s, t(`ack.status.${s}` as never)]),
-                              ),
-                              markReviewed: t("ack.markReviewed"),
-                              markContacted: t("ack.markContacted"),
-                              internalNote: t("ack.internalNote"),
-                              error: t("ack.error"),
-                              notAvailable: t("ack.notAvailable"),
-                            }}
+                            labels={interestAcknowledgementLabels(t)}
                           />
                           <ScoutingShortlistButtons
+                            key={`${h.workerId}:${h.shortlistStatus ?? "none"}`}
                             locale={locale}
                             requestId={result.demand.id}
                             workerId={h.workerId}
@@ -1068,7 +1397,7 @@ export default async function CompanyScoutingPage({
           {hasActiveScoutFilters(result.filters) ? (
             <Link
               href={filterHref({ skill: null, country: null, availableNow: false })}
-              className="text-xs font-medium text-brand-blue hover:text-brand-champagne"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-brand-blue hover:text-brand-champagne"
             >
               {t("filters.clear")} →
             </Link>
@@ -1077,8 +1406,8 @@ export default async function CompanyScoutingPage({
               Rendered in every empty case, so the page never ends without a
               next action. */}
           <Link
-            href={`/${locale}/dashboard/company/needs#demand-intake`}
-            className="text-xs font-medium text-brand-blue hover:text-brand-champagne"
+            href={keepWorkspaceParam(`/${locale}/dashboard/company/needs#demand-intake`, currentOrg)}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-brand-blue hover:text-brand-champagne"
             data-testid="scouting-empty-edit-need"
           >
             {t("editNeedCta")} →
@@ -1086,8 +1415,18 @@ export default async function CompanyScoutingPage({
         </div>
       ) : null}
 
+      {selected && offeredUnreadable ? (
+        <p
+          className="rounded-md border border-border-subtle bg-surface-1/50 px-4 py-3 text-xs leading-relaxed text-text-secondary"
+          data-testid="scouting-agency-offers-unavailable"
+        >
+          {tOffered("unavailable")}
+        </p>
+      ) : null}
+
       {selected && offeredCandidates.length > 0 ? (
-        <section className="card-border flex flex-col gap-3 p-4" data-testid="scouting-agency-offers">
+        <section data-testid="scouting-agency-offers">
+          <Card compact className="flex flex-col gap-3">
           {/* TIME_TO_EXTERNAL_HUMAN_RESPONSE for the client company: a real
               agency proposed a real candidate for this need, and the client
               is looking at it. Once per tab session; no ids. */}
@@ -1103,7 +1442,8 @@ export default async function CompanyScoutingPage({
           </header>
           <ul className="flex flex-col gap-3">
             {offeredCandidates.map((oc) => (
-              <li key={oc.offerId} className="card-border flex flex-col gap-3 p-3" data-testid={`scout-offered-${oc.workerId}`} data-offer-id={oc.offerId}>
+              <li key={oc.offerId} data-testid={`scout-offered-${oc.workerId}`} data-offer-id={oc.offerId}>
+                <Card compact className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full border border-brand-blue/40 bg-brand-blue/10 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-brand-blue">
                     {anonymizedToken(anonymizedWorkerLabel(oc.workerId))}
@@ -1141,14 +1481,7 @@ export default async function CompanyScoutingPage({
                 {oc.offerStatus === "offered" && needOpen ? (
                   <OfferDecisionButtons
                     offerId={oc.offerId}
-                    labels={{
-                      accept: tOffered("decision.accept"), decline: tOffered("decision.decline"),
-                      accepted: tOffered("decision.accepted"), declined: tOffered("decision.declined"),
-                      notReady: tOffered("decision.notReady"), forbidden: tOffered("decision.forbidden"),
-                      closed: tOffered("decision.closed"), error: tOffered("decision.error"),
-                      limitOpen: tOffered("decision.limitOpen"), limitDaily: tOffered("decision.limitDaily"),
-                      limitUnknown: tOffered("decision.limitUnknown"), openBookings: tOffered("decision.openBookings"),
-                    }}
+                    labels={offerDecisionLabels(tOffered)}
                   />
                 ) : null}
                 {/* Contact, dates and shortlist are for an OPEN need only. */}
@@ -1230,14 +1563,22 @@ export default async function CompanyScoutingPage({
                   />
                 </div>
                 ) : null}
+                </Card>
               </li>
             ))}
           </ul>
+          </Card>
         </section>
       ) : null}
 
       {teamOffers && teamOffers.offers.length > 0 ? (
-        <TeamOffersReceived requestId={selected!} offers={teamOffers.offers} projects={teamOfferProjects} needOpen={needOpen} />
+        <TeamOffersReceived
+          requestId={selected!}
+          offers={teamOffers.offers}
+          projects={teamOfferProjects}
+          needOpen={needOpen}
+          needTitle={result?.kind === "ok" ? result.demand.title : null}
+        />
       ) : null}
 
       {result?.kind === "ok" && result.candidates.length > 0 ? (
@@ -1266,9 +1607,9 @@ export default async function CompanyScoutingPage({
             return (
               <li
                 key={c.workerId}
-                className="card-border flex flex-col gap-3 p-4"
                 data-testid={`scout-candidate-${c.workerId}`}
               >
+                <Card compact className="flex flex-col gap-3">
                 <PersonIdentityCard
                   variant="candidate-review"
                   testid={`scout-identity-${c.workerId}`}
@@ -1314,9 +1655,9 @@ export default async function CompanyScoutingPage({
                   chips={
                     <>
                       {fit ? (
-                        <span
-                          className="rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-secondary"
-                          data-testid={`scout-skill-count-${c.workerId}`}
+                        <StatusChip
+                          variant="neutral"
+                          testid={`scout-skill-count-${c.workerId}`}
                         >
                           {/* "0 of 2" asserts a measured miss. When the person
                               has stated no skills at all the engine says
@@ -1327,7 +1668,7 @@ export default async function CompanyScoutingPage({
                                 matched: fit.matchedTotal,
                                 total: fit.needTotal,
                               })}
-                        </span>
+                        </StatusChip>
                       ) : null}
                 {/* P4-B (2026-08-09): the verdict the employer could never
                     see. The engine has always computed `eligible` and the
@@ -1354,30 +1695,20 @@ export default async function CompanyScoutingPage({
                         confirmed not   → blocked
                         unknown         → nothing checked, or insufficient data */}
                   {c.match.eligible && c.match.status !== "insufficient_data" && c.match.matchedHard.length > 0 ? (
-                    <span className="rounded-md border border-state-success/40 bg-state-success/10 px-2 py-0.5 text-meta font-medium text-state-success">
-                      {t("verdict.eligible")}
-                    </span>
+                    <StatusChip variant="success">{t("verdict.eligible")}</StatusChip>
                   ) : c.match.eligible ? (
-                    <span
-                      className="rounded-md border border-ink-500 px-2 py-0.5 text-meta font-medium text-text-secondary"
-                      data-testid={`scout-verdict-unchecked-${c.workerId}`}
-                    >
+                    <StatusChip variant="neutral" testid={`scout-verdict-unchecked-${c.workerId}`}>
                       {c.match.status === "insufficient_data"
                         ? t("verdict.insufficient")
                         : t("verdict.noCriteria")}
-                    </span>
+                    </StatusChip>
                   ) : (
-                    <span className="rounded-md border border-state-danger/40 bg-state-danger/10 px-2 py-0.5 text-meta font-medium text-state-danger">
-                      {t("verdict.blocked")}
-                    </span>
+                    <StatusChip variant="danger">{t("verdict.blocked")}</StatusChip>
                   )}
                   {c.match.evidenceConfidence ? (
-                    <span
-                      className="rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-secondary"
-                      data-testid={`scout-evidence-confidence-${c.workerId}`}
-                    >
+                    <StatusChip variant="neutral" testid={`scout-evidence-confidence-${c.workerId}`}>
                       {t(`verdict.evidence.${c.match.evidenceConfidence}` as never)}
-                    </span>
+                    </StatusChip>
                   ) : null}
                 </div>
                       {applicantIdentity.get(c.workerId)?.name ? (
@@ -1396,7 +1727,7 @@ export default async function CompanyScoutingPage({
                   {actsForClient ? null : (
                   <Link
                     href={nextAction.href}
-                    className="text-meta font-medium text-brand-blue hover:text-brand-champagne"
+                    className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue hover:text-brand-champagne"
                     data-testid={`scout-pipeline-next-${c.workerId}`}
                   >
                     {tPipe(nextAction.key.replace("candidatePipeline.", "") as never)} →
@@ -1420,7 +1751,7 @@ export default async function CompanyScoutingPage({
                 {actsForClient ? (
                   <p className="text-meta text-text-muted" data-testid={`scout-agency-present-${c.workerId}`}>
                     {t("agencyPresent.note")}{" "}
-                    <Link href={`/${locale}/dashboard/company/partners`} className="text-brand-blue hover:underline">
+                    <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)} className="text-brand-blue hover:underline">
                       {t("agencyPresent.link")} →
                     </Link>
                   </p>
@@ -1440,7 +1771,9 @@ export default async function CompanyScoutingPage({
                           ? t("comms.interestDoor")
                           : c.canContact
                             ? t("comms.eligible")
-                            : t("comms.blocked")}
+                            : interestUnread
+                              ? t("comms.pausedUnread")
+                              : t("comms.blocked")}
                   </p>
                   {c.canContact && needOpen ? (
                     <div className="flex flex-col gap-2">
@@ -1561,18 +1894,7 @@ export default async function CompanyScoutingPage({
                     requestId={result.demand.id}
                     workerId={c.workerId}
                     initialStatus={result.interestByWorker[c.workerId]}
-                    labels={{
-                      statusLabels: Object.fromEntries(
-                        ["interested", "reviewed", "contacted"]
-                          .filter((s) => t.has(`ack.status.${s}`))
-                          .map((s) => [s, t(`ack.status.${s}` as never)]),
-                      ),
-                      markReviewed: t("ack.markReviewed"),
-                      markContacted: t("ack.markContacted"),
-                      internalNote: t("ack.internalNote"),
-                      error: t("ack.error"),
-                      notAvailable: t("ack.notAvailable"),
-                    }}
+                    labels={interestAcknowledgementLabels(t)}
                   />
                 ) : null}
 
@@ -1580,6 +1902,7 @@ export default async function CompanyScoutingPage({
                 <>
                 {needOpen ? (
                 <ScoutingShortlistButtons
+                  key={`${c.workerId}:${c.shortlistStatus ?? "none"}`}
                   locale={locale}
                   requestId={result.demand.id}
                   workerId={c.workerId}
@@ -1916,14 +2239,12 @@ export default async function CompanyScoutingPage({
                   data-testid={`scout-readiness-${c.workerId}`}
                   data-readiness={c.readiness.label}
                 >
-                  <span
-                    className={`rounded-md border px-2 py-0.5 text-meta ${READINESS_TONE[c.readiness.label]}`}
-                  >
+                  <StatusChip variant={READINESS_TONE[c.readiness.label]}>
                     {t(`readiness.label.${c.readiness.label}` as never)}
-                  </span>
-                  <span className="rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-secondary">
+                  </StatusChip>
+                  <StatusChip variant="neutral">
                     {t(`readiness.country.${c.readiness.countryFit}` as never)}
-                  </span>
+                  </StatusChip>
                   <span className="font-mono text-meta uppercase tracking-label text-text-muted">
                     {t("readiness.docsConsent")}
                   </span>
@@ -1949,10 +2270,19 @@ export default async function CompanyScoutingPage({
 
                   </IdentityDisclosure>
                 </PersonIdentityCard>
+                </Card>
               </li>
             );
           })}
         </ul>
+      ) : null}
+
+      {selected ? (
+        <>
+          {supplyIsTheAction ? null : supply}
+          {guidanceTop}
+          {guidanceBottom}
+        </>
       ) : null}
 
       <p className="text-meta leading-relaxed text-text-muted">{t("footnote")}</p>

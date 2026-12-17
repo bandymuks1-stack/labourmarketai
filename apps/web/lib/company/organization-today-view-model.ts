@@ -9,8 +9,7 @@
  *  - NOTHING ABOUT ATTENDANCE. `roster` is active links and `absentToday` is approved
  *    recorded absences; no field here says who is working (`organization-today.ts`).
  *  - ONE ORGANIZATION. The reviewable set spans every organization the caller reviews,
- *    so a row is counted here only when it says it belongs here. The rest are named as
- *    waiting elsewhere, never dropped and never approved under the wrong heading.
+ *    so only identified rows count towards this organization or another organization.
  *  - THE RPC DECIDES WHO APPROVES. Approve controls exist only for rows the gated set
  *    returned, and not at all for a reader who holds no reviewer relationship here.
  *
@@ -24,6 +23,8 @@ import {
   type OrganizationEmployeeReview,
 } from "@/lib/journal/organization-approvals-model";
 import { utcDayKey } from "@/lib/time/display";
+import { membersWithoutReviewHref, rowsInScope } from "@/lib/journal/review-scope";
+import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 
 /** The cards on this screen. The rest of the queue is one tap away. */
 export const TODAY_VIEW_CARDS = 5;
@@ -72,8 +73,9 @@ export type TodayViewApprovals<R> = {
   readonly batch: readonly R[];
   /** Waiting beyond the cards on this screen. */
   readonly moreHere: number;
-  /** Waiting for this reader outside this organization, or not shown to this read. */
+  /** Rows known to belong to a different organization. */
   readonly elsewhere: number;
+  readonly incomplete: boolean;
   /** Why nothing waits, by the first screen's own rule. */
   readonly reason: OrganizationApprovalsView;
 };
@@ -158,24 +160,26 @@ export function todayViewApprovals<R extends TodayViewQueueRow>(input: TodayView
     otherReviewer: input.otherReviewer,
   });
   const unreadable = reviewable === null || queue === null || organizationId === null;
-  const here = unreadable ? [] : rowsOfOrganization(organizationId, queue);
+  const scope = unreadable ? null : rowsInScope(queue, { kind: "organization", organizationId });
+  const here = scope?.rows ?? [];
   const mayReview = input.readerReviews !== false;
   const shown = mayReview ? here : [];
   // Rows the set counted but the row read did not return are not zero either.
   const unshown = unreadable ? 0 : Math.max(0, reviewable - queue.length);
-  const elsewhere = unreadable ? 0 : queue.length - here.length + unshown;
+  const incomplete = unshown > 0 || (scope?.unassigned ?? 0) > 0;
   const cards = shown.slice(0, TODAY_VIEW_CARDS);
   const people = peopleOf(shown, exceptions);
 
   return {
-    state: unreadable ? "unreadable" : !mayReview ? "not-reviewer" : shown.length > 0 ? "waiting" : "empty",
-    waiting: unreadable || !mayReview ? null : shown.length,
+    state: unreadable ? "unreadable" : !mayReview ? "not-reviewer" : shown.length > 0 ? "waiting" : incomplete ? "unreadable" : "empty",
+    waiting: unreadable || !mayReview || incomplete ? null : shown.length,
     people,
     total: { ...workLoadOf(shown), people: people.length },
     cards,
     batch: shown.filter((row) => isFiledOn(row, utcToday)).slice(0, TODAY_VIEW_BATCH_LIMIT),
     moreHere: shown.length - cards.length,
-    elsewhere,
+    elsewhere: scope?.elsewhere ?? 0,
+    incomplete,
     reason,
   };
 }
@@ -216,11 +220,11 @@ export function todayViewFacts(today: OrganizationToday): TodayViewFacts {
 export type TodayViewDecisionKey = "absences" | "clientReview" | "reviewOff" | "conflicts" | "invitations" | "claims";
 
 const DECISION_DOORS: Readonly<Record<TodayViewDecisionKey, string>> = {
-  absences: "/dashboard/absences",
+  absences: "/dashboard/absences?view=pending#pending-absence-reviews",
   clientReview: "/dashboard/inbox/counterparty",
-  reviewOff: "/dashboard/company/people#org-members",
+  reviewOff: membersWithoutReviewHref(null, "recorded"),
   conflicts: "/dashboard/company/planning#roster-timeline",
-  invitations: "/dashboard/company/people#company-invitations",
+  invitations: "/dashboard/company/people?view=team#company-invitations",
   claims: "/dashboard/company/needs#company-claims",
 };
 
@@ -233,11 +237,15 @@ export type TodayViewDecisions = {
 };
 
 /** The first screen's decision counts, minus the hours: those lead this screen. */
-export function todayViewDecisions(counts: Readonly<Record<TodayViewDecisionKey, number | null>>): TodayViewDecisions {
+export function todayViewDecisions(counts: Readonly<Record<TodayViewDecisionKey, number | null>>, organizationId: string | null = null): TodayViewDecisions {
   const keys = Object.keys(DECISION_DOORS) as TodayViewDecisionKey[];
   const items = keys.flatMap((key) => {
     const count = counts[key];
-    return count !== null && count > 0 ? [{ key, count, href: DECISION_DOORS[key] }] : [];
+    // An organization door names the organization it counted; the account-wide
+    // queues (pending absences, client review) stay bare — they list every
+    // item the person may decide (lib/navigation/workspace-href.ts allow-list).
+    const href = key === "reviewOff" ? membersWithoutReviewHref(organizationId, "recorded") : workspaceLinkHref(DECISION_DOORS[key], organizationId);
+    return count !== null && count > 0 ? [{ key, count, href }] : [];
   });
   const unread = keys.filter((key) => counts[key] === null);
   return { items, unread, clear: items.length === 0 && unread.length === 0 };

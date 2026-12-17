@@ -44,7 +44,11 @@ export default async function CandidatesPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
 
-  const read = await listOwnCandidateDrafts();
+  // The drafts and the held roles are independent reads: one round trip.
+  const [read, held] = await Promise.all([
+    listOwnCandidateDrafts(),
+    readHeldProfileRoles({ supabase, userId: user.id }),
+  ]);
 
   // WHO IS LOOKING. The drafts are private to their author whatever the role
   // (RLS: owner_id = auth.uid()), so the page stays open to everyone who can
@@ -55,7 +59,6 @@ export default async function CandidatesPage({
   // the private list, under its own neutral title.
   // An unanswered role read is NOT "no company role": it keeps the company
   // shell this page always had instead of silently demoting a real manager.
-  const held = await readHeldProfileRoles({ supabase, userId: user.id });
   const heldRoles = new Set<string>(held.ok ? held.value : ["company"]);
   const inCompanySpace =
     heldRoles.has("company") || workspaceOpensCompanySpace(await getWorkspaceContext());
@@ -122,10 +125,15 @@ export default async function CandidatesPage({
         drafts={read.kind === "ok" ? read.drafts : []}
         labels={labels}
         needsMigration={read.kind === "needs-migration"}
+        honestyInPageFold={inCompanySpace}
       />
 
       {inCompanySpace ? (
-        <CompanyActionNextActions room="candidates" primaryHref="/dashboard/company/scouting" />
+        <CompanyActionNextActions
+          room="candidates"
+          primaryHref="/dashboard/company/scouting"
+          extra={<p data-testid="candidate-drafts-honesty">{labels.honestyNote}</p>}
+        />
       ) : null}
     </div>
   );

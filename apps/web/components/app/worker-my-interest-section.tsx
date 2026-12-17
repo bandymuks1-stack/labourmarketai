@@ -50,9 +50,11 @@ export function WorkerMyInterestSection({
   locale,
   rows,
   labels,
+  openInitially = false,
 }: {
   locale: string;
   rows: readonly MyInterestDisplayRow[];
+  openInitially?: boolean;
   labels: {
     readonly title: string;
     readonly summary: string; // pre-formatted count line
@@ -112,7 +114,9 @@ export function WorkerMyInterestSection({
 
   return (
     <details
-      className="group rounded-lg border border-ink-600 bg-ink-800/30"
+      id="worker-my-interests"
+      open={openInitially || undefined}
+      className="group scroll-mt-20 rounded-lg border border-ink-600 bg-ink-800/30"
       data-testid="opportunities-my-interest"
     >
       <summary className="flex cursor-pointer select-none flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-text-primary marker:text-text-muted">

@@ -40,9 +40,9 @@ import { recognizeSkills } from "@/lib/structuring/skill-recognition";
 const HINT_SLUGS = new Set(SKILL_HINTS_LT.map((r) => r.slug));
 
 describe("supported language set", () => {
-  it("the recognition language set is exactly the 12 product languages", () => {
+  it("the recognition language set is exactly the 13 product languages", () => {
     expect([...RECOGNITION_LANGUAGES].sort()).toEqual(
-      ["da", "de", "en", "et", "fi", "lt", "lv", "nl", "no", "pl", "ru", "sv"].sort(),
+      ["da", "de", "en", "et", "fi", "lt", "lv", "nl", "no", "pl", "ru", "sv", "uk"].sort(),
     );
   });
 

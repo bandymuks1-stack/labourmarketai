@@ -179,8 +179,17 @@ describe("open items — what still needs a figure, a name or a look", () => {
     // e1 owes a figure; e2 and e3 carry hours with no kind of work named;
     // the 30 h day is a plausibility check nobody has explained.
     expect(open.items.map((i) => i.kind)).toEqual(["untimed", "unlabelled", "check"]);
-    expect(open.items[0]).toEqual({ kind: "untimed", entries: 1 });
-    expect(open.items[1]).toEqual({ kind: "unlabelled", entries: 2 });
+    const week = wi.periods.find((p) => p.key === "week")!;
+    expect(open.items[0]).toEqual({
+      kind: "untimed",
+      entries: 1,
+      href: `/dashboard/journal?review=untimed&to=${TODAY}&from=${week.startIso}#journal-focused-records`,
+    });
+    expect(open.items[1]).toEqual({
+      kind: "unlabelled",
+      entries: 2,
+      href: `/dashboard/journal?review=unlabelled&to=${TODAY}&from=${TODAY}#journal-focused-records`,
+    });
     expect(open.items.length).toBeLessThanOrEqual(MAX_OPEN_ITEMS);
     // The check is the model's own object, untouched.
     const check = open.items.find((i) => i.kind === "check");
@@ -202,6 +211,21 @@ describe("open items — what still needs a figure, a name or a look", () => {
     expect(open.kind === "known" && open.items.filter((i) => i.kind === "check")).toEqual([]);
   });
 
+  // UX gap W-1 (2026-11-18): a new worker's home showed "Open items could not
+  // be read." Both halves pinned: a reading that SUCCEEDED with no entries at
+  // all is a known empty list (the week row exists even then), and a reading
+  // that FAILED (null) stays unknown with every attention door read as zero
+  // — a failure is never turned into a false "nothing waiting".
+  it("a first-day reading with no entries at all is a known empty list; a failed one stays unknown", () => {
+    const firstDay = deriveWorkIntelligence({ entries: [], skills: [], todayIso: TODAY, focus: "today" });
+    expect(firstDay.periods.some((p) => p.key === "week")).toBe(true);
+    expect(deriveTodayOpenItems(firstDay)).toEqual({ kind: "known", items: [] });
+    const noDoors: TodayAttention = { offers: 0, invitations: 0, unread: { count: 0, onlyId: null } };
+    expect(deriveTodayOpenItems(firstDay, noDoors)).toEqual({ kind: "known", items: [] });
+    expect(deriveTodayOpenItems(null, noDoors)).toEqual({ kind: "unknown" });
+    expect(deriveTodayOpenItems(null, null)).toEqual({ kind: "unknown" });
+  });
+
   it("a clean week has no open items — an empty list, not an unknown", () => {
     const wi = deriveWorkIntelligence({ entries: [labelled("e1", TODAY, 4)], skills: SKILLS, todayIso: TODAY, focus: "today" });
     expect(deriveTodayOpenItems(wi)).toEqual({ kind: "known", items: [] });
@@ -218,13 +242,13 @@ describe("the doors — who is waiting on the person, from the domain readers' o
 
   it("an offer, an invitation and unread messages each become ONE item with the EXISTING door", () => {
     expect(deriveTodayDoors(ATTENTION)).toEqual([
-      { kind: "offers", count: 2, href: "/dashboard/bookings" },
-      { kind: "invitations", count: 1, href: "/dashboard/network" },
-      { kind: "unread", count: 3, href: "/dashboard/communication" },
+      { kind: "offers", count: 2, href: "/dashboard/bookings?view=incoming-pending" },
+      { kind: "invitations", count: 1, href: "/dashboard/network?view=pending-invitations" },
+      { kind: "unread", count: 3, href: "/dashboard/communication?view=unread" },
     ]);
     expect(TODAY_DOOR_HREFS).toEqual({
-      offers: "/dashboard/bookings",
-      invitations: "/dashboard/network",
+      offers: "/dashboard/bookings?view=incoming-pending",
+      invitations: "/dashboard/network?view=pending-invitations",
       unread: "/dashboard/communication",
     });
   });
@@ -240,6 +264,11 @@ describe("the doors — who is waiting on the person, from the domain readers' o
     expect(unknownTodayDoors(partial)).toEqual(["offers", "unread"]);
     expect(unknownTodayDoors(null)).toEqual(["offers", "invitations", "unread"]);
     expect(unknownTodayDoors(ATTENTION)).toEqual([]);
+    // W-1: invitations waiting on a mailbox proof are not unknown, and never a zero.
+    const proof: TodayAttention = { offers: 0, invitations: null, invitationsNeedMailboxProof: true, unread: { count: 0, onlyId: null } };
+    expect(unknownTodayDoors(proof)).toEqual([]);
+    expect(deriveTodayDoors(proof)).toEqual([]);
+    expect(unknownTodayDoors({ ...proof, invitationsNeedMailboxProof: false })).toEqual(["invitations"]);
     // NEGATIVE CONTROL: nothing in a null reader ever reads as a count.
     expect(JSON.stringify(deriveTodayDoors({ offers: null, invitations: null, unread: null }))).toBe("[]");
   });
@@ -266,7 +295,7 @@ describe("the doors — who is waiting on the person, from the domain readers' o
       "unlabelled",
       "check",
     ]);
-    expect(open.items.filter((i) => !("href" in i)).length).toBeLessThanOrEqual(MAX_OPEN_ITEMS);
+    expect(open.items.filter((i) => ["untimed", "unlabelled", "check"].includes(i.kind))).toHaveLength(MAX_OPEN_ITEMS);
   });
 
   it("a clean week with an open door lists only the door; no attention leaves the journal's answer unchanged", () => {

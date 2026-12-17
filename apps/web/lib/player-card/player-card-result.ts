@@ -154,7 +154,7 @@ async function resolveWorkEditor(card: WorkerPlayerCard): Promise<{
     name: card.displayName ?? "",
     professionName: professionName ?? null,
     skillsCount: card.skillsDeclared,
-    evidenceCount: card.evidenceEntries,
+    evidenceCount: (card.unavailable ?? []).includes("evidenceEntries") ? null : card.evidenceEntries,
   });
   const derived = deriveWorkCardState(data.signals, Date.now());
 

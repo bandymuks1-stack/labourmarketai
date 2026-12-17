@@ -37,11 +37,8 @@ export function EmptyState({
   const cls = cta?.variant === "secondary" ? SECONDARY : PRIMARY;
   const isInternalRoute = !!cta && cta.href.startsWith("/");
 
-  return (
-    <div
-      data-testid={testId}
-      className="card-border flex flex-col items-start gap-2 p-6"
-    >
+  const content = (
+    <>
       <h3 className="font-display text-base font-semibold text-text-primary">
         {title}
       </h3>
@@ -55,17 +52,17 @@ export function EmptyState({
           {next}
         </p>
       ) : null}
-      {cta ? (
-        isInternalRoute ? (
-          <Link href={cta.href as "/dashboard"} className={cls} data-testid={`${testId}-cta`}>
-            {cta.label} →
-          </Link>
-        ) : (
-          <a href={cta.href} className={cls} data-testid={`${testId}-cta`}>
-            {cta.label} →
-          </a>
-        )
-      ) : null}
+      {cta && <span className={cls}>{cta.label} <span aria-hidden>→</span></span>}
+    </>
+  );
+  const surface = "flex min-h-11 w-full flex-col items-start gap-2 rounded-[inherit] p-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue";
+  return (
+    <div data-testid={testId} className="card-border">
+      {cta && isInternalRoute ? (
+        <Link href={cta.href as "/dashboard"} className={surface} data-testid={`${testId}-cta`}>{content}</Link>
+      ) : cta ? (
+        <a href={cta.href} className={surface} data-testid={`${testId}-cta`}>{content}</a>
+      ) : <div className={surface}>{content}</div>}
     </div>
   );
 }

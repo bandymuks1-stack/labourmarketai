@@ -3,7 +3,7 @@ import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/visual/theme-default";
 import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
-import { AnalyticsConsentBanner } from "@/components/app/analytics-consent";
+import { AnalyticsConsentBanner, ConsentPageOrder } from "@/components/app/analytics-consent";
 import { CONSENT_BOOTSTRAP_SCRIPT } from "@/lib/consent/analytics-consent";
 import {
   BASE_CLIENT_MESSAGE_ROOTS,
@@ -21,6 +21,7 @@ import { MARKETING_ORIGIN } from "@/lib/domain/canonical";
 import { BRAND_NAME, BRAND_SEO, resolveActiveLocale } from "@/lib/seo/metadata";
 import { REGEXP_LOOKBEHIND_SHIM } from "@/lib/compat/regexp-lookbehind-shim";
 import { TRANSLATED_DOM_SHIM } from "@/lib/compat/translated-dom-shim";
+import { EARLY_BACK_GUARD_SCRIPT } from "@/lib/navigation/early-back-guard";
 import { ConnectionNotice } from "@/components/app/connection-notice";
 import { CLIENT_ERROR_EARLY_SCRIPT } from "@/lib/telemetry/client-error-early-script";
 import "../globals.css";
@@ -209,6 +210,10 @@ export default async function LocaleLayout({
         {/* Before paint, so a person who already chose never sees the banner that
             the server renders for everyone else (UX-3). */}
         <script dangerouslySetInnerHTML={{ __html: CONSENT_BOOTSTRAP_SCRIPT }} />
+        {/* Back pressed right after a reload, before the router listens:
+            a router history entry is loaded as a document instead of being
+            lost (lib/navigation/early-back-guard.ts). A no-op once hydrated. */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_BACK_GUARD_SCRIPT }} />
       </head>
       <body>
         <ConnectionNotice locale={locale} />
@@ -239,7 +244,7 @@ export default async function LocaleLayout({
               Rendered BEFORE the page, in the flow, so it never covers it;
               on /auth/* the auth layout renders it below the form instead.
               Strings are passed in, so no client message root is added. */}
-          <AnalyticsConsentBanner
+          <ConsentPageOrder banner={<AnalyticsConsentBanner
             strings={{
               label: consentT("banner.label"),
               text: consentT("banner.text"),
@@ -247,8 +252,9 @@ export default async function LocaleLayout({
               refuse: consentT("banner.refuse"),
               more: consentT("banner.more"),
             }}
-          />
-          {children}
+          />}>
+            {children}
+          </ConsentPageOrder>
         </NextIntlClientProvider>
       </body>
     </html>

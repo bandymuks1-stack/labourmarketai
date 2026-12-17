@@ -28,11 +28,13 @@ export async function JournalDayObject({
   iso,
   locale,
   photos,
+  galleryHref,
 }: {
   day: DayObject;
   iso: string;
   locale: string;
   photos: DayPhotoPreviews;
+  galleryHref: string;
 }) {
   const t = await getTranslations("journal.dayObject");
   const tEntry = await getTranslations("journal");
@@ -144,7 +146,7 @@ export async function JournalDayObject({
               )}
               {hiddenPhotos > 0 ? (
                 <Link
-                  href="/dashboard/gallery"
+                  href={galleryHref}
                   className="text-meta text-text-secondary underline underline-offset-2 hover:text-text-primary"
                 >
                   {t("photosMore", { count: hiddenPhotos })}

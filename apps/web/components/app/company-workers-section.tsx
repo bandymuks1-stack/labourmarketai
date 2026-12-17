@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import { Explain } from "@/components/app/premium/grammar";
 import { useActionState, useState } from "react";
 import { Link } from "@/lib/i18n/navigation";
@@ -95,7 +96,7 @@ export interface CompanyWorkersSectionLabels {
   readonly coordinationNextAction: string;
   readonly operations: OpsCellLabels;
   /** Identity-card copy: the worker's own stated availability, by status. */
-  readonly identity: { readonly availability: Record<string, string> };
+  readonly identity: { readonly unnamed: string; readonly availability: Record<string, string> };
   /** Team-at-a-glance copy: the state of each person and the one action it asks for. */
   readonly team: {
     readonly free: string;
@@ -122,8 +123,6 @@ export interface CompanyWorkersTeamView {
 
 const PRIMARY_ACTION =
   "inline-flex min-h-11 items-center rounded-control border border-ink-500 px-3 py-2 text-xs font-semibold text-text-primary transition-colors hover:border-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
-const QUIET_ACTION =
-  "inline-flex min-h-11 items-center rounded-control px-2.5 py-2 text-xs font-medium text-text-secondary underline-offset-4 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
 
 export interface OpsCellLabels {
   readonly columnHeading: string;
@@ -171,6 +170,7 @@ export function CompanyWorkersSection({
   reviewElsewhere,
   canManageInvitations = false,
   team,
+  inviteFirst = false,
 }: {
   readonly workersResult: ListState<LinkedCompanyWorker>;
   readonly invitationsResult: ListState<CompanyWorkerInvitation>;
@@ -196,6 +196,10 @@ export function CompanyWorkersSection({
   readonly canManageInvitations?: boolean;
   /** Team state from the ONE capacity read (see `derivePeopleTeamState`). */
   readonly team?: CompanyWorkersTeamView;
+  /** An agency's first job on this page is bringing people in (UX gaps
+   *  2026-11-18, A-2): the invite form leads the section instead of
+   *  following the roster. Order only. */
+  readonly inviteFirst?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState<
     InviteCompanyFormState | null,
@@ -233,10 +237,93 @@ export function CompanyWorkersSection({
           return labels.statusInvalidEmail;
       }
     }
+    // The plan-cap refusal has its own sentence and plan link (below).
+    if (state.code === "over_plan_cap") return null;
     if (state.code === "no_company") return labels.statusNoCompany;
     if (state.code === "needs_migration") return labels.migrationBlockerHeading;
     return state.message ?? labels.statusError;
   })();
+
+  const inviteForm = (
+          <form
+            action={(fd) => {
+              setShouldShowOutcome(true);
+              return formAction(fd);
+            }}
+            className="flex flex-col gap-3"
+            data-testid="company-workers-invite-form"
+          >
+            <DisplayedWorkspaceField />
+            <header className="flex flex-col gap-1">
+              <h3 className="font-display text-sm font-semibold text-text-primary">
+                {labels.inviteHeading}
+              </h3>
+              <p className="text-xs text-text-secondary">
+                {labels.inviteDescription}
+              </p>
+            </header>
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="text-text-secondary">{labels.inviteEmailLabel}</span>
+              <Input
+                type="email"
+                name="email"
+                required
+                placeholder={labels.inviteEmailPlaceholder}
+                className="max-sm:min-h-11 max-sm:text-base"
+                data-testid="company-workers-invite-email"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="text-text-secondary">{labels.inviteNoteLabel}</span>
+              <Textarea
+                name="note"
+                rows={2}
+                maxLength={500}
+                className="max-sm:text-base"
+                data-testid="company-workers-invite-note"
+              />
+              <span className="text-meta text-text-muted">
+                {labels.inviteNoteHint}
+              </span>
+            </label>
+            <Button
+              type="submit"
+              disabled={isPending}
+              variant="primary"
+              size="sm"
+              className="min-h-11 self-start"
+              data-testid="company-workers-invite-submit"
+            >
+              {labels.inviteSubmit}
+            </Button>
+            {outcomeLabel ? (
+              <p
+                className={
+                  state?.ok && state.outcome === "invited"
+                    ? "rounded-md border border-state-success bg-state-success/10 px-3 py-2 text-xs text-state-success"
+                    : "rounded-md border border-state-warning bg-state-warning/10 px-3 py-2 text-xs text-state-warning"
+                }
+                role="status"
+                data-testid="company-workers-invite-result"
+              >
+                {outcomeLabel}
+              </p>
+            ) : null}
+            {shouldShowOutcome && state && !state.ok && state.code === "over_plan_cap" ? (
+              // FN-7.15: the people cap. The action acted for the ACTIVE
+              // workspace, so the plan link names no other organization.
+              <PlanCapRefusal refusal={state} workspaceId={null} testId="company-workers-invite-plan-cap" />
+            ) : null}
+            {shouldShowOutcome && state?.ok && (state.outcome === "invited" || state.outcome === "already_pending") && labels.inviteShareLinkLabel && typeof window !== "undefined" ? (
+              <InviteShareLink
+                url={`${window.location.origin}/${window.location.pathname.split("/")[1] || "lt"}/auth/signup`}
+                labels={labels}
+                copied={linkCopied}
+                onCopied={setLinkCopied}
+              />
+            ) : null}
+          </form>
+  );
 
   return (
     <section
@@ -249,6 +336,8 @@ export function CompanyWorkersSection({
         </h2>
         {labels.subtitle ? <p className="text-sm text-text-secondary">{labels.subtitle}</p> : null}
       </header>
+
+      {inviteFirst && canManageInvitations ? inviteForm : null}
 
       {team?.counts ? (
         <ul
@@ -319,7 +408,7 @@ export function CompanyWorkersSection({
                     ? labels.operations.notAssigned
                     : (labels.operations.roleLabels[ctx.operationsRole] ??
                       labels.operations.notAssigned);
-                const personName = w.displayName?.trim() || w.email || "\u2014";
+                const personName = w.displayName?.trim() || w.email || labels.identity.unnamed;
                 const availabilityText = w.availabilityStatus
                   ? (labels.identity.availability[w.availabilityStatus] ?? null)
                   : null;
@@ -386,6 +475,11 @@ export function CompanyWorkersSection({
                         journal controls open as a layer. */}
                     <PersonIdentityCard
                       variant="team-member"
+                      // Compact (responsive pass 2026-11-22): a roster of 15 was
+                      // 4,400 px at 390 px — an 88 px portrait and four actions per
+                      // person. One line per person; the one primary action sits
+                      // beside the name, the rest one tap away in the layer below.
+                      density="compact"
                       testid={`company-worker-identity-${w.workerId}`}
                       name={personName}
                       initials={personMonogram(personName)}
@@ -394,14 +488,12 @@ export function CompanyWorkersSection({
                       professions={tradeNames.length > 0 ? [...tradeNames] : roleText ? [roleText] : []}
                       meta={meta}
                       status={
-                        w.status && w.status !== "active" ? (
-                          <span className="shrink-0 rounded-full border border-ink-500 px-2 py-0.5 text-meta text-text-secondary">
-                            {statusWord(labels, w.status)}
-                          </span>
-                        ) : null
-                      }
-                      actions={
-                        <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+                        <>
+                          {w.status && w.status !== "active" ? (
+                            <span className="shrink-0 rounded-full border border-ink-500 px-2 py-0.5 text-meta text-text-secondary">
+                              {statusWord(labels, w.status)}
+                            </span>
+                          ) : null}
                           {primary === "assign" ? (
                             <Link
                               href={"/dashboard/projects" as "/dashboard"}
@@ -420,32 +512,10 @@ export function CompanyWorkersSection({
                               {labels.team.openCalendar}
                             </Link>
                           ) : null}
-                          <MessageButton
-                            profileId={w.profileId}
-                            labelKey="messageWorker"
-                            variant={primary === "message" ? "primary" : "quiet"}
-                          />
-                          <Link
-                            href={`/dashboard/people/${w.workerId}`}
-                            className={QUIET_ACTION}
-                            data-testid={`company-worker-open-${w.workerId}`}
-                          >
-                            {labels.openProfile}
-                          </Link>
-                          {/* R-9: the owner ends the relationship through the one
-                              gated write (the RPC re-derives ownership). Destructive,
-                              so it is the quietest control on the card. */}
-                          {canAssignRoles && w.companyId ? (
-                            <span className="ml-auto">
-                              <RosterLinkEndControl
-                                kind="company"
-                                orgLegacyId={w.companyId}
-                                workerId={w.workerId}
-                                side="owner"
-                              />
-                            </span>
+                          {primary === "message" ? (
+                            <MessageButton profileId={w.profileId} labelKey="messageWorker" variant="primary" />
                           ) : null}
-                        </div>
+                        </>
                       }
                     >
                       <IdentityDisclosure
@@ -492,6 +562,24 @@ export function CompanyWorkersSection({
                         <span className="font-mono text-meta uppercase tracking-label text-text-muted">
                           {labels.columnInvitedAt}: {w.createdAt.slice(0, 10)}
                         </span>
+                        <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+                          {primary !== "message" ? (
+                            <MessageButton profileId={w.profileId} labelKey="messageWorker" variant="quiet" />
+                          ) : null}
+                          {/* R-9: the owner ends the relationship through the one
+                              gated write (the RPC re-derives ownership). Destructive,
+                              so it is the quietest control, inside the layer. */}
+                          {canAssignRoles && w.companyId ? (
+                            <span className="ml-auto">
+                              <RosterLinkEndControl
+                                kind="company"
+                                orgLegacyId={w.companyId}
+                                workerId={w.workerId}
+                                side="owner"
+                              />
+                            </span>
+                          ) : null}
+                        </div>
                       </IdentityDisclosure>
                     </PersonIdentityCard>
                   </li>
@@ -526,79 +614,7 @@ export function CompanyWorkersSection({
           that reads as "nobody is invited" (SEP-7: refused ≠ empty). */}
       {canManageInvitations ? (
         <>
-          <form
-            action={(fd) => {
-              setShouldShowOutcome(true);
-              return formAction(fd);
-            }}
-            className="flex flex-col gap-3"
-            data-testid="company-workers-invite-form"
-          >
-            <DisplayedWorkspaceField />
-            <header className="flex flex-col gap-1">
-              <h3 className="font-display text-sm font-semibold text-text-primary">
-                {labels.inviteHeading}
-              </h3>
-              <p className="text-xs text-text-secondary">
-                {labels.inviteDescription}
-              </p>
-            </header>
-            <label className="flex flex-col gap-1 text-xs">
-              <span className="text-text-secondary">{labels.inviteEmailLabel}</span>
-              <Input
-                type="email"
-                name="email"
-                required
-                placeholder={labels.inviteEmailPlaceholder}
-                className="max-sm:min-h-11 max-sm:text-base"
-                data-testid="company-workers-invite-email"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs">
-              <span className="text-text-secondary">{labels.inviteNoteLabel}</span>
-              <Textarea
-                name="note"
-                rows={2}
-                maxLength={500}
-                className="max-sm:text-base"
-                data-testid="company-workers-invite-note"
-              />
-              <span className="text-meta text-text-muted">
-                {labels.inviteNoteHint}
-              </span>
-            </label>
-            <Button
-              type="submit"
-              disabled={isPending}
-              variant="primary"
-              size="sm"
-              className="min-h-11 self-start"
-              data-testid="company-workers-invite-submit"
-            >
-              {labels.inviteSubmit}
-            </Button>
-            {outcomeLabel ? (
-              <p
-                className={
-                  state?.ok && state.outcome === "invited"
-                    ? "rounded-md border border-state-success bg-state-success/10 px-3 py-2 text-xs text-state-success"
-                    : "rounded-md border border-state-warning bg-state-warning/10 px-3 py-2 text-xs text-state-warning"
-                }
-                role="status"
-                data-testid="company-workers-invite-result"
-              >
-                {outcomeLabel}
-              </p>
-            ) : null}
-            {shouldShowOutcome && state?.ok && (state.outcome === "invited" || state.outcome === "already_pending") && labels.inviteShareLinkLabel && typeof window !== "undefined" ? (
-              <InviteShareLink
-                url={`${window.location.origin}/${window.location.pathname.split("/")[1] || "lt"}/auth/signup`}
-                labels={labels}
-                copied={linkCopied}
-                onCopied={setLinkCopied}
-              />
-            ) : null}
-          </form>
+          {inviteFirst ? null : inviteForm}
 
           <section
             id="company-invitations"

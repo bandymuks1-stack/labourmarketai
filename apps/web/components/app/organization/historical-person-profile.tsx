@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { CvOrganizationHistory } from "@/components/app/cv/cv-organization-history";
 import { JournalWorkIntelligence } from "@/components/app/journal-work-intelligence";
 import type { HistoricalPersonProfile } from "@/lib/organization-evidence/company-person-read";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /**
  * THE HISTORICAL PERSON'S LIVING PROFILE (company side, decision 0020, owner
@@ -21,10 +22,21 @@ export async function HistoricalPersonProfileBlock({
   profile,
   locale,
   personId,
+  grantOrganizationId = null,
+  organizationId = null,
 }: {
   profile: HistoricalPersonProfile;
   locale: string;
   personId: string;
+  /** Set when the card is read through a history READ grant (PR #4014 round
+   *  15): the recorded history only — no fit to the organization's open
+   *  needs (its demand is not history). */
+  grantOrganizationId?: string | null;
+  /** The organization this card was read for (PR #4014 round 16): every
+   *  period link keeps it as `org`, for EVERY reader (a grant reader and a
+   *  manager alike), so a period opens the same organization's card even
+   *  after a switch in another tab. Falls back to the grant's organization. */
+  organizationId?: string | null;
 }) {
   const t = await getTranslations("companyPerson.profile");
   const tStatus = await getTranslations("scouting.status");
@@ -59,7 +71,8 @@ export async function HistoricalPersonProfileBlock({
             unitName: catalogueName(tUnits),
             contextLabel: () => "",
             primaryProfessionSlug: null,
-            periodHref: (key) => `/dashboard/company/people/${personId}?period=${key}#work-intelligence`,
+            periodHref: (key) =>
+              workspaceHref(`/dashboard/company/people/${personId}?period=${key}#work-intelligence`, organizationId ?? grantOrganizationId),
           }}
         />
       ) : (
@@ -78,6 +91,7 @@ export async function HistoricalPersonProfileBlock({
         />
       ) : null}
 
+      {grantOrganizationId ? null : (
       <Card compact className="flex flex-col gap-3" data-testid="company-person-fit">
         <h3 className="font-display text-lg font-semibold text-text-primary">{t("fit.title")}</h3>
         <p className="text-meta leading-relaxed text-text-muted">{t("fit.note")}</p>
@@ -114,6 +128,7 @@ export async function HistoricalPersonProfileBlock({
           </ul>
         )}
       </Card>
+      )}
     </section>
   );
 }

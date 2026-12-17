@@ -174,6 +174,12 @@ describe("onboarding asks what work the person does", () => {
       /useState<readonly ProfessionEntry\[\]>\(\(\) =>\s*defaultProfessionSlug && PROFESSION_SLUGS\.includes\(defaultProfessionSlug\)\s*\? \[\{ slug: defaultProfessionSlug, label: null \}\]\s*: \[\],?\s*\)/,
     );
     expect(src).not.toMatch(/useState<readonly ProfessionEntry\[\]>\(\[\{ slug: professionOptions\[0\]/);
+    // A partner's declared trades (Nonstop referral P2) are OFFERED as
+    // one-tap suggestions the person adds — never part of the initial state.
+    expect(src).toMatch(/const declaredSuggestions = useMemo\(/);
+    expect(src).toMatch(/data-testid="onboarding-declared-suggestion"/);
+    const page = read(join(web, "app", "[locale]", "onboarding", "page.tsx"));
+    expect(page).toMatch(/impliedWorker && tradesInvitationId \? await readDeclaredOnboardingProfessions\(tradesInvitationId\) : \[\];/);
     // The draft field starts empty: nothing is typed on anyone's behalf.
     expect(src).toContain('useState("")');
     expect(src).toContain("profession_placeholder");

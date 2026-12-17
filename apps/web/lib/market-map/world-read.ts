@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { readOpenDemandForWorkersOnce } from "@/lib/demand/canonical-demand";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import {
   DEMAND_KIND_OR_FILTER,
@@ -196,7 +197,8 @@ async function readDemand(
   // Leg 1 — worker-visible demand through the EXISTING gated RPC. Absent RPC
   // or non-worker caller → no rows (known states, not errors). It has no
   // viewport parameter, so its ≤100 rows are filtered on country here.
-  const workerDemand = await asAny(supabase).rpc("list_open_demand_for_workers");
+  // The SAME request-scoped read the canonical demand read uses.
+  const workerDemand = await readOpenDemandForWorkersOnce(supabase);
   if (!workerDemand.error) {
     out.notes.push("worker_demand_filtered_after_read");
     for (const row of (workerDemand.data ?? []) as WorkerDemandRow[]) {

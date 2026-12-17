@@ -20,8 +20,9 @@ describe("the people page has one journal-review control", () => {
   it("the members panel is an anchor, and the roster points there whenever it renders", () => {
     expect(PAGE).toMatch(/<div id="org-members"[^>]*>\s*<OrgMembersPanel/);
     expect(PAGE).toMatch(
-      /reviewElsewhere=\{\s*orgMembers\s*\?\s*\{ href: "#org-members", label: orgMembersLabels\.title \}\s*:\s*undefined\s*\}/,
+      /reviewElsewhere=\{\s*orgMembers\s*\?\s*\{ href: MEMBERS_LINK, label: orgMembersLabels\.title \}\s*:\s*undefined\s*\}/,
     );
+    expect(PAGE).toContain('const MEMBERS_LINK = "?view=members#org-members"');
     expect(SECTION).toMatch(/reviewElsewhere=\{reviewElsewhere\}/);
   });
 

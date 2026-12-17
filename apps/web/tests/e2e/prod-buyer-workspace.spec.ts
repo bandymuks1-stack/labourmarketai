@@ -2,6 +2,7 @@ import { appendFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, type Browser, type Page } from "./prod-walk";
+import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 
 /**
  * PRODUCTION — THE BUYER WORKSPACE (matrix 6.4), with the ONE owner-created
@@ -18,8 +19,8 @@ import { test, expect, type Browser, type Page } from "./prod-walk";
  *        reads it back;
  *   B-2  a request is saved as a DRAFT and appears once in the buyer's own
  *        list, at 1280 px;
- *   B-3  the same workspace on a 390 px phone: the request is there and the
- *        page never scrolls sideways.
+ *   B-3  the same workspace at 375 and 390 px in both themes: all function
+ *        links fit, the request remains visible and each selected block returns.
  *
  * J-13 (owner directive 2026-11-02) — a person who is NOT a customer yet
  * becomes one and reaches a provider, all through the shipped UI. Two more
@@ -67,10 +68,12 @@ async function as(
   browser: Browser,
   phone = false,
   who = "buyer",
+  theme?: "light" | "dark",
 ): Promise<{ page: Page; close: () => Promise<void> }> {
   const ctx = await browser.newContext({
     storageState: slot(who),
     locale: "lt-LT",
+    ...(theme ? { colorScheme: theme } : {}),
     ...(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 900 } }),
   });
   return { page: await ctx.newPage(), close: () => ctx.close() };
@@ -120,7 +123,8 @@ test("B-1 (6.4). the buyer's customer record saves and the workspace reads it ba
   await page.getByTestId("buyer-setup-need-summary").fill(`${NOTE}: testinis pirkėjas (produkcijos walk).`);
   await page.getByTestId("buyer-setup-submit").click();
   await expect(page.getByTestId("buyer-setup-result")).toBeVisible({ timeout: 30_000 });
-  await page.goto("/lt/dashboard/buyer");
+  // The profile is its own block (decision 0034, `?tab=profile`).
+  await page.goto("/lt/dashboard/buyer?tab=profile");
   await settle(page);
   const customer = page.getByTestId("buyer-dashboard-customer-state");
   await expect(customer, "the workspace reads the saved customer record").toBeVisible({ timeout: 30_000 });
@@ -130,12 +134,16 @@ test("B-1 (6.4). the buyer's customer record saves and the workspace reads it ba
 
 test("B-2 (6.4). a request saved as a draft appears once in the buyer's own list", async ({ browser }) => {
   const { page, close } = await as(browser);
-  await page.goto("/lt/dashboard/buyer");
+  // The new-request form is its own block (decision 0034, `?tab=new`).
+  await page.goto("/lt/dashboard/buyer?tab=new");
   await settle(page);
   const form = page.getByTestId("buyer-requests-form");
   await expect(form, "the request form is open to a set-up customer").toBeVisible({ timeout: 30_000 });
   await page.getByTestId("buyer-requests-field-title").fill(`${NOTE} užsakymas`);
   await page.getByTestId("buyer-requests-field-need-summary").fill(`${NOTE}: plytelių klojimas vonios kambaryje (testas).`);
+  // The country is a required ISO choice since #3234; an unchosen select
+  // stops the submit in the browser and no result is ever shown.
+  await page.getByTestId("buyer-requests-field-country").selectOption("LT");
   await page.getByTestId("buyer-requests-status-draft").check();
   await page.getByTestId("buyer-requests-submit").click();
   await expect(page.getByTestId("buyer-requests-result")).toBeVisible({ timeout: 30_000 });
@@ -147,15 +155,87 @@ test("B-2 (6.4). a request saved as a draft appears once in the buyer's own list
   await close();
 });
 
-test("B-3 (6.4). on a 390 px phone the request is there and nothing scrolls sideways", async ({ browser }) => {
-  const { page, close } = await as(browser, true);
-  await page.goto("/lt/dashboard/buyer");
-  await settle(page);
-  await expect(page.locator('[data-testid^="buyer-request-row-"]', { hasText: NOTE })).toHaveCount(1, { timeout: 30_000 });
-  const { scroll, inner } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
-  console.info(`[buyer] phone scrollWidth=${scroll} innerWidth=${inner}`);
-  expect(scroll, "the buyer workspace is wider than a 390 px phone").toBeLessThanOrEqual(inner + 1);
-  await close();
+test("B-3 (6.4). all buyer functions fit at 375 and 390 px in light and dark", async ({ browser }) => {
+  const path = "/lt/dashboard/buyer";
+  const menuPath = path + "?tab=menu";
+  const destinations = [
+    ["requests", path, "buyer-requests-list"],
+    ["new", path + "?tab=new", "buyer-requests-form"],
+    ["profile", path + "?tab=profile", "buyer-dashboard-customer-state"],
+    ["notes", path + "?tab=notes", "buyer-dashboard-first-action"],
+  ] as const;
+
+  for (const theme of ["light", "dark"] as const) {
+    const { page, close } = await as(browser, true, "buyer", theme);
+    try {
+      await page.addInitScript((value) => localStorage.setItem("theme", value), theme);
+      // End on the narrower phone for the navigation walk.
+      for (const width of [390, 375]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(path);
+        await settle(page);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await expect(page.getByTestId("buyer-tabs")).toHaveCount(0);
+        await expect(page.locator('[data-testid^="buyer-request-row-"]', { hasText: NOTE }))
+          .toHaveCount(1, { timeout: 30_000 });
+        const listWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(listWidth, `${theme} at ${width}px: request list fits the phone`).toBeLessThanOrEqual(width + 1);
+
+        const menuUrl = new URL(menuPath, page.url()).href;
+        await page.getByTestId("buyer-back-to-menu").click();
+        await expect(page).toHaveURL(menuUrl, { timeout: 30_000 });
+        await expect(page.getByTestId("buyer-requests-list")).toHaveCount(0);
+        const deck = page.getByTestId("buyer-tabs");
+        await expect(deck.getByRole("link")).toHaveCount(4);
+        for (const [id, href] of destinations) {
+          const card = deck.getByTestId(`buyer-tab-${id}`);
+          await expect(card).toHaveAttribute("href", href);
+          await expect(card).toBeInViewport({ ratio: 1 });
+          const box = await card.boundingBox();
+          expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+          expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+        }
+        const deckOverflow = await deck.evaluate((el) => el.scrollWidth - el.clientWidth);
+        const bodyWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(deckOverflow, `${theme} at ${width}px: function choices fit the deck`).toBeLessThanOrEqual(1);
+        expect(bodyWidth, `${theme} at ${width}px: buyer directory fits the phone`).toBeLessThanOrEqual(width + 1);
+      }
+
+      if (theme !== "light") continue;
+      for (const [id, href, panel] of destinations) {
+        const card = page.getByTestId(`buyer-tab-${id}`);
+        const heading = (await card.innerText()).trim();
+        const selectedUrl = new URL(href, page.url()).href;
+        const menuUrl = new URL(menuPath, page.url()).href;
+        await card.click();
+        await expect(page).toHaveURL(selectedUrl, { timeout: 30_000 });
+        await expect(page.getByRole("heading", { name: heading, exact: true, level: 1 })).toBeVisible();
+        await expect(page.getByTestId(panel)).toBeVisible();
+        await expect(page.getByTestId("buyer-tabs")).toHaveCount(0);
+
+        const back = page.getByTestId("buyer-back-to-menu");
+        await expect(back).toHaveAttribute("href", menuPath);
+        await back.click();
+        await expect(page).toHaveURL(menuUrl, { timeout: 30_000 });
+        await expect(page.getByTestId("buyer-tabs")).toBeVisible();
+      }
+
+      await page.goto(path + "?tab=requests");
+      const listUrl = new URL(path + "?tab=requests", page.url()).href;
+      await expect(page.getByTestId("buyer-requests-list")).toBeVisible();
+      await expect(page.getByTestId("buyer-tabs")).toHaveCount(0);
+      await page.getByTestId("buyer-requests-new-link").click();
+      await expect(page).toHaveURL(new URL(path + "?tab=new", page.url()).href, { timeout: 30_000 });
+      await page.reload();
+      await expect(page.getByTestId("buyer-requests-form")).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(listUrl, { timeout: 30_000 });
+      await expect(page.getByTestId("buyer-requests-list")).toBeVisible();
+      await expect(page.getByTestId("buyer-tabs")).toHaveCount(0);
+    } finally {
+      await close();
+    }
+  }
 });
 
 // ── J-13: a non-customer becomes a customer and reaches a provider ──────────
@@ -197,15 +277,28 @@ test("B-3b (#3003). the customer finds \"Mano užklausos\" first in More and on 
     } else {
       await page.getByTestId("header-nav-more").click();
     }
-    const list = page.getByTestId(phone ? "header-nav-sheet" : "header-nav-more-menu");
+    const list = page.getByTestId("header-nav-directory");
     await expect(list).toBeVisible({ timeout: 30_000 });
-    const door = list.getByTestId(phone ? "header-nav-sheet-area:buyer" : "header-nav-more-area:buyer");
+    const door = list.getByTestId("header-area-area:buyer");
+    const menu = list.getByTestId("header-area-area:buyer-menu");
+    await expect(door).toBeVisible();
     const hrefs = await list
-      .locator(phone ? '[data-testid^="header-nav-sheet-"]' : '[data-testid^="header-nav-more-"]')
+      .locator('[data-testid^="header-area-"]:visible')
       .evaluateAll((els) => els.map((e) => e.getAttribute("href")));
     console.info(`[nav] buyer ${phone ? "sheet" : "More"}: ${hrefs.join(" ")}`);
     await expect(door).toHaveAttribute("href", "/lt/dashboard/buyer");
+    await expect(menu).toHaveAttribute("href", "/lt/dashboard/buyer?tab=menu");
     expect(new Set(hrefs).size, `duplicate destinations: ${hrefs.join(" ")}`).toBe(hrefs.length);
+    if (phone) {
+      await expect(door).toBeInViewport({ ratio: 1 });
+      await expect(menu).toBeInViewport({ ratio: 1 });
+      await menu.click();
+      await expect(page).toHaveURL(/\/lt\/dashboard\/buyer\?tab=menu$/);
+      const notes = page.getByTestId("buyer-tab-notes");
+      await expect(notes).toBeInViewport({ ratio: 1 });
+      await notes.click();
+      await expect(page).toHaveURL(/\/lt\/dashboard\/buyer\?tab=notes$/);
+    }
     await close();
   }
 });
@@ -282,6 +375,8 @@ test("B-5 (6.4). a non-customer discovers buying and becomes a customer through 
   await page.goto("/lt/dashboard/buyer");
   await settle(page);
   expect(new URL(page.url()).pathname, "the saved customer record opens the buyer workspace").toMatch(/\/dashboard\/buyer$/);
+  await page.goto("/lt/dashboard/buyer?tab=profile");
+  await settle(page);
   await expect(page.getByTestId("buyer-dashboard-customer-state")).toContainText("QA-SYNTHETIC Naujas pirkėjas", { timeout: 30_000 });
   console.info(`[non-buyer] customer workspace open (${RUN})`);
   await close();
@@ -394,4 +489,12 @@ test.afterAll(async ({ browser }) => {
     }
   }
   if (failed.length > 0) reportCleanupProblem(failed);
+});
+
+// Owner order 2026-11-22: no synthetic need this walk posted — or an earlier
+// run left — stays open on the market, even when a step above failed
+// (tests/e2e/prod-synthetic-needs.ts; the workflow sweeps again in always()).
+test.afterAll(async () => {
+  test.setTimeout(120_000);
+  await closeOpenSyntheticNeedsOrFail("buyer-workspace");
 });

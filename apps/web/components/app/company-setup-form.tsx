@@ -2,7 +2,7 @@
 
 import type { CountryOption } from "@/lib/location/country-options";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { Link } from "@/lib/i18n/navigation";
 import { NeedDoorLink } from "@/components/app/need-door-link";
@@ -59,6 +59,8 @@ export interface CompanySetupFormLabels {
   readonly statusInvalidCountry: string;
   readonly registrationCode: string;
   readonly registrationCodeHelp: string;
+  /** Summary of the closed group of optional fields on a first setup. */
+  readonly optionalDetails: string;
   readonly address: string;
   readonly addressPlaceholder: string;
   readonly website: string;
@@ -151,6 +153,24 @@ export function CompanySetupForm({
   const educationHome =
     presetCapability === "training_provider" && state?.ok === true && state.capabilityDeclared === true;
 
+  // UX gaps 2026-11-18, E-2: a first setup asks for what is needed (name, type,
+  // country); everything optional waits in one closed group. Editing an
+  // existing company keeps every field open.
+  const collapseOptional = existing === null || firstSetup;
+  // The page shows the existing company's status card only for a company
+  // that is set up (`company && !firstSetup`); everywhere else the form is
+  // where the person reads what creating a company means.
+  const showCreateFrame = existing === null || firstSetup;
+  // E-3: after a save, the result and its next door come into view; the door
+  // is then the one primary action and Save steps back to secondary.
+  const resultRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!state) return;
+    const reduce =
+      typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    resultRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [state]);
+
   // Verified companies have LOCKED legal-registry fields (legal name,
   // country, registration code, address): rendered read-only so a normal
   // user can't overwrite verified data. Contacts / website / type / role
@@ -185,118 +205,8 @@ export function CompanySetupForm({
     }
   })();
 
-  return (
-    <form
-      action={formAction}
-      onSubmit={(e) => {
-        const type = new FormData(e.currentTarget).get("company_type");
-        setSubmittedType(typeof type === "string" && type !== "" ? type : null);
-      }}
-      className="flex flex-col gap-4"
-      data-testid="company-setup-form"
-    >
-      <input type="hidden" name="intent" ref={intentRef} defaultValue="draft" />
-      {presetCapability ? (
-        <input type="hidden" name="capability" value={presetCapability} readOnly />
-      ) : null}
-      {targetCompanyId !== undefined ? (
-        <input type="hidden" name="company_id" value={targetCompanyId} readOnly />
-      ) : null}
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-lg font-semibold text-text-primary">
-          {labels.title}
-        </h2>
-        <p className="text-sm text-text-secondary">{labels.subtitle}</p>
-      </header>
-
-      {/* Honest verification notice — full company use requires human
-          verification that does not happen automatically. */}
-      <p
-        className="rounded-md border border-state-warning/40 bg-state-warning/5 px-3 py-2 text-xs leading-relaxed text-text-secondary"
-        data-testid="company-setup-verification-notice"
-      >
-        {labels.verificationNotice}
-      </p>
-
-      {legalLocked ? (
-        <p
-          className="rounded-md border border-state-success/40 bg-state-success/5 px-3 py-2 text-xs leading-relaxed text-text-secondary"
-          data-testid="company-setup-legal-locked-notice"
-        >
-          {labels.legalLockedNotice}
-        </p>
-      ) : null}
-
-      <label className="flex flex-col gap-1 text-xs">
-        <span className="text-text-secondary">{labels.legalName}</span>
-        <Input
-          type="text"
-          name="legal_name"
-          required
-          minLength={2}
-          maxLength={200}
-          defaultValue={existing?.legalName ?? ""}
-          placeholder={labels.legalNamePlaceholder}
-          readOnly={legalLocked}
-          aria-readonly={legalLocked}
-          className={lockedInputCls}
-          data-testid="company-setup-legal-name"
-        />
-        <span className="text-meta text-text-muted">{labels.legalNameHelp}</span>
-      </label>
-
-      {/* One canonical company profile. The field is the org's PRIMARY ACTIVITY,
-          not a permanent identity — copy says plainly it does not lock the org in,
-          and the per-project role is chosen later on each need. Agency stays a
-          companyType ('staffing_agency'), never a separate root role/mode.
-          Radio cards replace the clumsy mobile <select> (one-tap, no native modal). */}
-      <fieldset className="flex flex-col gap-1.5 text-xs">
-        <legend className="text-text-secondary">{labels.companyType}</legend>
-        <OptionCards
-          name="company_type"
-          ariaLabel={labels.companyType}
-          defaultValue={
-            (firstSetup
-              ? (presetCompanyType ?? existing?.companyType)
-              : (existing?.companyType ?? presetCompanyType)) ?? "other"
-          }
-          testId="company-setup-company-type"
-          options={COMPANY_TYPES.map((type) => ({
-            value: type,
-            label: labels.companyTypeOptions[type],
-          }))}
-        />
-        <span className="text-meta text-text-muted">
-          {labels.companyTypeHelp}
-        </span>
-      </fieldset>
-
-      {/* Country is a SELECT over the seeded countries — free text here used
-          to crash with a raw FK error (owner smoke). NO silent default (PR-G):
-          with no saved country the select shows a placeholder and the user
-          must actively choose; an unchosen country posts as empty and the
-          server stores NULL (honest absence), never Lithuania. */}
-      <label className="flex flex-col gap-1 text-xs">
-        <span className="text-text-secondary">{labels.country}</span>
-        <Select
-          name="country"
-          defaultValue={existing?.country ?? ""}
-          disabled={legalLocked}
-          aria-disabled={legalLocked}
-          className={lockedInputCls}
-          data-testid="company-setup-country"
-        >
-          <option value="" disabled>
-            {labels.countryPlaceholder}
-          </option>
-          {labels.countryList.map((o) => (
-            <option key={o.value} value={o.value}>
-              {labels.countryOptions[o.value] ?? o.label}
-            </option>
-          ))}
-        </Select>
-      </label>
-
+  const optionalFields = (
+    <>
       <label className="flex flex-col gap-1 text-xs">
         <span className="text-text-secondary">{labels.registrationCode}</span>
         <Input
@@ -381,6 +291,142 @@ export function CompanySetupForm({
           }))}
         />
       </fieldset>
+    </>
+  );
+
+  return (
+    <form
+      action={formAction}
+      onSubmit={(e) => {
+        const type = new FormData(e.currentTarget).get("company_type");
+        setSubmittedType(typeof type === "string" && type !== "" ? type : null);
+      }}
+      className="flex flex-col gap-4"
+      data-testid="company-setup-form"
+    >
+      <input type="hidden" name="intent" ref={intentRef} defaultValue="draft" />
+      {presetCapability ? (
+        <input type="hidden" name="capability" value={presetCapability} readOnly />
+      ) : null}
+      {targetCompanyId !== undefined ? (
+        <input type="hidden" name="company_id" value={targetCompanyId} readOnly />
+      ) : null}
+      <header className="flex flex-col gap-1">
+        <h2 className="font-display text-lg font-semibold text-text-primary">
+          {labels.title}
+        </h2>
+        {showCreateFrame ? <p className="text-sm text-text-secondary">{labels.subtitle}</p> : null}
+      </header>
+
+      {/* Honest verification notice — full company use requires human
+          verification that does not happen automatically. On the CREATE form
+          and on the FIRST setup of the shell row sign-up makes (no status card
+          is shown then): only an existing company's card above already
+          states its status and what it means
+          (company-start-verification-explainer), so only its edit form said
+          it a second time (decision 0032, 2026-11-24; R2 review on #3786). */}
+      {showCreateFrame ? (
+        <p
+          className="rounded-md border border-state-warning/40 bg-state-warning/5 px-3 py-2 text-xs leading-relaxed text-text-secondary"
+          data-testid="company-setup-verification-notice"
+        >
+          {labels.verificationNotice}
+        </p>
+      ) : null}
+
+      {legalLocked ? (
+        <p
+          className="rounded-md border border-state-success/40 bg-state-success/5 px-3 py-2 text-xs leading-relaxed text-text-secondary"
+          data-testid="company-setup-legal-locked-notice"
+        >
+          {labels.legalLockedNotice}
+        </p>
+      ) : null}
+
+      <label className="flex flex-col gap-1 text-xs">
+        <span className="text-text-secondary">{labels.legalName}</span>
+        <Input
+          type="text"
+          name="legal_name"
+          required
+          minLength={2}
+          maxLength={200}
+          defaultValue={existing?.legalName ?? ""}
+          placeholder={labels.legalNamePlaceholder}
+          readOnly={legalLocked}
+          aria-readonly={legalLocked}
+          className={lockedInputCls}
+          data-testid="company-setup-legal-name"
+        />
+        <span className="text-meta text-text-muted">{labels.legalNameHelp}</span>
+      </label>
+
+      {/* One canonical company profile. The field is the org's PRIMARY ACTIVITY,
+          not a permanent identity — copy says plainly it does not lock the org in,
+          and the per-project role is chosen later on each need. Agency stays a
+          companyType ('staffing_agency'), never a separate root role/mode.
+          Radio cards replace the clumsy mobile <select> (one-tap, no native modal). */}
+      <fieldset className="flex flex-col gap-1.5 text-xs">
+        <legend className="text-text-secondary">{labels.companyType}</legend>
+        <OptionCards
+          name="company_type"
+          ariaLabel={labels.companyType}
+          defaultValue={
+            (firstSetup
+              ? (presetCompanyType ?? existing?.companyType)
+              : (existing?.companyType ?? presetCompanyType)) ?? "other"
+          }
+          testId="company-setup-company-type"
+          options={COMPANY_TYPES.map((type) => ({
+            value: type,
+            label: labels.companyTypeOptions[type],
+          }))}
+        />
+        <span className="text-meta text-text-muted">
+          {labels.companyTypeHelp}
+        </span>
+      </fieldset>
+
+      {/* Country is a SELECT over the seeded countries — free text here used
+          to crash with a raw FK error (owner smoke). NO silent default (PR-G):
+          with no saved country the select shows a placeholder and the user
+          must actively choose; an unchosen country posts as empty and the
+          server stores NULL (honest absence), never Lithuania. */}
+      <label className="flex flex-col gap-1 text-xs">
+        <span className="text-text-secondary">{labels.country}</span>
+        <Select
+          name="country"
+          defaultValue={existing?.country ?? ""}
+          disabled={legalLocked}
+          aria-disabled={legalLocked}
+          className={lockedInputCls}
+          data-testid="company-setup-country"
+        >
+          <option value="" disabled>
+            {labels.countryPlaceholder}
+          </option>
+          {labels.countryList.map((o) => (
+            <option key={o.value} value={o.value}>
+              {labels.countryOptions[o.value] ?? o.label}
+            </option>
+          ))}
+        </Select>
+      </label>
+
+      {/* The optional fields stay inside the form either way: a closed
+          <details> still submits its controls. */}
+      {collapseOptional ? (
+        <details className="group flex flex-col gap-4" data-testid="company-setup-optional">
+          <summary className="flex min-h-11 cursor-pointer select-none items-center text-sm font-medium text-text-primary marker:text-text-muted">
+            {labels.optionalDetails}
+          </summary>
+          <div className="flex flex-col gap-4 pt-2">
+            {optionalFields}
+          </div>
+        </details>
+      ) : (
+        optionalFields
+      )}
 
       <div className="flex flex-wrap gap-3">
         {/* AUTOMATIC-FIRST: the primary action saves the company as usable
@@ -390,7 +436,7 @@ export function CompanySetupForm({
           type="submit"
           onClick={() => setIntent("draft")}
           disabled={isPending}
-          variant="primary"
+          variant={state?.ok ? "secondary" : "primary"}
           size="sm"
           className="min-h-11"
           data-testid="company-setup-save-draft"
@@ -414,10 +460,11 @@ export function CompanySetupForm({
         <p
           className={
             banner.tone === "success"
-              ? "rounded-md border border-state-success bg-state-success/10 px-3 py-2 text-xs text-state-success"
-              : "rounded-md border border-state-warning bg-state-warning/10 px-3 py-2 text-xs text-state-warning"
+              ? "scroll-mt-20 rounded-md border border-state-success bg-state-success/10 px-3 py-2 text-xs text-state-success"
+              : "scroll-mt-20 rounded-md border border-state-warning bg-state-warning/10 px-3 py-2 text-xs text-state-warning"
           }
           role="status"
+          ref={resultRef}
           data-testid="company-setup-result"
         >
           {banner.text}

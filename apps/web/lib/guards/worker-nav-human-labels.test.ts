@@ -102,7 +102,7 @@ describe("ONE home — the conversation; ŠIANDIEN is its opening context (owner
   it("no worker bar component, no `today` chrome mode, no `?ask=1` door", () => {
     expect(existsSync(join(root, "components/app/today/worker-bottom-nav.tsx"))).toBe(false);
     const chrome = read("components/app/dashboard-chrome.tsx");
-    expect(chrome).not.toMatch(/WorkerBottomNav|workerNav|=== "today"|useSearchParams/);
+    expect(chrome).not.toMatch(/WorkerBottomNav|workerNav|=== "today"|search\.get\(["']ask["']\)/);
     expect(chrome).toMatch(/dashboardChromeMode\(pathname\)/);
     expect(read("app/[locale]/dashboard/layout.tsx")).not.toMatch(/workerNav|todayScreen\.nav/);
     expect(read("components/app/today/today-screen.tsx")).not.toMatch(/ask=1|ASK_PARAM|today-ask/);

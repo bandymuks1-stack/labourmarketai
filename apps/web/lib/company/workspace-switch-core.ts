@@ -1,4 +1,5 @@
 import "server-only";
+import { forgetReadOnlyScope } from "@/lib/supabase/request-scope";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -60,6 +61,9 @@ export async function switchActiveWorkspaceCore(
   caller: DomainCaller,
   workspaceId: string,
 ): Promise<WorkspaceSwitchCoreResult> {
+  // Changes WHO the caller acts as: no memoised workspace / session
+  // resolution may outlive it (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
   let workspace: WorkspaceInfo | null = null;
   if (workspaceId !== PERSONAL_WORKSPACE_ID) {
     // A foreign workspace id never reaches the DB write — the membership

@@ -22,6 +22,20 @@ import type { JobRecommendation } from "@/lib/opportunities/recommendations-mode
  * approach as focus-market-numbers-render.
  */
 
+const digest = vi.hoisted(() => ({ history: vi.fn(), live: vi.fn() }));
+vi.mock("@/lib/worker/weekly-intelligence", () => ({
+  getOwnWeeklyJournalDigest: digest.history, getWeeklyPersonalIntelligence: digest.live,
+}));
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement } = await import("react");
+  return { Link: ({ href, children }: { href: string; children: import("react").ReactNode }) =>
+    createElement("a", { href }, children) };
+});
+vi.mock("@/components/app/home/home-retry", async () => {
+  const { createElement } = await import("react");
+  return { HomeRetry: ({ testid }: { testid: string }) => createElement("button", { "data-testid": testid }) };
+});
+
 vi.mock("next-intl/server", () => ({
   getTranslations: async (ns: string) =>
     Object.assign(
@@ -47,6 +61,7 @@ vi.mock("next/link", async () => {
   };
 });
 
+const { WeeklyDigestNotice } = await import("@/app/[locale]/dashboard/opportunities/weekly-digest-notice");
 const { WeeklyIntelligenceSection } = await import(
   "@/components/app/weekly-intelligence-section"
 );
@@ -219,5 +234,45 @@ describe("weekly intelligence render guard", () => {
       oppFacts({ available: false }),
     );
     expect(html).toBe("");
+  });
+});
+
+
+describe("historical journal-only summary", () => {
+  it("shows the real saved date window and counts without live opportunities or a 'this week' claim", async () => {
+    const intel = deriveWeeklyPersonalIntelligence(
+      journalFacts({ entryCount: 3, confirmedCount: 2 }),
+      oppFacts({ totalRecommendable: 8 }),
+    );
+    const html = renderToStaticMarkup(await WeeklyIntelligenceSection({ intel, locale: "en", journalReceipt: { gteIso: "2026-08-17T08:00:00Z", ltIso: "2026-08-23T08:00:00Z" }, pageTitle: true }));
+    expect(html).toContain("historical-journal-counts");
+    expect(html).toContain("Aug 17, 2026");
+    expect(html).toContain("Aug 23, 2026");
+    expect(html).toContain("8:00:00");
+    expect(html).toContain("UTC");
+    expect(html).toContain("reports.worker.activity.entries</dt><dd>3");
+    expect(html).toContain("reports.worker.evidence.confirmations</dt><dd>2");
+    expect(html).toContain('href="/en/dashboard/journal"');
+    expect(html).not.toMatch(/weekly-signal-matching|weekly\.journalActive/);
+  });
+});
+
+
+describe("weekly digest failure recovery", () => {
+  const render = async (kind: "missing" | "unavailable") => {
+    digest.history.mockResolvedValue({ kind });
+    return renderToStaticMarkup(await WeeklyDigestNotice({
+      locale: "en", recipientProfileId: "signed-worker", journalEntityId: "notice",
+    }));
+  };
+
+  it("offers the ordinary Journal after missing access, and retry only when the read failed", async () => {
+    const missing = await render("missing");
+    expect(missing).toContain('href="/dashboard/journal"');
+    expect(missing).not.toContain("weekly-digest-retry");
+    const unavailable = await render("unavailable");
+    expect(unavailable).toContain("weekly-digest-retry");
+    expect(unavailable).not.toContain("historical-journal-counts");
+    expect(digest.live).not.toHaveBeenCalled();
   });
 });

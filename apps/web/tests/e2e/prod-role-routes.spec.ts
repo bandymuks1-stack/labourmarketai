@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { test, expect, type Page } from "./prod-walk";
+import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 import { COMMON_ROUTES, EMPLOYER_ROUTES } from "./prod-walk-routes";
 
 /**
@@ -92,3 +92,478 @@ for (const actor of CAST) {
     expect(failures, failures.join("\n")).toEqual([]);
   });
 }
+
+const SCOUTING = "/lt/dashboard/company/scouting";
+const PRODUCTION_ORIGIN = "https://labourmarket.ai";
+const SCOUTING_TIMEOUT = 30_000;
+
+/** Keep authenticated Playwright call logs, DOM and actual URLs out of the public report. */
+async function scoutingCheck<T>(message: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch {
+    throw new Error(message);
+  }
+}
+
+async function inScoutingWorkspace(page: Page, workspace: string | RegExp, walk: () => Promise<void>) {
+  const chip = page.getByTestId("workspace-chip").getByRole("button");
+  const menu = page.getByTestId("workspace-chip-menu");
+  const options = menu.getByRole("button");
+  const openSwitcher = async () => {
+    await page.goto("/lt/dashboard", { waitUntil: "domcontentloaded", timeout: SCOUTING_TIMEOUT });
+    // A first click can precede hydration. Retry just the read-only menu open.
+    await expect(async () => {
+      if (!(await menu.isVisible())) await chip.click({ timeout: 3_000 });
+      await expect(menu).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: SCOUTING_TIMEOUT });
+  };
+  const titleOf = (title: string | RegExp) => options.and(menu.getByTitle(title, { exact: true }));
+
+  await scoutingCheck("QA fixture blocked: the workspace switcher did not open", openSwitcher);
+  const target = titleOf(workspace);
+  await scoutingCheck("QA fixture blocked: expected exactly one enrolled scouting workspace", async () => {
+    expect(await target.count()).toBe(1);
+  });
+  const alreadySelected = await scoutingCheck("QA fixture blocked: the enrolled workspace was unreadable", () =>
+    target.getAttribute("aria-current", { timeout: SCOUTING_TIMEOUT }),
+  );
+  if (alreadySelected === "true") {
+    await walk();
+    return;
+  }
+  const previous = await scoutingCheck("QA fixture blocked: the current workspace was unreadable", () =>
+    options.and(menu.locator('button[aria-current="true"]')).getAttribute("title", { timeout: SCOUTING_TIMEOUT }),
+  );
+  // A UI switch can persist on the QA identity. Switch only when the previous
+  // selection is a QA workspace or personal space and can safely be restored.
+  if (!previous || !/^(?:Asmeninė erdvė$|QA-SYNTHETIC )/.test(previous)) {
+    throw new Error("QA fixture blocked: the previous workspace is outside the restorable QA scope");
+  }
+
+  try {
+    await scoutingCheck("QA fixture blocked: the enrolled scouting workspace could not be selected", async () => {
+      await target.click({ timeout: SCOUTING_TIMEOUT });
+      await expect(chip).toHaveAttribute("title", workspace, { timeout: SCOUTING_TIMEOUT });
+      await expect(menu).toBeHidden({ timeout: SCOUTING_TIMEOUT });
+    });
+    await walk();
+  } finally {
+    await scoutingCheck("QA workspace restoration failed", async () => {
+      await openSwitcher();
+      const restore = titleOf(previous);
+      if ((await restore.getAttribute("aria-current", { timeout: SCOUTING_TIMEOUT })) !== "true") {
+        await restore.click({ timeout: SCOUTING_TIMEOUT });
+        await expect(chip).toHaveAttribute("title", previous, { timeout: SCOUTING_TIMEOUT });
+        await expect(menu).toBeHidden({ timeout: SCOUTING_TIMEOUT });
+      }
+    });
+  }
+}
+
+const scoutingTest = test.extend({ trace: "off", video: "off", screenshot: "off" });
+
+test.describe("scouting first action", () => {
+  scoutingTest("empty scouting opens the hiring form and the agency shared-needs view", async ({ browser, baseURL }) => {
+    test.setTimeout(360_000);
+    if (baseURL !== PRODUCTION_ORIGIN) {
+      throw new Error("The scouting production walk requires the canonical production origin");
+    }
+    const fixtures = [
+      { slot: "owner", workspace: /^QA-SYNTHETIC Beta(?: \(testinis subjektas\))?$/, door: "scouting-no-demands-cta" },
+      { slot: "agency", workspace: "QA-SYNTHETIC Agentūra", door: "scouting-no-demands-partners" },
+    ] as const;
+
+    for (const fixture of fixtures) {
+      await test.step(`${fixture.slot} opens the next working surface`, async () => {
+        if (!existsSync(state(fixture.slot))) {
+          throw new Error("QA fixture blocked: the existing QA session is missing");
+        }
+        const ctx = await scoutingCheck("QA fixture blocked: the existing QA session could not be opened", () =>
+          browser.newContext({ storageState: state(fixture.slot), locale: "lt-LT" }),
+        );
+        try {
+          const page = await scoutingCheck("The scouting browser page could not be opened", () => ctx.newPage());
+          await inScoutingWorkspace(page, fixture.workspace, async () => {
+            await scoutingCheck("The scouting page did not open in the selected QA workspace", async () => {
+              const res = await page.goto(SCOUTING, { waitUntil: "domcontentloaded", timeout: SCOUTING_TIMEOUT });
+              const url = new URL(page.url());
+              expect(res?.ok() && url.origin === PRODUCTION_ORIGIN && url.pathname === SCOUTING).toBe(true);
+            });
+            const main = page.getByRole("main");
+            const needRows = await scoutingCheck("The scouting need list could not be read", () =>
+              main.locator('nav a[href*="/dashboard/company/scouting?request="]').count(),
+            );
+            if (needRows > 0) {
+              throw new Error("QA fixture blocked: the scouting workspace now has needs");
+            }
+            const door = main.getByRole("link").and(main.getByTestId(fixture.door));
+            await scoutingCheck("The expected empty scouting action was missing or could not be clicked", async () => {
+              if (fixture.slot === "owner") {
+                await expect(door).toHaveAttribute("data-need-door", "company_scouting_empty", { timeout: SCOUTING_TIMEOUT });
+              }
+              await door.click({ timeout: SCOUTING_TIMEOUT });
+            });
+
+            if (fixture.slot === "owner") {
+              await scoutingCheck("The scouting action did not open the editable hiring form", async () => {
+                await page.waitForURL(
+                  (url) => url.origin === PRODUCTION_ORIGIN && url.pathname === "/lt/dashboard/company/needs" && url.hash === "#demand-intake",
+                  { waitUntil: "domcontentloaded", timeout: SCOUTING_TIMEOUT },
+                );
+                const intake = main.getByTestId("demand-intake-section");
+                const heading = intake.getByRole("heading", { name: "Ieškoti darbuotojo ar komandos", exact: true });
+                await expect(heading).toBeVisible({ timeout: SCOUTING_TIMEOUT });
+                const description = intake.getByTestId("demand-form").getByTestId("demand-description");
+                await expect(description).toBeVisible({ timeout: SCOUTING_TIMEOUT });
+                await expect(description).toBeEditable({ timeout: SCOUTING_TIMEOUT });
+              });
+            } else {
+              await scoutingCheck("The scouting action did not open the agency's shared-needs view", async () => {
+                await page.waitForURL(
+                  (url) => url.origin === PRODUCTION_ORIGIN && url.pathname === "/lt/dashboard/company/partners",
+                  { waitUntil: "domcontentloaded", timeout: SCOUTING_TIMEOUT },
+                );
+                const shared = main.getByTestId("company-partners").getByTestId("agency-bridge-shared");
+                const heading = shared.getByRole("heading", { name: "Jums pasidalinti poreikiai", exact: true });
+                await expect(heading).toBeVisible({ timeout: SCOUTING_TIMEOUT });
+              });
+            }
+          });
+        } finally {
+          await scoutingCheck("The scouting browser context could not be closed", () => ctx.close());
+        }
+      });
+    }
+  });
+});
+
+const SURFACE_TIMEOUT = 15_000;
+const DASHBOARD = "/lt/dashboard";
+const COMPANY = "/lt/dashboard/company";
+const EDUCATION = "/lt/dashboard/company/education";
+
+type SurfaceSlot = "worker" | "worker2" | "owner" | "agency";
+
+async function openReadOnlyContext(browser: Browser, baseURL: string | undefined, slot: SurfaceSlot): Promise<BrowserContext> {
+  if (baseURL !== PRODUCTION_ORIGIN) throw new Error("The new role surface checks require the canonical production origin");
+  if (!existsSync(state(slot))) throw new Error("QA fixture blocked: the expected synthetic session is missing");
+  const context = await scoutingCheck("The read-only QA context could not be opened", () =>
+    browser.newContext({ baseURL, storageState: state(slot), locale: "lt-LT", serviceWorkers: "block" }),
+  );
+  try {
+    await context.route("**/*", (route) =>
+      /^(GET|HEAD|OPTIONS)$/.test(route.request().method()) ? route.continue() : route.abort("blockedbyclient"),
+    );
+    return context;
+  } catch {
+    await context.close();
+    throw new Error("The read-only QA network guard could not be set");
+  }
+}
+
+const readOnlyTest = test.extend<{ slot: SurfaceSlot; surface: Page; secondWorker: () => Promise<Page> }>({
+  slot: ["worker", { option: true }],
+  trace: "off",
+  screenshot: "off",
+  video: "off",
+  surface: async ({ browser, baseURL, slot }, use, info) => {
+    info.setTimeout(60_000);
+    const context = await openReadOnlyContext(browser, baseURL, slot);
+    try {
+      await use(await scoutingCheck("The read-only QA page could not be opened", () => context.newPage()));
+    } finally {
+      await scoutingCheck("The read-only QA context could not be closed", () => context.close());
+    }
+  },
+  secondWorker: async ({ browser, baseURL }, use) => {
+    let context: BrowserContext | undefined;
+    try {
+      await use(async () => {
+        const second = context ??= await openReadOnlyContext(browser, baseURL, "worker2");
+        return scoutingCheck("The second worker's QA page could not be opened", () => second.newPage());
+      });
+    } finally {
+      const opened = context;
+      if (opened) await scoutingCheck("The second worker's QA context could not be closed", () => opened.close());
+    }
+  },
+});
+
+async function visible(locator: Locator, message: string): Promise<void> {
+  await scoutingCheck(message, () => locator.waitFor({ state: "visible", timeout: SURFACE_TIMEOUT }));
+}
+
+async function openSurface(page: Page, path: string, marker: string): Promise<void> {
+  const response = await page.goto(path, { waitUntil: "domcontentloaded", timeout: SURFACE_TIMEOUT }).catch((error: unknown) => {
+    if (error instanceof Error && error.name === "TimeoutError") throw new Error("The signed-in route timed out");
+    throw new Error("The signed-in route returned no HTTP response");
+  });
+  const wanted = new URL(path, PRODUCTION_ORIGIN);
+  const opened = new URL(page.url());
+  if (opened.origin === wanted.origin && /\/auth\/(?:login|sign-?in)\/?$/.test(opened.pathname)) {
+    throw new Error("The signed-in route redirected to sign-in");
+  }
+  if (!response) throw new Error("The signed-in route returned no HTTP response");
+  if (!response.ok()) throw new Error("The signed-in route returned HTTP " + response.status());
+  if (opened.origin !== wanted.origin || opened.pathname !== wanted.pathname) throw new Error("The signed-in route opened the wrong destination");
+  await visible(page.getByTestId(marker).first(), "The expected signed-in surface was not visible");
+}
+
+async function follow(page: Page, link: Locator, path: string, marker: Locator, matches?: (url: URL) => boolean): Promise<void> {
+  await scoutingCheck("The read-only link did not open its expected destination", async () => {
+    const address = new URL((await link.getAttribute("href", { timeout: SURFACE_TIMEOUT })) ?? "", PRODUCTION_ORIGIN);
+    const isDestination = (url: URL) =>
+      url.origin === PRODUCTION_ORIGIN && url.pathname === path && (matches?.(url) ?? true);
+    if (!isDestination(address)) throw new Error();
+    await link.click({ timeout: SURFACE_TIMEOUT });
+    await page.waitForURL(isDestination, { waitUntil: "domcontentloaded", timeout: SURFACE_TIMEOUT });
+  });
+  await visible(marker, "The linked destination did not show the expected content");
+}
+
+async function requireCurrentWorkspace(page: Page, workspace: RegExp): Promise<void> {
+  await openSurface(page, DASHBOARD, "workspace-chip");
+  const currentTitle = await scoutingCheck("The current QA workspace could not be read", () =>
+    page.getByTestId("workspace-chip").evaluate((chip) =>
+      chip.querySelector("button")?.title ?? chip.getAttribute("title")?.split(": ").at(-1) ?? null),
+  );
+  test.skip(!currentTitle || !workspace.test(currentTitle), "NOT VERIFIED: the required synthetic workspace is not active");
+}
+
+readOnlyTest.describe("institution and company surfaces", () => {
+  readOnlyTest.use({ slot: "owner" });
+
+  readOnlyTest("#4081 institution searches and picks a named recognition requirement", async ({ surface: page }) => {
+    await requireCurrentWorkspace(page, /^QA-SYNTHETIC Beta(?: \(testinis subjektas\))?$/);
+    await openSurface(page, EDUCATION, "company-education");
+    const link = page.locator('a[href*="/dashboard/company/education?"][href*="view=recognition"]');
+    await follow(page, link, EDUCATION, page.getByTestId("education-back"), (url) => url.searchParams.get("view") === "recognition");
+    const form = page.getByTestId("record-recognition");
+    test.skip(!(await form.isVisible()), "NOT VERIFIED: the institution has no available recognition form or existing learner");
+    const kind = form.getByTestId("recognition-requirement-kind");
+    const search = form.getByTestId("recognition-requirement-search");
+    const choices = form.getByTestId("recognition-requirement-key").locator('option[value]:not([value=""])');
+    await scoutingCheck("The recognition catalogue did not filter and restore named profession choices", async () => {
+      await kind.selectOption("profession", { timeout: SURFACE_TIMEOUT });
+      await search.fill("zz-qa-no-such-requirement-4081", { timeout: SURFACE_TIMEOUT });
+      await form.getByTestId("recognition-requirement-no-match").waitFor({ state: "visible", timeout: SURFACE_TIMEOUT });
+      if (await choices.count()) throw new Error();
+      await search.clear({ timeout: SURFACE_TIMEOUT });
+      const named = await choices.first().evaluate((element: HTMLOptionElement) => ({
+        index: element.index,
+        localized: Boolean(element.label.trim()) && element.label !== element.value,
+      }), undefined, { timeout: SURFACE_TIMEOUT });
+      if (!named.localized) throw new Error();
+      await form.getByTestId("recognition-requirement-key").selectOption({ index: named.index }, { timeout: SURFACE_TIMEOUT });
+    });
+  });
+
+  readOnlyTest("#4082 company market shows healthy order and partner entry points", async ({ surface: page }) => {
+    await requireCurrentWorkspace(page, /^QA-SYNTHETIC (?:Alfa|Beta)(?: \(testinis subjektas\))?$/);
+    await openSurface(page, COMPANY, "company-market-for-you");
+    const market = page.getByTestId("company-market-for-you");
+    await visible(market.getByTestId("company-market-orders-summary"), "The company order market did not show a readable summary");
+    await visible(market.getByTestId("company-market-partners-summary"), "The company partner market did not show a readable summary");
+    await visible(market.getByTestId("company-market-partners-all"), "The company partner market did not have a service request link");
+    await follow(page, market.getByTestId("company-market-orders-all"), DASHBOARD + "/services", page.getByTestId("services-page"));
+  });
+
+  readOnlyTest("#4090 a synthetic need shows positive pipeline counts and opens the next step", async ({ surface: page }) => {
+    await requireCurrentWorkspace(page, /^QA-SYNTHETIC (?:Alfa|Beta)(?: \(testinis subjektas\))?$/);
+    await openSurface(page, COMPANY + "/needs", "demand-requests-readback");
+    if (await page.getByTestId("demand-readback-progress-unreadable").isVisible()) {
+      throw new Error("The existing need pipeline could not be read");
+    }
+    const progress = page.getByTestId("demand-readback-progress");
+    const row = page.getByTestId("demand-readback-row").filter({ hasText: /QA-SYNTHETIC/, has: progress }).first();
+    test.skip(await row.count() === 0, "NOT VERIFIED: no synthetic need has visible pipeline facts");
+    const folded = page.getByTestId("demand-readback-rest");
+    if (!(await row.isVisible()) && await folded.isVisible()) {
+      await scoutingCheck("The remaining needs could not be expanded", () =>
+        folded.locator("summary").click({ timeout: SURFACE_TIMEOUT }),
+      );
+    }
+    const chip = row.getByTestId("demand-readback-progress").getByRole("link").first();
+    const [stage, need] = await scoutingCheck("The need progress chip did not identify its positive count or source need", async () => {
+      const selectedStage = await chip.getAttribute("data-testid", { timeout: SURFACE_TIMEOUT });
+      const stageCount = Number(await chip.getAttribute("data-count", { timeout: SURFACE_TIMEOUT }));
+      const source = new URL(await row.getByTestId("demand-readback-scout-link").getAttribute("href", { timeout: SURFACE_TIMEOUT }) ?? "", PRODUCTION_ORIGIN);
+      const request = source.searchParams.get("request");
+      if (!Number.isSafeInteger(stageCount) || stageCount <= 0 || !request) throw new Error();
+      return [selectedStage, request] as const;
+    });
+    if (stage === "demand-readback-progress-agreed") {
+      await follow(page, chip, DASHBOARD + "/projects", page.getByTestId("company-context"));
+    } else if (stage === "demand-readback-progress-awaiting") {
+      await follow(page, chip, DASHBOARD + "/bookings", page.getByTestId("bookings-page"));
+    } else if (stage === "demand-readback-progress-reviewing" || stage === "demand-readback-progress-declined") {
+      await follow(page, chip, SCOUTING, page.getByTestId("scouting-privacy-note"),
+        (url) => url.searchParams.get("request") === need);
+    } else {
+      throw new Error("The need progress chip had an unknown stage");
+    }
+  });
+
+  readOnlyTest("#4086 an existing synthetic need offers a prepared shortlist before save", async ({ surface: page }) => {
+    await requireCurrentWorkspace(page, /^QA-SYNTHETIC (?:Alfa|Beta)(?: \(testinis subjektas\))?$/);
+    await openSurface(page, SCOUTING, "scouting-privacy-note");
+    const needs = page.getByRole("main").locator('nav a[href*="/dashboard/company/scouting?request="]')
+      .filter({ hasText: /QA-SYNTHETIC/, visible: true });
+    const panel = page.getByTestId("prepared-shortlist");
+    const limit = Math.min(await needs.count(), 3);
+    test.skip(limit === 0, "NOT VERIFIED: no visible synthetic need in the active scouting workspace");
+    for (let index = 0; index < limit; index += 1) {
+      const need = needs.nth(index);
+      if ((await need.getAttribute("aria-current")) !== "page") {
+        await follow(page, need, SCOUTING, page.getByTestId("scouting-privacy-note"), (url) => Boolean(url.searchParams.get("request")));
+      }
+      if (await panel.isVisible()) break;
+    }
+    test.skip(!(await panel.isVisible()), "NOT VERIFIED: none of the sampled synthetic needs yielded an eligible prepared shortlist");
+    await visible(panel.getByTestId("prepared-shortlist-rows").getByRole("listitem").first(), "The prepared shortlist had no candidate row");
+    await scoutingCheck("The prepared shortlist did not offer an enabled save control", () =>
+      expect(panel.getByTestId("prepared-shortlist-confirm")).toBeEnabled({ timeout: SURFACE_TIMEOUT }),
+    );
+  });
+});
+
+readOnlyTest.describe("agency surface", () => {
+  readOnlyTest.use({ slot: "agency" });
+
+  readOnlyTest("#4084 agency home shows needs, pipeline and earnings with a working map link", async ({ surface: page }) => {
+    await requireCurrentWorkspace(page, /^QA-SYNTHETIC Agentūra$/);
+    const card = page.getByTestId("agency-business");
+    for (const section of ["next", "needs", "pipeline", "earnings"]) {
+      const block = card.getByTestId("agency-business-" + section);
+      await visible(block, "The agency business home is missing its " + section + " section");
+      if (await block.getByRole("status").isVisible()) throw new Error("The agency business home could not read " + section);
+    }
+    await follow(page, card.getByTestId("agency-business-needs-map"), DASHBOARD + "/market-map", page.getByTestId("market-map-page-header"));
+  });
+});
+
+readOnlyTest.describe("worker surfaces", () => {
+  readOnlyTest("#4083 worker home shows named opportunities, matching skills and the next skill", async ({ surface: page }) => {
+    await openSurface(page, DASHBOARD, "today-screen");
+    const focus = page.getByTestId("home-opportunity-focus");
+    const named = focus.getByTestId("home-opportunity-named");
+    const strengths = focus.getByTestId("home-opportunity-strengths");
+    const unlock = focus.getByTestId("home-opportunity-unlock");
+    const available = await focus.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
+    test.skip(!available, "NOT VERIFIED: the synthetic worker has no rendered opportunity focus");
+    test.skip(!(await named.isVisible()) || !(await strengths.isVisible()) || !(await unlock.isVisible()),
+      "NOT VERIFIED: the synthetic opportunities do not exhibit names, matching skills and a next skill together");
+    await visible(named.getByRole("link").first(), "A named opportunity did not offer a link");
+    await follow(page, unlock.getByTestId("home-opportunity-unlock-profile"), DASHBOARD + "/profile",
+      page.locator("details#capabilities[open]"), (url) => url.searchParams.get("tab") === "skills" && url.hash === "#capabilities");
+  });
+
+  readOnlyTest("#4089 a named platform opportunity offers the canonical interest control on home", async ({ surface: page }) => {
+    await openSurface(page, DASHBOARD, "today-screen");
+    const named = page.getByTestId("home-opportunity-named");
+    const match = named.getByTestId("home-opportunity-row-match").first();
+    const hasMatch = await match.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
+    test.skip(!hasMatch, "NOT VERIFIED: the synthetic worker has no named platform match");
+    const interest = page.getByTestId("home-opportunity-interest");
+    const express = page.getByTestId("interest-express");
+    const row = named.getByRole("listitem").filter({ has: interest.filter({ has: express }) }).first();
+    test.skip(!(await row.isVisible()), "NOT VERIFIED: no named platform match offers a new interest signal");
+    const link = row.getByTestId("home-opportunity-row-match");
+    const request = await scoutingCheck("The named match link did not identify its exact platform opportunity", async () => {
+      const address = new URL(await link.getAttribute("href", { timeout: SURFACE_TIMEOUT }) ?? "", PRODUCTION_ORIGIN);
+      const id = address.hash.slice("#opp-".length);
+      if (!address.hash.startsWith("#opp-") || !/^[a-f0-9-]{36}$/i.test(id)) throw new Error();
+      return id;
+    });
+    const onHome = row.getByTestId("interest-" + request);
+    await visible(onHome.getByTestId("interest-identity-consent"), "The home interest control did not disclose what the employer sees");
+    await visible(onHome.getByTestId("interest-internal-note"), "The home interest control did not explain the signal");
+    // A trial click checks actionability without firing the interest action.
+    await scoutingCheck("The home interest control was not actionable", () =>
+      onHome.getByTestId("interest-express").click({ trial: true, timeout: SURFACE_TIMEOUT }),
+    );
+    await follow(page, link, DASHBOARD + "/opportunities", page.locator("#opp-" + request),
+      (url) => url.searchParams.get("view") === "all" && url.hash === "#opp-" + request);
+  });
+
+  readOnlyTest("#4085 Living CV opens the market map from the profession's market reach", async ({ surface: page }) => {
+    await openSurface(page, "/lt/cv", "cv-back-link");
+    const reach = page.getByTestId("cv-market-reach");
+    const available = await reach.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
+    test.skip(!available, "NOT VERIFIED: the synthetic CV has no readable profession market reach");
+    await visible(reach.getByTestId("cv-market-reach-summary").or(reach.getByTestId("cv-market-reach-none")), "The CV market reach did not explain its job count");
+    await follow(page, reach.getByTestId("cv-market-reach-map"), DASHBOARD + "/market-map", page.getByTestId("market-map-page-header"));
+  });
+
+  readOnlyTest("#4087 the next skill opens its named learning group on the profile", async ({ surface, secondWorker }) => {
+    async function findGroup(page: Page) {
+      const unlock = page.getByTestId("home-opportunity-unlock");
+      const available = await unlock.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
+      if (!available) return null;
+      const learning = unlock.getByTestId("home-skill-learning");
+      await visible(learning, "The next-skill area did not show a learning state");
+      if (await learning.getByTestId("home-skill-learning-unknown").isVisible()) throw new Error("The next-skill learning groups could not be read");
+      if (await learning.getByTestId("home-skill-learning-none").isVisible()) return null;
+      return learning.getByTestId("home-skill-learning-group").first();
+    }
+    let page = surface;
+    await openSurface(page, DASHBOARD, "today-screen");
+    let group = await findGroup(page);
+    if (!group) {
+      page = await secondWorker();
+      await openSurface(page, DASHBOARD, "workspace-chip");
+      group = await findGroup(page);
+    }
+    test.skip(group === null, "NOT VERIFIED: neither synthetic worker has an open group for a next skill");
+    if (!group) return;
+    const cohort = await scoutingCheck("The learning group did not identify its cohort", () =>
+      group.getAttribute("data-cohort", { timeout: SURFACE_TIMEOUT }),
+    );
+    if (!cohort || !/^[a-f0-9-]{36}$/i.test(cohort)) throw new Error("The learning group has an invalid cohort reference");
+    await follow(page, group, DASHBOARD + "/profile", page.getByTestId("learner-cohort-" + cohort),
+      (url) => url.searchParams.get("joinCohort") === cohort && url.hash === "#learner-cohort-" + cohort);
+  });
+
+  readOnlyTest("#4088 Start here offers the next step for a worker's current onboarding state", async ({ surface, secondWorker }) => {
+    let page = surface;
+    await openSurface(page, DASHBOARD, "today-screen");
+    let start = page.getByTestId("home-start");
+    if (!(await start.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false))) {
+      page = await secondWorker();
+      await openSurface(page, DASHBOARD, "workspace-chip");
+      start = page.getByTestId("home-start");
+    }
+    const available = await start.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
+    test.skip(!available, "NOT VERIFIED: neither standard synthetic worker has a Start here block");
+    if (await start.getByTestId("home-start-pick-form").isVisible()) {
+      await scoutingCheck("The profession picker did not enable the next step after an unsaved choice", async () => {
+        const picker = start.getByTestId("home-start-pick-select");
+        const submit = start.getByTestId("home-start-pick-submit");
+        await expect(submit).toBeDisabled({ timeout: SURFACE_TIMEOUT });
+        await picker.selectOption({ index: 1 }, { timeout: SURFACE_TIMEOUT });
+        await expect(submit).toBeEnabled({ timeout: SURFACE_TIMEOUT });
+      });
+      return;
+    }
+    await visible(start.getByTestId("home-start-jobs"), "Start here did not show the chosen profession's job count");
+    await visible(start.getByTestId("home-start-source"), "Start here did not identify the source of the market counts");
+    await follow(page, start.getByTestId("home-start-change-trade"), DASHBOARD + "/profile",
+      page.getByTestId("profile-edit-disclosure"), (url) => url.hash === "#profile-edit");
+  });
+});
+
+readOnlyTest.describe("learner surface", () => {
+  readOnlyTest.use({ slot: "worker2" });
+
+  readOnlyTest("#4081 the learner opens their Living CV from a current recognition", async ({ surface: page }) => {
+    await openSurface(page, DASHBOARD + "/documents", "own-recognitions");
+    const recognitions = page.getByTestId("own-recognitions");
+    if (await recognitions.getByTestId("own-recognitions-unavailable").isVisible()) throw new Error("The learner's recognitions could not be read");
+    const next = recognitions.getByTestId("own-recognitions-cv-link");
+    test.skip(!(await next.isVisible()), "NOT VERIFIED: the synthetic learner has no current skill or profession recognition");
+    await visible(recognitions.getByTestId("own-recognitions-list").getByRole("listitem").first(), "The learner's recognition list had no row");
+    await follow(page, next, "/lt/cv", page.locator("#cv-recognitions"),
+      (url) => url.searchParams.get("tab") === "reviews" && url.hash === "#cv-recognitions");
+  });
+});

@@ -97,11 +97,20 @@ export interface WorkerCoreRow {
 export async function readWorkerCoreRow(
   caller: DomainCaller,
 ): Promise<CoreRead<WorkerCoreRow | null>> {
+  return readWorkerCoreForClient(caller.supabase, caller.userId);
+}
+
+// Different consumers construct their own DomainCaller wrapper for the same
+// authenticated client. Reuse its read, including the explicit failure state.
+const readWorkerCoreForClient = cache(async (
+  supabase: DomainCaller["supabase"],
+  userId: string,
+): Promise<CoreRead<WorkerCoreRow | null>> => {
   try {
-    const full = await asAny(caller.supabase)
+    const full = await asAny(supabase)
       .from("workers")
       .select(WORKER_FULL_COLS)
-      .eq("profile_id", caller.userId)
+      .eq("profile_id", userId)
       .maybeSingle();
     if (!full.error) {
       return { ok: true, value: (full.data as WorkerCoreRow | null) ?? null };
@@ -109,10 +118,10 @@ export async function readWorkerCoreRow(
 
     // Missing human-gated column → degrade to the base set (never throw).
     if (full.error.code !== UNDEFINED_COLUMN_CODE) return { ok: false };
-    const base = await asAny(caller.supabase)
+    const base = await asAny(supabase)
       .from("workers")
       .select(WORKER_BASE_COLS)
-      .eq("profile_id", caller.userId)
+      .eq("profile_id", userId)
       .maybeSingle();
     if (base.error) return { ok: false };
     if (!base.data) return { ok: true, value: null };
@@ -135,7 +144,7 @@ export async function readWorkerCoreRow(
   } catch {
     return { ok: false };
   }
-}
+});
 
 /**
  * THE canonical per-request `workers` row read (workers.profile_id =

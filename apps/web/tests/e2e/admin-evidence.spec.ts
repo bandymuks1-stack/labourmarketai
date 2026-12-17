@@ -62,6 +62,13 @@ test("admin pilot panel renders + per-user inspect works", async ({
     }),
   ).toBeVisible();
   await expect(page.getByTestId("admin-dashboard")).toBeVisible();
+  await expect(page.getByTestId("admin-recent-users")).toHaveCount(0);
+  await page.getByTestId("admin-area-people").click();
+  await expect(page).toHaveURL(/\/lt\/dashboard\/admin\?area=people$/);
+  await expect(page.getByTestId("admin-control-areas")).toHaveCount(0);
+  await page.getByTestId("admin-area-functions").locator('a[href="/lt/dashboard/admin?view=people"]').click();
+  await expect(page).toHaveURL(/\/lt\/dashboard\/admin\?view=people$/);
+  await expect(page.getByTestId("admin-area-functions")).toHaveCount(0);
   await expect(page.getByTestId("admin-recent-users")).toBeVisible();
   await shot(page, "admin-01-pilot-panel");
 
@@ -74,4 +81,10 @@ test("admin pilot panel renders + per-user inspect works", async ({
     page.getByRole("heading", { name: /Profilio tekstas/i, level: 2 }),
   ).toBeVisible();
   await shot(page, "admin-02-user-inspect");
+  await page.getByTestId("admin-user-back").click();
+  await expect(page).toHaveURL(/\/lt\/dashboard\/admin\?view=people$/);
+  await page.getByTestId("admin-function-back").click();
+  await expect(page).toHaveURL(/\/lt\/dashboard\/admin\?area=people$/);
+  await page.getByTestId("admin-area-back").click();
+  await expect(page).toHaveURL(/\/lt\/dashboard\/admin$/);
 });
