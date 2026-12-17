@@ -19991,6 +19991,7 @@
       "structureAsSubcontractor": "Subunternehmer: {names} → Auftraggeber {client}."
     },
     "projects": {
+      "limited": "Die Projektliste hat ihre Anzeigegrenze erreicht. Die Gesamtzahl der Projekte ist unbekannt.",
       "title": "Projekte auf der Plattform",
       "counts": "{running} laufend · {completed} abgeschlossen",
       "untitled": "Projekt ohne Titel",

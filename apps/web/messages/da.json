@@ -19530,6 +19530,7 @@
       "structureAsSubcontractor": "Underleverandør: {names} → ordregiver {client}."
     },
     "projects": {
+      "limited": "Grænsen for projekter i denne visning er nået. Det samlede antal projekter er ukendt.",
       "title": "Projekter på platformen",
       "counts": "{running} igangværende · {completed} afsluttede",
       "untitled": "Projekt uden navn",

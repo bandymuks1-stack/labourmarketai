@@ -7563,6 +7563,7 @@
     },
     "truncated": "Ierakstu ir vairāk, nekā nolasa viens skats. Rāda nolasītos {count}; kopsummas ietver tikai tos.",
     "projects": {
+      "limited": "Šajā skatā ir sasniegts projektu skaita ierobežojums. Kopējais projektu skaits nav zināms.",
       "title": "Projekti platformā",
       "counts": "{running} notiek · {completed} pabeigti",
       "untitled": "Projekts bez nosaukuma",

@@ -19991,6 +19991,7 @@
       "structureAsSubcontractor": "Subrangovas: {names} → užsakovas {client}."
     },
     "projects": {
+      "limited": "Pasiekta šios peržiūros projektų riba. Bendras projektų skaičius nežinomas.",
       "title": "Projektai platformoje",
       "counts": "{running, plural, one {# vykdomas} few {# vykdomi} other {# vykdomų}} · {completed, plural, one {# užbaigtas} few {# užbaigti} other {# užbaigtų}}",
       "untitled": "Projektas be pavadinimo",

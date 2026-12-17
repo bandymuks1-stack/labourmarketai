@@ -19991,6 +19991,7 @@
       "structureAsSubcontractor": "Underleverantör: {names} → beställare {client}."
     },
     "projects": {
+      "limited": "Vyn har nått sin projektgräns. Det totala antalet projekt är okänt.",
       "title": "Projekt på plattformen",
       "counts": "{running} pågående · {completed} avslutade",
       "untitled": "Projekt utan namn",

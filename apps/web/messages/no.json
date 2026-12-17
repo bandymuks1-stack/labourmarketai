@@ -7563,6 +7563,7 @@
     },
     "truncated": "Det finnes flere poster enn én visning leser. De {count} leste vises; summer dekker bare dem.",
     "projects": {
+      "limited": "Denne visningen har nådd grensen for antall prosjekter. Det totale antallet prosjekter er ukjent.",
       "title": "Prosjekter på plattformen",
       "counts": "{running} pågående · {completed} fullført",
       "untitled": "Prosjekt uten navn",

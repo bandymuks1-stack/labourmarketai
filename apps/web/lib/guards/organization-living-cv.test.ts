@@ -508,6 +508,26 @@ describe("organization Living CV — rendered", () => {
     expect(html).not.toContain("/dashboard/projects/untitled");
   });
 
+  it("keeps the archive and visible cards when the complete project and journal totals are unknown", () => {
+    const input = {
+      ...FULL, journal: null,
+      projects: {
+        running: 20_000, completed: 0, truncated: true,
+        items: [{ id: "known", title: "Visible project", city: null, completed: false }],
+      },
+    };
+    const overview = render("en", "overview", input);
+    expect(overview).toContain("The total number of projects is unknown.");
+    expect(overview).not.toContain('data-figure="projects"');
+    const projects = render("en", "projects", input);
+    expect(projects).toContain("Visible project");
+    expect(projects).toContain("The total number of projects is unknown.");
+    expect(projects).toContain('href="/en/dashboard/projects?archived=1&amp;org=org-1"');
+    const experience = render("en", "experience", input);
+    expect(experience).toContain("The journal work recorded under this organization could not be read just now.");
+    expect(experience).not.toContain(translator("en")("businessProfile.team.living.confirmedLabel"));
+  });
+
   it("opens each visible project in the source organization's workspace", () => {
     const projects = render("lt", "projects");
     for (const id of ["p1", "p2"]) {

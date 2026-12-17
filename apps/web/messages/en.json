@@ -19991,6 +19991,7 @@
       "structureAsSubcontractor": "Subcontractor: {names} → client {client}."
     },
     "projects": {
+      "limited": "This view reached its project limit. The total number of projects is unknown.",
       "title": "Projects on the platform",
       "counts": "{running} running · {completed} completed",
       "untitled": "Untitled project",

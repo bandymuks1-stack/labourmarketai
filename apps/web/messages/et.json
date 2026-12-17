@@ -7563,6 +7563,7 @@
     },
     "truncated": "Kirjeid on rohkem, kui üks vaade loeb. Näidatakse loetud {count}; summad hõlmavad ainult neid.",
     "projects": {
+      "limited": "Selles vaates on projektide arvu piirang täis. Projektide koguarv pole teada.",
       "title": "Projektid platvormil",
       "counts": "{running} käimas · {completed} lõpetatud",
       "untitled": "Nimeta projekt",

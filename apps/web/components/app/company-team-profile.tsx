@@ -512,6 +512,12 @@ function OrganizationLivingCv({
         <CompactIdentity name={hero.name} t={t} />
       )}
 
+      {projects?.truncated && (tab === "overview" || tab === "projects") ? (
+        <p className="text-meta text-text-muted">{t("companyWorkHistory.projects.limited")}</p>
+      ) : null}
+      {living.journalUnavailable && (tab === "overview" || tab === "experience") ? (
+        <p className="text-meta text-text-muted">{t("companyWorkHistory.journal.unavailable")}</p>
+      ) : null}
       <LivingTabs tab={tab} tabHref={tabHref} available={available} t={t} />
 
       {tab === "projects" ? (

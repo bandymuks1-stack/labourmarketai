@@ -19991,6 +19991,7 @@
       "structureAsSubcontractor": "Onderaannemer: {names} → opdrachtgever {client}."
     },
     "projects": {
+      "limited": "De projectlimiet voor deze weergave is bereikt. Het totale aantal projecten is onbekend.",
       "title": "Projecten op het platform",
       "counts": "{running} lopend · {completed} afgerond",
       "untitled": "Project zonder titel",

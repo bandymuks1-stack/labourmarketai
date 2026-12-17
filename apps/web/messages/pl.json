@@ -19991,6 +19991,7 @@
       "structureAsSubcontractor": "Podwykonawca: {names} → zleceniodawca {client}."
     },
     "projects": {
+      "limited": "Osiągnięto limit projektów w tym widoku. Łączna liczba projektów jest nieznana.",
       "title": "Projekty na platformie",
       "counts": "{running} w toku · {completed, plural, one {# zakończony} few {# zakończone} many {# zakończonych} other {# zakończonego}}",
       "untitled": "Projekt bez nazwy",
