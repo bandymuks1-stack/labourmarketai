@@ -65,6 +65,7 @@ export interface PlayerCardLabels {
   /** Organizations of the CURRENT engagements only. */
   currentWork: string[];
   currentWorkLabel: string;
+  portraitActions: { upload: string; change: string };
   /** The journal's own all-time figures; empty when not read by this mount. */
   identityFacts: IdentityFact[];
   /** The card's mode rail — the same person, seen as work / skills / … */
@@ -784,6 +785,7 @@ export function WorkerPlayerCard({
             name={name}
             avatarUrl={identity.avatarUrl}
             initials={identity.initials}
+            editPortraitLabel={sample ? undefined : identity.avatarUrl ? labels.portraitActions.change : labels.portraitActions.upload}
             avatarTestids={{ photo: "player-card-avatar-photo", monogram: "player-card-avatar-monogram" }}
             // No coloured edge for a class that could not be derived (SEP-7).
             edge={provenanceUnknown ? undefined : <ProvenanceEdge provenanceClass={card.provenance.class} />}

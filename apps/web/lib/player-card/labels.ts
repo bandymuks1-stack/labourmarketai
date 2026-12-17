@@ -47,6 +47,7 @@ export async function buildPlayerCardLabels(
 ): Promise<PlayerCardLabels> {
   const locale = await getLocale();
   const t = await getTranslations("playerCard");
+  const tAvatar = await getTranslations("profileAvatar");
   const tAttention = await getTranslations("instructions.attention");
   const tProf = await getTranslations("professions");
   const tSkill = await getTranslations("skillNames");
@@ -150,6 +151,7 @@ export async function buildPlayerCardLabels(
     professionNames,
     currentWork,
     currentWorkLabel: t("identity.currentWork"),
+    portraitActions: { upload: tAvatar("upload"), change: tAvatar("change") },
     identityFacts,
     modes: {
       label: t("identity.modes.label"),
