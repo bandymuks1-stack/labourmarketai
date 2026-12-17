@@ -2,6 +2,7 @@ import { statedIsoText, type PeriodEdge } from "@/lib/cv/period-dates";
 import { describe, expect, it } from "vitest";
 
 import { buildEuFormatCv, resolveEuFormatDocument } from "./eu-format";
+import type { ExperienceStop } from "./experience-stops";
 import type { VerifiedCvData } from "./verified-cv";
 
 /**
@@ -66,6 +67,12 @@ const R = {
   date: (iso: string | null) => iso,
   statedDate: (iso: string | null, edge: PeriodEdge) => statedIsoText(iso, edge),
   present: "present",
+  earlierEntity: (s: ExperienceStop) => ({
+    heading: s.name ?? "",
+    subheading: s.administeredByName,
+    period: [s.from, s.to].filter(Boolean).join(" – ") || null,
+    note: s.hours === null ? null : `${s.hours} h`,
+  }),
 };
 
 describe("nothing is invented to fill a Europass slot", () => {
@@ -127,7 +134,7 @@ describe("evidence strength survives the translation", () => {
 });
 
 describe("periods state only what was recorded", () => {
-  const entry = (startedAt: string | null, endedAt: string | null, orgName: string | null = "UAB Statyba") =>
+  const entry = (startedAt: string | null, endedAt: string | null, orgName: string | null = "UAB Statyba", current = false) =>
     resolveEuFormatDocument(
       buildEuFormatCv({
         ...EMPTY,
@@ -140,6 +147,7 @@ describe("periods state only what was recorded", () => {
             title: "Mūrininkas",
             startedAt,
             endedAt,
+            current,
             id: null,
             description: null,
             operationsRole: null,
@@ -157,8 +165,13 @@ describe("periods state only what was recorded", () => {
     );
   });
 
+  it("prints only the known start of an ended engagement without an end date", () => {
+    expect(entry("2020-01-01", null).period).toBe("2020-01-01");
+    expect(entry("2020-01-01", null, null).period).toBe("2020");
+  });
+
   it("an open period says present — it is genuinely ongoing", () => {
-    expect(entry("2019-01-01", null).period).toBe("2019-01-01 – present");
+    expect(entry("2019-01-01", null, "UAB Statyba", true).period).toBe("2019-01-01 – present");
   });
 
   it("no dates at all means no period, never today", () => {
@@ -167,7 +180,7 @@ describe("periods state only what was recorded", () => {
 
   it("a job with no organization shows only what the person stated", () => {
     expect(entry("2018-01-01", "2019-12-31", null).period).toBe("2018 – 2019");
-    expect(entry("2021-03-01", null, null).period).toBe("2021-03 – present");
+    expect(entry("2021-03-01", null, null, true).period).toBe("2021-03 – present");
   });
 });
 
@@ -185,6 +198,7 @@ describe("the document is a view, not a second person", () => {
             title: "Praktikantas",
             startedAt: "2026-02-01",
             endedAt: "2026-05-31",
+            current: false,
             id: null,
             description: null,
             operationsRole: null,
@@ -214,6 +228,7 @@ describe("the document is a view, not a second person", () => {
             title: null,
             startedAt: null,
             endedAt: null,
+            current: false,
             id: null,
             description: null,
             operationsRole: null,
@@ -340,6 +355,19 @@ describe("positions the engagement list cannot carry reach the EU CV (decision 0
       ["UAB Nonstop Group", "manager"],
       ["Vivat Rex", "owner"],
     ]);
+  });
+
+  it("preserves ordinary work under an earlier legal entity without guessing a role", () => {
+    const source = { ...earlier, roles: [], from: "2019-02-01", to: "2020-06-30", totalHours: 24 };
+    const eu = buildEuFormatCv({ ...EMPTY, professionalExperience: pe([source]) });
+    const doc = resolveEuFormatDocument(eu, R);
+    expect(doc.present.workExperience).toBe(true);
+    expect(doc.workExperience).toEqual([{
+      heading: "Vivat Rex",
+      subheading: "Labour market ai Sp. z o.o",
+      period: "2019-02-01 – 2020-06-30",
+      note: "24 h",
+    }]);
   });
 
   it("an UNKNOWN end never prints 'present'; a current role does", () => {

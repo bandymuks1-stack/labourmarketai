@@ -539,9 +539,9 @@ export default async function VerifiedCvPage({
       const range =
         start && end
           ? `${start} – ${end}`
-          : start
+          : start && e.current
             ? `${start} – ${t("present")}`
-            : (end ?? "");
+            : (start ?? end ?? "");
       return (
         <li
           key={`${e.relationship}-${i}`}
@@ -952,14 +952,14 @@ export default async function VerifiedCvPage({
         });
         const rec = e.recorded && e.recorded.entries > 0 ? e.recorded : null;
         const key = `own:${e.id ?? i}`;
-        const years = [yearOf(e.startedAt), e.endedAt ? yearOf(e.endedAt) : tJourney("now")].filter(Boolean).join("–");
+        const years = [yearOf(e.startedAt), e.current ? tJourney("now") : yearOf(e.endedAt)].filter(Boolean).join("–");
         journeyMeta[key] = [years, rec ? premiumHours(rec.hours) : null].filter(Boolean).join(" · ");
         return {
           key,
           ...heading,
           from: e.startedAt,
           to: e.endedAt,
-          current: !e.endedAt,
+          current: e.current,
           source: "own" as const,
           level: (rec && rec.confirmedHours > 0 ? "confirmed" : rec ? "recorded" : "declared") as JourneyLevel,
           contextId: e.id,
@@ -1104,6 +1104,10 @@ export default async function VerifiedCvPage({
               date: (iso) => formatUtcDate(iso, locale),
               statedDate: (iso, edge) => statedDateLabel(iso, edge, locale),
               present: t("present"),
+              earlierEntity: (s) => {
+                const line = stopEntry(s);
+                return { heading: line.title, subheading: line.subtitle, period: s.from || s.to ? line.period : null, note: line.detail };
+              },
               // Organization-provided history: the SAME composition the
               // on-screen CV uses, so the two documents never disagree.
               organizationHistory: (e) => {

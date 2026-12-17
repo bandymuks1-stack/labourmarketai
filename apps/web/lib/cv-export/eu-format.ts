@@ -43,7 +43,7 @@ import type { PeriodEdge } from "@/lib/cv/period-dates";
 import type { CvSkillTier } from "./skill-tiers";
 import type { CvOrganizationHistoryEntry } from "./organization-history";
 import type { VerifiedCvData } from "./verified-cv";
-import { experienceStopsOf } from "@/lib/cv-export/experience-stops";
+import { experienceStopsOf, type ExperienceStop } from "@/lib/cv-export/experience-stops";
 
 /** The five top-level blocks, in the order a European reader expects them. */
 export type EuSectionId =
@@ -71,10 +71,8 @@ export interface EuDatedEntry {
   readonly relationship: string;
   readonly startedAt: string | null;
   readonly endedAt: string | null;
-  /** Explicitly ongoing. When absent, an entry without an end is ongoing (an
-   *  engagement row); a stop whose end is merely UNKNOWN sets false, so the
-   *  renderer never prints "present" for it. */
-  readonly ongoing?: boolean;
+  /** True only when the underlying relationship is explicitly current. */
+  readonly ongoing: boolean;
 }
 
 export interface EuEducationEntry {
@@ -115,6 +113,7 @@ export interface EuFormatCv {
   /** Profession slugs — the caller localizes them. */
   readonly professions: readonly string[];
   readonly workExperience: readonly EuDatedEntry[];
+  readonly earlierEntitiesWithoutRole: readonly ExperienceStop[];
   /** Organization-provided history (imported evidence) with its context -
    *  printed under Work experience as its own labelled group, never merged
    *  into the person's own entries. */
@@ -151,6 +150,7 @@ export interface EuFormatResolvers {
   readonly statedDate: (iso: string | null, edge: PeriodEdge) => string | null;
   /** "2019 – 2022", "2019 – present", "2019" — never an invented endpoint. */
   readonly present: string;
+  readonly earlierEntity: (stop: ExperienceStop) => EuDisplayEntry;
   /** One organization-provided history entry -> its printed lines. Absent in
    *  callers that do not render that group (it is then omitted, not blank). */
   readonly organizationHistory?: (e: CvOrganizationHistoryEntry) => EuDisplayEntry;
@@ -206,10 +206,12 @@ export function resolveEuFormatDocument(
       e.organization ? r.date(e.startedAt) : r.statedDate(e.startedAt, "start"),
       e.organization ? r.date(e.endedAt) : r.statedDate(e.endedAt, "end"),
       r.present,
-      e.ongoing ?? e.endedAt === null,
+      e.ongoing,
     ),
     note: e.title ? r.relationship(e.relationship) : null,
   }));
+
+  workExperience.push(...cv.earlierEntitiesWithoutRole.map(r.earlierEntity));
 
   const education = cv.education.map((e) => ({
     heading: e.programOrField ?? r.educationType(e.educationTypeSlug),
@@ -277,6 +279,9 @@ const trimOrNull = (v: string | null | undefined): string | null => {
 
 /** Build the EU-format view. Pure projection of the Living CV — no new facts. */
 export function buildEuFormatCv(cv: VerifiedCvData): EuFormatCv {
+  const stops = experienceStopsOf(cv.professionalExperience);
+  // A person's work for an earlier legal entity can have recorded hours but no role.
+  const earlierEntitiesWithoutRole = stops.filter((s) => s.kind === "earlier_legal_entity" && s.roles.length === 0);
   const workExperience: EuDatedEntry[] = [
     ...cv.workHistory.map((e) => ({
       title: trimOrNull(e.title),
@@ -284,6 +289,7 @@ export function buildEuFormatCv(cv: VerifiedCvData): EuFormatCv {
       relationship: e.relationship,
       startedAt: e.startedAt,
       endedAt: e.endedAt,
+      ongoing: e.current,
     })),
     // Positions the engagement list cannot carry (decision 0025, 2026-10-20):
     // an earlier legal entity's stated leadership, a governing membership —
@@ -291,7 +297,7 @@ export function buildEuFormatCv(cv: VerifiedCvData): EuFormatCv {
     // stay unknown (no "present" for a merely unknown end).
     // Each line carries ITS OWN role's dates and state; an earlier entity's
     // derived role is dated by the stated period (the stop's span).
-    ...experienceStopsOf(cv.professionalExperience).flatMap((s) => {
+    ...stops.flatMap((s) => {
       const seen = new Set<string>();
       return s.roles.flatMap((r) => {
         const startedAt = r.derived ? s.from : r.startedAt;
@@ -373,6 +379,7 @@ export function buildEuFormatCv(cv: VerifiedCvData): EuFormatCv {
       .map((p) => p.slug)
       .filter((slug): slug is string => !!slug),
     workExperience,
+    earlierEntitiesWithoutRole,
     organizationHistory: cv.organizationHistory ?? [],
     education,
     languages,
@@ -385,7 +392,7 @@ export function buildEuFormatCv(cv: VerifiedCvData): EuFormatCv {
       // The person's own name is enough to warrant the block; when even that
       // is missing the renderer shows its honest "name not provided" state.
       personal: true,
-      workExperience: workExperience.length > 0 || (cv.organizationHistory ?? []).length > 0,
+      workExperience: workExperience.length > 0 || earlierEntitiesWithoutRole.length > 0 || (cv.organizationHistory ?? []).length > 0,
       educationAndTraining: education.length > 0,
       personalSkills,
       additionalInformation:

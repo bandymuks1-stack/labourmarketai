@@ -209,15 +209,16 @@ export function deriveWorkHistoryTimeline(
   }
 
   const startMs = placeable.map((e) => new Date(e.startedAt as string).getTime());
-  const endMs = placeable.map((e) => {
-    if (e.current || e.endedAt === null) return now.getTime();
-    const t = new Date(e.endedAt).getTime();
-    return Number.isNaN(t) ? now.getTime() : t;
+  const endMs = placeable.map((e, i) => {
+    if (e.current) return now.getTime();
+    const end = e.endedAt ? new Date(e.endedAt).getTime() : NaN;
+    // With no recorded end, place a marker at the only documented date.
+    return Number.isFinite(end) ? end : startMs[i];
   });
 
   const min = Math.min(...startMs);
-  const max = Math.max(...endMs, min + MS_PER_DAY);
-  const span = max - min;
+  const max = Math.max(...startMs, ...endMs);
+  const span = Math.max(max - min, MS_PER_DAY);
   const frac = (t: number): number =>
     Math.max(0, Math.min(1, (t - min) / span));
 

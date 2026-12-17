@@ -467,7 +467,7 @@ function seasonsOf(cv: AthleteCvInput, names: AthleteNames): AthleteSeason[] {
     const line = e.id
       ? (pe?.lines ?? []).find((l) => l.engagementContextId === e.id && l.projectId !== null)
       : undefined;
-    const current = !!e.startedAt && !e.endedAt;
+    const current = e.current && !!e.startedAt;
     return {
       ...BLANK,
       key: `own:${e.id ?? i}`,

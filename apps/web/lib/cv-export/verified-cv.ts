@@ -57,6 +57,7 @@ import {
 } from "./cv-sections";
 import {
   historyKindOf,
+  isCurrentEngagement,
   isRecordedEngagement,
   PROFESSIONAL_HISTORY_RELATIONSHIPS,
   type WorkHistoryKind,
@@ -99,6 +100,7 @@ export type VerifiedCvEngagement = {
   title: string | null;
   startedAt: string | null;
   endedAt: string | null;
+  current: boolean;
   /** engagement_contexts.id — the key the journal's per-context figures
    *  (`WorkIntelligence.contexts`) are joined on. */
   id: string | null;
@@ -468,7 +470,7 @@ export async function buildVerifiedCv(
       supabase
         .from("engagement_contexts")
         .select(
-          "id, relationship_slug, title, description, operations_role, project_id, is_primary, started_at, ended_at, organization_id, organizations(display_name, legal_name, organization_type)",
+          "id, relationship_slug, title, description, operations_role, project_id, is_primary, status, started_at, ended_at, organization_id, organizations(display_name, legal_name, organization_type)",
         )
         .eq("profile_id", user.id)
         .in("relationship_slug", PROFESSIONAL_HISTORY_RELATIONSHIPS)
@@ -647,6 +649,7 @@ export async function buildVerifiedCv(
       title: (e.title as string | null) ?? null,
       startedAt: e.started_at,
       endedAt: e.ended_at,
+      current: isCurrentEngagement(e.status, e.ended_at),
       id,
       description: row.description?.trim() || null,
       operationsRole: row.operations_role?.trim() || null,
