@@ -219,7 +219,7 @@ export async function ProfileHubOverview({
    * even be started. `tReview` is the absorbed SkillsReviewBanner's own copy,
    * reused verbatim — the message and destination the worker already knows.
    */
-  const [t, tStep, tState, tLive, tAction, tReview, tSkill, tVisuals, tConsent, tProf, tIdentity, locale] =
+  const [t, tStep, tState, tLive, tAction, tReview, tSkill, tVisuals, tConsent, tProf, tIdentity, tAvatar, locale] =
     await Promise.all([
       getTranslations("profileHub"),
       getTranslations("setupJourney"),
@@ -237,6 +237,7 @@ export async function ProfileHubOverview({
       // The identity stage: every profession's name + the fact strip's words.
       getTranslations("professions"),
       getTranslations("playerCard.identity"),
+      getTranslations("profileAvatar"),
       getLocale(),
     ]);
 
@@ -469,6 +470,7 @@ export async function ProfileHubOverview({
         name={personName}
         avatarUrl={avatarUrl}
         initials={playerInitials(personName)}
+        editPortraitLabel={avatarUrl ? tAvatar("change") : tAvatar("upload")}
         heading={
           <h2 className="break-words font-display text-2xl font-bold leading-tight tracking-tightest text-text-primary [overflow-wrap:anywhere] sm:text-4xl">
             {personName}
