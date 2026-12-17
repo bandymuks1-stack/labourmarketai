@@ -65,13 +65,14 @@ const FIELD =
   "min-h-11 w-full min-w-0 rounded-md border border-border-default bg-surface-1 px-2 py-1.5 text-sm text-text-primary outline-none focus:border-brand-blue";
 const LBL = "flex flex-col gap-1 text-xs";
 
-function ProfessionSelect({ name, id, categories }: {
+function ProfessionSelect({ name, id, categories, defaultValue }: {
   name: string;
   id?: string;
+  defaultValue?: string;
   categories: readonly WorkCategoryOptionGroup[];
 }) {
   return (
-    <select name={name} id={id} required defaultValue="" className={FIELD}>
+    <select name={name} id={id} required defaultValue={defaultValue ?? ""} className={FIELD}>
       <option value="" disabled>—</option>
       {categories.map((c) => (
         <optgroup key={c.key} label={c.sector}>
@@ -112,21 +113,31 @@ function localizedReason(detail: string, reasons: MatchPreviewLabels["reasons"])
 }
 
 // Display the submitted inputs in the page language. The server supplies every verdict.
-function comparisonFacts(form: HTMLFormElement, labels: MatchPreviewLabels) {
-  function shown(name: string) {
-    const field = form.elements.namedItem(name);
-    if (field instanceof HTMLSelectElement) return field.selectedOptions[0]?.label || "—";
-    return field instanceof HTMLInputElement && field.value.trim() ? field.value.trim() : "—";
-  }
+function comparisonFacts(
+  answers: NonNullable<MatchPreviewState["answers"]>,
+  labels: MatchPreviewLabels,
+  categories: readonly WorkCategoryOptionGroup[],
+) {
+  const options = categories.flatMap((group) => group.options);
+  const profession = (slug: string) => options.find((option) => option.slug === slug)?.label ?? "—";
+  const selectedLabel = (value: string, first: string, firstLabel: string, second: string, secondLabel: string) =>
+    value === first ? firstLabel : value === second ? secondLabel : "—";
+  const yesNo = (value: string) => selectedLabel(value, "yes", labels.yes, "no", labels.no);
   const facts: Record<string, { worker: string; need: string }> = {
-    profession: { worker: shown("w_profession"), need: shown("n_profession") },
-    accommodation: { worker: shown("w_accommodation"), need: shown("n_accommodation") },
-    transport: { worker: shown("w_transport"), need: `${labels.nTransport}: ${shown("n_transport_provided")}` },
-    language: {
-      worker: shown("w_languages"),
-      need: `${shown("n_languages")} · ${labels.nAcceptsNonEnglish}: ${shown("n_accepts_non_english")}`,
+    profession: { worker: profession(answers.w_profession), need: profession(answers.n_profession) },
+    accommodation: {
+      worker: selectedLabel(answers.w_accommodation, "needs_accommodation", labels.wAccNeeds, "has_own_accommodation", labels.wAccOwn),
+      need: selectedLabel(answers.n_accommodation, "provided_free", labels.nAccProvided, "not_provided", labels.nAccNone),
     },
-    start_date: { worker: shown("w_available_from"), need: shown("n_start_date") },
+    transport: {
+      worker: selectedLabel(answers.w_transport, "needs_pickup", labels.wTrPickup, "has_transport", labels.wTrHas),
+      need: `${labels.nTransport}: ${yesNo(answers.n_transport_provided)}`,
+    },
+    language: {
+      worker: answers.w_languages || "—",
+      need: `${answers.n_languages || "—"} · ${labels.nAcceptsNonEnglish}: ${yesNo(answers.n_accepts_non_english)}`,
+    },
+    start_date: { worker: answers.w_available_from || "—", need: answers.n_start_date || "—" },
   };
   return facts;
 }
@@ -146,10 +157,12 @@ export function MatchPreviewForm({
   // An edit invalidates even a preview that is still in flight.
   const [submission, setSubmission] = useState<{
     previous: MatchPreviewState | null;
-    facts: ReturnType<typeof comparisonFacts>;
   } | "edited" | null>(null);
   const showResult = !isPending && submission !== "edited" && state !== submission?.previous;
-  const facts = submission && submission !== "edited" ? submission.facts : undefined;
+  const facts = state?.ok && state.answers ? comparisonFacts(state.answers, labels, categories) : undefined;
+  // Only the native response initializes the controls. Hydrated results may
+  // arrive after further edits and must never overwrite those edits.
+  const [initialAnswers] = useState(() => state?.ok ? state.answers : undefined);
 
   const dimLabel: Record<string, string> = {
     profession: labels.dimProfession,
@@ -193,7 +206,7 @@ export function MatchPreviewForm({
         onSubmit={(event) => {
           event.preventDefault();
           const form = event.currentTarget;
-          setSubmission({ previous: state, facts: comparisonFacts(form, labels) });
+          setSubmission({ previous: state });
           const answers = new FormData(form);
           startTransition(() => formAction(answers));
         }}
@@ -203,43 +216,48 @@ export function MatchPreviewForm({
       >
         <fieldset className="flex flex-col gap-3 rounded-xl border border-border-default p-4">
           <legend className="px-1 text-xs font-semibold text-text-secondary">{labels.workerSection}</legend>
-          <label className={LBL}><span className="text-text-secondary">{labels.trade}</span><ProfessionSelect name="w_profession" categories={categories} /></label>
-          <label className={LBL}><span className="text-text-secondary">{labels.wAvailable}</span><input type="date" name="w_available_from" className={FIELD} /></label>
+          <label className={LBL}><span className="text-text-secondary">{labels.trade}</span><ProfessionSelect name="w_profession" defaultValue={initialAnswers?.w_profession} categories={categories} /></label>
+          <label className={LBL}><span className="text-text-secondary">{labels.wAvailable}</span><input type="date" name="w_available_from" defaultValue={initialAnswers?.w_available_from} className={FIELD} /></label>
           <label className={LBL}><span className="text-text-secondary">{labels.wAccommodation}</span>
-            <select name="w_accommodation" defaultValue="needs_accommodation" className={FIELD}>
+            <select name="w_accommodation" defaultValue={initialAnswers?.w_accommodation ?? "needs_accommodation"} className={FIELD}>
+              <option value="" disabled hidden>—</option>
               <option value="needs_accommodation">{labels.wAccNeeds}</option>
               <option value="has_own_accommodation">{labels.wAccOwn}</option>
             </select>
           </label>
           <label className={LBL}><span className="text-text-secondary">{labels.wTransport}</span>
-            <select name="w_transport" defaultValue="has_transport" className={FIELD}>
+            <select name="w_transport" defaultValue={initialAnswers?.w_transport ?? "has_transport"} className={FIELD}>
+              <option value="" disabled hidden>—</option>
               <option value="has_transport">{labels.wTrHas}</option>
               <option value="needs_pickup">{labels.wTrPickup}</option>
             </select>
           </label>
-          <label className={LBL}><span className="text-text-secondary">{labels.wLanguages}</span><input type="text" name="w_languages" placeholder="en, lt" className={FIELD} /></label>
+          <label className={LBL}><span className="text-text-secondary">{labels.wLanguages}</span><input type="text" name="w_languages" defaultValue={initialAnswers?.w_languages} placeholder="en, lt" className={FIELD} /></label>
         </fieldset>
 
         <fieldset className="flex flex-col gap-3 rounded-xl border border-border-default p-4">
           <legend className="px-1 text-xs font-semibold text-text-secondary">{labels.needSection}</legend>
-          <label className={LBL}><span className="text-text-secondary">{labels.trade}</span><ProfessionSelect name="n_profession" id="match-need-profession" categories={categories} /></label>
-          <label className={LBL}><span className="text-text-secondary">{labels.nCountry}</span><input type="text" name="n_country" required maxLength={2} placeholder="NL" className={FIELD} /></label>
-          <label className={LBL}><span className="text-text-secondary">{labels.nStart}</span><input type="date" name="n_start_date" id="match-need-start_date" className={FIELD} /></label>
+          <label className={LBL}><span className="text-text-secondary">{labels.trade}</span><ProfessionSelect name="n_profession" defaultValue={initialAnswers?.n_profession} id="match-need-profession" categories={categories} /></label>
+          <label className={LBL}><span className="text-text-secondary">{labels.nCountry}</span><input type="text" name="n_country" defaultValue={initialAnswers?.n_country} required maxLength={2} placeholder="NL" className={FIELD} /></label>
+          <label className={LBL}><span className="text-text-secondary">{labels.nStart}</span><input type="date" name="n_start_date" defaultValue={initialAnswers?.n_start_date} id="match-need-start_date" className={FIELD} /></label>
           <label className={LBL}><span className="text-text-secondary">{labels.nAccommodation}</span>
-            <select name="n_accommodation" id="match-need-accommodation" defaultValue="not_provided" className={FIELD}>
+            <select name="n_accommodation" id="match-need-accommodation" defaultValue={initialAnswers?.n_accommodation ?? "not_provided"} className={FIELD}>
+              <option value="" disabled hidden>—</option>
               <option value="provided_free">{labels.nAccProvided}</option>
               <option value="not_provided">{labels.nAccNone}</option>
             </select>
           </label>
           <label className={LBL}><span className="text-text-secondary">{labels.nTransport}</span>
-            <select name="n_transport_provided" id="match-need-transport" defaultValue="no" className={FIELD}>
+            <select name="n_transport_provided" id="match-need-transport" defaultValue={initialAnswers?.n_transport_provided ?? "no"} className={FIELD}>
+              <option value="" disabled hidden>—</option>
               <option value="yes">{labels.yes}</option>
               <option value="no">{labels.no}</option>
             </select>
           </label>
-          <label className={LBL}><span className="text-text-secondary">{labels.nLanguages}</span><input type="text" name="n_languages" id="match-need-language" placeholder="en, nl" className={FIELD} /></label>
+          <label className={LBL}><span className="text-text-secondary">{labels.nLanguages}</span><input type="text" name="n_languages" defaultValue={initialAnswers?.n_languages} id="match-need-language" placeholder="en, nl" className={FIELD} /></label>
           <label className={LBL}><span className="text-text-secondary">{labels.nAcceptsNonEnglish}</span>
-            <select name="n_accepts_non_english" defaultValue="yes" className={FIELD}>
+            <select name="n_accepts_non_english" defaultValue={initialAnswers?.n_accepts_non_english ?? "yes"} className={FIELD}>
+              <option value="" disabled hidden>—</option>
               <option value="yes">{labels.yes}</option>
               <option value="no">{labels.no}</option>
             </select>

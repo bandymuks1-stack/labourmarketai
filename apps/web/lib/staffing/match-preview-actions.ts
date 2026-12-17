@@ -14,6 +14,8 @@
  * to any table, NEVER contacts anyone. The output is explicitly a preview, not a
  * booking request.
  */
+import { z } from "zod";
+import { isWorkTypeSlug } from "../taxonomy/work-categories";
 import { getLocale } from "next-intl/server";
 import { runAiAgent } from "../ai/run-agent-server";
 import { aiTaskServableNow } from "../ai/egress-precheck-server";
@@ -33,7 +35,43 @@ export interface MatchPreviewDimension {
   readonly detail: string;
 }
 
+// The intake models accept a wider vocabulary than the public form. Project
+// only representable submitted fields after BOTH original schemas succeed.
+function formAnswers(data: FormData) {
+  function text(name: string) {
+    const value = data.get(name);
+    return typeof value === "string" ? value : "";
+  }
+  function choice(name: string, allowed: readonly string[]) {
+    const value = text(name);
+    return allowed.includes(value) ? value : "";
+  }
+  function profession(name: string) {
+    const value = text(name).trim();
+    return isWorkTypeSlug(value) ? value : "";
+  }
+  function date(name: string) {
+    const parsed = z.iso.date().safeParse(text(name).trim());
+    return parsed.success ? parsed.data : "";
+  }
+  return {
+    w_profession: profession("w_profession"),
+    w_available_from: date("w_available_from"),
+    w_accommodation: choice("w_accommodation", ["needs_accommodation", "has_own_accommodation"]),
+    w_transport: choice("w_transport", ["has_transport", "needs_pickup"]),
+    w_languages: text("w_languages"),
+    n_profession: profession("n_profession"),
+    n_country: text("n_country").trim(),
+    n_start_date: date("n_start_date"),
+    n_accommodation: choice("n_accommodation", ["provided_free", "not_provided"]),
+    n_transport_provided: choice("n_transport_provided", ["yes", "no"]),
+    n_languages: text("n_languages"),
+    n_accepts_non_english: choice("n_accepts_non_english", ["yes", "no"]),
+  };
+}
+
 export interface MatchPreviewState {
+  readonly answers?: ReturnType<typeof formAnswers>;
   readonly ok: boolean;
   readonly code?: "invalid";
   readonly score?: MatchScore;
@@ -128,6 +166,7 @@ export async function previewMatchAction(
 
   return {
     ok: true,
+    answers: formAnswers(formData),
     score: preview.score,
     dimensions: preview.fit.dimensions.map((d) => ({
       dimension: d.dimension,
