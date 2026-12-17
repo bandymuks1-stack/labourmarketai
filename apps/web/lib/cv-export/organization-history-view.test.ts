@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from "react";
+import { createElement, type ReactNode, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
@@ -26,9 +26,8 @@ function render(
     entries, headingClassName: "", bodyClassName: "",
     periodLabelOf,
   });
-  return renderToStaticMarkup(createElement(NextIntlClientProvider, {
-    locale: "lt", messages, timeZone: "UTC", children: view,
-  }));
+  const intl = { locale: "lt", messages, timeZone: "UTC" } as ComponentProps<typeof NextIntlClientProvider>;
+  return renderToStaticMarkup(createElement(NextIntlClientProvider, intl, view));
 }
 
 describe("organization history on the Living CV", () => {
