@@ -118,17 +118,30 @@ export async function getAssetsOverview(): Promise<AssetsOverview> {
       activeAssignment: activeByAsset.get(r.id) ?? null,
     }));
 
-  // Orgs the caller manages (for the create form).
-  const orgRes = await asAny(supabase)
-    .from("engagement_contexts")
-    .select("organization_id, organizations(display_name, legal_name)")
-    .eq("profile_id", user.id)
-    .eq("status", "active")
-    .in("relationship_slug", ["manager", "owner", "external_manager"]);
+  // Orgs the caller manages (for the create form) — BOTH arms of the SQL gate
+  // `manages_organization`. Only the engagement arm used to be read, so a
+  // manager who joined by invitation was told they have no organization.
+  const [orgRes, memberRes] = await Promise.all([
+    asAny(supabase)
+      .from("engagement_contexts")
+      .select("organization_id, organizations(display_name, legal_name, archived_at)")
+      .eq("profile_id", user.id)
+      .eq("status", "active")
+      .in("relationship_slug", ["manager", "owner", "external_manager"]),
+    asAny(supabase)
+      .from("company_memberships")
+      .select("organization_id, organizations(display_name, legal_name, archived_at)")
+      .eq("profile_id", user.id)
+      .eq("status", "active")
+      .in("role", ["owner", "admin", "manager", "external_manager"]),
+  ]);
   const orgs: OrgOption[] = [];
   const seenOrg = new Set<string>();
-  if (!orgRes.error) {
-    for (const r of (orgRes.data ?? []) as { organization_id: string; organizations?: { display_name: string | null; legal_name: string | null } | null }[]) {
+  for (const res of [orgRes, memberRes]) {
+    if (res.error) continue;
+    for (const r of (res.data ?? []) as { organization_id: string; organizations?: { display_name: string | null; legal_name: string | null; archived_at?: string | null } | null }[]) {
+      // An archived organization is history, not an operating workspace.
+      if (r.organizations?.archived_at) continue;
       if (r.organization_id && !seenOrg.has(r.organization_id)) {
         seenOrg.add(r.organization_id);
         // Never the raw id as a label (production 2026-09-21: a nameless

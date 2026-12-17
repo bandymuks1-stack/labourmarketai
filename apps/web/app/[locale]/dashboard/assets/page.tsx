@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { type Role } from "@/lib/auth/actions";
 import { getAssetsOverview, getMyAssignedAssets } from "@/lib/assets/assets";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { activeOrganizationAuthority } from "@/lib/company/organization-authority";
 import { AssetsRegistry, MyAssignedAssetsPanel } from "@/components/app/assets-panel";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -43,12 +44,18 @@ export default async function AssetsPage({
   // re-reading it here was one more serial round trip per page view.
   const { profile } = await getSessionProfile();
   const role = (profile?.active_role as Role) ?? "worker";
-  const isManager = MANAGER_ROLES.has(role);
+  // The manager side follows the ACTIVE workspace, not the stored role alone:
+  // a manager who joined by invitation holds no `company` role and used to get
+  // the worker view of their own company here. `canOperate` is the operating
+  // set the database admits (`manages_organization`), so a plain member stays
+  // on the worker view.
+  const workspace = await getWorkspaceContext();
+  const isManager =
+    MANAGER_ROLES.has(role) || activeOrganizationAuthority(workspace).authority.canOperate;
 
-  const [overview, mine, workspace] = await Promise.all([
+  const [overview, mine] = await Promise.all([
     isManager ? getAssetsOverview() : Promise.resolve(null),
     getMyAssignedAssets(),
-    isManager ? getWorkspaceContext() : Promise.resolve(null),
   ]);
 
   return (
@@ -59,7 +66,7 @@ export default async function AssetsPage({
       </header>
 
       <MyAssignedAssetsPanel data={mine} />
-      {isManager && overview ? <AssetsRegistry data={overview} activeOrganizationId={workspace?.activeWorkspaceId ?? null} /> : null}
+      {isManager && overview ? <AssetsRegistry data={overview} activeOrganizationId={workspace.activeWorkspaceId} /> : null}
     </div>
   );
 }

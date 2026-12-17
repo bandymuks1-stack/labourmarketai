@@ -3,6 +3,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 
 import { getSessionProfile } from "@/lib/auth/session-profile";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { activeOrganizationAuthority } from "@/lib/company/organization-authority";
 import { createClient } from "@/lib/supabase/server";
 import { resolveViewerTexts } from "@/lib/communication/translation-read";
 import { readCommunicationLocale, viewerLocaleFor } from "@/lib/i18n/communication-locale";
@@ -89,7 +91,17 @@ export default async function InstructionsPage({
   // re-reading it here was one more serial round trip per page view.
   const { profile } = await getSessionProfile();
   const role = (profile?.active_role as Role) ?? "worker";
-  const isManager = MANAGER_ROLES.has(role);
+  // The manager side follows the ACTIVE workspace, not the stored role alone:
+  // a manager who joined by invitation holds no `company` role and used to get
+  // the worker view of their own company here. `canOperate` is the operating
+  // set the database admits (`manages_organization`), so a plain member stays
+  // on the worker view.
+  const { organizationId, authority } = activeOrganizationAuthority(await getWorkspaceContext());
+  const isManager = MANAGER_ROLES.has(role) || authority.canOperate;
+  // A team-level instruction is owner/admin only in SQL (`owns_company`); a
+  // manager instructs people on the projects they manage. Offering the roster
+  // to a manager would offer a send the database always refuses.
+  const teamLevel = organizationId === null || !authority.canOperate || authority.canGovern;
 
   const Header = focused ? (
     <PageTitle>{attention ? t("attention.title") : t("workerTitle")}</PageTitle>
@@ -110,7 +122,7 @@ export default async function InstructionsPage({
 
   if (isManager && !focused) {
     const [roster, projects] = await Promise.all([
-      listManagedWorkers(),
+      teamLevel ? listManagedWorkers() : Promise.resolve([]),
       listManagedProjects(),
     ]);
     // A direct hire is on a project, not on the roster: reachable there only.
