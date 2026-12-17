@@ -497,7 +497,55 @@ describe("dedup and honesty rules", () => {
     });
     expect(wi.journalAllTime[0]).toMatchObject({ entries: 3, hours: 9, firstWorkedDay: "2026-03-26" });
     expect(wi.contexts[0]).toMatchObject({ entries: 3, hours: 9, firstWorkedDay: "2026-03-26", lastWorkedDay: "2026-03-26" });
-    expect(deriveProfessionalExperience({ wi, relationships: [relA] })).toMatchObject({ from: "2026-03-26", to: "2026-05-01" });
+    expect(wi.journalAllTime[0]?.lastWorkedDay).toBe("2026-03-26");
+    expect(deriveProfessionalExperience({ wi, relationships: [relA] })).toMatchObject({
+      from: "2026-03-26", to: "2026-03-26", hours: { total: 9 },
+    });
+  });
+
+  const enteredLater: WorkIntelligenceEntry = {
+    ...entry("later", "ctx-a", "2026-05-01", 4),
+    metrics: [m("quantity", 4, null, "hours", "2026-05-01T10:00:00Z")],
+  };
+
+  it("keeps all hours and records without using their creation timestamp as a work date", () => {
+    const wi = model({ entries: [enteredLater] });
+    expect(wi.journalAllTime[0]).toMatchObject({
+      firstWorkedDay: null, lastWorkedDay: null, hours: 4, entries: 1,
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    expect(exp.lines.find(l => l.source === "journal")).toMatchObject({
+      from: null, to: null, hours: 4, records: 1,
+    });
+    expect(exp.hours).toMatchObject({ total: 4 });
+  });
+
+  it("keeps a real untimed day alongside an inferred timed entry in either order", () => {
+    const real = entry("real", "ctx-a", "2026-05-01", 0);
+    for (const entries of [[enteredLater, real], [real, enteredLater]]) {
+      const wi = model({ entries });
+      expect(wi.journalAllTime[0]).toMatchObject({
+        firstWorkedDay: "2026-05-01", lastWorkedDay: "2026-05-01", hours: 4, entries: 2,
+      });
+      const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+      expect(exp.lines.find(l => l.source === "journal")).toMatchObject({
+        from: "2026-05-01", to: "2026-05-01", hours: 4, records: 2,
+      });
+    }
+  });
+
+  it("splits counts and hours as before without leaking an inferred day into either span", () => {
+    const wi = model({
+      entries: [enteredLater, entry("real", "ctx-a", "2026-03-26", 5)],
+      periodRecords: [period("p", "org-a", "2026-05-01", "2026-05-31", 80)],
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    const rows = exp.lines.filter(l => l.source === "journal");
+    expect(rows.find(l => l.counted)).toMatchObject({
+      from: "2026-03-26", to: "2026-03-26", hours: 5, records: 1,
+    });
+    expect(rows.find(l => !l.counted)).toMatchObject({ from: null, to: null, hours: 4, records: 1 });
+    expect(exp.hours).toMatchObject({ total: 85, notCounted: 4 });
   });
 
   it("a project written down without hours inside an organization's period stays one of the projects", () => {

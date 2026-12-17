@@ -12,7 +12,6 @@ import type {
   WorkIntelligenceOrganizationPeriodRecord,
   WorkIntelligenceOrganizationRecord,
 } from "@/lib/journal/work-intelligence";
-import { isValidIsoDate } from "@/lib/journal/work-date";
 import { innerPeriodBound } from "@/lib/organization-evidence/business-history";
 import type { HistoryContext } from "@/lib/organization-evidence/professional-history-context";
 
@@ -612,11 +611,11 @@ export function deriveProfessionalExperience(input: {
       days: JournalAllTimeLine["hoursByDay"],
       counted: boolean,
       entries: number,
-      entryDays: readonly string[],
+      entryDays: JournalAllTimeLine["entryDays"],
     ): ExperienceHourLine => {
       const hours = round2(days.reduce((s, d) => s + d.hours, 0));
       const confirmed = round2(days.reduce((s, d) => s + d.confirmedHours, 0));
-      const span = entryDays.filter(isValidIsoDate);
+      const span = entryDays.filter((d) => d.hasStatedWorkDay);
       const key = `journal:${l.engagementContextId ?? ""}|${l.projectId ?? ""}|${counted ? "c" : "p"}`;
       daysByKey.set(key, days.map((d) => ({ day: d.day, hours: d.hours })));
       return {
@@ -633,8 +632,8 @@ export function deriveProfessionalExperience(input: {
         periodLabel: null,
         // The span of the person's records, timed or not: an entry without a
         // duration adds no hour, but the day it describes is their history.
-        from: span[0] ?? null,
-        to: span[span.length - 1] ?? null,
+        from: span[0]?.day ?? null,
+        to: span[span.length - 1]?.day ?? null,
         hours,
         confirmedHours: confirmed,
         records: entries,
@@ -650,18 +649,18 @@ export function deriveProfessionalExperience(input: {
       };
       const outside = l.hoursByDay.filter((d) => !insideCountedPeriod(org.organizationId, d.day));
       const inside = l.hoursByDay.filter((d) => insideCountedPeriod(org.organizationId, d.day));
-      // ONE ENTRY = ONE SIDE: hours, days and record counts are split by the same
-      // day. An entry without a duration adds no hour, but stays the person's
-      // record on its own side; an entry that names no day is inside no period.
+      // Split hours and records by the same accounting day, including timed
+      // entries whose date was inferred. Only stated days extend the span.
+      // An untimed entry without a day stays outside all organization periods.
       const insideDays = l.entryDays.filter((d) => insideCountedPeriod(org.organizationId, d.day));
       const outsideDays = l.entryDays.filter((d) => !insideCountedPeriod(org.organizationId, d.day));
       const insideEntries = insideDays.reduce((n, d) => n + d.entries, 0);
       const outsideEntries = l.entries - insideEntries;
       if (outsideEntries > 0) {
-        lines.push(journalLine(l, org, outside, true, outsideEntries, outsideDays.map((d) => d.day)));
+        lines.push(journalLine(l, org, outside, true, outsideEntries, outsideDays));
       }
       if (insideEntries > 0) {
-        lines.push(journalLine(l, org, inside, false, insideEntries, insideDays.map((d) => d.day)));
+        lines.push(journalLine(l, org, inside, false, insideEntries, insideDays));
       }
     }
   }

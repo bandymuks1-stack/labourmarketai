@@ -466,7 +466,7 @@ export type ContextWorkTime = {
  * ALL-TIME journal work per (engagement context, project) — the lines the
  * one professional-experience reading (`professional-experience.ts`) joins to
  * organizations and projects. Unlike `contexts`, which describes the FOCUS
- * period, these cover every entry the model was built from, so the all-time
+ * period, these cover entries through the model horizon, so the all-time
  * figure never changes with the period tab. Every entry counted once.
  */
 export type JournalAllTimeLine = {
@@ -475,16 +475,19 @@ export type JournalAllTimeLine = {
   readonly hours: number;
   readonly confirmedHours: number;
   readonly entries: number;
-  /** Hours per work day (`YYYY-MM-DD`, ascending) — only days that carry
+  /** Hours per accounting day (`YYYY-MM-DD`, ascending) — only days that carry
    *  hours. Lets a reading tell which of the line's hours fall inside a span
    *  an organization stated, without inventing a distribution. */
   readonly hoursByDay: readonly { readonly day: string; readonly hours: number; readonly confirmedHours: number }[];
-  /** Every distinct work day of this line's entries (ascending): the days
-   *  that carry hours and the days stated on entries without a duration. A day
-   *  of work nobody timed is still part of the person's history, so the line's
-   *  span comes from these. */
-  readonly entryDays: readonly { readonly day: string; readonly entries: number }[];
-  /** The first / latest real calendar day of `entryDays`. */
+  /** Accounting days (ascending). An inferred key still allocates its hours
+   *  and entry to the same side of an organization period. It says nothing
+   *  about the span unless someone also stated that day as a work date. */
+  readonly entryDays: readonly {
+    readonly day: string;
+    readonly entries: number;
+    readonly hasStatedWorkDay: boolean;
+  }[];
+  /** First / last valid day actually stated, including untimed work. */
   readonly firstWorkedDay: string | null;
   readonly lastWorkedDay: string | null;
 };
@@ -1233,7 +1236,7 @@ export function deriveWorkIntelligence(
       confirmed: number;
       entries: number;
       days: Map<string, { hours: number; confirmed: number }>;
-      entryDays: Map<string, number>;
+      entryDays: Map<string, { entries: number; hasStatedWorkDay: boolean }>;
     }
   >();
   // The same horizon as the `all` period row: a day that has not come yet is
@@ -1254,7 +1257,10 @@ export function deriveWorkIntelligence(
     // An untimed entry counts on the day the person STATED; the day it was
     // merely typed in says nothing about when the work was.
     if (DAY_RX.test(d.time.day) && (d.time.totalHours > 0 || d.time.dayBasis === "stated")) {
-      a.entryDays.set(d.time.day, (a.entryDays.get(d.time.day) ?? 0) + 1);
+      const bucket = a.entryDays.get(d.time.day) ?? { entries: 0, hasStatedWorkDay: false };
+      bucket.entries += 1;
+      bucket.hasStatedWorkDay ||= d.time.dayBasis === "stated" && isValidIsoDate(d.time.day);
+      a.entryDays.set(d.time.day, bucket);
     }
     const approved = d.entry.reviewResult === "approved";
     if (approved) a.confirmed += d.time.totalHours;
@@ -1272,8 +1278,8 @@ export function deriveWorkIntelligence(
         .map(([day, v]) => ({ day, hours: round2(v.hours), confirmedHours: round2(v.confirmed) }));
       const entryDays = [...a.entryDays.entries()]
         .sort(([x], [y]) => x.localeCompare(y))
-        .map(([day, entries]) => ({ day, entries }));
-      const span = entryDays.filter((d) => isValidIsoDate(d.day));
+        .map(([day, totals]) => ({ day, ...totals }));
+      const span = entryDays.filter((d) => d.hasStatedWorkDay);
       return {
         engagementContextId: a.ctx,
         projectId: a.project,
