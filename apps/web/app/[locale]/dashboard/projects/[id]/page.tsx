@@ -17,6 +17,7 @@ import {
 
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { anyWorkspaceOpensCompanySpace, workspaceGovernsOrganization } from "@/lib/company/organization-authority";
 import { createClient } from "@/lib/supabase/server";
 import { readProjectCanonicalMap } from "@/lib/projects/projects";
 import { getProjectStadium } from "@/lib/projects/stadium";
@@ -157,7 +158,12 @@ export default async function ProjectStadiumPage({
   // scoped member view of their own project; only a user with genuinely no
   // relation sees the honest no-access state. Nobody with a valid relation
   // is ever dumped on a dead "this board is for managers" page.
-  const isManagerRole = MANAGER_ROLES.has(role);
+  // A person whose acting identity is `worker` may still GOVERN the project's
+  // organization (the project list and the map already show it to them): then
+  // this is their project too. Governing some OTHER organization opens nothing.
+  const companyIdentity = MANAGER_ROLES.has(role);
+  const viewerWorkspaces = companyIdentity ? null : await getWorkspaceContext();
+  const isManagerRole = companyIdentity || (viewerWorkspaces !== null && anyWorkspaceOpensCompanySpace(viewerWorkspaces));
   // A manager's page reads seven more things that depend only on the project
   // id (and the viewer's day, which is a cookie, not a round trip). They used
   // to start one wave at a time AFTER the stadium; now they start beside it,
@@ -166,7 +172,12 @@ export default async function ProjectStadiumPage({
   // catch so an early return never leaves an unhandled rejection; the later
   // `await` still sees the same value or error as before.
   const early = isManagerRole ? startManagerReads(supabase, id) : null;
-  const stadium = isManagerRole ? await getProjectStadium(id) : null;
+  const readable = isManagerRole ? await getProjectStadium(id) : null;
+  const stadium =
+    readable &&
+    (viewerWorkspaces === null || workspaceGovernsOrganization(viewerWorkspaces, readable.ops.project.organizationId))
+      ? readable
+      : null;
   if (!stadium) {
     const workerView = await getWorkerProjectView(id);
     if (workerView) {

@@ -321,7 +321,7 @@ async function readProjects(
   if (rows.length > WORLD_ROW_LIMIT) out.truncated = true;
   // The layer spans organizations: each project names ITS organization, never
   // the active one (the project list's rule, `rowWorkspaceOf`).
-  const workspaces = rows.length > 0 ? (await getWorkspaceContext()).workspaces : [];
+  const workspaces = rows.some((p) => p.organization_id) ? (await getWorkspaceContext()).workspaces : [];
   for (const p of rows.slice(0, WORLD_ROW_LIMIT)) {
     const placed = placeWorldRow(p.country, p.city);
     if (!placed) {

@@ -470,7 +470,7 @@ test("T-7b. the project opens from the map, and coming back keeps the projects l
   expect(s.projectId, "T-6 created the project").toBeTruthy();
   const co = as(CO);
   // The project form asks no place; a placed project is this walk's own fixture.
-  sqlExec(`update public.projects set country = 'LT', city = 'Vilnius' where id = ${lit(s.projectId)}`);
+  sqlExec(`update public.projects set country = 'NL', city = 'Utrecht' where id = ${lit(s.projectId)}`);
 
   for (const width of [375, 1280]) {
     await co.setViewportSize({ width, height: 812 });
@@ -480,7 +480,7 @@ test("T-7b. the project opens from the map, and coming back keeps the projects l
     const link = world.getByTestId("world-project-link").filter({ hasText: PROJECT });
     await expect(link, "the project is listed at its place, without touching a marker").toBeVisible({ timeout: 30_000 });
     expect((await link.boundingBox())!.height, "a finger can hit it").toBeGreaterThanOrEqual(44);
-    await expect(link, "the link names the project's own organization").toHaveAttribute("href", /[?&]org=[0-9a-f-]{36}/);
+    await expect(link, "the link names the project's own organization").toHaveAttribute("href", new RegExp(`[?&]org=${s.coOrgId}(?:&|$)`));
     await link.click();
     await co.waitForURL((url) => url.pathname === `/en/dashboard/projects/${s.projectId}`, { timeout: 30_000 });
     await expect(co.getByTestId("project-stadium")).toBeVisible({ timeout: 30_000 });
@@ -604,10 +604,14 @@ test("T-14. another organization sees neither the team, its people nor the proje
   const page = (await out.getByRole("main").textContent()) ?? "";
   for (const secret of [TEAM, W1_NAME, PROJECT]) expect(page).not.toContain(secret);
 
+  // The outsider's OWN project at the same place proves the layer was really read.
+  const ownProject = `QA-SYNTHETIC Outsider site ${RUN}`;
+  sqlExec(`insert into public.projects (organization_id, title, country, city)
+    select id, ${lit(ownProject)}, 'NL', 'Utrecht' from public.organizations where owner_profile_id = ${lit(await userId(OUT))} and organization_type <> 'team'`);
   await out.goto(`${BASE}/en/dashboard/market-map?layer=projects`);
   await expect(out.getByTestId("world-layer-projects")).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
-  await expect(out.getByTestId("world-layer-state"), "a stranger's map has no such project").toBeVisible({ timeout: 30_000 });
-  await expect(out.getByTestId("world-project-link")).toHaveCount(0);
+  await expect(out.getByTestId("world-project-link").filter({ hasText: ownProject }), "their own project is there").toBeVisible({ timeout: 30_000 });
+  await expect(out.getByTestId("world-project-link").filter({ hasText: PROJECT }), "a stranger's map has no such project").toHaveCount(0);
 
   // The same answer from the database itself, as the outsider's own session.
   expect(await readAs(OUT, `organizations?id=eq.${s.teamId}&select=id`), "team row").toEqual([]);

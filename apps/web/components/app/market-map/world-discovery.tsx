@@ -165,9 +165,11 @@ export function WorldDiscovery({
       const viewport = viewportRef.current;
       if (!viewport) return;
       if (timerRef.current) clearTimeout(timerRef.current);
+      // Claimed when asked, not when sent: an answer still on its way for the
+      // layer just left is already stale.
+      const seq = ++seqRef.current;
+      setPending(true);
       timerRef.current = setTimeout(async () => {
-        const seq = ++seqRef.current;
-        setPending(true);
         try {
           const r = await loadWorldViewAction({
             bounds: viewport.bounds,
@@ -211,21 +213,36 @@ export function WorldDiscovery({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // EVERY way a layer becomes the chosen one — a pill, or the address on the way
+  // back — asks for that layer's places. A prepared layer needs no read, so an
+  // answer still on its way is dropped.
+  useEffect(() => {
+    if (!isStatic) {
+      refresh(layer);
+      return;
+    }
+    if (timerRef.current) clearTimeout(timerRef.current);
+    seqRef.current += 1;
+    setPending(false);
+  }, [layer, isStatic, refresh]);
+
   const chooseLayer = (next: LayerKey) => {
     if (next === layerKey) return;
     setLayerKey(next);
     const url = new URL(window.location.href);
     url.searchParams.set("layer", next);
-    window.history.replaceState(window.history.state, "", url);
+    // `null` state: Next.js then keeps its own router state and takes the new address.
+    window.history.replaceState(null, "", url.toString());
     setSelectedKey(null);
-    if (!(STATIC_LAYER_ORDER as readonly string[]).includes(next)) refresh(next as WorldLayer);
   };
 
   const onSelectAnchor = useCallback((anchor: MarketAnchor) => {
     setSelectedKey((k) => (k === anchor.id ? null : anchor.id));
   }, []);
 
-  const view = result.kind === "ok" ? result.view : null;
+  // Places of ANOTHER layer are never shown under this one's name.
+  const otherLayer = result.kind === "ok" && result.view.layer !== layer;
+  const view = result.kind === "ok" && !otherLayer ? result.view : null;
   const worldClusters: readonly WorldCluster[] = view?.clusters ?? [];
   // A prepared layer lists the same places the map draws (design S: the list
   // equivalent), in the one row shape.
@@ -263,7 +280,9 @@ export function WorldDiscovery({
     : fetchFailed
       ? "fetch_failed"
       : result.kind === "ok"
-        ? result.view.state.kind
+        ? otherLayer
+          ? "ok"
+          : result.view.state.kind
         : result.kind;
 
   const stateText = (() => {
@@ -382,7 +401,7 @@ export function WorldDiscovery({
           </>
         ) : null}
         {caption ? <span data-testid="world-caption">{caption}</span> : null}
-        {pending ? <span data-testid="world-loading">{t("loading")}</span> : null}
+        {!staticLayer && (pending || (otherLayer && !fetchFailed)) ? <span data-testid="world-loading">{t("loading")}</span> : null}
       </div>
 
       {stateText ? (
