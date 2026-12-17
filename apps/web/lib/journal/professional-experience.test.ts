@@ -592,6 +592,28 @@ describe("dedup and honesty rules", () => {
     expect(exp.hours).toMatchObject({ total: 84, notCounted: 6, journal: 4 });
   });
 
+  it("uses the same historical journal IDs across focus tabs and includes the boundary day", () => {
+    const entries = [
+      entry("older", "ctx-a", "2024-01-02", 4),
+      entry("today", "ctx-a", TODAY, 5),
+      entry("tomorrow", "ctx-a", "2026-10-18", 6),
+    ];
+    for (const focus of ["all", "week"] as const) {
+      const wi = model({ entries, focus });
+      expect(wi.entryIds).toEqual(["older", "today"]);
+      expect(wi.journalAllTime).toMatchObject([{
+        entries: 2, hours: 9, firstWorkedDay: "2024-01-02", lastWorkedDay: TODAY,
+      }]);
+      expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours?.journal).toBe(9);
+    }
+    const localDay = deriveWorkIntelligence({
+      entries, skills: [], todayIso: TODAY, horizonIso: "2026-10-18", focus: "week",
+      organizationRecords: [], organizationPeriodRecords: [],
+    });
+    expect(localDay.entryIds).toEqual(["older", "today", "tomorrow"]);
+    expect(localDay.journalAllTime).toMatchObject([{ entries: 3, hours: 15, lastWorkedDay: "2026-10-18" }]);
+  });
+
   it("an entry dated in the future never hides the organization's record of work already done", () => {
     const wi = model({
       entries: [entry("future", "ctx-a", "2027-01-03", 8)],

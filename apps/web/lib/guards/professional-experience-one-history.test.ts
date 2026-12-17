@@ -33,7 +33,6 @@ const cvBuilder = read("lib/cv-export/verified-cv.ts");
 const cvPage = read("app/[locale]/cv/page.tsx");
 const profilePage = read("app/[locale]/dashboard/profile/page.tsx");
 const identityFacts = read("lib/player-card/identity-facts.ts");
-const model = read("lib/journal/work-intelligence.ts");
 const capabilities = read("lib/capabilities/domain-action-capabilities.ts");
 
 describe("1 · one reading, every surface", () => {
@@ -168,12 +167,18 @@ describe("2 · the reading is pure, finance-free and person-scoped", () => {
     expect(reading).toContain('notCountedReason: counted ? null : "journal_within_organization_period"');
   });
   it("the model's all-time journal lines are NOT focus-scoped and are keyed on the model's own entries", () => {
-    const at = model.indexOf("const allTimeAcc = new Map<");
+    const source = code("lib/journal/work-intelligence.ts");
+    const at = source.indexOf("const allTimeAcc = new Map<");
+    const end = source.indexOf("const entryIds =", at);
     expect(at).toBeGreaterThan(0);
-    const block = model.slice(at, model.indexOf("const entryIds ="));
-    expect(block).toMatch(/for \(const d of derived\)/);
-    expect(block).not.toMatch(/scoped/);
-    expect(model).toContain("const entryIds = derived.map((d) => d.entry.entryId).sort();");
+    expect(end).toBeGreaterThan(at);
+    const block = source.slice(at, end);
+    expect(block).toContain('const historyEnd = workPeriodBounds("all", input.todayIso, null, input.horizonIso).endIso;');
+    expect(block).toContain("const history = derived.filter((d) => !DAY_RX.test(d.time.day) || d.time.day <= historyEnd);");
+    expect(block).toMatch(/for \(const d of history\)/);
+    expect(block).not.toMatch(/scoped|focus/i);
+    expect(source.slice(end)).toMatch(/^const entryIds = history\.map\(\(d\) => d\.entry\.entryId\)\.sort\(\);/);
+    expect(source).toContain("const liveEntryIds = new Set(entryIds);");
   });
 });
 

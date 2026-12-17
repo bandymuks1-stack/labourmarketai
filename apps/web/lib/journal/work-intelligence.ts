@@ -1380,7 +1380,7 @@ export function deriveWorkIntelligence(
   // ── the organization's hour records — a ledger beside, never inside ──
   // Derived after every journal figure is final: nothing above can see it.
   const orgRows = input.organizationRecords ?? null;
-  const liveEntryIds = new Set(history.map((d) => d.entry.entryId));
+  const liveEntryIds = new Set(entryIds);
   const organizationRecords: readonly OrganizationRecordTotals[] | null =
     orgRows === null
       ? null
