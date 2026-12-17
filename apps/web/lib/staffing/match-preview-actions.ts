@@ -36,8 +36,8 @@ export interface MatchPreviewDimension {
 }
 
 // The intake models accept a wider vocabulary than the public form. Project
-// only representable submitted fields after BOTH original schemas succeed.
-function formAnswers(data: FormData) {
+// only representable controls, with stricter text bounds for rejected requests.
+function formAnswers(data: FormData, intake: "accepted" | "rejected") {
   function text(name: string) {
     const value = data.get(name);
     return typeof value === "string" ? value : "";
@@ -54,18 +54,28 @@ function formAnswers(data: FormData) {
     const parsed = z.iso.date().safeParse(text(name).trim());
     return parsed.success ? parsed.data : "";
   }
+  function languages(name: string) {
+    const value = text(name);
+    if (intake === "accepted") return value;
+    // On a rejected request, restore only the short CSV codes shown by the form.
+    const submitted = value.trim();
+    if (/^[a-z]{2,3}(?: ?, ?[a-z]{2,3}){0,19}$/i.test(submitted)) return submitted;
+    const codes = csv(submitted);
+    return codes.length <= 20 && codes.every((code) => /^[a-z]{2,3}$/i.test(code)) ? codes.join(", ") : "";
+  }
+  const country = text("n_country").trim();
   return {
     w_profession: profession("w_profession"),
     w_available_from: date("w_available_from"),
     w_accommodation: choice("w_accommodation", ["needs_accommodation", "has_own_accommodation"]),
     w_transport: choice("w_transport", ["has_transport", "needs_pickup"]),
-    w_languages: text("w_languages"),
+    w_languages: languages("w_languages"),
     n_profession: profession("n_profession"),
-    n_country: text("n_country").trim(),
+    n_country: companyNeedSchema.shape.country.safeParse(country).success ? country : "",
     n_start_date: date("n_start_date"),
     n_accommodation: choice("n_accommodation", ["provided_free", "not_provided"]),
     n_transport_provided: choice("n_transport_provided", ["yes", "no"]),
-    n_languages: text("n_languages"),
+    n_languages: languages("n_languages"),
     n_accepts_non_english: choice("n_accepts_non_english", ["yes", "no"]),
   };
 }
@@ -125,6 +135,7 @@ export async function previewMatchAction(
     return {
       ok: false,
       code: "invalid",
+      answers: formAnswers(formData, "rejected"),
       message: workerParsed.success ? needParsed.error?.message : workerParsed.error.message,
     };
   }
@@ -166,7 +177,7 @@ export async function previewMatchAction(
 
   return {
     ok: true,
-    answers: formAnswers(formData),
+    answers: formAnswers(formData, "accepted"),
     score: preview.score,
     dimensions: preview.fit.dimensions.map((d) => ({
       dimension: d.dimension,

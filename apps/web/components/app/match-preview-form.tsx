@@ -162,7 +162,7 @@ export function MatchPreviewForm({
   const facts = state?.ok && state.answers ? comparisonFacts(state.answers, labels, categories) : undefined;
   // Only the native response initializes the controls. Hydrated results may
   // arrive after further edits and must never overwrite those edits.
-  const [initialAnswers] = useState(() => state?.ok ? state.answers : undefined);
+  const [initialAnswers] = useState(() => state?.answers);
 
   const dimLabel: Record<string, string> = {
     profession: labels.dimProfession,
