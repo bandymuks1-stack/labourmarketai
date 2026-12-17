@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { oneAtATime, refreshWhenSettled } from "@/lib/hooks/one-at-a-time";
 
 import {
+  addWorkHistoryProposal,
   hasAnyProposal,
   TRAINING_TYPE_SLUG,
   type CvDatePart,
@@ -117,13 +118,12 @@ function mergeProposals(
     };
   }
   const norm = (s: string) => s.trim().toLowerCase();
+  const workHistory = [...det.workHistory];
+  for (const row of ai.workHistory) {
+    addWorkHistoryProposal(workHistory, row, det.workHistory.length);
+  }
   const merged: CvSectionProposals = {
-    workHistory: [
-      ...det.workHistory,
-      ...ai.workHistory.filter(
-        (w) => !det.workHistory.some((d) => norm(d.title) === norm(w.title)),
-      ),
-    ],
+    workHistory,
     education: [
       ...det.education,
       ...ai.education.filter(

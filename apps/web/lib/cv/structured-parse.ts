@@ -15,6 +15,8 @@
  * into a monthly expectation.
  */
 
+import { periodEndIso, periodStartIso } from "./period-dates";
+
 // ── Proposal shapes ──────────────────────────────────────────────────────────
 
 export type CvProposalConfidence = "high" | "medium" | "low";
@@ -541,6 +543,42 @@ function joinStackedEntries(input: readonly CvLine[]): CvLine[] {
   return input.flatMap((line, i) => joined.get(i) ?? (used.has(i) ? [] : [line]));
 }
 
+function workPeriod(row: CvWorkHistoryProposal) {
+  const yearOnly = (year: number | null) => year === null ? null : { year, month: null, day: null };
+  const startPart = row.start ?? yearOnly(row.startYear);
+  const endPart = row.end ?? yearOnly(row.endYear);
+  const start = periodStartIso(startPart);
+  const end = periodEndIso(endPart);
+  if ((startPart && !start) || (endPart && (!end || row.isCurrent))) return null;
+  if (start && end && end < start) return null;
+  return start || end ? { start, end } : null;
+}
+
+/** Repeated titles establish another stint only when their stated periods
+ * cannot overlap. Deterministic rows in the review keep their source and order. */
+export function addWorkHistoryProposal(
+  rows: CvWorkHistoryProposal[],
+  row: CvWorkHistoryProposal,
+  deterministicCount = 0,
+): void {
+  const title = row.title.trim().toLowerCase();
+  const period = workPeriod(row);
+  for (const [index, existing] of rows.entries()) {
+    if (existing.title.trim().toLowerCase() !== title) continue;
+    const previous = workPeriod(existing);
+    if (period && previous) {
+      const previousEndedFirst = previous.end && period.start && previous.end < period.start;
+      const rowEndedFirst = period.end && previous.start && period.end < previous.start;
+      if (previousEndedFirst || rowEndedFirst) continue;
+    } else if (period && index >= deterministicCount) {
+      // Within one source, a dated row also covers an earlier undated mention.
+      rows[index] = row;
+    }
+    return;
+  }
+  rows.push(row);
+}
+
 // ── Main parser ──────────────────────────────────────────────────────────────
 
 export function parseCvSections(text: string): CvSectionProposals {
@@ -710,20 +748,16 @@ export function parseCvSections(text: string): CvSectionProposals {
       const title = stripDates(line).slice(0, 200);
       // Require some real words left after removing dates.
       if (title.replace(/[^\p{L}]/gu, "").length >= 3) {
-        const key = `w:${title.toLowerCase()}`;
-        if (!seenTitles.has(key)) {
-          seenTitles.add(key);
-          out.workHistory.push({
-            title,
-            startYear: range?.start.year ?? null,
-            endYear: range?.end?.year ?? null,
-            start: range?.start ?? null,
-            end: range?.end ?? null,
-            isCurrent: range?.isCurrent ?? false,
-            confidence: range && hasCompany && !stacked ? "high" : range ? "medium" : "low",
-            sourceLine,
-          });
-        }
+        addWorkHistoryProposal(out.workHistory, {
+          title,
+          startYear: range?.start.year ?? null,
+          endYear: range?.end?.year ?? null,
+          start: range?.start ?? null,
+          end: range?.end ?? null,
+          isCurrent: range?.isCurrent ?? false,
+          confidence: range && hasCompany && !stacked ? "high" : range ? "medium" : "low",
+          sourceLine,
+        });
       }
     }
   }
