@@ -4,6 +4,7 @@ import { PlacePrecision } from "@/components/app/work-world/primitives";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { Select } from "@/components/ui/Select";
 import { Link } from "@/lib/i18n/navigation";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
 
@@ -20,18 +21,29 @@ import {
   useOwnLocation,
 } from "./map-location-controls";
 import type { MapIdentity } from "./own-location-layer";
+import { createUtcFormatter } from "@/lib/time/display";
 import { loadWorldViewAction } from "@/lib/market-map/world-actions";
 import {
   DEFAULT_WORLD_BOUNDS,
   DEFAULT_WORLD_ZOOM,
+  WORLD_DATED_LAYERS,
   WORLD_LAYERS,
   WORLD_LAYER_TO_MAP_LAYER,
   WORLD_ROW_LIMIT,
+  askedWorldTime,
   projectIdOfMember,
   type WorldCluster,
   type WorldLayer,
   type WorldViewResult,
 } from "@/lib/market-map/world-model";
+import {
+  WORLD_TIME_CHOICES,
+  WORLD_TIME_PARAM,
+  isWorldMonth,
+  parseWorldTime,
+  type WorldPeriod,
+  type WorldTime,
+} from "@/lib/market-map/world-time";
 
 /**
  * WORLD DISCOVERY — the P8 subset on the existing market-map container.
@@ -128,11 +140,14 @@ export function WorldDiscovery({
   const t = useTranslations("marketMap.world");
   const locale = useLocale();
   const [layerKey, setLayerKey] = useState<LayerKey>(initialLayer);
+  const [time, setTime] = useState<WorldTime>("any");
   const own = useOwnLocation();
   const isStatic = (STATIC_LAYER_ORDER as readonly string[]).includes(layerKey);
   const staticLayer = isStatic ? staticLayers?.[layerKey as StaticLayerKey] : undefined;
   // The bounded read only ever runs for a world layer.
   const layer: WorldLayer = isStatic ? initialLayer : (layerKey as WorldLayer);
+  const dated = !isStatic && WORLD_DATED_LAYERS.includes(layer);
+  const askedTime = askedWorldTime(layer, time);
   const availableStatic = STATIC_LAYER_ORDER.filter((k) => staticLayers?.[k]);
   const [result, setResult] = useState<WorldViewResult>(initial);
   const [fetchFailed, setFetchFailed] = useState(false);
@@ -160,10 +175,13 @@ export function WorldDiscovery({
     [regionNames],
   );
 
+  const formatDay = useMemo(() => createUtcFormatter(locale), [locale]);
+  const formatMonth = useMemo(() => createUtcFormatter(locale, { year: "numeric", month: "long" }), [locale]);
+
   // ONE in-flight answer wins: a stale response (older sequence) is ignored,
   // so quick pans never paint an earlier viewport over a later one.
   const refresh = useCallback(
-    (nextLayer: WorldLayer) => {
+    (nextLayer: WorldLayer, nextTime: WorldTime) => {
       // No viewport yet (the map is still starting, or could not): the list
       // still answers, for the same view the server rendered first.
       const viewport = viewportRef.current ?? { bounds: DEFAULT_WORLD_BOUNDS, zoom: DEFAULT_WORLD_ZOOM };
@@ -178,6 +196,7 @@ export function WorldDiscovery({
             bounds: viewport.bounds,
             zoom: viewport.zoom,
             layer: nextLayer,
+            time: nextTime,
           });
           if (seq !== seqRef.current) return;
           setResult(r);
@@ -200,44 +219,51 @@ export function WorldDiscovery({
   const onViewportChange = useCallback(
     (viewport: MarketMapViewport) => {
       viewportRef.current = viewport;
-      if (!isStatic) refresh(layer);
+      if (!isStatic) refresh(layer, askedTime);
     },
-    [layer, isStatic, refresh],
+    [layer, askedTime, isStatic, refresh],
   );
 
-  // THE CHOSEN LAYER LIVES IN THE ADDRESS, so coming back from an opened project
-  // (or reloading) returns to the same layer instead of the first one.
+  // THE CHOSEN LAYER AND TIME LIVE IN THE ADDRESS, so coming back from an opened
+  // project (or reloading) returns to the same view instead of the first one.
   useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get("layer");
+    const params = new URLSearchParams(window.location.search);
+    const asked = params.get("layer");
     const offered = [...WORLD_LAYERS, ...STATIC_LAYER_ORDER.filter((k) => staticLayers?.[k])];
     const next = offered.find((l) => l === asked);
     if (next) setLayerKey(next);
-    // Read once, when the map opens; after that the pills own the layer.
+    const askedWhen = parseWorldTime(params.get(WORLD_TIME_PARAM));
+    if (askedWhen) setTime(askedWhen);
+    // Read once, when the map opens; after that the controls own both.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // EVERY way a layer becomes the chosen one — a pill, or the address on the way
-  // back — asks for that layer's places. A prepared layer needs no read, so an
+  // EVERY way a layer or a time becomes the chosen one — a pill, or the address
+  // on the way back — asks for its places. A prepared layer needs no read, so an
   // answer still on its way is dropped.
   useEffect(() => {
     if (!isStatic) {
       // The first layer's places came with the page; once anything was asked
       // for, every choice asks again.
-      if (viewportRef.current || seqRef.current > 0 || layer !== initialLayer) refresh(layer);
+      if (viewportRef.current || seqRef.current > 0 || layer !== initialLayer || askedTime !== "any") refresh(layer, askedTime);
       return;
     }
     if (timerRef.current) clearTimeout(timerRef.current);
     seqRef.current += 1;
     setPending(false);
-  }, [layer, initialLayer, isStatic, refresh]);
+  }, [layer, askedTime, initialLayer, isStatic, refresh]);
 
   const chooseLayer = (next: LayerKey) => {
     if (next === layerKey) return;
     setLayerKey(next);
-    const url = new URL(window.location.href);
-    url.searchParams.set("layer", next);
-    // `null` state: Next.js then keeps its own router state and takes the new address.
-    window.history.replaceState(null, "", url.toString());
+    keepInAddress("layer", next);
+    setSelectedKey(null);
+  };
+
+  const chooseTime = (next: WorldTime) => {
+    if (next === time) return;
+    setTime(next);
+    keepInAddress(WORLD_TIME_PARAM, next === "any" ? null : next);
     setSelectedKey(null);
   };
 
@@ -245,9 +271,22 @@ export function WorldDiscovery({
     setSelectedKey((k) => (k === anchor.id ? null : anchor.id));
   }, []);
 
-  // Places of ANOTHER layer are never shown under this one's name.
-  const otherLayer = result.kind === "ok" && result.view.layer !== layer;
-  const view = result.kind === "ok" && !otherLayer ? result.view : null;
+  // Places of ANOTHER layer or time are never shown under this one's name.
+  const otherView = result.kind === "ok" && (result.view.layer !== layer || result.view.time !== askedTime);
+  // The months stay offered while the next answer is on its way; the chosen one
+  // is always among them, also when nothing in view falls in it.
+  const knownMonths = dated && result.kind === "ok" && result.view.layer === layer ? result.view.months : [];
+  const months = isWorldMonth(time) && !knownMonths.includes(time) ? [time, ...knownMonths].sort().reverse() : knownMonths;
+  const periodText = (p: WorldPeriod | undefined): string => {
+    const start = formatDay(p?.start);
+    const end = formatDay(p?.end);
+    if (start && end) return start === end ? start : `${start} – ${end}`;
+    // Over, with no recorded end: the gap is shown, never read as still going on.
+    if (start) return p?.finished ? `${start} – ?` : t("time.from", { date: start });
+    if (end) return t("time.until", { date: end });
+    return t("time.undated");
+  };
+  const view = result.kind === "ok" && !otherView ? result.view : null;
   const worldClusters: readonly WorldCluster[] = view?.clusters ?? [];
   // A prepared layer lists the same places the map draws (design S: the list
   // equivalent), in the one row shape.
@@ -260,7 +299,7 @@ export function WorldDiscovery({
           precision: a.precision ?? "city",
           provenance: a.precision === "country" ? ("derived" as const) : ("fact" as const),
           count: typeof a.weight === "number" ? a.weight : null,
-          members: [] as readonly { id: string; label: string; workspaceId?: string | null }[],
+          members: [] as ListRow["members"],
           moreMembers: 0,
         })),
       )
@@ -285,7 +324,7 @@ export function WorldDiscovery({
     : fetchFailed
       ? "fetch_failed"
       : result.kind === "ok"
-        ? otherLayer
+        ? otherView
           ? "ok"
           : result.view.state.kind
         : result.kind;
@@ -295,7 +334,7 @@ export function WorldDiscovery({
       case "ok":
         return null;
       case "empty":
-        return t(`state.empty.${layerKey}`);
+        return dated && askedTime !== "any" ? t("state.emptyTime") : t(`state.empty.${layerKey}`);
       case "error":
         return t("state.error");
       case "unavailable":
@@ -347,6 +386,56 @@ export function WorldDiscovery({
         })}
       </div>
 
+      {/* Time — the same map and list, for the chosen time. */}
+      {dated ? (
+        <div
+          role="group"
+          aria-label={t("time.label")}
+          className="flex flex-wrap items-center gap-1"
+          data-testid="world-time"
+        >
+          {WORLD_TIME_CHOICES.map((c) => {
+            const active = c === time;
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={active}
+                data-testid={`world-time-${c}`}
+                onClick={() => chooseTime(c)}
+                className={`min-h-11 min-w-11 rounded-md border px-3 py-1.5 text-sm transition-colors motion-reduce:transition-none ${
+                  active
+                    ? "border-brand-cyan bg-brand-cyan/15 text-text-primary"
+                    : "border-ink-500 bg-ink-800/40 text-text-secondary hover:border-brand-blue"
+                }`}
+              >
+                {t(`time.${c}`)}
+              </button>
+            );
+          })}
+          {months.length > 0 ? (
+            <Select
+              aria-label={t("time.month")}
+              data-testid="world-time-month"
+              value={isWorldMonth(time) ? time : ""}
+              onChange={(e) => chooseTime(parseWorldTime(e.target.value) ?? "any")}
+              className={`min-h-11 w-auto max-w-full ${isWorldMonth(time) ? "border-brand-cyan" : ""}`}
+            >
+              <option value="">{t("time.month")}</option>
+              {months.map((m) => (
+                <option key={m} value={m}>
+                  {formatMonth(`${m}-01`) ?? m}
+                </option>
+              ))}
+            </Select>
+          ) : null}
+        </div>
+      ) : time !== "any" ? (
+        <p className="text-xs text-text-muted" data-testid="world-time-none">
+          {t("time.none")}
+        </p>
+      ) : null}
+
       {ownLocation ? <MapLocationControls state={own} /> : null}
 
       <MarketMap
@@ -393,6 +482,11 @@ export function WorldDiscovery({
                 {t("counts.unplaced", { count: counts.unplaced })}
               </span>
             ) : null}
+            {counts.undated && askedTime !== "any" && askedTime !== "undated" ? (
+              <span data-testid="world-counts-undated" className="text-state-amber">
+                {t("counts.undated", { count: counts.undated })}
+              </span>
+            ) : null}
             {counts.withheld > 0 ? (
               <span data-testid="world-counts-withheld">
                 {t("counts.withheld", { count: counts.withheld })}
@@ -406,7 +500,7 @@ export function WorldDiscovery({
           </>
         ) : null}
         {caption ? <span data-testid="world-caption">{caption}</span> : null}
-        {!staticLayer && (pending || (otherLayer && !fetchFailed)) ? <span data-testid="world-loading">{t("loading")}</span> : null}
+        {!staticLayer && (pending || (otherView && !fetchFailed)) ? <span data-testid="world-loading">{t("loading")}</span> : null}
       </div>
 
       {stateText ? (
@@ -469,7 +563,7 @@ export function WorldDiscovery({
                       ) : null}
                     </span>
                   </div>
-                  {(selected || layerKey === "projects") && c.members.length > 0 ? (
+                  {(selected || layerKey === "projects" || layerKey === "work" || (dated && askedTime !== "any")) && c.members.length > 0 ? (
                     <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-text-secondary">
                       {c.members.map((m) => {
                         // A project opens from its place; access is decided by the
@@ -488,6 +582,12 @@ export function WorldDiscovery({
                             ) : (
                               m.label
                             )}
+                            {dated ? (
+                              <span className="text-text-muted" data-testid="world-member-period">
+                                {" "}
+                                {periodText(m.period)}
+                              </span>
+                            ) : null}
                           </li>
                         );
                       })}
@@ -522,8 +622,17 @@ interface ListRow {
   readonly provenance: "fact" | "derived";
   /** `null` = the place stands for itself, no quantity (UNKNOWN is not zero). */
   readonly count: number | null;
-  readonly members: readonly { id: string; label: string; workspaceId?: string | null }[];
+  readonly members: readonly { id: string; label: string; workspaceId?: string | null; period?: WorldPeriod }[];
   readonly moreMembers: number;
+}
+
+/** Keep one choice in the address; `null` takes it out. */
+function keepInAddress(param: string, value: string | null): void {
+  const url = new URL(window.location.href);
+  if (value === null) url.searchParams.delete(param);
+  else url.searchParams.set(param, value);
+  // `null` state: Next.js then keeps its own router state and takes the new address.
+  window.history.replaceState(null, "", url.toString());
 }
 
 /** A view with nothing in it — drawn while a non-ok result is explained in words. */

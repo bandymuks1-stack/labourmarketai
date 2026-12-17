@@ -1583,6 +1583,7 @@
         "demand": "Efterspørgsel",
         "supply": "Personer",
         "projects": "Projekter",
+        "work": "Mit arbejde",
         "jobs": "Ledige stillinger",
         "territory": "Virksomhedens område"
       },
@@ -1590,8 +1591,21 @@
         "inView": "I visningen: {places} steder, {objects} objekter",
         "overflow": "Ikke tegnet: {places} steder mere ({objects} objekter) — zoom ind for at se dem",
         "unplaced": "Uden kendt sted: {count}",
+        "undated": "Datoer mangler: {count}",
         "withheld": "Små grupper tilbageholdt: {count} (færre end 5 personer)",
         "truncated": "Mere end {limit} registreringer i visningen — antallene er en nedre grænse"
+      },
+      "time": {
+        "label": "Tid",
+        "any": "Al tid",
+        "past": "Tidligere",
+        "now": "Nu",
+        "planned": "Planlagt",
+        "undated": "Datoer mangler",
+        "month": "Måned",
+        "from": "fra {date}",
+        "until": "til {date}",
+        "none": "Dette lag har ingen datoer."
       },
       "loading": "Opdaterer…",
       "state": {
@@ -1599,9 +1613,11 @@
           "demand": "Ingen åbne behov i denne del af kortet.",
           "supply": "Ingen persongrupper at vise i denne del af kortet.",
           "projects": "Ingen af dine projekter er i denne del af kortet.",
+          "work": "Ingen af dine arbejdssteder er i denne del af kortet.",
           "jobs": "Ingen ledige stillinger i denne del af kortet.",
           "territory": "Intet virksomhedsområde i denne del af kortet."
         },
+        "emptyTime": "Intet for denne periode i denne del af kortet.",
         "error": "Dette lag kunne ikke læses lige nu. Der vises intet i stedet for et gæt.",
         "noPlaces": "Ingen kendte steder i denne del af kortet. Flyt kortet til et land eller en by.",
         "signIn": "Log ind for at se verdensvisningen.",

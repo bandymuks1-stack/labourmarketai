@@ -51,9 +51,9 @@ function obj(over: Partial<WorldObject> & { id: string }): WorldObject {
 }
 
 describe("constants — the frozen contract's numbers", () => {
-  it("caps the screen at 60 places and names three layers", () => {
+  it("caps the screen at 60 places and names the layers", () => {
     expect(WORLD_OBJECT_CAP).toBe(60);
-    expect([...WORLD_LAYERS]).toEqual(["demand", "supply", "projects"]);
+    expect([...WORLD_LAYERS]).toEqual(["demand", "supply", "projects", "work"]);
     expect(WORLD_LAYER_TO_MAP_LAYER.supply).toBe("people");
   });
 });
@@ -282,6 +282,72 @@ describe("toMarketMapView — the canonical projection", () => {
   it("uses the map layer of the world layer (supply draws as people)", () => {
     const r = clusterWorldObjects([obj({ id: "a", layer: "supply" })], { bounds: EUROPE, zoom: 7 });
     expect(toMarketMapView(r.clusters, "supply").regions[0].anchors[0].layer).toBe("people");
+  });
+});
+
+describe("buildWorldLayerView — the time dimension", () => {
+  const TODAY = "2026-12-17";
+  const p = (id: string, start: string | null, end: string | null) =>
+    obj({ id, layer: "projects", period: { start, end } });
+  const base = {
+    layer: "projects" as const,
+    bounds: EUROPE,
+    zoom: 7,
+    countries: ["LT"],
+    today: TODAY,
+    objects: [
+      p("finished", "2026-01-10", "2026-03-31"),
+      p("running", "2026-11-01", null),
+      p("upcoming", "2027-02-01", "2027-04-30"),
+      p("no-dates", null, null),
+      obj({ id: "no-period", layer: "projects" }),
+      { ...p("elsewhere", "2020-01-01", "2020-02-01"), lat: 0, lng: 0 },
+    ],
+  };
+  const ids = (time: Parameters<typeof buildWorldLayerView>[0]["time"]) =>
+    buildWorldLayerView({ ...base, time }).clusters.flatMap((c) => c.members.map((m) => m.id)).sort();
+
+  it("each time draws its own objects and the undated ones have a place of their own", () => {
+    expect(ids("past")).toEqual(["finished"]);
+    expect(ids("now")).toEqual(["running"]);
+    expect(ids("planned")).toEqual(["upcoming"]);
+    expect(ids("undated")).toEqual(["no-dates", "no-period"]);
+    expect(ids("2026-02")).toEqual(["finished"]);
+    expect(ids("any")).toHaveLength(5);
+    expect(ids(undefined)).toHaveLength(5);
+  });
+  it("what the time leaves out for missing dates is counted, whatever time is shown", () => {
+    for (const time of ["any", "past", "2026-02"] as const) {
+      expect(buildWorldLayerView({ ...base, time }).counts.undated, time).toBe(2);
+    }
+  });
+  it("offers only months in view, also while another time is shown", () => {
+    const { months } = buildWorldLayerView({ ...base, time: "past" });
+    expect(months).toEqual(["2027-04", "2027-03", "2027-02", "2026-12", "2026-11", "2026-03", "2026-02", "2026-01"]);
+  });
+  it("a member carries its stated dates", () => {
+    expect(buildWorldLayerView({ ...base, time: "past" }).clusters[0].members[0].period).toEqual({ start: "2026-01-10", end: "2026-03-31" });
+  });
+  it("rows without a known place count in their own time", () => {
+    const unplaced = [{ start: null, end: "2026-01-01" }, { start: null, end: null }];
+    expect(buildWorldLayerView({ ...base, unplaced, time: "past" }).counts.unplaced).toBe(1);
+    expect(buildWorldLayerView({ ...base, unplaced }).counts.unplaced).toBe(2);
+  });
+  it("a layer without dates is never filtered by one and claims no undated count", () => {
+    const v = buildWorldLayerView({ ...base, layer: "supply", objects: [obj({ id: "a", layer: "supply" })], time: "past" });
+    expect(v.time).toBe("any");
+    expect(v.counts.inViewObjects).toBe(1);
+    expect(v.counts.undated).toBeNull();
+  });
+  it("a failed read stays an error for every time", () => {
+    const v = buildWorldLayerView({ ...base, time: "past", error: "projects_read_failed" });
+    expect(v.state).toEqual({ kind: "error", reason: "projects_read_failed" });
+  });
+  it("a request names a real time or is refused; without one it is any time", () => {
+    const req = { bounds: EUROPE, zoom: 5, layer: "projects" };
+    expect(parseWorldRequest(req)?.time).toBe("any");
+    expect(parseWorldRequest({ ...req, time: "2026-12" })?.time).toBe("2026-12");
+    for (const time of ["2026-13", "soon", "", null, 2026]) expect(parseWorldRequest({ ...req, time }), String(time)).toBeNull();
   });
 });
 

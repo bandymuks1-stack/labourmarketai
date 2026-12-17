@@ -71,6 +71,8 @@ export interface WorkerProjectListItem {
   readonly country: string | null;
   readonly assignmentStatus: "active" | "ended";
   readonly assignedAt: string;
+  /** When an ended assignment ended; absent = not recorded. */
+  readonly endedAt?: string;
   /** Team name(s) when this project is reached ONLY through an actively
    *  assigned team (20261003150700). Absent for a person assignment. */
   readonly viaTeam?: string | null;
@@ -207,7 +209,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
   const supabase = await createClient();
   const { data: assignments, error } = await supabase
     .from("project_worker_assignments")
-    .select("project_id, status, assigned_at")
+    .select("project_id, status, assigned_at, ended_at")
     .eq("worker_id", workerId)
     .order("assigned_at", { ascending: false });
   if (error) return { status: "unavailable" };
@@ -239,6 +241,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
       country: (p?.country as string | null) ?? null,
       assignmentStatus: (a.status as "active" | "ended") ?? "active",
       assignedAt: a.assigned_at as string,
+      ...(a.ended_at ? { endedAt: a.ended_at as string } : {}),
       organizationId: (p?.organization_id as string | null) ?? null,
     };
   });

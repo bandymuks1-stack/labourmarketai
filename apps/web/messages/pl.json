@@ -1583,6 +1583,7 @@
         "demand": "Popyt",
         "supply": "Ludzie",
         "projects": "Projekty",
+        "work": "Moja praca",
         "jobs": "Wolne stanowiska",
         "territory": "Obszar firmy"
       },
@@ -1590,8 +1591,21 @@
         "inView": "W widoku: {places} miejsc, {objects} obiektów",
         "overflow": "Niewyrysowane: jeszcze {places} miejsc ({objects} obiektów) — proszę przybliżyć mapę, aby je zobaczyć",
         "unplaced": "Bez znanego miejsca: {count}",
+        "undated": "Brak dat: {count}",
         "withheld": "Ukryto małe grupy: {count} (mniej niż 5 osób)",
         "truncated": "W widoku jest więcej niż {limit} rekordów — liczby są dolnym oszacowaniem"
+      },
+      "time": {
+        "label": "Czas",
+        "any": "Cały czas",
+        "past": "Przeszłość",
+        "now": "Teraz",
+        "planned": "Planowane",
+        "undated": "Brak dat",
+        "month": "Miesiąc",
+        "from": "od {date}",
+        "until": "do {date}",
+        "none": "Ta warstwa nie ma dat."
       },
       "loading": "Aktualizowanie…",
       "state": {
@@ -1599,9 +1613,11 @@
           "demand": "Nie ma otwartych potrzeb w tej części mapy.",
           "supply": "Nie ma grup ludzi do pokazania w tej części mapy.",
           "projects": "Żaden z Państwa projektów nie znajduje się w tej części mapy.",
+          "work": "Żadne z Państwa miejsc pracy nie znajduje się w tej części mapy.",
           "jobs": "W tej części mapy nie ma wolnych stanowisk.",
           "territory": "W tej części mapy nie ma obszaru firmy."
         },
+        "emptyTime": "W tej części mapy nie ma nic dla tego czasu.",
         "error": "Nie udało się teraz odczytać tej warstwy. Zamiast zgadywać, nic nie pokazujemy.",
         "noPlaces": "Brak znanych miejsc w tej części mapy. Proszę przesunąć mapę do kraju lub miasta.",
         "signIn": "Proszę się zalogować, aby zobaczyć widok świata.",

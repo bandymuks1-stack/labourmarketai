@@ -1583,6 +1583,7 @@
         "demand": "Efterfrågan",
         "supply": "Personer",
         "projects": "Projekt",
+        "work": "Mitt arbete",
         "jobs": "Lediga tjänster",
         "territory": "Företagets område"
       },
@@ -1590,8 +1591,21 @@
         "inView": "I vyn: {places} platser, {objects} objekt",
         "overflow": "Inte ritade: {places} platser till ({objects} objekt) – zooma in för att se dem",
         "unplaced": "Utan känd plats: {count}",
+        "undated": "Datum saknas: {count}",
         "withheld": "Små grupper undanhållna: {count} (färre än 5 personer)",
         "truncated": "Fler än {limit} poster i vyn – antalen är en nedre gräns"
+      },
+      "time": {
+        "label": "Tid",
+        "any": "All tid",
+        "past": "Tidigare",
+        "now": "Nu",
+        "planned": "Planerat",
+        "undated": "Datum saknas",
+        "month": "Månad",
+        "from": "från {date}",
+        "until": "till {date}",
+        "none": "Det här lagret har inga datum."
       },
       "loading": "Uppdaterar…",
       "state": {
@@ -1599,9 +1613,11 @@
           "demand": "Inga öppna behov i den här delen av kartan.",
           "supply": "Inga persongrupper att visa i den här delen av kartan.",
           "projects": "Inget av dina projekt finns i den här delen av kartan.",
+          "work": "Ingen av dina arbetsplatser finns i den här delen av kartan.",
           "jobs": "Inga lediga tjänster i den här delen av kartan.",
           "territory": "Inget företagsområde i den här delen av kartan."
         },
+        "emptyTime": "Inget för den här tiden i den här delen av kartan.",
         "error": "Det här lagret kunde inte läsas just nu. Inget visas i stället för en gissning.",
         "noPlaces": "Inga kända platser i den här delen av kartan. Flytta kartan till ett land eller en stad.",
         "signIn": "Logga in för att se världsvyn.",
