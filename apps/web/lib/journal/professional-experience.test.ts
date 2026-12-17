@@ -637,6 +637,9 @@ describe("dedup and honesty rules", () => {
     });
     expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours?.total ?? 0).toBe(0);
     expect(organizationAllTime(wi)).toMatchObject({ totalHours: 0, from: null, to: null });
+    // Without any day record inside it, only the start date keeps the plan out.
+    const planned = model({ periodRecords: [period("p", "org-a", "2027-01-01", "2027-01-31", 160), period("q", "org-a", "2026-01-01", "2026-01-31", 6)] });
+    expect(organizationAllTime(planned)).toMatchObject({ totalHours: 6, from: "2026-01-01", to: "2026-01-31" });
   });
 
   it("an undatable entry is never placed on the day of an untimed one", () => {

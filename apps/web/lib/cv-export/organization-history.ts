@@ -27,6 +27,7 @@
  *    the model drops rejected).
  */
 
+import { isPlannedDay } from "@/lib/journal/organization-all-time";
 import type {
   HistoryClient,
   ProofConcept,
@@ -167,10 +168,12 @@ const PROOF_ORDER: readonly ProofConcept[] = [
 export function buildCvOrganizationHistory(
   dayRecords: readonly WorkIntelligenceOrganizationRecord[],
   periodRecords: readonly WorkIntelligenceOrganizationPeriodRecord[],
+  /** The model's `historyEndIso`: planned work after it is not history yet, as in every total. */
+  historyEndIso: string = "9999-12-31",
 ): CvOrganizationHistoryEntry[] {
   const map = new Map<string, Acc>();
   for (const r of dayRecords) {
-    if (!r.context || !(Number.isFinite(r.hours) && r.hours > 0)) continue;
+    if (!r.context || !(Number.isFinite(r.hours) && r.hours > 0) || isPlannedDay(r.workDate, historyEndIso)) continue;
     const a = accFor(map, r.context);
     fold(a, r.context);
     a.dayHours += r.hours;
@@ -178,7 +181,7 @@ export function buildCvOrganizationHistory(
     widen(a, r.workDate, r.workDate);
   }
   for (const r of periodRecords) {
-    if (!r.context || !(Number.isFinite(r.hours) && r.hours > 0)) continue;
+    if (!r.context || !(Number.isFinite(r.hours) && r.hours > 0) || isPlannedDay(r.periodStart, historyEndIso)) continue;
     const a = accFor(map, r.context);
     fold(a, r.context);
     a.periodHours += r.hours;

@@ -47,11 +47,15 @@ export type OrganizationAllTime = {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** A stated day after the history's end is a plan, not work done. An impossible date is no plan. */
+export const isPlannedDay = (day: string, historyEndIso: string): boolean =>
+  isValidIsoDate(day) && day > historyEndIso;
+
 export function organizationAllTime(wi: WorkIntelligence | null): OrganizationAllTime | null {
   const all = wi?.organizationRecords?.find((p) => p.key === "all") ?? null;
   if (!wi || !all) return null;
   // The same rule as the person's experience: what has not come yet is a plan.
-  const notYet = (day: string) => isValidIsoDate(day) && day > wi.historyEndIso;
+  const notYet = (day: string) => isPlannedDay(day, wi.historyEndIso);
   const periods = (wi.organizationPeriodRecords ?? []).filter((p) => !notYet(p.periodStart));
   const dayRecords = (wi.organizationDayRecords ?? wi.organizationContextRecords ?? []).filter(
     (r) => r.status !== "rejected" && Number.isFinite(r.hours) && r.hours > 0,

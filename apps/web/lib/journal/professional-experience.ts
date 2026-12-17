@@ -12,6 +12,7 @@ import type {
   WorkIntelligenceOrganizationPeriodRecord,
   WorkIntelligenceOrganizationRecord,
 } from "@/lib/journal/work-intelligence";
+import { isPlannedDay } from "@/lib/journal/organization-all-time";
 import { isValidIsoDate } from "@/lib/journal/work-date";
 import { innerPeriodBound } from "@/lib/organization-evidence/business-history";
 import type { HistoryContext } from "@/lib/organization-evidence/professional-history-context";
@@ -473,7 +474,7 @@ export function deriveProfessionalExperience(input: {
     const liveEntryIds = new Set(wi.entryIds);
     const organizationUnknown = wi.organizationRecords === null;
     // Work that has not come yet is a plan, not history: it adds no hours.
-    const notYet = (day: string) => isValidIsoDate(day) && day > wi.historyEndIso;
+    const notYet = (day: string) => isPlannedDay(day, wi.historyEndIso);
     const recordedDays = organizationUnknown
       ? []
       : (wi.organizationDayRecords ?? wi.organizationContextRecords ?? []).filter(

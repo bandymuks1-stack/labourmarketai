@@ -132,7 +132,8 @@ export function WorkHistoryTimeline({
           ))}
         </div>
 
-        {timeline.lanes.map((lane, i) => (
+        {/* A bar is at least 6% wide, so it starts where that still fits. */}
+        {timeline.lanes.map((l) => ({ ...l, startFraction: Math.min(l.startFraction, 0.94) })).map((lane, i) => (
           <div
             key={lane.id}
             className="flex flex-col gap-0.5"

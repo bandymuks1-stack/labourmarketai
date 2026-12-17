@@ -95,6 +95,15 @@ describe("buildCvOrganizationHistory", () => {
     expect(e.to).toBe("2025-11-30");
   });
 
+  it("planned work after the history's end is not history yet, so it adds no hours", () => {
+    const [e, ...rest] = buildCvOrganizationHistory(
+      [day("a", "2025-03-04", 8), day("b", "2027-03-05", 6)],
+      [period("p", "2027-06-01", "2027-11-30", 800)],
+      "2026-12-17",
+    );
+    expect([e.dayHours, e.periodHours, e.to, rest.length]).toEqual([8, null, "2025-03-04", 0]);
+  });
+
   it("no day records means dayHours is null (absent), not zero; likewise period", () => {
     const [onlyPeriod] = buildCvOrganizationHistory([], [period("p", "2025-06-01", "2025-11-30", 800)]);
     expect(onlyPeriod.dayHours).toBeNull();

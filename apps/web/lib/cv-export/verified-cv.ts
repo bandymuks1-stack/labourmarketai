@@ -1101,6 +1101,7 @@ export async function buildVerifiedCv(
         ? buildCvOrganizationHistory(
             workIntelligence.organizationContextRecords,
             workIntelligence.organizationPeriodRecords ?? [],
+            workIntelligence.historyEndIso,
           )
         : null,
       privateDetails: {

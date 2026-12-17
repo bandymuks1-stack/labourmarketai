@@ -223,8 +223,7 @@ export function deriveWorkHistoryTimeline(
     Math.max(0, Math.min(1, (t - min) / span));
 
   const lanes: HistoryLane[] = placeable.map((e, i) => {
-    // The card draws a bar at least 6% wide: it starts where that still fits.
-    const s = Math.min(0.94, frac(startMs[i]));
+    const s = frac(startMs[i]);
     const raw = frac(endMs[i]);
     return {
       id: e.id,
