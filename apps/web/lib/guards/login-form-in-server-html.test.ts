@@ -46,9 +46,10 @@ describe("the login form is part of the server HTML", () => {
     }
     expect(html).toContain("signup_link");
     expect(html).not.toContain("/auth/signup");
-    expect(html).not.toContain("/auth/forgot-password");
+    // Password recovery is a plain link: it opens on a slow connection and
+    // without JavaScript. The return path joins it once the address is read.
     for (const label of ["forgot_password", "reset_password_cta"]) {
-      expect(html).toMatch(new RegExp('<span role="link" aria-disabled="true"[^>]*>' + label + '</span>'));
+      expect(html).toMatch(new RegExp('<a[^>]*href="[^"]*/auth/forgot-password"[^>]*>' + label + '</a>'));
     }
   });
 
