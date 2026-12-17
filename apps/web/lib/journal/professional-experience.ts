@@ -611,6 +611,7 @@ export function deriveProfessionalExperience(input: {
       days: JournalAllTimeLine["hoursByDay"],
       counted: boolean,
       entries: number,
+      entryDays: readonly string[],
     ): ExperienceHourLine => {
       const hours = round2(days.reduce((s, d) => s + d.hours, 0));
       const confirmed = round2(days.reduce((s, d) => s + d.confirmedHours, 0));
@@ -628,8 +629,10 @@ export function deriveProfessionalExperience(input: {
         place: null,
         label: null,
         periodLabel: null,
-        from: days[0]?.day ?? null,
-        to: days[days.length - 1]?.day ?? null,
+        // The span of the person's records, timed or not: an entry without a
+        // duration adds no hour, but the day it describes is their history.
+        from: entryDays[0] ?? null,
+        to: entryDays[entryDays.length - 1] ?? null,
         hours,
         confirmedHours: confirmed,
         records: entries,
@@ -645,12 +648,20 @@ export function deriveProfessionalExperience(input: {
       };
       const outside = l.hoursByDay.filter((d) => !insideCountedPeriod(org.organizationId, d.day));
       const inside = l.hoursByDay.filter((d) => insideCountedPeriod(org.organizationId, d.day));
+      const insideDay = (day: string) => insideCountedPeriod(org.organizationId, day);
+      const outsideEntryDays = l.entryDays.filter((d) => !insideDay(d));
       // Entries without a duration still belong to the counted line: they
-      // are the person's record even when no hour can be summed.
-      if (outside.length > 0 || inside.length === 0) {
-        lines.push(journalLine(l, org, outside, true, l.entries));
+      // are the person's record even when no hour can be summed — and their
+      // days keep the line's span whole.
+      const hasCountedLine = outside.length > 0 || outsideEntryDays.length > 0 || inside.length === 0;
+      if (hasCountedLine) {
+        lines.push(
+          journalLine(l, org, outside, true, l.entries, outsideEntryDays.length > 0 ? outsideEntryDays : l.entryDays),
+        );
       }
-      if (inside.length > 0) lines.push(journalLine(l, org, inside, false, outside.length === 0 ? l.entries : 0));
+      if (inside.length > 0) {
+        lines.push(journalLine(l, org, inside, false, hasCountedLine ? 0 : l.entries, l.entryDays.filter(insideDay)));
+      }
     }
   }
 

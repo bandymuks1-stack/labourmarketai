@@ -615,6 +615,15 @@ export default async function VerifiedCvPage({
                     hours: fmtNum.format(roundHours(e.recorded.hours)),
                     count: e.recorded.entries,
                   })}
+              {/* What the entries cover — the records' span, not the job's. */}
+              {e.recorded.from && e.recorded.to ? (
+                <span data-testid="cv-history-recorded-span">
+                  {" · "}
+                  {e.recorded.from === e.recorded.to
+                    ? formatUtcDate(e.recorded.from, locale)
+                    : `${formatUtcDate(e.recorded.from, locale)} – ${formatUtcDate(e.recorded.to, locale)}`}
+                </span>
+              ) : null}
             </span>
           ) : null}
           {/* The confirmations of THIS job's work — role and date only, the

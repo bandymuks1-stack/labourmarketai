@@ -229,7 +229,8 @@ describe("the owner's real history (production rows, 2026-10-17)", () => {
       organizationUnknown: false,
     });
     expect(exp.from).toBe("2025-06-01");
-    expect(exp.to).toBe("2026-07-02");
+    // the last day the person STATED work on (e15), though nobody timed it
+    expect(exp.to).toBe("2026-09-12");
   });
 
   it("the 800 h period keeps its span and its one figure — no invented days", () => {
@@ -448,6 +449,29 @@ describe("dedup and honesty rules", () => {
     // the SAME entries under a DIFFERENT organization's context are not inside that period
     const other = deriveProfessionalExperience({ wi, relationships: [{ ...relA, organizationId: "org-b" }] });
     expect(other.hours).toMatchObject({ total: 809, journal: 9, notCounted: 0 });
+  });
+
+  it("a day recorded without a duration adds no hour but keeps its place in the history: the line's span covers it", () => {
+    const wi = model({
+      entries: [entry("early", "ctx-a", "2026-02-01", 0), entry("timed", "ctx-a", "2026-03-26", 5), entry("late", "ctx-a", "2026-11-27", 0)],
+    });
+    expect(wi.journalAllTime[0]).toMatchObject({ firstWorkedDay: "2026-02-01", lastWorkedDay: "2026-11-27", entries: 3, hours: 5 });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    expect(exp.lines.find((l) => l.source === "journal")).toMatchObject({ from: "2026-02-01", to: "2026-11-27", hours: 5, records: 3 });
+    expect(exp).toMatchObject({ from: "2026-02-01", to: "2026-11-27" });
+    expect(exp.hours).toMatchObject({ total: 5 });
+  });
+
+  it("untimed days stay on their own side of an organization's period: neither line's span reaches into the other", () => {
+    const wi = model({
+      entries: [entry("in", "ctx-a", "2025-07-01", 6), entry("out", "ctx-a", "2026-01-10", 0)],
+      periodRecords: [period("p", "org-a", "2025-06-01", "2025-11-30", 800)],
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    expect(exp.hours).toMatchObject({ total: 800, journal: 0, notCounted: 6 });
+    const own = exp.lines.filter((l) => l.source === "journal");
+    expect(own.find((l) => l.counted)).toMatchObject({ from: "2026-01-10", to: "2026-01-10", hours: 0, records: 2 });
+    expect(own.find((l) => !l.counted)).toMatchObject({ from: "2025-07-01", to: "2025-07-01", hours: 6, records: 0 });
   });
 
   it("an unreadable organization ledger is UNKNOWN: the total holds the journal only and says so; an unreadable journal is null, never zero", () => {

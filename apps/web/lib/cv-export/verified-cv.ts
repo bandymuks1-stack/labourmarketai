@@ -113,8 +113,16 @@ export type VerifiedCvEngagement = {
   projectName: string | null;
   /** The journal's own figures for THIS context: hours / approved hours /
    *  entries. `null` when the journal could not be read (unknown), a zero
-   *  row when it was read and holds no entry for the context. */
-  recorded: { hours: number; confirmedHours: number; entries: number } | null;
+   *  row when it was read and holds no entry for the context. `from` / `to`:
+   *  the first and latest day of those entries — what the records cover,
+   *  never the job's start or end. */
+  recorded: {
+    hours: number;
+    confirmedHours: number;
+    entries: number;
+    from?: string | null;
+    to?: string | null;
+  } | null;
 };
 
 export type VerifiedCvProofRow = {
@@ -586,13 +594,27 @@ export async function buildVerifiedCv(
     workerId,
     user.id,
   );
+  // The span of each context's entries, across every project it names.
+  const recordedSpan = new Map<string, { from: string | null; to: string | null }>();
+  for (const l of workIntelligence?.journalAllTime ?? []) {
+    if (!l.engagementContextId) continue;
+    const s = recordedSpan.get(l.engagementContextId) ?? { from: null, to: null };
+    if (l.firstWorkedDay && (!s.from || l.firstWorkedDay < s.from)) s.from = l.firstWorkedDay;
+    if (l.lastWorkedDay && (!s.to || l.lastWorkedDay > s.to)) s.to = l.lastWorkedDay;
+    recordedSpan.set(l.engagementContextId, s);
+  }
   const recordedByContext = workIntelligence
     ? new Map(
         workIntelligence.contexts
           .filter((c) => c.engagementContextId !== null)
           .map((c) => [
             c.engagementContextId as string,
-            { hours: c.hours, confirmedHours: c.confirmedHours, entries: c.entries },
+            {
+              hours: c.hours,
+              confirmedHours: c.confirmedHours,
+              entries: c.entries,
+              ...(recordedSpan.get(c.engagementContextId as string) ?? { from: null, to: null }),
+            },
           ]),
       )
     : null;
