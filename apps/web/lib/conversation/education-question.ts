@@ -68,18 +68,16 @@ const CREATE_COMMANDS = [
   /^(?:за)?регистрир(?:уй|уйте|овать)\s+(?:программу|группу)$/u,
   /^(?:zarejestruj|zarejestrowa[cć]|(?:u|s)tw[oó]rz|utworzy[cć]|za[lł][oó][zż]|za[lł]o[zż]y[cć])\s+(?:program|grup[ęe])$/u,
 ];
-// The institution's opening sentence ends in the same command: it says who it
-// is and what it WANTS ("norime registruoti…", "want to register a…"). The
-// speaker's OWN stated wish is required: a question, a refusal ("we do not
-// want to…"), somebody else's wish ("providers who want to…") or somebody
-// else's registration ("Register a learner for a programme") still only lists.
-const NOT_THE_SPEAKERS_WISH =
-  /(?<!\p{L})(?:not|never|no|cannot|who|that|which|whose|не|нет|кто|котор\p{L}*|nicht|nie|kein\p{L}*|niet|nooit|geen|die\s+(?:willen?|wil|wollen|möchten?)|ne|nebe\p{L}*|kurie|kurios|kas)(?!\p{L})|n['’]t(?!\p{L})/u;
+// The institution's opening sentence is the same command: the speaker says who
+// they are ("We are a training provider and…") and what THEY want to register.
+// The whole sentence is read, so a refusal, a question, a quoted claim or
+// somebody else's wish still only lists. The one captured word is the cohort it names.
 const WISHES_TO_REGISTER = [
-  /(?:^|[^\p{L}])(?:norime|noriu|norėtume|norėčiau)\s+(?:už)?registruoti\s+(?:mokymo\s+|studijų\s+)?(?:program[ąa]|grup[ęe])$/u,
-  /^(?=(?:we|i)(?!\p{L})).*(?<!\p{L})(?:we|i|and)\s+(?:want|wish|would\s+like)\s+to\s+register\s+(?:a|our|the)\s+(?:new\s+)?(?:training\s+)?(?:program(?:me)?|cohort)$/u,
-  /(?:^|[^\p{L}])(?:хотим|хочу|хотели\s+бы)\s+(?:за)?регистрировать\s+(?:программу|группу)(?:\s+обучения)?$/u,
-  /^(?=(?:wij|we|ik|wir|ich)(?!\p{L})).*(?<!\p{L})(?:willen?|wil|möchten?|wollen)\s+(?:(?:een|ein|eine|onze|unser|unsere)\s+)?(?:opleiding|opleidingsprogramma|groep|(?:ausbildungs)?programm|gruppe)\s+registr(?:eren|ieren)$/u,
+  /^(?:(?:mes\s+)?(?:esame|esu)\s+[^.;?!]{1,80}?(?:,|\s+ir)\s+)?(?:mes\s+|aš\s+)?(?:norime|noriu|norėtume|norėčiau)\s+(?:už)?registruoti\s+(?:mokymo\s+|studijų\s+)?(?:program[ąa]|(grup[ęe]))$/u,
+  /^(?:we|i)(?:\s+(?:are|am)\s+[^.;?!]{1,80}?(?:,|\s+and)(?:\s+(?:we|i))?)?\s+(?:want|wish|would\s+like)\s+to\s+register\s+(?:a|our|the)\s+(?:training\s+)?(?:program(?:me)?|(cohort))$/u,
+  /^(?:(?:мы|я)\s+[^.;?!,]{1,80}(?:,|\s+и)\s+)?(?:мы\s+|я\s+)?(?:хотим|хочу|хотели\s+бы)\s+(?:за)?регистрировать\s+(?:программу|(группу))(?:\s+обучения)?$/u,
+  /^(?:wij|we|ik)(?:\s+(?:zijn|ben)\s+[^.;?!]{1,80}?(?:,|\s+en)(?:\s+(?:wij|we|ik))?)?\s+(?:willen|wil)\s+(?:(?:een|onze)\s+)?(?:opleiding|opleidingsprogramma|(groep))\s+registreren$/u,
+  /^(?:wir|ich)(?:\s+(?:sind|bin)\s+[^.;?!]{1,80}?(?:,|\s+und)(?:\s+(?:wir|ich))?)?\s+(?:möchten?|wollen|will)\s+(?:(?:ein|eine|unser|unsere)\s+)?(?:(?:ausbildungs)?programm|(gruppe))\s+registrieren$/u,
   /^(?:ausbildungsprogramm\s+registrieren|opleidingsprogramma\s+registreren)$/u,
 ];
 const SV_CREATES = /skapa|registrera|l[äa]gg\s+(upp|till)|(?:^|[^\p{L}])ny(?:tt|a)?(?![\p{L}])/u;
@@ -103,10 +101,13 @@ export function educationModeFromText(text: string): "list" | "create" | "cohort
   if (/priskir|assign|zuweis|toewijz|назнач|zapisz/.test(q) ||
       /^\s*(?:przypisz\s+ucznia(?:\s+do\s+grupy)?|tilldela\s+elev)[.!]?\s*$/u.test(q) ||
       (swedish && SV_ASSIGN.test(q))) return "assign";
+  for (const wish of WISHES_TO_REGISTER) {
+    const said = wish.exec(commandText);
+    if (said) return said[1] ? "cohort" : "create";
+  }
   const creates =
     /sukur|kurti|prid[eė]|nauj|create|new|add|erstell|anleg|maak|nieuw|создать|создай|нов/.test(q) ||
     CREATE_COMMANDS.some((command) => command.test(commandText)) ||
-    (!NOT_THE_SPEAKERS_WISH.test(commandText) && WISHES_TO_REGISTER.some((wish) => wish.test(commandText))) ||
     (swedish && SV_CREATES.test(q));
   if (creates && /grup|kohort|cohort|groep|gruppe|групп|поток|когорт/.test(q)) return "cohort";
   if (creates) return "create";

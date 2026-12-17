@@ -54,6 +54,9 @@ describe("typing the institution buttons reaches the same authorised conversatio
     ["opleidingsprogramma registreren", "create"],
     ["We want to register a programme", "create"],
     ["Wij willen een opleiding registreren", "create"],
+    ["We are a group of teachers and want to register a programme", "create"],
+    ["We are a college and want to register a cohort", "cohort"],
+    ["Мы хотим зарегистрировать группу", "cohort"],
     ["We want to register a learner for a programme", "list"],
     ["Registreer een groep", "cohort"],
     ["Groep registreren", "cohort"],
@@ -145,6 +148,9 @@ describe("only the institution's own wish opens the programme editor", () => {
     "Мы не хотим зарегистрировать программу",
     "Wij willen geen opleiding registreren",
     "Wir möchten kein Programm registrieren",
+    "Ich weiß, sie wollen ein Programm registrieren",
+    "I reject the claim we want to register a programme",
+    "Ar noriu registruoti programą",
   ])("%s does not", (text) => {
     expect(educationModeFromText(text)).toBe("list");
   });
