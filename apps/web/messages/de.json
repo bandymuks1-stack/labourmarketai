@@ -6738,6 +6738,8 @@
       "empty": "Noch keine abgeschlossenen Projekte.",
       "partial": "Angezeigt werden die neuesten {shown} von {total}.",
       "range": "{from}–{to} von {total} angezeigt.",
+      "activePagesLabel": "Seiten aktiver Projekte",
+      "emptyPage": "Auf dieser Seite gibt es keine Projekte.",
       "pagesLabel": "Seiten abgeschlossener Projekte",
       "prev": "Neuere",
       "next": "Ältere"

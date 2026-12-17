@@ -6738,6 +6738,8 @@
       "empty": "Nog geen afgeronde projecten.",
       "partial": "De nieuwste {shown} van {total} worden getoond.",
       "range": "{from}–{to} van {total} getoond.",
+      "activePagesLabel": "Pagina's met actieve projecten",
+      "emptyPage": "Er staan geen projecten op deze pagina.",
       "pagesLabel": "Pagina's met afgeronde projecten",
       "prev": "Nieuwer",
       "next": "Ouder"

@@ -460,7 +460,7 @@ function OrganizationLivingCv({
   const exp = living.experience;
   const has: Record<OrganizationLivingTab, boolean> = {
     overview: true,
-    projects: allProjects.length > 0 || projects?.hasMoreCompleted === true,
+    projects: allProjects.length > 0 || projects?.hasMoreRunning === true || projects?.hasMoreCompleted === true,
     experience: living.historyDetail !== null || exp !== null || living.places !== null || living.clients.length > 0,
     gallery: living.gallery.length > 0,
     team: living.rosterSize !== null || living.peopleWorked !== null || skills.length > 0,
@@ -533,13 +533,21 @@ function OrganizationLivingCv({
               />
             ))}
             limit={PROJECTS_SHOWN}
-            showAllLabel={projects?.hasMoreCompleted
+            showAllLabel={projects?.hasMoreRunning || projects?.hasMoreCompleted
               ? `${t("companyWorkHistory.projects.title")} (${num(allProjects.length)})`
               : t("common.disclosure.showAll", { count: allProjects.length })}
             listAs="ul"
             className="gap-3"
             listClassName="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
           />
+          {projects?.hasMoreRunning ? (
+            <a
+              href={workspaceHref(`/${locale}/dashboard/projects`, organizationId)}
+              className="mt-3 inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue underline underline-offset-4"
+            >
+              {t("projects.archiveToggle.activePagesLabel")}
+            </a>
+          ) : null}
           {projects?.hasMoreCompleted ? (
             <a
               href={workspaceHref(`/${locale}/dashboard/projects?archived=1`, organizationId)}

@@ -6738,6 +6738,8 @@
       "empty": "Nie ma jeszcze zakończonych projektów.",
       "partial": "Wyświetlono najnowsze {shown} z {total}.",
       "range": "Wyświetlono {from}–{to} z {total}.",
+      "activePagesLabel": "Strony aktywnych projektów",
+      "emptyPage": "Na tej stronie nie ma projektów.",
       "pagesLabel": "Strony zakończonych projektów",
       "prev": "Nowsze",
       "next": "Starsze"

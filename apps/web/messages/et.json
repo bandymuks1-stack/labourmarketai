@@ -2117,6 +2117,8 @@
       "empty": "Lõpetatud projekte veel pole.",
       "partial": "Kuvatakse uusimad {shown} kokku {total}-st.",
       "range": "Kuvatakse {from}–{to} / {total}.",
+      "activePagesLabel": "Aktiivsete projektide lehed",
+      "emptyPage": "Sellel lehel pole projekte.",
       "pagesLabel": "Lõpetatud projektide lehed",
       "prev": "Uuemad",
       "next": "Vanemad"

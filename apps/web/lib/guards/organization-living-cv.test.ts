@@ -480,6 +480,23 @@ describe("organization Living CV — rendered", () => {
     expect(team).not.toMatch(/Jonas|Petras|@/);
   });
 
+  it("keeps the complete active directory reachable beyond the 200-card window", () => {
+    const rows = Array.from({ length: 201 }, (_, index) => ({
+      id: `run-${index}`, title: `Site ${index}`, city: null, status: "live", createdAt: "2026-01-01",
+    }));
+    const projects = summarizeOrganizationProjects(rows, 200);
+    expect(projects.total).toBe(201);
+    expect(projects.items).toHaveLength(200);
+    const html = render("en", "projects", { ...FULL, projects });
+    expect(html).toContain('href="/en/dashboard/projects?org=org-1"');
+    expect(html).not.toContain("Show all (200)");
+    expect(html).not.toContain("archived=1");
+    const complete = summarizeOrganizationProjects(rows.slice(0, 200), 200);
+    const bounded = render("en", "projects", { ...FULL, projects: complete });
+    expect(bounded).not.toContain('href="/en/dashboard/projects?org=org-1"');
+    expect(bounded).toContain("Show all (200)");
+  });
+
   it("keeps older completed work reachable when active projects fill the CV preview", () => {
     const rows = Array.from({ length: 200 }, (_, index) => ({
       id: `running-${index}`, title: `Site ${index}`, city: null, status: "live", createdAt: "2026-01-01",
@@ -493,6 +510,7 @@ describe("organization Living CV — rendered", () => {
     const html = render("en", "projects", { ...FULL, projects });
     expect(html).toContain('href="/en/dashboard/projects?archived=1&amp;org=org-1"');
     expect(html).toContain("Finished project pages");
+    expect(html).not.toContain('href="/en/dashboard/projects?org=org-1"');
     expect(html).not.toContain("Show all (200)");
     const complete = summarizeOrganizationProjects(rows.slice(0, 1));
     expect(render("en", "projects", { ...FULL, projects: complete })).not.toContain("archived=1");
@@ -521,6 +539,7 @@ describe("organization Living CV — rendered", () => {
     expect(overview).not.toContain('data-figure="projects"');
     const projects = render("en", "projects", input);
     expect(projects).toContain("Visible project");
+    expect(projects).toContain('href="/en/dashboard/projects?org=org-1"');
     expect(projects).toContain("The total number of projects is unknown.");
     expect(projects).toContain('href="/en/dashboard/projects?archived=1&amp;org=org-1"');
     const experience = render("en", "experience", input);

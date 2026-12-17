@@ -2117,6 +2117,8 @@
       "empty": "Ingen fullførte prosjekter ennå.",
       "partial": "Viser de nyeste {shown} av {total}.",
       "range": "Viser {from}–{to} av {total}.",
+      "activePagesLabel": "Sider med aktive prosjekter",
+      "emptyPage": "Det er ingen prosjekter på denne siden.",
       "pagesLabel": "Sider med avsluttede prosjekter",
       "prev": "Nyere",
       "next": "Eldre"

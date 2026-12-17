@@ -6738,6 +6738,8 @@
       "empty": "Užbaigtų projektų dar nėra.",
       "partial": "Rodoma naujausių {shown} iš {total}.",
       "range": "Rodoma {from}–{to} iš {total}.",
+      "activePagesLabel": "Vykdomų projektų puslapiai",
+      "emptyPage": "Šiame puslapyje projektų nėra.",
       "pagesLabel": "Užbaigtų projektų puslapiai",
       "prev": "Naujesni",
       "next": "Senesni"

@@ -2117,6 +2117,8 @@
       "empty": "Pabeigtu projektu vēl nav.",
       "partial": "Rāda jaunākos {shown} no {total}.",
       "range": "Rāda {from}–{to} no {total}.",
+      "activePagesLabel": "Aktīvo projektu lapas",
+      "emptyPage": "Šajā lapā nav projektu.",
       "pagesLabel": "Pabeigto projektu lapas",
       "prev": "Jaunāki",
       "next": "Vecāki"

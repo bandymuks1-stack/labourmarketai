@@ -341,6 +341,7 @@ export interface OrganizationLivingRecord {
     readonly recordedHours: number | null;
   } | null;
   readonly projects: {
+    readonly hasMoreRunning: boolean;
     /** The archive also includes completed projects without a titled CV card. */
     readonly hasMoreCompleted: boolean;
     readonly truncated: boolean;
@@ -423,6 +424,7 @@ export function buildOrganizationLivingRecord(input: OrganizationLivingInput): O
       .map((p) => ({ id: p.id, title: text(p.title), city: text(p.city) }))
       .filter((p): p is { id: string; title: string; city: string | null } => p.title !== null);
 
+  const runningProjects = projects ? named(projects.items, false) : [];
   const completedProjects = projects ? named(projects.items, true) : [];
 
   const namedClients = [
@@ -443,7 +445,8 @@ export function buildOrganizationLivingRecord(input: OrganizationLivingInput): O
     projects:
       projects && projectTotal > 0
         ? {
-            running: named(projects.items, false),
+            running: runningProjects,
+            hasMoreRunning: projects.truncated === true || projects.running > runningProjects.length,
             completed: completedProjects,
             truncated: projects.truncated === true,
             hasMoreCompleted: projects.truncated === true || projects.completed > completedProjects.length,

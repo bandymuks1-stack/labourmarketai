@@ -1,13 +1,19 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import ProjectsPage from "../../app/[locale]/dashboard/projects/page";
 
 vi.mock("server-only", () => ({}));
 
-type Row = { id: string; title: string; status: string | null; created_at: string; record_state?: "duplicate" };
+type Row = { id: string; title: string; status: string | null; created_at: string; organization_id?: string; record_state?: "duplicate" };
 let rows: Row[] = [];
 /** When true, the WORKING (non-completed) bucket read fails. */
 let failWorking = false;
 /** When true, the FINISHED bucket read fails. */
 let failFinished = false;
+let failCount = false;
 /** When set, getUser fails with this error name (and no user). */
 let authErrorName: string | null = null;
 
@@ -19,6 +25,8 @@ function builder() {
   let head = false;
   let none = false;
   let noDuplicates = false;
+  let org: string | null = null;
+  const sortBy: (keyof Row)[] = [];
   const q: Record<string, unknown> = {};
   const result = () => {
     if (failWorking && completed === false && !head) return { data: null, error: { code: "XX000" } };
@@ -27,7 +35,15 @@ function builder() {
       completed === null ? true : completed ? x.status === "completed" : x.status !== "completed",
     );
     if (noDuplicates) r = r.filter((x) => x.record_state !== "duplicate");
-    r = [...r].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    if (org) r = r.filter((row) => (row.organization_id ?? "o1") === org);
+    r = [...r].sort((a, b) => {
+      for (const column of sortBy) {
+        const d = String(b[column]).localeCompare(String(a[column]));
+        if (d) return d;
+      }
+      return 0;
+    });
+    if (head && failCount) return { data: null, count: null, error: { code: "XX000" } };
     if (head) return { count: r.length, data: null, error: null };
     return {
       data: r.slice(offset, offset + limit).map((x) => ({
@@ -37,7 +53,7 @@ function builder() {
         country: null,
         status: x.status,
         responsible_profile_id: null,
-        organization_id: "o1",
+        organization_id: x.organization_id ?? "o1",
         organizations: null,
       })),
       error: null,
@@ -48,6 +64,7 @@ function builder() {
     return q;
   };
   q.eq = (col: string, v: string) => {
+    if (col === "organization_id") org = v;
     if (col === "status" && v === "completed") completed = true;
     if (col === "record_state") none = true; // duplicate marker lookup: nothing marked
     return q;
@@ -59,9 +76,14 @@ function builder() {
   };
   q.or = (expr: string) => {
     if (expr.startsWith("status.is.null")) completed = false;
+    if (expr === "record_state.is.null,record_state.neq.duplicate") noDuplicates = true;
     return q;
   };
-  q.order = () => q;
+  q.order = (column: keyof Row, opts: { ascending: boolean }) => {
+    expect(opts.ascending).toBe(false);
+    sortBy.push(column);
+    return q;
+  };
   q.limit = (n: number) => {
     limit = n;
     return q;
@@ -94,6 +116,7 @@ vi.mock("@/lib/company/employer-company-context", () => ({
 import {
   MANAGED_PROJECTS_BUCKET_LIMIT,
   countManagedProjects,
+  managedProjectPageWindow,
   listManagedProjects,
   listManagedProjectsResult,
 } from "./projects";
@@ -107,6 +130,29 @@ function seed(completedN: number, activeN: number) {
   for (let i = 0; i < completedN; i++)
     rows.push({ id: `c${i}`, title: `C${i}`, status: "completed", created_at: `2026-09-${String((i % 28) + 1).padStart(2, "0")}-${i}` });
 }
+
+describe("managed directory page boundaries", () => {
+  it("uses the exact scoped total for the final page, a missing page and a failed page", () => {
+    expect(managedProjectPageWindow(2, 1, 201)).toEqual({
+      total: 201, range: { from: 201, to: 201, total: 201 }, hasNext: false, unavailable: false,
+    });
+    expect(managedProjectPageWindow(3, 0, 201)).toEqual({
+      total: 201, range: null, hasNext: false, unavailable: false,
+    });
+    expect(managedProjectPageWindow(1, 0, 201)).toEqual({
+      total: 201, range: null, hasNext: true, unavailable: true,
+    });
+  });
+  it("keeps a full page traversable without reporting a guessed total", () => {
+    expect(managedProjectPageWindow(1, 100, undefined)).toEqual({
+      total: undefined, range: null, hasNext: true, unavailable: false,
+    });
+    expect(managedProjectPageWindow(2, 1, 200).total).toBeUndefined();
+    expect(managedProjectPageWindow(2, 0, undefined)).toEqual({
+      total: undefined, range: null, hasNext: false, unavailable: true,
+    });
+  });
+});
 
 describe("listManagedProjects active/finished buckets", () => {
   beforeEach(() => seed(0, 0));
@@ -150,6 +196,25 @@ describe("listManagedProjects active/finished buckets", () => {
     expect(new Set([...first, ...second].map((p) => p.id)).size).toBe(110);
   });
 
+  it("pages tied active rows within the named organization without advancing the finished bucket", async () => {
+    seed(110, 202);
+    for (const row of rows) row.created_at = "2026-01-01";
+    rows[0]!.record_state = "duplicate";
+    rows.push({ id: "foreign", title: "Other", status: null, created_at: "2026-12-01", organization_id: "o2" });
+    rows[1]!.status = null;
+    const pages = await Promise.all([0, 1, 2, 3].map((activePage) =>
+      listManagedProjects({ activePage, organizationId: "o1" })));
+    const working = pages.map((page) => page.filter((p) => p.status !== "completed"));
+    expect(working.map((page) => page.length)).toEqual([100, 100, 1, 0]);
+    const expected = rows.filter((row) => row.status !== "completed" && !row.record_state && row.organization_id !== "o2")
+      .map((row) => row.id).sort((a, b) => b.localeCompare(a));
+    expect(working.flat().map((p) => p.id)).toEqual(expected);
+    const finished = pages[0]!.filter((p) => p.status === "completed");
+    expect(finished).toHaveLength(MANAGED_PROJECTS_BUCKET_LIMIT);
+    for (const page of pages) expect(page.filter((p) => p.status === "completed")).toEqual(finished);
+    expect(await countManagedProjects({ organizationId: "o1" })).toEqual({ active: 201, archived: 110 });
+  });
+
   it("reports real, uncapped counts per bucket", async () => {
     seed(180, 10);
     expect(await countManagedProjects()).toEqual({ active: 10, archived: 180 });
@@ -178,6 +243,7 @@ describe("listManagedProjectsResult keeps a failed read apart from an empty list
   it("a failed working-list read is unavailable, never an empty ok", async () => {
     failWorking = true;
     expect(await listManagedProjectsResult()).toEqual({ status: "unavailable" });
+    expect(await listManagedProjectsResult({ activePage: 2, organizationId: "o1" })).toEqual({ status: "unavailable" });
   });
 
   it("listManagedProjects keeps its page contract: unreadable shows nothing", async () => {
@@ -199,5 +265,90 @@ describe("listManagedProjectsResult keeps a failed read apart from an empty list
     expect(await listManagedProjects()).toEqual([]);
     authErrorName = "AuthSessionMissingError";
     expect(await listManagedProjectsResult()).toEqual({ status: "ok", rows: [], finishedRead: true });
+  });
+});
+
+// Render the real directory and assignment form together. Only the unrelated
+// work, staffing and gallery sections are stubbed; the project's scoped list and
+// count use the PostgREST fixture above, including the actual failed-list path.
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl");
+  const messages = JSON.parse(readFileSync(join(__dirname, "../../messages/en.json"), "utf8"));
+  return {
+    setRequestLocale: () => undefined,
+    getTranslations: async (namespace: string) => createTranslator({ locale: "en", messages, namespace }),
+  };
+});
+vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+vi.mock("@/lib/navigation/workspace-link-gate", () => ({
+  workspaceLinkGate: async () => null,
+  linkedReadScopeOf: async (sp: Promise<{ org?: string }>) => (await sp).org,
+  pageWorkspaceOf: async (sp: Promise<{ org?: string }>) => (await sp).org,
+}));
+vi.mock("@/lib/auth/session-profile", () => ({ getSessionProfile: async () => ({ profile: { active_role: "company" } }) }));
+vi.mock("@/lib/auth/session-admin-signal", () => ({ getSessionIsAdmin: async () => false }));
+vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: async () => ({ activeWorkspaceId: "o1", workspaces: [] }) }));
+vi.mock("@/lib/company/company-section-labels", () => ({ readWorkObjectsLabels: async () => ({}), readCompanyGalleryLabels: async () => ({}) }));
+vi.mock("@/lib/objects/objects", () => ({ getOrgWorkObjects: async () => ({ kind: "ok", rows: [] }) }));
+vi.mock("@/lib/instructions/instructions", () => ({ listManagedWorkers: async () => [] }));
+vi.mock("@/lib/projects/booking-engagement-workers", () => ({ listBookingEngagementWorkers: async () => ({ workers: [] }) }));
+vi.mock("@/lib/projects/team-assignment", () => ({
+  getAssignableTasks: async () => [], getAssignableTeams: async () => [],
+  getProjectTeamAssignments: async () => ({ status: "ok", byProject: new Map() }),
+}));
+vi.mock("@/components/app/company-action-next-actions", () => ({ CompanyActionNextActions: () => null }));
+vi.mock("@/components/app/organization/manager-scope-notice", () => ({ ManagerScopeNotice: () => null }));
+vi.mock("@/components/app/arena/confirm-pulse", () => ({ ConfirmPulse: () => null }));
+vi.mock("@/components/app/arena/project-map", () => ({ ProjectMap: () => null }));
+vi.mock("@/components/app/work-objects-section", () => ({ WorkObjectsSection: () => null }));
+vi.mock("@/components/app/company-gallery-section", () => ({ CompanyGallerySection: () => null }));
+
+async function renderDirectory(page: string) {
+  const searchParams = Promise.resolve({ org: "o1", page });
+  return renderToStaticMarkup(await ProjectsPage({ params: Promise.resolve({ locale: "en" }), searchParams }));
+}
+
+describe("the project directory's assignment form", () => {
+  beforeEach(() => {
+    seed(0, 201);
+    failCount = false;
+    failWorking = false;
+    failFinished = false;
+    authErrorName = null;
+  });
+
+  it("keeps the creation form but never calls an out-of-range active page an empty workspace", async () => {
+    const html = await renderDirectory("4");
+    expect(html).toContain("There are no projects on this page.");
+    expect(html).toContain('href="/dashboard/projects?page=3&amp;org=o1"');
+    expect(html).toContain('data-testid="project-create"');
+    expect(html).not.toContain("Create your first one above.");
+  });
+
+  it("shows a failed in-range read beside the creation form without a create-first claim", async () => {
+    failWorking = true;
+    const html = await renderDirectory("2");
+    expect(html).toContain("Your projects could not be read just now.");
+    expect(html).toContain('data-testid="project-create"');
+    expect(html).not.toContain("Create your first one above.");
+  });
+
+  it("withholds the invitation when the count is unread or finished work exists", async () => {
+    seed(0, 0);
+    failCount = true;
+    const unread = await renderDirectory("1");
+    expect(unread).toContain("Your projects could not be read just now.");
+    expect(unread).not.toContain("Create your first one above.");
+    failCount = false;
+    seed(1, 0);
+    failFinished = true;
+    expect(await renderDirectory("1")).not.toContain("Create your first one above.");
+  });
+
+  it("retains the invitation for a workspace with verified zero active and finished projects", async () => {
+    seed(0, 0);
+    const html = await renderDirectory("1");
+    expect(html).toContain("Create your first one above.");
+    expect(html).toContain('data-testid="project-create"');
   });
 });

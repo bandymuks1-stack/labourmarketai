@@ -6277,6 +6277,8 @@
       "empty": "Ingen afsluttede projekter endnu.",
       "partial": "Viser de seneste {shown} af {total}.",
       "range": "Viser {from}–{to} af {total}.",
+      "activePagesLabel": "Sider med aktive projekter",
+      "emptyPage": "Der er ingen projekter på denne side.",
       "pagesLabel": "Sider med afsluttede projekter",
       "prev": "Nyere",
       "next": "Ældre"
