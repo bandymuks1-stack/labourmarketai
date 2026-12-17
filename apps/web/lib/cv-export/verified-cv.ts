@@ -935,7 +935,7 @@ export async function buildVerifiedCv(
     // The day the person WORKED, as they stated it. An entry written later
     // keeps its own day; the day it was saved stands in only when none is stated.
     const workDates = new Map<string, WorkTimeMetricRow[]>();
-    for (const m of (confirmedRows.length > 0
+    const workDateRows = confirmedRows.length > 0
       ? await readByIdChunks<WorkTimeMetricRow & { entry_id: string }>(confirmedRows.map((r) => r.entryId), (ids) =>
           supabase
             .from("journal_entry_metrics")
@@ -945,7 +945,10 @@ export async function buildVerifiedCv(
             .order("entry_id", { ascending: true })
             .order("id", { ascending: true }),
         )
-      : null) ?? []) workDates.set(m.entry_id, [...(workDates.get(m.entry_id) ?? []), m]);
+      : [];
+    // Unread, the day of saving would print as the day of the work.
+    if (workDateRows === null) return { ok: false, code: "unavailable" };
+    for (const m of workDateRows) workDates.set(m.entry_id, [...(workDates.get(m.entry_id) ?? []), m]);
 
     for (const row of confirmedRows) {
       const entry = entryById.get(row.entryId);
