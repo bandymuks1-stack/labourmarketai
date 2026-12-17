@@ -397,7 +397,7 @@ function Field({
       {label}
       <input
         type={f.kind === "number" ? "number" : "text"}
-        inputMode={f.kind === "number" ? "numeric" : undefined}
+        inputMode={f.kind === "number" ? "numeric" : f.inputMode}
         min={f.kind === "number" ? f.min : undefined}
         max={f.kind === "number" ? f.max : undefined}
         maxLength={f.kind === "text" ? f.maxLength : undefined}
