@@ -439,13 +439,10 @@ export function LoginForm({
       <label className="flex flex-col gap-1.5 text-xs text-text-secondary">
         <span className="flex items-center justify-between">
           {t("password_label")}
-          {queryReady ? (
-            <Link href={forgotHref} className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne">
-              {t("forgot_password")}
-            </Link>
-          ) : (
-            <span role="link" aria-disabled="true" className="inline-flex min-h-11 items-center">{t("forgot_password")}</span>
-          )}
+          {/* Works before the page is interactive too; the way back joins it once the address is read. */}
+          <Link href={forgotHref} className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne">
+            {t("forgot_password")}
+          </Link>
         </span>
         <input
           type="password"
@@ -539,19 +536,13 @@ export function LoginForm({
         className="flex flex-col items-center gap-1 border-t border-ink-600/60 pt-4 text-center"
         data-testid="login-recover"
       >
-        {queryReady ? (
-          <Link
-            href={forgotHref}
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:text-brand-champagne"
-            data-testid="login-recover-link"
-          >
-            {t("reset_password_cta")}
-          </Link>
-        ) : (
-          <span role="link" aria-disabled="true" className="inline-flex min-h-11 items-center text-sm font-semibold">
-            {t("reset_password_cta")}
-          </span>
-        )}
+        <Link
+          href={forgotHref}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:text-brand-champagne"
+          data-testid="login-recover-link"
+        >
+          {t("reset_password_cta")}
+        </Link>
         <p className="text-meta leading-relaxed text-text-muted">
           {t("reset_password_help")}
         </p>
