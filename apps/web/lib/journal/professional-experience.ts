@@ -472,17 +472,17 @@ export function deriveProfessionalExperience(input: {
   if (wi) {
     const liveEntryIds = new Set(wi.entryIds);
     const organizationUnknown = wi.organizationRecords === null;
-    const dayRecords = organizationUnknown
+    // Work that has not come yet is a plan, not history: it adds no hours.
+    const notYet = (day: string) => isValidIsoDate(day) && day > wi.historyEndIso;
+    const recordedDays = organizationUnknown
       ? []
       : (wi.organizationDayRecords ?? wi.organizationContextRecords ?? []).filter(
-          (r) =>
-            r.status !== "rejected" &&
-            Number.isFinite(r.hours) &&
-            r.hours > 0 &&
-            // A day that has not come yet is a plan, not history.
-            !(isValidIsoDate(r.workDate) && r.workDate > wi.historyEndIso),
+          (r) => r.status !== "rejected" && Number.isFinite(r.hours) && r.hours > 0,
         );
-    const periodRecords = organizationUnknown ? [] : (wi.organizationPeriodRecords ?? []);
+    const dayRecords = recordedDays.filter((r) => !notYet(r.workDate));
+    const periodRecords = organizationUnknown
+      ? []
+      : (wi.organizationPeriodRecords ?? []).filter((p) => !notYet(p.periodStart));
 
     // ── organization day records, grouped by what they describe ──────────
     type DayAcc = {
@@ -574,7 +574,8 @@ export function deriveProfessionalExperience(input: {
     // ── period records: one figure over a span, never spread ─────────────
     const countedPeriods: WorkIntelligenceOrganizationPeriodRecord[] = [];
     for (const p of periodRecords) {
-      const spansDayRecords = dayRecords.some(
+      // Planned days still show that the period is kept day by day.
+      const spansDayRecords = recordedDays.some(
         (d) => d.organizationId === p.organizationId && d.workDate >= p.periodStart && d.workDate <= p.periodEnd,
       );
       if (!spansDayRecords) countedPeriods.push(p);

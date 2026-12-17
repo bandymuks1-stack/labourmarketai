@@ -1112,7 +1112,12 @@ export default async function VerifiedCvPage({
               present: t("present"),
               earlierEntity: (s) => {
                 const line = stopEntry(s);
-                return { heading: line.title, subheading: line.subtitle, period: s.from || s.to ? line.period : null, note: line.detail };
+                return { heading: line.title, subheading: line.subtitle, period: statedIntervalLabel(
+                    statedDateLabel(s.from, "start", locale),
+                    statedDateLabel(s.to, "end", locale),
+                    s.current,
+                    periodWords,
+                  ), note: line.detail };
               },
               // Organization-provided history: the SAME composition the
               // on-screen CV uses, so the two documents never disagree.

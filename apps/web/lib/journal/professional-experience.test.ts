@@ -630,6 +630,22 @@ describe("dedup and honesty rules", () => {
     }
   });
 
+  it("a period that has not started, or holds planned days, adds no future hours", () => {
+    const wi = model({
+      dayRecords: [{ id: "d", workDate: "2027-01-03", hours: 8, source: "import", status: "recorded", organizationId: "org-a", journalEntryId: null }],
+      periodRecords: [period("p", "org-a", "2027-01-01", "2027-01-31", 160)],
+    });
+    expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours?.total ?? 0).toBe(0);
+  });
+
+  it("an undatable entry is never placed on the day of an untimed one", () => {
+    const wi = model({
+      entries: [entry("bad", "ctx-a", "2026-13-01", 8), entry("untimed", "ctx-a", "2026-04-15", 0)],
+      periodRecords: [period("p", "org-b", "2026-04-15", "2026-04-15", 12)],
+    });
+    expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours).toMatchObject({ total: 20, journal: 8, capacityExcess: 0 });
+  });
+
   it("an impossible date gives no day but loses no hours", () => {
     const wi = model({ entries: [entry("bad", "ctx-a", "2026-13-01", 4)] });
     expect(wi.journalAllTime).toMatchObject([{ hours: 4, entries: 1, firstWorkedDay: null, lastWorkedDay: null }]);
