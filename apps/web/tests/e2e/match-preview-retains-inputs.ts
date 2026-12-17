@@ -84,4 +84,50 @@ export function matchPreviewRetainsInputsTests(): void {
       await expect(result).toContainText("Įmonė nekelia kalbos reikalavimų.");
     });
   }
+
+  test.describe("native match preview", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("restores eleven controls after an invalid country and scores the corrected POST", async ({ page, baseURL }) => {
+      test.skip(!baseURL || !["127.0.0.1", "localhost"].includes(new URL(baseURL).hostname), "isolated local app");
+      await page.goto("/lt/match-preview");
+      const form = page.getByTestId("match-preview-form");
+      const result = page.getByTestId("match-preview-result");
+      const answers = { ...values, w_accommodation: "has_own_accommodation", n_accommodation: "provided_free", n_country: "L" };
+      for (const [name, value] of Object.entries(answers)) {
+        const field = form.locator('[name="' + name + '"]');
+        if (await field.evaluate((el) => el instanceof HTMLSelectElement)) await field.selectOption(value);
+        else await field.fill(value);
+      }
+
+      const url = page.url();
+      async function submitDocument() {
+        const [response] = await Promise.all([
+          page.waitForResponse((response) => {
+            const request = response.request();
+            return response.url() === url && request.method() === "POST" && request.isNavigationRequest()
+              && request.frame() === page.mainFrame();
+          }),
+          form.getByTestId("match-preview-submit").click(),
+        ]);
+        expect(response.ok()).toBe(true);
+        expect(response.headers()["content-type"]).toContain("text/html");
+      }
+
+      await submitDocument();
+      await expect(result).toBeVisible();
+      await expect(result).toHaveText("Užpildykite darbuotojo ir poreikio laukus.");
+      await expect(result.getByRole("listitem")).toHaveCount(0);
+      for (const [name, value] of Object.entries(answers)) {
+        await expect(form.locator('[name="' + name + '"]')).toHaveValue(name === "n_country" ? "" : value);
+      }
+
+      const country = form.locator('[name="n_country"]');
+      await country.fill("LT");
+      await submitDocument();
+      await expect(result).toContainText("5 iš 5");
+      await expect(result.getByRole("listitem")).toHaveCount(5);
+      await expect(country).toHaveValue("LT");
+    });
+  });
 }
