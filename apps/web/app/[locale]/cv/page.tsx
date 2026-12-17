@@ -323,7 +323,7 @@ export default async function VerifiedCvPage({
     declaredCertificatesCount: cv.declaredCertificates.length,
     educationCount: cv.education.length,
     achievementsCount: cv.achievements.length,
-    projectsCount: cv.projects.length,
+    projectsCount: Math.max(cv.projects.length, cv.professionalExperience?.projects.length ?? 0),
     hasSalary:
       cv.privateDetails.salaryMinEur !== null ||
       cv.privateDetails.salaryMaxEur !== null,
@@ -735,11 +735,31 @@ export default async function VerifiedCvPage({
     // organization-reported, estimated), so it is "professional experience in
     // total", never "hours worked"; the manager-confirmed part stands beside it.
     if (experience.hours !== null && experience.hours.total > 0) {
-      premiumFacts.push({ value: premiumHours(experience.hours.total), label: tPremium("facts.experienceTotal"), testid: "premium-cv-fact-hours", href: blockHref("experience"), icon: Clock });
+      premiumFacts.push({ value: premiumHours(experience.hours.total), label: tPremium(experience.hours.organizationUnknown ? "facts.recorded" : "facts.experienceTotal"), testid: "premium-cv-fact-hours", href: blockHref("experience"), icon: Clock });
       if (experience.hours.journalConfirmed > 0)
         premiumFacts.push({ value: premiumHours(experience.hours.journalConfirmed), label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours", href: blockHref("experience"), icon: BadgeCheck });
     }
   }
+  const projectTitleKey = (title: string) => title.trim().toLocaleLowerCase(locale);
+  const confirmedProjects = new Map(cv.projects.map((p) => [projectTitleKey(p.title), p]));
+  const workedProjects = (experience?.projects ?? []).map((p) => {
+    const monthOf = (iso: string | null) => (iso ? formatUtcDate(iso, locale, { month: "short", year: "numeric" }) : null);
+    const span = [...new Set([monthOf(p.from), monthOf(p.to)])].filter(Boolean).join(" – ");
+    const confirmed = p.projectName ? confirmedProjects.get(projectTitleKey(p.projectName)) : undefined;
+    // Hours that exist but stand outside the total are named, never "none".
+    const apart = p.listedApartHours + (p.totalHours > 0 ? 0 : p.journalHours + p.organizationHours);
+    return {
+      key: p.key,
+      title: p.projectName ?? tIntel("experience.projectUnnamed"),
+      detail: [p.organizationName, span, confirmed ? `${t("tiers.confirmed")} ${formatUtcDate(confirmed.lastConfirmedAt, locale)}` : null].filter(Boolean).join(" · "),
+      hours: [
+        p.totalHours > 0 ? premiumHours(p.totalHours) : null,
+        apart > 0 ? `${premiumHours(apart)} (${tIntel("experience.notCountedTitle")})` : null,
+      ].filter(Boolean).join(" · ") || tIntel("experience.rowNoHours"),
+    };
+  });
+  const workedTitles = new Set(workedProjects.map((p) => projectTitleKey(p.title)));
+  const confirmedOnlyProjects = cv.projects.filter((p) => !workedTitles.has(projectTitleKey(p.title)));
   // Overview graphics are projections of the SAME skill presentation and
   // capacity-adjusted hours ledger. The full evidence register stays below.
   const overviewContexts = new Map(cv.workHistory.filter((context) => context.id).map((context) => [context.id, context]));
@@ -1948,13 +1968,24 @@ export default async function VerifiedCvPage({
 
         </CvTabPanel>
         <CvTabPanel block="projects" active={activeBlock}>
-        {/* Projects — DERIVED from confirmed proof (single truth source). */}
+        {/* EVERY project the one experience reading knows, as many as the header
+            counts, with its organization, dates and hours; a confirmed one says
+            when. Confirmed titles with no project behind them keep their row. */}
         {visibility.projects ? (
           <section id="cv-projects" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-projects">
             <h2 className={sectionTitle}>{t("projectsTitle")}</h2>
             <p className="text-meta text-text-muted">{t("projectsHint")}</p>
             <ul className="flex flex-col gap-1">
-              {cv.projects.map((p) => (
+              {workedProjects.map((p) => (
+                <li key={p.key} className={`flex flex-wrap items-baseline justify-between gap-x-3 border-b border-ink-600 py-2 ${bodyText}`} data-testid="cv-project-row">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <span className="font-medium">{p.title}</span>
+                    {p.detail ? <span className="block text-xs text-text-muted">{p.detail}</span> : null}
+                  </span>
+                  <span className="text-xs tabular-nums text-text-secondary">{p.hours}</span>
+                </li>
+              ))}
+              {confirmedOnlyProjects.map((p) => (
                 <li key={p.title} className={`flex items-baseline gap-2 ${bodyText}`}>
                   <span className="font-medium">{p.title}</span>
                   <span className="text-xs text-text-muted">

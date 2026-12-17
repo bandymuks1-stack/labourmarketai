@@ -93,6 +93,13 @@ describe("2 · the fact strip: years, projects, hours from the ONE experience re
     expect(html).not.toContain(">0<");
   });
 
+  it("the Projects block lists every project the header counts, each job once", () => {
+    expect(page).toContain("const workedProjects = (experience?.projects ?? []).map(");
+    expect(page).toMatch(/\{workedProjects\.map\(/);
+    expect(page).toMatch(/\{confirmedOnlyProjects\.map\(/);
+    expect(page).toContain('organizationUnknown ? "facts.recorded" : "facts.experienceTotal"');
+  });
+
   it("the Overview shows every known fact, and each opens the records behind it (owner standard 2026-11-26)", () => {
     expect(page).toContain("facts={premiumFacts}");
     for (const id of ["span", "projects", "hours", "confirmed-hours"])
@@ -147,7 +154,7 @@ describe("4 · links into a section still land on it", () => {
 
 describe("Codex on #3782: honest totals and in-page anchors", () => {
   it("the hours total keeps its evidence qualifier, with the confirmed part beside it", () => {
-    expect(page).toContain('label: tPremium("facts.experienceTotal"), testid: "premium-cv-fact-hours"');
+    expect(page).toContain('"facts.recorded" : "facts.experienceTotal"), testid: "premium-cv-fact-hours"');
     expect(page).toContain('label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours"');
     expect(page).not.toContain('tPremium("facts.hours")');
   });
