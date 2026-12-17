@@ -12,6 +12,7 @@ import type {
   WorkIntelligenceOrganizationPeriodRecord,
   WorkIntelligenceOrganizationRecord,
 } from "@/lib/journal/work-intelligence";
+import { isValidIsoDate } from "@/lib/journal/work-date";
 import { innerPeriodBound } from "@/lib/organization-evidence/business-history";
 import type { HistoryContext } from "@/lib/organization-evidence/professional-history-context";
 
@@ -605,6 +606,7 @@ export function deriveProfessionalExperience(input: {
     // ── journal lines: the person's own record, once per entry ───────────
     const insideCountedPeriod = (organizationId: string | null, day: string): boolean =>
       organizationId !== null &&
+      isValidIsoDate(day) &&
       countedPeriods.some(
         (p) => p.organizationId === organizationId && day >= p.periodStart && day <= p.periodEnd,
       );

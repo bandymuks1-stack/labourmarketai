@@ -576,6 +576,22 @@ describe("dedup and honesty rules", () => {
     expect(deriveProfessionalExperience({ wi, relationships: [relA] }).lines.find((l) => l.source === "journal")).toMatchObject({ counted: true, records: 1, from: null });
   });
 
+  it("an impossible day cannot move a timed entry under the organization's hours", () => {
+    const wi = model({
+      entries: [entry("bad", "ctx-a", "2026-02-30", 4), entry("real", "ctx-a", "2026-02-28", 6)],
+      periodRecords: [period("p", "org-a", "2026-02-01", "2026-03-01", 80)],
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    const journal = exp.lines.filter(l => l.source === "journal");
+    expect(journal.find(l => l.counted)).toMatchObject({
+      hours: 4, records: 1, from: null, to: null,
+    });
+    expect(journal.find(l => !l.counted)).toMatchObject({
+      hours: 6, records: 1, from: "2026-02-28", to: "2026-02-28",
+    });
+    expect(exp.hours).toMatchObject({ total: 84, notCounted: 6, journal: 4 });
+  });
+
   it("an entry dated in the future never hides the organization's record of work already done", () => {
     const wi = model({
       entries: [entry("future", "ctx-a", "2027-01-03", 8)],
