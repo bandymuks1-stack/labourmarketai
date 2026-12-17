@@ -145,6 +145,7 @@ import {
   type WorkTimeCheck,
 } from "@/lib/journal/work-time-plausibility";
 import { SOURCE_DOCUMENT_METRIC_SLUG } from "@/lib/journal/document-journal-draft-model";
+import { isValidIsoDate } from "@/lib/journal/work-date";
 
 const DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
@@ -455,8 +456,8 @@ export type ContextWorkTime = {
   readonly hours: number;
   readonly confirmedHours: number;
   readonly entries: number;
-  /** First / latest work day of THESE entries (an untimed entry counts on the
-   *  day the person stated); null = none of them names a day. */
+  /** First / latest work day STATED on these entries — the day an entry was
+   *  merely typed in is no work date; null = none of them states a day. */
   readonly firstWorkedDay: string | null;
   readonly lastWorkedDay: string | null;
 };
@@ -479,10 +480,11 @@ export type JournalAllTimeLine = {
    *  an organization stated, without inventing a distribution. */
   readonly hoursByDay: readonly { readonly day: string; readonly hours: number; readonly confirmedHours: number }[];
   /** Every distinct work day of this line's entries (ascending): the days
-   *  that carry hours and the days stated on entries without a duration: a day of work nobody timed is still part of
-   *  the person's history, so the line's span comes from these. */
+   *  that carry hours and the days stated on entries without a duration. A day
+   *  of work nobody timed is still part of the person's history, so the line's
+   *  span comes from these. */
   readonly entryDays: readonly { readonly day: string; readonly entries: number }[];
-  /** The first / latest of `entryDays`. */
+  /** The first / latest real calendar day of `entryDays`. */
   readonly firstWorkedDay: string | null;
   readonly lastWorkedDay: string | null;
 };
@@ -1194,7 +1196,7 @@ export function deriveWorkIntelligence(
       a = { hours: 0, confirmed: 0, entries: 0, first: null, last: null };
       ctxAcc.set(key, a);
     }
-    if (DAY_RX.test(d.time.day) && (d.time.totalHours > 0 || d.time.dayBasis === "stated")) {
+    if (d.time.dayBasis === "stated" && isValidIsoDate(d.time.day)) {
       if (a.first === null || d.time.day < a.first) a.first = d.time.day;
       if (a.last === null || d.time.day > a.last) a.last = d.time.day;
     }
@@ -1234,7 +1236,11 @@ export function deriveWorkIntelligence(
       entryDays: Map<string, number>;
     }
   >();
+  // The same horizon as the `all` period row: a day that has not come yet is
+  // not history.
+  const historyEnd = workPeriodBounds("all", input.todayIso, null, input.horizonIso).endIso;
   for (const d of derived) {
+    if (DAY_RX.test(d.time.day) && d.time.day > historyEnd) continue;
     const ctx = d.entry.engagementContextId ?? null;
     const project = d.entry.projectId ?? null;
     const key = `${ctx ?? ""}|${project ?? ""}`;
@@ -1267,6 +1273,7 @@ export function deriveWorkIntelligence(
       const entryDays = [...a.entryDays.entries()]
         .sort(([x], [y]) => x.localeCompare(y))
         .map(([day, entries]) => ({ day, entries }));
+      const span = entryDays.filter((d) => isValidIsoDate(d.day));
       return {
         engagementContextId: a.ctx,
         projectId: a.project,
@@ -1275,8 +1282,8 @@ export function deriveWorkIntelligence(
         entries: a.entries,
         hoursByDay,
         entryDays,
-        firstWorkedDay: entryDays[0]?.day ?? null,
-        lastWorkedDay: entryDays[entryDays.length - 1]?.day ?? null,
+        firstWorkedDay: span[0]?.day ?? null,
+        lastWorkedDay: span[span.length - 1]?.day ?? null,
       };
     })
     .sort(

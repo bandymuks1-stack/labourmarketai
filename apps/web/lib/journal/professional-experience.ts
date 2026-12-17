@@ -12,6 +12,7 @@ import type {
   WorkIntelligenceOrganizationPeriodRecord,
   WorkIntelligenceOrganizationRecord,
 } from "@/lib/journal/work-intelligence";
+import { isValidIsoDate } from "@/lib/journal/work-date";
 import { innerPeriodBound } from "@/lib/organization-evidence/business-history";
 import type { HistoryContext } from "@/lib/organization-evidence/professional-history-context";
 
@@ -615,6 +616,7 @@ export function deriveProfessionalExperience(input: {
     ): ExperienceHourLine => {
       const hours = round2(days.reduce((s, d) => s + d.hours, 0));
       const confirmed = round2(days.reduce((s, d) => s + d.confirmedHours, 0));
+      const span = entryDays.filter(isValidIsoDate);
       const key = `journal:${l.engagementContextId ?? ""}|${l.projectId ?? ""}|${counted ? "c" : "p"}`;
       daysByKey.set(key, days.map((d) => ({ day: d.day, hours: d.hours })));
       return {
@@ -631,8 +633,8 @@ export function deriveProfessionalExperience(input: {
         periodLabel: null,
         // The span of the person's records, timed or not: an entry without a
         // duration adds no hour, but the day it describes is their history.
-        from: entryDays[0] ?? null,
-        to: entryDays[entryDays.length - 1] ?? null,
+        from: span[0] ?? null,
+        to: span[span.length - 1] ?? null,
         hours,
         confirmedHours: confirmed,
         records: entries,
@@ -906,9 +908,12 @@ export function deriveProfessionalExperience(input: {
     );
 
   // ── per project: counted hours only; a project the records name ──────
+  // A project written down without any duration stays a project of the history
+  // even when an organization's period covers its days: nothing of it is counted
+  // twice, because it carries no hour.
   const projAcc = new Map<string, ExperienceProject>();
   for (const l of lines) {
-    if (!l.counted || !l.projectId) continue;
+    if (!l.projectId || (!l.counted && l.hours > 0)) continue;
     const key = `${l.organizationId ?? ""}|${l.projectId}`;
     const p = projAcc.get(key) ?? {
       key,
