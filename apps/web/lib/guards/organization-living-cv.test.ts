@@ -31,6 +31,7 @@ import {
   type OrganizationLivingInput,
   type OrganizationLivingTab,
 } from "@/lib/company/team-profile-model";
+import { summarizeOrganizationProjects } from "@/lib/organization-evidence/organization-projects";
 import { buildBusinessHistory } from "@/lib/organization-evidence/business-history";
 import { activeLocales } from "@/lib/i18n/config";
 
@@ -477,6 +478,34 @@ describe("organization Living CV — rendered", () => {
     expect(team).toContain('data-testid="org-living-team-figures"');
     expect(team).toContain("37");
     expect(team).not.toMatch(/Jonas|Petras|@/);
+  });
+
+  it("keeps older completed work reachable when active projects fill the CV preview", () => {
+    const rows = Array.from({ length: 200 }, (_, index) => ({
+      id: `running-${index}`, title: `Site ${index}`, city: null, status: "live", createdAt: "2026-01-01",
+    }));
+    const projects = summarizeOrganizationProjects([
+      ...rows,
+      { id: "older-finished", title: "Former site", city: null, status: "completed", createdAt: "2025-01-01" },
+    ], 200);
+    expect(projects.total).toBe(201);
+    expect(projects.items.some((p) => p.completed)).toBe(false);
+    const html = render("en", "projects", { ...FULL, projects });
+    expect(html).toContain('href="/en/dashboard/projects?archived=1&amp;org=org-1"');
+    expect(html).toContain("Finished project pages");
+    expect(html).not.toContain("Show all (200)");
+    const complete = summarizeOrganizationProjects(rows.slice(0, 1));
+    expect(render("en", "projects", { ...FULL, projects: complete })).not.toContain("archived=1");
+  });
+
+  it("keeps an untitled completed project reachable without inventing a CV card", () => {
+    const projects = summarizeOrganizationProjects([
+      { id: "untitled", title: null, city: null, status: "completed", createdAt: "2025-01-01" },
+    ]);
+    const html = render("en", "projects", { ...FULL, projects });
+    expect(html).toContain('data-testid="org-living-tab-projects"');
+    expect(html).toContain('href="/en/dashboard/projects?archived=1&amp;org=org-1"');
+    expect(html).not.toContain("/dashboard/projects/untitled");
   });
 
   it("opens each visible project in the source organization's workspace", () => {

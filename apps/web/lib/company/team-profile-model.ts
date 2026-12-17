@@ -339,6 +339,8 @@ export interface OrganizationLivingRecord {
     readonly recordedHours: number | null;
   } | null;
   readonly projects: {
+    /** The archive also includes completed projects without a titled CV card. */
+    readonly hasMoreCompleted: boolean;
     readonly running: readonly { readonly id: string; readonly title: string; readonly city: string | null }[];
     readonly completed: readonly { readonly id: string; readonly title: string; readonly city: string | null }[];
   } | null;
@@ -418,6 +420,8 @@ export function buildOrganizationLivingRecord(input: OrganizationLivingInput): O
       .map((p) => ({ id: p.id, title: text(p.title), city: text(p.city) }))
       .filter((p): p is { id: string; title: string; city: string | null } => p.title !== null);
 
+  const completedProjects = projects ? named(projects.items, true) : [];
+
   const namedClients = [
     ...new Set(input.clients.map((c) => text(c)).filter((c): c is string => c !== null)),
   ];
@@ -434,7 +438,11 @@ export function buildOrganizationLivingRecord(input: OrganizationLivingInput): O
     experience,
     projects:
       projects && projectTotal > 0
-        ? { running: named(projects.items, false), completed: named(projects.items, true) }
+        ? {
+            running: named(projects.items, false),
+            completed: completedProjects,
+            hasMoreCompleted: projects.completed > completedProjects.length,
+          }
         : null,
     // A photo stated against a person is that person's, not the organization's showcase.
     gallery: input.gallery
