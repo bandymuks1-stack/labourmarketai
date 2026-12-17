@@ -70,13 +70,16 @@ const CREATE_COMMANDS = [
 ];
 // The institution's opening sentence ends in the same command: it says who it
 // is and what it WANTS ("norime registruoti…", "want to register a…"). The
-// stated wish is required, so a question or somebody else's registration
-// ("Register a learner for a programme") still only lists.
+// speaker's OWN stated wish is required: a question, a refusal ("we do not
+// want to…"), somebody else's wish ("providers who want to…") or somebody
+// else's registration ("Register a learner for a programme") still only lists.
+const NOT_THE_SPEAKERS_WISH =
+  /(?<!\p{L})(?:not|never|no|cannot|who|that|which|whose|не|нет|кто|котор\p{L}*|nicht|nie|kein\p{L}*|niet|nooit|geen|die\s+(?:willen?|wil|wollen|möchten?)|ne|nebe\p{L}*|kurie|kurios|kas)(?!\p{L})|n['’]t(?!\p{L})/u;
 const WISHES_TO_REGISTER = [
   /(?:^|[^\p{L}])(?:norime|noriu|norėtume|norėčiau)\s+(?:už)?registruoti\s+(?:mokymo\s+|studijų\s+)?(?:program[ąa]|grup[ęe])$/u,
-  /\b(?:want|wish|would\s+like)\s+to\s+register\s+(?:a|our|the)\s+(?:new\s+)?(?:training\s+)?(?:program(?:me)?|cohort)$/u,
+  /^(?=(?:we|i)(?!\p{L})).*(?<!\p{L})(?:we|i|and)\s+(?:want|wish|would\s+like)\s+to\s+register\s+(?:a|our|the)\s+(?:new\s+)?(?:training\s+)?(?:program(?:me)?|cohort)$/u,
   /(?:^|[^\p{L}])(?:хотим|хочу|хотели\s+бы)\s+(?:за)?регистрировать\s+(?:программу|группу)(?:\s+обучения)?$/u,
-  /(?:^|[^\p{L}])(?:willen?|wil|möchten?|wollen)\s+(?:(?:een|ein|eine|onze|unser|unsere)\s+)?(?:opleiding|opleidingsprogramma|groep|(?:ausbildungs)?programm|gruppe)\s+registr(?:eren|ieren)$/u,
+  /^(?=(?:wij|we|ik|wir|ich)(?!\p{L})).*(?<!\p{L})(?:willen?|wil|möchten?|wollen)\s+(?:(?:een|ein|eine|onze|unser|unsere)\s+)?(?:opleiding|opleidingsprogramma|groep|(?:ausbildungs)?programm|gruppe)\s+registr(?:eren|ieren)$/u,
   /^(?:ausbildungsprogramm\s+registrieren|opleidingsprogramma\s+registreren)$/u,
 ];
 const SV_CREATES = /skapa|registrera|l[äa]gg\s+(upp|till)|(?:^|[^\p{L}])ny(?:tt|a)?(?![\p{L}])/u;
@@ -103,7 +106,7 @@ export function educationModeFromText(text: string): "list" | "create" | "cohort
   const creates =
     /sukur|kurti|prid[eė]|nauj|create|new|add|erstell|anleg|maak|nieuw|создать|создай|нов/.test(q) ||
     CREATE_COMMANDS.some((command) => command.test(commandText)) ||
-    WISHES_TO_REGISTER.some((wish) => wish.test(commandText)) ||
+    (!NOT_THE_SPEAKERS_WISH.test(commandText) && WISHES_TO_REGISTER.some((wish) => wish.test(commandText))) ||
     (swedish && SV_CREATES.test(q));
   if (creates && /grup|kohort|cohort|groep|gruppe|групп|поток|когорт/.test(q)) return "cohort";
   if (creates) return "create";

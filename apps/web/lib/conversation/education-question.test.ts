@@ -52,6 +52,8 @@ describe("typing the institution buttons reaches the same authorised conversatio
     ["Wir sind ein Bildungsträger und möchten ein Ausbildungsprogramm registrieren", "create"],
     ["Ausbildungsprogramm registrieren", "create"],
     ["opleidingsprogramma registreren", "create"],
+    ["We want to register a programme", "create"],
+    ["Wij willen een opleiding registreren", "create"],
     ["We want to register a learner for a programme", "list"],
     ["Registreer een groep", "cohort"],
     ["Groep registreren", "cohort"],
@@ -129,6 +131,22 @@ describe("the pure question reader names WHICH question it is", () => {
     for (const k of EDUCATION_QUESTION_KINDS) expect(isEducationQuestionKind(k)).toBe(true);
     expect(isEducationQuestionKind("list")).toBe(false);
     expect(isEducationQuestionKind("create")).toBe(false);
+  });
+});
+
+describe("only the institution's own wish opens the programme editor", () => {
+  it.each([
+    "We do not want to register a programme",
+    "We don't want to register a programme",
+    "Show providers who want to register a programme",
+    "We know providers who want to register a programme",
+    "Nenorime registruoti mokymo programą",
+    "Rodyk įstaigas, kurios nori registruoti programą",
+    "Мы не хотим зарегистрировать программу",
+    "Wij willen geen opleiding registreren",
+    "Wir möchten kein Programm registrieren",
+  ])("%s does not", (text) => {
+    expect(educationModeFromText(text)).toBe("list");
   });
 });
 
