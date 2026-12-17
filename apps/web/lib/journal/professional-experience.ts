@@ -648,19 +648,18 @@ export function deriveProfessionalExperience(input: {
       };
       const outside = l.hoursByDay.filter((d) => !insideCountedPeriod(org.organizationId, d.day));
       const inside = l.hoursByDay.filter((d) => insideCountedPeriod(org.organizationId, d.day));
-      const insideDay = (day: string) => insideCountedPeriod(org.organizationId, day);
-      const outsideEntryDays = l.entryDays.filter((d) => !insideDay(d));
-      // Entries without a duration still belong to the counted line: they
-      // are the person's record even when no hour can be summed — and their
-      // days keep the line's span whole.
-      const hasCountedLine = outside.length > 0 || outsideEntryDays.length > 0 || inside.length === 0;
-      if (hasCountedLine) {
-        lines.push(
-          journalLine(l, org, outside, true, l.entries, outsideEntryDays.length > 0 ? outsideEntryDays : l.entryDays),
-        );
+      // ONE ENTRY = ONE SIDE: hours, days and record counts are split by the same
+      // day. An entry without a duration adds no hour, but stays the person's
+      // record on its own side; an entry that names no day is inside no period.
+      const insideDays = l.entryDays.filter((d) => insideCountedPeriod(org.organizationId, d.day));
+      const outsideDays = l.entryDays.filter((d) => !insideCountedPeriod(org.organizationId, d.day));
+      const insideEntries = insideDays.reduce((n, d) => n + d.entries, 0);
+      const outsideEntries = l.entries - insideEntries;
+      if (outsideEntries > 0) {
+        lines.push(journalLine(l, org, outside, true, outsideEntries, outsideDays.map((d) => d.day)));
       }
-      if (inside.length > 0) {
-        lines.push(journalLine(l, org, inside, false, hasCountedLine ? 0 : l.entries, l.entryDays.filter(insideDay)));
+      if (insideEntries > 0) {
+        lines.push(journalLine(l, org, inside, false, insideEntries, insideDays.map((d) => d.day)));
       }
     }
   }

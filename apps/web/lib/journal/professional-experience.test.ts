@@ -470,8 +470,28 @@ describe("dedup and honesty rules", () => {
     const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
     expect(exp.hours).toMatchObject({ total: 800, journal: 0, notCounted: 6 });
     const own = exp.lines.filter((l) => l.source === "journal");
-    expect(own.find((l) => l.counted)).toMatchObject({ from: "2026-01-10", to: "2026-01-10", hours: 0, records: 2 });
-    expect(own.find((l) => !l.counted)).toMatchObject({ from: "2025-07-01", to: "2025-07-01", hours: 6, records: 0 });
+    expect(own.find((l) => l.counted)).toMatchObject({ from: "2026-01-10", to: "2026-01-10", hours: 0, records: 1 });
+    expect(own.find((l) => !l.counted)).toMatchObject({ from: "2025-07-01", to: "2025-07-01", hours: 6, records: 1 });
+
+    // the mirror case: the untimed day inside the period stays listed there
+    const mirror = deriveProfessionalExperience({
+      wi: model({
+        entries: [entry("in", "ctx-a", "2025-07-01", 0), entry("out", "ctx-a", "2026-01-10", 5)],
+        periodRecords: [period("p", "org-a", "2025-06-01", "2025-11-30", 800)],
+      }),
+      relationships: [relA],
+    });
+    expect(mirror.hours).toMatchObject({ total: 805, journal: 5, notCounted: 0 });
+    const lines = mirror.lines.filter((l) => l.source === "journal");
+    expect(lines.find((l) => l.counted)).toMatchObject({ from: "2026-01-10", to: "2026-01-10", hours: 5, records: 1 });
+    expect(lines.find((l) => !l.counted)).toMatchObject({ from: "2025-07-01", to: "2025-07-01", hours: 0, records: 1 });
+  });
+
+  it("the figures printed beside a job and the days beside them come from the same entries", () => {
+    const wi = model({ entries: [entry("untimed", "ctx-a", "2026-02-01", 0), entry("timed", "ctx-a", "2026-03-26", 5)] });
+    expect(wi.contexts.find((c) => c.engagementContextId === "ctx-a")).toMatchObject({
+      hours: 5, entries: 2, firstWorkedDay: "2026-02-01", lastWorkedDay: "2026-03-26",
+    });
   });
 
   it("an unreadable organization ledger is UNKNOWN: the total holds the journal only and says so; an unreadable journal is null, never zero", () => {

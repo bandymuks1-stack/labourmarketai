@@ -455,6 +455,10 @@ export type ContextWorkTime = {
   readonly hours: number;
   readonly confirmedHours: number;
   readonly entries: number;
+  /** First / latest work day of THESE entries (an untimed entry counts on the
+   *  day the person stated); null = none of them names a day. */
+  readonly firstWorkedDay: string | null;
+  readonly lastWorkedDay: string | null;
 };
 
 /**
@@ -477,7 +481,7 @@ export type JournalAllTimeLine = {
   /** Every distinct work day of this line's entries (ascending): the days
    *  that carry hours and the days stated on entries without a duration: a day of work nobody timed is still part of
    *  the person's history, so the line's span comes from these. */
-  readonly entryDays: readonly string[];
+  readonly entryDays: readonly { readonly day: string; readonly entries: number }[];
   /** The first / latest of `entryDays`. */
   readonly firstWorkedDay: string | null;
   readonly lastWorkedDay: string | null;
@@ -1179,13 +1183,20 @@ export function deriveWorkIntelligence(
     .sort((x, y) => y.hours - x.hours || x.key.localeCompare(y.key));
 
   // ── contexts ──────────────────────────────────────────────────────────
-  const ctxAcc = new Map<string | null, { hours: number; confirmed: number; entries: number }>();
+  const ctxAcc = new Map<
+    string | null,
+    { hours: number; confirmed: number; entries: number; first: string | null; last: string | null }
+  >();
   for (const d of scoped) {
     const key = d.entry.engagementContextId ?? null;
     let a = ctxAcc.get(key);
     if (!a) {
-      a = { hours: 0, confirmed: 0, entries: 0 };
+      a = { hours: 0, confirmed: 0, entries: 0, first: null, last: null };
       ctxAcc.set(key, a);
+    }
+    if (DAY_RX.test(d.time.day) && (d.time.totalHours > 0 || d.time.dayBasis === "stated")) {
+      if (a.first === null || d.time.day < a.first) a.first = d.time.day;
+      if (a.last === null || d.time.day > a.last) a.last = d.time.day;
     }
     a.entries += 1;
     a.hours += d.time.totalHours;
@@ -1197,6 +1208,8 @@ export function deriveWorkIntelligence(
       hours: round2(a.hours),
       confirmedHours: round2(a.confirmed),
       entries: a.entries,
+      firstWorkedDay: a.first,
+      lastWorkedDay: a.last,
     }))
     .sort(
       (x, y) =>
@@ -1218,7 +1231,7 @@ export function deriveWorkIntelligence(
       confirmed: number;
       entries: number;
       days: Map<string, { hours: number; confirmed: number }>;
-      entryDays: Set<string>;
+      entryDays: Map<string, number>;
     }
   >();
   for (const d of derived) {
@@ -1227,14 +1240,16 @@ export function deriveWorkIntelligence(
     const key = `${ctx ?? ""}|${project ?? ""}`;
     let a = allTimeAcc.get(key);
     if (!a) {
-      a = { ctx, project, hours: 0, confirmed: 0, entries: 0, days: new Map(), entryDays: new Set() };
+      a = { ctx, project, hours: 0, confirmed: 0, entries: 0, days: new Map(), entryDays: new Map() };
       allTimeAcc.set(key, a);
     }
     a.entries += 1;
     a.hours += d.time.totalHours;
     // An untimed entry counts on the day the person STATED; the day it was
     // merely typed in says nothing about when the work was.
-    if (DAY_RX.test(d.time.day) && (d.time.totalHours > 0 || d.time.dayBasis === "stated")) a.entryDays.add(d.time.day);
+    if (DAY_RX.test(d.time.day) && (d.time.totalHours > 0 || d.time.dayBasis === "stated")) {
+      a.entryDays.set(d.time.day, (a.entryDays.get(d.time.day) ?? 0) + 1);
+    }
     const approved = d.entry.reviewResult === "approved";
     if (approved) a.confirmed += d.time.totalHours;
     if (d.time.totalHours > 0) {
@@ -1249,7 +1264,9 @@ export function deriveWorkIntelligence(
       const hoursByDay = [...a.days.entries()]
         .sort(([x], [y]) => x.localeCompare(y))
         .map(([day, v]) => ({ day, hours: round2(v.hours), confirmedHours: round2(v.confirmed) }));
-      const entryDays = [...a.entryDays].sort((x, y) => x.localeCompare(y));
+      const entryDays = [...a.entryDays.entries()]
+        .sort(([x], [y]) => x.localeCompare(y))
+        .map(([day, entries]) => ({ day, entries }));
       return {
         engagementContextId: a.ctx,
         projectId: a.project,
@@ -1258,8 +1275,8 @@ export function deriveWorkIntelligence(
         entries: a.entries,
         hoursByDay,
         entryDays,
-        firstWorkedDay: entryDays[0] ?? null,
-        lastWorkedDay: entryDays[entryDays.length - 1] ?? null,
+        firstWorkedDay: entryDays[0]?.day ?? null,
+        lastWorkedDay: entryDays[entryDays.length - 1]?.day ?? null,
       };
     })
     .sort(

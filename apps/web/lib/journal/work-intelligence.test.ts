@@ -760,7 +760,9 @@ describe("deriveWorkIntelligence — skills, activities, contexts, months", () =
     expect(tiling.attributedHours).toBe(8); // only entry "a" (2026-09-10)
     expect(tiling.entries).toBe(1);
     expect(wi.activities).toEqual([]);
-    expect(wi.contexts).toEqual([{ engagementContextId: "ctx-a", hours: 8, confirmedHours: 0, entries: 1 }]);
+    expect(wi.contexts).toEqual([
+      { engagementContextId: "ctx-a", hours: 8, confirmedHours: 0, entries: 1, firstWorkedDay: "2026-09-10", lastWorkedDay: "2026-09-10" },
+    ]);
     expect(wi.months).toHaveLength(3);
     expect(wi.periods.find((p) => p.key === "all")!.hours).toBe(18);
     expect(wi.totalHours).toBe(18);
