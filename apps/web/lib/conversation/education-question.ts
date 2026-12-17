@@ -68,6 +68,17 @@ const CREATE_COMMANDS = [
   /^(?:за)?регистрир(?:уй|уйте|овать)\s+(?:программу|группу)$/u,
   /^(?:zarejestruj|zarejestrowa[cć]|(?:u|s)tw[oó]rz|utworzy[cć]|za[lł][oó][zż]|za[lł]o[zż]y[cć])\s+(?:program|grup[ęe])$/u,
 ];
+// The institution's opening sentence ends in the same command: it says who it
+// is and what it WANTS ("norime registruoti…", "want to register a…"). The
+// stated wish is required, so a question or somebody else's registration
+// ("Register a learner for a programme") still only lists.
+const WISHES_TO_REGISTER = [
+  /(?:^|[^\p{L}])(?:norime|noriu|norėtume|norėčiau)\s+(?:už)?registruoti\s+(?:mokymo\s+|studijų\s+)?(?:program[ąa]|grup[ęe])$/u,
+  /\b(?:want|wish|would\s+like)\s+to\s+register\s+(?:a|our|the)\s+(?:new\s+)?(?:training\s+)?(?:program(?:me)?|cohort)$/u,
+  /(?:^|[^\p{L}])(?:хотим|хочу|хотели\s+бы)\s+(?:за)?регистрировать\s+(?:программу|группу)(?:\s+обучения)?$/u,
+  /(?:^|[^\p{L}])(?:willen?|wil|möchten?|wollen)\s+(?:(?:een|ein|eine|onze|unser|unsere)\s+)?(?:opleiding|opleidingsprogramma|groep|(?:ausbildungs)?programm|gruppe)\s+registr(?:eren|ieren)$/u,
+  /^(?:ausbildungsprogramm\s+registrieren|opleidingsprogramma\s+registreren)$/u,
+];
 const SV_CREATES = /skapa|registrera|l[äa]gg\s+(upp|till)|(?:^|[^\p{L}])ny(?:tt|a)?(?![\p{L}])/u;
 
 /**
@@ -92,6 +103,7 @@ export function educationModeFromText(text: string): "list" | "create" | "cohort
   const creates =
     /sukur|kurti|prid[eė]|nauj|create|new|add|erstell|anleg|maak|nieuw|создать|создай|нов/.test(q) ||
     CREATE_COMMANDS.some((command) => command.test(commandText)) ||
+    WISHES_TO_REGISTER.some((wish) => wish.test(commandText)) ||
     (swedish && SV_CREATES.test(q));
   if (creates && /grup|kohort|cohort|groep|gruppe|групп|поток|когорт/.test(q)) return "cohort";
   if (creates) return "create";
