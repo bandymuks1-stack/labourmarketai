@@ -140,6 +140,7 @@ export default async function VerifiedCvPage({
   const tPremium = await getTranslations("cvExport.premium");
   const tMyZone = await getTranslations("auth.dashboard.myZone.actions");
   const tJourney = await getTranslations("careerJourney");
+  const tHomeTrace = await getTranslations("homeTrace");
   const tIntel = await getTranslations("journal.intelligence");
   const tJournal = await getTranslations("journal");
   const fmtHours = (h: number) =>
@@ -1059,6 +1060,7 @@ export default async function VerifiedCvPage({
     horizon: tJourney("horizon"),
     derived: tJourney("derived"),
     linksUnknown: tJourney("linksUnknown"),
+    journalUnknown: tHomeTrace("journalUnknown"),
     level: { confirmed: tJourney("level.confirmed"), recorded: tJourney("level.recorded"), declared: tJourney("level.declared") },
     focusHint: tJourney("focusHint"),
     showAll: tJourney("showAll"),
