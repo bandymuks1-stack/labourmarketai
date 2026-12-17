@@ -76,11 +76,12 @@ export interface ResolveEntitlementsInput {
   readonly subscriptionReadFailed?: boolean;
 }
 
-/** Status of a provider subscription that currently grants plan rights, including grace. */
+/** The statuses below, for a query: kept equal to `subscriptionStatusEntitles` by test. */
 export const ENTITLING_STATUSES = ["active", "trialing", "past_due"] as const;
 
+/** Status of a provider subscription that currently grants plan rights, including grace. */
 export function subscriptionStatusEntitles(s: string | null): boolean {
-  return ENTITLING_STATUSES.some((status) => status === s);
+  return s === "active" || s === "trialing" || s === "past_due";
 }
 
 export function resolveEntitlements(
