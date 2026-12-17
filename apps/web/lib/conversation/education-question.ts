@@ -120,7 +120,7 @@ export function educationModeFromText(text: string): "list" | "create" | "cohort
     /sukur|kurti|prid[eė]|nauj|create|add|erstell|anleg|maak|nieuw|создать|создай|нов/.test(q) ||
     // In a registration sentence "new" describes an object. The affirmative
     // register commands and wishes own it, including the programme/cohort choice.
-    (/new/.test(q) && !EN_REGISTRATION_WORD.test(q)) ||
+    (/\b(?:new|newest)\b/u.test(q) && !EN_REGISTRATION_WORD.test(q)) ||
     CREATE_COMMANDS.some((command) => command.test(commandText)) ||
     (swedish && SV_CREATES.test(q));
   if (creates && /grup|kohort|cohort|groep|gruppe|групп|поток|когорт/.test(q)) return "cohort";
