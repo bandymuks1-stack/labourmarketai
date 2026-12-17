@@ -1545,6 +1545,8 @@ const RULES: IntentRule[] = [
   {
     intent: "invite-student",
     patterns: [
+      // The exact short prompts from the German and Swedish education actions.
+      p("^\\s*(lernenden\\s+einladen|bjud\\s+in\\s+en\\s+studerande)[.!]?\\s*$", 8),
       // "pakviesk studentą / mokinį", "invite a learner", "Schüler einladen",
       // "student uitnodigen", "пригласить студента"
       p("(pakvies|pakviesk|kviesk|kviesti|prid[eė]|invite|add|einlad|hinzuf|uitnodig|toevoeg|приглас|добав|zapro[sś]|zaprasza)\\w*\\s*.{0,24}(student|mokin|besimokan|learner|studier|schüler|leerling|студент|учащ|ученик|ucze[nń]|uczni|s[lł]uchacz)", 8),
@@ -1556,6 +1558,12 @@ const RULES: IntentRule[] = [
   {
     intent: "programmes",
     patterns: [
+      // A typed assignment button has no cohort yet. The same workspace
+      // picker as the button must resolve it, never a guessed student or group.
+      p("^\\s*(priskirti\\s+studenta|assign\\s+a\\s+learner|назначить\\s+студента|leerling\\s+toewijzen|lernenden\\s+zuweisen|przypisz\\s+ucznia(?:\\s+do\\s+grupy)?|tilldela\\s+elev)[.!]?\\s*$", 8),
+      p("^\\s*groep\\s+aanmaken[.!]?\\s*$", 7),
+      // The same registration commands `educationModeFromText` reads, so each reaches it.
+      p("^\\s*((een\\s+)?groep\\s+registreren|registreer\\s+(een\\s+)?groep|(zarejestruj|zarejestrowa[cć])\\s+(program|grup[eę]))[.!]?\\s*$", 7),
       // "sukurk programą", "nauja grupė / kohorta", "create a cohort",
       // "Programm anlegen", "nieuwe opleiding", "создать программу"
       // REGISTER is how an institution says it (measured 2026-09-08, public
