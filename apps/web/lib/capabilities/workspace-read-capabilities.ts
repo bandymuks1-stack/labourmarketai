@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { ExecResult } from "@/lib/conversation/executor-contract";
+import { GROUP_MOVE_PEOPLE_LIMIT } from "@/lib/conversation/project-move-contract";
 
 import type { CapabilityAnnotations, CapabilityCaller, CapabilityDescriptor } from "./contract";
 import { scopedCallerRefusal } from "./conversation-action-bridge";
@@ -227,12 +228,25 @@ export const WORKSPACE_READ_CAPABILITIES: readonly CapabilityDescriptor[] = [
   ),
   read(
     "project.move.what_if",
-    "What if I move this person",
-    "Before moving a worker from one project to another: what the move would change and which calendar clashes it would create — the same what-if the web shows before the move. Nothing is moved.",
-    z.object({ workerProfileId: uuid, fromProjectId: uuid, toProjectId: uuid }).strict(),
-    async (input) => {
-      const { loadProjectMoveWhatIfForChat } = await import("@/lib/conversation/project-move");
-      return fromLoader(await loadProjectMoveWhatIfForChat(input));
+    "What if I move this person, or several",
+    "Before moving workers from one project to another: what the move would change and which calendar clashes it would create — the same what-if the web shows before the move. Give workerProfileId for one person, or workerProfileIds for several people or a whole team as one scenario: both projects before and after, who leaves and arrives, open tasks left behind, checklist rows to agree, date clashes, recorded skills lost and gained. null means not known. Nothing is moved.",
+    z
+      .object({
+        workerProfileId: uuid.optional(),
+        workerProfileIds: z.array(uuid).min(1).max(GROUP_MOVE_PEOPLE_LIMIT).optional(),
+        fromProjectId: uuid,
+        toProjectId: uuid,
+      })
+      .strict(),
+    async ({ workerProfileId, workerProfileIds, ...projects }) => {
+      const { loadProjectGroupMoveWhatIf, loadProjectMoveWhatIfForChat } = await import("@/lib/conversation/project-move");
+      if (workerProfileId && !workerProfileIds) {
+        return fromLoader(await loadProjectMoveWhatIfForChat({ workerProfileId, ...projects }));
+      }
+      if (workerProfileIds && !workerProfileId) {
+        return fromLoader(await loadProjectGroupMoveWhatIf({ workerProfileIds, ...projects }));
+      }
+      return { ok: false, code: "invalid", message: "Give either workerProfileId or workerProfileIds. Nothing was read." };
     },
   ),
 

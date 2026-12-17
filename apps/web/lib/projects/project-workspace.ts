@@ -24,6 +24,7 @@ import { isOverdue, OPEN_WORK_TASK_STATUSES } from "@/lib/tasks/task-model";
 import { isProjectStatus, type ProjectStatus } from "@/lib/projects/project-lifecycle-model";
 import {
   PROJECT_ASSIGNMENT_LIMIT,
+  PROJECT_PICK_LIMIT,
   PROJECT_RESULT_LIMIT,
   PROJECT_STAGE_LIMIT,
   type ProjectDetailResult,
@@ -91,7 +92,11 @@ function toStatus(value: unknown): ProjectStatus | null {
  * projects" are different truths fixed by different acts, and a read that
  * cannot tell them apart will eventually tell someone the wrong one.
  */
-export async function loadProjectsForResult(): Promise<ProjectListResult> {
+export async function loadProjectsForResult(
+  /** `all` — every project up to PROJECT_PICK_LIMIT, for a screen that picks
+   *  between projects; absent = the short list every existing caller reads. */
+  scope?: "all",
+): Promise<ProjectListResult> {
   try {
     const ctx = await resolveEmployerCompanyContext();
     if (ctx.kind !== "ok") return { kind: "no-company-context" };
@@ -108,7 +113,7 @@ export async function loadProjectsForResult(): Promise<ProjectListResult> {
     // home, pickers and risk panel (production walk 2026-09-28: Gama's home
     // listed Alfa's project and its worker). A row written before
     // `organization_id` existed still belongs here by its `company_id`.
-    const res = await asAny(supabase)
+    const read = asAny(supabase)
       .from("projects")
       .select(
         "id, title, status, city, organization_id, organizations(display_name, legal_name)",
@@ -120,8 +125,10 @@ export async function loadProjectsForResult(): Promise<ProjectListResult> {
       // project to pick (imported fragments are the newest rows and would
       // otherwise fill every slot).
       .neq("record_state", "duplicate")
-      .order("created_at", { ascending: false })
-      .limit(PROJECT_RESULT_LIMIT);
+      .order("created_at", { ascending: false });
+    const res = await (scope === "all"
+      ? read.limit(PROJECT_PICK_LIMIT)
+      : read.limit(PROJECT_RESULT_LIMIT));
     if (res.error) return { kind: "blocked" };
 
     type Row = {
