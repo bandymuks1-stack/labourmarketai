@@ -1,3 +1,5 @@
+import { resolveWorkDayDetail, type WorkTimeMetricRow } from "@/lib/journal/work-time";
+import { isValidIsoDate } from "@/lib/journal/work-date";
 import { countedOnce } from "@/lib/journal/counted-once";
 import { isLiveJournalEntry, type LiveJournalEntryFlags } from "@/lib/journal/journal-list-core";
 
@@ -29,4 +31,22 @@ export function linksOnCvLiveEntries<L extends { journal_entry_id: string }>(
 ): L[] {
   const counted = new Set(cvLiveEntries(entries).map((e) => e.id));
   return links.filter((l) => counted.has(l.journal_entry_id));
+}
+
+/** The confirmation timestamp and the journal's UTC save day are observations
+ *  of different events. Only a valid, stated day identifies when the work happened. */
+export function cvProofDates(
+  metrics: readonly WorkTimeMetricRow[],
+  savedAt: string | null,
+  confirmedAt: string,
+  presentation: "document" | "own-screen" = "document",
+) {
+  const resolved = resolveWorkDayDetail(metrics, savedAt ?? "");
+  const entryDate = resolved.basis === "stated" && isValidIsoDate(resolved.day) ? resolved.day : null;
+  const dates = { entryDate, confirmedAt };
+  const savedDay = savedAt?.slice(0, 10);
+  if (presentation === "own-screen" && !entryDate && savedDay && isValidIsoDate(savedDay)) {
+    return { ...dates, entrySavedDay: savedDay };
+  }
+  return dates;
 }

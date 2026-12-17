@@ -60,6 +60,17 @@ export function periodExtendsBeyondHistory(
   return isPlannedDay(period.periodEnd, historyEndIso) || isPlannedDay(period.periodStart, historyEndIso);
 }
 
+/** The owner can see why a recorded period total is not counted yet.
+ * A future plan or an unreadable ledger does not establish work in progress. */
+export function hasOpenRecordedPeriod(wi: WorkIntelligence | null): boolean {
+  if (!wi?.organizationRecords?.some((p) => p.key === "all") || !isValidIsoDate(wi.historyEndIso)) return false;
+  return (wi.organizationPeriodRecords ?? []).some((period) =>
+    Number.isFinite(period.hours) && period.hours > 0 &&
+    isValidIsoDate(period.periodStart) && period.periodStart <= wi.historyEndIso &&
+    isPlannedDay(period.periodEnd, wi.historyEndIso),
+  );
+}
+
 export function organizationAllTime(wi: WorkIntelligence | null): OrganizationAllTime | null {
   const all = wi?.organizationRecords?.find((p) => p.key === "all") ?? null;
   if (!wi || !all) return null;

@@ -1,8 +1,9 @@
+import { cvProjectRecords } from "@/lib/cv-export/project-records";
 import type { Metadata } from "next";
 import { OrganizationsLeadership } from "@/components/app/organization/organizations-leadership";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Check } from "lucide-react";
+import { BadgeCheck, CalendarRange, Check, Clock, Layers } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
 import { PrintButton } from "@/components/app/print-button";
 import { chipLinkClassName } from "@/components/ui/Chip";
@@ -135,6 +136,7 @@ export default async function VerifiedCvPage({
   const tUnits = await getTranslations("productivityUnits");
   const tRel = await getTranslations("relationshipTypes");
   const tTier = await getTranslations("evidenceTier");
+  const tAck = await getTranslations("documentFiles.ackInbox");
   const tPremium = await getTranslations("cvExport.premium");
   const tMyZone = await getTranslations("auth.dashboard.myZone.actions");
   const tJourney = await getTranslations("careerJourney");
@@ -167,7 +169,7 @@ export default async function VerifiedCvPage({
   const needParam =
     (Array.isArray(sp.need) ? sp.need[0] : sp.need)?.trim() ?? "";
 
-  const result = await buildVerifiedCv({ includeSkillSamples: true });
+  const result = await buildVerifiedCv({ includeSkillSamples: true }, "own-screen");
   if (!result.ok && result.code === "not_authenticated") {
     redirect(`/${locale}/auth/login`);
   }
@@ -323,7 +325,7 @@ export default async function VerifiedCvPage({
     declaredCertificatesCount: cv.declaredCertificates.length,
     educationCount: cv.education.length,
     achievementsCount: cv.achievements.length,
-    projectsCount: cv.projects.length,
+    projectsCount: Math.max(cv.projects.length, cv.professionalExperience?.projects.length ?? 0),
     hasSalary:
       cv.privateDetails.salaryMinEur !== null ||
       cv.privateDetails.salaryMaxEur !== null,
@@ -513,6 +515,13 @@ export default async function VerifiedCvPage({
 
   // One renderer for both history sections — employment and placements differ
   // in their HEADING, never in how a real engagement is described.
+  const confirmationDateLabel = (c: (typeof cv.proof)[number]) =>
+    tAck("confirmedAt", { date: formatUtcDate(c.confirmedAt, locale) ?? "—" });
+  const confirmationDescription = (c: (typeof cv.proof)[number]) => {
+    const role = tRel.has(c.confirmerRole) ? tRel(c.confirmerRole) : c.confirmerRole;
+    const workDay = formatUtcDate(c.entryDate, locale);
+    return workDay ? t("history.chain.confirmedBy", { role, date: workDay }) : [role, confirmationDateLabel(c)].join(" · ");
+  };
   const historyItems = (rows: typeof cv.workHistory) =>
     rows.map((e, i) => {
       const confirmations = e.id ? (proofByEngagement.get(e.id) ?? []) : [];
@@ -641,19 +650,19 @@ export default async function VerifiedCvPage({
             >
               {confirmations.slice(0, 3).map((c, ci) => (
                 <li key={`${c.confirmedAt}-${ci}`} className="text-xs text-text-secondary">
-                  {/* The confirmation leads to the day of the work it
-                      confirms — the same fact in the Work Journal (one
-                      system). Printed as plain text. */}
+                  {/* The journal files an undated entry under the day it was saved. */}
                   <a
-                    href={`/${locale}/dashboard/journal?date=${c.entryDate.slice(0, 10)}#journal-entries`}
-                    className="underline-offset-2 hover:text-text-primary hover:underline print:no-underline"
+                    href={c.entryDate
+                      ? `/${locale}/dashboard/journal?date=${c.entryDate.slice(0, 10)}#journal-entries`
+                      : c.entrySavedDay
+                        ? `/${locale}/dashboard/journal?date=${c.entrySavedDay}#journal-entries`
+                        : `/${locale}/dashboard/journal#journal-entries`}
+                    className={`underline-offset-2 hover:text-text-primary hover:underline ${c.entryDate ? "print:no-underline" : "print:hidden"}`}
                     data-testid="cv-history-confirmation-day"
                   >
-                    {t("history.chain.confirmedBy", {
-                      role: tRel.has(c.confirmerRole) ? tRel(c.confirmerRole) : c.confirmerRole,
-                      date: formatUtcDate(c.entryDate, locale) ?? "",
-                    })}
+                    {confirmationDescription(c)}
                   </a>
+                  {!c.entryDate ? <span className="hidden print:inline">{confirmationDescription(c)}</span> : null}
                   {c.automatic ? <span className="text-text-muted"> · {tTier("autoConfirmQualifier")}</span> : null}
                   {c.selfConfirmed ? <span className="text-text-muted"> · {tTier("selfConfirmQualifier")}</span> : null}
                 </li>
@@ -715,6 +724,7 @@ export default async function VerifiedCvPage({
   // all from the ONE experience reading (decision 0025). A fact that is not
   // known is not drawn: UNKNOWN is never 0, and nothing is estimated.
   const experience = cv.professionalExperience;
+  const projectRecords = cvProjectRecords(experience?.projects ?? [], cv.proof);
   if (experience) {
     // The SPAN of the records, never "years of experience": `from`/`to` are
     // the first and latest recorded days, and the work between them may have
@@ -726,18 +736,46 @@ export default async function VerifiedCvPage({
         value: fromYear === toYear ? fromYear : `${fromYear}–${toYear}`,
         label: tPremium("facts.span"),
         testid: "premium-cv-fact-span",
+        href: blockHref("experience"),
+        icon: CalendarRange,
       });
-    if (experience.projects.length > 0)
-      premiumFacts.push({ value: String(experience.projects.length), label: tPremium("facts.projects"), testid: "premium-cv-fact-projects" });
-    // The total keeps its qualifier: it holds every provenance (journal,
-    // organization-reported, estimated), so it is "professional experience in
-    // total", never "hours worked"; the manager-confirmed part stands beside it.
-    if (experience.hours !== null && experience.hours.total > 0) {
-      premiumFacts.push({ value: premiumHours(experience.hours.total), label: tPremium("facts.experienceTotal"), testid: "premium-cv-fact-hours" });
-      if (experience.hours.journalConfirmed > 0)
-        premiumFacts.push({ value: premiumHours(experience.hours.journalConfirmed), label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours" });
-    }
   }
+  if (projectRecords.count > 0)
+    premiumFacts.push({ value: String(projectRecords.count), label: tPremium("facts.projects"), testid: "premium-cv-fact-projects", href: blockHref("projects"), icon: Layers });
+  // An unknown experience reading supplies no hours, even when a project has proof.
+  if (experience && experience.hours !== null && experience.hours.total > 0) {
+    premiumFacts.push({ value: premiumHours(experience.hours.total), label: tPremium(experience.hours.organizationUnknown ? "facts.recorded" : "facts.experienceTotal"), testid: "premium-cv-fact-hours", href: blockHref("experience"), icon: Clock });
+    if (experience.hours.journalConfirmed > 0)
+      premiumFacts.push({ value: premiumHours(experience.hours.journalConfirmed), label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours", href: blockHref("experience"), icon: BadgeCheck });
+  }
+  const confirmationLine = (c: (typeof cv.proof)[number]) =>
+    [
+      confirmationDescription(c),
+      c.automatic ? tTier("autoConfirmQualifier") : null,
+      c.selfConfirmed ? tTier("selfConfirmQualifier") : null,
+    ].filter(Boolean).join(" · ");
+  const workedProjects = projectRecords.worked.map(({ project: p, title, confirmation, excludedHours }) => {
+    const monthOf = (iso: string | null) => (iso ? formatUtcDate(iso, locale, { month: "short", year: "numeric" }) : null);
+    const span = [...new Set([monthOf(p.from), monthOf(p.to)])].filter(Boolean).join(" – ");
+    // Quarter hours stay exact, so the rows add up to the total above them.
+    const exact = (h: number) => formatDuration(Math.round(h * 100) / 100, "hours", durationLocale(locale), { splitFractions: false });
+    return {
+      key: p.key,
+      title: title ?? tIntel("experience.projectUnnamed"),
+      detail: [p.organizationName, span].filter(Boolean).join(" · "),
+      confirmation: confirmation ? confirmationLine(confirmation) : null,
+      // With the total unknown, the same hour may stand in two records: no figure is given.
+      hours: experience?.hours
+        ? [
+            p.totalHours > 0 ? exact(p.totalHours) : null,
+            excludedHours > 0 ? `${exact(excludedHours)} (${tIntel("experience.notCountedTitle")})` : null,
+          ].filter(Boolean).join(" · ") || tIntel("experience.rowNoHours")
+        : null,
+    };
+  });
+  const confirmedOnlyProjects = projectRecords.confirmedOnly.map(({ key, title, confirmation }) => ({
+    key, title, confirmation: confirmationLine(confirmation),
+  }));
   // Overview graphics are projections of the SAME skill presentation and
   // capacity-adjusted hours ledger. The full evidence register stays below.
   const overviewContexts = new Map(cv.workHistory.filter((context) => context.id).map((context) => [context.id, context]));
@@ -809,10 +847,12 @@ export default async function VerifiedCvPage({
         hours: experience.ledger.byState[key],
         value: premiumHours(experience.ledger.byState[key]),
       })) : [];
+  const openPeriodNote = result.openRecordedPeriod ? t("organizationPeriodInProgress") : null;
   const evidenceScope = [
     experience?.hours?.organizationUnknown
       ? tIntel("experience.totalSubJournalOnly") : t("athlete.stats.total.behind"),
     coverageNote,
+    openPeriodNote,
   ].filter((v): v is string => v !== null);
   // SKILLS ARE LISTED ONCE (owner P0 2026-11-23): by the `cv-skills` section
   // below, through the ONE presentation (`presentSkills` above — claims folded
@@ -1174,7 +1214,7 @@ export default async function VerifiedCvPage({
             /* Overview introduces the person; the Experience block retains
                the full printable summary without repeating it on screen. */
             summary={activeBlock === "overview" ? cv.professionalSummary : null}
-            facts={premiumFacts.filter((fact) => fact.testid === "premium-cv-fact-projects")}
+            facts={premiumFacts}
             portraitUrl={identityFacts.portraitUrl}
             initials={playerInitials(cv.personName)}
             countryCode={identityFacts.countryCode}
@@ -1691,6 +1731,11 @@ export default async function VerifiedCvPage({
                   : ""}
               </p>
             )}
+          {openPeriodNote && (
+            <p className="text-sm text-text-secondary print:hidden" data-testid="cv-period-in-progress">
+              {openPeriodNote}
+            </p>
+          )}
           {/* SEP-7: work an organization recorded with NO stated duration —
               the work is shown, its length "to be confirmed"; never 0 h and
               never in the total above. */}
@@ -1933,18 +1978,28 @@ export default async function VerifiedCvPage({
 
         </CvTabPanel>
         <CvTabPanel block="projects" active={activeBlock}>
-        {/* Projects — DERIVED from confirmed proof (single truth source). */}
+        {/* EVERY project the one experience reading knows, as many as the header
+            counts, with its organization, dates and hours; a confirmed one says
+            when. Confirmed titles with no project behind them keep their row. */}
         {visibility.projects ? (
           <section id="cv-projects" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-projects">
             <h2 className={sectionTitle}>{t("projectsTitle")}</h2>
             <p className="text-meta text-text-muted">{t("projectsHint")}</p>
             <ul className="flex flex-col gap-1">
-              {cv.projects.map((p) => (
-                <li key={p.title} className={`flex items-baseline gap-2 ${bodyText}`}>
-                  <span className="font-medium">{p.title}</span>
-                  <span className="text-xs text-text-muted">
-                    {formatUtcDate(p.lastConfirmedAt, locale)}
+              {workedProjects.map((p) => (
+                <li key={p.key} className={`flex flex-wrap items-baseline justify-between gap-x-3 border-b border-ink-600 py-2 ${bodyText}`} data-testid="cv-project-row">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <span className="font-medium">{p.title}</span>
+                    {p.detail ? <span className="block text-xs text-text-muted">{p.detail}</span> : null}
+                    {p.confirmation ? <span className="block text-xs text-text-secondary">{p.confirmation}</span> : null}
                   </span>
+                  {p.hours ? <span className="text-xs tabular-nums text-text-secondary">{p.hours}</span> : null}
+                </li>
+              ))}
+              {confirmedOnlyProjects.map((p) => (
+                <li key={p.key} className={bodyText}>
+                  <span className="font-medium">{p.title}</span>
+                  <span className="block text-xs text-text-secondary">{p.confirmation}</span>
                 </li>
               ))}
             </ul>
@@ -2008,7 +2063,7 @@ export default async function VerifiedCvPage({
                 {cv.proof.map((row, i) => (
                   <tr key={`${row.confirmedAt}-${i}`} className="border-b border-ink-600">
                     <td className="py-1.5 pr-3">
-                      {formatUtcDate(row.entryDate, locale)}
+                      {formatUtcDate(row.entryDate, locale) ?? confirmationDateLabel(row)}
                     </td>
                     <td className="py-1.5 pr-3">{row.projectTitle ?? "—"}</td>
                     <td className="py-1.5">

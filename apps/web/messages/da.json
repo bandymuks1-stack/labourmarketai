@@ -8586,6 +8586,7 @@
     "organizationRecordedHoursWithPeriods": "Organisationsregistreringer: {total} t i alt — {hours} t på {days, plural, one {# dag} other {# dage}} og {periodHours} t angivet som periodesummer ({from} – {to}) i timesedler eller importerede dokumenter ({approved} t godkendt). Holdes adskilt fra journalens tal og tilskrives ingen færdighed.",
     "professionalExperienceTotal": "Faglig erfaring i alt: {total} t — {journal} t i arbejdsjournalen og {organization} t i organisationshistorik. Hvert stykke arbejde tælles én gang; kilderne vises separat.",
     "professionalExperienceNotCounted": "Yderligere {hours} t vises, men lægges ikke til, fordi det samme arbejde allerede er talt med.",
+    "organizationPeriodInProgress": "En organisation har registreret timer for en igangværende periode. Periodens samlede timetal tæller ikke med, så længe perioden løber.",
     "durationPending": "{organization} registrerede {records, plural, one {# arbejdsregistrering} other {# arbejdsregistreringer}} ({span}), hvis varighed ikke er angivet endnu — vises uden timer; tælles ikke med i nogen sum.",
     "durationPendingUnnamed": "en organisation",
     "durationPendingUndated": "datoer ikke registreret",

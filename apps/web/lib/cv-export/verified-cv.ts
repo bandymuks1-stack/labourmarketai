@@ -2,8 +2,8 @@ import { deriveGrowthReading } from "@/lib/journal/growth-reading";
 import { readOwnConfirmedWorkTotals } from "@/lib/evidence/confirmed-work-read";
 import { withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
 import { readOwnStandingConfirmedSkillIds } from "@/lib/evidence/skill-confirmation-standing-read";
-import { organizationAllTime } from "@/lib/journal/organization-all-time";
-import { cvLiveEntries, linksOnCvLiveEntries } from "@/lib/cv-export/cv-entries";
+import { hasOpenRecordedPeriod, organizationAllTime } from "@/lib/journal/organization-all-time";
+import { cvLiveEntries, cvProofDates, linksOnCvLiveEntries } from "@/lib/cv-export/cv-entries";
 import "server-only";
 import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
 import { orgDisplayName } from "@/lib/company/org-display";
@@ -40,6 +40,7 @@ import {
   confirmedHoursBySlug,
   type WorkIntelligence,
 } from "@/lib/journal/work-intelligence";
+import type { WorkTimeMetricRow } from "@/lib/journal/work-time";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import { readDisputedEntrySkills, withoutDisputedLinks } from "@/lib/journal/entry-skill-disputes";
 import {
@@ -130,10 +131,14 @@ export type VerifiedCvEngagement = {
 export type VerifiedCvProofRow = {
   /** Date of the confirmation (the legally meaningful act). */
   confirmedAt: string;
-  /** Date of the underlying work entry. */
-  entryDate: string;
+  /** Stated day of the work, or null when the entry supplies no valid day. */
+  entryDate: string | null;
+  /** Private filing day for the worker's own screen, only when an undated entry needs a journal link. */
+  entrySavedDay?: string;
   /** Project title the worker's own entry links to, if any. */
   projectTitle: string | null;
+  /** The linked project itself: titles repeat, projects do not. */
+  projectId?: string | null;
   /** Confirmer's relationship ROLE (manager / owner / external_manager) —
    *  deliberately never the person's name (default-closed, §4). */
   confirmerRole: string;
@@ -356,7 +361,7 @@ export type VerifiedCvData = {
 };
 
 export type VerifiedCvResult =
-  | { ok: true; cv: VerifiedCvData }
+  | { ok: true; cv: VerifiedCvData; readonly openRecordedPeriod?: true }
   /** `unavailable`: a core read (the worker, profile, professions, skills,
    *  work history, or whose confirmation a proof row is) did not answer. The
    *  CV is then not built at all — a section with its rows missing would say
@@ -405,6 +410,7 @@ function withUnknownTotalWhenUnattributed(
 
 export async function buildVerifiedCv(
   options: { readonly includeSkillSamples?: boolean } = {},
+  presentation: "document" | "own-screen" = "document",
 ): Promise<VerifiedCvResult> {
   const supabase = await createClient();
   const {
@@ -929,13 +935,30 @@ export async function buildVerifiedCv(
       }
     }
 
+    // An entry written later keeps its stated work day, independently of its save date.
+    const workDates = new Map<string, WorkTimeMetricRow[]>();
+    const workDateRows = confirmedRows.length > 0
+      ? await readByIdChunks<WorkTimeMetricRow & { entry_id: string }>(confirmedRows.map((r) => r.entryId), (ids) =>
+          supabase
+            .from("journal_entry_metrics")
+            .select("id, entry_id, metric_slug, value_text, value_numeric, unit_slug, created_at")
+            .eq("metric_slug", "work_date")
+            .in("entry_id", ids)
+            .order("entry_id", { ascending: true })
+            .order("id", { ascending: true }),
+        )
+      : [];
+    // A failed read cannot establish whether the entry stated a work day.
+    if (workDateRows === null) return { ok: false, code: "unavailable" };
+    for (const m of workDateRows) workDates.set(m.entry_id, [...(workDates.get(m.entry_id) ?? []), m]);
+
     for (const row of confirmedRows) {
       const entry = entryById.get(row.entryId);
       const pid = entry?.projectId ?? null;
       proof.push({
-        confirmedAt: row.confirmedAt,
-        entryDate: entry?.createdAt ?? row.confirmedAt,
+        ...cvProofDates(workDates.get(row.entryId) ?? [], entry?.createdAt ?? null, row.confirmedAt, presentation),
         projectTitle: pid ? (projectTitleById.get(pid) ?? null) : null,
+        projectId: pid,
         confirmerRole: row.confirmerRole,
         automatic: row.automatic,
         selfConfirmed: row.selfConfirmed,
@@ -1031,6 +1054,10 @@ export async function buildVerifiedCv(
 
   return {
     ok: true,
+    // Keep on-screen explanations outside the shared CV and all capability responses.
+    ...(presentation === "own-screen" && hasOpenRecordedPeriod(workIntelligence)
+      ? { openRecordedPeriod: true as const }
+      : {}),
     cv: {
       personName,
       professionalSummary,

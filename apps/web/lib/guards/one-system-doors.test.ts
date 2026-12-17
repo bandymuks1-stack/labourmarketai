@@ -28,6 +28,17 @@ describe("every projection has a door to the surface that owns its facts", () =>
 
   it("Living CV: a confirmation leads to the day of the work it confirms", () => {
     expect(CV).toContain("/dashboard/journal?date=${c.entryDate.slice(0, 10)}#journal-entries");
+    expect(CV).toContain("/dashboard/journal?date=${c.entrySavedDay}#journal-entries");
+    expect(CV).not.toContain("/dashboard/journal?date=${c.confirmedAt");
+    expect(read("lib/cv-export/verified-cv.ts")).toMatch(/cvProofDates\([\s\S]*?row\.confirmedAt, presentation\)/);
+    expect(read("lib/capabilities/domain-action-capabilities.ts")).toMatch(/read\("cv\.verified\.get"[^\n]*\n[^\n]*\.buildVerifiedCv\(\)/);
+  });
+
+  it("keeps an undated confirmation readable on paper without printing its private journal link", () => {
+    const start = CV.indexOf("confirmations.slice(0, 3).map");
+    const row = CV.slice(start, CV.indexOf("</li>", start));
+    expect(row).toMatch(/<a[\s\S]*?c\.entryDate \? "print:no-underline" : "print:hidden"[\s\S]*?confirmationDescription\(c\)[\s\S]*?<\/a>/);
+    expect(row).toContain('{!c.entryDate ? <span className="hidden print:inline">{confirmationDescription(c)}</span> : null}');
   });
 
   it("calendar week and day lead to the same day in the journal; the journal leads back to the calendar day", () => {
