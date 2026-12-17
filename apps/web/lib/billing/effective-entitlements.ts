@@ -14,6 +14,7 @@ import {
 import type { FeatureKey, PlanAudience } from "@/lib/billing/plans";
 import type { SubStatus } from "@/lib/billing/webhook-core";
 import { resolveBillingSubject, type BillingSubject } from "@/lib/billing/billing-subject";
+import { displayedOrganizationPlan } from "@/lib/billing/plan-change-core";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
 import { readDisputeHold } from "@/lib/billing/dispute-state";
 import { readPersonAddOns } from "@/lib/billing/person-addons";
@@ -214,10 +215,11 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
     }
     subsQueryResult = await asAny(reader)
       .from("billing_subscriptions")
-      .select("plan_key, status, provider_subscription_id, provider_customer_id, updated_at, cancel_at_period_end, current_period_end")
+      .select("plan_key, status, provider_subscription_id, provider_customer_id, updated_at, cancel_at_period_end, current_period_end", { count: "exact" })
       .eq("organization_id", subject.id)
       .eq("test_mode", config.testMode)
-      .order("updated_at", { ascending: false });
+      .order("updated_at", { ascending: false })
+      .order("id", { ascending: false });
     if (subsQueryResult.error?.code === UNDEFINED_COLUMN) {
       // multi-subject schema unapplied — an org subject has no rows yet
       subsQueryResult = { data: [], error: null };
@@ -253,9 +255,11 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
         r.status === "active",
     );
     if (override) manualOverridePlanKey = override.plan_key ?? null;
-    const real = rows.find(
-      (r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"),
-    );
+    const paidRows = rows.filter((r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"));
+    // A payer-only or truncated read cannot establish which plan the whole
+    // organization holds or supply every subscription for the dispute check.
+    const completeOrganizationHistory = orgReader !== null && Array.isArray(subs) && subsQueryResult.count === subs.length;
+    const real = completeOrganizationHistory ? displayedOrganizationPlan(paidRows, new Date()) : paidRows[0];
     if (real) {
       subscriptionPlanKey = real.plan_key ?? null;
       // A pilot pass past its end reads `expired` (nothing renews it and no
@@ -271,7 +275,6 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
     // and stay as they are. Nothing is deleted: the free plan's caps refuse
     // new additions only. A failed read is "no hold" (readDisputeHold).
     if (real && orgReader) {
-      const paidRows = rows.filter((r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"));
       const customerIds = paidRows
         .map((r) => (typeof r.provider_customer_id === "string" ? r.provider_customer_id : ""))
         .filter((v) => v.length > 0);

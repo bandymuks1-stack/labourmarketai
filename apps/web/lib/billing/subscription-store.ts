@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { OrganizationPlanRow } from "@/lib/billing/plan-change-core";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   decideSubscriptionTransition,
@@ -672,6 +673,24 @@ export async function applyInvoicePayment(
 }
 
 // ─── Billing safety v1 — admission reads + the one provider-truth heal ──────
+
+/** All plan-change candidates in one organization/mode snapshot. A truncated
+ * result cannot establish that the organization has only one subscription. */
+export async function readOrganizationPlanChangeRows(
+  organizationId: string,
+  testMode: boolean,
+): Promise<OrganizationPlanRow[] | null> {
+  const { data, error, count } = await admin()
+    .from("billing_subscriptions")
+    .select("plan_key, status, provider_subscription_id, current_period_end", { count: "exact" })
+    .eq("provider", "stripe")
+    .eq("organization_id", organizationId)
+    .eq("test_mode", testMode)
+    .order("updated_at", { ascending: false })
+    .order("id", { ascending: false });
+  if (error || !Array.isArray(data) || count !== data.length) return null;
+  return data as OrganizationPlanRow[];
+}
 
 export type ScopedSubscriptionLookup =
   | {

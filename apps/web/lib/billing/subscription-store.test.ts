@@ -27,6 +27,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   readOrganizationBillingLinks,
+  readOrganizationPlanChangeRows,
   recordWebhookEvent,
   markWebhookProcessed,
   markWebhookFailed,
@@ -44,7 +45,7 @@ interface Call {
   filters: Array<[string, unknown]>;
 }
 
-type Outcome = { data?: unknown; error?: { code?: string; message?: string } | null };
+type Outcome = { data?: unknown; count?: number | null; error?: { code?: string; message?: string } | null };
 type Handler = (call: Call) => Outcome;
 
 function installFakeAdmin(handler: Handler): Call[] {
@@ -56,7 +57,7 @@ function installFakeAdmin(handler: Handler): Call[] {
         calls.push(call);
         const finish = () => {
           const out = handler(call);
-          return { data: out.data ?? null, error: out.error ?? null };
+          return { data: out.data ?? null, error: out.error ?? null, count: out.count ?? null };
         };
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const builder: any = {
@@ -98,6 +99,24 @@ function installFakeAdmin(handler: Handler): Call[] {
   );
   return calls;
 }
+
+describe("organization plan change read", () => {
+  const row = { plan_key: "company_pilot", status: "active", provider_subscription_id: "sub_current" };
+  it("reads one provider, organization and mode with the exact total and no payer identity", async () => {
+    const calls = installFakeAdmin(() => ({ data: [row], count: 1 }));
+    expect(await readOrganizationPlanChangeRows("org-1", true)).toEqual([row]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      table: "billing_subscriptions", op: "select",
+      args: ["plan_key, status, provider_subscription_id, current_period_end", { count: "exact" }],
+      filters: [["provider", "stripe"], ["organization_id", "org-1"], ["test_mode", true]],
+    });
+  });
+  it.each([2, null])("refuses a partial or uncounted read (%s)", async (count) => {
+    installFakeAdmin(() => ({ data: [row], count }));
+    expect(await readOrganizationPlanChangeRows("org-1", false)).toBeNull();
+  });
+});
 
 const EVENT = {
   eventId: "evt_1",

@@ -18,6 +18,8 @@ const state = vi.hoisted(() => ({
   current: { planKey: "company_pilot", status: "active", sub: "sub_1" } as { planKey: string; status: string; sub: string } | null,
   vip: false,
   passOnStart: false,
+  otherRows: [] as { provider_subscription_id: string; plan_key: string; status: string }[],
+  missingRows: 0,
   termsStoreUp: true,
   live: false,
 }));
@@ -44,13 +46,14 @@ vi.mock("@/lib/billing/orderable-plans", () => ({
   isPaidPlanOrderableNow: vi.fn(async (k: string) => state.orderable.includes(k)),
 }));
 vi.mock("@/lib/billing/subscription-store", () => ({
-  findScopedSubscription: vi.fn(async ({ planKey }: { planKey: string }) =>
-    state.passOnStart && planKey === "company_pilot"
-      ? { status: "found", row: { providerSubscriptionId: "pilotpass_cs_1", status: "active", testMode: true } }
-      : state.current && state.current.planKey === planKey
-      ? { status: "found", row: { providerSubscriptionId: state.current.sub, status: state.current.status, testMode: true } }
-      : { status: "none" },
-  ),
+  readOrganizationPlanChangeRows: vi.fn(async (organizationId, testMode) => {
+    expect(organizationId).toBe("org-1");
+    expect(testMode).toBe(!state.live);
+    const rows = [...state.otherRows];
+    if (state.passOnStart) rows.push({ provider_subscription_id: "pilotpass_cs_1", plan_key: "company_pilot", status: "active" });
+    if (state.current) rows.push({ provider_subscription_id: state.current.sub, plan_key: state.current.planKey, status: state.current.status });
+    return state.missingRows ? null : rows;
+  }),
 }));
 // OI-188 / terms v4 M6: the real verdict (paid-terms-core), the store mocked.
 const acceptTerms = vi.hoisted(() => vi.fn());
@@ -113,6 +116,8 @@ beforeEach(() => {
   state.current = { planKey: "company_pilot", status: "active", sub: "sub_1" };
   state.vip = false;
   state.passOnStart = false;
+  state.otherRows = [];
+  state.missingRows = 0;
   state.termsStoreUp = true;
   state.live = false;
   acceptTerms.mockReset();
@@ -200,6 +205,33 @@ describe("change-plan route", () => {
       planKey: "company_business",
       direction: "upgrade",
     });
+  });
+
+  it.each(["active", "incomplete", "unpaid"])("a second %s Stripe subscription cannot redirect an order to the wrong tier", async (status) => {
+    state.otherRows = [
+      { provider_subscription_id: "sub_closed", plan_key: "company_business", status: "cancelled" },
+      { provider_subscription_id: "sub_premium", plan_key: "company_premium", status: "active" },
+    ];
+    state.current = { planKey: "company_pilot", status, sub: "sub_start" };
+    const res = await post({ planKey: "company_business" });
+    expect(res.status).toBe(409);
+    expect(change).not.toHaveBeenCalled();
+    expect(acceptTerms).not.toHaveBeenCalled();
+  });
+
+  it("only the recurring subscription displayed after a cancellation is changed", async () => {
+    state.otherRows = [{ provider_subscription_id: "sub_closed", plan_key: "company_business", status: "cancelled" }];
+    state.current = { planKey: "company_premium", status: "active", sub: "sub_premium" };
+    expect((await post({ planKey: "company_business" })).status).toBe(200);
+    expect(change).toHaveBeenCalledWith(expect.objectContaining({ providerSubscriptionId: "sub_premium", direction: "downgrade" }));
+  });
+
+  it("an incomplete ledger read is refused before a price, terms or provider change", async () => {
+    state.missingRows = 1;
+    expect((await post({ planKey: "company_business" })).status).toBe(503);
+    expect(priceRead.calls).toEqual([]);
+    expect(change).not.toHaveBeenCalled();
+    expect(acceptTerms).not.toHaveBeenCalled();
   });
 
   it("an ended pilot pass on the START slot never hides the paid BUSINESS subscription", async () => {

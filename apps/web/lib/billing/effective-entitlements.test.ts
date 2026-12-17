@@ -21,7 +21,7 @@ interface Call {
   table: string;
   filters: Array<[string, unknown]>;
 }
-type Outcome = { data?: unknown; error?: { code?: string } | null };
+type Outcome = { data?: unknown; count?: number | null; error?: { code?: string } | null };
 
 const state = vi.hoisted(() => ({
   user: { id: "member-2", email: "m@example.com" } as { id: string; email: string } | null,
@@ -43,7 +43,7 @@ function fakeClient(kind: "user" | "admin") {
       const finish = () => {
         if (table === "profile_roles") return { data: state.roles, error: null };
         const out = state.handler(call);
-        return { data: out.data ?? null, error: out.error ?? null };
+        return { data: out.data ?? null, count: out.count, error: out.error ?? null };
       };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const b: any = {
@@ -138,6 +138,49 @@ describe("organization subject — the co-manager resolves the organization's ro
     expect(filtersOf(reads[0]!)).toEqual({ organization_id: "org-1", test_mode: false });
     // the payer identity plays no part in the organization read
     expect(reads[0]!.filters.map(([k]) => k)).not.toContain("owner_id");
+  });
+
+  const scopedRows = (rows: readonly Record<string, unknown>[], count: number | null = rows.length) => {
+    state.handler = (call) =>
+      call.table === "billing_subscriptions" && filtersOf(call).organization_id === "org-1"
+        ? { data: rows, count }
+        : { data: [] };
+  };
+
+  it.each(["active", "trialing", "past_due"])("a closed earlier subscription cannot hide the organization's %s paid plan", async (status) => {
+    scopedRows([
+      { ...ORG_ROW, provider_subscription_id: "sub_closed", status: "cancelled", updated_at: "2026-09-23T09:00:00Z" },
+      { ...ORG_ROW, status, current_period_end: "2026-10-22T00:00:00Z", cancel_at_period_end: true },
+    ]);
+    const result = await getEffectiveEntitlements();
+    expect(result).toMatchObject({
+      effectivePlanKey: ORG_ROW.plan_key, source: "subscription", active: true,
+      subscriptionStatus: status, grace: status === "past_due",
+      currentPeriodEnd: "2026-10-22T00:00:00Z", cancelAtPeriodEnd: true,
+    });
+  });
+
+  it.each(["payer-only", "truncated", "uncounted"])("a %s read cannot restore an older paid plan", async (mode) => {
+    state.adminThrows = mode === "payer-only";
+    scopedRows([{ ...ORG_ROW, provider_subscription_id: "sub_closed", status: "cancelled" }, ORG_ROW],
+      mode === "uncounted" ? null : mode === "truncated" ? 3 : 2);
+    expect(await getEffectiveEntitlements()).toMatchObject({ source: "free", active: false, subscriptionStatus: "cancelled" });
+  });
+
+  it("two qualifying organization plans keep their existing newest-first order", async () => {
+    scopedRows([ORG_ROW, { ...ORG_ROW, provider_subscription_id: "sub_older", plan_key: "company_business" }]);
+    expect((await getEffectiveEntitlements()).effectivePlanKey).toBe(ORG_ROW.plan_key);
+  });
+
+  it("an expired pass and a retired plan key never restore paid rights", async () => {
+    scopedRows([
+      { ...ORG_ROW, status: "cancelled" },
+      { ...ORG_ROW, provider_subscription_id: null, plan_key: "company_premium" },
+      { ...ORG_ROW, provider_subscription_id: "old_placeholder", plan_key: "company_premium" },
+      { ...ORG_ROW, provider_subscription_id: "pilotpass_old", current_period_end: "2000-01-01T00:00:00Z" },
+      { ...ORG_ROW, provider_subscription_id: "sub_other", plan_key: "retired:company_pilot:old" },
+    ]);
+    expect(await getEffectiveEntitlements()).toMatchObject({ source: "free", active: false, subscriptionStatus: "cancelled" });
   });
 
   it("a TEST-mode row does not entitle a LIVE workspace: the mode filter follows the config", async () => {

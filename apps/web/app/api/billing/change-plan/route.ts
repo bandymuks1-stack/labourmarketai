@@ -6,13 +6,14 @@ import { getBillingConfigFor } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
 import { testPriceIdFor } from "@/lib/billing/prices";
 import { verifyCheckoutPrice } from "@/lib/billing/checkout-price-check";
-import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
-import { findScopedSubscription } from "@/lib/billing/subscription-store";
+import { readOrganizationPlanChangeRows } from "@/lib/billing/subscription-store";
 import { isPaidPlanOrderableNow } from "@/lib/billing/orderable-plans";
 import {
+  displayedOrganizationPlan,
   evaluatePlanChangeRequest,
+  isPaidOrganizationPlanKey,
   planChangeIdempotencyKey,
 } from "@/lib/billing/plan-change-core";
 import type { SubStatus } from "@/lib/billing/webhook-core";
@@ -90,32 +91,29 @@ export async function POST(req: Request) {
 
   const config = getBillingConfigFor(workspaceOrganizationId);
 
-  // The organization's current paid subscription in THIS mode: the first
-  // paid organization plan whose row is in a billing state. Unreadable →
-  // refused (fail closed), never guessed.
   let current: { planKey: string; status: SubStatus; providerSubscriptionId: string | null } | null = null;
   if (organizationId && (config.state === "stripe_test" || config.state === "stripe_live")) {
-    for (const planKey of PAID_ORGANIZATION_PLAN_KEYS) {
-      const lookup = await findScopedSubscription({
-        scope: { type: "organization", id: organizationId },
-        planKey,
-        testMode: config.testMode,
-      });
-      // Anything but a definite answer (store error, table not applied) → refused.
-      if (lookup.status !== "found" && lookup.status !== "none") {
-        return NextResponse.json({ ok: false, reason: "plan_change_unavailable", testMode: config.testMode }, { status: 503 });
+    // All tiers in one snapshot. A partial read cannot establish that the
+    // displayed plan is the organization's only recurring billing obligation.
+    const unavailable = () => NextResponse.json(
+      { ok: false, reason: "plan_change_unavailable", testMode: config.testMode }, { status: 503 },
+    );
+    try {
+      const rows = await readOrganizationPlanChangeRows(organizationId, config.testMode);
+      if (!rows) return unavailable();
+      const displayed = displayedOrganizationPlan(rows, new Date());
+      const billingIds = new Set(rows.filter((row) =>
+        row.provider_subscription_id?.startsWith("sub_") &&
+        isPaidOrganizationPlanKey(row.plan_key) && LIVE_STATES.includes(row.status),
+      ).map((row) => row.provider_subscription_id));
+      if (billingIds.size > 1) {
+        return NextResponse.json({ ok: false, reason: "plan_change_unavailable", testMode: config.testMode }, { status: 409 });
       }
-      // Only a real Stripe subscription can be moved: an ended pilot pass or a
-      // manual override also holds the START slot and must not hide the paid
-      // BUSINESS / PREMIUM row behind it.
-      if (
-        lookup.status === "found" &&
-        lookup.row.providerSubscriptionId?.startsWith("sub_") &&
-        LIVE_STATES.includes(lookup.row.status)
-      ) {
-        current = { planKey, status: lookup.row.status, providerSubscriptionId: lookup.row.providerSubscriptionId };
-        break;
+      if (displayed?.plan_key && billingIds.has(displayed.provider_subscription_id)) {
+        current = { planKey: displayed.plan_key, status: displayed.status, providerSubscriptionId: displayed.provider_subscription_id };
       }
+    } catch {
+      return unavailable();
     }
   }
 
