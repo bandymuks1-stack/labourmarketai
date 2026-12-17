@@ -15,11 +15,10 @@ import {
   Users,
 } from "lucide-react";
 
-import { getSessionProfile } from "@/lib/auth/session-profile";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
-import { anyWorkspaceOpensCompanySpace, workspaceGovernsOrganization } from "@/lib/company/organization-authority";
 import { createClient } from "@/lib/supabase/server";
 import { readProjectCanonicalMap } from "@/lib/projects/projects";
+import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 import { getProjectStadium } from "@/lib/projects/stadium";
 import { getProjectTeamAssignments } from "@/lib/projects/team-assignment";
 import { projectPageTeams, teamsByPerson } from "@/lib/projects/project-page-teams";
@@ -54,7 +53,6 @@ import { readLinkCandidates } from "@/lib/journal/counterparty-review";
 import { ProjectHistoricalWork } from "@/components/app/project-historical-work";
 import { EvidenceMediaStrip } from "@/components/app/evidence-media-strip";
 import { ProjectLinkedDocuments } from "@/components/app/linked-documents";
-import { type Role } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -67,7 +65,6 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]"
 
 export const dynamic = "force-dynamic";
 
-const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
 
 /** Swallow a rejection for the early-return path only; awaiting `p` still rejects. */
 function quiet<T>(p: Promise<T>): Promise<T> {
@@ -148,22 +145,15 @@ export default async function ProjectStadiumPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
 
-  // The layout already read this row through the ONE request-cached reader;
-  // re-reading it here was one more serial round trip per page view.
-  const { profile } = await getSessionProfile();
-  const role = (profile?.active_role as Role) ?? "worker";
-
   // RC2 role-aware routing (F11): one canonical project route that branches
   // by real permission. Managers get the stadium; an ASSIGNED worker gets a
   // scoped member view of their own project; only a user with genuinely no
   // relation sees the honest no-access state. Nobody with a valid relation
   // is ever dumped on a dead "this board is for managers" page.
-  // A person whose acting identity is `worker` may still GOVERN the project's
-  // organization (the project list and the map already show it to them): then
-  // this is their project too. Governing some OTHER organization opens nothing.
-  const companyIdentity = MANAGER_ROLES.has(role);
-  const viewerWorkspaces = companyIdentity ? null : await getWorkspaceContext();
-  const isManagerRole = companyIdentity || (viewerWorkspaces !== null && anyWorkspaceOpensCompanySpace(viewerWorkspaces));
+  // Asked of the PROJECT, not of the acting identity (`callerManagesProject`):
+  // an employee here who runs another company gets their own view, and a
+  // manager acting as `worker` keeps the manager's.
+  const managesProject = await callerManagesProject(id);
   // A manager's page reads seven more things that depend only on the project
   // id (and the viewer's day, which is a cookie, not a round trip). They used
   // to start one wave at a time AFTER the stadium; now they start beside it,
@@ -171,13 +161,8 @@ export default async function ProjectStadiumPage({
   // their results are simply never rendered. Each early promise gets a no-op
   // catch so an early return never leaves an unhandled rejection; the later
   // `await` still sees the same value or error as before.
-  const early = isManagerRole ? startManagerReads(supabase, id) : null;
-  const readable = isManagerRole ? await getProjectStadium(id) : null;
-  const stadium =
-    readable &&
-    (viewerWorkspaces === null || workspaceGovernsOrganization(viewerWorkspaces, readable.ops.project.organizationId))
-      ? readable
-      : null;
+  const early = managesProject ? startManagerReads(supabase, id) : null;
+  const stadium = managesProject ? await getProjectStadium(id) : null;
   if (!stadium) {
     const workerView = await getWorkerProjectView(id);
     if (workerView) {

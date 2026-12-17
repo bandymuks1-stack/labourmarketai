@@ -42,10 +42,9 @@ describe("operations read service — read-only & RLS-scoped", () => {
 });
 
 describe("access control — manager-gated, project-scoped", () => {
-  it("the page gates on company/agency manager roles", () => {
-    expect(route).toMatch(/MANAGER_ROLES/);
-    expect(route).toMatch(/"company"/);
-    expect(route).toMatch(/"agency"/);
+  it("the page gates on authority over THIS project, not on the acting role", () => {
+    expect(route).toMatch(/if \(!\(await callerManagesProject\(id\)\)\)/);
+    expect(route).not.toMatch(/MANAGER_ROLES/);
     // Control room PR G: the page reads through the operations-centre
     // composition, whose authorisation gate IS getProjectOperations
     // (null = not the caller's project) — guarded in
@@ -59,7 +58,7 @@ describe("access control — manager-gated, project-scoped", () => {
   it("the CSV route rejects anon (401) and non-managers (403)", () => {
     expect(csvRoute).toMatch(/status:\s*401/);
     expect(csvRoute).toMatch(/status:\s*403/);
-    expect(csvRoute).toMatch(/MANAGER_ROLES/);
+    expect(csvRoute).toMatch(/if \(!\(await callerManagesProject\(id\)\)\)/);
     expect(csvRoute).toMatch(/getProjectOperations/);
   });
 });

@@ -1,0 +1,45 @@
+import { readFileSync } from "node:fs";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+
+import { createClient } from "@/lib/supabase/server";
+import { callerManagesProject } from "./project-manage-authority";
+
+const rpc = vi.fn();
+const read = (p: string) => readFileSync(p, "utf8");
+const DIR = "app/[locale]/dashboard/projects/[id]";
+
+describe("who gets a project's manager pages", () => {
+  beforeEach(() => {
+    rpc.mockReset();
+    vi.mocked(createClient).mockResolvedValue({ rpc } as unknown as Awaited<ReturnType<typeof createClient>>);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("is the database's answer about THIS project; anything but a clear yes is no", async () => {
+    rpc.mockResolvedValueOnce({ data: true, error: null });
+    expect(await callerManagesProject("p-1")).toBe(true);
+    expect(rpc).toHaveBeenCalledWith("can_manage_project", { p_project_id: "p-1" });
+    rpc.mockResolvedValueOnce({ data: false, error: null });
+    expect(await callerManagesProject("p-2")).toBe(false);
+    rpc.mockResolvedValueOnce({ data: true, error: { code: "57014" } });
+    expect(await callerManagesProject("p-3")).toBe(false);
+    rpc.mockRejectedValueOnce(new Error("network"));
+    expect(await callerManagesProject("p-4")).toBe(false);
+  });
+
+  it("the project page, its operations and its report all ask it before reading the manager view", () => {
+    for (const [file, reader] of [
+      [`${DIR}/page.tsx`, "await getProjectStadium(id)"],
+      [`${DIR}/operations/page.tsx`, "await getOperationsCentre(id)"],
+      [`${DIR}/operations/report/route.ts`, "await getProjectOperations(id)"],
+    ] as const) {
+      const src = read(file);
+      expect(src.indexOf("callerManagesProject(id)"), file).toBeGreaterThan(0);
+      expect(src.indexOf("callerManagesProject(id)"), file).toBeLessThan(src.indexOf(reader));
+      expect(src, `${file}: the acting identity alone decides nothing`).not.toContain("MANAGER_ROLES");
+    }
+  });
+});

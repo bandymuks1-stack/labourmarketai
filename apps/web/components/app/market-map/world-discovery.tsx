@@ -22,6 +22,8 @@ import {
 import type { MapIdentity } from "./own-location-layer";
 import { loadWorldViewAction } from "@/lib/market-map/world-actions";
 import {
+  DEFAULT_WORLD_BOUNDS,
+  DEFAULT_WORLD_ZOOM,
   WORLD_LAYERS,
   WORLD_LAYER_TO_MAP_LAYER,
   WORLD_ROW_LIMIT,
@@ -162,8 +164,9 @@ export function WorldDiscovery({
   // so quick pans never paint an earlier viewport over a later one.
   const refresh = useCallback(
     (nextLayer: WorldLayer) => {
-      const viewport = viewportRef.current;
-      if (!viewport) return;
+      // No viewport yet (the map is still starting, or could not): the list
+      // still answers, for the same view the server rendered first.
+      const viewport = viewportRef.current ?? { bounds: DEFAULT_WORLD_BOUNDS, zoom: DEFAULT_WORLD_ZOOM };
       if (timerRef.current) clearTimeout(timerRef.current);
       // Claimed when asked, not when sent: an answer still on its way for the
       // layer just left is already stale.
@@ -218,13 +221,14 @@ export function WorldDiscovery({
   // answer still on its way is dropped.
   useEffect(() => {
     if (!isStatic) {
-      refresh(layer);
+      // The first layer's places came with the page.
+      if (viewportRef.current || layer !== initialLayer) refresh(layer);
       return;
     }
     if (timerRef.current) clearTimeout(timerRef.current);
     seqRef.current += 1;
     setPending(false);
-  }, [layer, isStatic, refresh]);
+  }, [layer, initialLayer, isStatic, refresh]);
 
   const chooseLayer = (next: LayerKey) => {
     if (next === layerKey) return;

@@ -6,17 +6,15 @@ import {
   buildOperationsCsv,
   operationsCsvFilename,
 } from "@/lib/projects/operations-report";
-import { type Role } from "@/lib/auth/actions";
+import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 
 export const dynamic = "force-dynamic";
-
-const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
 
 /**
  * Operational status report (CSV) for one project — Pilot Operations Launch v1.
  *
- * Scoped to the authenticated owner/manager only: it requires a manager role
- * AND that the project be readable under the caller's RLS (getProjectOperations
+ * Scoped to the authenticated owner/manager only: it requires authority over
+ * this project AND that the project be readable under the caller's RLS (getProjectOperations
  * returns null otherwise). The CSV serialises ONLY rows already read under that
  * RLS — no private worker data outside the caller's project/company scope.
  */
@@ -34,13 +32,7 @@ export async function GET(
     return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("active_role")
-    .eq("id", user.id)
-    .single();
-  const role = (profile?.active_role as Role) ?? "worker";
-  if (!MANAGER_ROLES.has(role)) {
+  if (!(await callerManagesProject(id))) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 

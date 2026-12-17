@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
-import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
 import {
   OPERATIONAL_STATUSES,
@@ -13,6 +12,7 @@ import {
 import { suggestedReadinessItemKeys } from "@/lib/projects/readiness-items";
 import { CollaborationChecksNote } from "@/components/app/collaboration-checks-note";
 import { getOperationsCentre } from "@/lib/projects/operations-centre";
+import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 import { isProjectStatus } from "@/lib/projects/project-lifecycle-model";
 import {
   OPS_BOARD_ANCHOR,
@@ -47,7 +47,6 @@ import { getProjectAssets } from "@/lib/assets/assets";
 import { ProjectDefectsPanel } from "@/components/app/project-defects-panel";
 import { getProjectDefects } from "@/lib/quality/quality";
 import { getWorkerProjectView } from "@/lib/projects/worker-project-access";
-import { type Role } from "@/lib/auth/actions";
 import {
   projectLifecycleAction,
   setProjectResponsibleAction,
@@ -71,7 +70,6 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]/
 
 export const dynamic = "force-dynamic";
 
-const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
 
 /**
  * Project operating centre (control room PR G on top of Pilot Operations
@@ -125,12 +123,7 @@ export default async function ProjectOperationsPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
 
-  // The layout already read this row through the ONE request-cached reader;
-  // re-reading it here was one more serial round trip per page view.
-  const { profile } = await getSessionProfile();
-  const role = (profile?.active_role as Role) ?? "worker";
-
-  if (!MANAGER_ROLES.has(role)) {
+  if (!(await callerManagesProject(id))) {
     // RC2 role-aware routing (F11): the operations board stays manager-only,
     // but an ASSIGNED worker is routed to their permitted project view
     // instead of a dead explanatory page.
