@@ -54,6 +54,21 @@ describe("worker inline forms", () => {
     expect(input.endYear).toBeNull();
   });
 
+  it("accepts whole or blank education years and rejects malformed years before saving", () => {
+    const form = getWorkerForm("worker.add-education")!;
+    const schema = WORKER_ACTION_SCHEMAS["worker.add-education"];
+    const fields = FILLED["worker.add-education"];
+    const valid = schema.parse(form.build({ ...fields, startYear: " 1900 ", endYear: " " }));
+    expect(valid.startYear).toBe(1900);
+    expect(valid.endYear).toBeNull();
+    for (const field of ["startYear", "endYear"]) {
+      expect(form.fields.find((f) => f.name === field)).toMatchObject({ kind: "text", inputMode: "numeric" });
+      for (const year of ["2e", "2015.9", "2015x", "abc"]) {
+        expect(schema.safeParse(form.build({ ...fields, [field]: year })).success).toBe(false);
+      }
+    }
+  });
+
   it("empty required state is rejected by the schema (no blank saves)", () => {
     for (const form of WORKER_FORMS) {
       const schema = WORKER_ACTION_SCHEMAS[form.actionId as WorkerActionId];

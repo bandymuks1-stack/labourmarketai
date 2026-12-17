@@ -5360,7 +5360,7 @@
         "line1": "Štai kaip atrodo",
         "line2": "galimybių srautas."
       },
-      "subcopy": "Nurodykite, ko reikia kiekvienam projektui, ir matykite paaiškinamą atitikimo kryptį iš laisvų darbuotojų ir agentūrų — per valandas, ne savaites.",
+      "subcopy": "Nurodykite, ko reikia kiekvienam projektui. Matysite, kurie laisvi darbuotojai gali tikti, ir agentūrų jums pasiūlytus kandidatus.",
       "bullets": [
         "Projektas + vieta — tiksliai apibrėžkite poreikį.",
         "Žmonių skaičius — kiek kiekvienos pareigybės reikia.",
@@ -5369,24 +5369,24 @@
       ]
     },
     "journey": {
-      "eyebrow": "Kaip veikia atitikimo kryptis jums",
-      "headline": "Nuo poreikio iki samdymo",
+      "eyebrow": "Kaip vyksta atranka",
+      "headline": "Nuo užklausos iki susitarimo",
       "steps": [
         {
-          "title": "Sukurkite projektą ir poreikį",
-          "desc": "Apibrėžkite pareigybes, skaičių ir įgūdžius."
+          "title": "Aprašykite darbą",
+          "desc": "Nurodykite darbo vietą, pradžios datą, žmonių skaičių ir reikalingus įgūdžius."
         },
         {
-          "title": "Pamatykite, kas tinka",
-          "desc": "Darbuotojai ir agentūros, kurių įrašai atitinka jūsų poreikį, išrikiuojami pagal atitiktį su priežastimis — tai signalas, ne garantija. Su kuo susisiekti, sprendžiate jūs."
+          "title": "Palyginkite kandidatus",
+          "desc": "Kai darbuotojo duomenų pakanka, matysite, kiek reikalingų įgūdžių jis turi ir kiek jų patvirtino vadovas. Su kuo susisiekti, sprendžiate jūs."
         },
         {
-          "title": "Susisiekite tiesiogiai",
-          "desc": "Susisiekite su norimais žmonėmis — be tarpininko."
+          "title": "Susisiekite su kandidatais",
+          "desc": "Rašykite tiesiogiai ir aptarkite darbo sąlygas."
         },
         {
-          "title": "Samdykite greičiau",
-          "desc": "Užpildykite pareigybes per dienas, atsekamai."
+          "title": "Sutarkite dėl darbo",
+          "desc": "Patikslinkite, kas dirbs, kada prasidės darbas ir kokios sąlygos priimtinos abiem pusėms."
         }
       ]
     },
@@ -5395,29 +5395,29 @@
       "headline": "Aiškūs atsakymai",
       "items": [
         {
-          "q": "Kaip rodomi atitikimo signalai?",
-          "a": "Visada konkrečiam poreikiui: aprėptis ir atitikimas pagal darbuotojų įgūdžių įrašus, patikimumą ir saugą, su priežastimis. Niekada vienas universalus įvertinimas, palyginamas tarp žmonių."
+          "q": "Kaip sužinoti, ar kandidatas tinka darbui?",
+          "a": "Kai duomenų pakanka, matysite, kiek jūsų nurodytų įgūdžių kandidatas turi ir kiek jų patvirtino vadovas. Atitiktis vertinama kiekvienam darbui atskirai."
         },
         {
           "q": "Kiek kainuoja įmonei?",
-          "a": "Registracija ir darbuotojų užklausos pateikimas nemokami. Mokamas organizacijos planas, jo kaina ir ar jį šiandien galima aktyvuoti — kainodaros puslapyje."
+          "a": "Registracija ir užklausos pateikimas nemokami. Planų kainas ir informaciją apie jų aktyvavimą rasite kainodaros puslapyje."
         },
         {
-          "q": "Ar galima atrinkti pagal lokaciją?",
-          "a": "Taip — pagal šalį ir regioną, atsižvelgiant į darbuotojo vietą ir pasirengimą keltis."
+          "q": "Ar galima ieškoti pagal darbo vietą?",
+          "a": "Nurodykite darbo vietą užklausoje. Kandidatus galite atrinkti pagal šalį, kurioje jie dabar yra, taip pat pagal įgūdžius ir užimtumą."
         },
         {
           "q": "Kaip parodoma darbuotojo patirtis?",
-          "a": "Pagal darbuotojų įgūdžių įrašus, struktūruotą darbo istoriją ir kontekstinius atitikimo signalus — ne savadarbiai CV."
+          "a": "Kai duomenų pakanka, matysite, kiek reikalingų įgūdžių darbuotojas turi ir kiek jų patvirtino vadovas. Darbo istorija rodoma tik tada, kai turite teisę ją matyti."
         }
       ]
     },
     "cta": {
       "headline": {
-        "line1": "Nustokite laukti savaites",
-        "line2": "kol užpildysite pareigybę."
+        "line1": "Ieškote žmonių",
+        "line2": "savo projektui?"
       },
-      "subcopy": "Sukurkite įmonės paskyrą, paskelbkite darbo poreikį ir matykite, kurie prieinami darbuotojai jį atitinka.",
+      "subcopy": "Prisiregistruokite, kad galėtumėte stebėti įmonės užklausas ir peržiūrėti tinkamus kandidatus.",
       "button": "Sukurti įmonės paskyrą"
     }
   },
@@ -5660,24 +5660,24 @@
       "eyebrow": "Įmonėms",
       "title": "Raskite darbuotojų",
       "titleAccent": "savo projektams.",
-      "subcopy": "Nurodykite, kokių specialistų, kiek ir nuo kada reikia kiekvienam projektui. Užklausa nemokama ir be paskyros; su nemokama paskyra dar matysite, kurie laisvi darbuotojai ir agentūros tinka.",
+      "subcopy": "Kokių specialistų ieškote? Nurodykite, kur, kada ir kiek žmonių reikia. Užklausą galite pateikti nemokamai, net ir be paskyros. Prisiregistravę matysite, kurie darbuotojai ir agentūros gali tikti.",
       "benefits": [
         {
-          "title": "Paklausa pagal projektą",
-          "body": "Apibrėžkite pareigybes, žmonių skaičių ir įgūdžius kiekvienam projektui — ne miglotus skelbimus."
+          "title": "Ko reikia projektui?",
+          "body": "Nurodykite, kiek žmonių ieškote, kokius darbus jie atliks ir kokių įgūdžių reikia."
         },
         {
           "title": "Atitiktis konkrečiam darbui",
-          "body": "Matote, kurie laisvi darbuotojai ir agentūros tinka kiekvienam konkrečiam poreikiui — sąžiningai, pagal poreikį."
+          "body": "Palyginkite darbuotojų įgūdžius ir užimtumą su savo projekto reikalavimais."
         },
         {
-          "title": "Agentūros, kai reikia",
-          "body": "Pasinaudokite registruotų agentūrų rezervu papildomam pajėgumui neprarandant matomumo."
+          "title": "Kada rinktis agentūrą?",
+          "body": "Jei reikia papildomų žmonių, peržiūrėkite ir registruotų agentūrų siūlomus kandidatus."
         }
       ],
       "screenshot": "Įmonės paklausos srautas",
       "cta": "Aprašyti, kokių darbuotojų reikia",
-      "calculatorBody": "Prieš ieškant darbuotojų, įvertinkite darbą: darbo valandas, medžiagas, įrangą ir keliones — savo skaičiais.",
+      "calculatorBody": "Įvertinkite projekto kainą pagal darbo valandas, medžiagų, įrangos ir kelionių išlaidas.",
       "calculatorLink": "Apskaičiuokite projekto kainą",
       "markets": {
         "lu": {
@@ -10989,13 +10989,16 @@
     "bridgeLogin": "Jau turite paskyrą? Prisijungti"
   },
   "companyNeed": {
-    "title": "Pradėti darbuotojų užklausą",
-    "subtitle": "Aprašykite, kokių žmonių jums reikia. Užklausą išsaugome ir su jumis susisiekiame — neišgalvojame atlyginimo ir nieko nepublikuojame automatiškai.",
+    "changeLanguageQuestion": "Pakeitus kalbą įvesti duomenys dings. Ar keisti kalbą?",
+    "changeLanguageDiscard": "Keisti ir išvalyti",
+    "changeLanguageCancel": "Likti formoje",
+    "title": "Užklausa dėl darbuotojų ar brigados",
+    "subtitle": "Nurodykite, kokių specialistų reikia, kur jie dirbs ir kada galėtų pradėti.",
     "companyName": "Įmonės pavadinimas",
-    "profession": "Reikalingas sektorius ir darbo tipas",
+    "profession": "Veiklos sritis ir darbo pobūdis",
     "country": "Šalis",
     "countryHelp": "Pasirinkite šalį, kurioje reikia darbuotojų.",
-    "honestNote": "Užpildykite užklausą — ją tvarkingai struktūruosime ir paruošime tolesniam kontaktui. Nieko nepublikuojame automatiškai.",
+    "honestNote": "Užklausą galite pateikti nemokamai, be paskyros. Jos automatiškai neskelbiame.",
     "countries": {
       "LT": "Lietuva",
       "LV": "Latvija",
@@ -11009,22 +11012,22 @@
       "FI": "Suomija"
     },
     "contactPerson": "Kontaktinis asmuo",
-    "contactPersonHelp": "Neprivaloma. Su kuo susisiekti dėl šios užklausos.",
-    "contactEmail": "El. paštas susisiekimui",
+    "contactPersonHelp": "Neprivaloma. Įrašykite žmogaus, su kuriuo galime susisiekti, vardą.",
+    "contactEmail": "Kontaktinis el. paštas",
     "cityRegion": "Miestas ar regionas",
-    "cityRegionHelp": "Neprivaloma. Kur numatytas darbas.",
+    "cityRegionHelp": "Neprivaloma. Nurodykite, kur vyks darbai.",
     "expectedDuration": "Numatoma trukmė",
-    "expectedDurationHelp": "Neprivaloma. Pvz. „3 mėnesiai“ arba „nuolatinis“.",
-    "urgency": "Kada reikia",
+    "expectedDurationHelp": "Neprivaloma. Pavyzdžiui, „3 mėnesiai“ arba „nuolatinis darbas“.",
+    "urgency": "Kada reikia darbuotojų?",
     "urgencyAsap": "Kuo greičiau",
     "urgencyWeeks": "Artimiausiomis savaitėmis",
-    "urgencyFlexible": "Terminas lankstus",
+    "urgencyFlexible": "Pradžios datą galima derinti",
     "numberOfWorkers": "Darbuotojų skaičius",
     "startDate": "Pradžios data",
     "accommodation": "Apgyvendinimas",
-    "accFree": "Suteikiamas, nemokamai",
-    "accPaid": "Suteikiamas, mokamai",
-    "accDeducted": "Suteikiamas, išskaičiuojama iš atlyginimo",
+    "accFree": "Suteikiamas nemokamai",
+    "accPaid": "Suteikiamas už mokestį",
+    "accDeducted": "Mokestis išskaičiuojamas iš atlyginimo",
     "accNone": "Nesuteikiamas",
     "transport": "Suteikiamas transportas",
     "transportYes": "Taip",
@@ -11037,33 +11040,33 @@
     "requiredTools": "Reikalingi įrankiai ir įranga",
     "requiredToolsHelp": "Pasirinkite, kokių įrangos įgūdžių reikia šiam darbui. Palikite tuščią, jei dar nenuspręsta — darbuotojai matys „nenurodyta“.",
     "languages": "Kalbų reikalavimai",
-    "languagesHelp": "Atskirti kableliais (pvz. en, nl). Palikite tuščią, jei nėra.",
+    "languagesHelp": "Kalbų kodus atskirkite kableliais (pvz., en, nl). Jei kalbos reikalavimų nėra, lauką palikite tuščią.",
     "engagement": "Bendradarbiavimo modelis",
     "engEmployment": "Įdarbinimas",
     "engSubcontracting": "Subranga",
-    "engAgency": "Tiekimas per agentūrą",
-    "description": "Aprašykite užklausą",
-    "descriptionHelp": "Koks darbas, kur ir kokie reikalavimai.",
+    "engAgency": "Darbuotojai per agentūrą",
+    "description": "Darbo aprašymas",
+    "descriptionHelp": "Aprašykite darbus, jų apimtį ir reikalingus įgūdžius.",
     "submit": "Siųsti užklausą",
     "aiBadge": "AI pasiūlymas",
-    "aiNotVerified": "Peržiūrėkite prieš publikuojant — niekas nepublikuojama automatiškai.",
-    "aiDisabled": "Automatinis pasiūlymas šiuo metu neruošiamas. Jūsų užklausa tvarkoma įprastai.",
-    "aiRole": "Pareigybė",
+    "aiNotVerified": "Patikrinkite pasiūlymą prieš skelbdami. Automatiškai nieko neskelbiame.",
+    "aiDisabled": "Šiuo metu automatinio pasiūlymo nėra.",
+    "aiRole": "Pareigos",
     "aiSkills": "Reikalingi įgūdžiai",
     "aiDocs": "Reikalingi dokumentai",
-    "aiMissing": "Trūkstami laukai",
-    "aiBlockers": "Pasirengimo kliūtys",
+    "aiMissing": "Trūkstami duomenys",
+    "aiBlockers": "Ką dar reikia patikslinti",
     "aiNone": "Pasiūlymas nesukurtas — peržiūrėkite savo duomenis.",
     "statusInvalid": "Kai kuriuos duomenis reikia pataisyti. Patikrinkite formą.",
-    "statusError": "Kažkas nepavyko. Bandykite dar kartą.",
-    "bridgeNote": "Išsiuntus formą užklausa pateikta — paskyros nereikia. Nemokama įmonės paskyra tuo pačiu el. pašto adresu, kai parodysite, kad adresas jūsų, gali perimti užklausą, o tada skelbti darbus ir išsaugoti kandidatus. Jau turite? Prisijunkite.",
+    "statusError": "Nežinome, ar gavome jūsų užklausą. Bandykite dar kartą vėliau.",
+    "bridgeNote": "Kai pamatysite „Užklausa gauta“, galėsite ją perimti. Prisijunkite arba sukurkite nemokamą įmonės paskyrą tuo pačiu el. pašto adresu ir parodykite, kad adresas jūsų. Paskyroje taip pat galite skelbti darbus ir išsaugoti kandidatus.",
     "bridgeSignup": "Susikurti nemokamą paskyrą",
-    "bridgeLogin": "Jau turite paskyrą? Prisijungti",
+    "bridgeLogin": "Prisijungti",
     "autoSuggested": "Pasiūlyta pagal jūsų aprašymą — patikrinkite ir, jei reikia, pataisykite. Nieko nepateikiame automatiškai.",
-    "preparedTitle": "Užklausa paruošta",
-    "preparedBody": "Tvarkingai sudėliojome jūsų užklausą. Kad ją pateiktumėte tolesniam kontaktui, susikurkite nemokamą paskyrą arba prisijunkite žemiau — tada užklausa atkeliauja komandai.",
+    "preparedTitle": "Nežinome, ar gavome jūsų užklausą",
+    "preparedBody": "Patikrinkite įvestus duomenis ir po kelių minučių bandykite dar kartą. Paskyros tam nereikia.",
     "receivedTitle": "Užklausa gauta",
-    "receivedBody": "Gavome jūsų užklausą ir laikome ją tolesniam kontaktui su jumis. Kad ją matytumėte paskyroje, susikurkite įmonės paskyrą arba prisijunkite tuo pačiu el. pašto adresu, kurį čia nurodėte. Kai parodysite, kad adresas jūsų, užklausa atsiras jūsų paskyros užklausose ir ten galėsite ją perimti. Ji nesusiejama automatiškai, o paskyra su kitu adresu jos nemato.",
+    "receivedBody": "Jei norite ją matyti įmonės paskyroje, prisijunkite arba užsiregistruokite tuo pačiu el. pašto adresu. Kai parodysite, kad adresas jūsų, užklausą galėsite perimti savo paskyroje. Užklausa nesusiejama automatiškai. Paskyros su kitu adresu jos nemato.",
     "partnerRouteTitle": "Statybų užklausoms — partnerių įmonių kelias",
     "partnerRouteBody": "Jeigu tinkamo tiesioginio darbuotojo atitikmens dar nėra, statybų užklausoms pirmiausia galime rekomenduoti kreiptis į mūsų partnerę UAB „Nonstop Group“ (LT) — platformos operatorę. Tai padeda greičiau suderinti dokumentus, atsakomybes ir įdarbinimo eigą, kiekvieną žingsnį koordinuojant žmogui."
   },
@@ -11100,6 +11103,25 @@
     "permissionNote": "Be darbuotojo individualaus patvirtinimo kandidatas negali būti pristatytas įmonei."
   },
   "matchPreview": {
+    "reasons": {
+      "sameTrade": "Darbuotojo amatas atitinka įmonės poreikį.",
+      "differentTrade": "Įmonei reikia kito amato specialisto.",
+      "ownAccommodation": "Darbuotojas turi kur apsistoti.",
+      "missingAccommodation": "Darbuotojui reikia apgyvendinimo, o įmonė jo nesuteikia.",
+      "providedAccommodation": "Įmonė suteikia darbuotojui reikalingą apgyvendinimą.",
+      "unknownAccommodation": "Trūksta informacijos apie apgyvendinimą.",
+      "ownTransport": "Darbuotojas turi savo transportą.",
+      "missingTransport": "Darbuotoją reikia paimti, o įmonė transporto nesuteikia.",
+      "providedTransport": "Įmonė suteikia darbuotojui reikalingą transportą.",
+      "unknownTransport": "Nenurodyta, kaip darbuotojas atvyks.",
+      "noLanguageRequirement": "Įmonė nekelia kalbos reikalavimų.",
+      "sharedLanguage": "Darbuotojas nurodė bent vieną iš įmonės reikalaujamų kalbų.",
+      "languageFlexible": "Darbuotojas nenurodė nė vienos reikalaujamos kalbos, tačiau įmonė priima ir nekalbančius angliškai.",
+      "languageRequired": "Darbuotojas nenurodė nė vienos reikalaujamos kalbos, o įmonė nepriima nekalbančių angliškai.",
+      "missingDate": "Trūksta datos, nuo kada darbuotojas laisvas arba kada prasideda darbas.",
+      "availableByStart": "Darbuotojas gali pradėti iki nurodytos darbo pradžios arba tą pačią dieną.",
+      "availableAfterStart": "Darbuotojas gali pradėti tik po nurodytos darbo pradžios."
+    },
     "title": "Atitikimo peržiūra",
     "metaDescription": "Įveskite darbuotojo duomenis ir įmonės poreikį ir pamatykite, kaip jie dera. Peržiūros įrankis apskaičiuoja atitikimą ir jį paaiškina, bet nieko neišsaugo.",
     "subtitle": "Įveskite darbuotojo duomenis ir įmonės poreikį, kad pamatytumėte, kaip jie dera. Tai peržiūros įrankis — jis apskaičiuoja atitikimą ir jį paaiškina, bet nieko nerezervuoja ir neišsaugo.",
@@ -16321,7 +16343,7 @@
     },
     "entry": {
       "label": "Ko jums reikia?",
-      "placeholder": "Pvz., reikia 5 sandėlio darbuotojų",
+      "placeholder": "Pvz., reikia 5 sandėlininkų",
       "submit": "Tęsti",
       "examplesLabel": "Pavyzdžiui:",
       "examples": {
@@ -20077,7 +20099,7 @@
   "workLifecycle": {
     "pending": "Dar ne",
     "title": "Kas nutinka su jūsų darbu",
-    "titleCompany": "Kas nutinka su jūsų vykdomu darbu",
+    "titleCompany": "Kaip komanda dirba projekte",
     "example": "Pavyzdys — ne tikras žmogus ir ne tikri duomenys",
     "open": "Atidaryti darbo erdvėje",
     "list": "Darbo gyvavimo ciklo žingsniai",
@@ -20137,7 +20159,7 @@
       "project": {
         "label": "Projektas",
         "fact": "Rudens meniu pristatymas",
-        "detail": "Komandos organizuojamos aplink projektą, kurį vykdo."
+        "detail": "Matote, kuri komanda dirba prie projekto."
       },
       "work": {
         "label": "Darbas",

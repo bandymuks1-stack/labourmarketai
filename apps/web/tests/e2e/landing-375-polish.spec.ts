@@ -33,16 +33,21 @@ test.describe("@375px the public landing", () => {
       const input = page.getByTestId("entry-input");
       await expect(input).toBeVisible();
       await expect(page.getByTestId("entry-example")).toHaveCount(0);
-      const fits = await input.evaluate((el) => {
-        const field = el as HTMLInputElement;
-        const style = getComputedStyle(field);
-        const canvas = document.createElement("canvas").getContext("2d")!;
-        canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-        const room = field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        return { text: field.placeholder, width: canvas.measureText(field.placeholder).width, room };
-      });
-      expect(fits.text.length).toBeGreaterThan(0);
-      expect(fits.width, `"${fits.text}" is wider than the field`).toBeLessThanOrEqual(fits.room);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      for (const width of [375, 320]) {
+        await page.setViewportSize({ width, height: 812 });
+        const fits = await input.evaluate((el) => {
+          const field = el as HTMLInputElement;
+          const style = getComputedStyle(field);
+          const placeholder = getComputedStyle(field, "::placeholder");
+          const canvas = document.createElement("canvas").getContext("2d")!;
+          canvas.font = `${placeholder.fontWeight} ${placeholder.fontSize} ${placeholder.fontFamily}`;
+          const room = field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          return { text: field.placeholder, width: canvas.measureText(field.placeholder).width, room };
+        });
+        expect(fits.text.length).toBeGreaterThan(0);
+        expect(fits.width, `"${fits.text}" is wider than the field at ${width}px`).toBeLessThanOrEqual(fits.room);
+      }
     });
 
     // The LIVE / FOCUS control that once covered the counter line is gone
