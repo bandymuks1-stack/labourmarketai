@@ -21,6 +21,8 @@ export type BookingOffer = {
   subtitle: string | null; // period line
   /** WHO proposes — "Siūlo: <organization>" (owner decision 2026-09-28). */
   proposerLine?: string | null;
+  /** Another organization leads the placement: said before the answer. */
+  leadLine?: string | null;
   /** Set when the company changed an accepted booking: what was agreed before. */
   changedLine?: string | null;
   /** The offered start date: "View in calendar" on a clash opens that day. */
@@ -96,6 +98,7 @@ export function WorkerBookingAction({
   title,
   subtitle,
   proposerLine = null,
+  leadLine = null,
   changedLine = null,
   startDate = null,
   labels,
@@ -105,6 +108,8 @@ export function WorkerBookingAction({
   title: string; // offer heading (company/role)
   subtitle: string | null; // period line
   proposerLine?: string | null;
+  /** Another organization leads the placement: said before the answer. */
+  leadLine?: string | null;
   changedLine?: string | null;
   startDate?: string | null;
   labels: BookingActionLabels;
@@ -223,7 +228,13 @@ export function WorkerBookingAction({
         const message =
           res.code === "stale_confirmation"
             ? labels.errorStale
-            : labels.errorGeneric;
+            : res.code === "interest_withdrawn"
+              ? // The worker withdrew their own interest in this need: the
+                // accept is refused (20261210091000); declining stays open.
+                tBookingActions("interestWithdrawn")
+              : res.code === "already_accepted"
+                ? tBookingActions("alreadyAgreed")
+                : labels.errorGeneric;
         if (decision === "declined") await settleDeclineFailure(message);
         else settle(message);
       }
@@ -376,6 +387,11 @@ export function WorkerBookingAction({
         {proposerLine ? (
           <span className="text-meta text-text-secondary" data-testid="conversation-booking-proposer">
             {proposerLine}
+          </span>
+        ) : null}
+        {leadLine ? (
+          <span className="text-meta text-state-warning" data-testid="conversation-booking-led-by-other">
+            {leadLine}
           </span>
         ) : null}
         {changedLine ? (

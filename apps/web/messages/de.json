@@ -9869,6 +9869,8 @@
       "findAnother": "Andere Arbeitskraft finden",
       "proposeAgain": "Erneut mit neuen Terminen vorschlagen",
       "needClosed": "Der Arbeitgeber hat diesen Bedarf geschlossen, daher kann der Vorschlag nicht mehr angenommen werden. Ablehnen ist weiterhin möglich.",
+      "alreadyAgreed": "Sie haben für denselben Bedarf bereits einem anderen Vorschlag zugestimmt, daher kann dieser nicht zusätzlich angenommen werden. Sie können ihn ablehnen.",
+      "interestWithdrawn": "Sie haben Ihr Interesse an diesem Bedarf zurückgezogen, daher kann dieser Vorschlag jetzt nicht angenommen werden. Zeigen Sie erneut Interesse am Bedarf, um ihn anzunehmen, oder lehnen Sie ihn ab.",
       "planning": "Im Kalender ansehen"
     },
     "connections": {
@@ -9948,7 +9950,9 @@
       "notRecordable": "Diese Termine überschneiden sich mit einer Buchung, die Sie bereits angenommen haben, und diese Überschneidung kann noch nicht erfasst werden – Sie können dieses Angebot ablehnen oder es offen lassen, damit das Unternehmen die Termine ändern kann."
     },
     "proposedBy": "Vorgeschlagen von {name}",
-    "termsChanged": "Das Unternehmen hat die Bedingungen geändert. Sie hatten zugestimmt: {previous}. Entscheiden Sie neu über die neuen Daten."
+    "termsChanged": "Das Unternehmen hat die Bedingungen geändert. Sie hatten zugestimmt: {previous}. Entscheiden Sie neu über die neuen Daten.",
+    "ledByOther": "Ihre Agentur {agency} hat Sie einer anderen Organisation vorgeschlagen, die diese Vermittlung leitet und mit dem Unternehmen spricht. Wenn Sie zusagen, erfährt auch diese Organisation Ihren Namen.",
+    "ledByOtherUnknown": "Wir konnten nicht prüfen, ob eine andere Organisation diese Vermittlung leitet. Laden Sie die Seite neu, bevor Sie zusagen."
   },
   "adminReadiness": {
     "eyebrow": "ZAHLUNGSBEREITSCHAFT",
@@ -11931,6 +11935,7 @@
       "withdrawGrant": "Kontaktdaten zurückziehen",
       "withdrawGrantNote": "Sie können dies jederzeit zurückziehen. Das Unternehmen verliert dann den Zugriff auf die geteilten Daten; was es bereits gelesen hat, bleibt gelesen.",
       "withdrawnNote": "Zurückgezogen. Dieses Unternehmen hat keinen Zugriff mehr auf Ihre Kontaktdaten.",
+      "interestWithdrawn": "Sie haben Ihr Interesse an diesem Bedarf zurückgezogen, daher kann dies jetzt nicht angenommen werden. Zeigen Sie zuerst erneut Interesse am Bedarf.",
       "grantedNote": "Erlaubt. Diese Erlaubnis steht unten in Ihrer Einwilligungshistorie.",
       "declinedNote": "Abgelehnt. Es wurde nichts weitergegeben.",
       "error": "Ihre Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.",
@@ -13430,7 +13435,7 @@
       "assignToProject": "Einem Projekt zuweisen"
     },
     "recheck": {
-      "withdrew": "Diese Person hat sich von diesem Bedarf zurückgezogen. Es wurde nichts gesendet.",
+      "notAvailable": "Diese Person ist für diesen Bedarf nicht verfügbar. Es wurde nichts gesendet oder geändert.",
       "interestUnread": "Gemeldetes Interesse konnte gerade nicht gelesen werden, daher wurde nichts gesendet. Versuchen Sie es gleich noch einmal."
     }
   },
@@ -13580,6 +13585,17 @@
       "declined": "Arbeitskraft hat abgelehnt",
       "withdrawn": "Angebot zurückgezogen",
       "expired": "Angebot abgelaufen"
+    },
+    "placementTerm": {
+      "title": "Vermittlungsgebühr von {agency}",
+      "feeLine": "Vermittlungsgebühr – {fee} pro erfolgreich vermittelter Arbeitskraft.",
+      "conditionLabel": "Bedingung:",
+      "termsLink": "Vollständige Bedingungen der Agentur",
+      "termsPending": "Die Agentur hat ihre vollständigen Bedingungen noch nicht veröffentlicht.",
+      "onlyOnPlacement": "Fällig nur, wenn diese Person tatsächlich bei Ihnen eingestellt wird – nicht für Ansicht, Kontakt oder dieses Angebot.",
+      "accept": "Ich akzeptiere die Vermittlungsgebühr und die Bedingung dieser Agentur für diesen Kandidaten.",
+      "mustAccept": "Um diesen Kandidaten anzunehmen, akzeptieren Sie zuerst die Vermittlungsgebühr der Agentur.",
+      "changed": "Die Vermittlungsgebühr der Agentur hat sich geändert. Laden Sie die Seite neu, um sie vor der Entscheidung zu sehen."
     }
   },
   "cvSections": {
@@ -20313,6 +20329,7 @@
       "already_withdrawn": "Dieses Angebot war bereits zurückgezogen."
     },
     "refusal": {
+      "crew_not_available": "Diese Kolonne ist für diesen Bedarf nicht verfügbar. Es wurde nichts geändert.",
       "not_authed": "Bitte melden Sie sich erneut an.",
       "not_authorized": "Das dürfen Sie für dieses Team oder diesen Bedarf nicht tun.",
       "demand_not_offerable": "Für diesen Bedarf kann kein Team angeboten werden (geschlossen, kein Personalbedarf oder Ihr eigener).",
@@ -20359,7 +20376,9 @@
       "candidate_limit_reached": "Auf einem Angebot können höchstens 10 Kandidaten vorgeschlagen werden.",
       "not_an_agency_offer": "Nur das Angebot einer Personalagentur kann Kandidaten nennen.",
       "worker_declined": "Diese Person hat gebeten, für diesen Bedarf nicht vorgeschlagen zu werden.",
-      "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen."
+      "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen.",
+      "agency_not_yours": "Dieses Unternehmen ist nicht Ihre Agentur.",
+      "placement_term_not_accepted": "Um diesen Kandidaten anzunehmen, akzeptieren Sie zuerst die Vermittlungsgebühr der Agentur."
     },
     "received": {
       "title": "Für diesen Bedarf angebotene Teams",
@@ -20552,6 +20571,16 @@
       "add": "Diese Person vorschlagen",
       "added": "Kandidat vorgeschlagen.",
       "unavailable": "Nicht mehr verfügbar: nicht in Ihrem Bestand oder nicht für Unternehmen sichtbar"
+    },
+    "agencyChoice": {
+      "heading": "Welche Agenturen Sie vorschlagen dürfen",
+      "intro": "Sie entscheiden, ob eine Agentur Sie Unternehmen vorschlagen darf. Wenn Sie es untersagen, kann die Agentur Sie nicht mehr vorschlagen, bis Sie es wieder erlauben. Bereits gemachte Vorschläge und Buchungen bleiben, wie sie sind.",
+      "allowed": "darf Sie vorschlagen",
+      "forbidden": "darf Sie nicht vorschlagen",
+      "forbid": "Mich nicht vorschlagen",
+      "allow": "Wieder erlauben",
+      "savedForbidden": "Diese Agentur kann Sie nicht mehr vorschlagen.",
+      "savedAllowed": "Diese Agentur darf Sie wieder vorschlagen."
     }
   },
   "teamAssignment": {
@@ -21702,6 +21731,175 @@
       "partlyPaid": "Teilweise bezahlte Rechnungen (Restbetrag nicht erfasst): {count}",
       "source": "Aus den Rechnungen, die Sie unter Finanzen erfasst haben. Nichts wird geschätzt.",
       "open": "Finanzen öffnen"
+    }
+  },
+  "agencySuggestion": {
+    "eyebrow": "Personalvermittlung",
+    "title": "{agency} – möchten Sie in die Kandidatenliste aufgenommen werden?",
+    "body": "Wenn Sie beitreten, sieht {agency} Ihr Profil und kann Sie für passende Arbeit vorschlagen.",
+    "leave": "Sie können die Liste jederzeit in Ihrem Profil verlassen.",
+    "consent": "Ich bin einverstanden, auf der Kandidatenliste von {agency} zu stehen.",
+    "join": "Der Liste beitreten",
+    "joining": "Wird beigetreten…",
+    "notNow": "Nicht jetzt",
+    "joined": "Sie stehen auf der Kandidatenliste von {agency}. Sie können sie in Ihrem Profil verlassen.",
+    "errors": {
+      "consentRequired": "Kreuzen Sie zuerst das Kästchen an, wenn Sie beitreten möchten.",
+      "consentTextChanged": "Der Text hat sich geändert. Laden Sie die Seite neu und lesen Sie ihn erneut.",
+      "representedElsewhere": "Eine andere Agentur vertritt Sie bereits, daher wird diese Liste nicht angeboten.",
+      "alreadyKnown": "Sie haben dieser Agentur bereits geantwortet.",
+      "notAvailable": "Das ist derzeit nicht verfügbar.",
+      "noWorkerProfile": "Richten Sie zuerst Ihr Profil fertig ein.",
+      "auth": "Bitte melden Sie sich erneut an.",
+      "error": "Das hat nicht geklappt. Versuchen Sie es erneut."
+    }
+  },
+  "agencyPlacementTerm": {
+    "title": "Ihre Vermittlungsgebühr",
+    "intro": "Was Arbeitgeber bei Ihren Kandidaten sehen. Ein Arbeitgeber akzeptiert sie nur, wenn er einen Ihrer Kandidaten annimmt, und sie gilt nur für eine tatsächlich vermittelte Person – nie für eine Ansicht, einen Kontakt oder eine Bewerbung.",
+    "current": "Arbeitgebern derzeit angezeigt",
+    "none": "Sie haben keine Vermittlungsgebühr angegeben. Arbeitgeber sehen keine.",
+    "amount": "Betrag",
+    "currency": "Währung",
+    "condition": "Wann die Gebühr gilt",
+    "conditionHint": "Ihre eigenen Worte, dem Arbeitgeber so gezeigt, wie geschrieben.",
+    "termsUrl": "Link zu Ihren vollständigen Bedingungen (optional)",
+    "termsUrlHint": "Bleibt das Feld leer, wird Arbeitgebern gesagt, dass die vollständigen Bedingungen noch nicht veröffentlicht sind.",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "retire": "Keine Gebühr mehr anzeigen",
+    "saved": "Gespeichert. Arbeitgeber sehen diese Gebühr jetzt bei Ihren Kandidaten.",
+    "retired": "Arbeitgeber sehen keine Gebühr mehr.",
+    "unavailable": "Vermittlungsgebühren sind noch nicht verfügbar.",
+    "feeLine": "Vermittlungsgebühr – {fee} pro erfolgreich vermittelter Arbeitskraft.",
+    "errors": {
+      "invalid": "Prüfen Sie den Betrag, die dreistellige Währung und den Link (https://).",
+      "notAgency": "Nur eine Agentur kann eine Vermittlungsgebühr angeben.",
+      "notFound": "Sie können die Gebühr dieser Organisation nicht ändern.",
+      "auth": "Bitte melden Sie sich erneut an.",
+      "error": "Nicht gespeichert. Versuchen Sie es erneut."
+    }
+  },
+  "agencyPartnerships": {
+    "title": "Partneragenturen",
+    "intro": "Geben Sie den Bedarf eines Kunden an eine andere Agentur weiter. Wird deren Kandidat vermittelt, erhält sie den vereinbarten Anteil Ihrer Vermittlungsgebühr.",
+    "unavailable": "Partneragenturen sind noch nicht verfügbar.",
+    "empty": "Noch keine Partneragenturen.",
+    "working": "Wird gespeichert…",
+    "side": {
+      "lead": "Sie führen",
+      "partner": "Sie sind Partner",
+      "invited": "Einladung an Sie"
+    },
+    "status": {
+      "pending": "Eingeladen",
+      "active": "Aktiv",
+      "declined": "Abgelehnt",
+      "ended": "Beendet"
+    },
+    "shareLine": "Anteil des Partners an der Gebühr: {percent} %",
+    "acceptConsequence": "Wenn Sie annehmen, kann {agency} Ihnen den Bedarf ihrer Kunden weitergeben. Wird Ihr Kandidat vermittelt, erhalten Sie {percent} % der Vermittlungsgebühr von {agency}.",
+    "accept": "Annehmen",
+    "accepted": "Angenommen.",
+    "decline": "Ablehnen",
+    "declined": "Abgelehnt.",
+    "end": "Partnerschaft beenden",
+    "withdrawInvite": "Einladung zurückziehen",
+    "ended": "Beendet. Darüber weitergegebener Bedarf ist zurückgenommen, offene Angebote sind zurückgezogen.",
+    "invite": {
+      "email": "E-Mail der Partneragentur",
+      "share": "Anteil des Partners, %",
+      "submit": "Einladen",
+      "sent": "Einladung erstellt. Die Agentur sieht sie, wenn sie mit dieser E-Mail angemeldet ist."
+    },
+    "pass": {
+      "title": "Bedarf eines Kunden weitergeben",
+      "none": "Noch hat kein Kunde einen Bedarf mit Ihnen geteilt.",
+      "need": "Bedarf des Kunden",
+      "choose": "Bedarf wählen",
+      "submit": "An {agency} weitergeben",
+      "done": "Weitergegeben.",
+      "takeBack": "Zurücknehmen"
+    },
+    "passedToMe": {
+      "title": "An Sie weitergegebener Bedarf",
+      "from": "Von {agency} · Ihr Anteil {percent} %",
+      "noRoster": "In Ihrem Bestand ist keine aktive Arbeitskraft, die Sie anbieten können.",
+      "worker": "Ihr Kandidat",
+      "choose": "Arbeitskraft wählen",
+      "offer": "Der Hauptagentur vorschlagen",
+      "offered": "Vorgeschlagen. Die Hauptagentur prüft den Kandidaten, bevor ihr Kunde ihn sieht.",
+      "note": "Notiz für die Hauptagentur (optional)",
+      "withdraw": "Zurückziehen",
+      "returnedWhy": "Zurückgegeben: {reason}",
+      "noteHint": "Nennen Sie hier nicht den Namen der Person: Die führende Agentur erfährt ihn erst, wenn die Person das Angebot annimmt."
+    },
+    "offerStatus": {
+      "offered": "Angeboten",
+      "withdrawn": "Zurückgezogen",
+      "accepted": "Angenommen",
+      "declined": "Abgelehnt"
+    },
+    "commissions": {
+      "title": "Provisionen",
+      "intro": "Fällig erst, wenn die Arbeitskraft vermittelt ist. Hier wird nichts abgerechnet.",
+      "empty": "Noch keine Vermittlungsgebühr angenommen.",
+      "need": "Bedarf des Kunden",
+      "role": {
+        "direct": "Ihr Kandidat",
+        "lead": "Kandidat von {agency}",
+        "partner": "Ihr Kandidat über {agency}"
+      },
+      "amount": "{amount} ({percent} % von {fee})",
+      "status": {
+        "pending": "Wartet auf Vermittlung",
+        "placed": "Fällig",
+        "unresolved": "Zuordnung zum Angebot ungeklärt",
+        "not_placed": "Nicht vermittelt"
+      },
+      "due": "Fällig: {total}"
+    },
+    "errors": {
+      "not_owner": "Das kann nur der Inhaber der Agentur.",
+      "not_agency": "Dieses Unternehmen ist keine Agentur.",
+      "invalid_email": "Geben Sie eine gültige E-Mail-Adresse ein.",
+      "invalid_share": "Geben Sie einen Anteil über 0 und unter 100 % ein.",
+      "already_invited": "Für diese Adresse gibt es bereits eine offene Einladung.",
+      "invitation_not_found": "Diese Einladung ist nicht mehr offen.",
+      "same_agency": "Eine Agentur kann nicht ihr eigener Partner sein.",
+      "already_partners": "Diese Agenturen sind bereits Partner.",
+      "partnership_not_found": "Die Partnerschaft wurde nicht gefunden.",
+      "partnership_not_open": "Diese Partnerschaft ist bereits beendet.",
+      "partnership_not_active": "Diese Partnerschaft ist nicht aktiv.",
+      "share_not_active": "Dieser Bedarf wird nicht mehr geteilt.",
+      "partner_share_not_found": "Dieser Bedarf wurde bereits zurückgenommen.",
+      "worker_not_on_roster": "Diese Arbeitskraft ist nicht in Ihrem aktiven Bestand.",
+      "invalid_note": "Die Notiz ist zu lang.",
+      "needs_migration": "Partneragenturen sind noch nicht verfügbar.",
+      "error": "Das hat nicht geklappt. Versuchen Sie es erneut.",
+      "proposal_not_open": "Dieser Kandidat wartet nicht mehr auf Prüfung.",
+      "rate_limited": "Zu viele Angebote. Bitte später erneut versuchen.",
+      "worker_not_discoverable": "Diese Person hat nicht gewählt, für Unternehmen sichtbar zu sein. Sie kann das in ihren Datenschutzeinstellungen einschalten.",
+      "worker_unavailable": "Diese Person ist für diesen Bedarf nicht verfügbar."
+    },
+    "proposalStatus": {
+      "proposed": "Wartet auf Prüfung durch die Hauptagentur",
+      "forwarded": "An den Kunden weitergeleitet",
+      "returned": "Zurückgegeben",
+      "withdrawn": "Zurückgezogen"
+    },
+    "review": {
+      "title": "Kandidaten von Partnern zur Prüfung",
+      "candidate": "{worker} · von {agency}",
+      "partnerNote": "Notiz des Partners, für Ihren Kunden nicht sichtbar: {note}",
+      "forward": "An Ihren Kunden weiterleiten",
+      "forwardConsequence": "Ihr Kunde sieht diesen Kandidaten als Ihren, mit Ihrer Notiz unten. Gegenüber Ihrem Kunden stehen Sie für diesen Kandidaten ein.",
+      "yourNote": "Ihre Notiz an den Kunden (optional)",
+      "confirm": "Weiterleiten",
+      "forwarded": "Weitergeleitet.",
+      "return": "An den Partner zurückgeben",
+      "reason": "Grund, für den Partner sichtbar (optional)",
+      "returned": "Zurückgegeben."
     }
   }
 }

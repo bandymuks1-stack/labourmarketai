@@ -70,6 +70,7 @@ import { isShortlistedForContact } from "@/lib/communication/communication-eligi
 import { RequestCommunicationButton } from "@/components/app/request-communication-button";
 import { ProposeBookingButton } from "@/components/app/propose-booking-button";
 import { OfferDecisionButtons } from "@/components/app/offer-decision-buttons";
+import { loadOfferTermViews } from "@/lib/agency/placement-term-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { TelemetryView } from "@/components/app/telemetry-view";
 import type { CompanyCandidateLabel } from "@/lib/scouting/candidate-readiness";
@@ -294,7 +295,10 @@ export default async function CompanyScoutingPage({
               })}
             </h2>}
             <p className="text-sm text-text-secondary">{identity?.name ?? t("identity.nameHidden")}</p>
-            {signal.demandOpen && signal.status !== "withdrawn" ? (
+            {/* A hand the worker lowered never reaches this card: the notice
+                reads as "not available" (readEmployerInterestNotice; owner
+                decision 2026-12-07 — the other side is never told). */}
+            {signal.demandOpen ? (
               <CompanyInterestAck
                 locale={locale}
                 requestId={signal.requestId}
@@ -304,9 +308,7 @@ export default async function CompanyScoutingPage({
               />
             ) : (
               <>
-                <p className="text-sm text-text-secondary">
-                  {signal.status === "withdrawn" ? tPersonal("status.withdrawn") : t(`ack.status.${signal.status}`)}
-                </p>
+                <p className="text-sm text-text-secondary">{t(`ack.status.${signal.status}`)}</p>
                 <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${signal.requestId}`, currentOrg)} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-open-need">
                   {tPersonal("viewDemand")} →
                 </Link>
@@ -459,7 +461,7 @@ export default async function CompanyScoutingPage({
           )
         : [];
   // Stage 2 — needs the scouting result (or the stage-1 offers).
-  const [autoMatchReceipt, teamOffers, appliedIdentities, offerBookingStatus, pipelineFacts, demandHistory] =
+  const [autoMatchReceipt, teamOffers, appliedIdentities, offerBookingStatus, pipelineFacts, offerTerms, demandHistory] =
     await Promise.all([
       selected && result?.kind === "ok"
         ? createSupabaseServerClient().then((client) => readLastAutoMatchReceipt(client, selected))
@@ -495,6 +497,15 @@ export default async function CompanyScoutingPage({
               handRaisers.map((h) => h.workerId),
             )
           : null,
+      // The offering agency's placement term on each still-open offer: the
+      // employer sees it before deciding, and accepts it only by accepting
+      // the candidate (migration 20261210120000; absent -> no term shown).
+      loadOfferTermViews(
+        offeredCandidates
+          .filter((oc) => oc.offerStatus === "offered")
+          .map((oc) => ({ offerId: oc.offerId, agencyName: oc.agencyName })),
+        locale,
+      ),
       // The need's history (4.30): its creation, the owner's proposals and their
       // answers with actor and time, and how it ended. Owner only.
       result?.kind === "ok" && !actsForClient ? loadDemandHistory(result.demand.id) : null,
@@ -1058,8 +1069,10 @@ export default async function CompanyScoutingPage({
                 }),
               })),
               agencyOffers: offeredCandidates.map((oc) => ({
-                workerId: oc.workerId,
-                bookingStatus: oc.bookingId ? (offerBookingStatus.get(oc.bookingId) ?? "proposed") : null,
+                // Until the worker accepts, the offer stands for the person.
+                workerId: oc.workerId ?? oc.offerId,
+                // A booking exists even when its answer could not be read: it stays at the offer step.
+                bookingStatus: oc.bookingId ? (offerBookingStatus.get(oc.bookingId) ?? "unknown") : null,
               })),
             }).map((s) => ({
               key: s.key,
@@ -1104,7 +1117,7 @@ export default async function CompanyScoutingPage({
       {result?.kind === "ok" && demandHistory ? (
         <DemandHistoryList
           history={demandHistory}
-          nameFor={(workerId) =>
+          nameFor={(workerId) => workerId === null ? t("candidate") :
             applicantIdentity.get(workerId)?.name ??
             `${t("candidate")} ${anonymizedToken(anonymizedWorkerLabel(workerId))}`
           }
@@ -1442,11 +1455,11 @@ export default async function CompanyScoutingPage({
           </header>
           <ul className="flex flex-col gap-3">
             {offeredCandidates.map((oc) => (
-              <li key={oc.offerId} data-testid={`scout-offered-${oc.workerId}`} data-offer-id={oc.offerId}>
+              <li key={oc.offerId} data-testid={`scout-offered-${oc.offerId}`} data-offer-id={oc.offerId}>
                 <Card compact className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full border border-brand-blue/40 bg-brand-blue/10 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-brand-blue">
-                    {anonymizedToken(anonymizedWorkerLabel(oc.workerId))}
+                    {anonymizedToken(anonymizedWorkerLabel(oc.workerId ?? oc.offerId))}
                   </span>
                   <span className="text-xs text-text-muted">{tOffered("via")}: {oc.agencyName}</span>
                   <span
@@ -1482,10 +1495,15 @@ export default async function CompanyScoutingPage({
                   <OfferDecisionButtons
                     offerId={oc.offerId}
                     labels={offerDecisionLabels(tOffered)}
+                    placementTerm={offerTerms.get(oc.offerId)?.term ?? null}
+                    termLabels={offerTerms.get(oc.offerId)?.labels}
                   />
                 ) : null}
-                {/* Contact, dates and shortlist are for an OPEN need only. */}
-                {needOpen ? (
+                {/* Contact, dates and shortlist are for an OPEN need only, and
+                    only once the client may know WHICH worker this is (their
+                    accepted booking, 20261210121000). Before that the choice
+                    above is made by the offer itself. */}
+                {needOpen && oc.workerId ? (
                 <div className="flex flex-col gap-2">
                   {/* SAME rule as the candidate card: the server gate needs the
                       worker on THIS company's shortlist. An offered person who
@@ -1527,8 +1545,9 @@ export default async function CompanyScoutingPage({
                   ) : null}
                   {/* Proposing dates is the need author's act: the database function
                       refuses anyone else ("Not your demand"). A colleague is not
-                      given a button that always fails; the line above says who can. */}
-                  {result?.kind === "ok" && result.demand.ownedByCaller ? (
+                      given a button that always fails; the line above says who can.
+                      An accepted candidate already has the booking. */}
+                  {result?.kind === "ok" && result.demand.ownedByCaller && oc.offerStatus !== "accepted" ? (
                     <ProposeBookingButton
                       locale={locale}
                       requestId={selected}

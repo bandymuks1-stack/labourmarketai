@@ -500,6 +500,19 @@ export type BookingNotificationEventType = Extract<
   "booking_proposed" | "booking_accepted" | "booking_declined" | "booking_withdrawn"
 >;
 
+/** Only the notification service can resolve a worker withheld from the proposer. */
+async function maskedBookingRecipient(
+  admin: AdminClient, facts: BookingNotificationFacts, eventType: BookingNotificationEventType,
+): Promise<string | null> {
+  if (!facts.ownerProfileId) return null;
+  const { data, error } = await (admin as unknown as {
+    rpc: (fn: string, args: Record<string, string>) => Promise<{ data: unknown; error: unknown }>;
+  }).rpc("agency_booking_notification_recipient_v1", {
+    p_booking_id: facts.bookingId, p_owner_id: facts.ownerProfileId, p_event: eventType,
+  });
+  return !error && typeof data === "string" ? data : null;
+}
+
 /** Booking lifecycle events, from the facts the write path resolved. */
 export async function emitBookingNotification(
   facts: BookingNotificationFacts,
@@ -515,7 +528,7 @@ export async function emitBookingNotification(
     if (eventType === "booking_proposed" || eventType === "booking_withdrawn") {
       const worker = facts.workerId
         ? await workerProfileId(admin, facts.workerId)
-        : null;
+        : await maskedBookingRecipient(admin, facts, eventType);
       if (!worker) return undeliveredResult(eventType, "recipient_unresolved");
       return resultFromOutcome(
         await deliver(admin, {
@@ -3202,4 +3215,48 @@ export async function emitOfferAnsweredNotification(
 ): Promise<NotificationEmitResult> {
   const { eventType, entityType } = OFFER_ANSWERED[facts.kind];
   return deliverOfferEvent(eventType, entityType, facts, { decision: facts.decision });
+}
+
+/**
+ * The client answered an agency's candidate offer; the agency person who
+ * proposed it hears which answer. Since 20261210121000 signed-in callers
+ * cannot read `agency_candidate_offers.created_by` (the client sees only its
+ * own agency, owner principle 2026-11-19), so the proposer is resolved HERE,
+ * from the offer row itself, by the service role this module already holds.
+ * It is read only for the person who RECORDED the decision (`decided_by` =
+ * the actor, `decided_at` set), so it answers nothing for anyone else; the id
+ * never leaves the server. Unresolved: nothing is sent and the miss is named.
+ */
+export async function emitCandidateOfferAnsweredNotification(facts: {
+  readonly offerId: string;
+  readonly actorProfileId: string;
+  readonly decision: "accepted" | "declined";
+  /** The decider's own session. Until 20261210121000 the service role has no
+   *  read of this table and the session still has the column; after it, the
+   *  other way round. Exactly one of the two answers. */
+  readonly session?: unknown;
+}): Promise<NotificationEmitResult> {
+  let recipientProfileId: string | null = null;
+  const proposerBy = (client: unknown) =>
+    asAnyClient(client as ReturnType<typeof createAdminClient>)
+      .from("agency_candidate_offers")
+      .select("created_by")
+      .eq("id", facts.offerId)
+      .eq("decided_by", facts.actorProfileId)
+      .not("decided_at", "is", null)
+      .maybeSingle();
+  try {
+    let read = await proposerBy(createAdminClient());
+    if (read.error && facts.session) read = await proposerBy(facts.session);
+    recipientProfileId = (read.data as { created_by?: string | null } | null)?.created_by ?? null;
+  } catch {
+    recipientProfileId = null;
+  }
+  return emitOfferAnsweredNotification({
+    kind: "candidate",
+    offerId: facts.offerId,
+    actorProfileId: facts.actorProfileId,
+    decision: facts.decision,
+    recipientProfileId,
+  });
 }

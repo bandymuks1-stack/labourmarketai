@@ -138,6 +138,10 @@ describe("1. read-only composition of existing RLS-scoped reads", () => {
     // draw a date band. The read below is four columns filtered to the
     // caller's OWN profile — narrower than the service in every dimension —
     // and it is bounded like the rest. `purpose` is deliberately absent.
+    // PR #4014 round 10: only for a calendar opened for ONE organization, the
+    // own organization of the booking ids the bookings read already returned —
+    // through the one booking register (an unanswered agency proposal has no raw row).
+    expect(COMPOSE).toContain('asAny(supabase).from(source).select("id, organization_id").in("id", chunk)');
     expect(new Set(froms)).toEqual(
       new Set([
         "projects",
@@ -155,10 +159,6 @@ describe("1. read-only composition of existing RLS-scoped reads", () => {
         "project_worker_assignments",
         "project_stages",
         "business_trips",
-        // PR #4014 round 10: only for a calendar opened for ONE organization,
-        // the own organization of the booking ids the bookings read already
-        // returned (`.in("id", ids)`) — never a wider set.
-        "booking_requests",
       ]),
     );
     expect(COMPOSE).toMatch(/\.limit\(PLANNING_PROJECT_READ_LIMIT\)/);

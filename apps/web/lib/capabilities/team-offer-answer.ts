@@ -68,6 +68,27 @@ async function withCurrentCrew(input: { offerId: string; version: number }): Pro
   };
 }
 
+/** Accepting a proposal through an assistant: the person is told first when
+ *  another organization leads the placement (it learns their name). */
+async function withPlacementLead(input: { bookingId: string; decision: string }): Promise<Prepared> {
+  if (input.decision !== "accepted") return { ok: true, input, shown: {} };
+  const { listMyBookings } = await import("@/lib/booking/booking-actions");
+  const r = await listMyBookings(input.bookingId);
+  const led = r.kind === "ok" ? (r.incoming.find((b) => b.id === input.bookingId)?.ledByOther ?? null) : "unknown";
+  return {
+    ok: true,
+    input,
+    shown: {
+      placementLead:
+        led === null
+          ? null
+          : led === "unknown"
+            ? "It could not be checked whether another organization leads this placement."
+            : `The person's agency ${led.agencyName} proposed them to another organization, which leads this placement and deals with the company. If they accept, that organization also learns their name.`,
+    },
+  };
+}
+
 /** Offer actions whose PREPARE step reads what the person must be shown and
  *  puts it into the input the confirmation token signs. */
 export const OFFER_PREPARES: Readonly<
@@ -81,5 +102,11 @@ export const OFFER_PREPARES: Readonly<
     confirmNote:
       "If the crew changed since it was shown, it is refused with `crew_changed` and `currentCrew`: show it and prepare again.",
     read: (input) => withCurrentCrew(input as { offerId: string; version: number }),
+  },
+  "worker.respond-booking": {
+    prepareNote:
+      "For an acceptance it also returns `placementLead`: when it is not null, SHOW it to the person before they agree.",
+    confirmNote: "It answers exactly the proposal that was shown.",
+    read: (input) => withPlacementLead(input as { bookingId: string; decision: string }),
   },
 };

@@ -44,6 +44,10 @@ import {
 import { CompanyNoProfileGuide } from "@/components/app/company-next-actions";
 import { resolveDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { PlacementTermForm } from "@/components/app/agency/placement-term-form";
+import { formatPlacementFee, readOwnPlacementTerm } from "@/lib/agency/placement-terms";
+import { readAgencyCooperation } from "@/lib/agency/partnerships";
+import { AgencyPartnershipsSection } from "@/components/app/agency/agency-partnerships-section";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -221,6 +225,9 @@ export default async function CompanyPartnersPage({
       delegatedDrafts,
       delegatedPlacements,
       tDelegation,
+      ownPlacementTerm,
+      tTerm,
+      cooperation,
     ] = await Promise.all([
       listAgencyClients(),
       listAgencyDemands(),
@@ -236,6 +243,11 @@ export default async function CompanyPartnersPage({
       listAgencyDraftedNeeds(),
       listAgencyPlacements(),
       getTranslations("agencyDelegation"),
+      // The agency's own placement term (migration 20261210120000).
+      readOwnPlacementTerm(ownCompany.id),
+      getTranslations("agencyPlacementTerm"),
+      // Partner agencies and commissions (register 4.30, migration 20261210121000).
+      readAgencyCooperation(ownCompany.id),
     ]);
     const dual = await dualChain;
     const dualClient = dual ? dual.client : null;
@@ -335,6 +347,67 @@ export default async function CompanyPartnersPage({
             demands={localizeTitles(agencyDemandsState) as typeof agencyDemandsState}
             locale={locale}
             labels={agencyClientsLabels}
+          />
+          {/* The agency's placement term: what its candidates' employers see
+              and accept only when accepting a candidate. */}
+          <PlacementTermForm
+            companyId={ownCompany.id}
+            locale={locale}
+            unavailable={ownPlacementTerm.kind !== "ok"}
+            current={
+              ownPlacementTerm.kind === "ok" && ownPlacementTerm.term
+                ? {
+                    feeLine: tTerm("feeLine", { fee: formatPlacementFee(ownPlacementTerm.term, locale) }),
+                    conditionText: ownPlacementTerm.term.conditionText,
+                    conditionLanguage: ownPlacementTerm.term.conditionLanguage,
+                    termsUrl: ownPlacementTerm.term.termsUrl,
+                    feeAmount: ownPlacementTerm.term.feeAmount,
+                    currency: ownPlacementTerm.term.currency,
+                  }
+                : null
+            }
+            labels={{
+              title: tTerm("title"),
+              intro: tTerm("intro"),
+              current: tTerm("current"),
+              none: tTerm("none"),
+              amount: tTerm("amount"),
+              currency: tTerm("currency"),
+              condition: tTerm("condition"),
+              conditionHint: tTerm("conditionHint"),
+              termsUrl: tTerm("termsUrl"),
+              termsUrlHint: tTerm("termsUrlHint"),
+              save: tTerm("save"),
+              saving: tTerm("saving"),
+              retire: tTerm("retire"),
+              saved: tTerm("saved"),
+              retired: tTerm("retired"),
+              unavailable: tTerm("unavailable"),
+              errors: {
+                invalid: tTerm("errors.invalid"),
+                not_agency: tTerm("errors.notAgency"),
+                not_found: tTerm("errors.notFound"),
+                auth: tTerm("errors.auth"),
+                needs_migration: tTerm("unavailable"),
+                error: tTerm("errors.error"),
+              },
+            }}
+          />
+          {/* Partner agencies and commissions (register 4.30). */}
+          <AgencyPartnershipsSection
+            companyId={ownCompany.id}
+            locale={locale}
+            cooperation={cooperation}
+            sharedNeeds={
+              visibleShared.kind === "ok"
+                ? visibleShared.rows.map((r) => ({
+                    shareId: r.shareId,
+                    requestId: r.requestId,
+                    title: resolveDemandTitle(r.title, syntheticTitle),
+                  }))
+                : []
+            }
+            roster={bridgeRosterOptions}
           />
           <section
             className="card-border flex flex-col gap-3 p-5"

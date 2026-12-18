@@ -36,6 +36,6 @@ describe("bypassed v1 doors", () => {
     const read = (p: string) => readFileSync(resolve(ROOT, "apps/web", p), "utf8");
     expect(read("lib/company/team-offer.ts")).toMatch(/rpc\("respond_team_demand_offer_v2"[\s\S]*?42883[\s\S]*?rpc\("respond_team_demand_offer_v1"/);
     expect(read("lib/tasks/set-task-status-core.ts")).toMatch(/rpc\("set_work_task_status_v2"[\s\S]*?isMigrationMissingCode[\s\S]*?rpc\("set_work_task_status_v1"/);
-    expect(read("lib/booking/booking-actions.ts")).toMatch(/rpc\("propose_booking_request_v3", args\);\n\s+if \(error && isAbsentFunction\(error\)\)/);
+    expect(read("lib/booking/booking-actions.ts")).toMatch(/rpc\("propose_booking_request_v3", args\);\n\s+if \(!agencyBookingId && error && isAbsentFunction\(error\)\)/);
   });
 });

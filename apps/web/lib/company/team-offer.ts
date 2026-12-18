@@ -18,6 +18,7 @@ import {
   offerToTeamMatchInput,
   summarizeTeamMatch,
   type OfferMatchView,
+  crewRefusalOf,
   offerRefusalOf,
   parseHandOffResult,
   parseOfferResult,
@@ -28,6 +29,8 @@ import {
   parseOfferProgress,
   parseOfferCandidate,
   parseMyOfferCandidacy,
+  parseMyAgencyProposalChoice,
+  type MyAgencyProposalChoice,
   type MyOfferCandidacy,
   type OfferCandidate,
   type OfferProgress,
@@ -91,19 +94,30 @@ async function authed(): Promise<{ supabase: SupabaseClient; userId: string } | 
  */
 const teamOfferCounterpart = resolveTeamOfferCounterpart;
 
+const READ_PAGE = 1000;
+
 async function readRows<T>(
   rpc: string,
   args: Record<string, unknown>,
   parse: (raw: unknown) => T | null,
+  /** Read every page: the API answers at most 1000 rows at a time. */
+  whole = false,
 ): Promise<ReadResult<T>> {
   try {
     const ctx = await authed();
     if (!ctx) return { status: "unavailable" };
-    const { data, error } = await asAny(ctx.supabase).rpc(rpc, args);
-    if (error) {
-      return error.code && MISSING.has(error.code) ? { status: "needs_migration" } : { status: "unavailable" };
+    const raw: unknown[] = [];
+    for (;;) {
+      const read = asAny(ctx.supabase).rpc(rpc, args);
+      const { data, error } = await (whole ? read.range(raw.length, raw.length + READ_PAGE - 1) : read);
+      if (error) {
+        return error.code && MISSING.has(error.code) ? { status: "needs_migration" } : { status: "unavailable" };
+      }
+      const page: unknown[] = Array.isArray(data) ? data : [];
+      raw.push(...page);
+      if (!whole || page.length < READ_PAGE) break;
     }
-    const rows = (Array.isArray(data) ? data : []).flatMap((r: unknown) => {
+    const rows = raw.flatMap((r: unknown) => {
       const p = parse(r);
       return p ? [p] : [];
     });
@@ -211,7 +225,7 @@ export async function nameOfferUnit(
     p_offer_id: offerId,
     p_unit_team_org_id: unitTeamOrgId,
   });
-  if (error) return { status: offerRefusalOf(error) };
+  if (error) return { status: crewRefusalOf(error) };
   const d = data as { outcome?: unknown; confirmations_cleared?: unknown } | null;
   const outcome = d?.outcome;
   // Both confirmations are gone: the other side must hear it has to confirm again.
@@ -329,7 +343,7 @@ export async function offerTeamToDemand(input: {
     p_request_id: input.requestId,
     p_note: input.note ?? null,
   });
-  if (error) return { status: offerRefusalOf(error) };
+  if (error) return { status: crewRefusalOf(error) };
   const parsed = parseOfferResult(data);
   if (!parsed) return { status: "error" };
   // The demand owner hears of a NEW offer, after the write (an existing open
@@ -473,6 +487,26 @@ export function listMyOfferCandidacies(): Promise<ReadResult<MyOfferCandidacy>> 
   return readRows("list_my_offer_candidacies_v1", {}, parseMyOfferCandidacy);
 }
 
+/** The worker: their agencies and whether each may propose them (OI-198). */
+export function listMyAgencyProposalChoices(): Promise<ReadResult<MyAgencyProposalChoice>> {
+  return readRows("list_my_agency_proposal_choices_v1", {}, parseMyAgencyProposalChoice, true);
+}
+
+/** The worker forbids one agency to propose them, or allows it again. */
+export async function setMyAgencyProposalChoice(
+  agencyCompanyId: string,
+  forbidden: boolean,
+): Promise<TeamOfferWriteResult<{ forbidden: boolean }>> {
+  const ctx = await authed();
+  if (!ctx) return { status: "not_authed" };
+  const { data, error } = await asAny(ctx.supabase).rpc("set_my_agency_proposal_choice_v1", {
+    p_agency_company_id: agencyCompanyId,
+    p_forbidden: forbidden,
+  });
+  if (error) return { status: offerRefusalOf(error) };
+  return data === "forbidden" || data === "allowed" ? { status: "ok", forbidden: data === "forbidden" } : { status: "error" };
+}
+
 /** The agency attaches one worker of its own active roster to its company offer. */
 export async function addOfferCandidate(
   offerId: string,
@@ -504,13 +538,23 @@ export async function withdrawOfferCandidate(
 export async function selectOfferCandidate(
   candidateId: string,
   note: string | null,
+  acceptedTermId: string | null = null,
 ): Promise<TeamOfferWriteResult<{ outcome: "selected" | "already_selected" }>> {
   const ctx = await authed();
   if (!ctx) return { status: "not_authed" };
-  const { data, error } = await asAny(ctx.supabase).rpc("select_offer_candidate_v1", {
+  // v2 (20261210120000) records the agency's placement term the client
+  // accepted; until it is applied no term exists and v1 is the whole rule.
+  let { data, error } = await asAny(ctx.supabase).rpc("select_offer_candidate_v2", {
     p_candidate_id: candidateId,
     p_note: note,
+    p_accepted_term_id: acceptedTermId,
   });
+  if (error && (error.code === "PGRST202" || error.code === "42883")) {
+    ({ data, error } = await asAny(ctx.supabase).rpc("select_offer_candidate_v1", {
+      p_candidate_id: candidateId,
+      p_note: note,
+    }));
+  }
   if (error) return { status: offerRefusalOf(error) };
   const outcome = (data as { outcome?: unknown } | null)?.outcome;
   return outcome === "selected" || outcome === "already_selected" ? { status: "ok", outcome } : { status: "error" };

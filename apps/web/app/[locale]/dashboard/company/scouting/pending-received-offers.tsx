@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { OfferDecisionButtons, type OfferDecisionLabels } from "@/components/app/offer-decision-buttons";
 import { PageBack } from "@/components/app/premium/page-back";
@@ -7,6 +7,7 @@ import { TeamOffersReceived } from "@/components/app/team-offers-received";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 import { readPendingCandidateOffers } from "@/lib/agency/bridge-read";
+import { loadOfferTermViews } from "@/lib/agency/placement-term-view";
 import { readPendingTeamOffers } from "@/lib/company/team-offer";
 import { resolveDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { anonymizedToken } from "@/lib/scouting/scout-safe-view";
@@ -46,6 +47,10 @@ export async function PendingReceivedOffers({ kind }: { kind: "teams" | "candida
   };
   const title = (value: string) => resolveDemandTitle(value, demandTitleLabels) || tNeed("untitledInquiry");
   const labels = tOffered ? offerDecisionLabels(tOffered) : null;
+  // The agency's placement term, shown before the employer decides.
+  const offerTerms = candidate
+    ? await loadOfferTermViews(candidate.groups.flatMap((g) => g.offers), await getLocale())
+    : null;
 
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-4" data-testid={`scouting-pending-offers-${kind}`}>
@@ -72,16 +77,21 @@ export async function PendingReceivedOffers({ kind }: { kind: "teams" | "candida
           </h2>
           <ul className="flex flex-col gap-3">
             {offers.map((offer) => (
-              <li key={offer.offerId} data-testid={`scout-offered-${offer.workerId}`} data-offer-id={offer.offerId}>
+              <li key={offer.offerId} data-testid={`scout-offered-${offer.offerId}`} data-offer-id={offer.offerId}>
                 <Card compact className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full border border-brand-blue/40 bg-brand-blue/10 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-brand-blue">
-                      {anonymizedToken(anonymizedWorkerLabel(offer.workerId))}
+                      {anonymizedToken(anonymizedWorkerLabel(offer.workerId ?? offer.offerId))}
                     </span>
                     <span className="text-xs text-text-muted">{tOffered("via")}: {offer.agencyName}</span>
                     {offer.note ? <p className="w-full break-words text-xs text-text-secondary">{offer.note}</p> : null}
                   </div>
-                  <OfferDecisionButtons offerId={offer.offerId} labels={labels} />
+                  <OfferDecisionButtons
+                    offerId={offer.offerId}
+                    labels={labels}
+                    placementTerm={offerTerms?.get(offer.offerId)?.term ?? null}
+                    termLabels={offerTerms?.get(offer.offerId)?.labels}
+                  />
                 </Card>
               </li>
             ))}

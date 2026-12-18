@@ -50,6 +50,10 @@ describe("the four migrations ship paired, gated and stated", () => {
     // (invitation signup context, already applied). Every other migration still
     // must sort strictly before these four.
     const SIBLINGS = [
+      // 2026-11-14 Lane H: agency placement term + suggested-agency opt-in (RED draft, needs-human-gate, NOT applied).
+      "20261210120000_",
+      // 2026-11-18 Lane H: agency-to-agency partnerships + commissions (register 4.30; RED draft, needs-human-gate, NOT applied).
+      "20261210121000_",
       "20261006100400_",
       "20261006100500_",
       // 2026-10-07 RED tiers A2-G release: later-train siblings, applied individually.
@@ -358,6 +362,11 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-10 a removed manager loses the governance membership too (end_org_membership_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261210090000_end_org_membership_closes_governance_membership_v1.sql",
+      // 2026-12-07 proposal paths (propose v3, agency offer, reschedule) refuse a worker who withdrew
+      // from the need (#3979 follow-up, PR #3980). Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
+      // 2026-12-09 owner decision OI-198: the worker's own "this agency may not propose me". Draft, NOT applied.
+      "20261210110000_",
     ];
     // Exact-name siblings: matched by the whole file name, never as a prefix, so a
     // stray copy such as "<name>.copy.sql" is still counted and still has to sort first.
