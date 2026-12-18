@@ -164,7 +164,6 @@ export function CvWorkMap({ title, leftLabel, rightLabel, nodes, edges, action }
                     ref={(element) => { if (element) buttons.current.set(node.id, element); else buttons.current.delete(node.id); }}
                     id={buttonId(node.id)}
                     type="button"
-                    aria-label={node.meta ? `${node.label} — ${node.meta}` : node.label}
                     aria-describedby={neighbourLabels.length > 0 ? descriptionId : undefined}
                     aria-pressed={active}
                     aria-expanded={active}

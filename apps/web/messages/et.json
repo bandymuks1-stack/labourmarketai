@@ -7834,6 +7834,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisatsioon",
+    "project": "Projekt",
+    "year": "Esimese kirje aasta",
+    "any": "Kõik",
+    "clear": "Eemalda filtrid",
+    "expand": "Kuva kogu ajalugu",
+    "collapse": "Kuva vähem",
+    "shown": "Kuvatud",
+    "none": "Sobivaid kirjeid pole",
+    "proof": "Tõend",
     "title": "Organisatsioonide esitatud töölugu",
     "note": "Võetud siin nimetatud organisatsioonide enda andmetest. See ei ole enda deklareeritud ega sõltumatult kontrollitud.",
     "untitled": "Organisatsiooni registreeritud töö",

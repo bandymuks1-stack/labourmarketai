@@ -844,6 +844,19 @@ test("EX-5. screenshots at 375 and 1440: O's CV, W2's CV, company A's history an
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
           );
           expect(over, `${shot.key} ${size.label}: no sideways scrolling`).toBeLessThanOrEqual(1);
+          if (shot.key === "cv-worker-two-orgs" && size.label === "375") {
+            // Give translated labels a full row beside the number, not a third of a phone.
+            const rows = page.getByTestId("cv-summary").locator("dt");
+            await expect(rows).toHaveCount(3);
+            const readable = await rows.evaluateAll((labels) =>
+              labels.every((label) => {
+                const name = label.getBoundingClientRect();
+                const value = label.nextElementSibling?.getBoundingClientRect();
+                return value && name.right <= value.left && name.top < value.bottom && value.top < name.bottom;
+              }),
+            );
+            expect(readable, "each label and its value have a row to themselves").toBe(true);
+          }
           await page.screenshot({ path: join(OUT, `${shot.key}-${size.label}-${theme}.png`), fullPage: true });
         } finally {
           await ctx.close();

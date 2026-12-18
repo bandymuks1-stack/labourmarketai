@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { deriveProfessionalFacts } from "@/lib/cv-export/professional-summary";
+import { skillPracticeFromIntelligence } from "@/lib/cv-export/skill-presentation";
 
 import {
   attributedHoursBySlug,
@@ -62,6 +64,29 @@ const SKILLS: WorkIntelligenceSkillRow[] = [
   { skillId: "s-plaster", slug: "plastering", verified: false, source: "work_journal" },
   { skillId: "s-paint", slug: "painting", verified: false, source: "self_declared" },
 ];
+
+describe("recorded and attributed skill shares", () => {
+  const entries = [
+    entry("tiling", TODAY, { hours: 6, linkedSkillIds: ["s-tiling"] }),
+    entry("other", "2026-09-10", { hours: 5 }),
+  ];
+
+  it("reports 55% on both CV readings for six attributed hours of eleven recorded", () => {
+    const wi = deriveWorkIntelligence({ todayIso: TODAY, skills: SKILLS, entries });
+    expect(deriveProfessionalFacts(wi)?.topSkills[0]).toMatchObject({ slug: "tiling", share: 0.55 });
+    expect(skillPracticeFromIntelligence(wi).tiling).toMatchObject({ share: 1, recordedShare: 0.55 });
+    expect(wi.skills.find((s) => s.slug === "tiling")).toMatchObject({ share: 1, recordedShare: 0.55 });
+  });
+
+  it("uses only recorded hours inside an explicit focus window and handles an empty window", () => {
+    for (const [date, expected] of [[TODAY, 1], ["2026-09-01", 0]] as const) {
+      const wi = deriveWorkIntelligence({
+        todayIso: TODAY, skills: SKILLS, entries, focusRange: { startIso: date, endIso: date },
+      });
+      expect(wi.skills.find((s) => s.slug === "tiling")?.recordedShare).toBe(expected);
+    }
+  });
+});
 
 describe("linked skill work samples", () => {
   it("omits source excerpts by default while preserving the aggregate reading", () => {
@@ -760,7 +785,9 @@ describe("deriveWorkIntelligence — skills, activities, contexts, months", () =
     expect(tiling.attributedHours).toBe(8); // only entry "a" (2026-09-10)
     expect(tiling.entries).toBe(1);
     expect(wi.activities).toEqual([]);
-    expect(wi.contexts).toEqual([{ engagementContextId: "ctx-a", hours: 8, confirmedHours: 0, entries: 1 }]);
+    expect(wi.contexts).toEqual([
+      { engagementContextId: "ctx-a", hours: 8, confirmedHours: 0, entries: 1, firstWorkedDay: "2026-09-10", lastWorkedDay: "2026-09-10" },
+    ]);
     expect(wi.months).toHaveLength(3);
     expect(wi.periods.find((p) => p.key === "all")!.hours).toBe(18);
     expect(wi.totalHours).toBe(18);

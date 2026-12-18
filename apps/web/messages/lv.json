@@ -7834,6 +7834,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organizācija",
+    "project": "Projekts",
+    "year": "Pirmā ieraksta gads",
+    "any": "Visi",
+    "clear": "Notīrīt filtrus",
+    "expand": "Rādīt visu vēsturi",
+    "collapse": "Rādīt mazāk",
+    "shown": "Parādīti",
+    "none": "Nav atbilstošu ierakstu",
+    "proof": "Pamatojums",
     "title": "Organizāciju sniegtā darba vēsture",
     "note": "Ņemta no šeit minēto organizāciju ierakstiem. Tā nav paša cilvēka deklarēta un nav neatkarīgi pārbaudīta.",
     "untitled": "Organizācijas reģistrēts darbs",

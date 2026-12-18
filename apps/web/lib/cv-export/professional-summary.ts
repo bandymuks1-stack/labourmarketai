@@ -16,7 +16,7 @@
  * Pure: no IO, no clock, no AI.
  */
 
-import type { WorkIntelligence } from "@/lib/journal/work-intelligence";
+import { shareOfRecordedHours, type WorkIntelligence } from "@/lib/journal/work-intelligence";
 
 /** A skill only enters the "most of my work" clause above this share. */
 export const TOP_SKILL_MIN_SHARE = 0.05;
@@ -37,7 +37,7 @@ export type ProfessionalFacts = {
   /** `YYYY-MM` of the oldest / newest month with an entry. */
   readonly firstMonth: string | null;
   readonly lastMonth: string | null;
-  /** Skills by share of the person's ATTRIBUTED hours, desc; only those
+  /** Skills by share of the person's recorded hours, desc; only those
    *  above TOP_SKILL_MIN_SHARE, at most TOP_SKILLS_LIMIT. Share is 0..1. */
   readonly topSkills: readonly { slug: string; share: number; hours: number }[];
   /** Completed outputs in their RECORDED unit, largest first. */
@@ -63,10 +63,8 @@ export function deriveProfessionalFacts(
   // ALL recorded hours. `wi.skills[].share` is of ATTRIBUTED hours only —
   // a multi-skill entry stays unattributed — and a 2 h single-skill entry
   // printed "Painting (100 %)" over 16 recorded hours (walk 2026-10-11).
-  const shareOfRecorded = (attributed: number, share: number) =>
-    hours > 0 ? Math.round((attributed / hours) * 100) / 100 : share;
   const topSkills = wi.skills
-    .map((s) => ({ ...s, share: shareOfRecorded(s.attributedHours, s.share) }))
+    .map((s) => ({ ...s, share: shareOfRecordedHours(s.attributedHours, hours) }))
     .filter((s) => s.share >= TOP_SKILL_MIN_SHARE && s.attributedHours > 0)
     .slice()
     .sort((a, b) => b.share - a.share || b.attributedHours - a.attributedHours)
