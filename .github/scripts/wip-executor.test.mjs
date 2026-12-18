@@ -150,15 +150,15 @@ test("offline preflight and the writer count the same pinned legacy PR, never a 
   const list = { owner, wipExecutor: { ...config, queueBaseline } };
   const trusted = executorConfig(list).config;
   const capture = { ...snapshot, pulls: [pull, parked] };
-  assert.deepEqual(run(capture, list).queue, { charged: 1, historical: 1, dependabot: 0 });
-  assert.equal(run(capture, list).queueSummary, "active queue 1/20, historical 1, dependabot 0 (not in the 20)");
+  assert.deepEqual(run(capture, list).queue, { charged: 1, historical: 1, dependabot: 0, parked: 0 });
+  assert.equal(run(capture, list).queueSummary, "active queue 1/20, historical 1, dependabot 0 (not in the 20), parked 0/30");
   assert.deepEqual(run(capture, list).holds, []);
   // A pinned PR closed or merged after the cutover only shrinks the backlog.
   assert.deepEqual(run(snapshot, list).holds, []);
-  assert.deepEqual(run(snapshot, list).queue, { charged: 1, historical: 0, dependabot: 0 });
+  assert.deepEqual(run(snapshot, list).queue, { charged: 1, historical: 0, dependabot: 0, parked: 0 });
   // A comment or label after the cutover is not a new commit.
   const commented = { ...parked, updated_at: "2026-12-08T06:19:47Z" };
-  assert.deepEqual(run({ ...snapshot, pulls: [pull, commented] }, list).queue, { charged: 1, historical: 1, dependabot: 0 });
+  assert.deepEqual(run({ ...snapshot, pulls: [pull, commented] }, list).queue, { charged: 1, historical: 1, dependabot: 0, parked: 0 });
   // The same number on another branch would substitute work: hold.
   const substituted = { ...parked, head: { ...parked.head, ref: "other/pr" } };
   assert.deepEqual(run({ ...snapshot, pulls: [pull, substituted] }, list).holds,
@@ -189,7 +189,7 @@ test("signed cutover WAITING survives transfer, first activation consumes its ma
   assert.deepEqual(run(snapshot, list).holds, [{ code: "WIP_QUEUE_BASELINE_MISMATCH", pull: pull.number }]);
   comment.body = sign([{ ...claim, parked: true }]);
   assert.deepEqual(run(snapshot, list).holds, []);
-  assert.deepEqual(run(snapshot, list).queue, { charged: 0, historical: 1, dependabot: 0 });
+  assert.deepEqual(run(snapshot, list).queue, { charged: 0, historical: 1, dependabot: 0, parked: 0 });
   assert.throws(() => readWorkRegistry(snapshot.comments, owner, config), /WIP_QUEUE_BASELINE_INVALID/);
   const registry = () => readWorkRegistry(snapshot.comments, owner, trusted);
   const snapshotExtras = { ...extras, pulls: [pull],
@@ -493,7 +493,7 @@ test("bootstrap derives the first signed entry that activation accepts, never fr
   assert.deepEqual(first, { claims: [{ ...claim, parked: true }], holds: [] });
   comment.body = sign(first.claims);
   assert.deepEqual(run(snapshot, list).holds, []);
-  assert.equal(run(snapshot, list).queueSummary, "active queue 0/20, historical 1, dependabot 0 (not in the 20)");
+  assert.equal(run(snapshot, list).queueSummary, "active queue 0/20, historical 1, dependabot 0 (not in the 20), parked 0/30");
   // Without a pin the claim is kept exactly and charged.
   assert.deepEqual(bootstrapClaims({ ...args, list: { owner, wipExecutor: config } }).claims, [claim]);
   assert.deepEqual(bootstrapClaims({ ...args, snapshot: { ...snapshot, complete: false } }),

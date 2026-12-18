@@ -169,6 +169,16 @@ Resume an existing PR before starting a duplicate of it. Check the registers, re
 
 The admission gate allows **20 open PRs** including drafts and approval waits, and **10 active work items** across all sessions (owner order 2026-12-05, raised 2026-12-09 with #3801). Until the lm-wip-executor queue is verified, every open PR counts, Dependabot's included; afterwards the limit counts the charged queue. Per the owner directive of 2026-12-09 above, these numbers are a tool against uncontrolled coding, not a cap on needed work. When they block rational work, propose a change through the protection-mechanism gate. Never close a needed PR or bypass the gate to meet them.
 
+**Parking (owner order 2026-12-09).** To park work, set its WIP claim to
+WAITING and convert its PR to draft. A parked PR stays open and does not use
+one of the 20 open PR slots; at most 30 PRs may be parked, and above that no
+new work is admitted until parked work is finished or closed. A parked PR
+cannot take commits or be marked ready until it is re-activated through
+admission, which needs a free open slot and a free active slot. A WAITING
+claim on a ready PR, an ACTIVE claim on a draft, or an unclaimed draft still
+counts in the 20. Never close PRs to free slots
+(`.github/scripts/work-in-progress.mjs`).
+
 Follow the reservation and branch preflight in
 [Coordination §1.2](docs/program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits).
 Only a separately authorized critical production or security incident may
