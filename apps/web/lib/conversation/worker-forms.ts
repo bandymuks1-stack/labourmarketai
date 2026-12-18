@@ -1,7 +1,7 @@
 import {
-  WORKER_LANGUAGES,
   WORKER_LANGUAGE_LEVELS,
-  WORKER_LANGUAGE_NATIVE_NAMES,
+  WORKER_RECORDABLE_LANGUAGES,
+  workerLanguageName,
 } from "@/lib/worker/worker-languages-model";
 import { EDUCATION_TYPE_SLUGS, parseEducationYear } from "@/lib/worker/worker-education-model";
 import { SELF_DECLARED_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
@@ -66,9 +66,9 @@ export function splitCountryText(raw: string): string[] | undefined {
   return parts.length > 0 ? parts : undefined;
 }
 
-const languageOptions = WORKER_LANGUAGES.map((code) => ({
+const languageOptions = WORKER_RECORDABLE_LANGUAGES.map((code) => ({
   value: code,
-  label: WORKER_LANGUAGE_NATIVE_NAMES[code] ?? code,
+  label: workerLanguageName(code),
 }));
 const levelOptions = WORKER_LANGUAGE_LEVELS.map((lvl) => ({ value: lvl, label: lvl }));
 const educationTypeOptions = EDUCATION_TYPE_SLUGS.map((slug) => ({

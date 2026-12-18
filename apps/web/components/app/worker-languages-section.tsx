@@ -12,8 +12,8 @@ import {
 } from "@/lib/worker/worker-languages-actions";
 import {
   WORKER_LANGUAGE_LEVELS,
-  WORKER_LANGUAGE_NATIVE_NAMES,
-  WORKER_LANGUAGES,
+  WORKER_RECORDABLE_LANGUAGES,
+  workerLanguageName,
   type WorkerLanguageEntry,
   type WorkerLanguageLevel,
 } from "@/lib/worker/worker-languages-model";
@@ -80,7 +80,7 @@ function LanguageRow({
     >
       <span className="flex min-w-0 items-baseline gap-2 text-sm text-text-primary">
         <span className="truncate font-medium">
-          {WORKER_LANGUAGE_NATIVE_NAMES[entry.lang]}
+          {workerLanguageName(entry.lang)}
         </span>
         <span className="shrink-0 font-mono text-meta uppercase tracking-label text-text-secondary">
           {levelLabel(entry.level, labels.levelNative)}
@@ -126,9 +126,9 @@ export function WorkerLanguagesSection({
     FormData
   >(saveWorkerLanguageAction, null);
 
-  const langOptions = WORKER_LANGUAGES.map((code) => ({
+  const langOptions = WORKER_RECORDABLE_LANGUAGES.map((code) => ({
     value: code,
-    label: WORKER_LANGUAGE_NATIVE_NAMES[code],
+    label: workerLanguageName(code),
   }));
   const levelOptions = WORKER_LANGUAGE_LEVELS.map((lv) => ({
     value: lv,

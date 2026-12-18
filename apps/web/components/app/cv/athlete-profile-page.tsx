@@ -8,7 +8,7 @@ import { readAthleteProfileFacts, readSeasonPhotos } from "@/lib/cv/athlete-prof
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
 import { countryDisplayName } from "@/lib/location/country-model";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
-import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
+import { workerLanguageName } from "@/lib/worker/worker-languages-model";
 
 /**
  * `/{locale}/cv?template=profile`: the athlete-profile form of the Living CV,
@@ -51,7 +51,7 @@ export async function AthleteProfilePage({
       relationship: (slug) => (tRel.has(slug as never) ? tRel(slug as never) : slug),
       documentType: (slug) => (tDocTypes.has(slug as never) ? tDocTypes(slug as never) : slug),
       language: (code) =>
-        WORKER_LANGUAGE_NATIVE_NAMES[code as keyof typeof WORKER_LANGUAGE_NATIVE_NAMES] ?? code.toUpperCase(),
+        workerLanguageName(code),
       endedUnnamedOrganization: tJournal("unnamedOrganization.ended"),
     },
     place: facts.countryCode ? countryDisplayName(facts.countryCode, locale) : null,
