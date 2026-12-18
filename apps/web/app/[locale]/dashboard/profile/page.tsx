@@ -70,6 +70,10 @@ import { Link } from "@/lib/i18n/navigation";
 import { type CvSectionCard } from "@/components/app/cv-completeness-grid";
 import { WorkerEducationSection } from "@/components/app/worker-education-section";
 import { LearningCompassSection } from "@/components/app/learning-compass-section";
+import { FutureCommandSection } from "@/components/app/career/future-command-section";
+import { CareerUniverseSection } from "@/components/app/career/career-universe-section";
+import { readCareerUniverse, type CareerRead } from "@/lib/career/career-read";
+import { buildFutureCommand } from "@/lib/career/future-command-model";
 import { LearnerCohortJoinSection } from "@/components/app/learner-cohort-join-section";
 import { readJoinableCohorts, type CohortJoinRead } from "@/lib/education/cohort-join";
 import { readLearningCompass, type LearningCompassRead } from "@/lib/learning/learning-compass";
@@ -169,7 +173,7 @@ const ROLES = new Set<Role>(["worker", "company", "agency", "customer"]);
  * `HashTabRedirect`, and the tab's own `DetailsHashOpener` still opens and
  * scrolls to the section.
  */
-const PROFILE_TABS = ["overview", "edit", "details", "background", "skills", "about"] as const;
+const PROFILE_TABS = ["overview", "direction", "edit", "details", "background", "skills", "about"] as const;
 type ProfileTab = (typeof PROFILE_TABS)[number];
 const PROFILE_TAB_BY_ANCHOR: Readonly<Record<string, ProfileTab>> = {
   "profile-edit": "edit",
@@ -185,6 +189,8 @@ const PROFILE_TAB_BY_ANCHOR: Readonly<Record<string, ProfileTab>> = {
   capabilities: "skills",
   "candidate-skills": "skills",
   "profile-about": "about",
+  "future-command": "direction",
+  "career-universe": "direction",
 };
 
 export default async function ProfilePage({
@@ -483,6 +489,8 @@ export default async function ProfilePage({
   // count of project-linked journal entries powering the completeness grid.
   let workerEducation: WorkerEducationRead | null = null;
   let learningCompass: LearningCompassRead | null = null;
+  // Career Universe (FN-11.3): read only on the direction tab.
+  let careerRead: CareerRead | null = null;
   let cohortJoin: CohortJoinRead | null = null;
   let workerAchievements: WorkerAchievementsRead | null = null;
   // null = the count read failed (SEP-7): that card is left out, never "empty".
@@ -601,6 +609,7 @@ export default async function ProfilePage({
       cohortJoinRes,
       referralRead,
       referralLabels,
+      careerRes,
     ] = await Promise.all([
       reads.time("prefs", getOwnAvailabilityPrefs()),
       // Learning Compass (Track C): own records + the board's match results;
@@ -693,6 +702,11 @@ export default async function ProfilePage({
       // this SAME parallel stage (no Suspense on this page, #1011).
       reads.time("referral", readMyReferralContext()),
       reads.time("referralLabels", loadReferralReviewLabels()),
+      // Career Universe (FN-11.3): the person's own skills and professions
+      // with the public-demand count — only the direction tab pays for it.
+      reads.time("career", tab === "direction"
+        ? readCareerUniverse().catch((): CareerRead | null => null)
+        : Promise.resolve<CareerRead | null>(null)),
       // `finally`: the line is written when a read rejects too — the slow
       // failure is the case most worth reading.
     ]).finally(() => reads.flush());
@@ -721,6 +735,7 @@ export default async function ProfilePage({
     externalProfiles = extRes;
     workerEducation = eduRes;
     learningCompass = compassRes;
+    careerRead = careerRes;
     cohortJoin = cohortJoinRes;
     workerAchievements = achRes;
     projectLinkedEntryCount = projCountRes.error ? null : (projCountRes.count ?? 0);
@@ -1197,6 +1212,7 @@ export default async function ProfilePage({
         {PROFILE_TABS.map((id) => {
           const label = {
             overview: tQuick("identity"),
+            direction: tQuick("direction"),
             edit: t("editDisclosure"),
             details: tQuick("details"),
             background: tQuick("background"),
@@ -1923,6 +1939,24 @@ export default async function ProfilePage({
           ) : null}
         </div>
       </details>
+        </>
+      ) : null}
+
+      {/* DIRECTION (vision §1.15 XVIII, FN-11.3): the person's forward view —
+          the goal and the next actions (Future Command) above the professions
+          next to what they do (Career Universe). Both are derived from the
+          person's own rows; every action opens the place where it is done. */}
+      {tab === "direction" ? (
+        <>
+          {careerRead?.status === "ok" || learningCompass?.status === "ok" ? (
+            <FutureCommandSection
+              command={buildFutureCommand({
+                compass: learningCompass?.status === "ok" ? learningCompass.compass : null,
+                universe: careerRead?.status === "ok" ? careerRead.universe : null,
+              })}
+            />
+          ) : null}
+          <CareerUniverseSection read={careerRead ?? (workerId ? null : { status: "no-worker" })} />
         </>
       ) : null}
 
