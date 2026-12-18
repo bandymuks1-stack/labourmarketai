@@ -6277,6 +6277,8 @@
       "empty": "Ingen afsluttede projekter endnu.",
       "partial": "Viser de seneste {shown} af {total}.",
       "range": "Viser {from}–{to} af {total}.",
+      "activePagesLabel": "Sider med aktive projekter",
+      "emptyPage": "Der er ingen projekter på denne side.",
       "pagesLabel": "Sider med afsluttede projekter",
       "prev": "Nyere",
       "next": "Ældre"
@@ -19552,6 +19554,7 @@
       "structureAsSubcontractor": "Underleverandør: {names} → ordregiver {client}."
     },
     "projects": {
+      "limited": "Grænsen for projekter i denne visning er nået. Det samlede antal projekter er ukendt.",
       "title": "Projekter på platformen",
       "counts": "{running} igangværende · {completed} afsluttede",
       "untitled": "Projekt uden navn",
@@ -20309,7 +20312,7 @@
       },
       "none": {
         "record": "Ingen registreringer endnu. Importér registreringer først, eller vedhæft til et sted, en person eller organisationen.",
-        "place": "Ingen steder registreret endnu.",
+        "place": "Der er ingen gemte steder, som dette foto kan knyttes til.",
         "person": "Ingen personer på listen endnu."
       },
       "truncated": "Kun de første poster vises.",

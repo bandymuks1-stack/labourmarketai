@@ -6738,6 +6738,8 @@
       "empty": "Inga avslutade projekt ännu.",
       "partial": "Visar de senaste {shown} av {total}.",
       "range": "Visar {from}–{to} av {total}.",
+      "activePagesLabel": "Sidor med aktiva projekt",
+      "emptyPage": "Det finns inga projekt på den här sidan.",
       "pagesLabel": "Sidor med avslutade projekt",
       "prev": "Nyare",
       "next": "Äldre"
@@ -20013,6 +20015,7 @@
       "structureAsSubcontractor": "Underleverantör: {names} → beställare {client}."
     },
     "projects": {
+      "limited": "Vyn har nått sin projektgräns. Det totala antalet projekt är okänt.",
       "title": "Projekt på plattformen",
       "counts": "{running} pågående · {completed} avslutade",
       "untitled": "Projekt utan namn",
@@ -20770,7 +20773,7 @@
       },
       "none": {
         "record": "Inga registreringar ännu. Importera registreringar först, eller bifoga till en plats, en person eller organisationen.",
-        "place": "Inga platser registrerade ännu.",
+        "place": "Det finns inga sparade platser att koppla fotot till.",
         "person": "Inga personer i personallistan ännu."
       },
       "truncated": "Bara de första posterna visas.",
