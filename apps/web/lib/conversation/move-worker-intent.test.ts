@@ -58,7 +58,8 @@ describe("§11 what-if move — a person between projects", () => {
     expect(row?.allowedRoles).toEqual(["company"]);
     expect(COMPANY_ACTION_SCHEMAS["company.move-worker"]).toBeDefined();
     const at = EXEC.indexOf('"company.move-worker"');
-    const body = EXEC.slice(at, at + 1200);
+    // The whole executor (it grew a source-standing re-check, 2026-12-18).
+    const body = EXEC.slice(at, EXEC.indexOf('"company.invite-worker"', at));
     const assign = body.indexOf("assignWorkerToProjectAction(");
     const end = body.indexOf("endAssignmentAction(");
     expect(assign).toBeGreaterThan(-1);

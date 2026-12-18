@@ -9,6 +9,7 @@ import { loadProjectsForResult } from "@/lib/projects/project-workspace";
 import { suggestedReadinessItemKeys } from "@/lib/projects/readiness-items";
 import { OPEN_WORK_TASK_STATUSES } from "@/lib/tasks/task-model";
 import { listProjectTasks } from "@/lib/tasks/tasks";
+import { readMoveSourceStanding } from "@/lib/projects/move-source-standing";
 
 import type { MoveOptionsResult, MoveProjectOption, MoveWhatIfResult, MoveWorkerOption } from "./project-move-contract";
 
@@ -66,7 +67,9 @@ export async function loadProjectMoveOptionsForChat(): Promise<MoveOptionsResult
  *   - the per-project readiness checklist: X's checked/total for this person,
  *     Y's starts empty (the default item set);
  *   - unavailability spans overlapping Y's dates (the employer leave model);
- *   - whether the country changes (document requirements differ by country).
+ *   - whether the country changes (document requirements differ by country);
+ *   - how the person stands on X: only through a team → no move is offered
+ *     (`via-team-only`); also through a team → they stay on X through it.
  * Nothing is written. A source that does not answer yields null, said as such.
  */
 export async function loadProjectMoveWhatIfForChat(input: {
@@ -85,6 +88,22 @@ export async function loadProjectMoveWhatIfForChat(input: {
   if (!from || !to) return { kind: "unavailable" };
   const worker = from.workers.find((w) => w.workerProfileId === workerProfileId);
   if (!worker) return { kind: "not-found" };
+  // A one-person move ends the INDIVIDUAL assignment only. Someone on the
+  // source only through a team is not moved here (the move would leave them on
+  // both projects): said, with the project page where the team is changed.
+  const standing = await readMoveSourceStanding(fromProjectId, workerProfileId);
+  if (standing.kind === "unavailable") return { kind: "unavailable" };
+  if (standing.kind === "absent") return { kind: "not-found" };
+  if (standing.kind === "team-only") {
+    return {
+      kind: "via-team-only",
+      workerName: worker.name,
+      fromProjectId,
+      fromTitle: from.project.title ?? "",
+      teams: standing.teams,
+    };
+  }
+  const staysViaTeams = standing.kind === "both" ? standing.teams : [];
   const alreadyThere = to.workers.some((w) => w.workerProfileId === workerProfileId);
 
   const [tasks, availability] = await Promise.all([listProjectTasks(fromProjectId), getEmployerWorkerAvailability()]);
@@ -117,10 +136,12 @@ export async function loadProjectMoveWhatIfForChat(input: {
         title: from.project.title ?? "",
         country: from.project.country,
         headcountBefore: from.workers.length,
-        headcountAfter: Math.max(0, from.workers.length - 1),
+        // Still on the source through a team: the headcount does not drop.
+        headcountAfter: Math.max(0, from.workers.length - 1) + (staysViaTeams.length > 0 ? 1 : 0),
         openTasksForWorker,
         readinessChecked: ratio.checked,
         readinessTotal: ratio.total,
+        staysViaTeams,
       },
       to: {
         projectId: toProjectId,

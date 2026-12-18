@@ -4416,6 +4416,13 @@ export function ConversationChat({
     [assistant, locale, labels.stageDone, labels.stageBlocked, labels.stageStarted, labels.stageFailed, expectedWorkspaceId, answeredStaleContext],
   );
 
+  /** The team names of a move sentence; a team whose name could not be read
+   *  is said as an unnamed team, never dropped. */
+  const moveTeamNames = useCallback(
+    (teams: readonly (string | null)[]) => [...new Set(teams.map((n) => n ?? t("moveTeamUnnamed")))].join(", "),
+    [t],
+  );
+
   /** §11 WHAT-IF (owner contract 2026-09-04): the consequences of moving ONE
    *  person from project X to project Y, from the operations centre's own
    *  reads, shown BEFORE anything changes. Only the confirm chip (strong
@@ -4426,6 +4433,14 @@ export function ConversationChat({
       loadProjectMoveWhatIfForChat({ workerProfileId, fromProjectId, toProjectId })
         .then((res) => {
           setTyping(false);
+          if (res.kind === "via-team-only") {
+            // On the source only through a team: no move is offered; the team
+            // assignment is changed on the project page.
+            assistant(t("moveViaTeamOnly", { name: res.workerName, from: res.fromTitle, team: moveTeamNames(res.teams) }), [
+              { id: `link:/dashboard/projects/${res.fromProjectId}`, label: `${labels.chipOpenProjectPrefix}: ${res.fromTitle}` },
+            ]);
+            return;
+          }
           if (res.kind !== "ok") {
             assistant(res.kind === "not-found" ? labels.moveNotFound : labels.projectsUnavailable, [{ id: "projects", label: labels.chipProjects }]);
             return;
@@ -4436,6 +4451,7 @@ export function ConversationChat({
             t("moveFromLine", { from: w.from.title, before: w.from.headcountBefore, after: w.from.headcountAfter, tasks: w.from.openTasksForWorker, checked: w.from.readinessChecked, total: w.from.readinessTotal }),
             t("moveToLine", { to: w.to.title, before: w.to.headcountBefore, after: w.to.headcountAfter, total: w.to.readinessTotal }),
           ];
+          if (w.from.staysViaTeams.length > 0) out.push(t("moveStaysViaTeamLine", { from: w.from.title, team: moveTeamNames(w.from.staysViaTeams) }));
           if (w.countryChanges) out.push(t("moveCountryLine", { from: w.from.country ?? "—", to: w.to.country ?? "—" }));
           if (!w.to.startDate || !w.to.endDate) out.push(t("moveNoDatesLine", { to: w.to.title }));
           else if (w.to.unavailabilitySpans === null) out.push(t("moveAvailabilityUnknownLine"));
@@ -4452,7 +4468,7 @@ export function ConversationChat({
           assistant(labels.projectsUnavailable);
         });
     },
-    [assistant, t, labels.moveNotFound, labels.projectsUnavailable, labels.chipProjects, labels.moveConfirmChip, labels.moveCancelChip],
+    [assistant, t, labels.moveNotFound, labels.projectsUnavailable, labels.chipProjects, labels.chipOpenProjectPrefix, labels.moveConfirmChip, labels.moveCancelChip, moveTeamNames],
   );
 
   /** The confirmed commit — strong tier: a fresh token, then the ONE
@@ -4477,11 +4493,20 @@ export function ConversationChat({
             if (answeredStaleContext(res)) return;
             setTyping(false);
             if (!res.ok) {
-              assistant(labels.moveFailed);
+              // Refused at confirm (the state changed since the what-if):
+              // only through a team now — the project page, nothing written.
+              assistant(
+                res.code === "via_team_only" ? t("moveViaTeamOnlyNow") : labels.moveFailed,
+                res.code === "via_team_only" ? [{ id: `link:/dashboard/projects/${fromProjectId}`, label: labels.chipOpenProjectPrefix }] : undefined,
+              );
               return;
             }
-            const ended = (res.data as { ended?: boolean } | undefined)?.ended === true;
-            assistant(ended ? t("moveDone") : t("moveDonePartial"));
+            const data = res.data as { ended?: boolean; stillViaTeams?: readonly (string | null)[] } | undefined;
+            const ended = data?.ended === true;
+            const still = ended && data?.stillViaTeams && data.stillViaTeams.length > 0
+              ? `\n${t("moveStillViaTeam", { team: moveTeamNames(data.stillViaTeams) })}`
+              : "";
+            assistant((ended ? t("moveDone") : t("moveDonePartial")) + still);
             offerKeep(toProjectId, workerProfileId, res.data);
             selectProjectRef.current(toProjectId);
           });
@@ -4491,7 +4516,7 @@ export function ConversationChat({
           assistant(labels.moveFailed);
         });
     },
-    [assistant, locale, t, labels.moveFailed, expectedWorkspaceId, answeredStaleContext, offerKeep],
+    [assistant, locale, t, labels.moveFailed, labels.chipOpenProjectPrefix, expectedWorkspaceId, answeredStaleContext, offerKeep, moveTeamNames],
   );
 
   /** "perkelk Joną į projektą Y": the person and the destination are

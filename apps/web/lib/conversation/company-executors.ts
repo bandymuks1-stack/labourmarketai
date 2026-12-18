@@ -38,6 +38,7 @@ import { createWorkTaskForChatAction, setWorkTaskStatusForChatAction } from "@/l
 import { updateStageStatusAction } from "@/lib/projects/stages-actions";
 import { seedReadinessItemsAction, upsertReadinessItemAction } from "@/lib/projects/operations-actions";
 import { getProjectOperations } from "@/lib/projects/operations";
+import { hasIndividualAssignment, moveSourceRefusalCode, readMoveSourceStanding } from "@/lib/projects/move-source-standing";
 import { suggestedReadinessItemKeys } from "@/lib/projects/readiness-items";
 import { sendWorkInstructionAction } from "@/lib/instructions/actions";
 import { quickConfirmEntry } from "@/lib/journal/quick-confirm-actions";
@@ -80,6 +81,16 @@ import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v
  * carry — an executor that answered `data: {}` where it used to answer
  * nothing is a shape change every caller would have to learn about.
  */
+/** Plain words for a move the source standing refuses (MCP callers read the
+ *  message; the web chat says its own localized sentence). */
+const MOVE_REFUSAL_MESSAGES: Readonly<Record<"via_team_only" | "not_found" | "unavailable", (fromProjectId: string) => string>> = {
+  via_team_only: (id) =>
+    `This person is on the source project only through a team, so a one-person move cannot take them off it. ` +
+    `The team assignment is changed on the project page: /dashboard/projects/${id}. Nothing was changed.`,
+  not_found: () => "This person has no assignment on the source project. Nothing was changed.",
+  unavailable: () => "The person's assignment on the source project could not be read. Nothing was changed.",
+};
+
 function assignPayload(r: ProjectActionOk): Record<string, unknown> | undefined {
   const data: Record<string, unknown> = {};
   if (r.id) data.id = r.id;
@@ -341,25 +352,34 @@ export const COMPANY_EXECUTORS: {
   },
 
   "company.move-worker": async (input) => {
-    // §11 WHAT-IF → COMMIT: two canonical writes, in the safe order — the
-    // person is assigned to the destination FIRST (`assign_worker_to_project`
-    // re-checks project management + roster), and only then the source
-    // assignment is ended (`end_worker_project_assignment`, audit trail, no
-    // delete). If the second step fails the person is on BOTH projects and
-    // the result says so — never "moved" for a half-done move.
+    // §11 commit. Re-checked now: only an INDIVIDUAL source assignment moves.
+    const src = await readMoveSourceStanding(input.fromProjectId, input.workerProfileId);
+    const refusal = moveSourceRefusalCode(src);
+    if (refusal) return { ok: false, code: refusal, message: MOVE_REFUSAL_MESSAGES[refusal](input.fromProjectId) };
+    const destBefore = await hasIndividualAssignment(input.toProjectId, input.workerProfileId);
+    // Assign FIRST, then end the source: ending first could close a placed
+    // worker's last assignment with this client (and the collaboration).
     const r = await assignWorkerToProjectAction(
       null,
       fd({ project_id: input.toProjectId, worker_profile_id: input.workerProfileId }),
     );
     if (!r.ok) return { ok: false, code: r.code, message: r.message };
     const ended = await endAssignmentAction(input.fromProjectId, input.workerProfileId);
-    // CAL-7, as above. The verdict is about the DESTINATION project and is
-    // computed before the source assignment ends, so a person moving between
-    // two overlapping projects is reported against the one they came from —
-    // which is the collision worth naming, not a bookkeeping artefact.
-    return r.ok
-      ? { ok: true, data: { assigned: true, ended: ended.ok, ...assignPayload(r) } }
-      : { ok: false, code: "error" };
+    if (!ended.ok && destBefore === false) {
+      // No partial move: undo the destination this move added.
+      const undone = await endAssignmentAction(input.toProjectId, input.workerProfileId);
+      if (undone.ok) return { ok: false, code: "error", message: "The move could not be completed. Nothing changed." };
+    }
+    // CAL-7 verdict = the destination's. `stillViaTeams`: still on the source via a team.
+    return {
+      ok: true,
+      data: {
+        assigned: true,
+        ended: ended.ok,
+        ...(src.kind === "both" ? { stillViaTeams: src.teams } : {}),
+        ...assignPayload(r),
+      },
+    };
   },
 
   "company.invite-worker": async (input) => {

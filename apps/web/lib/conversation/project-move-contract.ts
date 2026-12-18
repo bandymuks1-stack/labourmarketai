@@ -47,6 +47,10 @@ export interface MoveWhatIf {
     readonly openTasksForWorker: number;
     readonly readinessChecked: number;
     readonly readinessTotal: number;
+    /** Teams through which the person ALSO reaches the source: the move ends
+     *  the individual assignment only, they stay on the source through these.
+     *  A null entry is a team whose name could not be read. */
+    readonly staysViaTeams: readonly (string | null)[];
   };
   readonly to: {
     readonly projectId: string;
@@ -69,5 +73,15 @@ export interface MoveWhatIf {
 
 export type MoveWhatIfResult =
   | { readonly kind: "ok"; readonly whatIf: MoveWhatIf }
+  /** The person reaches the source ONLY through a team: a one-person move
+   *  cannot take them off it; the team assignment is changed on the project
+   *  page (`/dashboard/projects/<fromProjectId>`). Nothing is offered. */
+  | {
+      readonly kind: "via-team-only";
+      readonly workerName: string;
+      readonly fromProjectId: string;
+      readonly fromTitle: string;
+      readonly teams: readonly (string | null)[];
+    }
   | { readonly kind: "not-found" }
   | { readonly kind: "unavailable" };
