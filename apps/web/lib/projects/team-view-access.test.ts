@@ -1,0 +1,74 @@
+import { readFileSync } from "node:fs";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/** WHO GETS THE TEAM VIEW: the project's manager, and nobody else. A worker on
+ *  the project keeps exactly their own panel; another organization gets the
+ *  no-access page. For both, not one of the team reads is started. */
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/projects/project-manage-authority", () => ({ callerManagesProject: vi.fn() }));
+vi.mock("@/lib/projects/project-hours", () => ({ getProjectHoursSideBySide: vi.fn(async () => null) }));
+vi.mock("@/lib/planning/work-plan", () => ({ listWorkPlanEntries: vi.fn(async () => ({ applied: true, entries: [] })) }));
+vi.mock("@/lib/planning/employer-availability", () => ({ getEmployerWorkerAvailability: vi.fn(async () => ({ status: "ok", unavailability: [] })) }));
+vi.mock("@/lib/profile/avatar", () => ({ getAvatarForVisibleWorker: vi.fn(async () => null) }));
+vi.mock("@/lib/company/org-employee-engagements", () => ({
+  listOrgEmployeeEngagements: vi.fn(async () => ({ kind: "ok", rows: [{ engagementId: "g1", profileId: "u1", name: "Darbuotojas Nr. 1" }] })),
+}));
+
+import { listOrgEmployeeEngagements } from "@/lib/company/org-employee-engagements";
+import { getEmployerWorkerAvailability } from "@/lib/planning/employer-availability";
+import { listWorkPlanEntries } from "@/lib/planning/work-plan";
+import { getAvatarForVisibleWorker } from "@/lib/profile/avatar";
+import { getProjectHoursSideBySide } from "@/lib/projects/project-hours";
+import { callerManagesProject } from "@/lib/projects/project-manage-authority";
+import type { ProjectStagesData } from "@/lib/projects/stages-model";
+import { createClient } from "@/lib/supabase/server";
+import { loadProjectTeamFacts, loadProjectTeamPeople } from "./team-view-read";
+
+const P = "00000000-0000-4000-8000-000000000001";
+const READS = [getProjectHoursSideBySide, listWorkPlanEntries, getEmployerWorkerAvailability, getAvatarForVisibleWorker, listOrgEmployeeEngagements, createClient];
+const stages = Promise.resolve({ applied: true, error: null, stages: [{ id: "s1", responsibleEngagementId: "g1" }] } as unknown as ProjectStagesData);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  const from = () => ({ select: () => ({ in: async () => ({ data: [{ id: "w1" }], error: null }) }) });
+  vi.mocked(createClient).mockResolvedValue({ from } as never);
+});
+
+describe("the team view's reads", () => {
+  it("manager of this project: the existing readers, for this project only", async () => {
+    vi.mocked(callerManagesProject).mockResolvedValue(true);
+    expect(await loadProjectTeamFacts(P)).not.toBeNull();
+    expect(getProjectHoursSideBySide).toHaveBeenCalledWith(P);
+    expect(listWorkPlanEntries).toHaveBeenCalledWith(expect.objectContaining({ projectId: P }));
+    const people = await loadProjectTeamPeople(P, "o1", ["w1", "w2"], stages);
+    // Only the person the database lets this viewer read is openable.
+    expect([...(people?.openable ?? [])]).toEqual(["w1"]);
+    expect(people?.responsible?.get("g1")).toBe("u1");
+  });
+
+  it.each(["worker on the project", "person from another organization"])("%s: null, and no row is requested", async () => {
+    vi.mocked(callerManagesProject).mockResolvedValue(false);
+    expect(await loadProjectTeamFacts(P)).toBeNull();
+    expect(await loadProjectTeamPeople(P, "o1", ["w1"], stages)).toBeNull();
+    for (const read of READS) expect(read).not.toHaveBeenCalled();
+  });
+});
+
+describe("the page keeps the view in the manager branch", () => {
+  const page = readFileSync("app/[locale]/dashboard/projects/[id]/page.tsx", "utf8");
+  it("a worker's panel and the no-access page are returned before the view is built", () => {
+    const worker = page.indexOf("<WorkerProjectPanel");
+    const none = page.indexOf('data-testid="stadium-not-authorized"');
+    const built = page.indexOf("buildProjectTeamView({");
+    expect(worker).toBeGreaterThan(0);
+    expect(none).toBeGreaterThan(worker);
+    expect(built).toBeGreaterThan(none);
+    expect(page.indexOf("<ProjectTeamView")).toBeGreaterThan(built);
+    expect(page).toMatch(/const early = managesProject \? startManagerReads\(supabase, id\) : null;/);
+  });
+  it("the worker's own panel does not use the view or its reads", () => {
+    for (const f of ["components/app/worker-project-panel.tsx", "lib/projects/worker-project-access.ts"]) {
+      expect(readFileSync(f, "utf8"), f).not.toMatch(/team-view/);
+    }
+  });
+});

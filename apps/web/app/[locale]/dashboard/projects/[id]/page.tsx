@@ -6,12 +6,9 @@ import { groupWorkAreas, UNKNOWN_WORK_AREA } from "@/lib/projects/work-areas";
 import {
   Activity,
   CalendarDays,
-  ClipboardCheck,
-  FileWarning,
   MapPin,
   MessageSquare,
   NotebookPen,
-  ShieldCheck,
   Users,
 } from "lucide-react";
 
@@ -21,8 +18,7 @@ import { readProjectCanonicalMap } from "@/lib/projects/projects";
 import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 import { getProjectStadium } from "@/lib/projects/stadium";
 import { getProjectTeamAssignments } from "@/lib/projects/team-assignment";
-import { projectPageTeams, teamsByPerson } from "@/lib/projects/project-page-teams";
-import { Badge } from "@/components/ui/Badge";
+import { projectPageTeams } from "@/lib/projects/project-page-teams";
 import { Notice } from "@/components/ui/Notice";
 import { StructureTree } from "@/components/ui/StructureTree";
 import { ProjectCourseTrack } from "@/components/app/projects/project-course-track";
@@ -31,6 +27,9 @@ import { ProjectForecastPanel } from "@/components/app/projects/project-forecast
 import { readProjectForecast } from "@/lib/forecast/forecast-read";
 import { ProjectWeekGoal } from "@/components/app/projects/project-week-goal";
 import { deriveWeeklyGoal } from "@/lib/projects/weekly-goal";
+import { buildProjectTeamView } from "@/lib/projects/team-view-model";
+import { loadProjectTeamFacts, loadProjectTeamPeople } from "@/lib/projects/team-view-read";
+import { READINESS_STATUSES, type ReadinessStatus } from "@/lib/projects/operations-derive";
 import { listProjectTasks } from "@/lib/tasks/tasks";
 import { listProjectStages } from "@/lib/projects/stages";
 import { ProjectFirstStep } from "@/components/app/projects/project-first-step";
@@ -44,7 +43,7 @@ import {
   formatProjectPlace,
 } from "@/lib/projects/location";
 import { ConfirmPulse } from "@/components/app/arena/confirm-pulse";
-import { MessageButton } from "@/components/app/message-button";
+import { ProjectTeamView } from "@/components/app/projects/team-view/project-team-view";
 import { NeedDoorLink } from "@/components/app/need-door-link";
 import { CountUp } from "@/components/app/today/count-up";
 import { ProjectWorkGallery } from "@/components/app/project-work-gallery";
@@ -101,6 +100,7 @@ function startManagerReads(supabase: Awaited<ReturnType<typeof createClient>>, i
     stages,
     tasks,
     today,
+    teamFacts: quiet(loadProjectTeamFacts(id).catch(() => null)),
     trace: quiet(
       Promise.all([stages, tasks]).then(([s, t]) => loadProjectTrace(id, "manager", s, t)),
     ),
@@ -198,10 +198,7 @@ export default async function ProjectStadiumPage({
   // as such below - it is never shown as "no teams" (SEP-7).
   const teamRows = teamAssignments.status === "ok" ? (teamAssignments.byProject.get(id) ?? []) : [];
   const pageTeams = projectPageTeams(teamRows);
-  const personTeams = teamsByPerson(teamRows);
   const tTeam = await getTranslations("projectOps.stadium.teams");
-  const teamsOf = (w: { workerId: string; workerProfileId: string }) =>
-    personTeams.get(w.workerProfileId) ?? personTeams.get(w.workerId) ?? [];
   // People assigned one by one (a person who is also in a team stays here:
   // the individual assignment is the stronger fact, lib/projects/assigned-people.ts).
   const individuals = ops.workers.filter((w) => !w.viaTeam);
@@ -224,10 +221,6 @@ export default async function ProjectStadiumPage({
           ? tLoc("statusUnverified")
           : tLoc("statusTextOnly");
 
-  const initialsOf = (name: string) => {
-    const parts = name.trim().split(/\s+/).slice(0, 2);
-    return parts.map((p) => p[0]?.toUpperCase() ?? "").join("") || "•";
-  };
   const positionLabel = (workerId: string) => {
     const slug = positions.get(workerId) ?? null;
     if (slug && tProf.has(slug)) return tProf(slug);
@@ -277,6 +270,37 @@ export default async function ProjectStadiumPage({
     reads.today,
     reads.tasks,
   ]);
+  // THE TEAM BY STAGE: the same stages, tasks and teams, plus the hours, plan
+  // and leave this manager may already read (lib/projects/team-view-read.ts).
+  const [teamFacts, teamPeople] = await Promise.all([
+    reads.teamFacts,
+    loadProjectTeamPeople(
+      id,
+      ops.project.organizationId ?? null,
+      ops.workers.map((w) => w.workerId),
+      reads.stages,
+    ).catch(() => null),
+  ]);
+  const teamView = buildProjectTeamView({
+    projectId: id,
+    todayIso: courseToday.todayIso,
+    viewerProfileId: user.id,
+    workers: ops.workers,
+    professionOf: positionLabel,
+    stages: courseStages,
+    tasks: courseTasks,
+    teams: teamAssignments.status === "ok" ? teamRows : null,
+    responsible: teamPeople?.responsible ?? null,
+    hours: teamFacts?.hours ?? null,
+    plan: teamFacts?.plan ?? null,
+    absences: teamFacts?.absences ?? null,
+    photos: teamPeople?.photos ?? new Map<string, string | null>(),
+    openable: teamPeople?.openable ?? null,
+    bind: (href) => keepWorkspaceParam(href, currentOrg),
+  });
+  const readinessLabels = Object.fromEntries(
+    READINESS_STATUSES.map((s) => [s, tOps(`readinessStatuses.${s}`)]),
+  ) as Record<ReadinessStatus, string>;
   const stadiumCourse = deriveProjectCourse(courseStages, courseToday.todayIso);
   // This week's goal over every task the manager's session reads.
   const stadiumWeekGoal = deriveWeeklyGoal(courseTasks, { todayIso: courseToday.todayIso, scope: "project" });
@@ -444,111 +468,7 @@ export default async function ProjectStadiumPage({
         <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("fieldTitle")}
         </h2>
-        {hasTeam ? (
-          <div className="flex flex-col gap-6">
-          {shownAreas.map((area) => (
-          <div key={area.key} className="flex flex-col gap-3" data-testid={`stadium-area-block-${area.key}`}>
-            <h3 className="flex items-baseline gap-3 border-b border-ink-600 pb-2">
-              <span className="font-display text-lg font-semibold text-text-primary">{area.label}</span>
-              <span className="font-mono text-sm tabular-nums text-text-muted">{area.workers.length}</span>
-            </h3>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {area.workers.map((w) => (
-              <li
-                key={w.workerId}
-                className="card-border rise-in flex flex-col gap-3 p-4"
-                data-testid="stadium-player"
-              >
-                {/* F2/RC2: a fielded worker card opens the permitted person
-                    page (fail-closed by can_view_worker RLS there). */}
-                <Link
-                  href={`/${locale}/dashboard/people/${w.workerId}`}
-                  className="group flex items-center gap-3"
-                  data-testid={`stadium-player-open-${w.workerId}`}
-                >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "flex h-16 w-14 shrink-0 items-center justify-center rounded-xl border bg-ink-700 font-display text-lg font-bold text-text-primary",
-                      (w.confirmedSkills ?? 0) > 0
-                        ? "border-trust-accent/50"
-                        : "border-ink-500",
-                    )}
-                  >
-                    {initialsOf(w.name)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-display text-lg font-semibold leading-tight tracking-tightest text-text-primary group-hover:text-brand-blue">
-                      {w.name}
-                    </p>
-                    <p className="truncate font-mono text-meta uppercase tracking-label text-text-muted">
-                      {positionLabel(w.workerId)}
-                    </p>
-                  </div>
-                </Link>
-                {teamsOf(w).length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5" data-testid="stadium-player-teams">
-                    {teamsOf(w).map((name, i) => (
-                      <Badge key={`${name ?? "team"}-${i}`} tone="neutral" className="max-w-full break-words normal-case">
-                        {tTeam("personTeam", { team: name ?? tTeam("unnamed") })}
-                      </Badge>
-                    ))}
-                  </div>
-                ) : null}
-                <div className="flex flex-wrap gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-ink-600 bg-ink-800/40 px-2 py-1 font-mono text-meta text-text-secondary">
-                    <NotebookPen className="h-3 w-3" aria-hidden />
-                    {w.journalEntries ?? "—"}
-                  </span>
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-meta",
-                      (w.confirmedSkills ?? 0) > 0
-                        ? "border-state-success/30 bg-state-success/10 text-state-success"
-                        : "border-ink-600 bg-ink-800/40 text-text-secondary",
-                    )}
-                  >
-                    <ShieldCheck className="h-3 w-3" aria-hidden />
-                    {w.confirmedSkills ?? "—"}
-                  </span>
-                  {w.openReviewItems !== null && w.openReviewItems > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-state-warning/30 bg-state-warning/10 px-2 py-1 font-mono text-meta text-state-warning">
-                      <ClipboardCheck className="h-3 w-3" aria-hidden />
-                      {w.openReviewItems}
-                    </span>
-                  ) : null}
-                  {w.docsMissing > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-state-warning/30 bg-state-warning/10 px-2 py-1 font-mono text-meta text-state-warning">
-                      <FileWarning className="h-3 w-3" aria-hidden />
-                      {t("docsMissingChip", { n: w.docsMissing })}
-                    </span>
-                  ) : w.docsChecked > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-state-success/30 bg-state-success/10 px-2 py-1 font-mono text-meta text-state-success">
-                      <ShieldCheck className="h-3 w-3" aria-hidden />
-                      {t("docsCheckedChip", { n: w.docsChecked })}
-                    </span>
-                  ) : null}
-                </div>
-                <p className="text-meta leading-relaxed text-text-muted">
-                  {w.lastActivity
-                    ? t("lastActivity", { date: w.lastActivity.slice(0, 10) })
-                    : t("noActivity")}
-                </p>
-                {/* WRITE — the person on the project opens the ONE conversation
-                    (the §8.1 gate reads the caller's own authority over this
-                    project; nothing is sent until the manager writes). */}
-                <MessageButton
-                  profileId={w.workerProfileId}
-                  projectId={id}
-                  labelKey="messageWorker"
-                />
-              </li>
-            ))}
-          </ul>
-          </div>
-          ))}
-          </div>
-        ) : (
+        {hasTeam ? null : (
           <div
             className="card-border flex flex-col items-start gap-3 p-6"
             data-testid="stadium-empty-team"
@@ -565,6 +485,24 @@ export default async function ProjectStadiumPage({
             </Link>
           </div>
         )}
+        {/* The people by the stage they really hold work in, the places nobody
+            holds, and the team's figures (lib/projects/team-view-model.ts). */}
+        {hasTeam || teamView.lanes.length > 0 || teamView.looseTasks.length > 0 ? (
+          <ProjectTeamView
+            view={teamView}
+            projectId={id}
+            readinessLabels={readinessLabels}
+            focusIds={selectedArea ? shownAreas.flatMap((a) => a.workers.map((w) => w.workerId)) : null}
+            needDoor={
+              <NeedDoorLink
+                surface="project_positions"
+                forceNeedAudience
+                testId="team-open-need-door"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-brand-blue underline-offset-4 hover:underline"
+              />
+            }
+          />
+        ) : null}
       </section>
 
       {/* ── WHO WORKS HERE, AS A STRUCTURE: project → teams → people, plus the
