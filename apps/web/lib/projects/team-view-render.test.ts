@@ -68,7 +68,8 @@ const view: View = {
 const wrap = (locale: string, child: React.ReactElement) =>
   renderToStaticMarkup(
     createElement(
-      NextIntlClientProvider,
+      // Children go as the third argument (react/no-children-prop).
+      NextIntlClientProvider as unknown as React.ComponentType<Record<string, unknown>>,
       { locale, messages: messages(locale), timeZone: "UTC", onError: (e: Error) => { throw e; } },
       child,
     ),
