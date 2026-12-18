@@ -585,9 +585,18 @@ describe("F-8 - lmc_* money functions: server-only; flags are a kill switch, not
     expect([...callers].sort()).toEqual([
       "lmc_admin_grant_v1",
       "lmc_compensate_spend_v1",
+      "lmc_flag_enabled",
       "lmc_record_purchase_v1",
       "lmc_spend_v1",
     ]);
+    // OI-63 (G-8): the LIVE checkout reads one owner flag through the
+    // read-only lmc_flag_enabled, from exactly one server-only module.
+    expect([...(callerFiles.get("lmc_flag_enabled") ?? [])]).toEqual([
+      "lib/commercial/live-payments-flag.ts",
+    ]);
+    expect(AUTHENTICATED_OK).toContain("lmc_flag_enabled");
+    const flagSrc = readFileSync(resolve(APP, "lib/commercial/live-payments-flag.ts"), "utf8");
+    expect(flagSrc.trimStart().startsWith('import "server-only";')).toBe(true);
     // The three server-only money RPCs are reached from exactly one module
     // each, inside lib/lmc, and that module holds the service-role client —
     // they are revoked from authenticated, so a user-session caller would be
