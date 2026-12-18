@@ -28,10 +28,13 @@ import { startWorkBlockers } from "@/lib/market/team-offer-model";
 export function OfferProgressPanel({
   offerId,
   side,
+  requestId = null,
   needTitle,
 }: {
   offerId: string;
   side: "supplier" | "receiver";
+  /** The need this offer is shown under (client side). */
+  requestId?: string | null;
   /** The need's title, prefilled as the new project's name (client side). */
   needTitle?: string | null;
 }) {
@@ -81,7 +84,7 @@ export function OfferProgressPanel({
   function startWork() {
     setMsg(null);
     startTransition(async () => {
-      const r = await startWorkFromOfferAction(projectChoice ? { offerId, projectId: projectChoice } : { offerId, title });
+      const r = await startWorkFromOfferAction(projectChoice ? { offerId, requestId, projectId: projectChoice } : { offerId, requestId, title });
       if (r.status === "ok") {
         router.push(`/${locale}/dashboard/projects/${r.projectId}`);
       } else {

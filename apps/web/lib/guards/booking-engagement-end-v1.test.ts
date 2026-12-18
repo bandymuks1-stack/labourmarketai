@@ -1904,6 +1904,8 @@ describe("the migration set is exactly what this slice declared", () => {
       // Lane H #3651: company offer to work + agency named candidates (RED draft, needs-human-gate, NOT applied).
       "20261209230000_company_offer_to_work_v1.sql",
       "20261209233000_agency_open_need_candidates_v1.sql",
+      // 2026-12-10 OI-195 (#4064): a confirmation names the shown crew and terms. Owner approved the SQL by number 2026-12-13. RED, needs-human-gate, NOT applied.
+      "20261210161629_offer_shown_crew_consent_v2.sql",
       // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). RED draft, needs-human-gate, NOT applied.
       "20261214120000_billing_payment_atomicity_v1.sql",
     ]);
