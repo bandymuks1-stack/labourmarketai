@@ -50,7 +50,7 @@ describe("1 · the Field is ADDED on the operations page; nothing is removed", (
     for (const component of ["<ProjectOperationsBoard", "<ProjectStagesPanel", "<ProjectStageGantt", "<HandoverPassportPanel", "<ProjectEconomicsPanel", "<ProjectDefectsPanel", "<ConfirmPulse />"]) {
       expect(PAGE, `${component} stays`).toContain(component);
     }
-    expect(PAGE).toMatch(/MANAGER_ROLES = new Set<Role>\(\["company", "agency"\]\)/);
+    expect(PAGE).toMatch(/if \(!\(await callerManagesProject\(id\)\)\)/);
     expect(PAGE).not.toMatch(/redirect\([^)]*field/i);
   });
 });
