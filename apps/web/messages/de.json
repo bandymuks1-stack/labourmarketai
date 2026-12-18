@@ -13380,7 +13380,24 @@
     "photoAlt": "Foto abgeschlossener Arbeit",
     "historyTitle": "Importierter Verlauf",
     "historyUnavailable": "Importierter Verlauf konnte nicht gelesen werden",
-    "currentWork": "Arbeitet derzeit"
+    "currentWork": "Arbeitet derzeit",
+    "card": {
+      "showRecord": "Arbeitsnachweis zeigen",
+      "showIdentity": "Karte zeigen",
+      "title": "Arbeitsnachweis",
+      "recorded": "{hours} Std. erfasst",
+      "confirmed": "{hours} Std. von anderen bestätigt",
+      "noConfirmed": "Noch keine von anderen bestätigten Stunden",
+      "byYear": "Nach Jahr",
+      "byKind": "Nach Tätigkeit",
+      "undated": "Datum nicht angegeben",
+      "unnamedKind": "Tätigkeit nicht angegeben",
+      "topSkills": "Am besten belegte Fähigkeiten",
+      "latestConfirmed": "Zuletzt bestätigte Arbeit",
+      "lastWorked": "zuletzt am {date}",
+      "openRecords": "Einträge",
+      "unknown": "Der Arbeitsnachweis konnte gerade nicht vollständig gelesen werden."
+    }
   },
   "companyGallery": {
     "title": "Galerie",

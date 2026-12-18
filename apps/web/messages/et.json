@@ -3235,7 +3235,24 @@
     "serviceRemote": "Kaugtöö",
     "photoAlt": "Tehtud töö foto",
     "historyTitle": "Imporditud ajalugu",
-    "historyUnavailable": "Imporditud ajalugu ei õnnestunud lugeda"
+    "historyUnavailable": "Imporditud ajalugu ei õnnestunud lugeda",
+    "card": {
+      "showRecord": "Näita tööülevaadet",
+      "showIdentity": "Näita kaarti",
+      "title": "Tööülevaade",
+      "recorded": "{hours} h registreeritud",
+      "confirmed": "{hours} h teiste kinnitatud",
+      "noConfirmed": "Teiste kinnitatud tunde veel pole",
+      "byYear": "Aastate kaupa",
+      "byKind": "Töö liigi kaupa",
+      "undated": "Kuupäev märkimata",
+      "unnamedKind": "Töö liik märkimata",
+      "topSkills": "Kõige paremini tõendatud oskused",
+      "latestConfirmed": "Viimane kinnitatud töö",
+      "lastWorked": "viimati {date}",
+      "openRecords": "Kirjed",
+      "unknown": "Tööülevaadet ei õnnestunud praegu täielikult lugeda."
+    }
   },
   "marketMapBase": {
     "previewTitle": "Uus koht valitud — pole veel salvestatud",

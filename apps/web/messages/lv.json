@@ -3235,7 +3235,24 @@
     "serviceRemote": "Attālināti",
     "photoAlt": "Paveiktā darba fotoattēls",
     "historyTitle": "Importētā vēsture",
-    "historyUnavailable": "Neizdevās nolasīt importēto vēsturi"
+    "historyUnavailable": "Neizdevās nolasīt importēto vēsturi",
+    "card": {
+      "showRecord": "Rādīt darba ierakstu",
+      "showIdentity": "Rādīt karti",
+      "title": "Darba ieraksts",
+      "recorded": "{hours} st. reģistrētas",
+      "confirmed": "{hours} st. apstiprinājuši citi",
+      "noConfirmed": "Citu apstiprinātu stundu vēl nav",
+      "byYear": "Pa gadiem",
+      "byKind": "Pa darba veidiem",
+      "undated": "Datums nav norādīts",
+      "unnamedKind": "Darba veids nav norādīts",
+      "topSkills": "Vislabāk pamatotās prasmes",
+      "latestConfirmed": "Pēdējais apstiprinātais darbs",
+      "lastWorked": "pēdējo reizi {date}",
+      "openRecords": "Ieraksti",
+      "unknown": "Darba ierakstu pašlaik neizdevās nolasīt pilnībā."
+    }
   },
   "marketMapBase": {
     "previewTitle": "Izvēlēta jauna vieta — vēl nav saglabāta",
