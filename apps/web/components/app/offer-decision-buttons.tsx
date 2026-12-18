@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -49,6 +50,7 @@ export function OfferDecisionButtons({
   const [declineState, declineAction, declinePending] = useActionState(respondCandidateOfferAction, IDLE);
   const state = acceptState.status !== "idle" ? acceptState : declineState;
   const pending = acceptPending || declinePending;
+  const tRecheck = useTranslations("candidatePipeline.recheck");
 
   if (state.status === "ok") {
     return (
@@ -109,6 +111,8 @@ export function OfferDecisionButtons({
             {labels.openBookings} →
           </Link>
         </div>
+      ) : state.status === "worker-unavailable" ? (
+        <p className="text-xs text-state-warning" role="alert" data-testid="offer-decision-unavailable">{tRecheck("notAvailable")}</p>
       ) : state.status === "error" || state.status === "invalid" ? (
         <p className="text-xs text-state-danger" role="alert">{labels.error}</p>
       ) : null}

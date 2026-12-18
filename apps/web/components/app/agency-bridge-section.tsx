@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   ArrowUpRight,
   Check,
@@ -126,7 +127,8 @@ function failed(s: BridgeActionState): boolean {
     s.status === "forbidden" ||
     s.status === "invalid" ||
     s.status === "not-found" ||
-    s.status === "rate-limited"
+    s.status === "rate-limited" ||
+    s.status === "worker-unavailable"
   );
 }
 
@@ -159,6 +161,7 @@ export function AgencyBridgeSection({
   labels: AgencyBridgeLabels;
   locale: string;
 }) {
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   const [inviteState, inviteAction, invitePending] = useActionState(inviteClientAction, IDLE);
   const [revokeState, revokeAction] = useActionState(revokeConnectionAction, IDLE);
   const [offerState, offerAction, offerPending] = useActionState(submitOfferAction, IDLE);
@@ -540,7 +543,10 @@ export function AgencyBridgeSection({
                 ? labels.invalidLabel
                 : offerState.status === "rate-limited"
                   ? labels.offerLimitLabel
-                  : labels.errorLabel}
+                  : offerState.status === "worker-unavailable"
+                    ? // The worker withdrew from this need (20261210091000).
+                      tRecheck("notAvailable")
+                    : labels.errorLabel}
             </p>
           )}
         </>
