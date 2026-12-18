@@ -9408,6 +9408,7 @@
       "findAnother": "Find en anden arbejdstager",
       "proposeAgain": "Foreslå igen med nye datoer",
       "needClosed": "Arbejdsgiveren har lukket dette behov, så forslaget kan ikke længere accepteres. Du kan stadig afvise det.",
+      "interestWithdrawn": "Du har trukket din interesse i dette behov tilbage, så forslaget kan ikke accepteres nu. Vis interesse for behovet igen for at acceptere det, eller afvis det.",
       "planning": "Se i planlægning"
     },
     "connections": {
@@ -11470,6 +11471,7 @@
       "withdrawGrant": "Træk kontaktoplysninger tilbage",
       "withdrawGrantNote": "Du kan til enhver tid trække dette tilbage. Virksomheden mister så adgangen til de oplysninger, du har delt; det, den allerede har læst, kan ikke gøres ulæst.",
       "withdrawnNote": "Trukket tilbage. Denne virksomhed har ikke længere adgang til dine kontaktoplysninger.",
+      "interestWithdrawn": "Du har trukket din interesse i dette behov tilbage, så dette kan ikke accepteres nu. Vis først interesse for behovet igen.",
       "grantedNote": "Tilladt. Denne tilladelse registreres i din samtykkehistorik nedenfor.",
       "declinedNote": "Afvist. Intet blev delt.",
       "error": "Dit svar kunne ikke gemmes. Prøv igen.",
@@ -12969,7 +12971,7 @@
       "assignToProject": "Tildel til et projekt"
     },
     "recheck": {
-      "withdrew": "Denne person har trukket sig fra dette behov. Intet blev sendt.",
+      "notAvailable": "Denne person er ikke tilgængelig for dette behov. Intet blev sendt eller ændret.",
       "interestUnread": "Rakte hænder kunne ikke læses lige nu, så intet blev sendt. Prøv igen om et øjeblik."
     }
   },
@@ -19898,7 +19900,9 @@
       "candidate_limit_reached": "Der kan højst foreslås 10 kandidater i ét tilbud.",
       "not_an_agency_offer": "Kun et vikarbureaus tilbud kan nævne kandidater.",
       "worker_declined": "Personen har bedt om ikke at blive foreslået til dette behov.",
-      "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat."
+      "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat.",
+      "crew_not_available": "Dette team er ikke tilgængeligt for dette behov. Intet blev ændret.",
+      "agency_not_yours": "Den virksomhed er ikke dit bureau."
     },
     "received": {
       "title": "Teams tilbudt til dette behov",
@@ -20091,6 +20095,16 @@
       "since": "foreslået den {date}",
       "withdraw": "Foreslå mig ikke til dette",
       "withdrawn": "Du vil ikke blive foreslået til dette behov."
+    },
+    "agencyChoice": {
+      "heading": "Hvilke bureauer må foreslå dig",
+      "intro": "Du bestemmer, om et bureau må foreslå dig til virksomheder. Hvis du forbyder det, kan bureauet ikke foreslå dig igen, før du tillader det. Forslag og bookinger, der allerede er lavet, bliver som de er.",
+      "allowed": "må foreslå dig",
+      "forbidden": "må ikke foreslå dig",
+      "forbid": "Foreslå mig ikke",
+      "allow": "Tillad igen",
+      "savedForbidden": "Dette bureau kan ikke længere foreslå dig.",
+      "savedAllowed": "Dette bureau må foreslå dig igen."
     }
   },
   "teamAssignment": {
