@@ -629,8 +629,9 @@ interface ListRow {
 /** Keep one choice in the address; `null` takes it out. */
 function keepInAddress(param: string, value: string | null): void {
   const url = new URL(window.location.href);
-  if (value === null) url.searchParams.delete(param);
-  else url.searchParams.set(param, value);
+  const params = new URLSearchParams([...url.searchParams].filter(([k]) => k !== param));
+  if (value !== null) params.set(param, value);
+  url.search = params.toString();
   // `null` state: Next.js then keeps its own router state and takes the new address.
   window.history.replaceState(null, "", url.toString());
 }

@@ -114,6 +114,7 @@ describe("parseWorldZoom / parseWorldRequest", () => {
       bounds: EUROPE,
       zoom: 5,
       layer: "demand",
+      time: "any",
     });
     expect(parseWorldRequest({ bounds: EUROPE, zoom: 5, layer: "jobs" })).toBeNull();
     expect(parseWorldRequest({ bounds: null, zoom: 5, layer: "demand" })).toBeNull();
