@@ -122,7 +122,8 @@ export function TeamPersonPanel({
               ))}
             </ul>
           )}
-          {(person.confirmedSkills ?? 0) > 0 ? <span className="text-meta text-text-muted">{t("skills", { n: person.confirmedSkills ?? 0 })}</span> : null}
+          {/* An unread standing is "—", never 0. */}
+          <span className="text-meta text-text-muted">{t("skills", { n: person.confirmedSkills ?? "—" })}</span>
           {(person.openReviewItems ?? 0) > 0 ? <span className="text-meta text-state-warning">{t("review", { n: person.openReviewItems ?? 0 })}</span> : null}
         </Fact>
       </dl>

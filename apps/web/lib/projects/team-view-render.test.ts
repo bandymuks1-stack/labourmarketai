@@ -4,8 +4,10 @@ import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/i18n/navigation", () => ({
-  Link: ({ href, children, prefetch: _p, ...rest }: Record<string, unknown>) =>
-    createElement("a", { href: href as string, ...rest }, children as never),
+  Link: ({ href, children, ...rest }: Record<string, unknown>) => {
+    delete rest.prefetch;
+    return createElement("a", { href: href as string, ...rest }, children as never);
+  },
   useRouter: () => ({ push: () => {} }),
 }));
 vi.mock("@/components/app/message-button", () => ({ MessageButton: () => createElement("button", null, "msg") }));
@@ -67,7 +69,8 @@ const wrap = (locale: string, child: React.ReactElement) =>
   renderToStaticMarkup(
     createElement(
       NextIntlClientProvider,
-      { locale, messages: messages(locale), timeZone: "UTC", onError: (e: Error) => { throw e; }, children: child },
+      { locale, messages: messages(locale), timeZone: "UTC", onError: (e: Error) => { throw e; } },
+      child,
     ),
   );
 const labels = {} as Record<ReadinessStatus, string>;
