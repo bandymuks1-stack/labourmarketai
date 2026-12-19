@@ -3237,7 +3237,24 @@
     "serviceRemote": "Eksternt",
     "photoAlt": "Bilde av utført arbeid",
     "historyTitle": "Importert historikk",
-    "historyUnavailable": "Importert historikk kunne ikke leses"
+    "historyUnavailable": "Importert historikk kunne ikke leses",
+    "card": {
+      "showRecord": "Vis arbeidsoversikt",
+      "showIdentity": "Vis kort",
+      "title": "Arbeidsoversikt",
+      "recorded": "{hours} t registrert",
+      "confirmed": "{hours} t bekreftet av andre",
+      "noConfirmed": "Ingen timer bekreftet av andre ennå",
+      "byYear": "Etter år",
+      "byKind": "Etter type arbeid",
+      "undated": "Dato ikke oppgitt",
+      "unnamedKind": "Type arbeid ikke oppgitt",
+      "topSkills": "Best dokumenterte ferdigheter",
+      "latestConfirmed": "Sist bekreftede arbeid",
+      "lastWorked": "sist {date}",
+      "openRecords": "Registreringer",
+      "unknown": "Arbeidsoversikten kunne ikke leses helt akkurat nå."
+    }
   },
   "marketMapBase": {
     "previewTitle": "Nytt sted valgt — ikke lagret ennå",
