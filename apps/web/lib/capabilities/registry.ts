@@ -55,6 +55,7 @@ import { PUBLIC_JOBS_CAPABILITIES } from "./public-jobs-capabilities";
 import { ACCOUNT_HISTORY_READ_CAPABILITIES } from "./account-history-read-capabilities";
 import { ORGANIZATION_OFFER_CAPABILITIES } from "./organization-offer-capabilities";
 import { FORECAST_CAPABILITIES } from "./forecast-capabilities";
+import { WORK_HOURS_CAPABILITIES } from "./work-hours-capabilities";
 import {
   workerExpressInterestSchema,
   workerLogWorkSchema,
@@ -2082,6 +2083,10 @@ const CAPABILITIES: readonly CapabilityDescriptor[] = [
   // negotiated terms, over the live board and the ONE dispatcher. See
   // organization-offer-capabilities.ts.
   ...ORGANIZATION_OFFER_CAPABILITIES,
+  // Owner order 2026-12-19 (the conversation performs the action): recording
+  // hours worked, draft → confirm, over the ONE core the web hours page runs
+  // (`lib/work-hours/allocations-core.ts`). See work-hours-capabilities.ts.
+  ...WORK_HOURS_CAPABILITIES,
 ];
 
 export function listCapabilities(): readonly CapabilityDescriptor[] {

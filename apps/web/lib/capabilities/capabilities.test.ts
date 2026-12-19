@@ -501,6 +501,10 @@ describe("the registry itself", () => {
       "organization_offer.start_work.confirm",
       // 2026-12-09 owner decision (F6 rejected): the offer thread, before acceptance too.
       "organization_offer.thread_open",
+      // Owner order 2026-12-19: hours recorded by conversation, over the ONE
+      // core the web hours page runs (work-hours-capabilities.ts).
+      "work_hours.allocation.record_draft",
+      "work_hours.allocation.record_confirm",
     ]);
     expect(listCapabilities().map((c) => c.id)).toEqual([
       "profile.get",
@@ -803,6 +807,10 @@ describe("the registry itself", () => {
       "organization_offer.start_work.confirm",
       // 2026-12-09 owner decision (F6 rejected): the offer thread, before acceptance too.
       "organization_offer.thread_open",
+      // Owner order 2026-12-19: hours recorded by conversation, over the ONE
+      // core the web hours page runs (work-hours-capabilities.ts).
+      "work_hours.allocation.record_draft",
+      "work_hours.allocation.record_confirm",
     ]);
   });
 
