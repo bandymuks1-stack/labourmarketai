@@ -233,6 +233,7 @@ describe("4 · strings in all five routed locales", () => {
       "time.planned",
       "time.undated",
       "counts.undated",
+      "counts.unplacedUndated",
       "state.emptyTime",
       // data layers of the SAME map (public vacancies, company territory)
       "layers.jobs",

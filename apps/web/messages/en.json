@@ -1591,7 +1591,8 @@
         "inView": "In view: {places} places, {objects} objects",
         "overflow": "Not drawn: {places} more places ({objects} objects) — zoom in to see them",
         "unplaced": "Without a known place: {count}",
-        "undated": "Dates missing: {count}",
+        "undated": "Time unknown: {count}",
+        "unplacedUndated": "Without a known place or time: {count}",
         "withheld": "Small groups withheld: {count} (fewer than 5 people)",
         "truncated": "More than {limit} records in view — the counts are a lower bound"
       },
@@ -1601,11 +1602,10 @@
         "past": "Past",
         "now": "Now",
         "planned": "Upcoming",
-        "undated": "Dates missing",
+        "undated": "Time unknown",
         "month": "Month",
         "from": "from {date}",
-        "until": "until {date}",
-        "none": "This layer has no dates."
+        "until": "until {date}"
       },
       "loading": "Updating…",
       "state": {

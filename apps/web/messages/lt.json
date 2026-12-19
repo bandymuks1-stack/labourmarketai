@@ -1591,7 +1591,8 @@
         "inView": "Matoma: {places} vietos, {objects} objektai",
         "overflow": "Nenupiešta: dar {places} vietos ({objects} objektai) — priartinkite, kad pamatytumėte",
         "unplaced": "Be žinomos vietos: {count}",
-        "undated": "Trūksta datų: {count}",
+        "undated": "Laikas nežinomas: {count}",
+        "unplacedUndated": "Be žinomos vietos ir laiko: {count}",
         "withheld": "Nerodomos mažos grupės: {count} (mažiau nei 5 žmonės)",
         "truncated": "Šioje dalyje daugiau nei {limit} įrašų — skaičiai yra apatinė riba"
       },
@@ -1601,11 +1602,10 @@
         "past": "Praeitis",
         "now": "Dabar",
         "planned": "Planuojama",
-        "undated": "Trūksta datų",
+        "undated": "Laikas nežinomas",
         "month": "Mėnuo",
         "from": "nuo {date}",
-        "until": "iki {date}",
-        "none": "Šis sluoksnis datų neturi."
+        "until": "iki {date}"
       },
       "loading": "Atnaujinama…",
       "state": {

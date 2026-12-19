@@ -1591,7 +1591,8 @@
         "inView": "In beeld: {places} plaatsen, {objects} objecten",
         "overflow": "Niet getekend: nog {places} plaatsen ({objects} objecten) — zoom in om ze te zien",
         "unplaced": "Zonder bekende plaats: {count}",
-        "undated": "Datums ontbreken: {count}",
+        "undated": "Tijd onbekend: {count}",
+        "unplacedUndated": "Zonder bekende plaats en tijd: {count}",
         "withheld": "Kleine groepen niet getoond: {count} (minder dan 5 mensen)",
         "truncated": "Meer dan {limit} records in beeld — de cijfers zijn een ondergrens"
       },
@@ -1601,11 +1602,10 @@
         "past": "Verleden",
         "now": "Nu",
         "planned": "Gepland",
-        "undated": "Datums ontbreken",
+        "undated": "Tijd onbekend",
         "month": "Maand",
         "from": "vanaf {date}",
-        "until": "tot en met {date}",
-        "none": "Deze laag heeft geen datums."
+        "until": "tot en met {date}"
       },
       "loading": "Bijwerken…",
       "state": {

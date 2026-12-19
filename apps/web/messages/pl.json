@@ -1591,7 +1591,8 @@
         "inView": "W widoku: {places} miejsc, {objects} obiektów",
         "overflow": "Niewyrysowane: jeszcze {places} miejsc ({objects} obiektów) — proszę przybliżyć mapę, aby je zobaczyć",
         "unplaced": "Bez znanego miejsca: {count}",
-        "undated": "Brak dat: {count}",
+        "undated": "Czas nieznany: {count}",
+        "unplacedUndated": "Bez znanego miejsca i czasu: {count}",
         "withheld": "Ukryto małe grupy: {count} (mniej niż 5 osób)",
         "truncated": "W widoku jest więcej niż {limit} rekordów — liczby są dolnym oszacowaniem"
       },
@@ -1601,11 +1602,10 @@
         "past": "Przeszłość",
         "now": "Teraz",
         "planned": "Planowane",
-        "undated": "Brak dat",
+        "undated": "Czas nieznany",
         "month": "Miesiąc",
         "from": "od {date}",
-        "until": "do {date}",
-        "none": "Ta warstwa nie ma dat."
+        "until": "do {date}"
       },
       "loading": "Aktualizowanie…",
       "state": {

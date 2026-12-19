@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   history: [] as unknown,
   assigned: { status: "ok", rows: [] } as unknown,
   board: { data: [] as unknown, error: null },
+  today: { todayIso: "2026-12-17", timeZone: null as string | null },
 }));
 
 vi.mock("server-only", () => ({}));
@@ -28,7 +29,7 @@ vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: async
 vi.mock("@/lib/company/employer-company-context", () => ({ requireEmployerCompany: async () => ({ ok: false }) }));
 vi.mock("@/lib/journal/professional-experience-read", () => ({ readOwnExperienceRelationships: async () => h.history }));
 vi.mock("@/lib/projects/worker-project-access", () => ({ listWorkerProjectsResult: async () => h.assigned }));
-vi.mock("@/lib/time/viewer-day", () => ({ viewerWorkToday: async () => ({ todayIso: "2026-12-17" }) }));
+vi.mock("@/lib/time/viewer-day", () => ({ viewerWorkToday: async () => h.today }));
 vi.mock("./signals", () => ({ getOwnMarketSignals: async () => [] }));
 
 import { loadWorldView } from "./world-read";
@@ -50,6 +51,7 @@ beforeEach(() => {
   h.history = [];
   h.assigned = { status: "ok", rows: [] };
   h.board = { data: [], error: null };
+  h.today = { todayIso: "2026-12-17", timeZone: null };
 });
 afterEach(() => vi.clearAllMocks());
 
@@ -69,6 +71,25 @@ describe("projects in time", () => {
     expect(labels(await view("projects", "now"))).toEqual(["Projektas 2"]);
     expect(labels(await view("projects", "planned"))).toEqual(["Projektas 3"]);
     expect((await view("projects", "planned")).counts.undated).toBe(1);
+  });
+
+  it("only a live project is running now; a draft or paused one keeps its dates and is not claimed", async () => {
+    h.tables.projects = {
+      error: null,
+      data: [
+        project("1", { start_date: "2026-01-01", status: "live" }),
+        project("2", { start_date: "2026-01-01", status: "draft" }),
+        project("3", { start_date: "2026-01-01", end_date: "2027-06-30", status: "paused" }),
+        project("4", { start_date: "2027-02-01", status: "draft" }),
+        project("5", { start_date: "2026-01-01", end_date: "2026-06-30", status: "paused" }),
+        project("6", { start_date: "2026-01-01", status: null }),
+      ],
+    };
+    expect(labels(await view("projects", "now"))).toEqual(["Projektas 1"]);
+    expect(labels(await view("projects", "planned"))).toEqual(["Projektas 4"]);
+    expect(labels(await view("projects", "past"))).toEqual(["Projektas 5"]);
+    expect(labels(await view("projects", "undated"))).toEqual(["Projektas 2", "Projektas 3", "Projektas 6"]);
+    expect((await view("projects", "now")).counts.undated, "said as unknown, never dropped").toBe(3);
   });
 });
 
@@ -123,6 +144,50 @@ describe("the person's own work places", () => {
     expect(now.clusters[0].members[0]).toMatchObject({ id: "project:1", period: { start: "2026-06-01", end: null } });
     expect(labels(await view("work", "2026-03")), "before they joined").toEqual([]);
     expect((await view("work", "past")).counts.unplaced).toBe(1);
+  });
+
+  it("an assignment to a project without a known place follows that project's dates and status", async () => {
+    const assignedToday = { country: null, city: null, assignmentStatus: "active", assignedAt: "2026-12-17T07:00:00Z" };
+    h.assigned = {
+      status: "ok",
+      rows: [
+        // Assigned today; the project starts in March 2027.
+        { ...assignedToday, projectId: "1", status: "live", startDate: "2027-03-01" },
+        // Assigned today; the project is already completed.
+        { ...assignedToday, projectId: "2", status: "completed", startDate: "2026-01-01", endDate: "2026-06-30" },
+        // Assigned today; the project is running.
+        { ...assignedToday, projectId: "3", status: "live", startDate: "2026-01-01" },
+        // Assigned today; the project is paused, or cannot be read at all.
+        { ...assignedToday, projectId: "4", status: "paused", startDate: "2026-01-01" },
+        { ...assignedToday, projectId: "5", status: null },
+        // No dates anywhere: a team-reached project that states none.
+        { ...assignedToday, projectId: "6", status: "live", assignedAt: "" },
+      ],
+    };
+    const counts = async (time: WorldTime) => {
+      const c = (await view("work", time)).counts;
+      return [c.unplaced, c.unplacedUndated];
+    };
+    expect(await counts("now"), "only the running project").toEqual([1, 3]);
+    expect(await counts("planned"), "starts in March 2027").toEqual([1, 3]);
+    expect(await counts("past"), "already completed").toEqual([1, 3]);
+    expect(await counts("undated")).toEqual([3, 3]);
+    expect(await counts("any")).toEqual([6, 3]);
+    expect(await counts("2027-03"), "the month the project starts in").toEqual([1, 3]);
+  });
+
+  it("an assignment's instant is read as the viewer's own day", async () => {
+    // 19:00 on 17 December in Los Angeles; in UTC it is already the 18th.
+    h.today = { todayIso: "2026-12-17", timeZone: "America/Los_Angeles" };
+    h.tables.projects = { error: null, data: [project("1", { start_date: "2026-01-01" })] };
+    h.assigned = {
+      status: "ok",
+      rows: [{ projectId: "1", country: "LT", city: "Vilnius", status: "live", assignmentStatus: "active", assignedAt: "2026-12-18T03:00:00Z" }],
+    };
+    const now = await view("work", "now");
+    expect(labels(now)).toEqual(["Projektas 1"]);
+    expect(now.clusters[0].members[0].period).toEqual({ start: "2026-12-17", end: null });
+    expect(labels(await view("work", "planned"))).toEqual([]);
   });
 
   it("a history that could not be read is an error, never an empty past", async () => {

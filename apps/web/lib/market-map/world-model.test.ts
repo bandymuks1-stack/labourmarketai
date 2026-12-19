@@ -334,11 +334,40 @@ describe("buildWorldLayerView — the time dimension", () => {
     expect(buildWorldLayerView({ ...base, unplaced, time: "past" }).counts.unplaced).toBe(1);
     expect(buildWorldLayerView({ ...base, unplaced }).counts.unplaced).toBe(2);
   });
+  it("rows with neither a known place nor a known time stay counted under every time", () => {
+    const unplaced = [
+      { start: null, end: "2026-01-01" },
+      { start: null, end: null },
+      { start: "2026-01-01", end: null, notRunning: true },
+      { start: null, end: "2027-05-31" },
+    ];
+    const counts = (time: Parameters<typeof buildWorldLayerView>[0]["time"]) => {
+      const c = buildWorldLayerView({ ...base, unplaced, time }).counts;
+      return [c.unplaced, c.unplacedUndated];
+    };
+    expect(counts("past")).toEqual([1, 3]);
+    expect(counts("now")).toEqual([0, 3]);
+    expect(counts("undated")).toEqual([3, 3]);
+    expect(counts("any")).toEqual([4, 3]);
+    // A month can hold a record whose phase is unknown: shown once, not also as left out.
+    expect(counts("2027-05")).toEqual([1, 2]);
+    // Only a number was handed in: how many of them have no time is not known.
+    expect(buildWorldLayerView({ ...base, unplaced: 4, time: "past" }).counts.unplacedUndated).toBeNull();
+    expect(buildWorldLayerView({ ...base, time: "past" }).counts.unplacedUndated).toBe(0);
+  });
+  it("a record a month shows is not also counted as left out of it", () => {
+    const objects = [...base.objects, p("end-only", null, "2027-05-31")];
+    expect(buildWorldLayerView({ ...base, objects, time: "past" }).counts.undated).toBe(3);
+    const may = buildWorldLayerView({ ...base, objects, time: "2027-05" });
+    expect(may.clusters.flatMap((c) => c.members.map((m) => m.id))).toEqual(["end-only"]);
+    expect(may.counts.undated).toBe(2);
+  });
   it("a layer without dates is never filtered by one and claims no undated count", () => {
     const v = buildWorldLayerView({ ...base, layer: "supply", objects: [obj({ id: "a", layer: "supply" })], time: "past" });
     expect(v.time).toBe("any");
     expect(v.counts.inViewObjects).toBe(1);
     expect(v.counts.undated).toBeNull();
+    expect(v.counts.unplacedUndated).toBeNull();
   });
   it("a failed read stays an error for every time", () => {
     const v = buildWorldLayerView({ ...base, time: "past", error: "projects_read_failed" });

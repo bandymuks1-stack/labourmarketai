@@ -73,6 +73,10 @@ export interface WorkerProjectListItem {
   readonly assignedAt: string;
   /** When an ended assignment ended; absent = not recorded. */
   readonly endedAt?: string;
+  /** The project's own stated dates; absent = not stated, or the project row
+   *  is not readable. */
+  readonly startDate?: string;
+  readonly endDate?: string;
   /** Team name(s) when this project is reached ONLY through an actively
    *  assigned team (20261003150700). Absent for a person assignment. */
   readonly viaTeam?: string | null;
@@ -224,7 +228,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
   const ids = [...own.map((a) => a.project_id as string), ...teamOnly.map((t) => t.projectId)];
   const { data: projects, error: projectsError } = await supabase
     .from("projects")
-    .select("id, title, status, city, country, organization_id")
+    .select("id, title, status, city, country, start_date, end_date, organization_id")
     .in("id", ids);
   if (projectsError) return { status: "unavailable" };
   const byId = new Map(
@@ -242,6 +246,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
       assignmentStatus: (a.status as "active" | "ended") ?? "active",
       assignedAt: a.assigned_at as string,
       ...(a.ended_at ? { endedAt: a.ended_at as string } : {}),
+      ...projectDates(p),
       organizationId: (p?.organization_id as string | null) ?? null,
     };
   });
@@ -256,10 +261,21 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
       assignmentStatus: "active" as const,
       assignedAt: t.assignedAt ?? "",
       viaTeam: viaTeamLabel(t.teamNames),
+      ...projectDates(p),
       organizationId: (p?.organization_id as string | null) ?? null,
     };
   });
   return { status: "ok", rows: [...fromPerson, ...fromTeam] };
+}
+
+/** The dates a readable project row states, as the list item carries them. */
+function projectDates(
+  p: { start_date?: unknown; end_date?: unknown } | undefined,
+): Pick<WorkerProjectListItem, "startDate" | "endDate"> {
+  return {
+    ...(typeof p?.start_date === "string" ? { startDate: p.start_date } : {}),
+    ...(typeof p?.end_date === "string" ? { endDate: p.end_date } : {}),
+  };
 }
 
 /** All projects the caller is or was assigned to (own assignments only). */

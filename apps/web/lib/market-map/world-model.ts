@@ -43,6 +43,7 @@ import {
 } from "@/components/app/market-map/market-map-model";
 import {
   UNDATED_PERIOD,
+  isWorldMonth,
   matchesWorldTime,
   monthsCovered,
   parseWorldTime,
@@ -544,9 +545,12 @@ export interface WorldCounts {
   readonly outOfViewObjects: number;
   /** Rows with no resolvable country — real, counted, never pinned. */
   readonly unplaced: number;
-  /** In view, but their dates cannot say past, now or planned. `null` = the
-   *  layer has no dates at all. */
+  /** In view, but their time is not known (`phaseOf` = undated), so a chosen
+   *  time leaves them out. `null` = the layer has no dates at all. */
   readonly undated: number | null;
+  /** The same among the rows without a known place: neither where nor when is
+   *  known. `null` = the layer has no dates, or only their number was given. */
+  readonly unplacedUndated: number | null;
   /** §20 small-sample people buckets (n < 5) — counted, never drawn. */
   readonly withheld: number;
   /** A DB leg hit `WORLD_ROW_LIMIT` — every count is a lower bound. */
@@ -601,7 +605,11 @@ export function buildWorldLayerView(input: BuildWorldLayerViewInput): WorldLayer
   const inView = dated
     ? objects.filter((o) => boundsContain(input.bounds, o.lat, o.lng)).map((o) => o.period ?? UNDATED_PERIOD)
     : [];
+  const unplacedPeriods = typeof input.unplaced === "number" ? null : (input.unplaced ?? []);
   const unplaced = typeof input.unplaced === "number" ? input.unplaced : (input.unplaced ?? []).filter(wanted).length;
+  // Left out for an unknown time. A month can still hold such a record (a
+  // stated end with no start): what it shows is not counted as left out.
+  const leftOut = (p: WorldPeriod) => phaseOf(p, today) === "undated" && !(isWorldMonth(time) && wanted(p));
   const result = clusterWorldObjects(objects.filter((o) => wanted(o.period ?? UNDATED_PERIOD)), {
     bounds: input.bounds,
     zoom: input.zoom,
@@ -633,7 +641,8 @@ export function buildWorldLayerView(input: BuildWorldLayerViewInput): WorldLayer
       overflowWeight: result.overflow.weight,
       outOfViewObjects: result.outOfViewObjects,
       unplaced,
-      undated: dated ? inView.filter((p) => phaseOf(p, today) === "undated").length : null,
+      undated: dated ? inView.filter(leftOut).length : null,
+      unplacedUndated: dated && unplacedPeriods ? unplacedPeriods.filter(leftOut).length : null,
       withheld: input.withheld ?? 0,
       truncated: input.truncated === true,
     },

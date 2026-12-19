@@ -1591,7 +1591,8 @@
         "inView": "Im Ausschnitt: {places} Orte, {objects} Objekte",
         "overflow": "Nicht gezeichnet: {places} weitere Orte ({objects} Objekte) — hineinzoomen, um sie zu sehen",
         "unplaced": "Ohne bekannten Ort: {count}",
-        "undated": "Datum fehlt: {count}",
+        "undated": "Zeit unbekannt: {count}",
+        "unplacedUndated": "Ort und Zeit unbekannt: {count}",
         "withheld": "Kleine Gruppen zurückgehalten: {count} (weniger als 5 Personen)",
         "truncated": "Mehr als {limit} Einträge im Ausschnitt — die Zahlen sind eine Untergrenze"
       },
@@ -1601,11 +1602,10 @@
         "past": "Vergangen",
         "now": "Jetzt",
         "planned": "Geplant",
-        "undated": "Datum fehlt",
+        "undated": "Zeit unbekannt",
         "month": "Monat",
         "from": "ab {date}",
-        "until": "bis {date}",
-        "none": "Diese Ebene enthält keine Termine."
+        "until": "bis {date}"
       },
       "loading": "Wird aktualisiert…",
       "state": {

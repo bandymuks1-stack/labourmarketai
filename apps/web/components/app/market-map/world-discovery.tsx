@@ -430,10 +430,6 @@ export function WorldDiscovery({
             </Select>
           ) : null}
         </div>
-      ) : time !== "any" ? (
-        <p className="text-xs text-text-muted" data-testid="world-time-none">
-          {t("time.none")}
-        </p>
       ) : null}
 
       {ownLocation ? <MapLocationControls state={own} /> : null}
@@ -485,6 +481,11 @@ export function WorldDiscovery({
             {counts.undated && askedTime !== "any" && askedTime !== "undated" ? (
               <span data-testid="world-counts-undated" className="text-state-amber">
                 {t("counts.undated", { count: counts.undated })}
+              </span>
+            ) : null}
+            {counts.unplacedUndated && askedTime !== "any" && askedTime !== "undated" ? (
+              <span data-testid="world-counts-unplaced-undated" className="text-state-amber">
+                {t("counts.unplacedUndated", { count: counts.unplacedUndated })}
               </span>
             ) : null}
             {counts.withheld > 0 ? (

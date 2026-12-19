@@ -39,6 +39,7 @@ import {
   UNDATED_PERIOD,
   assignmentPeriod,
   demandPeriod,
+  projectPeriod,
   worldPeriod,
   type WorldPeriod,
 } from "./world-time";
@@ -81,11 +82,15 @@ import {
  *   work    · the viewer's OWN history (`readOwnExperienceRelationships`) and
  *             own assignments (`listWorkerProjectsResult`), the same reads the
  *             profile and the project list use; a project's place and dates
- *             come from the bounded projects leg above.
+ *             come from the bounded projects leg above, and for an assignment
+ *             whose project has no known place from the assignment read's own
+ *             project row — one phase rule for placed and unplaced alike.
  *
  * TIME. Each row carries the dates it states; `world-time.ts` decides past, now
  * or planned against the viewer's own day. The filter runs on the bounded rows,
- * so what has no dates is counted instead of vanishing in a predicate.
+ * so what has no dates is counted instead of vanishing in a predicate. Only a
+ * live project is work in progress (`projectPeriod`); an assignment's instants
+ * are read as days in the viewer's zone, the basis "today" is in.
  *
  * WHY NOT `loadCanonicalDemand()` ITSELF. Its zero-argument signature is pinned
  * by `lib/guards/canonical-demand-truth.test.ts` and the worker RPC takes no
@@ -142,7 +147,7 @@ export async function loadWorldView(request: WorldRequest): Promise<WorldViewRes
   if (!user) return { kind: "not_authenticated" };
 
   const countries = countriesForBounds(request.bounds, placeablePoints());
-  const { todayIso: today } = await viewerWorkToday();
+  const { todayIso: today, timeZone } = await viewerWorkToday();
 
   // Nothing placeable lies in this viewport (open sea, poles): no query at
   // all — the honest answer costs the database nothing.
@@ -153,7 +158,7 @@ export async function loadWorldView(request: WorldRequest): Promise<WorldViewRes
     };
   }
 
-  const read = await readLayer(supabase, user.id, request.layer, countries);
+  const read = await readLayer(supabase, user.id, request.layer, countries, timeZone);
   return {
     kind: "ok",
     view: buildWorldLayerView({
@@ -178,6 +183,7 @@ async function readLayer(
   userId: string,
   layer: WorldLayer,
   countries: readonly string[],
+  timeZone: string | null,
 ): Promise<LayerRead> {
   switch (layer) {
     case "demand":
@@ -187,7 +193,7 @@ async function readLayer(
     case "supply":
       return readSupply();
     case "work":
-      return readWork(supabase, userId, countries);
+      return readWork(supabase, userId, countries, timeZone);
   }
 }
 
@@ -368,7 +374,7 @@ async function readProjects(
   const context = rows.some((p) => p.organization_id) ? await getWorkspaceContext() : null;
   for (const p of rows.slice(0, WORLD_ROW_LIMIT)) {
     const placed = placeWorldRow(p.country, p.city);
-    const period = worldPeriod(p.start_date, p.end_date, p.status === "completed");
+    const period = projectPeriod(p.start_date, p.end_date, p.status);
     if (!placed) {
       out.unplaced.push(period);
       continue;
@@ -403,6 +409,7 @@ async function readWork(
   supabase: SupabaseClient,
   userId: string,
   countries: readonly string[],
+  timeZone: string | null,
 ): Promise<LayerRead> {
   const [history, assigned, projects] = await Promise.all([
     readOwnExperienceRelationships(supabase, userId),
@@ -445,10 +452,12 @@ async function readWork(
     const assignment = { assignedAt: a.assignedAt || null, endedAt: a.endedAt ?? null, ended: a.assignmentStatus === "ended" };
     const project = byId.get(`project:${a.projectId}`);
     if (project) {
-      out.objects.push({ ...project, layer: "work", period: assignmentPeriod(project.period ?? UNDATED_PERIOD, assignment) });
+      out.objects.push({ ...project, layer: "work", period: assignmentPeriod(project.period ?? UNDATED_PERIOD, assignment, timeZone) });
     } else if (!placeWorldRow(a.country, a.city)) {
-      // Includes a project the person may no longer open: its place is not told.
-      out.unplaced.push(assignmentPeriod(UNDATED_PERIOD, assignment));
+      // No known place: the project's own dates and status still decide the
+      // time, exactly as for a placed one. Includes a project the person may no
+      // longer open: nothing of it is told, so it is not claimed as running.
+      out.unplaced.push(assignmentPeriod(projectPeriod(a.startDate, a.endDate, a.status), assignment, timeZone));
     }
   }
   return out;

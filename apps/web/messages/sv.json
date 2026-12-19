@@ -1591,7 +1591,8 @@
         "inView": "I vyn: {places} platser, {objects} objekt",
         "overflow": "Inte ritade: {places} platser till ({objects} objekt) – zooma in för att se dem",
         "unplaced": "Utan känd plats: {count}",
-        "undated": "Datum saknas: {count}",
+        "undated": "Tid okänd: {count}",
+        "unplacedUndated": "Utan känd plats och tid: {count}",
         "withheld": "Små grupper undanhållna: {count} (färre än 5 personer)",
         "truncated": "Fler än {limit} poster i vyn – antalen är en nedre gräns"
       },
@@ -1601,11 +1602,10 @@
         "past": "Tidigare",
         "now": "Nu",
         "planned": "Planerat",
-        "undated": "Datum saknas",
+        "undated": "Tid okänd",
         "month": "Månad",
         "from": "från {date}",
-        "until": "till {date}",
-        "none": "Det här lagret har inga datum."
+        "until": "till {date}"
       },
       "loading": "Uppdaterar…",
       "state": {

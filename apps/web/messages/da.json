@@ -1591,7 +1591,8 @@
         "inView": "I visningen: {places} steder, {objects} objekter",
         "overflow": "Ikke tegnet: {places} steder mere ({objects} objekter) — zoom ind for at se dem",
         "unplaced": "Uden kendt sted: {count}",
-        "undated": "Datoer mangler: {count}",
+        "undated": "Tid ukendt: {count}",
+        "unplacedUndated": "Uden kendt sted og tid: {count}",
         "withheld": "Små grupper tilbageholdt: {count} (færre end 5 personer)",
         "truncated": "Mere end {limit} registreringer i visningen — antallene er en nedre grænse"
       },
@@ -1601,11 +1602,10 @@
         "past": "Tidligere",
         "now": "Nu",
         "planned": "Planlagt",
-        "undated": "Datoer mangler",
+        "undated": "Tid ukendt",
         "month": "Måned",
         "from": "fra {date}",
-        "until": "til {date}",
-        "none": "Dette lag har ingen datoer."
+        "until": "til {date}"
       },
       "loading": "Opdaterer…",
       "state": {
