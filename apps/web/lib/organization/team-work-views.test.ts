@@ -61,7 +61,11 @@ describe("the People screen carries both blocks, no parallel page", () => {
 
   it("a team, a need and a pair from the URL are accepted only when they are this organization's own", () => {
     expect(page).toMatch(/teamScopeOptions\(teamRoster\.people, initialBrigades\.teams\)/);
-    expect(page).toMatch(/resolveTeamWorkScope\(scopePeople, scopeTeams, typeof sp\.team === "string" \? sp\.team : null\)/);
+    expect(page).toMatch(/const workTeamId = typeof sp\.team === "string" \? sp\.team : null;/);
+    expect(page).toMatch(/resolveTeamWorkScope\(scopePeople, scopeTeams, workTeamId\)/);
+    // Worker ids are resolved for the members of teams found among THIS
+    // organization's teams; an id from the URL that is no such team asks nothing.
+    expect(page).toMatch(/const team = scopeTeams\.find\(\(t\) => t\.id === teamId\);\s*return team \? \[team\.members\.map\(\(m\) => m\.profileId\)\] : \[\];/);
     expect(page).toMatch(/pickedTeams\(teamOptions, typeof sp\.a === "string" \? sp\.a : null, typeof sp\.b === "string" \? sp\.b : null\)/);
     // The need's id goes to the comparison screen as text; the screen uses it
     // only when it is one of the needs it read for this organization.
@@ -171,7 +175,14 @@ describe("the reads are bound to the organization and to the one reader", () => 
     const needsRead = code(NEEDS_READ);
     expect(needsRead).toMatch(/\.or\(demandsOfWorkspaceFilter\(scope\.userId, scope\.organizationId\)\)/);
     // Closed needs leave in the query, before the bound; the bound reads one past itself.
-    expect(needsRead).toMatch(/\.not\("status", "in", `\(\$\{CLOSED_NEED_STATUSES\.join\(","\)\}\)`\)/);
+    expect(needsRead).toMatch(/\.not\("status", "in", `\(\$\{NOT_OPEN_NEED_STATUSES\.join\(","\)\}\)`\)/);
+    expect(needsRead).toMatch(/NOT_OPEN_NEED_STATUSES = \[\.\.\.CLOSED_NEED_STATUSES, "draft"\] as const;/);
+    // The kind and the platform-request rule are the query's too, in the ONE
+    // builder the list and the one-id check share.
+    const builder = needsRead.slice(needsRead.indexOf("function openNeedsOf("), needsRead.indexOf("export async function readOrganizationOpenNeeds("));
+    expect(builder).toMatch(/\.or\(DEMAND_KIND_OR_FILTER\)/);
+    expect(builder).toMatch(/\.is\("payload->>privacy_request_type", null\)\s*\.is\("payload->>help_type", null\)/);
+    expect(needsRead.match(/\.from\("customer_requests"\)/g)?.length).toBe(1);
     expect(needsRead).toMatch(/\.limit\(ORGANIZATION_OPEN_NEEDS_LIMIT \+ 1\)/);
     expect(needsRead).toMatch(/mayBeCut: rows\.length > ORGANIZATION_OPEN_NEEDS_LIMIT/);
     expect(needsRead).not.toMatch(/admin|service[_-]?role/i);

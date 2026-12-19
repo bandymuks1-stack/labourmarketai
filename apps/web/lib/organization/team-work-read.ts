@@ -96,21 +96,36 @@ async function callerActingFor(organizationId: string): Promise<DomainCaller | n
  * it; for the rest ONE bounded `workers` read under the caller's RLS
  * (`can_view_worker`). A person without a readable worker row keeps
  * `workerId: null` and reads as unknown, never as "no work".
+ *
+ * The read is spent on the people the screen will SHOW: the first
+ * `TEAM_PERIOD_MAX` roster people of each asked team (`askedTeams`: the
+ * member profile ids of the team, or of the two teams, the manager picked),
+ * or of the whole roster when no team is asked.
  */
 export async function rosterScopePeople(
   roster: CompanyRoster | null,
   known: readonly { readonly profileId: string; readonly workerId: string }[],
+  askedTeams: readonly (readonly string[])[] = [],
 ): Promise<TeamScopePerson[]> {
   if (!roster) return [];
   const workerByProfile = new Map(known.map((k) => [k.profileId, k.workerId]));
-  const missing = roster.people.map((p) => p.profileId).filter((id) => !workerByProfile.has(id));
+  const rosterIds = roster.people.map((p) => p.profileId);
+  const shown =
+    askedTeams.length > 0
+      ? askedTeams.flatMap((members) => {
+          const inTeam = new Set(members);
+          return rosterIds.filter((id) => inTeam.has(id)).slice(0, TEAM_PERIOD_MAX);
+        })
+      : rosterIds.slice(0, TEAM_PERIOD_MAX);
+  const missing = [...new Set(shown)].filter((id) => !workerByProfile.has(id));
   if (missing.length > 0) {
     const supabase = await createClient();
     const { data, error } = await db(supabase)
       .from("workers")
       .select("id, profile_id")
-      .in("profile_id", missing.slice(0, TEAM_PERIOD_MAX))
-      .limit(TEAM_PERIOD_MAX);
+      .in("profile_id", missing)
+      // One worker row per person asked about: at most TEAM_PERIOD_MAX a team.
+      .limit(missing.length);
     if (!error) {
       for (const w of (data ?? []) as { id: string | null; profile_id: string | null }[]) {
         if (w.id && w.profile_id && !workerByProfile.has(w.profile_id)) workerByProfile.set(w.profile_id, w.id);
@@ -252,6 +267,8 @@ export async function loadTeamNeedComparison(input: {
   readonly need: NeedForComparison;
   /** The two teams, in the order the manager picked them. */
   readonly teams: readonly TeamWorkScope[];
+  /** The viewer's own day, as the page resolved it; null = not known. */
+  readonly todayIso: string | null;
 }): Promise<TeamNeedComparison | null> {
   const caller = await callerActingFor(input.organizationId);
   if (!caller) return null;
@@ -268,7 +285,8 @@ export async function loadTeamNeedComparison(input: {
   for (const t of teams) for (const p of shown(t)) people.set(p.profileId, p);
   const list = [...people.values()];
   const workerIds = [...new Set(list.map((p) => p.workerId).filter((id): id is string => id !== null))];
-  const window = needWindow(input.need);
+  // From today for a need that has already begun: what is over holds nobody.
+  const window = needWindow(input.need, toIsoDay(input.todayIso));
   const [readings, verdicts] = await Promise.all([
     mapBounded(list, READ_CONCURRENCY, (p) => readPerson(caller, p.workerId)),
     // THE one reservation rule over the need's own dates (approved leave and

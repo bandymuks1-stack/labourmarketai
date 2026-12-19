@@ -340,6 +340,21 @@ export default async function CompanyPeoplePage({
     (Object.keys(availableViews) as (keyof typeof availableViews)[]).find(
       (key) => key === requestedView && availableViews[key],
     ) ?? "team";
+  // The team of "Team work" and the two teams of the comparison come from
+  // the URL and are accepted only when they are this organization's own (the
+  // need is checked by the view, against the needs it reads for this
+  // organization).
+  const scopeTeams = initialBrigades?.applied && initialBrigades.error === null ? initialBrigades.teams : [];
+  const workTeamId = typeof sp.team === "string" ? sp.team : null;
+  const comparedPair = pickedTeams(teamOptions, typeof sp.a === "string" ? sp.a : null, typeof sp.b === "string" ? sp.b : null);
+  // The members of the asked team(s): worker ids are resolved for the people
+  // these screens will show.
+  const askedTeamIds: readonly string[] =
+    view === "compare" ? comparedPair ?? [] : view === "work" && workTeamId ? [workTeamId] : [];
+  const askedTeamMembers = askedTeamIds.flatMap((teamId) => {
+    const team = scopeTeams.find((t) => t.id === teamId);
+    return team ? [team.members.map((m) => m.profileId)] : [];
+  });
   const showTeam = view === "team";
   const showStructure = view === "structure";
   const showImport = availableViews.import && (view === "import" || view === "more");
@@ -402,16 +417,17 @@ export default async function CompanyPeoplePage({
     showTeam || view === "work" || view === "compare" ? openNeedCheck : false,
     // The roster as people a reading can be made for (worker ids).
     view === "work" || view === "compare"
-      ? rosterScopePeople(teamRoster, activeWorkerRows.map((w) => ({ profileId: w.profileId, workerId: w.workerId })))
+      ? rosterScopePeople(
+          teamRoster,
+          activeWorkerRows.map((w) => ({ profileId: w.profileId, workerId: w.workerId })),
+          askedTeamMembers,
+        )
       : [],
-    view === "work" ? viewerWorkToday() : null,
+    // The viewer's own day: the period's windows, and "from today" for a need
+    // that has already begun.
+    view === "work" || view === "compare" ? viewerWorkToday() : null,
   ]);
   const canCompare = teamOptions.length >= 2 && hasOpenNeed === true;
-  const scopeTeams = initialBrigades?.applied && initialBrigades.error === null ? initialBrigades.teams : [];
-  // The two teams of the comparison come from the URL and are accepted only
-  // when they are this organization's own (the need is checked by the view,
-  // against the needs it reads for this organization).
-  const comparedPair = pickedTeams(teamOptions, typeof sp.a === "string" ? sp.a : null, typeof sp.b === "string" ? sp.b : null);
   // ORG-2: the ONE agency rule (type OR declared workforce role).
   const isStaffingAgency = actsAsAgency(companyRow.companyType, declaredCapabilities);
   const teamState = availability ? derivePeopleTeamState(availability) : null;
@@ -677,7 +693,7 @@ export default async function CompanyPeoplePage({
             locale={locale}
             organizationId={organizationId}
             currentOrg={currentOrg}
-            scope={resolveTeamWorkScope(scopePeople, scopeTeams, typeof sp.team === "string" ? sp.team : null)}
+            scope={resolveTeamWorkScope(scopePeople, scopeTeams, workTeamId)}
             teams={teamOptions}
             period={resolveTeamWorkPeriod({ period: sp.period, from: sp.from, to: sp.to }, workToday?.todayIso ?? "")}
             rosterCapped={teamRoster?.capped === true}
@@ -700,6 +716,7 @@ export default async function CompanyPeoplePage({
             picked={comparedPair ? comparedPair.map((teamId) => resolveTeamWorkScope(scopePeople, scopeTeams, teamId)) : null}
             rosterCapped={teamRoster?.capped === true}
             rosterIncomplete={teamRoster?.incomplete === true}
+            todayIso={workToday?.todayIso ?? null}
           />
         </Suspense>
       ) : null}

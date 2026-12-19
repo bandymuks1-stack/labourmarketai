@@ -331,6 +331,35 @@ describe("availability on the need's dates — the reservation rule's verdict, n
     expect(availabilityOf({ need: undated, verdicts: null })).toEqual([null, null, null, null]);
   });
 
+  it("a need that has begun is asked from today; one that is over, or seen on an unknown day, keeps its days", () => {
+    // Before its first day, and on it: the need's own days.
+    expect(needWindow(NEED, "2026-03-15")).toEqual({ startDate: "2026-04-06", endDate: "2026-04-17" });
+    expect(needWindow(NEED, "2026-04-06")).toEqual({ startDate: "2026-04-06", endDate: "2026-04-17" });
+    // Inside it, and on its last day: from today.
+    expect(needWindow(NEED, "2026-04-13")).toEqual({ startDate: "2026-04-13", endDate: "2026-04-17" });
+    expect(needWindow(NEED, "2026-04-17")).toEqual({ startDate: "2026-04-17", endDate: "2026-04-17" });
+    // Open-ended and begun long ago: from today, still with no last day.
+    expect(needWindow({ startIso: "2026-01-05", endIso: null }, "2026-04-13")).toEqual({
+      startDate: "2026-04-13",
+      endDate: OPEN_ENDED_DAY,
+    });
+    // Its last day has passed: the stated days, never an inverted window.
+    expect(needWindow(NEED, "2026-05-02")).toEqual({ startDate: "2026-04-06", endDate: "2026-04-17" });
+    // Today not known: nothing is narrowed.
+    expect(needWindow(NEED, null)).toEqual(needWindow(NEED));
+    expect(needWindow({ startIso: null, endIso: null }, "2026-04-13")).toBeNull();
+
+    // The rule then reads leave that ended before today as nothing held.
+    const begun = needWindow(NEED, "2026-04-13");
+    const finishedLeave = [{ source: "absence" as const, sourceId: "ab-1", label: null, startDate: "2026-04-06", endDate: "2026-04-08" }];
+    expect(availabilityOfVerdict(reserveCapacity({ window: begun!, held: finishedLeave }))).toEqual({ state: "nothing_recorded" });
+    expect(availabilityOfVerdict(reserveCapacity({ window: needWindow(NEED)!, held: finishedLeave }))).toEqual({
+      state: "away",
+      from: "2026-04-06",
+      to: "2026-04-08",
+    });
+  });
+
   it("a need with a start and no end is open-ended: what is held AFTER its first day is inside it", () => {
     const open = { ...NEED, endIso: null };
     expect(needWindow(open)).toEqual({ startDate: "2026-04-06", endDate: OPEN_ENDED_DAY });

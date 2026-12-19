@@ -3,6 +3,8 @@ import "server-only";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { isValidIsoDate } from "@/lib/journal/work-date";
 import { createClient } from "@/lib/supabase/server";
 import {
   effectiveEndDay,
@@ -97,13 +99,54 @@ export type EmployerAvailabilityResult =
       readonly ownUnavailability?: readonly WorkerUnavailability[];
     };
 
-/** A narrower question for a caller that needs only what is still ahead. */
+/**
+ * A narrower question: only the leave a caller's window and people can meet.
+ * Every part is a FILTER on the same read, never a grant (RLS decides the
+ * rows whatever is asked), and a part that cannot be used safely is dropped,
+ * so the read is then the wider one, never a narrower or a failing one.
+ */
 export interface EmployerAvailabilityScope {
   /** Only unavailability that ends on this day or later ("YYYY-MM-DD"). */
   readonly endingOnOrAfter?: string;
+  /** Only unavailability that starts on this day or earlier ("YYYY-MM-DD"). */
+  readonly startingOnOrBefore?: string;
+  /** Only these workers' unavailability (`workers.id`). Used as a filter
+   *  only when every id is one the column can hold and the list is at most
+   *  `SCOPE_WORKER_LIMIT` long. */
+  readonly workerIds?: readonly string[];
 }
 
-const SCOPE_DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
+/** The same bound the commitments read applies to its own worker filter. */
+const SCOPE_WORKER_LIMIT = 500;
+
+/** The scope as the read may apply it. */
+type AppliedScope = {
+  readonly fromDay: string | null;
+  readonly untilDay: string | null;
+  /** Distinct and sorted, so the same people asked in another order are the
+   *  same question; null = not narrowed by people. */
+  readonly workerIds: readonly string[] | null;
+};
+
+const WHOLE_ROSTER: AppliedScope = { fromDay: null, untilDay: null, workerIds: null };
+
+/** A REAL calendar day only: `2026-02-31` has the shape of a day and the
+ *  database refuses it, which would fail the read for everyone. */
+function scopeDay(value: string | undefined): string | null {
+  return value && isValidIsoDate(value) ? value : null;
+}
+
+function appliedScopeOf(scope: EmployerAvailabilityScope | undefined): AppliedScope {
+  const ids = [...new Set(scope?.workerIds ?? [])].sort();
+  // `worker_id` is a uuid: one id of another shape and the database refuses
+  // the whole read, for everyone. Such a list is not used as a filter.
+  const usable = ids.length > 0 && ids.length <= SCOPE_WORKER_LIMIT && ids.every((id) => isUuid(id));
+  return {
+    fromDay: scopeDay(scope?.endingOnOrAfter),
+    untilDay: scopeDay(scope?.startingOnOrBefore),
+    workerIds: usable ? ids : null,
+  };
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyClient = any;
@@ -135,16 +178,19 @@ export async function getEmployerWorkerAvailability(
    *  decides which workers the caller may see at all. */
   caller?: { readonly supabase: SupabaseClient; readonly userId: string },
   /** OPTIONAL narrower question (the project's team view: leave that is not
-   *  over yet). Absent = every approved row up to the ceiling, which is every
-   *  other call site and is unchanged. A day that is not a calendar day is
-   *  ignored: the read is then the wider one, never a narrower one. */
+   *  over yet; the reservation rule: leave its window and its people can
+   *  meet). Absent = every approved row up to the ceiling, which is every
+   *  other call site and is unchanged. A day that is not a real calendar day
+   *  is ignored: the read is then the wider one, never a narrower one. */
   scope?: EmployerAvailabilityScope,
 ): Promise<EmployerAvailabilityResult> {
-  const fromDay = scope?.endingOnOrAfter && SCOPE_DAY_RX.test(scope.endingOnOrAfter) ? scope.endingOnOrAfter : null;
+  const applied = appliedScopeOf(scope);
   // The cookie session's read is shared within ONE render; an explicit caller
   // (bearer / agent transport, its own client) always reads for itself.
-  if (caller) return readEmployerWorkerAvailability(caller, fromDay);
-  return fromDay ? readSessionEmployerAvailabilityFromOnce(fromDay) : readSessionEmployerAvailabilityOnce();
+  if (caller) return readEmployerWorkerAvailability(caller, applied);
+  return applied.fromDay === null && applied.untilDay === null && applied.workerIds === null
+    ? readSessionEmployerAvailabilityOnce()
+    : readSessionEmployerAvailabilityScopedOnce(applied.fromDay, applied.untilDay, applied.workerIds?.join(",") ?? null);
 }
 
 /**
@@ -157,17 +203,23 @@ export async function getEmployerWorkerAvailability(
  * earlier read. Callers treat the result as read-only.
  */
 const readSessionEmployerAvailabilityOnce = cache(
-  async (): Promise<EmployerAvailabilityResult> => readEmployerWorkerAvailability(undefined, null),
+  async (): Promise<EmployerAvailabilityResult> => readEmployerWorkerAvailability(undefined, WHOLE_ROSTER),
 );
-/** The narrower question is its own read, shared per day within one render;
- *  it never answers, and is never answered by, the whole-roster read above. */
-const readSessionEmployerAvailabilityFromOnce = cache(
-  async (fromDay: string): Promise<EmployerAvailabilityResult> => readEmployerWorkerAvailability(undefined, fromDay),
+/** A narrower question is its own read, shared within one render by the
+ *  WHOLE question (both days and the people, as text): it never answers, and
+ *  is never answered by, the whole-roster read above or another scope. */
+const readSessionEmployerAvailabilityScopedOnce = cache(
+  async (fromDay: string | null, untilDay: string | null, workerIdsKey: string | null): Promise<EmployerAvailabilityResult> =>
+    readEmployerWorkerAvailability(undefined, {
+      fromDay,
+      untilDay,
+      workerIds: workerIdsKey === null ? null : workerIdsKey.split(","),
+    }),
 );
 
 async function readEmployerWorkerAvailability(
   caller: { readonly supabase: SupabaseClient; readonly userId: string } | undefined,
-  fromDay: string | null,
+  scope: AppliedScope,
 ): Promise<EmployerAvailabilityResult> {
   const supabase = caller?.supabase ?? (await createClient());
   let userId = caller?.userId ?? null;
@@ -191,15 +243,19 @@ async function readEmployerWorkerAvailability(
   // it, and reads the same minimised column list either way.
   const SCHEDULING_COLUMNS = "id, worker_id, start_date, end_date, status";
   const readAbsences = (relation: string) => {
-    const approved = (supabase as AnyClient)
+    let approved = (supabase as AnyClient)
       .from(relation)
       .select(SCHEDULING_COLUMNS)
       .in("status", [...UNAVAILABLE_STATUSES]);
+    // Only the asked people's rows: a filter on what RLS already admits, so
+    // the row ceiling is spent on the people the question is about.
+    if (scope.workerIds) approved = approved.in("worker_id", [...scope.workerIds]);
     // `end_date` is never null (worker_absences, 20260718150000), so leave
     // that is not over yet is exactly `end_date >= day`.
-    return (fromDay ? approved.gte("end_date", fromDay) : approved)
-      .order("start_date", { ascending: true })
-      .limit(ABSENCE_READ_LIMIT);
+    if (scope.fromDay) approved = approved.gte("end_date", scope.fromDay);
+    // Leave that begins after the asked window cannot meet it.
+    if (scope.untilDay) approved = approved.lte("start_date", scope.untilDay);
+    return approved.order("start_date", { ascending: true }).limit(ABSENCE_READ_LIMIT);
   };
 
   // ONE STAGE (perf 2026-10-23): the roster, the leave rows and the caller's

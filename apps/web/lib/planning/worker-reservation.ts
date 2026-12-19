@@ -5,9 +5,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   getEmployerWorkerAvailability,
   type EmployerAvailabilityResult,
+  type EmployerAvailabilityScope,
   type WorkerUnavailability,
 } from "@/lib/planning/employer-availability";
-import { getEmployerWorkerCommitments } from "@/lib/planning/employer-committed-work";
+import { getEmployerWorkerCommitments, type EmployerCommittedWorkResult } from "@/lib/planning/employer-committed-work";
+import { effectiveEndDay } from "@/lib/planning/planning-model";
 import {
   reserveCapacity,
   type HeldTime,
@@ -60,16 +62,37 @@ export interface WorkerReservationInput {
  *  reported as an absence of commitments. */
 const COMMITMENT_SOURCES: readonly ReservationSource[] = ["project", "booking", "trip", "plan"];
 
-const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
+/**
+ * The leave read for a window and a set of people. Leave that ended before
+ * the window's first day, begins after its last day, or belongs to somebody
+ * who was not asked about cannot collide, so the read asks only for the rest:
+ * the same rows the rule would keep, and a row ceiling spent on them alone
+ * (a long history, a large organization or a platform-wide reader no longer
+ * fills it with rows the rule would drop). The read itself validates each
+ * part and drops what it cannot use (an impossible day, too many people):
+ * the question then stays the wider one.
+ */
+function availabilityScopeOf(window: ReservationWindow, workerIds: readonly string[]): EmployerAvailabilityScope {
+  const lastDay = effectiveEndDay(window);
+  return {
+    ...(window.startDate ? { endingOnOrAfter: window.startDate } : {}),
+    ...(lastDay ? { startingOnOrBefore: lastDay } : {}),
+    workerIds,
+  };
+}
 
 /**
- * The leave read for a window. Leave that ended before the window's first
- * day cannot collide with it, so the read asks only for leave that is not
- * over by then: the same rows the rule would keep, and a read that reaches
- * its row ceiling far later (the ceiling keeps the OLDEST rows first).
+ * SEP-7 for the BOUNDED commitment reads: the kinds whose read reached its
+ * row ceiling (or did not cover everybody asked about) say nothing about a
+ * person they hold no row for. Those sources are incomplete for everyone: a
+ * found collision still stands, nobody is called clear.
  */
-function availabilityScopeOf(window: ReservationWindow): { readonly endingOnOrAfter: string } | undefined {
-  return window.startDate && CALENDAR_DAY.test(window.startDate) ? { endingOnOrAfter: window.startDate } : undefined;
+function commitmentSourcesIncomplete(
+  committed: Extract<EmployerCommittedWorkResult, { status: "ok" }>,
+): readonly ReservationSource[] {
+  if (committed.mayBeCut !== true) return [];
+  const cut: readonly ReservationSource[] = committed.cutSources ?? [];
+  return cut.length > 0 ? COMMITMENT_SOURCES.filter((s) => cut.includes(s)) : COMMITMENT_SOURCES;
 }
 
 /**
@@ -110,13 +133,14 @@ export async function checkWorkersReservation(
 ): Promise<Map<string, ReservationVerdict>> {
   const [committed, availability] = await Promise.all([
     getEmployerWorkerCommitments(input.workerIds, input.caller),
-    getEmployerWorkerAvailability(input.caller, availabilityScopeOf(input.window)),
+    getEmployerWorkerAvailability(input.caller, availabilityScopeOf(input.window, input.workerIds)),
   ]);
 
   const heldOf = new Map<string, HeldTime[]>(input.workerIds.map((id) => [id, []]));
   const unreadableSources: ReservationSource[] = [];
 
   if (committed.status === "ok") {
+    unreadableSources.push(...commitmentSourcesIncomplete(committed));
     for (const c of committed.commitments) {
       heldOf.get(c.workerId)?.push({
         source: c.kind,
@@ -192,10 +216,13 @@ export async function findWorkersFreeInWindow(input: {
   if (input.workerIds.length === 0) return [];
   const [committed, availability] = await Promise.all([
     getEmployerWorkerCommitments(input.workerIds),
-    getEmployerWorkerAvailability(undefined, availabilityScopeOf(input.window)),
+    getEmployerWorkerAvailability(undefined, availabilityScopeOf(input.window, input.workerIds)),
   ]);
   if (committed.status !== "ok" || availability.status !== "ok") return [];
-  const unreadableSources: readonly ReservationSource[] = absenceSourceIncomplete(availability) ? ["absence"] : [];
+  const unreadableSources: readonly ReservationSource[] = [
+    ...commitmentSourcesIncomplete(committed),
+    ...(absenceSourceIncomplete(availability) ? (["absence"] as const) : []),
+  ];
 
   const free: string[] = [];
   for (const workerId of input.workerIds) {

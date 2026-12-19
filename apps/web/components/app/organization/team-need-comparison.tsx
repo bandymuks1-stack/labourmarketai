@@ -54,6 +54,7 @@ export async function TeamNeedComparisonView({
   picked,
   rosterCapped,
   rosterIncomplete,
+  todayIso,
 }: {
   readonly locale: string;
   /** The organization this page rendered for (the server-resolved workspace). */
@@ -70,6 +71,8 @@ export async function TeamNeedComparisonView({
   readonly rosterCapped: boolean;
   /** The people who joined by invitation could not be read. */
   readonly rosterIncomplete: boolean;
+  /** The viewer's own day: a need that has begun is asked from today. */
+  readonly todayIso: string | null;
 }) {
   const [t, tNeed, tStructure, stated] = await Promise.all([
     getTranslations("teamRecordedWork.compare"),
@@ -141,7 +144,8 @@ export async function TeamNeedComparisonView({
       ) : (
         <Suspense fallback={<TeamWorkPending testId="team-compare-pending" />}>
           <ComparisonLoader locale={locale} organizationId={organizationId} currentOrg={currentOrg} need={need}
-            picked={picked} rosterCapped={rosterCapped} needTitle={needTitle(need)} needDates={needDates(need)} />
+            picked={picked} rosterCapped={rosterCapped} todayIso={todayIso} needTitle={needTitle(need)}
+            needDates={needDates(need)} />
         </Suspense>
       )}
     </section>
@@ -156,6 +160,7 @@ async function ComparisonLoader({
   need,
   picked,
   rosterCapped,
+  todayIso,
   needTitle,
   needDates,
 }: {
@@ -165,6 +170,7 @@ async function ComparisonLoader({
   readonly need: NeedForComparison;
   readonly picked: readonly TeamWorkScope[];
   readonly rosterCapped: boolean;
+  readonly todayIso: string | null;
   readonly needTitle: string;
   readonly needDates: string;
 }) {
@@ -173,7 +179,7 @@ async function ComparisonLoader({
     getTranslations("evidenceTier"),
     getTranslations("skillNames"),
     getTranslations("teamRecordedWork.period"),
-    loadTeamNeedComparison({ organizationId, need, teams: picked }),
+    loadTeamNeedComparison({ organizationId, need, teams: picked, todayIso }),
   ]);
   if (comparison === null) return <Notice tone="warning" testId="team-compare-unread">{t("unread")}</Notice>;
   const day = (iso: string): string => formatUtcDate(iso, locale, { day: "numeric", month: "short", year: "numeric" }) ?? iso;

@@ -59,10 +59,21 @@ export const OPEN_ENDED_DAY = "9999-12-31";
  * with a first day and NO last day is open-ended: everything held on or
  * after its first day is inside it (a window of that one day would call a
  * person free who is away from the second day on). null = no dates stated.
+ *
+ * A need that has BEGUN and is not over is asked from today (the viewer's
+ * day, "YYYY-MM-DD"): leave and work that already ended hold nobody now, and
+ * would otherwise read as "away" for as long as the need stays open. A need
+ * whose stated last day has passed keeps its own days (the screen states
+ * them), and without a known today nothing is narrowed.
  */
-export function needWindow(need: Pick<NeedForComparison, "startIso" | "endIso">): ReservationWindow | null {
+export function needWindow(
+  need: Pick<NeedForComparison, "startIso" | "endIso">,
+  todayIso: string | null = null,
+): ReservationWindow | null {
   if (need.startIso === null) return null;
-  return { startDate: need.startIso, endDate: need.endIso ?? OPEN_ENDED_DAY };
+  const endDate = need.endIso ?? OPEN_ENDED_DAY;
+  const begun = todayIso !== null && todayIso > need.startIso && todayIso <= endDate;
+  return { startDate: begun ? todayIso : need.startIso, endDate };
 }
 
 /** The need as this screen may use it, or null when it states no requirement. */
@@ -189,7 +200,8 @@ export function availabilityOfVerdict(verdict: ReservationVerdict | null | undef
 export function buildTeamNeedComparison(input: {
   readonly need: NeedForComparison;
   readonly teams: readonly ComparisonTeamInput[];
-  /** The reservation rule's verdict per worker id over `needWindow(need)`;
+  /** The reservation rule's verdict per worker id over the need's window
+   *  (`needWindow`: from today for a need that has already begun);
    *  null = the check was not made or failed (everyone is then unknown). */
   readonly verdicts: ReadonlyMap<string, ReservationVerdict> | null;
 }): TeamNeedComparison {

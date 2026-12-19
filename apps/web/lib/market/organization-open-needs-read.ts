@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { demandsOfWorkspaceFilter } from "@/lib/demand/demand-org-scope";
+import { DEMAND_KIND_OR_FILTER } from "@/lib/demand/market-direction";
 import { buildNeedFromRequestRow } from "@/lib/market/need-from-request";
 
 /**
@@ -15,23 +16,31 @@ import { buildNeedFromRequestRow } from "@/lib/market/need-from-request";
  * through `buildNeedFromRequestRow` with the curated ESCO bridge, so a need
  * means the same requirement set everywhere.
  *
- * CLOSED NEEDS ARE LEFT OUT BY THE QUERY, not after it: the row bound then
- * counts open needs only, so twenty closed rows can no longer hide an open
- * one. What the bound still cuts is said (`mayBeCut`), never taken for "no
- * more needs". A failed read is `unavailable`, never an empty list.
+ * WHAT IS NOT AN OPEN NEED IS LEFT OUT BY THE QUERY, not after it: a closed
+ * need, a draft nobody submitted, a row of another market direction (the
+ * closed allow-list `DEMAND_KIND_OR_FILTER`), a request to the platform
+ * (privacy, help desk: the rule of `isOperatorRequestPayload`). The row bound
+ * then counts open needs only, so twenty other rows can no longer hide one,
+ * and the one-id existence check (`organizationHasOpenNeed`) asks about the
+ * SAME rows the list reads. What the bound still cuts is said (`mayBeCut`),
+ * never taken for "no more needs". A failed read is `unavailable`, never an
+ * empty list.
  *
- * Which of the rows a screen may use (a demand kind, a labour need, a need
- * that states its requirements) is the screen's own rule over these rows.
+ * Whether a row STATES its requirements is read from its payload through the
+ * one assembly, so it is the screen's own rule over these rows.
  */
 
 /** Open needs read, newest first. */
 export const ORGANIZATION_OPEN_NEEDS_LIMIT = 20;
 
-/** Statuses that end a need. `status` is NOT NULL (0028), so the query's
- *  NOT IN keeps every other row. */
+/** Statuses that end a need. */
 export const CLOSED_NEED_STATUSES = ["closed", "expired", "cancelled", "fulfilled"] as const;
+/** Statuses of a row that is not an open need: an ended one, or a draft that
+ *  was never submitted. `status` is NOT NULL (0028), so the query's NOT IN
+ *  keeps every other row. */
+export const NOT_OPEN_NEED_STATUSES = [...CLOSED_NEED_STATUSES, "draft"] as const;
 
-const CLOSED = new Set<string>(CLOSED_NEED_STATUSES);
+const NOT_OPEN = new Set<string>(NOT_OPEN_NEED_STATUSES);
 const NEED_COLUMNS =
   "id, title, status, need_summary, role_or_work_type, notes, country, location, language_requirement, payload, kind, created_at";
 
@@ -69,7 +78,13 @@ function openNeedsOf(supabase: SupabaseClient, scope: OrganizationNeedsScope, co
     .from("customer_requests")
     .select(columns)
     .or(demandsOfWorkspaceFilter(scope.userId, scope.organizationId))
-    .not("status", "in", `(${CLOSED_NEED_STATUSES.join(",")})`);
+    .not("status", "in", `(${NOT_OPEN_NEED_STATUSES.join(",")})`)
+    // Two `or` groups: PostgREST ANDs repeated `or` params, so this reads
+    // "(the workspace's) AND (a demand kind)".
+    .or(DEMAND_KIND_OR_FILTER)
+    // A request TO THE PLATFORM is not a need.
+    .is("payload->>privacy_request_type", null)
+    .is("payload->>help_type", null);
 }
 
 export async function readOrganizationOpenNeeds(
@@ -96,9 +111,9 @@ export async function readOrganizationOpenNeeds(
 
   const needs: OrganizationOpenNeed[] = [];
   for (const r of rows.slice(0, ORGANIZATION_OPEN_NEEDS_LIMIT)) {
-    // The query already left closed rows out; a status in another letter
-    // case is still a closed need.
-    if (CLOSED.has(String(r.status ?? "").trim().toLowerCase())) continue;
+    // The query already left these rows out; a status in another letter
+    // case is still not an open need.
+    if (NOT_OPEN.has(String(r.status ?? "").trim().toLowerCase())) continue;
     needs.push({
       id: r.id as string,
       title: ((r.title as string | null) ?? "").trim(),
@@ -125,7 +140,8 @@ export async function readOrganizationOpenNeeds(
 /**
  * Does the organization have ANY open need? One id, no payload, no catalogue
  * read: the cheap question a screen asks before it offers a way into the
- * needs. `null` = the read failed (nothing is known, nothing is offered).
+ * needs, over the same rows the list reads (same statuses, same kinds).
+ * `null` = the read failed (nothing is known, nothing is offered).
  */
 export async function organizationHasOpenNeed(
   supabase: SupabaseClient,
