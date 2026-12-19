@@ -6625,6 +6625,7 @@
         "kindTeam": "hold",
         "individual": "Tildelt enkeltvis"
       },
+      "mapLink": "Kort",
       "organizationLink": "Organisationens historik og projekter"
     },
     "workerView": {
@@ -14861,6 +14862,10 @@
       "newJobsNoProfile": "For at vise nye job skal jeg først bruge din profil.",
       "newJobsUnavailable": "Nye job kunne ikke kontrolleres lige nu. Prøv igen senere.",
       "openConversationOpening": "Åbner samtalen med {name}.",
+      "mapOpening": "Jeg åbner kortet: {what}.",
+      "mapOpeningPlain": "Jeg åbner kortet.",
+      "mapUnreadPlace": "Jeg forstod ikke stedet “{words}”.",
+      "mapUnreadTime": "Jeg kan ikke indstille tiden “{words}” på kortet.",
       "openConversationNone": "Jeg fandt ikke den person blandt dine samtaler eller dit team. Dine beskeder ligger under beskeder.",
       "openConversationWhich": "Hvilken person mener du?",
       "openConversationNoPermission": "Jeg kan ikke åbne en samtale med {name} — du har ikke tilladelse til det.",

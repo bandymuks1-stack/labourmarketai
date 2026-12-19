@@ -243,6 +243,28 @@ describe("the doors — window 6 G-C1: an institution has its own door", () => {
   });
 });
 
+describe("a sentence the map answers keeps the family of the route it had (FN-12.1)", () => {
+  it("does not hand an organization's projects to the worker's card", () => {
+    // The map shows the projects by place; whose they are does not change.
+    for (const sentence of ["Parodyk mano projektus Vilniuje", "parodyk projektus žemėlapyje"]) {
+      expect(readPublicEntry(sentence)).toMatchObject({ kind: "recognised", intent: "market-map", family: "hire" });
+    }
+    expect(readPublicEntry("Parodyk mano projektus")).toMatchObject({ intent: "projects", family: "hire" });
+    expect(readPublicEntry("parodyk mano darbuotojus žemėlapyje")).toMatchObject({
+      intent: "market-map",
+      family: "hire",
+    });
+  });
+
+  it("keeps the map's own family when nothing else claimed the sentence", () => {
+    expect(readPublicEntry("Parodyk rinkos žemėlapį")).toMatchObject({
+      intent: "market-map",
+      family: familyOfIntent("market-map"),
+    });
+    expect(readPublicEntry("parodyk žemėlapyje, kur dirbu")).toMatchObject({ intent: "market-map", family: "work" });
+  });
+});
+
 describe("/professions names professionals and services — window 6 G-D1", () => {
   it("lists finance, legal, engineering, IT, sales, education and design rows", async () => {
     const { SEO_PROFESSIONS } = await import("@/lib/seo/profession-problem-content");

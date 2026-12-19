@@ -7086,6 +7086,7 @@
         "kindTeam": "ploeg",
         "individual": "Eén voor één toegewezen"
       },
+      "mapLink": "Kaart",
       "organizationLink": "Geschiedenis en projecten van de organisatie"
     },
     "workerView": {
@@ -15322,6 +15323,10 @@
       "newJobsNoProfile": "Om nieuwe banen te tonen heb ik eerst uw profiel nodig.",
       "newJobsUnavailable": "Nieuwe banen konden nu niet worden gecontroleerd. Probeer het later opnieuw.",
       "openConversationOpening": "Ik open het gesprek met {name}.",
+      "mapOpening": "Ik open de kaart: {what}.",
+      "mapOpeningPlain": "Ik open de kaart.",
+      "mapUnreadPlace": "De plaats “{words}” heb ik niet begrepen.",
+      "mapUnreadTime": "De tijd “{words}” kan ik op de kaart niet instellen.",
       "openConversationNone": "Die persoon heb ik niet gevonden onder uw gesprekspartners of in uw team. Uw berichten staan bij berichten.",
       "openConversationWhich": "Welke persoon bedoelt u?",
       "openConversationNoPermission": "Ik kan geen gesprek met {name} openen — daarvoor heeft u geen toestemming.",

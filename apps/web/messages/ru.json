@@ -7086,6 +7086,7 @@
         "kindTeam": "команда",
         "individual": "Назначены по одному"
       },
+      "mapLink": "Карта",
       "organizationLink": "История и проекты организации"
     },
     "workerView": {
@@ -15322,6 +15323,10 @@
       "newJobsNoProfile": "Чтобы показать новые вакансии, сначала нужен ваш профиль.",
       "newJobsUnavailable": "Сейчас не удалось проверить новые вакансии. Попробуйте позже.",
       "openConversationOpening": "Открываю разговор с {name}.",
+      "mapOpening": "Открываю карту: {what}.",
+      "mapOpeningPlain": "Открываю карту.",
+      "mapUnreadPlace": "Место «{words}» распознать не удалось.",
+      "mapUnreadTime": "Время «{words}» на карте задать нельзя.",
       "openConversationNone": "Такого человека среди ваших собеседников и команды я не нашёл. Сообщения — в разделе сообщений.",
       "openConversationWhich": "Какого человека вы имеете в виду?",
       "openConversationNoPermission": "Не могу открыть разговор с {name} — у вас нет на это разрешения.",
