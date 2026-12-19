@@ -13019,7 +13019,24 @@
     "photoAlt": "Foto af udført arbejde",
     "historyTitle": "Importeret historik",
     "historyUnavailable": "Importeret historik kunne ikke læses",
-    "currentWork": "Arbejder nu"
+    "currentWork": "Arbejder nu",
+    "card": {
+      "showRecord": "Vis arbejdsoversigt",
+      "showIdentity": "Vis kort",
+      "title": "Arbejdsoversigt",
+      "recorded": "{hours} t registreret",
+      "confirmed": "{hours} t bekræftet af andre",
+      "noConfirmed": "Endnu ingen timer bekræftet af andre",
+      "byYear": "Efter år",
+      "byKind": "Efter type arbejde",
+      "undated": "Dato ikke angivet",
+      "unnamedKind": "Type arbejde ikke angivet",
+      "topSkills": "Bedst dokumenterede færdigheder",
+      "latestConfirmed": "Senest bekræftede arbejde",
+      "lastWorked": "senest {date}",
+      "openRecords": "Registreringer",
+      "unknown": "Arbejdsoversigten kunne ikke læses helt lige nu."
+    }
   },
   "companyGallery": {
     "title": "Galleri",

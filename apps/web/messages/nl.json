@@ -13480,7 +13480,24 @@
     "photoAlt": "Foto van uitgevoerd werk",
     "historyTitle": "Geïmporteerde geschiedenis",
     "historyUnavailable": "Geïmporteerde geschiedenis kon niet worden gelezen",
-    "currentWork": "Werkt nu"
+    "currentWork": "Werkt nu",
+    "card": {
+      "showRecord": "Werkoverzicht tonen",
+      "showIdentity": "Kaart tonen",
+      "title": "Werkoverzicht",
+      "recorded": "{hours} u geregistreerd",
+      "confirmed": "{hours} u bevestigd door anderen",
+      "noConfirmed": "Nog geen uren bevestigd door anderen",
+      "byYear": "Per jaar",
+      "byKind": "Per soort werk",
+      "undated": "Datum niet vermeld",
+      "unnamedKind": "Soort werk niet vermeld",
+      "topSkills": "Best onderbouwde vaardigheden",
+      "latestConfirmed": "Laatst bevestigde werk",
+      "lastWorked": "laatst op {date}",
+      "openRecords": "Registraties",
+      "unknown": "Het werkoverzicht kon nu niet volledig worden gelezen."
+    }
   },
   "companyGallery": {
     "title": "Galerij",

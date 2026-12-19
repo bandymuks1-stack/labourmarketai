@@ -13480,7 +13480,24 @@
     "photoAlt": "Photo of completed work",
     "historyTitle": "Imported history",
     "historyUnavailable": "Imported history could not be read",
-    "currentWork": "Working now"
+    "currentWork": "Working now",
+    "card": {
+      "showRecord": "Show work record",
+      "showIdentity": "Show card",
+      "title": "Work record",
+      "recorded": "{hours} h recorded",
+      "confirmed": "{hours} h confirmed by others",
+      "noConfirmed": "No hours confirmed by others yet",
+      "byYear": "By year",
+      "byKind": "By kind of work",
+      "undated": "Date not stated",
+      "unnamedKind": "Kind of work not named",
+      "topSkills": "Best-evidenced skills",
+      "latestConfirmed": "Latest confirmed work",
+      "lastWorked": "last on {date}",
+      "openRecords": "Records",
+      "unknown": "The work record could not be read in full right now."
+    }
   },
   "companyGallery": {
     "title": "Gallery",
