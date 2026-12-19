@@ -87,6 +87,10 @@ describe.each([...activeLocales])("the team by stage in %s", (locale) => {
     expect(html).toContain(m.unread);
     expect(html).toContain(m.unplaced);
     expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*data-testid="stadium-player-open-w1"/);
+    // The person is the ONE shared identity card, with the profession as recorded.
+    expect(html).toMatch(/<article[^>]*data-identity="assignment"/);
+    expect(html).toMatch(/data-testid="identity-card-professions"[^>]*>.*?Mūrininkas/);
+    expect(html).toMatch(/data-testid="stadium-player-teams"[^>]*>.*?Brigada/);
   });
   it("the panel links no page the viewer may not open and never prints an unread figure as zero", () => {
     const html = wrap(
