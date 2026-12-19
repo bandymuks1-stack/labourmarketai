@@ -13441,7 +13441,24 @@
     "photoAlt": "Foto på utfört arbete",
     "historyTitle": "Importerad historik",
     "historyUnavailable": "Importerad historik kunde inte läsas",
-    "currentWork": "Arbetar nu"
+    "currentWork": "Arbetar nu",
+    "card": {
+      "showRecord": "Visa arbetsöversikt",
+      "showIdentity": "Visa kort",
+      "title": "Arbetsöversikt",
+      "recorded": "{hours} h registrerade",
+      "confirmed": "{hours} h bekräftade av andra",
+      "noConfirmed": "Inga timmar bekräftade av andra ännu",
+      "byYear": "Per år",
+      "byKind": "Per typ av arbete",
+      "undated": "Datum anges inte",
+      "unnamedKind": "Typ av arbete anges inte",
+      "topSkills": "Bäst styrkta färdigheter",
+      "latestConfirmed": "Senast bekräftade arbete",
+      "lastWorked": "senast {date}",
+      "openRecords": "Registreringar",
+      "unknown": "Arbetsöversikten kunde inte läsas helt just nu."
+    }
   },
   "companyGallery": {
     "title": "Galleri",
