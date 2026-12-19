@@ -24,6 +24,9 @@ import {
   type OwnLocationOverlay,
 } from "./own-location-layer";
 
+/** How far (px) the asked place may sit from the centre and still be the view. */
+const FOCUS_HELD_WITHIN_PX = 12;
+
 /**
  * THE CANONICAL MARKET MAP.
  *
@@ -60,6 +63,8 @@ export function MarketMap({
   onViewportChange,
   autoFly = true,
   own,
+  focus = null,
+  onFocusLeft,
 }: {
   view: MarketMapView;
   mode?: MarketMapMode;
@@ -112,6 +117,19 @@ export function MarketMap({
    * caller decides whether a tap may stage a preview (F12 safe editing).
    */
   own?: OwnLocationOverlay;
+  /**
+   * A place ASKED FOR BY NAME (the address, the conversation): the map looks
+   * there once when it is given or changes. It wins over the first framing of
+   * the saved own location, which is only where the person usually is; a
+   * location the person sets afterwards is framed as before.
+   */
+  focus?: { readonly lat: number; readonly lng: number; readonly zoom: number } | null;
+  /**
+   * The map no longer looks at `focus`: the person panned or zoomed away, or
+   * a location they set was framed. Called once per focus, so the caller can
+   * stop saying (in the address, in a link back) that the map is on it.
+   */
+  onFocusLeft?: () => void;
 }) {
   // Origin labels live in the small `map` namespace — the one root every
   // surface that mounts this component (marketing landing, dashboard,
@@ -128,6 +146,16 @@ export function MarketMap({
   const previewGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const onPickRef = useRef(own?.onPick);
   onPickRef.current = own?.onPick;
+  const focusLat = focus?.lat ?? null;
+  const focusLng = focus?.lng ?? null;
+  const focusZoom = focus?.zoom ?? null;
+  const focusAskedRef = useRef(false);
+  focusAskedRef.current = focusLat !== null && focusLng !== null && focusZoom !== null;
+  // The focus the map was last pointed at, until the view leaves it.
+  const focusHeldRef = useRef<{ lat: number; lng: number; zoom: number } | null>(null);
+  const focusLeftRef = useRef(onFocusLeft);
+  focusLeftRef.current = onFocusLeft;
+  const ownFramedRef = useRef(false);
 
   // ── mount the map once (via the ONE Leaflet engine, W3 row 28) ────────────
   useEffect(() => {
@@ -178,6 +206,18 @@ export function MarketMap({
         });
       };
       map.on("moveend", emitViewport);
+      // The view settled somewhere else than the place asked for by name.
+      map.on("moveend", () => {
+        const held = focusHeldRef.current;
+        if (!held) return;
+        const size = map.getSize();
+        if (size.x === 0 || size.y === 0) return;
+        const at = map.latLngToContainerPoint([held.lat, held.lng]);
+        const offCentre = Math.hypot(at.x - size.x / 2, at.y - size.y / 2) > FOCUS_HELD_WITHIN_PX;
+        if (!offCentre && map.getZoom() === held.zoom) return;
+        focusHeldRef.current = null;
+        focusLeftRef.current?.();
+      });
       emitViewport();
       setReady(true);
     })();
@@ -236,8 +276,11 @@ export function MarketMap({
       suppress: ownSuppress,
     });
     // Frame the saved location only when it (or its radius) changes — never
-    // on a data refresh, which would fight the person's own panning.
-    if (drawn) map.setView(drawn.point, drawn.zoom);
+    // on a data refresh, which would fight the person's own panning. The one
+    // restored when the map opens yields to a place asked for by name (`focus`).
+    const opening = !ownFramedRef.current;
+    ownFramedRef.current = true;
+    if (drawn && !(opening && focusAskedRef.current)) map.setView(drawn.point, drawn.zoom);
     // The identity object is rebuilt on every server render; depend on its
     // primitives so a refresh does not re-frame the map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -249,6 +292,17 @@ export function MarketMap({
     if (!ready || !L || !group) return;
     drawPreviewPoint(L, group, ownPreview, ownRadius);
   }, [ready, ownPreview, ownRadius]);
+
+  // ── look at the place asked for by name ───────────────────────────────────
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || focusLat === null || focusLng === null || focusZoom === null) {
+      focusHeldRef.current = null;
+      return;
+    }
+    focusHeldRef.current = { lat: focusLat, lng: focusLng, zoom: focusZoom };
+    map.setView([focusLat, focusLng], focusZoom);
+  }, [ready, focusLat, focusLng, focusZoom]);
 
   // ── draw anchors whenever the data, layer or selection changes ────────────
   useEffect(() => {
@@ -358,6 +412,9 @@ export function MarketMap({
     if (!ready || !map || !L || !autoFly) return;
 
     if (!selectedCode) {
+      // A place asked for by name stays the view until the person leaves it;
+      // framing the drawn anchors would take the map off it again.
+      if (focusHeldRef.current) return;
       // The landing is a FROZEN composition (owner-gated design contract); its
       // framing is deliberate and staged, so it keeps the constant view.
       const fit = mode === "landing" ? null : anchorFit(view, layer, revealCount);

@@ -22,6 +22,7 @@ import {
 } from "./map-location-controls";
 import type { MapIdentity } from "./own-location-layer";
 import { createUtcFormatter } from "@/lib/time/display";
+import { personCalendarDay } from "@/lib/time/person-calendar-day";
 import { loadWorldViewAction } from "@/lib/market-map/world-actions";
 import {
   DEFAULT_WORLD_BOUNDS,
@@ -44,6 +45,16 @@ import {
   type WorldPeriod,
   type WorldTime,
 } from "@/lib/market-map/world-time";
+import {
+  WORLD_CITY_PARAM,
+  WORLD_COUNTRY_PARAM,
+  WORLD_LAYER_PARAM,
+  WORLD_STATIC_LAYERS,
+  readWorldAddress,
+  withWorldBack,
+  worldFocus,
+  type WorldPlace,
+} from "@/lib/market-map/world-address";
 
 /**
  * WORLD DISCOVERY — the P8 subset on the existing market-map container.
@@ -95,7 +106,7 @@ export interface StaticLayer {
   readonly caption?: string;
 }
 type LayerKey = WorldLayer | StaticLayerKey;
-const STATIC_LAYER_ORDER: readonly StaticLayerKey[] = ["jobs", "territory"];
+const STATIC_LAYER_ORDER: readonly StaticLayerKey[] = WORLD_STATIC_LAYERS;
 const STATIC_TO_MAP_LAYER: Record<StaticLayerKey, MarketMapLayer> = {
   jobs: "jobs",
   territory: "territory",
@@ -141,6 +152,9 @@ export function WorldDiscovery({
   const locale = useLocale();
   const [layerKey, setLayerKey] = useState<LayerKey>(initialLayer);
   const [time, setTime] = useState<WorldTime>("any");
+  // A place asked for by name in the address; the map looks there once.
+  const [place, setPlace] = useState<WorldPlace | null>(null);
+  const focus = useMemo(() => (place ? worldFocus(place) : null), [place]);
   const own = useOwnLocation();
   const isStatic = (STATIC_LAYER_ORDER as readonly string[]).includes(layerKey);
   const staticLayer = isStatic ? staticLayers?.[layerKey as StaticLayerKey] : undefined;
@@ -224,17 +238,18 @@ export function WorldDiscovery({
     [layer, askedTime, isStatic, refresh],
   );
 
-  // THE CHOSEN LAYER AND TIME LIVE IN THE ADDRESS, so coming back from an opened
-  // project (or reloading) returns to the same view instead of the first one.
+  // THE CHOSEN LAYER, TIME AND PLACE LIVE IN THE ADDRESS, so coming back from
+  // an opened project (or reloading) returns to the same view instead of the
+  // first one, and a link made elsewhere opens the view it names.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const asked = params.get("layer");
+    // The person's own day: a month the time layer does not offer is no time.
+    const asked = readWorldAddress(new URLSearchParams(window.location.search), personCalendarDay());
     const offered = [...WORLD_LAYERS, ...STATIC_LAYER_ORDER.filter((k) => staticLayers?.[k])];
-    const next = offered.find((l) => l === asked);
+    const next = offered.find((l) => l === asked.layer);
     if (next) setLayerKey(next);
-    const askedWhen = parseWorldTime(params.get(WORLD_TIME_PARAM));
-    if (askedWhen) setTime(askedWhen);
-    // Read once, when the map opens; after that the controls own both.
+    if (asked.time) setTime(asked.time);
+    if (asked.place) setPlace(asked.place);
+    // Read once, when the map opens; after that the controls own them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -253,10 +268,19 @@ export function WorldDiscovery({
     setPending(false);
   }, [layer, askedTime, initialLayer, isStatic, refresh]);
 
+  // THE PLACE IS IN THE ADDRESS ONLY WHILE THE MAP IS ON IT. Once the person
+  // pans, zooms or frames their own location, the address (and the way back a
+  // project link carries) stops naming a place the map no longer shows.
+  const leavePlace = useCallback(() => {
+    setPlace(null);
+    keepInAddress(WORLD_COUNTRY_PARAM, null);
+    keepInAddress(WORLD_CITY_PARAM, null);
+  }, []);
+
   const chooseLayer = (next: LayerKey) => {
     if (next === layerKey) return;
     setLayerKey(next);
-    keepInAddress("layer", next);
+    keepInAddress(WORLD_LAYER_PARAM, next);
     setSelectedKey(null);
   };
 
@@ -439,6 +463,8 @@ export function WorldDiscovery({
         mode={mapMode}
         layer={mapLayer}
         autoFly={staticLayer ? true : false}
+        focus={focus}
+        onFocusLeft={leavePlace}
         onViewportChange={onViewportChange}
         onSelectAnchor={onSelectAnchor}
         own={
@@ -574,7 +600,13 @@ export function WorldDiscovery({
                           <li key={m.id}>
                             {projectId ? (
                               <Link
-                                href={workspaceHref(`/dashboard/projects/${projectId}`, m.workspaceId) as "/dashboard"}
+                                href={
+                                  workspaceHref(
+                                    // The project keeps the view it was opened from, for its way back.
+                                    withWorldBack(`/dashboard/projects/${projectId}`, { layer: layerKey, time, place }),
+                                    m.workspaceId,
+                                  ) as "/dashboard"
+                                }
                                 data-testid="world-project-link"
                                 className="inline-flex min-h-11 items-center font-medium text-brand-blue underline-offset-4 hover:underline"
                               >

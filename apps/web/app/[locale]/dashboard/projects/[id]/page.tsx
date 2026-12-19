@@ -57,6 +57,7 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam, rowWorkspaceOf, workspaceParamOf } from "@/lib/navigation/workspace-href";
+import { WORLD_BACK_PARAM, carryWorldBack, worldBack } from "@/lib/market-map/world-address";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]");
@@ -123,10 +124,10 @@ export default async function ProjectStadiumPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ area?: string }>;
+  searchParams: Promise<{ area?: string; [WORLD_BACK_PARAM]?: string | string[] }>;
 }) {
   const { locale, id } = await params;
-  const { area: rawArea } = await searchParams;
+  const { area: rawArea, [WORLD_BACK_PARAM]: cameFromMap } = await searchParams;
   setRequestLocale(locale);
   // A `?org=` link naming another workspace: the switch (or "unavailable")
   // INSTEAD of the page, decided in this request before any read
@@ -138,6 +139,14 @@ export default async function ProjectStadiumPage({
   const t = await getTranslations("projectOps.stadium");
   const tOps = await getTranslations("projectOps");
   const tProf = await getTranslations("professions");
+  // THE WAY BACK TO THE MAP (FN-12.1), only for a person who came from it:
+  // the layer, time and place the map's own link carried. What arrives is
+  // re-read through the map's address reader, never trusted; nothing valid
+  // carried, no link. The page's own links carry it on (`areaHref`).
+  const cameFrom = worldBack(cameFromMap);
+  const mapLink = cameFrom
+    ? { href: keepWorkspaceParam(`/${locale}${cameFrom.href}`, currentOrg), label: t("mapLink") }
+    : undefined;
 
   const supabase = await createClient();
   const {
@@ -167,7 +176,7 @@ export default async function ProjectStadiumPage({
     const workerView = await getWorkerProjectView(id);
     if (workerView) {
       return (
-        <WorkerProjectPanel locale={locale} projectId={id} view={workerView} />
+        <WorkerProjectPanel locale={locale} projectId={id} view={workerView} mapLink={mapLink} />
       );
     }
     return (
@@ -243,7 +252,13 @@ export default async function ProjectStadiumPage({
   const selectedArea = areas.some((a) => a.key === rawArea) ? rawArea! : null;
   const shownAreas = selectedArea ? areas.filter((a) => a.key === selectedArea) : areas;
   const areaHref = (key: string | null) =>
-    keepWorkspaceParam(`/${locale}/dashboard/projects/${id}${key ? `?area=${encodeURIComponent(key)}` : ""}#stadium-field`, currentOrg);
+    keepWorkspaceParam(
+      carryWorldBack(
+        `/${locale}/dashboard/projects/${id}${key ? `?area=${encodeURIComponent(key)}` : ""}#stadium-field`,
+        cameFrom,
+      ),
+      currentOrg,
+    );
   const AREA_TONES = [
     "bg-brand-cyan/70",
     "bg-brand-blue/70",
@@ -324,6 +339,15 @@ export default async function ProjectStadiumPage({
     <div className="mx-auto flex w-full max-w-content flex-col gap-6" data-testid="project-stadium">
       {/* ── Arena header: real project facts only ── */}
       <header className="flex flex-col gap-2">
+        {mapLink ? (
+          <Link
+            href={mapLink.href}
+            className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline"
+            data-testid="project-map-link"
+          >
+            ← {mapLink.label}
+          </Link>
+        ) : null}
         <span className="inline-flex items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
           <Activity className="h-3.5 w-3.5" aria-hidden />
           {t("eyebrow")}
