@@ -503,21 +503,23 @@ describe("(d) the protection protects itself", () => {
     expect(wf).toContain("options: [reserve, activate, pause, finish, transfer, bind, bootstrap]");
     expect(wf).toContain("INPUT_TO_SESSION: ${{ inputs.to_session }}");
     expect(wf).toContain("INPUT_BINDING: ${{ inputs.binding }}");
-    // Bootstrap state (owner decision 2026-12-19): the executor is still
-    // disabled and no register comment is pinned; the one-time bootstrap is
-    // allowed, and each agent dispatches through its own separate identity.
-    // Enabling it is a later owner-approved change of the list.
+    // Enabled state (owner-approved change, 2026-12-19): both gates read the
+    // one signed comment the register App posted at the one-time bootstrap;
+    // the bootstrap flag is gone, and each agent dispatches through its own
+    // separate identity.
     const executorEntry = (LIST as {
       wipExecutor?: {
         enabled?: unknown;
-        bootstrap?: unknown;
+        commentId?: unknown;
         botId?: number;
         dispatchers?: { id: number; login: string; type: string; session: string; canTransfer?: boolean }[];
       };
     }).wipExecutor;
-    expect(executorEntry?.enabled).toBe(false);
-    expect(executorEntry?.bootstrap).toBe(true);
-    expect(executorEntry).not.toHaveProperty("commentId");
+    expect(executorEntry?.enabled).toBe(true);
+    expect(executorEntry).not.toHaveProperty("bootstrap");
+    expect(executorEntry?.commentId).toBe(7873288875);
+    // Never the owner's legacy register comment.
+    expect(executorEntry?.commentId).not.toBe(7458677244);
     const dispatchers = executorEntry?.dispatchers ?? [];
     expect(dispatchers.map((d) => d.login)).toEqual(["labourmarketai-codex[bot]", "labourmarketai-claude[bot]"]);
     expect(dispatchers.every((d) => d.type === "Bot")).toBe(true);
