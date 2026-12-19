@@ -124,6 +124,7 @@ const engagement = (patch: Partial<AthleteCvInput["workHistory"][number]>): Athl
   title: "Stogdengys",
   startedAt: "2021-03-01",
   endedAt: "2024-06-30",
+  current: false,
   id: "e1",
   description: null,
   operationsRole: null,
@@ -307,12 +308,26 @@ describe("stats: every number names who stands behind it", () => {
 });
 
 describe("seasons: one history, newest first, evidence apart", () => {
-  it("orders current first, then by end date, with undated last", () => {
+  it("keeps an ended engagement with an unknown end in the past", () => {
+    const p = build(blank({ workHistory: [engagement({ startedAt: "2020-01-01", endedAt: null, current: false })] }));
+    expect(p.seasons[0]?.period).toMatchObject({ from: "2020-01-01", to: null, current: false });
+  });
+
+  it("distinguishes an explicitly current undated role from a merely undated one", () => {
+    const p = build(blank({ workHistory: [
+      engagement({ id: "earlier", startedAt: null, endedAt: null, current: false }),
+      engagement({ id: "now", startedAt: null, endedAt: null, current: true }),
+    ] }));
+    expect(p.seasons.map((s) => seasonPeriodLabel(s.period, "en", "now"))).toEqual(["now", null]);
+    expect(p.seasons[0]?.period).toMatchObject({ from: null, to: null });
+  });
+
+  it("orders current first, then by end date, with unknown periods last", () => {
     const p = build(
       blank({
         workHistory: [
           engagement({ id: "old", startedAt: "2015-01-01", endedAt: "2016-12-31" }),
-          engagement({ id: "now", startedAt: "2024-07-01", endedAt: null }),
+          engagement({ id: "now", startedAt: "2024-07-01", endedAt: null, current: true }),
           engagement({ id: "undated", startedAt: null, endedAt: null }),
         ],
         organizationHistory: [orgRecord({ key: "mid", from: "2019-01-01", to: "2020-12-31" })],

@@ -132,7 +132,8 @@ export function WorkHistoryTimeline({
           ))}
         </div>
 
-        {timeline.lanes.map((lane, i) => (
+        {/* A bar is at least 6% wide, so it starts where that still fits. */}
+        {timeline.lanes.map((l) => ({ ...l, startFraction: Math.min(l.startFraction, 0.94) })).map((lane, i) => (
           <div
             key={lane.id}
             className="flex flex-col gap-0.5"
@@ -142,7 +143,7 @@ export function WorkHistoryTimeline({
             <div className="relative h-6">
               <div className="absolute inset-y-0 left-0 right-0 rounded-full bg-ink-700/60" />
               <div
-                className={`absolute inset-y-0 flex items-center rounded-full px-2 ${
+                className={`absolute inset-y-0 flex items-center rounded-full px-1 ${
                   lane.current
                     ? "bg-brand-cyan/25 ring-1 ring-inset ring-brand-cyan/60"
                     : laneFill

@@ -6738,6 +6738,8 @@
       "empty": "No finished projects yet.",
       "partial": "Showing the latest {shown} of {total}.",
       "range": "Showing {from}–{to} of {total}.",
+      "activePagesLabel": "Active project pages",
+      "emptyPage": "There are no projects on this page.",
       "pagesLabel": "Finished project pages",
       "prev": "Newer",
       "next": "Older"
@@ -9047,6 +9049,7 @@
     "organizationRecordedHoursWithPeriods": "Organization records: {total} h in total — {hours} h on {days, plural, one {# day} other {# days}} and {periodHours} h stated as period totals ({from} – {to}) in timesheets or imported documents ({approved} h approved). Kept apart from the journal figure and attributed to no skill.",
     "professionalExperienceTotal": "Professional experience in total: {total} h — {journal} h in the work journal and {organization} h in organisation history. Every piece of work counted once; sources shown separately.",
     "professionalExperienceNotCounted": "A further {hours} h is shown but not added, because the same work is already counted.",
+    "organizationPeriodInProgress": "An organization has recorded hours for an ongoing period. Its total is excluded while the period is open.",
     "durationPending": "{organization} recorded {records, plural, one {# work record} other {# work records}} ({span}) whose duration is not stated yet — shown without hours; not counted in any total.",
     "durationPendingUnnamed": "an organization",
     "durationPendingUndated": "dates not recorded",
@@ -20030,6 +20033,7 @@
       "structureAsSubcontractor": "Subcontractor: {names} → client {client}."
     },
     "projects": {
+      "limited": "This view reached its project limit. The total number of projects is unknown.",
       "title": "Projects on the platform",
       "counts": "{running} running · {completed} completed",
       "untitled": "Untitled project",
@@ -20633,6 +20637,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organization",
+    "project": "Project",
+    "year": "First record year",
+    "any": "All",
+    "clear": "Clear filters",
+    "expand": "Show full history",
+    "collapse": "Show less",
+    "shown": "Showing",
+    "none": "No matching records",
+    "proof": "Evidence",
     "title": "Work history supplied by organizations",
     "note": "Taken from the records of the organizations named here. It is not self-declared and not independently verified.",
     "untitled": "Work recorded by an organization",
@@ -20787,7 +20801,7 @@
       },
       "none": {
         "record": "No evidence records yet. Import records first, or attach to a place, a person or the organization.",
-        "place": "No places on record yet.",
+        "place": "No saved places are available for this photo.",
         "person": "No people on the roster yet."
       },
       "truncated": "Only the first entries are listed.",

@@ -6738,6 +6738,8 @@
       "empty": "Nog geen afgeronde projecten.",
       "partial": "De nieuwste {shown} van {total} worden getoond.",
       "range": "{from}–{to} van {total} getoond.",
+      "activePagesLabel": "Pagina's met actieve projecten",
+      "emptyPage": "Er staan geen projecten op deze pagina.",
       "pagesLabel": "Pagina's met afgeronde projecten",
       "prev": "Nieuwer",
       "next": "Ouder"
@@ -9046,6 +9048,7 @@
     "organizationRecordedHoursWithPeriods": "Registraties van organisaties: {total} u in totaal — {hours} u op {days, plural, one {# dag} other {# dagen}} en {periodHours} u vermeld als periodetotaal ({from} – {to}) in urenstaten of geïmporteerde documenten ({approved} u goedgekeurd). Apart gehouden van het journaalcijfer en aan geen vaardigheid toegekend.",
     "professionalExperienceTotal": "Beroepservaring in totaal: {total} u — {journal} u in het werkjournaal en {organization} u in de organisatiehistorie. Elk stuk werk één keer geteld; bronnen apart getoond.",
     "professionalExperienceNotCounted": "Nog {hours} u wordt getoond maar niet opgeteld, omdat hetzelfde werk al is geteld.",
+    "organizationPeriodInProgress": "Een organisatie heeft uren geregistreerd voor een lopende periode. Het periodetotaal telt niet mee zolang de periode nog loopt.",
     "durationPending": "{organization} legde {records, plural, one {# werkregistratie} other {# werkregistraties}} vast ({span}) waarvan de duur nog niet is vermeld — getoond zonder uren; in geen totaal geteld.",
     "durationPendingUnnamed": "een organisatie",
     "durationPendingUndated": "data niet vastgelegd",
@@ -20030,6 +20033,7 @@
       "structureAsSubcontractor": "Onderaannemer: {names} → opdrachtgever {client}."
     },
     "projects": {
+      "limited": "De projectlimiet voor deze weergave is bereikt. Het totale aantal projecten is onbekend.",
       "title": "Projecten op het platform",
       "counts": "{running} lopend · {completed} afgerond",
       "untitled": "Project zonder titel",
@@ -20633,6 +20637,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisatie",
+    "project": "Projectnaam",
+    "year": "Jaar van eerste registratie",
+    "any": "Alle",
+    "clear": "Filters wissen",
+    "expand": "Volledige geschiedenis tonen",
+    "collapse": "Minder tonen",
+    "shown": "Getoond",
+    "none": "Geen overeenkomende gegevens",
+    "proof": "Onderbouwing",
     "title": "Door organisaties aangeleverde werkgeschiedenis",
     "note": "Overgenomen uit de eigen registraties van de hier genoemde organisaties. Niet zelf verklaard en niet onafhankelijk geverifieerd.",
     "untitled": "Door een organisatie geregistreerd werk",
@@ -20787,7 +20801,7 @@
       },
       "none": {
         "record": "Nog geen vastleggingen. Importeer eerst vastleggingen of voeg toe aan een plek, een persoon of de organisatie.",
-        "place": "Nog geen plekken vastgelegd.",
+        "place": "Er zijn geen opgeslagen plekken om deze foto aan te koppelen.",
         "person": "Nog geen personen in de lijst."
       },
       "truncated": "Alleen de eerste items worden getoond.",

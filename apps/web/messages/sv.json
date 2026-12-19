@@ -6738,6 +6738,8 @@
       "empty": "Inga avslutade projekt ännu.",
       "partial": "Visar de senaste {shown} av {total}.",
       "range": "Visar {from}–{to} av {total}.",
+      "activePagesLabel": "Sidor med aktiva projekt",
+      "emptyPage": "Det finns inga projekt på den här sidan.",
       "pagesLabel": "Sidor med avslutade projekt",
       "prev": "Nyare",
       "next": "Äldre"
@@ -9047,6 +9049,7 @@
     "organizationRecordedHoursWithPeriods": "Organisationens registreringar: {total} h totalt – {hours} h under {days, plural, one {# dag} other {# dagar}} och {periodHours} h angivna som periodtotaler ({from} – {to}) i tidrapporter eller importerade dokument ({approved} h godkända). Hålls åtskilda från journalens siffra och tillskrivs ingen färdighet.",
     "professionalExperienceTotal": "Yrkeserfarenhet totalt: {total} h – {journal} h i arbetsjournalen och {organization} h i organisationens historik. Varje arbete räknas en gång; källorna visas separat.",
     "professionalExperienceNotCounted": "Ytterligare {hours} h visas men räknas inte med, eftersom samma arbete redan är räknat.",
+    "organizationPeriodInProgress": "En organisation har registrerat timmar för en pågående period. Periodens timmar räknas inte in i totalen så länge perioden pågår.",
     "durationPending": "{organization} registrerade {records, plural, one {# arbetsregistrering} other {# arbetsregistreringar}} ({span}) vars varaktighet inte är angiven än – visas utan timmar; räknas inte in i någon totalsumma.",
     "durationPendingUnnamed": "en organisation",
     "durationPendingUndated": "datum inte registrerade",
@@ -20030,6 +20033,7 @@
       "structureAsSubcontractor": "Underleverantör: {names} → beställare {client}."
     },
     "projects": {
+      "limited": "Vyn har nått sin projektgräns. Det totala antalet projekt är okänt.",
       "title": "Projekt på plattformen",
       "counts": "{running} pågående · {completed} avslutade",
       "untitled": "Projekt utan namn",
@@ -20633,6 +20637,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisation",
+    "project": "Projekt",
+    "year": "År för första posten",
+    "any": "Alla",
+    "clear": "Rensa filter",
+    "expand": "Visa hela historiken",
+    "collapse": "Visa mindre",
+    "shown": "Visar",
+    "none": "Inga matchande poster",
+    "proof": "Underlag",
     "title": "Arbetshistorik som tillhandahållits av organisationer",
     "note": "Hämtad ur de angivna organisationernas egna uppgifter. Den är varken självdeklarerad eller oberoende verifierad.",
     "untitled": "Arbete registrerat av en organisation",
@@ -20787,7 +20801,7 @@
       },
       "none": {
         "record": "Inga registreringar ännu. Importera registreringar först, eller bifoga till en plats, en person eller organisationen.",
-        "place": "Inga platser registrerade ännu.",
+        "place": "Det finns inga sparade platser att koppla fotot till.",
         "person": "Inga personer i personallistan ännu."
       },
       "truncated": "Bara de första posterna visas.",

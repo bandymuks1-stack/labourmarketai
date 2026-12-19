@@ -176,6 +176,24 @@ describe("deriveWorkHistoryTimeline — placed on real dates only", () => {
     expect(tl.toIso).toBeNull();
   });
 
+  it("does not extend an ended engagement with an unknown end to today", () => {
+    const tl = deriveWorkHistoryTimeline([
+      engagement({ id: "ended", startedAt: "2020-01-01", endedAt: null, current: false }),
+      engagement({ id: "later", startedAt: "2021-01-01", endedAt: "2022-01-01", current: false }),
+    ], NOW);
+    expect(tl.toIso).toBe("2022-01-01");
+    expect(tl.lanes.find((lane) => lane.id === "ended")?.endFraction).toBeLessThan(0.03);
+  });
+
+  it("keeps a single known date inside its real year while drawing a visible marker", () => {
+    const tl = deriveWorkHistoryTimeline([
+      engagement({ startedAt: "2020-12-31", endedAt: null, current: false }),
+    ], NOW);
+    expect([tl.fromIso, tl.toIso]).toEqual(["2020-12-31", "2020-12-31"]);
+    expect(tl.ticks).toEqual([]);
+    expect(tl.lanes[0].endFraction).toBeGreaterThan(tl.lanes[0].startFraction);
+  });
+
   it("orders two engagements by their real dates and marks the closed one", () => {
     const tl = deriveWorkHistoryTimeline(
       [
