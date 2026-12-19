@@ -131,6 +131,28 @@
     "fitsSource": "Matched platform requests posted on LabourMarket.ai",
     "missingFromProgram": "Usual for your programme's direction, not yet in your records:"
   },
+  "careerUniverse": {
+    "goalTitle": "Goal",
+    "goalNone": "No work direction chosen yet.",
+    "alsoDeclared": "Also: {professions}",
+    "openDemand": "Open public job ads: {count}",
+    "demandUnknown": "Demand not measured",
+    "actionEvidence": "Back with work: {skill}",
+    "actionExplore": "Job ads: {profession}",
+    "whyPotential": "Your recorded work points to it",
+    "universeTitle": "Neighbouring professions",
+    "missing": "Missing: {count}",
+    "potentialFrom": "potential, from: {skills}",
+    "count_confirmed": "Confirmed: {count}",
+    "count_recorded": "Recorded in work: {count}",
+    "count_declared": "Declared: {count}",
+    "count_potential": "Potential: {count}",
+    "openJobs": "Public job ads",
+    "openBoard": "Platform needs",
+    "limitInsufficient": "Neighbouring professions need at least two skills backed by work records.",
+    "limitNone": "No neighbouring professions found for the skills your work records back.",
+    "unavailable": "Your direction could not be read right now."
+  },
   "businessProfile": {
     "eyebrow": "Business profile",
     "website": "Website",
@@ -1202,6 +1224,7 @@
     "capabilities": "Skills & work history",
     "fullRecordsInCv": "All work records",
     "compass": "Learning Compass",
+    "direction": "Direction",
     "moreDestinations": "More destinations"
   },
   "profileAvatar": {

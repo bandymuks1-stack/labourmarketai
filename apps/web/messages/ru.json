@@ -131,6 +131,28 @@
     "fitsSource": "Подходящие запросы платформы на LabourMarket.ai",
     "missingFromProgram": "Обычно для направления вашей программы, но ещё нет в ваших записях:"
   },
+  "careerUniverse": {
+    "goalTitle": "Цель",
+    "goalNone": "Направление работы ещё не выбрано.",
+    "alsoDeclared": "Также: {professions}",
+    "openDemand": "Открытых публичных вакансий: {count}",
+    "demandUnknown": "Спрос не измерен",
+    "actionEvidence": "Подтвердить работой: {skill}",
+    "actionExplore": "Вакансии: {profession}",
+    "whyPotential": "На него указывает ваша записанная работа",
+    "universeTitle": "Смежные профессии",
+    "missing": "Не хватает: {count}",
+    "potentialFrom": "возможно, по: {skills}",
+    "count_confirmed": "Подтверждено: {count}",
+    "count_recorded": "Записано в работе: {count}",
+    "count_declared": "Указано: {count}",
+    "count_potential": "Возможно: {count}",
+    "openJobs": "Публичные вакансии",
+    "openBoard": "Потребности платформы",
+    "limitInsufficient": "Для смежных профессий нужно хотя бы два навыка, за которыми стоят записи о работе.",
+    "limitNone": "Смежных профессий по навыкам, за которыми стоят записи о работе, не найдено.",
+    "unavailable": "Сейчас не удалось прочитать направление."
+  },
   "businessProfile": {
     "eyebrow": "Профиль бизнеса",
     "website": "Сайт",
@@ -1202,6 +1224,7 @@
     "capabilities": "Навыки и история работы",
     "fullRecordsInCv": "Все рабочие записи",
     "compass": "Компас обучения",
+    "direction": "Направление",
     "moreDestinations": "Другие разделы"
   },
   "profileAvatar": {

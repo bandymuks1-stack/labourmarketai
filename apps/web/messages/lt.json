@@ -131,6 +131,28 @@
     "fitsSource": "Tinkamos platformos užklausos, paskelbtos LabourMarket.ai",
     "missingFromProgram": "Įprasta jūsų programos krypčiai, jūsų įrašuose dar nėra:"
   },
+  "careerUniverse": {
+    "goalTitle": "Tikslas",
+    "goalNone": "Darbo kryptis dar nepasirinkta.",
+    "alsoDeclared": "Taip pat: {professions}",
+    "openDemand": "Atvirų viešų skelbimų: {count}",
+    "demandUnknown": "Paklausa neišmatuota",
+    "actionEvidence": "Paremti darbu: {skill}",
+    "actionExplore": "Skelbimai: {profession}",
+    "whyPotential": "Į jį rodo jūsų įrašytas darbas",
+    "universeTitle": "Gretimos profesijos",
+    "missing": "Trūksta: {count}",
+    "potentialFrom": "galimas pagal: {skills}",
+    "count_confirmed": "Patvirtinta: {count}",
+    "count_recorded": "Įrašyta darbe: {count}",
+    "count_declared": "Nurodyta: {count}",
+    "count_potential": "Galima: {count}",
+    "openJobs": "Vieši skelbimai",
+    "openBoard": "Platformos poreikiai",
+    "limitInsufficient": "Gretimoms profesijoms reikia bent dviejų įgūdžių, kuriuos remia darbo įrašai.",
+    "limitNone": "Gretimų profesijų pagal darbo įrašais paremtus įgūdžius nerasta.",
+    "unavailable": "Krypties šiuo metu perskaityti nepavyko."
+  },
   "businessProfile": {
     "eyebrow": "Verslo profilis",
     "website": "Svetainė",
@@ -1202,6 +1224,7 @@
     "capabilities": "Įgūdžiai ir darbo istorija",
     "fullRecordsInCv": "Visi darbo įrašai",
     "compass": "Mokymosi kompasas",
+    "direction": "Kryptis",
     "moreDestinations": "Daugiau vietų"
   },
   "profileAvatar": {
