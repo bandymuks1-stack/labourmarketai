@@ -326,8 +326,8 @@ describe("the person page uses the one card, and turning it reads nothing", () =
 
   it("a kind of work is named by the one resolver the work-in-numbers section uses", () => {
     const SECTION = read("components/app/journal-work-intelligence.tsx");
-    expect(SECTION).toContain("activityDisplayName(key, labels)");
-    expect(PAGE).toMatch(/const kindName = [\s\S]{0,80}activityDisplayName\(key, \{\s*professionName: catalogueName\(tProfessions\),\s*skillName: catalogueName\(tSkillNames\),/);
+    expect(SECTION).toContain("const activityName = activityNameResolver(labels);");
+    expect(PAGE).toMatch(/const kindName = activityNameResolver\(\{\s*professionName: catalogueName\(tProfessions\),\s*skillName: catalogueName\(tSkillNames\),/);
     expect(PAGE).toMatch(/professions=\{[^}]*kindName\(p\.key\)/);
     expect(PAGE).toMatch(/^\s*kindName,\r?$/m);
     // No second, profession-only naming of a kind of work on the page.

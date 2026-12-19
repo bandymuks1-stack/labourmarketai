@@ -43,23 +43,6 @@ import type { EvidenceTier } from "@/lib/evidence/evidence-tier";
 export const WORK_IN_NUMBERS_HREF = "/dashboard/work-in-numbers";
 export type NumbersState = "unknown" | "no_entries" | "ok";
 
-/**
- * THE NAME OF A KIND OF WORK. An activity key is a profession slug OR a skill
- * slug (a compact-editor selection, or the intake's strong skill reading when
- * the lexicon read nothing — #1689), or the person's own free text. Every
- * surface that names a kind of work resolves it here, so a slug either
- * catalogue knows never reaches a reader raw.
- */
-export function activityDisplayName(
-  key: string,
-  names: {
-    readonly professionName: (slug: string) => string | null;
-    readonly skillName: (slug: string) => string | null;
-  },
-): string {
-  return names.professionName(key) ?? names.skillName(key) ?? key;
-}
-
 export function numbersState(wi: WorkIntelligence | null | undefined): NumbersState {
   if (!wi) return "unknown";
   return wi.totalEntries === 0 ? "no_entries" : "ok";

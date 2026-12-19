@@ -40,9 +40,9 @@ import { readCrossPartyStandingStates } from "@/lib/evidence/skill-confirmation-
 import { Card } from "@/components/ui/Card";
 import { MessageButton } from "@/components/app/message-button";
 import { JournalWorkIntelligence } from "@/components/app/journal-work-intelligence";
+import { activityNameResolver } from "@/components/app/journal-work-intelligence";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import { experienceFiguresOf } from "@/lib/journal/experience-figures";
-import { activityDisplayName } from "@/lib/journal/work-in-numbers-view";
 import { readVisibleExperienceRelationships } from "@/lib/journal/professional-experience-read";
 import {
   WORK_PERIOD_KEYS,
@@ -367,11 +367,10 @@ export default async function PersonPage({
       tr.has(slug) ? tr(slug) : null;
   // A kind of work is named by the one resolver the work-in-numbers section
   // below uses: a profession slug, a skill slug, or the person's own words.
-  const kindName = (key: string): string =>
-    activityDisplayName(key, {
-      professionName: catalogueName(tProfessions),
-      skillName: catalogueName(tSkillNames),
-    });
+  const kindName = activityNameResolver({
+    professionName: catalogueName(tProfessions),
+    skillName: catalogueName(tSkillNames),
+  });
   const engagementLabels = new Map<string, string>();
   if (recordedWork.status === "ok") {
     for (const e of recordedWork.entries) {
