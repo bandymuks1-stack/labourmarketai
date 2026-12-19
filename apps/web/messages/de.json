@@ -7086,6 +7086,7 @@
         "kindTeam": "Team",
         "individual": "Einzeln zugewiesen"
       },
+      "mapLink": "Karte",
       "organizationLink": "Geschichte und Projekte der Organisation"
     },
     "workerView": {
@@ -15322,6 +15323,10 @@
       "newJobsNoProfile": "Um neue Jobs zu zeigen, brauche ich zuerst Ihr Profil.",
       "newJobsUnavailable": "Neue Jobs konnten gerade nicht geprüft werden. Bitte versuchen Sie es später erneut.",
       "openConversationOpening": "Ich öffne das Gespräch mit {name}.",
+      "mapOpening": "Ich öffne die Karte: {what}.",
+      "mapOpeningPlain": "Ich öffne die Karte.",
+      "mapUnreadPlace": "Den Ort „{words}“ habe ich nicht verstanden.",
+      "mapUnreadTime": "Die Zeit „{words}“ kann ich auf der Karte nicht einstellen.",
       "openConversationNone": "Diese Person habe ich unter Ihren Gesprächspartnern und in Ihrem Team nicht gefunden. Ihre Nachrichten finden Sie im Nachrichtenbereich.",
       "openConversationWhich": "Welche Person meinen Sie?",
       "openConversationNoPermission": "Ein Gespräch mit {name} kann ich nicht öffnen — dafür fehlt Ihnen die Berechtigung.",

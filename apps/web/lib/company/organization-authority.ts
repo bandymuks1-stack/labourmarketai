@@ -1,6 +1,7 @@
 import {
   hasOrganizationCapability,
   isGovernanceRole,
+  membershipOpensEmployerSurface,
   type GovernanceRole,
 } from "@/lib/company/role-capabilities";
 import {
@@ -193,6 +194,28 @@ export function authorityForWorkspace(
     return projectOrganizationAuthority({ role: "manager" });
   }
   return NO_AUTHORITY;
+}
+
+/**
+ * Would the EMPLOYER resolver (`resolveEmployerCompanyCore`) answer for this
+ * listed organization once it is the active workspace? Its own rule, asked of
+ * the list row: the organization is bound to a company, and the person's
+ * governance role is not `member` (`membershipOpensEmployerSurface`), or the
+ * row is an owned one (the resolver's creator arm). Narrower than `canOpen`:
+ * a `member` and an engagement-only manager open the workspace, and the
+ * resolver still answers them "no company". For a surface that offers a
+ * switch INTO an organization so that an employer read can answer there.
+ * The list cannot see every refusal (an ended creator governance, a missing
+ * company row), so the resolver stays the authority after the switch.
+ */
+export function workspaceResolvesEmployerCompany(
+  workspace:
+    | Pick<WorkspaceInfo, "kind" | "relationship" | "governanceRole" | "companyBound">
+    | null
+    | undefined,
+): boolean {
+  if (!workspace || workspace.kind !== "organization" || workspace.companyBound !== true) return false;
+  return membershipOpensEmployerSurface(workspace.governanceRole) || workspace.relationship === "owner";
 }
 
 /**

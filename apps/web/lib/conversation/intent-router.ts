@@ -41,6 +41,7 @@ import { UNICODE_WORD_BOUNDARY } from "@/lib/structuring/unicode-word-boundary";
 import { looksSwedish } from "@/lib/structuring/looks-swedish";
 import { SV_WORD_NUMBER_SOURCE, WORD_NUMBER_SOURCE } from "@/lib/structuring/word-numbers";
 import { HELP_TOPICS } from "./product-help-topics";
+import { mapPlaceAndMonthSaid } from "./map-request";
 
 export type ConversationIntent =
   | "log-work" // "šiandien dirbau nuo 8 iki 17" — record a work-journal entry
@@ -271,6 +272,14 @@ export type IntentMatch = {
   score: number;
   /** The patterns that fired — surfaced for transparency + tests. */
   matched: string[];
+  /**
+   * Set only when the map took the sentence from another route: the route it
+   * had before (see `classifyIntent`). WHOSE thing a sentence is about — the
+   * space it belongs to, the visitor's family — is read from this route, not
+   * from the map: "parodyk mano darbuotojus žemėlapyje" is still a question
+   * about an organization's people.
+   */
+  before?: Exclude<ConversationIntent, "unknown">;
 };
 
 type Pattern = {
@@ -316,6 +325,12 @@ type Pattern = {
   noSeek?: true;
   /** A Swedish pattern: counted only in a Swedish sentence — see `sv()`. */
   sv?: true;
+  /**
+   * The map named beside what it should show (FN-12.1). Such a pattern lets
+   * the map win over the route the sentence had; the router scores the rule
+   * without it as well, to know that route (`IntentMatch.before`).
+   */
+  mapNamed?: true;
 };
 type IntentRule = { intent: ConversationIntent; patterns: Pattern[] };
 
@@ -428,6 +443,14 @@ function pNoSeek(source: string, weight = 1): Pattern {
  */
 function sv(source: string, weight = 1): Pattern {
   return Object.assign(p(source, weight), { sv: true as const });
+}
+
+/**
+ * Marks a pattern of the map rule that reads a sentence NAMING THE MAP beside
+ * what it should show (FN-12.1) — see `Pattern.mapNamed`.
+ */
+function mapNamed(pattern: Pattern): Pattern {
+  return Object.assign(pattern, { mapNamed: true as const });
 }
 
 /** `sv()` + `pNoSeek()`. */
@@ -2142,6 +2165,52 @@ const RULES: IntentRule[] = [
       p("map[aeęy]\\s*.{0,16}(rynku|pracy|rynek)", 8),
       sv("(arbetsmarknads|marknads)karta", 8), // sv — arbetsmarknadskartan
       sv("karta\\w*\\s+(over|av)\\s+(arbets)?marknad", 8), // sv
+      /**
+       * THE MAP DRIVEN BY SENTENCE (FN-12.1). The sentence NAMES THE MAP and
+       * says what it should show — "parodyk projektus žemėlapyje", "show
+       * demand on the map", "покажи проекты на карте" — and `map-request.ts`
+       * reads the layer, the place and the time out of it.
+       *
+       * ONLY A SENTENCE THAT NAMES THE MAP IS WEIGHED HERE. Weight 18 for the
+       * map named beside what it shows: that thing carries its own strong
+       * words ("zeig mir meine Projekte" is 15 on `projects`), and naming the
+       * map with it is what decides. A sentence with no map word is never
+       * taken from the route it had: see `MAP_FALLBACK` below.
+       *
+       * `mapNamed` marks these patterns, so the router can still say which
+       * route the sentence had without them (`IntentMatch.before`).
+       *
+       * THE CARD IS NOT THE MAP. "Karte", "kaart" and "карта" are also the
+       * person's own card, so in those languages "on the map" alone weighs
+       * nothing, and the words beside it are whole words: "werkervaring op
+       * de kaart" is the card ("werk" is not in it), "een vraag over … op de
+       * kaart" is a question ("vraag naar" is the demand). English "map",
+       * Polish "mapa" and Swedish "karta" are maps only, yet "on the map"
+       * alone still takes over no question: it is read in `MAP_FALLBACK`.
+       */
+      mapNamed(p("žemėlap\\S*\\s+.{0,40}?(projekt|poreik|paklaus|žmon|darbuotoj|komand|brigad|dirb)", 18)), // lt
+      mapNamed(p("(projekt|poreik|paklaus|žmon|darbuotoj|komand|brigad|dirb)\\S*\\s+.{0,40}?žemėlap", 18)), // lt
+      mapNamed(p("\\b(show|open|see|view|display)\\s+(me\\s+)?(the|a|our|my)\\s+(world\\s+)?map\\b", 6)), // en
+      mapNamed(p("\\bworld\\s+map\\b", 6)), // en
+      mapNamed(p("\\b(projects?|demand|people|workers?|employees?|team|crew|staff|work|works|working)\\b.{0,40}?\\bon\\s+(the|a)\\s+map\\b", 18)), // en
+      mapNamed(p("\\bon\\s+(the|a)\\s+map\\b.{0,40}?\\b(projects?|demand|people|workers?|employees?|team|crew|staff|work|works|working)\\b", 18)), // en
+      mapNamed(p("\\bmap\\s+(of|with|for)\\s+.{0,20}?\\b(projects?|demand|people|workers?|employees?|team|crew|staff|work)\\b", 18)), // en
+      mapNamed(p("(проект\\S*|спрос(а|у|ом|е)?|потребност\\S*|люди|людей|работник\\S*|сотрудник\\S*|команд\\S*|бригад\\S*|работа(ю|ет|ем|ют))\\s+.{0,40}?на\\s+карте\\b", 18)), // ru
+      mapNamed(p("на\\s+карте\\b.{0,40}?(проект|\\bспрос(а|у|ом|е)?\\b|потребност|люди|людей|работник|сотрудник|команд|бригад|работа(ю|ет|ем|ют)\\b)", 18)), // ru
+      mapNamed(p("карт[ауеы]\\s+(проектов|спроса|потребностей)", 18)), // ru — "карта проектов"
+      mapNamed(p("\\b(projekte?n?|bedarf|nachfrage|leute|mitarbeiter(n|innen)?|teams?|arbeite[nt]?)\\b.{0,40}?\\bauf\\s+(der|einer)\\s+karte\\b", 18)), // de
+      mapNamed(p("\\bauf\\s+(der|einer)\\s+karte\\b.{0,40}?\\b(projekte?n?|bedarf|nachfrage|leute|mitarbeiter(n|innen)?|teams?|arbeite[nt]?)\\b", 18)), // de
+      mapNamed(p("\\bkarte\\s+(der|mit|von)\\s+.{0,20}?\\b(projekte?n?|bedarf|nachfrage|leute|mitarbeiter(n|innen)?)\\b", 18)), // de
+      mapNamed(p("\\b(project(en)?|vraag\\s+naar|behoeften?|mensen|medewerkers?|team|ploeg(en)?|werk(en|t)?)\\b.{0,40}?\\bop\\s+(de|een)\\s+kaart\\b", 18)), // nl
+      mapNamed(p("\\bop\\s+(de|een)\\s+kaart\\b.{0,40}?\\b(project(en)?|vraag\\s+naar|behoeften?|mensen|medewerkers?|team|ploeg(en)?|werk(en|t)?)\\b", 18)), // nl
+      mapNamed(p("\\bkaart\\s+(van|met)\\s+.{0,20}?\\b(project(en)?|behoeften?|mensen|medewerkers)\\b", 18)), // nl
+      mapNamed(p("\\b(pokaż|otwórz)\\s+map[eę]\\b", 6)), // pl
+      mapNamed(p("(projekt\\S*|zapotrzebowani\\S*|popyt(u|em)?|ludzi|ludzie|pracowni\\S*|zesp[oó][lł]\\S*|brygad\\S*|pracuj\\S*)\\s+.{0,40}?\\bna\\s+mapie\\b", 18)), // pl
+      mapNamed(p("\\bna\\s+mapie\\b.{0,40}?(projekt|zapotrzebowani|\\bpopyt(u|em)?\\b|ludzi|ludzie|pracowni|zesp[oó][lł]|brygad|pracuj)", 18)), // pl
+      mapNamed(p("\\bmap[aeęy]\\s+.{0,20}?(projekt|zapotrzebowan|popytu|ludzi|pracownik)", 18)), // pl
+      mapNamed(sv("(projekt\\S*|behov\\S*|efterfragan|medarbetare|anstallda|folk|jobbar|arbetar)\\s+.{0,40}?\\bpa\\s+kartan\\b", 18)), // sv
+      mapNamed(sv("\\bpa\\s+kartan\\b.{0,40}?(projekt|behov|efterfragan|medarbetare|anstallda|folk|jobbar|arbetar)", 18)), // sv
+      mapNamed(sv("\\bkarta\\w*\\s+(over|med)\\s+.{0,20}?(projekt|behov|efterfrag)", 18)), // sv
     ],
   },
   {
@@ -4391,7 +4460,7 @@ export function isAvailabilityChangeRequest(text: string): boolean {
  */
 export function prewarmIntentRouter(): () => void {
   if (typeof window === "undefined") return () => {};
-  const pending = RULES.flatMap((rule) => rule.patterns);
+  const pending = [...MAP_FALLBACK, ...RULES.flatMap((rule) => rule.patterns)];
   let cancelled = false;
   let handle: number | undefined;
   const idle: (cb: (d?: IdleDeadline) => void) => number =
@@ -4418,6 +4487,72 @@ export function prewarmIntentRouter(): () => void {
   };
 }
 
+/**
+ * THE MAP AS A FALLBACK (FN-12.1) — the map mentioned in passing, and the
+ * sentences with NO map word that the map can answer: the market's demand
+ * asked to be shown, and what is ahead by month. They are read ONLY when no
+ * rule above claimed the sentence, so they cannot take a sentence from the
+ * route it had: "What absences are planned next month?" stays with absences,
+ * "Pokaż nasze zapotrzebowania" with the organization's own needs.
+ *
+ * NOUNS, WHOLE. "Спросить", "nachfragen", "popytać" and the English verb
+ * ("what do employers demand?") are questions about asking, not the market's
+ * demand: each stem is bound to its noun forms, English to "demand for / in /
+ * is" or an article. A show- or where-word is required ("we have demand for
+ * five welders" states a need), and a client named makes it `client-demand`.
+ *
+ * NOT HERE: "where do my people work". The map's projects layer spans every
+ * organization the person can read and has no parameter that binds it to the
+ * active one, so that question keeps its route until the layer can be bound.
+ */
+const MAP_FALLBACK: readonly Pattern[] = [
+  // "ON THE MAP", AND NOTHING ELSE UNDERSTOOD — "show me on the map". Beside a
+  // real question ("am I visible on the map?", "add your country in your
+  // profile to appear on the map") the question keeps its route.
+  p("\\bon\\s+(the|a)\\s+map\\b", 4), // en
+  p("\\bna\\s+mapie\\b", 4), // pl
+  sv("\\bpa\\s+kartan\\b", 4), // sv
+  p(
+    "^(?!.*(klient|client|kunde|klant|užsakov|клиент|заказчик)).*" +
+      "(\\bparodyk\\b|\\brodyk\\b|\\bkur\\b|\\bkoki[aą]\\b|\\bshow\\b|\\bwhere\\b|\\bwhat\\b|\\bпокажи\\b|\\bгде\\b|\\bкакой\\b|\\bzeig\\S*|\\bwo\\b|\\btoon\\b|\\bwaar\\b|\\bpokaż\\b|\\bgdzie\\b|\\bjaki\\b)" +
+      "\\s+.{0,30}?(\\bpaklaus(a|os|ą|ai|oje)\\b|\\b(the|a|market|labou?r)\\s+demand\\b|\\bdemand\\s+(for|in|is)\\b|\\bспрос(а|у|ом|е)?\\b|\\bnachfrage\\b|\\bvraag\\s+naar\\b|\\bpopyt(u|em)?\\b|\\bzapotrzebowani[ea]\\b)",
+    8,
+  ),
+  sv("^(?!.*(kund|klient)).*\\b(visa|var)\\b\\s+.{0,30}?\\befterfragan\\b", 8),
+  // WHAT IS AHEAD, BY MONTH — "what is coming up next month?", "kas numatoma
+  // kitą mėnesį?". The question is about everything: a thing named between
+  // the question word and the verb ("what MEETINGS are planned next month?")
+  // asks about that thing, and is not answered by the map. German "was" opens
+  // the sentence; mid-sentence it is the English verb.
+  p(
+    "(?:\\b(?:kas|k[aą]|what(?:['’]?s)?|что|wat|co)\\b|^was\\b)\\s+(?:(?:is|are|yra|mums|we|have|нам|у|нас|ist|er|jest|nas|u)\\s+){0,2}" +
+      "(numatom|numatyt|planuojam|suplanuot|laukia|coming\\s+up|upcoming|planned|предстоит|запланирован|планируется|steht\\s+an|geplant|gepland|komt\\s+eraan|planowan|zaplanowan|nadchodz)" +
+      "\\S*\\s+.{0,30}?(mėnes|month|месяц|monat|maand|miesi[aą]c)",
+    8,
+  ),
+  p(
+    "(?:\\b(?:kas|k[aą]|what(?:['’]?s)?|что|wat|co)\\b|^was\\b)\\s+(?:(?:is|are|yra|ist|jest)\\s+)?(?:(?:in|im|в|w|for|für|voor|na|на)\\s+)?(?:\\S+\\s+)?(mėnes|month|месяц|monat|maand|miesi[aą]c)\\S*\\s+(?:(?:is|are|yra|ist|jest)\\s+)?" +
+      "(numatom|numatyt|planuojam|suplanuot|laukia|coming\\s+up|planned|предстоит|запланирован|планируется|geplant|gepland|planowan|zaplanowan)",
+    8,
+  ),
+  p("^was\\s+steht\\s+(?:\\S+\\s+){0,2}monat\\S*\\s+an\\b", 8), // de — "was steht nächsten Monat an"
+  sv("\\bvad\\b\\s+.{0,30}?(planera|kommande|pa\\s+gang)\\S*\\s+.{0,30}?manad", 8),
+];
+
+/**
+ * Projects in the plural, folded: a request for the LIST. One project is not
+ * a list — Lithuanian "projekte" ("Oslo projekte armavome pamatus") and the
+ * Polish genitive "projektu" ("status projektu w Berlinie") — so the German
+ * plural counts only after its own article or possessive, and "projektu" not
+ * at all.
+ */
+const PROJECT_LIST_RE =
+  /projekt(ai|us|uose|en|y|ach|ow)(?![a-z])|\b(meine|unsere|die|alle|welche)\s+(\S+\s+)?projekte(?![a-z])|project(s|en)(?![a-z])|проект(ы|ов|ах)/u;
+/** A request for the list, not a mention of a project in passing. */
+const PROJECT_LIST_MIN_SCORE = 6;
+/** A where-question, folded: the one question a list cannot answer. */
+const WHERE_RE = /(?:^|\s)(kur|where|где|wo|waar|gdzie)(?=\s|$|[?.,!])/u;
+
 export function classifyIntent(text: string): IntentMatch {
   // Folded to base letters so a sentence typed WITHOUT diacritics — the norm
   // on most keyboards — reaches exactly the same intent as one typed with
@@ -4432,8 +4567,12 @@ export function classifyIntent(text: string): IntentMatch {
   const seeks = SEEK_GUARD_RE.test(q) || (swedish && SV_SEEK_GUARD_RE.test(q));
 
   let best: IntentMatch = { intent: "unknown", score: 0, matched: [] };
+  // The same contest without the patterns that name the map beside what it
+  // shows: the route the sentence had before the map could take it.
+  let before: { intent: ConversationIntent; score: number } = { intent: "unknown", score: 0 };
   for (const rule of RULES) {
     let score = 0;
+    let named = 0;
     const matched: string[] = [];
     for (const pattern of rule.patterns) {
       if (pattern.sv && !swedish) continue;
@@ -4441,15 +4580,50 @@ export function classifyIntent(text: string): IntentMatch {
       const { re, weight } = pattern;
       if (re.test(q)) {
         score += weight;
+        if (pattern.mapNamed) named += weight;
         matched.push(re.source);
       }
     }
     // Strictly-greater keeps the earliest rule on ties, which encodes our
     // specificity ordering (log-work before find-work, etc.).
     if (score > best.score) best = { intent: rule.intent, score, matched };
+    if (score - named > before.score) before = { intent: rule.intent, score: score - named };
+  }
+  const had = before.intent;
+  if (best.intent === "market-map" && had !== "market-map" && had !== "unknown") {
+    return { ...best, before: had };
+  }
+  // NOTHING CLAIMED IT: the map answers the sentences `MAP_FALLBACK` names.
+  if (best.intent === "unknown") {
+    const matched: string[] = [];
+    let score = 0;
+    for (const pattern of MAP_FALLBACK) {
+      if (pattern.sv && !swedish) continue;
+      if (pattern.re.test(q)) {
+        score += pattern.weight;
+        matched.push(pattern.re.source);
+      }
+    }
+    return score > 0 ? { intent: "market-map", score, matched } : best;
+  }
+  // THE LIST OF PROJECTS, ASKED WHERE (FN-12.1). "Parodyk projektus Vilniuje
+  // kovo mėnesį" names a PLACE: the map's projects layer shows projects by
+  // place, the list does not. A place is a place only where a sentence puts
+  // one — after a place word or in the Lithuanian locative — so a person
+  // ("проекты Даниила"), an owner ("Lietuvos geležinkelių projektus") or one
+  // project ("status projektu w Berlinie") leaves the list where it was. A
+  // month alone is still the list ("mano projektai kovo mėnesį"); with a
+  // where-question it is the map. `before` keeps the route the sentence had,
+  // for the rules that are about WHOSE thing it is.
+  if (best.intent === "projects" && best.score >= PROJECT_LIST_MIN_SCORE && PROJECT_LIST_RE.test(q)) {
+    const said = mapPlaceAndMonthSaid(text);
+    if (said.place || (said.month && WHERE_RE.test(q))) {
+      return { ...best, intent: "market-map", before: "projects" };
+    }
   }
   return best;
 }
+
 
 /**
  * Does the sentence ASK for the Work Journal itself, rather than merely
