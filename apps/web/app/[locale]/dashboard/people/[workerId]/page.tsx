@@ -7,6 +7,9 @@ import {
   personCardAccess,
 } from "@/lib/player-card/person-card-record";
 import { deriveProfessionalExperience } from "@/lib/journal/professional-experience";
+import { deriveWorkMilestones } from "@/lib/journal/work-milestones";
+import { buildWorkMilestonesView, milestoneDayFormatter, workMilestonesHaveContent } from "@/lib/journal/work-milestone-rows";
+import { WorkMilestones } from "@/components/app/work-milestones";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import {
   availabilityDateLabel,
@@ -349,11 +352,14 @@ export default async function PersonPage({
     wi: orgWorkIntelligence,
     relationshipsReadable: visibleRelationships != null,
   });
+  // Derived once: the card's record face and the work milestones below read
+  // the SAME experience reading, under the same access rule.
+  const visibleExperience =
+    cardAccess === "record" && orgWorkIntelligence && visibleRelationships
+      ? deriveProfessionalExperience({ wi: orgWorkIntelligence, relationships: [...visibleRelationships] })
+      : null;
   const cardRecord = derivePersonCardRecord({
-    experience:
-      cardAccess === "record" && orgWorkIntelligence && visibleRelationships
-        ? deriveProfessionalExperience({ wi: orgWorkIntelligence, relationships: [...visibleRelationships] })
-        : null,
+    experience: visibleExperience,
     wi: cardAccess === "record" ? orgWorkIntelligence : null,
     // The skills the section below already lists, with the same standing.
     skills: skillsError
@@ -374,6 +380,31 @@ export default async function PersonPage({
   // from already use: the work-in-numbers section below and the team view.
   const tIntel = await getTranslations("journal.intelligence");
   const tTeamView = await getTranslations("projectTeamView");
+  /**
+   * ── WORK MILESTONES, FROM WHAT THIS VIEWER MAY SEE (FN-2.8) ─────────────
+   *
+   * The same derivation the person's own profile uses, over the SAME
+   * RLS-scoped reading as the card above and under the same access rule
+   * (`cardAccess === "record"`: readable, rows present, not truncated,
+   * relationships readable). A "first" is therefore the first in THIS
+   * organization's records and is worded so; nothing is read for it and no
+   * other organization's work can enter it. Withheld or unknown → no list.
+   */
+  const tMilestones = await getTranslations("cvSections.workMilestones");
+  const visibleMilestones = visibleExperience
+    ? deriveWorkMilestones({ experience: visibleExperience, wi: orgWorkIntelligence, relationshipsKnown: true })
+    : null;
+  const workMilestonesView = visibleMilestones
+    ? buildWorkMilestonesView(visibleMilestones, {
+        view: "organization",
+        t: (key, values) => tMilestones(key, values),
+        skillName: (slug) => (tSkillNames.has(slug) ? tSkillNames(slug) : slug.replace(/[-_]+/g, " ")),
+        formatDay: milestoneDayFormatter(locale),
+        formatHours: (h) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(h),
+        // The records behind these facts are the ones this page lists.
+        hrefFor: () => null,
+      })
+    : null;
   const hoursFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const catalogueName =
     (tr: { has: (k: string) => boolean; (k: string): string }) =>
@@ -868,6 +899,9 @@ export default async function PersonPage({
             ))}
           </ul>
         )}
+        {workMilestonesView && workMilestonesHaveContent(workMilestonesView) ? (
+          <WorkMilestones view={workMilestonesView} testId="person-work-milestones" />
+        ) : null}
         {/* Said plainly, because it is true: this is the part the viewer is
             entitled to see, which is not the same as a complete history. */}
         <p className="inline-flex items-center gap-2 text-meta leading-relaxed text-text-muted">

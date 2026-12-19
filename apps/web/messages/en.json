@@ -13567,6 +13567,49 @@
       "course_completion": "Completed course",
       "declared_certificate": "Declared certificate",
       "other": "Other"
+    },
+    "workMilestones": {
+      "title": "From recorded work",
+      "periodLabel": "Period",
+      "period": {
+        "this_year": "This year",
+        "last_365_days": "365 days",
+        "all": "All time"
+      },
+      "kind": {
+        "first_recorded_work": "First recorded work",
+        "first_confirmed_work": "First confirmed work",
+        "organization_first_work": "First work at an organisation: {organization}",
+        "organization_first_work_unnamed": "First work at a new organisation",
+        "project_finished": "Project finished: {project}",
+        "project_finished_unnamed": "Project finished",
+        "skill_first_recorded": "{skill}: first recorded in work",
+        "skill_confirmed": "{skill}: confirmed by another party",
+        "confirmed_hours_reached": "At least {hours} h of work confirmed by others"
+      },
+      "inOrganization": {
+        "first_recorded_work": "First recorded work in your organisation",
+        "first_confirmed_work": "First confirmed work in your organisation",
+        "confirmed_hours_reached": "At least {hours} h of work confirmed in your organisation"
+      },
+      "state": {
+        "recorded": "Work journal entry",
+        "organization_reported": "The organisation's record",
+        "confirmed": "Confirmed by another party"
+      },
+      "confirmedTotal": "{hours} h confirmed in total",
+      "undated": "No date stated",
+      "undatedCount": "{count, plural, one {# fact without a date} other {# facts without a date}}",
+      "nonePeriod": "Nothing new in this period.",
+      "unreadable": "The work history could not be read.",
+      "unknown": {
+        "olderEntries": "Not all of the history was read: older entries may exist.",
+        "organizationRecords": "Organisation records could not be read.",
+        "organizations": "Organisations could not be identified.",
+        "projects": "Finished projects could not be read."
+      },
+      "open": "Open the record",
+      "more": "{count} more"
     }
   },
   "cvImport": {

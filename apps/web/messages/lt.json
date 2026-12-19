@@ -13567,6 +13567,49 @@
       "course_completion": "Baigti kursai",
       "declared_certificate": "Nurodytas sertifikatas",
       "other": "Kita"
+    },
+    "workMilestones": {
+      "title": "Iš užfiksuoto darbo",
+      "periodLabel": "Laikotarpis",
+      "period": {
+        "this_year": "Šie metai",
+        "last_365_days": "365 dienos",
+        "all": "Visas laikas"
+      },
+      "kind": {
+        "first_recorded_work": "Pirmas užfiksuotas darbas",
+        "first_confirmed_work": "Pirmas patvirtintas darbas",
+        "organization_first_work": "Pirmas darbas organizacijoje: {organization}",
+        "organization_first_work_unnamed": "Pirmas darbas naujoje organizacijoje",
+        "project_finished": "Baigtas projektas: {project}",
+        "project_finished_unnamed": "Baigtas projektas",
+        "skill_first_recorded": "{skill}: pirmą kartą užfiksuota darbe",
+        "skill_confirmed": "{skill}: patvirtino kita šalis",
+        "confirmed_hours_reached": "Kitų patvirtinta ne mažiau kaip {hours} val. darbo"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Pirmas užfiksuotas darbas jūsų organizacijoje",
+        "first_confirmed_work": "Pirmas patvirtintas darbas jūsų organizacijoje",
+        "confirmed_hours_reached": "Jūsų organizacijoje patvirtinta ne mažiau kaip {hours} val. darbo"
+      },
+      "state": {
+        "recorded": "Darbo žurnalo įrašas",
+        "organization_reported": "Organizacijos įrašas",
+        "confirmed": "Patvirtinta kitos šalies"
+      },
+      "confirmedTotal": "Iš viso patvirtinta {hours} val.",
+      "undated": "Data nenurodyta",
+      "undatedCount": "{count, plural, one {# faktas be datos} few {# faktai be datos} other {# faktų be datos}}",
+      "nonePeriod": "Šiuo laikotarpiu naujų faktų nėra.",
+      "unreadable": "Darbo istorijos perskaityti nepavyko.",
+      "unknown": {
+        "olderEntries": "Perskaityta ne visa istorija: senesnių įrašų gali būti daugiau.",
+        "organizationRecords": "Organizacijų įrašų perskaityti nepavyko.",
+        "organizations": "Organizacijų nustatyti nepavyko.",
+        "projects": "Baigtų projektų perskaityti nepavyko."
+      },
+      "open": "Atverti įrašą",
+      "more": "Dar {count}"
     }
   },
   "cvImport": {

@@ -58,6 +58,9 @@ import {
 import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { RecognisedByBlock } from "@/components/app/recognised-by-block";
+import { WorkMilestones } from "@/components/app/work-milestones";
+import { buildWorkMilestonesView, milestoneDayFormatter } from "@/lib/journal/work-milestone-rows";
+import type { WorkMilestone } from "@/lib/journal/work-milestones";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -120,6 +123,22 @@ function boundedContextLabel(value: string): string {
     : chars.join("");
 }
 
+/** Where the person opens the record behind one of their own work milestones. */
+function ownMilestoneHref(m: WorkMilestone): string {
+  switch (m.evidence.kind) {
+    case "journal":
+      return m.evidence.day ? `/dashboard/journal?date=${m.evidence.day}` : "/dashboard/journal";
+    case "organization_history":
+      return "/cv?tab=experience";
+    case "project":
+      return "/cv?tab=projects#cv-projects";
+    case "skill":
+      return "/dashboard/profile?tab=skills";
+    case "hours_ledger":
+      return "/dashboard/work-in-numbers";
+  }
+}
+
 export default async function VerifiedCvPage({
   params,
   searchParams,
@@ -134,6 +153,8 @@ export default async function VerifiedCvPage({
   const tProf = await getTranslations("professions");
   const tSkill = await getTranslations("skillNames");
   const tUnits = await getTranslations("productivityUnits");
+  const tMilestones = await getTranslations("cvSections.workMilestones");
+  const tAchievements = await getTranslations("cvSections.achievements");
   const tRel = await getTranslations("relationshipTypes");
   const tTier = await getTranslations("evidenceTier");
   const tAck = await getTranslations("documentFiles.ackInbox");
@@ -316,6 +337,24 @@ export default async function VerifiedCvPage({
   const employmentHistory = cv.workHistory.filter((e) => e.kind === "employment");
   const practiceHistory = cv.workHistory.filter((e) => e.kind === "practice");
 
+  // WORK MILESTONES (FN-2.8): what the recorded work itself states, printed in
+  // the achievements section beside the self-declared rows. The same reading
+  // and wording as the profile's achievements block; an unread journal prints
+  // no list here (the experience block already says what could not be read).
+  const workMilestonesView = cv.workMilestones
+    ? buildWorkMilestonesView(cv.workMilestones, {
+        view: "own",
+        t: (key, values) => tMilestones(key, values),
+        skillName: (slug) => (tSkill.has(slug as never) ? tSkill(slug as never) : slug.replace(/[-_]+/g, " ")),
+        formatDay: milestoneDayFormatter(locale),
+        formatHours: fmtHours,
+        hrefFor: ownMilestoneHref,
+      })
+    : null;
+  const hasWorkMilestones =
+    workMilestonesView !== null &&
+    (workMilestonesView.rows.length > 0 || workMilestonesView.labels.unknown.length > 0);
+
   const visibility = cvSectionVisibility({
     professionalSummary: cv.professionalSummary,
     workHistoryCount: employmentHistory.length,
@@ -481,7 +520,7 @@ export default async function VerifiedCvPage({
   const blockHasContent: Record<CvBlock, boolean> = {
     overview: true,
     experience: true,
-    projects: visibility.projects || visibility.achievements,
+    projects: visibility.projects || visibility.achievements || hasWorkMilestones,
     photos: false,
     documents: visibility.education || visibility.languages || visibility.certificates || cardChecks.length > 0 || privateRows.length > 0,
     reviews: true,
@@ -2009,38 +2048,39 @@ export default async function VerifiedCvPage({
 
         {/* Achievements — self-declared unless a REAL confirmation set the
             manager flag (which the app itself can never write). */}
-        {visibility.achievements ? (
+        {visibility.achievements || hasWorkMilestones ? (
           <section id="cv-achievements" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-achievements">
             <h2 className={sectionTitle}>{t("achievementsTitle")}</h2>
-            <ul className="flex flex-col gap-1.5">
-              {cv.achievements.map((a, i) => (
-                <li
-                  key={i}
-                  className="flex flex-col"
-                  data-testid="cv-achievement-row"
-                  data-standing={a.confirmedByManager ? "confirmed" : "declared"}
-                >
-                  <span className={`font-medium ${bodyText}`}>
-                    {a.title}
-                    {a.confirmedByManager ? (
+            {hasWorkMilestones ? <WorkMilestones view={workMilestonesView} testId="cv-work-milestones" /> : null}
+            {visibility.achievements ? (
+              <ul className="flex flex-col gap-1.5">
+                {cv.achievements.map((a, i) => (
+                  <li
+                    key={i}
+                    className="flex flex-col"
+                    data-testid="cv-achievement-row"
+                    data-standing={a.confirmedByManager ? "confirmed" : "declared"}
+                  >
+                    <span className={`font-medium ${bodyText}`}>
+                      {a.title}
                       <span className="ml-2 text-meta uppercase tracking-wide text-text-secondary">
-                        {t("confirmedByManager")}
+                        {a.confirmedByManager ? t("confirmedByManager") : tAchievements("declaredBadge")}
+                      </span>
+                    </span>
+                    {a.achievedAt || a.description ? (
+                      <span className="text-xs text-text-secondary">
+                        {[
+                          formatUtcDate(a.achievedAt, locale),
+                          a.description,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     ) : null}
-                  </span>
-                  {a.achievedAt || a.description ? (
-                    <span className="text-xs text-text-secondary">
-                      {[
-                        formatUtcDate(a.achievedAt, locale),
-                        a.description,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </section>
         ) : null}
 
