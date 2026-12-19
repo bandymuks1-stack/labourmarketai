@@ -3,10 +3,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
-import { type Role } from "@/lib/auth/actions";
 import { getAssetsOverview, getMyAssignedAssets } from "@/lib/assets/assets";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
-import { activeOrganizationAuthority } from "@/lib/company/organization-authority";
+import { workToolsManagerSide } from "@/lib/company/organization-authority";
 import { AssetsRegistry, MyAssignedAssetsPanel } from "@/components/app/assets-panel";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -16,8 +15,6 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/assets");
 
 
 export const dynamic = "force-dynamic";
-
-const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
 
 /**
  * Assets & Logistics (Wagon 9). One role-aware surface: an organization manager
@@ -43,18 +40,18 @@ export default async function AssetsPage({
   // The layout already read this row through the ONE request-cached reader;
   // re-reading it here was one more serial round trip per page view.
   const { profile } = await getSessionProfile();
-  const role = (profile?.active_role as Role) ?? "worker";
-  // The manager side follows the ACTIVE workspace, not the stored role alone:
+  // The manager side follows the ACTIVE workspace, not the stored role alone
+  // (`workToolsManagerSide`, the one predicate of the three work-tool pages):
   // a manager who joined by invitation holds no `company` role and used to get
-  // the worker view of their own company here. `canOperate` is the operating
-  // set the database admits (`manages_organization`), so a plain member stays
-  // on the worker view.
+  // the worker view of their own company here.
   const workspace = await getWorkspaceContext();
-  const isManager =
-    MANAGER_ROLES.has(role) || activeOrganizationAuthority(workspace).authority.canOperate;
+  const side = workToolsManagerSide(profile?.active_role, workspace);
+  const isManager = side.isManager;
 
+  // The registry is bound to the organization the manager stands in; the add
+  // form then names that organization alone, so a new asset lands in it.
   const [overview, mine] = await Promise.all([
-    isManager ? getAssetsOverview() : Promise.resolve(null),
+    isManager ? getAssetsOverview({ organizationId: side.organizationId }) : Promise.resolve(null),
     getMyAssignedAssets(),
   ]);
 

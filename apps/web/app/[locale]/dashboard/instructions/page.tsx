@@ -4,14 +4,14 @@ import { Link } from "@/lib/i18n/navigation";
 
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
-import { activeOrganizationAuthority } from "@/lib/company/organization-authority";
+import { workToolsManagerSide } from "@/lib/company/organization-authority";
 import { createClient } from "@/lib/supabase/server";
 import { resolveViewerTexts } from "@/lib/communication/translation-read";
 import { readCommunicationLocale, viewerLocaleFor } from "@/lib/i18n/communication-locale";
 import {
   listWorkerInstructions,
   listAttentionInstructions,
-  listManagedWorkers,
+  listInstructionRoster,
   listProjectAssignedWorkers,
   mergeInstructionRecipients,
 } from "@/lib/instructions/instructions";
@@ -34,7 +34,6 @@ import {
   ManagerInstructionComposer,
   type ComposerLabels,
 } from "@/components/app/manager-instruction-composer";
-import { type Role } from "@/lib/auth/actions";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { HomeRetry } from "@/components/app/home/home-retry";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -44,8 +43,6 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/instructions")
 
 
 export const dynamic = "force-dynamic";
-
-const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
 
 /** How many instruction projects get a full requirement ledger on one page
  *  load (bounded — the shared person reads are request-cached, so each extra
@@ -90,18 +87,12 @@ export default async function InstructionsPage({
   // The layout already read this row through the ONE request-cached reader;
   // re-reading it here was one more serial round trip per page view.
   const { profile } = await getSessionProfile();
-  const role = (profile?.active_role as Role) ?? "worker";
-  // The manager side follows the ACTIVE workspace, not the stored role alone:
+  // The manager side follows the ACTIVE workspace, not the stored role alone
+  // (`workToolsManagerSide`, the one predicate of the three work-tool pages):
   // a manager who joined by invitation holds no `company` role and used to get
-  // the worker view of their own company here. `canOperate` is the operating
-  // set the database admits (`manages_organization`), so a plain member stays
-  // on the worker view.
-  const { organizationId, authority } = activeOrganizationAuthority(await getWorkspaceContext());
-  const isManager = MANAGER_ROLES.has(role) || authority.canOperate;
-  // A team-level instruction is owner/admin only in SQL (`owns_company`); a
-  // manager instructs people on the projects they manage. Offering the roster
-  // to a manager would offer a send the database always refuses.
-  const teamLevel = organizationId === null || !authority.canOperate || authority.canGovern;
+  // the worker view of their own company here.
+  const side = workToolsManagerSide(profile?.active_role, await getWorkspaceContext());
+  const isManager = side.isManager;
 
   const Header = focused ? (
     <PageTitle>{attention ? t("attention.title") : t("workerTitle")}</PageTitle>
@@ -121,9 +112,11 @@ export default async function InstructionsPage({
   );
 
   if (isManager && !focused) {
+    // Both reads are bound to the organization the manager stands in: a
+    // manager of two organizations composes for this one, never for the other.
     const [roster, projects] = await Promise.all([
-      teamLevel ? listManagedWorkers() : Promise.resolve([]),
-      listManagedProjects(),
+      listInstructionRoster(side),
+      listManagedProjects({ organizationId: side.organizationId }),
     ]);
     // A direct hire is on a project, not on the roster: reachable there only.
     const workers = mergeInstructionRecipients(

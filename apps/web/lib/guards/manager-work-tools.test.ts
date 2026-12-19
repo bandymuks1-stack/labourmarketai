@@ -4,10 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * INSTRUCTIONS · ASSETS · LEAVE open their manager side for a person who
- * manages the ACTIVE organization by membership, not only for one whose
- * stored role is `company`/`agency`. An invited manager holds no `company`
- * role (`membership_accept_v1` grants none), so the stored role alone showed
- * them the worker view of the company they manage.
+ * manages the ACTIVE organization, not only for one whose stored role is
+ * `company`/`agency` (FN-3.26). An invited manager holds no `company` role
+ * (`membership_accept_v1` grants none), so the stored role alone showed them
+ * the worker view of the company they manage.
+ *
+ * Two contracts are pinned here:
+ *   1. ONE predicate (`workToolsManagerSide`) decides the manager side on the
+ *      three pages — its truth table lives in
+ *      `lib/company/organization-authority.test.ts`;
+ *   2. a manager of TWO organizations standing in one is shown that one's
+ *      assets, projects and people only (decision 0024), with the scope in the
+ *      QUERY, not in a filter applied after a bounded read.
  */
 
 const WEB = join(__dirname, "..", "..");
@@ -17,28 +25,53 @@ const page = (name: string): string =>
     .replace(/\/\/[^\n]*/g, "");
 
 type Row = Record<string, unknown>;
-const state = vi.hoisted(() => ({ tables: {} as Record<string, Row[] | "error"> }));
+const state = vi.hoisted(() => ({
+  tables: {} as Record<string, Record<string, unknown>[]>,
+  managed: [] as string[],
+  /** Every read, as `table: column=value, …` — the scope must be in the query. */
+  reads: [] as string[],
+  projectReads: [] as unknown[],
+}));
+
+/** `a.b` reads the embedded row's column, as PostgREST does for `eq("a.b", v)`. */
+function cell(row: Row, path: string): unknown {
+  return path.split(".").reduce<unknown>((at, key) => (at as Row | null | undefined)?.[key], row);
+}
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/projects/projects", () => ({ listManagedProjects: async () => [] }));
+vi.mock("@/lib/projects/operations", () => ({ readActiveAssignmentRowsForProjects: vi.fn() }));
+vi.mock("@/lib/communication/contact-permission", () => ({ readCounterpartIdentities: vi.fn() }));
+vi.mock("@/lib/company/managed-organizations", () => ({
+  getManagedOrganizationIds: async () => [...state.managed],
+}));
+vi.mock("@/lib/projects/projects", () => ({
+  listManagedProjects: async (opts: { organizationId?: string | null } = {}) => {
+    state.projectReads.push(opts);
+    return (state.tables.projects ?? [])
+      .filter((p) => !opts.organizationId || p.organization_id === opts.organizationId)
+      .map((p) => ({ id: p.id, title: p.title }));
+  },
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: "me" } } }) },
     from(table: string) {
       const filters: Array<(r: Row) => boolean> = [];
+      const named: string[] = [];
+      const rows = () => (state.tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
       const q = {
         select: () => q,
         order: () => q,
         limit: () => q,
-        eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
-        in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
+        eq: (c: string, v: unknown) => (filters.push((r) => cell(r, c) === v), named.push(`${c}=${String(v)}`), q),
+        in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(cell(r, c))), named.push(`${c} in ${v.length}`), q),
+        maybeSingle: async () => {
+          state.reads.push(`${table}: ${named.join(", ")}`);
+          return { data: rows()[0] ?? null, error: null };
+        },
         then: (done: (r: unknown) => unknown) => {
-          const rows = state.tables[table] ?? [];
-          return Promise.resolve(
-            rows === "error"
-              ? { data: null, error: { code: "57014" } }
-              : { data: rows.filter((r) => filters.every((f) => f(r))), error: null },
-          ).then(done);
+          state.reads.push(`${table}: ${named.join(", ")}`);
+          return Promise.resolve({ data: rows(), error: null }).then(done);
         },
       };
       return q;
@@ -47,65 +80,186 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { getAssetsOverview } from "@/lib/assets/assets";
+import { listInstructionRoster } from "@/lib/instructions/instructions";
 
-const org = (name: string, archived_at: string | null = null) => ({ display_name: name, legal_name: null, archived_at });
-const member = (organization_id: string, role: string, extra: Row = {}): Row => ({
-  profile_id: "me", status: "active", role, organization_id, organizations: org(organization_id), ...extra,
+const ORG_A = "org-a";
+const ORG_B = "org-b";
+const CO_A = "company-a";
+const CO_B = "company-b";
+
+const asset = (id: string, organization_id: string): Row => ({
+  id, organization_id, asset_type: "tool", name: `Įrankis ${id}`, serial_or_reg: null, condition: "good", availability: "assigned",
+});
+const assignment = (id: string, asset_id: string, organization_id: string, worker: string): Row => ({
+  id, asset_id, status: "issued", condition_at_issue: "good", condition_at_return: null, project_id: null, worker_id: worker,
+  projects: null, workers: { display_name: worker }, assets: { organization_id },
+});
+const rosterLink = (company_id: string, worker_id: string, name: string): Row => ({
+  company_id, worker_id, status: "active",
+  workers: { id: worker_id, display_name: name },
+  worker: { profile_id: `profile-${worker_id}`, display_name: name, profiles: null },
 });
 
-async function orgIds(): Promise<string[]> {
-  const r = await getAssetsOverview();
-  return r.applied ? r.orgs.map((o) => o.id) : ["not-applied"];
+/** One person who manages BOTH organizations; each has its own asset, holder,
+ *  project and roster. */
+function twoOrganizations() {
+  state.managed = [ORG_A, ORG_B];
+  state.tables = {
+    organizations: [
+      { id: ORG_A, display_name: "Organizacija A", legal_name: null, legacy_company_id: CO_A },
+      { id: ORG_B, display_name: "Organizacija B", legal_name: null, legacy_company_id: CO_B },
+    ],
+    assets: [asset("asset-a", ORG_A), asset("asset-b", ORG_B)],
+    asset_assignments: [
+      assignment("assign-a", "asset-a", ORG_A, "Darbuotojas Nr. 1"),
+      assignment("assign-b", "asset-b", ORG_B, "Darbuotojas Nr. 2"),
+    ],
+    projects: [
+      { id: "project-a", title: "Projektas A", organization_id: ORG_A },
+      { id: "project-b", title: "Projektas B", organization_id: ORG_B },
+    ],
+    company_workers: [
+      rosterLink(CO_A, "worker-1", "Darbuotojas Nr. 1"),
+      rosterLink(CO_B, "worker-2", "Darbuotojas Nr. 2"),
+    ],
+  };
 }
 
-describe("the asset registry names every organization the caller manages", () => {
-  beforeEach(() => {
-    state.tables = {};
+async function overview(organizationId?: string | null) {
+  const r = await getAssetsOverview(organizationId === undefined ? undefined : { organizationId });
+  if (!r.applied) throw new Error("not applied");
+  return {
+    orgs: r.orgs.map((o) => o.id),
+    assets: r.assets.map((a) => a.id),
+    holders: r.assets.map((a) => a.activeAssignment?.workerName ?? null),
+    projects: r.projects.map((p) => p.id),
+    workers: r.workers.map((w) => w.name),
+  };
+}
+
+beforeEach(() => {
+  state.tables = {};
+  state.managed = [];
+  state.reads = [];
+  state.projectReads = [];
+});
+
+describe("the asset registry is bound to the organization the manager stands in", () => {
+  it("a manager of A and B standing in A is shown A's assets, holder, project, people and add form only", async () => {
+    twoOrganizations();
+    expect(await overview(ORG_A)).toEqual({
+      orgs: [ORG_A],
+      assets: ["asset-a"],
+      holders: ["Darbuotojas Nr. 1"],
+      projects: ["project-a"],
+      workers: ["Darbuotojas Nr. 1"],
+    });
   });
 
-  it("a manager by membership alone can add an asset for that organization", async () => {
-    state.tables.company_memberships = [member("org-a", "manager")];
-    expect(await orgIds()).toEqual(["org-a"]);
+  it("the scope is in every query, so a bounded page cannot fill up with the other organization's rows", async () => {
+    twoOrganizations();
+    await overview(ORG_A);
+    expect(state.reads).toContain(`assets: organization_id=${ORG_A}`);
+    expect(state.reads).toContain(`asset_assignments: assets.organization_id=${ORG_A}, status in 2`);
+    expect(state.reads).toContain(`company_workers: status=active, company_id=${CO_A}`);
+    expect(state.projectReads).toEqual([{ organizationId: ORG_A }]);
   });
 
-  it("a plain member, a former manager and another person's membership add nothing", async () => {
-    state.tables.company_memberships = [
-      member("org-a", "member"),
-      member("org-b", "manager", { status: "ended" }),
-      member("org-c", "owner", { profile_id: "someone-else" }),
-    ];
-    expect(await orgIds()).toEqual([]);
+  it("standing in B shows B, never A", async () => {
+    twoOrganizations();
+    const b = await overview(ORG_B);
+    expect(b.orgs).toEqual([ORG_B]);
+    expect(b.assets).toEqual(["asset-b"]);
+    expect(b.projects).toEqual(["project-b"]);
+    expect(b.workers).toEqual(["Darbuotojas Nr. 2"]);
   });
 
-  it("an organization held through both arms is offered once; an archived one never", async () => {
-    state.tables.engagement_contexts = [
-      { profile_id: "me", status: "active", relationship_slug: "owner", organization_id: "org-a", organizations: org("A") },
-    ];
-    state.tables.company_memberships = [
-      member("org-a", "owner"),
-      member("org-z", "owner", { organizations: org("Z", "2026-11-01") }),
-    ];
-    expect(await orgIds()).toEqual(["org-a"]);
+  it("the personal workspace (no organization) keeps the whole managed set", async () => {
+    twoOrganizations();
+    for (const personal of [undefined, null]) {
+      const all = await overview(personal);
+      expect(all.orgs).toEqual([ORG_A, ORG_B]);
+      expect(all.assets).toEqual(["asset-a", "asset-b"]);
+      expect(all.projects).toEqual(["project-a", "project-b"]);
+      expect(all.workers).toEqual(["Darbuotojas Nr. 1", "Darbuotojas Nr. 2"]);
+    }
   });
 
-  it("one failed read does not hide what the other one answered", async () => {
-    state.tables.engagement_contexts = "error";
-    state.tables.company_memberships = [member("org-a", "admin")];
-    expect(await orgIds()).toEqual(["org-a"]);
+  it("an organization the caller does not manage offers no add form, whatever else they manage", async () => {
+    twoOrganizations();
+    state.managed = [ORG_B];
+    expect((await overview(ORG_A)).orgs).toEqual([]);
+  });
+
+  it("an organization with no company has no roster to offer — never another organization's", async () => {
+    twoOrganizations();
+    state.tables.organizations![0]!.legacy_company_id = null;
+    expect((await overview(ORG_A)).workers).toEqual([]);
+    expect(state.reads.some((r) => r.startsWith("company_workers"))).toBe(false);
+  });
+
+  it("a nameless organization is offered without a name, never by its id", async () => {
+    state.managed = [ORG_A];
+    state.tables = { organizations: [{ id: ORG_A, display_name: " ", legal_name: null, legacy_company_id: null }] };
+    const r = await getAssetsOverview({ organizationId: ORG_A });
+    expect(r.applied && r.orgs).toEqual([{ id: ORG_A, name: null }]);
+  });
+
+  it("the managed set comes from the one mirror of `manages_organization`, not a second copy of its reads", () => {
+    const src = readFileSync(join(WEB, "lib", "assets", "assets.ts"), "utf8");
+    expect(src).toContain("await getManagedOrganizationIds()");
+    expect(src).not.toMatch(/from\("(engagement_contexts|company_memberships)"\)/);
   });
 });
 
-describe("the manager side follows the active workspace on all three pages", () => {
-  it.each(["instructions", "assets", "absences"])("%s admits an operating membership", (name) => {
-    const src = page(name);
-    expect(src).toMatch(/MANAGER_ROLES\.has\(role\)\s*\|\|[\s\S]{0,90}authority\.canOperate/);
-    // `canOpen` includes a plain member, who must stay on the worker view.
-    expect(src).not.toMatch(/canOpen|workspaceOpensCompanySpace/);
+describe("the instruction composer's roster is bound to the organization the manager stands in", () => {
+  const names = async (scope: Parameters<typeof listInstructionRoster>[0]) =>
+    (await listInstructionRoster(scope)).map((w) => w.name);
+
+  it("an owner of A and B standing in A instructs A's roster only", async () => {
+    twoOrganizations();
+    expect(await names({ organizationId: ORG_A, governsActiveOrganization: true })).toEqual(["Darbuotojas Nr. 1"]);
+    expect(state.reads).toContain(`company_workers: company_id=${CO_A}, status=active`);
   });
 
-  it("a manager without owner/admin rights is offered project instructions only", () => {
+  it("a manager who does not govern the organization is offered no team-level roster, and none is read", async () => {
+    twoOrganizations();
+    expect(await names({ organizationId: ORG_A, governsActiveOrganization: false })).toEqual([]);
+    expect(state.reads).toEqual([]);
+  });
+
+  it("an organization with no company has no roster", async () => {
+    twoOrganizations();
+    state.tables.organizations![0]!.legacy_company_id = null;
+    expect(await names({ organizationId: ORG_A, governsActiveOrganization: true })).toEqual([]);
+  });
+
+  it("the personal workspace keeps every roster the caller's access shows", async () => {
+    twoOrganizations();
+    expect(await names({ organizationId: null, governsActiveOrganization: false }))
+      .toEqual(["Darbuotojas Nr. 1", "Darbuotojas Nr. 2"]);
+  });
+});
+
+describe("the manager side is ONE predicate on all three pages", () => {
+  it.each(["instructions", "assets", "absences"])("%s asks workToolsManagerSide for the active workspace", (name) => {
+    const src = page(name);
+    expect(src).toMatch(/workToolsManagerSide\(profile\?\.active_role, (await getWorkspaceContext\(\)|workspace)\)/);
+    // No page keeps its own role set or its own reading of the authority:
+    // `canOperate` misses a managing engagement, `canOpen` admits a plain member.
+    expect(src).not.toMatch(/MANAGER_ROLES|canOperate|canOpen|workspaceOpensCompanySpace|activeOrganizationAuthority/);
+  });
+
+  it("instructions: the roster and the projects are read for the active organization", () => {
     const src = page("instructions");
-    expect(src).toMatch(/const teamLevel = organizationId === null \|\| !authority\.canOperate \|\| authority\.canGovern;/);
-    expect(src).toMatch(/teamLevel \? listManagedWorkers\(\) : Promise\.resolve\(\[\]\)/);
+    expect(src).toContain("listInstructionRoster(side)");
+    expect(src).toContain("listManagedProjects({ organizationId: side.organizationId })");
+    expect(src).not.toMatch(/listManagedWorkers\(|listManagedProjects\(\)/);
+  });
+
+  it("assets: the registry is read for the active organization and the add form starts there", () => {
+    const src = page("assets");
+    expect(src).toContain("getAssetsOverview({ organizationId: side.organizationId })");
+    expect(src).toContain("activeOrganizationId={workspace.activeWorkspaceId}");
   });
 });

@@ -231,14 +231,74 @@ export function activeOrganizationAuthority(ctx: ActiveWorkspaceLike): {
   readonly organizationId: string | null;
   readonly authority: OrganizationAuthority;
 } {
-  if (ctx.activeWorkspaceId === PERSONAL_WORKSPACE_ID) {
-    return { organizationId: null, authority: NO_AUTHORITY };
-  }
-  const active = ctx.workspaces.find(
-    (w) => w.kind === "organization" && w.id === ctx.activeWorkspaceId,
-  );
+  const active = activeOrganizationWorkspace(ctx);
   if (!active) return { organizationId: null, authority: NO_AUTHORITY };
   return { organizationId: active.id, authority: authorityForWorkspace(active) };
+}
+
+/** The ACTIVE organization's own row of the validated list, or null (the
+ *  personal workspace, a stale pointer, an organization not in the list). */
+function activeOrganizationWorkspace(ctx: ActiveWorkspaceLike): WorkspaceInfo | null {
+  if (ctx.activeWorkspaceId === PERSONAL_WORKSPACE_ID) return null;
+  return (
+    ctx.workspaces.find((w) => w.kind === "organization" && w.id === ctx.activeWorkspaceId) ?? null
+  );
+}
+
+/** Stored participation roles that have always opened the manager side of the
+ *  work tools, whichever workspace is active. */
+export const WORK_TOOLS_MANAGER_ROLES = ["company", "agency"] as const;
+
+export interface WorkToolsManagerSide {
+  /** Show the manager side: the asset registry, the leave review, the
+   *  instruction composer. */
+  readonly isManager: boolean;
+  /** The server-resolved ACTIVE organization, or null in the personal
+   *  workspace. A manager read that has an organization key is scoped to it
+   *  when it is not null (decision 0024). */
+  readonly organizationId: string | null;
+  /** The person manages the ACTIVE organization the way SQL
+   *  `manages_organization` admits: either arm. */
+  readonly managesActiveOrganization: boolean;
+  /** Owner / admin of the ACTIVE organization (`owns_company`): the only
+   *  people the database lets send a team-level instruction. */
+  readonly governsActiveOrganization: boolean;
+}
+
+/**
+ * THE manager side of the work tools (assets, leave, instructions) — ONE
+ * predicate for the three pages and the leave review count (FN-3.26).
+ *
+ * A person is on the manager side when their stored role is company / agency
+ * (as before), OR when they manage the ACTIVE organization the way the
+ * database's `manages_organization` admits: an active operating membership
+ * (owner, admin, manager, external_manager) or an active managing engagement
+ * (owner, manager, external_manager). The second arm is the one the pages
+ * lacked: `membership_accept_v1` grants no `company` role, so an invited
+ * manager got the worker view of the company they manage.
+ *
+ * `canOperate` alone is NOT that set. The workspace list keeps one row per
+ * organization, so a governance `member` who also holds a managing engagement
+ * is listed with the member role; `engagementManages` carries the engagement
+ * arm ({@link reviewAuthorityForWorkspace}, the same rule). A plain member
+ * stays on the worker view.
+ *
+ * UI-shaping only: every write re-derives authority in SQL.
+ */
+export function workToolsManagerSide(
+  activeRole: string | null | undefined,
+  ctx: ActiveWorkspaceLike,
+): WorkToolsManagerSide {
+  const active = activeOrganizationWorkspace(ctx);
+  const managesActiveOrganization = reviewAuthorityForWorkspace(active);
+  return {
+    isManager:
+      (WORK_TOOLS_MANAGER_ROLES as readonly string[]).includes(activeRole ?? "") ||
+      managesActiveOrganization,
+    organizationId: active?.id ?? null,
+    managesActiveOrganization,
+    governsActiveOrganization: authorityForWorkspace(active).canGovern,
+  };
 }
 
 /**

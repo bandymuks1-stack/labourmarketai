@@ -5,8 +5,10 @@ import { getManagerPendingAbsences, getPendingAbsenceReviewCount } from "@/lib/l
 const db = vi.hoisted(() => ({
   auth: vi.fn(), worker: vi.fn(), profile: vi.fn(), rpc: vi.fn(), from: vi.fn(),
   select: vi.fn(), eq: vi.fn(), neq: vi.fn(), order: vi.fn(), limit: vi.fn(), in: vi.fn(),
+  workspace: vi.fn(),
 }));
 vi.mock("@/lib/auth/session-profile", () => ({ getSessionProfile: db.profile }));
+vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: db.workspace }));
 vi.mock("@/lib/data/worker-core", () => ({ readWorkerCoreRow: db.worker }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: db.auth }, from: db.from, rpc: db.rpc }),
@@ -25,12 +27,24 @@ const unrelated = { ...detail, id: "different-worker", worker_id: "not-managed",
 const candidate = ({ id, worker_id, requested_by }: typeof detail) => ({ id, worker_id, requested_by });
 const failure = { data: null, error: { code: "57014" } };
 
+const ORG = "org-a";
+const personal = { id: "personal", name: "", kind: "personal", accentIndex: 0 };
+/** The workspace the person stands in: their one organization row, or the personal space. */
+const standingIn = (row: Record<string, unknown> | null, extra: Record<string, unknown> = {}) => ({
+  workspaces: row ? [personal, { id: ORG, name: "Organizacija A", kind: "organization", accentIndex: 0, ...row }] : [personal],
+  activeWorkspaceId: row ? ORG : "personal",
+  pointerAvailable: true,
+  membershipsComplete: true,
+  ...extra,
+});
+
 beforeEach(() => {
   vi.resetAllMocks();
   db.auth.mockResolvedValue({ data: { user: { id: "manager" } }, error: null });
   db.profile.mockResolvedValue({ profile: { active_role: "company" }, profileRead: "ok" });
   db.worker.mockResolvedValue({ ok: true, value: { id: "manager-worker" } });
   db.rpc.mockResolvedValue({ data: false, error: null });
+  db.workspace.mockResolvedValue(standingIn(null));
   for (const method of [db.from, db.select, db.eq, db.neq, db.order]) method.mockReturnValue(db);
   db.limit.mockResolvedValue({ data: [detail, own, filedByMe], error: null });
 });
@@ -105,5 +119,46 @@ describe("manager absence notice queue and count", () => {
     await expect(getPendingAbsenceReviewCount()).resolves.toBeNull();
     await expect(getPendingAbsenceReviewCount()).resolves.toBe(0);
     expect(db.from).not.toHaveBeenCalled();
+  });
+});
+
+describe("the bell counts for the same people the page shows the queue to", () => {
+  // No company / agency role: `membership_accept_v1` grants none to an invited manager.
+  beforeEach(() => db.profile.mockResolvedValue({ profile: { active_role: "worker" }, profileRead: "ok" }));
+
+  it.each([
+    ["an invited manager", { governanceRole: "manager", relationship: "manager" }],
+    ["an invited administrator", { governanceRole: "admin", relationship: "manager" }],
+    ["an engagement-only manager", { relationship: "manager" }],
+    ["a member who also holds a managing engagement", { governanceRole: "member", relationship: "other", engagementManages: true }],
+  ])("%s standing in the organization gets the count of the queue", async (_who, row) => {
+    db.workspace.mockResolvedValue(standingIn(row));
+    await expect(getPendingAbsenceReviewCount()).resolves.toBe(1);
+    await expect(getManagerPendingAbsences()).resolves.toMatchObject({ applied: true, pending: [{ id: detail.id }] });
+  });
+
+  it.each([
+    ["a plain member", standingIn({ governanceRole: "member", relationship: "other" })],
+    ["an employee", standingIn({ relationship: "employee" })],
+    ["a manager standing in the personal workspace", standingIn(null)],
+  ])("%s is never asked to review, and the queue is not read for them", async (_who, workspace) => {
+    db.workspace.mockResolvedValue(workspace);
+    await expect(getPendingAbsenceReviewCount()).resolves.toBe(0);
+    expect(db.from).not.toHaveBeenCalled();
+  });
+
+  it("an unresolved workspace or an incomplete membership list is unknown, never a zero", async () => {
+    db.workspace.mockRejectedValueOnce(new Error("pointer read failed"));
+    await expect(getPendingAbsenceReviewCount()).resolves.toBeNull();
+    db.workspace.mockResolvedValue(standingIn(null, { membershipsComplete: false }));
+    await expect(getPendingAbsenceReviewCount()).resolves.toBeNull();
+    expect(db.from).not.toHaveBeenCalled();
+  });
+
+  it("a company role answers alone: the workspace is not consulted", async () => {
+    db.profile.mockResolvedValue({ profile: { active_role: "company" }, profileRead: "ok" });
+    db.workspace.mockRejectedValue(new Error("must not be read"));
+    await expect(getPendingAbsenceReviewCount()).resolves.toBe(1);
+    expect(db.workspace).not.toHaveBeenCalled();
   });
 });
