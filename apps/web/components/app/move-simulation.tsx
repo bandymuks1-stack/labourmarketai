@@ -37,6 +37,13 @@ import { createUtcFormatter } from "@/lib/time/display";
  * person at a time, OUTSIDE that frame, and only where that move does exactly
  * what the scenario shows: an individual assignment and no recorded date
  * clash. Everything else is settled on the project's own page.
+ *
+ * The scenario reads the ACTIVE organization workspace (the employer
+ * resolver), while the page around it lists the person's own organizations.
+ * In the personal workspace (`workspaceId` null) there is none to read: the
+ * scenario is not offered, and `switchWorkspace` (the existing
+ * membership-checked switch) stands in its place. "No company" is a state,
+ * not a failure: never styled as one, never retried.
  */
 
 type Notice = "unavailable" | "changed" | "noCompany" | "stale";
@@ -58,7 +65,14 @@ const canMove = (person: GroupMovePerson): boolean =>
 const projectHref = (projectId: string, workspaceId: string | null) =>
   keepWorkspaceParam(`/dashboard/projects/${projectId}` as "/dashboard", workspaceId);
 
-export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) {
+export function MoveSimulation({
+  workspaceId,
+  switchWorkspace,
+}: {
+  /** The organization workspace the page rendered for; null in the personal one. */
+  workspaceId: string | null;
+  switchWorkspace?: ReactNode;
+}) {
   const t = useTranslations("workforcePlanning.moveSim");
   const tChat = useTranslations("conversation.chat");
   const uid = useId();
@@ -204,19 +218,29 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
       <Card compact className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-base font-semibold text-text-primary">{t("title")}</h2>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="min-h-11"
-            aria-expanded={open}
-            aria-controls={`${uid}-body`}
-            onClick={toggleOpen}
-            data-testid="move-simulation-toggle"
-          >
-            {open ? t("close") : t("open")}
-          </Button>
+          {workspaceId === null ? null : (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="min-h-11"
+              aria-expanded={open}
+              aria-controls={`${uid}-body`}
+              onClick={toggleOpen}
+              data-testid="move-simulation-toggle"
+            >
+              {open ? t("close") : t("open")}
+            </Button>
+          )}
         </div>
+        {workspaceId === null ? (
+          <>
+            <p className="text-sm text-text-secondary" data-testid="move-simulation-no-workspace">
+              {t("notice.noCompany")}
+            </p>
+            {switchWorkspace}
+          </>
+        ) : null}
 
         <div id={`${uid}-body`} hidden={!open} className={open ? "flex flex-col gap-4" : undefined}>
           {projects && projects.length < 2 ? (
@@ -314,12 +338,15 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
               </p>
             ) : null}
             {notice ? (
-              <p className="text-state-danger" data-testid="move-simulation-notice">
+              <p
+                className={notice === "noCompany" ? "text-text-secondary" : "text-state-danger"}
+                data-testid="move-simulation-notice"
+              >
                 {notice === "stale" ? tChat("staleContext") : t(`notice.${notice}`)}
               </p>
             ) : null}
           </div>
-          {notice && projects === null ? (
+          {notice && notice !== "noCompany" && projects === null ? (
             <Button type="button" variant="secondary" size="sm" className="min-h-11 w-fit" onClick={loadProjects}>
               {t("retry")}
             </Button>

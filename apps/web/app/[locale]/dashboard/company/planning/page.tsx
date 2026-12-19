@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { chipLinkClassName } from "@/components/ui/Chip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -13,6 +14,9 @@ import { PROFESSION_SKILLS } from "@/lib/taxonomy/profession-skills";
 import { getWorkforce } from "@/lib/workforce/workforce";
 import { getEmployerWorkerAvailability } from "@/lib/planning/employer-availability";
 import { MoveSimulation } from "@/components/app/move-simulation";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { authorityForWorkspace } from "@/lib/company/organization-authority";
 import { WorkPlanSection } from "@/components/app/work-plan-section";
 import { getRosterUtilisation } from "@/lib/planning/roster-utilisation";
 import { getRosterCommitments } from "@/lib/planning/roster-commitments";
@@ -160,6 +164,36 @@ export default async function CompanyWorkforcePlanningPage({
         </p>
       </div>
     );
+  }
+
+  // The move simulation reads the ACTIVE organization workspace (the employer
+  // resolver); this page's lists follow the person's own organizations, so in
+  // the personal workspace they render while the simulation has nothing to
+  // read. There it offers the existing membership-checked switch into each
+  // organization the person governs (the company home's personal-space door).
+  let moveSimulationSwitch: ReactNode = null;
+  if (currentOrg === null) {
+    // The company gate's own projection (`anyWorkspaceOpensCompanySpace`):
+    // an employee-only organization opens no employer surface and is not offered.
+    const governed = (await getWorkspaceContext()).workspaces.filter((w) => authorityForWorkspace(w).canOpen);
+    if (governed.length > 0) {
+      const tOpen = await getTranslations("companyWorkHistory.business.workspace");
+      const tChat = await getTranslations("conversation.chat");
+      moveSimulationSwitch = (
+        <ul className="flex flex-col gap-2" data-testid="move-simulation-switch">
+          {governed.map((o) => (
+            <li key={o.id}>
+              <OpenWorkspaceButton
+                organizationId={o.id}
+                label={tOpen("open", { name: o.name.trim() || tChat("workspaceUnnamed") })}
+                pendingLabel={tOpen("opening")}
+                errorLabel={tOpen("error")}
+              />
+            </li>
+          ))}
+        </ul>
+      );
+    }
   }
 
   // ── Market context (Contextual Intelligence UI v1): the org's OWN 90-day
@@ -849,7 +883,7 @@ export default async function CompanyWorkforcePlanningPage({
         {utilisationSection}
         {timelineSection}
         {commitmentsSection}
-        <MoveSimulation workspaceId={currentOrg} />
+        <MoveSimulation workspaceId={currentOrg} switchWorkspace={moveSimulationSwitch} />
         {availabilitySection}
         <WorkPlanSection locale={locale} outcome={planOutcome} />
         <div
@@ -885,7 +919,7 @@ export default async function CompanyWorkforcePlanningPage({
       {utilisationSection}
       {timelineSection}
       {commitmentsSection}
-      <MoveSimulation workspaceId={currentOrg} />
+      <MoveSimulation workspaceId={currentOrg} switchWorkspace={moveSimulationSwitch} />
       {availabilitySection}
       <WorkPlanSection locale={locale} outcome={planOutcome} />
 
