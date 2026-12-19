@@ -8502,6 +8502,7 @@
     "teamLogPerson": "Brigādes žurnālā",
     "noEntries": "Jums redzamu ierakstu nav",
     "entries": "{n, plural, zero {# ierakstu} one {# ieraksts} other {# ieraksti}}",
+    "untimed": "{n, plural, zero {# ierakstu bez ilguma} one {# ieraksts bez ilguma} other {# ieraksti bez ilguma}}",
     "daysNoTimes": "{n, plural, zero {# dienu bez laika} one {# diena bez laika} other {# dienas bez laika}}",
     "daysWindow": "{n, plural, zero {# dienu} one {# diena} other {# dienas}}, {from}–{to}",
     "notPlanned": "Nekas nav plānots",
