@@ -93,9 +93,10 @@ function toStatus(value: unknown): ProjectStatus | null {
  * cannot tell them apart will eventually tell someone the wrong one.
  */
 export async function loadProjectsForResult(
-  /** `all` — every project up to PROJECT_PICK_LIMIT, for a screen that picks
-   *  between projects; absent = the short list every existing caller reads. */
-  scope?: "all",
+  /** `unfinished` — every project that is not completed, up to
+   *  PROJECT_PICK_LIMIT, for a screen that picks between projects still being
+   *  staffed; absent = the short list every existing caller reads. */
+  scope?: "unfinished",
 ): Promise<ProjectListResult> {
   try {
     const ctx = await resolveEmployerCompanyContext();
@@ -126,8 +127,11 @@ export async function loadProjectsForResult(
       // otherwise fill every slot).
       .neq("record_state", "duplicate")
       .order("created_at", { ascending: false });
-    const res = await (scope === "all"
-      ? read.limit(PROJECT_PICK_LIMIT)
+    // Completed projects are left out BEFORE the bound, so fifty finished
+    // projects can never crowd out the ones still running. A row without a
+    // status is not known to be completed and stays.
+    const res = await (scope === "unfinished"
+      ? read.or("status.is.null,status.neq.completed").limit(PROJECT_PICK_LIMIT)
       : read.limit(PROJECT_RESULT_LIMIT));
     if (res.error) return { kind: "blocked" };
 

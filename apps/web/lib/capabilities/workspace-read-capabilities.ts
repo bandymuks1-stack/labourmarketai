@@ -229,7 +229,7 @@ export const WORKSPACE_READ_CAPABILITIES: readonly CapabilityDescriptor[] = [
   read(
     "project.move.what_if",
     "What if I move this person, or several",
-    "Before moving workers from one project to another: what the move would change and which calendar clashes it would create — the same what-if the web shows before the move. Give workerProfileId for one person, or workerProfileIds for several people or a whole team as one scenario: both projects before and after, who leaves and arrives, open tasks left behind, checklist rows to agree, date clashes, recorded skills lost and gained. null means not known. Nothing is moved.",
+    "Before moving workers from one project to another: what the move would change and which calendar clashes it would create — the same what-if the web shows before the move. Give workerProfileId for one person, or workerProfileIds for several people or a whole team; either way the answer is one scenario of the same shape: both projects before and after, who leaves and arrives, who stays on the source through a team, open tasks left behind, checklist rows to agree, date clashes, declared skills lost and gained. null means not known. Nothing is moved.",
     z
       .object({
         workerProfileId: uuid.optional(),
@@ -239,14 +239,15 @@ export const WORKSPACE_READ_CAPABILITIES: readonly CapabilityDescriptor[] = [
       })
       .strict(),
     async ({ workerProfileId, workerProfileIds, ...projects }) => {
-      const { loadProjectGroupMoveWhatIf, loadProjectMoveWhatIfForChat } = await import("@/lib/conversation/project-move");
-      if (workerProfileId && !workerProfileIds) {
-        return fromLoader(await loadProjectMoveWhatIfForChat({ workerProfileId, ...projects }));
+      // ONE path and one answer shape: a single person is a scenario of one,
+      // read by the same rule (the acting organization's projects only, the
+      // reservation rule for the dates).
+      const ids = workerProfileIds ?? (workerProfileId ? [workerProfileId] : null);
+      if (!ids || (workerProfileId && workerProfileIds)) {
+        return { ok: false, code: "invalid", message: "Give either workerProfileId or workerProfileIds. Nothing was read." };
       }
-      if (workerProfileIds && !workerProfileId) {
-        return fromLoader(await loadProjectGroupMoveWhatIf({ workerProfileIds, ...projects }));
-      }
-      return { ok: false, code: "invalid", message: "Give either workerProfileId or workerProfileIds. Nothing was read." };
+      const { loadProjectGroupMoveWhatIf } = await import("@/lib/conversation/project-move");
+      return fromLoader(await loadProjectGroupMoveWhatIf({ workerProfileIds: ids, ...projects }));
     },
   ),
 

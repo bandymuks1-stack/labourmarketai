@@ -20,6 +20,14 @@ vi.mock("@/lib/planning/roster-conflicts", () => ({ readRosterConflicts: (...a: 
 const employerCompany = vi.fn(async (): Promise<unknown> => ({ ok: true, companyId: "c-1", role: "owner" }));
 vi.mock("@/lib/company/employer-company-context", () => ({ requireEmployerCompany: () => employerCompany() }));
 
+const groupWhatIf = vi.fn(async (..._a: unknown[]): Promise<unknown> => ({ kind: "ok", whatIf: { people: [] } }));
+const onePersonWhatIf = vi.fn(async (..._a: unknown[]): Promise<unknown> => ({ kind: "not-found" }));
+vi.mock("@/lib/conversation/project-move", () => ({
+  loadProjectGroupMoveWhatIf: (...a: unknown[]) => groupWhatIf(...a),
+  loadProjectMoveWhatIfForChat: (...a: unknown[]) => onePersonWhatIf(...a),
+  loadProjectMoveOptionsForChat: async () => ({ kind: "unavailable" }),
+}));
+
 import { runAsBearerCaller } from "@/lib/api/bearer-caller-scope";
 
 import type { CapabilityCaller } from "./contract";
@@ -34,6 +42,8 @@ beforeEach(() => {
   loadAgenda.mockClear();
   loadCapacity.mockClear();
   readConflicts.mockClear();
+  groupWhatIf.mockClear();
+  onePersonWhatIf.mockClear();
 });
 
 describe("workspace reads", () => {
@@ -113,5 +123,28 @@ describe("workspace reads", () => {
     const r = await inScope(() => runCapability("calendar.conflicts.get", bearer, { days: 9999 }));
     expect(r).toMatchObject({ ok: false, code: "invalid" });
     expect(readConflicts).not.toHaveBeenCalled();
+  });
+
+  it("one person and several are the same what-if: one loader, one rule, one answer shape", async () => {
+    const person = "11111111-1111-4111-8111-111111111111";
+    const projects = { fromProjectId: "22222222-2222-4222-8222-222222222222", toProjectId: "33333333-3333-4333-8333-333333333333" };
+    const one = await inScope(() => runCapability("project.move.what_if", bearer, { workerProfileId: person, ...projects }));
+    const several = await inScope(() => runCapability("project.move.what_if", bearer, { workerProfileIds: [person], ...projects }));
+    expect(groupWhatIf.mock.calls).toEqual([
+      [{ workerProfileIds: [person], ...projects }],
+      [{ workerProfileIds: [person], ...projects }],
+    ]);
+    expect(onePersonWhatIf).not.toHaveBeenCalled();
+    expect(one).toEqual(several);
+    expect(one).toMatchObject({ ok: true, data: { kind: "ok", whatIf: { people: [] } } });
+  });
+
+  it("the what-if needs exactly one of the two ways to name people", async () => {
+    const person = "11111111-1111-4111-8111-111111111111";
+    const projects = { fromProjectId: "22222222-2222-4222-8222-222222222222", toProjectId: "33333333-3333-4333-8333-333333333333" };
+    for (const input of [projects, { workerProfileId: person, workerProfileIds: [person], ...projects }]) {
+      expect(await inScope(() => runCapability("project.move.what_if", bearer, input))).toMatchObject({ ok: false, code: "invalid" });
+    }
+    expect(groupWhatIf).not.toHaveBeenCalled();
   });
 });

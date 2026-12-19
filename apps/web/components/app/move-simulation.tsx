@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { ToggleChip } from "@/components/ui/Chip";
 import { Select } from "@/components/ui/Select";
 import { dispatchWorkerAction, prepareConfirmationAction } from "@/lib/conversation/dispatch";
+import { clashAfterMove, selectionAfterMove } from "@/lib/conversation/project-group-move-model";
 import {
   loadGroupMovePeople,
   loadGroupMoveProjects,
@@ -31,20 +32,35 @@ import { createUtcFormatter } from "@/lib/time/display";
 /**
  * SEVERAL PEOPLE, OR A WHOLE TEAM, FROM ONE PROJECT TO ANOTHER: both projects
  * before and after, on the workforce planning page. The scenario writes
- * nothing. The only write offered is the EXISTING confirmed one-person move
- * (`company.move-worker`, strong tier), one person at a time, and only where
- * that move does exactly what the scenario shows: an individual assignment
- * and no recorded date clash. Everything else is settled on the projects page.
+ * nothing and sits alone in its dashed frame. The only write offered is the
+ * EXISTING confirmed one-person move (`company.move-worker`, strong tier), one
+ * person at a time, OUTSIDE that frame, and only where that move does exactly
+ * what the scenario shows: an individual assignment and no recorded date
+ * clash. Everything else is settled on the project's own page.
  */
 
-type Notice = "unavailable" | "changed" | "noCompany";
+type Notice = "unavailable" | "changed" | "noCompany" | "stale";
 type People = Extract<GroupMovePeopleResult, { kind: "ok" }>;
 
-const noticeOf = (kind: "no-company" | "not-found" | "unavailable"): Notice =>
-  kind === "no-company" ? "noCompany" : kind === "not-found" ? "changed" : "unavailable";
+const noticeOf = (kind: "no-company" | "not-found" | "unavailable" | "stale-context"): Notice =>
+  kind === "no-company"
+    ? "noCompany"
+    : kind === "not-found"
+      ? "changed"
+      : kind === "stale-context"
+        ? "stale"
+        : "unavailable";
+
+/** The confirmed one-person move does what the scenario shows for this person. */
+const canMove = (person: GroupMovePerson): boolean =>
+  person.through === "person" && !person.alreadyThere && person.dates !== "clash";
+
+const projectHref = (projectId: string, workspaceId: string | null) =>
+  keepWorkspaceParam(`/dashboard/projects/${projectId}` as "/dashboard", workspaceId);
 
 export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) {
   const t = useTranslations("workforcePlanning.moveSim");
+  const tChat = useTranslations("conversation.chat");
   const uid = useId();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -57,18 +73,32 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
   const [result, setResult] = useState<GroupMoveWhatIf | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [outcome, setOutcome] = useState<{ text: string; ok: boolean } | null>(null);
+  // One real move at a time: while it runs the question cannot change.
+  const [movingId, setMovingId] = useState<string | null>(null);
   // An answer to a choice that has changed since is dropped, never shown.
   const turn = useRef(0);
+  // The selection as it is NOW, for a continuation that outlives its render.
+  const selectedNow = useRef<ReadonlySet<string>>(selected);
+  const expectedWorkspaceId = workspaceId;
 
-  async function ask<T>(read: () => Promise<T>, apply: (answer: T) => void) {
+  function select(next: ReadonlySet<string>) {
+    selectedNow.current = next;
+    setSelected(next);
+  }
+
+  /** Answers whether `apply` ran: a dropped or failed answer did not. */
+  async function ask<T>(read: () => Promise<T>, apply: (answer: T) => void): Promise<boolean> {
     const mine = ++turn.current;
     setBusy(true);
     setNotice(null);
     try {
       const answer = await read();
-      if (mine === turn.current) apply(answer);
+      if (mine !== turn.current) return false;
+      apply(answer);
+      return true;
     } catch {
       if (mine === turn.current) setNotice("unavailable");
+      return false;
     } finally {
       if (mine === turn.current) setBusy(false);
     }
@@ -81,14 +111,17 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
   }
 
   function loadProjects() {
-    void ask(loadGroupMoveProjects, (r) => (r.kind === "ok" ? setProjects(r.projects) : setNotice(noticeOf(r.kind))));
+    void ask(
+      () => loadGroupMoveProjects({ expectedWorkspaceId }),
+      (r) => (r.kind === "ok" ? setProjects(r.projects) : setNotice(noticeOf(r.kind))),
+    );
   }
 
   function pickFrom(id: string) {
     setFromId(id);
     if (id === toId) setToId("");
     setPeople(null);
-    setSelected(new Set());
+    select(new Set());
     setResult(null);
     setOutcome(null);
     if (!id) {
@@ -97,7 +130,7 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
       return;
     }
     void ask(
-      () => loadGroupMovePeople({ fromProjectId: id }),
+      () => loadGroupMovePeople({ fromProjectId: id, expectedWorkspaceId }),
       (r) => (r.kind === "ok" ? setPeople(r) : setNotice(noticeOf(r.kind))),
     );
   }
@@ -112,38 +145,59 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
   }
 
   function choose(ids: readonly string[], on: boolean) {
-    const next = new Set(selected);
+    const next = new Set(selectedNow.current);
     for (const id of ids) {
       if (on) next.add(id);
       else next.delete(id);
     }
     changeQuestion();
-    setSelected(next);
+    select(next);
   }
 
   const compare = (ids: ReadonlySet<string>) =>
     ask(
-      () => loadProjectGroupMoveWhatIf({ workerProfileIds: [...ids], fromProjectId: fromId, toProjectId: toId }),
+      () =>
+        loadProjectGroupMoveWhatIf({
+          workerProfileIds: [...ids],
+          fromProjectId: fromId,
+          toProjectId: toId,
+          expectedWorkspaceId,
+        }),
       (r) => (r.kind === "ok" ? setResult(r.whatIf) : setNotice(noticeOf(r.kind))),
     );
 
   /** After a real move the scenario is asked again for the people still in it:
-   *  its "before" must be the projects as they now are. */
+   *  its "before" must be the projects as they now are. The selection is taken
+   *  as it is now and cut to the people the source still lists. */
   async function afterMove(movedId: string) {
-    const rest = new Set([...selected].filter((id) => id !== movedId));
-    setSelected(rest);
     setResult(null);
     router.refresh();
+    select(selectionAfterMove(selectedNow.current, null, movedId));
+    const source = { listed: false };
     await ask(
-      () => loadGroupMovePeople({ fromProjectId: fromId }),
-      (r) => (r.kind === "ok" ? setPeople(r) : setNotice(noticeOf(r.kind))),
+      () => loadGroupMovePeople({ fromProjectId: fromId, expectedWorkspaceId }),
+      (r) => {
+        if (r.kind !== "ok") return setNotice(noticeOf(r.kind));
+        source.listed = true;
+        setPeople(r);
+        select(
+          selectionAfterMove(
+            selectedNow.current,
+            r.people.map((p) => p.workerProfileId),
+            movedId,
+          ),
+        );
+      },
     );
-    if (rest.size > 0) await compare(rest);
+    setMovingId(null);
+    if (source.listed && selectedNow.current.size > 0) await compare(selectedNow.current);
   }
 
   const all = people?.people.map((p) => p.workerProfileId) ?? [];
   const holdsAll = (ids: readonly string[]) => ids.length > 0 && ids.every((id) => selected.has(id));
   const tooMany = selected.size > GROUP_MOVE_PEOPLE_LIMIT;
+  const locked = movingId !== null;
+  const movable = result?.people.filter(canMove) ?? [];
 
   return (
     <section id="move-simulation" className="scroll-mt-20" data-testid="move-simulation">
@@ -175,6 +229,7 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
                 placeholder={t("pick")}
                 value={fromId}
                 projects={projects}
+                disabled={locked}
                 onPick={pickFrom}
               />
               <ProjectSelect
@@ -183,6 +238,7 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
                 placeholder={t("pick")}
                 value={toId}
                 projects={projects.filter((p) => p.projectId !== fromId)}
+                disabled={locked}
                 onPick={(id) => {
                   changeQuestion();
                   setToId(id);
@@ -200,6 +256,7 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
                 <ToggleChip
                   pressed={holdsAll(all)}
                   onPressedChange={(on) => choose(all, on)}
+                  disabled={locked}
                   testId="move-simulation-all"
                 >
                   {t("all", { count: all.length })}
@@ -209,6 +266,7 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
                     key={team.teamId}
                     pressed={holdsAll(team.memberIds)}
                     onPressedChange={(on) => choose(team.memberIds, on)}
+                    disabled={locked}
                     testId="move-simulation-team"
                   >
                     {`${team.name ?? t("teamUnnamed")} (${team.memberIds.length})`}
@@ -221,6 +279,7 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
                     key={p.workerProfileId}
                     pressed={selected.has(p.workerProfileId)}
                     onPressedChange={(on) => choose([p.workerProfileId], on)}
+                    disabled={locked}
                     testId="move-simulation-person"
                   >
                     {p.name}
@@ -235,7 +294,7 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
               type="button"
               size="sm"
               className="min-h-11 w-full sm:w-fit"
-              disabled={busy || selected.size === 0 || tooMany || !toId}
+              disabled={busy || locked || selected.size === 0 || tooMany || !toId}
               onClick={() => {
                 changeQuestion();
                 void compare(selected);
@@ -256,7 +315,7 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
             ) : null}
             {notice ? (
               <p className="text-state-danger" data-testid="move-simulation-notice">
-                {t(`notice.${notice}`)}
+                {notice === "stale" ? tChat("staleContext") : t(`notice.${notice}`)}
               </p>
             ) : null}
           </div>
@@ -266,12 +325,26 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
             </Button>
           ) : null}
 
-          {result ? (
-            <Scenario
-              whatIf={result}
+          {result ? <Scenario whatIf={result} workspaceId={workspaceId} /> : null}
+          {result && movable.length > 0 ? (
+            <RealMoves
+              people={movable}
+              from={result.from}
+              to={result.to}
               workspaceId={workspaceId}
-              onOutcome={(text, ok) => setOutcome({ text, ok })}
-              onMoved={afterMove}
+              movingId={movingId}
+              onStart={(id) => {
+                setOutcome(null);
+                setMovingId(id);
+              }}
+              onFailed={(text) => {
+                setMovingId(null);
+                setOutcome({ text, ok: false });
+              }}
+              onMoved={(id, text, ok) => {
+                setOutcome({ text, ok });
+                return afterMove(id);
+              }}
             />
           ) : null}
         </div>
@@ -286,6 +359,7 @@ function ProjectSelect({
   placeholder,
   value,
   projects,
+  disabled,
   onPick,
 }: {
   id: string;
@@ -293,6 +367,7 @@ function ProjectSelect({
   placeholder: string;
   value: string;
   projects: readonly GroupMoveProject[];
+  disabled: boolean;
   onPick: (id: string) => void;
 }) {
   return (
@@ -300,7 +375,13 @@ function ProjectSelect({
       <label htmlFor={id} className="text-sm font-medium text-text-primary">
         {label}
       </label>
-      <Select id={id} value={value} onChange={(e) => onPick(e.target.value)} className="min-h-11 w-full">
+      <Select
+        id={id}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onPick(e.target.value)}
+        className="min-h-11 w-full disabled:opacity-60"
+      >
         <option value="">{placeholder}</option>
         {projects.map((p) => (
           <option key={p.projectId} value={p.projectId}>
@@ -312,19 +393,11 @@ function ProjectSelect({
   );
 }
 
-/** The answer. A dashed frame, as every plan on this page has: not a fact. */
-function Scenario({
-  whatIf,
-  workspaceId,
-  onOutcome,
-  onMoved,
-}: {
-  whatIf: GroupMoveWhatIf;
-  workspaceId: string | null;
-  onOutcome: (text: string, ok: boolean) => void;
-  onMoved: (workerProfileId: string) => Promise<void>;
-}) {
+/** The answer, and nothing but the answer: no control in this frame changes
+ *  anything. A dashed frame, as every plan on this page has: not a fact. */
+function Scenario({ whatIf, workspaceId }: { whatIf: GroupMoveWhatIf; workspaceId: string | null }) {
   const t = useTranslations("workforcePlanning.moveSim");
+  const tPlan = useTranslations("workforcePlanning");
   const tSkill = useTranslations("skillNames");
   const locale = useLocale();
   const day = createUtcFormatter(locale, { day: "numeric", month: "short", year: "numeric" });
@@ -335,6 +408,7 @@ function Scenario({
   const skillNames = (slugs: readonly string[]) =>
     slugs.map((s) => (tSkill.has(s as never) ? tSkill(s as never) : s)).join(", ");
   const country = (code: string | null) => (code ? countryDisplayName(code, locale) : "");
+  const shown = (iso: string) => day(iso) ?? iso;
 
   return (
     <div
@@ -346,28 +420,42 @@ function Scenario({
       </h3>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Side testid="move-simulation-from" title={from.title} before={from.headcountBefore} after={from.headcountAfter}>
+        <Side
+          testid="move-simulation-from"
+          title={from.title}
+          href={projectHref(from.projectId, workspaceId)}
+          before={from.headcountBefore}
+          after={from.headcountAfter}
+        >
+          {from.headcountAfter === null ? <Row>{t("teamUnknown")}</Row> : null}
           <Row>{from.openTasksLeft === null ? t("tasksUnread") : t("tasksLeft", { count: from.openTasksLeft })}</Row>
           {from.readinessTotal > 0 ? (
             <Row>{t("readinessFrom", { checked: from.readinessChecked, total: from.readinessTotal })}</Row>
           ) : null}
           {from.skillsLost === null ? (
-            <Row>{t("skillsUnread")}</Row>
+            <Row>{t("skillsUnknown")}</Row>
           ) : from.skillsLost.length > 0 ? (
             <Row>{t("skillsLost", { skills: skillNames(from.skillsLost) })}</Row>
           ) : null}
-          {from.stayingWithoutSkills ? <Row>{t("stayingUnknown", { count: from.stayingWithoutSkills })}</Row> : null}
         </Side>
-        <Side testid="move-simulation-to" title={to.title} before={to.headcountBefore} after={to.headcountAfter}>
+        <Side
+          testid="move-simulation-to"
+          title={to.title}
+          href={projectHref(to.projectId, workspaceId)}
+          before={to.headcountBefore}
+          after={to.headcountAfter}
+        >
           <Row>
             {to.startDate && to.endDate
-              ? `${day(to.startDate) ?? to.startDate} – ${day(to.endDate) ?? to.endDate}`
-              : t("noDates")}
+              ? `${shown(to.startDate)} – ${shown(to.endDate)}`
+              : to.startDate
+                ? tPlan("committedWhere.openEnded", { start: shown(to.startDate) })
+                : t("noDates")}
           </Row>
           <Row>{to.unassignedTasks === null ? t("tasksUnread") : t("unassigned", { count: to.unassignedTasks })}</Row>
           <Row>{t("readinessTo", { count: to.readinessSuggested })}</Row>
           {to.skillsGained === null ? (
-            <Row>{t("skillsUnread")}</Row>
+            <Row>{t("skillsUnknown")}</Row>
           ) : to.skillsGained.length > 0 ? (
             <Row>{t("skillsGained", { skills: skillNames(to.skillsGained) })}</Row>
           ) : null}
@@ -381,16 +469,42 @@ function Scenario({
 
       <ul className="flex flex-col divide-y divide-ink-600">
         {people.map((p) => (
-          <PersonRow
-            key={p.workerProfileId}
-            person={p}
-            from={from}
-            to={to}
-            day={day}
-            workspaceId={workspaceId}
-            onOutcome={onOutcome}
-            onMoved={onMoved}
-          />
+          <li key={p.workerProfileId} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0" data-testid="move-simulation-row">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-auto min-w-0 break-words text-sm font-medium text-text-primary">{p.name}</span>
+              {p.alreadyThere ? <StatusChip variant="neutral">{t("alreadyThere")}</StatusChip> : null}
+              <StatusChip variant={p.dates === "clash" ? "attention" : p.dates === "clear" ? "success" : "neutral"}>
+                {t(`dates.${p.dates}`)}
+              </StatusChip>
+            </div>
+            {p.clashes.length > 0 || p.openTasks?.length || p.staysThroughTeam ? (
+              <ul className="flex flex-col gap-1 text-sm text-text-secondary">
+                {p.clashes.map((c, i) => (
+                  <Row key={`${c.source}-${c.start}-${i}`}>
+                    {c.source === "absence"
+                      ? tPlan("rosterTimeline.away")
+                      : (c.label ?? tPlan(`committedWhere.kind.${c.source}`))}
+                    {`: ${shown(c.start)} – ${shown(c.end)}`}
+                  </Row>
+                ))}
+                {p.staysThroughTeam ? <Row>{t("staysViaTeam", { project: from.title })}</Row> : null}
+                {p.openTasks?.length ? (
+                  <Row>
+                    {t("personTasks", { tasks: p.openTasks.slice(0, 3).join(", ") })}
+                    {p.openTasks.length > 3 ? ` +${p.openTasks.length - 3}` : ""}
+                  </Row>
+                ) : null}
+              </ul>
+            ) : null}
+            {canMove(p) || p.alreadyThere ? null : (
+              <Link
+                href={projectHref(p.through === "team" ? from.projectId : to.projectId, workspaceId)}
+                className={`${pillLinkClassName} self-start`}
+              >
+                {p.through === "team" ? t("viaTeam") : t("settleClash")}
+              </Link>
+            )}
+          </li>
         ))}
       </ul>
     </div>
@@ -399,30 +513,40 @@ function Scenario({
 
 function Side({
   title,
+  href,
   before,
   after,
   testid,
   children,
 }: {
   title: string;
+  href: ReturnType<typeof projectHref>;
   before: number;
-  after: number;
+  /** null = not known. */
+  after: number | null;
   testid: string;
   children: ReactNode;
 }) {
   const t = useTranslations("workforcePlanning.moveSim");
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-md bg-ink-800/40 p-3" data-testid={testid}>
-      <p className="break-words text-sm font-semibold text-text-primary">{title}</p>
+      <Link
+        href={href}
+        className="inline-flex min-h-11 items-center self-start break-words text-sm font-semibold text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+      >
+        {title}
+      </Link>
       <p className="flex items-center gap-2 text-text-primary">
-        <span className="sr-only">{t("headcount", { before, after })}</span>
+        <span className="sr-only">
+          {after === null ? t("headcountUnknown", { before }) : t("headcount", { before, after })}
+        </span>
         <span aria-hidden className="flex items-center gap-2 font-display text-2xl font-semibold tabular-nums">
           {before}
           <ArrowRight className="h-5 w-5 text-text-muted" />
-          {after}
+          {after ?? "—"}
         </span>
         <span aria-hidden className="text-sm text-text-secondary">
-          {t("peopleUnit")}
+          {t("peopleUnit", { count: after ?? before })}
         </span>
       </p>
       <ul className="flex flex-col gap-1 text-sm text-text-secondary">{children}</ul>
@@ -432,39 +556,46 @@ function Side({
 
 const Row = ({ children }: { children: ReactNode }) => <li className="break-words">{children}</li>;
 
-function PersonRow({
-  person,
+/**
+ * THE REAL THING, outside the simulation's frame: the existing confirmed
+ * one-person move for the people the scenario found movable. One runs at a
+ * time; the others wait for it.
+ */
+function RealMoves({
+  people,
   from,
   to,
-  day,
   workspaceId,
-  onOutcome,
+  movingId,
+  onStart,
+  onFailed,
   onMoved,
 }: {
-  person: GroupMovePerson;
+  people: readonly GroupMovePerson[];
   from: GroupMoveWhatIf["from"];
   to: GroupMoveWhatIf["to"];
-  day: (iso: string) => string | null;
   workspaceId: string | null;
-  onOutcome: (text: string, ok: boolean) => void;
-  onMoved: (workerProfileId: string) => Promise<void>;
+  movingId: string | null;
+  onStart: (workerProfileId: string) => void;
+  onFailed: (text: string) => void;
+  onMoved: (workerProfileId: string, text: string, ok: boolean) => Promise<void>;
 }) {
   const t = useTranslations("workforcePlanning.moveSim");
-  const tPlan = useTranslations("workforcePlanning");
+  const tChat = useTranslations("conversation.chat");
   const locale = useLocale();
-  const [asking, setAsking] = useState(false);
-  const [moving, setMoving] = useState(false);
-  const movable = person.through === "person" && !person.alreadyThere && person.dates !== "clash";
+  const uid = useId();
+  const [askingId, setAskingId] = useState<string | null>(null);
 
   /** The chat's own path: a fresh token, then the ONE dispatcher. */
-  async function move() {
-    setMoving(true);
+  async function move(person: GroupMovePerson) {
+    onStart(person.workerProfileId);
     const input = { workerProfileId: person.workerProfileId, fromProjectId: from.projectId, toProjectId: to.projectId };
-    const failed = () => {
-      setMoving(false);
-      setAsking(false);
-      onOutcome(t("moveFailed", { name: person.name }), false);
+    const failed = (code?: string) => {
+      setAskingId(null);
+      onFailed(code === "stale_context" ? tChat("staleContext") : t("moveFailed", { name: person.name }));
     };
+    let text: string;
+    let done: boolean;
     try {
       const prep = await prepareConfirmationAction("company.move-worker", input);
       if (!prep.ok) return failed();
@@ -473,76 +604,81 @@ function PersonRow({
         confirmationToken: prep.token,
         expectedWorkspaceId: workspaceId ?? undefined,
       });
-      if (!res.ok) return failed();
-      const data = res.data as { ended?: boolean; reservation?: { state?: string } } | undefined;
-      const done = data?.ended === true;
-      const text = t(done ? "moved" : "movedPartial", { name: person.name, from: from.title, to: to.title });
-      onOutcome(data?.reservation?.state === "collides" ? `${text} ${t("movedClash")}` : text, done);
+      if (!res.ok) return failed(res.code);
+      const data = res.data as { ended?: boolean; reservation?: { state?: unknown; collisions?: unknown } } | undefined;
+      done = data?.ended === true;
+      text = t(done ? "moved" : "movedPartial", { name: person.name, from: from.title, to: to.title });
+      // The verdict was computed before the source assignment ended: the
+      // source itself is no clash once the person has left it.
+      const clash = clashAfterMove({
+        reservation: data?.reservation,
+        fromProjectId: from.projectId,
+        ended: done,
+        staysThroughTeam: person.staysThroughTeam,
+      });
+      if (clash) text = `${text} ${t("movedClash")}`;
     } catch {
       return failed();
     }
-    await onMoved(person.workerProfileId);
+    setAskingId(null);
+    await onMoved(person.workerProfileId, text, done);
   }
 
   return (
-    <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0" data-testid="move-simulation-row">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-auto min-w-0 break-words text-sm font-medium text-text-primary">{person.name}</span>
-        {person.alreadyThere ? <StatusChip variant="neutral">{t("alreadyThere")}</StatusChip> : null}
-        <StatusChip
-          variant={person.dates === "clash" ? "attention" : person.dates === "clear" ? "success" : "neutral"}
-        >
-          {t(`dates.${person.dates}`)}
-        </StatusChip>
-      </div>
-      {person.clashes.length > 0 || person.openTasks?.length ? (
-        <ul className="flex flex-col gap-1 text-sm text-text-secondary">
-          {person.clashes.map((c, i) => (
-            <Row key={`${c.source}-${c.start}-${i}`}>
-              {c.source === "absence" ? tPlan("rosterTimeline.away") : (c.label ?? tPlan(`committedWhere.kind.${c.source}`))}
-              {`: ${day(c.start) ?? c.start} – ${day(c.end) ?? c.end}`}
-            </Row>
-          ))}
-          {person.openTasks?.length ? (
-            <Row>
-              {t("personTasks", {
-                tasks: person.openTasks.slice(0, 3).join(", "),
-              })}
-              {person.openTasks.length > 3 ? ` +${person.openTasks.length - 3}` : ""}
-            </Row>
-          ) : null}
-        </ul>
-      ) : null}
-      {!movable ? (
-        person.alreadyThere || person.through === null ? null : (
-          <Link
-            href={keepWorkspaceParam("/dashboard/projects" as "/dashboard", workspaceId)}
-            className={`${pillLinkClassName} self-start`}
-          >
-            {person.through === "team" ? t("viaTeam") : t("settleClash")}
-          </Link>
-        )
-      ) : asking ? (
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" className="min-h-11" loading={moving} onClick={() => void move()}>
-            {t("moveConfirm", { name: person.name })}
-          </Button>
-          <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={moving} onClick={() => setAsking(false)}>
-            {t("cancel")}
-          </Button>
-        </div>
-      ) : (
-        <Button
-          type="button"
-          variant="pill"
-          className="self-start"
-          aria-label={t("moveNamed", { name: person.name })}
-          onClick={() => setAsking(true)}
-          data-testid="move-simulation-move"
-        >
-          {t("move")}
-        </Button>
-      )}
-    </li>
+    <section aria-labelledby={`${uid}-real`} className="flex flex-col gap-2" data-testid="move-simulation-real">
+      <h3 id={`${uid}-real`} className="text-sm font-semibold text-text-primary">
+        {t("realMove")}
+      </h3>
+      <ul className="flex flex-col divide-y divide-ink-600">
+        {people.map((person) => {
+          const moving = movingId === person.workerProfileId;
+          return (
+            <li
+              key={person.workerProfileId}
+              className="flex flex-wrap items-center gap-2 py-2 first:pt-0 last:pb-0"
+              data-testid="move-simulation-real-row"
+            >
+              <span className="mr-auto min-w-0 break-words text-sm font-medium text-text-primary">{person.name}</span>
+              {askingId === person.workerProfileId ? (
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="min-h-11"
+                    loading={moving}
+                    disabled={movingId !== null}
+                    onClick={() => void move(person)}
+                    data-testid="move-simulation-confirm"
+                  >
+                    {t("moveConfirm", { name: person.name })}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-11"
+                    disabled={movingId !== null}
+                    onClick={() => setAskingId(null)}
+                  >
+                    {t("cancel")}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  variant="pill"
+                  aria-label={t("moveNamed", { name: person.name })}
+                  disabled={movingId !== null}
+                  onClick={() => setAskingId(person.workerProfileId)}
+                  data-testid="move-simulation-move"
+                >
+                  {t("move")}
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

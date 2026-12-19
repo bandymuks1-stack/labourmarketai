@@ -14,9 +14,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ownerOnlySourceVisible,
   readConfirmedClaims,
+  readWorkerSkillReadings,
   readWorkerSkills,
   skillsComplete,
   sourceComplete,
+  workerSkillReading,
   type WorkforceSourceState,
 } from "@/lib/workforce/workforce";
 
@@ -145,5 +147,62 @@ describe("owner-only sources are unknown for someone else's worker", () => {
   it("the worker themself and a platform admin see them", () => {
     expect(ownerOnlySourceVisible({ callerId: "p1", callerIsAdmin: false, workerProfileId: "p1" })).toBe(true);
     expect(ownerOnlySourceVisible({ callerId: "admin", callerIsAdmin: true, workerProfileId: "p1" })).toBe(true);
+  });
+});
+
+/**
+ * ONE skill reading, shared by the workforce view and by a surface that holds
+ * a project's roster (the move simulation): recorded skills and confirmed
+ * claims together, and an answer only where the caller can see both.
+ */
+describe("one skill reading: recorded skills and confirmed claims together", () => {
+  const OK: WorkforceSourceState = { status: "ok", count: 1, truncated: false };
+
+  it("a confirmed claim is a skill like a recorded one, each once", () => {
+    expect(
+      workerSkillReading({ recorded: ["welding", "tiling"], claimed: ["tiling", "formwork"], skillsState: OK, claimsState: OK, ownerOnlyVisible: true }),
+    ).toEqual({ skills: ["welding", "tiling", "formwork"], known: true });
+  });
+
+  it("claims the caller cannot see, or a read that did not answer, leave the skills not known", () => {
+    const base = { recorded: ["welding"], claimed: [], skillsState: OK, claimsState: OK, ownerOnlyVisible: true };
+    expect(workerSkillReading({ ...base, ownerOnlyVisible: false }).known).toBe(false);
+    expect(workerSkillReading({ ...base, claimsState: { status: "error", count: 0 } }).known).toBe(false);
+    expect(workerSkillReading({ ...base, skillsState: { status: "ok", count: 1, truncated: true } }).known).toBe(false);
+  });
+
+  function rosterClient(userId: string | null): SupabaseClient {
+    const rows: Record<string, unknown[]> = {
+      worker_skills: [
+        { worker_id: "w-me", skills: { slug: "welding" } },
+        { worker_id: "w-other", skills: { slug: "painting" } },
+      ],
+      profile_skill_claims: [{ profile_id: "me", normalized_label: "tiling" }],
+    };
+    const query = (table: string) => {
+      const q = { select: () => q, in: () => q, eq: () => q, limit: async () => ({ data: rows[table] ?? [], error: null }) };
+      return q;
+    };
+    return {
+      auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null } }) },
+      from: query,
+    } as unknown as SupabaseClient;
+  }
+  const roster = [
+    { workerId: "w-me", profileId: "me" },
+    { workerId: "w-other", profileId: "other" },
+  ];
+
+  it("a roster reads the same way: the list where it is known, null where it is not", async () => {
+    const read = await readWorkerSkillReadings(rosterClient("me"), roster);
+    // Own skills: both sources. Someone else's claims are not visible to a
+    // manager, so that person's skills are not known - never "painting only".
+    expect(read.get("w-me")).toEqual(["welding", "tiling"]);
+    expect(read.get("w-other")).toBeNull();
+  });
+
+  it("nobody signed in knows nobody's skills", async () => {
+    const read = await readWorkerSkillReadings(rosterClient(null), roster);
+    expect([...read.values()]).toEqual([null, null]);
   });
 });

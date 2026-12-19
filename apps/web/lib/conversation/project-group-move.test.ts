@@ -13,7 +13,9 @@ const h = vi.hoisted(() => ({
   tasks: {} as Record<string, unknown>,
   teams: { status: "ok", byProject: new Map() } as unknown,
   brigades: { applied: false } as unknown,
-  skills: { state: { status: "ok", count: 0 }, byWorker: new Map() } as unknown,
+  skills: new Map<string, readonly string[] | null>(),
+  activeWorkspace: "org-a",
+  listScopes: [] as unknown[],
   commitments: { status: "ok", commitments: [], undatedProjects: [] } as unknown,
   availability: { status: "ok", unavailability: [], managedWorkerCount: 0 } as unknown,
   opsReads: [] as string[],
@@ -21,7 +23,15 @@ const h = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
-vi.mock("@/lib/projects/project-workspace", () => ({ loadProjectsForResult: async () => h.projects }));
+vi.mock("@/lib/company/active-organization", () => ({
+  getWorkspaceContext: async () => ({ activeWorkspaceId: h.activeWorkspace }),
+}));
+vi.mock("@/lib/projects/project-workspace", () => ({
+  loadProjectsForResult: async (scope?: unknown) => {
+    h.listScopes.push(scope);
+    return h.projects;
+  },
+}));
 vi.mock("@/lib/projects/operations", () => ({
   getProjectOperations: async (id: string) => {
     h.opsReads.push(id);
@@ -31,10 +41,9 @@ vi.mock("@/lib/projects/operations", () => ({
 vi.mock("@/lib/tasks/tasks", () => ({ listProjectTasks: async (id: string) => h.tasks[id] }));
 vi.mock("@/lib/projects/team-assignment", () => ({ getProjectTeamAssignments: async () => h.teams }));
 vi.mock("@/lib/company/team-brigades", () => ({ getTeamBrigadesData: async () => h.brigades }));
-vi.mock("@/lib/workforce/workforce", () => ({
-  readWorkerSkills: async () => h.skills,
-  sourceComplete: (s: { status: string; truncated?: boolean }) => s.status === "ok" && s.truncated !== true,
-}));
+// The skill reading itself (worker_skills + confirmed claims + visibility) is
+// `workforce.ts`'s and is tested there; here it arrives as its answer.
+vi.mock("@/lib/workforce/workforce", () => ({ readWorkerSkillReadings: async () => h.skills }));
 vi.mock("@/lib/planning/employer-committed-work", () => ({ getEmployerWorkerCommitments: async () => h.commitments }));
 vi.mock("@/lib/planning/employer-availability", () => ({
   getEmployerWorkerAvailability: async () => h.availability,
@@ -42,6 +51,7 @@ vi.mock("@/lib/planning/employer-availability", () => ({
 }));
 
 const { loadGroupMovePeople, loadGroupMoveProjects, loadProjectGroupMoveWhatIf } = await import("./project-move");
+const { clashAfterMove, selectionAfterMove } = await import("./project-group-move-model");
 
 const person = (n: number, over: Record<string, unknown> = {}) => ({
   workerId: `w${n}`,
@@ -73,6 +83,8 @@ const scenario = async (ids: string[]) => {
 
 beforeEach(() => {
   h.opsReads.length = 0;
+  h.listScopes.length = 0;
+  h.activeWorkspace = "org-a";
   h.projects = {
     kind: "projects",
     projects: ["A", "B"]
@@ -97,7 +109,7 @@ beforeEach(() => {
   };
   h.teams = { status: "ok", byProject: new Map([["A", [{ teamOrgId: "T", teamName: "Pirma", members: [{ profileId: "p2" }] }]]]) };
   h.brigades = { applied: true, teams: [{ id: "S", name: "Antra", members: [{ profileId: "p1" }, { profileId: "p3" }, { profileId: "p9" }] }, { id: "N", name: "Kitur", members: [{ profileId: "p9" }] }] };
-  h.skills = { state: { status: "ok", count: 4 }, byWorker: new Map([["w1", ["tiling", "welding"]], ["w3", ["welding"]], ["w4", ["painting"]]]) };
+  h.skills = new Map<string, readonly string[] | null>([["w1", ["tiling", "welding"]], ["w2", []], ["w3", ["welding"]], ["w4", ["painting"]]]);
   h.commitments = { status: "ok", commitments: [], undatedProjects: [] };
   h.availability = { status: "ok", unavailability: [], managedWorkerCount: 3 };
 });
@@ -106,6 +118,26 @@ describe("what can be picked", () => {
   it("offers the acting organization's projects that are not completed", async () => {
     const r = await loadGroupMoveProjects();
     expect(r.kind === "ok" && r.projects.map((p) => p.projectId)).toEqual(["A", "B"]);
+  });
+
+  it("leaves completed projects out before the read's bound, not after it", async () => {
+    await loadGroupMoveProjects();
+    expect(h.listScopes).toEqual(["unfinished"]);
+    const read = readFileSync(join(__dirname, "..", "projects", "project-workspace.ts"), "utf8");
+    expect(read).toContain('read.or("status.is.null,status.neq.completed").limit(PROJECT_PICK_LIMIT)');
+  });
+
+  it("a screen rendered for another workspace reads nothing", async () => {
+    const stale = { expectedWorkspaceId: "org-b" };
+    expect((await loadGroupMoveProjects(stale)).kind).toBe("stale-context");
+    expect((await loadGroupMovePeople({ fromProjectId: "A", ...stale })).kind).toBe("stale-context");
+    expect((await loadProjectGroupMoveWhatIf({ workerProfileIds: ["p1"], fromProjectId: "A", toProjectId: "B", ...stale })).kind).toBe("stale-context");
+    expect(h.listScopes).toEqual([]);
+    expect(h.opsReads).toEqual([]);
+    // The same workspace (ids compare case-insensitively) and a caller that
+    // displays none are read as before.
+    expect((await loadGroupMoveProjects({ expectedWorkspaceId: "ORG-A" })).kind).toBe("ok");
+    expect((await loadGroupMoveProjects({ expectedWorkspaceId: null })).kind).toBe("ok");
   });
 
   it("offers assigned teams and own teams, each with the members who are there", async () => {
@@ -136,7 +168,6 @@ describe("both projects before and after", () => {
       readinessChecked: 1,
       readinessTotal: 1,
       skillsLost: ["tiling"],
-      stayingWithoutSkills: 0,
     });
     expect(w.to).toMatchObject({
       headcountBefore: 1,
@@ -144,9 +175,9 @@ describe("both projects before and after", () => {
       unassignedTasks: 1,
       skillsGained: ["tiling", "welding"],
     });
-    expect(w.people.map((p) => [p.name, p.through, p.dates])).toEqual([
-      ["Darbuotojas Nr. 1", "person", "clear"],
-      ["Darbuotojas Nr. 2", "team", "clear"],
+    expect(w.people.map((p) => [p.name, p.through, p.staysThroughTeam, p.dates])).toEqual([
+      ["Darbuotojas Nr. 1", "person", false, "clear"],
+      ["Darbuotojas Nr. 2", "team", false, "clear"],
     ]);
     expect(w.people[0].openTasks).toEqual(["Klijuoti"]);
   });
@@ -186,13 +217,35 @@ describe("both projects before and after", () => {
 describe("unknown is never shown as none", () => {
   it("failed or cut reads answer null, and unread calendars answer unknown", async () => {
     h.tasks = { A: { status: "ok", tasks: [], error: "x" }, B: ok(Array.from({ length: 200 }, () => task("t", null))) };
-    h.skills = { state: { status: "ok", count: 1, truncated: true }, byWorker: new Map() };
+    h.skills = new Map();
     h.availability = { status: "error" };
     h.teams = { status: "unavailable" };
     const w = await scenario(["p1"]);
-    expect(w.from).toMatchObject({ openTasksLeft: null, skillsLost: null, stayingWithoutSkills: null });
+    expect(w.from).toMatchObject({ headcountAfter: null, openTasksLeft: null, skillsLost: null });
     expect(w.to).toMatchObject({ unassignedTasks: null, skillsGained: null });
-    expect(w.people[0]).toMatchObject({ openTasks: null, through: null, dates: "unknown" });
+    // Unread team rows do not take the individual assignment away: the person
+    // is still movable; what is not known is whether a team keeps them.
+    expect(w.people[0]).toMatchObject({ openTasks: null, through: "person", staysThroughTeam: null, dates: "unknown" });
+  });
+
+  it("a team store that is not there is unknown too, never 'nobody is movable'", async () => {
+    h.teams = { status: "needs_migration" };
+    const w = await scenario(["p1", "p2"]);
+    expect(w.people.map((p) => [p.through, p.staysThroughTeam])).toEqual([["person", null], ["team", false]]);
+    expect(w.from.headcountAfter).toBeNull();
+  });
+
+  it("a destination with a start and no end date is never 'clear'", async () => {
+    h.ops.B = { project: project("B", { endDate: null }), workers: [] };
+    // Away 10–20 March; the project starts 1 March and has no recorded end.
+    h.availability = { status: "ok", managedWorkerCount: 3, unavailability: [{ workerId: "w1", item: { id: "abs", startDate: "2027-03-10", endDate: "2027-03-20" } }] };
+    const w = await scenario(["p1", "p3"]);
+    expect(w.people.map((p) => p.dates)).toEqual(["unknown", "unknown"]);
+    expect(w.people[0].clashes).toEqual([]);
+    // A commitment that holds the start day itself is a real clash and stays one.
+    h.availability = { status: "ok", managedWorkerCount: 3, unavailability: [{ workerId: "w1", item: { id: "abs", startDate: "2027-02-20", endDate: "2027-03-05" } }] };
+    const onStart = await scenario(["p1"]);
+    expect(onStart.people[0]).toMatchObject({ dates: "clash", clashes: [{ source: "absence", label: null, start: "2027-03-01", end: "2027-03-01" }] });
   });
 
   it("a destination without dates, a missing country and a person without a worker record", async () => {
@@ -203,6 +256,110 @@ describe("unknown is never shown as none", () => {
     h.ops.B = { project: project("B"), workers: [] };
     h.ops.A = { project: project("A"), workers: [person(5, { workerId: "p5", viaTeam: true })] };
     expect((await scenario(["p5"])).people[0].dates).toBe("unknown");
+  });
+});
+
+describe("skills as the workforce view reads them", () => {
+  it("a skill someone who stays has is not lost, whichever source recorded it", async () => {
+    // Darbuotojas Nr. 3 stays and holds "tiling" as a confirmed claim.
+    h.skills.set("w3", ["welding", "tiling"]);
+    expect((await scenario(["p1"])).from.skillsLost).toEqual([]);
+  });
+
+  it("where someone's skills are not known to the caller, lost and gained are not known", async () => {
+    h.skills.set("w3", null);
+    h.skills.delete("w4");
+    const w = await scenario(["p1"]);
+    expect(w.from.skillsLost).toBeNull();
+    expect(w.to.skillsGained).toBeNull();
+  });
+
+  it("the texts use the app's own 'declared skills' wording", () => {
+    const en = JSON.parse(readFileSync(join(__dirname, "..", "..", "messages", "en.json"), "utf8"));
+    const sim = en.workforcePlanning.moveSim;
+    expect([sim.skillsLost, sim.skillsGained, sim.skillsUnknown].every((text: string) => /declared skills/i.test(text))).toBe(true);
+    expect(JSON.stringify(sim)).not.toMatch(/recorded skills/i);
+  });
+});
+
+describe("a person on the source both individually and through a team", () => {
+  beforeEach(() => {
+    h.teams = { status: "ok", byProject: new Map([["A", [{ teamOrgId: "T", teamName: "Pirma", members: [{ profileId: "p1" }, { profileId: "p2" }] }]]]) };
+  });
+
+  it("is movable individually and stays counted on the source through the team", async () => {
+    const w = await scenario(["p1", "p3"]);
+    expect(w.people.map((p) => [p.through, p.staysThroughTeam])).toEqual([["person", true], ["person", false]]);
+    // Three before; only Darbuotojas Nr. 3 is gone afterwards.
+    expect(w.from).toMatchObject({ headcountBefore: 3, headcountAfter: 2 });
+    expect(w.to).toMatchObject({ headcountBefore: 1, headcountAfter: 3 });
+    // "tiling" is held only by Nr. 1, who is still there: nothing is lost.
+    expect(w.from.skillsLost).toEqual([]);
+  });
+
+  it("only a person there solely through a team is not movable individually", async () => {
+    const w = await scenario(["p1", "p2"]);
+    expect(w.people.map((p) => p.through)).toEqual(["person", "team"]);
+  });
+
+  it("is asked about with the source counted: it still holds their days", async () => {
+    const onSource = { kind: "project", sourceId: "A", label: "Projektas A", startDate: "2027-03-10", endDate: "2027-04-10" };
+    h.commitments = { status: "ok", undatedProjects: [], commitments: [{ ...onSource, workerId: "w1" }, { ...onSource, workerId: "w3" }] };
+    const w = await scenario(["p1", "p3"]);
+    expect(w.people[0]).toMatchObject({ dates: "clash", clashes: [{ source: "project", label: "Projektas A" }] });
+    expect(w.people[1].dates).toBe("clear");
+  });
+
+  it("where the team rows are unread, 'clear' needs the dates clear with the source counted", async () => {
+    h.teams = { status: "unavailable" };
+    h.commitments = { status: "ok", undatedProjects: [], commitments: [{ kind: "project", sourceId: "A", label: "Projektas A", startDate: "2027-03-10", endDate: "2027-04-10", workerId: "w1" }] };
+    const w = await scenario(["p1", "p3"]);
+    expect(w.people.map((p) => [p.dates, p.clashes.length])).toEqual([["unknown", 0], ["clear", 0]]);
+  });
+});
+
+describe("after a real move", () => {
+  // A: 1–31 March, B: 15 March – 15 April. The move's verdict is computed while
+  // the person is still on A, so it names A as a clash with B.
+  const source = { source: "project", sourceId: "A", overlapStart: "2027-03-15", overlapEnd: "2027-03-31" };
+  const other = { source: "booking", sourceId: "K", overlapStart: "2027-04-01", overlapEnd: "2027-04-03" };
+  const left = { fromProjectId: "A", ended: true, staysThroughTeam: false } as const;
+  const after = (over: { ended?: boolean; staysThroughTeam?: boolean | null }, collisions: readonly unknown[]) =>
+    clashAfterMove({ ...left, ...over, reservation: { state: "collides", collisions } });
+
+  it("the source the person has just left is not reported as a clash", () => {
+    expect(after({}, [source])).toBe(false);
+  });
+
+  it("every other collision still is", () => {
+    expect(after({}, [source, other])).toBe(true);
+    expect(after({}, [{ ...source, sourceId: "C" }])).toBe(true);
+    // An id is a project only as a project: a booking that happens to share it stands.
+    expect(after({}, [{ ...other, sourceId: "A" }])).toBe(true);
+  });
+
+  it("the source stands while the person is, or may be, still on it", () => {
+    expect(after({ ended: false }, [source])).toBe(true);
+    expect(after({ staysThroughTeam: true }, [source])).toBe(true);
+    expect(after({ staysThroughTeam: null }, [source])).toBe(true);
+  });
+
+  it("no collision is no clash, and an unreadable verdict is not narrowed", () => {
+    expect(clashAfterMove({ ...left, reservation: { state: "clear", collisions: [] } })).toBe(false);
+    expect(clashAfterMove({ ...left, reservation: undefined })).toBe(false);
+    expect(clashAfterMove({ ...left, reservation: { state: "collides" } })).toBe(true);
+    expect(after({}, [])).toBe(true);
+  });
+
+  it("the selection keeps only people the source still lists, never the moved one", () => {
+    const selected = new Set(["p1", "p2", "p3"]);
+    // p2's move returns after p1 has already left the source.
+    expect([...selectionAfterMove(selected, ["p3", "p4"], "p2")]).toEqual(["p3"]);
+    // Moved individually but kept on the source by a team: still out of the selection.
+    expect([...selectionAfterMove(selected, ["p1", "p2", "p3"], "p2")]).toEqual(["p1", "p3"]);
+    // The source could not be read again: only the moved person is taken out.
+    expect([...selectionAfterMove(selected, null, "p2")]).toEqual(["p1", "p3"]);
+    expect([...selected]).toEqual(["p1", "p2", "p3"]);
   });
 });
 
@@ -219,5 +376,48 @@ describe("the screen", () => {
     expect(UI.indexOf('prepareConfirmationAction("company.move-worker"')).toBeLessThan(UI.indexOf('dispatchWorkerAction("company.move-worker"'));
     expect(UI).toContain("expectedWorkspaceId: workspaceId ?? undefined");
     expect(UI).toContain('person.through === "person" && !person.alreadyThere && person.dates !== "clash"');
+  });
+
+  it("keeps the real move outside the simulation's frame", () => {
+    const frame = UI.slice(UI.indexOf("function Scenario("), UI.indexOf("function Side("));
+    expect(frame).toContain("border-dashed");
+    expect(frame).toContain('t("badge")');
+    expect(frame).not.toMatch(/<Button|dispatchWorkerAction|prepareConfirmationAction|onMoved|onClick/);
+    // The dashed frame is the simulation's only; the write is a sibling after it.
+    expect(UI.split("border-dashed").length - 1).toBe(1);
+    const screen = UI.slice(0, UI.indexOf("function ProjectSelect("));
+    expect(screen.indexOf("<Scenario ")).toBeGreaterThan(-1);
+    expect(screen.indexOf("<RealMoves")).toBeGreaterThan(screen.indexOf("<Scenario "));
+  });
+
+  it("reports a clash after a move through the one rule, and cuts the selection to the re-read people", () => {
+    expect(UI).toContain("clashAfterMove({");
+    expect(UI).not.toContain('reservation?.state === "collides"');
+    expect(UI).toMatch(/selectionAfterMove\(\s*selectedNow\.current,/);
+    expect(UI).not.toMatch(/\[\.\.\.selected\]\.filter/);
+  });
+
+  it("holds every other control while a move runs", () => {
+    // Project pickers, every selection chip, the compare button, the other rows.
+    expect(UI.split("disabled={locked}").length - 1).toBe(5);
+    expect(UI).toContain("disabled={busy || locked || selected.size === 0 || tooMany || !toId}");
+    expect(UI.split("disabled={movingId !== null}").length - 1).toBe(3);
+  });
+
+  it("opens each project on its own page and shows a stale workspace as such", () => {
+    expect(UI).toMatch(/keepWorkspaceParam\(`\/dashboard\/projects\/\$\{projectId\}` as "\/dashboard", workspaceId\)/);
+    expect(UI).not.toContain('"/dashboard/projects" as');
+    // Every read names the workspace the screen was rendered for.
+    expect((UI.match(/load\w+\(\{[^}]*expectedWorkspaceId/g) ?? []).length).toBe(4);
+    expect(UI).toContain('notice === "stale" ? tChat("staleContext")');
+  });
+
+  it("counts people in the unit's plural in every locale", () => {
+    const dir = join(__dirname, "..", "..", "messages");
+    for (const locale of ["da", "de", "en", "et", "lt", "lv", "nl", "no", "pl", "ru", "sv", "uk"]) {
+      const unit = JSON.parse(readFileSync(join(dir, `${locale}.json`), "utf8")).workforcePlanning.moveSim.peopleUnit;
+      expect(unit, locale).toMatch(/^\{count, plural, .*one \{.+\} .*other \{.+\}\}$/);
+    }
+    expect(UI).toContain('t("peopleUnit", { count: after ?? before })');
   });
 });
