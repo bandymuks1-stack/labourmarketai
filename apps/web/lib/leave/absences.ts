@@ -96,7 +96,7 @@ export async function getMyAbsences(): Promise<MyAbsencesData> {
     if (res.error.code === RELATION_NOT_FOUND || res.error.code === UNDEFINED_COLUMN) {
       return { applied: false };
     }
-    return { applied: true, workerId, absences: [] };
+    return { applied: true, workerId, absences: [], readFailed: true };
   }
   const absences = ((res.data ?? []) as Row[])
     .map((r) => toAbsence(r, null))

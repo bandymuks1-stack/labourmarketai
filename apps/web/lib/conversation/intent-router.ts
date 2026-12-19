@@ -40,6 +40,7 @@ import { PRESENT_ACTIVITY_VERB_SOURCE, SV_PRESENT_ACTIVITY_VERB_SOURCE } from "@
 import { UNICODE_WORD_BOUNDARY } from "@/lib/structuring/unicode-word-boundary";
 import { looksSwedish } from "@/lib/structuring/looks-swedish";
 import { SV_WORD_NUMBER_SOURCE, WORD_NUMBER_SOURCE } from "@/lib/structuring/word-numbers";
+import { CAPABILITY_DOOR_PATTERNS, CAPABILITY_DOOR_WEIGHT } from "./capability-doors";
 import { HELP_TOPICS } from "./product-help-topics";
 import { mapPlaceAndMonthSaid } from "./map-request";
 
@@ -264,6 +265,12 @@ export type ConversationIntent =
   //    is the current state, read, then the EXISTING consent — never a write
   //    by sentence. ─────────────────────────────────────────────────────────
   | "employer-visibility" // "kas mato mano profilį?" / "make me visible to employers"
+  // ── CAPABILITY DOORS (owner order 2026-12-19). A change the person asks
+  //    for by name — cancel my leave, pause project X, close / reopen a
+  //    need, withdraw our offer — runs that action's own prepare step and
+  //    ends on the chat's confirmation card. The reviewed rows live in
+  //    `capability-doors.ts`; this route only names that one of them was said.
+  | "capability-door" // "atšauk mano atostogas", "sustabdyk projektą Alfa", "withdraw our offer"
   | "unknown";
 
 export type IntentMatch = {
@@ -4407,6 +4414,20 @@ const RULES: IntentRule[] = [
       p("(kontynuuj|kontynuowa[cć])", 1), // pl
       sv("\\bvar\\s+(slutade|stannade)\\s+jag\\b|\\bvar\\s+var\\s+jag\\b", 3), // sv — "Var slutade jag?"
     ],
+  },
+  /**
+   * CAPABILITY DOORS (owner order 2026-12-19) — LAST, so on a tie every
+   * older route keeps its sentence. Each pattern needs the change's verb AND
+   * its object ("atšauk" + "atostogas", "pause" + "project"), so one pattern
+   * outweighs a route that read only one of the two ("atšauk atostogas" was
+   * the requests area at 5; "приостанови проект" was project creation at 8).
+   * Which door, and which object, is read again by the door itself.
+   */
+  {
+    intent: "capability-door",
+    patterns: CAPABILITY_DOOR_PATTERNS.map((d) =>
+      d.sv ? sv(d.source, CAPABILITY_DOOR_WEIGHT) : p(d.source, CAPABILITY_DOOR_WEIGHT),
+    ),
   },
 ];
 
