@@ -938,7 +938,7 @@ function ActionButton({
                           : tUi("errorGeneric"),
       );
     });
-  }, [actionId, input, locale, needsToken, onDone, t, tUi, tChat, tRecheck, expectedWorkspaceId]);
+  }, [actionId, input, locale, needsToken, onDone, recordWorldChange, t, tUi, tChat, tRecheck, expectedWorkspaceId]);
 
   return (
     <span className="flex flex-col gap-1">
