@@ -355,9 +355,16 @@ export async function ProfileHubOverview({
     ? new Date(playerCard.latestEvidenceAt)
     : null;
   // An unread date is "could not be read", never "no evidence yet" (SEP-7).
-  let freshness = (playerCard?.unavailable ?? []).includes("latestEvidence")
+  const latestUnread = (playerCard?.unavailable ?? []).includes("latestEvidence");
+  // "No entries yet" is a sentence about the person's own journal. When
+  // organizations recorded work about them (the history the facts above
+  // state, decision 0025) it is left out: never a denial of that history.
+  const historyWithoutJournal = !latestUnread && !latest && (organizationHistoryHours ?? 0) > 0;
+  let freshness: string | null = latestUnread
     ? tState("freshness.unread")
-    : tState("freshness.none");
+    : historyWithoutJournal
+      ? null
+      : tState("freshness.none");
   if (latest && !Number.isNaN(latest.getTime())) {
     const k = dayKey(latest);
     freshness =
@@ -556,8 +563,12 @@ export async function ProfileHubOverview({
                   done: readiness.met,
                   total: readiness.total,
                 })}
-                {" · "}
-                <span data-testid="profile-hub-freshness">{freshness}</span>
+                {freshness !== null ? (
+                  <>
+                    {" · "}
+                    <span data-testid="profile-hub-freshness">{freshness}</span>
+                  </>
+                ) : null}
               </p>
             ) : (
               <p className="text-sm text-text-secondary">{t("explainer")}</p>
