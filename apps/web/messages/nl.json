@@ -13784,6 +13784,49 @@
       "course_completion": "Afgeronde cursus",
       "declared_certificate": "Opgegeven certificaat",
       "other": "Overig"
+    },
+    "workMilestones": {
+      "title": "Uit geregistreerd werk",
+      "periodLabel": "Periode",
+      "period": {
+        "this_year": "Dit jaar",
+        "last_365_days": "365 dagen",
+        "all": "Hele periode"
+      },
+      "kind": {
+        "first_recorded_work": "Eerste geregistreerde werk",
+        "first_confirmed_work": "Eerste bevestigde werk",
+        "organization_first_work": "Eerste werk bij een organisatie: {organization}",
+        "organization_first_work_unnamed": "Eerste werk bij een nieuwe organisatie",
+        "project_finished": "Afgerond project: {project}",
+        "project_finished_unnamed": "Afgerond project",
+        "skill_first_recorded": "{skill}: voor het eerst vastgelegd in werk",
+        "skill_confirmed": "{skill}: bevestigd door een andere partij",
+        "confirmed_hours_reached": "Ten minste {hours} u werk bevestigd door anderen"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Eerste geregistreerde werk in uw organisatie",
+        "first_confirmed_work": "Eerste bevestigde werk in uw organisatie",
+        "confirmed_hours_reached": "Ten minste {hours} u werk bevestigd in uw organisatie"
+      },
+      "state": {
+        "recorded": "Invoer in het werkjournaal",
+        "organization_reported": "Gegevens van de organisatie",
+        "confirmed": "Bevestigd door een andere partij"
+      },
+      "confirmedTotal": "In totaal {hours} u bevestigd",
+      "undated": "Geen datum vermeld",
+      "undatedCount": "{count, plural, one {# feit zonder datum} other {# feiten zonder datum}}",
+      "nonePeriod": "In deze periode is er niets nieuws.",
+      "unreadable": "De werkgeschiedenis kon niet worden gelezen.",
+      "unknown": {
+        "olderEntries": "Niet de hele geschiedenis is gelezen: er kunnen oudere invoeren zijn.",
+        "organizationRecords": "De registraties van organisaties konden niet worden gelezen.",
+        "organizations": "De organisaties konden niet worden vastgesteld.",
+        "projects": "Afgeronde projecten konden niet worden gelezen."
+      },
+      "open": "Invoer openen",
+      "more": "Nog {count}"
     }
   },
   "cvImport": {

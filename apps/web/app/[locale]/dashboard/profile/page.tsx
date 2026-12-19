@@ -78,6 +78,15 @@ import { LearnerCohortJoinSection } from "@/components/app/learner-cohort-join-s
 import { readJoinableCohorts, type CohortJoinRead } from "@/lib/education/cohort-join";
 import { readLearningCompass, type LearningCompassRead } from "@/lib/learning/learning-compass";
 import { WorkerAchievementsSection } from "@/components/app/worker-achievements-section";
+import { WorkMilestones } from "@/components/app/work-milestones";
+import { workMilestonesOf, type FinishedProjectFact, type WorkMilestone } from "@/lib/journal/work-milestones";
+import {
+  buildWorkMilestonesView,
+  milestoneDayFormatter,
+  workMilestonesHaveContent,
+  type WorkMilestonesView,
+} from "@/lib/journal/work-milestone-rows";
+import { readOwnFinishedProjects } from "@/lib/journal/work-milestones-read";
 import {
   getOwnWorkerEducation,
   type WorkerEducationRead,
@@ -193,6 +202,24 @@ const PROFILE_TAB_BY_ANCHOR: Readonly<Record<string, ProfileTab>> = {
   "career-universe": "direction",
 };
 
+/** Where the person opens the record behind one of their own work milestones:
+ *  the journal day, the Living CV's history or projects, their skills, or the
+ *  hours by state. Their own records only. */
+function ownMilestoneHref(m: WorkMilestone): string {
+  switch (m.evidence.kind) {
+    case "journal":
+      return m.evidence.day ? `/dashboard/journal?date=${m.evidence.day}` : "/dashboard/journal";
+    case "organization_history":
+      return "/cv?tab=experience";
+    case "project":
+      return "/cv?tab=projects#cv-projects";
+    case "skill":
+      return "/dashboard/profile?tab=skills";
+    case "hours_ledger":
+      return "/dashboard/work-in-numbers";
+  }
+}
+
 export default async function ProfilePage({
   params,
   searchParams,
@@ -245,6 +272,7 @@ export default async function ProfilePage({
     tRoleLedger,
     tJournal,
     tCapability,
+    tMilestones,
   ] = await Promise.all([
     getTranslations("skills"),
     getTranslations("spaces"),
@@ -285,6 +313,8 @@ export default async function ProfilePage({
     getTranslations("journal"),
     // the one existing "Saving…" of this page's editors (`capabilityProfile.expSaving`)
     getTranslations("capabilityProfile"),
+    // Work milestones inside the achievements block (FN-2.8) — the ONE batch.
+    getTranslations("cvSections.workMilestones"),
   ]);
 
   /**
@@ -498,6 +528,10 @@ export default async function ProfilePage({
   let careerRead: CareerRead | null = null;
   let cohortJoin: CohortJoinRead | null = null;
   let workerAchievements: WorkerAchievementsRead | null = null;
+  // Work milestones (FN-2.8): what the recorded work itself states, beside the
+  // self-declared rows. Built on the background tab only; null = the work
+  // history could not be read (UNKNOWN), said as such, never an empty list.
+  let workMilestonesView: WorkMilestonesView | null = null;
   // null = the count read failed (SEP-7): that card is left out, never "empty".
   let projectLinkedEntryCount: number | null = 0;
   let certificateDocCount: number | null = 0;
@@ -615,6 +649,7 @@ export default async function ProfilePage({
       referralRead,
       referralLabels,
       careerRes,
+      finishedProjectsRes,
     ] = await Promise.all([
       reads.time("prefs", getOwnAvailabilityPrefs()),
       // Learning Compass (Track C): own records + the board's match results;
@@ -713,6 +748,11 @@ export default async function ProfilePage({
       reads.time("career", tab === "direction"
         ? readCareerUniverse().catch((): CareerRead | null => null)
         : Promise.resolve<CareerRead | null>(null)),
+      // Work milestones (FN-2.8): which projects of the SAME request-cached
+      // work model are finished — only the background tab pays for it.
+      reads.time("finishedProjects", tab === "background"
+        ? readOwnFinishedProjects().catch((): FinishedProjectFact[] | null => null)
+        : Promise.resolve<FinishedProjectFact[] | null>(null)),
       // `finally`: the line is written when a read rejects too — the slow
       // failure is the case most worth reading.
     ]).finally(() => reads.flush());
@@ -744,6 +784,20 @@ export default async function ProfilePage({
     careerRead = careerRes;
     cohortJoin = cohortJoinRes;
     workerAchievements = achRes;
+    if (tab === "background") {
+      // The same work model and relationships as the experience total above.
+      const milestones = workMilestonesOf(workIntelligence, experienceRelationships, finishedProjectsRes);
+      workMilestonesView = milestones
+        ? buildWorkMilestonesView(milestones, {
+            view: "own",
+            t: (key, values) => tMilestones(key, values),
+            skillName: (slug) => (tSkill.has(slug) ? tSkill(slug) : slug.replace(/[-_]+/g, " ")),
+            formatDay: milestoneDayFormatter(locale),
+            formatHours: (h) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(h),
+            hrefFor: ownMilestoneHref,
+          })
+        : null;
+    }
     projectLinkedEntryCount = projCountRes.error ? null : (projCountRes.count ?? 0);
     certificateDocCount = certDocsRes.error ? null : (certDocsRes.count ?? 0);
     trustSignals = trust;
@@ -1824,6 +1878,14 @@ export default async function ProfilePage({
             workerAchievements.kind === "ok" ? workerAchievements.entries : []
           }
           needsMigration={workerAchievements.kind === "needs-migration"}
+          workMilestones={
+            workMilestonesHaveContent(workMilestonesView) ? (
+              <WorkMilestones
+                view={workMilestonesView}
+                unreadable={{ title: tMilestones("title"), text: tMilestones("unreadable") }}
+              />
+            ) : null
+          }
         />
       ) : null}
 

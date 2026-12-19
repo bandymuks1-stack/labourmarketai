@@ -13784,6 +13784,49 @@
       "course_completion": "Genomförd kurs",
       "declared_certificate": "Angivet certifikat",
       "other": "Annat"
+    },
+    "workMilestones": {
+      "title": "Från registrerat arbete",
+      "periodLabel": "Tidsperiod",
+      "period": {
+        "this_year": "I år",
+        "last_365_days": "365 dagar",
+        "all": "Hela tiden"
+      },
+      "kind": {
+        "first_recorded_work": "Första registrerade arbetet",
+        "first_confirmed_work": "Första bekräftade arbetet",
+        "organization_first_work": "Första arbetet hos en organisation: {organization}",
+        "organization_first_work_unnamed": "Första arbetet hos en ny organisation",
+        "project_finished": "Avslutat projekt: {project}",
+        "project_finished_unnamed": "Avslutat projekt",
+        "skill_first_recorded": "{skill}: första gången registrerad i arbete",
+        "skill_confirmed": "{skill}: bekräftad av en annan part",
+        "confirmed_hours_reached": "Minst {hours} h arbete bekräftat av andra"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Första registrerade arbetet i din organisation",
+        "first_confirmed_work": "Första bekräftade arbetet i din organisation",
+        "confirmed_hours_reached": "Minst {hours} h arbete bekräftat i din organisation"
+      },
+      "state": {
+        "recorded": "Post i arbetsjournalen",
+        "organization_reported": "Organisationens underlag",
+        "confirmed": "Bekräftad av en annan part"
+      },
+      "confirmedTotal": "Totalt {hours} h bekräftat",
+      "undated": "Inget datum angivet",
+      "undatedCount": "{count, plural, one {# uppgift utan datum} other {# uppgifter utan datum}}",
+      "nonePeriod": "Inget nytt under den här perioden.",
+      "unreadable": "Arbetshistoriken kunde inte läsas.",
+      "unknown": {
+        "olderEntries": "Hela historiken har inte lästs: det kan finnas äldre poster.",
+        "organizationRecords": "Organisationernas registreringar kunde inte läsas.",
+        "organizations": "Organisationerna kunde inte fastställas.",
+        "projects": "Avslutade projekt kunde inte läsas."
+      },
+      "open": "Öppna posten",
+      "more": "{count} till"
     }
   },
   "cvImport": {

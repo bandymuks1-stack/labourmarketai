@@ -13784,6 +13784,49 @@
       "course_completion": "Ukończony kurs",
       "declared_certificate": "Zadeklarowany certyfikat",
       "other": "Inne"
+    },
+    "workMilestones": {
+      "title": "Z zarejestrowanej pracy",
+      "periodLabel": "Okres",
+      "period": {
+        "this_year": "Ten rok",
+        "last_365_days": "365 dni",
+        "all": "Cały okres"
+      },
+      "kind": {
+        "first_recorded_work": "Pierwsza zarejestrowana praca",
+        "first_confirmed_work": "Pierwsza potwierdzona praca",
+        "organization_first_work": "Pierwsza praca w organizacji: {organization}",
+        "organization_first_work_unnamed": "Pierwsza praca w nowej organizacji",
+        "project_finished": "Zakończony projekt: {project}",
+        "project_finished_unnamed": "Zakończony projekt",
+        "skill_first_recorded": "{skill}: po raz pierwszy odnotowano w pracy",
+        "skill_confirmed": "{skill}: potwierdzone przez inną stronę",
+        "confirmed_hours_reached": "Co najmniej {hours} godz. pracy potwierdzonej przez innych"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Pierwsza zarejestrowana praca w Państwa organizacji",
+        "first_confirmed_work": "Pierwsza potwierdzona praca w Państwa organizacji",
+        "confirmed_hours_reached": "Co najmniej {hours} godz. pracy potwierdzonej w Państwa organizacji"
+      },
+      "state": {
+        "recorded": "Wpis w dzienniku pracy",
+        "organization_reported": "Wpis organizacji",
+        "confirmed": "Potwierdzone przez inną stronę"
+      },
+      "confirmedTotal": "Łącznie potwierdzono {hours} godz.",
+      "undated": "Nie podano daty",
+      "undatedCount": "{count, plural, one {# fakt bez daty} few {# fakty bez daty} many {# faktów bez daty} other {# faktu bez daty}}",
+      "nonePeriod": "W tym okresie nie ma nowych faktów.",
+      "unreadable": "Nie udało się odczytać historii pracy.",
+      "unknown": {
+        "olderEntries": "Odczytano nie całą historię: starszych wpisów może być więcej.",
+        "organizationRecords": "Nie udało się odczytać zapisów organizacji.",
+        "organizations": "Nie udało się ustalić organizacji.",
+        "projects": "Nie udało się odczytać zakończonych projektów."
+      },
+      "open": "Otwórz wpis",
+      "more": "Jeszcze {count}"
     }
   },
   "cvImport": {

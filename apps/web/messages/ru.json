@@ -13784,6 +13784,49 @@
       "course_completion": "Пройденный курс",
       "declared_certificate": "Заявленный сертификат",
       "other": "Другое"
+    },
+    "workMilestones": {
+      "title": "Из зафиксированной работы",
+      "periodLabel": "Период",
+      "period": {
+        "this_year": "Этот год",
+        "last_365_days": "365 дней",
+        "all": "Всё время"
+      },
+      "kind": {
+        "first_recorded_work": "Первая зафиксированная работа",
+        "first_confirmed_work": "Первая подтверждённая работа",
+        "organization_first_work": "Первая работа в организации: {organization}",
+        "organization_first_work_unnamed": "Первая работа в новой организации",
+        "project_finished": "Завершённый проект: {project}",
+        "project_finished_unnamed": "Завершённый проект",
+        "skill_first_recorded": "{skill}: впервые зафиксировано в работе",
+        "skill_confirmed": "{skill}: подтверждено другой стороной",
+        "confirmed_hours_reached": "Не менее {hours} ч работы подтверждено другими"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Первая зафиксированная работа в вашей организации",
+        "first_confirmed_work": "Первая подтверждённая работа в вашей организации",
+        "confirmed_hours_reached": "Не менее {hours} ч работы подтверждено в вашей организации"
+      },
+      "state": {
+        "recorded": "Запись рабочего журнала",
+        "organization_reported": "Запись организации",
+        "confirmed": "Подтверждено другой стороной"
+      },
+      "confirmedTotal": "Всего подтверждено {hours} ч",
+      "undated": "Дата не указана",
+      "undatedCount": "{count, plural, one {# факт без даты} few {# факта без даты} many {# фактов без даты} other {# факта без даты}}",
+      "nonePeriod": "За этот период новых фактов нет.",
+      "unreadable": "Не удалось прочитать историю работы.",
+      "unknown": {
+        "olderEntries": "Прочитана не вся история: более ранних записей может быть больше.",
+        "organizationRecords": "Не удалось прочитать записи организаций.",
+        "organizations": "Не удалось определить организации.",
+        "projects": "Не удалось прочитать завершённые проекты."
+      },
+      "open": "Открыть запись",
+      "more": "Ещё {count}"
     }
   },
   "cvImport": {

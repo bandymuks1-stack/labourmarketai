@@ -1,0 +1,190 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * WORK MILESTONES LIVE INSIDE THE ACHIEVEMENTS BLOCK (FN-2.8).
+ *
+ * Achievements were only what a person typed in. The facts their recorded
+ * work itself states (first recorded work, first confirmed work, a finished
+ * project, a competence seen in work, confirmed hours) are now read from the
+ * ONE professional history and printed in the SAME block, on the same three
+ * surfaces that already show the person's achievements or record:
+ *
+ *   · the profile's achievements section (`?tab=background`),
+ *   · the Living CV's achievements section (`/cv`, projects block),
+ *   · an organization's page of a member, from what that viewer may see.
+ *
+ * This guard pins the structure: one derivation, no second page, no new
+ * table or write, no client message bundle on `/cv`, and the access rule on
+ * the organization's page.
+ */
+
+const ROOT = join(__dirname, "..", "..");
+const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
+
+const DERIVATION = read("lib/journal/work-milestones.ts");
+const ROWS = read("lib/journal/work-milestone-rows.ts");
+const FINISHED = read("lib/journal/work-milestones-read.ts");
+const BLOCK = read("components/app/work-milestones.tsx");
+const SECTION = read("components/app/worker-achievements-section.tsx");
+const PROFILE = read("app/[locale]/dashboard/profile/page.tsx");
+const CV = read("app/[locale]/cv/page.tsx");
+const PERSON = read("app/[locale]/dashboard/people/[workerId]/page.tsx");
+const VERIFIED_CV = read("lib/cv-export/verified-cv.ts");
+
+const LOCALES = ["lt", "en", "pl", "de", "ru", "uk", "nl", "sv", "da"] as const;
+
+describe("one derivation over the one history", () => {
+  it("is pure: it reads nothing and imports no data client", () => {
+    for (const source of [DERIVATION, ROWS]) {
+      expect(source).not.toMatch(/server-only|supabase|createClient|\.from\(|fetch\(/);
+      expect(source).not.toContain("use server");
+    }
+    expect(DERIVATION).toContain('from "@/lib/journal/professional-experience"');
+    expect(DERIVATION).toContain("experience.ledger.byState.confirmed");
+  });
+
+  it("every surface derives through it, none computes a milestone of its own", () => {
+    expect(PROFILE).toContain("workMilestonesOf(workIntelligence, experienceRelationships, finishedProjectsRes)");
+    expect(VERIFIED_CV).toContain("workMilestones: deriveWorkMilestones({");
+    expect(PERSON).toContain("deriveWorkMilestones({ experience: visibleExperience, wi: orgWorkIntelligence, relationshipsKnown: true })");
+    for (const page of [PROFILE, CV, PERSON]) expect(page).toContain("buildWorkMilestonesView(");
+  });
+
+  it("the one extra read is finished projects: a select of ids the work model already names, never a write", () => {
+    expect(FINISHED.match(/\.from\("/g) ?? []).toHaveLength(1);
+    expect(FINISHED).toContain('.from("projects")');
+    expect(FINISHED).toContain('.eq("status", "completed")');
+    expect(FINISHED).toContain('.in("id", chunk)');
+    expect(FINISHED).not.toMatch(/\.(insert|update|upsert|delete|rpc)\(/);
+  });
+});
+
+describe("the profile", () => {
+  it("prints the milestones inside the achievements section, beside the self-declared rows", () => {
+    expect(PROFILE).toMatch(/<WorkerAchievementsSection[\s\S]{0,400}workMilestones=\{/);
+    expect(SECTION).toContain('data-testid="worker-achievements-from-work"');
+    // The self-declared rows keep their own label and their own note.
+    expect(SECTION).toContain('t("declaredBadge")');
+    expect(SECTION).toContain('data-testid="worker-achievements-self-stated"');
+    expect(SECTION.indexOf('data-testid="worker-achievements-self-stated"')).toBeLessThan(
+      SECTION.indexOf('data-testid="worker-achievements-from-work"'),
+    );
+  });
+
+  it("adds no serial stage: its one read rides in the existing batch, on the background tab only", () => {
+    expect(PROFILE).toMatch(/reads\.time\("finishedProjects", tab === "background"\s*\?\s*readOwnFinishedProjects\(\)/);
+    expect(PROFILE).not.toMatch(/await readOwnFinishedProjects\(/);
+    expect(PROFILE).toMatch(/getTranslations\("cvSections\.workMilestones"\),\n\s*\]\);/);
+  });
+
+  it("an unread work history is said, not drawn as an empty list", () => {
+    expect(PROFILE).toContain('tMilestones("unreadable")');
+    expect(PROFILE).toContain("workMilestonesHaveContent(workMilestonesView)");
+  });
+});
+
+describe("the Living CV", () => {
+  const start = CV.indexOf('id="cv-achievements"');
+  const section = CV.slice(start, CV.indexOf("</section>", start));
+
+  it("prints the milestones in its achievements section, from the verified CV model", () => {
+    expect(start).toBeGreaterThan(0);
+    expect(section).toContain('<WorkMilestones view={workMilestonesView} testId="cv-work-milestones" />');
+    expect(CV).toContain("cv.workMilestones");
+    expect(CV).toContain("{visibility.achievements || hasWorkMilestones ? (");
+  });
+
+  it("a self-declared achievement is labelled declared next to them", () => {
+    expect(section).toContain('a.confirmedByManager ? t("confirmedByManager") : tAchievements("declaredBadge")');
+    expect(section).toContain('data-standing={a.confirmedByManager ? "confirmed" : "declared"}');
+  });
+
+  it("the block needs no client message bundle: every text arrives resolved", () => {
+    expect(BLOCK).toMatch(/^"use client";/);
+    expect(BLOCK).not.toMatch(/useTranslations|useFormatter|useLocale|next-intl/);
+  });
+});
+
+describe("an organization's page of a member", () => {
+  it("derives only from the reading the access rule already let through", () => {
+    expect(PERSON).toMatch(
+      /const visibleExperience =\s*cardAccess === "record" && orgWorkIntelligence && visibleRelationships\s*\? deriveProfessionalExperience\(\{ wi: orgWorkIntelligence, relationships: \[\.\.\.visibleRelationships\] \}\)\s*: null;/,
+    );
+    expect(PERSON).toMatch(/const visibleMilestones = visibleExperience\s*\?/);
+    expect(PERSON).toContain('view: "organization"');
+  });
+
+  it("reads nothing for it and prints it inside the existing work section", () => {
+    expect(PERSON).not.toContain("readFinishedProjects");
+    expect(PERSON).not.toContain("readOwnFinishedProjects");
+    const work = PERSON.slice(PERSON.indexOf('id="person-work"'));
+    expect(work.slice(0, work.indexOf("</section>"))).toContain('<WorkMilestones view={workMilestonesView} testId="person-work-milestones" />');
+  });
+
+  it("the organization view names no other organization, project or competence", () => {
+    const kinds = ROWS.slice(ROWS.indexOf("const ORGANIZATION_VIEW_KINDS"), ROWS.indexOf("function titleOf"));
+    expect(kinds).toContain('"first_recorded_work"');
+    expect(kinds).toContain('"first_confirmed_work"');
+    expect(kinds).toContain('"confirmed_hours_reached"');
+    expect(kinds).not.toMatch(/organization_first_work|project_finished|skill_/);
+  });
+});
+
+describe("the block on a phone, a keyboard and a screen reader", () => {
+  it("every control is a 44 px target with a pressed state or a named link", () => {
+    expect(BLOCK).toContain('role="group"');
+    expect(BLOCK).toContain("aria-label={labels.periodLabel}");
+    expect(BLOCK).toContain("aria-pressed={period === p}");
+    expect(BLOCK).toContain("aria-label={`${open}: ${row.title}`}");
+    expect((BLOCK.match(/min-h-11/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(BLOCK).toContain("<time dateTime={row.dateTime}>");
+  });
+
+  it("long names wrap and motion respects the reader's setting", () => {
+    expect(BLOCK).toContain("[overflow-wrap:anywhere]");
+    expect(BLOCK).toContain("motion-reduce:transition-none");
+    expect(BLOCK).not.toMatch(/animate-|duration-\d/);
+  });
+});
+
+describe("words", () => {
+  const namespaceOf = (locale: string) =>
+    (JSON.parse(read(`messages/${locale}.json`)) as { cvSections: { workMilestones: unknown } }).cvSections.workMilestones;
+  const leaves = (node: unknown, path = ""): [string, string][] =>
+    typeof node === "string"
+      ? [[path, node]]
+      : Object.entries(node as Record<string, unknown>).flatMap(([k, v]) => leaves(v, path ? `${path}.${k}` : k));
+
+  it("every locale of the achievements block carries the same keys", () => {
+    const master = leaves(namespaceOf("lt")).map(([k]) => k).sort();
+    expect(master.length).toBeGreaterThan(25);
+    for (const locale of LOCALES) {
+      expect(leaves(namespaceOf(locale)).map(([k]) => k).sort(), locale).toEqual(master);
+    }
+  });
+
+  it("every key the row builder and the pages ask for exists", () => {
+    const keys = new Set(leaves(namespaceOf("lt")).map(([k]) => k));
+    const asked = [...ROWS.matchAll(/\bt\("([A-Za-z0-9_.]+)"/g)].map((m) => m[1]);
+    expect(asked.length).toBeGreaterThan(20);
+    for (const key of [...asked, "state.recorded", "state.organization_reported", "state.confirmed", "unreadable", "title"]) {
+      expect(keys.has(key), key).toBe(true);
+    }
+  });
+
+  it("no percentage, grade or comparison in any language", () => {
+    for (const locale of LOCALES) {
+      for (const [path, value] of leaves(namespaceOf(locale))) {
+        expect(value, `${locale}:${path}`).not.toContain("%");
+      }
+    }
+    for (const [path, value] of leaves(namespaceOf("en"))) {
+      expect(value, path).not.toMatch(/\b(level|tier|badge|points?|streak|rank|score|top|best|league|trophy|medal|leader\w*)\b/i);
+    }
+    for (const [path, value] of leaves(namespaceOf("lt"))) {
+      expect(value, path).not.toMatch(/lyg(is|io|į)|ženklel|tašk|reiting|geriaus|lyderi|čempion|rekord/i);
+    }
+  });
+});

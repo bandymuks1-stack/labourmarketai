@@ -13784,6 +13784,49 @@
       "course_completion": "Abgeschlossener Kurs",
       "declared_certificate": "Angegebenes Zertifikat",
       "other": "Sonstiges"
+    },
+    "workMilestones": {
+      "title": "Aus erfasster Arbeit",
+      "periodLabel": "Zeitraum",
+      "period": {
+        "this_year": "Dieses Jahr",
+        "last_365_days": "365 Tage",
+        "all": "Gesamter Zeitraum"
+      },
+      "kind": {
+        "first_recorded_work": "Erste erfasste Arbeit",
+        "first_confirmed_work": "Erste bestätigte Arbeit",
+        "organization_first_work": "Erste Arbeit in einer Organisation: {organization}",
+        "organization_first_work_unnamed": "Erste Arbeit in einer neuen Organisation",
+        "project_finished": "Abgeschlossenes Projekt: {project}",
+        "project_finished_unnamed": "Abgeschlossenes Projekt",
+        "skill_first_recorded": "{skill}: erstmals in der Arbeit erfasst",
+        "skill_confirmed": "{skill}: von einer anderen Seite bestätigt",
+        "confirmed_hours_reached": "Mindestens {hours} Std. von anderen bestätigte Arbeit"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Erste erfasste Arbeit in Ihrer Organisation",
+        "first_confirmed_work": "Erste bestätigte Arbeit in Ihrer Organisation",
+        "confirmed_hours_reached": "Mindestens {hours} Std. in Ihrer Organisation bestätigte Arbeit"
+      },
+      "state": {
+        "recorded": "Eintrag im Arbeitsjournal",
+        "organization_reported": "Eintrag der Organisation",
+        "confirmed": "Von einer anderen Seite bestätigt"
+      },
+      "confirmedTotal": "Insgesamt {hours} Std. bestätigt",
+      "undated": "Kein Datum angegeben",
+      "undatedCount": "{count, plural, one {# Angabe ohne Datum} other {# Angaben ohne Datum}}",
+      "nonePeriod": "In diesem Zeitraum gibt es nichts Neues.",
+      "unreadable": "Der Arbeitsverlauf konnte nicht gelesen werden.",
+      "unknown": {
+        "olderEntries": "Nicht der gesamte Verlauf wurde gelesen: Es kann ältere Einträge geben.",
+        "organizationRecords": "Die Aufzeichnungen der Organisationen konnten nicht gelesen werden.",
+        "organizations": "Die Organisationen konnten nicht zugeordnet werden.",
+        "projects": "Abgeschlossene Projekte konnten nicht gelesen werden."
+      },
+      "open": "Eintrag öffnen",
+      "more": "{count} weitere"
     }
   },
   "cvImport": {
