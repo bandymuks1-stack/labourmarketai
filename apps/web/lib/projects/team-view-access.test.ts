@@ -11,6 +11,7 @@ vi.mock("@/lib/planning/work-plan", () => ({ listWorkPlanEntries: vi.fn(async ()
 vi.mock("@/lib/planning/employer-availability", () => ({ getEmployerWorkerAvailability: vi.fn(async () => ({ status: "ok", unavailability: [] })) }));
 vi.mock("@/lib/profile/avatar", () => ({ getAvatarForVisibleWorker: vi.fn(async () => null) }));
 vi.mock("@/lib/company/org-employee-engagements", () => ({
+  ORG_EMPLOYEE_ENGAGEMENTS_LIMIT: 50,
   listOrgEmployeeEngagements: vi.fn(async () => ({ kind: "ok", rows: [{ engagementId: "g1", profileId: "u1", name: "Darbuotojas Nr. 1" }] })),
 }));
 
@@ -69,7 +70,10 @@ describe("bounded reads behind the view", () => {
       });
     const others = Array.from({ length: 50 }, (_, i) => `x${i}`);
     page(others);
-    expect((await loadProjectTeamPeople(P, "o1", [], stages))?.responsible).toBeNull();
+    const cut = await loadProjectTeamPeople(P, "o1", [], stages);
+    expect(cut).not.toBeNull();
+    expect(cut?.responsible).toBeNull();
+    expect(listOrgEmployeeEngagements).toHaveBeenCalledTimes(1);
     // The same full page WITH the responsible person answers the question.
     page(["g1", ...others.slice(1)]);
     expect((await loadProjectTeamPeople(P, "o1", [], stages))?.responsible?.get("g1")).toBe("u0");
