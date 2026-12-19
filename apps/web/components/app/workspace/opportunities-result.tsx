@@ -421,8 +421,22 @@ function MatchRow({
  * One EXTERNAL public-source ad, compact: title · band chip · source line ·
  * the original ad behind one confirm. The row's WHY lives on the destination
  * beside every row; a readback row is only ever a STRONG or POSSIBLE fit.
+ *
+ * THE TITLE OPENS THE AD HERE. An imported ad is an entity of the same
+ * workspace as a platform demand: selecting it writes World State and the
+ * Context Panel shows it — employer, place, published terms, source, and the
+ * same next action — with the address unchanged. It used to be plain text, so
+ * the only way to read the ad was to leave for its public page.
+ *
+ * Exported for its render proof (`lib/guards/w3-vacancy-entity.test.ts`).
  */
-function ExternalRow({ row }: { row: OpportunitiesResultExternalRow }) {
+export function ExternalRow({ row }: { row: OpportunitiesResultExternalRow }) {
+  const world = useWorldStateOptional();
+  const vacancyId = row.vacancyId ?? null;
+  const selected =
+    vacancyId !== null &&
+    world?.state.activeEntity?.type === "vacancy" &&
+    world.state.activeEntity.id === vacancyId;
   const origin = vacancyOriginLabels(useLocale());
   const tOpp = useTranslations("opportunities");
   const tFind = useTranslations("conversation.findWork");
@@ -430,12 +444,30 @@ function ExternalRow({ row }: { row: OpportunitiesResultExternalRow }) {
     <li
       className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0"
       data-testid="opportunities-external-row"
+      data-selected={selected ? "true" : undefined}
       data-band={row.band}
     >
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="min-w-0 text-support font-semibold text-text-primary">
-          {row.title}
-        </span>
+        {/* The same interaction as a platform match: a real button (keyboard
+            and screen reader reach it), pressed while its ad is the one the
+            panel shows. Without a World State provider, or for a row that
+            carries no store id, the title stays plain text — never a control
+            that cannot open anything. */}
+        {world && vacancyId !== null ? (
+          <button
+            type="button"
+            onClick={() => world.openEntity({ type: "vacancy", id: vacancyId })}
+            data-testid="opportunities-external-open"
+            aria-pressed={selected}
+            className="min-h-11 min-w-0 rounded-sm text-left text-support font-semibold text-text-primary hover:text-brand-blue"
+          >
+            {row.title}
+          </button>
+        ) : (
+          <span className="min-w-0 text-support font-semibold text-text-primary">
+            {row.title}
+          </span>
+        )}
         <FitBandChip
           band={row.band}
           label={tFind(BAND_CHIP_LABEL[row.band])}

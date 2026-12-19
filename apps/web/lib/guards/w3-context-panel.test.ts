@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { CONTEXT_PANEL_CONTENT, WORKSPACE_PARTS } from "@/lib/product-gate/world-state";
 import { PRODUCT_SURFACES } from "@/lib/product-gate/surface-registry";
+import { activeLocales } from "@/lib/i18n/config";
 import { REGISTERED_ENTITY_TYPES } from "@/lib/world-state/resolvers";
 
 /**
@@ -37,7 +38,17 @@ const CHAT = "components/app/conversation/chat/conversation-chat.tsx";
    open a page") is unchanged — only its home is. */
 const MESSAGES = "components/app/workspace/opportunities-result.tsx";
 
+const VACANCY_SERVER = "lib/world-state/vacancy-context-server.ts";
+const VACANCY_MODEL = "lib/world-state/vacancy-context-model.ts";
+const PUBLIC_JOB_PAGE = "app/[locale]/(marketing)/jobs/[id]/page.tsx";
+
 const LOCALES = ["lt", "en", "ru", "nl", "de", "da", "et", "lv", "no", "pl", "sv"] as const;
+
+/** Source with its comments removed. These files explain, in prose, the very
+ *  things they must not do ("no `<Link>` and no router"), so a rule about what
+ *  the CODE contains is checked against the code. */
+const codeOf = (src: string) =>
+  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 
 describe("W3 — the panel is a part of the workspace, not a screen", () => {
   it("is never a dialog and never modal", () => {
@@ -254,6 +265,168 @@ describe("W3 — a new entity type is a registration", () => {
   it("an unregistered type degrades honestly instead of rendering emptiness", () => {
     expect(read(RESOLVERS)).toMatch(/unknownTypeReason/);
     expect(read(PANEL)).toMatch(/context-panel-unavailable/);
+  });
+});
+
+describe("W3 — an imported public vacancy opens in the workspace and never leaves it", () => {
+  // THE DEFECT THIS PINS SHUT (owner order 2026-12-19: work search is part of
+  // the one work environment, by real behaviour). The workspace listed an
+  // imported public advertisement as a row it could not open: only platform
+  // demand was a registered entity, so reading the ad meant leaving for its
+  // public page. Every link in that chain is asserted here, because removing
+  // any one of them quietly turns the row back into a dead end.
+
+  it("the result row opens the ad as an entity — the transition a platform match makes", () => {
+    const src = read(MESSAGES);
+    const row = src.slice(
+      src.indexOf("export function ExternalRow"),
+      src.indexOf("function Explained"),
+    );
+    expect(row.length).toBeGreaterThan(0);
+    expect(row).toMatch(/openEntity\(\{\s*type: "vacancy", id: vacancyId\s*\}\)/);
+    // A real button, with the pressed state a platform match's control has.
+    expect(row).toMatch(/<button\s+type="button"/);
+    expect(row).toMatch(/data-testid="opportunities-external-open"/);
+    expect(row).toMatch(/aria-pressed=\{selected\}/);
+    // …and never a control that cannot open anything.
+    expect(row).toMatch(/world && vacancyId !== null \?/);
+  });
+
+  it("the result holds no link to any internal page — the public job page included", () => {
+    const code = codeOf(read(MESSAGES));
+    expect(code).not.toMatch(/<Link\b|useRouter|router\.push|redirect\(/);
+    expect(code).not.toMatch(/href=/);
+    expect(code).not.toMatch(/\/jobs\//);
+    expect(code).not.toMatch(/["'`]link:/);
+  });
+
+  it("the row carries the store id the ad is opened by, straight from the use case", () => {
+    expect(read("lib/marketplace/worker-opportunities-contract.ts")).toMatch(
+      /readonly vacancyId\?: string \| null;/,
+    );
+    expect(read("lib/marketplace/opportunities-result.ts")).toMatch(
+      /vacancyId: c\.vacancyId \?\? null/,
+    );
+  });
+
+  it("the type is registered, so the selection resolves instead of degrading", () => {
+    expect(read(RESOLVERS)).toMatch(
+      /registerEntityContextResolver\("vacancy", resolveVacancyContext\)/,
+    );
+    expect(REGISTERED_ENTITY_TYPES).toContain("vacancy");
+  });
+
+  it("the loader reads through the public page's own two reads and owns no query", () => {
+    const code = codeOf(read(VACANCY_SERVER));
+    expect(code).toMatch(/getPublicVacancyById\(supabase, vacancyId\)/);
+    expect(code).toMatch(/readPublicJobForMember\(supabase, user\.id, vacancy\)/);
+    // No table, no RPC, no privileged client: the visibility rules live in the
+    // public reader and RLS, and a second read path would be a second set.
+    expect(code).not.toMatch(/\.from\(|\.rpc\(|createAdminClient|service_role/);
+    // The very calls the public page makes — the two cannot drift apart
+    // without one of these lines failing.
+    const page = read(PUBLIC_JOB_PAGE);
+    expect(page).toMatch(/getPublicVacancyById\(supabase, id\)/);
+    expect(page).toMatch(/readPublicJobForMember\(supabase, user\.id, member\)/);
+  });
+
+  it("a closed, expired or unknown ad is stated — never an empty shell, never an exit", () => {
+    const code = codeOf(read(VACANCY_SERVER));
+    expect(code).toMatch(/if \(read\.status !== "ok"\) return gone;/);
+    expect(code).toMatch(/tPanel\("unavailableGone"\)/);
+    expect(code).toMatch(/tPanel\("unavailableGeneric"\)/);
+  });
+
+  it("the loader never emits a navigation chip or an internal address", () => {
+    const code = codeOf(read(VACANCY_SERVER));
+    expect(code).not.toMatch(/\b(chipId|id)\s*:\s*["'`]link:/);
+    expect(code).not.toMatch(/\/jobs\//);
+    expect(code).not.toMatch(/redirect\(|useRouter|<Link\b|href/);
+  });
+
+  it("nothing outside the public set is read into the panel", () => {
+    // The stored row carries more than the public page shows. Neither half of
+    // the loader may even name those fields.
+    for (const file of [VACANCY_MODEL, VACANCY_SERVER]) {
+      const code = codeOf(read(file));
+      for (const hidden of [
+        "homepage",
+        "externalOrgId",
+        "descriptionRaw",
+        "descriptionOriginal",
+        "skillSlugs",
+        "contentHash",
+        "externalId",
+        "occupationConceptId",
+        "location.lat",
+        "location.lng",
+      ]) {
+        expect(code, `${file} reads ${hidden}`).not.toContain(hidden);
+      }
+    }
+  });
+
+  it("the panel offers the ad's two EXISTING controls, by action kind", () => {
+    const src = read(PANEL);
+    // "I want this job" and the original advertisement behind one confirm —
+    // the canonical components, each with its own single write or exit path.
+    expect(src).toContain('from "@/components/app/vacancy-interest-button"');
+    expect(src).toContain('from "@/components/app/external-vacancy-confirm"');
+    expect(src).toMatch(/<VacancyInterestButton\b/);
+    expect(src).toMatch(/<ExternalApplyConfirm\b/);
+    // The interest control's own action stays the one write path.
+    expect(read("components/app/vacancy-interest-button.tsx")).toMatch(
+      /expressVacancyInterestAction/,
+    );
+    // Still no per-type branch: the panel renders what the resolver sent.
+    expect(src).not.toMatch(/"vacancy"|'vacancy'/);
+    const server = codeOf(read(VACANCY_SERVER));
+    expect(server).toMatch(/kind: "vacancy_interest"/);
+    expect(server).toMatch(/kind: "source_advertisement"/);
+    // Offered only when they can do something — never a dead control.
+    expect(server).toMatch(/if \(model\.interest\.offered\) \{/);
+    expect(server).toMatch(/if \(model\.applicationUrl\) \{/);
+  });
+
+  it("every string the ad's panel shows is real copy in every active locale", () => {
+    const KEYS = [
+      "workspace.panel.fieldLocation",
+      "opportunities.external.payAsPublished",
+      "workspace.panel.notStated",
+      "workspace.panel.unavailableGone",
+      "workspace.panel.unavailableGeneric",
+      "workspace.panel.recNextAction.complete_profile",
+      "workspace.panel.recNextActionBasis",
+      "workspace.panel.historyInterest.interested",
+      "workspace.panel.historyInterest.withdrawn",
+      "companyPerson.cvCompare.traditional.employer",
+      "structuredDemand.engagementFormLabel",
+      "opportunities.fieldTeam",
+      "opportunities.external.publishedOn",
+      "opportunities.external.openOriginal",
+      "opportunities.external.confirmNotice",
+      "opportunities.external.confirmContinue",
+      "opportunities.external.confirmDismiss",
+      "opportunities.external.noApplicationRoute",
+      "opportunities.vacancyInterest.express",
+      "opportunities.vacancyInterest.sent",
+      "opportunities.vacancyInterest.withdraw",
+      "opportunities.vacancyInterest.scopeNote",
+      "vacancySources.language.originalIn",
+      "vacancySources.language.translatedFrom",
+      "vacancySources.language.machineNote",
+      "vacancySources.language.originalTitle",
+      "vacancySources.provenance.externalPublicSource",
+    ];
+    for (const locale of activeLocales) {
+      const json = JSON.parse(read(`messages/${locale}.json`)) as Record<string, unknown>;
+      for (const key of KEYS) {
+        const value = key
+          .split(".")
+          .reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], json);
+        expect(typeof value === "string" && value.trim().length > 0, `${locale}: ${key}`).toBe(true);
+      }
+    }
   });
 });
 

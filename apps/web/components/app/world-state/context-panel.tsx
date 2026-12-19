@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, Info, Maximize2, Minimize2, X } from "lucide-react";
 
+import { ExternalApplyConfirm } from "@/components/app/external-vacancy-confirm";
+import { VacancyInterestButton } from "@/components/app/vacancy-interest-button";
 import { WorkerInterestButton } from "@/components/app/worker-interest-button";
 import { WorkerInvitations } from "@/components/app/worker-invitations";
 import { iconControl } from "@/components/app/conversation/chat/icon-scale";
@@ -65,8 +67,10 @@ import { ContextHistorySpine } from "./context-history-spine";
  *    existing canonical control: the interest button is the marketplace's own
  *    one-write-path component, the invitation control is the worker
  *    invitations' own one-write-path component (W3 row 6 — REUSED unchanged,
- *    not ported), and every other action is dispatched into the conversation's
- *    existing chip handler.
+ *    not ported), a public advertisement's two controls are the ones it has
+ *    everywhere else ("I want this job" and the original advertisement behind
+ *    one confirm), and every other action is dispatched into the
+ *    conversation's existing chip handler.
  *
  * HONESTY. It renders what the server sent and computes nothing. An unknown
  * fact says "not stated" in muted type; an unavailable capability says why; an
@@ -428,7 +432,12 @@ export function ContextPanel({
         {/* The name gets the whole row. The trust badge sits on its own line
             below: squeezing both into 22rem truncated real company names to
             "Dev Con…", and a name the reader cannot finish is not an answer. */}
-        <h2 className="min-w-0 flex-1 truncate font-display text-card-title font-semibold text-text-primary">
+        <h2
+          // Somebody else's words keep their own language tag (an imported
+          // advertisement's title); everything else is the page's language.
+          lang={panel.mode === "entity" ? (entity?.titleLanguage ?? undefined) : undefined}
+          className="min-w-0 flex-1 truncate font-display text-card-title font-semibold text-text-primary"
+        >
           {title}
         </h2>
         {/* "OPEN FULL SCREEN" EXPANDS — it never leaves (owner P0/P1 §17).
@@ -738,6 +747,32 @@ function EntityBody({
                   initialStatus={a.initialStatus}
                   labels={a.labels}
                 />
+              ) : a.kind === "vacancy_interest" ? (
+                // "I want this job" on a public advertisement — the canonical
+                // control, with its own consent question and its own one
+                // write path. The panel adds nothing to it.
+                <VacancyInterestButton
+                  key={`vacancy-interest-${a.vacancyId}`}
+                  locale={locale}
+                  vacancyId={a.vacancyId}
+                  initialStatus={a.initialStatus}
+                  initialHandoff={a.initialHandoff}
+                  labels={a.labels}
+                />
+              ) : a.kind === "source_advertisement" ? (
+                // The publisher's own advertisement, behind one confirm. The
+                // address and its anchor live inside the canonical component;
+                // the panel itself still holds no link and never routes.
+                <ExternalApplyConfirm
+                  key="source-advertisement"
+                  url={a.url}
+                  openLabel={a.openLabel}
+                  noticeText={a.noticeText}
+                  continueLabel={a.continueLabel}
+                  dismissLabel={a.dismissLabel}
+                  anchorTestId="context-panel-source-original"
+                  variant="row"
+                />
               ) : (
                 <button
                   key={`chip-${a.chipId}`}
@@ -755,7 +790,11 @@ function EntityBody({
 
       {/* Contact is platform-workflow-only. Saying so is part of the contract —
           the panel must never look like it is withholding contact details. */}
-      <p className="mt-4 text-meta text-text-muted" data-testid="context-panel-contact-note">
+      <p
+        // `pre-line`: a note made of several stated lines keeps them apart.
+        className="mt-4 whitespace-pre-line text-meta text-text-muted"
+        data-testid="context-panel-contact-note"
+      >
         {view.contactNote}
       </p>
     </div>

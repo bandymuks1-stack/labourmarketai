@@ -26,7 +26,10 @@
  * Pure types + a pure registry. No IO.
  */
 
-import type { InterestLabelBag } from "@/lib/marketplace/worker-opportunities-contract";
+import type {
+  InterestLabelBag,
+  VacancyInterestLabelBag,
+} from "@/lib/marketplace/worker-opportunities-contract";
 import type { InterestStatus } from "@/lib/opportunities/interest-snapshot";
 import type { EntityRef } from "./world-state";
 
@@ -92,6 +95,37 @@ export type ContextAction =
       readonly initialStatus: InterestStatus | null;
       readonly labels: InterestLabelBag;
     }
+  /** The canonical `VacancyInterestButton` — "I want this job" on a public
+   *  ad, with its own one write path
+   *  (`lib/opportunities/vacancy-interest-actions.ts`) and its own consent
+   *  question. The label bag is the `opportunities.vacancyInterest.*` copy the
+   *  board and the public job page already use. */
+  | {
+      readonly kind: "vacancy_interest";
+      readonly vacancyId: string;
+      readonly initialStatus: InterestStatus | null;
+      /** The person's own handoff row for this ad, so reopening the panel
+       *  shows the same truth the click showed. */
+      readonly initialHandoff: {
+        readonly status: string;
+        readonly outreachState: string;
+        readonly consentGiven?: boolean;
+      } | null;
+      readonly labels: VacancyInterestLabelBag;
+    }
+  /** The canonical `ExternalApplyConfirm` — the publisher's own advertisement
+   *  behind one confirm. It is the only component an external application
+   *  address may render through, so the panel holds no address and no anchor
+   *  of its own. */
+  | {
+      readonly kind: "source_advertisement";
+      /** The publisher's application address, exactly as published. */
+      readonly url: string;
+      readonly openLabel: string;
+      readonly noticeText: string;
+      readonly continueLabel: string;
+      readonly dismissLabel: string;
+    }
   /** An existing conversation chip, dispatched through the chat's own handler. */
   | { readonly kind: "chip"; readonly chipId: string; readonly label: string };
 
@@ -100,6 +134,14 @@ export interface EntityContextView {
   readonly ref: EntityRef;
   /** CONTEXT_PANEL_CONTENT: title */
   readonly title: string;
+  /**
+   * The language the title is written in, when it is somebody else's words in
+   * a language that may differ from the page's (an imported advertisement's
+   * own title). The panel marks the heading with it so a screen reader does
+   * not pronounce it with the reader's phonetics (WCAG 3.1.2). Absent = the
+   * page's own language.
+   */
+  readonly titleLanguage?: string | null;
   /**
    * A trust marker shown beside the title, or null. It may be set ONLY from a
    * real signal on a real row (for a demand: the admin-verified supply route) —
