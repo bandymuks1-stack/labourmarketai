@@ -269,12 +269,23 @@ export interface WorldObject {
   readonly provenance: WorldProvenance;
   /** Aggregate magnitude (people needed, people present, 1 per project). */
   readonly weight: number;
+  /** A project's own organization, when it is one of the viewer's workspaces. */
+  readonly workspaceId?: string | null;
+}
+
+/**
+ * The project a map member opens, or null. Project members carry `project:<uuid>`
+ * (world-read.ts); a need or a people bucket is never mistaken for a project.
+ */
+export function projectIdOfMember(memberId: string): string | null {
+  return /^project:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(memberId)?.[1] ?? null;
 }
 
 export interface WorldClusterMember {
   readonly id: string;
   readonly label: string;
   readonly weight: number;
+  readonly workspaceId?: string | null;
 }
 
 export interface WorldCluster {
@@ -403,6 +414,7 @@ export function clusterWorldObjects(
         id: o.id,
         label: o.label,
         weight: o.weight,
+        ...(o.workspaceId ? { workspaceId: o.workspaceId } : {}),
       })),
       moreMembers: Math.max(0, members.length - WORLD_LIST_MEMBERS_MAX),
     });

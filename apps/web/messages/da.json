@@ -6277,6 +6277,8 @@
       "empty": "Ingen afsluttede projekter endnu.",
       "partial": "Viser de seneste {shown} af {total}.",
       "range": "Viser {from}–{to} af {total}.",
+      "activePagesLabel": "Sider med aktive projekter",
+      "emptyPage": "Der er ingen projekter på denne side.",
       "pagesLabel": "Sider med afsluttede projekter",
       "prev": "Nyere",
       "next": "Ældre"
@@ -8586,6 +8588,7 @@
     "organizationRecordedHoursWithPeriods": "Organisationsregistreringer: {total} t i alt — {hours} t på {days, plural, one {# dag} other {# dage}} og {periodHours} t angivet som periodesummer ({from} – {to}) i timesedler eller importerede dokumenter ({approved} t godkendt). Holdes adskilt fra journalens tal og tilskrives ingen færdighed.",
     "professionalExperienceTotal": "Faglig erfaring i alt: {total} t — {journal} t i arbejdsjournalen og {organization} t i organisationshistorik. Hvert stykke arbejde tælles én gang; kilderne vises separat.",
     "professionalExperienceNotCounted": "Yderligere {hours} t vises, men lægges ikke til, fordi det samme arbejde allerede er talt med.",
+    "organizationPeriodInProgress": "En organisation har registreret timer for en igangværende periode. Periodens samlede timetal tæller ikke med, så længe perioden løber.",
     "durationPending": "{organization} registrerede {records, plural, one {# arbejdsregistrering} other {# arbejdsregistreringer}} ({span}), hvis varighed ikke er angivet endnu — vises uden timer; tælles ikke med i nogen sum.",
     "durationPendingUnnamed": "en organisation",
     "durationPendingUndated": "datoer ikke registreret",
@@ -19552,6 +19555,7 @@
       "structureAsSubcontractor": "Underleverandør: {names} → ordregiver {client}."
     },
     "projects": {
+      "limited": "Grænsen for projekter i denne visning er nået. Det samlede antal projekter er ukendt.",
       "title": "Projekter på platformen",
       "counts": "{running} igangværende · {completed} afsluttede",
       "untitled": "Projekt uden navn",
@@ -20155,6 +20159,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisation",
+    "project": "Projekt",
+    "year": "År for første registrering",
+    "any": "Alle",
+    "clear": "Ryd filtre",
+    "expand": "Vis hele historikken",
+    "collapse": "Vis mindre",
+    "shown": "Viser",
+    "none": "Ingen matchende registreringer",
+    "proof": "Dokumentation",
     "title": "Arbejdshistorik leveret af organisationer",
     "note": "Hentet fra de nævnte organisationers egne registreringer. Den er hverken selverklæret eller uafhængigt verificeret.",
     "untitled": "Arbejde registreret af en organisation",
@@ -20309,7 +20323,7 @@
       },
       "none": {
         "record": "Ingen registreringer endnu. Importér registreringer først, eller vedhæft til et sted, en person eller organisationen.",
-        "place": "Ingen steder registreret endnu.",
+        "place": "Der er ingen gemte steder, som dette foto kan knyttes til.",
         "person": "Ingen personer på listen endnu."
       },
       "truncated": "Kun de første poster vises.",

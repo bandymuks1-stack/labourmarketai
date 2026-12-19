@@ -36,6 +36,7 @@ export type CareerJourneyLabels = {
   readonly horizon: string;
   readonly derived: string;
   readonly linksUnknown: string;
+  readonly journalUnknown: string;
   readonly level: Readonly<Record<JourneyLevel, string>>;
   readonly focusHint: string;
   readonly showAll: string;
@@ -77,9 +78,10 @@ export function CareerJourneyMap({
   if (journey.stations.length === 0 && journey.lines.length === 0) return null;
 
   // ── Desktop geometry: x = time, one row per line, stops as capsules. ──
+  const hasHorizon = journey.horizon.length > 0;
   const W = 960;
   const PAD_L = 24;
-  const AXIS_W = 640;
+  const AXIS_W = hasHorizon ? 640 : W - PAD_L - 64;
   const HORIZON_X0 = PAD_L + AXIS_W + 40;
   const TOP = 110;
   const rowY = (i: number) => TOP + i * 46;
@@ -153,7 +155,7 @@ export function CareerJourneyMap({
   const PW = 360;
   const colX = (i: number) => 28 + i * 22;
   const labelX = colX(Math.max(journey.lines.length, 1) - 1) + 24;
-  const PH_TOP = 40 + journey.horizon.length * 44 + 30;
+  const PH_TOP = hasHorizon ? 70 + journey.horizon.length * 44 : 30;
   const PH_SPAN = Math.max(journey.stations.length * 74, 240);
   const py = (day: number) => PH_TOP + (1 - day / span) * PH_SPAN;
   const phoneStations = journey.stations
@@ -199,7 +201,7 @@ export function CareerJourneyMap({
         <p className="text-support text-text-secondary">{labels.summary}</p>
         {journey.linksUnknown ? (
           <p role="status" className="text-support text-text-muted" data-testid="cv-journey-links-unknown">
-            {labels.linksUnknown}
+            {journey.lines.length > 0 ? labels.linksUnknown : labels.journalUnknown}
           </p>
         ) : null}
       </header>
@@ -214,10 +216,14 @@ export function CareerJourneyMap({
           data-testid="cv-journey-map"
         >
           {/* horizon zone */}
-          <rect x={HORIZON_X0 - 14} y={TOP - 40} width={W - HORIZON_X0 + 14} height={rowsH - TOP + 52} rx={10} className="fill-ink-700/40" />
-          <text x={HORIZON_X0} y={TOP - 50} className="fill-text-muted font-mono text-meta">
-            {labels.horizon} · {labels.derived}
-          </text>
+          {hasHorizon ? (
+            <g data-testid="cv-journey-horizon">
+              <rect x={HORIZON_X0 - 14} y={TOP - 40} width={W - HORIZON_X0 + 14} height={rowsH - TOP + 52} rx={10} className="fill-ink-700/40" />
+              <text x={HORIZON_X0} y={TOP - 50} className="fill-text-muted font-mono text-meta">
+                {labels.horizon} · {labels.derived}
+              </text>
+            </g>
+          ) : null}
           {/* now marker */}
           <line x1={x(span)} x2={x(span)} y1={TOP - 40} y2={rowsH + 40} className="stroke-brand-blue" strokeWidth={2} strokeDasharray="5 5" />
           <text x={x(span) + 6} y={rowsH + 36} textAnchor="start" className="fill-brand-blue font-mono text-meta font-semibold">
@@ -320,9 +326,11 @@ export function CareerJourneyMap({
       {/* PHONE — vertical route, newest at the top. */}
       <div className="sm:hidden">
         <svg viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label={labels.summary} className="h-auto w-full" data-testid="cv-journey-map-phone">
-          <text x={8} y={18} className="fill-text-muted font-mono text-meta">
-            {labels.horizon} · {labels.derived}
-          </text>
+          {hasHorizon ? (
+            <text x={8} y={18} className="fill-text-muted font-mono text-meta">
+              {labels.horizon} · {labels.derived}
+            </text>
+          ) : null}
           {journey.horizon.map((h, i) => (
             <g key={h.professionId}>
               <circle cx={colX(0)} cy={44 + i * 44} r={8} className="fill-ink-900 stroke-ink-500" strokeWidth={2} strokeDasharray="3 3" />
@@ -383,45 +391,47 @@ export function CareerJourneyMap({
       </div>
 
       {/* LEGEND — the lines by name and evidence style; tap to follow one. */}
-      <div className="flex flex-col gap-2">
-        <p className="text-meta text-text-muted">{labels.focusHint}</p>
-        <ul className="flex flex-wrap gap-2" data-testid="cv-journey-legend">
-          {journey.lines.map((l) => (
-            <li key={l.slug}>
-              <button
-                type="button"
-                aria-pressed={focus === l.slug}
-                onClick={() => setFocus((f) => (f === l.slug ? null : l.slug))}
-                className={cn(
-                  "inline-flex min-h-11 items-center justify-start gap-2 rounded-full border px-3 py-1.5 text-left text-support text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue",
-                  focus === l.slug ? "border-text-primary bg-ink-700" : "border-ink-500 hover:border-text-secondary",
-                )}
-                data-testid={`cv-journey-line-${l.slug}`}
-                data-level={l.level}
-              >
-                <svg aria-hidden viewBox="0 0 28 8" className={cn("h-2 w-7", toneOf(l.slug))}>
-                  <line x1="2" x2="26" y1="4" y2="4" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray={DASH[l.level]} />
-                </svg>
-                <span className="min-w-0">
-                  {labels.skill[l.slug] ?? l.slug}
-                  <span className="ml-1.5 whitespace-nowrap text-meta text-text-muted">· {labels.level[l.level]}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-          {focus !== null ? (
-            <li>
-              <button
-                type="button"
-                onClick={() => setFocus(null)}
-                className="inline-flex min-h-11 items-center px-2 text-support text-text-secondary underline-offset-4 hover:underline"
-              >
-                {labels.showAll}
-              </button>
-            </li>
-          ) : null}
-        </ul>
-      </div>
+      {journey.lines.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-meta text-text-muted">{labels.focusHint}</p>
+          <ul className="flex flex-wrap gap-2" data-testid="cv-journey-legend">
+            {journey.lines.map((l) => (
+              <li key={l.slug}>
+                <button
+                  type="button"
+                  aria-pressed={focus === l.slug}
+                  onClick={() => setFocus((f) => (f === l.slug ? null : l.slug))}
+                  className={cn(
+                    "inline-flex min-h-11 items-center justify-start gap-2 rounded-full border px-3 py-1.5 text-left text-support text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue",
+                    focus === l.slug ? "border-text-primary bg-ink-700" : "border-ink-500 hover:border-text-secondary",
+                  )}
+                  data-testid={`cv-journey-line-${l.slug}`}
+                  data-level={l.level}
+                >
+                  <svg aria-hidden viewBox="0 0 28 8" className={cn("h-2 w-7", toneOf(l.slug))}>
+                    <line x1="2" x2="26" y1="4" y2="4" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray={DASH[l.level]} />
+                  </svg>
+                  <span className="min-w-0">
+                    {labels.skill[l.slug] ?? l.slug}
+                    <span className="ml-1.5 whitespace-nowrap text-meta text-text-muted">· {labels.level[l.level]}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+            {focus !== null ? (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setFocus(null)}
+                  className="inline-flex min-h-11 items-center px-2 text-support text-text-secondary underline-offset-4 hover:underline"
+                >
+                  {labels.showAll}
+                </button>
+              </li>
+            ) : null}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }
