@@ -107,6 +107,13 @@ describe("company.move-worker — the confirm re-checks the source standing", ()
     expect(asMock(endAssignmentAction).mock.calls).toEqual([[FROM, PERSON]]);
   });
 
+  it("team rows unread: the individual assignment still moves, and the answer says the team side is not known", async () => {
+    asMock(readMoveSourceStanding).mockResolvedValue({ kind: "individual-teams-unread" });
+    const r = await move(input, ctx);
+    expect(r).toEqual({ ok: true, data: { assigned: true, ended: true, stillViaTeams: null } });
+    expect(asMock(endAssignmentAction).mock.calls).toEqual([[FROM, PERSON]]);
+  });
+
   it("ending the source fails: the destination this move added is ended again — nothing changed", async () => {
     asMock(readMoveSourceStanding).mockResolvedValue({ kind: "individual" });
     asMock(endAssignmentAction).mockResolvedValueOnce({ ok: false, code: "error" }).mockResolvedValueOnce({ ok: true });
@@ -145,12 +152,70 @@ describe("the prepare step and the chat use the same check", () => {
     expect(check).toBeLessThan(prep.indexOf("issueConfirmationToken("));
   });
 
+  const CHAT = read("components/app/conversation/chat/conversation-chat.tsx");
+  const commit = CHAT.slice(CHAT.indexOf("const runMoveCommit = useCallback("), CHAT.indexOf("const startMoveWorker = useCallback("));
+
   it("the what-if refuses team-only with a door to the source project page", () => {
     expect(read("lib/conversation/project-move.ts")).toMatch(/readMoveSourceStanding\(fromProjectId, workerProfileId\)/);
-    const chat = read("components/app/conversation/chat/conversation-chat.tsx");
-    expect(chat).toMatch(/res\.kind === "via-team-only"[\s\S]{0,400}link:\/dashboard\/projects\/\$\{res\.fromProjectId\}/);
-    expect(chat).toMatch(/res\.code === "via_team_only" \? t\("moveViaTeamOnlyNow"\)/);
-    expect(chat).toContain('t("moveStillViaTeam"');
+    expect(CHAT).toMatch(/res\.kind === "via-team-only"[\s\S]{0,400}moveSourceChip\(res\.fromProjectId, res\.fromTitle\)/);
+    expect(CHAT).toContain('t("moveStillViaTeam"');
+  });
+
+  it("the door is the project's own page and names the project", () => {
+    const chip = CHAT.slice(CHAT.indexOf("const moveSourceChip = useCallback("), CHAT.indexOf("const runMoveWhatIf = useCallback("));
+    expect(chip).toMatch(/id: `link:\/dashboard\/projects\/\$\{projectId\}`/);
+    expect(chip).toMatch(/label: `\$\{labels\.chipOpenProjectPrefix\}: \$\{title\}`/);
+    // Never the bare "Open": every move door goes through the named chip.
+    expect(CHAT).not.toMatch(/label: labels\.chipOpenProjectPrefix\s*[},]/);
+    expect(commit).not.toContain("link:/dashboard/projects/");
+  });
+
+  it("the chat says the team-only refusal at prepare as it does at confirm", () => {
+    // Prepare refuses before a token exists, so this is the branch a person
+    // actually reaches; the confirm keeps the same answer for a late change.
+    expect(commit).toMatch(/if \(!prep\.ok && prep\.code !== "no_confirmation_needed"\) \{\s*refused\(prep\.code\);/);
+    expect(commit).toMatch(/if \(!res\.ok\) \{\s*refused\(res\.code\);/);
+    const refused = commit.slice(commit.indexOf("const refused = "), commit.indexOf("prepareConfirmationAction("));
+    expect(refused).toContain('code === "via_team_only"');
+    expect(refused).toContain('assistant(t("moveViaTeamOnlyNow"), [moveSourceChip(fromProjectId, title)])');
+    expect(refused).toContain("assistant(labels.moveFailed)");
+    // One place decides the sentence: the generic failure is not said beside it.
+    expect(commit.split("labels.moveFailed").length - 1).toBe(3);
+  });
+
+  it("team rows unread are said as not known, before and after the move", () => {
+    expect(CHAT).toMatch(/w\.from\.staysViaTeams === null\) out\.push\(t\("moveTeamUnknownLine", \{ from: w\.from\.title \}\)\)/);
+    expect(CHAT).toContain('after: w.from.headcountAfter ?? "—"');
+    expect(commit).toMatch(/teams === null\s*\? `\\n\$\{t\("moveStillViaTeamUnknown"\)\}`/);
+  });
+
+  it("the simulation says the same sentence, at prepare and at confirm, and asks its scenario again", () => {
+    const sim = read("components/app/move-simulation.tsx");
+    expect(sim).toContain("if (!prep.ok) return failed(prep.code);");
+    expect(sim).toContain("if (!res.ok) return failed(res.code);");
+    expect(sim).toContain('if (code === "via_team_only") onFailed(tChat("moveViaTeamOnlyNow"), true);');
+    // The scenario that offered the move is withdrawn and read again.
+    expect(sim).toMatch(/if \(changed\) \{\s*setResult\(null\);\s*void compare\(selectedNow\.current\);/);
+    // Whether a team keeps the moved person is the move's own answer.
+    expect(sim).toContain("staysThroughTeam: staysAfterMove(data)");
+  });
+
+  it("one classifier: the simulation's model and every move step read it, and nothing classifies beside it", () => {
+    const model = read("lib/conversation/project-group-move-model.ts");
+    expect(model).toContain('from "@/lib/projects/move-source-standing-model"');
+    expect(model).toMatch(/through: moveSourceRefusalCode\(sourceStandingOf\(w, teamSide\)\) === null \? "person" : "team"/);
+    expect(model).not.toMatch(/viaTeam \? "team"/);
+    expect(model).not.toContain("teamMemberIds");
+    for (const rel of ["lib/conversation/dispatch.ts", "lib/conversation/company-executors.ts"]) {
+      expect(read(rel), rel).toMatch(/import \{ moveSourceRefusalCode \} from "@\/lib\/projects\/move-source-standing-model"/);
+    }
+    const reader = read("lib/projects/move-source-standing.ts");
+    expect(reader).toMatch(/return classifyMoveSource\(\{ individual, teams: teamsOf\(sourceTeamSide\(teams, projectId\), workerProfileId\) \}\)/);
+    expect(reader).not.toMatch(/export function classifyMoveSource|kind: "(both|team-only|individual)"/);
+    // Both what-ifs take the team rows through the one reading.
+    const loader = read("lib/conversation/project-move.ts");
+    expect(loader).toContain("const teamSide = sourceTeamSide(teams, fromProjectId);");
+    expect(loader).toContain("const stays = staysOnSourceThroughTeam(standing);");
   });
 
   it("every catalogue says it", () => {
@@ -161,6 +226,8 @@ describe("the prepare step and the chat use the same check", () => {
       expect(chat.moveStaysViaTeamLine, loc).toContain("{team}");
       expect(chat.moveStillViaTeam, loc).toContain("{team}");
       expect(chat.moveViaTeamOnlyNow, loc).toBeTruthy();
+      expect(chat.moveTeamUnknownLine, loc).toContain("{from}");
+      expect(chat.moveStillViaTeamUnknown, loc).toBeTruthy();
       expect(chat.moveTeamUnnamed, loc).toBeTruthy();
     }
   });

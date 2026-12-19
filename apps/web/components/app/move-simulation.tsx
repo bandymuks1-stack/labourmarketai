@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { ToggleChip } from "@/components/ui/Chip";
 import { Select } from "@/components/ui/Select";
 import { dispatchWorkerAction, prepareConfirmationAction } from "@/lib/conversation/dispatch";
-import { clashAfterMove, selectionAfterMove } from "@/lib/conversation/project-group-move-model";
+import { clashAfterMove, selectionAfterMove, staysAfterMove } from "@/lib/conversation/project-group-move-model";
 import {
   loadGroupMovePeople,
   loadGroupMoveProjects,
@@ -337,9 +337,15 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
                 setOutcome(null);
                 setMovingId(id);
               }}
-              onFailed={(text) => {
+              onFailed={(text, changed) => {
                 setMovingId(null);
                 setOutcome({ text, ok: false });
+                // Refused because the person's standing is no longer the one
+                // shown: the scenario is withdrawn and asked again.
+                if (changed) {
+                  setResult(null);
+                  void compare(selectedNow.current);
+                }
               }}
               onMoved={(id, text, ok) => {
                 setOutcome({ text, ok });
@@ -580,7 +586,8 @@ function RealMoves({
   workspaceId: string | null;
   movingId: string | null;
   onStart: (workerProfileId: string) => void;
-  onFailed: (text: string) => void;
+  /** `changed` = the refusal says the scenario shown is no longer true. */
+  onFailed: (text: string, changed?: boolean) => void;
   onMoved: (workerProfileId: string, text: string, ok: boolean) => Promise<void>;
 }) {
   const t = useTranslations("workforcePlanning.moveSim");
@@ -595,29 +602,35 @@ function RealMoves({
     const input = { workerProfileId: person.workerProfileId, fromProjectId: from.projectId, toProjectId: to.projectId };
     const failed = (code?: string) => {
       setAskingId(null);
-      onFailed(code === "stale_context" ? tChat("staleContext") : t("moveFailed", { name: person.name }));
+      // On the source only through a team now: the action's own sentence, the
+      // same one the chat says, at prepare and at confirm alike.
+      if (code === "via_team_only") onFailed(tChat("moveViaTeamOnlyNow"), true);
+      else onFailed(code === "stale_context" ? tChat("staleContext") : t("moveFailed", { name: person.name }));
     };
     let text: string;
     let done: boolean;
     try {
       const prep = await prepareConfirmationAction("company.move-worker", input);
-      if (!prep.ok) return failed();
+      if (!prep.ok) return failed(prep.code);
       const res = await dispatchWorkerAction("company.move-worker", input, {
         locale,
         confirmationToken: prep.token,
         expectedWorkspaceId: workspaceId ?? undefined,
       });
       if (!res.ok) return failed(res.code);
-      const data = res.data as { ended?: boolean; reservation?: { state?: unknown; collisions?: unknown } } | undefined;
+      const data = res.data as
+        | { ended?: boolean; stillViaTeams?: unknown; reservation?: { state?: unknown; collisions?: unknown } }
+        | undefined;
       done = data?.ended === true;
       text = t(done ? "moved" : "movedPartial", { name: person.name, from: from.title, to: to.title });
       // The verdict was computed before the source assignment ended: the
-      // source itself is no clash once the person has left it.
+      // source itself is no clash once the person has left it. Whether a team
+      // keeps them there is the move's own answer, read at confirm.
       const clash = clashAfterMove({
         reservation: data?.reservation,
         fromProjectId: from.projectId,
         ended: done,
-        staysThroughTeam: person.staysThroughTeam,
+        staysThroughTeam: staysAfterMove(data),
       });
       if (clash) text = `${text} ${t("movedClash")}`;
     } catch {

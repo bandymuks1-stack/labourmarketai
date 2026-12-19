@@ -15624,6 +15624,8 @@
       "moveStaysViaTeamLine": "They stay on “{from}” through team {team}.",
       "moveStillViaTeam": "They remain on the previous project through team {team}.",
       "moveTeamUnnamed": "(unnamed)",
+      "moveTeamUnknownLine": "Whether they stay on “{from}” through a team is not known.",
+      "moveStillViaTeamUnknown": "Whether they remain on the previous project through a team is not known.",
       "chipMovePrefix": "Move to",
       "briefInvitations": "{who} {count, plural, one {invited you (# invitation)} other {invited you (# invitations)}}.",
       "chipInvitations": "Invitations",

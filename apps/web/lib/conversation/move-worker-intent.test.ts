@@ -42,7 +42,8 @@ describe("§11 what-if move — a person between projects", () => {
     expect(LOADER).not.toMatch(/assignWorkerToProjectAction|endAssignmentAction/);
     // both sides are stated: headcount ± 1, the source's open work, the
     // destination's empty checklist, absences inside the destination's dates
-    expect(LOADER).toContain("headcountAfter: Math.max(0, from.workers.length - 1)");
+    // (null where it is not known whether a team keeps the person on the source)
+    expect(LOADER).toContain("headcountAfter: stays === null ? null : Math.max(0, from.workers.length - 1)");
     expect(LOADER).toContain("openTasksForWorker");
     // the destination SUGGESTS rows to agree (no universal list, decision 0021
     // extension 2026-10-24): A1 / posting only when the move changes country

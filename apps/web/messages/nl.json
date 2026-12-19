@@ -15624,6 +15624,8 @@
       "moveStaysViaTeamLine": "Blijft op „{from}” via team {team}.",
       "moveStillViaTeam": "Blijft op het vorige project via team {team}.",
       "moveTeamUnnamed": "(zonder naam)",
+      "moveTeamUnknownLine": "Of deze persoon via een team op „{from}” blijft, is niet bekend.",
+      "moveStillViaTeamUnknown": "Of deze persoon via een team op het vorige project blijft, is niet bekend.",
       "chipMovePrefix": "Verplaatsen naar",
       "briefInvitations": "{who} {count, plural, one {heeft u uitgenodigd (# uitnodiging)} other {heeft u uitgenodigd (# uitnodigingen)}}.",
       "chipInvitations": "Uitnodigingen",

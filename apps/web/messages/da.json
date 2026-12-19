@@ -15163,6 +15163,8 @@
       "moveStaysViaTeamLine": "Personen bliver på „{from}“ via holdet {team}.",
       "moveStillViaTeam": "Personen bliver på det tidligere projekt via holdet {team}.",
       "moveTeamUnnamed": "(uden navn)",
+      "moveTeamUnknownLine": "Det vides ikke, om personen bliver på „{from}“ via et hold.",
+      "moveStillViaTeamUnknown": "Det vides ikke, om personen bliver på det tidligere projekt via et hold.",
       "chipMovePrefix": "Flyt til",
       "briefInvitations": "{who} {count, plural, one {har inviteret dig (# invitation)} other {har inviteret dig (# invitationer)}}.",
       "chipInvitations": "Invitationer",

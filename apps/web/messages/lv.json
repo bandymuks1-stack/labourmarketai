@@ -4725,6 +4725,8 @@
       "moveStaysViaTeamLine": "Paliks projektā “{from}” caur komandu {team}.",
       "moveStillViaTeam": "Paliek iepriekšējā projektā caur komandu {team}.",
       "moveTeamUnnamed": "(bez nosaukuma)",
+      "moveTeamUnknownLine": "Nav zināms, vai paliks projektā “{from}” caur komandu.",
+      "moveStillViaTeamUnknown": "Nav zināms, vai paliek iepriekšējā projektā caur komandu.",
       "chipMovePrefix": "Pārcelt uz",
       "briefInvitations": "{who} {count, plural, one {aicina jūs (# ielūgums)} other {aicina jūs (# ielūgumi)}}.",
       "briefEduJoinRequests": "{count, plural, zero {# pieteikumi pievienoties grupai gaida} one {# pieteikums pievienoties grupai gaida} other {# pieteikumi pievienoties grupai gaida}} jūsu atbildi.",

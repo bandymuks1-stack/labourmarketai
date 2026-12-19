@@ -38,7 +38,8 @@ import { createWorkTaskForChatAction, setWorkTaskStatusForChatAction } from "@/l
 import { updateStageStatusAction } from "@/lib/projects/stages-actions";
 import { seedReadinessItemsAction, upsertReadinessItemAction } from "@/lib/projects/operations-actions";
 import { getProjectOperations } from "@/lib/projects/operations";
-import { hasIndividualAssignment, moveSourceRefusalCode, readMoveSourceStanding } from "@/lib/projects/move-source-standing";
+import { hasIndividualAssignment, readMoveSourceStanding } from "@/lib/projects/move-source-standing";
+import { moveSourceRefusalCode } from "@/lib/projects/move-source-standing-model";
 import { suggestedReadinessItemKeys } from "@/lib/projects/readiness-items";
 import { sendWorkInstructionAction } from "@/lib/instructions/actions";
 import { quickConfirmEntry } from "@/lib/journal/quick-confirm-actions";
@@ -370,13 +371,15 @@ export const COMPANY_EXECUTORS: {
       const undone = await endAssignmentAction(input.toProjectId, input.workerProfileId);
       if (undone.ok) return { ok: false, code: "error", message: "The move could not be completed. Nothing changed." };
     }
-    // CAL-7 verdict = the destination's. `stillViaTeams`: still on the source via a team.
+    // CAL-7 verdict = the destination's. `stillViaTeams`: still on the source
+    // via these teams; null = the team rows were not read, so it is not known.
     return {
       ok: true,
       data: {
         assigned: true,
         ended: ended.ok,
         ...(src.kind === "both" ? { stillViaTeams: src.teams } : {}),
+        ...(src.kind === "individual-teams-unread" ? { stillViaTeams: null } : {}),
         ...assignPayload(r),
       },
     };

@@ -15624,6 +15624,8 @@
       "moveStaysViaTeamLine": "Залишається в проєкті «{from}» через команду {team}.",
       "moveStillViaTeam": "Залишається в попередньому проєкті через команду {team}.",
       "moveTeamUnnamed": "(без назви)",
+      "moveTeamUnknownLine": "Невідомо, чи залишається в проєкті «{from}» через команду.",
+      "moveStillViaTeamUnknown": "Невідомо, чи залишається в попередньому проєкті через команду.",
       "chipMovePrefix": "Перевести до",
       "briefInvitations": "{who} {count, plural, one {запросив(-ла) вас (# запрошення)} few {запросив(-ла) вас (# запрошення)} many {запросив(-ла) вас (# запрошень)} other {запросив(-ла) вас (# запрошення)}}.",
       "chipInvitations": "Запрошення",

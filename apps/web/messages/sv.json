@@ -15624,6 +15624,8 @@
       "moveStaysViaTeamLine": "Stannar på ”{from}” via teamet {team}.",
       "moveStillViaTeam": "Stannar på det tidigare projektet via teamet {team}.",
       "moveTeamUnnamed": "(utan namn)",
+      "moveTeamUnknownLine": "Det är okänt om personen stannar på ”{from}” via ett team.",
+      "moveStillViaTeamUnknown": "Det är okänt om personen stannar på det tidigare projektet via ett team.",
       "chipMovePrefix": "Flytta till",
       "briefInvitations": "{who} {count, plural, one {har bjudit in dig (# inbjudan)} other {har bjudit in dig (# inbjudningar)}}.",
       "chipInvitations": "Inbjudningar",

@@ -15624,6 +15624,8 @@
       "moveStaysViaTeamLine": "Zostaje w projekcie „{from}” przez zespół {team}.",
       "moveStillViaTeam": "Zostaje w poprzednim projekcie przez zespół {team}.",
       "moveTeamUnnamed": "(bez nazwy)",
+      "moveTeamUnknownLine": "Nie wiadomo, czy zostaje w projekcie „{from}” przez zespół.",
+      "moveStillViaTeamUnknown": "Nie wiadomo, czy zostaje w poprzednim projekcie przez zespół.",
       "chipMovePrefix": "Przenieś do",
       "briefInvitations": "{who} {count, plural, one {zaprasza Państwa (# zaproszenie)} few {zaprasza Państwa (# zaproszenia)} other {zaprasza Państwa (# zaproszeń)}}.",
       "chipInvitations": "Zaproszenia",

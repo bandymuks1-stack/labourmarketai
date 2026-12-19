@@ -4725,6 +4725,8 @@
       "moveStaysViaTeamLine": "Blir værende på «{from}» via teamet {team}.",
       "moveStillViaTeam": "Blir værende på det forrige prosjektet via teamet {team}.",
       "moveTeamUnnamed": "(uten navn)",
+      "moveTeamUnknownLine": "Det er ukjent om personen blir værende på «{from}» via et team.",
+      "moveStillViaTeamUnknown": "Det er ukjent om personen blir værende på det forrige prosjektet via et team.",
       "chipMovePrefix": "Flytt til",
       "briefInvitations": "{who} {count, plural, one {har invitert deg (# invitasjon)} other {har invitert deg (# invitasjoner)}}.",
       "briefEduJoinRequests": "{count, plural, one {# forespørsel om å bli med i en gruppe venter} other {# forespørsler om å bli med i en gruppe venter}} på svaret ditt.",

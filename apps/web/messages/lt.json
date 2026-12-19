@@ -15624,6 +15624,8 @@
       "moveStaysViaTeamLine": "Projekte „{from}“ liks per komandą {team}.",
       "moveStillViaTeam": "Ankstesniame projekte lieka per komandą {team}.",
       "moveTeamUnnamed": "(be pavadinimo)",
+      "moveTeamUnknownLine": "Ar projekte „{from}“ liks per komandą, nežinoma.",
+      "moveStillViaTeamUnknown": "Ar ankstesniame projekte lieka per komandą, nežinoma.",
       "chipMovePrefix": "Perkelti į",
       "briefInvitations": "{who} {count, plural, one {kviečia jus (# kvietimas)} few {kviečia jus (# kvietimai)} other {kviečia jus (# kvietimų)}}.",
       "chipInvitations": "Kvietimai",
