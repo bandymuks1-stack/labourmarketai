@@ -54,7 +54,8 @@ import {
 export const READ_CONCURRENCY = 5;
 /** Needs read for the picker; the same bound the roster-person fit uses. */
 export const NEED_READ_LIMIT = 20;
-const CONTEXT_READ_LIMIT = 1000;
+/** One request answers at most 1000 rows: 999 and one more to see a cut. */
+const CONTEXT_READ_LIMIT = 999;
 const CLOSED_NEED_STATUSES = new Set(["closed", "expired", "cancelled", "fulfilled"]);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

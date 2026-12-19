@@ -25,6 +25,8 @@
  */
 import type { EvidenceTier } from "@/lib/evidence/evidence-tier";
 import type { SkillWorkTime, WorkIntelligence } from "@/lib/journal/work-intelligence";
+import type { EmployerAvailabilityResult } from "@/lib/planning/employer-availability";
+import type { EmployerCommittedWorkResult } from "@/lib/planning/employer-committed-work";
 import { effectiveEndDay, rangesOverlapInclusive } from "@/lib/planning/planning-model";
 
 /** A need whose requirements a person STATED: picked skills, or picked ESCO
@@ -134,7 +136,7 @@ export type TeamNeedComparison = {
 
 type AbsencesLike =
   | { readonly status: "ok"; readonly unavailability: readonly { readonly workerId: string; readonly item: { readonly startDate: string | null; readonly endDate: string | null } }[]; readonly mayBeCut?: true }
-  | { readonly status: "not-authed" | "unavailable" | "error" };
+  | { readonly status: Exclude<EmployerAvailabilityResult["status"], "ok"> };
 
 type CommitmentsLike =
   | {
@@ -142,7 +144,7 @@ type CommitmentsLike =
       readonly commitments: readonly { readonly workerId: string; readonly startDate: string | null; readonly endDate: string | null }[];
       readonly undatedProjects: readonly { readonly workerId: string }[];
     }
-  | { readonly status: "needs-migration" | "unavailable" };
+  | { readonly status: Exclude<EmployerCommittedWorkResult["status"], "ok"> };
 
 /** The evidence state of ONE skill for ONE person, from the reading's own
  *  row: the stored tier, and "recorded" also where the person's own entries

@@ -212,6 +212,12 @@ const NATIVE_NAV = new Set([
   // "showing N of M" line. The approve/reject controls are client components
   // in their own files and stay under the general rule.
   "app/[locale]/dashboard/inbox/quick/page.tsx",
+  // Team work over a period, and two teams beside one need (FN-3.18) — pure
+  // server components. Each has ONE plain GET form (, no server
+  // action, no client state) that picks the team, the period, or the need:
+  // the browser navigates and the feedback is the re-rendered block itself.
+  "components/app/organization/team-period-work.tsx",
+  "components/app/organization/team-need-comparison.tsx",
 ]);
 
 const PENDING_SIGNAL =
