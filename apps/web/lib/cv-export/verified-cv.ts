@@ -364,8 +364,9 @@ export type VerifiedCvData = {
    * time as the ledger holds it — each with the state of the record behind it
    * (own record / organization's record / confirmed by another party). Printed
    * in the achievements section beside the self-declared rows, never merged
-   * into them. `null` = the journal was unreadable (UNKNOWN); absent on
-   * hand-built models.
+   * into them. Built only for the person's own screen (`own-screen`
+   * presentation): `null` = the journal was unreadable (UNKNOWN); absent for
+   * every other consumer and on hand-built models.
    */
   workMilestones?: WorkMilestonesReading | null;
   privateDetails: VerifiedCvPrivateDetails;
@@ -635,11 +636,14 @@ export async function buildVerifiedCv(
   // Every relationship of the person — jobs, ownership, management, ended
   // ones too — for the one professional-experience reading (decision 0025).
   // null = unreadable; the reading then carries the work model alone.
-  // The finished projects of the same work model ride in the same stage
-  // (work milestones, FN-2.8): null = unreadable, no milestone is invented.
+  // Work milestones (FN-2.8) are built for the person's own screen only: the
+  // other consumers of this model neither show them nor pay for their read.
+  // The finished projects of the same work model ride in the same stage;
+  // null = unreadable, no milestone is invented.
+  const withWorkMilestones = presentation === "own-screen";
   const [experienceRelationships, finishedProjects] = await Promise.all([
     readOwnExperienceRelationships(supabase, user.id).catch(() => null),
-    readFinishedProjects(supabase, workIntelligence).catch(() => null),
+    withWorkMilestones ? readFinishedProjects(supabase, workIntelligence).catch(() => null) : null,
   ]);
 
   // An ENDED relationship keeps naming its organization (owner 2026-09-29).
@@ -1146,12 +1150,16 @@ export async function buildVerifiedCv(
         : null,
       organizationRecordedHours: organizationRecordedHoursOf(workIntelligence),
       ...history,
-      workMilestones: deriveWorkMilestones({
-        experience: history.professionalExperience,
-        wi: workIntelligence,
-        relationshipsKnown: experienceRelationships != null,
-        finishedProjects,
-      }),
+      ...(withWorkMilestones
+        ? {
+            workMilestones: deriveWorkMilestones({
+              experience: history.professionalExperience,
+              wi: workIntelligence,
+              relationshipsKnown: experienceRelationships != null,
+              finishedProjects,
+            }),
+          }
+        : {}),
       organizationHistory: workIntelligence?.organizationContextRecords
         ? buildCvOrganizationHistory(
             workIntelligence.organizationContextRecords,

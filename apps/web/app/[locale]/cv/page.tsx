@@ -59,8 +59,12 @@ import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-mode
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { RecognisedByBlock } from "@/components/app/recognised-by-block";
 import { WorkMilestones } from "@/components/app/work-milestones";
-import { buildWorkMilestonesView, milestoneDayFormatter } from "@/lib/journal/work-milestone-rows";
-import type { WorkMilestone } from "@/lib/journal/work-milestones";
+import {
+  buildWorkMilestonesView,
+  milestoneDayFormatter,
+  ownWorkMilestoneHref,
+  workMilestonesHaveFacts,
+} from "@/lib/journal/work-milestone-rows";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -121,22 +125,6 @@ function boundedContextLabel(value: string): string {
   return chars.length > CONTEXT_LABEL_CODEPOINT_LIMIT
     ? `${chars.slice(0, CONTEXT_LABEL_CODEPOINT_LIMIT - 1).join("")}…`
     : chars.join("");
-}
-
-/** Where the person opens the record behind one of their own work milestones. */
-function ownMilestoneHref(m: WorkMilestone): string {
-  switch (m.evidence.kind) {
-    case "journal":
-      return m.evidence.day ? `/dashboard/journal?date=${m.evidence.day}` : "/dashboard/journal";
-    case "organization_history":
-      return "/cv?tab=experience";
-    case "project":
-      return "/cv?tab=projects#cv-projects";
-    case "skill":
-      return "/dashboard/profile?tab=skills";
-    case "hours_ledger":
-      return "/dashboard/work-in-numbers";
-  }
 }
 
 export default async function VerifiedCvPage({
@@ -348,12 +336,14 @@ export default async function VerifiedCvPage({
         skillName: (slug) => (tSkill.has(slug as never) ? tSkill(slug as never) : slug.replace(/[-_]+/g, " ")),
         formatDay: milestoneDayFormatter(locale),
         formatHours: fmtHours,
-        hrefFor: ownMilestoneHref,
+        hrefFor: ownWorkMilestoneHref,
+        // The experience block of this document lists every organization
+        // with its dates already.
+        organizations: false,
       })
     : null;
-  const hasWorkMilestones =
-    workMilestonesView !== null &&
-    (workMilestonesView.rows.length > 0 || workMilestonesView.labels.unknown.length > 0);
+  // A note about an unread part alone does not open the section.
+  const hasWorkMilestones = workMilestonesHaveFacts(workMilestonesView);
 
   const visibility = cvSectionVisibility({
     professionalSummary: cv.professionalSummary,
@@ -2051,7 +2041,9 @@ export default async function VerifiedCvPage({
         {visibility.achievements || hasWorkMilestones ? (
           <section id="cv-achievements" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-achievements">
             <h2 className={sectionTitle}>{t("achievementsTitle")}</h2>
-            {hasWorkMilestones ? <WorkMilestones view={workMilestonesView} testId="cv-work-milestones" /> : null}
+            {/* Inside an open section a note about an unread part shows on
+                screen; the block keeps it off paper. */}
+            {workMilestonesView ? <WorkMilestones view={workMilestonesView} testId="cv-work-milestones" printAll /> : null}
             {visibility.achievements ? (
               <ul className="flex flex-col gap-1.5">
                 {cv.achievements.map((a, i) => (

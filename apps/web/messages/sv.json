@@ -13580,21 +13580,24 @@
         "first_recorded_work": "Första registrerade arbetet",
         "first_confirmed_work": "Första bekräftade arbetet",
         "organization_first_work": "Första arbetet hos en organisation: {organization}",
-        "organization_first_work_unnamed": "Första arbetet hos en ny organisation",
+        "organization_first_work_unnamed": "Första arbetet hos en organisation (namn ej angivet)",
         "project_finished": "Avslutat projekt: {project}",
         "project_finished_unnamed": "Avslutat projekt",
-        "skill_first_recorded": "{skill}: första gången registrerad i arbete",
-        "skill_confirmed": "{skill}: bekräftad av en annan part",
-        "confirmed_hours_reached": "Minst {hours} h arbete bekräftat av andra"
+        "confirmed_hours_reached": "{hours} h bekräftat arbete"
       },
       "inOrganization": {
         "first_recorded_work": "Första registrerade arbetet i din organisation",
         "first_confirmed_work": "Första bekräftade arbetet i din organisation",
-        "confirmed_hours_reached": "Minst {hours} h arbete bekräftat i din organisation"
+        "confirmed_hours_reached": "{hours} h bekräftat arbete i din organisation"
       },
       "state": {
         "recorded": "Post i arbetsjournalen",
         "organization_reported": "Organisationens underlag",
+        "confirmed": "Bekräftad av en annan part"
+      },
+      "competences": "Kompetenser ({count})",
+      "competence": {
+        "firstRecorded": "Första gången registrerad i arbete",
         "confirmed": "Bekräftad av en annan part"
       },
       "confirmedTotal": "Totalt {hours} h bekräftat",
@@ -13606,7 +13609,8 @@
         "olderEntries": "Hela historiken har inte lästs: det kan finnas äldre poster.",
         "organizationRecords": "Organisationernas registreringar kunde inte läsas.",
         "organizations": "Organisationerna kunde inte fastställas.",
-        "projects": "Avslutade projekt kunde inte läsas."
+        "projects": "Statusen för vissa projekt kunde inte läsas.",
+        "skills": "Alla kopplingar mellan kompetenser och poster har inte lästs."
       },
       "open": "Öppna posten",
       "more": "{count} till"

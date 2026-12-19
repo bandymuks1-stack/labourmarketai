@@ -13580,21 +13580,24 @@
         "first_recorded_work": "Перша зафіксована робота",
         "first_confirmed_work": "Перша підтверджена робота",
         "organization_first_work": "Перша робота в організації: {organization}",
-        "organization_first_work_unnamed": "Перша робота в новій організації",
+        "organization_first_work_unnamed": "Перша робота в організації (назву не вказано)",
         "project_finished": "Завершений проєкт: {project}",
         "project_finished_unnamed": "Завершений проєкт",
-        "skill_first_recorded": "{skill}: уперше зафіксовано в роботі",
-        "skill_confirmed": "{skill}: підтверджено іншою стороною",
-        "confirmed_hours_reached": "Щонайменше {hours} год роботи підтверджено іншими"
+        "confirmed_hours_reached": "{hours} год підтвердженої роботи"
       },
       "inOrganization": {
         "first_recorded_work": "Перша зафіксована робота у вашій організації",
         "first_confirmed_work": "Перша підтверджена робота у вашій організації",
-        "confirmed_hours_reached": "Щонайменше {hours} год роботи підтверджено у вашій організації"
+        "confirmed_hours_reached": "{hours} год підтвердженої роботи у вашій організації"
       },
       "state": {
         "recorded": "Запис робочого журналу",
         "organization_reported": "Запис організації",
+        "confirmed": "Підтверджено іншою стороною"
+      },
+      "competences": "Компетенції ({count})",
+      "competence": {
+        "firstRecorded": "Уперше зафіксовано в роботі",
         "confirmed": "Підтверджено іншою стороною"
       },
       "confirmedTotal": "Усього підтверджено {hours} год",
@@ -13606,7 +13609,8 @@
         "olderEntries": "Прочитано не всю історію: давніших записів може бути більше.",
         "organizationRecords": "Не вдалося прочитати записи організацій.",
         "organizations": "Не вдалося визначити організації.",
-        "projects": "Не вдалося прочитати завершені проєкти."
+        "projects": "Не вдалося прочитати стан усіх проєктів.",
+        "skills": "Прочитано не всі зв’язки компетенцій із записами."
       },
       "open": "Відкрити запис",
       "more": "Ще {count}"

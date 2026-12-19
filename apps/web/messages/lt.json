@@ -13580,22 +13580,25 @@
         "first_recorded_work": "Pirmas užfiksuotas darbas",
         "first_confirmed_work": "Pirmas patvirtintas darbas",
         "organization_first_work": "Pirmas darbas organizacijoje: {organization}",
-        "organization_first_work_unnamed": "Pirmas darbas naujoje organizacijoje",
+        "organization_first_work_unnamed": "Pirmas darbas organizacijoje (pavadinimas nenurodytas)",
         "project_finished": "Baigtas projektas: {project}",
         "project_finished_unnamed": "Baigtas projektas",
-        "skill_first_recorded": "{skill}: pirmą kartą užfiksuota darbe",
-        "skill_confirmed": "{skill}: patvirtino kita šalis",
-        "confirmed_hours_reached": "Kitų patvirtinta ne mažiau kaip {hours} val. darbo"
+        "confirmed_hours_reached": "{hours} val. patvirtinto darbo"
       },
       "inOrganization": {
         "first_recorded_work": "Pirmas užfiksuotas darbas jūsų organizacijoje",
         "first_confirmed_work": "Pirmas patvirtintas darbas jūsų organizacijoje",
-        "confirmed_hours_reached": "Jūsų organizacijoje patvirtinta ne mažiau kaip {hours} val. darbo"
+        "confirmed_hours_reached": "{hours} val. patvirtinto darbo jūsų organizacijoje"
       },
       "state": {
         "recorded": "Darbo žurnalo įrašas",
         "organization_reported": "Organizacijos įrašas",
         "confirmed": "Patvirtinta kitos šalies"
+      },
+      "competences": "Kompetencijos ({count})",
+      "competence": {
+        "firstRecorded": "Pirmą kartą užfiksuota darbe",
+        "confirmed": "Patvirtino kita šalis"
       },
       "confirmedTotal": "Iš viso patvirtinta {hours} val.",
       "undated": "Data nenurodyta",
@@ -13606,7 +13609,8 @@
         "olderEntries": "Perskaityta ne visa istorija: senesnių įrašų gali būti daugiau.",
         "organizationRecords": "Organizacijų įrašų perskaityti nepavyko.",
         "organizations": "Organizacijų nustatyti nepavyko.",
-        "projects": "Baigtų projektų perskaityti nepavyko."
+        "projects": "Ne visų projektų būseną pavyko perskaityti.",
+        "skills": "Perskaitytos ne visos kompetencijų sąsajos su įrašais."
       },
       "open": "Atverti įrašą",
       "more": "Dar {count}"

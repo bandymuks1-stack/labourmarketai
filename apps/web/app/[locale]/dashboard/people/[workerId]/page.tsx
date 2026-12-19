@@ -7,7 +7,9 @@ import {
   personCardAccess,
 } from "@/lib/player-card/person-card-record";
 import { deriveProfessionalExperience } from "@/lib/journal/professional-experience";
-import { deriveWorkMilestones } from "@/lib/journal/work-milestones";
+import { scopeWorkModelToOrganization, workMilestonesOf } from "@/lib/journal/work-milestones";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
 import { buildWorkMilestonesView, milestoneDayFormatter, workMilestonesHaveContent } from "@/lib/journal/work-milestone-rows";
 import { WorkMilestones } from "@/components/app/work-milestones";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
@@ -381,18 +383,30 @@ export default async function PersonPage({
   const tIntel = await getTranslations("journal.intelligence");
   const tTeamView = await getTranslations("projectTeamView");
   /**
-   * ── WORK MILESTONES, FROM WHAT THIS VIEWER MAY SEE (FN-2.8) ─────────────
+   * ── WORK MILESTONES, IN THE VIEWER'S ACTIVE ORGANIZATION (FN-2.8) ───────
    *
-   * The same derivation the person's own profile uses, over the SAME
-   * RLS-scoped reading as the card above and under the same access rule
-   * (`cardAccess === "record"`: readable, rows present, not truncated,
-   * relationships readable). A "first" is therefore the first in THIS
-   * organization's records and is worded so; nothing is read for it and no
-   * other organization's work can enter it. Withheld or unknown → no list.
+   * The same derivation the person's own profile uses, under the same access
+   * rule as the card above (`cardAccess === "record"`: readable, rows
+   * present, not truncated, relationships readable). The RLS-scoped reading
+   * can hold the person's work in EVERY organization this viewer manages, so
+   * it is first narrowed to the ONE organization the viewer stands in (the
+   * server-resolved active workspace): the journal lines written in that
+   * organization's engagement contexts and the records it holds. Work whose
+   * organization is not known is left out. Each fact is then that
+   * organization's alone and is worded "in your organization". No active
+   * organization, withheld or unknown → no list. Nothing is read for it.
    */
-  const tMilestones = await getTranslations("cvSections.workMilestones");
-  const visibleMilestones = visibleExperience
-    ? deriveWorkMilestones({ experience: visibleExperience, wi: orgWorkIntelligence, relationshipsKnown: true })
+  const [tMilestones, activeWorkspaceId] = await Promise.all([
+    getTranslations("cvSections.workMilestones"),
+    // Request-cached: the layout resolved it already.
+    visibleExperience ? getWorkspaceContext().then((w) => w.activeWorkspaceId) : PERSONAL_WORKSPACE_ID,
+  ]);
+  const organizationScope =
+    visibleExperience && orgWorkIntelligence && visibleRelationships && activeWorkspaceId !== PERSONAL_WORKSPACE_ID
+      ? scopeWorkModelToOrganization(orgWorkIntelligence, visibleRelationships, activeWorkspaceId)
+      : null;
+  const visibleMilestones = organizationScope
+    ? workMilestonesOf(organizationScope.wi, organizationScope.relationships)
     : null;
   const workMilestonesView = visibleMilestones
     ? buildWorkMilestonesView(visibleMilestones, {

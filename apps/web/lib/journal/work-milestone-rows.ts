@@ -16,10 +16,16 @@ import { createUtcFormatter } from "@/lib/time/display";
  * translator (`cvSections.workMilestones`), its formatters and the address of
  * the evidence THIS viewer may open; nothing is read here.
  *
- * `organization` view: the reading was built from what an organization may
- * see of a member, so a "first" is the first IN THAT ORGANIZATION'S RECORDS
- * and is worded so. The facts that would restate the viewer's own
- * organization or the skills list beside it are left out.
+ * The block has two parts. `rows`: first recorded work, first confirmed
+ * work, finished projects, steps of confirmed work (and each organization's
+ * first work, where the surface asks for it). `competences`: ONE row per
+ * competence, holding when it was first recorded in work and whether another
+ * party confirmed it, each in its own evidence state — folded under one
+ * disclosure so a long skill list never buries the rest.
+ *
+ * `organization` view: the reading was built from one organization's own
+ * records of a member, so a "first" is the first IN THAT ORGANIZATION and is
+ * worded so. Other organizations, projects and competences are left out.
  */
 
 export type WorkMilestoneView = "own" | "organization";
@@ -44,23 +50,51 @@ export type WorkMilestoneRow = {
   readonly href: string | null;
 };
 
+/** One fact about a competence, in the state of the record behind it. */
+export type WorkCompetenceFact = {
+  readonly state: WorkMilestoneState;
+  readonly label: string;
+  /** The state in words; null when the label itself already says it. */
+  readonly stateLabel: string | null;
+  readonly date: string | null;
+  readonly dateTime: string | null;
+  /** The date as printed, or the words for "no date stated"; null = the fact
+   *  carries no day by its nature (a standing confirmation). */
+  readonly dateLabel: string | null;
+};
+
+export type WorkCompetenceRow = {
+  /** The competence's slug. */
+  readonly key: string;
+  readonly title: string;
+  /** The day it was first recorded in work, when every such record states one. */
+  readonly date: string | null;
+  readonly facts: readonly WorkCompetenceFact[];
+  readonly href: string | null;
+};
+
 export type WorkMilestoneLabels = {
   readonly title: string;
   readonly periodLabel: string;
   readonly periods: Readonly<Record<WorkMilestonePeriod, string>>;
   readonly nonePeriod: string;
-  /** Per period: how many undated facts stand outside it ("" when none). */
+  /** How many undated facts stand outside every period ("" when none). */
   readonly undatedCount: string;
   readonly open: string;
   /** "N more" for the folded remainder, by remainder size. */
   readonly more: Readonly<Record<number, string>>;
+  /** The competence disclosure's heading, by the number of competences in it. */
+  readonly competences: Readonly<Record<number, string>>;
   readonly unknown: readonly string[];
 };
 
 /** What a surface needs to print the block: nothing left to translate. */
 export type WorkMilestonesView = {
   readonly rows: readonly WorkMilestoneRow[];
+  readonly competences: readonly WorkCompetenceRow[];
+  /** Row keys, then competence keys, each period shows. */
   readonly byPeriod: Readonly<Record<WorkMilestonePeriod, readonly string[]>>;
+  readonly competencesByPeriod: Readonly<Record<WorkMilestonePeriod, readonly string[]>>;
   readonly labels: WorkMilestoneLabels;
 };
 
@@ -75,12 +109,32 @@ const ORGANIZATION_VIEW_KINDS: ReadonlySet<WorkMilestoneKind> = new Set([
   "first_confirmed_work",
   "confirmed_hours_reached",
 ]);
+const COMPETENCE_KINDS: ReadonlySet<WorkMilestoneKind> = new Set(["skill_first_recorded", "skill_confirmed"]);
+
+/**
+ * Where the person opens the record behind one of their OWN work milestones:
+ * the journal day, the Living CV's history or projects, their skills, or the
+ * hours by state. One address book for the profile and the Living CV.
+ */
+export function ownWorkMilestoneHref(m: WorkMilestone): string {
+  switch (m.evidence.kind) {
+    case "journal":
+      return m.evidence.day ? `/dashboard/journal?date=${m.evidence.day}` : "/dashboard/journal";
+    case "organization_history":
+      return "/cv?tab=experience";
+    case "project":
+      return "/cv?tab=projects#cv-projects";
+    case "skill":
+      return "/dashboard/profile?tab=skills";
+    case "hours_ledger":
+      return "/dashboard/work-in-numbers";
+  }
+}
 
 function titleOf(
   m: WorkMilestone,
   view: WorkMilestoneView,
   t: MilestoneTranslator,
-  skillName: (slug: string) => string,
   formatHours: (hours: number) => string,
 ): string {
   const scoped = view === "organization" && ORGANIZATION_VIEW_KINDS.has(m.kind);
@@ -97,14 +151,14 @@ function titleOf(
       return m.projectName
         ? t("kind.project_finished", { project: m.projectName })
         : t("kind.project_finished_unnamed");
-    case "skill_first_recorded":
-      return t("kind.skill_first_recorded", { skill: skillName(m.skillSlug ?? "") });
-    case "skill_confirmed":
-      return t("kind.skill_confirmed", { skill: skillName(m.skillSlug ?? "") });
     case "confirmed_hours_reached": {
       const hours = formatHours(m.hoursMark ?? 0);
       return scoped ? t("inOrganization.confirmed_hours_reached", { hours }) : t("kind.confirmed_hours_reached", { hours });
     }
+    // Competences are printed as their own rows (`competenceRows`).
+    case "skill_first_recorded":
+    case "skill_confirmed":
+      return "";
   }
 }
 
@@ -115,12 +169,74 @@ function detailOf(
   formatHours: (hours: number) => string,
 ): string | null {
   if (m.kind === "confirmed_hours_reached") {
-    return m.confirmedHours !== null ? t("confirmedTotal", { hours: formatHours(m.confirmedHours) }) : null;
+    // The exact figure, once: beside the highest step only, and not when it
+    // is the step itself.
+    return m.confirmedHours !== null && m.confirmedHours !== m.hoursMark
+      ? t("confirmedTotal", { hours: formatHours(m.confirmedHours) })
+      : null;
   }
   // The organization is in the title already, and it is the viewer's own in
   // an organization's view.
   if (m.kind === "organization_first_work" || view === "organization") return null;
   return m.organizationName;
+}
+
+/** One row per competence: first recorded in work, and confirmed, together. */
+function competenceRows(
+  milestones: readonly WorkMilestone[],
+  opts: {
+    readonly t: MilestoneTranslator;
+    readonly skillName: (slug: string) => string;
+    readonly formatDay: (iso: string, precision: "day" | "month") => string;
+    readonly hrefFor: (m: WorkMilestone) => string | null;
+  },
+): WorkCompetenceRow[] {
+  const { t } = opts;
+  const bySlug = new Map<string, { first?: WorkMilestone; confirmed?: WorkMilestone }>();
+  for (const m of milestones) {
+    if (!COMPETENCE_KINDS.has(m.kind) || !m.skillSlug) continue;
+    const entry = bySlug.get(m.skillSlug) ?? {};
+    if (m.kind === "skill_first_recorded") entry.first = m;
+    else entry.confirmed = m;
+    bySlug.set(m.skillSlug, entry);
+  }
+  const rows = [...bySlug.entries()].map(([slug, { first, confirmed }]): WorkCompetenceRow => {
+    const facts: WorkCompetenceFact[] = [];
+    if (first) {
+      facts.push({
+        state: first.state,
+        label: t("competence.firstRecorded"),
+        stateLabel: t(`state.${first.state}`),
+        date: first.date,
+        dateTime: first.date,
+        dateLabel: first.date ? opts.formatDay(first.date, "day") : t("undated"),
+      });
+    }
+    if (confirmed) {
+      facts.push({
+        state: confirmed.state,
+        label: t("competence.confirmed"),
+        stateLabel: null,
+        date: null,
+        dateTime: null,
+        dateLabel: null,
+      });
+    }
+    const title = opts.skillName(slug);
+    return {
+      key: slug,
+      title,
+      date: first?.date ?? null,
+      facts,
+      href: opts.hrefFor((confirmed ?? first) as WorkMilestone),
+    };
+  });
+  // Dated newest first, then the undated ones by name.
+  return rows.sort((x, y) => {
+    if (x.date !== null && y.date !== null && x.date !== y.date) return x.date < y.date ? 1 : -1;
+    if ((x.date === null) !== (y.date === null)) return x.date === null ? 1 : -1;
+    return x.title.localeCompare(y.title) || x.key.localeCompare(y.key);
+  });
 }
 
 export function buildWorkMilestonesView(
@@ -133,15 +249,25 @@ export function buildWorkMilestonesView(
     readonly formatDay: (iso: string, precision: "day" | "month") => string;
     readonly formatHours: (hours: number) => string;
     readonly hrefFor: (m: WorkMilestone) => string | null;
+    /**
+     * Whether to list each organization's first work. False where the same
+     * screen already shows every organization with its dates (the Living
+     * CV's experience block): one fact is then not stated twice. Own view only.
+     */
+    readonly organizations?: boolean;
   },
 ): WorkMilestonesView {
   const { view, t } = opts;
-  const shown = (m: WorkMilestone) => view === "own" || ORGANIZATION_VIEW_KINDS.has(m.kind);
+  const shown = (m: WorkMilestone) => {
+    if (COMPETENCE_KINDS.has(m.kind)) return false;
+    if (view === "organization") return ORGANIZATION_VIEW_KINDS.has(m.kind);
+    return m.kind !== "organization_first_work" || opts.organizations !== false;
+  };
   const rows: WorkMilestoneRow[] = reading.milestones.filter(shown).map((m) => ({
     key: m.key,
     kind: m.kind,
     state: m.state,
-    title: titleOf(m, view, t, opts.skillName, opts.formatHours),
+    title: titleOf(m, view, t, opts.formatHours),
     detail: detailOf(m, view, t, opts.formatHours),
     stateLabel: t(`state.${m.state}`),
     date: m.date,
@@ -149,32 +275,45 @@ export function buildWorkMilestonesView(
     dateLabel: m.date ? opts.formatDay(m.date, m.datePrecision ?? "day") : t("undated"),
     href: opts.hrefFor(m),
   }));
+  const competences = view === "own" ? competenceRows(reading.milestones, opts) : [];
 
   const keys = new Set(rows.map((r) => r.key));
   const byPeriod = {} as Record<WorkMilestonePeriod, readonly string[]>;
+  const competencesByPeriod = {} as Record<WorkMilestonePeriod, readonly string[]>;
+  const more: Record<number, string> = {};
+  const competenceHeadings: Record<number, string> = {};
   for (const period of WORK_MILESTONE_PERIODS) {
     const inPeriod = milestonesInPeriod(reading, period);
     byPeriod[period] = [...inPeriod.dated, ...inPeriod.undated].map((m) => m.key).filter((k) => keys.has(k));
-  }
-  // An undated fact belongs to no period: counted apart there, never dropped.
-  const undatedOutside = rows.filter((r) => r.date === null).length;
-
-  const more: Record<number, string> = {};
-  for (const period of WORK_MILESTONE_PERIODS) {
+    const start = period === "this_year" ? reading.yearStartIso : reading.last365DaysStartIso;
+    competencesByPeriod[period] = competences
+      .filter((c) => period === "all" || (c.date !== null && c.date >= start && c.date <= reading.asOfIso))
+      .map((c) => c.key);
     const rest = byPeriod[period].length - WORK_MILESTONE_ROWS_SHOWN;
     if (rest > 0) more[rest] = t("more", { count: rest });
+    const count = competencesByPeriod[period].length;
+    if (count > 0) competenceHeadings[count] = t("competences", { count });
   }
+  // An undated fact belongs to no period: counted apart there, never dropped.
+  const undatedOutside =
+    rows.filter((r) => r.date === null).length + competences.filter((c) => c.date === null).length;
 
   const unknown: string[] = [];
   if (reading.unknown.olderEntries) unknown.push(t("unknown.olderEntries"));
   if (reading.unknown.organizationRecords) unknown.push(t("unknown.organizationRecords"));
   if (reading.unknown.organizations) unknown.push(t("unknown.organizations"));
-  // Finished projects are read for the person's own surfaces only.
-  if (reading.unknown.projects && view === "own") unknown.push(t("unknown.projects"));
+  // Finished projects and competences are read for the person's own surfaces only.
+  if (view === "own") {
+    if (reading.unknown.projects) unknown.push(t("unknown.projects"));
+    // Older entries not read is said above; this is the links alone.
+    if (reading.unknown.skills && !reading.unknown.olderEntries) unknown.push(t("unknown.skills"));
+  }
 
   return {
     rows,
+    competences,
     byPeriod,
+    competencesByPeriod,
     labels: {
       title: t("title"),
       periodLabel: t("periodLabel"),
@@ -187,15 +326,21 @@ export function buildWorkMilestonesView(
       undatedCount: undatedOutside > 0 ? t("undatedCount", { count: undatedOutside }) : "",
       open: t("open"),
       more,
+      competences: competenceHeadings,
       unknown,
     },
   };
 }
 
-/** Whether the block has anything to print: a list, a note about an unread
+/** Whether the view states at least one fact (a row or a competence). */
+export function workMilestonesHaveFacts(view: WorkMilestonesView | null): boolean {
+  return view !== null && (view.rows.length > 0 || view.competences.length > 0);
+}
+
+/** Whether the block has anything to print: a fact, a note about an unread
  *  part, or (no view at all) the sentence that the history was not read. */
 export function workMilestonesHaveContent(view: WorkMilestonesView | null): boolean {
-  return view === null || view.rows.length > 0 || view.labels.unknown.length > 0;
+  return view === null || workMilestonesHaveFacts(view) || view.labels.unknown.length > 0;
 }
 
 /** UTC day or month of an ISO day, in the reader's locale. */

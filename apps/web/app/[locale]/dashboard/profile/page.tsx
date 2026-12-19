@@ -78,10 +78,11 @@ import { readJoinableCohorts, type CohortJoinRead } from "@/lib/education/cohort
 import { readLearningCompass, type LearningCompassRead } from "@/lib/learning/learning-compass";
 import { WorkerAchievementsSection } from "@/components/app/worker-achievements-section";
 import { WorkMilestones } from "@/components/app/work-milestones";
-import { workMilestonesOf, type FinishedProjectFact, type WorkMilestone } from "@/lib/journal/work-milestones";
+import { workMilestonesOf, type FinishedProjectsRead } from "@/lib/journal/work-milestones";
 import {
   buildWorkMilestonesView,
   milestoneDayFormatter,
+  ownWorkMilestoneHref,
   workMilestonesHaveContent,
   type WorkMilestonesView,
 } from "@/lib/journal/work-milestone-rows";
@@ -205,24 +206,6 @@ const PROFILE_TAB_BY_ANCHOR: Readonly<Record<string, ProfileTab>> = {
   "future-command": "direction",
   "career-universe": "direction",
 };
-
-/** Where the person opens the record behind one of their own work milestones:
- *  the journal day, the Living CV's history or projects, their skills, or the
- *  hours by state. Their own records only. */
-function ownMilestoneHref(m: WorkMilestone): string {
-  switch (m.evidence.kind) {
-    case "journal":
-      return m.evidence.day ? `/dashboard/journal?date=${m.evidence.day}` : "/dashboard/journal";
-    case "organization_history":
-      return "/cv?tab=experience";
-    case "project":
-      return "/cv?tab=projects#cv-projects";
-    case "skill":
-      return "/dashboard/profile?tab=skills";
-    case "hours_ledger":
-      return "/dashboard/work-in-numbers";
-  }
-}
 
 export default async function ProfilePage({
   params,
@@ -753,8 +736,8 @@ export default async function ProfilePage({
       // Work milestones (FN-2.8): which projects of the SAME request-cached
       // work model are finished — only the background tab pays for it.
       reads.time("finishedProjects", tab === "background"
-        ? readOwnFinishedProjects().catch((): FinishedProjectFact[] | null => null)
-        : Promise.resolve<FinishedProjectFact[] | null>(null)),
+        ? readOwnFinishedProjects().catch((): FinishedProjectsRead | null => null)
+        : Promise.resolve<FinishedProjectsRead | null>(null)),
       // `finally`: the line is written when a read rejects too — the slow
       // failure is the case most worth reading.
     ]).finally(() => reads.flush());
@@ -797,7 +780,9 @@ export default async function ProfilePage({
             skillName: (slug) => (tSkill.has(slug) ? tSkill(slug) : slug.replace(/[-_]+/g, " ")),
             formatDay: milestoneDayFormatter(locale),
             formatHours: (h) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(h),
-            hrefFor: ownMilestoneHref,
+            hrefFor: ownWorkMilestoneHref,
+            // This tab shows no list of organizations with their dates.
+            organizations: true,
           })
         : null;
     }
