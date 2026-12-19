@@ -183,6 +183,10 @@ type Record_ = {
 /** A record whose day somebody stated. */
 type Dated = Record_ & { readonly day: string; readonly precision: "day" | "month" };
 
+/** Confirmed work inside a part-confirmed set of records: the day is one of
+ *  the set's days, not earlier than `notBefore`, and the set does not say which. */
+type Unnamed = Record_ & { readonly notBefore: string | null };
+
 /**
  * The records that could be a "first":
  *  - `dated`: each states its day;
@@ -190,10 +194,11 @@ type Dated = Record_ & { readonly day: string; readonly precision: "day" | "mont
  *    of them may be earlier than every dated record, so while any exists the
  *    first is undated (rule 4);
  *  - `unnamed`: confirmed work inside a part-confirmed set of records, on a
- *    day the set does not name. It never displaces a confirmation whose day
- *    is stated; it stands only when there is none.
+ *    day the set does not name. It never displaces a stated confirmation the
+ *    set cannot be earlier than; where it may be the earlier one, the first
+ *    is undated rather than dated by the later record.
  */
-type Pool = { readonly dated: Dated[]; readonly undated: Record_[]; readonly unnamed: Record_[] };
+type Pool = { readonly dated: Dated[]; readonly undated: Record_[]; readonly unnamed: Unnamed[] };
 const emptyPool = (): Pool => ({ dated: [], undated: [], unnamed: [] });
 
 /** The earliest dated record: by day, then the stronger state, then a stable key. */
@@ -224,19 +229,19 @@ type First = Pick<WorkMilestone, "date" | "datePrecision" | "state" | "organizat
 /** The "first" a pool states, or null when it holds no record at all. */
 function firstOf(pool: Pool): First | null {
   const dated = earliest(pool.dated);
-  if (pool.undated.length > 0) {
+  // A part-confirmed set that begins before the earliest stated record may
+  // hold the earlier one; a set that begins on or after it cannot.
+  const mayBeEarlier = pool.unnamed.filter((r) => dated === null || r.notBefore === null || r.notBefore < dated.day);
+  const withoutDay: Record_[] = [...pool.undated, ...mayBeEarlier];
+  if (withoutDay.length > 0) {
     // Which record is the first is not known: the weakest state any of the
     // possible ones has, and an organization only when all name the same one.
-    const possible: Record_[] = [...pool.undated, ...(dated ? [dated] : [])];
+    const possible: Record_[] = [...withoutDay, ...(dated ? [dated] : [])];
     const weakest = possible.reduce((w, r) => (STATE_RANK[r.state] < STATE_RANK[w.state] ? r : w));
-    return { date: null, datePrecision: null, state: weakest.state, ...commonOrg(possible), evidence: pool.undated[0].evidence };
+    return { date: null, datePrecision: null, state: weakest.state, ...commonOrg(possible), evidence: withoutDay[0].evidence };
   }
   if (dated) {
     return { date: dated.day, datePrecision: dated.precision, state: dated.state, ...dated.org, evidence: dated.evidence };
-  }
-  const unnamed = pool.unnamed[0];
-  if (unnamed) {
-    return { date: null, datePrecision: null, state: unnamed.state, ...commonOrg(pool.unnamed), evidence: unnamed.evidence };
   }
   return null;
 }
@@ -314,7 +319,7 @@ function addOrganizationLine(l: ExperienceHourLine, org: OrgRef, asOfIso: string
     order: l.key,
   });
   if (whole) confirmed.dated.push({ day: l.from, precision, state: "confirmed", org, evidence, order: l.key });
-  else if (attested > EPS) confirmed.unnamed.push({ state: "confirmed", org, evidence, order: l.key });
+  else if (attested > EPS) confirmed.unnamed.push({ state: "confirmed", org, evidence, order: l.key, notBefore: l.from });
 }
 
 /**

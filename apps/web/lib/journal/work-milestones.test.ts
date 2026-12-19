@@ -398,14 +398,24 @@ describe("history an organization supplied is part of the one history", () => {
     expect(of(reading, "first_confirmed_work")).toMatchObject({ date: null, state: "confirmed", organizationName: "Org B" });
   });
 
-  it("a part-confirmed set never displaces a confirmation whose day is stated", () => {
-    const reading = read({ days: partConfirmed, entries: [entry("e1", { day: "2026-03-05", approved: true })] });
+  it("a part-confirmed set never displaces an earlier confirmation whose day is stated", () => {
+    // The journal confirmation is before the first day the set covers.
+    const reading = read({ days: partConfirmed, entries: [entry("e1", { day: "2025-03-05", approved: true })] });
     expect(of(reading, "first_confirmed_work")).toMatchObject({
-      date: "2026-03-05",
+      date: "2025-03-05",
       state: "confirmed",
       organizationName: "Org A",
-      evidence: { kind: "journal", day: "2026-03-05" },
+      evidence: { kind: "journal", day: "2025-03-05" },
     });
+  });
+
+  it("a part-confirmed set that begins before a stated confirmation leaves the first undated, not dated by the later one", () => {
+    const reading = read({ days: partConfirmed, entries: [entry("e1", { day: "2026-03-05", approved: true })] });
+    const first = of(reading, "first_confirmed_work")!;
+    expect(first).toMatchObject({ date: null, datePrecision: null, state: "confirmed" });
+    // Which organization confirmed first is not known either.
+    expect(first.organizationId).toBeNull();
+    expect(JSON.stringify(first)).not.toContain("2026-03-05");
   });
 });
 
