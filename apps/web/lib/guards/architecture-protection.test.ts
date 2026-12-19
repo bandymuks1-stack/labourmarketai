@@ -503,13 +503,29 @@ describe("(d) the protection protects itself", () => {
     expect(wf).toContain("options: [reserve, activate, pause, finish, transfer, bind, bootstrap]");
     expect(wf).toContain("INPUT_TO_SESSION: ${{ inputs.to_session }}");
     expect(wf).toContain("INPUT_BINDING: ${{ inputs.binding }}");
-    // The executor stays disabled in the live list until an owner-approved
-    // change enables it with the App's own register comment and a separate
-    // dispatcher identity: no comment id, no dispatcher, explicitly disabled.
-    const executorEntry = (LIST as { wipExecutor?: { enabled?: unknown; dispatchers?: unknown } }).wipExecutor;
+    // Bootstrap state (owner decision 2026-12-19): the executor is still
+    // disabled and no register comment is pinned; the one-time bootstrap is
+    // allowed, and each agent dispatches through its own separate identity.
+    // Enabling it is a later owner-approved change of the list.
+    const executorEntry = (LIST as {
+      wipExecutor?: {
+        enabled?: unknown;
+        bootstrap?: unknown;
+        botId?: number;
+        dispatchers?: { id: number; login: string; type: string; session: string; canTransfer?: boolean }[];
+      };
+    }).wipExecutor;
     expect(executorEntry?.enabled).toBe(false);
+    expect(executorEntry?.bootstrap).toBe(true);
     expect(executorEntry).not.toHaveProperty("commentId");
-    expect(executorEntry?.dispatchers).toEqual([]);
+    const dispatchers = executorEntry?.dispatchers ?? [];
+    expect(dispatchers.map((d) => d.login)).toEqual(["labourmarketai-codex[bot]", "labourmarketai-claude[bot]"]);
+    expect(dispatchers.every((d) => d.type === "Bot")).toBe(true);
+    // Never the owner's account, never the register App itself.
+    expect(dispatchers.some((d) => d.id === 265228753 || d.id === executorEntry?.botId)).toBe(false);
+    expect(new Set(dispatchers.map((d) => d.id)).size).toBe(2);
+    expect(new Set(dispatchers.map((d) => d.session)).size).toBe(2);
+    expect(dispatchers.filter((d) => d.canTransfer === true).map((d) => d.login)).toEqual(["labourmarketai-claude[bot]"]);
     const script = read(".github/scripts/wip-executor.mjs");
     expect(script).toContain('from "./work-in-progress.mjs"');
     expect(script).toContain("dispatchSession(config, dispatch.event, dispatch.env)");
