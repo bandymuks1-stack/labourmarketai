@@ -415,7 +415,8 @@ test("T-6/T-7. the company assigns the team to a project; the project page names
       await expect(field, "a person who is not in the team is not on the project").not.toContainText(W2_NAME);
       await expect(player.getByTestId("stadium-player-teams"), "the person's card names the team").toContainText(TEAM);
       await expect(
-        player.getByTestId("stadium-player-position"),
+        // The position line is the shared identity card's own profession line.
+        player.getByTestId("identity-card-professions"),
         "the card carries a position line (the person's profession, or that none is set)",
       ).not.toBeEmpty();
       const tree = co.getByTestId("stadium-structure");

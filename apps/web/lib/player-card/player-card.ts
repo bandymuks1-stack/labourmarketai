@@ -21,6 +21,7 @@ import {
 } from "@/lib/data/worker-core";
 import { liveJournalEntriesOnly } from "@/lib/journal/journal-list-core";
 import { listAttentionInstructions } from "@/lib/instructions/instructions";
+import { statedCountryCodes } from "@/lib/people/person-page-labels";
 import {
   deriveDocumentStatus,
   listMyDocuments,
@@ -716,9 +717,7 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
     workHistory,
     unavailable,
     locationCountry: worker?.current_location_country ?? null,
-    preferredCountries: Array.isArray(worker?.preferred_countries)
-      ? (worker.preferred_countries as string[]).filter((c) => typeof c === "string" && c.trim().length > 0)
-      : [],
+    preferredCountries: statedCountryCodes(worker?.preferred_countries),
     willingToRelocate: worker?.willing_to_relocate ?? null,
     documents,
     // §5.2 — geometry comes from the pure derivers, so what the chart draws is
