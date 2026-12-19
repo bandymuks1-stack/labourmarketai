@@ -254,10 +254,13 @@ describe("the conversation acts on the reading (source)", () => {
   });
 
   it("asks whose space the sentence belongs to by the route it had before the map", () => {
-    expect(chat).toMatch(
-      /const \{ intent: routedIntent, score: routedScore, before: routedBefore \} = classifyIntent\(sent\);/,
+    expect(chat).toContain(
+      'const routedBefore = routedIntent === "market-map" ? classifyIntent(sent).before : undefined;',
     );
-    expect(chat).toMatch(/if \(crossSpaceAnswered\(continuing \? intent : \(routedBefore \?\? intent\)\)\) return;/);
+    // Checked first, and never for a turn that continues an earlier goal.
+    expect(chat).toMatch(
+      /if \(!continuing && routedBefore && crossSpaceAnswered\(routedBefore\)\) return;\s*if \(crossSpaceAnswered\(intent\)\) return;/,
+    );
   });
 });
 

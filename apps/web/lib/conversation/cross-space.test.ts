@@ -141,7 +141,7 @@ describe("a sentence the map answers is still asked in its own space (FN-12.1)",
 
   it("the conversation hands the space check the route before the map", () => {
     const chat = readFileSync(join(WEB, "components/app/conversation/chat/conversation-chat.tsx"), "utf8");
-    expect(chat).toContain("if (crossSpaceAnswered(continuing ? intent : (routedBefore ?? intent))) return;");
+    expect(chat).toContain("if (!continuing && routedBefore && crossSpaceAnswered(routedBefore)) return;");
   });
 });
 

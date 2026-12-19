@@ -4551,7 +4551,7 @@ const PROJECT_LIST_RE =
 /** A request for the list, not a mention of a project in passing. */
 const PROJECT_LIST_MIN_SCORE = 6;
 /** A where-question, folded: the one question a list cannot answer. */
-const WHERE_RE = new RegExp(`(?:^|\\s)(kur|where|где|wo|waar|gdzie)${UB}`, "u");
+const WHERE_RE = /(?:^|\s)(kur|where|где|wo|waar|gdzie)(?=\s|$|[?.,!])/u;
 
 export function classifyIntent(text: string): IntentMatch {
   // Folded to base letters so a sentence typed WITHOUT diacritics — the norm

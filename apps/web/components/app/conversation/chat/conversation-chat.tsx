@@ -7047,7 +7047,11 @@ export function ConversationChat({
         return;
       }
 
-      const { intent: routedIntent, score: routedScore, before: routedBefore } = classifyIntent(sent);
+      const { intent: routedIntent, score: routedScore } = classifyIntent(sent);
+      // The route the sentence had before the map took it (FN-12.1), asked
+      // only for a sentence the map answers: whose space it belongs to is
+      // read from that route, below.
+      const routedBefore = routedIntent === "market-map" ? classifyIntent(sent).before : undefined;
 
       /**
        * "RYTOJ SERGU" — the speaker's own absence, said without a filing word,
@@ -8416,7 +8420,8 @@ export function ConversationChat({
         // WHOSE thing the sentence is about is read from the route it had
         // before the map took it: "parodyk mano darbuotojus žemėlapyje" said
         // in the personal space is still a request for the organization.
-        if (crossSpaceAnswered(continuing ? intent : (routedBefore ?? intent))) return;
+        if (!continuing && routedBefore && crossSpaceAnswered(routedBefore)) return;
+        if (crossSpaceAnswered(intent)) return;
         lastRoutedRef.current = { intent, text };
         routedTextRef.current = text;
         dispatchIntent(intent, handlers, withTyping, fallback);
