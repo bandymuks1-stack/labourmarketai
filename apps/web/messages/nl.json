@@ -4922,9 +4922,9 @@
         },
         "value": {
           "from": "vanaf {date}",
-          "payRange": "€{min}–{max}",
-          "payFrom": "vanaf €{min}",
-          "payTo": "tot €{max}",
+          "payRange": "{min}–{max} €/maand",
+          "payFrom": "vanaf {min} €/maand",
+          "payTo": "tot {max} €/maand",
           "skills": "vaardigheden: {n}",
           "entries": "werkvermeldingen: {n}",
           "set": "Ingesteld"

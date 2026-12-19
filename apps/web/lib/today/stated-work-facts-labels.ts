@@ -1,22 +1,25 @@
-import type { IdentityFactLine } from "@/components/app/today/today-identity";
+import type { StatedWorkFactLine } from "@/components/app/today/today-identity";
 import { countryDisplayName } from "@/lib/location/country-model";
-import type { IdentityFact } from "@/lib/today/identity-facts";
+import type { StatedWorkFact } from "@/lib/today/stated-work-facts";
 import { formatUtcDate } from "@/lib/time/display";
 
 type T = (key: string, values?: Record<string, string | number>) => string;
 
 /** The facts in the reader's language, with the work card's OWN words
- *  (`auth.dashboard.workCard`) — the card and the home say the same thing. */
-export function identityFactLines(
-  facts: readonly IdentityFact[],
+ *  (`auth.dashboard.workCard`) — the card and the home say the same thing.
+ *  `perMonth` is the pay unit as the card's editor names it (`cvImport.perMonth`,
+ *  the same "€/mėn." its field labels carry): the figure is a month's pay, and
+ *  the home says so wherever it shows it. */
+export function statedWorkFactLines(
+  facts: readonly StatedWorkFact[],
   locale: string,
   tCard: T,
-): readonly IdentityFactLine[] {
+  perMonth: string,
+): readonly StatedWorkFactLine[] {
   const amount = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n);
-  const euro = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
   const country = (code: string) => countryDisplayName(code, locale) || code;
 
-  const value = (fact: IdentityFact): string => {
+  const value = (fact: StatedWorkFact): string => {
     switch (fact.kind) {
       case "missing":
         return tCard(`dim.${fact.id}.missing`);
@@ -29,7 +32,7 @@ export function identityFactLines(
       case "range":
         if (fact.min !== null && fact.max !== null)
           return fact.min === fact.max
-            ? euro.format(fact.min)
+            ? `${amount(fact.min)} ${perMonth}`
             : tCard("value.payRange", { min: amount(fact.min), max: amount(fact.max) });
         return fact.min !== null
           ? tCard("value.payFrom", { min: amount(fact.min) })

@@ -4922,9 +4922,9 @@
         },
         "value": {
           "from": "from {date}",
-          "payRange": "€{min}–{max}",
-          "payFrom": "from €{min}",
-          "payTo": "up to €{max}",
+          "payRange": "{min}–{max} €/month",
+          "payFrom": "from {min} €/month",
+          "payTo": "up to {max} €/month",
           "skills": "skills: {n}",
           "entries": "work entries: {n}",
           "set": "Set"

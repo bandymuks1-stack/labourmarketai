@@ -4,19 +4,19 @@ import type { ReactNode } from "react";
 import { PersonPortrait } from "@/components/app/identity/person-portrait";
 import { Link } from "@/lib/i18n/navigation";
 import { personMonogram } from "@/lib/visual/avatar-monogram";
-import type { IdentityFactId } from "@/lib/today/identity-facts";
+import type { StatedWorkFactId } from "@/lib/today/stated-work-facts";
 import { WORK_CARD_EDITOR_HREF } from "@/lib/today/today-model";
 import { cn } from "@/lib/utils";
 
 /** One stated fact, already in the reader's language. */
-export interface IdentityFactLine {
-  readonly id: IdentityFactId;
+export interface StatedWorkFactLine {
+  readonly id: StatedWorkFactId;
   readonly label: string;
   readonly value: string;
   readonly stated: boolean;
 }
 
-const ICON: Record<IdentityFactId, LucideIcon> = {
+const ICON: Record<StatedWorkFactId, LucideIcon> = {
   availability: CalendarCheck,
   location: MapPin,
   pay: Banknote,
@@ -56,7 +56,7 @@ export function TodayIdentity({
   /** Profession · today's state: one line, or one under the other on a phone. */
   readonly line: ReactNode;
   readonly portrait: ReactNode;
-  readonly facts: readonly IdentityFactLine[];
+  readonly facts: readonly StatedWorkFactLine[];
 }) {
   return (
     <>
@@ -72,7 +72,7 @@ export function TodayIdentity({
       </div>
       {facts.length > 0 ? (
         <ul
-          data-testid="today-identity-facts"
+          data-testid="today-stated-facts"
           className="grid grid-cols-1 divide-y divide-ink-600/60 border-t border-ink-600/60 sm:grid-cols-3 sm:divide-x sm:divide-y-0"
         >
           {facts.map((fact) => {

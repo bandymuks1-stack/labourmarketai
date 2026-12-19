@@ -19,8 +19,8 @@ import { TodayIdentity, TodayPortrait } from "@/components/app/today/today-ident
 import { getWorkerCoreRow } from "@/lib/data/worker-core";
 import { getOwnAvatar } from "@/lib/profile/avatar";
 import { utcTodayKey } from "@/lib/time/display";
-import { deriveIdentityFacts } from "@/lib/today/identity-facts";
-import { identityFactLines } from "@/lib/today/identity-facts-labels";
+import { deriveStatedWorkFacts } from "@/lib/today/stated-work-facts";
+import { statedWorkFactLines } from "@/lib/today/stated-work-facts-labels";
 import { deriveTodayState } from "@/lib/today/today-model";
 import { PERSONAL_WORK_AREAS } from "@/lib/navigation/work-areas";
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
@@ -152,10 +152,11 @@ export function TodayScreen({ locale }: { locale: ActiveLocale }) {
  *  (`home-cls-stability.test.ts` pins both, and that no player-card read is
  *  awaited here). The slow readers stream inside the frame it draws. */
 async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
-  const [t, tNav, tCard, displayName, workerRow] = await Promise.all([
+  const [t, tNav, tCard, tPay, displayName, workerRow] = await Promise.all([
     getTranslations("todayScreen.home"),
     getTranslations("common.nav"),
     getTranslations("auth.dashboard.workCard"),
+    getTranslations("cvImport"),
     loadTodayDisplayName(),
     getWorkerCoreRow(),
   ]);
@@ -192,7 +193,7 @@ async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
               </Suspense>
             </>
           }
-          facts={identityFactLines(deriveIdentityFacts(workerRow, utcTodayKey()), locale, tCard)}
+          facts={statedWorkFactLines(deriveStatedWorkFacts(workerRow, utcTodayKey()), locale, tCard, tPay("perMonth"))}
         />
       </header>
 

@@ -4922,9 +4922,9 @@
         },
         "value": {
           "from": "с {date}",
-          "payRange": "€{min}–{max}",
-          "payFrom": "от €{min}",
-          "payTo": "до €{max}",
+          "payRange": "{min}–{max} €/мес.",
+          "payFrom": "от {min} €/мес.",
+          "payTo": "до {max} €/мес.",
           "skills": "навыков: {n}",
           "entries": "записей о работе: {n}",
           "set": "Указать"
