@@ -131,6 +131,28 @@
     "fitsSource": "Passende platformverzoeken op LabourMarket.ai",
     "missingFromProgram": "Gebruikelijk voor de richting van uw opleiding, nog niet in uw gegevens:"
   },
+  "careerUniverse": {
+    "goalTitle": "Doel",
+    "goalNone": "Nog geen werkrichting gekozen.",
+    "alsoDeclared": "Ook: {professions}",
+    "openDemand": "Open openbare vacatures: {count}",
+    "demandUnknown": "Vraag niet gemeten",
+    "actionEvidence": "Onderbouwen met werk: {skill}",
+    "actionExplore": "Vacatures: {profession}",
+    "whyPotential": "Uw vastgelegde werk wijst erop",
+    "universeTitle": "Aanverwante beroepen",
+    "missing": "Ontbreekt: {count}",
+    "potentialFrom": "mogelijk, via: {skills}",
+    "count_confirmed": "Bevestigd: {count}",
+    "count_recorded": "Vastgelegd in werk: {count}",
+    "count_declared": "Opgegeven: {count}",
+    "count_potential": "Mogelijk: {count}",
+    "openJobs": "Openbare vacatures",
+    "openBoard": "Vragen op het platform",
+    "limitInsufficient": "Voor aanverwante beroepen zijn minstens twee vaardigheden nodig die door werkregistraties worden onderbouwd.",
+    "limitNone": "Geen aanverwante beroepen gevonden voor de vaardigheden die uw werkregistraties onderbouwen.",
+    "unavailable": "Uw richting kon nu niet worden gelezen."
+  },
   "businessProfile": {
     "eyebrow": "Bedrijfsprofiel",
     "website": "Website",
@@ -1202,6 +1224,7 @@
     "capabilities": "Vaardigheden & werkgeschiedenis",
     "fullRecordsInCv": "Alle werkregistraties",
     "compass": "Leerkompas",
+    "direction": "Richting",
     "moreDestinations": "Meer bestemmingen"
   },
   "profileAvatar": {
