@@ -21791,7 +21791,7 @@
       "teamDivision": "{step} h division",
       "teamNoDivision": "No division",
       "teamsUnknown": "The teams could not be read.",
-      "empty": "No entries that state a kind of work yet.",
+      "empty": "No entries that state a kind of work and its hours yet.",
       "partial": "Only part of the entries was read, so no divisions are shown."
     }
   }

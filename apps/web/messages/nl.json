@@ -21791,7 +21791,7 @@
       "teamDivision": "Divisie {step} uur",
       "teamNoDivision": "Geen divisie",
       "teamsUnknown": "De ploegen konden niet worden gelezen.",
-      "empty": "Nog geen registraties waarin een soort werk is vermeld.",
+      "empty": "Nog geen registraties waarin een soort werk en de uren zijn vermeld.",
       "partial": "Slechts een deel van de registraties is gelezen, daarom worden geen divisies getoond."
     }
   }

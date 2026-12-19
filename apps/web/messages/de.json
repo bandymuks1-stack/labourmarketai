@@ -21791,7 +21791,7 @@
       "teamDivision": "Division {step} Std.",
       "teamNoDivision": "Keine Division",
       "teamsUnknown": "Die Teams konnten nicht gelesen werden.",
-      "empty": "Noch keine Einträge mit angegebener Art der Arbeit.",
+      "empty": "Noch keine Einträge mit angegebener Art der Arbeit und Stunden.",
       "partial": "Nur ein Teil der Einträge wurde gelesen, daher werden keine Divisionen angezeigt."
     }
   }

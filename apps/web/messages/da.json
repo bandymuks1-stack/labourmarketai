@@ -21330,7 +21330,7 @@
       "teamDivision": "Division {step} t",
       "teamNoDivision": "Ingen division",
       "teamsUnknown": "Holdene kunne ikke læses.",
-      "empty": "Ingen poster, der angiver arbejdstype, endnu.",
+      "empty": "Ingen poster, der angiver arbejdstype og timer, endnu.",
       "partial": "Kun en del af posterne blev læst, derfor vises ingen divisioner."
     }
   }

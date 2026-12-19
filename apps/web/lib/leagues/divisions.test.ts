@@ -59,6 +59,21 @@ function work(o: {
   });
 }
 
+/** One entry another party approved that names a kind of work and states no hours. */
+const untimed = (day: string, activity: string): WorkIntelligenceEntry => ({
+  entryId: `e-untimed-${day}`,
+  createdAt: `${day}T18:00:00Z`,
+  metrics: [
+    metric("work_date", { t: day }),
+    metric("parsed_fragment", { t: "1|phrase" }),
+    metric("fragment_activity", { t: `1|${activity}` }),
+  ],
+  engagementContextId: "ctx-org",
+  reviewResult: "approved",
+  linkedSkillIds: [],
+  projectId: null,
+});
+
 const modelOf = (entries: WorkIntelligenceEntry[], extra: Partial<Parameters<typeof deriveWorkIntelligence>[0]> = {}) =>
   deriveWorkIntelligence({ entries, skills: [], todayIso: TODAY, ...extra });
 
@@ -123,6 +138,19 @@ describe("a person's divisions", () => {
       divisions: [],
       withoutDivision: [],
       unattributed: { journalConfirmedHours: 0, organizationConfirmedHours: 800 },
+    });
+  });
+
+  it("work that states no hours is no row at all, never a row of 0 h", () => {
+    const reading = derivePersonDivisions({
+      wi: modelOf([untimed("2026-03-02", "tiler"), untimed("2026-03-03", "tiler")]),
+      organizationConfirmedHours: 0,
+    });
+    expect(reading).toEqual({
+      status: "read",
+      divisions: [],
+      withoutDivision: [],
+      unattributed: { journalConfirmedHours: 0, organizationConfirmedHours: 0 },
     });
   });
 
@@ -238,6 +266,18 @@ describe("an organization's league", () => {
 
   it("someone with no recorded work in a kind of work is not in its league", () => {
     expect(JSON.stringify(league)).not.toContain("Darbuotojas Nr. 5");
+  });
+
+  it("someone whose entries state no hours is not in a league, and is never listed with 0 h", () => {
+    const reading = deriveOrganizationLeague({
+      members: [{ personKey: "w-u", name: "Darbuotojas Nr. 6", entries: [untimed("2026-03-02", "tiler")] }],
+      teams: [],
+      todayIso: TODAY,
+      period: "all",
+      orderBy: "confirmed_hours",
+      finishedProjectIds: new Set(),
+    });
+    expect(reading.activities).toEqual([]);
   });
 
   it("inside a step people stand by name, never by their hours", () => {
@@ -385,6 +425,28 @@ describe("team results in one kind of work", () => {
 
   it("unreadable projects leave the project figure unknown, and it orders after every read one", () => {
     expect(leagueBy("finished_projects", null).map((t) => t.finishedProjects)).toEqual([null, null]);
+  });
+
+  it("a measure that could not be read orders nothing: the table stands by confirmed hours and names them", () => {
+    // By name "Brigada B" (t-2) comes first; by confirmed hours t-1 does.
+    const renamed = teams.map((t) => (t.teamId === "t-1" ? { ...t, name: "Brigada Z" } : t));
+    const leagueOf = (finishedProjectIds: ReadonlySet<string> | null) =>
+      deriveOrganizationLeague({
+        members,
+        teams: renamed,
+        todayIso: TODAY,
+        period: "month",
+        orderBy: "finished_projects",
+        finishedProjectIds,
+      });
+    const unread = leagueOf(null);
+    expect(unread.orderedBy).toBe("confirmed_hours");
+    expect(unread.activities.find((a) => a.activityKey === "tiler")!.teams.map((t) => [t.teamId, t.finishedProjects])).toEqual([
+      ["t-1", null],
+      ["t-2", null],
+    ]);
+    // read projects: the measure asked for is the one named
+    expect(leagueOf(new Set(["p-1"])).orderedBy).toBe("finished_projects");
   });
 
   it("no team figure combines measures or kinds of work", () => {

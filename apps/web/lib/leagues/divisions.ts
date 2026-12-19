@@ -244,6 +244,8 @@ export type ActivityLeague = {
 
 export type OrganizationLeague = {
   readonly period: { readonly key: LeaguePeriodKey; readonly startIso: string | null; readonly endIso: string };
+  /** The measure the team tables are in fact ordered by. It is the one asked
+   *  for, except when that one could not be read. */
   readonly orderedBy: LeagueMeasure;
   /** Kinds of work with recorded hours: most people first, then by key. */
   readonly activities: readonly ActivityLeague[];
@@ -312,6 +314,10 @@ export function deriveOrganizationLeague(input: {
   /** Projects marked finished among those the entries name; null = unread. */
   readonly finishedProjectIds: ReadonlySet<string> | null;
 }): OrganizationLeague {
+  // A measure that could not be read orders nothing. The table then stands by
+  // confirmed hours and names that measure, never the one it did not read.
+  const orderBy: LeagueMeasure =
+    input.orderBy === "finished_projects" && input.finishedProjectIds === null ? "confirmed_hours" : input.orderBy;
   const bounds = workPeriodBounds(input.period, input.todayIso, null, input.horizonIso);
   const allBounds = workPeriodBounds("all", input.todayIso, null, input.horizonIso);
   const entriesOf = new Map(input.members.map((m) => [m.personKey, m.entries] as const));
@@ -392,7 +398,7 @@ export function deriveOrganizationLeague(input: {
       })
       .sort(
         (a, b) =>
-          measureOf(b, input.orderBy) - measureOf(a, input.orderBy) ||
+          measureOf(b, orderBy) - measureOf(a, orderBy) ||
           a.name.localeCompare(b.name) ||
           a.teamId.localeCompare(b.teamId),
       );
@@ -410,7 +416,7 @@ export function deriveOrganizationLeague(input: {
 
   return {
     period: { key: input.period, startIso: bounds.startIso, endIso: bounds.endIso },
-    orderedBy: input.orderBy,
+    orderedBy: orderBy,
     activities,
   };
 }

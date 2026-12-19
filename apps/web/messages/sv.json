@@ -21791,7 +21791,7 @@
       "teamDivision": "Division {step} tim",
       "teamNoDivision": "Ingen division",
       "teamsUnknown": "Arbetslagen kunde inte läsas.",
-      "empty": "Inga poster som anger typ av arbete ännu.",
+      "empty": "Inga poster som anger typ av arbete och timmar ännu.",
       "partial": "Bara en del av posterna lästes, därför visas inga divisioner."
     }
   }

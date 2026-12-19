@@ -21791,7 +21791,7 @@
       "teamDivision": "Dywizja {step} godz.",
       "teamNoDivision": "Bez dywizji",
       "teamsUnknown": "Nie udało się odczytać zespołów.",
-      "empty": "Nie ma jeszcze wpisów z podanym rodzajem pracy.",
+      "empty": "Nie ma jeszcze wpisów z podanym rodzajem pracy i godzinami.",
       "partial": "Odczytano tylko część wpisów, dlatego dywizje nie są pokazywane."
     }
   }

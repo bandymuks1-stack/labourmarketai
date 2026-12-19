@@ -80,7 +80,8 @@ function Members({
           data-testid="league-member"
         >
           {UUID_RE.test(m.personKey) ? (
-            <Link href={`/dashboard/people/${m.personKey}` as "/dashboard"} className={`${LINK_CLASS} [overflow-wrap:anywhere]`}>
+            // The person's work records in this organization, where these hours come from.
+            <Link href={`/dashboard/people/${m.personKey}#work-intelligence` as "/dashboard"} className={`${LINK_CLASS} [overflow-wrap:anywhere]`}>
               {m.name}
             </Link>
           ) : (

@@ -21791,7 +21791,7 @@
       "teamDivision": "{step} val. divizionas",
       "teamNoDivision": "Be diviziono",
       "teamsUnknown": "Komandų perskaityti nepavyko.",
-      "empty": "Įrašų su nurodyta darbo rūšimi dar nėra.",
+      "empty": "Įrašų su nurodyta darbo rūšimi ir valandomis dar nėra.",
       "partial": "Perskaityti ne visi įrašai, todėl divizionai nerodomi."
     }
   }
