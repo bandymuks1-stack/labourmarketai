@@ -145,9 +145,15 @@ import {
   type WorkTimeCheck,
 } from "@/lib/journal/work-time-plausibility";
 import { SOURCE_DOCUMENT_METRIC_SLUG } from "@/lib/journal/document-journal-draft-model";
+import { isValidIsoDate } from "@/lib/journal/work-date";
 
 const DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+/** The skill's attributed hours as a fraction of every recorded hour in the same window. */
+export function shareOfRecordedHours(attributedHours: number, recordedHours: number): number {
+  return recordedHours > 0 ? round2(attributedHours / recordedHours) : 0;
+}
 
 /** One live journal entry as this module needs to read it. */
 export type WorkIntelligenceEntry = {
@@ -412,6 +418,8 @@ export type SkillWorkTime = {
   readonly lastWorkedDay: string | null;
   /** Share of the person's own ATTRIBUTED hours, 0..1 (0 when none). */
   readonly share: number;
+  /** Share of ALL recorded hours in the same focus window, 0..1 (0 when none). */
+  readonly recordedShare: number;
   /** Direction of the person's own USE of this skill — the hours of the
    *  entries it is linked to (attributed or involvement alike, this is a
    *  direction, not a total) in the focus window's last 30 days against
@@ -455,13 +463,17 @@ export type ContextWorkTime = {
   readonly hours: number;
   readonly confirmedHours: number;
   readonly entries: number;
+  /** First / latest work day STATED on these entries — the day an entry was
+   *  merely typed in is no work date; null = none of them states a day. */
+  readonly firstWorkedDay: string | null;
+  readonly lastWorkedDay: string | null;
 };
 
 /**
  * ALL-TIME journal work per (engagement context, project) — the lines the
  * one professional-experience reading (`professional-experience.ts`) joins to
  * organizations and projects. Unlike `contexts`, which describes the FOCUS
- * period, these cover every entry the model was built from, so the all-time
+ * period, these cover entries through the model horizon, so the all-time
  * figure never changes with the period tab. Every entry counted once.
  */
 export type JournalAllTimeLine = {
@@ -470,10 +482,19 @@ export type JournalAllTimeLine = {
   readonly hours: number;
   readonly confirmedHours: number;
   readonly entries: number;
-  /** Hours per work day (`YYYY-MM-DD`, ascending) — only days that carry
+  /** Hours per accounting day (`YYYY-MM-DD`, ascending) — only days that carry
    *  hours. Lets a reading tell which of the line's hours fall inside a span
    *  an organization stated, without inventing a distribution. */
   readonly hoursByDay: readonly { readonly day: string; readonly hours: number; readonly confirmedHours: number }[];
+  /** Accounting days (ascending). An inferred key still allocates its hours
+   *  and entry to the same side of an organization period. It says nothing
+   *  about the span unless someone also stated that day as a work date. */
+  readonly entryDays: readonly {
+    readonly day: string;
+    readonly entries: number;
+    readonly hasStatedWorkDay: boolean;
+  }[];
+  /** First / last valid day actually stated, including untimed work. */
   readonly firstWorkedDay: string | null;
   readonly lastWorkedDay: string | null;
 };
@@ -595,6 +616,8 @@ export type WorkIntelligence = {
    *  so a reading beside the model can tell an organization record that
    *  describes one of THESE entries from one that describes other work. */
   readonly entryIds: readonly string[];
+  /** The last day the all-time history reaches: a later day has not come yet. */
+  readonly historyEndIso: string;
   /** Oldest → newest, only months that carry at least one entry. */
   readonly months: readonly MonthWorkTime[];
   readonly outputs: readonly OutputTotal[];
@@ -1084,6 +1107,7 @@ export function deriveWorkIntelligence(
     [...skillAcc.values()].reduce((sum, a) => sum + a.attributed, 0),
   );
 
+  const recordedHours = periods.find((p) => p.key === scope)?.hours ?? 0;
   const skills: SkillWorkTime[] = [...rowsById.entries()].map(([skillId, row]) => {
     const a = skillAcc.get(skillId);
     const attributed = round2(a?.attributed ?? 0);
@@ -1102,6 +1126,7 @@ export function deriveWorkIntelligence(
       firstWorkedDay: a?.first ?? null,
       lastWorkedDay: a?.last ?? null,
       share: attributedHours > 0 ? round2(attributed / attributedHours) : 0,
+      recordedShare: shareOfRecordedHours(attributed, recordedHours),
       trend: trendOf(a?.recent ?? 0, a?.prior ?? 0),
       provenance: a?.prov ?? { recognized: 0, manual: 0, confirmed: 0, unrecorded: 0 },
     };
@@ -1174,13 +1199,20 @@ export function deriveWorkIntelligence(
     .sort((x, y) => y.hours - x.hours || x.key.localeCompare(y.key));
 
   // ── contexts ──────────────────────────────────────────────────────────
-  const ctxAcc = new Map<string | null, { hours: number; confirmed: number; entries: number }>();
+  const ctxAcc = new Map<
+    string | null,
+    { hours: number; confirmed: number; entries: number; first: string | null; last: string | null }
+  >();
   for (const d of scoped) {
     const key = d.entry.engagementContextId ?? null;
     let a = ctxAcc.get(key);
     if (!a) {
-      a = { hours: 0, confirmed: 0, entries: 0 };
+      a = { hours: 0, confirmed: 0, entries: 0, first: null, last: null };
       ctxAcc.set(key, a);
+    }
+    if (d.time.dayBasis === "stated" && isValidIsoDate(d.time.day)) {
+      if (a.first === null || d.time.day < a.first) a.first = d.time.day;
+      if (a.last === null || d.time.day > a.last) a.last = d.time.day;
     }
     a.entries += 1;
     a.hours += d.time.totalHours;
@@ -1192,6 +1224,8 @@ export function deriveWorkIntelligence(
       hours: round2(a.hours),
       confirmedHours: round2(a.confirmed),
       entries: a.entries,
+      firstWorkedDay: a.first,
+      lastWorkedDay: a.last,
     }))
     .sort(
       (x, y) =>
@@ -1213,19 +1247,32 @@ export function deriveWorkIntelligence(
       confirmed: number;
       entries: number;
       days: Map<string, { hours: number; confirmed: number }>;
+      entryDays: Map<string, { entries: number; hasStatedWorkDay: boolean }>;
     }
   >();
-  for (const d of derived) {
+  // The same horizon as the `all` period row: a day that has not come yet is
+  // not history.
+  const historyEnd = workPeriodBounds("all", input.todayIso, null, input.horizonIso).endIso;
+  const history = derived.filter((d) => !isValidIsoDate(d.time.day) || d.time.day <= historyEnd);
+  for (const d of history) {
     const ctx = d.entry.engagementContextId ?? null;
     const project = d.entry.projectId ?? null;
     const key = `${ctx ?? ""}|${project ?? ""}`;
     let a = allTimeAcc.get(key);
     if (!a) {
-      a = { ctx, project, hours: 0, confirmed: 0, entries: 0, days: new Map() };
+      a = { ctx, project, hours: 0, confirmed: 0, entries: 0, days: new Map(), entryDays: new Map() };
       allTimeAcc.set(key, a);
     }
     a.entries += 1;
     a.hours += d.time.totalHours;
+    // An untimed entry counts on the day the person STATED; the day it was
+    // merely typed in says nothing about when the work was.
+    if (DAY_RX.test(d.time.day) && (d.time.totalHours > 0 || (d.time.dayBasis === "stated" && isValidIsoDate(d.time.day)))) {
+      const bucket = a.entryDays.get(d.time.day) ?? { entries: 0, hasStatedWorkDay: false };
+      bucket.entries += 1;
+      bucket.hasStatedWorkDay ||= d.time.dayBasis === "stated" && isValidIsoDate(d.time.day);
+      a.entryDays.set(d.time.day, bucket);
+    }
     const approved = d.entry.reviewResult === "approved";
     if (approved) a.confirmed += d.time.totalHours;
     if (d.time.totalHours > 0) {
@@ -1240,6 +1287,10 @@ export function deriveWorkIntelligence(
       const hoursByDay = [...a.days.entries()]
         .sort(([x], [y]) => x.localeCompare(y))
         .map(([day, v]) => ({ day, hours: round2(v.hours), confirmedHours: round2(v.confirmed) }));
+      const entryDays = [...a.entryDays.entries()]
+        .sort(([x], [y]) => x.localeCompare(y))
+        .map(([day, totals]) => ({ day, ...totals }));
+      const span = entryDays.filter((d) => d.hasStatedWorkDay);
       return {
         engagementContextId: a.ctx,
         projectId: a.project,
@@ -1247,8 +1298,9 @@ export function deriveWorkIntelligence(
         confirmedHours: round2(a.confirmed),
         entries: a.entries,
         hoursByDay,
-        firstWorkedDay: hoursByDay[0]?.day ?? null,
-        lastWorkedDay: hoursByDay[hoursByDay.length - 1]?.day ?? null,
+        entryDays,
+        firstWorkedDay: span[0]?.day ?? null,
+        lastWorkedDay: span[span.length - 1]?.day ?? null,
       };
     })
     .sort(
@@ -1259,7 +1311,9 @@ export function deriveWorkIntelligence(
           `${y.engagementContextId ?? ""}|${y.projectId ?? ""}`,
         ),
     );
-  const entryIds = derived.map((d) => d.entry.entryId).sort();
+  // Only an entry that is itself in the history may stand for an organization's
+  // record of the same work.
+  const entryIds = history.map((d) => d.entry.entryId).sort();
 
   // ── months (always all-time — the evolution axis) ─────────────────────
   const monthAcc = new Map<string, { hours: number; confirmed: number; entries: number }>();
@@ -1337,12 +1391,15 @@ export function deriveWorkIntelligence(
   // ── the organization's hour records — a ledger beside, never inside ──
   // Derived after every journal figure is final: nothing above can see it.
   const orgRows = input.organizationRecords ?? null;
-  const liveEntryIds = new Set(derived.map((d) => d.entry.entryId));
   const organizationRecords: readonly OrganizationRecordTotals[] | null =
     orgRows === null
       ? null
       : periodKeys.map((key) => {
           const bounds = workPeriodBounds(key, input.todayIso, focusRange, input.horizonIso);
+          // An entry dated after the period cannot stand for a record inside it.
+          const liveEntryIds = new Set(
+            derived.filter((d) => !isValidIsoDate(d.time.day) || d.time.day <= bounds.endIso).map((d) => d.entry.entryId),
+          );
           let hours = 0;
           let rows = 0;
           let importedHours = 0;
@@ -1438,6 +1495,7 @@ export function deriveWorkIntelligence(
     contexts,
     journalAllTime,
     entryIds,
+    historyEndIso: historyEnd,
     months,
     outputs,
     evidence,

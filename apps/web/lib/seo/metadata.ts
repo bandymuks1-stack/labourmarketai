@@ -219,9 +219,9 @@ export const PAGE_SEO: Readonly<
         "Employers and contractors: describe the workers, teams and skills you need. LabourMarket.ai structures your inquiry and organises the next steps in Europe.",
     },
     lt: {
-      title: "Darbdaviams — pateik darbo jėgos užklausą",
+      title: "Darbuotojų paieška įmonėms – pateikite užklausą",
       description:
-        "Darbdaviai ir rangovai: aprašykite reikalingus darbuotojus, brigadas ir įgūdžius. LabourMarket.ai struktūruoja užklausą ir padeda planuoti atranką Europoje.",
+        "Ieškote darbuotojų ar brigados Europoje? Nurodykite darbo vietą, pradžios datą ir reikalingus įgūdžius. Nemokamą užklausą galite pateikti be paskyros.",
     },
     ru: {
       title: "Работодателям — подайте запрос на работников",
@@ -330,9 +330,9 @@ export const PAGE_SEO: Readonly<
         "Tell LabourMarket.ai what your project needs: professions, skills, team size, place, start. You review the draft; nothing is published automatically.",
     },
     lt: {
-      title: "Darbuotojų užklausa — aprašykite reikiamą darbo jėgą",
+      title: "Darbuotojų ar brigados užklausa įmonei",
       description:
-        "Pasakykite LabourMarket.ai, ko reikia projektui: profesijos, įgūdžiai, komanda, vieta, pradžia. Juodraštį peržiūrite jūs — niekas nepublikuojama automatiškai.",
+        "Nurodykite darbo vietą, pradžios datą ir reikalingus įgūdžius. Užklausai dėl darbuotojų ar brigados nereikia paskyros. Jos automatiškai neskelbiame.",
     },
     ru: {
       title: "Запрос на работников — опишите нужную рабочую силу",

@@ -6738,6 +6738,8 @@
       "empty": "Nie ma jeszcze zakończonych projektów.",
       "partial": "Wyświetlono najnowsze {shown} z {total}.",
       "range": "Wyświetlono {from}–{to} z {total}.",
+      "activePagesLabel": "Strony aktywnych projektów",
+      "emptyPage": "Na tej stronie nie ma projektów.",
       "pagesLabel": "Strony zakończonych projektów",
       "prev": "Nowsze",
       "next": "Starsze"
@@ -9047,6 +9049,7 @@
     "organizationRecordedHoursWithPeriods": "Zapisy organizacji: łącznie {total} godz. — {hours} godz. w {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}} oraz {periodHours} godz. podane jako suma za okres ({from} – {to}) w ewidencjach czasu pracy lub zaimportowanych dokumentach ({approved} godz. zatwierdzonych). Liczone oddzielnie od dziennika i nieprzypisane do żadnej umiejętności.",
     "professionalExperienceTotal": "Doświadczenie zawodowe łącznie: {total} godz. — {journal} godz. w dzienniku pracy i {organization} godz. w historii organizacji. Każda praca liczona raz; źródła pokazane osobno.",
     "professionalExperienceNotCounted": "Kolejne {hours} godz. jest pokazane, ale nie dodane, ponieważ ta sama praca jest już policzona.",
+    "organizationPeriodInProgress": "Organizacja zapisała godziny za okres, który jeszcze trwa. Do czasu jego zakończenia suma godzin za ten okres nie jest wliczana do łącznego czasu pracy.",
     "durationPending": "{organization} zapisała {records, plural, one {# zapis pracy} few {# zapisy pracy} many {# zapisów pracy} other {# zapisu pracy}} ({span}), których czas trwania nie został jeszcze podany — pokazane bez godzin; nie wliczono do żadnej sumy.",
     "durationPendingUnnamed": "organizacja",
     "durationPendingUndated": "daty nie zapisane",
@@ -10988,8 +10991,11 @@
     "bridgeLogin": "Mają Państwo już konto? Zaloguj się"
   },
   "companyNeed": {
+    "changeLanguageQuestion": "Zmiana języka spowoduje utratę wpisanych danych. Zmienić język?",
+    "changeLanguageDiscard": "Zmień i wyczyść",
+    "changeLanguageCancel": "Zostań w formularzu",
     "title": "Rozpocznij zapytanie o pracowników",
-    "subtitle": "Proszę opisać, jakich ludzi Państwo potrzebują. Zachowamy Państwa zapytanie i skontaktujemy się z Państwem — nigdy nie wymyślamy wynagrodzenia i nigdy nie publikujemy automatycznie.",
+    "subtitle": "Proszę podać, kogo Państwo szukają, gdzie będzie wykonywana praca i od kiedy. Niczego nie publikujemy automatycznie.",
     "companyName": "Nazwa firmy",
     "profession": "Sektor i rodzaj potrzebnej pracy",
     "country": "Kraj",
@@ -11046,7 +11052,7 @@
     "submit": "Wyślij zapytanie",
     "aiBadge": "Propozycja AI",
     "aiNotVerified": "Proszę sprawdzić przed publikacją — nic nie jest publikowane automatycznie.",
-    "aiDisabled": "Automatyczna propozycja nie jest teraz przygotowywana. Państwa zapytanie jest obsługiwane normalnie.",
+    "aiDisabled": "Automatyczna propozycja jest teraz niedostępna.",
     "aiRole": "Rola",
     "aiSkills": "Wymagane umiejętności",
     "aiDocs": "Wymagane dokumenty",
@@ -11055,12 +11061,12 @@
     "aiNone": "Nie wygenerowano propozycji — proszę sprawdzić swoje dane.",
     "statusInvalid": "Niektóre dane wymagają poprawy. Proszę sprawdzić formularz.",
     "statusError": "Coś poszło nie tak. Proszę spróbować ponownie.",
-    "bridgeNote": "Wysłanie formularza przesyła Państwa zapytanie — konto nie jest potrzebne. Bezpłatne konto firmowe z tym samym adresem e-mail może przejąć zapytanie, gdy pokażą Państwo, że adres należy do Państwa, a potem publikować oferty pracy i zapisywać kandydatów. Mają Państwo już konto? Proszę się zalogować.",
+    "bridgeNote": "Do wysłania zapytania nie potrzeba konta. Po potwierdzeniu odbioru zapytania można je przejąć na bezpłatnym koncie firmowym z tym samym adresem e-mail. Najpierw należy potwierdzić ten adres. Konto umożliwia też publikowanie ofert pracy i zapisywanie kandydatów.",
     "bridgeSignup": "Załóż bezpłatne konto",
     "bridgeLogin": "Mają Państwo już konto? Proszę się zalogować",
     "autoSuggested": "Zaproponowano na podstawie Państwa opisu — proszę sprawdzić i w razie potrzeby poprawić. Nic nie jest przesyłane automatycznie.",
-    "preparedTitle": "Państwa zapytanie jest przygotowane",
-    "preparedBody": "Uporządkowaliśmy Państwa zapytanie. Aby przesłać je do dalszej obsługi, proszę założyć bezpłatne konto lub zalogować się poniżej — wtedy trafi do zespołu.",
+    "preparedTitle": "Nie udało się potwierdzić otrzymania zapytania",
+    "preparedBody": "Proszę sprawdzić dane i spróbować ponownie za kilka minut. Do wysłania zapytania nie potrzeba konta.",
     "receivedTitle": "Zapytanie otrzymane",
     "receivedBody": "Otrzymaliśmy Państwa zapytanie i zachowujemy je do dalszego kontaktu z Państwem. Aby zobaczyć je na koncie, proszę założyć konto firmowe lub zalogować się tym samym adresem e-mail, który podano tutaj. Gdy pokażą Państwo, że adres należy do Państwa, zapytanie pojawi się wśród zapytań na Państwa koncie i tam mogą je Państwo przejąć. Nie jest łączone automatycznie, a konto z innym adresem go nie widzi.",
     "partnerRouteTitle": "W przypadku zapytań budowlanych — ścieżka firmy partnerskiej",
@@ -11099,6 +11105,25 @@
     "permissionNote": "Bez indywidualnego potwierdzenia pracownika kandydat nie może zostać przedstawiony firmie."
   },
   "matchPreview": {
+    "reasons": {
+      "sameTrade": "Zawód pracownika odpowiada potrzebom firmy.",
+      "differentTrade": "Firma potrzebuje osoby wykonującej inny zawód.",
+      "ownAccommodation": "Pracownik ma własne zakwaterowanie.",
+      "missingAccommodation": "Pracownik potrzebuje zakwaterowania, a firma go nie zapewnia.",
+      "providedAccommodation": "Firma zapewnia pracownikowi potrzebne zakwaterowanie.",
+      "unknownAccommodation": "Brakuje informacji o zakwaterowaniu.",
+      "ownTransport": "Pracownik ma własny transport.",
+      "missingTransport": "Pracownika trzeba odebrać, a firma nie zapewnia transportu.",
+      "providedTransport": "Firma zapewnia pracownikowi potrzebny transport.",
+      "unknownTransport": "Nie podano, jak pracownik dotrze do pracy.",
+      "noLanguageRequirement": "Firma nie ma wymagań językowych.",
+      "sharedLanguage": "Pracownik podał co najmniej jeden z wymaganych języków.",
+      "languageFlexible": "Pracownik nie podał żadnego z wymaganych języków, ale firma przyjmuje również osoby, które nie mówią po angielsku.",
+      "languageRequired": "Pracownik nie podał żadnego z wymaganych języków, a firma nie przyjmuje osób, które nie mówią po angielsku.",
+      "missingDate": "Brakuje daty dostępności pracownika lub daty rozpoczęcia pracy.",
+      "availableByStart": "Pracownik jest dostępny najpóźniej w dniu rozpoczęcia pracy.",
+      "availableAfterStart": "Pracownik jest dostępny dopiero po dacie rozpoczęcia pracy."
+    },
     "title": "Podgląd dopasowania",
     "metaDescription": "Można wpisać dane pracownika i potrzebę firmy i zobaczyć, jak do siebie pasują. Narzędzie wyjaśnia dopasowanie, ale niczego nie rezerwuje ani nie zapisuje.",
     "subtitle": "Proszę wprowadzić dane pracownika i zapotrzebowanie firmy, aby zobaczyć dopasowanie. To narzędzie podglądowe — oblicza dopasowanie i je wyjaśnia, ale niczego nie rezerwuje ani nie zapisuje.",
@@ -16320,7 +16345,7 @@
     },
     "entry": {
       "label": "Czego Państwo potrzebują?",
-      "placeholder": "Np. potrzebujemy 5 magazynierów",
+      "placeholder": "Np. szukam 5 magazynierów",
       "submit": "Dalej",
       "examplesLabel": "Na przykład:",
       "examples": {
@@ -19991,6 +20016,7 @@
       "structureAsSubcontractor": "Podwykonawca: {names} → zleceniodawca {client}."
     },
     "projects": {
+      "limited": "Osiągnięto limit projektów w tym widoku. Łączna liczba projektów jest nieznana.",
       "title": "Projekty na platformie",
       "counts": "{running} w toku · {completed, plural, one {# zakończony} few {# zakończone} many {# zakończonych} other {# zakończonego}}",
       "untitled": "Projekt bez nazwy",
@@ -20594,6 +20620,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organizacja",
+    "project": "Projekt",
+    "year": "Rok pierwszego wpisu",
+    "any": "Wszystkie",
+    "clear": "Wyczyść filtry",
+    "expand": "Pokaż całą historię",
+    "collapse": "Pokaż mniej",
+    "shown": "Wyświetlono",
+    "none": "Brak pasujących wpisów",
+    "proof": "Potwierdzenie",
     "title": "Historia pracy dostarczona przez organizacje",
     "note": "Pochodzi z własnych zapisów wymienionych tu organizacji. Nie jest zadeklarowana przez samą osobę ani niezależnie zweryfikowana.",
     "untitled": "Praca zarejestrowana przez organizację",
@@ -20748,7 +20784,7 @@
       },
       "none": {
         "record": "Brak jeszcze wpisów. Najpierw proszę zaimportować wpisy albo dołączyć do miejsca, osoby lub organizacji.",
-        "place": "Brak jeszcze miejsc.",
+        "place": "Brak zapisanych miejsc, do których można przypisać to zdjęcie.",
         "person": "Brak jeszcze osób na liście."
       },
       "truncated": "Wyświetlono tylko pierwsze pozycje.",
