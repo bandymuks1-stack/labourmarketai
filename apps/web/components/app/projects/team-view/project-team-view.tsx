@@ -133,7 +133,7 @@ export function ProjectTeamView({
           <p className="text-meta text-text-muted">
             {tStages(`statuses.${l.status}`)}
             {l.start ? ` · ${day(l.start)}${l.end && l.end !== l.start ? ` – ${day(l.end)}` : ""}` : ""}
-            {l.peopleIds.length > 0 ? ` · ${t("lanePeople", { n: l.peopleIds.length })}` : ""}
+            {ids.length > 0 ? ` · ${t("lanePeople", { n: ids.length })}` : ""}
           </p>
         </div>
         <ul className={GRID}>

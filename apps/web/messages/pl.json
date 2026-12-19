@@ -21256,6 +21256,7 @@
     "noEntries": "Brak widocznych wpisów",
     "entries": "{n, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
     "daysNoTimes": "{n, plural, one {# dzień bez godzin} few {# dni bez godzin} many {# dni bez godzin} other {# dnia bez godzin}}",
+    "daysWindow": "{n, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, {from}–{to}",
     "notPlanned": "Nic nie zaplanowano",
     "teamUnnamed": "Brygada",
     "openTasks": "{n, plural, one {# otwarte zadanie} few {# otwarte zadania} many {# otwartych zadań} other {# otwartego zadania}}",

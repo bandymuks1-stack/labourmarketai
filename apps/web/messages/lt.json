@@ -21256,6 +21256,7 @@
     "noEntries": "Jums matomų įrašų nėra",
     "entries": "{n, plural, one {# įrašas} few {# įrašai} other {# įrašų}}",
     "daysNoTimes": "{n, plural, one {# diena be laiko} few {# dienos be laiko} other {# dienų be laiko}}",
+    "daysWindow": "{n, plural, one {# diena} few {# dienos} other {# dienų}}, {from}–{to}",
     "notPlanned": "Nesuplanuota",
     "teamUnnamed": "Komanda",
     "openTasks": "{n, plural, one {# atviras darbas} few {# atviri darbai} other {# atvirų darbų}}",

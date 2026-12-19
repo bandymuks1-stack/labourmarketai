@@ -16,7 +16,7 @@ const LINK = "inline-flex min-h-11 items-center text-sm font-medium text-brand-b
 /** THE WHOLE TEAM IN ONE LINE. Each figure is a button; pressing it lists the
  *  records it is made of. Recorded work and plans stay separate figures. */
 export function TeamFigures({ view }: { readonly view: ProjectTeamView }) {
-  const { t, hours, atLeast, day, recorded, planned } = useTeamWords();
+  const { t, hours, atLeast, day, recorded, planned, daysWindow } = useTeamWords();
   const [open, setOpen] = useState<FigureKey | null>(null);
   const listId = useId();
   const f = view.figures;
@@ -97,7 +97,8 @@ export function TeamFigures({ view }: { readonly view: ProjectTeamView }) {
             <span>{r.name ?? t("personUnnamed")}</span>
             <span className="text-text-secondary">
               {day(r.from)}
-              {r.to !== r.from ? ` – ${day(r.to)}` : ""} · {r.hours === null ? t("daysNoTimes", { n: r.days }) : hours(r.hours)}
+              {r.to !== r.from ? ` – ${day(r.to)}` : ""} ·{" "}
+              {r.hours !== null ? hours(r.hours) : r.window ? daysWindow({ days: r.days, ...r.window }) : t("daysNoTimes", { n: r.days })}
             </span>
           </li>
         ))}

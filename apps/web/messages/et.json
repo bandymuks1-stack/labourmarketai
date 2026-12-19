@@ -8423,6 +8423,7 @@
     "noEntries": "Teile nähtavaid kandeid pole",
     "entries": "{n, plural, one {# kanne} other {# kannet}}",
     "daysNoTimes": "{n, plural, one {# päev ilma kellaajata} other {# päeva ilma kellaajata}}",
+    "daysWindow": "{n, plural, one {# päev} other {# päeva}}, {from}–{to}",
     "notPlanned": "Midagi pole planeeritud",
     "teamUnnamed": "Brigaad",
     "openTasks": "{n, plural, one {# avatud ülesanne} other {# avatud ülesannet}}",

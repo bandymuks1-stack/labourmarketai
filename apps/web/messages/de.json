@@ -21256,6 +21256,7 @@
     "noEntries": "Keine für Sie sichtbaren Einträge",
     "entries": "{n, plural, one {# Eintrag} other {# Einträge}}",
     "daysNoTimes": "{n, plural, one {# Tag ohne Uhrzeit} other {# Tage ohne Uhrzeit}}",
+    "daysWindow": "{n, plural, one {# Tag} other {# Tage}}, {from}–{to}",
     "notPlanned": "Nichts geplant",
     "teamUnnamed": "Kolonne",
     "openTasks": "{n, plural, one {# offene Aufgabe} other {# offene Aufgaben}}",

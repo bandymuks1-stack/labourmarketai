@@ -15,6 +15,11 @@
  * every read that could name its people answered. Plans (`work_plan_entries`)
  * and recorded work (`journal_entries`) are separate figures, never summed.
  * Nothing here scores, orders by output or compares people.
+ *
+ * NO INVENTED HOURS. A plan gets an hour total only where its SHIFT PATTERN
+ * names the working days and the entry states a daily window. A window with
+ * no pattern states dates and a daily window; its calendar days are never
+ * multiplied by a day length (the rule of `lib/planning/workload-model.ts`).
  */
 import { playerInitials } from "@/lib/identity/player-identity";
 import type { EmployerAvailabilityResult } from "@/lib/planning/employer-availability";
@@ -61,14 +66,29 @@ export type RecordedHours =
   | { readonly kind: "teamLog" }
   | { readonly kind: "unknown" };
 
+/** A daily window as the plan states it, with the calendar days it covers. */
+export interface PlannedWindow {
+  readonly from: string;
+  readonly to: string;
+  readonly days: number;
+}
+
 export type PlannedHours =
   | {
       readonly kind: "known";
-      /** Days that carry a start and an end time; `null` = none of them does. */
+      /** Hours of the days a shift pattern names as working days and that
+       *  carry a start and an end time; `null` = the plan has no such day. */
       readonly hours: number | null;
       /** The part of `hours` up to and including today. */
       readonly hoursToDate: number | null;
+      /** Every planned day: shift days, and the calendar days of a window
+       *  without a pattern. */
       readonly days: number;
+      /** Windows WITHOUT a shift pattern that state a daily window: the
+       *  calendar days and the window as stated, one row per distinct
+       *  window. Never an hour total: which of those days are worked is not
+       *  stated. */
+      readonly windows: readonly PlannedWindow[];
       readonly daysWithoutTimes: number;
       readonly atLeast: boolean;
     }
@@ -79,6 +99,7 @@ export type PersonAbsence =
   | { readonly kind: "now" | "next"; readonly from: string; readonly to: string }
   /** No approved leave this viewer can read: not proof that there is none. */
   | { readonly kind: "noneVisible" }
+  /** The read failed, or stopped at its ceiling with no row for the person. */
   | { readonly kind: "unknown" }
   /** The viewer: the employer read leaves the caller's own leave out. */
   | { readonly kind: "self" };
@@ -128,8 +149,11 @@ export interface TeamViewPlanRow {
   readonly name: string | null;
   readonly from: string;
   readonly to: string;
+  /** Only where the row's shift pattern names the working days. */
   readonly hours: number | null;
   readonly days: number;
+  /** The daily window as stated, when the row has no hour total. */
+  readonly window: { readonly from: string; readonly to: string } | null;
 }
 
 export interface ProjectTeamView {
@@ -157,7 +181,6 @@ export interface ProjectTeamView {
     readonly taskRows: readonly TeamViewTask[];
   };
   readonly tasksHref: string;
-  readonly assignPeopleHref: string;
   readonly planHref: string;
   readonly hoursHref: string;
 }
@@ -200,32 +223,52 @@ function dayHoursOf(e: WorkPlanEntry): number | null {
   return a !== null && b !== null && b > a ? (b - a) / 60 : null;
 }
 
+/** PURE: what ONE plan entry states. An hour total only where the entry's
+ *  shift pattern names the working days; a window without a pattern keeps its
+ *  calendar days and its daily window apart. */
+function planFactsOf(e: WorkPlanEntry): {
+  readonly days: number;
+  /** The stated daily window in hours; null = the entry names no times. */
+  readonly perDay: number | null;
+  /** True when a shift pattern names the working days, so `days` are worked. */
+  readonly worked: boolean;
+} {
+  const pattern = e.recurrence ?? null;
+  return { days: countShiftDays(pattern, e.startDate, e.endDate), perDay: dayHoursOf(e), worked: pattern !== null };
+}
+
 /** PURE: what a set of plan entries adds up to. */
 export function plannedOf(entries: readonly WorkPlanEntry[], todayIso: string, atLeast: boolean): PlannedHours {
   if (entries.length === 0) return atLeast ? { kind: "unknown" } : { kind: "none" };
+  const today = todayIso.slice(0, 10);
   let hours = 0;
   let toDate = 0;
+  let summed = false;
   let days = 0;
   let daysWithoutTimes = 0;
+  const windows = new Map<string, PlannedWindow>();
   for (const e of entries) {
-    const n = countShiftDays(e.recurrence ?? null, e.startDate, e.endDate);
-    days += n;
-    const perDay = dayHoursOf(e);
-    if (perDay === null) {
-      daysWithoutTimes += n;
-      continue;
-    }
-    hours += n * perDay;
-    if (e.startDate <= todayIso) {
-      toDate += perDay * countShiftDays(e.recurrence ?? null, e.startDate, e.endDate < todayIso ? e.endDate : todayIso);
+    const f = planFactsOf(e);
+    days += f.days;
+    if (f.perDay === null || !e.startTime || !e.endTime) {
+      daysWithoutTimes += f.days;
+    } else if (!f.worked) {
+      const key = `${e.startTime}-${e.endTime}`;
+      windows.set(key, { from: e.startTime, to: e.endTime, days: (windows.get(key)?.days ?? 0) + f.days });
+    } else {
+      summed = true;
+      hours += f.days * f.perDay;
+      if (e.startDate <= today) {
+        toDate += f.perDay * countShiftDays(e.recurrence ?? null, e.startDate, e.endDate < today ? e.endDate : today);
+      }
     }
   }
-  const timed = days > daysWithoutTimes;
   return {
     kind: "known",
-    hours: timed ? round1(hours) : null,
-    hoursToDate: timed ? round1(toDate) : null,
+    hours: summed ? round1(hours) : null,
+    hoursToDate: summed ? round1(toDate) : null,
     days,
+    windows: [...windows.values()].sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to)),
     daysWithoutTimes,
     atLeast,
   };
@@ -240,7 +283,9 @@ function absenceOf(profileId: string, workerId: string, input: TeamViewInput): P
     .map((u) => ({ from: u.item.startDate!.slice(0, 10), to: (u.item.endDate ?? u.item.startDate!).slice(0, 10) }))
     .filter((r) => r.to >= today)
     .sort((a, b) => a.from.localeCompare(b.from))[0];
-  if (!next) return { kind: "noneVisible" };
+  // Oldest first and bounded: past its ceiling the read says nothing about a
+  // person it has no current row for.
+  if (!next) return input.absences.mayBeCut ? { kind: "unknown" } : { kind: "noneVisible" };
   return { kind: next.from <= today ? "now" : "next", ...next };
 }
 
@@ -328,6 +373,9 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
   for (const s of stages) {
     if (!s.responsibleEngagementId || !LIVE_STAGE.has(s.status)) continue;
     const profile = input.responsible?.get(s.responsibleEngagementId);
+    // Who it is could not be read (`placementKnown` is false): the person is
+    // neither placed nor counted as somebody from outside the project.
+    if (!profile && input.responsible === null) continue;
     place(s.id, profile ?? `engagement:${s.responsibleEngagementId}`);
     const worker = profile ? byProfile.get(profile) : undefined;
     if (worker) responsibleFor.set(worker, [...(responsibleFor.get(worker) ?? []), s.name]);
@@ -379,18 +427,21 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
     .sort((a, b) => order.get(a.workerId)! - order.get(b.workerId)!)
     .map((w) => {
       const h = personHours.get(w.workerId);
-      const recorded: RecordedHours = !journaled
-        ? { kind: "unknown" }
-        : w.viaTeam && !h
-          ? { kind: "teamLog" }
-          : {
-              kind: "known",
-              hours: h?.hours ?? 0,
-              confirmedHours: h?.confirmedHours ?? 0,
-              entries: h?.entries ?? 0,
-              // A team member may have more in the team's log.
-              atLeast: journaled.truncated || w.viaTeam === true,
-            };
+      // The journal read is oldest first and stops at its ceiling: a person
+      // with no row in a cut read may have every entry past it (unknown).
+      const recorded: RecordedHours =
+        !journaled || (!h && !w.viaTeam && journaled.truncated)
+          ? { kind: "unknown" }
+          : w.viaTeam && !h
+            ? { kind: "teamLog" }
+            : {
+                kind: "known",
+                hours: h?.hours ?? 0,
+                confirmedHours: h?.confirmedHours ?? 0,
+                entries: h?.entries ?? 0,
+                // A team member may have more in the team's log.
+                atLeast: journaled.truncated || w.viaTeam === true,
+              };
       const mayOpen = input.openable ? input.openable.has(w.workerId) : w.workerId !== w.workerProfileId;
       return {
         workerId: w.workerId,
@@ -416,8 +467,9 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
 
   const tree = countTaskTree(tasks);
   const namedHours = people.reduce((n, p) => n + (p.recorded.kind === "known" ? p.recorded.hours : 0), 0);
+  // One per tile the view draws: a stage nobody holds, a task nobody was given.
   const openPlaces = placementKnown
-    ? (people.length === 0 ? 1 : 0) + lanes.filter((l) => l.needsPerson).length + lanes.reduce((n, l) => n + l.openTasks.length, 0) + looseNoStage.length
+    ? lanes.filter((l) => l.needsPerson).length + lanes.reduce((n, l) => n + l.openTasks.length, 0) + looseNoStage.length
     : null;
 
   return {
@@ -442,16 +494,23 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
       unnamedHours: journaled ? Math.max(0, round1(journaled.hours - namedHours)) : 0,
       planned: plannedFor(planEntries),
       planRows: planEntries.map((e) => {
-        const days = countShiftDays(e.recurrence ?? null, e.startDate, e.endDate);
-        const perDay = dayHoursOf(e);
-        return { id: e.id, name: e.workerName, from: e.startDate, to: e.endDate, days, hours: perDay === null ? null : round1(perDay * days) };
+        const f = planFactsOf(e);
+        const hours = f.worked && f.perDay !== null ? round1(f.days * f.perDay) : null;
+        return {
+          id: e.id,
+          name: e.workerName,
+          from: e.startDate,
+          to: e.endDate,
+          days: f.days,
+          hours,
+          window: hours === null && f.perDay !== null && e.startTime && e.endTime ? { from: e.startTime, to: e.endTime } : null,
+        };
       }),
       ledgerHours: input.hours?.allocated.state === "measured" && input.hours.allocated.rows > 0 ? round1(input.hours.allocated.hours) : null,
       tasks: tasksRead ? { done: tree.done, total: tree.total, atLeast: tasksCut } : null,
       taskRows: [...tasks].filter((t) => leaves.has(t.id)).sort((a, b) => Number(a.status === "done") - Number(b.status === "done")).map(viewTask),
     },
     tasksHref: bind(`/dashboard/tasks?project=${projectId}`),
-    assignPeopleHref: bind("/dashboard/projects#assign-worker"),
     planHref: bind("/dashboard/company/planning#work-plan"),
     hoursHref: bind("/dashboard/hours"),
   };

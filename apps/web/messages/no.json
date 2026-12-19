@@ -8423,6 +8423,7 @@
     "noEntries": "Ingen oppføringer du kan se",
     "entries": "{n, plural, one {# oppføring} other {# oppføringer}}",
     "daysNoTimes": "{n, plural, one {# dag uten tider} other {# dager uten tider}}",
+    "daysWindow": "{n, plural, one {# dag} other {# dager}}, {from}–{to}",
     "notPlanned": "Ingenting planlagt",
     "teamUnnamed": "Arbeidslag",
     "openTasks": "{n, plural, one {# åpen oppgave} other {# åpne oppgaver}}",

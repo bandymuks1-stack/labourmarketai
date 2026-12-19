@@ -20795,6 +20795,7 @@
     "noEntries": "Ingen poster, du kan se",
     "entries": "{n, plural, one {# post} other {# poster}}",
     "daysNoTimes": "{n, plural, one {# dag uden tider} other {# dage uden tider}}",
+    "daysWindow": "{n, plural, one {# dag} other {# dage}}, {from}–{to}",
     "notPlanned": "Intet planlagt",
     "teamUnnamed": "Sjak",
     "openTasks": "{n, plural, one {# åben opgave} other {# åbne opgaver}}",

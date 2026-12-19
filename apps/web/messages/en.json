@@ -21256,6 +21256,7 @@
     "noEntries": "No entries you can see",
     "entries": "{n, plural, one {# entry} other {# entries}}",
     "daysNoTimes": "{n, plural, one {# day without times} other {# days without times}}",
+    "daysWindow": "{n, plural, one {# day} other {# days}}, {from}–{to}",
     "notPlanned": "Nothing planned",
     "teamUnnamed": "Team",
     "openTasks": "{n, plural, one {# open task} other {# open tasks}}",

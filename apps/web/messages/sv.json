@@ -21256,6 +21256,7 @@
     "noEntries": "Inga poster som du kan se",
     "entries": "{n, plural, one {# post} other {# poster}}",
     "daysNoTimes": "{n, plural, one {# dag utan tider} other {# dagar utan tider}}",
+    "daysWindow": "{n, plural, one {# dag} other {# dagar}}, {from}–{to}",
     "notPlanned": "Inget planerat",
     "teamUnnamed": "Arbetslag",
     "openTasks": "{n, plural, one {# öppen uppgift} other {# öppna uppgifter}}",

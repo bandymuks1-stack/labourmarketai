@@ -146,6 +146,13 @@ describe("open places lead to the existing screens", () => {
     expect(v.openPlaces).toBe(3);
   });
 
+  it("the count is the tiles drawn, with or without people on the project", () => {
+    const v = buildProjectTeamView(input({ workers: [], tasks: tasksOf(task({ id: "t1", stageId: "s1" })) }));
+    const tiles = v.lanes.filter((l) => l.needsPerson).length + v.lanes.reduce((n, l) => n + l.openTasks.length, 0) + v.looseTasks.length;
+    expect(tiles).toBe(2);
+    expect(v.openPlaces).toBe(tiles);
+  });
+
   it("finished and cancelled stages are never open places", () => {
     const v = buildProjectTeamView(
       input({ stages: { applied: true, stages: [stage({ id: "s1", status: "done" }), stage({ id: "s2", status: "cancelled" })], error: null } }),
@@ -169,6 +176,8 @@ describe("open places lead to the existing screens", () => {
     expect(v.placementKnown).toBe(false);
     expect(v.openPlaces).toBeNull();
     expect(v.lanes.some((l) => l.needsPerson)).toBe(false);
+    // A responsible person nobody could read is not "somebody from outside".
+    expect(v.lanes.every((l) => l.outside === 0)).toBe(true);
   });
 });
 
@@ -196,6 +205,26 @@ describe("hours, plans, leave: unknown is never zero", () => {
     expect(v.figures.recorded).toMatchObject({ hours: 30 });
   });
 
+  it("a journal read cut at its ceiling says nothing about a person it holds no row for", () => {
+    // Oldest first, 1000 rows: a late joiner's entries may all lie past it.
+    const cut = { ...hours!, journaled: { ...hours!.journaled, truncated: true } } as TeamViewInput["hours"];
+    const v = buildProjectTeamView(
+      input({ hours: cut, workers: [worker(1), worker(2, { lastActivity: "2026-12-18T09:00:00Z" }), worker(3, { viaTeam: true })] }),
+    );
+    expect(v.people[0].recorded).toEqual({ kind: "known", hours: 18, confirmedHours: 10, entries: 3, atLeast: true });
+    expect(v.people[1].recorded).toEqual({ kind: "unknown" });
+    expect(v.people[1].lastEntryDay).toBe("2026-12-18");
+    expect(v.people[2].recorded).toEqual({ kind: "teamLog" });
+    // The same person in a complete read really has no entry here.
+    expect(buildProjectTeamView(input({ hours })).people[1].recorded).toEqual({
+      kind: "known",
+      hours: 0,
+      confirmedHours: 0,
+      entries: 0,
+      atLeast: false,
+    });
+  });
+
   it("unread facts stay unknown", () => {
     const v = buildProjectTeamView(input({ tasks: null }));
     expect(v.people[0].recorded.kind).toBe("unknown");
@@ -205,14 +234,65 @@ describe("hours, plans, leave: unknown is never zero", () => {
     expect(v.figures.tasks).toBeNull();
   });
 
-  it("a plan is days times its hours, with days without times kept apart", () => {
-    expect(plannedOf([plan({}), plan({ id: "e2", startTime: null, endTime: null, endDate: "2026-12-10" })], TODAY, false)).toEqual({
+  it("a window without a shift pattern states its days and daily window, never an hour total", () => {
+    // 1–31 March, 08:00–17:00: 31 calendar days, weekends included. Not 279 h.
+    const march = plan({ startDate: "2027-03-01", endDate: "2027-03-31", startTime: "08:00", endTime: "17:00" });
+    expect(plannedOf([march], TODAY, false)).toEqual({
       kind: "known",
-      hours: 32,
-      hoursToDate: 16,
-      days: 6,
-      daysWithoutTimes: 2,
+      hours: null,
+      hoursToDate: null,
+      days: 31,
+      windows: [{ from: "08:00", to: "17:00", days: 31 }],
+      daysWithoutTimes: 0,
       atLeast: false,
+    });
+    const v = buildProjectTeamView(input({ plan: { applied: true, entries: [march] } as unknown as TeamViewInput["plan"] }));
+    expect(v.figures.planRows).toEqual([
+      { id: "e1", name: "Darbuotojas Nr. 1", from: "2027-03-01", to: "2027-03-31", days: 31, hours: null, window: { from: "08:00", to: "17:00" } },
+    ]);
+    expect(v.people[0].planned).toMatchObject({ hours: null, days: 31 });
+  });
+
+  it("hours are counted only on the days a shift pattern names", () => {
+    // The same March, Monday to Friday: 23 working days of 9 hours.
+    const weekdays = plan({
+      startDate: "2027-03-01",
+      endDate: "2027-03-31",
+      startTime: "08:00",
+      endTime: "17:00",
+      recurrence: { kind: "weekly", days: [1, 2, 3, 4, 5] },
+    });
+    expect(plannedOf([weekdays], "2027-03-09", false)).toEqual({
+      kind: "known",
+      hours: 207,
+      // 1–5 and 8–9 March.
+      hoursToDate: 63,
+      days: 23,
+      windows: [],
+      daysWithoutTimes: 0,
+      atLeast: false,
+    });
+    const v = buildProjectTeamView(input({ plan: { applied: true, entries: [weekdays] } as unknown as TeamViewInput["plan"] }));
+    expect(v.figures.planRows[0]).toMatchObject({ days: 23, hours: 207, window: null });
+  });
+
+  it("pattern hours, stated windows and days without times stay three separate facts", () => {
+    const shifts = plan({ id: "e1", recurrence: { kind: "cycle", on: 2, off: 2, offset: 0 } }); // 9–12 Dec: 9, 10 worked
+    const window = plan({ id: "e2" }); // 9–12 Dec, 08:00–16:00, no pattern
+    const sameWindow = plan({ id: "e3", startDate: "2026-12-14", endDate: "2026-12-15" });
+    const other = plan({ id: "e4", startDate: "2026-12-14", endDate: "2026-12-14", startTime: "07:00", endTime: "12:00" });
+    const untimed = plan({ id: "e5", startTime: null, endTime: null, endDate: "2026-12-10" });
+    expect(plannedOf([shifts, window, sameWindow, other, untimed], TODAY, true)).toEqual({
+      kind: "known",
+      hours: 16,
+      hoursToDate: 16,
+      days: 11,
+      windows: [
+        { from: "07:00", to: "12:00", days: 1 },
+        { from: "08:00", to: "16:00", days: 6 },
+      ],
+      daysWithoutTimes: 2,
+      atLeast: true,
     });
     expect(plannedOf([], TODAY, false)).toEqual({ kind: "none" });
     expect(plannedOf([], TODAY, true)).toEqual({ kind: "unknown" });
@@ -239,6 +319,27 @@ describe("hours, plans, leave: unknown is never zero", () => {
       }),
     );
     expect(v.people.map((p) => p.absence.kind)).toEqual(["now", "noneVisible", "self"]);
+  });
+
+  it("a leave read cut at its ceiling: a row found is shown, no row is unknown, never 'none'", () => {
+    const v = buildProjectTeamView(
+      input({
+        absences: {
+          status: "ok",
+          mayBeCut: true,
+          unavailability: [
+            { workerId: "w1", item: { startDate: "2026-12-09", endDate: "2026-12-11" } },
+            // Only finished leave was read for this person.
+            { workerId: "w2", item: { startDate: "2026-11-01", endDate: "2026-11-02" } },
+          ],
+        } as unknown as TeamViewInput["absences"],
+      }),
+    );
+    expect(v.people.map((p) => p.absence)).toEqual([
+      { kind: "now", from: "2026-12-09", to: "2026-12-11" },
+      { kind: "unknown" },
+      { kind: "unknown" },
+    ]);
   });
 });
 

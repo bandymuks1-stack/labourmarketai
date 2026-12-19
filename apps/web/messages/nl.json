@@ -21256,6 +21256,7 @@
     "noEntries": "Geen registraties die u kunt zien",
     "entries": "{n, plural, one {# registratie} other {# registraties}}",
     "daysNoTimes": "{n, plural, one {# dag zonder tijden} other {# dagen zonder tijden}}",
+    "daysWindow": "{n, plural, one {# dag} other {# dagen}}, {from}–{to}",
     "notPlanned": "Niets gepland",
     "teamUnnamed": "Ploeg",
     "openTasks": "{n, plural, one {# open taak} other {# open taken}}",

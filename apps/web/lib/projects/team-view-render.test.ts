@@ -32,7 +32,7 @@ const person: TeamViewPerson = {
   responsibleFor: [],
   openTasks: null,
   recorded: { kind: "unknown" },
-  planned: { kind: "known", hours: null, hoursToDate: null, days: 2, daysWithoutTimes: 2, atLeast: true },
+  planned: { kind: "known", hours: null, hoursToDate: null, days: 2, windows: [], daysWithoutTimes: 2, atLeast: true },
   absence: { kind: "noneVisible" },
   checklist: [],
   docsMissing: 1,
@@ -61,7 +61,6 @@ const view: View = {
     taskRows: [],
   },
   tasksHref: "/t",
-  assignPeopleHref: "/a",
   planHref: "/p",
   hoursHref: "/h",
 };
@@ -97,5 +96,46 @@ describe.each([...activeLocales])("the team by stage in %s", (locale) => {
     expect(html).not.toContain("team-person-open");
     expect(html).toContain(m.unread);
     expect(html).toContain(m.absenceNone.replace(/'/g, "&#x27;"));
+  });
+  it("a window without a shift pattern reads as its days and daily window, a cut read never as 'no entries'", () => {
+    const html = wrap(
+      locale,
+      createElement(TeamPersonPanel, {
+        id: "x",
+        person: {
+          ...person,
+          // 1–31 March, 08:00–17:00, no pattern: never 279 hours.
+          planned: { kind: "known", hours: null, hoursToDate: null, days: 31, windows: [{ from: "08:00", to: "17:00", days: 31 }], daysWithoutTimes: 0, atLeast: false },
+          recorded: { kind: "known", hours: 0, confirmedHours: 0, entries: 0, atLeast: true },
+          lastEntryDay: "2026-12-18",
+        },
+        projectId: "p1",
+        tasksHref: "/t",
+        readinessLabels: labels,
+        onClose: () => {},
+      }),
+    );
+    expect(html).toContain("08:00–17:00");
+    expect(html).toMatch(/\b31\b/);
+    expect(html).not.toContain("279");
+    expect(html).not.toContain(m.noEntries.replace(/'/g, "&#x27;"));
+  });
+});
+
+describe("the work-area filter", () => {
+  const two: View = {
+    ...view,
+    people: [person, { ...person, workerId: "w2", profileId: "u2", name: "Darbuotojas Nr. 2" }],
+    lanes: [{ ...view.lanes[0], peopleIds: ["w1", "w2"], needsPerson: false, outside: 0 }],
+    unplacedIds: [],
+  };
+  const render = (focusIds: readonly string[] | null) =>
+    wrap("en", createElement(ProjectTeamView, { view: two, projectId: "p1", readinessLabels: labels, focusIds, needDoor: null }));
+  it("the stage's people count is the people shown", () => {
+    expect(render(null)).toContain("2 people");
+    const filtered = render(["w2"]);
+    expect(filtered).toContain("1 person");
+    expect(filtered).not.toContain("2 people");
+    expect(filtered).not.toContain("Darbuotojas Nr. 1");
   });
 });

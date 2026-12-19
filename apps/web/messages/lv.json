@@ -8423,6 +8423,7 @@
     "noEntries": "Jums redzamu ierakstu nav",
     "entries": "{n, plural, zero {# ierakstu} one {# ieraksts} other {# ieraksti}}",
     "daysNoTimes": "{n, plural, zero {# dienu bez laika} one {# diena bez laika} other {# dienas bez laika}}",
+    "daysWindow": "{n, plural, zero {# dienu} one {# diena} other {# dienas}}, {from}–{to}",
     "notPlanned": "Nekas nav plānots",
     "teamUnnamed": "Brigāde",
     "openTasks": "{n, plural, zero {# atvērtu uzdevumu} one {# atvērts uzdevums} other {# atvērti uzdevumi}}",

@@ -22,9 +22,10 @@ import { getProjectHoursSideBySide } from "@/lib/projects/project-hours";
 import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 import type { ProjectStagesData } from "@/lib/projects/stages-model";
 import { createClient } from "@/lib/supabase/server";
-import { loadProjectTeamFacts, loadProjectTeamPeople } from "./team-view-read";
+import { TEAM_VIEW_PHOTO_LIMIT, loadProjectTeamFacts, loadProjectTeamPeople } from "./team-view-read";
 
 const P = "00000000-0000-4000-8000-000000000001";
+const TODAY = "2026-12-10";
 const READS = [getProjectHoursSideBySide, listWorkPlanEntries, getEmployerWorkerAvailability, getAvatarForVisibleWorker, listOrgEmployeeEngagements, createClient];
 const stages = Promise.resolve({ applied: true, error: null, stages: [{ id: "s1", responsibleEngagementId: "g1" }] } as unknown as ProjectStagesData);
 
@@ -37,9 +38,12 @@ beforeEach(() => {
 describe("the team view's reads", () => {
   it("manager of this project: the existing readers, for this project only", async () => {
     vi.mocked(callerManagesProject).mockResolvedValue(true);
-    expect(await loadProjectTeamFacts(P)).not.toBeNull();
+    expect(await loadProjectTeamFacts(P, Promise.resolve(TODAY))).not.toBeNull();
     expect(getProjectHoursSideBySide).toHaveBeenCalledWith(P);
     expect(listWorkPlanEntries).toHaveBeenCalledWith(expect.objectContaining({ projectId: P }));
+    // Leave that is not over yet, under the session: finished leave cannot
+    // push today's out of the bounded read.
+    expect(getEmployerWorkerAvailability).toHaveBeenCalledWith(undefined, { endingOnOrAfter: TODAY });
     const people = await loadProjectTeamPeople(P, "o1", ["w1", "w2"], stages);
     // Only the person the database lets this viewer read is openable.
     expect([...(people?.openable ?? [])]).toEqual(["w1"]);
@@ -48,9 +52,38 @@ describe("the team view's reads", () => {
 
   it.each(["worker on the project", "person from another organization"])("%s: null, and no row is requested", async () => {
     vi.mocked(callerManagesProject).mockResolvedValue(false);
-    expect(await loadProjectTeamFacts(P)).toBeNull();
+    expect(await loadProjectTeamFacts(P, TODAY)).toBeNull();
     expect(await loadProjectTeamPeople(P, "o1", ["w1"], stages)).toBeNull();
     for (const read of READS) expect(read).not.toHaveBeenCalled();
+  });
+});
+
+describe("bounded reads behind the view", () => {
+  beforeEach(() => vi.mocked(callerManagesProject).mockResolvedValue(true));
+
+  it("a full engagement page that lacks a stage's responsible person is not readable, never 'nobody'", async () => {
+    const page = (ids: readonly string[]) =>
+      vi.mocked(listOrgEmployeeEngagements).mockResolvedValueOnce({
+        kind: "ok",
+        rows: ids.map((id, i) => ({ engagementId: id, profileId: `u${i}`, name: `Darbuotojas Nr. ${i}`, journalReviewEnabled: false })),
+      });
+    const others = Array.from({ length: 50 }, (_, i) => `x${i}`);
+    page(others);
+    expect((await loadProjectTeamPeople(P, "o1", [], stages))?.responsible).toBeNull();
+    // The same full page WITH the responsible person answers the question.
+    page(["g1", ...others.slice(1)]);
+    expect((await loadProjectTeamPeople(P, "o1", [], stages))?.responsible?.get("g1")).toBe("u0");
+    // A page that is not full is complete: the engagement is simply not there.
+    page(others.slice(0, 10));
+    expect((await loadProjectTeamPeople(P, "o1", [], stages))?.responsible?.size).toBe(10);
+  });
+
+  it("photos are asked for one screenful of people, each once", async () => {
+    const ids = Array.from({ length: 70 }, (_, i) => `w${i}`);
+    const people = await loadProjectTeamPeople(P, "o1", [...ids, "w0"], stages);
+    expect(getAvatarForVisibleWorker).toHaveBeenCalledTimes(TEAM_VIEW_PHOTO_LIMIT);
+    expect(people?.photos.size).toBe(TEAM_VIEW_PHOTO_LIMIT);
+    expect(TEAM_VIEW_PHOTO_LIMIT).toBeLessThanOrEqual(24);
   });
 });
 

@@ -100,7 +100,7 @@ function startManagerReads(supabase: Awaited<ReturnType<typeof createClient>>, i
     stages,
     tasks,
     today,
-    teamFacts: quiet(loadProjectTeamFacts(id).catch(() => null)),
+    teamFacts: quiet(loadProjectTeamFacts(id, today.then((d) => d.todayIso)).catch(() => null)),
     trace: quiet(
       Promise.all([stages, tasks]).then(([s, t]) => loadProjectTrace(id, "manager", s, t)),
     ),

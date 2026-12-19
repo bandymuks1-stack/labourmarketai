@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { listOrgEmployeeEngagements } from "@/lib/company/org-employee-engagements";
+import { ORG_EMPLOYEE_ENGAGEMENTS_LIMIT, listOrgEmployeeEngagements } from "@/lib/company/org-employee-engagements";
 import { getEmployerWorkerAvailability, type EmployerAvailabilityResult } from "@/lib/planning/employer-availability";
 import { listWorkPlanEntries, type WorkPlanReadResult } from "@/lib/planning/work-plan";
 import { getAvatarForVisibleWorker } from "@/lib/profile/avatar";
@@ -28,16 +28,26 @@ export interface ProjectTeamFacts {
 
 const orNull = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 
-/** Photos are signed one by one; beyond this the person is their initials. */
-const PHOTO_LIMIT = 60;
+/** The one photo rule answers one person at a time (a database decision and
+ *  a signature each), so the view asks for one screenful of cards; beyond
+ *  this the person is their initials. */
+export const TEAM_VIEW_PHOTO_LIMIT = 24;
 
-export async function loadProjectTeamFacts(projectId: string): Promise<ProjectTeamFacts | null> {
+export async function loadProjectTeamFacts(
+  projectId: string,
+  /** The viewer's day ("YYYY-MM-DD…"), the same one the view is built with. */
+  today: string | Promise<string>,
+): Promise<ProjectTeamFacts | null> {
+  const day = Promise.resolve(today).then((iso) => iso.slice(0, 10));
+  day.catch(() => {}); // read below, or never: no unhandled rejection either way
   if (!(await callerManagesProject(projectId))) return null;
   const [hours, plan, absences] = await Promise.all([
     orNull(getProjectHoursSideBySide(projectId)),
     // The whole plan of this project, whatever its dates.
     orNull(listWorkPlanEntries({ rangeStart: "1900-01-01", rangeEnd: "2999-12-31", projectId })),
-    orNull(getEmployerWorkerAvailability()),
+    // Leave that is not over yet: the view shows "away now" and "away from",
+    // and years of finished leave must not push today's out of a bounded read.
+    orNull(day.then((from) => getEmployerWorkerAvailability(undefined, { endingOnOrAfter: from }))),
   ]);
   return { hours, plan, absences };
 }
@@ -61,7 +71,7 @@ export async function loadProjectTeamPeople(
   const [openable, photos, responsible] = await Promise.all([
     orNull(readOpenable(ids)),
     Promise.all(
-      ids.slice(0, PHOTO_LIMIT).map(async (id) => [id, await getAvatarForVisibleWorker(id)] as const),
+      ids.slice(0, TEAM_VIEW_PHOTO_LIMIT).map(async (id) => [id, await getAvatarForVisibleWorker(id)] as const),
     ).then((rows) => new Map(rows)),
     orNull(readResponsible(organizationId, stages)),
   ]);
@@ -88,5 +98,10 @@ async function readResponsible(
   if (!organizationId) return null;
   const read = await listOrgEmployeeEngagements(organizationId);
   if (read.kind !== "ok") return null;
-  return new Map(read.rows.map((r) => [r.engagementId, r.profileId]));
+  const byEngagement = new Map(read.rows.map((r) => [r.engagementId, r.profileId]));
+  // One bounded page: a responsible person it does not hold may simply lie
+  // past it, so who is responsible is then not known (never "an outsider").
+  const cut = read.rows.length >= ORG_EMPLOYEE_ENGAGEMENTS_LIMIT;
+  if (cut && stages.stages.some((s) => s.responsibleEngagementId && !byEngagement.has(s.responsibleEngagementId))) return null;
+  return byEngagement;
 }
