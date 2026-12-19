@@ -365,6 +365,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). Independent of the
       // 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261214120000_billing_payment_atomicity_v1.sql",
+      // 2026-12-19 FN-3.26: an asset is issued only inside its own organization (issue / transfer test
+      // the target). Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261219125000_asset_issue_same_organization_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||

@@ -1906,6 +1906,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261209233000_agency_open_need_candidates_v1.sql",
       // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). RED draft, needs-human-gate, NOT applied.
       "20261214120000_billing_payment_atomicity_v1.sql",
+      // 2026-12-19 FN-3.26: an asset is issued only inside its own organization. RED draft, needs-human-gate, NOT applied.
+      "20261219125000_asset_issue_same_organization_v1.sql",
     ]);
   });
 
