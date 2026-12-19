@@ -370,6 +370,10 @@ export default async function PersonPage({
     ? callerManagesProject(latestProjectId).catch(() => false)
     : Promise.resolve(false);
   const tCard = await getTranslations("people.card");
+  // Work with no stated duration is said in the words the sections it comes
+  // from already use: the work-in-numbers section below and the team view.
+  const tIntel = await getTranslations("journal.intelligence");
+  const tTeamView = await getTranslations("projectTeamView");
   const hoursFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const catalogueName =
     (tr: { has: (k: string) => boolean; (k: string): string }) =>
@@ -558,6 +562,9 @@ export default async function PersonPage({
                 recorded: (hours) => tCard("recorded", { hours }),
                 confirmed: (hours) => tCard("confirmed", { hours }),
                 noConfirmed: tCard("noConfirmed"),
+                noDuration: (count) => tIntel("org.emptyNoHours", { count }),
+                untimed: (n) => tTeamView("untimed", { n }),
+                dayUnits: (days) => tIntel("plusDayUnits", { days }),
                 byYear: tCard("byYear"),
                 byKind: tCard("byKind"),
                 undated: tCard("undated"),

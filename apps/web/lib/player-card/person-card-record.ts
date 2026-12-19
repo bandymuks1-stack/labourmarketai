@@ -28,6 +28,11 @@ import type { WorkIntelligence } from "@/lib/journal/work-intelligence";
  * stay undated. A record that spans several years and carries no per-day
  * hours stays one row named by its span ("2023–2025"): its hours are not
  * spread over years by a guess.
+ *
+ * WORK WITHOUT A STATED AMOUNT IS NOT ZERO HOURS. A journal entry that states
+ * no duration, or states it in days, adds nothing to the hour figures. The
+ * card carries how many such entries there are (`journal`), so a total of
+ * 0 h is never the only thing said about work that was recorded.
  */
 
 export type PersonCardYear = {
@@ -72,9 +77,21 @@ export type PersonCardSkill = PersonCardSkillInput & {
   readonly hours: number | null;
 };
 
+/** The journal entries behind the hour figures, over ALL time — the work
+ *  reading's own all-time row, whatever period tab it is focused on. */
+export type PersonCardJournal = {
+  readonly entries: number;
+  /** Of `entries`: those that state no duration at all. */
+  readonly entriesWithoutDuration: number;
+  /** Work recorded in `days` units — never converted into hours. */
+  readonly dayUnits: number;
+};
+
 export type PersonCardRecord = {
   /** null = the experience reading could not be made (UNKNOWN). */
   readonly totals: { readonly recordedHours: number; readonly confirmedHours: number } | null;
+  /** null = no work reading beside the record (nothing is said about entries). */
+  readonly journal: PersonCardJournal | null;
   /** Newest first. Empty when there is nothing dated or the reading is unknown. */
   readonly years: readonly PersonCardYear[];
   /** Kinds of work over ALL time; null when the reading covers a narrower period. */
@@ -124,8 +141,14 @@ export function derivePersonCardRecord(input: {
     : null;
   const unnamedHours = allTime ? round2(wi.unlabelledHours) : 0;
 
+  // ── the entries behind the hours: the reading's all-time row ─────────
+  const all = wi?.periods.find((p) => p.key === "all") ?? null;
+  const journal: PersonCardJournal | null = all
+    ? { entries: all.entries, entriesWithoutDuration: all.entriesWithoutDuration, dayUnits: all.dayUnits }
+    : null;
+
   if (!experience || !experience.hours) {
-    return { totals: null, years: [], professions, unnamedHours, latestConfirmed: null, topSkills };
+    return { totals: null, journal, years: [], professions, unnamedHours, latestConfirmed: null, topSkills };
   }
 
   // ── years and confirmation, from the one hours ledger ────────────────
@@ -221,6 +244,7 @@ export function derivePersonCardRecord(input: {
 
   return {
     totals: { recordedHours: experience.hours.total, confirmedHours: experience.ledger.byState.confirmed },
+    journal,
     years,
     professions,
     unnamedHours,

@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { NextIntlClientProvider } from "next-intl";
+import { NextIntlClientProvider, createTranslator } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/i18n/navigation", () => ({
@@ -13,6 +13,7 @@ vi.mock("@/lib/i18n/navigation", () => ({
 vi.mock("@/components/app/message-button", () => ({ MessageButton: () => createElement("button", null, "msg") }));
 
 import { ProjectTeamView } from "@/components/app/projects/team-view/project-team-view";
+import { TeamFigures } from "@/components/app/projects/team-view/team-figures";
 import { TeamPersonPanel } from "@/components/app/projects/team-view/team-person-panel";
 import { activeLocales } from "@/lib/i18n/config";
 import type { ReadinessStatus } from "@/lib/projects/operations-derive";
@@ -111,7 +112,7 @@ describe.each([...activeLocales])("the team by stage in %s", (locale) => {
           ...person,
           // 1–31 March, 08:00–17:00, no pattern: never 279 hours.
           planned: { kind: "known", hours: null, hoursToDate: null, days: 31, windows: [{ from: "08:00", to: "17:00", days: 31 }], daysWithoutTimes: 0, atLeast: false },
-          recorded: { kind: "known", hours: 0, confirmedHours: 0, entries: 0, atLeast: true },
+          recorded: { kind: "known", hours: 0, confirmedHours: 0, dayUnits: 0, entries: 0, entriesWithoutDuration: 0, atLeast: true },
           lastEntryDay: "2026-12-18",
         },
         projectId: "p1",
@@ -124,6 +125,83 @@ describe.each([...activeLocales])("the team by stage in %s", (locale) => {
     expect(html).toMatch(/\b31\b/);
     expect(html).not.toContain("279");
     expect(html).not.toContain(m.noEntries.replace(/'/g, "&#x27;"));
+  });
+
+  // Recorded work that states no duration (owner walk 2026-12-19): the panel
+  // and the team line said "0 h" for five entries nobody had timed.
+  const tr = createTranslator({ locale, messages: messages(locale), namespace: "projectTeamView" as never, onError: (e) => { throw e; } }) as unknown as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string;
+  const zeroHours = tr("hours", { n: "0" });
+  const known = (over: { hours?: number; confirmedHours?: number; dayUnits?: number; entries: number; entriesWithoutDuration: number }) =>
+    ({ kind: "known", hours: 0, confirmedHours: 0, dayUnits: 0, atLeast: false, ...over }) as const;
+  /** The words inside one tagged element, tags dropped. */
+  const words = (html: string, testid: string, tag: string) =>
+    (new RegExp(`data-testid="${testid}"[^>]*>(.*?)</${tag}>`, "s").exec(html)?.[1] ?? "")
+      .replace(/<[^>]+>/g, "|")
+      .replace(/&#x27;/g, "'");
+  const panel = (recorded: TeamViewPerson["recorded"]) =>
+    words(
+      wrap(
+        locale,
+        createElement(TeamPersonPanel, {
+          id: "x",
+          person: { ...person, recorded },
+          projectId: "p1",
+          tasksHref: "/t",
+          readinessLabels: labels,
+          onClose: () => {},
+        }),
+      ),
+      "team-person-recorded",
+      "div",
+    );
+  const tile = (recorded: View["figures"]["recorded"]) =>
+    words(wrap(locale, createElement(TeamFigures, { view: { ...view, figures: { ...view.figures, recorded } } })), "team-figure-recorded", "button");
+
+  it("entries without a duration are said as entries: never '0 h', and no confirmed zero beside them", () => {
+    for (const said of [
+      panel(known({ entries: 5, entriesWithoutDuration: 5 })),
+      tile(known({ entries: 5, entriesWithoutDuration: 5 })),
+    ]) {
+      expect(said).toContain(tr("untimed", { n: 5 }));
+      expect(said).not.toContain(zeroHours);
+      expect(said).not.toContain(tr("confirmed", { value: zeroHours }));
+    }
+    // The count is said once: no bare "5 entries" line under it.
+    expect(panel(known({ entries: 5, entriesWithoutDuration: 5 }))).not.toContain(`${tr("entries", { n: 5 })}|`);
+  });
+
+  it("mixed: hours stay hours, days stay days, the entries without a duration are named beside them", () => {
+    const mixed = known({ hours: 12, confirmedHours: 4, dayUnits: 2, entries: 7, entriesWithoutDuration: 1 });
+    const said = panel(mixed);
+    expect(said).toContain(tr("hours", { n: "12" }));
+    expect(said).toContain(tr("daysNoTimes", { n: 2 }));
+    expect(said).toContain(tr("untimed", { n: 1 }));
+    expect(said).toContain(tr("entries", { n: 7 }));
+    // Recorded and confirmed stay apart.
+    expect(said).toContain(tr("confirmed", { value: tr("hours", { n: "4" }) }));
+    const line = tile(mixed);
+    expect(line).toContain(tr("hours", { n: "12" }));
+    expect(line).toContain(tr("untimed", { n: 1 }));
+    expect(line).toContain(tr("confirmed", { value: tr("hours", { n: "4" }) }));
+    // Work recorded only in days: the days, with no hour figure made of them.
+    const days = panel(known({ dayUnits: 3, entries: 2, entriesWithoutDuration: 0 }));
+    expect(days).toContain(tr("daysNoTimes", { n: 3 }));
+    expect(days).not.toContain(zeroHours);
+    expect(days).toContain(tr("entries", { n: 2 }));
+  });
+
+  it("no entries at all keeps its own wording; timed entries keep their hours", () => {
+    for (const said of [panel(known({ entries: 0, entriesWithoutDuration: 0 })), tile(known({ entries: 0, entriesWithoutDuration: 0 }))]) {
+      expect(said).toContain(m.noEntries);
+      expect(said).not.toContain(zeroHours);
+    }
+    const timed = panel(known({ hours: 18, confirmedHours: 0, entries: 3, entriesWithoutDuration: 0 }));
+    expect(timed).toContain(tr("hours", { n: "18" }));
+    // A measured zero of confirmed hours stays said where hours exist.
+    expect(timed).toContain(tr("confirmed", { value: zeroHours }));
   });
 });
 

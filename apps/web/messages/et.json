@@ -8502,6 +8502,7 @@
     "teamLogPerson": "Brigaadi päevikus",
     "noEntries": "Teile nähtavaid kandeid pole",
     "entries": "{n, plural, one {# kanne} other {# kannet}}",
+    "untimed": "{n, plural, one {# kanne ilma kestuseta} other {# kannet ilma kestuseta}}",
     "daysNoTimes": "{n, plural, one {# päev ilma kellaajata} other {# päeva ilma kellaajata}}",
     "daysWindow": "{n, plural, one {# päev} other {# päeva}}, {from}–{to}",
     "notPlanned": "Midagi pole planeeritud",
