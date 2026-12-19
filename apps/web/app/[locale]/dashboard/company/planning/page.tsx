@@ -12,6 +12,7 @@ import { openDemandIntakeAsCompanyAction } from "@/lib/company/demand-intake-nav
 import { PROFESSION_SKILLS } from "@/lib/taxonomy/profession-skills";
 import { getWorkforce } from "@/lib/workforce/workforce";
 import { getEmployerWorkerAvailability } from "@/lib/planning/employer-availability";
+import { MoveSimulation } from "@/components/app/move-simulation";
 import { WorkPlanSection } from "@/components/app/work-plan-section";
 import { getRosterUtilisation } from "@/lib/planning/roster-utilisation";
 import { getRosterCommitments } from "@/lib/planning/roster-commitments";
@@ -848,6 +849,7 @@ export default async function CompanyWorkforcePlanningPage({
         {utilisationSection}
         {timelineSection}
         {commitmentsSection}
+        <MoveSimulation workspaceId={currentOrg} />
         {availabilitySection}
         <WorkPlanSection locale={locale} outcome={planOutcome} />
         <div
@@ -883,6 +885,7 @@ export default async function CompanyWorkforcePlanningPage({
       {utilisationSection}
       {timelineSection}
       {commitmentsSection}
+      <MoveSimulation workspaceId={currentOrg} />
       {availabilitySection}
       <WorkPlanSection locale={locale} outcome={planOutcome} />
 
