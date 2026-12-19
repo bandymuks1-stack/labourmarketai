@@ -10,8 +10,13 @@ import { describe, expect, it } from "vitest";
  * LabourMarket.ai is not a game. These are real people, professions,
  * companies, projects, working hours, evidence and income, so no user-facing
  * string may describe workers, employers, projects, skills or labour-market
- * participation with a game or sports metaphor: player / player card, playing
- * field, division, league, leaderboard, gamification.
+ * participation with a game metaphor: player / player card, playing field,
+ * gamification.
+ *
+ * LEAGUE and DIVISION are allowed (owner decision 2026-12-19, decision 0035):
+ * leagues, divisions, achievements and team results are part of the product,
+ * built from real activity only. They state the result of a concrete
+ * professional activity, never one universal score of a person.
  *
  * WHAT IS SCANNED: every string VALUE in every locale catalogue
  * (`messages/*.json` and `messages/<locale>/*.json`). Key NAMES are internal
@@ -40,46 +45,26 @@ const BANNED = new RegExp(
     "player[ -]?cards?",
     "playing field",
     "field of play",
-    W("leagues?"),
-    W("divisions?"),
     "gamif",
     "sports (vocabulary|model)",
     // LT
     "žaidėj",
     "žaidim",
-    "divizion",
-    W("lyga"),
-    W("lygos"),
-    W("lygą"),
     // RU
     "игрок",
     "игров",
     "карточк\\p{L}* игрок",
-    W("лиг[аиуе]"),
-    "дивизион",
     // DE
     "spielerkarte",
     "spielfeld",
-    // "liga" alone is also Lithuanian for "sickness", so only the compound forms
-    // (Länderliga, Arbeitsmarkt-Liga, Landsliga) and the known phrases are banned.
-    // ("-liga" is also a Swedish adjective ending: verkliga, ärliga.)
-    "länderliga",
-    "arbeitsmarkt-liga",
-    "landsliga",
-    "arbejdsmarkedsliga",
-    "liga-(daten|data)",
-    "liga (krajów|rynku)",
-    W("ligen"),
     // NL
     "spelerskaart",
     "speelveld",
-    "competitie",
     // PL
     "karta zawodnika",
     "karta gracza",
     "karty gracza",
     "boisko",
-    "dywizj",
     // Nordic / Baltic
     "spillerkort",
     "spillefelt",
@@ -142,12 +127,8 @@ describe("no game or sports vocabulary in any public locale catalogue", () => {
       "Your player card",
       "Žaidėjo kortelė",
       "žaidimo aikštė",
-      "Divizionai / lygos",
-      "Darbo rinkos lyga",
-      "Labour market league",
       "Карточка игрока",
       "Spielerkarte",
-      "Arbeitsmarkt-Liga",
       "spelerskaart",
       "karta zawodnika",
     "karta gracza",
@@ -164,6 +145,12 @@ describe("no game or sports vocabulary in any public locale catalogue", () => {
       "Kortelė",
       "Playlist",
       "Country labour market",
+      // Allowed by decision 0035.
+      "Divizionai / lygos",
+      "Darbo rinkos lyga",
+      "Labour market league",
+      "Arbeitsmarkt-Liga",
+      "Плиточники · лига",
     ]) {
       expect(BANNED.test(fine), fine).toBe(false);
     }
