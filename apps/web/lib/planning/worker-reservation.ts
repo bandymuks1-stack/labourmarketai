@@ -59,18 +59,29 @@ const COMMITMENT_SOURCES: readonly ReservationSource[] = ["project", "booking", 
 export async function checkWorkerReservation(
   input: WorkerReservationInput,
 ): Promise<ReservationVerdict> {
+  const verdicts = await checkWorkersReservation({ ...input, workerIds: [input.workerId] });
+  return verdicts.get(input.workerId)!;
+}
+
+/**
+ * The same question for SEVERAL people on the same days (moving a team is
+ * looked at as one scenario): the two reads are asked once for the whole set,
+ * then the one rule answers per person. Every requested id gets a verdict.
+ */
+export async function checkWorkersReservation(
+  input: Omit<WorkerReservationInput, "workerId"> & { readonly workerIds: readonly string[] },
+): Promise<Map<string, ReservationVerdict>> {
   const [committed, availability] = await Promise.all([
-    getEmployerWorkerCommitments([input.workerId], input.caller),
+    getEmployerWorkerCommitments(input.workerIds, input.caller),
     getEmployerWorkerAvailability(input.caller),
   ]);
 
-  const held: HeldTime[] = [];
+  const heldOf = new Map<string, HeldTime[]>(input.workerIds.map((id) => [id, []]));
   const unreadableSources: ReservationSource[] = [];
 
   if (committed.status === "ok") {
     for (const c of committed.commitments) {
-      if (c.workerId !== input.workerId) continue;
-      held.push({
+      heldOf.get(c.workerId)?.push({
         source: c.kind,
         sourceId: c.sourceId,
         label: c.label,
@@ -82,8 +93,7 @@ export async function checkWorkerReservation(
     // with no dates, which the model reports as a named gap. It is not a
     // collision (nothing proves it covers these days) and it is not nothing.
     for (const u of committed.undatedProjects) {
-      if (u.workerId !== input.workerId) continue;
-      held.push({
+      heldOf.get(u.workerId)?.push({
         source: "project",
         sourceId: u.projectId,
         label: u.label,
@@ -97,8 +107,7 @@ export async function checkWorkerReservation(
 
   if (availability.status === "ok") {
     for (const u of availability.unavailability) {
-      if (u.workerId !== input.workerId) continue;
-      held.push({
+      heldOf.get(u.workerId)?.push({
         source: "absence",
         sourceId: u.item.id,
         // Stays null all the way through. The employer read never asked for
@@ -112,12 +121,17 @@ export async function checkWorkerReservation(
     unreadableSources.push("absence");
   }
 
-  return reserveCapacity({
-    window: input.window,
-    held,
-    unreadableSources,
-    exclude: input.exclude,
-  });
+  return new Map(
+    [...heldOf].map(([workerId, held]) => [
+      workerId,
+      reserveCapacity({
+        window: input.window,
+        held,
+        unreadableSources,
+        exclude: input.exclude,
+      }),
+    ]),
+  );
 }
 
 /**
