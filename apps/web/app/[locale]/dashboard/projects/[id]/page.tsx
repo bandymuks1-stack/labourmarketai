@@ -297,6 +297,7 @@ export default async function ProjectStadiumPage({
     photos: teamPeople?.photos ?? new Map<string, string | null>(),
     openable: teamPeople?.openable ?? null,
     bind: (href) => keepWorkspaceParam(href, currentOrg),
+    completed: ops.project.status === "completed",
   });
   const readinessLabels = Object.fromEntries(
     READINESS_STATUSES.map((s) => [s, tOps(`readinessStatuses.${s}`)]),

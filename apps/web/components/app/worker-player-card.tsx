@@ -35,6 +35,7 @@ import type { ProvenanceClass } from "@/lib/evidence/provenance";
 import { cn } from "@/lib/utils";
 import { INSTRUCTION_ATTENTION_HREF } from "@/lib/instructions/instruction-destinations";
 import { Link } from "@/lib/i18n/navigation";
+import { DIRECTION_TAB_HREF, MARKET_MAP_HREF } from "@/lib/navigation/cross-surface-doors";
 import { IdentityStage, type IdentityFact } from "@/components/app/player-card/identity-stage";
 import { PlayerCardModes } from "@/components/app/player-card/player-card-modes";
 import type { PlayerCardMode } from "@/lib/player-card/card-modes";
@@ -81,6 +82,9 @@ export interface PlayerCardLabels {
     doorCalendar: string;
     doorJournal: string;
     doorCv: string;
+    /** The profile's direction block and the map, by their own names. */
+    doorDirection: string;
+    doorMap: string;
   };
   title: string;
   subtitle: string;
@@ -267,6 +271,7 @@ export function WorkerPlayerCard({
   avatarUrl = null,
   sample = false,
   initialMode = "identity",
+  directionDoor = false,
 }: {
   card: WorkerPlayerCardData;
   labels: PlayerCardLabels;
@@ -286,6 +291,9 @@ export function WorkerPlayerCard({
   sample?: boolean;
   /** The mode the card opens in (a page's `?card=`, the chat's request). */
   initialMode?: PlayerCardMode;
+  /** The person has a direction block on their profile (a worker row): the
+   *  NEXT lens then leads to it. The mount says so from its own read. */
+  directionDoor?: boolean;
 }) {
   const confirmed = card.workCardConfirmed;
   // Honest readiness signals (real met/total), drives the status ring + line.
@@ -752,6 +760,10 @@ export function WorkerPlayerCard({
       {labels.modes.nextOpportunities} →
     </Link>
   );
+  // WHERE NEXT, on the same facts (FN-11.3): the person's direction (goal,
+  // neighbouring professions) and the map of where the work is.
+  const secDirectionDoor = directionDoor ? door(DIRECTION_TAB_HREF, "player-card-next-direction", labels.modes.doorDirection) : null;
+  const secMapDoor = door(MARKET_MAP_HREF, "player-card-next-map", labels.modes.doorMap);
 
   return (
     <section
@@ -895,7 +907,13 @@ export function WorkerPlayerCard({
               {secMobility}
               {secA}
               {secI}
-              {secNextDoor}
+              {secNextDoor || secDirectionDoor || secMapDoor ? (
+                <div className="flex flex-wrap gap-2" data-testid="player-card-next-doors">
+                  {secNextDoor}
+                  {secDirectionDoor}
+                  {secMapDoor}
+                </div>
+              ) : null}
             </>
           ),
         }}

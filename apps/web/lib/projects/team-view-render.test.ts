@@ -63,6 +63,7 @@ const view: View = {
   tasksHref: "/t",
   planHref: "/p",
   hoursHref: "/h",
+  moveHref: null,
 };
 const wrap = (locale: string, child: React.ReactElement) =>
   renderToStaticMarkup(
@@ -119,6 +120,27 @@ describe.each([...activeLocales])("the team by stage in %s", (locale) => {
     expect(html).toMatch(/\b31\b/);
     expect(html).not.toContain("279");
     expect(html).not.toContain(m.noEntries.replace(/'/g, "&#x27;"));
+  });
+});
+
+describe("the door to the move simulation (FN-11.3)", () => {
+  const render = (moveHref: string | null) =>
+    wrap("lt", createElement(ProjectTeamView, { view: { ...view, moveHref }, projectId: "p1", readinessLabels: labels, focusIds: null, needDoor: null }));
+  it("is one link, named as the simulation names itself, only when the view carries its address", () => {
+    const html = render("/dashboard/company/planning?move=p1#move-simulation");
+    expect(html).toMatch(/<a[^>]*href="\/dashboard\/company\/planning\?move=p1#move-simulation"[^>]*data-testid="team-move-simulation"/);
+    expect(html).toContain(messages("lt").workforcePlanning.moveSim.title);
+    expect(html.match(/team-move-simulation/g)?.length).toBe(1);
+    expect(render(null)).not.toContain("team-move-simulation");
+  });
+  it("is a 44 px target named in every locale the team view speaks", () => {
+    const src = readFileSync("components/app/projects/team-view/project-team-view.tsx", "utf8");
+    const door = src.slice(src.indexOf("{view.moveHref ? ("), src.indexOf('data-testid="team-move-simulation"'));
+    expect(door).toContain("min-h-11");
+    for (const f of ["lt", "en", "pl", "de", "nl", "ru", "sv", "da", "uk", "et", "lv", "no"]) {
+      const m = messages(f);
+      if (m.projectTeamView) expect(typeof m.workforcePlanning?.moveSim?.title, f).toBe("string");
+    }
   });
 });
 

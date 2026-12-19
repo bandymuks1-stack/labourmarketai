@@ -215,6 +215,20 @@ describe("person card record — the facts behind the card", () => {
     expect(r.latestConfirmed).toMatchObject({ label: "Statybos objektas Nr. 1", to: "2025-02-28", confirmedHours: 800 });
   });
 
+  it("the latest confirmed work names its project by id, and none where the record names no project", () => {
+    const withProject = readings({
+      periodRecords: [period("p", "2023-03-01", "2025-02-28", 800, context(true, "Statybos objektas Nr. 1"))],
+    });
+    expect(derivePersonCardRecord({ experience: withProject.experience, wi: withProject.wi, skills: [] }).latestConfirmed).toMatchObject({
+      projectId: "project-1",
+      label: "Statybos objektas Nr. 1",
+    });
+    const without = readings({ periodRecords: [period("p", "2024-01-01", "2024-01-31", 248, context(true))] });
+    const latest = derivePersonCardRecord({ experience: without.experience, wi: without.wi, skills: [] }).latestConfirmed;
+    expect(latest).not.toBeNull();
+    expect(latest?.projectId).toBeNull();
+  });
+
   it("a journal line whose days cannot be told here is undated, never guessed into a year", () => {
     const { experience } = readings({ entries: [stated("e-2024", "2024-03-04", 8)] });
     // No work model beside the experience: the line's own days are not known.

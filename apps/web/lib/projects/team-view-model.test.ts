@@ -343,6 +343,19 @@ describe("hours, plans, leave: unknown is never zero", () => {
   });
 });
 
+describe("the move simulation is offered only where it has people to move (FN-11.3)", () => {
+  it("names this project as the source and keeps the page's workspace", () => {
+    expect(buildProjectTeamView(input()).moveHref).toBe("/dashboard/company/planning?move=p1#move-simulation");
+    const bound = buildProjectTeamView(input({ bind: (href) => `${href}|org` }));
+    expect(bound.moveHref).toBe("/dashboard/company/planning?move=p1#move-simulation|org");
+  });
+  it("no door without people, without a person the simulation can name, or on a completed project", () => {
+    expect(buildProjectTeamView(input({ workers: [] })).moveHref).toBeNull();
+    expect(buildProjectTeamView(input({ workers: [worker(1, { workerProfileId: "" })] })).moveHref).toBeNull();
+    expect(buildProjectTeamView(input({ completed: true })).moveHref).toBeNull();
+  });
+});
+
 describe("the person page is linked only where this viewer may open it", () => {
   it("follows the readable worker rows; unread falls back to a real worker row", () => {
     expect(buildProjectTeamView(input({ openable: new Set(["w1"]) })).people.map((p) => p.href)).toEqual([

@@ -3,7 +3,8 @@
  *
  * The person's forward view on one screen: the goal they set (their primary
  * work direction; other declared professions beside it) and what moves them
- * towards it. Nothing is done from here and nothing is written.
+ * towards it. Every line is a door to the place where its step is done;
+ * nothing is written here.
  *
  * Composes two readings that already exist, never a third engine:
  *   · the Learning Compass (`buildLearningCompass`): its next steps and its
@@ -19,6 +20,13 @@
  * recorded work points at (POTENTIAL, decision 0023) that the compass does
  * not already recommend, and one neighbouring direction with measured open
  * demand. No score, no percentage; counts only, unknown stays unknown.
+ *
+ * THE DOORS (FN-11.3). Backing a skill with work opens the conversation's own
+ * work-log flow (`LOG_WORK_HREF`: the assistant prepares the entry, the person
+ * confirms it — the one journal write path), not a page one step away from
+ * it. A neighbouring direction opens its public advertisements. The goal
+ * opens the world map on its vacancies where demand was measured
+ * (`demandMapHref`).
  */
 
 import {
@@ -27,7 +35,8 @@ import {
   type CompassRecommendation,
   type LearningCompass,
 } from "@/lib/learning/learning-compass-model";
-import type { CareerProfession, CareerUniverse } from "@/lib/career/career-universe-model";
+import { demandMapHref, type CareerProfession, type CareerUniverse } from "@/lib/career/career-universe-model";
+import { LOG_WORK_HREF } from "@/lib/home/opportunity-focus";
 
 export type FutureGoal =
   | {
@@ -35,6 +44,8 @@ export type FutureGoal =
       readonly profession: CareerProfession;
       /** Other declared professions (catalogue slugs), in the person's order. */
       readonly alsoDeclared: readonly string[];
+      /** The map on the goal's public vacancies; null without measured demand. */
+      readonly mapHref: string | null;
     }
   | { readonly kind: "none" };
 
@@ -112,6 +123,7 @@ export function buildFutureCommand(input: {
         alsoDeclared: (universe?.own ?? [])
           .map((p) => p.professionSlug)
           .filter((s) => s !== primaryView.professionSlug),
+        mapHref: demandMapHref(primaryView),
       }
     : { kind: "none" };
 
@@ -134,7 +146,7 @@ export function buildFutureCommand(input: {
     for (const m of goal.profession.missing) {
       if (actions.length >= MAX_POTENTIAL_ACTIONS) break;
       if (m.potentialFrom.length === 0 || recommended.has(m.slug)) continue;
-      actions.push({ kind: "evidence", skillSlug: m.slug, href: "/dashboard/journal" });
+      actions.push({ kind: "evidence", skillSlug: m.slug, href: LOG_WORK_HREF });
     }
   }
 

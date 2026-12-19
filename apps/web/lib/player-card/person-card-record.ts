@@ -49,6 +49,9 @@ export type PersonCardProfession = {
 };
 
 export type PersonCardLatestConfirmed = {
+  /** The project the confirmed work was recorded on; null when it names none.
+   *  An id only: whether the viewer may open that project is the page's to ask. */
+  readonly projectId: string | null;
   readonly label: string | null;
   readonly organizationName: string | null;
   readonly from: string | null;
@@ -191,6 +194,7 @@ export function derivePersonCardRecord(input: {
       if (latest === null || at > latestKey) {
         latestKey = at;
         latest = {
+          projectId: l.projectId ?? null,
           label: l.projectName ?? l.label ?? null,
           organizationName: l.organizationName,
           from: l.from,

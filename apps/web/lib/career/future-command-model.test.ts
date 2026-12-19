@@ -9,6 +9,7 @@ import {
   type WorkIntelligenceEntry,
   type WorkIntelligenceSkillRow,
 } from "@/lib/journal/work-intelligence";
+import { LOG_WORK_HREF } from "@/lib/home/opportunity-focus";
 import { buildLearningCompass, type CompassInput } from "@/lib/learning/learning-compass-model";
 import { publicDemandRead, type PublicDemandRead } from "@/lib/market/public-demand";
 
@@ -202,11 +203,14 @@ describe("B1 — the compass's steps and recommendations are its own, not re-der
 });
 
 describe("buildFutureCommand — its own doors", () => {
-  it("a skill of the goal the recorded work points at becomes a journal door (potential, decision 0023)", () => {
+  it("a skill of the goal the recorded work points at opens the conversation's work-log flow (potential, decision 0023)", () => {
     // tiling is worked → grouting is potential for the tiler goal
     const fc = buildFutureCommand({ compass: null, universe, onStudentPath: false });
+    // FN-11.3: the step is done in the chat's prepared work-log flow (the one
+    // journal write path), not on a page one step away from it.
+    expect(LOG_WORK_HREF).toBe("/dashboard?intent=log-work");
     expect(fc.actions.filter((a) => a.kind === "evidence")).toEqual([
-      { kind: "evidence", skillSlug: "grouting", href: "/dashboard/journal" },
+      { kind: "evidence", skillSlug: "grouting", href: LOG_WORK_HREF },
     ]);
     expect(fc.actions.filter((a) => a.kind === "evidence").length).toBeLessThanOrEqual(MAX_POTENTIAL_ACTIONS);
   });
@@ -234,9 +238,37 @@ describe("buildFutureCommand — its own doors", () => {
     if (fc.goal.kind === "profession") expect(fc.goal.profession.openDemand).toBeNull();
   });
 
+  it("the goal opens the map on its vacancies only where demand was measured above zero (FN-11.3)", () => {
+    const withDemand = buildFutureCommand({
+      compass: null,
+      universe: universeOf(["tiler"], publicDemandRead([{ profession_slug: "tiler", active_vacancies: 4 }], 100)),
+      onStudentPath: false,
+    });
+    expect(withDemand.goal.kind === "profession" && withDemand.goal.mapHref).toBe(
+      "/dashboard/market-map?layer=jobs&profession=tiler",
+    );
+    // a measured zero: nobody advertises, nothing to show on the map
+    const zero = buildFutureCommand({ compass: null, universe, onStudentPath: false });
+    expect(zero.goal.kind === "profession" && zero.goal.profession.openDemand).toBe(0);
+    expect(zero.goal.kind === "profession" && zero.goal.mapHref).toBeNull();
+    // not measured: UNKNOWN is not a place either
+    const unknown = buildFutureCommand({ compass: null, universe: universeOf(["tiler"], null), onStudentPath: false });
+    expect(unknown.goal.kind === "profession" && unknown.goal.mapHref).toBeNull();
+    // a goal known only from the compass (no universe reading) has no measured demand
+    const compassOnly = buildFutureCommand({ compass: compassOf(), universe: null, onStudentPath: false });
+    expect(compassOnly.goal.kind === "profession" && compassOnly.goal.mapHref).toBeNull();
+  });
+
+  it("the section draws the goal's map door only from the model's href", () => {
+    const section = readFileSync(join(__dirname, "..", "..", "components/app/career/future-command-section.tsx"), "utf8");
+    expect(section).toMatch(/goal\.mapHref \? \(\s*<Link\s+href=\{goal\.mapHref as/);
+    expect(section).toContain('data-testid="future-goal-map"');
+    expect(section).not.toContain("/dashboard/market-map");
+  });
+
   it("every door opens an existing place and nothing carries a score", () => {
     const fc = buildFutureCommand({ compass: compassOf(), universe, onStudentPath: false });
-    for (const a of fc.actions) expect(a.href).toMatch(/^\/(dashboard\/journal|jobs\?profession=)/);
+    for (const a of fc.actions) expect(a.href).toMatch(/^\/(dashboard\?intent=log-work$|jobs\?profession=)/);
     expect(JSON.stringify(fc)).not.toMatch(/score|percent|rank|rating/i);
   });
 });

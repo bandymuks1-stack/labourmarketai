@@ -26,6 +26,7 @@ import {
 } from "@/lib/conversation/project-move-contract";
 import { Link } from "@/lib/i18n/navigation";
 import { countryDisplayName } from "@/lib/location/country-model";
+import { moveSourceIn, projectTeamHref } from "@/lib/navigation/cross-surface-doors";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { createUtcFormatter } from "@/lib/time/display";
 
@@ -37,6 +38,11 @@ import { createUtcFormatter } from "@/lib/time/display";
  * person at a time, OUTSIDE that frame, and only where that move does exactly
  * what the scenario shows: an individual assignment and no recorded date
  * clash. Everything else is settled on the project's own page.
+ *
+ * FROM A PROJECT'S TEAM AND BACK (FN-11.3). A project's team view opens this
+ * with that project asked as the source (`initialFromId`, the page's `?move=`).
+ * It is taken only when the list read here for this viewer holds it
+ * (`moveSourceIn`); each side of the answer leads to its project's team.
  */
 
 type Notice = "unavailable" | "changed" | "noCompany" | "stale";
@@ -58,12 +64,24 @@ const canMove = (person: GroupMovePerson): boolean =>
 const projectHref = (projectId: string, workspaceId: string | null) =>
   keepWorkspaceParam(`/dashboard/projects/${projectId}` as "/dashboard", workspaceId);
 
-export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) {
+/** The project's page at its team: where the people of a side are seen. */
+const teamHref = (projectId: string, workspaceId: string | null) =>
+  keepWorkspaceParam(projectTeamHref(projectId) as "/dashboard", workspaceId);
+
+export function MoveSimulation({
+  workspaceId,
+  initialFromId = null,
+}: {
+  workspaceId: string | null;
+  /** The source project the address asks for; null = none. */
+  initialFromId?: string | null;
+}) {
   const t = useTranslations("workforcePlanning.moveSim");
   const tChat = useTranslations("conversation.chat");
   const uid = useId();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  // Opened from a project's team, the simulation stands open on that project.
+  const [open, setOpen] = useState(initialFromId !== null);
   const [busy, setBusy] = useState(false);
   const [projects, setProjects] = useState<readonly GroupMoveProject[] | null>(null);
   const [people, setPeople] = useState<People | null>(null);
@@ -110,12 +128,28 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
     if (next && projects === null) loadProjects();
   }
 
-  function loadProjects() {
+  /** `asked`: the source to choose once the list is read, when it holds it. */
+  function loadProjects(asked: string | null = null) {
     void ask(
       () => loadGroupMoveProjects({ expectedWorkspaceId }),
-      (r) => (r.kind === "ok" ? setProjects(r.projects) : setNotice(noticeOf(r.kind))),
+      (r) => {
+        if (r.kind !== "ok") return setNotice(noticeOf(r.kind));
+        setProjects(r.projects);
+        const source = moveSourceIn(r.projects, asked);
+        if (source) pickFrom(source);
+      },
     );
   }
+
+  // The asked source is read once, when the page opens; after that the
+  // controls own the choice.
+  const askedSource = useRef(initialFromId);
+  useEffect(() => {
+    if (!askedSource.current) return;
+    loadProjects(askedSource.current);
+    askedSource.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function pickFrom(id: string) {
     setFromId(id);
@@ -320,7 +354,7 @@ export function MoveSimulation({ workspaceId }: { workspaceId: string | null }) 
             ) : null}
           </div>
           {notice && projects === null ? (
-            <Button type="button" variant="secondary" size="sm" className="min-h-11 w-fit" onClick={loadProjects}>
+            <Button type="button" variant="secondary" size="sm" className="min-h-11 w-fit" onClick={() => loadProjects()}>
               {t("retry")}
             </Button>
           ) : null}
@@ -423,7 +457,7 @@ function Scenario({ whatIf, workspaceId }: { whatIf: GroupMoveWhatIf; workspaceI
         <Side
           testid="move-simulation-from"
           title={from.title}
-          href={projectHref(from.projectId, workspaceId)}
+          href={teamHref(from.projectId, workspaceId)}
           before={from.headcountBefore}
           after={from.headcountAfter}
         >
@@ -437,7 +471,7 @@ function Scenario({ whatIf, workspaceId }: { whatIf: GroupMoveWhatIf; workspaceI
         <Side
           testid="move-simulation-to"
           title={to.title}
-          href={projectHref(to.projectId, workspaceId)}
+          href={teamHref(to.projectId, workspaceId)}
           before={to.headcountBefore}
           after={to.headcountAfter}
         >

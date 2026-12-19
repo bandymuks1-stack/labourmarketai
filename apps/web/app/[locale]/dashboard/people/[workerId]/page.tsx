@@ -52,6 +52,7 @@ import { anonymizedWorkerToken } from "@/lib/visibility/worker-profile-visibilit
 import { viewerHasWorkerRelation } from "@/lib/visibility/worker-identity-visibility";
 import { readDiscoverableWorkers } from "@/lib/visibility/discoverable-workers";
 import { readRecordedWorkFor } from "@/lib/player-card/work-history";
+import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 import { readWorkPhotosFor } from "@/lib/journal/personal-gallery";
 import { listActiveOfferingsByProvider } from "@/lib/services/service-offerings";
 import { RecognisedByList } from "@/components/app/recognised-by-block";
@@ -359,6 +360,15 @@ export default async function PersonPage({
       ? []
       : shown.map((s) => ({ id: s.id, label: s.label as string, state: s.state })),
   });
+  // FROM THE RECORD TO THE WORK (FN-11.3): the latest confirmed work opens its
+  // project only where the database says this viewer manages that project
+  // (`can_manage_project`, the project page's own gate). The answer reads
+  // nothing about the person; no answer, or a no, leaves the line plain.
+  const latestProjectId = cardRecord.latestConfirmed?.projectId ?? null;
+  const latestProjectHref =
+    latestProjectId && (await callerManagesProject(latestProjectId).catch(() => false))
+      ? `/dashboard/projects/${latestProjectId}`
+      : null;
   const tCard = await getTranslations("people.card");
   const hoursFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const catalogueName =
@@ -539,6 +549,7 @@ export default async function PersonPage({
                 record: orgWorkIntelligence ? "#work-intelligence" : null,
                 skills: shown.length > 0 && !skillsError ? "#person-skills" : null,
                 work: recordReadable ? "#person-work" : null,
+                latestProject: latestProjectHref,
               }}
               labels={{
                 title: tCard("title"),

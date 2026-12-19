@@ -6,6 +6,7 @@ import { TrustInsightCard } from "@/components/intelligence/trust-insight-card";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { moveSourceParam } from "@/lib/navigation/cross-surface-doors";
 import { getCompanyDemandIntelligence } from "@/lib/intelligence/intelligence-read";
 import { buildCompanyDemandTrustCard } from "@/lib/intelligence/trust-card-model";
 import { openDemandIntakeAsCompanyAction } from "@/lib/company/demand-intake-navigation";
@@ -111,11 +112,15 @@ export default async function CompanyWorkforcePlanningPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  /** `plan` — the work-plan actions' bounded return vocabulary (CAL-8). */
-  searchParams: Promise<{ from?: string; by?: string; plan?: string }>;
+  /** `plan` — the work-plan actions' bounded return vocabulary (CAL-8).
+   *  `move` — the project the move simulation starts from (a door from that
+   *  project's team view, FN-11.3); the simulation takes it only from the
+   *  list it reads for this viewer. */
+  searchParams: Promise<{ from?: string; by?: string; plan?: string; move?: string | string[] }>;
 }) {
   const { locale } = await params;
-  const { from: rawFrom, by: rawBy, plan: planOutcome } = await searchParams;
+  const { from: rawFrom, by: rawBy, plan: planOutcome, move: rawMove } = await searchParams;
+  const moveSource = moveSourceParam(rawMove);
   setRequestLocale(locale);
   // A `?org=` link naming another workspace: the switch (or "unavailable")
   // INSTEAD of the page, decided in this request before any read
@@ -848,7 +853,7 @@ export default async function CompanyWorkforcePlanningPage({
             one about to schedule someone. */}
         {utilisationSection}
         {timelineSection}
-        <MoveSimulation workspaceId={currentOrg} />
+        <MoveSimulation workspaceId={currentOrg} initialFromId={moveSource} />
         {commitmentsSection}
         {availabilitySection}
         <WorkPlanSection locale={locale} outcome={planOutcome} />
@@ -884,7 +889,7 @@ export default async function CompanyWorkforcePlanningPage({
 
       {utilisationSection}
       {timelineSection}
-      <MoveSimulation workspaceId={currentOrg} />
+      <MoveSimulation workspaceId={currentOrg} initialFromId={moveSource} />
       {commitmentsSection}
       {availabilitySection}
       <WorkPlanSection locale={locale} outcome={planOutcome} />

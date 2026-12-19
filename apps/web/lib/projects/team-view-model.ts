@@ -22,6 +22,7 @@
  * multiplied by a day length (the rule of `lib/planning/workload-model.ts`).
  */
 import { playerInitials } from "@/lib/identity/player-identity";
+import { moveSimulationHref } from "@/lib/navigation/cross-surface-doors";
 import type { EmployerAvailabilityResult } from "@/lib/planning/employer-availability";
 import { countShiftDays } from "@/lib/planning/shift-pattern";
 import type { WorkPlanReadResult } from "@/lib/planning/work-plan";
@@ -183,6 +184,10 @@ export interface ProjectTeamView {
   readonly tasksHref: string;
   readonly planHref: string;
   readonly hoursHref: string;
+  /** The move simulation with this project as its source (FN-11.3). Null when
+   *  there is nobody to move, or the project is completed: the simulation
+   *  lists unfinished projects only. */
+  readonly moveHref: string | null;
 }
 
 export interface TeamViewInput {
@@ -205,6 +210,8 @@ export interface TeamViewInput {
   readonly openable: ReadonlySet<string> | null;
   /** Keeps the page's workspace on its links. */
   readonly bind: (href: string) => string;
+  /** The project's status is `completed` (its roster is closed). */
+  readonly completed?: boolean;
 }
 
 const LIVE_STAGE: ReadonlySet<StageStatus> = new Set<StageStatus>(["planned", "in_progress", "blocked"]);
@@ -513,5 +520,10 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
     tasksHref: bind(`/dashboard/tasks?project=${projectId}`),
     planHref: bind("/dashboard/company/planning#work-plan"),
     hoursHref: bind("/dashboard/hours"),
+    // The simulation moves people it can name (a profile id), as its own read does.
+    moveHref:
+      !input.completed && input.workers.some((w) => w.workerProfileId !== "")
+        ? bind(moveSimulationHref(projectId))
+        : null,
   };
 }
