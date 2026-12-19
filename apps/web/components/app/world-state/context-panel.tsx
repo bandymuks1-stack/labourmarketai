@@ -204,20 +204,30 @@ export function ContextPanel({
   // slower first response.
   const requestRef = useRef(0);
   const selectionKey = panel.mode === "entity" ? entityKey(panel.ref) : "work_context";
+  /** A confirmed write moved World State's `revision`: the same selection is
+   *  read again, with what is on screen kept until the new read answers. */
+  const revision = state.revision;
+  const shownKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     const token = ++requestRef.current;
     let cancelled = false;
-    setLoading(true);
-    setUnavailable(null);
+    const reread = shownKeyRef.current === selectionKey;
+    shownKeyRef.current = selectionKey;
+    if (!reread) {
+      setLoading(true);
+      setUnavailable(null);
+    }
 
     const request =
       panel.mode === "entity"
         ? loadEntityContext(panel.ref).then((res) => {
             if (cancelled || token !== requestRef.current) return;
             setWork(null);
-            if (res.kind === "context") setEntity(res.view);
-            else {
+            if (res.kind === "context") {
+              setEntity(res.view);
+              setUnavailable(null);
+            } else {
               setEntity(null);
               setUnavailable(res.reason);
             }
@@ -233,8 +243,10 @@ export function ContextPanel({
           : loadWorkContext().then((res) => {
             if (cancelled || token !== requestRef.current) return;
             setEntity(null);
-            if (res.kind === "context") setWork(res.view);
-            else {
+            if (res.kind === "context") {
+              setWork(res.view);
+              setUnavailable(null);
+            } else {
               setWork(null);
               setUnavailable(res.reason);
             }
@@ -255,9 +267,10 @@ export function ContextPanel({
     return () => {
       cancelled = true;
     };
-    // `selectionKey` is the identity of what must be shown; `t` is stable.
+    // `selectionKey` is the identity of what must be shown, `revision` says
+    // the world changed under it; `t` is stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectionKey]);
+  }, [selectionKey, revision]);
 
   // Selecting something is what makes the panel worth looking at on a phone,
   // so a new selection opens it. Closing it again is the person's choice.

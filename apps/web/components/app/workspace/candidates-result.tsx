@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import {
   dispatchWorkerAction,
   prepareConfirmationAction,
@@ -856,6 +857,7 @@ function ActionButton({
   // switch made elsewhere meanwhile is refused (`stale_context`) instead of
   // acting in an organization other than the one on screen.
   const expectedWorkspaceId = useAuthOptional()?.activeWorkspaceId ?? undefined;
+  const recordWorldChange = useRecordWorldChange();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   // The plan does not include this action (`plan_limit`): the refusal links
@@ -901,6 +903,7 @@ function ActionButton({
         // `contact_requested` server-side.
         setDone(true);
         onDone();
+        recordWorldChange();
         return;
       }
       // Reopening a closed need over the free plan's active-position limit is
