@@ -33,6 +33,7 @@ import { getOrgWorkObjects } from "@/lib/objects/objects";
 import {
   countManagedProjects,
   MANAGED_PROJECTS_BUCKET_LIMIT,
+  managedProjectPageWindow,
   listManagedProjects,
 } from "@/lib/projects/projects";
 import { getOrgMembersData } from "@/lib/operations/org-members";
@@ -102,9 +103,11 @@ export default async function ProjectsPage({
   const readScope = await linkedReadScopeOf(searchParams);
   const sp = await searchParams;
   const showArchived = sp.archived === "1";
-  // Finished projects are paged (an organization's history can be 180+):
-  // `?archived=1&page=2` is projects 101–200. Garbage → the first page.
-  const finishedPage = showArchived ? Math.max(0, (Number.parseInt(sp.page ?? "1", 10) || 1) - 1) : 0;
+  const requestedPage = Number(sp.page ?? "1");
+  const pageIndex = Number.isSafeInteger(requestedPage) && requestedPage > 0 && Number.isSafeInteger(requestedPage * MANAGED_PROJECTS_BUCKET_LIMIT)
+    ? requestedPage - 1 : 0;
+  const activePage = showArchived ? 0 : pageIndex;
+  const finishedPage = showArchived ? pageIndex : 0;
   const t = await getTranslations("projects");
   const tRooms = await getTranslations("companyActionRooms");
   const tDisclosure = await getTranslations("common.disclosure");
@@ -316,7 +319,7 @@ export default async function ProjectsPage({
     assignableTeams,
   ] = await Promise.all([
     Promise.all([
-      listProjectMap({ finishedPage, organizationId: readScope }),
+      listProjectMap({ activePage, finishedPage, organizationId: readScope }),
       assignScope === "own-company-roster" && ownCompanyId
         ? listCompanyRosterWorkers(ownCompanyId)
         : listManagedWorkers(),
@@ -374,17 +377,14 @@ export default async function ProjectsPage({
     photoCount: photoCounts.get(p.id) ?? 0,
   }));
 
-  // The toggle counts are REAL totals (head count, no row cap). The list is
-  // read in two capped buckets, so when a bucket holds more than was loaded
-  // the page says so; if the count itself is unreadable we fall back to the
-  // loaded length and claim nothing more.
-  const activeTotal = Math.max(projectTotals?.active ?? 0, activeProjects.length);
-  const archivedTotal = Math.max(projectTotals?.archived ?? 0, archivedProjects.length);
-  const shownTotal = showArchived ? archivedTotal : activeTotal;
-  const pageStart = showArchived ? finishedPage * MANAGED_PROJECTS_BUCKET_LIMIT : 0;
-  const partialView = pageStart > 0 || projects.length < shownTotal;
-  const hasPrevPage = showArchived && finishedPage > 0;
-  const hasNextPage = showArchived && pageStart + projects.length < shownTotal;
+  // The count and list are separate scoped reads. An unread count supplies no total.
+  const activeWindow = managedProjectPageWindow(activePage, activeProjects.length, projectTotals?.active);
+  const archivedWindow = managedProjectPageWindow(finishedPage, archivedProjects.length, projectTotals?.archived);
+  const pageWindow = showArchived ? archivedWindow : activeWindow;
+  const hasPrevPage = pageIndex > 0;
+  const pageHref = (number: number) => keepWorkspaceParam(
+    `/dashboard/projects?${showArchived ? "archived=1&" : ""}page=${number}` as "/dashboard", readScope,
+  );
 
   // Wave D — ONE avatar decision per distinct worker (a worker on five
   // projects was asked five times). Same data, same RLS, same photo rule.
@@ -446,7 +446,7 @@ export default async function ProjectsPage({
     notAuthorized: t("assign.notAuthorized"),
     needsMigration: t("needsMigration"),
     errorMsg: t("error"),
-    noProjects: t("noProjects"),
+    noProjects: activeWindow.total === 0 && archivedWindow.total === 0 ? t("noProjects") : null,
     noWorkers: t("assign.noWorkers"),
     assignmentsTitle: t("assignmentsTitle"),
     noAssignments: t("noAssignments"),
@@ -623,7 +623,7 @@ export default async function ProjectsPage({
           data-testid="projects-view-active"
         >
           <FolderKanban className="h-4 w-4" aria-hidden />
-          {t("archiveToggle.active")} <span className="tabular-nums text-text-muted">{activeTotal}</span>
+          {t("archiveToggle.active")} {activeWindow.total !== undefined ? <span className="tabular-nums text-text-muted">{activeWindow.total}</span> : null}
         </Link>
         <Link
           href={keepWorkspaceParam("/dashboard/projects?archived=1" as "/dashboard", readScope)}
@@ -632,35 +632,33 @@ export default async function ProjectsPage({
           data-testid="projects-view-archived"
         >
           <Archive className="h-4 w-4" aria-hidden />
-          {t("archiveToggle.archived")} <span className="tabular-nums text-text-muted">{archivedTotal}</span>
+          {t("archiveToggle.archived")} {archivedWindow.total !== undefined ? <span className="tabular-nums text-text-muted">{archivedWindow.total}</span> : null}
         </Link>
       </nav>
-      {partialView ? (
+      {pageWindow.range ? (
         <p
           className="text-xs text-text-muted"
           data-testid="projects-partial-view"
         >
-          {showArchived && projects.length > 0
-            ? t("archiveToggle.range", { from: pageStart + 1, to: pageStart + projects.length, total: shownTotal })
-            : t("archiveToggle.partial", { shown: projects.length, total: shownTotal })}
+          {t("archiveToggle.range", pageWindow.range)}
         </p>
       ) : null}
-      {hasPrevPage || hasNextPage ? (
-        <nav className="flex items-center gap-4" aria-label={t("archiveToggle.pagesLabel")} data-testid="projects-archived-pages">
+      {hasPrevPage || pageWindow.hasNext ? (
+        <nav className="flex items-center gap-4" aria-label={t(showArchived ? "archiveToggle.pagesLabel" : "archiveToggle.activePagesLabel")} data-testid={showArchived ? "projects-archived-pages" : "projects-active-pages"}>
           {hasPrevPage ? (
             <Link
-              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage}` as "/dashboard", readScope)}
+              href={pageHref(pageIndex)}
               className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-blue hover:underline"
-              data-testid="projects-archived-prev"
+              data-testid={showArchived ? "projects-archived-prev" : "projects-active-prev"}
             >
               ← {t("archiveToggle.prev")}
             </Link>
           ) : null}
-          {hasNextPage ? (
+          {pageWindow.hasNext ? (
             <Link
-              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage + 2}` as "/dashboard", readScope)}
+              href={pageHref(pageIndex + 2)}
               className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-blue hover:underline"
-              data-testid="projects-archived-next"
+              data-testid={showArchived ? "projects-archived-next" : "projects-active-next"}
             >
               {t("archiveToggle.next")} →
             </Link>
@@ -677,7 +675,11 @@ export default async function ProjectsPage({
       ) : null}
 
       {/* MAP — projects → teams → people; one click into each ARENA. */}
-      {showArchived && projects.length === 0 ? (
+      {pageWindow.unavailable ? (
+        <p role="status" className="card-border p-4 text-sm text-text-secondary">{t("myProjectsUnavailable")}</p>
+      ) : pageIndex > 0 && projects.length === 0 ? (
+        <p className="card-border p-4 text-sm text-text-secondary">{t("archiveToggle.emptyPage")}</p>
+      ) : showArchived && projects.length === 0 ? (
         <p
           className="card-border p-4 text-sm text-text-secondary"
           data-testid="projects-archived-empty"

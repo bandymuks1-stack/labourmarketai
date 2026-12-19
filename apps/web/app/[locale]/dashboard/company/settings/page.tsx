@@ -198,7 +198,7 @@ export default async function CompanySettingsPage({
     cvTab && capabilityOrgId
       ? await loadOrganizationLivingCv(locale, capabilityOrgId, companyRow.country)
       : null;
-  if (cvTab && livingCv) {
+  if (cvTab && livingCv && capabilityOrgId) {
     const tabHref = Object.fromEntries(
       ORGANIZATION_LIVING_TABS.map((k) => [k, keepWorkspaceParam(`/${locale}/dashboard/company/settings?cv=${k}`, currentOrg)]),
     ) as Record<OrganizationLivingTab, string>;
@@ -209,6 +209,7 @@ export default async function CompanySettingsPage({
           view={livingCv}
           t={tRoot}
           member={{
+            organizationId: capabilityOrgId,
             locale,
             tab: cvTab,
             tabHref,

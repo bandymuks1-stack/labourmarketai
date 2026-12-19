@@ -6738,6 +6738,8 @@
       "empty": "Noch keine abgeschlossenen Projekte.",
       "partial": "Angezeigt werden die neuesten {shown} von {total}.",
       "range": "{from}–{to} von {total} angezeigt.",
+      "activePagesLabel": "Seiten aktiver Projekte",
+      "emptyPage": "Auf dieser Seite gibt es keine Projekte.",
       "pagesLabel": "Seiten abgeschlossener Projekte",
       "prev": "Neuere",
       "next": "Ältere"
@@ -9046,6 +9048,7 @@
     "organizationRecordedHoursWithPeriods": "Aufzeichnungen von Organisationen: insgesamt {total} Std. — {hours} Std. an {days, plural, one {# Tag} other {# Tagen}} und {periodHours} Std. als Zeitraumsumme ({from} – {to}) in Stundenzetteln oder importierten Dokumenten ({approved} Std. bestätigt). Getrennt von der Journalzahl geführt und keiner Fähigkeit zugeordnet.",
     "professionalExperienceTotal": "Berufserfahrung insgesamt: {total} Std. — {journal} Std. im Arbeitsjournal und {organization} Std. in der Organisationshistorie. Jede Arbeit einmal gezählt; Quellen getrennt ausgewiesen.",
     "professionalExperienceNotCounted": "Weitere {hours} Std. werden angezeigt, aber nicht addiert, weil dieselbe Arbeit bereits gezählt ist.",
+    "organizationPeriodInProgress": "Eine Organisation hat Stunden für einen noch laufenden Zeitraum erfasst. Solange der Zeitraum läuft, wird seine Stundensumme nicht mitgerechnet.",
     "durationPending": "{organization} hat {records, plural, one {# Arbeitsnachweis} other {# Arbeitsnachweise}} ({span}) erfasst, deren Dauer noch nicht angegeben ist — ohne Stunden gezeigt; in keiner Summe gezählt.",
     "durationPendingUnnamed": "eine Organisation",
     "durationPendingUndated": "Daten nicht erfasst",
@@ -20067,6 +20070,7 @@
       "structureAsSubcontractor": "Subunternehmer: {names} → Auftraggeber {client}."
     },
     "projects": {
+      "limited": "Die Projektliste hat ihre Anzeigegrenze erreicht. Die Gesamtzahl der Projekte ist unbekannt.",
       "title": "Projekte auf der Plattform",
       "counts": "{running} laufend · {completed} abgeschlossen",
       "untitled": "Projekt ohne Titel",
@@ -20670,6 +20674,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisation",
+    "project": "Projekt",
+    "year": "Jahr des ersten Eintrags",
+    "any": "Alle",
+    "clear": "Filter zurücksetzen",
+    "expand": "Gesamten Verlauf anzeigen",
+    "collapse": "Weniger anzeigen",
+    "shown": "Angezeigt",
+    "none": "Keine passenden Einträge",
+    "proof": "Nachweis",
     "title": "Von Organisationen gelieferte Arbeitshistorie",
     "note": "Aus den Unterlagen der hier genannten Organisationen übernommen. Sie ist weder selbst erklärt noch unabhängig überprüft.",
     "untitled": "Von einer Organisation erfasste Arbeit",
@@ -20824,7 +20838,7 @@
       },
       "none": {
         "record": "Noch keine Nachweise. Importieren Sie zuerst Nachweise oder hängen Sie an einen Ort, eine Person oder die Organisation an.",
-        "place": "Noch keine Orte erfasst.",
+        "place": "Es gibt keine gespeicherten Orte, denen dieses Foto zugeordnet werden kann.",
         "person": "Noch keine Personen in der Liste."
       },
       "truncated": "Nur die ersten Einträge werden aufgelistet.",

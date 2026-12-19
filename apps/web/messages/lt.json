@@ -6738,6 +6738,8 @@
       "empty": "Užbaigtų projektų dar nėra.",
       "partial": "Rodoma naujausių {shown} iš {total}.",
       "range": "Rodoma {from}–{to} iš {total}.",
+      "activePagesLabel": "Vykdomų projektų puslapiai",
+      "emptyPage": "Šiame puslapyje projektų nėra.",
       "pagesLabel": "Užbaigtų projektų puslapiai",
       "prev": "Naujesni",
       "next": "Senesni"
@@ -9047,6 +9049,7 @@
     "organizationRecordedHoursWithPeriods": "Organizacijų įrašai: iš viso {total} val. — {hours} val. per {days, plural, one {# dieną} few {# dienas} other {# dienų}} ir {periodHours} val., nurodytos kaip laikotarpio suma ({from} – {to}), darbo laiko žiniaraščiuose ar importuotuose dokumentuose ({approved} val. patvirtinta). Laikoma atskirai nuo žurnalo skaičiaus ir nepriskiriama jokiam gebėjimui.",
     "professionalExperienceTotal": "Profesinė patirtis iš viso: {total} val. — darbo žurnale {journal} val. ir organizacijų istorijoje {organization} val. Kiekvienas darbas skaičiuojamas vieną kartą; šaltiniai rodomi atskirai.",
     "professionalExperienceNotCounted": "Dar {hours} val. rodoma, bet į sumą neįtraukta, nes tas pats darbas jau suskaičiuotas.",
+    "organizationPeriodInProgress": "Organizacija įrašė dar nesibaigusio laikotarpio valandas. Kol laikotarpis tęsiasi, jo valandų suma į bendrą darbo laiką neįtraukiama.",
     "durationPending": "{organization} užrašė {records, plural, one {# darbo įrašą} few {# darbo įrašus} many {# darbo įrašo} other {# darbo įrašų}} ({span}), kurių trukmė dar nenurodyta — rodoma be valandų; neįskaičiuota į jokią sumą.",
     "durationPendingUnnamed": "organizacija",
     "durationPendingUndated": "datos neužrašytos",
@@ -20067,6 +20070,7 @@
       "structureAsSubcontractor": "Subrangovas: {names} → užsakovas {client}."
     },
     "projects": {
+      "limited": "Pasiekta šios peržiūros projektų riba. Bendras projektų skaičius nežinomas.",
       "title": "Projektai platformoje",
       "counts": "{running, plural, one {# vykdomas} few {# vykdomi} other {# vykdomų}} · {completed, plural, one {# užbaigtas} few {# užbaigti} other {# užbaigtų}}",
       "untitled": "Projektas be pavadinimo",
@@ -20670,6 +20674,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organizacija",
+    "project": "Projektas",
+    "year": "Pirmo įrašo metai",
+    "any": "Be filtro",
+    "clear": "Išvalyti filtrus",
+    "expand": "Rodyti visą istoriją",
+    "collapse": "Rodyti mažiau",
+    "shown": "Rodoma",
+    "none": "Tokių įrašų nėra",
+    "proof": "Pagrindimas",
     "title": "Organizacijų pateikta darbo istorija",
     "note": "Paimta iš čia nurodytų organizacijų įrašų. Ji nėra paties žmogaus deklaruota ir nėra nepriklausomai patikrinta.",
     "untitled": "Organizacijos užfiksuotas darbas",
@@ -20824,7 +20838,7 @@
       },
       "none": {
         "record": "Įrašų dar nėra. Pirmiausia importuokite įrašus arba pridėkite prie vietos, asmens ar organizacijos.",
-        "place": "Vietų dar nėra.",
+        "place": "Nėra išsaugotų vietų, prie kurių galima pridėti šią nuotrauką.",
         "person": "Sąraše dar nėra asmenų."
       },
       "truncated": "Rodomi tik pirmieji įrašai.",

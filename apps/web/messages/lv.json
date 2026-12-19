@@ -2117,6 +2117,8 @@
       "empty": "Pabeigtu projektu vēl nav.",
       "partial": "Rāda jaunākos {shown} no {total}.",
       "range": "Rāda {from}–{to} no {total}.",
+      "activePagesLabel": "Aktīvo projektu lapas",
+      "emptyPage": "Šajā lapā nav projektu.",
       "pagesLabel": "Pabeigto projektu lapas",
       "prev": "Jaunāki",
       "next": "Vecāki"
@@ -7617,6 +7619,7 @@
     },
     "truncated": "Ierakstu ir vairāk, nekā nolasa viens skats. Rāda nolasītos {count}; kopsummas ietver tikai tos.",
     "projects": {
+      "limited": "Šajā skatā ir sasniegts projektu skaita ierobežojums. Kopējais projektu skaits nav zināms.",
       "title": "Projekti platformā",
       "counts": "{running} notiek · {completed} pabeigti",
       "untitled": "Projekts bez nosaukuma",
@@ -7885,6 +7888,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organizācija",
+    "project": "Projekts",
+    "year": "Pirmā ieraksta gads",
+    "any": "Visi",
+    "clear": "Notīrīt filtrus",
+    "expand": "Rādīt visu vēsturi",
+    "collapse": "Rādīt mazāk",
+    "shown": "Parādīti",
+    "none": "Nav atbilstošu ierakstu",
+    "proof": "Pamatojums",
     "title": "Organizāciju sniegtā darba vēsture",
     "note": "Ņemta no šeit minēto organizāciju ierakstiem. Tā nav paša cilvēka deklarēta un nav neatkarīgi pārbaudīta.",
     "untitled": "Organizācijas reģistrēts darbs",
@@ -8018,7 +8031,7 @@
       },
       "none": {
         "record": "Ierakstu vēl nav. Vispirms importējiet ierakstus vai pievienojiet vietai, personai vai organizācijai.",
-        "place": "Vietu vēl nav.",
+        "place": "Nav saglabātu vietu, kurām varētu piesaistīt šo fotoattēlu.",
         "person": "Sarakstā vēl nav personu."
       },
       "truncated": "Tiek rādīti tikai pirmie ieraksti.",
