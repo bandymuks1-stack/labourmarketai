@@ -11,11 +11,14 @@ import { RotateCcw } from "lucide-react";
  * rendered by the server from what this viewer may already read; turning the
  * card fetches nothing and shows nothing new to the viewer.
  *
- * ACCESS. A real button (Enter / Space), `aria-expanded` + `aria-controls` on
- * the record face. The face that is turned away is `hidden`, so neither a
- * keyboard nor a screen reader lands on it. The face that turns in uses the
- * shared `rise-in` entrance, which `prefers-reduced-motion` switches off.
- * Focus stays on the button, which stays in place on both faces.
+ * ACCESS. A real button (Enter / Space) whose own words name the face it
+ * shows next; it carries no state attribute, because the label already
+ * changes with the face. The face that is turned away is `hidden`, so neither
+ * a keyboard nor a screen reader lands on it. Each face brings the page's
+ * level-one heading with the person's name, so exactly one is exposed
+ * whichever face is up. The face that turns in uses the shared `rise-in`
+ * entrance, which `prefers-reduced-motion` switches off. Focus stays on the
+ * button, which stays in place on both faces.
  */
 export function PersonCardTurn({
   front,
@@ -52,7 +55,6 @@ export function PersonCardTurn({
       <div>
         <button
           type="button"
-          aria-expanded={turned}
           aria-controls={`${frontId} ${backId}`}
           onClick={() => {
             setMoved(true);

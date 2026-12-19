@@ -9,7 +9,7 @@ import {
 } from "@/lib/journal/work-intelligence";
 import { deriveGrowthReading } from "@/lib/journal/growth-reading";
 import { deriveAttributionExpectation } from "@/lib/journal/attribution-expectation";
-import { orgLedger, skillRows } from "@/lib/journal/work-in-numbers-view";
+import { activityDisplayName, orgLedger, skillRows } from "@/lib/journal/work-in-numbers-view";
 import { skillsForProfession } from "@/lib/taxonomy/profession-skills";
 import { formatUtcDate } from "@/lib/time/display";
 // ONE rendering of every figure (target worker IA 2026-09-13): the period
@@ -191,8 +191,7 @@ export async function JournalWorkIntelligence({
   // an activity key is a profession slug (the LT lexicon) OR a skill slug
   // (a compact-editor selection, or the intake's strong skill reading when
   // the lexicon read nothing — #1689); a raw key never reaches the person
-  const activityName = (key: string) =>
-    labels.professionName(key) ?? labels.skillName(key) ?? key;
+  const activityName = (key: string) => activityDisplayName(key, labels);
 
   // ── 7 · growth reading: FACT block + DERIVED block, from the ONE pure
   //    derivation the chat answers with too (`growth-reading.ts`); the

@@ -61,10 +61,10 @@ function Block({
   return (
     <section className="flex flex-col gap-2" data-testid={testid}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="inline-flex items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
+        <h2 className="inline-flex items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
           {icon}
           {title}
-        </h3>
+        </h2>
         {href ? (
           <a
             href={href}
@@ -87,7 +87,8 @@ export function PersonCardBack({
   labels,
   links,
 }: {
-  /** The face's heading element (the caller keeps the heading level). */
+  /** The face's heading element: the page's level-one heading while this
+   *  face is up (the front's is hidden with its face). Blocks sit under it. */
   readonly heading: ReactNode;
   readonly access: PersonCardAccess;
   readonly record: PersonCardRecord;

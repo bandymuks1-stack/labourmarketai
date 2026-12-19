@@ -42,6 +42,7 @@ import { MessageButton } from "@/components/app/message-button";
 import { JournalWorkIntelligence } from "@/components/app/journal-work-intelligence";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import { experienceFiguresOf } from "@/lib/journal/experience-figures";
+import { activityDisplayName } from "@/lib/journal/work-in-numbers-view";
 import { readVisibleExperienceRelationships } from "@/lib/journal/professional-experience-read";
 import {
   WORK_PERIOD_KEYS,
@@ -364,6 +365,13 @@ export default async function PersonPage({
     (tr: { has: (k: string) => boolean; (k: string): string }) =>
     (slug: string): string | null =>
       tr.has(slug) ? tr(slug) : null;
+  // A kind of work is named by the one resolver the work-in-numbers section
+  // below uses: a profession slug, a skill slug, or the person's own words.
+  const kindName = (key: string): string =>
+    activityDisplayName(key, {
+      professionName: catalogueName(tProfessions),
+      skillName: catalogueName(tSkillNames),
+    });
   const engagementLabels = new Map<string, string>();
   if (recordedWork.status === "ok") {
     for (const e of recordedWork.entries) {
@@ -444,9 +452,7 @@ export default async function PersonPage({
                 }
                 // The kinds of work this viewer's records name, largest first
                 // (all-time reading only); none named → none claimed.
-                professions={(cardRecord.professions ?? [])
-                  .slice(0, 3)
-                  .map((p) => (tProfessions.has(p.key) ? tProfessions(p.key) : p.key))}
+                professions={(cardRecord.professions ?? []).slice(0, 3).map((p) => kindName(p.key))}
                 location={
                   worker.current_location_country
                     ? countryLabel(worker.current_location_country as string, countries)
@@ -521,10 +527,12 @@ export default async function PersonPage({
           }
           back={
             <PersonCardBack
+              // The front's h1 is hidden with its face; while the record
+              // face is up this is the page's one level-one heading.
               heading={
-                <h2 className="font-display text-xl font-bold tracking-tightest text-text-primary">
+                <h1 className="font-display text-xl font-bold tracking-tightest text-text-primary">
                   {name}
-                </h2>
+                </h1>
               }
               access={cardAccess}
               record={cardRecord}
@@ -553,7 +561,7 @@ export default async function PersonPage({
                 skillWorkBacked: t("skillWorkBacked"),
                 hours: (n) => hoursFormat.format(n),
                 day: (iso) => availabilityDateLabel(iso, format),
-                kindName: (key) => (tProfessions.has(key) ? tProfessions(key) : key),
+                kindName,
               }}
             />
           }

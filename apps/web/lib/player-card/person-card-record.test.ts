@@ -3,56 +3,132 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import type { ExperienceHourLine, ProfessionalExperience } from "@/lib/journal/professional-experience";
-import type { WorkIntelligence } from "@/lib/journal/work-intelligence";
+import {
+  deriveProfessionalExperience,
+  type ExperienceRelationship,
+  type ProfessionalExperience,
+} from "@/lib/journal/professional-experience";
+import {
+  deriveWorkIntelligence,
+  type WorkIntelligence,
+  type WorkIntelligenceEntry,
+  type WorkIntelligenceOrganizationPeriodRecord,
+  type WorkIntelligenceOrganizationRecord,
+} from "@/lib/journal/work-intelligence";
+import type { HistoryContext } from "@/lib/organization-evidence/professional-history-context";
 
-import { derivePersonCardRecord, personCardAccess } from "./person-card-record";
+import { derivePersonCardRecord, personCardAccess, type PersonCardRecord } from "./person-card-record";
 
-const line = (over: Partial<ExperienceHourLine>): ExperienceHourLine => ({
-  key: "x",
-  source: "organization_day",
-  evidence: "organization_reported",
-  organizationId: "org-1",
+/**
+ * The record face is checked on the REAL readings: the work model
+ * (`deriveWorkIntelligence`) and the one professional history
+ * (`deriveProfessionalExperience`) are built from rows here, never
+ * hand-assembled, so the card is pinned to what those readings mean today.
+ * Synthetic rows only.
+ */
+const TODAY = "2026-06-30";
+const ORG = "org-1";
+const CTX = "ctx-1";
+
+const employee: ExperienceRelationship = {
+  engagementContextId: CTX,
+  organizationId: ORG,
   organizationName: "Įmonė Nr. 1",
-  engagementContextId: null,
-  projectId: null,
-  projectName: null,
-  place: null,
-  label: null,
-  periodLabel: null,
-  from: null,
-  to: null,
-  hours: 0,
-  confirmedHours: 0,
-  records: 1,
-  counted: true,
-  notCountedReason: null,
-  spanProvenance: null,
-  ...over,
+  relationship: "employee",
+  title: null,
+  startedAt: null,
+  endedAt: null,
+  current: true,
+  source: "engagement",
+  businessPeriods: [],
+};
+
+const hoursMetric = (hours: number, at: string) => ({
+  metric_slug: "quantity",
+  value_numeric: hours,
+  value_text: null,
+  unit_slug: "hours",
+  source: "worker_input",
+  created_at: at,
 });
 
-const experience = (lines: ExperienceHourLine[], total: number): ProfessionalExperience =>
-  ({
-    hours: {
-      total,
-      journal: 0,
-      journalConfirmed: 0,
-      organizationDays: 0,
-      organizationPeriods: 0,
-      notCounted: 0,
-      capacityExcess: 0,
-      organizationUnknown: false,
-    },
-    from: null,
-    to: null,
-    lines,
-    organizations: [],
-    projects: [],
-    roles: [],
-    ledger: {},
-    durationPending: [],
-  }) as unknown as ProfessionalExperience;
+/** An entry whose work day the person STATED. */
+const stated = (id: string, workDate: string, hours: number, approved = false): WorkIntelligenceEntry => ({
+  entryId: id,
+  createdAt: `${workDate}T10:00:00Z`,
+  metrics: [
+    hoursMetric(hours, `${workDate}T10:00:00Z`),
+    { metric_slug: "work_date", value_numeric: null, value_text: workDate, unit_slug: null, source: "worker_input", created_at: `${workDate}T10:00:00Z` },
+  ],
+  engagementContextId: CTX,
+  reviewResult: approved ? "approved" : "submitted",
+  linkedSkillIds: [],
+});
 
+/** An entry with hours and NO stated work day: only the day it was typed in is known. */
+const typedIn = (id: string, createdDay: string, hours: number): WorkIntelligenceEntry => ({
+  entryId: id,
+  createdAt: `${createdDay}T10:00:00Z`,
+  metrics: [hoursMetric(hours, `${createdDay}T10:00:00Z`)],
+  engagementContextId: CTX,
+  reviewResult: "submitted",
+  linkedSkillIds: [],
+});
+
+/** A record's context as the evidence read builds it; `attested` = the employer confirmed it. */
+const context = (attested: boolean, projectName: string | null = null): HistoryContext =>
+  ({
+    project: projectName ? { id: "project-1", name: projectName } : null,
+    place: null,
+    clients: [],
+    otherParties: [],
+    relationshipKind: "employee",
+    activityKind: "work",
+    effective: null,
+    recordedAt: null,
+    source: { kind: "csv", supplierRole: "employer", supplierOrganizationId: ORG, supplierName: null, reconstructed: true, label: null },
+    proof: { concepts: attested ? ["EMPLOYER_CONFIRMED"] : [], attestedByRole: attested ? "employer" : null, contested: false },
+    hasDetail: false,
+  }) as HistoryContext;
+
+const period = (
+  id: string,
+  from: string,
+  to: string,
+  hours: number,
+  ctx?: HistoryContext,
+): WorkIntelligenceOrganizationPeriodRecord => ({
+  id,
+  periodStart: from,
+  periodEnd: to,
+  hours,
+  source: "import",
+  organizationId: ORG,
+  provenance: "source",
+  ...(ctx ? { context: ctx } : {}),
+});
+
+function readings(input: {
+  entries?: WorkIntelligenceEntry[];
+  dayRecords?: WorkIntelligenceOrganizationRecord[];
+  periodRecords?: WorkIntelligenceOrganizationPeriodRecord[];
+}): { wi: WorkIntelligence; experience: ProfessionalExperience } {
+  const wi = deriveWorkIntelligence({
+    entries: input.entries ?? [],
+    skills: [],
+    todayIso: TODAY,
+    focus: "all",
+    organizationRecords: input.dayRecords ?? [],
+    organizationPeriodRecords: input.periodRecords ?? [],
+  });
+  return { wi, experience: deriveProfessionalExperience({ wi, relationships: [employee] }) };
+}
+
+const yearRows = (r: PersonCardRecord) => r.years.map((y) => [y.key, y.hours, y.confirmedHours]);
+const sum = (r: PersonCardRecord, pick: (y: PersonCardRecord["years"][number]) => number) =>
+  Math.round(r.years.reduce((n, y) => n + pick(y), 0) * 100) / 100;
+
+/** A work model stub for the parts that read no experience (kinds of work, skills). */
 const wi = (over: Partial<WorkIntelligence> = {}): WorkIntelligence =>
   ({
     focus: "all",
@@ -73,87 +149,77 @@ describe("person card record — the facts behind the card", () => {
     expect(r.latestConfirmed).toBeNull();
   });
 
-  it("splits journal work by its own days, keeps a multi-year record whole, and skips set-aside lines", () => {
-    const journal = line({
-      key: "journal:ctx-1||c",
-      source: "journal",
-      evidence: "manager_confirmed",
-      engagementContextId: "ctx-1",
-      from: "2024-12-30",
-      to: "2025-01-02",
-      hours: 16,
-      confirmedHours: 8,
+  it("every figure comes from the one ledger: overlapping periods never show more hours than the total", () => {
+    // Two employer-confirmed records of 300 h over the same January: the
+    // calendar holds 31 × 16 = 496 h, so the ledger counts 248 h of each.
+    const { wi: model, experience } = readings({
+      periodRecords: [
+        period("a", "2024-01-01", "2024-01-31", 300, context(true)),
+        period("b", "2024-01-01", "2024-01-31", 300, context(true)),
+      ],
     });
-    const period = line({
-      key: "period:1",
-      source: "organization_period",
-      from: "2023-03-01",
-      to: "2025-02-28",
-      hours: 800,
-      attestedHours: 800,
-      label: "Statybos objektas Nr. 1",
+    expect(experience.hours).toMatchObject({ total: 496, capacityExcess: 104 });
+    const r = derivePersonCardRecord({ experience, wi: model, skills: [] });
+    expect(r.totals).toEqual({ recordedHours: 496, confirmedHours: 496 });
+    expect(yearRows(r)).toEqual([["2024", 496, 496]]);
+    expect(r.latestConfirmed).toMatchObject({ to: "2024-01-31", confirmedHours: 248 });
+  });
+
+  it("journal hours without a stated work day stay undated, never under the year they were typed in", () => {
+    const { wi: model, experience } = readings({
+      entries: [stated("e-2024", "2024-03-04", 8, true), stated("e-2025", "2025-01-10", 6), typedIn("e-typed", "2025-02-01", 4)],
     });
-    const day2022 = line({ key: "day:1", from: "2022-05-01", to: "2022-05-31", hours: 40 });
-    const undated = line({ key: "day:2", hours: 5 });
-    const setAside = line({ key: "journal:ctx-2||p", source: "journal", counted: false, from: "2021-01-01", to: "2021-01-01", hours: 99 });
-    const r = derivePersonCardRecord({
-      experience: experience([journal, period, day2022, undated, setAside], 861),
-      wi: wi({
-        journalAllTime: [
-          {
-            engagementContextId: "ctx-1",
-            projectId: null,
-            hours: 16,
-            confirmedHours: 8,
-            entries: 2,
-            hoursByDay: [
-              { day: "2024-12-30", hours: 8, confirmedHours: 8 },
-              { day: "2025-01-02", hours: 8, confirmedHours: 0 },
-            ],
-            firstWorkedDay: "2024-12-30",
-            lastWorkedDay: "2025-01-02",
-          },
-        ],
-      }),
-      skills: [],
-    });
-    expect(r.totals).toEqual({ recordedHours: 861, confirmedHours: 808 });
-    expect(r.years.map((y) => [y.key, y.hours, y.confirmedHours])).toEqual([
-      ["2025", 8, 0],
-      ["2023-2025", 800, 800],
+    // The work model keeps the typed-in day as an accounting day only.
+    expect(model.journalAllTime[0]?.hoursByDay.map((d) => d.day)).toContain("2025-02-01");
+    expect(model.journalAllTime[0]?.entryDays.find((d) => d.day === "2025-02-01")?.hasStatedWorkDay).toBe(false);
+    const r = derivePersonCardRecord({ experience, wi: model, skills: [] });
+    expect(r.totals).toEqual({ recordedHours: 18, confirmedHours: 8 });
+    expect(yearRows(r)).toEqual([
+      ["2025", 6, 0],
       ["2024", 8, 8],
-      ["2022", 40, 0],
-      ["undated", 5, 0],
+      ["undated", 4, 0],
     ]);
-    expect(r.years.some((y) => y.key === "2021")).toBe(false);
-    // The latest confirmed work is the one that ENDS last.
+    expect(r.latestConfirmed).toMatchObject({ confirmedHours: 8 });
+  });
+
+  it("a journal line beside an organization's period keeps only its own days; set-aside hours appear nowhere", () => {
+    const { wi: model, experience } = readings({
+      entries: [stated("e-in", "2025-07-01", 6), stated("e-out", "2026-01-10", 5), typedIn("e-typed", "2026-02-02", 3)],
+      periodRecords: [period("p", "2025-06-01", "2025-11-30", 800)],
+    });
+    expect(experience.hours).toMatchObject({ total: 808, notCounted: 6 });
+    const r = derivePersonCardRecord({ experience, wi: model, skills: [] });
+    expect(yearRows(r)).toEqual([
+      ["2026", 5, 0],
+      ["2025", 800, 0],
+      ["undated", 3, 0],
+    ]);
+    expect(sum(r, (y) => y.hours)).toBe(r.totals?.recordedHours);
+    expect(r.totals?.confirmedHours).toBe(0);
+    expect(r.latestConfirmed).toBeNull();
+  });
+
+  it("a record that spans years stays one row; the latest confirmed work is the one that ends last", () => {
+    const { wi: model, experience } = readings({
+      dayRecords: [{ id: "d-1", workDate: "2022-05-10", hours: 8, source: "manual", status: "recorded", organizationId: ORG, journalEntryId: null }],
+      periodRecords: [period("p", "2023-03-01", "2025-02-28", 800, context(true, "Statybos objektas Nr. 1"))],
+    });
+    const r = derivePersonCardRecord({ experience, wi: model, skills: [] });
+    expect(r.totals).toEqual({ recordedHours: 808, confirmedHours: 800 });
+    expect(yearRows(r)).toEqual([
+      ["2023-2025", 800, 800],
+      ["2022", 8, 0],
+    ]);
+    expect(sum(r, (y) => y.hours)).toBe(r.totals?.recordedHours);
+    expect(sum(r, (y) => y.confirmedHours)).toBe(r.totals?.confirmedHours);
     expect(r.latestConfirmed).toMatchObject({ label: "Statybos objektas Nr. 1", to: "2025-02-28", confirmedHours: 800 });
   });
 
-  it("a journal line with a set-aside sibling is not split by days it does not own", () => {
-    const counted = line({ key: "journal:ctx-1||c", source: "journal", engagementContextId: "ctx-1", from: "2024-01-01", to: "2025-06-01", hours: 10 });
-    const sibling = line({ key: "journal:ctx-1||p", source: "journal", engagementContextId: "ctx-1", counted: false, hours: 4 });
-    const r = derivePersonCardRecord({
-      experience: experience([counted, sibling], 10),
-      wi: wi({
-        journalAllTime: [
-          {
-            engagementContextId: "ctx-1",
-            projectId: null,
-            hours: 14,
-            confirmedHours: 0,
-            entries: 3,
-            hoursByDay: [{ day: "2024-01-01", hours: 14, confirmedHours: 0 }],
-            firstWorkedDay: "2024-01-01",
-            lastWorkedDay: "2024-01-01",
-          },
-        ],
-      }),
-      skills: [],
-    });
-    expect(r.years.map((y) => [y.key, y.hours])).toEqual([["2024-2025", 10]]);
-    expect(r.totals?.confirmedHours).toBe(0);
-    expect(r.latestConfirmed).toBeNull();
+  it("a journal line whose days cannot be told here is undated, never guessed into a year", () => {
+    const { experience } = readings({ entries: [stated("e-2024", "2024-03-04", 8)] });
+    // No work model beside the experience: the line's own days are not known.
+    const r = derivePersonCardRecord({ experience, wi: null, skills: [] });
+    expect(yearRows(r)).toEqual([["undated", 8, 0]]);
   });
 
   it("kinds of work only over an all-time reading; the unnamed part is said, not dropped", () => {
@@ -169,23 +235,36 @@ describe("person card record — the facts behind the card", () => {
     expect(month.professions).toBeNull();
   });
 
-  it("top skills: evidenced only, manager-recorded first, at most five, hours from the work reading", () => {
-    const r = derivePersonCardRecord({
-      experience: null,
-      wi: wi({ skills: [{ skillId: "s-work-big", attributedHours: 50 }] as unknown as WorkIntelligence["skills"] }),
-      skills: [
-        { id: "s-declared", label: "Nurodytas", state: "declared" },
-        { id: "s-work-small", label: "Darbo B", state: "work" },
-        { id: "s-work-big", label: "Darbo A", state: "work" },
-        { id: "s-verified", label: "Patvirtintas", state: "verified" },
-        { id: "s5", label: "E", state: "work" },
-        { id: "s6", label: "F", state: "work" },
-        { id: "s7", label: "G", state: "work" },
-      ],
-    });
+  it("top skills: evidenced only, manager-recorded first, at most five, hours from the all-time work reading", () => {
+    const skills = [
+      { id: "s-declared", label: "Nurodytas", state: "declared" },
+      { id: "s-work-small", label: "Darbo B", state: "work" },
+      { id: "s-work-big", label: "Darbo A", state: "work" },
+      { id: "s-verified", label: "Patvirtintas", state: "verified" },
+      { id: "s5", label: "E", state: "work" },
+      { id: "s6", label: "F", state: "work" },
+      { id: "s7", label: "G", state: "work" },
+    ] as const;
+    const workSkills = [{ skillId: "s-work-big", attributedHours: 50 }] as unknown as WorkIntelligence["skills"];
+    const r = derivePersonCardRecord({ experience: null, wi: wi({ skills: workSkills }), skills });
     expect(r.topSkills.map((s) => s.id)).toEqual(["s-verified", "s-work-big", "s-work-small", "s5", "s6"]);
     expect(r.topSkills.find((s) => s.id === "s-work-big")?.hours).toBe(50);
     expect(r.topSkills.some((s) => s.state === "declared")).toBe(false);
+  });
+
+  it("the card never mixes periods: a week's skill hours are not shown beside all-time totals", () => {
+    const workSkills = [{ skillId: "s-work", attributedHours: 12 }] as unknown as WorkIntelligence["skills"];
+    const skills = [{ id: "s-work", label: "Darbo A", state: "work" }] as const;
+    for (const narrowed of [
+      wi({ focus: "week" as WorkIntelligence["focus"], skills: workSkills }),
+      wi({ focusRange: { startIso: "2026-06-01", endIso: "2026-06-07" } as unknown as WorkIntelligence["focusRange"], skills: workSkills }),
+    ]) {
+      const r = derivePersonCardRecord({ experience: null, wi: narrowed, skills });
+      // The skill and its evidence stay; the period's hours and kinds of work do not.
+      expect(r.topSkills).toEqual([{ id: "s-work", label: "Darbo A", state: "work", hours: null }]);
+      expect(r.professions).toBeNull();
+      expect(r.unnamedHours).toBe(0);
+    }
   });
 });
 
@@ -230,11 +309,29 @@ describe("the person page uses the one card, and turning it reads nothing", () =
 
   it("the turn is a real button, the turned-away face is hidden, motion respects the reader", () => {
     expect(TURN).toContain('type="button"');
-    expect(TURN).toContain("aria-expanded={turned}");
+    // The label already names the face the button shows next: no state attribute.
+    expect(TURN).not.toMatch(/aria-(expanded|pressed)=/);
     expect(TURN).toContain("hidden={turned}");
     expect(TURN).toContain("hidden={!turned}");
     expect(TURN).toContain('"rise-in"');
     expect(TURN).toContain("min-h-11");
+  });
+
+  it("whichever face is up carries the page's one level-one heading, with its blocks under it", () => {
+    expect(PAGE).toMatch(/front=\{[\s\S]*heading=\{\s*<h1[\s\S]*back=\{/);
+    expect(PAGE).toMatch(/<PersonCardBack[\s\S]{0,400}heading=\{\s*<h1/);
+    expect(PAGE.match(/<h1/g)).toHaveLength(2);
+    expect(BACK).not.toMatch(/<h[13]\b/);
+  });
+
+  it("a kind of work is named by the one resolver the work-in-numbers section uses", () => {
+    const SECTION = read("components/app/journal-work-intelligence.tsx");
+    expect(SECTION).toContain("activityDisplayName(key, labels)");
+    expect(PAGE).toMatch(/const kindName = [\s\S]{0,80}activityDisplayName\(key, \{\s*professionName: catalogueName\(tProfessions\),\s*skillName: catalogueName\(tSkillNames\),/);
+    expect(PAGE).toMatch(/professions=\{[^}]*kindName\(p\.key\)/);
+    expect(PAGE).toMatch(/^\s*kindName,\r?$/m);
+    // No second, profession-only naming of a kind of work on the page.
+    expect(PAGE).not.toMatch(/tProfessions\.has\((p\.)?key\)/);
   });
 
   it("no data door in the card and no score words", () => {
