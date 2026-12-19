@@ -1961,6 +1961,7 @@ export default async function ProfilePage({
               command={buildFutureCommand({
                 compass: learningCompass?.status === "ok" ? learningCompass.compass : null,
                 universe: careerRead?.status === "ok" ? careerRead.universe : null,
+                onStudentPath: learningCompass?.status === "ok" && learningCompass.student,
               })}
               compassOnOverview={learningCompass?.status === "ok" && learningCompass.student}
             />

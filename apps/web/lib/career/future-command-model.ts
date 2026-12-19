@@ -7,9 +7,11 @@
  *
  * Composes two readings that already exist, never a third engine:
  *   · the Learning Compass (`buildLearningCompass`): its next steps and its
- *     recommendations are carried AS THEY ARE — the compass's own list, in its
- *     own order, rendered by the compass's own components and strings. This
- *     model adds no second wording and no second set of doors for them;
+ *     recommendations are the compass's own lists, in its own order, rendered
+ *     by the compass's own components and strings. This model adds no second
+ *     wording and no second set of doors for them. One thing is left out: the
+ *     two steps the compass words for a learner (`STUDENT_WORDED_STEPS`) are
+ *     not shown to a person who is not on the student path;
  *   · the Career Universe (`buildCareerUniverse`): the goal's skills by
  *     evidence state, its open demand and the neighbouring professions.
  *
@@ -52,8 +54,10 @@ export type FutureAction =
 
 export interface FutureCommand {
   readonly goal: FutureGoal;
-  /** The Learning Compass's next steps, exactly as it lists them. Without a
-   *  compass reading and without a goal: the one step that sets a goal. */
+  /** The Learning Compass's next steps, in its order — all of them for a
+   *  person on the student path, without the learner-worded ones otherwise.
+   *  Without a compass reading and without a goal: the one step that sets a
+   *  goal. */
   readonly steps: readonly CompassNextStep[];
   /** The Learning Compass's recommendations, exactly as it derives them. */
   readonly recommendations: readonly CompassRecommendation[];
@@ -64,12 +68,27 @@ export interface FutureCommand {
 export const MAX_POTENTIAL_ACTIONS = 3;
 
 /**
- * Pure. Either input may be `null` (its read failed); the view is then built
- * from what was read, never invented.
+ * The compass steps whose wording addresses a learner ("where you are
+ * studying", "your first practice or learning entry"). The compass itself is
+ * shown only on the student path; a person outside it never reads these on
+ * the direction tab. The journal stays one tap away there through the
+ * neighbouring-professions block's own door.
+ */
+export const STUDENT_WORDED_STEPS: ReadonlySet<CompassNextStep> = new Set<CompassNextStep>([
+  "add_current_education",
+  "log_first_entry",
+]);
+
+/**
+ * Pure. Either reading may be `null` (its read failed); the view is then built
+ * from what was read, never invented. `onStudentPath` is the compass read's
+ * own `student` flag (`isStudentPath`) — the condition the profile overview
+ * shows the Learning Compass on.
  */
 export function buildFutureCommand(input: {
   readonly compass: LearningCompass | null;
   readonly universe: CareerUniverse | null;
+  readonly onStudentPath: boolean;
 }): FutureCommand {
   const { compass, universe } = input;
 
@@ -97,7 +116,9 @@ export function buildFutureCommand(input: {
     : { kind: "none" };
 
   const steps: readonly CompassNextStep[] = compass
-    ? compass.nextSteps
+    ? input.onStudentPath
+      ? compass.nextSteps
+      : compass.nextSteps.filter((step) => !STUDENT_WORDED_STEPS.has(step))
     : primaryView
       ? []
       : ["choose_direction"];
