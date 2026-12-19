@@ -19445,7 +19445,7 @@
       "periods": {
         "month": "Denna månad",
         "last-month": "Förra månaden",
-        "three-months": "Senaste 3 månaderna",
+        "three-months": "Denna månad och de två föregående",
         "custom": "Valda datum"
       },
       "from": "Från",
@@ -19458,11 +19458,9 @@
       "atLeast": "minst {value}",
       "recorded": "Registrerat",
       "confirmed": "Varav bekräftat av andra",
-      "noEntriesShort": "Inga poster",
       "entries": "{count, plural, one {# post} other {# poster}}",
       "peopleRecorded": "Med poster",
       "ofPeople": "{count} av {total}",
-      "noEntries": "Utan poster",
       "people": "{count, plural, one {# person} other {# personer}}",
       "bound": "Visar {shown} av {total} personer",
       "boundAtLeast": "Visar {shown} av minst {total} personer",
@@ -19477,7 +19475,8 @@
       "confirmedShort": "bekräftat {value}",
       "notKnownCut": "Okänt: alla poster lästes inte",
       "plannedShort": "planerat {value}",
-      "days": "{count, plural, one {# dag} other {# dagar}}"
+      "days": "{count, plural, one {# dag} other {# dagar}}",
+      "untimedPeople": "{count, plural, one {# person} other {# personer}} med poster utan timmar"
     },
     "compare": {
       "title": "Jämför efter behov",
@@ -19495,11 +19494,14 @@
       "unreadPeople": "{count, plural, one {# person} other {# personer}} kunde inte läsas",
       "availabilityTitle": "Tillgänglighet på behovets datum",
       "away": "Frånvarande: {dates}",
-      "committed": "Annat arbete: {dates}",
-      "committedFrom": "Annat arbete från {from}",
-      "committedUndated": "Annat arbete utan datum",
+      "committed": "Tilldelad: {dates}",
+      "committedFrom": "Tilldelad från {from}",
+      "committedUndated": "Tilldelad utan datum",
       "nothingRecorded": "Inget registrerat",
-      "unknown": "Okänt"
+      "unknown": "Okänt",
+      "noStatedNeeds": "Inget öppet behov anger krav",
+      "needsBound": "Från de {count} senaste öppna behoven",
+      "outsideCatalogue": "{count, plural, one {# krav finns} other {# krav finns}} inte i färdighetskatalogen"
     }
   },
   "countryReadiness": {

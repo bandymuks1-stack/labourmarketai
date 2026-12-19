@@ -59,9 +59,9 @@ import {
   type CompanyWorkersTeamView,
 } from "@/components/app/company-workers-section";
 import { TeamRecordedWork, TeamRecordedWorkPending } from "@/components/app/organization/team-recorded-work";
-import { TeamPeriodWorkView, teamPeriodHref } from "@/components/app/organization/team-period-work";
+import { TeamPeriodWorkView, TeamWorkPending, teamPeriodHref } from "@/components/app/organization/team-period-work";
 import { TeamNeedComparisonView, teamCompareHref } from "@/components/app/organization/team-need-comparison";
-import { listStatedNeeds, rosterScopePeople } from "@/lib/organization/team-work-read";
+import { hasOpenNeedToCompare, rosterScopePeople } from "@/lib/organization/team-work-read";
 import { resolveTeamWorkPeriod } from "@/lib/organization/team-work-period";
 import { resolveTeamWorkScope, teamScopeOptions } from "@/lib/organization/team-work-summary";
 import { pickedTeams } from "@/lib/organization/team-need-comparison";
@@ -315,17 +315,19 @@ export default async function CompanyPeoplePage({
   const teamOptions = teamRoster && initialBrigades?.applied && initialBrigades.error === null
     ? teamScopeOptions(teamRoster.people, initialBrigades.teams)
     : [];
-  // "Compare by need" is offered only with two teams and a need that states
-  // its requirements; a failed read offers nothing.
-  const statedNeedsRead = organizationId && teamOptions.length >= 2 && requestedView !== "structure"
-    ? listStatedNeeds(organizationId).catch(() => null)
-    : Promise.resolve(null);
-  const compareNeeds = requestedView === "compare" ? await statedNeedsRead : null;
+  // "Compare by need" is offered only with two teams and an open need. The
+  // People screen only LINKS to it, so it asks the cheap question (one id);
+  // the comparison screen reads the needs and their requirements itself. A
+  // failed check offers nothing.
+  const openNeedCheck = organizationId && teamOptions.length >= 2 && requestedView !== "structure"
+    ? hasOpenNeedToCompare(organizationId).catch(() => false)
+    : Promise.resolve(false);
+  const compareOffered = requestedView === "compare" ? await openNeedCheck : false;
   const availableViews = {
     menu: true,
     team: true,
     work: Boolean(organizationId),
-    compare: (compareNeeds?.length ?? 0) > 0,
+    compare: compareOffered,
     // The company -> teams -> people tree: its own block (decision 0034).
     structure: true,
     import: Boolean(capabilityOrgId),
@@ -352,7 +354,7 @@ export default async function CompanyPeoplePage({
     bookedPeople,
     teamBrigades,
     managedProjects,
-    statedNeeds,
+    hasOpenNeed,
     scopePeople,
     workToday,
   ] = await Promise.all([
@@ -397,18 +399,18 @@ export default async function CompanyPeoplePage({
     // An inaccessible focused view falls back to the authorized team view.
     showTeam || showStructure ? initialBrigades ?? getTeamBrigadesData() : null,
     showTeam ? initialProjects ?? listManagedProjects() : [],
-    showTeam || view === "work" || view === "compare" ? statedNeedsRead : null,
+    showTeam || view === "work" || view === "compare" ? openNeedCheck : false,
     // The roster as people a reading can be made for (worker ids).
     view === "work" || view === "compare"
       ? rosterScopePeople(teamRoster, activeWorkerRows.map((w) => ({ profileId: w.profileId, workerId: w.workerId })))
       : [],
     view === "work" ? viewerWorkToday() : null,
   ]);
-  const canCompare = teamOptions.length >= 2 && (statedNeeds?.length ?? 0) > 0;
+  const canCompare = teamOptions.length >= 2 && hasOpenNeed === true;
   const scopeTeams = initialBrigades?.applied && initialBrigades.error === null ? initialBrigades.teams : [];
-  // The need and the two teams of the comparison come from the URL and are
-  // accepted only when they are this organization's own.
-  const comparedNeed = (statedNeeds ?? []).find((n) => n.id === sp.need) ?? null;
+  // The two teams of the comparison come from the URL and are accepted only
+  // when they are this organization's own (the need is checked by the view,
+  // against the needs it reads for this organization).
   const comparedPair = pickedTeams(teamOptions, typeof sp.a === "string" ? sp.a : null, typeof sp.b === "string" ? sp.b : null);
   // ORG-2: the ONE agency rule (type OR declared workforce role).
   const isStaffingAgency = actsAsAgency(companyRow.companyType, declaredCapabilities);
@@ -667,31 +669,39 @@ export default async function CompanyPeoplePage({
         </div>
       ) : null}
 
+      {/* STREAMED, like the roster's recorded work below: the page paints
+          first, each screen follows into its own placeholder. */}
       {view === "work" && organizationId ? (
-        <TeamPeriodWorkView
-          locale={locale}
-          organizationId={organizationId}
-          currentOrg={currentOrg}
-          scope={resolveTeamWorkScope(scopePeople, scopeTeams, typeof sp.team === "string" ? sp.team : null)}
-          teams={teamOptions}
-          period={resolveTeamWorkPeriod({ period: sp.period, from: sp.from, to: sp.to }, workToday?.todayIso ?? "")}
-          rosterCapped={teamRoster?.capped === true}
-          rosterUnread={teamRoster === null}
-          compareHref={canCompare ? teamCompareHref(currentOrg) : null}
-          compareLabel={tTeamWork("compare.title")}
-        />
+        <Suspense fallback={<TeamWorkPending testId="team-period-work-pending" />}>
+          <TeamPeriodWorkView
+            locale={locale}
+            organizationId={organizationId}
+            currentOrg={currentOrg}
+            scope={resolveTeamWorkScope(scopePeople, scopeTeams, typeof sp.team === "string" ? sp.team : null)}
+            teams={teamOptions}
+            period={resolveTeamWorkPeriod({ period: sp.period, from: sp.from, to: sp.to }, workToday?.todayIso ?? "")}
+            rosterCapped={teamRoster?.capped === true}
+            rosterIncomplete={teamRoster?.incomplete === true}
+            rosterUnread={teamRoster === null}
+            compareHref={canCompare ? teamCompareHref(currentOrg) : null}
+            compareLabel={tTeamWork("compare.title")}
+          />
+        </Suspense>
       ) : null}
 
       {view === "compare" && organizationId ? (
-        <TeamNeedComparisonView
-          locale={locale}
-          organizationId={organizationId}
-          currentOrg={currentOrg}
-          needs={statedNeeds ?? []}
-          teams={teamOptions}
-          need={comparedNeed}
-          picked={comparedPair ? comparedPair.map((teamId) => resolveTeamWorkScope(scopePeople, scopeTeams, teamId)) : null}
-        />
+        <Suspense fallback={<TeamWorkPending testId="team-need-comparison-pending" />}>
+          <TeamNeedComparisonView
+            locale={locale}
+            organizationId={organizationId}
+            currentOrg={currentOrg}
+            teams={teamOptions}
+            needId={typeof sp.need === "string" ? sp.need : null}
+            picked={comparedPair ? comparedPair.map((teamId) => resolveTeamWorkScope(scopePeople, scopeTeams, teamId)) : null}
+            rosterCapped={teamRoster?.capped === true}
+            rosterIncomplete={teamRoster?.incomplete === true}
+          />
+        </Suspense>
       ) : null}
 
       {showTeam ? (

@@ -46,7 +46,8 @@ import type {
   WorkPeriodTotals,
   WorkRange,
 } from "@/lib/journal/work-intelligence";
-import { expandShiftRuns, type ShiftPattern } from "@/lib/planning/shift-pattern";
+import type { ShiftPattern } from "@/lib/planning/shift-pattern";
+import { planFactsOf } from "@/lib/projects/team-view-model";
 
 /** How many skills a roster row names (by share of the member's own
  *  attributed hours — a fraction of THEIR hours, never a rank of people). */
@@ -383,7 +384,9 @@ export type TeamPeriodMemberWork =
   | { readonly state: "no_entries" }
   | {
       readonly state: "recorded";
-      readonly hours: number;
+      /** `null` = the entries state no duration (work recorded in days, or
+       *  without a length): there is no hour figure, and never "0 h". */
+      readonly hours: number | null;
       /** Of `hours`, the part on entries someone else approved. */
       readonly confirmedHours: number;
       readonly entries: number;
@@ -428,7 +431,7 @@ export type TeamPeriodPlan =
       readonly daysWithoutHours: number;
       /** The recorded hours of the SAME people whose plan carries an hour
        *  total, beside the plan; `null` = none of them has entries. */
-      readonly recorded: { readonly hours: number; readonly people: number; readonly atLeast: boolean } | null;
+      readonly recorded: { readonly hours: number | null; readonly people: number; readonly atLeast: boolean } | null;
       /** The plan read hit its row cap: more plans may exist. */
       readonly atLeast: boolean;
     };
@@ -439,10 +442,14 @@ export type TeamPeriodWork = {
   /** Recorded hours over the members with entries, with the base it rests
    *  on. `null` = no member has entries in the window (not "0 h"). */
   readonly recorded: {
-    readonly hours: number;
+    /** `null` = entries exist and none states a duration (never "0 h"). */
+    readonly hours: number | null;
     readonly confirmedHours: number;
     readonly entries: number;
     readonly people: number;
+    /** Of `people`, those whose entries state no duration: they are in
+     *  `entries` and add nothing to `hours`. */
+    readonly untimedPeople: number;
     readonly atLeast: boolean;
   } | null;
   readonly noEntries: number;
@@ -477,44 +484,32 @@ type PlanReadLike =
       readonly mayBeCut?: boolean;
     };
 
-const DAY_MS = 86_400_000;
-const dayNumber = (iso: string): number => Math.round(Date.parse(`${iso}T00:00:00Z`) / DAY_MS);
-
-function minutesOf(time: string | null): number | null {
-  const m = time ? /^(\d{2}):(\d{2})/.exec(time) : null;
-  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-}
-
-/** PURE: what ONE person's plan entries state inside the window. */
+/** PURE: what ONE person's plan entries state inside the window. The days
+ *  and the daily window are read by the plan's own rule (`planFactsOf`, the
+ *  project team view's), clipped to the window; nothing is re-derived here. */
 export function plannedInWindow(entries: readonly PlanEntryLike[], window: WorkRange): TeamPeriodMemberPlan | null {
+  const clip = { startDate: window.startIso, endDate: window.endIso };
   let hours = 0;
   let summed = false;
   let days = 0;
   let daysWithoutHours = 0;
   for (const e of entries) {
-    const pattern = e.recurrence ?? null;
-    let n = 0;
-    for (const run of expandShiftRuns(pattern, e.startDate, e.endDate, {
-      startDate: window.startIso,
-      endDate: window.endIso,
-    })) {
-      n += dayNumber(run.endDate) - dayNumber(run.startDate) + 1;
-    }
-    if (n <= 0) continue;
-    days += n;
-    const a = minutesOf(e.startTime);
-    const b = minutesOf(e.endTime);
-    const perDay = a !== null && b !== null && b > a ? (b - a) / 60 : null;
+    const f = planFactsOf(e, clip);
+    if (f.days <= 0) continue;
+    days += f.days;
     // No pattern = which of the window's days are worked is not stated; no
     // times = how long a day is, is not stated. Either way: days, no hours.
-    if (pattern === null || perDay === null) daysWithoutHours += n;
+    if (!f.worked || f.perDay === null) daysWithoutHours += f.days;
     else {
       summed = true;
-      hours += n * perDay;
+      hours += f.days * f.perDay;
     }
   }
   return days > 0 ? { hours: summed ? round2(hours) : null, days, daysWithoutHours } : null;
 }
+
+/** A sum of stated durations, or null when none was stated. */
+const timedOrNull = (hours: number): number | null => (hours > 0 ? round2(hours) : null);
 
 function memberWork(
   m: TeamPeriodMemberInput,
@@ -541,7 +536,15 @@ function memberWork(
   }
   const cut = wi.coverage.truncated || contextsCut;
   if (entries === 0) return cut ? { state: "unknown", reason: "read_cut" } : { state: "no_entries" };
-  return { state: "recorded", hours: round2(hours), confirmedHours: round2(confirmedHours), entries, atLeast: cut };
+  // Entries with no stated duration (recorded in days, or without a length)
+  // carry no hours: that is "no timed hours", never a measured zero.
+  return {
+    state: "recorded",
+    hours: hours > 0 ? round2(hours) : null,
+    confirmedHours: round2(confirmedHours),
+    entries,
+    atLeast: cut,
+  };
 }
 
 export function buildTeamPeriodWork(input: {
@@ -588,13 +591,15 @@ export function buildTeamPeriodWork(input: {
   let confirmedHours = 0;
   let entries = 0;
   let people = 0;
+  let untimedPeople = 0;
   let atLeast = false;
   let noEntries = 0;
   let unknown = 0;
   for (const m of members) {
     if (m.work.state === "recorded") {
       people += 1;
-      hours += m.work.hours;
+      if (m.work.hours === null) untimedPeople += 1;
+      hours += m.work.hours ?? 0;
       confirmedHours += m.work.confirmedHours;
       entries += m.work.entries;
       atLeast = atLeast || m.work.atLeast;
@@ -636,8 +641,8 @@ export function buildTeamPeriodWork(input: {
         recorded:
           recordedOfPlanned.length > 0
             ? {
-                hours: round2(
-                  recordedOfPlanned.reduce((n, m) => n + (m.work.state === "recorded" ? m.work.hours : 0), 0),
+                hours: timedOrNull(
+                  recordedOfPlanned.reduce((n, m) => n + (m.work.state === "recorded" ? (m.work.hours ?? 0) : 0), 0),
                 ),
                 people: recordedOfPlanned.length,
                 atLeast: recordedOfPlanned.some((m) => m.work.state === "recorded" && m.work.atLeast),
@@ -653,7 +658,7 @@ export function buildTeamPeriodWork(input: {
     members,
     recorded:
       people > 0
-        ? { hours: round2(hours), confirmedHours: round2(confirmedHours), entries, people, atLeast }
+        ? { hours: timedOrNull(hours), confirmedHours: round2(confirmedHours), entries, people, untimedPeople, atLeast }
         : null,
     noEntries,
     unknown,

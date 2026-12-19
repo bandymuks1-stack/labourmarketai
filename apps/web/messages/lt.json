@@ -19445,7 +19445,7 @@
       "periods": {
         "month": "Šis mėnuo",
         "last-month": "Praėjęs mėnuo",
-        "three-months": "Paskutiniai 3 mėnesiai",
+        "three-months": "Šis ir du ankstesni mėnesiai",
         "custom": "Pasirinktos datos"
       },
       "from": "Nuo",
@@ -19458,11 +19458,9 @@
       "atLeast": "bent {value}",
       "recorded": "Užfiksuota",
       "confirmed": "Iš jų patvirtino kiti",
-      "noEntriesShort": "Įrašų nėra",
       "entries": "{count, plural, one {# įrašas} few {# įrašai} other {# įrašų}}",
       "peopleRecorded": "Turi įrašų",
       "ofPeople": "{count} iš {total}",
-      "noEntries": "Be įrašų",
       "people": "{count, plural, one {# žmogus} few {# žmonės} other {# žmonių}}",
       "bound": "Rodoma {shown} iš {total} žmonių",
       "boundAtLeast": "Rodoma {shown} iš bent {total} žmonių",
@@ -19477,7 +19475,8 @@
       "confirmedShort": "patvirtinta {value}",
       "notKnownCut": "Nežinoma: perskaityti ne visi įrašai",
       "plannedShort": "suplanuota {value}",
-      "days": "{count, plural, one {# diena} few {# dienos} other {# dienų}}"
+      "days": "{count, plural, one {# diena} few {# dienos} other {# dienų}}",
+      "untimedPeople": "{count, plural, one {# žmogaus} few {# žmonių} other {# žmonių}} įrašai be valandų"
     },
     "compare": {
       "title": "Palyginti pagal poreikį",
@@ -19495,11 +19494,14 @@
       "unreadPeople": "{count, plural, one {# žmogaus} few {# žmonių} other {# žmonių}} nuskaityti nepavyko",
       "availabilityTitle": "Užimtumas poreikio datomis",
       "away": "Nebus: {dates}",
-      "committed": "Kitas darbas: {dates}",
-      "committedFrom": "Kitas darbas nuo {from}",
-      "committedUndated": "Kitas darbas be datų",
+      "committed": "Priskirta: {dates}",
+      "committedFrom": "Priskirta nuo {from}",
+      "committedUndated": "Priskirta be datų",
       "nothingRecorded": "Nieko neužrašyta",
-      "unknown": "Nežinoma"
+      "unknown": "Nežinoma",
+      "noStatedNeeds": "Nė vienas atviras poreikis nenurodo reikalavimų",
+      "needsBound": "Iš {count} naujausių atvirų poreikių",
+      "outsideCatalogue": "{count, plural, one {# reikalavimo} few {# reikalavimų} other {# reikalavimų}} nėra įgūdžių kataloge"
     }
   },
   "countryReadiness": {

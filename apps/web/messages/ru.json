@@ -19445,7 +19445,7 @@
       "periods": {
         "month": "Этот месяц",
         "last-month": "Прошлый месяц",
-        "three-months": "Последние 3 месяца",
+        "three-months": "Этот месяц и два предыдущих",
         "custom": "Выбранные даты"
       },
       "from": "С",
@@ -19458,11 +19458,9 @@
       "atLeast": "не менее {value}",
       "recorded": "Записано",
       "confirmed": "Из них подтверждено другими",
-      "noEntriesShort": "Записей нет",
       "entries": "{count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}",
       "peopleRecorded": "С записями",
       "ofPeople": "{count} из {total}",
-      "noEntries": "Без записей",
       "people": "{count, plural, one {# человек} few {# человека} many {# человек} other {# человека}}",
       "bound": "Показано {shown} из {total} человек",
       "boundAtLeast": "Показано {shown} из не менее чем {total} человек",
@@ -19477,7 +19475,8 @@
       "confirmedShort": "подтверждено {value}",
       "notKnownCut": "Неизвестно: прочитаны не все записи",
       "plannedShort": "запланировано {value}",
-      "days": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}"
+      "days": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+      "untimedPeople": "{count, plural, one {У # человека} few {У # человек} many {У # человек} other {У # человека}} записи без часов"
     },
     "compare": {
       "title": "Сравнить по потребности",
@@ -19495,11 +19494,14 @@
       "unreadPeople": "{count, plural, one {Не удалось прочитать данные # человека} few {Не удалось прочитать данные # человек} many {Не удалось прочитать данные # человек} other {Не удалось прочитать данные # человека}}",
       "availabilityTitle": "Занятость в даты потребности",
       "away": "Отсутствие: {dates}",
-      "committed": "Другая работа: {dates}",
-      "committedFrom": "Другая работа с {from}",
-      "committedUndated": "Другая работа без дат",
+      "committed": "Назначено: {dates}",
+      "committedFrom": "Назначено с {from}",
+      "committedUndated": "Назначено без дат",
       "nothingRecorded": "Ничего не записано",
-      "unknown": "Неизвестно"
+      "unknown": "Неизвестно",
+      "noStatedNeeds": "Ни в одной открытой потребности требования не указаны",
+      "needsBound": "Из {count} самых новых открытых потребностей",
+      "outsideCatalogue": "{count, plural, one {# требования} few {# требований} many {# требований} other {# требования}} нет в каталоге навыков"
     }
   },
   "countryReadiness": {

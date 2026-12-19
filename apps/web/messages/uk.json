@@ -19445,7 +19445,7 @@
       "periods": {
         "month": "Цей місяць",
         "last-month": "Минулий місяць",
-        "three-months": "Останні 3 місяці",
+        "three-months": "Цей місяць і два попередні",
         "custom": "Вибрані дати"
       },
       "from": "З",
@@ -19458,11 +19458,9 @@
       "atLeast": "щонайменше {value}",
       "recorded": "Записано",
       "confirmed": "З них підтверджено іншими",
-      "noEntriesShort": "Записів немає",
       "entries": "{count, plural, one {# запис} few {# записи} many {# записів} other {# запису}}",
       "peopleRecorded": "Із записами",
       "ofPeople": "{count} з {total}",
-      "noEntries": "Без записів",
       "people": "{count, plural, one {# людина} few {# людини} many {# людей} other {# людини}}",
       "bound": "Показано {shown} з {total} осіб",
       "boundAtLeast": "Показано {shown} з щонайменше {total} осіб",
@@ -19477,7 +19475,8 @@
       "confirmedShort": "підтверджено {value}",
       "notKnownCut": "Невідомо: прочитано не всі записи",
       "plannedShort": "заплановано {value}",
-      "days": "{count, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
+      "days": "{count, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+      "untimedPeople": "{count, plural, one {У # людини} few {У # людей} many {У # людей} other {У # людини}} записи без годин"
     },
     "compare": {
       "title": "Порівняти за потребою",
@@ -19495,11 +19494,14 @@
       "unreadPeople": "{count, plural, one {Не вдалося прочитати дані # людини} few {Не вдалося прочитати дані # людей} many {Не вдалося прочитати дані # людей} other {Не вдалося прочитати дані # людини}}",
       "availabilityTitle": "Зайнятість у дати потреби",
       "away": "Відсутність: {dates}",
-      "committed": "Інша робота: {dates}",
-      "committedFrom": "Інша робота з {from}",
-      "committedUndated": "Інша робота без дат",
+      "committed": "Призначено: {dates}",
+      "committedFrom": "Призначено з {from}",
+      "committedUndated": "Призначено без дат",
       "nothingRecorded": "Нічого не записано",
-      "unknown": "Невідомо"
+      "unknown": "Невідомо",
+      "noStatedNeeds": "У жодній відкритій потребі вимоги не вказано",
+      "needsBound": "З {count} найновіших відкритих потреб",
+      "outsideCatalogue": "{count, plural, one {# вимоги} few {# вимог} many {# вимог} other {# вимоги}} немає в каталозі навичок"
     }
   },
   "countryReadiness": {

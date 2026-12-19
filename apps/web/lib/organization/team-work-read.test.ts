@@ -20,9 +20,12 @@ vi.mock("@/lib/demand/market-direction", () => ({
   isLabourDemandRow: (row: { kind: string | null }) => row.kind !== "operator",
 }));
 vi.mock("@/lib/market/need-from-request", () => ({
-  buildNeedFromRequestRow: (row: { payload: { skills?: string[]; source?: string; start?: string; end?: string } | null }) => ({
+  buildNeedFromRequestRow: (row: {
+    payload: { skills?: string[]; source?: string; start?: string; end?: string; unmapped?: string[] } | null;
+  }) => ({
     need: {
       skillIds: row.payload?.skills ?? [],
+      escoSkillUris: row.payload?.unmapped ?? [],
       structuredV2: { time: { start_earliest: row.payload?.start, end_date: row.payload?.end } },
     },
     source: row.payload?.source ?? null,
@@ -37,8 +40,14 @@ import { getEmployerWorkerCommitments } from "@/lib/planning/employer-committed-
 import { listWorkPlanEntries } from "@/lib/planning/work-plan";
 import { createClient } from "@/lib/supabase/server";
 import type { NeedForComparison } from "./team-need-comparison";
-import { listStatedNeeds, loadTeamNeedComparison, loadTeamPeriodWork, rosterScopePeople } from "./team-work-read";
-import type { TeamScopePerson, TeamWorkScope } from "./team-work-summary";
+import {
+  hasOpenNeedToCompare,
+  listStatedNeeds,
+  loadTeamNeedComparison,
+  loadTeamPeriodWork,
+  rosterScopePeople,
+} from "./team-work-read";
+import { TEAM_PERIOD_MAX, type TeamScopePerson, type TeamWorkScope } from "./team-work-summary";
 
 const USER = "00000000-0000-4000-8000-0000000000aa";
 const ORG_A = "00000000-0000-4000-8000-00000000000a";
@@ -92,7 +101,14 @@ const teamScope = (teamId: string, members: readonly TeamScopePerson[]): TeamWor
   people: members,
   outsideOrganization: 0,
 });
-const NEED: NeedForComparison = { id: "n1", title: "Poreikis", skillSlugs: ["tiling"], startIso: "2026-04-06", endIso: "2026-04-17" };
+const NEED: NeedForComparison = {
+  id: "n1",
+  title: "Poreikis",
+  skillSlugs: ["tiling"],
+  startIso: "2026-04-06",
+  endIso: "2026-04-17",
+  outsideCatalogue: 0,
+};
 
 const EVERY_READ = [
   createClient,
@@ -120,6 +136,7 @@ describe("another organization than the one the person stands in", () => {
     standIn(active);
     expect(await loadTeamPeriodWork({ organizationId: ORG_B, scope: organizationScope, window: WINDOW, rosterCapped: false })).toBeNull();
     expect(await listStatedNeeds(ORG_B)).toBeNull();
+    expect(await hasOpenNeedToCompare(ORG_B)).toBe(false);
     expect(
       await loadTeamNeedComparison({ organizationId: ORG_B, need: NEED, teams: [teamScope("a", people), teamScope("b", people)] }),
     ).toBeNull();
@@ -176,48 +193,118 @@ describe("loadTeamPeriodWork — standing in A", () => {
 
 describe("listStatedNeeds — standing in A", () => {
   beforeEach(() => standIn(ORG_A));
+  const row = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    title: `Poreikis ${id}`,
+    status: "open",
+    kind: "demand",
+    payload: { skills: ["tiling", "painting"], source: "human_structured", start: "2026-04-06", end: "2026-04-17" },
+    ...over,
+  });
+  const requests = () => calls.filter((c) => c.table === "customer_requests");
 
   it("reads A's workspace only and keeps open needs that state their requirements", async () => {
-    const row = (id: string, over: Record<string, unknown> = {}) => ({
-      id,
-      title: `Poreikis ${id}`,
-      status: "open",
-      kind: "demand",
-      payload: { skills: ["tiling", "painting"], source: "human_structured", start: "2026-04-06", end: "2026-04-17" },
-      ...over,
-    });
     results.customer_requests = {
       data: [
         row("n1"),
         row("n2", { payload: { skills: ["tiling"], source: "esco_mapped" } }),
         row("n3", { payload: { skills: ["tiling"], source: "recognized_from_text" } }), // not stated
         row("n4", { payload: { skills: [], source: "human_structured" } }), // no requirement
-        row("n5", { status: "Closed" }),
+        row("n5", { status: "Closed" }), // a closed need in another letter case
         row("n6", { kind: "operator" }),
       ],
       error: null,
     };
-    const needs = await listStatedNeeds(ORG_A);
-    expect(needs).toEqual([
-      { id: "n1", title: "Poreikis n1", skillSlugs: ["tiling", "painting"], startIso: "2026-04-06", endIso: "2026-04-17" },
-      { id: "n2", title: "Poreikis n2", skillSlugs: ["tiling"], startIso: null, endIso: null },
-    ]);
-    const scope = calls.find((c) => c.table === "customer_requests" && c.method === "or");
+    expect(await listStatedNeeds(ORG_A)).toEqual({
+      needs: [
+        { id: "n1", title: "Poreikis n1", skillSlugs: ["tiling", "painting"], startIso: "2026-04-06", endIso: "2026-04-17", outsideCatalogue: 0 },
+        { id: "n2", title: "Poreikis n2", skillSlugs: ["tiling"], startIso: null, endIso: null, outsideCatalogue: 0 },
+      ],
+      mayBeCut: false,
+      limit: 20,
+    });
+    const scope = requests().find((c) => c.method === "or");
     expect(scope?.args[0]).toBe(`organization_id.eq.${ORG_A},and(organization_id.is.null,profile_id.eq.${USER})`);
     expect(JSON.stringify(calls)).not.toContain(ORG_B);
   });
 
-  it("a failed read is null (the comparison is then not offered), never an empty list", async () => {
+  it("closed needs are left out BY THE QUERY, so the bound counts open needs only", async () => {
+    results.customer_requests = { data: [row("n1")], error: null };
+    await listStatedNeeds(ORG_A);
+    expect(requests()).toContainEqual({
+      table: "customer_requests",
+      method: "not",
+      args: ["status", "in", "(closed,expired,cancelled,fulfilled)"],
+    });
+    // The status filter stands before the bound, and the bound reads one past itself.
+    const methods = requests().map((c) => c.method);
+    expect(methods.indexOf("not")).toBeLessThan(methods.indexOf("limit"));
+    expect(requests().find((c) => c.method === "limit")?.args).toEqual([21]);
+  });
+
+  it("more open needs than the bound: the newest 20 are used and the cut is said", async () => {
+    results.customer_requests = { data: Array.from({ length: 21 }, (_, i) => row(`n${i + 1}`)), error: null };
+    const read = await listStatedNeeds(ORG_A);
+    expect(read?.needs).toHaveLength(20);
+    expect(read?.needs.some((n) => n.id === "n21")).toBe(false);
+    expect(read).toMatchObject({ mayBeCut: true, limit: 20 });
+
+    results.customer_requests = { data: Array.from({ length: 20 }, (_, i) => row(`n${i + 1}`)), error: null };
+    expect(await listStatedNeeds(ORG_A)).toMatchObject({ mayBeCut: false });
+  });
+
+  it("picked requirements the catalogue does not hold are counted on the need, each once", async () => {
+    results.customer_requests = {
+      data: [
+        row("n1", { payload: { skills: ["tiling"], source: "esco_mapped", unmapped: ["uri:1", "uri:2", "uri:1"] } }),
+        // Only unmapped picks: nothing this screen could show a row for.
+        row("n2", { payload: { skills: [], source: "esco_mapped", unmapped: ["uri:3"] } }),
+      ],
+      error: null,
+    };
+    expect((await listStatedNeeds(ORG_A))?.needs).toEqual([
+      { id: "n1", title: "Poreikis n1", skillSlugs: ["tiling"], startIso: null, endIso: null, outsideCatalogue: 2 },
+    ]);
+  });
+
+  it("a failed read is null (nothing is known to compare against), never an empty list", async () => {
     results.customer_requests = { data: null, error: { message: "denied" } };
     expect(await listStatedNeeds(ORG_A)).toBeNull();
+  });
+});
+
+describe("hasOpenNeedToCompare — the cheap question the People screen asks", () => {
+  beforeEach(() => standIn(ORG_A));
+
+  it("asks for ONE id of A's open needs: no payload, no catalogue read", async () => {
+    results.customer_requests = { data: [{ id: "n1" }], error: null };
+    expect(await hasOpenNeedToCompare(ORG_A)).toBe(true);
+    const requests = calls.filter((c) => c.table === "customer_requests");
+    expect(requests.find((c) => c.method === "select")?.args).toEqual(["id"]);
+    expect(requests.find((c) => c.method === "limit")?.args).toEqual([1]);
+    expect(requests.find((c) => c.method === "or")?.args[0]).toContain(`organization_id.eq.${ORG_A}`);
+    expect(requests).toContainEqual({ table: "customer_requests", method: "not", args: ["status", "in", "(closed,expired,cancelled,fulfilled)"] });
+    expect(calls.some((c) => c.table === "skills")).toBe(false);
+  });
+
+  it("no open need, or a failed read, offers nothing", async () => {
+    results.customer_requests = { data: [], error: null };
+    expect(await hasOpenNeedToCompare(ORG_A)).toBe(false);
+    results.customer_requests = { data: null, error: { message: "denied" } };
+    expect(await hasOpenNeedToCompare(ORG_A)).toBe(false);
   });
 });
 
 describe("loadTeamNeedComparison — standing in A", () => {
   beforeEach(() => standIn(ORG_A));
   const [p1, p2, p3] = people as [TeamScopePerson, TeamScopePerson, TeamScopePerson];
+  const absence = (workerId: string, startDate: string, endDate: string) => ({
+    workerId,
+    workerName: null,
+    item: { id: `ab-${workerId}`, startDate, endDate },
+  });
 
-  it("reads each person once, even in both teams, and asks availability for the need's dates", async () => {
+  it("reads each person once, even in both teams, and asks the one reservation rule for the need's dates", async () => {
     const c = await loadTeamNeedComparison({
       organizationId: ORG_A,
       need: NEED,
@@ -226,14 +313,93 @@ describe("loadTeamNeedComparison — standing in A", () => {
     expect(vi.mocked(loadWorkIntelligence).mock.calls.map((x) => x[1]).sort()).toEqual(["w1", "w2"]);
     // All-time reading: the skill evidence is the person's, not a window's.
     for (const call of vi.mocked(loadWorkIntelligence).mock.calls) expect(call[2]).toEqual({});
+    // The shared composition: leave not over by the need's first day, and the
+    // commitments of every person shown, each asked once.
+    expect(getEmployerWorkerAvailability).toHaveBeenCalledTimes(1);
     expect(getEmployerWorkerAvailability).toHaveBeenCalledWith(undefined, { endingOnOrAfter: "2026-04-06" });
-    expect(getEmployerWorkerCommitments).toHaveBeenCalledWith(["w2", "w1"]);
+    expect(getEmployerWorkerCommitments).toHaveBeenCalledTimes(1);
+    expect(getEmployerWorkerCommitments).toHaveBeenCalledWith(["w2", "w1"], undefined);
     expect(c?.teams.map((t) => t.teamId)).toEqual(["b", "a"]);
     expect(c?.requirements[0]?.cells.map((cell) => [cell.holders.map((h) => h.name), cell.unread])).toEqual([
       [["Darbuotojas Nr. 2", "Darbuotojas Nr. 1"], 0],
       [["Darbuotojas Nr. 1"], 1],
     ]);
     expect(c?.teams[1]?.members.map((m) => m.availability?.state)).toEqual(["nothing_recorded", "unknown"]);
+  });
+
+  it("two teams past the bound: every person SHOWN is read and asked about, and each team says N of M", async () => {
+    const big = (prefix: string, n: number): TeamScopePerson[] =>
+      Array.from({ length: n }, (_, i) => ({ profileId: `${prefix}-p${i + 1}`, workerId: `${prefix}-w${i + 1}`, name: `Darbuotojas Nr. ${i + 1}` }));
+    const last = `b-w${TEAM_PERIOD_MAX}`;
+    vi.mocked(getEmployerWorkerCommitments).mockResolvedValueOnce({
+      status: "ok",
+      // The LAST person shown of the second team is committed on the need's dates.
+      commitments: [{ workerId: last, kind: "project", sourceId: "pr-1", label: null, startDate: "2026-04-01", endDate: "2026-04-30" }],
+      undatedProjects: [],
+    } as never);
+    const c = await loadTeamNeedComparison({
+      organizationId: ORG_A,
+      need: NEED,
+      teams: [teamScope("a", big("a", 64)), teamScope("b", big("b", 55))],
+    });
+    expect(c?.teams.map((t) => t.bound)).toEqual([
+      { shown: TEAM_PERIOD_MAX, people: 64 },
+      { shown: TEAM_PERIOD_MAX, people: 55 },
+    ]);
+    // One check over all 100 people shown; nobody past the bound is in it.
+    const asked = vi.mocked(getEmployerWorkerCommitments).mock.calls[0]?.[0] ?? [];
+    expect(asked).toHaveLength(2 * TEAM_PERIOD_MAX);
+    expect(asked).toContain(last);
+    expect(asked).not.toContain(`a-w${TEAM_PERIOD_MAX + 1}`);
+    expect(loadWorkIntelligence).toHaveBeenCalledTimes(2 * TEAM_PERIOD_MAX);
+    // Nobody on the screen is answered for without having been asked.
+    expect(c?.teams[1]?.members.at(-1)?.availability).toEqual({ state: "committed", from: "2026-04-01", to: "2026-04-30" });
+    expect(c?.teams.flatMap((t) => t.members).every((m) => m.availability?.state !== "unknown")).toBe(true);
+    expect(c?.requirements[0]?.cells.map((cell) => cell.unread)).toEqual([0, 0]);
+  });
+
+  it("a need with a first day and no last day is asked as open-ended", async () => {
+    vi.mocked(getEmployerWorkerAvailability).mockResolvedValueOnce({
+      status: "ok",
+      unavailability: [absence("w2", "2026-04-20", "2026-04-24")], // two weeks after the first day
+      managedWorkerCount: 2,
+    } as never);
+    const c = await loadTeamNeedComparison({
+      organizationId: ORG_A,
+      need: { ...NEED, endIso: null },
+      teams: [teamScope("a", [p1]), teamScope("b", [p2])],
+    });
+    expect(c?.teams[1]?.members[0]?.availability).toEqual({ state: "away", from: "2026-04-20", to: "2026-04-24" });
+    expect(c?.teams[0]?.members[0]?.availability).toEqual({ state: "nothing_recorded" });
+  });
+
+  it("the manager's own approved leave is answered from the same read, not taken for 'nothing'", async () => {
+    vi.mocked(getEmployerWorkerAvailability).mockResolvedValueOnce({
+      status: "ok",
+      unavailability: [],
+      managedWorkerCount: 2,
+      ownUnavailability: [absence("w1", "2026-04-08", "2026-04-10")],
+    } as never);
+    const c = await loadTeamNeedComparison({ organizationId: ORG_A, need: NEED, teams: [teamScope("a", [p1]), teamScope("b", [p2])] });
+    expect(c?.teams[0]?.members[0]?.availability).toEqual({ state: "away", from: "2026-04-08", to: "2026-04-10" });
+  });
+
+  it("a leave read that stopped at its ceiling: who it holds a row for is away, everybody else is unknown", async () => {
+    vi.mocked(getEmployerWorkerAvailability).mockResolvedValueOnce({
+      status: "ok",
+      unavailability: [absence("w1", "2026-04-08", "2026-04-10")],
+      managedWorkerCount: 2,
+      mayBeCut: true,
+    } as never);
+    const c = await loadTeamNeedComparison({ organizationId: ORG_A, need: NEED, teams: [teamScope("a", [p1]), teamScope("b", [p2])] });
+    expect(c?.teams[0]?.members[0]?.availability).toEqual({ state: "away", from: "2026-04-08", to: "2026-04-10" });
+    expect(c?.teams[1]?.members[0]?.availability).toEqual({ state: "unknown" });
+  });
+
+  it("a check that throws is nobody's 'nothing recorded'", async () => {
+    vi.mocked(getEmployerWorkerCommitments).mockRejectedValueOnce(new Error("read failed"));
+    const c = await loadTeamNeedComparison({ organizationId: ORG_A, need: NEED, teams: [teamScope("a", [p1]), teamScope("b", [p2])] });
+    expect(c?.teams.flatMap((t) => t.members.map((m) => m.availability))).toEqual([{ state: "unknown" }, { state: "unknown" }]);
   });
 
   it("a need without dates asks no availability reader", async () => {

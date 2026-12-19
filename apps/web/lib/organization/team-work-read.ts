@@ -4,20 +4,23 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import type { CompanyRoster } from "@/lib/company/people-outside-teams";
-import { demandsOfWorkspaceFilter } from "@/lib/demand/demand-org-scope";
 import { isLabourDemandRow } from "@/lib/demand/market-direction";
 import type { DomainCaller } from "@/lib/domain/caller";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import type { WorkIntelligence, WorkRange } from "@/lib/journal/work-intelligence";
-import { buildNeedFromRequestRow } from "@/lib/market/need-from-request";
-import { getEmployerWorkerAvailability } from "@/lib/planning/employer-availability";
-import { getEmployerWorkerCommitments } from "@/lib/planning/employer-committed-work";
+import {
+  ORGANIZATION_OPEN_NEEDS_LIMIT,
+  organizationHasOpenNeed,
+  readOrganizationOpenNeeds,
+} from "@/lib/market/organization-open-needs-read";
 import { toIsoDay } from "@/lib/planning/planning-model";
 import { listWorkPlanEntries } from "@/lib/planning/work-plan";
+import { checkWorkersReservation } from "@/lib/planning/worker-reservation";
 import { createClient } from "@/lib/supabase/server";
 
 import {
   buildTeamNeedComparison,
+  needWindow,
   statedNeed,
   type NeedForComparison,
   type TeamNeedComparison,
@@ -52,11 +55,8 @@ import {
 
 /** Person readings in flight at once (each is ~7 bounded queries). */
 export const READ_CONCURRENCY = 5;
-/** Needs read for the picker; the same bound the roster-person fit uses. */
-export const NEED_READ_LIMIT = 20;
 /** One request answers at most 1000 rows: 999 and one more to see a cut. */
 const CONTEXT_READ_LIMIT = 999;
-const CLOSED_NEED_STATUSES = new Set(["closed", "expired", "cancelled", "fulfilled"]);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function db(c: SupabaseClient): any {
@@ -186,65 +186,64 @@ export async function loadTeamPeriodWork(input: {
   });
 }
 
+/** The organization's needs this screen may compare against. */
+export type StatedNeedsRead = {
+  readonly needs: readonly NeedForComparison[];
+  /** The organization has more open needs than were read: the picker holds
+   *  those among its newest `limit`, and says so. */
+  readonly mayBeCut: boolean;
+  readonly limit: number;
+};
+
 /**
- * The active organization's own open needs that STATE their requirements:
- * the one need-assembly path (`buildNeedFromRequestRow`) over the workspace's
- * rows (`demandsOfWorkspaceFilter`, the rule scouting and the roster-person
- * fit use). `null` = the read failed (the entry point is then not offered:
- * nothing is known to compare against).
+ * The active organization's own open needs that STATE their requirements,
+ * from THE one needs read (`readOrganizationOpenNeeds`: the workspace's open
+ * rows, the one assembly; shared with the roster-person fit). `null` = the
+ * read failed, or the organization is not the active one (nothing is known
+ * to compare against).
  */
-export async function listStatedNeeds(organizationId: string): Promise<NeedForComparison[] | null> {
+export async function listStatedNeeds(organizationId: string): Promise<StatedNeedsRead | null> {
   const caller = await callerActingFor(organizationId);
   if (!caller) return null;
-  const supabase = caller.supabase as SupabaseClient;
-  const res = await db(supabase)
-    .from("customer_requests")
-    .select("id, title, status, need_summary, role_or_work_type, notes, country, location, language_requirement, payload, kind, created_at")
-    .or(demandsOfWorkspaceFilter(caller.userId, organizationId))
-    .order("created_at", { ascending: false })
-    .order("id")
-    .limit(NEED_READ_LIMIT);
-  if (res.error || !Array.isArray(res.data)) return null;
+  const read = await readOrganizationOpenNeeds(caller.supabase as SupabaseClient, {
+    userId: caller.userId,
+    organizationId,
+  });
+  if (read.kind !== "ok") return null;
 
-  // The curated ESCO bridge, as the roster-person fit reads it: a need whose
-  // author picked ESCO entries states its requirements too.
-  const escoUriToSlug = new Map<string, string>();
-  const bridge = await db(supabase).from("skills").select("slug, esco_uri").not("esco_uri", "is", null);
-  if (!bridge.error) {
-    for (const b of (bridge.data ?? []) as { slug: string | null; esco_uri: string | null }[]) {
-      if (b.slug && b.esco_uri) escoUriToSlug.set(b.esco_uri, b.slug);
-    }
-  }
-
-  const out: NeedForComparison[] = [];
-  for (const r of res.data as Record<string, unknown>[]) {
-    if (!isLabourDemandRow({ kind: (r.kind as string | null) ?? null, payload: r.payload })) continue;
-    if (CLOSED_NEED_STATUSES.has(String(r.status ?? "").trim().toLowerCase())) continue;
-    const built = buildNeedFromRequestRow(
-      {
-        title: (r.title as string | null) ?? null,
-        need_summary: (r.need_summary as string | null) ?? null,
-        role_or_work_type: (r.role_or_work_type as string | null) ?? null,
-        notes: (r.notes as string | null) ?? null,
-        country: (r.country as string | null) ?? null,
-        location: (r.location as string | null) ?? null,
-        language_requirement: (r.language_requirement as string | null) ?? null,
-        payload: r.payload,
-      },
-      escoUriToSlug,
-    );
-    const time = built.need.structuredV2?.time;
+  const needs: NeedForComparison[] = [];
+  for (const r of read.needs) {
+    if (!isLabourDemandRow({ kind: r.kind, payload: r.payload })) continue;
+    const time = r.built.need.structuredV2?.time;
     const need = statedNeed({
-      id: r.id as string,
-      title: (r.title as string | null) ?? null,
-      skillSlugs: built.need.skillIds ?? [],
-      source: built.source,
+      id: r.id,
+      title: r.title,
+      skillSlugs: r.built.need.skillIds ?? [],
+      source: r.built.source,
       startIso: toIsoDay(time?.start_earliest ?? null),
       endIso: toIsoDay(time?.end_date ?? null),
+      // Picked ESCO entries the catalogue does not bridge stay in the need
+      // (`escoSkillUris`): they cannot be a row of this screen, so they are
+      // counted and said, never dropped.
+      outsideCatalogue: new Set(r.built.need.escoSkillUris ?? []).size,
     });
-    if (need) out.push(need);
+    if (need) needs.push(need);
   }
-  return out;
+  return { needs, mayBeCut: read.mayBeCut, limit: ORGANIZATION_OPEN_NEEDS_LIMIT };
+}
+
+/**
+ * Is there ANYTHING to compare against? The cheap question the People
+ * screen asks before it offers the way in: one id, no payload, no catalogue
+ * read. The comparison screen itself reads the needs. `false` also when the
+ * read failed or the organization is not the active one.
+ */
+export async function hasOpenNeedToCompare(organizationId: string): Promise<boolean> {
+  const caller = await callerActingFor(organizationId);
+  if (!caller) return false;
+  return (
+    (await organizationHasOpenNeed(caller.supabase as SupabaseClient, { userId: caller.userId, organizationId })) === true
+  );
 }
 
 /** Part 2: two teams of this organization beside one of its stated needs. */
@@ -259,31 +258,37 @@ export async function loadTeamNeedComparison(input: {
   const teams = input.teams.filter((t) => t.kind === "team" && t.teamId !== null);
   if (teams.length !== input.teams.length) return null;
 
-  // One reading per PERSON, even when a person is in both teams.
+  // Each team shows at most TEAM_PERIOD_MAX of its people and says "N of M"
+  // past that. EVERY person shown is read and asked about: one reading per
+  // PERSON even when a person is in both teams, and one reservation check
+  // over all of them, so nobody on the screen is answered for without
+  // having been asked.
+  const shown = (t: TeamWorkScope): readonly TeamScopePerson[] => t.people.slice(0, TEAM_PERIOD_MAX);
   const people = new Map<string, TeamScopePerson>();
-  for (const t of teams) for (const p of t.people.slice(0, TEAM_PERIOD_MAX)) people.set(p.profileId, p);
-  const list = [...people.values()].slice(0, TEAM_PERIOD_MAX);
-  const workerIds = list.map((p) => p.workerId).filter((id): id is string => id !== null);
-  const dated = input.need.startIso !== null;
-  const [readings, absences, commitments] = await Promise.all([
+  for (const t of teams) for (const p of shown(t)) people.set(p.profileId, p);
+  const list = [...people.values()];
+  const workerIds = [...new Set(list.map((p) => p.workerId).filter((id): id is string => id !== null))];
+  const window = needWindow(input.need);
+  const [readings, verdicts] = await Promise.all([
     mapBounded(list, READ_CONCURRENCY, (p) => readPerson(caller, p.workerId)),
-    dated
-      ? getEmployerWorkerAvailability(undefined, { endingOnOrAfter: input.need.startIso! }).catch(() => null)
+    // THE one reservation rule over the need's own dates (approved leave and
+    // dated commitments, with its own unknown states). A check that throws
+    // is no verdict for anyone: unknown, never "nothing recorded".
+    window && workerIds.length > 0
+      ? checkWorkersReservation({ workerIds, window }).catch(() => null)
       : Promise.resolve(null),
-    dated && workerIds.length > 0 ? getEmployerWorkerCommitments(workerIds).catch(() => null) : Promise.resolve(null),
   ]);
   const wiByProfile = new Map(list.map((p, i) => [p.profileId, readings[i] ?? null] as const));
 
   return buildTeamNeedComparison({
     need: input.need,
-    viewerProfileId: caller.userId,
-    absences,
-    commitments: dated && workerIds.length === 0 ? { status: "ok", commitments: [], undatedProjects: [] } : commitments,
+    verdicts,
     teams: teams.map((t) => ({
       teamId: t.teamId!,
       name: t.teamName ?? "",
       outsideOrganization: t.outsideOrganization,
-      members: t.people.slice(0, TEAM_PERIOD_MAX).map((p) => ({ ...p, wi: wiByProfile.get(p.profileId) ?? null })),
+      rosterPeople: t.people.length,
+      members: shown(t).map((p) => ({ ...p, wi: wiByProfile.get(p.profileId) ?? null })),
     })),
   });
 }

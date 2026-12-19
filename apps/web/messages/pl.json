@@ -19445,7 +19445,7 @@
       "periods": {
         "month": "Ten miesiąc",
         "last-month": "Poprzedni miesiąc",
-        "three-months": "Ostatnie 3 miesiące",
+        "three-months": "Ten miesiąc i dwa poprzednie",
         "custom": "Wybrane daty"
       },
       "from": "Od",
@@ -19458,15 +19458,13 @@
       "atLeast": "co najmniej {value}",
       "recorded": "Zapisano",
       "confirmed": "W tym potwierdzone przez innych",
-      "noEntriesShort": "Brak wpisów",
       "entries": "{count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
       "peopleRecorded": "Z wpisami",
       "ofPeople": "{count} z {total}",
-      "noEntries": "Bez wpisów",
       "people": "{count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}",
       "bound": "Wyświetlono {shown} z {total} osób",
       "boundAtLeast": "Wyświetlono {shown} z co najmniej {total} osób",
-      "outside": "{count, plural, one {# członek zespołu nie jest} few {# członków zespołu nie jest} many {# członków zespołu nie jest} other {# członka zespołu nie jest}} na liście tej organizacji",
+      "outside": "{count, plural, one {# członek zespołu nie jest} few {# członkowie zespołu nie są} many {# członków zespołu nie jest} other {# członka zespołu nie jest}} na liście tej organizacji",
       "planTitle": "Plan i zapisana praca",
       "planned": "Zaplanowano",
       "daysNoHours": "{count, plural, one {# dzień bez godzin} few {# dni bez godzin} many {# dni bez godzin} other {# dnia bez godzin}}",
@@ -19477,7 +19475,8 @@
       "confirmedShort": "potwierdzono {value}",
       "notKnownCut": "Nieznane: nie odczytano wszystkich wpisów",
       "plannedShort": "zaplanowano {value}",
-      "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}"
+      "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "untimedPeople": "{count, plural, one {# osoba ma} few {# osoby mają} many {# osób ma} other {# osoby ma}} wpisy bez godzin"
     },
     "compare": {
       "title": "Porównaj według potrzeby",
@@ -19495,11 +19494,14 @@
       "unreadPeople": "{count, plural, one {Nie udało się odczytać # osoby} few {Nie udało się odczytać # osób} many {Nie udało się odczytać # osób} other {Nie udało się odczytać # osoby}}",
       "availabilityTitle": "Dostępność w datach potrzeby",
       "away": "Nieobecność: {dates}",
-      "committed": "Inna praca: {dates}",
-      "committedFrom": "Inna praca od {from}",
-      "committedUndated": "Inna praca bez dat",
+      "committed": "Przydzielono: {dates}",
+      "committedFrom": "Przydzielono od {from}",
+      "committedUndated": "Przydzielono bez dat",
       "nothingRecorded": "Nic nie zapisano",
-      "unknown": "Nieznane"
+      "unknown": "Nieznane",
+      "noStatedNeeds": "Żadna otwarta potrzeba nie podaje wymagań",
+      "needsBound": "Spośród {count} najnowszych otwartych potrzeb",
+      "outsideCatalogue": "{count, plural, one {# wymagania} few {# wymagań} many {# wymagań} other {# wymagania}} nie ma w katalogu umiejętności"
     }
   },
   "countryReadiness": {

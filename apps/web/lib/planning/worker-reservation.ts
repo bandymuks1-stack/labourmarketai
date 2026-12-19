@@ -2,7 +2,11 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { getEmployerWorkerAvailability } from "@/lib/planning/employer-availability";
+import {
+  getEmployerWorkerAvailability,
+  type EmployerAvailabilityResult,
+  type WorkerUnavailability,
+} from "@/lib/planning/employer-availability";
 import { getEmployerWorkerCommitments } from "@/lib/planning/employer-committed-work";
 import {
   reserveCapacity,
@@ -56,6 +60,39 @@ export interface WorkerReservationInput {
  *  reported as an absence of commitments. */
 const COMMITMENT_SOURCES: readonly ReservationSource[] = ["project", "booking", "trip", "plan"];
 
+const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The leave read for a window. Leave that ended before the window's first
+ * day cannot collide with it, so the read asks only for leave that is not
+ * over by then: the same rows the rule would keep, and a read that reaches
+ * its row ceiling far later (the ceiling keeps the OLDEST rows first).
+ */
+function availabilityScopeOf(window: ReservationWindow): { readonly endingOnOrAfter: string } | undefined {
+  return window.startDate && CALENDAR_DAY.test(window.startDate) ? { endingOnOrAfter: window.startDate } : undefined;
+}
+
+/**
+ * Every approved absence the leave read holds, the caller's own included:
+ * the employer list leaves the caller out of their own workforce, but "is
+ * this person held on these days" is asked about the caller too.
+ */
+function absencesOf(
+  availability: Extract<EmployerAvailabilityResult, { status: "ok" }>,
+): readonly WorkerUnavailability[] {
+  return [...availability.unavailability, ...(availability.ownUnavailability ?? [])];
+}
+
+/**
+ * SEP-7 for a BOUNDED read: a leave read that answered its row ceiling says
+ * nothing about a person it holds no row for. The absence source is then
+ * incomplete for everyone: a found collision still stands, and nobody is
+ * called clear on the strength of rows that were never read.
+ */
+function absenceSourceIncomplete(availability: Extract<EmployerAvailabilityResult, { status: "ok" }>): boolean {
+  return availability.mayBeCut === true;
+}
+
 export async function checkWorkerReservation(
   input: WorkerReservationInput,
 ): Promise<ReservationVerdict> {
@@ -73,7 +110,7 @@ export async function checkWorkersReservation(
 ): Promise<Map<string, ReservationVerdict>> {
   const [committed, availability] = await Promise.all([
     getEmployerWorkerCommitments(input.workerIds, input.caller),
-    getEmployerWorkerAvailability(input.caller),
+    getEmployerWorkerAvailability(input.caller, availabilityScopeOf(input.window)),
   ]);
 
   const heldOf = new Map<string, HeldTime[]>(input.workerIds.map((id) => [id, []]));
@@ -106,7 +143,8 @@ export async function checkWorkersReservation(
   }
 
   if (availability.status === "ok") {
-    for (const u of availability.unavailability) {
+    if (absenceSourceIncomplete(availability)) unreadableSources.push("absence");
+    for (const u of absencesOf(availability)) {
       heldOf.get(u.workerId)?.push({
         source: "absence",
         sourceId: u.item.id,
@@ -154,9 +192,10 @@ export async function findWorkersFreeInWindow(input: {
   if (input.workerIds.length === 0) return [];
   const [committed, availability] = await Promise.all([
     getEmployerWorkerCommitments(input.workerIds),
-    getEmployerWorkerAvailability(),
+    getEmployerWorkerAvailability(undefined, availabilityScopeOf(input.window)),
   ]);
   if (committed.status !== "ok" || availability.status !== "ok") return [];
+  const unreadableSources: readonly ReservationSource[] = absenceSourceIncomplete(availability) ? ["absence"] : [];
 
   const free: string[] = [];
   for (const workerId of input.workerIds) {
@@ -181,7 +220,7 @@ export async function findWorkersFreeInWindow(input: {
         endDate: null,
       });
     }
-    for (const u of availability.unavailability) {
+    for (const u of absencesOf(availability)) {
       if (u.workerId !== workerId) continue;
       held.push({
         source: "absence",
@@ -194,6 +233,7 @@ export async function findWorkersFreeInWindow(input: {
     const verdict = reserveCapacity({
       window: input.window,
       held,
+      unreadableSources,
       exclude: input.exclude,
     });
     if (verdict.state === "clear") free.push(workerId);

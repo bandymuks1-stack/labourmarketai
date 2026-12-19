@@ -19445,7 +19445,7 @@
       "periods": {
         "month": "Dieser Monat",
         "last-month": "Letzter Monat",
-        "three-months": "Letzte 3 Monate",
+        "three-months": "Dieser Monat und die zwei davor",
         "custom": "Gewählte Daten"
       },
       "from": "Von",
@@ -19458,11 +19458,9 @@
       "atLeast": "mindestens {value}",
       "recorded": "Erfasst",
       "confirmed": "Davon von anderen bestätigt",
-      "noEntriesShort": "Keine Einträge",
       "entries": "{count, plural, one {# Eintrag} other {# Einträge}}",
       "peopleRecorded": "Mit Einträgen",
       "ofPeople": "{count} von {total}",
-      "noEntries": "Ohne Einträge",
       "people": "{count, plural, one {# Person} other {# Personen}}",
       "bound": "Angezeigt: {shown} von {total} Personen",
       "boundAtLeast": "Angezeigt: {shown} von mindestens {total} Personen",
@@ -19477,7 +19475,8 @@
       "confirmedShort": "bestätigt {value}",
       "notKnownCut": "Unbekannt: nicht alle Einträge wurden gelesen",
       "plannedShort": "geplant {value}",
-      "days": "{count, plural, one {# Tag} other {# Tage}}"
+      "days": "{count, plural, one {# Tag} other {# Tage}}",
+      "untimedPeople": "{count, plural, one {# Person} other {# Personen}} mit Einträgen ohne Stunden"
     },
     "compare": {
       "title": "Nach Bedarf vergleichen",
@@ -19495,11 +19494,14 @@
       "unreadPeople": "{count, plural, one {# Person konnte} other {# Personen konnten}} nicht gelesen werden",
       "availabilityTitle": "Verfügbarkeit an den Daten des Bedarfs",
       "away": "Abwesend: {dates}",
-      "committed": "Andere Arbeit: {dates}",
-      "committedFrom": "Andere Arbeit ab {from}",
-      "committedUndated": "Andere Arbeit ohne Daten",
+      "committed": "Eingeteilt: {dates}",
+      "committedFrom": "Eingeteilt ab {from}",
+      "committedUndated": "Eingeteilt ohne Daten",
       "nothingRecorded": "Nichts erfasst",
-      "unknown": "Unbekannt"
+      "unknown": "Unbekannt",
+      "noStatedNeeds": "Kein offener Bedarf nennt Anforderungen",
+      "needsBound": "Aus den {count} neuesten offenen Bedarfen",
+      "outsideCatalogue": "{count, plural, one {# Anforderung steht} other {# Anforderungen stehen}} nicht im Fähigkeitenkatalog"
     }
   },
   "countryReadiness": {

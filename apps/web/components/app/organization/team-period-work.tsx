@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 
+import { SkeletonBlock, SkeletonCardGrid, SkeletonScreen } from "@/components/app/skeleton";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -25,13 +27,17 @@ import { formatUtcDate } from "@/lib/time/display";
  * manager), the same organization, a chosen window.
  *
  * Recorded hours and the hours someone else confirmed are two figures and are
- * never one. A person without entries is "no entries", never "0 h"; a read
- * that failed is "could not be read"; a read that was cut is "at least".
+ * never one. A person without entries has "no readable records", never "0 h"
+ * (the roll-up's own wording); entries that state no duration are "no timed
+ * hours", never "0 h" either; a read that failed is "could not be read"; a
+ * read that was cut is "at least".
  * A plan stands beside the recorded work only where a plan exists, and has
  * an hour total only where its shift pattern names the working days.
  *
  * The team, the period and the dates live in the URL (a plain GET form), so
- * the screen works without script, by keyboard, and can be linked.
+ * the screen works without script, by keyboard, and can be linked. The form
+ * paints at once; the figures (one reading per person) follow into their own
+ * placeholder.
  */
 
 const PEOPLE_HREF = "/dashboard/company/people";
@@ -48,6 +54,7 @@ export async function TeamPeriodWorkView({
   teams,
   period,
   rosterCapped,
+  rosterIncomplete,
   rosterUnread,
   compareHref,
   compareLabel,
@@ -61,21 +68,20 @@ export async function TeamPeriodWorkView({
   readonly teams: readonly TeamScopeOption[];
   readonly period: TeamWorkPeriod;
   readonly rosterCapped: boolean;
+  /** The people who joined by invitation could not be read: some of the
+   *  organization's people may be missing from every figure here. */
+  readonly rosterIncomplete: boolean;
   /** The roster itself could not be read: unknown, never an empty team. */
   readonly rosterUnread: boolean;
   /** "Compare by need", only when two teams and a stated need exist. */
   readonly compareHref: string | null;
   readonly compareLabel: string;
 }) {
-  const t = await getTranslations("teamRecordedWork.period");
-  const tSkillNames = await getTranslations("skillNames");
-  const skillName = (slug: string): string => (tSkillNames.has(slug) ? tSkillNames(slug) : slug);
-  const day = (iso: string): string => formatUtcDate(iso, locale, { day: "numeric", month: "short", year: "numeric" }) ?? iso;
-
-  const work =
-    period.range && scope.people.length > 0
-      ? await loadTeamPeriodWork({ organizationId, scope, window: period.range, rosterCapped })
-      : null;
+  const [t, tStructure] = await Promise.all([
+    getTranslations("teamRecordedWork.period"),
+    getTranslations("teamBrigades.structure"),
+  ]);
+  const range = period.range;
 
   return (
     <section className="flex flex-col gap-5" data-testid="team-period-work" data-period={period.key}
@@ -105,12 +111,12 @@ export async function TeamPeriodWorkView({
           <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-2">
             <label className={FIELD}>
               {t("from")}
-              <Input type="date" name="from" defaultValue={period.range?.startIso ?? ""} className="min-h-11"
+              <Input type="date" name="from" defaultValue={range?.startIso ?? ""} className="min-h-11"
                 data-testid="team-period-from" />
             </label>
             <label className={FIELD}>
               {t("to")}
-              <Input type="date" name="to" defaultValue={period.range?.endIso ?? ""} className="min-h-11"
+              <Input type="date" name="to" defaultValue={range?.endIso ?? ""} className="min-h-11"
                 data-testid="team-period-to" />
             </label>
           </div>
@@ -120,18 +126,25 @@ export async function TeamPeriodWorkView({
         </Button>
       </form>
 
-      {period.range === null && period.key === "custom" ? (
+      {range === null && period.key === "custom" ? (
         <Notice testId="team-period-dates-needed">{t("datesNeeded")}</Notice>
-      ) : period.range === null || rosterUnread ? (
+      ) : range === null || rosterUnread ? (
         <Notice tone="warning" testId="team-period-unread">{t("unread")}</Notice>
       ) : scope.people.length === 0 ? (
         <Notice testId="team-period-empty">{t("nobody")}</Notice>
-      ) : work === null ? (
-        <Notice tone="warning" testId="team-period-unread">{t("unread")}</Notice>
       ) : (
-        <PeriodFigures work={work} scope={scope} t={t} locale={locale} day={day} skillName={skillName}
-          currentOrg={currentOrg} />
+        <Suspense fallback={<TeamWorkPending testId="team-period-pending" />}>
+          <PeriodResult locale={locale} organizationId={organizationId} currentOrg={currentOrg} scope={scope}
+            range={range} rosterCapped={rosterCapped} />
+        </Suspense>
       )}
+      {/* The roster note of the team structure, for the same reason: people
+          who joined by invitation may be missing from everything above. */}
+      {rosterIncomplete && !rosterUnread ? (
+        <p className="text-meta leading-relaxed text-text-muted" data-testid="team-period-roster-incomplete">
+          {tStructure("outsideIncomplete")}
+        </p>
+      ) : null}
 
       {compareHref ? (
         <Link href={compareHref as "/dashboard"} prefetch={false} data-testid="team-period-compare-link"
@@ -143,6 +156,55 @@ export async function TeamPeriodWorkView({
   );
 }
 
+/** "Showing N of M people": one sentence for both team screens. */
+export function shownOfPeople(t: T, shown: number, people: number, atLeast: boolean): string {
+  return atLeast ? t("boundAtLeast", { shown, total: people }) : t("bound", { shown, total: people });
+}
+
+/** The neutral placeholder both team screens load into (the platform's one
+ *  skeleton primitive; unlabelled, as every Suspense fallback is). */
+export function TeamWorkPending({ testId }: { readonly testId: string }) {
+  return (
+    <SkeletonScreen testId={testId} className="gap-3">
+      <SkeletonCardGrid count={4} height="h-20" columns="grid-cols-2 lg:grid-cols-4" className="gap-2" />
+      <SkeletonBlock size="panel" variant="surface" />
+    </SkeletonScreen>
+  );
+}
+
+/** The figures: one reading per person, streamed after the form. */
+async function PeriodResult({
+  locale,
+  organizationId,
+  currentOrg,
+  scope,
+  range,
+  rosterCapped,
+}: {
+  readonly locale: string;
+  readonly organizationId: string;
+  readonly currentOrg: string | null;
+  readonly scope: TeamWorkScope;
+  readonly range: NonNullable<TeamWorkPeriod["range"]>;
+  readonly rosterCapped: boolean;
+}) {
+  const [t, tWork, tSkillNames, work] = await Promise.all([
+    getTranslations("teamRecordedWork.period"),
+    getTranslations("teamRecordedWork"),
+    getTranslations("skillNames"),
+    loadTeamPeriodWork({ organizationId, scope, window: range, rosterCapped }),
+  ]);
+  if (work === null) return <Notice tone="warning" testId="team-period-unread">{t("unread")}</Notice>;
+  const skillName = (slug: string): string => (tSkillNames.has(slug) ? tSkillNames(slug) : slug);
+  const day = (iso: string): string => formatUtcDate(iso, locale, { day: "numeric", month: "short", year: "numeric" }) ?? iso;
+  return (
+    <PeriodFigures work={work} scope={scope} t={t} locale={locale} day={day} skillName={skillName}
+      currentOrg={currentOrg}
+      // One wording with the roster roll-up of the same page.
+      noRecords={tWork("memberNoReadable")} noTimedHours={tWork("confirmedNoHours")} />
+  );
+}
+
 function PeriodFigures({
   work,
   scope,
@@ -151,6 +213,8 @@ function PeriodFigures({
   day,
   skillName,
   currentOrg,
+  noRecords,
+  noTimedHours,
 }: {
   work: TeamPeriodWork;
   scope: TeamWorkScope;
@@ -159,28 +223,46 @@ function PeriodFigures({
   day: (iso: string) => string;
   skillName: (slug: string) => string;
   currentOrg: string | null;
+  /** "No readable records": a person, or everyone, without entries. */
+  noRecords: string;
+  /** "No timed hours": entries exist and none states a duration. */
+  noTimedHours: string;
 }) {
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const hours = (n: number, atLeast = false): string => {
     const value = t("hours", { value: number.format(n) });
     return atLeast ? t("atLeast", { value }) : value;
   };
+  // Entries that state no duration have no hour figure: never "0 h".
+  const timed = (h: number | null, atLeast = false): string => (h === null ? noTimedHours : hours(h, atLeast));
   const r = work.recorded;
-  const figures: readonly { key: string; label: string; value: string; note?: string }[] = [
+  const figures: readonly { key: string; label: string; value: string; notes?: readonly string[] }[] = [
     {
       key: "recorded",
       label: t("recorded"),
-      value: r ? hours(r.hours, r.atLeast) : t("noEntriesShort"),
-      ...(r ? { note: t("entries", { count: r.entries }) } : {}),
+      value: r ? timed(r.hours, r.atLeast) : noRecords,
+      ...(r
+        ? {
+            notes: [
+              t("entries", { count: r.entries }),
+              // Of the people behind the hours, those whose entries carry none.
+              ...(r.hours !== null && r.untimedPeople > 0 ? [t("untimedPeople", { count: r.untimedPeople })] : []),
+            ],
+          }
+        : {}),
     },
     // Beside the recorded hours, never added to them: a part of the same hours.
-    { key: "confirmed", label: t("confirmed"), value: r ? hours(r.confirmedHours, r.atLeast) : t("noEntriesShort") },
+    {
+      key: "confirmed",
+      label: t("confirmed"),
+      value: r ? (r.hours === null ? noTimedHours : hours(r.confirmedHours, r.atLeast)) : noRecords,
+    },
     {
       key: "people",
       label: t("peopleRecorded"),
       value: t("ofPeople", { count: r?.people ?? 0, total: work.members.length }),
     },
-    { key: "noEntries", label: t("noEntries"), value: t("people", { count: work.noEntries }) },
+    { key: "noEntries", label: noRecords, value: t("people", { count: work.noEntries }) },
     // A failed read is its own figure: it is in neither count above.
     ...(work.unknown > 0 ? [{ key: "unknown", label: t("unread"), value: t("people", { count: work.unknown }) }] : []),
   ];
@@ -199,16 +281,16 @@ function PeriodFigures({
             data-testid={`team-period-figure-${f.key}`}>
             <dt className="text-meta text-text-muted">{f.label}</dt>
             <dd className="break-words font-display text-title font-semibold tabular-nums text-text-primary">{f.value}</dd>
-            {f.note ? <dd className="text-meta tabular-nums text-text-secondary">{f.note}</dd> : null}
+            {(f.notes ?? []).map((note) => (
+              <dd key={note} className="text-meta tabular-nums text-text-secondary">{note}</dd>
+            ))}
           </div>
         ))}
       </dl>
 
       {work.bound.shown < work.bound.total || work.bound.totalAtLeast ? (
         <p className="text-meta text-text-muted" data-testid="team-period-bound">
-          {work.bound.totalAtLeast
-            ? t("boundAtLeast", { shown: work.bound.shown, total: work.bound.total })
-            : t("bound", { shown: work.bound.shown, total: work.bound.total })}
+          {shownOfPeople(t, work.bound.shown, work.bound.total, work.bound.totalAtLeast)}
         </p>
       ) : null}
       {work.outsideOrganization > 0 ? (
@@ -234,8 +316,8 @@ function PeriodFigures({
               <span>{t("recordedSamePeople")}</span>
               <span className="tabular-nums text-text-secondary">
                 {plan.recorded
-                  ? `${hours(plan.recorded.hours, plan.recorded.atLeast)} · ${t("people", { count: plan.recorded.people })}`
-                  : t("noEntriesShort")}
+                  ? `${timed(plan.recorded.hours, plan.recorded.atLeast)} · ${t("people", { count: plan.recorded.people })}`
+                  : noRecords}
               </span>
             </div>
           ) : null}
@@ -268,9 +350,11 @@ function PeriodFigures({
               <PersonName m={m} currentOrg={currentOrg} />
               <span className="tabular-nums text-text-secondary">
                 {m.work.state === "recorded"
-                  ? `${hours(m.work.hours, m.work.atLeast)} · ${t("confirmedShort", { value: hours(m.work.confirmedHours) })}`
+                  ? m.work.hours === null
+                    ? `${t("entries", { count: m.work.entries })} · ${noTimedHours}`
+                    : `${hours(m.work.hours, m.work.atLeast)} · ${t("confirmedShort", { value: hours(m.work.confirmedHours) })}`
                   : m.work.state === "no_entries"
-                    ? t("noEntriesShort")
+                    ? noRecords
                     : m.work.reason === "read_cut"
                       ? t("notKnownCut")
                       : t("unread")}
@@ -284,7 +368,6 @@ function PeriodFigures({
           ))}
         </ul>
       </Card>
-
     </div>
   );
 }

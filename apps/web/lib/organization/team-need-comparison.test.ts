@@ -6,9 +6,17 @@ import {
   type WorkIntelligenceEntry,
 } from "@/lib/journal/work-intelligence";
 import {
+  reserveCapacity,
+  type HeldTime,
+  type ReservationSource,
+  type ReservationVerdict,
+} from "@/lib/workforce/commitment-reservation";
+import {
+  OPEN_ENDED_DAY,
+  availabilityOfVerdict,
   buildTeamNeedComparison,
+  needWindow,
   pickedTeams,
-  skillEvidenceOf,
   statedNeed,
   type ComparisonMemberInput,
   type NeedForComparison,
@@ -67,17 +75,45 @@ const NEED: NeedForComparison = {
   skillSlugs: ["welding", "tiling", "painting"],
   startIso: "2026-04-06",
   endIso: "2026-04-17",
+  outsideCatalogue: 0,
 };
 
-const team = (teamId: string, members: readonly ComparisonMemberInput[], outsideOrganization = 0) => ({
+const team = (
+  teamId: string,
+  members: readonly ComparisonMemberInput[],
+  outsideOrganization = 0,
+  rosterPeople = members.length,
+) => ({
   teamId,
   name: `Komanda ${teamId}`,
   members,
+  rosterPeople,
   outsideOrganization,
 });
 
-const OK_ABSENCES = { status: "ok", unavailability: [] } as const;
-const OK_COMMITMENTS = { status: "ok", commitments: [], undatedProjects: [] } as const;
+/**
+ * Verdicts as the reader hands them over: THE one reservation rule
+ * (`reserveCapacity`) over the need's own window, per worker id. Nothing in
+ * this file restates the overlap.
+ */
+function verdicts(
+  need: NeedForComparison,
+  held: Readonly<Record<string, readonly HeldTime[]>> = {},
+  unreadableSources: readonly ReservationSource[] = [],
+  workerIds: readonly string[] = ["w1", "w2", "w3", "w4"],
+): Map<string, ReservationVerdict> {
+  const window = needWindow(need);
+  if (!window) return new Map();
+  return new Map(workerIds.map((id) => [id, reserveCapacity({ window, held: held[id] ?? [], unreadableSources })]));
+}
+const leave = (id: string, startDate: string, endDate: string): HeldTime => ({ source: "absence", sourceId: id, label: null, startDate, endDate });
+const work = (id: string, startDate: string | null, endDate: string | null, source: ReservationSource = "project"): HeldTime => ({
+  source,
+  sourceId: id,
+  label: null,
+  startDate,
+  endDate,
+});
 
 function compare(over: Partial<Parameters<typeof buildTeamNeedComparison>[0]> = {}) {
   return buildTeamNeedComparison({
@@ -86,9 +122,7 @@ function compare(over: Partial<Parameters<typeof buildTeamNeedComparison>[0]> = 
       team("b", [person(3, reading(["tiling"])), person(4, reading(["painting"], [entry("e", "2026-02-10", ["s-paint"])]))]),
       team("a", [person(1, reading(["painting", "tiling"])), person(2, null)]),
     ],
-    viewerProfileId: "viewer",
-    absences: OK_ABSENCES,
-    commitments: OK_COMMITMENTS,
+    verdicts: verdicts(NEED),
     ...over,
   });
 }
@@ -103,8 +137,16 @@ describe("statedNeed — only a need whose author stated the requirements", () =
       skillSlugs: ["tiling", "painting"],
       startIso: "2026-04-06",
       endIso: "2026-04-17",
+      outsideCatalogue: 0,
     });
     expect(statedNeed({ ...base, source: "esco_mapped" })?.skillSlugs).toEqual(["tiling", "painting"]);
+  });
+
+  it("requirements the catalogue does not hold are counted on the need, never dropped", () => {
+    expect(statedNeed({ ...base, source: "esco_mapped", outsideCatalogue: 2 })?.outsideCatalogue).toBe(2);
+    expect(statedNeed({ ...base, source: "esco_mapped", outsideCatalogue: -1 })?.outsideCatalogue).toBe(0);
+    // Counted on the need the comparison carries.
+    expect(compare({ need: { ...NEED, outsideCatalogue: 3 } }).need.outsideCatalogue).toBe(3);
   });
 
   it.each(["recognized_from_text", "profession_expanded", null, ""])("a requirement set from %s is not a stated one", (source) => {
@@ -159,12 +201,21 @@ describe("buildTeamNeedComparison — the need's rows, the picked teams, facts o
     expect(painting?.cells[1]?.holders.map((h) => [h.name, h.evidence])).toEqual([["Darbuotojas Nr. 1", "self_declared"]]);
   });
 
-  it("keeps the three evidence states apart", () => {
-    expect(skillEvidenceOf({ tier: "manager_confirmed", entries: 0 })).toBe("manager_confirmed");
-    expect(skillEvidenceOf({ tier: "manager_confirmed", entries: 9 })).toBe("manager_confirmed");
-    expect(skillEvidenceOf({ tier: "work_journal", entries: 0 })).toBe("work_journal");
-    expect(skillEvidenceOf({ tier: "self_declared", entries: 2 })).toBe("work_journal");
-    expect(skillEvidenceOf({ tier: "self_declared", entries: 0 })).toBe("self_declared");
+  it("keeps the three evidence states apart, by the one tier rule", () => {
+    const states = (wi: WorkIntelligence, slug: string) =>
+      buildTeamNeedComparison({
+        need: { ...NEED, skillSlugs: [slug] },
+        teams: [team("a", [person(1, wi)]), team("b", [])],
+        verdicts: null,
+      }).requirements[0]!.cells[0]!.holders.map((h) => h.evidence);
+    // Confirmed stays confirmed with or without linked work.
+    expect(states(reading(["tiling"]), "tiling")).toEqual(["manager_confirmed"]);
+    expect(states(reading(["tiling"], [entry("e", "2026-02-10", ["s-tiling"])]), "tiling")).toEqual(["manager_confirmed"]);
+    // The stored journal tier, and a declared skill the person's own entries are linked to.
+    expect(states(reading(["plastering"]), "plastering")).toEqual(["work_journal"]);
+    expect(states(reading(["painting"], [entry("e", "2026-02-10", ["s-paint"])]), "painting")).toEqual(["work_journal"]);
+    // Declared alone is never raised.
+    expect(states(reading(["painting"]), "painting")).toEqual(["self_declared"]);
   });
 
   it("a person whose reading failed is 'unread' in every row, never 'does not have it'", () => {
@@ -188,26 +239,40 @@ describe("buildTeamNeedComparison — the need's rows, the picked teams, facts o
     };
     walk(compare());
     expect([...keys].sort()).toEqual([
-      "availability", "cells", "endIso", "evidence", "holders", "id", "members", "name", "need", "outsideOrganization",
-      "profileId", "requirements", "skillSlugs", "slug", "startIso", "state", "teamId", "teams", "title", "unread", "workerId",
+      "availability", "bound", "cells", "endIso", "evidence", "holders", "id", "members", "name", "need", "outsideCatalogue",
+      "outsideOrganization", "people", "profileId", "requirements", "shown", "skillSlugs", "slug", "startIso", "state", "teamId",
+      "teams", "title", "unread", "workerId",
     ]);
     for (const k of keys) expect(k).not.toMatch(/score|rank|rating|percent|share|total|sum|count|winner|best|better|fit|match|coverage|order|position/i);
   });
 });
 
-describe("availability on the need's dates", () => {
+describe("a team past the bound says so", () => {
+  it("states how many of the team's people are shown; the rest are neither read nor judged", () => {
+    const c = buildTeamNeedComparison({
+      need: NEED,
+      teams: [team("a", [person(1, reading(["tiling"])), person(2, reading([]))], 0, 64), team("b", [person(3, reading([]))])],
+      verdicts: verdicts(NEED),
+    });
+    expect(c.teams.map((t) => t.bound)).toEqual([
+      { shown: 2, people: 64 },
+      { shown: 1, people: 1 },
+    ]);
+    expect(c.teams[0]?.members).toHaveLength(2);
+  });
+});
+
+describe("availability on the need's dates — the reservation rule's verdict, named", () => {
   const members = [person(1, reading([])), person(2, reading([])), person(3, reading([])), person(4, reading([]), null)];
   const availabilityOf = (over: Partial<Parameters<typeof buildTeamNeedComparison>[0]>) =>
     buildTeamNeedComparison({
       need: NEED,
       teams: [team("a", members), team("b", [])],
-      viewerProfileId: "viewer",
-      absences: OK_ABSENCES,
-      commitments: OK_COMMITMENTS,
+      verdicts: verdicts(NEED),
       ...over,
     }).teams[0]!.members.map((m) => m.availability);
 
-  it("both reads answered and hold nothing: 'nothing recorded' (not 'free'); no worker row: unknown", () => {
+  it("every source answered and holds nothing: 'nothing recorded' (not 'free'); no worker row: unknown", () => {
     expect(availabilityOf({})).toEqual([
       { state: "nothing_recorded" },
       { state: "nothing_recorded" },
@@ -218,22 +283,14 @@ describe("availability on the need's dates", () => {
 
   it("approved leave and dated work that overlap the dates are stated with their own dates; leave comes first", () => {
     const result = availabilityOf({
-      absences: {
-        status: "ok",
-        unavailability: [
-          { workerId: "w1", item: { startDate: "2026-04-17", endDate: "2026-04-20" } }, // touches the last day
-          { workerId: "w2", item: { startDate: "2026-03-01", endDate: "2026-04-05" } }, // ends the day before
-        ],
-      },
-      commitments: {
-        status: "ok",
-        commitments: [
-          { workerId: "w1", startDate: "2026-04-01", endDate: "2026-04-30" },
-          { workerId: "w2", startDate: "2026-04-10", endDate: null },
-          { workerId: "w2", startDate: "2026-05-01", endDate: "2026-05-30" }, // after the need
-        ],
-        undatedProjects: [{ workerId: "w3" }],
-      },
+      verdicts: verdicts(NEED, {
+        // Leave touches the need's last day; the work covers all of it.
+        w1: [work("pr-1", "2026-04-01", "2026-04-30"), leave("ab-1", "2026-04-17", "2026-04-20")],
+        // Leave ends the day before; one booking inside, one plan after the need.
+        w2: [leave("ab-2", "2026-03-01", "2026-04-05"), work("bk-1", "2026-04-10", null, "booking"), work("pl-1", "2026-05-01", "2026-05-30", "plan")],
+        // An assignment nobody dated.
+        w3: [work("pr-2", null, null)],
+      }),
     });
     expect(result[0]).toEqual({ state: "away", from: "2026-04-17", to: "2026-04-20" });
     expect(result[1]).toEqual({ state: "committed", from: "2026-04-10", to: null });
@@ -241,35 +298,55 @@ describe("availability on the need's dates", () => {
   });
 
   it.each([
-    ["the leave read failed", { absences: { status: "error" } as const }],
-    ["the leave read was not made", { absences: null }],
-    ["the leave read stopped at its ceiling", { absences: { status: "ok", unavailability: [], mayBeCut: true } as const }],
-    ["the commitments read failed", { commitments: { status: "unavailable" } as const }],
-    ["the commitments read was not made", { commitments: null }],
+    ["the leave read did not answer, or stopped at its ceiling", { verdicts: verdicts(NEED, {}, ["absence"]) }],
+    ["the commitments read did not answer", { verdicts: verdicts(NEED, {}, ["project", "booking", "trip", "plan"]) }],
+    ["the check failed or was not made", { verdicts: null }],
+    ["the check holds no verdict for these people", { verdicts: new Map<string, ReservationVerdict>() }],
   ])("%s: unknown, never 'nothing recorded'", (_label, over) => {
     expect(availabilityOf(over).slice(0, 3)).toEqual([{ state: "unknown" }, { state: "unknown" }, { state: "unknown" }]);
   });
 
-  it("the viewer's own leave is not in the employer read, so the viewer's own row is unknown", () => {
-    expect(availabilityOf({ viewerProfileId: "p2" })[1]).toEqual({ state: "unknown" });
+  it("a collision found by an incomplete read still stands; only 'nothing' needs every source", () => {
+    const result = availabilityOf({ verdicts: verdicts(NEED, { w1: [leave("ab-1", "2026-04-08", "2026-04-09")] }, ["absence"]) });
+    expect(result[0]).toEqual({ state: "away", from: "2026-04-08", to: "2026-04-09" });
+    expect(result[1]).toEqual({ state: "unknown" });
+  });
+
+  it("a person shown but never asked about is unknown, never 'nothing recorded'", () => {
+    // Only w1 was in the check: the others have no verdict.
+    const result = availabilityOf({ verdicts: verdicts(NEED, {}, [], ["w1"]) });
+    expect(result).toEqual([{ state: "nothing_recorded" }, { state: "unknown" }, { state: "unknown" }, { state: "unknown" }]);
+  });
+
+  it("names a verdict without restating the rule", () => {
+    expect(availabilityOfVerdict(undefined)).toEqual({ state: "unknown" });
+    expect(availabilityOfVerdict(null)).toEqual({ state: "unknown" });
+    expect(availabilityOfVerdict({ state: "clear", collisions: [], gaps: [] })).toEqual({ state: "nothing_recorded" });
+    expect(availabilityOfVerdict({ state: "unknown", collisions: [], gaps: [{ reason: "undated_window" }] })).toEqual({ state: "unknown" });
   });
 
   it("a need that states no dates asks nothing about availability", () => {
-    expect(availabilityOf({ need: { ...NEED, startIso: null, endIso: null } })).toEqual([null, null, null, null]);
+    const undated = { ...NEED, startIso: null, endIso: null };
+    expect(needWindow(undated)).toBeNull();
+    expect(availabilityOf({ need: undated, verdicts: null })).toEqual([null, null, null, null]);
   });
 
-  it("a need with a start and no end is asked for that first day", () => {
+  it("a need with a start and no end is open-ended: what is held AFTER its first day is inside it", () => {
+    const open = { ...NEED, endIso: null };
+    expect(needWindow(open)).toEqual({ startDate: "2026-04-06", endDate: OPEN_ENDED_DAY });
+    expect(needWindow(NEED)).toEqual({ startDate: "2026-04-06", endDate: "2026-04-17" });
     const result = availabilityOf({
-      need: { ...NEED, endIso: null },
-      absences: {
-        status: "ok",
-        unavailability: [
-          { workerId: "w1", item: { startDate: "2026-04-06", endDate: "2026-04-06" } },
-          { workerId: "w2", item: { startDate: "2026-04-07", endDate: "2026-04-09" } },
-        ],
-      },
+      need: open,
+      verdicts: verdicts(open, {
+        w1: [leave("ab-1", "2026-04-06", "2026-04-06")],
+        // From the second day on: a one-day window would have called this person free.
+        w2: [leave("ab-2", "2026-04-07", "2026-04-09")],
+        // Over before the need begins.
+        w3: [work("pr-3", "2026-03-01", "2026-04-05")],
+      }),
     });
     expect(result[0]).toEqual({ state: "away", from: "2026-04-06", to: "2026-04-06" });
-    expect(result[1]).toEqual({ state: "nothing_recorded" });
+    expect(result[1]).toEqual({ state: "away", from: "2026-04-07", to: "2026-04-09" });
+    expect(result[2]).toEqual({ state: "nothing_recorded" });
   });
 });

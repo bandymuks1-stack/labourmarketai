@@ -19,15 +19,17 @@
  * people's reading failed, so an empty cell is never taken for "nobody".
  *
  * Every person fact comes from THE one work-intelligence reading of that
- * person (`loadWorkIntelligence`, called as the manager); availability from
- * the existing employer readers (approved leave, dated commitments) with
- * their own unknown states.
+ * person (`loadWorkIntelligence`, called as the manager). The evidence state
+ * is the one tier rule (`computeSkillSource`). Availability is THE one
+ * reservation rule's verdict (`reserveCapacity`, composed by
+ * `checkWorkersReservation`) over the need's own dates: this module only
+ * names the verdict, it restates no overlap and no read.
  */
 import type { EvidenceTier } from "@/lib/evidence/evidence-tier";
-import type { SkillWorkTime, WorkIntelligence } from "@/lib/journal/work-intelligence";
-import type { EmployerAvailabilityResult } from "@/lib/planning/employer-availability";
-import type { EmployerCommittedWorkResult } from "@/lib/planning/employer-committed-work";
-import { effectiveEndDay, rangesOverlapInclusive } from "@/lib/planning/planning-model";
+import { computeSkillSource } from "@/lib/journal/skill-source";
+import type { WorkIntelligence } from "@/lib/journal/work-intelligence";
+import { effectiveEndDay } from "@/lib/planning/planning-model";
+import type { ReservationVerdict, ReservationWindow } from "@/lib/workforce/commitment-reservation";
 
 /** A need whose requirements a person STATED: picked skills, or picked ESCO
  *  entries the catalogue maps. A requirement set the system recognised from
@@ -41,8 +43,27 @@ export type NeedForComparison = {
   readonly skillSlugs: readonly string[];
   /** The need's stated first day; null = the need states no dates. */
   readonly startIso: string | null;
+  /** null = no stated last day: the need runs on from its first day. */
   readonly endIso: string | null;
+  /** Requirements the author picked that the skills catalogue does not hold:
+   *  they cannot be a row here, so they are counted and said. */
+  readonly outsideCatalogue: number;
 };
+
+/** The last day of a window with no stated end ("YYYY-MM-DD" compares as
+ *  text, the horizon `work-intelligence` uses for the same purpose). */
+export const OPEN_ENDED_DAY = "9999-12-31";
+
+/**
+ * The days the need asks about, as the reservation rule takes them. A need
+ * with a first day and NO last day is open-ended: everything held on or
+ * after its first day is inside it (a window of that one day would call a
+ * person free who is away from the second day on). null = no dates stated.
+ */
+export function needWindow(need: Pick<NeedForComparison, "startIso" | "endIso">): ReservationWindow | null {
+  if (need.startIso === null) return null;
+  return { startDate: need.startIso, endDate: need.endIso ?? OPEN_ENDED_DAY };
+}
 
 /** The need as this screen may use it, or null when it states no requirement. */
 export function statedNeed(input: {
@@ -52,6 +73,8 @@ export function statedNeed(input: {
   readonly source: string | null;
   readonly startIso: string | null;
   readonly endIso: string | null;
+  /** Picked requirements the catalogue does not hold (unbridged ESCO). */
+  readonly outsideCatalogue?: number;
 }): NeedForComparison | null {
   if (!(STATED_NEED_SOURCES as readonly string[]).includes(input.source ?? "")) return null;
   const skillSlugs = [...new Set(input.skillSlugs.map((s) => s.trim()).filter((s) => s.length > 0))];
@@ -64,6 +87,7 @@ export function statedNeed(input: {
     startIso,
     // An end before the start states no end.
     endIso: startIso && input.endIso && input.endIso >= startIso ? input.endIso : null,
+    outsideCatalogue: Math.max(0, input.outsideCatalogue ?? 0),
   };
 }
 
@@ -78,8 +102,11 @@ export type ComparisonMemberInput = {
 export type ComparisonTeamInput = {
   readonly teamId: string;
   readonly name: string;
-  /** The team's members who are on the active organization's roster. */
+  /** The team's members who are on the active organization's roster, as
+   *  far as they were read (the reader's bound). */
   readonly members: readonly ComparisonMemberInput[];
+  /** Those members before the bound. */
+  readonly rosterPeople: number;
   /** Members of the team who are not on this organization's roster. */
   readonly outsideOrganization: number;
 };
@@ -119,6 +146,9 @@ export type ComparedTeam = {
   readonly teamId: string;
   readonly name: string;
   readonly outsideOrganization: number;
+  /** People shown against the team's people on this roster: a team past the
+   *  bound says "N of M", its other members are not read and not judged. */
+  readonly bound: { readonly shown: number; readonly people: number };
   readonly members: readonly {
     readonly profileId: string;
     readonly workerId: string | null;
@@ -134,66 +164,24 @@ export type TeamNeedComparison = {
   readonly requirements: readonly ComparedRequirement[];
 };
 
-type AbsencesLike =
-  | { readonly status: "ok"; readonly unavailability: readonly { readonly workerId: string; readonly item: { readonly startDate: string | null; readonly endDate: string | null } }[]; readonly mayBeCut?: true }
-  | { readonly status: Exclude<EmployerAvailabilityResult["status"], "ok"> };
-
-type CommitmentsLike =
-  | {
-      readonly status: "ok";
-      readonly commitments: readonly { readonly workerId: string; readonly startDate: string | null; readonly endDate: string | null }[];
-      readonly undatedProjects: readonly { readonly workerId: string }[];
+/**
+ * The reservation rule's verdict for one person, in this screen's words.
+ * Leave outranks other work (the harder constraint, capacity-core's rule);
+ * `clear` is the rule's own "every source answered and holds nothing";
+ * an assignment nobody dated is said as such; everything else is unknown.
+ */
+export function availabilityOfVerdict(verdict: ReservationVerdict | null | undefined): MemberAvailability {
+  if (!verdict) return { state: "unknown" };
+  if (verdict.state === "clear") return { state: "nothing_recorded" };
+  if (verdict.state === "collides") {
+    const held = verdict.collisions.find((c) => c.source === "absence") ?? verdict.collisions[0];
+    if (held?.startDate) {
+      return held.source === "absence"
+        ? { state: "away", from: held.startDate, to: effectiveEndDay(held) ?? held.startDate }
+        : { state: "committed", from: held.startDate, to: held.endDate };
     }
-  | { readonly status: Exclude<EmployerCommittedWorkResult["status"], "ok"> };
-
-/** The evidence state of ONE skill for ONE person, from the reading's own
- *  row: the stored tier, and "recorded" also where the person's own entries
- *  are linked to the skill (the Living CV's journal-supported rule). */
-export function skillEvidenceOf(skill: Pick<SkillWorkTime, "tier" | "entries">): EvidenceTier {
-  if (skill.tier === "manager_confirmed") return "manager_confirmed";
-  if (skill.tier === "work_journal" || skill.entries > 0) return "work_journal";
-  return "self_declared";
-}
-
-function availabilityOf(
-  member: ComparisonMemberInput,
-  need: NeedForComparison,
-  viewerProfileId: string,
-  absences: AbsencesLike | null,
-  commitments: CommitmentsLike | null,
-): MemberAvailability | null {
-  if (need.startIso === null) return null;
-  if (member.workerId === null) return { state: "unknown" };
-  const windowEnd = effectiveEndDay({ startDate: need.startIso, endDate: need.endIso }) ?? need.startIso;
-  const overlaps = (r: { readonly startDate: string | null; readonly endDate: string | null }): boolean => {
-    const end = effectiveEndDay(r);
-    return Boolean(r.startDate && end) && rangesOverlapInclusive(need.startIso!, windowEnd, r.startDate!, end!);
-  };
-  const byStart = (a: { startDate: string | null }, b: { startDate: string | null }) =>
-    String(a.startDate).localeCompare(String(b.startDate));
-
-  // Leave outranks commitment: the harder constraint (capacity-core's rule).
-  const leaveKnown = absences?.status === "ok";
-  if (leaveKnown) {
-    const away = absences.unavailability
-      .filter((u) => u.workerId === member.workerId && overlaps(u.item))
-      .map((u) => u.item)
-      .sort(byStart)[0];
-    if (away?.startDate) return { state: "away", from: away.startDate, to: effectiveEndDay(away) ?? away.startDate };
   }
-  const commitmentsKnown = commitments?.status === "ok";
-  if (commitmentsKnown) {
-    const busy = commitments.commitments
-      .filter((c) => c.workerId === member.workerId && overlaps(c))
-      .sort(byStart)[0];
-    if (busy?.startDate) return { state: "committed", from: busy.startDate, to: busy.endDate };
-    if (commitments.undatedProjects.some((u) => u.workerId === member.workerId)) return { state: "committed_undated" };
-  }
-  // The employer leave read leaves the viewer's own leave out, and a read
-  // that stopped at its ceiling says nothing about a person it holds no row
-  // for: neither is "nothing recorded".
-  const leaveWhole = leaveKnown && absences.mayBeCut !== true && member.profileId !== viewerProfileId;
-  return leaveWhole && commitmentsKnown ? { state: "nothing_recorded" } : { state: "unknown" };
+  return verdict.gaps.some((g) => g.reason === "undated_commitment") ? { state: "committed_undated" } : { state: "unknown" };
 }
 
 /** PURE: the whole comparison. Teams stay in the order given; requirements in
@@ -201,11 +189,12 @@ function availabilityOf(
 export function buildTeamNeedComparison(input: {
   readonly need: NeedForComparison;
   readonly teams: readonly ComparisonTeamInput[];
-  readonly viewerProfileId: string;
-  readonly absences: AbsencesLike | null;
-  readonly commitments: CommitmentsLike | null;
+  /** The reservation rule's verdict per worker id over `needWindow(need)`;
+   *  null = the check was not made or failed (everyone is then unknown). */
+  readonly verdicts: ReadonlyMap<string, ReservationVerdict> | null;
 }): TeamNeedComparison {
   const { need } = input;
+  const dated = need.startIso !== null;
   const requirements: ComparedRequirement[] = need.skillSlugs.map((slug) => ({
     slug,
     cells: input.teams.map((team) => {
@@ -217,7 +206,19 @@ export function buildTeamNeedComparison(input: {
           continue;
         }
         const row = m.wi.skills.find((s) => s.slug === slug);
-        if (row) holders.push({ profileId: m.profileId, workerId: m.workerId, name: m.name, evidence: skillEvidenceOf(row) });
+        if (!row) continue;
+        holders.push({
+          profileId: m.profileId,
+          workerId: m.workerId,
+          name: m.name,
+          // The one tier rule: confirmed only where the stored row is; backed
+          // by the journal where the row says so or the person's own entries
+          // are linked to the skill; else declared.
+          evidence: computeSkillSource({
+            verified: row.tier === "manager_confirmed",
+            journalSupported: row.tier === "work_journal" || row.entries > 0,
+          }),
+        });
       }
       return { holders, unread };
     }),
@@ -228,11 +229,18 @@ export function buildTeamNeedComparison(input: {
       teamId: team.teamId,
       name: team.name,
       outsideOrganization: team.outsideOrganization,
+      bound: { shown: team.members.length, people: Math.max(team.rosterPeople, team.members.length) },
       members: team.members.map((m) => ({
         profileId: m.profileId,
         workerId: m.workerId,
         name: m.name,
-        availability: availabilityOf(m, need, input.viewerProfileId, input.absences, input.commitments),
+        // No dates = nothing is asked. A person without a worker row, or
+        // without a verdict, is unknown: never "nothing recorded".
+        availability: !dated
+          ? null
+          : m.workerId === null
+            ? ({ state: "unknown" } as const)
+            : availabilityOfVerdict(input.verdicts?.get(m.workerId)),
       })),
     })),
     requirements,

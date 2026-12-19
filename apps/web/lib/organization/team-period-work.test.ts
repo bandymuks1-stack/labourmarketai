@@ -5,7 +5,8 @@ import {
   type WorkIntelligence,
   type WorkIntelligenceEntry,
 } from "@/lib/journal/work-intelligence";
-import type { ShiftPattern } from "@/lib/planning/shift-pattern";
+import { countShiftDays, type ShiftPattern } from "@/lib/planning/shift-pattern";
+import { dayHoursOf, planFactsOf } from "@/lib/projects/team-view-model";
 import {
   buildTeamPeriodWork,
   plannedInWindow,
@@ -122,7 +123,7 @@ describe("tenant isolation: standing in organization A", () => {
       ])),
     ]);
     expect(work.members[0]?.work).toEqual({ state: "recorded", hours: 8, confirmedHours: 0, entries: 1, atLeast: false });
-    expect(work.recorded).toEqual({ hours: 8, confirmedHours: 0, entries: 1, people: 1, atLeast: false });
+    expect(work.recorded).toEqual({ hours: 8, confirmedHours: 0, entries: 1, people: 1, untimedPeople: 0, atLeast: false });
     // B's and the personal work evidence no skill on A's screen.
     expect(work.skills).toEqual([{ slug: "tiling", people: 1 }]);
   });
@@ -230,7 +231,7 @@ describe("every hour once, confirmed kept apart", () => {
       person(1, reading([entry("a", "2026-02-10", 8, "ctx-a1", [], true), entry("b", "2026-02-11", 6, "ctx-a1")])),
       person(2, reading([entry("c", "2026-02-12", 4, "ctx-a2", [], true)])),
     ]);
-    expect(work.recorded).toEqual({ hours: 18, confirmedHours: 12, entries: 3, people: 2, atLeast: false });
+    expect(work.recorded).toEqual({ hours: 18, confirmedHours: 12, entries: 3, people: 2, untimedPeople: 0, atLeast: false });
     expect(work.members.map((m) => (m.work.state === "recorded" ? [m.work.hours, m.work.confirmedHours] : null))).toEqual([
       [14, 8],
       [4, 4],
@@ -262,7 +263,7 @@ describe("no entries is not zero, and unknown is neither", () => {
       person(4, reading([entry("x", "2026-02-10", 8, "ctx-a3")]), null), // no worker row readable
     ]);
     expect(work.members.map((m) => m.work.state)).toEqual(["recorded", "no_entries", "unknown", "unknown"]);
-    expect(work.recorded).toEqual({ hours: 8, confirmedHours: 0, entries: 1, people: 1, atLeast: false });
+    expect(work.recorded).toEqual({ hours: 8, confirmedHours: 0, entries: 1, people: 1, untimedPeople: 0, atLeast: false });
     expect(work.noEntries).toBe(1);
     expect(work.unknown).toBe(2);
     // No member row carries a zero that stands for "no entries" or "unknown".
@@ -297,6 +298,67 @@ describe("no entries is not zero, and unknown is neither", () => {
   });
 });
 
+describe("entries without a stated duration are never '0 h'", () => {
+  /** Work recorded in days, or with no length at all: an entry, no hours. */
+  const untimed = (id: string, day: string, context: string, unit: "days" | null): WorkIntelligenceEntry => ({
+    entryId: id,
+    createdAt: `${day}T12:00:00.000Z`,
+    originalText: id,
+    metrics: [
+      { metric_slug: "work_date", value_text: day, value_numeric: null, unit_slug: null },
+      ...(unit
+        ? [{ metric_slug: "quantity", value_text: null, value_numeric: 2, unit_slug: unit, source: "worker_input" }]
+        : []),
+    ],
+    engagementContextId: context,
+    reviewResult: "submitted",
+    linkedSkillIds: [],
+  });
+
+  it("a person whose entries state no duration has entries and NO hour figure", () => {
+    const work = build([
+      person(1, reading([untimed("a", "2026-02-10", "ctx-a1", "days"), untimed("b", "2026-02-11", "ctx-a1", null)])),
+    ]);
+    expect(work.members[0]?.work).toEqual({ state: "recorded", hours: null, confirmedHours: 0, entries: 2, atLeast: false });
+    // The team figure follows: entries are counted, hours are not a zero.
+    expect(work.recorded).toEqual({ hours: null, confirmedHours: 0, entries: 2, people: 1, untimedPeople: 1, atLeast: false });
+    expect(work.noEntries).toBe(0);
+  });
+
+  it("beside timed work, the untimed person is counted and adds nothing to the hours", () => {
+    const work = build([
+      person(1, reading([entry("a", "2026-02-10", 8, "ctx-a1")])),
+      person(2, reading([untimed("b", "2026-02-11", "ctx-a2", "days")])),
+    ]);
+    expect(work.recorded).toEqual({ hours: 8, confirmedHours: 0, entries: 2, people: 2, untimedPeople: 1, atLeast: false });
+    expect(work.members.map((m) => (m.work.state === "recorded" ? m.work.hours : "x"))).toEqual([8, null]);
+  });
+
+  it("beside a plan, untimed recorded work is not '0 h recorded'", () => {
+    const work = build([person(1, reading([untimed("a", "2026-02-03", "ctx-a1", "days")]))], {
+      plan: {
+        applied: true,
+        entries: [{
+          organizationId: ORG_A,
+          workerId: "w1",
+          startDate: "2026-02-02",
+          endDate: "2026-02-06",
+          startTime: "08:00",
+          endTime: "16:00",
+          status: "planned",
+          recurrence: { kind: "weekly", days: [1, 2, 3, 4, 5] },
+        }],
+      },
+    });
+    expect(work.plan).toMatchObject({ state: "planned", hours: 40, recorded: { hours: null, people: 1, atLeast: false } });
+  });
+
+  it("no figure of the model is a zero that stands for work without a duration", () => {
+    const work = build([person(1, reading([untimed("a", "2026-02-10", "ctx-a1", null)]))]);
+    expect(JSON.stringify({ member: work.members[0]?.work, total: work.recorded })).not.toMatch(/"hours":0/);
+  });
+});
+
 describe("plan beside fact, only where a plan exists", () => {
   const weekdays = { kind: "weekly", days: [1, 2, 3, 4, 5] } as const;
   const planEntry = (workerId: string, over: Partial<PlanRow> = {}): PlanRow => ({
@@ -315,6 +377,20 @@ describe("plan beside fact, only where a plan exists", () => {
     // 1 February 2026 is a Sunday: the weekdays of 1–10 February are 2–6 and 9–10.
     expect(plannedInWindow([planEntry("w1")], WINDOW)).toEqual({ hours: 56, days: 7, daysWithoutHours: 0 });
     expect(plannedInWindow([planEntry("w1", { startDate: "2026-03-02", endDate: "2026-03-06" })], WINDOW)).toBeNull();
+  });
+
+  it("reads a plan by the plan's own rule: the same days and day length as the project team view", () => {
+    // `planFactsOf` / `countShiftDays` with a clip: the whole plan window
+    // holds 19 weekdays, the window of this screen 7 of them.
+    const e = planEntry("w1");
+    expect(planFactsOf(e)).toEqual({ days: 19, perDay: 8, worked: true });
+    expect(planFactsOf(e, { startDate: WINDOW.startIso, endDate: WINDOW.endIso })).toEqual({ days: 7, perDay: 8, worked: true });
+    expect(countShiftDays(weekdays, e.startDate, e.endDate, { startDate: WINDOW.startIso, endDate: WINDOW.endIso })).toBe(7);
+    expect(countShiftDays(weekdays, e.startDate, e.endDate)).toBe(19);
+    // A daily window is "HH:MM" as the plan stores it; anything else states no length.
+    expect(dayHoursOf({ startTime: "08:00", endTime: "16:30" })).toBe(8.5);
+    expect(dayHoursOf({ startTime: "08:00:00", endTime: "16:00:00" })).toBeNull();
+    expect(dayHoursOf({ startTime: "16:00", endTime: "08:00" })).toBeNull();
   });
 
   it("a plan without a shift pattern, or without times, has days and no hour total", () => {

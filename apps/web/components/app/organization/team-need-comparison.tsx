@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 
+import { TeamWorkPending, shownOfPeople } from "@/components/app/organization/team-period-work";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
@@ -13,7 +15,7 @@ import type {
   NeedForComparison,
   TeamNeedComparison,
 } from "@/lib/organization/team-need-comparison";
-import { loadTeamNeedComparison } from "@/lib/organization/team-work-read";
+import { listStatedNeeds, loadTeamNeedComparison } from "@/lib/organization/team-work-read";
 import type { TeamScopeOption, TeamWorkScope } from "@/lib/organization/team-work-summary";
 import { formatUtcDate } from "@/lib/time/display";
 
@@ -28,11 +30,18 @@ import { formatUtcDate } from "@/lib/time/display";
  * need's dates. No total, no percentage, no better or worse team: the
  * decision is the manager's (PRODUCT_CONSTITUTION §19).
  *
+ * Every bound is said: needs beyond the newest read, people of a team beyond
+ * those shown, requirements the skills catalogue does not hold, people who
+ * joined by invitation and could not be read.
+ *
  * The need and the teams live in the URL (a plain GET form): no script, any
- * keyboard, one column on a phone.
+ * keyboard, one column on a phone. The needs are read here, not by the page
+ * that only links to this screen; the comparison follows into its own
+ * placeholder.
  */
 
 const FIELD = "flex min-w-0 flex-col gap-1 text-meta text-text-secondary";
+const NOTE = "text-meta leading-relaxed text-text-muted";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -40,29 +49,33 @@ export async function TeamNeedComparisonView({
   locale,
   organizationId,
   currentOrg,
-  needs,
   teams,
-  need,
+  needId,
   picked,
+  rosterCapped,
+  rosterIncomplete,
 }: {
   readonly locale: string;
   /** The organization this page rendered for (the server-resolved workspace). */
   readonly organizationId: string;
   readonly currentOrg: string | null;
-  /** This organization's needs that state their requirements. */
-  readonly needs: readonly NeedForComparison[];
   /** The teams this organization's screen offers. */
   readonly teams: readonly TeamScopeOption[];
-  readonly need: NeedForComparison | null;
+  /** The need named in the URL; used only when it is one of this
+   *  organization's stated needs. */
+  readonly needId: string | null;
   /** The two picked teams, in the order picked; null = not picked yet. */
   readonly picked: readonly TeamWorkScope[] | null;
+  /** The roster read returned as many rows as it may read. */
+  readonly rosterCapped: boolean;
+  /** The people who joined by invitation could not be read. */
+  readonly rosterIncomplete: boolean;
 }) {
-  const [t, tNeed, tEvidence, tSkillNames, tPeriod] = await Promise.all([
+  const [t, tNeed, tStructure, stated] = await Promise.all([
     getTranslations("teamRecordedWork.compare"),
     getTranslations("demandReadback"),
-    getTranslations("evidenceTier"),
-    getTranslations("skillNames"),
-    getTranslations("teamRecordedWork.period"),
+    getTranslations("teamBrigades.structure"),
+    listStatedNeeds(organizationId).catch(() => null),
   ]);
   const titleLabels = {
     hiringWorkers: tNeed("syntheticTitle.hiringWorkers"),
@@ -73,52 +86,113 @@ export async function TeamNeedComparisonView({
   const span = (from: string, to: string): string => (from === to ? day(from) : `${day(from)} – ${day(to)}`);
   const needDates = (n: NeedForComparison): string =>
     n.startIso === null ? t("noDates") : n.endIso ? span(n.startIso, n.endIso) : t("dateFrom", { from: day(n.startIso) });
-  const skillName = (slug: string): string => (tSkillNames.has(slug) ? tSkillNames(slug) : slug);
 
-  const comparison = need && picked ? await loadTeamNeedComparison({ organizationId, need, teams: picked }) : null;
+  const needs = stated?.needs ?? [];
+  const need = needs.find((n) => n.id === needId) ?? null;
 
   return (
     <section className="flex flex-col gap-5" data-testid="team-need-comparison" aria-label={t("title")}>
-      <form method="get" className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end"
-        data-testid="team-compare-form">
-        <input type="hidden" name="view" value="compare" />
-        {currentOrg ? <input type="hidden" name="org" value={currentOrg} /> : null}
-        <label className={`${FIELD} sm:col-span-3 lg:col-span-1`}>
-          {t("needLabel")}
-          <Select name="need" defaultValue={need?.id ?? ""} required className="min-h-11" data-testid="team-compare-need">
-            <option value="" disabled>{t("choose")}</option>
-            {needs.map((n) => (
-              <option key={n.id} value={n.id}>{needTitle(n)} · {needDates(n)}</option>
-            ))}
-          </Select>
-        </label>
-        {(["a", "b"] as const).map((slot, i) => (
-          <label key={slot} className={FIELD}>
-            {slot === "a" ? t("teamALabel") : t("teamBLabel")}
-            <Select name={slot} defaultValue={picked?.[i]?.teamId ?? ""} required className="min-h-11"
-              data-testid={`team-compare-team-${slot}`}>
+      {stated === null ? (
+        <Notice tone="warning" testId="team-compare-unread">{t("unread")}</Notice>
+      ) : needs.length === 0 ? (
+        <Notice testId="team-compare-no-needs">{t("noStatedNeeds")}</Notice>
+      ) : (
+        <form method="get" className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end"
+          data-testid="team-compare-form">
+          <input type="hidden" name="view" value="compare" />
+          {currentOrg ? <input type="hidden" name="org" value={currentOrg} /> : null}
+          <label className={`${FIELD} sm:col-span-3 lg:col-span-1`}>
+            {t("needLabel")}
+            <Select name="need" defaultValue={need?.id ?? ""} required className="min-h-11" data-testid="team-compare-need">
               <option value="" disabled>{t("choose")}</option>
-              {teams.map((o) => (
-                <option key={o.teamId} value={o.teamId}>{o.name}</option>
+              {needs.map((n) => (
+                <option key={n.id} value={n.id}>{needTitle(n)} · {needDates(n)}</option>
               ))}
             </Select>
           </label>
-        ))}
-        <Button type="submit" variant="secondary" size="sm" className="min-h-11" data-testid="team-compare-show">
-          {t("show")}
-        </Button>
-      </form>
+          {(["a", "b"] as const).map((slot, i) => (
+            <label key={slot} className={FIELD}>
+              {slot === "a" ? t("teamALabel") : t("teamBLabel")}
+              <Select name={slot} defaultValue={picked?.[i]?.teamId ?? ""} required className="min-h-11"
+                data-testid={`team-compare-team-${slot}`}>
+                <option value="" disabled>{t("choose")}</option>
+                {teams.map((o) => (
+                  <option key={o.teamId} value={o.teamId}>{o.name}</option>
+                ))}
+              </Select>
+            </label>
+          ))}
+          <Button type="submit" variant="secondary" size="sm" className="min-h-11" data-testid="team-compare-show">
+            {t("show")}
+          </Button>
+        </form>
+      )}
+      {/* The picker holds the stated needs among the newest read: said, not
+          taken for "these are all". */}
+      {stated?.mayBeCut ? (
+        <p className={NOTE} data-testid="team-compare-needs-bound">{t("needsBound", { count: stated.limit })}</p>
+      ) : null}
+      {rosterIncomplete ? (
+        <p className={NOTE} data-testid="team-compare-roster-incomplete">{tStructure("outsideIncomplete")}</p>
+      ) : null}
 
-      {!need || !picked ? (
+      {stated === null || needs.length === 0 ? null : !need || !picked ? (
         <Notice testId="team-compare-pick">{t("pick")}</Notice>
-      ) : comparison === null ? (
-        <Notice tone="warning" testId="team-compare-unread">{t("unread")}</Notice>
       ) : (
-        <ComparisonResult comparison={comparison} t={t} needTitle={needTitle(need)} needDates={needDates(need)}
-          day={day} span={span} skillName={skillName} evidence={(tier) => tEvidence(EVIDENCE_TIER_MESSAGE_KEY[tier])}
-          outside={(count) => tPeriod("outside", { count })} currentOrg={currentOrg} />
+        <Suspense fallback={<TeamWorkPending testId="team-compare-pending" />}>
+          <ComparisonLoader locale={locale} organizationId={organizationId} currentOrg={currentOrg} need={need}
+            picked={picked} rosterCapped={rosterCapped} needTitle={needTitle(need)} needDates={needDates(need)} />
+        </Suspense>
       )}
     </section>
+  );
+}
+
+/** The comparison itself: one reading per person shown, streamed. */
+async function ComparisonLoader({
+  locale,
+  organizationId,
+  currentOrg,
+  need,
+  picked,
+  rosterCapped,
+  needTitle,
+  needDates,
+}: {
+  readonly locale: string;
+  readonly organizationId: string;
+  readonly currentOrg: string | null;
+  readonly need: NeedForComparison;
+  readonly picked: readonly TeamWorkScope[];
+  readonly rosterCapped: boolean;
+  readonly needTitle: string;
+  readonly needDates: string;
+}) {
+  const [t, tEvidence, tSkillNames, tPeriod, comparison] = await Promise.all([
+    getTranslations("teamRecordedWork.compare"),
+    getTranslations("evidenceTier"),
+    getTranslations("skillNames"),
+    getTranslations("teamRecordedWork.period"),
+    loadTeamNeedComparison({ organizationId, need, teams: picked }),
+  ]);
+  if (comparison === null) return <Notice tone="warning" testId="team-compare-unread">{t("unread")}</Notice>;
+  const day = (iso: string): string => formatUtcDate(iso, locale, { day: "numeric", month: "short", year: "numeric" }) ?? iso;
+  return (
+    <ComparisonResult
+      comparison={comparison}
+      t={t}
+      needTitle={needTitle}
+      needDates={needDates}
+      day={day}
+      span={(from, to) => (from === to ? day(from) : `${day(from)} – ${day(to)}`)}
+      skillName={(slug) => (tSkillNames.has(slug) ? tSkillNames(slug) : slug)}
+      evidence={(tier) => tEvidence(EVIDENCE_TIER_MESSAGE_KEY[tier])}
+      outside={(count) => tPeriod("outside", { count })}
+      // "Showing N of M people": the team's other people are not read here.
+      bound={(shown, people) => shownOfPeople(tPeriod, shown, people, rosterCapped)}
+      rosterCapped={rosterCapped}
+      currentOrg={currentOrg}
+    />
   );
 }
 
@@ -132,6 +206,8 @@ function ComparisonResult({
   skillName,
   evidence,
   outside,
+  bound,
+  rosterCapped,
   currentOrg,
 }: {
   comparison: TeamNeedComparison;
@@ -143,6 +219,8 @@ function ComparisonResult({
   skillName: (slug: string) => string;
   evidence: (tier: EvidenceTier) => string;
   outside: (count: number) => string;
+  bound: (shown: number, people: number) => string;
+  rosterCapped: boolean;
   currentOrg: string | null;
 }) {
   const availability = (a: MemberAvailability): string =>
@@ -167,12 +245,18 @@ function ComparisonResult({
       </Link>
     );
   const dated = comparison.need.startIso !== null;
+  const boundedTeams = comparison.teams.filter((team) => team.bound.shown < team.bound.people || rosterCapped);
 
   return (
     <div className="flex flex-col gap-5" data-testid="team-compare-result">
       <header className="flex flex-col gap-0.5">
         <h2 className="font-display text-lg font-semibold text-text-primary" data-testid="team-compare-need-title">{needTitle}</h2>
         <p className="font-mono text-meta text-text-muted tabular-nums" data-testid="team-compare-need-dates">{needDates}</p>
+        {boundedTeams.map((team) => (
+          <p key={team.teamId} className={NOTE} data-testid={`team-compare-bound-${team.teamId}`}>
+            {team.name}: {bound(team.bound.shown, team.bound.people)}
+          </p>
+        ))}
       </header>
 
       <section className="flex flex-col gap-3" aria-labelledby="team-compare-requirements">
@@ -208,6 +292,13 @@ function ComparisonResult({
             </div>
           </Card>
         ))}
+        {/* Requirements the author picked that the skills catalogue does not
+            hold cannot be a row above: counted, never dropped in silence. */}
+        {comparison.need.outsideCatalogue > 0 ? (
+          <p className={NOTE} data-testid="team-compare-outside-catalogue">
+            {t("outsideCatalogue", { count: comparison.need.outsideCatalogue })}
+          </p>
+        ) : null}
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="team-compare-availability">

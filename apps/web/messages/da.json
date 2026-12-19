@@ -18984,7 +18984,7 @@
       "periods": {
         "month": "Denne måned",
         "last-month": "Sidste måned",
-        "three-months": "Seneste 3 måneder",
+        "three-months": "Denne måned og de to foregående",
         "custom": "Valgte datoer"
       },
       "from": "Fra",
@@ -18997,11 +18997,9 @@
       "atLeast": "mindst {value}",
       "recorded": "Registreret",
       "confirmed": "Heraf bekræftet af andre",
-      "noEntriesShort": "Ingen registreringer",
       "entries": "{count, plural, one {# registrering} other {# registreringer}}",
       "peopleRecorded": "Med registreringer",
       "ofPeople": "{count} af {total}",
-      "noEntries": "Uden registreringer",
       "people": "{count, plural, one {# person} other {# personer}}",
       "bound": "Viser {shown} af {total} personer",
       "boundAtLeast": "Viser {shown} af mindst {total} personer",
@@ -19016,7 +19014,8 @@
       "confirmedShort": "bekræftet {value}",
       "notKnownCut": "Ukendt: ikke alle registreringer blev læst",
       "plannedShort": "planlagt {value}",
-      "days": "{count, plural, one {# dag} other {# dage}}"
+      "days": "{count, plural, one {# dag} other {# dage}}",
+      "untimedPeople": "{count, plural, one {# person} other {# personer}} med registreringer uden timer"
     },
     "compare": {
       "title": "Sammenlign efter behov",
@@ -19034,11 +19033,14 @@
       "unreadPeople": "{count, plural, one {# person} other {# personer}} kunne ikke læses",
       "availabilityTitle": "Rådighed på behovets datoer",
       "away": "Fraværende: {dates}",
-      "committed": "Andet arbejde: {dates}",
-      "committedFrom": "Andet arbejde fra {from}",
-      "committedUndated": "Andet arbejde uden datoer",
+      "committed": "Tildelt: {dates}",
+      "committedFrom": "Tildelt fra {from}",
+      "committedUndated": "Tildelt uden datoer",
       "nothingRecorded": "Intet registreret",
-      "unknown": "Ukendt"
+      "unknown": "Ukendt",
+      "noStatedNeeds": "Intet åbent behov angiver krav",
+      "needsBound": "Fra de {count} nyeste åbne behov",
+      "outsideCatalogue": "{count, plural, one {# krav findes} other {# krav findes}} ikke i færdighedskataloget"
     }
   },
   "countryReadiness": {

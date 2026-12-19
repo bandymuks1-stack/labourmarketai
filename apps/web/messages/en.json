@@ -19445,7 +19445,7 @@
       "periods": {
         "month": "This month",
         "last-month": "Last month",
-        "three-months": "Last 3 months",
+        "three-months": "This month and the two before",
         "custom": "Chosen dates"
       },
       "from": "From",
@@ -19458,11 +19458,9 @@
       "atLeast": "at least {value}",
       "recorded": "Recorded",
       "confirmed": "Of these, confirmed by others",
-      "noEntriesShort": "No entries",
       "entries": "{count, plural, one {# entry} other {# entries}}",
       "peopleRecorded": "With entries",
       "ofPeople": "{count} of {total}",
-      "noEntries": "Without entries",
       "people": "{count, plural, one {# person} other {# people}}",
       "bound": "Showing {shown} of {total} people",
       "boundAtLeast": "Showing {shown} of at least {total} people",
@@ -19477,7 +19475,8 @@
       "confirmedShort": "confirmed {value}",
       "notKnownCut": "Unknown: not all entries were read",
       "plannedShort": "planned {value}",
-      "days": "{count, plural, one {# day} other {# days}}"
+      "days": "{count, plural, one {# day} other {# days}}",
+      "untimedPeople": "{count, plural, one {# person} other {# people}} with entries but no timed hours"
     },
     "compare": {
       "title": "Compare by need",
@@ -19495,11 +19494,14 @@
       "unreadPeople": "{count, plural, one {# person} other {# people}} could not be read",
       "availabilityTitle": "Availability on the need's dates",
       "away": "Away: {dates}",
-      "committed": "Other work: {dates}",
-      "committedFrom": "Other work from {from}",
-      "committedUndated": "Other work without dates",
+      "committed": "Assigned: {dates}",
+      "committedFrom": "Assigned from {from}",
+      "committedUndated": "Assigned, no dates",
       "nothingRecorded": "Nothing recorded",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "noStatedNeeds": "No open need states its requirements",
+      "needsBound": "From the newest {count} open needs",
+      "outsideCatalogue": "{count, plural, one {# requirement is} other {# requirements are}} not in the skills catalogue"
     }
   },
   "countryReadiness": {

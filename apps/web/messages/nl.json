@@ -19445,7 +19445,7 @@
       "periods": {
         "month": "Deze maand",
         "last-month": "Vorige maand",
-        "three-months": "Laatste 3 maanden",
+        "three-months": "Deze maand en de twee ervoor",
         "custom": "Gekozen data"
       },
       "from": "Van",
@@ -19458,11 +19458,9 @@
       "atLeast": "minstens {value}",
       "recorded": "Geregistreerd",
       "confirmed": "Waarvan door anderen bevestigd",
-      "noEntriesShort": "Geen registraties",
       "entries": "{count, plural, one {# registratie} other {# registraties}}",
       "peopleRecorded": "Met registraties",
       "ofPeople": "{count} van {total}",
-      "noEntries": "Zonder registraties",
       "people": "{count, plural, one {# persoon} other {# personen}}",
       "bound": "{shown} van {total} mensen getoond",
       "boundAtLeast": "{shown} van minstens {total} mensen getoond",
@@ -19477,7 +19475,8 @@
       "confirmedShort": "bevestigd {value}",
       "notKnownCut": "Onbekend: niet alle registraties zijn gelezen",
       "plannedShort": "gepland {value}",
-      "days": "{count, plural, one {# dag} other {# dagen}}"
+      "days": "{count, plural, one {# dag} other {# dagen}}",
+      "untimedPeople": "{count, plural, one {# persoon} other {# personen}} met registraties zonder uren"
     },
     "compare": {
       "title": "Vergelijken per behoefte",
@@ -19495,11 +19494,14 @@
       "unreadPeople": "{count, plural, one {# persoon kon} other {# personen konden}} niet worden gelezen",
       "availabilityTitle": "Beschikbaarheid op de data van de behoefte",
       "away": "Afwezig: {dates}",
-      "committed": "Ander werk: {dates}",
-      "committedFrom": "Ander werk vanaf {from}",
-      "committedUndated": "Ander werk zonder data",
+      "committed": "Ingepland: {dates}",
+      "committedFrom": "Ingepland vanaf {from}",
+      "committedUndated": "Ingepland zonder data",
       "nothingRecorded": "Niets geregistreerd",
-      "unknown": "Onbekend"
+      "unknown": "Onbekend",
+      "noStatedNeeds": "Geen open behoefte noemt vereisten",
+      "needsBound": "Uit de {count} nieuwste open behoeften",
+      "outsideCatalogue": "{count, plural, one {# vereiste staat} other {# vereisten staan}} niet in de vaardighedencatalogus"
     }
   },
   "countryReadiness": {

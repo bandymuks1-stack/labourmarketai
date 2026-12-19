@@ -89,6 +89,12 @@ export type EmployerAvailabilityResult =
       /** The leave read answered its row ceiling: a worker with no row here
        *  may still have approved leave past it (unknown, never "none"). */
       readonly mayBeCut?: true;
+      /** The caller's OWN approved leave, from the same rows. Never part of
+       *  `unavailability` (a manager is not a row of their own workforce
+       *  list); kept apart here so a reservation question about the caller
+       *  themselves is answered from what was read, not taken for "nothing
+       *  held" (`lib/planning/worker-reservation.ts`). Absent = none read. */
+      readonly ownUnavailability?: readonly WorkerUnavailability[];
     };
 
 /** A narrower question for a caller that needs only what is still ahead. */
@@ -279,9 +285,10 @@ async function readEmployerWorkerAvailability(
   }
 
   const unavailability: WorkerUnavailability[] = [];
+  const ownUnavailability: WorkerUnavailability[] = [];
   for (const row of absenceRows) {
-    if (ownWorkerIds.has(row.worker_id)) continue;
-    if (rosterOnly && !nameByWorker.has(row.worker_id)) continue;
+    const own = ownWorkerIds.has(row.worker_id);
+    if (!own && rosterOnly && !nameByWorker.has(row.worker_id)) continue;
     const item = projectAbsenceItem({
       id: row.id,
       startDate: row.start_date,
@@ -289,6 +296,11 @@ async function readEmployerWorkerAvailability(
       status: row.status,
     });
     if (!item) continue;
+    if (own) {
+      // Kept out of the workforce list, kept FOR the reservation rule.
+      ownUnavailability.push({ workerId: row.worker_id, workerName: null, item });
+      continue;
+    }
     unavailability.push({
       workerId: row.worker_id,
       workerName: nameByWorker.get(row.worker_id) ?? null,
@@ -300,6 +312,7 @@ async function readEmployerWorkerAvailability(
     status: "ok",
     unavailability,
     managedWorkerCount: nameByWorker.size,
+    ...(ownUnavailability.length > 0 ? { ownUnavailability } : {}),
     // Oldest first and bounded: a full page may have left later rows out.
     ...(absenceRows.length >= ABSENCE_READ_LIMIT ? { mayBeCut: true as const } : {}),
   };
