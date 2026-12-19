@@ -205,7 +205,7 @@ export default async function ProfilePage({
   // this page is where roster links are decided, so it is answered here too.
   const historyClaimToken = historyClaimTokenFrom(query?.history_claim);
   const rawTab = query?.tab;
-  const tab: ProfileTab = (PROFILE_TABS as readonly string[]).includes(
+  const requestedTab: ProfileTab = (PROFILE_TABS as readonly string[]).includes(
     typeof rawTab === "string" ? rawTab : "",
   )
     ? (rawTab as ProfileTab)
@@ -407,6 +407,11 @@ export default async function ProfilePage({
     .filter((r): r is Role => ROLES.has(r as Role));
 
   const workerId = worker?.id ?? null;
+  // The direction tab is a reading of a person's own work records (FN-11.3):
+  // an account without a worker row has nothing on it, so it has no such tab
+  // and its address opens the overview (decision 0032).
+  const tab: ProfileTab = requestedTab === "direction" && workerId === null ? "overview" : requestedTab;
+  const profileTabs = PROFILE_TABS.filter((id) => id !== "direction" || workerId !== null);
   // The overview's own reads need only the worker: started here, beside every
   // later stage, instead of after them (see `startProfileHubReads`).
   const hubReads = startProfileHubReads({ workerId, hasWorker: workerId !== null });
@@ -702,8 +707,9 @@ export default async function ProfilePage({
       // this SAME parallel stage (no Suspense on this page, #1011).
       reads.time("referral", readMyReferralContext()),
       reads.time("referralLabels", loadReferralReviewLabels()),
-      // Career Universe (FN-11.3): the person's own skills and professions
-      // with the public-demand count — only the direction tab pays for it.
+      // Career Universe (FN-11.3): built on the SAME request-cached work
+      // intelligence as the line above (one reading), the declared professions
+      // and the public-demand count — only the direction tab pays for it.
       reads.time("career", tab === "direction"
         ? readCareerUniverse().catch((): CareerRead | null => null)
         : Promise.resolve<CareerRead | null>(null)),
@@ -1209,7 +1215,7 @@ export default async function ProfilePage({
       ) : null}
 
       <nav aria-label={t("pageTitle")} data-testid="profile-tabs" className="flex flex-wrap gap-2">
-        {PROFILE_TABS.map((id) => {
+        {profileTabs.map((id) => {
           const label = {
             overview: tQuick("identity"),
             direction: tQuick("direction"),
@@ -1945,7 +1951,9 @@ export default async function ProfilePage({
       {/* DIRECTION (vision §1.15 XVIII, FN-11.3): the person's forward view —
           the goal and the next actions (Future Command) above the professions
           next to what they do (Career Universe). Both are derived from the
-          person's own rows; every action opens the place where it is done. */}
+          person's own rows; every action opens the place where it is done.
+          The overview shows the Learning Compass to a person on the student
+          path, so for them its steps are linked from here, not repeated. */}
       {tab === "direction" ? (
         <>
           {careerRead?.status === "ok" || learningCompass?.status === "ok" ? (
@@ -1954,9 +1962,10 @@ export default async function ProfilePage({
                 compass: learningCompass?.status === "ok" ? learningCompass.compass : null,
                 universe: careerRead?.status === "ok" ? careerRead.universe : null,
               })}
+              compassOnOverview={learningCompass?.status === "ok" && learningCompass.student}
             />
           ) : null}
-          <CareerUniverseSection read={careerRead ?? (workerId ? null : { status: "no-worker" })} />
+          <CareerUniverseSection read={careerRead} />
         </>
       ) : null}
 

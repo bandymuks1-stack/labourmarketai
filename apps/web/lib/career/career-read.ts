@@ -3,25 +3,31 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
-import { buildOwnWorkerContext } from "@/lib/opportunities/worker-subject";
+import { readWorkerCoreRow, readWorkerProfessionRows } from "@/lib/data/worker-core";
+import type { DomainCaller } from "@/lib/domain/caller";
+import { loadOwnWorkIntelligence } from "@/lib/journal/work-intelligence-read";
+import { declaredCatalogueSlugs } from "@/lib/opportunities/worker-subject";
 import {
   PUBLIC_DEMAND_LIMIT,
   publicDemandRead,
   type PublicDemandRead,
 } from "@/lib/market/public-demand";
-import { buildCareerUniverse, type CareerUniverse } from "@/lib/career/career-universe-model";
+import { assembleCareerRead, type CareerRead } from "@/lib/career/career-universe-model";
+
+export type { CareerRead } from "@/lib/career/career-universe-model";
 
 /**
  * Career Universe — server reader. Composes the person's OWN, RLS-scoped reads
- * only: the request-cached worker context (skills with their evidence tier,
- * declared professions) and the same public-demand count the Learning Compass
- * and the institution side read (`count_public_vacancies_by_profession_v1`).
+ * only: the request-cached work-intelligence model (the one the profile, the
+ * Living CV and "work in numbers" read — skills with their evidence tier and
+ * the entries that back them), the declared professions, and the same
+ * public-demand count the Learning Compass and the institution side read
+ * (`count_public_vacancies_by_profession_v1`).
  * No new table, no new RPC, nothing written, nothing about anyone else.
+ *
+ * UNKNOWN ≠ ZERO: every read here says whether it answered. A failed skills
+ * or professions read is `unavailable` — never "0 skills" or "no direction".
  */
-export type CareerRead =
-  | { readonly status: "ok"; readonly universe: CareerUniverse }
-  | { readonly status: "no-worker" }
-  | { readonly status: "unavailable" };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(c: SupabaseClient): any {
@@ -51,17 +57,23 @@ export async function readCareerUniverse(): Promise<CareerRead> {
   } = await supabase.auth.getUser();
   if (!user) return { status: "unavailable" };
 
-  const [ctx, demand] = await Promise.all([
-    buildOwnWorkerContext(supabase, user.id),
+  const caller: DomainCaller = { supabase, userId: user.id };
+  // The three-state row read (request-cached): a failed read and an absent
+  // row are both "not readable here" — the page shows this tab only to a
+  // person with a worker row.
+  const worker = await readWorkerCoreRow(caller);
+  if (!worker.ok || !worker.value) return { status: "unavailable" };
+
+  const [wi, professions, demand] = await Promise.all([
+    // `null` when any of its reads failed (entries, links, skills).
+    loadOwnWorkIntelligence().catch(() => null),
+    readWorkerProfessionRows(caller, worker.value.id),
     readPublicDemand(supabase),
   ]);
-  if (!ctx) return { status: "no-worker" };
 
-  const universe = buildCareerUniverse({
-    skills: ctx.subject.skills.map((s) => ({ slug: s.uri, evidence: s.evidence })),
-    professionSlugs: ctx.subject.professionSlugs ?? (ctx.subject.professionSlug ? [ctx.subject.professionSlug] : []),
-    primaryProfessionSlug: ctx.subject.professionSlug ?? null,
+  return assembleCareerRead({
+    wi,
+    professionSlugs: professions.ok ? declaredCatalogueSlugs(professions.value) : null,
     demand,
   });
-  return { status: "ok", universe };
 }
