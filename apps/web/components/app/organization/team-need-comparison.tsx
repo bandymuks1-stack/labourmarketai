@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 import { Select } from "@/components/ui/Select";
 import { resolveDemandTitle } from "@/lib/demand/sanitize-demand-title";
-import { EVIDENCE_TIER_MESSAGE_KEY } from "@/lib/evidence/evidence-tier";
+import { EVIDENCE_TIER_MESSAGE_KEY, type EvidenceTier } from "@/lib/evidence/evidence-tier";
 import { Link } from "@/lib/i18n/navigation";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import type {
@@ -34,7 +34,7 @@ import { formatUtcDate } from "@/lib/time/display";
 
 const FIELD = "flex min-w-0 flex-col gap-1 text-meta text-text-secondary";
 
-type T = Awaited<ReturnType<typeof getTranslations<"teamRecordedWork.compare">>>;
+type T = Awaited<ReturnType<typeof getTranslations>>;
 
 export async function TeamNeedComparisonView({
   locale,
@@ -141,7 +141,7 @@ function ComparisonResult({
   day: (iso: string) => string;
   span: (from: string, to: string) => string;
   skillName: (slug: string) => string;
-  evidence: (tier: TeamNeedComparison["requirements"][number]["cells"][number]["holders"][number]["evidence"]) => string;
+  evidence: (tier: EvidenceTier) => string;
   outside: (count: number) => string;
   currentOrg: string | null;
 }) {

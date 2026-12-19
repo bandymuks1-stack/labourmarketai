@@ -38,7 +38,7 @@ const PEOPLE_HREF = "/dashboard/company/people";
 const FIELD = "flex min-w-0 flex-col gap-1 text-meta text-text-secondary";
 const ROW = "flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm text-text-primary";
 
-type T = Awaited<ReturnType<typeof getTranslations<"teamRecordedWork.period">>>;
+type T = Awaited<ReturnType<typeof getTranslations>>;
 
 export async function TeamPeriodWorkView({
   locale,
