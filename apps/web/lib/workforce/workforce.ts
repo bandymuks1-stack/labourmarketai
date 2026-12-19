@@ -611,6 +611,69 @@ export function ownerOnlySourceVisible(input: {
   return input.workerProfileId !== null && input.workerProfileId === input.callerId;
 }
 
+/**
+ * ONE worker's skills as the workforce view reads them: `worker_skills` UNION
+ * the confirmed claims, and whole only when both reads are whole AND this
+ * caller may see the worker's claims. `known: false` means the list says
+ * nothing about what is missing from it.
+ */
+export function workerSkillReading(input: {
+  readonly recorded: readonly string[];
+  readonly claimed: readonly string[];
+  readonly skillsState: WorkforceSourceState;
+  readonly claimsState: WorkforceSourceState;
+  readonly ownerOnlyVisible: boolean;
+}): { skills: string[]; known: boolean } {
+  return {
+    skills: [...new Set([...input.recorded, ...input.claimed])],
+    known: skillsComplete(input.skillsState, input.claimsState) && input.ownerOnlyVisible,
+  };
+}
+
+/**
+ * The same skill reading for people a caller already holds (a project's
+ * roster): worker id → the skills this caller can SEE, and whether that list
+ * is the whole answer (`known`). Where it is not, the list still states what
+ * was seen and says nothing about what is missing. A person without a worker
+ * row is keyed by the stand-in id given. No new source: the two reads and the
+ * visibility rule `getWorkforce` uses.
+ */
+export async function readWorkerSkillReadings(
+  supabase: SupabaseClient,
+  people: readonly { readonly workerId: string; readonly profileId: string | null }[],
+): Promise<Map<string, { skills: string[]; known: boolean }>> {
+  const out = new Map<string, { skills: string[]; known: boolean }>(
+    people.map((p) => [p.workerId, { skills: [], known: false }]),
+  );
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return out;
+  const profileIds = [...new Set(people.map((p) => p.profileId).filter((p): p is string => Boolean(p)))];
+  const [skillsRead, claims, callerIsAdmin] = await Promise.all([
+    readWorkerSkills(supabase, [...out.keys()].filter(Boolean)),
+    readConfirmedClaims(supabase, profileIds),
+    readCallerIsAdmin(supabase, user.id),
+  ]);
+  for (const p of people) {
+    out.set(
+      p.workerId,
+      workerSkillReading({
+        recorded: skillsRead.byWorker.get(p.workerId) ?? [],
+        claimed: p.profileId ? claims.byProfile.get(p.profileId) ?? [] : [],
+        skillsState: skillsRead.state,
+        claimsState: claims.state,
+        ownerOnlyVisible: ownerOnlySourceVisible({
+          callerId: user.id,
+          callerIsAdmin,
+          workerProfileId: p.profileId,
+        }),
+      }),
+    );
+  }
+  return out;
+}
+
 /** Whether the caller is a platform admin (`deriveIsAdmin`), from the
  *  request-cached session profile and active role rows, so it adds no read
  *  of its own. Any doubt or failure answers "not admin": those sources then
@@ -717,15 +780,19 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
       callerIsAdmin,
       workerProfileId: w.profile_id,
     });
-    const claimSkills = w.profile_id
-      ? claims.byProfile.get(w.profile_id) ?? []
-      : [];
+    const skillReading = workerSkillReading({
+      recorded: skillsRead.byWorker.get(w.id) ?? [],
+      claimed: w.profile_id ? claims.byProfile.get(w.profile_id) ?? [] : [],
+      skillsState: skillsRead.state,
+      claimsState: claims.state,
+      ownerOnlyVisible,
+    });
     return {
       workerId: w.id,
       availabilityStatus: w.availability_status ?? null,
       availableFrom: w.available_from ?? null,
       plannedCommitments: commitmentsByWorker.get(w.id) ?? [],
-      skills: [...new Set([...(skillsRead.byWorker.get(w.id) ?? []), ...claimSkills])],
+      skills: skillReading.skills,
       professions: professionsRead.byWorker.get(w.id) ?? [],
       certificates: certificatesRead.byWorker.get(w.id) ?? [],
       languages: languagesRead.byWorker.get(w.id) ?? [],
@@ -742,7 +809,7 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
       confirmedWorkHistoryCount: w.profile_id
         ? claims.counts.get(w.profile_id) ?? 0
         : 0,
-      skillsKnown: skillsComplete(skillsRead.state, claims.state) && ownerOnlyVisible,
+      skillsKnown: skillReading.known,
       professionsKnown: sourceComplete(professionsRead.state),
       certificatesKnown: sourceComplete(certificatesRead.state) && ownerOnlyVisible,
       languagesKnown: sourceComplete(languagesRead.state),
