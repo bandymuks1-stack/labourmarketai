@@ -123,6 +123,18 @@ describe("listWorkerProjectsResult", () => {
       },
     ]);
   });
+
+  it("the project's own stated dates travel with the row; a project that states none adds none", async () => {
+    const m = await load(
+      fakeClient({
+        assignments: { data: [ASSIGNMENT] },
+        projects: { data: [{ id: "p1", title: "Site", status: "live", city: null, country: null, start_date: "2027-03-01", end_date: null, organization_id: null }] },
+      }),
+    );
+    const r = await m.listWorkerProjectsResult();
+    expect(r.status === "ok" && r.rows[0]).toMatchObject({ projectId: "p1", status: "live", startDate: "2027-03-01" });
+    expect(r.status === "ok" && "endDate" in r.rows[0]).toBe(false);
+  });
 });
 
 describe("the historical reader keeps its lossy shape by delegating", () => {
