@@ -250,7 +250,6 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
   const today = input.todayIso.slice(0, 10);
 
   const tasksRead = input.tasks?.status === "ok" && !input.tasks.error ? input.tasks : null;
-  const tasksAbsent = input.tasks?.status === "needs-migration";
   const tasks: readonly WorkTask[] = tasksRead
     ? tasksRead.tasks.filter((t) => t.projectId === null || t.projectId === projectId)
     : [];
@@ -266,7 +265,7 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
     stagesKnown &&
     input.teams !== null &&
     (stages.length === 0
-      ? tasksRead !== null || tasksAbsent
+      ? tasksRead !== null
       : tasksRead !== null && tasksRead.structure === true) &&
     (!namesResponsible || input.responsible !== null) &&
     !tasksCut;
@@ -403,7 +402,7 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
         teams: teamNames.get(w.workerProfileId) ?? teamNames.get(w.workerId) ?? [],
         href: mayOpen ? bind(personTimelineHref(w.workerId)!) : null,
         responsibleFor: responsibleFor.get(w.workerId) ?? [],
-        openTasks: tasksRead ? openTasks.filter((t) => holdersOf(t).includes(w.workerProfileId)).map(viewTask) : tasksAbsent ? [] : null,
+        openTasks: tasksRead ? openTasks.filter((t) => holdersOf(t).includes(w.workerProfileId)).map(viewTask) : null,
         recorded,
         planned: plannedFor(planEntries.filter((e) => e.workerId === w.workerId)),
         absence: absenceOf(w.workerProfileId, w.workerId, input),
@@ -448,7 +447,7 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
         return { id: e.id, name: e.workerName, from: e.startDate, to: e.endDate, days, hours: perDay === null ? null : round1(perDay * days) };
       }),
       ledgerHours: input.hours?.allocated.state === "measured" && input.hours.allocated.rows > 0 ? round1(input.hours.allocated.hours) : null,
-      tasks: tasksRead ? { done: tree.done, total: tree.total, atLeast: tasksCut } : tasksAbsent ? { done: 0, total: 0, atLeast: false } : null,
+      tasks: tasksRead ? { done: tree.done, total: tree.total, atLeast: tasksCut } : null,
       taskRows: [...tasks].filter((t) => leaves.has(t.id)).sort((a, b) => Number(a.status === "done") - Number(b.status === "done")).map(viewTask),
     },
     tasksHref: bind(`/dashboard/tasks?project=${projectId}`),

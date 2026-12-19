@@ -21253,7 +21253,7 @@
     "atLeast": "co najmniej {value}",
     "unread": "Nie udało się odczytać",
     "teamLogPerson": "W dzienniku brygady",
-    "noEntries": "Brak wpisów widocznych dla Ciebie",
+    "noEntries": "Brak widocznych wpisów",
     "entries": "{n, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
     "daysNoTimes": "{n, plural, one {# dzień bez godzin} few {# dni bez godzin} many {# dni bez godzin} other {# dnia bez godzin}}",
     "notPlanned": "Nic nie zaplanowano",
