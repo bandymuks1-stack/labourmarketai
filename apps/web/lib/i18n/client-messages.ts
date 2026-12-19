@@ -139,6 +139,8 @@ export const CLIENT_MESSAGE_ROOTS = [
   // travel as props from the page, exactly as the operations board does.
   "projectField",
   "projectStages",
+  // The project's team by stage (components/app/projects/team-view).
+  "projectTeamView",
   "projects",
   "relationshipTypes",
   "reports",

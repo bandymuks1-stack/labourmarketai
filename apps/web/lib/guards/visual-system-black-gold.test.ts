@@ -512,7 +512,8 @@ describe("no letter stands in for the mark in the authenticated product", () => 
     ["components/app/project-operations-board.tsx", /\{initials\}/],
     ["components/app/marketplace-loop-section.tsx", /\{requester\.initials\}/],
     ["app/[locale]/dashboard/admin/matching/page.tsx", /\{initialsOf\(w\.displayName\)\}/],
-    ["app/[locale]/dashboard/projects/[id]/page.tsx", /\{initialsOf\(w\.name\)\}/],
+    // The project's people moved into the shared portrait (team by stage).
+    ["components/app/projects/team-view/team-person-card.tsx", /initials=\{person\.initials\}/],
   ];
 
   const tsxUnder = (dir: string): string[] => {
