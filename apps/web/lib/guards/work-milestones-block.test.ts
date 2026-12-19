@@ -132,7 +132,10 @@ describe("the Living CV", () => {
     expect(BLOCK).toContain('competencesOf("all")');
     expect(BLOCK).toMatch(/role="group" aria-label=\{labels\.periodLabel\} className="[^"]*print:hidden/);
     for (const fold of BLOCK.split("<details").slice(1)) expect(fold.slice(0, fold.indexOf(">"))).toContain("print:hidden");
-    for (const note of BLOCK.split("<p ").slice(1)) {
+    // The unread-history sentence sits in a wrapper that is itself off paper.
+    expect(BLOCK).toMatch(/className="flex flex-col gap-2 print:hidden" data-testid=\{testId\} data-reading="unknown"/);
+    const known = BLOCK.slice(BLOCK.indexOf('data-reading="known"'));
+    for (const note of known.split("<p ").slice(1)) {
       const tag = note.slice(0, note.indexOf(">"));
       if (tag.includes('role="status"')) expect(tag).toContain("print:hidden");
     }
@@ -188,7 +191,7 @@ describe("an organization's page of a member", () => {
   });
 
   it("the organization view names no other organization, project or competence", () => {
-    const kinds = ROWS.slice(ROWS.indexOf("const ORGANIZATION_VIEW_KINDS"), ROWS.indexOf("function titleOf"));
+    const kinds = ROWS.slice(ROWS.indexOf("const ORGANIZATION_VIEW_KINDS"), ROWS.indexOf("const COMPETENCE_KINDS"));
     expect(kinds).toContain('"first_recorded_work"');
     expect(kinds).toContain('"first_confirmed_work"');
     expect(kinds).toContain('"confirmed_hours_reached"');
