@@ -940,7 +940,8 @@
       "orgDocuments": "Endast arbetstagare som har gått med på att dela sammanlagda dokumentantal räknas.",
       "orgFinance": "Räknat på dina egna registrerade ekonomiposter; förfallen härleds från varje posts eget förfallodatum. Endast manuella poster – inga betalningsdata.",
       "orgDemandOrg": "Räknat på behovsförfrågningar som tillskrivs din organisation (alla medlemmar med åtkomst till behov ser samma siffror). Öppna = utkast, inskickade, under granskning eller kräver uppföljning. Arbetstagarintresse räknar arbetstagare som har visat intresse för dessa förfrågningar.",
-      "journal": "Antal arbetsposter som arbetstagare har registrerat i den här organisationens uppdrag under de senaste sju kalenderdagarna, där varje rättelsekedja räknas en gång. Väntar på granskning är hela den aktuella granskningskön, inte bara de senaste sju dagarna. Bekräftade räknar periodens poster vars senaste granskning är ett godkännande av någon annan än arbetstagaren. Att poster saknas är inget belägg för att inget arbete har utförts."
+      "journal": "Antal arbetsposter som arbetstagare har registrerat i den här organisationens uppdrag under de senaste sju kalenderdagarna, där varje rättelsekedja räknas en gång. Väntar på granskning är hela den aktuella granskningskön, inte bara de senaste sju dagarna. Bekräftade räknar periodens poster vars senaste granskning är ett godkännande av någon annan än arbetstagaren. Att poster saknas är inget belägg för att inget arbete har utförts.",
+      "orgLeague": "Räknar de arbetsjournalposter som registrerats inom den här organisationens anställningsförhållanden; varje rättelsekedja räknas en gång. Typen av arbete är den som posten själv anger. Bekräftade timmar är timmarna i poster som godkänts av någon annan än arbetstagaren. En division är steget av bekräftade timmar i en typ av arbete inom den här organisationen; timmar från olika typer av arbete läggs aldrig ihop. Ett arbetslags timmar är medlemmarnas timmar under tiden de var medlemmar. Avslutade projekt är projekt som markerats som avslutade och där den här typen av arbete registrerats under perioden."
     },
     "worker": {
       "evidence": {
@@ -1024,6 +1025,9 @@
         "awaitingReview": "Väntar på granskning (alla datum)",
         "confirmed": "Bekräftade",
         "link": "Öppna journalrapporten"
+      },
+      "league": {
+        "title": "Divisioner och ligor"
       }
     },
     "journalWindow": {
@@ -9200,6 +9204,7 @@
     "blocks": {
       "overview": "Översikt",
       "experience": "Erfarenhet",
+      "divisions": "Divisioner",
       "projects": "Projekt",
       "photos": "Foton",
       "documents": "Dokument",
@@ -21713,6 +21718,55 @@
       "partlyPaid": "Delvis betalda fakturor (återstående belopp ej registrerat): {count}",
       "source": "Från fakturorna som registrerats under Ekonomi. Inget uppskattas.",
       "open": "Öppna ekonomi"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Divisioner",
+      "named": "{activity} · division {step} tim",
+      "confirmed": "Bekräftat",
+      "recorded": "Registrerat",
+      "toStep": "Till steget {step} tim",
+      "hours": "{hours} tim",
+      "records": "Poster",
+      "recordsOf": "Poster: {activity}",
+      "none": "Inga divisioner ännu",
+      "withoutDivision": "Ingen division",
+      "unattributed": "Typ av arbete ej angiven",
+      "unattributedJournal": "Bekräftade journalposter",
+      "unattributedOrganization": "Poster bekräftade av organisationer",
+      "notRead": "Inte läst",
+      "unknown": "Arbetshistoriken kunde inte läsas.",
+      "unknownPartial": "Bara en del av arbetshistoriken lästes, därför visas inga divisioner."
+    },
+    "organization": {
+      "activityLabel": "Typ av arbete",
+      "divisions": "Personer per division · {people}",
+      "division": "Division {step} tim · {count}",
+      "withoutDivision": "Ingen division · {count}",
+      "memberHours": "bekräftat {confirmed} tim · registrerat {recorded} tim",
+      "results": "Resultat",
+      "period": {
+        "label": "Tidsperiod",
+        "month": "30 dagar",
+        "year": "365 dagar",
+        "all": "Hela tiden",
+        "until": "till {date}"
+      },
+      "measure": {
+        "confirmedHours": "Bekräftade timmar",
+        "recordedHours": "Registrerade timmar",
+        "people": "Personer",
+        "finishedProjects": "Avslutade projekt"
+      },
+      "teams": "Arbetslag",
+      "orderedByLabel": "Ordning",
+      "orderedBy": "Sorterat efter: {measure} · {period}",
+      "teamDivision": "Division {step} tim",
+      "teamNoDivision": "Ingen division",
+      "teamsUnknown": "Arbetslagen kunde inte läsas.",
+      "empty": "Inga poster som anger typ av arbete ännu.",
+      "partial": "Bara en del av posterna lästes, därför visas inga divisioner."
     }
   }
 }

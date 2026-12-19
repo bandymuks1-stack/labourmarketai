@@ -940,7 +940,8 @@
       "orgDocuments": "Gezählt werden nur Arbeitskräfte, die dem Teilen von Gesamtzahlen ihrer Dokumente zugestimmt haben.",
       "orgFinance": "Zählungen über Ihre eigenen erfassten Finanzeinträge; überfällig wird aus dem Fälligkeitsdatum jedes Eintrags abgeleitet. Nur manuelle Einträge — keine Zahlungsdaten.",
       "orgDemandOrg": "Zählungen über die Ihrer Organisation zugeordneten Bedarfsanfragen (alle Mitglieder mit Bedarfszugriff sehen dieselben Zahlen). Offen = Entwurf, eingereicht, in Prüfung oder Nachfassen nötig. Interesse von Arbeitskräften zählt Arbeitskräfte, die Interesse an diesen Anfragen gezeigt haben.",
-      "journal": "Gezählt werden Arbeitseinträge, die Beschäftigte in den Beschäftigungsverhältnissen dieser Organisation in den letzten sieben Kalendertagen erfasst haben, jede Korrekturkette einmal. „Wartet auf Prüfung“ ist die gesamte aktuelle Prüfliste, nicht nur die letzten sieben Tage. „Bestätigt“ zählt die Einträge des Zeitfensters, deren letzte Prüfung eine Genehmigung durch jemand anderen als die Person selbst ist. Fehlende Einträge sind kein Beleg dafür, dass nicht gearbeitet wurde."
+      "journal": "Gezählt werden Arbeitseinträge, die Beschäftigte in den Beschäftigungsverhältnissen dieser Organisation in den letzten sieben Kalendertagen erfasst haben, jede Korrekturkette einmal. „Wartet auf Prüfung“ ist die gesamte aktuelle Prüfliste, nicht nur die letzten sieben Tage. „Bestätigt“ zählt die Einträge des Zeitfensters, deren letzte Prüfung eine Genehmigung durch jemand anderen als die Person selbst ist. Fehlende Einträge sind kein Beleg dafür, dass nicht gearbeitet wurde.",
+      "orgLeague": "Gezählt werden die Arbeitsjournal-Einträge, die in den Beschäftigungsverhältnissen dieser Organisation erfasst wurden; jede Korrekturkette zählt einmal. Die Art der Arbeit ist die, die der Eintrag selbst nennt. Bestätigte Stunden sind die Stunden der Einträge, die jemand anderes als die arbeitende Person freigegeben hat. Eine Division ist die Stufe der bestätigten Stunden in einer Art der Arbeit innerhalb dieser Organisation; Stunden verschiedener Arten der Arbeit werden nie addiert. Die Stunden eines Teams sind die Stunden seiner Mitglieder in der Zeit ihrer Mitgliedschaft. Abgeschlossene Projekte sind als abgeschlossen markierte Projekte, in denen im Zeitraum diese Art der Arbeit erfasst wurde."
     },
     "worker": {
       "evidence": {
@@ -1024,6 +1025,9 @@
         "awaitingReview": "Wartet auf Prüfung (alle Daten)",
         "confirmed": "Bestätigt",
         "link": "Journalbericht öffnen"
+      },
+      "league": {
+        "title": "Divisionen und Ligen"
       }
     },
     "journalWindow": {
@@ -9200,6 +9204,7 @@
     "blocks": {
       "overview": "Übersicht",
       "experience": "Erfahrung",
+      "divisions": "Divisionen",
       "projects": "Projekte",
       "photos": "Fotos",
       "documents": "Dokumente",
@@ -21713,6 +21718,55 @@
       "partlyPaid": "Teilweise bezahlte Rechnungen (Restbetrag nicht erfasst): {count}",
       "source": "Aus den Rechnungen, die Sie unter Finanzen erfasst haben. Nichts wird geschätzt.",
       "open": "Finanzen öffnen"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Divisionen",
+      "named": "{activity} · Division {step} Std.",
+      "confirmed": "Bestätigt",
+      "recorded": "Erfasst",
+      "toStep": "Bis zur Stufe {step} Std.",
+      "hours": "{hours} Std.",
+      "records": "Einträge",
+      "recordsOf": "Einträge: {activity}",
+      "none": "Noch keine Divisionen",
+      "withoutDivision": "Keine Division",
+      "unattributed": "Art der Arbeit nicht angegeben",
+      "unattributedJournal": "Bestätigte Journaleinträge",
+      "unattributedOrganization": "Von Organisationen bestätigte Einträge",
+      "notRead": "Nicht gelesen",
+      "unknown": "Der Arbeitsverlauf konnte nicht gelesen werden.",
+      "unknownPartial": "Nur ein Teil des Arbeitsverlaufs wurde gelesen, daher werden keine Divisionen angezeigt."
+    },
+    "organization": {
+      "activityLabel": "Art der Arbeit",
+      "divisions": "Personen nach Division · {people}",
+      "division": "Division {step} Std. · {count}",
+      "withoutDivision": "Keine Division · {count}",
+      "memberHours": "bestätigt {confirmed} Std. · erfasst {recorded} Std.",
+      "results": "Ergebnisse",
+      "period": {
+        "label": "Zeitraum",
+        "month": "30 Tage",
+        "year": "365 Tage",
+        "all": "Gesamter Zeitraum",
+        "until": "bis {date}"
+      },
+      "measure": {
+        "confirmedHours": "Bestätigte Stunden",
+        "recordedHours": "Erfasste Stunden",
+        "people": "Personen",
+        "finishedProjects": "Abgeschlossene Projekte"
+      },
+      "teams": "Arbeitsteams",
+      "orderedByLabel": "Reihenfolge",
+      "orderedBy": "Sortiert nach: {measure} · {period}",
+      "teamDivision": "Division {step} Std.",
+      "teamNoDivision": "Keine Division",
+      "teamsUnknown": "Die Teams konnten nicht gelesen werden.",
+      "empty": "Noch keine Einträge mit angegebener Art der Arbeit.",
+      "partial": "Nur ein Teil der Einträge wurde gelesen, daher werden keine Divisionen angezeigt."
     }
   }
 }

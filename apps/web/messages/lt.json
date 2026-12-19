@@ -940,7 +940,8 @@
       "orgDocuments": "Skaičiuojami tik tie darbuotojai, kurie sutiko, kad jų dokumentų skaičiai būtų rodomi bendrai.",
       "orgFinance": "Skaičiuojami jūsų įvesti finansų įrašai; vėlavimas išvedamas iš kiekvieno įrašo termino. Tik rankiniai įrašai — jokių mokėjimų duomenų.",
       "orgDemandOrg": "Skaičiai pagal jūsų organizacijai priskirtas poreikio užklausas (visi nariai su poreikių prieiga mato tuos pačius skaičius). Atviros = juodraštis, pateikta, peržiūrima arba reikia tęsinio. Darbuotojų susidomėjimas — darbuotojai, parodę susidomėjimą šiomis užklausomis.",
-      "journal": "Skaičiuojami darbo įrašai, kuriuos darbuotojai užfiksavo šios organizacijos darbo santykiuose per paskutines septynias kalendorines dienas; kiekviena pataisymų grandinė skaičiuojama vieną kartą. „Laukia peržiūros“ — visa dabartinė peržiūros eilė, ne tik paskutinės septynios dienos. „Patvirtinta“ — lango įrašai, kurių paskutinė peržiūra yra ne paties darbuotojo suteiktas patvirtinimas. Įrašų nebuvimas nėra įrodymas, kad darbas nevyko."
+      "journal": "Skaičiuojami darbo įrašai, kuriuos darbuotojai užfiksavo šios organizacijos darbo santykiuose per paskutines septynias kalendorines dienas; kiekviena pataisymų grandinė skaičiuojama vieną kartą. „Laukia peržiūros“ — visa dabartinė peržiūros eilė, ne tik paskutinės septynios dienos. „Patvirtinta“ — lango įrašai, kurių paskutinė peržiūra yra ne paties darbuotojo suteiktas patvirtinimas. Įrašų nebuvimas nėra įrodymas, kad darbas nevyko.",
+      "orgLeague": "Skaičiuojami darbo žurnalo įrašai, užfiksuoti šios organizacijos darbo santykiuose; kiekviena pataisymų grandinė skaičiuojama vieną kartą. Darbo rūšis – ta, kurią nurodo pats įrašas. Patvirtintos valandos – įrašų, kuriuos patvirtino ne pats darbuotojas, valandos. Divizionas – vienos darbo rūšies patvirtintų valandų pakopa šioje organizacijoje; skirtingų darbo rūšių valandos nesudedamos. Komandos valandos – jos narių valandos tuo metu, kai jie buvo komandos nariai. Baigti projektai – baigtais pažymėti projektai, kuriuose per laikotarpį užfiksuotas šios rūšies darbas."
     },
     "worker": {
       "evidence": {
@@ -1024,6 +1025,9 @@
         "awaitingReview": "Laukia peržiūros (visos datos)",
         "confirmed": "Patvirtinta",
         "link": "Atverti žurnalo ataskaitą"
+      },
+      "league": {
+        "title": "Divizionai ir lygos"
       }
     },
     "journalWindow": {
@@ -9200,6 +9204,7 @@
     "blocks": {
       "overview": "Apžvalga",
       "experience": "Patirtis",
+      "divisions": "Divizionai",
       "projects": "Projektai",
       "photos": "Nuotraukos",
       "documents": "Dokumentai",
@@ -21713,6 +21718,55 @@
       "partlyPaid": "Iš dalies apmokėtos sąskaitos (likutis neužregistruotas): {count}",
       "source": "Pagal Finansuose užregistruotas sąskaitas. Niekas nėra apskaičiuota apytiksliai.",
       "open": "Atidaryti finansus"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Divizionai",
+      "named": "{activity} · {step} val. divizionas",
+      "confirmed": "Patvirtinta",
+      "recorded": "Įrašyta",
+      "toStep": "Iki {step} val. pakopos",
+      "hours": "{hours} val.",
+      "records": "Įrašai",
+      "recordsOf": "Įrašai: {activity}",
+      "none": "Divizionų dar nėra",
+      "withoutDivision": "Be diviziono",
+      "unattributed": "Darbo rūšis nenurodyta",
+      "unattributedJournal": "Patvirtinti žurnalo įrašai",
+      "unattributedOrganization": "Organizacijų patvirtinti įrašai",
+      "notRead": "Neperskaityta",
+      "unknown": "Darbo istorijos perskaityti nepavyko.",
+      "unknownPartial": "Perskaityta ne visa darbo istorija, todėl divizionai nerodomi."
+    },
+    "organization": {
+      "activityLabel": "Darbo rūšis",
+      "divisions": "Žmonės pagal divizionus · {people}",
+      "division": "{step} val. divizionas · {count}",
+      "withoutDivision": "Be diviziono · {count}",
+      "memberHours": "patvirtinta {confirmed} val. · įrašyta {recorded} val.",
+      "results": "Rezultatai",
+      "period": {
+        "label": "Laikotarpis",
+        "month": "30 dienų",
+        "year": "365 dienos",
+        "all": "Visas laikas",
+        "until": "iki {date}"
+      },
+      "measure": {
+        "confirmedHours": "Patvirtintos valandos",
+        "recordedHours": "Įrašytos valandos",
+        "people": "Žmonės",
+        "finishedProjects": "Baigti projektai"
+      },
+      "teams": "Komandos",
+      "orderedByLabel": "Rikiavimas",
+      "orderedBy": "Rikiuojama pagal: {measure} · {period}",
+      "teamDivision": "{step} val. divizionas",
+      "teamNoDivision": "Be diviziono",
+      "teamsUnknown": "Komandų perskaityti nepavyko.",
+      "empty": "Įrašų su nurodyta darbo rūšimi dar nėra.",
+      "partial": "Perskaityti ne visi įrašai, todėl divizionai nerodomi."
     }
   }
 }
