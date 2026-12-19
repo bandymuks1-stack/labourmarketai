@@ -1,3 +1,4 @@
+import type { StatedPrecision } from "@/lib/cv/period-dates";
 import type { ExperienceOrganization, ProfessionalExperience } from "@/lib/journal/professional-experience";
 import { PROFESSIONAL_HISTORY_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
 
@@ -43,6 +44,8 @@ export type ExperienceStop = {
   }[];
   readonly from: string | null;
   readonly to: string | null;
+  readonly fromPrecision?: StatedPrecision;
+  readonly toPrecision?: StatedPrecision;
   readonly current: boolean;
   /** Earlier-entity stops only: the counted hours of work under that entity.
    *  Leadership stops carry none — the organization's work hours are not
@@ -76,6 +79,9 @@ export function experienceStopsOf(pe: ProfessionalExperience | null | undefined)
     const roleTo = roles.some((r) => r.current) ? null : (ends[ends.length - 1] ?? null);
     const from = isEarlier ? (o.from ?? roleFrom) : roleFrom;
     const to = isEarlier ? (o.to ?? roleTo) : roleTo;
+    // Counted work can extend the span beyond the period statement. Its precision
+    // applies only when that statement supplied the projected endpoint.
+    const period = isEarlier ? o.businessPeriods?.find((p) => p.id === o.periodId) : undefined;
     out.push({
       key: `stop:${o.key}`,
       kind: isEarlier ? "earlier_legal_entity" : "organization",
@@ -93,6 +99,8 @@ export function experienceStopsOf(pe: ProfessionalExperience | null | undefined)
       })),
       from,
       to,
+      fromPrecision: period && period.from === from ? (period.fromPrecision ?? undefined) : undefined,
+      toPrecision: period && period.to === to ? (period.toPrecision ?? undefined) : undefined,
       current: !isEarlier && roles.some((r) => r.current),
       hours: isEarlier && o.totalHours > 0 ? o.totalHours : null,
     });

@@ -2117,6 +2117,8 @@
       "empty": "Lõpetatud projekte veel pole.",
       "partial": "Kuvatakse uusimad {shown} kokku {total}-st.",
       "range": "Kuvatakse {from}–{to} / {total}.",
+      "activePagesLabel": "Aktiivsete projektide lehed",
+      "emptyPage": "Sellel lehel pole projekte.",
       "pagesLabel": "Lõpetatud projektide lehed",
       "prev": "Uuemad",
       "next": "Vanemad"
@@ -7563,6 +7565,7 @@
     },
     "truncated": "Kirjeid on rohkem, kui üks vaade loeb. Näidatakse loetud {count}; summad hõlmavad ainult neid.",
     "projects": {
+      "limited": "Selles vaates on projektide arvu piirang täis. Projektide koguarv pole teada.",
       "title": "Projektid platvormil",
       "counts": "{running} käimas · {completed} lõpetatud",
       "untitled": "Nimeta projekt",
@@ -7831,6 +7834,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisatsioon",
+    "project": "Projekt",
+    "year": "Esimese kirje aasta",
+    "any": "Kõik",
+    "clear": "Eemalda filtrid",
+    "expand": "Kuva kogu ajalugu",
+    "collapse": "Kuva vähem",
+    "shown": "Kuvatud",
+    "none": "Sobivaid kirjeid pole",
+    "proof": "Tõend",
     "title": "Organisatsioonide esitatud töölugu",
     "note": "Võetud siin nimetatud organisatsioonide enda andmetest. See ei ole enda deklareeritud ega sõltumatult kontrollitud.",
     "untitled": "Organisatsiooni registreeritud töö",
@@ -7964,7 +7977,7 @@
       },
       "none": {
         "record": "Kirjeid veel pole. Importige kõigepealt kirjed või lisage kohale, isikule või organisatsioonile.",
-        "place": "Kohti pole veel registreeritud.",
+        "place": "Pole ühtegi salvestatud kohta, millega seda fotot siduda.",
         "person": "Nimekirjas pole veel isikuid."
       },
       "truncated": "Loetletud on ainult esimesed kirjed.",

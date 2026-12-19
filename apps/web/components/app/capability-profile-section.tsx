@@ -593,9 +593,9 @@ export function CapabilityProfileSection({
                                                     count: s.practice.entries,
                                                   })
                                             }${
-                                              s.practice.share > 0
+                                              s.practice.recordedShare !== undefined && s.practice.recordedShare > 0
                                                 ? ` · ${t("skillShare", {
-                                                    share: Math.round(s.practice.share * 100),
+                                                    share: Math.round(s.practice.recordedShare * 100),
                                                   })}`
                                                 : ""
                                             }`

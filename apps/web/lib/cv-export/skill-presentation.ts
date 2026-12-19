@@ -48,6 +48,8 @@ export type SkillPracticeFacts = {
   readonly sharedHours: number;
   /** Share of the person's ATTRIBUTED hours, 0..1. */
   readonly share: number;
+  /** Share of all recorded hours. Older practice snapshots lack this denominator. */
+  readonly recordedShare?: number;
   readonly entries: number;
   readonly days: number;
   readonly contexts: number;
@@ -79,6 +81,7 @@ export function skillPracticeFromIntelligence(
       confirmedHours: s.confirmedHours,
       sharedHours: s.sharedHours,
       share: s.share,
+      recordedShare: s.recordedShare,
       entries: s.entries,
       days: s.days,
       contexts: s.contexts,

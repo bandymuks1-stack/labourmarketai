@@ -172,7 +172,7 @@ export function CvEvidenceMix({
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
   let offset = 0;
   return (
-    <details className="min-w-0 rounded-2xl border border-border-subtle bg-surface-1/70 p-4 sm:p-5" data-testid="cv-overview-evidence">
+    <details open className="min-w-0 rounded-2xl border border-border-subtle bg-surface-1/70 p-4 sm:p-5" data-testid="cv-overview-evidence">
       <summary className="cursor-pointer list-none font-display text-lg font-semibold text-text-primary marker:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue">{title}</summary>
       <div className="mt-3 flex min-w-0 flex-col gap-3">
         <header className="flex flex-wrap items-center justify-end gap-2">{action}</header>
@@ -196,17 +196,15 @@ export function CvEvidenceMix({
             {shown.map((slice) => {
               const share = slice.hours / sum;
               return (
-                <div key={slice.key} className="flex min-w-0 flex-col gap-1" data-evidence-state={slice.key}>
-                  <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <div key={slice.key} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1" data-evidence-state={slice.key}>
                     <dt className="flex min-w-0 items-center gap-1.5 text-meta leading-snug text-text-secondary [overflow-wrap:anywhere]">
                       <span className={`inline-block size-2 shrink-0 rounded-full ${SLICE_DOT[slice.key]}`} aria-hidden="true" />
                       {slice.label}
                     </dt>
                     <dd className="shrink-0 tabular-nums text-meta font-semibold text-text-primary">{slice.value}<span className="ml-1 font-normal text-text-muted">{percent.format(share)}</span></dd>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true" data-testid="cv-evidence-share-track">
+                  <dd className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2" aria-hidden="true" data-testid="cv-evidence-share-track">
                     <div className={`h-full rounded-full ${SLICE_FILL[slice.key]}`} style={{ width: `${share * 100}%` }} data-testid="cv-evidence-share" data-share={share} />
-                  </div>
+                  </dd>
                 </div>
               );
             })}

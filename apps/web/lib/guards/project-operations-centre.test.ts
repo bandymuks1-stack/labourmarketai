@@ -418,7 +418,7 @@ describe("6. the page keeps the board AND renders the composed sections honestly
     expect(PAGE).toMatch(/<HandoverPassportPanel\b/);
     expect(PAGE).toMatch(/ops-project-tasks-link/);
     expect(PAGE).toMatch(/tTasks\("projectSection\.link"\)/);
-    expect(PAGE).toMatch(/MANAGER_ROLES = new Set<Role>\(\["company", "agency"\]\)/);
+    expect(PAGE).toMatch(/if \(!\(await callerManagesProject\(id\)\)\)/);
   });
 
   it("renders the PR G sections from the composed read", () => {

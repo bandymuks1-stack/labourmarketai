@@ -14,6 +14,7 @@ import {
   setUpCompany,
   signUp,
   sql,
+  sqlExec,
   stackMailLink,
   userId,
   onboardInvited,
@@ -33,7 +34,10 @@ import {
  *   T-6  the company assigns the team to a project (one stored assignment);
  *   T-7  the project page shows the people, each person's position line, and
  *        WHICH team works there, by name;
- *   T-14 another organization sees none of it (browser + its own RLS reads).
+ *   T-14 another organization sees none of it (browser + its own RLS reads);
+ *   T-14b the project page, its operations and its CSV answer by the right to
+ *        the project: every role and active workspace of a manager, an
+ *        assigned worker and a stranger.
  *
  * A pass here is PASS_CI_ONLY, never a production verification. People are
  * created only in a database that dies with the CI job.
@@ -465,6 +469,32 @@ test("T-6/T-7. the company assigns the team to a project; the project page names
   await expect(co.locator("#project-teams")).toBeAttached({ timeout: 30_000 });
 });
 
+test("T-7b. the project opens from the map, and coming back keeps the projects layer", async () => {
+  expect(s.projectId, "T-6 created the project").toBeTruthy();
+  const co = as(CO);
+  // The project form asks no place; a placed project is this walk's own fixture.
+  sqlExec(`update public.projects set country = 'NL', city = 'Utrecht' where id = ${lit(s.projectId)}`);
+
+  for (const width of [375, 1280]) {
+    await co.setViewportSize({ width, height: 812 });
+    await co.goto(`${BASE}/en/dashboard/market-map`);
+    const world = co.getByTestId("market-map-world");
+    await world.getByTestId("world-layer-projects").click();
+    const link = world.getByTestId("world-project-link").filter({ hasText: PROJECT });
+    await expect(link, "the project is listed at its place, without touching a marker").toBeVisible({ timeout: 30_000 });
+    expect((await link.boundingBox())!.height, "a finger can hit it").toBeGreaterThanOrEqual(44);
+    await expect(link, "the link names the project's own organization").toHaveAttribute("href", new RegExp(`[?&]org=${s.coOrgId}(?:&|$)`));
+    await link.click();
+    await co.waitForURL((url) => url.pathname === `/en/dashboard/projects/${s.projectId}`, { timeout: 30_000 });
+    await expect(co.getByTestId("project-stadium")).toBeVisible({ timeout: 30_000 });
+    await co.goBack();
+    await expect(co.getByTestId("world-layer-projects"), "the same layer is open again").toHaveAttribute("aria-pressed", "true", {
+      timeout: 30_000,
+    });
+    await expect(co.getByTestId("world-project-link").filter({ hasText: PROJECT })).toBeVisible({ timeout: 30_000 });
+  }
+});
+
 // ── T-8 ─────────────────────────────────────────────────────────────────────
 
 test("T-8. the organization's CV lists its project, and the project leads back to the organization", async () => {
@@ -577,6 +607,15 @@ test("T-14. another organization sees neither the team, its people nor the proje
   const page = (await out.getByRole("main").textContent()) ?? "";
   for (const secret of [TEAM, W1_NAME, PROJECT]) expect(page).not.toContain(secret);
 
+  // The outsider's OWN project at the same place proves the layer was really read.
+  const ownProject = `QA-SYNTHETIC Outsider site ${RUN}`;
+  sqlExec(`insert into public.projects (organization_id, title, country, city)
+    select id, ${lit(ownProject)}, 'NL', 'Utrecht' from public.organizations where owner_profile_id = ${lit(await userId(OUT))} and organization_type <> 'team'`);
+  await out.goto(`${BASE}/en/dashboard/market-map?layer=projects`);
+  await expect(out.getByTestId("world-layer-projects")).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+  await expect(out.getByTestId("world-project-link").filter({ hasText: ownProject }), "their own project is there").toBeVisible({ timeout: 30_000 });
+  await expect(out.getByTestId("world-project-link").filter({ hasText: PROJECT }), "a stranger's map has no such project").toHaveCount(0);
+
   // The same answer from the database itself, as the outsider's own session.
   expect(await readAs(OUT, `organizations?id=eq.${s.teamId}&select=id`), "team row").toEqual([]);
   expect(await readAs(OUT, `team_assignments?project_id=eq.${s.projectId}&select=id`), "team assignment").toEqual([]);
@@ -589,6 +628,135 @@ test("T-14. another organization sees neither the team, its people nor the proje
     await readAs(OUT, `invitations?organization_id=eq.${s.teamId}&select=id`),
     "team invitations",
   ).toEqual([]);
+});
+
+// ── T-14b ───────────────────────────────────────────────────────────────────
+
+/** What ONE person gets on the project's three manager doors. */
+type Answer = "manager" | "worker" | "none";
+
+/** Stand as a person does after a role and workspace switch: the acting role
+ *  they hold and the workspace they chose (null = personal). The browser's own
+ *  pointer is dropped, so the stored choice alone decides. */
+async function standAs(address: string, role: "worker" | "company", orgId: string | null): Promise<void> {
+  const id = lit(await userId(address));
+  sqlExec(`insert into public.profile_roles (profile_id, role) values (${id}, ${lit(role)}) on conflict do nothing;
+    update public.profiles set active_role = ${lit(role)}, active_organization_id = ${orgId ? lit(orgId) : "null"} where id = ${id};`);
+  await people.get(address)!.ctx.clearCookies({ name: "lm_active_workspace" });
+}
+
+async function expectProjectDoors(address: string, answer: Answer, at: string, org?: string): Promise<void> {
+  const page = as(address);
+  const main = page.getByRole("main");
+  const query = org ? `?org=${encodeURIComponent(org)}` : "";
+  const project = `${BASE}/en/dashboard/projects/${s.projectId}`;
+  const csv = await page.request.get(`${project}/operations/report${query}`);
+
+  if (answer === "manager") {
+    await page.goto(`${project}${query}`);
+    await expect(main.getByTestId("project-stadium"), `${at}: the manager's project page`).toBeVisible({ timeout: 30_000 });
+    await page.goto(`${project}/operations${query}`);
+    await expect(main.getByTestId("ops-centre-header"), `${at}: the operations board`).toBeVisible({ timeout: 30_000 });
+    expect(csv.status(), `${at}: the CSV export`).toBe(200);
+    expect(csv.headers()["content-type"]).toContain("text/csv");
+    expect((await csv.text()).trim().split("\r\n").length, `${at}: the header and the one person on the project`).toBe(2);
+    return;
+  }
+
+  const shown = answer === "worker" ? "worker-project-view" : "stadium-not-authorized";
+  await page.goto(`${project}${query}`);
+  await expect(main.getByTestId(shown), `${at}: the project page`).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByTestId("project-stadium"), `${at}: no manager's page`).toHaveCount(0);
+  await page.goto(`${project}/operations${query}`);
+  // An assigned worker is led from the board to their own view of the project.
+  await expect(main.getByTestId(answer === "worker" ? shown : "ops-not-authorized"), `${at}: operations`).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(main.getByTestId("ops-centre-header"), `${at}: no operations board`).toHaveCount(0);
+  if (answer === "none") await expect(main, `${at}: the project is not named`).not.toContainText(PROJECT);
+  expect(csv.status(), `${at}: the CSV export`).toBe(403);
+  expect(await csv.text(), `${at}: no data in the refusal`).toBe('{"error":"forbidden"}');
+}
+
+/** A link naming a workspace the person does not stand in: both pages answer
+ *  with the workspace notice INSTEAD of the project. */
+async function expectWorkspaceNotice(address: string, org: string, notice: string, at: string): Promise<void> {
+  const page = as(address);
+  const main = page.getByRole("main");
+  for (const path of ["", "/operations"]) {
+    await page.goto(`${BASE}/en/dashboard/projects/${s.projectId}${path}?org=${org}`);
+    await expect(main.getByTestId(notice), `${at}${path}`).toBeVisible({ timeout: 30_000 });
+    for (const door of ["project-stadium", "ops-centre-header", "worker-project-view"]) {
+      await expect(main.getByTestId(door), `${at}${path}: ${door}`).toHaveCount(0);
+    }
+    await expect(main, `${at}${path}: the project is not named`).not.toContainText(PROJECT);
+  }
+}
+
+test("T-14b. the project page, operations and the CSV follow the right to THIS project, not the role or workspace in use", async () => {
+  test.setTimeout(600_000);
+  expect(s.projectId, "T-6 created the project").toBeTruthy();
+  const outId = await userId(OUT);
+  const [outOrg] = sql<{ id: string }>(
+    `select id from public.organizations where owner_profile_id = ${lit(outId)} and organization_type <> 'team'`,
+  );
+  expect(outOrg?.id, "T-14 created the outsider's company").toBeTruthy();
+
+  await test.step("a real manager acting as a worker keeps the manager's doors", async () => {
+    // An ordinary employee who is not on the project has none of them.
+    await standAs(W2, "worker", s.coOrgId);
+    await expectProjectDoors(W2, "none", "an employee who is not on the project");
+
+    sqlExec(`insert into public.company_memberships (organization_id, profile_id, role, status, accepted_at, source)
+      values (${lit(s.coOrgId)}, ${lit(s.w2Id)}, 'manager', 'active', now(), 'test:teams-projects')`);
+    await expectProjectDoors(W2, "manager", "manager, worker role, the company's workspace", s.coOrgId);
+    await standAs(W2, "worker", null);
+    await expectProjectDoors(W2, "manager", "manager, worker role, personal workspace");
+    await expectWorkspaceNotice(W2, s.coOrgId, "workspace-link-changed", "a link to their company from the personal workspace");
+    await expectWorkspaceNotice(W2, outOrg!.id, "workspace-link-unavailable", "a link naming someone else's company");
+
+    // The right ends with the membership, whatever role they act in.
+    sqlExec(`update public.company_memberships set status = 'revoked', revoked_at = now()
+      where organization_id = ${lit(s.coOrgId)} and profile_id = ${lit(s.w2Id)} and source = 'test:teams-projects'`);
+    for (const role of ["worker", "company"] as const) {
+      await standAs(W2, role, s.coOrgId);
+      await expectProjectDoors(W2, "none", `a former manager acting as ${role}`);
+    }
+    await standAs(W2, "worker", null);
+  });
+
+  await test.step("an assigned worker acting as a company gets only their own view", async () => {
+    // They also run a company of their own.
+    const ownOrg = sql<{ id: string }>(`select gen_random_uuid() as id`)[0]!.id;
+    sqlExec(`insert into public.organizations (id, owner_profile_id, organization_type, display_name)
+      values (${lit(ownOrg)}, ${lit(s.w1Id)}, 'company', ${lit(`QA-SYNTHETIC Cook's own company ${RUN}`)})`);
+    await standAs(W1, "company", s.coOrgId);
+    await expectProjectDoors(W1, "worker", "worker, company role, the project's company", s.coOrgId);
+    await standAs(W1, "company", ownOrg);
+    await expectProjectDoors(W1, "worker", "worker, company role, their own company", ownOrg);
+    await expectWorkspaceNotice(W1, s.coOrgId, "workspace-link-changed", "a link to the project's company from their own");
+    await standAs(W1, "worker", null);
+    await expectProjectDoors(W1, "worker", "worker, worker role, personal workspace");
+  });
+
+  await test.step("a stranger gets nothing in any role, and naming the company in the link changes nothing", async () => {
+    for (const [role, org] of [["company", outOrg!.id], ["worker", null]] as const) {
+      await standAs(OUT, role, org);
+      await expectProjectDoors(OUT, "none", `a stranger acting as ${role}`);
+      await expectWorkspaceNotice(OUT, s.coOrgId, "workspace-link-unavailable", `a stranger acting as ${role} names the company`);
+      const csv = await as(OUT).request.get(
+        `${BASE}/en/dashboard/projects/${s.projectId}/operations/report?org=${s.coOrgId}`,
+      );
+      expect(csv.status(), `a stranger acting as ${role}: the CSV with the company's id`).toBe(403);
+    }
+  });
+
+  await test.step("the owner keeps every door in both roles", async () => {
+    await standAs(CO, "worker", null);
+    await expectProjectDoors(CO, "manager", "owner, worker role, personal workspace");
+    await standAs(CO, "company", s.coOrgId);
+    await expectProjectDoors(CO, "manager", "owner, company role", s.coOrgId);
+  });
 });
 
 // ── T-R ─────────────────────────────────────────────────────────────────────

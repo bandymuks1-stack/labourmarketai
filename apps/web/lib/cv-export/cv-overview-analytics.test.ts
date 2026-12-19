@@ -17,10 +17,10 @@ const skillOverview = (rows: readonly CvSkillOverviewRow[]) => renderToStaticMar
 }));
 
 describe("Living CV overview: evidence, never a person rating", () => {
-  it("keeps the secondary composition collapsed until requested", () => {
+  it("shows the composition at once, as the owner's final standard draws it (2026-11-26); it can still be folded", () => {
     const html = mix(100, [slice("actual", 70), slice("confirmed", 30)]);
     expect(html).toContain("<details");
-    expect(html).not.toContain("<details open");
+    expect(html).toContain("<details open");
     expect(html).toContain("<summary");
     expect(html).toContain('<div class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-border-subtle pb-2 text-meta" data-testid="cv-evidence-total"><span class="text-text-muted">Professional experience in total</span><span class="font-semibold tabular-nums text-text-secondary">100 h</span></div>');
     expect(html.indexOf("100 h")).toBeLessThan(html.indexOf('data-testid="cv-evidence-chart"'));
@@ -100,7 +100,7 @@ describe("Living CV overview: evidence, never a person rating", () => {
         { key: "entry-g", label: "Excluded seventh record" },
       ],
     }]);
-    expect(html).toContain('aria-label="Masonry — 12 h"');
+    expect(html).toMatch(/>Masonry<\/span><span[^>]*>12 h<\/span>/);
     expect(html).toContain('data-level="confirmed"');
     expect(html).toContain("Built retaining walls");
     expect(html).toContain("Repaired brickwork");
