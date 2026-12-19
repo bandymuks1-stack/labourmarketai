@@ -32,10 +32,6 @@ import { describe, expect, it } from "vitest";
 
 const MESSAGES = join(process.cwd(), "messages");
 
-/** A whole word with UNICODE-aware boundaries. `\b` treats "ą" as a non-letter,
- *  so it would match "lygos" inside "sąlygos" (conditions) — a false positive. */
-const W = (word: string) => `(?<!\\p{L})${word}(?!\\p{L})`;
-
 /** Game / sports vocabulary, per language. Whole-word where a stem is ambiguous.
  *  "leaderboard" is NOT listed: `about.trust.no` states "no worker leaderboards"
  *  as a promise, and banning the word would ban the promise. */
