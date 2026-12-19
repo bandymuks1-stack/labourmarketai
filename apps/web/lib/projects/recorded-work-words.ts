@@ -37,3 +37,10 @@ export function recordedWorkWords(r: RecordedWorkAmount, w: RecordedWorkWording)
 export function recordedWithoutHours(r: RecordedWorkAmount): boolean {
   return r.hours === 0 && (r.dayUnits > 0 || r.entriesWithoutDuration > 0);
 }
+
+/** For a surface that says day records on a line of their own ("+ N d."):
+ *  the same amount with the days left to that line, so the composition
+ *  speaks of hours and of entries without a duration only. */
+export function daysSaidApart(r: RecordedWorkAmount): RecordedWorkAmount {
+  return { hours: r.hours, dayUnits: 0, entriesWithoutDuration: r.entriesWithoutDuration };
+}

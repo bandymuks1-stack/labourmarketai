@@ -16792,6 +16792,8 @@
       "orgJournalWindow_month": "In 30 dagen",
       "orgJournalTotals": "{window} registreerde het team {hours} uur ({entries} invoer, mensen: {workers}); door leiding bevestigd {confirmed} uur; invoer wacht op beoordeling: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} uur ({entries} invoer)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# registratie zonder duur} other {# registraties zonder duur}}",
+      "orgJournalTotalsNoHours": "{window} legde het team {entries, plural, one {# registratie} other {# registraties}} vast (mensen: {workers}); door leiding bevestigde registraties: {confirmed}; registraties die op beoordeling wachten: {awaiting}.",
       "orgJournalEmpty": "{window} staat er niets in het werkjournaal van het team.",
       "orgJournalUnavailable": "Ik kon het werkjournaal van de organisatie niet lezen — ik gok niet.",
       "whyOrgJournal": "Uit het werkjournaalrapport van de organisatie — dezelfde cijfers als bij Rapporten.",

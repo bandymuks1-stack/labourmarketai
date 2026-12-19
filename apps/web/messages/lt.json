@@ -16792,6 +16792,8 @@
       "orgJournalWindow_month": "Per 30 dienų",
       "orgJournalTotals": "{window} komanda užfiksavo {hours} val. ({entries} įrašai, žmonių: {workers}); vadovo patvirtinta {confirmed} val.; laukia peržiūros įrašų: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} val. ({entries} įr.)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# įrašas be trukmės} few {# įrašai be trukmės} other {# įrašų be trukmės}}",
+      "orgJournalTotalsNoHours": "{window} komanda užfiksavo {entries, plural, one {# įrašą} few {# įrašus} other {# įrašų}} (žmonių: {workers}); vadovo patvirtinta įrašų: {confirmed}; laukia peržiūros įrašų: {awaiting}.",
       "orgJournalEmpty": "{window} komandos darbo žurnale įrašų nėra.",
       "orgJournalUnavailable": "Nepavyko perskaityti organizacijos darbo žurnalo — nieko nerodau spėjimu.",
       "whyOrgJournal": "Iš organizacijos darbo žurnalo ataskaitos — tie patys skaičiai kaip skiltyje „Ataskaitos“.",

@@ -16792,6 +16792,8 @@
       "orgJournalWindow_month": "За 30 дней",
       "orgJournalTotals": "{window} команда записала {hours} ч ({entries} записей, людей: {workers}); подтверждено руководителем {confirmed} ч; записей ждут проверки: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} ч ({entries} зап.)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# запись без длительности} few {# записи без длительности} many {# записей без длительности} other {# записи без длительности}}",
+      "orgJournalTotalsNoHours": "{window} команда записала {entries, plural, one {# запись} few {# записи} many {# записей} other {# записи}} (людей: {workers}); подтверждено руководителем записей: {confirmed}; записей ждут проверки: {awaiting}.",
       "orgJournalEmpty": "{window} в журнале работы команды записей нет.",
       "orgJournalUnavailable": "Не удалось прочитать журнал работы организации — не угадываю.",
       "whyOrgJournal": "Из отчёта журнала работы организации — те же цифры, что в «Отчётах».",

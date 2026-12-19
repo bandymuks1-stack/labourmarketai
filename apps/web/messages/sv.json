@@ -16792,6 +16792,8 @@
       "orgJournalWindow_month": "Under 30 dagar",
       "orgJournalTotals": "{window} registrerade teamet {hours} h ({entries} poster, personer: {workers}); bekräftat av chef {confirmed} h; poster som väntar på granskning: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} h ({entries} poster)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# post utan tidslängd} other {# poster utan tidslängd}}",
+      "orgJournalTotalsNoHours": "{window} registrerade teamet {entries, plural, one {# post} other {# poster}} (personer: {workers}); poster bekräftade av chef: {confirmed}; poster som väntar på granskning: {awaiting}.",
       "orgJournalEmpty": "{window} finns inga poster i teamets arbetsjournal.",
       "orgJournalUnavailable": "Jag kunde inte läsa organisationens arbetsjournal – jag gissar inte.",
       "whyOrgJournal": "Utifrån organisationens arbetsjournalrapport – samma siffror som under Rapporter.",

@@ -16792,6 +16792,8 @@
       "orgJournalWindow_month": "W ciągu 30 dni",
       "orgJournalTotals": "{window} zespół zapisał {hours} godz. ({entries} wpisów, osób: {workers}); potwierdzone przez przełożonego {confirmed} godz.; wpisy czekające na przegląd: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} godz. ({entries} wpisów)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# wpis bez czasu trwania} few {# wpisy bez czasu trwania} many {# wpisów bez czasu trwania} other {# wpisu bez czasu trwania}}",
+      "orgJournalTotalsNoHours": "{window} zespół zapisał {entries, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}} (osób: {workers}); wpisy potwierdzone przez przełożonego: {confirmed}; wpisy czekające na przegląd: {awaiting}.",
       "orgJournalEmpty": "{window} w dzienniku pracy zespołu nie ma wpisów.",
       "orgJournalUnavailable": "Nie udało się odczytać dziennika pracy organizacji — nie zgaduję.",
       "whyOrgJournal": "Z raportu dziennika pracy organizacji — te same liczby co w Raportach.",

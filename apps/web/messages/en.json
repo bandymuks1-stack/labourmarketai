@@ -16792,6 +16792,8 @@
       "orgJournalWindow_month": "Over 30 days",
       "orgJournalTotals": "{window} the team recorded {hours} h ({entries} entries, people: {workers}); manager-confirmed {confirmed} h; entries awaiting review: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} h ({entries} entries)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# entry without a duration} other {# entries without a duration}}",
+      "orgJournalTotalsNoHours": "{window} the team recorded {entries, plural, one {# entry} other {# entries}} (people: {workers}); manager-confirmed entries: {confirmed}; entries awaiting review: {awaiting}.",
       "orgJournalEmpty": "{window} there are no entries in the team's work journal.",
       "orgJournalUnavailable": "I couldn't read the organization's work journal — I won't guess.",
       "whyOrgJournal": "From the organization's work-journal report — the same figures as in Reports.",
