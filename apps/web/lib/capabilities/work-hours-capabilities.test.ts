@@ -230,8 +230,10 @@ describe("the draft", () => {
   it("mints no token when that day's hours cannot be read", async () => {
     world.day = { kind: "error" };
     expect(await draft(ENTRY)).toMatchObject({ ok: false, code: "unavailable" });
+    // A ledger that is not there is a read that did not answer (no pre-apply
+    // branch of the pair's own: root-cause ratchet 4).
     world.day = { kind: "needs-migration" };
-    expect(await draft(ENTRY)).toMatchObject({ ok: false, code: "needs_migration" });
+    expect(await draft(ENTRY)).toMatchObject({ ok: false, code: "unavailable" });
     // A day read for another organization is not this organization's state.
     world.day = { kind: "ok", organizationId: OTHER_ORG, rows: [] };
     expect(await draft(ENTRY)).toMatchObject({ ok: false, code: "unavailable" });

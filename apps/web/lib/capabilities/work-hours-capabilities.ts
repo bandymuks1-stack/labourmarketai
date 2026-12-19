@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import type { ExecResult } from "@/lib/conversation/executor-contract";
 import type {
+  AllocationChoices,
   AllocationRecordInput,
   AllocationRecordPlan,
   AllocationRecordRefusal,
@@ -114,13 +115,13 @@ const INVALID_FIELD: Record<"worker" | "object" | "date" | "hours" | "note", str
 };
 
 /** The core's own refusal, in the capability vocabulary. Same decision as on
- *  the page; only the words differ. */
-function refusal(r: AllocationRecordRefusal | { status: "needs-migration" | "not-authorized" | "error" }): ExecResult {
+ *  the page; only the words differ. The hours ledger's migration is applied,
+ *  so this pair adds no pre-apply branch of its own (root-cause ratchet 4): a
+ *  ledger that is not there is a read that did not answer, said as such. */
+function refusal(r: AllocationRecordRefusal | Exclude<AllocationChoices, { status: "ready" }>): ExecResult {
   switch (r.status) {
     case "not-authorized":
       return NOT_AUTHORIZED;
-    case "needs-migration":
-      return { ok: false, code: "needs_migration", message: "Hours recording is not enabled on this environment. Nothing was changed." };
     case "invalid":
       return {
         ok: false,
@@ -145,7 +146,6 @@ type DayState =
 async function workerDayState(plan: AllocationRecordPlan): Promise<DayState> {
   const { getAllocationsForDate } = await import("@/lib/work-hours/allocations");
   const day = await getAllocationsForDate(plan.workDate);
-  if (day.kind === "needs-migration") return { ok: false, result: refusal({ status: "needs-migration" }) };
   // UNREADABLE IS NOT A STATE: no token is bound to a day that did not answer.
   if (day.kind !== "ok" || day.organizationId !== plan.organizationId) {
     return {
