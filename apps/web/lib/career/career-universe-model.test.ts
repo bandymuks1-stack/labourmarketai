@@ -116,7 +116,8 @@ describe("B1 — one reading: the neighbours are the growth reading's, never a s
     const wi = model();
     const growth = deriveGrowthReading(wi, { primaryProfessionSlug: "tiler" });
     const u = buildCareerUniverse({ wi, professionSlugs: ["tiler"], demand: null });
-    expect(u.counts.potential).toBe(growth.potential.length);
+    expect(u.counts.potential).toBe(growth.potential?.length);
+    expect(u.counts.potential).toBe(1);
     const painter = u.neighbours.find((n) => n.professionSlug === "painter")!;
     // plastering and painting are worked → skim-coating is potential (decision 0023), listed first
     expect(painter.missing[0]).toEqual({ slug: "skim-coating", potentialFrom: ["painting", "plastering"] });

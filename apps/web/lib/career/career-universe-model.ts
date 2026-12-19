@@ -175,7 +175,7 @@ export function buildCareerUniverse(input: {
     const prev = held.get(s.slug);
     if (!prev || STATE_ORDER[state] < STATE_ORDER[prev]) held.set(s.slug, state);
   }
-  const potential = new Map(growth.potential.map((p) => [p.slug, p.fromSlugs]));
+  const potential = new Map((growth.potential ?? []).map((p) => [p.slug, p.fromSlugs]));
 
   const own = new Set(ownSlugs);
   const neighbours = growth.expand
