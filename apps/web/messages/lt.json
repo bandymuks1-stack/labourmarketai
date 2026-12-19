@@ -13480,7 +13480,24 @@
     "photoAlt": "Atlikto darbo nuotrauka",
     "historyTitle": "Įkelta istorija",
     "historyUnavailable": "Įkeltos istorijos nepavyko perskaityti",
-    "currentWork": "Dirba dabar"
+    "currentWork": "Dirba dabar",
+    "card": {
+      "showRecord": "Rodyti darbo įrašą",
+      "showIdentity": "Rodyti kortelę",
+      "title": "Darbo įrašas",
+      "recorded": "{hours} val. įrašyta",
+      "confirmed": "{hours} val. patvirtino kiti",
+      "noConfirmed": "Kitų patvirtintų valandų dar nėra",
+      "byYear": "Pagal metus",
+      "byKind": "Pagal darbo rūšį",
+      "undated": "Data nenurodyta",
+      "unnamedKind": "Darbo rūšis nenurodyta",
+      "topSkills": "Labiausiai pagrįsti įgūdžiai",
+      "latestConfirmed": "Paskutinis patvirtintas darbas",
+      "lastWorked": "paskutinį kartą {date}",
+      "openRecords": "Įrašai",
+      "unknown": "Darbo įrašo šiuo metu nepavyko perskaityti visai."
+    }
   },
   "companyGallery": {
     "title": "Galerija",

@@ -13480,7 +13480,24 @@
     "photoAlt": "Zdjęcie wykonanej pracy",
     "historyTitle": "Zaimportowana historia",
     "historyUnavailable": "Nie udało się odczytać zaimportowanej historii",
-    "currentWork": "Pracuje teraz"
+    "currentWork": "Pracuje teraz",
+    "card": {
+      "showRecord": "Pokaż zapis pracy",
+      "showIdentity": "Pokaż kartę",
+      "title": "Zapis pracy",
+      "recorded": "{hours} godz. zapisanych",
+      "confirmed": "{hours} godz. potwierdzonych przez innych",
+      "noConfirmed": "Brak jeszcze godzin potwierdzonych przez innych",
+      "byYear": "Według lat",
+      "byKind": "Według rodzaju pracy",
+      "undated": "Data nie podana",
+      "unnamedKind": "Rodzaj pracy nie podany",
+      "topSkills": "Najlepiej udokumentowane umiejętności",
+      "latestConfirmed": "Ostatnia potwierdzona praca",
+      "lastWorked": "ostatnio {date}",
+      "openRecords": "Zapisy",
+      "unknown": "Nie udało się teraz odczytać całego zapisu pracy."
+    }
   },
   "companyGallery": {
     "title": "Galeria",
