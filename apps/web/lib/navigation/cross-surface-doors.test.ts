@@ -17,6 +17,7 @@ import {
   professionMapHref,
   projectTeamHref,
 } from "@/lib/navigation/cross-surface-doors";
+import { WORLD_STATIC_LAYERS, readWorldAddress } from "@/lib/market-map/world-address";
 import {
   isOrganizationScopedDestination,
   keepWorkspaceParam,
@@ -61,9 +62,16 @@ describe("the map opened on one profession's vacancies", () => {
 
   it("the map really restores both parameters", () => {
     const world = read("components/app/market-map/world-discovery.tsx");
-    // the layer: read from the address, offered only when its data exists
-    expect(world).toContain('const asked = params.get("layer");');
-    expect(world).toContain(`const STATIC_LAYER_ORDER: readonly StaticLayerKey[] = ["${MAP_VACANCY_LAYER}", "territory"];`);
+    // the layer: the door's address names the vacancy layer, the map's one
+    // address reader (#4129) accepts it, and the map offers it only when its
+    // data exists
+    const href = professionMapHref("painter") as string;
+    const asked = readWorldAddress(new URLSearchParams(href.slice(href.indexOf("?") + 1)));
+    expect(asked.layer).toBe(MAP_VACANCY_LAYER);
+    expect(WORLD_STATIC_LAYERS).toContain(MAP_VACANCY_LAYER);
+    expect(world).toContain("const asked = readWorldAddress(new URLSearchParams(window.location.search)");
+    expect(world).toContain("const offered = [...WORLD_LAYERS, ...STATIC_LAYER_ORDER.filter((k) => staticLayers?.[k])];");
+    expect(world).toContain("const STATIC_LAYER_ORDER: readonly StaticLayerKey[] = WORLD_STATIC_LAYERS;");
     // a layer or time choice keeps every other parameter, the profession too
     expect(world).toContain("[...url.searchParams].filter(([k]) => k !== param)");
     // the profession: read by the page and handed to the vacancy read
