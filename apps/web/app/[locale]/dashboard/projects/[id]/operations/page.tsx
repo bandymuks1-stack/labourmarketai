@@ -58,6 +58,7 @@ import { loadWhoIsAvailableForChat } from "@/lib/conversation/capacity";
 import { getProjectManageFacts } from "@/lib/projects/responsible";
 import { listOrganizationMembers } from "@/lib/company/memberships";
 import { getProjectHoursSideBySide } from "@/lib/projects/project-hours";
+import { recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -416,6 +417,14 @@ export default async function ProjectOperationsPage({
   const openTaskCount = openProjectTasks(taskList, taskList.length).length;
   const readiness = deriveProjectReadinessRatio(ops.workers);
   const hoursFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  // Journaled work in the team view's own words (FN-2.4): entries that state
+  // no duration are said as entries and day records as days, never as 0 h.
+  const tTeamView = await getTranslations("projectTeamView");
+  const journaledWording = {
+    hours: (n: number) => tCentre("hours.value", { hours: hoursFmt.format(n) }),
+    days: (n: number) => tTeamView("daysNoTimes", { n }),
+    untimed: (n: number) => tTeamView("untimed", { n }),
+  };
   const now = new Date();
   const attention = deriveAttention({
     workers: ops.workers,
@@ -560,20 +569,26 @@ export default async function ProjectOperationsPage({
                 ? tCentre("hours.noLedger")
                 : tCentre("hours.unavailable")}
           </span>
-          <span className={chipClass} data-testid="ops-centre-hours-journaled">
+          <span
+            className={chipClass}
+            data-testid="ops-centre-hours-journaled"
+            data-hours={projectHours.journaled.state === "measured" ? projectHours.journaled.hours : undefined}
+          >
             {tCentre("hours.journaled")}:{" "}
             {projectHours.journaled.state === "measured"
-              ? tCentre("hours.value", { hours: hoursFmt.format(projectHours.journaled.hours) })
+              ? recordedWorkWords(projectHours.journaled, journaledWording)
               : tCentre("hours.unavailable")}
           </span>
-          <span className={chipClass} data-testid="ops-centre-hours-confirmed">
-            {tCentre("hours.confirmed")}:{" "}
-            {projectHours.journaled.state === "measured"
-              ? tCentre("hours.value", {
-                  hours: hoursFmt.format(projectHours.journaled.confirmedHours),
-                })
-              : tCentre("hours.unavailable")}
-          </span>
+          {projectHours.journaled.state === "measured" && recordedWithoutHours(projectHours.journaled) ? null : (
+            <span className={chipClass} data-testid="ops-centre-hours-confirmed">
+              {tCentre("hours.confirmed")}:{" "}
+              {projectHours.journaled.state === "measured"
+                ? tCentre("hours.value", {
+                    hours: hoursFmt.format(projectHours.journaled.confirmedHours),
+                  })
+                : tCentre("hours.unavailable")}
+            </span>
+          )}
         </div>
         <p className="text-meta leading-relaxed text-text-muted">
           {tCentre("hours.note")}

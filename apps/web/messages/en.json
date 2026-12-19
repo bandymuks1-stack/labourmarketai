@@ -7086,6 +7086,7 @@
         "kindTeam": "team",
         "individual": "Assigned one by one"
       },
+      "mapLink": "Map",
       "organizationLink": "Organization's history and projects"
     },
     "workerView": {
@@ -15322,6 +15323,10 @@
       "newJobsNoProfile": "To show new jobs I first need your profile.",
       "newJobsUnavailable": "I could not check for new jobs right now. Please try again later.",
       "openConversationOpening": "Opening the conversation with {name}.",
+      "mapOpening": "Opening the map: {what}.",
+      "mapOpeningPlain": "Opening the map.",
+      "mapUnreadPlace": "I did not understand the place “{words}”.",
+      "mapUnreadTime": "I cannot set the map to “{words}”.",
       "openConversationNone": "I did not find that person among your conversations or your team. Your messages are in the messages section.",
       "openConversationWhich": "Which person do you mean?",
       "openConversationNoPermission": "I cannot open a conversation with {name} — you do not have permission for that.",
@@ -16799,6 +16804,8 @@
       "orgJournalWindow_month": "Over 30 days",
       "orgJournalTotals": "{window} the team recorded {hours} h ({entries} entries, people: {workers}); manager-confirmed {confirmed} h; entries awaiting review: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} h ({entries} entries)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# entry without a duration} other {# entries without a duration}}",
+      "orgJournalTotalsNoHours": "{window} the team recorded {entries, plural, one {# entry} other {# entries}} (people: {workers}); manager-confirmed entries: {confirmed}; entries awaiting review: {awaiting}.",
       "orgJournalEmpty": "{window} there are no entries in the team's work journal.",
       "orgJournalUnavailable": "I couldn't read the organization's work journal — I won't guess.",
       "whyOrgJournal": "From the organization's work-journal report — the same figures as in Reports.",
@@ -21376,6 +21383,7 @@
     "teamLogPerson": "In the team's log",
     "noEntries": "No entries you can see",
     "entries": "{n, plural, one {# entry} other {# entries}}",
+    "untimed": "{n, plural, one {# entry without a duration} other {# entries without a duration}}",
     "daysNoTimes": "{n, plural, one {# day without times} other {# days without times}}",
     "daysWindow": "{n, plural, one {# day} other {# days}}, {from}–{to}",
     "notPlanned": "Nothing planned",

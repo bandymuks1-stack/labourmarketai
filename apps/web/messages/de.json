@@ -7086,6 +7086,7 @@
         "kindTeam": "Team",
         "individual": "Einzeln zugewiesen"
       },
+      "mapLink": "Karte",
       "organizationLink": "Geschichte und Projekte der Organisation"
     },
     "workerView": {
@@ -15322,6 +15323,10 @@
       "newJobsNoProfile": "Um neue Jobs zu zeigen, brauche ich zuerst Ihr Profil.",
       "newJobsUnavailable": "Neue Jobs konnten gerade nicht geprüft werden. Bitte versuchen Sie es später erneut.",
       "openConversationOpening": "Ich öffne das Gespräch mit {name}.",
+      "mapOpening": "Ich öffne die Karte: {what}.",
+      "mapOpeningPlain": "Ich öffne die Karte.",
+      "mapUnreadPlace": "Den Ort „{words}“ habe ich nicht verstanden.",
+      "mapUnreadTime": "Die Zeit „{words}“ kann ich auf der Karte nicht einstellen.",
       "openConversationNone": "Diese Person habe ich unter Ihren Gesprächspartnern und in Ihrem Team nicht gefunden. Ihre Nachrichten finden Sie im Nachrichtenbereich.",
       "openConversationWhich": "Welche Person meinen Sie?",
       "openConversationNoPermission": "Ein Gespräch mit {name} kann ich nicht öffnen — dafür fehlt Ihnen die Berechtigung.",
@@ -16799,6 +16804,8 @@
       "orgJournalWindow_month": "In 30 Tagen",
       "orgJournalTotals": "{window} hat das Team {hours} Std. erfasst ({entries} Einträge, Personen: {workers}); von der Führung bestätigt {confirmed} Std.; Einträge in Prüfung: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} Std. ({entries} Einträge)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# Eintrag ohne Dauer} other {# Einträge ohne Dauer}}",
+      "orgJournalTotalsNoHours": "{window} hat das Team {entries, plural, one {# Eintrag} other {# Einträge}} erfasst (Personen: {workers}); von der Führung bestätigte Einträge: {confirmed}; Einträge in Prüfung: {awaiting}.",
       "orgJournalEmpty": "{window} gibt es keine Einträge im Arbeitsjournal des Teams.",
       "orgJournalUnavailable": "Ich konnte das Arbeitsjournal der Organisation nicht lesen — ich rate nicht.",
       "whyOrgJournal": "Aus dem Arbeitsjournal-Bericht der Organisation — dieselben Zahlen wie unter Berichte.",
@@ -21376,6 +21383,7 @@
     "teamLogPerson": "Im Protokoll des Teams",
     "noEntries": "Keine für Sie sichtbaren Einträge",
     "entries": "{n, plural, one {# Eintrag} other {# Einträge}}",
+    "untimed": "{n, plural, one {# Eintrag ohne Dauer} other {# Einträge ohne Dauer}}",
     "daysNoTimes": "{n, plural, one {# Tag ohne Uhrzeit} other {# Tage ohne Uhrzeit}}",
     "daysWindow": "{n, plural, one {# Tag} other {# Tage}}, {from}–{to}",
     "notPlanned": "Nichts geplant",

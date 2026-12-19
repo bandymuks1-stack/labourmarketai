@@ -243,10 +243,21 @@ test("the executor is disabled (fail closed) unless wipExecutor is complete", ()
   assert.deepEqual(executorConfig({ wipExecutor: config }).config, config);
 });
 
-test("the live protected list keeps the executor disabled until the owner configures it", async () => {
+test("the live protected list enables the executor on the App's own register comment", async () => {
   const { readFileSync } = await import("node:fs");
   const list = JSON.parse(readFileSync(new URL("../protected-paths.json", import.meta.url), "utf8"));
-  assert.equal(executorConfig(list).config, null);
+  const live = executorConfig(list);
+  assert.equal(live.reason, null);
+  assert.equal(live.config.commentId, 7873288875);
+  // Never the owner's legacy register comment.
+  assert.notEqual(live.config.commentId, 7458677244);
+  // The one-time bootstrap is over: the flag is gone, so the action refuses.
+  assert.equal(Object.hasOwn(list.wipExecutor, "bootstrap"), false);
+  assert.deepEqual(executorConfig(list, { bootstrap: true }), { config: null, reason: "WIP_BOOTSTRAP_DISABLED" });
+  // Switching it off again is fail closed, not a silent return to another register.
+  assert.equal(executorConfig({ wipExecutor: { ...list.wipExecutor, enabled: false } }).config, null);
+  const { commentId: _omitted, ...unpinned } = list.wipExecutor;
+  assert.equal(executorConfig({ wipExecutor: unpinned }).config, null);
 });
 
 test("one pinned independent identity per dispatch session, without owner or writer authority", () => {

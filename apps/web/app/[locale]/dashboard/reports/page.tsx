@@ -11,12 +11,14 @@ import {
   JOURNAL_WINDOW_KEYS,
   type JournalWindowKey,
   type JournalWindowReport,
+  type JournalWindowWorkTime,
 } from "@/lib/journal/journal-window-report";
 import {
   getReportsView,
   REPORT_PROJECT_STATUSES,
   type OrgReportsView,
 } from "@/lib/reports/reports-hub";
+import { daysSaidApart, recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import { OPEN_WORK_TASK_STATUSES } from "@/lib/tasks/task-model";
 import { createUtcFormatter } from "@/lib/time/display";
 import type { Role } from "@/lib/auth/actions";
@@ -205,6 +207,11 @@ export default async function ReportsHubPage({
     journalDetail !== null ? await getTranslations("professions") : null;
   const activityName = (key: string): string =>
     tProfessions !== null && tProfessions.has(key) ? tProfessions(key) : key;
+  // Entries without a duration in the team view's own words (FN-3.43).
+  const tTeamView =
+    journalDetail !== null ? await getTranslations("projectTeamView") : null;
+  const untimedWords = (n: number): string =>
+    tTeamView !== null ? tTeamView("untimed", { n }) : String(n);
 
   return (
     <div className="flex flex-col gap-6" data-testid="reports-hub">
@@ -363,6 +370,7 @@ export default async function ReportsHubPage({
           journalWindowKey={journalWindowKey}
           journalDetail={journalDetail}
           activityName={activityName}
+          untimedWords={untimedWords}
         />
       )}
       <p className="text-xs text-text-muted">{t("honestyNote")}</p>
@@ -378,6 +386,7 @@ function OrgSections({
   journalWindowKey,
   journalDetail,
   activityName,
+  untimedWords,
 }: {
   view: OrgReportsView;
   selected: string;
@@ -387,6 +396,7 @@ function OrgSections({
   journalWindowKey: JournalWindowKey | null;
   journalDetail: JournalWindowReport | null;
   activityName: (key: string) => string;
+  untimedWords: (n: number) => string;
 }): ReactNode {
   const { demand, projects, tasks, documents, finance, journal } = view;
   return (
@@ -646,6 +656,7 @@ function OrgSections({
             windowKey={journalWindowKey}
             report={journalDetail}
             activityName={activityName}
+            untimedWords={untimedWords}
           />
         )}
       </section>}
@@ -726,12 +737,14 @@ function JournalWindowDetail({
   windowKey,
   report,
   activityName,
+  untimedWords,
 }: {
   t: Translate;
   locale: string;
   windowKey: JournalWindowKey;
   report: JournalWindowReport;
   activityName: (key: string) => string;
+  untimedWords: (n: number) => string;
 }): ReactNode {
   const dayFmt = createUtcFormatter(locale, {
     day: "numeric",
@@ -741,6 +754,15 @@ function JournalWindowDetail({
   const numFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const pctFmt = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
   const hours = (n: number) => t("journalWindow.hours", { hours: numFmt.format(n) });
+  // The hours cell through the one composition (FN-3.43): hours where an
+  // entry states them, entries without a duration as entries, never "0 h"
+  // for work nobody timed. Day records keep their own line under the figure.
+  const hoursCell = (work: JournalWindowWorkTime) =>
+    recordedWorkWords(daysSaidApart(work), { hours, days: String, untimed: untimedWords });
+  // No confirmed-hours figure beside work that states no hours: the
+  // confirmed ENTRIES column of the same row carries what was confirmed.
+  const confirmedHoursCell = (work: JournalWindowWorkTime) =>
+    recordedWithoutHours(daysSaidApart(work)) ? "—" : hours(work.confirmedHours);
   /** Work time was measured for this report (the hours columns render only
    *  then — an unmeasured report shows counts, never "0 h"). */
   const measured = report.applied && report.totals.work !== null;
@@ -929,7 +951,7 @@ function JournalWindowDetail({
                             className={DETAIL_NUM_CELL_CLASS}
                             data-testid={`journal-window-hours-${w.workerId}`}
                           >
-                            {w.work ? hours(w.work.hours) : "—"}
+                            {w.work ? hoursCell(w.work) : "—"}
                             {w.work && w.work.dayUnits > 0 ? (
                               <span className="block text-meta text-text-muted">
                                 {t("journalWindow.dayUnits", {
@@ -942,7 +964,7 @@ function JournalWindowDetail({
                             className={DETAIL_NUM_CELL_CLASS}
                             data-testid={`journal-window-confirmed-hours-${w.workerId}`}
                           >
-                            {w.work ? hours(w.work.confirmedHours) : "—"}
+                            {w.work ? confirmedHoursCell(w.work) : "—"}
                           </td>
                           <td className={DETAIL_NUM_CELL_CLASS}>
                             {w.work ? w.work.daysWorked : "—"}
@@ -977,7 +999,7 @@ function JournalWindowDetail({
                           className={DETAIL_NUM_CELL_CLASS}
                           data-testid="journal-window-total-hours"
                         >
-                          {hours(report.totals.work.hours)}
+                          {hoursCell(report.totals.work)}
                           {report.totals.work.dayUnits > 0 ? (
                             <span className="block text-meta font-normal text-text-muted">
                               {t("journalWindow.dayUnits", {
@@ -990,7 +1012,7 @@ function JournalWindowDetail({
                           className={DETAIL_NUM_CELL_CLASS}
                           data-testid="journal-window-total-confirmed-hours"
                         >
-                          {hours(report.totals.work.confirmedHours)}
+                          {confirmedHoursCell(report.totals.work)}
                         </td>
                         <td className={DETAIL_NUM_CELL_CLASS}>
                           {report.totals.work.daysWorked}

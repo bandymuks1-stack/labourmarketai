@@ -263,6 +263,16 @@ import { PersonalWorkspaceIntro } from "@/components/app/workspace/personal-work
 import type { PersonalWorkspaceIntro as PersonalWorkspaceIntroModel } from "@/lib/workspace/personal-workspace-intro";
 import type { PersonalWorkspaceLabels } from "@/lib/workspace/personal-workspace-labels";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
+import { formatUtcDate } from "@/lib/time/display";
+import {
+  isSpecificMapRequest,
+  mapRequestHref,
+  opensMapAtOnce,
+  readMapRequest,
+  type MapRequestSource,
+} from "@/lib/conversation/map-request";
+import { countryDisplayName } from "@/lib/location/country-model";
+import { isWorldMonth } from "@/lib/market-map/world-time";
 import { assistantJournalDay, GOAL_ACROSS_PAGES_KEY, GOAL_ACROSS_PAGES_TTL_MS } from "@/lib/journal/assistant-day";
 
 /* The work-log card opens only after a log-work sentence. It is the one path
@@ -1128,6 +1138,8 @@ export function ConversationChat({
   const tMarket = useTranslations("marketplace");
   /** The leave request the conversation prepares from a sentence. */
   const tLeave = useTranslations("conversation.leave");
+  /** The map's own names for its layers and times: the answer names what was opened with them. */
+  const tWorld = useTranslations("marketMap.world");
   /** The AI's hand on World State, published by the bridge inside the provider. */
   const worldRef = useRef<AiWorldStateHandle | null>(null);
   const auth = useAuthOptional();
@@ -7090,6 +7102,10 @@ export function ConversationChat({
       }
 
       const { intent: routedIntent, score: routedScore } = classifyIntent(sent);
+      // The route the sentence had before the map took it (FN-12.1), asked
+      // only for a sentence the map answers: whose space it belongs to is
+      // read from that route, below.
+      const routedBefore = routedIntent === "market-map" ? classifyIntent(sent).before : undefined;
 
       /**
        * "RYTOJ SERGU" — the speaker's own absence, said without a filing word,
@@ -7219,6 +7235,10 @@ export function ConversationChat({
         const sentenceRef = pinRefForSentence(intent, identity === "company" ? "company" : "person");
         if (sentenceRef) noteUsage(sentenceRef, sentencePinLabel(sentenceRef));
       }
+
+      // Set when a route comes from the model's proposal, not from the typed
+      // rule: a handler that would act at once (the map) offers instead.
+      let proposedByModel = false;
 
       /**
        * G2: the sentence dispatch goes through THE declarative intent
@@ -8184,10 +8204,49 @@ export function ConversationChat({
             : assistant(labels.adminRouteHint, [
                 { id: "link:/dashboard/documents", label: labels.documentsChip },
               ]),
-        marketMap: () =>
-          assistant(labels.adminRouteHint, [
-            { id: "link:/dashboard/market-map", label: labels.marketMapChip },
-          ]),
+        /**
+         * THE MAP, DRIVEN BY THE SENTENCE (FN-12.1). The sentence is read for
+         * a layer, a place and a time (`map-request.ts`); the map opens on
+         * what was read and the answer names it in one line. What was said
+         * but not understood is said back, never guessed, and then the map
+         * waits for the person (`opensMapAtOnce`). A sentence that asks for
+         * the map and nothing more keeps the plain link.
+         */
+        marketMap: () => {
+          const asked = readMapRequest(text, todayIso());
+          const source: MapRequestSource = proposedByModel ? "model" : "typed";
+          if (!isSpecificMapRequest(asked)) {
+            assistant(labels.adminRouteHint, [
+              { id: "link:/dashboard/market-map", label: labels.marketMapChip },
+            ]);
+            return;
+          }
+          const href = mapRequestHref(asked);
+          const place = asked.place
+            ? [asked.placeName, countryDisplayName(asked.place.country, locale)].filter(Boolean).join(", ")
+            : null;
+          const time =
+            asked.time === null || asked.time === "any" || asked.time === "undated"
+              ? null
+              : isWorldMonth(asked.time)
+                ? (formatUtcDate(`${asked.time}-01`, locale, { year: "numeric", month: "long" }) ?? asked.time)
+                : tWorld(`time.${asked.time}`);
+          const what = [asked.layer ? tWorld(`layers.${asked.layer}`) : null, place, time]
+            .filter(Boolean)
+            .join(" · ");
+          const line = [
+            what ? t("mapOpening", { what }) : t("mapOpeningPlain"),
+            asked.unreadPlace ? t("mapUnreadPlace", { words: asked.unreadPlace }) : null,
+            asked.unreadTime ? t("mapUnreadTime", { words: asked.unreadTime }) : null,
+          ]
+            .filter(Boolean)
+            .join(" ");
+          assistant(line, [{ id: `link:${href}`, label: labels.marketMapChip }]);
+          // The map opens by itself only for a typed request read in full. A
+          // word said back must stay on screen to be read, and what the model
+          // proposed is offered: the chip opens it.
+          if (opensMapAtOnce(asked, source)) router.push(href as "/dashboard");
+        },
         activityCentre: () =>
           assistant(labels.adminRouteHint, [
             { id: "link:/dashboard/activity", label: labels.activityChip },
@@ -8412,6 +8471,10 @@ export function ConversationChat({
       }
 
       if (intent !== "unknown") {
+        // WHOSE thing the sentence is about is read from the route it had
+        // before the map took it: "parodyk mano darbuotojus žemėlapyje" said
+        // in the personal space is still a request for the organization.
+        if (!continuing && routedBefore && crossSpaceAnswered(routedBefore)) return;
         if (crossSpaceAnswered(intent)) return;
         lastRoutedRef.current = { intent, text };
         routedTextRef.current = text;
@@ -8452,6 +8515,7 @@ export function ConversationChat({
         .then(
           (res) => {
             setTyping(false);
+            proposedByModel = true;
             switch (res.kind) {
               case "intent":
                 trackResolution(res.intent, "llm");
@@ -8520,7 +8584,7 @@ export function ConversationChat({
           askToClarify(t("answerFailed"));
         });
     },
-    [startLeaveRequest, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly],
+    [startLeaveRequest, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
   );
 
   /**

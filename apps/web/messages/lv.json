@@ -2214,6 +2214,7 @@
         "kindTeam": "komanda",
         "individual": "Piešķirti pa vienam"
       },
+      "mapLink": "Karte",
       "organizationLink": "Organizācijas vēsture un projekti"
     },
     "workerView": {
@@ -4487,6 +4488,10 @@
       "newJobsNoProfile": "Lai parādītu jaunus darbus, man vispirms vajadzīgs jūsu profils.",
       "newJobsUnavailable": "Šobrīd jaunos darbus pārbaudīt neizdevās. Mēģiniet vēlāk.",
       "openConversationOpening": "Atveru sarunu ar {name}.",
+      "mapOpening": "Atveru karti: {what}.",
+      "mapOpeningPlain": "Atveru karti.",
+      "mapUnreadPlace": "Vietu „{words}“ nesapratu.",
+      "mapUnreadTime": "Laiku „{words}“ kartē iestatīt nevaru.",
       "openConversationNone": "Es neatradu šo cilvēku starp jūsu sarunu biedriem vai komandā. Ziņas atradīsiet ziņu sadaļā.",
       "openConversationWhich": "Kuru cilvēku jūs domājat?",
       "openConversationNoPermission": "Nevaru atvērt sarunu ar {name} — jums nav atļaujas.",
@@ -8504,6 +8509,7 @@
     "teamLogPerson": "Brigādes žurnālā",
     "noEntries": "Jums redzamu ierakstu nav",
     "entries": "{n, plural, zero {# ierakstu} one {# ieraksts} other {# ieraksti}}",
+    "untimed": "{n, plural, zero {# ierakstu bez ilguma} one {# ieraksts bez ilguma} other {# ieraksti bez ilguma}}",
     "daysNoTimes": "{n, plural, zero {# dienu bez laika} one {# diena bez laika} other {# dienas bez laika}}",
     "daysWindow": "{n, plural, zero {# dienu} one {# diena} other {# dienas}}, {from}–{to}",
     "notPlanned": "Nekas nav plānots",

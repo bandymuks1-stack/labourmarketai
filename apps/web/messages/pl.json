@@ -7086,6 +7086,7 @@
         "kindTeam": "zespół",
         "individual": "Przypisani pojedynczo"
       },
+      "mapLink": "Mapa",
       "organizationLink": "Historia i projekty organizacji"
     },
     "workerView": {
@@ -15322,6 +15323,10 @@
       "newJobsNoProfile": "Aby pokazać nowe oferty, najpierw potrzebuję Państwa profilu.",
       "newJobsUnavailable": "Nie udało się teraz sprawdzić nowych ofert. Proszę spróbować ponownie później.",
       "openConversationOpening": "Otwieram rozmowę z {name}.",
+      "mapOpening": "Otwieram mapę: {what}.",
+      "mapOpeningPlain": "Otwieram mapę.",
+      "mapUnreadPlace": "Nie rozpoznano miejsca „{words}”.",
+      "mapUnreadTime": "Czasu „{words}” nie da się ustawić na mapie.",
       "openConversationNone": "Nie znalazłem takiej osoby wśród Państwa rozmówców ani w zespole. Wiadomości są w sekcji wiadomości.",
       "openConversationWhich": "Którą osobę mają Państwo na myśli?",
       "openConversationNoPermission": "Nie mogę otworzyć rozmowy z {name} — nie mają Państwo do tego uprawnień.",
@@ -16799,6 +16804,8 @@
       "orgJournalWindow_month": "W ciągu 30 dni",
       "orgJournalTotals": "{window} zespół zapisał {hours} godz. ({entries} wpisów, osób: {workers}); potwierdzone przez przełożonego {confirmed} godz.; wpisy czekające na przegląd: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} godz. ({entries} wpisów)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# wpis bez czasu trwania} few {# wpisy bez czasu trwania} many {# wpisów bez czasu trwania} other {# wpisu bez czasu trwania}}",
+      "orgJournalTotalsNoHours": "{window} zespół zapisał {entries, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}} (osób: {workers}); wpisy potwierdzone przez przełożonego: {confirmed}; wpisy czekające na przegląd: {awaiting}.",
       "orgJournalEmpty": "{window} w dzienniku pracy zespołu nie ma wpisów.",
       "orgJournalUnavailable": "Nie udało się odczytać dziennika pracy organizacji — nie zgaduję.",
       "whyOrgJournal": "Z raportu dziennika pracy organizacji — te same liczby co w Raportach.",
@@ -21376,6 +21383,7 @@
     "teamLogPerson": "W dzienniku brygady",
     "noEntries": "Brak widocznych wpisów",
     "entries": "{n, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+    "untimed": "{n, plural, one {# wpis bez czasu trwania} few {# wpisy bez czasu trwania} many {# wpisów bez czasu trwania} other {# wpisu bez czasu trwania}}",
     "daysNoTimes": "{n, plural, one {# dzień bez godzin} few {# dni bez godzin} many {# dni bez godzin} other {# dnia bez godzin}}",
     "daysWindow": "{n, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, {from}–{to}",
     "notPlanned": "Nic nie zaplanowano",
