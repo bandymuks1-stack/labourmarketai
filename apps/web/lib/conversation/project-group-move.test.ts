@@ -143,6 +143,23 @@ describe("what can be picked", () => {
     expect((await loadGroupMoveProjects({ expectedWorkspaceId: null })).kind).toBe("ok");
   });
 
+  it("without an organization workspace there is nothing to read: 'no company', not a failure", async () => {
+    // The list is the employer resolver's (the ACTIVE workspace): in the
+    // personal workspace it names no company, whatever the person manages
+    // elsewhere and whatever the page around the simulation lists (FN-3.14).
+    const list = readFileSync(join(__dirname, "..", "projects", "project-workspace.ts"), "utf8");
+    expect(list).toMatch(/const ctx = await resolveEmployerCompanyContext\(\);\s+if \(ctx\.kind !== "ok"\) return \{ kind: "no-company-context" \};/);
+    const resolver = readFileSync(join(__dirname, "..", "company", "employer-company-context.ts"), "utf8");
+    expect(resolver).toContain('if (activeId === PERSONAL_WORKSPACE_ID) return unavailable("personal-workspace");');
+
+    h.projects = { kind: "no-company-context" };
+    const personal = { expectedWorkspaceId: null };
+    expect((await loadGroupMoveProjects(personal)).kind).toBe("no-company");
+    expect((await loadGroupMovePeople({ fromProjectId: "A", ...personal })).kind).toBe("no-company");
+    expect((await loadProjectGroupMoveWhatIf({ workerProfileIds: ["p1"], fromProjectId: "A", toProjectId: "B", ...personal })).kind).toBe("no-company");
+    expect(h.opsReads).toEqual([]);
+  });
+
   it("offers assigned teams and own teams, each with the members who are there", async () => {
     const r = await loadGroupMovePeople({ fromProjectId: "A" });
     if (r.kind !== "ok") throw new Error(r.kind);

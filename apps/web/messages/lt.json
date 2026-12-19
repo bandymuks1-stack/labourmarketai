@@ -7086,6 +7086,7 @@
         "kindTeam": "komanda",
         "individual": "Priskirti po vieną"
       },
+      "mapLink": "Žemėlapis",
       "organizationLink": "Organizacijos istorija ir projektai"
     },
     "workerView": {
@@ -15322,6 +15323,10 @@
       "newJobsNoProfile": "Kad parodyčiau naujus darbus, pirmiausia reikia jūsų profilio.",
       "newJobsUnavailable": "Šiuo metu naujų darbų patikrinti nepavyko. Pabandykite dar kartą vėliau.",
       "openConversationOpening": "Atidarau pokalbį su {name}.",
+      "mapOpening": "Atidarau žemėlapį: {what}.",
+      "mapOpeningPlain": "Atidarau žemėlapį.",
+      "mapUnreadPlace": "Vietos „{words}“ nesupratau.",
+      "mapUnreadTime": "Laiko „{words}“ žemėlapyje nustatyti negaliu.",
       "openConversationNone": "Tokio žmogaus tarp jūsų pašnekovų ir komandos neradau. Žinutes rasite žinučių skiltyje.",
       "openConversationWhich": "Kurį žmogų turite omenyje?",
       "openConversationNoPermission": "Pokalbio su {name} atidaryti negaliu — tam neturite leidimo.",

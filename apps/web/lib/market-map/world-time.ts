@@ -171,6 +171,15 @@ const monthIndex = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5,
 const monthOf = (i: number) =>
   `${String(Math.floor(i / 12)).padStart(4, "0")}-${String((i % 12) + 1).padStart(2, "0")}` as WorldMonth;
 
+/**
+ * Can the time layer be set to this month at all? Only a month inside the
+ * span it offers around today: an address or a sentence naming year 9999 (or
+ * 1950) is not a time the map has a choice for.
+ */
+export function isOfferableWorldMonth(month: unknown, today: string): month is WorldMonth {
+  return isWorldMonth(month) && Math.abs(monthIndex(month) - monthIndex(today)) < WORLD_MONTHS_OFFERED;
+}
+
 /** The months these records cover that lie nearest today, newest first. */
 export function monthsCovered(periods: readonly WorldPeriod[], today: string): WorldMonth[] {
   const now = monthIndex(today);

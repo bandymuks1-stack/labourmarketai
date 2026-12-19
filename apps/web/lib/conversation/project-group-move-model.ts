@@ -251,3 +251,19 @@ export function selectionAfterMove(
   const here = present === null ? null : new Set(present);
   return new Set([...selected].filter((id) => id !== movedId && (here === null || here.has(id))));
 }
+
+/* ------------------------------------------------------------------ */
+/* A read that was not answered                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Is this notice a failure (shown as one, and retried while nothing is listed
+ * yet)? Everything is, except "no company" where no organization workspace is
+ * active: there the same request can only answer the same. In an organization
+ * workspace "no company" stays a failure, because the project list folds
+ * every refusal of the employer resolver into it, a read that failed for a
+ * moment included.
+ */
+export function noticeIsFailure(notice: string, workspaceId: string | null): boolean {
+  return !(notice === "noCompany" && workspaceId === null);
+}
