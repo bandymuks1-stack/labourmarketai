@@ -430,6 +430,10 @@ async function journaledHours(
   if (opts.navigate !== false) await page.goto(`/lt/dashboard/projects/${projectId}/operations`);
   const chip = page.getByTestId("ops-centre-hours-journaled");
   await expect(chip).toBeVisible({ timeout: 30_000 });
+  // The chip carries the hours as a number; its text may also name entries
+  // without a duration ("5 įrašai be trukmės"), which are not hours.
+  const stated = await chip.getAttribute("data-hours");
+  if (stated !== null && stated !== "" && Number.isFinite(Number(stated))) return Number(stated);
   // "Žurnale: 1 002,5 val." — the value follows the label's colon; grouping
   // separators (space, no-break space, narrow no-break space) are dropped
   // before parsing, so totals past 1,000 read as one number.

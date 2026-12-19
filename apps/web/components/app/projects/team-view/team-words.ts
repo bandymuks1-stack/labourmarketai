@@ -2,6 +2,7 @@
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
+import { recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import type { PlannedHours, RecordedHours } from "@/lib/projects/team-view-model";
 import { formatUtcDate } from "@/lib/time/display";
 
@@ -21,15 +22,12 @@ export function useTeamWords() {
     if (r.kind === "unknown") return t("unread");
     if (r.kind === "teamLog") return t("teamLogPerson");
     if (r.entries === 0 && !r.atLeast) return t("noEntries");
-    const amounts = [
-      ...(r.hours > 0 || (r.dayUnits === 0 && r.entriesWithoutDuration === 0) ? [hours(r.hours)] : []),
-      ...(r.dayUnits > 0 ? [t("daysNoTimes", { n: r.dayUnits })] : []),
-    ];
-    const parts = [
-      ...(amounts.length > 0 ? [amounts.join(" + ")] : []),
-      ...(r.entriesWithoutDuration > 0 ? [t("untimed", { n: r.entriesWithoutDuration })] : []),
-    ];
-    return atLeast(parts.join(" · "), r.atLeast);
+    const words = recordedWorkWords(r, {
+      hours,
+      days: (n) => t("daysNoTimes", { n }),
+      untimed: (n) => t("untimed", { n }),
+    });
+    return atLeast(words, r.atLeast);
   };
   /** The confirmed part of recorded hours; nothing where no entry states hours. */
   const confirmedOf = (r: RecordedHours) =>
