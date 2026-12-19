@@ -8,6 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * old move added the destination, ended nothing, and left them on both
  * projects. The move now refuses that at the what-if, at prepare and again at
  * confirm, and never leaves a half-done move when ending the source fails.
+ *
+ * The move itself is ONE canonical action (`moveWorkerAction` over
+ * `moveWorkerCore`); the chat executor only maps its answer.
  */
 
 vi.mock("@/lib/demand/demand-request-actions", () => ({ submitDemandRequestAction: vi.fn() }));
@@ -22,21 +25,17 @@ vi.mock("@/lib/communication/request-worker-conversation", () => ({ requestWorke
 vi.mock("@/lib/booking/booking-actions", () => ({ proposeBookingAction: vi.fn() }));
 vi.mock("@/lib/projects/actions", () => ({
   assignWorkerToProjectAction: vi.fn(),
-  endAssignmentAction: vi.fn(),
+  moveWorkerAction: vi.fn(),
   keepAssignmentAction: vi.fn(),
   createProjectAction: vi.fn(),
 }));
 vi.mock("@/lib/agency/bridge-actions", () => ({ inviteClientAction: vi.fn(), submitOfferAction: vi.fn() }));
 vi.mock("@/lib/company/organization-rename", () => ({ renameActiveOrganization: vi.fn() }));
-vi.mock("@/lib/projects/move-source-standing", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/projects/move-source-standing")>()),
-  readMoveSourceStanding: vi.fn(),
-  hasIndividualAssignment: vi.fn(),
-}));
 
 import { COMPANY_EXECUTORS } from "@/lib/conversation/company-executors";
-import { assignWorkerToProjectAction, endAssignmentAction } from "@/lib/projects/actions";
-import { hasIndividualAssignment, readMoveSourceStanding } from "@/lib/projects/move-source-standing";
+import { moveWorkerAction } from "@/lib/projects/actions";
+import type { MoveSourceStanding } from "@/lib/projects/move-source-standing-model";
+import { moveWorkerCore } from "@/lib/projects/move-worker-core";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const asMock = (f: unknown) => f as any;
@@ -53,89 +52,170 @@ const move = (COMPANY_EXECUTORS as any)["company.move-worker"] as (i: typeof inp
   data?: Record<string, unknown>;
 }>;
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  asMock(hasIndividualAssignment).mockResolvedValue(false);
-  asMock(assignWorkerToProjectAction).mockResolvedValue({ ok: true, assigned: { projectId: TO, workerProfileId: PERSON } });
-  asMock(endAssignmentAction).mockResolvedValue({ ok: true });
-});
+/** The destination assignment's own answer. */
+const assignedOk = { ok: true as const, assigned: { projectId: TO, workerProfileId: PERSON } };
 
-describe("company.move-worker — the confirm re-checks the source standing", () => {
-  it("team only: refused with the project page, nothing written", async () => {
-    asMock(readMoveSourceStanding).mockResolvedValue({ kind: "team-only", teams: ["Brigada Nr. 1"] });
-    const r = await move(input, ctx);
-    expect(r).toMatchObject({ ok: false, code: "via_team_only" });
-    expect(r.message).toContain(`/dashboard/projects/${FROM}`);
-    expect(assignWorkerToProjectAction).not.toHaveBeenCalled();
-    expect(endAssignmentAction).not.toHaveBeenCalled();
+describe("moveWorkerCore — the one move, re-checking the source standing at the write", () => {
+  const steps = {
+    standing: vi.fn<(projectId: string, workerProfileId: string) => Promise<MoveSourceStanding>>(),
+    hasIndividual: vi.fn<(projectId: string, workerProfileId: string) => Promise<boolean | null>>(),
+    assign: vi.fn(),
+    end: vi.fn(),
+  };
+  const run = () => moveWorkerCore(input, steps);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    steps.hasIndividual.mockResolvedValue(false);
+    steps.assign.mockResolvedValue(assignedOk);
+    steps.end.mockResolvedValue({ ok: true });
   });
 
-  it("confirm-time re-check: the what-if saw an individual assignment, it is team-only now → refused", async () => {
+  it("team only: refused, nothing written", async () => {
+    steps.standing.mockResolvedValue({ kind: "team-only", teams: ["Brigada Nr. 1"] });
+    expect(await run()).toEqual({ ok: false, code: "via_team_only" });
+    expect(steps.standing.mock.calls).toEqual([[FROM, PERSON]]);
+    expect(steps.assign).not.toHaveBeenCalled();
+    expect(steps.end).not.toHaveBeenCalled();
+  });
+
+  it("re-check at the write: the what-if saw an individual assignment, it is team-only now → refused", async () => {
     // The what-if (prepare) answered "individual"; by confirm the individual
     // row was ended elsewhere and only the team remains.
-    asMock(readMoveSourceStanding)
+    steps.standing
       .mockResolvedValueOnce({ kind: "individual" })
       .mockResolvedValueOnce({ kind: "team-only", teams: ["Brigada Nr. 1"] });
-    expect(await readMoveSourceStanding(FROM, PERSON)).toEqual({ kind: "individual" });
-    const r = await move(input, ctx);
-    expect(r).toMatchObject({ ok: false, code: "via_team_only" });
-    expect(assignWorkerToProjectAction).not.toHaveBeenCalled();
+    expect(await steps.standing(FROM, PERSON)).toEqual({ kind: "individual" });
+    expect(await run()).toMatchObject({ ok: false, code: "via_team_only" });
+    expect(steps.assign).not.toHaveBeenCalled();
   });
 
   it("not on the source any more, or unreadable: refused, nothing written", async () => {
-    asMock(readMoveSourceStanding).mockResolvedValue({ kind: "absent" });
-    expect(await move(input, ctx)).toMatchObject({ ok: false, code: "not_found" });
-    asMock(readMoveSourceStanding).mockResolvedValue({ kind: "unavailable" });
-    expect(await move(input, ctx)).toMatchObject({ ok: false, code: "unavailable" });
-    expect(assignWorkerToProjectAction).not.toHaveBeenCalled();
+    steps.standing.mockResolvedValue({ kind: "absent" });
+    expect(await run()).toEqual({ ok: false, code: "not_found" });
+    steps.standing.mockResolvedValue({ kind: "unavailable" });
+    expect(await run()).toEqual({ ok: false, code: "unavailable" });
+    expect(steps.assign).not.toHaveBeenCalled();
   });
 
   it("individual only: assigned to the destination, then the source ended", async () => {
-    asMock(readMoveSourceStanding).mockResolvedValue({ kind: "individual" });
-    const r = await move(input, ctx);
-    expect(r).toEqual({ ok: true, data: { assigned: true, ended: true } });
-    expect(asMock(endAssignmentAction).mock.calls).toEqual([[FROM, PERSON]]);
-    expect(asMock(assignWorkerToProjectAction).mock.invocationCallOrder[0]).toBeLessThan(
-      asMock(endAssignmentAction).mock.invocationCallOrder[0],
-    );
+    steps.standing.mockResolvedValue({ kind: "individual" });
+    expect(await run()).toEqual({ ...assignedOk, ended: true });
+    expect(steps.assign.mock.calls).toEqual([[TO, PERSON]]);
+    expect(steps.end.mock.calls).toEqual([[FROM, PERSON]]);
+    expect(steps.assign.mock.invocationCallOrder[0]).toBeLessThan(steps.end.mock.invocationCallOrder[0]);
   });
 
   it("both: the individual assignment ends and the answer says they stay through the team", async () => {
-    asMock(readMoveSourceStanding).mockResolvedValue({ kind: "both", teams: ["Brigada Nr. 1"] });
-    const r = await move(input, ctx);
-    expect(r).toEqual({ ok: true, data: { assigned: true, ended: true, stillViaTeams: ["Brigada Nr. 1"] } });
-    expect(asMock(endAssignmentAction).mock.calls).toEqual([[FROM, PERSON]]);
+    steps.standing.mockResolvedValue({ kind: "both", teams: ["Brigada Nr. 1"] });
+    expect(await run()).toEqual({ ...assignedOk, ended: true, stillViaTeams: ["Brigada Nr. 1"] });
+    expect(steps.end.mock.calls).toEqual([[FROM, PERSON]]);
   });
 
   it("team rows unread: the individual assignment still moves, and the answer says the team side is not known", async () => {
-    asMock(readMoveSourceStanding).mockResolvedValue({ kind: "individual-teams-unread" });
-    const r = await move(input, ctx);
-    expect(r).toEqual({ ok: true, data: { assigned: true, ended: true, stillViaTeams: null } });
-    expect(asMock(endAssignmentAction).mock.calls).toEqual([[FROM, PERSON]]);
+    steps.standing.mockResolvedValue({ kind: "individual-teams-unread" });
+    expect(await run()).toEqual({ ...assignedOk, ended: true, stillViaTeams: null });
+    expect(steps.end.mock.calls).toEqual([[FROM, PERSON]]);
+  });
+
+  it("the destination refuses: its own answer, the source is not touched", async () => {
+    steps.standing.mockResolvedValue({ kind: "individual" });
+    steps.assign.mockResolvedValue({ ok: false, code: "not_authorized" });
+    expect(await run()).toEqual({ ok: false, code: "not_authorized" });
+    expect(steps.end).not.toHaveBeenCalled();
   });
 
   it("ending the source fails: the destination this move added is ended again — nothing changed", async () => {
-    asMock(readMoveSourceStanding).mockResolvedValue({ kind: "individual" });
-    asMock(endAssignmentAction).mockResolvedValueOnce({ ok: false, code: "error" }).mockResolvedValueOnce({ ok: true });
-    const r = await move(input, ctx);
-    expect(r).toMatchObject({ ok: false, code: "error" });
-    expect(asMock(endAssignmentAction).mock.calls).toEqual([[FROM, PERSON], [TO, PERSON]]);
+    steps.standing.mockResolvedValue({ kind: "individual" });
+    steps.end.mockResolvedValueOnce({ ok: false, code: "error" }).mockResolvedValueOnce({ ok: true });
+    expect(await run()).toMatchObject({ ok: false, code: "error" });
+    expect(steps.end.mock.calls).toEqual([[FROM, PERSON], [TO, PERSON]]);
   });
 
   it("ending the source fails and the person was already on the destination: the destination is not touched", async () => {
-    asMock(readMoveSourceStanding).mockResolvedValue({ kind: "individual" });
-    asMock(hasIndividualAssignment).mockResolvedValue(true);
-    asMock(endAssignmentAction).mockResolvedValueOnce({ ok: false, code: "error" });
-    const r = await move(input, ctx);
-    expect(r).toEqual({ ok: true, data: { assigned: true, ended: false } });
-    expect(asMock(endAssignmentAction).mock.calls).toEqual([[FROM, PERSON]]);
+    steps.standing.mockResolvedValue({ kind: "individual" });
+    steps.hasIndividual.mockResolvedValue(true);
+    steps.end.mockResolvedValueOnce({ ok: false, code: "error" });
+    expect(await run()).toEqual({ ...assignedOk, ended: false });
+    expect(steps.hasIndividual.mock.calls).toEqual([[TO, PERSON]]);
+    expect(steps.end.mock.calls).toEqual([[FROM, PERSON]]);
   });
 
   it("the undo also fails: the half-done move is reported, never 'moved'", async () => {
-    asMock(readMoveSourceStanding).mockResolvedValue({ kind: "individual" });
-    asMock(endAssignmentAction).mockResolvedValue({ ok: false, code: "error" });
+    steps.standing.mockResolvedValue({ kind: "individual" });
+    steps.end.mockResolvedValue({ ok: false, code: "error" });
+    expect(await run()).toEqual({ ...assignedOk, ended: false });
+  });
+});
+
+describe("company.move-worker — the executor only maps the canonical move's answer", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("a team-only refusal keeps its code and names the project page for MCP callers", async () => {
+    asMock(moveWorkerAction).mockResolvedValue({ ok: false, code: "via_team_only" });
     const r = await move(input, ctx);
-    expect(r).toEqual({ ok: true, data: { assigned: true, ended: false } });
+    expect(r).toMatchObject({ ok: false, code: "via_team_only" });
+    expect(r.message).toContain(`/dashboard/projects/${FROM}`);
+    expect(asMock(moveWorkerAction).mock.calls).toEqual([[input]]);
+  });
+
+  it("every other refusal passes through with the action's own words", async () => {
+    asMock(moveWorkerAction).mockResolvedValue({ ok: false, code: "not_found" });
+    expect(await move(input, ctx)).toMatchObject({ ok: false, code: "not_found", message: expect.stringContaining("Nothing was changed") });
+    asMock(moveWorkerAction).mockResolvedValue({ ok: false, code: "error", message: "The move could not be completed. Nothing changed." });
+    expect(await move(input, ctx)).toEqual({ ok: false, code: "error", message: "The move could not be completed. Nothing changed." });
+    asMock(moveWorkerAction).mockResolvedValue({ ok: false, code: "not_authorized" });
+    expect(await move(input, ctx)).toEqual({ ok: false, code: "not_authorized", message: undefined });
+  });
+
+  it("a move carries what happened to the source, and the team side only when there is one to say", async () => {
+    asMock(moveWorkerAction).mockResolvedValue({ ...assignedOk, ended: true });
+    expect(await move(input, ctx)).toEqual({ ok: true, data: { assigned: true, ended: true } });
+    asMock(moveWorkerAction).mockResolvedValue({ ...assignedOk, ended: true, stillViaTeams: ["Brigada Nr. 1"] });
+    expect(await move(input, ctx)).toEqual({ ok: true, data: { assigned: true, ended: true, stillViaTeams: ["Brigada Nr. 1"] } });
+    asMock(moveWorkerAction).mockResolvedValue({ ...assignedOk, ended: true, stillViaTeams: null });
+    expect(await move(input, ctx)).toEqual({ ok: true, data: { assigned: true, ended: true, stillViaTeams: null } });
+    asMock(moveWorkerAction).mockResolvedValue({ ...assignedOk, ended: false });
+    expect(await move(input, ctx)).toEqual({ ok: true, data: { assigned: true, ended: false } });
+  });
+
+  it("the destination's calendar verdict is carried, as for a plain assignment", async () => {
+    const reservation = { state: "collides", collisions: [] };
+    asMock(moveWorkerAction).mockResolvedValue({ ...assignedOk, ended: true, reservation });
+    expect(await move(input, ctx)).toEqual({ ok: true, data: { assigned: true, ended: true, reservation } });
+  });
+});
+
+describe("one canonical move behind the executor", () => {
+  const ROOT = join(__dirname, "..", "..");
+  const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
+
+  it("the executor holds no step of the move: no standing read, no assign, no end", () => {
+    const exec = read("lib/conversation/company-executors.ts");
+    const at = exec.indexOf('"company.move-worker": async');
+    const body = exec.slice(at, exec.indexOf('"company.invite-worker"', at));
+    expect(body).toContain("const r = await moveWorkerAction(input);");
+    expect(body).not.toMatch(/assignWorkerToProjectAction\(|endAssignmentAction\(|readMoveSourceStanding|moveSourceRefusalCode|hasIndividualAssignment/);
+    expect(exec).not.toMatch(/move-source-standing|move-worker-core/);
+  });
+
+  it("the canonical action binds the core to the canonical reads and the two existing actions, behind its gates", () => {
+    const actions = read("lib/projects/actions.ts");
+    const fn = actions.slice(actions.indexOf("export async function moveWorkerAction("), actions.indexOf("async function activeEngagementsOf("));
+    expect(fn).toContain("standing: readMoveSourceStanding,");
+    expect(fn).toContain("hasIndividual: hasIndividualAssignment,");
+    expect(fn).toContain("return assignWorkerToProjectAction(null, form);");
+    expect(fn).toContain("end: endAssignmentAction,");
+    // Signed in, well-formed, acting for a company — before anything is read.
+    const core = fn.indexOf("return moveWorkerCore(");
+    for (const gate of ['code: "auth"', 'code: "invalid"', 'code: "no_company"']) {
+      expect(fn.indexOf(gate), gate).toBeGreaterThan(-1);
+      expect(fn.indexOf(gate), gate).toBeLessThan(core);
+    }
+    // The core itself reads and writes nothing.
+    const coreSrc = read("lib/projects/move-worker-core.ts");
+    expect(coreSrc).not.toMatch(/supabase|\.rpc\(|\.from\(|createClient/);
+    expect(coreSrc).toMatch(/const refusal = moveSourceRefusalCode\(source\);\s*if \(refusal\) return \{ ok: false, code: refusal \};/);
   });
 });
 
@@ -206,8 +286,9 @@ describe("the prepare step and the chat use the same check", () => {
     expect(model).toMatch(/through: moveSourceRefusalCode\(sourceStandingOf\(w, teamSide\)\) === null \? "person" : "team"/);
     expect(model).not.toMatch(/viaTeam \? "team"/);
     expect(model).not.toContain("teamMemberIds");
-    for (const rel of ["lib/conversation/dispatch.ts", "lib/conversation/company-executors.ts"]) {
-      expect(read(rel), rel).toMatch(/import \{ moveSourceRefusalCode \} from "@\/lib\/projects\/move-source-standing-model"/);
+    // The prepare step and the canonical move's core: the two places a move is refused.
+    for (const rel of ["lib/conversation/dispatch.ts", "lib/projects/move-worker-core.ts"]) {
+      expect(read(rel), rel).toMatch(/import \{ moveSourceRefusalCode(, type MoveSourceStanding)? \} from "@\/lib\/projects\/move-source-standing-model"/);
     }
     const reader = read("lib/projects/move-source-standing.ts");
     expect(reader).toMatch(/return classifyMoveSource\(\{ individual, teams: teamsOf\(sourceTeamSide\(teams, projectId\), workerProfileId\) \}\)/);

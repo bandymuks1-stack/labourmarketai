@@ -14,6 +14,8 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { freeColleagues } from "@/lib/projects/free-colleagues";
 import type { ReservationVerdict } from "@/lib/workforce/commitment-reservation";
 import { keepOverrideCore, reservationVerdictFor, type KeepOverrideResult } from "@/lib/projects/override-keep-core";
+import { hasIndividualAssignment, readMoveSourceStanding } from "@/lib/projects/move-source-standing";
+import { moveWorkerCore, type MoveWorkerResult } from "@/lib/projects/move-worker-core";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { hasOrganizationCapability } from "@/lib/company/role-capabilities";
 import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
@@ -290,6 +292,54 @@ export async function endAssignmentAction(
   await notifyEngagementsEndedByAssignment(supabase, activeBefore);
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+/**
+ * MOVE A PERSON FROM ONE PROJECT TO ANOTHER (§11) — the ONE move, behind every
+ * door (the chat's confirm, the planning page's simulation, the MCP tool: all
+ * reach it through `company.move-worker`). The steps and their order are
+ * `moveWorkerCore`; here they are bound to the canonical reads and to the two
+ * actions above, each of which keeps its own gates (acting context here, the
+ * RPCs' `can_manage_project` in the database).
+ *
+ * Refused before anything is written when the person is on the source only
+ * through a team (`via_team_only`: the team assignment is changed on the
+ * project page), is not on it (`not_found`) or their standing could not be
+ * read (`unavailable`).
+ */
+export async function moveWorkerAction(input: {
+  workerProfileId: string;
+  fromProjectId: string;
+  toProjectId: string;
+}): Promise<MoveWorkerResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, code: "auth" };
+  const workerProfileId = String(input?.workerProfileId ?? "").trim();
+  const fromProjectId = String(input?.fromProjectId ?? "").trim();
+  const toProjectId = String(input?.toProjectId ?? "").trim();
+  if (!workerProfileId || !fromProjectId || !toProjectId || fromProjectId === toProjectId) {
+    return { ok: false, code: "invalid" };
+  }
+  // The acting-context gate of assign and end, before the standing is read.
+  if (!(await callerCompanyId())) return { ok: false, code: "no_company" };
+
+  return moveWorkerCore(
+    { workerProfileId, fromProjectId, toProjectId },
+    {
+      standing: readMoveSourceStanding,
+      hasIndividual: hasIndividualAssignment,
+      assign: (projectId, profileId) => {
+        const form = new FormData();
+        form.set("project_id", projectId);
+        form.set("worker_profile_id", profileId);
+        return assignWorkerToProjectAction(null, form);
+      },
+      end: endAssignmentAction,
+    },
+  );
 }
 
 /**

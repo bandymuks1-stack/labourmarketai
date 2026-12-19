@@ -12,7 +12,7 @@ import type { DemandLifecycleResult } from "@/lib/demand/demand-lifecycle";
 import { setShortlistAction } from "@/lib/scouting/scouting-actions";
 import { requestWorkerConversationAction } from "@/lib/communication/request-worker-conversation";
 import { proposeBookingAction } from "@/lib/booking/booking-actions";
-import { assignWorkerToProjectAction, createProjectAction, endAssignmentAction, keepAssignmentAction, type ProjectActionOk, type ProjectActionResult } from "@/lib/projects/actions";
+import { assignWorkerToProjectAction, createProjectAction, keepAssignmentAction, moveWorkerAction, type ProjectActionOk, type ProjectActionResult } from "@/lib/projects/actions";
 import {
   acceptConnectionAction,
   declineConnectionAction,
@@ -38,8 +38,6 @@ import { createWorkTaskForChatAction, setWorkTaskStatusForChatAction } from "@/l
 import { updateStageStatusAction } from "@/lib/projects/stages-actions";
 import { seedReadinessItemsAction, upsertReadinessItemAction } from "@/lib/projects/operations-actions";
 import { getProjectOperations } from "@/lib/projects/operations";
-import { hasIndividualAssignment, readMoveSourceStanding } from "@/lib/projects/move-source-standing";
-import { moveSourceRefusalCode } from "@/lib/projects/move-source-standing-model";
 import { suggestedReadinessItemKeys } from "@/lib/projects/readiness-items";
 import { sendWorkInstructionAction } from "@/lib/instructions/actions";
 import { quickConfirmEntry } from "@/lib/journal/quick-confirm-actions";
@@ -84,7 +82,7 @@ import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v
  */
 /** Plain words for a move the source standing refuses (MCP callers read the
  *  message; the web chat says its own localized sentence). */
-const MOVE_REFUSAL_MESSAGES: Readonly<Record<"via_team_only" | "not_found" | "unavailable", (fromProjectId: string) => string>> = {
+const MOVE_REFUSAL_MESSAGES: Readonly<Partial<Record<string, (fromProjectId: string) => string>>> = {
   via_team_only: (id) =>
     `This person is on the source project only through a team, so a one-person move cannot take them off it. ` +
     `The team assignment is changed on the project page: /dashboard/projects/${id}. Nothing was changed.`,
@@ -353,23 +351,13 @@ export const COMPANY_EXECUTORS: {
   },
 
   "company.move-worker": async (input) => {
-    // §11 commit. Re-checked now: only an INDIVIDUAL source assignment moves.
-    const src = await readMoveSourceStanding(input.fromProjectId, input.workerProfileId);
-    const refusal = moveSourceRefusalCode(src);
-    if (refusal) return { ok: false, code: refusal, message: MOVE_REFUSAL_MESSAGES[refusal](input.fromProjectId) };
-    const destBefore = await hasIndividualAssignment(input.toProjectId, input.workerProfileId);
-    // Assign FIRST, then end the source: ending first could close a placed
-    // worker's last assignment with this client (and the collaboration).
-    const r = await assignWorkerToProjectAction(
-      null,
-      fd({ project_id: input.toProjectId, worker_profile_id: input.workerProfileId }),
-    );
-    if (!r.ok) return { ok: false, code: r.code, message: r.message };
-    const ended = await endAssignmentAction(input.fromProjectId, input.workerProfileId);
-    if (!ended.ok && destBefore === false) {
-      // No partial move: undo the destination this move added.
-      const undone = await endAssignmentAction(input.toProjectId, input.workerProfileId);
-      if (undone.ok) return { ok: false, code: "error", message: "The move could not be completed. Nothing changed." };
+    // §11 commit: the ONE canonical move (`moveWorkerAction`). It re-checks
+    // how the person stands on the source, assigns, ends the source and undoes
+    // a half-done move; this only maps its answer. A refusal the source
+    // standing gave is put in plain words for MCP callers.
+    const r = await moveWorkerAction(input);
+    if (!r.ok) {
+      return { ok: false, code: r.code, message: r.message ?? MOVE_REFUSAL_MESSAGES[r.code]?.(input.fromProjectId) };
     }
     // CAL-7 verdict = the destination's. `stillViaTeams`: still on the source
     // via these teams; null = the team rows were not read, so it is not known.
@@ -377,9 +365,8 @@ export const COMPANY_EXECUTORS: {
       ok: true,
       data: {
         assigned: true,
-        ended: ended.ok,
-        ...(src.kind === "both" ? { stillViaTeams: src.teams } : {}),
-        ...(src.kind === "individual-teams-unread" ? { stillViaTeams: null } : {}),
+        ended: r.ended,
+        ...(r.stillViaTeams !== undefined ? { stillViaTeams: r.stillViaTeams } : {}),
         ...assignPayload(r),
       },
     };
