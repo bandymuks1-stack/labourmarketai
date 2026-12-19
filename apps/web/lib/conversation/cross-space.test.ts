@@ -115,6 +115,36 @@ describe("the chat wires it at the one dispatch, through the existing switch", (
   });
 });
 
+describe("a sentence the map answers is still asked in its own space (FN-12.1)", () => {
+  // The conversation passes the route the sentence had BEFORE the map took it.
+  const decideBefore = (text: string, identity: "person" | "company") => {
+    const match = classifyIntent(text);
+    return crossSpaceRequest({ intent: match.before ?? match.intent, text, identity, hasOrganization: true });
+  };
+
+  it("an organization's people asked on the map, said in the personal space, belong to the organization", () => {
+    const text = "parodyk mano darbuotojus žemėlapyje";
+    expect(classifyIntent(text)).toMatchObject({ intent: "market-map", before: "who-available" });
+    expect(decideBefore(text, "person")).toEqual({ kind: "to-organization" });
+    // Read from the map's own route the rule would have been skipped.
+    expect(decide(text, "person")).toBeNull();
+    // Acting for the organization it is simply answered.
+    expect(decideBefore(text, "company")).toBeNull();
+  });
+
+  it("the map asked for itself is answered in either space", () => {
+    for (const text of ["Parodyk rinkos žemėlapį", "show demand on the map", "parodyk žemėlapyje, kur dirbu"]) {
+      expect(decideBefore(text, "person")).toBeNull();
+      expect(decideBefore(text, "company")).toBeNull();
+    }
+  });
+
+  it("the conversation hands the space check the route before the map", () => {
+    const chat = readFileSync(join(WEB, "components/app/conversation/chat/conversation-chat.tsx"), "utf8");
+    expect(chat).toContain("if (!continuing && routedBefore && crossSpaceAnswered(routedBefore)) return;");
+  });
+});
+
 describe("the words exist in every catalogue", () => {
   const LOCALES = ["en", "lt", "pl", "de", "nl", "ru", "sv", "da", "et", "lv", "no"];
   const keys = (o: Record<string, unknown>, p = ""): string[] =>

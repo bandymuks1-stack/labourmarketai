@@ -2214,6 +2214,7 @@
         "kindTeam": "arbeidslag",
         "individual": "Tildelt én og én"
       },
+      "mapLink": "Kart",
       "organizationLink": "Organisasjonens historikk og prosjekter"
     },
     "workerView": {
@@ -4487,6 +4488,10 @@
       "newJobsNoProfile": "For å vise nye jobber trenger jeg først profilen din.",
       "newJobsUnavailable": "Nye jobber kunne ikke sjekkes akkurat nå. Prøv igjen senere.",
       "openConversationOpening": "Åpner samtalen med {name}.",
+      "mapOpening": "Jeg åpner kartet: {what}.",
+      "mapOpeningPlain": "Jeg åpner kartet.",
+      "mapUnreadPlace": "Jeg forsto ikke stedet «{words}».",
+      "mapUnreadTime": "Jeg kan ikke stille inn tiden «{words}» på kartet.",
       "openConversationNone": "Jeg fant ikke den personen blant samtalene dine eller teamet ditt. Meldingene dine ligger under meldinger.",
       "openConversationWhich": "Hvilken person mener du?",
       "openConversationNoPermission": "Jeg kan ikke åpne en samtale med {name} — du har ikke tillatelse til det.",
@@ -8497,6 +8502,7 @@
     "teamLogPerson": "I lagets logg",
     "noEntries": "Ingen oppføringer du kan se",
     "entries": "{n, plural, one {# oppføring} other {# oppføringer}}",
+    "untimed": "{n, plural, one {# oppføring uten varighet} other {# oppføringer uten varighet}}",
     "daysNoTimes": "{n, plural, one {# dag uten tider} other {# dager uten tider}}",
     "daysWindow": "{n, plural, one {# dag} other {# dager}}, {from}–{to}",
     "notPlanned": "Ingenting planlagt",

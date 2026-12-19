@@ -8,8 +8,9 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { findWorkForChat } from "@/lib/conversation/find-work";
 import { loadWorkerOpportunityBoard } from "@/lib/marketplace/worker-opportunities";
 import { getReportsView } from "@/lib/reports/reports-hub";
-import { getJournalWindowReport, type JournalWindowKey } from "@/lib/journal/journal-window-report";
+import { getJournalWindowReport, type JournalWindowKey, type JournalWindowWorkerRow } from "@/lib/journal/journal-window-report";
 import { listManagedProjects } from "@/lib/projects/projects";
+import { daysSaidApart, recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import { listCompanyDemands } from "@/lib/scouting/scouting";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getPlanning } from "@/lib/planning/planning";
@@ -628,26 +629,55 @@ export async function runOrganizationJournal(text?: string): Promise<WorkflowRes
       explanation: { why },
     };
   }
+  // WORK NOBODY TIMED IS NOT ZERO HOURS (FN-3.43). The reports page's own
+  // rule and words: hours where an entry states them, entries without a
+  // duration as entries, day records in days. Every figure is the report's.
+  const tReports = await getTranslations("reports");
+  const tTeamView = await getTranslations("projectTeamView");
+  const untimedWords = (n: number) => tTeamView("untimed", { n });
+  const dayLine = (days: number) => tReports("journalWindow.dayUnits", { days: fmtHours(days, locale) });
   const work = report.totals.work;
+  const totalsLine = [
+    work !== null && recordedWithoutHours(daysSaidApart(work))
+      ? t("orgJournalTotalsNoHours", {
+          window: windowLabel,
+          entries: report.totals.entries,
+          workers: report.totals.workers,
+          confirmed: report.totals.confirmed,
+          awaiting: report.totals.awaitingReview,
+        })
+      : t("orgJournalTotals", {
+          window: windowLabel,
+          hours: fmtHours(work?.hours ?? 0, locale),
+          confirmed: fmtHours(work?.confirmedHours ?? 0, locale),
+          entries: report.totals.entries,
+          workers: report.totals.workers,
+          awaiting: report.totals.awaitingReview,
+        }),
+    ...(work !== null && work.dayUnits > 0 ? [t("journalDayUnits", { days: fmtHours(work.dayUnits, locale) })] : []),
+    ...(work !== null && work.entriesWithoutDuration > 0
+      ? [tReports("journalWindow.withoutDuration", { count: work.entriesWithoutDuration })]
+      : []),
+  ].join(" ");
+  const memberLine = (w: JournalWindowWorkerRow) => {
+    const timed = t("orgJournalMember", { name: w.name, hours: fmtHours(w.work?.hours ?? 0, locale), entries: w.entries });
+    if (w.work === null) return timed;
+    const said = daysSaidApart(w.work);
+    return [
+      // No hours figure for a member whose entries state none; otherwise the
+      // member's line as before, with the entries without a duration beside it.
+      recordedWithoutHours(said)
+        ? t("orgJournalMemberUntimed", { name: w.name, count: said.entriesWithoutDuration })
+        : recordedWorkWords(said, { hours: () => timed, days: String, untimed: untimedWords }),
+      ...(w.work.dayUnits > 0 ? [dayLine(w.work.dayUnits)] : []),
+    ].join(" ");
+  };
   const lines = [
-    t("orgJournalTotals", {
-      window: windowLabel,
-      hours: fmtHours(work?.hours ?? 0, locale),
-      confirmed: fmtHours(work?.confirmedHours ?? 0, locale),
-      entries: report.totals.entries,
-      workers: report.totals.workers,
-      awaiting: report.totals.awaitingReview,
-    }),
+    totalsLine,
     ...[...report.workers]
       .sort((a, b) => (b.work?.hours ?? 0) - (a.work?.hours ?? 0))
       .slice(0, ANSWER_LIMIT)
-      .map((w) =>
-        t("orgJournalMember", {
-          name: w.name,
-          hours: fmtHours(w.work?.hours ?? 0, locale),
-          entries: w.entries,
-        }),
-      ),
+      .map(memberLine),
   ];
   return {
     kind: "answer",

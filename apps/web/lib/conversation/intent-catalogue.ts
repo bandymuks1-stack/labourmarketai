@@ -114,7 +114,7 @@ export const INTENT_HINTS: Readonly<Record<RoutedIntent, string>> = {
   "hours-import": "import hours from a file",
   "work-hours": "work hours and allocations",
   absences: "absences, leave or holidays",
-  "market-map": "the labour-market map",
+  "market-map": "the map: projects, needs, people or the person's own work shown by place or period",
   activity: "the activity centre / recent activity",
   "messages-view": "messages and conversations inbox",
   "my-team": "the people the speaker works with — their team, colleagues, crew or the organization's members",
