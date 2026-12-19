@@ -107,7 +107,7 @@ describe("the move simulation opened from a project", () => {
     const page = read("app/[locale]/dashboard/company/planning/page.tsx");
     expect(page).toContain(`${MOVE_SOURCE_PARAM}: rawMove } = await searchParams;`);
     expect(page).toContain("const moveSource = moveSourceParam(rawMove);");
-    expect(page.match(/<MoveSimulation workspaceId=\{currentOrg\} initialFromId=\{moveSource\} \/>/g)?.length).toBe(2);
+    expect(page.match(/<MoveSimulation workspaceId=\{currentOrg\} initialFromId=\{moveSource\} switchWorkspace=\{moveSimulationSwitch\} \/>/g)?.length).toBe(2);
     const sim = read("components/app/move-simulation.tsx");
     expect(sim).toContain(`<section id="${MOVE_SIMULATION_ANCHOR}"`);
     expect(sim).toContain("const [open, setOpen] = useState(initialFromId !== null);");

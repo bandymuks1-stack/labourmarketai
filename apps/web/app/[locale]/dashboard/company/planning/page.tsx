@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { chipLinkClassName } from "@/components/ui/Chip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -14,6 +15,9 @@ import { PROFESSION_SKILLS } from "@/lib/taxonomy/profession-skills";
 import { getWorkforce } from "@/lib/workforce/workforce";
 import { getEmployerWorkerAvailability } from "@/lib/planning/employer-availability";
 import { MoveSimulation } from "@/components/app/move-simulation";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { workspaceResolvesEmployerCompany } from "@/lib/company/organization-authority";
 import { WorkPlanSection } from "@/components/app/work-plan-section";
 import { getRosterUtilisation } from "@/lib/planning/roster-utilisation";
 import { getRosterCommitments } from "@/lib/planning/roster-commitments";
@@ -165,6 +169,42 @@ export default async function CompanyWorkforcePlanningPage({
         </p>
       </div>
     );
+  }
+
+  // The move simulation reads the ACTIVE organization workspace (the employer
+  // resolver); this page's lists follow the person's own organizations, so in
+  // the personal workspace they render while the simulation has nothing to
+  // read. There it offers the existing membership-checked switch into each
+  // organization the simulation can read once it is the active one.
+  let moveSimulationSwitch: ReactNode = null;
+  if (currentOrg === null) {
+    // The employer resolver's own rule, not the wider "may open the workspace":
+    // a `member`, an engagement-only manager and an organization without a
+    // company are answered "no company" after the switch too, so they are not
+    // offered (`workspaceResolvesEmployerCompany`).
+    const readable = (await getWorkspaceContext()).workspaces.filter(workspaceResolvesEmployerCompany);
+    if (readable.length > 0) {
+      const tOpen = await getTranslations("companyWorkHistory.business.workspace");
+      const tChat = await getTranslations("conversation.chat");
+      // One organization is the one way on; several are equal choices, so
+      // none of them is the primary action.
+      const variant = readable.length === 1 ? "primary" : "quiet";
+      moveSimulationSwitch = (
+        <ul className="flex flex-wrap gap-2" data-testid="move-simulation-switch">
+          {readable.map((o) => (
+            <li key={o.id}>
+              <OpenWorkspaceButton
+                organizationId={o.id}
+                variant={variant}
+                label={tOpen("open", { name: o.name.trim() || tChat("workspaceUnnamed") })}
+                pendingLabel={tOpen("opening")}
+                errorLabel={tOpen("error")}
+              />
+            </li>
+          ))}
+        </ul>
+      );
+    }
   }
 
   // ── Market context (Contextual Intelligence UI v1): the org's OWN 90-day
@@ -854,7 +894,7 @@ export default async function CompanyWorkforcePlanningPage({
         {utilisationSection}
         {timelineSection}
         {commitmentsSection}
-        <MoveSimulation workspaceId={currentOrg} initialFromId={moveSource} />
+        <MoveSimulation workspaceId={currentOrg} initialFromId={moveSource} switchWorkspace={moveSimulationSwitch} />
         {availabilitySection}
         <WorkPlanSection locale={locale} outcome={planOutcome} />
         <div
@@ -890,7 +930,7 @@ export default async function CompanyWorkforcePlanningPage({
       {utilisationSection}
       {timelineSection}
       {commitmentsSection}
-      <MoveSimulation workspaceId={currentOrg} initialFromId={moveSource} />
+      <MoveSimulation workspaceId={currentOrg} initialFromId={moveSource} switchWorkspace={moveSimulationSwitch} />
       {availabilitySection}
       <WorkPlanSection locale={locale} outcome={planOutcome} />
 

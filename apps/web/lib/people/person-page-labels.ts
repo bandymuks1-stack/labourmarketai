@@ -42,15 +42,23 @@ export function countryLabel(
   return lookup.has(key) ? lookup.get(key) : trimmed;
 }
 
+/** The country codes a stored `preferred_countries` array really holds: only
+ *  non-blank strings, order preserved. A Postgres array may carry a NULL
+ *  element and a degraded read may hand over something that is no array at
+ *  all; neither may reach a `.trim()`. The ONE guard for that column. */
+export function statedCountryCodes(raw: unknown): string[] {
+  return Array.isArray(raw)
+    ? raw.filter((c): c is string => typeof c === "string" && c.trim().length > 0)
+    : [];
+}
+
 /** The stored `preferred_countries` array as readable names, blanks dropped
  *  and order preserved (the person's own ordering is a preference). */
 export function mobilityLabels(
   raw: readonly unknown[] | null | undefined,
   lookup: { readonly has: (key: string) => boolean; readonly get: (key: string) => string },
 ): string[] {
-  return (raw ?? [])
-    .filter((c): c is string => typeof c === "string" && c.trim().length > 0)
-    .map((c) => countryLabel(c, lookup));
+  return statedCountryCodes(raw).map((c) => countryLabel(c, lookup));
 }
 
 /**

@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { ToggleChip } from "@/components/ui/Chip";
 import { Select } from "@/components/ui/Select";
 import { dispatchWorkerAction, prepareConfirmationAction } from "@/lib/conversation/dispatch";
-import { clashAfterMove, selectionAfterMove } from "@/lib/conversation/project-group-move-model";
+import { clashAfterMove, noticeIsFailure, selectionAfterMove } from "@/lib/conversation/project-group-move-model";
 import {
   loadGroupMovePeople,
   loadGroupMoveProjects,
@@ -43,6 +43,17 @@ import { createUtcFormatter } from "@/lib/time/display";
  * with that project asked as the source (`initialFromId`, the page's `?move=`).
  * It is taken only when the list read here for this viewer holds it
  * (`moveSourceIn`); each side of the answer leads to its project's team.
+ *
+ * The scenario reads the ACTIVE organization workspace (the employer
+ * resolver), while the page around it lists the person's own organizations.
+ * In the personal workspace (`workspaceId` null) there is none to read: the
+ * scenario is not offered, and `switchWorkspace` (the existing
+ * membership-checked switch) stands in its place; with no organization to
+ * switch into there is nothing to choose, and nothing is rendered. There "no
+ * company" is a state, not a failure: never styled as one, never retried. In
+ * an organization workspace the same answer also covers a read that failed
+ * for a moment (the project list folds every resolver refusal into it), so
+ * there it stays a failure with its retry.
  */
 
 type Notice = "unavailable" | "changed" | "noCompany" | "stale";
@@ -71,10 +82,14 @@ const teamHref = (projectId: string, workspaceId: string | null) =>
 export function MoveSimulation({
   workspaceId,
   initialFromId = null,
+  switchWorkspace,
 }: {
+  /** The organization workspace the page rendered for; null in the personal one. */
   workspaceId: string | null;
   /** The source project the address asks for; null = none. */
   initialFromId?: string | null;
+  /** The switch into each organization the scenario can read; nothing when there is none. */
+  switchWorkspace?: ReactNode;
 }) {
   const t = useTranslations("workforcePlanning.moveSim");
   const tChat = useTranslations("conversation.chat");
@@ -98,6 +113,8 @@ export function MoveSimulation({
   // The selection as it is NOW, for a continuation that outlives its render.
   const selectedNow = useRef<ReadonlySet<string>>(selected);
   const expectedWorkspaceId = workspaceId;
+  const noWorkspace = workspaceId === null;
+  const failed = notice !== null && noticeIsFailure(notice, workspaceId);
 
   function select(next: ReadonlySet<string>) {
     selectedNow.current = next;
@@ -233,24 +250,37 @@ export function MoveSimulation({
   const locked = movingId !== null;
   const movable = result?.people.filter(canMove) ?? [];
 
+  // Nothing to read and nothing to switch into: no sentence asking to choose.
+  if (noWorkspace && !switchWorkspace) return null;
+
   return (
     <section id="move-simulation" className="scroll-mt-20" data-testid="move-simulation">
       <Card compact className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-base font-semibold text-text-primary">{t("title")}</h2>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="min-h-11"
-            aria-expanded={open}
-            aria-controls={`${uid}-body`}
-            onClick={toggleOpen}
-            data-testid="move-simulation-toggle"
-          >
-            {open ? t("close") : t("open")}
-          </Button>
+          {noWorkspace ? null : (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="min-h-11"
+              aria-expanded={open}
+              aria-controls={`${uid}-body`}
+              onClick={toggleOpen}
+              data-testid="move-simulation-toggle"
+            >
+              {open ? t("close") : t("open")}
+            </Button>
+          )}
         </div>
+        {noWorkspace ? (
+          <>
+            <p className="text-sm text-text-secondary" data-testid="move-simulation-no-workspace">
+              {t("notice.noCompany")}
+            </p>
+            {switchWorkspace}
+          </>
+        ) : null}
 
         <div id={`${uid}-body`} hidden={!open} className={open ? "flex flex-col gap-4" : undefined}>
           {projects && projects.length < 2 ? (
@@ -348,12 +378,15 @@ export function MoveSimulation({
               </p>
             ) : null}
             {notice ? (
-              <p className="text-state-danger" data-testid="move-simulation-notice">
+              <p
+                className={failed ? "text-state-danger" : "text-text-secondary"}
+                data-testid="move-simulation-notice"
+              >
                 {notice === "stale" ? tChat("staleContext") : t(`notice.${notice}`)}
               </p>
             ) : null}
           </div>
-          {notice && projects === null ? (
+          {failed && projects === null ? (
             <Button type="button" variant="secondary" size="sm" className="min-h-11 w-fit" onClick={() => loadProjects()}>
               {t("retry")}
             </Button>

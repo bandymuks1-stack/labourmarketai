@@ -4956,9 +4956,9 @@
         },
         "value": {
           "from": "fra {date}",
-          "payRange": "€{min}–{max}",
-          "payFrom": "fra €{min}",
-          "payTo": "op til €{max}",
+          "payRange": "{min}–{max} €/måned",
+          "payFrom": "fra {min} €/måned",
+          "payTo": "op til {max} €/måned",
           "skills": "færdigheder: {n}",
           "entries": "arbejdsposter: {n}",
           "set": "Angivet"
