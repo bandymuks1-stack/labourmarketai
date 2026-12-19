@@ -4,11 +4,13 @@ import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "re
 import { useTranslations } from "next-intl";
 import { UserPlus } from "lucide-react";
 
+import { PersonIdentityCard, type IdentityMeta } from "@/components/app/identity/person-identity-card";
+import { Badge } from "@/components/ui/Badge";
 import { Link } from "@/lib/i18n/navigation";
 import type { ReadinessStatus } from "@/lib/projects/operations-derive";
-import type { ProjectTeamView as TeamView, TeamViewLane, TeamViewTask } from "@/lib/projects/team-view-model";
+import type { ProjectTeamView as TeamView, TeamViewLane, TeamViewPerson, TeamViewTask } from "@/lib/projects/team-view-model";
+import { cn } from "@/lib/utils";
 import { TeamFigures } from "./team-figures";
-import { TeamPersonCard } from "./team-person-card";
 import { TeamPersonPanel } from "./team-person-panel";
 import { useTeamWords } from "./team-words";
 
@@ -37,9 +39,11 @@ function OpenPlace({ href, title, detail }: { readonly href: string; readonly ti
 /**
  * THE PROJECT'S TEAM BY STAGE — the manager's own page grows its people field
  * into this: one line of figures, then each stage with the people who hold
- * work in it and the places nobody holds. A card opens the person's panel
- * right under itself, on a phone and on a wide screen alike. One door leads
- * to the move simulation with this project as its source (`view.moveHref`).
+ * work in it and the places nobody holds. Each person is the ONE shared
+ * identity card (identity/person-identity-card.tsx, variant "assignment"); it
+ * opens the person's panel right under itself, on a phone and on a wide screen
+ * alike. One door leads to the move simulation with this project as its
+ * source (`view.moveHref`).
  *
  * Rendered only in the manager branch of the project page; every fact arrives
  * from `buildProjectTeamView` (lib/projects/team-view-model.ts). No write.
@@ -82,6 +86,16 @@ export function ProjectTeamView({
   const focus = focusIds ? new Set(focusIds) : null;
   const shown = (ids: readonly string[]) => (focus ? ids.filter((id) => focus.has(id)) : ids);
 
+  // The availability line and the work held here, in the card's own fact row.
+  const metaOf = (person: TeamViewPerson): IdentityMeta[] => [
+    ...(person.absence.kind === "now"
+      ? [{ key: "absence", kind: "availability" as const, label: t("awayUntil", { date: day(person.absence.to) }) }]
+      : []),
+    ...(person.openTasks && person.openTasks.length > 0
+      ? [{ key: "tasks", kind: "assignment" as const, label: t("openTasks", { n: person.openTasks.length }) }]
+      : []),
+  ];
+
   const cards = (group: string, ids: readonly string[]) =>
     shown(ids).map((id) => {
       const person = peopleById.get(id);
@@ -90,8 +104,54 @@ export function ProjectTeamView({
       const open = selected === key;
       return (
         <Fragment key={key}>
-          <li className="min-w-0" data-testid="stadium-player">
-            <TeamPersonCard person={person} open={open} panelId={panelId} onToggle={() => setSelected(open ? null : key)} />
+          <li
+            className={cn(
+              "relative min-h-11 min-w-0 rounded-card border bg-ink-800/50 p-3 transition-colors duration-fast hover:border-brand-blue/60 motion-reduce:transition-none",
+              open ? "border-brand-blue" : "border-ink-600",
+            )}
+            data-testid="stadium-player"
+          >
+            <PersonIdentityCard
+              variant="assignment"
+              density="compact"
+              testid={`team-person-identity-${person.workerId}`}
+              name={person.name}
+              initials={person.initials}
+              avatarUrl={person.photoUrl}
+              professions={[person.profession]}
+              meta={metaOf(person)}
+              chips={
+                person.teams.length > 0 || person.docsMissing > 0 ? (
+                  <>
+                    {person.teams.length > 0 ? (
+                      <span className="contents" data-testid="stadium-player-teams">
+                        {person.teams.map((name, i) => (
+                          <Badge key={`${name ?? "team"}-${i}`} tone="neutral" className="max-w-full break-words normal-case">
+                            {name ?? t("teamUnnamed")}
+                          </Badge>
+                        ))}
+                      </span>
+                    ) : null}
+                    {person.docsMissing > 0 ? (
+                      <span className="text-meta text-state-warning">{t("docsMissing", { n: person.docsMissing })}</span>
+                    ) : null}
+                  </>
+                ) : null
+              }
+              // The caller's own control: it covers the whole card, so the card
+              // opens the panel wherever it is tapped.
+              actions={
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={open ? panelId : undefined}
+                  aria-label={person.name}
+                  onClick={() => setSelected(open ? null : key)}
+                  data-testid={`stadium-player-open-${person.workerId}`}
+                  className="absolute inset-0 rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue"
+                />
+              }
+            />
           </li>
           {open ? (
             <li className="col-span-full min-w-0">
