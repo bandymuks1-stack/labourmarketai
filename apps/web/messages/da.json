@@ -20908,6 +20908,7 @@
     "teamLogPerson": "I holdets log",
     "noEntries": "Ingen poster, du kan se",
     "entries": "{n, plural, one {# post} other {# poster}}",
+    "untimed": "{n, plural, one {# post uden varighed} other {# poster uden varighed}}",
     "daysNoTimes": "{n, plural, one {# dag uden tider} other {# dage uden tider}}",
     "daysWindow": "{n, plural, one {# dag} other {# dage}}, {from}–{to}",
     "notPlanned": "Intet planlagt",

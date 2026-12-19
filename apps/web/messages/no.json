@@ -8497,6 +8497,7 @@
     "teamLogPerson": "I lagets logg",
     "noEntries": "Ingen oppføringer du kan se",
     "entries": "{n, plural, one {# oppføring} other {# oppføringer}}",
+    "untimed": "{n, plural, one {# oppføring uten varighet} other {# oppføringer uten varighet}}",
     "daysNoTimes": "{n, plural, one {# dag uten tider} other {# dager uten tider}}",
     "daysWindow": "{n, plural, one {# dag} other {# dager}}, {from}–{to}",
     "notPlanned": "Ingenting planlagt",

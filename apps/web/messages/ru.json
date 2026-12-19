@@ -21369,6 +21369,7 @@
     "teamLogPerson": "В журнале бригады",
     "noEntries": "Видимых вам записей нет",
     "entries": "{n, plural, one {# запись} few {# записи} many {# записей} other {# записи}}",
+    "untimed": "{n, plural, one {# запись без длительности} few {# записи без длительности} many {# записей без длительности} other {# записи без длительности}}",
     "daysNoTimes": "{n, plural, one {# день без времени} few {# дня без времени} many {# дней без времени} other {# дня без времени}}",
     "daysWindow": "{n, plural, one {# день} few {# дня} many {# дней} other {# дня}}, {from}–{to}",
     "notPlanned": "Не запланировано",

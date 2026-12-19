@@ -21369,6 +21369,7 @@
     "teamLogPerson": "In the team's log",
     "noEntries": "No entries you can see",
     "entries": "{n, plural, one {# entry} other {# entries}}",
+    "untimed": "{n, plural, one {# entry without a duration} other {# entries without a duration}}",
     "daysNoTimes": "{n, plural, one {# day without times} other {# days without times}}",
     "daysWindow": "{n, plural, one {# day} other {# days}}, {from}–{to}",
     "notPlanned": "Nothing planned",

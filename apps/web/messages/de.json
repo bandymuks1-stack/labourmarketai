@@ -21369,6 +21369,7 @@
     "teamLogPerson": "Im Protokoll des Teams",
     "noEntries": "Keine für Sie sichtbaren Einträge",
     "entries": "{n, plural, one {# Eintrag} other {# Einträge}}",
+    "untimed": "{n, plural, one {# Eintrag ohne Dauer} other {# Einträge ohne Dauer}}",
     "daysNoTimes": "{n, plural, one {# Tag ohne Uhrzeit} other {# Tage ohne Uhrzeit}}",
     "daysWindow": "{n, plural, one {# Tag} other {# Tage}}, {from}–{to}",
     "notPlanned": "Nichts geplant",

@@ -21369,6 +21369,7 @@
     "teamLogPerson": "Komandos žurnale",
     "noEntries": "Jums matomų įrašų nėra",
     "entries": "{n, plural, one {# įrašas} few {# įrašai} other {# įrašų}}",
+    "untimed": "{n, plural, one {# įrašas be trukmės} few {# įrašai be trukmės} other {# įrašų be trukmės}}",
     "daysNoTimes": "{n, plural, one {# diena be laiko} few {# dienos be laiko} other {# dienų be laiko}}",
     "daysWindow": "{n, plural, one {# diena} few {# dienos} other {# dienų}}, {from}–{to}",
     "notPlanned": "Nesuplanuota",

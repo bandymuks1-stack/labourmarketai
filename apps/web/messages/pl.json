@@ -21369,6 +21369,7 @@
     "teamLogPerson": "W dzienniku brygady",
     "noEntries": "Brak widocznych wpisów",
     "entries": "{n, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+    "untimed": "{n, plural, one {# wpis bez czasu trwania} few {# wpisy bez czasu trwania} many {# wpisów bez czasu trwania} other {# wpisu bez czasu trwania}}",
     "daysNoTimes": "{n, plural, one {# dzień bez godzin} few {# dni bez godzin} many {# dni bez godzin} other {# dnia bez godzin}}",
     "daysWindow": "{n, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, {from}–{to}",
     "notPlanned": "Nic nie zaplanowano",

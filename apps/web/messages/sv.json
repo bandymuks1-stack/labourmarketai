@@ -21369,6 +21369,7 @@
     "teamLogPerson": "I lagets logg",
     "noEntries": "Inga poster som du kan se",
     "entries": "{n, plural, one {# post} other {# poster}}",
+    "untimed": "{n, plural, one {# post utan tidslängd} other {# poster utan tidslängd}}",
     "daysNoTimes": "{n, plural, one {# dag utan tider} other {# dagar utan tider}}",
     "daysWindow": "{n, plural, one {# dag} other {# dagar}}, {from}–{to}",
     "notPlanned": "Inget planerat",

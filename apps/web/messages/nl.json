@@ -21369,6 +21369,7 @@
     "teamLogPerson": "In het logboek van de ploeg",
     "noEntries": "Geen registraties die u kunt zien",
     "entries": "{n, plural, one {# registratie} other {# registraties}}",
+    "untimed": "{n, plural, one {# registratie zonder duur} other {# registraties zonder duur}}",
     "daysNoTimes": "{n, plural, one {# dag zonder tijden} other {# dagen zonder tijden}}",
     "daysWindow": "{n, plural, one {# dag} other {# dagen}}, {from}–{to}",
     "notPlanned": "Niets gepland",
