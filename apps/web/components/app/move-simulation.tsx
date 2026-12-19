@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { ToggleChip } from "@/components/ui/Chip";
 import { Select } from "@/components/ui/Select";
 import { dispatchWorkerAction, prepareConfirmationAction } from "@/lib/conversation/dispatch";
-import { clashAfterMove, selectionAfterMove } from "@/lib/conversation/project-group-move-model";
+import { clashAfterMove, noticeIsFailure, selectionAfterMove } from "@/lib/conversation/project-group-move-model";
 import {
   loadGroupMovePeople,
   loadGroupMoveProjects,
@@ -42,8 +42,12 @@ import { createUtcFormatter } from "@/lib/time/display";
  * resolver), while the page around it lists the person's own organizations.
  * In the personal workspace (`workspaceId` null) there is none to read: the
  * scenario is not offered, and `switchWorkspace` (the existing
- * membership-checked switch) stands in its place. "No company" is a state,
- * not a failure: never styled as one, never retried.
+ * membership-checked switch) stands in its place; with no organization to
+ * switch into there is nothing to choose, and nothing is rendered. There "no
+ * company" is a state, not a failure: never styled as one, never retried. In
+ * an organization workspace the same answer also covers a read that failed
+ * for a moment (the project list folds every resolver refusal into it), so
+ * there it stays a failure with its retry.
  */
 
 type Notice = "unavailable" | "changed" | "noCompany" | "stale";
@@ -71,6 +75,7 @@ export function MoveSimulation({
 }: {
   /** The organization workspace the page rendered for; null in the personal one. */
   workspaceId: string | null;
+  /** The switch into each organization the scenario can read; nothing when there is none. */
   switchWorkspace?: ReactNode;
 }) {
   const t = useTranslations("workforcePlanning.moveSim");
@@ -94,6 +99,8 @@ export function MoveSimulation({
   // The selection as it is NOW, for a continuation that outlives its render.
   const selectedNow = useRef<ReadonlySet<string>>(selected);
   const expectedWorkspaceId = workspaceId;
+  const noWorkspace = workspaceId === null;
+  const failed = notice !== null && noticeIsFailure(notice, workspaceId);
 
   function select(next: ReadonlySet<string>) {
     selectedNow.current = next;
@@ -213,12 +220,15 @@ export function MoveSimulation({
   const locked = movingId !== null;
   const movable = result?.people.filter(canMove) ?? [];
 
+  // Nothing to read and nothing to switch into: no sentence asking to choose.
+  if (noWorkspace && !switchWorkspace) return null;
+
   return (
     <section id="move-simulation" className="scroll-mt-20" data-testid="move-simulation">
       <Card compact className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-base font-semibold text-text-primary">{t("title")}</h2>
-          {workspaceId === null ? null : (
+          {noWorkspace ? null : (
             <Button
               type="button"
               variant="secondary"
@@ -233,7 +243,7 @@ export function MoveSimulation({
             </Button>
           )}
         </div>
-        {workspaceId === null ? (
+        {noWorkspace ? (
           <>
             <p className="text-sm text-text-secondary" data-testid="move-simulation-no-workspace">
               {t("notice.noCompany")}
@@ -339,14 +349,14 @@ export function MoveSimulation({
             ) : null}
             {notice ? (
               <p
-                className={notice === "noCompany" ? "text-text-secondary" : "text-state-danger"}
+                className={failed ? "text-state-danger" : "text-text-secondary"}
                 data-testid="move-simulation-notice"
               >
                 {notice === "stale" ? tChat("staleContext") : t(`notice.${notice}`)}
               </p>
             ) : null}
           </div>
-          {notice && notice !== "noCompany" && projects === null ? (
+          {failed && projects === null ? (
             <Button type="button" variant="secondary" size="sm" className="min-h-11 w-fit" onClick={loadProjects}>
               {t("retry")}
             </Button>

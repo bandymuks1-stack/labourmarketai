@@ -34,6 +34,7 @@ vi.mock("@/lib/i18n/navigation", () => ({
   Link: ({ href, children }: { href: string; children: ReactNode }) => createElement("a", { href }, children),
 }));
 vi.mock("@/lib/conversation/dispatch", () => ({ dispatchWorkerAction: vi.fn(), prepareConfirmationAction: vi.fn() }));
+vi.mock("@/lib/company/organization-actions", () => ({ switchWorkspaceAction: vi.fn() }));
 vi.mock("@/lib/conversation/project-move", () => ({
   loadGroupMoveProjects: vi.fn(),
   loadGroupMovePeople: vi.fn(),
@@ -41,6 +42,9 @@ vi.mock("@/lib/conversation/project-move", () => ({
 }));
 
 import { MoveSimulation } from "@/components/app/move-simulation";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { workspaceResolvesEmployerCompany } from "@/lib/company/organization-authority";
+import { noticeIsFailure } from "@/lib/conversation/project-group-move-model";
 
 const sim = (locale = "en") => (catalog(locale) as { workforcePlanning: { moveSim: Record<string, unknown> } }).workforcePlanning.moveSim;
 const noCompany = (sim().notice as Record<string, string>).noCompany;
@@ -67,10 +71,10 @@ describe("in the personal workspace", () => {
     expect(html.indexOf('data-testid="the-switch"')).toBeGreaterThan(html.indexOf(noCompany));
   });
 
-  it("without an organization to switch into, the sentence stands alone", () => {
-    const alone = renderToStaticMarkup(createElement(MoveSimulation, { workspaceId: null }));
-    expect(alone).toContain(noCompany);
-    expect(alone).not.toContain("<button");
+  it("without an organization to switch into, nothing asks to choose: nothing is rendered", () => {
+    for (const none of [undefined, null]) {
+      expect(renderToStaticMarkup(createElement(MoveSimulation, { workspaceId: null, switchWorkspace: none }))).toBe("");
+    }
   });
 });
 
@@ -90,10 +94,27 @@ describe("'no company' answered by the read itself", () => {
   const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
   const UI = read("components/app/move-simulation.tsx");
 
-  it("is shown plainly and is never retried: the same request can only answer the same", () => {
-    expect(UI).toContain('className={notice === "noCompany" ? "text-text-secondary" : "text-state-danger"}');
-    expect(UI).toContain('{notice && notice !== "noCompany" && projects === null ? (');
-    // The retry stays for the failures it can help: one button, one condition.
+  it("is a plain state without a retry only where no organization workspace is active", () => {
+    expect(noticeIsFailure("noCompany", null)).toBe(false);
+  });
+
+  it("in an organization workspace it stays a failure with its retry: a read that failed for a moment answers the same", () => {
+    // The project list folds EVERY refusal of the employer resolver into "no
+    // company", a transient error included; there the retry can help.
+    expect(read("lib/projects/project-workspace.ts")).toMatch(
+      /const ctx = await resolveEmployerCompanyContext\(\);\s+if \(ctx\.kind !== "ok"\) return \{ kind: "no-company-context" \};/,
+    );
+    expect(noticeIsFailure("noCompany", "org-a")).toBe(true);
+    for (const workspaceId of [null, "org-a"]) {
+      for (const notice of ["unavailable", "changed", "stale"]) expect(noticeIsFailure(notice, workspaceId), notice).toBe(true);
+    }
+  });
+
+  it("the screen styles and retries by that one rule", () => {
+    expect(UI).toContain("const failed = notice !== null && noticeIsFailure(notice, workspaceId);");
+    expect(UI).toContain('className={failed ? "text-state-danger" : "text-text-secondary"}');
+    expect(UI).toContain("{failed && projects === null ? (");
+    // One retry button, one condition.
     expect(UI.split('t("retry")').length - 1).toBe(1);
     expect(UI.split("text-state-danger").length - 1).toBe(2);
   });
@@ -117,10 +138,12 @@ describe("the planning page", () => {
     expect(page.split("<MoveSimulation ").length - 1).toBe(2);
   });
 
-  it("offers only organizations the person governs, through the existing membership-checked switch", () => {
-    // The company gate's own projection: an employee-only organization opens
-    // no employer surface, so switching into it would answer "no company" again.
-    expect(door).toContain("(await getWorkspaceContext()).workspaces.filter((w) => authorityForWorkspace(w).canOpen)");
+  it("offers only organizations the simulation can read after the switch, through the existing membership-checked switch", () => {
+    // The employer resolver's own rule, not "may open the workspace": the
+    // simulation reads through that resolver, so an organization it refuses
+    // would answer "no company" again after the switch, with no way on.
+    expect(door).toContain("(await getWorkspaceContext()).workspaces.filter(workspaceResolvesEmployerCompany)");
+    expect(page).not.toContain("authorityForWorkspace");
     expect(door.split("<OpenWorkspaceButton").length - 1).toBe(1);
     expect(door).toContain("organizationId={o.id}");
     // No new words: the switch's existing catalogue keys.
@@ -128,5 +151,60 @@ describe("the planning page", () => {
     expect(door).toContain('tOpen("open", { name: o.name.trim() || tChat("workspaceUnnamed") })');
     // The page hands the simulation no organization id of its own choosing.
     expect(door).not.toMatch(/workspaceId=|expectedWorkspaceId/);
+  });
+
+  it("several organizations are equal choices: none of them is a primary action", () => {
+    expect(door).toContain('const variant = readable.length === 1 ? "primary" : "quiet";');
+    expect(door).toContain("variant={variant}");
+    expect(door).toContain('<ul className="flex flex-wrap gap-2" data-testid="move-simulation-switch">');
+    const button = (variant?: "primary" | "quiet") =>
+      renderToStaticMarkup(
+        createElement(OpenWorkspaceButton, { organizationId: "org-a", label: "Open Alfa workspace", pendingLabel: "…", errorLabel: "!", variant }),
+      );
+    expect(button()).toContain("bg-gradient-cta");
+    expect(button("primary")).toBe(button());
+    expect(button("quiet")).not.toContain("bg-gradient-cta");
+    // The quiet one is the canonical pill, still a 44px target with the same label.
+    expect(button("quiet")).toContain("min-h-11");
+    expect(button("quiet")).toContain(">Open Alfa workspace</button>");
+  });
+});
+
+describe("which organizations the switch offers", () => {
+  const row = (extra: Record<string, unknown>) =>
+    ({ id: "org", name: "Org", kind: "organization", accentIndex: 0, companyBound: true, ...extra }) as Parameters<
+      typeof workspaceResolvesEmployerCompany
+    >[0];
+
+  it("an organization where the person is only a member is not offered", () => {
+    expect(workspaceResolvesEmployerCompany(row({ governanceRole: "member", relationship: "other" }))).toBe(false);
+  });
+
+  it("an engagement-only manager or employee is not offered: employment is not employer authority", () => {
+    expect(workspaceResolvesEmployerCompany(row({ relationship: "manager" }))).toBe(false);
+    expect(workspaceResolvesEmployerCompany(row({ relationship: "employee" }))).toBe(false);
+    expect(workspaceResolvesEmployerCompany(row({ relationship: "other" }))).toBe(false);
+  });
+
+  it("an owned organization and every governance role above member are offered", () => {
+    expect(workspaceResolvesEmployerCompany(row({ relationship: "owner" }))).toBe(true);
+    for (const governanceRole of ["owner", "admin", "manager", "external_manager"]) {
+      expect(workspaceResolvesEmployerCompany(row({ governanceRole, relationship: "manager" })), governanceRole).toBe(true);
+    }
+  });
+
+  it("an organization without a company, the personal workspace and nothing are not offered", () => {
+    expect(workspaceResolvesEmployerCompany(row({ relationship: "owner", companyBound: false }))).toBe(false);
+    expect(workspaceResolvesEmployerCompany(row({ relationship: "owner", companyBound: undefined }))).toBe(false);
+    expect(workspaceResolvesEmployerCompany(row({ kind: "personal", relationship: "owner" }))).toBe(false);
+    expect(workspaceResolvesEmployerCompany(null)).toBe(false);
+  });
+
+  it("is the resolver's own rule: the same role predicate, the same company binding", () => {
+    const authority = readFileSync(join(WEB, "lib/company/organization-authority.ts"), "utf8");
+    expect(authority).toContain('return membershipOpensEmployerSurface(workspace.governanceRole) || workspace.relationship === "owner";');
+    const resolver = readFileSync(join(WEB, "lib/company/employer-company-context.ts"), "utf8");
+    expect(resolver).toContain("if (role === null || !isEmployerSurfaceRole(role)) {");
+    expect(resolver).toContain('return unavailable("no-company-binding", organizationName || label);');
   });
 });
