@@ -4961,9 +4961,9 @@
         },
         "value": {
           "from": "ab {date}",
-          "payRange": "€{min}–{max}",
-          "payFrom": "ab €{min}",
-          "payTo": "bis €{max}",
+          "payRange": "{min}–{max} €/Monat",
+          "payFrom": "ab {min} €/Monat",
+          "payTo": "bis {max} €/Monat",
           "skills": "Fähigkeiten: {n}",
           "entries": "Arbeitseinträge: {n}",
           "set": "Festgelegt"
