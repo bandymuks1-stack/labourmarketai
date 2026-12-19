@@ -11910,6 +11910,7 @@
       "readinessTo": "Parathedspunkter at aftale med hver person: op til {count}",
       "skillsLost": "Selvangivne færdigheder, der forsvinder her: {skills}",
       "skillsGained": "Nye selvangivne færdigheder: {skills}",
+      "skillsMoving": "Følger med dem: {skills}",
       "skillsUnknown": "Selvangivne færdigheder kendes ikke",
       "unassigned": "Åbne opgaver uden tildelt person: {count}",
       "noDates": "Projektet har ingen datoer",

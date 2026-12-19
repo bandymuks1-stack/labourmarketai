@@ -3356,6 +3356,7 @@
       "readinessTo": "Valmisoleku punkte igaühega kokku leppida: kuni {count}",
       "skillsLost": "Märgitud oskused, mida siia ei jää: {skills}",
       "skillsGained": "Uued märgitud oskused: {skills}",
+      "skillsMoving": "Liigub koos nendega: {skills}",
       "skillsUnknown": "Märgitud oskused pole teada",
       "unassigned": "Avatud ülesanded ilma määratud inimeseta: {count}",
       "noDates": "Projektil pole kuupäevi",

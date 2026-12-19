@@ -432,11 +432,7 @@ function Scenario({ whatIf, workspaceId }: { whatIf: GroupMoveWhatIf; workspaceI
           {from.readinessTotal > 0 ? (
             <Row>{t("readinessFrom", { checked: from.readinessChecked, total: from.readinessTotal })}</Row>
           ) : null}
-          {from.skillsLost === null ? (
-            <Row>{t("skillsUnknown")}</Row>
-          ) : from.skillsLost.length > 0 ? (
-            <Row>{t("skillsLost", { skills: skillNames(from.skillsLost) })}</Row>
-          ) : null}
+          {from.skillsLost?.length ? <Row>{t("skillsLost", { skills: skillNames(from.skillsLost) })}</Row> : null}
         </Side>
         <Side
           testid="move-simulation-to"
@@ -454,11 +450,7 @@ function Scenario({ whatIf, workspaceId }: { whatIf: GroupMoveWhatIf; workspaceI
           </Row>
           <Row>{to.unassignedTasks === null ? t("tasksUnread") : t("unassigned", { count: to.unassignedTasks })}</Row>
           <Row>{t("readinessTo", { count: to.readinessSuggested })}</Row>
-          {to.skillsGained === null ? (
-            <Row>{t("skillsUnknown")}</Row>
-          ) : to.skillsGained.length > 0 ? (
-            <Row>{t("skillsGained", { skills: skillNames(to.skillsGained) })}</Row>
-          ) : null}
+          {to.skillsGained?.length ? <Row>{t("skillsGained", { skills: skillNames(to.skillsGained) })}</Row> : null}
           {whatIf.countryChanges === null ? (
             <Row>{t("countryUnknown")}</Row>
           ) : whatIf.countryChanges ? (
@@ -466,6 +458,17 @@ function Scenario({ whatIf, workspaceId }: { whatIf: GroupMoveWhatIf; workspaceI
           ) : null}
         </Side>
       </div>
+
+      {/* Lost or new cannot be said from a reading that is not whole: what the
+          moving people are seen to hold is stated instead, and "not known"
+          only when nothing is seen. */}
+      {from.skillsLost === null || to.skillsGained === null ? (
+        <p className="break-words text-sm text-text-secondary" data-testid="move-simulation-skills">
+          {whatIf.movingSkills.length > 0
+            ? t("skillsMoving", { skills: skillNames(whatIf.movingSkills) })
+            : t("skillsUnknown")}
+        </p>
+      ) : null}
 
       <ul className="flex flex-col divide-y divide-ink-600">
         {people.map((p) => (

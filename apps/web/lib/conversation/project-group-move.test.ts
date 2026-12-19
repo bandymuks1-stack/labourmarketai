@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   tasks: {} as Record<string, unknown>,
   teams: { status: "ok", byProject: new Map() } as unknown,
   brigades: { applied: false } as unknown,
-  skills: new Map<string, readonly string[] | null>(),
+  skills: new Map<string, { skills: string[]; known: boolean }>(),
   activeWorkspace: "org-a",
   listScopes: [] as unknown[],
   commitments: { status: "ok", commitments: [], undatedProjects: [] } as unknown,
@@ -71,6 +71,9 @@ const project = (id: string, over: Record<string, unknown> = {}) => ({
   status: "live",
   ...over,
 });
+/** A whole skill answer, and one that is only what the caller can see. */
+const whole = (...skills: string[]) => ({ skills, known: true });
+const seen = (...skills: string[]) => ({ skills, known: false });
 const task = (title: string, assigneeProfileId: string | null, status = "todo") => ({ title, assigneeProfileId, status });
 const ok = (tasks: unknown[]) => ({ status: "ok", tasks, error: null });
 const run = (ids: string[], to = "B") =>
@@ -109,7 +112,7 @@ beforeEach(() => {
   };
   h.teams = { status: "ok", byProject: new Map([["A", [{ teamOrgId: "T", teamName: "Pirma", members: [{ profileId: "p2" }] }]]]) };
   h.brigades = { applied: true, teams: [{ id: "S", name: "Antra", members: [{ profileId: "p1" }, { profileId: "p3" }, { profileId: "p9" }] }, { id: "N", name: "Kitur", members: [{ profileId: "p9" }] }] };
-  h.skills = new Map<string, readonly string[] | null>([["w1", ["tiling", "welding"]], ["w2", []], ["w3", ["welding"]], ["w4", ["painting"]]]);
+  h.skills = new Map([["w1", whole("tiling", "welding")], ["w2", whole()], ["w3", whole("welding")], ["w4", whole("painting")]]);
   h.commitments = { status: "ok", commitments: [], undatedProjects: [] };
   h.availability = { status: "ok", unavailability: [], managedWorkerCount: 3 };
 });
@@ -175,6 +178,7 @@ describe("both projects before and after", () => {
       unassignedTasks: 1,
       skillsGained: ["tiling", "welding"],
     });
+    expect(w.movingSkills).toEqual(["tiling", "welding"]);
     expect(w.people.map((p) => [p.name, p.through, p.staysThroughTeam, p.dates])).toEqual([
       ["Darbuotojas Nr. 1", "person", false, "clear"],
       ["Darbuotojas Nr. 2", "team", false, "clear"],
@@ -223,6 +227,7 @@ describe("unknown is never shown as none", () => {
     const w = await scenario(["p1"]);
     expect(w.from).toMatchObject({ headcountAfter: null, openTasksLeft: null, skillsLost: null });
     expect(w.to).toMatchObject({ unassignedTasks: null, skillsGained: null });
+    expect(w.movingSkills).toEqual([]);
     // Unread team rows do not take the individual assignment away: the person
     // is still movable; what is not known is whether a team keeps them.
     expect(w.people[0]).toMatchObject({ openTasks: null, through: "person", staysThroughTeam: null, dates: "unknown" });
@@ -262,16 +267,49 @@ describe("unknown is never shown as none", () => {
 describe("skills as the workforce view reads them", () => {
   it("a skill someone who stays has is not lost, whichever source recorded it", async () => {
     // Darbuotojas Nr. 3 stays and holds "tiling" as a confirmed claim.
-    h.skills.set("w3", ["welding", "tiling"]);
+    h.skills.set("w3", whole("welding", "tiling"));
     expect((await scenario(["p1"])).from.skillsLost).toEqual([]);
   });
 
-  it("where someone's skills are not known to the caller, lost and gained are not known", async () => {
-    h.skills.set("w3", null);
-    h.skills.delete("w4");
+  it("a whole reading says what is no longer at the source and what is new at the destination", async () => {
     const w = await scenario(["p1"]);
+    expect(w.from.skillsLost).toEqual(["tiling"]);
+    expect(w.to.skillsGained).toEqual(["tiling", "welding"]);
+  });
+
+  it("a reading that is not whole claims nothing lost or new, and states what the moving people are seen to hold", async () => {
+    // A manager sees everyone's recorded skills, but not their confirmed claims.
+    h.skills = new Map([["w1", seen("welding", "tiling")], ["w2", seen("plastering", "tiling")], ["w3", seen("welding")], ["w4", seen("painting")]]);
+    const w = await scenario(["p1", "p2"]);
     expect(w.from.skillsLost).toBeNull();
     expect(w.to.skillsGained).toBeNull();
+    // Only the selected people's, each once, in a stable order; nobody else's.
+    expect(w.movingSkills).toEqual(["plastering", "tiling", "welding"]);
+  });
+
+  it("one person whose answer is not whole is enough to withhold the claim on that side only", async () => {
+    h.skills.set("w3", seen("welding"));
+    h.skills.delete("w2");
+    const w = await scenario(["p1"]);
+    expect(w.from.skillsLost).toBeNull();
+    expect(w.to.skillsGained).toEqual(["tiling", "welding"]);
+    expect(w.movingSkills).toEqual(["tiling", "welding"]);
+  });
+
+  it("nothing visible for the selected people is not known, never an empty list of skills", async () => {
+    h.skills = new Map([["w1", seen()], ["w3", seen("welding")], ["w4", seen("painting")]]);
+    const w = await scenario(["p1", "p2"]);
+    expect(w).toMatchObject({ movingSkills: [], from: { skillsLost: null }, to: { skillsGained: null } });
+  });
+
+  it("the screen states the visible skills once, and says 'not known' only when none is seen", () => {
+    const UI = readFileSync(join(__dirname, "..", "..", "components", "app", "move-simulation.tsx"), "utf8");
+    expect(UI).toContain("from.skillsLost === null || to.skillsGained === null ? (");
+    expect(UI).toMatch(/whatIf\.movingSkills\.length > 0\s*\? t\("skillsMoving", \{ skills: skillNames\(whatIf\.movingSkills\) \}\)\s*: t\("skillsUnknown"\)/);
+    expect(UI.split('t("skillsUnknown")').length - 1).toBe(1);
+    // A claim of lost or new is shown only from a list, never from null.
+    expect(UI).toContain("from.skillsLost?.length ? <Row>");
+    expect(UI).toContain("to.skillsGained?.length ? <Row>");
   });
 
   it("the texts use the app's own 'declared skills' wording", () => {
@@ -279,6 +317,12 @@ describe("skills as the workforce view reads them", () => {
     const sim = en.workforcePlanning.moveSim;
     expect([sim.skillsLost, sim.skillsGained, sim.skillsUnknown].every((text: string) => /declared skills/i.test(text))).toBe(true);
     expect(JSON.stringify(sim)).not.toMatch(/recorded skills/i);
+    // The visible-skills row states the skills and nothing else: no count, no "of N".
+    const dir = join(__dirname, "..", "..", "messages");
+    for (const locale of ["da", "de", "en", "et", "lt", "lv", "nl", "no", "pl", "ru", "sv", "uk"]) {
+      const row = JSON.parse(readFileSync(join(dir, `${locale}.json`), "utf8")).workforcePlanning.moveSim.skillsMoving;
+      expect(row, locale).toMatch(/^[^{}\d]+: \{skills\}$/);
+    }
   });
 });
 

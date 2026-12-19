@@ -3356,6 +3356,7 @@
       "readinessTo": "Beredskapspunkter å avtale med hver person: opptil {count}",
       "skillsLost": "Oppgitte ferdigheter som forsvinner her: {skills}",
       "skillsGained": "Nye oppgitte ferdigheter: {skills}",
+      "skillsMoving": "Følger med dem: {skills}",
       "skillsUnknown": "Oppgitte ferdigheter er ukjente",
       "unassigned": "Åpne oppgaver uten tildelt person: {count}",
       "noDates": "Prosjektet har ingen datoer",

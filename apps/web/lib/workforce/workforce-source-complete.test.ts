@@ -193,16 +193,16 @@ describe("one skill reading: recorded skills and confirmed claims together", () 
     { workerId: "w-other", profileId: "other" },
   ];
 
-  it("a roster reads the same way: the list where it is known, null where it is not", async () => {
+  it("a roster reads the same way: what is seen, and whether that is the whole answer", async () => {
     const read = await readWorkerSkillReadings(rosterClient("me"), roster);
-    // Own skills: both sources. Someone else's claims are not visible to a
-    // manager, so that person's skills are not known - never "painting only".
-    expect(read.get("w-me")).toEqual(["welding", "tiling"]);
-    expect(read.get("w-other")).toBeNull();
+    // Own skills: both sources, whole. Someone else's claims are not visible
+    // to a manager: "painting" is seen, and the list is not the whole answer.
+    expect(read.get("w-me")).toEqual({ skills: ["welding", "tiling"], known: true });
+    expect(read.get("w-other")).toEqual({ skills: ["painting"], known: false });
   });
 
-  it("nobody signed in knows nobody's skills", async () => {
+  it("nobody signed in sees nobody's skills", async () => {
     const read = await readWorkerSkillReadings(rosterClient(null), roster);
-    expect([...read.values()]).toEqual([null, null]);
+    expect([...read.values()]).toEqual([{ skills: [], known: false }, { skills: [], known: false }]);
   });
 });

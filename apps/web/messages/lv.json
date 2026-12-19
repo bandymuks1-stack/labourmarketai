@@ -3356,6 +3356,7 @@
       "readinessTo": "Gatavības punkti, par ko vienoties ar katru: līdz {count}",
       "skillsLost": "Norādītās prasmes, kuru šeit vairs nebūs: {skills}",
       "skillsGained": "Jaunas norādītās prasmes: {skills}",
+      "skillsMoving": "Pāriet kopā ar viņiem: {skills}",
       "skillsUnknown": "Norādītās prasmes nav zināmas",
       "unassigned": "Atvērtie uzdevumi bez norīkota cilvēka: {count}",
       "noDates": "Projektam nav datumu",

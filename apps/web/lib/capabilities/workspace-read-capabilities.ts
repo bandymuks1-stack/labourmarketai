@@ -229,7 +229,7 @@ export const WORKSPACE_READ_CAPABILITIES: readonly CapabilityDescriptor[] = [
   read(
     "project.move.what_if",
     "What if I move this person, or several",
-    "Before moving workers from one project to another: what the move would change and which calendar clashes it would create — the same what-if the web shows before the move. Give workerProfileId for one person, or workerProfileIds for several people or a whole team; either way the answer is one scenario of the same shape: both projects before and after, who leaves and arrives, who stays on the source through a team, open tasks left behind, checklist rows to agree, date clashes, declared skills lost and gained. null means not known. Nothing is moved.",
+    "Before moving workers from one project to another: what the move would change and which calendar clashes it would create — the same what-if the web shows before the move. Give workerProfileId for one person, or workerProfileIds for several people or a whole team; either way the answer is one scenario of the same shape: both projects before and after, who leaves and arrives, who stays on the source through a team, open tasks left behind, checklist rows to agree, date clashes, declared skills lost and gained (null where the caller cannot see everyone's skills in full; movingSkills then lists what the moving people are seen to hold). null means not known. Nothing is moved.",
     z
       .object({
         workerProfileId: uuid.optional(),

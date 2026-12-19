@@ -12371,6 +12371,7 @@
       "readinessTo": "Pasirengimo punktai, dėl kurių tartis su kiekvienu: iki {count}",
       "skillsLost": "Nurodyti įgūdžiai, kurių nebelieka: {skills}",
       "skillsGained": "Nauji nurodyti įgūdžiai: {skills}",
+      "skillsMoving": "Kartu persikelia: {skills}",
       "skillsUnknown": "Nurodyti įgūdžiai nežinomi",
       "unassigned": "Atviros užduotys be paskirto žmogaus: {count}",
       "noDates": "Projekto datos nenurodytos",

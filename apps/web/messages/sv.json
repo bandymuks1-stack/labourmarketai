@@ -12371,6 +12371,7 @@
       "readinessTo": "Beredskapspunkter att komma överens om med var och en: upp till {count}",
       "skillsLost": "Angivna färdigheter som försvinner här: {skills}",
       "skillsGained": "Nya angivna färdigheter: {skills}",
+      "skillsMoving": "Följer med dem: {skills}",
       "skillsUnknown": "Angivna färdigheter är okända",
       "unassigned": "Öppna uppgifter utan tilldelad person: {count}",
       "noDates": "Projektet har inga datum",

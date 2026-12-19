@@ -163,7 +163,8 @@ export interface GroupMoveWhatIf {
     readonly readinessChecked: number;
     readonly readinessTotal: number;
     /** Skill slugs of someone leaving that nobody who stays has. null = the
-     *  skills of someone on the project are not known to this caller. */
+     *  skills of someone on the project are not known in full to this caller
+     *  (see `movingSkills` for what is seen). */
     readonly skillsLost: readonly string[] | null;
   };
   readonly to: {
@@ -179,9 +180,13 @@ export interface GroupMoveWhatIf {
     /** Checklist rows suggested per arriving person. */
     readonly readinessSuggested: number;
     /** Skill slugs an arriving person brings and nobody there has. null = the
-     *  skills of someone involved are not known to this caller. */
+     *  skills of someone involved are not known in full to this caller. */
     readonly skillsGained: readonly string[] | null;
   };
+  /** The skills the people in the scenario are SEEN to hold (recorded, and
+   *  any confirmed claim visible to this caller), sorted. A stated fact about
+   *  them only: it claims nothing about what is lost, new or missing. */
+  readonly movingSkills: readonly string[];
   /** Only when both countries are recorded; null = one of them is not. */
   readonly countryChanges: boolean | null;
 }

@@ -12371,6 +12371,7 @@
       "readinessTo": "Gereedheidspunten om met iedereen af te spreken: tot {count}",
       "skillsLost": "Opgegeven vaardigheden die hier verdwijnen: {skills}",
       "skillsGained": "Nieuwe opgegeven vaardigheden: {skills}",
+      "skillsMoving": "Gaat met hen mee: {skills}",
       "skillsUnknown": "Opgegeven vaardigheden niet bekend",
       "unassigned": "Open taken zonder toegewezen persoon: {count}",
       "noDates": "Het project heeft geen datums",

@@ -20,8 +20,8 @@ vi.mock("@/lib/planning/roster-conflicts", () => ({ readRosterConflicts: (...a: 
 const employerCompany = vi.fn(async (): Promise<unknown> => ({ ok: true, companyId: "c-1", role: "owner" }));
 vi.mock("@/lib/company/employer-company-context", () => ({ requireEmployerCompany: () => employerCompany() }));
 
-const groupWhatIf = vi.fn(async (..._a: unknown[]): Promise<unknown> => ({ kind: "ok", whatIf: { people: [] } }));
-const onePersonWhatIf = vi.fn(async (..._a: unknown[]): Promise<unknown> => ({ kind: "not-found" }));
+const groupWhatIf = vi.fn().mockResolvedValue({ kind: "ok", whatIf: { people: [] } });
+const onePersonWhatIf = vi.fn().mockResolvedValue({ kind: "not-found" });
 vi.mock("@/lib/conversation/project-move", () => ({
   loadProjectGroupMoveWhatIf: (...a: unknown[]) => groupWhatIf(...a),
   loadProjectMoveWhatIfForChat: (...a: unknown[]) => onePersonWhatIf(...a),

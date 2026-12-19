@@ -17,15 +17,21 @@ type Person = Pick<WorkerOps, "workerId" | "workerProfileId" | "name" | "viaTeam
 type Side = { readonly project: ProjectSummary; readonly workers: readonly Person[] };
 type Task = Pick<WorkTask, "title" | "status" | "assigneeProfileId">;
 
+export interface SkillReading {
+  readonly skills: readonly string[];
+  readonly known: boolean;
+}
+
 export interface GroupMoveInput {
   readonly from: Side;
   readonly to: Side;
   readonly selected: ReadonlySet<string>;
   readonly fromTasks: readonly Task[] | null;
   readonly toTasks: readonly Task[] | null;
-  /** worker id → the skills as the workforce view reads them; null (or no
-   *  entry) = that person's skills are not known to this caller. */
-  readonly skills: ReadonlyMap<string, readonly string[] | null>;
+  /** worker id → the skills as the workforce view reads them. `known` false
+   *  (or no entry) = the list is what this caller can see, not the whole
+   *  answer: it proves what is there, never what is missing. */
+  readonly skills: ReadonlyMap<string, SkillReading>;
   /** worker id → the calendar verdict for the destination's dates with the
    *  source project left out: the answer for a person who leaves it. */
   readonly verdicts: ReadonlyMap<string, ReservationVerdict>;
@@ -67,18 +73,21 @@ export function mayStayThroughTeam<P extends Pick<Person, "workerProfileId" | "v
 
 const isOpen = (t: Task): boolean => (OPEN_WORK_TASK_STATUSES as readonly string[]).includes(t.status);
 
-/** Every skill of these people, or null when one of them is not known. */
-function skillsOf(
-  people: readonly Person[],
-  skills: ReadonlyMap<string, readonly string[] | null>,
-): Set<string> | null {
+/** Every skill of these people, or null when one of them is not known in
+ *  full: an absence can be claimed only from a whole answer. */
+function skillsOf(people: readonly Person[], skills: ReadonlyMap<string, SkillReading>): Set<string> | null {
   const out = new Set<string>();
   for (const p of people) {
     const own = skills.get(p.workerId);
-    if (!own) return null;
-    for (const s of own) out.add(s);
+    if (!own?.known) return null;
+    for (const s of own.skills) out.add(s);
   }
   return out;
+}
+
+/** What these people are SEEN to hold, whole answer or not. */
+function visibleSkillsOf(people: readonly Person[], skills: ReadonlyMap<string, SkillReading>): string[] {
+  return [...new Set(people.flatMap((p) => skills.get(p.workerId)?.skills ?? []))].sort();
 }
 
 /** What `movers` have and `others` do not. Nobody moving = nothing changes;
@@ -86,7 +95,7 @@ function skillsOf(
 function skillsOnlyOf(
   movers: readonly Person[],
   others: readonly Person[],
-  skills: ReadonlyMap<string, readonly string[] | null>,
+  skills: ReadonlyMap<string, SkillReading>,
 ): string[] | null {
   if (movers.length === 0) return [];
   const a = skillsOf(movers, skills);
@@ -176,6 +185,7 @@ export function deriveGroupMove(input: GroupMoveInput): GroupMoveWhatIf {
       readinessSuggested: suggestedReadinessItemKeys({ crossBorder: countryChanges === true }).length,
       skillsGained: skillsOnlyOf(arriving, to.workers, skills),
     },
+    movingSkills: visibleSkillsOf(moving, skills),
     countryChanges,
   };
 }

@@ -632,15 +632,19 @@ export function workerSkillReading(input: {
 
 /**
  * The same skill reading for people a caller already holds (a project's
- * roster): worker id → the skills, or null where they are not known to this
- * caller. A person without a worker row is keyed by the stand-in id given.
- * No new source: the two reads and the visibility rule `getWorkforce` uses.
+ * roster): worker id → the skills this caller can SEE, and whether that list
+ * is the whole answer (`known`). Where it is not, the list still states what
+ * was seen and says nothing about what is missing. A person without a worker
+ * row is keyed by the stand-in id given. No new source: the two reads and the
+ * visibility rule `getWorkforce` uses.
  */
 export async function readWorkerSkillReadings(
   supabase: SupabaseClient,
   people: readonly { readonly workerId: string; readonly profileId: string | null }[],
-): Promise<Map<string, readonly string[] | null>> {
-  const out = new Map<string, readonly string[] | null>(people.map((p) => [p.workerId, null]));
+): Promise<Map<string, { skills: string[]; known: boolean }>> {
+  const out = new Map<string, { skills: string[]; known: boolean }>(
+    people.map((p) => [p.workerId, { skills: [], known: false }]),
+  );
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -652,18 +656,20 @@ export async function readWorkerSkillReadings(
     readCallerIsAdmin(supabase, user.id),
   ]);
   for (const p of people) {
-    const reading = workerSkillReading({
-      recorded: skillsRead.byWorker.get(p.workerId) ?? [],
-      claimed: p.profileId ? claims.byProfile.get(p.profileId) ?? [] : [],
-      skillsState: skillsRead.state,
-      claimsState: claims.state,
-      ownerOnlyVisible: ownerOnlySourceVisible({
-        callerId: user.id,
-        callerIsAdmin,
-        workerProfileId: p.profileId,
+    out.set(
+      p.workerId,
+      workerSkillReading({
+        recorded: skillsRead.byWorker.get(p.workerId) ?? [],
+        claimed: p.profileId ? claims.byProfile.get(p.profileId) ?? [] : [],
+        skillsState: skillsRead.state,
+        claimsState: claims.state,
+        ownerOnlyVisible: ownerOnlySourceVisible({
+          callerId: user.id,
+          callerIsAdmin,
+          workerProfileId: p.profileId,
+        }),
       }),
-    });
-    out.set(p.workerId, reading.known ? reading.skills : null);
+    );
   }
   return out;
 }

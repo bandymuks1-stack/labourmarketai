@@ -12371,6 +12371,7 @@
       "readinessTo": "Readiness items to agree with each person: up to {count}",
       "skillsLost": "Declared skills no longer here: {skills}",
       "skillsGained": "New declared skills: {skills}",
+      "skillsMoving": "Moves with them: {skills}",
       "skillsUnknown": "Declared skills are not known",
       "unassigned": "Open tasks with nobody assigned: {count}",
       "noDates": "The project has no dates",

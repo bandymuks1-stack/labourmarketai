@@ -12371,6 +12371,7 @@
       "readinessTo": "Punkty gotowości do uzgodnienia z każdą osobą: do {count}",
       "skillsLost": "Zadeklarowane umiejętności, których tu zabraknie: {skills}",
       "skillsGained": "Nowe zadeklarowane umiejętności: {skills}",
+      "skillsMoving": "Przechodzi z nimi: {skills}",
       "skillsUnknown": "Zadeklarowane umiejętności nieznane",
       "unassigned": "Otwarte zadania bez przypisanej osoby: {count}",
       "noDates": "Projekt nie ma dat",
