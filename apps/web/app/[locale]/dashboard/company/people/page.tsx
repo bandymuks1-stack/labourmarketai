@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { actsAsAgency } from "@/lib/company/agency-capability";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { ClipboardList, ListTree, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
+import { ClipboardList, ListTree, Network, NotebookPen, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
 import { OfferNoticePanel } from "../offer-notice-panel";
 
 import { Link } from "@/lib/i18n/navigation";
@@ -59,6 +59,13 @@ import {
   type CompanyWorkersTeamView,
 } from "@/components/app/company-workers-section";
 import { TeamRecordedWork, TeamRecordedWorkPending } from "@/components/app/organization/team-recorded-work";
+import { TeamPeriodWorkView, teamPeriodHref } from "@/components/app/organization/team-period-work";
+import { TeamNeedComparisonView, teamCompareHref } from "@/components/app/organization/team-need-comparison";
+import { listStatedNeeds, rosterScopePeople } from "@/lib/organization/team-work-read";
+import { resolveTeamWorkPeriod } from "@/lib/organization/team-work-period";
+import { resolveTeamWorkScope, teamScopeOptions } from "@/lib/organization/team-work-summary";
+import { pickedTeams } from "@/lib/organization/team-need-comparison";
+import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { TeamBrigadesPanel } from "@/components/app/team-brigades-panel";
 import { TeamRosterEmptyState } from "@/components/app/team-roster-empty-state";
 import { PeopleImportPanel } from "@/components/app/people-import-panel";
@@ -169,7 +176,10 @@ export default async function CompanyPeoplePage({
   const lifecycleNotice = isLifecycleNotice(rawLc) ? rawLc : null;
   const requestedView = typeof sp.view === "string" ? sp.view : lifecycleNotice ? "employment" : "team";
   const reviewMode = memberReviewModeOf(requestedView, sp.review);
-  const wantsTeam = !["menu", "import", "members", "employment", "more"].includes(requestedView);
+  const wantsTeam = !["menu", "import", "members", "employment", "more", "work", "compare"].includes(requestedView);
+  // The team's work over a period, and two teams beside one need: each its own
+  // block (decision 0034) over this page's roster and teams.
+  const wantsWork = requestedView === "work" || requestedView === "compare";
   // A `?org=` link naming another workspace: the switch (or "unavailable")
   // INSTEAD of the page, decided in this request before any read
   // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
@@ -280,7 +290,7 @@ export default async function CompanyPeoplePage({
       requestedView === "menu" ? null : listActiveCompanyWorkers(companyRow.id),
       canManageInvitations && requestedView !== "menu" ? listCompanyWorkerInvitations(companyRow.id) : null,
       getOrgMembersData("company", companyRow.id),
-      wantsTeam ? getTeamBrigadesData() : null,
+      wantsTeam || wantsWork ? getTeamBrigadesData() : null,
       getManagerEvidence(),
       wantsTeam ? listManagedProjects() : null,
     ]),
@@ -292,9 +302,30 @@ export default async function CompanyPeoplePage({
   const workersResult = rWorkers ?? ({ kind: "ok", rows: [] } as const);
   const invitationsResult = rInvitations ?? ({ kind: "ok", rows: [] } as const);
   const activeWorkerRows = workersResult.kind === "ok" ? workersResult.rows : [];
+  // THE TEAMS THIS ORGANIZATION'S SCREEN OFFERS. A team is the person's own
+  // row with no company link, so its only tie to an organization is its
+  // members: a team with nobody on THIS organization's roster is not offered
+  // here (a person who runs A and B never sees B's teams while standing in A).
+  const organizationId = employerCtx.kind === "ok" ? employerCtx.organizationId : null;
+  const teamRoster = wantsTeam || wantsWork
+    ? companyRosterPeople(workersResult, orgMembers?.members ?? null, COMPANY_ROSTER_READ_LIMIT, {
+        membersReadFailed: orgMembers?.membersReadFailed === true,
+      })
+    : null;
+  const teamOptions = teamRoster && initialBrigades?.applied && initialBrigades.error === null
+    ? teamScopeOptions(teamRoster.people, initialBrigades.teams)
+    : [];
+  // "Compare by need" is offered only with two teams and a need that states
+  // its requirements; a failed read offers nothing.
+  const statedNeedsRead = organizationId && teamOptions.length >= 2 && requestedView !== "structure"
+    ? listStatedNeeds(organizationId).catch(() => null)
+    : Promise.resolve(null);
+  const compareNeeds = requestedView === "compare" ? await statedNeedsRead : null;
   const availableViews = {
     menu: true,
     team: true,
+    work: Boolean(organizationId),
+    compare: (compareNeeds?.length ?? 0) > 0,
     // The company -> teams -> people tree: its own block (decision 0034).
     structure: true,
     import: Boolean(capabilityOrgId),
@@ -321,6 +352,9 @@ export default async function CompanyPeoplePage({
     bookedPeople,
     teamBrigades,
     managedProjects,
+    statedNeeds,
+    scopePeople,
+    workToday,
   ] = await Promise.all([
     capabilityOrgId ? readOrganizationCapabilities(capabilityOrgId) : Promise.resolve([]),
     // Roster-link candidates = the DATABASE's rule (active engagement or
@@ -363,7 +397,19 @@ export default async function CompanyPeoplePage({
     // An inaccessible focused view falls back to the authorized team view.
     showTeam || showStructure ? initialBrigades ?? getTeamBrigadesData() : null,
     showTeam ? initialProjects ?? listManagedProjects() : [],
+    showTeam || view === "work" || view === "compare" ? statedNeedsRead : null,
+    // The roster as people a reading can be made for (worker ids).
+    view === "work" || view === "compare"
+      ? rosterScopePeople(teamRoster, activeWorkerRows.map((w) => ({ profileId: w.profileId, workerId: w.workerId })))
+      : [],
+    view === "work" ? viewerWorkToday() : null,
   ]);
+  const canCompare = teamOptions.length >= 2 && (statedNeeds?.length ?? 0) > 0;
+  const scopeTeams = initialBrigades?.applied && initialBrigades.error === null ? initialBrigades.teams : [];
+  // The need and the two teams of the comparison come from the URL and are
+  // accepted only when they are this organization's own.
+  const comparedNeed = (statedNeeds ?? []).find((n) => n.id === sp.need) ?? null;
+  const comparedPair = pickedTeams(teamOptions, typeof sp.a === "string" ? sp.a : null, typeof sp.b === "string" ? sp.b : null);
   // ORG-2: the ONE agency rule (type OR declared workforce role).
   const isStaffingAgency = actsAsAgency(companyRow.companyType, declaredCapabilities);
   const teamState = availability ? derivePeopleTeamState(availability) : null;
@@ -442,7 +488,7 @@ export default async function CompanyPeoplePage({
   const memberCount = orgMembers?.members.length ?? 0;
   const reviewCount = orgMembers?.members.filter((m) => m.reviewEnabled).length ?? 0;
 
-  const [workersLabels, orgMembersLabels, tImport, tRoster, tBrigades, tLifecycle, tManagerEvidence, tNav] =
+  const [workersLabels, orgMembersLabels, tImport, tRoster, tBrigades, tLifecycle, tManagerEvidence, tNav, tTeamWork] =
     await Promise.all([
       readWorkersLabels(),
       readOrgMembersLabels(),
@@ -452,11 +498,14 @@ export default async function CompanyPeoplePage({
       getTranslations("lifecycle"),
       getTranslations("managerEvidence"),
       getTranslations("common.nav"),
+      getTranslations("teamRecordedWork"),
     ]);
   const titles = {
     menu: t("title"),
     team: workersLabels.title,
     structure: tBrigades("structure.title"),
+    work: tTeamWork("period.title"),
+    compare: tTeamWork("compare.title"),
     import: tImport("title"),
     members: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
     employment: tLifecycle("title"),
@@ -552,6 +601,14 @@ export default async function CompanyPeoplePage({
             prefetch: false,
             testId: "company-people-structure-card",
           },
+          ...(availableViews.work ? [{
+            key: "work",
+            icon: NotebookPen,
+            label: tTeamWork("period.title"),
+            href: teamPeriodHref(currentOrg),
+            prefetch: false,
+            testId: "company-people-work-card",
+          }] : []),
           ...(inviteCard && !isStaffingAgency ? [inviteCard] : []),
           ...(availableViews.import ? [{
             key: "import",
@@ -610,6 +667,33 @@ export default async function CompanyPeoplePage({
         </div>
       ) : null}
 
+      {view === "work" && organizationId ? (
+        <TeamPeriodWorkView
+          locale={locale}
+          organizationId={organizationId}
+          currentOrg={currentOrg}
+          scope={resolveTeamWorkScope(scopePeople, scopeTeams, typeof sp.team === "string" ? sp.team : null)}
+          teams={teamOptions}
+          period={resolveTeamWorkPeriod({ period: sp.period, from: sp.from, to: sp.to }, workToday?.todayIso ?? "")}
+          rosterCapped={teamRoster?.capped === true}
+          rosterUnread={teamRoster === null}
+          compareHref={canCompare ? teamCompareHref(currentOrg) : null}
+          compareLabel={tTeamWork("compare.title")}
+        />
+      ) : null}
+
+      {view === "compare" && organizationId ? (
+        <TeamNeedComparisonView
+          locale={locale}
+          organizationId={organizationId}
+          currentOrg={currentOrg}
+          needs={statedNeeds ?? []}
+          teams={teamOptions}
+          need={comparedNeed}
+          picked={comparedPair ? comparedPair.map((teamId) => resolveTeamWorkScope(scopePeople, scopeTeams, teamId)) : null}
+        />
+      ) : null}
+
       {showTeam ? (
         <div className="flex flex-col gap-6" data-testid="company-people-team-view">
           {employerCtx.kind === "ok" ? <ManagerScopeNotice role={employerCtx.role} /> : null}
@@ -647,6 +731,14 @@ export default async function CompanyPeoplePage({
                   }))}
                 />
               </Suspense>
+            ) : null}
+            {/* The same reading for a chosen team and period: its own screen. */}
+            {activeWorkerRows.length > 0 && availableViews.work ? (
+              <Link href={teamPeriodHref(currentOrg) as "/dashboard"} prefetch={false}
+                className="mt-2 inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline"
+                data-testid="company-people-work-link">
+                {tTeamWork("period.title")} →
+              </Link>
             ) : null}
           </div>
 
@@ -705,6 +797,14 @@ export default async function CompanyPeoplePage({
             ) : (
               <TeamRosterEmptyState variant={isStaffingAgency ? "agency" : "company"} />
             )}
+            {/* Two teams beside one stated need: offered only when both exist. */}
+            {canCompare ? (
+              <Link href={teamCompareHref(currentOrg) as "/dashboard"} prefetch={false}
+                className="mt-3 inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline"
+                data-testid="company-people-compare-link">
+                {tTeamWork("compare.title")} →
+              </Link>
+            ) : null}
           </div>
 
           {/* The company / agency offers ITSELF against an open need — its people,
@@ -714,7 +814,7 @@ export default async function CompanyPeoplePage({
             <TeamDemandOfferForm teamId={employerCtx.organizationId} memberCount={memberCount} kind="organization" />
           ) : null}
         </div>
-      ) : view !== "menu" ? (
+      ) : view !== "menu" && view !== "work" && view !== "compare" ? (
         <div id={view === "more" ? "people-more" : undefined} className="flex scroll-mt-20 flex-col gap-6">
           {/* BRINGING PEOPLE IN. The relationship that LEADS follows what the
               workspace declared; every other truthful relationship stays
