@@ -2117,6 +2117,8 @@
       "empty": "Ingen fullførte prosjekter ennå.",
       "partial": "Viser de nyeste {shown} av {total}.",
       "range": "Viser {from}–{to} av {total}.",
+      "activePagesLabel": "Sider med aktive prosjekter",
+      "emptyPage": "Det er ingen prosjekter på denne siden.",
       "pagesLabel": "Sider med avsluttede prosjekter",
       "prev": "Nyere",
       "next": "Eldre"
@@ -7563,6 +7565,7 @@
     },
     "truncated": "Det finnes flere poster enn én visning leser. De {count} leste vises; summer dekker bare dem.",
     "projects": {
+      "limited": "Denne visningen har nådd grensen for antall prosjekter. Det totale antallet prosjekter er ukjent.",
       "title": "Prosjekter på plattformen",
       "counts": "{running} pågående · {completed} fullført",
       "untitled": "Prosjekt uten navn",
@@ -7831,6 +7834,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisasjon",
+    "project": "Prosjekt",
+    "year": "År for første registrering",
+    "any": "Alle",
+    "clear": "Fjern filtre",
+    "expand": "Vis hele historikken",
+    "collapse": "Vis mindre",
+    "shown": "Viser",
+    "none": "Ingen treff",
+    "proof": "Dokumentasjon",
     "title": "Arbeidshistorikk levert av organisasjoner",
     "note": "Hentet fra egne registreringer hos organisasjonene som er nevnt her. Den er verken selvdeklarert eller uavhengig verifisert.",
     "untitled": "Arbeid registrert av en organisasjon",
@@ -7964,7 +7977,7 @@
       },
       "none": {
         "record": "Ingen registreringer ennå. Importer registreringer først, eller legg ved til et sted, en person eller organisasjonen.",
-        "place": "Ingen steder registrert ennå.",
+        "place": "Det finnes ingen lagrede steder som dette bildet kan knyttes til.",
         "person": "Ingen personer på listen ennå."
       },
       "truncated": "Bare de første oppføringene vises.",

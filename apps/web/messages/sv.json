@@ -6754,6 +6754,8 @@
       "empty": "Inga avslutade projekt ännu.",
       "partial": "Visar de senaste {shown} av {total}.",
       "range": "Visar {from}–{to} av {total}.",
+      "activePagesLabel": "Sidor med aktiva projekt",
+      "emptyPage": "Det finns inga projekt på den här sidan.",
       "pagesLabel": "Sidor med avslutade projekt",
       "prev": "Nyare",
       "next": "Äldre"
@@ -9063,6 +9065,7 @@
     "organizationRecordedHoursWithPeriods": "Organisationens registreringar: {total} h totalt – {hours} h under {days, plural, one {# dag} other {# dagar}} och {periodHours} h angivna som periodtotaler ({from} – {to}) i tidrapporter eller importerade dokument ({approved} h godkända). Hålls åtskilda från journalens siffra och tillskrivs ingen färdighet.",
     "professionalExperienceTotal": "Yrkeserfarenhet totalt: {total} h – {journal} h i arbetsjournalen och {organization} h i organisationens historik. Varje arbete räknas en gång; källorna visas separat.",
     "professionalExperienceNotCounted": "Ytterligare {hours} h visas men räknas inte med, eftersom samma arbete redan är räknat.",
+    "organizationPeriodInProgress": "En organisation har registrerat timmar för en pågående period. Periodens timmar räknas inte in i totalen så länge perioden pågår.",
     "durationPending": "{organization} registrerade {records, plural, one {# arbetsregistrering} other {# arbetsregistreringar}} ({span}) vars varaktighet inte är angiven än – visas utan timmar; räknas inte in i någon totalsumma.",
     "durationPendingUnnamed": "en organisation",
     "durationPendingUndated": "datum inte registrerade",
@@ -11004,8 +11007,11 @@
     "bridgeLogin": "Har du redan ett konto? Logga in"
   },
   "companyNeed": {
+    "changeLanguageQuestion": "Om du byter språk försvinner det du har fyllt i. Vill du byta språk?",
+    "changeLanguageDiscard": "Byt och rensa",
+    "changeLanguageCancel": "Stanna i formuläret",
     "title": "Starta en förfrågan om arbetskraft",
-    "subtitle": "Beskriv vilka personer du behöver. Vi sparar din förfrågan och återkommer till dig – vi hittar aldrig på löner och publicerar aldrig automatiskt.",
+    "subtitle": "Ange vilka ni söker, var arbetet ska utföras och när det börjar. Vi publicerar ingenting automatiskt.",
     "companyName": "Företagsnamn",
     "profession": "Bransch och typ av arbete som behövs",
     "country": "Land",
@@ -11062,7 +11068,7 @@
     "submit": "Skicka förfrågan",
     "aiBadge": "AI-förslag",
     "aiNotVerified": "Granska innan publicering – inget publiceras automatiskt.",
-    "aiDisabled": "Inget automatiskt förslag är förberett just nu. Din förfrågan hanteras som vanligt.",
+    "aiDisabled": "Det finns inget automatiskt förslag just nu.",
     "aiRole": "Roll",
     "aiSkills": "Krävda färdigheter",
     "aiDocs": "Krävda dokument",
@@ -11071,12 +11077,12 @@
     "aiNone": "Inget förslag togs fram – granska dina uppgifter.",
     "statusInvalid": "Vissa uppgifter behöver rättas. Kontrollera formuläret.",
     "statusError": "Något gick fel. Försök igen.",
-    "bridgeNote": "När du skickar formuläret lämnas din förfrågan in – inget konto behövs. Ett kostnadsfritt företagskonto med samma e-postadress kan ta över förfrågan när du har visat att adressen är din, och sedan publicera jobb och spara kandidater. Har du redan ett? Logga in.",
+    "bridgeNote": "Du behöver inget konto för att skicka en förfrågan. När vi har bekräftat mottagandet kan du ta över förfrågan med ett kostnadsfritt företagskonto med samma e-postadress. Bekräfta först adressen. Du kan också publicera jobb och spara kandidater från kontot.",
     "bridgeSignup": "Skapa ett kostnadsfritt konto",
     "bridgeLogin": "Har du redan ett konto? Logga in",
     "autoSuggested": "Föreslaget utifrån din beskrivning – kontrollera och justera vid behov. Inget skickas automatiskt.",
-    "preparedTitle": "Din förfrågan är förberedd",
-    "preparedBody": "Vi har ordnat din förfrågan. För att skicka in den för uppföljning, skapa ett kostnadsfritt konto eller logga in nedan – sedan når den teamet.",
+    "preparedTitle": "Vi kunde inte bekräfta att vi tagit emot din förfrågan",
+    "preparedBody": "Kontrollera uppgifterna och försök igen om några minuter. Du behöver inget konto för att skicka en förfrågan.",
     "receivedTitle": "Förfrågan mottagen",
     "receivedBody": "Vi har tagit emot din förfrågan och sparar den för uppföljning med dig. För att se den i ett konto, skapa ett företagskonto eller logga in med samma e-postadress som du angav här. När du har visat att adressen är din visas förfrågan bland förfrågningarna i ditt konto och du kan ta över den där. Den kopplas inte automatiskt, och ett konto med en annan adress ser den inte.",
     "partnerRouteTitle": "För byggförfrågningar – en väg via partnerföretag",
@@ -11115,6 +11121,25 @@
     "permissionNote": "Utan arbetstagarens individuella bekräftelse kan en kandidat inte presenteras för ett företag."
   },
   "matchPreview": {
+    "reasons": {
+      "sameTrade": "Personens yrke motsvarar företagets behov.",
+      "differentTrade": "Företaget söker någon med ett annat yrke.",
+      "ownAccommodation": "Personen har eget boende.",
+      "missingAccommodation": "Personen behöver boende och företaget erbjuder inget.",
+      "providedAccommodation": "Företaget erbjuder det boende som personen behöver.",
+      "unknownAccommodation": "Uppgifterna om boende är ofullständiga.",
+      "ownTransport": "Personen har egen transport.",
+      "missingTransport": "Personen behöver hämtas och företaget erbjuder ingen transport.",
+      "providedTransport": "Företaget erbjuder den transport som personen behöver.",
+      "unknownTransport": "Det framgår inte hur personen tar sig till arbetet.",
+      "noLanguageRequirement": "Företaget har inga språkkrav.",
+      "sharedLanguage": "Personen har angett minst ett av de språk som företaget kräver.",
+      "languageFlexible": "Personen har inte angett något av de språk som krävs, men företaget tar även emot personer som inte talar engelska.",
+      "languageRequired": "Personen har inte angett något av de språk som krävs och företaget tar inte emot personer som inte talar engelska.",
+      "missingDate": "Uppgift om när personen är tillgänglig eller när arbetet börjar saknas.",
+      "availableByStart": "Personen är tillgänglig senast på startdagen.",
+      "availableAfterStart": "Personen är tillgänglig först efter startdagen."
+    },
     "title": "Förhandsvisning av matchning",
     "metaDescription": "Ange en arbetstagares uppgifter och ett företags behov för att se hur de passar ihop. Detta är ett förhandsvisningsverktyg – det beräknar och förklarar matchningen, men bokar eller sparar ingenting.",
     "subtitle": "Ange en arbetstagares uppgifter och ett företags behov för att se hur de passar ihop. Detta är ett förhandsvisningsverktyg – det beräknar och förklarar matchningen, men bokar eller sparar ingenting.",
@@ -16336,7 +16361,7 @@
     },
     "entry": {
       "label": "Vad behöver du?",
-      "placeholder": "T.ex. vi behöver fem lagerarbetare",
+      "placeholder": "T.ex. söker 5 lagerarbetare",
       "submit": "Fortsätt",
       "examplesLabel": "Till exempel:",
       "examples": {
@@ -20007,6 +20032,7 @@
       "structureAsSubcontractor": "Underleverantör: {names} → beställare {client}."
     },
     "projects": {
+      "limited": "Vyn har nått sin projektgräns. Det totala antalet projekt är okänt.",
       "title": "Projekt på plattformen",
       "counts": "{running} pågående · {completed} avslutade",
       "untitled": "Projekt utan namn",
@@ -20610,6 +20636,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organisation",
+    "project": "Projekt",
+    "year": "År för första posten",
+    "any": "Alla",
+    "clear": "Rensa filter",
+    "expand": "Visa hela historiken",
+    "collapse": "Visa mindre",
+    "shown": "Visar",
+    "none": "Inga matchande poster",
+    "proof": "Underlag",
     "title": "Arbetshistorik som tillhandahållits av organisationer",
     "note": "Hämtad ur de angivna organisationernas egna uppgifter. Den är varken självdeklarerad eller oberoende verifierad.",
     "untitled": "Arbete registrerat av en organisation",
@@ -20764,7 +20800,7 @@
       },
       "none": {
         "record": "Inga registreringar ännu. Importera registreringar först, eller bifoga till en plats, en person eller organisationen.",
-        "place": "Inga platser registrerade ännu.",
+        "place": "Det finns inga sparade platser att koppla fotot till.",
         "person": "Inga personer i personallistan ännu."
       },
       "truncated": "Bara de första posterna visas.",

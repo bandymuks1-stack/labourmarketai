@@ -6754,6 +6754,8 @@
       "empty": "No finished projects yet.",
       "partial": "Showing the latest {shown} of {total}.",
       "range": "Showing {from}–{to} of {total}.",
+      "activePagesLabel": "Active project pages",
+      "emptyPage": "There are no projects on this page.",
       "pagesLabel": "Finished project pages",
       "prev": "Newer",
       "next": "Older"
@@ -9063,6 +9065,7 @@
     "organizationRecordedHoursWithPeriods": "Organization records: {total} h in total — {hours} h on {days, plural, one {# day} other {# days}} and {periodHours} h stated as period totals ({from} – {to}) in timesheets or imported documents ({approved} h approved). Kept apart from the journal figure and attributed to no skill.",
     "professionalExperienceTotal": "Professional experience in total: {total} h — {journal} h in the work journal and {organization} h in organisation history. Every piece of work counted once; sources shown separately.",
     "professionalExperienceNotCounted": "A further {hours} h is shown but not added, because the same work is already counted.",
+    "organizationPeriodInProgress": "An organization has recorded hours for an ongoing period. Its total is excluded while the period is open.",
     "durationPending": "{organization} recorded {records, plural, one {# work record} other {# work records}} ({span}) whose duration is not stated yet — shown without hours; not counted in any total.",
     "durationPendingUnnamed": "an organization",
     "durationPendingUndated": "dates not recorded",
@@ -11004,8 +11007,11 @@
     "bridgeLogin": "Already have an account? Sign in"
   },
   "companyNeed": {
+    "changeLanguageQuestion": "Changing the language will clear your entries. Change language?",
+    "changeLanguageDiscard": "Change and clear",
+    "changeLanguageCancel": "Stay on this form",
     "title": "Start a workforce inquiry",
-    "subtitle": "Describe the people you need. We keep your inquiry and follow up with you — we never invent pay and never publish automatically.",
+    "subtitle": "Tell us who you need, where the work is and when it starts. Nothing is published automatically.",
     "companyName": "Company name",
     "profession": "Sector & work type needed",
     "country": "Country",
@@ -11062,7 +11068,7 @@
     "submit": "Send inquiry",
     "aiBadge": "AI suggestion",
     "aiNotVerified": "Review before publishing — nothing is published automatically.",
-    "aiDisabled": "No automatic suggestion is prepared at the moment. Your inquiry is handled as usual.",
+    "aiDisabled": "No automatic suggestion is available right now.",
     "aiRole": "Role",
     "aiSkills": "Required skills",
     "aiDocs": "Required documents",
@@ -11071,12 +11077,12 @@
     "aiNone": "No suggestion was produced — please review your details.",
     "statusInvalid": "Some details need fixing. Please check the form.",
     "statusError": "Something went wrong. Please try again.",
-    "bridgeNote": "Sending the form submits your inquiry — no account needed. A free company account with the same e-mail address can take the inquiry over once you have shown that the address is yours, then post jobs and save candidates. Already have one? Sign in.",
+    "bridgeNote": "No account is needed to send an inquiry. Once you see “Inquiry received”, you can take it over in a free company account with the same e-mail address, after showing that the address is yours. You can also post jobs and save candidates from your account.",
     "bridgeSignup": "Create a free account",
     "bridgeLogin": "Already have an account? Sign in",
     "autoSuggested": "Suggested from your description — please check and adjust if needed. Nothing is submitted automatically.",
-    "preparedTitle": "Your inquiry is prepared",
-    "preparedBody": "We've organised your inquiry. To submit it for follow-up, create a free account or sign in below — then it reaches the team.",
+    "preparedTitle": "We don’t know if we received your inquiry",
+    "preparedBody": "Check your details and try again in a few minutes. You don’t need an account to send an inquiry.",
     "receivedTitle": "Inquiry received",
     "receivedBody": "We've received your inquiry and keep it for follow-up with you. To see it in an account, create a company account or sign in with the same e-mail address you entered here. Once you have shown that the address is yours, the inquiry appears among the inquiries in your account and you can take it over there. It is not linked automatically, and an account with another address does not see it.",
     "partnerRouteTitle": "For construction inquiries — a partner-company route",
@@ -11115,6 +11121,25 @@
     "permissionNote": "Without the worker's individual confirmation a candidate cannot be introduced to a company."
   },
   "matchPreview": {
+    "reasons": {
+      "sameTrade": "The worker’s trade matches the company’s need.",
+      "differentTrade": "The company needs a different trade.",
+      "ownAccommodation": "The worker has their own accommodation.",
+      "missingAccommodation": "The worker needs accommodation and the company does not provide it.",
+      "providedAccommodation": "The company provides the accommodation the worker needs.",
+      "unknownAccommodation": "There is too little information about accommodation.",
+      "ownTransport": "The worker has their own transport.",
+      "missingTransport": "The worker needs a pickup and the company does not provide transport.",
+      "providedTransport": "The company provides the transport the worker needs.",
+      "unknownTransport": "The worker’s transport situation is unspecified.",
+      "noLanguageRequirement": "The company has no language requirement.",
+      "sharedLanguage": "The worker lists at least one language the company requires.",
+      "languageFlexible": "The worker has not listed a required language, but the company accepts people who do not speak English.",
+      "languageRequired": "The worker has not listed a required language and the company does not accept people who do not speak English.",
+      "missingDate": "The worker’s availability date or the company’s start date is missing.",
+      "availableByStart": "The worker is available by the start date.",
+      "availableAfterStart": "The worker is available only after the start date."
+    },
     "title": "Match preview",
     "metaDescription": "Enter a worker's facts and a company need to see how they fit. This is a preview tool — it computes fit and explains it, but does not book or save anything.",
     "subtitle": "Enter a worker's facts and a company need to see how they fit. This is a preview tool — it computes fit and explains it, but does not book or save anything.",
@@ -16336,7 +16361,7 @@
     },
     "entry": {
       "label": "What do you need?",
-      "placeholder": "E.g. we need five warehouse workers",
+      "placeholder": "E.g. hire 5 warehouse staff",
       "submit": "Continue",
       "examplesLabel": "For example:",
       "examples": {
@@ -20007,6 +20032,7 @@
       "structureAsSubcontractor": "Subcontractor: {names} → client {client}."
     },
     "projects": {
+      "limited": "This view reached its project limit. The total number of projects is unknown.",
       "title": "Projects on the platform",
       "counts": "{running} running · {completed} completed",
       "untitled": "Untitled project",
@@ -20610,6 +20636,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organization",
+    "project": "Project",
+    "year": "First record year",
+    "any": "All",
+    "clear": "Clear filters",
+    "expand": "Show full history",
+    "collapse": "Show less",
+    "shown": "Showing",
+    "none": "No matching records",
+    "proof": "Evidence",
     "title": "Work history supplied by organizations",
     "note": "Taken from the records of the organizations named here. It is not self-declared and not independently verified.",
     "untitled": "Work recorded by an organization",
@@ -20764,7 +20800,7 @@
       },
       "none": {
         "record": "No evidence records yet. Import records first, or attach to a place, a person or the organization.",
-        "place": "No places on record yet.",
+        "place": "No saved places are available for this photo.",
         "person": "No people on the roster yet."
       },
       "truncated": "Only the first entries are listed.",

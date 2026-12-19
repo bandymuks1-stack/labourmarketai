@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+import { companyNeedLocaleDraftTests } from "./company-need-locale-draft";
+
 /**
  * A PAGE THE BROWSER TRANSLATES (2026-11-05 production incident): the shim in
  * `lib/compat/translated-dom-shim.ts` must reach a real browser on a built page,
@@ -31,3 +33,6 @@ test("an update beside a translated text node doesn't throw", async ({ page }) =
   });
   expect(outcome).toEqual({ errors: [], spinnerIn: true, fontIn: true });
 });
+
+// What a visitor typed survives a change of language, or is cleared only after a question.
+companyNeedLocaleDraftTests();

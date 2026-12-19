@@ -42,11 +42,31 @@ describe("worker-education-model", () => {
 
   it("bounds years to 1900..2100", () => {
     expect(parseEducationYear("2015")).toBe(2015);
+    expect(parseEducationYear(1900)).toBe(1900);
+    expect(parseEducationYear(" 2100 ")).toBe(2100);
     expect(parseEducationYear("1899")).toBeNull();
     expect(parseEducationYear("2101")).toBeNull();
     expect(parseEducationYear("abc")).toBeNull();
     expect(parseEducationYear("")).toBeNull();
   });
+
+  it("allows education entries with either year omitted or blank", () => {
+    const entry = { institutionName: "College", educationTypeSlug: "college" };
+    expect(validateEducationInput(entry)).toMatchObject({ startYear: null, endYear: null });
+    expect(validateEducationInput({ ...entry, startYear: " ", endYear: null })).toMatchObject({
+      startYear: null,
+      endYear: null,
+    });
+  });
+
+  it.each(["2015.9", "2015-2018", "2015x", 2015.9])(
+    "rejects a partial year %s in either education field",
+    (year) => {
+      const entry = { institutionName: "College", educationTypeSlug: "college" };
+      expect(validateEducationInput({ ...entry, startYear: year })).toBeNull();
+      expect(validateEducationInput({ ...entry, endYear: year })).toBeNull();
+    },
+  );
 
   it("validates a full input and rejects dishonest combinations", () => {
     const ok = validateEducationInput({
