@@ -1583,6 +1583,7 @@
         "demand": "Poreikiai",
         "supply": "Žmonės",
         "projects": "Projektai",
+        "work": "Mano darbas",
         "jobs": "Laisvos vietos",
         "territory": "Įmonės teritorija"
       },
@@ -1590,8 +1591,21 @@
         "inView": "Matoma: {places} vietos, {objects} objektai",
         "overflow": "Nenupiešta: dar {places} vietos ({objects} objektai) — priartinkite, kad pamatytumėte",
         "unplaced": "Be žinomos vietos: {count}",
+        "undated": "Laikas nežinomas: {count}",
+        "unplacedUndated": "Be žinomos vietos ir laiko: {count}",
         "withheld": "Nerodomos mažos grupės: {count} (mažiau nei 5 žmonės)",
         "truncated": "Šioje dalyje daugiau nei {limit} įrašų — skaičiai yra apatinė riba"
+      },
+      "time": {
+        "label": "Laikas",
+        "any": "Visas laikas",
+        "past": "Praeitis",
+        "now": "Dabar",
+        "planned": "Planuojama",
+        "undated": "Laikas nežinomas",
+        "month": "Mėnuo",
+        "from": "nuo {date}",
+        "until": "iki {date}"
       },
       "loading": "Atnaujinama…",
       "state": {
@@ -1599,9 +1613,11 @@
           "demand": "Šioje žemėlapio dalyje atvirų poreikių nėra.",
           "supply": "Šioje žemėlapio dalyje nėra rodomų žmonių grupių.",
           "projects": "Šioje žemėlapio dalyje jūsų projektų nėra.",
+          "work": "Šioje žemėlapio dalyje jūsų darbo vietų nėra.",
           "jobs": "Šioje žemėlapio dalyje laisvų vietų nėra.",
           "territory": "Šioje žemėlapio dalyje įmonės teritorijų nėra."
         },
+        "emptyTime": "Šiam laikui šioje žemėlapio dalyje nieko nėra.",
         "error": "Šio sluoksnio dabar nepavyko nuskaityti. Vietoj spėjimo nerodoma nieko.",
         "noPlaces": "Šioje žemėlapio dalyje nėra žinomų vietų. Pastumkite žemėlapį į šalį ar miestą.",
         "signIn": "Prisijunkite, kad matytumėte pasaulio vaizdą.",

@@ -1583,6 +1583,7 @@
         "demand": "Bedarf",
         "supply": "Menschen",
         "projects": "Projekte",
+        "work": "Meine Arbeit",
         "jobs": "Offene Stellen",
         "territory": "Unternehmensgebiet"
       },
@@ -1590,8 +1591,21 @@
         "inView": "Im Ausschnitt: {places} Orte, {objects} Objekte",
         "overflow": "Nicht gezeichnet: {places} weitere Orte ({objects} Objekte) — hineinzoomen, um sie zu sehen",
         "unplaced": "Ohne bekannten Ort: {count}",
+        "undated": "Zeit unbekannt: {count}",
+        "unplacedUndated": "Ort und Zeit unbekannt: {count}",
         "withheld": "Kleine Gruppen zurückgehalten: {count} (weniger als 5 Personen)",
         "truncated": "Mehr als {limit} Einträge im Ausschnitt — die Zahlen sind eine Untergrenze"
+      },
+      "time": {
+        "label": "Zeit",
+        "any": "Gesamte Zeit",
+        "past": "Vergangen",
+        "now": "Jetzt",
+        "planned": "Geplant",
+        "undated": "Zeit unbekannt",
+        "month": "Monat",
+        "from": "ab {date}",
+        "until": "bis {date}"
       },
       "loading": "Wird aktualisiert…",
       "state": {
@@ -1599,9 +1613,11 @@
           "demand": "Kein offener Bedarf in diesem Kartenausschnitt.",
           "supply": "Keine Personengruppen in diesem Kartenausschnitt zu zeigen.",
           "projects": "Keines Ihrer Projekte liegt in diesem Kartenausschnitt.",
+          "work": "Keiner Ihrer Arbeitsorte liegt in diesem Kartenausschnitt.",
           "jobs": "In diesem Kartenausschnitt gibt es keine offenen Stellen.",
           "territory": "In diesem Kartenausschnitt gibt es kein Unternehmensgebiet."
         },
+        "emptyTime": "Für diesen Zeitraum gibt es in diesem Kartenausschnitt nichts.",
         "error": "Diese Ebene konnte gerade nicht gelesen werden. Statt einer Vermutung wird nichts angezeigt.",
         "noPlaces": "Keine bekannten Orte in diesem Kartenausschnitt. Verschieben Sie die Karte zu einem Land oder einer Stadt.",
         "signIn": "Melden Sie sich an, um die Weltansicht zu sehen.",
