@@ -196,13 +196,12 @@ describe("4 · every roster action resolves to a REAL existing route/action", ()
   });
 
   it("visibility gates are unchanged: both surfaces stay manager-only", () => {
-    for (const src of [
-      projectsPage,
-      read("app/[locale]/dashboard/projects/[id]/operations/page.tsx"),
-    ]) {
-      expect(src).toMatch(/MANAGER_ROLES = new Set<Role>\(\["company", "agency"\]\)/);
-      expect(src).toMatch(/MANAGER_ROLES\.has\(role\)/);
-    }
+    expect(projectsPage).toMatch(/MANAGER_ROLES = new Set<Role>\(\["company", "agency"\]\)/);
+    expect(projectsPage).toMatch(/MANAGER_ROLES\.has\(role\)/);
+    // One project's board asks the database about that project.
+    expect(read("app/[locale]/dashboard/projects/[id]/operations/page.tsx")).toMatch(
+      /if \(!\(await callerManagesProject\(id\)\)\)/,
+    );
   });
 });
 

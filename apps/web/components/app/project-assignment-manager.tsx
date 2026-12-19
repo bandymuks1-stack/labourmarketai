@@ -77,7 +77,8 @@ export interface ProjectManagerLabels {
   notAuthorized: string;
   needsMigration: string;
   errorMsg: string;
-  noProjects: string;
+  /** A scoped zero count established that there are no active or finished projects. */
+  noProjects: string | null;
   noWorkers: string;
   assignmentsTitle: string;
   noAssignments: string;
@@ -595,9 +596,11 @@ export function ProjectAssignmentManager({
 
       {/* Assign a worker to a project */}
       {projects.length === 0 ? (
-        <p className="card-border p-4 text-sm text-text-secondary" data-testid="projects-empty">
-          {labels.noProjects}
-        </p>
+        labels.noProjects && (
+          <p className="card-border p-4 text-sm text-text-secondary" data-testid="projects-empty">
+            {labels.noProjects}
+          </p>
+        )
       ) : workers.length === 0 && engagementWorkers.length === 0 ? (
         <p className="card-border p-4 text-sm text-text-secondary" data-testid={rosterAssignable ? undefined : "assign-roster-owner-only"}>
           {!rosterAssignable && labels.rosterOwnerOnly ? labels.rosterOwnerOnly : labels.noWorkers}

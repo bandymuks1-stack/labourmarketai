@@ -2,16 +2,34 @@
 
 import "server-only";
 
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { getTeamBrigadesData } from "@/lib/company/team-brigades";
 import { getEmployerWorkerAvailability, unavailabilityOverlaps } from "@/lib/planning/employer-availability";
+import { checkWorkersReservation } from "@/lib/planning/worker-reservation";
+import { readMoveSourceStanding } from "@/lib/projects/move-source-standing";
 import { deriveProjectReadinessRatio } from "@/lib/projects/operations-centre-model";
 import { getProjectOperations } from "@/lib/projects/operations";
 import { loadProjectsForResult } from "@/lib/projects/project-workspace";
 import { suggestedReadinessItemKeys } from "@/lib/projects/readiness-items";
-import { OPEN_WORK_TASK_STATUSES } from "@/lib/tasks/task-model";
+import { getProjectTeamAssignments } from "@/lib/projects/team-assignment";
+import { createClient } from "@/lib/supabase/server";
+import { OPEN_WORK_TASK_STATUSES, WORK_TASK_READ_LIMIT, type WorkTask } from "@/lib/tasks/task-model";
 import { listProjectTasks } from "@/lib/tasks/tasks";
-import { readMoveSourceStanding } from "@/lib/projects/move-source-standing";
+import type { ReservationVerdict } from "@/lib/workforce/commitment-reservation";
+import { readWorkerSkillReadings } from "@/lib/workforce/workforce";
 
-import type { MoveOptionsResult, MoveProjectOption, MoveWhatIfResult, MoveWorkerOption } from "./project-move-contract";
+import { isStaleWorkspaceContext } from "./dispatch-core";
+import { deriveGroupMove, hasWorkerRecord, mayStayThroughTeam, teamsOnProject } from "./project-group-move-model";
+import {
+  GROUP_MOVE_PEOPLE_LIMIT,
+  type GroupMovePeopleResult,
+  type GroupMoveProjectsResult,
+  type GroupMoveWhatIfResult,
+  type MoveOptionsResult,
+  type MoveProjectOption,
+  type MoveWhatIfResult,
+  type MoveWorkerOption,
+} from "./project-move-contract";
 
 /** Bounded: the what-if reads every project's operations once. */
 const MOVE_PROJECT_LIMIT = 12;
@@ -160,5 +178,158 @@ export async function loadProjectMoveWhatIfForChat(input: {
       },
       countryChanges: (from.project.country ?? null) !== (to.project.country ?? null),
     },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Several people, or a whole team, at once — the same reads           */
+/* ------------------------------------------------------------------ */
+
+/** What the screen was rendered for. Never authority: it can only refuse. */
+type Displayed = { readonly expectedWorkspaceId?: string | null };
+
+/**
+ * A screen rendered for workspace A, asked after a switch to B in another
+ * tab, would list B's projects on A's page. The SAME comparison the
+ * dispatcher makes for a write (`isStaleWorkspaceContext`, the ONE resolver):
+ * a stale screen reads nothing. Absent = nothing to compare (the MCP door).
+ */
+async function staleScreen(input: Displayed | undefined): Promise<boolean> {
+  const expected = input?.expectedWorkspaceId;
+  if (typeof expected !== "string" || expected === "") return false;
+  return isStaleWorkspaceContext(expected, (await getWorkspaceContext()).activeWorkspaceId);
+}
+
+/**
+ * The projects a scenario may name: the acting organization's own, without
+ * completed ones (their roster is closed; left out by the read itself, before
+ * its bound). The two loads below accept only a project of THIS list, so an id
+ * of another organization answers not-found even when the person manages that
+ * one too.
+ */
+export async function loadGroupMoveProjects(input?: Displayed): Promise<GroupMoveProjectsResult> {
+  if (await staleScreen(input)) return { kind: "stale-context" };
+  const list = await loadProjectsForResult("unfinished");
+  if (list.kind === "no-company-context") return { kind: "no-company" };
+  if (list.kind === "blocked") return { kind: "unavailable" };
+  if (list.kind === "empty") return { kind: "ok", projects: [] };
+  return {
+    kind: "ok",
+    projects: list.projects
+      .filter((p) => p.status !== "completed")
+      .map((p) => ({ projectId: p.projectId, title: p.title, city: p.city })),
+  };
+}
+
+/** Who is on the source project now, and which teams they belong to: teams
+ *  assigned to it, and the organization's own teams whose members are on it. */
+export async function loadGroupMovePeople(input: { fromProjectId: string } & Displayed): Promise<GroupMovePeopleResult> {
+  const fromProjectId = String(input?.fromProjectId ?? "").trim();
+  const list = await loadGroupMoveProjects(input);
+  if (list.kind !== "ok") return list;
+  if (!list.projects.some((p) => p.projectId === fromProjectId)) return { kind: "not-found" };
+
+  const [ops, assigned, brigades] = await Promise.all([
+    getProjectOperations(fromProjectId),
+    getProjectTeamAssignments([fromProjectId]),
+    getTeamBrigadesData(),
+  ]);
+  if (!ops) return { kind: "unavailable" };
+  return {
+    kind: "ok",
+    people: ops.workers
+      .filter((w) => w.workerProfileId !== "")
+      .map((w) => ({ workerProfileId: w.workerProfileId, name: w.name })),
+    teams: teamsOnProject(ops.workers, [
+      ...(assigned.status === "ok" ? (assigned.byProject.get(fromProjectId) ?? []) : []).map((t) => ({
+        teamId: t.teamOrgId,
+        name: t.teamName,
+        memberIds: t.members.map((m) => m.profileId),
+      })),
+      ...(brigades.applied ? brigades.teams : []).map((t) => ({
+        teamId: t.id,
+        name: t.name,
+        memberIds: t.members.map((m) => m.profileId),
+      })),
+    ]),
+  };
+}
+
+/** A project's tasks, or null when they were not read IN FULL (a failed read,
+ *  or a read cut at its bound): a partial count is never shown as the count. */
+async function allTasksOf(projectId: string): Promise<readonly WorkTask[] | null> {
+  const res = await listProjectTasks(projectId);
+  if (res.status !== "ok" || res.error || res.tasks.length >= WORK_TASK_READ_LIMIT) return null;
+  return res.tasks;
+}
+
+/**
+ * The consequences of moving SEVERAL people from X to Y as ONE scenario, from
+ * the reads the one-person what-if uses plus two that already exist: the
+ * reservation rule (other projects, bookings, trips, plans, absences on Y's
+ * dates) and the skills as the workforce view reads them. Nothing is written.
+ */
+export async function loadProjectGroupMoveWhatIf(
+  input: {
+    workerProfileIds: readonly string[];
+    fromProjectId: string;
+    toProjectId: string;
+  } & Displayed,
+): Promise<GroupMoveWhatIfResult> {
+  const ids = Array.isArray(input?.workerProfileIds) ? input.workerProfileIds : [];
+  const selected = new Set(ids.map((id) => String(id).trim()).filter(Boolean));
+  const fromProjectId = String(input?.fromProjectId ?? "").trim();
+  const toProjectId = String(input?.toProjectId ?? "").trim();
+  if (selected.size === 0 || selected.size > GROUP_MOVE_PEOPLE_LIMIT || fromProjectId === toProjectId) {
+    return { kind: "not-found" };
+  }
+  const list = await loadGroupMoveProjects(input);
+  if (list.kind !== "ok") return list;
+  const own = new Set(list.projects.map((p) => p.projectId));
+  if (!own.has(fromProjectId) || !own.has(toProjectId)) return { kind: "not-found" };
+
+  const [from, to, fromTasks, toTasks, teams, supabase] = await Promise.all([
+    getProjectOperations(fromProjectId),
+    getProjectOperations(toProjectId),
+    allTasksOf(fromProjectId),
+    allTasksOf(toProjectId),
+    getProjectTeamAssignments([fromProjectId]),
+    createClient(),
+  ]);
+  if (!from || !to) return { kind: "unavailable" };
+  const moving = from.workers.filter((w) => selected.has(w.workerProfileId));
+  // Someone left the source meanwhile: the scenario asked about is not this one.
+  if (moving.length !== selected.size) return { kind: "not-found" };
+
+  // Unread team rows (a failed read, or a store that is not there) are not
+  // "no teams": whether a team keeps someone on the source is then unknown.
+  const teamMemberIds =
+    teams.status === "ok"
+      ? new Set((teams.byProject.get(fromProjectId) ?? []).flatMap((t) => t.members.map((m) => m.profileId)))
+      : null;
+  const dates = { startDate: to.project.startDate, endDate: to.project.endDate };
+  const calendarIds = (people: readonly { workerId: string; workerProfileId: string }[]) =>
+    people.filter(hasWorkerRecord).map((w) => w.workerId);
+  // A person a team keeps (or may keep) on the source is asked about with the
+  // source counted: it still holds their days after the individual move.
+  const onSourceIds = calendarIds(mayStayThroughTeam(moving, teamMemberIds));
+  const everyone = new Map([...from.workers, ...to.workers].map((w) => [w.workerId, w]));
+
+  const [skills, verdicts, verdictsOnSource] = await Promise.all([
+    readWorkerSkillReadings(
+      supabase,
+      [...everyone.values()]
+        .filter((w) => w.workerId !== "")
+        .map((w) => ({ workerId: w.workerId, profileId: w.workerProfileId || null })),
+    ),
+    checkWorkersReservation({ workerIds: calendarIds(moving), window: dates, exclude: [fromProjectId, toProjectId] }),
+    onSourceIds.length > 0
+      ? checkWorkersReservation({ workerIds: onSourceIds, window: dates, exclude: [toProjectId] })
+      : new Map<string, ReservationVerdict>(),
+  ]);
+
+  return {
+    kind: "ok",
+    whatIf: deriveGroupMove({ from, to, selected, fromTasks, toTasks, skills, verdicts, verdictsOnSource, teamMemberIds }),
   };
 }

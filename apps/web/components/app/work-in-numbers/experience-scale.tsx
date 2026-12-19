@@ -69,6 +69,15 @@ export async function ExperienceScale({
   const hasOrg = orgHours !== null && orgHours > 0;
   const hours = (n: number) => t("hours", { hours: fmtHours(n, locale) });
   const day = (iso: string | null) => (iso ? (formatUtcDate(iso, locale, { month: "short", year: "numeric" }) ?? iso) : null);
+  // Hours that exist but are not in the total are always named, never "none".
+  const projectHoursWords = (p: (typeof experience)["projects"][number]): string => {
+    const apart = p.listedApartHours + (p.totalHours > 0 ? 0 : p.journalHours + p.organizationHours);
+    const words = [
+      p.totalHours > 0 ? hours(p.totalHours) : null,
+      apart > 0 ? `${hours(apart)} (${t("experience.notCountedTitle")})` : null,
+    ].filter((w) => w !== null);
+    return words.length > 0 ? words.join(" · ") : t("experience.rowNoHours");
+  };
   const spanWords = (from: string | null, to: string | null): string | null => {
     const f = day(from);
     const tt = day(to);
@@ -334,7 +343,7 @@ export async function ExperienceScale({
                       {p.organizationName ? ` · ${p.organizationName}` : ""}
                       {spanWords(p.from, p.to) ? ` · ${spanWords(p.from, p.to)}` : ""}
                     </span>
-                    <span className="font-mono [font-feature-settings:'tnum']">{hours(p.totalHours)}</span>
+                    <span className="font-mono [font-feature-settings:'tnum']">{projectHoursWords(p)}</span>
                   </li>
                 ))}
               </ul>

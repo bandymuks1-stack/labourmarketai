@@ -14,6 +14,7 @@ import {
 } from "@/components/app/premium/grammar";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import {
   ORGANIZATION_LIVING_TABS,
   type CompanyTeamContactAction,
@@ -310,15 +311,22 @@ function CurrentTeam({ living, t }: { readonly living: OrganizationLivingRecord;
 
 type LivingProject = NonNullable<OrganizationLivingRecord["projects"]>["running"][number];
 
-function ProjectCard({ project, status, t }: { readonly project: LivingProject; readonly status: "running" | "completed"; readonly t: CompanyTeamTranslate }) {
+function ProjectCard({ project, status, href, t }: {
+  readonly project: LivingProject;
+  readonly status: "running" | "completed";
+  readonly href: string;
+  readonly t: CompanyTeamTranslate;
+}) {
   return (
     <li className="min-w-0">
-      <Card compact className="flex h-full flex-col gap-1.5">
-        <Stamp>{t(`${LIVING}.${status}`)}</Stamp>
-        <span className="font-display text-card-title font-semibold leading-snug text-text-primary [overflow-wrap:anywhere]">
-          {project.title}
-        </span>
-        {project.city ? <span className="text-meta text-text-muted">{project.city}</span> : null}
+      <Card compact variant="interactive" className="h-full">
+        <a href={href} className="flex min-h-11 min-w-0 flex-col gap-1.5">
+          <Stamp>{t(`${LIVING}.${status}`)}</Stamp>
+          <span className="font-display text-card-title font-semibold leading-snug text-text-primary underline underline-offset-4 [overflow-wrap:anywhere]">
+            {project.title}
+          </span>
+          {project.city ? <span className="text-meta text-text-muted">{project.city}</span> : null}
+        </a>
       </Card>
     </li>
   );
@@ -422,6 +430,7 @@ function OrganizationLivingCv({
   living,
   t,
   locale,
+  organizationId,
   tab: requested,
   tabHref,
   history,
@@ -430,6 +439,7 @@ function OrganizationLivingCv({
   readonly living: OrganizationLivingRecord;
   readonly t: CompanyTeamTranslate;
   readonly history?: ReactNode;
+  readonly organizationId: string;
   readonly locale: string;
   readonly tab: OrganizationLivingTab;
   readonly tabHref: Readonly<Record<OrganizationLivingTab, string>>;
@@ -450,7 +460,7 @@ function OrganizationLivingCv({
   const exp = living.experience;
   const has: Record<OrganizationLivingTab, boolean> = {
     overview: true,
-    projects: allProjects.length > 0,
+    projects: allProjects.length > 0 || projects?.hasMoreRunning === true || projects?.hasMoreCompleted === true,
     experience: living.historyDetail !== null || exp !== null || living.places !== null || living.clients.length > 0,
     gallery: living.gallery.length > 0,
     team: living.rosterSize !== null || living.peopleWorked !== null || skills.length > 0,
@@ -502,20 +512,50 @@ function OrganizationLivingCv({
         <CompactIdentity name={hero.name} t={t} />
       )}
 
+      {projects?.truncated && (tab === "overview" || tab === "projects") ? (
+        <p className="text-meta text-text-muted">{t("companyWorkHistory.projects.limited")}</p>
+      ) : null}
+      {living.journalUnavailable && (tab === "overview" || tab === "experience") ? (
+        <p className="text-meta text-text-muted">{t("companyWorkHistory.journal.unavailable")}</p>
+      ) : null}
       <LivingTabs tab={tab} tabHref={tabHref} available={available} t={t} />
 
       {tab === "projects" ? (
         <div className="flex min-w-0 flex-col" data-testid="org-living-tab-projects">
           <Reveal
             items={allProjects.map(({ p, status }) => (
-              <ProjectCard key={p.id} project={p} status={status} t={t} />
+              <ProjectCard
+                key={p.id}
+                project={p}
+                status={status}
+                href={workspaceHref(`/${locale}/dashboard/projects/${p.id}`, organizationId)}
+                t={t}
+              />
             ))}
             limit={PROJECTS_SHOWN}
-            showAllLabel={t("common.disclosure.showAll", { count: allProjects.length })}
+            showAllLabel={projects?.hasMoreRunning || projects?.hasMoreCompleted
+              ? `${t("companyWorkHistory.projects.title")} (${num(allProjects.length)})`
+              : t("common.disclosure.showAll", { count: allProjects.length })}
             listAs="ul"
             className="gap-3"
             listClassName="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
           />
+          {projects?.hasMoreRunning ? (
+            <a
+              href={workspaceHref(`/${locale}/dashboard/projects`, organizationId)}
+              className="mt-3 inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue underline underline-offset-4"
+            >
+              {t("projects.archiveToggle.activePagesLabel")}
+            </a>
+          ) : null}
+          {projects?.hasMoreCompleted ? (
+            <a
+              href={workspaceHref(`/${locale}/dashboard/projects?archived=1`, organizationId)}
+              className="mt-3 inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue underline underline-offset-4"
+            >
+              {t("projects.archiveToggle.pagesLabel")}
+            </a>
+          ) : null}
         </div>
       ) : null}
 
@@ -612,6 +652,7 @@ export function CompanyTeamProfile({
   readonly t: CompanyTeamTranslate;
   /** The member form (the organization's Living CV): which block, and each block's address. */
   readonly member?: {
+    readonly organizationId: string;
     readonly locale: string;
     readonly tab: OrganizationLivingTab;
     readonly tabHref: Readonly<Record<OrganizationLivingTab, string>>;

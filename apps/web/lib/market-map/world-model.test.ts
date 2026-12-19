@@ -15,12 +15,23 @@ import {
   parseWorldRequest,
   parseWorldZoom,
   placeWorldRow,
+  projectIdOfMember,
   semanticScale,
   toMarketMapView,
   wrapLongitude,
   type WorldBounds,
   type WorldObject,
 } from "./world-model";
+
+describe("only a project member opens a project", () => {
+  const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  it("reads the id of a project and of nothing else", () => {
+    expect(projectIdOfMember(`project:${id}`)).toBe(id);
+    for (const other of [id, `people:${id}`, `customer_request:${id}`, "project:", `project:${id}/../x`, "project:abc"]) {
+      expect(projectIdOfMember(other), other).toBeNull();
+    }
+  });
+});
 
 const EUROPE: WorldBounds = { south: 35, west: -12, north: 63, east: 30 };
 
@@ -155,6 +166,19 @@ describe("placeWorldRow — fact vs derived, never invented", () => {
     expect(placeWorldRow(null, "Vilnius")).toBeNull();
     expect(placeWorldRow("", "Vilnius")).toBeNull();
     expect(placeWorldRow("XX", "Vilnius", {})).toBeNull();
+  });
+});
+
+describe("a project on the map names its own organization", () => {
+  it("carries each project's organization to its list entry, and none where there is none", () => {
+    const r = clusterWorldObjects(
+      [obj({ id: "project:a", weight: 2, workspaceId: "org-a" }), obj({ id: "project:b", workspaceId: null })],
+      { bounds: EUROPE, zoom: 7 },
+    );
+    expect(r.clusters[0]?.members).toEqual([
+      { id: "project:a", label: "project:a", weight: 2, workspaceId: "org-a" },
+      { id: "project:b", label: "project:b", weight: 1 },
+    ]);
   });
 });
 
