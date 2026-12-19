@@ -457,6 +457,10 @@ test("the writer reads a crossed write as the snapshot it signed; the gates stil
   // A valid register is read as it is.
   const valid = [ownerLane, signed];
   assert.deepEqual(writerView({ comments: valid, owner, config }), { comments: valid, crossed: false });
+  // Up to three seconds late is read as signed.
+  for (const late of [2000, 3000]) {
+    assert.equal(writerView({ comments: [ownerLane, { ...signed, updated_at: second(t0 + late) }], owner, config }).crossed, true);
+  }
   // Never more than three seconds late, never earlier than signed.
   assert.throws(() => writerView({ comments: [ownerLane, { ...signed, updated_at: second(t0 + 4000) }], owner, config }), /SNAPSHOT_INVALID/);
   assert.throws(() => writerView({ comments: [ownerLane, { ...signed, updated_at: second(t0 - 1000) }], owner, config }), /SNAPSHOT_INVALID/);
@@ -507,6 +511,14 @@ test("each write attempt checks current main after the paginated reads and refus
   assert.ok(attempt.indexOf("readFacts()") >= 0 && attempt.indexOf("readFacts()") < recheck);
   assert.ok(attempt.indexOf("comments = laneComments()") >= 0 && attempt.indexOf("comments = laneComments()") < recheck);
   assert.ok(recheck < attempt.indexOf("const body = signRegister("));
+  // A crossed write is decided against its signed claims; the live checks use the real comment.
+  const setup = source.slice(source.indexOf("let comments = laneComments();"), source.indexOf("for (let attempt = 1;"));
+  assert.ok(setup.includes("view = writerView({ comments, owner, config })"));
+  assert.ok(setup.includes("const registry = readWorkRegistry(view.comments, owner, config)"));
+  assert.ok(setup.includes("planWrite({ comments: view.comments, owner, config,"));
+  assert.ok(setup.includes("const ownerBaseline = JSON.stringify(readClaims(comments, owner))"));
+  assert.ok(setup.includes("let previous = comments.find((c) => c?.id === config.commentId)"));
+  assert.ok(attempt.includes("const body = signRegister({ comments, owner, config, claims: plan.claims"));
   // The moment is chosen after every read, right before signing.
   const moment = attempt.indexOf("writeMoment(previous.updated_at, Date.now())");
   assert.ok(recheck < moment && moment < attempt.indexOf("const signedAt = Date.now()"));

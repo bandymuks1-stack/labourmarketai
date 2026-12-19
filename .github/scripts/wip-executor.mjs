@@ -624,6 +624,14 @@ async function main() {
     console.log(`wip-executor: register written and verified; new revision ${back.revision}.`);
     return;
   }
+  // The gates refuse this write; the next accepted request heals it. Print
+  // the revision that request is prepared against (nothing else can).
+  try {
+    const signed = readWorkRegistry(writerView({ comments: laneComments(), owner, config }).comments, owner, config);
+    console.log(`::warning::wip-executor: prepare the next request against revision ${signed.revision}.`);
+  } catch {
+    // Not a crossed write of this executor: nothing to print.
+  }
   fail("the written register does not verify; the gates fail closed until a valid revision is written");
 }
 
