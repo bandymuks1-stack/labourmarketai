@@ -15,7 +15,12 @@ import {
 import type { ActiveLocale } from "@/lib/i18n/config";
 import { AreaSwitcher } from "@/components/app/area-switcher";
 import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
+import { TodayIdentity, TodayPortrait } from "@/components/app/today/today-identity";
 import { getWorkerCoreRow } from "@/lib/data/worker-core";
+import { getOwnAvatar } from "@/lib/profile/avatar";
+import { utcTodayKey } from "@/lib/time/display";
+import { deriveStatedWorkFacts } from "@/lib/today/stated-work-facts";
+import { statedWorkFactLines } from "@/lib/today/stated-work-facts-labels";
 import { deriveTodayState } from "@/lib/today/today-model";
 import { PERSONAL_WORK_AREAS } from "@/lib/navigation/work-areas";
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
@@ -108,7 +113,8 @@ function TodayScreenPending() {
       data-testid="today-screen-pending"
       className="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-5 lg:gap-6"
     >
-      <div className="flex flex-col gap-1">
+      {/* The person's card: portrait row + the three facts. */}
+      <div className="flex min-h-72 flex-col gap-1 rounded-card border border-ink-600/70 bg-ink-800/40 p-4 sm:min-h-64 sm:p-6">
         <span className="h-5 w-24 animate-pulse rounded bg-ink-700 motion-reduce:animate-none" />
         <span className="h-9 w-56 animate-pulse rounded bg-ink-700 motion-reduce:animate-none sm:h-10" />
         <span className="h-5 w-40 animate-pulse rounded bg-ink-700 motion-reduce:animate-none" />
@@ -146,35 +152,49 @@ export function TodayScreen({ locale }: { locale: ActiveLocale }) {
  *  (`home-cls-stability.test.ts` pins both, and that no player-card read is
  *  awaited here). The slow readers stream inside the frame it draws. */
 async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
-  const [t, tNav, displayName, workerRow] = await Promise.all([
+  const [t, tNav, tCard, tPay, displayName, workerRow] = await Promise.all([
     getTranslations("todayScreen.home"),
     getTranslations("common.nav"),
+    getTranslations("auth.dashboard.workCard"),
+    getTranslations("cvImport"),
     loadTodayDisplayName(),
     getWorkerCoreRow(),
   ]);
 
   return (
     <div data-testid="today-screen" className="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-5 lg:gap-6">
-      {/* 1 · HEADER — who, what they do, where today stands. The name is in
-          hand at once; the profession and the state each stream into the
-          SAME line behind a same-line placeholder, so the header's height is
-          settled from the first paint. */}
-      <header data-testid="today-header" className="flex flex-col gap-1">
-        <p className="text-support font-medium text-text-muted">{t("eyebrow")}</p>
-        <h2 className="font-display text-title font-bold tracking-tightest text-text-primary sm:text-title-lg lg:text-title-lg">
-          {displayName ?? t("headerNoName")}
-        </h2>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-support text-text-secondary">
-          <Suspense fallback={<InlinePending />}>
-            <TodayProfession />
-          </Suspense>
-          <span aria-hidden className="text-text-muted">
-            ·
-          </span>
-          <Suspense fallback={<Reading label={t("reading")} />}>
-            <TodayStateLine locale={locale} />
-          </Suspense>
-        </p>
+      {/* 1 · THE PERSON — portrait, name, what they do, where today stands,
+          then what they said about their next job. The name and the facts are
+          in hand at once; the photo, the profession and the state each
+          stream into a box or line that is already there, so the card's
+          height is settled from the first paint. */}
+      <header
+        data-testid="today-header"
+        className="overflow-hidden rounded-card border border-ink-600/70 bg-ink-800 shadow-card"
+      >
+        <TodayIdentity
+          eyebrow={t("eyebrow")}
+          name={displayName ?? t("headerNoName")}
+          portrait={
+            <Suspense fallback={<TodayPortrait name={displayName} />}>
+              <TodayOwnPhoto name={displayName} />
+            </Suspense>
+          }
+          line={
+            <>
+              <Suspense fallback={<InlinePending />}>
+                <TodayProfession />
+              </Suspense>
+              <span aria-hidden className="text-text-muted max-sm:hidden">
+                ·
+              </span>
+              <Suspense fallback={<Reading label={t("reading")} />}>
+                <TodayStateLine locale={locale} />
+              </Suspense>
+            </>
+          }
+          facts={statedWorkFactLines(deriveStatedWorkFacts(workerRow, utcTodayKey()), locale, tCard, tPay("perMonth"))}
+        />
       </header>
 
       {/* THE FOUR REGIONS — two columns from lg (01+02 | 03+04), one column
@@ -291,6 +311,12 @@ async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
       </Suspense>
     </div>
   );
+}
+
+/** The person's own photo, or their monogram — never a stand-in face. */
+async function TodayOwnPhoto({ name }: { name: string | null }) {
+  const avatar = await getOwnAvatar();
+  return <TodayPortrait name={name} url={avatar.signedUrl} />;
 }
 
 /** The person's profession, in the header line — from the ONE cached
