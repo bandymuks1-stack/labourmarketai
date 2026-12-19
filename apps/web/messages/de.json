@@ -131,6 +131,28 @@
     "fitsSource": "Passende Plattform-Anfragen auf LabourMarket.ai",
     "missingFromProgram": "Üblich für die Richtung Ihres Studiengangs, noch nicht in Ihren Aufzeichnungen:"
   },
+  "careerUniverse": {
+    "goalTitle": "Ziel",
+    "goalNone": "Noch keine Arbeitsrichtung gewählt.",
+    "alsoDeclared": "Außerdem: {professions}",
+    "openDemand": "Offene öffentliche Stellen: {count}",
+    "demandUnknown": "Nachfrage nicht gemessen",
+    "actionEvidence": "Mit Arbeit belegen: {skill}",
+    "actionExplore": "Stellenanzeigen: {profession}",
+    "whyPotential": "Ihre erfasste Arbeit weist darauf hin",
+    "universeTitle": "Benachbarte Berufe",
+    "missing": "Fehlt: {count}",
+    "potentialFrom": "möglich, aus: {skills}",
+    "count_confirmed": "Bestätigt: {count}",
+    "count_recorded": "In der Arbeit erfasst: {count}",
+    "count_declared": "Angegeben: {count}",
+    "count_potential": "Möglich: {count}",
+    "openJobs": "Öffentliche Stellenanzeigen",
+    "openBoard": "Bedarfe auf der Plattform",
+    "limitInsufficient": "Für benachbarte Berufe sind mindestens zwei Fähigkeiten nötig, die Arbeitseinträge belegen.",
+    "limitNone": "Keine benachbarten Berufe für die durch Arbeitseinträge belegten Fähigkeiten gefunden.",
+    "unavailable": "Ihre Richtung konnte gerade nicht gelesen werden."
+  },
   "businessProfile": {
     "eyebrow": "Unternehmensprofil",
     "website": "Website",
@@ -1202,6 +1224,7 @@
     "capabilities": "Fähigkeiten & Arbeitshistorie",
     "fullRecordsInCv": "Alle Arbeitseinträge",
     "compass": "Lernkompass",
+    "direction": "Richtung",
     "moreDestinations": "Weitere Ziele"
   },
   "profileAvatar": {

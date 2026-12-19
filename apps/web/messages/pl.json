@@ -131,6 +131,28 @@
     "fitsSource": "Dopasowane zapytania platformy opublikowane w LabourMarket.ai",
     "missingFromProgram": "Typowe dla kierunku Państwa programu, jeszcze nieobecne w Państwa zapisach:"
   },
+  "careerUniverse": {
+    "goalTitle": "Cel",
+    "goalNone": "Kierunek pracy nie został jeszcze wybrany.",
+    "alsoDeclared": "Także: {professions}",
+    "openDemand": "Otwarte publiczne oferty: {count}",
+    "demandUnknown": "Popyt niezmierzony",
+    "actionEvidence": "Potwierdzić pracą: {skill}",
+    "actionExplore": "Oferty: {profession}",
+    "whyPotential": "Wskazuje na to Państwa zapisana praca",
+    "universeTitle": "Pokrewne zawody",
+    "missing": "Brakuje: {count}",
+    "potentialFrom": "możliwe, na podstawie: {skills}",
+    "count_confirmed": "Potwierdzone: {count}",
+    "count_recorded": "Zapisane w pracy: {count}",
+    "count_declared": "Zadeklarowane: {count}",
+    "count_potential": "Możliwe: {count}",
+    "openJobs": "Publiczne oferty",
+    "openBoard": "Zapotrzebowania na platformie",
+    "limitInsufficient": "Do pokrewnych zawodów potrzeba co najmniej dwóch umiejętności potwierdzonych wpisami pracy.",
+    "limitNone": "Nie znaleziono pokrewnych zawodów dla umiejętności potwierdzonych wpisami pracy.",
+    "unavailable": "Nie udało się teraz odczytać kierunku."
+  },
   "businessProfile": {
     "eyebrow": "Profil firmy",
     "website": "Strona internetowa",
@@ -1202,6 +1224,7 @@
     "capabilities": "Umiejętności i historia pracy",
     "fullRecordsInCv": "Wszystkie dowody z pracy",
     "compass": "Kompas nauki",
+    "direction": "Kierunek",
     "moreDestinations": "Więcej miejsc"
   },
   "profileAvatar": {
