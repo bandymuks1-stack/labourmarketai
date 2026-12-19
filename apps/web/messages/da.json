@@ -13336,21 +13336,24 @@
         "first_recorded_work": "Første registrerede arbejde",
         "first_confirmed_work": "Første bekræftede arbejde",
         "organization_first_work": "Første arbejde i en organisation: {organization}",
-        "organization_first_work_unnamed": "Første arbejde i en ny organisation",
+        "organization_first_work_unnamed": "Første arbejde i en organisation (navn ikke angivet)",
         "project_finished": "Afsluttet projekt: {project}",
         "project_finished_unnamed": "Afsluttet projekt",
-        "skill_first_recorded": "{skill}: første gang registreret i arbejde",
-        "skill_confirmed": "{skill}: bekræftet af en anden part",
-        "confirmed_hours_reached": "Mindst {hours} t arbejde bekræftet af andre"
+        "confirmed_hours_reached": "{hours} t bekræftet arbejde"
       },
       "inOrganization": {
         "first_recorded_work": "Første registrerede arbejde i din organisation",
         "first_confirmed_work": "Første bekræftede arbejde i din organisation",
-        "confirmed_hours_reached": "Mindst {hours} t arbejde bekræftet i din organisation"
+        "confirmed_hours_reached": "{hours} t bekræftet arbejde i din organisation"
       },
       "state": {
         "recorded": "Indførsel i arbejdsjournalen",
         "organization_reported": "Organisationens registrering",
+        "confirmed": "Bekræftet af en anden part"
+      },
+      "competences": "Kompetencer ({count})",
+      "competence": {
+        "firstRecorded": "Første gang registreret i arbejde",
         "confirmed": "Bekræftet af en anden part"
       },
       "confirmedTotal": "I alt {hours} t bekræftet",
@@ -13362,7 +13365,8 @@
         "olderEntries": "Hele historikken er ikke læst: der kan være ældre indførsler.",
         "organizationRecords": "Organisationernes registreringer kunne ikke læses.",
         "organizations": "Organisationerne kunne ikke fastslås.",
-        "projects": "Afsluttede projekter kunne ikke læses."
+        "projects": "Status for nogle projekter kunne ikke læses.",
+        "skills": "Ikke alle koblinger mellem kompetencer og indførsler er læst."
       },
       "open": "Åbn indførslen",
       "more": "{count} mere"

@@ -10,7 +10,9 @@ import {
   WORK_MILESTONE_ROWS_SHOWN,
   buildWorkMilestonesView,
   milestoneDayFormatter,
+  ownWorkMilestoneHref,
   workMilestonesHaveContent,
+  workMilestonesHaveFacts,
   type MilestoneTranslator,
   type WorkMilestoneView,
 } from "@/lib/journal/work-milestone-rows";
@@ -39,6 +41,7 @@ const blank = {
   confirmedHours: null,
 } as const;
 
+/** In the order the derivation lists them: dated newest first, then undated. */
 const MILESTONES: WorkMilestone[] = [
   {
     ...blank,
@@ -74,16 +77,24 @@ const MILESTONES: WorkMilestone[] = [
   },
   {
     ...blank,
-    key: "project_finished:proj-1",
-    kind: "project_finished",
-    date: "2025-07-31",
+    key: "confirmed_hours_reached:1000",
+    kind: "confirmed_hours_reached",
+    date: "2026-02-10",
     datePrecision: "day",
-    state: "organization_reported",
-    organizationId: "org-b",
-    organizationName: "Org B",
-    projectId: "proj-1",
-    projectName: "Projektas Nr. 1",
-    evidence: { kind: "project", projectId: "proj-1" },
+    state: "confirmed",
+    hoursMark: 1000,
+    confirmedHours: 1204.5,
+    evidence: { kind: "hours_ledger" },
+  },
+  {
+    ...blank,
+    key: "confirmed_hours_reached:500",
+    kind: "confirmed_hours_reached",
+    date: "2025-11-20",
+    datePrecision: "day",
+    state: "confirmed",
+    hoursMark: 500,
+    evidence: { kind: "hours_ledger" },
   },
   {
     ...blank,
@@ -109,13 +120,46 @@ const MILESTONES: WorkMilestone[] = [
   },
   {
     ...blank,
+    key: "project_finished:proj-1",
+    kind: "project_finished",
+    date: null,
+    datePrecision: null,
+    state: "organization_reported",
+    organizationId: "org-b",
+    organizationName: "Org B",
+    projectId: "proj-1",
+    projectName: "Projektas Nr. 1",
+    evidence: { kind: "project", projectId: "proj-1" },
+  },
+  {
+    ...blank,
     key: "project_finished:proj-2",
     kind: "project_finished",
     date: null,
     datePrecision: null,
-    state: "recorded",
+    state: "organization_reported",
     projectId: "proj-2",
     evidence: { kind: "project", projectId: "proj-2" },
+  },
+  {
+    ...blank,
+    key: "skill_first_recorded:welding",
+    kind: "skill_first_recorded",
+    date: null,
+    datePrecision: null,
+    state: "recorded",
+    skillSlug: "welding",
+    evidence: { kind: "journal", day: null },
+  },
+  {
+    ...blank,
+    key: "skill_confirmed:painting",
+    kind: "skill_confirmed",
+    date: null,
+    datePrecision: null,
+    state: "confirmed",
+    skillSlug: "painting",
+    evidence: { kind: "skill", slug: "painting" },
   },
   {
     ...blank,
@@ -127,25 +171,18 @@ const MILESTONES: WorkMilestone[] = [
     skillSlug: "welding",
     evidence: { kind: "skill", slug: "welding" },
   },
-  {
-    ...blank,
-    key: "confirmed_hours_reached",
-    kind: "confirmed_hours_reached",
-    date: null,
-    datePrecision: null,
-    state: "confirmed",
-    hoursMark: 1000,
-    confirmedHours: 1204.5,
-    evidence: { kind: "hours_ledger" },
-  },
 ];
+/** Facts that are not about a competence. */
+const MAIN = MILESTONES.filter((m) => m.skillSlug === null);
+
+const NOTHING_UNKNOWN = { olderEntries: false, organizationRecords: false, organizations: false, projects: false, skills: false };
 
 const reading = (patch: Partial<WorkMilestonesReading> = {}): WorkMilestonesReading => ({
   asOfIso: "2026-10-24",
   yearStartIso: "2026-01-01",
   last365DaysStartIso: "2025-10-25",
   milestones: MILESTONES,
-  unknown: { olderEntries: false, organizationRecords: false, organizations: false, projects: false, skills: false },
+  unknown: NOTHING_UNKNOWN,
   ...patch,
 });
 
@@ -164,7 +201,12 @@ function translator(locale: string): MilestoneTranslator {
   return (key, values) => (t as never as MilestoneTranslator)(key, values);
 }
 
-const build = (locale: string, view: WorkMilestoneView = "own", r: WorkMilestonesReading = reading()) =>
+const build = (
+  locale: string,
+  view: WorkMilestoneView = "own",
+  r: WorkMilestonesReading = reading(),
+  organizations?: boolean,
+) =>
   buildWorkMilestonesView(r, {
     view,
     t: translator(locale),
@@ -172,18 +214,26 @@ const build = (locale: string, view: WorkMilestoneView = "own", r: WorkMilestone
     formatDay: milestoneDayFormatter(locale),
     formatHours: (h) => String(h),
     hrefFor: (m) => (m.evidence.kind === "hours_ledger" ? null : `/open/${m.key}`),
+    organizations,
   });
 
 describe.each(LOCALES)("the rows in %s", (locale) => {
   const view = build(locale);
 
   it("every fact, state and label resolves to words of that locale", () => {
-    expect(view.rows).toHaveLength(MILESTONES.length);
+    expect(view.rows).toHaveLength(MAIN.length);
+    expect(view.competences).toHaveLength(3);
     const texts = [
-      ...view.rows.flatMap((r) => [r.title, r.stateLabel, r.dateLabel]),
+      ...view.rows.flatMap((r) => [r.title, r.stateLabel, r.dateLabel, ...(r.detail ? [r.detail] : [])]),
+      ...view.competences.flatMap((c) => [
+        c.title,
+        ...c.facts.flatMap((f) => [f.label, ...(f.stateLabel ? [f.stateLabel] : []), ...(f.dateLabel ? [f.dateLabel] : [])]),
+      ]),
       view.labels.title,
       view.labels.periodLabel,
       ...Object.values(view.labels.periods),
+      ...Object.values(view.labels.more),
+      ...Object.values(view.labels.competences),
       view.labels.nonePeriod,
       view.labels.undatedCount,
       view.labels.open,
@@ -201,13 +251,23 @@ describe.each(LOCALES)("the rows in %s", (locale) => {
     const row = (key: string) => view.rows.find((r) => r.key === key)!;
     expect(row("organization_first_work:org-a").title).toContain("Org A");
     expect(row("project_finished:proj-1").title).toContain("Projektas Nr. 1");
-    expect(row("skill_first_recorded:tiling").title).toContain("skill:tiling");
-    expect(row("skill_confirmed:welding").title).toContain("skill:welding");
-    expect(row("confirmed_hours_reached").title).toContain("1000");
-    expect(row("confirmed_hours_reached").detail).toContain("1204.5");
     // A fact with no name to print still has a title of its own.
     expect(row("organization_first_work:org-b").title).not.toBe(row("organization_first_work:org-a").title);
     expect(row("project_finished:proj-2").title.length).toBeGreaterThan(0);
+  });
+
+  it("a step of confirmed work states the step, and the exact figure once", () => {
+    const row = (key: string) => view.rows.find((r) => r.key === key)!;
+    const highest = row("confirmed_hours_reached:1000");
+    expect(highest.title).toContain("1000");
+    expect(highest.title).not.toContain("1204.5");
+    expect(highest.detail).toContain("1204.5");
+    expect(highest.detail).not.toContain("1000");
+    // A lower step carries its own figure only.
+    expect(row("confirmed_hours_reached:500").title).toContain("500");
+    expect(row("confirmed_hours_reached:500").detail).toBeNull();
+    const printed = JSON.stringify(view.rows);
+    expect(printed.split("1204.5")).toHaveLength(2);
   });
 
   it("the three states read as three different things", () => {
@@ -217,13 +277,70 @@ describe.each(LOCALES)("the rows in %s", (locale) => {
   });
 
   it("every notice of an unread part has its own sentence", () => {
-    const withUnknown = build(
+    const all = build(
       locale,
       "own",
       reading({ unknown: { olderEntries: true, organizationRecords: true, organizations: true, projects: true, skills: true } }),
     );
-    expect(withUnknown.labels.unknown).toHaveLength(4);
-    expect(new Set(withUnknown.labels.unknown).size).toBe(4);
+    // Unread older entries already say why competences are not whole.
+    expect(all.labels.unknown).toHaveLength(4);
+    expect(new Set(all.labels.unknown).size).toBe(4);
+
+    const links = build(locale, "own", reading({ unknown: { ...NOTHING_UNKNOWN, skills: true } }));
+    expect(links.labels.unknown).toHaveLength(1);
+    expect(all.labels.unknown).not.toContain(links.labels.unknown[0]);
+  });
+});
+
+describe("competences", () => {
+  const view = build("lt");
+  const competence = (key: string) => view.competences.find((c) => c.key === key)!;
+
+  it("are one row each, however many facts a competence has", () => {
+    expect(view.competences.map((c) => c.key)).toEqual(["tiling", "painting", "welding"]);
+    expect(view.rows.some((r) => r.kind === "skill_first_recorded" || r.kind === "skill_confirmed")).toBe(false);
+  });
+
+  it("a row holds when the competence was first recorded in work and whether another party confirmed it, each in its own state", () => {
+    expect(competence("tiling")).toMatchObject({ title: "skill:tiling", date: "2026-03-02" });
+    expect(competence("tiling").facts).toEqual([
+      expect.objectContaining({ state: "recorded", label: "Pirmą kartą užfiksuota darbe", date: "2026-03-02", dateTime: "2026-03-02" }),
+    ]);
+    expect(competence("welding").facts).toEqual([
+      expect.objectContaining({ state: "recorded", label: "Pirmą kartą užfiksuota darbe", date: null, dateLabel: "Data nenurodyta" }),
+      expect.objectContaining({ state: "confirmed", label: "Patvirtino kita šalis", date: null, dateLabel: null, stateLabel: null }),
+    ]);
+    expect(competence("painting").facts).toEqual([expect.objectContaining({ state: "confirmed", label: "Patvirtino kita šalis" })]);
+  });
+
+  it("are listed under one heading that says how many", () => {
+    expect(view.competencesByPeriod.all).toEqual(["tiling", "painting", "welding"]);
+    expect(view.competencesByPeriod.this_year).toEqual(["tiling"]);
+    expect(view.labels.competences).toEqual({ 1: "Kompetencijos (1)", 3: "Kompetencijos (3)" });
+  });
+
+  it("open the record behind them", () => {
+    expect(competence("welding").href).toBe("/open/skill_confirmed:welding");
+    expect(competence("tiling").href).toBe("/open/skill_first_recorded:tiling");
+  });
+});
+
+describe("each organization's first work", () => {
+  it("is listed unless the surface already shows every organization with its dates", () => {
+    expect(build("lt").rows.filter((r) => r.kind === "organization_first_work")).toHaveLength(2);
+    expect(build("lt", "own", reading(), true).rows.filter((r) => r.kind === "organization_first_work")).toHaveLength(2);
+    const without = build("lt", "own", reading(), false);
+    expect(without.rows.some((r) => r.kind === "organization_first_work")).toBe(false);
+    expect(without.byPeriod.all).toHaveLength(MAIN.length - 2);
+  });
+
+  it("an organization with no name to print is unnamed, not new", () => {
+    const row = build("en").rows.find((r) => r.key === "organization_first_work:org-b")!;
+    expect(row.title).toBe("First work at an organisation (name not stated)");
+    for (const locale of LOCALES) {
+      const title = build(locale).rows.find((r) => r.key === "organization_first_work:org-b")!.title;
+      expect(title, locale).not.toMatch(/\bnew\b|nauj|now(ej|a)\b|neuen|нов|nieuwe|\bny\b|\bnya\b/i);
+    }
   });
 });
 
@@ -238,8 +355,13 @@ describe("dates", () => {
     expect(row("first_recorded_work").dateLabel).not.toMatch(/\b1\b/);
   });
 
-  it("an undated fact says so and carries no date", () => {
-    expect(row("skill_confirmed:welding")).toMatchObject({ date: null, dateTime: null, dateLabel: "Data nenurodyta" });
+  it("a finished project carries no date", () => {
+    expect(row("project_finished:proj-1")).toMatchObject({
+      date: null,
+      dateTime: null,
+      dateLabel: "Data nenurodyta",
+      state: "organization_reported",
+    });
   });
 
   it("counts undated facts in the grammar of the language", () => {
@@ -247,7 +369,8 @@ describe("dates", () => {
     expect(t("undatedCount", { count: 1 })).toBe("1 faktas be datos");
     expect(t("undatedCount", { count: 2 })).toBe("2 faktai be datos");
     expect(t("undatedCount", { count: 10 })).toBe("10 faktų be datos");
-    expect(view.labels.undatedCount).toBe("3 faktai be datos");
+    // Two finished projects and two competences with no first day.
+    expect(view.labels.undatedCount).toBe("4 faktai be datos");
     expect(translator("pl")("undatedCount", { count: 5 })).toBe("5 faktów bez daty");
   });
 });
@@ -256,13 +379,14 @@ describe("periods", () => {
   const view = build("en");
 
   it("all time lists every row; a period lists what is dated inside it", () => {
-    expect(view.byPeriod.all).toHaveLength(MILESTONES.length);
-    expect(view.byPeriod.this_year).toEqual(["first_confirmed_work", "organization_first_work:org-a", "skill_first_recorded:tiling"]);
-    expect(view.byPeriod.last_365_days).toEqual(view.byPeriod.this_year);
+    expect(view.byPeriod.all).toEqual(MAIN.map((m) => m.key));
+    expect(view.byPeriod.this_year).toEqual(["first_confirmed_work", "organization_first_work:org-a", "confirmed_hours_reached:1000"]);
+    expect(view.byPeriod.last_365_days).toEqual([...view.byPeriod.this_year, "confirmed_hours_reached:500"]);
   });
 
   it("the folded remainder is labelled by its size", () => {
-    const rest = MILESTONES.length - WORK_MILESTONE_ROWS_SHOWN;
+    const rest = MAIN.length - WORK_MILESTONE_ROWS_SHOWN;
+    expect(rest).toBeGreaterThan(0);
     expect(view.labels.more[rest]).toBe(`${rest} more`);
   });
 });
@@ -271,30 +395,47 @@ describe("an organization's view of a member", () => {
   const view = build("lt", "organization");
 
   it("states only what is true of that organization's own records, and words it so", () => {
-    expect(view.rows.map((r) => r.kind)).toEqual(["first_confirmed_work", "first_recorded_work", "confirmed_hours_reached"]);
+    expect(view.rows.map((r) => r.kind)).toEqual([
+      "first_confirmed_work",
+      "confirmed_hours_reached",
+      "confirmed_hours_reached",
+      "first_recorded_work",
+    ]);
     for (const r of view.rows) expect(r.title).toMatch(/jūsų organizacijoje/i);
+    expect(view.competences).toEqual([]);
   });
 
-  it("names no organization and no project", () => {
-    const printed = JSON.stringify(view.rows);
+  it("names no organization, project or competence", () => {
+    const printed = JSON.stringify(view);
     expect(printed).not.toContain("Org A");
     expect(printed).not.toContain("Org B");
     expect(printed).not.toContain("Projektas");
+    expect(printed).not.toContain("skill:");
     expect(view.rows.filter((r) => r.kind !== "confirmed_hours_reached").every((r) => r.detail === null)).toBe(true);
   });
 
-  it("does not report on projects it never read", () => {
-    const withUnknown = build(
-      "lt",
-      "organization",
-      reading({ unknown: { olderEntries: false, organizationRecords: false, organizations: false, projects: true, skills: true } }),
-    );
+  it("does not report on projects or competences it never read", () => {
+    const withUnknown = build("lt", "organization", reading({ unknown: { ...NOTHING_UNKNOWN, projects: true, skills: true } }));
     expect(withUnknown.labels.unknown).toEqual([]);
+  });
+});
+
+describe("where the person opens the record behind a fact", () => {
+  const hrefOf = (key: string) => ownWorkMilestoneHref(MILESTONES.find((m) => m.key === key)!);
+
+  it("is one address book for the profile and the Living CV", () => {
+    expect(hrefOf("first_confirmed_work")).toBe("/dashboard/journal?date=2026-03-05");
+    expect(hrefOf("skill_first_recorded:welding")).toBe("/dashboard/journal");
+    expect(hrefOf("first_recorded_work")).toBe("/cv?tab=experience");
+    expect(hrefOf("project_finished:proj-1")).toBe("/cv?tab=projects#cv-projects");
+    expect(hrefOf("skill_confirmed:welding")).toBe("/dashboard/profile?tab=skills");
+    expect(hrefOf("confirmed_hours_reached:1000")).toBe("/dashboard/work-in-numbers");
   });
 });
 
 describe("the block", () => {
   const render = (props: Parameters<typeof WorkMilestones>[0]) => renderToStaticMarkup(createElement(WorkMilestones, props));
+  const count = (html: string, needle: string) => html.split(needle).length - 1;
 
   it("prints each fact with its date, its state and the record behind it", () => {
     const html = render({ view: build("lt") });
@@ -310,28 +451,39 @@ describe("the block", () => {
     expect(html).toContain('aria-label="Atverti įrašą: Pirmas patvirtintas darbas"');
     // Who the work was for stands beside the date.
     expect(html).toContain("Org A");
+    expect(html).toContain("1000 val. patvirtinto darbo");
   });
 
   it("offers the three periods as pressed-state buttons, all time first shown", () => {
     const html = render({ view: build("lt") });
     expect(html).toContain('role="group"');
-    expect((html.match(/aria-pressed="true"/g) ?? []).length).toBe(1);
-    expect((html.match(/aria-pressed="false"/g) ?? []).length).toBe(2);
+    expect(count(html, 'aria-pressed="true"')).toBe(1);
+    expect(count(html, 'aria-pressed="false"')).toBe(2);
     expect(html).toMatch(/aria-pressed="true"[^>]*data-testid="work-milestones-period-all"/);
     for (const label of ["Šie metai", "365 dienos", "Visas laikas"]) expect(html).toContain(label);
   });
 
   it("folds the rows past the first six under one disclosure", () => {
     const html = render({ view: build("lt") });
-    expect(html).toContain("<details");
-    expect(html).toContain(`Dar ${MILESTONES.length - WORK_MILESTONE_ROWS_SHOWN}`);
-    expect((html.match(/data-testid="work-milestones-row"/g) ?? []).length).toBe(MILESTONES.length);
+    expect(html).toContain('data-testid="work-milestones-rest"');
+    expect(html).toContain(`Dar ${MAIN.length - WORK_MILESTONE_ROWS_SHOWN}`);
+    expect(count(html, 'data-testid="work-milestones-row"')).toBe(MAIN.length);
+  });
+
+  it("folds every competence under one disclosure with its count, after the other facts", () => {
+    const html = render({ view: build("lt") });
+    const fold = html.indexOf('data-testid="work-milestones-competences"');
+    expect(fold).toBeGreaterThan(html.lastIndexOf('data-testid="work-milestones-row"'));
+    expect(html.slice(fold)).toContain("Kompetencijos (3)");
+    expect(count(html, 'data-testid="work-milestones-competence"')).toBe(3);
+    expect(count(html, "skill:welding")).toBe(2); // the row's title and its link's name
+    expect(html).toContain("Patvirtino kita šalis");
   });
 
   it("a row with nowhere to open has no link", () => {
     const html = render({ view: build("lt", "organization") });
     const ledgerRow = html.slice(html.indexOf('data-kind="confirmed_hours_reached"'));
-    expect(ledgerRow).not.toContain("<a ");
+    expect(ledgerRow.slice(0, ledgerRow.indexOf("</li>"))).not.toContain("<a ");
   });
 
   it("only undated facts: no period switch", () => {
@@ -351,21 +503,64 @@ describe("the block", () => {
   it("nothing recorded prints nothing; an unread part alone prints its notice", () => {
     const empty = build("lt", "own", reading({ milestones: [] }));
     expect(workMilestonesHaveContent(empty)).toBe(false);
+    expect(workMilestonesHaveFacts(empty)).toBe(false);
     expect(render({ view: empty })).toBe("");
 
-    const partial = build(
-      "lt",
-      "own",
-      reading({ milestones: [], unknown: { olderEntries: true, organizationRecords: false, organizations: false, projects: false, skills: false } }),
-    );
+    const partial = build("lt", "own", reading({ milestones: [], unknown: { ...NOTHING_UNKNOWN, olderEntries: true } }));
     expect(workMilestonesHaveContent(partial)).toBe(true);
+    // A note is not a fact: it opens no section of its own.
+    expect(workMilestonesHaveFacts(partial)).toBe(false);
+    expect(workMilestonesHaveFacts(build("lt"))).toBe(true);
     expect(render({ view: partial })).toContain("Perskaityta ne visa istorija");
     expect(workMilestonesHaveContent(null)).toBe(true);
+    expect(workMilestonesHaveFacts(null)).toBe(false);
   });
 
   it("carries no number that grades a person", () => {
     const html = render({ view: build("en") });
     expect(html).not.toContain("%");
     expect(html).not.toMatch(/\b(level|badge|points?|streak|rank|score|league|trophy|medal|leaderboard)\b/i);
+    expect(html).not.toMatch(/<progress|role="progressbar"|aria-valuenow/);
+  });
+});
+
+describe("the block on paper (the Living CV is the print-to-PDF document)", () => {
+  const render = (props: Parameters<typeof WorkMilestones>[0]) => renderToStaticMarkup(createElement(WorkMilestones, props));
+  const count = (html: string, needle: string) => html.split(needle).length - 1;
+  const withNotes = build("lt", "own", reading({ unknown: { ...NOTHING_UNKNOWN, olderEntries: true, projects: true } }));
+  const html = render({ view: withNotes, printAll: true, testId: "cv-work-milestones" });
+  const print = html.slice(html.indexOf('data-testid="cv-work-milestones-print"'));
+
+  it("carries the whole all-time list unfolded, whatever period the screen shows", () => {
+    expect(html).toMatch(/class="hidden print:flex[^"]*" data-testid="cv-work-milestones-print"/);
+    expect(count(print, 'data-testid="cv-work-milestones-print-row"')).toBe(MAIN.length);
+    expect(count(print, 'data-testid="cv-work-milestones-print-competence"')).toBe(3);
+    expect(print).toContain("Kompetencijos (3)");
+    expect(print).not.toContain("<details");
+    expect(print).not.toContain("<button");
+  });
+
+  it("the screen list, the period switch, the folds and the notes stay off paper", () => {
+    const screen = html.slice(0, html.indexOf('data-testid="cv-work-milestones-print"'));
+    expect(screen).toMatch(/<div role="group"[^>]*class="[^"]*print:hidden/);
+    expect(screen).toMatch(/<ul class="[^"]*print:hidden[^"]*" data-testid="cv-work-milestones-list"/);
+    for (const part of screen.split("<details").slice(1)) expect(part.slice(0, part.indexOf(">"))).toContain("print:hidden");
+    const notes = screen.split("<p ").slice(1).filter((p) => p.slice(0, p.indexOf(">")).includes('role="status"'));
+    expect(notes).toHaveLength(2);
+    for (const note of notes) expect(note.slice(0, note.indexOf(">"))).toContain("print:hidden");
+    expect(print).not.toContain('role="status"');
+  });
+
+  it("a block that holds only a note prints nothing", () => {
+    const noteOnly = render({
+      view: build("lt", "own", reading({ milestones: [], unknown: { ...NOTHING_UNKNOWN, olderEntries: true } })),
+      printAll: true,
+    });
+    expect(noteOnly).toMatch(/^<div class="[^"]*print:hidden/);
+    expect(noteOnly).not.toContain("work-milestones-print");
+  });
+
+  it("without the print mode the block renders one list only", () => {
+    expect(render({ view: build("lt") })).not.toContain("work-milestones-print");
   });
 });

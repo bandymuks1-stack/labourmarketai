@@ -13797,21 +13797,24 @@
         "first_recorded_work": "Erste erfasste Arbeit",
         "first_confirmed_work": "Erste bestätigte Arbeit",
         "organization_first_work": "Erste Arbeit in einer Organisation: {organization}",
-        "organization_first_work_unnamed": "Erste Arbeit in einer neuen Organisation",
+        "organization_first_work_unnamed": "Erste Arbeit in einer Organisation (Name nicht angegeben)",
         "project_finished": "Abgeschlossenes Projekt: {project}",
         "project_finished_unnamed": "Abgeschlossenes Projekt",
-        "skill_first_recorded": "{skill}: erstmals in der Arbeit erfasst",
-        "skill_confirmed": "{skill}: von einer anderen Seite bestätigt",
-        "confirmed_hours_reached": "Mindestens {hours} Std. von anderen bestätigte Arbeit"
+        "confirmed_hours_reached": "{hours} Std. bestätigte Arbeit"
       },
       "inOrganization": {
         "first_recorded_work": "Erste erfasste Arbeit in Ihrer Organisation",
         "first_confirmed_work": "Erste bestätigte Arbeit in Ihrer Organisation",
-        "confirmed_hours_reached": "Mindestens {hours} Std. in Ihrer Organisation bestätigte Arbeit"
+        "confirmed_hours_reached": "{hours} Std. bestätigte Arbeit in Ihrer Organisation"
       },
       "state": {
         "recorded": "Eintrag im Arbeitsjournal",
         "organization_reported": "Eintrag der Organisation",
+        "confirmed": "Von einer anderen Seite bestätigt"
+      },
+      "competences": "Kompetenzen ({count})",
+      "competence": {
+        "firstRecorded": "Erstmals in der Arbeit erfasst",
         "confirmed": "Von einer anderen Seite bestätigt"
       },
       "confirmedTotal": "Insgesamt {hours} Std. bestätigt",
@@ -13823,7 +13826,8 @@
         "olderEntries": "Nicht der gesamte Verlauf wurde gelesen: Es kann ältere Einträge geben.",
         "organizationRecords": "Die Aufzeichnungen der Organisationen konnten nicht gelesen werden.",
         "organizations": "Die Organisationen konnten nicht zugeordnet werden.",
-        "projects": "Abgeschlossene Projekte konnten nicht gelesen werden."
+        "projects": "Der Status einiger Projekte konnte nicht gelesen werden.",
+        "skills": "Nicht alle Verknüpfungen zwischen Kompetenzen und Einträgen wurden gelesen."
       },
       "open": "Eintrag öffnen",
       "more": "{count} weitere"

@@ -1,11 +1,10 @@
-import type { HoursState } from "@/lib/journal/hours-ledger";
 import {
   deriveProfessionalExperience,
   type ExperienceHourLine,
   type ExperienceRelationship,
   type ProfessionalExperience,
 } from "@/lib/journal/professional-experience";
-import type { JournalAllTimeLine, WorkIntelligence } from "@/lib/journal/work-intelligence";
+import type { WorkIntelligence } from "@/lib/journal/work-intelligence";
 import { isValidIsoDate } from "@/lib/journal/work-date";
 
 /**
@@ -22,24 +21,27 @@ import { isValidIsoDate } from "@/lib/journal/work-date";
  *     achievement or a role without recorded work produces no milestone. Only
  *     the journal's entries, an organization's records and another party's
  *     confirmation do.
- *  2. EVERY FACT ONCE (P8). One milestone per fact: one first recorded work,
- *     one per organization, per finished project, per competence. The
- *     confirmed figure is the hours ledger's own `byState.confirmed`, so work
- *     recorded twice is counted once here as it is there.
+ *  2. EVERY FACT ONCE (P8). One milestone per fact. The confirmed figure is
+ *     the hours ledger's own `byState.confirmed`, so work recorded twice is
+ *     counted once here as it is there.
  *  3. STATES STAY APART. Each milestone carries the state of the record that
  *     states it: the person's own record, an organization's record, or
- *     confirmed by another party. A stronger state is never borrowed from a
- *     neighbouring line.
- *  4. NO INVENTED DATE. A fact is dated only by a day somebody stated: a work
- *     day stated on an entry, an organization's work day, a stated span, a
- *     project's stated end day. A fact whose own day is not stated is undated;
- *     the day an entry was merely typed in is no work date.
+ *     confirmed by another party. Every entry answers for itself: an approval
+ *     or a stated day is never borrowed from a neighbouring entry or line.
+ *  4. NO INVENTED DATE, AND NO FIRST LATER THAN AN EARLIER RECORD. A fact is
+ *     dated only by a day somebody stated. The day an entry was typed in is
+ *     no work date; the start of a span an organization stated is shown to
+ *     the month, never as a work day. A "first" is dated only when EVERY
+ *     record that could be it states its day: one entry or record without a
+ *     stated day leaves the first undated instead of dating it by a later
+ *     record. A project's planned end is not the day it was finished.
  *  5. UNKNOWN IS NOT ZERO. An unreadable journal yields no reading at all
  *     (`null`). A part that could not be read (older entries, the organization
- *     ledger, relationships, projects, skills) is named in `unknown`, and the
- *     "first …" facts that part could change are withheld, never guessed.
- *  6. NO LEVEL, NO SCORE. A mark of confirmed time is a plain figure of the
- *     ledger. Nothing here compares the person with anybody.
+ *     ledger, relationships, projects, skill links) is named in `unknown`, and
+ *     the facts that part could change are withheld, never guessed.
+ *  6. STEPS OF CONFIRMED WORK ARE FACTS OF THE LEDGER. A step says that the
+ *     work other parties confirmed has reached a round figure. It is no
+ *     verdict on the person and compares them with nobody.
  */
 
 export type WorkMilestoneKind =
@@ -65,8 +67,9 @@ export const WORK_MILESTONE_KINDS: readonly WorkMilestoneKind[] = [
 /** The state of the record that states the fact — the ledger's own split. */
 export type WorkMilestoneState = "recorded" | "organization_reported" | "confirmed";
 
-/** Whole hours of work confirmed by others that are named as a fact once the
- *  ledger holds them. Only the highest one reached is listed. */
+/** Steps of work confirmed by others, in whole hours. Each step the ledger's
+ *  confirmed figure has reached is a fact; where the day it was reached
+ *  cannot be read from stated days, only the highest one is listed. */
 export const CONFIRMED_HOURS_MARKS: readonly number[] = [100, 500, 1000, 2000, 5000, 10000];
 
 /** Where the record behind a milestone can be opened. The surface decides the
@@ -83,7 +86,7 @@ export type WorkMilestone = {
   readonly kind: WorkMilestoneKind;
   /** ISO day, or null = undated (rule 4). */
   readonly date: string | null;
-  /** `month` = a span somebody chose or the system derived: shown to the month. */
+  /** `month` = the start of a span, not a work day: shown to the month. */
   readonly datePrecision: "day" | "month" | null;
   readonly state: WorkMilestoneState;
   /** The organization the work was done for (journal) or that recorded it. */
@@ -92,7 +95,8 @@ export type WorkMilestone = {
   readonly projectId: string | null;
   readonly projectName: string | null;
   readonly skillSlug: string | null;
-  /** `confirmed_hours_reached`: the mark, and the ledger's exact figure. */
+  /** `confirmed_hours_reached`: the step, and (on the highest step only) the
+   *  ledger's exact confirmed figure. */
   readonly hoursMark: number | null;
   readonly confirmedHours: number | null;
   readonly evidence: WorkMilestoneEvidence;
@@ -102,9 +106,31 @@ export type WorkMilestone = {
 export type FinishedProjectFact = {
   readonly projectId: string;
   readonly title: string | null;
-  /** The project's stated end day, or null. */
-  readonly endDate: string | null;
 };
+
+/** The finished projects among those the work names, as far as the reader's
+ *  own access showed them. */
+export type FinishedProjectsRead = {
+  readonly finished: readonly FinishedProjectFact[];
+  /** Projects the work names whose state the reader could not see at all
+   *  (not returned to it). They are UNKNOWN, never "not finished". */
+  readonly unread: number;
+};
+
+/** The rows a status read returned for the project ids asked, as the fact
+ *  the milestones use: finished = returned with the terminal status; unread =
+ *  asked and not returned (not visible to this reader). */
+export function finishedProjectsOf(
+  asked: readonly string[],
+  rows: readonly { readonly id: string; readonly title: string | null; readonly status: string | null }[],
+): FinishedProjectsRead {
+  const seen = new Map(rows.map((r) => [r.id, r] as const));
+  const finished = asked.flatMap((id) => {
+    const row = seen.get(id);
+    return row && row.status === "completed" ? [{ projectId: row.id, title: row.title }] : [];
+  });
+  return { finished, unread: asked.filter((id) => !seen.has(id)).length };
+}
 
 export type WorkMilestonesUnknown = {
   /** The entry read stopped at a ceiling: an older entry may exist. */
@@ -113,9 +139,9 @@ export type WorkMilestonesUnknown = {
   readonly organizationRecords: boolean;
   /** Relationships could not be read: entries are not placed in organizations. */
   readonly organizations: boolean;
-  /** Finished projects were not read. */
+  /** Finished projects were not read, or not all of them could be seen. */
   readonly projects: boolean;
-  /** The skill figures do not cover the whole history. */
+  /** The competence figures do not cover the whole history. */
   readonly skills: boolean;
 };
 
@@ -141,27 +167,38 @@ const STATE_RANK: Readonly<Record<WorkMilestoneState, number>> = {
 };
 const KIND_RANK = new Map(WORK_MILESTONE_KINDS.map((k, i) => [k, i] as const));
 const EPS = 1e-9;
-/** Sorts after every real day: a record the model places on no day. */
-const NO_DAY = "9999-12-31";
+/** Sums of figures rounded to the cent of an hour may differ by rounding. */
+const HOURS_TOLERANCE = 0.05;
 
 type OrgRef = { readonly organizationId: string | null; readonly organizationName: string | null };
 const NO_ORG: OrgRef = { organizationId: null, organizationName: null };
 
-/** One record that could state a fact: the day it is accounted on, and
- *  whether somebody stated that day. */
-type Candidate = {
-  readonly day: string;
-  readonly stated: boolean;
-  readonly precision: "day" | "month";
+/** One record that could state a fact. */
+type Record_ = {
   readonly state: WorkMilestoneState;
   readonly org: OrgRef;
   readonly evidence: WorkMilestoneEvidence;
   readonly order: string;
 };
+/** A record whose day somebody stated. */
+type Dated = Record_ & { readonly day: string; readonly precision: "day" | "month" };
 
-/** The earliest candidate: by day, then the stronger state, then a stable key. */
-function earliest(candidates: readonly Candidate[]): Candidate | null {
-  let best: Candidate | null = null;
+/**
+ * The records that could be a "first":
+ *  - `dated`: each states its day;
+ *  - `undated`: each is real recorded work whose own day nobody stated. One
+ *    of them may be earlier than every dated record, so while any exists the
+ *    first is undated (rule 4);
+ *  - `unnamed`: confirmed work inside a part-confirmed set of records, on a
+ *    day the set does not name. It never displaces a confirmation whose day
+ *    is stated; it stands only when there is none.
+ */
+type Pool = { readonly dated: Dated[]; readonly undated: Record_[]; readonly unnamed: Record_[] };
+const emptyPool = (): Pool => ({ dated: [], undated: [], unnamed: [] });
+
+/** The earliest dated record: by day, then the stronger state, then a stable key. */
+function earliest(candidates: readonly Dated[]): Dated | null {
+  let best: Dated | null = null;
   for (const c of candidates) {
     if (
       best === null ||
@@ -176,9 +213,32 @@ function earliest(candidates: readonly Candidate[]): Candidate | null {
   return best;
 }
 
-/** The date a candidate gives its fact: its day when stated, else none. */
-function dateOf(c: Candidate): Pick<WorkMilestone, "date" | "datePrecision"> {
-  return c.stated ? { date: c.day, datePrecision: c.precision } : { date: null, datePrecision: null };
+/** The one organization every record names, or none. */
+function commonOrg(records: readonly Record_[]): OrgRef {
+  const first = records[0]?.org ?? NO_ORG;
+  return records.every((r) => r.org.organizationId === first.organizationId) ? first : NO_ORG;
+}
+
+type First = Pick<WorkMilestone, "date" | "datePrecision" | "state" | "organizationId" | "organizationName" | "evidence">;
+
+/** The "first" a pool states, or null when it holds no record at all. */
+function firstOf(pool: Pool): First | null {
+  const dated = earliest(pool.dated);
+  if (pool.undated.length > 0) {
+    // Which record is the first is not known: the weakest state any of the
+    // possible ones has, and an organization only when all name the same one.
+    const possible: Record_[] = [...pool.undated, ...(dated ? [dated] : [])];
+    const weakest = possible.reduce((w, r) => (STATE_RANK[r.state] < STATE_RANK[w.state] ? r : w));
+    return { date: null, datePrecision: null, state: weakest.state, ...commonOrg(possible), evidence: pool.undated[0].evidence };
+  }
+  if (dated) {
+    return { date: dated.day, datePrecision: dated.precision, state: dated.state, ...dated.org, evidence: dated.evidence };
+  }
+  const unnamed = pool.unnamed[0];
+  if (unnamed) {
+    return { date: null, datePrecision: null, state: unnamed.state, ...commonOrg(pool.unnamed), evidence: unnamed.evidence };
+  }
+  return null;
 }
 
 function isoDayMinus(iso: string, days: number): string {
@@ -197,59 +257,85 @@ const blank = {
   confirmedHours: null,
 } as const;
 
-/** Journal entries of one line as candidates: every accounting day once. */
-function journalCandidates(l: JournalAllTimeLine, org: OrgRef, confirmedOnly: boolean): Candidate[] {
-  const confirmedByDay = new Map(l.hoursByDay.map((d) => [d.day, d.confirmedHours] as const));
+type JournalLine = WorkIntelligence["journalAllTime"][number];
+
+/**
+ * One journal line's entries into the two pools. Every entry answers for
+ * itself: it is dated only by a day it states, and confirmed only when it was
+ * approved — with or without a stated duration.
+ */
+function addJournalLine(l: JournalLine, org: OrgRef, asOfIso: string, recorded: Pool, confirmed: Pool): void {
   const order = `journal:${l.engagementContextId ?? ""}|${l.projectId ?? ""}`;
-  const out: Candidate[] = [];
+  const undatedRecord = (state: WorkMilestoneState): Record_ => ({ state, org, evidence: { kind: "journal", day: null }, order });
+  let placed = 0;
   for (const d of l.entryDays) {
-    if (d.entries <= 0 || !isValidIsoDate(d.day)) continue;
-    const confirmed = (confirmedByDay.get(d.day) ?? 0) > EPS;
-    if (confirmedOnly && !confirmed) continue;
-    out.push({
+    if (d.entries <= 0) continue;
+    placed += d.entries;
+    const stated = Math.min(d.entries, Math.max(0, d.statedEntries ?? 0));
+    const approved = Math.min(d.entries, Math.max(0, d.approvedEntries ?? 0));
+    const approvedStated = Math.min(stated, approved, Math.max(0, d.approvedStatedEntries ?? 0));
+    const usable = isValidIsoDate(d.day) && d.day <= asOfIso;
+    const at = (state: WorkMilestoneState): Dated => ({
       day: d.day,
-      stated: d.hasStatedWorkDay,
       precision: "day",
-      state: confirmed ? "confirmed" : "recorded",
+      state,
       org,
-      evidence: { kind: "journal", day: d.hasStatedWorkDay ? d.day : null },
+      evidence: { kind: "journal", day: d.day },
       order,
     });
+    if (usable && stated > 0) recorded.dated.push(at(approvedStated > 0 ? "confirmed" : "recorded"));
+    if (!usable || d.entries > stated) recorded.undated.push(undatedRecord("recorded"));
+    if (usable && approvedStated > 0) confirmed.dated.push(at("confirmed"));
+    if (approved > approvedStated || (!usable && approved > 0)) confirmed.undated.push(undatedRecord("confirmed"));
   }
-  // Entries with neither a duration nor a stated day sit on no day of the
-  // model. They are still recorded work: when the line holds nothing else,
-  // the fact stands undated; next to dated records they decide no "first".
-  if (!confirmedOnly && out.length === 0 && l.entries > 0) {
-    out.push({
-      day: NO_DAY,
-      stated: false,
-      precision: "day",
-      state: "recorded",
-      org,
-      evidence: { kind: "journal", day: null },
-      order,
-    });
-  }
-  return out;
+  // Entries with neither a duration nor a stated day stand on no day at all.
+  const unplaced = Math.max(0, l.unplacedEntries ?? l.entries - placed);
+  if (unplaced > 0) recorded.undated.push(undatedRecord("recorded"));
+  if (Math.max(0, l.unplacedApprovedEntries ?? 0) > 0) confirmed.undated.push(undatedRecord("confirmed"));
 }
 
-/** An organization's line as a candidate. Its first day is confirmed only
- *  when the whole line is: a part-confirmed line does not say which days. */
-function organizationCandidate(l: ExperienceHourLine, org: OrgRef, confirmedOnly: boolean): Candidate | null {
-  if (!l.from || !isValidIsoDate(l.from)) return null;
+/**
+ * One organization line into the two pools. Day records state their days; a
+ * period record states a span, whose start is shown to the month. The line's
+ * first day is confirmed only when the whole line is.
+ */
+function addOrganizationLine(l: ExperienceHourLine, org: OrgRef, asOfIso: string, recorded: Pool, confirmed: Pool): void {
+  if (!l.from || !isValidIsoDate(l.from) || l.from > asOfIso) return;
   const attested = l.attestedHours ?? 0;
   const whole = l.hours > EPS && attested >= l.hours - EPS;
-  if (confirmedOnly && attested <= EPS) return null;
-  return {
+  const evidence: WorkMilestoneEvidence = { kind: "organization_history", organizationId: l.organizationId };
+  const precision = l.source === "organization_period" ? "month" : "day";
+  recorded.dated.push({
     day: l.from,
-    // A part-confirmed line holds confirmed work on a day it does not name.
-    stated: confirmedOnly ? whole : true,
-    precision: l.source === "organization_period" && l.spanProvenance !== "source" ? "month" : "day",
-    state: whole ? "confirmed" : confirmedOnly ? "confirmed" : "organization_reported",
+    precision,
+    state: whole ? "confirmed" : "organization_reported",
     org,
-    evidence: { kind: "organization_history", organizationId: l.organizationId },
+    evidence,
     order: l.key,
-  };
+  });
+  if (whole) confirmed.dated.push({ day: l.from, precision, state: "confirmed", org, evidence, order: l.key });
+  else if (attested > EPS) confirmed.unnamed.push({ state: "confirmed", org, evidence, order: l.key });
+}
+
+/**
+ * Recorded work whose duration is not stated (`durationPending`) is still
+ * recorded work: it can be the first. Dated by the earliest day its records
+ * cover — a work day only when every dated record is a day record — and
+ * undated when a record carries no date at all.
+ */
+function addPendingRecords(
+  p: ProfessionalExperience["durationPending"][number],
+  org: OrgRef,
+  asOfIso: string,
+  recorded: Pool,
+): void {
+  const evidence: WorkMilestoneEvidence = { kind: "organization_history", organizationId: p.organizationId };
+  const base: Record_ = { state: "organization_reported", org, evidence, order: p.key };
+  if (p.from && isValidIsoDate(p.from) && p.from <= asOfIso) {
+    const dayRecordsOnly = p.days > 0 && p.days === p.records - p.undated;
+    recorded.dated.push({ ...base, day: p.from, precision: dayRecordsOnly ? "day" : "month" });
+  }
+  if (p.undated > 0) recorded.undated.push(base);
 }
 
 export function deriveWorkMilestones(input: {
@@ -260,7 +346,7 @@ export function deriveWorkMilestones(input: {
   /** False when the person's relationships could not be read. */
   readonly relationshipsKnown: boolean;
   /** Finished projects as read; null / omitted = not read (UNKNOWN). */
-  readonly finishedProjects?: readonly FinishedProjectFact[] | null;
+  readonly finishedProjects?: FinishedProjectsRead | null;
 }): WorkMilestonesReading | null {
   const { experience, wi } = input;
   if (!experience || !wi) return null;
@@ -273,11 +359,11 @@ export function deriveWorkMilestones(input: {
     olderEntries,
     organizationRecords: organizationUnknown,
     organizations: !input.relationshipsKnown,
-    projects: input.finishedProjects == null,
+    projects: input.finishedProjects == null || input.finishedProjects.unread > 0,
     skills: !skillsWhole,
   };
-  // A "first" is only a first when everything before it was read.
-  const firstsKnown = !olderEntries && !organizationUnknown;
+  // A "first", and a total, is only what it says when everything was read.
+  const historyWhole = !olderEntries && !organizationUnknown;
 
   // ── who each context and each placed organization line belongs to ─────
   const orgByContext = new Map<string, OrgRef>();
@@ -309,122 +395,92 @@ export function deriveWorkMilestones(input: {
       organizationName: ref.organizationName ?? (ref.organizationId ? (nameById.get(ref.organizationId) ?? null) : null),
     };
   };
-  const organizationLines = experience.lines.filter((l) => l.source !== "journal");
-  /** The row an organization line stands in: the organization, or the
-   *  earlier legal entity its stated period places it in. */
-  const rowOfLine = (l: ExperienceHourLine): { key: string; ref: OrgRef } | null => {
-    if (!l.organizationId) return null;
-    const entity = l.periodLabel ? entityByPlacement.get(`${l.organizationId}|${l.periodLabel}`) : undefined;
-    if (entity) return { key: entity.key, ref: { organizationId: l.organizationId, organizationName: entity.name } };
-    return {
-      key: l.organizationId,
-      ref: { organizationId: l.organizationId, organizationName: l.organizationName ?? nameById.get(l.organizationId) ?? null },
-    };
+  /** The row a record stands in: the organization, or the earlier legal
+   *  entity its stated period places it in. */
+  const rowOf = (
+    organizationId: string | null,
+    organizationName: string | null,
+    periodLabel: string | null,
+  ): { key: string; ref: OrgRef } | null => {
+    if (!organizationId) return null;
+    const entity = periodLabel ? entityByPlacement.get(`${organizationId}|${periodLabel}`) : undefined;
+    if (entity) return { key: entity.key, ref: { organizationId, organizationName: entity.name } };
+    return { key: organizationId, ref: { organizationId, organizationName: organizationName ?? nameById.get(organizationId) ?? null } };
   };
+  const organizationLines = experience.lines.filter((l) => l.source !== "journal");
 
   const milestones: WorkMilestone[] = [];
 
-  // ── first recorded work · first confirmed work ────────────────────────
-  if (firstsKnown) {
-    const all: Candidate[] = [];
-    const confirmed: Candidate[] = [];
-    for (const l of wi.journalAllTime) {
-      const org = orgOfContext(l.engagementContextId);
-      all.push(...journalCandidates(l, org, false));
-      confirmed.push(...journalCandidates(l, org, true));
-    }
-    for (const l of organizationLines) {
-      const ref = rowOfLine(l)?.ref ?? NO_ORG;
-      const any = organizationCandidate(l, ref, false);
-      if (any) all.push(any);
-      const conf = organizationCandidate(l, ref, true);
-      if (conf) confirmed.push(conf);
-    }
-    const first = earliest(all);
-    if (first) {
-      milestones.push({
-        ...blank,
-        key: "first_recorded_work",
-        kind: "first_recorded_work",
-        ...dateOf(first),
-        state: first.state,
-        ...first.org,
-        evidence: first.evidence,
-      });
-    }
-    const firstConfirmed = earliest(confirmed);
-    if (firstConfirmed) {
-      milestones.push({
-        ...blank,
-        key: "first_confirmed_work",
-        kind: "first_confirmed_work",
-        ...dateOf(firstConfirmed),
-        state: "confirmed",
-        ...firstConfirmed.org,
-        evidence: firstConfirmed.evidence,
-      });
-    }
-  }
-
-  // ── an organization worked with: its first recorded work ──────────────
-  if (firstsKnown && input.relationshipsKnown) {
-    const byRow = new Map<string, Candidate[]>();
-    const add = (key: string, c: Candidate) => {
-      const list = byRow.get(key) ?? [];
-      list.push(c);
-      byRow.set(key, list);
+  // ── first recorded work · first confirmed work · per organization ─────
+  if (historyWhole) {
+    const recorded = emptyPool();
+    const confirmed = emptyPool();
+    const byRow = new Map<string, Pool>();
+    const rowPool = (key: string): Pool => {
+      let pool = byRow.get(key);
+      if (!pool) {
+        pool = emptyPool();
+        byRow.set(key, pool);
+      }
+      return pool;
     };
+    /** Per-organization confirmations are not a fact of this reading. */
+    const unused = emptyPool();
+
     for (const l of wi.journalAllTime) {
       const org = orgOfContext(l.engagementContextId);
-      if (!org.organizationId) continue;
-      for (const c of journalCandidates(l, org, false)) add(org.organizationId, c);
+      addJournalLine(l, org, asOfIso, recorded, confirmed);
+      if (org.organizationId) addJournalLine(l, org, asOfIso, rowPool(org.organizationId), unused);
     }
     for (const l of organizationLines) {
-      const row = rowOfLine(l);
-      const c = row ? organizationCandidate(l, row.ref, false) : null;
-      if (row && c) add(row.key, c);
+      const row = rowOf(l.organizationId, l.organizationName, l.periodLabel);
+      addOrganizationLine(l, row?.ref ?? NO_ORG, asOfIso, recorded, confirmed);
+      if (row) addOrganizationLine(l, row.ref, asOfIso, rowPool(row.key), unused);
     }
-    for (const [key, list] of byRow) {
-      const first = earliest(list);
-      if (!first) continue;
-      milestones.push({
-        ...blank,
-        key: `organization_first_work:${key}`,
-        kind: "organization_first_work",
-        ...dateOf(first),
-        state: first.state,
-        ...first.org,
-        evidence: first.evidence,
-      });
+    for (const p of experience.durationPending) {
+      const row = rowOf(p.organizationId, p.organizationName, p.periodLabel);
+      addPendingRecords(p, row?.ref ?? NO_ORG, asOfIso, recorded);
+      if (row) addPendingRecords(p, row.ref, asOfIso, rowPool(row.key));
+    }
+
+    const first = firstOf(recorded);
+    if (first) milestones.push({ ...blank, key: "first_recorded_work", kind: "first_recorded_work", ...first });
+    const firstConfirmed = firstOf(confirmed);
+    if (firstConfirmed) {
+      milestones.push({ ...blank, key: "first_confirmed_work", kind: "first_confirmed_work", ...firstConfirmed, state: "confirmed" });
+    }
+    // An organization worked with: named only when relationships were read.
+    if (input.relationshipsKnown) {
+      for (const [key, pool] of byRow) {
+        const firstThere = firstOf(pool);
+        if (!firstThere) continue;
+        milestones.push({
+          ...blank,
+          key: `organization_first_work:${key}`,
+          kind: "organization_first_work",
+          ...firstThere,
+        });
+      }
     }
   }
 
   // ── a finished project the person has recorded work on ────────────────
+  // The organization's own statement that the project is finished: its state
+  // is the organization's, whatever was confirmed about the person's hours,
+  // and it carries no date (a planned end is not the day it was finished).
   const seenProjects = new Set<string>();
-  for (const f of input.finishedProjects ?? []) {
+  for (const f of input.finishedProjects?.finished ?? []) {
     if (seenProjects.has(f.projectId)) continue;
     const rows = experience.projects.filter((p) => p.projectId === f.projectId);
     if (rows.length === 0) continue;
     seenProjects.add(f.projectId);
-    const states = rows.reduce<Record<HoursState, number>>(
-      (acc, p) => ({
-        actual: acc.actual + p.byState.actual,
-        reported: acc.reported + p.byState.reported,
-        estimated: acc.estimated + p.byState.estimated,
-        confirmed: acc.confirmed + p.byState.confirmed,
-      }),
-      { actual: 0, reported: 0, estimated: 0, confirmed: 0 },
-    );
-    const ownRecord = experience.lines.some((l) => l.projectId === f.projectId && l.source === "journal");
-    // A finish day that has not come yet is a plan, not a fact.
-    const dated = f.endDate !== null && isValidIsoDate(f.endDate) && f.endDate <= asOfIso;
     milestones.push({
       ...blank,
       key: `project_finished:${f.projectId}`,
       kind: "project_finished",
-      date: dated ? f.endDate : null,
-      datePrecision: dated ? "day" : null,
-      state: states.confirmed > EPS ? "confirmed" : ownRecord ? "recorded" : "organization_reported",
+      date: null,
+      datePrecision: null,
+      state: "organization_reported",
       organizationId: rows[0].organizationId,
       organizationName: rows[0].organizationName,
       projectId: f.projectId,
@@ -434,20 +490,20 @@ export function deriveWorkMilestones(input: {
   }
 
   // ── a competence first recorded in work · confirmed by another party ──
-  const statedDays = new Set<string>();
-  for (const l of wi.journalAllTime) for (const d of l.entryDays) if (d.hasStatedWorkDay) statedDays.add(d.day);
   for (const s of wi.skills) {
     if (skillsWhole && s.entries > 0) {
-      const dated = s.firstWorkedDay !== null && statedDays.has(s.firstWorkedDay);
+      // Dated only when every linked entry states its own work day.
+      const day = s.firstStatedWorkedDay ?? null;
+      const dated = day !== null && isValidIsoDate(day) && day <= asOfIso && (s.unstatedEntries ?? s.entries) === 0;
       milestones.push({
         ...blank,
         key: `skill_first_recorded:${s.slug}`,
         kind: "skill_first_recorded",
-        date: dated ? s.firstWorkedDay : null,
+        date: dated ? day : null,
         datePrecision: dated ? "day" : null,
         state: "recorded",
         skillSlug: s.slug,
-        evidence: { kind: "journal", day: dated ? s.firstWorkedDay : null },
+        evidence: { kind: "journal", day: dated ? day : null },
       });
     }
     // The tier is the skill row's own standing confirmation by another
@@ -466,29 +522,42 @@ export function deriveWorkMilestones(input: {
     }
   }
 
-  // ── confirmed work time, as the ledger states it ──────────────────────
-  if (input.relationshipsKnown && experience.hours !== null) {
+  // ── steps of confirmed work, as the ledger states them ────────────────
+  // Withheld with the total itself: when relationships, older entries or the
+  // organizations' records were not read, the confirmed figure is not known.
+  if (historyWhole && input.relationshipsKnown && experience.hours !== null) {
     const confirmedHours = experience.ledger.byState.confirmed;
-    const mark = [...CONFIRMED_HOURS_MARKS].reverse().find((m) => confirmedHours >= m - EPS);
-    if (mark !== undefined) {
-      milestones.push({
-        ...blank,
-        key: "confirmed_hours_reached",
-        kind: "confirmed_hours_reached",
-        date: null,
-        datePrecision: null,
-        state: "confirmed",
-        hoursMark: mark,
-        confirmedHours,
-        evidence: { kind: "hours_ledger" },
-      });
+    const reached = CONFIRMED_HOURS_MARKS.filter((m) => confirmedHours >= m - EPS);
+    const highest = reached[reached.length - 1];
+    if (highest !== undefined) {
+      const crossed = confirmedStepDays(experience, wi, confirmedHours, reached);
+      for (const mark of reached) {
+        const day = crossed?.get(mark) ?? null;
+        // A step with no day adds nothing below the highest one.
+        if (day === null && mark !== highest) continue;
+        milestones.push({
+          ...blank,
+          key: `confirmed_hours_reached:${mark}`,
+          kind: "confirmed_hours_reached",
+          date: day,
+          datePrecision: day ? "day" : null,
+          state: "confirmed",
+          hoursMark: mark,
+          confirmedHours: mark === highest ? confirmedHours : null,
+          evidence: { kind: "hours_ledger" },
+        });
+      }
     }
   }
 
   milestones.sort((x, y) => {
     if (x.date !== null && y.date !== null && x.date !== y.date) return x.date < y.date ? 1 : -1;
     if ((x.date === null) !== (y.date === null)) return x.date === null ? 1 : -1;
-    return (KIND_RANK.get(x.kind) ?? 0) - (KIND_RANK.get(y.kind) ?? 0) || x.key.localeCompare(y.key);
+    return (
+      (KIND_RANK.get(x.kind) ?? 0) - (KIND_RANK.get(y.kind) ?? 0) ||
+      (y.hoursMark ?? 0) - (x.hoursMark ?? 0) ||
+      x.key.localeCompare(y.key)
+    );
   });
 
   const yearRow = wi.periods.find((p) => p.key === "year");
@@ -502,6 +571,85 @@ export function deriveWorkMilestones(input: {
 }
 
 /**
+ * The day each step of confirmed work was reached — only when the ledger's
+ * whole confirmed figure is the person's own approved entries on days those
+ * entries state. Then the running sum by day is exact. With any confirmed
+ * hour on an unstated day, in an organization's record, or left out of the
+ * total, the day is not known: `null`, and the step stands undated.
+ */
+function confirmedStepDays(
+  experience: ProfessionalExperience,
+  wi: WorkIntelligence,
+  confirmedHours: number,
+  marks: readonly number[],
+): Map<number, string> | null {
+  for (const l of experience.lines) {
+    if (l.source === "journal" ? !l.counted : l.counted && (l.attestedHours ?? 0) > EPS) return null;
+  }
+  const byDay = new Map<string, number>();
+  let confirmed = 0;
+  let statedConfirmed = 0;
+  for (const l of wi.journalAllTime) {
+    for (const d of l.hoursByDay) {
+      confirmed += d.confirmedHours;
+      const stated = d.statedConfirmedHours ?? 0;
+      statedConfirmed += stated;
+      if (stated > EPS) byDay.set(d.day, (byDay.get(d.day) ?? 0) + stated);
+    }
+  }
+  if (Math.abs(confirmed - statedConfirmed) > HOURS_TOLERANCE) return null;
+  if (Math.abs(statedConfirmed - confirmedHours) > HOURS_TOLERANCE) return null;
+  const out = new Map<number, string>();
+  let running = 0;
+  for (const day of [...byDay.keys()].sort()) {
+    if (!isValidIsoDate(day)) return null;
+    running += byDay.get(day) ?? 0;
+    for (const mark of marks) {
+      if (!out.has(mark) && running >= mark - HOURS_TOLERANCE) out.set(mark, day);
+    }
+  }
+  return out;
+}
+
+/**
+ * The work model and relationships narrowed to ONE organization: the journal
+ * lines written in that organization's engagement contexts and the records
+ * that organization holds. A line whose organization is not known is left
+ * out. For a viewer who may read the person's work in several organizations:
+ * a figure worded "in your organization" is then that organization's alone.
+ */
+export function scopeWorkModelToOrganization(
+  wi: WorkIntelligence,
+  relationships: readonly ExperienceRelationship[],
+  organizationId: string,
+): { readonly wi: WorkIntelligence; readonly relationships: ExperienceRelationship[] } {
+  // Ids are compared as ids, whatever case a pointer stored them in.
+  const wanted = organizationId.toLowerCase();
+  const isOwn = (id: string | null | undefined): boolean => typeof id === "string" && id.toLowerCase() === wanted;
+  const own = relationships.filter((r) => isOwn(r.organizationId));
+  const contexts = new Set(own.flatMap((r) => (r.engagementContextId ? [r.engagementContextId] : [])));
+  const ofOrganization = <T extends { readonly organizationId: string }>(
+    rows: readonly T[] | null | undefined,
+  ): T[] | null | undefined => (rows == null ? rows : rows.filter((r) => isOwn(r.organizationId)));
+  return {
+    relationships: own,
+    wi: {
+      ...wi,
+      // `organizationRecords` (per-period totals over every organization) is
+      // kept as read: the experience reading only asks whether it is null.
+      journalAllTime: wi.journalAllTime.filter((l) => l.engagementContextId !== null && contexts.has(l.engagementContextId)),
+      // Competence figures are over everything this reader may see and cannot
+      // be narrowed to one organization here: left out, never carried across.
+      skills: [],
+      organizationDayRecords: ofOrganization(wi.organizationDayRecords),
+      organizationContextRecords: ofOrganization(wi.organizationContextRecords),
+      organizationPeriodRecords: ofOrganization(wi.organizationPeriodRecords) ?? null,
+      organizationPendingRecords: ofOrganization(wi.organizationPendingRecords),
+    },
+  };
+}
+
+/**
  * The milestones of a work model and the person's relationships, through the
  * one experience reading — for a surface that holds the model but not the
  * derived history. `relationships: null` = unreadable (see `unknown`).
@@ -509,7 +657,7 @@ export function deriveWorkMilestones(input: {
 export function workMilestonesOf(
   wi: WorkIntelligence | null | undefined,
   relationships: readonly ExperienceRelationship[] | null | undefined,
-  finishedProjects?: readonly FinishedProjectFact[] | null,
+  finishedProjects?: FinishedProjectsRead | null,
 ): WorkMilestonesReading | null {
   if (!wi) return null;
   return deriveWorkMilestones({
