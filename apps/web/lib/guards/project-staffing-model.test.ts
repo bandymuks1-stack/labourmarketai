@@ -7,10 +7,11 @@ import { activeLocales } from "@/lib/i18n/config";
  * PROJECT STAFFING MODEL guards (formerly "sports operating model", Commercial
  * Readiness train WAGON 6, audit area 10 — renamed 2026-09-30).
  *
- * Owner decision 2026-09-30: LabourMarket.ai is NOT a game. The sports
- * vocabulary (player card, playing field, divisions/leagues) is removed from
- * every public string and from /about; `no-gamification-terms.test.ts` keeps it
- * removed. What this file keeps is everything that was never about vocabulary:
+ * Owner decision 2026-09-30: LabourMarket.ai is NOT a game. The game
+ * vocabulary (player card, playing field) is removed from every public string
+ * and from /about; `no-gamification-terms.test.ts` keeps it removed. Leagues
+ * and divisions are part of the product again (owner decision 2026-12-19,
+ * decision 0035): real activity only, never one universal score of a person. What this file keeps is everything that was never about vocabulary:
  * the staffing view is real rows, one identity system, real actions, no
  * duplicate system.
  *
@@ -25,9 +26,9 @@ import { activeLocales } from "@/lib/i18n/config";
  *   4. ACTIONS RESOLVE TO REAL EXISTING WRITES — assign/end go through the
  *      EXISTING assign_worker_to_project / end_worker_project_assignment
  *      RPCs; no app-side insert into project_worker_assignments.
- *   5. NO DUPLICATE SYSTEM — no new card/team/league/game component files, no
- *      non-admin league route, no cross-user worker-card route invented; the
- *      admin market page stays admin-gated as-is.
+ *   5. NO DUPLICATE SYSTEM — no new card/team/game component files, no
+ *      cross-user worker-card route invented; the admin market page stays
+ *      admin-gated as-is.
  */
 
 const APP = join(process.cwd());
@@ -206,16 +207,15 @@ describe("4 · every roster action resolves to a REAL existing route/action", ()
 });
 
 describe("5 · no game layer, no duplicate system, the country market page stays admin-gated", () => {
-  it("no new sports/game/league/division/ranking component files", () => {
+  it("no new sports/game/ranking component files (leagues and divisions: decision 0035)", () => {
     const offenders = readdirSync(join(APP, "components", "app")).filter((f) =>
-      /^(sports|game|league|division|ranking)-/i.test(f),
+      /^(sports|game|ranking)-/i.test(f),
     );
     expect(offenders).toEqual([]);
   });
 
-  it("league remains ONLY the admin market-intelligence page (no public league route)", () => {
+  it("the admin market-intelligence page stays where it is; no league page on the public marketing site", () => {
     expect(existsSync(join(APP, "app/[locale]/dashboard/admin/league/page.tsx"))).toBe(true);
-    expect(existsSync(join(APP, "app/[locale]/dashboard/league"))).toBe(false);
     expect(existsSync(join(APP, "app/[locale]/(marketing)/league"))).toBe(false);
   });
 
