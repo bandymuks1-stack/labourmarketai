@@ -4961,9 +4961,9 @@
         },
         "value": {
           "from": "nuo {date}",
-          "payRange": "{min}–{max} €",
-          "payFrom": "nuo {min} €",
-          "payTo": "iki {max} €",
+          "payRange": "{min}–{max} €/mėn.",
+          "payFrom": "nuo {min} €/mėn.",
+          "payTo": "iki {max} €/mėn.",
           "skills": "įgūdžių: {n}",
           "entries": "darbo įrašų: {n}",
           "set": "Nurodyta"

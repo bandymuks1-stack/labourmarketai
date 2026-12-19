@@ -848,8 +848,8 @@ export default async function CompanyWorkforcePlanningPage({
             one about to schedule someone. */}
         {utilisationSection}
         {timelineSection}
-        <MoveSimulation workspaceId={currentOrg} />
         {commitmentsSection}
+        <MoveSimulation workspaceId={currentOrg} />
         {availabilitySection}
         <WorkPlanSection locale={locale} outcome={planOutcome} />
         <div
@@ -884,8 +884,8 @@ export default async function CompanyWorkforcePlanningPage({
 
       {utilisationSection}
       {timelineSection}
-      <MoveSimulation workspaceId={currentOrg} />
       {commitmentsSection}
+      <MoveSimulation workspaceId={currentOrg} />
       {availabilitySection}
       <WorkPlanSection locale={locale} outcome={planOutcome} />
 
