@@ -751,19 +751,22 @@ export function WorkerPlayerCard({
   const secWorkDoor = door("/dashboard/planning?view=week", "player-card-work-calendar", labels.modes.doorCalendar);
   const secRecordsDoor = door("/dashboard/journal#journal-entries", "player-card-records-journal", labels.modes.doorJournal);
   const secHistoryDoor = door("/cv?tab=experience#cv-work-history", "player-card-history-cv", labels.modes.doorCv);
+  // WHERE NEXT, on the same facts: the opportunities, the person's direction
+  // (goal, neighbouring professions) and the map of where the work is
+  // (FN-11.3). One row of doors closes the lens.
   const secNextDoor = sample ? null : (
-    <Link
-      href={"/dashboard/opportunities" as "/dashboard"}
-      data-testid="player-card-next-opportunities"
-      className="inline-flex min-h-11 w-fit items-center rounded-full border border-brand-blue/50 px-4 text-sm font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
-    >
-      {labels.modes.nextOpportunities} →
-    </Link>
+    <div className="flex flex-wrap gap-2" data-testid="player-card-next-doors">
+      <Link
+        href={"/dashboard/opportunities" as "/dashboard"}
+        data-testid="player-card-next-opportunities"
+        className="inline-flex min-h-11 w-fit items-center rounded-full border border-brand-blue/50 px-4 text-sm font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+      >
+        {labels.modes.nextOpportunities} →
+      </Link>
+      {directionDoor ? door(DIRECTION_TAB_HREF, "player-card-next-direction", labels.modes.doorDirection) : null}
+      {door(MARKET_MAP_HREF, "player-card-next-map", labels.modes.doorMap)}
+    </div>
   );
-  // WHERE NEXT, on the same facts (FN-11.3): the person's direction (goal,
-  // neighbouring professions) and the map of where the work is.
-  const secDirectionDoor = directionDoor ? door(DIRECTION_TAB_HREF, "player-card-next-direction", labels.modes.doorDirection) : null;
-  const secMapDoor = door(MARKET_MAP_HREF, "player-card-next-map", labels.modes.doorMap);
 
   return (
     <section
@@ -907,13 +910,7 @@ export function WorkerPlayerCard({
               {secMobility}
               {secA}
               {secI}
-              {secNextDoor || secDirectionDoor || secMapDoor ? (
-                <div className="flex flex-wrap gap-2" data-testid="player-card-next-doors">
-                  {secNextDoor}
-                  {secDirectionDoor}
-                  {secMapDoor}
-                </div>
-              ) : null}
+              {secNextDoor}
             </>
           ),
         }}
