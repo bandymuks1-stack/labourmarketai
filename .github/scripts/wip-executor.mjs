@@ -8,7 +8,10 @@
 //
 // What it does, and nothing else:
 //   1. reads the authoritative register exactly as both gates do
-//      (readWorkRegistry from work-in-progress.mjs);
+//      (readWorkRegistry from work-in-progress.mjs); the one exception is its
+//      own last write that GitHub stamped one to three seconds after the
+//      signed second, which it reads as signed so the next accepted request
+//      can write a valid revision (writerView; the gates never accept it);
 //   2. validates one transition or opening binding with the shared WIP rules;
 //   3. signs the complete next snapshot with encodeCoordinatorRegister and
 //      PATCHes the one configured register comment on #3265;
@@ -189,6 +192,65 @@ export function nextWritableSecond(lastSecondIso, nowMs) {
   const last = Date.parse(String(lastSecondIso ?? ""));
   const floor = Number.isFinite(last) ? last + 1000 : 0;
   return Math.max(Math.floor(nowMs / 1000) * 1000, floor);
+}
+
+/** How far into a second a write may still be signed (the PATCH must land in it). */
+export const WRITE_LEAD_MS = 300;
+/** Where in a fresh second a delayed write is signed. */
+export const WRITE_OFFSET_MS = 50;
+
+/**
+ * The moment to sign and PATCH: now, when now is early in a writable second;
+ * otherwise the start of the next writable second. The reads before a write
+ * take most of a second, so signing at whatever moment they end often put the
+ * PATCH into the next GitHub second (three times in a row on 2026-12-19,
+ * leaving a register no gate accepts).
+ */
+export function writeMoment(lastSecondIso, nowMs) {
+  const current = Math.floor(nowMs / 1000) * 1000;
+  const writable = nextWritableSecond(lastSecondIso, nowMs);
+  if (writable === current && nowMs - current <= WRITE_LEAD_MS) return nowMs;
+  return Math.max(writable, current + 1000) + WRITE_OFFSET_MS;
+}
+
+const registerPrefix = "WIP-REGISTER-V1 ";
+const githubSecond = (ms) => new Date(Math.floor(ms / 1000) * 1000).toISOString().replace(".000Z", "Z");
+
+/**
+ * The register as the WRITER reads it. A snapshot this executor signed whose
+ * edit GitHub stamped one to three seconds after the signed second (a write
+ * that crossed a second on every attempt) reads as the snapshot it signed:
+ * every other invariant, the signature included, must still hold. Both gates
+ * keep rejecting it, so this only lets the next accepted request write a
+ * valid revision of the same claims. Returns the comments unchanged when the
+ * register verifies; throws when it is neither valid nor such a crossed write.
+ */
+export function writerView({ comments, owner, config }) {
+  try {
+    readWorkRegistry(comments, owner, config);
+    return { comments, crossed: false };
+  } catch (e) {
+    if (e?.message !== "WIP_COORDINATOR_SNAPSHOT_INVALID") throw e;
+  }
+  const entries = comments.filter((c) => c?.id === config.commentId);
+  if (entries.length !== 1) throw new Error("WIP_COORDINATOR_SNAPSHOT_INVALID");
+  const [entry] = entries;
+  let signedAt = NaN;
+  try {
+    const { payload } = JSON.parse(String(entry.body).slice(registerPrefix.length));
+    signedAt = Date.parse(JSON.parse(payload).signedAt);
+  } catch {
+    throw new Error("WIP_COORDINATOR_SNAPSHOT_INVALID");
+  }
+  const updated = Date.parse(String(entry.updated_at ?? ""));
+  const second = Math.floor(signedAt / 1000) * 1000;
+  if (!String(entry.body).startsWith(registerPrefix) || !Number.isFinite(signedAt) || !Number.isFinite(updated) ||
+      updated <= second || updated - second > 3000) {
+    throw new Error("WIP_COORDINATOR_SNAPSHOT_INVALID");
+  }
+  const view = comments.map((c) => (c === entry ? { ...c, updated_at: githubSecond(signedAt) } : c));
+  readWorkRegistry(view, owner, config);
+  return { comments: view, crossed: true };
 }
 
 /**
@@ -482,7 +544,16 @@ async function main() {
   if (dispatchSession(config, dispatch.event, dispatch.env) !== session) fail("WIP_DISPATCH_UNAUTHORIZED");
   const laneComments = () => pages(`repos/${REPO}/issues/${REGISTER_ISSUE}/comments?per_page=100`);
   let comments = laneComments();
-  const registry = readWorkRegistry(comments, owner, config);
+  let view;
+  try {
+    view = writerView({ comments, owner, config });
+  } catch (e) {
+    fail(e.message);
+  }
+  if (view.crossed) {
+    console.log("::warning::wip-executor: the last write crossed a GitHub second; this write re-signs the same claims with the accepted change.");
+  }
+  const registry = readWorkRegistry(view.comments, owner, config);
   if (registry.revision !== request.expectedRevision) fail("WIP_STALE_REVISION");
   const current = registry.claims.find((c) => c.item === request.item || c.branch === request.branch);
   const readFacts = () => {
@@ -513,16 +584,12 @@ async function main() {
   // transition is decided ONCE against the verified revision; a retry only
   // re-signs the same claims in a later second, and only while the owner's
   // own lines are unchanged.
-  const plan = planWrite({ comments, owner, config, snapshotExtras, request, session, dispatch, privateKey, now: Date.now() });
+  const plan = planWrite({ comments: view.comments, owner, config, snapshotExtras, request, session, dispatch, privateKey, now: Date.now() });
   if (plan.problems.length) fail(plan.problems.join("; "));
   console.log(`wip-executor: ${request.action} ${request.item} ${request.branch} accepted against revision ${plan.revision}.`);
   const ownerBaseline = JSON.stringify(readClaims(comments, owner));
   let previous = comments.find((c) => c?.id === config.commentId);
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const writeAt = nextWritableSecond(previous.updated_at, Date.now());
-    const wait = writeAt + 50 - Date.now();
-    if (wait > 4000) fail("WIP_WRITE_CLOCK_DRIFT");
-    if (wait > 0) await sleep(wait);
     if (JSON.stringify(readFacts()) !== JSON.stringify(facts)) fail("WIP_CHANGED_PULL_SNAPSHOT");
     comments = laneComments();
     const live = comments.filter((entry) => entry?.id === config.commentId);
@@ -533,6 +600,12 @@ async function main() {
     }
     // Last network read on every attempt, after paginating PRs and comments.
     requireCurrentPolicy(process.env.GITHUB_SHA);
+    // Sign and PATCH early in a writable second: the reads above take most of
+    // a second, and GitHub stamps the edit with its own second.
+    const writeAt = writeMoment(previous.updated_at, Date.now());
+    const wait = writeAt - Date.now();
+    if (wait > 4000) fail("WIP_WRITE_CLOCK_DRIFT");
+    if (wait > 0) await sleep(wait);
     const signedAt = Date.now();
     const body = signRegister({ comments, owner, config, claims: plan.claims, privateKey, now: signedAt });
     if (!body) fail("the signed register is not a single WIP-REGISTER-V1 line");
