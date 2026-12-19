@@ -299,8 +299,8 @@ describe("one history, three readers: the same work reconciles to the hour", () 
     expect(projectJournaled.hours).toBe(19);
     expect(projectJournaled.confirmedHours).toBe(8);
     expect([...projectPeople].sort((x, y) => x.workerId.localeCompare(y.workerId))).toEqual([
-      { workerId: "worker-1", hours: 14, confirmedHours: 8, entries: 2 },
-      { workerId: "worker-2", hours: 5, confirmedHours: 0, entries: 1 },
+      { workerId: "worker-1", hours: 14, confirmedHours: 8, entries: 2, entriesWithoutDuration: 0, dayUnits: 0 },
+      { workerId: "worker-2", hours: 5, confirmedHours: 0, entries: 1, entriesWithoutDuration: 0, dayUnits: 0 },
     ]);
     expect(projectAllocated).toBe(9);
   });
