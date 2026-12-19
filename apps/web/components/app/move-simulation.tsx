@@ -42,7 +42,9 @@ import { createUtcFormatter } from "@/lib/time/display";
  * FROM A PROJECT'S TEAM AND BACK (FN-11.3). A project's team view opens this
  * with that project asked as the source (`initialFromId`, the page's `?move=`).
  * It is taken only when the list read here for this viewer holds it
- * (`moveSourceIn`); each side of the answer leads to its project's team.
+ * (`moveSourceIn`), and it waits for the first list that answers, so a retry
+ * after a failed read still takes it. Each side of the answer leads to its
+ * project's team.
  *
  * The scenario reads the ACTIVE organization workspace (the employer
  * resolver), while the page around it lists the person's own organizations.
@@ -96,7 +98,10 @@ export function MoveSimulation({
   const uid = useId();
   const router = useRouter();
   // Opened from a project's team, the simulation stands open on that project.
-  const [open, setOpen] = useState(initialFromId !== null);
+  // Without an organization workspace there is nothing to read: the asked
+  // source is not taken, and nothing opens or is asked by itself.
+  const askedFromId = workspaceId === null ? null : initialFromId;
+  const [open, setOpen] = useState(askedFromId !== null);
   const [busy, setBusy] = useState(false);
   const [projects, setProjects] = useState<readonly GroupMoveProject[] | null>(null);
   const [people, setPeople] = useState<People | null>(null);
@@ -145,26 +150,27 @@ export function MoveSimulation({
     if (next && projects === null) loadProjects();
   }
 
+  // The source the address asks for, kept until a list has answered: a first
+  // read that failed leaves it for the retry. After that the controls own the
+  // choice.
+  const askedSource = useRef(askedFromId);
+
   /** `asked`: the source to choose once the list is read, when it holds it. */
-  function loadProjects(asked: string | null = null) {
+  function loadProjects(asked: string | null = askedSource.current) {
     void ask(
       () => loadGroupMoveProjects({ expectedWorkspaceId }),
       (r) => {
         if (r.kind !== "ok") return setNotice(noticeOf(r.kind));
         setProjects(r.projects);
+        askedSource.current = null;
         const source = moveSourceIn(r.projects, asked);
         if (source) pickFrom(source);
       },
     );
   }
 
-  // The asked source is read once, when the page opens; after that the
-  // controls own the choice.
-  const askedSource = useRef(initialFromId);
   useEffect(() => {
-    if (!askedSource.current) return;
-    loadProjects(askedSource.current);
-    askedSource.current = null;
+    if (askedSource.current) loadProjects();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

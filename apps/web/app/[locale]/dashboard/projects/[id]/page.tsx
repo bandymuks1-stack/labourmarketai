@@ -56,7 +56,7 @@ import { cn } from "@/lib/utils";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
-import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
+import { keepWorkspaceParam, rowWorkspaceOf, workspaceParamOf } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]");
@@ -281,6 +281,13 @@ export default async function ProjectStadiumPage({
       reads.stages,
     ).catch(() => null),
   ]);
+  // The move simulation reads the ACTIVE organization workspace. This page
+  // opens through bare links too, and for a project of another organization
+  // than the active one, so that door names the project's OWN organization
+  // (one of the person's workspaces, `rowWorkspaceOf`); the planning page's
+  // gate offers the switch before any read. Else the page's own `org`.
+  const moveWorkspace =
+    rowWorkspaceOf(ops.project.organizationId, (await getWorkspaceContext()).workspaces) ?? currentOrg;
   const teamView = buildProjectTeamView({
     projectId: id,
     todayIso: courseToday.todayIso,
@@ -297,7 +304,9 @@ export default async function ProjectStadiumPage({
     photos: teamPeople?.photos ?? new Map<string, string | null>(),
     openable: teamPeople?.openable ?? null,
     bind: (href) => keepWorkspaceParam(href, currentOrg),
+    bindMove: (href) => keepWorkspaceParam(href, moveWorkspace),
     completed: ops.project.status === "completed",
+    merged: mergedInto !== null,
   });
   const readinessLabels = Object.fromEntries(
     READINESS_STATUSES.map((s) => [s, tOps(`readinessStatuses.${s}`)]),

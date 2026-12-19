@@ -207,6 +207,13 @@ export default async function CompanyWorkforcePlanningPage({
     }
   }
 
+  // Without an organization workspace nothing is read, so the source a door
+  // asked for (`?move=`) is not handed over and the simulation does not open
+  // itself. It is keyed by the workspace: after the switch it is a new
+  // simulation (no notice or list of the previous one) and takes the source.
+  const moveSimulationKey = currentOrg ?? "personal";
+  const moveSimulationSource = currentOrg ? moveSource : null;
+
   // ── Market context (Contextual Intelligence UI v1): the org's OWN 90-day
   //    demand aggregates as a trust card — full trust report (derived
   //    confidence, freshness, limitations, timeline) when data exists, an
@@ -894,7 +901,7 @@ export default async function CompanyWorkforcePlanningPage({
         {utilisationSection}
         {timelineSection}
         {commitmentsSection}
-        <MoveSimulation workspaceId={currentOrg} initialFromId={moveSource} switchWorkspace={moveSimulationSwitch} />
+        <MoveSimulation key={moveSimulationKey} workspaceId={currentOrg} initialFromId={moveSimulationSource} switchWorkspace={moveSimulationSwitch} />
         {availabilitySection}
         <WorkPlanSection locale={locale} outcome={planOutcome} />
         <div
@@ -930,7 +937,7 @@ export default async function CompanyWorkforcePlanningPage({
       {utilisationSection}
       {timelineSection}
       {commitmentsSection}
-      <MoveSimulation workspaceId={currentOrg} initialFromId={moveSource} switchWorkspace={moveSimulationSwitch} />
+      <MoveSimulation key={moveSimulationKey} workspaceId={currentOrg} initialFromId={moveSimulationSource} switchWorkspace={moveSimulationSwitch} />
       {availabilitySection}
       <WorkPlanSection locale={locale} outcome={planOutcome} />
 

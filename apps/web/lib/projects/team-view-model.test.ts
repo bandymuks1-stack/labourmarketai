@@ -354,6 +354,17 @@ describe("the move simulation is offered only where it has people to move (FN-11
     expect(buildProjectTeamView(input({ workers: [worker(1, { workerProfileId: "" })] })).moveHref).toBeNull();
     expect(buildProjectTeamView(input({ completed: true })).moveHref).toBeNull();
   });
+  it("no door on a row merged into another project: the simulation does not list it", () => {
+    expect(buildProjectTeamView(input({ merged: true })).moveHref).toBeNull();
+    expect(buildProjectTeamView(input({ merged: true, bindMove: (href) => `${href}|own` })).moveHref).toBeNull();
+    expect(buildProjectTeamView(input({ merged: false })).moveHref).not.toBeNull();
+  });
+  it("the door is bound to the project's own organization, the page's other links to the page's workspace", () => {
+    const view = buildProjectTeamView(input({ bind: (href) => `${href}|page`, bindMove: (href) => `${href}|own` }));
+    expect(view.moveHref).toBe("/dashboard/company/planning?move=p1#move-simulation|own");
+    expect(view.planHref).toBe("/dashboard/company/planning#work-plan|page");
+    expect(view.tasksHref).toBe("/dashboard/tasks?project=p1|page");
+  });
 });
 
 describe("the person page is linked only where this viewer may open it", () => {

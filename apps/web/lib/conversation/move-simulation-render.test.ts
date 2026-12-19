@@ -78,6 +78,35 @@ describe("in the personal workspace", () => {
   });
 });
 
+describe("a source asked by the address (a door from a project's team)", () => {
+  const PROJECT = "11111111-1111-4111-8111-111111111111";
+  /** The attributes of the simulation's own body (`hidden` while it is closed). */
+  const body = (html: string) => /<div id="[^"]*-body"([^>]*)>/.exec(html)?.[1] ?? "no body";
+
+  it("opens the simulation in an organization workspace", () => {
+    const html = renderToStaticMarkup(createElement(MoveSimulation, { workspaceId: "org-a", initialFromId: PROJECT }));
+    expect(html).toContain('aria-expanded="true"');
+    expect(body(html)).not.toContain("hidden");
+  });
+
+  it("opens nothing and asks nothing without an organization workspace: the sentence and the switch only", () => {
+    const html = renderToStaticMarkup(
+      createElement(MoveSimulation, { workspaceId: null, initialFromId: PROJECT, switchWorkspace: switchDoor }),
+    );
+    expect(body(html)).toContain("hidden");
+    expect(html.split(noCompany).length - 1).toBe(1);
+    expect(html).toContain('data-testid="the-switch"');
+    expect(html).not.toContain("move-simulation-toggle");
+    expect(html).not.toContain("move-simulation-notice");
+  });
+
+  it("no source asked: closed, as before", () => {
+    const html = renderToStaticMarkup(createElement(MoveSimulation, { workspaceId: "org-a" }));
+    expect(html).toContain('aria-expanded="false"');
+    expect(body(html)).toContain("hidden");
+  });
+});
+
 describe("in an organization workspace", () => {
   const html = renderToStaticMarkup(createElement(MoveSimulation, { workspaceId: "org-a", switchWorkspace: switchDoor }));
 
@@ -134,7 +163,7 @@ describe("the planning page", () => {
 
   it("offers the switch only when it rendered for no organization workspace", () => {
     expect(door).toMatch(/^let moveSimulationSwitch: ReactNode = null;\s+if \(currentOrg === null\) \{/);
-    expect(page.split("<MoveSimulation workspaceId={currentOrg} initialFromId={moveSource} switchWorkspace={moveSimulationSwitch} />").length - 1).toBe(2);
+    expect(page.split("<MoveSimulation key={moveSimulationKey} workspaceId={currentOrg} initialFromId={moveSimulationSource} switchWorkspace={moveSimulationSwitch} />").length - 1).toBe(2);
     expect(page.split("<MoveSimulation ").length - 1).toBe(2);
   });
 

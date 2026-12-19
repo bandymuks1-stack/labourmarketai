@@ -104,8 +104,17 @@ describe("the record face leads to the project of the latest confirmed work", ()
     expect(PAGE).toContain("const latestProjectId = cardRecord.latestConfirmed?.projectId ?? null;");
     // an unreadable answer is not a yes
     expect(PAGE).toMatch(
-      /latestProjectId && \(await callerManagesProject\(latestProjectId\)\.catch\(\(\) => false\)\)\s*\? `\/dashboard\/projects\/\$\{latestProjectId\}`\s*: null;/,
+      /const managesLatestProject = latestProjectId\s*\? callerManagesProject\(latestProjectId\)\.catch\(\(\) => false\)\s*: Promise\.resolve\(false\);/,
     );
+    expect(PAGE).toMatch(
+      /latestProjectId && \(await managesLatestProject\) \? `\/dashboard\/projects\/\$\{latestProjectId\}` : null;/,
+    );
+    // asked before the name read and awaited after it: the two run side by side
+    const asked = PAGE.indexOf("const managesLatestProject =");
+    const nameRead = PAGE.indexOf("const nameVisible = await viewerHasWorkerRelation(");
+    expect(asked).toBeGreaterThan(-1);
+    expect(nameRead).toBeGreaterThan(asked);
+    expect(PAGE.indexOf("(await managesLatestProject)")).toBeGreaterThan(nameRead);
     expect(PAGE).toContain("latestProject: latestProjectHref,");
     // the only project address on the page is that one
     expect(PAGE.match(/\/dashboard\/projects\//g)?.length).toBe(1);

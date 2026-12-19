@@ -364,11 +364,11 @@ export default async function PersonPage({
   // project only where the database says this viewer manages that project
   // (`can_manage_project`, the project page's own gate). The answer reads
   // nothing about the person; no answer, or a no, leaves the line plain.
+  // Asked here and awaited after the name read below, so it runs beside it.
   const latestProjectId = cardRecord.latestConfirmed?.projectId ?? null;
-  const latestProjectHref =
-    latestProjectId && (await callerManagesProject(latestProjectId).catch(() => false))
-      ? `/dashboard/projects/${latestProjectId}`
-      : null;
+  const managesLatestProject = latestProjectId
+    ? callerManagesProject(latestProjectId).catch(() => false)
+    : Promise.resolve(false);
   const tCard = await getTranslations("people.card");
   const hoursFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const catalogueName =
@@ -397,6 +397,8 @@ export default async function PersonPage({
     worker.id as string,
     (worker.profile_id as string | null) ?? null,
   );
+  const latestProjectHref =
+    latestProjectId && (await managesLatestProject) ? `/dashboard/projects/${latestProjectId}` : null;
   const name =
     (nameVisible ? (worker.display_name as string | null)?.trim() : null) ||
     t("anonymousName", { token: anonymizedWorkerToken(worker.id as string) });
