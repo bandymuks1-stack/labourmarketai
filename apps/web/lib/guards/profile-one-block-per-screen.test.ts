@@ -6,7 +6,9 @@ import { tabForHash } from "@/components/app/hash-tab-redirect";
 
 /**
  * Decision 0034 — the profile is one functional block per screen, each with
- * its own address (`?tab=`): overview, edit, details, background, skills, about. Nothing
+ * its own address (`?tab=`): overview, direction, edit, details, background, skills, about
+ * (direction added for FN-11.3: the person's goal, next actions and neighbouring
+ * professions). Nothing
  * was removed: every mount still renders on its tab, and every anchor written
  * before the split still reaches its section.
  */
@@ -32,7 +34,7 @@ function blocks(id: string): string {
 
 describe("profile — one block per screen", () => {
   it("five tabs, each linked by its own address in one tab row", () => {
-    expect(PAGE).toContain('const PROFILE_TABS = ["overview", "edit", "details", "background", "skills", "about"] as const;');
+    expect(PAGE).toContain('const PROFILE_TABS = ["overview", "direction", "edit", "details", "background", "skills", "about"] as const;');
     expect(PAGE).toContain('data-testid="profile-tabs"');
     expect(PAGE).toContain("`/dashboard/profile?tab=${id}`");
     expect(PAGE).toContain('aria-current={active ? "page" : undefined}');
@@ -44,6 +46,7 @@ describe("profile — one block per screen", () => {
 
   const cases: ReadonlyArray<[string, readonly string[]]> = [
     ["overview", ["<RosterLinkOffers", 'id="organization-history"', "<LearningCompassSection", "<LearnerCohortJoinSection", "<ProfileHubOverview", "<OrganizationsLeadership", 'data-testid="profile-role-ledgers"']],
+    ["direction", ["<FutureCommandSection", "<CareerUniverseSection"]],
     ["edit", ['id="profile-edit"', "<ProfileTextFirstFlow"]],
     ["details", ['id="cv-details"', "<WorkerPublicSummaryEditor", "<ProfileAvatar", 'id="cv-availability"', "<WorkCardEditor"]],
     ["background", ['id="cv-background"', "<WorkerLanguagesSection", "<WorkerEducationSection", "<WorkerAchievementsSection", "<ExternalProfilesSection"]],

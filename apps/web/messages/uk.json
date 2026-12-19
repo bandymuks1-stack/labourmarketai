@@ -131,6 +131,28 @@
     "fitsSource": "Зіставлені запити, опубліковані на платформі LabourMarket.ai",
     "missingFromProgram": "Типове для напряму вашої програми, але ще відсутнє у ваших записах:"
   },
+  "careerUniverse": {
+    "goalTitle": "Мета",
+    "goalNone": "Напрям роботи ще не обрано.",
+    "alsoDeclared": "Також: {professions}",
+    "openDemand": "Відкритих публічних вакансій: {count}",
+    "demandUnknown": "Попит не виміряно",
+    "actionEvidence": "Підтвердити роботою: {skill}",
+    "actionExplore": "Вакансії: {profession}",
+    "whyPotential": "На це вказує ваша записана робота",
+    "universeTitle": "Суміжні професії",
+    "missing": "Бракує: {count}",
+    "potentialFrom": "можливо, за: {skills}",
+    "count_confirmed": "Підтверджено: {count}",
+    "count_recorded": "Записано в роботі: {count}",
+    "count_declared": "Вказано: {count}",
+    "count_potential": "Можливо: {count}",
+    "openJobs": "Публічні вакансії",
+    "openBoard": "Потреби платформи",
+    "limitInsufficient": "Для суміжних професій потрібно щонайменше дві навички, які підкріплюють записи про роботу.",
+    "limitNone": "Суміжних професій за навичками, які підкріплюють записи про роботу, не знайдено.",
+    "unavailable": "Зараз не вдалося прочитати напрям."
+  },
   "businessProfile": {
     "eyebrow": "Бізнес-профіль",
     "website": "Вебсайт",
@@ -1202,6 +1224,7 @@
     "capabilities": "Навички й трудова історія",
     "fullRecordsInCv": "Усі робочі записи",
     "compass": "Навчальний компас",
+    "direction": "Напрям",
     "moreDestinations": "Інші розділи"
   },
   "profileAvatar": {
