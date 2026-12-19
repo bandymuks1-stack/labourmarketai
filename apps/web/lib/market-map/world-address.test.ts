@@ -5,11 +5,12 @@ import {
   WORLD_CITY_ZOOM,
   WORLD_COUNTRY_ZOOM,
   WORLD_MAP_PATH,
+  carryWorldBack,
   parseWorldAddressLayer,
   readWorldAddress,
   withWorldBack,
   worldAddressQuery,
-  worldBackHref,
+  worldBack,
   worldFocus,
   worldMapHref,
   worldPlace,
@@ -19,7 +20,7 @@ const read = (query: string) => readWorldAddress(new URLSearchParams(query));
 
 describe("a place is only what the map can frame", () => {
   it("keeps a country by its code and a city the table places in it", () => {
-    expect(worldPlace("LT", "Vilnius")).toEqual({ country: "LT", city: "Vilnius" });
+    expect(worldPlace("LT", "Vilnius")).toEqual({ country: "LT", city: "vilnius" });
     expect(worldPlace("lt")).toEqual({ country: "LT", city: null });
     expect(worldPlace("DE", null)).toEqual({ country: "DE", city: null });
   });
@@ -29,6 +30,17 @@ describe("a place is only what the map can frame", () => {
     // A city of another country is not moved into this one.
     expect(worldPlace("DE", "Vilnius")).toEqual({ country: "DE", city: null });
     expect(worldPlace("LT", "x".repeat(81))).toEqual({ country: "LT", city: null });
+  });
+
+  it("keeps a city under the table's own name, however it was written", () => {
+    for (const written of ["Vilnius", "VILNIUS", " vilnius ", "Vilniuje"]) {
+      expect(worldPlace("LT", written)?.city ?? null).toBe(written === "Vilniuje" ? null : "vilnius");
+    }
+    // Three spellings of one city are one city in the address.
+    const munich = ["Munich", "München", "munchen"].map((written) => worldPlace("DE", written)?.city);
+    expect(new Set(munich).size).toBe(1);
+    expect(munich[0]).toBe("munich");
+    expect(worldAddressQuery({ place: { country: "DE", city: "München" } })).toBe("country=DE&city=munich");
   });
 
   it("is no place without a country the map knows", () => {
@@ -56,7 +68,7 @@ describe("a place is only what the map can frame", () => {
 describe("the address is built in one order and read back the same", () => {
   it("builds the layer, the time and the place", () => {
     expect(worldMapHref({ layer: "projects", time: "2027-03", place: { country: "LT", city: "Vilnius" } })).toBe(
-      "/dashboard/market-map?layer=projects&when=2027-03&country=LT&city=Vilnius",
+      "/dashboard/market-map?layer=projects&when=2027-03&country=LT&city=vilnius",
     );
     expect(worldMapHref({ layer: "demand", place: { country: "DE", city: null } })).toBe(
       "/dashboard/market-map?layer=demand&country=DE",
@@ -78,7 +90,7 @@ describe("the address is built in one order and read back the same", () => {
   });
 
   it("reads back what it built", () => {
-    const address = { layer: "work", time: "past", place: { country: "LT", city: "Kaunas" } } as const;
+    const address = { layer: "work", time: "past", place: { country: "LT", city: "kaunas" } } as const;
     expect(read(worldAddressQuery(address))).toEqual(address);
     expect(read("")).toEqual({ layer: null, time: null, place: null });
   });
@@ -97,6 +109,21 @@ describe("the address is built in one order and read back the same", () => {
     // A city without its country is no place.
     expect(read("city=Vilnius").place).toBeNull();
     expect(read("when=any").time).toBeNull();
+  });
+
+  it("takes a month only from the span the time layer offers around the reader's day", () => {
+    const on = (query: string) => readWorldAddress(new URLSearchParams(query), "2026-12-19").time;
+    expect(on("when=2027-03")).toBe("2027-03");
+    expect(on("when=2026-12")).toBe("2026-12");
+    expect(on("when=2022-01")).toBe("2022-01");
+    expect(on("when=2031-11")).toBe("2031-11");
+    for (const absurd of ["9999-12", "1950-01", "2031-12", "2021-12", "0001-01"]) {
+      expect(on(`when=${absurd}`)).toBeNull();
+    }
+    // A phase is not a month: it has no span.
+    expect(on("when=planned")).toBe("planned");
+    // Without the reader's day nothing is known about the span.
+    expect(read("when=9999-12").time).toBe("9999-12");
   });
 
   it("knows the layers the map offers and no other", () => {
@@ -119,8 +146,8 @@ describe("the way back from a project the map opened", () => {
     const url = new URL(link, "https://example.test");
     expect(url.pathname).toBe("/dashboard/projects/p-1");
     expect([...url.searchParams.keys()]).toEqual([WORLD_BACK_PARAM]);
-    expect(worldBackHref(url.searchParams.get(WORLD_BACK_PARAM))).toBe(
-      "/dashboard/market-map?layer=work&when=2027-03&country=LT&city=Vilnius",
+    expect(worldBack(url.searchParams.get(WORLD_BACK_PARAM))?.href).toBe(
+      "/dashboard/market-map?layer=work&when=2027-03&country=LT&city=vilnius",
     );
   });
 
@@ -132,10 +159,13 @@ describe("the way back from a project the map opened", () => {
     expect(withWorldBack("/dashboard/projects/p-1", { time: "any" })).toBe("/dashboard/projects/p-1");
   });
 
-  it("returns to the projects layer when the layer is not known", () => {
-    expect(worldBackHref(undefined)).toBe("/dashboard/market-map?layer=projects");
-    expect(worldBackHref("")).toBe("/dashboard/market-map?layer=projects");
-    expect(worldBackHref("when=now")).toBe("/dashboard/market-map?layer=projects&when=now");
+  it("is no way back for a page that was not opened from the map", () => {
+    for (const carried of [undefined, null, "", "x=1", "when=any", "layer=everything", "country=ZZ"]) {
+      expect(worldBack(carried)).toBeNull();
+    }
+    // One valid part is a view the map restores.
+    expect(worldBack("when=now")?.href).toBe("/dashboard/market-map?when=now");
+    expect(worldBack("layer=projects")?.href).toBe("/dashboard/market-map?layer=projects");
   });
 
   it("never follows what it is handed: the path is the map and each part is validated", () => {
@@ -146,10 +176,31 @@ describe("the way back from a project the map opened", () => {
       "layer=<script>&when=never&country=ZZ",
       ["layer=work", "layer=demand"],
       { layer: "work" },
-      "x".repeat(201),
+      `layer=work&${"x".repeat(200)}`,
     ]) {
-      expect(worldBackHref(carried)).toBe("/dashboard/market-map?layer=projects");
+      expect(worldBack(carried)).toBeNull();
     }
-    expect(worldBackHref("layer=work&next=https://example.test")).toBe("/dashboard/market-map?layer=work");
+    expect(worldBack("layer=work&next=https://example.test")).toEqual({
+      href: "/dashboard/market-map?layer=work",
+      query: "layer=work",
+    });
+    // A month outside the time layer's span is not carried back.
+    expect(worldBack("layer=work&when=9999-12", "2026-12-19")?.href).toBe("/dashboard/market-map?layer=work");
+  });
+
+  it("is carried on by the page's own links, before the fragment, and only when there is one", () => {
+    const back = worldBack("layer=projects&country=LT&city=Vilnius");
+    expect(carryWorldBack("/lt/dashboard/projects/p-1?area=a#stadium-field", back)).toBe(
+      "/lt/dashboard/projects/p-1?area=a&map=layer%3Dprojects%26country%3DLT%26city%3Dvilnius#stadium-field",
+    );
+    expect(carryWorldBack("/lt/dashboard/projects/p-1#stadium-field", back)).toBe(
+      "/lt/dashboard/projects/p-1?map=layer%3Dprojects%26country%3DLT%26city%3Dvilnius#stadium-field",
+    );
+    expect(carryWorldBack("/lt/dashboard/projects/p-1?area=a#stadium-field", null)).toBe(
+      "/lt/dashboard/projects/p-1?area=a#stadium-field",
+    );
+    // What was carried on reads back as the same way back.
+    const next = new URL(carryWorldBack("/lt/dashboard/projects/p-1?area=a", back), "https://example.test");
+    expect(worldBack(next.searchParams.get(WORLD_BACK_PARAM))).toEqual(back);
   });
 });

@@ -22,6 +22,7 @@ import {
 } from "./map-location-controls";
 import type { MapIdentity } from "./own-location-layer";
 import { createUtcFormatter } from "@/lib/time/display";
+import { personCalendarDay } from "@/lib/time/person-calendar-day";
 import { loadWorldViewAction } from "@/lib/market-map/world-actions";
 import {
   DEFAULT_WORLD_BOUNDS,
@@ -45,6 +46,8 @@ import {
   type WorldTime,
 } from "@/lib/market-map/world-time";
 import {
+  WORLD_CITY_PARAM,
+  WORLD_COUNTRY_PARAM,
   WORLD_LAYER_PARAM,
   WORLD_STATIC_LAYERS,
   readWorldAddress,
@@ -239,7 +242,8 @@ export function WorldDiscovery({
   // an opened project (or reloading) returns to the same view instead of the
   // first one, and a link made elsewhere opens the view it names.
   useEffect(() => {
-    const asked = readWorldAddress(new URLSearchParams(window.location.search));
+    // The person's own day: a month the time layer does not offer is no time.
+    const asked = readWorldAddress(new URLSearchParams(window.location.search), personCalendarDay());
     const offered = [...WORLD_LAYERS, ...STATIC_LAYER_ORDER.filter((k) => staticLayers?.[k])];
     const next = offered.find((l) => l === asked.layer);
     if (next) setLayerKey(next);
@@ -263,6 +267,15 @@ export function WorldDiscovery({
     seqRef.current += 1;
     setPending(false);
   }, [layer, askedTime, initialLayer, isStatic, refresh]);
+
+  // THE PLACE IS IN THE ADDRESS ONLY WHILE THE MAP IS ON IT. Once the person
+  // pans, zooms or frames their own location, the address (and the way back a
+  // project link carries) stops naming a place the map no longer shows.
+  const leavePlace = useCallback(() => {
+    setPlace(null);
+    keepInAddress(WORLD_COUNTRY_PARAM, null);
+    keepInAddress(WORLD_CITY_PARAM, null);
+  }, []);
 
   const chooseLayer = (next: LayerKey) => {
     if (next === layerKey) return;
@@ -451,6 +464,7 @@ export function WorldDiscovery({
         layer={mapLayer}
         autoFly={staticLayer ? true : false}
         focus={focus}
+        onFocusLeft={leavePlace}
         onViewportChange={onViewportChange}
         onSelectAnchor={onSelectAnchor}
         own={

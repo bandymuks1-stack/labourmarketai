@@ -264,7 +264,13 @@ import type { PersonalWorkspaceIntro as PersonalWorkspaceIntroModel } from "@/li
 import type { PersonalWorkspaceLabels } from "@/lib/workspace/personal-workspace-labels";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
 import { formatUtcDate } from "@/lib/time/display";
-import { isSpecificMapRequest, mapRequestHref, readMapRequest } from "@/lib/conversation/map-request";
+import {
+  isSpecificMapRequest,
+  mapRequestHref,
+  opensMapAtOnce,
+  readMapRequest,
+  type MapRequestSource,
+} from "@/lib/conversation/map-request";
 import { countryDisplayName } from "@/lib/location/country-model";
 import { isWorldMonth } from "@/lib/market-map/world-time";
 import { assistantJournalDay, GOAL_ACROSS_PAGES_KEY, GOAL_ACROSS_PAGES_TTL_MS } from "@/lib/journal/assistant-day";
@@ -7041,7 +7047,7 @@ export function ConversationChat({
         return;
       }
 
-      const { intent: routedIntent, score: routedScore } = classifyIntent(sent);
+      const { intent: routedIntent, score: routedScore, before: routedBefore } = classifyIntent(sent);
 
       /**
        * "RYTOJ SERGU" — the speaker's own absence, said without a filing word,
@@ -7171,6 +7177,10 @@ export function ConversationChat({
         const sentenceRef = pinRefForSentence(intent, identity === "company" ? "company" : "person");
         if (sentenceRef) noteUsage(sentenceRef, sentencePinLabel(sentenceRef));
       }
+
+      // Set when a route comes from the model's proposal, not from the typed
+      // rule: a handler that would act at once (the map) offers instead.
+      let proposedByModel = false;
 
       /**
        * G2: the sentence dispatch goes through THE declarative intent
@@ -8140,11 +8150,13 @@ export function ConversationChat({
          * THE MAP, DRIVEN BY THE SENTENCE (FN-12.1). The sentence is read for
          * a layer, a place and a time (`map-request.ts`); the map opens on
          * what was read and the answer names it in one line. What was said
-         * but not understood is said back, never guessed. A sentence that
-         * asks for the map and nothing more keeps the plain link.
+         * but not understood is said back, never guessed, and then the map
+         * waits for the person (`opensMapAtOnce`). A sentence that asks for
+         * the map and nothing more keeps the plain link.
          */
         marketMap: () => {
           const asked = readMapRequest(text, todayIso());
+          const source: MapRequestSource = proposedByModel ? "model" : "typed";
           if (!isSpecificMapRequest(asked)) {
             assistant(labels.adminRouteHint, [
               { id: "link:/dashboard/market-map", label: labels.marketMapChip },
@@ -8153,7 +8165,7 @@ export function ConversationChat({
           }
           const href = mapRequestHref(asked);
           const place = asked.place
-            ? [asked.place.city, countryDisplayName(asked.place.country, locale)].filter(Boolean).join(", ")
+            ? [asked.placeName, countryDisplayName(asked.place.country, locale)].filter(Boolean).join(", ")
             : null;
           const time =
             asked.time === null || asked.time === "any" || asked.time === "undated"
@@ -8172,7 +8184,10 @@ export function ConversationChat({
             .filter(Boolean)
             .join(" ");
           assistant(line, [{ id: `link:${href}`, label: labels.marketMapChip }]);
-          router.push(href as "/dashboard");
+          // The map opens by itself only for a typed request read in full. A
+          // word said back must stay on screen to be read, and what the model
+          // proposed is offered: the chip opens it.
+          if (opensMapAtOnce(asked, source)) router.push(href as "/dashboard");
         },
         activityCentre: () =>
           assistant(labels.adminRouteHint, [
@@ -8398,7 +8413,10 @@ export function ConversationChat({
       }
 
       if (intent !== "unknown") {
-        if (crossSpaceAnswered(intent)) return;
+        // WHOSE thing the sentence is about is read from the route it had
+        // before the map took it: "parodyk mano darbuotojus žemėlapyje" said
+        // in the personal space is still a request for the organization.
+        if (crossSpaceAnswered(continuing ? intent : (routedBefore ?? intent))) return;
         lastRoutedRef.current = { intent, text };
         routedTextRef.current = text;
         dispatchIntent(intent, handlers, withTyping, fallback);
@@ -8438,6 +8456,7 @@ export function ConversationChat({
         .then(
           (res) => {
             setTyping(false);
+            proposedByModel = true;
             switch (res.kind) {
               case "intent":
                 trackResolution(res.intent, "llm");

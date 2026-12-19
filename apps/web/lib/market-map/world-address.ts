@@ -7,16 +7,26 @@
  *
  * A PLACE IS ONLY WHAT THE MAP CAN FRAME. A country is an ISO-2 code with a
  * known centroid; a city is kept only when the canonical city table places it
- * inside that country (`resolveCity`). An unknown city leaves the country
- * alone; an unknown country leaves no place. Nothing is guessed.
+ * inside that country, and it is kept under the TABLE's name, never as it was
+ * written. An unknown city leaves the country alone; an unknown country
+ * leaves no place. Nothing is guessed.
+ *
+ * A MONTH IS ONLY ONE THE TIME LAYER OFFERS (`isOfferableWorldMonth`), counted
+ * from the reader's day.
  *
  * Untrusted input: every value read from an address is validated against the
  * closed sets below. The path is a constant, never taken from the address.
  */
 
-import { COUNTRY_CENTROID, resolveCity } from "@/lib/location/city-coordinates";
+import { COUNTRY_CENTROID, listKnownCities, resolveCity } from "@/lib/location/city-coordinates";
 import { WORLD_LAYERS, type WorldLayer } from "./world-model";
-import { WORLD_TIME_PARAM, parseWorldTime, type WorldTime } from "./world-time";
+import {
+  WORLD_TIME_PARAM,
+  isOfferableWorldMonth,
+  isWorldMonth,
+  parseWorldTime,
+  type WorldTime,
+} from "./world-time";
 
 export const WORLD_MAP_PATH = "/dashboard/market-map";
 
@@ -38,7 +48,7 @@ export function parseWorldAddressLayer(value: unknown): WorldAddressLayer | null
 export interface WorldPlace {
   /** ISO-3166-1 alpha-2, upper case. */
   readonly country: string;
-  /** The city as written, only when the map can place it in that country. */
+  /** The city under the city table's own name, only when the table places it in that country. */
   readonly city: string | null;
 }
 
@@ -51,13 +61,28 @@ export interface WorldAddress {
 
 const CITY_MAX_LENGTH = 80;
 
+/** The city table's own name for a city it places in this country, or `null`. */
+function tableCity(code: string, city: unknown): string | null {
+  const name = typeof city === "string" ? city.trim() : "";
+  if (name === "" || name.length > CITY_MAX_LENGTH) return null;
+  const coord = resolveCity(code, name);
+  if (!coord) return null;
+  return listKnownCities().find((known) => known.country === code && known.coord === coord)?.label ?? null;
+}
+
 /** A place the map can frame, or `null`. */
 export function worldPlace(country: unknown, city?: unknown): WorldPlace | null {
   const code = typeof country === "string" ? country.trim().toUpperCase() : "";
   if (!/^[A-Z]{2}$/.test(code) || !COUNTRY_CENTROID[code]) return null;
-  const name = typeof city === "string" ? city.trim() : "";
-  const known = name !== "" && name.length <= CITY_MAX_LENGTH && resolveCity(code, name) !== null;
-  return { country: code, city: known ? name : null };
+  return { country: code, city: tableCity(code, city) };
+}
+
+/** A time the map can be set to: a phase, or a month the time layer offers. */
+function addressTime(value: unknown, today: string | null): WorldTime | null {
+  const time = parseWorldTime(value);
+  if (time === null || time === "any") return null;
+  if (today !== null && isWorldMonth(time) && !isOfferableWorldMonth(time, today)) return null;
+  return time;
 }
 
 /** Zoom for a place asked by name: the saved location's own two steps. */
@@ -80,12 +105,15 @@ export function worldFocus(place: WorldPlace): WorldFocus {
 
 type ParamReader = { get(name: string): string | null };
 
-/** Read an address; every part that does not validate is left out. */
-export function readWorldAddress(params: ParamReader): WorldAddress {
-  const time = parseWorldTime(params.get(WORLD_TIME_PARAM));
+/**
+ * Read an address; every part that does not validate is left out. `today` is
+ * the reader's own day (`YYYY-MM-DD`): with it, a month the time layer does
+ * not offer is no time.
+ */
+export function readWorldAddress(params: ParamReader, today: string | null = null): WorldAddress {
   return {
     layer: parseWorldAddressLayer(params.get(WORLD_LAYER_PARAM)),
-    time: time === "any" ? null : time,
+    time: addressTime(params.get(WORLD_TIME_PARAM), today),
     place: worldPlace(params.get(WORLD_COUNTRY_PARAM), params.get(WORLD_CITY_PARAM)),
   };
 }
@@ -125,12 +153,30 @@ export function withWorldBack(path: string, address: WorldAddress): string {
   return `${path}${path.includes("?") ? "&" : "?"}${WORLD_BACK_PARAM}=${encodeURIComponent(query)}`;
 }
 
+/** What a page opened from the map holds: the way back and what to carry on. */
+export interface WorldBack {
+  /** The map, on the view the page was opened from. */
+  readonly href: string;
+  /** The view as the map's own query, re-built from its validated parts. */
+  readonly query: string;
+}
+
 /**
- * The map an opened project returns to: the view its link carried, validated
- * part by part; with none (or an unreadable one) the map's projects layer.
+ * The map an opened project returns to, or `null` when it was not opened from
+ * the map: nothing was carried, or nothing in it is a view the map restores.
+ * What arrives is read part by part and re-built; it is never followed.
  */
-export function worldBackHref(carried: unknown): string {
-  const raw = typeof carried === "string" && carried.length <= BACK_MAX_LENGTH ? carried : "";
-  const address = readWorldAddress(new URLSearchParams(raw));
-  return worldMapHref({ ...address, layer: address.layer ?? "projects" });
+export function worldBack(carried: unknown, today: string | null = null): WorldBack | null {
+  if (typeof carried !== "string" || carried === "" || carried.length > BACK_MAX_LENGTH) return null;
+  const query = worldAddressQuery(readWorldAddress(new URLSearchParams(carried), today));
+  return query ? { href: `${WORLD_MAP_PATH}?${query}`, query } : null;
+}
+
+/** `path` carrying the same way back on to its own next link (a tab of the page). */
+export function carryWorldBack(path: string, back: WorldBack | null): string {
+  if (!back) return path;
+  const hashAt = path.indexOf("#");
+  const base = hashAt === -1 ? path : path.slice(0, hashAt);
+  const hash = hashAt === -1 ? "" : path.slice(hashAt);
+  return `${base}${base.includes("?") ? "&" : "?"}${WORLD_BACK_PARAM}=${encodeURIComponent(back.query)}${hash}`;
 }
