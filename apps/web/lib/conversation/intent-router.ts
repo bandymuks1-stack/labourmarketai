@@ -41,6 +41,7 @@ import { UNICODE_WORD_BOUNDARY } from "@/lib/structuring/unicode-word-boundary";
 import { looksSwedish } from "@/lib/structuring/looks-swedish";
 import { SV_WORD_NUMBER_SOURCE, WORD_NUMBER_SOURCE } from "@/lib/structuring/word-numbers";
 import { HELP_TOPICS } from "./product-help-topics";
+import { namesMapPlaceOrMonth } from "./map-request";
 
 export type ConversationIntent =
   | "log-work" // "šiandien dirbau nuo 8 iki 17" — record a work-journal entry
@@ -2142,6 +2143,97 @@ const RULES: IntentRule[] = [
       p("map[aeęy]\\s*.{0,16}(rynku|pracy|rynek)", 8),
       sv("(arbetsmarknads|marknads)karta", 8), // sv — arbetsmarknadskartan
       sv("karta\\w*\\s+(over|av)\\s+(arbets)?marknad", 8), // sv
+      /**
+       * THE MAP DRIVEN BY SENTENCE (FN-12.1). The sentence says what the map
+       * should show — "parodyk projektus žemėlapyje", "show demand on the
+       * map", "покажи проекты на карте" — and `map-request.ts` reads the
+       * layer, the place and the time out of it.
+       *
+       * WEIGHT 18 for the map named BESIDE what it should show: that thing
+       * carries its own strong words ("zeig mir meine Projekte" is 15 on
+       * `projects`), and naming the map with it is what decides. "On the
+       * map" alone is 4: it opens the map when nothing else was asked and
+       * overrides no real question ("am I visible on the map?" stays with
+       * visibility). The person's card ("meine Karte", "моя карта") is not
+       * "on the map" and stays where it is.
+       */
+      p("žemėlap\\S*\\s+.{0,40}?(projekt|poreik|paklaus|žmon|darbuotoj|komand|brigad|dirb)", 18), // lt
+      p("(projekt|poreik|paklaus|žmon|darbuotoj|komand|brigad|dirb)\\S*\\s+.{0,40}?žemėlap", 18), // lt
+      p("\\b(show|open|see|view|display)\\s+(me\\s+)?(the|a|our|my)\\s+(world\\s+)?map\\b", 6), // en
+      p("\\bworld\\s+map\\b", 6), // en
+      p("\\bon\\s+(the|a)\\s+map\\b", 4), // en
+      p("(project|demand|people|worker|employee|team|crew|staff|\\bwork)\\S*\\s+.{0,40}?\\bon\\s+(the|a)\\s+map\\b", 18), // en
+      p("\\bon\\s+(the|a)\\s+map\\b.{0,40}?(project|demand|people|worker|employee|team|crew|staff|\\bwork)", 18), // en
+      p("\\bmap\\s+(of|with|for)\\s+.{0,20}?(project|demand|people|worker|employee|team|crew|staff|\\bwork)", 18), // en
+      p("на\\s+карте", 4), // ru
+      p("(проект|спрос|потребност|люди|людей|работник|сотрудник|команд|бригад|работа)\\S*\\s+.{0,40}?на\\s+карте", 18), // ru
+      p("на\\s+карте.{0,40}?(проект|спрос|потребност|люди|людей|работник|сотрудник|команд|бригад|работа)", 18), // ru
+      p("карт[ауеы]\\s+(проект|спрос|потребност)", 18), // ru — "карта проектов"
+      p("\\bauf\\s+(der|einer)\\s+karte\\b", 4), // de
+      p("(projekt|bedarf|nachfrage|leute|mitarbeiter|team|arbeite)\\S*\\s+.{0,40}?\\bauf\\s+(der|einer)\\s+karte\\b", 18), // de
+      p("\\bauf\\s+(der|einer)\\s+karte\\b.{0,40}?(projekt|bedarf|nachfrage|leute|mitarbeiter|team|arbeite)", 18), // de
+      p("\\bkarte\\s+(der|mit|von)\\s+.{0,20}?(projekt|bedarf|nachfrage|leute|mitarbeiter)", 18), // de
+      p("\\bop\\s+(de|een)\\s+kaart\\b", 4), // nl
+      p("(project|vraag|behoefte|mensen|medewerker|team|ploeg|werk)\\S*\\s+.{0,40}?\\bop\\s+(de|een)\\s+kaart\\b", 18), // nl
+      p("\\bop\\s+(de|een)\\s+kaart\\b.{0,40}?(project|vraag|behoefte|mensen|medewerker|team|ploeg|werk)", 18), // nl
+      p("\\bkaart\\s+(van|met)\\s+.{0,20}?(project|vraag|behoefte|mensen|medewerkers)", 18), // nl
+      p("\\bna\\s+mapie\\b", 4), // pl
+      p("(projekt|zapotrzebowan|popyt|ludzi|pracowni|zesp[oó][lł]|brygad|pracuj)\\S*\\s+.{0,40}?\\bna\\s+mapie\\b", 18), // pl
+      p("\\bna\\s+mapie\\b.{0,40}?(projekt|zapotrzebowan|popyt|ludzi|pracowni|zesp[oó][lł]|brygad|pracuj)", 18), // pl
+      p("\\bmap[aeęy]\\s+.{0,20}?(projekt|zapotrzebowan|popyt|ludzi|pracownik)", 18), // pl
+      sv("\\bpa\\s+kartan\\b", 4), // sv
+      sv("(projekt|behov|efterfrag|medarbetare|anstallda|folk|jobb|arbet)\\S*\\s+.{0,40}?\\bpa\\s+kartan\\b", 18), // sv
+      sv("\\bpa\\s+kartan\\b.{0,40}?(projekt|behov|efterfrag|medarbetare|anstallda|folk|jobb|arbet)", 18), // sv
+      sv("\\bkarta\\w*\\s+(over|med)\\s+.{0,20}?(projekt|behov|efterfrag)", 18), // sv
+      /**
+       * WHERE THE TEAM WORKS — "kur dabar dirba mano žmonės?", "where are my
+       * people working?". A where-question about OTHER people at work is the
+       * map's: the roster (`who-available`, 8 on "mano darbuotojai") lists
+       * who they are, not where. First person ("kur dabar dirbu?") stays
+       * `current-work`: these need a people word and a third-person verb.
+       */
+      p("\\bkur\\b\\s+(?:[^\\s]+\\s+){0,2}?(dirba|darbuojasi)\\b\\s*.{0,24}?(žmon|darbuotoj|komand|brigad)", 12), // lt
+      p("\\bkur\\b\\s+.{0,30}?(žmon|darbuotoj|komand|brigad)\\S*\\s+.{0,16}?(dirba|darbuojasi)\\b", 12), // lt
+      p("\\bwhere\\s+(are|is|do|does)\\s+.{0,30}?(people|workers|employees|team|crew|staff)\\s+.{0,16}?work(ing)?\\b", 12), // en
+      p("где\\s+.{0,30}?(работают|работает)\\s+.{0,24}?(люди|работник|сотрудник|команд|бригад)", 12), // ru
+      p("где\\s+.{0,30}?(люди|работник\\S*|сотрудник\\S*|команд\\S*|бригад\\S*)\\s+.{0,16}?(работают|работает)", 12), // ru
+      p("\\bwo\\s+arbeite[nt]\\b\\s*.{0,30}?(leute|mitarbeiter|team|mannschaft|kolonne)", 12), // de
+      p("\\bwaar\\s+werk(en|t)\\b\\s*.{0,30}?(mensen|medewerkers|team|ploeg)", 12), // nl
+      p("\\bgdzie\\b\\s+.{0,20}?pracuj[aąe]\\b\\s*.{0,30}?(ludzie|pracownic|zesp[oó][lł]|brygad)", 12), // pl
+      p("\\bgdzie\\b\\s+.{0,30}?(ludzie|pracownic\\S*|zesp[oó][lł]\\S*|brygad\\S*)\\s+.{0,16}?pracuj[aąe]\\b", 12), // pl
+      sv("\\bvar\\s+(jobbar|arbetar)\\b\\s*.{0,30}?(medarbetare|anstallda|team|arbetslag|folk)", 12), // sv
+      /**
+       * THE MARKET'S DEMAND, ASKED TO BE SHOWN — "show demand for tilers in
+       * Germany", "kur didžiausia paklausa?". A show- or where-word is
+       * required: "we have demand for five welders" states a need and keeps
+       * its intake. Never when a client is named — that is `client-demand`.
+       * Lithuanian reads the NOUN only ("paklausa"), not the verb "paklausk".
+       */
+      p(
+        "^(?!.*(klient|client|kunde|klant|užsakov|клиент|заказчик)).*" +
+          "(parodyk|rodyk|\\bkur\\b|\\bkoki[aą]\\b|\\bshow\\b|\\bwhere\\b|\\bwhat\\b|покажи|где|какой|\\bzeig|\\bwo\\b|\\btoon\\b|\\bwaar\\b|poka[zż]|\\bgdzie\\b|\\bjaki)" +
+          "\\S*\\s+.{0,30}?(\\bpaklaus(a|os|ą|ai|oje)\\b|\\bdemand\\b|спрос|nachfrage|\\bvraag\\s+naar\\b|\\bpopyt|zapotrzebowani)",
+        12,
+      ),
+      sv("^(?!.*(kund|klient)).*\\b(visa|var)\\b\\s+.{0,30}?efterfragan", 12), // sv
+      /**
+       * WHAT IS AHEAD, BY MONTH — "what is coming up next month?", "kas
+       * numatoma kitą mėnesį?". A question about a month: a day or a week
+       * ("kas suplanuota rytoj?") is the person's agenda and stays there.
+       * German "was" opens the sentence; mid-sentence it is the English verb.
+       */
+      p(
+        "(?:\\b(?:kas|k[aą]|what(?:['’]?s)?|что|wat|co)\\b|^was\\b)\\s+.{0,20}?" +
+          "(numatom|numatyt|planuojam|suplanuot|laukia|coming\\s+up|upcoming|planned|предстоит|запланирован|планируется|steht\\s+an|geplant|gepland|komt\\s+eraan|planowan|zaplanowan|nadchodz)" +
+          "\\S*\\s+.{0,30}?(mėnes|month|месяц|monat|maand|miesi[aą]c)",
+        8,
+      ),
+      p(
+        "(?:\\b(?:kas|k[aą]|what(?:['’]?s)?|что|wat|co)\\b|^was\\b)\\s+.{0,40}?(mėnes|month|месяц|monat|maand|miesi[aą]c)\\S*\\s+.{0,20}?" +
+          "(numatom|numatyt|planuojam|suplanuot|laukia|coming\\s+up|planned|предстоит|запланирован|планируется|geplant|gepland|planowan|zaplanowan)",
+        8,
+      ),
+      sv("\\bvad\\b\\s+.{0,30}?(planera|kommande|pa\\s+gang)\\S*\\s+.{0,30}?manad", 8), // sv
     ],
   },
   {
@@ -4418,6 +4510,14 @@ export function prewarmIntentRouter(): () => void {
   };
 }
 
+/** Projects in the plural, folded. Lithuanian "projekte" is ONE project ("Oslo
+ *  projekte armavome pamatus"), so the German plural counts only after its
+ *  own article or possessive. */
+const PROJECT_LIST_RE =
+  /projekt(ai|us|u|uose|en|y|ach|ow)(?![a-z])|\b(meine|unsere|die|alle|welche)\s+(\S+\s+)?projekte(?![a-z])|project(s|en)(?![a-z])|проект(ы|ов|ах)/u;
+/** A request for the list, not a mention of a project in passing. */
+const PROJECT_LIST_MIN_SCORE = 6;
+
 export function classifyIntent(text: string): IntentMatch {
   // Folded to base letters so a sentence typed WITHOUT diacritics — the norm
   // on most keyboards — reaches exactly the same intent as one typed with
@@ -4448,8 +4548,22 @@ export function classifyIntent(text: string): IntentMatch {
     // specificity ordering (log-work before find-work, etc.).
     if (score > best.score) best = { intent: rule.intent, score, matched };
   }
+  // THE LIST OF PROJECTS, ASKED FOR A PLACE OR A MONTH (FN-12.1). "Parodyk
+  // projektus Vilniuje kovo mėnesį" asks WHERE and WHEN: the map's projects
+  // layer answers that, the list does not. One named project ("projektą
+  // Berlin Tower") is not a list and keeps its route; so does a list with
+  // neither ("kur mano projektai?").
+  if (
+    best.intent === "projects" &&
+    best.score >= PROJECT_LIST_MIN_SCORE &&
+    PROJECT_LIST_RE.test(q) &&
+    namesMapPlaceOrMonth(text)
+  ) {
+    return { ...best, intent: "market-map" };
+  }
   return best;
 }
+
 
 /**
  * Does the sentence ASK for the Work Journal itself, rather than merely

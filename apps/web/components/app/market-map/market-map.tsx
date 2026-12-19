@@ -60,6 +60,7 @@ export function MarketMap({
   onViewportChange,
   autoFly = true,
   own,
+  focus = null,
 }: {
   view: MarketMapView;
   mode?: MarketMapMode;
@@ -112,6 +113,13 @@ export function MarketMap({
    * caller decides whether a tap may stage a preview (F12 safe editing).
    */
   own?: OwnLocationOverlay;
+  /**
+   * A place ASKED FOR BY NAME (the address, the conversation): the map looks
+   * there once when it is given or changes. It wins over the first framing of
+   * the saved own location, which is only where the person usually is; a
+   * location the person sets afterwards is framed as before.
+   */
+  focus?: { readonly lat: number; readonly lng: number; readonly zoom: number } | null;
 }) {
   // Origin labels live in the small `map` namespace — the one root every
   // surface that mounts this component (marketing landing, dashboard,
@@ -128,6 +136,12 @@ export function MarketMap({
   const previewGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const onPickRef = useRef(own?.onPick);
   onPickRef.current = own?.onPick;
+  const focusLat = focus?.lat ?? null;
+  const focusLng = focus?.lng ?? null;
+  const focusZoom = focus?.zoom ?? null;
+  const focusAskedRef = useRef(false);
+  focusAskedRef.current = focusLat !== null && focusLng !== null && focusZoom !== null;
+  const ownFramedRef = useRef(false);
 
   // ── mount the map once (via the ONE Leaflet engine, W3 row 28) ────────────
   useEffect(() => {
@@ -236,8 +250,11 @@ export function MarketMap({
       suppress: ownSuppress,
     });
     // Frame the saved location only when it (or its radius) changes — never
-    // on a data refresh, which would fight the person's own panning.
-    if (drawn) map.setView(drawn.point, drawn.zoom);
+    // on a data refresh, which would fight the person's own panning. The one
+    // restored when the map opens yields to a place asked for by name (`focus`).
+    const opening = !ownFramedRef.current;
+    ownFramedRef.current = true;
+    if (drawn && !(opening && focusAskedRef.current)) map.setView(drawn.point, drawn.zoom);
     // The identity object is rebuilt on every server render; depend on its
     // primitives so a refresh does not re-frame the map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -249,6 +266,13 @@ export function MarketMap({
     if (!ready || !L || !group) return;
     drawPreviewPoint(L, group, ownPreview, ownRadius);
   }, [ready, ownPreview, ownRadius]);
+
+  // ── look at the place asked for by name ───────────────────────────────────
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || focusLat === null || focusLng === null || focusZoom === null) return;
+    map.setView([focusLat, focusLng], focusZoom);
+  }, [ready, focusLat, focusLng, focusZoom]);
 
   // ── draw anchors whenever the data, layer or selection changes ────────────
   useEffect(() => {

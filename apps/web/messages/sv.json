@@ -7086,6 +7086,7 @@
         "kindTeam": "arbetslag",
         "individual": "Tilldelade en och en"
       },
+      "mapLink": "Karta",
       "organizationLink": "Organisationens historik och projekt"
     },
     "workerView": {
@@ -15322,6 +15323,10 @@
       "newJobsNoProfile": "För att visa nya jobb behöver jag först din profil.",
       "newJobsUnavailable": "Nya jobb kunde inte kontrolleras just nu. Försök igen senare.",
       "openConversationOpening": "Öppnar samtalet med {name}.",
+      "mapOpening": "Jag öppnar kartan: {what}.",
+      "mapOpeningPlain": "Jag öppnar kartan.",
+      "mapUnreadPlace": "Jag förstod inte platsen ”{words}”.",
+      "mapUnreadTime": "Jag kan inte ställa in tiden ”{words}” på kartan.",
       "openConversationNone": "Jag hittade inte den personen bland dina samtal eller i ditt team. Dina meddelanden finns under meddelanden.",
       "openConversationWhich": "Vilken person menar du?",
       "openConversationNoPermission": "Jag kan inte öppna ett samtal med {name} — du har inte behörighet.",

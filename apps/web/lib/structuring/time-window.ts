@@ -138,6 +138,14 @@ const SV_KIND_NEEDLES: ReadonlyArray<{ kind: TimeWindowKind; res: RegExp[] }> = 
   },
 ];
 
+/** Does the sentence say "next month"? The same phrases `parseTimeWindow`
+ *  reads, asked on their own (a stated day elsewhere does not hide them). */
+export function saysNextMonth(text: string): boolean {
+  const folded = foldText(text ?? "");
+  const needles = looksSwedish(text ?? "") ? SV_KIND_NEEDLES : KIND_NEEDLES;
+  return needles.some(({ kind, res }) => kind === "next_month" && res.some((re) => re.test(folded)));
+}
+
 /**
  * Month WORDS, folded, one row per month — LT (every case people write: the
  * genitive of "spalio 5", the nominative, accusative and locative), EN (full

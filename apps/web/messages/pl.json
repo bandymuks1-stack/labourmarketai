@@ -7086,6 +7086,7 @@
         "kindTeam": "zespół",
         "individual": "Przypisani pojedynczo"
       },
+      "mapLink": "Mapa",
       "organizationLink": "Historia i projekty organizacji"
     },
     "workerView": {
@@ -15322,6 +15323,10 @@
       "newJobsNoProfile": "Aby pokazać nowe oferty, najpierw potrzebuję Państwa profilu.",
       "newJobsUnavailable": "Nie udało się teraz sprawdzić nowych ofert. Proszę spróbować ponownie później.",
       "openConversationOpening": "Otwieram rozmowę z {name}.",
+      "mapOpening": "Otwieram mapę: {what}.",
+      "mapOpeningPlain": "Otwieram mapę.",
+      "mapUnreadPlace": "Nie rozpoznano miejsca „{words}”.",
+      "mapUnreadTime": "Czasu „{words}” nie da się ustawić na mapie.",
       "openConversationNone": "Nie znalazłem takiej osoby wśród Państwa rozmówców ani w zespole. Wiadomości są w sekcji wiadomości.",
       "openConversationWhich": "Którą osobę mają Państwo na myśli?",
       "openConversationNoPermission": "Nie mogę otworzyć rozmowy z {name} — nie mają Państwo do tego uprawnień.",

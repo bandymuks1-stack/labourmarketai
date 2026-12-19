@@ -57,6 +57,7 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
+import { WORLD_BACK_PARAM, worldBackHref } from "@/lib/market-map/world-address";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]");
@@ -123,10 +124,10 @@ export default async function ProjectStadiumPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ area?: string }>;
+  searchParams: Promise<{ area?: string; [WORLD_BACK_PARAM]?: string | string[] }>;
 }) {
   const { locale, id } = await params;
-  const { area: rawArea } = await searchParams;
+  const { area: rawArea, [WORLD_BACK_PARAM]: cameFromMap } = await searchParams;
   setRequestLocale(locale);
   // A `?org=` link naming another workspace: the switch (or "unavailable")
   // INSTEAD of the page, decided in this request before any read
@@ -138,6 +139,13 @@ export default async function ProjectStadiumPage({
   const t = await getTranslations("projectOps.stadium");
   const tOps = await getTranslations("projectOps");
   const tProf = await getTranslations("professions");
+  // THE WAY BACK TO THE MAP (FN-12.1): the layer, time and place the person
+  // came from when the map's own link carried them, else the projects layer.
+  // What arrives is re-read through the map's address reader, never trusted.
+  const mapLink = {
+    href: keepWorkspaceParam(`/${locale}${worldBackHref(cameFromMap)}`, currentOrg),
+    label: t("mapLink"),
+  };
 
   const supabase = await createClient();
   const {
@@ -167,7 +175,7 @@ export default async function ProjectStadiumPage({
     const workerView = await getWorkerProjectView(id);
     if (workerView) {
       return (
-        <WorkerProjectPanel locale={locale} projectId={id} view={workerView} />
+        <WorkerProjectPanel locale={locale} projectId={id} view={workerView} mapLink={mapLink} />
       );
     }
     return (
@@ -314,6 +322,13 @@ export default async function ProjectStadiumPage({
     <div className="mx-auto flex w-full max-w-content flex-col gap-6" data-testid="project-stadium">
       {/* ── Arena header: real project facts only ── */}
       <header className="flex flex-col gap-2">
+        <Link
+          href={mapLink.href}
+          className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline"
+          data-testid="project-map-link"
+        >
+          ← {mapLink.label}
+        </Link>
         <span className="inline-flex items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
           <Activity className="h-3.5 w-3.5" aria-hidden />
           {t("eyebrow")}
