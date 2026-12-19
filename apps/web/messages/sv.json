@@ -131,6 +131,28 @@
     "fitsSource": "Matchade plattformsförfrågningar publicerade på LabourMarket.ai",
     "missingFromProgram": "Vanligt för ditt programs inriktning, finns ännu inte i dina poster:"
   },
+  "careerUniverse": {
+    "goalTitle": "Mål",
+    "goalNone": "Ingen arbetsinriktning vald ännu.",
+    "alsoDeclared": "Även: {professions}",
+    "openDemand": "Öppna offentliga annonser: {count}",
+    "demandUnknown": "Efterfrågan inte mätt",
+    "actionEvidence": "Styrk med arbete: {skill}",
+    "actionExplore": "Annonser: {profession}",
+    "whyPotential": "Ditt registrerade arbete pekar på den",
+    "universeTitle": "Närliggande yrken",
+    "missing": "Saknas: {count}",
+    "potentialFrom": "möjlig, utifrån: {skills}",
+    "count_confirmed": "Bekräftade: {count}",
+    "count_recorded": "Registrerade i arbete: {count}",
+    "count_declared": "Angivna: {count}",
+    "count_potential": "Möjliga: {count}",
+    "openJobs": "Offentliga annonser",
+    "openBoard": "Behov på plattformen",
+    "limitInsufficient": "Närliggande yrken kräver minst två färdigheter som arbetsposter underbygger.",
+    "limitNone": "Inga närliggande yrken hittades för de färdigheter som dina arbetsposter underbygger.",
+    "unavailable": "Din inriktning kunde inte läsas just nu."
+  },
   "businessProfile": {
     "eyebrow": "Företagsprofil",
     "website": "Webbplats",
@@ -1202,6 +1224,7 @@
     "capabilities": "Färdigheter och arbetshistorik",
     "fullRecordsInCv": "Alla arbetsposter",
     "compass": "Lärandekompass",
+    "direction": "Inriktning",
     "moreDestinations": "Fler destinationer"
   },
   "profileAvatar": {

@@ -131,6 +131,28 @@
     "fitsSource": "Matchede platformsforespørgsler oprettet på LabourMarket.ai",
     "missingFromProgram": "Almindeligt for dit programs retning, men endnu ikke i dine registreringer:"
   },
+  "careerUniverse": {
+    "goalTitle": "Mål",
+    "goalNone": "Der er endnu ikke valgt en arbejdsretning.",
+    "alsoDeclared": "Også: {professions}",
+    "openDemand": "Åbne offentlige opslag: {count}",
+    "demandUnknown": "Efterspørgsel ikke målt",
+    "actionEvidence": "Underbyg med arbejde: {skill}",
+    "actionExplore": "Opslag: {profession}",
+    "whyPotential": "Dit registrerede arbejde peger på den",
+    "universeTitle": "Beslægtede fag",
+    "missing": "Mangler: {count}",
+    "potentialFrom": "mulig, ud fra: {skills}",
+    "count_confirmed": "Bekræftet: {count}",
+    "count_recorded": "Registreret i arbejde: {count}",
+    "count_declared": "Angivet: {count}",
+    "count_potential": "Mulige: {count}",
+    "openJobs": "Offentlige opslag",
+    "openBoard": "Behov på platformen",
+    "limitInsufficient": "Beslægtede fag kræver mindst to færdigheder, som arbejdsposter underbygger.",
+    "limitNone": "Ingen beslægtede fag fundet for de færdigheder, som dine arbejdsposter underbygger.",
+    "unavailable": "Din retning kunne ikke læses lige nu."
+  },
   "businessProfile": {
     "eyebrow": "Virksomhedsprofil",
     "website": "Websted",
@@ -1202,6 +1224,7 @@
     "capabilities": "Færdigheder og arbejdshistorik",
     "fullRecordsInCv": "Alle arbejdsregistreringer",
     "compass": "Læringskompas",
+    "direction": "Retning",
     "moreDestinations": "Flere destinationer"
   },
   "profileAvatar": {
