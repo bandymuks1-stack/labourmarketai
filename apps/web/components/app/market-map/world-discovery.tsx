@@ -4,6 +4,9 @@ import { PlacePrecision } from "@/components/app/work-world/primitives";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { Link } from "@/lib/i18n/navigation";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
+
 import { MarketMap, type MarketMapViewport } from "./market-map";
 import type {
   MarketAnchor,
@@ -19,9 +22,12 @@ import {
 import type { MapIdentity } from "./own-location-layer";
 import { loadWorldViewAction } from "@/lib/market-map/world-actions";
 import {
+  DEFAULT_WORLD_BOUNDS,
+  DEFAULT_WORLD_ZOOM,
   WORLD_LAYERS,
   WORLD_LAYER_TO_MAP_LAYER,
   WORLD_ROW_LIMIT,
+  projectIdOfMember,
   type WorldCluster,
   type WorldLayer,
   type WorldViewResult,
@@ -158,12 +164,15 @@ export function WorldDiscovery({
   // so quick pans never paint an earlier viewport over a later one.
   const refresh = useCallback(
     (nextLayer: WorldLayer) => {
-      const viewport = viewportRef.current;
-      if (!viewport) return;
+      // No viewport yet (the map is still starting, or could not): the list
+      // still answers, for the same view the server rendered first.
+      const viewport = viewportRef.current ?? { bounds: DEFAULT_WORLD_BOUNDS, zoom: DEFAULT_WORLD_ZOOM };
       if (timerRef.current) clearTimeout(timerRef.current);
+      // Claimed when asked, not when sent: an answer still on its way for the
+      // layer just left is already stale.
+      const seq = ++seqRef.current;
+      setPending(true);
       timerRef.current = setTimeout(async () => {
-        const seq = ++seqRef.current;
-        setPending(true);
         try {
           const r = await loadWorldViewAction({
             bounds: viewport.bounds,
@@ -196,18 +205,49 @@ export function WorldDiscovery({
     [layer, isStatic, refresh],
   );
 
+  // THE CHOSEN LAYER LIVES IN THE ADDRESS, so coming back from an opened project
+  // (or reloading) returns to the same layer instead of the first one.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("layer");
+    const offered = [...WORLD_LAYERS, ...STATIC_LAYER_ORDER.filter((k) => staticLayers?.[k])];
+    const next = offered.find((l) => l === asked);
+    if (next) setLayerKey(next);
+    // Read once, when the map opens; after that the pills own the layer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // EVERY way a layer becomes the chosen one — a pill, or the address on the way
+  // back — asks for that layer's places. A prepared layer needs no read, so an
+  // answer still on its way is dropped.
+  useEffect(() => {
+    if (!isStatic) {
+      // The first layer's places came with the page; once anything was asked
+      // for, every choice asks again.
+      if (viewportRef.current || seqRef.current > 0 || layer !== initialLayer) refresh(layer);
+      return;
+    }
+    if (timerRef.current) clearTimeout(timerRef.current);
+    seqRef.current += 1;
+    setPending(false);
+  }, [layer, initialLayer, isStatic, refresh]);
+
   const chooseLayer = (next: LayerKey) => {
     if (next === layerKey) return;
     setLayerKey(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("layer", next);
+    // `null` state: Next.js then keeps its own router state and takes the new address.
+    window.history.replaceState(null, "", url.toString());
     setSelectedKey(null);
-    if (!(STATIC_LAYER_ORDER as readonly string[]).includes(next)) refresh(next as WorldLayer);
   };
 
   const onSelectAnchor = useCallback((anchor: MarketAnchor) => {
     setSelectedKey((k) => (k === anchor.id ? null : anchor.id));
   }, []);
 
-  const view = result.kind === "ok" ? result.view : null;
+  // Places of ANOTHER layer are never shown under this one's name.
+  const otherLayer = result.kind === "ok" && result.view.layer !== layer;
+  const view = result.kind === "ok" && !otherLayer ? result.view : null;
   const worldClusters: readonly WorldCluster[] = view?.clusters ?? [];
   // A prepared layer lists the same places the map draws (design S: the list
   // equivalent), in the one row shape.
@@ -220,7 +260,7 @@ export function WorldDiscovery({
           precision: a.precision ?? "city",
           provenance: a.precision === "country" ? ("derived" as const) : ("fact" as const),
           count: typeof a.weight === "number" ? a.weight : null,
-          members: [] as readonly { id: string; label: string }[],
+          members: [] as readonly { id: string; label: string; workspaceId?: string | null }[],
           moreMembers: 0,
         })),
       )
@@ -245,7 +285,9 @@ export function WorldDiscovery({
     : fetchFailed
       ? "fetch_failed"
       : result.kind === "ok"
-        ? result.view.state.kind
+        ? otherLayer
+          ? "ok"
+          : result.view.state.kind
         : result.kind;
 
   const stateText = (() => {
@@ -364,7 +406,7 @@ export function WorldDiscovery({
           </>
         ) : null}
         {caption ? <span data-testid="world-caption">{caption}</span> : null}
-        {pending ? <span data-testid="world-loading">{t("loading")}</span> : null}
+        {!staticLayer && (pending || (otherLayer && !fetchFailed)) ? <span data-testid="world-loading">{t("loading")}</span> : null}
       </div>
 
       {stateText ? (
@@ -427,11 +469,28 @@ export function WorldDiscovery({
                       ) : null}
                     </span>
                   </div>
-                  {selected && c.members.length > 0 ? (
+                  {(selected || layerKey === "projects") && c.members.length > 0 ? (
                     <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-text-secondary">
-                      {c.members.map((m) => (
-                        <li key={m.id}>{m.label}</li>
-                      ))}
+                      {c.members.map((m) => {
+                        // A project opens from its place; access is decided by the
+                        // project page itself, exactly as from the project list.
+                        const projectId = projectIdOfMember(m.id);
+                        return (
+                          <li key={m.id}>
+                            {projectId ? (
+                              <Link
+                                href={workspaceHref(`/dashboard/projects/${projectId}`, m.workspaceId) as "/dashboard"}
+                                data-testid="world-project-link"
+                                className="inline-flex min-h-11 items-center font-medium text-brand-blue underline-offset-4 hover:underline"
+                              >
+                                {m.label}
+                              </Link>
+                            ) : (
+                              m.label
+                            )}
+                          </li>
+                        );
+                      })}
                       {c.moreMembers > 0 ? <li>{t("list.more", { count: c.moreMembers })}</li> : null}
                     </ul>
                   ) : null}
@@ -463,7 +522,7 @@ interface ListRow {
   readonly provenance: "fact" | "derived";
   /** `null` = the place stands for itself, no quantity (UNKNOWN is not zero). */
   readonly count: number | null;
-  readonly members: readonly { id: string; label: string }[];
+  readonly members: readonly { id: string; label: string; workspaceId?: string | null }[];
   readonly moreMembers: number;
 }
 

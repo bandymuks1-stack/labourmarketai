@@ -6738,6 +6738,8 @@
       "empty": "Nie ma jeszcze zakończonych projektów.",
       "partial": "Wyświetlono najnowsze {shown} z {total}.",
       "range": "Wyświetlono {from}–{to} z {total}.",
+      "activePagesLabel": "Strony aktywnych projektów",
+      "emptyPage": "Na tej stronie nie ma projektów.",
       "pagesLabel": "Strony zakończonych projektów",
       "prev": "Nowsze",
       "next": "Starsze"
@@ -9047,6 +9049,7 @@
     "organizationRecordedHoursWithPeriods": "Zapisy organizacji: łącznie {total} godz. — {hours} godz. w {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}} oraz {periodHours} godz. podane jako suma za okres ({from} – {to}) w ewidencjach czasu pracy lub zaimportowanych dokumentach ({approved} godz. zatwierdzonych). Liczone oddzielnie od dziennika i nieprzypisane do żadnej umiejętności.",
     "professionalExperienceTotal": "Doświadczenie zawodowe łącznie: {total} godz. — {journal} godz. w dzienniku pracy i {organization} godz. w historii organizacji. Każda praca liczona raz; źródła pokazane osobno.",
     "professionalExperienceNotCounted": "Kolejne {hours} godz. jest pokazane, ale nie dodane, ponieważ ta sama praca jest już policzona.",
+    "organizationPeriodInProgress": "Organizacja zapisała godziny za okres, który jeszcze trwa. Do czasu jego zakończenia suma godzin za ten okres nie jest wliczana do łącznego czasu pracy.",
     "durationPending": "{organization} zapisała {records, plural, one {# zapis pracy} few {# zapisy pracy} many {# zapisów pracy} other {# zapisu pracy}} ({span}), których czas trwania nie został jeszcze podany — pokazane bez godzin; nie wliczono do żadnej sumy.",
     "durationPendingUnnamed": "organizacja",
     "durationPendingUndated": "daty nie zapisane",
@@ -20013,6 +20016,7 @@
       "structureAsSubcontractor": "Podwykonawca: {names} → zleceniodawca {client}."
     },
     "projects": {
+      "limited": "Osiągnięto limit projektów w tym widoku. Łączna liczba projektów jest nieznana.",
       "title": "Projekty na platformie",
       "counts": "{running} w toku · {completed, plural, one {# zakończony} few {# zakończone} many {# zakończonych} other {# zakończonego}}",
       "untitled": "Projekt bez nazwy",
@@ -20616,6 +20620,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organizacja",
+    "project": "Projekt",
+    "year": "Rok pierwszego wpisu",
+    "any": "Wszystkie",
+    "clear": "Wyczyść filtry",
+    "expand": "Pokaż całą historię",
+    "collapse": "Pokaż mniej",
+    "shown": "Wyświetlono",
+    "none": "Brak pasujących wpisów",
+    "proof": "Potwierdzenie",
     "title": "Historia pracy dostarczona przez organizacje",
     "note": "Pochodzi z własnych zapisów wymienionych tu organizacji. Nie jest zadeklarowana przez samą osobę ani niezależnie zweryfikowana.",
     "untitled": "Praca zarejestrowana przez organizację",
@@ -20770,7 +20784,7 @@
       },
       "none": {
         "record": "Brak jeszcze wpisów. Najpierw proszę zaimportować wpisy albo dołączyć do miejsca, osoby lub organizacji.",
-        "place": "Brak jeszcze miejsc.",
+        "place": "Brak zapisanych miejsc, do których można przypisać to zdjęcie.",
         "person": "Brak jeszcze osób na liście."
       },
       "truncated": "Wyświetlono tylko pierwsze pozycje.",
