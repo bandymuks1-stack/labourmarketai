@@ -124,7 +124,12 @@ import {
   RosterLinkWithdrawals,
 } from "@/components/app/organization-evidence-section";
 import { PageTitle } from "@/components/app/premium/page-title";
-import { experienceFiguresOf } from "@/lib/journal/experience-figures";
+import {
+  cvProjectsFilled,
+  experienceFiguresOf,
+  experienceProjectsOf,
+  type ExperienceProjects,
+} from "@/lib/journal/experience-figures";
 import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
 import { orgDisplayName } from "@/lib/company/org-display";
 import { endedUnnamedOrganizationContexts } from "@/lib/journal/engagement-label";
@@ -476,6 +481,9 @@ export default async function ProfilePage({
   // The ONE continuous professional history's total (decision 0025): every
   // work hour once over the journal and the organization history.
   let professionalExperienceHours: number | null = null;
+  // The projects of that SAME history (journal and organization-supplied
+  // records alike): what the CV's "projects" section is judged by.
+  let experienceProjects: ExperienceProjects | null = null;
   let unrecordedHours: { entries: number; earliestDay: string } | null = null;
   // Self-stated languages (P2-PR3) — `worker_languages`, APPLIED in production
   // 2026-07-11 (ledger `20260711203623`; 11 real rows). The needs-migration
@@ -733,6 +741,7 @@ export default async function ProfilePage({
         workIntelligence,
         experienceRelationships,
       ));
+      experienceProjects = experienceProjectsOf(workIntelligence, experienceRelationships);
       workAllTime = all
         ? { totals: all, truncated: workIntelligence?.coverage.truncated ?? false }
         : null;
@@ -1022,7 +1031,10 @@ export default async function ProfilePage({
       },
       {
         key: "projects",
-        filled: projectLinkedEntryCount === null ? null : projectLinkedEntryCount > 0,
+        // The one history's projects (decision 0025): a project that came
+        // through an organization's records is project work too. The journal
+        // count stays as the exact figure past the model's read ceiling.
+        filled: cvProjectsFilled(experienceProjects, projectLinkedEntryCount),
         href: `/${locale}/dashboard/journal`,
       },
       {
