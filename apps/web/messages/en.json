@@ -936,7 +936,8 @@
       "orgDocuments": "Only workers who agreed to share combined document counts are counted.",
       "orgFinance": "Counts over your own recorded finance records; overdue is derived from each record's own due date. Manual records only — no payment data.",
       "orgDemandOrg": "Counts over demand requests attributed to your organisation (all members with demand access see the same figures). Open = draft, submitted, in review or needs follow-up. Worker interest counts workers who signalled interest on these requests.",
-      "journal": "Counts of work entries recorded by workers in this organisation's engagements over the last seven calendar days, each correction chain counted once. Awaiting review is the whole current review queue, not only the last seven days. Confirmed counts the window's entries whose latest review is an approval by someone other than the worker. An absence of entries is not evidence that no work happened."
+      "journal": "Counts of work entries recorded by workers in this organisation's engagements over the last seven calendar days, each correction chain counted once. Awaiting review is the whole current review queue, not only the last seven days. Confirmed counts the window's entries whose latest review is an approval by someone other than the worker. An absence of entries is not evidence that no work happened.",
+      "orgLeague": "Counts the work journal entries recorded under this organization's engagements; each correction chain is counted once. The kind of work is the one the entry itself states. Confirmed hours are the hours of entries approved by someone other than the worker. A division is the step of confirmed hours in one kind of work within this organization; hours of different kinds of work are never added together. A team's hours are its members' hours while they were members of the team. Finished projects are projects marked as finished on which this kind of work was recorded in the period."
     },
     "worker": {
       "evidence": {
@@ -1019,6 +1020,9 @@
         "awaitingReview": "Awaiting review (all dates)",
         "confirmed": "Confirmed",
         "link": "Open the journal report"
+      },
+      "league": {
+        "title": "Divisions and leagues"
       }
     },
     "journalWindow": {
@@ -9059,6 +9063,7 @@
     "blocks": {
       "overview": "Overview",
       "experience": "Experience",
+      "divisions": "Divisions",
       "projects": "Projects",
       "photos": "Photos",
       "documents": "Documents",
@@ -21739,6 +21744,55 @@
       "partlyPaid": "Partly paid invoices (remaining amount not recorded): {count}",
       "source": "From the invoices you recorded in Finance. Nothing is estimated.",
       "open": "Open finance"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Divisions",
+      "named": "{activity} · {step} h division",
+      "confirmed": "Confirmed",
+      "recorded": "Recorded",
+      "toStep": "To the {step} h step",
+      "hours": "{hours} h",
+      "records": "Records",
+      "recordsOf": "Records: {activity}",
+      "none": "No divisions yet",
+      "withoutDivision": "No division",
+      "unattributed": "Kind of work not stated",
+      "unattributedJournal": "Confirmed journal entries",
+      "unattributedOrganization": "Records confirmed by organizations",
+      "notRead": "Not read",
+      "unknown": "The work history could not be read.",
+      "unknownPartial": "Only part of the work history was read, so no divisions are shown."
+    },
+    "organization": {
+      "activityLabel": "Kind of work",
+      "divisions": "People by division · {people}",
+      "division": "{step} h division · {count}",
+      "withoutDivision": "No division · {count}",
+      "memberHours": "confirmed {confirmed} h · recorded {recorded} h",
+      "results": "Results",
+      "period": {
+        "label": "Time period",
+        "month": "30 days",
+        "year": "365 days",
+        "all": "All time",
+        "until": "until {date}"
+      },
+      "measure": {
+        "confirmedHours": "Confirmed hours",
+        "recordedHours": "Recorded hours",
+        "people": "People",
+        "finishedProjects": "Finished projects"
+      },
+      "teams": "Teams",
+      "orderedByLabel": "Order",
+      "orderedBy": "Ordered by: {measure} · {period}",
+      "teamDivision": "{step} h division",
+      "teamNoDivision": "No division",
+      "teamsUnknown": "The teams could not be read.",
+      "empty": "No entries that state a kind of work yet.",
+      "partial": "Only part of the entries was read, so no divisions are shown."
     }
   }
 }

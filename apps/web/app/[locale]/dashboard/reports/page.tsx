@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BookOpen, BriefcaseBusiness, ClipboardCheck, Download, Files, FolderKanban, NotebookPen, Receipt, UserCheck } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, ClipboardCheck, Download, Files, FolderKanban, Layers, NotebookPen, Receipt, UserCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -20,6 +20,9 @@ import {
 } from "@/lib/reports/reports-hub";
 import { daysSaidApart, recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import { OPEN_WORK_TASK_STATUSES } from "@/lib/tasks/task-model";
+import { parseLeagueMeasure, parseLeaguePeriod } from "@/lib/leagues/divisions";
+import { readOrganizationLeague } from "@/lib/leagues/organization-league-read";
+import { OrganizationLeagueView } from "@/components/app/leagues/organization-league";
 import { createUtcFormatter } from "@/lib/time/display";
 import type { Role } from "@/lib/auth/actions";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -61,6 +64,9 @@ const workerReports = [
 ] as const;
 const orgReports = [
   { key: "journal", title: "org.journal.title", icon: BookOpen },
+  // Divisions and leagues of the organization's own people and teams
+  // (decision 0035): a view of this screen, not a screen of its own.
+  { key: "league", title: "org.league.title", icon: Layers },
   { key: "projects", title: "org.projects.title", icon: FolderKanban },
   { key: "tasks", title: "org.tasks.title", icon: ClipboardCheck },
   { key: "demand", title: "org.demand.title", icon: BriefcaseBusiness },
@@ -147,7 +153,14 @@ export default async function ReportsHubPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ journalWindow?: string; view?: string }>;
+  searchParams?: Promise<{
+    journalWindow?: string;
+    view?: string;
+    /** The league view: one kind of work, one period, one named measure. */
+    activity?: string;
+    period?: string;
+    by?: string;
+  }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -201,10 +214,20 @@ export default async function ReportsHubPage({
           workTime: true,
         })
       : null;
+  // The league view (decision 0035): the organization's own people and teams
+  // per kind of work. Read only when it is the section on screen.
+  const leagueRead =
+    view.kind === "org" && section.key === "league"
+      ? await readOrganizationLeague({
+          period: parseLeaguePeriod(sp.period),
+          orderBy: parseLeagueMeasure(sp.by),
+        })
+      : null;
+  const tLeague = leagueRead !== null ? await getTranslations("leagues.organization") : null;
   // Activity labels recorded as a profession slug read in the viewer's
   // language; anything else is the member's own wording, shown as recorded.
   const tProfessions =
-    journalDetail !== null ? await getTranslations("professions") : null;
+    journalDetail !== null || leagueRead !== null ? await getTranslations("professions") : null;
   const activityName = (key: string): string =>
     tProfessions !== null && tProfessions.has(key) ? tProfessions(key) : key;
   // Entries without a duration in the team view's own words (FN-3.43).
@@ -361,16 +384,47 @@ export default async function ReportsHubPage({
           </section>}
         </>
       ) : (
-        <OrgSections
-          view={view}
-          selected={section.key}
-          t={t}
-          locale={locale}
-          journalWindowKey={journalWindowKey}
-          journalDetail={journalDetail}
-          activityName={activityName}
-          untimedWords={untimedWords}
-        />
+        <>
+          <OrgSections
+            view={view}
+            selected={section.key}
+            t={t}
+            locale={locale}
+            journalWindowKey={journalWindowKey}
+            journalDetail={journalDetail}
+            activityName={activityName}
+            untimedWords={untimedWords}
+          />
+          {/* Org 7 — divisions and leagues of the organization's own people and teams. */}
+          {leagueRead !== null && tLeague !== null && <section
+            className={SECTION_CLASS}
+            data-testid="reports-org-league"
+            aria-labelledby="reports-org-league-heading"
+          >
+            <h1
+              id="reports-org-league-heading"
+              className="font-display text-lg font-semibold tracking-tight text-text-primary"
+            >
+              {t("org.league.title")}
+            </h1>
+            {leagueRead.status === "ok" ? (
+              <OrganizationLeagueView
+                league={leagueRead.league}
+                organizationName={leagueRead.organizationName}
+                teamsRead={leagueRead.teams === "read"}
+                selectedActivity={sp.activity ?? null}
+                locale={locale}
+                t={tLeague}
+                activityName={activityName}
+              />
+            ) : (
+              <p className={EMPTY_CLASS} data-testid="reports-org-league-unavailable" data-reason={leagueRead.reason}>
+                {leagueRead.reason === "partial" ? tLeague("partial") : t("state.unavailable")}
+              </p>
+            )}
+            <BasisNote t={t} basisKey="orgLeague" />
+          </section>}
+        </>
       )}
     </div>
   );

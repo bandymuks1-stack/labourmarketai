@@ -936,7 +936,8 @@
       "orgDocuments": "Liczeni są tylko pracownicy, którzy zgodzili się na udostępnianie łącznych liczb dokumentów.",
       "orgFinance": "Liczby dotyczące Państwa własnych zarejestrowanych zapisów finansowych; zaległość wynika z własnego terminu płatności każdego zapisu. Tylko zapisy ręczne — bez danych płatniczych.",
       "orgDemandOrg": "Liczby dotyczące zapotrzebowań przypisanych do Państwa organizacji (wszyscy członkowie z dostępem do zapotrzebowań widzą te same liczby). Otwarte = szkic, zgłoszone, w trakcie rozpatrywania lub wymaga działania. Zainteresowanie pracowników liczy pracowników, którzy zgłosili zainteresowanie tymi zapotrzebowaniami.",
-      "journal": "Liczby wpisów pracy zarejestrowanych przez pracowników w ramach zaangażowań tej organizacji w ciągu ostatnich siedmiu dni kalendarzowych, każdy łańcuch korekt liczony raz. Oczekujące na przegląd to cała bieżąca kolejka przeglądu, nie tylko ostatnie siedem dni. Potwierdzone liczy wpisy z tego okresu, których ostatni przegląd jest zatwierdzeniem przez kogoś innego niż pracownik. Brak wpisów nie jest dowodem na to, że praca się nie odbyła."
+      "journal": "Liczby wpisów pracy zarejestrowanych przez pracowników w ramach zaangażowań tej organizacji w ciągu ostatnich siedmiu dni kalendarzowych, każdy łańcuch korekt liczony raz. Oczekujące na przegląd to cała bieżąca kolejka przeglądu, nie tylko ostatnie siedem dni. Potwierdzone liczy wpisy z tego okresu, których ostatni przegląd jest zatwierdzeniem przez kogoś innego niż pracownik. Brak wpisów nie jest dowodem na to, że praca się nie odbyła.",
+      "orgLeague": "Liczone są wpisy dziennika pracy zapisane w ramach stosunków pracy tej organizacji; każdy łańcuch korekt liczy się raz. Rodzaj pracy to ten, który podaje sam wpis. Potwierdzone godziny to godziny wpisów zatwierdzonych przez kogoś innego niż pracownik. Dywizja to próg potwierdzonych godzin w jednym rodzaju pracy w tej organizacji; godzin różnych rodzajów pracy nigdy się nie sumuje. Godziny zespołu to godziny jego członków z czasu, gdy byli członkami zespołu. Zakończone projekty to projekty oznaczone jako zakończone, w których w danym okresie zapisano ten rodzaj pracy."
     },
     "worker": {
       "evidence": {
@@ -1019,6 +1020,9 @@
         "awaitingReview": "Oczekujące na przegląd (wszystkie daty)",
         "confirmed": "Potwierdzone",
         "link": "Otwórz raport dziennika"
+      },
+      "league": {
+        "title": "Dywizje i ligi"
       }
     },
     "journalWindow": {
@@ -9059,6 +9063,7 @@
     "blocks": {
       "overview": "Przegląd",
       "experience": "Doświadczenie",
+      "divisions": "Dywizje",
       "projects": "Projekty",
       "photos": "Zdjęcia",
       "documents": "Dokumenty",
@@ -21739,6 +21744,55 @@
       "partlyPaid": "Faktury częściowo opłacone (pozostała kwota niezarejestrowana): {count}",
       "source": "Na podstawie faktur zarejestrowanych w Finansach. Nic nie jest szacowane.",
       "open": "Otwórz finanse"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Dywizje",
+      "named": "{activity} · dywizja {step} godz.",
+      "confirmed": "Potwierdzone",
+      "recorded": "Zapisane",
+      "toStep": "Do progu {step} godz.",
+      "hours": "{hours} godz.",
+      "records": "Wpisy",
+      "recordsOf": "Wpisy: {activity}",
+      "none": "Nie ma jeszcze dywizji",
+      "withoutDivision": "Bez dywizji",
+      "unattributed": "Nie podano rodzaju pracy",
+      "unattributedJournal": "Potwierdzone wpisy dziennika",
+      "unattributedOrganization": "Wpisy potwierdzone przez organizacje",
+      "notRead": "Nie odczytano",
+      "unknown": "Nie udało się odczytać historii pracy.",
+      "unknownPartial": "Odczytano tylko część historii pracy, dlatego dywizje nie są pokazywane."
+    },
+    "organization": {
+      "activityLabel": "Rodzaj pracy",
+      "divisions": "Osoby według dywizji · {people}",
+      "division": "Dywizja {step} godz. · {count}",
+      "withoutDivision": "Bez dywizji · {count}",
+      "memberHours": "potwierdzone {confirmed} godz. · zapisane {recorded} godz.",
+      "results": "Wyniki",
+      "period": {
+        "label": "Okres",
+        "month": "30 dni",
+        "year": "365 dni",
+        "all": "Cały okres",
+        "until": "do {date}"
+      },
+      "measure": {
+        "confirmedHours": "Potwierdzone godziny",
+        "recordedHours": "Zapisane godziny",
+        "people": "Osoby",
+        "finishedProjects": "Zakończone projekty"
+      },
+      "teams": "Zespoły",
+      "orderedByLabel": "Kolejność",
+      "orderedBy": "Uporządkowano według: {measure} · {period}",
+      "teamDivision": "Dywizja {step} godz.",
+      "teamNoDivision": "Bez dywizji",
+      "teamsUnknown": "Nie udało się odczytać zespołów.",
+      "empty": "Nie ma jeszcze wpisów z podanym rodzajem pracy.",
+      "partial": "Odczytano tylko część wpisów, dlatego dywizje nie są pokazywane."
     }
   }
 }

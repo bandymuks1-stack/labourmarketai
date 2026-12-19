@@ -447,6 +447,13 @@ export type WorkTrend = "up" | "down" | "flat" | "new" | "none";
 export type ActivityWorkTime = {
   readonly key: string;
   readonly hours: number;
+  /** Of `hours`, the part on entries another party APPROVED (the same rule as
+   *  a period's `confirmedHours`; the person's own decision never counts).
+   *  The figure a division of this kind of work stands on (decision 0035). */
+  readonly confirmedHours: number;
+  /** The projects these hours were recorded against, sorted. Entries written
+   *  against no project name none. */
+  readonly projectIds: readonly string[];
   /** Share of ALL recorded hours in the focus period, 0..1 — the timed
    *  parts that carry no kind-of-work label stay in the denominator
    *  (`unlabelledHours` names them), so a "main activity" is never chosen
@@ -1143,6 +1150,8 @@ export function deriveWorkIntelligence(
   //    own direction for an entry-level duration) ────────────────────────
   type ActAcc = {
     hours: number;
+    confirmed: number;
+    projects: Set<string>;
     entries: Set<string>;
     contexts: Set<string>;
     last: string | null;
@@ -1169,10 +1178,12 @@ export function deriveWorkIntelligence(
       activityHours += line.hours;
       let a = actAcc.get(key);
       if (!a) {
-        a = { hours: 0, entries: new Set(), contexts: new Set(), last: null, recent: 0, prior: 0 };
+        a = { hours: 0, confirmed: 0, projects: new Set(), entries: new Set(), contexts: new Set(), last: null, recent: 0, prior: 0 };
         actAcc.set(key, a);
       }
       a.hours += line.hours;
+      if (d.entry.reviewResult === "approved") a.confirmed += line.hours;
+      if (d.entry.projectId) a.projects.add(d.entry.projectId);
       a.entries.add(d.entry.entryId);
       a.contexts.add(d.entry.engagementContextId ?? "");
       if (DAY_RX.test(line.day)) {
@@ -1190,6 +1201,8 @@ export function deriveWorkIntelligence(
     .map(([key, a]) => ({
       key,
       hours: round2(a.hours),
+      confirmedHours: round2(a.confirmed),
+      projectIds: [...a.projects].sort(),
       share: focusHours > 0 ? round2(a.hours / focusHours) : 0,
       entries: a.entries.size,
       contexts: a.contexts.size,

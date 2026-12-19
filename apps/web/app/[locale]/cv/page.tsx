@@ -45,6 +45,9 @@ import { bestEvidencedProfession } from "@/lib/opportunities/adjacent-directions
 import { CvSkillOverview, CvEvidenceMix, type CvSkillOverviewRow, type CvEvidenceSlice } from "@/components/app/cv/cv-overview-analytics";
 import { CvBlockTabs, CvTabPanel, CV_BLOCKS, parseCvBlock, type CvBlock } from "@/components/app/cv/cv-block-tabs";
 import { CvHashToBlock } from "@/components/app/cv/cv-hash-to-block";
+import { PersonDivisionsBlock } from "@/components/app/leagues/person-divisions";
+import { derivePersonDivisions, organizationConfirmedHoursOf } from "@/lib/leagues/divisions";
+import { loadOwnWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import { readAthleteProfileFacts } from "@/lib/cv/athlete-profile-read";
 import { playerInitials } from "@/lib/identity/player-identity";
 import { countryDisplayName } from "@/lib/location/country-model";
@@ -477,10 +480,24 @@ export default async function VerifiedCvPage({
     const qs = q.toString();
     return qs ? `?${qs}` : "?";
   };
+  // DIVISIONS (decision 0035): one per kind of work, from the person's whole
+  // work model and the confirmed part of the organization records in the one
+  // history. Read only when the block is the one on screen; a failed read is
+  // unknown, never "no divisions".
+  const tDivisions = await getTranslations("leagues.person");
+  const divisions =
+    activeBlock === "divisions"
+      ? derivePersonDivisions({
+          wi: await loadOwnWorkIntelligence().catch(() => null),
+          organizationConfirmedHours: organizationConfirmedHoursOf(cv.professionalExperience),
+        })
+      : null;
   // A block with nothing in it has no tab (no empty tabs).
   const blockHasContent: Record<CvBlock, boolean> = {
     overview: true,
     experience: true,
+    // Any recorded work, or a history that could not be read (said there).
+    divisions: cv.professionalExperience === null || cv.professionalExperience.lines.length > 0,
     projects: visibility.projects || visibility.achievements,
     photos: false,
     documents: visibility.education || visibility.languages || visibility.certificates || cardChecks.length > 0 || privateRows.length > 0,
@@ -2121,6 +2138,18 @@ export default async function VerifiedCvPage({
           rows={privateRows}
         />
 
+        </CvTabPanel>
+        <CvTabPanel block="divisions" active={activeBlock}>
+          {divisions !== null ? (
+            <PersonDivisionsBlock
+              reading={divisions}
+              locale={locale}
+              t={tDivisions}
+              activityName={(key) => (tProf.has(key) ? tProf(key) : key)}
+              historyHref={`${blockHref("experience")}#cv-work-history`}
+              titleClassName={sectionTitle}
+            />
+          ) : null}
         </CvTabPanel>
         {/* Footer — generation date only (quiet UI: no verification process note). */}
         <footer className="mt-2 border-t border-ink-600 pt-3 text-xs text-text-muted">
