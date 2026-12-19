@@ -106,7 +106,8 @@ describe("cross-party readers route through the standing door", () => {
     for (const rel of [
       "components/app/worker-readiness-summary.tsx",
       "components/app/project-operations-board.tsx",
-      "app/[locale]/dashboard/projects/[id]/page.tsx",
+      // The project page's person facts moved into the team view's panel.
+      "components/app/projects/team-view/team-person-panel.tsx",
     ]) {
       expect(read(rel), rel).toMatch(/confirmedSkills \?\? "—"/);
     }

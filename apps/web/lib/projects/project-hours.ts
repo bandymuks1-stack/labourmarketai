@@ -68,8 +68,19 @@ export type ProjectJournaledHours =
       readonly entries: number;
       /** The read stopped at its ceiling — figures rest on the first N. */
       readonly truncated: boolean;
+      /** The same entries per person (`workers.id`), each through the same
+       *  work-time rule. Team-context entries arrive with opaque keys and
+       *  name nobody, so they are in `hours` and in no person's line. */
+      readonly people: readonly ProjectPersonHours[];
     }
   | { readonly state: "unknown" };
+
+export interface ProjectPersonHours {
+  readonly workerId: string;
+  readonly hours: number;
+  readonly confirmedHours: number;
+  readonly entries: number;
+}
 
 export interface ProjectHoursSideBySide {
   readonly allocated: ProjectAllocatedHours;
@@ -95,6 +106,25 @@ async function readAllocated(projectId: string): Promise<ProjectAllocatedHours> 
     rejectedHours: sumHours(rejected.map((r) => r.hours)),
     objects: objects.ids.length,
   };
+}
+
+/** PURE: one project's counted entries, grouped by the person they name. */
+export function projectHoursByPerson(
+  counted: readonly JournalWindowEntryRow[],
+  todayIso: string,
+  horizonIso: string,
+): ProjectPersonHours[] {
+  const byWorker = new Map<string, JournalWindowEntryRow[]>();
+  for (const r of counted) {
+    if (!r.worker_id) continue;
+    const list = byWorker.get(r.worker_id) ?? [];
+    list.push(r);
+    byWorker.set(r.worker_id, list);
+  }
+  return [...byWorker.entries()].map(([workerId, rows]) => {
+    const work = deriveWindowWorkTime(rows, todayIso, horizonIso);
+    return { workerId, hours: work.hours, confirmedHours: work.confirmedHours, entries: rows.length };
+  });
 }
 
 /**
@@ -160,6 +190,7 @@ async function readJournaled(
     confirmedHours: work.confirmedHours,
     entries: counted.length,
     truncated: rows.length >= JOURNAL_READ_LIMIT,
+    people: projectHoursByPerson(counted, todayIso, horizonIso),
   };
 }
 

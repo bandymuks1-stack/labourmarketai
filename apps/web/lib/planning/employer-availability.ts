@@ -86,7 +86,18 @@ export type EmployerAvailabilityResult =
       readonly unavailability: readonly WorkerUnavailability[];
       /** Workers the caller manages — the denominator for "who is free". */
       readonly managedWorkerCount: number;
+      /** The leave read answered its row ceiling: a worker with no row here
+       *  may still have approved leave past it (unknown, never "none"). */
+      readonly mayBeCut?: true;
     };
+
+/** A narrower question for a caller that needs only what is still ahead. */
+export interface EmployerAvailabilityScope {
+  /** Only unavailability that ends on this day or later ("YYYY-MM-DD"). */
+  readonly endingOnOrAfter?: string;
+}
+
+const SCOPE_DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyClient = any;
@@ -117,10 +128,17 @@ export async function getEmployerWorkerAvailability(
    *  privacy minimisation above is enforced by the SELECT list, and RLS still
    *  decides which workers the caller may see at all. */
   caller?: { readonly supabase: SupabaseClient; readonly userId: string },
+  /** OPTIONAL narrower question (the project's team view: leave that is not
+   *  over yet). Absent = every approved row up to the ceiling, which is every
+   *  other call site and is unchanged. A day that is not a calendar day is
+   *  ignored: the read is then the wider one, never a narrower one. */
+  scope?: EmployerAvailabilityScope,
 ): Promise<EmployerAvailabilityResult> {
+  const fromDay = scope?.endingOnOrAfter && SCOPE_DAY_RX.test(scope.endingOnOrAfter) ? scope.endingOnOrAfter : null;
   // The cookie session's read is shared within ONE render; an explicit caller
   // (bearer / agent transport, its own client) always reads for itself.
-  return caller ? readEmployerWorkerAvailability(caller) : readSessionEmployerAvailabilityOnce();
+  if (caller) return readEmployerWorkerAvailability(caller, fromDay);
+  return fromDay ? readSessionEmployerAvailabilityFromOnce(fromDay) : readSessionEmployerAvailabilityOnce();
 }
 
 /**
@@ -133,11 +151,17 @@ export async function getEmployerWorkerAvailability(
  * earlier read. Callers treat the result as read-only.
  */
 const readSessionEmployerAvailabilityOnce = cache(
-  async (): Promise<EmployerAvailabilityResult> => readEmployerWorkerAvailability(undefined),
+  async (): Promise<EmployerAvailabilityResult> => readEmployerWorkerAvailability(undefined, null),
+);
+/** The narrower question is its own read, shared per day within one render;
+ *  it never answers, and is never answered by, the whole-roster read above. */
+const readSessionEmployerAvailabilityFromOnce = cache(
+  async (fromDay: string): Promise<EmployerAvailabilityResult> => readEmployerWorkerAvailability(undefined, fromDay),
 );
 
 async function readEmployerWorkerAvailability(
   caller: { readonly supabase: SupabaseClient; readonly userId: string } | undefined,
+  fromDay: string | null,
 ): Promise<EmployerAvailabilityResult> {
   const supabase = caller?.supabase ?? (await createClient());
   let userId = caller?.userId ?? null;
@@ -160,13 +184,17 @@ async function readEmployerWorkerAvailability(
   // in force. The base-table fallback below is kept for environments without
   // it, and reads the same minimised column list either way.
   const SCHEDULING_COLUMNS = "id, worker_id, start_date, end_date, status";
-  const readAbsences = (relation: string) =>
-    (supabase as AnyClient)
+  const readAbsences = (relation: string) => {
+    const approved = (supabase as AnyClient)
       .from(relation)
       .select(SCHEDULING_COLUMNS)
-      .in("status", [...UNAVAILABLE_STATUSES])
+      .in("status", [...UNAVAILABLE_STATUSES]);
+    // `end_date` is never null (worker_absences, 20260718150000), so leave
+    // that is not over yet is exactly `end_date >= day`.
+    return (fromDay ? approved.gte("end_date", fromDay) : approved)
       .order("start_date", { ascending: true })
       .limit(ABSENCE_READ_LIMIT);
+  };
 
   // ONE STAGE (perf 2026-10-23): the roster, the leave rows and the caller's
   // own worker ids depend on nothing but the caller, so they are read together
@@ -272,6 +300,8 @@ async function readEmployerWorkerAvailability(
     status: "ok",
     unavailability,
     managedWorkerCount: nameByWorker.size,
+    // Oldest first and bounded: a full page may have left later rows out.
+    ...(absenceRows.length >= ABSENCE_READ_LIMIT ? { mayBeCut: true as const } : {}),
   };
 }
 
