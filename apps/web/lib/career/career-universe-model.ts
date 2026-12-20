@@ -34,6 +34,7 @@ import type { EvidenceTier } from "@/lib/evidence/evidence-tier";
 import { deriveGrowthReading } from "@/lib/journal/growth-reading";
 import type { WorkIntelligence } from "@/lib/journal/work-intelligence";
 import { demandCountFor, type PublicDemandRead } from "@/lib/market/public-demand";
+import { professionMapHref } from "@/lib/navigation/cross-surface-doors";
 import type { AdjacentDirectionLimitation } from "@/lib/opportunities/adjacent-directions";
 import { skillsForProfession } from "@/lib/taxonomy/profession-skills";
 
@@ -116,6 +117,17 @@ export function heldByState(
     recorded: profession.held.filter((s) => s.state === "recorded"),
     declared: profession.held.filter((s) => s.state === "declared"),
   };
+}
+
+/**
+ * WHERE THE DEMAND IS — the world map opened on this profession's public
+ * vacancies (the same advertisements `openDemand` counts). Only for demand
+ * that was measured and is above zero: an unmeasured profession has no place
+ * to show, and neither has one nobody advertises for.
+ */
+export function demandMapHref(profession: Pick<CareerProfession, "professionSlug" | "openDemand">): string | null {
+  if (profession.openDemand === null || profession.openDemand <= 0) return null;
+  return professionMapHref(profession.professionSlug);
 }
 
 function professionView(

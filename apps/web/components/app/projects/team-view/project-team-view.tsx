@@ -42,7 +42,8 @@ function OpenPlace({ href, title, detail }: { readonly href: string; readonly ti
  * work in it and the places nobody holds. Each person is the ONE shared
  * identity card (identity/person-identity-card.tsx, variant "assignment"); it
  * opens the person's panel right under itself, on a phone and on a wide screen
- * alike.
+ * alike. One door leads to the move simulation with this project as its
+ * source (`view.moveHref`).
  *
  * Rendered only in the manager branch of the project page; every fact arrives
  * from `buildProjectTeamView` (lib/projects/team-view-model.ts). No write.
@@ -64,6 +65,8 @@ export function ProjectTeamView({
 }) {
   const { t, day } = useTeamWords();
   const tStages = useTranslations("projectStages");
+  // The simulation's own name: one wording for it on both screens.
+  const tMove = useTranslations("workforcePlanning.moveSim");
   const root = useRef<HTMLDivElement>(null);
   const base = useId();
   // Group + person: somebody holding work in two stages opens where tapped.
@@ -222,6 +225,18 @@ export function ProjectTeamView({
       }}
     >
       <TeamFigures view={view} />
+
+      {/* What if these people moved: the simulation, opened on this project. */}
+      {view.moveHref ? (
+        <Link
+          href={view.moveHref as "/dashboard"}
+          prefetch={false}
+          className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue"
+          data-testid="team-move-simulation"
+        >
+          {tMove("title")} →
+        </Link>
+      ) : null}
 
       {!focus && (view.openPlaces ?? 0) > 0 ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1" data-testid="team-open-places">

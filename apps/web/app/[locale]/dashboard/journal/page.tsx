@@ -1764,6 +1764,9 @@ export default async function JournalPage({
               thermometer={manoThermometer}
               avatarUrl={manoAvatar.signedUrl}
               initialMode={cardMode ?? "identity"}
+              // This page is read for the person's worker row: their profile
+              // has the direction block.
+              directionDoor
             />
             <WorkerReadinessPanel card={manoCard} />
           </div>

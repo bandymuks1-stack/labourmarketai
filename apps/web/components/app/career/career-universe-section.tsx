@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { Link } from "@/lib/i18n/navigation";
 import {
   CAREER_EVIDENCE_STATES,
+  demandMapHref,
   heldByState,
   type CareerEvidenceState,
   type CareerProfession,
@@ -27,14 +28,16 @@ export const CAREER_STATE_CHIP: Record<CareerEvidenceState | "potential" | "miss
  * heading and its own count — never one figure across states, decision
  * 0023), the ones missing (potential first) and the real open demand for
  * each (vision §1.15 XVIII, FN-11.3). Server component over the pure
- * `buildCareerUniverse` model; read-only.
+ * `buildCareerUniverse` model; read-only. A profession with measured demand
+ * also opens the world map on its public vacancies (`demandMapHref`).
  */
 export async function CareerUniverseSection({ read }: { readonly read: CareerRead | null }) {
-  const [t, tCompass, tSkill, tProf] = await Promise.all([
+  const [t, tCompass, tSkill, tProf, tMap] = await Promise.all([
     getTranslations("careerUniverse"),
     getTranslations("learningCompass"),
     getTranslations("skillNames"),
     getTranslations("professions"),
+    getTranslations("marketMap"),
   ]);
   const skillLabel = (slug: string) =>
     tSkill.has(slug as never) ? tSkill(slug as never) : slug.replace(/[-_]/g, " ");
@@ -58,6 +61,7 @@ export async function CareerUniverseSection({ read }: { readonly read: CareerRea
 
   const neighbour = (p: CareerProfession) => {
     const held = heldByState(p);
+    const mapHref = demandMapHref(p);
     return (
       <li
         key={p.professionSlug}
@@ -126,6 +130,15 @@ export async function CareerUniverseSection({ read }: { readonly read: CareerRea
           >
             {t("openBoard")} →
           </Link>
+          {mapHref ? (
+            <Link
+              href={mapHref as "/dashboard"}
+              className="inline-flex min-h-11 items-center text-xs font-medium text-text-primary underline-offset-4 hover:underline"
+              data-testid="career-neighbour-map"
+            >
+              {tMap("pageTitle")} →
+            </Link>
+          ) : null}
         </div>
       </li>
     );

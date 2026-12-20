@@ -6,6 +6,7 @@ import {
 } from "@/lib/data/worker-core";
 import { bestEvidencedProfession } from "@/lib/opportunities/adjacent-directions";
 import { getPublicMarketFacts } from "@/lib/market/public-market-facts-read";
+import { mapProfessionParam } from "@/lib/navigation/cross-surface-doors";
 import { resolveCity, COUNTRY_CENTROID } from "@/lib/location/city-coordinates";
 import {
   EUROPE_CENTER,
@@ -33,6 +34,12 @@ import {
  * resolves it — the profession their recorded work evidences
  * (`bestEvidencedProfession`). A derived reading is reported as `derived` so
  * the surface can say so. No profession at all → `unavailable`, never a guess.
+ *
+ * A NEIGHBOURING PROFESSION (FN-11.3). The direction tab leads here from a
+ * profession next to the person's own, so the map address may name ONE
+ * catalogue profession (`?profession=`, `mapProfessionParam`). The same read,
+ * the same public advertisements; a value the catalogue does not carry is
+ * ignored and the layer stays about the caller's own occupation.
  *
  * GEOGRAPHY, HONESTLY. The facts carry city NAMES and country CODES tallied
  * independently, so a city is attributed to a country only when EXACTLY ONE of
@@ -78,26 +85,31 @@ export type VacancyVolumeResult =
    *  authenticated, or the read failed. The section renders nothing. */
   | { readonly kind: "unavailable" };
 
-export async function loadVacancyVolume(): Promise<VacancyVolumeResult> {
+export async function loadVacancyVolume(
+  /** The profession the map address names (`?profession=`), as written. */
+  askedProfession?: unknown,
+): Promise<VacancyVolumeResult> {
   // Never throws — this feeds an ADDITIVE section on a page that already
   // works; an outage here must cost the page one section, not the page.
   try {
-    return await readVacancyVolume();
+    return await readVacancyVolume(mapProfessionParam(askedProfession));
   } catch {
     return { kind: "unavailable" };
   }
 }
 
-async function readVacancyVolume(): Promise<VacancyVolumeResult> {
-  const declared = await getPrimaryProfessionSlug();
+async function readVacancyVolume(asked: string | null): Promise<VacancyVolumeResult> {
+  const declared = asked ? null : await getPrimaryProfessionSlug();
   const slug =
+    asked ??
     declared ??
     bestEvidencedProfession({
       workerSkillSlugs: await getDeclaredSkillSlugs(),
       declaredProfessionSlug: null,
     });
   if (!slug) return { kind: "unavailable" };
-  const derived = !declared;
+  // An asked profession is named by the address, not read from the work.
+  const derived = !asked && !declared;
 
   const read = await getPublicMarketFacts(slug);
   if (read.kind !== "ok") return { kind: "unavailable" };
