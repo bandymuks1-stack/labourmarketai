@@ -428,8 +428,6 @@ export type ChatLabels = {
   // mechanism does not yet exist).
   clarifyWorkLog: string;
   calendarHint: string;
-  /** Messages projection opener (owner audit §4.4). */
-  messagesHint: string;
   reminderBlocked: string;
   translateBlocked: string;
   /** Routing to the administration areas — see the router's
@@ -446,11 +444,8 @@ export type ChatLabels = {
   chipMyOwnInterest: string;
   createOrganizationHint: string;
   chipCreateOrganization: string;
-  lmcHint: string;
   chipLmc: string;
-  commercialHint: string;
   chipCommercial: string;
-  billingPlanHint: string;
   chipBillingPlan: string;
   adminRouteHint: string;
   adminApprovalsChip: string;
@@ -471,7 +466,6 @@ export type ChatLabels = {
   chipPeopleImport: string;
   marketMapChip: string;
   activityChip: string;
-  writeEmployerHint: string;
   /** Launch completion 2026-09-20 — write to the employer by sentence. */
   writeEmployerMany: string;
   writeEmployerFailed: string;
@@ -639,10 +633,7 @@ export type ChatLabels = {
   documentFileTooLarge: string;
   documentFileUnsupported: string;
   documentFileFailed: string;
-  cvExportHint: string;
   chipCvSheet: string;
-  /** VIEW, not export and not import (owner window 11 §5/§30). */
-  cvViewHint: string;
   /** The CV named without saying which of the five actions is meant. */
   cvChooseAsk: string;
   taskCreateIntro: string;
@@ -784,9 +775,7 @@ export type ChatLabels = {
   chipProposeFor: string;
   userClientDemand: string;
   userProposalStatus: string;
-  learningCompassHint: string;
   chipLearningCompass: string;
-  journalNumbersHint: string;
   chipJournalNumbers: string;
   inviteStudentHint: string;
   chipInviteStudent: string;
@@ -4249,11 +4238,11 @@ export function ConversationChat({
       })
       .catch(() => {
         setTyping(false);
-        assistant(labels.messagesHint, [
+        assistant(labels.navMessages, [
           { id: "link:/dashboard/communication", label: labels.navMessages },
         ]);
       });
-  }, [assistant, pushEmbed, locale, labels.navMessages, labels.messagesHint]);
+  }, [assistant, pushEmbed, locale, labels.navMessages]);
 
   /**
    * THE OPEN ATTACH TARGETS (owner P0 2026-09-23, CASE 6). This used to be a
@@ -6339,7 +6328,7 @@ export function ConversationChat({
           // "Work in numbers" (issue #1689) — the journal's own totals, skill
           // hours and directions. The workflow layer names the step; the
           // route is emitted here, as for every other route chip (W4).
-          assistant(labels.journalNumbersHint, [
+          assistant(labels.chipJournalNumbers, [
             { id: "link:/dashboard/journal#work-intelligence", label: labels.chipJournalNumbers },
           ]);
           return;
@@ -6347,7 +6336,7 @@ export function ConversationChat({
           // The compass answer names its next steps as chat actions; the
           // profile section that renders the full compass is one chip away
           // (route emitted by the chat, never by the workflow layer — W4).
-          assistant(labels.learningCompassHint, [
+          assistant(labels.chipLearningCompass, [
             { id: "link:/dashboard/profile#learning-compass", label: labels.chipLearningCompass },
           ]);
           return;
@@ -8448,14 +8437,14 @@ export function ConversationChat({
         // matters as much as the route: dropping somebody at the top of a
         // settings page is not an answer to "how much do I have".
         lmc: () =>
-          assistant(labels.lmcHint, [
+          assistant(labels.chipLmc, [
             { id: "link:/dashboard/account#lmc", label: labels.chipLmc },
           ]),
         // "Parodyk mano sutartis" / "my orders" — the two canonical order
         // screens. `link:` chips only: nothing is created, sent or accepted
         // by the sentence (no autonomous commercial operation).
         commercial: () =>
-          assistant(labels.commercialHint, [
+          assistant(labels.chipCommercial, [
             { id: "link:/dashboard/commercial", label: labels.chipCommercial },
             { id: "link:/dashboard/service-requests", label: labels.chipServiceRequests },
           ]),
@@ -8463,7 +8452,7 @@ export function ConversationChat({
         // expands it). Read-only by construction: the chip is a door, and
         // paying or cancelling stays the person's own click on that page.
         billingPlan: () =>
-          assistant(labels.billingPlanHint, [
+          assistant(labels.chipBillingPlan, [
             { id: "link:/dashboard/account#account-plan", label: labels.chipBillingPlan },
             { id: "link:/dashboard/account#lmc", label: labels.chipLmc },
           ]),
@@ -8657,7 +8646,7 @@ export function ConversationChat({
         learningCompass: () =>
           identity === "person"
             ? runWorkflow(() => runLearningCompass())
-            : assistant(labels.learningCompassHint, [
+            : assistant(labels.chipLearningCompass, [
                 { id: "link:/dashboard/profile#learning-compass", label: labels.chipLearningCompass },
               ]),
         // ── "KAM PATEIKTI ATLIKTĄ DARBĄ?" (owner P0 2026-09-06) ───────────
@@ -8703,7 +8692,7 @@ export function ConversationChat({
         // output; a company identity has no own CV to show.
         cvExport: () =>
           identity === "person"
-            ? assistant(labels.cvExportHint, [{ id: "link:/cv", label: labels.chipCvSheet }])
+            ? assistant(labels.chipCvSheet, [{ id: "link:/cv", label: labels.chipCvSheet }])
             : assistant(fallbackText, starterChips),
         // "Noriu pamatyti savo CV" — the SAME `/cv` page, said as a read.
         // Before this it reached `cvChip` and opened the import: the person
@@ -8761,7 +8750,7 @@ export function ConversationChat({
          */
         writeEmployer: () => {
           if (identity === "company") {
-            withTyping(() => assistant(labels.writeEmployerHint));
+            withTyping(() => assistant(fallbackText, starterChips));
             return;
           }
           const failed = () =>
@@ -8787,11 +8776,10 @@ export function ConversationChat({
                 failed();
                 return;
               }
+              // several: name it once; none / no-worker: the board itself is
+              // the door — each need carries its own "Domina" action.
               if (res.kind === "many" || res.kind === "one") {
                 assistant(labels.writeEmployerMany);
-              } else {
-                // none / no-worker: the door is "show interest first".
-                assistant(labels.writeEmployerHint);
               }
               runWorkflow(() => runFindWork(text));
             })

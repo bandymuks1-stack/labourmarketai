@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * Owner rule 2026-12-20 (decision 0032, person workspace sweep): no
+ * explanatory, instructional or repeated helper text. A function explains
+ * itself through its name, its control and its visible state. Legal,
+ * consent, security, privacy and essential action-consequence texts stay.
+ *
+ * Each block pins one surface: the removed keys are gone from EVERY
+ * catalogue and from the code that rendered them, so no later change wires
+ * the copy back in.
+ */
+const WEB = join(__dirname, "..", "..");
+const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
+type Json = Record<string, unknown>;
+const CATALOGUES = readdirSync(join(WEB, "messages"))
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => [f, JSON.parse(read(`messages/${f}`)) as Json] as const);
+const at = (obj: unknown, path: string): unknown =>
+  path.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Json)[k] : undefined), obj);
+
+/** The key is absent from every catalogue. */
+function goneFromCatalogues(keys: readonly string[]) {
+  for (const [file, json] of CATALOGUES) {
+    for (const key of keys) expect(at(json, key), `${file}: ${key}`).toBeUndefined();
+  }
+}
+
+/** No source file names the label key any more. */
+function goneFromCode(files: readonly string[], needles: readonly string[]) {
+  for (const f of files) {
+    const src = read(f);
+    for (const n of needles) expect(src, `${f}: ${n}`).not.toMatch(new RegExp(`\\b${n}\\b`));
+  }
+}
+
+describe("chat — assistant lead-ins before a door", () => {
+  const CHAT = "components/app/conversation/chat/conversation-chat.tsx";
+  const LABELS = "components/app/conversation/chat/labels.ts";
+  const HINTS = [
+    "messagesHint",
+    "cvViewHint",
+    "cvExportHint",
+    "journalNumbersHint",
+    "learningCompassHint",
+    "lmcHint",
+    "commercialHint",
+    "billingPlanHint",
+    "writeEmployerHint",
+  ] as const;
+
+  it("the narrating sentences are gone from the chat and every catalogue", () => {
+    goneFromCode([CHAT, LABELS], HINTS);
+    goneFromCatalogues(HINTS.map((k) => `conversation.chat.${k}`));
+  });
+
+  it("each door answer is titled with its destination's own name", () => {
+    const src = read(CHAT);
+    expect(src).toMatch(/assistant\(labels\.navMessages, \[\s*\{ id: "link:\/dashboard\/communication"/);
+    expect(src).toMatch(/assistant\(labels\.chipJournalNumbers, \[/);
+    expect(src).toMatch(/assistant\(labels\.chipLearningCompass, \[/);
+    expect(src).toMatch(/assistant\(labels\.chipLmc, \[/);
+    expect(src).toMatch(/assistant\(labels\.chipCommercial, \[/);
+    expect(src).toMatch(/assistant\(labels\.chipBillingPlan, \[/);
+    expect(src).toMatch(/assistant\(labels\.chipCvSheet, \[\{ id: "link:\/cv"/);
+  });
+});
