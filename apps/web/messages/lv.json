@@ -7939,7 +7939,7 @@
       "openProfile": "Atvērt personas lapu"
     },
     "unavailable": "Šīs personas vēsturi pašlaik neizdevās nolasīt. Tas nenozīmē, ka tās nav.",
-    "empty": "Šai personai vēl nav vēstures ierakstu. Nolasīšana izdevās — to nav.",
+    "empty": "Ierakstu nav",
     "stats": {
       "records": "Ieraksti",
       "hours": "Stundas, kā norādīts",
@@ -7957,12 +7957,10 @@
       "undated": "Datums nav reģistrēts"
     },
     "months": {
-      "title": "Norādītās stundas pa mēnešiem",
-      "note": "Tikai vienas dienas ieraksti. Perioda kopsummas nekad netiek sadalītas pa dienām vai mēnešiem."
+      "title": "Norādītās stundas pa mēnešiem"
     },
     "skills": {
       "title": "Prasmes, uz kurām norāda vēsture",
-      "note": "Atvasināts no organizācijas vēstures, nepārbaudīts. Prasme ir norādīta, ja to nosaukusi pati organizācija; tas nav apgalvojums par personu.",
       "records": "Ieraksti: {count}",
       "empty": "Šajos ierakstos nav nosaukta neviena prasme.",
       "unavailable": "Prasmju signālus pašlaik neizdevās nolasīt. Tas nenozīmē, ka to nav.",
@@ -7972,7 +7970,6 @@
     "truncated": "Ierakstu ir vairāk, nekā nolasa viens skats. Rāda nolasītos {count}; kopsummas ietver tikai tos.",
     "profile": {
       "title": "[EN] Living profile from this organization's history",
-      "subtitle": "[EN] Built from the records your organization supplied, before any account exists. Organization-reported, not independently verified. If the person later claims an account, it is linked without changing this history.",
       "unavailable": "[EN] The work picture could not be read right now. That does not mean there is no work.",
       "fit": {
         "title": "[EN] Fit to your open needs",
@@ -7993,8 +7990,7 @@
         "employer": "Darba devējs",
         "years": "Gadi",
         "skills": "Prasmes",
-        "skillsSelf": "tas, ko cilvēks raksta par sevi",
-        "note": "Klasisks CV ar to beidzas: amats, darba devējs, gadu posms."
+        "skillsSelf": "tas, ko cilvēks raksta par sevi"
       },
       "living": {
         "label": "LabourMarket.ai — no ierakstiem",
@@ -8002,8 +7998,7 @@
         "days": "reģistrētas dienas",
         "hours": "reģistrētas stundas",
         "span": "Dokumentēts darbs: {span}",
-        "work": "Darbi, kā tos apraksta ieraksti",
-        "note": "No pašas organizācijas darba laika uzskaites — reģistrēts, nav neatkarīgi apstiprināts. Perioda kopsavilkumi ir atsevišķi."
+        "work": "Darbi, kā tos apraksta ieraksti"
       }
     }
   },

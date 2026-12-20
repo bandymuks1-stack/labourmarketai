@@ -20780,7 +20780,7 @@
       "openProfile": "Atidaryti asmens puslapį"
     },
     "unavailable": "Šio asmens istorijos dabar nepavyko perskaityti. Tai nereiškia, kad jos nėra.",
-    "empty": "Šiam asmeniui istorijos įrašų dar nėra. Skaitymas pavyko — jų tikrai nėra.",
+    "empty": "Įrašų nėra",
     "stats": {
       "records": "Įrašai",
       "hours": "Valandos, kaip nurodyta",
@@ -20798,12 +20798,10 @@
       "undated": "Data neužfiksuota"
     },
     "months": {
-      "title": "Nurodytos valandos pagal mėnesį",
-      "note": "Tik vienos dienos įrašai. Laikotarpio sumos niekada neišskaidomos į dienas ar mėnesius."
+      "title": "Nurodytos valandos pagal mėnesį"
     },
     "skills": {
       "title": "Įgūdžiai, į kuriuos rodo istorija",
-      "note": "Išvesta iš organizacijos istorijos, nepatvirtinta. Įgūdis įtraukiamas, kai jį įvardijo pati organizacija; tai nėra teiginys apie asmenį.",
       "records": "Įrašai: {count}",
       "empty": "Šiuose įrašuose joks įgūdis neįvardytas.",
       "unavailable": "Įgūdžių signalų dabar nepavyko perskaityti. Tai nereiškia, kad jų nėra.",
@@ -20813,7 +20811,6 @@
     "truncated": "Įrašų yra daugiau, nei perskaito vienas vaizdas. Rodomi perskaityti {count}; sumos apima tik juos.",
     "profile": {
       "title": "Gyvas profilis iš šios organizacijos istorijos",
-      "subtitle": "Sudaryta iš jūsų organizacijos pateiktų įrašų, dar prieš atsirandant paskyrai. Organizacijos pateikta, nepriklausomai nepatvirtinta. Jei asmuo vėliau perims paskyrą, ji bus susieta nekeičiant šios istorijos.",
       "unavailable": "Darbo vaizdo dabar nepavyko nuskaityti. Tai nereiškia, kad darbo nėra.",
       "fit": {
         "title": "Atitikimas jūsų atviriems poreikiams",
@@ -20834,8 +20831,7 @@
         "employer": "Darbdavys",
         "years": "Metai",
         "skills": "Įgūdžiai",
-        "skillsSelf": "tai, ką žmogus parašo apie save",
-        "note": "Klasikinis CV čia ir baigiasi: pareigos, darbdavys, metų intervalas."
+        "skillsSelf": "tai, ką žmogus parašo apie save"
       },
       "living": {
         "label": "LabourMarket.ai — iš įrašų",
@@ -20843,8 +20839,7 @@
         "days": "užfiksuotos dienos",
         "hours": "užfiksuotos valandos",
         "span": "Dokumentuotas darbas: {span}",
-        "work": "Darbai, kaip juos aprašo įrašai",
-        "note": "Iš pačios organizacijos darbo apskaitos — užfiksuota, ne nepriklausomai patvirtinta. Laikotarpių suvestinės rodomos atskirai."
+        "work": "Darbai, kaip juos aprašo įrašai"
       }
     }
   },

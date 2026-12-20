@@ -20780,7 +20780,7 @@
       "openProfile": "Otwórz stronę osoby"
     },
     "unavailable": "Nie udało się teraz odczytać historii tej osoby. To nie znaczy, że jej nie ma.",
-    "empty": "Dla tej osoby nie ma jeszcze zapisów historii. Odczyt się udał — nie ma ich.",
+    "empty": "Brak wpisów",
     "stats": {
       "records": "Wpisy",
       "hours": "Godziny jak podano",
@@ -20798,12 +20798,10 @@
       "undated": "Data nie została zarejestrowana"
     },
     "months": {
-      "title": "Podane godziny według miesięcy",
-      "note": "Tylko wpisy jednodniowe. Sum za okres nigdy nie rozdziela się na dni ani miesiące."
+      "title": "Podane godziny według miesięcy"
     },
     "skills": {
       "title": "Umiejętności, na które wskazuje historia",
-      "note": "Wyprowadzone z historii organizacji, niezweryfikowane. Umiejętność jest podana, gdy nazwała ją sama organizacja; to nie jest twierdzenie o osobie.",
       "records": "Wpisy: {count}",
       "empty": "W tych wpisach nie nazwano żadnej umiejętności.",
       "unavailable": "Nie udało się teraz odczytać sygnałów umiejętności. To nie znaczy, że ich nie ma.",
@@ -20813,7 +20811,6 @@
     "truncated": "Wpisów jest więcej, niż odczytuje jeden widok. Pokazano odczytane {count}; sumy obejmują tylko je.",
     "profile": {
       "title": "Żywy profil z historii tej organizacji",
-      "subtitle": "Zbudowany z zapisów dostarczonych przez Państwa organizację, zanim powstało jakiekolwiek konto. Zgłoszone przez organizację, niezależnie niezweryfikowane. Jeśli osoba później przejmie konto, zostanie ono powiązane bez zmiany tej historii.",
       "unavailable": "Nie udało się teraz odczytać obrazu pracy. Nie oznacza to braku pracy.",
       "fit": {
         "title": "Dopasowanie do Państwa otwartych potrzeb",
@@ -20834,8 +20831,7 @@
         "employer": "Pracodawca",
         "years": "Lata",
         "skills": "Umiejętności",
-        "skillsSelf": "to, co osoba pisze sama o sobie",
-        "note": "Klasyczne CV kończy się tutaj: stanowisko, pracodawca, przedział lat."
+        "skillsSelf": "to, co osoba pisze sama o sobie"
       },
       "living": {
         "label": "LabourMarket.ai — z ewidencji",
@@ -20843,8 +20839,7 @@
         "days": "zarejestrowane dni",
         "hours": "zarejestrowane godziny",
         "span": "Udokumentowana praca: {span}",
-        "work": "Praca tak, jak opisuje ją ewidencja",
-        "note": "Z własnej ewidencji czasu pracy organizacji — zarejestrowane, nie potwierdzone niezależnie. Zestawienia okresowe są osobno."
+        "work": "Praca tak, jak opisuje ją ewidencja"
       }
     }
   },

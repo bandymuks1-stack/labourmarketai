@@ -20780,7 +20780,7 @@
       "openProfile": "Seite der Person öffnen"
     },
     "unavailable": "Die Historie dieser Person konnte gerade nicht gelesen werden. Das heißt nicht, dass es keine gibt.",
-    "empty": "Für diese Person sind noch keine Historieneinträge gespeichert. Das Lesen hat funktioniert — es gibt keine.",
+    "empty": "Keine Einträge",
     "stats": {
       "records": "Einträge",
       "hours": "Stunden wie angegeben",
@@ -20798,12 +20798,10 @@
       "undated": "Datum nicht erfasst"
     },
     "months": {
-      "title": "Angegebene Stunden pro Monat",
-      "note": "Nur Einträge für einzelne Tage. Zeitraumsummen werden nie auf Tage oder Monate verteilt."
+      "title": "Angegebene Stunden pro Monat"
     },
     "skills": {
       "title": "Fähigkeiten, auf die die Historie hinweist",
-      "note": "Aus der Historie der Organisation abgeleitet, nicht verifiziert. Eine Fähigkeit steht hier, wenn die Organisation sie selbst genannt hat; es ist keine Aussage über die Person.",
       "records": "Einträge: {count}",
       "empty": "In diesen Einträgen wurde keine Fähigkeit genannt.",
       "unavailable": "Fähigkeitssignale konnten gerade nicht gelesen werden. Das heißt nicht, dass es keine gibt.",
@@ -20813,7 +20811,6 @@
     "truncated": "Es gibt mehr Einträge, als eine Ansicht liest. Die {count} gelesenen werden angezeigt; Summen umfassen nur diese.",
     "profile": {
       "title": "Lebendes Profil aus der Historie dieser Organisation",
-      "subtitle": "Aufgebaut aus den Einträgen, die Ihre Organisation geliefert hat, noch bevor ein Konto existiert. Von der Organisation gemeldet, nicht unabhängig verifiziert. Übernimmt die Person später ein Konto, wird es verknüpft, ohne diese Historie zu ändern.",
       "unavailable": "Das Arbeitsbild konnte gerade nicht gelesen werden. Das heißt nicht, dass es keine Arbeit gibt.",
       "fit": {
         "title": "Passung zu Ihren offenen Bedarfen",
@@ -20834,8 +20831,7 @@
         "employer": "Arbeitgeber",
         "years": "Jahre",
         "skills": "Fähigkeiten",
-        "skillsSelf": "was die Person über sich selbst schreibt",
-        "note": "Ein klassischer Lebenslauf endet hier: Titel, Arbeitgeber, Jahresspanne."
+        "skillsSelf": "was die Person über sich selbst schreibt"
       },
       "living": {
         "label": "LabourMarket.ai — aus den Nachweisen",
@@ -20843,8 +20839,7 @@
         "days": "erfasste Tage",
         "hours": "erfasste Stunden",
         "span": "Dokumentierte Arbeit: {span}",
-        "work": "Arbeit, wie die Nachweise sie beschreiben",
-        "note": "Aus den eigenen Stundenzetteln der Organisation — erfasst, nicht unabhängig bestätigt. Zeitraum-Summen bleiben getrennt."
+        "work": "Arbeit, wie die Nachweise sie beschreiben"
       }
     }
   },

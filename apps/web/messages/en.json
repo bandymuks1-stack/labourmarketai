@@ -20780,7 +20780,7 @@
       "openProfile": "Open the person's page"
     },
     "unavailable": "This person's history could not be read right now. That does not mean there is none.",
-    "empty": "No history records are stored for this person yet. The read worked — there are none.",
+    "empty": "No records",
     "stats": {
       "records": "Records",
       "hours": "Hours as stated",
@@ -20798,12 +20798,10 @@
       "undated": "Date not recorded"
     },
     "months": {
-      "title": "Stated hours by month",
-      "note": "Single-day records only. Period totals are never spread onto days or months."
+      "title": "Stated hours by month"
     },
     "skills": {
       "title": "Skills the history points to",
-      "note": "Derived from organization history, not verified. A skill is listed when the organization's own words named it; it is not a statement about the person.",
       "records": "Records: {count}",
       "empty": "No skill was named in these records.",
       "unavailable": "Skill signals could not be read right now. That does not mean none exist.",
@@ -20813,7 +20811,6 @@
     "truncated": "More records exist than one view reads. The {count} read are shown; totals cover only these.",
     "profile": {
       "title": "Living profile from this organization's history",
-      "subtitle": "Built from the records your organization supplied, before any account exists. Organization-reported, not independently verified. If the person later claims an account, it is linked without changing this history.",
       "unavailable": "The work picture could not be read right now. That does not mean there is no work.",
       "fit": {
         "title": "Fit to your open needs",
@@ -20834,8 +20831,7 @@
         "employer": "Employer",
         "years": "Years",
         "skills": "Skills",
-        "skillsSelf": "whatever the person writes about themselves",
-        "note": "A classic CV stops here: a title, an employer, a span of years."
+        "skillsSelf": "whatever the person writes about themselves"
       },
       "living": {
         "label": "LabourMarket.ai — from the records",
@@ -20843,8 +20839,7 @@
         "days": "recorded days",
         "hours": "recorded hours",
         "span": "Documented work: {span}",
-        "work": "Work as the records describe it",
-        "note": "From the organization's own timesheets — recorded, not independently verified. Period summaries are kept apart."
+        "work": "Work as the records describe it"
       }
     }
   },

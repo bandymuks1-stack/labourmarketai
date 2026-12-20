@@ -7939,7 +7939,7 @@
       "openProfile": "Åpne personens side"
     },
     "unavailable": "Personens historikk kunne ikke leses akkurat nå. Det betyr ikke at det ikke finnes noen.",
-    "empty": "Det er ennå ingen historikkposter for denne personen. Lesingen gikk bra — det finnes ingen.",
+    "empty": "Ingen poster",
     "stats": {
       "records": "Poster",
       "hours": "Timer som oppgitt",
@@ -7957,12 +7957,10 @@
       "undated": "Dato ikke registrert"
     },
     "months": {
-      "title": "Oppgitte timer per måned",
-      "note": "Kun poster for enkeltdager. Periodesummer fordeles aldri på dager eller måneder."
+      "title": "Oppgitte timer per måned"
     },
     "skills": {
       "title": "Ferdigheter historikken peker på",
-      "note": "Utledet fra organisasjonens historikk, ikke verifisert. En ferdighet vises når organisasjonen selv har nevnt den; det er ikke en påstand om personen.",
       "records": "Poster: {count}",
       "empty": "Ingen ferdighet er nevnt i disse postene.",
       "unavailable": "Ferdighetssignaler kunne ikke leses akkurat nå. Det betyr ikke at det ikke finnes noen.",
@@ -7972,7 +7970,6 @@
     "truncated": "Det finnes flere poster enn én visning leser. De {count} leste vises; summer dekker bare dem.",
     "profile": {
       "title": "[EN] Living profile from this organization's history",
-      "subtitle": "[EN] Built from the records your organization supplied, before any account exists. Organization-reported, not independently verified. If the person later claims an account, it is linked without changing this history.",
       "unavailable": "[EN] The work picture could not be read right now. That does not mean there is no work.",
       "fit": {
         "title": "[EN] Fit to your open needs",
@@ -7993,8 +7990,7 @@
         "employer": "Arbeidsgiver",
         "years": "År",
         "skills": "Ferdigheter",
-        "skillsSelf": "det personen skriver om seg selv",
-        "note": "En klassisk CV stopper her: en tittel, en arbeidsgiver, et spenn av år."
+        "skillsSelf": "det personen skriver om seg selv"
       },
       "living": {
         "label": "LabourMarket.ai — fra registreringene",
@@ -8002,8 +7998,7 @@
         "days": "registrerte dager",
         "hours": "registrerte timer",
         "span": "Dokumentert arbeid: {span}",
-        "work": "Arbeidet slik registreringene beskriver det",
-        "note": "Fra organisasjonens egne timelister — registrert, ikke uavhengig bekreftet. Periodesummer holdes adskilt."
+        "work": "Arbeidet slik registreringene beskriver det"
       }
     }
   },

@@ -245,6 +245,21 @@ const ROWS: readonly Row[] = [
     removedKeys: ["companyModel.approvals.what", "companyModel.approvals.emptyNext"],
     sources: [{ file: "components/app/organization/organization-today-view.tsx", absent: [/emptyNext/, /tApprovals\("what"\)/] }],
   },
+  {
+    item: "Person page in the organization: provenance paragraphs and CV-comparison notes",
+    removedKeys: [
+      "companyPerson.profile.subtitle",
+      "companyPerson.months.note",
+      "companyPerson.skills.note",
+      "companyPerson.cvCompare.traditional.note",
+      "companyPerson.cvCompare.living.note",
+    ],
+    sources: [
+      { file: "components/app/organization/historical-person-profile.tsx", absent: [/t\("subtitle"\)/] },
+      { file: "components/app/organization/person-history-summary.tsx", absent: [/months\.note/, /skills\.note/] },
+      { file: "components/app/organization/cv-comparison.tsx", absent: [/traditional\.note/, /living\.note/] },
+    ],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {
@@ -307,6 +322,11 @@ describe("organization workspace: states replace sentences", () => {
   it("finance keeps its 'no money moves' consequence line and a short empty state", () => {
     expect(read("app/[locale]/dashboard/finance/page.tsx")).toMatch(/t\("scopeNote"\)/);
     expect(at(catalogue("lt.json"), "finance.empty")).toBe("Įrašų nėra");
+  });
+  it("the organization's person page keeps provenance as its chip and the fit's privacy line", () => {
+    expect(read("app/[locale]/dashboard/company/people/[personId]/page.tsx")).toMatch(/\{t\("badge"\)\}/);
+    expect(read("components/app/organization/historical-person-profile.tsx")).toMatch(/t\("fit\.note"\)/);
+    expect(at(catalogue("lt.json"), "companyPerson.empty")).toBe("Įrašų nėra");
   });
   it("a free person without absence data reads 'free?' with a dimmed dot", () => {
     const src = read("components/app/company-home-field-section.tsx");

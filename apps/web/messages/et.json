@@ -7939,7 +7939,7 @@
       "openProfile": "Ava isiku leht"
     },
     "unavailable": "Selle isiku ajalugu ei õnnestunud praegu lugeda. See ei tähenda, et seda poleks.",
-    "empty": "Sellel isikul pole veel ajalookirjeid. Lugemine õnnestus — kirjeid pole.",
+    "empty": "Kirjeid pole",
     "stats": {
       "records": "Kirjed",
       "hours": "Tunnid nagu märgitud",
@@ -7957,12 +7957,10 @@
       "undated": "Kuupäev registreerimata"
     },
     "months": {
-      "title": "Märgitud tunnid kuude kaupa",
-      "note": "Ainult ühe päeva kirjed. Perioodisummasid ei jaotata kunagi päevadele ega kuudele."
+      "title": "Märgitud tunnid kuude kaupa"
     },
     "skills": {
       "title": "Oskused, millele ajalugu viitab",
-      "note": "Tuletatud organisatsiooni ajaloost, kontrollimata. Oskus on loetletud, kui organisatsioon ise seda nimetas; see ei ole väide isiku kohta.",
       "records": "Kirjed: {count}",
       "empty": "Neis kirjetes pole ühtegi oskust nimetatud.",
       "unavailable": "Oskussignaale ei õnnestunud praegu lugeda. See ei tähenda, et neid poleks.",
@@ -7972,7 +7970,6 @@
     "truncated": "Kirjeid on rohkem, kui üks vaade loeb. Näidatakse loetud {count}; summad hõlmavad ainult neid.",
     "profile": {
       "title": "[EN] Living profile from this organization's history",
-      "subtitle": "[EN] Built from the records your organization supplied, before any account exists. Organization-reported, not independently verified. If the person later claims an account, it is linked without changing this history.",
       "unavailable": "[EN] The work picture could not be read right now. That does not mean there is no work.",
       "fit": {
         "title": "[EN] Fit to your open needs",
@@ -7993,8 +7990,7 @@
         "employer": "Tööandja",
         "years": "Aastad",
         "skills": "Oskused",
-        "skillsSelf": "see, mida inimene enda kohta kirjutab",
-        "note": "Klassikaline CV lõpeb siin: ametikoht, tööandja, aastate vahemik."
+        "skillsSelf": "see, mida inimene enda kohta kirjutab"
       },
       "living": {
         "label": "LabourMarket.ai — kirjete põhjal",
@@ -8002,8 +7998,7 @@
         "days": "registreeritud päevad",
         "hours": "registreeritud tunnid",
         "span": "Dokumenteeritud töö: {span}",
-        "work": "Töö nii, nagu kirjed seda kirjeldavad",
-        "note": "Organisatsiooni enda tööajaarvestusest — registreeritud, mitte sõltumatult kinnitatud. Perioodi kokkuvõtted on eraldi."
+        "work": "Töö nii, nagu kirjed seda kirjeldavad"
       }
     }
   },
