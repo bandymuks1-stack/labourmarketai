@@ -15851,11 +15851,8 @@
       "addedSkillPrefix": "Färdighet tillagd",
       "strengthenedSkillPrefix": "Färdighet stärkt",
       "pendingConfirmPrefix": "Väntar på din bekräftelse",
-      "cvUpdatedNote": "Ditt CV innehåller nu färdigheterna från den här posten.",
-      "livingCvNote": "Den här posten räknas nu i ditt Levande CV som registrerat arbete – skriven av dig, ännu inte bekräftad av någon.",
+      "livingCvNote": "Registrerat, ännu inte bekräftat",
       "viewLivingCv": "Öppna ditt Levande CV",
-      "comeBackNote": "I morgon kan du lägga till den dagens arbete också – en mening räcker.",
-      "matchingNote": "Jobbrekommendationer räknas om utifrån dina uppdaterade färdigheter nästa gång du visar dem.",
       "viewOpportunities": "Visa uppdaterade möjligheter",
       "pipelineFailedNote": "Igenkänning av färdigheter misslyckades den här gången — posten är sparad; du kan köra igenkänningen igen i journalen."
     },

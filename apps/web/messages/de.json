@@ -15851,11 +15851,8 @@
       "addedSkillPrefix": "Fähigkeit hinzugefügt",
       "strengthenedSkillPrefix": "Fähigkeit gestärkt",
       "pendingConfirmPrefix": "Wartet auf Ihre Bestätigung",
-      "cvUpdatedNote": "Ihr Lebenslauf enthält jetzt die Fähigkeiten aus diesem Eintrag.",
-      "livingCvNote": "Dieser Eintrag zählt jetzt in Ihrem lebenden Lebenslauf als erfasste Arbeit — von Ihnen eingetragen, noch von niemandem bestätigt.",
+      "livingCvNote": "Erfasst, noch nicht bestätigt",
       "viewLivingCv": "Lebenden Lebenslauf öffnen",
-      "comeBackNote": "Tragen Sie morgen auch die Arbeit dieses Tages ein — ein Satz genügt.",
-      "matchingNote": "Job-Empfehlungen werden beim nächsten Ansehen anhand Ihrer aktualisierten Fähigkeiten neu berechnet.",
       "viewOpportunities": "Aktualisierte Möglichkeiten ansehen",
       "pipelineFailedNote": "Die Fähigkeits-Erkennung ist diesmal fehlgeschlagen — der Eintrag ist gespeichert; Sie können die Erkennung im Journal wiederholen."
     },

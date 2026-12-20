@@ -15851,11 +15851,8 @@
       "addedSkillPrefix": "Skill added",
       "strengthenedSkillPrefix": "Skill strengthened",
       "pendingConfirmPrefix": "Awaiting your confirmation",
-      "cvUpdatedNote": "Your CV now includes the skills from this entry.",
-      "livingCvNote": "This entry now counts in your Living CV as recorded work — written by you, not yet confirmed by anyone.",
+      "livingCvNote": "Recorded, not yet confirmed",
       "viewLivingCv": "Open your Living CV",
-      "comeBackNote": "Tomorrow, add that day's work too — one sentence is enough.",
-      "matchingNote": "Job recommendations are recalculated from your updated skills the next time you view them.",
       "viewOpportunities": "View updated opportunities",
       "pipelineFailedNote": "Skill recognition failed this time — the entry is saved; you can rerun recognition in the journal."
     },

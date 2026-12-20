@@ -15851,11 +15851,8 @@
       "addedSkillPrefix": "Pridėtas įgūdis",
       "strengthenedSkillPrefix": "Sustiprintas įgūdis",
       "pendingConfirmPrefix": "Laukia patvirtinimo",
-      "cvUpdatedNote": "CV papildytas šio įrašo įgūdžiais.",
-      "livingCvNote": "Šis įrašas jau skaičiuojamas jūsų gyvame CV kaip užfiksuotas darbas — įrašytas jūsų, dar niekieno nepatvirtintas.",
+      "livingCvNote": "Užfiksuota, dar nepatvirtinta",
       "viewLivingCv": "Atidaryti gyvą CV",
-      "comeBackNote": "Rytoj užrašykite ir tos dienos darbą — užtenka vieno sakinio.",
-      "matchingNote": "Darbo rekomendacijos skaičiuojamos pagal atnaujintą įgūdžių sąrašą kitą kartą jas peržiūrint.",
       "viewOpportunities": "Peržiūrėti atnaujintus pasiūlymus",
       "pipelineFailedNote": "Įgūdžių atpažinimas šįkart nepavyko — įrašas išsaugotas, atpažinimą galite pakartoti žurnale."
     },

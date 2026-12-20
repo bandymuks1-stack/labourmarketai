@@ -15390,11 +15390,8 @@
       "addedSkillPrefix": "Færdighed tilføjet",
       "strengthenedSkillPrefix": "Færdighed styrket",
       "pendingConfirmPrefix": "Afventer din bekræftelse",
-      "cvUpdatedNote": "Dit CV indeholder nu færdighederne fra denne registrering.",
-      "livingCvNote": "Denne journalpost tæller nu i dit Levende CV som registreret arbejde — skrevet af dig, endnu ikke bekræftet af nogen.",
+      "livingCvNote": "Registreret, endnu ikke bekræftet",
       "viewLivingCv": "Åbn dit Levende CV",
-      "comeBackNote": "I morgen kan du også tilføje den dags arbejde — én sætning er nok.",
-      "matchingNote": "Jobanbefalinger genberegnes ud fra dine opdaterede færdigheder, næste gang du ser dem.",
       "viewOpportunities": "Se opdaterede muligheder",
       "pipelineFailedNote": "Genkendelse af færdigheder mislykkedes denne gang — registreringen er gemt; du kan gentage genkendelsen i journalen."
     },

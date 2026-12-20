@@ -15851,11 +15851,8 @@
       "addedSkillPrefix": "Dodano umiejętność",
       "strengthenedSkillPrefix": "Wzmocniono umiejętność",
       "pendingConfirmPrefix": "Czeka na Państwa potwierdzenie",
-      "cvUpdatedNote": "Państwa CV zostało uzupełnione o umiejętności z tego wpisu.",
-      "livingCvNote": "Ten wpis liczy się już w Państwa żywym CV jako zapisana praca — wpisana przez Państwa, jeszcze przez nikogo niepotwierdzona.",
+      "livingCvNote": "Zapisano, jeszcze niepotwierdzone",
       "viewLivingCv": "Otwórz żywe CV",
-      "comeBackNote": "Jutro proszę dodać też pracę z tego dnia — wystarczy jedno zdanie.",
-      "matchingNote": "Rekomendacje pracy są przeliczane na podstawie zaktualizowanych umiejętności przy następnym wyświetleniu.",
       "viewOpportunities": "Zobacz zaktualizowane oferty",
       "pipelineFailedNote": "Rozpoznawanie umiejętności tym razem się nie powiodło — wpis został zapisany; rozpoznawanie można powtórzyć w dzienniku."
     },

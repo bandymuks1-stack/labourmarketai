@@ -4832,10 +4832,9 @@
       "addedSkillPrefix": "Pievienota prasme",
       "strengthenedSkillPrefix": "Nostiprināta prasme",
       "pendingConfirmPrefix": "Gaida jūsu apstiprinājumu",
-      "cvUpdatedNote": "Jūsu CV ir papildināts ar šī ieraksta prasmēm.",
-      "matchingNote": "Darba ieteikumi tiek pārrēķināti pēc atjauninātajām prasmēm nākamajā skatīšanās reizē.",
       "viewOpportunities": "Skatīt atjauninātās iespējas",
-      "pipelineFailedNote": "Prasmju atpazīšana šoreiz neizdevās — ieraksts ir saglabāts; atpazīšanu var atkārtot žurnālā."
+      "pipelineFailedNote": "Prasmju atpazīšana šoreiz neizdevās — ieraksts ir saglabāts; atpazīšanu var atkārtot žurnālā.",
+      "livingCvNote": "Reģistrēts, vēl nav apstiprināts"
     },
     "findWork": {
       "intro": "[EN] I found {count} suitable options. Best matches:",

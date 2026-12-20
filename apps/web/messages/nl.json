@@ -15851,11 +15851,8 @@
       "addedSkillPrefix": "Vaardigheid toegevoegd",
       "strengthenedSkillPrefix": "Vaardigheid versterkt",
       "pendingConfirmPrefix": "Wacht op uw bevestiging",
-      "cvUpdatedNote": "Uw cv bevat nu de vaardigheden uit deze registratie.",
-      "livingCvNote": "Deze registratie telt nu mee in uw levend cv als vastgelegd werk — door u ingevoerd, nog door niemand bevestigd.",
+      "livingCvNote": "Vastgelegd, nog niet bevestigd",
       "viewLivingCv": "Uw levend cv openen",
-      "comeBackNote": "Voeg morgen ook het werk van die dag toe — één zin is genoeg.",
-      "matchingNote": "Vacature-aanbevelingen worden bij de volgende weergave herberekend op basis van uw bijgewerkte vaardigheden.",
       "viewOpportunities": "Bekijk bijgewerkte kansen",
       "pipelineFailedNote": "Vaardigheidsherkenning is deze keer mislukt — de registratie is opgeslagen; u kunt de herkenning in het logboek opnieuw uitvoeren."
     },

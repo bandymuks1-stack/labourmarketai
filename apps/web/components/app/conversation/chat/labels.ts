@@ -436,13 +436,10 @@ const WORKLOG_KEYS = [
   "addedSkillPrefix",
   "strengthenedSkillPrefix",
   "pendingConfirmPrefix",
-  "cvUpdatedNote",
-  // After every save: the entry counts in the Living CV (recorded, not
-  // confirmed), one link there, and a calm "add tomorrow's work" line.
+  // After every save: the evidence-state chip (recorded, not confirmed)
+  // and one link to the Living CV.
   "livingCvNote",
   "viewLivingCv",
-  "comeBackNote",
-  "matchingNote",
   "viewOpportunities",
   "pipelineFailedNote",
   // The evidence carries no work content — ask, never save the request.

@@ -4832,10 +4832,9 @@
       "addedSkillPrefix": "Oskus lisatud",
       "strengthenedSkillPrefix": "Oskus tugevdatud",
       "pendingConfirmPrefix": "Ootab sinu kinnitust",
-      "cvUpdatedNote": "Sinu CV sisaldab nüüd selle sissekande oskusi.",
-      "matchingNote": "Töösoovitused arvutatakse uuendatud oskuste põhjal ümber järgmisel vaatamisel.",
       "viewOpportunities": "Vaata uuendatud võimalusi",
-      "pipelineFailedNote": "Oskuste tuvastamine ebaõnnestus seekord — sissekanne on salvestatud; tuvastamist saab päevikus korrata."
+      "pipelineFailedNote": "Oskuste tuvastamine ebaõnnestus seekord — sissekanne on salvestatud; tuvastamist saab päevikus korrata.",
+      "livingCvNote": "Salvestatud, veel kinnitamata"
     },
     "findWork": {
       "intro": "[EN] I found {count} suitable options. Best matches:",
