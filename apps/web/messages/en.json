@@ -5611,7 +5611,6 @@
   },
   "footer": {
     "tagline": "A labour market across every sector — locally and internationally across Europe.",
-    "activity": "Market overview",
     "product": "Product",
     "company": "Company",
     "legalGroup": "Legal",
@@ -5653,7 +5652,7 @@
       "eyebrow": "For companies",
       "title": "Find the workers",
       "titleAccent": "your projects need.",
-      "subcopy": "Tell us which specialists each project needs, how many and from when. Sending the inquiry is free and needs no account; a free account also shows you which available workers and agencies fit.",
+      "subcopy": "Tell us which specialists each project needs, how many and from when. The inquiry is free. Once you sign up, you see which workers and agencies may fit.",
       "benefits": [
         {
           "title": "Post demand per project",

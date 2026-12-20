@@ -5611,7 +5611,6 @@
   },
   "footer": {
     "tagline": "Visų sektorių darbo rinka — vietoje ir tarptautiniu mastu Europoje.",
-    "activity": "Rinkos apžvalga",
     "product": "Produktas",
     "company": "Įmonė",
     "legalGroup": "Teisinė informacija",
@@ -5653,7 +5652,7 @@
       "eyebrow": "Įmonėms",
       "title": "Raskite darbuotojų",
       "titleAccent": "savo projektams.",
-      "subcopy": "Kokių specialistų ieškote? Nurodykite, kur, kada ir kiek žmonių reikia. Užklausą galite pateikti nemokamai, net ir be paskyros. Prisiregistravę matysite, kurie darbuotojai ir agentūros gali tikti.",
+      "subcopy": "Kokių specialistų ieškote? Nurodykite, kur, kada ir kiek žmonių reikia. Užklausa nemokama. Prisiregistravę matysite, kurie darbuotojai ir agentūros gali tikti.",
       "benefits": [
         {
           "title": "Ko reikia projektui?",

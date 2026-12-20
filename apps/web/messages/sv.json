@@ -5611,7 +5611,6 @@
   },
   "footer": {
     "tagline": "En arbetsmarknad inom alla sektorer – lokalt och internationellt i hela Europa.",
-    "activity": "Marknadsöversikt",
     "product": "Produkt",
     "company": "Företaget",
     "legalGroup": "Juridik",
@@ -5653,7 +5652,7 @@
       "eyebrow": "För företag",
       "title": "Hitta arbetstagarna",
       "titleAccent": "som dina projekt behöver.",
-      "subcopy": "Berätta vilka specialister varje projekt behöver, hur många och från när. Att skicka förfrågan är gratis och kräver inget konto; ett gratis konto visar dig dessutom vilka tillgängliga arbetstagare och bemanningsföretag som passar.",
+      "subcopy": "Berätta vilka specialister varje projekt behöver, hur många och från när. Förfrågan är gratis. När du har registrerat dig ser du vilka arbetstagare och bemanningsföretag som kan passa.",
       "benefits": [
         {
           "title": "Lägg upp behov per projekt",

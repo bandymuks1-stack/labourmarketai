@@ -5606,7 +5606,6 @@
   },
   "footer": {
     "tagline": "Et arbejdsmarked på tværs af alle sektorer — lokalt og internationalt i hele Europa.",
-    "activity": "Markedsoverblik",
     "product": "Produkt",
     "company": "Virksomhed",
     "legalGroup": "Juridisk",
@@ -5648,7 +5647,7 @@
       "eyebrow": "For virksomheder",
       "title": "Find de arbejdstagere,",
       "titleAccent": "dine projekter har brug for.",
-      "subcopy": "Fortæl os, hvilke specialister hvert projekt har brug for, hvor mange og fra hvornår. Det er gratis at sende forespørgslen og kræver ingen konto; en gratis konto viser dig også, hvilke tilgængelige arbejdstagere og bureauer der passer.",
+      "subcopy": "Fortæl os, hvilke specialister hvert projekt har brug for, hvor mange og fra hvornår. Forespørgslen er gratis. Når du har oprettet dig, ser du, hvilke arbejdstagere og bureauer der kan passe.",
       "benefits": [
         {
           "title": "Angiv efterspørgsel pr. projekt",
