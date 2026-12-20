@@ -439,7 +439,7 @@ export default async function WorkerDocumentsPage({
         <Header t={t} />
         {/* Work-proof exports work independently of the document-storage
             layer — keep them available even while readiness is preparing. */}
-        <WorkProofExports t={t} locale={locale} workProof={centre.workProof} />
+        <WorkProofExports t={t} tc={tc} locale={locale} workProof={centre.workProof} />
         <p
           className="rounded-md border border-brand-blue/30 bg-brand-blue/5 px-3 py-2 text-sm text-text-secondary"
           data-testid="documents-preparing"
@@ -956,7 +956,7 @@ export default async function WorkerDocumentsPage({
           scrolls itself into view from the new position. */}
       {/* (c) Work-proof section — the real exports + own journal evidence
           counts, all linking to the existing surfaces (nothing duplicated). */}
-      <WorkProofExports t={t} locale={locale} workProof={centre.workProof} />
+      <WorkProofExports t={t} tc={tc} locale={locale} workProof={centre.workProof} />
 
       {/* Document & Evidence Engine v1 — documents this person was asked to
           confirm (version-bound acks). Renders nothing while the layer is
@@ -993,10 +993,12 @@ export default async function WorkerDocumentsPage({
  *  anchor with `download` (a file, not a page). */
 function WorkProofExports({
   t,
+  tc,
   locale,
   workProof,
 }: {
   t: Awaited<ReturnType<typeof getTranslations>>;
+  tc: Awaited<ReturnType<typeof getTranslations>>;
   locale: string;
   workProof: WorkProofSummary;
 }) {
