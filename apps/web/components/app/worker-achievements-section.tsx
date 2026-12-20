@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { oneAtATime } from "@/lib/hooks/one-at-a-time";
@@ -28,6 +28,12 @@ import {
  *    confirmed_by_manager column, which the app can never set (grant-level
  *    exclusion) — no fake verification UI exists here;
  *  - honest not-enabled state until the owner applies the draft migration.
+ *
+ * WORK MILESTONES (FN-2.8) stand in the same block, apart from the rows the
+ * person typed: `workMilestones` is the ready list of what their recorded
+ * work itself states (`components/app/work-milestones.tsx`), each fact with
+ * its own evidence state. A declared row keeps its "declared" badge beside
+ * them; neither list is ever merged into the other.
  */
 
 type FormState = {
@@ -49,9 +55,12 @@ const EMPTY_FORM: FormState = {
 export function WorkerAchievementsSection({
   initial,
   needsMigration = false,
+  workMilestones = null,
 }: {
   initial: WorkerAchievementEntry[];
   needsMigration?: boolean;
+  /** The work-milestones list, rendered by the page from the one history. */
+  workMilestones?: ReactNode;
 }) {
   const t = useTranslations("cvSections.achievements");
   const tType = useTranslations("cvSections.achievementTypes");
@@ -326,6 +335,12 @@ export function WorkerAchievementsSection({
       >
         {t("selfStated")}
       </p>
+
+      {workMilestones ? (
+        <div className="border-t border-ink-600 pt-3" data-testid="worker-achievements-from-work">
+          {workMilestones}
+        </div>
+      ) : null}
     </section>
   );
 }

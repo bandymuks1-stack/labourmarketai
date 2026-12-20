@@ -13567,6 +13567,49 @@
       "course_completion": "Completed course",
       "declared_certificate": "Declared certificate",
       "other": "Other"
+    },
+    "workMilestones": {
+      "title": "From recorded work",
+      "periodLabel": "Period",
+      "period": {
+        "this_year": "This year",
+        "last_365_days": "365 days",
+        "all": "All time"
+      },
+      "kind": {
+        "first_recorded_work": "First recorded work",
+        "first_confirmed_work": "First confirmed work",
+        "organization_first_work": "First work at an organisation: {organization}",
+        "organization_first_work_unnamed": "First work at an organisation (name not stated)",
+        "project_finished": "Project finished: {project}",
+        "project_finished_unnamed": "Project finished",
+        "confirmed_hours_reached": "{hours} h of confirmed work"
+      },
+      "inOrganization": {
+        "first_recorded_work": "First recorded work in your organisation",
+        "first_confirmed_work": "First confirmed work in your organisation",
+        "confirmed_hours_reached": "{hours} h of confirmed work in your organisation"
+      },
+      "state": {
+        "recorded": "Recorded",
+        "organization_reported": "Organisation record",
+        "confirmed": "Confirmed"
+      },
+      "competences": "Competences ({count})",
+      "competence": {
+        "firstRecorded": "First in work",
+        "confirmed": "Confirmed"
+      },
+      "undated": "No date stated",
+      "unreadable": "The work history could not be read.",
+      "unknown": {
+        "olderEntries": "History partly read",
+        "organizationRecords": "Organisation records not read",
+        "organizations": "Organisations not identified",
+        "projects": "Some project statuses unknown",
+        "skills": "Competence links partly read"
+      },
+      "more": "{count} more"
     }
   },
   "cvImport": {

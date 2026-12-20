@@ -13567,6 +13567,49 @@
       "course_completion": "Завершений курс",
       "declared_certificate": "Заявлений сертифікат",
       "other": "Інше"
+    },
+    "workMilestones": {
+      "title": "Із зафіксованої роботи",
+      "periodLabel": "Період",
+      "period": {
+        "this_year": "Цей рік",
+        "last_365_days": "365 днів",
+        "all": "Увесь час"
+      },
+      "kind": {
+        "first_recorded_work": "Перша зафіксована робота",
+        "first_confirmed_work": "Перша підтверджена робота",
+        "organization_first_work": "Перша робота в організації: {organization}",
+        "organization_first_work_unnamed": "Перша робота в організації (назву не вказано)",
+        "project_finished": "Завершений проєкт: {project}",
+        "project_finished_unnamed": "Завершений проєкт",
+        "confirmed_hours_reached": "{hours} год підтвердженої роботи"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Перша зафіксована робота у вашій організації",
+        "first_confirmed_work": "Перша підтверджена робота у вашій організації",
+        "confirmed_hours_reached": "{hours} год підтвердженої роботи у вашій організації"
+      },
+      "state": {
+        "recorded": "Записано",
+        "organization_reported": "Запис організації",
+        "confirmed": "Підтверджено"
+      },
+      "competences": "Компетенції ({count})",
+      "competence": {
+        "firstRecorded": "Вперше в роботі",
+        "confirmed": "Підтверджено"
+      },
+      "undated": "Дату не вказано",
+      "unreadable": "Не вдалося прочитати історію роботи.",
+      "unknown": {
+        "olderEntries": "Історію прочитано частково",
+        "organizationRecords": "Записи організацій не прочитано",
+        "organizations": "Організації не визначено",
+        "projects": "Статус частини проєктів невідомий",
+        "skills": "Зв'язки компетенцій прочитано частково"
+      },
+      "more": "Ще {count}"
     }
   },
   "cvImport": {
