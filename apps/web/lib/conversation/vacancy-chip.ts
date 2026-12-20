@@ -1,3 +1,4 @@
+import { opportunityBoardHref } from "@/lib/home/opportunity-focus";
 import type { EntityRef } from "@/lib/world-state/world-state";
 
 /**
@@ -61,4 +62,34 @@ export function vacancyChipTarget(
   return workspaceBound
     ? { kind: "open", ref: { type: "vacancy", id } }
     : { kind: "navigate", href: `/jobs/${id}` };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// A PLATFORM NEED NAMED IN AN ANSWER — the worker's side of a need is `job`.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** The chip id prefix for one platform need, as the worker sees it. */
+export const JOB_CHIP_PREFIX = "open-job:";
+
+/**
+ * The chip for one platform need named in a chat answer, or `null` when the id
+ * cannot name a need row. A tap selects it as the `job` entity (the worker's
+ * reading of that need, through the one opportunity board); without World
+ * State it opens the board at that need, as the board link always did.
+ */
+export function jobChip(
+  requestId: string,
+  label: string,
+): { readonly id: string; readonly label: string } | null {
+  return STORE_ID.test(requestId) ? { id: `${JOB_CHIP_PREFIX}${requestId}`, label } : null;
+}
+
+/** What a tap on a job chip does; `null` when it is not one, or names nothing. */
+export function jobChipTarget(chipId: string, workspaceBound: boolean): VacancyChipTarget | null {
+  if (!chipId.startsWith(JOB_CHIP_PREFIX)) return null;
+  const id = chipId.slice(JOB_CHIP_PREFIX.length);
+  if (!STORE_ID.test(id)) return null;
+  return workspaceBound
+    ? { kind: "open", ref: { type: "job", id } }
+    : { kind: "navigate", href: opportunityBoardHref(id) };
 }
