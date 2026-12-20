@@ -26,6 +26,7 @@ import {
   type IdentityMeta,
 } from "@/components/app/identity/person-identity-card";
 import { personMonogram } from "@/lib/visual/avatar-monogram";
+import { rosterStatusWord } from "@/lib/company/roster-status-word";
 import { RosterLinkEndControl } from "@/components/app/roster-link-end";
 import { computeEmploymentJournalContext } from "@/lib/operations/employment-journal-context";
 import {
@@ -138,25 +139,11 @@ export interface OpsCellLabels {
   readonly assign: OperationsRoleControlLabels;
 }
 
-/** Human word for a stored link/invitation status; an unknown value falls back to the stored word. */
+/** Human word for a stored link/invitation status; an unknown value falls back
+ *  to the stored word. The ONE rule (`lib/company/roster-status-word.ts`) the
+ *  Context Panel's person view states the same fact with. */
 function statusWord(labels: CompanyWorkersSectionLabels, status: string): string {
-  switch (status) {
-    case "active":
-      return labels.statusWordActive;
-    case "pending":
-      return labels.statusWordPending;
-    case "accepted":
-      return labels.statusWordAccepted;
-    case "cancelled":
-      return labels.statusWordCancelled;
-    case "expired":
-      return labels.statusWordExpired;
-    case "ended":
-    case "inactive":
-      return labels.statusWordEnded;
-    default:
-      return status;
-  }
+  return rosterStatusWord(labels, status);
 }
 
 export function CompanyWorkersSection({
