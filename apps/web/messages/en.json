@@ -2154,7 +2154,7 @@
       "eyebrow": "COMPANY WORKSPACE",
       "programs": {
         "title": "Programmes and cohorts",
-        "empty": "No programmes yet. Add the first one and point it at the work direction it leads to.",
+        "empty": "No programmes",
         "addProgram": "Add a programme",
         "noDirection": "No work direction set",
         "demand": "{count} live vacancies",
@@ -2164,7 +2164,6 @@
         "form": {
           "editProgram": "Correct this programme",
           "saveProgram": "Save changes",
-          "setDirectionHint": "Choose the profession this programme leads to, and the number of jobs currently open for it appears beside the programme. Without it there is nothing to count against.",
           "programName": "Programme name",
           "targetProfession": "Leads to (work direction)",
           "noProfession": "— not set —",
@@ -2198,7 +2197,6 @@
         "unavailable": "Programmes could not be loaded right now. Reload the page; nothing you created is lost.",
         "inviteLearners": "Invite learners",
         "exportReport": "Download the report (CSV)",
-        "exportReportHint": "Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "unassignedLearners": "Accepted learners not in a cohort yet: {count}. Add them from a cohort below.",
         "recognition": {
           "title": "Record a recognition",

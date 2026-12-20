@@ -2154,7 +2154,7 @@
       "eyebrow": "FÖRETAGETS ARBETSYTA",
       "programs": {
         "title": "Program och grupper",
-        "empty": "Inga program ännu. Lägg till det första och rikta det mot den arbetsinriktning det leder till.",
+        "empty": "Inga program",
         "addProgram": "Lägg till ett program",
         "noDirection": "Ingen arbetsinriktning angiven",
         "demand": "{count} aktuella lediga tjänster",
@@ -2164,7 +2164,6 @@
         "form": {
           "editProgram": "Korrigera det här programmet",
           "saveProgram": "Spara ändringar",
-          "setDirectionHint": "Välj det yrke som programmet leder till, så visas antalet jobb som för närvarande är öppna för det bredvid programmet. Utan det finns inget att räkna mot.",
           "programName": "Programmets namn",
           "targetProfession": "Leder till (arbetsinriktning)",
           "noProfession": "— inte angiven —",
@@ -2198,7 +2197,6 @@
         "unavailable": "Programmen kunde inte läsas in just nu. Läs in sidan igen; inget du har skapat går förlorat.",
         "inviteLearners": "Bjud in deltagare",
         "exportReport": "Ladda ner rapporten (CSV)",
-        "exportReportHint": "Program, grupper, antal deltagare och aktuell efterfrågan – plus dina deltagares resultat. Antal som inte är kända skrivs som okända, aldrig som noll.",
         "unassignedLearners": "Accepterade deltagare som ännu inte är i en grupp: {count}. Lägg till dem från en grupp nedan.",
         "recognition": {
           "title": "Registrera en validering",

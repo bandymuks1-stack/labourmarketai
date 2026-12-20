@@ -286,6 +286,14 @@ const ROWS: readonly Row[] = [
       },
     ],
   },
+  {
+    item: "Education programmes: direction hint and export hint",
+    removedKeys: ["roleDashboards.company.programs.form.setDirectionHint", "roleDashboards.company.programs.exportReportHint"],
+    sources: [
+      { file: "components/app/institution-program-forms.tsx", absent: [/setDirectionHint/] },
+      { file: "components/app/institution-programs-section.tsx", absent: [/setDirectionHint/, /exportReportHint/] },
+    ],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {
@@ -366,6 +374,10 @@ describe("organization workspace: states replace sentences", () => {
     expect(at(lt, "roleDashboards.company.setup.companyType")).toBe("Pagrindinė veikla");
     expect(at(lt, "roleDashboards.company.setup.registrationCodeOptional")).toBe("neprivaloma");
     expect(read("components/app/company-setup-form.tsx")).toMatch(/\(\{labels\.registrationCodeOptional\}\)/);
+  });
+  it("education programmes: a short empty state; the recognition legal line stays", () => {
+    expect(at(catalogue("lt.json"), "roleDashboards.company.programs.empty")).toBe("Programų nėra");
+    expect(typeof at(catalogue("lt.json"), "roleDashboards.company.programs.recognition.hint")).toBe("string");
   });
   it("a free person without absence data reads 'free?' with a dimmed dot", () => {
     const src = read("components/app/company-home-field-section.tsx");

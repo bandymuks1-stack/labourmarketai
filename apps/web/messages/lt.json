@@ -2154,7 +2154,7 @@
       "eyebrow": "ĮMONĖS ERDVĖ",
       "programs": {
         "title": "Programos ir grupės",
-        "empty": "Programų dar nėra. Pridėkite pirmą ir nurodykite, į kokią darbo kryptį ji veda.",
+        "empty": "Programų nėra",
         "addProgram": "Pridėti programą",
         "noDirection": "Darbo kryptis nenurodyta",
         "demand": "{count} gyvos darbo vietos",
@@ -2164,7 +2164,6 @@
         "form": {
           "editProgram": "Taisyti šią programą",
           "saveProgram": "Išsaugoti pakeitimus",
-          "setDirectionHint": "Pasirinkite profesiją, į kurią veda ši programa, ir šalia programos atsiras, kiek šiuo metu yra atvirų darbo vietų. Be jos nėra su kuo palyginti.",
           "programName": "Programos pavadinimas",
           "targetProfession": "Veda į (darbo kryptis)",
           "noProfession": "— nenurodyta —",
@@ -2198,7 +2197,6 @@
         "unavailable": "Šiuo metu programų įkelti nepavyko. Perkraukite puslapį; tai, ką sukūrėte, neprarasta.",
         "inviteLearners": "Pakviesti besimokančiuosius",
         "exportReport": "Atsisiųsti ataskaitą (CSV)",
-        "exportReportHint": "Programos, grupės, besimokančiųjų skaičiai ir gyva paklausa — kartu su jūsų besimokančiųjų rezultatais. Nežinomi skaičiai rašomi kaip „unknown“, niekada kaip nulis.",
         "unassignedLearners": "Priimtų besimokančiųjų, dar nepriskirtų grupei: {count}. Priskirkite juos žemiau esančioje grupėje.",
         "recognition": {
           "title": "Įrašyti pripažinimą",

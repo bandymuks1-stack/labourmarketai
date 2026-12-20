@@ -2154,7 +2154,7 @@
       "eyebrow": "PRZESTRZEŃ ROBOCZA FIRMY",
       "programs": {
         "title": "Programy i grupy",
-        "empty": "Brak programów. Proszę dodać pierwszy i wskazać kierunek zawodowy, do którego prowadzi.",
+        "empty": "Brak programów",
         "addProgram": "Dodaj program",
         "noDirection": "Nie ustawiono kierunku zawodowego",
         "demand": "{count} aktualnych ofert pracy",
@@ -2164,7 +2164,6 @@
         "form": {
           "editProgram": "Popraw ten program",
           "saveProgram": "Zapisz zmiany",
-          "setDirectionHint": "Proszę wybrać zawód, do którego prowadzi ten program, a liczba aktualnie otwartych ofert pracy dla niego pojawi się obok programu. Bez tego nie ma względem czego liczyć.",
           "programName": "Nazwa programu",
           "targetProfession": "Prowadzi do (kierunek zawodowy)",
           "noProfession": "— nie ustawiono —",
@@ -2198,7 +2197,6 @@
         "unavailable": "Nie udało się teraz wczytać programów. Proszę odświeżyć stronę — nic z tego, co Państwo utworzyli, nie zostało utracone.",
         "inviteLearners": "Zaproś uczestników",
         "exportReport": "Pobierz raport (CSV)",
-        "exportReportHint": "Programy, grupy, liczba uczestników i aktualny popyt — a także wyniki Państwa uczestników. Liczby, których nie znamy, są zapisywane jako nieznane, nigdy jako zero.",
         "unassignedLearners": "Przyjęci uczestnicy, którzy nie należą jeszcze do żadnej grupy: {count}. Proszę przypisać ich poniżej do grupy.",
         "recognition": {
           "title": "Zapisz uznanie",

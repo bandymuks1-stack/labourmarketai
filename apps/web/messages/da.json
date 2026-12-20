@@ -2154,7 +2154,7 @@
       "eyebrow": "VIRKSOMHEDSOMRÅDE",
       "programs": {
         "title": "Programmer og hold",
-        "empty": "Endnu ingen programmer. Tilføj det første, og ret det mod den arbejdsretning, det fører til.",
+        "empty": "Ingen programmer",
         "addProgram": "Tilføj et program",
         "noDirection": "Ingen arbejdsretning angivet",
         "demand": "{count} aktuelle ledige stillinger",
@@ -2164,7 +2164,6 @@
         "form": {
           "editProgram": "Ret dette program",
           "saveProgram": "Gem ændringer",
-          "setDirectionHint": "Vælg det erhverv, programmet fører til, så vises antallet af job, der aktuelt er åbne for det, ved siden af programmet. Uden det er der intet at tælle op imod.",
           "programName": "Programnavn",
           "targetProfession": "Fører til (arbejdsretning)",
           "noProfession": "— ikke angivet —",
@@ -2198,7 +2197,6 @@
         "unavailable": "Programmerne kunne ikke indlæses lige nu. Genindlæs siden; intet, du har oprettet, er gået tabt.",
         "inviteLearners": "Inviter elever",
         "exportReport": "Download rapporten (CSV)",
-        "exportReportHint": "Programmer, hold, antal elever og aktuel efterspørgsel — plus dine elevers resultater. Antal, der ikke kendes, skrives som ukendt, aldrig som nul.",
         "unassignedLearners": "Accepterede elever, der endnu ikke er på et hold: {count}. Tilføj dem fra et hold nedenfor.",
         "recognition": {
           "title": "Registrer en anerkendelse",

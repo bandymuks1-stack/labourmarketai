@@ -2154,7 +2154,7 @@
       "eyebrow": "UNTERNEHMENSBEREICH",
       "programs": {
         "title": "Studiengänge und Kohorten",
-        "empty": "Noch keine Studiengänge. Fügen Sie den ersten hinzu und richten Sie ihn auf die Arbeitsrichtung aus, zu der er führt.",
+        "empty": "Keine Studiengänge",
         "addProgram": "Studiengang hinzufügen",
         "noDirection": "Keine Arbeitsrichtung festgelegt",
         "demand": "{count} aktuelle Stellen",
@@ -2164,7 +2164,6 @@
         "form": {
           "editProgram": "Dieses Programm korrigieren",
           "saveProgram": "Änderungen speichern",
-          "setDirectionHint": "Wählen Sie den Beruf, auf den dieses Programm hinführt, und neben dem Programm erscheint, wie viele Stellen dafür aktuell offen sind. Ohne ihn gibt es nichts, wogegen gezählt werden könnte.",
           "programName": "Name des Studiengangs",
           "targetProfession": "Führt zu (Arbeitsrichtung)",
           "noProfession": "— nicht festgelegt —",
@@ -2198,7 +2197,6 @@
         "unavailable": "Die Studiengänge konnten gerade nicht geladen werden. Laden Sie die Seite neu; nichts von dem, was Sie angelegt haben, ist verloren.",
         "inviteLearners": "Lernende einladen",
         "exportReport": "Bericht herunterladen (CSV)",
-        "exportReportHint": "Programme, Kohorten, Lernendenzahlen und aktuelle Nachfrage — zusammen mit den Ergebnissen Ihrer Lernenden. Unbekannte Zahlen werden als unknown geschrieben, niemals als Null.",
         "unassignedLearners": "Angenommene Lernende, die noch keiner Kohorte angehören: {count}. Weisen Sie sie unten einer Kohorte zu.",
         "recognition": {
           "title": "Anerkennung erfassen",
