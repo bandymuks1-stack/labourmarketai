@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Lock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { HomeEntityRow } from "@/components/app/home/home-entity-row";
@@ -469,14 +470,14 @@ export async function HomeRunningView({
             <dl className="grid grid-cols-2 gap-2 sm:gap-3">
               <div className="rounded-control border border-ink-600/60 bg-ink-900/40 px-3 py-2.5 sm:px-4 sm:py-3" data-testid="today-work-today">
                 <dt className={`${LABEL} truncate`}>{tRegion("today")}</dt>
-                <dd className={`mt-1 text-title leading-none sm:text-title-lg ${NUMERAL}`}>{tRegion("hours", { hours: fmtHours(work.today.hours) })}</dd>
+                <dd className={`mt-1 text-title leading-none sm:text-title-lg ${NUMERAL}`}>{work.truncated ? "≥ " : ""}{tRegion("hours", { hours: fmtHours(work.today.hours) })}</dd>
                 <dd className="mt-1.5 text-meta text-text-muted">
                   {work.today.entries === 0 ? tRegion("noEntriesToday") : tRegion("entries", { n: work.today.entries })}
                 </dd>
               </div>
               <div className="rounded-control border border-ink-600/60 bg-ink-900/40 px-3 py-2.5 sm:px-4 sm:py-3" data-testid="today-work-week">
                 <dt className={`${LABEL} truncate`}>{tRegion("week")}</dt>
-                <dd className={`mt-1 text-title leading-none sm:text-title-lg ${NUMERAL}`}>{tRegion("hours", { hours: fmtHours(work.week.hours) })}</dd>
+                <dd className={`mt-1 text-title leading-none sm:text-title-lg ${NUMERAL}`}>{work.truncated ? "≥ " : ""}{tRegion("hours", { hours: fmtHours(work.week.hours) })}</dd>
                 <dd className="mt-1.5 text-meta text-text-muted">{tRegion("entries", { n: work.week.entries })}</dd>
               </div>
             </dl>
@@ -507,11 +508,6 @@ export async function HomeRunningView({
             {work.today.untimed > 0 ? (
               <p className="text-meta text-text-muted" data-testid="today-work-untimed">
                 {t("work.untimed", { n: work.today.untimed })}
-              </p>
-            ) : null}
-            {work.truncated ? (
-              <p className="text-meta text-text-muted" data-testid="today-work-truncated">
-                {t("work.truncated")}
               </p>
             ) : null}
           </div>
@@ -648,8 +644,11 @@ function PersonalRecordLine({
       <div role="img" aria-label={`${labels.bar}: ${Math.round(share * 100)}%`} className="h-1.5 w-full overflow-hidden rounded-full bg-ink-600/70">
         <div className={cn("h-full rounded-full bg-text-secondary", record.isRecordMonth && "ua-confirmed")} style={{ width: `${Math.max(share * 100, 2)}%` }} />
       </div>
-      <p className="text-support text-text-primary">{record.isRecordMonth ? labels.reached : labels.line}</p>
-      <p className="text-meta text-text-muted">{labels.onlyYou}</p>
+      <p className="flex items-center gap-2 text-support text-text-primary">
+        {/* Private to the person: a lock, named for assistive tech. */}
+        <Lock aria-label={labels.onlyYou} role="img" className="size-3.5 flex-none text-text-muted" data-testid="home-personal-record-private" />
+        {record.isRecordMonth ? labels.reached : labels.line}
+      </p>
     </div>
   );
 }
@@ -821,7 +820,6 @@ async function opportunityFocusBlock(
         <p className="text-meta text-text-muted" data-testid="home-skill-learning-none">{tFocus("learnNone")}</p>
       ) : (
         <>
-          <p className="text-meta text-text-muted">{tFocus("learnBasis")}</p>
           <ul className="flex flex-col gap-1" data-testid="home-skill-learning-groups">
             {learn.groups.map((g) => (
               <li key={g.cohortId}>
@@ -988,7 +986,6 @@ async function opportunityFocusBlock(
           <p className="text-body text-text-primary">
             {tFocus("unlock", { skill: skillName(focus.unlock.skillSlug), opens: focus.unlock.opens })}
           </p>
-          <p className="text-meta text-text-muted">{tFocus("unlockAssistNote")}</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Link
               href={focus.unlock.logWorkHref as "/dashboard"}

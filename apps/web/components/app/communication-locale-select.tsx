@@ -30,7 +30,6 @@ import { Card } from "@/components/ui/Card";
  */
 export interface CommunicationLocaleLabels {
   readonly title: string;
-  readonly intro: string;
   readonly label: string;
   readonly sameAsInterface: string;
   readonly saved: string;
@@ -88,9 +87,6 @@ export function CommunicationLocaleSection({
       <section data-testid="account-communication-locale" data-state={status}>
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
           {labels.title}
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-          {labels.intro}
         </p>
         <label className="mt-4 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <span className="text-sm text-text-primary">{labels.label}</span>

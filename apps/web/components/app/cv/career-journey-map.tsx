@@ -38,7 +38,6 @@ export type CareerJourneyLabels = {
   readonly linksUnknown: string;
   readonly journalUnknown: string;
   readonly level: Readonly<Record<JourneyLevel, string>>;
-  readonly focusHint: string;
   readonly showAll: string;
   /** Resolved names. */
   readonly skill: Readonly<Record<string, string>>;
@@ -198,7 +197,6 @@ export function CareerJourneyMap({
     >
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-title font-semibold tracking-tightest text-text-primary">{labels.title}</h2>
-        <p className="text-support text-text-secondary">{labels.summary}</p>
         {journey.linksUnknown ? (
           <p role="status" className="text-support text-text-muted" data-testid="cv-journey-links-unknown">
             {journey.lines.length > 0 ? labels.linksUnknown : labels.journalUnknown}
@@ -393,7 +391,6 @@ export function CareerJourneyMap({
       {/* LEGEND — the lines by name and evidence style; tap to follow one. */}
       {journey.lines.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <p className="text-meta text-text-muted">{labels.focusHint}</p>
           <ul className="flex flex-wrap gap-2" data-testid="cv-journey-legend">
             {journey.lines.map((l) => (
               <li key={l.slug}>

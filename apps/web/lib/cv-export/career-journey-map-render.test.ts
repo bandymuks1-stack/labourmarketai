@@ -17,7 +17,6 @@ const labels = (patch: Partial<CareerJourneyLabels> = {}): CareerJourneyLabels =
   linksUnknown: careerJourney.linksUnknown,
   journalUnknown: homeTrace.journalUnknown,
   level: { confirmed: "confirmed", recorded: "recorded", declared: "declared" },
-  focusHint: "Tap a line",
   showAll: "Show all",
   skill: { "panel-install": "Panel installation", "cable-pulling": "Cable pulling", teaching: "Teaching" },
   horizonItem: [{ name: "Solar installer", detail: "you already have 2 of 3 skills" }],
@@ -99,7 +98,7 @@ describe("CareerJourneyMap — render", () => {
 
   it("keeps selectable skill lines when there is no horizon", () => {
     const h = renderToStaticMarkup(createElement(CareerJourneyMap, { journey: { ...journey({}), horizon: [] }, labels: labels() }));
-    expect(h).toContain("Tap a line");
+    expect(h).toContain('data-testid="cv-journey-legend"');
     expect(h).toContain('data-testid="cv-journey-line-panel-install"');
     expect(h).not.toContain("Horizon");
   });

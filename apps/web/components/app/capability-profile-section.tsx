@@ -332,7 +332,6 @@ export function CapabilityProfileSection({
         >
           {t("title")}
         </h2>
-        <p className="text-sm text-text-secondary">{t("intro")}</p>
       </header>
 
       {/* Manual-add row — always rendered when the user has any saved

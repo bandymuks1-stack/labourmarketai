@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} av {total} poster bekräftade — bekräftat arbete visas i ditt CV.",
+  "cvBridge": "{confirmed} av {total} poster bekräftade",
   "cvBridgeEmpty": "Inga poster ännu – arbetsposter som du skapar här kommer att bygga ditt CV.",
   "cvBridgeLink": "Öppna CV",
   "noContext": {

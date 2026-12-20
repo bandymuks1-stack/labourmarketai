@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Žinučių kalba",
-    "intro": "Kita kalba parašytos darbo žinutės ir nurodymai jums rodomi išversti į šią kalbą. Palikite sąsajos kalbą, nebent kitą kalbą skaitote geriau.",
-    "label": "Žinutes skaitau",
+    "label": "Darbo žinučių vertimo kalba",
     "sameAsInterface": "Tokia pati kaip sąsajos",
     "saved": "Išsaugota.",
     "error": "Pakeitimo nepavyko išsaugoti, jis atšauktas. Bandykite dar kartą.",
@@ -79,7 +78,6 @@
   },
   "learningCompass": {
     "title": "Mokymosi kompasas",
-    "subtitle": "Nuo jūsų mokymosi ir darbo įrašų iki realių galimybių — kiekviena eilutė žemiau kyla iš jūsų įrašų ir tos pačios atrankos, kurią mato darbdaviai.",
     "becoming": "Kuo tampate",
     "becomingNone": "Darbo kryptis dar nepasirinkta.",
     "studyingAt": "Mokotės: {institution}",
@@ -680,7 +678,6 @@
     "pageIntro": "Pateikite prašymą dėl nebuvimo ir sekite jo būseną. Vadovai peržiūri savo darbuotojų prašymus.",
     "myTitle": "Mano atostogos ir nebuvimas",
     "myEmpty": "Prašymų dar nėra.",
-    "honestNote": "Prašymas lieka „pateiktas“, kol jį patvirtins tikras vadovas — niekas nepatvirtinama automatiškai.",
     "preApply": "Atostogos ir nebuvimas bus prieinami, kai bus pritaikytas darbo jėgos atnaujinimas.",
     "noWorker": "Ši paskyra dar neturi darbuotojo profilio, todėl nėra ko prašyti.",
     "requestHeading": "Pateikti prašymą",
@@ -701,7 +698,7 @@
     "reject": "Atmesti",
     "balance": {
       "title": "Mano atostogų likutis {year}",
-      "advisoryNote": "Likučiai — tik orientyras planavimui. Sprendimą priima jūsų vadovas. Skaičiai — iš jūsų įmonės nustatymų, ne iš įstatymų.",
+      "advisoryNote": "Sprendimą priima jūsų vadovas. Skaičiai — iš jūsų įmonės nustatymų, ne iš įstatymų.",
       "noPolicy": "Jūsų įmonė čia dar nenustatė atostogų limitų.",
       "remaining": "liko {days} d.",
       "detail": "{entitlement} per metus + {carryover} perkelta − {used} panaudota",
@@ -883,7 +880,6 @@
     "eyebrow": "Veiklos centras",
     "title": "Veikla",
     "intro": "Viskas, kas laukia jūsų dėmesio — vienoje vietoje.",
-    "readModel": "Čia nieko nereikia žymėti kaip perskaityto — signalas išnyksta, kai jį išsprendžiate jo puslapyje.",
     "filters": {
       "stateLabel": "Rodyti",
       "attention": "Laukia dėmesio",
@@ -891,26 +887,9 @@
       "moduleLabel": "Šaltinis",
       "allModules": "Visi šaltiniai"
     },
-    "allClear": "Šiuo metu niekas nelaukia jūsų dėmesio. Kai atsiras kas nors naujo, pamatysite tai čia.",
+    "allClear": "Šiuo metu niekas nelaukia jūsų dėmesio.",
     "rowClear": "Nieko nelaukia",
-    "readSemantics": {
-      "pending_invitations": "Išnyksta, kai apžvalgoje priimate arba atmetate pakvietimą.",
-      "pending_membership_invitations": "Išnyksta, kai pradžios centre priimate arba atmetate narystės pakvietimą.",
-      "unread_messages": "Išnyksta, kai perskaitote pokalbį.",
-      "incoming_service_requests": "Išnyksta, kai atsakote į užklausą.",
-      "service_request_responses": "Išnyksta, kai atidarote paslaugų užklausų puslapį.",
-      "pending_bookings": "Išnyksta, kai atsakote į rezervacijos pasiūlymą.",
-      "booking_responses": "Pranešimas išnyksta atvėrus visų rezervacijų sąrašą.",
-      "open_task_attention": "Išnyksta, kai užduotis užbaigiama, atblokuojama arba pakeičiamas jos terminas užduočių puslapyje.",
-      "pending_absence_reviews": "Išnyksta, kai atostogų ir nebuvimo puslapyje patvirtinate arba atmetate prašymą.",
-      "new_job_matches": "Išnyksta, kai atidarote skelbimų sąrašą (arba pamatote darbus apžvalgos kortelėje).",
-      "pending_connection_invites": "Išnyksta, kai partnerių puslapyje priimate arba atmetate agentūros ryšio prašymą.",
-      "shared_requests_awaiting_offer": "Išnyksta, kai partnerių puslapyje pasiūlote komandos darbuotoją pasidalintam poreikiui.",
-      "open_candidate_offers": "Išnyksta, kai kandidatų atrankos puslapyje priimate arba atmetate pasiūlytą kandidatą.",
-      "open_team_offers": "Išnyksta, kai kandidatų atrankos puslapyje priimate arba atmetate komandos pasiūlymą."
-    },
     "storedTitle": "Įrašyti pranešimai",
-    "storedIntro": "Užfiksuoti įvykiai apie jus — kiekviena eilutė atidaro susijusį puslapį. Perskaitymo būsena tvarkoma per varpelį.",
     "storedEmpty": "Įrašytų pranešimų kol kas nėra."
   },
   "commandFinder": {
@@ -1720,8 +1699,7 @@
   },
   "profileHub": {
     "lead": "Štai ką apie jus jau žinome.",
-    "explainer": "Pagal tai darbdavys sprendžia, kokiam darbui tinkate.",
-    "notVerified": "Šią informaciją pateikėte jūs. Galite ją papildyti vėliau.",
+    "notVerified": "Nurodyta jūsų, neperžiūrėta",
     "doneDisclosure": "Kas jau padaryta",
     "askWorkspace": "Paklausti darbo erdvėje",
     "state": {
@@ -1733,7 +1711,6 @@
     "journalLink": "Darbo žurnalas",
     "cvImportLink": "Pridėkite savo CV — įklijuokite arba įkelkite",
     "evidence": {
-      "intro": "Įgūdžiai stipresni, kai juos paremia tikri darbo, mokymosi ar veiklos įrašai.",
       "supported": "Paremta darbo įrašais: {supported} iš {declared}",
       "status_none": "Dar nėra darbo įrašų, kurie paremtų šiuos įgūdžius.",
       "status_some": "Kai kuriuos įgūdžius jau paremia darbo įrašai.",
@@ -1832,8 +1809,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Su šiuo įrašu susieti įgūdžiai",
-    "helper": "Pažymėkite įgūdžius, kuriuos rodo šis įrašas — taip pildosi jūsų CV. Dar neperžiūrėta.",
-    "helperConfirmedLinks": "Pažymėkite įgūdžius, kuriuos rodo šis įrašas — taip pildosi jūsų CV.",
+    "helper": "Dar neperžiūrėta",
     "saving": "Saugoma…",
     "saved": "Išsaugota",
     "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
@@ -1845,7 +1821,6 @@
       "manual": "Susieta rankiniu būdu"
     },
     "reviewHeading": "Ankstesni ryšiai",
-    "reviewHelper": "Šie įgūdžiai buvo susieti anksčiau, bet dabartinis įrašo tekstas jų nebemini. Galite peržiūrėti arba atsieti rankiniu būdu.",
     "reviewSummary": "{count} ankstesni ryšiai. Jie nerodomi kaip dabartiniai šio įrašo signalai.",
     "reviewShow": "Rodyti",
     "reviewHide": "Slėpti",
@@ -1853,7 +1828,6 @@
     "unlinkFlagged": "Atsieti",
     "linkMore": "Pasirinkti iš mano profilio įgūdžių",
     "linkDone": "Uždaryti sąrašą",
-    "pickerHint": "Jūsų profilio gebėjimai — susiekite ranka, jei tinka šiam įrašui. Tai nėra iš šio įrašo atpažinti įgūdžiai.",
     "detectedHeading": "Pagal šį įrašą atpažinti įgūdžiai",
     "detectedEmpty": "Iš šio įrašo teksto įgūdžių atpažinti nepavyko. Galite susieti įgūdį ranka.",
     "detectedAllLinked": "Atpažinti įgūdžiai jau susieti su šiuo įrašu — jie rodomi aukščiau."
@@ -2157,7 +2131,6 @@
   },
   "capabilityProfile": {
     "title": "Įgūdžiai ir patirtis",
-    "intro": "Jūsų gebėjimai — iš jūsų žodžių ir darbo istorijos. Jūsų neužrakiname viename vaidmenyje: čia tilps įgūdžiai iš bet kurios srities.",
     "skillsTitle": "Įgūdžiai",
     "selfDeclaredStatus": "Laukia peržiūros",
     "notExternallyVerified": "Dar nepagrįsta darbo įrašais",
@@ -3149,21 +3122,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "Naujausi viešai paskelbti darbo skelbimai. Be netikrų \"jums pritaikyta\" reitingavimo — paprastas chronologinis sąrašas."
-    },
+    "page": {},
     "list": {
       "title": "Atviri darbo skelbimai",
-      "body": "Rodomi tik tie skelbimai, kuriuos įmonės pažymėjo kaip viešai matomus ir kurių statusas yra atviras.",
-      "empty": "Atvirų skelbimų kol kas nėra. Grįžkite vėliau arba paklauskite ChiefOperator, ar yra naujų projektų.",
       "untitledRole": "(be pavadinimo)",
       "project": "Projektas",
       "headcount": "Reikia darbuotojų",
       "salary": "Atlyginimas",
       "startDate": "Pradžios data",
       "countries": "Pageidaujamos šalys",
-      "postedAt": "Paskelbta {date}",
-      "honestNote": "Skelbimas matomas tiksliai taip, kaip jį pateikė įmonė. Nėra netikro suderinimo, nėra automatinio pasiūlymo."
+      "postedAt": "Paskelbta {date}"
     }
   },
   "admin": {
@@ -3785,26 +3753,20 @@
   "featureNotes": {
     "personSpace": "Jūsų asmeninė erdvė: tvarkykite profilį, ieškokite darbo, dirbkite, pirkite ar siūlykite paslaugas kaip žmogus.",
     "companySpace": "Jūsų įmonės erdvė: kelkite poreikius, samdykite, valdykite komandas ir projektus, pirkite ar parduokite paslaugas.",
-    "workerProfile": "Jūsų profesinis pasas: CV, įgūdžiai ir darbo žurnalas vienoje vietoje. Įgūdžiai rodomi sąžiningai — kas savarankiškai nurodyta, kas paremta.",
     "companyProfile": "Įmonės profilis: jūsų organizacijos duomenys ir veiklos tipas. Agentūrinė veikla yra įmonės funkcija, ne atskira tapatybė.",
     "documentsReadiness": "Pasirengimas ir dokumentai: rodome sąžiningai, ar jūsų pasirengimas leidžia dirbti vietoje ar kitoje šalyje. Be reikiamų dokumentų nežadame teisės dirbti užsienyje.",
     "skillRecognition": "Įgūdžių atpažinimas: parašius darbo aprašymą, sistema pasiūlo įgūdžius. Tai pasiūlymas, kurį pasirenkate jūs — ne galutinis faktas.",
     "workJournal": "Darbo žurnalas: užrašykite, ką nuveikėte. Išsaugojus, įgūdžiai atpažįstami ir susiejami su įrašu kaip pagrindimas.",
     "evidenceTrust": "Jūsų įrašai ir signalai: rodome, kuo paremtas profilis.",
     "companyNeeds": "Poreikiai: aprašykite, ko reikia (profesija, šalis, komanda) — užklausą peržiūrės komanda.",
-    "opportunities": "Galimybės: matote jums tinkančius darbus. Matomumas priklauso nuo tinklo dydžio ir jūsų pasirengimo.",
     "marketplaceMap": "Rinkos žemėlapis: darbo rinkos signalai pagal šalį ir regioną. Tikslesnė vieta atsiranda, kai ją nustatai.",
     "adminReview": "Sistemos priežiūra: skirta tik administratoriui. Paprastas vartotojas šių ekranų nemato.",
-    "paymentReadiness": "Mokama prieiga dar neaktyvi.",
-    "identityModel": "Dvi bazinės tapatybės: asmuo ir įmonė. Pirkimas, pardavimas, samdymas ir agentūrinė veikla yra veiksmai, ne atskiros tapatybės."
+    "paymentReadiness": "Mokama prieiga dar neaktyvi."
   },
   "profileIdentityNotice": {
     "title": "Čia — jūsų asmens profilis",
-    "bodySectionsEmpty": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo. Savo žurnalą ir CV galite turėti nepridėję darbuotojo vaidmens. Neužpildytos skiltys lieka tuščios. Žmonių ieškantys darbdaviai jūsų profilio neranda, kol patys to neįjungiate.",
     "bodySectionsHidden": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo, bet jūsų asmeninio įrašo atidaryti nepavyko, todėl žurnalo ir CV skiltys dabar nerodomos. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
-    "companyProfileHint": "Jūsų organizacijos informacija yra įmonės profilyje.",
-    "companyProfileLink": "Atidaryti įmonės profilį",
-    "addIdentityHint": "Darbuotojo vaidmenį pridėkite tik tada, jei čia norite ir ieškoti darbo. Tai padarysite vaidmenų perjungiklyje puslapio viršuje."
+    "companyProfileLink": "Atidaryti įmonės profilį"
   },
   "skillGroups": {
     "profession": "Profesija / darbo kryptis",
@@ -3854,7 +3816,6 @@
     "professionSaved": "Profesija išsaugota",
     "noProfession": "Pasirinkite profesiją, kad pamatytumėte su ja susijusius įgūdžius.",
     "pickerTitle": "Jūsų įgūdžiai",
-    "pickerHelp": "Pasirinkite įgūdžius, kuriuos turite. Vėliau juos peržiūrės darbų vadovas.",
     "coreBadge": "Pagrindinis",
     "selfDeclared": "Jūsų nurodyta",
     "verified": "Peržiūrėta",
@@ -3875,11 +3836,9 @@
     "customComingSoon": "Šiuo metu nepasiekiama.",
     "textFirst": {
       "title": "Papasakokite, ką mokate",
-      "helper": "Parašykite savais žodžiais arba įkelkite CV. Sistema pasiūlys įgūdžius, darbo kryptis, vaidmenis ir CV įrašus — bet kiekvieną pasiūlymą pasirenkate jūs. Be jūsų pasirinkimo nieko neišsaugome.",
       "placeholder": "Pvz.: dirbau klientų aptarnavime, taisiau dviračius, vedžiau nedidelę komandą, kūriau svetaines, montavau baldus, tvarkiau dokumentus.",
       "submit": "Pasiūlyti struktūrą",
       "manualCta": "Pridėti rankiniu būdu",
-      "manualHelper": "Rankinis pasirinkimas lieka kaip antrinis kelias. Pradėkite nuo teksto arba CV — taip greičiau, ir nereikės iškart rinktis sudėtingo įgūdžių sąrašo.",
       "rescan": "Iš naujo pasiūlyti pagal tekstą",
       "backToText": "Grįžti prie teksto",
       "applyAll": "Įtraukti pasirinktus pasiūlymus",
@@ -4628,7 +4587,6 @@
       "firstUse": {
         "eyebrow": "Pradžia",
         "title": "Pradėkite nuo savęs",
-        "body": "Parašykite, ką mokate, ką darėte arba ką norite pasiūlyti. Sistema padės sutvarkyti informaciją, bet tik jūs nusprendžiate, kas tampa jūsų faktais.",
         "step1": "Pradėkite nuo savęs",
         "step2": "Apibūdinkite įgūdžius arba patirtį",
         "step3": "Užfiksuokite darbą arba veiklą",
@@ -5065,8 +5023,7 @@
           "proofs": "Tuščia. Užklausų istorija ir atsiliepimai bus įjungti vėliau."
         },
         "discover": "Atrasimo srautas bus įjungtas vėliau.",
-        "search": "Detali paieška bus įjungta vėliau.",
-        "account_intro": "Tvarkykite savo el. paštą ir vaidmenis."
+        "search": "Detali paieška bus įjungta vėliau."
       },
       "customer": {
         "offerHint": "Norite siūlyti paslaugas? Pridėkite darbuotojo vaidmenį.",
@@ -5084,7 +5041,6 @@
         "email_label": "El. paštas",
         "roles_label": "Mano vaidmenys",
         "logout": "Atsijungti",
-        "rolesIntro": "Šiandien galite pradėti kaip darbuotojas, bet tai neužrakina jūsų viename vaidmenyje. Vėliau galėsite pridėti įmonės, agentūros, kliento ar kitus darbo rinkos vaidmenis, kai jie bus paruošti.",
         "active_workspace": "Aktyvi erdvė",
         "preview_workspace": "Peržiūra",
         "comingLater": "Bus galima vėliau",
@@ -5096,7 +5052,6 @@
         },
         "security": {
           "title": "Sauga ir prieiga",
-          "intro": "Valdykite, kaip prisijungiate, ir apsaugokite savo paskyrą.",
           "signin": {
             "label": "Kaip prisijungiate",
             "password": "El. paštas ir slaptažodis",
@@ -5254,7 +5209,6 @@
       },
       "label": "Mano pranešimai",
       "emptyTitle": "Šiuo metu nieko nereikia daryti.",
-      "emptyBody": "Jei atsiras svarbus prašymas ar žinutė, matysite tai čia.",
       "switchRoleCta": "Persijungti į {role} norėdami pamatyti",
       "switchFailed": "Nepavyko pakeisti darbo erdvės. Bandykite dar kartą.",
       "markAllRead": "Pažymėti visus skaitytais",
@@ -5985,12 +5939,10 @@
   },
   "privacySelfService": {
     "title": "Privatumas ir jūsų duomenys",
-    "intro": "Atsisiųskite savo duomenų kopiją arba pateikite paskyros šalinimo užklausą.",
     "accountLink": "Mano duomenys: kopija ir šalinimas",
     "backToAccount": "Grįžti į paskyrą",
     "export": {
       "title": "Mano duomenų kopija",
-      "body": "Atsisiųskite savo profilio, darbo žurnalo, įgūdžių ir sutikimų duomenis vienu failu.",
       "includes": "Faile — tik jūsų duomenys: profilis, sutikimų istorija, profesinė kortelė, žurnalo įrašai, įgūdžiai ir dokumentų sąrašas (be failų turinio, be kitų žmonių žinučių).",
       "download": "Atsisiųsti mano duomenis"
     },
@@ -6525,9 +6477,6 @@
   "instructions": {
     "workerTitle": "Mano nurodymai",
     "managerTitle": "Nurodymas darbuotojui",
-    "workerIntro": "Nurodymai iš jūsų vadovo. Originalas visada išsaugotas, o jūs galite paprašyti patikslinti.",
-    "managerIntro": "Parašykite nurodymą savo kalba. Darbuotojas jį matys, o originalas išliks išsaugotas.",
-    "foundationNote": "Aiškus, daugiakalbis bendravimas projekte — ir saugumo, ir patogumo pagrindas. Lengva rasti, lengva suprasti, originalas išsaugotas.",
     "needsMigration": "Nepavyko atlikti veiksmo. Bandykite dar kartą.",
     "attention": {
       "eyebrow": "Kas dabar svarbu",
@@ -6547,7 +6496,6 @@
       "workerPlaceholder": "Pasirinkite darbuotoją",
       "bodyLabel": "Nurodymas",
       "bodyPlaceholder": "Parašykite nurodymą savo kalba…",
-      "languageNote": "Rašykite savo kalba. Originalas visada išsaugomas; darbuotojai mato jūsų originalų tekstą ir, kai vertimas pasiekiamas, skaito jį savo kalba.",
       "send": "Siųsti nurodymą",
       "sending": "Siunčiama…",
       "sent": "Nurodymas išsiųstas",
@@ -6555,7 +6503,6 @@
       "error": "Nepavyko išsiųsti. Bandykite dar kartą.",
       "selectWorkerError": "Pirmiausia pasirinkite darbuotoją iš sąrašo.",
       "noWorkers": "Kol kas neturite priskirtų darbuotojų. Kai pridėsite darbuotoją prie komandos, galėsite siųsti nurodymus.",
-      "scopeNote": "Galite siųsti komandos lygio nurodymą arba pasirinkti projektą. Projekto nurodymą gauna tik tam projektui aktyviai priskirti darbuotojai.",
       "projectScopeLabel": "Apimtis (neprivaloma)",
       "teamLevelOption": "Komandos lygio nurodymas (visa komanda)"
     },
@@ -6637,7 +6584,6 @@
       "ownNone": "neįrašyta",
       "blocked": "(atmesta / pasibaigė)",
       "record": "Įrašyti dokumentą",
-      "helpLine": "Vertimas padeda suprasti nurodymą, bet originalas išlieka išsaugotas.",
       "capabilityDemonstrated": "Turite čia užfiksuotų darbų, kuriuos patvirtino kitas asmuo.",
       "capabilitySelfReported": "Turite čia užfiksuotų darbų, kurių dar niekas kitas nepatvirtino.",
       "capabilityStillRequired": "Dokumentas vis tiek reikalingas — paprašykite, kad ši patirtis būtų įvertinta jo atžvilgiu.",
@@ -7559,36 +7505,6 @@
     "eyebrow": "Jūsų organizacija",
     "body": "Ši rolė skirta realiai organizacijai ar atstovaujamam klientui. Juodraščiai lieka privatūs, kol nuspręsite kitaip. Rimtam naudojimui reikės įmonės duomenų (šalies, pavadinimo, registracijos kodo, korespondencijos adreso, atstovo vaidmens)."
   },
-  "profileCvClarity": {
-    "statusDone": "Pridėta",
-    "statusTodo": "Dar pridėti",
-    "title": "Iš ko susideda jūsų profilis",
-    "scope": "Aiškumas",
-    "intro": "Profilis auga iš realaus darbo, o ne iš pažadų. Štai dalys, kurios jį formuoja, ir kas dar laukia peržiūros.",
-    "step": {
-      "about": {
-        "label": "Apie mane / patirtis",
-        "body": "Trumpas, paties parašytas prisistatymas. Viešai nerodomas, kol nepasirenkate."
-      },
-      "skills": {
-        "label": "Įgūdžiai",
-        "body": "Pasirinktos įgūdžių etiketės. Matomos tik jums ir adminui."
-      },
-      "journal": {
-        "label": "Darbo žurnalas",
-        "body": "Realių pamainų ir užduočių įrašai. Istorija nekeičiama — stipriausias patirties signalas."
-      },
-      "selfDeclared": {
-        "label": "Kas jūsų nurodyta",
-        "body": "Jūsų nurodyti faktai."
-      },
-      "awaitingProof": {
-        "label": "Kas laukia darbo įrašų",
-        "body": "Pasiekimai, kuriems reikia darbdavio ar institucijos peržiūros."
-      }
-    },
-    "footnote": "Jei sistema kažko nežino — ji apie tai pasako. Mes neslepiame neaiškumo už dirbtinio pasitikėjimo."
-  },
   "teamRosterEmpty": {
     "company": {
       "title": "Komandos branduolys",
@@ -8255,7 +8171,7 @@
     "outcomeNeedsMigration": "Šios funkcijos dar neįjungėme."
   },
   "journal": {
-    "cvBridge": "{confirmed} iš {total} įrašų patvirtinta — patvirtintas darbas matomas jūsų CV.",
+    "cvBridge": "{confirmed} iš {total} įrašų patvirtinta",
     "cvBridgeLink": "Atidaryti CV",
     "inbox": {
       "title": "Darbų peržiūra",
@@ -8571,15 +8487,11 @@
   "documents": {
     "eyebrow": "MANO DOKUMENTAI",
     "title": "Mano dokumentai",
-    "subtitle": "Ką turite, ko trūksta ir koks kitas žingsnis — pagal šalį.",
     "preparing": "Šiuo metu nepasiekiama.",
     "reports": {
       "title": "Ataskaitos ir eksportas",
-      "intro": "Sukurkite spausdinimui paruoštą ataskaitą iš savo duomenų. PDF veikia per naršyklės spausdinimą / išsaugojimą; Excel ir Word dar negalimi.",
       "cv": "Profesinis CV",
-      "cvNote": "Atidarykite ir spausdinkite / išsaugokite kaip PDF",
       "evidence": "Įrodymų ataskaita",
-      "evidenceNote": "Atidarykite ir spausdinkite / išsaugokite kaip PDF",
       "journal": "Darbo žurnalo eksportas",
       "journalNote": "Atsisiųskite kaip CSV (atsidaro su Excel)",
       "formatStatus": "PDF: galima · CSV: galima · Excel / Word: dar neprieinama"
@@ -8604,7 +8516,7 @@
     },
     "noWorker": "Pirmiausia susikurkite darbuotojo profilį — dokumentai priklauso jam.",
     "error": "Nepavyko įkelti jūsų dokumentų.",
-    "empty": "Dokumentų dar neužfiksuota. Pradėkite nuo CV ir asmens dokumento.",
+    "empty": "Dokumentų dar neužfiksuota.",
     "list": {
       "title": "Jūsų dokumentai"
     },
@@ -8619,7 +8531,6 @@
     },
     "country": {
       "title": "Ko trūksta į šalį",
-      "help": "Pasirinkite paskirties šalį ir matysite, kokių dokumentų ji prašo.",
       "mine": "Pirmiausia — šalys, kuriose norite dirbti.",
       "unknown": "Šalies {country} reikalavimų sąrašas dar nesuvestas — nerodome nieko, vietoj spėliojimo.",
       "next": "Jei dirbsite šioje šalyje, prieš susitarimą aptarkite su darbdaviu: {doc}. Įkelti nieko nereikia.",
@@ -8652,8 +8563,6 @@
       "needsGate": "Šiuo metu nepasiekiama.",
       "onLabel": "Suvestinės dalinamos: ĮJUNGTA",
       "offLabel": "Suvestinės dalinamos: IŠJUNGTA",
-      "onHint": "Agentūra mato tik skaičius. Bakstelėkite, kad išjungtumėte.",
-      "offHint": "Niekas nesidalinama. Bakstelėkite, kad dalintumėte kategorijų skaičius.",
       "saving": "Saugoma…",
       "error": {
         "error": "Nepavyko išsaugoti. Pabandykite dar kartą.",
@@ -8936,11 +8845,9 @@
   "trust": {
     "unreadHint": "Kai kurių iš šių dalykų dabar nepavyko suskaičiuoti, todėl rodoma „—“. Tai nereiškia, kad jų neturite — tiesiog nepavyko perskaityti skaičių. Perkraukite po akimirkos.",
     "title": "Pasitikėjimo signalai",
-    "caption": "Šie skaičiai — tiesiai iš jūsų darbo įrašų. Patvirtinti įrašai — tai vadovo patvirtinti įrašai, kiekvienas skaičiuojamas vieną kartą; jūsų patvirtinimai ir atmesti įrašai neįtraukiami. Patvirtinti įgūdžiai skaičiuojami atskirai.",
     "verifiedSkills": "Vadovo patvirtinti įgūdžiai",
     "managerConfirmations": "Vadovo patvirtinti įrašai",
-    "journalEntries": "Žurnalo įrašai",
-    "zeroHint": "Pasitikėjimo signalai auga iš realaus darbo: užfiksuokite žurnalo įrašą ir papildykite savo profilį."
+    "journalEntries": "Žurnalo įrašai"
   },
   "cvExport": {
     "nameNotProvided": "Vardas dar nenurodytas",
@@ -9140,8 +9047,6 @@
       "orgPeriodHours": "{hours} val. nurodyta kaip laikotarpio suma",
       "present": "dabar",
       "more": "+ dar {count} pilname registre žemiau",
-      "emptyCapabilities": "Gebėjimų dar nėra. Čia atsiras jūsų pridėti gebėjimai ir juos rodantis darbas.",
-      "emptyExperience": "Darbo istorijos dar nėra. Ją kuria jūsų žurnalas ir organizacijų, kuriose dirbote, įrašai.",
       "untitled": "Darbas be pavadinimo šaltinyje"
     },
     "athlete": {
@@ -9250,9 +9155,7 @@
     "eyebrow": "Šiandien",
     "action": {
       "title": "Užrašykite, ką šiandien padarėte",
-      "body": "Kelios eilutės savais žodžiais — ir jūsų diena lieka įraše kaip ilgalaikis darbo įrašas.",
       "doneTitle": "Šiandienos darbas užrašytas",
-      "doneBody": "Šaunu — ši diena jau jūsų įrašuose. Jei nuveikėte daugiau, papildykite.",
       "pending": "{n, plural, one {# įrašas laukia peržiūros} few {# įrašai laukia peržiūros} other {# įrašų laukia peržiūros}}",
       "cta": "Pildyti dienos žurnalą",
       "ctaAgain": "Pridėti dar vieną įrašą"
@@ -9268,9 +9171,7 @@
     },
     "path": {
       "eyebrow": "Kelias į daugiau",
-      "body": "Jūsų profesijoje šio įgūdžio dažnai prireikia, o jūsų kortelėje jo dar nėra. Pridėkite — ir kortelė paaugs.",
       "cta": "Pridėti prie savo įgūdžių",
-      "empty": "Kai pasižymėsite profesiją ir įgūdžius, čia matysite, kur augti toliau.",
       "emptyCta": "Atsidaryti profilį"
     },
     "queue": {
@@ -9281,7 +9182,6 @@
       "editButton": "Išdėstymas",
       "doneButton": "Baigta",
       "deviceNote": "Išdėstymas saugomas TIK šiame įrenginyje.",
-      "hiddenNote": "„{section}“ paslėpta — bakstelėkite akį, kad grąžintumėte.",
       "sections": {
         "action": "Šiandienos veiksmas",
         "overview": "Savaitė ir augimas",
@@ -9292,7 +9192,6 @@
       "eyebrow": "Šiandien",
       "headerNoName": "Jūsų diena",
       "professionUnknown": "Profesija dar nenurodyta",
-      "visibilityAskBody": "Šiuo metu įmonės jūsų profilio nemato. Ar jos galės jus rasti, sprendžiate tik jūs, ir pakeisti tai galite bet kada.",
       "reading": "Skaitoma…",
       "state": {
         "recorded": "{entries, plural, one {Šiandien užrašytas # įrašas} few {Šiandien užrašyti # įrašai} other {Šiandien užrašyta # įrašų}} · {hours} val.",
@@ -9309,7 +9208,6 @@
         "none": "Šiandien įrašų dar nėra.",
         "untimed": "{n, plural, one {# įrašas} few {# įrašai} other {# įrašų}} be trukmės — valandos dar neįskaičiuotos.",
         "week": "Paskutinės 7 dienos: {hours} val. · {entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}}",
-        "truncated": "Skaičiuota iš paskutinių perskaitytų įrašų — ne visų.",
         "unknown": "Nėra duomenų — žurnalo perskaityti nepavyko."
       },
       "open": {
@@ -10555,8 +10453,7 @@
         "overtime": "Viršvalandžiai"
       },
       "how": {
-        "title": "Kaip veikia atitikimas",
-        "body": "Atitikimas skaičiuojamas pagal fiksuotas, determinuotas taisykles iš abiejų pusių nurodytų faktų - reikalingų įgūdžių, kalbos, vietos, prieinamumo, atlygio ir sutarties formos. Trūkstamas faktas rodomas kaip trūkstamas ir niekada nespėjamas. Sprendimo nepriima joks dirbtinis intelektas ir nėra jokio bendro asmens balo - tik atitiktis šiai konkrečiai galimybei.",
+        "title": "Šaltiniai ir skaičiavimas",
         "version": "Skaičiavimo versija: {version} - determinuotos taisyklės"
       }
     },
@@ -10585,7 +10482,6 @@
       "check": "patikrinti",
       "unknown": "nežinoma"
     },
-    "readinessIntro": "Kuo pilnesnis profilis, tuo lengviau darbdaviams jus rasti ir tuo tiksliau parodome tinkančias užklausas.",
     "ready": {
       "workType": "Sektorius ir darbo tipas",
       "skills": "Įgūdžiai",
@@ -10600,7 +10496,6 @@
     "needsAccessBody": "Darbdavių užklausos čia pasirodys, kai bus įjungta jų peržiūra darbuotojams. Kol kas užpildykite profilį — taip jis bus paruoštas, vos atsiradus tinkamoms užklausoms.",
     "emptyTitle": "Šiuo metu atvirų užklausų nėra",
     "emptyBody": "Kai darbdaviai pateiks naujų užklausų, jos pasirodys čia. Tuo tarpu verta papildyti profilį.",
-    "trustNote": "Darbuotojams pirmiausia rodome tik patvirtintas arba saugiai administruojamas galimybes. Taip mažiname riziką ir padedame kurti patikimesnę darbo rinką.",
     "approvedEmptyTitle": "Patvirtintų galimybių dar nėra.",
     "approvedEmptyBody": "Papildykite savo profilį — taip galėsime geriau parinkti jums tinkamas galimybes, kai jos bus patvirtintos.",
     "approvedEmptyCta": "Papildyti profilį",
@@ -10643,8 +10538,6 @@
       "this_week": "Šią savaitę",
       "urgent": "Skubu"
     },
-    "possibleNote": "Kai profilis paruoštas, darbdaviai gali jus rasti ir susisiekti per paskyrą.",
-    "footnote": "Tai sąžiningi signalai pagal jūsų profilį — ne įvertinimas ir ne pažadas. Galutinį tinkamumą visada nusprendžia žmonės.",
     "noWorkType": {
       "title": "Nežinome, kokį darbą dirbate",
       "body": "Pasakykite savo profesiją ir rodysime darbus jūsų srityje, o ne tiesiog naujausius skelbimus.",
@@ -10668,7 +10561,7 @@
         "insufficient_data": "Kol kas nepalyginama"
       },
       "basis": "Atitinka {matched} iš {total} reikalingų įgūdžių ({confirmed} patvirtinti vadovo)",
-      "recognizedNote": "reikalavimai atpažinti iš užklausos teksto — dar nepatvirtinti",
+      "unconfirmed": "Reikalavimai nepatvirtinti",
       "missingPrefix": "trūksta:",
       "formalTitle": "Formalūs reikalavimai",
       "formalLicence": "Vairuotojo pažymėjimas {categories}: formalus reikalavimas. Užfiksuotas darbas jo nepakeičia.",
@@ -10763,7 +10656,6 @@
     },
     "external": {
       "sectionTitle": "Vieši darbo skelbimai",
-      "sectionNote": "Skelbimai iš oficialių valstybinių užimtumo tarnybų. Juos skelbia darbdavys šaltinyje — labourmarket.ai juos rodo, kad rastumėte, o kandidatuojama per originalų skelbimą.",
       "shownOfTotal": "rodoma {shown} iš {total}",
       "bandBest": "Geriausiai tinkantys",
       "bandPossible": "Galimai tinkantys",
@@ -10832,7 +10724,6 @@
       "countsExternal": "vieši skelbimai: rodoma {shown} iš {retrieved}",
       "countsExternalUnreadable": "vieši skelbimai: nepavyko perskaityti",
       "countsFiltered": "{count} atidėta pagal jūsų filtrus",
-      "derivedNote": "Juostos išvestos iš jūsų nurodytų faktų ir kiekvieno skelbimo nurodytų faktų — paaiškinimas žodžiais, ne skaičius.",
       "chip": {
         "strong": "Stiprus atitikimas",
         "possible": "Galimas atitikimas",
@@ -10931,9 +10822,7 @@
     },
     "personal": {
       "title": "Jūsų galimybės",
-      "subtitle": "Geriausios šiuo metu rastos galimybės pagal jūsų pateiktą informaciją ir jūsų gyvąjį CV.",
       "discoverTitle": "Daugiau jums",
-      "discoverSubtitle": "Iki {count} tinkamų galimybių iš šiandien jums patikrintų.",
       "status": {
         "strong": "Labai tinka",
         "possible": "Gali tikti"
@@ -10969,7 +10858,6 @@
       "market": "Naršyti visą rinką",
       "moreLabel": "Daugiau galimybių",
       "emptyTitle": "Šiuo metu nieko tinkamo",
-      "emptyBody": "Nė viena patikrinta galimybė nepakankamai atitinka jūsų informacijos, kad galėtume ją rekomenduoti. Nurodykite profesiją, gebėjimus ar šalis, kuriose norite dirbti — arba peržiūrėkite visą rinką.",
       "improveProfile": "Papildyti profilį"
     }
   },
@@ -11348,7 +11236,6 @@
   "myWorkView": {
     "eyebrow": "Darbo pultas",
     "title": "Mano darbo vaizdas",
-    "subtitle": "Jūsų realus profilis, įgūdžiai, įrašai, prieinamumas ir darbo poreikiai vienoje vietoje — ir kaip jie susijungia darbo rinkos žemėlapyje.",
     "actionsTitle": "Kiti veiksmai",
     "block": {
       "profile": {
@@ -13035,7 +12922,7 @@
   },
   "workerPrefs": {
     "title": "Darbo pageidavimai",
-    "hint": "Nurodykite tik tai, kas jums tikrai galioja — kas palikta kaip „Nenurodyta“, taip ir lieka nenurodyta. Šie pageidavimai dalinami tik pagal jūsų privatumo sutikimus.",
+    "hint": "Šie pageidavimai dalinami tik pagal jūsų privatumo sutikimus.",
     "willingToRelocate": "Galiu persikelti dėl darbo",
     "needsAccommodation": "Man reikalingas apgyvendinimas",
     "hasTransport": "Galiu savarankiškai atvykti į darbą",
@@ -13063,7 +12950,6 @@
     "needsMigration": "Šiuo metu nepasiekiama. Nieko neišsaugota.",
     "v2": {
       "title": "Papildomi darbo pageidavimai",
-      "hint": "Galioja ta pati taisyklė — kas palikta „Nenurodyta“, lieka nenurodyta.",
       "payBasis": "Atlygio lūkesčio pagrindas",
       "payBasisOptions": {
         "gross": "Bruto (prieš mokesčius)",
@@ -13081,7 +12967,6 @@
   },
   "workerLanguages": {
     "title": "Kalbos",
-    "hint": "Pridėkite kalbas, kuriomis galite dirbti, ir savo lygį.",
     "selfStated": "Šias kalbas įrašote jūs — jų niekas netikrina.",
     "language": "Kalba",
     "level": "Lygis",
@@ -13700,7 +13585,6 @@
   "cvSections": {
     "grid": {
       "title": "CV užpildymas",
-      "hint": "Pradėkite nuo bet kurios dalies — eiliškumas nesvarbus.",
       "filled": "Užpildyta",
       "empty": "Neužpildyta",
       "open": "Atidaryti"
@@ -13719,7 +13603,6 @@
     },
     "education": {
       "title": "Išsilavinimas",
-      "hint": "Pridėkite savo išsilavinimą — jį nurodote jūs.",
       "institution": "Mokymo įstaiga",
       "program": "Programa / kryptis",
       "type": "Tipas",
@@ -13758,7 +13641,6 @@
     },
     "achievements": {
       "title": "Pasiekimai ir nurodyti sertifikatai",
-      "hint": "Apdovanojimai, baigti kursai, jūsų nurodyti sertifikatai.",
       "achTitle": "Pavadinimas",
       "description": "Aprašymas",
       "date": "Data",
@@ -14337,8 +14219,6 @@
   "setupJourney": {
     "title": "Parenkime jūsų profilį",
     "readyTitle": "Profilis paruoštas",
-    "subtitle": "Keli žingsniai — ir darbdaviai matys, ką mokate. Kiekvienas žingsnis atsidaro toje vietoje, kur jį užbaigsite.",
-    "readyBody": "Visi žingsniai atlikti. Jūsų profilis paruoštas — darbdaviai matys, ką mokate.",
     "progress": "{done} iš {total}",
     "steps": {
       "goal": {
@@ -14346,20 +14226,16 @@
         "hint": "Galite nurodyti vieną ar kelias profesijas ar darbo sritis. Vėliau galėsite jas papildyti."
       },
       "experience": {
-        "title": "Įkelkite CV arba atsakykite į kelis klausimus",
-        "hint": "Papasakokite apie savo patirtį — įkelkite CV arba įrašykite ją savo žodžiais."
+        "title": "Įkelkite CV arba atsakykite į kelis klausimus"
       },
       "review": {
-        "title": "Patikrinkite, ką radome",
-        "hint": "Patvirtinkite, pataisykite arba pašalinkite pasiūlytus įrašus."
+        "title": "Patikrinkite, ką radome"
       },
       "location": {
-        "title": "Kur norite dirbti?",
-        "hint": "Nurodykite šalį ir pageidaujamas šalis darbo kortelėje."
+        "title": "Kur norite dirbti?"
       },
       "availability": {
-        "title": "Kada galite pradėti?",
-        "hint": "Pažymėkite savo prieinamumą."
+        "title": "Kada galite pradėti?"
       }
     }
   },
@@ -15030,7 +14906,6 @@
       "navProfile": "Profilis",
       "clarifyWorkLog": "Kurią dieną ir kiek laiko dirbote? Parašykite, pvz.: „Šiandien nuo 8 iki 17, 30 min pertrauka, montavau langus“.",
       "calendarHint": "Jūsų planą rasite skirtuke „Kalendorius“.",
-      "messagesHint": "Štai jūsų žinutės — atsidaro žemiau esančia nuoroda.",
       "reminderBlocked": "Kol kas negaliu siųsti priminimų — tokio mechanizmo dar nėra, todėl nesukursiu netikro priminimo. Kai bus įjungtas, pridėsiu.",
       "switchContextPersonal": "asmeninė erdvė",
       "switchContextPick": "Kuriame kontekste norite dirbti?",
@@ -15039,7 +14914,6 @@
       "switchContextFailed": "Perjungti nepavyko — aktyvus kontekstas nepasikeitė.",
       "switchContextUnavailable": "Konteksto perjungimas šiuo metu nepasiekiamas.",
       "translateBlocked": "Kol kas neturiu tikro vertimo variklio, todėl neišversiu žinutės netikrai. Žinutę matysite originalo kalba; kai vertimas bus įjungtas, pridėsiu abu tekstus.",
-      "writeEmployerHint": "Darbdaviui rašoma iš konkretaus poreikio: pirmiausia pareikškite susidomėjimą, tada atsidaro pokalbis.",
       "experiencesEligible": "Radau užbaigtų sąveikų, apie kurias galite palikti patirtį. Pasirinkite, apie kurią.",
       "experiencesAllSubmitted": "Apie visas užbaigtas sąveikas patirtis jau pateikėte. Vienai sąveikai — viena patirtis.",
       "experiencesNothingYet": "Kol kas nėra užbaigtos sąveikos, apie kurią galėtumėte palikti patirtį. Patirtis remiasi realiu, pasibaigusiu darbu.",
@@ -15406,11 +15280,8 @@
       "interestInboxAmbiguous": "Tai gali reikšti du dalykus — ką norite pamatyti?",
       "chipInterestOnMyNeeds": "Kas susidomėjo mano poreikiais",
       "chipMyOwnInterest": "Mano susidomėjimai",
-      "lmcHint": "Jūsų LMC likutį ir visą judėjimų istoriją rodome vienoje vietoje.",
       "chipLmc": "Atidaryti LMC",
-      "commercialHint": "Jūsų komerciniai pasiūlymai ir sutartys yra vienoje vietoje, o paslaugų užklausos – kitoje. Aš tik atidarau – iš čia niekas neišsiunčiama, nepriimama ir nepasirašoma.",
       "chipCommercial": "Pasiūlymai ir sutartys",
-      "billingPlanHint": "Jūsų planas, prenumeratos būsena ir mokėjimai yra paskyros puslapyje. Galiu juos parodyti; užsakyti, mokėti ar atšaukti visada spaudžiate jūs patys ten.",
       "chipBillingPlan": "Atidaryti planą ir prenumeratą",
       "briefLearner": "Mokotės {organization}. Čia užfiksuota praktika ir mokymasis tampa jūsų įrodymais.",
       "briefLearnerUnnamed": "Jūs mokotės. Čia užfiksuota praktika ir mokymasis tampa jūsų įrodymais.",
@@ -15457,9 +15328,7 @@
       "chipProposeFor": "Pasiūlyti kandidatą",
       "userClientDemand": "Parodyk klientų poreikius",
       "userProposalStatus": "Kaip sekasi mano pasiūlymams?",
-      "learningCompassHint": "Jūsų mokymosi kompasas — kryptis, trūkstami įgūdžiai ir tinkamos galimybės:",
       "chipLearningCompass": "Mokymosi kompasas",
-      "journalNumbersHint": "Jūsų darbas skaičiais — valandos, pagrindinė veikla, įgūdžiai ir kryptys — yra darbo žurnale:",
       "chipJournalNumbers": "Darbas skaičiais",
       "photosRecent": "Radau žurnale išsaugotas nuotraukas: rodau {count} iš {total}. Jos saugomos prie jūsų žurnalo įrašų.",
       "photosNone": "Žurnale šiuo metu nerandu išsaugotos nuotraukos. Nuotrauka išsaugoma kartu su žurnalo įrašu — atidarykite galeriją ir patikrinkite; jei jos ten nėra, įkėlimas nebuvo užbaigtas.",
@@ -15531,9 +15400,7 @@
       "documentAddIntro": "Užrašykime dokumentą: tipas, šalis ir iki kada galioja. Failą galėsite pridėti iš karto po išsaugojimo.",
       "documentAddDone": "Dokumentas užrašytas. Štai jūsų pasirengimas dabar:",
       "documentAddUnavailable": "Dokumentų katalogo dabar nepavyko įkelti — užrašykite dokumentą dokumentų centre.",
-      "cvExportHint": "Jūsų patvirtintas CV — vienas lapas iš to, ką sistema tikrai žino. Atidarykite ir spausdinkite į PDF.",
       "chipCvSheet": "Atidaryti CV lapą",
-      "cvViewHint": "Štai jūsų CV — tai, ką sistema apie jus žino šiandien. Atidarykite ir peržiūrėkite; nieko neįkeliame ir nekeičiame.",
       "cvChooseAsk": "Ką norite padaryti su savo CV? Galiu jį parodyti, priimti naują failą arba atidaryti profilį — CV sudaromas iš jo.",
       "cvStateSubstantive": "Jūsų CV jau yra. Darbo istorija: {work}. Įgūdžiai: {skills}, iš jų patvirtinti: {confirmed}. Patvirtinti darbo įrašai: {proof}. Nieko neįkėlėme ir nekeitėme — atidarykite ir peržiūrėkite.",
       "cvStateStarted": "Jūsų CV pradėtas, bet jame kol kas nėra darbo istorijos ir patvirtintų darbų. Šiuo metu jame yra: įgūdžių {skills}, išsilavinimo įrašų {education}, sertifikatų {certificates}, kalbų {languages}.",
@@ -15850,11 +15717,8 @@
       "addedSkillPrefix": "Pridėtas įgūdis",
       "strengthenedSkillPrefix": "Sustiprintas įgūdis",
       "pendingConfirmPrefix": "Laukia patvirtinimo",
-      "cvUpdatedNote": "CV papildytas šio įrašo įgūdžiais.",
-      "livingCvNote": "Šis įrašas jau skaičiuojamas jūsų gyvame CV kaip užfiksuotas darbas — įrašytas jūsų, dar niekieno nepatvirtintas.",
+      "livingCvNote": "Užfiksuota, dar nepatvirtinta",
       "viewLivingCv": "Atidaryti gyvą CV",
-      "comeBackNote": "Rytoj užrašykite ir tos dienos darbą — užtenka vieno sakinio.",
-      "matchingNote": "Darbo rekomendacijos skaičiuojamos pagal atnaujintą įgūdžių sąrašą kitą kartą jas peržiūrint.",
       "viewOpportunities": "Peržiūrėti atnaujintus pasiūlymus",
       "pipelineFailedNote": "Įgūdžių atpažinimas šįkart nepavyko — įrašas išsaugotas, atpažinimą galite pakartoti žurnale."
     },
@@ -17233,9 +17097,8 @@
   },
   "personalWorkspace": {
     "title": "Mano erdvė",
-    "intro": "Čia susidėliojate savo darbo profilį, matote, ką sistema apie jus jau žino, ir ką verta padaryti toliau. Pats darbas prasideda pokalbyje žemiau.",
     "workProfile": "Mano darbo profilis",
-    "unverifiedNote": "Tai, ką pasakojate apie save. Dar neperžiūrėta žmogaus — ir tai normalu.",
+    "unverifiedNote": "Nurodyta jūsų, neperžiūrėta",
     "dimension": {
       "whatICanDo": "Ką moku",
       "whatIAmLookingFor": "Ko ieškau",
@@ -17248,7 +17111,7 @@
       "label": "Darbo pasirengimas",
       "known": "Jau nurodyta:",
       "next": "Svarbiausia dabar:",
-      "complete": "Visos {count} darbo kortelės sritys nurodytos. Dokumentai ir laukiantys prašymai skaičiuojami atskirai.",
+      "complete": "Visos {count} sritys nurodytos",
       "unavailable": "Darbo pasirengimo dabar parodyti nepavyko. Pokalbis veikia kaip visada."
     },
     "action": {
@@ -17559,7 +17422,6 @@
   },
   "timesheets": {
     "title": "Darbo laiko žiniaraščiai",
-    "intro": "Laikotarpio valandų dokumentai, sudaromi iš jūsų darbo žurnalo. Valandos visada taisomos žurnale; žiniaraštis — užfiksuota kopija, siunčiama tvirtinti.",
     "needsMigration": "Šiuo metu nepasiekiama.",
     "readError": "Dalies žiniaraščių duomenų šiuo metu nepavyko įkelti.",
     "noLines": "Šiame laikotarpyje dar nėra užrašytų valandų. Įrašykite darbą į žurnalą ir atnaujinkite.",
@@ -17586,8 +17448,7 @@
     },
     "mine": {
       "title": "Mano žiniaraščiai",
-      "derivedNote": "Kiekviena eilutė ateina iš jūsų žurnalo įrašų. Jei norite pataisyti valandas, pataisykite žurnalo įrašą ir spauskite „Atnaujinti“.",
-      "empty": "Žiniaraščių dar nėra. Pasirinkite organizaciją ir laikotarpį, kad sukurtumėte pirmąjį.",
+      "empty": "Žiniaraščių dar nėra.",
       "noOrganizations": "Dar neturite ryšio su jokia organizacija, todėl nėra kam pateikti valandų."
     },
     "create": {
@@ -18707,7 +18568,6 @@
   },
   "notificationPrefs": {
     "title": "Pranešimai",
-    "intro": "Pasirinkite, kurie pranešimai jus pasiekia — pagal tipą ir kanalą. Pranešimai programoje įjungti, kol jų neišjungiate.",
     "inAppHeader": "Programoje",
     "emailHeader": "El. paštu",
     "emailConsentNote": "El. laiškai pagal numatytuosius nustatymus išjungti — siunčiami tik tų tipų, kuriuos čia įjungsite.",
@@ -20487,7 +20347,6 @@
     "skillsTitle": "Ką rodo jūsų darbas",
     "next": {
       "title": "Jūsų istorija keliauja su jumis",
-      "body": "Kiekvienas užfiksuotas darbas ją papildo. Pasiimkite ją į kitą galimybę.",
       "cta": "Pažiūrėti, kur galite eiti"
     }
   },
@@ -21287,11 +21146,9 @@
       "cvLink": "Atidaryti gyvą CV",
       "unlockTitle": "Kitas žingsnis į daugiau galimybių",
       "unlock": "Įgūdžio „{skill}“ prašo {opens, plural, one {# jums tinkantis darbas} few {# jums tinkantys darbai} many {# jums tinkančio darbo} other {# jums tinkančių darbų}}, bet jūsų įraše jo dar nėra.",
-      "unlockAssistNote": "Jei šį darbą jau dirbate, papasakokite apie jį asistentui: jis paruoš žurnalo įrašą, o niekas neišsaugoma, kol jūs to nepatvirtinsite.",
       "unlockLogWork": "Papasakoti asistentui apie šį darbą",
       "unlockProfile": "Pridėti įgūdį į profilį",
       "learnTitle": "Mokymosi grupės profesijoms, kuriose naudojamas šis įgūdis",
-      "learnBasis": "Mokymosi grupės, priimančios prašymus, kurių programa rengia profesijai, kurioje naudojamas šis įgūdis.",
       "learnPrepares": "Rengia profesijai: {profession}",
       "learnStarts": "pradžia {date}",
       "learnAsk": "Prašyti priimti",
@@ -21334,7 +21191,6 @@
     "start": {
       "title": "Pradėkite čia",
       "pickQuestion": "Kokį darbą dirbate?",
-      "pickHelp": "Pasirinkite savo profesiją. Pamatysite jai atvirus darbus, kokių įgūdžių jie prašo ir kur yra darbo.",
       "pickField": "Jūsų profesija",
       "pickPlaceholder": "Pasirinkite profesiją",
       "pickSubmit": "Rodyti mano darbus",
@@ -21345,14 +21201,13 @@
       "seeJobs": "Žiūrėti darbus",
       "changeTrade": "Pakeisti arba pridėti profesiją",
       "skillsTitle": "Įgūdžiai, kurių prašo šie darbai",
-      "skillsHelp": "Palieskite įgūdį, kurį turite, ir jis bus pridėtas į jūsų profilį, kad jo prašantys darbai galėtų jums tikti.",
       "skillAdd": "Pridėti „{skill}“ į profilį",
       "skillHeld": "jau jūsų profilyje",
       "skillError": "Įgūdžio pridėti nepavyko. Bandykite dar kartą.",
       "placesTitle": "Kur yra darbo",
       "placeJobs": "{n, plural, one {# darbas} few {# darbai} many {# darbo} other {# darbų}}",
       "cities": "Miestai: {list}",
-      "source": "Suskaičiuota iš viešų darbo skelbimų LabourMarket.ai. Tai ne visa darbo rinka.",
+      "source": "Suskaičiuota iš viešų darbo skelbimų LabourMarket.ai.",
       "windowNote": "Įgūdžiai ir vietos skaičiuojami iš {window} naujausių skelbimų."
     }
   },
@@ -21402,7 +21257,6 @@
       "recorded": "įrašyta",
       "declared": "deklaruota"
     },
-    "focusHint": "Bakstelėkite liniją ir sekite vieną įgūdį per visą kelionę.",
     "showAll": "Rodyti visas",
     "horizonDetail": "{shared} iš {total} jūsų darbe · patvirtinta {confirmed}"
   },
@@ -21937,7 +21791,7 @@
     "title": "Kur ieškoma jūsų darbo",
     "summary": "{count, plural, one {# atviras skelbimas} few {# atviri skelbimai} many {# atviro skelbimo} other {# atvirų skelbimų}} profesijai „{profession}“, {countries, plural, one {# šalyje} few {# šalyse} many {# šalies} other {# šalių}}.",
     "none": "Šiuo metu profesijai „{profession}“ skelbimų nėra.",
-    "derived": "Profesijos nenurodėte, todėl naudojama ta, kurią rodo jūsų įrašytas darbas.",
+    "derived": "iš įrašų",
     "countriesTitle": "Šalys — atverkite ten esančius darbus",
     "ads": "{count, plural, one {# skelbimas} few {# skelbimai} many {# skelbimo} other {# skelbimų}}",
     "scopeAll": "Skaičiuota iš visų atvirų skelbimų.",

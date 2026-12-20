@@ -83,7 +83,6 @@ export function MyAbsencesPanel({ data, showRequestForm = true }: { data: MyAbse
     <section className="card-border flex flex-col gap-4 p-5" data-testid="my-absences-panel">
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-lg font-semibold text-text-primary">{t("myTitle")}</h2>
-        <p className="text-meta leading-relaxed text-text-muted">{t("honestNote")}</p>
       </header>
 
       {!data.applied ? (

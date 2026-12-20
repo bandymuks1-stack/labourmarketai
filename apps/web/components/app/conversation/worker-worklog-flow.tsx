@@ -20,6 +20,7 @@ import {
   ChatActionRow,
 } from "@/components/app/conversation/chat/chat-action";
 import { Clock, X } from "lucide-react";
+import { StatusChip } from "@/components/app/status-chip";
 
 import { CameraCaptureButton } from "@/components/app/camera-capture-button";
 import { Link, useRouter } from "@/lib/i18n/navigation";
@@ -95,19 +96,11 @@ export type WorkLogLabels = {
   addedSkillPrefix: string;
   strengthenedSkillPrefix: string;
   pendingConfirmPrefix: string;
-  cvUpdatedNote: string;
-  /** Shown after EVERY save: the entry now counts in the Living CV as
-   *  recorded work — written by the person, not confirmed by anyone. The
-   *  Living CV prints its recorded-work facts from one entry on
-   *  (`lib/cv-export/professional-summary.ts`), so this is a fact, not a
-   *  promise. Never says "verified" / "confirmed". */
+  /** Shown after EVERY save as a state chip: recorded by the person, not
+   *  confirmed by anyone. Never says "verified" / "confirmed". */
   livingCvNote: string;
   /** The one link from the confirmation to the Living CV (`/cv`). */
   viewLivingCv: string;
-  /** A calm return line ("tomorrow, add that day's work too") — no streak,
-   *  no score, no pressure. */
-  comeBackNote: string;
-  matchingNote: string;
   /** Next action after real enrichment: open the board where the updated
    *  skills are recomputed into recommendations (read-time, never pushed). */
   viewOpportunities: string;
@@ -948,21 +941,12 @@ export function WorkerWorkLogFlow({
               )}
             </ul>
           )}
-        {/* "CV papildytas" is truthful: the CV export derives directly from
-            worker_skills + journal_entry_skills rows this save just wrote. */}
-        {skills?.cvUpdated && (
-          <p className="text-text-muted" data-testid="worklog-cv-updated">
-            {labels.cvUpdatedNote}
-          </p>
-        )}
-        {/* WHERE THE ENTRY NOW COUNTS (activation audit fix #5). The Living
-            CV prints its recorded-work facts from the first entry on
-            (`deriveProfessionalFacts`), so the line is a fact. It names the
-            entry as RECORDED by the person — never confirmed or verified:
-            only a manager / client review can confirm it. */}
-        <p className="text-text-primary" data-testid="worklog-living-cv-note">
+        {/* The entry's evidence state, as a chip (owner 2026-12-20: no
+            explanatory sentences): recorded by the person, never confirmed
+            or verified — only a manager / client review confirms it. */}
+        <StatusChip variant="neutral" testid="worklog-living-cv-note">
           {labels.livingCvNote}
-        </p>
+        </StatusChip>
         <Link
           href="/cv"
           className="mt-1 inline-flex min-h-11 items-center self-start rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 text-support font-semibold text-brand-blue hover:bg-brand-blue/20"
@@ -970,18 +954,6 @@ export function WorkerWorkLogFlow({
         >
           {labels.viewLivingCv} →
         </Link>
-        {/* The calm return line — no streak, no count, no pressure. */}
-        <p className="text-text-muted" data-testid="worklog-come-back">
-          {labels.comeBackNote}
-        </p>
-        {/* Honest matching phrasing: recommendations are computed from the
-            worker's current skills at read time (no persisted score), so new
-            skills flow into the next computation — nothing is "pushed". */}
-        {skillsTouched && (
-          <p className="text-text-muted" data-testid="worklog-matching-note">
-            {labels.matchingNote}
-          </p>
-        )}
         {/* The return loop's next action: the board recomputes from the
             skills this save just wrote (revalidated by the pipeline), so the
             link leads to genuinely updated results — never a fake count. */}

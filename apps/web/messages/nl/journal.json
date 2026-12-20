@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} van {total} vermeldingen bevestigd — bevestigd werk verschijnt op uw cv.",
+  "cvBridge": "{confirmed} van {total} vermeldingen bevestigd",
   "cvBridgeEmpty": "Nog geen items — werkregistraties die u hier aanmaakt, voeden uw CV.",
   "cvBridgeLink": "Cv openen",
   "noContext": {

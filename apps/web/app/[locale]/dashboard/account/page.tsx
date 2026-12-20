@@ -246,9 +246,6 @@ export default async function AccountPage({
     <div className="flex flex-col gap-5">
       <header>
         <PageTitle>{t("tabs.account")}</PageTitle>
-        <p className="mt-2 text-sm text-text-secondary">
-          {t("empty.account_intro")}
-        </p>
       </header>
 
       {/* Plan, billing and balance are ONE question ("what am I on?") and
@@ -370,9 +367,6 @@ export default async function AccountPage({
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("account.security.title")}
         </p>
-        <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-          {t("account.security.intro")}
-        </p>
 
         <div className="mt-4 flex flex-col gap-1">
           <p className="text-xs text-text-muted">
@@ -459,7 +453,6 @@ export default async function AccountPage({
         emailDeliveryActive={isTransactionalEmailConfigured()}
         labels={{
           title: tPrefs("title"),
-          intro: tPrefs("intro"),
           inAppHeader: tPrefs("inAppHeader"),
           emailHeader: tPrefs("emailHeader"),
           emailConsentNote: tPrefs("emailConsentNote"),
@@ -613,7 +606,6 @@ export default async function AccountPage({
         readFailed={communicationLocale.kind === "error"}
         labels={{
           title: tComm("title"),
-          intro: tComm("intro"),
           label: tComm("label"),
           sameAsInterface: tComm("sameAsInterface"),
           saved: tComm("saved"),
@@ -624,16 +616,14 @@ export default async function AccountPage({
       />
 
       {/* Role / context management — collapsed by default (compression pass):
-          settings stay practical, not a product dashboard. The rolesIntro +
-          per-role chips (roleStatusChipKey) remain in the source. */}
+          settings stay practical, not a product dashboard. The per-role chips
+          (roleStatusChipKey) carry each role's state; no intro paragraph
+          (owner rule 2026-12-20). */}
       <details className="card-border group p-5" data-testid="account-roles-details">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted hover:text-text-primary">
           <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
           {t("account.roles_label")}
         </summary>
-        <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-          {t("account.rolesIntro")}
-        </p>
         <ul className="mt-3 flex flex-col gap-2">
           {(rolesRows ?? []).map((r) => {
             const isActiveView = r.role === profile?.active_role;

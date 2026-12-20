@@ -63,13 +63,14 @@ export async function CvMarketReach({
         {reach.kind === "ok" ? (
           <p className="text-sm text-text-secondary" data-testid="cv-market-reach-summary">
             {t("summary", { count: reach.activeAds, profession, countries: reach.countries.length + reach.moreCountries })}
+            {derived ? <DerivedTag label={t("derived")} /> : null}
           </p>
         ) : (
           <p className="text-sm text-text-secondary" data-testid="cv-market-reach-none">
             {t("none", { profession })}
+            {derived ? <DerivedTag label={t("derived")} /> : null}
           </p>
         )}
-        {derived ? <p className="text-xs text-text-muted">{t("derived")}</p> : null}
       </header>
 
       {reach.kind === "ok" && reach.countries.length > 0 ? (
@@ -149,5 +150,14 @@ function SkillGroup({
         ))}
       </ul>
     </div>
+  );
+}
+
+/** The profession was read off recorded work, not declared: a provenance tag. */
+function DerivedTag({ label }: { label: string }) {
+  return (
+    <span className="ml-1.5 text-xs text-text-muted" data-testid="cv-market-reach-derived">
+      ({label})
+    </span>
   );
 }

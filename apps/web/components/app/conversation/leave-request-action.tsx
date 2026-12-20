@@ -98,7 +98,6 @@ export function LeaveRequestAction({
             ? t("sent", { type: tAbs(`types.${absenceType}`), start: startDate, end: endDate })
             : t("sentUnverified")}
         </p>
-        <p className="text-support text-text-secondary">{tAbs("honestNote")}</p>
         <Link href="/dashboard/absences" className="text-support font-semibold text-brand-blue hover:underline" data-testid="conversation-leave-open">
           {t("open")}
         </Link>

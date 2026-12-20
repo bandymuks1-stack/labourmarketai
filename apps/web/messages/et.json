@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "[EN] Message language",
-    "intro": "[EN] Work messages and instructions written in another language are shown to you translated into this language. Leave it on the interface language unless you read another language better.",
-    "label": "[EN] I read messages in",
+    "label": "Töösõnumite tõlkekeel",
     "sameAsInterface": "[EN] Same as the interface",
     "saved": "[EN] Saved.",
     "error": "[EN] The change could not be saved and was reverted. Please try again.",
@@ -246,7 +245,6 @@
         "offerHintCta": "[EN] Add Worker role"
       },
       "empty": {
-        "account_intro": "[EN] Manage your email and roles.",
         "agency": {
           "offer": "[EN] Empty. Candidate pool and service offerings ship in M2.",
           "proofs": "[EN] Empty. Track record and client testimonials ship in M2/M3.",
@@ -368,7 +366,6 @@
       "session_expired": "[EN] Your session has expired. Please sign in again."
     },
     "notifications": {
-      "emptyBody": "[EN] Notifications will appear here as the system grows.",
       "emptyTitle": "[EN] No notifications yet",
       "label": "[EN] Notifications",
       "markAllRead": "[EN] Mark all as read",
@@ -1218,7 +1215,6 @@
     "loading": "[EN] Loading...",
     "noProfession": "[EN] Pick a profession to see the skills linked to it.",
     "pageTitle": "[EN] Profession & skills",
-    "pickerHelp": "[EN] Select skills you have. They will be reviewed later by a site manager.",
     "pickerTitle": "[EN] Your skills",
     "professionLabel": "[EN] Your profession",
     "professionPlaceholder": "[EN] Select a profession",
@@ -1357,7 +1353,7 @@
     }
   },
   "journal": {
-    "cvBridge": "{confirmed} / {total} kirjet kinnitatud — kinnitatud töö kuvatakse sinu CV-s.",
+    "cvBridge": "{confirmed} / {total} kirjet kinnitatud",
     "cvBridgeLink": "Ava CV",
     "inbox": {
       "title": "Tööde ülevaatus",
@@ -1729,13 +1725,12 @@
   "documents": {
     "eyebrow": "[EN] MY DOCUMENTS",
     "title": "[EN] My documents",
-    "subtitle": "[EN] What you have, what is missing, and the next step — per country.",
     "preparing": "Praegu pole saadaval.",
     "disclaimer": "[EN] Statuses are based on publicly listed requirements and your own input. Final conformity is checked by the authorities or a lawyer — this is not a legal guarantee.",
     "needsMigration": "Praegu pole saadaval.",
     "noWorker": "[EN] Create your worker profile first — documents attach to it.",
     "error": "[EN] Could not load your documents.",
-    "empty": "[EN] No documents recorded yet. Start with your CV and ID document.",
+    "empty": "[EN] No documents recorded yet.",
     "list": {
       "title": "[EN] Your documents"
     },
@@ -1750,7 +1745,6 @@
     },
     "country": {
       "title": "[EN] What is missing for a country",
-      "help": "[EN] Pick a destination country to see which documents it asks for.",
       "mine": "[EN] Your preferred countries come first.",
       "unknown": "[EN] The requirement list for {country} has not been curated yet — we show nothing rather than guessing.",
       "next": "[EN] If you work in this country, agree this with the employer before the agreement: {doc}. Nothing needs to be uploaded.",
@@ -1782,8 +1776,6 @@
       "needsGate": "Praegu pole saadaval.",
       "onLabel": "[EN] Sharing aggregates: ON",
       "offLabel": "[EN] Sharing aggregates: OFF",
-      "onHint": "[EN] Your agency sees counts only. Tap to switch off.",
-      "offHint": "[EN] Nothing is shared. Tap to share category-level counts.",
       "saving": "[EN] Saving…",
       "error": {
         "error": "[EN] Could not save. Try again.",
@@ -1841,11 +1833,9 @@
   "trust": {
     "unreadHint": "Osa sellest ei õnnestunud praegu kokku lugeda ja on näidatud kui „—“. See ei tähenda, et sul neid ei ole — lihtsalt ei õnnestunud numbreid lugeda. Laadi hetke pärast uuesti.",
     "title": "[EN] Trust signals",
-    "caption": "[EN] These counts come straight from your work records.",
     "verifiedSkills": "[EN] Manager-confirmed skills",
     "managerConfirmations": "[EN] Manager confirmations",
-    "journalEntries": "[EN] Journal entries",
-    "zeroHint": "[EN] Trust grows from real work: log a journal entry, and ask the manager who was there to confirm it."
+    "journalEntries": "[EN] Journal entries"
   },
   "cvExport": {
     "nameNotProvided": "Nimi pole veel lisatud",
@@ -1937,8 +1927,6 @@
       "orgPeriodHours": "{hours} h stated as a period total",
       "present": "now",
       "more": "+ {count} more in the full register below",
-      "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
-      "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
     },
     "skillsEmptyCta": "Lisa oskusi"
@@ -1947,9 +1935,7 @@
     "eyebrow": "[EN] Today",
     "action": {
       "title": "[EN] Write down what you did today",
-      "body": "[EN] A few lines in your own words — and your day stays on record as lasting records of your work.",
       "doneTitle": "[EN] Today's work is recorded",
-      "doneBody": "[EN] Good — today is already in your record. Add more if you did more.",
       "pending": "[EN] {n, plural, one {# entry is waiting for your manager's confirmation} other {# entries are waiting for your manager's confirmation}}",
       "cta": "[EN] Fill in today's journal",
       "ctaAgain": "[EN] Add another entry"
@@ -1965,9 +1951,7 @@
     },
     "path": {
       "eyebrow": "[EN] Path to more",
-      "body": "[EN] This skill is often needed in your trade, and it is not on your card yet. Add it and your card grows.",
       "cta": "[EN] Add to my skills",
-      "empty": "[EN] Once your trade and skills are set, you will see here where to grow next.",
       "emptyCta": "[EN] Open my profile"
     },
     "queue": {
@@ -1978,7 +1962,6 @@
       "editButton": "[EN] Layout",
       "doneButton": "[EN] Done",
       "deviceNote": "[EN] The layout is saved on THIS device only.",
-      "hiddenNote": "[EN] \"{section}\" is hidden — tap the eye to bring it back.",
       "sections": {
         "action": "[EN] Today's action",
         "overview": "[EN] Week & growth",
@@ -2437,8 +2420,7 @@
         "overtime": "Ületunnitöö"
       },
       "how": {
-        "title": "[EN] How matching works",
-        "body": "[EN] Matching follows fixed, deterministic rules over the facts both sides have stated - required skills, language, location, availability, pay and contract type. A missing fact is shown as missing, never guessed. No artificial intelligence makes the decision and there is no global person score - only the fit within this one opportunity.",
+        "title": "[EN] Sources and calculation",
         "version": "[EN] Calculation version: {version} - deterministic rules"
       }
     },
@@ -2487,7 +2469,6 @@
     },
     "external": {
       "sectionTitle": "Avalikud töökuulutused",
-      "sectionNote": "Kuulutused ametlikest avalikest tööturuasutustest. Neid avaldab tööandja allikas — labourmarket.ai näitab neid, et sa need leiaksid; kandideerimine käib originaalkuulutuse kaudu.",
       "shownOfTotal": "näitan {shown} / {total}",
       "bandBest": "Kõige sobivamad",
       "bandPossible": "Võimalikud sobivused",
@@ -2968,7 +2949,7 @@
   },
   "workerPrefs": {
     "title": "[EN] Work preferences",
-    "hint": "[EN] State only what actually applies to you — anything left as “Not stated” stays not stated. These preferences are shared only under your privacy consents.",
+    "hint": "[EN] These preferences are shared only under your privacy consents.",
     "willingToRelocate": "[EN] Willing to relocate for work",
     "needsAccommodation": "[EN] Needs accommodation provided",
     "hasTransport": "[EN] I can get to work on my own",
@@ -2996,7 +2977,6 @@
     "needsMigration": "Praegu pole saadaval. Midagi ei salvestatud.",
     "v2": {
       "title": "[EN] More work preferences",
-      "hint": "[EN] Same rule as above — anything left as “Not stated” stays not stated.",
       "payBasis": "[EN] Pay expectation basis",
       "payBasisOptions": {
         "gross": "[EN] Gross (before taxes)",
@@ -3014,7 +2994,6 @@
   },
   "workerLanguages": {
     "title": "[EN] Languages",
-    "hint": "[EN] Add the languages you can work in and your level.",
     "selfStated": "[EN] You add these languages yourself — they are not checked by anyone.",
     "language": "[EN] Language",
     "level": "[EN] Level",
@@ -3866,8 +3845,6 @@
   "setupJourney": {
     "title": "Seadistame sinu profiili",
     "readyTitle": "Profiil valmis",
-    "subtitle": "Paar sammu — ja tööandjad näevad, mida oskad. Iga samm avaneb täpselt seal, kus selle lõpetad.",
-    "readyBody": "Kõik sammud tehtud. Sinu profiil on valmis — tööandjad näevad, mida oskad.",
     "progress": "{done} / {total}",
     "steps": {
       "goal": {
@@ -3875,20 +3852,16 @@
         "hint": "Võid nimetada ühe või mitu ametit või töövaldkonda. Hiljem saad neid täiendada."
       },
       "experience": {
-        "title": "Laadi üles CV või vasta mõnele küsimusele",
-        "hint": "Räägi oma kogemusest — laadi üles CV või sisesta see ise."
+        "title": "Laadi üles CV või vasta mõnele küsimusele"
       },
       "review": {
-        "title": "Kontrolli, mida leidsime",
-        "hint": "Kinnita, muuda või eemalda pakutud kirjed."
+        "title": "Kontrolli, mida leidsime"
       },
       "location": {
-        "title": "Kus soovid töötada?",
-        "hint": "Määra riik ja eelistatud riigid töökaardil."
+        "title": "Kus soovid töötada?"
       },
       "availability": {
-        "title": "Millal saad alustada?",
-        "hint": "Märgi oma saadavus."
+        "title": "Millal saad alustada?"
       }
     }
   },
@@ -4348,7 +4321,6 @@
       "calendarHint": "[EN] You'll find your plan in the “Calendar” tab.",
       "reminderBlocked": "[EN] I can't send reminders yet — there's no reminder mechanism in place, so I won't create a fake one. I'll add it when it's enabled.",
       "translateBlocked": "[EN] I don't have a real translation engine yet, so I won't fake a translation. You'll see the message in its original language; when translation is enabled I'll add both texts.",
-      "writeEmployerHint": "[EN] You write to an employer from a specific need: show interest first, then the conversation opens.",
       "experiencesEligible": "[EN] I found finished interactions you can describe. Pick which one.",
       "experiencesAllSubmitted": "[EN] You have already described every finished interaction. One interaction, one experience.",
       "experiencesNothingYet": "[EN] There is no finished interaction to describe yet. An experience is grounded in real work that has ended.",
@@ -4572,7 +4544,6 @@
       "chipProposeFor": "[EN] Propose a candidate",
       "userClientDemand": "[EN] Show client requests",
       "userProposalStatus": "[EN] How are my proposals doing?",
-      "learningCompassHint": "[EN] Your Learning Compass — direction, missing skills and fitting opportunities:",
       "chipLearningCompass": "[EN] Learning Compass",
       "inviteStudentHint": "[EN] A learner is invited with a personal link from the network area (relationship “Student”):",
       "chipInviteStudent": "[EN] Invite a learner",
@@ -4626,7 +4597,6 @@
       "documentAddIntro": "Paneme dokumendi kirja: tüüp, riik ja kehtivus. Faili saad lisada kohe pärast salvestamist.",
       "documentAddDone": "Dokument märgitud. Siin on sinu valmisolek praegu:",
       "documentAddUnavailable": "Dokumendikataloogi ei õnnestunud praegu laadida — märgi dokument dokumendikeskuses.",
-      "cvExportHint": "Sinu kinnitatud CV — üks leht sellest, mida süsteem tõesti teab. Ava ja prindi PDF-iks.",
       "chipCvSheet": "Ava CV leht",
       "taskCreateIntro": "Uus ülesanne: mida tuleb teha, millises projektis ja mis ajaks.",
       "taskCreatedNext": "Ülesanne salvestatud. Projekti pulss näitab seda avatuna; inimese määrad ülesannete ekraanil.",
@@ -4831,10 +4801,9 @@
       "addedSkillPrefix": "Oskus lisatud",
       "strengthenedSkillPrefix": "Oskus tugevdatud",
       "pendingConfirmPrefix": "Ootab sinu kinnitust",
-      "cvUpdatedNote": "Sinu CV sisaldab nüüd selle sissekande oskusi.",
-      "matchingNote": "Töösoovitused arvutatakse uuendatud oskuste põhjal ümber järgmisel vaatamisel.",
       "viewOpportunities": "Vaata uuendatud võimalusi",
-      "pipelineFailedNote": "Oskuste tuvastamine ebaõnnestus seekord — sissekanne on salvestatud; tuvastamist saab päevikus korrata."
+      "pipelineFailedNote": "Oskuste tuvastamine ebaõnnestus seekord — sissekanne on salvestatud; tuvastamist saab päevikus korrata.",
+      "livingCvNote": "Salvestatud, veel kinnitamata"
     },
     "findWork": {
       "intro": "[EN] I found {count} suitable options. Best matches:",
@@ -5720,9 +5689,8 @@
   },
   "personalWorkspace": {
     "title": "Minu ruum",
-    "intro": "Siin paned kokku oma tööprofiili, näed, mida sinust juba teatakse, ja mida tasub järgmisena teha. Töö ise algab allpool olevas vestluses.",
     "workProfile": "Minu tööprofiil",
-    "unverifiedNote": "See on see, mida sa ise enda kohta räägid. Inimene pole seda veel üle vaadanud — ja see on normaalne.",
+    "unverifiedNote": "Teie märgitud, üle vaatamata",
     "dimension": {
       "whatICanDo": "Mida ma oskan",
       "whatIAmLookingFor": "Mida ma otsin",
@@ -5735,7 +5703,7 @@
       "label": "Töövalmidus",
       "known": "Juba märgitud:",
       "next": "Praegu kõige tähtsam:",
-      "complete": "Kõik {count} tööprofiili valdkonda on märgitud. Dokumente ja ootel taotlusi loetakse eraldi.",
+      "complete": "Kõik {count} valdkonda märgitud",
       "unavailable": "Töövalmidust ei õnnestunud praegu näidata. Vestlus toimib nagu ikka."
     },
     "action": {
@@ -5810,11 +5778,8 @@
   },
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
-    "bodySectionsEmpty": "See leht on sinu oma, olenemata konto rollist. Oma tööpäevikut ja CV-d saad pidada töötaja rolli lisamata. Täitmata osad jäävad tühjaks. Inimesi otsivad tööandjad ei leia sinu profiili, kui sa seda ise sisse ei lülita.",
     "bodySectionsHidden": "See leht on sinu oma, olenemata konto rollist, kuid sinu isiklikku kirjet ei õnnestunud avada. Seetõttu tööpäevikut ja CV-d praegu ei näidata. Proovi hiljem uuesti või kirjuta kasutajatoele, kui midagi ei muutu.",
-    "companyProfileHint": "[EN] Your organisation's details live in the company profile.",
-    "companyProfileLink": "[EN] Open company profile",
-    "addIdentityHint": "Lisa töötaja roll ainult siis, kui soovid siin ka tööd otsida. Seda saad teha lehe ülaosas olevas rollivahetajas."
+    "companyProfileLink": "[EN] Open company profile"
   },
   "approvals": {
     "title": "Kinnitused",
@@ -6211,7 +6176,6 @@
   },
   "timesheets": {
     "title": "[EN] Timesheets",
-    "intro": "[EN] Period hour documents derived from your Work Journal. Hours are always edited in the journal; a timesheet is a frozen copy sent for approval.",
     "needsMigration": "Praegu pole saadaval.",
     "readError": "[EN] Some timesheet data could not be loaded right now.",
     "noLines": "[EN] No recorded hours in this period yet. Log your work in the journal, then refresh.",
@@ -6238,8 +6202,7 @@
     },
     "mine": {
       "title": "[EN] My timesheets",
-      "derivedNote": "[EN] Every line comes from your journal entries. To correct hours, edit the journal entry and press Refresh.",
-      "empty": "[EN] No timesheets yet. Pick an organization and a period to create the first one.",
+      "empty": "[EN] No timesheets yet.",
       "noOrganizations": "[EN] You are not connected to any organization yet, so there is nowhere to submit hours."
     },
     "create": {
@@ -6438,7 +6401,7 @@
   "absences": {
     "balance": {
       "title": "Minu puhkusejääk {year}",
-      "advisoryNote": "Jäägid on planeerimise abiks. Otsustab sinu juht. Arvud tulevad sinu ettevõtte seadetest, mitte seadusest.",
+      "advisoryNote": "Otsustab sinu juht. Arvud tulevad sinu ettevõtte seadetest, mitte seadusest.",
       "noPolicy": "Sinu ettevõte pole siin veel puhkuselimiite määranud.",
       "remaining": "jäänud {days} p",
       "detail": "{entitlement} aastas + {carryover} üle kantud − {used} kasutatud",
@@ -7899,7 +7862,6 @@
     "skillsTitle": "Mida sinu töö näitab",
     "next": {
       "title": "Sinu lugu käib sinuga kaasas",
-      "body": "Iga töö, mille kirja paned, täiendab seda. Vii see järgmise võimaluseni kaasa.",
       "cta": "Vaata, kuhu saad edasi minna"
     }
   },
@@ -8302,11 +8264,9 @@
       "cvLink": "Ava elav CV",
       "unlockTitle": "Järgmine samm rohkemate võimaluste poole",
       "unlock": "Oskust „{skill}“ nõutakse {opens, plural, one {# Teile sobivas töös} other {# Teile sobivas töös}}, kuid Teie kirjes seda veel ei ole.",
-      "unlockAssistNote": "Kui Te juba teete seda tööd, rääkige sellest assistendile: ta valmistab ette päevikukande ja midagi ei salvestata enne, kui Te selle kinnitate.",
       "unlockLogWork": "Rääkige assistendile sellest tööst",
       "unlockProfile": "Lisage oskus profiilile",
       "learnTitle": "Õpperühmad ametitele, kus seda oskust kasutatakse",
-      "learnBasis": "Õpperühmad, mis võtavad taotlusi vastu ja mille programm valmistab ette ametiks, kus seda oskust kasutatakse.",
       "learnPrepares": "Valmistab ette ametiks: {profession}",
       "learnStarts": "algus {date}",
       "learnAsk": "Taotlege liitumist",
@@ -8349,7 +8309,6 @@
     "start": {
       "title": "Alustage siit",
       "pickQuestion": "Mis tööd Te teete?",
-      "pickHelp": "Valige oma amet. Näete selle avatud töökohti, nõutud oskusi ja seda, kus tööd on.",
       "pickField": "Teie amet",
       "pickPlaceholder": "Valige amet",
       "pickSubmit": "Näita minu töökohti",
@@ -8360,14 +8319,13 @@
       "seeJobs": "Vaata töökohti",
       "changeTrade": "Muutke või lisage amet",
       "skillsTitle": "Oskused, mida need töökohad nõuavad",
-      "skillsHelp": "Puudutage oskust, mis Teil on, et lisada see profiilile — siis võivad seda nõudvad töökohad Teile sobida.",
       "skillAdd": "Lisage {skill} profiilile",
       "skillHeld": "Teie profiilis",
       "skillError": "Oskust ei õnnestunud lisada. Palun proovige uuesti.",
       "placesTitle": "Kus tööd on",
       "placeJobs": "{n, plural, one {# töökoht} other {# töökohta}}",
       "cities": "Linnad: {list}",
-      "source": "Loetud LabourMarket.ai avalikest töökuulutustest. See ei ole kogu tööturg.",
+      "source": "Loetud LabourMarket.ai avalikest töökuulutustest.",
       "windowNote": "Oskused ja kohad on loetud {window} uusima kuulutuse põhjal."
     }
   },
@@ -8417,7 +8375,6 @@
       "recorded": "salvestatud",
       "declared": "deklareeritud"
     },
-    "focusHint": "Puuduta liini, et jälgida üht oskust kogu teekonna vältel.",
     "showAll": "Näita kõiki",
     "horizonDetail": "{shared}/{total} sinu töös · kinnitatud {confirmed}"
   },
@@ -9058,7 +9015,7 @@
     "title": "Kus teie tööd otsitakse",
     "summary": "{count, plural, one {# avatud kuulutus} other {# avatud kuulutust}} ametile „{profession}“ {countries, plural, one {# riigis} other {# riigis}}.",
     "none": "Ametile „{profession}“ praegu kuulutusi ei ole.",
-    "derived": "Te ei ole ametit märkinud, seega kasutatakse seda, mida näitab teie salvestatud töö.",
+    "derived": "kirjete põhjal",
     "countriesTitle": "Riigid — avage sealsed tööd",
     "ads": "{count, plural, one {# kuulutus} other {# kuulutust}}",
     "scopeAll": "Loetud kõigist avatud kuulutustest.",

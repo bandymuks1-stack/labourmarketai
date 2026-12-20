@@ -59,7 +59,6 @@ import {
 
 export interface ExternalVacanciesLabels {
   readonly sectionTitle: string;
-  readonly sectionNote: string;
   /** Worker-facing sentence for a non-current supply state. */
   readonly freshnessNotice: (freshness: SourceFreshnessV1) => string;
   /** Compressed-view header count, e.g. "top 2 of 20" (used only when the

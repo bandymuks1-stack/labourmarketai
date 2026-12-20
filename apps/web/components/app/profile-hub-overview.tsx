@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { CheckCircle2, Circle } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
+import { StatusChip } from "@/components/app/status-chip";
 import { statedIsoText } from "@/lib/cv/period-dates";
 import { deriveProfileNextAction } from "@/lib/dashboard/next-action";
 import { skillEvidenceStatus } from "@/lib/profile/skill-evidence";
@@ -570,9 +571,7 @@ export async function ProfileHubOverview({
                   </>
                 ) : null}
               </p>
-            ) : (
-              <p className="text-sm text-text-secondary">{t("explainer")}</p>
-            )}
+            ) : null}
         </div>
       </IdentityStage>
 
@@ -631,7 +630,9 @@ export async function ProfileHubOverview({
                   `setup-step-${s.key}`,
                   s.href,
                   `${i + 1}. ${tStep(`steps.${s.key}.title`)}`,
-                  tStep(`steps.${s.key}.hint`),
+                  // Only the profession step keeps its line: it says several
+                  // are allowed (owner §5); every other title is the question.
+                  s.key === "goal" ? tStep("steps.goal.hint") : null,
                   false,
                 ),
               )}
@@ -680,13 +681,11 @@ export async function ProfileHubOverview({
         </div>
       )}
 
-      {/* The single honest verification disclaimer for the unified profile. */}
-      <p
-        className="text-meta leading-relaxed text-text-muted"
-        data-testid="profile-hub-not-verified"
-      >
+      {/* The single honest evidence state for the unified profile: a chip,
+          never a sentence (owner rule 2026-12-20). */}
+      <StatusChip variant="neutral" testid="profile-hub-not-verified">
         {t("notVerified")}
-      </p>
+      </StatusChip>
 
       {/* ── WHAT TO DO NEXT ──────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-3">
@@ -907,9 +906,6 @@ export async function ProfileHubOverview({
                   "not yet supported" — never a verification claim. */}
               {skillEvidence && skillEvidence.declared > 0 && (
                 <div className="mt-2" data-testid="profile-hub-skill-evidence">
-                  <p className="text-xs leading-relaxed text-text-secondary">
-                    {t("evidence.intro")}
-                  </p>
                   <p className="text-xs font-medium text-text-primary">
                     {t("evidence.supported", {
                       supported: skillEvidence.supported,
