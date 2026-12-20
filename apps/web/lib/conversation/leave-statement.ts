@@ -411,12 +411,27 @@ const CLAUSE_EDGE = /[,;.!?]|\s(?:and|but|ir|bet|и|но|und|aber|en|maar|i|ale|
  *  "my leave tomorrow, cancel it" does not. */
 function isNotNewLeave(folded: string, kind: AbsenceType): boolean {
   if (LEAVE_DENIED.test(folded)) return true;
+  if (LEAVE_DECIDED.test(folded) && !OWN_WORD.test(folded) && !I_ASK.test(folded)) return true;
   if (!CHANGE_WORD.test(folded)) return false;
   const sick = kind === "sickness" && I_AM_SICK.test(folded);
   const clauses = (sick ? folded.replace(I_AM_SICK, " ") : folded).split(CLAUSE_EDGE);
   if (clauses.some((c) => CHANGE_WORD.test(c) && LEAVE_OR_REQUEST.test(c))) return true;
   return !(sick || clauses.some((c) => I_ASK.test(c) && KIND_WORDS.some(({ re }) => re.test(c))));
 }
+
+/** A decision on SOMEONE ELSE'S leave — "patvirtink Jono atostogas",
+ *  "approve Anna's leave", "отклони отпуск Ивана": a manager deciding a
+ *  request, never new leave for the speaker. Said with the speaker's own
+ *  possessive or ask ("approve my leave", "prašau patvirtinti atostogas") it
+ *  keeps the reading it had. */
+const LEAVE_DECIDED = new RegExp(
+  `${B}(?:patvirtink\\p{L}*|atmesk\\p{L}*|approve|reject|deny|одобри\\p{L}*|утверди\\p{L}*|отклони\\p{L}*|схвали\\p{L}*|genehmige|lehne|keur|zatwierdz\\p{L}*|odrzuc\\p{L}*|godkann|avsla)(?![\\p{L}])`,
+  "u",
+);
+const OWN_WORD = new RegExp(
+  `${B}(?:mano|savo|my|mine|мо[иеяю]\\p{L}*|mein\\p{L}*|mijn|moj\\p{L}*|min|mitt|mina)(?![\\p{L}])`,
+  "u",
+);
 
 /** Whether the sentence is about leave already filed (cancel, withdraw,
  *  change): it belongs to the person's own leave list, not to a new card. */
@@ -447,6 +462,19 @@ export function readLeaveStatement(text: string, todayIso: string): LeaveStateme
       ? todayIso
       : days.startDate;
   return { absenceType, startDate, endDate: halfDay && startDate ? startDate : endDate, halfDay };
+}
+
+/**
+ * The days a sentence about leave ALREADY FILED names ("atšauk mano atostogas
+ * gruodžio 22", "cancel my leave on Friday") — read by the same day reader a
+ * new request uses, so the chat's cancel door can tell which of the person's
+ * own requests is meant. Decides nothing about the change itself.
+ */
+export function readLeaveChangeDays(text: string, todayIso: string): { startDate: string | null; endDate: string | null } {
+  const folded = foldText(text ?? "");
+  const swedish = looksSwedish(text ?? "");
+  const days = readLeaveDays(text ?? "", leaveClause(folded, todayIso, swedish), todayIso, swedish, false);
+  return { startDate: days.startDate, endDate: days.endDate };
 }
 
 /** The words the days are read from. "I work tomorrow, I need leave on Friday":
