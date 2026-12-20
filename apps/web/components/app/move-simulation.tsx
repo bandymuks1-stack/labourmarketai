@@ -402,7 +402,7 @@ export function MoveSimulation({
             </Button>
           ) : null}
 
-          {result ? <MoveScenario whatIf={result} workspaceId={workspaceId} /> : null}
+          {result ? <Scenario whatIf={result} workspaceId={workspaceId} /> : null}
           {result && movable.length > 0 ? (
             <RealMoves
               people={movable}
@@ -479,7 +479,7 @@ function ProjectSelect({
 /** The answer, and nothing but the answer: no control in this frame changes
  *  anything. A dashed frame, as every plan on this page has: not a fact.
  *  Also the answer the project square shows before its Confirm. */
-export function MoveScenario({ whatIf, workspaceId }: { whatIf: GroupMoveWhatIf; workspaceId: string | null }) {
+export function Scenario({ whatIf, workspaceId }: { whatIf: GroupMoveWhatIf; workspaceId: string | null }) {
   const t = useTranslations("workforcePlanning.moveSim");
   const tPlan = useTranslations("workforcePlanning");
   const tSkill = useTranslations("skillNames");

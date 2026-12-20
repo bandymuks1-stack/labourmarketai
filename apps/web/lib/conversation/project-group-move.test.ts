@@ -436,7 +436,11 @@ describe("the screen", () => {
     expect(UI.match(/dispatchWorkerAction\("([^"]+)"/g)).toEqual(['dispatchWorkerAction("company.move-worker"']);
     expect(UI.indexOf('prepareConfirmationAction("company.move-worker"')).toBeLessThan(UI.indexOf('dispatchWorkerAction("company.move-worker"'));
     expect(UI).toContain("expectedWorkspaceId: workspaceId ?? undefined");
-    expect(UI).toContain('person.through === "person" && !person.alreadyThere && person.dates !== "clash"');
+    // The one predicate, shared with the project square.
+    expect(UI).toContain("const canMove = confirmedMoveApplies;");
+    expect(read("lib/conversation/project-group-move-model.ts")).toContain(
+      'person.through === "person" && !person.alreadyThere && person.dates !== "clash"',
+    );
   });
 
   it("keeps the real move outside the simulation's frame", () => {

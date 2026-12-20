@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowRightLeft } from "lucide-react";
 
 import { PersonPortrait } from "@/components/app/identity/person-portrait";
-import { MoveScenario } from "@/components/app/move-simulation";
+import { Scenario as MoveScenario } from "@/components/app/move-simulation";
 import { Button } from "@/components/ui/Button";
 import { dispatchWorkerAction, prepareConfirmationAction } from "@/lib/conversation/dispatch";
 import { confirmedMoveApplies } from "@/lib/conversation/project-group-move-model";
