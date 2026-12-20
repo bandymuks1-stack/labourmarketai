@@ -161,9 +161,9 @@ describe("honesty helper text — write in your own language; the original is wh
     expect(composer).toMatch(/composer\.languageHint/);
   });
 
-  it("the instructions composer still renders its language note", () => {
+  it("the instructions composer renders no language note (owner rule 2026-12-20)", () => {
     const composer = read("components/app/manager-instruction-composer.tsx");
-    expect(composer).toMatch(/labels\.languageNote/);
+    expect(composer).not.toMatch(/labels\.languageNote/);
   });
 });
 

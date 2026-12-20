@@ -138,7 +138,8 @@ describe("person home — first value and today regions", () => {
     goneFromCatalogues(["homeRegions.start.pickHelp", "homeRegions.start.skillsHelp"]);
     for (const [file, json] of CATALOGUES) {
       const v = at(json, "homeRegions.start.source") as string;
-      expect(v, file).toMatch(/LabourMarket\.ai\.?$/);
+      expect(v, file).toContain("LabourMarket.ai");
+      expect(v, file).not.toMatch(/\.\s+\S/);
     }
   });
 
