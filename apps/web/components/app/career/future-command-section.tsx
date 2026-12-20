@@ -9,9 +9,10 @@ import type { FutureAction, FutureCommand } from "@/lib/career/future-command-mo
 
 /**
  * FUTURE COMMAND — the person's forward view (vision §1.15 XVIII, FN-11.3):
- * the goal they set and what moves them towards it. Every line is a link to
- * the existing place where it is done; this block does nothing itself.
- * Server component over the pure `buildFutureCommand` model.
+ * the goal they set and what moves them towards it. Every line is a door to
+ * where its step is done: the conversation's prepared work-log flow, the
+ * public advertisements, the world map on the goal's vacancies. Nothing is
+ * written here. Server component over the pure `buildFutureCommand` model.
  *
  * The Learning Compass's next steps and recommendations are NOT re-worded
  * here: they are the compass's own components and strings. A person whose
@@ -25,11 +26,12 @@ export async function FutureCommandSection({
   readonly command: FutureCommand;
   readonly compassOnOverview: boolean;
 }) {
-  const [t, tCompass, tSkill, tProf] = await Promise.all([
+  const [t, tCompass, tSkill, tProf, tMap] = await Promise.all([
     getTranslations("careerUniverse"),
     getTranslations("learningCompass"),
     getTranslations("skillNames"),
     getTranslations("professions"),
+    getTranslations("marketMap"),
   ]);
   const skillLabel = (slug: string) =>
     tSkill.has(slug as never) ? tSkill(slug as never) : slug.replace(/[-_]/g, " ");
@@ -101,6 +103,16 @@ export async function FutureCommandSection({
                 <p className="text-xs text-text-secondary" data-testid="future-goal-also">
                   {t("alsoDeclared", { professions: goal.alsoDeclared.map(professionLabel).join(", ") })}
                 </p>
+              ) : null}
+              {/* Where the goal's measured demand is: the one map. */}
+              {goal.mapHref ? (
+                <Link
+                  href={goal.mapHref as "/dashboard"}
+                  className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-text-primary underline-offset-4 hover:underline"
+                  data-testid="future-goal-map"
+                >
+                  {tMap("pageTitle")} →
+                </Link>
               ) : null}
             </>
           ) : (

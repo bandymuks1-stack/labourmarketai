@@ -7,6 +7,7 @@ import { TrustInsightCard } from "@/components/intelligence/trust-insight-card";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { moveSourceParam } from "@/lib/navigation/cross-surface-doors";
 import { getCompanyDemandIntelligence } from "@/lib/intelligence/intelligence-read";
 import { buildCompanyDemandTrustCard } from "@/lib/intelligence/trust-card-model";
 import { openDemandIntakeAsCompanyAction } from "@/lib/company/demand-intake-navigation";
@@ -115,11 +116,15 @@ export default async function CompanyWorkforcePlanningPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  /** `plan` — the work-plan actions' bounded return vocabulary (CAL-8). */
-  searchParams: Promise<{ from?: string; by?: string; plan?: string }>;
+  /** `plan` — the work-plan actions' bounded return vocabulary (CAL-8).
+   *  `move` — the project the move simulation starts from (a door from that
+   *  project's team view, FN-11.3); the simulation takes it only from the
+   *  list it reads for this viewer. */
+  searchParams: Promise<{ from?: string; by?: string; plan?: string; move?: string | string[] }>;
 }) {
   const { locale } = await params;
-  const { from: rawFrom, by: rawBy, plan: planOutcome } = await searchParams;
+  const { from: rawFrom, by: rawBy, plan: planOutcome, move: rawMove } = await searchParams;
+  const moveSource = moveSourceParam(rawMove);
   setRequestLocale(locale);
   // A `?org=` link naming another workspace: the switch (or "unavailable")
   // INSTEAD of the page, decided in this request before any read
@@ -201,6 +206,13 @@ export default async function CompanyWorkforcePlanningPage({
       );
     }
   }
+
+  // Without an organization workspace nothing is read, so the source a door
+  // asked for (`?move=`) is not handed over and the simulation does not open
+  // itself. It is keyed by the workspace: after the switch it is a new
+  // simulation (no notice or list of the previous one) and takes the source.
+  const moveSimulationKey = currentOrg ?? "personal";
+  const moveSimulationSource = currentOrg ? moveSource : null;
 
   // ── Market context (Contextual Intelligence UI v1): the org's OWN 90-day
   //    demand aggregates as a trust card — full trust report (derived
@@ -889,7 +901,7 @@ export default async function CompanyWorkforcePlanningPage({
         {utilisationSection}
         {timelineSection}
         {commitmentsSection}
-        <MoveSimulation workspaceId={currentOrg} switchWorkspace={moveSimulationSwitch} />
+        <MoveSimulation key={moveSimulationKey} workspaceId={currentOrg} initialFromId={moveSimulationSource} switchWorkspace={moveSimulationSwitch} />
         {availabilitySection}
         <WorkPlanSection locale={locale} outcome={planOutcome} />
         <div
@@ -925,7 +937,7 @@ export default async function CompanyWorkforcePlanningPage({
       {utilisationSection}
       {timelineSection}
       {commitmentsSection}
-      <MoveSimulation workspaceId={currentOrg} switchWorkspace={moveSimulationSwitch} />
+      <MoveSimulation key={moveSimulationKey} workspaceId={currentOrg} initialFromId={moveSimulationSource} switchWorkspace={moveSimulationSwitch} />
       {availabilitySection}
       <WorkPlanSection locale={locale} outcome={planOutcome} />
 
