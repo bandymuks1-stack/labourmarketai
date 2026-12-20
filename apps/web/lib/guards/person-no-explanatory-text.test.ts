@@ -331,15 +331,17 @@ describe("timesheets and absences (person)", () => {
     }
   });
 
-  it("absences: no page intro, no honest note; the balance keeps its one source line", () => {
+  it("absences: no page intro, no honest note; the balance keeps who decides and the source", () => {
     expect(read("app/[locale]/dashboard/absences/page.tsx")).not.toContain('t("pageIntro")');
     expect(read("components/app/absence-panel.tsx")).not.toContain("honestNote");
     expect(read("components/app/conversation/leave-request-action.tsx")).not.toContain("honestNote");
     goneFromCatalogues(["absences.honestNote"]);
-    for (const [file, json] of CATALOGUES) {
-      const v = at(json, "absences.balance.advisoryNote");
-      if (typeof v === "string") expect(v, file).not.toMatch(/[.]\s+\S/);
-    }
+    // The 'guidance for planning' lead-in is gone; who decides and the
+    // not-the-law source stay (pinned by the employee-requests honesty guard).
+    const en = CATALOGUES.find(([f]) => f === "en.json")![1];
+    expect(at(en, "absences.balance.advisoryNote")).toBe(
+      "Your manager makes the decision. The numbers come from your company's own settings, not from the law.",
+    );
   });
 });
 
