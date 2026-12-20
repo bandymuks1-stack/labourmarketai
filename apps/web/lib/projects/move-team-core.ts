@@ -6,6 +6,10 @@
  * source ended with a link to it and to this request — so there is no second
  * write here, no compensation and no fallback to two calls.
  *
+ * The members the preview showed travel with the call; the database compares
+ * them as a set with the team's members now and refuses `member_set_changed`
+ * before any write (a fresh preview is needed).
+ *
  * The same `requestId` sent again (a retry after a lost answer) is a replay:
  * the database returns the recorded result and writes nothing; with another
  * target it is refused. A late replay never brings back an ended target.
@@ -31,6 +35,7 @@ export type MoveTeamRefusal =
   | "not_a_team"
   | "project_completed"
   | "team_has_no_members"
+  | "member_set_changed"
   | "already_on_target";
 
 export type MoveTeamResult =
@@ -50,6 +55,7 @@ export type MoveTeamCall = (input: {
   readonly sourceAssignmentId: string;
   readonly targetProjectId: string;
   readonly requestId: string;
+  readonly expectedMemberIds: readonly string[];
 }) => Promise<MoveTeamRpcAnswer>;
 
 const REFUSALS: ReadonlySet<string> = new Set<MoveTeamRefusal>([
@@ -60,6 +66,7 @@ const REFUSALS: ReadonlySet<string> = new Set<MoveTeamRefusal>([
   "not_a_team",
   "project_completed",
   "team_has_no_members",
+  "member_set_changed",
   "already_on_target",
 ]);
 
@@ -101,6 +108,9 @@ export async function moveTeamCore(
     readonly fromAssignmentId: string;
     readonly toProjectId: string;
     readonly requestId: string;
+    /** The team's members the preview showed: the database moves only this
+     *  exact set (member_set_changed otherwise, nothing written). */
+    readonly expectedMemberIds: readonly string[];
   },
   call: MoveTeamCall,
 ): Promise<MoveTeamResult> {
@@ -110,6 +120,7 @@ export async function moveTeamCore(
         sourceAssignmentId: input.fromAssignmentId,
         targetProjectId: input.toProjectId,
         requestId: input.requestId,
+        expectedMemberIds: input.expectedMemberIds,
       }),
     );
   } catch {

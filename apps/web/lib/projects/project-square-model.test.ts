@@ -4,6 +4,7 @@ import type { TeamAssignmentRow } from "@/lib/projects/team-assignment-model";
 
 import {
   buildSquareColumns,
+  sameProfileSet,
   squareCardMovable,
   squareMayMove,
   squareMoveRefusal,
@@ -167,7 +168,24 @@ describe("the square after a team Move", () => {
     expect(squareTeamMoveOutcome({ kind: "already_moved" })).toBe("changed");
     expect(squareTeamMoveOutcome({ kind: "not_authorized" })).toBe("failed");
     expect(squareTeamMoveOutcome({ kind: "refused", code: "request_reused" })).toBe("failed");
+    expect(squareTeamMoveOutcome({ kind: "refused", code: "project_completed" })).toBe("failed");
+    // The team's people are not the previewed ones: preview again.
+    expect(squareTeamMoveOutcome({ kind: "refused", code: "member_set_changed" })).toBe("changed");
     expect(squareTeamMoveOutcome({ kind: "unavailable" })).toBe("unavailable");
     expect(squareTeamMoveOutcome({ kind: "unknown" })).toBe("unknown");
+  });
+});
+
+describe("the same people", () => {
+  it("compares sets of profile ids, never counts", () => {
+    expect(sameProfileSet(["p", "q"], ["q", "p"])).toBe(true);
+    expect(sameProfileSet(["p", "q", "q"], ["q", "p"])).toBe(true);
+    expect(sameProfileSet(["P"], ["p"])).toBe(true);
+    // T1 was [p, q], is [q] now, p still on the project through T2.
+    expect(sameProfileSet(["p", "q"], ["q"])).toBe(false);
+    // Same count, other people.
+    expect(sameProfileSet(["p", "q"], ["q", "r"])).toBe(false);
+    expect(sameProfileSet(["p", "", null], ["p"])).toBe(true);
+    expect(sameProfileSet([], ["p"])).toBe(false);
   });
 });

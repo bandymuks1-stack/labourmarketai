@@ -14,6 +14,7 @@ import { loadGroupMovePeople, loadProjectGroupMoveWhatIf } from "@/lib/conversat
 import { GROUP_MOVE_PEOPLE_LIMIT, type GroupMoveWhatIf } from "@/lib/conversation/project-move-contract";
 import { playerInitials } from "@/lib/identity/player-identity";
 import {
+  sameProfileSet,
   squareMoveRefusal,
   squareMoveTargets,
   squareTeamMoveOutcome,
@@ -39,7 +40,7 @@ import { cn } from "@/lib/utils";
 type Pending = { readonly card: SquareCard; readonly to: SquareColumn };
 type Read =
   | { readonly kind: "loading" }
-  | { readonly kind: "ok"; readonly whatIf: GroupMoveWhatIf }
+  | { readonly kind: "ok"; readonly whatIf: GroupMoveWhatIf; readonly memberIds: readonly string[] }
   | { readonly kind: "notice"; readonly notice: "unavailable" | "changed" | "stale" };
 
 const cardName = (card: SquareCard, unnamed: string) => (card.kind === "person" ? card.name : (card.name ?? unnamed));
@@ -380,8 +381,11 @@ function MovePanel({
         // simulation selects a team by).
         const people = await loadGroupMovePeople({ fromProjectId: card.projectId, expectedWorkspaceId });
         if (people.kind !== "ok") return settle(noticeOf(people.kind));
-        ids = [...(people.teams.find((x) => x.teamId === card.teamId)?.memberIds ?? [])];
+        ids = [...new Set(people.teams.find((x) => x.teamId === card.teamId)?.memberIds ?? [])];
         if (ids.length === 0 || ids.length > GROUP_MOVE_PEOPLE_LIMIT) return settle(noticeOf("not-found"));
+        // The board's people and this read's people are the same SET, or the
+        // team changed since the board was drawn.
+        if (!sameProfileSet(ids, card.members.map((m) => m.profileId))) return settle(noticeOf("not-found"));
       }
       const r = await loadProjectGroupMoveWhatIf({
         workerProfileIds: ids,
@@ -391,7 +395,7 @@ function MovePanel({
         teamAssignmentId: card.kind === "team" ? card.assignmentId : null,
         expectedWorkspaceId,
       });
-      settle(r.kind === "ok" ? { kind: "ok", whatIf: r.whatIf } : noticeOf(r.kind));
+      settle(r.kind === "ok" ? { kind: "ok", whatIf: r.whatIf, memberIds: ids } : noticeOf(r.kind));
     })().catch(() => settle({ kind: "notice", notice: "unavailable" }));
     return () => {
       live = false;
@@ -404,7 +408,7 @@ function MovePanel({
     ((card.kind === "team" && !teamMoveOff) || (whatIf.people.length === 1 && confirmedMoveApplies(whatIf.people[0]!)));
 
   async function confirm() {
-    if (!whatIf) return;
+    if (!whatIf || read.kind !== "ok") return;
     setBusy(true);
     setRefusal(null);
     const words = { name, from: whatIf.from.title, to: whatIf.to.title };
@@ -437,6 +441,7 @@ function MovePanel({
         fromAssignmentId: card.assignmentId,
         toProjectId: to.projectId,
         requestId,
+        expectedMemberIds: read.memberIds,
       });
       const outcome = squareTeamMoveOutcome(res);
       if (outcome !== "unavailable") router.refresh();
@@ -448,7 +453,10 @@ function MovePanel({
       }
       // No answer: the board reads again, Move sends the same request.
       if (outcome === "unknown") return setRefusal(tSim("notice.unavailable"));
-      return setRefusal(outcome === "changed" ? tSim("notice.changed") : tSim("moveFailed", { name }));
+      // The team or its people changed since this preview: this preview is
+      // closed (Move off); dragging again reads a fresh one.
+      if (outcome === "changed") return setRead({ kind: "notice", notice: "changed" });
+      return setRefusal(tSim("moveFailed", { name }));
     } catch {
       setBusy(false);
       if (card.kind === "team") {

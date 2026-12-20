@@ -18,7 +18,7 @@ begin
     raise exception 'ROLLBACK REFUSED: % team_assignments row(s) were moved by move_team_assignment_v1 - forward-fix instead', n;
   end if;
 end $$;
-drop function if exists public.move_team_assignment_v1(uuid, uuid, uuid);
+drop function if exists public.move_team_assignment_v1(uuid, uuid, uuid, uuid[]);
 drop index if exists public.team_assignments_move_request_v1;
 alter table public.team_assignments drop column if exists move_request_id;
 commit;

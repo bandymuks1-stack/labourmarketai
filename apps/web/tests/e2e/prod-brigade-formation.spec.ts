@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { clickUntilVisible } from "./click-until-visible";
 import { inviteCapGate } from "./invite-cap";
 import { chooseWorkContextIfAsked } from "./worklog-context";
 import { bearerOf, qaApi } from "./prod-qa-api";
@@ -264,6 +265,172 @@ test("14. persistence: a brand-new owner session still shows the brigade with bo
   await expect(page.getByTestId(teamTestId)).toContainText(TEAM, { timeout: 30_000 });
   await expect(page.getByTestId(teamTestId).locator("li .text-state-success")).toHaveCount(2, { timeout: 30_000 });
   await ctx.close();
+});
+
+// ── §3b THE PROJECT SQUARE: the brigade moves between two of Alfa's projects ──
+//
+// WRK-6 / PR #4149: one atomic move (move_team_assignment_v1). The brigade is
+// THIS run's synthetic brigade; the two projects are the project-execution
+// walk's own reusable QA-SYNTHETIC projects of Alfa (created the same way,
+// only when missing). The walk writes only rows it creates itself: one team
+// assignment on project A (assigned here), its move to B, and the end of the
+// B row. Nothing of any other team or project is touched. If the RPC is not
+// in production yet, the step is skipped as NOT VERIFIED (never a pass).
+const SQUARE_FROM = "QA-SYNTHETIC vykdymo projektas";
+const SQUARE_TO = "QA-SYNTHETIC vykdymo projektas B";
+/** Team assignment ids THIS step created (A, then the moved row on B). */
+const squareRows = new Set<string>();
+
+async function alfaProject(title: string): Promise<{ id: string; status: string } | null> {
+  const res = await qaApi(
+    `/rest/v1/projects?select=id,status&title=eq.${encodeURIComponent(title)}&order=created_at.asc&limit=1`,
+    bearerOf("owner"),
+  );
+  expect(res.status, "own projects answered").toBe(200);
+  const rows = (await res.json()) as { id: string; status: string }[];
+  return rows[0] ?? null;
+}
+
+type SquareRow = {
+  id: string;
+  project_id: string;
+  ended_at: string | null;
+  end_reason: string | null;
+  replaced_by_id: string | null;
+  move_request_id: string | null;
+};
+
+async function teamRows(teamId: string, projectIds: readonly string[]): Promise<SquareRow[]> {
+  const res = await qaApi(
+    `/rest/v1/team_assignments?select=id,project_id,ended_at,end_reason,replaced_by_id,move_request_id&team_org_id=eq.${teamId}&project_id=in.(${projectIds.join(",")})&order=assigned_at.asc`,
+    bearerOf("owner"),
+  );
+  expect(res.status, "the brigade's team assignments answered").toBe(200);
+  return (await res.json()) as SquareRow[];
+}
+
+/** The project block of the assignments panel whose heading is exactly `title`. */
+const projectBlock = (page: Page, title: string) =>
+  page
+    .getByTestId("project-assignments")
+    .filter({ has: page.locator("p", { hasText: new RegExp(`^${title}(\\s·|$)`) }) })
+    .first();
+
+const squareColumn = (page: Page, projectId: string) =>
+  page.getByTestId("project-square-column").and(page.locator(`[data-project-id="${projectId}"]`));
+
+test("14b. the owner moves the brigade from project A to B on the square; both projects and the history hold after a reload", async ({ browser }) => {
+  test.setTimeout(300_000);
+  expect(teamTestId, "step 1-2 created this run's brigade").not.toBe("");
+  const teamId = teamTestId.replace("team-brigade-", "");
+  const token = bearerOf("owner");
+
+  // Is the RPC in production? An empty call is refused by its input check
+  // before anything is read or written; a missing function answers 404.
+  const probe = await qaApi("/rest/v1/rpc/move_team_assignment_v1", token, {
+    method: "POST",
+    body: { p_source_assignment_id: null, p_target_project_id: null, p_request_id: null, p_expected_member_ids: null },
+  });
+  const probeBody = (await probe.json().catch(() => ({}))) as { code?: string; message?: string };
+  if (probe.status === 404 || probeBody.code === "PGRST202" || probeBody.code === "42883") {
+    test.info().annotations.push({ type: "NOT VERIFIED", description: "move_team_assignment_v1 is not applied in production" });
+    test.skip(true, "NOT VERIFIED: move_team_assignment_v1 is not applied in production; the team move was not walked");
+  }
+  expect(probeBody.message, "the move RPC refuses an empty call by its input check").toBe("move_input_required");
+
+  const { ctx, page } = await as(browser, "owner");
+  try {
+    await useWorkspace(page, ALFA, "/lt/dashboard/projects");
+    // The two reusable synthetic projects, created through the project form only when missing.
+    for (const title of [SQUARE_FROM, SQUARE_TO]) {
+      if (await alfaProject(title)) continue;
+      await page.goto("/lt/dashboard/company/projects/new");
+      await page.getByRole("main").getByTestId("project-name-input").fill(title);
+      await page.getByRole("main").getByTestId("project-create-submit").click();
+      const ok = page.getByRole("main").getByTestId("project-context-created");
+      const err = page.getByRole("main").getByTestId("project-create-error");
+      await expect(ok.or(err)).toBeVisible({ timeout: 30_000 });
+      if (await err.isVisible()) throw new Error(`project not created: ${await err.getAttribute("data-code")}`);
+    }
+    const from = (await alfaProject(SQUARE_FROM))!;
+    const to = (await alfaProject(SQUARE_TO))!;
+    expect(from?.id, "project A exists").toMatch(/^[0-9a-f-]{36}$/);
+    expect(to?.id, "project B exists").toMatch(/^[0-9a-f-]{36}$/);
+    if (from.status === "completed" || to.status === "completed") {
+      test.info().annotations.push({ type: "NOT VERIFIED", description: "a walk project is completed" });
+      test.skip(true, "NOT VERIFIED: a QA-SYNTHETIC walk project is completed; the team move was not walked");
+    }
+
+    // A: the brigade is assigned to project A through the project's own team control.
+    await page.goto("/lt/dashboard/projects");
+    const blockA = projectBlock(page, SQUARE_FROM);
+    await expect(blockA.getByTestId("project-team-select")).toBeVisible({ timeout: 30_000 });
+    await blockA.getByTestId("project-team-select").selectOption({ label: TEAM });
+    await blockA.getByTestId("project-team-submit").click();
+    await expect(blockA.getByTestId("project-team-row").filter({ hasText: TEAM })).toBeVisible({ timeout: 30_000 });
+    const onA = (await teamRows(teamId, [from.id])).filter((r) => r.ended_at === null);
+    expect(onA, "one active row of this run's brigade on A").toHaveLength(1);
+    const sourceId = onA[0]!.id;
+    squareRows.add(sourceId);
+
+    // The square: the brigade's card on A → Move → B → preview → Move.
+    await page.goto("/lt/dashboard/projects");
+    const card = squareColumn(page, from.id).getByTestId("project-square-card").filter({ hasText: TEAM });
+    await expect(card, "the brigade is a card in A's column").toHaveCount(1, { timeout: 30_000 });
+    const menu = card.getByTestId("project-square-menu");
+    await clickUntilVisible(card.getByTestId("project-square-move"), menu, { what: "the square Move menu" });
+    await menu.getByTestId("project-square-target").filter({ hasText: new RegExp(`^${SQUARE_TO}$`) }).click();
+    const panel = squareColumn(page, to.id).getByTestId("project-square-what-if");
+    await expect(panel).toBeVisible({ timeout: 30_000 });
+    const confirm = panel.getByTestId("project-square-confirm");
+    await expect(confirm, "the preview of this brigade's move is ready").toBeEnabled({ timeout: 30_000 });
+    await confirm.click();
+    const done = page.getByTestId("project-square-outcome").locator(".text-state-success");
+    const refused = panel.getByTestId("project-square-refusal");
+    await expect(done.or(refused)).toBeVisible({ timeout: 30_000 });
+    if (await refused.isVisible()) throw new Error(`the square refused the move: ${(await refused.innerText()).slice(0, 200)}`);
+
+    // After a reload: the brigade is on B and no longer on A.
+    await page.reload();
+    await expect(squareColumn(page, to.id).getByTestId("project-square-card").filter({ hasText: TEAM }), "on B after a reload").toHaveCount(1, {
+      timeout: 30_000,
+    });
+    await expect(squareColumn(page, from.id).getByTestId("project-square-card").filter({ hasText: TEAM }), "not on A after a reload").toHaveCount(0);
+
+    // The history holds: A's row is ended as moved, linked to the B row and to one request.
+    const rows = await teamRows(teamId, [from.id, to.id]);
+    const source = rows.find((r) => r.id === sourceId);
+    const target = rows.find((r) => r.project_id === to.id && r.ended_at === null);
+    expect(target, "one active row of the brigade on B").toBeTruthy();
+    squareRows.add(target!.id);
+    expect(source?.ended_at, "A's row is kept, ended").not.toBeNull();
+    expect(source?.end_reason).toBe("moved");
+    expect(source?.replaced_by_id, "A's row points at the B row").toBe(target!.id);
+    expect(source?.move_request_id, "A's row carries the move's request").toMatch(/^[0-9a-f-]{36}$/);
+    expect(rows.filter((r) => r.ended_at === null && r.project_id === from.id), "nothing of the brigade left active on A").toHaveLength(0);
+
+    // Cleanup through the product: the B row this step made is ended.
+    await page.goto("/lt/dashboard/projects");
+    const rowB = projectBlock(page, SQUARE_TO).getByTestId("project-team-row").filter({ hasText: TEAM });
+    await rowB.getByTestId("project-team-end").click();
+    await expect(rowB, "the brigade's B row ended").toHaveCount(0, { timeout: 30_000 });
+    console.info("[square] brigade moved A → B, history kept, B row ended");
+  } finally {
+    await ctx.close();
+  }
+});
+
+/** Whatever step 14b reached: only the rows it created that are still active are ended (history kept). */
+test.afterAll(async () => {
+  if (!ENABLED || squareRows.size === 0) return;
+  const token = bearerOf("owner");
+  for (const id of squareRows) {
+    const res = await qaApi("/rest/v1/rpc/end_team_assignment_v1", token, {
+      method: "POST",
+      body: { p_assignment_id: id, p_reason: `QA-SYNTHETIC ${RUN} square walk cleanup` },
+    });
+    console.info(`[square] cleanup ${id.slice(0, 8)}: ${res.status} ${(await res.text()).slice(0, 40)}`);
+  }
 });
 
 // ── §4 B2B: a buyer's need → the brigade offers → both talk → agreed in principle ──

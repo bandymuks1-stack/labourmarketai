@@ -23,24 +23,51 @@
 -- carry a move.
 --
 -- SOLUTION — one function, move_team_assignment_v1:
---   1. locks the source row (FOR UPDATE): moves of one row serialize;
---   2. checks authority BEFORE any write, with the two EXISTING rules and
---      nothing wider: the END rule on the source (can_manage_project(source)
---      OR manages_organization(team) OR is_admin()) AND the ASSIGN rule on the
---      target ((can_manage_project(target) AND (manages_organization(team) OR
---      is_admin())) OR is_admin()). A missing row answers the same 42501;
---   3. a replay of the same request on the same source and target returns
---      the recorded result and writes nothing; the same request id with
---      another target or source is refused; a late replay never writes, so
---      it never brings back an ended target;
+--   1. reads the source row (unlocked) and checks authority BEFORE any lock
+--      or write, with the two EXISTING rules and nothing wider: the END rule
+--      on the source (can_manage_project(source) OR
+--      manages_organization(team) OR is_admin()) AND the ASSIGN rule on the
+--      target ((can_manage_project(target) AND (manages_organization(team)
+--      OR is_admin())) OR is_admin()). A missing row answers the same 42501;
+--   2. LOCK ORDER (always the same, so two moves, or a move and a project
+--      completion, cannot deadlock): first the two project rows, FOR SHARE,
+--      in ascending id order; then the source assignment row, FOR UPDATE.
+--      FOR SHARE on the target blocks a concurrent completion (UPDATE /
+--      FOR UPDATE of that project) until this transaction ends, and a move
+--      that waited behind a completion reads the committed status: a
+--      completed target is refused (project_completed) with no write, the
+--      source stays active. FOR UPDATE on the source serializes the moves of
+--      one row;
+--   2b. after both locks: ONE v_effective_at := clock_timestamp() (not now(),
+      the transaction start) is the instant of the member comparison, the
+      target's assigned_at and the source's ended_at; and BOTH authority rules
+      are checked again in the fresh READ COMMITTED snapshot, so a right
+      revoked while the move waited refuses it before the replay branch and
+      before any write;
+  3. a replay of the same request on the same source and target returns
+--      the recorded result and writes nothing (no row, no audit); the same
+--      request id with another target or source is refused; a late replay
+--      never writes, so it never brings back an ended target or its history;
 --   4. an ended source (ended, replaced or moved by anyone else) is refused
 --      without writes; so are a scoped source, the same project, a non-team,
---      a completed or missing target, a team with nobody in it, and a team
---      already active on the target;
---   5. writes exactly TWO rows of team_assignments, in this transaction: the
---      target row (insert) and the source row (ended, end_reason 'moved',
---      replaced_by_id = the target row, move_request_id = the request). Any
---      refusal after the insert aborts the whole transaction.
+--      a completed or missing target, a team with nobody in it (no active
+      engagement, or no member AT v_effective_at), a team
+--      already active on the target, and a team whose CURRENT members are
+--      not exactly the set the caller previewed (member_set_changed: the
+--      preview showed other people; a fresh preview is needed);
+--   5. writes, in this transaction: the target row (insert) with its
+--      team_assigned_v1 audit row, then the source row (ended, end_reason
+--      'moved', replaced_by_id = the target row, move_request_id = the
+--      request) with its team_assignment_ended_v1 audit row — the same two
+--      audit actions, entities and payload fields as assign_team_to_work_v1
+--      and end_team_assignment_v1 (20261003150600). Any refusal after the
+--      insert aborts the whole transaction.
+--
+-- Members: the same resolver as list_team_assignment_members_v1 for an
+-- active assignment (engagement_contexts 'employee' of the team for which
+-- team_member_at_v1(team, profile, v_effective_at) holds), compared as SETS
+-- of profile ids (order and duplicates ignored). A NULL element in the
+-- expected set is refused (move_input_required).
 --
 -- The link to the target reuses the existing replaced_by_id column (WRK-6:
 -- "replacement is recorded"); the only new column is move_request_id, unique
@@ -61,7 +88,7 @@
 -- ROLLBACK (down): supabase/rollbacks/20261220194912_team_assignment_move_between_projects.down.sql
 -- refuses while any row carries a move_request_id (real move history), then
 -- drops the function, the index and the column:
---   -- drop function if exists public.move_team_assignment_v1(uuid, uuid, uuid);
+--   -- drop function if exists public.move_team_assignment_v1(uuid, uuid, uuid, uuid[]);
 --   -- drop index if exists public.team_assignments_move_request_v1;
 --   -- alter table public.team_assignments drop column if exists move_request_id;
 -- ════════════════════════════════════════════════════════════════════════
@@ -85,28 +112,78 @@ create unique index if not exists team_assignments_move_request_v1
 create or replace function public.move_team_assignment_v1(
   p_source_assignment_id uuid,
   p_target_project_id    uuid,
-  p_request_id           uuid
+  p_request_id           uuid,
+  p_expected_member_ids  uuid[]
 ) returns jsonb
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
-  uid       uuid := auth.uid();
-  v_src     record;
-  v_team    record;
-  v_project record;
-  v_target  record;
-  v_id      uuid;
+  uid              uuid := auth.uid();
+  v_src            record;
+  v_team           record;
+  v_lock           record;
+  v_target         record;
+  v_target_found   boolean := false;
+  v_target_status  public.projects.status%type;
+  v_expected       uuid[];
+  v_current        uuid[];
+  v_effective_at   timestamptz;
+  v_id             uuid;
 begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
   end if;
-  if p_source_assignment_id is null or p_target_project_id is null or p_request_id is null then
+  if p_source_assignment_id is null or p_target_project_id is null or p_request_id is null
+     or p_expected_member_ids is null or cardinality(p_expected_member_ids) = 0
+     or cardinality(p_expected_member_ids) > 500
+     or array_position(p_expected_member_ids, null) is not null then
     raise exception 'move_input_required' using errcode = '22023';
   end if;
 
-  -- The source row, locked: every move of it waits here for the one before.
+  -- The source row, unlocked: only its (immutable) team and project are used
+  -- before the locks below.
+  select ta.id, ta.team_org_id, ta.project_id into v_src
+    from public.team_assignments ta
+   where ta.id = p_source_assignment_id;
+  if not found then
+    raise exception 'Not authorized to move this team assignment' using errcode = '42501';
+  end if;
+
+  -- Authority, before any lock or write: the END rule on the source ...
+  if not coalesce((
+       public.can_manage_project(v_src.project_id)
+       or public.manages_organization(v_src.team_org_id)
+       or public.is_admin()), false) then
+    raise exception 'Not authorized to move this team assignment' using errcode = '42501';
+  end if;
+  -- ... AND the ASSIGN rule on the target (authority over both ends).
+  if not coalesce((
+       (public.can_manage_project(p_target_project_id)
+          and (public.manages_organization(v_src.team_org_id) or public.is_admin()))
+       or public.is_admin()), false) then
+    raise exception 'Not authorized to move this team assignment' using errcode = '42501';
+  end if;
+
+  -- LOCK 1 of 2: both projects, FOR SHARE, ascending id. A completion of the
+  -- target that holds its row is waited for; the status read here is the
+  -- committed one after that wait.
+  for v_lock in
+    select p.id, p.status
+      from public.projects p
+     where p.id in (v_src.project_id, p_target_project_id)
+     order by p.id
+       for share
+  loop
+    if v_lock.id = p_target_project_id then
+      v_target_found := true;
+      v_target_status := v_lock.status;
+    end if;
+  end loop;
+
+  -- LOCK 2 of 2: the source row: every move of it waits here for the one
+  -- before, and is read again as that one left it.
   select ta.id, ta.team_org_id, ta.project_id, ta.work_object_id, ta.task_id,
          ta.ended_at, ta.replaced_by_id, ta.move_request_id
     into v_src
@@ -117,14 +194,21 @@ begin
     raise exception 'Not authorized to move this team assignment' using errcode = '42501';
   end if;
 
-  -- Authority, before anything else: the END rule on the source ...
+  -- Both locks are held. ONE instant for everything this move reads and
+  -- writes: clock_timestamp(), not now() (now() is the transaction start, so
+  -- a member who joined while this move waited for a lock would be missed by
+  -- the comparison yet carried by the move).
+  v_effective_at := clock_timestamp();
+
+  -- Authority AGAIN, in a fresh READ COMMITTED snapshot taken after the
+  -- waits: a right revoked while this move waited refuses it here, before
+  -- the replay branch and before any write. The same two rules as above.
   if not coalesce((
        public.can_manage_project(v_src.project_id)
        or public.manages_organization(v_src.team_org_id)
        or public.is_admin()), false) then
     raise exception 'Not authorized to move this team assignment' using errcode = '42501';
   end if;
-  -- ... AND the ASSIGN rule on the target (authority over both ends).
   if not coalesce((
        (public.can_manage_project(p_target_project_id)
           and (public.manages_organization(v_src.team_org_id) or public.is_admin()))
@@ -172,12 +256,10 @@ begin
   if not found or v_team.organization_type is distinct from 'team' then
     raise exception 'not_a_team' using errcode = '22023';
   end if;
-  select p.id, p.status into v_project
-    from public.projects p where p.id = p_target_project_id;
-  if not found then
+  if not v_target_found then
     raise exception 'Not authorized to move this team assignment' using errcode = '42501';
   end if;
-  if v_project.status = 'completed' then
+  if v_target_status = 'completed' then
     raise exception 'project_completed' using errcode = '22023';
   end if;
   if not exists (
@@ -189,10 +271,30 @@ begin
     raise exception 'team_has_no_members' using errcode = '22023';
   end if;
 
-  -- Write 1 of 2: the target row. A team already active there is refused;
-  -- nothing has been written yet.
-  insert into public.team_assignments (team_org_id, project_id, assigned_by)
-    values (v_src.team_org_id, p_target_project_id, uid)
+  -- The people moving are the people previewed: the team's members now, as
+  -- list_team_assignment_members_v1 resolves them, equal AS A SET to the
+  -- caller's preview. Otherwise nothing is written.
+  select coalesce(array_agg(distinct e order by e), '{}'::uuid[]) into v_expected
+    from unnest(p_expected_member_ids) as e
+   where e is not null;
+  select coalesce(array_agg(distinct ec.profile_id order by ec.profile_id), '{}'::uuid[]) into v_current
+    from public.engagement_contexts ec
+   where ec.organization_id = v_src.team_org_id
+     and ec.relationship_slug = 'employee'
+     and public.team_member_at_v1(v_src.team_org_id, ec.profile_id, v_effective_at);
+  -- Nobody is a member at this instant (e.g. every active member starts
+  -- later): there is no team to move.
+  if cardinality(v_current) = 0 then
+    raise exception 'team_has_no_members' using errcode = '22023';
+  end if;
+  if v_expected is distinct from v_current then
+    raise exception 'member_set_changed' using errcode = '22023';
+  end if;
+
+  -- Write 1: the target row. A team already active there is refused; nothing
+  -- has been written yet.
+  insert into public.team_assignments (team_org_id, project_id, assigned_by, assigned_at)
+    values (v_src.team_org_id, p_target_project_id, uid, v_effective_at)
   on conflict (
       team_org_id, project_id,
       coalesce(work_object_id, '00000000-0000-0000-0000-000000000000'::uuid),
@@ -203,18 +305,27 @@ begin
   if v_id is null then
     raise exception 'already_on_target' using errcode = '22023';
   end if;
+  -- Write 2: its audit row, as assign_team_to_work_v1 writes it.
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'team_assigned_v1', 'team_assignments', v_id,
+    jsonb_build_object('team_org_id', v_src.team_org_id, 'project_id', p_target_project_id,
+                       'work_object_id', null::uuid, 'task_id', null::uuid));
 
-  -- Write 2 of 2: the source ends, linked to the target and the request.
+  -- Write 3: the source ends, linked to the target and the request.
   update public.team_assignments
-     set status = 'ended', ended_at = now(), ended_by = uid,
+     set status = 'ended', ended_at = v_effective_at, ended_by = uid,
          end_reason = 'moved', replaced_by_id = v_id,
          move_request_id = p_request_id
    where id = v_src.id;
+  -- Write 4: its audit row, as end_team_assignment_v1 writes it.
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'team_assignment_ended_v1', 'team_assignments', v_src.id,
+    jsonb_build_object('project_id', v_src.project_id, 'team_org_id', v_src.team_org_id));
 
   return jsonb_build_object('outcome', 'moved', 'assignment_id', v_id, 'target_active', true);
 end;
 $$;
-revoke all on function public.move_team_assignment_v1(uuid, uuid, uuid) from public, anon;
-grant execute on function public.move_team_assignment_v1(uuid, uuid, uuid) to authenticated;
+revoke all on function public.move_team_assignment_v1(uuid, uuid, uuid, uuid[]) from public, anon;
+grant execute on function public.move_team_assignment_v1(uuid, uuid, uuid, uuid[]) to authenticated;
 
 commit;

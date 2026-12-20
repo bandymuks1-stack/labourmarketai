@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { moveTeamCore, moveTeamOutcome } from "./move-team-core";
 
 const NEW = "11111111-1111-4111-8111-111111111111";
-const input = { fromAssignmentId: "old", toProjectId: "p2", requestId: "r1" };
+const input = { fromAssignmentId: "old", toProjectId: "p2", requestId: "r1", expectedMemberIds: ["m1", "m2"] };
 const err = (code: string, message = "") => ({ data: null, error: { code, message } });
 
 describe("moving a team between projects", () => {
@@ -11,7 +11,12 @@ describe("moving a team between projects", () => {
     const call = vi.fn(async () => ({ data: { outcome: "moved", assignment_id: NEW, target_active: true }, error: null }));
     const r = await moveTeamCore(input, call);
     expect(call).toHaveBeenCalledTimes(1);
-    expect(call).toHaveBeenCalledWith({ sourceAssignmentId: "old", targetProjectId: "p2", requestId: "r1" });
+    expect(call).toHaveBeenCalledWith({
+      sourceAssignmentId: "old",
+      targetProjectId: "p2",
+      requestId: "r1",
+      expectedMemberIds: ["m1", "m2"],
+    });
     expect(r).toEqual({ kind: "moved", assignmentId: NEW, replayed: false });
   });
 
@@ -46,6 +51,7 @@ describe("moving a team between projects", () => {
       "not_a_team",
       "project_completed",
       "team_has_no_members",
+      "member_set_changed",
       "already_on_target",
       "move_input_required",
     ] as const) {

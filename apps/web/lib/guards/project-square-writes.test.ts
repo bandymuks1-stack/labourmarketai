@@ -23,6 +23,7 @@ const ACTIONS = read("lib/projects/team-assignment-actions.ts");
 const CORE = read("lib/projects/move-team-core.ts");
 const SERVER = read("lib/projects/team-assignment.ts");
 const PAGE = read("app/[locale]/dashboard/projects/page.tsx");
+const WHAT_IF = read("lib/conversation/project-move.ts");
 
 const fnBody = (src: string, name: string) => {
   const at = src.indexOf(name);
@@ -91,9 +92,23 @@ describe("project square writes", () => {
   it("the screen sends one request id per what-if and turns Move off when the move is unavailable", () => {
     expect(BOARD).toMatch(/const \[requestId\] = useState\(\(\) => crypto\.randomUUID\(\)\)/);
     expect(BOARD).toMatch(/moveTeamAssignmentAction\(\{[\s\S]*?requestId,[\s\S]*?\}\)/);
+    // The previewed people travel with the move; a changed team closes the
+    // preview (a fresh one is read on the next drag).
+    expect(BOARD).toMatch(/expectedMemberIds: read\.memberIds/);
+    expect(BOARD).toMatch(/sameProfileSet\(ids, card\.members\.map\(\(m\) => m\.profileId\)\)/);
+    expect(BOARD).toMatch(/if \(outcome === "changed"\) return setRead\(\{ kind: "notice", notice: "changed" \}\)/);
     expect(BOARD).toMatch(/squareTeamMoveOutcome\(res\)/);
     expect(BOARD).toMatch(/setTeamMoveOff\(true\)/);
     expect(BOARD).toMatch(/card\.kind === "team" && !teamMoveOff/);
+  });
+
+  it("a team preview is the moving row's people as a SET, not a count", () => {
+    const loader = fnBody(WHAT_IF, "export async function loadProjectGroupMoveWhatIf");
+    expect(loader).toMatch(/if \(!sameProfileSet\(\[\.\.\.selected\], row\.members\.map\(\(m\) => m\.profileId\)\)\) return \{ kind: "not-found" \};/);
+    const action = fnBody(ACTIONS, "export async function moveTeamAssignmentAction");
+    expect(action).toMatch(/expectedMemberIds: \[\.\.\.new Set\(members\.map/);
+    const rpc = fnBody(SERVER, "export async function callMoveTeamAssignment");
+    expect(rpc).toMatch(/p_expected_member_ids: input\.expectedMemberIds/);
   });
 
   it("the page puts only the acting organization's projects on the board", () => {

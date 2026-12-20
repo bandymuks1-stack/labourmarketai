@@ -10,6 +10,7 @@ import { readMoveSourceStanding } from "@/lib/projects/move-source-standing";
 import { sourceTeamSide, staysOnSourceThroughTeam } from "@/lib/projects/move-source-standing-model";
 import { deriveProjectReadinessRatio } from "@/lib/projects/operations-centre-model";
 import { getProjectOperations } from "@/lib/projects/operations";
+import { sameProfileSet } from "@/lib/projects/project-square-model";
 import { loadProjectsForResult } from "@/lib/projects/project-workspace";
 import { suggestedReadinessItemKeys } from "@/lib/projects/readiness-items";
 import { getProjectTeamAssignments } from "@/lib/projects/team-assignment";
@@ -314,7 +315,12 @@ export async function loadProjectGroupMoveWhatIf(
     // Whether the rest of the team rows keep someone cannot be said unread.
     if (teams.status !== "ok") return { kind: "unavailable" };
     // The row is no longer active on the source: not the scenario asked about.
-    if (!(teams.byProject.get(fromProjectId) ?? []).some((t) => t.id === movingAssignmentId)) return { kind: "not-found" };
+    const row = (teams.byProject.get(fromProjectId) ?? []).find((t) => t.id === movingAssignmentId);
+    if (!row) return { kind: "not-found" };
+    // The row's members now are not the people asked about (one left the team
+    // while another team keeps them on the source: the counts can still
+    // match): not the scenario asked about. Compared as sets, never counts.
+    if (!sameProfileSet([...selected], row.members.map((m) => m.profileId))) return { kind: "not-found" };
   }
 
   // Unread team rows (a failed read, or a store that is not there) are not

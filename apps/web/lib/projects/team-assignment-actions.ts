@@ -73,8 +73,17 @@ export async function moveTeamAssignmentAction(input: {
   fromAssignmentId: string;
   toProjectId: string;
   requestId: string;
+  expectedMemberIds: readonly string[];
 }): Promise<MoveTeamResult> {
-  if (!UUID.test(input.fromAssignmentId) || !UUID.test(input.toProjectId) || !UUID.test(input.requestId)) {
+  const members = Array.isArray(input.expectedMemberIds) ? input.expectedMemberIds : [];
+  if (
+    !UUID.test(input.fromAssignmentId) ||
+    !UUID.test(input.toProjectId) ||
+    !UUID.test(input.requestId) ||
+    members.length === 0 ||
+    members.length > 500 ||
+    !members.every((m) => typeof m === "string" && UUID.test(m))
+  ) {
     return { kind: "refused", code: "move_input_required" };
   }
   const result = await moveTeamCore(
@@ -82,6 +91,7 @@ export async function moveTeamAssignmentAction(input: {
       fromAssignmentId: input.fromAssignmentId,
       toProjectId: input.toProjectId,
       requestId: input.requestId.toLowerCase(),
+      expectedMemberIds: [...new Set(members.map((m) => m.toLowerCase()))],
     },
     (args) => callMoveTeamAssignment(args),
   );

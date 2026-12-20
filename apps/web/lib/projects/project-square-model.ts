@@ -176,7 +176,8 @@ export function squareCardMovable(card: SquareCard, columns: readonly SquareColu
 /**
  * What the square shows after a team Move (state words only):
  *   moved       — done;
- *   changed     — the source moved or ended meanwhile: choose again;
+ *   changed     — the source moved or ended meanwhile, or the team's members
+ *                 are not the people previewed: preview again;
  *   failed      — refused before any write;
  *   unknown     — no answer: the board reads again, Move sends the same
  *                 request (a replay writes nothing);
@@ -190,12 +191,30 @@ export function squareTeamMoveOutcome(result: MoveTeamResult): SquareTeamMoveOut
       return "moved";
     case "already_moved":
       return "changed";
-    case "not_authorized":
     case "refused":
+      return result.code === "member_set_changed" ? "changed" : "failed";
+    case "not_authorized":
       return "failed";
     case "unavailable":
       return "unavailable";
     case "unknown":
       return "unknown";
   }
+}
+
+/**
+ * The same people, as SETS of profile ids (order and repeats ignored, empty
+ * ids dropped). A team preview is shown only when the board's read and the
+ * preview's read name exactly the same people; a count is not enough (one
+ * member gone while another team keeps them on the project leaves the counts
+ * equal and the people different).
+ */
+export function sameProfileSet(a: readonly (string | null | undefined)[], b: readonly (string | null | undefined)[]): boolean {
+  const norm = (xs: readonly (string | null | undefined)[]) =>
+    new Set(xs.map((x) => String(x ?? "").trim().toLowerCase()).filter(Boolean));
+  const x = norm(a);
+  const y = norm(b);
+  if (x.size !== y.size) return false;
+  for (const id of x) if (!y.has(id)) return false;
+  return true;
 }
