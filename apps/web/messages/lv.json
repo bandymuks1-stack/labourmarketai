@@ -6401,7 +6401,7 @@
   "absences": {
     "balance": {
       "title": "Mans atvaļinājuma atlikums {year}",
-      "advisoryNote": "Skaitļi nāk no jūsu uzņēmuma iestatījumiem, nevis no likuma.",
+      "advisoryNote": "Lēmumu pieņem jūsu vadītājs. Skaitļi nāk no jūsu uzņēmuma iestatījumiem, nevis no likuma.",
       "noPolicy": "Jūsu uzņēmums šeit vēl nav noteicis atvaļinājumu limitus.",
       "remaining": "atlicis {days} d.",
       "detail": "{entitlement} gadā + {carryover} pārcelts − {used} izmantots",

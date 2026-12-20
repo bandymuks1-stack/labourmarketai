@@ -698,7 +698,7 @@
     "reject": "Atmesti",
     "balance": {
       "title": "Mano atostogų likutis {year}",
-      "advisoryNote": "Skaičiai — iš jūsų įmonės nustatymų, ne iš įstatymų.",
+      "advisoryNote": "Sprendimą priima jūsų vadovas. Skaičiai — iš jūsų įmonės nustatymų, ne iš įstatymų.",
       "noPolicy": "Jūsų įmonė čia dar nenustatė atostogų limitų.",
       "remaining": "liko {days} d.",
       "detail": "{entitlement} per metus + {carryover} perkelta − {used} panaudota",

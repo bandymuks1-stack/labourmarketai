@@ -6401,7 +6401,7 @@
   "absences": {
     "balance": {
       "title": "Minu puhkusejääk {year}",
-      "advisoryNote": "Arvud tulevad sinu ettevõtte seadetest, mitte seadusest.",
+      "advisoryNote": "Otsustab sinu juht. Arvud tulevad sinu ettevõtte seadetest, mitte seadusest.",
       "noPolicy": "Sinu ettevõte pole siin veel puhkuselimiite määranud.",
       "remaining": "jäänud {days} p",
       "detail": "{entitlement} aastas + {carryover} üle kantud − {used} kasutatud",

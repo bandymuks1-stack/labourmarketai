@@ -698,7 +698,7 @@
     "reject": "Avvisa",
     "balance": {
       "title": "Mitt semestersaldo {year}",
-      "advisoryNote": "Talen kommer från ditt företags egna inställningar, inte från lagen.",
+      "advisoryNote": "Din chef fattar beslutet. Talen kommer från ditt företags egna inställningar, inte från lagen.",
       "noPolicy": "Ditt företag har ännu inte angett semesterkvoter här.",
       "remaining": "{days} d kvar",
       "detail": "{entitlement} per år + {carryover} överfört − {used} använt",

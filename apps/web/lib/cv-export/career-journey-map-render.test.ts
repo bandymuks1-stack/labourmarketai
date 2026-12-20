@@ -98,7 +98,7 @@ describe("CareerJourneyMap — render", () => {
 
   it("keeps selectable skill lines when there is no horizon", () => {
     const h = renderToStaticMarkup(createElement(CareerJourneyMap, { journey: { ...journey({}), horizon: [] }, labels: labels() }));
-    expect(h).toContain("Tap a line");
+    expect(h).toContain('data-testid="cv-journey-legend"');
     expect(h).toContain('data-testid="cv-journey-line-panel-install"');
     expect(h).not.toContain("Horizon");
   });

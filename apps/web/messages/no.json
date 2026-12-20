@@ -6401,7 +6401,7 @@
   "absences": {
     "balance": {
       "title": "Min feriesaldo {year}",
-      "advisoryNote": "Tallene kommer fra bedriftens egne innstillinger, ikke fra loven.",
+      "advisoryNote": "Lederen din bestemmer. Tallene kommer fra bedriftens egne innstillinger, ikke fra loven.",
       "noPolicy": "Bedriften din har ennå ikke fastsatt feriekvoter her.",
       "remaining": "{days} d igjen",
       "detail": "{entitlement} per år + {carryover} overført − {used} brukt",

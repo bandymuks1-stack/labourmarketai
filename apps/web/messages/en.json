@@ -698,7 +698,7 @@
     "reject": "Reject",
     "balance": {
       "title": "My leave balance {year}",
-      "advisoryNote": "The numbers come from your company's own settings, not from the law.",
+      "advisoryNote": "Your manager makes the decision. The numbers come from your company's own settings, not from the law.",
       "noPolicy": "Your company has not set leave allowances here yet.",
       "remaining": "{days} d left",
       "detail": "{entitlement} per year + {carryover} carried over − {used} used",

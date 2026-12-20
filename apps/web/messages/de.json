@@ -698,7 +698,7 @@
     "reject": "Ablehnen",
     "balance": {
       "title": "Mein Urlaubskonto {year}",
-      "advisoryNote": "Die Zahlen stammen aus den Einstellungen Ihres Unternehmens, nicht aus dem Gesetz.",
+      "advisoryNote": "Ihre Führungskraft entscheidet. Die Zahlen stammen aus den Einstellungen Ihres Unternehmens, nicht aus dem Gesetz.",
       "noPolicy": "Ihr Unternehmen hat hier noch keine Urlaubskontingente festgelegt.",
       "remaining": "{days} T übrig",
       "detail": "{entitlement} pro Jahr + {carryover} übertragen − {used} verbraucht",

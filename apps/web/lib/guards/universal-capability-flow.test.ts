@@ -103,13 +103,15 @@ describe("Guard: onboarding + profile read for every human, not just workers", (
     });
 
     it(`${loc}: the profile hub frames evidence as activity, not work-only`, () => {
+      // Owner rule 2026-12-20 removed the evidence intro; the lead stays
+      // about the person, never narrowed to employment.
       const hub = loadJson(`messages/${loc}.json`).profileHub as {
         lead: string;
-        evidence: { intro: string };
+        evidence: { intro?: string };
       };
-      const blob = `${hub.lead} ${hub.evidence.intro}`;
-      const broad = loc === "lt" ? /veikl|mokym/i : /activit|learning/i;
-      expect(broad.test(blob), `${loc} profileHub not broadened: "${blob}"`).toBe(true);
+      expect(hub.evidence.intro).toBeUndefined();
+      const narrow = loc === "lt" ? /darb/i : /\bwork|job|employ/i;
+      expect(narrow.test(hub.lead), `${loc} profileHub lead narrowed: "${hub.lead}"`).toBe(false);
     });
   }
 });

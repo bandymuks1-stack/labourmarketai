@@ -698,7 +698,7 @@
     "reject": "Odrzuć",
     "balance": {
       "title": "Mój stan urlopu {year}",
-      "advisoryNote": "Liczby pochodzą z ustawień Państwa firmy, nie z prawa.",
+      "advisoryNote": "Decyduje Państwa przełożony. Liczby pochodzą z ustawień Państwa firmy, nie z prawa.",
       "noPolicy": "Państwa firma nie ustaliła tu jeszcze limitów urlopu.",
       "remaining": "zostało {days} dni",
       "detail": "{entitlement} rocznie + {carryover} przeniesione − {used} wykorzystane",

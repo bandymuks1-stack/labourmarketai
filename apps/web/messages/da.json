@@ -698,7 +698,7 @@
     "reject": "Afvis",
     "balance": {
       "title": "Min feriesaldo {year}",
-      "advisoryNote": "Tallene kommer fra din virksomheds egne indstillinger, ikke fra loven.",
+      "advisoryNote": "Din leder beslutter. Tallene kommer fra din virksomheds egne indstillinger, ikke fra loven.",
       "noPolicy": "Din virksomhed har endnu ikke fastsat ferierammer her.",
       "remaining": "{days} d tilbage",
       "detail": "{entitlement} pr. år + {carryover} overført − {used} brugt",

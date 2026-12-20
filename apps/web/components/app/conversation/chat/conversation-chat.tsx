@@ -8745,12 +8745,19 @@ export function ConversationChat({
          * through the SAME `contactEmployerAction` the interest card's button
          * runs (server-side re-verification, nothing sent outside) and the
          * chat hands over to it; several → the board, so the person picks the
-         * card; none → the board with the honest "show interest first" line.
-         * A company context has no employer to write to from here.
+         * card; none → the board, where each need carries its own action.
+         * A company context answers with the personal-act line.
          */
         writeEmployer: () => {
           if (identity === "company") {
-            withTyping(() => assistant(fallbackText, starterChips));
+            // The same personal-act answer the find-work and new-jobs doors give.
+            const personal = (auth?.workspaces ?? []).find((w) => w.kind === "personal");
+            withTyping(() =>
+              assistant(
+                t("findWorkInCompanyContext"),
+                personal ? [{ id: `ws:${personal.id}`, label: t("workspacePersonal") }] : undefined,
+              ),
+            );
             return;
           }
           const failed = () =>

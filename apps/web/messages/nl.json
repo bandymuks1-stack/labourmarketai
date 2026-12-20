@@ -698,7 +698,7 @@
     "reject": "Afwijzen",
     "balance": {
       "title": "Mijn verloftegoed {year}",
-      "advisoryNote": "De aantallen komen uit de instellingen van uw bedrijf, niet uit de wet.",
+      "advisoryNote": "Uw leidinggevende beslist. De aantallen komen uit de instellingen van uw bedrijf, niet uit de wet.",
       "noPolicy": "Uw bedrijf heeft hier nog geen verloftegoeden ingesteld.",
       "remaining": "{days} d over",
       "detail": "{entitlement} per jaar + {carryover} meegenomen − {used} gebruikt",
