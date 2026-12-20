@@ -4878,8 +4878,7 @@
           "saving": "Zapisywanie...",
           "saved": "Zapisano",
           "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
-          "needsMigration": "Nie udało się wykonać działania. Proszę spróbować ponownie.",
-          "keepOnlyHint": "Zapisane dane można tu zmienić, ale nie usunąć: puste pole zachowuje to, co zapisano."
+          "needsMigration": "Nie udało się wykonać działania. Proszę spróbować ponownie."
         },
         "checks": {
           "eyebrow": "Proszę sprawdzić, czy o to Państwu chodziło",

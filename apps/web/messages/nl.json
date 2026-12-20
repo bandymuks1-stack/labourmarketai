@@ -4878,8 +4878,7 @@
           "saving": "Opslaan...",
           "saved": "Opgeslagen",
           "error": "Opslaan is niet gelukt. Probeer het opnieuw.",
-          "needsMigration": "De actie kon niet worden voltooid. Probeer het opnieuw.",
-          "keepOnlyHint": "Opgeslagen gegevens kunt u hier wijzigen, niet wissen: een leeg veld behoudt wat is opgeslagen."
+          "needsMigration": "De actie kon niet worden voltooid. Probeer het opnieuw."
         },
         "checks": {
           "eyebrow": "Controleer of u dit bedoelde",

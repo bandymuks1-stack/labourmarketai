@@ -4878,8 +4878,7 @@
           "saving": "Saving...",
           "saved": "Saved",
           "error": "Could not save. Please try again.",
-          "needsMigration": "Couldn’t complete the action. Please try again.",
-          "keepOnlyHint": "Saved figures can be changed here, not cleared: an empty field keeps what is saved."
+          "needsMigration": "Couldn’t complete the action. Please try again."
         },
         "checks": {
           "eyebrow": "Check this is what you meant",

@@ -287,7 +287,7 @@ test("P-4 (2.2). the work card's availability, pay and locations persist, then r
   workCardOriginal = original;
 
   // A saved figure can be CHANGED but not cleared (the RPC keeps it on an
-  // empty field — `keepOnlyHint`), so the walk changes only what is already
+  // empty field, so a saved field is `required`), so the walk changes only what is already
   // saved and can therefore be put back exactly. The preferred-country list
   // can be cleared, so it is always walked.
   const next: Record<string, string> = { countries: "LT, NO" };

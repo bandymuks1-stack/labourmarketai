@@ -4878,8 +4878,7 @@
           "saving": "Wird gespeichert...",
           "saved": "Gespeichert",
           "error": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
-          "needsMigration": "Die Aktion konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.",
-          "keepOnlyHint": "Gespeicherte Angaben lassen sich hier ändern, nicht löschen: ein leeres Feld behält das Gespeicherte."
+          "needsMigration": "Die Aktion konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
         },
         "checks": {
           "eyebrow": "Prüfen Sie, ob Sie das gemeint haben",

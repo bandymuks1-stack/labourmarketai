@@ -4873,8 +4873,7 @@
           "saving": "Gemmer...",
           "saved": "Gemt",
           "error": "Kunne ikke gemme. Prøv igen.",
-          "needsMigration": "Handlingen kunne ikke gennemføres. Prøv igen.",
-          "keepOnlyHint": "Gemte tal kan ændres her, men ikke ryddes: et tomt felt bevarer det gemte."
+          "needsMigration": "Handlingen kunne ikke gennemføres. Prøv igen."
         },
         "checks": {
           "eyebrow": "Tjek, at det er det, du mente",

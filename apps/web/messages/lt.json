@@ -4878,8 +4878,7 @@
           "saving": "Saugoma...",
           "saved": "Išsaugota",
           "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
-          "needsMigration": "Nepavyko atlikti veiksmo. Bandykite dar kartą.",
-          "keepOnlyHint": "Išsaugotus duomenis čia galima pakeisti, bet ne ištrinti: tuščias laukas palieka tai, kas išsaugota."
+          "needsMigration": "Nepavyko atlikti veiksmo. Bandykite dar kartą."
         },
         "checks": {
           "eyebrow": "Patikrinkite, ar taip ir turėjote omeny",

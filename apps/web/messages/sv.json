@@ -4878,8 +4878,7 @@
           "saving": "Sparar...",
           "saved": "Sparat",
           "error": "Det gick inte att spara. Försök igen.",
-          "needsMigration": "Åtgärden kunde inte slutföras. Försök igen.",
-          "keepOnlyHint": "Sparade siffror kan ändras här, men inte rensas: ett tomt fält behåller det som är sparat."
+          "needsMigration": "Åtgärden kunde inte slutföras. Försök igen."
         },
         "checks": {
           "eyebrow": "Kontrollera att det här är vad du menade",
