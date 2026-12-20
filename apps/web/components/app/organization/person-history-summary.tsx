@@ -148,7 +148,6 @@ export async function PersonHistorySummaryBlock({
               </li>
             ))}
           </ul>
-          <p className="text-meta text-text-muted">{t("months.note")}</p>
         </section>
       ) : null}
 
@@ -182,9 +181,6 @@ export async function PersonHistorySummaryBlock({
             {t("skills.unavailable")}
           </p>
         )}
-        <p className="text-meta text-text-muted" data-testid="company-person-skills-note">
-          {t("skills.note")}
-        </p>
         {signals.kind === "ok" && signals.truncated ? (
           <p className="text-meta text-text-muted">{t("skills.truncated")}</p>
         ) : null}

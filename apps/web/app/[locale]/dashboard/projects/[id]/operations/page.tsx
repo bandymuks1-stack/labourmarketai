@@ -298,7 +298,6 @@ export default async function ProjectOperationsPage({
     locationLabel: t("locationLabel"),
     startLabel: t("startLabel"),
     notSet: t("notSet"),
-    schemaNote: t("schemaNote"),
     countersTitle: t("countersTitle"),
     totalAssigned: t("counters.totalAssigned"),
     viaTeam: t("counters.viaTeam"),
@@ -336,10 +335,8 @@ export default async function ProjectOperationsPage({
     playerCardLink: t("worker.playerCardLink"),
     instructionLink: t("worker.instructionLink"),
     skillClarifyLink: t("worker.skillClarifyLink"),
-    notesTitle: t("notesTitle"),
     documentsNote: t("notes.documents"),
     candidateSkillNote: t("notes.candidateSkill"),
-    readinessHonestyNote: t("notes.readiness"),
     // v2 — operational status
     statusTitle: t("statusTitle"),
     statusEmpty: t("statusEmpty"),
@@ -590,12 +587,11 @@ export default async function ProjectOperationsPage({
             </span>
           )}
         </div>
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("hours.note")}
-          {projectHours.journaled.state === "measured" && projectHours.journaled.truncated
-            ? ` ${tCentre("hours.truncated", { count: projectHours.journaled.entries })}`
-            : ""}
-        </p>
+        {projectHours.journaled.state === "measured" && projectHours.journaled.truncated ? (
+          <p className="text-meta leading-relaxed text-text-muted">
+            {tCentre("hours.truncated", { count: projectHours.journaled.entries })}
+          </p>
+        ) : null}
       </section>
 
       {/* ARENA rhythm (TASK 07 slice 2): the S3.5 one-tap confirm queue
@@ -836,9 +832,6 @@ export default async function ProjectOperationsPage({
             })}
           </ul>
         )}
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("attention.note")}
-        </p>
       </section>
 
       {/* The board keeps everything it rendered before — the attention rows
@@ -955,9 +948,6 @@ export default async function ProjectOperationsPage({
             ))}
           </ul>
         )}
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("resources.note")}
-        </p>
       </section>
 
       {/* ── PR G tasks: open project tasks inline (bounded), honest
@@ -1037,9 +1027,6 @@ export default async function ProjectOperationsPage({
             {tCentre("evidence.photosLabel")}: {evidence.photoCount}
           </span>
         </div>
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("evidence.note")}
-        </p>
         <Link
           href={keepWorkspaceParam(`/dashboard/projects/${id}` as "/dashboard", currentOrg)}
           data-testid="ops-evidence-gallery-link"
@@ -1048,16 +1035,6 @@ export default async function ProjectOperationsPage({
           {tCentre("evidence.link")} →
         </Link>
       </section>
-
-      {/* Honest scope line: the centre composes records that already exist —
-          nothing absent (milestones, issue registers, resource tables) is
-          simulated. */}
-      <p
-        className="text-meta leading-relaxed text-text-muted"
-        data-testid="ops-centre-honest-note"
-      >
-        {tCentre("honestNote")}
-      </p>
     </div>
   );
 }

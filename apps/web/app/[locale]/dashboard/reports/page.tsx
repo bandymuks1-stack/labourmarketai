@@ -327,7 +327,6 @@ export default async function ReportsHubPage({
             >
               {t("exports.title")}
             </h1>
-            <p className="text-xs text-text-muted">{t("exports.note")}</p>
             <ul className="flex flex-col gap-1">
               <li>
                 <Link
@@ -373,7 +372,6 @@ export default async function ReportsHubPage({
           untimedWords={untimedWords}
         />
       )}
-      <p className="text-xs text-text-muted">{t("honestyNote")}</p>
     </div>
   );
 }

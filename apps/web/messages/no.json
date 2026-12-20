@@ -9,8 +9,7 @@
     "readError": "Det lagrede valget ditt kunne ikke leses. Last inn siden på nytt for å endre det."
   },
   "demandReadback": {
-    "notVerifiedYet": "Bedriften din er ennå ikke verifisert, så behovene du sender inn her vises ikke for arbeidere før verifiseringen er fullført.",
-    "notVerifiedHowTo": "Legg til organisasjonsnummer og be om en gjennomgang",
+    "notVerifiedHowTo": "Bekreft bedriften",
     "heading": "[EN] Your submitted requests",
     "note": "[EN] Saved to your private space and reviewed manually — we don't suggest candidates automatically. Status updates appear here.",
     "empty": "[EN] No requests submitted yet. Submit your need above and it will appear here with its status.",
@@ -35,7 +34,8 @@
       "agreed": "Har godtatt datoene: {count} — tildel til et prosjekt",
       "declined": "Avslått: {count} — se andre kandidater",
       "unreadable": "Fremdriften i vurdering og bookinger på forespørslene dine kunne ikke leses akkurat nå."
-    }
+    },
+    "hiddenFromWorkers": "Vises ikke for arbeidstakere"
   },
   "journey": {
     "eyebrow": "Slik fungerer det",
@@ -211,7 +211,6 @@
           "sending": "[EN] Sending...",
           "done": "[EN] Saved. Your need is now visible in your space.",
           "error": "[EN] Couldn't send. Please try again.",
-          "progressHelper": "[EN] These steps show progress. Active actions are shown below.",
           "errorOpenNeedLimitUpgrade": "Gratisplanen til denne organisasjonen tillater 1 aktiv stilling. Lukk én, eller aktiver START-planen (95 €/måned) i organisasjonskontoen.",
           "errorOpenNeedLimitIndividual": "Denne organisasjonen har nådd grensen for aktive stillinger i planen sin. Ingenting ble belastet eller endret. Kontakt oss.",
           "openNeedUsage": "Aktive stillinger: {used} av {limit} brukt · {remaining} igjen",
@@ -2105,7 +2104,6 @@
       "prev": "Nyere",
       "next": "Eldre"
     },
-    "moreToolsHint": "Sites and locations, photo gallery",
     "consolidation": {
       "title": "Importerte rader som er ett objekt",
       "summary": "Importen opprettet {rows} prosjektrader; {fragments} av dem gjentar et objekt en annen rad allerede nevner. Etter sammenslåing av de foreslåtte gruppene gjenstår {after} prosjekter.",
@@ -2125,11 +2123,8 @@
     "deck": {
       "label": "Dette kan du gjøre",
       "new": "Nytt prosjekt",
-      "newHint": "Opprett det og kom i gang",
       "assign": "Tildel en arbeider",
-      "assignHint": "Til et prosjekt",
       "teams": "Tildel et lag",
-      "teamsHint": "Et lag til et prosjekt eller en oppgave",
       "chat": "Samtaler",
       "toolsLabel": "Andre verktøy"
     },
@@ -3247,13 +3242,12 @@
   "workforcePlanning": {
     "eyebrow": "[EN] Company workspace",
     "title": "[EN] Workforce planning",
-    "intro": "[EN] Upcoming work, team capacity and gaps in one view — built from your work needs and projects.",
     "module": {
       "title": "[EN] Workforce planning",
       "desc": "[EN] Upcoming work vs. capacity — gaps, risk date and a suggested step."
     },
     "notAuthed": "[EN] Sign in to see your workforce plan.",
-    "empty": "[EN] No upcoming work here yet. This view fills in from your work needs and projects — you can start from any point and add details later.",
+    "empty": "[EN] No upcoming work",
     "entries": {
       "chooseTitle": "[EN] Start from whichever point suits you",
       "title": "[EN] Other starting points",
@@ -3288,8 +3282,6 @@
     },
     "action": {
       "title": "[EN] Recommended next step",
-      "optionalHint": "[EN] A suggestion based on your current data — any other starting point works too.",
-      "statusHint": "[EN] there is no separate page for this step yet, so plan it with your team.",
       "none": "[EN] Nothing needs action right now.",
       "secondaryTitle": "[EN] Also suggested",
       "kind": {
@@ -3305,7 +3297,6 @@
     "timeline": {
       "title": "[EN] Upcoming work",
       "undated": "[EN] No date yet",
-      "undatedHint": "[EN] These entries join the month view once a start date is set — you can add it later.",
       "source": {
         "demand": "[EN] Work need",
         "project": "[EN] Project"
@@ -6677,8 +6668,7 @@
     "form": {
       "invoiceNoLabel": "Fakturanummer (valgfritt)",
       "invoiceNoPlaceholder": "f.eks. FA-2026-014",
-      "vatLabel": "MVA-beløp (valgfritt)",
-      "invoiceHint": "Fakturanummer og MVA er valgfrie. Hvis en mottatt faktura gjentar et allerede lagret nummer fra samme motpart, lagres posten likevel, og du ser en advarsel."
+      "vatLabel": "MVA-beløp (valgfritt)"
     },
     "actions": {
       "requestApproval": "Be om godkjenning",
@@ -7237,6 +7227,7 @@
     "capacity": {
       "heading": "Hvem er ledig nå",
       "free": "ledig",
+      "freeNoLeaveData": "ledig (ingen fraværsdata)",
       "away": "borte",
       "awayUntil": "borte til {date}",
       "summary": "{free} ledige · {committed} i arbeid · {away} borte",
@@ -7244,10 +7235,8 @@
       "booked": "booket",
       "until": "til {date}",
       "undated": "uten datoer",
-      "outlookHeading": "Ledige folk, neste 4 uker",
+      "outlookHeading": "Ledige etter plan, neste 4 uker",
       "outlookWeek": "Fra {date}: {free} av {total} ledige",
-      "outlookNote": "Ut fra registrerte bookinger og fravær — et anslag, ikke et løfte.",
-      "absencesUnknown": "Fravær registreres ikke ennå — ledig betyr at ingen har sagt noe annet.",
       "more": "{count, plural, =1 {1 person til på planleggingssiden} other {# personer til på planleggingssiden}}",
       "assign": "Sett på et prosjekt",
       "plan": "Åpne planlegging",
@@ -7353,7 +7342,6 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "groupUnavailable": "Denne gruppen er ikke lenger tilgjengelig.",
         "noPendingRequests": "Ingen forespørsler om å bli med venter.",
         "recognition": {
@@ -7387,8 +7375,7 @@
           "assign": "Tildel prosjekt",
           "openCalendar": "Åpne kalender"
         },
-        "inviteShareLinkLabel": "Lenke til den inviterte",
-        "inviteShareLinkHint": "Send denne lenken slik du vil (SMS, melding). Etter registrering med samme e-post finner personen invitasjonen i kontoen sin.",
+        "inviteShareLinkLabel": "Registreringslenke — registrer deg med den inviterte e-posten",
         "inviteShareCopy": "Kopier lenke",
         "inviteShareCopied": "Kopiert"
       }
@@ -7515,8 +7502,7 @@
   "organizationDoors": {
     "pages": {
       "people": {
-        "summaryWithoutInvitations": "{active} aktive · {members} medlemmer · {review} gjennomgår journaler",
-        "moreToolsHint": "People import, organisation records, member review, employment"
+        "summaryWithoutInvitations": "{active} aktive · {members} medlemmer · {review} gjennomgår journaler"
       }
     }
   },
@@ -7915,7 +7901,7 @@
       "openProfile": "Åpne personens side"
     },
     "unavailable": "Personens historikk kunne ikke leses akkurat nå. Det betyr ikke at det ikke finnes noen.",
-    "empty": "Det er ennå ingen historikkposter for denne personen. Lesingen gikk bra — det finnes ingen.",
+    "empty": "Ingen poster",
     "stats": {
       "records": "Poster",
       "hours": "Timer som oppgitt",
@@ -7933,12 +7919,10 @@
       "undated": "Dato ikke registrert"
     },
     "months": {
-      "title": "Oppgitte timer per måned",
-      "note": "Kun poster for enkeltdager. Periodesummer fordeles aldri på dager eller måneder."
+      "title": "Oppgitte timer per måned"
     },
     "skills": {
       "title": "Ferdigheter historikken peker på",
-      "note": "Utledet fra organisasjonens historikk, ikke verifisert. En ferdighet vises når organisasjonen selv har nevnt den; det er ikke en påstand om personen.",
       "records": "Poster: {count}",
       "empty": "Ingen ferdighet er nevnt i disse postene.",
       "unavailable": "Ferdighetssignaler kunne ikke leses akkurat nå. Det betyr ikke at det ikke finnes noen.",
@@ -7948,7 +7932,6 @@
     "truncated": "Det finnes flere poster enn én visning leser. De {count} leste vises; summer dekker bare dem.",
     "profile": {
       "title": "[EN] Living profile from this organization's history",
-      "subtitle": "[EN] Built from the records your organization supplied, before any account exists. Organization-reported, not independently verified. If the person later claims an account, it is linked without changing this history.",
       "unavailable": "[EN] The work picture could not be read right now. That does not mean there is no work.",
       "fit": {
         "title": "[EN] Fit to your open needs",
@@ -7969,8 +7952,7 @@
         "employer": "Arbeidsgiver",
         "years": "År",
         "skills": "Ferdigheter",
-        "skillsSelf": "det personen skriver om seg selv",
-        "note": "En klassisk CV stopper her: en tittel, en arbeidsgiver, et spenn av år."
+        "skillsSelf": "det personen skriver om seg selv"
       },
       "living": {
         "label": "LabourMarket.ai — fra registreringene",
@@ -7978,8 +7960,7 @@
         "days": "registrerte dager",
         "hours": "registrerte timer",
         "span": "Dokumentert arbeid: {span}",
-        "work": "Arbeidet slik registreringene beskriver det",
-        "note": "Fra organisasjonens egne timelister — registrert, ikke uavhengig bekreftet. Periodesummer holdes adskilt."
+        "work": "Arbeidet slik registreringene beskriver det"
       }
     }
   },
@@ -8601,7 +8582,6 @@
   },
   "historyDuplicates": {
     "title": "Possible duplicate records",
-    "hint": "Review and decide",
     "intro": "These are records of the same person on the same day at the same site. They may be genuinely separate work (two shifts or tasks) or the same work recorded twice. Nothing is changed automatically: if a record is a duplicate, mark it — it stops counting but stays visible and can be reinstated.",
     "summary": "Awaiting your decision: {groups}",
     "none": "No possible duplicate records found.",

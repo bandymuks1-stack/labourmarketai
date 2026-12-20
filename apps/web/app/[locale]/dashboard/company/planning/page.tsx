@@ -152,7 +152,6 @@ export default async function CompanyWorkforcePlanningPage({
         {t("eyebrow")}
       </p>
       <PageTitle>{t("title")}</PageTitle>
-      <p className="text-sm text-text-secondary">{t("intro")}</p>
     </header>
   );
 
@@ -327,11 +326,11 @@ export default async function CompanyWorkforcePlanningPage({
         </form>
       );
     }
-    // No existing surface performs this — plain explanatory status, no
+    // No existing surface performs this — the step as plain status, no
     // button-like element without an action (constitution §8).
     return (
       <p data-testid={testid} className="text-sm text-text-secondary">
-        {label} — {t("action.statusHint")}
+        {label}
       </p>
     );
   }
@@ -512,7 +511,6 @@ export default async function CompanyWorkforcePlanningPage({
             {t("utilisation.unknown", { count: utilisationSummary.unknown })}
           </p>
         ) : null}
-        <p className="text-meta text-text-muted">{t("utilisation.denominatorNote")}</p>
       </section>
     ) : null;
 
@@ -540,7 +538,6 @@ export default async function CompanyWorkforcePlanningPage({
         <h2 className="font-display text-base font-semibold text-text-primary">
           {t("committedWhere.title")}
         </h2>
-        <p className="text-meta text-text-muted">{t("committedWhere.intro")}</p>
         {commitments.rows.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {commitments.rows.map((row) => (
@@ -1124,11 +1121,9 @@ export default async function CompanyWorkforcePlanningPage({
               label={t(`action.kind.${view.primaryAction.type}`)}
               target={view.primaryAction.target}
             />
-            <p className="text-xs text-text-muted">
-              {view.primaryAction.entryTitle
-                ? `${view.primaryAction.entryTitle} · ${t("action.optionalHint")}`
-                : t("action.optionalHint")}
-            </p>
+            {view.primaryAction.entryTitle ? (
+              <p className="text-xs text-text-muted">{view.primaryAction.entryTitle}</p>
+            ) : null}
             {/* "TRY THESE DATES" — the other half of an alternative. The crew
                 half has always been here (the CTA and the list above); the
                 timeline knew when capacity was short and nothing said when it
@@ -1150,7 +1145,6 @@ export default async function CompanyWorkforcePlanningPage({
                     </li>
                   ))}
                 </ul>
-                <p className="text-meta text-text-muted">{t("action.altWindowsNote")}</p>
               </div>
             ) : null}
             {view.secondaryActions.length > 0 ? (
@@ -1230,9 +1224,6 @@ export default async function CompanyWorkforcePlanningPage({
             <h3 className="text-sm font-semibold text-text-primary">
               {t("timeline.undated")}
             </h3>
-            <p className="text-xs text-text-muted">
-              {t("timeline.undatedHint")}
-            </p>
             <ul className="flex flex-col gap-2">
               {view.undated.map((e) => (
                 <EntryRow key={e.id} entry={e} />

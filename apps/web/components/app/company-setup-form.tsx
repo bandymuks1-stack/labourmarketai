@@ -38,12 +38,10 @@ import type {
 
 export interface CompanySetupFormLabels {
   readonly title: string;
-  readonly subtitle: string;
   readonly legalName: string;
   readonly legalNameHelp: string;
   readonly legalNamePlaceholder: string;
   readonly companyType: string;
-  readonly companyTypeHelp: string;
   readonly companyTypeOptions: Record<CompanyType, string>;
   readonly country: string;
   readonly countryPlaceholder: string;
@@ -58,7 +56,8 @@ export interface CompanySetupFormLabels {
   readonly countryList: readonly CountryOption[];
   readonly statusInvalidCountry: string;
   readonly registrationCode: string;
-  readonly registrationCodeHelp: string;
+  /** The "optional" marker beside the registration code label. */
+  readonly registrationCodeOptional: string;
   /** Summary of the closed group of optional fields on a first setup. */
   readonly optionalDetails: string;
   readonly address: string;
@@ -208,7 +207,9 @@ export function CompanySetupForm({
   const optionalFields = (
     <>
       <label className="flex flex-col gap-1 text-xs">
-        <span className="text-text-secondary">{labels.registrationCode}</span>
+        <span className="text-text-secondary">
+          {labels.registrationCode} <span className="text-text-muted">({labels.registrationCodeOptional})</span>
+        </span>
         <Input
           type="text"
           name="registration_code"
@@ -219,9 +220,6 @@ export function CompanySetupForm({
           className={lockedInputCls}
           data-testid="company-setup-registration-code"
         />
-        <span className="text-meta text-text-muted">
-          {labels.registrationCodeHelp}
-        </span>
       </label>
 
       <label className="flex flex-col gap-1 text-xs">
@@ -315,7 +313,6 @@ export function CompanySetupForm({
         <h2 className="font-display text-lg font-semibold text-text-primary">
           {labels.title}
         </h2>
-        {showCreateFrame ? <p className="text-sm text-text-secondary">{labels.subtitle}</p> : null}
       </header>
 
       {/* Honest verification notice — full company use requires human
@@ -382,9 +379,6 @@ export function CompanySetupForm({
             label: labels.companyTypeOptions[type],
           }))}
         />
-        <span className="text-meta text-text-muted">
-          {labels.companyTypeHelp}
-        </span>
       </fieldset>
 
       {/* Country is a SELECT over the seeded countries — free text here used

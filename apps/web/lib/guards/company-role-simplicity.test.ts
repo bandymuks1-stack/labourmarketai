@@ -269,9 +269,9 @@ describe("companyType drives the canonical profile/dashboard state", () => {
     expect(companyPage).toMatch(/companyRow\.companyType/);
     expect(companyPage).toMatch(/setup\.companyTypeOptions/);
   });
-  it("agency/client modes re-label the same profile (no separate mode)", () => {
-    expect(companyPage).toMatch(/typeNotes\.staffing_agency/);
-    expect(companyPage).toMatch(/typeNotes\.client_customer/);
+  it("agency/client modes are the same profile: the type chip alone names them, no note (owner 2026-12-20)", () => {
+    expect(companyPage).not.toMatch(/typeNotes\./);
+    expect(companyPage).not.toMatch(/company-dashboard-type-note/);
   });
   it("the save action revalidates the whole layout so nav/dashboard recompute", () => {
     expect(setupAction).toMatch(/revalidatePath\("\/", "layout"\)/);

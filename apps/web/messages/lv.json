@@ -9,8 +9,7 @@
     "readError": "Saglabāto izvēli neizdevās nolasīt. Pārlādējiet lapu, lai to mainītu."
   },
   "demandReadback": {
-    "notVerifiedYet": "Jūsu uzņēmums vēl nav verificēts, tāpēc šeit iesniegtās vajadzības darbiniekiem netiek rādītas, kamēr verifikācija nav pabeigta.",
-    "notVerifiedHowTo": "Pievienot reģistrācijas numuru un pieprasīt pārbaudi",
+    "notVerifiedHowTo": "Apstiprināt uzņēmumu",
     "heading": "[EN] Your submitted requests",
     "note": "[EN] Saved to your private space and reviewed manually — we don't suggest candidates automatically. Status updates appear here.",
     "empty": "[EN] No requests submitted yet. Submit your need above and it will appear here with its status.",
@@ -35,7 +34,8 @@
       "agreed": "Piekrita datumiem: {count} — piešķirt projektam",
       "declined": "Atteicās: {count} — skatīt citus kandidātus",
       "unreadable": "Jūsu pieprasījumu izskatīšanas un rezervāciju virzību pašlaik neizdevās nolasīt."
-    }
+    },
+    "hiddenFromWorkers": "Darbiniekiem netiek rādīts"
   },
   "journey": {
     "eyebrow": "Kā tas darbojas",
@@ -211,7 +211,6 @@
           "sending": "[EN] Sending...",
           "done": "[EN] Saved. Your need is now visible in your space.",
           "error": "[EN] Couldn't send. Please try again.",
-          "progressHelper": "[EN] These steps show progress. Active actions are shown below.",
           "errorOpenNeedLimitUpgrade": "Šīs organizācijas bezmaksas plāns ļauj 1 aktīvu pozīciju. Aizveriet vienu vai aktivizējiet plānu „START” (95 €/mēn.) organizācijas kontā.",
           "errorOpenNeedLimitIndividual": "Šī organizācija ir sasniegusi sava plāna aktīvo pozīciju ierobežojumu. Nekas netika iekasēts vai mainīts. Sazinieties ar mums.",
           "openNeedUsage": "Aktīvās pozīcijas: izmantotas {used} no {limit} · atlikušas {remaining}",
@@ -2105,7 +2104,6 @@
       "prev": "Jaunāki",
       "next": "Vecāki"
     },
-    "moreToolsHint": "Sites and locations, photo gallery",
     "consolidation": {
       "title": "Importētas rindas, kas ir viens objekts",
       "summary": "Imports izveidoja {rows} projektu rindas; {fragments} no tām atkārto objektu, ko jau nosauc cita rinda. Pēc ieteikto grupu apvienošanas paliks {after} projekti.",
@@ -2125,11 +2123,8 @@
     "deck": {
       "label": "Ko tu vari darīt",
       "new": "Jauns projekts",
-      "newHint": "Izveido to un sāc",
       "assign": "Piešķirt darbinieku",
-      "assignHint": "Projektam",
       "teams": "Piešķirt komandu",
-      "teamsHint": "Komanda projektam vai uzdevumam",
       "chat": "Sarunas",
       "toolsLabel": "Citi rīki"
     },
@@ -3247,13 +3242,12 @@
   "workforcePlanning": {
     "eyebrow": "[EN] Company workspace",
     "title": "[EN] Workforce planning",
-    "intro": "[EN] Upcoming work, team capacity and gaps in one view — built from your work needs and projects.",
     "module": {
       "title": "[EN] Workforce planning",
       "desc": "[EN] Upcoming work vs. capacity — gaps, risk date and a suggested step."
     },
     "notAuthed": "[EN] Sign in to see your workforce plan.",
-    "empty": "[EN] No upcoming work here yet. This view fills in from your work needs and projects — you can start from any point and add details later.",
+    "empty": "[EN] No upcoming work",
     "entries": {
       "chooseTitle": "[EN] Start from whichever point suits you",
       "title": "[EN] Other starting points",
@@ -3288,8 +3282,6 @@
     },
     "action": {
       "title": "[EN] Recommended next step",
-      "optionalHint": "[EN] A suggestion based on your current data — any other starting point works too.",
-      "statusHint": "[EN] there is no separate page for this step yet, so plan it with your team.",
       "none": "[EN] Nothing needs action right now.",
       "secondaryTitle": "[EN] Also suggested",
       "kind": {
@@ -3305,7 +3297,6 @@
     "timeline": {
       "title": "[EN] Upcoming work",
       "undated": "[EN] No date yet",
-      "undatedHint": "[EN] These entries join the month view once a start date is set — you can add it later.",
       "source": {
         "demand": "[EN] Work need",
         "project": "[EN] Project"
@@ -6677,8 +6668,7 @@
     "form": {
       "invoiceNoLabel": "Rēķina numurs (nav obligāts)",
       "invoiceNoPlaceholder": "piem., RE-2026-014",
-      "vatLabel": "PVN summa (nav obligāta)",
-      "invoiceHint": "Rēķina numurs un PVN nav obligāti. Ja saņemtais rēķins atkārto jau saglabātu tā paša partnera numuru, ieraksts tomēr tiek saglabāts, un jūs redzat brīdinājumu."
+      "vatLabel": "PVN summa (nav obligāta)"
     },
     "actions": {
       "requestApproval": "Pieprasīt apstiprinājumu",
@@ -7237,6 +7227,7 @@
     "capacity": {
       "heading": "Kurš tagad ir brīvs",
       "free": "brīvs",
+      "freeNoLeaveData": "brīvs (nav prombūtnes datu)",
       "away": "prombūtnē",
       "awayUntil": "prombūtnē līdz {date}",
       "summary": "{free} brīvi · {committed} darbā · {away} prombūtnē",
@@ -7244,10 +7235,8 @@
       "booked": "rezervēts",
       "until": "līdz {date}",
       "undated": "datumi nav norādīti",
-      "outlookHeading": "Brīvie cilvēki, nākamās 4 nedēļas",
+      "outlookHeading": "Brīvi pēc plāna, nākamās 4 nedēļas",
       "outlookWeek": "No {date}: brīvi {free} no {total}",
-      "outlookNote": "Pēc reģistrētajām rezervācijām un atvaļinājumiem — aplēse, nevis solījums.",
-      "absencesUnknown": "Prombūtnes vēl netiek reģistrētas — brīvs nozīmē, ka neviens nav teicis citādi.",
       "more": "{count, plural, zero {vēl # cilvēku plānošanas lapā} one {vēl # cilvēks plānošanas lapā} other {vēl # cilvēki plānošanas lapā}}",
       "assign": "Piešķirt projektam",
       "plan": "Atvērt plānošanu",
@@ -7353,7 +7342,6 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "groupUnavailable": "Šī grupa vairs nav pieejama.",
         "noPendingRequests": "Nav gaidošu pieteikumu pievienoties.",
         "recognition": {
@@ -7387,8 +7375,7 @@
           "assign": "Piešķirt projektam",
           "openCalendar": "Atvērt kalendāru"
         },
-        "inviteShareLinkLabel": "Saite uzaicinātajam",
-        "inviteShareLinkHint": "Nosūtiet šo saiti jebkādā veidā (SMS, ziņa). Reģistrējoties ar to pašu e-pastu, cilvēks atradīs uzaicinājumu savā kontā.",
+        "inviteShareLinkLabel": "Reģistrācijas saite — reģistrējieties ar uzaicināto e-pastu",
         "inviteShareCopy": "Kopēt saiti",
         "inviteShareCopied": "Nokopēts"
       }
@@ -7515,8 +7502,7 @@
   "organizationDoors": {
     "pages": {
       "people": {
-        "summaryWithoutInvitations": "{active} aktīvi · {members} dalībnieki · {review} pārskata žurnālus",
-        "moreToolsHint": "People import, organisation records, member review, employment"
+        "summaryWithoutInvitations": "{active} aktīvi · {members} dalībnieki · {review} pārskata žurnālus"
       }
     }
   },
@@ -7915,7 +7901,7 @@
       "openProfile": "Atvērt personas lapu"
     },
     "unavailable": "Šīs personas vēsturi pašlaik neizdevās nolasīt. Tas nenozīmē, ka tās nav.",
-    "empty": "Šai personai vēl nav vēstures ierakstu. Nolasīšana izdevās — to nav.",
+    "empty": "Ierakstu nav",
     "stats": {
       "records": "Ieraksti",
       "hours": "Stundas, kā norādīts",
@@ -7933,12 +7919,10 @@
       "undated": "Datums nav reģistrēts"
     },
     "months": {
-      "title": "Norādītās stundas pa mēnešiem",
-      "note": "Tikai vienas dienas ieraksti. Perioda kopsummas nekad netiek sadalītas pa dienām vai mēnešiem."
+      "title": "Norādītās stundas pa mēnešiem"
     },
     "skills": {
       "title": "Prasmes, uz kurām norāda vēsture",
-      "note": "Atvasināts no organizācijas vēstures, nepārbaudīts. Prasme ir norādīta, ja to nosaukusi pati organizācija; tas nav apgalvojums par personu.",
       "records": "Ieraksti: {count}",
       "empty": "Šajos ierakstos nav nosaukta neviena prasme.",
       "unavailable": "Prasmju signālus pašlaik neizdevās nolasīt. Tas nenozīmē, ka to nav.",
@@ -7948,7 +7932,6 @@
     "truncated": "Ierakstu ir vairāk, nekā nolasa viens skats. Rāda nolasītos {count}; kopsummas ietver tikai tos.",
     "profile": {
       "title": "[EN] Living profile from this organization's history",
-      "subtitle": "[EN] Built from the records your organization supplied, before any account exists. Organization-reported, not independently verified. If the person later claims an account, it is linked without changing this history.",
       "unavailable": "[EN] The work picture could not be read right now. That does not mean there is no work.",
       "fit": {
         "title": "[EN] Fit to your open needs",
@@ -7969,8 +7952,7 @@
         "employer": "Darba devējs",
         "years": "Gadi",
         "skills": "Prasmes",
-        "skillsSelf": "tas, ko cilvēks raksta par sevi",
-        "note": "Klasisks CV ar to beidzas: amats, darba devējs, gadu posms."
+        "skillsSelf": "tas, ko cilvēks raksta par sevi"
       },
       "living": {
         "label": "LabourMarket.ai — no ierakstiem",
@@ -7978,8 +7960,7 @@
         "days": "reģistrētas dienas",
         "hours": "reģistrētas stundas",
         "span": "Dokumentēts darbs: {span}",
-        "work": "Darbi, kā tos apraksta ieraksti",
-        "note": "No pašas organizācijas darba laika uzskaites — reģistrēts, nav neatkarīgi apstiprināts. Perioda kopsavilkumi ir atsevišķi."
+        "work": "Darbi, kā tos apraksta ieraksti"
       }
     }
   },
@@ -8601,7 +8582,6 @@
   },
   "historyDuplicates": {
     "title": "Possible duplicate records",
-    "hint": "Review and decide",
     "intro": "These are records of the same person on the same day at the same site. They may be genuinely separate work (two shifts or tasks) or the same work recorded twice. Nothing is changed automatically: if a record is a duplicate, mark it — it stops counting but stays visible and can be reinstated.",
     "summary": "Awaiting your decision: {groups}",
     "none": "No possible duplicate records found.",

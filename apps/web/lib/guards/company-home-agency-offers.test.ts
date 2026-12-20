@@ -180,6 +180,8 @@ describe("the block on the home", () => {
     const empty = block.indexOf('data-testid="company-home-offers-empty"');
     expect(unreadable).toBeGreaterThan(-1);
     expect(empty).toBeGreaterThan(unreadable);
+    expect(block).not.toMatch(/offers\.note|company-home-offers-note/);
+    expect(block).toContain('data-testid="company-home-offer-not-public"');
     for (const id of ["company-home-offer", "company-home-offers-open", "company-home-offers-new", "company-home-offers-none-open"]) {
       expect(block).toContain(`data-testid="${id}"`);
     }
@@ -206,7 +208,7 @@ describe("the block on the home", () => {
 });
 
 describe("the offers copy in every active locale", () => {
-  const KEYS = ["heading", "note", "empty", "noneOpen", "more", "open", "unreadable"] as const;
+  const KEYS = ["heading", "notPublic", "empty", "noneOpen", "more", "open", "unreadable"] as const;
   const PUBLISH = /publish|paskelb|опубликов|publiceer|veröffentlich|opublik/i;
   const DEMO = /(?<![\p{L}\p{N}_])demos?(?![\p{L}\p{N}_])/iu;
   for (const loc of activeLocales) {
@@ -218,6 +220,8 @@ describe("the offers copy in every active locale", () => {
       }
       expect(o!.more).toMatch(/\{count, plural,/);
       expect(o!.unreadable).not.toBe(o!.empty);
+      // Owner 2026-12-20: no explanatory note; each offer carries a "not public" chip.
+      expect(o!.note).toBeUndefined();
       expect(JSON.stringify(o)).not.toMatch(PUBLISH);
       expect(JSON.stringify(o)).not.toMatch(DEMO);
       // The intake label the block borrows exists too.

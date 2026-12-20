@@ -6,7 +6,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
-import { CompanyActionNextActions } from "@/components/app/company-action-next-actions";
 import { listProjectAssignmentsForProjects } from "@/lib/projects/projects";
 import { listProjectMap } from "@/lib/projects/map";
 import { getProjectsProgress } from "@/lib/projects/progress";
@@ -509,10 +508,6 @@ export default async function ProjectsPage({
           {tRooms("projects.context")}
         </p>
         <PageTitle>{t("title")}</PageTitle>
-        {/* The intro is for the wider screen; on a phone the cards say it. */}
-        <p className="hidden text-sm leading-relaxed text-text-secondary sm:block">
-          {t("intro")}
-        </p>
       </header>
 
       {/* A manager's honest scope on the Work door: `projects_select` shows
@@ -534,9 +529,9 @@ export default async function ProjectsPage({
             ariaLabel={t("deck.label")}
             testId="projects-action-deck"
             items={[
-              { key: "new", href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg), icon: FolderPlus, label: t("deck.new"), hint: t("deck.newHint"), emphasis: "primary", wide: true, testId: "company-action-primary" },
-              { key: "assign", href: rosterAssignable ? "#assign-worker" : "#project-teams", icon: UserPlus, label: t("deck.assign"), hint: t("deck.assignHint"), testId: "projects-deck-assign" },
-              { key: "teams", href: "#project-teams", icon: UsersRound, label: t("deck.teams"), hint: t("deck.teamsHint"), testId: "projects-deck-teams" },
+              { key: "new", href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg), icon: FolderPlus, label: t("deck.new"), emphasis: "primary", wide: true, testId: "company-action-primary" },
+              { key: "assign", href: rosterAssignable ? "#assign-worker" : "#project-teams", icon: UserPlus, label: t("deck.assign"), testId: "projects-deck-assign" },
+              { key: "teams", href: "#project-teams", icon: UsersRound, label: t("deck.teams"), testId: "projects-deck-teams" },
             ]}
           />
           <PremiumActionDeck
@@ -551,24 +546,6 @@ export default async function ProjectsPage({
           />
         </div>
       ) : null}
-      <CompanyActionNextActions
-        room="projects"
-        extra={
-          /* WAGON 6 operating-model line, in the room's ONE disclosure. */
-            <p
-              className="max-w-prose"
-              data-testid="projects-model-note"
-            >
-              {t("model.note")}{" "}
-              <Link
-                href="/about#evidence"
-                className="whitespace-nowrap text-brand-blue hover:underline"
-              >
-                {t("model.link")} →
-              </Link>
-            </p>
-            }
-      />
       {ownCompanyId ? (
         <div
           className="flex flex-col gap-1 rounded-md border border-ink-600 bg-ink-800/40 p-4"
@@ -717,7 +694,7 @@ export default async function ProjectsPage({
       {/* Sites and the gallery are secondary to the projects themselves —
           one tap away; #company-locations / #company-gallery open the fold. */}
       <DetailsHashOpener targetId="projects-more" />
-      <Fold id="projects-more" title={tDisclosure("moreTools")} hint={t("moreToolsHint")} testId="projects-more">
+      <Fold id="projects-more" title={tDisclosure("moreTools")} testId="projects-more">
         {/* OBJECTS / SITES — the canonical work_objects entity (membership-based
             authority), where people, hours and photos are attached. Honest
             gated state until applied. */}

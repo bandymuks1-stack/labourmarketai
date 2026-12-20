@@ -99,9 +99,9 @@ describe("honesty copy (en + lt)", () => {
       expect(s).not.toMatch(/\bverified by ai\b|ai understand|guaranteed ready/);
     }
   });
-  it("states documents are not tracked (never approved/verified here)", () => {
-    expect(ops(en).toLowerCase()).toMatch(/not tracked/);
-    expect(ops(lt).toLowerCase()).toMatch(/nesekam/);
+  it("states no document shows as received unless a manager marks it (never approved/verified here)", () => {
+    expect(ops(en).toLowerCase()).toMatch(/nothing on this board shows a document as received/);
+    expect(ops(lt).toLowerCase()).toMatch(/nerodomas kaip priimtas/);
   });
   it("states candidate-skill clarifications are private to the worker", () => {
     expect(ops(en).toLowerCase()).toMatch(/private/);

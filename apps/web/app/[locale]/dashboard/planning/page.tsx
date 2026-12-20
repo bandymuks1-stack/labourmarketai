@@ -779,9 +779,6 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
               shown: itemsInRange(visibleItems),
             })}
           </span>
-          {view === "month" || view === "week" || view === "day" ? (
-            <span className="text-text-muted">{t("filterNote")}</span>
-          ) : null}
           <Link
             href={planningHref({ view, date: anchor, source: null, today, workspace: currentOrg }) as "/dashboard"}
             data-testid="planning-filter-clear"
@@ -1024,9 +1021,6 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
       {/* ---------------- YEAR ---------------- */}
       {yearCells ? (
         <section className="flex flex-col gap-2" data-testid="planning-year-view">
-          <p className="text-xs leading-relaxed text-text-secondary" data-testid="planning-year-hint">
-            {t("year.hint")}
-          </p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
           {yearCells.map((m) => (
             <Link

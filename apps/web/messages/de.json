@@ -53,10 +53,8 @@
     "approvals": {
       "title": "Warten auf Freigabe: {n}",
       "titleUnknown": "Warten auf Freigabe",
-      "what": "Von Ihren Beschäftigten erfasste Stunden und Arbeiten. Geben Sie sie direkt hier frei oder lehnen Sie sie ab.",
       "seeAll": "Alle wartenden ({n})",
       "emptyTitle": "Im Moment warten keine Stunden von Beschäftigten auf Freigabe.",
-      "emptyNext": "Sobald jemand Arbeit erfasst, erscheint sie hier.",
       "noEmployees": "Diese Organisation hat noch keine Beschäftigten, deren Stunden Sie freigeben könnten.",
       "people": "Personen und Team",
       "reviewOff": "Die Freigabe ist für {off} von {total} Beschäftigten ausgeschaltet. Ihre Stunden erscheinen hier erst, wenn Sie sie einschalten.",
@@ -819,8 +817,6 @@
     "ganttBlocks": "Blockiert",
     "ganttNoStageGroup": "Keiner Phase zugeordnet",
     "title": "Projektphasen",
-    "intro": "Aufeinanderfolgende Phasen dieses Projekts — fügen Sie eine Phase hinzu, legen Sie den echten Status und geplante Termine fest.",
-    "honestNote": "Der Fortschritt zeigt nur den von Ihnen erfassten echten Status und Termine — keine automatischen oder erfundenen Prozentwerte.",
     "preApply": "Projektphasen erscheinen hier, sobald das Projektoperations-Update angewendet ist.",
     "empty": "Noch keine Phasen. Fügen Sie unten die erste Phase hinzu.",
     "addHeading": "Phase hinzufügen",
@@ -926,7 +922,6 @@
     "eyebrow": "Berichte",
     "title": "Berichte",
     "intro": "Kennzahlen, gezählt aus Ihren eigenen Einträgen, mit der Berechnungsgrundlage unter jedem Abschnitt, und die bereits vorhandenen Exporte.",
-    "honestyNote": "Nur Zählungen über Ihre eigenen Daten — keine Benchmarks, keine Scores, keine Prognosen.",
     "state": {
       "needsMigration": "Derzeit nicht verfügbar.",
       "unavailable": "Diese Kennzahlen können gerade nicht gelesen werden. An ihrer Stelle wird nichts geschätzt."
@@ -964,7 +959,6 @@
     },
     "exports": {
       "title": "Exporte",
-      "note": "Aufgeführt sind nur die Exporte, die bereits funktionieren.",
       "evidence": "Nachweisbericht (Drucken / PDF)",
       "cv": "Lebenslauf (Drucken / PDF)",
       "journalCsv": "Journal-Export (CSV)",
@@ -1254,65 +1248,22 @@
   "companyActionRooms": {
     "backToActions": "Aktionszentrum",
     "company": {
-      "context": "Unternehmen · Profil & Bedarfe",
-      "whatTitle": "Was Sie hier tun können",
-      "whatBody": "Verwalten Sie Ihre Unternehmensdaten und reichen Sie einen Personalbedarf ein.",
-      "primaryLabel": "Neuer Bedarf / neues Projekt",
-      "nextLine": "Als Nächstes: Ihr Bedarf wird in Ihrem Konto gespeichert, bereit für das Matching.",
-      "flow": {
-        "step1": "Geben Sie Ihren Bedarf ein (Beruf, Standort, wie viele Personen).",
-        "step2": "Das System strukturiert den Bedarf und bereitet ihn für das Matching vor.",
-        "step3": "Prüfen Sie die Passenden und starten Sie eine Unterhaltung."
-      },
-      "projectsLabel": "Projekte"
+      "context": "Unternehmen · Profil & Bedarfe"
     },
     "candidates": {
       "context": "Unternehmen · Einstellen",
-      "whatTitle": "Was Sie hier tun können",
-      "whatBody": "Halten Sie Ihre eigenen privaten Notizen zu Personen und Anbietern fest, mit denen Sie arbeiten möchten — auch zu noch nicht registrierten.",
-      "primaryLabel": "Registrierte Mitarbeiter finden",
-      "nextLine": "Als Nächstes: Sobald sich jemand registriert, verknüpfen Sie den Entwurf mit dem echten Konto.",
-      "flow": {
-        "step1": "Fügen Sie eine Person oder einen Anbieter hinzu, oder sehen Sie Ihre Entwürfe durch.",
-        "step2": "Diese Notizen sehen nur Sie — sie werden nicht mit Ihrer Organisation geteilt.",
-        "step3": "Sobald sie sich registrieren, verknüpfen Sie den Entwurf mit dem echten Konto."
-      }
+      "primaryLabel": "Registrierte Mitarbeiter finden"
     },
     "buyer": {
       "context": "Unternehmen · Dienstleistungen kaufen",
-      "whatTitle": "Was Sie hier tun können",
-      "whatBody": "Reichen Sie eine Anfrage für Dienstleistungen, Spezialisten oder Teams ein.",
-      "primaryLabel": "Anfrage starten",
-      "nextLine": "Als Nächstes: Ihre Anfrage wird gespeichert und wartet auf Prüfung — keine gefälschten Angebote.",
-      "flow": {
-        "step1": "Beschreiben Sie, was Sie brauchen (Dienstleistung, Zeitrahmen, Budget).",
-        "step2": "Ihre Anfrage wird gespeichert und wartet auf Prüfung.",
-        "step3": "Fügen Sie eine Datei oder Details hinzu, damit die Antwort genauer ausfällt."
-      }
+      "primaryLabel": "Anfrage starten"
     },
     "agency": {
       "context": "Unternehmen · Arbeitskräfte anbieten",
-      "whatTitle": "Was Sie hier tun können",
-      "whatBody": "Bieten Sie Arbeitskräfte oder Teams als Personalpartner an.",
-      "primaryLabel": "Ihren Pool verwalten",
-      "nextLine": "Als Nächstes: Ihr Angebot bleibt privat, bis Sie etwas anderes entscheiden.",
-      "flow": {
-        "step1": "Bieten Sie Kandidaten oder ein Team an (Beruf, Fähigkeiten, Sprachen).",
-        "step2": "Ihr Angebot bleibt privat, bis Sie etwas anderes entscheiden.",
-        "step3": "Verknüpfen Sie echte Arbeitskräfte mit Ihrem Pool."
-      }
+      "primaryLabel": "Ihren Pool verwalten"
     },
     "projects": {
-      "context": "Unternehmen · Projekte",
-      "whatTitle": "Was Sie hier tun können",
-      "whatBody": "Führen Sie Ihre Projekte und Abläufe an einem Ort.",
-      "primaryLabel": "Neues Projekt",
-      "nextLine": "Als Nächstes: Verfolgen Sie Fortschritt und Teams, während das Projekt voranschreitet.",
-      "flow": {
-        "step1": "Erstellen Sie ein Projekt (Name, Standort).",
-        "step2": "Weisen Sie dem Projekt Arbeitskräfte zu.",
-        "step3": "Verfolgen Sie Fortschritt und Teams in der Projekt-Board-Ansicht."
-      }
+      "context": "Unternehmen · Projekte"
     }
   },
   "marketMap": {
@@ -1958,6 +1909,7 @@
     "capacity": {
       "heading": "Wer ist jetzt frei (laut Plan)",
       "free": "frei",
+      "freeNoLeaveData": "frei (keine Abwesenheitsdaten)",
       "away": "abwesend",
       "awayUntil": "abwesend bis {date}",
       "summary": "Laut Plan: {free} frei · {committed} einem Einsatz zugeteilt · {away} abwesend",
@@ -1965,10 +1917,8 @@
       "booked": "gebucht",
       "until": "bis {date}",
       "undated": "ohne Termine",
-      "outlookHeading": "Freie Personen, nächste 4 Wochen",
+      "outlookHeading": "Frei laut Plan, nächste 4 Wochen",
       "outlookWeek": "Ab {date}: {free} von {total} frei",
-      "outlookNote": "Nach erfassten Buchungen und Abwesenheiten — eine Schätzung, kein Versprechen.",
-      "absencesUnknown": "Abwesenheiten werden noch nicht erfasst — frei heißt, niemand hat etwas anderes gesagt.",
       "more": "{count, plural, =1 {1 weitere Person auf der Planungsseite} other {# weitere Personen auf der Planungsseite}}",
       "assign": "Einem Projekt zuweisen",
       "plan": "Planung öffnen",
@@ -2009,12 +1959,12 @@
     },
     "offers": {
       "heading": "Was Sie anbieten",
-      "note": "In Ihrem Arbeitsbereich gespeichert. Arbeitgeber können Angebote noch nicht durchsuchen, daher hat sich dazu noch niemand gemeldet.",
-      "empty": "Sie haben noch kein Angebot gespeichert. Beschreiben Sie, welche Menschen oder welches Team Sie stellen können — das Angebot wird gespeichert und hier angezeigt.",
+      "empty": "Keine Angebote",
       "noneOpen": "Keine offenen Angebote — die früheren sind geschlossen.",
       "more": "{count, plural, =1 {1 weiteres Angebot} other {# weitere Angebote}}",
       "open": "Angebote ansehen",
-      "unreadable": "Ihre Angebote konnten gerade nicht gelesen werden."
+      "unreadable": "Ihre Angebote konnten gerade nicht gelesen werden.",
+      "notPublic": "Nicht öffentlich"
     },
     "attention": {
       "heading": "Braucht Sie",
@@ -2065,8 +2015,7 @@
     }
   },
   "demandReadback": {
-    "notVerifiedYet": "Ihr Unternehmen ist noch nicht verifiziert; die hier eingereichten Anfragen werden Arbeitskräften erst nach Abschluss der Verifizierung angezeigt.",
-    "notVerifiedHowTo": "Registernummer ergänzen und eine Prüfung anfragen",
+    "notVerifiedHowTo": "Unternehmen verifizieren",
     "statusOther": "In Prüfung",
     "heading": "Ihre eingereichten Anfragen",
     "note": "In Ihrem privaten Bereich gespeichert und manuell geprüft — wir schlagen keine Kandidaten automatisch vor. Statusaktualisierungen erscheinen hier.",
@@ -2104,7 +2053,8 @@
       "agreed": "Mit den Terminen einverstanden: {count} — einem Projekt zuweisen",
       "declined": "Abgelehnt: {count} — weitere Kandidaten ansehen",
       "unreadable": "Der Prüf- und Angebotsfortschritt Ihrer Anfragen konnte gerade nicht gelesen werden."
-    }
+    },
+    "hiddenFromWorkers": "Für Arbeitskräfte nicht sichtbar"
   },
   "journey": {
     "eyebrow": "So funktioniert es",
@@ -2175,7 +2125,7 @@
       "eyebrow": "UNTERNEHMENSBEREICH",
       "programs": {
         "title": "Studiengänge und Kohorten",
-        "empty": "Noch keine Studiengänge. Fügen Sie den ersten hinzu und richten Sie ihn auf die Arbeitsrichtung aus, zu der er führt.",
+        "empty": "Keine Studiengänge",
         "addProgram": "Studiengang hinzufügen",
         "noDirection": "Keine Arbeitsrichtung festgelegt",
         "demand": "{count} aktuelle Stellen",
@@ -2185,7 +2135,6 @@
         "form": {
           "editProgram": "Dieses Programm korrigieren",
           "saveProgram": "Änderungen speichern",
-          "setDirectionHint": "Wählen Sie den Beruf, auf den dieses Programm hinführt, und neben dem Programm erscheint, wie viele Stellen dafür aktuell offen sind. Ohne ihn gibt es nichts, wogegen gezählt werden könnte.",
           "programName": "Name des Studiengangs",
           "targetProfession": "Führt zu (Arbeitsrichtung)",
           "noProfession": "— nicht festgelegt —",
@@ -2219,7 +2168,6 @@
         "unavailable": "Die Studiengänge konnten gerade nicht geladen werden. Laden Sie die Seite neu; nichts von dem, was Sie angelegt haben, ist verloren.",
         "inviteLearners": "Lernende einladen",
         "exportReport": "Bericht herunterladen (CSV)",
-        "exportReportHint": "Programme, Kohorten, Lernendenzahlen und aktuelle Nachfrage — zusammen mit den Ergebnissen Ihrer Lernenden. Unbekannte Zahlen werden als unknown geschrieben, niemals als Null.",
         "unassignedLearners": "Angenommene Lernende, die noch keiner Kohorte angehören: {count}. Weisen Sie sie unten einer Kohorte zu.",
         "recognition": {
           "title": "Anerkennung erfassen",
@@ -2290,7 +2238,6 @@
       },
       "title": "Unternehmensbereich",
       "subtitle": "Der Unternehmenskontext ist ein Einstiegspunkt, keine Grenze. Sie können weitere Rollen innehaben und später über den Rollenwechsler hinzufügen.",
-      "pilotDisclaimer": "Matching wird noch nicht angeboten. Nichts wird automatisch öffentlich. Sie können Ihre erste Anfrage in Ruhe vorbereiten — sie wird sofort gespeichert und bleibt privat für Sie.",
       "profileLink": "Meine Fähigkeiten (falls Sie auch eine Person sind, nicht nur ein Unternehmen)",
       "nextActions": {
         "heading": "Nächste Schritte",
@@ -2330,40 +2277,29 @@
           "body": "Die Unternehmenswerkzeuge öffnen sich im Arbeitsbereich dieser Organisation — eine zweite Organisation anzulegen ist nicht nötig. Öffnen Sie Ihre:"
         }
       },
-      "typeNotes": {
-        "staffing_agency": "Personalagentur ist ein Betriebsmodus, keine separate Welt — dasselbe Unternehmensprofil.",
-        "client_customer": "Auftraggeber / Anfragender ist ein Betriebsmodus, keine separate Welt — dasselbe Unternehmensprofil."
-      },
       "agencyMode": {
         "title": "Personalagentur-Modus",
-        "intro": "Ihr Unternehmensprofil ist als Personalagentur eingerichtet. Dies sind dieselben Werkzeuge des Unternehmensbereichs — hier mit den Aktionen angezeigt, die eine Agentur tatsächlich nutzt.",
         "actions": {
           "roster": {
-            "label": "Arbeitskräfte-Liste & Einladungen",
-            "note": "Öffnet „Personen & Team“: Dort fügen Sie Ihre eigenen Arbeitskräfte hinzu oder laden sie ein."
+            "label": "Arbeitskräfte-Liste & Einladungen"
           },
           "offer": {
-            "label": "Arbeitskräfte anbieten",
-            "note": "Reichen Sie ein Arbeitskräfte-Angebot über den Anfrage-Assistenten ein — es wird als Agenturangebot gespeichert."
+            "label": "Arbeitskräfte anbieten"
           },
           "scouting": {
-            "label": "Arbeitskräfte-Scouting",
-            "note": "Führen Sie Scouting über Ihre eingereichten Bedarfe durch und setzen Sie anonymisierte Kandidaten auf die Shortlist."
+            "label": "Arbeitskräfte-Scouting"
           }
-        },
-        "legacyNote": "Die früheren separaten Agenturseiten öffnen sich jetzt hier. Dasselbe Profil, ein Arbeitsbereich — nichts wurde gelöscht."
+        }
       },
       "setup": {
         "formTitle": "Unternehmensprofil-Anfrage",
         "formTitleCreate": "Unternehmensprofil erstellen",
         "formTitleEdit": "Unternehmensprofil bearbeiten",
-        "formSubtitle": "Erstellen Sie Ihr Organisationsprofil aus Ihrem persönlichen Konto. Sie können es sofort nutzen: Projekte, Team, Arbeitsjournal. Arbeitskräfte sehen Ihre Bedarfe, sobald Ihr Unternehmen verifiziert ist; fordern Sie die Verifizierung unten an.",
         "existingHeading": "Unternehmensprofil",
         "legalName": "Offizieller Unternehmensname",
         "legalNameHelp": "Erforderlich. 2–200 Zeichen.",
         "legalNamePlaceholder": "z. B. Acme Ltd",
-        "companyType": "Haupttätigkeitsbereich",
-        "companyTypeHelp": "Das ist Ihre HAUPTTÄTIGKEIT — die Branche, in der Sie arbeiten. Sie legt Sie nicht fest: die konkrete Rolle (Auftraggeber, Auftragnehmer, Subunternehmer) wählen Sie bei jedem Bedarf, und was Ihre Organisation TUT (beschäftigen, Personal bereitstellen, rekrutieren, ausbilden, Projekte führen) ist eine eigene Frage, die Sie mit mehreren Antworten zugleich beantworten können, im Unternehmensprofil.",
+        "companyType": "Haupttätigkeit",
         "companyTypeOptions": {
           "construction": "Bauunternehmen",
           "staffing_agency": "Personalagentur",
@@ -2389,7 +2325,6 @@
         "statusInvalidCountry": "Wählen Sie ein Land aus der Liste — andere Werte werden noch nicht unterstützt.",
         "registrationCode": "Unternehmens-/Registrierungsnummer",
         "optionalDetails": "Registrierung, Kontakt und Funktion",
-        "registrationCodeHelp": "Optional. Hilft später bei der Verifizierung des Unternehmens.",
         "address": "Adresse / Standort",
         "addressPlaceholder": "z. B. Hauptstraße 1, Vilnius",
         "website": "Website",
@@ -2446,7 +2381,8 @@
         "goToCompanySpace": "Zum Unternehmensbereich →",
         "pickOrgHeading": "Welche Organisation verwalten?",
         "pickOrgBody": "Sie haben mehrere Organisationen. Wählen Sie oben den aktiven Bereich oder legen Sie einen neuen an.",
-        "createNewOrg": "+ Neue Organisation anlegen"
+        "createNewOrg": "+ Neue Organisation anlegen",
+        "registrationCodeOptional": "freiwillig"
       },
       "workersBlocker": {
         "title": "Etwas ist schiefgelaufen",
@@ -2461,8 +2397,7 @@
         "activeWorkersHeading": "Verknüpfte Arbeitskräfte",
         "noWorkersHeading": "Noch keine verknüpften Arbeitskräfte",
         "noWorkersBody": "Laden Sie die erste Person per E-Mail ein.",
-        "inviteHeading": "Arbeitskraft per E-Mail einladen",
-        "inviteDescription": "Es wird kein Konto automatisch erstellt — die eingeladene Person registriert sich selbst oder meldet sich an. Echter E-Mail-Versand ist noch nicht aktiviert.",
+        "inviteHeading": "Arbeitskraft einladen",
         "operations": {
           "columnHeading": "Rolle und Journal",
           "setupNote": "Betriebsrollen sind noch nicht zugewiesen. Rolle und Arbeitsjournal-Prüfung legen Sie bei jeder Person unter „Rolle und Journal“ fest.",
@@ -2554,8 +2489,7 @@
         "inviteEmailLabel": "E-Mail-Adresse",
         "inviteEmailPlaceholder": "z. B. john@example.com",
         "inviteNoteLabel": "Notiz an die eingeladene Person (optional)",
-        "inviteNoteHint": "Bis zu 500 Zeichen. Wird mit der Einladung gespeichert.",
-        "inviteSubmit": "Einladung erstellen",
+        "inviteSubmit": "Einladungslink erstellen",
         "invitationsHeading": "Ausstehende Einladungen",
         "invitationsEmpty": "Keine ausstehenden Einladungen.",
         "invitationsManagedElsewhere": "Um Einladungen kümmert sich die dafür zuständige Person im Unternehmen.",
@@ -2605,8 +2539,7 @@
           "reviewOff": "Prüfung aus",
           "manage": "Mitglieder und Prüfung verwalten →"
         },
-        "inviteShareLinkLabel": "Link für die eingeladene Person",
-        "inviteShareLinkHint": "Senden Sie diesen Link auf beliebigem Weg (SMS, Nachricht). Nach der Registrierung mit derselben E-Mail findet die Person die Einladung in ihrem Konto.",
+        "inviteShareLinkLabel": "Registrierungslink — mit der eingeladenen E-Mail registrieren",
         "inviteShareCopy": "Link kopieren",
         "inviteShareCopied": "Kopiert"
       },
@@ -3752,7 +3685,6 @@
   },
   "featureNotes": {
     "personSpace": "Ihr persönlicher Bereich: Profil verwalten, Arbeit suchen, arbeiten, als Person Dienstleistungen kaufen oder anbieten.",
-    "companySpace": "Ihr Unternehmensbereich: Bedarfe melden, einstellen, Teams und Projekte verwalten, Dienstleistungen kaufen oder verkaufen.",
     "companyProfile": "Unternehmensprofil: die Angaben Ihrer Organisation und die Tätigkeitsart. Agenturtätigkeit ist eine Unternehmensfunktion, keine separate Identität.",
     "documentsReadiness": "Bereitschaft und Dokumente: Wir zeigen ehrlich, ob Sie bereit sind, im Inland oder im Ausland zu arbeiten. Ohne die richtigen Dokumente versprechen wir niemals das Recht, im Ausland zu arbeiten.",
     "skillRecognition": "Fähigkeitserkennung: Wenn Sie Ihre Arbeit beschreiben, schlägt das System Fähigkeiten vor. Es ist ein Vorschlag, den Sie auswählen — keine endgültige Tatsache.",
@@ -4684,7 +4616,6 @@
           "sending": "Wird gesendet...",
           "error": "Senden fehlgeschlagen. Bitte versuchen Sie es erneut.",
           "needsMigration": "Senden fehlgeschlagen. Bitte versuchen Sie es erneut.",
-          "progressHelper": "Diese Schritte zeigen den Fortschritt. Aktive Aktionen werden unten angezeigt.",
           "form": {
             "progressLabel": "Schrittfortschritt",
             "back": "Zurück",
@@ -6667,10 +6598,6 @@
         }
       }
     },
-    "model": {
-      "note": "Dieses Board folgt dem Betriebsmodell der Plattform: berufliche Profile von Arbeitskräften werden Objekten (Projekten) zugewiesen, und Sie verwalten die Zuweisungen.",
-      "link": "So funktioniert dieses Modell"
-    },
     "map": {
       "eyebrow": "Manager-Karte",
       "title": "Ihre Projekte",
@@ -6728,7 +6655,6 @@
       "prev": "Neuere",
       "next": "Ältere"
     },
-    "moreToolsHint": "Objekte und Baustellen, Fotogalerie",
     "consolidation": {
       "title": "Importierte Zeilen, die ein Objekt sind",
       "summary": "Der Import hat {rows} Projektzeilen angelegt; {fragments} davon wiederholen ein Objekt, das eine andere Zeile schon nennt. Nach dem Zusammenführen der vorgeschlagenen Gruppen bleiben {after} Projekte.",
@@ -6748,11 +6674,8 @@
     "deck": {
       "label": "Was Sie tun können",
       "new": "Neues Projekt",
-      "newHint": "Anlegen und loslegen",
       "assign": "Arbeitskraft zuweisen",
-      "assignHint": "Einem Projekt",
       "teams": "Team zuweisen",
-      "teamsHint": "Eine Kolonne für Projekt oder Aufgabe",
       "chat": "Gespräche",
       "toolsLabel": "Weitere Werkzeuge"
     }
@@ -6772,7 +6695,6 @@
       "attention": {
         "title": "Braucht Aufmerksamkeit",
         "empty": "Im Moment braucht nichts Aufmerksamkeit — die hier verfolgten Status, Checklisten und Aufgaben sind ruhig.",
-        "note": "Nur aus echten Datensätzen abgeleitet: vom Manager gesetzte operative Status, offene Checklistenpunkte und offene Projektaufgaben. Nichts weiter wird bewertet oder vorhergesagt.",
         "kind": {
           "worker_documents_needed": "Dokumente erforderlich",
           "readiness_item_open": "Offener Checklistenpunkt",
@@ -6788,8 +6710,7 @@
         "notRecorded": "nicht erfasst",
         "noWindow": "Projekt ohne Zeitraum — Buchungsüberschneidungen nicht geprüft",
         "bookingConflict": "{n, plural, one {# überschneidende angenommene Buchung} other {# überschneidende angenommene Buchungen}}",
-        "noConflict": "Keine überschneidenden angenommenen Buchungen",
-        "note": "Die Verfügbarkeit zeigt die vom Arbeiter selbst erfassten Felder. Überschneidungen vergleichen die für Sie sichtbaren angenommenen Buchungen mit dem Zeitraum dieses Projekts. Unterkunfts- und Transportbedarf wird noch nicht erfasst; dafür wird nichts angezeigt."
+        "noConflict": "Keine überschneidenden angenommenen Buchungen"
       },
       "tasksTitle": "Projektaufgaben",
       "tasksEmpty": "Mit diesem Projekt sind keine offenen Aufgaben verknüpft.",
@@ -6797,17 +6718,14 @@
         "title": "Arbeitsnachweis",
         "entriesLabel": "Journaleinträge",
         "photosLabel": "Hochgeladene Fotos",
-        "note": "Echte Anzahl der mit diesem Projekt verknüpften Journaleinträge und der Fotos, die Arbeiter an ihre eigenen Einträge angehängt haben.",
         "link": "Projektgalerie öffnen"
       },
-      "honestNote": "Dieses Zentrum setzt nur bereits vorhandene Datensätze zusammen. Meilensteine, Problemregister und Ressourcentabellen existieren noch nicht und werden hier nicht simuliert.",
       "hours": {
         "title": "Stunden in diesem Projekt",
         "allocated": "Zugewiesen",
         "journaled": "Im Journal",
         "confirmed": "Bestätigt",
         "value": "{hours} Std.",
-        "note": "Zugewiesen — die Stundenaufzeichnungen der Organisation auf den Arbeitsobjekten dieses Projekts; Journal — die Einträge der Personen zu diesem Projekt; bestätigt — Journaleinträge, die eine Führungskraft freigegeben hat. Getrennt geführt, nie zusammengezählt.",
         "unavailable": "konnte nicht gelesen werden",
         "noLedger": "keine Stundenaufzeichnung",
         "truncated": "Die Journalzahlen beruhen auf den ersten {count} Einträgen."
@@ -6821,7 +6739,6 @@
     "locationLabel": "Standort",
     "startLabel": "Start",
     "notSet": "—",
-    "schemaNote": "Angezeigt werden nur echte Projektfelder. Benötigte Berufe, Personenzahl und die genaue Standortpräzision werden noch nicht gespeichert und daher nicht angezeigt.",
     "countersTitle": "Einsatzübersicht",
     "counters": {
       "totalAssigned": "Zugewiesen",
@@ -6866,9 +6783,7 @@
       "instructionLink": "Anweisungen",
       "skillClarifyLink": "Fähigkeitsklärung"
     },
-    "notesTitle": "Was diese Zahlen bedeuten",
     "notes": {
-      "readiness": "„Bereit“ heißt: Es gibt einen Namen, mindestens eine angegebene Fähigkeit und mindestens einen Arbeitsnachweis. Dokumente zählen nicht zur Bereitschaft und senken sie nie — was für diese Arbeit geprüft werden muss, wird vor der endgültigen Vereinbarung abgestimmt. Es ist weder eine Verifizierung noch eine KI-Bewertung.",
       "documents": "Es müssen keine Dokumente hochgeladen werden. Nirgends auf dieser Tafel gilt ein Dokument als erhalten oder geprüft, solange eine Führungskraft es nicht so markiert.",
       "candidateSkill": "Klärungen zu Kandidaten-Fähigkeiten sind für jede Arbeitskraft privat; sie werden im eigenen Berufsprofil der Arbeitskraft angezeigt, nicht hier."
     },
@@ -6877,7 +6792,7 @@
     },
     "statusTitle": "Einsatzstatus",
     "statusEmpty": "Noch kein Status gesetzt",
-    "statusHelper": "\"Bereit\" bedeutet bereit gemäß den Einsatzfeldern, die Sie hier erfassen — es ist keine automatische rechtliche Verifizierung und keine Dokumentenfreigabe.",
+    "statusHelper": "\"Bereit\" — von Ihnen gesetzt oder aus Fähigkeiten und Arbeitsnachweisen abgeleitet — ist keine rechtliche Verifizierung, keine Dokumentenfreigabe und keine KI-Bewertung.",
     "save": "Speichern",
     "saving": "Wird gespeichert…",
     "saved": "Gespeichert",
@@ -11966,7 +11881,6 @@
   "planning": {
     "eyebrow": "KALENDER",
     "title": "Kalender",
-    "intro": "Buchungen, Projekttermine und Aufgabenfristen in einer Agenda. Tippen Sie auf eine Zeile, um sie dort zu öffnen, wo sie erstellt wurde.",
     "notAuthed": "Melden Sie sich an, um Ihren Plan zu sehen.",
     "filters": {
       "label": "Typ",
@@ -12054,7 +11968,6 @@
       "recorded": "Erfasst"
     },
     "month": {
-      "hint": "Tippen Sie auf einen Tag, um die Einträge dieses Tages zu sehen.",
       "legend": {
         "journal": "Journal ausgefüllt",
         "unfilled": "Gearbeitet, nicht erfasst"
@@ -12066,12 +11979,10 @@
       "focusUnread": "Die Buchungen konnten gerade nicht geladen werden, daher kann die geöffnete Buchung nicht angezeigt werden."
     },
     "year": {
-      "hint": "Die Zahl zeigt, wie viele Einträge in diesen Monat fallen: Buchungen, Projekte, Aufgaben, Arbeitseinträge, Abwesenheiten und andere. Ein Eintrag über mehrere Monate zählt in jedem davon.",
       "count": "{count, plural, =0 {keine Einträge} one {# Eintrag} other {# Einträge}}"
     },
     "emptyFiltered": "Keine Einträge dieses Typs.",
     "filterActive": "Nur angezeigt: {type}. In diesem Zeitraum insgesamt: {total}, angezeigt: {shown}.",
-    "filterNote": "Journalstunden und -markierungen im Kalender werden immer angezeigt – der Filter ändert daran nichts.",
     "filterClear": "Alle anzeigen",
     "emptyActions": {
       "bookings": "Buchung vorschlagen",
@@ -12137,13 +12048,12 @@
   "workforcePlanning": {
     "eyebrow": "Firmenbereich",
     "title": "Personalplanung",
-    "intro": "Anstehende Arbeit, Teamkapazität und Lücken in einer Ansicht — aufgebaut aus Ihren Arbeitsbedarfen und Projekten.",
     "module": {
       "title": "Personalplanung",
       "desc": "Anstehende Arbeit und Kapazität — Lücken, Risikodatum und ein vorgeschlagener Schritt."
     },
     "notAuthed": "Melden Sie sich an, um Ihren Personalplan zu sehen.",
-    "empty": "Noch keine anstehende Arbeit. Diese Ansicht füllt sich aus Ihren Arbeitsbedarfen und Projekten — Sie können an jedem Punkt beginnen und Details später ergänzen.",
+    "empty": "Keine anstehenden Arbeiten",
     "entries": {
       "chooseTitle": "Beginnen Sie dort, wo es Ihnen passt",
       "title": "Weitere Einstiegspunkte",
@@ -12179,8 +12089,6 @@
     },
     "action": {
       "title": "Empfohlener nächster Schritt",
-      "optionalHint": "Ein Vorschlag auf Basis Ihrer Daten — jeder andere Einstiegspunkt funktioniert ebenso.",
-      "statusHint": "für diesen Schritt gibt es noch keine eigene Seite, planen Sie ihn daher mit Ihrem Team.",
       "none": "Derzeit ist keine Aktion nötig.",
       "secondaryTitle": "Ebenfalls vorgeschlagen",
       "kind": {
@@ -12192,13 +12100,11 @@
         "engage_staffing_agency": "Personalagentur einschalten",
         "engage_partner": "Externen Partner finden"
       },
-      "altWindowsTitle": "Oder diese Zeiträume versuchen",
-      "altWindowsNote": "Zeiträume in diesem Plan, in denen derzeit nichts fehlt. Ein Vorschlag aus den heutigen Zahlen, keine Prognose."
+      "altWindowsTitle": "Oder diese Zeiträume versuchen"
     },
     "timeline": {
       "title": "Anstehende Arbeit",
       "undated": "Noch kein Datum",
-      "undatedHint": "Diese Einträge erscheinen in der Monatsansicht, sobald ein Startdatum gesetzt ist — Nachtragen ist jederzeit möglich.",
       "source": {
         "demand": "Arbeitsbedarf",
         "project": "Projekt"
@@ -12240,8 +12146,7 @@
       "committedDays": "{committed} von {counted, plural, one {# Personentag} other {# Personentagen}} verplant — {workers, plural, one {# Person} other {# Personen}} über {days, plural, one {# Tag} other {# Tage}}",
       "noneCounted": "Für diesen Zeitraum konnten von niemandem Verpflichtungen gezählt werden.",
       "partial": "{count} davon konnten nicht vollständig gezählt werden — etwas Reales hat keine Daten, die Zahl oben ist also eine Untergrenze.",
-      "unknown": "{count} konnten gar nicht gelesen werden. Das ist nicht dasselbe wie frei.",
-      "denominatorNote": "Gezählt in Kalendertagen. Vertragsstunden werden nicht erfasst, dies ist also keine VZÄ-Kennzahl."
+      "unknown": "{count} konnten gar nicht gelesen werden. Das ist nicht dasselbe wie frei."
     },
     "rosterTimeline": {
       "byPerson": "Personen",
@@ -12257,7 +12162,6 @@
     },
     "committedWhere": {
       "title": "Wer ist wo gebunden",
-      "intro": "Die datierten Verpflichtungen jeder Person — Projektzuweisungen, angenommene Buchungen und genehmigte Dienstreisen — aus denselben Datensätzen, die Kalender und Kapazitätsantwort nutzen. Nichts hier ist abgeleitet.",
       "kind": {
         "project": "Projekt",
         "booking": "Buchung",
@@ -12620,10 +12524,9 @@
     "notAuthed": "Melden Sie sich an, um Ihre Finanzeinträge zu sehen.",
     "unavailable": "Derzeit nicht verfügbar.",
     "loadError": "Einträge konnten nicht geladen werden. Aktualisieren Sie die Seite.",
-    "empty": "Noch keine Finanzeinträge — fügen Sie oben den ersten hinzu.",
+    "empty": "Keine Einträge",
     "emptyFiltered": "Keine Einträge entsprechen den gewählten Filtern.",
     "exportCsv": "CSV herunterladen",
-    "exportNote": "Exportiert nur Ihre eigenen Einträge (dieselben Zeilen, die diese Seite zeigt).",
     "summary": {
       "issued": "Ausgestellte Rechnungen",
       "received": "Erhaltene Rechnungen",
@@ -12678,7 +12581,6 @@
       "counterpartyLabel": "Gegenpartei",
       "counterpartyPlaceholder": "z. B. Firmen- oder Personenname",
       "amountLabel": "Betrag (EUR)",
-      "amountHint": "Betrag in Euro mit höchstens zwei Nachkommastellen, z. B. 123.45. Vorerst nur EUR.",
       "dueLabel": "Fälligkeitsdatum (optional)",
       "projectLabel": "Projekt (optional)",
       "projectNone": "Kein Projekt",
@@ -12687,8 +12589,7 @@
       "submit": "Eintrag hinzufügen",
       "invoiceNoLabel": "Rechnungsnummer (optional)",
       "invoiceNoPlaceholder": "z. B. RE-2026-014",
-      "vatLabel": "MwSt.-Betrag (optional)",
-      "invoiceHint": "Rechnungsnummer und MwSt. sind optional. Wiederholt eine erhaltene Rechnung eine bereits gespeicherte Nummer desselben Geschäftspartners, wird der Eintrag trotzdem gespeichert und Sie sehen eine Warnung."
+      "vatLabel": "MwSt.-Betrag (optional)"
     },
     "notice": {
       "created": "Eintrag hinzugefügt.",
@@ -18614,7 +18515,6 @@
   "evidenceImport": {
     "eyebrow": "Historische Arbeitsnachweise",
     "title": "Arbeitsgeschichte importieren",
-    "intro": "Übertragen Sie die eigenen Aufzeichnungen einer Organisation — Stundenzettel, Projektbücher, Schulungsregister — als Nachweise auf die Plattform, wobei jede Tatsache aus der Quelle von jeder Schlussfolgerung getrennt bleibt.",
     "actingFor": "Sie handeln für",
     "nothingWrittenYet": "Es wurde noch nichts festgehalten. Sie sehen genau, was festgehalten würde, bevor irgendetwas gespeichert wird.",
     "context": {
@@ -19193,11 +19093,10 @@
   },
   "organizationRoster": {
     "title": "Personen, die diese Organisation erfasst hat",
-    "intro": "Alle, die über einen Import hinzugekommen sind oder beim Abgleich einer Quelle ergänzt wurden. Das ist, was Ihre Organisation erfasst hat — es ist keine Liste von Plattformkonten.",
     "actingFor": "Sie handeln für",
     "count": "{count, plural, one {# Person} other {# Personen}} auf der Liste.",
     "truncated": "Die ersten {limit} werden angezeigt.",
-    "empty": "Es steht noch niemand auf der Liste. Das Lesen hat funktioniert — die Liste ist wirklich leer.",
+    "empty": "Die Liste ist leer",
     "emptyAction": "Bringen Sie Ihre Leute herein",
     "meaning": "Ein Name hier bedeutet, dass Ihre Organisation für diese Person einsteht. Er bedeutet nicht, dass sie ein Konto hat, und nicht, dass sie irgendetwas zugestimmt hat.",
     "linkState": {
@@ -19521,7 +19420,6 @@
     "settings": "Einstellungen",
     "pages": {
       "now": {
-        "subtitle": "Was passiert, was Ihre Entscheidung braucht und wo es weitergeht.",
         "primaryActions": "Hauptaktionen",
         "newProject": "Neues Projekt",
         "invite": "Person einladen",
@@ -19529,7 +19427,6 @@
       },
       "people": {
         "title": "Menschen und Team",
-        "subtitle": "Wer mit Ihnen arbeitet, wer frei ist, wer Aufmerksamkeit braucht — und wie Sie Menschen aufnehmen.",
         "summary": "{active} aktiv · {pending} Einladungen offen · {members} Mitglieder · {review} prüfen Journale",
         "summaryWithoutInvitations": "{active} aktiv · {members} Mitglieder · {review} prüfen Journale",
         "booked": {
@@ -19542,18 +19439,14 @@
           "inviteExit": "Einladen, als Mitarbeiter beizutreten",
           "error": "Die gebuchten Personen konnten gerade nicht gelesen werden. Das ist keine Aussage, dass niemand gebucht ist."
         },
-        "summaryInvitationsUnread": "{active} aktiv · offene Einladungen konnten nicht gelesen werden · {members} Mitglieder · {review} prüfen Journale",
-        "moreToolsHint": "Personenimport, Organisationsdaten, Mitgliederprüfung, Beschäftigung"
+        "summaryInvitationsUnread": "{active} aktiv · offene Einladungen konnten nicht gelesen werden · {members} Mitglieder · {review} prüfen Journale"
       },
       "needs": {
         "title": "Personalbedarf",
-        "subtitle": "Was fehlt, was Sie bereits angefragt haben und wo das Matching stattfindet.",
-        "matchingDoor": "Matching und Kandidaten",
-        "matchingNote": "Wer zu Ihrem Bedarf passt, wer Interesse gezeigt hat und welches Angebot frei ist."
+        "matchingDoor": "Matching und Kandidaten"
       },
       "partners": {
         "title": "Kunden und Partner",
-        "subtitle": "Mit wem Sie arbeiten: Kunden, Agenturen und geteilter Bedarf.",
         "empty": "Noch keine Kunden- oder Partnerbeziehungen. Eine Agentur kann Sie zur Zusammenarbeit einladen — dann erscheinen ihre Vorschläge hier.",
         "unavailable": "Partnerverbindungen konnten nicht geladen werden. Das heißt nicht, dass es keine gibt — bitte erneut versuchen.",
         "invitationAccepted": "Einladung angenommen. Bestätigen Sie unten die Verbindungsanfrage der Agentur mit Ihrem Unternehmen."
@@ -19565,9 +19458,7 @@
       },
       "history": {
         "title": "Datenimport und Verlauf",
-        "subtitle": "Laden Sie historische Arbeitsdaten hoch — Personen, Objekte, Daten und Stunden werden aus der Datei vorbereitet; Sie bestätigen.",
         "hoursGridTitle": "Monatlicher Stundenzettel",
-        "hoursGridNote": "Derselbe Import versteht auch die Monatstabelle (Person × Tag). Die tägliche Stundenerfassung liegt im Arbeitsstunden-Bereich.",
         "hoursDoor": "Arbeitsstunden",
         "evidenceReportsDoor": "Nachweisberichte",
         "imports": {
@@ -19583,25 +19474,19 @@
         }
       },
       "settings": {
-        "title": "Organisationseinstellungen",
-        "subtitle": "Identität, Prüfung, was die Organisation tut, öffentliches Profil und Hilfe.",
-        "moreToolsHint": "Tätigkeiten, öffentliches Unternehmensprofil, Hilfeanfragen"
+        "title": "Organisationseinstellungen"
       },
       "work": {
         "objectsIntro": "Objekte und Baustellen, denen Personen, Stunden und Fotos zugeordnet sind."
       },
       "needsAgency": {
-        "title": "Ihr Angebot und der Bedarf des Marktes",
-        "subtitle": "Welche Personen oder Teams Sie anbieten, was Sie bereits veröffentlicht haben und wo das Matching stattfindet."
+        "title": "Ihr Angebot und der Bedarf des Marktes"
       },
       "needsSides": {
         "heading": "Was möchten Sie tun?",
-        "needDoor": "Bedarf veröffentlichen",
-        "needNote": "Arbeitskräfte oder ein Subunternehmer, die Ihre Organisation sucht.",
-        "offerDoor": "Kapazität anbieten",
-        "offerNote": "Personen oder Teams, die Ihre Organisation stellen kann.",
-        "boardDoor": "Offene Bedarfe, auf die Sie anbieten können",
-        "boardNote": "Bedarfe anderer Organisationen an Arbeitskräften oder Subunternehmern. Bieten Sie Ihre Organisation als Lieferant an."
+        "needDoor": "Wir suchen Leute",
+        "offerDoor": "Wir bieten Leute an",
+        "boardDoor": "Bedarf anderer"
       }
     },
     "needsAgency": "Angebot"
@@ -20370,7 +20255,6 @@
   },
   "teamDemandOffer": {
     "heading": "Dieses Team für einen Bedarf anbieten",
-    "intro": "Bieten Sie das Team als eine Einheit für einen offenen Bedarf eines verifizierten Unternehmens an.",
     "privacy": "Das Unternehmen sieht nur Fakten auf Teamebene: Größe, Fähigkeiten, Verfügbarkeit. Das Angebot nennt kein Mitglied und zeigt kein Mitgliedsprofil. Mitglieder erscheinen erst in einem Projekt, nachdem das Unternehmen das Team angenommen und dort zugewiesen hat.",
     "orgPrivacy": "Das Unternehmen sieht den Namen Ihres Unternehmens, Ihren Hinweis und Ihre Bedingungen. Niemand wird genannt, bis Sie vereinbaren, wer arbeitet.",
     "tooSmall": "Ein Team kann nur angeboten werden, wenn es mindestens 2 aktive Mitglieder hat.",
@@ -20524,7 +20408,6 @@
       "orgNext": "Grundsätzlich zugestimmt (kein Vertrag). Als Nächstes: Bedingungen unten vereinbaren und beidseitig bestätigen; das Unternehmen benennt seine Kolonne; dann beginnt die Arbeit in einem Projekt."
     },
     "orgHeading": "Unser Unternehmen für einen offenen Bedarf anbieten",
-    "orgIntro": "Bieten Sie Ihr Unternehmen selbst an — Ihre Leute, Ihre Leistung oder als Subunternehmer — für einen offenen Bedarf. Kein Team muss zuerst angelegt werden.",
     "orgNotYet": "Das Anbieten des ganzen Unternehmens wird gerade freigeschaltet. Bieten Sie bis dahin ein Team an.",
     "termsLegend": "Ihre Bedingungen (optional — später änderbar)",
     "terms": {
@@ -20590,7 +20473,6 @@
       "crewNamed": "Kolonne benannt.",
       "crewNamedReconfirm": "Kolonne benannt. Die Bedingungen waren für eine andere Kolonne bestätigt, daher bestätigen beide Seiten sie erneut.",
       "startNeeds": "Die Arbeit kann beginnen, wenn beide Seiten die Bedingungen bestätigt haben und das Unternehmen seine Kolonne benannt hat.",
-      "startIntro": "Beide Seiten haben die Bedingungen bestätigt, und das Team ist benannt. Wählen Sie eines Ihrer Projekte oder legen Sie ein neues an: Das Team wird hinzugefügt, und die Arbeit beginnt dort.",
       "projectsUnread": "Ihre Projekte konnten gerade nicht gelesen werden. Sie können ein neues anlegen.",
       "projectLabel": "Projekt",
       "projectNew": "Neues Projekt anlegen",
@@ -20753,7 +20635,7 @@
       "openProfile": "Seite der Person öffnen"
     },
     "unavailable": "Die Historie dieser Person konnte gerade nicht gelesen werden. Das heißt nicht, dass es keine gibt.",
-    "empty": "Für diese Person sind noch keine Historieneinträge gespeichert. Das Lesen hat funktioniert — es gibt keine.",
+    "empty": "Keine Einträge",
     "stats": {
       "records": "Einträge",
       "hours": "Stunden wie angegeben",
@@ -20771,12 +20653,10 @@
       "undated": "Datum nicht erfasst"
     },
     "months": {
-      "title": "Angegebene Stunden pro Monat",
-      "note": "Nur Einträge für einzelne Tage. Zeitraumsummen werden nie auf Tage oder Monate verteilt."
+      "title": "Angegebene Stunden pro Monat"
     },
     "skills": {
       "title": "Fähigkeiten, auf die die Historie hinweist",
-      "note": "Aus der Historie der Organisation abgeleitet, nicht verifiziert. Eine Fähigkeit steht hier, wenn die Organisation sie selbst genannt hat; es ist keine Aussage über die Person.",
       "records": "Einträge: {count}",
       "empty": "In diesen Einträgen wurde keine Fähigkeit genannt.",
       "unavailable": "Fähigkeitssignale konnten gerade nicht gelesen werden. Das heißt nicht, dass es keine gibt.",
@@ -20786,7 +20666,6 @@
     "truncated": "Es gibt mehr Einträge, als eine Ansicht liest. Die {count} gelesenen werden angezeigt; Summen umfassen nur diese.",
     "profile": {
       "title": "Lebendes Profil aus der Historie dieser Organisation",
-      "subtitle": "Aufgebaut aus den Einträgen, die Ihre Organisation geliefert hat, noch bevor ein Konto existiert. Von der Organisation gemeldet, nicht unabhängig verifiziert. Übernimmt die Person später ein Konto, wird es verknüpft, ohne diese Historie zu ändern.",
       "unavailable": "Das Arbeitsbild konnte gerade nicht gelesen werden. Das heißt nicht, dass es keine Arbeit gibt.",
       "fit": {
         "title": "Passung zu Ihren offenen Bedarfen",
@@ -20807,8 +20686,7 @@
         "employer": "Arbeitgeber",
         "years": "Jahre",
         "skills": "Fähigkeiten",
-        "skillsSelf": "was die Person über sich selbst schreibt",
-        "note": "Ein klassischer Lebenslauf endet hier: Titel, Arbeitgeber, Jahresspanne."
+        "skillsSelf": "was die Person über sich selbst schreibt"
       },
       "living": {
         "label": "LabourMarket.ai — aus den Nachweisen",
@@ -20816,8 +20694,7 @@
         "days": "erfasste Tage",
         "hours": "erfasste Stunden",
         "span": "Dokumentierte Arbeit: {span}",
-        "work": "Arbeit, wie die Nachweise sie beschreiben",
-        "note": "Aus den eigenen Stundenzetteln der Organisation — erfasst, nicht unabhängig bestätigt. Zeitraum-Summen bleiben getrennt."
+        "work": "Arbeit, wie die Nachweise sie beschreiben"
       }
     }
   },
@@ -21462,7 +21339,6 @@
   },
   "historyDuplicates": {
     "title": "Mögliche doppelte Einträge",
-    "hint": "Prüfen und entscheiden",
     "intro": "Hier stehen Einträge derselben Person am selben Tag auf derselben Baustelle. Das kann wirklich getrennte Arbeit sein (zwei Schichten oder Aufgaben) oder dieselbe Arbeit, zweimal erfasst. Nichts wird automatisch geändert: Ist ein Eintrag doppelt, markieren Sie ihn — er zählt nicht mehr, bleibt aber sichtbar und kann wiederhergestellt werden.",
     "summary": "Warten auf Ihre Entscheidung: {groups}",
     "none": "Keine möglichen doppelten Einträge gefunden.",

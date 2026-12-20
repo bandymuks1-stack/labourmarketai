@@ -17,7 +17,6 @@ const loadMsg = (loc: string) => JSON.parse(read(`messages/${loc}.json`));
 
 const FEATURE_KEYS = [
   "personSpace",
-  "companySpace",
   "companyProfile",
   "documentsReadiness",
   "skillRecognition",
@@ -64,17 +63,9 @@ describe("FeatureNote component exists and is placed on key surfaces", () => {
     expect(existsSync(join(APP_ROOT, "components/app/feature-note.tsx"))).toBe(true);
   });
 
-  const SURFACES: [string, string][] = [
-    ["app/[locale]/dashboard/company/settings/page.tsx", "companySpace"],
-  ];
-  for (const [file, key] of SURFACES) {
-    it(`${file} renders FeatureNote with featureNotes.${key}`, () => {
-      const src = read(file);
-      expect(src).toMatch(/FeatureNote/);
-      expect(src).toMatch(new RegExp(`featureNotes`));
-      expect(src).toMatch(new RegExp(`"${key}"`));
-    });
-  }
+  // The opportunities, worker-profile and company-settings notes were retired by
+  // the owner rule 2026-12-20 (no explanatory text); their absence is pinned in
+  // person-no-explanatory-text.test.ts and the organization guard.
 });
 
 describe("no fake-payment CTA copy while billing is disabled", () => {

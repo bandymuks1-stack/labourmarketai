@@ -53,10 +53,8 @@
     "approvals": {
       "title": "Venter på godkendelse: {n}",
       "titleUnknown": "Venter på godkendelse",
-      "what": "Timer og arbejde, som dine medarbejdere har registreret. Godkend eller afvis dem direkte her.",
       "seeAll": "Alle ventende ({n})",
       "emptyTitle": "Ingen medarbejdertimer venter på godkendelse lige nu.",
-      "emptyNext": "Når en medarbejder registrerer arbejde, vises det her.",
       "noEmployees": "Denne organisation har endnu ingen medarbejdere, hvis timer du kan godkende.",
       "people": "Personer og team",
       "reviewOff": "Godkendelse er slået fra for {off} af {total} medarbejdere. Deres timer vises ikke her, før du slår den til.",
@@ -819,8 +817,6 @@
     "ganttBlocks": "Blokerer",
     "ganttNoStageGroup": "Ikke tilknyttet en fase",
     "title": "Projektfaser",
-    "intro": "Projektets faser i rækkefølge — tilføj en fase, angiv dens reelle status og planlagte datoer.",
-    "honestNote": "Fremdriften afspejler kun den reelle status og de datoer, du registrerer — ingen automatisk eller opfundet færdiggørelsesprocent.",
     "preApply": "Projektfaser vises her, når opdateringen af projektdriften er anvendt.",
     "empty": "Ingen faser endnu. Tilføj den første fase nedenfor.",
     "addHeading": "Tilføj en fase",
@@ -926,7 +922,6 @@
     "eyebrow": "Rapporter",
     "title": "Rapporter",
     "intro": "Tal optalt fra dine egne registreringer, med beregningsgrundlaget angivet under hver sektion, og de eksporter, der allerede findes.",
-    "honestyNote": "Optællinger kun af dine egne data — ingen benchmarks, ingen scorer, ingen fremskrivninger.",
     "state": {
       "needsMigration": "Ikke tilgængelig lige nu.",
       "unavailable": "Disse tal kan ikke læses lige nu. Intet anslås i stedet."
@@ -964,7 +959,6 @@
     },
     "exports": {
       "title": "Eksporter",
-      "note": "Kun de eksporter, der allerede virker, er vist.",
       "evidence": "Dokumentationsrapport (udskriv / PDF)",
       "cv": "CV (udskriv / PDF)",
       "journalCsv": "Journaleksport (CSV)",
@@ -1254,65 +1248,22 @@
   "companyActionRooms": {
     "backToActions": "Handlingscenter",
     "company": {
-      "context": "Virksomhed · Profil og behov",
-      "whatTitle": "Hvad du kan gøre her",
-      "whatBody": "Administrer virksomhedens oplysninger, og indsend et behov for arbejdskraft.",
-      "primaryLabel": "Nyt behov / projekt",
-      "nextLine": "Næste: dit behov gemmes på din konto, klar til matchning.",
-      "flow": {
-        "step1": "Angiv dit behov (erhverv, sted, hvor mange personer).",
-        "step2": "Systemet strukturerer behovet og forbereder det til matchning.",
-        "step3": "Gennemgå dem, der passer, og start en samtale."
-      },
-      "projectsLabel": "Projekter"
+      "context": "Virksomhed · Profil og behov"
     },
     "candidates": {
       "context": "Virksomhed · Ansæt",
-      "whatTitle": "Hvad du kan gøre her",
-      "whatBody": "Hold dine egne private noter om personer og leverandører, du vil engagere — også dem, der endnu ikke er registreret.",
-      "primaryLabel": "Find registrerede arbejdstagere",
-      "nextLine": "Næste: når en af dem registrerer sig, så knyt kladden til personens rigtige konto.",
-      "flow": {
-        "step1": "Tilføj en person eller leverandør, du vil huske, eller gennemgå dine kladder.",
-        "step2": "Kun du kan se disse noter — de deles ikke med din organisation.",
-        "step3": "Når de registrerer sig, så knyt kladden til deres rigtige konto."
-      }
+      "primaryLabel": "Find registrerede arbejdstagere"
     },
     "buyer": {
       "context": "Virksomhed · Køb ydelser",
-      "whatTitle": "Hvad du kan gøre her",
-      "whatBody": "Indsend en forespørgsel om ydelser, specialister eller teams.",
-      "primaryLabel": "Start en forespørgsel",
-      "nextLine": "Næste: din forespørgsel gemmes og afventer gennemgang — ingen falske tilbud.",
-      "flow": {
-        "step1": "Beskriv, hvad du har brug for (ydelse, tidspunkt, budget).",
-        "step2": "Din forespørgsel gemmes og afventer gennemgang.",
-        "step3": "Tilføj en fil eller detaljer, så svaret bliver mere præcist."
-      }
+      "primaryLabel": "Start en forespørgsel"
     },
     "agency": {
       "context": "Virksomhed · Tilbyd arbejdstagere",
-      "whatTitle": "Hvad du kan gøre her",
-      "whatBody": "Tilbyd arbejdstagere eller teams som bemandingspartner.",
-      "primaryLabel": "Administrer din pulje",
-      "nextLine": "Næste: dit tilbud forbliver privat, indtil du beslutter andet.",
-      "flow": {
-        "step1": "Tilbyd kandidater eller et team (erhverv, færdigheder, sprog).",
-        "step2": "Dit tilbud forbliver privat, indtil du beslutter andet.",
-        "step3": "Knyt rigtige arbejdstagere til din pulje."
-      }
+      "primaryLabel": "Administrer din pulje"
     },
     "projects": {
-      "context": "Virksomhed · Projekter",
-      "whatTitle": "Hvad du kan gøre her",
-      "whatBody": "Styr dine projekter og din drift ét sted.",
-      "primaryLabel": "Nyt projekt",
-      "nextLine": "Næste: følg fremdrift og teams, mens projektet skrider frem.",
-      "flow": {
-        "step1": "Opret et projekt (navn, sted).",
-        "step2": "Tildel arbejdstagere til projektet.",
-        "step3": "Følg fremdrift og teams i projekttavlens visning."
-      }
+      "context": "Virksomhed · Projekter"
     }
   },
   "marketMap": {
@@ -1958,6 +1909,7 @@
     "capacity": {
       "heading": "Hvem er ledig nu",
       "free": "ledig",
+      "freeNoLeaveData": "ledig (ingen fraværsdata)",
       "away": "fraværende",
       "awayUntil": "fraværende indtil {date}",
       "summary": "{free} ledige · {committed} i arbejde · {away} fraværende",
@@ -1965,10 +1917,8 @@
       "booked": "booket",
       "until": "til {date}",
       "undated": "uden datoer",
-      "outlookHeading": "Ledige personer, næste 4 uger",
+      "outlookHeading": "Ledige efter plan, næste 4 uger",
       "outlookWeek": "Fra {date}: {free} af {total} ledige",
-      "outlookNote": "Ud fra registrerede bookinger og fravær — et skøn, ikke et løfte.",
-      "absencesUnknown": "Fravær registreres endnu ikke — ledig betyder, at ingen har sagt andet.",
       "more": "{count, plural, =1 {1 person mere på planlægningssiden} other {# personer mere på planlægningssiden}}",
       "assign": "Sæt på et projekt",
       "plan": "Åbn planlægning",
@@ -2009,12 +1959,12 @@
     },
     "offers": {
       "heading": "Hvad du tilbyder",
-      "note": "Gemt i dit arbejdsområde. Arbejdsgivere kan endnu ikke søge i tilbud, så ingen er blevet kontaktet om dem.",
-      "empty": "Du har endnu ikke gemt et tilbud. Beskriv de personer eller det team, du kan stille til rådighed — tilbuddet gemmes og vises her.",
+      "empty": "Ingen tilbud",
       "noneOpen": "Ingen åbne tilbud — de tidligere er lukket.",
       "more": "{count, plural, =1 {1 tilbud mere} other {# tilbud mere}}",
       "open": "Se dine tilbud",
-      "unreadable": "Dine tilbud kunne ikke læses lige nu."
+      "unreadable": "Dine tilbud kunne ikke læses lige nu.",
+      "notPublic": "Ikke offentligt"
     },
     "attention": {
       "heading": "Kræver dig",
@@ -2065,8 +2015,7 @@
     }
   },
   "demandReadback": {
-    "notVerifiedYet": "Din virksomhed er endnu ikke verificeret, så de behov, du indsender her, vises ikke for arbejdere, før verificeringen er gennemført.",
-    "notVerifiedHowTo": "Tilføj registreringsnummer og anmod om en gennemgang",
+    "notVerifiedHowTo": "Bekræft virksomheden",
     "statusOther": "Under gennemgang",
     "heading": "Dine indsendte forespørgsler",
     "note": "Gemt i dit private område og gennemgås manuelt — vi foreslår ikke kandidater automatisk. Statusopdateringer vises her.",
@@ -2104,7 +2053,8 @@
       "agreed": "Har accepteret datoerne: {count} — tildel til et projekt",
       "declined": "Afslået: {count} — se andre kandidater",
       "unreadable": "Fremdriften i gennemgang og bookinger på dine forespørgsler kunne ikke læses lige nu."
-    }
+    },
+    "hiddenFromWorkers": "Vises ikke for medarbejdere"
   },
   "journey": {
     "eyebrow": "Sådan fungerer det",
@@ -2175,7 +2125,7 @@
       "eyebrow": "VIRKSOMHEDSOMRÅDE",
       "programs": {
         "title": "Programmer og hold",
-        "empty": "Endnu ingen programmer. Tilføj det første, og ret det mod den arbejdsretning, det fører til.",
+        "empty": "Ingen programmer",
         "addProgram": "Tilføj et program",
         "noDirection": "Ingen arbejdsretning angivet",
         "demand": "{count} aktuelle ledige stillinger",
@@ -2185,7 +2135,6 @@
         "form": {
           "editProgram": "Ret dette program",
           "saveProgram": "Gem ændringer",
-          "setDirectionHint": "Vælg det erhverv, programmet fører til, så vises antallet af job, der aktuelt er åbne for det, ved siden af programmet. Uden det er der intet at tælle op imod.",
           "programName": "Programnavn",
           "targetProfession": "Fører til (arbejdsretning)",
           "noProfession": "— ikke angivet —",
@@ -2219,7 +2168,6 @@
         "unavailable": "Programmerne kunne ikke indlæses lige nu. Genindlæs siden; intet, du har oprettet, er gået tabt.",
         "inviteLearners": "Inviter elever",
         "exportReport": "Download rapporten (CSV)",
-        "exportReportHint": "Programmer, hold, antal elever og aktuel efterspørgsel — plus dine elevers resultater. Antal, der ikke kendes, skrives som ukendt, aldrig som nul.",
         "unassignedLearners": "Accepterede elever, der endnu ikke er på et hold: {count}. Tilføj dem fra et hold nedenfor.",
         "recognition": {
           "title": "Registrer en anerkendelse",
@@ -2290,7 +2238,6 @@
       },
       "title": "Virksomhedsområde",
       "subtitle": "Virksomhedskonteksten er et indgangspunkt, ikke en begrænsning. Du kan have andre roller og tilføje flere senere via rollevælgeren.",
-      "pilotDisclaimer": "Matchning tilbydes endnu ikke. Intet bliver offentligt automatisk. Du kan i ro og mag forberede din første forespørgsel — den gemmes med det samme og forbliver privat for dig.",
       "profileLink": "Mine færdigheder (hvis du også er en person, ikke kun en virksomhed)",
       "nextActions": {
         "heading": "Næste skridt",
@@ -2330,40 +2277,29 @@
           "body": "Virksomhedsværktøjerne åbner i den organisations arbejdsområde — der er ingen grund til at oprette en ekstra organisation. Åbn din:"
         }
       },
-      "typeNotes": {
-        "staffing_agency": "Bemandingsbureau er en driftsform, ikke en separat verden — den samme virksomhedsprofil.",
-        "client_customer": "Kunde / bestiller er en driftsform, ikke en separat verden — den samme virksomhedsprofil."
-      },
       "agencyMode": {
         "title": "Tilstand for bemandingsbureau",
-        "intro": "Din virksomhedsprofil er sat op som bemandingsbureau. Det er de samme værktøjer i virksomhedsområdet — vist her med de handlinger, et bureau faktisk bruger.",
         "actions": {
           "roster": {
-            "label": "Liste over arbejdstagere og invitationer",
-            "note": "Åbner Personer og team: tilføj eller inviter dine egne arbejdstagere der."
+            "label": "Liste over arbejdstagere og invitationer"
           },
           "offer": {
-            "label": "Tilbyd arbejdstagere",
-            "note": "Indsend et tilbud om arbejdskraft via forespørgselsguiden — det gemmes som et bureautilbud."
+            "label": "Tilbyd arbejdstagere"
           },
           "scouting": {
-            "label": "Søg arbejdstagere",
-            "note": "Søg ud fra dine indsendte behov, og sæt anonymiserede kandidater på kortlisten."
+            "label": "Søg arbejdstagere"
           }
-        },
-        "legacyNote": "De tidligere separate bureausider åbner nu her. Samme profil, ét arbejdsområde — intet er slettet."
+        }
       },
       "setup": {
         "formTitle": "Anmodning om virksomhedsprofil",
         "formTitleCreate": "Opret virksomhedsprofil",
         "formTitleEdit": "Rediger virksomhedsprofil",
-        "formSubtitle": "Opret din organisationsprofil fra din personlige konto. Du kan bruge den med det samme: projekter, team, arbejdsjournal. Arbejdstagere ser de behov, du opslår, når din virksomhed er verificeret; anmod om verificering nedenfor.",
         "existingHeading": "Virksomhedsprofil",
         "legalName": "Virksomhedens juridiske navn",
         "legalNameHelp": "Påkrævet. 2–200 tegn.",
         "legalNamePlaceholder": "f.eks. Acme ApS",
-        "companyType": "Primært aktivitetsområde",
-        "companyTypeHelp": "Dette er din HOVEDAKTIVITET — den branche, du arbejder i. Det binder dig ikke: du vælger den specifikke rolle (kunde, entreprenør, underleverandør), når du opretter hvert behov, og hvad din organisation GØR (ansætter, leverer personale, rekrutterer, uddanner, driver projekter) er et separat spørgsmål, som du kan besvare med flere svar på én gang i din virksomhedsprofil.",
+        "companyType": "Hovedaktivitet",
         "companyTypeOptions": {
           "construction": "Byggevirksomhed",
           "staffing_agency": "Bemandingsbureau",
@@ -2389,7 +2325,6 @@
         "statusInvalidCountry": "Vælg et land fra listen — andre værdier understøttes endnu ikke.",
         "registrationCode": "Virksomheds-/registreringsnummer",
         "optionalDetails": "Registrering, kontakt og rolle",
-        "registrationCodeHelp": "Valgfrit. Hjælper med at verificere virksomheden senere.",
         "address": "Adresse / sted",
         "addressPlaceholder": "f.eks. Hovedgaden 1, Vilnius",
         "website": "Websted",
@@ -2446,7 +2381,8 @@
         "goToCompanySpace": "Gå til virksomhedsområdet →",
         "pickOrgHeading": "Hvilken organisation vil du administrere?",
         "pickOrgBody": "Du ejer flere organisationer. Vælg det aktive arbejdsområde i vælgeren ovenfor, eller opret et nyt.",
-        "createNewOrg": "+ Opret en ny organisation"
+        "createNewOrg": "+ Opret en ny organisation",
+        "registrationCodeOptional": "valgfrit"
       },
       "workersBlocker": {
         "title": "Noget gik galt",
@@ -2461,8 +2397,7 @@
         "activeWorkersHeading": "Tilknyttede arbejdstagere",
         "noWorkersHeading": "Endnu ingen tilknyttede arbejdstagere",
         "noWorkersBody": "Inviter den første person via e-mail.",
-        "inviteHeading": "Inviter en arbejdstager via e-mail",
-        "inviteDescription": "Der oprettes ingen konto automatisk — den inviterede person tilmelder sig eller logger selv ind. Rigtig afsendelse af e-mails er endnu ikke aktiveret.",
+        "inviteHeading": "Inviter en arbejdstager",
         "operations": {
           "columnHeading": "Rolle og journal",
           "setupNote": "Operationelle roller er endnu ikke tildelt. Indstil hver persons rolle og gennemgang af arbejdsjournalen under „Rolle og journal“.",
@@ -2554,8 +2489,7 @@
         "inviteEmailLabel": "E-mailadresse",
         "inviteEmailPlaceholder": "f.eks. john@example.com",
         "inviteNoteLabel": "Besked til den inviterede (valgfrit)",
-        "inviteNoteHint": "Op til 500 tegn. Gemmes sammen med invitationen.",
-        "inviteSubmit": "Opret invitation",
+        "inviteSubmit": "Opret invitationslink",
         "invitationsHeading": "Afventende invitationer",
         "invitationsEmpty": "Ingen afventende invitationer.",
         "invitationsManagedElsewhere": "Invitationer håndteres af den person i virksomheden, der har ansvaret for dem.",
@@ -2605,8 +2539,7 @@
           "reviewOff": "Gennemgang fra",
           "manage": "Administrer medlemmer og gennemgang →"
         },
-        "inviteShareLinkLabel": "Link til den inviterede",
-        "inviteShareLinkHint": "Send dette link, som du vil (SMS, besked). Efter tilmelding med samme e-mail finder personen invitationen på sin konto.",
+        "inviteShareLinkLabel": "Tilmeldingslink — tilmeld dig med den inviterede e-mail",
         "inviteShareCopy": "Kopiér link",
         "inviteShareCopied": "Kopieret"
       },
@@ -3752,7 +3685,6 @@
   },
   "featureNotes": {
     "personSpace": "Dit personlige område: administrer din profil, søg arbejde, arbejd, køb eller tilbyd tjenester som person.",
-    "companySpace": "Dit virksomhedsområde: opret behov, ansæt, administrer teams og projekter, køb eller sælg tjenester.",
     "companyProfile": "Virksomhedsprofil: din organisations oplysninger og aktivitetstype. Bureauaktivitet er en virksomhedsfunktion, ikke en separat identitet.",
     "documentsReadiness": "Parathed og dokumenter: vi viser ærligt, om du er klar til at arbejde lokalt eller i udlandet. Uden de rette dokumenter lover vi aldrig ret til at arbejde i udlandet.",
     "skillRecognition": "Genkendelse af færdigheder: når du beskriver dit arbejde, foreslår systemet færdigheder. Det er et forslag, du vælger — ikke et endeligt faktum.",
@@ -4679,7 +4611,6 @@
           "sending": "Sender...",
           "error": "Kunne ikke sende. Prøv igen.",
           "needsMigration": "Kunne ikke sende. Prøv igen.",
-          "progressHelper": "Disse trin viser fremskridtet. Aktive handlinger vises nedenfor.",
           "form": {
             "progressLabel": "Trinforløb",
             "back": "Tilbage",
@@ -6206,10 +6137,6 @@
         }
       }
     },
-    "model": {
-      "note": "Denne tavle følger platformens driftsmodel: arbejdstagernes professionelle profiler tildeles objekter (projekter), og du administrerer tildelingerne.",
-      "link": "Sådan virker denne model"
-    },
     "map": {
       "eyebrow": "Lederkort",
       "title": "Dine projekter",
@@ -6267,7 +6194,6 @@
       "prev": "Nyere",
       "next": "Ældre"
     },
-    "moreToolsHint": "Arbejdssteder og placeringer, fotogalleri",
     "consolidation": {
       "title": "Importerede rækker, der er ét objekt",
       "summary": "Importen oprettede {rows} projektrækker; {fragments} af dem gentager et objekt, en anden række allerede nævner. Efter sammenlægning af de foreslåede grupper er der {after} projekter tilbage.",
@@ -6287,11 +6213,8 @@
     "deck": {
       "label": "Det kan du gøre",
       "new": "Nyt projekt",
-      "newHint": "Opret det og kom i gang",
       "assign": "Tildel en medarbejder",
-      "assignHint": "Til et projekt",
       "teams": "Tildel et hold",
-      "teamsHint": "Et hold til et projekt eller en opgave",
       "chat": "Samtaler",
       "toolsLabel": "Andre værktøjer"
     }
@@ -6311,7 +6234,6 @@
       "attention": {
         "title": "Kræver opmærksomhed",
         "empty": "Intet kræver opmærksomhed lige nu — de statusser, tjeklister og opgaver, der følges her, er rolige.",
-        "note": "Afledt udelukkende af reelle registreringer: driftsstatusser sat af ledere, åbne punkter på tjeklister og åbne projektopgaver. Intet andet scores eller forudsiges.",
         "kind": {
           "worker_documents_needed": "Dokumenter påkrævet",
           "readiness_item_open": "Tjeklistepunkt åbent",
@@ -6327,8 +6249,7 @@
         "notRecorded": "ikke registreret",
         "noWindow": "Ingen projektdatoer — overlap med bookinger ikke kontrolleret",
         "bookingConflict": "{n, plural, one {# overlappende accepteret booking} other {# overlappende accepterede bookinger}}",
-        "noConflict": "Ingen overlappende accepterede bookinger",
-        "note": "Tilgængelighed viser arbejdstagerens egne registrerede felter. Overlap sammenligner de accepterede bookinger, du kan se, med dette projekts datointerval. Behov for indkvartering og transport følges ikke endnu, så der vises intet for dem."
+        "noConflict": "Ingen overlappende accepterede bookinger"
       },
       "tasksTitle": "Projektopgaver",
       "tasksEmpty": "Ingen åbne opgaver er knyttet til dette projekt.",
@@ -6336,17 +6257,14 @@
         "title": "Dokumentation af arbejde",
         "entriesLabel": "Journalposter",
         "photosLabel": "Uploadede fotos",
-        "note": "Reelle antal journalposter knyttet til dette projekt og de fotos, arbejdstagere har vedhæftet deres egne journalposter.",
         "link": "Åbn projektgalleriet"
       },
-      "honestNote": "Dette center sammensætter registreringer, der allerede findes. Milepæle, registre over problemer og ressourcetabeller er ikke bygget endnu og simuleres ikke her.",
       "hours": {
         "title": "Timer på dette projekt",
         "allocated": "Allokeret",
         "journaled": "Journalført",
         "confirmed": "Bekræftet",
         "value": "{hours} t",
-        "note": "Allokeret — organisationens timeregistreringer på dette projekts arbejdsobjekter; journalført — personers journalposter på dette projekt; bekræftet — journalposter, som en leder har godkendt. Holdes adskilt og lægges aldrig sammen.",
         "unavailable": "kunne ikke læses",
         "noLedger": "ingen timeregistreringer",
         "truncated": "Journaltallene bygger på de første {count} journalposter."
@@ -6360,7 +6278,6 @@
     "locationLabel": "Sted",
     "startLabel": "Start",
     "notSet": "—",
-    "schemaNote": "Vises kun ud fra reelle projektfelter. Påkrævede erhverv, antal personer og præcis placering af arbejdsstedet gemmes ikke endnu, så de vises ikke.",
     "countersTitle": "Drift",
     "counters": {
       "totalAssigned": "Tildelt",
@@ -6405,9 +6322,7 @@
       "instructionLink": "Instruktioner",
       "skillClarifyLink": "Afklaring af færdighed"
     },
-    "notesTitle": "Hvad disse tal betyder",
     "notes": {
-      "readiness": "\"Klar\" betyder, at personen har et navn, mindst én selvangivet færdighed og mindst én post med dokumentation af arbejde. Dokumenter indgår ikke i parathed og sænker den aldrig — hvad der skal kontrolleres for dette job, aftales før den endelige aftale. Det er ikke en verificering eller en AI-vurdering.",
       "documents": "Dokumenter følges ikke som et krav — der kræves ingen upload, og intet på denne tavle viser et dokument som modtaget eller kontrolleret, medmindre en leder markerer det sådan.",
       "candidateSkill": "Kandidaters afklaringer af færdigheder er private for hver arbejdstager; de vises på arbejdstagerens egen professionelle profil, ikke her."
     },
@@ -6416,7 +6331,7 @@
     },
     "statusTitle": "Driftsstatus",
     "statusEmpty": "Ingen status sat endnu",
-    "statusHelper": "\"Klar\" betyder klar ifølge de driftsfelter, du følger her — det er ikke automatisk juridisk verificering eller godkendelse af dokumenter.",
+    "statusHelper": "\"Klar\" — sat af dig eller ud fra færdigheder og dokumentation af arbejde — er ikke juridisk verificering, godkendelse af dokumenter eller en AI-vurdering.",
     "save": "Gem",
     "saving": "Gemmer…",
     "saved": "Gemt",
@@ -11505,7 +11420,6 @@
   "planning": {
     "eyebrow": "KALENDER",
     "title": "Kalender",
-    "intro": "Bookinger, projektdatoer og opgavefrister i én oversigt. Tryk på en række for at åbne den, hvor den blev oprettet.",
     "notAuthed": "Log ind for at se din plan.",
     "filters": {
       "label": "Type",
@@ -11593,7 +11507,6 @@
       "recorded": "Registreret"
     },
     "month": {
-      "hint": "Tryk på en dag for at se dagens elementer.",
       "legend": {
         "journal": "Journal udfyldt",
         "unfilled": "Arbejdet, ikke udfyldt"
@@ -11605,12 +11518,10 @@
       "focusUnread": "Bookingerne kunne ikke indlæses lige nu, så den booking, du åbnede, kan ikke vises."
     },
     "year": {
-      "hint": "Tallet viser, hvor mange elementer der falder i den måned: bookinger, projekter, opgaver, journalposter, fravær og andet. Et element, der strækker sig over flere måneder, tælles med i hver af dem.",
       "count": "{count, plural, =0 {ingen elementer} one {# element} other {# elementer}}"
     },
     "emptyFiltered": "Ingen elementer af denne type.",
     "filterActive": "Viser kun: {type}. I denne periode: {total} i alt, {shown} vist.",
-    "filterNote": "Journaltimer og markeringer i kalenderen vises altid — filteret ændrer dem ikke.",
     "filterClear": "Vis alle",
     "emptyActions": {
       "bookings": "Foreslå en booking",
@@ -11676,13 +11587,12 @@
   "workforcePlanning": {
     "eyebrow": "Virksomhedsområde",
     "title": "Bemandingsplanlægning",
-    "intro": "Kommende arbejde, teamkapacitet og mangler i ét overblik — opbygget ud fra jeres arbejdsbehov og projekter.",
     "module": {
       "title": "Bemandingsplanlægning",
       "desc": "Kommende arbejde og kapacitet — mangler, risikodato og et foreslået skridt."
     },
     "notAuthed": "Log ind for at se jeres bemandingsplan.",
-    "empty": "Endnu intet kommende arbejde her. Visningen udfyldes fra jeres arbejdsbehov og projekter — I kan starte hvor som helst og tilføje detaljer senere.",
+    "empty": "Intet kommende arbejde",
     "entries": {
       "chooseTitle": "Start der, hvor det passer jer",
       "title": "Andre startpunkter",
@@ -11718,8 +11628,6 @@
     },
     "action": {
       "title": "Anbefalet næste skridt",
-      "optionalHint": "Et forslag baseret på jeres data — ethvert andet startpunkt fungerer også.",
-      "statusHint": "der findes endnu ingen separat side til dette skridt, så planlæg det med jeres team.",
       "none": "Ingen handling er nødvendig lige nu.",
       "secondaryTitle": "Også foreslået",
       "kind": {
@@ -11731,13 +11639,11 @@
         "engage_staffing_agency": "Inddrag vikarbureau",
         "engage_partner": "Find ekstern partner"
       },
-      "altWindowsTitle": "Eller prøv disse datoer",
-      "altWindowsNote": "Perioder i denne plan, hvor der i øjeblikket ikke mangler noget. Et forslag ud fra dagens tal, ikke en prognose."
+      "altWindowsTitle": "Eller prøv disse datoer"
     },
     "timeline": {
       "title": "Kommende arbejde",
       "undated": "Ingen dato endnu",
-      "undatedHint": "Disse poster vises i månedsvisningen, når en startdato er sat — den kan tilføjes senere.",
       "source": {
         "demand": "Arbejdsbehov",
         "project": "Projekt"
@@ -11779,8 +11685,7 @@
       "committedDays": "{committed} af {counted, plural, one {# persondag} other {# persondage}} forpligtet — {workers, plural, one {# person} other {# personer}} over {days, plural, one {# dag} other {# dage}}",
       "noneCounted": "Ingen arbejdstageres forpligtelser kunne tælles for denne periode.",
       "partial": "{count} af dem kunne ikke tælles fuldt ud — noget reelt mangler datoer, så tallet ovenfor er et minimum.",
-      "unknown": "{count} kunne slet ikke læses. Det er ikke det samme som ledig.",
-      "denominatorNote": "Talt i kalenderdage. Vi registrerer ikke aftalte timer, så dette er ikke et årsværkstal."
+      "unknown": "{count} kunne slet ikke læses. Det er ikke det samme som ledig."
     },
     "rosterTimeline": {
       "byPerson": "Personer",
@@ -11796,7 +11701,6 @@
     },
     "committedWhere": {
       "title": "Hvem er forpligtet hvor",
-      "intro": "Hver persons daterede forpligtelser — projekttildelinger, accepterede bookinger og godkendte tjenesterejser — fra de samme registreringer, som kalenderen og kapacitetssvaret bruger. Intet her er udledt.",
       "kind": {
         "project": "projekt",
         "booking": "booking",
@@ -12159,10 +12063,9 @@
     "notAuthed": "Log ind for at se dine økonomiregistreringer.",
     "unavailable": "Ikke tilgængelig lige nu.",
     "loadError": "Registreringerne kunne ikke indlæses. Prøv at genindlæse siden.",
-    "empty": "Ingen økonomiregistreringer endnu — tilføj den første ovenfor.",
+    "empty": "Ingen poster",
     "emptyFiltered": "Ingen registreringer matcher de valgte filtre.",
     "exportCsv": "Hent CSV",
-    "exportNote": "Eksporterer kun dine egne registreringer (de samme rækker, som denne side viser).",
     "summary": {
       "issued": "Udstedte fakturaer",
       "received": "Modtagne fakturaer",
@@ -12217,7 +12120,6 @@
       "counterpartyLabel": "Modpart",
       "counterpartyPlaceholder": "f.eks. virksomhedens eller personens navn",
       "amountLabel": "Beløb (EUR)",
-      "amountHint": "Beløb i euro med op til to decimaler, f.eks. 123.45. Kun EUR indtil videre.",
       "dueLabel": "Forfaldsdato (valgfrit)",
       "projectLabel": "Projekt (valgfrit)",
       "projectNone": "Intet projekt",
@@ -12226,8 +12128,7 @@
       "submit": "Tilføj registrering",
       "invoiceNoLabel": "Fakturanummer (valgfrit)",
       "invoiceNoPlaceholder": "f.eks. FA-2026-014",
-      "vatLabel": "Momsbeløb (valgfrit)",
-      "invoiceHint": "Fakturanummer og moms er valgfrie. Hvis en modtaget faktura gentager et allerede gemt nummer fra samme modpart, gemmes posten alligevel, og du ser en advarsel."
+      "vatLabel": "Momsbeløb (valgfrit)"
     },
     "notice": {
       "created": "Registreringen er tilføjet.",
@@ -18153,7 +18054,6 @@
   "evidenceImport": {
     "eyebrow": "Historisk arbejdsdokumentation",
     "title": "Importér arbejdshistorik",
-    "intro": "Bring en organisations egne registre — timesedler, projektlogs, uddannelsesregistre — ind på platformen som dokumentation, hvor hvert faktum fra kilden holdes adskilt fra hver slutning.",
     "actingFor": "Handler for",
     "nothingWrittenYet": "Intet er skrevet endnu. Du ser præcis, hvad der ville blive registreret, før noget gemmes.",
     "context": {
@@ -18732,11 +18632,10 @@
   },
   "organizationRoster": {
     "title": "Personer, denne organisation har registreret",
-    "intro": "Alle, der er bragt ind via en import eller tilføjet ved matchning af en kilde. Dette er, hvad din organisation har registreret — det er ikke en liste over konti på platformen.",
     "actingFor": "Handler for",
     "count": "{count, plural, one {# person} other {# personer}} på personalelisten.",
     "truncated": "Viser de første {limit}.",
-    "empty": "Ingen er på personalelisten endnu. Læsningen lykkedes — personalelisten er virkelig tom.",
+    "empty": "Listen er tom",
     "emptyAction": "Bring dine folk ind",
     "meaning": "Et navn her betyder, at din organisation står inde for den person. Det betyder ikke, at personen har en konto, og det betyder ikke, at personen har accepteret noget.",
     "linkState": {
@@ -19060,7 +18959,6 @@
     "settings": "Indstillinger",
     "pages": {
       "now": {
-        "subtitle": "Hvad der sker, hvad der kræver din beslutning, og hvor du skal hen nu.",
         "primaryActions": "Primære handlinger",
         "newProject": "Nyt projekt",
         "invite": "Inviter en person",
@@ -19068,7 +18966,6 @@
       },
       "people": {
         "title": "Personer og team",
-        "subtitle": "Hvem der arbejder med dig, hvem der er ledig, hvem der kræver opmærksomhed — og hvordan du bringer folk ind.",
         "summary": "{active} aktive · {pending} ventende invitationer · {members} medlemmer · {review} gennemgår journaler",
         "summaryWithoutInvitations": "{active} aktive · {members} medlemmer · {review} gennemgår journaler",
         "booked": {
@@ -19081,18 +18978,14 @@
           "inviteExit": "Inviter til at blive medarbejder",
           "error": "De bookede personer kunne ikke læses lige nu. Intet her er en påstand om, at ingen er booket."
         },
-        "summaryInvitationsUnread": "{active} aktive · ventende invitationer kunne ikke læses · {members} medlemmer · {review} gennemgår journaler",
-        "moreToolsHint": "Import af personer, organisationens registre, gennemgang af medlemmer, ansættelse"
+        "summaryInvitationsUnread": "{active} aktive · ventende invitationer kunne ikke læses · {members} medlemmer · {review} gennemgår journaler"
       },
       "needs": {
         "title": "Personalebehov",
-        "subtitle": "Hvad du mangler, hvad du allerede har efterspurgt, og hvor matchningen sker.",
-        "matchingDoor": "Matchning og kandidater",
-        "matchingNote": "Hvem der passer til dine behov, hvem der har meldt sig, og hvilket udbud der er ledigt."
+        "matchingDoor": "Matchning og kandidater"
       },
       "partners": {
         "title": "Kunder og partnere",
-        "subtitle": "Hvem du arbejder med: kunder, bureauer og delte behov.",
         "empty": "Ingen kunde- eller partnerrelationer endnu. Et bureau kan invitere dig til samarbejde — dets forslag vises her.",
         "unavailable": "Partnerforbindelserne kunne ikke indlæses. Det betyder ikke, at der ingen er — prøv igen.",
         "invitationAccepted": "Invitationen er accepteret. Bekræft bureauets forbindelsesanmodning nedenfor med din virksomhed."
@@ -19104,9 +18997,7 @@
       },
       "history": {
         "title": "Dataimport og historik",
-        "subtitle": "Upload historiske arbejdsdata — personer, arbejdssteder, datoer og timer klargøres fra filen; du bekræfter.",
         "hoursGridTitle": "Månedligt timegitter",
-        "hoursGridNote": "Den samme import forstår månedsgitteret (person × dag). Den daglige timeregistrering findes i området for arbejdstimer.",
         "hoursDoor": "Arbejdstimer",
         "evidenceReportsDoor": "Dokumentationsrapporter",
         "imports": {
@@ -19122,25 +19013,19 @@
         }
       },
       "settings": {
-        "title": "Organisationsindstillinger",
-        "subtitle": "Identitet, verifikation, hvad organisationen laver, offentlig profil og hjælp.",
-        "moreToolsHint": "Hvad I laver, offentlig virksomhedsprofil, anmodninger om hjælp"
+        "title": "Organisationsindstillinger"
       },
       "work": {
         "objectsIntro": "Arbejdssteder og objekter, som personer, timer og fotos knyttes til."
       },
       "needsAgency": {
-        "title": "Dit udbud og markedets behov",
-        "subtitle": "Hvilke personer eller teams du tilbyder, hvad du allerede har offentliggjort, og hvor matchningen sker."
+        "title": "Dit udbud og markedets behov"
       },
       "needsSides": {
         "heading": "Hvad vil du gøre?",
-        "needDoor": "Opret et behov",
-        "needNote": "Arbejdstagere eller en underleverandør, som din organisation søger.",
-        "offerDoor": "Tilbyd kapacitet",
-        "offerNote": "Personer eller teams, som din organisation kan stille til rådighed.",
-        "boardDoor": "Åbne behov, du kan give tilbud på",
-        "boardNote": "Andre organisationers behov for arbejdstagere eller underleverandører. Tilbyd din organisation som leverandør."
+        "needDoor": "Vi søger folk",
+        "offerDoor": "Vi tilbyder folk",
+        "boardDoor": "Andres behov"
       }
     },
     "needsAgency": "Udbud"
@@ -19909,7 +19794,6 @@
   },
   "teamDemandOffer": {
     "heading": "Tilbyd dette team til en efterspørgsel",
-    "intro": "Tilbyd teamet som én enhed mod én åben efterspørgsel fra en verificeret virksomhed.",
     "privacy": "Virksomheden ser kun fakta på teamniveau: størrelse, færdigheder, tilgængelighed. Tilbuddet nævner intet medlem og viser ingen medlemsprofil. Medlemmerne vises først på et projekt, når virksomheden accepterer og tildeler teamet dertil.",
     "orgPrivacy": "Virksomheden ser jeres virksomheds navn, jeres note og jeres vilkår. Ingen person nævnes, før I er enige om, hvem der skal arbejde.",
     "tooSmall": "Et team skal have mindst 2 aktive medlemmer for at kunne tilbydes.",
@@ -20063,7 +19947,6 @@
       "orgNext": "Aftalt i princippet (ikke en kontrakt). Det er endnu ikke muligt at starte arbejdet fra et virksomhedstilbud via platformen: aftal detaljerne og hvem der skal arbejde i samtalen."
     },
     "orgHeading": "Tilbyd vores virksomhed til et åbent behov",
-    "orgIntro": "Tilbyd selve virksomheden — jeres folk, jeres ydelse eller som underleverandør — mod ét åbent behov. Intet sjak skal oprettes først.",
     "orgNotYet": "Det er endnu ikke muligt at tilbyde hele virksomheden. Indtil da kan du tilbyde et sjak.",
     "termsLegend": "Dine vilkår (valgfrit — du kan ændre dem senere)",
     "terms": {
@@ -20129,7 +20012,6 @@
       "crewNamed": "Sjakket er udpeget.",
       "crewNamedReconfirm": "Sjakket er udpeget. Vilkårene var bekræftet for et andet sjak, så begge sider bekræfter dem igen.",
       "startNeeds": "Arbejdet kan starte, når begge sider har bekræftet vilkårene, og virksomheden har udpeget sit sjak.",
-      "startIntro": "Begge sider har bekræftet vilkårene, og sjakket er udpeget. Vælg et af dine projekter, eller opret et nyt: sjakket tilføjes, og arbejdet starter dér.",
       "projectsUnread": "Dine projekter kunne ikke læses lige nu. Du kan stadig oprette et nyt.",
       "projectLabel": "Projekt",
       "projectNew": "Opret et nyt projekt",
@@ -20292,7 +20174,7 @@
       "openProfile": "Åbn personens side"
     },
     "unavailable": "Personens historik kunne ikke læses lige nu. Det betyder ikke, at der ingen er.",
-    "empty": "Der er endnu ingen historikposter for denne person. Læsningen lykkedes — der er ingen.",
+    "empty": "Ingen poster",
     "stats": {
       "records": "Poster",
       "hours": "Timer som angivet",
@@ -20310,12 +20192,10 @@
       "undated": "Dato ikke registreret"
     },
     "months": {
-      "title": "Angivne timer pr. måned",
-      "note": "Kun poster for enkeltdage. Periodesummer fordeles aldrig på dage eller måneder."
+      "title": "Angivne timer pr. måned"
     },
     "skills": {
       "title": "Færdigheder, historikken peger på",
-      "note": "Udledt af organisationens historik, ikke verificeret. En færdighed vises, når organisationen selv har nævnt den; det er ikke en påstand om personen.",
       "records": "Poster: {count}",
       "empty": "Ingen færdighed er nævnt i disse poster.",
       "unavailable": "Færdighedssignaler kunne ikke læses lige nu. Det betyder ikke, at der ingen er.",
@@ -20325,7 +20205,6 @@
     "truncated": "Der findes flere poster, end én visning læser. De {count} læste vises; summer dækker kun dem.",
     "profile": {
       "title": "Levende profil fra denne organisations historik",
-      "subtitle": "Opbygget af de poster, din organisation har leveret, før der findes en konto. Meldt af organisationen, ikke uafhængigt verificeret. Hvis personen senere overtager en konto, knyttes den uden at ændre denne historik.",
       "unavailable": "Arbejdsbilledet kunne ikke læses lige nu. Det betyder ikke, at der ikke er noget arbejde.",
       "fit": {
         "title": "Match med dine åbne behov",
@@ -20346,8 +20225,7 @@
         "employer": "Arbejdsgiver",
         "years": "År",
         "skills": "Kompetencer",
-        "skillsSelf": "det personen skriver om sig selv",
-        "note": "Et klassisk CV stopper her: en titel, en arbejdsgiver, et spænd af år."
+        "skillsSelf": "det personen skriver om sig selv"
       },
       "living": {
         "label": "LabourMarket.ai — fra registreringerne",
@@ -20355,8 +20233,7 @@
         "days": "registrerede dage",
         "hours": "registrerede timer",
         "span": "Dokumenteret arbejde: {span}",
-        "work": "Arbejdet, som registreringerne beskriver det",
-        "note": "Fra organisationens egne timesedler — registreret, ikke uafhængigt bekræftet. Periodeopsummeringer holdes adskilt."
+        "work": "Arbejdet, som registreringerne beskriver det"
       }
     }
   },
@@ -21001,7 +20878,6 @@
   },
   "historyDuplicates": {
     "title": "Mulige dubletter",
-    "hint": "Gennemgå og beslut",
     "intro": "Dette er registreringer af samme person på samme dag på samme arbejdssted. De kan være reelt separat arbejde (to vagter eller opgaver) eller det samme arbejde registreret to gange. Intet ændres automatisk: hvis en registrering er en dublet, markerer du den — den tæller så ikke længere med, men forbliver synlig og kan genindsættes.",
     "summary": "Afventer din beslutning: {groups}",
     "none": "Ingen mulige dubletter fundet.",

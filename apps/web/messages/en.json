@@ -53,10 +53,8 @@
     "approvals": {
       "title": "Waiting for approval: {n}",
       "titleUnknown": "Waiting for approval",
-      "what": "Hours and work your employees recorded. Approve or reject them right here.",
       "seeAll": "All waiting ({n})",
       "emptyTitle": "No employee hours are waiting for approval right now.",
-      "emptyNext": "When an employee records work, it appears here.",
       "noEmployees": "This organization has no employees whose hours you could approve yet.",
       "people": "People and team",
       "reviewOff": "Approval is off for {off} of {total} employees. Their hours won't appear here until you switch it on.",
@@ -819,8 +817,6 @@
     "ganttBlocks": "Blocks",
     "ganttNoStageGroup": "Not assigned to a stage",
     "title": "Project stages",
-    "intro": "Ordered phases of this project — add a stage, set its real status and planned dates.",
-    "honestNote": "Progress reflects only the real status and dates you record — no automatic or fabricated completion percentage.",
     "preApply": "Project stages will appear here once the project-operations update is applied.",
     "empty": "No stages yet. Add the first phase below.",
     "addHeading": "Add a stage",
@@ -926,7 +922,6 @@
     "eyebrow": "Reports",
     "title": "Reports",
     "intro": "Figures counted from your own records, with the calculation basis stated under each section, and the exports that already exist.",
-    "honestyNote": "Counts over your own data only — no benchmarks, no scores, no projections.",
     "state": {
       "needsMigration": "Not available right now.",
       "unavailable": "These figures cannot be read right now. Nothing is estimated in their place."
@@ -964,7 +959,6 @@
     },
     "exports": {
       "title": "Exports",
-      "note": "Only the exports that already work are listed.",
       "evidence": "Evidence report (print / PDF)",
       "cv": "CV (print / PDF)",
       "journalCsv": "Journal export (CSV)",
@@ -1254,65 +1248,22 @@
   "companyActionRooms": {
     "backToActions": "Action center",
     "company": {
-      "context": "Company · Profile & needs",
-      "whatTitle": "What you can do here",
-      "whatBody": "Manage your company details and submit a workforce need.",
-      "primaryLabel": "New need / project",
-      "nextLine": "Next: your need is saved to your account, ready for matching.",
-      "flow": {
-        "step1": "Enter your need (profession, location, how many people).",
-        "step2": "The system structures the need and prepares it for matching.",
-        "step3": "Review the ones who fit and start a conversation."
-      },
-      "projectsLabel": "Projects"
+      "context": "Company · Profile & needs"
     },
     "candidates": {
       "context": "Company · Hire",
-      "whatTitle": "What you can do here",
-      "whatBody": "Keep your own private notes about people and providers you want to engage — including those who have not registered yet.",
-      "primaryLabel": "Find registered workers",
-      "nextLine": "Next: when one of them registers, link the draft to their real account.",
-      "flow": {
-        "step1": "Add a person or provider you want to remember, or review your drafts.",
-        "step2": "Only you can see these notes — they are not shared with your organisation.",
-        "step3": "When they register, link the draft to their real account."
-      }
+      "primaryLabel": "Find registered workers"
     },
     "buyer": {
       "context": "Company · Buy services",
-      "whatTitle": "What you can do here",
-      "whatBody": "Submit a request for services, specialists or teams.",
-      "primaryLabel": "Start a request",
-      "nextLine": "Next: your request is saved and waits for review — no fake offers.",
-      "flow": {
-        "step1": "Describe what you need (service, timing, budget).",
-        "step2": "Your request is saved and waits for review.",
-        "step3": "Add a file or details so the reply is more accurate."
-      }
+      "primaryLabel": "Start a request"
     },
     "agency": {
       "context": "Company · Offer workers",
-      "whatTitle": "What you can do here",
-      "whatBody": "Offer workers or teams as a staffing partner.",
-      "primaryLabel": "Manage your pool",
-      "nextLine": "Next: your offer stays private until you decide otherwise.",
-      "flow": {
-        "step1": "Offer candidates or a team (profession, skills, languages).",
-        "step2": "Your offer stays private until you decide otherwise.",
-        "step3": "Link real workers to your pool."
-      }
+      "primaryLabel": "Manage your pool"
     },
     "projects": {
-      "context": "Company · Projects",
-      "whatTitle": "What you can do here",
-      "whatBody": "Run your projects and operations in one place.",
-      "primaryLabel": "New project",
-      "nextLine": "Next: track progress and teams as the project moves.",
-      "flow": {
-        "step1": "Create a project (name, location).",
-        "step2": "Assign workers to the project.",
-        "step3": "Track progress and teams in the project board view."
-      }
+      "context": "Company · Projects"
     }
   },
   "marketMap": {
@@ -1958,6 +1909,7 @@
     "capacity": {
       "heading": "Who is free now (by plan)",
       "free": "free",
+      "freeNoLeaveData": "free (no leave data)",
       "away": "away",
       "awayUntil": "away until {date}",
       "summary": "By plan: {free} free · {committed} assigned to work · {away} away",
@@ -1965,10 +1917,8 @@
       "booked": "booked",
       "until": "until {date}",
       "undated": "no dates set",
-      "outlookHeading": "Free people, next 4 weeks",
+      "outlookHeading": "Free by plan, next 4 weeks",
       "outlookWeek": "From {date}: {free} of {total} free",
-      "outlookNote": "From bookings and leave on record — an estimate, not a promise.",
-      "absencesUnknown": "Absences are not recorded yet — free means nobody has said otherwise.",
       "more": "{count, plural, =1 {1 more person on the planning page} other {# more people on the planning page}}",
       "assign": "Put on a project",
       "plan": "Open planning",
@@ -2009,12 +1959,12 @@
     },
     "offers": {
       "heading": "What you offer",
-      "note": "Saved in your workspace. Employers cannot search offers yet, so nobody has been contacted about them.",
-      "empty": "You have not saved an offer yet. Describe the people or team you can provide — the offer is saved and shown here.",
+      "empty": "No offers",
       "noneOpen": "No open offers — the earlier ones are closed.",
       "more": "{count, plural, =1 {1 more offer} other {# more offers}}",
       "open": "See your offers",
-      "unreadable": "Your offers could not be read right now."
+      "unreadable": "Your offers could not be read right now.",
+      "notPublic": "Not public"
     },
     "attention": {
       "heading": "Needs you",
@@ -2065,8 +2015,7 @@
     }
   },
   "demandReadback": {
-    "notVerifiedYet": "Your company is not verified yet, so the inquiries you submit here are not shown to workers until verification is complete.",
-    "notVerifiedHowTo": "Add your registration code and request a review",
+    "notVerifiedHowTo": "Verify company",
     "statusOther": "In review",
     "heading": "Your submitted inquiries",
     "note": "Saved to your private space and reviewed manually — we don't suggest candidates automatically. Status updates appear here.",
@@ -2104,7 +2053,8 @@
       "agreed": "Agreed to the dates: {count} — put on a project",
       "declined": "Declined: {count} — see other candidates",
       "unreadable": "Review and booking progress on your inquiries could not be read right now."
-    }
+    },
+    "hiddenFromWorkers": "Not shown to workers"
   },
   "journey": {
     "eyebrow": "How it works",
@@ -2175,7 +2125,7 @@
       "eyebrow": "COMPANY WORKSPACE",
       "programs": {
         "title": "Programmes and cohorts",
-        "empty": "No programmes yet. Add the first one and point it at the work direction it leads to.",
+        "empty": "No programmes",
         "addProgram": "Add a programme",
         "noDirection": "No work direction set",
         "demand": "{count} live vacancies",
@@ -2185,7 +2135,6 @@
         "form": {
           "editProgram": "Correct this programme",
           "saveProgram": "Save changes",
-          "setDirectionHint": "Choose the profession this programme leads to, and the number of jobs currently open for it appears beside the programme. Without it there is nothing to count against.",
           "programName": "Programme name",
           "targetProfession": "Leads to (work direction)",
           "noProfession": "— not set —",
@@ -2219,7 +2168,6 @@
         "unavailable": "Programmes could not be loaded right now. Reload the page; nothing you created is lost.",
         "inviteLearners": "Invite learners",
         "exportReport": "Download the report (CSV)",
-        "exportReportHint": "Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "unassignedLearners": "Accepted learners not in a cohort yet: {count}. Add them from a cohort below.",
         "recognition": {
           "title": "Record a recognition",
@@ -2290,7 +2238,6 @@
       },
       "title": "Company workspace",
       "subtitle": "Company context is an entry point, not a limit. You can hold other roles and add more later via the role switcher.",
-      "pilotDisclaimer": "Matching is not offered yet. Nothing becomes public automatically. You can prepare your first request calmly — it's saved right away and stays private to you.",
       "profileLink": "My skills (if you're also a person, not only a company)",
       "nextActions": {
         "heading": "Next steps",
@@ -2330,40 +2277,29 @@
           "body": "Company tools open in that organisation's workspace — there is no need to create a second organisation. Open yours:"
         }
       },
-      "typeNotes": {
-        "staffing_agency": "Staffing agency is an operating mode, not a separate world — the same company profile.",
-        "client_customer": "Client / requester is an operating mode, not a separate world — the same company profile."
-      },
       "agencyMode": {
         "title": "Staffing agency mode",
-        "intro": "Your company profile is set as a staffing agency. These are the same company workspace tools — shown here with the actions an agency actually uses.",
         "actions": {
           "roster": {
-            "label": "Worker roster & invitations",
-            "note": "Opens People & team: add or invite your own workers there."
+            "label": "Worker roster & invitations"
           },
           "offer": {
-            "label": "Offer workers",
-            "note": "Submit a workforce offer through the request wizard — it is saved as an agency offer."
+            "label": "Offer workers"
           },
           "scouting": {
-            "label": "Worker scouting",
-            "note": "Run scouting over your submitted needs and shortlist anonymized candidates."
+            "label": "Worker scouting"
           }
-        },
-        "legacyNote": "The earlier separate agency pages now open here. Same profile, one workspace — nothing was deleted."
+        }
       },
       "setup": {
         "formTitle": "Company profile request",
         "formTitleCreate": "Create company profile",
         "formTitleEdit": "Edit company profile",
-        "formSubtitle": "Create your organisation profile from your personal account. You can use it straight away: projects, team, work journal. Workers see the needs you post once your company is verified; ask for verification below.",
         "existingHeading": "Company profile",
         "legalName": "Company legal name",
         "legalNameHelp": "Required. 2–200 characters.",
         "legalNamePlaceholder": "e.g. Acme Ltd",
-        "companyType": "Primary activity area",
-        "companyTypeHelp": "This is your MAIN ACTIVITY — the industry you work in. It does not lock you in: you pick the specific role (client, contractor, subcontractor) when you create each need, and what your organisation DOES (employs, supplies people, recruits, trains, runs projects) is a separate question you can answer with several answers at once, in your company profile.",
+        "companyType": "Main activity",
         "companyTypeOptions": {
           "construction": "Construction company",
           "staffing_agency": "Staffing agency",
@@ -2389,7 +2325,6 @@
         "statusInvalidCountry": "Choose a country from the list — other values are not supported yet.",
         "registrationCode": "Company / registration code",
         "optionalDetails": "Registration, contacts and role",
-        "registrationCodeHelp": "Optional. Helps verify the company later.",
         "address": "Address / location",
         "addressPlaceholder": "e.g. 1 Main St, Vilnius",
         "website": "Website",
@@ -2446,7 +2381,8 @@
         "goToCompanySpace": "Go to company space →",
         "pickOrgHeading": "Which organization to manage?",
         "pickOrgBody": "You own several organizations. Pick the active workspace in the switcher above, or create a new one.",
-        "createNewOrg": "+ Create a new organization"
+        "createNewOrg": "+ Create a new organization",
+        "registrationCodeOptional": "optional"
       },
       "workersBlocker": {
         "title": "Something went wrong",
@@ -2461,8 +2397,7 @@
         "activeWorkersHeading": "Linked workers",
         "noWorkersHeading": "No linked workers yet",
         "noWorkersBody": "Invite the first person by email.",
-        "inviteHeading": "Invite a worker by email",
-        "inviteDescription": "No account is created automatically — the invited person registers or signs in themselves. Real email sending is not activated yet.",
+        "inviteHeading": "Invite a worker",
         "operations": {
           "columnHeading": "Role and journal",
           "setupNote": "Operational roles are not assigned yet. Set each person's role and work journal review under “Role and journal”.",
@@ -2554,8 +2489,7 @@
         "inviteEmailLabel": "Email address",
         "inviteEmailPlaceholder": "e.g. john@example.com",
         "inviteNoteLabel": "Note to the invitee (optional)",
-        "inviteNoteHint": "Up to 500 characters. Saved with the invitation.",
-        "inviteSubmit": "Create invitation",
+        "inviteSubmit": "Create invitation link",
         "invitationsHeading": "Pending invitations",
         "invitationsEmpty": "No pending invitations.",
         "invitationsManagedElsewhere": "Invitations are handled by the person in the company who is responsible for them.",
@@ -2605,8 +2539,7 @@
           "reviewOff": "Review off",
           "manage": "Manage members and review →"
         },
-        "inviteShareLinkLabel": "Link for the person you invited",
-        "inviteShareLinkHint": "Send this link any way you like (SMS, a message). After signing up with the same e-mail, they will find the invitation in their account.",
+        "inviteShareLinkLabel": "Sign-up link — register with the invited email",
         "inviteShareCopy": "Copy link",
         "inviteShareCopied": "Copied"
       },
@@ -3752,7 +3685,6 @@
   },
   "featureNotes": {
     "personSpace": "Your personal space: manage your profile, look for work, work, buy or offer services as a person.",
-    "companySpace": "Your company space: raise needs, hire, manage teams and projects, buy or sell services.",
     "companyProfile": "Company profile: your organisation details and activity type. Agency activity is a company function, not a separate identity.",
     "documentsReadiness": "Readiness and documents: we show honestly whether you are ready to work locally or abroad. Without the right documents we never promise the right to work abroad.",
     "skillRecognition": "Skill recognition: when you describe your work, the system suggests skills. It is a suggestion you select — not a final fact.",
@@ -4684,7 +4616,6 @@
           "sending": "Sending...",
           "error": "Couldn't send. Please try again.",
           "needsMigration": "Couldn’t send. Please try again.",
-          "progressHelper": "These steps show progress. Active actions are shown below.",
           "form": {
             "progressLabel": "Step progress",
             "back": "Back",
@@ -6667,10 +6598,6 @@
         }
       }
     },
-    "model": {
-      "note": "This board follows the platform's operating model: workers' professional profiles are assigned to objects (projects), and you manage the assignments.",
-      "link": "How this model works"
-    },
     "map": {
       "eyebrow": "Manager map",
       "title": "Your projects",
@@ -6728,7 +6655,6 @@
       "prev": "Newer",
       "next": "Older"
     },
-    "moreToolsHint": "Sites and locations, photo gallery",
     "consolidation": {
       "title": "Imported rows that are one object",
       "summary": "The import created {rows} project rows; {fragments} of them repeat an object another row already names. Merging the proposed groups leaves {after} projects.",
@@ -6748,11 +6674,8 @@
     "deck": {
       "label": "What you can do",
       "new": "New project",
-      "newHint": "Create it and get going",
       "assign": "Assign a worker",
-      "assignHint": "To a project",
       "teams": "Assign a team",
-      "teamsHint": "A crew for a project or a task",
       "chat": "Conversations",
       "toolsLabel": "Other tools"
     }
@@ -6772,7 +6695,6 @@
       "attention": {
         "title": "Needs attention",
         "empty": "Nothing needs attention right now — the statuses, checklists and tasks tracked here are calm.",
-        "note": "Derived only from real records: manager-set operational statuses, open checklist items and open project tasks. Nothing else is scored or predicted.",
         "kind": {
           "worker_documents_needed": "Documents needed",
           "readiness_item_open": "Checklist item open",
@@ -6788,8 +6710,7 @@
         "notRecorded": "not recorded",
         "noWindow": "No project dates — booking overlaps not checked",
         "bookingConflict": "{n, plural, one {# overlapping accepted booking} other {# overlapping accepted bookings}}",
-        "noConflict": "No overlapping accepted bookings",
-        "note": "Availability shows the worker's own recorded fields. Overlaps compare the accepted bookings visible to you with this project's date band. Accommodation and transport needs are not tracked yet, so nothing is shown for them."
+        "noConflict": "No overlapping accepted bookings"
       },
       "tasksTitle": "Project tasks",
       "tasksEmpty": "No open tasks are linked to this project.",
@@ -6797,17 +6718,14 @@
         "title": "Work evidence",
         "entriesLabel": "Journal entries",
         "photosLabel": "Uploaded photos",
-        "note": "Real counts of journal entries linked to this project and the photos workers attached to their own entries.",
         "link": "Open the project gallery"
       },
-      "honestNote": "This centre composes records that already exist. Milestones, issue registers and resource tables are not built yet and are not simulated here.",
       "hours": {
         "title": "Hours on this project",
         "allocated": "Allocated",
         "journaled": "Journaled",
         "confirmed": "Confirmed",
         "value": "{hours} h",
-        "note": "Allocated — the organization's hour records on this project's work objects; journaled — people's entries on this project; confirmed — journal entries a manager approved. Kept apart, never added together.",
         "unavailable": "could not be read",
         "noLedger": "no hour records",
         "truncated": "Journal figures rest on the first {count} entries."
@@ -6821,7 +6739,6 @@
     "locationLabel": "Location",
     "startLabel": "Start",
     "notSet": "—",
-    "schemaNote": "Shown from real project fields only. Needed professions, headcount and exact site precision are not stored yet, so they are not shown.",
     "countersTitle": "Operations",
     "counters": {
       "totalAssigned": "Assigned",
@@ -6866,9 +6783,7 @@
       "instructionLink": "Instructions",
       "skillClarifyLink": "Skill clarification"
     },
-    "notesTitle": "What these numbers mean",
     "notes": {
-      "readiness": "\"Ready\" means the person has a name, at least one declared skill and at least one work-evidence entry. Documents are not part of readiness and never lower it — what needs checking for this job is agreed before the final agreement. It is not a verification or an AI judgement.",
       "documents": "Documents are not tracked as a requirement — no upload is needed, and nothing on this board shows a document as received or checked unless a manager marks it so.",
       "candidateSkill": "Candidate skill clarifications are private to each worker; they are shown on the worker's own professional profile, not here."
     },
@@ -6877,7 +6792,7 @@
     },
     "statusTitle": "Operational status",
     "statusEmpty": "No status set yet",
-    "statusHelper": "\"Ready\" means ready according to the operational fields you track here — it is not automatic legal verification or document approval.",
+    "statusHelper": "\"Ready\" — whether you set it or it comes from skills and work evidence — is not legal verification, document approval or an AI judgement.",
     "save": "Save",
     "saving": "Saving…",
     "saved": "Saved",
@@ -11966,7 +11881,6 @@
   "planning": {
     "eyebrow": "CALENDAR",
     "title": "Calendar",
-    "intro": "Bookings, project dates and task deadlines in one agenda. Tap a row to open it where it was created.",
     "notAuthed": "Sign in to see your plan.",
     "filters": {
       "label": "Type",
@@ -12054,7 +11968,6 @@
       "recorded": "Recorded"
     },
     "month": {
-      "hint": "Tap a day to see that day’s items.",
       "legend": {
         "journal": "Journal filled",
         "unfilled": "Worked, not filled"
@@ -12066,12 +11979,10 @@
       "focusUnread": "Bookings could not be loaded right now, so the booking you opened cannot be shown."
     },
     "year": {
-      "hint": "The number is how many items fall in that month: bookings, projects, tasks, work entries, leave and others. An item spanning several months counts in each of them.",
       "count": "{count, plural, =0 {no items} one {# item} other {# items}}"
     },
     "emptyFiltered": "No items of this type.",
     "filterActive": "Showing only: {type}. In this period: {total} in all, {shown} shown.",
-    "filterNote": "Journal hours and marks on the calendar are always shown — the filter does not change them.",
     "filterClear": "Show all",
     "emptyActions": {
       "bookings": "Propose a booking",
@@ -12137,13 +12048,12 @@
   "workforcePlanning": {
     "eyebrow": "Company workspace",
     "title": "Workforce planning",
-    "intro": "Upcoming work, team capacity and gaps in one view — built from your work needs and projects.",
     "module": {
       "title": "Workforce planning",
       "desc": "Upcoming work vs. capacity — gaps, risk date and a suggested step."
     },
     "notAuthed": "Sign in to see your workforce plan.",
-    "empty": "No upcoming work here yet. This view fills in from your work needs and projects — you can start from any point and add details later.",
+    "empty": "No upcoming work",
     "entries": {
       "chooseTitle": "Start from whichever point suits you",
       "title": "Other starting points",
@@ -12179,8 +12089,6 @@
     },
     "action": {
       "title": "Recommended next step",
-      "optionalHint": "A suggestion based on your current data — any other starting point works too.",
-      "statusHint": "there is no separate page for this step yet, so plan it with your team.",
       "none": "Nothing needs action right now.",
       "secondaryTitle": "Also suggested",
       "kind": {
@@ -12192,13 +12100,11 @@
         "engage_staffing_agency": "Engage a staffing agency",
         "engage_partner": "Find an external partner"
       },
-      "altWindowsTitle": "Or try these dates",
-      "altWindowsNote": "Periods in this plan where nothing is currently short. A suggestion from today's figures, not a forecast."
+      "altWindowsTitle": "Or try these dates"
     },
     "timeline": {
       "title": "Upcoming work",
       "undated": "No date yet",
-      "undatedHint": "These entries join the month view once a start date is set — you can add it later.",
       "source": {
         "demand": "Work need",
         "project": "Project"
@@ -12240,8 +12146,7 @@
       "committedDays": "{committed} of {counted, plural, one {# worker-day} other {# worker-days}} committed — {workers, plural, one {# person} other {# people}} over {days, plural, one {# day} other {# days}}",
       "noneCounted": "No worker's commitments could be counted for this window.",
       "partial": "{count} of them could not be counted in full — something real has no dates, so the figure above is a floor.",
-      "unknown": "{count} could not be read at all. That is not the same as free.",
-      "denominatorNote": "Counted in calendar days. We do not record contracted hours, so this is not an FTE figure."
+      "unknown": "{count} could not be read at all. That is not the same as free."
     },
     "rosterTimeline": {
       "byPerson": "People",
@@ -12257,7 +12162,6 @@
     },
     "committedWhere": {
       "title": "Who is committed where",
-      "intro": "Each person's dated commitments — project assignments, accepted bookings and approved business trips — from the same records the calendar and the capacity answer use. Nothing here is inferred.",
       "kind": {
         "project": "project",
         "booking": "booking",
@@ -12620,10 +12524,9 @@
     "notAuthed": "Sign in to see your finance records.",
     "unavailable": "Not available right now.",
     "loadError": "Records could not be loaded. Try refreshing the page.",
-    "empty": "No finance records yet — add the first one above.",
+    "empty": "No records",
     "emptyFiltered": "No records match the selected filters.",
     "exportCsv": "Download CSV",
-    "exportNote": "Exports only your own records (the same rows this page shows).",
     "summary": {
       "issued": "Invoices issued",
       "received": "Invoices received",
@@ -12678,7 +12581,6 @@
       "counterpartyLabel": "Counterparty",
       "counterpartyPlaceholder": "e.g. company or person name",
       "amountLabel": "Amount (EUR)",
-      "amountHint": "Amount in euros with up to two decimals, e.g. 123.45. EUR only for now.",
       "dueLabel": "Due date (optional)",
       "projectLabel": "Project (optional)",
       "projectNone": "No project",
@@ -12687,8 +12589,7 @@
       "submit": "Add record",
       "invoiceNoLabel": "Invoice number (optional)",
       "invoiceNoPlaceholder": "e.g. INV-2026-014",
-      "vatLabel": "VAT amount (optional)",
-      "invoiceHint": "Invoice number and VAT are optional. If a received invoice repeats a saved number from the same counterparty, the record is still saved and you see a warning."
+      "vatLabel": "VAT amount (optional)"
     },
     "notice": {
       "created": "Record added.",
@@ -18614,7 +18515,6 @@
   "evidenceImport": {
     "eyebrow": "Historical work evidence",
     "title": "Import work history",
-    "intro": "Bring an organization's own records — timesheets, project logs, training registers — into the platform as evidence, with every source fact kept separate from every inference.",
     "actingFor": "Acting for",
     "nothingWrittenYet": "Nothing has been written yet. You will see exactly what would be recorded before anything is saved.",
     "context": {
@@ -19193,11 +19093,10 @@
   },
   "organizationRoster": {
     "title": "People this organisation has recorded",
-    "intro": "Everyone brought in through an import or added while matching a source. This is what your organisation recorded — it is not a list of platform accounts.",
     "actingFor": "Acting for",
     "count": "{count, plural, one {# person} other {# people}} on the roster.",
     "truncated": "Showing the first {limit}.",
-    "empty": "Nobody is on the roster yet. The read worked — the roster really is empty.",
+    "empty": "The list is empty",
     "emptyAction": "Bring your people in",
     "meaning": "A name here means your organisation vouches for that person. It does not mean they have an account, and it does not mean they have agreed to anything.",
     "linkState": {
@@ -19521,7 +19420,6 @@
     "settings": "Settings",
     "pages": {
       "now": {
-        "subtitle": "What is happening, what needs your decision, and where to go next.",
         "primaryActions": "Primary actions",
         "newProject": "New project",
         "invite": "Invite a person",
@@ -19529,7 +19427,6 @@
       },
       "people": {
         "title": "People and team",
-        "subtitle": "Who works with you, who is free, who needs attention — and how to bring people in.",
         "summary": "{active} active · {pending} invitations pending · {members} members · {review} reviewing journals",
         "summaryWithoutInvitations": "{active} active · {members} members · {review} reviewing journals",
         "booked": {
@@ -19542,18 +19439,14 @@
           "inviteExit": "Invite to join as an employee",
           "error": "The booked people could not be read right now. Nothing here is a claim that nobody is booked."
         },
-        "summaryInvitationsUnread": "{active} active · pending invitations could not be read · {members} members · {review} reviewing journals",
-        "moreToolsHint": "People import, organisation records, member review, employment"
+        "summaryInvitationsUnread": "{active} active · pending invitations could not be read · {members} members · {review} reviewing journals"
       },
       "needs": {
         "title": "Workforce needs",
-        "subtitle": "What you are missing, what you already asked for, and where matching happens.",
-        "matchingDoor": "Matching and candidates",
-        "matchingNote": "Who fits your needs, who raised a hand, and what supply is free."
+        "matchingDoor": "Matching and candidates"
       },
       "partners": {
         "title": "Clients and partners",
-        "subtitle": "Who you work with: clients, agencies and shared needs.",
         "empty": "No client or partner relationships yet. An agency can invite you to work together — its proposals will appear here.",
         "unavailable": "Partner connections could not be loaded. That does not mean there are none — try again.",
         "invitationAccepted": "Invitation accepted. Confirm the agency's connection request below with your company."
@@ -19565,9 +19458,7 @@
       },
       "history": {
         "title": "Data import and history",
-        "subtitle": "Upload historical work data — people, sites, dates and hours are prepared from the file; you confirm.",
         "hoursGridTitle": "Monthly hours grid",
-        "hoursGridNote": "The same import understands the monthly grid (person × day). Day-to-day hours entry lives in the work-hours area.",
         "hoursDoor": "Work hours",
         "evidenceReportsDoor": "Evidence reports",
         "imports": {
@@ -19583,25 +19474,19 @@
         }
       },
       "settings": {
-        "title": "Organization settings",
-        "subtitle": "Identity, verification, what the organization does, public profile and help.",
-        "moreToolsHint": "What you do, public business profile, help requests"
+        "title": "Organization settings"
       },
       "work": {
         "objectsIntro": "Sites and objects that people, hours and photos are attached to."
       },
       "needsAgency": {
-        "title": "Your supply and the market's needs",
-        "subtitle": "Which people or teams you offer, what you already published, and where matching happens."
+        "title": "Your supply and the market's needs"
       },
       "needsSides": {
         "heading": "What would you like to do?",
-        "needDoor": "Publish a need",
-        "needNote": "Workers or a subcontractor your organization is looking for.",
-        "offerDoor": "Offer capacity",
-        "offerNote": "People or teams your organization can provide.",
-        "boardDoor": "Open needs you can offer on",
-        "boardNote": "Other organizations' needs for workers or subcontractors. Offer your organization as the supplier."
+        "needDoor": "We need people",
+        "offerDoor": "We offer people",
+        "boardDoor": "Others' needs"
       }
     },
     "needsAgency": "Supply"
@@ -20370,7 +20255,6 @@
   },
   "teamDemandOffer": {
     "heading": "Offer this team to a demand",
-    "intro": "Offer the team as one unit against one open demand from a verified company.",
     "privacy": "The company sees only team-level facts: size, skills, availability. The offer names no member and shows no member profile. Members appear on a project only after the company accepts and assigns the team there.",
     "orgPrivacy": "The company sees your company's name, your note and your terms. No person is named until you agree who will work.",
     "tooSmall": "A team needs at least 2 active members to be offered.",
@@ -20524,7 +20408,6 @@
       "orgNext": "Agreed in principle (not a contract). Next: agree the terms below and both confirm them; the company names its crew; then the work starts on a project."
     },
     "orgHeading": "Offer our company to an open need",
-    "orgIntro": "Offer your company itself — your people, your service, or as a subcontractor — against one open need. No brigade to set up first.",
     "orgNotYet": "Offering the whole company is not open yet. Until then, offer a brigade.",
     "termsLegend": "Your terms (optional — you can change them later)",
     "terms": {
@@ -20590,7 +20473,6 @@
       "crewNamed": "Crew named.",
       "crewNamedReconfirm": "Crew named. The terms were confirmed for another crew, so both sides confirm them again.",
       "startNeeds": "The work can start when both sides have confirmed the terms and the company has named its crew.",
-      "startIntro": "Both sides confirmed the terms and the crew is named. Choose one of your projects or create a new one: the crew is added to it and the work starts there.",
       "projectsUnread": "Your projects could not be read right now. You can still create a new one.",
       "projectLabel": "Project",
       "projectNew": "Create a new project",
@@ -20753,7 +20635,7 @@
       "openProfile": "Open the person's page"
     },
     "unavailable": "This person's history could not be read right now. That does not mean there is none.",
-    "empty": "No history records are stored for this person yet. The read worked — there are none.",
+    "empty": "No records",
     "stats": {
       "records": "Records",
       "hours": "Hours as stated",
@@ -20771,12 +20653,10 @@
       "undated": "Date not recorded"
     },
     "months": {
-      "title": "Stated hours by month",
-      "note": "Single-day records only. Period totals are never spread onto days or months."
+      "title": "Stated hours by month"
     },
     "skills": {
       "title": "Skills the history points to",
-      "note": "Derived from organization history, not verified. A skill is listed when the organization's own words named it; it is not a statement about the person.",
       "records": "Records: {count}",
       "empty": "No skill was named in these records.",
       "unavailable": "Skill signals could not be read right now. That does not mean none exist.",
@@ -20786,7 +20666,6 @@
     "truncated": "More records exist than one view reads. The {count} read are shown; totals cover only these.",
     "profile": {
       "title": "Living profile from this organization's history",
-      "subtitle": "Built from the records your organization supplied, before any account exists. Organization-reported, not independently verified. If the person later claims an account, it is linked without changing this history.",
       "unavailable": "The work picture could not be read right now. That does not mean there is no work.",
       "fit": {
         "title": "Fit to your open needs",
@@ -20807,8 +20686,7 @@
         "employer": "Employer",
         "years": "Years",
         "skills": "Skills",
-        "skillsSelf": "whatever the person writes about themselves",
-        "note": "A classic CV stops here: a title, an employer, a span of years."
+        "skillsSelf": "whatever the person writes about themselves"
       },
       "living": {
         "label": "LabourMarket.ai — from the records",
@@ -20816,8 +20694,7 @@
         "days": "recorded days",
         "hours": "recorded hours",
         "span": "Documented work: {span}",
-        "work": "Work as the records describe it",
-        "note": "From the organization's own timesheets — recorded, not independently verified. Period summaries are kept apart."
+        "work": "Work as the records describe it"
       }
     }
   },
@@ -21462,7 +21339,6 @@
   },
   "historyDuplicates": {
     "title": "Possible duplicate records",
-    "hint": "Review and decide",
     "intro": "These are records of the same person on the same day at the same site. They may be genuinely separate work (two shifts or tasks) or the same work recorded twice. Nothing is changed automatically: if a record is a duplicate, mark it — it stops counting but stays visible and can be reinstated.",
     "summary": "Awaiting your decision: {groups}",
     "none": "No possible duplicate records found.",
