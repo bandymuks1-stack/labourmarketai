@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import {
   loadProjectDetailForResult,
   loadProjectsForResult,
@@ -476,6 +477,7 @@ function LifecycleControls({
   onOutcome: (outcome: { text: string; error: boolean } | null) => void;
 }) {
   const t = useTranslations("conversation.results");
+  const recordWorldChange = useRecordWorldChange();
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
 
@@ -506,6 +508,7 @@ function LifecycleControls({
           error: false,
         });
         onDone();
+        recordWorldChange();
         return;
       }
       onOutcome({

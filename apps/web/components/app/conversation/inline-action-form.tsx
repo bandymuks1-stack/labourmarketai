@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/lib/i18n/navigation";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import {
   type FieldSpec,
@@ -99,6 +100,7 @@ export function InlineActionForm({
 }) {
   const t = useTranslations();
   const router = useRouter();
+  const recordWorldChange = useRecordWorldChange();
   // The workspace this form was opened in — sent with the write so a switch
   // made elsewhere meanwhile is refused as `stale_context`, never written into
   // a workspace the person is not looking at. A staleness check, not authority.
@@ -176,6 +178,8 @@ export function InlineActionForm({
         });
         setPhase({ kind: "done" });
         onDone?.(res);
+        // The workspace map and the Context Panel read the world again.
+        recordWorldChange();
         router.refresh();
       } else {
         // `stale_context`: the workspace changed elsewhere since this form

@@ -1524,9 +1524,16 @@ export function ConversationChat({
   const expectedWorkspaceId = auth0?.activeWorkspaceId ?? undefined;
   /** A write refused as `stale_context` says so and offers the refresh that
    *  re-reads the context — never the action's generic failure line. Returns
-   *  whether it handled the result. */
+   *  whether it handled the result.
+   *
+   *  Every confirmed write the conversation sends through the one dispatcher
+   *  reads its result here first, so this is also where World State learns a
+   *  confirmed write changed the world: the map and the Context Panel read it
+   *  again. The conversation's own saves (a stated skill, a profession) say
+   *  it where they answer ok. */
   const answeredStaleContext = useCallback(
     (res: { ok: boolean; code?: string }): boolean => {
+      if (res.ok) worldRef.current?.recordChange();
       if (res.ok || res.code !== "stale_context") return false;
       setTyping(false);
       assistant(t("staleContext"), [{ id: "ctx:refresh", label: t("staleContextRefresh") }]);
@@ -2324,6 +2331,7 @@ export function ConversationChat({
             assistant(t(res.reason === "invalid" ? "professionSave.invalid" : "professionSave.failed"));
             return;
           }
+          worldRef.current?.recordChange();
           assistant([t("professionSave.saved"), professionSummary(res.state)].join("\n"), [
             { id: "jobs", label: labels.chipJobs },
             { id: "profile", label: labels.chipProfile },
@@ -6110,6 +6118,7 @@ export function ConversationChat({
                   assistant(t("skillStatement.failed"));
                   return;
                 }
+                worldRef.current?.recordChange();
                 assistant(
                   [
                     t("skillStatement.saved", { phrase }),
@@ -8190,8 +8199,13 @@ export function ConversationChat({
           assistant(line, [{ id: `link:${href}`, label: labels.marketMapChip }]);
           // The map opens by itself only for a typed request read in full. A
           // word said back must stay on screen to be read, and what the model
-          // proposed is offered: the chip opens it.
-          if (opensMapAtOnce(asked, source)) router.push(href as "/dashboard");
+          // proposed is offered: the chip opens it. Where the workspace map is
+          // on screen and draws what was asked, the request is written into
+          // World State and that map shows it in place; elsewhere the World
+          // map page opens on it.
+          if (opensMapAtOnce(asked, source) && worldRef.current?.showOnMap(asked) !== true) {
+            router.push(href as "/dashboard");
+          }
         },
         activityCentre: () =>
           assistant(labels.adminRouteHint, [
