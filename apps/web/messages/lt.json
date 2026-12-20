@@ -18651,7 +18651,9 @@
     "draftSummaryWithSite": "Darbo žurnalo juodraštis {date}, objektas {site}: „{notes}“. Niekas dar neišsaugota — patvirtinus bus įrašytas būtent šis įrašas.",
     "draftChooseContext": "Šis įrašas gali priklausyti keliems darbo kontekstams: {options}. Kuriam jį priskirti?",
     "draftContext": "Kontekstas: {context}.",
-    "confirmSummary": "Žurnalo įrašas išsaugotas. Įgūdžių atpažinimas: {added} pridėta, {strengthened} sustiprinta, {reviewNeeded} laukia peržiūros."
+    "confirmSummary": "Žurnalo įrašas išsaugotas. Įgūdžių atpažinimas: {added} pridėta, {strengthened} sustiprinta, {reviewNeeded} laukia peržiūros.",
+    "hoursDraftSummary": "Paruošta įrašyti: {worker}, {date}, objektas {site}, {hours} val., organizacija {org}. Dar niekas neišsaugota. Reikia jūsų patvirtinimo.",
+    "hoursRecorded": "Įrašyta: {worker}, {date}, objektas {site}, {hours} val.."
   },
   "notificationPrefs": {
     "title": "Pranešimai",

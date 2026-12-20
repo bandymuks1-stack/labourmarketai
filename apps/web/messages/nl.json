@@ -18651,7 +18651,9 @@
     "draftSummaryWithSite": "Concept werkjournaalinvoer voor {date} op {site}: “{notes}”. Er is nog niets opgeslagen — na bevestiging wordt precies deze invoer geschreven.",
     "draftChooseContext": "Deze invoer kan bij meerdere werkcontexten horen: {options}. Bij welke hoort deze?",
     "draftContext": "Werkcontext: {context}.",
-    "confirmSummary": "Journaalinvoer opgeslagen. Vaardigheidsherkenning: {added} toegevoegd, {strengthened} versterkt, {reviewNeeded} wacht op beoordeling."
+    "confirmSummary": "Journaalinvoer opgeslagen. Vaardigheidsherkenning: {added} toegevoegd, {strengthened} versterkt, {reviewNeeded} wacht op beoordeling.",
+    "hoursDraftSummary": "Klaar om vast te leggen: {hours} u voor {worker} op {date} op {site}, voor {org}. Er is nog niets opgeslagen. Uw bevestiging is vereist.",
+    "hoursRecorded": "Vastgelegd: {hours} u voor {worker} op {date} op {site}."
   },
   "notificationPrefs": {
     "title": "Meldingen",
