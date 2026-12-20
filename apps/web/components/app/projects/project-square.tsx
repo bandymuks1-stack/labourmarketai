@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type DragEvent } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRightLeft } from "lucide-react";
@@ -13,7 +12,6 @@ import { dispatchWorkerAction, prepareConfirmationAction } from "@/lib/conversat
 import { confirmedMoveApplies } from "@/lib/conversation/project-group-move-model";
 import { loadGroupMovePeople, loadProjectGroupMoveWhatIf } from "@/lib/conversation/project-move";
 import { GROUP_MOVE_PEOPLE_LIMIT, type GroupMoveWhatIf } from "@/lib/conversation/project-move-contract";
-import { useDialogFocus } from "@/lib/hooks/use-dialog-focus";
 import { playerInitials } from "@/lib/identity/player-identity";
 import {
   squareMoveRefusal,
@@ -29,8 +27,9 @@ import { cn } from "@/lib/utils";
  * THE PROJECT SQUARE (§1.15 X): one column per unfinished project, one card
  * per person or team on it. A manager drags a card onto another column, or
  * picks the column from the card's Move menu (keyboard and touch). Neither
- * writes: both open the existing what-if (`loadProjectGroupMoveWhatIf`) with
- * Confirm and Cancel. Confirm reaches the existing writes only — the confirmed
+ * writes: both open the existing what-if (`loadProjectGroupMoveWhatIf`) inline,
+ * inside the target column (one workspace, no popup), with Move and Cancel.
+ * Move reaches the existing writes only — the confirmed
  * one-person move (`company.move-worker`, the ONE dispatcher with its fresh
  * token and role gate) or the team assignment move (WRK-6 writes). Without
  * the right (`mayMove` false) the board is read-only.
@@ -61,16 +60,33 @@ export function ProjectSquare({
   const [overId, setOverId] = useState<string | null>(null);
   const [menuKey, setMenuKey] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<{ text: string; ok: boolean } | null>(null);
+  const board = useRef<HTMLElement | null>(null);
 
   const dragged = dragKey ? columns.flatMap((c) => c.cards).find((c) => c.key === dragKey) ?? null : null;
   const accepts = (projectId: string) =>
     dragged !== null && squareMoveRefusal(dragged, projectId, columns, mayMove) === null;
 
   function open(card: SquareCard, to: SquareColumn) {
+    if (busy) return;
     setMenuKey(null);
     setOutcome(null);
     setPending({ card, to });
+  }
+
+  /** Close the what-if and give focus back to the card's Move button. */
+  function close(cardKey: string) {
+    setBusy(false);
+    setPending(null);
+    requestAnimationFrame(() => {
+      const root = board.current;
+      if (!root) return;
+      const back = Array.from(root.querySelectorAll<HTMLElement>("[data-move-key]")).find(
+        (el) => el.dataset.moveKey === cardKey,
+      );
+      (back ?? root.querySelector<HTMLElement>("h2"))?.focus();
+    });
   }
 
   function drop(e: DragEvent, column: SquareColumn) {
@@ -84,8 +100,17 @@ export function ProjectSquare({
   if (columns.length === 0) return null;
 
   return (
-    <section aria-labelledby={`${uid}-title`} className="flex flex-col gap-3" data-testid="project-square">
-      <h2 id={`${uid}-title`} className="font-display text-base font-semibold text-text-primary">
+    <section
+      ref={board}
+      aria-labelledby={`${uid}-title`}
+      className="flex flex-col gap-3"
+      data-testid="project-square"
+    >
+      <h2
+        id={`${uid}-title`}
+        tabIndex={-1}
+        className="font-display text-base font-semibold text-text-primary outline-none"
+      >
         {t("title")}
       </h2>
       <p role="status" className="text-sm empty:hidden" data-testid="project-square-outcome">
@@ -96,8 +121,9 @@ export function ProjectSquare({
           <li
             key={column.projectId}
             className={cn(
-              "flex min-w-0 flex-col gap-2 rounded-lg border bg-ink-800/40 p-3 transition-colors md:w-72 md:shrink-0",
-              overId === column.projectId && accepts(column.projectId)
+              "flex min-w-0 flex-col gap-2 rounded-lg border bg-ink-800/40 p-3 transition-colors md:shrink-0",
+              pending?.to.projectId === column.projectId ? "md:w-[40rem]" : "md:w-72",
+              (overId === column.projectId && accepts(column.projectId)) || pending?.to.projectId === column.projectId
                 ? "border-brand-blue bg-brand-blue/10"
                 : "border-ink-600",
             )}
@@ -138,21 +164,23 @@ export function ProjectSquare({
                 />
               ))}
             </ul>
+            {pending && pending.to.projectId === column.projectId ? (
+              <MovePanel
+                key={`${pending.card.key}>${pending.to.projectId}`}
+                pending={pending}
+                workspaceId={workspaceId}
+                busy={busy}
+                onBusy={setBusy}
+                onClose={() => close(pending.card.key)}
+                onDone={(text, ok) => {
+                  setOutcome({ text, ok });
+                  close(pending.card.key);
+                }}
+              />
+            ) : null}
           </li>
         ))}
       </ol>
-      {pending ? (
-        <MoveDialog
-          key={`${pending.card.key}>${pending.to.projectId}`}
-          pending={pending}
-          workspaceId={workspaceId}
-          onClose={() => setPending(null)}
-          onDone={(text, ok) => {
-            setPending(null);
-            setOutcome({ text, ok });
-          }}
-        />
-      ) : null}
     </section>
   );
 }
@@ -178,6 +206,7 @@ function SquareCardView({
 }) {
   const tSim = useTranslations("workforcePlanning.moveSim");
   const uid = useId();
+  const button = useRef<HTMLButtonElement | null>(null);
   const movable = targets.length > 0;
   const name = cardName(card, tSim("teamUnnamed"));
 
@@ -214,10 +243,12 @@ function SquareCardView({
         </div>
         {movable ? (
           <Button
+            ref={button}
             type="button"
             variant="ghost"
             size="sm"
             className="min-h-11 min-w-11 shrink-0"
+            data-move-key={card.key}
             aria-label={tSim("moveNamed", { name })}
             aria-expanded={menuOpen}
             aria-controls={menuOpen ? `${uid}-menu` : undefined}
@@ -229,7 +260,17 @@ function SquareCardView({
         ) : null}
       </div>
       {movable && menuOpen ? (
-        <ul id={`${uid}-menu`} className="flex flex-col gap-1" data-testid="project-square-menu">
+        <ul
+          id={`${uid}-menu`}
+          className="flex flex-col gap-1"
+          data-testid="project-square-menu"
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.stopPropagation();
+            onMenu(false);
+            button.current?.focus();
+          }}
+        >
           {targets.map((to) => (
             <li key={to.projectId}>
               <button
@@ -270,14 +311,22 @@ function TeamPortraits({ team }: { team: SquareTeamCard }) {
   );
 }
 
-function MoveDialog({
+/**
+ * The what-if, inline in the target column: focus moves in on open, Escape or
+ * Cancel closes it (focus back on the card), Move is the only write.
+ */
+function MovePanel({
   pending,
   workspaceId,
+  busy,
+  onBusy: setBusy,
   onClose,
   onDone,
 }: {
   pending: Pending;
   workspaceId: string | null;
+  busy: boolean;
+  onBusy: (busy: boolean) => void;
   onClose: () => void;
   onDone: (text: string, ok: boolean) => void;
 }) {
@@ -286,17 +335,26 @@ function MoveDialog({
   const tChat = useTranslations("conversation.chat");
   const locale = useLocale();
   const router = useRouter();
+  const uid = useId();
   const panel = useRef<HTMLDivElement | null>(null);
-  const [mounted, setMounted] = useState(false);
   const [read, setRead] = useState<Read>({ kind: "loading" });
-  const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const { card, to } = pending;
   const name = cardName(card, tSim("teamUnnamed"));
   const expectedWorkspaceId = workspaceId;
 
-  useEffect(() => setMounted(true), []);
-  useDialogFocus(mounted, () => (busy ? undefined : onClose()), panel);
+  useEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    el.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    el.focus({ preventScroll: true });
+  }, []);
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "Escape" || busy) return;
+    e.stopPropagation();
+    onClose();
+  }
 
   useEffect(() => {
     let live = true;
@@ -382,62 +440,49 @@ function MoveDialog({
     }
   }
 
-  if (!mounted) return null;
-  return createPortal(
+  return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("moveTitle", { name, project: to.title })}
-      className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center"
-      data-testid="project-square-dialog"
+      ref={panel}
+      role="region"
+      aria-labelledby={`${uid}-move`}
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+      className="flex flex-col gap-3 border-t border-brand-blue/40 pt-3 outline-none"
+      data-testid="project-square-what-if"
     >
-      <button
-        type="button"
-        aria-label={tSim("cancel")}
-        tabIndex={-1}
-        onClick={busy ? undefined : onClose}
-        className="absolute inset-0 bg-ink-900/70 backdrop-blur-sm"
-      />
-      <div
-        ref={panel}
-        tabIndex={-1}
-        className="relative flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-2xl border border-ink-500 bg-ink-900 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-card outline-none md:max-w-2xl md:rounded-2xl"
-      >
-        <h2 className="break-words font-display text-base font-semibold text-text-primary">
-          {t("moveTitle", { name, project: to.title })}
-        </h2>
-        <div role="status" className="text-sm empty:hidden">
-          {read.kind === "loading" ? <p className="text-text-muted">{tSim("loading")}</p> : null}
-          {read.kind === "notice" ? (
-            <p className="text-state-danger" data-testid="project-square-notice">
-              {read.notice === "stale" ? tChat("staleContext") : tSim(`notice.${read.notice}`)}
-            </p>
-          ) : null}
-          {refusal ? (
-            <p className="text-state-danger" data-testid="project-square-refusal">
-              {refusal}
-            </p>
-          ) : null}
-        </div>
-        {whatIf ? <MoveScenario whatIf={whatIf} workspaceId={workspaceId} /> : null}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={busy} onClick={onClose}>
-            {tSim("cancel")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            className="min-h-11"
-            loading={busy}
-            disabled={!confirmable || busy}
-            onClick={() => void confirm()}
-            data-testid="project-square-confirm"
-          >
-            {tSim("move")}
-          </Button>
-        </div>
+      <h4 id={`${uid}-move`} className="break-words text-sm font-semibold text-text-primary">
+        {t("moveTitle", { name, project: to.title })}
+      </h4>
+      <div role="status" aria-live="polite" className="text-sm empty:hidden">
+        {read.kind === "loading" ? <p className="text-text-muted">{tSim("loading")}</p> : null}
+        {read.kind === "notice" ? (
+          <p className="text-state-danger" data-testid="project-square-notice">
+            {read.notice === "stale" ? tChat("staleContext") : tSim(`notice.${read.notice}`)}
+          </p>
+        ) : null}
+        {refusal ? (
+          <p className="text-state-danger" data-testid="project-square-refusal">
+            {refusal}
+          </p>
+        ) : null}
       </div>
-    </div>,
-    document.body,
+      {whatIf ? <MoveScenario whatIf={whatIf} workspaceId={workspaceId} /> : null}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={busy} onClick={onClose}>
+          {tSim("cancel")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          className="min-h-11"
+          loading={busy}
+          disabled={!confirmable || busy}
+          onClick={() => void confirm()}
+          data-testid="project-square-confirm"
+        >
+          {tSim("move")}
+        </Button>
+      </div>
+    </div>
   );
 }

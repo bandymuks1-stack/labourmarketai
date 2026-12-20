@@ -10,7 +10,8 @@ import { join } from "node:path";
  *   - a team: `moveTeamAssignmentAction`, which composes the two existing team
  *     assignment writes and nothing else.
  * The board owns no database access, and a drop or a menu pick only opens the
- * what-if: no write runs outside the dialog's Confirm.
+ * what-if, inline in the target column: no write runs outside its Move button.
+ * One workspace, no popups (A-01/A-09): the square renders no dialog or modal.
  */
 
 const APP = join(__dirname, "..", "..");
@@ -51,7 +52,7 @@ describe("project square writes", () => {
     expect(BOARD).toMatch(/import \{ moveTeamAssignmentAction \} from "@\/lib\/projects\/team-assignment-actions"/);
   });
 
-  it("writes run only from the dialog's Confirm, never from a drop or a menu pick", () => {
+  it("writes run only from the inline what-if's Move, never from a drop or a menu pick", () => {
     const confirm = fnBody(BOARD, "async function confirm()");
     const beforeConfirm = BOARD.slice(0, BOARD.indexOf("async function confirm()"));
     expect(beforeConfirm).not.toMatch(/dispatchWorkerAction\(|prepareConfirmationAction\(|moveTeamAssignmentAction\(/);
@@ -59,6 +60,17 @@ describe("project square writes", () => {
     expect(confirm).toMatch(/moveTeamAssignmentAction\(/);
     // A drop or a pick opens the what-if.
     expect(BOARD).toMatch(/loadProjectGroupMoveWhatIf\(/);
+  });
+
+  it("the what-if is inline in the board: no dialog, modal or portal", () => {
+    expect(BOARD).not.toMatch(/role=["']dialog["']|aria-modal|<Dialog\b|<Modal\b|showModal\(|createPortal|useDialogFocus/);
+    expect(BOARD).toMatch(/<MovePanel\b/);
+    expect(BOARD).toMatch(/role="region"/);
+    expect(BOARD).toMatch(/aria-live="polite"/);
+    // Escape cancels the what-if and closes the card's Move menu.
+    expect(BOARD.match(/e\.key !== "Escape"/g)?.length).toBe(2);
+    // Focus goes back to the card's Move button.
+    expect(BOARD).toMatch(/data-move-key=\{card\.key\}/);
   });
 
   it("the team move composes the two existing team assignment writes only", () => {
