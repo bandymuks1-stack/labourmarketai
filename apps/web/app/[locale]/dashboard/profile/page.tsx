@@ -9,7 +9,6 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { WorkerTradeProfile } from "@/components/app/worker-trade-profile";
 import { ProfileTextFirstFlow } from "@/components/app/profile-text-first-flow";
 import { ProfileHubOverview, startProfileHubReads } from "@/components/app/profile-hub-overview";
-import { FeatureNote } from "@/components/app/feature-note";
 import { NonWorkerIdentityNotice } from "@/components/app/non-worker-identity-notice";
 import { deriveNonWorkerIdentityNotice } from "@/lib/profile/non-worker-identity";
 import { ProfileAvatar } from "@/components/app/profile-avatar";
@@ -242,7 +241,6 @@ export default async function ProfilePage({
     tPrefs,
     tLangs,
     tExt,
-    tFeatureNotes,
     tIdentityNotice,
     tPrivacySections,
     tEvidenceMine,
@@ -269,10 +267,6 @@ export default async function ProfilePage({
     getTranslations("workerPrefs"),
     getTranslations("workerLanguages"),
     getTranslations("externalProfiles"),
-    // Was awaited INSIDE the JSX (`{(await getTranslations(…))("workerProfile")}`),
-    // which is the worst possible place: it suspends the render after the tree
-    // has begun. Same namespace, resolved with the rest.
-    getTranslations("featureNotes"),
     // W7-S5b: the non-worker identity notice joins the ONE batch — never a
     // standalone await (W7-S3 ratchet).
     getTranslations("profileIdentityNotice"),
@@ -1290,14 +1284,13 @@ export default async function ProfilePage({
           presentation={identityNotice.presentation}
           labels={{
             title: tIdentityNotice("title"),
-            body: tIdentityNotice(
+            // Empty sections render empty (owner rule 2026-12-20: no
+            // lecture); only the failed read says what went wrong.
+            body:
               identityNotice.presentation === "sections-empty"
-                ? "bodySectionsEmpty"
-                : "bodySectionsHidden",
-            ),
-            companyProfileHint: tIdentityNotice("companyProfileHint"),
+                ? null
+                : tIdentityNotice("bodySectionsHidden"),
             companyProfileLink: tIdentityNotice("companyProfileLink"),
-            addIdentityHint: tIdentityNotice("addIdentityHint"),
           }}
         />
       ) : null}
@@ -1734,7 +1727,6 @@ export default async function ProfilePage({
               needsMigration: tPrefs("needsMigration"),
               v2: {
                 title: tPrefs("v2.title"),
-                hint: tPrefs("v2.hint"),
                 payBasis: tPrefs("v2.payBasis"),
                 payBasisOptions: {
                   gross: tPrefs("v2.payBasisOptions.gross"),
@@ -1789,7 +1781,6 @@ export default async function ProfilePage({
           labels={
             {
               title: tLangs("title"),
-              hint: tLangs("hint"),
               selfStated: tLangs("selfStated"),
               language: tLangs("language"),
               level: tLangs("level"),
@@ -2013,20 +2004,14 @@ export default async function ProfilePage({
               signals={trustSignals}
               labels={{
                 title: tTrust("title"),
-                caption: tTrust("caption"),
                 verifiedSkills: tTrust("verifiedSkills"),
                 managerConfirmations: tTrust("managerConfirmations"),
                 journalEntries: tTrust("journalEntries"),
-                zeroHint: tTrust("zeroHint"),
+                logWork: tJournal("dayNav.recordOnDay"),
                 unreadHint: tTrust("unreadHint"),
               }}
             />
           ) : null}
-          <FeatureNote testId="feature-note-profile">
-            {identityNotice.kind === "hidden"
-              ? tFeatureNotes("workerProfile")
-              : tFeatureNotes("identityModel")}
-          </FeatureNote>
         </div>
       </details>
         </>

@@ -70,7 +70,6 @@ export interface WorkerAvailabilityPrefsLabels {
   needsMigration: string;
   v2: {
     title: string;
-    hint: string;
     payBasis: string;
     payBasisOptions: Record<(typeof PAY_BASIS_PREFERENCES)[number], string>;
     nightShifts: string;
@@ -475,9 +474,6 @@ export function WorkerAvailabilityPrefsForm({
             </legend>
             {v2Enabled ? (
               <>
-                <p className="text-xs leading-relaxed text-text-secondary">
-                  {labels.v2.hint}
-                </p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
                     <Label>{labels.v2.payBasis}</Label>

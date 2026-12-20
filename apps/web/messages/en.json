@@ -1702,8 +1702,7 @@
   },
   "profileHub": {
     "lead": "Here's what we already know about you.",
-    "explainer": "This is what an employer sees when deciding what work you fit.",
-    "notVerified": "This is information you provided yourself — not yet reviewed. Records build trust, but you can add it later.",
+    "notVerified": "Stated by you, not reviewed",
     "doneDisclosure": "What is already in place",
     "askWorkspace": "Ask in the workspace",
     "state": {
@@ -1715,7 +1714,6 @@
     "journalLink": "Work journal",
     "cvImportLink": "Add your CV — paste or upload",
     "evidence": {
-      "intro": "Skills are stronger when backed by real work, learning or activity entries.",
       "supported": "Supported by work entries: {supported} of {declared}",
       "status_none": "No work entries support these skills yet.",
       "status_some": "Some of these skills are already backed by work entries.",
@@ -2136,7 +2134,6 @@
   },
   "capabilityProfile": {
     "title": "Skills & experience",
-    "intro": "Your capabilities — from your own words and your work history. You're not locked into one role: skills from any field belong here.",
     "skillsTitle": "Skills",
     "selfDeclaredStatus": "Waiting for review",
     "notExternallyVerified": "Not yet backed by work records",
@@ -3764,7 +3761,6 @@
   "featureNotes": {
     "personSpace": "Your personal space: manage your profile, look for work, work, buy or offer services as a person.",
     "companySpace": "Your company space: raise needs, hire, manage teams and projects, buy or sell services.",
-    "workerProfile": "Your professional passport: CV, skills and work journal in one place. Skills are shown honestly — what is awaiting review and what is backed.",
     "companyProfile": "Company profile: your organisation details and activity type. Agency activity is a company function, not a separate identity.",
     "documentsReadiness": "Readiness and documents: we show honestly whether you are ready to work locally or abroad. Without the right documents we never promise the right to work abroad.",
     "skillRecognition": "Skill recognition: when you describe your work, the system suggests skills. It is a suggestion you select — not a final fact.",
@@ -3773,16 +3769,12 @@
     "companyNeeds": "Needs: describe what you need (profession, country, team) — the team reviews your request.",
     "marketplaceMap": "Market map: labour-market signals by country and region. A more precise point appears once a location is set.",
     "adminReview": "System maintenance: for the administrator only. Normal users never see these screens.",
-    "paymentReadiness": "Paid access is not active yet.",
-    "identityModel": "Two base identities: a person and a company. Buying, selling, hiring and agency activity are actions, not separate identities."
+    "paymentReadiness": "Paid access is not active yet."
   },
   "profileIdentityNotice": {
     "title": "This is your person profile",
-    "bodySectionsEmpty": "This page is yours whatever role your account has. You can keep your own journal and CV without adding the worker role. Sections you have not filled in yet stay empty. Employers looking for people do not find your profile unless you turn that on yourself.",
     "bodySectionsHidden": "This page is yours whatever role your account has, but your personal record could not be opened, so the journal and CV sections are not shown right now. Try again later, or write to support if this does not change.",
-    "companyProfileHint": "Your organisation's details live in the company profile.",
-    "companyProfileLink": "Open company profile",
-    "addIdentityHint": "Add the worker role only if you also want to look for work here. You do this in the role switcher at the top of the page."
+    "companyProfileLink": "Open company profile"
   },
   "skillGroups": {
     "profession": "Profession / work direction",
@@ -3832,7 +3824,6 @@
     "professionSaved": "Profession saved",
     "noProfession": "Pick a profession to see the skills linked to it.",
     "pickerTitle": "Your skills",
-    "pickerHelp": "Select skills you have. They will be reviewed later by a site manager.",
     "coreBadge": "Core",
     "selfDeclared": "Not reviewed yet",
     "verified": "Reviewed",
@@ -3853,11 +3844,9 @@
     "customComingSoon": "Not available right now.",
     "textFirst": {
       "title": "Tell us what you do",
-      "helper": "Write in your own words or upload a CV. We'll suggest skills, work directions, roles and CV entries — but you select every suggestion. Nothing is saved without your selection.",
       "placeholder": "e.g. I worked in customer support, repaired bikes, led a small team, built websites, assembled furniture, handled documents.",
       "submit": "Suggest a structure",
       "manualCta": "Add manually",
-      "manualHelper": "Manual selection stays as a secondary path. Start from text or CV — it's faster, and you don't have to commit to a heavy skill list up front.",
       "rescan": "Re-suggest from text",
       "backToText": "Back to text",
       "applyAll": "Add selected suggestions",
@@ -8908,11 +8897,9 @@
   "trust": {
     "unreadHint": "Some of these could not be counted just now, and are shown as “—”. It does not mean you have none — the numbers simply could not be read. Reload in a moment.",
     "title": "Trust signals",
-    "caption": "These counts come straight from your work records. Confirmed entries are entries a manager approved, each counted once; your own approvals and rejected entries are not included. Confirmed skills are a separate count.",
     "verifiedSkills": "Manager-confirmed skills",
     "managerConfirmations": "Manager-confirmed entries",
-    "journalEntries": "Journal entries",
-    "zeroHint": "Trust signals grow from real work: log a journal entry and complete your profile."
+    "journalEntries": "Journal entries"
   },
   "cvExport": {
     "nameNotProvided": "Name not added yet",
@@ -12996,7 +12983,7 @@
   },
   "workerPrefs": {
     "title": "Work preferences",
-    "hint": "State only what actually applies to you — anything left as “Not stated” stays not stated. These preferences are shared only under your privacy consents.",
+    "hint": "These preferences are shared only under your privacy consents.",
     "willingToRelocate": "I am willing to relocate for work",
     "needsAccommodation": "I need accommodation provided",
     "hasTransport": "I can get to work on my own",
@@ -13024,7 +13011,6 @@
     "needsMigration": "Not available right now. Nothing was saved.",
     "v2": {
       "title": "More work preferences",
-      "hint": "Same rule as above — anything left as “Not stated” stays not stated.",
       "payBasis": "Pay expectation basis",
       "payBasisOptions": {
         "gross": "Gross (before taxes)",
@@ -13042,7 +13028,6 @@
   },
   "workerLanguages": {
     "title": "Languages",
-    "hint": "Add the languages you can work in and your level.",
     "selfStated": "You add these languages yourself — they are not checked by anyone.",
     "language": "Language",
     "level": "Level",
@@ -14307,20 +14292,16 @@
         "hint": "You can name one or several professions or fields of work. You can add more later."
       },
       "experience": {
-        "title": "Upload a CV or answer a few questions",
-        "hint": "Tell us about your experience — upload a CV or type it in yourself."
+        "title": "Upload a CV or answer a few questions"
       },
       "review": {
-        "title": "Check what we found",
-        "hint": "Confirm, edit or remove the suggested entries."
+        "title": "Check what we found"
       },
       "location": {
-        "title": "Where do you want to work?",
-        "hint": "Set your country and preferred countries on the work card."
+        "title": "Where do you want to work?"
       },
       "availability": {
-        "title": "When can you start?",
-        "hint": "Mark your availability."
+        "title": "When can you start?"
       }
     }
   },

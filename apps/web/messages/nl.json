@@ -1702,8 +1702,7 @@
   },
   "profileHub": {
     "lead": "Dit is wat we al over u weten.",
-    "explainer": "Hierop beoordeelt een werkgever welk werk bij u past.",
-    "notVerified": "Dit is informatie die u zelf heeft opgegeven — nog niet beoordeeld. Registraties bouwen vertrouwen op, maar u kunt dat later toevoegen.",
+    "notVerified": "Door u opgegeven, niet bekeken",
     "doneDisclosure": "Wat er al is",
     "askWorkspace": "Vraag het in de werkruimte",
     "state": {
@@ -1715,7 +1714,6 @@
     "journalLink": "Werkjournaal",
     "cvImportLink": "Voeg uw CV toe — plakken of uploaden",
     "evidence": {
-      "intro": "Vaardigheden zijn sterker wanneer ze worden onderbouwd door echte werk-, leer- of activiteitenvermeldingen.",
       "supported": "Onderbouwd door werkvermeldingen: {supported} van {declared}",
       "status_none": "Nog geen werkvermeldingen die deze vaardigheden onderbouwen.",
       "status_some": "Een deel van deze vaardigheden wordt al onderbouwd door werkvermeldingen.",
@@ -2136,7 +2134,6 @@
   },
   "capabilityProfile": {
     "title": "Vaardigheden & ervaring",
-    "intro": "Uw capaciteiten — uit uw eigen woorden en uw werkgeschiedenis. U zit niet vast aan één rol: vaardigheden uit elk vakgebied horen hier thuis.",
     "skillsTitle": "Vaardigheden",
     "selfDeclaredStatus": "Wacht op beoordeling",
     "notExternallyVerified": "Nog niet onderbouwd door werkregistraties",
@@ -3764,7 +3761,6 @@
   "featureNotes": {
     "personSpace": "Uw persoonlijke ruimte: beheer uw profiel, zoek werk, werk, koop of bied diensten aan als persoon.",
     "companySpace": "Uw bedrijfsruimte: meld behoeften aan, neem mensen aan, beheer ploegen en projecten, koop of verkoop diensten.",
-    "workerProfile": "Uw professionele paspoort: cv, vaardigheden en werkjournaal op één plek. Vaardigheden worden eerlijk getoond — wat op beoordeling wacht en wat onderbouwd is.",
     "companyProfile": "Bedrijfsprofiel: uw organisatiegegevens en activiteitstype. Uitzendactiviteit is een bedrijfsfunctie, geen aparte identiteit.",
     "documentsReadiness": "Gereedheid en documenten: we tonen eerlijk of u klaar bent om lokaal of in het buitenland te werken. Zonder de juiste documenten beloven we nooit het recht om in het buitenland te werken.",
     "skillRecognition": "Vaardigheidsherkenning: wanneer u uw werk beschrijft, stelt het systeem vaardigheden voor. Het is een suggestie die u selecteert — geen definitief feit.",
@@ -3773,16 +3769,12 @@
     "companyNeeds": "Behoeften: beschrijf wat u nodig heeft (beroep, land, ploeg) — het team beoordeelt uw aanvraag.",
     "marketplaceMap": "Marktkaart: arbeidsmarktsignalen per land en regio. Een nauwkeuriger punt verschijnt zodra een locatie is ingesteld.",
     "adminReview": "Systeemonderhoud: alleen voor de beheerder. Gewone gebruikers zien deze schermen nooit.",
-    "paymentReadiness": "Betaalde toegang is nog niet actief.",
-    "identityModel": "Twee basisidentiteiten: een persoon en een bedrijf. Kopen, verkopen, aannemen en uitzendactiviteit zijn handelingen, geen aparte identiteiten."
+    "paymentReadiness": "Betaalde toegang is nog niet actief."
   },
   "profileIdentityNotice": {
     "title": "Dit is uw persoonsprofiel",
-    "bodySectionsEmpty": "Deze pagina is van u, welke rol uw account ook heeft. U kunt uw eigen werkjournaal en cv bijhouden zonder de werknemersrol toe te voegen. Onderdelen die u nog niet hebt ingevuld, blijven leeg. Werkgevers die mensen zoeken, vinden uw profiel alleen als u dat zelf aanzet.",
     "bodySectionsHidden": "Deze pagina is van u, welke rol uw account ook heeft, maar uw persoonlijke gegevens konden niet worden geopend. Daarom worden het werkjournaal en het cv nu niet getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
-    "companyProfileHint": "De gegevens van uw organisatie staan in het bedrijfsprofiel.",
-    "companyProfileLink": "Bedrijfsprofiel openen",
-    "addIdentityHint": "Voeg de werknemersrol alleen toe als u hier ook werk wilt zoeken. Dat doet u in de rolwisselaar bovenaan de pagina."
+    "companyProfileLink": "Bedrijfsprofiel openen"
   },
   "skillGroups": {
     "profession": "Beroep / werkrichting",
@@ -3832,7 +3824,6 @@
     "professionSaved": "Beroep opgeslagen",
     "noProfession": "Kies een beroep om de bijbehorende vaardigheden te zien.",
     "pickerTitle": "Uw vaardigheden",
-    "pickerHelp": "Selecteer vaardigheden die u heeft. Ze worden later door een uitvoerder beoordeeld.",
     "coreBadge": "Kern",
     "selfDeclared": "Nog niet beoordeeld",
     "verified": "Beoordeeld",
@@ -3853,11 +3844,9 @@
     "customComingSoon": "Momenteel niet beschikbaar.",
     "textFirst": {
       "title": "Vertel ons wat u doet",
-      "helper": "Schrijf in uw eigen woorden of upload een cv. We stellen vaardigheden, werkrichtingen, rollen en cv-vermeldingen voor — maar u selecteert elke suggestie. Niets wordt opgeslagen zonder uw selectie.",
       "placeholder": "bijv. Ik werkte in de klantenservice, repareerde fietsen, leidde een klein team, bouwde websites, monteerde meubels, verwerkte documenten.",
       "submit": "Stel een structuur voor",
       "manualCta": "Handmatig toevoegen",
-      "manualHelper": "Handmatige selectie blijft een secundair pad. Begin vanuit tekst of een cv — dat is sneller, en u hoeft zich niet vooraf vast te leggen op een zware vaardighedenlijst.",
       "rescan": "Opnieuw voorstellen vanuit tekst",
       "backToText": "Terug naar tekst",
       "applyAll": "Geselecteerde suggesties toevoegen",
@@ -8908,11 +8897,9 @@
   "trust": {
     "unreadHint": "Een deel hiervan kon zojuist niet worden geteld en wordt als “—” getoond. Het betekent niet dat u er geen heeft — de getallen konden alleen niet worden gelezen. Laad zo meteen opnieuw.",
     "title": "Vertrouwenssignalen",
-    "caption": "Deze aantallen komen rechtstreeks uit uw werkregistraties. Bevestigde registraties zijn registraties die een manager heeft goedgekeurd, elk één keer geteld; uw eigen goedkeuringen en afgewezen registraties tellen niet mee. Bevestigde vaardigheden worden apart geteld.",
     "verifiedSkills": "Door manager bevestigde vaardigheden",
     "managerConfirmations": "Door een manager bevestigde registraties",
-    "journalEntries": "Journaalitems",
-    "zeroHint": "Vertrouwenssignalen groeien door echt werk: schrijf een journaalitem en maak uw profiel compleet."
+    "journalEntries": "Journaalitems"
   },
   "cvExport": {
     "nameNotProvided": "Naam nog niet toegevoegd",
@@ -12996,7 +12983,7 @@
   },
   "workerPrefs": {
     "title": "Werkvoorkeuren",
-    "hint": "Geef alleen op wat echt voor u geldt — alles wat op “Niet opgegeven” blijft staan, blijft niet opgegeven. Deze voorkeuren worden alleen gedeeld volgens uw privacytoestemmingen.",
+    "hint": "Deze voorkeuren worden alleen gedeeld volgens uw privacytoestemmingen.",
     "willingToRelocate": "Ik ben bereid te verhuizen voor werk",
     "needsAccommodation": "Ik heb huisvesting nodig",
     "hasTransport": "Ik kan zelfstandig naar het werk komen",
@@ -13024,7 +13011,6 @@
     "needsMigration": "Momenteel niet beschikbaar. Er is niets opgeslagen.",
     "v2": {
       "title": "Extra werkvoorkeuren",
-      "hint": "Dezelfde regel geldt — alles wat op “Niet opgegeven” blijft staan, blijft niet opgegeven.",
       "payBasis": "Basis van loonverwachting",
       "payBasisOptions": {
         "gross": "Bruto (voor belastingen)",
@@ -13042,7 +13028,6 @@
   },
   "workerLanguages": {
     "title": "Talen",
-    "hint": "Voeg de talen toe waarin u kunt werken en uw niveau.",
     "selfStated": "Deze talen voegt u zelf toe — ze worden door niemand gecontroleerd.",
     "language": "Taal",
     "level": "Niveau",
@@ -14307,20 +14292,16 @@
         "hint": "U kunt één of meerdere beroepen of werkgebieden opgeven. Later kunt u er meer toevoegen."
       },
       "experience": {
-        "title": "Upload een CV of beantwoord een paar vragen",
-        "hint": "Vertel over uw ervaring — upload een CV of typ het zelf in."
+        "title": "Upload een CV of beantwoord een paar vragen"
       },
       "review": {
-        "title": "Controleer wat we vonden",
-        "hint": "Bevestig, bewerk of verwijder de voorgestelde items."
+        "title": "Controleer wat we vonden"
       },
       "location": {
-        "title": "Waar wilt u werken?",
-        "hint": "Stel uw land en voorkeurslanden in op de werkkaart."
+        "title": "Waar wilt u werken?"
       },
       "availability": {
-        "title": "Wanneer kunt u beginnen?",
-        "hint": "Geef uw beschikbaarheid aan."
+        "title": "Wanneer kunt u beginnen?"
       }
     }
   },

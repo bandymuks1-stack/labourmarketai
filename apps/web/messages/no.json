@@ -1218,7 +1218,6 @@
     "loading": "[EN] Loading...",
     "noProfession": "[EN] Pick a profession to see the skills linked to it.",
     "pageTitle": "[EN] Profession & skills",
-    "pickerHelp": "[EN] Select skills you have. They will be reviewed later by a site manager.",
     "pickerTitle": "[EN] Your skills",
     "professionLabel": "[EN] Your profession",
     "professionPlaceholder": "[EN] Select a profession",
@@ -1841,11 +1840,9 @@
   "trust": {
     "unreadHint": "Noe av dette kunne ikke telles akkurat nå og vises som «—». Det betyr ikke at du ikke har noen — tallene kunne bare ikke leses. Last inn på nytt om et øyeblikk.",
     "title": "[EN] Trust signals",
-    "caption": "[EN] These counts come straight from your work records.",
     "verifiedSkills": "[EN] Manager-confirmed skills",
     "managerConfirmations": "[EN] Manager confirmations",
-    "journalEntries": "[EN] Journal entries",
-    "zeroHint": "[EN] Trust grows from real work: log a journal entry, and ask the manager who was there to confirm it."
+    "journalEntries": "[EN] Journal entries"
   },
   "cvExport": {
     "nameNotProvided": "Navn er ikke lagt til ennå",
@@ -2966,7 +2963,7 @@
   },
   "workerPrefs": {
     "title": "[EN] Work preferences",
-    "hint": "[EN] State only what actually applies to you — anything left as “Not stated” stays not stated. These preferences are shared only under your privacy consents.",
+    "hint": "[EN] These preferences are shared only under your privacy consents.",
     "willingToRelocate": "[EN] Willing to relocate for work",
     "needsAccommodation": "[EN] Needs accommodation provided",
     "hasTransport": "[EN] I can get to work on my own",
@@ -2994,7 +2991,6 @@
     "needsMigration": "Ikke tilgjengelig akkurat nå. Ingenting ble lagret.",
     "v2": {
       "title": "[EN] More work preferences",
-      "hint": "[EN] Same rule as above — anything left as “Not stated” stays not stated.",
       "payBasis": "[EN] Pay expectation basis",
       "payBasisOptions": {
         "gross": "[EN] Gross (before taxes)",
@@ -3012,7 +3008,6 @@
   },
   "workerLanguages": {
     "title": "[EN] Languages",
-    "hint": "[EN] Add the languages you can work in and your level.",
     "selfStated": "[EN] You add these languages yourself — they are not checked by anyone.",
     "language": "[EN] Language",
     "level": "[EN] Level",
@@ -3873,20 +3868,16 @@
         "hint": "Du kan oppgi ett eller flere yrker eller arbeidsområder. Du kan legge til flere senere."
       },
       "experience": {
-        "title": "Last opp CV eller svar på noen spørsmål",
-        "hint": "Fortell om erfaringen din — last opp en CV eller skriv den inn selv."
+        "title": "Last opp CV eller svar på noen spørsmål"
       },
       "review": {
-        "title": "Sjekk hva vi fant",
-        "hint": "Bekreft, rediger eller fjern de foreslåtte oppføringene."
+        "title": "Sjekk hva vi fant"
       },
       "location": {
-        "title": "Hvor vil du jobbe?",
-        "hint": "Angi land og foretrukne land på arbeidskortet."
+        "title": "Hvor vil du jobbe?"
       },
       "availability": {
-        "title": "Når kan du begynne?",
-        "hint": "Merk tilgjengeligheten din."
+        "title": "Når kan du begynne?"
       }
     }
   },
@@ -5802,11 +5793,8 @@
   },
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
-    "bodySectionsEmpty": "Denne siden er din, uansett hvilken rolle kontoen har. Du kan føre din egen arbeidsjournal og din egen CV uten å legge til arbeidstakerrollen. Deler du ikke har fylt ut, forblir tomme. Arbeidsgivere som søker folk, finner ikke profilen din med mindre du selv slår det på.",
     "bodySectionsHidden": "Denne siden er din, uansett hvilken rolle kontoen har, men dine personlige opplysninger kunne ikke åpnes. Derfor vises ikke arbeidsjournalen og CV-en akkurat nå. Prøv igjen senere, eller skriv til support hvis ingenting endrer seg.",
-    "companyProfileHint": "[EN] Your organisation's details live in the company profile.",
-    "companyProfileLink": "[EN] Open company profile",
-    "addIdentityHint": "Legg til arbeidstakerrollen bare hvis du også vil søke arbeid her. Det gjør du i rollevelgeren øverst på siden."
+    "companyProfileLink": "[EN] Open company profile"
   },
   "approvals": {
     "title": "Godkjenninger",

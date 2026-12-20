@@ -18,7 +18,6 @@ const loadMsg = (loc: string) => JSON.parse(read(`messages/${loc}.json`));
 const FEATURE_KEYS = [
   "personSpace",
   "companySpace",
-  "workerProfile",
   "companyProfile",
   "documentsReadiness",
   "skillRecognition",
@@ -34,7 +33,8 @@ const FEATURE_KEYS = [
   // (docs/launch/communication-inbox-contract-v1.md).
   "adminReview",
   "paymentReadiness",
-  "identityModel",
+  // workerProfile, identityModel: retired from the profile by the owner
+  // rule 2026-12-20 — pinned absent in person-no-explanatory-text.test.ts.
 ];
 
 const ADMIN_NAMESPACES = new Set([
@@ -57,13 +57,6 @@ describe("featureNotes explanations exist in every active locale", () => {
     });
   }
 
-  it("identity explanation states the action model (not a separate identity)", () => {
-    for (const loc of ["lt", "en", "ru"] as const) {
-      const txt = loadMsg(loc).featureNotes.identityModel.toLowerCase();
-      // mentions action framing for agency/buying
-      expect(/action|veiksm|действи/.test(txt), `${loc} identityModel action framing`).toBe(true);
-    }
-  });
 });
 
 describe("FeatureNote component exists and is placed on key surfaces", () => {
@@ -72,7 +65,6 @@ describe("FeatureNote component exists and is placed on key surfaces", () => {
   });
 
   const SURFACES: [string, string][] = [
-    ["app/[locale]/dashboard/profile/page.tsx", "workerProfile"],
     ["app/[locale]/dashboard/company/settings/page.tsx", "companySpace"],
   ];
   for (const [file, key] of SURFACES) {

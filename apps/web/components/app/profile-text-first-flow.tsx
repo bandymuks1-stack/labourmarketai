@@ -395,7 +395,6 @@ export function ProfileTextFirstFlow({
         <TextFirstComposer
           key={intakeSeeded ? "intake" : "own"}
           title={t("title")}
-          helper={t("helper")}
           placeholder={t("placeholder")}
           submitLabel={t("submit")}
           manualLabel={manualSlot ? t("manualCta") : undefined}
@@ -419,9 +418,6 @@ export function ProfileTextFirstFlow({
             analyse(v, "cv_document");
           }}
         />
-        {manualSlot && (
-          <p className="text-xs text-text-secondary">{t("manualHelper")}</p>
-        )}
       </div>
     );
   }

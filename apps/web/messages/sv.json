@@ -1702,8 +1702,7 @@
   },
   "profileHub": {
     "lead": "Det här vet vi redan om dig.",
-    "explainer": "Det här ser en arbetsgivare när den avgör vilket arbete du passar för.",
-    "notVerified": "Det här är uppgifter du själv har lämnat – ännu inte granskade. Poster bygger förtroende, men du kan lägga till dem senare.",
+    "notVerified": "Angivet av dig, inte granskat",
     "doneDisclosure": "Vad som redan finns på plats",
     "askWorkspace": "Fråga i arbetsytan",
     "state": {
@@ -1715,7 +1714,6 @@
     "journalLink": "Arbetsjournal",
     "cvImportLink": "Lägg till ditt CV – klistra in eller ladda upp",
     "evidence": {
-      "intro": "Färdigheter är starkare när de styrks av verkliga arbets-, lärande- eller aktivitetsposter.",
       "supported": "Styrkta av arbetsposter: {supported} av {declared}",
       "status_none": "Inga arbetsposter styrker dessa färdigheter ännu.",
       "status_some": "Några av dessa färdigheter styrks redan av arbetsposter.",
@@ -2136,7 +2134,6 @@
   },
   "capabilityProfile": {
     "title": "Färdigheter och erfarenhet",
-    "intro": "Dina förmågor – från dina egna ord och din arbetshistorik. Du är inte låst till en roll: färdigheter från alla områden hör hemma här.",
     "skillsTitle": "Färdigheter",
     "selfDeclaredStatus": "Väntar på granskning",
     "notExternallyVerified": "Ännu inte styrkt av arbetsposter",
@@ -3764,7 +3761,6 @@
   "featureNotes": {
     "personSpace": "Ditt personliga utrymme: hantera din profil, sök arbete, arbeta, köp eller erbjud tjänster som person.",
     "companySpace": "Ditt företagsutrymme: lägg upp behov, anställ, hantera team och projekt, köp eller sälj tjänster.",
-    "workerProfile": "Ditt yrkespass: CV, färdigheter och arbetsjournal på ett ställe. Färdigheter visas ärligt – vad som väntar på granskning och vad som har belägg.",
     "companyProfile": "Företagsprofil: din organisations uppgifter och verksamhetstyp. Bemanningsverksamhet är en funktion i företaget, inte en separat identitet.",
     "documentsReadiness": "Beredskap och dokument: vi visar ärligt om du är redo att arbeta lokalt eller utomlands. Utan rätt dokument lovar vi aldrig rätt att arbeta utomlands.",
     "skillRecognition": "Färdighetsigenkänning: när du beskriver ditt arbete föreslår systemet färdigheter. Det är ett förslag som du väljer – inte ett slutligt faktum.",
@@ -3773,16 +3769,12 @@
     "companyNeeds": "Behov: beskriv vad du behöver (yrke, land, team) – teamet granskar din förfrågan.",
     "marketplaceMap": "Marknadskarta: arbetsmarknadssignaler per land och region. En mer exakt punkt visas när en plats har angetts.",
     "adminReview": "Systemunderhåll: endast för administratören. Vanliga användare ser aldrig de här skärmarna.",
-    "paymentReadiness": "Betald åtkomst är inte aktiv ännu.",
-    "identityModel": "Två grundidentiteter: en person och ett företag. Att köpa, sälja, anställa och bemanningsverksamhet är handlingar, inte separata identiteter."
+    "paymentReadiness": "Betald åtkomst är inte aktiv ännu."
   },
   "profileIdentityNotice": {
     "title": "Det här är din personprofil",
-    "bodySectionsEmpty": "Den här sidan är din oavsett vilken roll kontot har. Du kan ha en egen arbetsjournal och ett eget CV utan att lägga till arbetstagarrollen. Avsnitt som du inte har fyllt i förblir tomma. Arbetsgivare som söker folk hittar inte din profil om du inte själv slår på det.",
     "bodySectionsHidden": "Den här sidan är din oavsett vilken roll kontot har, men dina personliga uppgifter kunde inte öppnas. Därför visas inte arbetsjournalen och CV:t just nu. Försök igen senare eller skriv till supporten om inget ändras.",
-    "companyProfileHint": "Din organisations uppgifter finns i företagsprofilen.",
-    "companyProfileLink": "Öppna företagsprofilen",
-    "addIdentityHint": "Lägg till arbetstagarrollen bara om du också vill söka arbete här. Det gör du i rollväljaren högst upp på sidan."
+    "companyProfileLink": "Öppna företagsprofilen"
   },
   "skillGroups": {
     "profession": "Yrke/arbetsinriktning",
@@ -3832,7 +3824,6 @@
     "professionSaved": "Yrket har sparats",
     "noProfession": "Välj ett yrke för att se färdigheterna som hör till det.",
     "pickerTitle": "Dina färdigheter",
-    "pickerHelp": "Välj de färdigheter du har. De granskas senare av en platschef.",
     "coreBadge": "Kärna",
     "selfDeclared": "Inte granskad ännu",
     "verified": "Granskad",
@@ -3853,11 +3844,9 @@
     "customComingSoon": "Inte tillgängligt just nu.",
     "textFirst": {
       "title": "Berätta vad du gör",
-      "helper": "Skriv med egna ord eller ladda upp ett CV. Vi föreslår färdigheter, arbetsinriktningar, roller och CV-poster – men du väljer varje förslag. Inget sparas utan ditt val.",
       "placeholder": "t.ex. Jag har arbetat med kundsupport, reparerat cyklar, lett ett litet team, byggt webbplatser, monterat möbler, hanterat dokument.",
       "submit": "Föreslå en struktur",
       "manualCta": "Lägg till manuellt",
-      "manualHelper": "Manuellt val finns kvar som en sekundär väg. Börja med text eller CV – det går snabbare, och du behöver inte binda dig till en tung färdighetslista från början.",
       "rescan": "Föreslå på nytt utifrån texten",
       "backToText": "Tillbaka till texten",
       "applyAll": "Lägg till valda förslag",
@@ -8908,11 +8897,9 @@
   "trust": {
     "unreadHint": "En del av detta gick inte att räkna just nu och visas som ”—”. Det betyder inte att du saknar dem — siffrorna gick bara inte att läsa. Ladda om om en stund.",
     "title": "Förtroendesignaler",
-    "caption": "De här antalen kommer direkt från dina arbetsregistreringar. Bekräftade poster är poster som en chef har godkänt, var och en räknad en gång; dina egna godkännanden och avvisade poster ingår inte. Bekräftade färdigheter räknas separat.",
     "verifiedSkills": "Färdigheter bekräftade av chef",
     "managerConfirmations": "Poster bekräftade av chef",
-    "journalEntries": "Journalposter",
-    "zeroHint": "Förtroendesignaler växer ur verkligt arbete: logga en journalpost och fyll i din profil."
+    "journalEntries": "Journalposter"
   },
   "cvExport": {
     "nameNotProvided": "Namn har inte lagts till ännu",
@@ -12996,7 +12983,7 @@
   },
   "workerPrefs": {
     "title": "Arbetspreferenser",
-    "hint": "Ange bara det som faktiskt gäller dig – det som lämnas som ”Ej angivet” förblir ej angivet. Preferenserna delas endast enligt dina integritetssamtycken.",
+    "hint": "Preferenserna delas endast enligt dina integritetssamtycken.",
     "willingToRelocate": "Jag är beredd att flytta för arbete",
     "needsAccommodation": "Jag behöver boende",
     "hasTransport": "Jag kan ta mig till arbetet på egen hand",
@@ -13024,7 +13011,6 @@
     "needsMigration": "Inte tillgängligt just nu. Inget sparades.",
     "v2": {
       "title": "Fler arbetspreferenser",
-      "hint": "Samma regel som ovan – det som lämnas som ”Ej angivet” förblir ej angivet.",
       "payBasis": "Grund för löneanspråk",
       "payBasisOptions": {
         "gross": "Brutto (före skatt)",
@@ -13042,7 +13028,6 @@
   },
   "workerLanguages": {
     "title": "Språk",
-    "hint": "Lägg till de språk du kan arbeta på och din nivå.",
     "selfStated": "Du lägger själv till de här språken – de kontrolleras inte av någon.",
     "language": "Språk",
     "level": "Nivå",
@@ -14307,20 +14292,16 @@
         "hint": "Du kan ange ett eller flera yrken eller arbetsområden. Du kan lägga till fler senare."
       },
       "experience": {
-        "title": "Ladda upp CV eller svara på några frågor",
-        "hint": "Berätta om din erfarenhet — ladda upp ett CV eller skriv in den själv."
+        "title": "Ladda upp CV eller svara på några frågor"
       },
       "review": {
-        "title": "Kontrollera vad vi hittade",
-        "hint": "Bekräfta, redigera eller ta bort de föreslagna posterna."
+        "title": "Kontrollera vad vi hittade"
       },
       "location": {
-        "title": "Var vill du arbeta?",
-        "hint": "Ange land och önskade länder på arbetskortet."
+        "title": "Var vill du arbeta?"
       },
       "availability": {
-        "title": "När kan du börja?",
-        "hint": "Markera din tillgänglighet."
+        "title": "När kan du börja?"
       }
     }
   },

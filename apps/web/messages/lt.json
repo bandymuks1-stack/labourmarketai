@@ -1702,8 +1702,7 @@
   },
   "profileHub": {
     "lead": "Štai ką apie jus jau žinome.",
-    "explainer": "Pagal tai darbdavys sprendžia, kokiam darbui tinkate.",
-    "notVerified": "Šią informaciją pateikėte jūs. Galite ją papildyti vėliau.",
+    "notVerified": "Nurodyta jūsų, neperžiūrėta",
     "doneDisclosure": "Kas jau padaryta",
     "askWorkspace": "Paklausti darbo erdvėje",
     "state": {
@@ -1715,7 +1714,6 @@
     "journalLink": "Darbo žurnalas",
     "cvImportLink": "Pridėkite savo CV — įklijuokite arba įkelkite",
     "evidence": {
-      "intro": "Įgūdžiai stipresni, kai juos paremia tikri darbo, mokymosi ar veiklos įrašai.",
       "supported": "Paremta darbo įrašais: {supported} iš {declared}",
       "status_none": "Dar nėra darbo įrašų, kurie paremtų šiuos įgūdžius.",
       "status_some": "Kai kuriuos įgūdžius jau paremia darbo įrašai.",
@@ -2136,7 +2134,6 @@
   },
   "capabilityProfile": {
     "title": "Įgūdžiai ir patirtis",
-    "intro": "Jūsų gebėjimai — iš jūsų žodžių ir darbo istorijos. Jūsų neužrakiname viename vaidmenyje: čia tilps įgūdžiai iš bet kurios srities.",
     "skillsTitle": "Įgūdžiai",
     "selfDeclaredStatus": "Laukia peržiūros",
     "notExternallyVerified": "Dar nepagrįsta darbo įrašais",
@@ -3764,7 +3761,6 @@
   "featureNotes": {
     "personSpace": "Jūsų asmeninė erdvė: tvarkykite profilį, ieškokite darbo, dirbkite, pirkite ar siūlykite paslaugas kaip žmogus.",
     "companySpace": "Jūsų įmonės erdvė: kelkite poreikius, samdykite, valdykite komandas ir projektus, pirkite ar parduokite paslaugas.",
-    "workerProfile": "Jūsų profesinis pasas: CV, įgūdžiai ir darbo žurnalas vienoje vietoje. Įgūdžiai rodomi sąžiningai — kas savarankiškai nurodyta, kas paremta.",
     "companyProfile": "Įmonės profilis: jūsų organizacijos duomenys ir veiklos tipas. Agentūrinė veikla yra įmonės funkcija, ne atskira tapatybė.",
     "documentsReadiness": "Pasirengimas ir dokumentai: rodome sąžiningai, ar jūsų pasirengimas leidžia dirbti vietoje ar kitoje šalyje. Be reikiamų dokumentų nežadame teisės dirbti užsienyje.",
     "skillRecognition": "Įgūdžių atpažinimas: parašius darbo aprašymą, sistema pasiūlo įgūdžius. Tai pasiūlymas, kurį pasirenkate jūs — ne galutinis faktas.",
@@ -3773,16 +3769,12 @@
     "companyNeeds": "Poreikiai: aprašykite, ko reikia (profesija, šalis, komanda) — užklausą peržiūrės komanda.",
     "marketplaceMap": "Rinkos žemėlapis: darbo rinkos signalai pagal šalį ir regioną. Tikslesnė vieta atsiranda, kai ją nustatai.",
     "adminReview": "Sistemos priežiūra: skirta tik administratoriui. Paprastas vartotojas šių ekranų nemato.",
-    "paymentReadiness": "Mokama prieiga dar neaktyvi.",
-    "identityModel": "Dvi bazinės tapatybės: asmuo ir įmonė. Pirkimas, pardavimas, samdymas ir agentūrinė veikla yra veiksmai, ne atskiros tapatybės."
+    "paymentReadiness": "Mokama prieiga dar neaktyvi."
   },
   "profileIdentityNotice": {
     "title": "Čia — jūsų asmens profilis",
-    "bodySectionsEmpty": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo. Savo žurnalą ir CV galite turėti nepridėję darbuotojo vaidmens. Neužpildytos skiltys lieka tuščios. Žmonių ieškantys darbdaviai jūsų profilio neranda, kol patys to neįjungiate.",
     "bodySectionsHidden": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo, bet jūsų asmeninio įrašo atidaryti nepavyko, todėl žurnalo ir CV skiltys dabar nerodomos. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
-    "companyProfileHint": "Jūsų organizacijos informacija yra įmonės profilyje.",
-    "companyProfileLink": "Atidaryti įmonės profilį",
-    "addIdentityHint": "Darbuotojo vaidmenį pridėkite tik tada, jei čia norite ir ieškoti darbo. Tai padarysite vaidmenų perjungiklyje puslapio viršuje."
+    "companyProfileLink": "Atidaryti įmonės profilį"
   },
   "skillGroups": {
     "profession": "Profesija / darbo kryptis",
@@ -3832,7 +3824,6 @@
     "professionSaved": "Profesija išsaugota",
     "noProfession": "Pasirinkite profesiją, kad pamatytumėte su ja susijusius įgūdžius.",
     "pickerTitle": "Jūsų įgūdžiai",
-    "pickerHelp": "Pasirinkite įgūdžius, kuriuos turite. Vėliau juos peržiūrės darbų vadovas.",
     "coreBadge": "Pagrindinis",
     "selfDeclared": "Jūsų nurodyta",
     "verified": "Peržiūrėta",
@@ -3853,11 +3844,9 @@
     "customComingSoon": "Šiuo metu nepasiekiama.",
     "textFirst": {
       "title": "Papasakokite, ką mokate",
-      "helper": "Parašykite savais žodžiais arba įkelkite CV. Sistema pasiūlys įgūdžius, darbo kryptis, vaidmenis ir CV įrašus — bet kiekvieną pasiūlymą pasirenkate jūs. Be jūsų pasirinkimo nieko neišsaugome.",
       "placeholder": "Pvz.: dirbau klientų aptarnavime, taisiau dviračius, vedžiau nedidelę komandą, kūriau svetaines, montavau baldus, tvarkiau dokumentus.",
       "submit": "Pasiūlyti struktūrą",
       "manualCta": "Pridėti rankiniu būdu",
-      "manualHelper": "Rankinis pasirinkimas lieka kaip antrinis kelias. Pradėkite nuo teksto arba CV — taip greičiau, ir nereikės iškart rinktis sudėtingo įgūdžių sąrašo.",
       "rescan": "Iš naujo pasiūlyti pagal tekstą",
       "backToText": "Grįžti prie teksto",
       "applyAll": "Įtraukti pasirinktus pasiūlymus",
@@ -8908,11 +8897,9 @@
   "trust": {
     "unreadHint": "Kai kurių iš šių dalykų dabar nepavyko suskaičiuoti, todėl rodoma „—“. Tai nereiškia, kad jų neturite — tiesiog nepavyko perskaityti skaičių. Perkraukite po akimirkos.",
     "title": "Pasitikėjimo signalai",
-    "caption": "Šie skaičiai — tiesiai iš jūsų darbo įrašų. Patvirtinti įrašai — tai vadovo patvirtinti įrašai, kiekvienas skaičiuojamas vieną kartą; jūsų patvirtinimai ir atmesti įrašai neįtraukiami. Patvirtinti įgūdžiai skaičiuojami atskirai.",
     "verifiedSkills": "Vadovo patvirtinti įgūdžiai",
     "managerConfirmations": "Vadovo patvirtinti įrašai",
-    "journalEntries": "Žurnalo įrašai",
-    "zeroHint": "Pasitikėjimo signalai auga iš realaus darbo: užfiksuokite žurnalo įrašą ir papildykite savo profilį."
+    "journalEntries": "Žurnalo įrašai"
   },
   "cvExport": {
     "nameNotProvided": "Vardas dar nenurodytas",
@@ -12996,7 +12983,7 @@
   },
   "workerPrefs": {
     "title": "Darbo pageidavimai",
-    "hint": "Nurodykite tik tai, kas jums tikrai galioja — kas palikta kaip „Nenurodyta“, taip ir lieka nenurodyta. Šie pageidavimai dalinami tik pagal jūsų privatumo sutikimus.",
+    "hint": "Šie pageidavimai dalinami tik pagal jūsų privatumo sutikimus.",
     "willingToRelocate": "Galiu persikelti dėl darbo",
     "needsAccommodation": "Man reikalingas apgyvendinimas",
     "hasTransport": "Galiu savarankiškai atvykti į darbą",
@@ -13024,7 +13011,6 @@
     "needsMigration": "Šiuo metu nepasiekiama. Nieko neišsaugota.",
     "v2": {
       "title": "Papildomi darbo pageidavimai",
-      "hint": "Galioja ta pati taisyklė — kas palikta „Nenurodyta“, lieka nenurodyta.",
       "payBasis": "Atlygio lūkesčio pagrindas",
       "payBasisOptions": {
         "gross": "Bruto (prieš mokesčius)",
@@ -13042,7 +13028,6 @@
   },
   "workerLanguages": {
     "title": "Kalbos",
-    "hint": "Pridėkite kalbas, kuriomis galite dirbti, ir savo lygį.",
     "selfStated": "Šias kalbas įrašote jūs — jų niekas netikrina.",
     "language": "Kalba",
     "level": "Lygis",
@@ -14307,20 +14292,16 @@
         "hint": "Galite nurodyti vieną ar kelias profesijas ar darbo sritis. Vėliau galėsite jas papildyti."
       },
       "experience": {
-        "title": "Įkelkite CV arba atsakykite į kelis klausimus",
-        "hint": "Papasakokite apie savo patirtį — įkelkite CV arba įrašykite ją savo žodžiais."
+        "title": "Įkelkite CV arba atsakykite į kelis klausimus"
       },
       "review": {
-        "title": "Patikrinkite, ką radome",
-        "hint": "Patvirtinkite, pataisykite arba pašalinkite pasiūlytus įrašus."
+        "title": "Patikrinkite, ką radome"
       },
       "location": {
-        "title": "Kur norite dirbti?",
-        "hint": "Nurodykite šalį ir pageidaujamas šalis darbo kortelėje."
+        "title": "Kur norite dirbti?"
       },
       "availability": {
-        "title": "Kada galite pradėti?",
-        "hint": "Pažymėkite savo prieinamumą."
+        "title": "Kada galite pradėti?"
       }
     }
   },

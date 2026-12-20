@@ -1702,8 +1702,7 @@
   },
   "profileHub": {
     "lead": "Das wissen wir bereits über Sie.",
-    "explainer": "Danach beurteilt ein Arbeitgeber, welche Arbeit zu Ihnen passt.",
-    "notVerified": "Dies sind Angaben, die Sie selbst gemacht haben — noch nicht geprüft. Nachweise schaffen Vertrauen, Sie können sie aber auch später hinzufügen.",
+    "notVerified": "Ihre Angaben, nicht geprüft",
     "doneDisclosure": "Was bereits vorhanden ist",
     "askWorkspace": "Im Arbeitsbereich fragen",
     "state": {
@@ -1715,7 +1714,6 @@
     "journalLink": "Arbeitsjournal",
     "cvImportLink": "Lebenslauf hinzufügen — einfügen oder hochladen",
     "evidence": {
-      "intro": "Fähigkeiten sind stärker, wenn sie durch echte Arbeits-, Lern- oder Aktivitätseinträge gestützt werden.",
       "supported": "Durch Arbeitseinträge gestützt: {supported} von {declared}",
       "status_none": "Noch keine Arbeitseinträge stützen diese Fähigkeiten.",
       "status_some": "Einige dieser Fähigkeiten sind bereits durch Arbeitseinträge gestützt.",
@@ -2136,7 +2134,6 @@
   },
   "capabilityProfile": {
     "title": "Fähigkeiten & Erfahrung",
-    "intro": "Ihre Fähigkeiten — aus Ihren eigenen Worten und Ihrem Arbeitsverlauf. Sie sind nicht auf eine Rolle festgelegt: Fähigkeiten aus jedem Bereich gehören hierher.",
     "skillsTitle": "Fähigkeiten",
     "selfDeclaredStatus": "Wartet auf Prüfung",
     "notExternallyVerified": "Noch nicht durch Arbeitsnachweise belegt",
@@ -3764,7 +3761,6 @@
   "featureNotes": {
     "personSpace": "Ihr persönlicher Bereich: Profil verwalten, Arbeit suchen, arbeiten, als Person Dienstleistungen kaufen oder anbieten.",
     "companySpace": "Ihr Unternehmensbereich: Bedarfe melden, einstellen, Teams und Projekte verwalten, Dienstleistungen kaufen oder verkaufen.",
-    "workerProfile": "Ihr beruflicher Pass: Lebenslauf, Fähigkeiten und Arbeitsjournal an einem Ort. Fähigkeiten werden ehrlich angezeigt — was auf Prüfung wartet und was belegt ist.",
     "companyProfile": "Unternehmensprofil: die Angaben Ihrer Organisation und die Tätigkeitsart. Agenturtätigkeit ist eine Unternehmensfunktion, keine separate Identität.",
     "documentsReadiness": "Bereitschaft und Dokumente: Wir zeigen ehrlich, ob Sie bereit sind, im Inland oder im Ausland zu arbeiten. Ohne die richtigen Dokumente versprechen wir niemals das Recht, im Ausland zu arbeiten.",
     "skillRecognition": "Fähigkeitserkennung: Wenn Sie Ihre Arbeit beschreiben, schlägt das System Fähigkeiten vor. Es ist ein Vorschlag, den Sie auswählen — keine endgültige Tatsache.",
@@ -3773,16 +3769,12 @@
     "companyNeeds": "Bedarfe: Beschreiben Sie, was Sie benötigen (Beruf, Land, Team) — das Team prüft Ihre Anfrage.",
     "marketplaceMap": "Marktkarte: Arbeitsmarktsignale nach Land und Region. Ein genauerer Punkt erscheint, sobald ein Standort festgelegt ist.",
     "adminReview": "Systemwartung: nur für den Administrator. Normale Benutzer sehen diese Ansichten nie.",
-    "paymentReadiness": "Der kostenpflichtige Zugang ist noch nicht aktiv.",
-    "identityModel": "Zwei Basisidentitäten: eine Person und ein Unternehmen. Kaufen, Verkaufen, Einstellen und Agenturtätigkeit sind Aktionen, keine separaten Identitäten."
+    "paymentReadiness": "Der kostenpflichtige Zugang ist noch nicht aktiv."
   },
   "profileIdentityNotice": {
     "title": "Dies ist Ihr Personenprofil",
-    "bodySectionsEmpty": "Diese Seite gehört Ihnen, unabhängig von der Rolle Ihres Kontos. Ihr eigenes Arbeitsjournal und Ihren Lebenslauf können Sie führen, ohne die Arbeitnehmerrolle hinzuzufügen. Noch nicht ausgefüllte Bereiche bleiben leer. Arbeitgeber, die Personal suchen, finden Ihr Profil nur, wenn Sie das selbst einschalten.",
     "bodySectionsHidden": "Diese Seite gehört Ihnen, unabhängig von der Rolle Ihres Kontos. Ihr persönlicher Datensatz konnte jedoch nicht geöffnet werden, daher werden Arbeitsjournal und Lebenslauf derzeit nicht angezeigt. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
-    "companyProfileHint": "Die Angaben Ihrer Organisation finden Sie im Unternehmensprofil.",
-    "companyProfileLink": "Unternehmensprofil öffnen",
-    "addIdentityHint": "Fügen Sie die Arbeitnehmerrolle nur hinzu, wenn Sie hier auch Arbeit suchen möchten. Das geht im Rollenwechsler oben auf der Seite."
+    "companyProfileLink": "Unternehmensprofil öffnen"
   },
   "skillGroups": {
     "profession": "Beruf / Arbeitsrichtung",
@@ -3832,7 +3824,6 @@
     "professionSaved": "Beruf gespeichert",
     "noProfession": "Wählen Sie einen Beruf, um die damit verknüpften Fähigkeiten zu sehen.",
     "pickerTitle": "Ihre Fähigkeiten",
-    "pickerHelp": "Wählen Sie Fähigkeiten aus, die Sie besitzen. Sie werden später von einem Bauleiter geprüft.",
     "coreBadge": "Kern",
     "selfDeclared": "Noch nicht geprüft",
     "verified": "Geprüft",
@@ -3853,11 +3844,9 @@
     "customComingSoon": "Derzeit nicht verfügbar.",
     "textFirst": {
       "title": "Erzählen Sie uns, was Sie tun",
-      "helper": "Schreiben Sie in eigenen Worten oder laden Sie einen Lebenslauf hoch. Wir schlagen Fähigkeiten, Arbeitsrichtungen, Rollen und Lebenslauf-Einträge vor — aber Sie wählen jeden Vorschlag aus. Ohne Ihre Auswahl wird nichts gespeichert.",
       "placeholder": "z. B. Ich habe im Kundensupport gearbeitet, Fahrräder repariert, ein kleines Team geleitet, Websites gebaut, Möbel montiert, Dokumente bearbeitet.",
       "submit": "Struktur vorschlagen",
       "manualCta": "Manuell hinzufügen",
-      "manualHelper": "Die manuelle Auswahl bleibt ein sekundärer Weg. Beginnen Sie mit Text oder Lebenslauf — das ist schneller, und Sie müssen sich nicht von Anfang an auf eine umfangreiche Fähigkeitsliste festlegen.",
       "rescan": "Erneut aus Text vorschlagen",
       "backToText": "Zurück zum Text",
       "applyAll": "Ausgewählte Vorschläge hinzufügen",
@@ -8908,11 +8897,9 @@
   "trust": {
     "unreadHint": "Einige davon konnten gerade nicht gezählt werden und werden als „—“ angezeigt. Das heißt nicht, dass Sie keine haben — die Zahlen ließen sich nur nicht lesen. Laden Sie gleich neu.",
     "title": "Vertrauenssignale",
-    "caption": "Diese Zahlen stammen direkt aus Ihren Arbeitseinträgen. Bestätigte Einträge sind Einträge, die eine Führungskraft genehmigt hat, jeweils einmal gezählt; Ihre eigenen Genehmigungen und abgelehnte Einträge sind nicht enthalten. Bestätigte Fähigkeiten werden getrennt gezählt.",
     "verifiedSkills": "Vom Manager bestätigte Fähigkeiten",
     "managerConfirmations": "Vom Manager bestätigte Einträge",
-    "journalEntries": "Journaleinträge",
-    "zeroHint": "Vertrauenssignale wachsen aus echter Arbeit: Erfassen Sie einen Journaleintrag und vervollständigen Sie Ihr Profil."
+    "journalEntries": "Journaleinträge"
   },
   "cvExport": {
     "nameNotProvided": "Name noch nicht angegeben",
@@ -12996,7 +12983,7 @@
   },
   "workerPrefs": {
     "title": "Arbeitspräferenzen",
-    "hint": "Geben Sie nur an, was wirklich auf Sie zutrifft — alles, was auf „Keine Angabe“ steht, bleibt ohne Angabe. Diese Präferenzen werden nur gemäß Ihren Datenschutz-Einwilligungen geteilt.",
+    "hint": "Diese Präferenzen werden nur gemäß Ihren Datenschutz-Einwilligungen geteilt.",
     "willingToRelocate": "Ich bin bereit, für die Arbeit umzuziehen",
     "needsAccommodation": "Ich benötige eine gestellte Unterkunft",
     "hasTransport": "Ich kann selbstständig zur Arbeit kommen",
@@ -13024,7 +13011,6 @@
     "needsMigration": "Derzeit nicht verfügbar. Nichts wurde gespeichert.",
     "v2": {
       "title": "Weitere Arbeitspräferenzen",
-      "hint": "Es gilt dieselbe Regel — alles, was auf „Nicht angegeben“ bleibt, bleibt nicht angegeben.",
       "payBasis": "Basis der Lohnerwartung",
       "payBasisOptions": {
         "gross": "Brutto (vor Steuern)",
@@ -13042,7 +13028,6 @@
   },
   "workerLanguages": {
     "title": "Sprachen",
-    "hint": "Fügen Sie die Sprachen hinzu, in denen Sie arbeiten können, und Ihr Niveau.",
     "selfStated": "Diese Sprachen fügen Sie selbst hinzu — niemand überprüft sie.",
     "language": "Sprache",
     "level": "Niveau",
@@ -14307,20 +14292,16 @@
         "hint": "Sie können einen oder mehrere Berufe oder Arbeitsbereiche angeben. Später können Sie weitere hinzufügen."
       },
       "experience": {
-        "title": "CV hochladen oder ein paar Fragen beantworten",
-        "hint": "Erzählen Sie von Ihrer Erfahrung — laden Sie einen CV hoch oder tragen Sie sie selbst ein."
+        "title": "CV hochladen oder ein paar Fragen beantworten"
       },
       "review": {
-        "title": "Prüfen Sie, was wir gefunden haben",
-        "hint": "Bestätigen, bearbeiten oder entfernen Sie die vorgeschlagenen Einträge."
+        "title": "Prüfen Sie, was wir gefunden haben"
       },
       "location": {
-        "title": "Wo möchten Sie arbeiten?",
-        "hint": "Land und Wunschländer auf der Arbeitskarte angeben."
+        "title": "Wo möchten Sie arbeiten?"
       },
       "availability": {
-        "title": "Wann können Sie anfangen?",
-        "hint": "Markieren Sie Ihre Verfügbarkeit."
+        "title": "Wann können Sie anfangen?"
       }
     }
   },

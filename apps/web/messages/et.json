@@ -1218,7 +1218,6 @@
     "loading": "[EN] Loading...",
     "noProfession": "[EN] Pick a profession to see the skills linked to it.",
     "pageTitle": "[EN] Profession & skills",
-    "pickerHelp": "[EN] Select skills you have. They will be reviewed later by a site manager.",
     "pickerTitle": "[EN] Your skills",
     "professionLabel": "[EN] Your profession",
     "professionPlaceholder": "[EN] Select a profession",
@@ -1841,11 +1840,9 @@
   "trust": {
     "unreadHint": "Osa sellest ei õnnestunud praegu kokku lugeda ja on näidatud kui „—“. See ei tähenda, et sul neid ei ole — lihtsalt ei õnnestunud numbreid lugeda. Laadi hetke pärast uuesti.",
     "title": "[EN] Trust signals",
-    "caption": "[EN] These counts come straight from your work records.",
     "verifiedSkills": "[EN] Manager-confirmed skills",
     "managerConfirmations": "[EN] Manager confirmations",
-    "journalEntries": "[EN] Journal entries",
-    "zeroHint": "[EN] Trust grows from real work: log a journal entry, and ask the manager who was there to confirm it."
+    "journalEntries": "[EN] Journal entries"
   },
   "cvExport": {
     "nameNotProvided": "Nimi pole veel lisatud",
@@ -2966,7 +2963,7 @@
   },
   "workerPrefs": {
     "title": "[EN] Work preferences",
-    "hint": "[EN] State only what actually applies to you — anything left as “Not stated” stays not stated. These preferences are shared only under your privacy consents.",
+    "hint": "[EN] These preferences are shared only under your privacy consents.",
     "willingToRelocate": "[EN] Willing to relocate for work",
     "needsAccommodation": "[EN] Needs accommodation provided",
     "hasTransport": "[EN] I can get to work on my own",
@@ -2994,7 +2991,6 @@
     "needsMigration": "Praegu pole saadaval. Midagi ei salvestatud.",
     "v2": {
       "title": "[EN] More work preferences",
-      "hint": "[EN] Same rule as above — anything left as “Not stated” stays not stated.",
       "payBasis": "[EN] Pay expectation basis",
       "payBasisOptions": {
         "gross": "[EN] Gross (before taxes)",
@@ -3012,7 +3008,6 @@
   },
   "workerLanguages": {
     "title": "[EN] Languages",
-    "hint": "[EN] Add the languages you can work in and your level.",
     "selfStated": "[EN] You add these languages yourself — they are not checked by anyone.",
     "language": "[EN] Language",
     "level": "[EN] Level",
@@ -3873,20 +3868,16 @@
         "hint": "Võid nimetada ühe või mitu ametit või töövaldkonda. Hiljem saad neid täiendada."
       },
       "experience": {
-        "title": "Laadi üles CV või vasta mõnele küsimusele",
-        "hint": "Räägi oma kogemusest — laadi üles CV või sisesta see ise."
+        "title": "Laadi üles CV või vasta mõnele küsimusele"
       },
       "review": {
-        "title": "Kontrolli, mida leidsime",
-        "hint": "Kinnita, muuda või eemalda pakutud kirjed."
+        "title": "Kontrolli, mida leidsime"
       },
       "location": {
-        "title": "Kus soovid töötada?",
-        "hint": "Määra riik ja eelistatud riigid töökaardil."
+        "title": "Kus soovid töötada?"
       },
       "availability": {
-        "title": "Millal saad alustada?",
-        "hint": "Märgi oma saadavus."
+        "title": "Millal saad alustada?"
       }
     }
   },
@@ -5802,11 +5793,8 @@
   },
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
-    "bodySectionsEmpty": "See leht on sinu oma, olenemata konto rollist. Oma tööpäevikut ja CV-d saad pidada töötaja rolli lisamata. Täitmata osad jäävad tühjaks. Inimesi otsivad tööandjad ei leia sinu profiili, kui sa seda ise sisse ei lülita.",
     "bodySectionsHidden": "See leht on sinu oma, olenemata konto rollist, kuid sinu isiklikku kirjet ei õnnestunud avada. Seetõttu tööpäevikut ja CV-d praegu ei näidata. Proovi hiljem uuesti või kirjuta kasutajatoele, kui midagi ei muutu.",
-    "companyProfileHint": "[EN] Your organisation's details live in the company profile.",
-    "companyProfileLink": "[EN] Open company profile",
-    "addIdentityHint": "Lisa töötaja roll ainult siis, kui soovid siin ka tööd otsida. Seda saad teha lehe ülaosas olevas rollivahetajas."
+    "companyProfileLink": "[EN] Open company profile"
   },
   "approvals": {
     "title": "Kinnitused",

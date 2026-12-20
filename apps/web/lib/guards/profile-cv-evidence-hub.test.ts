@@ -134,7 +134,6 @@ describe("Guard: profileHub copy is honest (self-declared, never fake-verified)"
       const flat = flattenStrings(hub);
       for (const k of [
         "lead",
-        "explainer",
         "notVerified",
         "primaryAction",
         "journalLink",

@@ -1702,8 +1702,7 @@
   },
   "profileHub": {
     "lead": "Her er, hvad vi allerede ved om dig.",
-    "explainer": "Det er dette, en arbejdsgiver ser, når den vurderer, hvilket arbejde du passer til.",
-    "notVerified": "Det er oplysninger, du selv har givet — endnu ikke gennemgået. Registreringer skaber tillid, men du kan tilføje dem senere.",
+    "notVerified": "Angivet af dig, ikke gennemset",
     "doneDisclosure": "Hvad der allerede er på plads",
     "askWorkspace": "Spørg i arbejdsområdet",
     "state": {
@@ -1715,7 +1714,6 @@
     "journalLink": "Arbejdsjournal",
     "cvImportLink": "Tilføj dit CV — indsæt eller upload",
     "evidence": {
-      "intro": "Færdigheder står stærkere, når de understøttes af reelle arbejds-, lærings- eller aktivitetsposter.",
       "supported": "Understøttet af arbejdsposter: {supported} af {declared}",
       "status_none": "Ingen arbejdsposter understøtter endnu disse færdigheder.",
       "status_some": "Nogle af disse færdigheder er allerede understøttet af arbejdsposter.",
@@ -2136,7 +2134,6 @@
   },
   "capabilityProfile": {
     "title": "Færdigheder og erfaring",
-    "intro": "Dine kompetencer — ud fra dine egne ord og din arbejdshistorik. Du er ikke låst til én rolle: færdigheder fra alle områder hører hjemme her.",
     "skillsTitle": "Færdigheder",
     "selfDeclaredStatus": "Afventer gennemgang",
     "notExternallyVerified": "Endnu ikke understøttet af arbejdsregistreringer",
@@ -3764,7 +3761,6 @@
   "featureNotes": {
     "personSpace": "Dit personlige område: administrer din profil, søg arbejde, arbejd, køb eller tilbyd tjenester som person.",
     "companySpace": "Dit virksomhedsområde: opret behov, ansæt, administrer teams og projekter, køb eller sælg tjenester.",
-    "workerProfile": "Dit faglige pas: CV, færdigheder og arbejdsjournal samlet ét sted. Færdigheder vises ærligt — hvad der afventer gennemgang, og hvad der er underbygget.",
     "companyProfile": "Virksomhedsprofil: din organisations oplysninger og aktivitetstype. Bureauaktivitet er en virksomhedsfunktion, ikke en separat identitet.",
     "documentsReadiness": "Parathed og dokumenter: vi viser ærligt, om du er klar til at arbejde lokalt eller i udlandet. Uden de rette dokumenter lover vi aldrig ret til at arbejde i udlandet.",
     "skillRecognition": "Genkendelse af færdigheder: når du beskriver dit arbejde, foreslår systemet færdigheder. Det er et forslag, du vælger — ikke et endeligt faktum.",
@@ -3773,16 +3769,12 @@
     "companyNeeds": "Behov: beskriv, hvad du har brug for (erhverv, land, team) — teamet gennemgår din forespørgsel.",
     "marketplaceMap": "Markedskort: arbejdsmarkedssignaler efter land og region. Et mere præcist punkt vises, når et sted er angivet.",
     "adminReview": "Systemvedligeholdelse: kun for administratoren. Almindelige brugere ser aldrig disse skærme.",
-    "paymentReadiness": "Betalt adgang er ikke aktiv endnu.",
-    "identityModel": "To grundidentiteter: en person og en virksomhed. Køb, salg, ansættelse og bureauaktivitet er handlinger, ikke separate identiteter."
+    "paymentReadiness": "Betalt adgang er ikke aktiv endnu."
   },
   "profileIdentityNotice": {
     "title": "Dette er din personprofil",
-    "bodySectionsEmpty": "Denne side er din, uanset hvilken rolle kontoen har. Du kan føre din egen arbejdsjournal og dit eget CV uden at tilføje arbejdstagerrollen. Sektioner, du ikke har udfyldt, forbliver tomme. Arbejdsgivere, der søger folk, finder ikke din profil, medmindre du selv slår det til.",
     "bodySectionsHidden": "Denne side er din, uanset hvilken rolle kontoen har, men dine personlige oplysninger kunne ikke åbnes. Derfor vises arbejdsjournalen og CV'et ikke lige nu. Prøv igen senere, eller skriv til support, hvis intet ændrer sig.",
-    "companyProfileHint": "Din organisations oplysninger findes i virksomhedsprofilen.",
-    "companyProfileLink": "Åbn virksomhedsprofil",
-    "addIdentityHint": "Tilføj kun arbejdstagerrollen, hvis du også vil søge arbejde her. Det gør du i rolleskifteren øverst på siden."
+    "companyProfileLink": "Åbn virksomhedsprofil"
   },
   "skillGroups": {
     "profession": "Erhverv / arbejdsretning",
@@ -3832,7 +3824,6 @@
     "professionSaved": "Erhverv gemt",
     "noProfession": "Vælg et erhverv for at se de færdigheder, der er knyttet til det.",
     "pickerTitle": "Dine færdigheder",
-    "pickerHelp": "Vælg de færdigheder, du har. De gennemgås senere af en pladsleder.",
     "coreBadge": "Kerne",
     "selfDeclared": "Ikke gennemgået endnu",
     "verified": "Gennemgået",
@@ -3853,11 +3844,9 @@
     "customComingSoon": "Ikke tilgængelig lige nu.",
     "textFirst": {
       "title": "Fortæl os, hvad du laver",
-      "helper": "Skriv med dine egne ord, eller upload et CV. Vi foreslår færdigheder, arbejdsretninger, roller og CV-poster — men du vælger hvert forslag. Intet gemmes uden dit valg.",
       "placeholder": "f.eks. Jeg har arbejdet med kundesupport, repareret cykler, ledet et lille team, bygget hjemmesider, samlet møbler, håndteret dokumenter.",
       "submit": "Foreslå en struktur",
       "manualCta": "Tilføj manuelt",
-      "manualHelper": "Manuelt valg forbliver en sekundær vej. Start med tekst eller CV — det er hurtigere, og du behøver ikke binde dig til en tung færdighedsliste fra start.",
       "rescan": "Foreslå igen ud fra teksten",
       "backToText": "Tilbage til teksten",
       "applyAll": "Tilføj valgte forslag",
@@ -8447,11 +8436,9 @@
   "trust": {
     "unreadHint": "Noget af dette kunne ikke tælles lige nu og vises som “—”. Det betyder ikke, at du ingen har — tallene kunne bare ikke læses. Genindlæs om et øjeblik.",
     "title": "Tillidssignaler",
-    "caption": "Disse antal kommer direkte fra dine arbejdsregistreringer. Bekræftede journalposter er journalposter, som en leder har godkendt, hver talt én gang; dine egne godkendelser og afviste journalposter er ikke medregnet. Bekræftede færdigheder tælles separat.",
     "verifiedSkills": "Leder-bekræftede færdigheder",
     "managerConfirmations": "Leder-bekræftelser",
-    "journalEntries": "Journalposter",
-    "zeroHint": "Tillidssignaler vokser ud af reelt arbejde: registrer en journalpost, og udfyld din profil."
+    "journalEntries": "Journalposter"
   },
   "cvExport": {
     "nameNotProvided": "Navn endnu ikke tilføjet",
@@ -12535,7 +12522,7 @@
   },
   "workerPrefs": {
     "title": "Arbejdspræferencer",
-    "hint": "Angiv kun det, der faktisk gælder for dig — alt, der står som ”Ikke angivet”, forbliver ikke angivet. Disse præferencer deles kun i henhold til dine privatlivssamtykker.",
+    "hint": "Disse præferencer deles kun i henhold til dine privatlivssamtykker.",
     "willingToRelocate": "Villig til at flytte for arbejde",
     "needsAccommodation": "Har brug for indkvartering",
     "hasTransport": "Jeg kan selv komme på arbejde",
@@ -12563,7 +12550,6 @@
     "needsMigration": "Ikke tilgængelig lige nu. Intet blev gemt.",
     "v2": {
       "title": "Flere arbejdspræferencer",
-      "hint": "Samme regel gælder — alt, der står som “Ikke angivet”, forbliver ikke angivet.",
       "payBasis": "Grundlag for lønforventning",
       "payBasisOptions": {
         "gross": "Brutto (før skat)",
@@ -12581,7 +12567,6 @@
   },
   "workerLanguages": {
     "title": "Sprog",
-    "hint": "Tilføj de sprog, du kan arbejde på, og dit niveau.",
     "selfStated": "Disse sprog tilføjer du selv — ingen kontrollerer dem.",
     "language": "Sprog",
     "level": "Niveau",
@@ -13846,20 +13831,16 @@
         "hint": "Du kan angive et eller flere fag eller arbejdsområder. Du kan tilføje flere senere."
       },
       "experience": {
-        "title": "Upload et CV eller svar på et par spørgsmål",
-        "hint": "Fortæl om din erfaring — upload et CV eller skriv den selv ind."
+        "title": "Upload et CV eller svar på et par spørgsmål"
       },
       "review": {
-        "title": "Tjek hvad vi fandt",
-        "hint": "Bekræft, ret eller fjern de foreslåede poster."
+        "title": "Tjek hvad vi fandt"
       },
       "location": {
-        "title": "Hvor vil du arbejde?",
-        "hint": "Angiv land og foretrukne lande på arbejdskortet."
+        "title": "Hvor vil du arbejde?"
       },
       "availability": {
-        "title": "Hvornår kan du starte?",
-        "hint": "Markér din tilgængelighed."
+        "title": "Hvornår kan du starte?"
       }
     }
   },

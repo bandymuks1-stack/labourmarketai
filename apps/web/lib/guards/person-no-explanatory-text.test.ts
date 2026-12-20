@@ -228,3 +228,52 @@ describe("journal — the CV bridge is a count", () => {
     }
   });
 });
+
+describe("profile — identity notice, preferences, capability setup, about", () => {
+  const PAGE = "app/[locale]/dashboard/profile/page.tsx";
+  it("the non-worker notice keeps title, failed-read body and the company link only", () => {
+    goneFromCode([PAGE, "components/app/non-worker-identity-notice.tsx"], ["bodySectionsEmpty", "companyProfileHint", "addIdentityHint"]);
+    goneFromCatalogues([
+      "profileIdentityNotice.bodySectionsEmpty",
+      "profileIdentityNotice.companyProfileHint",
+      "profileIdentityNotice.addIdentityHint",
+    ]);
+  });
+
+  it("preferences and languages: no restating hints; the privacy clause stays", () => {
+    goneFromCatalogues(["workerPrefs.v2.hint", "workerLanguages.hint"]);
+    expect(read("components/app/worker-languages-section.tsx")).not.toContain("labels.hint");
+    expect(read("components/app/worker-availability-prefs-form.tsx")).not.toContain("labels.v2.hint");
+    for (const [file, json] of CATALOGUES) {
+      const v = at(json, "workerPrefs.hint") as string;
+      expect(v, file).not.toMatch(/[.]\s+\S/);
+    }
+  });
+
+  it("capability, hub and text-first setup carry no explainer lines", () => {
+    expect(read("components/app/capability-profile-section.tsx")).not.toContain('t("intro")');
+    expect(read("components/app/profession-skills-picker.tsx")).not.toContain("pickerHelp");
+    expect(read("components/app/profile-text-first-flow.tsx")).not.toMatch(/t\("(helper|manualHelper)"\)/);
+    const hub = read("components/app/profile-hub-overview.tsx");
+    expect(hub).not.toMatch(/t\("(explainer|evidence\.intro)"\)/);
+    expect(hub).toMatch(/<StatusChip variant="neutral" testid="profile-hub-not-verified">/);
+    expect(hub).toContain('s.key === "goal" ? tStep("steps.goal.hint") : null');
+    goneFromCatalogues([
+      "capabilityProfile.intro",
+      "profileHub.explainer",
+      "profileHub.evidence.intro",
+      "skills.textFirst.helper",
+      "skills.textFirst.manualHelper",
+      "skills.pickerHelp",
+      ...["experience", "review", "location", "availability"].map((k) => `setupJourney.steps.${k}.hint`),
+    ]);
+  });
+
+  it("the about disclosure: no caption, no feature notes; a zero count is a door to the journal", () => {
+    expect(read(PAGE)).not.toMatch(/FeatureNote|tFeatureNotes/);
+    const block = read("components/app/trust-block.tsx");
+    expect(block).not.toMatch(/labels\.(caption|zeroHint)/);
+    expect(block).toMatch(/href="\/dashboard\/journal"[\s\S]{0,300}data-testid="trust-log-work"/);
+    goneFromCatalogues(["trust.caption", "trust.zeroHint", "featureNotes.workerProfile", "featureNotes.identityModel"]);
+  });
+});

@@ -1702,8 +1702,7 @@
   },
   "profileHub": {
     "lead": "Oto, co już o Państwu wiemy.",
-    "explainer": "To widzi pracodawca, decydując, do jakiej pracy Państwo pasują.",
-    "notVerified": "To informacje, które podali Państwo sami — jeszcze niesprawdzone. Dowody budują zaufanie, ale można je dodać później.",
+    "notVerified": "Podane przez Państwa, niesprawdzone",
     "doneDisclosure": "Co już jest gotowe",
     "askWorkspace": "Zapytaj w przestrzeni roboczej",
     "state": {
@@ -1715,7 +1714,6 @@
     "journalLink": "Dziennik pracy",
     "cvImportLink": "Dodaj swoje CV — wklej lub prześlij",
     "evidence": {
-      "intro": "Umiejętności są mocniejsze, gdy są poparte rzeczywistymi wpisami pracy, nauki lub aktywności.",
       "supported": "Poparte wpisami pracy: {supported} z {declared}",
       "status_none": "Żadne wpisy pracy nie potwierdzają jeszcze tych umiejętności.",
       "status_some": "Część z tych umiejętności jest już poparta wpisami pracy.",
@@ -2136,7 +2134,6 @@
   },
   "capabilityProfile": {
     "title": "Umiejętności i doświadczenie",
-    "intro": "Państwa kompetencje — z Państwa własnych słów i historii pracy. Nie są Państwo ograniczeni do jednej roli: umiejętności z każdej dziedziny mają tu swoje miejsce.",
     "skillsTitle": "Umiejętności",
     "selfDeclaredStatus": "Oczekuje na weryfikację",
     "notExternallyVerified": "Jeszcze niepoparte zapisami pracy",
@@ -3764,7 +3761,6 @@
   "featureNotes": {
     "personSpace": "Państwa przestrzeń osobista: mogą Państwo zarządzać profilem, szukać pracy, pracować, kupować lub oferować usługi jako osoba.",
     "companySpace": "Państwa przestrzeń firmy: mogą Państwo zgłaszać zapotrzebowanie, zatrudniać, zarządzać zespołami i projektami, kupować lub sprzedawać usługi.",
-    "workerProfile": "Państwa paszport zawodowy: CV, umiejętności i dziennik pracy w jednym miejscu. Umiejętności są pokazywane uczciwie — co oczekuje na przegląd, a co jest poparte dowodami.",
     "companyProfile": "Profil firmy: dane Państwa organizacji i rodzaj działalności. Działalność agencyjna to funkcja firmy, a nie osobna tożsamość.",
     "documentsReadiness": "Gotowość i dokumenty: pokazujemy uczciwie, czy są Państwo gotowi do pracy lokalnie lub za granicą. Bez odpowiednich dokumentów nigdy nie obiecujemy prawa do pracy za granicą.",
     "skillRecognition": "Rozpoznawanie umiejętności: gdy opisują Państwo swoją pracę, system sugeruje umiejętności. To sugestia, którą Państwo wybierają — nie ostateczny fakt.",
@@ -3773,16 +3769,12 @@
     "companyNeeds": "Zapotrzebowanie: proszę opisać, czego Państwo potrzebują (zawód, kraj, zespół) — zespół przegląda Państwa zapytanie.",
     "marketplaceMap": "Mapa rynku: sygnały rynku pracy według kraju i regionu. Dokładniejszy punkt pojawia się po ustawieniu lokalizacji.",
     "adminReview": "Utrzymanie systemu: tylko dla administratora. Zwykli użytkownicy nigdy nie widzą tych ekranów.",
-    "paymentReadiness": "Płatny dostęp nie jest jeszcze aktywny.",
-    "identityModel": "Dwie podstawowe tożsamości: osoba i firma. Kupowanie, sprzedawanie, zatrudnianie i działalność agencyjna to czynności, a nie osobne tożsamości."
+    "paymentReadiness": "Płatny dostęp nie jest jeszcze aktywny."
   },
   "profileIdentityNotice": {
     "title": "To jest Państwa profil osobisty",
-    "bodySectionsEmpty": "Ta strona należy do Państwa bez względu na rolę konta. Własny dziennik i CV można prowadzić bez dodawania roli pracownika. Niewypełnione sekcje pozostają puste. Pracodawcy szukający ludzi nie znajdą Państwa profilu, dopóki sami Państwo tego nie włączą.",
     "bodySectionsHidden": "Ta strona należy do Państwa bez względu na rolę konta, ale nie udało się otworzyć Państwa zapisu osobistego, dlatego sekcje dziennika i CV nie są teraz widoczne. Proszę spróbować później, a jeśli nic się nie zmieni, napisać do pomocy.",
-    "companyProfileHint": "Dane Państwa organizacji znajdują się w profilu firmy.",
-    "companyProfileLink": "Otwórz profil firmy",
-    "addIdentityHint": "Rolę pracownika warto dodać tylko wtedy, gdy chcą Państwo także szukać tu pracy. Można to zrobić w przełączniku ról u góry strony."
+    "companyProfileLink": "Otwórz profil firmy"
   },
   "skillGroups": {
     "profession": "Zawód / kierunek pracy",
@@ -3832,7 +3824,6 @@
     "professionSaved": "Zawód zapisany",
     "noProfession": "Proszę wybrać zawód, aby zobaczyć powiązane z nim umiejętności.",
     "pickerTitle": "Państwa umiejętności",
-    "pickerHelp": "Proszę wybrać umiejętności, które Państwo posiadają. Zostaną one później sprawdzone przez kierownika.",
     "coreBadge": "Kluczowa",
     "selfDeclared": "Jeszcze niesprawdzone",
     "verified": "Zweryfikowane",
@@ -3853,11 +3844,9 @@
     "customComingSoon": "Chwilowo niedostępne.",
     "textFirst": {
       "title": "Proszę opowiedzieć nam, czym się Państwo zajmują",
-      "helper": "Proszę napisać własnymi słowami lub przesłać CV. Zaproponujemy umiejętności, kierunki pracy, role i wpisy do CV — ale to Państwo wybierają każdą propozycję. Nic nie zostanie zapisane bez Państwa wyboru.",
       "placeholder": "np. Pracowałem/am w obsłudze klienta, naprawiałem/am rowery, prowadziłem/am mały zespół, tworzyłem/am strony internetowe, montowałem/am meble, zajmowałem/am się dokumentami.",
       "submit": "Zaproponuj strukturę",
       "manualCta": "Dodaj ręcznie",
-      "manualHelper": "Ręczny wybór pozostaje ścieżką dodatkową. Proszę zacząć od tekstu lub CV — jest szybciej i nie muszą Państwo od razu przechodzić przez długą listę umiejętności.",
       "rescan": "Zaproponuj ponownie na podstawie tekstu",
       "backToText": "Wróć do tekstu",
       "applyAll": "Dodaj wybrane propozycje",
@@ -8908,11 +8897,9 @@
   "trust": {
     "unreadHint": "Części z tych rzeczy nie udało się teraz policzyć i są pokazane jako „—”. To nie znaczy, że ich Państwo nie mają — po prostu nie dało się odczytać liczb. Proszę odświeżyć za chwilę.",
     "title": "Sygnały zaufania",
-    "caption": "Te liczby pochodzą bezpośrednio z Państwa dowodów z pracy. Potwierdzone wpisy to wpisy zatwierdzone przez kierownika, każdy liczony raz; Państwa własne zatwierdzenia i odrzucone wpisy nie są wliczane. Potwierdzone umiejętności liczone są osobno.",
     "verifiedSkills": "Umiejętności potwierdzone przez kierownika",
     "managerConfirmations": "Wpisy potwierdzone przez kierownika",
-    "journalEntries": "Wpisy w dzienniku",
-    "zeroHint": "Sygnały zaufania rosną dzięki prawdziwej pracy: proszę zapisać wpis w dzienniku i uzupełnić swój profil."
+    "journalEntries": "Wpisy w dzienniku"
   },
   "cvExport": {
     "nameNotProvided": "Imię nie zostało jeszcze dodane",
@@ -12996,7 +12983,7 @@
   },
   "workerPrefs": {
     "title": "Preferencje pracy",
-    "hint": "Proszę podać tylko to, co rzeczywiście Państwa dotyczy — wszystko pozostawione jako „Nie podano” pozostaje nie podane. Te preferencje są udostępniane wyłącznie zgodnie z Państwa zgodami na prywatność.",
+    "hint": "Te preferencje są udostępniane wyłącznie zgodnie z Państwa zgodami na prywatność.",
     "willingToRelocate": "Jestem gotów/gotowa przeprowadzić się do pracy",
     "needsAccommodation": "Potrzebuję zapewnionego zakwaterowania",
     "hasTransport": "Mogę samodzielnie dotrzeć do pracy",
@@ -13024,7 +13011,6 @@
     "needsMigration": "Chwilowo niedostępne. Nic nie zapisano.",
     "v2": {
       "title": "Więcej preferencji pracy",
-      "hint": "Ta sama zasada co powyżej — wszystko pozostawione jako „Nie podano” pozostaje nie podane.",
       "payBasis": "Podstawa oczekiwanego wynagrodzenia",
       "payBasisOptions": {
         "gross": "Brutto (przed opodatkowaniem)",
@@ -13042,7 +13028,6 @@
   },
   "workerLanguages": {
     "title": "Języki",
-    "hint": "Proszę dodać języki, w których mogą Państwo pracować, oraz swój poziom.",
     "selfStated": "Dodają Państwo te języki samodzielnie — nikt ich nie sprawdza.",
     "language": "Język",
     "level": "Poziom",
@@ -14307,20 +14292,16 @@
         "hint": "Mogą Państwo podać jeden lub kilka zawodów albo obszarów pracy. Później mogą Państwo dodać więcej."
       },
       "experience": {
-        "title": "Proszę przesłać CV lub odpowiedzieć na kilka pytań",
-        "hint": "Proszę opowiedzieć o swoim doświadczeniu — przesłać CV lub wpisać je samodzielnie."
+        "title": "Proszę przesłać CV lub odpowiedzieć na kilka pytań"
       },
       "review": {
-        "title": "Proszę sprawdzić, co znaleźliśmy",
-        "hint": "Proszę potwierdzić, poprawić lub usunąć zaproponowane wpisy."
+        "title": "Proszę sprawdzić, co znaleźliśmy"
       },
       "location": {
-        "title": "Gdzie chcą Państwo pracować?",
-        "hint": "Proszę ustawić kraj i preferowane kraje na karcie pracy."
+        "title": "Gdzie chcą Państwo pracować?"
       },
       "availability": {
-        "title": "Kiedy mogą Państwo zacząć?",
-        "hint": "Proszę zaznaczyć swoją dostępność."
+        "title": "Kiedy mogą Państwo zacząć?"
       }
     }
   },
