@@ -179,3 +179,19 @@ describe("instructions — worker card and manager composer", () => {
     expect(read("components/app/worker-instruction-card.tsx")).toContain("labels.autoTranslation");
   });
 });
+
+describe("activity centre and the bell", () => {
+  it("no read-model note, stored-events intro or per-row read semantics", () => {
+    goneFromCode(["app/[locale]/dashboard/activity/page.tsx"], ["readModel", "storedIntro", "readSemantics"]);
+    goneFromCatalogues(["activityCentre.readModel", "activityCentre.storedIntro", "activityCentre.readSemantics"]);
+  });
+
+  it("empty states are one sentence", () => {
+    expect(read("components/app/notification-panel.tsx")).not.toContain("emptyBody");
+    goneFromCatalogues(["auth.notifications.emptyBody"]);
+    for (const [file, json] of CATALOGUES) {
+      const v = at(json, "activityCentre.allClear");
+      if (typeof v === "string") expect(v, file).not.toMatch(/[.!]\s+\S/);
+    }
+  });
+});

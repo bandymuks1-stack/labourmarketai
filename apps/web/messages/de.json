@@ -883,7 +883,6 @@
     "eyebrow": "Aktivitätszentrum",
     "title": "Aktivität",
     "intro": "Alles, was auf Ihre Aufmerksamkeit wartet — an einem Ort.",
-    "readModel": "Hier muss nichts als gelesen markiert werden — ein Signal verschwindet, sobald Sie es auf seiner eigenen Seite erledigen.",
     "filters": {
       "stateLabel": "Anzeigen",
       "attention": "Braucht Aufmerksamkeit",
@@ -891,26 +890,9 @@
       "moduleLabel": "Quelle",
       "allModules": "Alle Quellen"
     },
-    "allClear": "Im Moment wartet nichts auf Ihre Aufmerksamkeit. Sobald etwas Neues eintrifft, sehen Sie es hier.",
+    "allClear": "Im Moment wartet nichts auf Ihre Aufmerksamkeit.",
     "rowClear": "Nichts offen",
-    "readSemantics": {
-      "pending_invitations": "Verschwindet, wenn Sie die Einladung in der Übersicht annehmen oder ablehnen.",
-      "pending_membership_invitations": "Verschwindet, wenn Sie die Mitgliedschaftseinladung im Start-Hub annehmen oder ablehnen.",
-      "unread_messages": "Verschwindet, wenn Sie die Unterhaltung lesen.",
-      "incoming_service_requests": "Verschwindet, wenn Sie die Anfrage beantworten.",
-      "service_request_responses": "Verschwindet, wenn Sie die Seite mit den Serviceanfragen öffnen.",
-      "pending_bookings": "Verschwindet, wenn Sie auf den Buchungsvorschlag reagieren.",
-      "booking_responses": "Verschwindet, wenn Sie die vollständige Buchungsliste öffnen.",
-      "open_task_attention": "Verschwindet, sobald die Aufgabe auf der Aufgabenseite abgeschlossen, entsperrt oder neu terminiert wurde.",
-      "pending_absence_reviews": "Verschwindet, sobald Sie den Antrag auf der Seite Urlaub & Abwesenheit genehmigen oder ablehnen.",
-      "new_job_matches": "Verschwindet, sobald Sie die Stellenübersicht öffnen (oder die Jobs auf der Übersichtskarte sehen).",
-      "pending_connection_invites": "Verschwindet, sobald Sie die Verbindungsanfrage der Agentur auf der Partnerseite annehmen oder ablehnen.",
-      "shared_requests_awaiting_offer": "Verschwindet, sobald Sie auf der Partnerseite eine Fachkraft für die geteilte Anfrage anbieten.",
-      "open_candidate_offers": "Verschwindet, sobald Sie den vorgeschlagenen Kandidaten auf Ihrer Scouting-Seite annehmen oder ablehnen.",
-      "open_team_offers": "Verschwindet, sobald Sie das Angebot des Teams auf Ihrer Scouting-Seite annehmen oder ablehnen."
-    },
     "storedTitle": "Gespeicherte Benachrichtigungen",
-    "storedIntro": "Aufgezeichnete Ereignisse zu Ihnen — jede Zeile öffnet die zugehörige Seite. Der Lesestatus wird über die Glocke verwaltet.",
     "storedEmpty": "Noch keine gespeicherten Benachrichtigungen."
   },
   "commandFinder": {
@@ -5253,7 +5235,6 @@
       },
       "label": "Meine Benachrichtigungen",
       "emptyTitle": "Im Moment erfordert nichts Ihre Aufmerksamkeit.",
-      "emptyBody": "Wenn etwas Wichtiges anfällt, sehen Sie es hier.",
       "switchRoleCta": "Zu {role} wechseln, um es anzusehen",
       "switchFailed": "Der Arbeitsbereich konnte nicht gewechselt werden. Versuchen Sie es erneut.",
       "markAllRead": "Alle als gelesen markieren",

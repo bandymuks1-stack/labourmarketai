@@ -368,7 +368,6 @@
       "session_expired": "[EN] Your session has expired. Please sign in again."
     },
     "notifications": {
-      "emptyBody": "[EN] Notifications will appear here as the system grows.",
       "emptyTitle": "[EN] No notifications yet",
       "label": "[EN] Notifications",
       "markAllRead": "[EN] Mark all as read",

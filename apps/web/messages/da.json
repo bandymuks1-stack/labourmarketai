@@ -883,7 +883,6 @@
     "eyebrow": "Aktivitetscenter",
     "title": "Aktivitet",
     "intro": "Alt, der venter på din opmærksomhed, ét sted.",
-    "readModel": "Der er intet at markere som læst her — hvert signal forsvinder af sig selv, når du løser det på dets egen side.",
     "filters": {
       "stateLabel": "Vis",
       "attention": "Kræver opmærksomhed",
@@ -891,26 +890,9 @@
       "moduleLabel": "Kilde",
       "allModules": "Alle kilder"
     },
-    "allClear": "Intet kræver din opmærksomhed lige nu. Når der kommer noget nyt, vises det her.",
+    "allClear": "Intet kræver din opmærksomhed lige nu.",
     "rowClear": "Intet afventer",
-    "readSemantics": {
-      "pending_invitations": "Forsvinder, når du accepterer eller afviser invitationen på oversigten.",
-      "pending_membership_invitations": "Forsvinder, når du accepterer eller afviser medlemskabsinvitationen på startsiden.",
-      "unread_messages": "Forsvinder, når du læser samtalen.",
-      "incoming_service_requests": "Forsvinder, når du besvarer forespørgslen.",
-      "service_request_responses": "Forsvinder, når du åbner siden med serviceforespørgsler.",
-      "pending_bookings": "Forsvinder, når du svarer på bookingforslaget.",
-      "booking_responses": "Forsvinder, når du åbner den fulde liste over bookinger.",
-      "open_task_attention": "Forsvinder, når opgaven er fuldført, ikke længere blokeret eller omplanlagt på opgavesiden.",
-      "pending_absence_reviews": "Forsvinder, når du godkender eller afviser anmodningen på siden for orlov og fravær.",
-      "new_job_matches": "Forsvinder, når du åbner tavlen med muligheder (eller ser jobbene på oversigtskortet).",
-      "pending_connection_invites": "Forsvinder, når du accepterer eller afviser bureauets forbindelsesanmodning på partnersiden.",
-      "shared_requests_awaiting_offer": "Forsvinder, når du tilbyder en arbejdstager fra personalelisten til den delte forespørgsel på partnersiden.",
-      "open_candidate_offers": "Forsvinder, når du accepterer eller afviser den foreslåede kandidat på din rekrutteringsside.",
-      "open_team_offers": "Forsvinder, når du accepterer eller afviser teamets tilbud på din rekrutteringsside."
-    },
     "storedTitle": "Gemte notifikationer",
-    "storedIntro": "Registrerede hændelser om dig — hver række åbner den side, den handler om. Læst-status styres fra klokken.",
     "storedEmpty": "Ingen gemte notifikationer endnu."
   },
   "commandFinder": {
@@ -5248,7 +5230,6 @@
       },
       "label": "Mine notifikationer",
       "emptyTitle": "Intet kræver din opmærksomhed lige nu.",
-      "emptyBody": "Hvis der dukker noget vigtigt op, ser du det her.",
       "switchRoleCta": "Skift til {role} for at se",
       "switchFailed": "Arbejdsområdet kunne ikke skiftes. Prøv igen.",
       "markAllRead": "Markér alle som læst",

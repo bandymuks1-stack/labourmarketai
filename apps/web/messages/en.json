@@ -883,7 +883,6 @@
     "eyebrow": "Activity centre",
     "title": "Activity",
     "intro": "Everything waiting for your attention, in one place.",
-    "readModel": "There is nothing to mark as read here — each signal clears itself when you resolve it on its own page.",
     "filters": {
       "stateLabel": "Show",
       "attention": "Needs attention",
@@ -891,26 +890,9 @@
       "moduleLabel": "Source",
       "allModules": "All sources"
     },
-    "allClear": "Nothing needs your attention right now. When something new arrives, it will appear here.",
+    "allClear": "Nothing needs your attention right now.",
     "rowClear": "Nothing pending",
-    "readSemantics": {
-      "pending_invitations": "Clears when you accept or decline the invitation on the overview.",
-      "pending_membership_invitations": "Clears when you accept or decline the membership invitation on the start hub.",
-      "unread_messages": "Clears when you read the conversation.",
-      "incoming_service_requests": "Clears when you answer the request.",
-      "service_request_responses": "Clears when you open the service requests page.",
-      "pending_bookings": "Clears when you respond to the booking proposal.",
-      "booking_responses": "Clears when you open the full bookings list.",
-      "open_task_attention": "Clears when the task is completed, unblocked or rescheduled on the tasks page.",
-      "pending_absence_reviews": "Clears when you approve or reject the request on the leave & absence page.",
-      "new_job_matches": "Clears when you open the opportunities board (or see the jobs on the overview card).",
-      "pending_connection_invites": "Clears when you accept or decline the agency's connection request on the partners page.",
-      "shared_requests_awaiting_offer": "Clears when you offer a roster worker for the shared request on the partners page.",
-      "open_candidate_offers": "Clears when you accept or decline the proposed candidate on your scouting page.",
-      "open_team_offers": "Clears when you accept or decline the team's offer on your scouting page."
-    },
     "storedTitle": "Stored notifications",
-    "storedIntro": "Recorded events about you — each row opens the page it is about. Read state is managed from the bell.",
     "storedEmpty": "No stored notifications yet."
   },
   "commandFinder": {
@@ -5253,7 +5235,6 @@
       },
       "label": "My notifications",
       "emptyTitle": "Nothing needs your attention right now.",
-      "emptyBody": "If something important comes up, you'll see it here.",
       "switchRoleCta": "Switch to {role} to view",
       "switchFailed": "The workspace could not be switched. Try again.",
       "markAllRead": "Mark all as read",

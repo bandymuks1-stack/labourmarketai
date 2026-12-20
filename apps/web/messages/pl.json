@@ -883,7 +883,6 @@
     "eyebrow": "Centrum aktywności",
     "title": "Aktywność",
     "intro": "Wszystko, co czeka na Państwa uwagę, w jednym miejscu.",
-    "readModel": "Nie ma tu niczego do oznaczenia jako przeczytane — każdy sygnał znika sam, gdy rozwiążą go Państwo na jego własnej stronie.",
     "filters": {
       "stateLabel": "Pokaż",
       "attention": "Wymaga uwagi",
@@ -891,26 +890,9 @@
       "moduleLabel": "Źródło",
       "allModules": "Wszystkie źródła"
     },
-    "allClear": "Obecnie nic nie wymaga Państwa uwagi. Gdy pojawi się coś nowego, zobaczą to Państwo tutaj.",
+    "allClear": "Obecnie nic nie wymaga Państwa uwagi.",
     "rowClear": "Brak oczekujących",
-    "readSemantics": {
-      "pending_invitations": "Znika, gdy zaakceptują lub odrzucą Państwo zaproszenie w przeglądzie.",
-      "pending_membership_invitations": "Znika, gdy przyjmą lub odrzucą Państwo zaproszenie do organizacji w centrum startowym.",
-      "unread_messages": "Znika, gdy przeczytają Państwo rozmowę.",
-      "incoming_service_requests": "Znika, gdy odpowiedzą Państwo na zapytanie.",
-      "service_request_responses": "Znika, gdy otworzą Państwo stronę zapytań o usługi.",
-      "pending_bookings": "Znika, gdy odpowiedzą Państwo na propozycję rezerwacji.",
-      "booking_responses": "Znika po otwarciu pełnej listy rezerwacji.",
-      "open_task_attention": "Znika, gdy zadanie zostanie zakończone, odblokowane lub przełożone na stronie zadań.",
-      "pending_absence_reviews": "Znika, gdy zatwierdzą lub odrzucą Państwo wniosek na stronie urlopów i nieobecności.",
-      "new_job_matches": "Znika, gdy otworzą Państwo tablicę możliwości (lub zobaczą oferty na karcie przeglądu).",
-      "pending_connection_invites": "Znika, gdy na stronie partnerów zaakceptują lub odrzucą Państwo prośbę agencji o połączenie.",
-      "shared_requests_awaiting_offer": "Znika, gdy na stronie partnerów zaproponują Państwo pracownika do udostępnionego zapytania.",
-      "open_candidate_offers": "Znika, gdy na stronie rekrutacji zaakceptują lub odrzucą Państwo zaproponowanego kandydata.",
-      "open_team_offers": "Znika, gdy na stronie rekrutacji zaakceptują lub odrzucą Państwo ofertę zespołu."
-    },
     "storedTitle": "Zapisane powiadomienia",
-    "storedIntro": "Zarejestrowane zdarzenia dotyczące Państwa — każdy wiersz otwiera stronę, której dotyczy. Stan przeczytania zarządzany jest z dzwonka.",
     "storedEmpty": "Brak jeszcze zapisanych powiadomień."
   },
   "commandFinder": {
@@ -5253,7 +5235,6 @@
       },
       "label": "Moje powiadomienia",
       "emptyTitle": "Nic nie wymaga teraz Państwa uwagi.",
-      "emptyBody": "Jeśli pojawi się coś ważnego, zobaczą to Państwo tutaj.",
       "switchRoleCta": "Przełącz na rolę {role}, aby zobaczyć",
       "switchFailed": "Nie udało się zmienić obszaru roboczego. Spróbuj ponownie.",
       "markAllRead": "Oznacz wszystkie jako przeczytane",

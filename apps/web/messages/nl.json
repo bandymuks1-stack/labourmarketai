@@ -883,7 +883,6 @@
     "eyebrow": "Activiteitencentrum",
     "title": "Activiteit",
     "intro": "Alles wat op uw aandacht wacht, op één plek.",
-    "readModel": "Hier hoeft u niets als gelezen te markeren — een signaal verdwijnt zodra u het op de eigen pagina afhandelt.",
     "filters": {
       "stateLabel": "Tonen",
       "attention": "Vraagt aandacht",
@@ -891,26 +890,9 @@
       "moduleLabel": "Bron",
       "allModules": "Alle bronnen"
     },
-    "allClear": "Er wacht nu niets op uw aandacht. Zodra er iets nieuws is, ziet u het hier.",
+    "allClear": "Er wacht nu niets op uw aandacht.",
     "rowClear": "Niets in behandeling",
-    "readSemantics": {
-      "pending_invitations": "Verdwijnt wanneer u de uitnodiging op het overzicht accepteert of afwijst.",
-      "pending_membership_invitations": "Verdwijnt wanneer u de lidmaatschapsuitnodiging op de starthub accepteert of afwijst.",
-      "unread_messages": "Verdwijnt wanneer u het gesprek leest.",
-      "incoming_service_requests": "Verdwijnt wanneer u de aanvraag beantwoordt.",
-      "service_request_responses": "Verdwijnt wanneer u de pagina met dienstaanvragen opent.",
-      "pending_bookings": "Verdwijnt wanneer u op het boekingsvoorstel reageert.",
-      "booking_responses": "Verdwijnt wanneer u de volledige lijst met boekingen opent.",
-      "open_task_attention": "Verdwijnt zodra de taak is afgerond, gedeblokkeerd of opnieuw ingepland op de takenpagina.",
-      "pending_absence_reviews": "Verdwijnt zodra u de aanvraag op de pagina Verlof & afwezigheid goedkeurt of afwijst.",
-      "new_job_matches": "Verdwijnt zodra u het vacaturebord opent (of de banen op de overzichtskaart ziet).",
-      "pending_connection_invites": "Verdwijnt zodra u het verbindingsverzoek van het bureau op de partnerpagina accepteert of afwijst.",
-      "shared_requests_awaiting_offer": "Verdwijnt zodra u op de partnerpagina een medewerker voorstelt voor de gedeelde aanvraag.",
-      "open_candidate_offers": "Verdwijnt zodra u de voorgestelde kandidaat op uw scoutingpagina accepteert of afwijst.",
-      "open_team_offers": "Verdwijnt zodra u het aanbod van het team op uw scoutingpagina accepteert of afwijst."
-    },
     "storedTitle": "Opgeslagen meldingen",
-    "storedIntro": "Vastgelegde gebeurtenissen over u — elke rij opent de bijbehorende pagina. De leesstatus beheert u via de bel.",
     "storedEmpty": "Nog geen opgeslagen meldingen."
   },
   "commandFinder": {
@@ -5253,7 +5235,6 @@
       },
       "label": "Mijn meldingen",
       "emptyTitle": "Er is nu niets dat uw aandacht nodig heeft.",
-      "emptyBody": "Als er iets belangrijks gebeurt, ziet u het hier.",
       "switchRoleCta": "Schakel over naar {role} om te bekijken",
       "switchFailed": "De werkruimte kon niet worden gewisseld. Probeer het opnieuw.",
       "markAllRead": "Markeer alles als gelezen",

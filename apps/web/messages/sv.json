@@ -883,7 +883,6 @@
     "eyebrow": "Aktivitetscenter",
     "title": "Aktivitet",
     "intro": "Allt som väntar på din uppmärksamhet, på ett ställe.",
-    "readModel": "Det finns inget att markera som läst här – varje signal försvinner av sig själv när du hanterar den på dess egen sida.",
     "filters": {
       "stateLabel": "Visa",
       "attention": "Kräver uppmärksamhet",
@@ -891,26 +890,9 @@
       "moduleLabel": "Källa",
       "allModules": "Alla källor"
     },
-    "allClear": "Inget kräver din uppmärksamhet just nu. När något nytt kommer visas det här.",
+    "allClear": "Inget kräver din uppmärksamhet just nu.",
     "rowClear": "Inget väntande",
-    "readSemantics": {
-      "pending_invitations": "Försvinner när du accepterar eller avböjer inbjudan i översikten.",
-      "pending_membership_invitations": "Försvinner när du accepterar eller avböjer medlemskapsinbjudan på startsidan.",
-      "unread_messages": "Försvinner när du läser konversationen.",
-      "incoming_service_requests": "Försvinner när du svarar på förfrågan.",
-      "service_request_responses": "Försvinner när du öppnar sidan för tjänsteförfrågningar.",
-      "pending_bookings": "Försvinner när du svarar på bokningsförslaget.",
-      "booking_responses": "Försvinner när du öppnar hela bokningslistan.",
-      "open_task_attention": "Försvinner när uppgiften slutförs, avblockeras eller planeras om på uppgiftssidan.",
-      "pending_absence_reviews": "Försvinner när du godkänner eller avvisar begäran på sidan för ledighet och frånvaro.",
-      "new_job_matches": "Försvinner när du öppnar möjlighetstavlan (eller ser jobben på översiktskortet).",
-      "pending_connection_invites": "Försvinner när du accepterar eller avböjer bemanningsföretagets kopplingsförfrågan på partnersidan.",
-      "shared_requests_awaiting_offer": "Försvinner när du erbjuder en arbetstagare ur din personalstyrka för den delade förfrågan på partnersidan.",
-      "open_candidate_offers": "Försvinner när du accepterar eller avböjer den föreslagna kandidaten på din rekryteringssida.",
-      "open_team_offers": "Försvinner när du accepterar eller avböjer teamets erbjudande på din rekryteringssida."
-    },
     "storedTitle": "Sparade aviseringar",
-    "storedIntro": "Registrerade händelser om dig – varje rad öppnar sidan den gäller. Lässtatus hanteras från klockan.",
     "storedEmpty": "Inga sparade aviseringar ännu."
   },
   "commandFinder": {
@@ -5253,7 +5235,6 @@
       },
       "label": "Mina aviseringar",
       "emptyTitle": "Inget kräver din uppmärksamhet just nu.",
-      "emptyBody": "Om något viktigt dyker upp ser du det här.",
       "switchRoleCta": "Växla till {role} för att visa",
       "switchFailed": "Det gick inte att byta arbetsyta. Försök igen.",
       "markAllRead": "Markera alla som lästa",

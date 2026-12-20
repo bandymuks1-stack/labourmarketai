@@ -883,7 +883,6 @@
     "eyebrow": "Veiklos centras",
     "title": "Veikla",
     "intro": "Viskas, kas laukia jūsų dėmesio — vienoje vietoje.",
-    "readModel": "Čia nieko nereikia žymėti kaip perskaityto — signalas išnyksta, kai jį išsprendžiate jo puslapyje.",
     "filters": {
       "stateLabel": "Rodyti",
       "attention": "Laukia dėmesio",
@@ -891,26 +890,9 @@
       "moduleLabel": "Šaltinis",
       "allModules": "Visi šaltiniai"
     },
-    "allClear": "Šiuo metu niekas nelaukia jūsų dėmesio. Kai atsiras kas nors naujo, pamatysite tai čia.",
+    "allClear": "Šiuo metu niekas nelaukia jūsų dėmesio.",
     "rowClear": "Nieko nelaukia",
-    "readSemantics": {
-      "pending_invitations": "Išnyksta, kai apžvalgoje priimate arba atmetate pakvietimą.",
-      "pending_membership_invitations": "Išnyksta, kai pradžios centre priimate arba atmetate narystės pakvietimą.",
-      "unread_messages": "Išnyksta, kai perskaitote pokalbį.",
-      "incoming_service_requests": "Išnyksta, kai atsakote į užklausą.",
-      "service_request_responses": "Išnyksta, kai atidarote paslaugų užklausų puslapį.",
-      "pending_bookings": "Išnyksta, kai atsakote į rezervacijos pasiūlymą.",
-      "booking_responses": "Pranešimas išnyksta atvėrus visų rezervacijų sąrašą.",
-      "open_task_attention": "Išnyksta, kai užduotis užbaigiama, atblokuojama arba pakeičiamas jos terminas užduočių puslapyje.",
-      "pending_absence_reviews": "Išnyksta, kai atostogų ir nebuvimo puslapyje patvirtinate arba atmetate prašymą.",
-      "new_job_matches": "Išnyksta, kai atidarote skelbimų sąrašą (arba pamatote darbus apžvalgos kortelėje).",
-      "pending_connection_invites": "Išnyksta, kai partnerių puslapyje priimate arba atmetate agentūros ryšio prašymą.",
-      "shared_requests_awaiting_offer": "Išnyksta, kai partnerių puslapyje pasiūlote komandos darbuotoją pasidalintam poreikiui.",
-      "open_candidate_offers": "Išnyksta, kai kandidatų atrankos puslapyje priimate arba atmetate pasiūlytą kandidatą.",
-      "open_team_offers": "Išnyksta, kai kandidatų atrankos puslapyje priimate arba atmetate komandos pasiūlymą."
-    },
     "storedTitle": "Įrašyti pranešimai",
-    "storedIntro": "Užfiksuoti įvykiai apie jus — kiekviena eilutė atidaro susijusį puslapį. Perskaitymo būsena tvarkoma per varpelį.",
     "storedEmpty": "Įrašytų pranešimų kol kas nėra."
   },
   "commandFinder": {
@@ -5253,7 +5235,6 @@
       },
       "label": "Mano pranešimai",
       "emptyTitle": "Šiuo metu nieko nereikia daryti.",
-      "emptyBody": "Jei atsiras svarbus prašymas ar žinutė, matysite tai čia.",
       "switchRoleCta": "Persijungti į {role} norėdami pamatyti",
       "switchFailed": "Nepavyko pakeisti darbo erdvės. Bandykite dar kartą.",
       "markAllRead": "Pažymėti visus skaitytais",
