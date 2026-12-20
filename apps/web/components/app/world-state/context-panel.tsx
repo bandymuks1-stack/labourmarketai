@@ -19,7 +19,7 @@ import type {
   EntityContextView,
 } from "@/lib/world-state/entity-context";
 import type { WorkContextView } from "@/lib/world-state/work-context-server";
-import { entityKey } from "@/lib/world-state/world-state";
+import { entityKey, type EntityRef } from "@/lib/world-state/world-state";
 import { isMappedEntityType } from "@/lib/world-state/workspace-map-model";
 import {
   canRenderInline,
@@ -165,7 +165,7 @@ export function ContextPanel({
 }) {
   const t = useTranslations("workspace.panel");
   const tr = useTranslations("conversation.results");
-  const { state, closeEntity } = useWorldState();
+  const { state, closeEntity, openEntity } = useWorldState();
   const panel = state.contextPanel;
   /** Entity focus wins — see the `result` prop note. A result without its
    *  navigation is not a result the panel can render, so it never claims the
@@ -596,7 +596,20 @@ export function ContextPanel({
             {unavailable}
           </p>
         ) : entity ? (
-          <EntityBody view={entity} locale={locale} onChip={onChip} />
+          <EntityBody
+            view={entity}
+            locale={locale}
+            onChip={onChip}
+            onOpenRelated={openEntity}
+            onActionChip={(chipId) => {
+              // An action chip hands the work to the conversation's flow (a
+              // need's candidates, the person's own card). The object steps
+              // aside first, so the result that flow opens is what the panel
+              // shows — not hidden under the object that asked for it.
+              closeEntity();
+              onChip(chipId);
+            }}
+          />
         ) : work ? (
           <WorkBody view={work} onChip={onChip} />
         ) : null}
@@ -690,14 +703,23 @@ function Recommendations({
   );
 }
 
-function EntityBody({
+export function EntityBody({
   view,
   locale,
   onChip,
+  onOpenRelated,
+  onActionChip,
 }: {
   view: EntityContextView;
   locale: string;
+  /** Recommendations: the conversation's existing chip handler, unchanged. */
   onChip: (chipId: string) => void;
+  /** A related object the resolver can open: another `open_object` on the
+   *  SAME World State — never a route. */
+  onOpenRelated: (ref: EntityRef) => void;
+  /** An action chip: dispatched into the same chip handler, after the panel
+   *  lets go of the object (see the caller). */
+  onActionChip: (chipId: string) => void;
 }) {
   const t = useTranslations("workspace.panel");
   const met = view.requirements.filter((r) => r.met);
@@ -761,8 +783,21 @@ function EntityBody({
           <SectionTitle>{t("sectionRelated")}</SectionTitle>
           <ul className="mt-1.5 flex flex-col gap-1" data-testid="context-panel-related">
             {view.related.map((r) => (
-              <li key={r.label} className="text-basis text-text-secondary">
-                {r.label}
+              <li key={r.ref ? entityKey(r.ref) : r.label} className="text-basis text-text-secondary">
+                {r.ref ? (
+                  // Openable only because the resolver attached a reference it
+                  // can answer for; the panel does not decide that itself.
+                  <button
+                    type="button"
+                    onClick={() => onOpenRelated(r.ref as EntityRef)}
+                    data-testid="context-panel-related-open"
+                    className="min-h-11 text-left text-brand-blue underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  >
+                    {r.label}
+                  </button>
+                ) : (
+                  r.label
+                )}
               </li>
             ))}
           </ul>
@@ -812,7 +847,7 @@ function EntityBody({
                 <button
                   key={`chip-${a.chipId}`}
                   type="button"
-                  onClick={() => onChip(a.chipId)}
+                  onClick={() => onActionChip(a.chipId)}
                   className="min-h-11 rounded-full border border-ink-500 px-3.5 text-support font-medium text-text-secondary hover:border-brand-blue hover:text-brand-blue"
                 >
                   {a.label}
