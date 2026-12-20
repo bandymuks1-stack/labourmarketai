@@ -169,10 +169,22 @@ test.describe("CV2 — overlapping evidence, shown once", () => {
       // or skill chip anywhere in the page, outside the career-journey DIAGRAM
       // (its legend is a key to the drawing, not a list of skills). Before the
       // fix the hero's "What you can do" list made this 2.
-      const tilingChips = skills.locator("[data-magnitude]", { hasText: /^\s*Tiling/ });
-      const anyListing = cv.locator(':is(li, [data-magnitude]):not([data-testid="cv-journey"] *)', { hasText: /^\s*Tiling/ });
+      // Counted as the person sees it: only entries actually rendered on the
+      // screen. The achievements block's work milestones (FN-2.8) hold a
+      // competence row for the skill in another tab's panel, in a closed
+      // disclosure and in the print-only copy: in the DOM, not on the screen.
+      const tilingChips = skills.locator("[data-magnitude]", { hasText: /^\s*Tiling/ }).filter({ visible: true });
+      const anyListing = cv
+        .locator(':is(li, [data-magnitude]):not([data-testid="cv-journey"] *)', { hasText: /^\s*Tiling/ })
+        .filter({ visible: true });
       const skillShown = await anyListing.count();
       expect.soft(skillShown, `${width}px: tiling is listed once`).toBe(1);
+      // Off-screen copies are only the work milestones' own competence row
+      // (folded and print-only); no other tab or copy lists the skill again.
+      const offMilestones = await cv
+        .locator(':is(li, [data-magnitude]):not([data-testid="cv-journey"] *):not([data-testid="cv-work-milestones"] *)', { hasText: /^\s*Tiling/ })
+        .count();
+      expect.soft(offMilestones, `${width}px: outside the work milestones, tiling is in the DOM once`).toBe(1);
       await expect(tilingChips, `${width}px: the one listing is the canonical skill presentation`).toHaveCount(1);
       // The claim "tiling" is folded into the skill it already is — said, not hidden.
       await expect(tilingChips.first(), "the claim stands inside the skill").toHaveAttribute("data-variants", "2");
