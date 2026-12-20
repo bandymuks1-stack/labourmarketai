@@ -150,7 +150,8 @@ describe("absence.cancel — the capability's own draft → confirm pair", () =>
     runCapability.mockResolvedValueOnce({ ok: true, data: { applied: true, absences: [leave(A1, plusDays(3)), leave(A2, plusDays(9))] } });
     const res = await prepareCapabilityDoorAction({ ...base, doorId: "absence.cancel", sentence: "cancel my leave", expectedWorkspaceId: "org-1" });
     expect(res).toMatchObject({ kind: "choose", doorId: "absence.cancel" });
-    expect((res as { options: unknown[] }).options).toHaveLength(2);
+    if (res.kind !== "choose") throw new Error(res.kind);
+    expect(res.options).toHaveLength(2);
     expect(runCapability).toHaveBeenCalledTimes(1);
   });
 

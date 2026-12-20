@@ -123,7 +123,7 @@ export const INTENT_HINTS: Readonly<Record<RoutedIntent, string>> = {
     "whether employers can see or find the person's professional profile — current state, then the explicit revocable consent to turn it on or off ('kas mato mano profilį?')",
   invitations: "invitations addressed to me (join an organization, become a student or an employee)",
   "capability-door":
-    "the speaker asks for ONE named change to something that already exists: cancel their own leave request, pause / resume / complete a project, close or reopen one of the organization's needs, withdraw the organization's offer ('atšauk mano atostogas', 'sustabdyk projektą Alfa'). Prepared behind a confirmation, never done by the sentence.",
+    "one named change, confirmed first: cancel own leave, pause/resume/complete a project, close or reopen a need, withdraw our offer ('atšauk mano atostogas', 'sustabdyk projektą Alfa')",
 };
 
 /**
