@@ -25,6 +25,9 @@ const labels: PersonCardBackLabels = {
   recorded: (h) => `Įrašyta ${h}`,
   confirmed: (h) => `Patvirtinta ${h}`,
   noConfirmed: "Patvirtintų nėra",
+  noDuration: (n) => `${n} be trukmės`,
+  untimed: (n) => `${n} įrašai be trukmės`,
+  dayUnits: (d) => `${d} d.`,
   byYear: "Pagal metus",
   byKind: "Pagal darbo rūšį",
   undated: "Be datos",
@@ -45,6 +48,7 @@ const labels: PersonCardBackLabels = {
 
 const record: PersonCardRecord = {
   totals: { recordedHours: 808, confirmedHours: 800 },
+  journal: { entries: 101, entriesWithoutDuration: 0, dayUnits: 0 },
   years: [{ key: "2025", fromYear: 2025, toYear: 2025, hours: 808, confirmedHours: 800 }],
   professions: [],
   unnamedHours: 0,
