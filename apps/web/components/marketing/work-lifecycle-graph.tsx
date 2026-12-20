@@ -156,6 +156,19 @@ export function WorkLifecycleGraph({
   const current = stages[shown];
 
   const hasFacts = stages.some((st) => Boolean(st.fact));
+  // The chosen stage's action. The button says what it does (owner
+  // 2026-11-24): a signed-out visitor is taken to sign-up, so it reads
+  // "Sign up"; no second note under it.
+  const action = (
+    <TrackedCta
+      href={!signedIn && current.guestHref ? current.guestHref : current.href}
+      ctaId={`lifecycle_${current.key}`}
+      audience={current.href === "/company-need" ? "companies" : undefined}
+      className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-brand-blue px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-brand-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+    >
+      {!signedIn && current.guestHref && accountLabel ? accountLabel : openLabel} →
+    </TrackedCta>
+  );
   return (
     <section
       className="relative mx-auto max-w-container px-6 pb-6 pt-10 sm:px-12"
@@ -234,8 +247,13 @@ export function WorkLifecycleGraph({
         </ol>
 
         {/* ── 2. THE RECORD — one record that accumulates ───────────────── */}
+        {/* Nothing recorded (the public pages): the rail above already names
+            every stage and marks the chosen one, so a record row would only
+            repeat that name. The rail and the chosen stage's action are the
+            whole panel (owner rule 2026-12-20, decisions 0032 and 0034). */}
+        {hasFacts || subject ? (
         <div
-          className={cn("mt-8 grid gap-6", hasFacts || subject ? "rounded-xl border border-ink-600 bg-ink-800/50 p-4 sm:p-6" : "", subject && "md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]")}
+          className={cn("mt-8 grid gap-6 rounded-xl border border-ink-600 bg-ink-800/50 p-4 sm:p-6", subject && "md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]")}
           data-testid={`${testId}-record`}
           aria-live="polite"
         >
@@ -260,15 +278,11 @@ export function WorkLifecycleGraph({
           </div>
           ) : null}
 
+          {hasFacts ? (
           <ul className="flex min-w-0 flex-col gap-1.5">
             {stages.map((s, i) => {
               const filled = i <= shown;
               const isCurrent = i === shown;
-              // Nothing recorded to show (the public pages): the rail above
-              // already names every stage, so the record holds the chosen
-              // stage only, not six rows that each say "not yet"
-              // (decisions 0032 and 0034).
-              if (!hasFacts && !isCurrent) return null;
               const Icon = ICONS[s.icon];
               return (
                 <li
@@ -276,13 +290,6 @@ export function WorkLifecycleGraph({
                   className={cn(
                     "rounded-lg border px-3 py-2 transition-colors",
                     isCurrent ? "border-brand-blue/60 bg-ink-700/60" : "border-transparent",
-                    // Nothing recorded: the chosen stage's name and its action
-                    // share one line from sm up instead of a tall frame with a
-                    // gap between them (design QA 2026-12-20). Below sm they
-                    // always stack, never wrap per stage: the panel autoplays,
-                    // so a row whose height depended on the label and button
-                    // widths would jump up and down while the page is idle.
-                    !hasFacts && "flex flex-col items-start gap-2 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between sm:gap-4",
                   )}
                   data-state={filled ? "filled" : "pending"}
                 >
@@ -328,38 +335,24 @@ export function WorkLifecycleGraph({
                     </div>
                   </div>
                   {isCurrent ? (
-                    <div
-                      className={cn(
-                        hasFacts
-                          ? "mt-2 flex flex-col gap-2 pl-7 sm:flex-row sm:items-center sm:justify-between"
-                          : "shrink-0 pl-7 sm:pl-0",
-                      )}
-                    >
-                      {/* A recorded chain explains its step; a public page
-                          names it and offers the action (decision 0032).
-                          Without facts this wrapper is a plain block, so the
-                          empty span adds no gap above the button. */}
-                      {hasFacts ? <p className="text-sm text-text-secondary">{current.detail}</p> : <span />}
-                      <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-                        <TrackedCta
-                          href={!signedIn && current.guestHref ? current.guestHref : current.href}
-                          ctaId={`lifecycle_${current.key}`}
-                          audience={current.href === "/company-need" ? "companies" : undefined}
-                          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-brand-blue px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-brand-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-                        >
-                          {/* The button says what it does (owner 2026-11-24):
-                              a signed-out visitor is taken to sign-up, so it
-                              reads "Sign up"; no second note under it. */}
-                          {!signedIn && current.guestHref && accountLabel ? accountLabel : openLabel} →
-                        </TrackedCta>
-                      </div>
+                    <div className="mt-2 flex flex-col gap-2 pl-7 sm:flex-row sm:items-center sm:justify-between">
+                      {/* A recorded chain explains its step. */}
+                      <p className="text-sm text-text-secondary">{current.detail}</p>
+                      <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">{action}</div>
                     </div>
                   ) : null}
                 </li>
               );
             })}
           </ul>
+          ) : null}
         </div>
+        ) : null}
+        {hasFacts ? null : (
+          <div className="mt-6" data-testid={`${testId}-action`}>
+            {action}
+          </div>
+        )}
         {hint ? <p className="mt-3 text-meta text-text-secondary">{hint}</p> : null}
       </div>
     </section>
