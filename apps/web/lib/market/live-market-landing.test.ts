@@ -261,9 +261,13 @@ describe("pickLandingVacancySample — the visitor's language first, never a fil
   });
 
   it("still skips a look-alike, across the language groups too", () => {
-    const page = [row(1), row(2, { sourceLanguage: "lt" })];
-    // Same card face (the language is not on the card's fingerprint): one only.
+    const page = [row(1, { occupation: null }), row(2, { sourceLanguage: "lt", occupation: null })];
+    // Same card face (the language is not on the card): one only.
     expect(ids(pickLandingVacancySample(page, "lt"))).toEqual(["2"]);
+    // The visitor's own advert paints its occupation line and a foreign one
+    // does not (owner rule 2026-12-20), so these two DO look different.
+    const differ = [row(1), row(2, { sourceLanguage: "lt" })];
+    expect(ids(pickLandingVacancySample(differ, "lt"))).toEqual(["2", "1"]);
   });
 
   it("reads a regional code as its language, and nothing as no language", () => {
