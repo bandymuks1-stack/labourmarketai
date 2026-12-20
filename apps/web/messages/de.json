@@ -18663,7 +18663,6 @@
   "evidenceImport": {
     "eyebrow": "Historische Arbeitsnachweise",
     "title": "Arbeitsgeschichte importieren",
-    "intro": "Übertragen Sie die eigenen Aufzeichnungen einer Organisation — Stundenzettel, Projektbücher, Schulungsregister — als Nachweise auf die Plattform, wobei jede Tatsache aus der Quelle von jeder Schlussfolgerung getrennt bleibt.",
     "actingFor": "Sie handeln für",
     "nothingWrittenYet": "Es wurde noch nichts festgehalten. Sie sehen genau, was festgehalten würde, bevor irgendetwas gespeichert wird.",
     "context": {
@@ -19608,7 +19607,6 @@
       "history": {
         "title": "Datenimport und Verlauf",
         "hoursGridTitle": "Monatlicher Stundenzettel",
-        "hoursGridNote": "Derselbe Import versteht auch die Monatstabelle (Person × Tag). Die tägliche Stundenerfassung liegt im Arbeitsstunden-Bereich.",
         "hoursDoor": "Arbeitsstunden",
         "evidenceReportsDoor": "Nachweisberichte",
         "imports": {
@@ -21503,7 +21501,6 @@
   },
   "historyDuplicates": {
     "title": "Mögliche doppelte Einträge",
-    "hint": "Prüfen und entscheiden",
     "intro": "Hier stehen Einträge derselben Person am selben Tag auf derselben Baustelle. Das kann wirklich getrennte Arbeit sein (zwei Schichten oder Aufgaben) oder dieselbe Arbeit, zweimal erfasst. Nichts wird automatisch geändert: Ist ein Eintrag doppelt, markieren Sie ihn — er zählt nicht mehr, bleibt aber sichtbar und kann wiederhergestellt werden.",
     "summary": "Warten auf Ihre Entscheidung: {groups}",
     "none": "Keine möglichen doppelten Einträge gefunden.",

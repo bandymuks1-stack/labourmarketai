@@ -18663,7 +18663,6 @@
   "evidenceImport": {
     "eyebrow": "Historical work evidence",
     "title": "Import work history",
-    "intro": "Bring an organization's own records — timesheets, project logs, training registers — into the platform as evidence, with every source fact kept separate from every inference.",
     "actingFor": "Acting for",
     "nothingWrittenYet": "Nothing has been written yet. You will see exactly what would be recorded before anything is saved.",
     "context": {
@@ -19608,7 +19607,6 @@
       "history": {
         "title": "Data import and history",
         "hoursGridTitle": "Monthly hours grid",
-        "hoursGridNote": "The same import understands the monthly grid (person × day). Day-to-day hours entry lives in the work-hours area.",
         "hoursDoor": "Work hours",
         "evidenceReportsDoor": "Evidence reports",
         "imports": {
@@ -21503,7 +21501,6 @@
   },
   "historyDuplicates": {
     "title": "Possible duplicate records",
-    "hint": "Review and decide",
     "intro": "These are records of the same person on the same day at the same site. They may be genuinely separate work (two shifts or tasks) or the same work recorded twice. Nothing is changed automatically: if a record is a duplicate, mark it — it stops counting but stays visible and can be reinstated.",
     "summary": "Awaiting your decision: {groups}",
     "none": "No possible duplicate records found.",

@@ -8630,7 +8630,6 @@
   },
   "historyDuplicates": {
     "title": "Possible duplicate records",
-    "hint": "Review and decide",
     "intro": "These are records of the same person on the same day at the same site. They may be genuinely separate work (two shifts or tasks) or the same work recorded twice. Nothing is changed automatically: if a record is a duplicate, mark it — it stops counting but stays visible and can be reinstated.",
     "summary": "Awaiting your decision: {groups}",
     "none": "No possible duplicate records found.",

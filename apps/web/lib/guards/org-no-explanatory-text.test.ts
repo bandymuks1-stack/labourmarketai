@@ -221,6 +221,14 @@ const ROWS: readonly Row[] = [
       },
     ],
   },
+  {
+    item: "History import: hours grid note, fold hints and the import intro",
+    removedKeys: ["organizationDoors.pages.history.hoursGridNote", "historyDuplicates.hint", "evidenceImport.intro"],
+    sources: [
+      { file: "app/[locale]/dashboard/company/history/page.tsx", absent: [/hoursGridNote/, /hint=\{/] },
+      { file: "components/app/evidence-import-section.tsx", absent: [/t\("intro"\)/] },
+    ],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {

@@ -18202,7 +18202,6 @@
   "evidenceImport": {
     "eyebrow": "Historisk arbejdsdokumentation",
     "title": "Importér arbejdshistorik",
-    "intro": "Bring en organisations egne registre — timesedler, projektlogs, uddannelsesregistre — ind på platformen som dokumentation, hvor hvert faktum fra kilden holdes adskilt fra hver slutning.",
     "actingFor": "Handler for",
     "nothingWrittenYet": "Intet er skrevet endnu. Du ser præcis, hvad der ville blive registreret, før noget gemmes.",
     "context": {
@@ -19147,7 +19146,6 @@
       "history": {
         "title": "Dataimport og historik",
         "hoursGridTitle": "Månedligt timegitter",
-        "hoursGridNote": "Den samme import forstår månedsgitteret (person × dag). Den daglige timeregistrering findes i området for arbejdstimer.",
         "hoursDoor": "Arbejdstimer",
         "evidenceReportsDoor": "Dokumentationsrapporter",
         "imports": {
@@ -21042,7 +21040,6 @@
   },
   "historyDuplicates": {
     "title": "Mulige dubletter",
-    "hint": "Gennemgå og beslut",
     "intro": "Dette er registreringer af samme person på samme dag på samme arbejdssted. De kan være reelt separat arbejde (to vagter eller opgaver) eller det samme arbejde registreret to gange. Intet ændres automatisk: hvis en registrering er en dublet, markerer du den — den tæller så ikke længere med, men forbliver synlig og kan genindsættes.",
     "summary": "Afventer din beslutning: {groups}",
     "none": "Ingen mulige dubletter fundet.",

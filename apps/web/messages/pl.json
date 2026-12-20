@@ -18663,7 +18663,6 @@
   "evidenceImport": {
     "eyebrow": "Historyczne dowody pracy",
     "title": "Import historii pracy",
-    "intro": "Można tu wprowadzić własne zapisy organizacji — ewidencje czasu pracy, dzienniki projektów, rejestry szkoleń — do platformy jako dowody, przy czym każdy fakt źródłowy jest oddzielony od każdego wniosku.",
     "actingFor": "Działają Państwo w imieniu",
     "nothingWrittenYet": "Nic nie zostało jeszcze zapisane. Zobaczą Państwo dokładnie, co zostałoby zarejestrowane, zanim cokolwiek zostanie zapisane.",
     "context": {
@@ -19608,7 +19607,6 @@
       "history": {
         "title": "Import danych i historia",
         "hoursGridTitle": "Miesięczna siatka godzin",
-        "hoursGridNote": "Ten sam import rozumie siatkę miesięczną (osoba × dzień). Codzienne wprowadzanie godzin znajduje się w obszarze godzin pracy.",
         "hoursDoor": "Godziny pracy",
         "evidenceReportsDoor": "Raporty dowodowe",
         "imports": {
@@ -21503,7 +21501,6 @@
   },
   "historyDuplicates": {
     "title": "Możliwe powtórzone wpisy",
-    "hint": "Przejrzyj i zdecyduj",
     "intro": "To wpisy tej samej osoby z tego samego dnia na tym samym obiekcie. Może to być naprawdę osobna praca (dwie zmiany lub zadania) albo ta sama praca zapisana dwa razy. Nic nie zmienia się automatycznie: jeśli wpis się powtarza, proszę go oznaczyć — przestaje się liczyć, ale pozostaje widoczny i można go przywrócić.",
     "summary": "Czeka na Państwa decyzję: {groups}",
     "none": "Nie znaleziono możliwych powtórzonych wpisów.",

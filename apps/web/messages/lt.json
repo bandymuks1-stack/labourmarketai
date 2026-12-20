@@ -18663,7 +18663,6 @@
   "evidenceImport": {
     "eyebrow": "Istoriniai darbo įrodymai",
     "title": "Importuoti darbo istoriją",
-    "intro": "Perkelkite organizacijos pačios turimus įrašus — darbo laiko apskaitą, objektų žurnalus, mokymų registrus — į platformą kaip įrodymus, kiekvieną šaltinio faktą laikant atskirai nuo kiekvienos prielaidos.",
     "actingFor": "Veikiate kaip",
     "nothingWrittenYet": "Kol kas nieko neįrašyta. Prieš išsaugant pamatysite tiksliai tai, kas būtų užfiksuota.",
     "context": {
@@ -19608,7 +19607,6 @@
       "history": {
         "title": "Duomenų įkėlimas ir istorija",
         "hoursGridTitle": "Mėnesio valandų tabelis",
-        "hoursGridNote": "Ta pati įkėlimo sistema supranta ir mėnesio tabelio lentelę (žmogus × diena). Kasdieninis valandų įvedimas — darbo valandų erdvėje.",
         "hoursDoor": "Darbo valandos",
         "evidenceReportsDoor": "Įrodymų ataskaitos",
         "imports": {
@@ -21503,7 +21501,6 @@
   },
   "historyDuplicates": {
     "title": "Galimi pasikartojantys įrašai",
-    "hint": "Peržiūrėkite ir nuspręskite",
     "intro": "Čia rodomi to paties žmogaus tos pačios dienos to paties objekto įrašai. Tai gali būti tikri skirtingi darbai (dvi pamainos ar užduotys) arba tas pats darbas, įrašytas du kartus. Niekas nekeičiama automatiškai: jei įrašas pasikartoja, pažymėkite jį — jis nebeskaičiuojamas, bet lieka matomas ir jį galima grąžinti.",
     "summary": "Laukia jūsų sprendimo: {groups}",
     "none": "Galimų pasikartojančių įrašų nerasta.",

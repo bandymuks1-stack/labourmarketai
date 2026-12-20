@@ -18663,7 +18663,6 @@
   "evidenceImport": {
     "eyebrow": "Historiska arbetsbelägg",
     "title": "Importera arbetshistorik",
-    "intro": "För in en organisations egna register — tidrapporter, projektloggar, utbildningsregister — i plattformen som belägg, där varje faktum från källan hålls åtskilt från varje slutsats.",
     "actingFor": "Agerar för",
     "nothingWrittenYet": "Inget har skrivits ännu. Du ser exakt vad som skulle registreras innan något sparas.",
     "context": {
@@ -19608,7 +19607,6 @@
       "history": {
         "title": "Dataimport och historik",
         "hoursGridTitle": "Månatligt timrutnät",
-        "hoursGridNote": "Samma import förstår månadsrutnätet (person × dag). Den dagliga timregistreringen finns i området för arbetstimmar.",
         "hoursDoor": "Arbetstimmar",
         "evidenceReportsDoor": "Beläggrapporter",
         "imports": {
@@ -21503,7 +21501,6 @@
   },
   "historyDuplicates": {
     "title": "Möjliga dubbletter",
-    "hint": "Granska och bestäm",
     "intro": "Det här är poster om samma person samma dag på samma arbetsplats. De kan vara verkligt separata arbeten (två skift eller uppgifter) eller samma arbete registrerat två gånger. Ingenting ändras automatiskt: om en post är en dubblett markerar du den – den räknas då inte längre men förblir synlig och kan återställas.",
     "summary": "Väntar på ditt beslut: {groups}",
     "none": "Inga möjliga dubbletter hittades.",
