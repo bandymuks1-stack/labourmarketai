@@ -665,11 +665,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
       3327,
       2642,
       2403,
-      4142,
     ]);
-    // #4142 (2026-12-20) under the owner rule of that day, quoted verbatim in the record: no explaining or
-    // repeated lines; the public vacancy card drops four lines and names no language, /jobs drops the notes above
-    // the list, and /jobs/[id] names the provider to anonymous readers too. Valid only with the owner's approval of the exact head.
     // #3448 + #3181 (2026-11-16) on the owner's verbatim approval, each added in its own PR: "I approve adding ONLY PRs 3181 and 3448 to the existing public-acquisition-route-jobs waiver pullRequests list."
     // #3255 (2026-11-12) on the owner's approval given to the coordinator in its own session; only the number is added.
     // #3261 (2026-11-12) on the owner's approval given to the coordinator in its own session; only the number is added.
