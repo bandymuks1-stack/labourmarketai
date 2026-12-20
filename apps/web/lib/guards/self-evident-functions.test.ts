@@ -60,3 +60,21 @@ describe("opportunities compare: the limits are in the controls", () => {
     gone("opportunities.compare.limitNote");
   });
 });
+
+describe("journal quick record: the example is the placeholder, nothing above it", () => {
+  it("no hint line; the textarea keeps its example placeholder", () => {
+    const src = read("app/[locale]/dashboard/journal/quick-record.tsx");
+    expect(src).not.toContain('t("hint")');
+    expect(src).toContain('placeholder={t("placeholder")}');
+    for (const dir of readdirSync(join(WEB, "messages"), { withFileTypes: true })) {
+      if (!dir.isDirectory()) continue;
+      let journal: Json;
+      try {
+        journal = JSON.parse(read(`messages/${dir.name}/journal.json`)) as Json;
+      } catch {
+        continue;
+      }
+      expect(at(journal, "record.hint"), `${dir.name}/journal.json`).toBeUndefined();
+    }
+  });
+});

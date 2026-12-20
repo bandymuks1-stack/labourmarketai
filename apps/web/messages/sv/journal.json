@@ -1190,7 +1190,6 @@
     }
   },
   "record": {
-    "hint": "En mening: vad du gjorde, var och hur länge. Ett foto är valfritt och läggs till innan du sparar.",
     "placeholder": "t.ex. kaklade 6 h på arbetsplatsen i Kaunas",
     "understand": "Läs upp det igen",
     "whatOnDay": "Vad gjorde du {day}?",

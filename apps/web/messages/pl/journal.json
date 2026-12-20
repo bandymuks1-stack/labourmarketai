@@ -1190,7 +1190,6 @@
     }
   },
   "record": {
-    "hint": "Jedno zdanie: co Państwo zrobili, gdzie i jak długo. Zdjęcie jest opcjonalne i dodaje się je przed zapisaniem.",
     "placeholder": "np. płytkowanie 6 godz. na budowie w Kownie",
     "understand": "Odczytaj z powrotem",
     "whatOnDay": "Jaką pracę wykonano {day}?",
