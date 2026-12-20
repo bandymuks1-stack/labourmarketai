@@ -945,7 +945,6 @@
     "eyebrow": "Ataskaitos",
     "title": "Ataskaitos",
     "intro": "Rodikliai, suskaičiuoti iš jūsų įrašų, su nurodytu skaičiavimo pagrindu po kiekviena sekcija, ir jau veikiantys eksportai.",
-    "honestyNote": "Skaičiuojama tik iš jūsų duomenų — jokių palyginimų su kitais, jokių balų, jokių prognozių.",
     "state": {
       "needsMigration": "Šiuo metu nepasiekiama.",
       "unavailable": "Šių rodiklių šiuo metu perskaityti nepavyksta. Vietoje jų niekas nespėjama."
@@ -983,7 +982,6 @@
     },
     "exports": {
       "title": "Eksportai",
-      "note": "Rodomi tik jau veikiantys eksportai.",
       "evidence": "Įrodymų ataskaita (spausdinti / PDF)",
       "cv": "CV (spausdinti / PDF)",
       "journalCsv": "Žurnalo eksportas (CSV)",
@@ -12653,10 +12651,9 @@
     "notAuthed": "Prisijunkite, kad matytumėte savo finansų įrašus.",
     "unavailable": "Šiuo metu nepasiekiama.",
     "loadError": "Nepavyko įkelti įrašų. Pabandykite atnaujinti puslapį.",
-    "empty": "Finansų įrašų dar nėra — pridėkite pirmą aukščiau.",
+    "empty": "Įrašų nėra",
     "emptyFiltered": "Nė vienas įrašas neatitinka pasirinktų filtrų.",
     "exportCsv": "Atsisiųsti CSV",
-    "exportNote": "Eksportuojami tik jūsų įrašai (tos pačios eilutės, kurias rodo šis puslapis).",
     "summary": {
       "issued": "Išrašytos sąskaitos",
       "received": "Gautos sąskaitos",
@@ -12711,7 +12708,6 @@
       "counterpartyLabel": "Kita šalis",
       "counterpartyPlaceholder": "pvz., įmonės ar asmens pavadinimas",
       "amountLabel": "Suma (EUR)",
-      "amountHint": "Suma eurais su daugiausiai dviem skaitmenimis po kablelio, pvz., 123.45. Kol kas tik EUR.",
       "dueLabel": "Apmokėjimo terminas (nebūtina)",
       "projectLabel": "Projektas (nebūtina)",
       "projectNone": "Be projekto",
@@ -12720,8 +12716,7 @@
       "submit": "Pridėti įrašą",
       "invoiceNoLabel": "Sąskaitos numeris (nebūtina)",
       "invoiceNoPlaceholder": "pvz., SF-2026-014",
-      "vatLabel": "PVM suma (nebūtina)",
-      "invoiceHint": "Sąskaitos numeris ir PVM nebūtini. Jei gauta sąskaita kartoja jau išsaugotą to paties tiekėjo numerį, įrašas vis tiek išsaugomas, o jūs matote įspėjimą."
+      "vatLabel": "PVM suma (nebūtina)"
     },
     "notice": {
       "created": "Įrašas pridėtas.",

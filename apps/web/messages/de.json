@@ -945,7 +945,6 @@
     "eyebrow": "Berichte",
     "title": "Berichte",
     "intro": "Kennzahlen, gezählt aus Ihren eigenen Einträgen, mit der Berechnungsgrundlage unter jedem Abschnitt, und die bereits vorhandenen Exporte.",
-    "honestyNote": "Nur Zählungen über Ihre eigenen Daten — keine Benchmarks, keine Scores, keine Prognosen.",
     "state": {
       "needsMigration": "Derzeit nicht verfügbar.",
       "unavailable": "Diese Kennzahlen können gerade nicht gelesen werden. An ihrer Stelle wird nichts geschätzt."
@@ -983,7 +982,6 @@
     },
     "exports": {
       "title": "Exporte",
-      "note": "Aufgeführt sind nur die Exporte, die bereits funktionieren.",
       "evidence": "Nachweisbericht (Drucken / PDF)",
       "cv": "Lebenslauf (Drucken / PDF)",
       "journalCsv": "Journal-Export (CSV)",
@@ -12653,10 +12651,9 @@
     "notAuthed": "Melden Sie sich an, um Ihre Finanzeinträge zu sehen.",
     "unavailable": "Derzeit nicht verfügbar.",
     "loadError": "Einträge konnten nicht geladen werden. Aktualisieren Sie die Seite.",
-    "empty": "Noch keine Finanzeinträge — fügen Sie oben den ersten hinzu.",
+    "empty": "Keine Einträge",
     "emptyFiltered": "Keine Einträge entsprechen den gewählten Filtern.",
     "exportCsv": "CSV herunterladen",
-    "exportNote": "Exportiert nur Ihre eigenen Einträge (dieselben Zeilen, die diese Seite zeigt).",
     "summary": {
       "issued": "Ausgestellte Rechnungen",
       "received": "Erhaltene Rechnungen",
@@ -12711,7 +12708,6 @@
       "counterpartyLabel": "Gegenpartei",
       "counterpartyPlaceholder": "z. B. Firmen- oder Personenname",
       "amountLabel": "Betrag (EUR)",
-      "amountHint": "Betrag in Euro mit höchstens zwei Nachkommastellen, z. B. 123.45. Vorerst nur EUR.",
       "dueLabel": "Fälligkeitsdatum (optional)",
       "projectLabel": "Projekt (optional)",
       "projectNone": "Kein Projekt",
@@ -12720,8 +12716,7 @@
       "submit": "Eintrag hinzufügen",
       "invoiceNoLabel": "Rechnungsnummer (optional)",
       "invoiceNoPlaceholder": "z. B. RE-2026-014",
-      "vatLabel": "MwSt.-Betrag (optional)",
-      "invoiceHint": "Rechnungsnummer und MwSt. sind optional. Wiederholt eine erhaltene Rechnung eine bereits gespeicherte Nummer desselben Geschäftspartners, wird der Eintrag trotzdem gespeichert und Sie sehen eine Warnung."
+      "vatLabel": "MwSt.-Betrag (optional)"
     },
     "notice": {
       "created": "Eintrag hinzugefügt.",

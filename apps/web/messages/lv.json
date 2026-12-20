@@ -6705,8 +6705,7 @@
     "form": {
       "invoiceNoLabel": "Rēķina numurs (nav obligāts)",
       "invoiceNoPlaceholder": "piem., RE-2026-014",
-      "vatLabel": "PVN summa (nav obligāta)",
-      "invoiceHint": "Rēķina numurs un PVN nav obligāti. Ja saņemtais rēķins atkārto jau saglabātu tā paša partnera numuru, ieraksts tomēr tiek saglabāts, un jūs redzat brīdinājumu."
+      "vatLabel": "PVN summa (nav obligāta)"
     },
     "actions": {
       "requestApproval": "Pieprasīt apstiprinājumu",

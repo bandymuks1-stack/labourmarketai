@@ -945,7 +945,6 @@
     "eyebrow": "Rapporten",
     "title": "Rapporten",
     "intro": "Cijfers geteld uit uw eigen records, met de rekenbasis vermeld onder elke sectie, en de exports die al bestaan.",
-    "honestyNote": "Alleen tellingen over uw eigen gegevens — geen benchmarks, geen scores, geen prognoses.",
     "state": {
       "needsMigration": "Momenteel niet beschikbaar.",
       "unavailable": "Deze cijfers kunnen nu niet gelezen worden. Er wordt niets geschat in hun plaats."
@@ -983,7 +982,6 @@
     },
     "exports": {
       "title": "Exports",
-      "note": "Alleen de exports die al werken staan hier.",
       "evidence": "Bewijsrapport (afdrukken / PDF)",
       "cv": "CV (afdrukken / PDF)",
       "journalCsv": "Journaalexport (CSV)",
@@ -12653,10 +12651,9 @@
     "notAuthed": "Log in om uw financiële registraties te zien.",
     "unavailable": "Momenteel niet beschikbaar.",
     "loadError": "Registraties konden niet worden geladen. Vernieuw de pagina.",
-    "empty": "Nog geen financiële registraties — voeg hierboven de eerste toe.",
+    "empty": "Geen registraties",
     "emptyFiltered": "Geen registraties voldoen aan de gekozen filters.",
     "exportCsv": "CSV downloaden",
-    "exportNote": "Exporteert alleen uw eigen registraties (dezelfde rijen als deze pagina toont).",
     "summary": {
       "issued": "Verstuurde facturen",
       "received": "Ontvangen facturen",
@@ -12711,7 +12708,6 @@
       "counterpartyLabel": "Tegenpartij",
       "counterpartyPlaceholder": "bijv. bedrijfs- of persoonsnaam",
       "amountLabel": "Bedrag (EUR)",
-      "amountHint": "Bedrag in euro's met maximaal twee decimalen, bijv. 123.45. Voorlopig alleen EUR.",
       "dueLabel": "Vervaldatum (optioneel)",
       "projectLabel": "Project (optioneel)",
       "projectNone": "Geen project",
@@ -12720,8 +12716,7 @@
       "submit": "Registratie toevoegen",
       "invoiceNoLabel": "Factuurnummer (optioneel)",
       "invoiceNoPlaceholder": "bijv. F-2026-014",
-      "vatLabel": "Btw-bedrag (optioneel)",
-      "invoiceHint": "Factuurnummer en btw zijn optioneel. Herhaalt een ontvangen factuur een al opgeslagen nummer van dezelfde partij, dan wordt de regel toch opgeslagen en ziet u een waarschuwing."
+      "vatLabel": "Btw-bedrag (optioneel)"
     },
     "notice": {
       "created": "Registratie toegevoegd.",

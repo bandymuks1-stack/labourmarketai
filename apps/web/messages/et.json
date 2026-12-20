@@ -6705,8 +6705,7 @@
     "form": {
       "invoiceNoLabel": "Arve number (valikuline)",
       "invoiceNoPlaceholder": "nt ARV-2026-014",
-      "vatLabel": "Käibemaksu summa (valikuline)",
-      "invoiceHint": "Arve number ja käibemaks on valikulised. Kui saabunud arve kordab sama partneri juba salvestatud numbrit, salvestatakse kirje siiski ja näete hoiatust."
+      "vatLabel": "Käibemaksu summa (valikuline)"
     },
     "actions": {
       "requestApproval": "Küsi kinnitust",

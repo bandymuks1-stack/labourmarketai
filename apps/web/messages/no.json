@@ -6705,8 +6705,7 @@
     "form": {
       "invoiceNoLabel": "Fakturanummer (valgfritt)",
       "invoiceNoPlaceholder": "f.eks. FA-2026-014",
-      "vatLabel": "MVA-beløp (valgfritt)",
-      "invoiceHint": "Fakturanummer og MVA er valgfrie. Hvis en mottatt faktura gjentar et allerede lagret nummer fra samme motpart, lagres posten likevel, og du ser en advarsel."
+      "vatLabel": "MVA-beløp (valgfritt)"
     },
     "actions": {
       "requestApproval": "Be om godkjenning",

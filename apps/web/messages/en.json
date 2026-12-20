@@ -945,7 +945,6 @@
     "eyebrow": "Reports",
     "title": "Reports",
     "intro": "Figures counted from your own records, with the calculation basis stated under each section, and the exports that already exist.",
-    "honestyNote": "Counts over your own data only — no benchmarks, no scores, no projections.",
     "state": {
       "needsMigration": "Not available right now.",
       "unavailable": "These figures cannot be read right now. Nothing is estimated in their place."
@@ -983,7 +982,6 @@
     },
     "exports": {
       "title": "Exports",
-      "note": "Only the exports that already work are listed.",
       "evidence": "Evidence report (print / PDF)",
       "cv": "CV (print / PDF)",
       "journalCsv": "Journal export (CSV)",
@@ -12653,10 +12651,9 @@
     "notAuthed": "Sign in to see your finance records.",
     "unavailable": "Not available right now.",
     "loadError": "Records could not be loaded. Try refreshing the page.",
-    "empty": "No finance records yet — add the first one above.",
+    "empty": "No records",
     "emptyFiltered": "No records match the selected filters.",
     "exportCsv": "Download CSV",
-    "exportNote": "Exports only your own records (the same rows this page shows).",
     "summary": {
       "issued": "Invoices issued",
       "received": "Invoices received",
@@ -12711,7 +12708,6 @@
       "counterpartyLabel": "Counterparty",
       "counterpartyPlaceholder": "e.g. company or person name",
       "amountLabel": "Amount (EUR)",
-      "amountHint": "Amount in euros with up to two decimals, e.g. 123.45. EUR only for now.",
       "dueLabel": "Due date (optional)",
       "projectLabel": "Project (optional)",
       "projectNone": "No project",
@@ -12720,8 +12716,7 @@
       "submit": "Add record",
       "invoiceNoLabel": "Invoice number (optional)",
       "invoiceNoPlaceholder": "e.g. INV-2026-014",
-      "vatLabel": "VAT amount (optional)",
-      "invoiceHint": "Invoice number and VAT are optional. If a received invoice repeats a saved number from the same counterparty, the record is still saved and you see a warning."
+      "vatLabel": "VAT amount (optional)"
     },
     "notice": {
       "created": "Record added.",

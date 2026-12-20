@@ -945,7 +945,6 @@
     "eyebrow": "Rapporter",
     "title": "Rapporter",
     "intro": "Tal optalt fra dine egne registreringer, med beregningsgrundlaget angivet under hver sektion, og de eksporter, der allerede findes.",
-    "honestyNote": "Optællinger kun af dine egne data — ingen benchmarks, ingen scorer, ingen fremskrivninger.",
     "state": {
       "needsMigration": "Ikke tilgængelig lige nu.",
       "unavailable": "Disse tal kan ikke læses lige nu. Intet anslås i stedet."
@@ -983,7 +982,6 @@
     },
     "exports": {
       "title": "Eksporter",
-      "note": "Kun de eksporter, der allerede virker, er vist.",
       "evidence": "Dokumentationsrapport (udskriv / PDF)",
       "cv": "CV (udskriv / PDF)",
       "journalCsv": "Journaleksport (CSV)",
@@ -12192,10 +12190,9 @@
     "notAuthed": "Log ind for at se dine økonomiregistreringer.",
     "unavailable": "Ikke tilgængelig lige nu.",
     "loadError": "Registreringerne kunne ikke indlæses. Prøv at genindlæse siden.",
-    "empty": "Ingen økonomiregistreringer endnu — tilføj den første ovenfor.",
+    "empty": "Ingen poster",
     "emptyFiltered": "Ingen registreringer matcher de valgte filtre.",
     "exportCsv": "Hent CSV",
-    "exportNote": "Eksporterer kun dine egne registreringer (de samme rækker, som denne side viser).",
     "summary": {
       "issued": "Udstedte fakturaer",
       "received": "Modtagne fakturaer",
@@ -12250,7 +12247,6 @@
       "counterpartyLabel": "Modpart",
       "counterpartyPlaceholder": "f.eks. virksomhedens eller personens navn",
       "amountLabel": "Beløb (EUR)",
-      "amountHint": "Beløb i euro med op til to decimaler, f.eks. 123.45. Kun EUR indtil videre.",
       "dueLabel": "Forfaldsdato (valgfrit)",
       "projectLabel": "Projekt (valgfrit)",
       "projectNone": "Intet projekt",
@@ -12259,8 +12255,7 @@
       "submit": "Tilføj registrering",
       "invoiceNoLabel": "Fakturanummer (valgfrit)",
       "invoiceNoPlaceholder": "f.eks. FA-2026-014",
-      "vatLabel": "Momsbeløb (valgfrit)",
-      "invoiceHint": "Fakturanummer og moms er valgfrie. Hvis en modtaget faktura gentager et allerede gemt nummer fra samme modpart, gemmes posten alligevel, og du ser en advarsel."
+      "vatLabel": "Momsbeløb (valgfrit)"
     },
     "notice": {
       "created": "Registreringen er tilføjet.",

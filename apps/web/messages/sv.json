@@ -945,7 +945,6 @@
     "eyebrow": "Rapporter",
     "title": "Rapporter",
     "intro": "Siffror räknade från dina egna poster, med beräkningsgrunden angiven under varje avsnitt, och de exporter som redan finns.",
-    "honestyNote": "Räknas endast på dina egna data – inga jämförelsetal, inga poäng, inga prognoser.",
     "state": {
       "needsMigration": "Inte tillgängligt just nu.",
       "unavailable": "De här siffrorna kan inte läsas just nu. Inget uppskattas i stället."
@@ -983,7 +982,6 @@
     },
     "exports": {
       "title": "Exporter",
-      "note": "Endast exporter som redan fungerar listas.",
       "evidence": "Beläggrapport (utskrift / PDF)",
       "cv": "CV (utskrift / PDF)",
       "journalCsv": "Journalexport (CSV)",
@@ -12653,10 +12651,9 @@
     "notAuthed": "Logga in för att se dina ekonomiposter.",
     "unavailable": "Inte tillgängligt just nu.",
     "loadError": "Posterna kunde inte läsas in. Försök att uppdatera sidan.",
-    "empty": "Inga ekonomiposter än – lägg till den första ovan.",
+    "empty": "Inga poster",
     "emptyFiltered": "Inga poster matchar de valda filtren.",
     "exportCsv": "Ladda ner CSV",
-    "exportNote": "Exporterar endast dina egna poster (samma rader som den här sidan visar).",
     "summary": {
       "issued": "Utfärdade fakturor",
       "received": "Mottagna fakturor",
@@ -12711,7 +12708,6 @@
       "counterpartyLabel": "Motpart",
       "counterpartyPlaceholder": "t.ex. företagets eller personens namn",
       "amountLabel": "Belopp (EUR)",
-      "amountHint": "Belopp i euro med högst två decimaler, t.ex. 123.45. Endast EUR för närvarande.",
       "dueLabel": "Förfallodatum (valfritt)",
       "projectLabel": "Projekt (valfritt)",
       "projectNone": "Inget projekt",
@@ -12720,8 +12716,7 @@
       "submit": "Lägg till post",
       "invoiceNoLabel": "Fakturanummer (valfritt)",
       "invoiceNoPlaceholder": "t.ex. INV-2026-014",
-      "vatLabel": "Momsbelopp (valfritt)",
-      "invoiceHint": "Fakturanummer och moms är valfria. Om en mottagen faktura upprepar ett redan sparat nummer från samma motpart sparas posten ändå och du ser en varning."
+      "vatLabel": "Momsbelopp (valfritt)"
     },
     "notice": {
       "created": "Posten har lagts till.",

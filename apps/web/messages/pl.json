@@ -945,7 +945,6 @@
     "eyebrow": "Raporty",
     "title": "Raporty",
     "intro": "Liczby policzone na podstawie Państwa własnych danych, z podaną podstawą obliczeń pod każdą sekcją, oraz eksporty, które już istnieją.",
-    "honestyNote": "Liczby wyłącznie na podstawie Państwa własnych danych — bez benchmarków, wyników punktowych ani prognoz.",
     "state": {
       "needsMigration": "Chwilowo niedostępne.",
       "unavailable": "Nie udało się teraz odczytać tych liczb. Niczego nie szacujemy w ich miejsce."
@@ -983,7 +982,6 @@
     },
     "exports": {
       "title": "Eksporty",
-      "note": "Wymienione są tylko eksporty, które już działają.",
       "evidence": "Raport dowodowy (druk / PDF)",
       "cv": "CV (druk / PDF)",
       "journalCsv": "Eksport dziennika (CSV)",
@@ -12653,10 +12651,9 @@
     "notAuthed": "Proszę się zalogować, aby zobaczyć swoje wpisy finansowe.",
     "unavailable": "Chwilowo niedostępne.",
     "loadError": "Nie udało się wczytać wpisów. Proszę spróbować odświeżyć stronę.",
-    "empty": "Brak wpisów finansowych — można dodać pierwszy powyżej.",
+    "empty": "Brak wpisów",
     "emptyFiltered": "Żaden wpis nie pasuje do wybranych filtrów.",
     "exportCsv": "Pobierz CSV",
-    "exportNote": "Eksportuje tylko Państwa własne wpisy (te same wiersze, które widać na tej stronie).",
     "summary": {
       "issued": "Wystawione faktury",
       "received": "Otrzymane faktury",
@@ -12711,7 +12708,6 @@
       "counterpartyLabel": "Kontrahent",
       "counterpartyPlaceholder": "np. nazwa firmy lub osoby",
       "amountLabel": "Kwota (EUR)",
-      "amountHint": "Kwota w euro z maksymalnie dwoma miejscami po przecinku, np. 123,45. Na razie tylko EUR.",
       "dueLabel": "Termin płatności (opcjonalnie)",
       "projectLabel": "Projekt (opcjonalnie)",
       "projectNone": "Brak projektu",
@@ -12720,8 +12716,7 @@
       "submit": "Dodaj wpis",
       "invoiceNoLabel": "Numer faktury (opcjonalnie)",
       "invoiceNoPlaceholder": "np. FV-2026-014",
-      "vatLabel": "Kwota VAT (opcjonalnie)",
-      "invoiceHint": "Numer faktury i VAT są opcjonalne. Jeśli otrzymana faktura powtarza zapisany już numer tego samego kontrahenta, wpis i tak zostaje zapisany, a Państwo widzą ostrzeżenie."
+      "vatLabel": "Kwota VAT (opcjonalnie)"
     },
     "notice": {
       "created": "Wpis dodany.",

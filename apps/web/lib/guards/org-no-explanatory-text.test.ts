@@ -196,6 +196,21 @@ const ROWS: readonly Row[] = [
       },
     ],
   },
+  {
+    item: "Finance: intro, export note and form hints",
+    removedKeys: ["finance.exportNote", "finance.form.amountHint", "finance.form.invoiceHint"],
+    sources: [
+      {
+        file: "app/[locale]/dashboard/finance/page.tsx",
+        absent: [/t\("intro"\)/, /exportNote/, /amountHint/, /invoiceHint/],
+      },
+    ],
+  },
+  {
+    item: "Reports: honesty note and exports note",
+    removedKeys: ["reports.honestyNote", "reports.exports.note"],
+    sources: [{ file: "app/[locale]/dashboard/reports/page.tsx", absent: [/honestyNote/, /exports\.note/, /t\("intro"\)/] }],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {
@@ -254,6 +269,10 @@ describe("organization workspace: states replace sentences", () => {
     const page = read("app/[locale]/dashboard/company/planning/page.tsx");
     expect(page).toMatch(/t\("availability\.intro"\)/);
     expect(page).toMatch(/t\("committedWhere\.conflictNote"\)/);
+  });
+  it("finance keeps its 'no money moves' consequence line and a short empty state", () => {
+    expect(read("app/[locale]/dashboard/finance/page.tsx")).toMatch(/t\("scopeNote"\)/);
+    expect(at(catalogue("lt.json"), "finance.empty")).toBe("Įrašų nėra");
   });
   it("a free person without absence data reads 'free?' with a dimmed dot", () => {
     const src = read("components/app/company-home-field-section.tsx");
