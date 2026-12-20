@@ -286,7 +286,6 @@ export async function TimesheetsSection({
                 type="date"
                 name="periodStart"
                 defaultValue={defaultPeriod.start}
-                max={defaultPeriod.end}
                 required
               />
             </div>

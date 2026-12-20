@@ -11,7 +11,8 @@ import {
 /**
  * The timesheet create form's date rule, enforced IN the inputs instead of a
  * sentence under them (owner rule 2026-12-20): the end field can only take a
- * day from the start to the 31st inclusive day, and a period that overlaps one
+ * day from the start to the 31st inclusive day (moving the start carries the
+ * end along when it no longer fits), and a period that overlaps one
  * of the person's own timesheets for the chosen organization is refused on
  * submit with the same words the server would answer with. The server action
  * and `create_timesheet_v1` still decide; this only refuses early.
@@ -41,7 +42,6 @@ export function TimesheetPeriodLimits({
     const apply = () => {
       end.min = start.value;
       end.max = timesheetLatestPeriodEnd(start.value) ?? "";
-      start.max = end.value;
       let message = "";
       if (start.value && end.value) {
         if (timesheetPeriodDays(start.value, end.value) === null) message = messages.invalidPeriod;
@@ -52,13 +52,26 @@ export function TimesheetPeriodLimits({
       end.setCustomValidity(message);
     };
 
+    // Moving the start carries the end with it when the old end no longer
+    // fits (before the new start, or past its 31st day). The start itself is
+    // never capped by the current end: a cap would lock the picker inside the
+    // default month, so a later period could only be reached by typing.
+    const followStart = () => {
+      const latest = timesheetLatestPeriodEnd(start.value);
+      if (!latest) return;
+      if (!end.value || end.value < start.value || end.value > latest) end.value = latest;
+      apply();
+    };
+
     apply();
     const controls = [org, start, end];
     for (const c of controls) c.addEventListener("input", apply);
     for (const c of controls) c.addEventListener("change", apply);
+    start.addEventListener("change", followStart);
     return () => {
       for (const c of controls) c.removeEventListener("input", apply);
       for (const c of controls) c.removeEventListener("change", apply);
+      start.removeEventListener("change", followStart);
     };
   }, [orgFieldId, startFieldId, endFieldId, existing, messages]);
 

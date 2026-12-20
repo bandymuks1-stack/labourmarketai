@@ -793,7 +793,7 @@ export default async function WorkerDocumentsPage({
                           className="inline-flex min-h-11 items-center text-meta font-medium text-brand-blue underline-offset-2 hover:underline"
                           data-testid="documents-set-availability"
                         >
-                          {t("overall.setAvailability")} →
+                          {t("overall.setAvailability")} <span aria-hidden>→</span>
                         </Link>
                       ) : null}
                     </div>

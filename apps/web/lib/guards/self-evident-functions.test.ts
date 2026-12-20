@@ -94,3 +94,18 @@ describe("organization network, approvals and lifecycle: titles without intros",
     expect(read("app/[locale]/dashboard/company/lifecycle-section.tsx")).toContain('t("honestNote")');
   });
 });
+
+describe("timesheet period: the date pickers never lock the person inside one month", () => {
+  const limits = read("components/app/timesheet-period-limits.tsx");
+  const section = read("app/[locale]/dashboard/planning/timesheets-section.tsx");
+
+  it("the start date is not capped by the current end date", () => {
+    expect(limits).not.toMatch(/start\.max\s*=/);
+    expect(section).not.toMatch(/name="periodStart"[\s\S]{0,120}max=/);
+  });
+
+  it("moving the start carries an end that no longer fits to the latest allowed day", () => {
+    expect(limits).toMatch(/start\.addEventListener\("change", followStart\)/);
+    expect(limits).toMatch(/end\.value < start\.value \|\| end\.value > latest\) end\.value = latest/);
+  });
+});
