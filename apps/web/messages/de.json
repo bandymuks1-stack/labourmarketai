@@ -20397,7 +20397,6 @@
   },
   "teamDemandOffer": {
     "heading": "Dieses Team für einen Bedarf anbieten",
-    "intro": "Bieten Sie das Team als eine Einheit für einen offenen Bedarf eines verifizierten Unternehmens an.",
     "privacy": "Das Unternehmen sieht nur Fakten auf Teamebene: Größe, Fähigkeiten, Verfügbarkeit. Das Angebot nennt kein Mitglied und zeigt kein Mitgliedsprofil. Mitglieder erscheinen erst in einem Projekt, nachdem das Unternehmen das Team angenommen und dort zugewiesen hat.",
     "orgPrivacy": "Das Unternehmen sieht den Namen Ihres Unternehmens, Ihren Hinweis und Ihre Bedingungen. Niemand wird genannt, bis Sie vereinbaren, wer arbeitet.",
     "tooSmall": "Ein Team kann nur angeboten werden, wenn es mindestens 2 aktive Mitglieder hat.",
@@ -20551,7 +20550,6 @@
       "orgNext": "Grundsätzlich zugestimmt (kein Vertrag). Als Nächstes: Bedingungen unten vereinbaren und beidseitig bestätigen; das Unternehmen benennt seine Kolonne; dann beginnt die Arbeit in einem Projekt."
     },
     "orgHeading": "Unser Unternehmen für einen offenen Bedarf anbieten",
-    "orgIntro": "Bieten Sie Ihr Unternehmen selbst an — Ihre Leute, Ihre Leistung oder als Subunternehmer — für einen offenen Bedarf. Kein Team muss zuerst angelegt werden.",
     "orgNotYet": "Das Anbieten des ganzen Unternehmens wird gerade freigeschaltet. Bieten Sie bis dahin ein Team an.",
     "termsLegend": "Ihre Bedingungen (optional — später änderbar)",
     "terms": {
@@ -20617,7 +20615,6 @@
       "crewNamed": "Kolonne benannt.",
       "crewNamedReconfirm": "Kolonne benannt. Die Bedingungen waren für eine andere Kolonne bestätigt, daher bestätigen beide Seiten sie erneut.",
       "startNeeds": "Die Arbeit kann beginnen, wenn beide Seiten die Bedingungen bestätigt haben und das Unternehmen seine Kolonne benannt hat.",
-      "startIntro": "Beide Seiten haben die Bedingungen bestätigt, und das Team ist benannt. Wählen Sie eines Ihrer Projekte oder legen Sie ein neues an: Das Team wird hinzugefügt, und die Arbeit beginnt dort.",
       "projectsUnread": "Ihre Projekte konnten gerade nicht gelesen werden. Sie können ein neues anlegen.",
       "projectLabel": "Projekt",
       "projectNew": "Neues Projekt anlegen",

@@ -20397,7 +20397,6 @@
   },
   "teamDemandOffer": {
     "heading": "Zaproponuj ten zespół do zapotrzebowania",
-    "intro": "Proszę zaproponować zespół jako jedną jednostkę do jednego otwartego zapotrzebowania zweryfikowanej firmy.",
     "privacy": "Firma widzi tylko fakty na poziomie zespołu: wielkość, umiejętności, dostępność. Oferta nie wskazuje żadnego członka ani nie pokazuje profilu członka. Członkowie pojawiają się w projekcie dopiero po tym, jak firma przyjmie zespół i tam go przypisze.",
     "orgPrivacy": "Firma widzi nazwę Państwa firmy, wiadomość i warunki. Nikt nie jest wymieniony z nazwiska, dopóki nie uzgodnią Państwo, kto będzie pracować.",
     "tooSmall": "Zespół można zaproponować tylko wtedy, gdy ma co najmniej 2 aktywnych członków.",
@@ -20551,7 +20550,6 @@
       "orgNext": "Wstępna zgoda (to nie umowa). Dalej: proszę uzgodnić warunki poniżej i oboje je potwierdzić; firma wskazuje swoją brygadę; następnie praca rozpoczyna się w projekcie."
     },
     "orgHeading": "Zaoferuj naszą firmę do otwartej potrzeby",
-    "orgIntro": "Proszę zaoferować samą firmę — swoich ludzi, swoją usługę lub jako podwykonawca — do jednej otwartej potrzeby. Nie trzeba najpierw tworzyć brygady.",
     "orgNotYet": "Oferowanie całej firmy jest właśnie włączane. Do tego czasu proszę zaoferować brygadę.",
     "termsLegend": "Państwa warunki (opcjonalnie — można je później zmienić)",
     "terms": {
@@ -20617,7 +20615,6 @@
       "crewNamed": "Brygada wskazana.",
       "crewNamedReconfirm": "Brygada wskazana. Warunki były potwierdzone dla innej brygady, więc obie strony potwierdzają je ponownie.",
       "startNeeds": "Pracę można rozpocząć, gdy obie strony potwierdzą warunki, a firma wskaże swoją brygadę.",
-      "startIntro": "Obie strony potwierdziły warunki, a brygada jest wskazana. Proszę wybrać jeden ze swoich projektów lub utworzyć nowy: brygada zostanie do niego dodana i tam rozpocznie się praca.",
       "projectsUnread": "Nie udało się teraz odczytać Państwa projektów. Można utworzyć nowy.",
       "projectLabel": "Projekt",
       "projectNew": "Utwórz nowy projekt",

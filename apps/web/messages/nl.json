@@ -20397,7 +20397,6 @@
   },
   "teamDemandOffer": {
     "heading": "Dit team aanbieden voor een vraag",
-    "intro": "Bied het team als één eenheid aan voor één openstaande vraag van een geverifieerd bedrijf.",
     "privacy": "Het bedrijf ziet alleen feiten op teamniveau: omvang, vaardigheden, beschikbaarheid. Het aanbod noemt geen enkel lid en toont geen ledenprofiel. Leden verschijnen pas in een project nadat het bedrijf het team heeft geaccepteerd en daar heeft ingedeeld.",
     "orgPrivacy": "Het bedrijf ziet de naam van uw bedrijf, uw bericht en uw voorwaarden. Er wordt niemand genoemd totdat u afspreekt wie het werk doet.",
     "tooSmall": "Een team kan alleen worden aangeboden met minstens 2 actieve leden.",
@@ -20551,7 +20550,6 @@
       "orgNext": "In principe akkoord (geen contract). Volgende stap: spreek hieronder de voorwaarden af en bevestig ze allebei; het bedrijf noemt zijn ploeg; daarna begint het werk in een project."
     },
     "orgHeading": "Ons bedrijf aanbieden voor een open behoefte",
-    "orgIntro": "Bied uw bedrijf zelf aan — uw mensen, uw dienst of als onderaannemer — voor één open behoefte. Eerst een ploeg aanmaken is niet nodig.",
     "orgNotYet": "Het hele bedrijf aanbieden wordt ingeschakeld. Bied tot dan een ploeg aan.",
     "termsLegend": "Uw voorwaarden (optioneel — later te wijzigen)",
     "terms": {
@@ -20617,7 +20615,6 @@
       "crewNamed": "Ploeg genoemd.",
       "crewNamedReconfirm": "Ploeg aangewezen. De voorwaarden waren bevestigd voor een andere ploeg, dus beide partijen bevestigen ze opnieuw.",
       "startNeeds": "Het werk kan beginnen wanneer beide partijen de voorwaarden hebben bevestigd en het bedrijf zijn ploeg heeft genoemd.",
-      "startIntro": "Beide partijen hebben de voorwaarden bevestigd en de ploeg is genoemd. Kies een van uw projecten of maak een nieuw project aan: de ploeg wordt toegevoegd en het werk begint daar.",
       "projectsUnread": "Uw projecten konden nu niet worden gelezen. U kunt wel een nieuw project maken.",
       "projectLabel": "Kies een project",
       "projectNew": "Nieuw project aanmaken",

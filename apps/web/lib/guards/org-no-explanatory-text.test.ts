@@ -260,6 +260,14 @@ const ROWS: readonly Row[] = [
       { file: "components/app/organization/cv-comparison.tsx", absent: [/traditional\.note/, /living\.note/] },
     ],
   },
+  {
+    item: "Team offer: intro paragraphs",
+    removedKeys: ["teamDemandOffer.intro", "teamDemandOffer.orgIntro", "teamDemandOffer.progress.startIntro"],
+    sources: [
+      { file: "components/app/team-demand-offer-form.tsx", absent: [/t\("intro"\)/, /t\("orgIntro"\)/] },
+      { file: "components/app/offer-progress-panel.tsx", absent: [/startIntro/] },
+    ],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {
@@ -327,6 +335,13 @@ describe("organization workspace: states replace sentences", () => {
     expect(read("app/[locale]/dashboard/company/people/[personId]/page.tsx")).toMatch(/\{t\("badge"\)\}/);
     expect(read("components/app/organization/historical-person-profile.tsx")).toMatch(/t\("fit\.note"\)/);
     expect(at(catalogue("lt.json"), "companyPerson.empty")).toBe("Įrašų nėra");
+  });
+  it("team offers keep their privacy, consent and 'not a contract' lines", () => {
+    expect(read("components/app/team-demand-offer-form.tsx")).toMatch(/t\("orgPrivacy"\) : t\("privacy"\)/);
+    const received = read("components/app/team-offers-received.tsx");
+    expect(received).toMatch(/t\("received\.subtitle"\)/);
+    expect(received).toMatch(/t\("received\.assignIntro"\)/);
+    expect(read("components/app/offer-candidates-panel.tsx")).toMatch(/t\("introSupplier"\) : t\("introReceiver"\)/);
   });
   it("a free person without absence data reads 'free?' with a dimmed dot", () => {
     const src = read("components/app/company-home-field-section.tsx");

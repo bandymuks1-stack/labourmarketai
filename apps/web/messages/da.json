@@ -19936,7 +19936,6 @@
   },
   "teamDemandOffer": {
     "heading": "Tilbyd dette team til en efterspørgsel",
-    "intro": "Tilbyd teamet som én enhed mod én åben efterspørgsel fra en verificeret virksomhed.",
     "privacy": "Virksomheden ser kun fakta på teamniveau: størrelse, færdigheder, tilgængelighed. Tilbuddet nævner intet medlem og viser ingen medlemsprofil. Medlemmerne vises først på et projekt, når virksomheden accepterer og tildeler teamet dertil.",
     "orgPrivacy": "Virksomheden ser jeres virksomheds navn, jeres note og jeres vilkår. Ingen person nævnes, før I er enige om, hvem der skal arbejde.",
     "tooSmall": "Et team skal have mindst 2 aktive medlemmer for at kunne tilbydes.",
@@ -20090,7 +20089,6 @@
       "orgNext": "Aftalt i princippet (ikke en kontrakt). Det er endnu ikke muligt at starte arbejdet fra et virksomhedstilbud via platformen: aftal detaljerne og hvem der skal arbejde i samtalen."
     },
     "orgHeading": "Tilbyd vores virksomhed til et åbent behov",
-    "orgIntro": "Tilbyd selve virksomheden — jeres folk, jeres ydelse eller som underleverandør — mod ét åbent behov. Intet sjak skal oprettes først.",
     "orgNotYet": "Det er endnu ikke muligt at tilbyde hele virksomheden. Indtil da kan du tilbyde et sjak.",
     "termsLegend": "Dine vilkår (valgfrit — du kan ændre dem senere)",
     "terms": {
@@ -20156,7 +20154,6 @@
       "crewNamed": "Sjakket er udpeget.",
       "crewNamedReconfirm": "Sjakket er udpeget. Vilkårene var bekræftet for et andet sjak, så begge sider bekræfter dem igen.",
       "startNeeds": "Arbejdet kan starte, når begge sider har bekræftet vilkårene, og virksomheden har udpeget sit sjak.",
-      "startIntro": "Begge sider har bekræftet vilkårene, og sjakket er udpeget. Vælg et af dine projekter, eller opret et nyt: sjakket tilføjes, og arbejdet starter dér.",
       "projectsUnread": "Dine projekter kunne ikke læses lige nu. Du kan stadig oprette et nyt.",
       "projectLabel": "Projekt",
       "projectNew": "Opret et nyt projekt",

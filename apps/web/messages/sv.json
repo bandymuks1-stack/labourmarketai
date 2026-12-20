@@ -20397,7 +20397,6 @@
   },
   "teamDemandOffer": {
     "heading": "Erbjud det här teamet till ett behov",
-    "intro": "Erbjud teamet som en enhet mot ett öppet behov från ett verifierat företag.",
     "privacy": "Företaget ser bara fakta på teamnivå: storlek, färdigheter, tillgänglighet. Erbjudandet namnger ingen medlem och visar ingen medlemsprofil. Medlemmarna visas i ett projekt först när företaget accepterar och tilldelar teamet dit.",
     "orgPrivacy": "Företaget ser ert företags namn, ert meddelande och era villkor. Ingen person namnges förrän ni kommer överens om vem som arbetar.",
     "tooSmall": "Ett team behöver minst 2 aktiva medlemmar för att kunna erbjudas.",
@@ -20551,7 +20550,6 @@
       "orgNext": "Godkänt i princip (inget avtal). Nästa steg: kom överens om villkoren nedan och bekräfta dem båda; företaget anger sitt arbetslag; sedan börjar arbetet i ett projekt."
     },
     "orgHeading": "Erbjud vårt företag till ett öppet behov",
-    "orgIntro": "Erbjud själva företaget – era personer, er tjänst eller som underentreprenör – mot ett öppet behov. Inget arbetslag behöver skapas först.",
     "orgNotYet": "Det går inte att erbjuda hela företaget ännu. Erbjud ett arbetslag så länge.",
     "termsLegend": "Dina villkor (valfritt – du kan ändra dem senare)",
     "terms": {
@@ -20625,7 +20623,6 @@
       "crewNamed": "Arbetslaget angivet.",
       "crewNamedReconfirm": "Arbetslaget är angivet. Villkoren var bekräftade för ett annat arbetslag, så båda parter bekräftar dem igen.",
       "startNeeds": "Arbetet kan börja när båda parter har bekräftat villkoren och företaget har angett sitt arbetslag.",
-      "startIntro": "Båda parter har bekräftat villkoren och arbetslaget är angivet. Välj ett av era projekt eller skapa ett nytt: laget läggs till och arbetet börjar där.",
       "projectsUnread": "Era projekt kunde inte läsas just nu. Ni kan skapa ett nytt.",
       "projectLabel": "Projekt",
       "projectNew": "Skapa ett nytt projekt",

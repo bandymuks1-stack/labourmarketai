@@ -20397,7 +20397,6 @@
   },
   "teamDemandOffer": {
     "heading": "Pasiūlyti šią komandą paklausai",
-    "intro": "Pasiūlykite komandą kaip vieną vienetą vienai atviroms patvirtintos įmonės paklausai.",
     "privacy": "Įmonė mato tik komandos lygio faktus: dydį, įgūdžius, prieinamumą. Pasiūlymas nenurodo jokio nario ir nerodo nario profilio. Nariai projekte matomi tik tada, kai įmonė komandą priima ir ten priskiria.",
     "orgPrivacy": "Įmonė mato Jūsų įmonės pavadinimą, pastabą ir sąlygas. Joks asmuo neįvardijamas, kol nesusitariate, kas dirbs.",
     "tooSmall": "Komandą galima siūlyti tik jei joje yra bent 2 aktyvūs nariai.",
@@ -20551,7 +20550,6 @@
       "orgNext": "Preliminariai sutarta (tai ne sutartis). Toliau: suderinkite sąlygas žemiau ir abu jas patvirtinkite; įmonė nurodo savo brigadą; tada darbai pradedami projekte."
     },
     "orgHeading": "Pasiūlyti savo įmonę atviram poreikiui",
-    "orgIntro": "Pasiūlykite pačią įmonę — savo žmones, paslaugą ar kaip subrangovą — vienam atviram poreikiui. Brigados kurti nereikia.",
     "orgNotYet": "Visos įmonės siūlymas dar įjungiamas. Kol kas pasiūlykite brigadą.",
     "termsLegend": "Jūsų sąlygos (nebūtina — galėsite pakeisti vėliau)",
     "terms": {
@@ -20617,7 +20615,6 @@
       "crewNamed": "Brigada nurodyta.",
       "crewNamedReconfirm": "Brigada nurodyta. Sąlygos buvo patvirtintos kitai brigadai, todėl abi pusės jas patvirtina iš naujo.",
       "startNeeds": "Darbus galima pradėti, kai abi šalys patvirtina sąlygas ir įmonė nurodo savo brigadą.",
-      "startIntro": "Abi šalys patvirtino sąlygas, brigada nurodyta. Pasirinkite vieną iš savo projektų arba sukurkite naują: brigada bus į jį įtraukta ir darbai prasidės ten.",
       "projectsUnread": "Jūsų projektų dabar nepavyko perskaityti. Galite sukurti naują.",
       "projectLabel": "Projektas",
       "projectNew": "Sukurti naują projektą",
