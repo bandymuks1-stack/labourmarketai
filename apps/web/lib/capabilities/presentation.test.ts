@@ -277,6 +277,39 @@ describe("summarizeCapabilityResult", () => {
     expect(choice?.values).toEqual({ options: "Asmeninė erdvė, Dev Statyba" });
   });
 
+  it("work_hours.allocation.record: the draft and the saved entry name who, which day, which site and how many hours", async () => {
+    const entry = {
+      actingFor: "Synthetic Build",
+      worker: { workerId: "w-1", name: "Synthetic Worker" },
+      workDate: "2026-12-18",
+      workObject: { workObjectId: "o-1", name: "Site A" },
+      hours: 7.5,
+    };
+    const draft = parse(
+      await summarizeCapabilityResult("work_hours.allocation.record_draft", { preview: entry, confirmationToken: "t" }, "lt"),
+    );
+    expect(draft?.key).toBe("hoursDraftSummary");
+    expect(draft?.values).toEqual({ worker: "Synthetic Worker", date: "2026-12-18", site: "Site A", hours: "7.5", org: "Synthetic Build" });
+
+    const saved = parse(
+      await summarizeCapabilityResult("work_hours.allocation.record_confirm", { status: "recorded", id: "a-1", ...entry }, "lt"),
+    );
+    expect(saved?.key).toBe("hoursRecorded");
+    expect(saved?.values).toEqual({ worker: "Synthetic Worker", date: "2026-12-18", site: "Site A", hours: "7.5" });
+
+    // A choice list, or an entry whose person has no recorded name, gets no sentence: never a guess.
+    expect(
+      await summarizeCapabilityResult("work_hours.allocation.record_draft", { status: "allocation_choice_required", workers: [], workObjects: [] }, "lt"),
+    ).toBeNull();
+    expect(
+      await summarizeCapabilityResult(
+        "work_hours.allocation.record_draft",
+        { preview: { ...entry, worker: { workerId: "w-1", name: null } } },
+        "lt",
+      ),
+    ).toBeNull();
+  });
+
   it("unknown capability or unrecognized data shape → null, never a guess", async () => {
     expect(await summarizeCapabilityResult("future.capability", { anything: 1 }, "en")).toBeNull();
     expect(await summarizeCapabilityResult("profile.get", {}, "en")).toBeNull();

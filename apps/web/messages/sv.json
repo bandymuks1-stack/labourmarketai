@@ -18657,7 +18657,9 @@
     "draftSummaryWithSite": "Utkast i Arbetsjournalen för {date} på {site}: ”{notes}”. Inget har sparats ännu — om du bekräftar sparas exakt denna post.",
     "draftChooseContext": "Denna post kan höra till mer än ett arbetssammanhang: {options}. Vilket ska den gå till?",
     "draftContext": "Sammanhang: {context}.",
-    "confirmSummary": "Journalposten har sparats. Färdighetsigenkänning: {added} tillagda, {strengthened} förstärkta, {reviewNeeded} väntar på granskning."
+    "confirmSummary": "Journalposten har sparats. Färdighetsigenkänning: {added} tillagda, {strengthened} förstärkta, {reviewNeeded} väntar på granskning.",
+    "hoursDraftSummary": "Redo att registrera: {hours} h för {worker} den {date} på {site}, för {org}. Inget har sparats ännu. Din bekräftelse krävs.",
+    "hoursRecorded": "Registrerat: {hours} h för {worker} den {date} på {site}."
   },
   "notificationPrefs": {
     "title": "Aviseringar",
