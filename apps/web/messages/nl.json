@@ -16732,6 +16732,7 @@
       "unavailableUnknownType": "Dit soort object kan hier nog niet geopend worden.",
       "unavailableWorkContext": "Uw planning kon nu niet gelezen worden.",
       "unavailableGeneric": "Dit kon nu niet gelezen worden.",
+      "unavailablePersonOffRoster": "De gegevens van deze persoon openen vanuit de teamlijst van uw organisatie.",
       "historyInterest": {
         "interested": "U heeft interesse getoond.",
         "reviewed": "Het bedrijf heeft uw interesse bekeken.",

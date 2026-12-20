@@ -16732,6 +16732,7 @@
       "unavailableUnknownType": "This kind of object cannot be opened here yet.",
       "unavailableWorkContext": "Your plan could not be read just now.",
       "unavailableGeneric": "This could not be read just now.",
+      "unavailablePersonOffRoster": "This person's details open from your organization's team list.",
       "historyInterest": {
         "interested": "You expressed interest.",
         "reviewed": "The company reviewed your interest.",

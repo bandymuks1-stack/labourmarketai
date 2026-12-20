@@ -16732,6 +16732,7 @@
       "unavailableUnknownType": "Den här typen av objekt kan inte öppnas här ännu.",
       "unavailableWorkContext": "Din plan kunde inte läsas just nu.",
       "unavailableGeneric": "Detta kunde inte läsas just nu.",
+      "unavailablePersonOffRoster": "Den här personens uppgifter öppnas från organisationens teamlista.",
       "historyInterest": {
         "interested": "Du visade intresse.",
         "reviewed": "Företaget har granskat ditt intresse.",

@@ -16732,6 +16732,7 @@
       "unavailableUnknownType": "Такий тип обʼєкта тут поки не можна відкрити.",
       "unavailableWorkContext": "Щойно не вдалося прочитати ваш план.",
       "unavailableGeneric": "Щойно не вдалося це прочитати.",
+      "unavailablePersonOffRoster": "Дані цієї людини відкриваються зі списку команди вашої організації.",
       "historyInterest": {
         "interested": "Ви висловили зацікавленість.",
         "reviewed": "Компанія розглянула вашу зацікавленість.",

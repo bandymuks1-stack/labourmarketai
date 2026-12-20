@@ -16732,6 +16732,7 @@
       "unavailableUnknownType": "Tokio objekto čia dar negalima atidaryti.",
       "unavailableWorkContext": "Jūsų plano dabar nepavyko perskaityti.",
       "unavailableGeneric": "Šito dabar nepavyko perskaityti.",
+      "unavailablePersonOffRoster": "Šio žmogaus duomenys atsidaro iš jūsų organizacijos komandos sąrašo.",
       "historyInterest": {
         "interested": "Pareiškėte susidomėjimą.",
         "reviewed": "Įmonė peržiūrėjo jūsų susidomėjimą.",

@@ -16732,6 +16732,7 @@
       "unavailableUnknownType": "Tego rodzaju obiektu nie można tu jeszcze otworzyć.",
       "unavailableWorkContext": "Nie udało się teraz odczytać Państwa planu.",
       "unavailableGeneric": "Nie udało się tego teraz odczytać.",
+      "unavailablePersonOffRoster": "Dane tej osoby otwierają się z listy zespołu Państwa organizacji.",
       "historyInterest": {
         "interested": "Zgłoszono Państwa zainteresowanie.",
         "reviewed": "Firma przejrzała Państwa zgłoszenie.",

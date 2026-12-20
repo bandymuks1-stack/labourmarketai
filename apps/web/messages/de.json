@@ -16732,6 +16732,7 @@
       "unavailableUnknownType": "Diese Art von Objekt lässt sich hier noch nicht öffnen.",
       "unavailableWorkContext": "Ihre Planung konnte gerade nicht gelesen werden.",
       "unavailableGeneric": "Das konnte gerade nicht gelesen werden.",
+      "unavailablePersonOffRoster": "Die Angaben zu dieser Person öffnen sich aus der Teamliste Ihrer Organisation.",
       "historyInterest": {
         "interested": "Sie haben Interesse gezeigt.",
         "reviewed": "Das Unternehmen hat Ihr Interesse angesehen.",
