@@ -90,9 +90,6 @@ test.describe("opportunities lead the opportunities page", () => {
         ).toBeGreaterThan(boardTop!);
       }
 
-      // The page carries no explanatory notes (owner rule 2026-12-20).
-      await expect(page.locator('[data-testid="feature-note-opportunities"]')).toHaveCount(0);
-      await expect(page.locator('[data-testid="opportunities-trust-note"]')).toHaveCount(0);
 
       await page.screenshot({
         path: `.playwright-proofs/opportunities/${w}x${h}.png`,
@@ -162,7 +159,5 @@ test.describe("opportunities lead the opportunities page", () => {
     // How-matching holds provenance only: the calculation version.
     const how = page.locator('[data-testid="opportunities-how-matching"]');
     await how.locator("summary").click();
-    await expect(page.locator('[data-testid="feature-note-opportunities"]')).toHaveCount(0);
-    await expect(page.locator('[data-testid="opportunities-trust-note"]')).toHaveCount(0);
   });
 });

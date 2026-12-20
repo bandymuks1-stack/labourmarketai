@@ -757,7 +757,7 @@ describe("owner smoke P0 2026-07-02 — picker close control is not a skill chip
       ) as { journalSkillLinks: Record<string, string> };
       expect(messages.journalSkillLinks.linkDone).toBe(expected);
       expect(messages.journalSkillLinks.linkDone).not.toBe("Baigta");
-      expect(messages.journalSkillLinks.pickerHint).toBeTruthy();
+      expect(messages.journalSkillLinks.pickerHint).toBeUndefined();
     }
   });
 });
