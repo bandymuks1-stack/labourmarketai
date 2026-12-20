@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Język wiadomości",
-    "intro": "Wiadomości służbowe i instrukcje napisane w innym języku są wyświetlane w tłumaczeniu na ten język. Zostaw język interfejsu, chyba że lepiej czytasz w innym języku.",
-    "label": "Czytam wiadomości w języku",
+    "label": "Tłumacz wiadomości robocze na",
     "sameAsInterface": "Taki sam jak interfejs",
     "saved": "Zapisano.",
     "error": "Nie udało się zapisać zmiany i została cofnięta. Spróbuj ponownie.",
@@ -5032,8 +5031,7 @@
           "proofs": "Pusto. Historia zapytań i wystawione opinie zostaną udostępnione później."
         },
         "discover": "Strumień odkrywania zostanie udostępniony później.",
-        "search": "Szczegółowe wyszukiwanie zostanie udostępnione później.",
-        "account_intro": "Mogą Państwo zarządzać swoim e-mailem i rolami."
+        "search": "Szczegółowe wyszukiwanie zostanie udostępnione później."
       },
       "customer": {
         "offerHint": "Chcą Państwo oferować usługi? Proszę dodać rolę Pracownik.",
@@ -5051,7 +5049,6 @@
         "email_label": "E-mail",
         "roles_label": "Moje role",
         "logout": "Wyloguj się",
-        "rolesIntro": "Mogą Państwo zacząć dziś jako pracownik, ale to nie zamyka Państwa w jednej roli. Później będzie można dodać rolę firmy, agencji, klienta lub inne role rynku pracy, gdy będą gotowe.",
         "active_workspace": "Aktywna przestrzeń",
         "preview_workspace": "Podgląd",
         "comingLater": "Dostępne później",
@@ -5063,7 +5060,6 @@
         },
         "security": {
           "title": "Bezpieczeństwo i dostęp",
-          "intro": "Mogą Państwo kontrolować sposób logowania i chronić swoje konto.",
           "signin": {
             "label": "Jak się Państwo logują",
             "password": "E-mail i hasło",
@@ -18631,7 +18627,6 @@
   },
   "notificationPrefs": {
     "title": "Powiadomienia",
-    "intro": "Proszę wybrać, które powiadomienia do Państwa docierają, według typu i kanału. Powiadomienia w aplikacji są włączone, dopóki ich Państwo nie wyłączą.",
     "inAppHeader": "W aplikacji",
     "emailHeader": "E-mail",
     "emailConsentNote": "E-mail jest domyślnie wyłączony — jest wysyłany tylko dla typów, które tu Państwo włączą.",

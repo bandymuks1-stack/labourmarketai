@@ -298,3 +298,24 @@ describe("Living CV — sections, journey and market reach", () => {
     }
   });
 });
+
+describe("account and settings", () => {
+  const PAGE = "app/[locale]/dashboard/account/page.tsx";
+  it("no page, security, roles, notification or language intros; the language field names itself", () => {
+    const src = read(PAGE);
+    expect(src).not.toMatch(/empty\.account_intro|account\.security\.intro|account\.rolesIntro|tPrefs\("intro"\)|tComm\("intro"\)/);
+    expect(read("components/app/notification-preferences-section.tsx")).not.toContain("labels.intro");
+    expect(read("components/app/communication-locale-select.tsx")).not.toContain("labels.intro");
+    goneFromCatalogues([
+      "auth.dashboard.account.rolesIntro",
+      "auth.dashboard.empty.account_intro",
+      "auth.dashboard.account.security.intro",
+      "notificationPrefs.intro",
+      "communicationLocale.intro",
+    ]);
+    const lt = CATALOGUES.find(([f]) => f === "lt.json")![1];
+    expect(at(lt, "communicationLocale.label")).toBe("Darbo žinučių vertimo kalba");
+    // Consent and privacy notes stay.
+    expect(read("components/app/notification-preferences-section.tsx")).toContain("labels.emailConsentNote");
+  });
+});

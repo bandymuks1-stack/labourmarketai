@@ -158,16 +158,16 @@ describe("journal composer is text-first", () => {
 //  genuinely-preparing fallback. See canonical-paths-integrity.test.ts.)
 
 describe("account page marks roles from a single honest status source", () => {
-  it("uses roleStatusChipKey + the rolesIntro paragraph (no blanket preparing tag)", () => {
+  it("uses roleStatusChipKey, with no rolesIntro paragraph (no blanket preparing tag)", () => {
     const txt = readWeb("app/[locale]/dashboard/account/page.tsx");
     expect(txt).toMatch(/roleStatusChipKey/);
-    expect(txt).toMatch(/account\.rolesIntro/);
+    expect(txt).not.toMatch(/account\.rolesIntro/);
     // The old blanket tag (every non-active role → preview_workspace) is gone.
     expect(txt).not.toMatch(/account\.preview_workspace/);
     const lt = readWeb("messages/lt.json");
     // The label itself still exists (role switcher owns it now).
     expect(lt).toMatch(/"preview_workspace":\s*"Peržiūra"/);
-    expect(lt).toMatch(/"rolesIntro":/);
+    expect(lt).not.toMatch(/"rolesIntro":/);
   });
 });
 
@@ -274,11 +274,9 @@ describe("confirmation-required copy is present", () => {
 // ── 11. Role switcher exposes the non-locking intro inside the menu ─────
 
 describe("role switcher honest framing", () => {
-  it("the account page renders the rolesIntro copy", () => {
-    // RE-ANCHORED 2026-10-25: the role switcher was retired with the one
-    // header; the non-locking framing lives on the account page.
+  it("the account page renders no rolesIntro copy (owner rule 2026-12-20)", () => {
     const txt = readWeb("app/[locale]/dashboard/account/page.tsx");
-    expect(txt).toMatch(/t\("account\.rolesIntro"\)/);
+    expect(txt).not.toMatch(/t\("account\.rolesIntro"\)/);
   });
 });
 
@@ -359,14 +357,6 @@ describe("adaptive non-locking copy", () => {
     expect(en.auth.dashboard.firstUse.step5).toBeTruthy();
     expect(lt.auth.dashboard.firstUse.title).toMatch(/savęs/i);
     expect(en.auth.dashboard.firstUse.title).toMatch(/yourself/i);
-  });
-  it("LT + EN account.rolesIntro carries the non-locking promise", () => {
-    const lt = JSON.parse(readWeb("messages/lt.json"));
-    const en = JSON.parse(readWeb("messages/en.json"));
-    const ltIntro = lt.auth.dashboard.account.rolesIntro as string;
-    const enIntro = en.auth.dashboard.account.rolesIntro as string;
-    expect(ltIntro).toMatch(/neužrakina/i);
-    expect(enIntro).toMatch(/not lock|does not lock/i);
   });
 });
 

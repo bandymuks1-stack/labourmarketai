@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Språk för meddelanden",
-    "intro": "Arbetsmeddelanden och instruktioner som skrivits på ett annat språk visas översatta till det här språket. Behåll gränssnittets språk om du inte läser ett annat språk bättre.",
-    "label": "Jag läser meddelanden på",
+    "label": "Översätt arbetsmeddelanden till",
     "sameAsInterface": "Samma som gränssnittet",
     "saved": "Sparat.",
     "error": "Ändringen kunde inte sparas och har ångrats. Försök igen.",
@@ -5032,8 +5031,7 @@
           "proofs": "Tomt. Förfrågningshistorik och lämnade omdömen aktiveras senare."
         },
         "discover": "Upptäcktsflödet aktiveras senare.",
-        "search": "Detaljerad sökning aktiveras senare.",
-        "account_intro": "Hantera din e-postadress och dina roller."
+        "search": "Detaljerad sökning aktiveras senare."
       },
       "customer": {
         "offerHint": "Vill du erbjuda tjänster? Lägg till rollen Arbetstagare.",
@@ -5051,7 +5049,6 @@
         "email_label": "E-post",
         "roles_label": "Mina roller",
         "logout": "Logga ut",
-        "rolesIntro": "Du kan börja som arbetstagare i dag, men det låser dig inte till en roll. Senare kan du lägga till roller som företag, bemanningsföretag, kund eller andra arbetsmarknadsroller när de är klara.",
         "active_workspace": "Aktiv yta",
         "preview_workspace": "Förhandsvisning",
         "comingLater": "Tillgängligt senare",
@@ -5063,7 +5060,6 @@
         },
         "security": {
           "title": "Säkerhet och åtkomst",
-          "intro": "Styr hur du loggar in och skydda ditt konto.",
           "signin": {
             "label": "Så loggar du in",
             "password": "E-post och lösenord",
@@ -18631,7 +18627,6 @@
   },
   "notificationPrefs": {
     "title": "Aviseringar",
-    "intro": "Välj vilka aviseringar som når dig, per typ och kanal. Aviseringar i appen är på tills du stänger av dem.",
     "inAppHeader": "I appen",
     "emailHeader": "E-post",
     "emailConsentNote": "E-post är avstängt som standard — det skickas bara för de typer du slår på här.",

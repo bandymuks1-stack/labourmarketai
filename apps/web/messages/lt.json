@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Žinučių kalba",
-    "intro": "Kita kalba parašytos darbo žinutės ir nurodymai jums rodomi išversti į šią kalbą. Palikite sąsajos kalbą, nebent kitą kalbą skaitote geriau.",
-    "label": "Žinutes skaitau",
+    "label": "Darbo žinučių vertimo kalba",
     "sameAsInterface": "Tokia pati kaip sąsajos",
     "saved": "Išsaugota.",
     "error": "Pakeitimo nepavyko išsaugoti, jis atšauktas. Bandykite dar kartą.",
@@ -5032,8 +5031,7 @@
           "proofs": "Tuščia. Užklausų istorija ir atsiliepimai bus įjungti vėliau."
         },
         "discover": "Atrasimo srautas bus įjungtas vėliau.",
-        "search": "Detali paieška bus įjungta vėliau.",
-        "account_intro": "Tvarkykite savo el. paštą ir vaidmenis."
+        "search": "Detali paieška bus įjungta vėliau."
       },
       "customer": {
         "offerHint": "Norite siūlyti paslaugas? Pridėkite darbuotojo vaidmenį.",
@@ -5051,7 +5049,6 @@
         "email_label": "El. paštas",
         "roles_label": "Mano vaidmenys",
         "logout": "Atsijungti",
-        "rolesIntro": "Šiandien galite pradėti kaip darbuotojas, bet tai neužrakina jūsų viename vaidmenyje. Vėliau galėsite pridėti įmonės, agentūros, kliento ar kitus darbo rinkos vaidmenis, kai jie bus paruošti.",
         "active_workspace": "Aktyvi erdvė",
         "preview_workspace": "Peržiūra",
         "comingLater": "Bus galima vėliau",
@@ -5063,7 +5060,6 @@
         },
         "security": {
           "title": "Sauga ir prieiga",
-          "intro": "Valdykite, kaip prisijungiate, ir apsaugokite savo paskyrą.",
           "signin": {
             "label": "Kaip prisijungiate",
             "password": "El. paštas ir slaptažodis",
@@ -18631,7 +18627,6 @@
   },
   "notificationPrefs": {
     "title": "Pranešimai",
-    "intro": "Pasirinkite, kurie pranešimai jus pasiekia — pagal tipą ir kanalą. Pranešimai programoje įjungti, kol jų neišjungiate.",
     "inAppHeader": "Programoje",
     "emailHeader": "El. paštu",
     "emailConsentNote": "El. laiškai pagal numatytuosius nustatymus išjungti — siunčiami tik tų tipų, kuriuos čia įjungsite.",

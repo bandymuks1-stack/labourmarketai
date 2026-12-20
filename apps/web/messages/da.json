@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Sprog for beskeder",
-    "intro": "Arbejdsbeskeder og instruktioner skrevet på et andet sprog vises for dig oversat til dette sprog. Behold grænsefladens sprog, medmindre du læser et andet sprog bedre.",
-    "label": "Jeg læser beskeder på",
+    "label": "Oversæt arbejdsbeskeder til",
     "sameAsInterface": "Samme som grænsefladen",
     "saved": "Gemt.",
     "error": "Ændringen kunne ikke gemmes og blev fortrudt. Prøv igen.",
@@ -5027,8 +5026,7 @@
           "proofs": "Tomt. Forespørgselshistorik og afgivne bedømmelser aktiveres senere."
         },
         "discover": "Udforsk-feedet aktiveres senere.",
-        "search": "Detaljeret søgning aktiveres senere.",
-        "account_intro": "Administrer din e-mail og dine roller."
+        "search": "Detaljeret søgning aktiveres senere."
       },
       "customer": {
         "offerHint": "Vil du tilbyde ydelser? Tilføj rollen Arbejdstager.",
@@ -5046,7 +5044,6 @@
         "email_label": "E-mail",
         "roles_label": "Mine roller",
         "logout": "Log ud",
-        "rolesIntro": "Du kan starte som arbejdstager i dag, men det låser dig ikke til én rolle. Senere kan du tilføje roller som virksomhed, bureau, kunde eller andre arbejdsmarkedsroller, når de er klar.",
         "active_workspace": "Aktivt område",
         "preview_workspace": "Forhåndsvisning",
         "comingLater": "Tilgængeligt senere",
@@ -5058,7 +5055,6 @@
         },
         "security": {
           "title": "Sikkerhed og adgang",
-          "intro": "Styr, hvordan du logger ind, og beskyt din konto.",
           "signin": {
             "label": "Sådan logger du ind",
             "password": "E-mail og adgangskode",
@@ -18170,7 +18166,6 @@
   },
   "notificationPrefs": {
     "title": "Notifikationer",
-    "intro": "Vælg, hvilke notifikationer der når dig, pr. type og kanal. Notifikationer i appen er slået til, indtil du slår dem fra.",
     "inAppHeader": "I appen",
     "emailHeader": "E-mail",
     "emailConsentNote": "E-mail er slået fra som standard — der sendes kun for de typer, du slår til her.",

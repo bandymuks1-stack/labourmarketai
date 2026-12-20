@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Message language",
-    "intro": "Work messages and instructions written in another language are shown to you translated into this language. Leave it on the interface language unless you read another language better.",
-    "label": "I read messages in",
+    "label": "Translate work messages into",
     "sameAsInterface": "Same as the interface",
     "saved": "Saved.",
     "error": "The change could not be saved and was reverted. Please try again.",
@@ -5032,8 +5031,7 @@
           "proofs": "Empty. Request history and reviews given will be enabled later."
         },
         "discover": "The discovery feed will be enabled later.",
-        "search": "Detailed search will be enabled later.",
-        "account_intro": "Manage your email and roles."
+        "search": "Detailed search will be enabled later."
       },
       "customer": {
         "offerHint": "Want to offer services? Add the Worker role.",
@@ -5051,7 +5049,6 @@
         "email_label": "Email",
         "roles_label": "My roles",
         "logout": "Sign out",
-        "rolesIntro": "You can start as a worker today, but this does not lock you into one role. Later you will be able to add company, agency, customer, or other labour-market roles when they are ready.",
         "active_workspace": "Active space",
         "preview_workspace": "Preview",
         "comingLater": "Available later",
@@ -5063,7 +5060,6 @@
         },
         "security": {
           "title": "Security & access",
-          "intro": "Control how you sign in and protect your account.",
           "signin": {
             "label": "How you sign in",
             "password": "Email and password",
@@ -18631,7 +18627,6 @@
   },
   "notificationPrefs": {
     "title": "Notifications",
-    "intro": "Choose which notifications reach you, per type and channel. In-app notifications are on until you turn them off.",
     "inAppHeader": "In-app",
     "emailHeader": "Email",
     "emailConsentNote": "Email is off by default — it is sent only for the types you switch on here.",

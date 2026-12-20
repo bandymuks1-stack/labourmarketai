@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Taal van berichten",
-    "intro": "Werkberichten en instructies die in een andere taal zijn geschreven, worden voor u vertaald in deze taal getoond. Laat de interfacetaal staan, tenzij u een andere taal beter leest.",
-    "label": "Ik lees berichten in",
+    "label": "Werkberichten vertalen naar",
     "sameAsInterface": "Zelfde als de interface",
     "saved": "Opgeslagen.",
     "error": "De wijziging kon niet worden opgeslagen en is teruggedraaid. Probeer het opnieuw.",
@@ -5032,8 +5031,7 @@
           "proofs": "Leeg. Aanvraaggeschiedenis en gegeven beoordelingen worden later ingeschakeld."
         },
         "discover": "De ontdekkingsfeed wordt later ingeschakeld.",
-        "search": "Gedetailleerd zoeken wordt later ingeschakeld.",
-        "account_intro": "Beheer uw e-mail en rollen."
+        "search": "Gedetailleerd zoeken wordt later ingeschakeld."
       },
       "customer": {
         "offerHint": "Wilt u diensten aanbieden? Voeg de werknemersrol toe.",
@@ -5051,7 +5049,6 @@
         "email_label": "E-mail",
         "roles_label": "Mijn rollen",
         "logout": "Uitloggen",
-        "rolesIntro": "U kunt vandaag als werknemer beginnen, maar dat legt u niet vast op één rol. Later kunt u bedrijfs-, uitzendbureau-, klant- of andere arbeidsmarktrollen toevoegen zodra ze klaar zijn.",
         "active_workspace": "Actieve ruimte",
         "preview_workspace": "Voorbeeld",
         "comingLater": "Later beschikbaar",
@@ -5063,7 +5060,6 @@
         },
         "security": {
           "title": "Beveiliging & toegang",
-          "intro": "Bepaal hoe u inlogt en bescherm uw account.",
           "signin": {
             "label": "Hoe u inlogt",
             "password": "E-mail en wachtwoord",
@@ -18631,7 +18627,6 @@
   },
   "notificationPrefs": {
     "title": "Meldingen",
-    "intro": "Kies welke meldingen u bereiken — per type en kanaal. Meldingen in de app staan aan totdat u ze uitschakelt.",
     "inAppHeader": "In de app",
     "emailHeader": "E-mail",
     "emailConsentNote": "E-mail staat standaard uit — er wordt alleen gemaild voor de typen die u hier inschakelt.",

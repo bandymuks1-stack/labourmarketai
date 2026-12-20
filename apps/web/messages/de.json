@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Sprache der Nachrichten",
-    "intro": "Arbeitsnachrichten und Anweisungen, die in einer anderen Sprache geschrieben wurden, werden Ihnen in diese Sprache übersetzt angezeigt. Lassen Sie die Oberflächensprache stehen, sofern Sie eine andere Sprache nicht besser lesen.",
-    "label": "Ich lese Nachrichten auf",
+    "label": "Arbeitsnachrichten übersetzen in",
     "sameAsInterface": "Wie die Oberfläche",
     "saved": "Gespeichert.",
     "error": "Die Änderung konnte nicht gespeichert werden und wurde zurückgesetzt. Bitte erneut versuchen.",
@@ -5032,8 +5031,7 @@
           "proofs": "Leer. Anfragehistorie und abgegebene Bewertungen werden später freigeschaltet."
         },
         "discover": "Der Entdecken-Feed wird später freigeschaltet.",
-        "search": "Die Detailsuche wird später freigeschaltet.",
-        "account_intro": "Verwalten Sie Ihre E-Mail-Adresse und Rollen."
+        "search": "Die Detailsuche wird später freigeschaltet."
       },
       "customer": {
         "offerHint": "Möchten Sie Dienstleistungen anbieten? Fügen Sie die Arbeitskraft-Rolle hinzu.",
@@ -5051,7 +5049,6 @@
         "email_label": "E-Mail",
         "roles_label": "Meine Rollen",
         "logout": "Abmelden",
-        "rolesIntro": "Sie können heute als Arbeitskraft starten, sind damit aber nicht auf eine Rolle festgelegt. Später können Sie Unternehmens-, Personalagentur-, Kunden- oder andere Arbeitsmarkt-Rollen hinzufügen, sobald diese bereit sind.",
         "active_workspace": "Aktiver Bereich",
         "preview_workspace": "Vorschau",
         "comingLater": "Später verfügbar",
@@ -5063,7 +5060,6 @@
         },
         "security": {
           "title": "Sicherheit & Zugriff",
-          "intro": "Steuern Sie, wie Sie sich anmelden, und schützen Sie Ihr Konto.",
           "signin": {
             "label": "So melden Sie sich an",
             "password": "E-Mail und Passwort",
@@ -18631,7 +18627,6 @@
   },
   "notificationPrefs": {
     "title": "Benachrichtigungen",
-    "intro": "Wählen Sie, welche Benachrichtigungen Sie erreichen — je Typ und Kanal. In-App-Benachrichtigungen sind aktiv, bis Sie sie ausschalten.",
     "inAppHeader": "In der App",
     "emailHeader": "E-Mail",
     "emailConsentNote": "E-Mail ist standardmäßig aus — gesendet wird nur für die Typen, die Sie hier einschalten.",
