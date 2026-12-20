@@ -92,6 +92,7 @@ import { SavedSearchesStrip } from "@/components/app/saved-searches-strip";
 import { createClient as createSessionClient } from "@/lib/supabase/server";
 import { buildOwnWorkerContext } from "@/lib/opportunities/worker-subject";
 import { missingJobAlertCriteria } from "@/lib/opportunities/job-alert-model";
+import { resolveVacancyInterestLabels } from "@/lib/opportunities/vacancy-interest-labels";
 import { getMySavedSearches, notifySavedSearchMatches, readMySavedSearchNotice } from "@/lib/opportunities/saved-searches";
 import { hasAnyCriteria, readSavedSearchMatches, readSavedSearches } from "@/lib/opportunities/saved-search-model";
 import {
@@ -780,38 +781,9 @@ export default async function OpportunitiesPage({
     } · ${startLabel(need.startPeriod)}`;
   // "I want this job" on a public ad (2026-09-17) — every sentence states
   // what the action does and does not do; the ineligibility reasons are
-  // stable codes → words, never a raw code on screen.
-  const vacancyInterestLabels = {
-    express: t("vacancyInterest.express"),
-    sent: t("vacancyInterest.sent"),
-    withdraw: t("vacancyInterest.withdraw"),
-    consentLabel: t("vacancyInterest.consentLabel"),
-    consentHint: t("vacancyInterest.consentHint"),
-    handoffQueued: t("vacancyInterest.handoffQueued"),
-    handoffQueuedConsentWithheld: t("vacancyInterest.handoffQueuedConsentWithheld"),
-    handoffDelivered: t("vacancyInterest.handoffDelivered"),
-    handoffClosed: t("vacancyInterest.handoffClosed"),
-    handoffTooNew: t("vacancyInterest.handoffTooNew"),
-    // A serializable map (client-component prop), one entry per stable code.
-    handoffIneligible: Object.fromEntries(
-      [
-        "worker_not_matchable",
-        "not_public_vacancy",
-        "vacancy_not_live",
-        "interest_not_active",
-        "employer_not_identifiable",
-        "publication_date_unusable",
-      ].map((code) => [
-        code,
-        t.has(`vacancyInterest.ineligible.${code}`)
-          ? (t(`vacancyInterest.ineligible.${code}` as never) as string)
-          : t("vacancyInterest.sent"),
-      ]),
-    ) as Record<string, string>,
-    handoffPending: t("vacancyInterest.handoffPending"),
-    scopeNote: t("vacancyInterest.scopeNote"),
-    error: t("vacancyInterest.error"),
-  };
+  // stable codes → words, never a raw code on screen. ONE bag for every
+  // surface that mounts the control (board, public job page, Context Panel).
+  const vacancyInterestLabels = await resolveVacancyInterestLabels();
   const savedLabels = {
     save: t("saved.save"),
     saved: t("saved.saved"),

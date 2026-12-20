@@ -33,6 +33,7 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { FitBandChip } from "@/components/app/opportunities/fit-band-chip";
 import { MatchTierExplanation } from "@/components/app/match-tier-explanation";
 import { VacancyInterestButton } from "@/components/app/vacancy-interest-button";
+import { resolveVacancyInterestLabels } from "@/lib/opportunities/vacancy-interest-labels";
 import { VacancyTranslateControl } from "@/components/app/vacancy-translate-control";
 // The pure helper comes from the NON-client module: this page is a server
 // component, and importing it from the `"use client"` control made it a client
@@ -681,38 +682,9 @@ export default async function JobDetailPage({
       : to.has(`gap.${code}`)
         ? (to(`gap.${code}` as never) as string)
         : null;
-  const interestLabels = {
-    express: to("vacancyInterest.express"),
-    sent: to("vacancyInterest.sent"),
-    withdraw: to("vacancyInterest.withdraw"),
-    consentLabel: to("vacancyInterest.consentLabel"),
-    consentHint: to("vacancyInterest.consentHint"),
-    handoffQueued: to("vacancyInterest.handoffQueued"),
-    handoffQueuedConsentWithheld: to("vacancyInterest.handoffQueuedConsentWithheld"),
-    handoffDelivered: to("vacancyInterest.handoffDelivered"),
-    handoffClosed: to("vacancyInterest.handoffClosed"),
-    handoffTooNew: to("vacancyInterest.handoffTooNew"),
-    // A serializable map (client-component prop), one entry per stable code —
-    // the same construction the board uses.
-    handoffIneligible: Object.fromEntries(
-      [
-        "worker_not_matchable",
-        "not_public_vacancy",
-        "vacancy_not_live",
-        "interest_not_active",
-        "employer_not_identifiable",
-        "publication_date_unusable",
-      ].map((code) => [
-        code,
-        to.has(`vacancyInterest.ineligible.${code}`)
-          ? (to(`vacancyInterest.ineligible.${code}` as never) as string)
-          : to("vacancyInterest.sent"),
-      ]),
-    ) as Record<string, string>,
-    handoffPending: to("vacancyInterest.handoffPending"),
-    scopeNote: to("vacancyInterest.scopeNote"),
-    error: to("vacancyInterest.error"),
-  };
+  // "I want this job": the ONE label bag every surface that mounts the
+  // control uses (board, this page, the Context Panel).
+  const interestLabels = await resolveVacancyInterestLabels(active);
   const ready = reading?.kind === "ready" ? reading : null;
   const whyLine = ready
     ? ready.whyCodes.map(whyText).filter((s): s is string => s !== null).join(" · ")

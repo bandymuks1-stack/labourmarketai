@@ -412,10 +412,25 @@ describe("interest on a public vacancy — the same table, honest surfaces", () 
     const labelsBlock = btn.slice(btn.indexOf("labels: {"), btn.indexOf("};", btn.indexOf("labels: {")));
     expect(labelsBlock).not.toMatch(/=>\s*string/);
     expect(labelsBlock).toContain("handoffIneligible: Readonly<Record<string, string>>");
+    // The bag is built ONCE, for every surface that mounts the control (the
+    // board, the public job page, the Context Panel) — the serializable map is
+    // checked where it is built, and each surface is checked to take it from
+    // there rather than build a copy of its own.
+    const helper = read("lib", "opportunities", "vacancy-interest-labels.ts");
+    const bag = helper.slice(helper.indexOf("return {"), helper.indexOf("};", helper.indexOf("return {")));
+    expect(bag).not.toMatch(/handoffIneligible:\s*\(/);
+    expect(bag).toContain("handoffIneligible: Object.fromEntries(");
     const page = read("app", "[locale]", "dashboard", "opportunities", "page.tsx");
-    const labels = page.slice(page.indexOf("const vacancyInterestLabels = {"), page.indexOf("const savedLabels = {"));
-    expect(labels).not.toMatch(/handoffIneligible:\s*\(/);
-    expect(labels).toContain("Object.fromEntries(");
+    expect(page).toContain("const vacancyInterestLabels = await resolveVacancyInterestLabels();");
+    const jobPage = read("app", "[locale]", "(marketing)", "jobs", "[id]", "page.tsx");
+    expect(jobPage).toContain("const interestLabels = await resolveVacancyInterestLabels(active);");
+    expect(read("lib", "world-state", "vacancy-context-server.ts")).toContain(
+      "labels: await resolveVacancyInterestLabels(),",
+    );
+    // No surface lists the ineligibility codes for itself any more.
+    for (const surface of [page, jobPage]) {
+      expect(surface).not.toContain('"publication_date_unusable"');
+    }
   });
 
   it("the button's copy never claims an application, a message or a placement", () => {
