@@ -21748,7 +21748,6 @@
   "leagues": {
     "person": {
       "title": "Divizionai",
-      "row": "{activity} · {measure} · {period}",
       "measureConfirmed": "Patvirtintos valandos",
       "measureRecorded": "Įrašytos valandos",
       "allTime": "Visas laikas",
@@ -21766,7 +21765,6 @@
     },
     "organization": {
       "activityLabel": "Darbo rūšis",
-      "row": "{activity} · {measure} · {period}",
       "people": "Žmonės",
       "division": "{step} val. divizionas",
       "memberHours": "patvirtinta {confirmed} val. · įrašyta {recorded} val. · {period}",

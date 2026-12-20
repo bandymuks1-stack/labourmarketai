@@ -21748,7 +21748,6 @@
   "leagues": {
     "person": {
       "title": "Дивізіони",
-      "row": "{activity} · {measure} · {period}",
       "measureConfirmed": "Підтверджені години",
       "measureRecorded": "Записані години",
       "allTime": "Увесь час",
@@ -21766,7 +21765,6 @@
     },
     "organization": {
       "activityLabel": "Вид роботи",
-      "row": "{activity} · {measure} · {period}",
       "people": "Люди",
       "division": "Дивізіон {step} год",
       "memberHours": "підтверджено {confirmed} год · записано {recorded} год · {period}",

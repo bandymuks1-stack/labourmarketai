@@ -21748,7 +21748,6 @@
   "leagues": {
     "person": {
       "title": "Dywizje",
-      "row": "{activity} · {measure} · {period}",
       "measureConfirmed": "Potwierdzone godziny",
       "measureRecorded": "Zapisane godziny",
       "allTime": "Cały okres",
@@ -21766,7 +21765,6 @@
     },
     "organization": {
       "activityLabel": "Rodzaj pracy",
-      "row": "{activity} · {measure} · {period}",
       "people": "Osoby",
       "division": "Dywizja {step} godz.",
       "memberHours": "potwierdzone {confirmed} godz. · zapisane {recorded} godz. · {period}",

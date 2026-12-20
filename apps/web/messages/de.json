@@ -21748,7 +21748,6 @@
   "leagues": {
     "person": {
       "title": "Divisionen",
-      "row": "{activity} · {measure} · {period}",
       "measureConfirmed": "Bestätigte Stunden",
       "measureRecorded": "Erfasste Stunden",
       "allTime": "Gesamter Zeitraum",
@@ -21766,7 +21765,6 @@
     },
     "organization": {
       "activityLabel": "Art der Arbeit",
-      "row": "{activity} · {measure} · {period}",
       "people": "Personen",
       "division": "Division {step} Std.",
       "memberHours": "bestätigt {confirmed} Std. · erfasst {recorded} Std. · {period}",

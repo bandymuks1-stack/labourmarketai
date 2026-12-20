@@ -21748,7 +21748,6 @@
   "leagues": {
     "person": {
       "title": "Divisioner",
-      "row": "{activity} · {measure} · {period}",
       "measureConfirmed": "Bekräftade timmar",
       "measureRecorded": "Registrerade timmar",
       "allTime": "Hela tiden",
@@ -21766,7 +21765,6 @@
     },
     "organization": {
       "activityLabel": "Typ av arbete",
-      "row": "{activity} · {measure} · {period}",
       "people": "Personer",
       "division": "Division {step} tim",
       "memberHours": "bekräftat {confirmed} tim · registrerat {recorded} tim · {period}",

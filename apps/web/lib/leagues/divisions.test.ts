@@ -5,6 +5,7 @@ import { deriveWorkIntelligence, type WorkIntelligenceEntry } from "@/lib/journa
 import {
   LEAGUE_MEASURES,
   deriveOrganizationLeague,
+  figureLabel,
   derivePersonDivisions,
   membershipWindow,
   organizationConfirmedHoursOf,
@@ -486,5 +487,13 @@ describe("addresses", () => {
     expect(parseLeaguePeriod(undefined)).toBe("year");
     expect(parseLeagueMeasure("people")).toBe("people");
     expect(parseLeagueMeasure("overall")).toBe("confirmed_hours");
+  });
+});
+
+describe("figureLabel — every row says what its figure measures", () => {
+  it("names kind of work, measure and period, in that order", () => {
+    expect(figureLabel("Plytelių klojimas", "Patvirtintos valandos", "Visas laikas")).toBe(
+      "Plytelių klojimas · Patvirtintos valandos · Visas laikas",
+    );
   });
 });

@@ -46,6 +46,15 @@ import {
 
 export { CONFIRMED_HOURS_STEPS, type ConfirmedHoursStep };
 
+/**
+ * What a figure measures, in the one order every row states it (decision
+ * 0035): kind of work · measure · period. Each part arrives already in the
+ * viewer's language; the joint is a separator, not a sentence.
+ */
+export function figureLabel(activity: string, measure: string, period: string): string {
+  return `${activity} · ${measure} · ${period}`;
+}
+
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
 

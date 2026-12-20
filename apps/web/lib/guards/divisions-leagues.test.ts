@@ -84,7 +84,8 @@ describe("1 · nothing in the league code describes anybody across kinds of work
     const view = read("components/app/leagues/organization-league.tsx");
     expect(view).toMatch(/data-testid="league-team"[\s\S]*?data-measure=\{league\.orderedBy\}/);
     expect(view).toContain("{rowOf(league.orderedBy)}");
-    expect(view).toMatch(/t\("row", \{ activity: activityLabel, measure: t\(MEASURE_KEY\[measure\]\), period: periodDates \}\)/);
+    expect(view).toContain("figureLabel(activityLabel, t(MEASURE_KEY[measure]), periodDates)");
+    expect(read("components/app/leagues/person-divisions.tsx")).toContain('figureLabel(name, t("measureConfirmed"), t("allTime"))');
     const model = code(read("lib/leagues/divisions.ts"));
     expect(model).toMatch(/members: members\.filter\(\(m\) => m\.step === step\)\.sort\(byName\)/);
     expect(model).toMatch(/withoutDivision: members\.filter\(\(m\) => m\.step === null\)\.sort\(byName\)/);
@@ -162,11 +163,8 @@ describe("3 · the copy", () => {
 
   it.each(CATALOGUES)("%s names a division with its kind of work and its figure, never a name of worth", (locale) => {
     const leagues = at(catalogue(locale), "leagues") as Json;
-    // A figure row names kind of work, measure and period (decision 0035);
-    // a division names its figure on its own kind of work's row.
-    for (const ns of ["person", "organization"]) {
-      expect(at(leagues, `${ns}.row`)).toMatch(/\{activity\}.*\{measure\}.*\{period\}/);
-    }
+    // A division names its figure on its own kind of work's row; the row's
+    // kind of work · measure · period comes from `figureLabel`.
     expect(at(leagues, "person.step")).toMatch(/\{step\}/);
     expect(at(leagues, "organization.division")).toMatch(/\{step\}/);
     const worth =

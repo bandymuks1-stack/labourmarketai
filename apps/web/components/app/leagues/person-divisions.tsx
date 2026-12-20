@@ -1,6 +1,6 @@
 import type { Translate } from "@/components/app/work-in-numbers/format";
 import { Link } from "@/lib/i18n/navigation";
-import type { ActivityDivision, PersonDivisions } from "@/lib/leagues/divisions";
+import { figureLabel, type ActivityDivision, type PersonDivisions } from "@/lib/leagues/divisions";
 
 /**
  * A PERSON'S DIVISIONS (decision 0035) — one block of the Living CV, at its
@@ -48,7 +48,7 @@ function ActivityRow({ row, name, words }: { row: ActivityDivision; name: string
   return (
     <li className={ROW_CLASS} data-testid="division-row" data-activity={row.activityKey} data-step={row.step ?? ""}>
       <p className={LABEL_CLASS}>
-        {t("row", { activity: name, measure: t("measureConfirmed"), period: t("allTime") })}
+        {figureLabel(name, t("measureConfirmed"), t("allTime"))}
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className={FIGURE_CLASS} data-testid="division-confirmed-hours">
@@ -97,7 +97,7 @@ function UnattributedRow({
   const { t, hours } = words;
   return (
     <li className={ROW_CLASS} data-testid={testId}>
-      <p className={LABEL_CLASS}>{t("row", { activity: label, measure: t("measureConfirmed"), period: t("allTime") })}</p>
+      <p className={LABEL_CLASS}>{figureLabel(label, t("measureConfirmed"), t("allTime"))}</p>
       <span className={FIGURE_CLASS} data-testid={`${testId}-hours`}>
         {value === null ? t("notRead") : t("hours", { hours: hours(value) })}
       </span>

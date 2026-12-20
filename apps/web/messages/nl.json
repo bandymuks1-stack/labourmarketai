@@ -21748,7 +21748,6 @@
   "leagues": {
     "person": {
       "title": "Divisies",
-      "row": "{activity} · {measure} · {period}",
       "measureConfirmed": "Bevestigde uren",
       "measureRecorded": "Geregistreerde uren",
       "allTime": "Volledige periode",
@@ -21766,7 +21765,6 @@
     },
     "organization": {
       "activityLabel": "Soort werk",
-      "row": "{activity} · {measure} · {period}",
       "people": "Mensen",
       "division": "Divisie {step} uur",
       "memberHours": "bevestigd {confirmed} uur · geregistreerd {recorded} uur · {period}",

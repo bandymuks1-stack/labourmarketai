@@ -21748,7 +21748,6 @@
   "leagues": {
     "person": {
       "title": "Divisions",
-      "row": "{activity} · {measure} · {period}",
       "measureConfirmed": "Confirmed hours",
       "measureRecorded": "Recorded hours",
       "allTime": "All time",
@@ -21762,11 +21761,10 @@
       "notRead": "Not read",
       "none": "No divisions yet",
       "unknown": "Work history not read",
-      "unknownPartial": "Work history read only in part"
+      "unknownPartial": "Work history partly read"
     },
     "organization": {
       "activityLabel": "Kind of work",
-      "row": "{activity} · {measure} · {period}",
       "people": "People",
       "division": "{step} h division",
       "memberHours": "confirmed {confirmed} h · recorded {recorded} h · {period}",
@@ -21790,7 +21788,7 @@
       "recordsOf": "Records: {activity}",
       "teamsUnknown": "Teams not read",
       "empty": "No hours recorded by kind of work",
-      "partial": "Entries read only in part"
+      "partial": "Entries partly read"
     }
   }
 }

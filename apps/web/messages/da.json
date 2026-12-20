@@ -21287,7 +21287,6 @@
   "leagues": {
     "person": {
       "title": "Divisioner",
-      "row": "{activity} · {measure} · {period}",
       "measureConfirmed": "Bekræftede timer",
       "measureRecorded": "Registrerede timer",
       "allTime": "Hele perioden",
@@ -21305,7 +21304,6 @@
     },
     "organization": {
       "activityLabel": "Arbejdstype",
-      "row": "{activity} · {measure} · {period}",
       "people": "Personer",
       "division": "Division {step} t",
       "memberHours": "bekræftet {confirmed} t · registreret {recorded} t · {period}",

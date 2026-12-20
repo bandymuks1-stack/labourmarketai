@@ -1,6 +1,7 @@
 import type { Translate } from "@/components/app/work-in-numbers/format";
 import { Link } from "@/lib/i18n/navigation";
 import {
+  figureLabel,
   LEAGUE_MEASURES,
   LEAGUE_PERIOD_KEYS,
   type ActivityLeague,
@@ -180,7 +181,7 @@ function ActivityView({
       : (formatUtcDateRange(league.period.startIso, league.period.endIso, locale) ??
         `${league.period.startIso} – ${league.period.endIso}`);
   const rowOf = (measure: LeagueMeasure) =>
-    t("row", { activity: activityLabel, measure: t(MEASURE_KEY[measure]), period: periodDates });
+    figureLabel(activityLabel, t(MEASURE_KEY[measure]), periodDates);
   const shownOf = (measure: LeagueMeasure, figures: ActivityPeriodResult): string =>
     measure === "confirmed_hours"
       ? hours(figures.confirmedHours)

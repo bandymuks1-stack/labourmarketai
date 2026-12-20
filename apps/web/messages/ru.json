@@ -21748,7 +21748,6 @@
   "leagues": {
     "person": {
       "title": "Дивизионы",
-      "row": "{activity} · {measure} · {period}",
       "measureConfirmed": "Подтверждённые часы",
       "measureRecorded": "Записанные часы",
       "allTime": "Всё время",
@@ -21766,7 +21765,6 @@
     },
     "organization": {
       "activityLabel": "Вид работы",
-      "row": "{activity} · {measure} · {period}",
       "people": "Люди",
       "division": "Дивизион {step} ч",
       "memberHours": "подтверждено {confirmed} ч · записано {recorded} ч · {period}",
