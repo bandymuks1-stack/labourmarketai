@@ -16042,6 +16042,7 @@
       "findPeople": "Passende mensen vinden",
       "peopleNotYet": "Het matchen van mensen is nog niet opgeleverd — dat is het volgende doel. Dit is de context die wordt meegegeven:",
       "openCandidates": "Bekijk kandidaten voor deze behoefte",
+      "openNeed": "Behoefte openen",
       "workspacePersonal": "Persoonlijke ruimte",
       "missing": {
         "city": "stad",
@@ -16732,6 +16733,7 @@
       "unavailableUnknownType": "Dit soort object kan hier nog niet geopend worden.",
       "unavailableWorkContext": "Uw planning kon nu niet gelezen worden.",
       "unavailableGeneric": "Dit kon nu niet gelezen worden.",
+      "unavailablePersonOffRoster": "De gegevens van deze persoon openen vanuit de teamlijst van uw organisatie.",
       "historyInterest": {
         "interested": "U heeft interesse getoond.",
         "reviewed": "Het bedrijf heeft uw interesse bekeken.",

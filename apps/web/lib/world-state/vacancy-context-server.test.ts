@@ -78,6 +78,8 @@ vi.mock("@/lib/i18n/navigation", () => ({ Link: () => null }));
 // registry import from pulling the whole marketplace graph.
 vi.mock("@/lib/world-state/job-context-server", () => ({ resolveJobContext: vi.fn() }));
 vi.mock("@/lib/world-state/project-context-server", () => ({ resolveProjectContext: vi.fn() }));
+vi.mock("@/lib/world-state/person-context-server", () => ({ resolvePersonContext: vi.fn() }));
+vi.mock("@/lib/world-state/need-context-server", () => ({ resolveNeedContext: vi.fn() }));
 
 const { resolveVacancyContext } = await import("./vacancy-context-server");
 const { resolveEntityContext, REGISTERED_ENTITY_TYPES } = await import("./resolvers");
