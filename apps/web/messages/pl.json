@@ -1019,6 +1019,9 @@
         "awaitingReview": "Oczekujące na przegląd (wszystkie daty)",
         "confirmed": "Potwierdzone",
         "link": "Otwórz raport dziennika"
+      },
+      "league": {
+        "title": "Dywizje i ligi"
       }
     },
     "journalWindow": {
@@ -9055,6 +9058,7 @@
     "blocks": {
       "overview": "Przegląd",
       "experience": "Doświadczenie",
+      "divisions": "Dywizje",
       "projects": "Projekty",
       "photos": "Zdjęcia",
       "documents": "Dokumenty",
@@ -21770,6 +21774,52 @@
       "partlyPaid": "Faktury częściowo opłacone (pozostała kwota niezarejestrowana): {count}",
       "source": "Na podstawie faktur zarejestrowanych w Finansach. Nic nie jest szacowane.",
       "open": "Otwórz finanse"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Dywizje",
+      "measureConfirmed": "Potwierdzone godziny",
+      "measureRecorded": "Zapisane godziny",
+      "allTime": "Cały okres",
+      "step": "Dywizja {step} godz.",
+      "toStep": "Do progu {step} godz.",
+      "hours": "{hours} godz.",
+      "records": "Wpisy",
+      "recordsOf": "Wpisy: {activity}",
+      "notStatedJournal": "Nie podano rodzaju pracy · dziennik",
+      "notStatedOrganization": "Nie podano rodzaju pracy · wpisy organizacji",
+      "notRead": "Nie odczytano",
+      "none": "Nie ma jeszcze dywizji",
+      "unknown": "Historia pracy nieodczytana",
+      "unknownPartial": "Historia pracy odczytana tylko częściowo"
+    },
+    "organization": {
+      "activityLabel": "Rodzaj pracy",
+      "people": "Osoby",
+      "division": "Dywizja {step} godz.",
+      "memberHours": "potwierdzone {confirmed} godz. · zapisane {recorded} godz. · {period}",
+      "results": "Wyniki",
+      "period": {
+        "label": "Okres",
+        "month": "30 dni",
+        "year": "365 dni",
+        "all": "Cały okres",
+        "until": "do {date}"
+      },
+      "measure": {
+        "confirmedHours": "Potwierdzone godziny",
+        "recordedHours": "Zapisane godziny",
+        "people": "Osoby",
+        "finishedProjects": "Zakończone projekty"
+      },
+      "teams": "Zespoły",
+      "orderedByLabel": "Kolejność",
+      "records": "Wpisy",
+      "recordsOf": "Wpisy: {activity}",
+      "teamsUnknown": "Zespołów nie odczytano",
+      "empty": "Brak godzin według rodzaju pracy",
+      "partial": "Wpisy odczytane tylko częściowo"
     }
   }
 }

@@ -1019,6 +1019,9 @@
         "awaitingReview": "Afventer gennemgang (alle datoer)",
         "confirmed": "Bekræftet",
         "link": "Åbn journalrapporten"
+      },
+      "league": {
+        "title": "Divisioner og ligaer"
       }
     },
     "journalWindow": {
@@ -8594,6 +8597,7 @@
     "blocks": {
       "overview": "Oversigt",
       "experience": "Erfaring",
+      "divisions": "Divisioner",
       "projects": "Projekter",
       "photos": "Billeder",
       "documents": "Dokumenter",
@@ -21310,5 +21314,51 @@
     "termsLink": "Læs vilkårene",
     "business": "Jeg er bemyndiget til at forpligte denne organisation, som køber som virksomhed, ikke som forbruger.",
     "required": "Sæt kryds i begge felter for at fortsætte til betaling."
+  },
+  "leagues": {
+    "person": {
+      "title": "Divisioner",
+      "measureConfirmed": "Bekræftede timer",
+      "measureRecorded": "Registrerede timer",
+      "allTime": "Hele perioden",
+      "step": "Division {step} t",
+      "toStep": "Til trinnet {step} t",
+      "hours": "{hours} t",
+      "records": "Poster",
+      "recordsOf": "Poster: {activity}",
+      "notStatedJournal": "Arbejdstype ikke angivet · journal",
+      "notStatedOrganization": "Arbejdstype ikke angivet · organisationers poster",
+      "notRead": "Ikke læst",
+      "none": "Ingen divisioner endnu",
+      "unknown": "Arbejdshistorikken ikke læst",
+      "unknownPartial": "Arbejdshistorikken kun delvist læst"
+    },
+    "organization": {
+      "activityLabel": "Arbejdstype",
+      "people": "Personer",
+      "division": "Division {step} t",
+      "memberHours": "bekræftet {confirmed} t · registreret {recorded} t · {period}",
+      "results": "Resultater",
+      "period": {
+        "label": "Tidsrum",
+        "month": "30 dage",
+        "year": "365 dage",
+        "all": "Hele perioden",
+        "until": "til {date}"
+      },
+      "measure": {
+        "confirmedHours": "Bekræftede timer",
+        "recordedHours": "Registrerede timer",
+        "people": "Personer",
+        "finishedProjects": "Afsluttede projekter"
+      },
+      "teams": "Hold",
+      "orderedByLabel": "Rækkefølge",
+      "records": "Poster",
+      "recordsOf": "Poster: {activity}",
+      "teamsUnknown": "Holdene ikke læst",
+      "empty": "Ingen timer pr. arbejdstype",
+      "partial": "Posterne kun delvist læst"
+    }
   }
 }

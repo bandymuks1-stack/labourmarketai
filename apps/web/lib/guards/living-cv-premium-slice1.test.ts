@@ -155,8 +155,10 @@ describe("2 · the fact strip: years, projects, hours from the ONE experience re
 });
 
 describe("3 · one screen per block (decision 0034)", () => {
-  it("six blocks, each with its own address; anything else opens the Overview", () => {
-    expect([...CV_BLOCKS]).toEqual(["overview", "experience", "projects", "photos", "documents", "reviews"]);
+  it("seven blocks, each with its own address; anything else opens the Overview", () => {
+    // `divisions` joined by decision 0035 (FN-12.6): a block of its own, never appended to another.
+    expect([...CV_BLOCKS]).toEqual(["overview", "experience", "divisions", "projects", "photos", "documents", "reviews"]);
+    expect(parseCvBlock("divisions")).toBe("divisions");
     expect(parseCvBlock("projects")).toBe("projects");
     expect(parseCvBlock(["reviews"])).toBe("reviews");
     expect(parseCvBlock("nonsense")).toBe("overview");

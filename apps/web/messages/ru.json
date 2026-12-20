@@ -1019,6 +1019,9 @@
         "awaitingReview": "Ожидает проверки (все даты)",
         "confirmed": "Подтверждено",
         "link": "Открыть отчёт журнала"
+      },
+      "league": {
+        "title": "Дивизионы и лиги"
       }
     },
     "journalWindow": {
@@ -9055,6 +9058,7 @@
     "blocks": {
       "overview": "Обзор",
       "experience": "Опыт",
+      "divisions": "Дивизионы",
       "projects": "Проекты",
       "photos": "Фото",
       "documents": "Документы",
@@ -21770,6 +21774,52 @@
       "partlyPaid": "Частично оплаченные счета (остаток не зарегистрирован): {count}",
       "source": "По счетам, зарегистрированным вами в разделе «Финансы». Ничего не оценивается приблизительно.",
       "open": "Открыть финансы"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Дивизионы",
+      "measureConfirmed": "Подтверждённые часы",
+      "measureRecorded": "Записанные часы",
+      "allTime": "Всё время",
+      "step": "Дивизион {step} ч",
+      "toStep": "До ступени {step} ч",
+      "hours": "{hours} ч",
+      "records": "Записи",
+      "recordsOf": "Записи: {activity}",
+      "notStatedJournal": "Вид работы не указан · журнал",
+      "notStatedOrganization": "Вид работы не указан · записи организаций",
+      "notRead": "Не прочитано",
+      "none": "Дивизионов пока нет",
+      "unknown": "История работы не прочитана",
+      "unknownPartial": "История работы прочитана лишь частично"
+    },
+    "organization": {
+      "activityLabel": "Вид работы",
+      "people": "Люди",
+      "division": "Дивизион {step} ч",
+      "memberHours": "подтверждено {confirmed} ч · записано {recorded} ч · {period}",
+      "results": "Результаты",
+      "period": {
+        "label": "Период",
+        "month": "30 дней",
+        "year": "365 дней",
+        "all": "Всё время",
+        "until": "до {date}"
+      },
+      "measure": {
+        "confirmedHours": "Подтверждённые часы",
+        "recordedHours": "Записанные часы",
+        "people": "Люди",
+        "finishedProjects": "Завершённые проекты"
+      },
+      "teams": "Команды",
+      "orderedByLabel": "Порядок",
+      "records": "Записи",
+      "recordsOf": "Записи: {activity}",
+      "teamsUnknown": "Команды не прочитаны",
+      "empty": "Часов по видам работы нет",
+      "partial": "Записи прочитаны лишь частично"
     }
   }
 }

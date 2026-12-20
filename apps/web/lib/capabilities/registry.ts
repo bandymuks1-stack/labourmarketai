@@ -17,6 +17,7 @@ import { readHeldProfileRoles } from "@/lib/auth/profile-roles";
 import { readWorkerCoreRow, readWorkerSkillRows } from "@/lib/data/worker-core";
 import { listJournalEntries } from "@/lib/journal/journal-list-core";
 import { WORK_PERIOD_KEYS } from "@/lib/journal/work-intelligence";
+import { CONFIRMED_HOURS_STEPS, confirmedHoursStanding } from "@/lib/journal/confirmed-hours-steps";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import {
   readWorkspaceMemberships,
@@ -389,7 +390,13 @@ const journalWorkIntelligenceGet: CapabilityDescriptor = {
     "can claim (attributed), the confirmed part, hours shared with other " +
     "skills (involvement — never a total), share of attributed hours, " +
     "entries, days, contexts, first and last worked day and a 30-day trend; " +
-    "hours per kind of work; and `coverage` — how many entries the figures " +
+    "hours per kind of work with the part another party confirmed and its " +
+    "`division` — the confirmed-hours step that kind of work has reached " +
+    `(${CONFIRMED_HOURS_STEPS.join(" / ")} h; \`step\` null below the ` +
+    "first), the next step and the hours left to it; one division per kind " +
+    "of work, never combined across kinds of work, and `division` is null " +
+    "(not stated) for a windowed period or a read that stopped short; and " +
+    "`coverage` — how many entries the figures " +
     "rest on and whether a bounded read stopped short. `period` scopes the " +
     "skill and activity sections (default `all`); `scope` names it. No " +
     "score, rating or rank; nothing about other people or organizations.",
@@ -465,6 +472,12 @@ const journalWorkIntelligenceGet: CapabilityDescriptor = {
         activities: wi.activities.map((a) => ({
           key: a.key,
           hours: a.hours,
+          // Decision 0035: the part another party confirmed, and the
+          // division of THIS kind of work. A step is stated only from the
+          // whole history: a window or a cut-short read gives none.
+          confirmedHours: a.confirmedHours,
+          division:
+            wi.scope === "all" && !wi.coverage.truncated ? confirmedHoursStanding(a.confirmedHours) : null,
           share: a.share,
           entries: a.entries,
           lastWorkedDay: a.lastWorkedDay,

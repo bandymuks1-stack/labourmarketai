@@ -1019,6 +1019,9 @@
         "awaitingReview": "Очікують розгляду (усі дати)",
         "confirmed": "Підтверджено",
         "link": "Відкрити звіт журналу"
+      },
+      "league": {
+        "title": "Дивізіони та ліги"
       }
     },
     "journalWindow": {
@@ -9055,6 +9058,7 @@
     "blocks": {
       "overview": "Огляд",
       "experience": "Досвід",
+      "divisions": "Дивізіони",
       "projects": "Проєкти",
       "photos": "Фото",
       "documents": "Документи",
@@ -21770,6 +21774,52 @@
       "partlyPaid": "Частково оплачені рахунки (залишок не зареєстровано): {count}",
       "source": "За рахунками, які ви зареєстрували у розділі «Фінанси». Нічого не оцінюється приблизно.",
       "open": "Відкрити фінанси"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Дивізіони",
+      "measureConfirmed": "Підтверджені години",
+      "measureRecorded": "Записані години",
+      "allTime": "Увесь час",
+      "step": "Дивізіон {step} год",
+      "toStep": "До ступеня {step} год",
+      "hours": "{hours} год",
+      "records": "Записи",
+      "recordsOf": "Записи: {activity}",
+      "notStatedJournal": "Вид роботи не вказано · журнал",
+      "notStatedOrganization": "Вид роботи не вказано · записи організацій",
+      "notRead": "Не прочитано",
+      "none": "Дивізіонів поки немає",
+      "unknown": "Історію роботи не прочитано",
+      "unknownPartial": "Історію роботи прочитано лише частково"
+    },
+    "organization": {
+      "activityLabel": "Вид роботи",
+      "people": "Люди",
+      "division": "Дивізіон {step} год",
+      "memberHours": "підтверджено {confirmed} год · записано {recorded} год · {period}",
+      "results": "Результати",
+      "period": {
+        "label": "Період",
+        "month": "30 днів",
+        "year": "365 днів",
+        "all": "Увесь час",
+        "until": "до {date}"
+      },
+      "measure": {
+        "confirmedHours": "Підтверджені години",
+        "recordedHours": "Записані години",
+        "people": "Люди",
+        "finishedProjects": "Завершені проєкти"
+      },
+      "teams": "Команди",
+      "orderedByLabel": "Порядок",
+      "records": "Записи",
+      "recordsOf": "Записи: {activity}",
+      "teamsUnknown": "Команди не прочитано",
+      "empty": "Годин за видами роботи немає",
+      "partial": "Записи прочитано лише частково"
     }
   }
 }

@@ -1019,6 +1019,9 @@
         "awaitingReview": "Laukia peržiūros (visos datos)",
         "confirmed": "Patvirtinta",
         "link": "Atverti žurnalo ataskaitą"
+      },
+      "league": {
+        "title": "Divizionai ir lygos"
       }
     },
     "journalWindow": {
@@ -9055,6 +9058,7 @@
     "blocks": {
       "overview": "Apžvalga",
       "experience": "Patirtis",
+      "divisions": "Divizionai",
       "projects": "Projektai",
       "photos": "Nuotraukos",
       "documents": "Dokumentai",
@@ -21770,6 +21774,52 @@
       "partlyPaid": "Iš dalies apmokėtos sąskaitos (likutis neužregistruotas): {count}",
       "source": "Pagal Finansuose užregistruotas sąskaitas. Niekas nėra apskaičiuota apytiksliai.",
       "open": "Atidaryti finansus"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Divizionai",
+      "measureConfirmed": "Patvirtintos valandos",
+      "measureRecorded": "Įrašytos valandos",
+      "allTime": "Visas laikas",
+      "step": "{step} val. divizionas",
+      "toStep": "Iki {step} val. pakopos",
+      "hours": "{hours} val.",
+      "records": "Įrašai",
+      "recordsOf": "Įrašai: {activity}",
+      "notStatedJournal": "Darbo rūšis nenurodyta · žurnalas",
+      "notStatedOrganization": "Darbo rūšis nenurodyta · organizacijų įrašai",
+      "notRead": "Neperskaityta",
+      "none": "Divizionų dar nėra",
+      "unknown": "Darbo istorija neperskaityta",
+      "unknownPartial": "Darbo istorija perskaityta tik iš dalies"
+    },
+    "organization": {
+      "activityLabel": "Darbo rūšis",
+      "people": "Žmonės",
+      "division": "{step} val. divizionas",
+      "memberHours": "patvirtinta {confirmed} val. · įrašyta {recorded} val. · {period}",
+      "results": "Rezultatai",
+      "period": {
+        "label": "Laikotarpis",
+        "month": "30 dienų",
+        "year": "365 dienos",
+        "all": "Visas laikas",
+        "until": "iki {date}"
+      },
+      "measure": {
+        "confirmedHours": "Patvirtintos valandos",
+        "recordedHours": "Įrašytos valandos",
+        "people": "Žmonės",
+        "finishedProjects": "Baigti projektai"
+      },
+      "teams": "Komandos",
+      "orderedByLabel": "Rikiavimas",
+      "records": "Įrašai",
+      "recordsOf": "Įrašai: {activity}",
+      "teamsUnknown": "Komandos neperskaitytos",
+      "empty": "Valandų pagal darbo rūšį nėra",
+      "partial": "Įrašai perskaityti tik iš dalies"
     }
   }
 }
