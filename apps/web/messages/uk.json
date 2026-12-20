@@ -18650,7 +18650,9 @@
     "draftSummaryWithSite": "Чернетка Робочого журналу за {date} на обʼєкті {site}: «{notes}». Ще нічого не збережено — підтвердження запише саме цей запис.",
     "draftChooseContext": "Цей запис може належати до кількох робочих контекстів: {options}. До якого його віднести?",
     "draftContext": "Контекст: {context}.",
-    "confirmSummary": "Запис журналу збережено. Розпізнавання навичок: додано — {added}, посилено — {strengthened}, очікують розгляду — {reviewNeeded}."
+    "confirmSummary": "Запис журналу збережено. Розпізнавання навичок: додано — {added}, посилено — {strengthened}, очікують розгляду — {reviewNeeded}.",
+    "hoursDraftSummary": "Готово до запису: {worker}, {date}, обʼєкт {site}, {hours} год, організація {org}. Ще нічого не збережено. Потрібне ваше підтвердження.",
+    "hoursRecorded": "Записано: {worker}, {date}, обʼєкт {site}, {hours} год."
   },
   "notificationPrefs": {
     "title": "Сповіщення",
