@@ -14,6 +14,8 @@
  * makes the figure unknown or "at least"; no stage is called empty unless
  * every read that could name its people answered. Plans (`work_plan_entries`)
  * and recorded work (`journal_entries`) are separate figures, never summed.
+ * Recorded work that states no duration, or states it in days, is carried as
+ * such beside the hours: it is work, never "0 hours".
  * Nothing here scores, orders by output or compares people.
  *
  * NO INVENTED HOURS. A plan gets an hour total only where its SHIFT PATTERN
@@ -58,7 +60,12 @@ export type RecordedHours =
       readonly kind: "known";
       readonly hours: number;
       readonly confirmedHours: number;
+      /** Work recorded in `days` units: its own figure, never turned into hours. */
+      readonly dayUnits: number;
       readonly entries: number;
+      /** Of `entries`: those that state no duration. Work that exists, with
+       *  an unstated amount: never read as zero hours. */
+      readonly entriesWithoutDuration: number;
       readonly atLeast: boolean;
     }
   /** The person works here through a team: the hours are in the team's log,
@@ -438,7 +445,9 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
                 kind: "known",
                 hours: h?.hours ?? 0,
                 confirmedHours: h?.confirmedHours ?? 0,
+                dayUnits: h?.dayUnits ?? 0,
                 entries: h?.entries ?? 0,
+                entriesWithoutDuration: h?.entriesWithoutDuration ?? 0,
                 // A team member may have more in the team's log.
                 atLeast: journaled.truncated || w.viaTeam === true,
               };
@@ -487,7 +496,9 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
             kind: "known",
             hours: round1(journaled.hours),
             confirmedHours: round1(journaled.confirmedHours),
+            dayUnits: journaled.dayUnits,
             entries: journaled.entries,
+            entriesWithoutDuration: journaled.entriesWithoutDuration,
             atLeast: journaled.truncated,
           }
         : { kind: "unknown" },

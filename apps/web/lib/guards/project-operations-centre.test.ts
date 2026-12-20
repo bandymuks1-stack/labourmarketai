@@ -26,6 +26,8 @@ import type { ReadinessItem, WorkerOps } from "@/lib/projects/operations-derive"
 import type { WorkTask } from "@/lib/tasks/task-model";
 import { PRIMARY_ROUTES } from "./primary-route-smoke";
 import { activeLocales } from "@/lib/i18n/config";
+import { createTranslator } from "next-intl";
+import { recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 
 /**
  * PROJECT OPERATIONS CENTRE guards (control room PR G, gap map §6 + §7).
@@ -474,6 +476,88 @@ describe("6. the page keeps the board AND renders the composed sections honestly
     expect(code).not.toMatch(/useState|useTransition|useEffect/);
     expect(code).not.toMatch(/draggable|onDragStart|onDrop/);
   });
+});
+
+describe("6b. journaled work that states no duration is never '0 h' (FN-2.4)", () => {
+  // Owner walk 2026-12-19: five entries on a project, none with a duration,
+  // and the hours section said "0 h" journaled and "0 h" confirmed.
+  it("the journaled chip is composed by the team view's one rule, from existing keys", () => {
+    expect(PAGE).toMatch(/recordedWorkWords\(projectHours\.journaled, journaledWording\)/);
+    expect(PAGE).toMatch(/getTranslations\("projectTeamView"\)/);
+    expect(PAGE).toMatch(/hours: \(n: number\) => tCentre\("hours\.value", \{ hours: hoursFmt\.format\(n\) \}\)/);
+    expect(PAGE).toMatch(/days: \(n: number\) => tTeamView\("daysNoTimes", \{ n \}\)/);
+    expect(PAGE).toMatch(/untimed: \(n: number\) => tTeamView\("untimed", \{ n \}\)/);
+    // The bare figure is gone from the journaled chip.
+    expect(PAGE).not.toMatch(/hoursFmt\.format\(projectHours\.journaled\.hours\)/);
+    // The team view says the same amounts through the same function.
+    expect(read("components/app/projects/team-view/team-words.ts")).toMatch(/recordedWorkWords\(r, \{/);
+  });
+
+  it("no confirmed-hours chip beside work that states no hours; the chip keeps the hours as a number", () => {
+    expect(PAGE).toMatch(
+      /projectHours\.journaled\.state === "measured" && recordedWithoutHours\(projectHours\.journaled\) \? null : \(\s*<span className=\{chipClass\} data-testid="ops-centre-hours-confirmed">/,
+    );
+    expect(PAGE).toMatch(
+      /data-testid="ops-centre-hours-journaled"\s*data-hours=\{projectHours\.journaled\.state === "measured" \? projectHours\.journaled\.hours : undefined\}/,
+    );
+  });
+
+  for (const locale of activeLocales) {
+    const msgs = JSON.parse(read(`messages/${locale}.json`)) as Record<string, unknown>;
+    const tr = (namespace: string) =>
+      createTranslator({ locale, messages: msgs, namespace: namespace as never, onError: (e) => { throw e; } }) as unknown as (
+        key: string,
+        values?: Record<string, string | number>,
+      ) => string;
+    const tCentre = tr("projectOps.centre");
+    const tTeamView = tr("projectTeamView");
+    const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    // The page's own wiring, key for key (pinned above).
+    const wording = {
+      hours: (n: number) => tCentre("hours.value", { hours: fmt.format(n) }),
+      days: (n: number) => tTeamView("daysNoTimes", { n }),
+      untimed: (n: number) => tTeamView("untimed", { n }),
+    };
+    const zero = wording.hours(0);
+    const journaled = (over: Partial<{ hours: number; dayUnits: number; entries: number; entriesWithoutDuration: number }>) => ({
+      hours: 0,
+      dayUnits: 0,
+      entries: 0,
+      entriesWithoutDuration: 0,
+      ...over,
+    });
+
+    it(`${locale}: only entries without a duration: the entries are named, no hours figure, no confirmed chip`, () => {
+      const j = journaled({ entries: 5, entriesWithoutDuration: 5 });
+      expect(recordedWorkWords(j, wording)).toBe(tTeamView("untimed", { n: 5 }));
+      expect(recordedWorkWords(j, wording)).not.toContain(zero);
+      expect(recordedWithoutHours(j)).toBe(true);
+    });
+
+    it(`${locale}: mixed: the stated hours, and the entries without a duration beside them`, () => {
+      const j = journaled({ hours: 12.5, entries: 5, entriesWithoutDuration: 3 });
+      expect(recordedWorkWords(j, wording)).toBe(`${wording.hours(12.5)} · ${tTeamView("untimed", { n: 3 })}`);
+      expect(recordedWithoutHours(j)).toBe(false);
+      // Day records stay days, never hours.
+      const withDays = journaled({ hours: 8, dayUnits: 2, entries: 4, entriesWithoutDuration: 1 });
+      expect(recordedWorkWords(withDays, wording)).toBe(
+        `${wording.hours(8)} + ${tTeamView("daysNoTimes", { n: 2 })} · ${tTeamView("untimed", { n: 1 })}`,
+      );
+      const daysOnly = journaled({ dayUnits: 2, entries: 2 });
+      expect(recordedWorkWords(daysOnly, wording)).toBe(tTeamView("daysNoTimes", { n: 2 }));
+      expect(recordedWithoutHours(daysOnly)).toBe(true);
+    });
+
+    it(`${locale}: no entries: the true zero keeps its wording, with its confirmed chip`, () => {
+      const j = journaled({});
+      expect(recordedWorkWords(j, wording)).toBe(zero);
+      expect(recordedWithoutHours(j)).toBe(false);
+      // Every entry timed: unchanged.
+      const timed = journaled({ hours: 40, entries: 5 });
+      expect(recordedWorkWords(timed, wording)).toBe(wording.hours(40));
+      expect(recordedWithoutHours(timed)).toBe(false);
+    });
+  }
 });
 
 describe("7. registered everywhere a module must be", () => {
