@@ -412,25 +412,25 @@ describe("interest on a public vacancy — the same table, honest surfaces", () 
     const labelsBlock = btn.slice(btn.indexOf("labels: {"), btn.indexOf("};", btn.indexOf("labels: {")));
     expect(labelsBlock).not.toMatch(/=>\s*string/);
     expect(labelsBlock).toContain("handoffIneligible: Readonly<Record<string, string>>");
-    // The bag is built ONCE, for every surface that mounts the control (the
-    // board, the public job page, the Context Panel) — the serializable map is
-    // checked where it is built, and each surface is checked to take it from
-    // there rather than build a copy of its own.
+    // The bag is built ONCE for the board and the Context Panel — the
+    // serializable map is checked where it is built, and each of them takes it
+    // from there. The public job page (under the owner's /jobs waiver) keeps
+    // its own copy until that waiver is revised.
     const helper = read("lib", "opportunities", "vacancy-interest-labels.ts");
     const bag = helper.slice(helper.indexOf("return {"), helper.indexOf("};", helper.indexOf("return {")));
     expect(bag).not.toMatch(/handoffIneligible:\s*\(/);
     expect(bag).toContain("handoffIneligible: Object.fromEntries(");
     const page = read("app", "[locale]", "dashboard", "opportunities", "page.tsx");
     expect(page).toContain("const vacancyInterestLabels = await resolveVacancyInterestLabels();");
-    const jobPage = read("app", "[locale]", "(marketing)", "jobs", "[id]", "page.tsx");
-    expect(jobPage).toContain("const interestLabels = await resolveVacancyInterestLabels(active);");
     expect(read("lib", "world-state", "vacancy-context-server.ts")).toContain(
       "labels: await resolveVacancyInterestLabels(),",
     );
-    // No surface lists the ineligibility codes for itself any more.
-    for (const surface of [page, jobPage]) {
-      expect(surface).not.toContain('"publication_date_unusable"');
-    }
+    // The board no longer lists the ineligibility codes for itself.
+    expect(page).not.toContain('"publication_date_unusable"');
+    const jobPage = read("app", "[locale]", "(marketing)", "jobs", "[id]", "page.tsx");
+    const jobLabels = jobPage.slice(jobPage.indexOf("const interestLabels = {"), jobPage.indexOf("const ready = "));
+    expect(jobLabels).not.toMatch(/handoffIneligible:\s*\(/);
+    expect(jobLabels).toContain("Object.fromEntries(");
   });
 
   it("the button's copy never claims an application, a message or a placement", () => {
