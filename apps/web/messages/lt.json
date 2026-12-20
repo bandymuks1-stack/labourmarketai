@@ -78,7 +78,6 @@
   },
   "learningCompass": {
     "title": "Mokymosi kompasas",
-    "subtitle": "Nuo jūsų mokymosi ir darbo įrašų iki realių galimybių — kiekviena eilutė žemiau kyla iš jūsų įrašų ir tos pačios atrankos, kurią mato darbdaviai.",
     "becoming": "Kuo tampate",
     "becomingNone": "Darbo kryptis dar nepasirinkta.",
     "studyingAt": "Mokotės: {institution}",
@@ -5947,12 +5946,10 @@
   },
   "privacySelfService": {
     "title": "Privatumas ir jūsų duomenys",
-    "intro": "Atsisiųskite savo duomenų kopiją arba pateikite paskyros šalinimo užklausą.",
     "accountLink": "Mano duomenys: kopija ir šalinimas",
     "backToAccount": "Grįžti į paskyrą",
     "export": {
       "title": "Mano duomenų kopija",
-      "body": "Atsisiųskite savo profilio, darbo žurnalo, įgūdžių ir sutikimų duomenis vienu failu.",
       "includes": "Faile — tik jūsų duomenys: profilis, sutikimų istorija, profesinė kortelė, žurnalo įrašai, įgūdžiai ir dokumentų sąrašas (be failų turinio, be kitų žmonių žinučių).",
       "download": "Atsisiųsti mano duomenis"
     },
@@ -8527,15 +8524,11 @@
   "documents": {
     "eyebrow": "MANO DOKUMENTAI",
     "title": "Mano dokumentai",
-    "subtitle": "Ką turite, ko trūksta ir koks kitas žingsnis — pagal šalį.",
     "preparing": "Šiuo metu nepasiekiama.",
     "reports": {
       "title": "Ataskaitos ir eksportas",
-      "intro": "Sukurkite spausdinimui paruoštą ataskaitą iš savo duomenų. PDF veikia per naršyklės spausdinimą / išsaugojimą; Excel ir Word dar negalimi.",
       "cv": "Profesinis CV",
-      "cvNote": "Atidarykite ir spausdinkite / išsaugokite kaip PDF",
       "evidence": "Įrodymų ataskaita",
-      "evidenceNote": "Atidarykite ir spausdinkite / išsaugokite kaip PDF",
       "journal": "Darbo žurnalo eksportas",
       "journalNote": "Atsisiųskite kaip CSV (atsidaro su Excel)",
       "formatStatus": "PDF: galima · CSV: galima · Excel / Word: dar neprieinama"
@@ -8560,7 +8553,7 @@
     },
     "noWorker": "Pirmiausia susikurkite darbuotojo profilį — dokumentai priklauso jam.",
     "error": "Nepavyko įkelti jūsų dokumentų.",
-    "empty": "Dokumentų dar neužfiksuota. Pradėkite nuo CV ir asmens dokumento.",
+    "empty": "Dokumentų dar neužfiksuota.",
     "list": {
       "title": "Jūsų dokumentai"
     },
@@ -8575,7 +8568,6 @@
     },
     "country": {
       "title": "Ko trūksta į šalį",
-      "help": "Pasirinkite paskirties šalį ir matysite, kokių dokumentų ji prašo.",
       "mine": "Pirmiausia — šalys, kuriose norite dirbti.",
       "unknown": "Šalies {country} reikalavimų sąrašas dar nesuvestas — nerodome nieko, vietoj spėliojimo.",
       "next": "Jei dirbsite šioje šalyje, prieš susitarimą aptarkite su darbdaviu: {doc}. Įkelti nieko nereikia.",
@@ -8608,8 +8600,6 @@
       "needsGate": "Šiuo metu nepasiekiama.",
       "onLabel": "Suvestinės dalinamos: ĮJUNGTA",
       "offLabel": "Suvestinės dalinamos: IŠJUNGTA",
-      "onHint": "Agentūra mato tik skaičius. Bakstelėkite, kad išjungtumėte.",
-      "offHint": "Niekas nesidalinama. Bakstelėkite, kad dalintumėte kategorijų skaičius.",
       "saving": "Saugoma…",
       "error": {
         "error": "Nepavyko išsaugoti. Pabandykite dar kartą.",

@@ -78,7 +78,6 @@
   },
   "learningCompass": {
     "title": "Lernkompass",
-    "subtitle": "Von Ihren Lern- und Arbeitsaufzeichnungen zu echten Chancen — jede Zeile unten stammt aus Ihren eigenen Aufzeichnungen und demselben Matching, das Arbeitgeber sehen.",
     "becoming": "Wer Sie werden",
     "becomingNone": "Noch keine Arbeitsrichtung gewählt.",
     "studyingAt": "Studium: {institution}",
@@ -5947,12 +5946,10 @@
   },
   "privacySelfService": {
     "title": "Datenschutz und Ihre Daten",
-    "intro": "Laden Sie eine Kopie Ihrer Daten herunter oder stellen Sie einen Antrag auf Kontolöschung.",
     "accountLink": "Meine Daten: Kopie und Löschung",
     "backToAccount": "Zurück zum Konto",
     "export": {
       "title": "Eine Kopie meiner Daten",
-      "body": "Laden Sie Ihr Profil, Arbeitsjournal, Ihre Fähigkeiten und Einwilligungsdaten als eine Datei herunter.",
       "includes": "Die Datei enthält nur Ihre eigenen Daten: Profil, Einwilligungshistorie, Arbeitskraft-Karte, Journaleinträge, Fähigkeiten und Ihre Dokumentenliste (keine Dateiinhalte, keine Nachrichten anderer Personen).",
       "download": "Meine Daten herunterladen"
     },
@@ -8527,15 +8524,11 @@
   "documents": {
     "eyebrow": "MEINE DOKUMENTE",
     "title": "Meine Dokumente",
-    "subtitle": "Was Sie haben, was fehlt und der nächste Schritt — pro Land.",
     "preparing": "Derzeit nicht verfügbar.",
     "reports": {
       "title": "Berichte & Exporte",
-      "intro": "Erstellen Sie einen druckfertigen Bericht aus Ihren eigenen Daten. PDF funktioniert über die Druck-/Speicherfunktion Ihres Browsers; Excel und Word sind noch nicht verfügbar.",
       "cv": "Professioneller Lebenslauf",
-      "cvNote": "Öffnen und drucken / als PDF speichern",
       "evidence": "Nachweisbericht",
-      "evidenceNote": "Öffnen und drucken / als PDF speichern",
       "journal": "Arbeitsjournal-Export",
       "journalNote": "Als CSV herunterladen (öffnet sich in Excel)",
       "formatStatus": "PDF: verfügbar · CSV: verfügbar · Excel / Word: noch nicht verfügbar"
@@ -8560,7 +8553,7 @@
     },
     "noWorker": "Erstellen Sie zuerst Ihr Arbeitskraft-Profil — Dokumente werden daran angehängt.",
     "error": "Ihre Dokumente konnten nicht geladen werden.",
-    "empty": "Noch keine Dokumente erfasst. Beginnen Sie mit Ihrem Lebenslauf und Ihrem Ausweisdokument.",
+    "empty": "Noch keine Dokumente erfasst.",
     "list": {
       "title": "Ihre Dokumente"
     },
@@ -8575,7 +8568,6 @@
     },
     "country": {
       "title": "Was für ein Land fehlt",
-      "help": "Wählen Sie ein Zielland, um zu sehen, welche Dokumente dort verlangt werden.",
       "mine": "Ihre Wunschländer stehen zuerst.",
       "unknown": "Die Anforderungsliste für {country} wurde noch nicht kuratiert — wir zeigen lieber nichts an, statt zu raten.",
       "next": "Wenn Sie in diesem Land arbeiten, stimmen Sie dies vor der Vereinbarung mit dem Arbeitgeber ab: {doc}. Hochladen ist nicht nötig.",
@@ -8608,8 +8600,6 @@
       "needsGate": "Derzeit nicht verfügbar.",
       "onLabel": "Aggregate werden geteilt: AN",
       "offLabel": "Aggregate werden geteilt: AUS",
-      "onHint": "Ihre Agentur sieht nur Zahlen. Tippen Sie zum Ausschalten.",
-      "offHint": "Nichts wird geteilt. Tippen Sie, um Zählwerte auf Kategorienebene zu teilen.",
       "saving": "Wird gespeichert…",
       "error": {
         "error": "Speichern fehlgeschlagen. Versuchen Sie es erneut.",

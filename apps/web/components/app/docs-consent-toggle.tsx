@@ -74,9 +74,6 @@ export function DocsConsentToggle({
                 ? t("onLabel")
                 : t("offLabel")}
           </button>
-          <span className="text-meta leading-relaxed text-text-muted">
-            {effective ? t("onHint") : t("offHint")}
-          </span>
           {state?.outcome === "error" || state?.outcome === "no_worker" ? (
             <span className="text-meta text-state-warning" role="status">
               {t(`error.${state.outcome}`)}

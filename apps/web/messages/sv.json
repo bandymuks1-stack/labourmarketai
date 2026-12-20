@@ -78,7 +78,6 @@
   },
   "learningCompass": {
     "title": "Lärandekompass",
-    "subtitle": "Från dina lärande- och arbetsposter till verkliga möjligheter – varje rad nedan kommer från dina egna poster och samma matchning som alla arbetsgivare ser.",
     "becoming": "Vem du håller på att bli",
     "becomingNone": "Ingen arbetsinriktning vald ännu.",
     "studyingAt": "Studerar: {institution}",
@@ -5947,12 +5946,10 @@
   },
   "privacySelfService": {
     "title": "Integritet och dina uppgifter",
-    "intro": "Ladda ner en kopia av dina uppgifter eller lämna in en begäran om att radera kontot.",
     "accountLink": "Mina uppgifter: kopia och radering",
     "backToAccount": "Tillbaka till kontot",
     "export": {
       "title": "En kopia av mina uppgifter",
-      "body": "Ladda ner din profil, arbetsjournal, dina färdigheter och samtyckesuppgifter som en fil.",
       "includes": "Filen innehåller bara dina egna uppgifter: profil, samtyckeshistorik, arbetstagarkort, journalposter, färdigheter och din dokumentlista (inget filinnehåll, inga andra personers meddelanden).",
       "download": "Ladda ner mina uppgifter"
     },
@@ -8527,15 +8524,11 @@
   "documents": {
     "eyebrow": "MINA DOKUMENT",
     "title": "Mina dokument",
-    "subtitle": "Vad du har, vad som saknas och nästa steg – per land.",
     "preparing": "Inte tillgängligt just nu.",
     "reports": {
       "title": "Rapporter och exporter",
-      "intro": "Skapa en utskriftsklar rapport från dina egna data. PDF fungerar via webbläsarens utskrift/spara; Excel och Word är inte tillgängliga än.",
       "cv": "Yrkes-CV",
-      "cvNote": "Öppna och skriv ut / spara som PDF",
       "evidence": "Rapport över belägg",
-      "evidenceNote": "Öppna och skriv ut / spara som PDF",
       "journal": "Export av arbetsjournal",
       "journalNote": "Ladda ner som CSV (öppnas i Excel)",
       "formatStatus": "PDF: tillgänglig · CSV: tillgänglig · Excel / Word: inte tillgänglig än"
@@ -8560,7 +8553,7 @@
     },
     "noWorker": "Skapa först din arbetstagarprofil – dokumenten kopplas till den.",
     "error": "Det gick inte att läsa in dina dokument.",
-    "empty": "Inga dokument registrerade än. Börja med ditt CV och din identitetshandling.",
+    "empty": "Inga dokument registrerade än.",
     "list": {
       "title": "Dina dokument"
     },
@@ -8575,7 +8568,6 @@
     },
     "country": {
       "title": "Vad som saknas för ett land",
-      "help": "Välj ett destinationsland för att se vilka dokument det kräver.",
       "mine": "Dina föredragna länder visas först.",
       "unknown": "Kravlistan för {country} har inte sammanställts än – vi visar hellre ingenting än gissar.",
       "next": "Om du arbetar i det här landet, kom överens med arbetsgivaren om detta före avtalet: {doc}. Inget behöver laddas upp.",
@@ -8608,8 +8600,6 @@
       "needsGate": "Inte tillgängligt just nu.",
       "onLabel": "Delning av sammanställningar: PÅ",
       "offLabel": "Delning av sammanställningar: AV",
-      "onHint": "Ditt bemanningsföretag ser bara antal. Tryck för att stänga av.",
-      "offHint": "Inget delas. Tryck för att dela antal per kategori.",
       "saving": "Sparar…",
       "error": {
         "error": "Det gick inte att spara. Försök igen.",

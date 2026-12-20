@@ -732,7 +732,6 @@ export default async function WorkerDocumentsPage({
             <h2 className="font-display text-lg font-semibold text-text-primary">
               {t("country.title")}
             </h2>
-            <p className="text-xs text-text-secondary">{t("country.help")}</p>
             {hasMyCountries ? (
               <p className="text-xs text-text-secondary" data-testid="documents-country-mine">
                 {t("country.mine")}
@@ -995,12 +994,12 @@ function WorkProofExports({
   workProof: WorkProofSummary;
 }) {
   const exports = [
-    { key: "cv", href: "/cv", label: t("reports.cv"), note: t("reports.cvNote") },
+    { key: "cv", href: "/cv", label: t("reports.cv"), note: null },
     {
       key: "evidence",
       href: "/dashboard/reports/evidence",
       label: t("reports.evidence"),
-      note: t("reports.evidenceNote"),
+      note: null,
     },
     {
       key: "journal",
@@ -1022,7 +1021,6 @@ function WorkProofExports({
       <span className="font-mono text-meta uppercase tracking-label text-text-muted">
         {tc("workProof.title")}
       </span>
-      <p className="text-xs text-text-secondary">{t("reports.intro")}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {/* Own journal evidence — REAL counts (head counts over the worker's
             own rows) linking the real journal surface; unreadable counts say
@@ -1051,7 +1049,7 @@ function WorkProofExports({
               className={cardClass}
             >
               <span className="font-semibold">{e.label}</span>
-              <span className="text-xs text-text-muted">{e.note}</span>
+              {e.note ? <span className="text-xs text-text-muted">{e.note}</span> : null}
             </a>
           ) : (
             <Link
@@ -1061,7 +1059,7 @@ function WorkProofExports({
               className={cardClass}
             >
               <span className="font-semibold">{e.label}</span>
-              <span className="text-xs text-text-muted">{e.note}</span>
+              {e.note ? <span className="text-xs text-text-muted">{e.note}</span> : null}
             </Link>
           ),
         )}
@@ -1197,7 +1195,6 @@ function Header({ t }: { t: Awaited<ReturnType<typeof getTranslations>> }) {
         {t("eyebrow")}
       </p>
       <PageTitle>{t("title")}</PageTitle>
-      <p className="text-sm text-text-secondary">{t("subtitle")}</p>
     </header>
   );
 }

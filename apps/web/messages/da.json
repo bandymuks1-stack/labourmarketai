@@ -78,7 +78,6 @@
   },
   "learningCompass": {
     "title": "Læringskompas",
-    "subtitle": "Fra dine lærings- og arbejdsregistreringer til reelle muligheder — hver linje nedenfor kommer fra dine egne registreringer og den samme matchning, som alle arbejdsgivere ser.",
     "becoming": "Hvem du er ved at blive",
     "becomingNone": "Ingen arbejdsretning valgt endnu.",
     "studyingAt": "Studerer: {institution}",
@@ -5942,12 +5941,10 @@
   },
   "privacySelfService": {
     "title": "Privatliv og dine data",
-    "intro": "Download en kopi af dine data, eller indsend en anmodning om sletning af kontoen.",
     "accountLink": "Mine data: kopi og sletning",
     "backToAccount": "Tilbage til konto",
     "export": {
       "title": "En kopi af mine data",
-      "body": "Download din profil, arbejdsjournal, færdigheder og samtykkedata som én fil.",
       "includes": "Filen indeholder kun dine egne data: profil, samtykkehistorik, arbejdstagerkort, journalposter, færdigheder og din dokumentliste (intet filindhold, ingen andre personers beskeder).",
       "download": "Download mine data"
     },
@@ -8066,15 +8063,11 @@
   "documents": {
     "eyebrow": "MINE DOKUMENTER",
     "title": "Mine dokumenter",
-    "subtitle": "Hvad du har, hvad der mangler, og det næste trin — pr. land.",
     "preparing": "Ikke tilgængelig lige nu.",
     "reports": {
       "title": "Rapporter og eksporter",
-      "intro": "Opret en udskriftsklar rapport ud fra dine egne data. PDF fungerer via browserens udskriv/gem; Excel og Word er ikke tilgængelige endnu.",
       "cv": "Fagligt CV",
-      "cvNote": "Åbn og udskriv / gem som PDF",
       "evidence": "Dokumentationsrapport",
-      "evidenceNote": "Åbn og udskriv / gem som PDF",
       "journal": "Eksport af arbejdsjournal",
       "journalNote": "Download som CSV (åbnes i Excel)",
       "formatStatus": "PDF: tilgængelig · CSV: tilgængelig · Excel / Word: ikke tilgængelig endnu"
@@ -8099,7 +8092,7 @@
     },
     "noWorker": "Opret først din arbejdstagerprofil — dokumenterne knyttes til den.",
     "error": "Kunne ikke indlæse dine dokumenter.",
-    "empty": "Ingen dokumenter registreret endnu. Start med dit CV og dit identitetsdokument.",
+    "empty": "Ingen dokumenter registreret endnu.",
     "list": {
       "title": "Dine dokumenter"
     },
@@ -8114,7 +8107,6 @@
     },
     "country": {
       "title": "Hvad der mangler for et land",
-      "help": "Vælg et destinationsland for at se, hvilke dokumenter det kræver.",
       "mine": "Dine foretrukne lande vises først.",
       "unknown": "Kravlisten for {country} er ikke udarbejdet endnu — vi viser hellere ingenting end at gætte.",
       "next": "Hvis du arbejder i dette land, så aftal dette med arbejdsgiveren før aftalen: {doc}. Intet skal uploades.",
@@ -8147,8 +8139,6 @@
       "needsGate": "Ikke tilgængelig lige nu.",
       "onLabel": "Deling af aggregater: TIL",
       "offLabel": "Deling af aggregater: FRA",
-      "onHint": "Dit bureau ser kun tal. Tryk for at slå fra.",
-      "offHint": "Intet deles. Tryk for at dele tal på kategoriniveau.",
       "saving": "Gemmer…",
       "error": {
         "error": "Kunne ikke gemme. Prøv igen.",

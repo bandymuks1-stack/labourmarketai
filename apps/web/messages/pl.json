@@ -78,7 +78,6 @@
   },
   "learningCompass": {
     "title": "Kompas nauki",
-    "subtitle": "Od Państwa zapisów nauki i pracy do realnych możliwości — każda linia poniżej pochodzi z Państwa własnych zapisów i tego samego dopasowania, które widzi każdy pracodawca.",
     "becoming": "Kim się Państwo stają",
     "becomingNone": "Nie wybrano jeszcze kierunku zawodowego.",
     "studyingAt": "Nauka: {institution}",
@@ -5947,12 +5946,10 @@
   },
   "privacySelfService": {
     "title": "Prywatność i Państwa dane",
-    "intro": "Można pobrać kopię swoich danych lub złożyć wniosek o usunięcie konta.",
     "accountLink": "Moje dane: kopia i usunięcie",
     "backToAccount": "Powrót do konta",
     "export": {
       "title": "Kopia moich danych",
-      "body": "Można pobrać swój profil, dziennik pracy, umiejętności i dane zgód jako jeden plik.",
       "includes": "Plik zawiera wyłącznie Państwa własne dane: profil, historię zgód, kartę zawodową, wpisy dziennika, umiejętności i listę Państwa dokumentów (bez treści plików, bez wiadomości innych osób).",
       "download": "Pobierz moje dane"
     },
@@ -8527,15 +8524,11 @@
   "documents": {
     "eyebrow": "MOJE DOKUMENTY",
     "title": "Moje dokumenty",
-    "subtitle": "Co Państwo mają, czego brakuje i jaki jest następny krok — dla każdego kraju.",
     "preparing": "Chwilowo niedostępne.",
     "reports": {
       "title": "Raporty i eksporty",
-      "intro": "Można zbudować gotowy do druku raport na podstawie własnych danych. PDF działa przez funkcję drukowania/zapisu w przeglądarce; Excel i Word nie są jeszcze dostępne.",
       "cv": "CV zawodowe",
-      "cvNote": "Otwórz i wydrukuj / zapisz jako PDF",
       "evidence": "Raport dowodowy",
-      "evidenceNote": "Otwórz i wydrukuj / zapisz jako PDF",
       "journal": "Eksport dziennika pracy",
       "journalNote": "Pobierz jako CSV (otwiera się w Excelu)",
       "formatStatus": "PDF: dostępny · CSV: dostępny · Excel / Word: jeszcze niedostępny"
@@ -8560,7 +8553,7 @@
     },
     "noWorker": "Najpierw proszę utworzyć profil pracownika — dokumenty są do niego przypisywane.",
     "error": "Nie udało się wczytać Państwa dokumentów.",
-    "empty": "Brak jeszcze zarejestrowanych dokumentów. Proszę zacząć od CV i dokumentu tożsamości.",
+    "empty": "Brak jeszcze zarejestrowanych dokumentów.",
     "list": {
       "title": "Państwa dokumenty"
     },
@@ -8575,7 +8568,6 @@
     },
     "country": {
       "title": "Czego brakuje dla danego kraju",
-      "help": "Proszę wybrać kraj docelowy, aby zobaczyć, jakich dokumentów wymaga.",
       "mine": "Najpierw kraje, w których chcą Państwo pracować.",
       "unknown": "Lista wymagań dla kraju {country} nie została jeszcze opracowana — nie pokazujemy niczego zamiast zgadywać.",
       "next": "Jeśli będą Państwo pracować w tym kraju, proszę uzgodnić to z pracodawcą przed porozumieniem: {doc}. Nic nie trzeba przesyłać.",
@@ -8608,8 +8600,6 @@
       "needsGate": "Chwilowo niedostępne.",
       "onLabel": "Udostępnianie zbiorczych danych: WŁĄCZONE",
       "offLabel": "Udostępnianie zbiorczych danych: WYŁĄCZONE",
-      "onHint": "Państwa agencja widzi tylko liczby. Proszę dotknąć, aby wyłączyć.",
-      "offHint": "Nic nie jest udostępniane. Proszę dotknąć, aby udostępnić liczby w podziale na kategorie.",
       "saving": "Zapisywanie…",
       "error": {
         "error": "Nie udało się zapisać. Proszę spróbować ponownie.",

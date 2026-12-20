@@ -78,7 +78,6 @@
   },
   "learningCompass": {
     "title": "Leerkompas",
-    "subtitle": "Van uw leer- en werkgegevens naar echte kansen — elke regel hieronder komt uit uw eigen gegevens en dezelfde matching die werkgevers zien.",
     "becoming": "Wie u aan het worden bent",
     "becomingNone": "Nog geen werkrichting gekozen.",
     "studyingAt": "Studeert: {institution}",
@@ -5947,12 +5946,10 @@
   },
   "privacySelfService": {
     "title": "Privacy en uw gegevens",
-    "intro": "Download een kopie van uw gegevens of dien een verzoek tot accountverwijdering in.",
     "accountLink": "Mijn gegevens: kopie en verwijdering",
     "backToAccount": "Terug naar account",
     "export": {
       "title": "Een kopie van mijn gegevens",
-      "body": "Download uw profiel, werkjournaal, vaardigheden en toestemmingsgegevens als één bestand.",
       "includes": "Het bestand bevat alleen uw eigen gegevens: profiel, toestemmingsgeschiedenis, werknemerskaart, journaalregistraties, vaardigheden en uw documentenlijst (geen bestandsinhoud, geen berichten van andere mensen).",
       "download": "Download mijn gegevens"
     },
@@ -8527,15 +8524,11 @@
   "documents": {
     "eyebrow": "MIJN DOCUMENTEN",
     "title": "Mijn documenten",
-    "subtitle": "Wat u heeft, wat ontbreekt en de volgende stap — per land.",
     "preparing": "Momenteel niet beschikbaar.",
     "reports": {
       "title": "Rapporten & exports",
-      "intro": "Stel een printklaar rapport samen uit uw eigen data. PDF werkt via de print-/opslaanfunctie van uw browser; Excel en Word zijn nog niet beschikbaar.",
       "cv": "Professioneel CV",
-      "cvNote": "Openen en printen / opslaan als PDF",
       "evidence": "Bewijsrapport",
-      "evidenceNote": "Openen en printen / opslaan als PDF",
       "journal": "Werkjournaal-export",
       "journalNote": "Downloaden als CSV (opent in Excel)",
       "formatStatus": "PDF: beschikbaar · CSV: beschikbaar · Excel / Word: nog niet beschikbaar"
@@ -8560,7 +8553,7 @@
     },
     "noWorker": "Maak eerst uw werknemersprofiel aan — documenten worden eraan gekoppeld.",
     "error": "Uw documenten konden niet worden geladen.",
-    "empty": "Nog geen documenten geregistreerd. Begin met uw CV en identiteitsbewijs.",
+    "empty": "Nog geen documenten geregistreerd.",
     "list": {
       "title": "Uw documenten"
     },
@@ -8575,7 +8568,6 @@
     },
     "country": {
       "title": "Wat ontbreekt voor een land",
-      "help": "Kies een bestemmingsland om te zien welke documenten het vraagt.",
       "mine": "Uw voorkeurslanden staan vooraan.",
       "unknown": "De lijst met vereisten voor {country} is nog niet samengesteld — we tonen liever niets dan te gokken.",
       "next": "Werkt u in dit land, spreek dit dan vóór de afspraak met de werkgever af: {doc}. U hoeft niets te uploaden.",
@@ -8608,8 +8600,6 @@
       "needsGate": "Momenteel niet beschikbaar.",
       "onLabel": "Aggregaten delen: AAN",
       "offLabel": "Aggregaten delen: UIT",
-      "onHint": "Uw uitzendbureau ziet alleen aantallen. Tik om uit te schakelen.",
-      "offHint": "Er wordt niets gedeeld. Tik om aantallen per categorie te delen.",
       "saving": "Opslaan…",
       "error": {
         "error": "Opslaan is niet gelukt. Probeer opnieuw.",

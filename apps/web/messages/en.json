@@ -78,7 +78,6 @@
   },
   "learningCompass": {
     "title": "Learning Compass",
-    "subtitle": "From your learning and work records to real opportunities — every line below comes from your own records and the same matching every employer sees.",
     "becoming": "Who you are becoming",
     "becomingNone": "No work direction chosen yet.",
     "studyingAt": "Studying: {institution}",
@@ -5947,12 +5946,10 @@
   },
   "privacySelfService": {
     "title": "Privacy and your data",
-    "intro": "Download a copy of your data or file an account-deletion request.",
     "accountLink": "My data: copy and deletion",
     "backToAccount": "Back to account",
     "export": {
       "title": "A copy of my data",
-      "body": "Download your profile, work journal, skills and consent data as one file.",
       "includes": "The file contains only your own data: profile, consent history, worker card, journal entries, skills and your document list (no file contents, no other people's messages).",
       "download": "Download my data"
     },
@@ -8527,15 +8524,11 @@
   "documents": {
     "eyebrow": "MY DOCUMENTS",
     "title": "My documents",
-    "subtitle": "What you have, what is missing, and the next step — per country.",
     "preparing": "Not available right now.",
     "reports": {
       "title": "Reports & exports",
-      "intro": "Build a print-ready report from your own data. PDF works through your browser's print/save; Excel and Word are not available yet.",
       "cv": "Professional CV",
-      "cvNote": "Open and print / save as PDF",
       "evidence": "Evidence report",
-      "evidenceNote": "Open and print / save as PDF",
       "journal": "Work journal export",
       "journalNote": "Download as CSV (opens in Excel)",
       "formatStatus": "PDF: available · CSV: available · Excel / Word: not available yet"
@@ -8560,7 +8553,7 @@
     },
     "noWorker": "Create your worker profile first — documents attach to it.",
     "error": "Could not load your documents.",
-    "empty": "No documents recorded yet. Start with your CV and ID document.",
+    "empty": "No documents recorded yet.",
     "list": {
       "title": "Your documents"
     },
@@ -8575,7 +8568,6 @@
     },
     "country": {
       "title": "What is missing for a country",
-      "help": "Pick a destination country to see which documents it asks for.",
       "mine": "Your preferred countries come first.",
       "unknown": "The requirement list for {country} has not been curated yet — we show nothing rather than guessing.",
       "next": "If you work in this country, agree this with the employer before the agreement: {doc}. Nothing needs to be uploaded.",
@@ -8608,8 +8600,6 @@
       "needsGate": "Not available right now.",
       "onLabel": "Sharing aggregates: ON",
       "offLabel": "Sharing aggregates: OFF",
-      "onHint": "Your agency sees counts only. Tap to switch off.",
-      "offHint": "Nothing is shared. Tap to share category-level counts.",
       "saving": "Saving…",
       "error": {
         "error": "Could not save. Try again.",

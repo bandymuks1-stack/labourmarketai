@@ -203,7 +203,6 @@ export default async function PrivacyPage({
     <div className="flex flex-col gap-5" data-testid="privacy-page">
       <header>
         <PageTitle>{t("title")}</PageTitle>
-        <p className="mt-2 text-sm text-text-secondary">{t("intro")}</p>
       </header>
 
       {/* 1. Employer visibility — the profile_discoverability consent. */}
@@ -502,10 +501,7 @@ export default async function PrivacyPage({
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
           {tc("sections.rights")}
         </p>
-        <p className="mt-2 text-sm leading-relaxed text-text-primary">
-          {t("export.body")}
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-text-muted">
+        <p className="mt-2 text-xs leading-relaxed text-text-muted">
           {t("export.includes")}
         </p>
         <a

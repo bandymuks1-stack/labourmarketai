@@ -342,3 +342,41 @@ describe("timesheets and absences (person)", () => {
     }
   });
 });
+
+describe("documents, privacy and learning compass (person)", () => {
+  it("documents: no subtitle, report intro, open-and-print notes, country help or consent hints", () => {
+    const page = read("app/[locale]/dashboard/documents/page.tsx");
+    expect(page).not.toMatch(/t\("subtitle"\)|t\("reports\.intro"\)|reports\.cvNote|reports\.evidenceNote|t\("country\.help"\)/);
+    const toggle = read("components/app/docs-consent-toggle.tsx");
+    expect(toggle).not.toMatch(/onHint|offHint/);
+    // The switch still names its state, and the consent explainer stays.
+    expect(toggle).toMatch(/t\("onLabel"\)/);
+    goneFromCatalogues([
+      "documents.subtitle",
+      "documents.reports.intro",
+      "documents.reports.cvNote",
+      "documents.reports.evidenceNote",
+      "documents.country.help",
+      "documents.consent.onHint",
+      "documents.consent.offHint",
+    ]);
+    for (const [file, json] of CATALOGUES) {
+      const v = at(json, "documents.empty");
+      if (typeof v === "string") expect(v, file).not.toMatch(/[.!]\s+\S/);
+      const ex = at(json, "documents.consent.explainer");
+      if (file === "lt.json" || file === "en.json") expect(typeof ex, file).toBe("string");
+    }
+  });
+
+  it("privacy: no intro and no export body; the contents note and deletion texts stay", () => {
+    const page = read("app/[locale]/dashboard/privacy/page.tsx");
+    expect(page).not.toMatch(/t\("intro"\)|t\("export\.body"\)/);
+    expect(page).toContain('t("export.includes")');
+    goneFromCatalogues(["privacySelfService.intro", "privacySelfService.export.body"]);
+  });
+
+  it("learning compass: no subtitle", () => {
+    expect(read("components/app/learning-compass-section.tsx")).not.toContain('t("subtitle")');
+    goneFromCatalogues(["learningCompass.subtitle"]);
+  });
+});
