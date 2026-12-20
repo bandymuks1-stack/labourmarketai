@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
+import { HomeEntityRow } from "@/components/app/home/home-entity-row";
 import { HomeFirstValueView } from "@/components/app/home/home-first-value";
 import { HomeRetry } from "@/components/app/home/home-retry";
 import { LevelMark } from "@/components/app/premium/grammar";
@@ -891,12 +892,21 @@ async function opportunityFocusBlock(
               const { heading, sub } = rowText(row);
               return (
                 <li key={row.key}>
-                  <Link
-                    href={row.href as "/dashboard"}
-                    data-testid={`home-opportunity-row-${row.kind}`}
-                    data-band={row.band}
+                  {/* Inside the workspace the row opens its entity in the
+                      Context Panel (a need as the worker's `job`, an imported
+                      ad as its `vacancy`); on its own it is the same link. */}
+                  <HomeEntityRow
+                    entity={
+                      row.kind === "match"
+                        ? { type: "job", id: row.requestId }
+                        : row.vacancyId
+                          ? { type: "vacancy", id: row.vacancyId }
+                          : null
+                    }
+                    href={row.href}
+                    testId={`home-opportunity-row-${row.kind}`}
+                    band={row.band}
                     className="group -mx-3 flex min-h-11 items-start justify-between gap-4 rounded-control px-3 py-2 text-support text-text-primary transition-colors hover:bg-ink-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:py-2.5 sm:text-body"
-                    prefetch={false}
                   >
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -921,7 +931,7 @@ async function opportunityFocusBlock(
                     <span aria-hidden className={ARROW}>
                       →
                     </span>
-                  </Link>
+                  </HomeEntityRow>
                   {/* ONE TAP FROM THE HOME: the SAME canonical control the
                       board, the conversation and the context panel render —
                       its own server action, its own honest copy (what the

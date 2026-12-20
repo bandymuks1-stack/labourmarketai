@@ -16041,6 +16041,7 @@
       "findPeople": "Znajdź pasujące osoby",
       "peopleNotYet": "Dopasowywanie osób nie jest jeszcze dostarczone — to kolejny cel. Oto kontekst, który jest przenoszony dalej:",
       "openCandidates": "Zobacz pasujące osoby dla tej potrzeby",
+      "openNeed": "Otwórz potrzebę",
       "workspacePersonal": "Przestrzeń osobista",
       "missing": {
         "city": "miasto",
@@ -16731,6 +16732,7 @@
       "unavailableUnknownType": "Tego rodzaju obiektu nie można tu jeszcze otworzyć.",
       "unavailableWorkContext": "Nie udało się teraz odczytać Państwa planu.",
       "unavailableGeneric": "Nie udało się tego teraz odczytać.",
+      "unavailablePersonOffRoster": "Dane tej osoby otwierają się z listy zespołu Państwa organizacji.",
       "historyInterest": {
         "interested": "Zgłoszono Państwa zainteresowanie.",
         "reviewed": "Firma przejrzała Państwa zgłoszenie.",

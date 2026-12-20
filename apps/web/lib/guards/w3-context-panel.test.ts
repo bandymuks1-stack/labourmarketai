@@ -261,6 +261,9 @@ describe("W3 — a new entity type is a registration", () => {
     // enough and `registrationIsEnough` in the declaration becomes a lie.
     expect(src).not.toMatch(/"job"|'job'/);
     expect(src).not.toMatch(/"person"|"organization"|"project"/);
+    // Person and need joined as registrations too; the panel still names
+    // neither.
+    expect(src).not.toMatch(/'person'|"need"|'need'/);
   });
 
   it("an unregistered type degrades honestly instead of rendering emptiness", () => {
@@ -533,6 +536,7 @@ describe("W3 — copy exists in every active locale", () => {
     "sectionRecommendations",
     "sectionActions",
     "unavailableNoAccess",
+    "unavailablePersonOffRoster",
   ];
 
   it("every panel key is present in all 11 catalogues", () => {
