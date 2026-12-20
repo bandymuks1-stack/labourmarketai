@@ -334,6 +334,7 @@ describe("timesheets and absences (person)", () => {
   it("absences: no page intro, no honest note; the balance keeps its one source line", () => {
     expect(read("app/[locale]/dashboard/absences/page.tsx")).not.toContain('t("pageIntro")');
     expect(read("components/app/absence-panel.tsx")).not.toContain("honestNote");
+    expect(read("components/app/conversation/leave-request-action.tsx")).not.toContain("honestNote");
     goneFromCatalogues(["absences.honestNote"]);
     for (const [file, json] of CATALOGUES) {
       const v = at(json, "absences.balance.advisoryNote");
