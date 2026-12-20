@@ -25,6 +25,7 @@ import {
   type ProjectResultRow,
   type ProjectResults,
 } from "@/lib/market-map/project-results-model";
+import { useWorldStateOptional } from "@/components/app/world-state/world-state-provider";
 import {
   geographyFromAnchor,
   geographyLabel,
@@ -374,6 +375,8 @@ function ProjectEvaluationView({
 }) {
   const t = useTranslations("conversation.results");
   const tSkill = useTranslations("skillNames");
+  const tNeed = useTranslations("companyHome.missing");
+  const world = useWorldStateOptional();
   const [data, setData] = useState<ProjectEvaluation | null>(null);
   const [threw, setThrew] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
@@ -488,6 +491,22 @@ function ProjectEvaluationView({
                   </li>
                 ))}
               </ul>
+            ) : null}
+            {/* THE EVALUATED NEED ITSELF, opened in place. The list above is
+                this one need (a canonical need is one need), so it is offered
+                once — not as a link per item. Only the viewer's OWN need: the
+                need entity is the owner's view, and another tenant's row has
+                none. Only with World State to write; without it the list
+                stays text, exactly as before. */}
+            {world && row.unitKind === "need" && row.ownedByViewer ? (
+              <button
+                type="button"
+                data-testid="eval-open-need"
+                onClick={() => world.openEntity({ type: "need", id: row.projectId })}
+                className="mt-2 inline-flex min-h-11 items-center rounded-full border border-ink-500 px-3.5 text-support font-medium text-text-secondary hover:border-brand-blue hover:text-brand-blue"
+              >
+                {tNeed("openNeed")}
+              </button>
             ) : null}
           </Section>
 
