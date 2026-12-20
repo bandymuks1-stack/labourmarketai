@@ -1276,64 +1276,24 @@
     "backToActions": "Åtgärdscenter",
     "company": {
       "context": "Företag · Profil och behov",
-      "whatTitle": "Vad du kan göra här",
-      "whatBody": "Hantera företagets uppgifter och skicka in ett behov av arbetskraft.",
       "primaryLabel": "Nytt behov / projekt",
-      "nextLine": "Härnäst: ditt behov sparas på ditt konto, redo för matchning.",
-      "flow": {
-        "step1": "Ange ditt behov (yrke, plats, hur många personer).",
-        "step2": "Systemet strukturerar behovet och förbereder det för matchning.",
-        "step3": "Granska de som passar och starta en konversation."
-      },
       "projectsLabel": "Projekt"
     },
     "candidates": {
       "context": "Företag · Anställ",
-      "whatTitle": "Vad du kan göra här",
-      "whatBody": "För egna privata anteckningar om personer och leverantörer du vill anlita – även de som inte har registrerat sig ännu.",
-      "primaryLabel": "Hitta registrerade arbetstagare",
-      "nextLine": "Härnäst: när någon av dem registrerar sig kopplar du utkastet till personens riktiga konto.",
-      "flow": {
-        "step1": "Lägg till en person eller leverantör du vill komma ihåg, eller granska dina utkast.",
-        "step2": "Bara du kan se de här anteckningarna – de delas inte med din organisation.",
-        "step3": "När de registrerar sig kopplar du utkastet till deras riktiga konto."
-      }
+      "primaryLabel": "Hitta registrerade arbetstagare"
     },
     "buyer": {
       "context": "Företag · Köp tjänster",
-      "whatTitle": "Vad du kan göra här",
-      "whatBody": "Skicka en förfrågan om tjänster, specialister eller team.",
-      "primaryLabel": "Starta en förfrågan",
-      "nextLine": "Härnäst: din förfrågan sparas och väntar på granskning – inga påhittade erbjudanden.",
-      "flow": {
-        "step1": "Beskriv vad du behöver (tjänst, tidpunkt, budget).",
-        "step2": "Din förfrågan sparas och väntar på granskning.",
-        "step3": "Lägg till en fil eller detaljer så att svaret blir mer träffsäkert."
-      }
+      "primaryLabel": "Starta en förfrågan"
     },
     "agency": {
       "context": "Företag · Erbjud arbetstagare",
-      "whatTitle": "Vad du kan göra här",
-      "whatBody": "Erbjud arbetstagare eller team som bemanningspartner.",
-      "primaryLabel": "Hantera din pool",
-      "nextLine": "Härnäst: ditt erbjudande förblir privat tills du bestämmer något annat.",
-      "flow": {
-        "step1": "Erbjud kandidater eller ett team (yrke, färdigheter, språk).",
-        "step2": "Ditt erbjudande förblir privat tills du bestämmer något annat.",
-        "step3": "Koppla verkliga arbetstagare till din pool."
-      }
+      "primaryLabel": "Hantera din pool"
     },
     "projects": {
       "context": "Företag · Projekt",
-      "whatTitle": "Vad du kan göra här",
-      "whatBody": "Driv dina projekt och din verksamhet på ett ställe.",
-      "primaryLabel": "Nytt projekt",
-      "nextLine": "Härnäst: följ framsteg och team medan projektet fortskrider.",
-      "flow": {
-        "step1": "Skapa ett projekt (namn, plats).",
-        "step2": "Tilldela arbetstagare till projektet.",
-        "step3": "Följ framsteg och team i projekttavlans vy."
-      }
+      "primaryLabel": "Nytt projekt"
     }
   },
   "marketMap": {
@@ -6716,10 +6676,6 @@
         }
       }
     },
-    "model": {
-      "note": "Den här tavlan följer plattformens driftsmodell: arbetstagarnas yrkesprofiler tilldelas objekt (projekt), och du hanterar tilldelningarna.",
-      "link": "Så fungerar den här modellen"
-    },
     "map": {
       "eyebrow": "Chefens karta",
       "title": "Dina projekt",
@@ -6777,7 +6733,6 @@
       "prev": "Nyare",
       "next": "Äldre"
     },
-    "moreToolsHint": "Arbetsplatser och platser, fotogalleri",
     "consolidation": {
       "title": "Importerade rader som är ett objekt",
       "summary": "Importen skapade {rows} projektrader; {fragments} av dem upprepar ett objekt som en annan rad redan nämner. Efter sammanslagning av de föreslagna grupperna återstår {after} projekt.",
@@ -6797,11 +6752,8 @@
     "deck": {
       "label": "Det här kan du göra",
       "new": "Nytt projekt",
-      "newHint": "Skapa det och kom igång",
       "assign": "Tilldela en arbetstagare",
-      "assignHint": "Till ett projekt",
       "teams": "Tilldela ett team",
-      "teamsHint": "Ett arbetslag för ett projekt eller en uppgift",
       "chat": "Samtal",
       "toolsLabel": "Andra verktyg"
     }
@@ -19673,8 +19625,7 @@
           "inviteExit": "Bjud in att ansluta som anställd",
           "error": "De bokade personerna kunde inte läsas just nu. Inget här påstår att ingen är bokad."
         },
-        "summaryInvitationsUnread": "{active} aktiva · väntande inbjudningar kunde inte läsas · {members} medlemmar · {review} granskar journaler",
-        "moreToolsHint": "Import av personer, organisationens register, granskning av medlemmar, anställning"
+        "summaryInvitationsUnread": "{active} aktiva · väntande inbjudningar kunde inte läsas · {members} medlemmar · {review} granskar journaler"
       },
       "needs": {
         "title": "Personalbehov",
@@ -19711,8 +19662,7 @@
         }
       },
       "settings": {
-        "title": "Organisationsinställningar",
-        "moreToolsHint": "Vad ni gör, offentlig företagsprofil, hjälpförfrågningar"
+        "title": "Organisationsinställningar"
       },
       "work": {
         "objectsIntro": "Arbetsplatser och objekt som personer, timmar och foton kopplas till."

@@ -1276,64 +1276,24 @@
     "backToActions": "Centrum działań",
     "company": {
       "context": "Firma · Profil i zapotrzebowanie",
-      "whatTitle": "Co mogą Państwo tu zrobić",
-      "whatBody": "Można zarządzać danymi swojej firmy i zgłosić zapotrzebowanie na pracowników.",
       "primaryLabel": "Nowe zapotrzebowanie / projekt",
-      "nextLine": "Dalej: Państwa zapotrzebowanie zostaje zapisane na Państwa koncie, gotowe do dopasowania.",
-      "flow": {
-        "step1": "Proszę wprowadzić swoje zapotrzebowanie (zawód, lokalizacja, liczba osób).",
-        "step2": "System porządkuje zapotrzebowanie i przygotowuje je do dopasowania.",
-        "step3": "Proszę przejrzeć osoby, które pasują, i rozpocząć rozmowę."
-      },
       "projectsLabel": "Projekty"
     },
     "candidates": {
       "context": "Firma · Zatrudnianie",
-      "whatTitle": "Co mogą Państwo tu zrobić",
-      "whatBody": "Można prowadzić własne prywatne notatki o osobach i usługodawcach, z którymi chcą Państwo współpracować — również o tych, którzy jeszcze się nie zarejestrowali.",
-      "primaryLabel": "Znajdź zarejestrowanych pracowników",
-      "nextLine": "Dalej: gdy ktoś z nich się zarejestruje, proszę połączyć szkic z jego prawdziwym kontem.",
-      "flow": {
-        "step1": "Proszę dodać osobę lub usługodawcę, którego chcą Państwo zapamiętać, albo przejrzeć swoje szkice.",
-        "step2": "Tylko Państwo widzą te notatki — nie są udostępniane Państwa organizacji.",
-        "step3": "Gdy się zarejestrują, proszę połączyć szkic z ich prawdziwym kontem."
-      }
+      "primaryLabel": "Znajdź zarejestrowanych pracowników"
     },
     "buyer": {
       "context": "Firma · Kupuj usługi",
-      "whatTitle": "Co mogą Państwo tu zrobić",
-      "whatBody": "Można złożyć zapytanie o usługi, specjalistów lub zespoły.",
-      "primaryLabel": "Rozpocznij zapytanie",
-      "nextLine": "Dalej: Państwa zapytanie zostaje zapisane i czeka na przegląd — bez fałszywych ofert.",
-      "flow": {
-        "step1": "Proszę opisać, czego Państwo potrzebują (usługa, termin, budżet).",
-        "step2": "Państwa zapytanie zostaje zapisane i czeka na przegląd.",
-        "step3": "Proszę dodać plik lub szczegóły, aby odpowiedź była dokładniejsza."
-      }
+      "primaryLabel": "Rozpocznij zapytanie"
     },
     "agency": {
       "context": "Firma · Oferuj pracowników",
-      "whatTitle": "Co mogą Państwo tu zrobić",
-      "whatBody": "Można oferować pracowników lub zespoły jako partner agencji pracy.",
-      "primaryLabel": "Zarządzaj swoją pulą",
-      "nextLine": "Dalej: Państwa oferta pozostaje prywatna, dopóki Państwo nie zdecydują inaczej.",
-      "flow": {
-        "step1": "Proszę zaoferować kandydatów lub zespół (zawód, umiejętności, języki).",
-        "step2": "Państwa oferta pozostaje prywatna, dopóki Państwo nie zdecydują inaczej.",
-        "step3": "Proszę połączyć prawdziwych pracowników ze swoją pulą."
-      }
+      "primaryLabel": "Zarządzaj swoją pulą"
     },
     "projects": {
       "context": "Firma · Projekty",
-      "whatTitle": "Co mogą Państwo tu zrobić",
-      "whatBody": "Można prowadzić swoje projekty i operacje w jednym miejscu.",
-      "primaryLabel": "Nowy projekt",
-      "nextLine": "Dalej: proszę śledzić postęp i zespoły w miarę rozwoju projektu.",
-      "flow": {
-        "step1": "Proszę utworzyć projekt (nazwa, lokalizacja).",
-        "step2": "Proszę przypisać pracowników do projektu.",
-        "step3": "Proszę śledzić postęp i zespoły w widoku tablicy projektu."
-      }
+      "primaryLabel": "Nowy projekt"
     }
   },
   "marketMap": {
@@ -6716,10 +6676,6 @@
         }
       }
     },
-    "model": {
-      "note": "Ta tablica podąża za modelem operacyjnym platformy: profile zawodowe pracowników są przypisywane do obiektów (projektów), a Państwo zarządzają przypisaniami.",
-      "link": "Jak działa ten model"
-    },
     "map": {
       "eyebrow": "Mapa kierownika",
       "title": "Państwa projekty",
@@ -6777,7 +6733,6 @@
       "prev": "Nowsze",
       "next": "Starsze"
     },
-    "moreToolsHint": "Obiekty i place budowy, galeria zdjęć",
     "consolidation": {
       "title": "Zaimportowane wiersze, które są jednym obiektem",
       "summary": "Import utworzył {rows} wierszy projektów; {fragments} z nich powtarza obiekt, który podaje już inny wiersz. Po scaleniu proponowanych grup zostanie {after} projektów.",
@@ -6797,11 +6752,8 @@
     "deck": {
       "label": "Co mogą Państwo zrobić",
       "new": "Nowy projekt",
-      "newHint": "Utwórz i zacznij",
       "assign": "Przypisz pracownika",
-      "assignHint": "Do projektu",
       "teams": "Przypisz zespół",
-      "teamsHint": "Ekipę do projektu lub zadania",
       "chat": "Rozmowy",
       "toolsLabel": "Inne narzędzia"
     }
@@ -19673,8 +19625,7 @@
           "inviteExit": "Zaproś do dołączenia jako pracownik",
           "error": "Nie udało się teraz odczytać zarezerwowanych osób. Nic tutaj nie oznacza, że nikt nie jest zarezerwowany."
         },
-        "summaryInvitationsUnread": "{active} aktywnych · oczekujących zaproszeń nie udało się odczytać · {members} członków · {review} przegląda dzienniki",
-        "moreToolsHint": "Import osób, rejestry organizacji, przegląd członków, zatrudnienie"
+        "summaryInvitationsUnread": "{active} aktywnych · oczekujących zaproszeń nie udało się odczytać · {members} członków · {review} przegląda dzienniki"
       },
       "needs": {
         "title": "Zapotrzebowanie na pracowników",
@@ -19711,8 +19662,7 @@
         }
       },
       "settings": {
-        "title": "Ustawienia organizacji",
-        "moreToolsHint": "Zakres działalności, publiczny profil firmy, prośby o pomoc"
+        "title": "Ustawienia organizacji"
       },
       "work": {
         "objectsIntro": "Budowy i obiekty, do których przypisani są ludzie, godziny i zdjęcia."

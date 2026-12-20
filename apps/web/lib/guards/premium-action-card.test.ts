@@ -73,7 +73,7 @@ describe("the card: reachable and honest", () => {
 
 describe("the Work page: two tiers, navigation stays navigation", () => {
   const start = PAGE.indexOf("<PremiumActionDeck");
-  const decks = PAGE.slice(start, PAGE.indexOf("<CompanyActionNextActions", start));
+  const decks = PAGE.slice(start, PAGE.indexOf('data-testid="company-ops-projects"', start));
   const feature = decks.slice(0, decks.indexOf('size="compact"'));
   const tools = decks.slice(decks.indexOf('size="compact"'));
 
@@ -153,9 +153,11 @@ describe("the Work page: two tiers, navigation stays navigation", () => {
   it("the deck copy exists in every active locale", () => {
     for (const locale of activeLocales) {
       const m = JSON.parse(read(`messages/${locale}.json`)) as { projects: { deck: Record<string, string> } };
-      for (const k of ["label", "toolsLabel", "new", "newHint", "assign", "assignHint", "teams", "teamsHint", "chat"]) {
+      for (const k of ["label", "toolsLabel", "new", "assign", "teams", "chat"]) {
         expect(m.projects.deck[k], `${locale} projects.deck.${k}`).toBeTruthy();
       }
+      // Owner 2026-12-20: no card hints restating the labels.
+      for (const k of ["newHint", "assignHint", "teamsHint"]) expect(m.projects.deck[k], `${locale} ${k}`).toBeUndefined();
     }
   });
 });

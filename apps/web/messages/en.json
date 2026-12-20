@@ -1276,64 +1276,24 @@
     "backToActions": "Action center",
     "company": {
       "context": "Company · Profile & needs",
-      "whatTitle": "What you can do here",
-      "whatBody": "Manage your company details and submit a workforce need.",
       "primaryLabel": "New need / project",
-      "nextLine": "Next: your need is saved to your account, ready for matching.",
-      "flow": {
-        "step1": "Enter your need (profession, location, how many people).",
-        "step2": "The system structures the need and prepares it for matching.",
-        "step3": "Review the ones who fit and start a conversation."
-      },
       "projectsLabel": "Projects"
     },
     "candidates": {
       "context": "Company · Hire",
-      "whatTitle": "What you can do here",
-      "whatBody": "Keep your own private notes about people and providers you want to engage — including those who have not registered yet.",
-      "primaryLabel": "Find registered workers",
-      "nextLine": "Next: when one of them registers, link the draft to their real account.",
-      "flow": {
-        "step1": "Add a person or provider you want to remember, or review your drafts.",
-        "step2": "Only you can see these notes — they are not shared with your organisation.",
-        "step3": "When they register, link the draft to their real account."
-      }
+      "primaryLabel": "Find registered workers"
     },
     "buyer": {
       "context": "Company · Buy services",
-      "whatTitle": "What you can do here",
-      "whatBody": "Submit a request for services, specialists or teams.",
-      "primaryLabel": "Start a request",
-      "nextLine": "Next: your request is saved and waits for review — no fake offers.",
-      "flow": {
-        "step1": "Describe what you need (service, timing, budget).",
-        "step2": "Your request is saved and waits for review.",
-        "step3": "Add a file or details so the reply is more accurate."
-      }
+      "primaryLabel": "Start a request"
     },
     "agency": {
       "context": "Company · Offer workers",
-      "whatTitle": "What you can do here",
-      "whatBody": "Offer workers or teams as a staffing partner.",
-      "primaryLabel": "Manage your pool",
-      "nextLine": "Next: your offer stays private until you decide otherwise.",
-      "flow": {
-        "step1": "Offer candidates or a team (profession, skills, languages).",
-        "step2": "Your offer stays private until you decide otherwise.",
-        "step3": "Link real workers to your pool."
-      }
+      "primaryLabel": "Manage your pool"
     },
     "projects": {
       "context": "Company · Projects",
-      "whatTitle": "What you can do here",
-      "whatBody": "Run your projects and operations in one place.",
-      "primaryLabel": "New project",
-      "nextLine": "Next: track progress and teams as the project moves.",
-      "flow": {
-        "step1": "Create a project (name, location).",
-        "step2": "Assign workers to the project.",
-        "step3": "Track progress and teams in the project board view."
-      }
+      "primaryLabel": "New project"
     }
   },
   "marketMap": {
@@ -6716,10 +6676,6 @@
         }
       }
     },
-    "model": {
-      "note": "This board follows the platform's operating model: workers' professional profiles are assigned to objects (projects), and you manage the assignments.",
-      "link": "How this model works"
-    },
     "map": {
       "eyebrow": "Manager map",
       "title": "Your projects",
@@ -6777,7 +6733,6 @@
       "prev": "Newer",
       "next": "Older"
     },
-    "moreToolsHint": "Sites and locations, photo gallery",
     "consolidation": {
       "title": "Imported rows that are one object",
       "summary": "The import created {rows} project rows; {fragments} of them repeat an object another row already names. Merging the proposed groups leaves {after} projects.",
@@ -6797,11 +6752,8 @@
     "deck": {
       "label": "What you can do",
       "new": "New project",
-      "newHint": "Create it and get going",
       "assign": "Assign a worker",
-      "assignHint": "To a project",
       "teams": "Assign a team",
-      "teamsHint": "A crew for a project or a task",
       "chat": "Conversations",
       "toolsLabel": "Other tools"
     }
@@ -19673,8 +19625,7 @@
           "inviteExit": "Invite to join as an employee",
           "error": "The booked people could not be read right now. Nothing here is a claim that nobody is booked."
         },
-        "summaryInvitationsUnread": "{active} active · pending invitations could not be read · {members} members · {review} reviewing journals",
-        "moreToolsHint": "People import, organisation records, member review, employment"
+        "summaryInvitationsUnread": "{active} active · pending invitations could not be read · {members} members · {review} reviewing journals"
       },
       "needs": {
         "title": "Workforce needs",
@@ -19711,8 +19662,7 @@
         }
       },
       "settings": {
-        "title": "Organization settings",
-        "moreToolsHint": "What you do, public business profile, help requests"
+        "title": "Organization settings"
       },
       "work": {
         "objectsIntro": "Sites and objects that people, hours and photos are attached to."

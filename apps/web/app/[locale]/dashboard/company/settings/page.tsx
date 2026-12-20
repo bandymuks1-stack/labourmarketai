@@ -280,7 +280,7 @@ export default async function CompanySettingsPage({
           are one tap away (owner 2026-10-10). Deep links (#company-capabilities,
           #public-business-profile) open the fold. */}
       <DetailsHashOpener targetId="settings-more" />
-      <Fold id="settings-more" title={tDisclosure("moreTools")} hint={t("moreToolsHint")} testId="settings-more">
+      <Fold id="settings-more" title={tDisclosure("moreTools")} testId="settings-more">
         {/* One plain question, several honest answers: what this organization DOES. */}
         {capabilityOrgId ? (
           <div id="company-capabilities" className="scroll-mt-20">

@@ -1276,64 +1276,24 @@
     "backToActions": "Handlingscenter",
     "company": {
       "context": "Virksomhed · Profil og behov",
-      "whatTitle": "Hvad du kan gøre her",
-      "whatBody": "Administrer virksomhedens oplysninger, og indsend et behov for arbejdskraft.",
       "primaryLabel": "Nyt behov / projekt",
-      "nextLine": "Næste: dit behov gemmes på din konto, klar til matchning.",
-      "flow": {
-        "step1": "Angiv dit behov (erhverv, sted, hvor mange personer).",
-        "step2": "Systemet strukturerer behovet og forbereder det til matchning.",
-        "step3": "Gennemgå dem, der passer, og start en samtale."
-      },
       "projectsLabel": "Projekter"
     },
     "candidates": {
       "context": "Virksomhed · Ansæt",
-      "whatTitle": "Hvad du kan gøre her",
-      "whatBody": "Hold dine egne private noter om personer og leverandører, du vil engagere — også dem, der endnu ikke er registreret.",
-      "primaryLabel": "Find registrerede arbejdstagere",
-      "nextLine": "Næste: når en af dem registrerer sig, så knyt kladden til personens rigtige konto.",
-      "flow": {
-        "step1": "Tilføj en person eller leverandør, du vil huske, eller gennemgå dine kladder.",
-        "step2": "Kun du kan se disse noter — de deles ikke med din organisation.",
-        "step3": "Når de registrerer sig, så knyt kladden til deres rigtige konto."
-      }
+      "primaryLabel": "Find registrerede arbejdstagere"
     },
     "buyer": {
       "context": "Virksomhed · Køb ydelser",
-      "whatTitle": "Hvad du kan gøre her",
-      "whatBody": "Indsend en forespørgsel om ydelser, specialister eller teams.",
-      "primaryLabel": "Start en forespørgsel",
-      "nextLine": "Næste: din forespørgsel gemmes og afventer gennemgang — ingen falske tilbud.",
-      "flow": {
-        "step1": "Beskriv, hvad du har brug for (ydelse, tidspunkt, budget).",
-        "step2": "Din forespørgsel gemmes og afventer gennemgang.",
-        "step3": "Tilføj en fil eller detaljer, så svaret bliver mere præcist."
-      }
+      "primaryLabel": "Start en forespørgsel"
     },
     "agency": {
       "context": "Virksomhed · Tilbyd arbejdstagere",
-      "whatTitle": "Hvad du kan gøre her",
-      "whatBody": "Tilbyd arbejdstagere eller teams som bemandingspartner.",
-      "primaryLabel": "Administrer din pulje",
-      "nextLine": "Næste: dit tilbud forbliver privat, indtil du beslutter andet.",
-      "flow": {
-        "step1": "Tilbyd kandidater eller et team (erhverv, færdigheder, sprog).",
-        "step2": "Dit tilbud forbliver privat, indtil du beslutter andet.",
-        "step3": "Knyt rigtige arbejdstagere til din pulje."
-      }
+      "primaryLabel": "Administrer din pulje"
     },
     "projects": {
       "context": "Virksomhed · Projekter",
-      "whatTitle": "Hvad du kan gøre her",
-      "whatBody": "Styr dine projekter og din drift ét sted.",
-      "primaryLabel": "Nyt projekt",
-      "nextLine": "Næste: følg fremdrift og teams, mens projektet skrider frem.",
-      "flow": {
-        "step1": "Opret et projekt (navn, sted).",
-        "step2": "Tildel arbejdstagere til projektet.",
-        "step3": "Følg fremdrift og teams i projekttavlens visning."
-      }
+      "primaryLabel": "Nyt projekt"
     }
   },
   "marketMap": {
@@ -6255,10 +6215,6 @@
         }
       }
     },
-    "model": {
-      "note": "Denne tavle følger platformens driftsmodel: arbejdstagernes professionelle profiler tildeles objekter (projekter), og du administrerer tildelingerne.",
-      "link": "Sådan virker denne model"
-    },
     "map": {
       "eyebrow": "Lederkort",
       "title": "Dine projekter",
@@ -6316,7 +6272,6 @@
       "prev": "Nyere",
       "next": "Ældre"
     },
-    "moreToolsHint": "Arbejdssteder og placeringer, fotogalleri",
     "consolidation": {
       "title": "Importerede rækker, der er ét objekt",
       "summary": "Importen oprettede {rows} projektrækker; {fragments} af dem gentager et objekt, en anden række allerede nævner. Efter sammenlægning af de foreslåede grupper er der {after} projekter tilbage.",
@@ -6336,11 +6291,8 @@
     "deck": {
       "label": "Det kan du gøre",
       "new": "Nyt projekt",
-      "newHint": "Opret det og kom i gang",
       "assign": "Tildel en medarbejder",
-      "assignHint": "Til et projekt",
       "teams": "Tildel et hold",
-      "teamsHint": "Et hold til et projekt eller en opgave",
       "chat": "Samtaler",
       "toolsLabel": "Andre værktøjer"
     }
@@ -19212,8 +19164,7 @@
           "inviteExit": "Inviter til at blive medarbejder",
           "error": "De bookede personer kunne ikke læses lige nu. Intet her er en påstand om, at ingen er booket."
         },
-        "summaryInvitationsUnread": "{active} aktive · ventende invitationer kunne ikke læses · {members} medlemmer · {review} gennemgår journaler",
-        "moreToolsHint": "Import af personer, organisationens registre, gennemgang af medlemmer, ansættelse"
+        "summaryInvitationsUnread": "{active} aktive · ventende invitationer kunne ikke læses · {members} medlemmer · {review} gennemgår journaler"
       },
       "needs": {
         "title": "Personalebehov",
@@ -19250,8 +19201,7 @@
         }
       },
       "settings": {
-        "title": "Organisationsindstillinger",
-        "moreToolsHint": "Hvad I laver, offentlig virksomhedsprofil, anmodninger om hjælp"
+        "title": "Organisationsindstillinger"
       },
       "work": {
         "objectsIntro": "Arbejdssteder og objekter, som personer, timer og fotos knyttes til."

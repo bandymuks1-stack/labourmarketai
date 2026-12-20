@@ -64,6 +64,40 @@ const ROWS: readonly Row[] = [
       },
     ],
   },
+  {
+    item: "Work page intro, card hints, model note and the More tools hints",
+    removedKeys: [
+      "projects.deck.newHint",
+      "projects.deck.assignHint",
+      "projects.deck.teamsHint",
+      "projects.model",
+      "projects.moreToolsHint",
+      "organizationDoors.pages.settings.moreToolsHint",
+      "organizationDoors.pages.people.moreToolsHint",
+    ],
+    sources: [
+      {
+        file: "app/[locale]/dashboard/projects/page.tsx",
+        absent: [/\bt\("intro"\)/, /Hint"\)/, /t\("model\./, /projects-model-note/, /hint=\{/],
+      },
+      { file: "app/[locale]/dashboard/company/settings/page.tsx", absent: [/moreToolsHint/, /hint=\{/] },
+    ],
+  },
+  {
+    item: "action rooms: lead sentence, step list and 'next' line",
+    removedKeys: ["company", "candidates", "buyer", "agency", "projects"].flatMap((r) => [
+      `companyActionRooms.${r}.whatTitle`,
+      `companyActionRooms.${r}.whatBody`,
+      `companyActionRooms.${r}.nextLine`,
+      `companyActionRooms.${r}.flow`,
+    ]),
+    sources: [
+      {
+        file: "components/app/company-action-next-actions.tsx",
+        absent: [/whatBody/, /whatTitle/, /nextLine/, /ExplainMore/, /company-action-flow/],
+      },
+    ],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {

@@ -2123,7 +2123,6 @@
       "prev": "Jaunāki",
       "next": "Vecāki"
     },
-    "moreToolsHint": "Sites and locations, photo gallery",
     "consolidation": {
       "title": "Importētas rindas, kas ir viens objekts",
       "summary": "Imports izveidoja {rows} projektu rindas; {fragments} no tām atkārto objektu, ko jau nosauc cita rinda. Pēc ieteikto grupu apvienošanas paliks {after} projekti.",
@@ -2143,11 +2142,8 @@
     "deck": {
       "label": "Ko tu vari darīt",
       "new": "Jauns projekts",
-      "newHint": "Izveido to un sāc",
       "assign": "Piešķirt darbinieku",
-      "assignHint": "Projektam",
       "teams": "Piešķirt komandu",
-      "teamsHint": "Komanda projektam vai uzdevumam",
       "chat": "Sarunas",
       "toolsLabel": "Citi rīki"
     },
@@ -7550,8 +7546,7 @@
   "organizationDoors": {
     "pages": {
       "people": {
-        "summaryWithoutInvitations": "{active} aktīvi · {members} dalībnieki · {review} pārskata žurnālus",
-        "moreToolsHint": "People import, organisation records, member review, employment"
+        "summaryWithoutInvitations": "{active} aktīvi · {members} dalībnieki · {review} pārskata žurnālus"
       }
     }
   },

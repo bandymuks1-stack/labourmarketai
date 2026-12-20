@@ -2123,7 +2123,6 @@
       "prev": "Nyere",
       "next": "Eldre"
     },
-    "moreToolsHint": "Sites and locations, photo gallery",
     "consolidation": {
       "title": "Importerte rader som er ett objekt",
       "summary": "Importen opprettet {rows} prosjektrader; {fragments} av dem gjentar et objekt en annen rad allerede nevner. Etter sammenslåing av de foreslåtte gruppene gjenstår {after} prosjekter.",
@@ -2143,11 +2142,8 @@
     "deck": {
       "label": "Dette kan du gjøre",
       "new": "Nytt prosjekt",
-      "newHint": "Opprett det og kom i gang",
       "assign": "Tildel en arbeider",
-      "assignHint": "Til et prosjekt",
       "teams": "Tildel et lag",
-      "teamsHint": "Et lag til et prosjekt eller en oppgave",
       "chat": "Samtaler",
       "toolsLabel": "Andre verktøy"
     },
@@ -7550,8 +7546,7 @@
   "organizationDoors": {
     "pages": {
       "people": {
-        "summaryWithoutInvitations": "{active} aktive · {members} medlemmer · {review} gjennomgår journaler",
-        "moreToolsHint": "People import, organisation records, member review, employment"
+        "summaryWithoutInvitations": "{active} aktive · {members} medlemmer · {review} gjennomgår journaler"
       }
     }
   },

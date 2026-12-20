@@ -2123,7 +2123,6 @@
       "prev": "Uuemad",
       "next": "Vanemad"
     },
-    "moreToolsHint": "Sites and locations, photo gallery",
     "consolidation": {
       "title": "Imporditud read, mis on üks objekt",
       "summary": "Import lõi {rows} projektirida; {fragments} neist kordab objekti, mille teine rida juba nimetab. Pärast pakutud gruppide liitmist jääb {after} projekti.",
@@ -2143,11 +2142,8 @@
     "deck": {
       "label": "Mida saad teha",
       "new": "Uus projekt",
-      "newHint": "Loo see ja alusta",
       "assign": "Määra töötaja",
-      "assignHint": "Projekti juurde",
       "teams": "Määra meeskond",
-      "teamsHint": "Meeskond projekti või ülesande jaoks",
       "chat": "Vestlused",
       "toolsLabel": "Muud tööriistad"
     },
@@ -7550,8 +7546,7 @@
   "organizationDoors": {
     "pages": {
       "people": {
-        "summaryWithoutInvitations": "{active} aktiivset · {members} liiget · {review} vaatab päevikuid üle",
-        "moreToolsHint": "People import, organisation records, member review, employment"
+        "summaryWithoutInvitations": "{active} aktiivset · {members} liiget · {review} vaatab päevikuid üle"
       }
     }
   },

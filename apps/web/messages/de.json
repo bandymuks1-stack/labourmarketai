@@ -1276,64 +1276,24 @@
     "backToActions": "Aktionszentrum",
     "company": {
       "context": "Unternehmen · Profil & Bedarfe",
-      "whatTitle": "Was Sie hier tun können",
-      "whatBody": "Verwalten Sie Ihre Unternehmensdaten und reichen Sie einen Personalbedarf ein.",
       "primaryLabel": "Neuer Bedarf / neues Projekt",
-      "nextLine": "Als Nächstes: Ihr Bedarf wird in Ihrem Konto gespeichert, bereit für das Matching.",
-      "flow": {
-        "step1": "Geben Sie Ihren Bedarf ein (Beruf, Standort, wie viele Personen).",
-        "step2": "Das System strukturiert den Bedarf und bereitet ihn für das Matching vor.",
-        "step3": "Prüfen Sie die Passenden und starten Sie eine Unterhaltung."
-      },
       "projectsLabel": "Projekte"
     },
     "candidates": {
       "context": "Unternehmen · Einstellen",
-      "whatTitle": "Was Sie hier tun können",
-      "whatBody": "Halten Sie Ihre eigenen privaten Notizen zu Personen und Anbietern fest, mit denen Sie arbeiten möchten — auch zu noch nicht registrierten.",
-      "primaryLabel": "Registrierte Mitarbeiter finden",
-      "nextLine": "Als Nächstes: Sobald sich jemand registriert, verknüpfen Sie den Entwurf mit dem echten Konto.",
-      "flow": {
-        "step1": "Fügen Sie eine Person oder einen Anbieter hinzu, oder sehen Sie Ihre Entwürfe durch.",
-        "step2": "Diese Notizen sehen nur Sie — sie werden nicht mit Ihrer Organisation geteilt.",
-        "step3": "Sobald sie sich registrieren, verknüpfen Sie den Entwurf mit dem echten Konto."
-      }
+      "primaryLabel": "Registrierte Mitarbeiter finden"
     },
     "buyer": {
       "context": "Unternehmen · Dienstleistungen kaufen",
-      "whatTitle": "Was Sie hier tun können",
-      "whatBody": "Reichen Sie eine Anfrage für Dienstleistungen, Spezialisten oder Teams ein.",
-      "primaryLabel": "Anfrage starten",
-      "nextLine": "Als Nächstes: Ihre Anfrage wird gespeichert und wartet auf Prüfung — keine gefälschten Angebote.",
-      "flow": {
-        "step1": "Beschreiben Sie, was Sie brauchen (Dienstleistung, Zeitrahmen, Budget).",
-        "step2": "Ihre Anfrage wird gespeichert und wartet auf Prüfung.",
-        "step3": "Fügen Sie eine Datei oder Details hinzu, damit die Antwort genauer ausfällt."
-      }
+      "primaryLabel": "Anfrage starten"
     },
     "agency": {
       "context": "Unternehmen · Arbeitskräfte anbieten",
-      "whatTitle": "Was Sie hier tun können",
-      "whatBody": "Bieten Sie Arbeitskräfte oder Teams als Personalpartner an.",
-      "primaryLabel": "Ihren Pool verwalten",
-      "nextLine": "Als Nächstes: Ihr Angebot bleibt privat, bis Sie etwas anderes entscheiden.",
-      "flow": {
-        "step1": "Bieten Sie Kandidaten oder ein Team an (Beruf, Fähigkeiten, Sprachen).",
-        "step2": "Ihr Angebot bleibt privat, bis Sie etwas anderes entscheiden.",
-        "step3": "Verknüpfen Sie echte Arbeitskräfte mit Ihrem Pool."
-      }
+      "primaryLabel": "Ihren Pool verwalten"
     },
     "projects": {
       "context": "Unternehmen · Projekte",
-      "whatTitle": "Was Sie hier tun können",
-      "whatBody": "Führen Sie Ihre Projekte und Abläufe an einem Ort.",
-      "primaryLabel": "Neues Projekt",
-      "nextLine": "Als Nächstes: Verfolgen Sie Fortschritt und Teams, während das Projekt voranschreitet.",
-      "flow": {
-        "step1": "Erstellen Sie ein Projekt (Name, Standort).",
-        "step2": "Weisen Sie dem Projekt Arbeitskräfte zu.",
-        "step3": "Verfolgen Sie Fortschritt und Teams in der Projekt-Board-Ansicht."
-      }
+      "primaryLabel": "Neues Projekt"
     }
   },
   "marketMap": {
@@ -6716,10 +6676,6 @@
         }
       }
     },
-    "model": {
-      "note": "Dieses Board folgt dem Betriebsmodell der Plattform: berufliche Profile von Arbeitskräften werden Objekten (Projekten) zugewiesen, und Sie verwalten die Zuweisungen.",
-      "link": "So funktioniert dieses Modell"
-    },
     "map": {
       "eyebrow": "Manager-Karte",
       "title": "Ihre Projekte",
@@ -6777,7 +6733,6 @@
       "prev": "Neuere",
       "next": "Ältere"
     },
-    "moreToolsHint": "Objekte und Baustellen, Fotogalerie",
     "consolidation": {
       "title": "Importierte Zeilen, die ein Objekt sind",
       "summary": "Der Import hat {rows} Projektzeilen angelegt; {fragments} davon wiederholen ein Objekt, das eine andere Zeile schon nennt. Nach dem Zusammenführen der vorgeschlagenen Gruppen bleiben {after} Projekte.",
@@ -6797,11 +6752,8 @@
     "deck": {
       "label": "Was Sie tun können",
       "new": "Neues Projekt",
-      "newHint": "Anlegen und loslegen",
       "assign": "Arbeitskraft zuweisen",
-      "assignHint": "Einem Projekt",
       "teams": "Team zuweisen",
-      "teamsHint": "Eine Kolonne für Projekt oder Aufgabe",
       "chat": "Gespräche",
       "toolsLabel": "Weitere Werkzeuge"
     }
@@ -19673,8 +19625,7 @@
           "inviteExit": "Einladen, als Mitarbeiter beizutreten",
           "error": "Die gebuchten Personen konnten gerade nicht gelesen werden. Das ist keine Aussage, dass niemand gebucht ist."
         },
-        "summaryInvitationsUnread": "{active} aktiv · offene Einladungen konnten nicht gelesen werden · {members} Mitglieder · {review} prüfen Journale",
-        "moreToolsHint": "Personenimport, Organisationsdaten, Mitgliederprüfung, Beschäftigung"
+        "summaryInvitationsUnread": "{active} aktiv · offene Einladungen konnten nicht gelesen werden · {members} Mitglieder · {review} prüfen Journale"
       },
       "needs": {
         "title": "Personalbedarf",
@@ -19711,8 +19662,7 @@
         }
       },
       "settings": {
-        "title": "Organisationseinstellungen",
-        "moreToolsHint": "Tätigkeiten, öffentliches Unternehmensprofil, Hilfeanfragen"
+        "title": "Organisationseinstellungen"
       },
       "work": {
         "objectsIntro": "Objekte und Baustellen, denen Personen, Stunden und Fotos zugeordnet sind."

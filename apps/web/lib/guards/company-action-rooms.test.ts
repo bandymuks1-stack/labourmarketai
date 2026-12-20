@@ -45,6 +45,8 @@ describe("company action rooms — consistent next-actions + framing", () => {
       // Dabar (IA 2026-09-16) carries its four primary actions instead of
       // the explanatory next-actions card — first screen, no prose.
       if (room === "company") expect(src).toMatch(/data-testid="company-primary-actions"/);
+      // Work: the action deck's primary card is the room's first action.
+      else if (room === "projects") expect(src).toMatch(/testId: "company-action-primary"/);
       else expect(src).toMatch(/<CompanyActionNextActions\b/);
     });
     it(`${room}: has a company-context breadcrumb + back-to-action-center link`, () => {
@@ -59,10 +61,10 @@ describe("company action rooms — consistent next-actions + framing", () => {
     expect(comp).toMatch(/data-testid="company-action-primary"/);
   });
 
-  it("the shared card renders a practical 3-step flow", () => {
+  it("the shared card is the action alone: no lead sentence, no step list (owner 2026-12-20)", () => {
     const comp = read("components/app/company-action-next-actions.tsx");
-    expect(comp).toMatch(/data-testid="company-action-flow"/);
-    expect(comp).toMatch(/flow\.\$\{step\}|flow\.step/);
+    expect(comp).not.toMatch(/data-testid="company-action-flow"/);
+    expect(comp).not.toMatch(/whatBody|whatTitle|nextLine|ExplainMore|flow\./);
   });
 });
 
@@ -73,20 +75,10 @@ describe("company action room copy present + non-silo in every active locale", (
       expect(str(m, "companyActionRooms.backToActions")).toBeTruthy();
     });
     for (const room of COPY_ROOMS) {
-      it(`${locale}: ${room} has whatTitle/whatBody/primaryLabel/nextLine`, () => {
-        for (const k of ["whatTitle", "whatBody", "primaryLabel", "nextLine"]) {
-          expect(
-            str(m, `companyActionRooms.${room}.${k}`),
-            `${locale} ${room}.${k}`,
-          ).toBeTruthy();
-        }
-      });
-      it(`${locale}: ${room} has a 3-step practical flow`, () => {
-        for (const s of ["step1", "step2", "step3"]) {
-          expect(
-            str(m, `companyActionRooms.${room}.flow.${s}`),
-            `${locale} ${room}.flow.${s}`,
-          ).toBeTruthy();
+      it(`${locale}: ${room} has its primaryLabel and no explanatory copy`, () => {
+        expect(str(m, `companyActionRooms.${room}.primaryLabel`), `${locale} ${room}.primaryLabel`).toBeTruthy();
+        for (const k of ["whatTitle", "whatBody", "nextLine", "flow.step1", "flow.step2", "flow.step3"]) {
+          expect(str(m, `companyActionRooms.${room}.${k}`), `${locale} ${room}.${k}`).toBe("");
         }
       });
       it(`${locale}: ${room} context frames under the company, no silo`, () => {

@@ -79,12 +79,11 @@ describe("1 · /about explains the work-evidence model and the projects board li
       expect(Array.isArray(messages.about?.evidence?.chain)).toBe(true);
     });
 
-    it(`${locale}: projects-board compact explainer keys present and claim-free`, () => {
+    it(`${locale}: projects-board copy is claim-free and carries no model explainer (owner 2026-12-20)`, () => {
       const projects = messages.projects;
-      expect(String(projects.model?.note ?? "").length).toBeGreaterThan(0);
-      expect(String(projects.model?.link ?? "").length).toBeGreaterThan(0);
+      expect(projects.model).toBeUndefined();
       expect(String(projects.assign?.fromRoster ?? "").length).toBeGreaterThan(0);
-      const boardValues = stringValues([projects.model, projects.assign?.fromRoster]);
+      const boardValues = stringValues([projects.assign?.fromRoster]);
       const offenders = boardValues.filter(
         (v) => (RANKING_TOKEN.test(v) && !NEGATION_TOKEN.test(v)) || SCORE_TOKEN.test(v),
       );
@@ -92,10 +91,9 @@ describe("1 · /about explains the work-evidence model and the projects board li
     });
   }
 
-  it("projects board links the compact note to the /about evidence explanation", () => {
-    expect(projectsPage).toContain('data-testid="projects-model-note"');
-    expect(projectsPage).toMatch(/t\("model\.note"\)/);
-    expect(projectsPage).toMatch(/href="\/about#evidence"/);
+  it("the projects board explains no product model (owner 2026-12-20)", () => {
+    expect(projectsPage).not.toContain('data-testid="projects-model-note"');
+    expect(projectsPage).not.toMatch(/t\("model\.(note|link)"\)/);
   });
 });
 

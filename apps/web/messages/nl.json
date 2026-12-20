@@ -1276,64 +1276,24 @@
     "backToActions": "Actiecentrum",
     "company": {
       "context": "Bedrijf · Profiel & behoeften",
-      "whatTitle": "Wat u hier kunt doen",
-      "whatBody": "Beheer uw bedrijfsgegevens en dien een personeelsbehoefte in.",
       "primaryLabel": "Nieuwe behoefte / nieuw project",
-      "nextLine": "Volgende: uw behoefte wordt opgeslagen in uw account, klaar voor matching.",
-      "flow": {
-        "step1": "Voer uw behoefte in (beroep, locatie, hoeveel mensen).",
-        "step2": "Het systeem structureert de behoefte en bereidt deze voor op matching.",
-        "step3": "Bekijk wie er past en start een gesprek."
-      },
       "projectsLabel": "Projecten"
     },
     "candidates": {
       "context": "Bedrijf · Werven",
-      "whatTitle": "Wat u hier kunt doen",
-      "whatBody": "Houd uw eigen privénotities bij over mensen en aanbieders met wie u wilt werken — ook als ze zich nog niet hebben geregistreerd.",
-      "primaryLabel": "Geregistreerde werknemers zoeken",
-      "nextLine": "Volgende: zodra iemand zich registreert, koppelt u het concept aan hun echte account.",
-      "flow": {
-        "step1": "Voeg een persoon of aanbieder toe die u wilt onthouden, of bekijk uw concepten.",
-        "step2": "Alleen u ziet deze notities — ze worden niet gedeeld met uw organisatie.",
-        "step3": "Zodra ze zich registreren, koppelt u het concept aan hun echte account."
-      }
+      "primaryLabel": "Geregistreerde werknemers zoeken"
     },
     "buyer": {
       "context": "Bedrijf · Diensten inkopen",
-      "whatTitle": "Wat u hier kunt doen",
-      "whatBody": "Dien een aanvraag in voor diensten, specialisten of ploegen.",
-      "primaryLabel": "Aanvraag starten",
-      "nextLine": "Volgende: uw aanvraag wordt opgeslagen en wacht op beoordeling — geen nepaanbiedingen.",
-      "flow": {
-        "step1": "Beschrijf wat u nodig heeft (dienst, timing, budget).",
-        "step2": "Uw aanvraag wordt opgeslagen en wacht op beoordeling.",
-        "step3": "Voeg een bestand of details toe zodat het antwoord nauwkeuriger wordt."
-      }
+      "primaryLabel": "Aanvraag starten"
     },
     "agency": {
       "context": "Bedrijf · Werknemers aanbieden",
-      "whatTitle": "Wat u hier kunt doen",
-      "whatBody": "Bied werknemers of ploegen aan als uitzendpartner.",
-      "primaryLabel": "Beheer uw pool",
-      "nextLine": "Volgende: uw aanbod blijft privé totdat u anders beslist.",
-      "flow": {
-        "step1": "Bied kandidaten of een ploeg aan (beroep, vaardigheden, talen).",
-        "step2": "Uw aanbod blijft privé totdat u anders beslist.",
-        "step3": "Koppel echte werknemers aan uw pool."
-      }
+      "primaryLabel": "Beheer uw pool"
     },
     "projects": {
       "context": "Bedrijf · Projecten",
-      "whatTitle": "Wat u hier kunt doen",
-      "whatBody": "Beheer uw projecten en werkzaamheden op één plek.",
-      "primaryLabel": "Nieuw project",
-      "nextLine": "Volgende: volg voortgang en ploegen terwijl het project vordert.",
-      "flow": {
-        "step1": "Maak een project aan (naam, locatie).",
-        "step2": "Wijs werknemers toe aan het project.",
-        "step3": "Volg voortgang en ploegen in de projectbordweergave."
-      }
+      "primaryLabel": "Nieuw project"
     }
   },
   "marketMap": {
@@ -6716,10 +6676,6 @@
         }
       }
     },
-    "model": {
-      "note": "Dit bord volgt het werkmodel van het platform: professionele profielen van werknemers worden toegewezen aan objecten (projecten), en u beheert de toewijzingen.",
-      "link": "Hoe dit model werkt"
-    },
     "map": {
       "eyebrow": "Managerkaart",
       "title": "Uw projecten",
@@ -6777,7 +6733,6 @@
       "prev": "Nieuwer",
       "next": "Ouder"
     },
-    "moreToolsHint": "Locaties en bouwplaatsen, fotogalerij",
     "consolidation": {
       "title": "Geïmporteerde regels die één object zijn",
       "summary": "De import maakte {rows} projectregels; {fragments} daarvan herhalen een object dat een andere regel al noemt. Na het samenvoegen van de voorgestelde groepen blijven {after} projecten over.",
@@ -6797,11 +6752,8 @@
     "deck": {
       "label": "Wat u kunt doen",
       "new": "Nieuw project",
-      "newHint": "Maak het aan en begin",
       "assign": "Werknemer toewijzen",
-      "assignHint": "Aan een project",
       "teams": "Team toewijzen",
-      "teamsHint": "Een ploeg voor een project of taak",
       "chat": "Gesprekken",
       "toolsLabel": "Andere hulpmiddelen"
     }
@@ -19673,8 +19625,7 @@
           "inviteExit": "Uitnodigen om als medewerker toe te treden",
           "error": "De geboekte mensen konden nu niet worden gelezen. Dit betekent niet dat niemand geboekt is."
         },
-        "summaryInvitationsUnread": "{active} actief · openstaande uitnodigingen konden niet worden gelezen · {members} leden · {review} beoordelen journalen",
-        "moreToolsHint": "Personen importeren, organisatiegegevens, ledencontrole, dienstverband"
+        "summaryInvitationsUnread": "{active} actief · openstaande uitnodigingen konden niet worden gelezen · {members} leden · {review} beoordelen journalen"
       },
       "needs": {
         "title": "Personeelsbehoeften",
@@ -19711,8 +19662,7 @@
         }
       },
       "settings": {
-        "title": "Organisatie-instellingen",
-        "moreToolsHint": "Activiteiten, openbaar bedrijfsprofiel, hulpverzoeken"
+        "title": "Organisatie-instellingen"
       },
       "work": {
         "objectsIntro": "Locaties en objecten waaraan mensen, uren en foto's zijn gekoppeld."
