@@ -236,7 +236,7 @@ describe("no explanatory text (owner rule 2026-12-20)", () => {
 
   it("one set of confirmed-hours steps, exported for every reader", () => {
     expect(DERIVATION).toMatch(/export const CONFIRMED_HOURS_MARKS: readonly number\[\] = \[/);
-    expect(DERIVATION.match(/CONFIRMED_HOURS_MARKS = /g) ?? []).toHaveLength(1);
+    expect(DERIVATION.match(/CONFIRMED_HOURS_MARKS\b[^=\n]*=\s*\[/g) ?? []).toHaveLength(1);
   });
 });
 
