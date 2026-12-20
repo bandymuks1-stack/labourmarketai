@@ -3792,7 +3792,6 @@
     "workJournal": "Arbetsjournal: skriv vad du har gjort. När du sparar känns färdigheter igen och kopplas till posten som stödjande uppgifter.",
     "evidenceTrust": "Uppgifter och förtroendesignaler: vi visar vad din profil stöds av. Det är signaler, inte en slutlig granskning.",
     "companyNeeds": "Behov: beskriv vad du behöver (yrke, land, team) – teamet granskar din förfrågan.",
-    "opportunities": "Möjligheter: se arbete som passar dig. Synligheten beror på nätverkets storlek och din beredskap.",
     "marketplaceMap": "Marknadskarta: arbetsmarknadssignaler per land och region. En mer exakt punkt visas när en plats har angetts.",
     "adminReview": "Systemunderhåll: endast för administratören. Vanliga användare ser aldrig de här skärmarna.",
     "paymentReadiness": "Betald åtkomst är inte aktiv ännu.",
@@ -10557,7 +10556,6 @@
       },
       "how": {
         "title": "Så fungerar matchningen",
-        "body": "Matchningen följer fasta, deterministiska regler över de fakta som båda parter har angett – krävda färdigheter, språk, plats, tillgänglighet, lön och avtalstyp. Ett saknat faktum visas som saknat, gissas aldrig. Ingen artificiell intelligens fattar beslutet och det finns inget globalt betyg för personen – bara matchningen inom just den här möjligheten.",
         "version": "Beräkningsversion: {version} – deterministiska regler"
       }
     },
@@ -10586,7 +10584,6 @@
       "check": "kontrollera",
       "unknown": "okänt"
     },
-    "readinessIntro": "Ju mer komplett din profil är, desto lättare är det för arbetsgivare att hitta dig – och desto mer exakt kan vi visa passande förfrågningar.",
     "ready": {
       "workType": "Bransch och typ av arbete",
       "skills": "Färdigheter",
@@ -10601,7 +10598,6 @@
     "needsAccessBody": "Förfrågningar från arbetsgivare visas här när synlighet för arbetstagare har aktiverats. Under tiden kan du komplettera din profil så att du är redo i samma stund som passande förfrågningar dyker upp.",
     "emptyTitle": "Inga öppna förfrågningar just nu",
     "emptyBody": "När arbetsgivare publicerar nya förfrågningar visas de här. Under tiden är det värt att komplettera din profil.",
-    "trustNote": "Arbetstagare ser först bara godkända eller säkert hanterade möjligheter. Det minskar risken och bidrar till en mer pålitlig arbetsmarknad.",
     "approvedEmptyTitle": "Inga godkända möjligheter ännu.",
     "approvedEmptyBody": "Komplettera din profil så att vi bättre kan matcha dig med passande möjligheter när de har godkänts.",
     "approvedEmptyCta": "Komplettera din profil",
@@ -10644,8 +10640,6 @@
       "this_week": "Den här veckan",
       "urgent": "Brådskande"
     },
-    "possibleNote": "När din profil är klar kan arbetsgivare hitta dig och kontakta dig via ditt konto.",
-    "footnote": "Detta är ärliga signaler från din profil – inte ett betyg eller ett löfte. Den slutliga matchningen avgörs alltid av människor.",
     "noWorkType": {
       "title": "Vi vet inte vilket arbete du gör",
       "body": "Berätta vilket yrke du har, så visar vi möjligheter inom ditt arbete — inte bara de nyaste annonserna av alla slag.",
@@ -10669,7 +10663,6 @@
         "insufficient_data": "Kan inte jämföras ännu"
       },
       "basis": "{matched} av {total} krävda färdigheter matchar ({confirmed} bekräftade av chef)",
-      "recognizedNote": "krav som känts igen ur förfrågans text – inte bekräftade ännu",
       "missingPrefix": "saknas:",
       "formalTitle": "Formella krav",
       "formalLicence": "Körkort {categories}: ett formellt krav. Registrerat arbete ersätter det inte.",
@@ -10764,7 +10757,6 @@
     },
     "external": {
       "sectionTitle": "Offentliga jobbannonser",
-      "sectionNote": "Annonser från officiella offentliga arbetsförmedlingar. De publiceras av arbetsgivaren vid källan — labourmarket.ai visar dem så att du kan hitta dem; ansökan sker via originalannonsen.",
       "shownOfTotal": "visar {shown} av {total}",
       "bandBest": "Passar bäst",
       "bandPossible": "Möjligen passande",
@@ -10932,9 +10924,7 @@
     },
     "personal": {
       "title": "Dina möjligheter",
-      "subtitle": "De bästa möjligheterna som hittats just nu utifrån dina uppgifter och ditt Levande CV.",
       "discoverTitle": "Mer för dig",
-      "discoverSubtitle": "Upp till {count} relevanta möjligheter av dem vi har gått igenom åt dig idag.",
       "status": {
         "strong": "Stark matchning",
         "possible": "Möjlig matchning"
@@ -10970,7 +10960,6 @@
       "market": "Utforska hela marknaden",
       "moreLabel": "Fler möjligheter",
       "emptyTitle": "Inget relevant just nu",
-      "emptyBody": "Ingen möjlighet vi har gått igenom passar dina uppgifter tillräckligt bra för att rekommenderas. Lägg till ditt yrke, dina färdigheter eller länderna där du vill arbeta – eller titta igenom hela marknaden.",
       "improveProfile": "Förbättra min profil"
     }
   },

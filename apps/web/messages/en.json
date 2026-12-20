@@ -3792,7 +3792,6 @@
     "workJournal": "Work journal: write what you did. On save, skills are recognised and linked to the entry as supporting records.",
     "evidenceTrust": "Records and trust signals: we show what your profile is backed by. These are signals, not a final review.",
     "companyNeeds": "Needs: describe what you need (profession, country, team) — the team reviews your request.",
-    "opportunities": "Opportunities: see work that fits you. Visibility depends on network size and your readiness.",
     "marketplaceMap": "Market map: labour-market signals by country and region. A more precise point appears once a location is set.",
     "adminReview": "System maintenance: for the administrator only. Normal users never see these screens.",
     "paymentReadiness": "Paid access is not active yet.",
@@ -10557,7 +10556,6 @@
       },
       "how": {
         "title": "How matching works",
-        "body": "Matching follows fixed, deterministic rules over the facts both sides have stated - required skills, language, location, availability, pay and contract type. A missing fact is shown as missing, never guessed. No artificial intelligence makes the decision and there is no global person score - only the fit within this one opportunity.",
         "version": "Calculation version: {version} - deterministic rules"
       }
     },
@@ -10586,7 +10584,6 @@
       "check": "check",
       "unknown": "unknown"
     },
-    "readinessIntro": "The fuller your profile, the easier it is for employers to find you — and the more precisely we can show fitting inquiries.",
     "ready": {
       "workType": "Sector & work type",
       "skills": "Skills",
@@ -10601,7 +10598,6 @@
     "needsAccessBody": "Employer inquiries will appear here once worker visibility is enabled. In the meantime, complete your profile so you're ready the moment fitting inquiries appear.",
     "emptyTitle": "No open inquiries right now",
     "emptyBody": "When employers post new inquiries, they'll show up here. In the meantime it's worth completing your profile.",
-    "trustNote": "Workers first see only approved or safely managed opportunities. This helps reduce risk and build a more reliable labour market.",
     "approvedEmptyTitle": "No approved opportunities yet.",
     "approvedEmptyBody": "Complete your profile so we can better match you with suitable opportunities once they are approved.",
     "approvedEmptyCta": "Complete your profile",
@@ -10644,8 +10640,6 @@
       "this_week": "This week",
       "urgent": "Urgent"
     },
-    "possibleNote": "Once your profile is ready, employers can find you and reach out through your account.",
-    "footnote": "These are honest signals from your profile — not a rating or a promise. Final fit is always decided by people.",
     "noWorkType": {
       "title": "We don't know what work you do",
       "body": "Tell us your trade and we'll show you opportunities in your work — not just the newest ads of any kind.",
@@ -10669,7 +10663,6 @@
         "insufficient_data": "Not comparable yet"
       },
       "basis": "{matched} of {total} required skills match ({confirmed} manager-confirmed)",
-      "recognizedNote": "requirements recognized from the demand text — not confirmed yet",
       "missingPrefix": "missing:",
       "formalTitle": "Formal requirements",
       "formalLicence": "Driving licence {categories}: a formal requirement. Recorded work does not replace it.",
@@ -10764,7 +10757,6 @@
     },
     "external": {
       "sectionTitle": "Public job advertisements",
-      "sectionNote": "Advertisements from official public employment services. They are published by the employer at the source — labourmarket.ai lists them so you can find them, and applying happens through the original advertisement.",
       "shownOfTotal": "showing {shown} of {total}",
       "bandBest": "Best fits",
       "bandPossible": "Possible fits",
@@ -10932,9 +10924,7 @@
     },
     "personal": {
       "title": "Your opportunities",
-      "subtitle": "The best opportunities currently found based on your information and Living CV.",
       "discoverTitle": "More for you",
-      "discoverSubtitle": "Up to {count} relevant opportunities from the ones we checked for you today.",
       "status": {
         "strong": "Strong fit",
         "possible": "Possible fit"
@@ -10970,7 +10960,6 @@
       "market": "Explore the whole market",
       "moreLabel": "More opportunities",
       "emptyTitle": "Nothing relevant right now",
-      "emptyBody": "No opportunity we checked fits your information well enough to recommend. Add your profession, skills or the countries you want to work in — or look through the whole market.",
       "improveProfile": "Improve my profile"
     }
   },

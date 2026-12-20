@@ -13,7 +13,6 @@ import {
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import Link from "next/link";
 
-import { FeatureNote } from "@/components/app/feature-note";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { HomeRetry } from "@/components/app/home/home-retry";
 import { MatchSignals } from "@/components/app/match-signals";
@@ -1468,7 +1467,6 @@ export default async function OpportunitiesPage({
                     shownOfTotal: (shown, total) =>
                       t("external.shownOfTotal", { shown, total }),
                     sectionTitle: t("external.sectionTitle"),
-                    sectionNote: t("external.sectionNote"),
                     // How old this supply is, in the worker's own words. The
                     // date is locale-formatted through the page's UTC-pinned
                     // formatter (W12); no infrastructure state is surfaced.
@@ -1930,19 +1928,22 @@ export default async function OpportunitiesPage({
                                                 total: match.skillFit.needTotal,
                                                 confirmed: match.skillFit.matchedConfirmed,
                                               })}
-                                              {match.missingData.includes("need_recognized_not_confirmed") ? (
-                                                <span className="text-text-muted"> · {t("skillMatch.recognizedNote")}</span>
-                                              ) : null}
                                             </p>
                                           </div>
                                         ) : null}
 
                                         {match.skillFit && match.skillFit.matchedUris.length > 0 ? (
-                                          <div className="flex flex-wrap gap-1.5" data-testid="opportunity-matched-skills">
+                                          // A dashed outline: requirements recognised from the
+                                          // need's text, not yet confirmed by its publisher.
+                                          <div
+                                            className="flex flex-wrap gap-1.5"
+                                            data-testid="opportunity-matched-skills"
+                                            data-recognized={match.missingData.includes("need_recognized_not_confirmed") ? "yes" : "no"}
+                                          >
                                             {match.skillFit.matchedUris.map((slug) => (
                                               <span
                                                 key={slug}
-                                                className="rounded-md border border-state-success/30 bg-state-success/10 px-2 py-0.5 text-meta text-state-success"
+                                                className={`rounded-md border ${match.missingData.includes("need_recognized_not_confirmed") ? "border-dashed " : ""}border-state-success/30 bg-state-success/10 px-2 py-0.5 text-meta text-state-success`}
                                               >
                                                 ✓ {skillLabel(slug)}
                                               </span>
@@ -1950,11 +1951,15 @@ export default async function OpportunitiesPage({
                                           </div>
                                         ) : null}
                                         {match.skillFit && match.skillFit.missingUris.length > 0 ? (
-                                          <div className="flex flex-wrap gap-1.5" data-testid="opportunity-missing-skills">
+                                          <div
+                                            className="flex flex-wrap gap-1.5"
+                                            data-testid="opportunity-missing-skills"
+                                            data-recognized={match.missingData.includes("need_recognized_not_confirmed") ? "yes" : "no"}
+                                          >
                                             {match.skillFit.missingUris.map((slug) => (
                                               <span
                                                 key={slug}
-                                                className="rounded-md border border-state-amber/30 bg-state-amber/5 px-2 py-0.5 text-meta text-state-amber"
+                                                className={`rounded-md border ${match.missingData.includes("need_recognized_not_confirmed") ? "border-dashed " : ""}border-state-amber/30 bg-state-amber/5 px-2 py-0.5 text-meta text-state-amber`}
                                               >
                                                 {t("skillMatch.missingPrefix")} {skillLabel(slug)}
                                               </span>
@@ -2008,9 +2013,6 @@ export default async function OpportunitiesPage({
                                           >
                                             {t("ctaProfile")} →
                                           </Link>
-                                          {fit.status === "possible_match" ? (
-                                            <span className="text-meta text-text-muted">{t("possibleNote")}</span>
-                                          ) : null}
                                         </div>
 
                                         {/* WHAT THIS OPPORTUNITY WOULD NEED FROM ME.
@@ -2278,9 +2280,6 @@ export default async function OpportunitiesPage({
                 className="flex flex-col gap-3 rounded-lg border border-ink-600 bg-ink-800/40 p-4"
                 data-testid="opportunities-readiness"
               >
-                <p className="text-basis leading-relaxed text-text-secondary">
-                  {t("readinessIntro")}
-                </p>
                 <ul className="flex flex-wrap gap-2">
                   {(
                     [
@@ -2292,14 +2291,23 @@ export default async function OpportunitiesPage({
                   ).map(([key, ok]) => (
                     <li
                       key={key}
-                      className={`rounded-md border px-2.5 py-1 text-basis ${
+                      className={`rounded-md border text-basis ${
                         ok
-                          ? "border-state-success/40 bg-state-success/10 text-state-success"
-                          : "border-state-amber/40 bg-state-amber/5 text-state-amber"
+                          ? "border-state-success/40 bg-state-success/10 px-2.5 py-1 text-state-success"
+                          : "border-state-amber/40 bg-state-amber/5 text-state-amber hover:border-brand-blue"
                       }`}
                       data-ready={ok ? "yes" : "no"}
                     >
-                      {t(`ready.${key}`)} · {ok ? t("ready.set") : t("ready.missing")}
+                      {ok ? (
+                        <>
+                          {t(`ready.${key}`)} · {t("ready.set")}
+                        </>
+                      ) : (
+                        // A missing field is a door to the profile, where it is filled in.
+                        <Link href={profileHref} className="inline-flex min-h-11 items-center px-2.5">
+                          {t(`ready.${key}`)} · {t("ready.missing")} →
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -2366,7 +2374,6 @@ export default async function OpportunitiesPage({
               {t("discovery.how.title")}
             </summary>
             <div className="flex flex-col gap-2 px-4 pb-4 text-basis leading-relaxed text-text-secondary">
-              <p>{t("discovery.how.body")}</p>
               {/* WHERE THE RETRIEVAL NUMBERS LIVE NOW (§7). They were the second
                   line of the page; they are provenance, so they belong beside
                   the calculation version and the trust note. Same strings, no
@@ -2383,11 +2390,6 @@ export default async function OpportunitiesPage({
               <p className="font-mono text-meta uppercase tracking-label text-text-muted">
                 {t("discovery.how.version", { version: MATCH_CALC_VERSION })}
               </p>
-              <p data-testid="opportunities-trust-note">{t("trustNote")}</p>
-              {/* What this surface is — answers the reader who actually asked. */}
-              <FeatureNote testId="feature-note-opportunities">
-                {(await getTranslations("featureNotes"))("opportunities")}
-              </FeatureNote>
             </div>
           </details>
 
@@ -2405,7 +2407,6 @@ export default async function OpportunitiesPage({
             />
           ) : null}
 
-          <p className="text-meta leading-relaxed text-text-muted">{t("footnote")}</p>
         </>
       )}
 

@@ -3792,7 +3792,6 @@
     "workJournal": "Dziennik pracy: proszę zapisać, co Państwo zrobili. Po zapisaniu umiejętności są rozpoznawane i łączone z wpisem jako dowody potwierdzające.",
     "evidenceTrust": "Dowody i sygnały zaufania: pokazujemy, na czym opiera się Państwa profil. To sygnały, a nie ostateczna ocena.",
     "companyNeeds": "Zapotrzebowanie: proszę opisać, czego Państwo potrzebują (zawód, kraj, zespół) — zespół przegląda Państwa zapytanie.",
-    "opportunities": "Możliwości: mogą Państwo zobaczyć pracę, która Państwu odpowiada. Widoczność zależy od wielkości sieci kontaktów i Państwa gotowości.",
     "marketplaceMap": "Mapa rynku: sygnały rynku pracy według kraju i regionu. Dokładniejszy punkt pojawia się po ustawieniu lokalizacji.",
     "adminReview": "Utrzymanie systemu: tylko dla administratora. Zwykli użytkownicy nigdy nie widzą tych ekranów.",
     "paymentReadiness": "Płatny dostęp nie jest jeszcze aktywny.",
@@ -10557,7 +10556,6 @@
       },
       "how": {
         "title": "Jak działa dopasowanie",
-        "body": "Dopasowanie opiera się na stałych, deterministycznych regułach stosowanych do faktów podanych przez obie strony - wymaganych umiejętności, języka, lokalizacji, dostępności, wynagrodzenia i rodzaju umowy. Brakujący fakt jest pokazywany jako brakujący, nigdy nie jest zgadywany. Decyzji nie podejmuje sztuczna inteligencja i nie istnieje żadna ogólna ocena osoby - liczy się tylko dopasowanie w ramach tej jednej możliwości.",
         "version": "Wersja obliczeń: {version} - reguły deterministyczne"
       }
     },
@@ -10586,7 +10584,6 @@
       "check": "sprawdź",
       "unknown": "nieznane"
     },
-    "readinessIntro": "Im pełniejszy profil, tym łatwiej pracodawcom Państwa znaleźć — i tym dokładniej możemy pokazywać pasujące zapytania.",
     "ready": {
       "workType": "Branża i rodzaj pracy",
       "skills": "Umiejętności",
@@ -10601,7 +10598,6 @@
     "needsAccessBody": "Zapytania pracodawców pojawią się tutaj, gdy zostanie włączona widoczność pracowników. W międzyczasie proszę uzupełnić profil, aby byli Państwo gotowi, gdy tylko pojawią się pasujące zapytania.",
     "emptyTitle": "Obecnie brak otwartych zapytań",
     "emptyBody": "Gdy pracodawcy dodadzą nowe zapytania, pojawią się tutaj. W międzyczasie warto uzupełnić profil.",
-    "trustNote": "Pracownicy widzą najpierw tylko zatwierdzone lub bezpiecznie prowadzone możliwości. Zmniejsza to ryzyko i buduje bardziej wiarygodny rynek pracy.",
     "approvedEmptyTitle": "Brak jeszcze zatwierdzonych możliwości.",
     "approvedEmptyBody": "Proszę uzupełnić profil, abyśmy mogli lepiej dopasować Państwa do odpowiednich możliwości, gdy zostaną zatwierdzone.",
     "approvedEmptyCta": "Uzupełnij swój profil",
@@ -10644,8 +10640,6 @@
       "this_week": "W tym tygodniu",
       "urgent": "Pilnie"
     },
-    "possibleNote": "Gdy Państwa profil będzie gotowy, pracodawcy będą mogli Państwa znaleźć i skontaktować się przez Państwa konto.",
-    "footnote": "To uczciwe sygnały z Państwa profilu — nie ocena ani obietnica. O ostatecznym dopasowaniu zawsze decydują ludzie.",
     "noWorkType": {
       "title": "Nie wiemy, jaką pracę Państwo wykonują",
       "body": "Proszę podać swój zawód, a pokażemy oferty w Państwa branży zamiast po prostu najnowszych ogłoszeń.",
@@ -10669,7 +10663,6 @@
         "insufficient_data": "Jeszcze nieporównywalne"
       },
       "basis": "{matched} z {total} wymaganych umiejętności pasuje ({confirmed} potwierdzonych przez kierownika)",
-      "recognizedNote": "wymagania rozpoznane z treści zapytania — jeszcze niepotwierdzone",
       "missingPrefix": "brakuje:",
       "formalTitle": "Wymagania formalne",
       "formalLicence": "Prawo jazdy {categories}: wymaganie formalne. Zapisana praca go nie zastępuje.",
@@ -10764,7 +10757,6 @@
     },
     "external": {
       "sectionTitle": "Publiczne ogłoszenia o pracę",
-      "sectionNote": "Ogłoszenia z oficjalnych publicznych służb zatrudnienia. Publikuje je pracodawca u źródła — labourmarket.ai je pokazuje, aby można je było znaleźć, a aplikowanie odbywa się przez oryginalne ogłoszenie.",
       "shownOfTotal": "pokazano {shown} z {total}",
       "bandBest": "Najlepiej dopasowane",
       "bandPossible": "Możliwe dopasowania",
@@ -10932,9 +10924,7 @@
     },
     "personal": {
       "title": "Państwa możliwości",
-      "subtitle": "Najlepsze obecnie znalezione możliwości na podstawie Państwa danych i Żywego CV.",
       "discoverTitle": "Więcej dla Państwa",
-      "discoverSubtitle": "Do {count} pasujących możliwości spośród sprawdzonych dla Państwa dzisiaj.",
       "status": {
         "strong": "Dobrze pasuje",
         "possible": "Może pasować"
@@ -10970,7 +10960,6 @@
       "market": "Przeglądaj cały rynek",
       "moreLabel": "Więcej możliwości",
       "emptyTitle": "Teraz nic pasującego",
-      "emptyBody": "Żadna sprawdzona możliwość nie pasuje wystarczająco do Państwa danych, by ją polecić. Proszę uzupełnić zawód, umiejętności lub kraje, w których chcą Państwo pracować — albo przejrzeć cały rynek.",
       "improveProfile": "Uzupełnij profil"
     }
   },

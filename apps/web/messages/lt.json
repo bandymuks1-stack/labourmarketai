@@ -3792,7 +3792,6 @@
     "workJournal": "Darbo žurnalas: užrašykite, ką nuveikėte. Išsaugojus, įgūdžiai atpažįstami ir susiejami su įrašu kaip pagrindimas.",
     "evidenceTrust": "Jūsų įrašai ir signalai: rodome, kuo paremtas profilis.",
     "companyNeeds": "Poreikiai: aprašykite, ko reikia (profesija, šalis, komanda) — užklausą peržiūrės komanda.",
-    "opportunities": "Galimybės: matote jums tinkančius darbus. Matomumas priklauso nuo tinklo dydžio ir jūsų pasirengimo.",
     "marketplaceMap": "Rinkos žemėlapis: darbo rinkos signalai pagal šalį ir regioną. Tikslesnė vieta atsiranda, kai ją nustatai.",
     "adminReview": "Sistemos priežiūra: skirta tik administratoriui. Paprastas vartotojas šių ekranų nemato.",
     "paymentReadiness": "Mokama prieiga dar neaktyvi.",
@@ -10557,7 +10556,6 @@
       },
       "how": {
         "title": "Kaip veikia atitikimas",
-        "body": "Atitikimas skaičiuojamas pagal fiksuotas, determinuotas taisykles iš abiejų pusių nurodytų faktų - reikalingų įgūdžių, kalbos, vietos, prieinamumo, atlygio ir sutarties formos. Trūkstamas faktas rodomas kaip trūkstamas ir niekada nespėjamas. Sprendimo nepriima joks dirbtinis intelektas ir nėra jokio bendro asmens balo - tik atitiktis šiai konkrečiai galimybei.",
         "version": "Skaičiavimo versija: {version} - determinuotos taisyklės"
       }
     },
@@ -10586,7 +10584,6 @@
       "check": "patikrinti",
       "unknown": "nežinoma"
     },
-    "readinessIntro": "Kuo pilnesnis profilis, tuo lengviau darbdaviams jus rasti ir tuo tiksliau parodome tinkančias užklausas.",
     "ready": {
       "workType": "Sektorius ir darbo tipas",
       "skills": "Įgūdžiai",
@@ -10601,7 +10598,6 @@
     "needsAccessBody": "Darbdavių užklausos čia pasirodys, kai bus įjungta jų peržiūra darbuotojams. Kol kas užpildykite profilį — taip jis bus paruoštas, vos atsiradus tinkamoms užklausoms.",
     "emptyTitle": "Šiuo metu atvirų užklausų nėra",
     "emptyBody": "Kai darbdaviai pateiks naujų užklausų, jos pasirodys čia. Tuo tarpu verta papildyti profilį.",
-    "trustNote": "Darbuotojams pirmiausia rodome tik patvirtintas arba saugiai administruojamas galimybes. Taip mažiname riziką ir padedame kurti patikimesnę darbo rinką.",
     "approvedEmptyTitle": "Patvirtintų galimybių dar nėra.",
     "approvedEmptyBody": "Papildykite savo profilį — taip galėsime geriau parinkti jums tinkamas galimybes, kai jos bus patvirtintos.",
     "approvedEmptyCta": "Papildyti profilį",
@@ -10644,8 +10640,6 @@
       "this_week": "Šią savaitę",
       "urgent": "Skubu"
     },
-    "possibleNote": "Kai profilis paruoštas, darbdaviai gali jus rasti ir susisiekti per paskyrą.",
-    "footnote": "Tai sąžiningi signalai pagal jūsų profilį — ne įvertinimas ir ne pažadas. Galutinį tinkamumą visada nusprendžia žmonės.",
     "noWorkType": {
       "title": "Nežinome, kokį darbą dirbate",
       "body": "Pasakykite savo profesiją ir rodysime darbus jūsų srityje, o ne tiesiog naujausius skelbimus.",
@@ -10669,7 +10663,6 @@
         "insufficient_data": "Kol kas nepalyginama"
       },
       "basis": "Atitinka {matched} iš {total} reikalingų įgūdžių ({confirmed} patvirtinti vadovo)",
-      "recognizedNote": "reikalavimai atpažinti iš užklausos teksto — dar nepatvirtinti",
       "missingPrefix": "trūksta:",
       "formalTitle": "Formalūs reikalavimai",
       "formalLicence": "Vairuotojo pažymėjimas {categories}: formalus reikalavimas. Užfiksuotas darbas jo nepakeičia.",
@@ -10764,7 +10757,6 @@
     },
     "external": {
       "sectionTitle": "Vieši darbo skelbimai",
-      "sectionNote": "Skelbimai iš oficialių valstybinių užimtumo tarnybų. Juos skelbia darbdavys šaltinyje — labourmarket.ai juos rodo, kad rastumėte, o kandidatuojama per originalų skelbimą.",
       "shownOfTotal": "rodoma {shown} iš {total}",
       "bandBest": "Geriausiai tinkantys",
       "bandPossible": "Galimai tinkantys",
@@ -10932,9 +10924,7 @@
     },
     "personal": {
       "title": "Jūsų galimybės",
-      "subtitle": "Geriausios šiuo metu rastos galimybės pagal jūsų pateiktą informaciją ir jūsų gyvąjį CV.",
       "discoverTitle": "Daugiau jums",
-      "discoverSubtitle": "Iki {count} tinkamų galimybių iš šiandien jums patikrintų.",
       "status": {
         "strong": "Labai tinka",
         "possible": "Gali tikti"
@@ -10970,7 +10960,6 @@
       "market": "Naršyti visą rinką",
       "moreLabel": "Daugiau galimybių",
       "emptyTitle": "Šiuo metu nieko tinkamo",
-      "emptyBody": "Nė viena patikrinta galimybė nepakankamai atitinka jūsų informacijos, kad galėtume ją rekomenduoti. Nurodykite profesiją, gebėjimus ar šalis, kuriose norite dirbti — arba peržiūrėkite visą rinką.",
       "improveProfile": "Papildyti profilį"
     }
   },

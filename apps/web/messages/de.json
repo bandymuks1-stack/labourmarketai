@@ -3792,7 +3792,6 @@
     "workJournal": "Arbeitsjournal: Schreiben Sie auf, was Sie getan haben. Beim Speichern werden Fähigkeiten erkannt und als unterstützende Nachweise mit dem Eintrag verknüpft.",
     "evidenceTrust": "Nachweise und Vertrauenssignale: Wir zeigen, wodurch Ihr Profil belegt ist. Dies sind Signale, keine endgültige Prüfung.",
     "companyNeeds": "Bedarfe: Beschreiben Sie, was Sie benötigen (Beruf, Land, Team) — das Team prüft Ihre Anfrage.",
-    "opportunities": "Chancen: Sehen Sie Arbeit, die zu Ihnen passt. Die Sichtbarkeit hängt von der Netzwerkgröße und Ihrer Bereitschaft ab.",
     "marketplaceMap": "Marktkarte: Arbeitsmarktsignale nach Land und Region. Ein genauerer Punkt erscheint, sobald ein Standort festgelegt ist.",
     "adminReview": "Systemwartung: nur für den Administrator. Normale Benutzer sehen diese Ansichten nie.",
     "paymentReadiness": "Der kostenpflichtige Zugang ist noch nicht aktiv.",
@@ -10557,7 +10556,6 @@
       },
       "how": {
         "title": "So funktioniert das Matching",
-        "body": "Das Matching folgt festen, deterministischen Regeln über die Fakten, die beide Seiten angegeben haben - erforderliche Fähigkeiten, Sprache, Ort, Verfügbarkeit, Lohn und Vertragsform. Ein fehlender Fakt wird als fehlend angezeigt und nie geraten. Keine künstliche Intelligenz entscheidet, und es gibt keinen globalen Personenwert - nur die Passung innerhalb dieser einen Chance.",
         "version": "Berechnungsversion: {version} - deterministische Regeln"
       }
     },
@@ -10586,7 +10584,6 @@
       "check": "prüfen",
       "unknown": "unbekannt"
     },
-    "readinessIntro": "Je vollständiger Ihr Profil, desto leichter finden Arbeitgeber Sie — und desto präziser können wir passende Anfragen anzeigen.",
     "ready": {
       "workType": "Branche & Arbeitsart",
       "skills": "Fähigkeiten",
@@ -10601,7 +10598,6 @@
     "needsAccessBody": "Arbeitgeber-Anfragen erscheinen hier, sobald die Sichtbarkeit für Arbeitskräfte aktiviert ist. Vervollständigen Sie in der Zwischenzeit Ihr Profil, damit Sie bereit sind, sobald passende Anfragen erscheinen.",
     "emptyTitle": "Derzeit keine offenen Anfragen",
     "emptyBody": "Wenn Arbeitgeber neue Anfragen einstellen, erscheinen sie hier. In der Zwischenzeit lohnt es sich, Ihr Profil zu vervollständigen.",
-    "trustNote": "Arbeitskräfte sehen zuerst nur freigegebene oder sicher verwaltete Chancen. Das hilft, Risiken zu verringern und einen verlässlicheren Arbeitsmarkt aufzubauen.",
     "approvedEmptyTitle": "Noch keine freigegebenen Chancen.",
     "approvedEmptyBody": "Vervollständigen Sie Ihr Profil, damit wir Sie besser mit passenden Chancen matchen können, sobald diese freigegeben sind.",
     "approvedEmptyCta": "Profil vervollständigen",
@@ -10644,8 +10640,6 @@
       "this_week": "Diese Woche",
       "urgent": "Dringend"
     },
-    "possibleNote": "Sobald Ihr Profil bereit ist, können Arbeitgeber Sie finden und über Ihr Konto Kontakt aufnehmen.",
-    "footnote": "Dies sind ehrliche Signale aus Ihrem Profil — keine Bewertung und kein Versprechen. Über die endgültige Passung entscheiden immer Menschen.",
     "noWorkType": {
       "title": "Wir wissen nicht, welche Arbeit Sie machen",
       "body": "Nennen Sie Ihren Beruf, dann zeigen wir Stellen in Ihrem Fach statt einfach der neuesten Anzeigen.",
@@ -10669,7 +10663,6 @@
         "insufficient_data": "Noch nicht vergleichbar"
       },
       "basis": "{matched} von {total} erforderlichen Fähigkeiten passen ({confirmed} vom Manager bestätigt)",
-      "recognizedNote": "Anforderungen aus dem Anfragetext erkannt — noch nicht bestätigt",
       "missingPrefix": "fehlend:",
       "formalTitle": "Formale Anforderungen",
       "formalLicence": "Führerschein {categories}: eine formale Anforderung. Erfasste Arbeit ersetzt ihn nicht.",
@@ -10764,7 +10757,6 @@
     },
     "external": {
       "sectionTitle": "Öffentliche Stellenanzeigen",
-      "sectionNote": "Anzeigen öffentlicher Arbeitsverwaltungen. Sie werden vom Arbeitgeber an der Quelle veröffentlicht — labourmarket.ai listet sie zum Finden, die Bewerbung läuft über die Originalanzeige.",
       "shownOfTotal": "{shown} von {total} angezeigt",
       "bandBest": "Passt am besten",
       "bandPossible": "Möglicherweise passend",
@@ -10932,9 +10924,7 @@
     },
     "personal": {
       "title": "Ihre Möglichkeiten",
-      "subtitle": "Die besten derzeit gefundenen Möglichkeiten auf Grundlage Ihrer Angaben und Ihres lebendigen Lebenslaufs.",
       "discoverTitle": "Mehr für Sie",
-      "discoverSubtitle": "Bis zu {count} passende Möglichkeiten aus den heute für Sie geprüften.",
       "status": {
         "strong": "Passt gut",
         "possible": "Könnte passen"
@@ -10970,7 +10960,6 @@
       "market": "Den ganzen Markt erkunden",
       "moreLabel": "Weitere Möglichkeiten",
       "emptyTitle": "Gerade nichts Passendes",
-      "emptyBody": "Keine geprüfte Möglichkeit passt gut genug zu Ihren Angaben, um sie zu empfehlen. Ergänzen Sie Beruf, Fähigkeiten oder Länder, in denen Sie arbeiten möchten — oder sehen Sie sich den ganzen Markt an.",
       "improveProfile": "Profil ergänzen"
     }
   },

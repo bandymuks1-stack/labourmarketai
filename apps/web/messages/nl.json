@@ -3792,7 +3792,6 @@
     "workJournal": "Werkjournaal: schrijf op wat u heeft gedaan. Bij het opslaan worden vaardigheden herkend en als ondersteunende registraties aan de vermelding gekoppeld.",
     "evidenceTrust": "Registraties en vertrouwenssignalen: we tonen waardoor uw profiel onderbouwd is. Dit zijn signalen, geen definitieve beoordeling.",
     "companyNeeds": "Behoeften: beschrijf wat u nodig heeft (beroep, land, ploeg) — het team beoordeelt uw aanvraag.",
-    "opportunities": "Kansen: zie werk dat bij u past. Zichtbaarheid hangt af van de netwerkgrootte en uw gereedheid.",
     "marketplaceMap": "Marktkaart: arbeidsmarktsignalen per land en regio. Een nauwkeuriger punt verschijnt zodra een locatie is ingesteld.",
     "adminReview": "Systeemonderhoud: alleen voor de beheerder. Gewone gebruikers zien deze schermen nooit.",
     "paymentReadiness": "Betaalde toegang is nog niet actief.",
@@ -10557,7 +10556,6 @@
       },
       "how": {
         "title": "Hoe matching werkt",
-        "body": "Matching volgt vaste, deterministische regels over de feiten die beide kanten hebben opgegeven - vereiste vaardigheden, taal, locatie, beschikbaarheid, loon en contractvorm. Een ontbrekend feit wordt als ontbrekend getoond en nooit geraden. Geen kunstmatige intelligentie beslist en er is geen algemene persoonsscore - alleen de match binnen deze ene kans.",
         "version": "Berekeningsversie: {version} - deterministische regels"
       }
     },
@@ -10586,7 +10584,6 @@
       "check": "controleren",
       "unknown": "onbekend"
     },
-    "readinessIntro": "Hoe vollediger uw profiel, hoe makkelijker werkgevers u vinden — en hoe preciezer we passende aanvragen kunnen tonen.",
     "ready": {
       "workType": "Sector & werktype",
       "skills": "Vaardigheden",
@@ -10601,7 +10598,6 @@
     "needsAccessBody": "Personeelsaanvragen van werkgevers verschijnen hier zodra zichtbaarheid voor werknemers is ingeschakeld. Maak intussen uw profiel compleet, zodat u klaar bent zodra passende aanvragen verschijnen.",
     "emptyTitle": "Op dit moment geen open aanvragen",
     "emptyBody": "Wanneer werkgevers nieuwe aanvragen plaatsen, verschijnen ze hier. Intussen is het de moeite waard om uw profiel compleet te maken.",
-    "trustNote": "Werknemers zien eerst alleen goedgekeurde of veilig beheerde kansen. Dit helpt risico's te verminderen en een betrouwbaardere arbeidsmarkt op te bouwen.",
     "approvedEmptyTitle": "Nog geen goedgekeurde kansen.",
     "approvedEmptyBody": "Maak uw profiel compleet zodat we u beter kunnen matchen met passende kansen zodra ze zijn goedgekeurd.",
     "approvedEmptyCta": "Profiel aanvullen",
@@ -10644,8 +10640,6 @@
       "this_week": "Deze week",
       "urgent": "Dringend"
     },
-    "possibleNote": "Zodra uw profiel klaar is, kunnen werkgevers u vinden en via uw account contact opnemen.",
-    "footnote": "Dit zijn eerlijke signalen uit uw profiel — geen beoordeling en geen belofte. De uiteindelijke match wordt altijd door mensen bepaald.",
     "noWorkType": {
       "title": "We weten niet welk werk u doet",
       "body": "Vertel ons uw vak, dan tonen we vacatures in uw werk in plaats van simpelweg de nieuwste advertenties.",
@@ -10669,7 +10663,6 @@
         "insufficient_data": "Nog niet vergelijkbaar"
       },
       "basis": "{matched} van {total} vereiste vaardigheden komen overeen ({confirmed} door manager bevestigd)",
-      "recognizedNote": "eisen herkend uit de aanvraagtekst — nog niet bevestigd",
       "missingPrefix": "ontbreekt:",
       "formalTitle": "Formele eisen",
       "formalLicence": "Rijbewijs {categories}: een formele eis. Vastgelegd werk vervangt het niet.",
@@ -10764,7 +10757,6 @@
     },
     "external": {
       "sectionTitle": "Openbare vacatures",
-      "sectionNote": "Advertenties van officiële publieke arbeidsbureaus. Ze worden door de werkgever bij de bron gepubliceerd — labourmarket.ai toont ze zodat u ze kunt vinden; solliciteren gaat via de originele advertentie.",
       "shownOfTotal": "{shown} van {total} getoond",
       "bandBest": "Past het best",
       "bandPossible": "Mogelijk passend",
@@ -10932,9 +10924,7 @@
     },
     "personal": {
       "title": "Uw mogelijkheden",
-      "subtitle": "De beste mogelijkheden die nu zijn gevonden op basis van uw gegevens en uw levende cv.",
       "discoverTitle": "Meer voor u",
-      "discoverSubtitle": "Tot {count} passende mogelijkheden uit wat we vandaag voor u hebben bekeken.",
       "status": {
         "strong": "Past goed",
         "possible": "Kan passen"
@@ -10970,7 +10960,6 @@
       "market": "De hele markt verkennen",
       "moreLabel": "Meer mogelijkheden",
       "emptyTitle": "Nu niets passends",
-      "emptyBody": "Geen enkele bekeken mogelijkheid past goed genoeg bij uw gegevens om aan te raden. Vul uw beroep, vaardigheden of landen waar u wilt werken aan — of bekijk de hele markt.",
       "improveProfile": "Profiel aanvullen"
     }
   },

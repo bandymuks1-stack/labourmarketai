@@ -90,19 +90,9 @@ test.describe("opportunities lead the opportunities page", () => {
         ).toBeGreaterThan(boardTop!);
       }
 
-      // The two blocks of copy that explained the page ON the page are gone
-      // from the default view. The feature note still EXISTS (a guard pins it,
-      // and the explanation is a real thing a reader may want) — it lives
-      // inside the how-matching disclosure now, so it must not be visible
-      // while that disclosure is shut.
-      await expect(
-        page.locator('[data-testid="feature-note-opportunities"]'),
-        `${label}: the feature note must not be permanently visible`,
-      ).toBeHidden();
-      await expect(
-        page.locator('[data-testid="opportunities-trust-note"]'),
-        `${label}: the trust note must not be permanently visible`,
-      ).toBeHidden();
+      // The page carries no explanatory notes (owner rule 2026-12-20).
+      await expect(page.locator('[data-testid="feature-note-opportunities"]')).toHaveCount(0);
+      await expect(page.locator('[data-testid="opportunities-trust-note"]')).toHaveCount(0);
 
       await page.screenshot({
         path: `.playwright-proofs/opportunities/${w}x${h}.png`,
@@ -169,14 +159,10 @@ test.describe("opportunities lead the opportunities page", () => {
       "the readiness title must not be printed twice",
     ).toHaveCount(0);
 
-    // The explanations live in how-matching.
+    // How-matching holds provenance only: the calculation version.
     const how = page.locator('[data-testid="opportunities-how-matching"]');
     await how.locator("summary").click();
-    await expect(
-      page.locator('[data-testid="feature-note-opportunities"]'),
-    ).toBeVisible();
-    await expect(
-      page.locator('[data-testid="opportunities-trust-note"]'),
-    ).toBeVisible();
+    await expect(page.locator('[data-testid="feature-note-opportunities"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="opportunities-trust-note"]')).toHaveCount(0);
   });
 });

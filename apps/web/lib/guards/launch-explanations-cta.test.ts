@@ -25,7 +25,9 @@ const FEATURE_KEYS = [
   "workJournal",
   "evidenceTrust",
   "companyNeeds",
-  "opportunities",
+  // opportunities: retired by the owner rule 2026-12-20 (no explanatory
+  // notes on the person's board) — pinned absent in
+  // lib/guards/person-no-explanatory-text.test.ts.
   "marketplaceMap",
   // communicationInbox was retired by the core-network inbox contract:
   // the messages list carries real conversations, not product explainers
@@ -70,7 +72,6 @@ describe("FeatureNote component exists and is placed on key surfaces", () => {
   });
 
   const SURFACES: [string, string][] = [
-    ["app/[locale]/dashboard/opportunities/page.tsx", "opportunities"],
     ["app/[locale]/dashboard/profile/page.tsx", "workerProfile"],
     ["app/[locale]/dashboard/company/settings/page.tsx", "companySpace"],
   ];

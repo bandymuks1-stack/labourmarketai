@@ -2439,7 +2439,6 @@
       },
       "how": {
         "title": "[EN] How matching works",
-        "body": "[EN] Matching follows fixed, deterministic rules over the facts both sides have stated - required skills, language, location, availability, pay and contract type. A missing fact is shown as missing, never guessed. No artificial intelligence makes the decision and there is no global person score - only the fit within this one opportunity.",
         "version": "[EN] Calculation version: {version} - deterministic rules"
       }
     },
@@ -2488,7 +2487,6 @@
     },
     "external": {
       "sectionTitle": "Offentlige stillingsannonser",
-      "sectionNote": "Annonser fra offisielle offentlige arbeidsformidlinger. De publiseres av arbeidsgiveren ved kilden — labourmarket.ai viser dem så du kan finne dem; søknad skjer via originalannonsen.",
       "shownOfTotal": "viser {shown} av {total}",
       "bandBest": "Passer best",
       "bandPossible": "Mulig passende",

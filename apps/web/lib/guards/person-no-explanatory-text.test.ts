@@ -85,3 +85,46 @@ describe("'Mano erdvė' intro card", () => {
     }
   });
 });
+
+describe("opportunities — nothing above the list, no per-row notes", () => {
+  const PERSONAL = "components/app/opportunities/personal-opportunities.tsx";
+  const PAGE = "app/[locale]/dashboard/opportunities/page.tsx";
+
+  it("the personal list starts right under its title; the empty state is title + actions", () => {
+    const src = read(PERSONAL);
+    expect(src).toMatch(/<\/h1>\s*<\/header>/);
+    goneFromCode([PERSONAL], ["subtitle", "discoverSubtitle", "emptyBody"]);
+    goneFromCatalogues([
+      "opportunities.personal.subtitle",
+      "opportunities.personal.discoverSubtitle",
+      "opportunities.personal.emptyBody",
+    ]);
+  });
+
+  it("the board drops its explanatory notes and keeps provenance only", () => {
+    const src = read(PAGE);
+    for (const k of ["possibleNote", "skillMatch.recognizedNote", "readinessIntro", "trustNote", "footnote", "discovery.how.body", "external.sectionNote"]) {
+      expect(src, k).not.toContain(`t("${k}")`);
+    }
+    expect(src).not.toMatch(/FeatureNote/);
+    expect(src).toContain('t("discovery.how.version"');
+    goneFromCatalogues([
+      "opportunities.possibleNote",
+      "opportunities.skillMatch.recognizedNote",
+      "opportunities.readinessIntro",
+      "opportunities.trustNote",
+      "opportunities.footnote",
+      "opportunities.discovery.how.body",
+      "opportunities.external.sectionNote",
+      "featureNotes.opportunities",
+    ]);
+    expect(read("components/app/external-vacancies-section.tsx")).not.toContain("sectionNote");
+  });
+
+  it("recognised-not-confirmed requirements are a dashed outline, a missing field is a door", () => {
+    const src = read(PAGE);
+    expect(src).toMatch(/data-testid="opportunity-matched-skills"\s*data-recognized=/);
+    expect(src).toMatch(/"border-dashed "/);
+    expect(src).toMatch(/<Link href=\{profileHref\}[^>]*>\s*\{t\(`ready\.\$\{key\}`\)\} · \{t\("ready\.missing"\)\} →/);
+  });
+});
