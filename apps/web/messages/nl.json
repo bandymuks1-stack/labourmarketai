@@ -54,10 +54,8 @@
     "approvals": {
       "title": "Wacht op goedkeuring: {n}",
       "titleUnknown": "Wacht op goedkeuring",
-      "what": "Uren en werk die uw medewerkers hebben vastgelegd. Keur ze hier meteen goed of af.",
       "seeAll": "Alles wat wacht ({n})",
       "emptyTitle": "Er wachten nu geen uren van medewerkers op goedkeuring.",
-      "emptyNext": "Zodra een medewerker werk vastlegt, verschijnt het hier.",
       "noEmployees": "Deze organisatie heeft nog geen medewerkers van wie u uren kunt goedkeuren.",
       "people": "Mensen en team",
       "reviewOff": "Goedkeuring staat uit voor {off} van de {total} medewerkers. Hun uren verschijnen hier pas als u het inschakelt.",

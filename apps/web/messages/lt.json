@@ -54,10 +54,8 @@
     "approvals": {
       "title": "Laukia patvirtinimo: {n}",
       "titleUnknown": "Laukia patvirtinimo",
-      "what": "Darbuotojų įrašytos valandos ir darbai. Patvirtinkite arba atmeskite čia pat.",
       "seeAll": "Visi laukiantys ({n})",
       "emptyTitle": "Šiuo metu darbuotojų valandos patvirtinimo nelaukia.",
-      "emptyNext": "Kai darbuotojas įrašys darbą, jis atsiras čia.",
       "noEmployees": "Organizacijoje dar nėra darbuotojų, kurių valandas galėtumėte patvirtinti.",
       "people": "Žmonės ir komanda",
       "reviewOff": "Patvirtinimas neįjungtas: {off} iš {total} darbuotojų. Jų valandos čia neatsiras, kol jo neįjungsite.",

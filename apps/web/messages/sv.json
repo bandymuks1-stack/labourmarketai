@@ -54,10 +54,8 @@
     "approvals": {
       "title": "Väntar på godkännande: {n}",
       "titleUnknown": "Väntar på godkännande",
-      "what": "Timmar och arbete som dina anställda har registrerat. Godkänn eller avvisa dem direkt här.",
       "seeAll": "Alla väntande ({n})",
       "emptyTitle": "Inga timmar från anställda väntar på godkännande just nu.",
-      "emptyNext": "När en anställd registrerar arbete visas det här.",
       "noEmployees": "Den här organisationen har ännu inga anställda vars timmar du kan godkänna.",
       "people": "Personer och team",
       "reviewOff": "Godkännande är avstängt för {off} av {total} anställda. Deras timmar visas inte här förrän du slår på det.",

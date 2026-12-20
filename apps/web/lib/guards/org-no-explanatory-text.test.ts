@@ -229,6 +229,22 @@ const ROWS: readonly Row[] = [
       { file: "components/app/evidence-import-section.tsx", absent: [/t\("intro"\)/] },
     ],
   },
+  {
+    item: "Partners (agency): intro, legacy note and per-action notes",
+    removedKeys: [
+      "roleDashboards.company.agencyMode.intro",
+      "roleDashboards.company.agencyMode.legacyNote",
+      "roleDashboards.company.agencyMode.actions.roster.note",
+      "roleDashboards.company.agencyMode.actions.offer.note",
+      "roleDashboards.company.agencyMode.actions.scouting.note",
+    ],
+    sources: [{ file: "app/[locale]/dashboard/company/partners/page.tsx", absent: [/agencyMode\.intro/, /\.note`\)/, /legacyNote/] }],
+  },
+  {
+    item: "Approvals queue: the 'what' line and the empty 'next' line",
+    removedKeys: ["companyModel.approvals.what", "companyModel.approvals.emptyNext"],
+    sources: [{ file: "components/app/organization/organization-today-view.tsx", absent: [/emptyNext/, /tApprovals\("what"\)/] }],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {

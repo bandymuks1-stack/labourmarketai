@@ -54,10 +54,8 @@
     "approvals": {
       "title": "Venter på godkendelse: {n}",
       "titleUnknown": "Venter på godkendelse",
-      "what": "Timer og arbejde, som dine medarbejdere har registreret. Godkend eller afvis dem direkte her.",
       "seeAll": "Alle ventende ({n})",
       "emptyTitle": "Ingen medarbejdertimer venter på godkendelse lige nu.",
-      "emptyNext": "Når en medarbejder registrerer arbejde, vises det her.",
       "noEmployees": "Denne organisation har endnu ingen medarbejdere, hvis timer du kan godkende.",
       "people": "Personer og team",
       "reviewOff": "Godkendelse er slået fra for {off} af {total} medarbejdere. Deres timer vises ikke her, før du slår den til.",
