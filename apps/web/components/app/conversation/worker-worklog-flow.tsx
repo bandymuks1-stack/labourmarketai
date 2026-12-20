@@ -23,6 +23,7 @@ import { Clock, X } from "lucide-react";
 
 import { CameraCaptureButton } from "@/components/app/camera-capture-button";
 import { Link, useRouter } from "@/lib/i18n/navigation";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import { compressImageFile } from "@/lib/browser/image-compress";
 import {
   isValidJournalPhoto,
@@ -336,6 +337,7 @@ export function WorkerWorkLogFlow({
   onRegisterAttachSink?: RegisterAttachSink;
 }) {
   const router = useRouter();
+  const recordWorldChange = useRecordWorldChange();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const savedEntryId = phase.kind === "done" ? phase.entryId : null;
   useEffect(() => {
@@ -702,6 +704,8 @@ export function WorkerWorkLogFlow({
         role_context: "worker",
         success: true,
       });
+      // The entry is saved: the workspace map and the Context Panel read again.
+      recordWorldChange();
       const skills = parseSkillsOutcome(res.data);
       const entryId = parseEntryId(res.data);
       const dayCheck = parseDayCheck(res.data);

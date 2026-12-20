@@ -170,7 +170,9 @@ export type IntentHandlerId =
   | "whoVerifiesWork"
   | "moveWorker"
   // "Kas mato mano profilį?" — the discoverability consent, state first.
-  | "employerVisibility";
+  | "employerVisibility"
+  // "Atšauk mano atostogas" — a reviewed capability door (capability-doors.ts).
+  | "capabilityDoor";
 
 export type IntentDescriptor = {
   domain: IntentDomain;
@@ -294,8 +296,11 @@ export const INTENT_REGISTRY: Readonly<Record<RoutedIntent, IntentDescriptor>> =
   "open-tasks": { domain: "project", access: "read", handler: "openTasks", ownTyping: true },
   // "ne 5, o 6 valandas" / "tai buvo vakar" — names the newest entry and hands
   // the person to the canonical supersede editor for it (a link chip); the
-  // sentence writes nothing (2026-09-29).
-  "correct-work": { domain: "journal", access: "read", handler: "correctWork", ownTyping: true },
+  // sentence writes nothing (2026-09-29). `write` since 2026-12-19: the day
+  // correction ("tai buvo vakar") opens the journal.correct capability door —
+  // the entry's own correction behind the confirmation card, never by the
+  // sentence; hours still go to the editor.
+  "correct-work": { domain: "journal", access: "write", handler: "correctWork", ownTyping: true },
   // "Kur dabar dirbu?" — the person's active work contexts and the ended
   // ones by name, from engagement_contexts (2026-09-29).
   "current-work": { domain: "context", access: "read", handler: "currentWork", ownTyping: true },
@@ -440,6 +445,14 @@ export const INTENT_REGISTRY: Readonly<Record<RoutedIntent, IntentDescriptor>> =
   // door that can record a grant as one would be the dishonest class. Its own
   // typing cue: the state is read before anything is said.
   "employer-visibility": { domain: "profile", access: "write", handler: "employerVisibility", ownTyping: true },
+  // CAPABILITY DOORS (owner order 2026-12-19: the chat performs actions within
+  // the person's rights and confirmations). One handler for the reviewed rows
+  // in `capability-doors.ts`: the door reads the ONE object meant, the
+  // action's own prepare step returns the card, and only the card's button
+  // runs the action's own confirm. `write`, not `route`: it can change state
+  // — behind that explicit press, never by the sentence. Its own typing cue:
+  // the object is read before anything is said.
+  "capability-door": { domain: "context", access: "write", handler: "capabilityDoor", ownTyping: true },
 
   // ── honest degradation: no engine, no fake (doctrine §7/§18) ─────────────
   reminder: { domain: "time", access: "blocked", handler: "reminderBlocked", ownTyping: false },
