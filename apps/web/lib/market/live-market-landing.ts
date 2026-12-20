@@ -207,8 +207,9 @@ export function landingVacancyFingerprint(
 ): string {
   const facts = publicVacancyCardFacts(v);
   // The card paints no occupation line under the heading of an ad in another
-  // language than the visitor's (owner rule 2026-12-20), so two such rows that
-  // differ only there look alike. Without a visitor language the line counts.
+  // language than the visitor's (owner rule dated in landing-freeze.ts), so two
+  // such rows that differ only there look alike. Without a visitor language the
+  // line counts.
   const foreign =
     visitorLanguage !== undefined &&
     !!v.sourceLanguage &&
