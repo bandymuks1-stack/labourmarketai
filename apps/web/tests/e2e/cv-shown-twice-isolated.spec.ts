@@ -169,8 +169,14 @@ test.describe("CV2 — overlapping evidence, shown once", () => {
       // or skill chip anywhere in the page, outside the career-journey DIAGRAM
       // (its legend is a key to the drawing, not a list of skills). Before the
       // fix the hero's "What you can do" list made this 2.
-      const tilingChips = skills.locator("[data-magnitude]", { hasText: /^\s*Tiling/ });
-      const anyListing = cv.locator(':is(li, [data-magnitude]):not([data-testid="cv-journey"] *)', { hasText: /^\s*Tiling/ });
+      // Counted as the person sees it: only entries actually rendered on the
+      // screen. Another tab's panel, a closed disclosure and the print-only
+      // copy of the document (the achievements block's work milestones, FN-2.8)
+      // are in the DOM but not on the screen.
+      const tilingChips = skills.locator("[data-magnitude]", { hasText: /^\s*Tiling/ }).filter({ visible: true });
+      const anyListing = cv
+        .locator(':is(li, [data-magnitude]):not([data-testid="cv-journey"] *)', { hasText: /^\s*Tiling/ })
+        .filter({ visible: true });
       const skillShown = await anyListing.count();
       expect.soft(skillShown, `${width}px: tiling is listed once`).toBe(1);
       await expect(tilingChips, `${width}px: the one listing is the canonical skill presentation`).toHaveCount(1);
@@ -184,7 +190,10 @@ test.describe("CV2 — overlapping evidence, shown once", () => {
       // journey diagram. Before the fix the hero's "Where you have worked" list
       // made this 2.
       const historyNodes = cv.getByTestId("cv-history-node").filter({ hasText: JOB });
-      const jobShown = await cv.locator('li:not([data-testid="cv-journey"] *)', { hasText: JOB }).count();
+      const jobShown = await cv
+        .locator('li:not([data-testid="cv-journey"] *)', { hasText: JOB })
+        .filter({ visible: true })
+        .count();
       expect.soft(jobShown, `${width}px: the job is listed once`).toBe(1);
       await expect(historyNodes, `${width}px: the one listing is the work history`).toHaveCount(1);
       await expect(historyNodes.first()).toBeVisible();
