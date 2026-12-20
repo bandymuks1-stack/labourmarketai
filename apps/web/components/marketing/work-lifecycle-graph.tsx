@@ -134,6 +134,8 @@ export function WorkLifecycleGraph({
   const signedIn = useSignedInHint();
   const [active, setActive] = useState(0);
   const [auto, setAuto] = useState(true);
+  /** The stage the visitor chose; `null` until they choose one. */
+  const [picked, setPicked] = useState<number | null>(null);
   const last = stages.length - 1;
 
   useEffect(() => {
@@ -151,11 +153,40 @@ export function WorkLifecycleGraph({
   const choose = (i: number) => {
     setAuto(false);
     setActive(i);
+    setPicked(i);
   };
   const progress = last > 0 ? shown / last : 0;
   const current = stages[shown];
 
   const hasFacts = stages.some((st) => Boolean(st.fact));
+  // The action's stage. A recorded chain acts on the step it shows. On a
+  // public page (nothing recorded) the action never moves by itself: it holds
+  // the first stage until the visitor picks one, and it names its stage, so a
+  // tap during the auto-play lands where the button says.
+  const target = hasFacts ? current : stages[picked ?? 0];
+  const guest = !signedIn && Boolean(target.guestHref);
+  // The button says what it does (owner 2026-11-24): a signed-out visitor is
+  // taken to sign-up, so it reads "Sign up"; no second note under it.
+  const verb = guest && accountLabel ? accountLabel : openLabel;
+  const action = (
+    <TrackedCta
+      href={guest && target.guestHref ? target.guestHref : target.href}
+      ctaId={`lifecycle_${target.key}`}
+      audience={target.href === "/company-need" ? "companies" : undefined}
+      className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-brand-blue px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-brand-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+    >
+      {hasFacts ? (
+        <>{verb} →</>
+      ) : (
+        <>
+          {verb}
+          <span aria-hidden>→</span>
+          <span className="sr-only">: </span>
+          {target.label}
+        </>
+      )}
+    </TrackedCta>
+  );
   return (
     <section
       className="relative mx-auto max-w-container px-6 pb-6 pt-10 sm:px-12"
@@ -234,8 +265,13 @@ export function WorkLifecycleGraph({
         </ol>
 
         {/* ── 2. THE RECORD — one record that accumulates ───────────────── */}
+        {/* Nothing recorded (the public pages): the rail above already names
+            every stage and marks the chosen one, so a record row would only
+            repeat that name. The rail and the chosen stage's action are the
+            whole panel (owner rule 2026-12-20, decisions 0032 and 0034). */}
+        {hasFacts || subject ? (
         <div
-          className={cn("mt-8 grid gap-6", hasFacts || subject ? "rounded-xl border border-ink-600 bg-ink-800/50 p-4 sm:p-6" : "", subject && "md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]")}
+          className={cn("mt-8 grid gap-6 rounded-xl border border-ink-600 bg-ink-800/50 p-4 sm:p-6", subject && "md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]")}
           data-testid={`${testId}-record`}
           aria-live="polite"
         >
@@ -260,15 +296,11 @@ export function WorkLifecycleGraph({
           </div>
           ) : null}
 
+          {hasFacts ? (
           <ul className="flex min-w-0 flex-col gap-1.5">
             {stages.map((s, i) => {
               const filled = i <= shown;
               const isCurrent = i === shown;
-              // Nothing recorded to show (the public pages): the rail above
-              // already names every stage, so the record holds the chosen
-              // stage only, not six rows that each say "not yet"
-              // (decisions 0032 and 0034).
-              if (!hasFacts && !isCurrent) return null;
               const Icon = ICONS[s.icon];
               return (
                 <li
@@ -322,29 +354,23 @@ export function WorkLifecycleGraph({
                   </div>
                   {isCurrent ? (
                     <div className="mt-2 flex flex-col gap-2 pl-7 sm:flex-row sm:items-center sm:justify-between">
-                      {/* A recorded chain explains its step; a public page
-                          names it and offers the action (decision 0032). */}
-                      {hasFacts ? <p className="text-sm text-text-secondary">{current.detail}</p> : <span />}
-                      <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-                        <TrackedCta
-                          href={!signedIn && current.guestHref ? current.guestHref : current.href}
-                          ctaId={`lifecycle_${current.key}`}
-                          audience={current.href === "/company-need" ? "companies" : undefined}
-                          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-brand-blue px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-brand-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-                        >
-                          {/* The button says what it does (owner 2026-11-24):
-                              a signed-out visitor is taken to sign-up, so it
-                              reads "Sign up"; no second note under it. */}
-                          {!signedIn && current.guestHref && accountLabel ? accountLabel : openLabel} →
-                        </TrackedCta>
-                      </div>
+                      {/* A recorded chain explains its step. */}
+                      <p className="text-sm text-text-secondary">{current.detail}</p>
+                      <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">{action}</div>
                     </div>
                   ) : null}
                 </li>
               );
             })}
           </ul>
+          ) : null}
         </div>
+        ) : null}
+        {hasFacts ? null : (
+          <div className="mt-6" data-testid={`${testId}-action`} aria-live="polite">
+            {action}
+          </div>
+        )}
         {hint ? <p className="mt-3 text-meta text-text-secondary">{hint}</p> : null}
       </div>
     </section>

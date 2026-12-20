@@ -5588,7 +5588,6 @@
   },
   "footer": {
     "tagline": "Rynek pracy we wszystkich branżach — lokalnie i międzynarodowo w całej Europie.",
-    "activity": "Przegląd rynku",
     "product": "Produkt",
     "company": "Firma",
     "legalGroup": "Informacje prawne",
@@ -5630,7 +5629,7 @@
       "eyebrow": "Dla firm",
       "title": "Wyszukiwanie pracowników",
       "titleAccent": "do Państwa projektów.",
-      "subcopy": "Proszę napisać, jakich specjalistów potrzebuje każdy projekt, ilu i od kiedy. Zgłoszenie jest bezpłatne i nie wymaga konta; z darmowym kontem zobaczą Państwo też, którzy dostępni pracownicy i agencje pasują.",
+      "subcopy": "Proszę napisać, jakich specjalistów potrzebuje każdy projekt, ilu i od kiedy. Zgłoszenie jest bezpłatne. Po rejestracji zobaczą Państwo, którzy pracownicy i agencje mogą pasować.",
       "benefits": [
         {
           "title": "Zgłaszanie zapotrzebowania dla każdego projektu",
