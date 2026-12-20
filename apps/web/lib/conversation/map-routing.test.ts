@@ -233,9 +233,13 @@ describe("the conversation acts on the reading (source)", () => {
   it("opens the map only through the one rule, after the line is shown", () => {
     const handler = chat.slice(chat.indexOf("marketMap: () => {"), chat.indexOf("activityCentre: () =>"));
     expect(handler).toContain("readMapRequest(text, todayIso())");
-    // One push, and it is conditional on the rule.
+    // One push, and it is conditional on the rule AND on no workspace map on
+    // screen taking the request in place (World State, `update_map`).
     expect(handler.match(/router\.push\(/g)).toHaveLength(1);
-    expect(handler).toMatch(/if \(opensMapAtOnce\(asked, source\)\) router\.push\(href as "\/dashboard"\);/);
+    expect(handler.match(/showOnMap\(/g)).toHaveLength(1);
+    expect(handler).toMatch(
+      /if \(opensMapAtOnce\(asked, source\) && worldRef\.current\?\.showOnMap\(asked\) !== true\) \{\s*router\.push\(href as "\/dashboard"\);\s*\}/,
+    );
     // The line and the chip come first, whatever the rule says.
     expect(handler.indexOf("assistant(line, [{ id: `link:${href}`")).toBeGreaterThan(-1);
     expect(handler.indexOf("assistant(line, [{ id: `link:${href}`")).toBeLessThan(handler.indexOf("opensMapAtOnce("));
