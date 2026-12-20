@@ -3122,21 +3122,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "De meest recente openbaar geplaatste vacatures. Geen neppe \"voor u geselecteerd\"-rangschikking — een gewone chronologische lijst."
-    },
+    "page": {},
     "list": {
       "title": "Openstaande vacatures",
-      "body": "Alleen vacatures die bedrijven als openbaar zichtbaar hebben gemarkeerd en waarvan de status open is, worden hier getoond.",
-      "empty": "Nog geen openstaande vacatures. Kom later terug of vraag ChiefOperator of er nieuwe projecten zijn.",
       "untitledRole": "(zonder titel)",
       "project": "Project",
       "headcount": "Aantal mensen nodig",
       "salary": "Salaris",
       "startDate": "Startdatum",
       "countries": "Voorkeurslanden",
-      "postedAt": "Geplaatst {date}",
-      "honestNote": "De vacature wordt precies zo getoond als het bedrijf die heeft ingediend. Geen neppe matching, geen automatische suggestie."
+      "postedAt": "Geplaatst {date}"
     }
   },
   "admin": {
@@ -4592,7 +4587,6 @@
       "firstUse": {
         "eyebrow": "Begin hier",
         "title": "Begin bij uzelf",
-        "body": "Schrijf op wat u kunt, wat u heeft gedaan of wat u wilt aanbieden. Het systeem helpt de informatie te structureren, maar alleen u bepaalt wat uw feiten worden.",
         "step1": "Begin bij uzelf",
         "step2": "Beschrijf vaardigheden of ervaring",
         "step3": "Leg werk of activiteit vast",
@@ -7512,36 +7506,6 @@
     "eyebrow": "Uw organisatie",
     "body": "Deze rol is voor een echte organisatie of een klant die u vertegenwoordigt. Concepten blijven privé totdat u anders beslist. Bij serieus gebruik wordt om bedrijfsgegevens gevraagd (land, juridische naam, registratienummer, correspondentieadres, rol van de vertegenwoordiger)."
   },
-  "profileCvClarity": {
-    "statusDone": "Toegevoegd",
-    "statusTodo": "Nog toevoegen",
-    "title": "Waaruit uw profiel is opgebouwd",
-    "scope": "Duidelijkheid",
-    "intro": "Uw profiel groeit uit echt werk, niet uit beloften. Dit zijn de onderdelen die het vormen, en wat nog op registraties wacht.",
-    "step": {
-      "about": {
-        "label": "Over mij / ervaring",
-        "body": "Een korte, zelfgeschreven introductie. Wordt niet publiek getoond tenzij u ervoor kiest die te delen."
-      },
-      "skills": {
-        "label": "Vaardigheden",
-        "body": "Zelfgekozen vaardigheidslabels. Alleen zichtbaar voor u en de admin."
-      },
-      "journal": {
-        "label": "Werkjournaal",
-        "body": "Echte shifts en taken die u vastlegt. De geschiedenis wordt nooit herschreven — uw sterkste ervaringssignaal."
-      },
-      "selfDeclared": {
-        "label": "Wat u zelf heeft opgegeven",
-        "body": "Feiten die u zelf heeft ingevoerd. Het systeem beoordeelt ze niet automatisch."
-      },
-      "awaitingProof": {
-        "label": "Wat op werkregistraties wacht",
-        "body": "Prestaties die door een werkgever of instelling moeten worden beoordeeld. Geen valse 'Beoordeeld'-badges."
-      }
-    },
-    "footnote": "Als het systeem iets niet weet — dan zegt het dat. We verbergen onzekerheid niet achter valse zekerheid."
-  },
   "teamRosterEmpty": {
     "company": {
       "title": "Teamkern",
@@ -9083,8 +9047,6 @@
       "orgPeriodHours": "{hours} u opgegeven als periodetotaal",
       "present": "nu",
       "more": "+ nog {count} in het volledige register hieronder",
-      "emptyCapabilities": "Nog geen vaardigheden. Hier verschijnen uw vaardigheden en het werk dat ze laat zien.",
-      "emptyExperience": "Nog geen werkgeschiedenis. Uw journaal en de registraties van organisaties waar u werkte bouwen die op.",
       "untitled": "Werk zonder naam in de bron"
     },
     "athlete": {
@@ -9194,9 +9156,7 @@
     "eyebrow": "Vandaag",
     "action": {
       "title": "Schrijf op wat u vandaag heeft gedaan",
-      "body": "Een paar regels in uw eigen woorden — en uw dag blijft bewaard als blijvende registraties van uw werk.",
       "doneTitle": "Het werk van vandaag is vastgelegd",
-      "doneBody": "Goed — vandaag staat al vastgelegd. Voeg meer toe als u meer heeft gedaan.",
       "pending": "{n, plural, one {# item wacht op beoordeling} other {# items wachten op beoordeling}}",
       "cta": "Vul het journaal van vandaag in",
       "ctaAgain": "Nog een item toevoegen"
@@ -9212,9 +9172,7 @@
     },
     "path": {
       "eyebrow": "Pad naar meer",
-      "body": "Deze vaardigheid is vaak nodig in uw vak en staat nog niet op uw kaart. Voeg hem toe en uw kaart groeit.",
       "cta": "Toevoegen aan mijn vaardigheden",
-      "empty": "Zodra uw vak en vaardigheden zijn ingesteld, ziet u hier waar u verder kunt groeien.",
       "emptyCta": "Mijn profiel openen"
     },
     "queue": {
@@ -9225,7 +9183,6 @@
       "editButton": "Indeling",
       "doneButton": "Klaar",
       "deviceNote": "De indeling wordt alleen op DIT apparaat opgeslagen.",
-      "hiddenNote": "\"{section}\" is verborgen — tik op het oog om het terug te halen.",
       "sections": {
         "action": "Actie van vandaag",
         "overview": "Week & groei",
@@ -9236,7 +9193,6 @@
       "eyebrow": "Vandaag",
       "headerNoName": "Uw dag",
       "professionUnknown": "Beroep nog niet ingevuld",
-      "visibilityAskBody": "Bedrijven kunnen uw profiel nu niet zien. Of ze u kunnen vinden, is alleen uw keuze, en u kunt dat altijd wijzigen.",
       "reading": "Bezig met lezen…",
       "state": {
         "recorded": "{entries, plural, one {# registratie} other {# registraties}} vandaag · {hours} u",
@@ -10768,7 +10724,6 @@
       "countsExternal": "openbare vacatures: {shown} van {retrieved} getoond",
       "countsExternalUnreadable": "openbare vacatures: kon niet worden gelezen",
       "countsFiltered": "{count} opzijgezet door uw filters",
-      "derivedNote": "De groepen zijn afgeleid van de feiten die u opgaf en de feiten die elke vacature vermeldt — een uitleg in woorden, geen getal.",
       "chip": {
         "strong": "Sterk passend",
         "possible": "Mogelijk passend",
@@ -11281,7 +11236,6 @@
   "myWorkView": {
     "eyebrow": "Werkcockpit",
     "title": "Mijn werkoverzicht",
-    "subtitle": "Uw echte profiel, vaardigheden, registraties, beschikbaarheid en werkbehoeften op één plek — en waar ze samenkomen op de arbeidsmarktkaart.",
     "actionsTitle": "Volgende acties",
     "block": {
       "profile": {
@@ -14265,8 +14219,6 @@
   "setupJourney": {
     "title": "Laten we uw profiel instellen",
     "readyTitle": "Profiel klaar",
-    "subtitle": "Een paar stappen en werkgevers zien wat u kunt. Elke stap opent precies waar u hem afrondt.",
-    "readyBody": "Alle stappen voltooid. Uw profiel is klaar — werkgevers zien wat u kunt.",
     "progress": "{done} van {total}",
     "steps": {
       "goal": {
@@ -20393,7 +20345,6 @@
     "skillsTitle": "Wat uw werk laat zien",
     "next": {
       "title": "Uw geschiedenis gaat met u mee",
-      "body": "Elke klus die u vastlegt, vult haar aan. Neem haar mee naar de volgende kans.",
       "cta": "Bekijk waar u naartoe kunt"
     }
   },

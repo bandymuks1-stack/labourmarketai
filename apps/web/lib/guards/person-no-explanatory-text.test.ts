@@ -380,3 +380,29 @@ describe("documents, privacy and learning compass (person)", () => {
     goneFromCatalogues(["learningCompass.subtitle"]);
   });
 });
+
+describe("dead explanatory copy stays out of the catalogues", () => {
+  it("unrendered person explanations are deleted so no later change re-wires them", () => {
+    goneFromCatalogues([
+      "jobDiscovery.page.subtitle",
+      "jobDiscovery.list.body",
+      "jobDiscovery.list.honestNote",
+      "jobDiscovery.list.empty",
+      "todayScreen.action.body",
+      "todayScreen.action.doneBody",
+      "todayScreen.path.body",
+      "todayScreen.path.empty",
+      "todayScreen.layout.hiddenNote",
+      "todayScreen.home.visibilityAskBody",
+      "setupJourney.subtitle",
+      "setupJourney.readyBody",
+      "livingCvStory.next.body",
+      "opportunities.world.derivedNote",
+      "myWorkView.subtitle",
+      "profileCvClarity",
+      "auth.dashboard.firstUse.body",
+      "cvExport.premium.emptyCapabilities",
+      "cvExport.premium.emptyExperience",
+    ]);
+  });
+});

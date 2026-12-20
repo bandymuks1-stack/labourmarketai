@@ -3122,21 +3122,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "De senast offentligt publicerade lediga tjänsterna. Ingen falsk ”matchad för dig”-rangordning – en enkel kronologisk lista."
-    },
+    "page": {},
     "list": {
       "title": "Öppna jobbannonser",
-      "body": "Här visas endast annonser som företag har markerat som offentligt synliga och vars status är öppen.",
-      "empty": "Inga öppna annonser ännu. Titta in senare eller fråga ChiefOperator om det finns nya projekt.",
       "untitledRole": "(utan rubrik)",
       "project": "Projekt",
       "headcount": "Antal personer som behövs",
       "salary": "Lön",
       "startDate": "Startdatum",
       "countries": "Föredragna länder",
-      "postedAt": "Publicerad {date}",
-      "honestNote": "Annonsen visas exakt som företaget skickade in den. Ingen falsk matchning, inga automatiska förslag."
+      "postedAt": "Publicerad {date}"
     }
   },
   "admin": {
@@ -4592,7 +4587,6 @@
       "firstUse": {
         "eyebrow": "Börja här",
         "title": "Börja med dig själv",
-        "body": "Skriv vad du kan, vad du har gjort eller vad du vill erbjuda. Systemet hjälper till att strukturera informationen, men bara du bestämmer vad som blir dina fakta.",
         "step1": "Börja med dig själv",
         "step2": "Beskriv färdigheter eller erfarenhet",
         "step3": "Registrera arbete eller aktivitet",
@@ -7512,36 +7506,6 @@
     "eyebrow": "Din organisation",
     "body": "Den här rollen är för en verklig organisation eller en kund som du representerar. Utkast förblir privata tills du bestämmer något annat. Vid seriös användning efterfrågas företagsuppgifter (land, juridiskt namn, registreringsnummer, postadress, representantens roll)."
   },
-  "profileCvClarity": {
-    "statusDone": "Tillagt",
-    "statusTodo": "Att lägga till",
-    "title": "Vad din profil byggs av",
-    "scope": "Tydlighet",
-    "intro": "Din profil växer ur verkligt arbete, inte löften. Här är delarna som formar den, och vad som fortfarande väntar på registreringar.",
-    "step": {
-      "about": {
-        "label": "Om mig / erfarenhet",
-        "body": "En kort presentation som du skriver själv. Visas inte offentligt om du inte väljer att dela den."
-      },
-      "skills": {
-        "label": "Färdigheter",
-        "body": "Färdighetsetiketter som du väljer själv. Syns bara för dig och administratören."
-      },
-      "journal": {
-        "label": "Arbetsjournal",
-        "body": "Verkliga skift och uppgifter som du loggar. Historiken skrivs aldrig om – din starkaste signal om erfarenhet."
-      },
-      "selfDeclared": {
-        "label": "Det du själv har angett",
-        "body": "Uppgifter som du har skrivit in själv. Systemet granskar dem inte automatiskt."
-      },
-      "awaitingProof": {
-        "label": "Det som väntar på arbetsregistreringar",
-        "body": "Prestationer som behöver granskas av en arbetsgivare eller institution. Inga falska märken av typen 'Granskad'."
-      }
-    },
-    "footnote": "Om systemet inte vet något säger det det. Vi döljer inte osäkerhet bakom falsk säkerhet."
-  },
   "teamRosterEmpty": {
     "company": {
       "title": "Teamets kärna",
@@ -9084,8 +9048,6 @@
       "orgPeriodHours": "{hours} h angivna som periodtotal",
       "present": "nu",
       "more": "+ {count} till i det fullständiga registret nedan",
-      "emptyCapabilities": "Inga färdigheter registrerade än. Färdigheter du lägger till – och arbetet som visar dem – visas här.",
-      "emptyExperience": "Ingen arbetshistorik än. Din journal och registreringarna från organisationer du har arbetat för bygger upp den.",
       "untitled": "Arbete utan namn i källan"
     },
     "athlete": {
@@ -9194,9 +9156,7 @@
     "eyebrow": "Idag",
     "action": {
       "title": "Skriv ner vad du gjorde idag",
-      "body": "Några rader med dina egna ord – så finns din dag kvar som bestående underlag för ditt arbete.",
       "doneTitle": "Dagens arbete är registrerat",
-      "doneBody": "Bra – idag finns redan i dina underlag. Lägg till mer om du gjorde mer.",
       "pending": "{n, plural, one {# post väntar på granskning} other {# poster väntar på granskning}}",
       "cta": "Fyll i dagens journal",
       "ctaAgain": "Lägg till en post till"
@@ -9212,9 +9172,7 @@
     },
     "path": {
       "eyebrow": "Vägen vidare",
-      "body": "Den här färdigheten behövs ofta i ditt yrke, och den finns inte på ditt kort ännu. Lägg till den så växer ditt kort.",
       "cta": "Lägg till i mina färdigheter",
-      "empty": "När ditt yrke och dina färdigheter är angivna ser du här var du kan växa härnäst.",
       "emptyCta": "Öppna min profil"
     },
     "queue": {
@@ -9225,7 +9183,6 @@
       "editButton": "Layout",
       "doneButton": "Klar",
       "deviceNote": "Layouten sparas bara på DEN HÄR enheten.",
-      "hiddenNote": "\"{section}\" är dold – tryck på ögat för att visa den igen.",
       "sections": {
         "action": "Dagens åtgärd",
         "overview": "Vecka och utveckling",
@@ -9236,7 +9193,6 @@
       "eyebrow": "Idag",
       "headerNoName": "Din dag",
       "professionUnknown": "Yrke inte angivet ännu",
-      "visibilityAskBody": "Just nu kan företag inte se din profil. Om de kan hitta dig är helt ditt val, och du kan ändra det när som helst.",
       "reading": "Läser…",
       "state": {
         "recorded": "{entries, plural, one {# post} other {# poster}} idag · {hours} h",
@@ -10768,7 +10724,6 @@
       "countsExternal": "offentliga annonser: visar {shown} av {retrieved}",
       "countsExternalUnreadable": "offentliga annonser: kunde inte läsas",
       "countsFiltered": "{count} bortsorterade av dina filter",
-      "derivedNote": "Nivåerna härleds från de fakta du har angett och de fakta varje annons anger – en förklaring i ord, inte en siffra.",
       "chip": {
         "strong": "Stark matchning",
         "possible": "Möjlig matchning",
@@ -11281,7 +11236,6 @@
   "myWorkView": {
     "eyebrow": "Arbetscockpit",
     "title": "Min arbetsvy",
-    "subtitle": "Din verkliga profil, dina färdigheter, underlag, din tillgänglighet och dina arbetsbehov på ett ställe – och var de kopplas ihop på arbetsmarknadskartan.",
     "actionsTitle": "Nästa åtgärder",
     "block": {
       "profile": {
@@ -14265,8 +14219,6 @@
   "setupJourney": {
     "title": "Låt oss ställa in din profil",
     "readyTitle": "Profil klar",
-    "subtitle": "Några steg — och arbetsgivare ser vad du kan. Varje steg öppnas precis där du slutför det.",
-    "readyBody": "Alla steg klara. Din profil är klar — arbetsgivare kan se vad du kan.",
     "progress": "{done} av {total}",
     "steps": {
       "goal": {
@@ -20393,7 +20345,6 @@
     "skillsTitle": "Vad ditt arbete visar",
     "next": {
       "title": "Din historia följer med dig",
-      "body": "Varje jobb du registrerar bygger på den. Ta den med till nästa möjlighet.",
       "cta": "Se vart du kan gå"
     }
   },

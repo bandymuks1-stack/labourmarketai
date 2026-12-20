@@ -3122,21 +3122,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "Naujausi viešai paskelbti darbo skelbimai. Be netikrų \"jums pritaikyta\" reitingavimo — paprastas chronologinis sąrašas."
-    },
+    "page": {},
     "list": {
       "title": "Atviri darbo skelbimai",
-      "body": "Rodomi tik tie skelbimai, kuriuos įmonės pažymėjo kaip viešai matomus ir kurių statusas yra atviras.",
-      "empty": "Atvirų skelbimų kol kas nėra. Grįžkite vėliau arba paklauskite ChiefOperator, ar yra naujų projektų.",
       "untitledRole": "(be pavadinimo)",
       "project": "Projektas",
       "headcount": "Reikia darbuotojų",
       "salary": "Atlyginimas",
       "startDate": "Pradžios data",
       "countries": "Pageidaujamos šalys",
-      "postedAt": "Paskelbta {date}",
-      "honestNote": "Skelbimas matomas tiksliai taip, kaip jį pateikė įmonė. Nėra netikro suderinimo, nėra automatinio pasiūlymo."
+      "postedAt": "Paskelbta {date}"
     }
   },
   "admin": {
@@ -4592,7 +4587,6 @@
       "firstUse": {
         "eyebrow": "Pradžia",
         "title": "Pradėkite nuo savęs",
-        "body": "Parašykite, ką mokate, ką darėte arba ką norite pasiūlyti. Sistema padės sutvarkyti informaciją, bet tik jūs nusprendžiate, kas tampa jūsų faktais.",
         "step1": "Pradėkite nuo savęs",
         "step2": "Apibūdinkite įgūdžius arba patirtį",
         "step3": "Užfiksuokite darbą arba veiklą",
@@ -7512,36 +7506,6 @@
     "eyebrow": "Jūsų organizacija",
     "body": "Ši rolė skirta realiai organizacijai ar atstovaujamam klientui. Juodraščiai lieka privatūs, kol nuspręsite kitaip. Rimtam naudojimui reikės įmonės duomenų (šalies, pavadinimo, registracijos kodo, korespondencijos adreso, atstovo vaidmens)."
   },
-  "profileCvClarity": {
-    "statusDone": "Pridėta",
-    "statusTodo": "Dar pridėti",
-    "title": "Iš ko susideda jūsų profilis",
-    "scope": "Aiškumas",
-    "intro": "Profilis auga iš realaus darbo, o ne iš pažadų. Štai dalys, kurios jį formuoja, ir kas dar laukia peržiūros.",
-    "step": {
-      "about": {
-        "label": "Apie mane / patirtis",
-        "body": "Trumpas, paties parašytas prisistatymas. Viešai nerodomas, kol nepasirenkate."
-      },
-      "skills": {
-        "label": "Įgūdžiai",
-        "body": "Pasirinktos įgūdžių etiketės. Matomos tik jums ir adminui."
-      },
-      "journal": {
-        "label": "Darbo žurnalas",
-        "body": "Realių pamainų ir užduočių įrašai. Istorija nekeičiama — stipriausias patirties signalas."
-      },
-      "selfDeclared": {
-        "label": "Kas jūsų nurodyta",
-        "body": "Jūsų nurodyti faktai."
-      },
-      "awaitingProof": {
-        "label": "Kas laukia darbo įrašų",
-        "body": "Pasiekimai, kuriems reikia darbdavio ar institucijos peržiūros."
-      }
-    },
-    "footnote": "Jei sistema kažko nežino — ji apie tai pasako. Mes neslepiame neaiškumo už dirbtinio pasitikėjimo."
-  },
   "teamRosterEmpty": {
     "company": {
       "title": "Komandos branduolys",
@@ -9084,8 +9048,6 @@
       "orgPeriodHours": "{hours} val. nurodyta kaip laikotarpio suma",
       "present": "dabar",
       "more": "+ dar {count} pilname registre žemiau",
-      "emptyCapabilities": "Gebėjimų dar nėra. Čia atsiras jūsų pridėti gebėjimai ir juos rodantis darbas.",
-      "emptyExperience": "Darbo istorijos dar nėra. Ją kuria jūsų žurnalas ir organizacijų, kuriose dirbote, įrašai.",
       "untitled": "Darbas be pavadinimo šaltinyje"
     },
     "athlete": {
@@ -9194,9 +9156,7 @@
     "eyebrow": "Šiandien",
     "action": {
       "title": "Užrašykite, ką šiandien padarėte",
-      "body": "Kelios eilutės savais žodžiais — ir jūsų diena lieka įraše kaip ilgalaikis darbo įrašas.",
       "doneTitle": "Šiandienos darbas užrašytas",
-      "doneBody": "Šaunu — ši diena jau jūsų įrašuose. Jei nuveikėte daugiau, papildykite.",
       "pending": "{n, plural, one {# įrašas laukia peržiūros} few {# įrašai laukia peržiūros} other {# įrašų laukia peržiūros}}",
       "cta": "Pildyti dienos žurnalą",
       "ctaAgain": "Pridėti dar vieną įrašą"
@@ -9212,9 +9172,7 @@
     },
     "path": {
       "eyebrow": "Kelias į daugiau",
-      "body": "Jūsų profesijoje šio įgūdžio dažnai prireikia, o jūsų kortelėje jo dar nėra. Pridėkite — ir kortelė paaugs.",
       "cta": "Pridėti prie savo įgūdžių",
-      "empty": "Kai pasižymėsite profesiją ir įgūdžius, čia matysite, kur augti toliau.",
       "emptyCta": "Atsidaryti profilį"
     },
     "queue": {
@@ -9225,7 +9183,6 @@
       "editButton": "Išdėstymas",
       "doneButton": "Baigta",
       "deviceNote": "Išdėstymas saugomas TIK šiame įrenginyje.",
-      "hiddenNote": "„{section}“ paslėpta — bakstelėkite akį, kad grąžintumėte.",
       "sections": {
         "action": "Šiandienos veiksmas",
         "overview": "Savaitė ir augimas",
@@ -9236,7 +9193,6 @@
       "eyebrow": "Šiandien",
       "headerNoName": "Jūsų diena",
       "professionUnknown": "Profesija dar nenurodyta",
-      "visibilityAskBody": "Šiuo metu įmonės jūsų profilio nemato. Ar jos galės jus rasti, sprendžiate tik jūs, ir pakeisti tai galite bet kada.",
       "reading": "Skaitoma…",
       "state": {
         "recorded": "{entries, plural, one {Šiandien užrašytas # įrašas} few {Šiandien užrašyti # įrašai} other {Šiandien užrašyta # įrašų}} · {hours} val.",
@@ -10768,7 +10724,6 @@
       "countsExternal": "vieši skelbimai: rodoma {shown} iš {retrieved}",
       "countsExternalUnreadable": "vieši skelbimai: nepavyko perskaityti",
       "countsFiltered": "{count} atidėta pagal jūsų filtrus",
-      "derivedNote": "Juostos išvestos iš jūsų nurodytų faktų ir kiekvieno skelbimo nurodytų faktų — paaiškinimas žodžiais, ne skaičius.",
       "chip": {
         "strong": "Stiprus atitikimas",
         "possible": "Galimas atitikimas",
@@ -11281,7 +11236,6 @@
   "myWorkView": {
     "eyebrow": "Darbo pultas",
     "title": "Mano darbo vaizdas",
-    "subtitle": "Jūsų realus profilis, įgūdžiai, įrašai, prieinamumas ir darbo poreikiai vienoje vietoje — ir kaip jie susijungia darbo rinkos žemėlapyje.",
     "actionsTitle": "Kiti veiksmai",
     "block": {
       "profile": {
@@ -14265,8 +14219,6 @@
   "setupJourney": {
     "title": "Parenkime jūsų profilį",
     "readyTitle": "Profilis paruoštas",
-    "subtitle": "Keli žingsniai — ir darbdaviai matys, ką mokate. Kiekvienas žingsnis atsidaro toje vietoje, kur jį užbaigsite.",
-    "readyBody": "Visi žingsniai atlikti. Jūsų profilis paruoštas — darbdaviai matys, ką mokate.",
     "progress": "{done} iš {total}",
     "steps": {
       "goal": {
@@ -20393,7 +20345,6 @@
     "skillsTitle": "Ką rodo jūsų darbas",
     "next": {
       "title": "Jūsų istorija keliauja su jumis",
-      "body": "Kiekvienas užfiksuotas darbas ją papildo. Pasiimkite ją į kitą galimybę.",
       "cta": "Pažiūrėti, kur galite eiti"
     }
   },

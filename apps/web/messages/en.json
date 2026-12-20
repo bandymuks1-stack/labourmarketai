@@ -3122,21 +3122,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "The most recent publicly-posted job openings. No fake \"matched for you\" ranking — a plain chronological list."
-    },
+    "page": {},
     "list": {
       "title": "Open job postings",
-      "body": "Only postings companies marked as publicly visible and whose status is open are shown here.",
-      "empty": "No open postings yet. Check back later or ask ChiefOperator whether new projects exist.",
       "untitledRole": "(untitled)",
       "project": "Project",
       "headcount": "Headcount needed",
       "salary": "Salary",
       "startDate": "Start date",
       "countries": "Preferred countries",
-      "postedAt": "Posted {date}",
-      "honestNote": "The posting is shown exactly as the company submitted it. No fake matching, no automatic suggestion."
+      "postedAt": "Posted {date}"
     }
   },
   "admin": {
@@ -4592,7 +4587,6 @@
       "firstUse": {
         "eyebrow": "Start here",
         "title": "Start from yourself",
-        "body": "Write what you can do, what you did, or what you want to offer. The system helps structure the information, but only you decide what becomes your facts.",
         "step1": "Start from yourself",
         "step2": "Describe skills or experience",
         "step3": "Record work or activity",
@@ -7512,36 +7506,6 @@
     "eyebrow": "Your organisation",
     "body": "This role is for a real organisation or a client you represent. Drafts stay private until you decide otherwise. Serious use will ask for company details (country, legal name, registration code, correspondence address, representative role)."
   },
-  "profileCvClarity": {
-    "statusDone": "Added",
-    "statusTodo": "To add",
-    "title": "What your profile is built from",
-    "scope": "Clarity",
-    "intro": "Your profile grows from real work, not promises. Here are the pieces that shape it, and what is still waiting for records.",
-    "step": {
-      "about": {
-        "label": "About me / experience",
-        "body": "A short, self-written intro. Not shown publicly unless you choose to share it."
-      },
-      "skills": {
-        "label": "Skills",
-        "body": "Self-chosen skill labels. Visible only to you and the admin."
-      },
-      "journal": {
-        "label": "Work journal",
-        "body": "Real shifts and tasks you log. History is never rewritten — your strongest experience signal."
-      },
-      "selfDeclared": {
-        "label": "What you declared yourself",
-        "body": "Facts you typed yourself. The system does not review them automatically."
-      },
-      "awaitingProof": {
-        "label": "What is awaiting work records",
-        "body": "Achievements that need an employer or institution to review them. No fake 'Reviewed' badges."
-      }
-    },
-    "footnote": "If the system does not know something — it says so. We do not hide uncertainty behind fake confidence."
-  },
   "teamRosterEmpty": {
     "company": {
       "title": "Team core",
@@ -9084,8 +9048,6 @@
       "orgPeriodHours": "{hours} h stated as a period total",
       "present": "now",
       "more": "+ {count} more in the full register below",
-      "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
-      "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
     },
     "athlete": {
@@ -9194,9 +9156,7 @@
     "eyebrow": "Today",
     "action": {
       "title": "Write down what you did today",
-      "body": "A few lines in your own words — and your day stays on record as lasting records of your work.",
       "doneTitle": "Today's work is recorded",
-      "doneBody": "Good — today is already in your record. Add more if you did more.",
       "pending": "{n, plural, one {# entry is waiting for review} other {# entries are waiting for review}}",
       "cta": "Fill in today's journal",
       "ctaAgain": "Add another entry"
@@ -9212,9 +9172,7 @@
     },
     "path": {
       "eyebrow": "Path to more",
-      "body": "This skill is often needed in your trade, and it is not on your card yet. Add it and your card grows.",
       "cta": "Add to my skills",
-      "empty": "Once your trade and skills are set, you will see here where to grow next.",
       "emptyCta": "Open my profile"
     },
     "queue": {
@@ -9225,7 +9183,6 @@
       "editButton": "Layout",
       "doneButton": "Done",
       "deviceNote": "The layout is saved on THIS device only.",
-      "hiddenNote": "\"{section}\" is hidden — tap the eye to bring it back.",
       "sections": {
         "action": "Today's action",
         "overview": "Week & growth",
@@ -9236,7 +9193,6 @@
       "eyebrow": "Today",
       "headerNoName": "Your day",
       "professionUnknown": "Profession not set yet",
-      "visibilityAskBody": "Right now companies cannot see your profile. Whether they can find you is only your choice, and you can change it at any time.",
       "reading": "Reading…",
       "state": {
         "recorded": "{entries, plural, one {# record} other {# records}} today · {hours} h",
@@ -10768,7 +10724,6 @@
       "countsExternal": "public advertisements: showing {shown} of {retrieved}",
       "countsExternalUnreadable": "public advertisements: could not be read",
       "countsFiltered": "{count} set aside by your filters",
-      "derivedNote": "Bands are derived from the facts you stated and the facts each advertisement states — an explanation in words, not a number.",
       "chip": {
         "strong": "Strong fit",
         "possible": "Possible fit",
@@ -11281,7 +11236,6 @@
   "myWorkView": {
     "eyebrow": "Work cockpit",
     "title": "My Work View",
-    "subtitle": "Your real profile, skills, records, availability and work needs in one place — and where they connect on the labour-market map.",
     "actionsTitle": "Next actions",
     "block": {
       "profile": {
@@ -14265,8 +14219,6 @@
   "setupJourney": {
     "title": "Let's set up your profile",
     "readyTitle": "Profile ready",
-    "subtitle": "A few steps and employers will see what you can do. Each step opens exactly where you finish it.",
-    "readyBody": "All steps done. Your profile is ready — employers can see what you can do.",
     "progress": "{done} of {total}",
     "steps": {
       "goal": {
@@ -20393,7 +20345,6 @@
     "skillsTitle": "What your work shows",
     "next": {
       "title": "Your history goes with you",
-      "body": "Every job you record adds to it. Take it to the next opportunity.",
       "cta": "See where you can go"
     }
   },

@@ -1928,8 +1928,6 @@
       "orgPeriodHours": "{hours} h stated as a period total",
       "present": "now",
       "more": "+ {count} more in the full register below",
-      "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
-      "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
     },
     "skillsEmptyCta": "Pievienot prasmes"
@@ -1938,9 +1936,7 @@
     "eyebrow": "[EN] Today",
     "action": {
       "title": "[EN] Write down what you did today",
-      "body": "[EN] A few lines in your own words — and your day stays on record as lasting records of your work.",
       "doneTitle": "[EN] Today's work is recorded",
-      "doneBody": "[EN] Good — today is already in your record. Add more if you did more.",
       "pending": "[EN] {n, plural, one {# entry is waiting for your manager's confirmation} other {# entries are waiting for your manager's confirmation}}",
       "cta": "[EN] Fill in today's journal",
       "ctaAgain": "[EN] Add another entry"
@@ -1956,9 +1952,7 @@
     },
     "path": {
       "eyebrow": "[EN] Path to more",
-      "body": "[EN] This skill is often needed in your trade, and it is not on your card yet. Add it and your card grows.",
       "cta": "[EN] Add to my skills",
-      "empty": "[EN] Once your trade and skills are set, you will see here where to grow next.",
       "emptyCta": "[EN] Open my profile"
     },
     "queue": {
@@ -1969,7 +1963,6 @@
       "editButton": "[EN] Layout",
       "doneButton": "[EN] Done",
       "deviceNote": "[EN] The layout is saved on THIS device only.",
-      "hiddenNote": "[EN] \"{section}\" is hidden — tap the eye to bring it back.",
       "sections": {
         "action": "[EN] Today's action",
         "overview": "[EN] Week & growth",
@@ -3853,8 +3846,6 @@
   "setupJourney": {
     "title": "Iestatīsim jūsu profilu",
     "readyTitle": "Profils gatavs",
-    "subtitle": "Daži soļi — un darba devēji redzēs, ko protat. Katrs solis atveras tieši tur, kur to pabeigsiet.",
-    "readyBody": "Visi soļi pabeigti. Jūsu profils ir gatavs — darba devēji redzēs, ko protat.",
     "progress": "{done} no {total}",
     "steps": {
       "goal": {
@@ -7871,7 +7862,6 @@
     "skillsTitle": "Ko rāda jūsu darbs",
     "next": {
       "title": "Jūsu stāsts ceļo kopā ar jums",
-      "body": "Katrs darbs, ko ierakstāt, to papildina. Ņemiet to līdzi uz nākamo iespēju.",
       "cta": "Skatīt, kurp varat doties"
     }
   },

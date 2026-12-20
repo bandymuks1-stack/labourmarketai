@@ -3122,21 +3122,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "Najnowsze publicznie opublikowane oferty pracy. Bez fałszywego rankingu „dopasowane dla Państwa” — zwykła lista chronologiczna."
-    },
+    "page": {},
     "list": {
       "title": "Otwarte oferty pracy",
-      "body": "Pokazywane są tutaj tylko ogłoszenia oznaczone przez firmy jako publicznie widoczne i mające status otwarty.",
-      "empty": "Brak jeszcze otwartych ogłoszeń. Proszę sprawdzić później albo zapytać ChiefOperator, czy istnieją nowe projekty.",
       "untitledRole": "(bez nazwy)",
       "project": "Projekt",
       "headcount": "Potrzebna liczba osób",
       "salary": "Wynagrodzenie",
       "startDate": "Data rozpoczęcia",
       "countries": "Preferowane kraje",
-      "postedAt": "Opublikowano {date}",
-      "honestNote": "Ogłoszenie jest pokazywane dokładnie tak, jak zgłosiła je firma. Bez fałszywego dopasowywania, bez automatycznych sugestii."
+      "postedAt": "Opublikowano {date}"
     }
   },
   "admin": {
@@ -4592,7 +4587,6 @@
       "firstUse": {
         "eyebrow": "Zacznij tutaj",
         "title": "Zacznij od siebie",
-        "body": "Proszę napisać, co Państwo potrafią, co Państwo robili albo co chcą Państwo oferować. System pomaga uporządkować informacje, ale tylko Państwo decydują, co staje się Państwa faktami.",
         "step1": "Zacznij od siebie",
         "step2": "Opisz umiejętności lub doświadczenie",
         "step3": "Zapisz pracę lub aktywność",
@@ -7512,36 +7506,6 @@
     "eyebrow": "Państwa organizacja",
     "body": "Ta rola jest przeznaczona dla prawdziwej organizacji lub klienta, którego Państwo reprezentują. Szkice pozostają prywatne, dopóki Państwo nie zdecydują inaczej. Poważne użycie będzie wymagać danych firmy (kraj, nazwa prawna, numer rejestrowy, adres korespondencyjny, rola przedstawiciela)."
   },
-  "profileCvClarity": {
-    "statusDone": "Dodano",
-    "statusTodo": "Do dodania",
-    "title": "Z czego zbudowany jest Państwa profil",
-    "scope": "Przejrzystość",
-    "intro": "Państwa profil rośnie dzięki rzeczywistej pracy, nie obietnicom. Oto elementy, które go kształtują, i co jeszcze czeka na dowody.",
-    "step": {
-      "about": {
-        "label": "O mnie / doświadczenie",
-        "body": "Krótkie, samodzielnie napisane wprowadzenie. Niepokazywane publicznie, chyba że zdecydują się Państwo je udostępnić."
-      },
-      "skills": {
-        "label": "Umiejętności",
-        "body": "Samodzielnie wybrane nazwy umiejętności. Widoczne tylko dla Państwa i administratora."
-      },
-      "journal": {
-        "label": "Dziennik pracy",
-        "body": "Prawdziwe zmiany i zadania, które Państwo zapisują. Historia nigdy nie jest przepisywana — to Państwa najmocniejszy sygnał doświadczenia."
-      },
-      "selfDeclared": {
-        "label": "Co zadeklarowali Państwo sami",
-        "body": "Fakty, które wpisali Państwo sami. System nie sprawdza ich automatycznie."
-      },
-      "awaitingProof": {
-        "label": "Co czeka na dowody z pracy",
-        "body": "Osiągnięcia, które wymagają przeglądu przez pracodawcę lub instytucję. Żadnych fałszywych odznak „Sprawdzone”."
-      }
-    },
-    "footnote": "Jeśli system czegoś nie wie — mówi to wprost. Nie ukrywamy niepewności za fałszywą pewnością."
-  },
   "teamRosterEmpty": {
     "company": {
       "title": "Trzon zespołu",
@@ -9084,8 +9048,6 @@
       "orgPeriodHours": "{hours} godz. podane jako suma za okres",
       "present": "obecnie",
       "more": "+ jeszcze {count} w pełnym rejestrze poniżej",
-      "emptyCapabilities": "Brak umiejętności. Tu pojawią się dodane umiejętności i praca, która je pokazuje.",
-      "emptyExperience": "Brak historii pracy. Tworzą ją Państwa dziennik i zapisy organizacji, w których Państwo pracowali.",
       "untitled": "Praca bez nazwy w źródle"
     },
     "athlete": {
@@ -9194,9 +9156,7 @@
     "eyebrow": "Dzisiaj",
     "action": {
       "title": "Proszę zapisać, co dzisiaj Państwo zrobili",
-      "body": "Kilka linijek własnymi słowami — a Państwa dzień pozostanie zapisany jako trwały zapis Państwa pracy.",
       "doneTitle": "Dzisiejsza praca jest zarejestrowana",
-      "doneBody": "Dobrze — dzisiejszy dzień jest już w Państwa zapisie. Można dodać więcej, jeśli zrobili Państwo więcej.",
       "pending": "{n, plural, one {# wpis oczekuje na przegląd} few {# wpisy oczekują na przegląd} many {# wpisów oczekuje na przegląd} other {# wpisu oczekuje na przegląd}}",
       "cta": "Uzupełnij dzisiejszy dziennik",
       "ctaAgain": "Dodaj kolejny wpis"
@@ -9212,9 +9172,7 @@
     },
     "path": {
       "eyebrow": "Droga do rozwoju",
-      "body": "Ta umiejętność jest często potrzebna w Państwa zawodzie, a nie ma jej jeszcze na Państwa karcie. Po jej dodaniu Państwa karta się rozwinie.",
       "cta": "Dodaj do moich umiejętności",
-      "empty": "Gdy ustawią Państwo swój zawód i umiejętności, zobaczą Państwo tutaj, w jakim kierunku się rozwijać.",
       "emptyCta": "Otwórz mój profil"
     },
     "queue": {
@@ -9225,7 +9183,6 @@
       "editButton": "Układ",
       "doneButton": "Gotowe",
       "deviceNote": "Układ jest zapisywany TYLKO na tym urządzeniu.",
-      "hiddenNote": "„{section}” jest ukryte — dotknij ikony oka, aby je przywrócić.",
       "sections": {
         "action": "Dzisiejsze działanie",
         "overview": "Tydzień i rozwój",
@@ -9236,7 +9193,6 @@
       "eyebrow": "Dzisiaj",
       "headerNoName": "Państwa dzień",
       "professionUnknown": "Zawód nie ustawiony",
-      "visibilityAskBody": "Firmy nie widzą teraz Państwa profilu. To, czy będą mogły Państwa znaleźć, zależy tylko od Państwa i można to zmienić w każdej chwili.",
       "reading": "Wczytywanie…",
       "state": {
         "recorded": "{entries, plural, one {# zapis} few {# zapisy} many {# zapisów} other {# zapisu}} dzisiaj · {hours} h",
@@ -10768,7 +10724,6 @@
       "countsExternal": "ogłoszenia publiczne: pokazano {shown} z {retrieved}",
       "countsExternalUnreadable": "ogłoszenia publiczne: nie udało się odczytać",
       "countsFiltered": "{count} odłożono przez Państwa filtry",
-      "derivedNote": "Poziomy wynikają z faktów podanych przez Państwa i faktów podanych w każdym ogłoszeniu — to wyjaśnienie słowami, a nie liczba.",
       "chip": {
         "strong": "Silne dopasowanie",
         "possible": "Możliwe dopasowanie",
@@ -11281,7 +11236,6 @@
   "myWorkView": {
     "eyebrow": "Panel pracy",
     "title": "Mój widok pracy",
-    "subtitle": "Państwa prawdziwy profil, umiejętności, dowody, dostępność i zapotrzebowanie na pracę w jednym miejscu — oraz to, jak łączą się na mapie rynku pracy.",
     "actionsTitle": "Kolejne kroki",
     "block": {
       "profile": {
@@ -14265,8 +14219,6 @@
   "setupJourney": {
     "title": "Skonfigurujmy Państwa profil",
     "readyTitle": "Profil gotowy",
-    "subtitle": "Kilka kroków — i pracodawcy zobaczą, co Państwo potrafią. Każdy krok otwiera się dokładnie tam, gdzie go Państwo ukończą.",
-    "readyBody": "Wszystkie kroki wykonane. Państwa profil jest gotowy — pracodawcy zobaczą, co Państwo potrafią.",
     "progress": "{done} z {total}",
     "steps": {
       "goal": {
@@ -20393,7 +20345,6 @@
     "skillsTitle": "Co pokazuje Państwa praca",
     "next": {
       "title": "Państwa historia idzie z Państwem",
-      "body": "Każda praca, którą Państwo zapiszą, ją uzupełnia. Proszę zabrać ją na następną okazję.",
       "cta": "Dokąd mogą Państwo pójść"
     }
   },
