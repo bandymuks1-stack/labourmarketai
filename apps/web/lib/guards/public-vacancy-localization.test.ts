@@ -137,30 +137,37 @@ describe("public vacancy card — the localized name is primary", () => {
   });
 
   it("the card carries no language line, and publisher words keep their lang", () => {
-    // Owner rule 2026-12-20: no explaining or repeated lines on the card. A
-    // foreign ad carries its language as a chip ("SV") and shows no second
-    // line in the publisher's words. Where the publisher's words do render
+    // Owner rule 2026-12-20: no explaining or repeated lines on the card. The
+    // card names no language, neither as a line nor as a chip; a foreign ad
+    // shows no second line in the publisher's words. Where they do render
     // (the heading, or the subline of an ad in the reader's language) they
     // keep their own `lang` for assistive tech (WCAG 3.1.2).
     expect(card).not.toContain("sourceLanguageLabel");
     expect(card).not.toContain("public-vacancy-source-language");
     expect(card).toMatch(/lang=\{sourceLang\}/);
-    expect(card).toMatch(/const occupationSubline = occupation !== heading && !foreignLang \? occupation : null;/);
+    expect(card).toMatch(/const occupationSubline = occupation !== heading && !foreignAd \? occupation : null;/);
   });
 
-  it("a foreign ad carries its language as a chip; an own-language ad does not", () => {
-    const paint = (sourceLanguage: string | null, locale: "lt" | "sv") =>
+  it("no card names its language: a board of foreign adverts repeats no language chip", () => {
+    // Owner rule 2026-12-20: "Pašalinkite pasikartojančius ir nereikalingus
+    // užrašus." On an all-Norwegian or all-Swedish board a per-card "NO"/"SV"
+    // chip repeated on every card, so the card carries none. The publisher's
+    // own words keep `lang=` for screen readers and translation.
+    const paint = (sourceLanguage: string | null, locale: "lt" | "sv", occupation = "Lagerarbetare") =>
       renderToStaticMarkup(createElement(PublicVacancyCard, {
-        vacancy: { ...preview, sourceLanguage }, locale, headingFallback: "Sandėlio darbuotojas",
+        vacancy: { ...preview, professionSlug: null, occupation, sourceLanguage }, locale,
       }));
-    for (const code of ["sv", "SV", "sv_SE", "sv-SE"]) {
+    for (const code of ["sv", "SV", "sv_SE", "sv-SE", "no", "nb"]) {
       const html = paint(code, "lt");
-      expect(html, code).toMatch(/data-testid="public-vacancy-language"[^>]*><span aria-hidden="true">sv<\/span><span class="sr-only">[^<]+<\/span><\/li>/);
+      expect(html, code).not.toContain("public-vacancy-language");
+      expect(html, code).not.toMatch(/>\s*(sv|SV|no|NO|nb|NB)\s*</);
+      expect(html, code).not.toMatch(/švedų|norvegų|sr-only/i);
+      // The publisher's words still carry their language.
+      expect(html, code).toMatch(new RegExp(`<h2 lang="${code.slice(0, 2).toLowerCase()}"[^>]*>Lagerarbetare</h2>`));
     }
-    // NEGATIVE CONTROLS: the reader's own language, and no known language.
+    // CONTROL: the reader's own language paints the same card face.
     expect(paint("sv", "sv")).not.toContain("public-vacancy-language");
-    expect(paint(null, "lt")).not.toContain("public-vacancy-language");
-    expect(paint("invalid_language", "lt")).not.toContain("public-vacancy-language");
+    expect(card).not.toMatch(/public-vacancy-language|Intl\.DisplayNames|sr-only/);
   });
 
   it("the advert page names the provider to an anonymous visitor too", async () => {

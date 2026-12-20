@@ -93,16 +93,17 @@ export function publicVacancyLanguage(code: string | null | undefined): string |
 }
 
 /**
- * The language the card marks with a chip: the advert's language when it is
- * not the reader's, else `null`. A reader sees at a glance which adverts they
- * can read, without a sentence saying so (owner rule 2026-12-20).
+ * Whether the advert is in a known language other than the reader's. Such a
+ * card paints no second line in the publisher's words under its localized
+ * heading, and nothing on the card names the language: no chip, no sentence
+ * (owner rule 2026-12-20). The publisher's own words keep `lang=`.
  */
-export function publicVacancyForeignLanguage(
+export function publicVacancyIsForeign(
   code: string | null | undefined,
   locale: string,
-): string | null {
+): boolean {
   const lang = publicVacancyLanguage(code);
-  return lang !== null && lang !== locale.slice(0, 2).toLowerCase() ? lang : null;
+  return lang !== null && lang !== locale.slice(0, 2).toLowerCase();
 }
 
 /** Names come only from the recorded publisher, never from language or country. */

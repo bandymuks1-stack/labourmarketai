@@ -6,7 +6,7 @@ import { PlaceTimeStamp } from "@/components/app/work-world/primitives";
 import { publicJobCatalogueName } from "@/lib/seo/public-job-json-ld";
 import { vacancyPayLabel } from "@/lib/vacancy-store/vacancy-pay-label";
 import {
-  publicVacancyForeignLanguage,
+  publicVacancyIsForeign,
   publicVacancyLanguage,
 } from "./public-vacancy-card-facts";
 
@@ -134,16 +134,6 @@ export function vacancyFactChips(
   return chips;
 }
 
-/** The language's name in the reader's language ("švedų"), for assistive
- *  technology; the chip itself shows the code. */
-function languageName(code: string, locale: ActiveLocale): string {
-  try {
-    return new Intl.DisplayNames([locale], { type: "language" }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
-
 export function PublicVacancyCard({
   vacancy,
   locale,
@@ -186,10 +176,7 @@ export function PublicVacancyCard({
   // would produce invalid markup, and `undefined` correctly means "we do not
   // know", which is a different statement from "it is the page's language".
   const sourceLang = publicVacancyLanguage(vacancy.sourceLanguage) ?? undefined;
-  // An advert in another language than the reader's carries its language as
-  // a chip ("SV"), so a reader sees which adverts they can read.
-  const foreignLang = publicVacancyForeignLanguage(vacancy.sourceLanguage, locale);
-  const foreignLangName = foreignLang ? languageName(foreignLang, locale) : null;
+  const foreignAd = publicVacancyIsForeign(vacancy.sourceLanguage, locale);
 
   // Anonymous rows carry no title (member-only since 2026-08-24). The heading
   // is then the localized profession, or the source occupation label. When the
@@ -202,10 +189,10 @@ export function PublicVacancyCard({
   const headingIsPublisherText =
     vacancy.title !== null || (!localizedProfession && occupation !== null);
   // An ad in another language than the reader's shows no second line in the
-  // publisher's words under a localized heading: its language chip says what
-  // that line would (owner rule 2026-12-20). `/jobs/[id]` keeps the original
-  // wording.
-  const occupationSubline = occupation !== heading && !foreignLang ? occupation : null;
+  // publisher's words under a localized heading, and the card names no
+  // language: no chip, no sentence (owner rule 2026-12-20). `/jobs/[id]` keeps
+  // the original wording.
+  const occupationSubline = occupation !== heading && !foreignAd ? occupation : null;
 
   return (
     <Link
@@ -239,7 +226,7 @@ export function PublicVacancyCard({
         </p>
       )}
 
-      {(chips.length > 0 || foreignLang) && (
+      {chips.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {chips.map((c) => (
             <li
@@ -249,15 +236,6 @@ export function PublicVacancyCard({
               {c}
             </li>
           ))}
-          {foreignLang && (
-            <li
-              data-testid="public-vacancy-language"
-              className="rounded-full border px-2 py-0.5 font-mono text-xs uppercase text-text-muted"
-            >
-              <span aria-hidden>{foreignLang}</span>
-              <span className="sr-only">{foreignLangName}</span>
-            </li>
-          )}
         </ul>
       )}
 

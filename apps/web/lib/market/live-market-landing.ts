@@ -14,7 +14,7 @@ import {
 } from "@/lib/vacancy-store/public-vacancy-preview";
 import {
   publicVacancyCardFacts,
-  publicVacancyForeignLanguage,
+  publicVacancyIsForeign,
   publicVacancyLanguage,
 } from "@/components/marketing/public-vacancy-card-facts";
 import { isPublisherOccupationOutsideCatalogue } from "@/lib/vacancy-sources/publisher-occupation-conflicts";
@@ -217,18 +217,15 @@ export function landingVacancyFingerprint(
   // (`publicJobCatalogueName`); otherwise with the occupation itself.
   const catalogueHeads =
     !!v.professionSlug && !isPublisherOccupationOutsideCatalogue(v.occupation);
-  // The advert's language chip, by the card's own predicate. An advert in
-  // another language paints the chip and no occupation line under a
-  // localized heading (owner rule dated in landing-freeze.ts). Without a
-  // visitor language there is no chip and the line counts.
-  const foreignLanguage =
-    visitorLanguage === undefined
-      ? null
-      : publicVacancyForeignLanguage(v.sourceLanguage, visitorLanguage);
+  // By the card's own predicate, an advert in another language paints no
+  // occupation line under a localized heading and nothing that names its
+  // language (owner rule dated in landing-freeze.ts). Without a visitor
+  // language the line counts.
+  const foreign =
+    visitorLanguage !== undefined && publicVacancyIsForeign(v.sourceLanguage, visitorLanguage);
   return JSON.stringify([
     catalogueHeads ? `profession:${v.professionSlug}` : occupation,
-    catalogueHeads && !foreignLanguage ? occupation : null,
-    foreignLanguage,
+    catalogueHeads && !foreign ? occupation : null,
     facts.employmentForm,
     facts.workingTime,
     facts.positions,
