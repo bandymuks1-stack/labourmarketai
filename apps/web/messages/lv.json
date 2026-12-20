@@ -5770,7 +5770,8 @@
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
     "bodySectionsHidden": "Šī lapa ir jūsu neatkarīgi no konta lomas, taču jūsu personīgo ierakstu neizdevās atvērt, tāpēc darba žurnāls un CV pašlaik nav redzami. Mēģiniet vēlāk vai rakstiet atbalstam, ja nekas nemainās.",
-    "companyProfileLink": "[EN] Open company profile"
+    "companyProfileLink": "[EN] Open company profile",
+    "turnOnPersonProfile": "Ieslēgt personas profilu"
   },
   "approvals": {
     "title": "Apstiprinājumi",

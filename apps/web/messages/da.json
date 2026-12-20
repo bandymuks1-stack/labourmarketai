@@ -3698,7 +3698,8 @@
   "profileIdentityNotice": {
     "title": "Dette er din personprofil",
     "bodySectionsHidden": "Denne side er din, uanset hvilken rolle kontoen har, men dine personlige oplysninger kunne ikke åbnes. Derfor vises arbejdsjournalen og CV'et ikke lige nu. Prøv igen senere, eller skriv til support, hvis intet ændrer sig.",
-    "companyProfileLink": "Åbn virksomhedsprofil"
+    "companyProfileLink": "Åbn virksomhedsprofil",
+    "turnOnPersonProfile": "Aktivér personprofil"
   },
   "skillGroups": {
     "profession": "Erhverv / arbejdsretning",

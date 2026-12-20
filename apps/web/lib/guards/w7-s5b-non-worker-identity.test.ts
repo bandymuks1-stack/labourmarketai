@@ -46,6 +46,7 @@ const KEYS = [
   "title",
   "bodySectionsHidden",
   "companyProfileLink",
+  "turnOnPersonProfile",
 ] as const;
 // Owner rule 2026-12-20: the empty-sections lecture and the two hints are gone.
 const REMOVED = ["bodySectionsEmpty", "companyProfileHint", "addIdentityHint"] as const;
@@ -160,6 +161,15 @@ describe("W7-S5b — the notice component explains, never fabricates", () => {
     expect(NOTICE).toMatch(
       /min-h-11[^"]*"[\s\S]{0,120}data-testid="profile-identity-company-link"/,
     );
+  });
+
+  it("the state carries its own way out: one named control on the canonical role path", () => {
+    expect(NOTICE).toMatch(/<form action=\{turnOnPersonProfileAction\}>/);
+    expect(NOTICE).toContain('data-testid="profile-identity-turn-on-person"');
+    const action = code("lib/profile/person-identity-actions.ts");
+    expect(action).toMatch(/addRole\("worker"\)/);
+    expect(action).toMatch(/switchActiveRole\("worker"\)/);
+    expect(action).not.toMatch(/supabase|rpc\(/);
   });
 
   it("presentational only: no data reads, no person fabrication", () => {

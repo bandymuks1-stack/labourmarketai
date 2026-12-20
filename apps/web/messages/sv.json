@@ -3698,7 +3698,8 @@
   "profileIdentityNotice": {
     "title": "Det här är din personprofil",
     "bodySectionsHidden": "Den här sidan är din oavsett vilken roll kontot har, men dina personliga uppgifter kunde inte öppnas. Därför visas inte arbetsjournalen och CV:t just nu. Försök igen senare eller skriv till supporten om inget ändras.",
-    "companyProfileLink": "Öppna företagsprofilen"
+    "companyProfileLink": "Öppna företagsprofilen",
+    "turnOnPersonProfile": "Aktivera personprofil"
   },
   "skillGroups": {
     "profession": "Yrke/arbetsinriktning",

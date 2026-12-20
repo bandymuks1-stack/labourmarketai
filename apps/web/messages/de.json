@@ -3698,7 +3698,8 @@
   "profileIdentityNotice": {
     "title": "Dies ist Ihr Personenprofil",
     "bodySectionsHidden": "Diese Seite gehört Ihnen, unabhängig von der Rolle Ihres Kontos. Ihr persönlicher Datensatz konnte jedoch nicht geöffnet werden, daher werden Arbeitsjournal und Lebenslauf derzeit nicht angezeigt. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
-    "companyProfileLink": "Unternehmensprofil öffnen"
+    "companyProfileLink": "Unternehmensprofil öffnen",
+    "turnOnPersonProfile": "Personenprofil aktivieren"
   },
   "skillGroups": {
     "profession": "Beruf / Arbeitsrichtung",

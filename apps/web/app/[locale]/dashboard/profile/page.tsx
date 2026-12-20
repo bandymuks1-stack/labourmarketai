@@ -1291,6 +1291,7 @@ export default async function ProfilePage({
                 ? null
                 : tIdentityNotice("bodySectionsHidden"),
             companyProfileLink: tIdentityNotice("companyProfileLink"),
+            turnOnPersonProfile: tIdentityNotice("turnOnPersonProfile"),
           }}
         />
       ) : null}
