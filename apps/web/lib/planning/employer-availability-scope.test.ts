@@ -15,6 +15,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 type Call = { readonly relation: string; readonly ops: string[] };
 const calls: Call[] = [];
 let absenceRows: { id: string; worker_id: string; start_date: string; end_date: string; status: string }[] = [];
+/** The caller's own worker rows (the manager who is also a worker). */
+let ownWorkers: { id: string }[] = [];
 
 function builder(relation: string) {
   const call: Call = { relation, ops: [] };
@@ -24,7 +26,9 @@ function builder(relation: string) {
       ? absenceRows
       : relation === "company_workers"
         ? [{ worker_id: "w1", workers: { id: "w1", display_name: "Darbuotojas Nr. 1" } }]
-        : [];
+        : relation === "workers"
+          ? ownWorkers
+          : [];
   const chain: Record<string, unknown> = {
     select: () => chain,
     eq: () => chain,
@@ -64,6 +68,26 @@ import { getEmployerWorkerAvailability } from "./employer-availability";
 beforeEach(() => {
   calls.length = 0;
   absenceRows = [row(1)];
+  ownWorkers = [];
+});
+
+describe("employer availability: the caller's own leave is kept apart, never dropped", () => {
+  it("is no row of the workforce list, and is handed over for the reservation rule", async () => {
+    ownWorkers = [{ id: "w-own" }];
+    absenceRows = [row(1), { ...row(2), worker_id: "w-own" }];
+    const out = await getEmployerWorkerAvailability(caller());
+    if (out.status !== "ok") throw new Error("expected a readable answer");
+    expect(out.unavailability.map((u) => u.workerId)).toEqual(["w1"]);
+    expect(out.ownUnavailability?.map((u) => [u.workerId, u.workerName, u.item.startDate, u.item.endDate])).toEqual([
+      ["w-own", null, "2026-12-09", "2026-12-11"],
+    ]);
+  });
+
+  it("without own leave the answer carries no such field", async () => {
+    ownWorkers = [{ id: "w-own" }];
+    const out = await getEmployerWorkerAvailability(caller());
+    expect(out).not.toHaveProperty("ownUnavailability");
+  });
 });
 
 describe("employer availability: leave that is not over yet", () => {

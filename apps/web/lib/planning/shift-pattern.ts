@@ -220,10 +220,18 @@ export function expandShiftRuns(
   return runs;
 }
 
-/** How many shift days a window holds (a SET of days — never hours). */
-export function countShiftDays(pattern: ShiftPattern | null, planStart: string, planEnd: string): number {
+/** How many shift days a window holds (a SET of days — never hours),
+ *  optionally only those inside [clip.startDate, clip.endDate]: the same clip
+ *  `expandShiftRuns` takes, so a period view counts the days of ITS window
+ *  by the one rule. */
+export function countShiftDays(
+  pattern: ShiftPattern | null,
+  planStart: string,
+  planEnd: string,
+  clip?: { readonly startDate: string; readonly endDate: string },
+): number {
   let n = 0;
-  for (const r of expandShiftRuns(pattern, planStart, planEnd)) {
+  for (const r of expandShiftRuns(pattern, planStart, planEnd, clip)) {
     const a = epochDay(r.startDate);
     const b = epochDay(r.endDate);
     if (a !== null && b !== null) n += b - a + 1;

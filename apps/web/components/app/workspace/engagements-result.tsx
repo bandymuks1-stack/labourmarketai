@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { EngagementReadback } from "./engagement-readback";
 
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import {
   dispatchWorkerAction,
   prepareConfirmationAction,
@@ -237,6 +238,7 @@ function EngagementRowView({
   onOutcome: (outcome: Outcome | null) => void;
 }) {
   const t = useTranslations("conversation.results");
+  const recordWorldChange = useRecordWorldChange();
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
 
@@ -285,6 +287,7 @@ function EngagementRowView({
               : undefined,
         });
         onDone();
+        recordWorldChange();
         return;
       }
 
@@ -315,7 +318,7 @@ function EngagementRowView({
         error: true,
       });
     });
-  }, [locale, onDone, onOutcome, row.engagementId, t]);
+  }, [locale, onDone, onOutcome, recordWorldChange, row.engagementId, t]);
 
   return (
     <div className="flex flex-col gap-2 py-2" data-testid={`engagement-${row.engagementId}`}>

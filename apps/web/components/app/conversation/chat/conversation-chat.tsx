@@ -151,6 +151,7 @@ import { STARTER_CAP, personStarters, type StarterChipSpec } from "@/lib/convers
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { NEED_DOOR_HREF } from "@/lib/company/need-door";
+import { accountPlanHref } from "@/lib/navigation/account-plan-href";
 import type { BaseIdentity } from "@/lib/config/roles";
 import { useRouter } from "@/lib/i18n/navigation";
 import {
@@ -207,6 +208,16 @@ import { WorkerInvitationAction } from "@/components/app/conversation/worker-inv
 import { LeaveRequestAction } from "@/components/app/conversation/leave-request-action";
 import { isExistingLeaveChange, readLeaveStatement, readOwnLeaveRequest } from "@/lib/conversation/leave-statement";
 import { loadLeaveChatContextAction } from "@/lib/conversation/leave-request-chat";
+import { confirmCapabilityDoorAction, prepareCapabilityDoorAction } from "@/lib/conversation/capability-door-actions";
+import {
+  readCapabilityDoor,
+  type DoorId,
+  type DoorPrepareRequest,
+  type DoorRefusal,
+  type DoorView,
+} from "@/lib/conversation/capability-doors";
+import { ABSENCE_STATUSES, isAbsenceType } from "@/lib/leave/absences-model";
+import { isProjectStatus, type ProjectStatus } from "@/lib/projects/project-lifecycle-model";
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { loadCriteriaSummaryForChat, loadWorkCardPrefillForChat } from "@/lib/conversation/criteria-summary";
 import { loadProfileSummaryForChat } from "@/lib/conversation/profile-summary";
@@ -1139,6 +1150,14 @@ export function ConversationChat({
   const tMarket = useTranslations("marketplace");
   /** The leave request the conversation prepares from a sentence. */
   const tLeave = useTranslations("conversation.leave");
+  /** The capability doors reuse the names their own pages already give:
+   *  absence kinds and states, offer states, project states, and the action
+   *  forms' refusals (permission, not enabled, plan limit). */
+  const tAbsences = useTranslations("absences");
+  const tOfferStatus = useTranslations("teamDemandOffer.status");
+  const tResults = useTranslations("conversation.results");
+  const tFormsUi = useTranslations("conversation.forms.ui");
+  const tPlanCaps = useTranslations("planCaps");
   /** The map's own names for its layers and times: the answer names what was opened with them. */
   const tWorld = useTranslations("marketMap.world");
   /** The AI's hand on World State, published by the bridge inside the provider. */
@@ -1525,9 +1544,16 @@ export function ConversationChat({
   const expectedWorkspaceId = auth0?.activeWorkspaceId ?? undefined;
   /** A write refused as `stale_context` says so and offers the refresh that
    *  re-reads the context — never the action's generic failure line. Returns
-   *  whether it handled the result. */
+   *  whether it handled the result.
+   *
+   *  Every confirmed write the conversation sends through the one dispatcher
+   *  reads its result here first, so this is also where World State learns a
+   *  confirmed write changed the world: the map and the Context Panel read it
+   *  again. The conversation's own saves (a stated skill, a profession) say
+   *  it where they answer ok. */
   const answeredStaleContext = useCallback(
     (res: { ok: boolean; code?: string }): boolean => {
+      if (res.ok) worldRef.current?.recordChange();
       if (res.ok || res.code !== "stale_context") return false;
       setTyping(false);
       assistant(t("staleContext"), [{ id: "ctx:refresh", label: t("staleContextRefresh") }]);
@@ -2325,6 +2351,7 @@ export function ConversationChat({
             assistant(t(res.reason === "invalid" ? "professionSave.invalid" : "professionSave.failed"));
             return;
           }
+          worldRef.current?.recordChange();
           assistant([t("professionSave.saved"), professionSummary(res.state)].join("\n"), [
             { id: "jobs", label: labels.chipJobs },
             { id: "profile", label: labels.chipProfile },
@@ -3672,6 +3699,295 @@ export function ConversationChat({
       return true;
     },
     [assistant, pushEmbed, tLeave, labels.adminRouteHint, labels.adminRequestsChip, labels.absencesChip],
+  );
+
+  /**
+   * CAPABILITY DOORS (owner order 2026-12-19: "The AI chat = a real control
+   * interface that performs actions within the user's rights and
+   * confirmations"). A change asked for by name — cancel my leave, move my
+   * newest entry to yesterday, pause a project, close or reopen a need,
+   * withdraw our offer — is prepared by that action's OWN prepare step on the
+   * server (`prepareCapabilityDoorAction`, the reviewed rows in
+   * `capability-doors.ts`) and shown on the thread's existing confirmation
+   * card. Nothing changes until its button is pressed; the press runs the
+   * action's own confirm with its own single-use token. The card is pushed,
+   * never persisted: a token does not outlive the screen it was shown on.
+   */
+  const doorCardsRef = useRef(
+    new Map<string, { request: DoorPrepareRequest; input: Readonly<Record<string, string>>; token: string | null; view: DoorView }>(),
+  );
+  /** The door's own open question (which one / which state) and its sentence. */
+  const doorAskRef = useRef<{ doorId: DoorId; sentence: string; objectId?: string } | null>(null);
+  /** The last prepare, for the "try again" chip of a refusal. */
+  const doorAgainRef = useRef<DoorPrepareRequest | null>(null);
+
+  const projectStateLabel = useCallback(
+    (s: string | null | undefined) => (isProjectStatus(s) ? tResults(`projectStatus.${s}`) : (s ?? "")),
+    [tResults],
+  );
+
+  /** One wording per door, for its card, its chips and its done line. */
+  const doorWords = useCallback(
+    (view: DoorView): { title: string; body?: string; strong?: boolean; done: string; chip: string } => {
+      switch (view.door) {
+        case "absence.cancel": {
+          const type = tAbsences(`types.${isAbsenceType(view.absenceType) ? view.absenceType : "other"}`);
+          const status = (ABSENCE_STATUSES as readonly string[]).includes(view.status) ? tAbsences(`statuses.${view.status}`) : view.status;
+          const days = view.startDate === view.endDate ? view.startDate : `${view.startDate} → ${view.endDate}`;
+          return {
+            title: t("capabilityDoor.leaveTitle"),
+            body: t("capabilityDoor.leaveBody", { type, days, status }),
+            done: t("capabilityDoor.leaveDone"),
+            chip: `${type} · ${days}`,
+          };
+        }
+        case "journal.correct":
+          return {
+            title: t("capabilityDoor.correctTitle", { date: view.toDate }),
+            body: t("capabilityDoor.correctBody", { text: view.text, date: view.fromDate }),
+            done: t("capabilityDoor.correctDone", { date: view.toDate }),
+            chip: view.text,
+          };
+        case "project.status_set": {
+          const title = view.title || "—";
+          const state = projectStateLabel(view.to);
+          const now = t("capabilityDoor.projectNow", { state: projectStateLabel(view.from) });
+          return {
+            title: t("capabilityDoor.projectTitle", { title, state }),
+            body: view.to === "completed" ? `${now} ${t("capabilityDoor.projectFinal")}` : now,
+            strong: view.to === "completed",
+            done: t("capabilityDoor.projectDone", { title, state }),
+            chip: `${title} · ${projectStateLabel(view.from)}`,
+          };
+        }
+        case "demand.close":
+          return {
+            title: t("capabilityDoor.closeTitle", { title: view.title || "—" }),
+            body: t("capabilityDoor.closeBody"),
+            done: t("capabilityDoor.closeDone"),
+            chip: view.when ? `${view.title || "—"} · ${view.when}` : view.title || "—",
+          };
+        case "demand.reopen":
+          return {
+            title: t("capabilityDoor.reopenTitle", { title: view.title || "—" }),
+            done: t("capabilityDoor.reopenDone"),
+            chip: view.when ? `${view.title || "—"} · ${view.when}` : view.title || "—",
+          };
+        case "offer.withdraw": {
+          const status = ["offered", "accepted", "declined", "withdrawn", "assigned"].includes(view.status)
+            ? tOfferStatus(view.status)
+            : view.status;
+          return {
+            title: t("capabilityDoor.withdrawTitle", { title: view.title || "—" }),
+            body: t("capabilityDoor.withdrawBody", { status }),
+            strong: true,
+            done: t("capabilityDoor.withdrawDone"),
+            chip: `${view.title || "—"} · ${status}${view.when ? ` · ${view.when}` : ""}`,
+          };
+        }
+      }
+    },
+    [t, tAbsences, tOfferStatus, projectStateLabel],
+  );
+
+  /** The page that holds the door's objects, where the chat has a chip for it. */
+  const doorHomeChips = useCallback(
+    (doorId: DoorId | null): ChoiceChip[] =>
+      doorId === "absence.cancel"
+        ? [{ id: "link:/dashboard/absences", label: labels.absencesChip }]
+        : doorId === "project.status_set"
+          ? [{ id: "projects", label: labels.chipProjects }]
+          : [],
+    [labels.absencesChip, labels.chipProjects],
+  );
+
+  /** A door's refusal, said with the line its own surface already uses. */
+  const answerDoorRefusal = useCallback(
+    (doorId: DoorId | null, refusal: DoorRefusal, sentence: string) => {
+      setTyping(false);
+      const again: ChoiceChip[] = [{ id: "cdoor:again", label: t("capabilityDoor.again") }];
+      // The organization that refused, bound at answer time (account-plan-href.ts).
+      const planChip: ChoiceChip[] = [{ id: `link:${accountPlanHref(expectedWorkspaceId)}`, label: labels.chipBillingPlan }];
+      switch (refusal.code) {
+        case "stale_context":
+          answeredStaleContext({ ok: false, code: "stale_context" });
+          return;
+        case "needs_organization":
+          if ((auth?.workspaces ?? []).some((w) => w.kind !== "personal")) presentCrossSpace({ kind: "to-organization" }, sentence);
+          else answerNeedsOrganization();
+          return;
+        case "personal_only":
+          answerPersonalOnly();
+          return;
+        case "not_allowed":
+          assistant(tFormsUi("errorNotAllowed"));
+          return;
+        case "needs_migration":
+          assistant(tFormsUi("errorNeedsMigration"));
+          return;
+        // The need forms' own answers to the plan ceiling, with the plan as
+        // the way forward where one exists (inline-action-form.tsx).
+        case "over_plan_cap":
+          assistant(tPlanCaps("generic"), planChip);
+          return;
+        case "need_limit_upgrade":
+          assistant(tFormsUi("errorOpenNeedLimitUpgrade"), planChip);
+          return;
+        case "need_limit_individual":
+          assistant(tFormsUi("errorOpenNeedLimitIndividual"));
+          return;
+        case "locked":
+          assistant(t("correctWork.confirmed", { date: refusal.date ?? "", text: refusal.text ?? "" }));
+          return;
+        case "no_entry":
+          assistant(t("correctWork.none"), [{ id: "logwork", label: t("chipLogWork") }]);
+          return;
+        case "nothing_eligible":
+          if (doorId === "journal.correct") assistant(t("capabilityDoor.noneCorrect", { date: refusal.date ?? "" }));
+          else if (doorId === "absence.cancel") assistant(t("capabilityDoor.noneLeave"), doorHomeChips(doorId));
+          else if (doorId === "project.status_set") assistant(t("capabilityDoor.noneProject"), doorHomeChips(doorId));
+          else if (doorId === "demand.close") assistant(t("capabilityDoor.noneClose"));
+          else if (doorId === "demand.reopen") assistant(t("capabilityDoor.noneReopen"));
+          else assistant(t("capabilityDoor.noneWithdraw"));
+          return;
+        case "name_it":
+          assistant(t("capabilityDoor.nameIt"), doorHomeChips(doorId));
+          return;
+        case "not_named":
+          assistant(t("capabilityDoor.notNamed"), doorHomeChips(doorId));
+          return;
+        case "not_found":
+          assistant(t("capabilityDoor.notFound"));
+          return;
+        case "invalid_transition":
+          assistant(
+            t("capabilityDoor.invalidTransition", { title: refusal.title || "—", state: projectStateLabel(refusal.from) }),
+            doorHomeChips(doorId),
+          );
+          return;
+        case "expired":
+          assistant(t("capabilityDoor.expired"), again);
+          return;
+        default:
+          assistant(t("capabilityDoor.failed"), again);
+      }
+    },
+    [answeredStaleContext, auth?.workspaces, presentCrossSpace, answerNeedsOrganization, answerPersonalOnly, assistant, tFormsUi, tPlanCaps, t, doorHomeChips, projectStateLabel, expectedWorkspaceId, labels.chipBillingPlan],
+  );
+
+  const startCapabilityDoor = useCallback(
+    (doorId: DoorId, sentence: string, pick?: { objectId?: string; toStatus?: ProjectStatus }) => {
+      const request: DoorPrepareRequest = {
+        doorId,
+        sentence,
+        locale,
+        expectedWorkspaceId,
+        todayIso: todayIso(),
+        ...(pick?.objectId ? { objectId: pick.objectId } : {}),
+        ...(pick?.toStatus ? { toStatus: pick.toStatus } : {}),
+      };
+      doorAgainRef.current = request;
+      setTyping(true);
+      prepareCapabilityDoorAction(request)
+        .then((res) => {
+          setTyping(false);
+          if (res.kind === "refused") {
+            answerDoorRefusal(res.doorId ?? doorId, res.refusal, sentence);
+            return;
+          }
+          if (res.kind === "choose") {
+            doorAskRef.current = { doorId, sentence };
+            assistant(
+              t(
+                doorId === "absence.cancel"
+                  ? "capabilityDoor.chooseLeave"
+                  : doorId === "project.status_set"
+                    ? "capabilityDoor.chooseProject"
+                    : doorId === "offer.withdraw"
+                      ? "capabilityDoor.chooseOffer"
+                      : "capabilityDoor.chooseNeed",
+              ),
+              res.options.map((o) => ({ id: `cdoor:pick:${o.id}`, label: doorWords(o.view).chip })),
+            );
+            return;
+          }
+          if (res.kind === "ask-status") {
+            doorAskRef.current = { doorId, sentence, objectId: res.objectId };
+            assistant(
+              t("capabilityDoor.askStatus", { title: res.title || "—" }),
+              res.options.map((s) => ({ id: `cdoor:status:${s}`, label: projectStateLabel(s) })),
+            );
+            return;
+          }
+          const words = doorWords(res.view);
+          const id = nid();
+          doorCardsRef.current.set(id, { request, input: res.input, token: res.token, view: res.view });
+          pushMessage({
+            id,
+            role: "assistant",
+            kind: "confirmation",
+            title: words.title,
+            body: words.body,
+            strong: words.strong,
+            confirmLabel: t("capabilityDoor.confirm"),
+            cancelLabel: t("capabilityDoor.dismiss"),
+          });
+        })
+        .catch(() => answerDoorRefusal(doorId, { code: "failed" }, sentence));
+    },
+    [locale, expectedWorkspaceId, answerDoorRefusal, assistant, t, doorWords, projectStateLabel, pushMessage],
+  );
+
+  /** The card's button: the action's own confirm, once. */
+  const confirmDoorCard = useCallback(
+    (messageId: string) => {
+      const pending = doorCardsRef.current.get(messageId);
+      if (!pending) return;
+      // One press, one confirm: a second press finds nothing to send.
+      doorCardsRef.current.delete(messageId);
+      setTyping(true);
+      confirmCapabilityDoorAction({
+        doorId: pending.request.doorId,
+        input: pending.input,
+        token: pending.token,
+        locale,
+        expectedWorkspaceId,
+      })
+        .then((res) => {
+          setTyping(false);
+          if (res.kind === "done") {
+            const done = doorWords(pending.view).done;
+            setItems((prev) =>
+              prev.map((it) =>
+                it.id === messageId && "message" in it && it.message.kind === "confirmation"
+                  ? { ...it, message: { ...it.message, confirmedText: done } }
+                  : it,
+              ),
+            );
+            router.refresh();
+            return;
+          }
+          setItems((prev) => prev.filter((it) => it.id !== messageId));
+          doorAgainRef.current = pending.request;
+          answerDoorRefusal(res.doorId ?? pending.request.doorId, res.refusal, pending.request.sentence);
+        })
+        .catch(() => {
+          setItems((prev) => prev.filter((it) => it.id !== messageId));
+          doorAgainRef.current = pending.request;
+          answerDoorRefusal(pending.request.doorId, { code: "failed" }, pending.request.sentence);
+        });
+    },
+    [locale, expectedWorkspaceId, doorWords, router, answerDoorRefusal],
+  );
+
+  /** The card's other button: nothing is sent, and the card goes. */
+  const cancelDoorCard = useCallback(
+    (messageId: string) => {
+      if (!doorCardsRef.current.delete(messageId)) return;
+      setItems((prev) => prev.filter((it) => it.id !== messageId));
+      assistant(t("capabilityDoor.dismissed"));
+    },
+    [assistant, t],
   );
 
   /**
@@ -6111,6 +6427,7 @@ export function ConversationChat({
                   assistant(t("skillStatement.failed"));
                   return;
                 }
+                worldRef.current?.recordChange();
                 assistant(
                   [
                     t("skillStatement.saved", { phrase }),
@@ -6213,6 +6530,27 @@ export function ConversationChat({
             if (target) {
               user(chip.label);
               performContextSwitch(target, pendingCrossSpaceSentenceRef.current || undefined);
+            }
+          } else if (chip.id.startsWith("cdoor:")) {
+            // A capability door's own question — which one, which state — or
+            // "try again" after a refusal. Only an id or a state rides on the
+            // chip; the server reads and checks everything again.
+            const [, kind, value] = chip.id.split(":");
+            const ask = doorAskRef.current;
+            if (kind === "again") {
+              const again = doorAgainRef.current;
+              if (again) {
+                user(chip.label);
+                startCapabilityDoor(again.doorId, again.sentence, { objectId: again.objectId, toStatus: again.toStatus });
+              }
+            } else if (ask && kind === "pick" && value) {
+              doorAskRef.current = null;
+              user(chip.label);
+              startCapabilityDoor(ask.doorId, ask.sentence, { objectId: value });
+            } else if (ask?.objectId && kind === "status" && isProjectStatus(value)) {
+              doorAskRef.current = null;
+              user(chip.label);
+              startCapabilityDoor(ask.doorId, ask.sentence, { objectId: ask.objectId, toStatus: value });
             }
           } else if (chip.id.startsWith("pstatus:")) {
             // The state picked for the task or stage the question was about.
@@ -6469,7 +6807,7 @@ export function ConversationChat({
           }
       }
     },
-    [identity, t, labels, user, assistant, withTyping, pushEmbed, openForm, bookingOffers, bookingLabels, renderOfferCards, locale, starterChips,runEducationProgrammes, runPinChip, noteUsage, startPlayerCard, startAddDocument, startInvitations, startFindWork, startProfileSummary, startWorkLog, startAgenda, startEmployerCandidates, startProjects, startEngagements, runAssignWorker, runKeepAssignment, runMoveWhatIf, runMoveCommit, startMoveWorker, router, auth, performContextSwitch, goalContinuation, openConversationTarget, runAgencyRead, openProposeForm, startCapabilities],
+    [identity, t, labels, user, assistant, withTyping, pushEmbed, openForm, bookingOffers, bookingLabels, renderOfferCards, locale, starterChips,runEducationProgrammes, runPinChip, noteUsage, startPlayerCard, startAddDocument, startInvitations, startFindWork, startProfileSummary, startWorkLog, startAgenda, startEmployerCandidates, startProjects, startEngagements, runAssignWorker, runKeepAssignment, runMoveWhatIf, runMoveCommit, startMoveWorker, router, auth, performContextSwitch, goalContinuation, openConversationTarget, runAgencyRead, openProposeForm, startCapabilities, startCapabilityDoor],
   );
   handleChipRef.current = handleChip;
 
@@ -7602,6 +7940,12 @@ export function ConversationChat({
             return;
           }
           const ask = readCorrectionAsk(text);
+          // "Tai buvo vakar": the journal.correct door — the entry's own
+          // correction behind the confirmation card. Hours keep the editor.
+          if (ask.kind === "day") {
+            startCapabilityDoor("journal.correct", text);
+            return;
+          }
           setTyping(true);
           loadLatestOwnEntryForCorrection()
             .then((entry) => {
@@ -7620,11 +7964,7 @@ export function ConversationChat({
                 return;
               }
               const change =
-                ask.kind === "hours"
-                  ? t("correctWork.changeHours", { to: ask.to })
-                  : ask.kind === "day"
-                    ? t(ask.day === "yesterday" ? "correctWork.changeYesterday" : "correctWork.changeDayBefore")
-                    : t("correctWork.changeUnspecified");
+                ask.kind === "hours" ? t("correctWork.changeHours", { to: ask.to }) : t("correctWork.changeUnspecified");
               assistant(t("correctWork.found", { date: entry.workDate, text: excerpt, change }), [
                 { id: `link:${correctionHref(entry.id)}`, label: t("correctWork.chipEdit") },
               ]);
@@ -7633,6 +7973,20 @@ export function ConversationChat({
               setTyping(false);
               assistant(t("correctWork.unreadable"));
             });
+        },
+        /**
+         * "Atšauk mano atostogas", "sustabdyk projektą Alfa", "withdraw our
+         * offer" (owner order 2026-12-19): a reviewed capability door. The
+         * door reads the one object meant and the action's own prepare step
+         * returns the card; only the card's button acts.
+         */
+        capabilityDoor: () => {
+          const door = readCapabilityDoor(text);
+          if (!door) {
+            askToClarify(t("capabilityDoor.unclear"));
+            return;
+          }
+          startCapabilityDoor(door, text);
         },
         /**
          * "Kur dabar dirbu?" (2026-09-29): answered from the person's canonical
@@ -8204,8 +8558,13 @@ export function ConversationChat({
           assistant(line, [{ id: `link:${href}`, label: labels.marketMapChip }]);
           // The map opens by itself only for a typed request read in full. A
           // word said back must stay on screen to be read, and what the model
-          // proposed is offered: the chip opens it.
-          if (opensMapAtOnce(asked, source)) router.push(href as "/dashboard");
+          // proposed is offered: the chip opens it. Where the workspace map is
+          // on screen and draws what was asked, the request is written into
+          // World State and that map shows it in place; elsewhere the World
+          // map page opens on it.
+          if (opensMapAtOnce(asked, source) && worldRef.current?.showOnMap(asked) !== true) {
+            router.push(href as "/dashboard");
+          }
         },
         activityCentre: () =>
           assistant(labels.adminRouteHint, [
@@ -8544,7 +8903,7 @@ export function ConversationChat({
           askToClarify(t("answerFailed"));
         });
     },
-    [startLeaveRequest, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
+    [startLeaveRequest, startCapabilityDoor, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly, tWorld],
   );
 
   /**
@@ -8901,8 +9260,8 @@ export function ConversationChat({
               }
               handlers={{
                 onChip: handleChip,
-                onConfirm: () => {},
-                onCancel: () => {},
+                onConfirm: confirmDoorCard,
+                onCancel: cancelDoorCard,
                 speakers: { assistant: labels.assistantName, user: labels.speakerYou },
               }}
               // While the conversation is opening the composer renders inside
