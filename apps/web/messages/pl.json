@@ -13646,7 +13646,6 @@
   "cvSections": {
     "grid": {
       "title": "Kompletność CV",
-      "hint": "Można zacząć od dowolnej sekcji — nie ma wymaganej kolejności.",
       "filled": "Wypełnione",
       "empty": "Puste",
       "open": "Otwórz"
@@ -13665,7 +13664,6 @@
     },
     "education": {
       "title": "Wykształcenie",
-      "hint": "Proszę dodać swoje wykształcenie — podane przez Państwa.",
       "institution": "Szkoła lub uczelnia",
       "program": "Kierunek / dziedzina",
       "type": "Typ",
@@ -13704,7 +13702,6 @@
     },
     "achievements": {
       "title": "Osiągnięcia i zadeklarowane certyfikaty",
-      "hint": "Nagrody, ukończone kursy, certyfikaty deklarowane przez Państwa.",
       "achTitle": "Tytuł",
       "description": "Opis",
       "date": "Data",
@@ -21325,7 +21322,6 @@
       "recorded": "zapisane",
       "declared": "zadeklarowane"
     },
-    "focusHint": "Proszę dotknąć linii, aby prześledzić jedną umiejętność przez całą drogę.",
     "showAll": "Pokaż wszystkie",
     "horizonDetail": "{shared} z {total} w Państwa pracy · potwierdzone {confirmed}"
   },
@@ -21860,7 +21856,7 @@
     "title": "Gdzie jest popyt na tę pracę",
     "summary": "{count, plural, one {# otwarte ogłoszenie} few {# otwarte ogłoszenia} many {# otwartych ogłoszeń} other {# otwartego ogłoszenia}} dla zawodu {profession} w {countries, plural, one {# kraju} few {# krajach} many {# krajach} other {# kraju}}.",
     "none": "Obecnie nie ma ogłoszeń dla zawodu {profession}.",
-    "derived": "Nie podano zawodu, więc użyto tego, który wynika z zapisanej pracy.",
+    "derived": "z wpisów",
     "countriesTitle": "Kraje — otwórz tamtejsze oferty",
     "ads": "{count, plural, one {# ogłoszenie} few {# ogłoszenia} many {# ogłoszeń} other {# ogłoszenia}}",
     "scopeAll": "Policzono ze wszystkich otwartych ogłoszeń.",

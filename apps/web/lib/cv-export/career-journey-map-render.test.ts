@@ -17,7 +17,6 @@ const labels = (patch: Partial<CareerJourneyLabels> = {}): CareerJourneyLabels =
   linksUnknown: careerJourney.linksUnknown,
   journalUnknown: homeTrace.journalUnknown,
   level: { confirmed: "confirmed", recorded: "recorded", declared: "declared" },
-  focusHint: "Tap a line",
   showAll: "Show all",
   skill: { "panel-install": "Panel installation", "cable-pulling": "Cable pulling", teaching: "Teaching" },
   horizonItem: [{ name: "Solar installer", detail: "you already have 2 of 3 skills" }],

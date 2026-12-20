@@ -8393,7 +8393,6 @@
       "recorded": "ierakstīts",
       "declared": "deklarēts"
     },
-    "focusHint": "Pieskarieties līnijai, lai izsekotu vienu prasmi visā ceļā.",
     "showAll": "Rādīt visas",
     "horizonDetail": "{shared} no {total} tavā darbā · apstiprināti {confirmed}"
   },
@@ -9034,7 +9033,7 @@
     "title": "Kur pieprasa jūsu darbu",
     "summary": "{count, plural, zero {# atvērtu sludinājumu} one {# atvērts sludinājums} other {# atvērti sludinājumi}} profesijai “{profession}” {countries, plural, zero {# valstīs} one {# valstī} other {# valstīs}}.",
     "none": "Profesijai “{profession}” pašlaik sludinājumu nav.",
-    "derived": "Jūs neesat norādījis profesiju, tāpēc izmantota tā, ko rāda jūsu reģistrētais darbs.",
+    "derived": "no ierakstiem",
     "countriesTitle": "Valstis — atveriet tur pieejamos darbus",
     "ads": "{count, plural, zero {# sludinājumu} one {# sludinājums} other {# sludinājumi}}",
     "scopeAll": "Skaitīts no visiem atvērtajiem sludinājumiem.",

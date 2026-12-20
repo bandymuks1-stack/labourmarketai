@@ -13646,7 +13646,6 @@
   "cvSections": {
     "grid": {
       "title": "CV completeness",
-      "hint": "Start from any section — there is no required order.",
       "filled": "Filled",
       "empty": "Empty",
       "open": "Open"
@@ -13665,7 +13664,6 @@
     },
     "education": {
       "title": "Education",
-      "hint": "Add your education — stated by you.",
       "institution": "Institution",
       "program": "Programme / field",
       "type": "Type",
@@ -13704,7 +13702,6 @@
     },
     "achievements": {
       "title": "Achievements & declared certificates",
-      "hint": "Awards, completed courses, certificates you state yourself.",
       "achTitle": "Title",
       "description": "Description",
       "date": "Date",
@@ -21325,7 +21322,6 @@
       "recorded": "recorded",
       "declared": "declared"
     },
-    "focusHint": "Tap a line to follow one skill through your whole journey.",
     "showAll": "Show all",
     "horizonDetail": "{shared} of {total} in your work · {confirmed} confirmed"
   },
@@ -21860,7 +21856,7 @@
     "title": "Where your work is asked for",
     "summary": "{count, plural, one {# open job ad} other {# open job ads}} for {profession} in {countries, plural, one {# country} other {# countries}}.",
     "none": "Nothing is advertised for {profession} right now.",
-    "derived": "You have not stated a profession, so this uses the one your recorded work shows.",
+    "derived": "from entries",
     "countriesTitle": "Countries — open the jobs there",
     "ads": "{count, plural, one {# ad} other {# ads}}",
     "scopeAll": "Counted over every open ad.",

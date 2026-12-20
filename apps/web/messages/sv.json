@@ -13646,7 +13646,6 @@
   "cvSections": {
     "grid": {
       "title": "CV:ts fullständighet",
-      "hint": "Börja med vilket avsnitt som helst – det finns ingen obligatorisk ordning.",
       "filled": "Ifyllt",
       "empty": "Tomt",
       "open": "Öppna"
@@ -13665,7 +13664,6 @@
     },
     "education": {
       "title": "Utbildning",
-      "hint": "Lägg till din utbildning – enligt dina egna uppgifter.",
       "institution": "Lärosäte",
       "program": "Program / område",
       "type": "Typ",
@@ -13704,7 +13702,6 @@
     },
     "achievements": {
       "title": "Prestationer och angivna certifikat",
-      "hint": "Utmärkelser, genomförda kurser och certifikat som du själv anger.",
       "achTitle": "Titel",
       "description": "Beskrivning",
       "date": "Datum",
@@ -21325,7 +21322,6 @@
       "recorded": "registrerat",
       "declared": "angivet"
     },
-    "focusHint": "Tryck på en linje för att följa en färdighet genom hela resan.",
     "showAll": "Visa alla",
     "horizonDetail": "{shared} av {total} i ditt arbete · {confirmed} bekräftade"
   },
@@ -21860,7 +21856,7 @@
     "title": "Var ditt arbete efterfrågas",
     "summary": "{count, plural, one {# öppen platsannons} other {# öppna platsannonser}} för {profession} i {countries, plural, one {# land} other {# länder}}.",
     "none": "Inget annonseras för {profession} just nu.",
-    "derived": "Du har inte angett något yrke, så här används det som ditt registrerade arbete visar.",
+    "derived": "från poster",
     "countriesTitle": "Länder — öppna jobben där",
     "ads": "{count, plural, one {# annons} other {# annonser}}",
     "scopeAll": "Räknat över alla öppna annonser.",

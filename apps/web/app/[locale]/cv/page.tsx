@@ -1062,7 +1062,6 @@ export default async function VerifiedCvPage({
     linksUnknown: tJourney("linksUnknown"),
     journalUnknown: tHomeTrace("journalUnknown"),
     level: { confirmed: tJourney("level.confirmed"), recorded: tJourney("level.recorded"), declared: tJourney("level.declared") },
-    focusHint: tJourney("focusHint"),
     showAll: tJourney("showAll"),
     skill: Object.fromEntries(journey.lines.map((l) => [l.slug, skillLabel(l.slug)])),
     horizonItem: journey.horizon.map((h) => ({

@@ -13185,7 +13185,6 @@
   "cvSections": {
     "grid": {
       "title": "CV'ets fuldstændighed",
-      "hint": "Start med et hvilket som helst afsnit — der er ingen fast rækkefølge.",
       "filled": "Udfyldt",
       "empty": "Tomt",
       "open": "Åbn"
@@ -13204,7 +13203,6 @@
     },
     "education": {
       "title": "Uddannelse",
-      "hint": "Tilføj din uddannelse — oplyst af dig.",
       "institution": "Uddannelsesinstitution",
       "program": "Program / område",
       "type": "Type",
@@ -13243,7 +13241,6 @@
     },
     "achievements": {
       "title": "Præstationer og selvangivne certifikater",
-      "hint": "Priser, gennemførte kurser og certifikater, som du selv angiver.",
       "achTitle": "Titel",
       "description": "Beskrivelse",
       "date": "Dato",
@@ -20864,7 +20861,6 @@
       "recorded": "registreret",
       "declared": "angivet"
     },
-    "focusHint": "Tryk på en linje for at følge én færdighed gennem hele vejen.",
     "showAll": "Vis alle",
     "horizonDetail": "{shared} af {total} i dit arbejde · {confirmed} bekræftet"
   },
@@ -21385,7 +21381,7 @@
     "title": "Hvor der efterspørges dit arbejde",
     "summary": "{count, plural, one {# åbent jobopslag} other {# åbne jobopslag}} for {profession} i {countries, plural, one {# land} other {# lande}}.",
     "none": "Der er ingen opslag for {profession} lige nu.",
-    "derived": "Du har ikke angivet et fag, så her bruges det, dit registrerede arbejde viser.",
+    "derived": "fra registreringer",
     "countriesTitle": "Lande — åbn jobbene der",
     "ads": "{count, plural, one {# opslag} other {# opslag}}",
     "scopeAll": "Talt over alle åbne opslag.",

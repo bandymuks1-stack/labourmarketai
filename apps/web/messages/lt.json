@@ -13646,7 +13646,6 @@
   "cvSections": {
     "grid": {
       "title": "CV užpildymas",
-      "hint": "Pradėkite nuo bet kurios dalies — eiliškumas nesvarbus.",
       "filled": "Užpildyta",
       "empty": "Neužpildyta",
       "open": "Atidaryti"
@@ -13665,7 +13664,6 @@
     },
     "education": {
       "title": "Išsilavinimas",
-      "hint": "Pridėkite savo išsilavinimą — jį nurodote jūs.",
       "institution": "Mokymo įstaiga",
       "program": "Programa / kryptis",
       "type": "Tipas",
@@ -13704,7 +13702,6 @@
     },
     "achievements": {
       "title": "Pasiekimai ir nurodyti sertifikatai",
-      "hint": "Apdovanojimai, baigti kursai, jūsų nurodyti sertifikatai.",
       "achTitle": "Pavadinimas",
       "description": "Aprašymas",
       "date": "Data",
@@ -21325,7 +21322,6 @@
       "recorded": "įrašyta",
       "declared": "deklaruota"
     },
-    "focusHint": "Bakstelėkite liniją ir sekite vieną įgūdį per visą kelionę.",
     "showAll": "Rodyti visas",
     "horizonDetail": "{shared} iš {total} jūsų darbe · patvirtinta {confirmed}"
   },
@@ -21860,7 +21856,7 @@
     "title": "Kur ieškoma jūsų darbo",
     "summary": "{count, plural, one {# atviras skelbimas} few {# atviri skelbimai} many {# atviro skelbimo} other {# atvirų skelbimų}} profesijai „{profession}“, {countries, plural, one {# šalyje} few {# šalyse} many {# šalies} other {# šalių}}.",
     "none": "Šiuo metu profesijai „{profession}“ skelbimų nėra.",
-    "derived": "Profesijos nenurodėte, todėl naudojama ta, kurią rodo jūsų įrašytas darbas.",
+    "derived": "iš įrašų",
     "countriesTitle": "Šalys — atverkite ten esančius darbus",
     "ads": "{count, plural, one {# skelbimas} few {# skelbimai} many {# skelbimo} other {# skelbimų}}",
     "scopeAll": "Skaičiuota iš visų atvirų skelbimų.",

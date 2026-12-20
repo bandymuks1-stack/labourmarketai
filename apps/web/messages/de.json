@@ -13646,7 +13646,6 @@
   "cvSections": {
     "grid": {
       "title": "Vollständigkeit des Lebenslaufs",
-      "hint": "Beginnen Sie mit einem beliebigen Abschnitt — es gibt keine feste Reihenfolge.",
       "filled": "Ausgefüllt",
       "empty": "Leer",
       "open": "Öffnen"
@@ -13665,7 +13664,6 @@
     },
     "education": {
       "title": "Ausbildung",
-      "hint": "Fügen Sie Ihre Ausbildung hinzu — von Ihnen angegeben.",
       "institution": "Einrichtung",
       "program": "Studiengang / Fachrichtung",
       "type": "Art",
@@ -13704,7 +13702,6 @@
     },
     "achievements": {
       "title": "Erfolge & angegebene Zertifikate",
-      "hint": "Auszeichnungen, abgeschlossene Kurse und selbst angegebene Zertifikate.",
       "achTitle": "Titel",
       "description": "Beschreibung",
       "date": "Datum",
@@ -21325,7 +21322,6 @@
       "recorded": "erfasst",
       "declared": "angegeben"
     },
-    "focusHint": "Tippen Sie auf eine Linie, um eine Fähigkeit über den ganzen Weg zu verfolgen.",
     "showAll": "Alle zeigen",
     "horizonDetail": "{shared} von {total} in Ihrer Arbeit · {confirmed} bestätigt"
   },
@@ -21860,7 +21856,7 @@
     "title": "Wo Ihre Arbeit gefragt ist",
     "summary": "{count, plural, one {# offene Stellenanzeige} other {# offene Stellenanzeigen}} für {profession} in {countries, plural, one {# Land} other {# Ländern}}.",
     "none": "Für {profession} wird gerade nichts ausgeschrieben.",
-    "derived": "Sie haben keinen Beruf angegeben, daher wird der Beruf verwendet, den Ihre erfasste Arbeit zeigt.",
+    "derived": "aus Einträgen",
     "countriesTitle": "Länder — die Stellen dort öffnen",
     "ads": "{count, plural, one {# Anzeige} other {# Anzeigen}}",
     "scopeAll": "Gezählt über alle offenen Anzeigen.",

@@ -277,3 +277,24 @@ describe("profile — identity notice, preferences, capability setup, about", ()
     goneFromCatalogues(["trust.caption", "trust.zeroHint", "featureNotes.workerProfile", "featureNotes.identityModel"]);
   });
 });
+
+describe("Living CV — sections, journey and market reach", () => {
+  it("section hints and the journey's focus hint are gone; the summary is the map's accessible name only", () => {
+    for (const f of ["components/app/cv-completeness-grid.tsx", "components/app/worker-achievements-section.tsx", "components/app/worker-education-section.tsx"]) {
+      expect(read(f), f).not.toContain('t("hint")');
+    }
+    const map = read("components/app/cv/career-journey-map.tsx");
+    expect(map).not.toContain("focusHint");
+    expect(map).not.toMatch(/<p[^>]*>\{labels\.summary\}<\/p>/);
+    expect(map).toContain("aria-label={labels.summary}");
+    goneFromCatalogues(["cvSections.grid.hint", "cvSections.education.hint", "cvSections.achievements.hint", "careerJourney.focusHint"]);
+  });
+
+  it("a derived profession is a short provenance tag", () => {
+    expect(read("components/app/cv/cv-market-reach.tsx")).toContain('<DerivedTag label={t("derived")} />');
+    for (const [file, json] of CATALOGUES) {
+      const v = at(json, "cvMarketReach.derived");
+      if (typeof v === "string") expect(v.split(/\s+/).length, file).toBeLessThanOrEqual(3);
+    }
+  });
+});

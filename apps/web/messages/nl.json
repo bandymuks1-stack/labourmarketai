@@ -13646,7 +13646,6 @@
   "cvSections": {
     "grid": {
       "title": "Volledigheid van uw cv",
-      "hint": "Begin bij elk gewenst onderdeel — er is geen vaste volgorde.",
       "filled": "Ingevuld",
       "empty": "Leeg",
       "open": "Openen"
@@ -13665,7 +13664,6 @@
     },
     "education": {
       "title": "Opleiding",
-      "hint": "Voeg uw opleiding toe — door u opgegeven.",
       "institution": "Instelling",
       "program": "Opleiding / richting",
       "type": "Type",
@@ -13704,7 +13702,6 @@
     },
     "achievements": {
       "title": "Prestaties en opgegeven certificaten",
-      "hint": "Prijzen, afgeronde cursussen en certificaten die u zelf opgeeft.",
       "achTitle": "Titel",
       "description": "Beschrijving",
       "date": "Datum",
@@ -21325,7 +21322,6 @@
       "recorded": "geregistreerd",
       "declared": "opgegeven"
     },
-    "focusHint": "Tik op een lijn om één vaardigheid door uw hele reis te volgen.",
     "showAll": "Alles tonen",
     "horizonDetail": "{shared} van {total} in uw werk · {confirmed} bevestigd"
   },
@@ -21860,7 +21856,7 @@
     "title": "Waar uw werk gevraagd wordt",
     "summary": "{count, plural, one {# open vacature} other {# open vacatures}} voor {profession} in {countries, plural, one {# land} other {# landen}}.",
     "none": "Er wordt nu niets geadverteerd voor {profession}.",
-    "derived": "U hebt geen beroep opgegeven, dus dit gebruikt het beroep dat uw vastgelegde werk laat zien.",
+    "derived": "uit vermeldingen",
     "countriesTitle": "Landen — open de banen daar",
     "ads": "{count, plural, one {# vacature} other {# vacatures}}",
     "scopeAll": "Geteld over alle open vacatures.",

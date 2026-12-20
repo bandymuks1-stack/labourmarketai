@@ -8393,7 +8393,6 @@
       "recorded": "salvestatud",
       "declared": "deklareeritud"
     },
-    "focusHint": "Puuduta liini, et jälgida üht oskust kogu teekonna vältel.",
     "showAll": "Näita kõiki",
     "horizonDetail": "{shared}/{total} sinu töös · kinnitatud {confirmed}"
   },
@@ -9034,7 +9033,7 @@
     "title": "Kus teie tööd otsitakse",
     "summary": "{count, plural, one {# avatud kuulutus} other {# avatud kuulutust}} ametile „{profession}“ {countries, plural, one {# riigis} other {# riigis}}.",
     "none": "Ametile „{profession}“ praegu kuulutusi ei ole.",
-    "derived": "Te ei ole ametit märkinud, seega kasutatakse seda, mida näitab teie salvestatud töö.",
+    "derived": "kirjete põhjal",
     "countriesTitle": "Riigid — avage sealsed tööd",
     "ads": "{count, plural, one {# kuulutus} other {# kuulutust}}",
     "scopeAll": "Loetud kõigist avatud kuulutustest.",

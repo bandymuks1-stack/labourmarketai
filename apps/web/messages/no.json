@@ -8393,7 +8393,6 @@
       "recorded": "registrert",
       "declared": "oppgitt"
     },
-    "focusHint": "Trykk på en linje for å følge én ferdighet gjennom hele veien.",
     "showAll": "Vis alle",
     "horizonDetail": "{shared} av {total} i arbeidet ditt · {confirmed} bekreftet"
   },
@@ -9034,7 +9033,7 @@
     "title": "Hvor arbeidet ditt etterspørres",
     "summary": "{count, plural, one {# åpen stillingsannonse} other {# åpne stillingsannonser}} for {profession} i {countries, plural, one {# land} other {# land}}.",
     "none": "Det er ingen annonser for {profession} akkurat nå.",
-    "derived": "Du har ikke oppgitt et yrke, så her brukes det arbeidet ditt viser.",
+    "derived": "fra oppføringer",
     "countriesTitle": "Land — åpne jobbene der",
     "ads": "{count, plural, one {# annonse} other {# annonser}}",
     "scopeAll": "Telt over alle åpne annonser.",
