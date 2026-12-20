@@ -201,7 +201,7 @@ describe("3. the sample selector skips a look-alike (fixtures in lib/market/live
   it("the ONE landing reader picks by the anonymous card's fingerprint, through the unchanged card", () => {
     const reader = code(read("lib/market/live-market-landing.ts"));
     expect(reader).toMatch(/export function landingVacancyFingerprint\(/);
-    expect(reader).toMatch(/landingVacancyFingerprint\(candidate\)/);
+    expect(reader).toMatch(/landingVacancyFingerprint\(candidate, visitorLanguage\)/);
     // The band and the card are untouched by this: still the board's card,
     // still no vacancy logic in the band.
     const band = code(read("components/marketing/landing-open-jobs-band.tsx"));

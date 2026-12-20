@@ -9,7 +9,12 @@ import { readCountryParam } from "@/lib/vacancy-store/public-vacancy-country-par
 import { publisherTermsForTypedWord } from "@/lib/vacancy-store/public-vacancy-source-terms";
 import { activeLocales } from "@/lib/i18n/config";
 import { buttonLinkClassName } from "@/components/ui/Button";
-import { buildPageMetadata, buildPageMetadataFor, resolveActiveLocale } from "@/lib/seo/metadata";
+import {
+  buildPageMetadata,
+  buildPageMetadataFor,
+  PAGE_SEO,
+  resolveActiveLocale,
+} from "@/lib/seo/metadata";
 import { jobsCanonicalPath } from "@/lib/seo/jobs-canonical";
 import {
   browseByProfessionHeading,
@@ -118,30 +123,6 @@ const H1: L = {
   sv: "Lediga jobb",
 };
 
-const INTRO: L = {
-  en: "Live vacancies imported from official public employment sources. Sign in to see the employer, the location and how to apply.",
-  lt: "Gyvos darbo vietos iš oficialių viešų užimtumo šaltinių. Prisijunk, kad matytum darbdavį, vietovę ir kaip kandidatuoti.",
-  ru: "Актуальные вакансии из официальных публичных источников занятости. Войдите, чтобы увидеть работодателя, местоположение и способ подачи заявки.",
-  nl: "Actuele vacatures uit officiële openbare arbeidsbronnen. Log in om de werkgever, de locatie en de sollicitatiewijze te zien.",
-  de: "Aktuelle Stellen aus offiziellen öffentlichen Arbeitsmarktquellen. Melden Sie sich an, um Arbeitgeber, Ort und Bewerbungsweg zu sehen.",
-  pl: "Aktualne oferty pracy importowane z oficjalnych publicznych źródeł zatrudnienia. Zaloguj się, aby zobaczyć pracodawcę, lokalizację i sposób aplikowania.",
-  sv: "Aktuella lediga jobb från officiella offentliga arbetsmarknadskällor. Logga in för att se arbetsgivaren, platsen och hur du söker.",
-};
-
-/** The intro for someone who is ALREADY signed in. The anonymous intro above
- *  promises the employer, location and apply route "after you sign in" — said to
- *  a signed-in worker it is a false instruction (the board never reads it as
- *  such, but the sentence did). They get the same facts, one tap away. */
-const INTRO_MEMBER: L = {
-  en: "Live vacancies imported from official public employment sources. Open a vacancy to see the employer, the location and how to apply.",
-  lt: "Gyvos darbo vietos iš oficialių viešų užimtumo šaltinių. Atidaryk skelbimą — pamatysi darbdavį, vietovę ir kaip kandidatuoti.",
-  ru: "Актуальные вакансии из официальных публичных источников занятости. Откройте вакансию, чтобы увидеть работодателя, местоположение и способ подачи заявки.",
-  nl: "Actuele vacatures uit officiële openbare arbeidsbronnen. Open een vacature om de werkgever, de locatie en de sollicitatiewijze te zien.",
-  de: "Aktuelle Stellen aus offiziellen öffentlichen Arbeitsmarktquellen. Öffnen Sie eine Stelle, um Arbeitgeber, Ort und Bewerbungsweg zu sehen.",
-  pl: "Aktualne oferty pracy importowane z oficjalnych publicznych źródeł zatrudnienia. Otwórz ofertę, aby zobaczyć pracodawcę, lokalizację i sposób aplikowania.",
-  sv: "Aktuella lediga jobb från officiella offentliga arbetsmarknadskällor. Öppna en annons för att se arbetsgivaren, platsen och hur du söker.",
-};
-
 /** The anonymous search matches the OCCUPATION label (the field the card
  *  shows), never the hidden raw title — matching a hidden field would let a
  *  visitor probe for employer or city names (owner directive 2026-08-24). */
@@ -204,14 +185,13 @@ const CLEAR_FILTER: L = {
  *
  * That is a DISCLAIMER COMPENSATING FOR A CONFUSING COMPONENT, which the owner
  * banned outright — and it is now also FALSE. Since the card fix, a mapped ad
- * heads with the localized catalogue name ("Sandėlio darbuotojas") and each card
- * names its own source language on one compact line ("Skelbimo kalba: švedų ·
- * Lagerarbetare"). Verified on deployed production /lt/jobs and /lt.
+ * heads with the localized catalogue name ("Sandėlio darbuotojas"), and since
+ * the owner rule of 2026-12-20 an ad in another language shows no second line
+ * in the publisher's words on the card at all; the advert page keeps them.
  *
  * So the page-level sentence was saying something untrue about the page, to
  * excuse a confusion that no longer exists, in a paragraph nobody needed to act
- * on. Removing it loses nothing: the language is still named, per ad, where the
- * reader is actually looking.
+ * on. No such line moves above the list either (owner rule 2026-12-20).
  */
 
 const RESULTS: L = {
@@ -347,19 +327,6 @@ const ALL_TAB: L = {
   sv: "Alla jobb",
 };
 
-/** The saved list is a PRIVATE bookmark list: nobody but this worker ever sees
- *  it, and saving tells no employer anything. Say so, so it is not read as an
- *  application or an expression of interest. */
-const SAVED_NOTE: L = {
-  en: "Your private bookmarks. Only you can see this list — saving tells the employer nothing.",
-  lt: "Tavo privatūs žymekliai. Šį sąrašą matai tik tu — išsaugojimas darbdaviui nieko nepraneša.",
-  ru: "Ваши личные закладки. Этот список видите только вы — сохранение ничего не сообщает работодателю.",
-  nl: "Je privé-bladwijzers. Alleen jij ziet deze lijst — bewaren laat de werkgever niets weten.",
-  de: "Ihre privaten Lesezeichen. Nur Sie sehen diese Liste — das Merken teilt dem Arbeitgeber nichts mit.",
-  pl: "Twoje prywatne zakładki. Tylko Ty widzisz tę listę — zapisanie nic nie mówi pracodawcy.",
-  sv: "Dina privata bokmärken. Bara du ser den här listan – att spara säger ingenting till arbetsgivaren.",
-};
-
 const SAVED_EMPTY: L = {
   en: "You have not saved any job yet. Open a job and use Save to keep it here.",
   lt: "Kol kas neišsaugojai nė vienos darbo vietos. Atidaryk skelbimą ir paspausk „Išsaugoti“.",
@@ -368,18 +335,6 @@ const SAVED_EMPTY: L = {
   de: "Sie haben noch nichts gemerkt. Öffnen Sie eine Stelle und nutzen Sie Merken.",
   pl: "Nie masz jeszcze zapisanej żadnej oferty pracy. Otwórz ofertę i użyj „Zapisz”.",
   sv: "Du har inte sparat något jobb än. Öppna ett jobb och tryck på ”Spara jobbet” så hamnar det här.",
-};
-
-/** The anonymous card's honest line where the member facts would be (owner
- *  P0-3, 2026-11-03): they exist, they open after sign-in (directive 2026-08-24). */
-const LOCKED_FACTS: L = {
-  en: "Employer and location: after sign-in",
-  lt: "Darbdavys ir vieta: prisijungus",
-  ru: "Работодатель и место: после входа",
-  nl: "Werkgever en locatie: na inloggen",
-  de: "Arbeitgeber und Ort: nach der Anmeldung",
-  pl: "Pracodawca i miejsce: po zalogowaniu",
-  sv: "Arbetsgivare och plats: efter inloggning",
 };
 
 /** Saved ads can expire or be withdrawn without removing their bookmarks. */
@@ -454,18 +409,6 @@ export default async function JobsPage({
   const localizedProfessionName = (slug: string | null): string | null =>
     slug && tProfession.has(slug as never) ? tProfession(slug as never) : null;
   const professionName = (slug: string): string => localizedProfessionName(slug) ?? slug;
-  // THE AD'S OWN LANGUAGE, named only when it is not the reader's — the SAME
-  // condition and the SAME copy `/jobs/[id]` already uses, so the board and the
-  // detail page say one thing (owner §6, 2026-09-27). Nothing is translated and
-  // nothing leaves the platform; this is the honest fallback that stops a
-  // Swedish occupation standing on the card as an unexplained second title.
-  const tRoot = await getTranslations();
-  const sourceLanguageLabel = (code: string | null): string | undefined =>
-    code && code.slice(0, 2) !== active
-      ? tRoot("vacancySources.language.originalIn", {
-          language: displayLanguageName(code, active),
-        })
-      : undefined;
   const professionOptions = PUBLIC_VACANCY_PROFESSION_SLUGS.map((slug) => ({
     slug,
     label: professionName(slug),
@@ -600,9 +543,8 @@ export default async function JobsPage({
     if (!f) return null;
     const country = f.country ? (regionName?.of(f.country.toUpperCase()) ?? f.country) : null;
     const place = [f.city ?? f.region, country].filter(Boolean).join(", ") || null;
-    return { employer: f.employerName, place, attributionCode: f.attributionCode, hasApplicationUrl: Boolean(f.applicationUrl) };
+    return { employer: f.employerName, place };
   };
-  const lockedFactsLabel = user ? undefined : LOCKED_FACTS[active];
 
   // A PAGE PAST THE END IS NOT AN EMPTY BOARD (2026-10-08 walk). The count
   // rides on the page's own rows, so `?page=9999` read "0 vacancies found"
@@ -612,8 +554,10 @@ export default async function JobsPage({
     redirect({ href: pageHref(1), locale: active });
   }
 
-  // The profession version of the board: its own heading and scope line, the
-  // same ones its <head> carries. A free-text search inside a profession is a
+  // The profession version of the board: its own heading and description, the
+  // same ones its <head> carries. The h1 and the pre-selected profession say
+  // the scope; "All professions" in the same select is the way back, with no
+  // sentence above the list (owner rule 2026-12-20). A free-text search inside a profession is a
   // search result, not that page.
   const professionCopy =
     profession && !query && !showSaved
@@ -640,7 +584,7 @@ export default async function JobsPage({
                 origin: MARKETING_ORIGIN,
                 locale: active,
                 name: professionCopy?.heading ?? H1[active],
-                description: professionCopy?.description ?? INTRO[active],
+                description: professionCopy?.description ?? PAGE_SEO.jobs[active].description,
                 path: professionCopy ? pageHref(1) : undefined,
                 previews: result.vacancies,
                 genericTitle: PUBLIC_JOB_GENERIC_TITLE[active],
@@ -667,20 +611,6 @@ export default async function JobsPage({
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
         {professionCopy?.heading ?? H1[active]}
       </h1>
-      <p className="mt-3 max-w-2xl text-sm text-text-muted sm:text-base">
-        {(user ? INTRO_MEMBER : INTRO)[active]}
-      </p>
-      {professionCopy && (
-        <p
-          data-testid="public-jobs-profession-scope"
-          className="mt-2 max-w-2xl text-sm text-text-muted"
-        >
-          {professionCopy.scopeNote}{" "}
-          <Link href="/jobs" className="underline underline-offset-4">
-            {professionCopy.allJobsLink}
-          </Link>
-        </p>
-      )}
 
       {/* A PLAIN GET FORM, no client JS. The board is the crawler-facing
           surface and the first thing a worker with a poor connection loads;
@@ -767,9 +697,6 @@ export default async function JobsPage({
 
       {showSaved ? (
         <>
-          <p className="mt-6 text-sm text-text-muted">
-            {SAVED_NOTE[active]}
-          </p>
           {savedReadFailed ? (
             <p
               role="status"
@@ -794,9 +721,7 @@ export default async function JobsPage({
                     locale={active}
                     headingFallback={localizedProfessionName(v.professionSlug) ?? undefined}
                     genericTitle={PUBLIC_JOB_GENERIC_TITLE[active]}
-                    sourceLanguageLabel={sourceLanguageLabel(v.sourceLanguage)}
                     memberFacts={cardFacts(v.id)}
-                    lockedFactsLabel={lockedFactsLabel}
                     savedLabel={SAVED_BADGE[active]}
                   />
                 </li>
@@ -874,9 +799,7 @@ export default async function JobsPage({
                     locale={active}
                     headingFallback={localizedProfessionName(v.professionSlug) ?? undefined}
                     genericTitle={PUBLIC_JOB_GENERIC_TITLE[active]}
-                    sourceLanguageLabel={sourceLanguageLabel(v.sourceLanguage)}
                     memberFacts={cardFacts(v.id)}
-                    lockedFactsLabel={lockedFactsLabel}
                     savedLabel={
                       mySaved.vacancyIds.has(v.id)
                         ? SAVED_BADGE[active]
