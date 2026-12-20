@@ -139,7 +139,14 @@ import { readStatedLanguages } from "@/lib/conversation/language-statement";
 import { readSkillStatement } from "@/lib/conversation/skill-statement";
 import { projectNamedInSentence } from "@/lib/conversation/project-mention";
 import { loadSavedOpportunitiesForChat } from "@/lib/conversation/saved-opportunities";
-import { VACANCY_CHIP_PREFIX, vacancyChip, vacancyChipTarget } from "@/lib/conversation/vacancy-chip";
+import {
+  JOB_CHIP_PREFIX,
+  VACANCY_CHIP_PREFIX,
+  jobChip,
+  jobChipTarget,
+  vacancyChip,
+  vacancyChipTarget,
+} from "@/lib/conversation/vacancy-chip";
 import { saveStatedSkillAction } from "@/lib/profile/stated-skill-actions";
 import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
 import { pastWorkOwnWords, readPastWorkPeriod } from "@/lib/conversation/past-work-period";
@@ -6835,6 +6842,13 @@ export function ConversationChat({
             const target = vacancyChipTarget(chip.id, worldRef.current !== null);
             if (target?.kind === "open") worldRef.current?.openEntity(target.ref);
             else if (target?.kind === "navigate") router.push(target.href as "/dashboard");
+          } else if (chip.id.startsWith(JOB_CHIP_PREFIX)) {
+            // A platform need named in an answer (saved jobs): the worker's
+            // `job` entity, the same transition the find-work match row
+            // makes. Without World State, the board at that need.
+            const target = jobChipTarget(chip.id, worldRef.current !== null);
+            if (target?.kind === "open") worldRef.current?.openEntity(target.ref);
+            else if (target?.kind === "navigate") router.push(target.href as "/dashboard");
           } else if (chip.id.startsWith("link:")) {
             // Contextual navigation to a REAL canonical surface (rebuild W4)
             // — the chat routes to the one existing screen, it never grows a
@@ -7888,6 +7902,14 @@ export function ConversationChat({
                     .filter((it) => it.kind === "vacancy")
                     .slice(0, 2)
                     .map((it) => vacancyChip(it.id, it.label.slice(0, 40))),
+                  // A saved platform need opens as the worker's `job` in the
+                  // Context Panel too. Never under a raw id: a need whose
+                  // role has no name is left to the board link above.
+                  ...res.items
+                    .filter((it) => it.kind === "need" && it.label !== it.id)
+                    .slice(0, 2)
+                    .map((it) => jobChip(it.id, it.label.slice(0, 40)))
+                    .filter((c): c is { readonly id: string; readonly label: string } => c !== null),
                 ],
               );
             })

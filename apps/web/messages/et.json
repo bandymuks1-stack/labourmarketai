@@ -5283,6 +5283,7 @@
       "unavailableUnknownType": "[EN] This kind of object cannot be opened here yet.",
       "unavailableWorkContext": "[EN] Your plan could not be read just now.",
       "unavailableGeneric": "[EN] This could not be read just now.",
+      "unavailablePersonOffRoster": "Selle inimese andmed avanevad teie organisatsiooni meeskonna nimekirjast.",
       "historyInterest": {
         "interested": "[EN] You expressed interest.",
         "reviewed": "[EN] The company reviewed your interest.",
