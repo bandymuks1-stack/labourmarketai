@@ -55,8 +55,9 @@ describe("public work lifecycle panel", () => {
     // wraps per stage, so its height does not jump between stages.
     expect(rows[0]).toMatch(/\bflex-col\b/);
     expect(rows[0]).not.toMatch(/(^|[\s"])flex-wrap\b/);
-    // No empty placeholder child beside the action.
-    expect(html.split('data-testid="wl-record"')[1]).not.toContain("<span></span>");
+    // The action wrapper is a plain block (not a flex column), so the empty
+    // placeholder span pinned by work-lifecycle-compact-record adds no gap.
+    expect(html).toMatch(/<div class="shrink-0 pl-7 sm:pl-0"><span><\/span>/);
     expect(html).toContain("Sign up →");
     expect(html).toContain('href="/auth/signup?next=%2Fdashboard%2Fprofile"');
     expect(html).not.toContain("One identity that is yours.");

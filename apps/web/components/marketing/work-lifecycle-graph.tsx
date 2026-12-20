@@ -336,8 +336,10 @@ export function WorkLifecycleGraph({
                       )}
                     >
                       {/* A recorded chain explains its step; a public page
-                          names it and offers the action (decision 0032). */}
-                      {hasFacts ? <p className="text-sm text-text-secondary">{current.detail}</p> : null}
+                          names it and offers the action (decision 0032).
+                          Without facts this wrapper is a plain block, so the
+                          empty span adds no gap above the button. */}
+                      {hasFacts ? <p className="text-sm text-text-secondary">{current.detail}</p> : <span />}
                       <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
                         <TrackedCta
                           href={!signedIn && current.guestHref ? current.guestHref : current.href}
