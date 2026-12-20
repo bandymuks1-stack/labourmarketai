@@ -765,6 +765,28 @@ export const SCOPED_OWNER_WAIVERS = [
       2642,
       // Owner approval 2026-11-28 is scoped to #2403 and public job title consistency.
       2403,
+      // OWNER RULE 2026-12-20, verbatim (given in the coordinator's session):
+      // "Jokių papildomų paaiškinimų, instrukcijų ar aiškinamųjų tekstų negrąžinti ir nekurti.
+      // Dizainas, pavadinimai, mygtukai, navigacija ir veiksmų logika turi būti savaime suprantami
+      // bet kuriam žmogui. Jeigu naudotojui reikia paaiškinimo, kaip naudotis funkcija, taisykite
+      // pačią funkciją, jos dizainą, pavadinimą arba veikimo logiką, o ne pridėkite daugiau teksto.
+      // Pašalinkite pasikartojančius ir nereikalingus užrašus. Nekelkite jų virš skelbimų sąrašo.
+      // Šis principas galioja VISAI LabourMarket.ai platformai, visoms auditorijoms, kalboms ir
+      // įrenginiams. Atitinkamai pataisykite #4142 ir tęskite darbus. Ankstesnis nurodymas grąžinti
+      // žingsnių paaiškinimus atšaukiamas."
+      // #4142: the public vacancy card drops its source badge line, its "no on-platform
+      // application" line, its "ad language" line and its "employer and place after sign-in"
+      // line; /jobs stops passing the last two. The card names no language at all (no
+      // sentence, no chip); the publisher's words keep lang=. /jobs drops the notes above the
+      // list: the intro paragraphs, the profession scope sentence with its "all jobs" link
+      // (the pre-selected profession and "All professions" in the select say it) and the
+      // saved-list note. /jobs/[id] shows the provider's named licence attribution to every
+      // reader whose row carries an approved source code (anonymous visitors too), so the
+      // required credit still reaches them.
+      // Only the number is added; axiom, codes, surfaces, files, expiry and subset rule are
+      // unchanged; `product-gate.mjs` is not touched. Valid only with the owner's approval of
+      // the exact head.
+      4142,
     ],
     // Empty for the same reason as the record above: the waiver must live IN
     // the branch whose CI honours it, so writing the head SHA down changes it.
