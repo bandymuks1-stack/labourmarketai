@@ -51,6 +51,12 @@ describe("public work lifecycle panel", () => {
     const rows = recordRows(html);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatch(/class="[^"]*\bflex\b[^"]*\bjustify-between\b/);
+    // The panel autoplays: below sm the row stacks for every stage and never
+    // wraps per stage, so its height does not jump between stages.
+    expect(rows[0]).toMatch(/\bflex-col\b/);
+    expect(rows[0]).not.toMatch(/(^|[\s"])flex-wrap\b/);
+    // No empty placeholder child beside the action.
+    expect(html.split('data-testid="wl-record"')[1]).not.toContain("<span></span>");
     expect(html).toContain("Sign up →");
     expect(html).toContain('href="/auth/signup?next=%2Fdashboard%2Fprofile"');
     expect(html).not.toContain("One identity that is yours.");

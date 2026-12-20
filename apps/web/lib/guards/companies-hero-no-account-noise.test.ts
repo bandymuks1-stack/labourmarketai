@@ -30,6 +30,8 @@ describe("/for-companies hero subcopy carries no account remark", () => {
       const sub = JSON.parse(readFileSync(join(dir, file), "utf8")).pages.companies.subcopy as string;
       if (sub.startsWith("[EN]")) continue;
       expect(sub, file).toMatch(FREE);
+      // Said once, as in the LT master: "free … a free account" read as noise.
+      expect(sub.match(new RegExp(FREE.source, "gi")) ?? [], file).toHaveLength(1);
     }
   });
 });

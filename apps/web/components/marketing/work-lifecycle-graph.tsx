@@ -277,9 +277,12 @@ export function WorkLifecycleGraph({
                     "rounded-lg border px-3 py-2 transition-colors",
                     isCurrent ? "border-brand-blue/60 bg-ink-700/60" : "border-transparent",
                     // Nothing recorded: the chosen stage's name and its action
-                    // share one line instead of a tall frame with a gap between
-                    // them (design QA 2026-12-20).
-                    !hasFacts && "flex flex-wrap items-center justify-between gap-x-4 gap-y-2",
+                    // share one line from sm up instead of a tall frame with a
+                    // gap between them (design QA 2026-12-20). Below sm they
+                    // always stack, never wrap per stage: the panel autoplays,
+                    // so a row whose height depended on the label and button
+                    // widths would jump up and down while the page is idle.
+                    !hasFacts && "flex flex-col items-start gap-2 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between sm:gap-4",
                   )}
                   data-state={filled ? "filled" : "pending"}
                 >
@@ -327,13 +330,14 @@ export function WorkLifecycleGraph({
                   {isCurrent ? (
                     <div
                       className={cn(
-                        "flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between",
-                        hasFacts ? "mt-2 pl-7" : "ml-auto",
+                        hasFacts
+                          ? "mt-2 flex flex-col gap-2 pl-7 sm:flex-row sm:items-center sm:justify-between"
+                          : "shrink-0 pl-7 sm:pl-0",
                       )}
                     >
                       {/* A recorded chain explains its step; a public page
                           names it and offers the action (decision 0032). */}
-                      {hasFacts ? <p className="text-sm text-text-secondary">{current.detail}</p> : <span />}
+                      {hasFacts ? <p className="text-sm text-text-secondary">{current.detail}</p> : null}
                       <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
                         <TrackedCta
                           href={!signedIn && current.guestHref ? current.guestHref : current.href}
