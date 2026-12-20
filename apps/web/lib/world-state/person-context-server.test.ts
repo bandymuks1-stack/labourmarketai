@@ -158,6 +158,30 @@ describe("the viewer themself", () => {
     ]);
     expect(rosterMock).not.toHaveBeenCalled();
   });
+  it("a card read the card names as unavailable is unknown, never a real 0", async () => {
+    cardMock.mockResolvedValue({
+      displayName: "Jonas",
+      professions: [],
+      availabilityStatus: null,
+      availableFrom: null,
+      locationCountry: null,
+      evidenceEntries: 0,
+      skillsDeclared: 4,
+      verifiedSkills: [],
+      unavailable: ["evidenceEntries", "verifiedSkills"],
+    });
+    ownHistoryMock.mockResolvedValue({ status: "ok", entries: [] });
+    const res = await resolvePersonContext(ME);
+    if (res.kind !== "context") throw new Error("expected a view");
+    const byLabel = (key: string) =>
+      res.view.facts.find((f) => f.label === lookup(`workerReadiness.${key}`));
+    expect(byLabel("journalEntries")).toMatchObject({ unknown: true });
+    expect(byLabel("confirmedSkills")).toMatchObject({ unknown: true });
+    expect(byLabel("declaredSkills")).toEqual({
+      label: lookup("workerReadiness.declaredSkills"),
+      value: "4",
+    });
+  });
 });
 
 describe("a roster person", () => {

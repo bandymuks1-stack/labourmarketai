@@ -104,6 +104,12 @@ export async function resolvePersonContext(workerId: string): Promise<EntityCont
       getOwnWorkHistory().catch(() => ({ status: "unavailable" as const })),
     ]);
     if (!card) return unreadable;
+    // The card keeps a failed read in its empty shape (0 or []) and names it
+    // in `unavailable`; a surface reads that list first, so an unanswered
+    // count reaches the panel as unknown, never as a real 0.
+    const unanswered = new Set<string>(card.unavailable ?? []);
+    const known = (dimension: string, value: number): number | null =>
+      unanswered.has(dimension) ? null : value;
     const model = derivePersonSelfModel({
       workerId,
       card: {
@@ -112,9 +118,9 @@ export async function resolvePersonContext(workerId: string): Promise<EntityCont
         availabilityStatus: card.availabilityStatus,
         availableFrom: card.availableFrom,
         locationCountry: card.locationCountry,
-        evidenceEntries: card.evidenceEntries,
-        skillsDeclared: card.skillsDeclared,
-        confirmedSkills: card.verifiedSkills.length,
+        evidenceEntries: known("evidenceEntries", card.evidenceEntries),
+        skillsDeclared: known("skillsDeclared", card.skillsDeclared),
+        confirmedSkills: known("verifiedSkills", card.verifiedSkills.length),
       },
       recordedWork: history,
     });

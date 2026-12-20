@@ -57,9 +57,11 @@ export interface PersonSelfFacts {
   readonly availabilityStatus: string | null;
   readonly availableFrom: string | null;
   readonly locationCountry: string | null;
-  readonly evidenceEntries: number;
-  readonly skillsDeclared: number;
-  readonly confirmedSkills: number;
+  /** `null` when the card named the read in its `unavailable` list: an
+   *  unanswered count is unknown, never 0 (SEP-7, decision 0025). */
+  readonly evidenceEntries: number | null;
+  readonly skillsDeclared: number | null;
+  readonly confirmedSkills: number | null;
 }
 
 /** Recorded work as the reader returned it: rows, or a read that failed. */
