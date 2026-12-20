@@ -25,18 +25,17 @@ export function readCountryParam(raw: unknown): CountryParamState {
   return { requested: true, code: /^[A-Z]{2}$/.test(code) ? code : null };
 }
 
-const KEPT_PARAMS = ["q", "profession", "page", "saved"] as const;
-
-/** The board URL a `?country=` request is answered with: every other board
- *  parameter kept, in a stable order, `country` dropped. */
+/** The board URL a `?country=` request is answered with: `country` dropped,
+ *  every other parameter kept exactly as it came, repeated values and order
+ *  included, so the redirect changes nothing but the claim of a filter (a
+ *  campaign tag or a search the board reads later survives it). */
 export function boardHrefWithoutCountry(
   sp: Readonly<Record<string, string | string[] | undefined>>,
 ): string {
   const qs = new URLSearchParams();
-  for (const key of KEPT_PARAMS) {
-    const raw = sp[key];
-    const value = Array.isArray(raw) ? raw[0] : raw;
-    if (typeof value === "string" && value !== "") qs.set(key, value);
+  for (const [key, raw] of Object.entries(sp)) {
+    if (key === "country" || raw === undefined) continue;
+    for (const value of Array.isArray(raw) ? raw : [raw]) qs.append(key, value);
   }
   const s = qs.toString();
   return s ? `/jobs?${s}` : "/jobs";

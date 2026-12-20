@@ -35,8 +35,21 @@ describe("boardHrefWithoutCountry", () => {
     );
   });
 
-  it("never carries an unknown parameter along", () => {
-    expect(boardHrefWithoutCountry({ country: "NO", utm: "x" })).toBe("/jobs");
+  it("keeps every other parameter as it came: unknown ones, repeats and empties", () => {
+    expect(boardHrefWithoutCountry({ country: "NO", utm_source: "x" })).toBe("/jobs?utm_source=x");
+    expect(boardHrefWithoutCountry({ country: ["NO", "SE"], q: ["a", "b"] })).toBe("/jobs?q=a&q=b");
+    expect(boardHrefWithoutCountry({ country: "NO", q: "", page: undefined })).toBe("/jobs?q=");
+  });
+
+  it("encodes values, so a parameter cannot change the path", () => {
+    expect(boardHrefWithoutCountry({ country: "NO", q: "a&b=c /?#" })).toBe("/jobs?q=a%26b%3Dc+%2F%3F%23");
+  });
+
+  it("the answer never names a country, so it cannot redirect again", () => {
+    const href = boardHrefWithoutCountry({ country: ["NO"], q: "x" });
+    expect(readCountryParam(new URL(href, "https://x.test").searchParams.get("country") ?? undefined)).toEqual({
+      requested: false,
+    });
   });
 });
 
