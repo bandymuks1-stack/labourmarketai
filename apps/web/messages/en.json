@@ -6840,6 +6840,10 @@
       "instructionLink": "Instructions",
       "skillClarifyLink": "Skill clarification"
     },
+    "notes": {
+      "documents": "Documents are not tracked as a requirement — no upload is needed, and nothing on this board shows a document as received or checked unless a manager marks it so.",
+      "candidateSkill": "Candidate skill clarifications are private to each worker; they are shown on the worker's own professional profile, not here."
+    },
     "report": {
       "title": "Operational status report"
     },

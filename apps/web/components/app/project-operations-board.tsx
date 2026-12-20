@@ -88,6 +88,9 @@ export interface OperationsBoardLabels {
   playerCardLink: string;
   instructionLink: string;
   skillClarifyLink: string;
+  // the legal and privacy lines that stay (owner 2026-12-20)
+  documentsNote: string;
+  candidateSkillNote: string;
   // v2 — operational status
   statusTitle: string;
   statusEmpty: string;
@@ -892,9 +895,15 @@ export function ProjectOperationsBoard({
         )}
       </section>
 
-      {/* One legal line, once: a "ready" status is the manager's own mark,
-          not a legal verification. */}
-      <p className="text-meta text-text-muted" data-testid="ops-status-legal">{labels.statusHelper}</p>
+      {/* The legal and privacy lines, once each, no heading: a "ready"
+          status is the manager's own mark, not a legal verification; no
+          document counts as received unless a manager marks it; skill
+          clarifications stay private to the worker. */}
+      <ul className="flex flex-col gap-1 text-meta text-text-muted" data-testid="ops-status-legal">
+        <li>{labels.statusHelper}</li>
+        <li>{labels.documentsNote}</li>
+        <li>{labels.candidateSkillNote}</li>
+      </ul>
     </div>
   );
 }

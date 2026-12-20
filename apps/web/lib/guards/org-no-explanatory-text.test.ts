@@ -147,7 +147,7 @@ const ROWS: readonly Row[] = [
     removedKeys: [
       "projectOps.schemaNote",
       "projectOps.notesTitle",
-      "projectOps.notes",
+      "projectOps.notes.readiness",
       "projectOps.centre.honestNote",
       "projectOps.centre.attention.note",
       "projectOps.centre.resources.note",
@@ -157,11 +157,11 @@ const ROWS: readonly Row[] = [
     sources: [
       {
         file: "components/app/project-operations-board.tsx",
-        absent: [/schemaNote/, /notesTitle/, /ops-honesty-notes/, /readinessHonestyNote/, /documentsNote/, /candidateSkillNote/],
+        absent: [/schemaNote/, /notesTitle/, /ops-honesty-notes/, /readinessHonestyNote/],
       },
       {
         file: "app/[locale]/dashboard/projects/[id]/operations/page.tsx",
-        absent: [/tCentre\("honestNote"\)/, /tCentre\("(attention|resources|evidence|hours)\.note"\)/, /schemaNote/, /notes\./],
+        absent: [/tCentre\("honestNote"\)/, /tCentre\("(attention|resources|evidence|hours)\.note"\)/, /schemaNote/, /notes\.readiness/],
       },
     ],
   },
@@ -345,6 +345,9 @@ describe("organization workspace: states replace sentences", () => {
     const board = read("components/app/project-operations-board.tsx");
     expect((board.match(/\{labels\.statusHelper\}/g) ?? []).length).toBe(1);
     expect((board.match(/\{labels\.checklist\.helper\}/g) ?? []).length).toBe(1);
+    // Privacy: skill clarifications stay private to the worker; documents are never shown as received unmarked.
+    expect((board.match(/\{labels\.candidateSkillNote\}/g) ?? []).length).toBe(1);
+    expect((board.match(/\{labels\.documentsNote\}/g) ?? []).length).toBe(1);
     expect(read("app/[locale]/dashboard/projects/[id]/operations/page.tsx")).toMatch(/t\("manage\.completeHint"\)/);
   });
   it("workforce planning: a short empty state; the leave list keeps its privacy line", () => {

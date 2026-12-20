@@ -6840,6 +6840,10 @@
       "instructionLink": "Nurodymai",
       "skillClarifyLink": "Įgūdžių patikslinimas"
     },
+    "notes": {
+      "documents": "Dokumentų įkelti nereikia. Jokioje šios lentos vietoje dokumentas nerodomas kaip priimtas ar patvirtintas, kol to nepažymi vadovas.",
+      "candidateSkill": "Įgūdžių patikslinimai yra privatūs kiekvienam darbuotojui; jie rodomi paties darbuotojo profesiniame profilyje, o ne čia."
+    },
     "report": {
       "title": "Operacijų būsenos ataskaita"
     },

@@ -6840,6 +6840,10 @@
       "instructionLink": "Instrukcje",
       "skillClarifyLink": "Wyjaśnienie umiejętności"
     },
+    "notes": {
+      "documents": "Nie trzeba przesyłać dokumentów. Nigdzie na tej tablicy dokument nie jest pokazany jako otrzymany lub sprawdzony, dopóki kierownik tego nie oznaczy.",
+      "candidateSkill": "Wyjaśnienia umiejętności kandydatów są prywatne dla każdego pracownika; są pokazywane w profilu zawodowym pracownika, nie tutaj."
+    },
     "report": {
       "title": "Raport statusu operacyjnego"
     },

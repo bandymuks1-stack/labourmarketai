@@ -6840,6 +6840,10 @@
       "instructionLink": "Instruktioner",
       "skillClarifyLink": "Förtydligande av färdighet"
     },
+    "notes": {
+      "documents": "Dokument följs inte upp som krav – ingen uppladdning behövs, och inget på den här tavlan visar ett dokument som mottaget eller kontrollerat om inte en chef markerar det så.",
+      "candidateSkill": "Kandidaters förtydliganden av färdigheter är privata för varje arbetstagare; de visas i arbetstagarens egen yrkesprofil, inte här."
+    },
     "report": {
       "title": "Rapport om driftstatus"
     },

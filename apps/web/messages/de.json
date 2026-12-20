@@ -2411,7 +2411,7 @@
         "pickOrgHeading": "Welche Organisation verwalten?",
         "pickOrgBody": "Sie haben mehrere Organisationen. Wählen Sie oben den aktiven Bereich oder legen Sie einen neuen an.",
         "createNewOrg": "+ Neue Organisation anlegen",
-        "registrationCodeOptional": "optional"
+        "registrationCodeOptional": "freiwillig"
       },
       "workersBlocker": {
         "title": "Etwas ist schiefgelaufen",
@@ -6839,6 +6839,10 @@
       "playerCardLink": "Profil",
       "instructionLink": "Anweisungen",
       "skillClarifyLink": "Fähigkeitsklärung"
+    },
+    "notes": {
+      "documents": "Es müssen keine Dokumente hochgeladen werden. Nirgends auf dieser Tafel gilt ein Dokument als erhalten oder geprüft, solange eine Führungskraft es nicht so markiert.",
+      "candidateSkill": "Klärungen zu Kandidaten-Fähigkeiten sind für jede Arbeitskraft privat; sie werden im eigenen Berufsprofil der Arbeitskraft angezeigt, nicht hier."
     },
     "report": {
       "title": "Bericht zum Einsatzstatus"

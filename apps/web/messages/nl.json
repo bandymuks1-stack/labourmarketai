@@ -6840,6 +6840,10 @@
       "instructionLink": "Instructies",
       "skillClarifyLink": "Vaardigheidsverduidelijking"
     },
+    "notes": {
+      "documents": "U hoeft geen documenten te uploaden. Nergens op dit bord staat een document als ontvangen of gecontroleerd, tenzij een manager dat markeert.",
+      "candidateSkill": "Verduidelijkingen van kandidaat-vaardigheden zijn privé voor elke werknemer; ze staan in het eigen professionele profiel van de werknemer, niet hier."
+    },
     "report": {
       "title": "Operationeel statusrapport"
     },

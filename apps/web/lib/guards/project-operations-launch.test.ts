@@ -101,7 +101,7 @@ describe("honesty copy (en + lt)", () => {
   });
   it("states documents are not tracked (never approved/verified here)", () => {
     expect(ops(en).toLowerCase()).toMatch(/not tracked/);
-    expect(ops(lt).toLowerCase()).toMatch(/nesekam/);
+    expect(ops(lt).toLowerCase()).toMatch(/nerodomas kaip priimtas/);
   });
   it("states candidate-skill clarifications are private to the worker", () => {
     expect(ops(en).toLowerCase()).toMatch(/private/);

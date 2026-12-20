@@ -6379,6 +6379,10 @@
       "instructionLink": "Instruktioner",
       "skillClarifyLink": "Afklaring af færdighed"
     },
+    "notes": {
+      "documents": "Dokumenter følges ikke som et krav — der kræves ingen upload, og intet på denne tavle viser et dokument som modtaget eller kontrolleret, medmindre en leder markerer det sådan.",
+      "candidateSkill": "Kandidaters afklaringer af færdigheder er private for hver arbejdstager; de vises på arbejdstagerens egen professionelle profil, ikke her."
+    },
     "report": {
       "title": "Rapport over driftsstatus"
     },

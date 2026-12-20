@@ -335,6 +335,8 @@ export default async function ProjectOperationsPage({
     playerCardLink: t("worker.playerCardLink"),
     instructionLink: t("worker.instructionLink"),
     skillClarifyLink: t("worker.skillClarifyLink"),
+    documentsNote: t("notes.documents"),
+    candidateSkillNote: t("notes.candidateSkill"),
     // v2 — operational status
     statusTitle: t("statusTitle"),
     statusEmpty: t("statusEmpty"),
