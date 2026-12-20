@@ -13560,6 +13560,49 @@
       "course_completion": "Afgeronde cursus",
       "declared_certificate": "Opgegeven certificaat",
       "other": "Overig"
+    },
+    "workMilestones": {
+      "title": "Uit geregistreerd werk",
+      "periodLabel": "Periode",
+      "period": {
+        "this_year": "Dit jaar",
+        "last_365_days": "365 dagen",
+        "all": "Hele periode"
+      },
+      "kind": {
+        "first_recorded_work": "Eerste geregistreerde werk",
+        "first_confirmed_work": "Eerste bevestigde werk",
+        "organization_first_work": "Eerste werk bij een organisatie: {organization}",
+        "organization_first_work_unnamed": "Eerste werk bij een organisatie (naam niet vermeld)",
+        "project_finished": "Afgerond project: {project}",
+        "project_finished_unnamed": "Afgerond project",
+        "confirmed_hours_reached": "{hours} u bevestigd werk"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Eerste geregistreerde werk in uw organisatie",
+        "first_confirmed_work": "Eerste bevestigde werk in uw organisatie",
+        "confirmed_hours_reached": "{hours} u bevestigd werk in uw organisatie"
+      },
+      "state": {
+        "recorded": "Vastgelegd",
+        "organization_reported": "Registratie van de organisatie",
+        "confirmed": "Bevestigd"
+      },
+      "competences": "Competenties ({count})",
+      "competence": {
+        "firstRecorded": "Voor het eerst in het werk",
+        "confirmed": "Bevestigd"
+      },
+      "undated": "Geen datum vermeld",
+      "unreadable": "De werkgeschiedenis kon niet worden gelezen.",
+      "unknown": {
+        "olderEntries": "Geschiedenis deels gelezen",
+        "organizationRecords": "Registraties van organisaties niet gelezen",
+        "organizations": "Organisaties niet vastgesteld",
+        "projects": "Status van sommige projecten onbekend",
+        "skills": "Competentiekoppelingen deels gelezen"
+      },
+      "more": "Nog {count}"
     }
   },
   "cvImport": {

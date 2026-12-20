@@ -13560,6 +13560,49 @@
       "course_completion": "Пройденный курс",
       "declared_certificate": "Заявленный сертификат",
       "other": "Другое"
+    },
+    "workMilestones": {
+      "title": "Из зафиксированной работы",
+      "periodLabel": "Период",
+      "period": {
+        "this_year": "Этот год",
+        "last_365_days": "365 дней",
+        "all": "Всё время"
+      },
+      "kind": {
+        "first_recorded_work": "Первая зафиксированная работа",
+        "first_confirmed_work": "Первая подтверждённая работа",
+        "organization_first_work": "Первая работа в организации: {organization}",
+        "organization_first_work_unnamed": "Первая работа в организации (название не указано)",
+        "project_finished": "Завершённый проект: {project}",
+        "project_finished_unnamed": "Завершённый проект",
+        "confirmed_hours_reached": "{hours} ч подтверждённой работы"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Первая зафиксированная работа в вашей организации",
+        "first_confirmed_work": "Первая подтверждённая работа в вашей организации",
+        "confirmed_hours_reached": "{hours} ч подтверждённой работы в вашей организации"
+      },
+      "state": {
+        "recorded": "Записано",
+        "organization_reported": "Запись организации",
+        "confirmed": "Подтверждено"
+      },
+      "competences": "Компетенции ({count})",
+      "competence": {
+        "firstRecorded": "Впервые в работе",
+        "confirmed": "Подтверждено"
+      },
+      "undated": "Дата не указана",
+      "unreadable": "Не удалось прочитать историю работы.",
+      "unknown": {
+        "olderEntries": "История прочитана частично",
+        "organizationRecords": "Записи организаций не прочитаны",
+        "organizations": "Организации не определены",
+        "projects": "Статус части проектов неизвестен",
+        "skills": "Связи компетенций прочитаны частично"
+      },
+      "more": "Ещё {count}"
     }
   },
   "cvImport": {
