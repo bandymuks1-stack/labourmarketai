@@ -5772,7 +5772,8 @@
     "title": "[EN] This is your person profile",
     "bodySectionsHidden": "Denne siden er din, uansett hvilken rolle kontoen har, men dine personlige opplysninger kunne ikke åpnes. Derfor vises ikke arbeidsjournalen og CV-en akkurat nå. Prøv igjen senere, eller skriv til support hvis ingenting endrer seg.",
     "companyProfileLink": "[EN] Open company profile",
-    "turnOnPersonProfile": "Slå på personprofil"
+    "turnOnPersonProfile": "Slå på personprofil",
+    "turnOnPersonProfileFailed": "Kunne ikke slå på. Prøv igjen."
   },
   "approvals": {
     "title": "Godkjenninger",

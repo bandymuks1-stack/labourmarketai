@@ -3698,7 +3698,8 @@
     "title": "This is your person profile",
     "bodySectionsHidden": "This page is yours whatever role your account has, but your personal record could not be opened, so the journal and CV sections are not shown right now. Try again later, or write to support if this does not change.",
     "companyProfileLink": "Open company profile",
-    "turnOnPersonProfile": "Turn on person profile"
+    "turnOnPersonProfile": "Turn on person profile",
+    "turnOnPersonProfileFailed": "Could not turn it on. Please try again."
   },
   "skillGroups": {
     "profession": "Profession / work direction",

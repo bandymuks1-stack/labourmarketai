@@ -5772,7 +5772,8 @@
     "title": "[EN] This is your person profile",
     "bodySectionsHidden": "See leht on sinu oma, olenemata konto rollist, kuid sinu isiklikku kirjet ei õnnestunud avada. Seetõttu tööpäevikut ja CV-d praegu ei näidata. Proovi hiljem uuesti või kirjuta kasutajatoele, kui midagi ei muutu.",
     "companyProfileLink": "[EN] Open company profile",
-    "turnOnPersonProfile": "Lülita isikuprofiil sisse"
+    "turnOnPersonProfile": "Lülita isikuprofiil sisse",
+    "turnOnPersonProfileFailed": "Sisselülitamine ebaõnnestus. Proovige uuesti."
   },
   "approvals": {
     "title": "Kinnitused",

@@ -3698,7 +3698,8 @@
     "title": "Čia — jūsų asmens profilis",
     "bodySectionsHidden": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo, bet jūsų asmeninio įrašo atidaryti nepavyko, todėl žurnalo ir CV skiltys dabar nerodomos. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
     "companyProfileLink": "Atidaryti įmonės profilį",
-    "turnOnPersonProfile": "Įjungti asmens profilį"
+    "turnOnPersonProfile": "Įjungti asmens profilį",
+    "turnOnPersonProfileFailed": "Nepavyko įjungti. Bandykite dar kartą."
   },
   "skillGroups": {
     "profession": "Profesija / darbo kryptis",

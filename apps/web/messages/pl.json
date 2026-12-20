@@ -3698,7 +3698,8 @@
     "title": "To jest Państwa profil osobisty",
     "bodySectionsHidden": "Ta strona należy do Państwa bez względu na rolę konta, ale nie udało się otworzyć Państwa zapisu osobistego, dlatego sekcje dziennika i CV nie są teraz widoczne. Proszę spróbować później, a jeśli nic się nie zmieni, napisać do pomocy.",
     "companyProfileLink": "Otwórz profil firmy",
-    "turnOnPersonProfile": "Włącz profil osobisty"
+    "turnOnPersonProfile": "Włącz profil osobisty",
+    "turnOnPersonProfileFailed": "Nie udało się włączyć. Spróbuj ponownie."
   },
   "skillGroups": {
     "profession": "Zawód / kierunek pracy",

@@ -1,6 +1,5 @@
 import { Link } from "@/lib/i18n/navigation";
-import { Button } from "@/components/ui/Button";
-import { turnOnPersonProfileAction } from "@/lib/profile/person-identity-actions";
+import { TurnOnPersonProfileButton } from "@/components/app/turn-on-person-profile-button";
 
 import type { NonWorkerIdentityNotice as Notice } from "@/lib/profile/non-worker-identity";
 
@@ -33,6 +32,7 @@ export function NonWorkerIdentityNotice({
     companyProfileLink: string;
     /** The one action that ends this state: adds the person identity. */
     turnOnPersonProfile: string;
+    turnOnPersonProfileFailed: string;
   };
 }) {
   return (
@@ -48,17 +48,10 @@ export function NonWorkerIdentityNotice({
       ) : null}
       {/* The state's own way out, named by what it does — instead of a hint
           pointing at a role switcher elsewhere (owner rule 2026-12-20). */}
-      <form action={turnOnPersonProfileAction}>
-        <Button
-          type="submit"
-          variant="primary"
-          size="sm"
-          className="min-h-11 w-fit"
-          data-testid="profile-identity-turn-on-person"
-        >
-          {labels.turnOnPersonProfile}
-        </Button>
-      </form>
+      <TurnOnPersonProfileButton
+        label={labels.turnOnPersonProfile}
+        failedLabel={labels.turnOnPersonProfileFailed}
+      />
       {/* The company pointer renders only when an organisation identity
           actually exists — a link to a company profile the account does not
           have would be a dead control. */}

@@ -3698,7 +3698,8 @@
     "title": "Dit is uw persoonsprofiel",
     "bodySectionsHidden": "Deze pagina is van u, welke rol uw account ook heeft, maar uw persoonlijke gegevens konden niet worden geopend. Daarom worden het werkjournaal en het cv nu niet getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "companyProfileLink": "Bedrijfsprofiel openen",
-    "turnOnPersonProfile": "Persoonsprofiel inschakelen"
+    "turnOnPersonProfile": "Persoonsprofiel inschakelen",
+    "turnOnPersonProfileFailed": "Inschakelen is mislukt. Probeer het opnieuw."
   },
   "skillGroups": {
     "profession": "Beroep / werkrichting",

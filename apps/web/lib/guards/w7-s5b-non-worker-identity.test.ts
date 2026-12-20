@@ -47,6 +47,7 @@ const KEYS = [
   "bodySectionsHidden",
   "companyProfileLink",
   "turnOnPersonProfile",
+  "turnOnPersonProfileFailed",
 ] as const;
 // Owner rule 2026-12-20: the empty-sections lecture and the two hints are gone.
 const REMOVED = ["bodySectionsEmpty", "companyProfileHint", "addIdentityHint"] as const;
@@ -164,8 +165,11 @@ describe("W7-S5b — the notice component explains, never fabricates", () => {
   });
 
   it("the state carries its own way out: one named control on the canonical role path", () => {
-    expect(NOTICE).toMatch(/<form action=\{turnOnPersonProfileAction\}>/);
-    expect(NOTICE).toContain('data-testid="profile-identity-turn-on-person"');
+    expect(NOTICE).toMatch(/<TurnOnPersonProfileButton\s/);
+    const button = code("components/app/turn-on-person-profile-button.tsx");
+    expect(button).toContain('data-testid="profile-identity-turn-on-person"');
+    expect(button).toContain("turnOnPersonProfileAction()");
+    expect(button).toMatch(/role="alert"/);
     const action = code("lib/profile/person-identity-actions.ts");
     expect(action).toMatch(/addRole\("worker"\)/);
     expect(action).toMatch(/switchActiveRole\("worker"\)/);
