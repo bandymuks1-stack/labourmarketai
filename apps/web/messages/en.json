@@ -12913,7 +12913,6 @@
     },
     "eyebrow": "NETWORK",
     "title": "Network",
-    "intro": "Your companies, teams, partners and invitations. Invite a person or a company right from here.",
     "notEnabled": "Not available right now.",
     "incoming": {
       "title": "Invitations for you",
@@ -13190,7 +13189,6 @@
     "teamEnquiriesTitle": "My enquiries to teams",
     "admin": {
       "title": "Administration",
-      "hint": "Approvals, requests and organization rules — opened when you need them.",
       "back": "Back to relationships"
     },
     "referralReview": {
@@ -17104,7 +17102,6 @@
   },
   "approvals": {
     "title": "Approvals",
-    "intro": "Approval requests inside your organizations: file a request, decide what waits on you, and follow every round.",
     "unavailable": "Not available right now.",
     "honestNote": "Decisions here stay inside the product. Nothing is emailed or sent anywhere — people see updates on this page and in the notification bell.",
     "loadError": "Some approvals data could not be loaded right now. What you see is real but may be incomplete.",
@@ -17681,7 +17678,6 @@
   },
   "lifecycle": {
     "title": "Employment lifecycle",
-    "intro": "Onboarding, probation, changes, offboarding and endings for this organization's employment records — with checklists and a full history.",
     "unavailable": "Not available right now.",
     "honestNote": "Everything here stays inside the product. Marking a step done only records who confirmed what and when — nothing is sent anywhere.",
     "loadError": "Some lifecycle data could not be loaded right now. What you see is real but may be incomplete.",

@@ -12913,7 +12913,6 @@
     },
     "eyebrow": "NETWERK",
     "title": "Netwerk",
-    "intro": "Uw bedrijven, teams, partners en uitnodigingen. Nodig een persoon of bedrijf direct vanaf hier uit.",
     "notEnabled": "Momenteel niet beschikbaar.",
     "incoming": {
       "title": "Uitnodigingen voor u",
@@ -13190,7 +13189,6 @@
     "teamEnquiriesTitle": "Mijn aanvragen aan ploegen",
     "admin": {
       "title": "Beheer",
-      "hint": "Goedkeuringen, verzoeken en organisatieregels — opent u wanneer u ze nodig heeft.",
       "back": "Terug naar relaties"
     },
     "referralReview": {
@@ -17104,7 +17102,6 @@
   },
   "approvals": {
     "title": "Goedkeuringen",
-    "intro": "Goedkeuringsverzoeken binnen uw organisaties: dien een verzoek in, beslis over wat op u wacht en volg elke ronde.",
     "unavailable": "Momenteel niet beschikbaar.",
     "honestNote": "Beslissingen blijven binnen het product. Er wordt niets gemaild of verzonden — mensen zien updates op deze pagina en in de meldingenbel.",
     "loadError": "Een deel van de goedkeuringsgegevens kon nu niet worden geladen. Wat u ziet is echt, maar mogelijk onvolledig.",
@@ -17681,7 +17678,6 @@
   },
   "lifecycle": {
     "title": "Levensloop van het dienstverband",
-    "intro": "Onboarding, proeftijd, wijzigingen, offboarding en beëindiging voor de arbeidsrecords van deze organisatie — met checklists en volledige geschiedenis.",
     "unavailable": "Momenteel niet beschikbaar.",
     "honestNote": "Alles hier blijft binnen het product. Een stap afvinken legt alleen vast wie wat wanneer bevestigde — er wordt niets verstuurd.",
     "loadError": "Een deel van de gegevens kon nu niet worden geladen. Wat u ziet is echt, maar kan onvolledig zijn.",

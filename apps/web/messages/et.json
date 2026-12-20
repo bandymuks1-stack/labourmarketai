@@ -5776,7 +5776,6 @@
   },
   "approvals": {
     "title": "Kinnitused",
-    "intro": "Kinnitustaotlused teie organisatsioonides: esitage taotlus, otsustage teid ootavad asjad ja jälgige iga etappi.",
     "unavailable": "Praegu pole saadaval.",
     "honestNote": "Otsused jäävad toote sisse. Midagi ei saadeta e-postiga ega mujale — uuendused on näha sellel lehel ja teavituste kellas.",
     "loadError": "Osa kinnituste andmeid ei õnnestunud praegu laadida. See, mida näete, on tõsi, kuid võib olla puudulik.",
@@ -6518,7 +6517,6 @@
   },
   "lifecycle": {
     "title": "Töösuhte elukaar",
-    "intro": "Sisseelamine, katseaeg, muudatused, lahkumine ja lõpetamine selle organisatsiooni töökirjete jaoks — kontrollnimekirjade ja täieliku ajalooga.",
     "unavailable": "Praegu pole saadaval.",
     "honestNote": "Kõik siin jääb toote sisse. Sammu tehtuks märkimine salvestab vaid, kes, mida ja millal kinnitas — kuhugi midagi ei saadeta.",
     "loadError": "Osa elukaare andmeid ei õnnestunud praegu laadida. Nähtav on ehtne, kuid võib olla puudulik.",

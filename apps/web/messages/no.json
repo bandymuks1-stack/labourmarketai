@@ -5776,7 +5776,6 @@
   },
   "approvals": {
     "title": "Godkjenninger",
-    "intro": "Godkjenningsforespørsler i organisasjonene dine: send inn en forespørsel, avgjør det som venter på deg, og følg hver runde.",
     "unavailable": "Ikke tilgjengelig akkurat nå.",
     "honestNote": "Beslutninger blir inne i produktet. Ingenting sendes med e-post eller andre kanaler — oppdateringer vises på denne siden og i varselklokken.",
     "loadError": "Deler av godkjenningsdataene kunne ikke lastes akkurat nå. Det du ser er ekte, men kan være ufullstendig.",
@@ -6518,7 +6517,6 @@
   },
   "lifecycle": {
     "title": "Ansettelsens livssyklus",
-    "intro": "Onboarding, prøvetid, endringer, offboarding og avslutning for organisasjonens ansettelser — med sjekklister og full historikk.",
     "unavailable": "Ikke tilgjengelig akkurat nå.",
     "honestNote": "Alt her blir i produktet. Å merke et trinn som utført registrerer bare hvem som bekreftet hva og når — ingenting sendes noe sted.",
     "loadError": "Noen data kunne ikke lastes akkurat nå. Det du ser er ekte, men kan være ufullstendig.",

@@ -12913,7 +12913,6 @@
     },
     "eyebrow": "NETZWERK",
     "title": "Netzwerk",
-    "intro": "Ihre Unternehmen, Teams, Partner und Einladungen. Laden Sie eine Person oder ein Unternehmen direkt von hier ein.",
     "notEnabled": "Derzeit nicht verfügbar.",
     "incoming": {
       "title": "Einladungen für Sie",
@@ -13190,7 +13189,6 @@
     "teamEnquiriesTitle": "Meine Anfragen an Kolonnen",
     "admin": {
       "title": "Verwaltung",
-      "hint": "Freigaben, Anträge und Organisationsregeln — werden bei Bedarf geöffnet.",
       "back": "Zurück zu den Beziehungen"
     },
     "referralReview": {
@@ -17104,7 +17102,6 @@
   },
   "approvals": {
     "title": "Freigaben",
-    "intro": "Freigabeanfragen in Ihren Organisationen: Anfrage stellen, über Wartendes entscheiden und jede Runde verfolgen.",
     "unavailable": "Derzeit nicht verfügbar.",
     "honestNote": "Entscheidungen bleiben im Produkt. Nichts wird per E-Mail oder anderweitig versendet — Aktualisierungen erscheinen auf dieser Seite und in der Benachrichtigungsglocke.",
     "loadError": "Ein Teil der Freigabedaten konnte gerade nicht geladen werden. Was Sie sehen, ist echt, kann aber unvollständig sein.",
@@ -17681,7 +17678,6 @@
   },
   "lifecycle": {
     "title": "Lebenszyklus des Arbeitsverhältnisses",
-    "intro": "Onboarding, Probezeit, Änderungen, Offboarding und Beendigung für die Beschäftigungsdaten dieser Organisation — mit Checklisten und vollständiger Historie.",
     "unavailable": "Derzeit nicht verfügbar.",
     "honestNote": "Alles hier bleibt im Produkt. Das Abhaken eines Schritts hält nur fest, wer was wann bestätigt hat — nichts wird irgendwohin gesendet.",
     "loadError": "Ein Teil der Daten konnte gerade nicht geladen werden. Was Sie sehen, ist echt, kann aber unvollständig sein.",

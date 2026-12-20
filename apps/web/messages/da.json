@@ -12452,7 +12452,6 @@
     },
     "eyebrow": "NETVÆRK",
     "title": "Netværk",
-    "intro": "Dine virksomheder, teams, partnere og invitationer. Inviter en person eller en virksomhed direkte herfra.",
     "notEnabled": "Ikke tilgængelig lige nu.",
     "incoming": {
       "title": "Invitationer til dig",
@@ -12729,7 +12728,6 @@
     "teamEnquiriesTitle": "Mine forespørgsler til teams",
     "admin": {
       "title": "Administration",
-      "hint": "Godkendelser, anmodninger og organisationsregler — åbnes, når du har brug for dem.",
       "back": "Tilbage til relationer"
     },
     "referralReview": {
@@ -16643,7 +16641,6 @@
   },
   "approvals": {
     "title": "Godkendelser",
-    "intro": "Godkendelsesanmodninger i dine organisationer: indsend en anmodning, afgør det der venter på dig, og følg hver runde.",
     "unavailable": "Ikke tilgængelig lige nu.",
     "honestNote": "Beslutninger bliver inde i produktet. Intet sendes med e-mail eller andre kanaler — opdateringer ses på denne side og i notifikationsklokken.",
     "loadError": "En del af godkendelsesdataene kunne ikke indlæses lige nu. Det, du ser, er ægte, men kan være ufuldstændigt.",
@@ -17220,7 +17217,6 @@
   },
   "lifecycle": {
     "title": "Ansættelsens livscyklus",
-    "intro": "Onboarding, prøvetid, ændringer, offboarding og afslutning for organisationens ansættelser — med tjeklister og fuld historik.",
     "unavailable": "Ikke tilgængelig lige nu.",
     "honestNote": "Alt her bliver i produktet. At markere et trin som udført registrerer kun hvem der bekræftede hvad og hvornår — intet sendes nogen steder hen.",
     "loadError": "Nogle data kunne ikke indlæses lige nu. Det, du ser, er ægte, men kan være ufuldstændigt.",

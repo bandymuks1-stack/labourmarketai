@@ -12913,7 +12913,6 @@
     },
     "eyebrow": "NÄTVERK",
     "title": "Nätverk",
-    "intro": "Dina företag, arbetslag, partner och inbjudningar. Bjud in en person eller ett företag direkt härifrån.",
     "notEnabled": "Inte tillgängligt just nu.",
     "incoming": {
       "title": "Inbjudningar till dig",
@@ -13190,7 +13189,6 @@
     "teamEnquiriesTitle": "Mina förfrågningar till arbetslag",
     "admin": {
       "title": "Administration",
-      "hint": "Godkännanden, förfrågningar och organisationsregler – öppnas när du behöver dem.",
       "back": "Tillbaka till relationer"
     },
     "referralReview": {
@@ -17104,7 +17102,6 @@
   },
   "approvals": {
     "title": "Godkännanden",
-    "intro": "Godkännandeförfrågningar i dina organisationer: skicka in en förfrågan, besluta om det som väntar på dig och följ varje runda.",
     "unavailable": "Inte tillgängligt just nu.",
     "honestNote": "Beslut här stannar inne i produkten. Inget skickas via e-post eller någon annanstans — uppdateringar syns på den här sidan och i notisklockan.",
     "loadError": "En del av godkännandedata kunde inte läsas in just nu. Det du ser är äkta men kan vara ofullständigt.",
@@ -17681,7 +17678,6 @@
   },
   "lifecycle": {
     "title": "Anställningens livscykel",
-    "intro": "Onboarding, provanställning, förändringar, offboarding och avslut för organisationens anställningar — med checklistor och full historik.",
     "unavailable": "Inte tillgängligt just nu.",
     "honestNote": "Allt här stannar i produkten. Att bocka av ett steg registrerar bara vem som bekräftade vad och när — inget skickas någonstans.",
     "loadError": "Vissa livscykeldata kunde inte läsas in just nu. Det du ser är verkligt men kan vara ofullständigt.",

@@ -12913,7 +12913,6 @@
     },
     "eyebrow": "SIEĆ",
     "title": "Sieć",
-    "intro": "Państwa firmy, zespoły, partnerzy i zaproszenia. Osobę lub firmę można zaprosić bezpośrednio stąd.",
     "notEnabled": "Chwilowo niedostępne.",
     "incoming": {
       "title": "Zaproszenia dla Państwa",
@@ -13190,7 +13189,6 @@
     "teamEnquiriesTitle": "Moje zapytania do zespołów",
     "admin": {
       "title": "Administracja",
-      "hint": "Zatwierdzenia, wnioski i zasady organizacji — otwierane, gdy ich Państwo potrzebują.",
       "back": "Wróć do relacji"
     },
     "referralReview": {
@@ -17104,7 +17102,6 @@
   },
   "approvals": {
     "title": "Zatwierdzenia",
-    "intro": "Wnioski o zatwierdzenie w Państwa organizacjach: można złożyć wniosek, podjąć czekające na Państwa decyzje i śledzić każdy etap.",
     "unavailable": "Chwilowo niedostępne.",
     "honestNote": "Decyzje pozostają wewnątrz produktu. Nic nie jest wysyłane e-mailem ani nigdzie indziej — aktualizacje widać na tej stronie i w dzwonku powiadomień.",
     "loadError": "Części danych o zatwierdzeniach nie udało się teraz wczytać. To, co Państwo widzą, jest prawdziwe, ale może być niepełne.",
@@ -17681,7 +17678,6 @@
   },
   "lifecycle": {
     "title": "Cykl życia zatrudnienia",
-    "intro": "Wdrożenie, okres próbny, zmiany, odejście i zakończenie dla zapisów zatrudnienia tej organizacji — z listami kontrolnymi i pełną historią.",
     "unavailable": "Chwilowo niedostępne.",
     "honestNote": "Wszystko zostaje w produkcie. Oznaczenie kroku jako wykonanego zapisuje tylko kto, co i kiedy potwierdził — nic nigdzie nie jest wysyłane.",
     "loadError": "Części danych nie udało się teraz wczytać. To, co Państwo widzą, jest prawdziwe, ale może być niepełne.",

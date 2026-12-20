@@ -78,3 +78,19 @@ describe("journal quick record: the example is the placeholder, nothing above it
     }
   });
 });
+
+describe("organization network, approvals and lifecycle: titles without intros", () => {
+  it("no intro line under the section and page titles", () => {
+    expect(read("app/[locale]/dashboard/network/approvals-section.tsx")).not.toContain('t("intro")');
+    expect(read("app/[locale]/dashboard/company/lifecycle-section.tsx")).not.toContain('t("intro")');
+    const network = read("app/[locale]/dashboard/network/page.tsx");
+    expect(network).not.toContain('t("intro")');
+    expect(network).not.toContain('t("admin.hint")');
+    for (const key of ["approvals.intro", "network.intro", "network.admin.hint", "lifecycle.intro"]) gone(key);
+  });
+
+  it("the action-consequence notes stay (nothing is sent outside the product)", () => {
+    expect(read("app/[locale]/dashboard/network/approvals-section.tsx")).toContain('t("honestNote")');
+    expect(read("app/[locale]/dashboard/company/lifecycle-section.tsx")).toContain('t("honestNote")');
+  });
+});

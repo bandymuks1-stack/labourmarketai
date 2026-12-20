@@ -12913,7 +12913,6 @@
     },
     "eyebrow": "RYŠIAI",
     "title": "Ryšiai",
-    "intro": "Jūsų įmonės, komandos, partneriai ir kvietimai. Pakvieskite žmogų ar įmonę tiesiai iš čia.",
     "notEnabled": "Šiuo metu nepasiekiama.",
     "incoming": {
       "title": "Kvietimai jums",
@@ -13190,7 +13189,6 @@
     "teamEnquiriesTitle": "Mano užklausos komandoms",
     "admin": {
       "title": "Administravimas",
-      "hint": "Tvirtinimai, prašymai ir organizacijos taisyklės — atidaroma tada, kai reikia.",
       "back": "Grįžti į ryšius"
     },
     "referralReview": {
@@ -17104,7 +17102,6 @@
   },
   "approvals": {
     "title": "Tvirtinimai",
-    "intro": "Tvirtinimo prašymai jūsų organizacijose: pateikite prašymą, priimkite jūsų laukiančius sprendimus ir sekite kiekvieną etapą.",
     "unavailable": "Šiuo metu nepasiekiama.",
     "honestNote": "Sprendimai lieka produkto viduje. Niekam nieko nesiunčiame el. paštu — žmonės atnaujinimus mato šiame puslapyje ir pranešimų varpelyje.",
     "loadError": "Dalies tvirtinimų duomenų dabar nepavyko įkelti. Tai, ką matote, yra tikra, bet gali būti nepilna.",
@@ -17681,7 +17678,6 @@
   },
   "lifecycle": {
     "title": "Darbo santykių eiga",
-    "intro": "Įdarbinimas, bandomasis laikotarpis, pokyčiai, išleidimas ir pabaiga šios organizacijos darbo įrašams — su kontroliniais sąrašais ir pilna istorija.",
     "unavailable": "Šiuo metu nepasiekiama.",
     "honestNote": "Viskas čia lieka produkte. Pažymėjus žingsnį atliktu, įrašoma tik kas, ką ir kada patvirtino — niekur nieko nesiunčiama.",
     "loadError": "Dalies eigos duomenų dabar nepavyko įkelti. Tai, ką matote, tikra, bet gali būti nepilna.",
