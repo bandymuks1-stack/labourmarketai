@@ -133,7 +133,11 @@ describe("opportunities — nothing above the list, no per-row notes", () => {
   it("recognised-not-confirmed requirements are a named state, a missing field is a door", () => {
     const src = read(PAGE);
     expect(src).toMatch(/data-testid="opportunity-matched-skills"\s*data-recognized=/);
-    expect(src).toMatch(/"border-dashed "/);
+    expect(src).toMatch(/"border-dashed bg-transparent "/);
+    // Each chip names its own state to a screen reader, not only the chip above.
+    expect(
+      src.match(/<span className="sr-only">\{` \(\$\{t\("skillMatch\.unconfirmed"\)\}\)`\}<\/span>/g)?.length,
+    ).toBe(2);
     // The outline alone carries no meaning: the state is named, for every reader.
     expect(src).toMatch(
       /<StatusChip variant="neutral" testid="opportunity-skill-match-unconfirmed">\s*\{t\("skillMatch\.unconfirmed"\)\}/,

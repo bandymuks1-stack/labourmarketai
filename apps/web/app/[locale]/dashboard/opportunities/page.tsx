@@ -1930,8 +1930,10 @@ export default async function OpportunitiesPage({
                                         ) : null}
 
                                         {match.skillFit && match.skillFit.matchedUris.length > 0 ? (
-                                          // Dashed with the "unconfirmed" chip above: requirements
-                                          // recognised from the need's text, not confirmed by its publisher.
+                                          // Requirements recognised from the need's text, not confirmed by
+                                          // its publisher: an outline-only (dashed, unfilled) chip that
+                                          // also NAMES its state to a screen reader — the state is never
+                                          // carried by the visual alone, and needs no legend.
                                           <div
                                             className="flex flex-wrap gap-1.5"
                                             data-testid="opportunity-matched-skills"
@@ -1940,9 +1942,13 @@ export default async function OpportunitiesPage({
                                             {match.skillFit.matchedUris.map((slug) => (
                                               <span
                                                 key={slug}
-                                                className={`rounded-md border ${match.missingData.includes("need_recognized_not_confirmed") ? "border-dashed " : ""}border-state-success/30 bg-state-success/10 px-2 py-0.5 text-meta text-state-success`}
+                                                className={`rounded-md border ${match.missingData.includes("need_recognized_not_confirmed") ? "border-dashed bg-transparent " : "bg-state-success/10 "}border-state-success/30 px-2 py-0.5 text-meta text-state-success`}
                                               >
-                                                ✓ {skillLabel(slug)}
+                                                <span aria-hidden>✓ </span>
+                                                {skillLabel(slug)}
+                                                {match.missingData.includes("need_recognized_not_confirmed") ? (
+                                                  <span className="sr-only">{` (${t("skillMatch.unconfirmed")})`}</span>
+                                                ) : null}
                                               </span>
                                             ))}
                                           </div>
@@ -1956,9 +1962,12 @@ export default async function OpportunitiesPage({
                                             {match.skillFit.missingUris.map((slug) => (
                                               <span
                                                 key={slug}
-                                                className={`rounded-md border ${match.missingData.includes("need_recognized_not_confirmed") ? "border-dashed " : ""}border-state-amber/30 bg-state-amber/5 px-2 py-0.5 text-meta text-state-amber`}
+                                                className={`rounded-md border ${match.missingData.includes("need_recognized_not_confirmed") ? "border-dashed bg-transparent " : "bg-state-amber/5 "}border-state-amber/30 px-2 py-0.5 text-meta text-state-amber`}
                                               >
                                                 {t("skillMatch.missingPrefix")} {skillLabel(slug)}
+                                                {match.missingData.includes("need_recognized_not_confirmed") ? (
+                                                  <span className="sr-only">{` (${t("skillMatch.unconfirmed")})`}</span>
+                                                ) : null}
                                               </span>
                                             ))}
                                           </div>
