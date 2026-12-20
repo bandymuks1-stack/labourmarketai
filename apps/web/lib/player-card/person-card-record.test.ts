@@ -4,7 +4,16 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator } from "next-intl";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The card back links to the work through the locale-aware Link; outside Next
+// it renders as a plain anchor, as in person-card-back-links.test.ts.
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: ({ href, children, ...rest }: Record<string, unknown>) => {
+    delete rest.prefetch;
+    return createElement("a", { href: href as string, ...rest }, children as never);
+  },
+}));
 
 import { PersonCardBack, type PersonCardBackLabels } from "@/components/app/player-card/person-card-back";
 import { activeLocales } from "@/lib/i18n/config";
