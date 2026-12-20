@@ -73,6 +73,7 @@ alter table public.team_assignments
   add column if not exists move_request_id uuid;
 
 -- One move per request id, ever.
+-- @plan-cache-proof: n/a — uniqueness of a uuid request id; the one lookup is an equality probe on that unique uuid, no selectivity a generic plan could misjudge
 create unique index if not exists team_assignments_move_request_v1
   on public.team_assignments (move_request_id)
   where move_request_id is not null;

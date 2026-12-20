@@ -335,7 +335,7 @@ function MovePanel({
   const t = useTranslations("projects.square");
   const tSim = useTranslations("workforcePlanning.moveSim");
   const tChat = useTranslations("conversation.chat");
-  const tOps = useTranslations("projectOps.statuses");
+  const tOffer = useTranslations("teamDemandOffer.received");
   const locale = useLocale();
   const router = useRouter();
   const uid = useId();
@@ -444,7 +444,7 @@ function MovePanel({
       setBusy(false);
       if (outcome === "unavailable") {
         setTeamMoveOff(true);
-        return setRefusal(tOps("unavailable"));
+        return setRefusal(tOffer("notAvailable"));
       }
       // No answer: the board reads again, Move sends the same request.
       if (outcome === "unknown") return setRefusal(tSim("notice.unavailable"));

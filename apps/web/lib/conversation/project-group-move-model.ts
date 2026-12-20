@@ -92,7 +92,7 @@ export function staysOnSource(
   movingAssignmentId?: string | null,
 ): boolean | null {
   return movingAssignmentId
-    ? staysAfterTeamMove(person, teamSide)
+    ? staysAfterTeamMove({ workerProfileId: person.workerProfileId, viaTeam: person.viaTeam === true }, teamSide)
     : staysOnSourceThroughTeam(sourceStandingOf(person, teamSide));
 }
 

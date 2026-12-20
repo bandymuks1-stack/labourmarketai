@@ -69,7 +69,8 @@ describe("move_team_assignment_v1", () => {
 
   it("writes exactly two rows: the target insert, then the source end linked to it and the request", () => {
     expect(body.match(/\binsert into\b/g)).toHaveLength(1);
-    expect(body.match(/\bupdate\b/g)).toHaveLength(1);
+    expect(body.match(/\bupdate public\.team_assignments\b/g)).toHaveLength(1);
+    expect(body.match(/\bfor update\b/g)).toHaveLength(1);
     expect(body).not.toMatch(/\bdelete\b|\bexecute\b|audit_logs/);
     const insert = at("insert into public.team_assignments (team_org_id, project_id, assigned_by)");
     const update = at("update public.team_assignments");
@@ -100,7 +101,7 @@ describe("move_team_assignment_v1", () => {
   });
 
   it("changes no RLS policy and widens no grant", () => {
-    expect(code).not.toMatch(/\bpolicy\b|row level security|\bto anon\b|to public\b/);
+    expect(code).not.toMatch(/\bpolicy\b|row level security|\bto anon\b|\bto public\b/);
     const grants = [...code.matchAll(/\b(grant|revoke)\b[^;]*;/g)].map((m) => m[0].replace(/\s+/g, " "));
     expect(grants).toEqual([
       "revoke all on function public.move_team_assignment_v1(uuid, uuid, uuid) from public, anon;",
@@ -111,7 +112,7 @@ describe("move_team_assignment_v1", () => {
 
   it("ships a rollback that refuses with moves recorded, then drops only what it added", () => {
     expect(raw).toMatch(/^-- ROLLBACK \(down\)/m);
-    const refuse = down.indexOf("if n > 0 then");
+    const refuse = strip(down).indexOf("if n > 0 then");
     expect(down).toMatch(/select count\(\*\) into n from public\.team_assignments where move_request_id is not null;/);
     expect(refuse).toBeGreaterThan(-1);
     const drops = [...strip(down).matchAll(/\bdrop\b[^;]*;/g)].map((m) => m[0]);
