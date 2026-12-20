@@ -155,7 +155,8 @@ export function parseWorkspaceMapFocus(input: unknown, today: string | null): Wo
 
 /** One row a read returned, before the focus and the clustering. */
 export interface WorkspaceMapRow {
-  readonly ref: EntityRef;
+  /** Only a type the map draws (`MAPPED_ENTITY_TYPES`). */
+  readonly ref: EntityRef & { readonly type: MappedEntityType };
   readonly label: string;
   /** ISO-2, upper case; `null` when the row states none. */
   readonly country: string | null;
