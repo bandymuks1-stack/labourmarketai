@@ -59,7 +59,7 @@ describe("public work lifecycle panel", () => {
     const action = html.split('data-testid="wl-action"')[1] ?? "";
     expect(action).toMatch(/Sign up<span aria-hidden="true">→<\/span><span class="sr-only">: <\/span>You<\/a>/);
     expect(action).toContain('href="/auth/signup?next=%2Fdashboard%2Fprofile"');
-    expect(html.split('data-testid="wl-action"')[0]).toContain('aria-live="polite"');
+    expect(html).toContain('<div class="mt-6" data-testid="wl-action" aria-live="polite">');
     expect(html).not.toContain("One identity that is yours.");
     expect(html).not.toContain("Not yet");
   });

@@ -23,7 +23,7 @@ describe("work lifecycle — the record is compact when there is nothing recorde
   it("without facts there is no record row, only the action; the explaining sentence needs facts", () => {
     expect(graph).toContain("{hasFacts || subject ? (");
     expect(graph).toContain("{hasFacts ? (\n          <ul ");
-    expect(graph).toMatch(/\{hasFacts \? null : \(\s*<div [^>]*data-testid=\{`\$\{testId\}-action`\}>\s*\{action\}/);
+    expect(graph).toMatch(/\{hasFacts \? null : \(\s*<div [^>]*data-testid=\{`\$\{testId\}-action`\}[^>]*>\s*\{action\}/);
     expect(graph).toContain("ctaId={`lifecycle_${target.key}`}");
   });
 
