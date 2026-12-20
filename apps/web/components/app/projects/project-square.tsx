@@ -82,9 +82,9 @@ export function ProjectSquare({
     requestAnimationFrame(() => {
       const root = board.current;
       if (!root) return;
-      const back = Array.from(root.querySelectorAll<HTMLElement>("[data-move-key]")).find(
-        (el) => el.dataset.moveKey === cardKey,
-      );
+      const keyed = root.querySelectorAll<HTMLElement>("[data-move-key]");
+      let back: HTMLElement | null = null;
+      for (let i = 0; i < keyed.length && !back; i++) if (keyed[i]!.dataset.moveKey === cardKey) back = keyed[i]!;
       (back ?? root.querySelector<HTMLElement>("h2"))?.focus();
     });
   }
