@@ -39,19 +39,19 @@
 --      source stays active. FOR UPDATE on the source serializes the moves of
 --      one row;
 --   2b. after both locks: ONE v_effective_at := clock_timestamp() (not now(),
-      the transaction start) is the instant of the member comparison, the
-      target's assigned_at and the source's ended_at; and BOTH authority rules
-      are checked again in the fresh READ COMMITTED snapshot, so a right
-      revoked while the move waited refuses it before the replay branch and
-      before any write;
-  3. a replay of the same request on the same source and target returns
+--      the transaction start) is the instant of the member comparison, the
+--      target's assigned_at and the source's ended_at; and BOTH authority rules
+--      are checked again in the fresh READ COMMITTED snapshot, so a right
+--      revoked while the move waited refuses it before the replay branch and
+--      before any write;
+--   3. a replay of the same request on the same source and target returns
 --      the recorded result and writes nothing (no row, no audit); the same
 --      request id with another target or source is refused; a late replay
 --      never writes, so it never brings back an ended target or its history;
 --   4. an ended source (ended, replaced or moved by anyone else) is refused
 --      without writes; so are a scoped source, the same project, a non-team,
 --      a completed or missing target, a team with nobody in it (no active
-      engagement, or no member AT v_effective_at), a team
+--      engagement, or no member AT v_effective_at), a team
 --      already active on the target, and a team whose CURRENT members are
 --      not exactly the set the caller previewed (member_set_changed: the
 --      preview showed other people; a fresh preview is needed);
