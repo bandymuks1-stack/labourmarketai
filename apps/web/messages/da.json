@@ -13110,6 +13110,49 @@
       "course_completion": "Gennemført kursus",
       "declared_certificate": "Selvangivet certifikat",
       "other": "Andet"
+    },
+    "workMilestones": {
+      "title": "Fra registreret arbejde",
+      "periodLabel": "Periode",
+      "period": {
+        "this_year": "I år",
+        "last_365_days": "365 dage",
+        "all": "Hele tiden"
+      },
+      "kind": {
+        "first_recorded_work": "Første registrerede arbejde",
+        "first_confirmed_work": "Første bekræftede arbejde",
+        "organization_first_work": "Første arbejde i en organisation: {organization}",
+        "organization_first_work_unnamed": "Første arbejde i en organisation (navn ikke angivet)",
+        "project_finished": "Afsluttet projekt: {project}",
+        "project_finished_unnamed": "Afsluttet projekt",
+        "confirmed_hours_reached": "{hours} t bekræftet arbejde"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Første registrerede arbejde i din organisation",
+        "first_confirmed_work": "Første bekræftede arbejde i din organisation",
+        "confirmed_hours_reached": "{hours} t bekræftet arbejde i din organisation"
+      },
+      "state": {
+        "recorded": "Registreret",
+        "organization_reported": "Organisationens registrering",
+        "confirmed": "Bekræftet"
+      },
+      "competences": "Kompetencer ({count})",
+      "competence": {
+        "firstRecorded": "Første gang i arbejdet",
+        "confirmed": "Bekræftet"
+      },
+      "undated": "Ingen dato angivet",
+      "unreadable": "Arbejdshistorikken kunne ikke læses.",
+      "unknown": {
+        "olderEntries": "Historikken delvist læst",
+        "organizationRecords": "Organisationernes registreringer ikke læst",
+        "organizations": "Organisationer ikke fastslået",
+        "projects": "Status for nogle projekter ukendt",
+        "skills": "Kompetencekoblinger delvist læst"
+      },
+      "more": "{count} mere"
     }
   },
   "cvImport": {

@@ -13571,6 +13571,49 @@
       "course_completion": "Baigti kursai",
       "declared_certificate": "Nurodytas sertifikatas",
       "other": "Kita"
+    },
+    "workMilestones": {
+      "title": "Iš užfiksuoto darbo",
+      "periodLabel": "Laikotarpis",
+      "period": {
+        "this_year": "Šie metai",
+        "last_365_days": "365 dienos",
+        "all": "Visas laikas"
+      },
+      "kind": {
+        "first_recorded_work": "Pirmas užfiksuotas darbas",
+        "first_confirmed_work": "Pirmas patvirtintas darbas",
+        "organization_first_work": "Pirmas darbas organizacijoje: {organization}",
+        "organization_first_work_unnamed": "Pirmas darbas organizacijoje (pavadinimas nenurodytas)",
+        "project_finished": "Baigtas projektas: {project}",
+        "project_finished_unnamed": "Baigtas projektas",
+        "confirmed_hours_reached": "{hours} val. patvirtinto darbo"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Pirmas užfiksuotas darbas jūsų organizacijoje",
+        "first_confirmed_work": "Pirmas patvirtintas darbas jūsų organizacijoje",
+        "confirmed_hours_reached": "{hours} val. patvirtinto darbo jūsų organizacijoje"
+      },
+      "state": {
+        "recorded": "Užfiksuota",
+        "organization_reported": "Organizacijos įrašas",
+        "confirmed": "Patvirtinta"
+      },
+      "competences": "Kompetencijos ({count})",
+      "competence": {
+        "firstRecorded": "Pirmą kartą darbe",
+        "confirmed": "Patvirtinta"
+      },
+      "undated": "Data nenurodyta",
+      "unreadable": "Darbo istorijos perskaityti nepavyko.",
+      "unknown": {
+        "olderEntries": "Perskaityta ne visa istorija",
+        "organizationRecords": "Organizacijų įrašai neperskaityti",
+        "organizations": "Organizacijos nenustatytos",
+        "projects": "Ne visų projektų būsena žinoma",
+        "skills": "Ne visos kompetencijų sąsajos perskaitytos"
+      },
+      "more": "Dar {count}"
     }
   },
   "cvImport": {
