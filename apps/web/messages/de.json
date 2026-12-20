@@ -12177,13 +12177,12 @@
   "workforcePlanning": {
     "eyebrow": "Firmenbereich",
     "title": "Personalplanung",
-    "intro": "Anstehende Arbeit, Teamkapazität und Lücken in einer Ansicht — aufgebaut aus Ihren Arbeitsbedarfen und Projekten.",
     "module": {
       "title": "Personalplanung",
       "desc": "Anstehende Arbeit und Kapazität — Lücken, Risikodatum und ein vorgeschlagener Schritt."
     },
     "notAuthed": "Melden Sie sich an, um Ihren Personalplan zu sehen.",
-    "empty": "Noch keine anstehende Arbeit. Diese Ansicht füllt sich aus Ihren Arbeitsbedarfen und Projekten — Sie können an jedem Punkt beginnen und Details später ergänzen.",
+    "empty": "Keine anstehenden Arbeiten",
     "entries": {
       "chooseTitle": "Beginnen Sie dort, wo es Ihnen passt",
       "title": "Weitere Einstiegspunkte",
@@ -12219,8 +12218,6 @@
     },
     "action": {
       "title": "Empfohlener nächster Schritt",
-      "optionalHint": "Ein Vorschlag auf Basis Ihrer Daten — jeder andere Einstiegspunkt funktioniert ebenso.",
-      "statusHint": "für diesen Schritt gibt es noch keine eigene Seite, planen Sie ihn daher mit Ihrem Team.",
       "none": "Derzeit ist keine Aktion nötig.",
       "secondaryTitle": "Ebenfalls vorgeschlagen",
       "kind": {
@@ -12232,13 +12229,11 @@
         "engage_staffing_agency": "Personalagentur einschalten",
         "engage_partner": "Externen Partner finden"
       },
-      "altWindowsTitle": "Oder diese Zeiträume versuchen",
-      "altWindowsNote": "Zeiträume in diesem Plan, in denen derzeit nichts fehlt. Ein Vorschlag aus den heutigen Zahlen, keine Prognose."
+      "altWindowsTitle": "Oder diese Zeiträume versuchen"
     },
     "timeline": {
       "title": "Anstehende Arbeit",
       "undated": "Noch kein Datum",
-      "undatedHint": "Diese Einträge erscheinen in der Monatsansicht, sobald ein Startdatum gesetzt ist — Nachtragen ist jederzeit möglich.",
       "source": {
         "demand": "Arbeitsbedarf",
         "project": "Projekt"
@@ -12280,8 +12275,7 @@
       "committedDays": "{committed} von {counted, plural, one {# Personentag} other {# Personentagen}} verplant — {workers, plural, one {# Person} other {# Personen}} über {days, plural, one {# Tag} other {# Tage}}",
       "noneCounted": "Für diesen Zeitraum konnten von niemandem Verpflichtungen gezählt werden.",
       "partial": "{count} davon konnten nicht vollständig gezählt werden — etwas Reales hat keine Daten, die Zahl oben ist also eine Untergrenze.",
-      "unknown": "{count} konnten gar nicht gelesen werden. Das ist nicht dasselbe wie frei.",
-      "denominatorNote": "Gezählt in Kalendertagen. Vertragsstunden werden nicht erfasst, dies ist also keine VZÄ-Kennzahl."
+      "unknown": "{count} konnten gar nicht gelesen werden. Das ist nicht dasselbe wie frei."
     },
     "rosterTimeline": {
       "byPerson": "Personen",
@@ -12297,7 +12291,6 @@
     },
     "committedWhere": {
       "title": "Wer ist wo gebunden",
-      "intro": "Die datierten Verpflichtungen jeder Person — Projektzuweisungen, angenommene Buchungen und genehmigte Dienstreisen — aus denselben Datensätzen, die Kalender und Kapazitätsantwort nutzen. Nichts hier ist abgeleitet.",
       "kind": {
         "project": "Projekt",
         "booking": "Buchung",

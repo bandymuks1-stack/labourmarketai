@@ -170,6 +170,32 @@ const ROWS: readonly Row[] = [
     removedKeys: ["projectStages.intro", "projectStages.honestNote"],
     sources: [{ file: "components/app/project-stages-panel.tsx", absent: [/t\("intro"\)/, /t\("honestNote"\)/] }],
   },
+  {
+    item: "Workforce planning: intro, hints and section notes",
+    removedKeys: [
+      "workforcePlanning.intro",
+      "workforcePlanning.action.statusHint",
+      "workforcePlanning.utilisation.denominatorNote",
+      "workforcePlanning.committedWhere.intro",
+      "workforcePlanning.action.optionalHint",
+      "workforcePlanning.action.altWindowsNote",
+      "workforcePlanning.timeline.undatedHint",
+    ],
+    sources: [
+      {
+        file: "app/[locale]/dashboard/company/planning/page.tsx",
+        absent: [
+          /t\("intro"\)/,
+          /statusHint/,
+          /denominatorNote/,
+          /committedWhere\.intro/,
+          /optionalHint/,
+          /altWindowsNote/,
+          /undatedHint/,
+        ],
+      },
+    ],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {
@@ -222,6 +248,12 @@ describe("organization workspace: states replace sentences", () => {
     expect((board.match(/\{labels\.statusHelper\}/g) ?? []).length).toBe(1);
     expect((board.match(/\{labels\.checklist\.helper\}/g) ?? []).length).toBe(1);
     expect(read("app/[locale]/dashboard/projects/[id]/operations/page.tsx")).toMatch(/t\("manage\.completeHint"\)/);
+  });
+  it("workforce planning: a short empty state; the leave list keeps its privacy line", () => {
+    expect(at(catalogue("lt.json"), "workforcePlanning.empty")).toBe("Būsimų darbų nėra");
+    const page = read("app/[locale]/dashboard/company/planning/page.tsx");
+    expect(page).toMatch(/t\("availability\.intro"\)/);
+    expect(page).toMatch(/t\("committedWhere\.conflictNote"\)/);
   });
   it("a free person without absence data reads 'free?' with a dimmed dot", () => {
     const src = read("components/app/company-home-field-section.tsx");

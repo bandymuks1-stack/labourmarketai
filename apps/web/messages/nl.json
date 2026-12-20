@@ -12177,13 +12177,12 @@
   "workforcePlanning": {
     "eyebrow": "Bedrijfsomgeving",
     "title": "Personeelsplanning",
-    "intro": "Aankomend werk, teamcapaciteit en tekorten in één beeld — opgebouwd uit uw werkbehoeften en projecten.",
     "module": {
       "title": "Personeelsplanning",
       "desc": "Aankomend werk en capaciteit — tekorten, risicodatum en een voorgestelde stap."
     },
     "notAuthed": "Meld u aan om uw personeelsplan te zien.",
-    "empty": "Nog geen aankomend werk. Dit beeld vult zich vanuit uw werkbehoeften en projecten — u kunt bij elk punt beginnen en details later aanvullen.",
+    "empty": "Geen komend werk",
     "entries": {
       "chooseTitle": "Begin waar het u uitkomt",
       "title": "Andere startpunten",
@@ -12219,8 +12218,6 @@
     },
     "action": {
       "title": "Aanbevolen volgende stap",
-      "optionalHint": "Een suggestie op basis van uw gegevens — elk ander startpunt werkt ook.",
-      "statusHint": "voor deze stap bestaat nog geen aparte pagina, plan dit dus met uw team.",
       "none": "Er is nu geen actie nodig.",
       "secondaryTitle": "Ook voorgesteld",
       "kind": {
@@ -12232,13 +12229,11 @@
         "engage_staffing_agency": "Uitzendbureau inschakelen",
         "engage_partner": "Externe partner vinden"
       },
-      "altWindowsTitle": "Of probeer deze data",
-      "altWindowsNote": "Periodes in dit plan waarin op dit moment niets tekortschiet. Een suggestie op basis van de cijfers van vandaag, geen voorspelling."
+      "altWindowsTitle": "Of probeer deze data"
     },
     "timeline": {
       "title": "Aankomend werk",
       "undated": "Nog geen datum",
-      "undatedHint": "Deze items verschijnen in het maandoverzicht zodra een startdatum is ingesteld — later toevoegen kan.",
       "source": {
         "demand": "Werkbehoefte",
         "project": "Project"
@@ -12280,8 +12275,7 @@
       "committedDays": "{committed} van {counted, plural, one {# mensdag} other {# mensdagen}} vastgelegd — {workers, plural, one {# persoon} other {# mensen}} over {days, plural, one {# dag} other {# dagen}}",
       "noneCounted": "Voor dit venster konden van niemand de afspraken worden geteld.",
       "partial": "{count} daarvan konden niet volledig worden geteld — iets echts heeft geen datums, dus het getal hierboven is een ondergrens.",
-      "unknown": "{count} konden helemaal niet worden gelezen. Dat is niet hetzelfde als vrij.",
-      "denominatorNote": "Geteld in kalenderdagen. We leggen geen contracturen vast, dus dit is geen fte-cijfer."
+      "unknown": "{count} konden helemaal niet worden gelezen. Dat is niet hetzelfde als vrij."
     },
     "rosterTimeline": {
       "byPerson": "Mensen",
@@ -12297,7 +12291,6 @@
     },
     "committedWhere": {
       "title": "Wie is waar ingezet",
-      "intro": "De gedateerde verplichtingen van elke persoon — projecttoewijzingen, geaccepteerde boekingen en goedgekeurde dienstreizen — uit dezelfde gegevens als de kalender en het capaciteitsantwoord. Niets hier is afgeleid.",
       "kind": {
         "project": "projectopdracht",
         "booking": "boeking",

@@ -12177,13 +12177,12 @@
   "workforcePlanning": {
     "eyebrow": "Företagets arbetsyta",
     "title": "Personalplanering",
-    "intro": "Kommande arbete, arbetslagets kapacitet och luckor i en vy – byggd utifrån dina arbetsbehov och projekt.",
     "module": {
       "title": "Personalplanering",
       "desc": "Kommande arbete jämfört med kapacitet – luckor, riskdatum och ett föreslaget steg."
     },
     "notAuthed": "Logga in för att se din personalplan.",
-    "empty": "Inget kommande arbete här än. Vyn fylls utifrån dina arbetsbehov och projekt – du kan börja var som helst och lägga till detaljer senare.",
+    "empty": "Inget kommande arbete",
     "entries": {
       "chooseTitle": "Börja där det passar dig",
       "title": "Andra startpunkter",
@@ -12219,8 +12218,6 @@
     },
     "action": {
       "title": "Rekommenderat nästa steg",
-      "optionalHint": "Ett förslag utifrån dina aktuella uppgifter – vilken annan startpunkt som helst fungerar också.",
-      "statusHint": "det finns ännu ingen separat sida för det här steget, så planera det med ditt arbetslag.",
       "none": "Inget kräver åtgärd just nu.",
       "secondaryTitle": "Föreslås också",
       "kind": {
@@ -12232,13 +12229,11 @@
         "engage_staffing_agency": "Anlita ett bemanningsföretag",
         "engage_partner": "Hitta en extern partner"
       },
-      "altWindowsTitle": "Eller prova de här datumen",
-      "altWindowsNote": "Perioder i den här planen där inget saknas för närvarande. Ett förslag utifrån dagens siffror, inte en prognos."
+      "altWindowsTitle": "Eller prova de här datumen"
     },
     "timeline": {
       "title": "Kommande arbete",
       "undated": "Inget datum än",
-      "undatedHint": "De här posterna kommer med i månadsvyn när ett startdatum anges – du kan lägga till det senare.",
       "source": {
         "demand": "Arbetsbehov",
         "project": "Projekt"
@@ -12280,8 +12275,7 @@
       "committedDays": "{committed} av {counted, plural, one {# persondag} other {# persondagar}} åtagna – {workers, plural, one {# person} other {# personer}} under {days, plural, one {# dag} other {# dagar}}",
       "noneCounted": "Inga arbetstagares åtaganden kunde räknas för den här perioden.",
       "partial": "{count} av dem kunde inte räknas fullt ut – något verkligt saknar datum, så siffran ovan är ett minimum.",
-      "unknown": "{count} kunde inte läsas alls. Det är inte detsamma som ledig.",
-      "denominatorNote": "Räknat i kalenderdagar. Vi registrerar inte avtalade timmar, så det här är ingen heltidsekvivalent."
+      "unknown": "{count} kunde inte läsas alls. Det är inte detsamma som ledig."
     },
     "rosterTimeline": {
       "byPerson": "Personer",
@@ -12297,7 +12291,6 @@
     },
     "committedWhere": {
       "title": "Vem är åtagen var",
-      "intro": "Varje persons daterade åtaganden – projekttilldelningar, accepterade bokningar och godkända tjänsteresor – från samma poster som kalendern och kapacitetssvaret använder. Inget här är härlett.",
       "kind": {
         "project": "projekt",
         "booking": "bokning",

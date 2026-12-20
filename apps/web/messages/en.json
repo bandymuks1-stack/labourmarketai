@@ -12177,13 +12177,12 @@
   "workforcePlanning": {
     "eyebrow": "Company workspace",
     "title": "Workforce planning",
-    "intro": "Upcoming work, team capacity and gaps in one view — built from your work needs and projects.",
     "module": {
       "title": "Workforce planning",
       "desc": "Upcoming work vs. capacity — gaps, risk date and a suggested step."
     },
     "notAuthed": "Sign in to see your workforce plan.",
-    "empty": "No upcoming work here yet. This view fills in from your work needs and projects — you can start from any point and add details later.",
+    "empty": "No upcoming work",
     "entries": {
       "chooseTitle": "Start from whichever point suits you",
       "title": "Other starting points",
@@ -12219,8 +12218,6 @@
     },
     "action": {
       "title": "Recommended next step",
-      "optionalHint": "A suggestion based on your current data — any other starting point works too.",
-      "statusHint": "there is no separate page for this step yet, so plan it with your team.",
       "none": "Nothing needs action right now.",
       "secondaryTitle": "Also suggested",
       "kind": {
@@ -12232,13 +12229,11 @@
         "engage_staffing_agency": "Engage a staffing agency",
         "engage_partner": "Find an external partner"
       },
-      "altWindowsTitle": "Or try these dates",
-      "altWindowsNote": "Periods in this plan where nothing is currently short. A suggestion from today's figures, not a forecast."
+      "altWindowsTitle": "Or try these dates"
     },
     "timeline": {
       "title": "Upcoming work",
       "undated": "No date yet",
-      "undatedHint": "These entries join the month view once a start date is set — you can add it later.",
       "source": {
         "demand": "Work need",
         "project": "Project"
@@ -12280,8 +12275,7 @@
       "committedDays": "{committed} of {counted, plural, one {# worker-day} other {# worker-days}} committed — {workers, plural, one {# person} other {# people}} over {days, plural, one {# day} other {# days}}",
       "noneCounted": "No worker's commitments could be counted for this window.",
       "partial": "{count} of them could not be counted in full — something real has no dates, so the figure above is a floor.",
-      "unknown": "{count} could not be read at all. That is not the same as free.",
-      "denominatorNote": "Counted in calendar days. We do not record contracted hours, so this is not an FTE figure."
+      "unknown": "{count} could not be read at all. That is not the same as free."
     },
     "rosterTimeline": {
       "byPerson": "People",
@@ -12297,7 +12291,6 @@
     },
     "committedWhere": {
       "title": "Who is committed where",
-      "intro": "Each person's dated commitments — project assignments, accepted bookings and approved business trips — from the same records the calendar and the capacity answer use. Nothing here is inferred.",
       "kind": {
         "project": "project",
         "booking": "booking",

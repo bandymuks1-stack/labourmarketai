@@ -12177,13 +12177,12 @@
   "workforcePlanning": {
     "eyebrow": "Przestrzeń robocza firmy",
     "title": "Planowanie siły roboczej",
-    "intro": "Nadchodząca praca, wydajność zespołu i braki w jednym widoku — zbudowane na podstawie Państwa zapotrzebowań na pracowników i projektów.",
     "module": {
       "title": "Planowanie siły roboczej",
       "desc": "Nadchodząca praca a wydajność — braki, data ryzyka i proponowany krok."
     },
     "notAuthed": "Proszę się zalogować, aby zobaczyć swój plan siły roboczej.",
-    "empty": "Brak jeszcze nadchodzącej pracy. Ten widok wypełnia się na podstawie Państwa zapotrzebowań na pracowników i projektów — mogą Państwo zacząć od dowolnego punktu i dodać szczegóły później.",
+    "empty": "Brak nadchodzących prac",
     "entries": {
       "chooseTitle": "Proszę zacząć od punktu, który Państwu odpowiada",
       "title": "Inne punkty startowe",
@@ -12219,8 +12218,6 @@
     },
     "action": {
       "title": "Zalecany następny krok",
-      "optionalHint": "Sugestia na podstawie Państwa obecnych danych — każdy inny punkt startowy też się sprawdzi.",
-      "statusHint": "nie ma jeszcze osobnej strony dla tego kroku, więc proszę zaplanować go ze swoim zespołem.",
       "none": "Nic nie wymaga teraz działania.",
       "secondaryTitle": "Także sugerowane",
       "kind": {
@@ -12232,13 +12229,11 @@
         "engage_staffing_agency": "Zaangażuj agencję pracy",
         "engage_partner": "Znajdź zewnętrznego partnera"
       },
-      "altWindowsTitle": "Albo spróbuj tych terminów",
-      "altWindowsNote": "Okresy w tym planie, w których obecnie niczego nie brakuje. Sugestia na podstawie dzisiejszych danych, nie prognoza."
+      "altWindowsTitle": "Albo spróbuj tych terminów"
     },
     "timeline": {
       "title": "Nadchodząca praca",
       "undated": "Brak jeszcze daty",
-      "undatedHint": "Te pozycje dołączą do widoku miesięcznego, gdy zostanie ustawiona data rozpoczęcia — można dodać ją później.",
       "source": {
         "demand": "Zapotrzebowanie na pracowników",
         "project": "Projekt"
@@ -12280,8 +12275,7 @@
       "committedDays": "{committed} z {counted, plural, one {# dnia-osoby} other {# dni-osób}} zaangażowanych — {workers, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}} w ciągu {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
       "noneCounted": "Dla tego okresu nie udało się policzyć zaangażowania żadnego pracownika.",
       "partial": "{count} z nich nie udało się policzyć w pełni — coś realnego nie ma dat, więc powyższa liczba jest wartością minimalną.",
-      "unknown": "{count} w ogóle nie udało się odczytać. To nie to samo, co wolny.",
-      "denominatorNote": "Liczone w dniach kalendarzowych. Nie rejestrujemy godzin umownych, więc to nie jest wskaźnik FTE."
+      "unknown": "{count} w ogóle nie udało się odczytać. To nie to samo, co wolny."
     },
     "rosterTimeline": {
       "byPerson": "Osoby",
@@ -12297,7 +12291,6 @@
     },
     "committedWhere": {
       "title": "Kto jest zaangażowany i gdzie",
-      "intro": "Terminowe zaangażowania każdej osoby — przydziały do projektów, zaakceptowane rezerwacje i zatwierdzone podróże służbowe — na podstawie tych samych danych, z których korzysta kalendarz i odpowiedź o wydajności. Nic tutaj nie jest wywnioskowane.",
       "kind": {
         "project": "projekt",
         "booking": "rezerwacja",

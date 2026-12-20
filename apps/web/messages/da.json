@@ -11716,13 +11716,12 @@
   "workforcePlanning": {
     "eyebrow": "Virksomhedsområde",
     "title": "Bemandingsplanlægning",
-    "intro": "Kommende arbejde, teamkapacitet og mangler i ét overblik — opbygget ud fra jeres arbejdsbehov og projekter.",
     "module": {
       "title": "Bemandingsplanlægning",
       "desc": "Kommende arbejde og kapacitet — mangler, risikodato og et foreslået skridt."
     },
     "notAuthed": "Log ind for at se jeres bemandingsplan.",
-    "empty": "Endnu intet kommende arbejde her. Visningen udfyldes fra jeres arbejdsbehov og projekter — I kan starte hvor som helst og tilføje detaljer senere.",
+    "empty": "Intet kommende arbejde",
     "entries": {
       "chooseTitle": "Start der, hvor det passer jer",
       "title": "Andre startpunkter",
@@ -11758,8 +11757,6 @@
     },
     "action": {
       "title": "Anbefalet næste skridt",
-      "optionalHint": "Et forslag baseret på jeres data — ethvert andet startpunkt fungerer også.",
-      "statusHint": "der findes endnu ingen separat side til dette skridt, så planlæg det med jeres team.",
       "none": "Ingen handling er nødvendig lige nu.",
       "secondaryTitle": "Også foreslået",
       "kind": {
@@ -11771,13 +11768,11 @@
         "engage_staffing_agency": "Inddrag vikarbureau",
         "engage_partner": "Find ekstern partner"
       },
-      "altWindowsTitle": "Eller prøv disse datoer",
-      "altWindowsNote": "Perioder i denne plan, hvor der i øjeblikket ikke mangler noget. Et forslag ud fra dagens tal, ikke en prognose."
+      "altWindowsTitle": "Eller prøv disse datoer"
     },
     "timeline": {
       "title": "Kommende arbejde",
       "undated": "Ingen dato endnu",
-      "undatedHint": "Disse poster vises i månedsvisningen, når en startdato er sat — den kan tilføjes senere.",
       "source": {
         "demand": "Arbejdsbehov",
         "project": "Projekt"
@@ -11819,8 +11814,7 @@
       "committedDays": "{committed} af {counted, plural, one {# persondag} other {# persondage}} forpligtet — {workers, plural, one {# person} other {# personer}} over {days, plural, one {# dag} other {# dage}}",
       "noneCounted": "Ingen arbejdstageres forpligtelser kunne tælles for denne periode.",
       "partial": "{count} af dem kunne ikke tælles fuldt ud — noget reelt mangler datoer, så tallet ovenfor er et minimum.",
-      "unknown": "{count} kunne slet ikke læses. Det er ikke det samme som ledig.",
-      "denominatorNote": "Talt i kalenderdage. Vi registrerer ikke aftalte timer, så dette er ikke et årsværkstal."
+      "unknown": "{count} kunne slet ikke læses. Det er ikke det samme som ledig."
     },
     "rosterTimeline": {
       "byPerson": "Personer",
@@ -11836,7 +11830,6 @@
     },
     "committedWhere": {
       "title": "Hvem er forpligtet hvor",
-      "intro": "Hver persons daterede forpligtelser — projekttildelinger, accepterede bookinger og godkendte tjenesterejser — fra de samme registreringer, som kalenderen og kapacitetssvaret bruger. Intet her er udledt.",
       "kind": {
         "project": "projekt",
         "booking": "booking",
