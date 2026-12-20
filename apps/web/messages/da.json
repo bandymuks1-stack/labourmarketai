@@ -1830,7 +1830,6 @@
     "projectsBody": "Her ser du projekter, kunder, projektets arbejdstagere og arbejdsopgaver. Intet udfyldes automatisk — det er endnu ikke muligt at oprette nye projekter og kunder.",
     "projectsCount": "Projekter",
     "projectsEmpty": "endnu ingen projekter oprettet",
-    "projectsLinkingNote": "Journalposter i arbejdsjournalen kan tilknyttes et projekt af de personer, der registrerer dem. En ny projektkontekst starter tom — intet udfyldes automatisk.",
     "projectsManageCta": "Åbn projekttavlen",
     "createProject": {
       "entryCta": "Opret projektkontekst",
@@ -3698,7 +3697,9 @@
   "profileIdentityNotice": {
     "title": "Dette er din personprofil",
     "bodySectionsHidden": "Denne side er din, uanset hvilken rolle kontoen har, men dine personlige oplysninger kunne ikke åbnes. Derfor vises arbejdsjournalen og CV'et ikke lige nu. Prøv igen senere, eller skriv til support, hvis intet ændrer sig.",
-    "companyProfileLink": "Åbn virksomhedsprofil"
+    "companyProfileLink": "Åbn virksomhedsprofil",
+    "turnOnPersonProfile": "Aktivér personprofil",
+    "turnOnPersonProfileFailed": "Kunne ikke aktiveres. Prøv igen."
   },
   "skillGroups": {
     "profession": "Erhverv / arbejdsretning",
@@ -4873,8 +4874,7 @@
           "saving": "Gemmer...",
           "saved": "Gemt",
           "error": "Kunne ikke gemme. Prøv igen.",
-          "needsMigration": "Handlingen kunne ikke gennemføres. Prøv igen.",
-          "keepOnlyHint": "Gemte tal kan ændres her, men ikke ryddes: et tomt felt bevarer det gemte."
+          "needsMigration": "Handlingen kunne ikke gennemføres. Prøv igen."
         },
         "checks": {
           "eyebrow": "Tjek, at det er det, du mente",
@@ -7946,9 +7946,7 @@
       "title": "Rapporter og eksporter",
       "cv": "Fagligt CV",
       "evidence": "Dokumentationsrapport",
-      "journal": "Eksport af arbejdsjournal",
-      "journalNote": "Download som CSV (åbnes i Excel)",
-      "formatStatus": "PDF: tilgængelig · CSV: tilgængelig · Excel / Word: ikke tilgængelig endnu"
+      "journal": "Eksport af arbejdsjournal"
     },
     "disclaimer": "Statusserne er baseret på offentligt angivne krav og dine egne oplysninger. Endelig overensstemmelse kontrolleres af myndighederne eller en advokat — dette er ingen juridisk garanti.",
     "needsMigration": "Ikke tilgængelig lige nu.",
@@ -8029,7 +8027,7 @@
       "needs_verification": "Klar efter verificering",
       "almost_ready": "Næsten klar",
       "ready_for_country": "Klar til dette land",
-      "availabilityHint": "Angiv din tilgængelighed for at fuldføre paratheden."
+      "setAvailability": "Angiv tilgængelighed"
     },
     "needsLegalReview": "kilden er ikke bekræftet",
     "sourceLink": "kilde",
@@ -8087,8 +8085,7 @@
       "title": "Arbejdsdokumentation og eksporter",
       "journalTitle": "Dokumentation i arbejdsjournalen",
       "journalCounts": "Journalposter: {entries} · Fotos: {photos}",
-      "countsUnavailable": "Ikke tilgængelig lige nu.",
-      "galleryNote": "Fotos ligger i dine journalposter; projekternes fotogallerier findes på hvert projekts side."
+      "countsUnavailable": "Ikke tilgængelig lige nu."
     },
     "uploadNote": "Upload af filer er ikke tilgængelig endnu. Du registrerer, hvad du har, og hvor længe det er gyldigt — selve filerne bliver hos dig.",
     "org": {
@@ -8297,7 +8294,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Noget af dette kunne ikke tælles lige nu og vises som “—”. Det betyder ikke, at du ingen har — tallene kunne bare ikke læses. Genindlæs om et øjeblik.",
     "title": "Tillidssignaler",
     "verifiedSkills": "Leder-bekræftede færdigheder",
     "managerConfirmations": "Leder-bekræftelser",
@@ -9827,7 +9823,6 @@
       "title": "Sammenlign muligheder",
       "close": "Luk",
       "clear": "Ryd valg",
-      "limitNote": "Vælg 2–3 muligheder at sammenligne.",
       "notStated": "Ikke oplyst",
       "fact": {
         "pay": "Løn",
@@ -12458,7 +12453,6 @@
     },
     "eyebrow": "NETVÆRK",
     "title": "Netværk",
-    "intro": "Dine virksomheder, teams, partnere og invitationer. Inviter en person eller en virksomhed direkte herfra.",
     "notEnabled": "Ikke tilgængelig lige nu.",
     "incoming": {
       "title": "Invitationer til dig",
@@ -12735,7 +12729,6 @@
     "teamEnquiriesTitle": "Mine forespørgsler til teams",
     "admin": {
       "title": "Administration",
-      "hint": "Godkendelser, anmodninger og organisationsregler — åbnes, når du har brug for dem.",
       "back": "Tilbage til relationer"
     },
     "referralReview": {
@@ -16692,7 +16685,6 @@
   },
   "approvals": {
     "title": "Godkendelser",
-    "intro": "Godkendelsesanmodninger i dine organisationer: indsend en anmodning, afgør det der venter på dig, og følg hver runde.",
     "unavailable": "Ikke tilgængelig lige nu.",
     "honestNote": "Beslutninger bliver inde i produktet. Intet sendes med e-mail eller andre kanaler — opdateringer ses på denne side og i notifikationsklokken.",
     "loadError": "En del af godkendelsesdataene kunne ikke indlæses lige nu. Det, du ser, er ægte, men kan være ufuldstændigt.",
@@ -16939,8 +16931,7 @@
       "unnamedOrganization": "Organisation uden navn",
       "periodStart": "Periodens start",
       "periodEnd": "Periodens slutning",
-      "action": "Opret timeseddel",
-      "hint": "En periode dækker højst 31 dage og må ikke overlappe en anden timeseddel for samme organisation."
+      "action": "Opret timeseddel"
     },
     "actions": {
       "refresh": "Opdatér fra journalen",
@@ -17270,7 +17261,6 @@
   },
   "lifecycle": {
     "title": "Ansættelsens livscyklus",
-    "intro": "Onboarding, prøvetid, ændringer, offboarding og afslutning for organisationens ansættelser — med tjeklister og fuld historik.",
     "unavailable": "Ikke tilgængelig lige nu.",
     "honestNote": "Alt her bliver i produktet. At markere et trin som udført registrerer kun hvem der bekræftede hvad og hvornår — intet sendes nogen steder hen.",
     "loadError": "Nogle data kunne ikke indlæses lige nu. Det, du ser, er ægte, men kan være ufuldstændigt.",
@@ -19058,9 +19048,7 @@
       "settings": {
         "title": "Organisationsindstillinger"
       },
-      "work": {
-        "objectsIntro": "Arbejdssteder og objekter, som personer, timer og fotos knyttes til."
-      },
+      "work": {},
       "needsAgency": {
         "title": "Dit udbud og markedets behov"
       },

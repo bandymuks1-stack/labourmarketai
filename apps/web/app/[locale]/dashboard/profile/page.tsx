@@ -258,6 +258,7 @@ export default async function ProfilePage({
     tRoleLedger,
     tJournal,
     tCapability,
+    tRetry,
     tMilestones,
   ] = await Promise.all([
     getTranslations("skills"),
@@ -295,6 +296,9 @@ export default async function ProfilePage({
     getTranslations("journal"),
     // the one existing "Saving…" of this page's editors (`capabilityProfile.expSaving`)
     getTranslations("capabilityProfile"),
+    // The ONE "read again" pair (`homeRegions.retry*`): an unread trust count
+    // offers it instead of a sentence explaining the dash.
+    getTranslations("homeRegions"),
     // Work milestones inside the achievements block (FN-2.8) — the ONE batch.
     getTranslations("cvSections.workMilestones"),
   ]);
@@ -1330,6 +1334,8 @@ export default async function ProfilePage({
                 ? null
                 : tIdentityNotice("bodySectionsHidden"),
             companyProfileLink: tIdentityNotice("companyProfileLink"),
+            turnOnPersonProfile: tIdentityNotice("turnOnPersonProfile"),
+            turnOnPersonProfileFailed: tIdentityNotice("turnOnPersonProfileFailed"),
           }}
         />
       ) : null}
@@ -2055,7 +2061,8 @@ export default async function ProfilePage({
                 managerConfirmations: tTrust("managerConfirmations"),
                 journalEntries: tTrust("journalEntries"),
                 logWork: tJournal("dayNav.recordOnDay"),
-                unreadHint: tTrust("unreadHint"),
+                retry: tRetry("retry"),
+                retrying: tRetry("retrying"),
               }}
             />
           ) : null}

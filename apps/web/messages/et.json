@@ -1780,6 +1780,9 @@
         "error": "[EN] Could not save. Try again.",
         "no_worker": "[EN] Create your worker profile first."
       }
+    },
+    "overall": {
+      "setAvailability": "Märgi saadavus"
     }
   },
   "communication": {
@@ -1830,7 +1833,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Osa sellest ei õnnestunud praegu kokku lugeda ja on näidatud kui „—“. See ei tähenda, et sul neid ei ole — lihtsalt ei õnnestunud numbreid lugeda. Laadi hetke pärast uuesti.",
     "title": "[EN] Trust signals",
     "verifiedSkills": "[EN] Manager-confirmed skills",
     "managerConfirmations": "[EN] Manager confirmations",
@@ -2335,7 +2337,6 @@
       "title": "[EN] Compare opportunities",
       "close": "[EN] Close",
       "clear": "[EN] Clear selection",
-      "limitNote": "[EN] Choose 2–3 opportunities to compare.",
       "notStated": "[EN] Not stated",
       "fact": {
         "pay": "[EN] Pay",
@@ -5770,11 +5771,12 @@
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
     "bodySectionsHidden": "See leht on sinu oma, olenemata konto rollist, kuid sinu isiklikku kirjet ei õnnestunud avada. Seetõttu tööpäevikut ja CV-d praegu ei näidata. Proovi hiljem uuesti või kirjuta kasutajatoele, kui midagi ei muutu.",
-    "companyProfileLink": "[EN] Open company profile"
+    "companyProfileLink": "[EN] Open company profile",
+    "turnOnPersonProfile": "Lülita isikuprofiil sisse",
+    "turnOnPersonProfileFailed": "Sisselülitamine ebaõnnestus. Proovige uuesti."
   },
   "approvals": {
     "title": "Kinnitused",
-    "intro": "Kinnitustaotlused teie organisatsioonides: esitage taotlus, otsustage teid ootavad asjad ja jälgige iga etappi.",
     "unavailable": "Praegu pole saadaval.",
     "honestNote": "Otsused jäävad toote sisse. Midagi ei saadeta e-postiga ega mujale — uuendused on näha sellel lehel ja teavituste kellas.",
     "loadError": "Osa kinnituste andmeid ei õnnestunud praegu laadida. See, mida näete, on tõsi, kuid võib olla puudulik.",
@@ -6201,8 +6203,7 @@
       "unnamedOrganization": "[EN] Unnamed organization",
       "periodStart": "[EN] Period start",
       "periodEnd": "[EN] Period end",
-      "action": "[EN] Create timesheet",
-      "hint": "[EN] A period covers at most 31 days and may not overlap another timesheet for the same organization."
+      "action": "[EN] Create timesheet"
     },
     "actions": {
       "refresh": "[EN] Refresh from journal",
@@ -6517,7 +6518,6 @@
   },
   "lifecycle": {
     "title": "Töösuhte elukaar",
-    "intro": "Sisseelamine, katseaeg, muudatused, lahkumine ja lõpetamine selle organisatsiooni töökirjete jaoks — kontrollnimekirjade ja täieliku ajalooga.",
     "unavailable": "Praegu pole saadaval.",
     "honestNote": "Kõik siin jääb toote sisse. Sammu tehtuks märkimine salvestab vaid, kes, mida ja millal kinnitas — kuhugi midagi ei saadeta.",
     "loadError": "Osa elukaare andmeid ei õnnestunud praegu laadida. Nähtav on ehtne, kuid võib olla puudulik.",

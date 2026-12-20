@@ -1830,7 +1830,6 @@
     "projectsBody": "Här ser du projekt, kunder, projektets arbetstagare och arbetsmoment. Inget fylls i automatiskt – det går ännu inte att skapa nya projekt och kunder.",
     "projectsCount": "Projekt",
     "projectsEmpty": "inga projekt skapade ännu",
-    "projectsLinkingNote": "Poster i arbetsjournalen kan kopplas till ett projekt av de personer som registrerar dem. En ny projektkontext börjar tom – inget fylls i automatiskt.",
     "projectsManageCta": "Öppna projekttavlan",
     "createProject": {
       "entryCta": "Skapa projektkontext",
@@ -3698,7 +3697,9 @@
   "profileIdentityNotice": {
     "title": "Det här är din personprofil",
     "bodySectionsHidden": "Den här sidan är din oavsett vilken roll kontot har, men dina personliga uppgifter kunde inte öppnas. Därför visas inte arbetsjournalen och CV:t just nu. Försök igen senare eller skriv till supporten om inget ändras.",
-    "companyProfileLink": "Öppna företagsprofilen"
+    "companyProfileLink": "Öppna företagsprofilen",
+    "turnOnPersonProfile": "Aktivera personprofil",
+    "turnOnPersonProfileFailed": "Det gick inte att aktivera. Försök igen."
   },
   "skillGroups": {
     "profession": "Yrke/arbetsinriktning",
@@ -4878,8 +4879,7 @@
           "saving": "Sparar...",
           "saved": "Sparat",
           "error": "Det gick inte att spara. Försök igen.",
-          "needsMigration": "Åtgärden kunde inte slutföras. Försök igen.",
-          "keepOnlyHint": "Sparade siffror kan ändras här, men inte rensas: ett tomt fält behåller det som är sparat."
+          "needsMigration": "Åtgärden kunde inte slutföras. Försök igen."
         },
         "checks": {
           "eyebrow": "Kontrollera att det här är vad du menade",
@@ -8407,9 +8407,7 @@
       "title": "Rapporter och exporter",
       "cv": "Yrkes-CV",
       "evidence": "Rapport över belägg",
-      "journal": "Export av arbetsjournal",
-      "journalNote": "Ladda ner som CSV (öppnas i Excel)",
-      "formatStatus": "PDF: tillgänglig · CSV: tillgänglig · Excel / Word: inte tillgänglig än"
+      "journal": "Export av arbetsjournal"
     },
     "disclaimer": "Statusarna bygger på offentligt angivna krav och dina egna uppgifter. Slutlig överensstämmelse kontrolleras av myndigheterna eller en jurist – det här är ingen juridisk garanti.",
     "needsMigration": "Inte tillgängligt just nu.",
@@ -8490,7 +8488,7 @@
       "needs_verification": "Redo efter verifiering",
       "almost_ready": "Nästan redo",
       "ready_for_country": "Redo för det här landet",
-      "availabilityHint": "Ange din tillgänglighet för att slutföra beredskapen."
+      "setAvailability": "Ange tillgänglighet"
     },
     "needsLegalReview": "källan inte bekräftad",
     "sourceLink": "källa",
@@ -8548,8 +8546,7 @@
       "title": "Arbetsbelägg och exporter",
       "journalTitle": "Belägg i arbetsjournalen",
       "journalCounts": "Poster: {entries} · Foton: {photos}",
-      "countsUnavailable": "Inte tillgängligt just nu.",
-      "galleryNote": "Foton finns i dina journalposter; projektens fotogallerier finns på respektive projektsida."
+      "countsUnavailable": "Inte tillgängligt just nu."
     },
     "uploadNote": "Filuppladdning är inte tillgänglig än. Du registrerar vad du har och hur länge det är giltigt – själva filerna stannar hos dig.",
     "org": {
@@ -8758,7 +8755,6 @@
     }
   },
   "trust": {
-    "unreadHint": "En del av detta gick inte att räkna just nu och visas som ”—”. Det betyder inte att du saknar dem — siffrorna gick bara inte att läsa. Ladda om om en stund.",
     "title": "Förtroendesignaler",
     "verifiedSkills": "Färdigheter bekräftade av chef",
     "managerConfirmations": "Poster bekräftade av chef",
@@ -10288,7 +10284,6 @@
       "title": "Jämför möjligheter",
       "close": "Stäng",
       "clear": "Rensa urvalet",
-      "limitNote": "Välj 2–3 möjligheter att jämföra.",
       "notStated": "Inte angivet",
       "fact": {
         "pay": "Lön",
@@ -12919,7 +12914,6 @@
     },
     "eyebrow": "NÄTVERK",
     "title": "Nätverk",
-    "intro": "Dina företag, arbetslag, partner och inbjudningar. Bjud in en person eller ett företag direkt härifrån.",
     "notEnabled": "Inte tillgängligt just nu.",
     "incoming": {
       "title": "Inbjudningar till dig",
@@ -13196,7 +13190,6 @@
     "teamEnquiriesTitle": "Mina förfrågningar till arbetslag",
     "admin": {
       "title": "Administration",
-      "hint": "Godkännanden, förfrågningar och organisationsregler – öppnas när du behöver dem.",
       "back": "Tillbaka till relationer"
     },
     "referralReview": {
@@ -17153,7 +17146,6 @@
   },
   "approvals": {
     "title": "Godkännanden",
-    "intro": "Godkännandeförfrågningar i dina organisationer: skicka in en förfrågan, besluta om det som väntar på dig och följ varje runda.",
     "unavailable": "Inte tillgängligt just nu.",
     "honestNote": "Beslut här stannar inne i produkten. Inget skickas via e-post eller någon annanstans — uppdateringar syns på den här sidan och i notisklockan.",
     "loadError": "En del av godkännandedata kunde inte läsas in just nu. Det du ser är äkta men kan vara ofullständigt.",
@@ -17400,8 +17392,7 @@
       "unnamedOrganization": "Organisation utan namn",
       "periodStart": "Periodens början",
       "periodEnd": "Periodens slut",
-      "action": "Skapa tidrapport",
-      "hint": "En period omfattar högst 31 dagar och får inte överlappa en annan tidrapport för samma organisation."
+      "action": "Skapa tidrapport"
     },
     "actions": {
       "refresh": "Uppdatera från journalen",
@@ -17731,7 +17722,6 @@
   },
   "lifecycle": {
     "title": "Anställningens livscykel",
-    "intro": "Onboarding, provanställning, förändringar, offboarding och avslut för organisationens anställningar — med checklistor och full historik.",
     "unavailable": "Inte tillgängligt just nu.",
     "honestNote": "Allt här stannar i produkten. Att bocka av ett steg registrerar bara vem som bekräftade vad och när — inget skickas någonstans.",
     "loadError": "Vissa livscykeldata kunde inte läsas in just nu. Det du ser är verkligt men kan vara ofullständigt.",
@@ -19519,9 +19509,7 @@
       "settings": {
         "title": "Organisationsinställningar"
       },
-      "work": {
-        "objectsIntro": "Arbetsplatser och objekt som personer, timmar och foton kopplas till."
-      },
+      "work": {},
       "needsAgency": {
         "title": "Ditt utbud och marknadens behov"
       },

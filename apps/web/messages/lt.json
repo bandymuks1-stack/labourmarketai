@@ -1830,7 +1830,6 @@
     "projectsBody": "Čia matote projektus, užsakovus, projekto darbuotojus ir darbo elementus. Niekas neužpildoma automatiškai — naujus projektus ir užsakovus kurti kol kas negalima.",
     "projectsCount": "Projektai",
     "projectsEmpty": "dar nesukurta nė vieno projekto",
-    "projectsLinkingNote": "Darbo žurnalo įrašus prie projekto priskiria juos fiksuojantys žmonės. Naujas projekto kontekstas prasideda tuščias — niekas neužpildoma automatiškai.",
     "projectsManageCta": "Atidaryti projektų lentą",
     "createProject": {
       "entryCta": "Sukurti projekto kontekstą",
@@ -3698,7 +3697,9 @@
   "profileIdentityNotice": {
     "title": "Čia — jūsų asmens profilis",
     "bodySectionsHidden": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo, bet jūsų asmeninio įrašo atidaryti nepavyko, todėl žurnalo ir CV skiltys dabar nerodomos. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
-    "companyProfileLink": "Atidaryti įmonės profilį"
+    "companyProfileLink": "Atidaryti įmonės profilį",
+    "turnOnPersonProfile": "Įjungti asmens profilį",
+    "turnOnPersonProfileFailed": "Nepavyko įjungti. Bandykite dar kartą."
   },
   "skillGroups": {
     "profession": "Profesija / darbo kryptis",
@@ -4878,8 +4879,7 @@
           "saving": "Saugoma...",
           "saved": "Išsaugota",
           "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
-          "needsMigration": "Nepavyko atlikti veiksmo. Bandykite dar kartą.",
-          "keepOnlyHint": "Išsaugotus duomenis čia galima pakeisti, bet ne ištrinti: tuščias laukas palieka tai, kas išsaugota."
+          "needsMigration": "Nepavyko atlikti veiksmo. Bandykite dar kartą."
         },
         "checks": {
           "eyebrow": "Patikrinkite, ar taip ir turėjote omeny",
@@ -8407,9 +8407,7 @@
       "title": "Ataskaitos ir eksportas",
       "cv": "Profesinis CV",
       "evidence": "Įrodymų ataskaita",
-      "journal": "Darbo žurnalo eksportas",
-      "journalNote": "Atsisiųskite kaip CSV (atsidaro su Excel)",
-      "formatStatus": "PDF: galima · CSV: galima · Excel / Word: dar neprieinama"
+      "journal": "Darbo žurnalo eksportas"
     },
     "disclaimer": "Statusai pagrįsti viešai skelbiamais reikalavimais ir jūsų įvestimi. Galutinį atitikimą tikrina institucijos arba teisininkas — tai nėra teisinė garantija.",
     "needsMigration": "Šiuo metu nepasiekiama.",
@@ -8490,7 +8488,7 @@
       "needs_verification": "Pasiruošę po patikrinimo",
       "almost_ready": "Beveik pasiruošę",
       "ready_for_country": "Pasiruošę šiai šaliai",
-      "availabilityHint": "Nurodykite savo prieinamumą, kad užbaigtumėte pasirengimą."
+      "setAvailability": "Nurodyti prieinamumą"
     },
     "needsLegalReview": "šaltinis nepatvirtintas",
     "sourceLink": "šaltinis",
@@ -8548,8 +8546,7 @@
       "title": "Darbo įrodymai ir eksportai",
       "journalTitle": "Darbo žurnalo įrodymai",
       "journalCounts": "Įrašai: {entries} · Nuotraukos: {photos}",
-      "countsUnavailable": "Šiuo metu nepasiekiama.",
-      "galleryNote": "Nuotraukos saugomos jūsų žurnalo įrašuose; projektų nuotraukų galerijos — kiekvieno projekto puslapyje."
+      "countsUnavailable": "Šiuo metu nepasiekiama."
     },
     "uploadNote": "Failų įkelti dar negalima. Užrašykite, kokius dokumentus turite ir iki kada jie galioja — patys failai lieka pas jus.",
     "org": {
@@ -8758,7 +8755,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Kai kurių iš šių dalykų dabar nepavyko suskaičiuoti, todėl rodoma „—“. Tai nereiškia, kad jų neturite — tiesiog nepavyko perskaityti skaičių. Perkraukite po akimirkos.",
     "title": "Pasitikėjimo signalai",
     "verifiedSkills": "Vadovo patvirtinti įgūdžiai",
     "managerConfirmations": "Vadovo patvirtinti įrašai",
@@ -10288,7 +10284,6 @@
       "title": "Palyginti galimybes",
       "close": "Uždaryti",
       "clear": "Išvalyti pasirinkimą",
-      "limitNote": "Palyginimui pasirinkite 2–3 galimybes.",
       "notStated": "Nenurodyta",
       "fact": {
         "pay": "Atlygis",
@@ -12919,7 +12914,6 @@
     },
     "eyebrow": "RYŠIAI",
     "title": "Ryšiai",
-    "intro": "Jūsų įmonės, komandos, partneriai ir kvietimai. Pakvieskite žmogų ar įmonę tiesiai iš čia.",
     "notEnabled": "Šiuo metu nepasiekiama.",
     "incoming": {
       "title": "Kvietimai jums",
@@ -13196,7 +13190,6 @@
     "teamEnquiriesTitle": "Mano užklausos komandoms",
     "admin": {
       "title": "Administravimas",
-      "hint": "Tvirtinimai, prašymai ir organizacijos taisyklės — atidaroma tada, kai reikia.",
       "back": "Grįžti į ryšius"
     },
     "referralReview": {
@@ -17153,7 +17146,6 @@
   },
   "approvals": {
     "title": "Tvirtinimai",
-    "intro": "Tvirtinimo prašymai jūsų organizacijose: pateikite prašymą, priimkite jūsų laukiančius sprendimus ir sekite kiekvieną etapą.",
     "unavailable": "Šiuo metu nepasiekiama.",
     "honestNote": "Sprendimai lieka produkto viduje. Niekam nieko nesiunčiame el. paštu — žmonės atnaujinimus mato šiame puslapyje ir pranešimų varpelyje.",
     "loadError": "Dalies tvirtinimų duomenų dabar nepavyko įkelti. Tai, ką matote, yra tikra, bet gali būti nepilna.",
@@ -17400,8 +17392,7 @@
       "unnamedOrganization": "Organizacija be pavadinimo",
       "periodStart": "Laikotarpio pradžia",
       "periodEnd": "Laikotarpio pabaiga",
-      "action": "Sukurti žiniaraštį",
-      "hint": "Laikotarpis apima daugiausia 31 dieną ir negali persidengti su kitu tos pačios organizacijos žiniaraščiu."
+      "action": "Sukurti žiniaraštį"
     },
     "actions": {
       "refresh": "Atnaujinti iš žurnalo",
@@ -17731,7 +17722,6 @@
   },
   "lifecycle": {
     "title": "Darbo santykių eiga",
-    "intro": "Įdarbinimas, bandomasis laikotarpis, pokyčiai, išleidimas ir pabaiga šios organizacijos darbo įrašams — su kontroliniais sąrašais ir pilna istorija.",
     "unavailable": "Šiuo metu nepasiekiama.",
     "honestNote": "Viskas čia lieka produkte. Pažymėjus žingsnį atliktu, įrašoma tik kas, ką ir kada patvirtino — niekur nieko nesiunčiama.",
     "loadError": "Dalies eigos duomenų dabar nepavyko įkelti. Tai, ką matote, tikra, bet gali būti nepilna.",
@@ -19519,9 +19509,7 @@
       "settings": {
         "title": "Organizacijos nustatymai"
       },
-      "work": {
-        "objectsIntro": "Objektai ir statybvietės, prie kurių priskiriami žmonės, valandos ir nuotraukos."
-      },
+      "work": {},
       "needsAgency": {
         "title": "Jūsų pasiūla ir rinkos poreikiai"
       },

@@ -1830,7 +1830,6 @@
     "projectsBody": "Hier ziet u projecten, klanten, projectwerknemers en werkitems. Niets wordt automatisch ingevuld — nieuwe projecten en klanten aanmaken kan nog niet.",
     "projectsCount": "Projecten",
     "projectsEmpty": "nog geen projecten aangemaakt",
-    "projectsLinkingNote": "Werkjournaalregels worden door de mensen die ze vastleggen aan een project gekoppeld. Een nieuwe projectcontext begint leeg — er wordt niets automatisch ingevuld.",
     "projectsManageCta": "Projectenbord openen",
     "createProject": {
       "entryCta": "Projectcontext aanmaken",
@@ -3698,7 +3697,9 @@
   "profileIdentityNotice": {
     "title": "Dit is uw persoonsprofiel",
     "bodySectionsHidden": "Deze pagina is van u, welke rol uw account ook heeft, maar uw persoonlijke gegevens konden niet worden geopend. Daarom worden het werkjournaal en het cv nu niet getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
-    "companyProfileLink": "Bedrijfsprofiel openen"
+    "companyProfileLink": "Bedrijfsprofiel openen",
+    "turnOnPersonProfile": "Persoonsprofiel inschakelen",
+    "turnOnPersonProfileFailed": "Inschakelen is mislukt. Probeer het opnieuw."
   },
   "skillGroups": {
     "profession": "Beroep / werkrichting",
@@ -4878,8 +4879,7 @@
           "saving": "Opslaan...",
           "saved": "Opgeslagen",
           "error": "Opslaan is niet gelukt. Probeer het opnieuw.",
-          "needsMigration": "De actie kon niet worden voltooid. Probeer het opnieuw.",
-          "keepOnlyHint": "Opgeslagen gegevens kunt u hier wijzigen, niet wissen: een leeg veld behoudt wat is opgeslagen."
+          "needsMigration": "De actie kon niet worden voltooid. Probeer het opnieuw."
         },
         "checks": {
           "eyebrow": "Controleer of u dit bedoelde",
@@ -8407,9 +8407,7 @@
       "title": "Rapporten & exports",
       "cv": "Professioneel CV",
       "evidence": "Bewijsrapport",
-      "journal": "Werkjournaal-export",
-      "journalNote": "Downloaden als CSV (opent in Excel)",
-      "formatStatus": "PDF: beschikbaar · CSV: beschikbaar · Excel / Word: nog niet beschikbaar"
+      "journal": "Werkjournaal-export"
     },
     "disclaimer": "Statussen zijn gebaseerd op openbaar vermelde vereisten en uw eigen invoer. De uiteindelijke conformiteit wordt gecontroleerd door de autoriteiten of een advocaat — dit is geen juridische garantie.",
     "needsMigration": "Momenteel niet beschikbaar.",
@@ -8490,7 +8488,7 @@
       "needs_verification": "Gereed na verificatie",
       "almost_ready": "Bijna gereed",
       "ready_for_country": "Gereed voor dit land",
-      "availabilityHint": "Stel uw beschikbaarheid in om uw gereedheid compleet te maken."
+      "setAvailability": "Beschikbaarheid instellen"
     },
     "needsLegalReview": "bron niet bevestigd",
     "sourceLink": "bron",
@@ -8548,8 +8546,7 @@
       "title": "Werkbewijs & exports",
       "journalTitle": "Bewijs uit het werkjournaal",
       "journalCounts": "Notities: {entries} · Foto's: {photos}",
-      "countsUnavailable": "Momenteel niet beschikbaar.",
-      "galleryNote": "Foto's staan in uw dagboeknotities; projectgalerijen vindt u op de pagina van elk project."
+      "countsUnavailable": "Momenteel niet beschikbaar."
     },
     "uploadNote": "Bestanden uploaden kan nog niet. U registreert wat u heeft en tot wanneer het geldig is — de bestanden zelf blijven bij u.",
     "org": {
@@ -8758,7 +8755,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Een deel hiervan kon zojuist niet worden geteld en wordt als “—” getoond. Het betekent niet dat u er geen heeft — de getallen konden alleen niet worden gelezen. Laad zo meteen opnieuw.",
     "title": "Vertrouwenssignalen",
     "verifiedSkills": "Door manager bevestigde vaardigheden",
     "managerConfirmations": "Door een manager bevestigde registraties",
@@ -10288,7 +10284,6 @@
       "title": "Kansen vergelijken",
       "close": "Sluiten",
       "clear": "Selectie wissen",
-      "limitNote": "Kies 2–3 kansen om te vergelijken.",
       "notStated": "Niet vermeld",
       "fact": {
         "pay": "Loon",
@@ -12919,7 +12914,6 @@
     },
     "eyebrow": "NETWERK",
     "title": "Netwerk",
-    "intro": "Uw bedrijven, teams, partners en uitnodigingen. Nodig een persoon of bedrijf direct vanaf hier uit.",
     "notEnabled": "Momenteel niet beschikbaar.",
     "incoming": {
       "title": "Uitnodigingen voor u",
@@ -13196,7 +13190,6 @@
     "teamEnquiriesTitle": "Mijn aanvragen aan ploegen",
     "admin": {
       "title": "Beheer",
-      "hint": "Goedkeuringen, verzoeken en organisatieregels — opent u wanneer u ze nodig heeft.",
       "back": "Terug naar relaties"
     },
     "referralReview": {
@@ -17153,7 +17146,6 @@
   },
   "approvals": {
     "title": "Goedkeuringen",
-    "intro": "Goedkeuringsverzoeken binnen uw organisaties: dien een verzoek in, beslis over wat op u wacht en volg elke ronde.",
     "unavailable": "Momenteel niet beschikbaar.",
     "honestNote": "Beslissingen blijven binnen het product. Er wordt niets gemaild of verzonden — mensen zien updates op deze pagina en in de meldingenbel.",
     "loadError": "Een deel van de goedkeuringsgegevens kon nu niet worden geladen. Wat u ziet is echt, maar mogelijk onvolledig.",
@@ -17400,8 +17392,7 @@
       "unnamedOrganization": "Organisatie zonder naam",
       "periodStart": "Begin periode",
       "periodEnd": "Einde periode",
-      "action": "Urenstaat maken",
-      "hint": "Een periode beslaat maximaal 31 dagen en mag niet overlappen met een andere urenstaat van dezelfde organisatie."
+      "action": "Urenstaat maken"
     },
     "actions": {
       "refresh": "Vernieuwen uit journaal",
@@ -17731,7 +17722,6 @@
   },
   "lifecycle": {
     "title": "Levensloop van het dienstverband",
-    "intro": "Onboarding, proeftijd, wijzigingen, offboarding en beëindiging voor de arbeidsrecords van deze organisatie — met checklists en volledige geschiedenis.",
     "unavailable": "Momenteel niet beschikbaar.",
     "honestNote": "Alles hier blijft binnen het product. Een stap afvinken legt alleen vast wie wat wanneer bevestigde — er wordt niets verstuurd.",
     "loadError": "Een deel van de gegevens kon nu niet worden geladen. Wat u ziet is echt, maar kan onvolledig zijn.",
@@ -19519,9 +19509,7 @@
       "settings": {
         "title": "Organisatie-instellingen"
       },
-      "work": {
-        "objectsIntro": "Locaties en objecten waaraan mensen, uren en foto's zijn gekoppeld."
-      },
+      "work": {},
       "needsAgency": {
         "title": "Uw aanbod en de behoeften van de markt"
       },

@@ -611,7 +611,6 @@ export default async function NetworkPage({
           {t("eyebrow")}
         </p>
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("intro")}</p>
       </header>
 
       {/* Invitations addressed to ME — the most actionable thing first. */}
@@ -989,7 +988,6 @@ export default async function NetworkPage({
         <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
           {t("admin.title")}
         </h2>
-        <p className="text-xs text-text-muted">{t("admin.hint")}</p>
         <ul className="grid gap-2 sm:grid-cols-2">
           {ADMIN_AREAS.map((a) => (
             <li key={a}>

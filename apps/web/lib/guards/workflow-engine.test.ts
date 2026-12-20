@@ -1033,7 +1033,6 @@ describe("9. copy resolves in every catalogue (all 11 — no [EN] debt added)", 
 
   const STATIC_KEYS = [
     "approvals.title",
-    "approvals.intro",
     "approvals.unavailable",
     "approvals.honestNote",
     "approvals.loadError",

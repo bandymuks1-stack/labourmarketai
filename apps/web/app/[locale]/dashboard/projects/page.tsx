@@ -564,9 +564,6 @@ export default async function ProjectsPage({
             <span className="font-semibold text-text-primary">{projectContext.projects}</span>
             {projectContext.projects === 0 ? ` · ${tOps("projectsEmpty")}` : ""}
           </p>
-          <p className="text-meta leading-relaxed text-text-muted" data-testid="company-ops-projects-linking">
-            {tOps("projectsLinkingNote")}
-          </p>
           {/* Kept on the owner's order 2026-11-03 ("nepašalinant veikiančios
               projektų kortelės create context funkcijos"): the card's own
               create-context link stays beside the page's primary tile. */}
@@ -699,7 +696,6 @@ export default async function ProjectsPage({
             authority), where people, hours and photos are attached. Honest
             gated state until applied. */}
         <div id="company-locations" className="flex flex-col gap-2 scroll-mt-20">
-          <p className="text-xs text-text-secondary">{tDoors("pages.work.objectsIntro")}</p>
           <WorkObjectsSection
             state={
               workObjectsRead.kind === "ok"

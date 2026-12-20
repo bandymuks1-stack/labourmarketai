@@ -96,12 +96,13 @@ test("S-1…S-8. free text and filters find the ads that exist (signed out)", as
   // The board offers no country filter; a country in the URL must still narrow, or it is ignored.
   for (const c of ["NO", "SE"]) {
     const b = await board(page, `/lt/jobs?country=${c}`);
-    // #3171: until a country filter exists, the board says so instead of silently ignoring it.
-    const note = await page.getByTestId("public-jobs-country-not-filtered").isVisible();
+    // Until a country filter exists, the board answers with its honest URL: the
+    // same search without `country` (owner 2026-12-20: no explaining note).
+    const dropped = !new URL(page.url()).searchParams.has("country");
     record(
-      `S-8 country=${c} narrows the board or says it does not`,
-      overlap(b, unfiltered) < b.ids.length || note,
-      `${line(b)} same_as_unfiltered=${overlap(b, unfiltered)}/${b.ids.length} not_filtered_note=${note}`,
+      `S-8 country=${c} narrows the board or drops it from the URL`,
+      overlap(b, unfiltered) < b.ids.length || dropped,
+      `${line(b)} same_as_unfiltered=${overlap(b, unfiltered)}/${b.ids.length} country_dropped=${dropped}`,
     );
   }
   await ctx.close();

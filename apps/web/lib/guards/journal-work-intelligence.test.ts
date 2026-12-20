@@ -1387,7 +1387,7 @@ describe("17 · the Work-in-Numbers station (target worker IA 2026-09-13)", () =
       for (const key of ["stationTitle", "question", "dominant", "dominantUntimed", "unknown", "periodHours", "scopeNote", "notMeasured", "confirmationShare", "confirmationNone", "checksOpen", "ledgerUnknown"]) {
         expect(typeof j.intelligence.numbers[key] === "string" && (j.intelligence.numbers[key] as string).trim().length > 0, `${loc}.intelligence.numbers.${key}`).toBe(true);
       }
-      for (const key of ["hint", "placeholder", "understand", "startOver", "detailed", "detailedBack"]) {
+      for (const key of ["placeholder", "understand", "startOver", "detailed", "detailedBack"]) {
         expect(typeof j.record[key] === "string" && j.record[key]!.trim().length > 0, `${loc}.record.${key}`).toBe(true);
       }
       if (loc === "en") {

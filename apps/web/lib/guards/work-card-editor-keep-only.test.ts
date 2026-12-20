@@ -12,33 +12,41 @@ import { activeLocales } from "@/lib/i18n/config";
  * saved availability, reported "Saved", and the row kept `available` — a
  * control that visually succeeds and does not persist (SEP-8). The honest
  * contract until a write path with explicit clear flags exists (RED):
- *   1. the empty choice is offered only while no status is saved;
- *   2. once anything is saved the form says an empty field keeps the value;
- *   3. that sentence exists in every ACTIVE locale.
+ *   1. a field holding a saved value offers no empty choice;
+ *   2. a field holding a saved value cannot be submitted empty (`required`),
+ *      so the form itself refuses what the RPC would ignore;
+ *   3. no sentence explains it (owner rule 2026-12-20): the former
+ *      `keepOnlyHint` is gone from the editor and from every catalogue.
  */
 const web = join(__dirname, "..", "..");
 const editor = readFileSync(join(web, "components", "app", "work-card-editor.tsx"), "utf8");
 
 describe("work-card editor keep-only contract", () => {
-  it("offers the empty availability choice only while nothing is saved", () => {
+  it("offers the empty availability and location choice only while nothing is saved", () => {
     expect(editor).toMatch(
       /values\.availabilityStatus \? null : \(\s*<option value="">\{labels\.availabilityOptionNone\}<\/option>/,
     );
+    expect(editor).toMatch(/values\.locationCountry \? null : <option value="">/);
   });
 
-  it("states that an empty field keeps the saved value once anything is saved", () => {
-    expect(editor).toContain('data-testid="work-card-keep-only-hint"');
-    expect(editor).toContain("{labels.keepOnlyHint}");
-    expect(editor).toMatch(/hasSavedFigures \?/);
+  it("a saved place outside the country list stays selectable as itself, never replaced by the first country", () => {
+    expect(editor).toMatch(
+      /!labels\.locationOptions\.some\(\(c\) => c\.code === values\.locationCountry\)[\s\S]{0,40}<option value=\{values\.locationCountry\}>\{values\.locationCountry\}<\/option>/,
+    );
   });
 
-  it("the sentence exists in every active locale", () => {
+  it("every saved figure is required, so an empty field is refused, not silently kept", () => {
+    for (const field of ["availableFrom", "locationCountry", "salaryMin", "salaryMax"]) {
+      expect(editor, field).toContain(`required={values.${field} !== null}`);
+    }
+  });
+
+  it("no explaining sentence: the hint is gone from the editor and every catalogue", () => {
+    expect(editor).not.toContain("keepOnlyHint");
+    expect(editor).not.toContain("work-card-keep-only-hint");
     for (const locale of activeLocales) {
       const catalog = JSON.parse(readFileSync(join(web, "messages", `${locale}.json`), "utf8"));
-      const hint = catalog?.auth?.dashboard?.workCard?.editor?.keepOnlyHint;
-      expect(typeof hint, locale).toBe("string");
-      expect(hint.trim().length, locale).toBeGreaterThan(20);
-      expect(hint, locale).not.toContain("[EN]");
+      expect(catalog?.auth?.dashboard?.workCard?.editor?.keepOnlyHint, locale).toBeUndefined();
     }
   });
 });
