@@ -23,7 +23,6 @@ export interface ComposerLabels {
   workerPlaceholder: string;
   bodyLabel: string;
   bodyPlaceholder: string;
-  languageNote: string;
   send: string;
   sending: string;
   sent: string;
@@ -34,7 +33,6 @@ export interface ComposerLabels {
    *  browser-default "Please select an item in the list" popup. */
   selectWorkerError: string;
   noWorkers: string;
-  scopeNote: string;
   projectScopeLabel: string;
   teamLevelOption: string;
 }
@@ -172,20 +170,6 @@ export function ManagerInstructionComposer({
           className="rounded-md border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-text-primary"
         />
       </label>
-
-      <p className="text-meta leading-relaxed text-text-muted">
-        {labels.languageNote}
-      </p>
-
-      {/* Honest permission-scope label: an instruction is either TEAM-level (no
-          project) or PROJECT-level (a worker actively assigned to that project).
-          Project scope is real as of F5 — see the project selector above. */}
-      <p
-        className="text-meta leading-relaxed text-text-muted"
-        data-testid="instruction-scope-note"
-      >
-        {labels.scopeNote}
-      </p>
 
       <div className="flex items-center gap-3">
         <button

@@ -6064,9 +6064,6 @@
   "instructions": {
     "workerTitle": "Mine instruktioner",
     "managerTitle": "Instruktion til en arbejdstager",
-    "workerIntro": "Instruktioner fra din leder. Originalen bevares altid, og du kan bede om en afklaring.",
-    "managerIntro": "Skriv en instruktion på dit eget sprog. Arbejdstageren ser den, og originalen bevares.",
-    "foundationNote": "Klar, flersproget projektkommunikation — et fundament for både sikkerhed og bekvemmelighed. Let at finde, let at forstå, original bevaret.",
     "needsMigration": "Handlingen kunne ikke gennemføres. Prøv igen.",
     "attention": {
       "eyebrow": "Det vigtige lige nu",
@@ -6086,7 +6083,6 @@
       "workerPlaceholder": "Vælg en arbejdstager",
       "bodyLabel": "Instruktion",
       "bodyPlaceholder": "Skriv instruktionen på dit eget sprog…",
-      "languageNote": "Skriv på dit eget sprog. Originalen bevares altid; arbejdstagere beholder din originale tekst og læser den på deres eget sprog, når en oversættelse er tilgængelig.",
       "send": "Send instruktion",
       "sending": "Sender…",
       "sent": "Instruktion sendt",
@@ -6094,7 +6090,6 @@
       "error": "Kunne ikke sende. Prøv igen.",
       "selectWorkerError": "Vælg først en arbejdstager på listen.",
       "noWorkers": "Du har endnu ingen tildelte arbejdstagere. Når du tilføjer en arbejdstager til dit team, kan du sende instruktioner.",
-      "scopeNote": "Du kan sende en instruktion på teamniveau eller vælge et projekt. En projektinstruktion når kun arbejdstagere, der aktivt er tildelt projektet.",
       "projectScopeLabel": "Omfang (valgfrit)",
       "teamLevelOption": "Instruktion på teamniveau (hele teamet)"
     },
@@ -6176,7 +6171,6 @@
       "ownNone": "ikke registreret",
       "blocked": "(afvist / udløbet)",
       "record": "Registrer et dokument",
-      "helpLine": "En oversættelse hjælper dig med at forstå instruktionen, men originalen bevares.",
       "capabilityDemonstrated": "Du har registreret arbejde her, som en anden har bekræftet.",
       "capabilitySelfReported": "Du har registreret arbejde her, som endnu ikke er bekræftet af andre.",
       "capabilityStillRequired": "Dokumentet er stadig påkrævet — bed om at få denne erfaring vurderet i forhold til det.",

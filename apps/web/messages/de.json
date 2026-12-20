@@ -6525,9 +6525,6 @@
   "instructions": {
     "workerTitle": "Meine Anweisungen",
     "managerTitle": "Anweisung an eine Arbeitskraft",
-    "workerIntro": "Anweisungen von Ihrem Manager. Das Original bleibt immer erhalten, und Sie können um Klärung bitten.",
-    "managerIntro": "Schreiben Sie eine Anweisung in Ihrer eigenen Sprache. Die Arbeitskraft sieht sie, und das Original bleibt erhalten.",
-    "foundationNote": "Klare, mehrsprachige Projektkommunikation — eine Grundlage für Sicherheit und Komfort. Leicht zu finden, leicht zu verstehen, Original erhalten.",
     "needsMigration": "Die Aktion konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.",
     "attention": {
       "eyebrow": "Was jetzt wichtig ist",
@@ -6547,7 +6544,6 @@
       "workerPlaceholder": "Arbeitskraft auswählen",
       "bodyLabel": "Anweisung",
       "bodyPlaceholder": "Schreiben Sie die Anweisung in Ihrer eigenen Sprache…",
-      "languageNote": "Schreiben Sie in Ihrer eigenen Sprache. Das Original bleibt immer erhalten; Arbeitskräfte sehen Ihren Originaltext und lesen ihn, wenn eine Übersetzung verfügbar ist, in ihrer Sprache.",
       "send": "Anweisung senden",
       "sending": "Wird gesendet…",
       "sent": "Anweisung gesendet",
@@ -6555,7 +6551,6 @@
       "error": "Senden fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "selectWorkerError": "Wählen Sie zuerst eine Arbeitskraft aus der Liste.",
       "noWorkers": "Sie haben noch keine zugewiesenen Arbeitskräfte. Sobald Sie eine Arbeitskraft zu Ihrem Team hinzufügen, können Sie Anweisungen senden.",
-      "scopeNote": "Sie können eine Anweisung auf Teamebene senden oder ein Projekt auswählen. Eine Projektanweisung erreicht nur Arbeitskräfte, die diesem Projekt aktiv zugewiesen sind.",
       "projectScopeLabel": "Geltungsbereich (optional)",
       "teamLevelOption": "Anweisung auf Teamebene (ganzes Team)"
     },
@@ -6637,7 +6632,6 @@
       "ownNone": "nicht erfasst",
       "blocked": "(abgelehnt / abgelaufen)",
       "record": "Dokument erfassen",
-      "helpLine": "Eine Übersetzung hilft Ihnen, die Anweisung zu verstehen, aber das Original bleibt erhalten.",
       "capabilityDemonstrated": "Sie haben hier erfasste Arbeit, die jemand anderes bestätigt hat.",
       "capabilitySelfReported": "Sie haben hier erfasste Arbeit, die noch niemand anderes bestätigt hat.",
       "capabilityStillRequired": "Das Dokument bleibt erforderlich — lassen Sie diese Erfahrung daraufhin bewerten.",

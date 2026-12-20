@@ -96,15 +96,6 @@ export default async function InstructionsPage({
   ) : (
     <header className="flex flex-col gap-1">
       <PageTitle>{isManager ? t("managerTitle") : t("workerTitle")}</PageTitle>
-      <p className="text-sm leading-relaxed text-text-secondary">
-        {isManager ? t("managerIntro") : t("workerIntro")}
-      </p>
-      <p
-        className="mt-1 text-meta leading-relaxed text-text-muted"
-        data-testid="instructions-foundation-note"
-      >
-        {t("foundationNote")}
-      </p>
     </header>
   );
 
@@ -123,7 +114,6 @@ export default async function InstructionsPage({
       workerPlaceholder: t("manager.workerPlaceholder"),
       bodyLabel: t("manager.bodyLabel"),
       bodyPlaceholder: t("manager.bodyPlaceholder"),
-      languageNote: t("manager.languageNote"),
       send: t("manager.send"),
       sending: t("manager.sending"),
       sent: t("manager.sent"),
@@ -132,7 +122,6 @@ export default async function InstructionsPage({
       errorMsg: t("manager.error"),
       selectWorkerError: t("manager.selectWorkerError"),
       noWorkers: t("manager.noWorkers"),
-      scopeNote: t("manager.scopeNote"),
       projectScopeLabel: t("manager.projectScopeLabel"),
       teamLevelOption: t("manager.teamLevelOption"),
     };
@@ -247,7 +236,6 @@ export default async function InstructionsPage({
     clarifyError: t("card.clarifyError"),
     clarifyViewThread: t("card.clarifyViewThread"),
     safetyNote: t("card.safetyNote"),
-    helpLine: t("card.helpLine"),
   };
 
   return (

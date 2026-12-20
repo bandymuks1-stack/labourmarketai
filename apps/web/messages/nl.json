@@ -6525,9 +6525,6 @@
   "instructions": {
     "workerTitle": "Mijn instructies",
     "managerTitle": "Instructie aan een werknemer",
-    "workerIntro": "Instructies van uw manager. Het origineel wordt altijd bewaard, en u kunt om verduidelijking vragen.",
-    "managerIntro": "Schrijf een instructie in uw eigen taal. De werknemer ziet die, en het origineel blijft bewaard.",
-    "foundationNote": "Duidelijke, meertalige projectcommunicatie — een basis voor zowel veiligheid als gemak. Makkelijk te vinden, makkelijk te begrijpen, origineel bewaard.",
     "needsMigration": "Kon de actie niet voltooien. Probeer het opnieuw.",
     "attention": {
       "eyebrow": "Wat nu belangrijk is",
@@ -6547,7 +6544,6 @@
       "workerPlaceholder": "Kies een werknemer",
       "bodyLabel": "Instructie",
       "bodyPlaceholder": "Schrijf de instructie in uw eigen taal…",
-      "languageNote": "Schrijf in uw eigen taal. Het origineel wordt altijd bewaard; werknemers zien uw originele tekst en lezen, als er een vertaling beschikbaar is, in hun eigen taal.",
       "send": "Instructie versturen",
       "sending": "Versturen…",
       "sent": "Instructie verstuurd",
@@ -6555,7 +6551,6 @@
       "error": "Kon niet versturen. Probeer het opnieuw.",
       "selectWorkerError": "Kies eerst een werknemer uit de lijst.",
       "noWorkers": "U heeft nog geen toegewezen werknemers. Zodra u een werknemer aan uw ploeg toevoegt, kunt u instructies versturen.",
-      "scopeNote": "U kunt een instructie op ploegniveau sturen of een project kiezen. Een projectinstructie bereikt alleen werknemers die actief aan dat project zijn toegewezen.",
       "projectScopeLabel": "Bereik (optioneel)",
       "teamLevelOption": "Instructie op ploegniveau (hele ploeg)"
     },
@@ -6637,7 +6632,6 @@
       "ownNone": "niet vastgelegd",
       "blocked": "(afgewezen / verlopen)",
       "record": "Document vastleggen",
-      "helpLine": "Een vertaling helpt u de instructie te begrijpen, maar het origineel blijft bewaard.",
       "capabilityDemonstrated": "U heeft hier vastgelegd werk dat iemand anders heeft bevestigd.",
       "capabilitySelfReported": "U heeft hier vastgelegd werk dat nog door niemand anders is bevestigd.",
       "capabilityStillRequired": "Het document blijft vereist — vraag of deze ervaring daaraan getoetst kan worden.",

@@ -136,14 +136,8 @@ describe("honesty helper text — write in your own language; the original is wh
       expect(hint).not.toMatch(GUARANTEE);
     });
 
-    it(`${locale}: instructions language note is honest and promises nothing`, () => {
-      const note = get(loadMessages(locale), "instructions.manager.languageNote");
-      expect(note, `${locale} instructions.manager.languageNote`).toBeTruthy();
-      expect(note).toMatch(ORIGINAL_KEPT[locale]);
-      expect(note).not.toMatch(FALSE_NEGATION);
-      expect(note).not.toMatch(GUARANTEE);
-      // No forward-looking promise either ("will be added later").
-      expect(note).not.toMatch(/will be added|bus pridėt|будет добавлен/i);
+    it(`${locale}: the instructions composer carries no language note (owner rule 2026-12-20)`, () => {
+      expect(get(loadMessages(locale), "instructions.manager.languageNote")).toBeUndefined();
     });
   }
 

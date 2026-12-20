@@ -34,7 +34,6 @@ export interface InstructionCardLabels {
   clarifyError: string;
   clarifyViewThread: string;
   safetyNote: string;
-  helpLine: string;
 }
 
 export function WorkerInstructionCard({
@@ -154,7 +153,6 @@ export function WorkerInstructionCard({
             {labels.clarifyViewThread} →
           </Link>
         )}
-        <span className="text-meta text-text-muted">{labels.helpLine}</span>
       </div>
       {clarifyFailed && (
         <p

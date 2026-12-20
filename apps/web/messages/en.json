@@ -6525,9 +6525,6 @@
   "instructions": {
     "workerTitle": "My instructions",
     "managerTitle": "Instruction to a worker",
-    "workerIntro": "Instructions from your manager. The original is always kept, and you can ask for clarification.",
-    "managerIntro": "Write an instruction in your own language. The worker will see it, and the original stays preserved.",
-    "foundationNote": "Clear, multilingual project communication — a foundation for both safety and convenience. Easy to find, easy to understand, original preserved.",
     "needsMigration": "Couldn’t complete the action. Please try again.",
     "attention": {
       "eyebrow": "What matters now",
@@ -6547,7 +6544,6 @@
       "workerPlaceholder": "Choose a worker",
       "bodyLabel": "Instruction",
       "bodyPlaceholder": "Write the instruction in your own language…",
-      "languageNote": "Write in your own language. The original is always preserved; workers keep your original text and, when a translation is available, read it in their language.",
       "send": "Send instruction",
       "sending": "Sending…",
       "sent": "Instruction sent",
@@ -6555,7 +6551,6 @@
       "error": "Could not send. Please try again.",
       "selectWorkerError": "Choose a worker from the list first.",
       "noWorkers": "You don't have any assigned workers yet. Once you add a worker to your team, you can send instructions.",
-      "scopeNote": "You can send a team-level instruction or pick a project. A project instruction reaches only workers actively assigned to that project.",
       "projectScopeLabel": "Scope (optional)",
       "teamLevelOption": "Team-level instruction (whole team)"
     },
@@ -6637,7 +6632,6 @@
       "ownNone": "not recorded",
       "blocked": "(rejected / expired)",
       "record": "Record a document",
-      "helpLine": "A translation helps you understand the instruction, but the original stays preserved.",
       "capabilityDemonstrated": "You have recorded work here that someone else confirmed.",
       "capabilitySelfReported": "You have recorded work here, not yet confirmed by anyone else.",
       "capabilityStillRequired": "The document is still required — ask for this experience to be assessed against it.",

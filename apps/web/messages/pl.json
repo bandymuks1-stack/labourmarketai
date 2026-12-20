@@ -6525,9 +6525,6 @@
   "instructions": {
     "workerTitle": "Moje instrukcje",
     "managerTitle": "Instrukcja dla pracownika",
-    "workerIntro": "Instrukcje od Państwa kierownika. Oryginał jest zawsze zachowywany, a Państwo mogą poprosić o wyjaśnienie.",
-    "managerIntro": "Proszę napisać instrukcję w swoim własnym języku. Pracownik ją zobaczy, a oryginał pozostanie zachowany.",
-    "foundationNote": "Jasna, wielojęzyczna komunikacja projektowa — podstawa zarówno bezpieczeństwa, jak i wygody. Łatwa do znalezienia, łatwa do zrozumienia, oryginał zachowany.",
     "needsMigration": "Nie udało się wykonać akcji. Proszę spróbować ponownie.",
     "attention": {
       "eyebrow": "Co jest teraz ważne",
@@ -6547,7 +6544,6 @@
       "workerPlaceholder": "Wybierz pracownika",
       "bodyLabel": "Instrukcja",
       "bodyPlaceholder": "Proszę napisać instrukcję w swoim własnym języku…",
-      "languageNote": "Proszę pisać w swoim własnym języku. Oryginał jest zawsze zachowywany, a pracownicy widzą Państwa oryginalny tekst — nie ma automatycznego tłumaczenia.",
       "send": "Wyślij instrukcję",
       "sending": "Wysyłanie…",
       "sent": "Instrukcja wysłana",
@@ -6555,7 +6551,6 @@
       "error": "Nie udało się wysłać. Proszę spróbować ponownie.",
       "selectWorkerError": "Proszę najpierw wybrać pracownika z listy.",
       "noWorkers": "Nie mają Państwo jeszcze przypisanych pracowników. Gdy dodadzą Państwo pracownika do swojego zespołu, będzie można wysyłać instrukcje.",
-      "scopeNote": "Mogą Państwo wysłać instrukcję na poziomie zespołu albo wybrać projekt. Instrukcja projektowa dociera tylko do pracowników aktywnie przypisanych do tego projektu.",
       "projectScopeLabel": "Zakres (opcjonalnie)",
       "teamLevelOption": "Instrukcja na poziomie zespołu (cały zespół)"
     },
@@ -6637,7 +6632,6 @@
       "ownNone": "niezarejestrowane",
       "blocked": "(odrzucone / wygasłe)",
       "record": "Zarejestruj dokument",
-      "helpLine": "Tłumaczenie pomaga zrozumieć instrukcję, ale oryginał pozostaje zachowany.",
       "capabilityDemonstrated": "Jest tu zarejestrowana praca, którą potwierdziła inna osoba.",
       "capabilitySelfReported": "Jest tu zarejestrowana praca, jeszcze niepotwierdzona przez nikogo innego.",
       "capabilityStillRequired": "Dokument jest nadal wymagany — można poprosić o ocenę tego doświadczenia względem niego.",

@@ -6525,9 +6525,6 @@
   "instructions": {
     "workerTitle": "Mina instruktioner",
     "managerTitle": "Instruktion till en arbetstagare",
-    "workerIntro": "Instruktioner från din chef. Originalet sparas alltid, och du kan be om förtydligande.",
-    "managerIntro": "Skriv en instruktion på ditt eget språk. Arbetstagaren ser den, och originalet bevaras.",
-    "foundationNote": "Tydlig, flerspråkig projektkommunikation – en grund för både säkerhet och bekvämlighet. Lätt att hitta, lätt att förstå, originalet bevarat.",
     "needsMigration": "Åtgärden kunde inte slutföras. Försök igen.",
     "attention": {
       "eyebrow": "Det som är viktigt nu",
@@ -6547,7 +6544,6 @@
       "workerPlaceholder": "Välj en arbetstagare",
       "bodyLabel": "Instruktion",
       "bodyPlaceholder": "Skriv instruktionen på ditt eget språk…",
-      "languageNote": "Skriv på ditt eget språk. Originalet bevaras alltid; arbetstagarna behåller din originaltext och läser den, när en översättning finns, på sitt eget språk.",
       "send": "Skicka instruktion",
       "sending": "Skickar…",
       "sent": "Instruktionen har skickats",
@@ -6555,7 +6551,6 @@
       "error": "Det gick inte att skicka. Försök igen.",
       "selectWorkerError": "Välj först en arbetstagare i listan.",
       "noWorkers": "Du har inga tilldelade arbetstagare ännu. När du har lagt till en arbetstagare i ditt team kan du skicka instruktioner.",
-      "scopeNote": "Du kan skicka en instruktion till hela teamet eller välja ett projekt. En projektinstruktion når bara arbetstagare som är aktivt tilldelade projektet.",
       "projectScopeLabel": "Omfattning (valfritt)",
       "teamLevelOption": "Instruktion på teamnivå (hela teamet)"
     },
@@ -6637,7 +6632,6 @@
       "ownNone": "inte registrerat",
       "blocked": "(avvisat / utgånget)",
       "record": "Registrera ett dokument",
-      "helpLine": "En översättning hjälper dig att förstå instruktionen, men originalet bevaras.",
       "capabilityDemonstrated": "Du har registrerat arbete här som någon annan har bekräftat.",
       "capabilitySelfReported": "Du har registrerat arbete här som ännu inte har bekräftats av någon annan.",
       "capabilityStillRequired": "Dokumentet krävs fortfarande – be om att den här erfarenheten bedöms mot det.",

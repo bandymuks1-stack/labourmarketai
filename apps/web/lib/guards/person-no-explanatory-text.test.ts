@@ -155,3 +155,27 @@ describe("person home — first value and today regions", () => {
     ]);
   });
 });
+
+describe("instructions — worker card and manager composer", () => {
+  const PAGE = "app/[locale]/dashboard/instructions/page.tsx";
+  it("no intro, foundation note, help line, language or scope note", () => {
+    goneFromCode([PAGE, "components/app/worker-instruction-card.tsx", "components/app/manager-instruction-composer.tsx"], [
+      "workerIntro",
+      "managerIntro",
+      "foundationNote",
+      "helpLine",
+      "languageNote",
+      "scopeNote",
+    ]);
+    goneFromCatalogues([
+      "instructions.workerIntro",
+      "instructions.managerIntro",
+      "instructions.foundationNote",
+      "instructions.manager.languageNote",
+      "instructions.manager.scopeNote",
+      "instructions.card.helpLine",
+    ]);
+    // The translation caveat stays as the short label of the translated text.
+    expect(read("components/app/worker-instruction-card.tsx")).toContain("labels.autoTranslation");
+  });
+});

@@ -6525,9 +6525,6 @@
   "instructions": {
     "workerTitle": "Mano nurodymai",
     "managerTitle": "Nurodymas darbuotojui",
-    "workerIntro": "Nurodymai iš jūsų vadovo. Originalas visada išsaugotas, o jūs galite paprašyti patikslinti.",
-    "managerIntro": "Parašykite nurodymą savo kalba. Darbuotojas jį matys, o originalas išliks išsaugotas.",
-    "foundationNote": "Aiškus, daugiakalbis bendravimas projekte — ir saugumo, ir patogumo pagrindas. Lengva rasti, lengva suprasti, originalas išsaugotas.",
     "needsMigration": "Nepavyko atlikti veiksmo. Bandykite dar kartą.",
     "attention": {
       "eyebrow": "Kas dabar svarbu",
@@ -6547,7 +6544,6 @@
       "workerPlaceholder": "Pasirinkite darbuotoją",
       "bodyLabel": "Nurodymas",
       "bodyPlaceholder": "Parašykite nurodymą savo kalba…",
-      "languageNote": "Rašykite savo kalba. Originalas visada išsaugomas; darbuotojai mato jūsų originalų tekstą ir, kai vertimas pasiekiamas, skaito jį savo kalba.",
       "send": "Siųsti nurodymą",
       "sending": "Siunčiama…",
       "sent": "Nurodymas išsiųstas",
@@ -6555,7 +6551,6 @@
       "error": "Nepavyko išsiųsti. Bandykite dar kartą.",
       "selectWorkerError": "Pirmiausia pasirinkite darbuotoją iš sąrašo.",
       "noWorkers": "Kol kas neturite priskirtų darbuotojų. Kai pridėsite darbuotoją prie komandos, galėsite siųsti nurodymus.",
-      "scopeNote": "Galite siųsti komandos lygio nurodymą arba pasirinkti projektą. Projekto nurodymą gauna tik tam projektui aktyviai priskirti darbuotojai.",
       "projectScopeLabel": "Apimtis (neprivaloma)",
       "teamLevelOption": "Komandos lygio nurodymas (visa komanda)"
     },
@@ -6637,7 +6632,6 @@
       "ownNone": "neįrašyta",
       "blocked": "(atmesta / pasibaigė)",
       "record": "Įrašyti dokumentą",
-      "helpLine": "Vertimas padeda suprasti nurodymą, bet originalas išlieka išsaugotas.",
       "capabilityDemonstrated": "Turite čia užfiksuotų darbų, kuriuos patvirtino kitas asmuo.",
       "capabilitySelfReported": "Turite čia užfiksuotų darbų, kurių dar niekas kitas nepatvirtino.",
       "capabilityStillRequired": "Dokumentas vis tiek reikalingas — paprašykite, kad ši patirtis būtų įvertinta jo atžvilgiu.",
