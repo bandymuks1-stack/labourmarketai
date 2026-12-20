@@ -776,10 +776,13 @@ export const SCOPED_OWNER_WAIVERS = [
       // žingsnių paaiškinimus atšaukiamas."
       // #4142: the public vacancy card drops its source badge line, its "no on-platform
       // application" line, its "ad language" line and its "employer and place after sign-in"
-      // line; /jobs stops passing the last two. A foreign advert shows its language as a
-      // chip ("SV") instead of a sentence. /jobs/[id] shows the provider's named licence
-      // attribution to every reader whose row carries an approved source code (anonymous
-      // visitors too), so the required credit still reaches them.
+      // line; /jobs stops passing the last two. The card names no language at all (no
+      // sentence, no chip); the publisher's words keep lang=. /jobs drops the notes above the
+      // list: the intro paragraphs, the profession scope sentence with its "all jobs" link
+      // (the pre-selected profession and "All professions" in the select say it) and the
+      // saved-list note. /jobs/[id] shows the provider's named licence attribution to every
+      // reader whose row carries an approved source code (anonymous visitors too), so the
+      // required credit still reaches them.
       // Only the number is added; axiom, codes, surfaces, files, expiry and subset rule are
       // unchanged; `product-gate.mjs` is not touched. Valid only with the owner's approval of
       // the exact head.
