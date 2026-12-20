@@ -42,7 +42,6 @@ import { loadOrganizationLivingCv } from "@/lib/company/organization-living-cv";
 import { BusinessPublicProfilePanel } from "@/components/app/business-public-profile-panel";
 import { OrgTier1Warning } from "@/components/app/org-tier1-warning";
 import { HelpRequestPanel } from "@/components/app/help-request-panel";
-import { FeatureNote } from "@/components/app/feature-note";
 import { MembershipInvitationsPanel } from "@/components/app/membership-invitations-panel";
 import { OrganizationMembersSection } from "@/components/app/organization-members-section";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -112,7 +111,6 @@ export default async function CompanySettingsPage({
       : null;
   const tDisclosure = await getTranslations("common.disclosure");
   const tCompany = await getTranslations("roleDashboards.company");
-  const tNotes = await getTranslations("featureNotes");
   const tMembers = await getTranslations("organizationMembers");
   const tPlan = await getTranslations("accountPlan");
 
@@ -311,18 +309,9 @@ export default async function CompanySettingsPage({
 
         <OrgTier1Warning />
 
-        <section
-          className="card-border flex flex-col gap-2 p-4"
-          data-testid="company-dashboard-pilot-disclaimer"
-        >
-          <p className="text-sm text-text-secondary">{tCompany("pilotDisclaimer")}</p>
-        </section>
-
         {/* WAGON 10 (areas 18+19) — typed INTERNAL help requests. Creates an
             operator-visible customer_requests record; sends nothing. */}
         <HelpRequestPanel demandOptions={[]} />
-
-        <FeatureNote testId="feature-note-company">{tNotes("companySpace")}</FeatureNote>
 
       </Fold>
 

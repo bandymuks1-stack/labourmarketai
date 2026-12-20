@@ -2275,7 +2275,6 @@
       },
       "title": "Företagets arbetsyta",
       "subtitle": "Företagskontexten är en ingång, inte en begränsning. Du kan ha andra roller och lägga till fler senare via rollväljaren.",
-      "pilotDisclaimer": "Matchning erbjuds inte ännu. Inget blir offentligt automatiskt. Du kan i lugn och ro förbereda din första förfrågan – den sparas direkt och förblir privat för dig.",
       "profileLink": "Mina färdigheter (om du också är en person, inte bara ett företag)",
       "nextActions": {
         "heading": "Nästa steg",
@@ -3738,7 +3737,6 @@
   },
   "featureNotes": {
     "personSpace": "Ditt personliga utrymme: hantera din profil, sök arbete, arbeta, köp eller erbjud tjänster som person.",
-    "companySpace": "Ditt företagsutrymme: lägg upp behov, anställ, hantera team och projekt, köp eller sälj tjänster.",
     "workerProfile": "Ditt yrkespass: CV, färdigheter och arbetsjournal på ett ställe. Färdigheter visas ärligt – vad som väntar på granskning och vad som har belägg.",
     "companyProfile": "Företagsprofil: din organisations uppgifter och verksamhetstyp. Bemanningsverksamhet är en funktion i företaget, inte en separat identitet.",
     "documentsReadiness": "Beredskap och dokument: vi visar ärligt om du är redo att arbeta lokalt eller utomlands. Utan rätt dokument lovar vi aldrig rätt att arbeta utomlands.",

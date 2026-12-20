@@ -115,6 +115,16 @@ const ROWS: readonly Row[] = [
       },
     ],
   },
+  {
+    item: "Settings: pilot disclaimer and the company-space feature note",
+    removedKeys: ["roleDashboards.company.pilotDisclaimer", "featureNotes.companySpace"],
+    sources: [
+      {
+        file: "app/[locale]/dashboard/company/settings/page.tsx",
+        absent: [/pilotDisclaimer/, /company-dashboard-pilot-disclaimer/, /FeatureNote/, /companySpace/],
+      },
+    ],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {

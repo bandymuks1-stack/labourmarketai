@@ -2275,7 +2275,6 @@
       },
       "title": "Company workspace",
       "subtitle": "Company context is an entry point, not a limit. You can hold other roles and add more later via the role switcher.",
-      "pilotDisclaimer": "Matching is not offered yet. Nothing becomes public automatically. You can prepare your first request calmly — it's saved right away and stays private to you.",
       "profileLink": "My skills (if you're also a person, not only a company)",
       "nextActions": {
         "heading": "Next steps",
@@ -3738,7 +3737,6 @@
   },
   "featureNotes": {
     "personSpace": "Your personal space: manage your profile, look for work, work, buy or offer services as a person.",
-    "companySpace": "Your company space: raise needs, hire, manage teams and projects, buy or sell services.",
     "workerProfile": "Your professional passport: CV, skills and work journal in one place. Skills are shown honestly — what is awaiting review and what is backed.",
     "companyProfile": "Company profile: your organisation details and activity type. Agency activity is a company function, not a separate identity.",
     "documentsReadiness": "Readiness and documents: we show honestly whether you are ready to work locally or abroad. Without the right documents we never promise the right to work abroad.",

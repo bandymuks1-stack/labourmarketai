@@ -17,7 +17,6 @@ const loadMsg = (loc: string) => JSON.parse(read(`messages/${loc}.json`));
 
 const FEATURE_KEYS = [
   "personSpace",
-  "companySpace",
   "workerProfile",
   "companyProfile",
   "documentsReadiness",
@@ -72,7 +71,6 @@ describe("FeatureNote component exists and is placed on key surfaces", () => {
   const SURFACES: [string, string][] = [
     ["app/[locale]/dashboard/opportunities/page.tsx", "opportunities"],
     ["app/[locale]/dashboard/profile/page.tsx", "workerProfile"],
-    ["app/[locale]/dashboard/company/settings/page.tsx", "companySpace"],
   ];
   for (const [file, key] of SURFACES) {
     it(`${file} renders FeatureNote with featureNotes.${key}`, () => {

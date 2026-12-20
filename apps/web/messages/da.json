@@ -2275,7 +2275,6 @@
       },
       "title": "Virksomhedsområde",
       "subtitle": "Virksomhedskonteksten er et indgangspunkt, ikke en begrænsning. Du kan have andre roller og tilføje flere senere via rollevælgeren.",
-      "pilotDisclaimer": "Matchning tilbydes endnu ikke. Intet bliver offentligt automatisk. Du kan i ro og mag forberede din første forespørgsel — den gemmes med det samme og forbliver privat for dig.",
       "profileLink": "Mine færdigheder (hvis du også er en person, ikke kun en virksomhed)",
       "nextActions": {
         "heading": "Næste skridt",
@@ -3738,7 +3737,6 @@
   },
   "featureNotes": {
     "personSpace": "Dit personlige område: administrer din profil, søg arbejde, arbejd, køb eller tilbyd tjenester som person.",
-    "companySpace": "Dit virksomhedsområde: opret behov, ansæt, administrer teams og projekter, køb eller sælg tjenester.",
     "workerProfile": "Dit faglige pas: CV, færdigheder og arbejdsjournal samlet ét sted. Færdigheder vises ærligt — hvad der afventer gennemgang, og hvad der er underbygget.",
     "companyProfile": "Virksomhedsprofil: din organisations oplysninger og aktivitetstype. Bureauaktivitet er en virksomhedsfunktion, ikke en separat identitet.",
     "documentsReadiness": "Parathed og dokumenter: vi viser ærligt, om du er klar til at arbejde lokalt eller i udlandet. Uden de rette dokumenter lover vi aldrig ret til at arbejde i udlandet.",
