@@ -19,6 +19,8 @@ import {
   signingKeyMatches,
   verifyWriteReceipt,
   requireCurrentPolicy,
+  writeMoment,
+  writerView,
 } from "./wip-executor.mjs";
 
 const owner = "owner";
@@ -420,6 +422,61 @@ test("at most one signed revision per second", () => {
   assert.equal(nextWritableSecond("2026-12-08T09:00:00Z", Date.parse("2026-12-08T10:00:00.400Z")), Date.parse("2026-12-08T10:00:00Z"));
 });
 
+test("a write is signed early in a writable second, never late in one", () => {
+  const at = (iso) => Date.parse(iso);
+  // Early in a writable second: now.
+  assert.equal(writeMoment("2026-12-08T10:00:00Z", at("2026-12-08T10:00:01.100Z")), at("2026-12-08T10:00:01.100Z"));
+  assert.equal(writeMoment("2026-12-08T09:00:00Z", at("2026-12-08T10:00:00.300Z")), at("2026-12-08T10:00:00.300Z"));
+  // Late in a writable second: the start of the next one.
+  assert.equal(writeMoment("2026-12-08T10:00:00Z", at("2026-12-08T10:00:01.908Z")), at("2026-12-08T10:00:02.050Z"));
+  assert.equal(writeMoment("2026-12-08T09:00:00Z", at("2026-12-08T10:00:00.301Z")), at("2026-12-08T10:00:01.050Z"));
+  // The current second already holds the last revision: the next one.
+  assert.equal(writeMoment("2026-12-08T10:00:01Z", at("2026-12-08T10:00:01.100Z")), at("2026-12-08T10:00:02.050Z"));
+});
+
+test("the writer reads a crossed write as the snapshot it signed; the gates still refuse it", () => {
+  const signed = registerComment([managed], t0);
+  const crossed = { ...signed, updated_at: second(t0 + 1000) };
+  // Both gates refuse the crossed write.
+  assert.throws(() => readWorkRegistry([ownerLane, crossed], owner, config), /SNAPSHOT_INVALID/);
+  // The writer reads exactly the claims it signed, and only for writing.
+  const view = writerView({ comments: [ownerLane, crossed], owner, config });
+  assert.equal(view.crossed, true);
+  const { revision, claims } = readWorkRegistry(view.comments, owner, config);
+  assert.deepEqual(claims, [managed]);
+  assert.equal(revision, readWorkRegistry([ownerLane, signed], owner, config).revision);
+  // The next accepted request writes a valid revision of those claims.
+  const plan = planWrite({
+    comments: view.comments, owner, config, snapshotExtras: extras,
+    request: { action: "pause", item: "OI-12", branch: "fix/one", expectedRevision: revision },
+    session: "s1", dispatch, privateKey, now: t0 + 3000,
+  });
+  assert.deepEqual(plan.problems, []);
+  const rewritten = { ...crossed, body: plan.body, updated_at: second(t0 + 3000) };
+  assert.deepEqual(readWorkRegistry([ownerLane, rewritten], owner, config).claims, [{ ...managed, state: "WAITING" }]);
+  // A valid register is read as it is.
+  const valid = [ownerLane, signed];
+  assert.deepEqual(writerView({ comments: valid, owner, config }), { comments: valid, crossed: false });
+  // Up to three seconds late is read as signed.
+  for (const late of [2000, 3000]) {
+    assert.equal(writerView({ comments: [ownerLane, { ...signed, updated_at: second(t0 + late) }], owner, config }).crossed, true);
+  }
+  // Never more than three seconds late, never earlier than signed.
+  assert.throws(() => writerView({ comments: [ownerLane, { ...signed, updated_at: second(t0 + 4000) }], owner, config }), /SNAPSHOT_INVALID/);
+  assert.throws(() => writerView({ comments: [ownerLane, { ...signed, updated_at: second(t0 - 1000) }], owner, config }), /SNAPSHOT_INVALID/);
+  // Never another key, another author, or claims edited after signing.
+  const otherKey = { ...crossed, body: encodeCoordinatorRegister({
+    ownerClaims: readClaims([ownerLane], owner), claims: [managed], commentId: config.commentId,
+    privateKey: other.privateKey, now: t0,
+  }) };
+  assert.throws(() => writerView({ comments: [ownerLane, otherKey], owner, config }), /SNAPSHOT_INVALID/);
+  assert.throws(() => writerView({ comments: [ownerLane, { ...crossed, user: { ...crossed.user, id: 99 } }], owner, config }), /SNAPSHOT_UNVERIFIED/);
+  const edited = { ...crossed, body: crossed.body.replace("fix/one", "fix/two") };
+  assert.throws(() => writerView({ comments: [ownerLane, edited], owner, config }), /SNAPSHOT_INVALID/);
+  // The owner lines must still match what was signed.
+  assert.throws(() => writerView({ comments: [{ ...ownerLane, body: "" }, crossed], owner, config }));
+});
+
 test("a valid transition yields one signed line the gates read back exactly", () => {
   const comments = [ownerLane, registerComment([managed], t0 - 5000)];
   const { revision } = readWorkRegistry(comments, owner, config);
@@ -454,6 +511,18 @@ test("each write attempt checks current main after the paginated reads and refus
   assert.ok(attempt.indexOf("readFacts()") >= 0 && attempt.indexOf("readFacts()") < recheck);
   assert.ok(attempt.indexOf("comments = laneComments()") >= 0 && attempt.indexOf("comments = laneComments()") < recheck);
   assert.ok(recheck < attempt.indexOf("const body = signRegister("));
+  // A crossed write is decided against its signed claims; the live checks use the real comment.
+  const setup = source.slice(source.indexOf("let comments = laneComments();"), source.indexOf("for (let attempt = 1;"));
+  assert.ok(setup.includes("view = writerView({ comments, owner, config })"));
+  assert.ok(setup.includes("const registry = readWorkRegistry(view.comments, owner, config)"));
+  assert.ok(setup.includes("planWrite({ comments: view.comments, owner, config,"));
+  assert.ok(setup.includes("const ownerBaseline = JSON.stringify(readClaims(comments, owner))"));
+  assert.ok(setup.includes("let previous = comments.find((c) => c?.id === config.commentId)"));
+  assert.ok(attempt.includes("const body = signRegister({ comments, owner, config, claims: plan.claims"));
+  // The moment is chosen after every read, right before signing.
+  const moment = attempt.indexOf("writeMoment(previous.updated_at, Date.now())");
+  assert.ok(recheck < moment && moment < attempt.indexOf("const signedAt = Date.now()"));
+  assert.ok(attempt.indexOf("const signedAt = Date.now()") < attempt.indexOf("const body = signRegister("));
   assert.ok(attempt.indexOf("const body = signRegister(") < attempt.indexOf('"PATCH"'));
 });
 
