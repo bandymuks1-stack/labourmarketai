@@ -7,12 +7,10 @@ import { checkWorkerReservation } from "@/lib/planning/worker-reservation";
 import {
   groupMembers,
   parseAssignResult,
-  parseTeamAssignmentState,
   refusalOf,
   type TeamAssignOutcome,
   type TeamAssignRefusal,
   type TeamAssignmentRow,
-  type TeamAssignmentState,
   type TeamMemberCalendar,
 } from "@/lib/projects/team-assignment-model";
 
@@ -120,23 +118,23 @@ export async function endTeamAssignment(input: {
 }
 
 /**
- * One team assignment row as it stands, under the caller's RLS (whoever may
- * end it may read it: the select policy is a superset of the end RPC's
- * authority). The move proves its outcome by it. Nothing is written.
+ * A TEAM FROM ONE PROJECT TO ANOTHER: the ONE RPC `move_team_assignment_v1`
+ * (one transaction: the source row locked, both authority rules checked before
+ * any write, the target row inserted and the source ended with a link to it
+ * and to this request). The raw answer goes to `moveTeamCore`, which reads it.
  */
-export async function readTeamAssignmentState(assignmentId: string): Promise<TeamAssignmentState> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await asAny(supabase)
-      .from("team_assignments")
-      .select("team_org_id, project_id, work_object_id, task_id, ended_at, end_reason")
-      .eq("id", assignmentId)
-      .maybeSingle();
-    if (error) return { state: "unread" };
-    return parseTeamAssignmentState(data);
-  } catch {
-    return { state: "unread" };
-  }
+export async function callMoveTeamAssignment(input: {
+  readonly sourceAssignmentId: string;
+  readonly targetProjectId: string;
+  readonly requestId: string;
+}): Promise<{ readonly data: unknown; readonly error: { code?: string | null; message?: string | null } | null }> {
+  const supabase = await createClient();
+  const { data, error } = await asAny(supabase).rpc("move_team_assignment_v1", {
+    p_source_assignment_id: input.sourceAssignmentId,
+    p_target_project_id: input.targetProjectId,
+    p_request_id: input.requestId,
+  });
+  return { data, error: error ?? null };
 }
 
 /**

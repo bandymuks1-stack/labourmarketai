@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 
 import {
   assignTeamToWork,
+  callMoveTeamAssignment,
   endTeamAssignment,
-  readTeamAssignmentState,
   type EndTeamAssignmentResult,
   type TeamAssignResult,
 } from "@/lib/projects/team-assignment";
@@ -63,42 +63,32 @@ export async function endTeamAssignmentAction(input: {
 }
 
 /**
- * The project square's team move: the two writes above, composed by
- * `moveTeamCore` (the source ended first with this request's token, the
- * destination only by the proven winner; never an undo on a guess). Same
- * shape checks, same database authority. `requestId` is made once per
- * what-if on the screen and sent again on a retry, so a retry resumes the
- * same move.
+ * The project square's team move: ONE call of `move_team_assignment_v1`
+ * through `moveTeamCore` (one transaction in the database; both authority
+ * rules before any write; no two-write fallback). `requestId` is made once
+ * per what-if on the screen and sent again on a retry: a replay writes
+ * nothing and returns the recorded result.
  */
 export async function moveTeamAssignmentAction(input: {
-  teamId: string;
   fromAssignmentId: string;
   toProjectId: string;
   requestId: string;
 }): Promise<MoveTeamResult> {
-  if (
-    !UUID.test(input.teamId) ||
-    !UUID.test(input.fromAssignmentId) ||
-    !UUID.test(input.toProjectId) ||
-    !UUID.test(input.requestId)
-  ) {
-    return { kind: "refused", code: "error", restored: false };
+  if (!UUID.test(input.fromAssignmentId) || !UUID.test(input.toProjectId) || !UUID.test(input.requestId)) {
+    return { kind: "refused", code: "move_input_required" };
   }
   const result = await moveTeamCore(
     {
-      teamId: input.teamId,
       fromAssignmentId: input.fromAssignmentId,
       toProjectId: input.toProjectId,
       requestId: input.requestId.toLowerCase(),
     },
-    {
-      end: (assignmentId, reason) => endTeamAssignment({ assignmentId, reason }),
-      assign: (teamId, projectId) => assignTeamToWork({ teamId, projectId }),
-      read: (assignmentId) => readTeamAssignmentState(assignmentId),
-    },
+    (args) => callMoveTeamAssignment(args),
   );
-  revalidatePath("/", "layout");
-  if (result.kind === "moved") {
+  if (result.kind === "moved" || result.kind === "already_moved" || result.kind === "unknown") {
+    revalidatePath("/", "layout");
+  }
+  if (result.kind === "moved" && !result.replayed) {
     emitServerFunnelEvent(FUNNEL_EVENTS.projectAssigned, {
       source: "projects",
       metadata: { surface: "projects", role_context: "company" },

@@ -1,140 +1,118 @@
-import type { EndTeamAssignmentResult, TeamAssignResult } from "@/lib/projects/team-assignment";
-import type { TeamAssignRefusal, TeamAssignmentState } from "@/lib/projects/team-assignment-model";
-
 /**
- * A TEAM FROM ONE PROJECT TO ANOTHER, as a composition of the two existing
- * team assignment writes (WRK-6): `end_team_assignment_v1` on the source, then
- * `assign_team_to_work_v1` on the destination. The replace path of the assign
- * RPC is same-project only, so a move between projects is these two steps.
+ * A TEAM FROM ONE PROJECT TO ANOTHER (WRK-6, the project square): ONE call
+ * of the ONE RPC `move_team_assignment_v1`. The database does the move in one
+ * transaction — the source row locked, the end rule (source) and the assign
+ * rule (target) checked before any write, the target row inserted and the
+ * source ended with a link to it and to this request — so there is no second
+ * write here, no compensation and no fallback to two calls.
  *
- * What the database guarantees, and what this relies on:
- *   - the end locks the source row (`FOR UPDATE`): of any number of
- *     concurrent ends exactly one turns it from active to ended and stores its
- *     reason, once; every other caller gets `already_ended`;
- *   - the destination row is unique per (team, project) while active and is
- *     SHARED: `already_assigned` cannot tell whose row it is, so a destination
- *     row is never ended by a move — not as an undo, not on a guess;
- *   - a named refusal is raised before any write, in one transaction: nothing
- *     was committed. Only `error` (network, timeout) is ambiguous.
+ * The same `requestId` sent again (a retry after a lost answer) is a replay:
+ * the database returns the recorded result and writes nothing; with another
+ * target it is refused. A late replay never brings back an ended target.
  *
- * So the order is: END THE SOURCE FIRST with this request's own token
- * (`moved:<requestId>`) as the end reason. The request whose token the source
- * row carries is the ONE winner, proven by the row, not by timing; only the
- * winner assigns the destination. A loser writes nothing more. An outcome
- * that cannot be proven is `unknown`: never reported as moved, never
- * compensated. The same requestId sent again (a retry after a lost answer)
- * resumes the same move and cannot make a second destination.
+ *   moved          — the team is on the target, by this request;
+ *   already_moved  — the source is no longer active (moved or ended by
+ *                    anything else), or this request's target has ended since;
+ *   not_authorized — the caller lacks either rule; nothing was written;
+ *   refused        — a named refusal; nothing was written;
+ *   unavailable    — the RPC is not in the database yet; nothing was written;
+ *   unknown        — no answer to read (network, timeout). One transaction:
+ *                    either all of it committed or none; the same request
+ *                    sent again tells which.
  *
- *   moved    — the source ended by THIS request (its token on the row) and the
- *              team active on the destination;
- *   refused  — not moved: the source untouched, or (`restored`) assigned to the
- *              source project again after the destination refused;
- *   unknown  — not provable from here; the screen reads the truth again.
- *
- * No read or write of its own: the steps arrive as functions.
+ * No read or write of its own: the call arrives as a function.
  */
 
+export type MoveTeamRefusal =
+  | "move_input_required"
+  | "request_reused"
+  | "one_scope_only"
+  | "same_project"
+  | "not_a_team"
+  | "project_completed"
+  | "team_has_no_members"
+  | "already_on_target";
+
 export type MoveTeamResult =
-  | { readonly kind: "moved"; readonly assignmentId: string }
-  | { readonly kind: "refused"; readonly code: TeamAssignRefusal | "changed"; readonly restored: boolean }
+  | { readonly kind: "moved"; readonly assignmentId: string; readonly replayed: boolean }
+  | { readonly kind: "already_moved" }
+  | { readonly kind: "not_authorized" }
+  | { readonly kind: "refused"; readonly code: MoveTeamRefusal }
+  | { readonly kind: "unavailable" }
   | { readonly kind: "unknown" };
 
-export interface MoveTeamSteps {
-  readonly end: (assignmentId: string, reason: string) => Promise<EndTeamAssignmentResult>;
-  readonly assign: (teamId: string, projectId: string) => Promise<TeamAssignResult>;
-  readonly read: (assignmentId: string) => Promise<TeamAssignmentState>;
+export interface MoveTeamRpcAnswer {
+  readonly data: unknown;
+  readonly error: { readonly code?: string | null; readonly message?: string | null } | null;
 }
 
-/** A write that failed without a named refusal may still have committed. */
-const ATTEMPTS = 3;
+export type MoveTeamCall = (input: {
+  readonly sourceAssignmentId: string;
+  readonly targetProjectId: string;
+  readonly requestId: string;
+}) => Promise<MoveTeamRpcAnswer>;
 
-export const moveToken = (requestId: string) => `moved:${requestId}`;
+const REFUSALS: ReadonlySet<string> = new Set<MoveTeamRefusal>([
+  "move_input_required",
+  "request_reused",
+  "one_scope_only",
+  "same_project",
+  "not_a_team",
+  "project_completed",
+  "team_has_no_members",
+  "already_on_target",
+]);
 
-const UNKNOWN: MoveTeamResult = { kind: "unknown" };
-const refused = (code: TeamAssignRefusal | "changed", restored = false): MoveTeamResult => ({
-  kind: "refused",
-  code,
-  restored,
-});
+/** The function is not in the database (PostgreSQL / PostgREST). */
+const MISSING_FUNCTION = new Set(["42883", "PGRST202"]);
 
-type Proof =
-  | { readonly won: true; readonly projectId: string }
-  | { readonly won: false; readonly result: MoveTeamResult };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Read one answer of `move_team_assignment_v1`. Anything not whole is `unknown`. */
+export function moveTeamOutcome(answer: MoveTeamRpcAnswer): MoveTeamResult {
+  const { data, error } = answer;
+  if (error) {
+    const code = error.code ?? "";
+    if (MISSING_FUNCTION.has(code)) return { kind: "unavailable" };
+    if (code === "42501") return { kind: "not_authorized" };
+    // The one unique index a move can still meet: the request id, taken by a
+    // concurrent move of another row. The transaction was rolled back.
+    if (code === "23505") return { kind: "refused", code: "request_reused" };
+    const word = (error.message ?? "").trim();
+    if (code === "22023" && word === "source_not_active") return { kind: "already_moved" };
+    if (code === "22023" && REFUSALS.has(word)) return { kind: "refused", code: word as MoveTeamRefusal };
+    return { kind: "unknown" };
+  }
+  if (!data || typeof data !== "object") return { kind: "unknown" };
+  const d = data as { outcome?: unknown; assignment_id?: unknown; target_active?: unknown };
+  if (typeof d.assignment_id !== "string" || !UUID.test(d.assignment_id)) return { kind: "unknown" };
+  if (d.outcome === "moved") return { kind: "moved", assignmentId: d.assignment_id, replayed: false };
+  if (d.outcome === "replayed") {
+    // This request's move, recorded earlier. Its target may have ended since:
+    // then the team is not there, and nothing brings it back.
+    if (d.target_active === true) return { kind: "moved", assignmentId: d.assignment_id, replayed: true };
+    if (d.target_active === false) return { kind: "already_moved" };
+  }
+  return { kind: "unknown" };
+}
 
 export async function moveTeamCore(
   input: {
-    readonly teamId: string;
     readonly fromAssignmentId: string;
     readonly toProjectId: string;
     readonly requestId: string;
   },
-  steps: MoveTeamSteps,
+  call: MoveTeamCall,
 ): Promise<MoveTeamResult> {
-  const token = moveToken(input.requestId);
-
-  // The source as it stands, before any write.
-  const before = await steps.read(input.fromAssignmentId);
-  if (before.state === "unread") return refused("error");
-  if (before.teamId !== input.teamId) return refused("changed");
-  let proof: Proof;
-  if (before.state === "ended") {
-    // A replay of this request after a lost answer resumes it; any other end
-    // is someone else's.
-    if (before.reason !== token) return refused("changed");
-    proof = { won: true, projectId: before.projectId };
-  } else {
-    if (before.scoped) return refused("one_scope_only");
-    if (before.projectId === input.toProjectId) return refused("team_and_project_required");
-    proof = await endSource(input.fromAssignmentId, token, before.projectId, steps);
+  try {
+    return moveTeamOutcome(
+      await call({
+        sourceAssignmentId: input.fromAssignmentId,
+        targetProjectId: input.toProjectId,
+        requestId: input.requestId,
+      }),
+    );
+  } catch {
+    return { kind: "unknown" };
   }
-  if (!proof.won) return proof.result;
-
-  // Only the proven winner reaches the destination.
-  let refusal: TeamAssignRefusal | null = null;
-  for (let i = 0; i < ATTEMPTS && refusal === null; i++) {
-    const r = await steps.assign(input.teamId, input.toProjectId);
-    // created or already_assigned: the team is active on the destination.
-    if (r.status === "ok") return { kind: "moved", assignmentId: r.assignmentId };
-    if (r.status !== "error") refusal = r.status;
-  }
-  if (refusal === null) return UNKNOWN;
-
-  // The destination refused before writing anything: the team goes back on
-  // the source project. Nobody else holds the source — every other request
-  // lost to this one's token.
-  for (let i = 0; i < ATTEMPTS; i++) {
-    const r = await steps.assign(input.teamId, proof.projectId);
-    if (r.status === "ok") return refused(refusal, true);
-    if (r.status !== "error") return UNKNOWN;
-  }
-  return UNKNOWN;
-}
-
-/**
- * End the source with this request's token and prove who ended it. The row
- * decides: our token = won; any other end = lost (nothing more is written);
- * still active after an ambiguous failure = the end is tried again (a write
- * still in flight is serialized by the row lock, so the retry either ends it
- * or answers `already_ended`, and the token is read again).
- */
-async function endSource(assignmentId: string, token: string, projectId: string, steps: MoveTeamSteps): Promise<Proof> {
-  let ambiguous = false;
-  for (let i = 0; i < ATTEMPTS; i++) {
-    const r = await steps.end(assignmentId, token);
-    if (r.status === "ok" && r.outcome === "ended") return { won: true, projectId };
-    const named = r.status !== "ok" && r.status !== "error" ? r.status : null;
-    // A named refusal with no earlier ambiguous attempt: nothing committed.
-    if (named && !ambiguous) return { won: false, result: refused(named) };
-    if (r.status === "error") ambiguous = true;
-    const row = await steps.read(assignmentId);
-    if (row.state === "unread") return { won: false, result: UNKNOWN };
-    if (row.state === "ended") {
-      return row.reason === token
-        ? { won: true, projectId: row.projectId }
-        : { won: false, result: refused("changed") };
-    }
-    // Still active: nothing of ours committed, so a named refusal is final.
-    if (named) return { won: false, result: refused(named) };
-  }
-  return { won: false, result: UNKNOWN };
 }

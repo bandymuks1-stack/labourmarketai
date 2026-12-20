@@ -36,42 +36,6 @@ export interface TeamAssignmentRow {
   readonly members: readonly TeamAssignmentMember[];
 }
 
-/**
- * One team assignment row as a move proves its outcome by: who it belongs to,
- * where, whether it is scoped, and — once ended — the reason stored ONCE by
- * the transaction that ended it. `unread` = not answered (or not visible):
- * never read as active or as ended.
- */
-export type TeamAssignmentState =
-  | {
-      readonly state: "active";
-      readonly teamId: string;
-      readonly projectId: string;
-      readonly scoped: boolean;
-    }
-  | {
-      readonly state: "ended";
-      readonly teamId: string;
-      readonly projectId: string;
-      readonly scoped: boolean;
-      readonly reason: string | null;
-    }
-  | { readonly state: "unread" };
-
-/** Parse one `team_assignments` row; anything not whole is `unread`. */
-export function parseTeamAssignmentState(row: unknown): TeamAssignmentState {
-  if (!row || typeof row !== "object") return { state: "unread" };
-  const r = row as Record<string, unknown>;
-  if (typeof r.team_org_id !== "string" || typeof r.project_id !== "string") return { state: "unread" };
-  const base = {
-    teamId: r.team_org_id,
-    projectId: r.project_id,
-    scoped: r.work_object_id != null || r.task_id != null,
-  };
-  if (r.ended_at == null) return { state: "active", ...base };
-  return { state: "ended", ...base, reason: typeof r.end_reason === "string" ? r.end_reason : null };
-}
-
 export function scopeOf(row: {
   readonly workObjectId: string | null;
   readonly taskId: string | null;

@@ -1,3 +1,4 @@
+import type { MoveTeamResult } from "@/lib/projects/move-team-core";
 import type { TeamAssignmentRow } from "@/lib/projects/team-assignment-model";
 
 /**
@@ -170,4 +171,31 @@ export function squareMoveTargets(
 /** Whether a card shows a Move control at all. */
 export function squareCardMovable(card: SquareCard, columns: readonly SquareColumn[], mayMove: boolean): boolean {
   return squareMoveTargets(card, columns, mayMove).length > 0;
+}
+
+/**
+ * What the square shows after a team Move (state words only):
+ *   moved       — done;
+ *   changed     — the source moved or ended meanwhile: choose again;
+ *   failed      — refused before any write;
+ *   unknown     — no answer: the board reads again, Move sends the same
+ *                 request (a replay writes nothing);
+ *   unavailable — the move is not in the database yet: Move stays off.
+ */
+export type SquareTeamMoveOutcome = "moved" | "changed" | "failed" | "unknown" | "unavailable";
+
+export function squareTeamMoveOutcome(result: MoveTeamResult): SquareTeamMoveOutcome {
+  switch (result.kind) {
+    case "moved":
+      return "moved";
+    case "already_moved":
+      return "changed";
+    case "not_authorized":
+    case "refused":
+      return "failed";
+    case "unavailable":
+      return "unavailable";
+    case "unknown":
+      return "unknown";
+  }
 }

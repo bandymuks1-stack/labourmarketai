@@ -1,51 +1,75 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { EndTeamAssignmentResult, TeamAssignResult } from "@/lib/projects/team-assignment";
+import { moveTeamCore, moveTeamOutcome } from "./move-team-core";
 
-import { moveTeamCore } from "./move-team-core";
-
-const input = { teamId: "t1", fromAssignmentId: "old", toProjectId: "p2" };
-const created: TeamAssignResult = { status: "ok", outcome: "created", assignmentId: "new", memberCalendar: [] };
-const ok: EndTeamAssignmentResult = { status: "ok", outcome: "ended" };
-const refused: EndTeamAssignmentResult = { status: "not_authorized" };
+const NEW = "11111111-1111-4111-8111-111111111111";
+const input = { fromAssignmentId: "old", toProjectId: "p2", requestId: "r1" };
+const err = (code: string, message = "") => ({ data: null, error: { code, message } });
 
 describe("moving a team between projects", () => {
-  it("assigns the destination first, then ends the source", async () => {
-    const calls: string[] = [];
-    const r = await moveTeamCore(input, {
-      assign: vi.fn(async (t, p) => (calls.push(`assign ${t} ${p}`), created)),
-      end: vi.fn(async (id) => (calls.push(`end ${id}`), ok)),
+  it("is one call of the one RPC with the source, the target and the request", async () => {
+    const call = vi.fn(async () => ({ data: { outcome: "moved", assignment_id: NEW, target_active: true }, error: null }));
+    const r = await moveTeamCore(input, call);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(call).toHaveBeenCalledWith({ sourceAssignmentId: "old", targetProjectId: "p2", requestId: "r1" });
+    expect(r).toEqual({ kind: "moved", assignmentId: NEW, replayed: false });
+  });
+
+  it("a replay of the same request is the recorded move, never a second one", () => {
+    expect(moveTeamOutcome({ data: { outcome: "replayed", assignment_id: NEW, target_active: true }, error: null })).toEqual({
+      kind: "moved",
+      assignmentId: NEW,
+      replayed: true,
     });
-    expect(calls).toEqual(["assign t1 p2", "end old"]);
-    expect(r).toEqual({ ok: true, ended: true, assignmentId: "new" });
   });
 
-  it("a refused destination writes nothing more", async () => {
-    const end = vi.fn(async () => ok);
-    const r = await moveTeamCore(input, { assign: async () => ({ status: "not_authorized" }), end });
-    expect(r).toEqual({ ok: false, code: "not_authorized" });
-    expect(end).not.toHaveBeenCalled();
-  });
-
-  it("a source that cannot be ended undoes the destination this move created", async () => {
-    const end = vi.fn(async (id: string) => (id === "old" ? refused : ok));
-    const r = await moveTeamCore(input, { assign: async () => created, end });
-    expect(end.mock.calls.map((c) => c[0])).toEqual(["old", "new"]);
-    expect(r).toEqual({ ok: false, code: "not_moved" });
-  });
-
-  it("a failed undo is reported as on both projects, never as moved", async () => {
-    const r = await moveTeamCore(input, { assign: async () => created, end: async () => refused });
-    expect(r).toEqual({ ok: true, ended: false, assignmentId: "new" });
-  });
-
-  it("a destination that already held the team is never ended by the undo", async () => {
-    const end = vi.fn(async () => refused);
-    const r = await moveTeamCore(input, {
-      assign: async () => ({ ...created, outcome: "already_assigned" }),
-      end,
+  it("a late replay whose target has ended since is not a move", () => {
+    expect(moveTeamOutcome({ data: { outcome: "replayed", assignment_id: NEW, target_active: false }, error: null })).toEqual({
+      kind: "already_moved",
     });
-    expect(end).toHaveBeenCalledTimes(1);
-    expect(r).toEqual({ ok: true, ended: false, assignmentId: "new" });
+  });
+
+  it("an ended source is already moved", () => {
+    expect(moveTeamOutcome(err("22023", "source_not_active"))).toEqual({ kind: "already_moved" });
+  });
+
+  it("authority refused: not_authorized, whichever rule failed", () => {
+    expect(moveTeamOutcome(err("42501", "Not authorized to move this team assignment"))).toEqual({ kind: "not_authorized" });
+    expect(moveTeamOutcome(err("42501", "Not authenticated"))).toEqual({ kind: "not_authorized" });
+  });
+
+  it("named refusals are refused with their word", () => {
+    for (const word of [
+      "request_reused",
+      "one_scope_only",
+      "same_project",
+      "not_a_team",
+      "project_completed",
+      "team_has_no_members",
+      "already_on_target",
+      "move_input_required",
+    ] as const) {
+      expect(moveTeamOutcome(err("22023", word))).toEqual({ kind: "refused", code: word });
+    }
+    // The request id taken by a concurrent move of another row.
+    expect(moveTeamOutcome(err("23505", "duplicate key"))).toEqual({ kind: "refused", code: "request_reused" });
+  });
+
+  it("an RPC not in the database is unavailable, never a two-write fallback", async () => {
+    expect(moveTeamOutcome(err("42883"))).toEqual({ kind: "unavailable" });
+    expect(moveTeamOutcome(err("PGRST202"))).toEqual({ kind: "unavailable" });
+    const call = vi.fn(async () => err("PGRST202"));
+    expect(await moveTeamCore(input, call)).toEqual({ kind: "unavailable" });
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+
+  it("no answer, an unknown word or a malformed answer is unknown, never moved", async () => {
+    expect(await moveTeamCore(input, async () => Promise.reject(new Error("socket hang up")))).toEqual({ kind: "unknown" });
+    expect(moveTeamOutcome(err("08006"))).toEqual({ kind: "unknown" });
+    expect(moveTeamOutcome(err("22023", "something_else"))).toEqual({ kind: "unknown" });
+    expect(moveTeamOutcome({ data: null, error: null })).toEqual({ kind: "unknown" });
+    expect(moveTeamOutcome({ data: { outcome: "moved", assignment_id: "x" }, error: null })).toEqual({ kind: "unknown" });
+    expect(moveTeamOutcome({ data: { outcome: "created", assignment_id: NEW }, error: null })).toEqual({ kind: "unknown" });
+    expect(moveTeamOutcome({ data: { outcome: "replayed", assignment_id: NEW }, error: null })).toEqual({ kind: "unknown" });
   });
 });

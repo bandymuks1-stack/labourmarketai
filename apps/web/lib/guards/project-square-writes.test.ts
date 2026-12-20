@@ -7,8 +7,8 @@ import { join } from "node:path";
  * AGENT_CHANGE_RULES one owner per capability):
  *   - a person: the confirmed `company.move-worker` through the ONE dispatcher
  *     (fresh token from `prepareConfirmationAction`, role gate, #4134 refusal);
- *   - a team: `moveTeamAssignmentAction`, which composes the two existing team
- *     assignment writes and nothing else.
+ *   - a team: `moveTeamAssignmentAction`, ONE call of the ONE atomic RPC
+ *     `move_team_assignment_v1` (no two-write composition, no fallback).
  * The board owns no database access, and a drop or a menu pick only opens the
  * what-if, inline in the target column: no write runs outside its Move button.
  * One workspace, no popups (A-01/A-09): the square renders no dialog or modal.
@@ -21,6 +21,7 @@ const BOARD = read("components/app/projects/project-square.tsx");
 const MODEL = read("lib/projects/project-square-model.ts");
 const ACTIONS = read("lib/projects/team-assignment-actions.ts");
 const CORE = read("lib/projects/move-team-core.ts");
+const SERVER = read("lib/projects/team-assignment.ts");
 const PAGE = read("app/[locale]/dashboard/projects/page.tsx");
 
 const fnBody = (src: string, name: string) => {
@@ -73,23 +74,26 @@ describe("project square writes", () => {
     expect(BOARD).toMatch(/data-move-key=\{card\.key\}/);
   });
 
-  it("the team move composes the two existing team assignment writes only", () => {
+  it("the team move is one call of the one atomic RPC, with no two-write fallback", () => {
     const action = fnBody(ACTIONS, "export async function moveTeamAssignmentAction");
     expect(action).toMatch(/moveTeamCore\(/);
-    expect(action).toMatch(/assign: \(teamId, projectId\) => assignTeamToWork\(/);
-    expect(action).toMatch(/end: \(assignmentId, reason\) => endTeamAssignment\(/);
-    expect(action).toMatch(/read: \(assignmentId\) => readTeamAssignmentState\(/);
-    expect(action).not.toMatch(/\.rpc\(|\.from\(/);
-    expect(CORE).not.toMatch(/@\/lib\/supabase|\.rpc\(|\.from\(/);
+    expect(action).toMatch(/\(args\) => callMoveTeamAssignment\(args\)/);
+    expect(action).not.toMatch(/assignTeamToWork\(|endTeamAssignment\(|\.rpc\(|\.from\(/);
+    expect(CORE).not.toMatch(/@\/lib\/supabase|\.rpc\(|\.from\(|assign_team_to_work_v1|end_team_assignment_v1/);
+    expect(CORE.match(/await call\(/g)).toHaveLength(1);
+    const rpc = fnBody(SERVER, "export async function callMoveTeamAssignment");
+    const calls = [...rpc.slice(0, rpc.indexOf("\n}\n")).matchAll(/\.rpc\("([^"]+)"/g)].map((m) => m[1]);
+    expect(calls).toEqual(["move_team_assignment_v1"]);
+    // A function not in the database is "unavailable", not a guess.
+    expect(CORE).toMatch(/"42883", "PGRST202"/);
   });
 
-  it("a team move ends only its source row, never a destination", () => {
-    // The one end call sits in endSource, which is only ever given the source.
-    expect([...CORE.matchAll(/steps\.end\(([^,)]+)/g)].map((m) => m[1])).toEqual(["assignmentId"]);
-    expect([...CORE.matchAll(/await endSource\(([^,)]+)/g)].map((m) => m[1])).toEqual(["input.fromAssignmentId"]);
-    // The screen sends one request id per what-if, so Move again resumes it.
+  it("the screen sends one request id per what-if and turns Move off when the move is unavailable", () => {
     expect(BOARD).toMatch(/const \[requestId\] = useState\(\(\) => crypto\.randomUUID\(\)\)/);
     expect(BOARD).toMatch(/moveTeamAssignmentAction\(\{[\s\S]*?requestId,[\s\S]*?\}\)/);
+    expect(BOARD).toMatch(/squareTeamMoveOutcome\(res\)/);
+    expect(BOARD).toMatch(/setTeamMoveOff\(true\)/);
+    expect(BOARD).toMatch(/card\.kind === "team" && !teamMoveOff/);
   });
 
   it("the page puts only the acting organization's projects on the board", () => {

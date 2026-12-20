@@ -16,6 +16,7 @@ import { playerInitials } from "@/lib/identity/player-identity";
 import {
   squareMoveRefusal,
   squareMoveTargets,
+  squareTeamMoveOutcome,
   type SquareCard,
   type SquareColumn,
   type SquareTeamCard,
@@ -334,6 +335,7 @@ function MovePanel({
   const t = useTranslations("projects.square");
   const tSim = useTranslations("workforcePlanning.moveSim");
   const tChat = useTranslations("conversation.chat");
+  const tOps = useTranslations("projectOps.statuses");
   const locale = useLocale();
   const router = useRouter();
   const uid = useId();
@@ -341,8 +343,10 @@ function MovePanel({
   const [read, setRead] = useState<Read>({ kind: "loading" });
   const [refusal, setRefusal] = useState<string | null>(null);
   // One team move request per what-if: Move pressed again (after a lost
-  // answer) resumes the same move and can never make a second destination.
+  // answer) is a replay, which the database answers without a second write.
   const [requestId] = useState(() => crypto.randomUUID());
+  // The team move is not in the database yet: Move stays off.
+  const [teamMoveOff, setTeamMoveOff] = useState(false);
   const { card, to } = pending;
   const name = cardName(card, tSim("teamUnnamed"));
   const expectedWorkspaceId = workspaceId;
@@ -397,7 +401,7 @@ function MovePanel({
   const whatIf = read.kind === "ok" ? read.whatIf : null;
   const confirmable =
     whatIf !== null &&
-    (card.kind === "team" || (whatIf.people.length === 1 && confirmedMoveApplies(whatIf.people[0]!)));
+    ((card.kind === "team" && !teamMoveOff) || (whatIf.people.length === 1 && confirmedMoveApplies(whatIf.people[0]!)));
 
   async function confirm() {
     if (!whatIf) return;
@@ -430,17 +434,21 @@ function MovePanel({
         return onDone(tSim(ended ? "moved" : "movedPartial", words), ended);
       }
       const res = await moveTeamAssignmentAction({
-        teamId: card.teamId,
         fromAssignmentId: card.assignmentId,
         toProjectId: to.projectId,
         requestId,
       });
-      router.refresh();
-      if (res.kind === "moved") return onDone(tSim("moved", words), true);
+      const outcome = squareTeamMoveOutcome(res);
+      if (outcome !== "unavailable") router.refresh();
+      if (outcome === "moved") return onDone(tSim("moved", words), true);
       setBusy(false);
-      // Not provable from here: the board reads again, Move resumes the same request.
-      if (res.kind === "unknown") return setRefusal(tSim("notice.unavailable"));
-      return setRefusal(res.code === "changed" ? tSim("notice.changed") : tSim("moveFailed", { name }));
+      if (outcome === "unavailable") {
+        setTeamMoveOff(true);
+        return setRefusal(tOps("unavailable"));
+      }
+      // No answer: the board reads again, Move sends the same request.
+      if (outcome === "unknown") return setRefusal(tSim("notice.unavailable"));
+      return setRefusal(outcome === "changed" ? tSim("notice.changed") : tSim("moveFailed", { name }));
     } catch {
       setBusy(false);
       if (card.kind === "team") {

@@ -8,6 +8,7 @@ import {
   squareMayMove,
   squareMoveRefusal,
   squareMoveTargets,
+  squareTeamMoveOutcome,
   type SquareCard,
 } from "./project-square-model";
 
@@ -155,5 +156,18 @@ describe("who may move", () => {
     expect(squareMayMove({ holdsCompanyRole: true, rosterAssignable: true })).toBe(true);
     expect(squareMayMove({ holdsCompanyRole: true, rosterAssignable: false })).toBe(false);
     expect(squareMayMove({ holdsCompanyRole: false, rosterAssignable: true })).toBe(false);
+  });
+});
+
+describe("the square after a team Move", () => {
+  it("shows a state word per outcome; nothing unprovable reads as moved", () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    expect(squareTeamMoveOutcome({ kind: "moved", assignmentId: id, replayed: false })).toBe("moved");
+    expect(squareTeamMoveOutcome({ kind: "moved", assignmentId: id, replayed: true })).toBe("moved");
+    expect(squareTeamMoveOutcome({ kind: "already_moved" })).toBe("changed");
+    expect(squareTeamMoveOutcome({ kind: "not_authorized" })).toBe("failed");
+    expect(squareTeamMoveOutcome({ kind: "refused", code: "request_reused" })).toBe("failed");
+    expect(squareTeamMoveOutcome({ kind: "unavailable" })).toBe("unavailable");
+    expect(squareTeamMoveOutcome({ kind: "unknown" })).toBe("unknown");
   });
 });
