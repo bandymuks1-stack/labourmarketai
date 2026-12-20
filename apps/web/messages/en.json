@@ -15225,7 +15225,7 @@
         "chipEdit": "Correct entry"
       },
       "capabilityDoor": {
-        "leaveTitle": "Cancel this leave request?",
+        "leaveTitle": "Cancel your leave request?",
         "leaveBody": "{type}, {days} — status: {status}.",
         "leaveDone": "Leave request cancelled.",
         "correctTitle": "Move your latest entry to {date}?",
@@ -15258,6 +15258,7 @@
         "noneReopen": "There is no closed need to reopen.",
         "noneWithdraw": "There is no offer of yours that can still be withdrawn.",
         "nameIt": "There are several — say which one by its name.",
+        "notNamed": "I did not find one by that name.",
         "notFound": "That item is no longer there. Nothing was changed.",
         "invalidTransition": "“{title}” is “{state}”, so it cannot be changed that way.",
         "expired": "This changed in the meantime, so nothing was done.",

@@ -14,8 +14,10 @@ import {
   readCapabilityDoor,
   readDoorFacts,
   readProjectStatusAsked,
+  sentenceNamesAnObject,
   type DoorId,
 } from "./capability-doors";
+import { classifyIntent } from "./intent-router";
 
 /**
  * The chat's capability doors (owner order 2026-12-19). These tests pin the
@@ -78,7 +80,9 @@ describe("the reviewed allowlist names only paths that already exist", () => {
     expect(doorRow("assignment.end")).toBeNull();
     expect(doorRow(undefined)).toBeNull();
     expect(doorRow("absence.cancel")?.space).toBe("any");
-    expect(doorRow("journal.correct")?.space).toBe("person");
+    // The person's own entry in any space; the chat says it is personal when
+    // the person acts AS the organization.
+    expect(doorRow("journal.correct")?.space).toBe("any");
     expect(doorRow("offer.withdraw")?.space).toBe("organization");
   });
 });
@@ -143,6 +147,90 @@ describe("readCapabilityDoor — the door a sentence opens, every served languag
   ])("%s opens no door", (sentence) => {
     expect(readCapabilityDoor(sentence)).toBeNull();
   });
+
+  it.each([
+    "Please cancel my leave",
+    "Can you cancel my leave?",
+    "Cancel my leave request",
+    "Отмени мою заявку на отпуск",
+    "Prašau atšaukti mano atostogas",
+    "Noriu atšaukti atostogas",
+    "Ich möchte meinen Urlaub stornieren",
+    "atšauk mano atostogas gruodžio 22-24",
+    "cancel my leave on Friday",
+    "Отмени мой отпуск, пожалуйста",
+  ])("%s is the speaker's own leave, asked for", (sentence) => {
+    expect(readCapabilityDoor(sentence)).toBe("absence.cancel");
+    expect(classifyIntent(sentence).intent).toBe("capability-door");
+  });
+
+  it.each([
+    "Ich möchte unser Angebot zurückziehen",
+    "Ik wil ons aanbod intrekken",
+    "Ich möchte das Projekt Alfa pausieren",
+    "Schließe das Projekt Alfa ab",
+    "Can you pause project Alpha?",
+    "Den Bedarf an Schweißern schließen",
+  ])("%s is a command with its opener", (sentence) => {
+    expect(readCapabilityDoor(sentence)).not.toBeNull();
+  });
+});
+
+/**
+ * Review 2026-12-20, checked against the base router: each of these used to
+ * keep a read-only route (or none) and must keep it — someone else's leave is
+ * never the speaker's card, and a negation, a question or a plan is never the
+ * change it mentions.
+ */
+describe("a door opens on the speaker's own command only", () => {
+  it.each([
+    // someone else's leave
+    ["Atšauk Jono atostogas", "admin-requests"],
+    ["Отмени отпуск Ивана", "admin-requests"],
+    ["Anuluj urlop Jana", "admin-requests"],
+    ["Storniere den Urlaub von Anna", "admin-requests"],
+    ["cancel the leave of Anna", "unknown"],
+    ["cancel leave for Anna", "unknown"],
+    ["Отмени Ивану отпуск", "admin-requests"],
+    // a negation
+    ["Do not withdraw our offer", "offers"],
+    ["Nenoriu atšaukti atostogų", "admin-requests"],
+    // a question
+    ["How do I cancel my leave?", "unknown"],
+    ["Kaip atšaukti atostogas?", "admin-requests"],
+    ["Should we pause the project?", "unknown"],
+    ["Ar reikia sustabdyti projektą?", "unknown"],
+    ["Kada aktyvuoti projektą?", "unknown"],
+    ["Can we pause the project?", "unknown"],
+    // a plan, a deadline, the work itself
+    ["I will resume work on the project tomorrow", "cv-choose"],
+    ["Tęsk darbą projekte Alfa", "projects"],
+    ["we might close our needs next week", "candidates"],
+    ["Ich muss das Projekt bis Freitag abschließen", "unknown"],
+    ["Ik moet het project afronden", "unknown"],
+    ["Projekt trzeba zakończyć do piątku", "unknown"],
+    ["Jag ska avsluta projektet imorgon", "unknown"],
+  ])("%s keeps the route %s", (sentence, route) => {
+    expect(readCapabilityDoor(sentence)).toBeNull();
+    expect(classifyIntent(sentence).intent).toBe(route);
+  });
+
+  it.each([
+    "Please don't cancel my leave",
+    "I cancelled my leave",
+    "Cancel Anna's leave",
+    "Скасуй відпустку Івана",
+    "Cancel the leave request of Anna",
+    "Avboka Annas semester",
+    "Jag vill inte avboka min semester",
+    "I want to finish the project",
+    "Ich möchte das Projekt abschließen",
+    "Resume work on the project",
+    "Poreikį suvirintojams reikia uždaryti",
+    "Wir sollten unser Angebot zurückziehen",
+  ])("%s opens no door", (sentence) => {
+    expect(readCapabilityDoor(sentence)).toBeNull();
+  });
 });
 
 describe("the facts a door reads from the sentence", () => {
@@ -170,10 +258,27 @@ describe("the facts a door reads from the sentence", () => {
 
   it("narrows to the one object named, else keeps every candidate", () => {
     const items = [{ t: "Alpha tower" }, { t: "Beta" }];
-    expect(narrowByName("pause project Beta", items, (i) => i.t)).toEqual([{ t: "Beta" }]);
-    expect(narrowByName("pause project Alpha tower", items, (i) => i.t)).toEqual([{ t: "Alpha tower" }]);
-    expect(narrowByName("pause project Gamma", items, (i) => i.t)).toHaveLength(2);
-    expect(narrowByName("pause it", [{ t: "Beta" }], (i) => i.t)).toEqual([{ t: "Beta" }]);
+    expect(narrowByName("pause project Beta", items, (i) => i.t)).toEqual({ items: [{ t: "Beta" }], named: true });
+    expect(narrowByName("pause project Alpha tower", items, (i) => i.t)).toEqual({ items: [{ t: "Alpha tower" }], named: true });
+    expect(narrowByName("pause project Gamma", items, (i) => i.t)).toEqual({ items, named: false });
+    // One candidate is kept, but it is not NAMED by "pause it".
+    expect(narrowByName("pause it", [{ t: "Beta" }], (i) => i.t)).toEqual({ items: [{ t: "Beta" }], named: false });
+  });
+
+  it.each([
+    ["close the need for electricians", true],
+    ["pause project Delta", true],
+    ["Uždaryk poreikį suvirintojams", true],
+    ["Projekt Alfa pausieren", true],
+    ["Close the need", false],
+    ["Reopen the need, please", false],
+    ["Withdraw our team offer", false],
+    ["Atšauk mūsų pasiūlymą", false],
+    ["Zieh unser Angebot zurück", false],
+    ["Pause the project", false],
+    ["Sustabdyk projektą", false],
+  ] as const)("%s names an object: %s", (sentence, named) => {
+    expect(sentenceNamesAnObject(sentence)).toBe(named);
   });
 
   it("a leave request can be cancelled only while requested or approved", () => {
@@ -193,7 +298,12 @@ describe("doorRefusalOf — a refusal is never read as a success", () => {
     ["needs_migration", "needs_migration"],
     ["over_plan_cap", "over_plan_cap"],
     ["personal_workspace", "needs_organization"],
-    ["no_company_context", "needs_organization"],
+    // An organization door opens only in an organization space: an employer
+    // context that does not resolve there is a missing right, never "switch".
+    ["no_company_context", "not_allowed"],
+    ["no_organization_context", "not_allowed"],
+    ["over_open_need_limit_upgrade", "need_limit_upgrade"],
+    ["over_open_need_limit_individual", "need_limit_individual"],
     ["not_found", "not_found"],
     ["invalid_transition", "invalid_transition"],
     ["confirmation_rejected", "expired"],

@@ -150,6 +150,7 @@ import { STARTER_CAP, personStarters, type StarterChipSpec } from "@/lib/convers
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { NEED_DOOR_HREF } from "@/lib/company/need-door";
+import { accountPlanHref } from "@/lib/navigation/account-plan-href";
 import type { BaseIdentity } from "@/lib/config/roles";
 import { useRouter } from "@/lib/i18n/navigation";
 import {
@@ -3755,13 +3756,13 @@ export function ConversationChat({
             title: t("capabilityDoor.closeTitle", { title: view.title || "—" }),
             body: t("capabilityDoor.closeBody"),
             done: t("capabilityDoor.closeDone"),
-            chip: view.title || "—",
+            chip: view.when ? `${view.title || "—"} · ${view.when}` : view.title || "—",
           };
         case "demand.reopen":
           return {
             title: t("capabilityDoor.reopenTitle", { title: view.title || "—" }),
             done: t("capabilityDoor.reopenDone"),
-            chip: view.title || "—",
+            chip: view.when ? `${view.title || "—"} · ${view.when}` : view.title || "—",
           };
         case "offer.withdraw": {
           const status = ["offered", "accepted", "declined", "withdrawn", "assigned"].includes(view.status)
@@ -3772,7 +3773,7 @@ export function ConversationChat({
             body: t("capabilityDoor.withdrawBody", { status }),
             strong: true,
             done: t("capabilityDoor.withdrawDone"),
-            chip: `${view.title || "—"} · ${status}`,
+            chip: `${view.title || "—"} · ${status}${view.when ? ` · ${view.when}` : ""}`,
           };
         }
       }
@@ -3796,6 +3797,8 @@ export function ConversationChat({
     (doorId: DoorId | null, refusal: DoorRefusal, sentence: string) => {
       setTyping(false);
       const again: ChoiceChip[] = [{ id: "cdoor:again", label: t("capabilityDoor.again") }];
+      // The organization that refused, bound at answer time (account-plan-href.ts).
+      const planChip: ChoiceChip[] = [{ id: `link:${accountPlanHref(expectedWorkspaceId)}`, label: labels.chipBillingPlan }];
       switch (refusal.code) {
         case "stale_context":
           answeredStaleContext({ ok: false, code: "stale_context" });
@@ -3813,8 +3816,16 @@ export function ConversationChat({
         case "needs_migration":
           assistant(tFormsUi("errorNeedsMigration"));
           return;
+        // The need forms' own answers to the plan ceiling, with the plan as
+        // the way forward where one exists (inline-action-form.tsx).
         case "over_plan_cap":
-          assistant(tPlanCaps("generic"));
+          assistant(tPlanCaps("generic"), planChip);
+          return;
+        case "need_limit_upgrade":
+          assistant(tFormsUi("errorOpenNeedLimitUpgrade"), planChip);
+          return;
+        case "need_limit_individual":
+          assistant(tFormsUi("errorOpenNeedLimitIndividual"));
           return;
         case "locked":
           assistant(t("correctWork.confirmed", { date: refusal.date ?? "", text: refusal.text ?? "" }));
@@ -3833,6 +3844,9 @@ export function ConversationChat({
         case "name_it":
           assistant(t("capabilityDoor.nameIt"), doorHomeChips(doorId));
           return;
+        case "not_named":
+          assistant(t("capabilityDoor.notNamed"), doorHomeChips(doorId));
+          return;
         case "not_found":
           assistant(t("capabilityDoor.notFound"));
           return;
@@ -3849,7 +3863,7 @@ export function ConversationChat({
           assistant(t("capabilityDoor.failed"), again);
       }
     },
-    [answeredStaleContext, auth?.workspaces, presentCrossSpace, answerNeedsOrganization, answerPersonalOnly, assistant, tFormsUi, tPlanCaps, t, doorHomeChips, projectStateLabel],
+    [answeredStaleContext, auth?.workspaces, presentCrossSpace, answerNeedsOrganization, answerPersonalOnly, assistant, tFormsUi, tPlanCaps, t, doorHomeChips, projectStateLabel, expectedWorkspaceId, labels.chipBillingPlan],
   );
 
   const startCapabilityDoor = useCallback(

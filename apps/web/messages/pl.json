@@ -15225,7 +15225,7 @@
         "chipEdit": "Popraw wpis"
       },
       "capabilityDoor": {
-        "leaveTitle": "Anulować ten wniosek urlopowy?",
+        "leaveTitle": "Anulować wniosek urlopowy Państwa?",
         "leaveBody": "{type}, {days} — stan: {status}.",
         "leaveDone": "Wniosek urlopowy anulowany.",
         "correctTitle": "Przenieść ostatni wpis na {date}?",
@@ -15258,6 +15258,7 @@
         "noneReopen": "Nie ma zamkniętej potrzeby do ponownego otwarcia.",
         "noneWithdraw": "Nie mają Państwo oferty, którą można jeszcze wycofać.",
         "nameIt": "Jest ich kilka — proszę wskazać właściwą po nazwie.",
+        "notNamed": "Nie znaleziono niczego o tej nazwie.",
         "notFound": "Tego już nie ma. Nic nie zostało zmienione.",
         "invalidTransition": "„{title}” ma status „{state}”, więc nie można go tak zmienić.",
         "expired": "W międzyczasie coś się zmieniło, więc nic nie zostało wykonane.",

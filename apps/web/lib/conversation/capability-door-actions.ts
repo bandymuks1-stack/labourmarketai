@@ -23,6 +23,7 @@ import {
   isCancellableAbsence,
   narrowByName,
   readDoorFacts,
+  sentenceNamesAnObject,
   type DoorConfirmRequest,
   type DoorConfirmResult,
   type DoorId,
@@ -50,6 +51,10 @@ import {
  *     before anything is read), and the door's space must be this space;
  *   · the token is minted by the action's own prepare step and spent by its
  *     own confirm; this module never mints, never verifies and never writes.
+ *
+ * Beside what a row names it reads one thing, only to word a refusal
+ * honestly: the ONE employer resolver, as the person, when an employer
+ * context did not resolve (`refusalOf`).
  */
 
 type Ok<T> = { readonly ok: true } & T;
@@ -66,9 +71,31 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** At most this many objects are offered as chips; more are asked by name. */
 const MAX_CHOICES = 8;
+/** Pages of `projects.list` (100 each) read to find the project named. */
+const MAX_PROJECT_PAGES = 5;
 
 const refuse = (refusal: DoorRefusal): Refused => ({ ok: false, refusal });
-const refuseCode = (code: string | null | undefined): Refused => refuse({ code: doorRefusalOf(code) });
+
+/**
+ * A refusal code said as the door's answer. `no_company_context` names both a
+ * right the person does not hold in this organization and an employer read
+ * that failed (`demandContextRefusal`); the ONE employer resolver — a read,
+ * as the person — says which, so a missing right is "not allowed" and a
+ * failed read is a failure (FAILED ≠ EMPTY), never "switch to the
+ * organization you are in".
+ */
+async function refusalOf(ctx: DoorContext, code: string | null | undefined): Promise<Refused> {
+  if (code !== "no_company_context") return refuse({ code: doorRefusalOf(code) });
+  try {
+    const { requireEmployerCompanyForCaller, isEmployerContextFailure } = await import("@/lib/company/employer-company-context");
+    const employer = await requireEmployerCompanyForCaller(ctx.caller);
+    // Resolving now after refusing a moment ago: the earlier read did not hold.
+    if (employer.ok || isEmployerContextFailure(employer.reason)) return refuse({ code: "failed" });
+    return refuse({ code: "not_allowed" });
+  } catch {
+    return refuse({ code: "failed" });
+  }
+}
 
 /** The person's day as the chat sent it, held to within a day of the
  *  server's (time zones), else the server's own UTC day. */
@@ -162,7 +189,7 @@ const refused = (doorId: DoorId, r: Refused): Prepared => ({ kind: "refused", do
 async function prepareAbsenceCancel(ctx: DoorContext, req: DoorPrepareRequest, today: string): Promise<Prepared> {
   const doorId = ctx.row.id;
   const read = await run(ctx, "absence.mine.list", {});
-  if (!read.ok) return refused(doorId, refuseCode(read.code));
+  if (!read.ok) return refused(doorId, await refusalOf(ctx, read.code));
   const data = asRecord(read.data);
   if (data.applied === false) return refused(doorId, refuse({ code: "needs_migration" }));
   if (data.readFailed === true) return refused(doorId, refuse({ code: "failed" }));
@@ -192,7 +219,7 @@ async function prepareAbsenceCancel(ctx: DoorContext, req: DoorPrepareRequest, t
   const target = rows[0]!;
   const absenceId = String(target.id);
   const draft = await run(ctx, "absence.cancel_draft", { absenceId });
-  if (!draft.ok) return refused(doorId, refuseCode(draft.code));
+  if (!draft.ok) return refused(doorId, await refusalOf(ctx, draft.code));
   return card(doorId, view(target), { absenceId }, str(asRecord(draft.data).confirmationToken));
 }
 
@@ -213,7 +240,7 @@ async function prepareJournalCorrect(ctx: DoorContext, req: DoorPrepareRequest, 
   }
   const input = { entryId: entry.id, workDate };
   const draft = await run(ctx, "journal.correct_draft", input);
-  if (!draft.ok) return refused(doorId, refuseCode(draft.code));
+  if (!draft.ok) return refused(doorId, await refusalOf(ctx, draft.code));
   return card(
     doorId,
     { door: "journal.correct", fromDate: entry.workDate, toDate: workDate, text: excerpt(entry.text) },
@@ -222,15 +249,60 @@ async function prepareJournalCorrect(ctx: DoorContext, req: DoorPrepareRequest, 
   );
 }
 
+/**
+ * The object(s) a sentence means among the candidates: the one picked from
+ * the door's own chips, the one named, else every candidate. `nameMissed`:
+ * the sentence names something none of them carries — the person then picks,
+ * the door never quietly takes the one candidate left (review 2026-12-20).
+ * `null`: the picked one is no longer among them.
+ */
+function meant<T extends { readonly id: string }>(
+  req: DoorPrepareRequest,
+  items: readonly T[],
+  label: (item: T) => string | null,
+): { readonly items: readonly T[]; readonly named: boolean; readonly nameMissed: boolean } | null {
+  if (req.objectId) {
+    const picked = items.filter((i) => i.id === req.objectId);
+    return picked.length > 0 ? { items: picked, named: true, nameMissed: false } : null;
+  }
+  const narrowed = narrowByName(req.sentence, items, label);
+  return { ...narrowed, nameMissed: !narrowed.named && sentenceNamesAnObject(req.sentence) };
+}
+
+/** A detail beside a choice whose words another choice shares — two "welder
+ *  / DE · Offered" chips are told apart by their day. */
+function detailIfAlike<T>(items: readonly T[], words: (t: T) => string, detail: (t: T) => string | null): (t: T) => string | undefined {
+  const seen = new Map<string, number>();
+  for (const item of items) seen.set(words(item), (seen.get(words(item)) ?? 0) + 1);
+  return (t) => ((seen.get(words(t)) ?? 0) > 1 ? (detail(t) ?? undefined) : undefined);
+}
+
+const dayOf = (v: unknown): string | null => {
+  const s = str(v);
+  return s && ISO_DAY.test(s.slice(0, 10)) ? s.slice(0, 10) : null;
+};
+
+/** The organization's projects, page by page (`projects.list`'s own
+ *  paging), so a project named by its words is found past the first page.
+ *  `complete: false` — more exist than were read. */
+async function readProjects(
+  ctx: DoorContext,
+): Promise<Ok<{ projects: Array<{ id: string; title: string; status: string }>; complete: boolean }> | Refused> {
+  const projects: Array<{ id: string; title: string; status: string }> = [];
+  for (let page = 1; page <= MAX_PROJECT_PAGES; page++) {
+    const read = await run(ctx, "projects.list", { page });
+    if (!read.ok) return refusalOf(ctx, read.code);
+    const data = asRecord(read.data);
+    for (const p of asList(data.projects)) projects.push({ id: String(p.id), title: str(p.title) ?? "", status: str(p.status) ?? "" });
+    if (typeof data.nextPage !== "number") return { ok: true, projects, complete: true };
+  }
+  return { ok: true, projects, complete: false };
+}
+
 async function prepareProjectStatus(ctx: DoorContext, req: DoorPrepareRequest): Promise<Prepared> {
   const doorId = ctx.row.id;
-  const read = await run(ctx, "projects.list", { page: 1 });
-  if (!read.ok) return refused(doorId, refuseCode(read.code));
-  const projects = asList(asRecord(read.data).projects).map((p) => ({
-    id: String(p.id),
-    title: str(p.title) ?? "",
-    status: str(p.status) ?? "",
-  }));
+  const read = await readProjects(ctx);
+  if (!read.ok) return refused(doorId, read);
   const asked = req.toStatus && isProjectStatus(req.toStatus) ? req.toStatus : (readDoorFacts(doorId, req.sentence).toStatus ?? null);
   const view = (p: { title: string; status: string }, to: ProjectStatus): DoorView => ({
     door: "project.status_set",
@@ -240,13 +312,17 @@ async function prepareProjectStatus(ctx: DoorContext, req: DoorPrepareRequest): 
     endsActiveAssignments: null,
   });
 
-  let candidates = req.objectId ? projects.filter((p) => p.id === req.objectId) : narrowByName(req.sentence, projects, (p) => p.title);
-  if (req.objectId && candidates.length === 0) return refused(doorId, refuse({ code: "not_found" }));
-  if (candidates.length > 1) {
+  const m = meant(req, read.projects, (p) => p.title);
+  if (!m) return refused(doorId, refuse({ code: "not_found" }));
+  let candidates = m.items;
+  if (candidates.length > 1 || m.nameMissed) {
+    // Not every project was read: a list of chips would leave some out.
+    if (!read.complete) return refused(doorId, refuse({ code: m.nameMissed ? "not_named" : "name_it" }));
     // Several projects and none named: only those that can take the change.
     candidates = asked ? candidates.filter((p) => canTransition(p.status, asked)) : candidates.filter((p) => nextStatuses(p.status).length > 0);
-    if (candidates.length === 0) return refused(doorId, refuse({ code: "nothing_eligible" }));
-    if (candidates.length > 1) {
+    if (candidates.length === 0) return refused(doorId, refuse({ code: m.nameMissed ? "not_named" : "nothing_eligible" }));
+    if (m.nameMissed && candidates.length > MAX_CHOICES) return refused(doorId, refuse({ code: "not_named" }));
+    if (candidates.length > 1 || m.nameMissed) {
       return choose(
         doorId,
         candidates.map((p) => ({ id: p.id, view: view(p, asked ?? (nextStatuses(p.status)[0] as ProjectStatus)) })),
@@ -270,7 +346,7 @@ async function prepareProjectStatus(ctx: DoorContext, req: DoorPrepareRequest): 
   if (!draft.ok) {
     return draft.code === "invalid_transition"
       ? refused(doorId, refuse({ code: "invalid_transition", title: target.title, from: target.status }))
-      : refused(doorId, refuseCode(draft.code));
+      : refused(doorId, await refusalOf(ctx, draft.code));
   }
   const data = asRecord(draft.data);
   const preview = asRecord(data.preview);
@@ -283,30 +359,38 @@ async function prepareProjectStatus(ctx: DoorContext, req: DoorPrepareRequest): 
   );
 }
 
+type NeedRow = { id: string; title: string | null; place: string | null; createdAt: string | null };
+
 /** The need list, read for the door's direction: open needs to close,
  *  closed needs to reopen (the lifecycle model's own rules). */
-async function eligibleNeeds(ctx: DoorContext): Promise<Ok<{ needs: Array<{ id: string; title: string | null }> }> | Refused> {
+async function eligibleNeeds(ctx: DoorContext): Promise<Ok<{ needs: NeedRow[] }> | Refused> {
   const reopen = ctx.row.id === "demand.reopen";
   const read = await run(ctx, "demand.list", reopen ? { includeClosed: true } : {});
-  if (!read.ok) return refuseCode(read.code);
+  if (!read.ok) return refusalOf(ctx, read.code);
   const needs = asList(asRecord(read.data).needs)
     .filter((n) => (reopen ? canReopenFrom(str(n.status)) : canCloseFrom(str(n.status))))
-    .map((n) => ({ id: String(n.id), title: str(n.title) ?? str(n.role) }));
+    .map((n) => ({
+      id: String(n.id),
+      title: str(n.title) ?? str(n.role),
+      place: str(n.location) ?? str(n.country),
+      createdAt: dayOf(n.createdAt),
+    }));
   return { ok: true, needs };
 }
 
+type OfferRow = { id: string; title: string; status: string; offeredAt: string | null };
+
 /** The organization's own offers that can still be taken back. */
-async function eligibleOffers(
-  ctx: DoorContext,
-): Promise<Ok<{ offers: Array<{ id: string; title: string; status: string }> }> | Refused> {
+async function eligibleOffers(ctx: DoorContext): Promise<Ok<{ offers: OfferRow[] }> | Refused> {
   const read = await run(ctx, "organization_offers.sent_list", {});
-  if (!read.ok) return refuseCode(read.code);
+  if (!read.ok) return refusalOf(ctx, read.code);
   const offers = asList(asRecord(read.data).offers)
     .filter((o) => o.status === "offered" || o.status === "accepted")
     .map((o) => ({
       id: String(o.offerId),
       title: [str(o.roleOrWorkType), str(o.country)].filter(Boolean).join(" / "),
       status: String(o.status),
+      offeredAt: dayOf(o.offeredAt),
     }));
   return { ok: true, offers };
 }
@@ -319,24 +403,39 @@ async function dispatcherPrepare(ctx: DoorContext, input: Record<string, string>
   const pre = await prepareConfirmationAction(ctx.row.path.actionId, input);
   if (pre.ok) return { ok: true, token: pre.token };
   if (pre.code === "no_confirmation_needed" && ctx.row.path.tier === "reversible") return { ok: true, token: null };
-  return refuseCode(pre.code);
+  return refusalOf(ctx, pre.code);
+}
+
+/** The answer when no single object is meant: the chips, or why there are none. */
+function chooseOrRefuse<T extends { readonly id: string }>(
+  doorId: DoorId,
+  m: { readonly items: readonly T[]; readonly nameMissed: boolean },
+  view: (item: T) => DoorView,
+): Prepared | null {
+  if (m.items.length === 0) return refused(doorId, refuse({ code: m.nameMissed ? "not_named" : "nothing_eligible" }));
+  if (m.items.length === 1 && !m.nameMissed) return null;
+  if (m.nameMissed && m.items.length > MAX_CHOICES) return refused(doorId, refuse({ code: "not_named" }));
+  return choose(doorId, m.items.map((item) => ({ id: item.id, view: view(item) })));
 }
 
 async function prepareDemand(ctx: DoorContext, req: DoorPrepareRequest): Promise<Prepared> {
   const doorId = ctx.row.id as "demand.close" | "demand.reopen";
   const read = await eligibleNeeds(ctx);
   if (!read.ok) return refused(doorId, read);
-  let needs: readonly { id: string; title: string | null }[] = read.needs;
-  if (req.objectId) {
-    needs = needs.filter((n) => n.id === req.objectId);
-    if (needs.length === 0) return refused(doorId, refuse({ code: "not_found" }));
-  } else {
-    needs = narrowByName(req.sentence, needs, (n) => n.title);
-  }
-  const view = (n: { title: string | null }): DoorView => ({ door: doorId, title: n.title ?? "" });
-  if (needs.length === 0) return refused(doorId, refuse({ code: "nothing_eligible" }));
-  if (needs.length > 1) return choose(doorId, needs.map((n) => ({ id: n.id, view: view(n) })));
-  const target = needs[0]!;
+  const m = meant(req, read.needs, (n) => n.title);
+  if (!m) return refused(doorId, refuse({ code: "not_found" }));
+  const detail = detailIfAlike(
+    m.items,
+    (n) => n.title ?? "",
+    (n) => [n.place, n.createdAt].filter(Boolean).join(" · ") || null,
+  );
+  const view = (n: NeedRow): DoorView => {
+    const when = detail(n);
+    return when ? { door: doorId, title: n.title ?? "", when } : { door: doorId, title: n.title ?? "" };
+  };
+  const asked = chooseOrRefuse(doorId, m, view);
+  if (asked) return asked;
+  const target = m.items[0]!;
   const input = { requestId: target.id };
   const pre = await dispatcherPrepare(ctx, input);
   if (!pre.ok) return refused(doorId, pre);
@@ -347,17 +446,18 @@ async function prepareOfferWithdraw(ctx: DoorContext, req: DoorPrepareRequest): 
   const doorId = ctx.row.id;
   const read = await eligibleOffers(ctx);
   if (!read.ok) return refused(doorId, read);
-  let offers: readonly { id: string; title: string; status: string }[] = read.offers;
-  if (req.objectId) {
-    offers = offers.filter((o) => o.id === req.objectId);
-    if (offers.length === 0) return refused(doorId, refuse({ code: "not_found" }));
-  } else {
-    offers = narrowByName(req.sentence, offers, (o) => o.title);
-  }
-  const view = (o: { title: string; status: string }): DoorView => ({ door: "offer.withdraw", title: o.title, status: o.status });
-  if (offers.length === 0) return refused(doorId, refuse({ code: "nothing_eligible" }));
-  if (offers.length > 1) return choose(doorId, offers.map((o) => ({ id: o.id, view: view(o) })));
-  const target = offers[0]!;
+  const m = meant(req, read.offers, (o) => o.title);
+  if (!m) return refused(doorId, refuse({ code: "not_found" }));
+  const detail = detailIfAlike(m.items, (o) => `${o.title}|${o.status}`, (o) => o.offeredAt);
+  const view = (o: OfferRow): DoorView => {
+    const when = detail(o);
+    return when
+      ? { door: "offer.withdraw", title: o.title, status: o.status, when }
+      : { door: "offer.withdraw", title: o.title, status: o.status };
+  };
+  const asked = chooseOrRefuse(doorId, m, view);
+  if (asked) return asked;
+  const target = m.items[0]!;
   const input = { offerId: target.id };
   const pre = await dispatcherPrepare(ctx, input);
   if (!pre.ok) return refused(doorId, pre);
@@ -464,7 +564,7 @@ export async function confirmCapabilityDoorAction(req: DoorConfirmRequest): Prom
       const metadata = { surface: "conversation", step: doorId };
       emitServerFunnelEvent(FUNNEL_EVENTS.chatActionAttempted, { source: "conversation-capability-door", metadata });
       const res = await run(ctx, path.confirm, { ...input, confirmationToken: token });
-      if (!res.ok) return { kind: "refused", doorId, refusal: { code: doorRefusalOf(res.code) } };
+      if (!res.ok) return { kind: "refused", doorId, refusal: (await refusalOf(ctx, res.code)).refusal };
       emitServerFunnelEvent(FUNNEL_EVENTS.chatActionPersisted, { source: "conversation-capability-door", metadata });
       return { kind: "done", doorId };
     }
@@ -478,7 +578,7 @@ export async function confirmCapabilityDoorAction(req: DoorConfirmRequest): Prom
       confirmationToken: path.tier === "confirm" ? (token ?? undefined) : undefined,
       expectedWorkspaceId: ctx.expectedWorkspaceId,
     });
-    if (!res.ok) return { kind: "refused", doorId, refusal: { code: doorRefusalOf(res.code) } };
+    if (!res.ok) return { kind: "refused", doorId, refusal: (await refusalOf(ctx, res.code)).refusal };
     return { kind: "done", doorId };
   } catch {
     return { kind: "refused", doorId: doorRow(req?.doorId)?.id ?? null, refusal: { code: "failed" } };

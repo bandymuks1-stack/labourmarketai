@@ -15225,7 +15225,7 @@
         "chipEdit": "Rätta posten"
       },
       "capabilityDoor": {
-        "leaveTitle": "Avbryta den här ledighetsansökan?",
+        "leaveTitle": "Avbryta din ledighetsansökan?",
         "leaveBody": "{type}, {days} — nuvarande status: {status}.",
         "leaveDone": "Ledighetsansökan avbruten.",
         "correctTitle": "Flytta din senaste post till {date}?",
@@ -15258,6 +15258,7 @@
         "noneReopen": "Det finns inget stängt behov att öppna igen.",
         "noneWithdraw": "Du har inget erbjudande som fortfarande kan dras tillbaka.",
         "nameIt": "Det finns flera — säg vilket med dess namn.",
+        "notNamed": "Jag hittade inget med det namnet.",
         "notFound": "Det finns inte längre. Inget ändrades.",
         "invalidTransition": "”{title}” har status ”{state}” och kan inte ändras så.",
         "expired": "Något ändrades under tiden, så inget gjordes.",

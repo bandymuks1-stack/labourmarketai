@@ -15225,7 +15225,7 @@
         "chipEdit": "Eintrag korrigieren"
       },
       "capabilityDoor": {
-        "leaveTitle": "Diesen Urlaubsantrag stornieren?",
+        "leaveTitle": "Ihren Urlaubsantrag stornieren?",
         "leaveBody": "{type}, {days} — Status: {status}.",
         "leaveDone": "Urlaubsantrag storniert.",
         "correctTitle": "Ihren letzten Eintrag auf den {date} verschieben?",
@@ -15258,6 +15258,7 @@
         "noneReopen": "Es gibt keinen geschlossenen Bedarf, der wieder geöffnet werden kann.",
         "noneWithdraw": "Sie haben kein Angebot, das noch zurückgezogen werden kann.",
         "nameIt": "Es gibt mehrere — nennen Sie den gewünschten beim Namen.",
+        "notNamed": "Unter diesem Namen habe ich nichts gefunden.",
         "notFound": "Das ist nicht mehr vorhanden. Es wurde nichts geändert.",
         "invalidTransition": "„{title}“ hat den Status „{state}“ und kann so nicht geändert werden.",
         "expired": "Inzwischen hat sich etwas geändert, daher wurde nichts ausgeführt.",

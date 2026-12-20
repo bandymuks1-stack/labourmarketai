@@ -15225,7 +15225,7 @@
         "chipEdit": "Taisyti įrašą"
       },
       "capabilityDoor": {
-        "leaveTitle": "Atšaukti šį atostogų prašymą?",
+        "leaveTitle": "Atšaukti jūsų atostogų prašymą?",
         "leaveBody": "{type}, {days} — būsena: {status}.",
         "leaveDone": "Atostogų prašymas atšauktas.",
         "correctTitle": "Perkelti paskutinį įrašą į {date}?",
@@ -15258,6 +15258,7 @@
         "noneReopen": "Nėra uždaryto poreikio, kurį būtų galima vėl atidaryti.",
         "noneWithdraw": "Neturite pasiūlymo, kurį dar būtų galima atšaukti.",
         "nameIt": "Jų yra keli — nurodykite, kurį, pagal pavadinimą.",
+        "notNamed": "Tokiu pavadinimu neradau.",
         "notFound": "To nebėra. Nieko nepakeista.",
         "invalidTransition": "„{title}“ būsena yra „{state}“, todėl taip jos pakeisti negalima.",
         "expired": "Per tą laiką kai kas pasikeitė, todėl nieko neatlikta.",

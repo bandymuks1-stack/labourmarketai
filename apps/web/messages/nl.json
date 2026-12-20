@@ -15225,7 +15225,7 @@
         "chipEdit": "Invoer corrigeren"
       },
       "capabilityDoor": {
-        "leaveTitle": "Deze verlofaanvraag annuleren?",
+        "leaveTitle": "Uw verlofaanvraag annuleren?",
         "leaveBody": "{type}, {days} — huidige status: {status}.",
         "leaveDone": "Verlofaanvraag geannuleerd.",
         "correctTitle": "Uw laatste invoer verplaatsen naar {date}?",
@@ -15258,6 +15258,7 @@
         "noneReopen": "Er is geen gesloten behoefte om te heropenen.",
         "noneWithdraw": "U hebt geen aanbod dat nog kan worden ingetrokken.",
         "nameIt": "Er zijn er meerdere — noem de juiste bij naam.",
+        "notNamed": "Onder die naam heb ik niets gevonden.",
         "notFound": "Dit bestaat niet meer. Er is niets gewijzigd.",
         "invalidTransition": "‘{title}’ heeft de status ‘{state}’ en kan zo niet worden gewijzigd.",
         "expired": "Er is intussen iets veranderd, dus er is niets uitgevoerd.",

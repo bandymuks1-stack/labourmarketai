@@ -14764,7 +14764,7 @@
         "chipEdit": "Ret journalpost"
       },
       "capabilityDoor": {
-        "leaveTitle": "Annullere denne ferieanmodning?",
+        "leaveTitle": "Annullere din ferieanmodning?",
         "leaveBody": "{type}, {days} — nuværende status: {status}.",
         "leaveDone": "Ferieanmodningen er annulleret.",
         "correctTitle": "Flyt din seneste registrering til {date}?",
@@ -14797,6 +14797,7 @@
         "noneReopen": "Der er intet lukket behov at genåbne.",
         "noneWithdraw": "Du har intet tilbud, der stadig kan trækkes tilbage.",
         "nameIt": "Der er flere — sig hvilket ved navn.",
+        "notNamed": "Jeg fandt intet med det navn.",
         "notFound": "Det findes ikke længere. Intet blev ændret.",
         "invalidTransition": "»{title}« har status »{state}« og kan ikke ændres sådan.",
         "expired": "Noget ændrede sig i mellemtiden, så intet blev udført.",
