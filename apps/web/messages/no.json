@@ -1780,6 +1780,9 @@
         "error": "[EN] Could not save. Try again.",
         "no_worker": "[EN] Create your worker profile first."
       }
+    },
+    "overall": {
+      "setAvailability": "Angi tilgjengelighet"
     }
   },
   "communication": {
@@ -1830,7 +1833,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Noe av dette kunne ikke telles akkurat nå og vises som «—». Det betyr ikke at du ikke har noen — tallene kunne bare ikke leses. Last inn på nytt om et øyeblikk.",
     "title": "[EN] Trust signals",
     "verifiedSkills": "[EN] Manager-confirmed skills",
     "managerConfirmations": "[EN] Manager confirmations",

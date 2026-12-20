@@ -4,6 +4,7 @@ import type { OwnTrustSignals } from "@/lib/profile/trust-signals";
 import { CountUp } from "@/components/app/today/count-up";
 import { cn } from "@/lib/utils";
 import { Link } from "@/lib/i18n/navigation";
+import { HomeRetry } from "@/components/app/home/home-retry";
 
 /**
  * Honest trust block (Workstream C; living-arena re-skin in TASK 07 slice
@@ -17,7 +18,8 @@ import { Link } from "@/lib/i18n/navigation";
  * inflated, never "verified" without the manager-confirmed flag behind it.
  *
  * AND A COUNT WE COULD NOT READ IS NOT A ZERO. `null` renders as an em dash
- * with a line saying so, and it SUPPRESSES the growth hint — because offering
+ * with a "read again" action (no sentence, owner rule 2026-12-20), and it
+ * SUPPRESSES the growth hint — because offering
  * someone the how-to-get-started advice when the truth may be twelve
  * confirmations is the one thing this block must never do. Zero keeps its
  * ordinary meaning: checked, and there is none yet.
@@ -29,8 +31,9 @@ export interface TrustBlockLabels {
   readonly journalEntries: string;
   /** The growth door when every count is a checked zero: log work. */
   readonly logWork: string;
-  /** Shown when at least one count could not be read. */
-  readonly unreadHint: string;
+  /** When at least one count could not be read: read the counts again. */
+  readonly retry: string;
+  readonly retrying: string;
 }
 
 export function TrustBlock({
@@ -81,12 +84,12 @@ export function TrustBlock({
         />
       </dl>
       {anyUnread ? (
-        <p
-          className="rounded-md border border-state-warning/40 bg-state-warning/10 px-3 py-2 text-xs leading-relaxed text-text-secondary"
-          data-testid="trust-unread-hint"
-        >
-          {labels.unreadHint}
-        </p>
+        <HomeRetry
+          label={labels.retry}
+          pendingLabel={labels.retrying}
+          testid="trust-unread-retry"
+          prominent
+        />
       ) : allZero ? (
         <Link
           href="/dashboard/journal"

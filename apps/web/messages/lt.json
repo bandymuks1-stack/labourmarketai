@@ -1830,7 +1830,6 @@
     "projectsBody": "Čia matote projektus, užsakovus, projekto darbuotojus ir darbo elementus. Niekas neužpildoma automatiškai — naujus projektus ir užsakovus kurti kol kas negalima.",
     "projectsCount": "Projektai",
     "projectsEmpty": "dar nesukurta nė vieno projekto",
-    "projectsLinkingNote": "Darbo žurnalo įrašus prie projekto priskiria juos fiksuojantys žmonės. Naujas projekto kontekstas prasideda tuščias — niekas neužpildoma automatiškai.",
     "projectsManageCta": "Atidaryti projektų lentą",
     "createProject": {
       "entryCta": "Sukurti projekto kontekstą",
@@ -8488,7 +8487,7 @@
       "needs_verification": "Pasiruošę po patikrinimo",
       "almost_ready": "Beveik pasiruošę",
       "ready_for_country": "Pasiruošę šiai šaliai",
-      "availabilityHint": "Nurodykite savo prieinamumą, kad užbaigtumėte pasirengimą."
+      "setAvailability": "Nurodyti prieinamumą"
     },
     "needsLegalReview": "šaltinis nepatvirtintas",
     "sourceLink": "šaltinis",
@@ -8755,7 +8754,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Kai kurių iš šių dalykų dabar nepavyko suskaičiuoti, todėl rodoma „—“. Tai nereiškia, kad jų neturite — tiesiog nepavyko perskaityti skaičių. Perkraukite po akimirkos.",
     "title": "Pasitikėjimo signalai",
     "verifiedSkills": "Vadovo patvirtinti įgūdžiai",
     "managerConfirmations": "Vadovo patvirtinti įrašai",
@@ -19472,9 +19470,7 @@
       "settings": {
         "title": "Organizacijos nustatymai"
       },
-      "work": {
-        "objectsIntro": "Objektai ir statybvietės, prie kurių priskiriami žmonės, valandos ir nuotraukos."
-      },
+      "work": {},
       "needsAgency": {
         "title": "Jūsų pasiūla ir rinkos poreikiai"
       },

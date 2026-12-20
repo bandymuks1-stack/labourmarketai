@@ -1830,7 +1830,6 @@
     "projectsBody": "Här ser du projekt, kunder, projektets arbetstagare och arbetsmoment. Inget fylls i automatiskt – det går ännu inte att skapa nya projekt och kunder.",
     "projectsCount": "Projekt",
     "projectsEmpty": "inga projekt skapade ännu",
-    "projectsLinkingNote": "Poster i arbetsjournalen kan kopplas till ett projekt av de personer som registrerar dem. En ny projektkontext börjar tom – inget fylls i automatiskt.",
     "projectsManageCta": "Öppna projekttavlan",
     "createProject": {
       "entryCta": "Skapa projektkontext",
@@ -8488,7 +8487,7 @@
       "needs_verification": "Redo efter verifiering",
       "almost_ready": "Nästan redo",
       "ready_for_country": "Redo för det här landet",
-      "availabilityHint": "Ange din tillgänglighet för att slutföra beredskapen."
+      "setAvailability": "Ange tillgänglighet"
     },
     "needsLegalReview": "källan inte bekräftad",
     "sourceLink": "källa",
@@ -8755,7 +8754,6 @@
     }
   },
   "trust": {
-    "unreadHint": "En del av detta gick inte att räkna just nu och visas som ”—”. Det betyder inte att du saknar dem — siffrorna gick bara inte att läsa. Ladda om om en stund.",
     "title": "Förtroendesignaler",
     "verifiedSkills": "Färdigheter bekräftade av chef",
     "managerConfirmations": "Poster bekräftade av chef",
@@ -19472,9 +19470,7 @@
       "settings": {
         "title": "Organisationsinställningar"
       },
-      "work": {
-        "objectsIntro": "Arbetsplatser och objekt som personer, timmar och foton kopplas till."
-      },
+      "work": {},
       "needsAgency": {
         "title": "Ditt utbud och marknadens behov"
       },

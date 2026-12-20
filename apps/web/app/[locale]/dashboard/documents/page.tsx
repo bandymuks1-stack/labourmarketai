@@ -785,10 +785,16 @@ export default async function WorkerDocumentsPage({
                       <span className="font-mono text-meta uppercase tracking-label">
                         {t(`overall.${overall.status}` as never)}
                       </span>
+                      {/* The one missing input is a door to where it is set,
+                          not a sentence asking for it (owner rule 2026-12-20). */}
                       {!inv.readiness.availabilitySet ? (
-                        <span className="text-meta text-text-muted">
-                          {t("overall.availabilityHint")}
-                        </span>
+                        <Link
+                          href={"/dashboard/profile#work-card-editor-section" as "/dashboard"}
+                          className="inline-flex min-h-11 items-center text-meta font-medium text-brand-blue underline-offset-2 hover:underline"
+                          data-testid="documents-set-availability"
+                        >
+                          {t("overall.setAvailability")} →
+                        </Link>
                       ) : null}
                     </div>
                     <ul className="flex flex-col gap-2">

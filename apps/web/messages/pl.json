@@ -1830,7 +1830,6 @@
     "projectsBody": "Tutaj widzą Państwo projekty, klientów, pracowników przypisanych do projektów i pozycje pracy. Nic nie jest wypełniane automatycznie — tworzenie nowych projektów i klientów nie jest jeszcze możliwe.",
     "projectsCount": "Projekty",
     "projectsEmpty": "nie utworzono jeszcze żadnych projektów",
-    "projectsLinkingNote": "Wpisy dziennika pracy przypisują do projektu osoby, które je tworzą. Nowy kontekst projektu zaczyna się pusty — nic nie jest wypełniane automatycznie.",
     "projectsManageCta": "Otwórz tablicę projektów",
     "createProject": {
       "entryCta": "Utwórz kontekst projektu",
@@ -8488,7 +8487,7 @@
       "needs_verification": "Gotowe po weryfikacji",
       "almost_ready": "Prawie gotowe",
       "ready_for_country": "Gotowe dla tego kraju",
-      "availabilityHint": "Proszę ustawić swoją dostępność, aby uzupełnić gotowość."
+      "setAvailability": "Podaj dostępność"
     },
     "needsLegalReview": "źródło niepotwierdzone",
     "sourceLink": "źródło",
@@ -8755,7 +8754,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Części z tych rzeczy nie udało się teraz policzyć i są pokazane jako „—”. To nie znaczy, że ich Państwo nie mają — po prostu nie dało się odczytać liczb. Proszę odświeżyć za chwilę.",
     "title": "Sygnały zaufania",
     "verifiedSkills": "Umiejętności potwierdzone przez kierownika",
     "managerConfirmations": "Wpisy potwierdzone przez kierownika",
@@ -19472,9 +19470,7 @@
       "settings": {
         "title": "Ustawienia organizacji"
       },
-      "work": {
-        "objectsIntro": "Budowy i obiekty, do których przypisani są ludzie, godziny i zdjęcia."
-      },
+      "work": {},
       "needsAgency": {
         "title": "Państwa podaż i potrzeby rynku"
       },

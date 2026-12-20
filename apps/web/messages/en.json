@@ -1830,7 +1830,6 @@
     "projectsBody": "Here you see projects, clients, project workers and work items. Nothing is filled automatically — creating new projects and clients is not possible yet.",
     "projectsCount": "Projects",
     "projectsEmpty": "no projects created yet",
-    "projectsLinkingNote": "Work journal entries can be attributed to a project by the people who record them. A new project context starts empty — nothing is filled in automatically.",
     "projectsManageCta": "Open projects board",
     "createProject": {
       "entryCta": "Create project context",
@@ -8488,7 +8487,7 @@
       "needs_verification": "Ready after verification",
       "almost_ready": "Almost ready",
       "ready_for_country": "Ready for this country",
-      "availabilityHint": "Set your availability to complete readiness."
+      "setAvailability": "Set availability"
     },
     "needsLegalReview": "source not confirmed",
     "sourceLink": "source",
@@ -8755,7 +8754,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Some of these could not be counted just now, and are shown as “—”. It does not mean you have none — the numbers simply could not be read. Reload in a moment.",
     "title": "Trust signals",
     "verifiedSkills": "Manager-confirmed skills",
     "managerConfirmations": "Manager-confirmed entries",
@@ -19472,9 +19470,7 @@
       "settings": {
         "title": "Organization settings"
       },
-      "work": {
-        "objectsIntro": "Sites and objects that people, hours and photos are attached to."
-      },
+      "work": {},
       "needsAgency": {
         "title": "Your supply and the market's needs"
       },

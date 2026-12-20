@@ -248,6 +248,7 @@ export default async function ProfilePage({
     tRoleLedger,
     tJournal,
     tCapability,
+    tRetry,
   ] = await Promise.all([
     getTranslations("skills"),
     getTranslations("spaces"),
@@ -284,6 +285,9 @@ export default async function ProfilePage({
     getTranslations("journal"),
     // the one existing "Saving…" of this page's editors (`capabilityProfile.expSaving`)
     getTranslations("capabilityProfile"),
+    // The ONE "read again" pair (`homeRegions.retry*`): an unread trust count
+    // offers it instead of a sentence explaining the dash.
+    getTranslations("homeRegions"),
   ]);
 
   /**
@@ -2009,7 +2013,8 @@ export default async function ProfilePage({
                 managerConfirmations: tTrust("managerConfirmations"),
                 journalEntries: tTrust("journalEntries"),
                 logWork: tJournal("dayNav.recordOnDay"),
-                unreadHint: tTrust("unreadHint"),
+                retry: tRetry("retry"),
+                retrying: tRetry("retrying"),
               }}
             />
           ) : null}
