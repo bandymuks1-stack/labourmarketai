@@ -2,6 +2,7 @@ import { deriveProjectReadinessRatio } from "@/lib/projects/operations-centre-mo
 import {
   classifyMoveSource,
   moveSourceRefusalCode,
+  staysAfterTeamMove,
   staysOnSourceThroughTeam,
   teamsOf,
   type MoveSourceStanding,
@@ -48,6 +49,12 @@ export interface GroupMoveInput {
   readonly verdictsOnSource: ReadonlyMap<string, ReservationVerdict>;
   /** Who the active team assignments bring to the source; null = unread. */
   readonly teamSide: SourceTeamSide;
+  /** Set = a TEAM move of this one assignment row (the project square), and
+   *  `teamSide` is then read without that row (`sourceTeamSide(…, id)`): a
+   *  member another team or row brings, or who holds an individual
+   *  assignment, stays. Absent or null = a move of people (individual
+   *  assignments end). */
+  readonly movingAssignmentId?: string | null;
 }
 
 /** A person without a worker record carries the profile id as a stand-in row
@@ -75,13 +82,28 @@ export function sourceStandingOf(
   });
 }
 
+/** Does this person stay on the source after the move? People: a team keeps
+ *  them once the individual assignment ends. Team move (`movingAssignmentId`
+ *  set, `teamSide` read without that row): another team or row, or their own
+ *  assignment, keeps them. null = not known. */
+export function staysOnSource(
+  person: Pick<Person, "workerProfileId" | "viaTeam">,
+  teamSide: SourceTeamSide,
+  movingAssignmentId?: string | null,
+): boolean | null {
+  return movingAssignmentId
+    ? staysAfterTeamMove(person, teamSide)
+    : staysOnSourceThroughTeam(sourceStandingOf(person, teamSide));
+}
+
 /** The people whose calendar must also be asked with the source counted:
- *  those a team keeps, or may keep, on it after the individual move. */
+ *  those who stay, or may stay, on it after the move. */
 export function mayStayThroughTeam<P extends Pick<Person, "workerProfileId" | "viaTeam">>(
   people: readonly P[],
   teamSide: SourceTeamSide,
+  movingAssignmentId?: string | null,
 ): P[] {
-  return people.filter((p) => staysOnSourceThroughTeam(sourceStandingOf(p, teamSide)) !== false);
+  return people.filter((p) => staysOnSource(p, teamSide, movingAssignmentId) !== false);
 }
 
 const isOpen = (t: Task): boolean => (OPEN_WORK_TASK_STATUSES as readonly string[]).includes(t.status);
@@ -130,7 +152,7 @@ export function deriveGroupMove(input: GroupMoveInput): GroupMoveWhatIf {
   // Who is really gone from the source afterwards. A person a team keeps
   // there is still on it; where that is not known, neither is the source's
   // "after".
-  const staysOf = (w: Person) => staysOnSourceThroughTeam(sourceStandingOf(w, teamSide));
+  const staysOf = (w: Person) => staysOnSource(w, teamSide, input.movingAssignmentId);
   const kept = moving.filter((w) => staysOf(w) === true);
   const leaving = moving.filter((w) => staysOf(w) === false);
   const afterKnown = kept.length + leaving.length === moving.length;

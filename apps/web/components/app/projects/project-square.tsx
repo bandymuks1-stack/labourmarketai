@@ -219,6 +219,13 @@ function SquareCardView({
         onDragStart();
       }}
       onDragEnd={onDragEnd}
+      onKeyDown={(e) => {
+        // Escape closes the Move menu from its button or from any target in it.
+        if (e.key !== "Escape" || !menuOpen) return;
+        e.stopPropagation();
+        onMenu(false);
+        button.current?.focus();
+      }}
       className={cn(
         "flex flex-col gap-2 rounded-md border border-ink-600 bg-ink-900/60 p-2",
         movable && "cursor-grab active:cursor-grabbing",
@@ -264,12 +271,6 @@ function SquareCardView({
           id={`${uid}-menu`}
           className="flex flex-col gap-1"
           data-testid="project-square-menu"
-          onKeyDown={(e) => {
-            if (e.key !== "Escape") return;
-            e.stopPropagation();
-            onMenu(false);
-            button.current?.focus();
-          }}
         >
           {targets.map((to) => (
             <li key={to.projectId}>
@@ -339,6 +340,9 @@ function MovePanel({
   const panel = useRef<HTMLDivElement | null>(null);
   const [read, setRead] = useState<Read>({ kind: "loading" });
   const [refusal, setRefusal] = useState<string | null>(null);
+  // One team move request per what-if: Move pressed again (after a lost
+  // answer) resumes the same move and can never make a second destination.
+  const [requestId] = useState(() => crypto.randomUUID());
   const { card, to } = pending;
   const name = cardName(card, tSim("teamUnnamed"));
   const expectedWorkspaceId = workspaceId;
@@ -379,6 +383,8 @@ function MovePanel({
         workerProfileIds: ids,
         fromProjectId: card.projectId,
         toProjectId: to.projectId,
+        // A team move ends this one row: who another team or row keeps stays.
+        teamAssignmentId: card.kind === "team" ? card.assignmentId : null,
         expectedWorkspaceId,
       });
       settle(r.kind === "ok" ? { kind: "ok", whatIf: r.whatIf } : noticeOf(r.kind));
@@ -427,15 +433,21 @@ function MovePanel({
         teamId: card.teamId,
         fromAssignmentId: card.assignmentId,
         toProjectId: to.projectId,
+        requestId,
       });
-      if (!res.ok) {
-        setBusy(false);
-        return setRefusal(tSim("moveFailed", { name }));
-      }
       router.refresh();
-      return onDone(tSim(res.ended ? "moved" : "movedPartial", words), res.ended);
+      if (res.kind === "moved") return onDone(tSim("moved", words), true);
+      setBusy(false);
+      // Not provable from here: the board reads again, Move resumes the same request.
+      if (res.kind === "unknown") return setRefusal(tSim("notice.unavailable"));
+      return setRefusal(res.code === "changed" ? tSim("notice.changed") : tSim("moveFailed", { name }));
     } catch {
       setBusy(false);
+      if (card.kind === "team") {
+        // The answer was lost, not the move: never "could not move".
+        router.refresh();
+        return setRefusal(tSim("notice.unavailable"));
+      }
       setRefusal(tSim("moveFailed", { name }));
     }
   }

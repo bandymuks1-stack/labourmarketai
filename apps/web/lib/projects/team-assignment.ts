@@ -7,10 +7,12 @@ import { checkWorkerReservation } from "@/lib/planning/worker-reservation";
 import {
   groupMembers,
   parseAssignResult,
+  parseTeamAssignmentState,
   refusalOf,
   type TeamAssignOutcome,
   type TeamAssignRefusal,
   type TeamAssignmentRow,
+  type TeamAssignmentState,
   type TeamMemberCalendar,
 } from "@/lib/projects/team-assignment-model";
 
@@ -115,6 +117,26 @@ export async function endTeamAssignment(input: {
   });
   if (error) return { status: refusalOf(error) };
   return { status: "ok", outcome: data === "already_ended" ? "already_ended" : "ended" };
+}
+
+/**
+ * One team assignment row as it stands, under the caller's RLS (whoever may
+ * end it may read it: the select policy is a superset of the end RPC's
+ * authority). The move proves its outcome by it. Nothing is written.
+ */
+export async function readTeamAssignmentState(assignmentId: string): Promise<TeamAssignmentState> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await asAny(supabase)
+      .from("team_assignments")
+      .select("team_org_id, project_id, work_object_id, task_id, ended_at, end_reason")
+      .eq("id", assignmentId)
+      .maybeSingle();
+    if (error) return { state: "unread" };
+    return parseTeamAssignmentState(data);
+  } catch {
+    return { state: "unread" };
+  }
 }
 
 /**

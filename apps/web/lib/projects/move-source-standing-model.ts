@@ -82,7 +82,11 @@ type TeamRead =
       readonly status: "ok";
       readonly byProject: ReadonlyMap<
         string,
-        readonly { readonly teamName: string | null; readonly members: readonly { readonly profileId: string | null }[] }[]
+        readonly {
+          readonly id?: string;
+          readonly teamName: string | null;
+          readonly members: readonly { readonly profileId: string | null }[];
+        }[]
       >;
     }
   | { readonly status: "needs_migration" | "unavailable" };
@@ -91,11 +95,17 @@ type TeamRead =
  * The ONE reading of `getProjectTeamAssignments` for a move. Unread team rows
  * (a failed read, or a store that is not there) are not "no teams": the team
  * side is then unknown.
+ *
+ * `exceptAssignmentId`: the side as it stands once THAT team assignment row
+ * ends (a team move). Only that row is left out, never the team as a whole:
+ * the same team may also hold a task-scoped row that keeps the person, and a
+ * person another team brings stays. Keyed by person, so each counts once.
  */
-export function sourceTeamSide(read: TeamRead, projectId: string): SourceTeamSide {
+export function sourceTeamSide(read: TeamRead, projectId: string, exceptAssignmentId?: string | null): SourceTeamSide {
   if (read.status !== "ok") return null;
   const side = new Map<string, (string | null)[]>();
   for (const team of read.byProject.get(projectId) ?? []) {
+    if (exceptAssignmentId && team.id === exceptAssignmentId) continue;
     const name = team.teamName?.trim() || null;
     for (const member of team.members) {
       if (!member.profileId) continue;
@@ -108,4 +118,19 @@ export function sourceTeamSide(read: TeamRead, projectId: string): SourceTeamSid
 /** The team names of one person on that side; null = unread. */
 export function teamsOf(side: SourceTeamSide, workerProfileId: string): readonly (string | null)[] | null {
   return side === null ? null : (side.get(workerProfileId) ?? []);
+}
+
+/**
+ * Does a person stay on the source once one TEAM assignment row ends (a team
+ * move)? An individual assignment is not ended by it; a person the team side
+ * (read without that row) still lists stays through another team or row.
+ * null = the team rows were not read.
+ */
+export function staysAfterTeamMove(
+  person: { readonly workerProfileId: string; readonly viaTeam: boolean },
+  sideWithoutMovingRow: SourceTeamSide,
+): boolean | null {
+  if (!person.viaTeam) return true;
+  const teams = teamsOf(sideWithoutMovingRow, person.workerProfileId);
+  return teams === null ? null : teams.length > 0;
 }

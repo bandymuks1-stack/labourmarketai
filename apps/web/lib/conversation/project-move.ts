@@ -279,6 +279,10 @@ export async function loadProjectGroupMoveWhatIf(
     workerProfileIds: readonly string[];
     fromProjectId: string;
     toProjectId: string;
+    /** A TEAM move (the project square): the team assignment row that moves.
+     *  Only that row ends; whoever another team, row or their own assignment
+     *  keeps on the source stays. */
+    teamAssignmentId?: string | null;
   } & Displayed,
 ): Promise<GroupMoveWhatIfResult> {
   const ids = Array.isArray(input?.workerProfileIds) ? input.workerProfileIds : [];
@@ -305,6 +309,13 @@ export async function loadProjectGroupMoveWhatIf(
   const moving = from.workers.filter((w) => selected.has(w.workerProfileId));
   // Someone left the source meanwhile: the scenario asked about is not this one.
   if (moving.length !== selected.size) return { kind: "not-found" };
+  const movingAssignmentId = String(input?.teamAssignmentId ?? "").trim() || null;
+  if (movingAssignmentId) {
+    // Whether the rest of the team rows keep someone cannot be said unread.
+    if (teams.status !== "ok") return { kind: "unavailable" };
+    // The row is no longer active on the source: not the scenario asked about.
+    if (!(teams.byProject.get(fromProjectId) ?? []).some((t) => t.id === movingAssignmentId)) return { kind: "not-found" };
+  }
 
   // Unread team rows (a failed read, or a store that is not there) are not
   // "no teams": whether a team keeps someone on the source is then unknown.
@@ -315,7 +326,9 @@ export async function loadProjectGroupMoveWhatIf(
     people.filter(hasWorkerRecord).map((w) => w.workerId);
   // A person a team keeps (or may keep) on the source is asked about with the
   // source counted: it still holds their days after the individual move.
-  const onSourceIds = calendarIds(mayStayThroughTeam(moving, teamSide));
+  // A team move: the side once that one row ends (people counted once).
+  const sideAfter = movingAssignmentId ? sourceTeamSide(teams, fromProjectId, movingAssignmentId) : teamSide;
+  const onSourceIds = calendarIds(mayStayThroughTeam(moving, sideAfter, movingAssignmentId));
   const everyone = new Map([...from.workers, ...to.workers].map((w) => [w.workerId, w]));
 
   const [skills, verdicts, verdictsOnSource] = await Promise.all([
@@ -333,6 +346,17 @@ export async function loadProjectGroupMoveWhatIf(
 
   return {
     kind: "ok",
-    whatIf: deriveGroupMove({ from, to, selected, fromTasks, toTasks, skills, verdicts, verdictsOnSource, teamSide }),
+    whatIf: deriveGroupMove({
+      from,
+      to,
+      selected,
+      fromTasks,
+      toTasks,
+      skills,
+      verdicts,
+      verdictsOnSource,
+      teamSide: sideAfter,
+      movingAssignmentId,
+    }),
   };
 }

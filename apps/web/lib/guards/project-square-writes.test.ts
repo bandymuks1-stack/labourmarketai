@@ -77,8 +77,19 @@ describe("project square writes", () => {
     const action = fnBody(ACTIONS, "export async function moveTeamAssignmentAction");
     expect(action).toMatch(/moveTeamCore\(/);
     expect(action).toMatch(/assign: \(teamId, projectId\) => assignTeamToWork\(/);
-    expect(action).toMatch(/end: \(assignmentId\) => endTeamAssignment\(/);
+    expect(action).toMatch(/end: \(assignmentId, reason\) => endTeamAssignment\(/);
+    expect(action).toMatch(/read: \(assignmentId\) => readTeamAssignmentState\(/);
+    expect(action).not.toMatch(/\.rpc\(|\.from\(/);
     expect(CORE).not.toMatch(/@\/lib\/supabase|\.rpc\(|\.from\(/);
+  });
+
+  it("a team move ends only its source row, never a destination", () => {
+    // The one end call sits in endSource, which is only ever given the source.
+    expect([...CORE.matchAll(/steps\.end\(([^,)]+)/g)].map((m) => m[1])).toEqual(["assignmentId"]);
+    expect([...CORE.matchAll(/await endSource\(([^,)]+)/g)].map((m) => m[1])).toEqual(["input.fromAssignmentId"]);
+    // The screen sends one request id per what-if, so Move again resumes it.
+    expect(BOARD).toMatch(/const \[requestId\] = useState\(\(\) => crypto\.randomUUID\(\)\)/);
+    expect(BOARD).toMatch(/moveTeamAssignmentAction\(\{[\s\S]*?requestId,[\s\S]*?\}\)/);
   });
 
   it("the page puts only the acting organization's projects on the board", () => {
