@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import { ArrowDownRight, BadgeCheck, CalendarRange, Hammer, History } from "lucide-react";
 
+import { Link } from "@/lib/i18n/navigation";
 import type { PersonCardAccess, PersonCardRecord } from "@/lib/player-card/person-card-record";
 
 /**
  * THE RECORD FACE of the person card. Presentational: the caller resolves
  * every word and every figure's format; this lays them out. Each block opens
  * the factual records it summarises (an anchor on the same page), so a figure
- * is never the end of the road.
+ * is never the end of the road. The latest confirmed work opens its project
+ * where the caller hands a link (`links.latestProject`): the page gives one
+ * only for a project this viewer may open.
  *
  * Facts only: recorded and confirmed hours side by side in words, the record
  * by calendar year and by kind of work, skills with the evidence that backs
@@ -50,6 +53,8 @@ export type PersonCardBackLinks = {
   readonly record: string | null;
   readonly skills: string | null;
   readonly work: string | null;
+  /** The project page of the latest confirmed work; null = no link. */
+  readonly latestProject?: string | null;
 };
 
 function Block({
@@ -232,9 +237,20 @@ export function PersonCardBack({
           testid="person-card-latest-confirmed"
         >
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-sm font-medium text-text-primary">
-              {record.latestConfirmed.label ?? record.latestConfirmed.organizationName ?? "—"}
-            </span>
+            {links.latestProject ? (
+              <Link
+                href={links.latestProject as "/dashboard"}
+                prefetch={false}
+                className="inline-flex min-h-11 items-center text-sm font-medium text-text-primary underline underline-offset-4 hover:text-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue"
+                data-testid="person-card-latest-project"
+              >
+                {record.latestConfirmed.label ?? record.latestConfirmed.organizationName ?? "—"}
+              </Link>
+            ) : (
+              <span className="text-sm font-medium text-text-primary">
+                {record.latestConfirmed.label ?? record.latestConfirmed.organizationName ?? "—"}
+              </span>
+            )}
             {record.latestConfirmed.label && record.latestConfirmed.organizationName ? (
               <span className="text-sm text-text-secondary">{record.latestConfirmed.organizationName}</span>
             ) : null}

@@ -58,10 +58,16 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/market-map", "
  */
 export default async function MarketMapPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  /** `profession`: the catalogue profession whose public vacancies the
+   *  vacancy layer shows (a door from the direction tab, FN-11.3). The layer
+   *  and the time are the map's own, read from the address in the browser. */
+  searchParams?: Promise<{ profession?: string | string[] }>;
 }) {
   const { locale } = await params;
+  const askedProfession = (await searchParams)?.profession;
   setRequestLocale(locale);
 
   const supabase = await createClient();
@@ -81,7 +87,7 @@ export default async function MarketMapPage({
       zoom: DEFAULT_WORLD_ZOOM,
       layer: "demand",
     }),
-    loadVacancyVolume(),
+    loadVacancyVolume(askedProfession),
     getOwnSpatialCollections(),
   ]);
   mapReads.catch(() => {}); // awaited (and so thrown) below

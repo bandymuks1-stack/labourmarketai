@@ -24,6 +24,7 @@
  * multiplied by a day length (the rule of `lib/planning/workload-model.ts`).
  */
 import { playerInitials } from "@/lib/identity/player-identity";
+import { moveSimulationHref } from "@/lib/navigation/cross-surface-doors";
 import type { EmployerAvailabilityResult } from "@/lib/planning/employer-availability";
 import { countShiftDays } from "@/lib/planning/shift-pattern";
 import type { WorkPlanReadResult } from "@/lib/planning/work-plan";
@@ -190,6 +191,11 @@ export interface ProjectTeamView {
   readonly tasksHref: string;
   readonly planHref: string;
   readonly hoursHref: string;
+  /** The move simulation with this project as its source (FN-11.3), bound to
+   *  the project's own organization. Null when there is nobody to move, or the
+   *  simulation would not list the project: a completed one, or a row merged
+   *  into another project. */
+  readonly moveHref: string | null;
 }
 
 export interface TeamViewInput {
@@ -212,6 +218,17 @@ export interface TeamViewInput {
   readonly openable: ReadonlySet<string> | null;
   /** Keeps the page's workspace on its links. */
   readonly bind: (href: string) => string;
+  /** The project's status is `completed` (its roster is closed). */
+  readonly completed?: boolean;
+  /** The row is a duplicate merged into another project. */
+  readonly merged?: boolean;
+  /**
+   * Binds the door to the move simulation. The simulation reads the ACTIVE
+   * organization workspace, so its door names the project's OWN organization
+   * whichever workspace this page was opened in; the planning page's gate then
+   * offers the switch before any read. Absent = `bind`.
+   */
+  readonly bindMove?: (href: string) => string;
 }
 
 const LIVE_STAGE: ReadonlySet<StageStatus> = new Set<StageStatus>(["planned", "in_progress", "blocked"]);
@@ -530,5 +547,11 @@ export function buildProjectTeamView(input: TeamViewInput): ProjectTeamView {
     tasksHref: bind(`/dashboard/tasks?project=${projectId}`),
     planHref: bind("/dashboard/company/planning#work-plan"),
     hoursHref: bind("/dashboard/hours"),
+    // The simulation moves people it can name (a profile id), as its own read
+    // does, and lists unfinished projects that are not merged duplicates.
+    moveHref:
+      !input.completed && !input.merged && input.workers.some((w) => w.workerProfileId !== "")
+        ? (input.bindMove ?? bind)(moveSimulationHref(projectId))
+        : null,
   };
 }

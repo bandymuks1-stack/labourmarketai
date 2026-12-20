@@ -139,6 +139,7 @@ import { readStatedLanguages } from "@/lib/conversation/language-statement";
 import { readSkillStatement } from "@/lib/conversation/skill-statement";
 import { projectNamedInSentence } from "@/lib/conversation/project-mention";
 import { loadSavedOpportunitiesForChat } from "@/lib/conversation/saved-opportunities";
+import { VACANCY_CHIP_PREFIX, vacancyChip, vacancyChipTarget } from "@/lib/conversation/vacancy-chip";
 import { saveStatedSkillAction } from "@/lib/profile/stated-skill-actions";
 import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
 import { pastWorkOwnWords, readPastWorkPeriod } from "@/lib/conversation/past-work-period";
@@ -6836,6 +6837,15 @@ export function ConversationChat({
             if (slug && /^[a-z0-9_-]{1,80}$/.test(slug) && period && /^[a-z]{1,8}$/.test(period)) {
               router.push(`/dashboard/journal?skill=${slug}&period=${period}#journal-entries` as "/dashboard");
             }
+          } else if (chip.id.startsWith(VACANCY_CHIP_PREFIX)) {
+            // An imported public ad named in an answer (new jobs, saved jobs)
+            // is an entity of this workspace: the tap selects it in World
+            // State and the Context Panel shows it, the address unchanged —
+            // the same transition the find-work row makes. Only without World
+            // State to write does it open the public page, as it used to.
+            const target = vacancyChipTarget(chip.id, worldRef.current !== null);
+            if (target?.kind === "open") worldRef.current?.openEntity(target.ref);
+            else if (target?.kind === "navigate") router.push(target.href as "/dashboard");
           } else if (chip.id.startsWith("link:")) {
             // Contextual navigation to a REAL canonical surface (rebuild W4)
             // — the chat routes to the one existing screen, it never grows a
@@ -7883,10 +7893,12 @@ export function ConversationChat({
                 ].join("\n"),
                 [
                   { id: "link:/dashboard/opportunities#opportunities-saved", label: t("savedOpportunities.chipOpen") },
+                  // A saved public ad opens in the Context Panel, not on its
+                  // public page (`lib/conversation/vacancy-chip.ts`).
                   ...res.items
                     .filter((it) => it.kind === "vacancy")
                     .slice(0, 2)
-                    .map((it) => ({ id: `link:/jobs/${it.id}`, label: it.label.slice(0, 40) })),
+                    .map((it) => vacancyChip(it.id, it.label.slice(0, 40))),
                 ],
               );
             })
@@ -8336,7 +8348,9 @@ export function ConversationChat({
                     ),
                   ].join("\n"),
                   [
-                    ...res.jobs.map((j) => ({ id: `link:/jobs/${j.id}`, label: j.title.slice(0, 40) })),
+                    // Each new ad opens in the Context Panel, not on its
+                    // public page (`lib/conversation/vacancy-chip.ts`).
+                    ...res.jobs.map((j) => vacancyChip(j.id, j.title.slice(0, 40))),
                     { id: "link:/dashboard/opportunities", label: t("newJobsAll") },
                   ],
                 );

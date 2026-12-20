@@ -6,6 +6,7 @@ import {
   assembleCareerRead,
   buildCareerUniverse,
   careerEvidenceState,
+  demandMapHref,
   heldByState,
 } from "@/lib/career/career-universe-model";
 import { deriveGrowthReading } from "@/lib/journal/growth-reading";
@@ -268,5 +269,32 @@ describe("buildCareerUniverse — demand and honesty", () => {
     });
     expect(a).toEqual(b);
     expect(JSON.stringify(a)).not.toMatch(/score|percent|rank|rating/i);
+  });
+});
+
+describe("demandMapHref — the door from a profession to the map (FN-11.3)", () => {
+  it("measured demand above zero opens the map's vacancy layer for that profession", () => {
+    expect(demandMapHref({ professionSlug: "painter", openDemand: 7 })).toBe(
+      "/dashboard/market-map?layer=jobs&profession=painter",
+    );
+  });
+
+  it("no door for demand that is unknown, zero, or for a profession outside the catalogue", () => {
+    expect(demandMapHref({ professionSlug: "painter", openDemand: null })).toBeNull();
+    expect(demandMapHref({ professionSlug: "painter", openDemand: 0 })).toBeNull();
+    expect(demandMapHref({ professionSlug: "LLM programuotojas", openDemand: 5 })).toBeNull();
+  });
+
+  it("the neighbour's door is drawn only from this href, beside its two existing doors", () => {
+    const section = readFileSync(
+      join(__dirname, "..", "..", "components/app/career/career-universe-section.tsx"),
+      "utf8",
+    );
+    expect(section).toContain("const mapHref = demandMapHref(p);");
+    expect(section).toMatch(/\{mapHref \? \(\s*<Link\s+href=\{mapHref as/);
+    expect(section).toContain('data-testid="career-neighbour-map"');
+    expect(section).toContain('data-testid="career-neighbour-jobs"');
+    expect(section).toContain('data-testid="career-neighbour-board"');
+    expect(section).not.toContain("/dashboard/market-map");
   });
 });
