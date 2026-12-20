@@ -13130,28 +13130,24 @@
         "confirmed_hours_reached": "{hours} t bekræftet arbejde i din organisation"
       },
       "state": {
-        "recorded": "Indførsel i arbejdsjournalen",
+        "recorded": "Registreret",
         "organization_reported": "Organisationens registrering",
-        "confirmed": "Bekræftet af en anden part"
+        "confirmed": "Bekræftet"
       },
       "competences": "Kompetencer ({count})",
       "competence": {
-        "firstRecorded": "Første gang registreret i arbejde",
-        "confirmed": "Bekræftet af en anden part"
+        "firstRecorded": "Første gang i arbejdet",
+        "confirmed": "Bekræftet"
       },
-      "confirmedTotal": "I alt {hours} t bekræftet",
       "undated": "Ingen dato angivet",
-      "undatedCount": "{count, plural, one {# oplysning uden dato} other {# oplysninger uden dato}}",
-      "nonePeriod": "Intet nyt i denne periode.",
       "unreadable": "Arbejdshistorikken kunne ikke læses.",
       "unknown": {
-        "olderEntries": "Hele historikken er ikke læst: der kan være ældre indførsler.",
-        "organizationRecords": "Organisationernes registreringer kunne ikke læses.",
-        "organizations": "Organisationerne kunne ikke fastslås.",
-        "projects": "Status for nogle projekter kunne ikke læses.",
-        "skills": "Ikke alle koblinger mellem kompetencer og indførsler er læst."
+        "olderEntries": "Historikken delvist læst",
+        "organizationRecords": "Organisationernes registreringer ikke læst",
+        "organizations": "Organisationer ikke fastslået",
+        "projects": "Status for nogle projekter ukendt",
+        "skills": "Kompetencekoblinger delvist læst"
       },
-      "open": "Åbn indførslen",
       "more": "{count} mere"
     }
   },

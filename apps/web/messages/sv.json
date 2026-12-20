@@ -13591,28 +13591,24 @@
         "confirmed_hours_reached": "{hours} h bekräftat arbete i din organisation"
       },
       "state": {
-        "recorded": "Post i arbetsjournalen",
-        "organization_reported": "Organisationens underlag",
-        "confirmed": "Bekräftad av en annan part"
+        "recorded": "Registrerat",
+        "organization_reported": "Organisationens uppgift",
+        "confirmed": "Bekräftat"
       },
       "competences": "Kompetenser ({count})",
       "competence": {
-        "firstRecorded": "Första gången registrerad i arbete",
-        "confirmed": "Bekräftad av en annan part"
+        "firstRecorded": "Första gången i arbetet",
+        "confirmed": "Bekräftat"
       },
-      "confirmedTotal": "Totalt {hours} h bekräftat",
       "undated": "Inget datum angivet",
-      "undatedCount": "{count, plural, one {# uppgift utan datum} other {# uppgifter utan datum}}",
-      "nonePeriod": "Inget nytt under den här perioden.",
       "unreadable": "Arbetshistoriken kunde inte läsas.",
       "unknown": {
-        "olderEntries": "Hela historiken har inte lästs: det kan finnas äldre poster.",
-        "organizationRecords": "Organisationernas registreringar kunde inte läsas.",
-        "organizations": "Organisationerna kunde inte fastställas.",
-        "projects": "Statusen för vissa projekt kunde inte läsas.",
-        "skills": "Alla kopplingar mellan kompetenser och poster har inte lästs."
+        "olderEntries": "Historiken delvis läst",
+        "organizationRecords": "Organisationernas uppgifter ej lästa",
+        "organizations": "Organisationer ej fastställda",
+        "projects": "Status för vissa projekt okänd",
+        "skills": "Kompetenskopplingar delvis lästa"
       },
-      "open": "Öppna posten",
       "more": "{count} till"
     }
   },

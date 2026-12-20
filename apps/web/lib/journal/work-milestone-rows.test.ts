@@ -234,9 +234,6 @@ describe.each(LOCALES)("the rows in %s", (locale) => {
       ...Object.values(view.labels.periods),
       ...Object.values(view.labels.more),
       ...Object.values(view.labels.competences),
-      view.labels.nonePeriod,
-      view.labels.undatedCount,
-      view.labels.open,
       translator(locale)("unreadable"),
     ];
     for (const text of texts) {
@@ -256,18 +253,14 @@ describe.each(LOCALES)("the rows in %s", (locale) => {
     expect(row("project_finished:proj-2").title.length).toBeGreaterThan(0);
   });
 
-  it("a step of confirmed work states the step, and the exact figure once", () => {
+  it("a step of confirmed work states the step only: the exact figure is the hours ledger's, shown where the hours are", () => {
     const row = (key: string) => view.rows.find((r) => r.key === key)!;
     const highest = row("confirmed_hours_reached:1000");
     expect(highest.title).toContain("1000");
-    expect(highest.title).not.toContain("1204.5");
-    expect(highest.detail).toContain("1204.5");
-    expect(highest.detail).not.toContain("1000");
-    // A lower step carries its own figure only.
+    expect(highest.detail).toBeNull();
     expect(row("confirmed_hours_reached:500").title).toContain("500");
     expect(row("confirmed_hours_reached:500").detail).toBeNull();
-    const printed = JSON.stringify(view.rows);
-    expect(printed.split("1204.5")).toHaveLength(2);
+    expect(JSON.stringify(view)).not.toContain("1204.5");
   });
 
   it("the three states read as three different things", () => {
@@ -304,13 +297,13 @@ describe("competences", () => {
   it("a row holds when the competence was first recorded in work and whether another party confirmed it, each in its own state", () => {
     expect(competence("tiling")).toMatchObject({ title: "skill:tiling", date: "2026-03-02" });
     expect(competence("tiling").facts).toEqual([
-      expect.objectContaining({ state: "recorded", label: "Pirmą kartą užfiksuota darbe", date: "2026-03-02", dateTime: "2026-03-02" }),
+      expect.objectContaining({ state: "recorded", label: "Pirmą kartą darbe", date: "2026-03-02", dateTime: "2026-03-02" }),
     ]);
     expect(competence("welding").facts).toEqual([
-      expect.objectContaining({ state: "recorded", label: "Pirmą kartą užfiksuota darbe", date: null, dateLabel: "Data nenurodyta" }),
-      expect.objectContaining({ state: "confirmed", label: "Patvirtino kita šalis", date: null, dateLabel: null, stateLabel: null }),
+      expect.objectContaining({ state: "recorded", label: "Pirmą kartą darbe", date: null, dateLabel: "Data nenurodyta" }),
+      expect.objectContaining({ state: "confirmed", label: "Patvirtinta", date: null, dateLabel: null, stateLabel: null }),
     ]);
-    expect(competence("painting").facts).toEqual([expect.objectContaining({ state: "confirmed", label: "Patvirtino kita šalis" })]);
+    expect(competence("painting").facts).toEqual([expect.objectContaining({ state: "confirmed", label: "Patvirtinta" })]);
   });
 
   it("are listed under one heading that says how many", () => {
@@ -364,15 +357,6 @@ describe("dates", () => {
     });
   });
 
-  it("counts undated facts in the grammar of the language", () => {
-    const t = translator("lt");
-    expect(t("undatedCount", { count: 1 })).toBe("1 faktas be datos");
-    expect(t("undatedCount", { count: 2 })).toBe("2 faktai be datos");
-    expect(t("undatedCount", { count: 10 })).toBe("10 faktų be datos");
-    // Two finished projects and two competences with no first day.
-    expect(view.labels.undatedCount).toBe("4 faktai be datos");
-    expect(translator("pl")("undatedCount", { count: 5 })).toBe("5 faktów bez daty");
-  });
 });
 
 describe("periods", () => {
@@ -382,6 +366,27 @@ describe("periods", () => {
     expect(view.byPeriod.all).toEqual(MAIN.map((m) => m.key));
     expect(view.byPeriod.this_year).toEqual(["first_confirmed_work", "organization_first_work:org-a", "confirmed_hours_reached:1000"]);
     expect(view.byPeriod.last_365_days).toEqual([...view.byPeriod.this_year, "confirmed_hours_reached:500"]);
+  });
+
+  it("offers every period that lists something different", () => {
+    expect(view.periodsOffered).toEqual(["this_year", "last_365_days", "all"]);
+  });
+
+  it("never offers a period that is empty or lists the same as a longer one", () => {
+    // Everything dated this year: the 365 days list the same, all time adds the undated.
+    const thisYearOnly = build(
+      "en",
+      "own",
+      reading({ milestones: MILESTONES.filter((m) => m.date === null || m.date >= "2026-01-01") }),
+    );
+    expect(thisYearOnly.periodsOffered).toEqual(["this_year", "all"]);
+    // Nothing dated inside either period: only all time, and so no switch.
+    const old = build("en", "own", reading({ milestones: MILESTONES.filter((m) => m.date === null || m.date < "2025-10-25") }));
+    expect(old.periodsOffered).toEqual(["all"]);
+    // Every fact dated this year and none undated: one list, one period.
+    const same = build("en", "own", reading({ milestones: MILESTONES.filter((m) => m.date !== null && m.date >= "2026-01-01") }));
+    expect(same.periodsOffered).toEqual(["all"]);
+    expect(build("en", "own", reading({ milestones: [] })).periodsOffered).toEqual(["all"]);
   });
 
   it("the folded remainder is labelled by its size", () => {
@@ -446,9 +451,10 @@ describe("the block", () => {
     expect(html).toContain('data-state="confirmed"');
     expect(html).toContain('data-state="recorded"');
     expect(html).toContain('data-state="organization_reported"');
-    expect(html).toContain("Patvirtinta kitos šalies");
-    expect(html).toContain('href="/open/first_confirmed_work"');
-    expect(html).toContain('aria-label="Atverti įrašą: Pirmas patvirtintas darbas"');
+    expect(html).toContain("Patvirtinta");
+    // The row itself opens the record behind it: no repeated button per row.
+    expect(html).toMatch(/<a href="\/open\/first_confirmed_work"[^>]*data-testid="work-milestones-evidence"><span[^>]*>Pirmas patvirtintas darbas<\/span>/);
+    expect(html).not.toContain("aria-label=\"Atverti");
     // Who the work was for stands beside the date.
     expect(html).toContain("Org A");
     expect(html).toContain("1000 val. patvirtinto darbo");
@@ -476,14 +482,23 @@ describe("the block", () => {
     expect(fold).toBeGreaterThan(html.lastIndexOf('data-testid="work-milestones-row"'));
     expect(html.slice(fold)).toContain("Kompetencijos (3)");
     expect(count(html, 'data-testid="work-milestones-competence"')).toBe(3);
-    expect(count(html, "skill:welding")).toBe(2); // the row's title and its link's name
-    expect(html).toContain("Patvirtino kita šalis");
+    expect(count(html, "skill:welding")).toBe(1);
+    expect(html).toContain("Patvirtinta");
   });
 
   it("a row with nowhere to open has no link", () => {
     const html = render({ view: build("lt", "organization") });
     const ledgerRow = html.slice(html.indexOf('data-kind="confirmed_hours_reached"'));
     expect(ledgerRow.slice(0, ledgerRow.indexOf("</li>"))).not.toContain("<a ");
+  });
+
+  it("a period switch only where a period lists something different", () => {
+    const html = render({
+      view: build("lt", "own", reading({ milestones: MILESTONES.filter((m) => m.date === null || m.date >= "2026-01-01") })),
+    });
+    expect(count(html, "aria-pressed=")).toBe(2);
+    expect(html).not.toContain("365 dienos");
+    expect(html).not.toContain('data-testid="work-milestones-none"');
   });
 
   it("only undated facts: no period switch", () => {

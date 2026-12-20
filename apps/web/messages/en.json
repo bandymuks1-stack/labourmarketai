@@ -13591,28 +13591,24 @@
         "confirmed_hours_reached": "{hours} h of confirmed work in your organisation"
       },
       "state": {
-        "recorded": "Work journal entry",
-        "organization_reported": "The organisation's record",
-        "confirmed": "Confirmed by another party"
+        "recorded": "Recorded",
+        "organization_reported": "Organisation record",
+        "confirmed": "Confirmed"
       },
       "competences": "Competences ({count})",
       "competence": {
-        "firstRecorded": "First recorded in work",
-        "confirmed": "Confirmed by another party"
+        "firstRecorded": "First in work",
+        "confirmed": "Confirmed"
       },
-      "confirmedTotal": "{hours} h confirmed in total",
       "undated": "No date stated",
-      "undatedCount": "{count, plural, one {# fact without a date} other {# facts without a date}}",
-      "nonePeriod": "Nothing new in this period.",
       "unreadable": "The work history could not be read.",
       "unknown": {
-        "olderEntries": "Not all of the history was read: older entries may exist.",
-        "organizationRecords": "Organisation records could not be read.",
-        "organizations": "Organisations could not be identified.",
-        "projects": "The status of some projects could not be read.",
-        "skills": "Not all links between competences and entries were read."
+        "olderEntries": "History partly read",
+        "organizationRecords": "Organisation records not read",
+        "organizations": "Organisations not identified",
+        "projects": "Some project statuses unknown",
+        "skills": "Competence links partly read"
       },
-      "open": "Open the record",
       "more": "{count} more"
     }
   },

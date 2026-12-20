@@ -13591,28 +13591,24 @@
         "confirmed_hours_reached": "{hours} u bevestigd werk in uw organisatie"
       },
       "state": {
-        "recorded": "Invoer in het werkjournaal",
-        "organization_reported": "Gegevens van de organisatie",
-        "confirmed": "Bevestigd door een andere partij"
+        "recorded": "Vastgelegd",
+        "organization_reported": "Registratie van de organisatie",
+        "confirmed": "Bevestigd"
       },
       "competences": "Competenties ({count})",
       "competence": {
-        "firstRecorded": "Voor het eerst vastgelegd in werk",
-        "confirmed": "Bevestigd door een andere partij"
+        "firstRecorded": "Voor het eerst in het werk",
+        "confirmed": "Bevestigd"
       },
-      "confirmedTotal": "In totaal {hours} u bevestigd",
       "undated": "Geen datum vermeld",
-      "undatedCount": "{count, plural, one {# feit zonder datum} other {# feiten zonder datum}}",
-      "nonePeriod": "In deze periode is er niets nieuws.",
       "unreadable": "De werkgeschiedenis kon niet worden gelezen.",
       "unknown": {
-        "olderEntries": "Niet de hele geschiedenis is gelezen: er kunnen oudere invoeren zijn.",
-        "organizationRecords": "De registraties van organisaties konden niet worden gelezen.",
-        "organizations": "De organisaties konden niet worden vastgesteld.",
-        "projects": "De status van sommige projecten kon niet worden gelezen.",
-        "skills": "Niet alle koppelingen tussen competenties en invoeren zijn gelezen."
+        "olderEntries": "Geschiedenis deels gelezen",
+        "organizationRecords": "Registraties van organisaties niet gelezen",
+        "organizations": "Organisaties niet vastgesteld",
+        "projects": "Status van sommige projecten onbekend",
+        "skills": "Competentiekoppelingen deels gelezen"
       },
-      "open": "Invoer openen",
       "more": "Nog {count}"
     }
   },

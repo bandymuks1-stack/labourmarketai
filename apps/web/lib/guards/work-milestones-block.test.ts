@@ -200,12 +200,13 @@ describe("an organization's page of a member", () => {
 });
 
 describe("the block on a phone, a keyboard and a screen reader", () => {
-  it("every control is a 44 px target with a pressed state or a named link", () => {
+  it("every control is a 44 px target with a pressed state, and a row with a record is itself the link", () => {
     expect(BLOCK).toContain('role="group"');
     expect(BLOCK).toContain("aria-label={labels.periodLabel}");
     expect(BLOCK).toContain("aria-pressed={period === p}");
-    expect(BLOCK).toContain("aria-label={`${open}: ${title}`}");
-    expect((BLOCK.match(/min-h-11/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(BLOCK).toContain("<Link href={href} className={LINK_CLASS}");
+    expect(BLOCK).toMatch(/const LINK_CLASS = `\$\{ROW_CLASS\} min-h-11 /);
+    expect((BLOCK.match(/min-h-11/g) ?? []).length).toBeGreaterThanOrEqual(4);
     expect(BLOCK).toContain("<time dateTime={row.dateTime}>");
   });
 
@@ -218,6 +219,24 @@ describe("the block on a phone, a keyboard and a screen reader", () => {
   it("competences fold under one disclosure, and a step of confirmed work is a plain fact", () => {
     expect(BLOCK).toContain("data-testid={`${testId}-competences`}");
     expect(BLOCK).not.toMatch(/<progress|role="progressbar"|aria-valuenow/);
+  });
+});
+
+describe("no explanatory text (owner rule 2026-12-20)", () => {
+  it("the switch offers only periods that list something new, so no period needs an empty-period sentence", () => {
+    expect(BLOCK).toContain("periodsOffered.length > 1 ?");
+    expect(BLOCK).toContain("periodsOffered.map((p) =>");
+    expect(BLOCK).not.toMatch(/nonePeriod|undatedCount|labels\.open/);
+    expect(ROWS).not.toMatch(/t\("(nonePeriod|undatedCount|open|confirmedTotal)"/);
+  });
+
+  it("the confirmed-hours step repeats no total: the figure is the hours ledger's own", () => {
+    expect(ROWS).toContain('if (m.kind === "confirmed_hours_reached") return null;');
+  });
+
+  it("one set of confirmed-hours steps, exported for every reader", () => {
+    expect(DERIVATION).toMatch(/export const CONFIRMED_HOURS_MARKS: readonly number\[\] = \[/);
+    expect(DERIVATION.match(/CONFIRMED_HOURS_MARKS = /g) ?? []).toHaveLength(1);
   });
 });
 

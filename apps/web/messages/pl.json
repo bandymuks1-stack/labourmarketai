@@ -13591,28 +13591,24 @@
         "confirmed_hours_reached": "{hours} godz. potwierdzonej pracy w Państwa organizacji"
       },
       "state": {
-        "recorded": "Wpis w dzienniku pracy",
-        "organization_reported": "Wpis organizacji",
-        "confirmed": "Potwierdzone przez inną stronę"
+        "recorded": "Zapisane",
+        "organization_reported": "Zapis organizacji",
+        "confirmed": "Potwierdzone"
       },
       "competences": "Kompetencje ({count})",
       "competence": {
-        "firstRecorded": "Po raz pierwszy odnotowano w pracy",
-        "confirmed": "Potwierdzone przez inną stronę"
+        "firstRecorded": "Pierwszy raz w pracy",
+        "confirmed": "Potwierdzone"
       },
-      "confirmedTotal": "Łącznie potwierdzono {hours} godz.",
       "undated": "Nie podano daty",
-      "undatedCount": "{count, plural, one {# fakt bez daty} few {# fakty bez daty} many {# faktów bez daty} other {# faktu bez daty}}",
-      "nonePeriod": "W tym okresie nie ma nowych faktów.",
       "unreadable": "Nie udało się odczytać historii pracy.",
       "unknown": {
-        "olderEntries": "Odczytano nie całą historię: starszych wpisów może być więcej.",
-        "organizationRecords": "Nie udało się odczytać zapisów organizacji.",
-        "organizations": "Nie udało się ustalić organizacji.",
-        "projects": "Nie udało się odczytać stanu wszystkich projektów.",
-        "skills": "Nie odczytano wszystkich powiązań kompetencji z wpisami."
+        "olderEntries": "Historia odczytana częściowo",
+        "organizationRecords": "Nie odczytano zapisów organizacji",
+        "organizations": "Nie ustalono organizacji",
+        "projects": "Status części projektów nieznany",
+        "skills": "Powiązania kompetencji odczytane częściowo"
       },
-      "open": "Otwórz wpis",
       "more": "Jeszcze {count}"
     }
   },

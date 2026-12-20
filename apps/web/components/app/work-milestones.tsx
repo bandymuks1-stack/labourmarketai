@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Link } from "@/lib/i18n/navigation";
 import {
@@ -9,18 +9,20 @@ import {
   type WorkMilestoneRow,
   type WorkMilestonesView,
 } from "@/lib/journal/work-milestone-rows";
-import { WORK_MILESTONE_PERIODS, type WorkMilestonePeriod } from "@/lib/journal/work-milestones";
+import type { WorkMilestonePeriod } from "@/lib/journal/work-milestones";
 
 /**
  * Work milestones — the dated facts a person's recorded work states
  * (`lib/journal/work-milestones.ts`), inside the achievements block of the
  * profile, the Living CV and an organization's view of a member. Each row
- * says what the fact rests on (the person's own record, an organization's
- * record, another party's confirmation) and opens the record behind it.
+ * says what, when, and what the fact rests on (the person's own record, an
+ * organization's record, another party's confirmation); where this viewer
+ * may open the record behind it, the row itself is the link.
  *
  * First recorded and confirmed work, finished projects and steps of
  * confirmed work come first; competences follow under one disclosure, one
- * row each. The period switch shows what was newly reached in that period.
+ * row each. The period switch offers only periods that list something new
+ * (`periodsOffered`), so no period is ever an empty screen.
  *
  * Every text arrives ready from the server (`buildWorkMilestonesView`), so
  * the block reads no message catalogue of its own and renders the same on
@@ -57,7 +59,7 @@ export function WorkMilestones({
     );
   }
 
-  const { rows, competences, byPeriod, competencesByPeriod, labels } = view;
+  const { rows, competences, byPeriod, competencesByPeriod, periodsOffered, labels } = view;
   const hasFacts = rows.length > 0 || competences.length > 0;
   if (!hasFacts && labels.unknown.length === 0) return null;
 
@@ -70,7 +72,6 @@ export function WorkMilestones({
   const first = listed.slice(0, WORK_MILESTONE_ROWS_SHOWN);
   const rest = listed.slice(WORK_MILESTONE_ROWS_SHOWN);
   const listedCompetences = competencesOf(period);
-  const hasDated = rows.some((r) => r.date !== null) || competences.some((c) => c.date !== null);
   const screenOnly = printAll ? " print:hidden" : "";
 
   return (
@@ -83,9 +84,9 @@ export function WorkMilestones({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-text-primary">{labels.title}</h3>
-        {hasDated ? (
+        {periodsOffered.length > 1 ? (
           <div role="group" aria-label={labels.periodLabel} className="flex flex-wrap gap-1 print:hidden">
-            {WORK_MILESTONE_PERIODS.map((p) => (
+            {periodsOffered.map((p) => (
               <button
                 key={p}
                 type="button"
@@ -108,7 +109,7 @@ export function WorkMilestones({
       {first.length > 0 ? (
         <ul className={`flex flex-col gap-2${screenOnly}`} data-testid={`${testId}-list`}>
           {first.map((row) => (
-            <MilestoneRow key={row.key} row={row} open={labels.open} testId={testId} />
+            <MilestoneRow key={row.key} row={row} testId={testId} />
           ))}
         </ul>
       ) : null}
@@ -119,7 +120,7 @@ export function WorkMilestones({
           </summary>
           <ul className="mt-2 flex flex-col gap-2">
             {rest.map((row) => (
-              <MilestoneRow key={row.key} row={row} open={labels.open} testId={testId} />
+              <MilestoneRow key={row.key} row={row} testId={testId} />
             ))}
           </ul>
         </details>
@@ -131,22 +132,10 @@ export function WorkMilestones({
           </summary>
           <ul className="mt-2 flex flex-col gap-2">
             {listedCompetences.map((row) => (
-              <CompetenceRow key={row.key} row={row} open={labels.open} testId={testId} />
+              <CompetenceRow key={row.key} row={row} testId={testId} />
             ))}
           </ul>
         </details>
-      ) : null}
-
-      {hasFacts && listed.length === 0 && listedCompetences.length === 0 ? (
-        <p className="text-sm text-text-secondary print:hidden" role="status" data-testid={`${testId}-none`}>
-          {labels.nonePeriod}
-        </p>
-      ) : null}
-
-      {period !== "all" && labels.undatedCount ? (
-        <p className="text-xs text-text-muted print:hidden" data-testid={`${testId}-undated-count`}>
-          {labels.undatedCount}
-        </p>
       ) : null}
 
       {labels.unknown.map((note) => (
@@ -161,7 +150,7 @@ export function WorkMilestones({
           {rowsOf("all").length > 0 ? (
             <ul className="flex flex-col gap-2">
               {rowsOf("all").map((row) => (
-                <MilestoneRow key={row.key} row={row} open={labels.open} testId={`${testId}-print`} />
+                <MilestoneRow key={row.key} row={row} testId={`${testId}-print`} />
               ))}
             </ul>
           ) : null}
@@ -172,7 +161,7 @@ export function WorkMilestones({
               </p>
               <ul className="flex flex-col gap-2">
                 {competencesOf("all").map((row) => (
-                  <CompetenceRow key={row.key} row={row} open={labels.open} testId={`${testId}-print`} />
+                  <CompetenceRow key={row.key} row={row} testId={`${testId}-print`} />
                 ))}
               </ul>
             </>
@@ -183,33 +172,30 @@ export function WorkMilestones({
   );
 }
 
-const ROW_CLASS = "flex items-start justify-between gap-3 rounded-md border border-ink-600 px-3 py-2";
+const ROW_CLASS = "flex min-w-0 flex-col gap-0.5 rounded-md border border-ink-600 px-3 py-2";
+const LINK_CLASS = `${ROW_CLASS} min-h-11 transition-colors hover:border-brand-blue focus-visible:border-brand-blue motion-reduce:transition-none`;
 const STATE_CLASS = "font-mono text-meta uppercase tracking-label text-text-muted";
 
-function EvidenceLink({ href, open, title, testId }: { href: string | null; open: string; title: string; testId: string }) {
-  if (!href) return null;
+/** The row's body; the record behind it opens from the row itself. */
+function RowBody({ href, testId, children }: { href: string | null; testId: string; children: ReactNode }) {
+  if (!href) return <div className={ROW_CLASS}>{children}</div>;
   return (
-    <Link
-      href={href}
-      aria-label={`${open}: ${title}`}
-      className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-ink-600 px-2 py-1 text-xs text-text-secondary transition-colors hover:border-brand-blue hover:text-text-primary motion-reduce:transition-none print:hidden"
-      data-testid={`${testId}-evidence`}
-    >
-      {open}
+    <Link href={href} className={LINK_CLASS} data-testid={`${testId}-evidence`}>
+      {children}
     </Link>
   );
 }
 
-function MilestoneRow({ row, open, testId }: { row: WorkMilestoneRow; open: string; testId: string }) {
+function MilestoneRow({ row, testId }: { row: WorkMilestoneRow; testId: string }) {
   return (
     <li
-      className={ROW_CLASS}
+      className="flex flex-col"
       data-testid={`${testId}-row`}
       data-kind={row.kind}
       data-state={row.state}
       data-dated={row.date !== null ? "true" : "false"}
     >
-      <div className="flex min-w-0 flex-col gap-0.5">
+      <RowBody href={row.href} testId={testId}>
         <span className="text-sm font-medium text-text-primary [overflow-wrap:anywhere]">{row.title}</span>
         <span className="text-xs text-text-secondary [overflow-wrap:anywhere]">
           {row.dateTime !== null ? <time dateTime={row.dateTime}>{row.dateLabel}</time> : row.dateLabel}
@@ -218,18 +204,17 @@ function MilestoneRow({ row, open, testId }: { row: WorkMilestoneRow; open: stri
         <span className={STATE_CLASS} data-testid={`${testId}-state`}>
           {row.stateLabel}
         </span>
-      </div>
-      <EvidenceLink href={row.href} open={open} title={row.title} testId={testId} />
+      </RowBody>
     </li>
   );
 }
 
 /** One competence: when it was first recorded in work, and whether another
  *  party confirmed it — each fact in its own state. */
-function CompetenceRow({ row, open, testId }: { row: WorkCompetenceRow; open: string; testId: string }) {
+function CompetenceRow({ row, testId }: { row: WorkCompetenceRow; testId: string }) {
   return (
-    <li className={ROW_CLASS} data-testid={`${testId}-competence`} data-dated={row.date !== null ? "true" : "false"}>
-      <div className="flex min-w-0 flex-col gap-0.5">
+    <li className="flex flex-col" data-testid={`${testId}-competence`} data-dated={row.date !== null ? "true" : "false"}>
+      <RowBody href={row.href} testId={testId}>
         <span className="text-sm font-medium text-text-primary [overflow-wrap:anywhere]">{row.title}</span>
         {row.facts.map((fact) => (
           <span key={fact.label} className="text-xs text-text-secondary [overflow-wrap:anywhere]" data-state={fact.state}>
@@ -239,8 +224,7 @@ function CompetenceRow({ row, open, testId }: { row: WorkCompetenceRow; open: st
             {fact.stateLabel !== null ? <span className={`ml-2 ${STATE_CLASS}`}>{fact.stateLabel}</span> : null}
           </span>
         ))}
-      </div>
-      <EvidenceLink href={row.href} open={open} title={row.title} testId={testId} />
+      </RowBody>
     </li>
   );
 }

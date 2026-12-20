@@ -38,7 +38,7 @@ export type WorkMilestoneRow = {
   readonly kind: WorkMilestoneKind;
   readonly state: WorkMilestoneState;
   readonly title: string;
-  /** Who the work was for / who recorded it, or the ledger's exact figure. */
+  /** Who the work was for, where the title does not already say it. */
   readonly detail: string | null;
   readonly stateLabel: string;
   /** ISO day or null = undated. */
@@ -77,10 +77,6 @@ export type WorkMilestoneLabels = {
   readonly title: string;
   readonly periodLabel: string;
   readonly periods: Readonly<Record<WorkMilestonePeriod, string>>;
-  readonly nonePeriod: string;
-  /** How many undated facts stand outside every period ("" when none). */
-  readonly undatedCount: string;
-  readonly open: string;
   /** "N more" for the folded remainder, by remainder size. */
   readonly more: Readonly<Record<number, string>>;
   /** The competence disclosure's heading, by the number of competences in it. */
@@ -95,6 +91,13 @@ export type WorkMilestonesView = {
   /** Row keys, then competence keys, each period shows. */
   readonly byPeriod: Readonly<Record<WorkMilestonePeriod, readonly string[]>>;
   readonly competencesByPeriod: Readonly<Record<WorkMilestonePeriod, readonly string[]>>;
+  /**
+   * The periods worth switching to: all time, and a shorter period only when
+   * it holds something and lists something different from the longer one. A
+   * switch to an empty or identical list is never offered, so no period ever
+   * needs a sentence saying it is empty. One period = no switch.
+   */
+  readonly periodsOffered: readonly WorkMilestonePeriod[];
   readonly labels: WorkMilestoneLabels;
 };
 
@@ -162,19 +165,10 @@ function titleOf(
   }
 }
 
-function detailOf(
-  m: WorkMilestone,
-  view: WorkMilestoneView,
-  t: MilestoneTranslator,
-  formatHours: (hours: number) => string,
-): string | null {
-  if (m.kind === "confirmed_hours_reached") {
-    // The exact figure, once: beside the highest step only, and not when it
-    // is the step itself.
-    return m.confirmedHours !== null && m.confirmedHours !== m.hoursMark
-      ? t("confirmedTotal", { hours: formatHours(m.confirmedHours) })
-      : null;
-  }
+function detailOf(m: WorkMilestone, view: WorkMilestoneView): string | null {
+  // A step of confirmed work is its step alone: the exact confirmed figure is
+  // the hours ledger's, shown once where the hours are.
+  if (m.kind === "confirmed_hours_reached") return null;
   // The organization is in the title already, and it is the viewer's own in
   // an organization's view.
   if (m.kind === "organization_first_work" || view === "organization") return null;
@@ -268,7 +262,7 @@ export function buildWorkMilestonesView(
     kind: m.kind,
     state: m.state,
     title: titleOf(m, view, t, opts.formatHours),
-    detail: detailOf(m, view, t, opts.formatHours),
+    detail: detailOf(m, view),
     stateLabel: t(`state.${m.state}`),
     date: m.date,
     dateTime: m.date ? (m.datePrecision === "month" ? m.date.slice(0, 7) : m.date) : null,
@@ -294,9 +288,17 @@ export function buildWorkMilestonesView(
     const count = competencesByPeriod[period].length;
     if (count > 0) competenceHeadings[count] = t("competences", { count });
   }
-  // An undated fact belongs to no period: counted apart there, never dropped.
-  const undatedOutside =
-    rows.filter((r) => r.date === null).length + competences.filter((c) => c.date === null).length;
+  // All time always; a shorter period only when it holds something and its
+  // list is not the same as all time's or a shorter period's already offered.
+  const listed = (p: WorkMilestonePeriod) => [...byPeriod[p], ...competencesByPeriod[p].map((k) => `competence:${k}`)].join("\n");
+  const seen = new Set<string>([listed("all")]);
+  const periodsOffered: WorkMilestonePeriod[] = [];
+  for (const period of WORK_MILESTONE_PERIODS) {
+    const list = listed(period);
+    if (period !== "all" && (list === "" || seen.has(list))) continue;
+    seen.add(list);
+    periodsOffered.push(period);
+  }
 
   const unknown: string[] = [];
   if (reading.unknown.olderEntries) unknown.push(t("unknown.olderEntries"));
@@ -314,6 +316,7 @@ export function buildWorkMilestonesView(
     competences,
     byPeriod,
     competencesByPeriod,
+    periodsOffered,
     labels: {
       title: t("title"),
       periodLabel: t("periodLabel"),
@@ -322,9 +325,6 @@ export function buildWorkMilestonesView(
         last_365_days: t("period.last_365_days"),
         all: t("period.all"),
       },
-      nonePeriod: t("nonePeriod"),
-      undatedCount: undatedOutside > 0 ? t("undatedCount", { count: undatedOutside }) : "",
-      open: t("open"),
       more,
       competences: competenceHeadings,
       unknown,

@@ -13591,28 +13591,24 @@
         "confirmed_hours_reached": "{hours} val. patvirtinto darbo jūsų organizacijoje"
       },
       "state": {
-        "recorded": "Darbo žurnalo įrašas",
+        "recorded": "Užfiksuota",
         "organization_reported": "Organizacijos įrašas",
-        "confirmed": "Patvirtinta kitos šalies"
+        "confirmed": "Patvirtinta"
       },
       "competences": "Kompetencijos ({count})",
       "competence": {
-        "firstRecorded": "Pirmą kartą užfiksuota darbe",
-        "confirmed": "Patvirtino kita šalis"
+        "firstRecorded": "Pirmą kartą darbe",
+        "confirmed": "Patvirtinta"
       },
-      "confirmedTotal": "Iš viso patvirtinta {hours} val.",
       "undated": "Data nenurodyta",
-      "undatedCount": "{count, plural, one {# faktas be datos} few {# faktai be datos} other {# faktų be datos}}",
-      "nonePeriod": "Šiuo laikotarpiu naujų faktų nėra.",
       "unreadable": "Darbo istorijos perskaityti nepavyko.",
       "unknown": {
-        "olderEntries": "Perskaityta ne visa istorija: senesnių įrašų gali būti daugiau.",
-        "organizationRecords": "Organizacijų įrašų perskaityti nepavyko.",
-        "organizations": "Organizacijų nustatyti nepavyko.",
-        "projects": "Ne visų projektų būseną pavyko perskaityti.",
-        "skills": "Perskaitytos ne visos kompetencijų sąsajos su įrašais."
+        "olderEntries": "Perskaityta ne visa istorija",
+        "organizationRecords": "Organizacijų įrašai neperskaityti",
+        "organizations": "Organizacijos nenustatytos",
+        "projects": "Ne visų projektų būsena žinoma",
+        "skills": "Ne visos kompetencijų sąsajos perskaitytos"
       },
-      "open": "Atverti įrašą",
       "more": "Dar {count}"
     }
   },

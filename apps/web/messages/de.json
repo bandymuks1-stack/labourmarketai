@@ -13591,28 +13591,24 @@
         "confirmed_hours_reached": "{hours} Std. bestätigte Arbeit in Ihrer Organisation"
       },
       "state": {
-        "recorded": "Eintrag im Arbeitsjournal",
+        "recorded": "Erfasst",
         "organization_reported": "Eintrag der Organisation",
-        "confirmed": "Von einer anderen Seite bestätigt"
+        "confirmed": "Bestätigt"
       },
       "competences": "Kompetenzen ({count})",
       "competence": {
-        "firstRecorded": "Erstmals in der Arbeit erfasst",
-        "confirmed": "Von einer anderen Seite bestätigt"
+        "firstRecorded": "Erstmals in der Arbeit",
+        "confirmed": "Bestätigt"
       },
-      "confirmedTotal": "Insgesamt {hours} Std. bestätigt",
       "undated": "Kein Datum angegeben",
-      "undatedCount": "{count, plural, one {# Angabe ohne Datum} other {# Angaben ohne Datum}}",
-      "nonePeriod": "In diesem Zeitraum gibt es nichts Neues.",
       "unreadable": "Der Arbeitsverlauf konnte nicht gelesen werden.",
       "unknown": {
-        "olderEntries": "Nicht der gesamte Verlauf wurde gelesen: Es kann ältere Einträge geben.",
-        "organizationRecords": "Die Aufzeichnungen der Organisationen konnten nicht gelesen werden.",
-        "organizations": "Die Organisationen konnten nicht zugeordnet werden.",
-        "projects": "Der Status einiger Projekte konnte nicht gelesen werden.",
-        "skills": "Nicht alle Verknüpfungen zwischen Kompetenzen und Einträgen wurden gelesen."
+        "olderEntries": "Verlauf teilweise gelesen",
+        "organizationRecords": "Einträge der Organisationen nicht gelesen",
+        "organizations": "Organisationen nicht ermittelt",
+        "projects": "Status einiger Projekte unbekannt",
+        "skills": "Kompetenzbezüge teilweise gelesen"
       },
-      "open": "Eintrag öffnen",
       "more": "{count} weitere"
     }
   },
