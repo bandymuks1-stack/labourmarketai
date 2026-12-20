@@ -213,7 +213,7 @@ describe("4 · the organization's league is read under the caller's own access",
       /\.eq\("owner_profile_id", user\.id\)\s*\.eq\("organization_type", "team"\)/,
     );
     // and a team counts only hours recorded in THIS organization
-    expect(readSource).toMatch(/const personKey = personKeyByProfileId\.get\(r\.profile_id\);\s*\/\/[^\n]*\n\s*if \(!personKey\) return \[\];/);
+    expect(readSource).toMatch(/const personKey = personKeyByProfileId\.get\(r\.profile_id\);\s*if \(!personKey\) return \[\];/);
   });
 
   it("a read that stopped short states no league", () => {
