@@ -1,0 +1,170 @@
+import type { TeamAssignmentRow } from "@/lib/projects/team-assignment-model";
+
+/**
+ * THE PROJECT SQUARE, PURE (canonical architecture §1.15 X: people and team
+ * avatars moved between projects). One column per unfinished project of the
+ * server-resolved organization; one card per person assignment and per
+ * project-level team assignment, read by the page from the existing rows
+ * (`listProjectAssignmentsForProjects`, `getProjectTeamAssignments`).
+ *
+ * Nothing here reads, writes, scores or ranks. A move is never written from
+ * the board: it opens the existing what-if, and only its Confirm reaches the
+ * existing writes (`company.move-worker` for a person, the team assignment
+ * actions for a team).
+ */
+
+export interface SquarePersonCard {
+  readonly kind: "person";
+  readonly key: string;
+  readonly projectId: string;
+  readonly workerProfileId: string;
+  readonly name: string;
+  readonly avatarUrl: string | null;
+}
+
+export interface SquareTeamMember {
+  readonly profileId: string;
+  readonly name: string | null;
+  readonly avatarUrl: string | null;
+}
+
+export interface SquareTeamCard {
+  readonly kind: "team";
+  readonly key: string;
+  readonly projectId: string;
+  readonly assignmentId: string;
+  readonly teamId: string;
+  readonly name: string | null;
+  readonly members: readonly SquareTeamMember[];
+  /** A team assigned to one work object or task of the project, not to the
+   *  project itself: it is not moved between projects from here. */
+  readonly scoped: boolean;
+}
+
+export type SquareCard = SquarePersonCard | SquareTeamCard;
+
+export interface SquareColumn {
+  readonly projectId: string;
+  readonly title: string;
+  readonly city: string | null;
+  readonly cards: readonly SquareCard[];
+  /** Distinct people on the project (person and team assignments, each person
+   *  once). null = the team rows were not read: the count is not known. */
+  readonly headcount: number | null;
+}
+
+export interface SquareProjectInput {
+  readonly id: string;
+  readonly title: string | null;
+  readonly city?: string | null;
+  readonly status?: string | null;
+}
+
+export interface SquareAssignmentInput {
+  readonly workerProfileId: string;
+  readonly name: string;
+  readonly avatarUrl?: string | null;
+}
+
+export function buildSquareColumns(input: {
+  readonly projects: readonly SquareProjectInput[];
+  readonly assignments: ReadonlyMap<string, readonly SquareAssignmentInput[]>;
+  /** null = the team relation could not be read (never "no teams"). */
+  readonly teams: ReadonlyMap<string, readonly TeamAssignmentRow[]> | null;
+  /** profile id → photo URL the one photo rule gave this viewer. */
+  readonly memberAvatars?: ReadonlyMap<string, string | null>;
+  readonly untitled: string;
+}): SquareColumn[] {
+  return input.projects
+    .filter((p) => p.status !== "completed")
+    .map((p) => {
+      const people = input.assignments.get(p.id) ?? [];
+      const teamRows = input.teams?.get(p.id) ?? [];
+      const seen = new Set<string>();
+      const personCards: SquarePersonCard[] = [];
+      for (const a of people) {
+        if (!a.workerProfileId || seen.has(a.workerProfileId)) continue;
+        seen.add(a.workerProfileId);
+        personCards.push({
+          kind: "person",
+          key: `p:${p.id}:${a.workerProfileId}`,
+          projectId: p.id,
+          workerProfileId: a.workerProfileId,
+          name: a.name,
+          avatarUrl: a.avatarUrl ?? null,
+        });
+      }
+      const counted = new Set(seen);
+      const teamCards: SquareTeamCard[] = teamRows.map((row) => {
+        for (const m of row.members) counted.add(m.profileId);
+        return {
+          kind: "team",
+          key: `t:${p.id}:${row.id}`,
+          projectId: p.id,
+          assignmentId: row.id,
+          teamId: row.teamOrgId,
+          name: row.teamName,
+          members: row.members.map((m) => ({
+            profileId: m.profileId,
+            name: m.name,
+            avatarUrl: input.memberAvatars?.get(m.profileId) ?? null,
+          })),
+          scoped: row.workObjectId !== null || row.taskId !== null,
+        };
+      });
+      return {
+        projectId: p.id,
+        title: p.title ?? input.untitled,
+        city: p.city ?? null,
+        cards: [...teamCards, ...personCards],
+        headcount: input.teams === null ? null : counted.size,
+      };
+    });
+}
+
+/**
+ * Who sees move controls: the same two gates the confirmed move passes — the
+ * dispatcher's role gate (a held `company` role, or a governance membership
+ * that opens the company space) and the roster write the assignment RPC admits
+ * (`rosterAssignScope` not "none"). The database still decides every write.
+ */
+export function squareMayMove(input: { readonly holdsCompanyRole: boolean; readonly rosterAssignable: boolean }): boolean {
+  return input.holdsCompanyRole && input.rosterAssignable;
+}
+
+export type SquareMoveRefusal = "read-only" | "scoped-team" | "same-column" | "already-there" | "unknown-column";
+
+/** Whether `card` may be offered a move to `toProjectId` (the what-if then
+ *  answers what the move changes; only its Confirm writes). */
+export function squareMoveRefusal(
+  card: SquareCard,
+  toProjectId: string,
+  columns: readonly SquareColumn[],
+  mayMove: boolean,
+): SquareMoveRefusal | null {
+  if (!mayMove) return "read-only";
+  if (card.kind === "team" && card.scoped) return "scoped-team";
+  if (card.projectId === toProjectId) return "same-column";
+  const target = columns.find((c) => c.projectId === toProjectId);
+  if (!target) return "unknown-column";
+  const there = target.cards.some((c) =>
+    card.kind === "person"
+      ? c.kind === "person" && c.workerProfileId === card.workerProfileId
+      : c.kind === "team" && !c.scoped && c.teamId === card.teamId,
+  );
+  return there ? "already-there" : null;
+}
+
+/** The columns a card's Move menu lists, in board order. */
+export function squareMoveTargets(
+  card: SquareCard,
+  columns: readonly SquareColumn[],
+  mayMove: boolean,
+): SquareColumn[] {
+  return columns.filter((c) => squareMoveRefusal(card, c.projectId, columns, mayMove) === null);
+}
+
+/** Whether a card shows a Move control at all. */
+export function squareCardMovable(card: SquareCard, columns: readonly SquareColumn[], mayMove: boolean): boolean {
+  return squareMoveTargets(card, columns, mayMove).length > 0;
+}

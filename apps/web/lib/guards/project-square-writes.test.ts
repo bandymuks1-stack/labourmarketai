@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * THE PROJECT SQUARE writes only through the existing moves (§1.15 X;
+ * AGENT_CHANGE_RULES one owner per capability):
+ *   - a person: the confirmed `company.move-worker` through the ONE dispatcher
+ *     (fresh token from `prepareConfirmationAction`, role gate, #4134 refusal);
+ *   - a team: `moveTeamAssignmentAction`, which composes the two existing team
+ *     assignment writes and nothing else.
+ * The board owns no database access, and a drop or a menu pick only opens the
+ * what-if: no write runs outside the dialog's Confirm.
+ */
+
+const APP = join(__dirname, "..", "..");
+const read = (rel: string) => readFileSync(join(APP, rel), "utf8");
+
+const BOARD = read("components/app/projects/project-square.tsx");
+const MODEL = read("lib/projects/project-square-model.ts");
+const ACTIONS = read("lib/projects/team-assignment-actions.ts");
+const CORE = read("lib/projects/move-team-core.ts");
+const PAGE = read("app/[locale]/dashboard/projects/page.tsx");
+
+const fnBody = (src: string, name: string) => {
+  const at = src.indexOf(name);
+  expect(at).toBeGreaterThan(-1);
+  return src.slice(at);
+};
+
+describe("project square writes", () => {
+  it("the board has no database access of its own", () => {
+    for (const src of [BOARD, MODEL]) {
+      expect(src).not.toMatch(/@\/lib\/supabase|\.from\(|\.rpc\(|createClient/);
+    }
+  });
+
+  it("the person move is the confirmed company.move-worker through the one dispatcher", () => {
+    const actions = [...BOARD.matchAll(/(?:prepareConfirmationAction|dispatchWorkerAction)\("([^"]+)"/g)].map((m) => m[1]);
+    expect(actions.length).toBe(2);
+    expect(new Set(actions)).toEqual(new Set(["company.move-worker"]));
+    expect(BOARD).toContain("confirmationToken: prep.token");
+  });
+
+  it("the only other write is the team assignment move", () => {
+    const imports = [...BOARD.matchAll(/from "(@\/lib\/[^"]+)"/g)].map((m) => m[1]);
+    const writeModules = imports.filter((m) => /actions|dispatch/.test(m!));
+    expect(new Set(writeModules)).toEqual(
+      new Set(["@/lib/conversation/dispatch", "@/lib/projects/team-assignment-actions"]),
+    );
+    expect(BOARD).toMatch(/import \{ moveTeamAssignmentAction \} from "@\/lib\/projects\/team-assignment-actions"/);
+  });
+
+  it("writes run only from the dialog's Confirm, never from a drop or a menu pick", () => {
+    const confirm = fnBody(BOARD, "async function confirm()");
+    const beforeConfirm = BOARD.slice(0, BOARD.indexOf("async function confirm()"));
+    expect(beforeConfirm).not.toMatch(/dispatchWorkerAction\(|prepareConfirmationAction\(|moveTeamAssignmentAction\(/);
+    expect(confirm).toMatch(/dispatchWorkerAction\(/);
+    expect(confirm).toMatch(/moveTeamAssignmentAction\(/);
+    // A drop or a pick opens the what-if.
+    expect(BOARD).toMatch(/loadProjectGroupMoveWhatIf\(/);
+  });
+
+  it("the team move composes the two existing team assignment writes only", () => {
+    const action = fnBody(ACTIONS, "export async function moveTeamAssignmentAction");
+    expect(action).toMatch(/moveTeamCore\(/);
+    expect(action).toMatch(/assign: \(teamId, projectId\) => assignTeamToWork\(/);
+    expect(action).toMatch(/end: \(assignmentId\) => endTeamAssignment\(/);
+    expect(CORE).not.toMatch(/@\/lib\/supabase|\.rpc\(|\.from\(/);
+  });
+
+  it("the page puts only the acting organization's projects on the board", () => {
+    expect(PAGE).toMatch(/p\.organizationId === squareOrgId/);
+    expect(PAGE).toMatch(/squareMayMove\(/);
+  });
+});

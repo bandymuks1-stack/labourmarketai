@@ -8,6 +8,7 @@ import {
   type EndTeamAssignmentResult,
   type TeamAssignResult,
 } from "@/lib/projects/team-assignment";
+import { moveTeamCore, type MoveTeamResult } from "@/lib/projects/move-team-core";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 
@@ -57,5 +58,35 @@ export async function endTeamAssignmentAction(input: {
   if (!UUID.test(input.assignmentId)) return { status: "error" };
   const result = await endTeamAssignment({ assignmentId: input.assignmentId, reason: input.reason ?? null });
   if (result.status === "ok") revalidatePath("/", "layout");
+  return result;
+}
+
+/**
+ * The project square's team move: the two writes above, composed by
+ * `moveTeamCore` (destination first, then the source; undone when the source
+ * cannot be ended). Same shape checks, same database authority.
+ */
+export async function moveTeamAssignmentAction(input: {
+  teamId: string;
+  fromAssignmentId: string;
+  toProjectId: string;
+}): Promise<MoveTeamResult> {
+  if (!UUID.test(input.teamId) || !UUID.test(input.fromAssignmentId) || !UUID.test(input.toProjectId)) {
+    return { ok: false, code: "error" };
+  }
+  const result = await moveTeamCore(
+    { teamId: input.teamId, fromAssignmentId: input.fromAssignmentId, toProjectId: input.toProjectId },
+    {
+      assign: (teamId, projectId) => assignTeamToWork({ teamId, projectId }),
+      end: (assignmentId) => endTeamAssignment({ assignmentId, reason: "moved" }),
+    },
+  );
+  revalidatePath("/", "layout");
+  if (result.ok) {
+    emitServerFunnelEvent(FUNNEL_EVENTS.projectAssigned, {
+      source: "projects",
+      metadata: { surface: "projects", role_context: "company" },
+    });
+  }
   return result;
 }

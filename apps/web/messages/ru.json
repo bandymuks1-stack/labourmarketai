@@ -6678,6 +6678,10 @@
       "teams": "Назначить бригаду",
       "chat": "Переписка",
       "toolsLabel": "Другие инструменты"
+    },
+    "square": {
+      "title": "Площадка проектов",
+      "moveTitle": "{name} → {project}"
     }
   },
   "projectOps": {

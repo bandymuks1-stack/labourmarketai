@@ -2140,6 +2140,10 @@
     "create": {
       "countryLabel": "Valsts",
       "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
+    },
+    "square": {
+      "title": "Projektu laukums",
+      "moveTitle": "{name} → {project}"
     }
   },
   "projectOps": {

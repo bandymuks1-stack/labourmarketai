@@ -294,3 +294,11 @@ export function selectionAfterMove(
 export function noticeIsFailure(notice: string, workspaceId: string | null): boolean {
   return !(notice === "noCompany" && workspaceId === null);
 }
+
+/** The confirmed one-person move (`company.move-worker`) does exactly what the
+ *  scenario shows for this person: an individual assignment, not already on
+ *  the destination, and no recorded date clash. The simulation and the project
+ *  square offer that move on this answer only. */
+export function confirmedMoveApplies(person: Pick<GroupMovePerson, "through" | "alreadyThere" | "dates">): boolean {
+  return person.through === "person" && !person.alreadyThere && person.dates !== "clash";
+}

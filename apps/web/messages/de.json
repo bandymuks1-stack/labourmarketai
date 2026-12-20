@@ -6678,6 +6678,10 @@
       "teams": "Team zuweisen",
       "chat": "Gespräche",
       "toolsLabel": "Weitere Werkzeuge"
+    },
+    "square": {
+      "title": "Projektplatz",
+      "moveTitle": "{name} → {project}"
     }
   },
   "projectOps": {

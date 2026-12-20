@@ -6678,6 +6678,10 @@
       "teams": "Paskirti komandą",
       "chat": "Pokalbiai",
       "toolsLabel": "Kiti įrankiai"
+    },
+    "square": {
+      "title": "Projektų aikštė",
+      "moveTitle": "{name} → {project}"
     }
   },
   "projectOps": {
