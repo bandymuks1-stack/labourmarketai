@@ -159,19 +159,25 @@ async function localizeVacancyContext(
   // top: the builder lives beside the public card, whose navigation helper is
   // not something every importer of the resolver registry should load.
   const { vacancyFactChips } = await import("@/components/marketing/public-vacancy-card");
-  const terms = vacancyFactChips(
-    {
-      employmentForm: model.employmentForm,
-      workingTime: model.workingTime,
-      positions: null,
-      compensationCurrency: null,
-      compensationMin: null,
-      compensationMax: null,
-    },
-    active,
-  );
-  if (terms.length > 0) {
-    facts.push({ label: tsd("engagementFormLabel"), value: terms.join(" · ") });
+  // One chip per call, so each term sits under its own label: a working time
+  // ("Full time") is not an employment form and is never stated as one.
+  const term = (employmentForm: string | null, workingTime: string | null) =>
+    vacancyFactChips(
+      {
+        employmentForm,
+        workingTime,
+        positions: null,
+        compensationCurrency: null,
+        compensationMin: null,
+        compensationMax: null,
+      },
+      active,
+    )[0] ?? null;
+  const form = term(model.employmentForm, null);
+  if (form) facts.push({ label: tsd("engagementFormLabel"), value: form });
+  const time = term(null, model.workingTime);
+  if (time) {
+    facts.push({ label: tOpp("discovery.criterion.shifts_hours"), value: time });
   }
   // Shown under the same rule as the public page: only above one.
   if (model.positions !== null && model.positions > 1) {

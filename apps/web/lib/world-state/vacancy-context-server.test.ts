@@ -173,7 +173,10 @@ describe("a live imported ad opens with what its public page states", () => {
       { label: "Darbdavys", value: "Bygg AB" },
       { label: "Vieta", value: "Stockholm, Stockholms län, Švedija" },
       { label: "Atlygis kaip paskelbta", value: expect.stringMatching(/^30.000–35.000 SEK$/) },
-      { label: "Įdarbinimo forma", value: "Neterminuota · Visa darbo diena" },
+      // Each published term under its own label — a working time is never
+      // stated as an employment form.
+      { label: "Įdarbinimo forma", value: "Neterminuota" },
+      { label: "Pamainos ir valandos", value: "Visa darbo diena" },
       { label: "Žmonių", value: "3" },
     ]);
     expect(view.history).toEqual([
@@ -324,6 +327,16 @@ describe("the view is limited to the public set", () => {
     // No published address: no exit control, and the note says why.
     expect(view.actions.map((a) => a.kind)).toEqual(["vacancy_interest"]);
     expect(view.contactNote).toContain("Šaltinis nepaskelbė šio skelbimo kandidatavimo adreso.");
+  });
+
+  it("a working time stated alone is not labelled as an employment form", async () => {
+    readVacancyMock.mockResolvedValue({
+      status: "ok",
+      vacancy: stored({ employmentForm: "unknown", workingTime: "full_time" }),
+    });
+    const view = await open();
+    expect(view.facts.map((f) => f.label)).not.toContain("Įdarbinimo forma");
+    expect(view.facts).toContainEqual({ label: "Pamainos ir valandos", value: "Visa darbo diena" });
   });
 
   it("a single position is not printed, exactly as on the public page", async () => {

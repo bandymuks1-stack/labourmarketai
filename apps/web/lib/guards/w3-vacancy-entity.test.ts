@@ -263,6 +263,39 @@ describe("all three chat flows open an imported ad in the Context Panel", () => 
     expect(next.contextPanel).toEqual({ mode: "entity", ref: { type: "vacancy", id: ID } });
   });
 
+  it("no test the dispatcher runs first can claim a vacancy chip, so the tap reaches its branch", () => {
+    // A tap runs the pin handler, then the chip dispatcher top to bottom. The
+    // branch above can only work if nothing before it takes the id. Every test
+    // on the id that runs first is required to be a string literal, and each
+    // one is EVALUATED against a real vacancy chip id: a generic branch added
+    // above (`startsWith("open")`, a regex, `includes`) fails here even though
+    // the branch's own lines are unchanged.
+    const start = chat.indexOf("const runPinChip = useCallback(");
+    const branch = chat.indexOf("chip.id.startsWith(VACANCY_CHIP_PREFIX)");
+    expect(start).toBeGreaterThan(-1);
+    expect(chat.indexOf("const handleChip = useCallback(")).toBeGreaterThan(start);
+    expect(branch).toBeGreaterThan(chat.indexOf("const handleChip = useCallback("));
+    const before = chat.slice(start, branch);
+    const id = vacancyChip(ID, "x").id;
+
+    const prefixes = [...before.matchAll(/\.startsWith\(([^)]*)\)/g)].map((m) => m[1].trim());
+    // The real dispatcher, not an empty slice.
+    expect(prefixes.length).toBeGreaterThan(30);
+    for (const arg of prefixes) {
+      expect(arg, "a prefix test that runs before the vacancy branch must be a literal").toMatch(/^"[^"]*"$/);
+      expect(id.startsWith(JSON.parse(arg) as string), `${arg} would claim ${id}`).toBe(false);
+    }
+    const exact = [...before.matchAll(/(?:chip\.id|\bid) === "([^"]*)"|case "([^"]*)":/g)].map(
+      (m) => m[1] ?? m[2],
+    );
+    expect(exact.length).toBeGreaterThan(10);
+    expect(exact).not.toContain(id);
+    // No other kind of test on the id runs first.
+    expect(before).not.toMatch(
+      /\.test\(\s*(chip\.)?id\s*\)|(chip\.id|\bid)\.(includes|match|search|endsWith)\(/,
+    );
+  });
+
   it("falls back to the public page only without a store id or without World State", () => {
     // No World State to write: the page the chip always opened.
     expect(vacancyChipTarget(vacancyChip(ID, "x").id, false)).toEqual({ kind: "navigate", href: `/jobs/${ID}` });

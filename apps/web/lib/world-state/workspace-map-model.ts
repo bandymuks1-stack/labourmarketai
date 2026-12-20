@@ -19,8 +19,26 @@
 
 import type { EntityRef } from "./world-state";
 
+/**
+ * THE ENTITY TYPES THE MAP DRAWS — exactly the ones `loadWorkspaceMap` emits
+ * (its pins are typed by this list, so a pin of another type does not
+ * compile). A selection of any other type has no place on this map, so the
+ * Context Panel does not mount the map for it: the person's other pins, with
+ * no marker for the selected object and nothing to fly to, would read as that
+ * object's location. Drawing a new type is two edits: its pins in
+ * `map-actions.ts` and its name here.
+ */
+export const MAPPED_ENTITY_TYPES = ["job", "project"] as const;
+export type MappedEntityType = (typeof MAPPED_ENTITY_TYPES)[number];
+
+/** Whether the map can show a selection of this type at all. */
+export function isMappedEntityType(type: string): type is MappedEntityType {
+  return (MAPPED_ENTITY_TYPES as readonly string[]).includes(type);
+}
+
 export interface WorkspaceMapEntity {
-  readonly ref: EntityRef;
+  /** Only a type the map draws (`MAPPED_ENTITY_TYPES`). */
+  readonly ref: EntityRef & { readonly type: MappedEntityType };
   /** Short human label (company / project title) — already localized. */
   readonly label: string;
   readonly lat: number;

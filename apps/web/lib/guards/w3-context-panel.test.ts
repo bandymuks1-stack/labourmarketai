@@ -6,6 +6,7 @@ import { CONTEXT_PANEL_CONTENT, WORKSPACE_PARTS } from "@/lib/product-gate/world
 import { PRODUCT_SURFACES } from "@/lib/product-gate/surface-registry";
 import { activeLocales } from "@/lib/i18n/config";
 import { REGISTERED_ENTITY_TYPES } from "@/lib/world-state/resolvers";
+import { MAPPED_ENTITY_TYPES, isMappedEntityType } from "@/lib/world-state/workspace-map-model";
 
 /**
  * W3 — CONTEXT PANEL guards.
@@ -387,6 +388,39 @@ describe("W3 — an imported public vacancy opens in the workspace and never lea
     expect(panel).not.toMatch(/dangerouslySetInnerHTML/);
   });
 
+  it("an ad that closed before the tap is not headed 'Reading…' for good", () => {
+    // "Reading…" only while a read is in flight; an unavailable selection is
+    // headed by the panel's own name while the body says why.
+    expect(read(PANEL)).toMatch(
+      /entity\?\.title \?\? \(loading \? t\("loading"\) : t\("regionLabel"\)\)/,
+    );
+  });
+
+  it("an ad opened from an expanded result keeps the expanded room", () => {
+    // The conversation docks on the expanded state alone; a panel that fell
+    // back to 22rem beside it left an empty band across the desktop row.
+    const src = read(PANEL);
+    expect(src).toMatch(/const entityOverFull = full && panel\.mode === "entity";/);
+    expect(src).toMatch(/entityOverFull \|\| isFull\s*\?\s*"lg:min-w-0 lg:flex-1"/);
+    expect(src).toMatch(/data-panel-width=\{isFull \|\| entityOverFull \? "full"/);
+  });
+
+  it("an ad is not put on a map that cannot place it", () => {
+    // The workspace map draws only the types its read emits. Opening an ad
+    // must not mount it: the person's other pins, with no marker for the ad
+    // and nothing to fly to, would read as the ad's location.
+    expect(MAPPED_ENTITY_TYPES).not.toContain("vacancy");
+    expect(isMappedEntityType("vacancy")).toBe(false);
+    for (const type of ["job", "project"]) expect(isMappedEntityType(type)).toBe(true);
+    // The list is exactly what the map's read emits — no more, no less.
+    const emitted = [
+      ...codeOf(read("lib/world-state/map-actions.ts")).matchAll(/ref: \{ type: "([a-z_]+)"/g),
+    ].map((m) => m[1]);
+    expect([...new Set(emitted)].sort()).toEqual([...MAPPED_ENTITY_TYPES].sort());
+    // The panel asks the declaration, never a type name of its own.
+    expect(read(PANEL)).toMatch(/isMappedEntityType\(panel\.ref\.type\)/);
+  });
+
   it("the panel offers the ad's two EXISTING controls, by action kind", () => {
     const src = read(PANEL);
     // "I want this job" and the original advertisement behind one confirm —
@@ -423,6 +457,7 @@ describe("W3 — an imported public vacancy opens in the workspace and never lea
       "workspace.panel.historyInterest.withdrawn",
       "companyPerson.cvCompare.traditional.employer",
       "structuredDemand.engagementFormLabel",
+      "opportunities.discovery.criterion.shifts_hours",
       "opportunities.fieldTeam",
       "opportunities.external.publishedOn",
       "opportunities.external.openOriginal",
