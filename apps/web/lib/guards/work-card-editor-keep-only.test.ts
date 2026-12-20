@@ -29,6 +29,12 @@ describe("work-card editor keep-only contract", () => {
     expect(editor).toMatch(/values\.locationCountry \? null : <option value="">/);
   });
 
+  it("a saved place outside the country list stays selectable as itself, never replaced by the first country", () => {
+    expect(editor).toMatch(
+      /!labels\.locationOptions\.some\(\(c\) => c\.code === values\.locationCountry\)[\s\S]{0,40}<option value=\{values\.locationCountry\}>\{values\.locationCountry\}<\/option>/,
+    );
+  });
+
   it("every saved figure is required, so an empty field is refused, not silently kept", () => {
     for (const field of ["availableFrom", "locationCountry", "salaryMin", "salaryMax"]) {
       expect(editor, field).toContain(`required={values.${field} !== null}`);

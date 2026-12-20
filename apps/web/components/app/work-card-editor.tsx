@@ -320,6 +320,14 @@ export function WorkCardEditor({
                   required={values.locationCountry !== null}
                 >
                   {values.locationCountry ? null : <option value="">—</option>}
+                  {/* A saved place outside the list (an earlier free-text
+                      entry) stays selectable as itself: with no empty choice,
+                      the browser would otherwise preselect the first country
+                      and the next save would overwrite the place silently. */}
+                  {values.locationCountry &&
+                  !labels.locationOptions.some((c) => c.code === values.locationCountry) ? (
+                    <option value={values.locationCountry}>{values.locationCountry}</option>
+                  ) : null}
                   {labels.locationOptions.map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.label}
