@@ -37,9 +37,12 @@ type WorldStateContextValue = {
    *
    * The map plugs in HERE, as W6 reserved: the conversation dispatches
    * `update_map` (through the AI bridge), the map reports `map_presence` and
-   * re-reads on `state.mapState.focus` and `state.revision`, and every
-   * confirmed write dispatches `record_change` (`useRecordWorldChange`). No new
-   * context and no new store.
+   * re-reads on `state.mapState.focus` and `state.revision`, and the
+   * workspace's confirm controls dispatch `record_change` once their write
+   * answered ok (`useRecordWorldChange`). Two writes do not: accepting an
+   * invitation in the panel keeps that row's outcome on screen, which a
+   * re-read would remove, and contacting an employer leaves for the thread it
+   * opened. No new context and no new store.
    */
   readonly dispatch: (action: WorldStateAction) => void;
   /** Convenience: the two transitions every caller needs TODAY. */
@@ -96,10 +99,10 @@ export function useWorldState(): WorldStateContextValue {
 }
 
 /**
- * Say that a confirmed write changed the world. Called by the controls that
- * write through the one dispatcher, right after it answered ok: World State
- * moves its `revision`, and the map and the Context Panel read again. Outside
- * the workspace there is no world to tell, and it does nothing.
+ * Say that a confirmed write changed the world. Called by the workspace's
+ * confirm controls right after their write answered ok: World State moves its
+ * `revision`, and the map and the Context Panel read again. Outside the
+ * workspace there is no world to tell, and it does nothing.
  */
 export function useRecordWorldChange(): () => void {
   const dispatch = useContext(WorldStateContext)?.dispatch;

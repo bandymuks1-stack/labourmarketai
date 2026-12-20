@@ -84,23 +84,45 @@ export type ContextPanelState =
  * request (`lib/conversation/map-request.ts`) the map can be set to — a layer,
  * a place it can frame and a time it offers. Words that were not understood
  * are never part of it: they stay in the conversation, said back.
+ *
+ * `placeName` is the city as the conversation wrote it back
+ * (`MapRequest.placeName`), so the map names the place in the same words. It
+ * is shown, never read: the place is `place`.
  */
-export type WorldMapFocus = Pick<MapRequest, "layer" | "place" | "time">;
+export type WorldMapFocus = Pick<MapRequest, "layer" | "place" | "time"> & {
+  readonly placeName?: string | null;
+};
+
+/**
+ * The layers of the one world (`world-model.ts`) whose rows the workspace map
+ * draws: things the workspace can OPEN in its Context Panel. A need opens as a
+ * `job`, a project as a `project`. People are only ever aggregate groups and
+ * the person's own work places are not entities the panel opens, so those two
+ * layers stay with the World map page.
+ */
+export const WORKSPACE_MAP_LAYERS = ["demand", "projects"] as const satisfies readonly WorldLayer[];
+export type WorkspaceMapLayer = (typeof WORKSPACE_MAP_LAYERS)[number];
 
 /** slot: map_state — the map's own state, as World State holds it. */
 export interface WorldMapState {
   /**
-   * The layers the workspace map on screen draws, as its own reads returned
-   * them; `null` = no workspace map is on screen. Written by the map itself as
-   * it mounts, reads and unmounts — so the conversation can tell whether a
-   * request is shown in place or opens the World map page.
+   * The layers the workspace map on screen holds IN FULL — every row the
+   * World map page would draw for that layer, none cut off by a ceiling or a
+   * read that failed; `null` = no workspace map is on screen. Written by the
+   * map itself as it mounts, draws and unmounts — so the conversation can
+   * tell whether a request is answered in place or opens the World map page.
+   * A layer it draws only in part is not here: a count from it could be a
+   * false zero.
    */
   readonly onScreen: readonly WorldLayer[] | null;
   /** What the conversation asked the map to show; `null` = the map's own view. */
   readonly focus: WorldMapFocus | null;
+  /** How many times the conversation asked the map to show something. The
+   *  same request again is still a request: the map frames it again. */
+  readonly asked: number;
 }
 
-export const NO_MAP: WorldMapState = { onScreen: null, focus: null };
+export const NO_MAP: WorldMapState = { onScreen: null, focus: null, asked: 0 };
 
 /**
  * The world as this session currently sees it.
@@ -118,10 +140,11 @@ export interface WorldState {
   readonly activeEntity: EntityRef | null;
   /** slot: selected_entities — multi-selection (comparison). */
   readonly selectedEntities: readonly EntityRef[];
-  /** slot: active_filters — the dimensions the world is narrowed by. Written by
-   *  `update_map` in the same transition as the map's focus (`objectType`,
-   *  `location`, `time`), so the two can never disagree. The search's own
-   *  dimensions still live on the conversation's goal for its turn. */
+  /** slot: active_filters — the map focus's dimensions (`objectType`,
+   *  `location`, `time`), written by `update_map` in the same transition as
+   *  `mapState.focus`, so the two can never disagree. Only the map narrows by
+   *  them, and it reads them as `mapState.focus`; a search is narrowed by the
+   *  dimensions on the conversation's goal for its own turn, never by these. */
   readonly activeFilters: Readonly<Record<string, string>>;
   /** slot: ai_goal — STILL NOT WRITTEN after W4: each utterance is classified
    *  and executed on its own; no goal is carried between turns. */
@@ -217,17 +240,9 @@ export function normalizeMapFocus(focus: WorldMapFocus | null): WorldMapFocus | 
   if (!focus) return null;
   const time = focus.time === "any" ? null : focus.time;
   if (focus.layer === null && focus.place === null && time === null) return null;
-  return { layer: focus.layer, place: focus.place, time };
-}
-
-function sameFocus(a: WorldMapFocus | null, b: WorldMapFocus | null): boolean {
-  if (a === null || b === null) return a === b;
-  return (
-    a.layer === b.layer &&
-    a.time === b.time &&
-    (a.place?.country ?? null) === (b.place?.country ?? null) &&
-    (a.place?.city ?? null) === (b.place?.city ?? null)
-  );
+  // A name belongs to a city; without one there is nothing to name.
+  const placeName = focus.place?.city && focus.placeName ? focus.placeName : null;
+  return { layer: focus.layer, place: focus.place, time, ...(placeName ? { placeName } : {}) };
 }
 
 function sameLayers(a: readonly WorldLayer[] | null, b: readonly WorldLayer[] | null): boolean {
@@ -272,9 +287,10 @@ export type WorldStateAction =
    */
   | { readonly kind: "update_map"; readonly focus: WorldMapFocus | null }
   /**
-   * The workspace map reports itself: the layers it draws once its reads
-   * answered, `[]` while it has none, `null` as it leaves the screen. Not an
-   * operator action — the map stating a fact about itself, like `set_avatar`.
+   * The workspace map reports itself: the layers it holds in full while it is
+   * drawn, `[]` while it draws none (reading, failed, nothing to frame), `null`
+   * as it leaves the screen. Not an operator action — the map stating a fact
+   * about itself, like `set_avatar`.
    */
   | { readonly kind: "map_presence"; readonly layers: readonly WorldLayer[] | null }
   /**
@@ -336,16 +352,16 @@ export function worldStateReducer(state: WorldState, action: WorldStateAction): 
 
     case "update_map": {
       const focus = normalizeMapFocus(action.focus);
-      if (sameFocus(state.mapState.focus, focus)) return state;
       // The map's dimensions are replaced whole: a later request is the
       // person's correction, and a part it does not state is not kept from an
       // earlier one (the World map page opens on exactly what was read, too).
+      // The same request again is still counted: the map frames it again.
       const filters: Record<string, string> = { ...state.activeFilters };
       for (const dimension of MAP_FOCUS_DIMENSIONS) delete filters[dimension];
       return {
         ...state,
         activeFilters: { ...filters, ...focusDimensions(focus) },
-        mapState: { ...state.mapState, focus },
+        mapState: { ...state.mapState, focus, asked: state.mapState.asked + 1 },
       };
     }
 
@@ -375,20 +391,36 @@ export function panelShowsEntity(state: WorldState): boolean {
 }
 
 /**
+ * Do these layers, held in full, answer a focus? A layer asked for must be one
+ * of them. No layer asks for everything the workspace map draws, so every one
+ * of its layers must be held in full: otherwise the answer would leave out —
+ * in silence — rows the World map page would show.
+ */
+export function answersFocusInFull(inFull: readonly WorldLayer[], focus: WorldMapFocus | null): boolean {
+  const layer = focus?.layer ?? null;
+  return layer === null
+    ? WORKSPACE_MAP_LAYERS.every((l) => inFull.includes(l))
+    : inFull.includes(layer);
+}
+
+/**
  * Does the workspace map on screen take this focus in place? Only when a map
- * is on screen and it draws the layer asked for (no layer = whatever it
- * draws). Otherwise the conversation opens the World map page on the request,
- * as it did before (#4129).
+ * is on screen and it holds in full what was asked (see `answersFocusInFull`).
+ * Otherwise the conversation opens the World map page on the request, as it
+ * did before (#4129).
  */
 export function mapTakesFocus(map: WorldMapState, focus: WorldMapFocus | null): boolean {
-  if (map.onScreen === null || map.onScreen.length === 0) return false;
-  const layer = focus?.layer ?? null;
-  return layer === null || map.onScreen.includes(layer);
+  return map.onScreen !== null && answersFocusInFull(map.onScreen, focus);
 }
 
 /** The focus a map request asks for: what was read, never what was said back. */
 export function mapFocusOf(request: MapRequest): WorldMapFocus | null {
-  return normalizeMapFocus({ layer: request.layer, place: request.place, time: request.time });
+  return normalizeMapFocus({
+    layer: request.layer,
+    place: request.place,
+    time: request.time,
+    placeName: request.placeName,
+  });
 }
 
 /**

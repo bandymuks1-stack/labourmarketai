@@ -44,9 +44,12 @@ import { useWorldState } from "./world-state-provider";
  *   - a confirmed write anywhere in the workspace moves World State's
  *     `revision`, and the map reads the world again.
  *
- * It tells World State whether it is on screen and which layers it draws
- * (`map_presence`), so the conversation knows whether to show a request here
- * or open the World map page.
+ * It tells World State whether it is on screen and which layers it holds in
+ * full (`map_presence`), so the conversation knows whether to show a request
+ * here or open the World map page. It claims them only while a map is drawn
+ * and only where it stays on screen while the conversation answers
+ * (`takesRequests`): a phone's sheet yields to the answer, so there the
+ * World map page opens instead.
  *
  * PROFESSIONAL BY CONSTRUCTION:
  *   - clustered per city (one counted marker per place — never a pile of
@@ -63,8 +66,12 @@ import { useWorldState } from "./world-state-provider";
  */
 export function WorkspaceMap({
   className = "",
+  takesRequests = false,
 }: {
   className?: string;
+  /** May the conversation's map requests be answered here, in place? Only
+   *  where this map stays on screen while the conversation answers. */
+  takesRequests?: boolean;
 }) {
   const t = useTranslations("workspace.map");
   const tWorld = useTranslations("marketMap.world");
@@ -79,11 +86,15 @@ export function WorkspaceMap({
   const mapRef = useRef<LeafletTypes.Map | null>(null);
   const leafletRef = useRef<typeof LeafletTypes | null>(null);
   const markersRef = useRef<LeafletTypes.LayerGroup | null>(null);
-  /** The focus the map was last framed for: a re-read after a confirmed
+  /** The request the map was last framed for: a re-read after a confirmed
    *  write keeps the person's own pan and zoom. */
   const framedRef = useRef<string | null>(null);
+  /** The read key the view on screen answers. */
+  const viewKeyRef = useRef<string | null>(null);
   /** The selection the map last flew to: a re-read redraws, it does not fly again. */
   const flownRef = useRef<string | null>(null);
+  /** The selection the map last saw: a NEW selection asks "where is this?". */
+  const seenRef = useRef<string | null>(null);
   /** Latest state the marker-click handlers should use. */
   const openEntityRef = useRef(openEntity);
   openEntityRef.current = openEntity;
@@ -96,6 +107,7 @@ export function WorkspaceMap({
 
   // ── data: the map's own view, the conversation's focus, every change ────
   const focus = state.mapState.focus;
+  const asked = state.mapState.asked;
   const readKey = workspaceMapReadKey(focus, state.revision);
   useEffect(() => {
     let cancelled = false;
@@ -104,15 +116,22 @@ export function WorkspaceMap({
     read
       .then((v) => {
         if (cancelled) return;
+        viewKeyRef.current = readKey;
         setFailed(false);
         setView(v);
-        dispatch({ kind: "map_presence", layers: v.layers });
+        // The reads could not answer the focus in full: the map shows its own
+        // view, and World State says so (the conversation's chip still opens
+        // the World map page on the request).
+        if (focus !== null && v.focus === null) dispatch({ kind: "update_map", focus: null });
       })
       .catch(() => {
         if (cancelled) return;
+        // Nothing is drawn — the map section leaves, and a later read mounts a
+        // new map into a new container.
+        viewKeyRef.current = null;
+        setView(null);
         setFailed(true);
-        // Nothing drawn: a request goes to the World map page instead.
-        dispatch({ kind: "map_presence", layers: [] });
+        if (focus !== null) dispatch({ kind: "update_map", focus: null });
       });
     return () => {
       cancelled = true;
@@ -121,8 +140,18 @@ export function WorkspaceMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readKey]);
 
+  // A focused view with nothing to frame keeps the map already drawn (and its
+  // viewport): "nothing here" is then said by a map, not by an empty panel.
   const drawable =
-    view !== null && (view.clusters.length > 0 || view.home !== null || view.frame !== null);
+    view !== null &&
+    (view.clusters.length > 0 || view.home !== null || view.frame !== null || (view.focus !== null && mapReady));
+
+  // ── presence: what a request can be answered with, here and now ─────────
+  // Only a drawn map claims its layers, and only where it stays on screen
+  // while the conversation answers.
+  useEffect(() => {
+    dispatch({ kind: "map_presence", layers: takesRequests && mapReady && view ? view.layers : [] });
+  }, [dispatch, takesRequests, mapReady, view]);
 
   // ── map init (via the ONE Leaflet engine, W3 row 28) ────────────────────
   useEffect(() => {
@@ -149,6 +178,7 @@ export function WorkspaceMap({
       markersRef.current = L.layerGroup().addTo(map);
       framedRef.current = null;
       flownRef.current = null;
+      seenRef.current = null;
       setMapReady(true);
     })();
     return () => {
@@ -238,11 +268,14 @@ export function WorkspaceMap({
     }
   }
 
-  // ── framing: a new focus is framed once; a re-read keeps the viewport ───
+  // ── framing: each request is framed once; a re-read keeps the viewport ──
   useEffect(() => {
     const map = mapRef.current;
-    if (!view || !mapReady || !map) return;
-    const key = workspaceMapFocusKey(view.focus);
+    // Only the view that answers the current read: a request whose read is
+    // still on its way must not frame the previous answer.
+    if (!view || !mapReady || !map || viewKeyRef.current !== readKey) return;
+    // The same request asked again is framed again (`asked`).
+    const key = `${workspaceMapFocusKey(view.focus)}@${asked}`;
     if (framedRef.current === key) return;
     framedRef.current = key;
     if (view.frame) {
@@ -254,34 +287,47 @@ export function WorkspaceMap({
     // the map opens on THEIR market, not on a lone foreign pin.
     const bounds = boundsFor(view.clusters, view.home);
     if (bounds) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 11 });
-  }, [view, mapReady]);
+  }, [view, mapReady, asked, readKey]);
 
   // ── selection → map (World State drives the redraw) ─────────────────────
   const activeKey = state.activeEntity ? entityKey(state.activeEntity) : null;
   useEffect(() => {
     if (!view || !mapReady || !mapRef.current) return;
     drawMarkers(view, view.clusters, state.activeEntity);
-    const fly = activeKey !== flownRef.current;
-    flownRef.current = activeKey;
-    if (activeKey && fly) {
-      const hit = view.clusters.find((c) =>
-        c.entities.some((e) => entityKey(e.ref) === activeKey),
-      );
-      if (hit) {
-        mapRef.current.flyTo([hit.lat, hit.lng], Math.max(mapRef.current.getZoom(), 9), {
-          duration: 0.6,
-        });
-      }
+    const newSelection = activeKey !== seenRef.current;
+    seenRef.current = activeKey;
+    if (!activeKey || activeKey === flownRef.current) return;
+    const hit = view.clusters.find((c) =>
+      c.entities.some((e) => entityKey(e.ref) === activeKey),
+    );
+    if (hit) {
+      // Flown to only once it is drawn: a later view that holds it still flies.
+      flownRef.current = activeKey;
+      mapRef.current.flyTo([hit.lat, hit.lng], Math.max(mapRef.current.getZoom(), 9), {
+        duration: 0.6,
+      });
+      return;
     }
+    // A new selection the conversation's focus leaves out asks where IT is:
+    // the map returns to its own view, which holds it if it can be placed.
+    if (newSelection && view.focus !== null) dispatch({ kind: "update_map", focus: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeKey, view, mapReady]);
 
+  /** The city in the words the conversation wrote it back in; the table's
+   *  key only when no such name came with the request. */
+  const shownCity = view?.focus?.place?.city ?? null;
+  const writtenName = focus?.placeName ?? null;
+  const cityName =
+    shownCity !== null && focus?.place?.city === shownCity && writtenName !== null
+      ? writtenName
+      : cityWords(shownCity, locale);
   /** What the map shows for the conversation, in the World map's own words. */
   const focusWords = view?.focus
     ? [
         view.focus.layer ? tWorld(`layers.${view.focus.layer}`) : null,
         view.focus.place
-          ? [cityWords(view.focus.place.city, locale), countryDisplayName(view.focus.place.country, locale)]
+          ? [cityName, countryDisplayName(view.focus.place.country, locale)]
               .filter(Boolean)
               .join(", ")
           : null,
@@ -376,8 +422,8 @@ export function WorkspaceMap({
   );
 }
 
-/** The city table keys its cities in lower case ("the hague"); a name is
- *  shown with capitals. */
+/** The city table keys its cities in lower case ("the hague"); a key is
+ *  shown with capitals when no written name came with the request. */
 function cityWords(city: string | null, locale: string): string | null {
   if (!city) return null;
   return city.replace(/(^|[\s-])(\p{L})/gu, (_, sep: string, letter: string) => sep + letter.toLocaleUpperCase(locale));

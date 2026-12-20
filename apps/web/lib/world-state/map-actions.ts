@@ -4,8 +4,9 @@ import "server-only";
 
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { DEMAND_KIND_OR_FILTER } from "@/lib/demand/market-direction";
 import { loadWorkerOpportunityBoard } from "@/lib/marketplace/worker-opportunities";
-import { listManagedProjectsResult } from "@/lib/projects/projects";
+import { MANAGED_PROJECTS_BUCKET_LIMIT, listManagedProjectsResult } from "@/lib/projects/projects";
 import { resolveLocation } from "@/lib/location/city-coordinates";
 import type { WorldLayer } from "@/lib/market-map/world-model";
 import { demandPeriod, projectPeriod, type WorldPeriod } from "@/lib/market-map/world-time";
@@ -15,6 +16,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 import {
   buildWorkspaceMapView,
   parseWorkspaceMapFocus,
+  readInFull,
   type WorkspaceMapHome,
   type WorkspaceMapRow,
   type WorkspaceMapView,
@@ -45,6 +47,18 @@ import {
  * server's own. Only a time needs a date the reads do not carry: a need's
  * stated dates ride on its board card already, and a project's are read for
  * exactly the projects the list returned, under the same RLS.
+ *
+ * HELD IN FULL, OR NOT ANSWERED HERE (UNKNOWN ≠ 0). A narrowed count is only
+ * as true as the rows under it, so `layers` names a layer only when these
+ * reads hold every row the World map page would draw for it:
+ *   - projects: both buckets of the project list read, and neither at its
+ *     ceiling (`MANAGED_PROJECTS_BUCKET_LIMIT`) — a full bucket may hold more;
+ *   - demand: the board answered, and no submitted need is readable to the
+ *     viewer outside it (their own, or one shared with them) — the World
+ *     map's demand layer reads those too, and this map does not draw them.
+ * A layer read in part is still drawn in the map's own view, as before; a
+ * focus on it is not applied, and the conversation opens the World map page,
+ * which reads per country and says when a count is a lower bound.
  */
 export async function loadWorkspaceMap(input: unknown = null): Promise<WorkspaceMapView> {
   const locale = await getLocale();
@@ -55,13 +69,14 @@ export async function loadWorkspaceMap(input: unknown = null): Promise<Workspace
   const wantsDates = focus?.time != null;
 
   const rows: WorkspaceMapRow[] = [];
+  /** The layers held in full — see the header. */
   const layers: WorldLayer[] = [];
 
   // ── visible opportunities (worker side) ──────────────────────────────────
   try {
     const board = await loadWorkerOpportunityBoard("conversation");
     if (board.kind === "ready" && board.capabilities.boardAvailable) {
-      layers.push("demand");
+      if ((await ownSubmittedNeeds()) === "none") layers.push("demand");
       for (const card of board.opportunities) {
         const need = card.need;
         const resolved = resolveLocation({
@@ -129,9 +144,13 @@ export async function loadWorkspaceMap(input: unknown = null): Promise<Workspace
   try {
     const read = await listManagedProjectsResult();
     if (read.status === "ok") {
-      // A list that answered is the layer, even when it holds none: "none of
-      // your projects are here" is then a real answer, not a missing one.
-      layers.push("projects");
+      // A list that answered in full is the layer, even when it holds none:
+      // "none of your projects are here" is then a real answer, not a missing
+      // one. The list reads working and finished projects in two buckets.
+      const finished = read.rows.filter((p) => p.status === "completed").length;
+      if (readInFull([read.rows.length - finished, finished], MANAGED_PROJECTS_BUCKET_LIMIT, read.finishedRead)) {
+        layers.push("projects");
+      }
       const periods =
         wantsDates && read.rows.length > 0
           ? await readProjectPeriods(read.rows.map((p) => p.id))
@@ -161,6 +180,29 @@ export async function loadWorkspaceMap(input: unknown = null): Promise<Workspace
   }
 
   return buildWorkspaceMapView({ rows, home, layers, focus, today });
+}
+
+/**
+ * Are there submitted needs the viewer can read outside the board? The World
+ * map's demand layer draws them beside it (`world-read.ts`, its second leg:
+ * the same table and status under the same RLS; here the wider set of demand
+ * kinds, so a doubt sends the request to that page); this map does not. One
+ * row is enough to know, and a read that fails is not "none".
+ */
+async function ownSubmittedNeeds(): Promise<"none" | "some" | "unknown"> {
+  try {
+    const supabase = await createClient();
+    const res = await supabase
+      .from("customer_requests")
+      .select("id")
+      .eq("status", "submitted")
+      .or(DEMAND_KIND_OR_FILTER)
+      .limit(1);
+    if (res.error) return "unknown";
+    return (res.data ?? []).length > 0 ? "some" : "none";
+  } catch {
+    return "unknown";
+  }
 }
 
 /** Ids per request: a list of a hundred keeps the request line short. */

@@ -22,9 +22,10 @@ import { mapRequestAction, type EntityRef } from "@/lib/world-state/world-state"
  * DELIBERATELY NARROW. It exposes four transitions and nothing else — not
  * `dispatch`, not the state:
  *   - `openEntity` / `closeEntity` — open_object, close_object;
- *   - `showOnMap` — update_map, only when a workspace map on screen draws what
- *     was asked; it answers `false` otherwise, and the conversation opens the
- *     World map page as before (#4129);
+ *   - `showOnMap` — update_map, only when a workspace map is drawn beside the
+ *     conversation and holds in full what was asked (`mapTakesFocus`); it
+ *     answers `false` otherwise, and the conversation opens the World map page
+ *     as before (#4129);
  *   - `recordChange` — a confirmed write changed the world.
  * `AI_MAY_NEVER_CHANGE` is easier to keep when the page and the route were
  * never reachable from here in the first place.

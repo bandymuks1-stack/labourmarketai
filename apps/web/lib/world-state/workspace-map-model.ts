@@ -35,7 +35,13 @@ import {
   phaseOf,
   type WorldPeriod,
 } from "@/lib/market-map/world-time";
-import type { EntityRef, WorldMapFocus } from "./world-state";
+import {
+  WORKSPACE_MAP_LAYERS,
+  answersFocusInFull,
+  type EntityRef,
+  type WorkspaceMapLayer,
+  type WorldMapFocus,
+} from "./world-state";
 
 export interface WorkspaceMapEntity {
   readonly ref: EntityRef;
@@ -77,9 +83,12 @@ export interface WorkspaceMapView {
   readonly unmapped: number;
   /** The viewer's own market anchor, when their location is stated. */
   readonly home: WorkspaceMapHome | null;
-  /** The layers these reads hold for this viewer (see `WORKSPACE_MAP_LAYERS`). */
+  /** The layers these reads hold IN FULL for this viewer (see
+   *  `WORKSPACE_MAP_LAYERS`): only these answer the conversation's focus. A
+   *  layer read in part may still be drawn in the map's own view. */
   readonly layers: readonly WorldLayer[];
-  /** The focus the server validated and applied; `null` = the map's own view. */
+  /** The focus the server validated and applied; `null` = the map's own view,
+   *  also when the focus asked for a layer these reads do not hold in full. */
   readonly focus: WorldMapFocus | null;
   /** Where the map looks for a focused place; `null` = it fits the rows. */
   readonly frame: WorldFocus | null;
@@ -92,15 +101,8 @@ export interface WorkspaceMapView {
 // The conversation's focus
 // ═══════════════════════════════════════════════════════════════════════════
 
-/**
- * The layers of the one world (`world-model.ts`) whose rows the workspace map
- * draws: things the workspace can OPEN in its Context Panel. A need opens as a
- * `job`, a project as a `project`. People are only ever aggregate groups and
- * the person's own work places are not entities the panel opens, so those two
- * layers stay with the World map page.
- */
-export const WORKSPACE_MAP_LAYERS = ["demand", "projects"] as const satisfies readonly WorldLayer[];
-export type WorkspaceMapLayer = (typeof WORKSPACE_MAP_LAYERS)[number];
+// The layers the workspace map draws are World State's (`WORKSPACE_MAP_LAYERS`
+// in `world-state.ts`): the conversation decides against the same list.
 
 const LAYER_OF_TYPE: Readonly<Record<string, WorkspaceMapLayer>> = { job: "demand", project: "projects" };
 
@@ -163,18 +165,35 @@ function inPlace(row: WorkspaceMapRow, place: NonNullable<WorldMapFocus["place"]
 }
 
 /**
+ * Did a capped list come back whole? Only when every bucket it was read in
+ * came back under its ceiling — a bucket at its ceiling may hold more than it
+ * returned (the project list's own `hasNext` rule) — and none failed.
+ */
+export function readInFull(bucketSizes: readonly number[], ceiling: number, everyBucketRead: boolean): boolean {
+  return everyBucketRead && bucketSizes.every((n) => n < ceiling);
+}
+
+/**
  * The view the workspace map draws: the reads' rows, narrowed by the focus,
  * then grouped per place. Without a focus it is exactly the map's own view.
+ *
+ * A focus is applied only when `layers` hold what it asks for in full
+ * (`answersFocusInFull`): a narrowed count from a list cut off by a ceiling, or
+ * missing a source the World map page reads, could be a false zero. Otherwise
+ * the map's own view comes back, with no focus — and the map returns World
+ * State to it.
  */
 export function buildWorkspaceMapView(input: {
   readonly rows: readonly WorkspaceMapRow[];
   readonly home: WorkspaceMapHome | null;
+  /** The layers the reads hold in full. */
   readonly layers: readonly WorldLayer[];
   readonly focus: WorldMapFocus | null;
   /** The viewer's calendar day; needed only for a time. */
   readonly today: string | null;
 }): WorkspaceMapView {
-  const { rows, home, layers, focus, today } = input;
+  const { rows, home, layers, today } = input;
+  const focus = input.focus !== null && answersFocusInFull(layers, input.focus) ? input.focus : null;
   const time = focus?.time && today ? focus.time : null;
   let timeUnknown = 0;
   const kept = rows.filter((row) => {

@@ -7,6 +7,7 @@ import {
   buildWorkspaceMapView,
   clusterWorkspaceEntities,
   parseWorkspaceMapFocus,
+  readInFull,
   workspaceMapReadKey,
   type WorkspaceMapRow,
 } from "./workspace-map-model";
@@ -140,6 +141,35 @@ describe("a focus narrows, it never widens", () => {
   });
 });
 
+describe("a focus is answered only from layers held in full (UNKNOWN ≠ 0)", () => {
+  const VILNIUS_PROJECTS: WorldMapFocus = { layer: "projects", place: { country: "LT", city: "vilnius" }, time: null };
+  const partly = (layers: readonly ("demand" | "projects")[], focus: WorldMapFocus) =>
+    buildWorkspaceMapView({ rows: ROWS, home: null, layers, focus, today: TODAY });
+
+  it("a layer read in part is not narrowed into a count: the map's own view comes back, with no focus", () => {
+    const v = partly(["demand"], VILNIUS_PROJECTS);
+    expect(v.focus).toBeNull();
+    expect(v.frame).toBeNull();
+    expect(ids(v)).toEqual(ids(view(null)));
+  });
+
+  it("no layer named needs every layer the map draws held in full", () => {
+    const anywhere: WorldMapFocus = { layer: null, place: { country: "LT", city: "vilnius" }, time: null };
+    expect(partly(["projects"], anywhere).focus).toBeNull();
+    expect(partly(["demand", "projects"], anywhere).focus).toEqual(anywhere);
+  });
+
+  it("a capped list is whole only when no bucket reached its ceiling and every bucket was read", () => {
+    expect(readInFull([99, 0], 100, true)).toBe(true);
+    expect(readInFull([0, 0], 100, true)).toBe(true);
+    // 100 working projects may be the first 100 of more.
+    expect(readInFull([100, 3], 100, true)).toBe(false);
+    expect(readInFull([3, 100], 100, true)).toBe(false);
+    // The finished bucket could not be read.
+    expect(readInFull([3, 0], 100, false)).toBe(false);
+  });
+});
+
 describe("the focus that arrives from the browser is validated", () => {
   it("keeps what validates and leaves out what does not", () => {
     expect(parseWorkspaceMapFocus({ layer: "projects", place: { country: "lt", city: "Vilnius" }, time: "now" }, TODAY))
@@ -173,8 +203,14 @@ describe("World State drives the map's read", () => {
     const state = worldStateReducer(INITIAL_WORLD_STATE, { kind: "update_map", focus: mapFocusOf(request) });
     const after = workspaceMapReadKey(state.mapState.focus, state.revision);
     expect(after).not.toBe(before);
-    // …and the read it causes is the request's own narrowing.
-    expect(parseWorkspaceMapFocus(state.mapState.focus, TODAY)).toEqual(state.mapState.focus);
+    // …and the read it causes is the request's own narrowing. The written
+    // name is the conversation's own; the server reads the place.
+    expect(state.mapState.focus?.placeName).toBe("Vilnius");
+    expect(parseWorkspaceMapFocus(state.mapState.focus, TODAY)).toEqual({
+      layer: "projects",
+      place: { country: "LT", city: "vilnius" },
+      time: null,
+    });
     expect(ids(view(state.mapState.focus))).toEqual(["p-vilnius-done", "p-vilnius-now"]);
   });
 

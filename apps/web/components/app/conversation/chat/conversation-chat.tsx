@@ -1529,7 +1529,8 @@ export function ConversationChat({
    *  Every confirmed write the conversation sends through the one dispatcher
    *  reads its result here first, so this is also where World State learns a
    *  confirmed write changed the world: the map and the Context Panel read it
-   *  again. */
+   *  again. The conversation's own saves (a stated skill, a profession) say
+   *  it where they answer ok. */
   const answeredStaleContext = useCallback(
     (res: { ok: boolean; code?: string }): boolean => {
       if (res.ok) worldRef.current?.recordChange();
@@ -2330,6 +2331,7 @@ export function ConversationChat({
             assistant(t(res.reason === "invalid" ? "professionSave.invalid" : "professionSave.failed"));
             return;
           }
+          worldRef.current?.recordChange();
           assistant([t("professionSave.saved"), professionSummary(res.state)].join("\n"), [
             { id: "jobs", label: labels.chipJobs },
             { id: "profile", label: labels.chipProfile },
@@ -6116,6 +6118,7 @@ export function ConversationChat({
                   assistant(t("skillStatement.failed"));
                   return;
                 }
+                worldRef.current?.recordChange();
                 assistant(
                   [
                     t("skillStatement.saved", { phrase }),

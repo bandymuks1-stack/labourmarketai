@@ -541,7 +541,13 @@ export function ContextPanel({
               />
             ) : null}
             {mapAsked ? (
-              <WorkspaceMap className={work?.invitations ? "my-4" : "mb-4"} />
+              <WorkspaceMap
+                className={work?.invitations ? "my-4" : "mb-4"}
+                // The static column stays beside the conversation's answer;
+                // a phone's sheet yields to it, so there a map request opens
+                // the World map page.
+                takesRequests={wideScreen}
+              />
             ) : null}
           </>
         )}

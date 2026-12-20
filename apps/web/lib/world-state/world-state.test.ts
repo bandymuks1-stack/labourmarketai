@@ -205,6 +205,7 @@ describe("World State — the map (update_map, map_presence)", () => {
   it("update_map writes the focus and the same focus as filter dimensions, in one transition", () => {
     const state = worldStateReducer(INITIAL_WORLD_STATE, { kind: "update_map", focus: VILNIUS_PROJECTS });
     expect(state.mapState.focus).toEqual(VILNIUS_PROJECTS);
+    expect(state.mapState.asked).toBe(1);
     expect(state.activeFilters).toEqual({ objectType: "projects", location: "LT/vilnius", time: "now" });
     // Nothing else moves: the selection, the panel and the conversation stay.
     expect(state.activeEntity).toBeNull();
@@ -240,16 +241,34 @@ describe("World State — the map (update_map, map_presence)", () => {
     expect(state.activeFilters).toEqual({});
   });
 
-  it("the same focus again is a no-op (identity, not a new request)", () => {
+  it("the same focus again is still a request: counted, so the map frames it again — nothing else moves", () => {
     const first = worldStateReducer(INITIAL_WORLD_STATE, { kind: "update_map", focus: VILNIUS_PROJECTS });
     const again = worldStateReducer(first, {
       kind: "update_map",
       focus: { ...VILNIUS_PROJECTS, place: { ...VILNIUS } },
     });
-    expect(again).toBe(first);
+    expect(again.mapState.asked).toBe(first.mapState.asked + 1);
+    expect({ ...again, mapState: { ...again.mapState, asked: 0 } }).toEqual({
+      ...first,
+      mapState: { ...first.mapState, asked: 0 },
+    });
   });
 
-  it("map_presence records the layers the map on screen draws, and that it left", () => {
+  it("a city's written name rides with the focus, only beside a city, and never as a filter", () => {
+    const state = worldStateReducer(INITIAL_WORLD_STATE, {
+      kind: "update_map",
+      focus: { layer: "projects", place: { country: "LT", city: "siauliai" }, placeName: "Šiauliai", time: null },
+    });
+    expect(state.mapState.focus?.placeName).toBe("Šiauliai");
+    expect(state.activeFilters).toEqual({ objectType: "projects", location: "LT/siauliai" });
+    const country = worldStateReducer(INITIAL_WORLD_STATE, {
+      kind: "update_map",
+      focus: { layer: "projects", place: { country: "LT", city: null }, placeName: "Šiauliai", time: null },
+    });
+    expect(country.mapState.focus).toEqual({ layer: "projects", place: { country: "LT", city: null }, time: null });
+  });
+
+  it("map_presence records the layers the map on screen holds in full, and that it left", () => {
     let state = worldStateReducer(INITIAL_WORLD_STATE, { kind: "map_presence", layers: [] });
     expect(state.mapState.onScreen).toEqual([]);
     state = worldStateReducer(state, { kind: "map_presence", layers: ["demand"] });
@@ -259,17 +278,28 @@ describe("World State — the map (update_map, map_presence)", () => {
     expect(state.mapState.onScreen).toBeNull();
   });
 
-  it("the map on screen takes a request in place only for a layer it draws", () => {
-    const drawn = { onScreen: ["demand", "projects"] as const, focus: null };
+  it("the map on screen takes a request in place only for a layer it holds in full", () => {
+    const drawn = { ...NO_MAP, onScreen: ["demand", "projects"] as const };
     expect(mapTakesFocus(drawn, VILNIUS_PROJECTS)).toBe(true);
     expect(mapTakesFocus(drawn, { layer: null, place: VILNIUS, time: null })).toBe(true);
     // People and the person's own work are the World map page's layers.
     expect(mapTakesFocus(drawn, { layer: "supply", place: null, time: null })).toBe(false);
     expect(mapTakesFocus(drawn, { layer: "work", place: null, time: null })).toBe(false);
     // A map whose reads have not answered — or no map at all — takes nothing.
-    expect(mapTakesFocus({ onScreen: [], focus: null }, VILNIUS_PROJECTS)).toBe(false);
+    expect(mapTakesFocus({ ...NO_MAP, onScreen: [] }, VILNIUS_PROJECTS)).toBe(false);
     expect(mapTakesFocus(NO_MAP, VILNIUS_PROJECTS)).toBe(false);
-    expect(mapTakesFocus({ onScreen: ["demand"], focus: null }, VILNIUS_PROJECTS)).toBe(false);
+    // Projects read in part (a bucket at its ceiling, or the finished bucket
+    // unread) are not held in full: the World map page answers.
+    expect(mapTakesFocus({ ...NO_MAP, onScreen: ["demand"] }, VILNIUS_PROJECTS)).toBe(false);
+  });
+
+  it("no layer asks for everything the map draws: every one of its layers must be held in full", () => {
+    const anywhere = { layer: null, place: VILNIUS, time: null } as const;
+    expect(mapTakesFocus({ ...NO_MAP, onScreen: ["demand", "projects"] }, anywhere)).toBe(true);
+    // Demand not held in full (the viewer's own needs, which only the World
+    // map page draws), or projects not — the answer would leave rows out.
+    expect(mapTakesFocus({ ...NO_MAP, onScreen: ["projects"] }, anywhere)).toBe(false);
+    expect(mapTakesFocus({ ...NO_MAP, onScreen: ["demand"] }, anywhere)).toBe(false);
   });
 
   it("builds the focus from #4129's map request — what was read, never what was said back", () => {
@@ -277,6 +307,8 @@ describe("World State — the map (update_map, map_presence)", () => {
     expect(focus?.layer).toBe("projects");
     expect(focus?.place).toEqual({ country: "LT", city: "vilnius" });
     expect(focus?.time).toMatch(/^\d{4}-03$/);
+    // The city in the words the answer says it in, not the table's key.
+    expect(mapFocusOf(readMapRequest("parodyk projektus Šiauliuose", "2026-12-19"))?.placeName).toBe("Šiauliai");
     const narnia = readMapRequest("show projects in Narnia", "2026-12-19");
     expect(narnia.unreadPlace).toBeTruthy();
     expect(mapFocusOf(narnia)).toEqual({ layer: "projects", place: null, time: null });
