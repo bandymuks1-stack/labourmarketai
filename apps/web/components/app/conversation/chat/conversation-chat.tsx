@@ -4745,6 +4745,24 @@ export function ConversationChat({
     [assistant, locale, labels.stageDone, labels.stageBlocked, labels.stageStarted, labels.stageFailed, expectedWorkspaceId, answeredStaleContext],
   );
 
+  /** The team names of a move sentence; a team whose name could not be read
+   *  is said as an unnamed team, never dropped. */
+  const moveTeamNames = useCallback(
+    (teams: readonly (string | null)[]) => [...new Set(teams.map((n) => n ?? t("moveTeamUnnamed")))].join(", "),
+    [t],
+  );
+
+  /** The door to a move's source project, named by the project's title as
+   *  the what-if read it (the confirm chip carries ids only). */
+  const moveSourceTitles = useRef(new Map<string, string>());
+  const moveSourceChip = useCallback(
+    (projectId: string, title: string) => ({
+      id: `link:/dashboard/projects/${projectId}`,
+      label: `${labels.chipOpenProjectPrefix}: ${title}`,
+    }),
+    [labels.chipOpenProjectPrefix],
+  );
+
   /** §11 WHAT-IF (owner contract 2026-09-04): the consequences of moving ONE
    *  person from project X to project Y, from the operations centre's own
    *  reads, shown BEFORE anything changes. Only the confirm chip (strong
@@ -4755,16 +4773,28 @@ export function ConversationChat({
       loadProjectMoveWhatIfForChat({ workerProfileId, fromProjectId, toProjectId })
         .then((res) => {
           setTyping(false);
+          if (res.kind === "via-team-only") {
+            // On the source only through a team: no move is offered; the team
+            // assignment is changed on the project page.
+            assistant(t("moveViaTeamOnly", { name: res.workerName, from: res.fromTitle, team: moveTeamNames(res.teams) }), [
+              moveSourceChip(res.fromProjectId, res.fromTitle),
+            ]);
+            return;
+          }
           if (res.kind !== "ok") {
             assistant(res.kind === "not-found" ? labels.moveNotFound : labels.projectsUnavailable, [{ id: "projects", label: labels.chipProjects }]);
             return;
           }
           const w = res.whatIf;
+          moveSourceTitles.current.set(w.from.projectId, w.from.title);
           const out: string[] = [
             t("moveWhatIfTitle", { name: w.workerName, from: w.from.title, to: w.to.title }),
-            t("moveFromLine", { from: w.from.title, before: w.from.headcountBefore, after: w.from.headcountAfter, tasks: w.from.openTasksForWorker, checked: w.from.readinessChecked, total: w.from.readinessTotal }),
+            t("moveFromLine", { from: w.from.title, before: w.from.headcountBefore, after: w.from.headcountAfter ?? "—", tasks: w.from.openTasksForWorker, checked: w.from.readinessChecked, total: w.from.readinessTotal }),
             t("moveToLine", { to: w.to.title, before: w.to.headcountBefore, after: w.to.headcountAfter, total: w.to.readinessTotal }),
           ];
+          // Team rows unread: whether they stay is said as not known.
+          if (w.from.staysViaTeams === null) out.push(t("moveTeamUnknownLine", { from: w.from.title }));
+          else if (w.from.staysViaTeams.length > 0) out.push(t("moveStaysViaTeamLine", { from: w.from.title, team: moveTeamNames(w.from.staysViaTeams) }));
           if (w.countryChanges) out.push(t("moveCountryLine", { from: w.from.country ?? "—", to: w.to.country ?? "—" }));
           if (!w.to.startDate || !w.to.endDate) out.push(t("moveNoDatesLine", { to: w.to.title }));
           else if (w.to.unavailabilitySpans === null) out.push(t("moveAvailabilityUnknownLine"));
@@ -4781,7 +4811,7 @@ export function ConversationChat({
           assistant(labels.projectsUnavailable);
         });
     },
-    [assistant, t, labels.moveNotFound, labels.projectsUnavailable, labels.chipProjects, labels.moveConfirmChip, labels.moveCancelChip],
+    [assistant, t, labels.moveNotFound, labels.projectsUnavailable, labels.chipProjects, labels.moveConfirmChip, labels.moveCancelChip, moveTeamNames, moveSourceChip],
   );
 
   /** The confirmed commit — strong tier: a fresh token, then the ONE
@@ -4791,11 +4821,25 @@ export function ConversationChat({
     (workerProfileId: string, fromProjectId: string, toProjectId: string) => {
       setTyping(true);
       const input = { workerProfileId, fromProjectId, toProjectId };
+      // Refused, at prepare or at confirm. Only through a team (the standing
+      // changed since the what-if): said as that, with the door to the source
+      // project by its title; nothing was written. A title the what-if did
+      // not leave is read again by the what-if itself.
+      const refused = (code: string | undefined) => {
+        const viaTeamOnly = code === "via_team_only";
+        const title = viaTeamOnly ? moveSourceTitles.current.get(fromProjectId) : undefined;
+        if (viaTeamOnly && !title) {
+          runMoveWhatIf(workerProfileId, fromProjectId, toProjectId);
+          return;
+        }
+        setTyping(false);
+        if (title) assistant(t("moveViaTeamOnlyNow"), [moveSourceChip(fromProjectId, title)]);
+        else assistant(labels.moveFailed);
+      };
       prepareConfirmationAction("company.move-worker", input)
         .then((prep) => {
           if (!prep.ok && prep.code !== "no_confirmation_needed") {
-            setTyping(false);
-            assistant(labels.moveFailed);
+            refused(prep.code);
             return;
           }
           return dispatchWorkerAction("company.move-worker", input, {
@@ -4804,13 +4848,23 @@ export function ConversationChat({
             expectedWorkspaceId,
           }).then((res) => {
             if (answeredStaleContext(res)) return;
-            setTyping(false);
             if (!res.ok) {
-              assistant(labels.moveFailed);
+              refused(res.code);
               return;
             }
-            const ended = (res.data as { ended?: boolean } | undefined)?.ended === true;
-            assistant(ended ? t("moveDone") : t("moveDonePartial"));
+            setTyping(false);
+            // `stillViaTeams`: the teams that keep the person on the source;
+            // null = the team rows were not read, said as not known.
+            const data = res.data as { ended?: boolean; stillViaTeams?: readonly (string | null)[] | null } | undefined;
+            const ended = data?.ended === true;
+            const teams = ended ? data?.stillViaTeams : undefined;
+            const still =
+              teams === null
+                ? `\n${t("moveStillViaTeamUnknown")}`
+                : teams && teams.length > 0
+                  ? `\n${t("moveStillViaTeam", { team: moveTeamNames(teams) })}`
+                  : "";
+            assistant((ended ? t("moveDone") : t("moveDonePartial")) + still);
             offerKeep(toProjectId, workerProfileId, res.data);
             selectProjectRef.current(toProjectId);
           });
@@ -4820,7 +4874,7 @@ export function ConversationChat({
           assistant(labels.moveFailed);
         });
     },
-    [assistant, locale, t, labels.moveFailed, expectedWorkspaceId, answeredStaleContext, offerKeep],
+    [assistant, locale, t, labels.moveFailed, expectedWorkspaceId, answeredStaleContext, offerKeep, moveTeamNames, moveSourceChip, runMoveWhatIf],
   );
 
   /** "perkelk Joną į projektą Y": the person and the destination are

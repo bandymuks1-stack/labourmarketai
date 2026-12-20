@@ -41,12 +41,18 @@ export interface MoveWhatIf {
     readonly title: string;
     readonly country: string | null;
     readonly headcountBefore: number;
-    readonly headcountAfter: number;
+    /** null = whether a team keeps the person on the source is not known. */
+    readonly headcountAfter: number | null;
     /** OPEN work packages on the source assigned to this person — they stay
      *  there; the move does not reassign work. */
     readonly openTasksForWorker: number;
     readonly readinessChecked: number;
     readonly readinessTotal: number;
+    /** Teams through which the person ALSO reaches the source: the move ends
+     *  the individual assignment only, they stay on the source through these.
+     *  A null entry is a team whose name could not be read. null = the team
+     *  rows could not be read: whether the person stays is not known. */
+    readonly staysViaTeams: readonly (string | null)[] | null;
   };
   readonly to: {
     readonly projectId: string;
@@ -69,6 +75,16 @@ export interface MoveWhatIf {
 
 export type MoveWhatIfResult =
   | { readonly kind: "ok"; readonly whatIf: MoveWhatIf }
+  /** The person reaches the source ONLY through a team: a one-person move
+   *  cannot take them off it; the team assignment is changed on the project
+   *  page (`/dashboard/projects/<fromProjectId>`). Nothing is offered. */
+  | {
+      readonly kind: "via-team-only";
+      readonly workerName: string;
+      readonly fromProjectId: string;
+      readonly fromTitle: string;
+      readonly teams: readonly (string | null)[];
+    }
   | { readonly kind: "not-found" }
   | { readonly kind: "unavailable" };
 
@@ -130,7 +146,8 @@ export interface GroupMovePerson {
   /** `person` = an individual assignment, which the confirmed one-person move
    *  can end (the person may ALSO be there through a team); `team` = on the
    *  source solely through a team assignment, which that move does not
-   *  change. */
+   *  change. Both this and `staysThroughTeam` are read off the ONE standing
+   *  the confirmed move refuses by (`classifyMoveSource`). */
   readonly through: "person" | "team";
   /** Individually assigned AND a member of a team assigned to the source:
    *  when the individual assignment ends the person is still there through
