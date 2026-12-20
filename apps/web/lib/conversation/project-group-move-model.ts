@@ -1,4 +1,12 @@
 import { deriveProjectReadinessRatio } from "@/lib/projects/operations-centre-model";
+import {
+  classifyMoveSource,
+  moveSourceRefusalCode,
+  staysOnSourceThroughTeam,
+  teamsOf,
+  type MoveSourceStanding,
+  type SourceTeamSide,
+} from "@/lib/projects/move-source-standing-model";
 import type { ProjectSummary, WorkerOps } from "@/lib/projects/operations-derive";
 import { suggestedReadinessItemKeys } from "@/lib/projects/readiness-items";
 import { OPEN_WORK_TASK_STATUSES, type WorkTask } from "@/lib/tasks/task-model";
@@ -38,8 +46,8 @@ export interface GroupMoveInput {
   /** The same verdict with the source project counted: the answer for a
    *  person a team keeps there (asked for `mayStayThroughTeam` only). */
   readonly verdictsOnSource: ReadonlyMap<string, ReservationVerdict>;
-  /** Everyone an active team assignment brings to the source; null = unread. */
-  readonly teamMemberIds: ReadonlySet<string> | null;
+  /** Who the active team assignments bring to the source; null = unread. */
+  readonly teamSide: SourceTeamSide;
 }
 
 /** A person without a worker record carries the profile id as a stand-in row
@@ -49,26 +57,31 @@ export function hasWorkerRecord(p: Pick<Person, "workerId" | "workerProfileId">)
 }
 
 /**
- * Is the person still on the source through a team once the individual
- * assignment ends? Only an individually assigned person can be (`viaTeam`
- * false = a person assignment exists, `assigned-people.ts`); a person there
- * solely through a team has no individual assignment to end. null = the team
- * rows could not be read.
+ * How a person the roster lists stands on the source, by the ONE classifier
+ * the confirmed move refuses by (`classifyMoveSource`): the scenario never
+ * offers a move that action refuses, nor withholds one it runs. `viaTeam`
+ * false = a person assignment exists (`assigned-people.ts`); a row that is
+ * there solely through a team is brought by a team even where the team rows
+ * were not read here (its name is then not known).
  */
-export function staysThroughTeam(
+export function sourceStandingOf(
   person: Pick<Person, "workerProfileId" | "viaTeam">,
-  teamMemberIds: ReadonlySet<string> | null,
-): boolean | null {
-  if (person.viaTeam) return false;
-  return teamMemberIds === null ? null : teamMemberIds.has(person.workerProfileId);
+  teamSide: SourceTeamSide,
+): MoveSourceStanding {
+  const teams = teamsOf(teamSide, person.workerProfileId);
+  return classifyMoveSource({
+    individual: !person.viaTeam,
+    teams: person.viaTeam && !teams?.length ? [null] : teams,
+  });
 }
 
-/** The people whose calendar must also be asked with the source counted. */
+/** The people whose calendar must also be asked with the source counted:
+ *  those a team keeps, or may keep, on it after the individual move. */
 export function mayStayThroughTeam<P extends Pick<Person, "workerProfileId" | "viaTeam">>(
   people: readonly P[],
-  teamMemberIds: ReadonlySet<string> | null,
+  teamSide: SourceTeamSide,
 ): P[] {
-  return people.filter((p) => staysThroughTeam(p, teamMemberIds) !== false);
+  return people.filter((p) => staysOnSourceThroughTeam(sourceStandingOf(p, teamSide)) !== false);
 }
 
 const isOpen = (t: Task): boolean => (OPEN_WORK_TASK_STATUSES as readonly string[]).includes(t.status);
@@ -107,7 +120,7 @@ const datesOf = (v: ReservationVerdict | undefined): GroupMovePerson["dates"] =>
   v?.state === "collides" ? "clash" : v?.state === "clear" ? "clear" : "unknown";
 
 export function deriveGroupMove(input: GroupMoveInput): GroupMoveWhatIf {
-  const { from, to, selected, skills, teamMemberIds } = input;
+  const { from, to, selected, skills, teamSide } = input;
   const moving = from.workers.filter((w) => selected.has(w.workerProfileId));
   const staying = from.workers.filter((w) => !selected.has(w.workerProfileId));
   const there = new Set(to.workers.map((w) => w.workerProfileId));
@@ -117,12 +130,13 @@ export function deriveGroupMove(input: GroupMoveInput): GroupMoveWhatIf {
   // Who is really gone from the source afterwards. A person a team keeps
   // there is still on it; where that is not known, neither is the source's
   // "after".
-  const kept = moving.filter((w) => staysThroughTeam(w, teamMemberIds) === true);
-  const leaving = moving.filter((w) => staysThroughTeam(w, teamMemberIds) === false);
+  const staysOf = (w: Person) => staysOnSourceThroughTeam(sourceStandingOf(w, teamSide));
+  const kept = moving.filter((w) => staysOf(w) === true);
+  const leaving = moving.filter((w) => staysOf(w) === false);
   const afterKnown = kept.length + leaving.length === moving.length;
 
   const people = moving.map((w): GroupMovePerson => {
-    const stays = staysThroughTeam(w, teamMemberIds);
+    const stays = staysOf(w);
     const record = hasWorkerRecord(w);
     const away = record ? input.verdicts.get(w.workerId) : undefined;
     const onSource = record ? input.verdictsOnSource.get(w.workerId) : undefined;
@@ -138,7 +152,9 @@ export function deriveGroupMove(input: GroupMoveInput): GroupMoveWhatIf {
       workerProfileId: w.workerProfileId,
       name: w.name,
       alreadyThere: there.has(w.workerProfileId),
-      through: w.viaTeam ? "team" : "person",
+      // The confirmed one-person move runs for exactly the standings the one
+      // classifier does not refuse.
+      through: moveSourceRefusalCode(sourceStandingOf(w, teamSide)) === null ? "person" : "team",
       staysThroughTeam: stays,
       openTasks:
         input.fromTasks?.filter((t) => isOpen(t) && t.assigneeProfileId === w.workerProfileId).map((t) => t.title) ??
@@ -212,6 +228,17 @@ export function teamsOnProject(
 /* ------------------------------------------------------------------ */
 /* After a real move                                                    */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Whether a team keeps the moved person on the source, as the confirmed move
+ * itself read it at confirm (`stillViaTeams` of `company.move-worker`: absent
+ * = no team, a list = those teams, null = the team rows were not read).
+ */
+export function staysAfterMove(data: { readonly stillViaTeams?: unknown } | null | undefined): boolean | null {
+  const teams = data?.stillViaTeams;
+  if (teams === undefined) return false;
+  return Array.isArray(teams) ? teams.length > 0 : null;
+}
 
 /**
  * Does the clash the confirmed move reported still stand? Its verdict is

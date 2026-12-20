@@ -6,6 +6,8 @@ import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { getTeamBrigadesData } from "@/lib/company/team-brigades";
 import { getEmployerWorkerAvailability, unavailabilityOverlaps } from "@/lib/planning/employer-availability";
 import { checkWorkersReservation } from "@/lib/planning/worker-reservation";
+import { readMoveSourceStanding } from "@/lib/projects/move-source-standing";
+import { sourceTeamSide, staysOnSourceThroughTeam } from "@/lib/projects/move-source-standing-model";
 import { deriveProjectReadinessRatio } from "@/lib/projects/operations-centre-model";
 import { getProjectOperations } from "@/lib/projects/operations";
 import { loadProjectsForResult } from "@/lib/projects/project-workspace";
@@ -84,7 +86,11 @@ export async function loadProjectMoveOptionsForChat(): Promise<MoveOptionsResult
  *   - the per-project readiness checklist: X's checked/total for this person,
  *     Y's starts empty (the default item set);
  *   - unavailability spans overlapping Y's dates (the employer leave model);
- *   - whether the country changes (document requirements differ by country).
+ *   - whether the country changes (document requirements differ by country);
+ *   - how the person stands on X, by the one classifier the confirm refuses
+ *     by: only through a team → no move is offered (`via-team-only`); also
+ *     through a team → they stay on X through it; team rows unread → whether
+ *     they stay is not known (null), never "they leave".
  * Nothing is written. A source that does not answer yields null, said as such.
  */
 export async function loadProjectMoveWhatIfForChat(input: {
@@ -103,6 +109,23 @@ export async function loadProjectMoveWhatIfForChat(input: {
   if (!from || !to) return { kind: "unavailable" };
   const worker = from.workers.find((w) => w.workerProfileId === workerProfileId);
   if (!worker) return { kind: "not-found" };
+  // A one-person move ends the INDIVIDUAL assignment only. Someone on the
+  // source only through a team is not moved here (the move would leave them on
+  // both projects): said, with the project page where the team is changed.
+  const standing = await readMoveSourceStanding(fromProjectId, workerProfileId);
+  if (standing.kind === "unavailable") return { kind: "unavailable" };
+  if (standing.kind === "absent") return { kind: "not-found" };
+  if (standing.kind === "team-only") {
+    return {
+      kind: "via-team-only",
+      workerName: worker.name,
+      fromProjectId,
+      fromTitle: from.project.title ?? "",
+      teams: standing.teams,
+    };
+  }
+  const stays = staysOnSourceThroughTeam(standing);
+  const staysViaTeams = standing.kind === "both" ? standing.teams : stays === null ? null : [];
   const alreadyThere = to.workers.some((w) => w.workerProfileId === workerProfileId);
 
   const [tasks, availability] = await Promise.all([listProjectTasks(fromProjectId), getEmployerWorkerAvailability()]);
@@ -135,10 +158,13 @@ export async function loadProjectMoveWhatIfForChat(input: {
         title: from.project.title ?? "",
         country: from.project.country,
         headcountBefore: from.workers.length,
-        headcountAfter: Math.max(0, from.workers.length - 1),
+        // Still on the source through a team: the headcount does not drop.
+        // Not known whether a team keeps them: the "after" is not known.
+        headcountAfter: stays === null ? null : Math.max(0, from.workers.length - 1) + (stays ? 1 : 0),
         openTasksForWorker,
         readinessChecked: ratio.checked,
         readinessTotal: ratio.total,
+        staysViaTeams,
       },
       to: {
         projectId: toProjectId,
@@ -282,16 +308,14 @@ export async function loadProjectGroupMoveWhatIf(
 
   // Unread team rows (a failed read, or a store that is not there) are not
   // "no teams": whether a team keeps someone on the source is then unknown.
-  const teamMemberIds =
-    teams.status === "ok"
-      ? new Set((teams.byProject.get(fromProjectId) ?? []).flatMap((t) => t.members.map((m) => m.profileId)))
-      : null;
+  // The same reading the confirmed move classifies by.
+  const teamSide = sourceTeamSide(teams, fromProjectId);
   const dates = { startDate: to.project.startDate, endDate: to.project.endDate };
   const calendarIds = (people: readonly { workerId: string; workerProfileId: string }[]) =>
     people.filter(hasWorkerRecord).map((w) => w.workerId);
   // A person a team keeps (or may keep) on the source is asked about with the
   // source counted: it still holds their days after the individual move.
-  const onSourceIds = calendarIds(mayStayThroughTeam(moving, teamMemberIds));
+  const onSourceIds = calendarIds(mayStayThroughTeam(moving, teamSide));
   const everyone = new Map([...from.workers, ...to.workers].map((w) => [w.workerId, w]));
 
   const [skills, verdicts, verdictsOnSource] = await Promise.all([
@@ -309,6 +333,6 @@ export async function loadProjectGroupMoveWhatIf(
 
   return {
     kind: "ok",
-    whatIf: deriveGroupMove({ from, to, selected, fromTasks, toTasks, skills, verdicts, verdictsOnSource, teamMemberIds }),
+    whatIf: deriveGroupMove({ from, to, selected, fromTasks, toTasks, skills, verdicts, verdictsOnSource, teamSide }),
   };
 }
