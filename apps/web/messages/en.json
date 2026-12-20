@@ -1993,8 +1993,6 @@
       "undated": "no dates set",
       "outlookHeading": "Free people, next 4 weeks",
       "outlookWeek": "From {date}: {free} of {total} free",
-      "outlookNote": "From bookings and leave on record — an estimate, not a promise.",
-      "absencesUnknown": "Absences are not recorded yet — free means nobody has said otherwise.",
       "more": "{count, plural, =1 {1 more person on the planning page} other {# more people on the planning page}}",
       "assign": "Put on a project",
       "plan": "Open planning",
@@ -2035,12 +2033,12 @@
     },
     "offers": {
       "heading": "What you offer",
-      "note": "Saved in your workspace. Employers cannot search offers yet, so nobody has been contacted about them.",
-      "empty": "You have not saved an offer yet. Describe the people or team you can provide — the offer is saved and shown here.",
+      "empty": "No offers",
       "noneOpen": "No open offers — the earlier ones are closed.",
       "more": "{count, plural, =1 {1 more offer} other {# more offers}}",
       "open": "See your offers",
-      "unreadable": "Your offers could not be read right now."
+      "unreadable": "Your offers could not be read right now.",
+      "notPublic": "Not public"
     },
     "attention": {
       "heading": "Needs you",
@@ -2356,10 +2354,6 @@
           "title": "You are in your personal space",
           "body": "Company tools open in that organisation's workspace — there is no need to create a second organisation. Open yours:"
         }
-      },
-      "typeNotes": {
-        "staffing_agency": "Staffing agency is an operating mode, not a separate world — the same company profile.",
-        "client_customer": "Client / requester is an operating mode, not a separate world — the same company profile."
       },
       "agencyMode": {
         "title": "Staffing agency mode",
@@ -19660,7 +19654,6 @@
     "settings": "Settings",
     "pages": {
       "now": {
-        "subtitle": "What is happening, what needs your decision, and where to go next.",
         "primaryActions": "Primary actions",
         "newProject": "New project",
         "invite": "Invite a person",
@@ -19668,7 +19661,6 @@
       },
       "people": {
         "title": "People and team",
-        "subtitle": "Who works with you, who is free, who needs attention — and how to bring people in.",
         "summary": "{active} active · {pending} invitations pending · {members} members · {review} reviewing journals",
         "summaryWithoutInvitations": "{active} active · {members} members · {review} reviewing journals",
         "booked": {
@@ -19686,13 +19678,11 @@
       },
       "needs": {
         "title": "Workforce needs",
-        "subtitle": "What you are missing, what you already asked for, and where matching happens.",
         "matchingDoor": "Matching and candidates",
         "matchingNote": "Who fits your needs, who raised a hand, and what supply is free."
       },
       "partners": {
         "title": "Clients and partners",
-        "subtitle": "Who you work with: clients, agencies and shared needs.",
         "empty": "No client or partner relationships yet. An agency can invite you to work together — its proposals will appear here.",
         "unavailable": "Partner connections could not be loaded. That does not mean there are none — try again.",
         "invitationAccepted": "Invitation accepted. Confirm the agency's connection request below with your company."
@@ -19704,7 +19694,6 @@
       },
       "history": {
         "title": "Data import and history",
-        "subtitle": "Upload historical work data — people, sites, dates and hours are prepared from the file; you confirm.",
         "hoursGridTitle": "Monthly hours grid",
         "hoursGridNote": "The same import understands the monthly grid (person × day). Day-to-day hours entry lives in the work-hours area.",
         "hoursDoor": "Work hours",
@@ -19723,15 +19712,13 @@
       },
       "settings": {
         "title": "Organization settings",
-        "subtitle": "Identity, verification, what the organization does, public profile and help.",
         "moreToolsHint": "What you do, public business profile, help requests"
       },
       "work": {
         "objectsIntro": "Sites and objects that people, hours and photos are attached to."
       },
       "needsAgency": {
-        "title": "Your supply and the market's needs",
-        "subtitle": "Which people or teams you offer, what you already published, and where matching happens."
+        "title": "Your supply and the market's needs"
       },
       "needsSides": {
         "heading": "What would you like to do?",

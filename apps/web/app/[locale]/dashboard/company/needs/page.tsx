@@ -207,7 +207,6 @@ export default async function CompanyNeedsPage({
     <div className="flex flex-col gap-6" data-testid="company-needs">
       <header className="flex flex-col gap-1">
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
       </header>
 
       {/* THE NEXT STEP FIRST: matching lives one door further. */}

@@ -1993,8 +1993,6 @@
       "undated": "uden datoer",
       "outlookHeading": "Ledige personer, næste 4 uger",
       "outlookWeek": "Fra {date}: {free} af {total} ledige",
-      "outlookNote": "Ud fra registrerede bookinger og fravær — et skøn, ikke et løfte.",
-      "absencesUnknown": "Fravær registreres endnu ikke — ledig betyder, at ingen har sagt andet.",
       "more": "{count, plural, =1 {1 person mere på planlægningssiden} other {# personer mere på planlægningssiden}}",
       "assign": "Sæt på et projekt",
       "plan": "Åbn planlægning",
@@ -2035,12 +2033,12 @@
     },
     "offers": {
       "heading": "Hvad du tilbyder",
-      "note": "Gemt i dit arbejdsområde. Arbejdsgivere kan endnu ikke søge i tilbud, så ingen er blevet kontaktet om dem.",
-      "empty": "Du har endnu ikke gemt et tilbud. Beskriv de personer eller det team, du kan stille til rådighed — tilbuddet gemmes og vises her.",
+      "empty": "Ingen tilbud",
       "noneOpen": "Ingen åbne tilbud — de tidligere er lukket.",
       "more": "{count, plural, =1 {1 tilbud mere} other {# tilbud mere}}",
       "open": "Se dine tilbud",
-      "unreadable": "Dine tilbud kunne ikke læses lige nu."
+      "unreadable": "Dine tilbud kunne ikke læses lige nu.",
+      "notPublic": "Ikke offentligt"
     },
     "attention": {
       "heading": "Kræver dig",
@@ -2356,10 +2354,6 @@
           "title": "Du er i dit personlige område",
           "body": "Virksomhedsværktøjerne åbner i den organisations arbejdsområde — der er ingen grund til at oprette en ekstra organisation. Åbn din:"
         }
-      },
-      "typeNotes": {
-        "staffing_agency": "Bemandingsbureau er en driftsform, ikke en separat verden — den samme virksomhedsprofil.",
-        "client_customer": "Kunde / bestiller er en driftsform, ikke en separat verden — den samme virksomhedsprofil."
       },
       "agencyMode": {
         "title": "Tilstand for bemandingsbureau",
@@ -19199,7 +19193,6 @@
     "settings": "Indstillinger",
     "pages": {
       "now": {
-        "subtitle": "Hvad der sker, hvad der kræver din beslutning, og hvor du skal hen nu.",
         "primaryActions": "Primære handlinger",
         "newProject": "Nyt projekt",
         "invite": "Inviter en person",
@@ -19207,7 +19200,6 @@
       },
       "people": {
         "title": "Personer og team",
-        "subtitle": "Hvem der arbejder med dig, hvem der er ledig, hvem der kræver opmærksomhed — og hvordan du bringer folk ind.",
         "summary": "{active} aktive · {pending} ventende invitationer · {members} medlemmer · {review} gennemgår journaler",
         "summaryWithoutInvitations": "{active} aktive · {members} medlemmer · {review} gennemgår journaler",
         "booked": {
@@ -19225,13 +19217,11 @@
       },
       "needs": {
         "title": "Personalebehov",
-        "subtitle": "Hvad du mangler, hvad du allerede har efterspurgt, og hvor matchningen sker.",
         "matchingDoor": "Matchning og kandidater",
         "matchingNote": "Hvem der passer til dine behov, hvem der har meldt sig, og hvilket udbud der er ledigt."
       },
       "partners": {
         "title": "Kunder og partnere",
-        "subtitle": "Hvem du arbejder med: kunder, bureauer og delte behov.",
         "empty": "Ingen kunde- eller partnerrelationer endnu. Et bureau kan invitere dig til samarbejde — dets forslag vises her.",
         "unavailable": "Partnerforbindelserne kunne ikke indlæses. Det betyder ikke, at der ingen er — prøv igen.",
         "invitationAccepted": "Invitationen er accepteret. Bekræft bureauets forbindelsesanmodning nedenfor med din virksomhed."
@@ -19243,7 +19233,6 @@
       },
       "history": {
         "title": "Dataimport og historik",
-        "subtitle": "Upload historiske arbejdsdata — personer, arbejdssteder, datoer og timer klargøres fra filen; du bekræfter.",
         "hoursGridTitle": "Månedligt timegitter",
         "hoursGridNote": "Den samme import forstår månedsgitteret (person × dag). Den daglige timeregistrering findes i området for arbejdstimer.",
         "hoursDoor": "Arbejdstimer",
@@ -19262,15 +19251,13 @@
       },
       "settings": {
         "title": "Organisationsindstillinger",
-        "subtitle": "Identitet, verifikation, hvad organisationen laver, offentlig profil og hjælp.",
         "moreToolsHint": "Hvad I laver, offentlig virksomhedsprofil, anmodninger om hjælp"
       },
       "work": {
         "objectsIntro": "Arbejdssteder og objekter, som personer, timer og fotos knyttes til."
       },
       "needsAgency": {
-        "title": "Dit udbud og markedets behov",
-        "subtitle": "Hvilke personer eller teams du tilbyder, hvad du allerede har offentliggjort, og hvor matchningen sker."
+        "title": "Dit udbud og markedets behov"
       },
       "needsSides": {
         "heading": "Hvad vil du gøre?",

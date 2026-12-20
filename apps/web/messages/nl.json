@@ -1993,8 +1993,6 @@
       "undated": "geen data ingesteld",
       "outlookHeading": "Vrije mensen, komende 4 weken",
       "outlookWeek": "Vanaf {date}: {free} van {total} vrij",
-      "outlookNote": "Op basis van geregistreerde boekingen en verlof — een schatting, geen belofte.",
-      "absencesUnknown": "Afwezigheden worden nog niet vastgelegd — vrij betekent dat niemand iets anders heeft gezegd.",
       "more": "{count, plural, =1 {nog 1 persoon op de planningspagina} other {nog # mensen op de planningspagina}}",
       "assign": "Op een project zetten",
       "plan": "Planning openen",
@@ -2035,12 +2033,12 @@
     },
     "offers": {
       "heading": "Wat u aanbiedt",
-      "note": "Opgeslagen in uw werkruimte. Werkgevers kunnen aanbod nog niet doorzoeken, dus hierover heeft nog niemand contact opgenomen.",
-      "empty": "U heeft nog geen aanbod opgeslagen. Beschrijf welke mensen of welke ploeg u kunt leveren — het aanbod wordt opgeslagen en hier getoond.",
+      "empty": "Geen aanbod",
       "noneOpen": "Geen open aanbod — het eerdere aanbod is gesloten.",
       "more": "{count, plural, =1 {nog 1 aanbod} other {nog # aanbiedingen}}",
       "open": "Bekijk uw aanbod",
-      "unreadable": "Uw aanbod kon nu niet worden gelezen."
+      "unreadable": "Uw aanbod kon nu niet worden gelezen.",
+      "notPublic": "Niet openbaar"
     },
     "attention": {
       "heading": "Heeft u nodig",
@@ -2356,10 +2354,6 @@
           "title": "U bent nu in uw persoonlijke omgeving",
           "body": "Bedrijfstools openen in de werkomgeving van die organisatie — een tweede organisatie aanmaken is niet nodig. Open de uwe:"
         }
-      },
-      "typeNotes": {
-        "staffing_agency": "Uitzendbureau is een werkmodus, geen aparte wereld — hetzelfde bedrijfsprofiel.",
-        "client_customer": "Opdrachtgever / aanvrager is een werkmodus, geen aparte wereld — hetzelfde bedrijfsprofiel."
       },
       "agencyMode": {
         "title": "Uitzendbureaumodus",
@@ -19660,7 +19654,6 @@
     "settings": "Instellingen",
     "pages": {
       "now": {
-        "subtitle": "Wat er gebeurt, wat uw beslissing vraagt en waar u verder gaat.",
         "primaryActions": "Belangrijkste acties",
         "newProject": "Nieuw project",
         "invite": "Iemand uitnodigen",
@@ -19668,7 +19661,6 @@
       },
       "people": {
         "title": "Mensen en team",
-        "subtitle": "Wie met u werkt, wie vrij is, wie aandacht nodig heeft — en hoe u mensen toevoegt.",
         "summary": "{active} actief · {pending} uitnodigingen open · {members} leden · {review} beoordelen dagboeken",
         "summaryWithoutInvitations": "{active} actief · {members} leden · {review} beoordelen dagboeken",
         "booked": {
@@ -19686,13 +19678,11 @@
       },
       "needs": {
         "title": "Personeelsbehoeften",
-        "subtitle": "Wat u mist, wat u al hebt gevraagd en waar de matching plaatsvindt.",
         "matchingDoor": "Matching en kandidaten",
         "matchingNote": "Wie bij uw behoeften past, wie interesse toonde en welk aanbod vrij is."
       },
       "partners": {
         "title": "Klanten en partners",
-        "subtitle": "Met wie u werkt: klanten, bureaus en gedeelde behoeften.",
         "empty": "Nog geen klant- of partnerrelaties. Een bureau kan u uitnodigen om samen te werken — dan verschijnen zijn voorstellen hier.",
         "unavailable": "Partnerverbindingen konden niet worden geladen. Dat betekent niet dat er geen zijn — probeer het opnieuw.",
         "invitationAccepted": "Uitnodiging geaccepteerd. Bevestig hieronder het verbindingsverzoek van het bureau met uw bedrijf."
@@ -19704,7 +19694,6 @@
       },
       "history": {
         "title": "Gegevens importeren en geschiedenis",
-        "subtitle": "Upload historische werkgegevens — mensen, locaties, datums en uren worden uit het bestand voorbereid; u bevestigt.",
         "hoursGridTitle": "Maandelijkse urenstaat",
         "hoursGridNote": "Dezelfde import begrijpt ook de maandtabel (persoon × dag). Dagelijkse ureninvoer staat in het urengedeelte.",
         "hoursDoor": "Werkuren",
@@ -19723,15 +19712,13 @@
       },
       "settings": {
         "title": "Organisatie-instellingen",
-        "subtitle": "Identiteit, verificatie, wat de organisatie doet, openbaar profiel en hulp.",
         "moreToolsHint": "Activiteiten, openbaar bedrijfsprofiel, hulpverzoeken"
       },
       "work": {
         "objectsIntro": "Locaties en objecten waaraan mensen, uren en foto's zijn gekoppeld."
       },
       "needsAgency": {
-        "title": "Uw aanbod en de behoeften van de markt",
-        "subtitle": "Welke mensen of teams u aanbiedt, wat u al hebt gepubliceerd en waar de matching plaatsvindt."
+        "title": "Uw aanbod en de behoeften van de markt"
       },
       "needsSides": {
         "heading": "Wat wilt u doen?",

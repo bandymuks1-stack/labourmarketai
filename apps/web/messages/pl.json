@@ -1993,8 +1993,6 @@
       "undated": "bez dat",
       "outlookHeading": "Wolne osoby, najbliższe 4 tygodnie",
       "outlookWeek": "Od {date}: wolnych {free} z {total}",
-      "outlookNote": "Na podstawie zapisanych rezerwacji i urlopów — szacunek, nie obietnica.",
-      "absencesUnknown": "Nieobecności nie są jeszcze zapisywane — „wolny” znaczy, że nikt nie powiedział inaczej.",
       "more": "{count, plural, one {jeszcze # osoba na stronie planowania} few {jeszcze # osoby na stronie planowania} many {jeszcze # osób na stronie planowania} other {jeszcze # osoby na stronie planowania}}",
       "assign": "Przypisz do projektu",
       "plan": "Otwórz planowanie",
@@ -2035,12 +2033,12 @@
     },
     "offers": {
       "heading": "Co Państwo oferują",
-      "note": "Zapisane w Państwa przestrzeni roboczej. Pracodawcy nie mogą jeszcze wyszukiwać ofert, więc nikt się w tej sprawie nie skontaktował.",
-      "empty": "Nie zapisali Państwo jeszcze żadnej oferty. Proszę opisać, jakich ludzi lub jaki zespół mogą Państwo zapewnić — oferta zostanie zapisana i pokazana tutaj.",
+      "empty": "Brak ofert",
       "noneOpen": "Brak otwartych ofert — wcześniejsze są zamknięte.",
       "more": "{count, plural, one {jeszcze # oferta} few {jeszcze # oferty} many {jeszcze # ofert} other {jeszcze # oferty}}",
       "open": "Zobacz oferty",
-      "unreadable": "Nie udało się teraz odczytać Państwa ofert."
+      "unreadable": "Nie udało się teraz odczytać Państwa ofert.",
+      "notPublic": "Niepubliczna"
     },
     "attention": {
       "heading": "Wymaga Państwa",
@@ -2356,10 +2354,6 @@
           "title": "Są Państwo teraz w przestrzeni osobistej",
           "body": "Narzędzia firmy otwierają się w przestrzeni tej organizacji — nie trzeba zakładać drugiej organizacji. Proszę otworzyć swoją:"
         }
-      },
-      "typeNotes": {
-        "staffing_agency": "Agencja pracy to tryb działania, nie osobny świat — ten sam profil firmy.",
-        "client_customer": "Klient / zleceniodawca to tryb działania, nie osobny świat — ten sam profil firmy."
       },
       "agencyMode": {
         "title": "Tryb agencji pracy",
@@ -19660,7 +19654,6 @@
     "settings": "Ustawienia",
     "pages": {
       "now": {
-        "subtitle": "Co się dzieje, co wymaga Państwa decyzji i dokąd pójść dalej.",
         "primaryActions": "Główne czynności",
         "newProject": "Nowy projekt",
         "invite": "Zaproś osobę",
@@ -19668,7 +19661,6 @@
       },
       "people": {
         "title": "Ludzie i zespół",
-        "subtitle": "Kto z Tobą pracuje, kto jest wolny, kto wymaga uwagi — i jak pozyskać nowe osoby.",
         "summary": "{active} aktywnych · {pending} zaproszeń oczekuje · {members} członków · {review} w przeglądzie dziennika",
         "summaryWithoutInvitations": "{active} aktywnych · {members} członków · {review} w przeglądzie dziennika",
         "booked": {
@@ -19686,13 +19678,11 @@
       },
       "needs": {
         "title": "Zapotrzebowanie na pracowników",
-        "subtitle": "Czego brakuje, o co już Państwo poprosili i gdzie odbywa się dopasowanie.",
         "matchingDoor": "Dopasowanie i kandydaci",
         "matchingNote": "Kto pasuje do Państwa potrzeb, kto się zgłosił i jaka podaż jest wolna."
       },
       "partners": {
         "title": "Klienci i partnerzy",
-        "subtitle": "Z kim Państwo współpracują: klienci, agencje i wspólne potrzeby.",
         "empty": "Nie ma jeszcze relacji z klientami ani partnerami. Agencja może zaprosić Państwa do współpracy — jej propozycje pojawią się tutaj.",
         "unavailable": "Nie udało się wczytać połączeń partnerskich. To nie znaczy, że ich nie ma — proszę spróbować ponownie.",
         "invitationAccepted": "Zaproszenie zaakceptowane. Proszę potwierdzić poniżej prośbę agencji o połączenie w imieniu swojej firmy."
@@ -19704,7 +19694,6 @@
       },
       "history": {
         "title": "Import danych i historia",
-        "subtitle": "Można przesłać historyczne dane o pracy — osoby, budowy, daty i godziny są przygotowywane z pliku; to Państwo zatwierdzają.",
         "hoursGridTitle": "Miesięczna siatka godzin",
         "hoursGridNote": "Ten sam import rozumie siatkę miesięczną (osoba × dzień). Codzienne wprowadzanie godzin znajduje się w obszarze godzin pracy.",
         "hoursDoor": "Godziny pracy",
@@ -19723,15 +19712,13 @@
       },
       "settings": {
         "title": "Ustawienia organizacji",
-        "subtitle": "Tożsamość, weryfikacja, czym zajmuje się organizacja, profil publiczny i pomoc.",
         "moreToolsHint": "Zakres działalności, publiczny profil firmy, prośby o pomoc"
       },
       "work": {
         "objectsIntro": "Budowy i obiekty, do których przypisani są ludzie, godziny i zdjęcia."
       },
       "needsAgency": {
-        "title": "Państwa podaż i potrzeby rynku",
-        "subtitle": "Jakie osoby lub zespoły Państwo oferują, co już Państwo opublikowali i gdzie odbywa się dopasowanie."
+        "title": "Państwa podaż i potrzeby rynku"
       },
       "needsSides": {
         "heading": "Co Państwo chcą zrobić?",

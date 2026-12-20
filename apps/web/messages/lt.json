@@ -1993,8 +1993,6 @@
       "undated": "datos nenurodytos",
       "outlookHeading": "Laisvi žmonės artimiausias 4 savaites",
       "outlookWeek": "Nuo {date}: laisvi {free} iš {total}",
-      "outlookNote": "Pagal įrašytas rezervacijas ir atostogas — įvertis, ne pažadas.",
-      "absencesUnknown": "Nebuvimai dar neužrašomi — „laisvas“ reiškia, kad niekas nepasakė kitaip.",
       "more": "{count, plural, one {dar # žmogus planavimo puslapyje} few {dar # žmonės planavimo puslapyje} many {dar # žmogaus planavimo puslapyje} other {dar # žmonių planavimo puslapyje}}",
       "assign": "Priskirti projektui",
       "plan": "Atidaryti planavimą",
@@ -2035,12 +2033,12 @@
     },
     "offers": {
       "heading": "Ką siūlote",
-      "note": "Išsaugota jūsų darbo erdvėje. Darbdaviai kol kas negali ieškoti pasiūlymų, todėl dėl jų dar niekas nesusisiekė.",
-      "empty": "Dar neišsaugojote nė vieno pasiūlymo. Aprašykite, kokius žmones ar komandą galite pasiūlyti — pasiūlymas bus išsaugotas ir matomas čia.",
+      "empty": "Pasiūlymų nėra",
       "noneOpen": "Atvirų pasiūlymų nėra — ankstesni uždaryti.",
       "more": "{count, plural, one {dar # pasiūlymas} few {dar # pasiūlymai} many {dar # pasiūlymo} other {dar # pasiūlymų}}",
       "open": "Peržiūrėti pasiūlymus",
-      "unreadable": "Pasiūlymų dabar nepavyko perskaityti."
+      "unreadable": "Pasiūlymų dabar nepavyko perskaityti.",
+      "notPublic": "Neviešas"
     },
     "attention": {
       "heading": "Reikia jūsų",
@@ -2356,10 +2354,6 @@
           "title": "Dabar esate asmeninėje erdvėje",
           "body": "Įmonės įrankiai atsidaro tos organizacijos darbo erdvėje — antros organizacijos kurti nereikia. Atverkite savo organizaciją:"
         }
-      },
-      "typeNotes": {
-        "staffing_agency": "Personalo agentūra — tai veikimo modelis, ne atskiras pasaulis. Tas pats įmonės profilis.",
-        "client_customer": "Užsakovo režimas — tai veikimo modelis, ne atskiras pasaulis. Tas pats įmonės profilis."
       },
       "agencyMode": {
         "title": "Personalo agentūros režimas",
@@ -19660,7 +19654,6 @@
     "settings": "Nustatymai",
     "pages": {
       "now": {
-        "subtitle": "Kas vyksta, kam reikia jūsų sprendimo ir kur eiti toliau.",
         "primaryActions": "Pagrindiniai veiksmai",
         "newProject": "Naujas projektas",
         "invite": "Pakviesti žmogų",
@@ -19668,7 +19661,6 @@
       },
       "people": {
         "title": "Žmonės ir komanda",
-        "subtitle": "Kas dirba su jumis, kas laisvas, kam reikia dėmesio — ir kaip įtraukti naujus žmones.",
         "summary": "{active} aktyvūs · {pending} laukia kvietimo · {members} nariai · {review} peržiūri žurnalus",
         "summaryWithoutInvitations": "{active} aktyvūs · {members} nariai · {review} peržiūri žurnalus",
         "booked": {
@@ -19686,13 +19678,11 @@
       },
       "needs": {
         "title": "Darbuotojų poreikiai",
-        "subtitle": "Ko jums trūksta, ką jau paprašėte ir kur vyksta atranka.",
         "matchingDoor": "Atranka ir kandidatai",
         "matchingNote": "Kas atitinka jūsų poreikius, kas pareiškė susidomėjimą ir kokia pasiūla laisva."
       },
       "partners": {
         "title": "Klientai ir partneriai",
-        "subtitle": "Su kuo dirbate: klientai, agentūros ir bendri poreikiai.",
         "empty": "Kol kas nėra klientų ar partnerių ryšių. Agentūra gali pakviesti jus bendradarbiauti — tada čia atsiras jos pasiūlymai.",
         "unavailable": "Partnerių ryšių nepavyko nuskaityti. Tai nereiškia, kad jų nėra — pabandykite dar kartą.",
         "invitationAccepted": "Kvietimas priimtas. Žemiau patvirtinkite agentūros ryšio prašymą savo įmonės vardu."
@@ -19704,7 +19694,6 @@
       },
       "history": {
         "title": "Duomenų įkėlimas ir istorija",
-        "subtitle": "Įkelkite istorinius darbo duomenis — žmones, objektus, datas ir valandas sistema paruošia iš failo; jūs patvirtinate.",
         "hoursGridTitle": "Mėnesio valandų tabelis",
         "hoursGridNote": "Ta pati įkėlimo sistema supranta ir mėnesio tabelio lentelę (žmogus × diena). Kasdieninis valandų įvedimas — darbo valandų erdvėje.",
         "hoursDoor": "Darbo valandos",
@@ -19723,15 +19712,13 @@
       },
       "settings": {
         "title": "Organizacijos nustatymai",
-        "subtitle": "Tapatybė, patikra, ką organizacija daro, viešas profilis ir pagalba.",
         "moreToolsHint": "Veiklos sritys, viešas verslo profilis, pagalbos užklausos"
       },
       "work": {
         "objectsIntro": "Objektai ir statybvietės, prie kurių priskiriami žmonės, valandos ir nuotraukos."
       },
       "needsAgency": {
-        "title": "Jūsų pasiūla ir rinkos poreikiai",
-        "subtitle": "Kokius žmones ar komandas siūlote, ką jau paskelbėte ir kur vyksta atranka."
+        "title": "Jūsų pasiūla ir rinkos poreikiai"
       },
       "needsSides": {
         "heading": "Ką norite daryti?",

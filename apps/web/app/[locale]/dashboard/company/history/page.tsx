@@ -100,7 +100,6 @@ export default async function CompanyHistoryPage({
       <div className="flex flex-col gap-6" data-testid="company-history" data-access="read-grant">
         <header className="flex flex-col gap-1">
           <PageTitle>{t("title")}</PageTitle>
-          <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         </header>
         {/* A grant opens no workspace: no "open the workspace" switch here. */}
         <CompanyWorkHistory locale={locale} organizationId={org} workspaceNotice={false} />
@@ -155,7 +154,6 @@ export default async function CompanyHistoryPage({
       <div className="flex flex-col gap-6" data-testid="company-history" data-access="other-workspace">
         <header className="flex flex-col gap-1">
           <PageTitle>{t("title")}</PageTitle>
-          <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         </header>
         {otherWorkspace}
         {stillTheirs ? (
@@ -176,7 +174,6 @@ export default async function CompanyHistoryPage({
     <div className="flex flex-col gap-6" data-testid="company-history">
       <header className="flex flex-col gap-1">
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         <a
           href="#history-quality"
           className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline"

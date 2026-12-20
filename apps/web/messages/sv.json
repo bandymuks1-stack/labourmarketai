@@ -1993,8 +1993,6 @@
       "undated": "utan datum",
       "outlookHeading": "Lediga personer, nästa 4 veckor",
       "outlookWeek": "Från {date}: {free} av {total} lediga",
-      "outlookNote": "Utifrån registrerade bokningar och frånvaro — en uppskattning, inget löfte.",
-      "absencesUnknown": "Frånvaro registreras inte ännu — ledig betyder att ingen sagt något annat.",
       "more": "{count, plural, =1 {1 person till på planeringssidan} other {# personer till på planeringssidan}}",
       "assign": "Sätt på ett projekt",
       "plan": "Öppna planering",
@@ -2035,12 +2033,12 @@
     },
     "offers": {
       "heading": "Vad du erbjuder",
-      "note": "Sparat i din arbetsyta. Arbetsgivare kan ännu inte söka bland erbjudanden, så ingen har kontaktats om dem.",
-      "empty": "Du har inte sparat något erbjudande ännu. Beskriv de personer eller det team du kan tillhandahålla – erbjudandet sparas och visas här.",
+      "empty": "Inga erbjudanden",
       "noneOpen": "Inga öppna erbjudanden – de tidigare är stängda.",
       "more": "{count, plural, =1 {1 erbjudande till} other {# erbjudanden till}}",
       "open": "Se dina erbjudanden",
-      "unreadable": "Dina erbjudanden kunde inte läsas just nu."
+      "unreadable": "Dina erbjudanden kunde inte läsas just nu.",
+      "notPublic": "Inte offentligt"
     },
     "attention": {
       "heading": "Behöver dig",
@@ -2356,10 +2354,6 @@
           "title": "Du är i ditt personliga utrymme",
           "body": "Företagsverktygen öppnas i den organisationens arbetsyta – du behöver inte skapa en andra organisation. Öppna din:"
         }
-      },
-      "typeNotes": {
-        "staffing_agency": "Bemanningsföretag är ett arbetssätt, inte en separat värld – samma företagsprofil.",
-        "client_customer": "Kund/beställare är ett arbetssätt, inte en separat värld – samma företagsprofil."
       },
       "agencyMode": {
         "title": "Läge för bemanningsföretag",
@@ -19660,7 +19654,6 @@
     "settings": "Inställningar",
     "pages": {
       "now": {
-        "subtitle": "Vad som händer, vad som kräver ditt beslut och vart du går härnäst.",
         "primaryActions": "Huvudåtgärder",
         "newProject": "Nytt projekt",
         "invite": "Bjud in en person",
@@ -19668,7 +19661,6 @@
       },
       "people": {
         "title": "Personer och team",
-        "subtitle": "Vem som arbetar med dig, vem som är ledig, vem som behöver uppmärksamhet – och hur du tar in personer.",
         "summary": "{active} aktiva · {pending} väntande inbjudningar · {members} medlemmar · {review} granskar journaler",
         "summaryWithoutInvitations": "{active} aktiva · {members} medlemmar · {review} granskar journaler",
         "booked": {
@@ -19686,13 +19678,11 @@
       },
       "needs": {
         "title": "Personalbehov",
-        "subtitle": "Vad du saknar, vad du redan har efterfrågat och var matchningen sker.",
         "matchingDoor": "Matchning och kandidater",
         "matchingNote": "Vem som passar dina behov, vem som har anmält intresse och vilket utbud som är ledigt."
       },
       "partners": {
         "title": "Kunder och partner",
-        "subtitle": "Vem du arbetar med: kunder, bemanningsföretag och delade behov.",
         "empty": "Inga kund- eller partnerrelationer ännu. Ett bemanningsföretag kan bjuda in dig till samarbete – dess förslag visas här.",
         "unavailable": "Partnerkopplingarna kunde inte läsas in. Det betyder inte att det inte finns några – försök igen.",
         "invitationAccepted": "Inbjudan accepterad. Bekräfta bemanningsföretagets kopplingsförfrågan nedan med ditt företag."
@@ -19704,7 +19694,6 @@
       },
       "history": {
         "title": "Dataimport och historik",
-        "subtitle": "Ladda upp historiska arbetsdata – personer, arbetsplatser, datum och timmar förbereds från filen; du bekräftar.",
         "hoursGridTitle": "Månatligt timrutnät",
         "hoursGridNote": "Samma import förstår månadsrutnätet (person × dag). Den dagliga timregistreringen finns i området för arbetstimmar.",
         "hoursDoor": "Arbetstimmar",
@@ -19723,15 +19712,13 @@
       },
       "settings": {
         "title": "Organisationsinställningar",
-        "subtitle": "Identitet, verifiering, vad organisationen gör, offentlig profil och hjälp.",
         "moreToolsHint": "Vad ni gör, offentlig företagsprofil, hjälpförfrågningar"
       },
       "work": {
         "objectsIntro": "Arbetsplatser och objekt som personer, timmar och foton kopplas till."
       },
       "needsAgency": {
-        "title": "Ditt utbud och marknadens behov",
-        "subtitle": "Vilka personer eller team du erbjuder, vad du redan har publicerat och var matchningen sker."
+        "title": "Ditt utbud och marknadens behov"
       },
       "needsSides": {
         "heading": "Vad vill du göra?",

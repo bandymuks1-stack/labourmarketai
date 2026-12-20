@@ -7283,8 +7283,6 @@
       "undated": "datumi nav norādīti",
       "outlookHeading": "Brīvie cilvēki, nākamās 4 nedēļas",
       "outlookWeek": "No {date}: brīvi {free} no {total}",
-      "outlookNote": "Pēc reģistrētajām rezervācijām un atvaļinājumiem — aplēse, nevis solījums.",
-      "absencesUnknown": "Prombūtnes vēl netiek reģistrētas — brīvs nozīmē, ka neviens nav teicis citādi.",
       "more": "{count, plural, zero {vēl # cilvēku plānošanas lapā} one {vēl # cilvēks plānošanas lapā} other {vēl # cilvēki plānošanas lapā}}",
       "assign": "Piešķirt projektam",
       "plan": "Atvērt plānošanu",

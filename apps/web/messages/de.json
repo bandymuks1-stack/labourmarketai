@@ -1993,8 +1993,6 @@
       "undated": "ohne Termine",
       "outlookHeading": "Freie Personen, nächste 4 Wochen",
       "outlookWeek": "Ab {date}: {free} von {total} frei",
-      "outlookNote": "Nach erfassten Buchungen und Abwesenheiten — eine Schätzung, kein Versprechen.",
-      "absencesUnknown": "Abwesenheiten werden noch nicht erfasst — frei heißt, niemand hat etwas anderes gesagt.",
       "more": "{count, plural, =1 {1 weitere Person auf der Planungsseite} other {# weitere Personen auf der Planungsseite}}",
       "assign": "Einem Projekt zuweisen",
       "plan": "Planung öffnen",
@@ -2035,12 +2033,12 @@
     },
     "offers": {
       "heading": "Was Sie anbieten",
-      "note": "In Ihrem Arbeitsbereich gespeichert. Arbeitgeber können Angebote noch nicht durchsuchen, daher hat sich dazu noch niemand gemeldet.",
-      "empty": "Sie haben noch kein Angebot gespeichert. Beschreiben Sie, welche Menschen oder welches Team Sie stellen können — das Angebot wird gespeichert und hier angezeigt.",
+      "empty": "Keine Angebote",
       "noneOpen": "Keine offenen Angebote — die früheren sind geschlossen.",
       "more": "{count, plural, =1 {1 weiteres Angebot} other {# weitere Angebote}}",
       "open": "Angebote ansehen",
-      "unreadable": "Ihre Angebote konnten gerade nicht gelesen werden."
+      "unreadable": "Ihre Angebote konnten gerade nicht gelesen werden.",
+      "notPublic": "Nicht öffentlich"
     },
     "attention": {
       "heading": "Braucht Sie",
@@ -2356,10 +2354,6 @@
           "title": "Sie sind gerade in Ihrem persönlichen Bereich",
           "body": "Die Unternehmenswerkzeuge öffnen sich im Arbeitsbereich dieser Organisation — eine zweite Organisation anzulegen ist nicht nötig. Öffnen Sie Ihre:"
         }
-      },
-      "typeNotes": {
-        "staffing_agency": "Personalagentur ist ein Betriebsmodus, keine separate Welt — dasselbe Unternehmensprofil.",
-        "client_customer": "Auftraggeber / Anfragender ist ein Betriebsmodus, keine separate Welt — dasselbe Unternehmensprofil."
       },
       "agencyMode": {
         "title": "Personalagentur-Modus",
@@ -19660,7 +19654,6 @@
     "settings": "Einstellungen",
     "pages": {
       "now": {
-        "subtitle": "Was passiert, was Ihre Entscheidung braucht und wo es weitergeht.",
         "primaryActions": "Hauptaktionen",
         "newProject": "Neues Projekt",
         "invite": "Person einladen",
@@ -19668,7 +19661,6 @@
       },
       "people": {
         "title": "Menschen und Team",
-        "subtitle": "Wer mit Ihnen arbeitet, wer frei ist, wer Aufmerksamkeit braucht — und wie Sie Menschen aufnehmen.",
         "summary": "{active} aktiv · {pending} Einladungen offen · {members} Mitglieder · {review} prüfen Journale",
         "summaryWithoutInvitations": "{active} aktiv · {members} Mitglieder · {review} prüfen Journale",
         "booked": {
@@ -19686,13 +19678,11 @@
       },
       "needs": {
         "title": "Personalbedarf",
-        "subtitle": "Was fehlt, was Sie bereits angefragt haben und wo das Matching stattfindet.",
         "matchingDoor": "Matching und Kandidaten",
         "matchingNote": "Wer zu Ihrem Bedarf passt, wer Interesse gezeigt hat und welches Angebot frei ist."
       },
       "partners": {
         "title": "Kunden und Partner",
-        "subtitle": "Mit wem Sie arbeiten: Kunden, Agenturen und geteilter Bedarf.",
         "empty": "Noch keine Kunden- oder Partnerbeziehungen. Eine Agentur kann Sie zur Zusammenarbeit einladen — dann erscheinen ihre Vorschläge hier.",
         "unavailable": "Partnerverbindungen konnten nicht geladen werden. Das heißt nicht, dass es keine gibt — bitte erneut versuchen.",
         "invitationAccepted": "Einladung angenommen. Bestätigen Sie unten die Verbindungsanfrage der Agentur mit Ihrem Unternehmen."
@@ -19704,7 +19694,6 @@
       },
       "history": {
         "title": "Datenimport und Verlauf",
-        "subtitle": "Laden Sie historische Arbeitsdaten hoch — Personen, Objekte, Daten und Stunden werden aus der Datei vorbereitet; Sie bestätigen.",
         "hoursGridTitle": "Monatlicher Stundenzettel",
         "hoursGridNote": "Derselbe Import versteht auch die Monatstabelle (Person × Tag). Die tägliche Stundenerfassung liegt im Arbeitsstunden-Bereich.",
         "hoursDoor": "Arbeitsstunden",
@@ -19723,15 +19712,13 @@
       },
       "settings": {
         "title": "Organisationseinstellungen",
-        "subtitle": "Identität, Prüfung, was die Organisation tut, öffentliches Profil und Hilfe.",
         "moreToolsHint": "Tätigkeiten, öffentliches Unternehmensprofil, Hilfeanfragen"
       },
       "work": {
         "objectsIntro": "Objekte und Baustellen, denen Personen, Stunden und Fotos zugeordnet sind."
       },
       "needsAgency": {
-        "title": "Ihr Angebot und der Bedarf des Marktes",
-        "subtitle": "Welche Personen oder Teams Sie anbieten, was Sie bereits veröffentlicht haben und wo das Matching stattfindet."
+        "title": "Ihr Angebot und der Bedarf des Marktes"
       },
       "needsSides": {
         "heading": "Was möchten Sie tun?",

@@ -91,19 +91,10 @@ describe("company type reframed as primary activity (agency = operating mode)", 
     expect(setup.companyTypeHelp).toMatch(/role/i);
   });
   for (const loc of ACTIVE) {
-    it(`${loc}: agency type note frames it as a mode, not a separate world`, () => {
-      const notes = (
-        (json(`messages/${loc}.json`).roleDashboards as Record<string, unknown>)
-          .company as Record<string, unknown>
-      ).typeNotes as Record<string, string>;
-      const v = notes.staffing_agency ?? "";
-      const ok =
-        loc === "en"
-          ? /operating mode/i.test(v)
-          : loc === "lt"
-            ? /veikimo modelis/i.test(v)
-            : /модель работы/i.test(v);
-      expect(ok, `${loc} typeNotes.staffing_agency: "${v}"`).toBe(true);
+    it(`${loc}: the agency type has no explanatory note; the chip names it (owner 2026-12-20)`, () => {
+      const company = (json(`messages/${loc}.json`).roleDashboards as Record<string, unknown>)
+        .company as Record<string, unknown>;
+      expect(company.typeNotes).toBeUndefined();
     });
   }
 });

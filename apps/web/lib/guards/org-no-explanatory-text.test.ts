@@ -1,0 +1,99 @@
+/**
+ * OWNER RULE 2026-12-20 (decision 0032, extended): no explanatory, instructional
+ * or repeated helper text in the ORGANIZATION workspace. Design, names, buttons
+ * and states carry the meaning; legal, consent, security, privacy and essential
+ * action-consequence texts stay.
+ *
+ * Each row pins one removed text: its keys are gone from EVERY catalogue and
+ * the surface that rendered it no longer reads them.
+ */
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = join(__dirname, "..", "..");
+const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
+const CATALOGUES = readdirSync(join(ROOT, "messages")).filter((f) => f.endsWith(".json"));
+const catalogue = (f: string) => JSON.parse(read(`messages/${f}`)) as Record<string, unknown>;
+const at = (o: unknown, path: string): unknown =>
+  path.split(".").reduce<unknown>((n, k) => (n && typeof n === "object" ? (n as Record<string, unknown>)[k] : undefined), o);
+
+interface Row {
+  readonly item: string;
+  /** Dotted catalogue keys that must not exist in any locale. */
+  readonly removedKeys: readonly string[];
+  /** Source files and the patterns they must no longer contain. */
+  readonly sources: readonly { readonly file: string; readonly absent: readonly RegExp[] }[];
+}
+
+const ROWS: readonly Row[] = [
+  {
+    item: "org door subtitles (home, people, needs, partners, history, settings, agency needs)",
+    removedKeys: [
+      "organizationDoors.pages.now.subtitle",
+      "organizationDoors.pages.people.subtitle",
+      "organizationDoors.pages.needs.subtitle",
+      "organizationDoors.pages.partners.subtitle",
+      "organizationDoors.pages.history.subtitle",
+      "organizationDoors.pages.settings.subtitle",
+      "organizationDoors.pages.needsAgency.subtitle",
+    ],
+    sources: [
+      { file: "app/[locale]/dashboard/company/page.tsx", absent: [/tDoors\("subtitle"\)/] },
+      { file: "app/[locale]/dashboard/company/needs/page.tsx", absent: [/\bt\("subtitle"\)/] },
+      { file: "app/[locale]/dashboard/company/partners/page.tsx", absent: [/\bt\("subtitle"\)/] },
+      { file: "app/[locale]/dashboard/company/history/page.tsx", absent: [/\bt\("subtitle"\)/] },
+      { file: "app/[locale]/dashboard/company/settings/page.tsx", absent: [/\bt\("subtitle"\)/] },
+    ],
+  },
+  {
+    item: "company type note (the chip alone names the type)",
+    removedKeys: ["roleDashboards.company.typeNotes"],
+    sources: [
+      { file: "app/[locale]/dashboard/company/page.tsx", absent: [/typeNotes/, /company-dashboard-type-note/] },
+      { file: "app/[locale]/dashboard/company/settings/page.tsx", absent: [/typeNotes/, /company-dashboard-type-note/] },
+    ],
+  },
+  {
+    item: "home offers note and capacity notes",
+    removedKeys: ["companyHome.offers.note", "companyHome.capacity.outlookNote", "companyHome.capacity.absencesUnknown"],
+    sources: [
+      {
+        file: "components/app/company-home-field-section.tsx",
+        absent: [/offers\.note/, /capacity\.outlookNote/, /capacity\.absencesUnknown/],
+      },
+    ],
+  },
+];
+
+describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {
+  for (const row of ROWS) {
+    it(`${row.item}: gone from every catalogue`, () => {
+      for (const f of CATALOGUES) {
+        const m = catalogue(f);
+        for (const key of row.removedKeys) expect(at(m, key), `${f}: ${key}`).toBeUndefined();
+      }
+    });
+    for (const s of row.sources) {
+      it(`${row.item}: ${s.file} no longer renders it`, () => {
+        const src = read(s.file);
+        for (const re of s.absent) expect(src, `${s.file} ${re}`).not.toMatch(re);
+      });
+    }
+  }
+});
+
+describe("organization workspace: states replace sentences", () => {
+  it("each saved offer carries a 'not public' chip, and the empty state is short", () => {
+    const src = read("components/app/company-home-field-section.tsx");
+    expect(src).toMatch(/data-testid="company-home-offer-not-public"[\s\S]{0,80}t\("offers\.notPublic"\)/);
+    const lt = catalogue("lt.json");
+    expect(at(lt, "companyHome.offers.notPublic")).toBe("Neviešas");
+    expect(at(lt, "companyHome.offers.empty")).toBe("Pasiūlymų nėra");
+  });
+  it("a free person without absence data reads 'free?' with a dimmed dot", () => {
+    const src = read("components/app/company-home-field-section.tsx");
+    expect(src).toMatch(/`\$\{t\("capacity\.free"\)\}\$\{absencesKnown \? "" : "\?"\}`/);
+    expect(src).toMatch(/live: w\.state === "free" && absencesKnown/);
+  });
+});

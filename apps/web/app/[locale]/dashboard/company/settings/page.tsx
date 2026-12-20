@@ -238,7 +238,6 @@ export default async function CompanySettingsPage({
     <div className="flex flex-col gap-6" data-testid="company-settings">
       <header className="flex flex-col gap-1">
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         {/* ONE canonical company profile — the workspace re-labels itself
             from companies.company_type after every save/refresh. */}
         <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -248,15 +247,6 @@ export default async function CompanySettingsPage({
           >
             {tCompany(`setup.companyTypeOptions.${companyRow.companyType}`)}
           </span>
-          {companyRow.companyType === "staffing_agency" ? (
-            <span className="text-meta text-text-muted" data-testid="company-dashboard-type-note">
-              {tCompany("typeNotes.staffing_agency")}
-            </span>
-          ) : companyRow.companyType === "client_customer" ? (
-            <span className="text-meta text-text-muted" data-testid="company-dashboard-type-note">
-              {tCompany("typeNotes.client_customer")}
-            </span>
-          ) : null}
         </div>
       </header>
 

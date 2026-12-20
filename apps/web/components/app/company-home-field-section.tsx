@@ -159,7 +159,6 @@ export async function CompanyHomeOffers({ state }: { readonly state: HomeOffersS
         </>
       ) : (
         <>
-          <p className="text-meta leading-relaxed text-text-secondary" data-testid="company-home-offers-note">{t("offers.note")}</p>
           {state.kind === "none-open" ? (
             <p className="text-sm text-text-secondary" data-testid="company-home-offers-none-open">
               {t("offers.noneOpen")}
@@ -176,7 +175,13 @@ export async function CompanyHomeOffers({ state }: { readonly state: HomeOffersS
                   <span className="min-w-0 break-words text-sm text-text-primary">
                     {resolveDemandTitle(o.title, synthetic)}
                   </span>
-                  <span className="font-mono text-meta text-text-muted">
+                  <span className="flex flex-wrap items-center gap-1.5 font-mono text-meta text-text-muted">
+                    <span
+                      className="rounded-sm border border-ink-600 px-1.5 py-0.5 uppercase tracking-label"
+                      data-testid="company-home-offer-not-public"
+                    >
+                      {t("offers.notPublic")}
+                    </span>
                     {[
                       t(`missing.status.${o.status}`),
                       o.teamSize ? t("missing.people", { count: o.teamSize }) : null,
@@ -302,6 +307,8 @@ export async function CompanyHomeFieldSection({
 
   // ── capacity x needs: DERIVED from the SAME outlook the capacity box shows ──
   const outlook = field.capacity.kind === "ok" ? (field.capacity.outlook ?? null) : null;
+  // No absence data: a free person reads "free?" with a dimmed dot.
+  const absencesKnown = field.capacity.kind === "ok" ? field.capacity.absencesKnown : true;
   const gaps = deriveOutlookGaps(outlook);
   const opportunityHref = "/dashboard/opportunities" as "/dashboard";
 
@@ -732,7 +739,7 @@ export async function CompanyHomeFieldSection({
                   // The state in words — the same strings the row always carried.
                   const stateText =
                     w.state === "free"
-                      ? t("capacity.free")
+                      ? `${t("capacity.free")}${absencesKnown ? "" : "?"}`
                       : w.state === "committed"
                         ? [
                             w.committedTo
@@ -770,7 +777,7 @@ export async function CompanyHomeFieldSection({
                             key: "state",
                             kind: w.state === "committed" ? "assignment" : "availability",
                             label: stateText,
-                            live: w.state === "free",
+                            live: w.state === "free" && absencesKnown,
                           },
                         ]}
                       />
@@ -802,11 +809,7 @@ export async function CompanyHomeFieldSection({
                       </li>
                     ))}
                   </ol>
-                  <p className="text-meta italic text-text-muted">{t("capacity.outlookNote")}</p>
                 </div>
-              ) : null}
-              {!field.capacity.absencesKnown ? (
-                <p className="text-meta text-text-muted">{t("capacity.absencesUnknown")}</p>
               ) : null}
               {field.capacity.rosterTotal > Math.min(field.capacity.rows.length, HOME_CAPACITY_VISIBLE) ? (
                 <p className="text-meta text-text-muted">
