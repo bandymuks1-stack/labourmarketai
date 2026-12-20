@@ -936,8 +936,7 @@
       "orgDocuments": "Kun arbejdstagere, der har accepteret at dele samlede dokumentantal, medregnes.",
       "orgFinance": "Optællinger af dine egne registrerede økonomiregistreringer; forfalden udledes af hver registrerings egen forfaldsdato. Kun manuelle registreringer — ingen betalingsdata.",
       "orgDemandOrg": "Optællinger af efterspørgselsanmodninger tilknyttet din organisation (alle medlemmer med adgang til efterspørgsel ser de samme tal). Åben = kladde, indsendt, under gennemgang eller kræver opfølgning. Arbejdstagerinteresse tæller arbejdstagere, der har vist interesse for disse anmodninger.",
-      "journal": "Antal arbejdsposter registreret af arbejdstagere i denne organisations engagementer i de seneste syv kalenderdage, hver rettelseskæde talt én gang. Afventer gennemgang er hele den aktuelle gennemgangskø, ikke kun de seneste syv dage. Bekræftet tæller periodens journalposter, hvis seneste gennemgang er en godkendelse fra en anden end arbejdstageren. Fravær af journalposter er ikke dokumentation for, at der ikke er udført arbejde.",
-      "orgLeague": "Tæller de arbejdsjournalposter, der er registreret inden for denne organisations ansættelsesforhold; hver rettelseskæde tælles én gang. Arbejdstypen er den, som posten selv angiver. Bekræftede timer er timerne i poster, der er godkendt af en anden end medarbejderen. En division er trinnet af bekræftede timer i én arbejdstype inden for denne organisation; timer fra forskellige arbejdstyper lægges aldrig sammen. Et holds timer er medlemmernes timer i den tid, de var medlemmer. Afsluttede projekter er projekter markeret som afsluttede, hvor denne arbejdstype er registreret i perioden."
+      "journal": "Antal arbejdsposter registreret af arbejdstagere i denne organisations engagementer i de seneste syv kalenderdage, hver rettelseskæde talt én gang. Afventer gennemgang er hele den aktuelle gennemgangskø, ikke kun de seneste syv dage. Bekræftet tæller periodens journalposter, hvis seneste gennemgang er en godkendelse fra en anden end arbejdstageren. Fravær af journalposter er ikke dokumentation for, at der ikke er udført arbejde."
     },
     "worker": {
       "evidence": {
@@ -21288,28 +21287,28 @@
   "leagues": {
     "person": {
       "title": "Divisioner",
-      "named": "{activity} · division {step} t",
-      "confirmed": "Bekræftet",
-      "recorded": "Registreret",
+      "row": "{activity} · {measure} · {period}",
+      "measureConfirmed": "Bekræftede timer",
+      "measureRecorded": "Registrerede timer",
+      "allTime": "Hele perioden",
+      "step": "Division {step} t",
       "toStep": "Til trinnet {step} t",
       "hours": "{hours} t",
       "records": "Poster",
       "recordsOf": "Poster: {activity}",
-      "none": "Ingen divisioner endnu",
-      "withoutDivision": "Ingen division",
-      "unattributed": "Arbejdstype ikke angivet",
-      "unattributedJournal": "Bekræftede journalposter",
-      "unattributedOrganization": "Poster bekræftet af organisationer",
+      "notStatedJournal": "Arbejdstype ikke angivet · journal",
+      "notStatedOrganization": "Arbejdstype ikke angivet · organisationers poster",
       "notRead": "Ikke læst",
-      "unknown": "Arbejdshistorikken kunne ikke læses.",
-      "unknownPartial": "Kun en del af arbejdshistorikken blev læst, derfor vises ingen divisioner."
+      "none": "Ingen divisioner endnu",
+      "unknown": "Arbejdshistorikken ikke læst",
+      "unknownPartial": "Arbejdshistorikken kun delvist læst"
     },
     "organization": {
       "activityLabel": "Arbejdstype",
-      "divisions": "Personer pr. division · {people}",
-      "division": "Division {step} t · {count}",
-      "withoutDivision": "Ingen division · {count}",
-      "memberHours": "bekræftet {confirmed} t · registreret {recorded} t",
+      "row": "{activity} · {measure} · {period}",
+      "people": "Personer",
+      "division": "Division {step} t",
+      "memberHours": "bekræftet {confirmed} t · registreret {recorded} t · {period}",
       "results": "Resultater",
       "period": {
         "label": "Tidsrum",
@@ -21326,12 +21325,11 @@
       },
       "teams": "Hold",
       "orderedByLabel": "Rækkefølge",
-      "orderedBy": "Sorteret efter: {measure} · {period}",
-      "teamDivision": "Division {step} t",
-      "teamNoDivision": "Ingen division",
-      "teamsUnknown": "Holdene kunne ikke læses.",
-      "empty": "Ingen poster, der angiver arbejdstype og timer, endnu.",
-      "partial": "Kun en del af posterne blev læst, derfor vises ingen divisioner."
+      "records": "Poster",
+      "recordsOf": "Poster: {activity}",
+      "teamsUnknown": "Holdene ikke læst",
+      "empty": "Ingen timer pr. arbejdstype",
+      "partial": "Posterne kun delvist læst"
     }
   }
 }

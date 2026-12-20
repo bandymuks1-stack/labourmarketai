@@ -82,6 +82,11 @@ async function readTeams(
 ): Promise<LeagueTeamInput[] | null> {
   // A team is an `organizations` row of type `team` owned by the caller; its
   // members are the `employee` engagements in it (`lib/company/team-brigades.ts`).
+  // ACCESS: the same rule as the people page's team work (FN-3.7): a viewer
+  // reads THEIR OWN teams, whatever governance role they hold in the
+  // organization. No column ties a team to a company, so another manager's
+  // teams are never read here, and RLS decides the memberships. Only hours
+  // recorded in THIS organization count (people without entries here drop).
   const teamRes = await asAny(supabase)
     .from("organizations")
     .select("id, display_name, legal_name")

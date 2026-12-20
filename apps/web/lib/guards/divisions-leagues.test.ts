@@ -80,10 +80,11 @@ describe("1 · nothing in the league code describes anybody across kinds of work
     expect([...LEAGUE_PERIOD_KEYS]).toEqual(["month", "year", "all"]);
   });
 
-  it("the team table says what it is ordered by, and people are listed by name", () => {
+  it("every team row names the measure it is ordered by, and people are listed by name", () => {
     const view = read("components/app/leagues/organization-league.tsx");
-    expect(view).toMatch(/data-testid="league-ordered-by" data-measure=\{league\.orderedBy\}/);
-    expect(view).toMatch(/t\("orderedBy", \{ measure: t\(MEASURE_KEY\[league\.orderedBy\]\), period: periodDates \}\)/);
+    expect(view).toMatch(/data-testid="league-team"[\s\S]*?data-measure=\{league\.orderedBy\}/);
+    expect(view).toContain("{rowOf(league.orderedBy)}");
+    expect(view).toMatch(/t\("row", \{ activity: activityLabel, measure: t\(MEASURE_KEY\[measure\]\), period: periodDates \}\)/);
     const model = code(read("lib/leagues/divisions.ts"));
     expect(model).toMatch(/members: members\.filter\(\(m\) => m\.step === step\)\.sort\(byName\)/);
     expect(model).toMatch(/withoutDivision: members\.filter\(\(m\) => m\.step === null\)\.sort\(byName\)/);
@@ -148,7 +149,7 @@ describe("3 · the copy", () => {
         expect(icuArgs(value as string), `${locale} ${namespace}.${key}`).toEqual(icuArgs(master as string));
       }
     }
-    for (const path of ["cvExport.blocks.divisions", "reports.org.league.title", "reports.basis.orgLeague"]) {
+    for (const path of ["cvExport.blocks.divisions", "reports.org.league.title"]) {
       expect(typeof at(own, path), `${locale} ${path}`).toBe("string");
     }
   });
@@ -161,9 +162,13 @@ describe("3 · the copy", () => {
 
   it.each(CATALOGUES)("%s names a division with its kind of work and its figure, never a name of worth", (locale) => {
     const leagues = at(catalogue(locale), "leagues") as Json;
-    expect(at(leagues, "person.named")).toMatch(/\{activity\}.*\{step\}/);
+    // A figure row names kind of work, measure and period (decision 0035);
+    // a division names its figure on its own kind of work's row.
+    for (const ns of ["person", "organization"]) {
+      expect(at(leagues, `${ns}.row`)).toMatch(/\{activity\}.*\{measure\}.*\{period\}/);
+    }
+    expect(at(leagues, "person.step")).toMatch(/\{step\}/);
     expect(at(leagues, "organization.division")).toMatch(/\{step\}/);
-    expect(at(leagues, "organization.teamDivision")).toMatch(/\{step\}/);
     const worth =
       /bronz|silver|sidabr|silber|zilver|srebr|серебр|срібл|gold|auks|goud|złot|золот|platin|diamond|deimant|master|meistr|мастер|майстер|elite|elit|champion|čempion|чемпион|чемпіон|legend/i;
     for (const [path, value] of leaves(leagues)) expect(value, `${locale} leagues.${path}`).not.toMatch(worth);
@@ -199,8 +204,28 @@ describe("4 · the organization's league is read under the caller's own access",
     );
   });
 
+  it("the teams are the caller's own teams, the same rule as the people page's team work", () => {
+    // A team is an organizations row its OWNER holds (create_team_v1); no
+    // column ties it to a company. The people page (FN-3.7 team work) reads
+    // exactly the caller's own teams; the league reads no wider.
+    expect(readSource).toMatch(/\.eq\("owner_profile_id", userId\)\s*\.eq\("organization_type", "team"\)/);
+    expect(code(read("lib/company/team-brigades.ts"))).toMatch(
+      /\.eq\("owner_profile_id", user\.id\)\s*\.eq\("organization_type", "team"\)/,
+    );
+    // and a team counts only hours recorded in THIS organization
+    expect(readSource).toMatch(/const personKey = personKeyByProfileId\.get\(r\.profile_id\);\s*\/\/[^\n]*\n\s*if \(!personKey\) return \[\];/);
+  });
+
   it("a read that stopped short states no league", () => {
     expect(readSource).toMatch(/if \(read\.truncated \|\| rows\.length > ENTRY_CEILING\) return \{ status: "unavailable", reason: "partial" \};/);
+  });
+});
+
+describe("6 · no explanatory text (owner 2026-12-20)", () => {
+  it("neither view asks for an intro, a hint, a note or a basis sentence", () => {
+    for (const rel of ["components/app/leagues/person-divisions.tsx", "components/app/leagues/organization-league.tsx"]) {
+      expect(code(read(rel)), rel).not.toMatch(/\bt\("[^"]*(intro|hint|note|basis|explain|help|description)[^"]*"/i);
+    }
   });
 });
 
@@ -216,7 +241,8 @@ describe("5 · both views live on screens that already exist (decision 0034)", (
   it("an organization's league is a view of the reports screen", () => {
     const page = read("app/[locale]/dashboard/reports/page.tsx");
     expect(page).toMatch(/\{ key: "league", title: "org\.league\.title", icon: Layers \}/);
-    expect(page).toContain('basisKey="orgLeague"');
+    // No calculation-basis note under the league: each row names its measure.
+    expect(page).not.toContain('basisKey="orgLeague"');
     expect(page).toMatch(/view\.kind === "org" && section\.key === "league"/);
     for (const dir of ["app/[locale]/dashboard/league", "app/[locale]/dashboard/leagues", "app/[locale]/dashboard/divisions"]) {
       expect(existsSync(join(ROOT, dir, "page.tsx")), dir).toBe(false);

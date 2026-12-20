@@ -4,6 +4,7 @@ import {
   LEAGUE_MEASURES,
   LEAGUE_PERIOD_KEYS,
   type ActivityLeague,
+  type ActivityPeriodResult,
   type LeagueMeasure,
   type LeaguePeriodKey,
   type MemberStanding,
@@ -17,10 +18,11 @@ import { formatUtcDate, formatUtcDateRange } from "@/lib/time/display";
  *
  * One kind of work on screen at a time: its people by division, its results
  * in a named period, and its teams ordered by ONE named measure of that kind
- * of work in that period. The order is stated above the list and is chosen by
- * links, so the address is the state. People are listed by name inside a
- * division; nobody is placed above anybody else, and no figure joins two
- * kinds of work.
+ * of work in that period. Every figure row says kind of work · measure ·
+ * period, the figure, and opens its records; nothing explains above a list
+ * (owner 2026-12-20). Choices are links, so the address is the state. People
+ * are listed by name inside a division; nobody is placed above anybody else,
+ * and no figure joins two kinds of work.
  *
  * Server-rendered: links only, no state, no dialog.
  */
@@ -32,7 +34,7 @@ const CHOICE_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const CHOICE_ON = "border-brand-blue bg-brand-blue/15 font-semibold text-text-primary";
 const CHOICE_OFF = "border-ink-500 text-text-secondary hover:text-text-primary";
-const LABEL_CLASS = "font-mono text-meta uppercase tracking-label text-text-muted";
+const CHIP_CLASS = "rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-primary";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -62,6 +64,23 @@ export function leagueHref(address: LeagueAddress): string {
   return `?${q.toString()}`;
 }
 
+/**
+ * A team's own work records: the team's work screen (FN-3.7) for the same
+ * days when the period has a start, else the team's work screen as it opens.
+ */
+export function teamRecordsHref(
+  teamId: string,
+  period: { readonly startIso: string | null; readonly endIso: string },
+): string {
+  const q = new URLSearchParams({ view: "work", team: teamId });
+  if (period.startIso !== null) {
+    q.set("period", "custom");
+    q.set("from", period.startIso);
+    q.set("to", period.endIso);
+  }
+  return `/dashboard/company/people?${q.toString()}`;
+}
+
 function Members({
   members,
   t,
@@ -72,12 +91,13 @@ function Members({
   hours: (n: number) => string;
 }) {
   return (
-    <ul className="flex flex-col">
+    <>
       {members.map((m) => (
         <li
           key={m.personKey}
           className="flex flex-wrap items-center justify-between gap-x-3 border-b border-ink-600 last:border-b-0"
           data-testid="league-member"
+          data-step={m.step ?? ""}
         >
           {UUID_RE.test(m.personKey) ? (
             // The person's work records in this organization, where these hours come from.
@@ -87,27 +107,56 @@ function Members({
           ) : (
             <span className="inline-flex min-h-11 items-center text-sm text-text-primary [overflow-wrap:anywhere]">{m.name}</span>
           )}
-          <span className="text-sm tabular-nums text-text-secondary">
-            {t("memberHours", { confirmed: hours(m.confirmedHours), recorded: hours(m.recordedHours) })}
+          <span className="flex flex-wrap items-center gap-x-3 text-sm tabular-nums text-text-secondary">
+            {m.step !== null ? (
+              <span className={CHIP_CLASS} data-testid="league-member-step">
+                {t("division", { step: hours(m.step) })}
+              </span>
+            ) : null}
+            {t("memberHours", { confirmed: hours(m.confirmedHours), recorded: hours(m.recordedHours), period: t("period.all") })}
           </span>
         </li>
       ))}
-    </ul>
+    </>
   );
 }
 
-function Figure({ label, value }: { label: string; value: string }) {
+function FigureRow({
+  label,
+  value,
+  href,
+  recordsLabel,
+  t,
+  bold,
+  testId,
+  measure,
+}: {
+  label: string;
+  value: string;
+  href: string;
+  recordsLabel: string;
+  t: Translate;
+  bold?: boolean;
+  testId: string;
+  measure: LeagueMeasure;
+}) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-md border border-ink-500 bg-ink-800/40 p-3">
-      <dt className={LABEL_CLASS}>{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-text-primary">{value}</dd>
-    </div>
+    <li className="flex flex-col gap-1 border-b border-ink-600 py-2 last:border-b-0" data-testid={testId} data-measure={measure}>
+      <span className="text-sm text-text-secondary [overflow-wrap:anywhere]">{label}</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <span className={`text-lg tabular-nums text-text-primary ${bold ? "font-semibold" : ""}`}>{value}</span>
+        <a href={href} className={LINK_CLASS} aria-label={t("recordsOf", { activity: recordsLabel })}>
+          {t("records")} →
+        </a>
+      </div>
+    </li>
   );
 }
 
 function ActivityView({
   league,
   activity,
+  activityLabel,
   teamsRead,
   locale,
   t,
@@ -115,6 +164,7 @@ function ActivityView({
 }: {
   league: OrganizationLeague;
   activity: ActivityLeague;
+  activityLabel: string;
   teamsRead: boolean;
   locale: string;
   t: Translate;
@@ -129,29 +179,33 @@ function ActivityView({
       ? t("period.until", { date: formatUtcDate(league.period.endIso, locale) ?? league.period.endIso })
       : (formatUtcDateRange(league.period.startIso, league.period.endIso, locale) ??
         `${league.period.startIso} – ${league.period.endIso}`);
+  const rowOf = (measure: LeagueMeasure) =>
+    t("row", { activity: activityLabel, measure: t(MEASURE_KEY[measure]), period: periodDates });
+  const shownOf = (measure: LeagueMeasure, figures: ActivityPeriodResult): string =>
+    measure === "confirmed_hours"
+      ? hours(figures.confirmedHours)
+      : measure === "recorded_hours"
+        ? hours(figures.recordedHours)
+        : measure === "people"
+          ? count(figures.people)
+          : figures.finishedProjects === null
+            ? "—"
+            : count(figures.finishedProjects);
+  const members = [...activity.spread.flatMap((s) => s.members), ...activity.withoutDivision];
   return (
     <div className="flex flex-col gap-5" data-testid="league-activity" data-activity={activity.activityKey}>
-      {/* People by division: every step that holds somebody, highest first. */}
-      <section className="flex flex-col gap-3" aria-labelledby="league-divisions-heading">
-        <h3 id="league-divisions-heading" className="text-sm font-semibold text-text-primary">
-          {t("divisions", { people: count(activity.people) })}
+      {/* People: every step that holds somebody, highest first; inside a step by name. */}
+      <section className="flex flex-col gap-2" aria-labelledby="league-people-heading" id="league-people">
+        <h3 id="league-people-heading" className="text-sm font-semibold text-text-primary">
+          {t("people")}
         </h3>
-        {activity.spread.map((s) => (
-          <div key={s.step} className="flex flex-col" data-testid="league-division" data-step={s.step}>
-            <h4 className={LABEL_CLASS}>{t("division", { step: hours(s.step), count: count(s.members.length) })}</h4>
-            <Members members={s.members} t={t} hours={hours} />
-          </div>
-        ))}
-        {activity.withoutDivision.length > 0 ? (
-          <div className="flex flex-col" data-testid="league-without-division">
-            <h4 className={LABEL_CLASS}>{t("withoutDivision", { count: count(activity.withoutDivision.length) })}</h4>
-            <Members members={activity.withoutDivision} t={t} hours={hours} />
-          </div>
-        ) : null}
+        <ul className="flex flex-col" data-testid="league-people">
+          <Members members={members} t={t} hours={hours} />
+        </ul>
       </section>
 
       {/* Results of this kind of work in the chosen period. */}
-      <section className="flex flex-col gap-3" aria-labelledby="league-results-heading">
+      <section className="flex flex-col gap-2" aria-labelledby="league-results-heading">
         <h3 id="league-results-heading" className="text-sm font-semibold text-text-primary">
           {t("results")}
         </h3>
@@ -171,27 +225,30 @@ function ActivityView({
             ))}
           </ul>
         </nav>
-        <p className="text-sm tabular-nums text-text-secondary" data-testid="league-period-dates">
-          {periodDates}
-        </p>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="league-results">
-          <Figure label={t("measure.confirmedHours")} value={hours(result.confirmedHours)} />
-          <Figure label={t("measure.recordedHours")} value={hours(result.recordedHours)} />
-          <Figure label={t("measure.people")} value={count(result.people)} />
-          <Figure
-            label={t("measure.finishedProjects")}
-            value={result.finishedProjects === null ? "—" : count(result.finishedProjects)}
-          />
-        </dl>
+        <ul className="flex flex-col" data-testid="league-results">
+          {LEAGUE_MEASURES.map((measure) => (
+            <FigureRow
+              key={measure}
+              measure={measure}
+              testId="league-result"
+              label={rowOf(measure)}
+              value={shownOf(measure, result)}
+              // The people behind the figure, each opening their own records.
+              href="#league-people"
+              recordsLabel={rowOf(measure)}
+              t={t}
+            />
+          ))}
+        </ul>
       </section>
 
-      {/* Teams: one named measure decides the order, and says so. */}
+      {/* Teams: one named measure decides the order, and each row names it. */}
       {!teamsRead ? (
         <p className="text-sm text-text-secondary" data-testid="league-teams-unknown">
           {t("teamsUnknown")}
         </p>
       ) : activity.teams.length > 0 ? (
-        <section className="flex flex-col gap-3" aria-labelledby="league-teams-heading">
+        <section className="flex flex-col gap-2" aria-labelledby="league-teams-heading">
           <h3 id="league-teams-heading" className="text-sm font-semibold text-text-primary">
             {t("teams")}
           </h3>
@@ -211,44 +268,37 @@ function ActivityView({
               ))}
             </ul>
           </nav>
-          <p className="text-sm text-text-secondary" data-testid="league-ordered-by" data-measure={league.orderedBy}>
-            {t("orderedBy", { measure: t(MEASURE_KEY[league.orderedBy]), period: periodDates })}
-          </p>
-          <ol className="flex flex-col gap-2" data-testid="league-teams">
+          <ol className="flex flex-col gap-2" data-testid="league-teams" data-measure={league.orderedBy}>
             {activity.teams.map((team) => (
               <li
                 key={team.teamId}
-                className="flex flex-col gap-2 rounded-md border border-ink-500 p-3"
+                className="flex flex-col gap-1 rounded-md border border-ink-500 p-3"
                 data-testid="league-team"
                 data-team={team.teamId}
+                data-measure={league.orderedBy}
               >
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-3">
                   <span className="text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">{team.name}</span>
-                  <span className="text-sm text-text-secondary">
-                    {team.step === null
-                      ? t("teamNoDivision")
-                      : t("teamDivision", { step: hours(team.step) })}
-                  </span>
+                  {team.step !== null ? (
+                    <span className={CHIP_CLASS} data-testid="league-team-step">
+                      {t("division", { step: hours(team.step) })}
+                    </span>
+                  ) : null}
                 </div>
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
-                  {(
-                    [
-                      ["confirmed_hours", hours(team.confirmedHours)],
-                      ["recorded_hours", hours(team.recordedHours)],
-                      ["people", count(team.people)],
-                      ["finished_projects", team.finishedProjects === null ? "—" : count(team.finishedProjects)],
-                    ] as const
-                  ).map(([measure, shown]) => (
-                    <div key={measure} className="flex flex-col">
-                      <dt className="text-meta text-text-muted">{t(MEASURE_KEY[measure])}</dt>
-                      <dd
-                        className={`tabular-nums ${measure === league.orderedBy ? "font-semibold text-text-primary" : "text-text-secondary"}`}
-                      >
-                        {shown}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                <span className="text-sm text-text-secondary [overflow-wrap:anywhere]">{rowOf(league.orderedBy)}</span>
+                <div className="flex flex-wrap items-center justify-between gap-x-3">
+                  <span className="text-lg font-semibold tabular-nums text-text-primary">
+                    {shownOf(league.orderedBy, team)}
+                  </span>
+                  <Link
+                    href={teamRecordsHref(team.teamId, league.period) as "/dashboard"}
+                    prefetch={false}
+                    className={LINK_CLASS}
+                    aria-label={t("recordsOf", { activity: team.name })}
+                  >
+                    {t("records")} →
+                  </Link>
+                </div>
               </li>
             ))}
           </ol>
@@ -311,6 +361,7 @@ export function OrganizationLeagueView({
       <ActivityView
         league={league}
         activity={activity}
+        activityLabel={activityName(activity.activityKey)}
         teamsRead={teamsRead}
         locale={locale}
         t={t}

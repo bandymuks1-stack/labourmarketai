@@ -936,8 +936,7 @@
       "orgDocuments": "Alleen werknemers die instemden met gedeelde totaalcijfers van documenten worden geteld.",
       "orgFinance": "Tellingen over uw eigen vastgelegde financiële registraties; achterstallig wordt afgeleid uit de vervaldatum van elke registratie. Alleen handmatige registraties — geen betaalgegevens.",
       "orgDemandOrg": "Tellingen over aanvraagverzoeken die aan uw organisatie zijn toegeschreven (alle leden met toegang tot aanvragen zien dezelfde cijfers). Open = concept, ingediend, in beoordeling of vervolg nodig. Interesse van werkers telt werkers die interesse toonden in deze verzoeken.",
-      "journal": "Telt werkregistraties die werkers in de dienstverbanden van deze organisatie hebben vastgelegd over de laatste zeven kalenderdagen, elke correctieketen één keer geteld. 'Wacht op beoordeling' is de hele huidige beoordelingswachtrij, niet alleen de laatste zeven dagen. 'Bevestigd' telt de registraties uit het venster waarvan de laatste beoordeling een goedkeuring is door iemand anders dan de werker. Het ontbreken van registraties is geen bewijs dat er niet is gewerkt.",
-      "orgLeague": "Geteld worden de logboekregistraties die binnen de arbeidsrelaties van deze organisatie zijn vastgelegd; elke correctieketen telt één keer. Het soort werk is het soort dat de registratie zelf vermeldt. Bevestigde uren zijn de uren van registraties die door iemand anders dan de werknemer zijn goedgekeurd. Een divisie is de stap van bevestigde uren in één soort werk binnen deze organisatie; uren van verschillende soorten werk worden nooit opgeteld. De uren van een ploeg zijn de uren van haar leden in de tijd dat zij lid waren. Afgeronde projecten zijn projecten die als afgerond zijn gemarkeerd en waarop in de periode dit soort werk is geregistreerd."
+      "journal": "Telt werkregistraties die werkers in de dienstverbanden van deze organisatie hebben vastgelegd over de laatste zeven kalenderdagen, elke correctieketen één keer geteld. 'Wacht op beoordeling' is de hele huidige beoordelingswachtrij, niet alleen de laatste zeven dagen. 'Bevestigd' telt de registraties uit het venster waarvan de laatste beoordeling een goedkeuring is door iemand anders dan de werker. Het ontbreken van registraties is geen bewijs dat er niet is gewerkt."
     },
     "worker": {
       "evidence": {
@@ -21749,28 +21748,28 @@
   "leagues": {
     "person": {
       "title": "Divisies",
-      "named": "{activity} · divisie {step} uur",
-      "confirmed": "Bevestigd",
-      "recorded": "Geregistreerd",
+      "row": "{activity} · {measure} · {period}",
+      "measureConfirmed": "Bevestigde uren",
+      "measureRecorded": "Geregistreerde uren",
+      "allTime": "Volledige periode",
+      "step": "Divisie {step} uur",
       "toStep": "Tot de stap van {step} uur",
       "hours": "{hours} uur",
       "records": "Registraties",
       "recordsOf": "Registraties: {activity}",
-      "none": "Nog geen divisies",
-      "withoutDivision": "Geen divisie",
-      "unattributed": "Soort werk niet vermeld",
-      "unattributedJournal": "Bevestigde logboekregistraties",
-      "unattributedOrganization": "Door organisaties bevestigde registraties",
+      "notStatedJournal": "Soort werk niet vermeld · logboek",
+      "notStatedOrganization": "Soort werk niet vermeld · registraties van organisaties",
       "notRead": "Niet gelezen",
-      "unknown": "De werkgeschiedenis kon niet worden gelezen.",
-      "unknownPartial": "Slechts een deel van de werkgeschiedenis is gelezen, daarom worden geen divisies getoond."
+      "none": "Nog geen divisies",
+      "unknown": "Werkgeschiedenis niet gelezen",
+      "unknownPartial": "Werkgeschiedenis slechts deels gelezen"
     },
     "organization": {
       "activityLabel": "Soort werk",
-      "divisions": "Mensen per divisie · {people}",
-      "division": "Divisie {step} uur · {count}",
-      "withoutDivision": "Geen divisie · {count}",
-      "memberHours": "bevestigd {confirmed} uur · geregistreerd {recorded} uur",
+      "row": "{activity} · {measure} · {period}",
+      "people": "Mensen",
+      "division": "Divisie {step} uur",
+      "memberHours": "bevestigd {confirmed} uur · geregistreerd {recorded} uur · {period}",
       "results": "Resultaten",
       "period": {
         "label": "Periode",
@@ -21787,12 +21786,11 @@
       },
       "teams": "Ploegen",
       "orderedByLabel": "Volgorde",
-      "orderedBy": "Gesorteerd op: {measure} · {period}",
-      "teamDivision": "Divisie {step} uur",
-      "teamNoDivision": "Geen divisie",
-      "teamsUnknown": "De ploegen konden niet worden gelezen.",
-      "empty": "Nog geen registraties waarin een soort werk en de uren zijn vermeld.",
-      "partial": "Slechts een deel van de registraties is gelezen, daarom worden geen divisies getoond."
+      "records": "Registraties",
+      "recordsOf": "Registraties: {activity}",
+      "teamsUnknown": "Ploegen niet gelezen",
+      "empty": "Geen uren per soort werk",
+      "partial": "Registraties slechts deels gelezen"
     }
   }
 }

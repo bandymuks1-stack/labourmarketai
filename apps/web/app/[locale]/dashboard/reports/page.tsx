@@ -422,7 +422,6 @@ export default async function ReportsHubPage({
                 {leagueRead.reason === "partial" ? tLeague("partial") : t("state.unavailable")}
               </p>
             )}
-            <BasisNote t={t} basisKey="orgLeague" />
           </section>}
         </>
       )}
