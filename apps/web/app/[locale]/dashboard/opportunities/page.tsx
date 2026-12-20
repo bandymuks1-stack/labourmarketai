@@ -797,7 +797,6 @@ export default async function OpportunitiesPage({
     open: t("compare.open"),
     close: t("compare.close"),
     clear: t("compare.clear"),
-    limitNote: t("compare.limitNote"),
     title: t("compare.title"),
   };
   const compareFactLabels = Object.fromEntries(

@@ -49,3 +49,14 @@ describe("organization projects: the card and the objects list explain nothing",
     gone("organizationDoors.pages.work.objectsIntro");
   });
 });
+
+describe("opportunities compare: the limits are in the controls", () => {
+  it("the bar shows selected / capacity, and no limit sentence", () => {
+    const bar = read("components/app/opportunity-compare.tsx");
+    expect(bar).toContain("{labels.selectedLabel}: {selected.length} / {COMPARE_MAX}");
+    expect(bar).toMatch(/disabled=\{!canCompare\}/);
+    expect(bar).toMatch(/const full = !isSelected && selected\.length >= COMPARE_MAX/);
+    expect(bar).not.toContain("limitNote");
+    gone("opportunities.compare.limitNote");
+  });
+});
