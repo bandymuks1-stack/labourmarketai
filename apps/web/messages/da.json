@@ -16895,8 +16895,7 @@
       "unnamedOrganization": "Organisation uden navn",
       "periodStart": "Periodens start",
       "periodEnd": "Periodens slutning",
-      "action": "Opret timeseddel",
-      "hint": "En periode dækker højst 31 dage og må ikke overlappe en anden timeseddel for samme organisation."
+      "action": "Opret timeseddel"
     },
     "actions": {
       "refresh": "Opdatér fra journalen",

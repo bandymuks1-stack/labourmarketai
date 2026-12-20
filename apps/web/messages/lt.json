@@ -17356,8 +17356,7 @@
       "unnamedOrganization": "Organizacija be pavadinimo",
       "periodStart": "Laikotarpio pradžia",
       "periodEnd": "Laikotarpio pabaiga",
-      "action": "Sukurti žiniaraštį",
-      "hint": "Laikotarpis apima daugiausia 31 dieną ir negali persidengti su kitu tos pačios organizacijos žiniaraščiu."
+      "action": "Sukurti žiniaraštį"
     },
     "actions": {
       "refresh": "Atnaujinti iš žurnalo",

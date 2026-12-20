@@ -6201,8 +6201,7 @@
       "unnamedOrganization": "[EN] Unnamed organization",
       "periodStart": "[EN] Period start",
       "periodEnd": "[EN] Period end",
-      "action": "[EN] Create timesheet",
-      "hint": "[EN] A period covers at most 31 days and may not overlap another timesheet for the same organization."
+      "action": "[EN] Create timesheet"
     },
     "actions": {
       "refresh": "[EN] Refresh from journal",

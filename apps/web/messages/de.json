@@ -17356,8 +17356,7 @@
       "unnamedOrganization": "Organisation ohne Namen",
       "periodStart": "Zeitraumbeginn",
       "periodEnd": "Zeitraumende",
-      "action": "Stundenzettel erstellen",
-      "hint": "Ein Zeitraum umfasst höchstens 31 Tage und darf sich nicht mit einem anderen Stundenzettel derselben Organisation überschneiden."
+      "action": "Stundenzettel erstellen"
     },
     "actions": {
       "refresh": "Aus dem Journal aktualisieren",

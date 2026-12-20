@@ -17356,8 +17356,7 @@
       "unnamedOrganization": "Organisatie zonder naam",
       "periodStart": "Begin periode",
       "periodEnd": "Einde periode",
-      "action": "Urenstaat maken",
-      "hint": "Een periode beslaat maximaal 31 dagen en mag niet overlappen met een andere urenstaat van dezelfde organisatie."
+      "action": "Urenstaat maken"
     },
     "actions": {
       "refresh": "Vernieuwen uit journaal",

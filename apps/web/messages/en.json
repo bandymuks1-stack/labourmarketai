@@ -17356,8 +17356,7 @@
       "unnamedOrganization": "Unnamed organization",
       "periodStart": "Period start",
       "periodEnd": "Period end",
-      "action": "Create timesheet",
-      "hint": "A period covers at most 31 days and may not overlap another timesheet for the same organization."
+      "action": "Create timesheet"
     },
     "actions": {
       "refresh": "Refresh from journal",

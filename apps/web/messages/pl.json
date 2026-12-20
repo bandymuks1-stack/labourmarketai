@@ -17356,8 +17356,7 @@
       "unnamedOrganization": "Organizacja bez nazwy",
       "periodStart": "Początek okresu",
       "periodEnd": "Koniec okresu",
-      "action": "Utwórz kartę czasu pracy",
-      "hint": "Okres obejmuje najwyżej 31 dni i nie może nachodzić na inną kartę tej samej organizacji."
+      "action": "Utwórz kartę czasu pracy"
     },
     "actions": {
       "refresh": "Odśwież z dziennika",

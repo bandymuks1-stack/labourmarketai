@@ -17356,8 +17356,7 @@
       "unnamedOrganization": "Organisation utan namn",
       "periodStart": "Periodens början",
       "periodEnd": "Periodens slut",
-      "action": "Skapa tidrapport",
-      "hint": "En period omfattar högst 31 dagar och får inte överlappa en annan tidrapport för samma organisation."
+      "action": "Skapa tidrapport"
     },
     "actions": {
       "refresh": "Uppdatera från journalen",

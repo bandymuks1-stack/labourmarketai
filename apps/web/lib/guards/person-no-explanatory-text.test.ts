@@ -353,6 +353,17 @@ describe("timesheets and absences (person)", () => {
     }
   });
 
+  it("timesheets: the date rule lives in the inputs, not in a hint under them", () => {
+    const src = read("app/[locale]/dashboard/planning/timesheets-section.tsx");
+    expect(src).not.toContain('t("create.hint")');
+    goneFromCatalogues(["timesheets.create.hint"]);
+    expect(src).toMatch(/max=\{timesheetLatestPeriodEnd\(defaultPeriod\.start\)/);
+    expect(src).toContain("<TimesheetPeriodLimits");
+    const limits = read("components/app/timesheet-period-limits.tsx");
+    expect(limits).toContain("timesheetPeriodOverlaps(");
+    expect(limits).toContain("setCustomValidity(");
+  });
+
   it("absences: no page intro, no honest note; the balance keeps who decides and the source", () => {
     expect(read("app/[locale]/dashboard/absences/page.tsx")).not.toContain('t("pageIntro")');
     expect(read("components/app/absence-panel.tsx")).not.toContain("honestNote");

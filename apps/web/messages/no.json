@@ -6201,8 +6201,7 @@
       "unnamedOrganization": "Organisasjon uten navn",
       "periodStart": "Periodens start",
       "periodEnd": "Periodens slutt",
-      "action": "Opprett timeliste",
-      "hint": "En periode dekker høyst 31 dager og kan ikke overlappe en annen timeliste for samme organisasjon."
+      "action": "Opprett timeliste"
     },
     "actions": {
       "refresh": "Oppdater fra journalen",
