@@ -352,8 +352,9 @@ describe("W3 — an imported public vacancy opens in the workspace and never lea
       for (const hidden of [
         "homepage",
         "externalOrgId",
+        // The raw row field: the text comes only through the presentation
+        // contract's ORIGINAL slot (next test), never straight off the row.
         "descriptionRaw",
-        "descriptionOriginal",
         "skillSlugs",
         "contentHash",
         "externalId",
@@ -364,6 +365,26 @@ describe("W3 — an imported public vacancy opens in the workspace and never lea
         expect(code, `${file} reads ${hidden}`).not.toContain(hidden);
       }
     }
+  });
+
+  it("the publisher's own text is shown in the panel — the ad is readable without leaving", () => {
+    // Before: the panel left the text out "because it is one confirm away in
+    // the original advertisement" — false for an ad that published no
+    // application address, so such an ad could not be read from the
+    // workspace at all. The text is the member page's, in the publisher's
+    // own words: the ORIGINAL slot, never the rendering slot.
+    const model = codeOf(read(VACANCY_MODEL));
+    expect(model).toMatch(/text: view\.descriptionOriginal\.trim\(\) \|\| null/);
+    expect(model).not.toMatch(/view\.description\b(?!Original)/);
+    expect(codeOf(read(VACANCY_SERVER))).toMatch(
+      /text: model\.text \? \{ body: model\.text, language: model\.sourceLanguage \} : null/,
+    );
+    // The panel renders it generically, as TEXT in its own language.
+    const panel = codeOf(read(PANEL));
+    expect(panel).toMatch(/\{view\.text \? \(/);
+    expect(panel).toMatch(/lang=\{view\.text\.language \?\? undefined\}/);
+    expect(panel).toMatch(/\{view\.text\.body\}/);
+    expect(panel).not.toMatch(/dangerouslySetInnerHTML/);
   });
 
   it("the panel offers the ad's two EXISTING controls, by action kind", () => {
@@ -391,6 +412,7 @@ describe("W3 — an imported public vacancy opens in the workspace and never lea
   it("every string the ad's panel shows is real copy in every active locale", () => {
     const KEYS = [
       "workspace.panel.fieldLocation",
+      "workspace.panel.sectionDescription",
       "opportunities.external.payAsPublished",
       "workspace.panel.notStated",
       "workspace.panel.unavailableGone",

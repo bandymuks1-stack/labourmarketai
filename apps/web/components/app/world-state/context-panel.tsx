@@ -788,6 +788,24 @@ function EntityBody({
         </>
       )}
 
+      {/* The object's own text at length — an advertisement's body as its
+          publisher wrote it. After the actions, so the controls stay within
+          reach of a phone sheet above a long text. Rendered as TEXT (third-party
+          words: nothing in the string is interpreted as markup), its paragraph
+          breaks kept, and marked with its own language (WCAG 3.1.2). */}
+      {view.text ? (
+        <>
+          <SectionTitle>{t("sectionDescription")}</SectionTitle>
+          <p
+            lang={view.text.language ?? undefined}
+            className="mt-1.5 whitespace-pre-line break-words text-basis text-text-secondary"
+            data-testid="context-panel-text"
+          >
+            {view.text.body}
+          </p>
+        </>
+      ) : null}
+
       {/* Contact is platform-workflow-only. Saying so is part of the contract —
           the panel must never look like it is withholding contact details. */}
       <p

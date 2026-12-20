@@ -10,9 +10,16 @@
  * WHAT IS LEFT OUT, ON PURPOSE. The stored row also holds the employer's
  * homepage and registry id, coordinates, the recognised skill slugs, the
  * content hash, the provider's own ids and the capture time. The public page
- * shows none of them, so the panel shows none of them. The publisher's full
- * text is not carried either: it is one confirm away in the original
- * advertisement, and a panel is not a second copy of the ad.
+ * shows none of them, so the panel shows none of them.
+ *
+ * THE PUBLISHER'S OWN TEXT IS CARRIED. The member side of the public page
+ * prints it, and it is often the only place the ad says what the work is and
+ * how to apply: an ad that published no application address (an e-mail-only
+ * application, say) has no original advertisement to open. Without the text
+ * the panel would show a title and a place, and the person would have to
+ * leave the workspace to read the job. It is the publisher's words exactly as
+ * the public reader returns them (plain text, never markup), never a
+ * rendering: nothing is translated on the way to the panel, as on the page.
  *
  * UNKNOWN STAYS UNKNOWN. A fact the publisher did not state is `null` here and
  * the server words it as "not stated" — never as zero, never as a default. A
@@ -78,6 +85,9 @@ export interface VacancyContextModel {
   readonly positions: number | null;
   /** When the source published the ad — its freshness. */
   readonly publishedAt: string | null;
+  /** The publisher's own text of the advertisement, in its own words and
+   *  language (`sourceLanguage`), or null when the ad carries none. */
+  readonly text: string | null;
   /** The publisher's own application address, or null when it published none.
    *  The only route to the employer an unclaimed ad has. */
   readonly applicationUrl: string | null;
@@ -176,6 +186,10 @@ export function deriveVacancyContextModel(input: {
     workingTime: stated(view.workingTime),
     positions: view.positions,
     publishedAt: view.publishedAt || null,
+    // The ORIGINAL, never the rendering slot: only a stored title rendering
+    // is passed to the presentation contract above, and the page prints the
+    // publisher's words too. An empty body is an absence, not a blank section.
+    text: view.descriptionOriginal.trim() || null,
     applicationUrl:
       view.provenance.applicationRoute === "source_original"
         ? view.provenance.applicationUrl

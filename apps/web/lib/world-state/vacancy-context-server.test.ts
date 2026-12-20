@@ -252,6 +252,34 @@ describe("a live imported ad opens with what its public page states", () => {
 });
 
 describe("the view is limited to the public set", () => {
+  it("carries the publisher's own text, in its own language, as the job page prints it", async () => {
+    const view = await open();
+    expect(view.text).toEqual({ body: "FULL-ADVERT-BODY ring Kalle 070-000 00 00", language: "sv" });
+  });
+
+  it("an ad with no application address still says what the job is and how to apply", async () => {
+    // The reviewer's case: an e-mail-only application. No original
+    // advertisement to open, so the text is the only route to the job.
+    readVacancyMock.mockResolvedValue({
+      status: "ok",
+      vacancy: stored({
+        applicationUrl: null,
+        descriptionRaw: "Snickare sökes.\nAnsök via e-post: jobb@bygg.example",
+      }),
+    });
+    const view = await open();
+    expect(view.actions.map((a) => a.kind)).toEqual(["vacancy_interest"]);
+    expect(view.text).toEqual({
+      body: "Snickare sökes.\nAnsök via e-post: jobb@bygg.example",
+      language: "sv",
+    });
+  });
+
+  it("an ad without text has no text section — never an empty one", async () => {
+    readVacancyMock.mockResolvedValue({ status: "ok", vacancy: stored({ descriptionRaw: "" }) });
+    expect((await open()).text).toBeNull();
+  });
+
   it("lets nothing private through, whatever the stored row carries", async () => {
     const serialized = JSON.stringify(await open());
     for (const secret of [
@@ -259,8 +287,6 @@ describe("the view is limited to the public set", () => {
       "ORG-5560001234",
       "59.3293",
       "18.0686",
-      "FULL-ADVERT-BODY",
-      "070-000",
       "PAY-FREE-TEXT",
       "hash-PRIVATE-c0ffee",
       "EXT-29999001",

@@ -42,8 +42,9 @@ import { deriveVacancyContextModel, type VacancyContextModel } from "./vacancy-c
  *
  * WHAT IT SHOWS. Exactly the projection in `vacancy-context-model.ts`: title,
  * employer as published, place, published terms, the publication date, the
- * source that must be credited and — for a foreign-language ad — its language
- * and the automatic-rendering note. Nothing the public page does not state.
+ * publisher's own text, the source that must be credited and — for a
+ * foreign-language ad — its language and the automatic-rendering note.
+ * Nothing the public page does not state.
  *
  * WHAT IT OFFERS. The two controls the ad already has everywhere else, each
  * with its own single write or exit path: "I want this job"
@@ -291,6 +292,9 @@ async function localizeVacancyContext(
     // ad carries none on this platform, so it gets none.
     badge: null,
     description,
+    // The publisher's own text, in its own language: what the job is and,
+    // for an ad that published no application address, often how to apply.
+    text: model.text ? { body: model.text, language: model.sourceLanguage } : null,
     facts,
     contactNote: note.join("\n"),
     requirements,

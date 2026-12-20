@@ -120,6 +120,7 @@ describe("vacancy panel model — the public set, and nothing else", () => {
         "publishedAt",
         "region",
         "sourceLanguage",
+        "text",
         "title",
         "titleLanguage",
         "titleOriginal",
@@ -146,15 +147,39 @@ describe("vacancy panel model — the public set, and nothing else", () => {
     });
   });
 
-  it("lets nothing private through — no contact, no body, no ids, no coordinates", () => {
+  it("carries the publisher's own text, exactly as the public reader returned it", () => {
+    // The member side of the public page prints this text, and for an ad with
+    // no application address it is the only place that says how to apply.
+    expect(derive(stored(), ready()).text).toBe("FULL-ADVERT-BODY ring Kalle 070-000 00 00");
+    const emailOnly = derive(
+      stored({ applicationUrl: null, descriptionRaw: "\n  Ansök via e-post till jobb@bygg.example\n" }),
+    );
+    expect(emailOnly.applicationUrl).toBeNull();
+    expect(emailOnly.text).toBe("Ansök via e-post till jobb@bygg.example");
+    // An ad with no text has none — never an empty section.
+    expect(derive(stored({ descriptionRaw: "   " })).text).toBeNull();
+  });
+
+  it("the text is the publisher's words, never a stored rendering", () => {
+    const model = derive(stored(), null, {
+      rendering: {
+        title: "Stalius statybų projektui",
+        provider: "p",
+        description: "RENDERED-BODY",
+      } as { title: string; provider: string },
+    });
+    expect(model.title).toBe("Stalius statybų projektui");
+    expect(model.text).toBe("FULL-ADVERT-BODY ring Kalle 070-000 00 00");
+    expect(JSON.stringify(model)).not.toContain("RENDERED-BODY");
+  });
+
+  it("lets nothing private through — no ids, no coordinates, no stored extras", () => {
     const serialized = JSON.stringify(derive(stored(), ready()));
     for (const secret of [
       "bygg-private-homepage.example", // employer homepage
       "ORG-5560001234", // employer registry id
       "59.3293", // lat
       "18.0686", // lng
-      "FULL-ADVERT-BODY", // the publisher's full text (and the phone number in it)
-      "070-000",
       "PAY-FREE-TEXT", // the free-text pay description
       "hash-PRIVATE-c0ffee", // content hash
       "EXT-29999001", // the publisher's own ad id

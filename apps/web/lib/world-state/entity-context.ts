@@ -150,6 +150,17 @@ export interface EntityContextView {
   readonly badge: string | null;
   /** CONTEXT_PANEL_CONTENT: description — null when the source has none. */
   readonly description: string | null;
+  /**
+   * CONTEXT_PANEL_CONTENT: description, at length — the object's OWN text in
+   * its author's words (an imported advertisement's body as its publisher
+   * wrote it). Rendered as plain text, never markup, and marked with its own
+   * language. Absent or null = the object carries no text of its own.
+   */
+  readonly text?: {
+    readonly body: string;
+    /** The language the body is written in, when known (WCAG 3.1.2). */
+    readonly language: string | null;
+  } | null;
   /** CONTEXT_PANEL_CONTENT: salary + schedule + anything else factual. */
   readonly facts: readonly ContextFact[];
   /** CONTEXT_PANEL_CONTENT: contacts. On this platform contact happens ONLY

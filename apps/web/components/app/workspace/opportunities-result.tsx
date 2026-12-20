@@ -424,8 +424,8 @@ function MatchRow({
  *
  * THE TITLE OPENS THE AD HERE. An imported ad is an entity of the same
  * workspace as a platform demand: selecting it writes World State and the
- * Context Panel shows it — employer, place, published terms, source, and the
- * same next action — with the address unchanged. It used to be plain text, so
+ * Context Panel shows it — employer, place, published terms, the publisher's
+ * own text, source, and the same next action — with the address unchanged. It used to be plain text, so
  * the only way to read the ad was to leave for its public page.
  *
  * Exported for its render proof (`lib/guards/w3-vacancy-entity.test.ts`).
