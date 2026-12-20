@@ -15581,6 +15581,7 @@
       "findPeople": "Find matchende personer",
       "peopleNotYet": "Matchning af personer er ikke leveret endnu — det er det næste mål. Dette er konteksten, der føres videre:",
       "openCandidates": "Se matchende personer til dette behov",
+      "openNeed": "Åbn behovet",
       "workspacePersonal": "Personligt område",
       "missing": {
         "city": "by",

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ChevronLeft } from "lucide-react";
 
 import { MarketMap } from "@/components/app/market-map/market-map";
+import { Button } from "@/components/ui/Button";
 import type { MarketAnchor } from "@/components/app/market-map/market-map-model";
 import { loadMarketResultAction } from "@/lib/market-map/market-result-actions";
 import type { MarketResultData } from "@/lib/market-map/market-result";
@@ -375,7 +376,6 @@ function ProjectEvaluationView({
 }) {
   const t = useTranslations("conversation.results");
   const tSkill = useTranslations("skillNames");
-  const tNeed = useTranslations("companyHome.missing");
   const world = useWorldStateOptional();
   const [data, setData] = useState<ProjectEvaluation | null>(null);
   const [threw, setThrew] = useState(false);
@@ -499,14 +499,15 @@ function ProjectEvaluationView({
                 none. Only with World State to write; without it the list
                 stays text, exactly as before. */}
             {world && row.unitKind === "need" && row.ownedByViewer ? (
-              <button
+              <Button
                 type="button"
+                variant="pill"
                 data-testid="eval-open-need"
                 onClick={() => world.openEntity({ type: "need", id: row.projectId })}
-                className="mt-2 inline-flex min-h-11 items-center rounded-full border border-ink-500 px-3.5 text-support font-medium text-text-secondary hover:border-brand-blue hover:text-brand-blue"
+                className="mt-2 self-start"
               >
-                {tNeed("openNeed")}
-              </button>
+                {t("openNeed")}
+              </Button>
             ) : null}
           </Section>
 
