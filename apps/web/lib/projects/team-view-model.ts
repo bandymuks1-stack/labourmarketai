@@ -223,8 +223,9 @@ function minutesOf(time: string | null): number | null {
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
-/** Hours of ONE planned day, or null when the plan names no times. */
-function dayHoursOf(e: WorkPlanEntry): number | null {
+/** Hours of ONE planned day, or null when the plan names no times. THE one
+ *  reading of a plan's daily window (also the team's period view). */
+export function dayHoursOf(e: Pick<WorkPlanEntry, "startTime" | "endTime">): number | null {
   const a = minutesOf(e.startTime);
   const b = minutesOf(e.endTime);
   return a !== null && b !== null && b > a ? (b - a) / 60 : null;
@@ -233,7 +234,12 @@ function dayHoursOf(e: WorkPlanEntry): number | null {
 /** PURE: what ONE plan entry states. An hour total only where the entry's
  *  shift pattern names the working days; a window without a pattern keeps its
  *  calendar days and its daily window apart. */
-function planFactsOf(e: WorkPlanEntry): {
+export function planFactsOf(
+  e: Pick<WorkPlanEntry, "startDate" | "endDate" | "startTime" | "endTime" | "recurrence">,
+  /** Count only the days inside this window (a period view); absent = the
+   *  whole plan window, which is every earlier caller. */
+  clip?: { readonly startDate: string; readonly endDate: string },
+): {
   readonly days: number;
   /** The stated daily window in hours; null = the entry names no times. */
   readonly perDay: number | null;
@@ -241,7 +247,7 @@ function planFactsOf(e: WorkPlanEntry): {
   readonly worked: boolean;
 } {
   const pattern = e.recurrence ?? null;
-  return { days: countShiftDays(pattern, e.startDate, e.endDate), perDay: dayHoursOf(e), worked: pattern !== null };
+  return { days: countShiftDays(pattern, e.startDate, e.endDate, clip), perDay: dayHoursOf(e), worked: pattern !== null };
 }
 
 /** PURE: what a set of plan entries adds up to. */
