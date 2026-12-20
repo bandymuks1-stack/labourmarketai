@@ -95,7 +95,7 @@ describe("the real saved-jobs page distinguishes missing ads from read failures"
     expect(html).not.toContain(unavailableCopy.en);
   });
 
-  it("counts and links only available ads, preserving existing source labels", async () => {
+  it("counts and links only available ads, with no repeated source line on the card", async () => {
     mocks.saved.mockResolvedValue({ vacancyIds: new Set([vacancy.id, "expired-1", "withdrawn-2"]), available: true });
     mocks.previews.mockResolvedValue({ status: "ok", previews: [vacancy] });
     const html = await render();
@@ -103,7 +103,8 @@ describe("the real saved-jobs page distinguishes missing ads from read failures"
     expect(html).not.toContain("Saved (3)");
     expect(html).toContain(`href="/jobs/${vacancy.id}"`);
     expect(html).toContain("Synthetic saved job");
-    expect(html).toContain("NAV");
+    // Owner rule 2026-12-20: the card carries no source badge line.
+    expect(html).not.toMatch(/>NAV</);
     expect(mocks.facts).toHaveBeenCalledWith(expect.anything(), [vacancy.id]);
   });
 
