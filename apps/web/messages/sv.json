@@ -822,8 +822,6 @@
     "ganttBlocks": "Blockerar",
     "ganttNoStageGroup": "Inte kopplad till någon etapp",
     "title": "Projektetapper",
-    "intro": "Ordnade faser i projektet – lägg till en etapp, ange dess verkliga status och planerade datum.",
-    "honestNote": "Framstegen återspeglar bara den verkliga status och de datum du registrerar – ingen automatisk eller påhittad färdigställandegrad.",
     "preApply": "Projektetapper visas här när uppdateringen för projektdrift har tillämpats.",
     "empty": "Inga etapper ännu. Lägg till den första fasen nedan.",
     "addHeading": "Lägg till en etapp",
@@ -6767,7 +6765,6 @@
       "attention": {
         "title": "Behöver uppmärksamhet",
         "empty": "Inget behöver uppmärksamhet just nu – statusar, checklistor och uppgifter som följs upp här är lugna.",
-        "note": "Härlett enbart från verkliga poster: driftstatusar som chefen har satt, öppna punkter i checklistan och öppna projektuppgifter. Inget annat poängsätts eller förutsägs.",
         "kind": {
           "worker_documents_needed": "Dokument behövs",
           "readiness_item_open": "Punkt i checklistan öppen",
@@ -6783,8 +6780,7 @@
         "notRecorded": "inte registrerat",
         "noWindow": "Inga projektdatum – överlappande bokningar har inte kontrollerats",
         "bookingConflict": "{n, plural, one {# överlappande accepterad bokning} other {# överlappande accepterade bokningar}}",
-        "noConflict": "Inga överlappande accepterade bokningar",
-        "note": "Tillgängligheten visar arbetstagarens egna registrerade fält. Överlappningar jämför de accepterade bokningar som är synliga för dig med projektets datumintervall. Behov av boende och transport följs inte upp ännu, så inget visas för dem."
+        "noConflict": "Inga överlappande accepterade bokningar"
       },
       "tasksTitle": "Projektuppgifter",
       "tasksEmpty": "Inga öppna uppgifter är kopplade till det här projektet.",
@@ -6792,17 +6788,14 @@
         "title": "Arbetsbelägg",
         "entriesLabel": "Journalposter",
         "photosLabel": "Uppladdade foton",
-        "note": "Verkligt antal journalposter som är kopplade till det här projektet och foton som arbetstagarna har bifogat till sina egna poster.",
         "link": "Öppna projektgalleriet"
       },
-      "honestNote": "Den här centralen sammanställer poster som redan finns. Milstolpar, ärenderegister och resurstabeller är inte byggda ännu och simuleras inte här.",
       "hours": {
         "title": "Timmar på det här projektet",
         "allocated": "Fördelade",
         "journaled": "Journalförda",
         "confirmed": "Bekräftade",
         "value": "{hours} h",
-        "note": "Fördelade – organisationens timposter på projektets arbetsobjekt; journalförda – personernas poster på det här projektet; bekräftade – journalposter som en chef har godkänt. Hålls isär, läggs aldrig ihop.",
         "unavailable": "kunde inte läsas",
         "noLedger": "inga timposter",
         "truncated": "Journalsiffrorna bygger på de första {count} posterna."
@@ -6816,7 +6809,6 @@
     "locationLabel": "Plats",
     "startLabel": "Start",
     "notSet": "—",
-    "schemaNote": "Visas enbart utifrån verkliga projektfält. Behövda yrken, antal personer och exakt platsprecision sparas inte ännu, så de visas inte.",
     "countersTitle": "Drift",
     "counters": {
       "totalAssigned": "Tilldelade",
@@ -6860,12 +6852,6 @@
       "playerCardLink": "Profil",
       "instructionLink": "Instruktioner",
       "skillClarifyLink": "Förtydligande av färdighet"
-    },
-    "notesTitle": "Vad siffrorna betyder",
-    "notes": {
-      "readiness": "\"Redo\" betyder att personen har ett namn, minst en angiven färdighet och minst en post med arbetsbelägg. Dokument ingår inte i beredskapen och sänker den aldrig – vad som behöver kontrolleras för det här jobbet kommer ni överens om före det slutliga avtalet. Det är ingen verifiering och ingen AI-bedömning.",
-      "documents": "Dokument följs inte upp som krav – ingen uppladdning behövs, och inget på den här tavlan visar ett dokument som mottaget eller kontrollerat om inte en chef markerar det så.",
-      "candidateSkill": "Kandidaters förtydliganden av färdigheter är privata för varje arbetstagare; de visas i arbetstagarens egen yrkesprofil, inte här."
     },
     "report": {
       "title": "Rapport om driftstatus"

@@ -822,8 +822,6 @@
     "ganttBlocks": "Blokkeert",
     "ganttNoStageGroup": "Niet aan een fase toegewezen",
     "title": "Projectfasen",
-    "intro": "Opeenvolgende fasen van dit project — voeg een fase toe, stel de echte status en geplande data in.",
-    "honestNote": "Voortgang toont alleen de echte status en data die u invoert — geen automatisch of verzonnen percentage.",
     "preApply": "Projectfasen verschijnen hier zodra de projectoperaties-update is toegepast.",
     "empty": "Nog geen fasen. Voeg hieronder de eerste fase toe.",
     "addHeading": "Fase toevoegen",
@@ -6767,7 +6765,6 @@
       "attention": {
         "title": "Vraagt aandacht",
         "empty": "Er vraagt nu niets om aandacht — de hier bijgehouden statussen, checklists en taken zijn rustig.",
-        "note": "Alleen afgeleid uit echte records: door de manager ingestelde operationele statussen, open checklistpunten en open projecttaken. Verder wordt niets gescoord of voorspeld.",
         "kind": {
           "worker_documents_needed": "Documenten nodig",
           "readiness_item_open": "Open checklistpunt",
@@ -6783,8 +6780,7 @@
         "notRecorded": "niet vastgelegd",
         "noWindow": "Project zonder data — boekingsoverlap niet gecontroleerd",
         "bookingConflict": "{n, plural, one {# overlappende geaccepteerde boeking} other {# overlappende geaccepteerde boekingen}}",
-        "noConflict": "Geen overlappende geaccepteerde boekingen",
-        "note": "Beschikbaarheid toont de door de werknemer zelf vastgelegde velden. Overlap vergelijkt de voor u zichtbare geaccepteerde boekingen met de datumband van dit project. Huisvestings- en vervoersbehoeften worden nog niet bijgehouden, dus daarvoor wordt niets getoond."
+        "noConflict": "Geen overlappende geaccepteerde boekingen"
       },
       "tasksTitle": "Projecttaken",
       "tasksEmpty": "Er zijn geen open taken aan dit project gekoppeld.",
@@ -6792,17 +6788,14 @@
         "title": "Werkbewijs",
         "entriesLabel": "Dagboekvermeldingen",
         "photosLabel": "Geüploade foto's",
-        "note": "Echte aantallen dagboekvermeldingen die aan dit project zijn gekoppeld en de foto's die werknemers aan hun eigen vermeldingen hebben toegevoegd.",
         "link": "Projectgalerij openen"
       },
-      "honestNote": "Dit centrum bundelt alleen records die al bestaan. Mijlpalen, issue-registers en middelentabellen zijn nog niet gebouwd en worden hier niet gesimuleerd.",
       "hours": {
         "title": "Uren op dit project",
         "allocated": "Toegewezen",
         "journaled": "In het logboek",
         "confirmed": "Bevestigd",
         "value": "{hours} u",
-        "note": "Toegewezen — de uurregistraties van de organisatie op de werkobjecten van dit project; logboek — de invoer van mensen op dit project; bevestigd — logboekinvoer die een manager heeft goedgekeurd. Apart gehouden, nooit opgeteld.",
         "unavailable": "kon niet worden gelezen",
         "noLedger": "geen uurregistratie",
         "truncated": "Logboekcijfers berusten op de eerste {count} invoeren."
@@ -6816,7 +6809,6 @@
     "locationLabel": "Locatie",
     "startLabel": "Start",
     "notSet": "—",
-    "schemaNote": "Alleen getoond op basis van echte projectvelden. Benodigde beroepen, aantal personen en exacte locatieprecisie worden nog niet opgeslagen en worden dus niet getoond.",
     "countersTitle": "Operaties",
     "counters": {
       "totalAssigned": "Toegewezen",
@@ -6860,12 +6852,6 @@
       "playerCardLink": "Profiel",
       "instructionLink": "Instructies",
       "skillClarifyLink": "Vaardigheidsverduidelijking"
-    },
-    "notesTitle": "Wat deze cijfers betekenen",
-    "notes": {
-      "readiness": "„Klaar” betekent dat er een naam is, minstens één opgegeven vaardigheid en minstens één registratie van werkbewijs. Documenten tellen niet mee voor gereedheid en verlagen die nooit — wat voor dit werk gecontroleerd moet worden, spreekt u af vóór de definitieve afspraak. Het is geen verificatie en geen AI-oordeel.",
-      "documents": "U hoeft geen documenten te uploaden. Nergens op dit bord staat een document als ontvangen of gecontroleerd, tenzij een manager dat markeert.",
-      "candidateSkill": "Verduidelijkingen van kandidaat-vaardigheden zijn privé voor elke werknemer; ze staan in het eigen professionele profiel van de werknemer, niet hier."
     },
     "report": {
       "title": "Operationeel statusrapport"

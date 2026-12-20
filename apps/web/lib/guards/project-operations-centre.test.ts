@@ -228,7 +228,8 @@ describe("2. no fake models — absent models render NOTHING", () => {
 
   it("the copy says composition-of-existing, never claims absent models or verification", () => {
     const en = JSON.parse(read("messages/en.json")).projectOps.centre;
-    expect(en.honestNote).toMatch(/not built yet and are not simulated/i);
+    // Owner 2026-12-20: no scope notes; the centre simply shows what exists.
+    expect(en.honestNote).toBeUndefined();
     const blob = JSON.stringify(en).toLowerCase();
     expect(blob).not.toMatch(/\bverified\b|\bguaranteed\b|forecast|predicted score/);
   });
@@ -430,7 +431,7 @@ describe("6. the page keeps the board AND renders the composed sections honestly
     expect(PAGE).toMatch(/ops-centre-resources/);
     expect(PAGE).toMatch(/ops-centre-tasks/);
     expect(PAGE).toMatch(/ops-centre-evidence/);
-    expect(PAGE).toMatch(/ops-centre-honest-note/);
+    expect(PAGE).not.toMatch(/ops-centre-honest-note/);
   });
 
   it("status is the STORED lifecycle value (labelled, never derived) and counts come from the composed reads", () => {
@@ -635,7 +636,6 @@ describe("8. copy resolves in every ACTIVE locale (frozen-subset convention)", (
     "projectOps.centre.housingUnknown",
     "projectOps.centre.attention.title",
     "projectOps.centre.attention.empty",
-    "projectOps.centre.attention.note",
     "projectOps.centre.attention.kind.worker_documents_needed",
     "projectOps.centre.attention.kind.readiness_item_open",
     "projectOps.centre.attention.kind.task_overdue",
@@ -648,15 +648,12 @@ describe("8. copy resolves in every ACTIVE locale (frozen-subset convention)", (
     "projectOps.centre.resources.noWindow",
     "projectOps.centre.resources.bookingConflict",
     "projectOps.centre.resources.noConflict",
-    "projectOps.centre.resources.note",
     "projectOps.centre.tasksTitle",
     "projectOps.centre.tasksEmpty",
     "projectOps.centre.evidence.title",
     "projectOps.centre.evidence.entriesLabel",
     "projectOps.centre.evidence.photosLabel",
-    "projectOps.centre.evidence.note",
     "projectOps.centre.evidence.link",
-    "projectOps.centre.honestNote",
     // The module card's reused copy.
     "projects.title",
     "projects.intro",

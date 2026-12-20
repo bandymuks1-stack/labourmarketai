@@ -822,8 +822,6 @@
     "ganttBlocks": "Blokerer",
     "ganttNoStageGroup": "Ikke tilknyttet en fase",
     "title": "Projektfaser",
-    "intro": "Projektets faser i rækkefølge — tilføj en fase, angiv dens reelle status og planlagte datoer.",
-    "honestNote": "Fremdriften afspejler kun den reelle status og de datoer, du registrerer — ingen automatisk eller opfundet færdiggørelsesprocent.",
     "preApply": "Projektfaser vises her, når opdateringen af projektdriften er anvendt.",
     "empty": "Ingen faser endnu. Tilføj den første fase nedenfor.",
     "addHeading": "Tilføj en fase",
@@ -6306,7 +6304,6 @@
       "attention": {
         "title": "Kræver opmærksomhed",
         "empty": "Intet kræver opmærksomhed lige nu — de statusser, tjeklister og opgaver, der følges her, er rolige.",
-        "note": "Afledt udelukkende af reelle registreringer: driftsstatusser sat af ledere, åbne punkter på tjeklister og åbne projektopgaver. Intet andet scores eller forudsiges.",
         "kind": {
           "worker_documents_needed": "Dokumenter påkrævet",
           "readiness_item_open": "Tjeklistepunkt åbent",
@@ -6322,8 +6319,7 @@
         "notRecorded": "ikke registreret",
         "noWindow": "Ingen projektdatoer — overlap med bookinger ikke kontrolleret",
         "bookingConflict": "{n, plural, one {# overlappende accepteret booking} other {# overlappende accepterede bookinger}}",
-        "noConflict": "Ingen overlappende accepterede bookinger",
-        "note": "Tilgængelighed viser arbejdstagerens egne registrerede felter. Overlap sammenligner de accepterede bookinger, du kan se, med dette projekts datointerval. Behov for indkvartering og transport følges ikke endnu, så der vises intet for dem."
+        "noConflict": "Ingen overlappende accepterede bookinger"
       },
       "tasksTitle": "Projektopgaver",
       "tasksEmpty": "Ingen åbne opgaver er knyttet til dette projekt.",
@@ -6331,17 +6327,14 @@
         "title": "Dokumentation af arbejde",
         "entriesLabel": "Journalposter",
         "photosLabel": "Uploadede fotos",
-        "note": "Reelle antal journalposter knyttet til dette projekt og de fotos, arbejdstagere har vedhæftet deres egne journalposter.",
         "link": "Åbn projektgalleriet"
       },
-      "honestNote": "Dette center sammensætter registreringer, der allerede findes. Milepæle, registre over problemer og ressourcetabeller er ikke bygget endnu og simuleres ikke her.",
       "hours": {
         "title": "Timer på dette projekt",
         "allocated": "Allokeret",
         "journaled": "Journalført",
         "confirmed": "Bekræftet",
         "value": "{hours} t",
-        "note": "Allokeret — organisationens timeregistreringer på dette projekts arbejdsobjekter; journalført — personers journalposter på dette projekt; bekræftet — journalposter, som en leder har godkendt. Holdes adskilt og lægges aldrig sammen.",
         "unavailable": "kunne ikke læses",
         "noLedger": "ingen timeregistreringer",
         "truncated": "Journaltallene bygger på de første {count} journalposter."
@@ -6355,7 +6348,6 @@
     "locationLabel": "Sted",
     "startLabel": "Start",
     "notSet": "—",
-    "schemaNote": "Vises kun ud fra reelle projektfelter. Påkrævede erhverv, antal personer og præcis placering af arbejdsstedet gemmes ikke endnu, så de vises ikke.",
     "countersTitle": "Drift",
     "counters": {
       "totalAssigned": "Tildelt",
@@ -6399,12 +6391,6 @@
       "playerCardLink": "Profil",
       "instructionLink": "Instruktioner",
       "skillClarifyLink": "Afklaring af færdighed"
-    },
-    "notesTitle": "Hvad disse tal betyder",
-    "notes": {
-      "readiness": "\"Klar\" betyder, at personen har et navn, mindst én selvangivet færdighed og mindst én post med dokumentation af arbejde. Dokumenter indgår ikke i parathed og sænker den aldrig — hvad der skal kontrolleres for dette job, aftales før den endelige aftale. Det er ikke en verificering eller en AI-vurdering.",
-      "documents": "Dokumenter følges ikke som et krav — der kræves ingen upload, og intet på denne tavle viser et dokument som modtaget eller kontrolleret, medmindre en leder markerer det sådan.",
-      "candidateSkill": "Kandidaters afklaringer af færdigheder er private for hver arbejdstager; de vises på arbejdstagerens egen professionelle profil, ikke her."
     },
     "report": {
       "title": "Rapport over driftsstatus"

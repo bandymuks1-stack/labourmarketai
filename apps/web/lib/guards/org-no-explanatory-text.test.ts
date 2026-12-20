@@ -142,6 +142,34 @@ const ROWS: readonly Row[] = [
       { file: "lib/company/company-section-labels.ts", absent: [/inviteDescription/, /inviteNoteHint/, /inviteShareLinkHint/] },
     ],
   },
+  {
+    item: "Project operations: schema note, 'what these numbers mean' block and per-section notes",
+    removedKeys: [
+      "projectOps.schemaNote",
+      "projectOps.notesTitle",
+      "projectOps.notes",
+      "projectOps.centre.honestNote",
+      "projectOps.centre.attention.note",
+      "projectOps.centre.resources.note",
+      "projectOps.centre.evidence.note",
+      "projectOps.centre.hours.note",
+    ],
+    sources: [
+      {
+        file: "components/app/project-operations-board.tsx",
+        absent: [/schemaNote/, /notesTitle/, /ops-honesty-notes/, /readinessHonestyNote/, /documentsNote/, /candidateSkillNote/],
+      },
+      {
+        file: "app/[locale]/dashboard/projects/[id]/operations/page.tsx",
+        absent: [/tCentre\("honestNote"\)/, /tCentre\("(attention|resources|evidence|hours)\.note"\)/, /schemaNote/, /notes\./],
+      },
+    ],
+  },
+  {
+    item: "Project stages: intro and honest note",
+    removedKeys: ["projectStages.intro", "projectStages.honestNote"],
+    sources: [{ file: "components/app/project-stages-panel.tsx", absent: [/t\("intro"\)/, /t\("honestNote"\)/] }],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {
@@ -188,6 +216,12 @@ describe("organization workspace: states replace sentences", () => {
   });
   it("the roster keeps its consent line: a name is not an account and not consent", () => {
     expect(read("components/app/organization-roster-section.tsx")).toMatch(/t\("meaning"\)/);
+  });
+  it("project operations keep their legal lines once: 'ready' and 'checked' are not legal verification", () => {
+    const board = read("components/app/project-operations-board.tsx");
+    expect((board.match(/\{labels\.statusHelper\}/g) ?? []).length).toBe(1);
+    expect((board.match(/\{labels\.checklist\.helper\}/g) ?? []).length).toBe(1);
+    expect(read("app/[locale]/dashboard/projects/[id]/operations/page.tsx")).toMatch(/t\("manage\.completeHint"\)/);
   });
   it("a free person without absence data reads 'free?' with a dimmed dot", () => {
     const src = read("components/app/company-home-field-section.tsx");

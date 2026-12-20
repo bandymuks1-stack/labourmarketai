@@ -822,8 +822,6 @@
     "ganttBlocks": "Blockiert",
     "ganttNoStageGroup": "Keiner Phase zugeordnet",
     "title": "Projektphasen",
-    "intro": "Aufeinanderfolgende Phasen dieses Projekts — fügen Sie eine Phase hinzu, legen Sie den echten Status und geplante Termine fest.",
-    "honestNote": "Der Fortschritt zeigt nur den von Ihnen erfassten echten Status und Termine — keine automatischen oder erfundenen Prozentwerte.",
     "preApply": "Projektphasen erscheinen hier, sobald das Projektoperations-Update angewendet ist.",
     "empty": "Noch keine Phasen. Fügen Sie unten die erste Phase hinzu.",
     "addHeading": "Phase hinzufügen",
@@ -6767,7 +6765,6 @@
       "attention": {
         "title": "Braucht Aufmerksamkeit",
         "empty": "Im Moment braucht nichts Aufmerksamkeit — die hier verfolgten Status, Checklisten und Aufgaben sind ruhig.",
-        "note": "Nur aus echten Datensätzen abgeleitet: vom Manager gesetzte operative Status, offene Checklistenpunkte und offene Projektaufgaben. Nichts weiter wird bewertet oder vorhergesagt.",
         "kind": {
           "worker_documents_needed": "Dokumente erforderlich",
           "readiness_item_open": "Offener Checklistenpunkt",
@@ -6783,8 +6780,7 @@
         "notRecorded": "nicht erfasst",
         "noWindow": "Projekt ohne Zeitraum — Buchungsüberschneidungen nicht geprüft",
         "bookingConflict": "{n, plural, one {# überschneidende angenommene Buchung} other {# überschneidende angenommene Buchungen}}",
-        "noConflict": "Keine überschneidenden angenommenen Buchungen",
-        "note": "Die Verfügbarkeit zeigt die vom Arbeiter selbst erfassten Felder. Überschneidungen vergleichen die für Sie sichtbaren angenommenen Buchungen mit dem Zeitraum dieses Projekts. Unterkunfts- und Transportbedarf wird noch nicht erfasst; dafür wird nichts angezeigt."
+        "noConflict": "Keine überschneidenden angenommenen Buchungen"
       },
       "tasksTitle": "Projektaufgaben",
       "tasksEmpty": "Mit diesem Projekt sind keine offenen Aufgaben verknüpft.",
@@ -6792,17 +6788,14 @@
         "title": "Arbeitsnachweis",
         "entriesLabel": "Journaleinträge",
         "photosLabel": "Hochgeladene Fotos",
-        "note": "Echte Anzahl der mit diesem Projekt verknüpften Journaleinträge und der Fotos, die Arbeiter an ihre eigenen Einträge angehängt haben.",
         "link": "Projektgalerie öffnen"
       },
-      "honestNote": "Dieses Zentrum setzt nur bereits vorhandene Datensätze zusammen. Meilensteine, Problemregister und Ressourcentabellen existieren noch nicht und werden hier nicht simuliert.",
       "hours": {
         "title": "Stunden in diesem Projekt",
         "allocated": "Zugewiesen",
         "journaled": "Im Journal",
         "confirmed": "Bestätigt",
         "value": "{hours} Std.",
-        "note": "Zugewiesen — die Stundenaufzeichnungen der Organisation auf den Arbeitsobjekten dieses Projekts; Journal — die Einträge der Personen zu diesem Projekt; bestätigt — Journaleinträge, die eine Führungskraft freigegeben hat. Getrennt geführt, nie zusammengezählt.",
         "unavailable": "konnte nicht gelesen werden",
         "noLedger": "keine Stundenaufzeichnung",
         "truncated": "Die Journalzahlen beruhen auf den ersten {count} Einträgen."
@@ -6816,7 +6809,6 @@
     "locationLabel": "Standort",
     "startLabel": "Start",
     "notSet": "—",
-    "schemaNote": "Angezeigt werden nur echte Projektfelder. Benötigte Berufe, Personenzahl und die genaue Standortpräzision werden noch nicht gespeichert und daher nicht angezeigt.",
     "countersTitle": "Einsatzübersicht",
     "counters": {
       "totalAssigned": "Zugewiesen",
@@ -6860,12 +6852,6 @@
       "playerCardLink": "Profil",
       "instructionLink": "Anweisungen",
       "skillClarifyLink": "Fähigkeitsklärung"
-    },
-    "notesTitle": "Was diese Zahlen bedeuten",
-    "notes": {
-      "readiness": "„Bereit“ heißt: Es gibt einen Namen, mindestens eine angegebene Fähigkeit und mindestens einen Arbeitsnachweis. Dokumente zählen nicht zur Bereitschaft und senken sie nie — was für diese Arbeit geprüft werden muss, wird vor der endgültigen Vereinbarung abgestimmt. Es ist weder eine Verifizierung noch eine KI-Bewertung.",
-      "documents": "Es müssen keine Dokumente hochgeladen werden. Nirgends auf dieser Tafel gilt ein Dokument als erhalten oder geprüft, solange eine Führungskraft es nicht so markiert.",
-      "candidateSkill": "Klärungen zu Kandidaten-Fähigkeiten sind für jede Arbeitskraft privat; sie werden im eigenen Berufsprofil der Arbeitskraft angezeigt, nicht hier."
     },
     "report": {
       "title": "Bericht zum Einsatzstatus"

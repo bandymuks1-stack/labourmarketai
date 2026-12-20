@@ -46,7 +46,6 @@ export interface OperationsBoardLabels {
   locationLabel: string;
   startLabel: string;
   notSet: string;
-  schemaNote: string;
   // counters
   countersTitle: string;
   totalAssigned: string;
@@ -89,11 +88,6 @@ export interface OperationsBoardLabels {
   playerCardLink: string;
   instructionLink: string;
   skillClarifyLink: string;
-  // honesty notes
-  notesTitle: string;
-  documentsNote: string;
-  candidateSkillNote: string;
-  readinessHonestyNote: string;
   // v2 — operational status
   statusTitle: string;
   statusEmpty: string;
@@ -700,7 +694,6 @@ export function ProjectOperationsBoard({
             {labels.startLabel}: {project.startDate ?? labels.notSet}
           </span>
         </div>
-        <p className="text-meta leading-relaxed text-text-muted">{labels.schemaNote}</p>
       </header>
 
       <section className="flex flex-col gap-3">
@@ -899,18 +892,9 @@ export function ProjectOperationsBoard({
         )}
       </section>
 
-      <section className="flex flex-col gap-2" data-testid="ops-honesty-notes">
-        <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
-          {labels.notesTitle}
-        </h2>
-        <ul className="flex flex-col gap-1 text-meta leading-relaxed text-text-muted">
-          <li>{labels.readinessHonestyNote}</li>
-          <li>{labels.statusHelper}</li>
-          <li>{labels.checklist.helper}</li>
-          <li>{labels.documentsNote}</li>
-          <li>{labels.candidateSkillNote}</li>
-        </ul>
-      </section>
+      {/* One legal line, once: a "ready" status is the manager's own mark,
+          not a legal verification. */}
+      <p className="text-meta text-text-muted" data-testid="ops-status-legal">{labels.statusHelper}</p>
     </div>
   );
 }

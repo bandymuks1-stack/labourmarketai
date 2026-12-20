@@ -822,8 +822,6 @@
     "ganttBlocks": "Blokuoja",
     "ganttNoStageGroup": "Nepriskirta etapui",
     "title": "Projekto etapai",
-    "intro": "Nuoseklūs šio projekto etapai — pridėkite etapą, nustatykite realią būseną ir planuojamas datas.",
-    "honestNote": "Pažanga rodo tik jūsų įvestą realią būseną ir datas — jokių automatinių ar išgalvotų procentų.",
     "preApply": "Projekto etapai bus matomi, kai bus pritaikytas projektų operacijų atnaujinimas.",
     "empty": "Etapų dar nėra. Pridėkite pirmą etapą žemiau.",
     "addHeading": "Pridėti etapą",
@@ -6767,7 +6765,6 @@
       "attention": {
         "title": "Reikia dėmesio",
         "empty": "Šiuo metu dėmesio nieko nereikia — čia sekami statusai, sąrašai ir užduotys ramūs.",
-        "note": "Išvesta tik iš tikrų įrašų: vadovo nustatytų operacinių statusų, atvirų sąrašo punktų ir atvirų projekto užduočių. Niekas daugiau nevertinama ir neprognozuojama.",
         "kind": {
           "worker_documents_needed": "Reikia dokumentų",
           "readiness_item_open": "Atviras sąrašo punktas",
@@ -6783,8 +6780,7 @@
         "notRecorded": "neužfiksuota",
         "noWindow": "Projektas be datų — rezervacijų persidengimai netikrinami",
         "bookingConflict": "{n, plural, one {# persidengianti priimta rezervacija} few {# persidengiančios priimtos rezervacijos} other {# persidengiančių priimtų rezervacijų}}",
-        "noConflict": "Persidengiančių priimtų rezervacijų nėra",
-        "note": "Prieinamumas rodo paties darbuotojo užfiksuotus laukus. Persidengimai lygina jums matomas priimtas rezervacijas su šio projekto datų juosta. Apgyvendinimo ir transporto poreikiai dar nesekami, todėl apie juos nieko nerodoma."
+        "noConflict": "Persidengiančių priimtų rezervacijų nėra"
       },
       "tasksTitle": "Projekto užduotys",
       "tasksEmpty": "Su šiuo projektu susietų atvirų užduočių nėra.",
@@ -6792,17 +6788,14 @@
         "title": "Darbo įrodymai",
         "entriesLabel": "Žurnalo įrašai",
         "photosLabel": "Įkeltos nuotraukos",
-        "note": "Tikri su šiuo projektu susietų žurnalo įrašų ir darbuotojų prie savo įrašų pridėtų nuotraukų skaičiai.",
         "link": "Atidaryti projekto galeriją"
       },
-      "honestNote": "Šis centras sudėlioja tik jau egzistuojančius įrašus. Etapai, problemų registrai ir išteklių lentelės dar nesukurtos ir čia nėra imituojamos.",
       "hours": {
         "title": "Valandos šiame projekte",
         "allocated": "Apskaitoje",
         "journaled": "Žurnale",
         "confirmed": "Patvirtinta",
         "value": "{hours} val.",
-        "note": "Apskaita — organizacijos valandų įrašai šio projekto objektuose; žurnalas — žmonių įrašai prie šio projekto; patvirtinta — vadovo patvirtinti žurnalo įrašai. Skaičiuojama atskirai, nesumuojama.",
         "unavailable": "nepavyko nuskaityti",
         "noLedger": "apskaitos nėra",
         "truncated": "Žurnalo skaičiai remiasi pirmais {count} įrašais."
@@ -6816,7 +6809,6 @@
     "locationLabel": "Vieta",
     "startLabel": "Pradžia",
     "notSet": "—",
-    "schemaNote": "Rodomi tik realūs projekto laukai. Reikalingos profesijos, žmonių skaičius ir tikslus objektas dar nesaugomi, todėl nerodomi.",
     "countersTitle": "Operacijos",
     "counters": {
       "totalAssigned": "Priskirta",
@@ -6860,12 +6852,6 @@
       "playerCardLink": "Profilis",
       "instructionLink": "Nurodymai",
       "skillClarifyLink": "Įgūdžių patikslinimas"
-    },
-    "notesTitle": "Ką reiškia šie skaičiai",
-    "notes": {
-      "readiness": "„Pasiruošęs“ reiškia, kad yra vardas, bent vienas nurodytas įgūdis ir bent vienas darbo įrodymo įrašas. Dokumentai į pasirengimą neįskaičiuojami ir jo nemažina — tai, ką reikia patikrinti šiam darbui, sutariama prieš galutinį susitarimą. Tai nėra patvirtinimas ar dirbtinio intelekto vertinimas.",
-      "documents": "Dokumentų įkelti nereikia. Jokioje šios lentos vietoje dokumentas nerodomas kaip priimtas ar patvirtintas, kol to nepažymi vadovas.",
-      "candidateSkill": "Įgūdžių patikslinimai yra privatūs kiekvienam darbuotojui; jie rodomi paties darbuotojo profesiniame profilyje, o ne čia."
     },
     "report": {
       "title": "Operacijų būsenos ataskaita"

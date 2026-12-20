@@ -822,8 +822,6 @@
     "ganttBlocks": "Blocks",
     "ganttNoStageGroup": "Not assigned to a stage",
     "title": "Project stages",
-    "intro": "Ordered phases of this project — add a stage, set its real status and planned dates.",
-    "honestNote": "Progress reflects only the real status and dates you record — no automatic or fabricated completion percentage.",
     "preApply": "Project stages will appear here once the project-operations update is applied.",
     "empty": "No stages yet. Add the first phase below.",
     "addHeading": "Add a stage",
@@ -6767,7 +6765,6 @@
       "attention": {
         "title": "Needs attention",
         "empty": "Nothing needs attention right now — the statuses, checklists and tasks tracked here are calm.",
-        "note": "Derived only from real records: manager-set operational statuses, open checklist items and open project tasks. Nothing else is scored or predicted.",
         "kind": {
           "worker_documents_needed": "Documents needed",
           "readiness_item_open": "Checklist item open",
@@ -6783,8 +6780,7 @@
         "notRecorded": "not recorded",
         "noWindow": "No project dates — booking overlaps not checked",
         "bookingConflict": "{n, plural, one {# overlapping accepted booking} other {# overlapping accepted bookings}}",
-        "noConflict": "No overlapping accepted bookings",
-        "note": "Availability shows the worker's own recorded fields. Overlaps compare the accepted bookings visible to you with this project's date band. Accommodation and transport needs are not tracked yet, so nothing is shown for them."
+        "noConflict": "No overlapping accepted bookings"
       },
       "tasksTitle": "Project tasks",
       "tasksEmpty": "No open tasks are linked to this project.",
@@ -6792,17 +6788,14 @@
         "title": "Work evidence",
         "entriesLabel": "Journal entries",
         "photosLabel": "Uploaded photos",
-        "note": "Real counts of journal entries linked to this project and the photos workers attached to their own entries.",
         "link": "Open the project gallery"
       },
-      "honestNote": "This centre composes records that already exist. Milestones, issue registers and resource tables are not built yet and are not simulated here.",
       "hours": {
         "title": "Hours on this project",
         "allocated": "Allocated",
         "journaled": "Journaled",
         "confirmed": "Confirmed",
         "value": "{hours} h",
-        "note": "Allocated — the organization's hour records on this project's work objects; journaled — people's entries on this project; confirmed — journal entries a manager approved. Kept apart, never added together.",
         "unavailable": "could not be read",
         "noLedger": "no hour records",
         "truncated": "Journal figures rest on the first {count} entries."
@@ -6816,7 +6809,6 @@
     "locationLabel": "Location",
     "startLabel": "Start",
     "notSet": "—",
-    "schemaNote": "Shown from real project fields only. Needed professions, headcount and exact site precision are not stored yet, so they are not shown.",
     "countersTitle": "Operations",
     "counters": {
       "totalAssigned": "Assigned",
@@ -6860,12 +6852,6 @@
       "playerCardLink": "Profile",
       "instructionLink": "Instructions",
       "skillClarifyLink": "Skill clarification"
-    },
-    "notesTitle": "What these numbers mean",
-    "notes": {
-      "readiness": "\"Ready\" means the person has a name, at least one declared skill and at least one work-evidence entry. Documents are not part of readiness and never lower it — what needs checking for this job is agreed before the final agreement. It is not a verification or an AI judgement.",
-      "documents": "Documents are not tracked as a requirement — no upload is needed, and nothing on this board shows a document as received or checked unless a manager marks it so.",
-      "candidateSkill": "Candidate skill clarifications are private to each worker; they are shown on the worker's own professional profile, not here."
     },
     "report": {
       "title": "Operational status report"

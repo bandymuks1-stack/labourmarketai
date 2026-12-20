@@ -822,8 +822,6 @@
     "ganttBlocks": "Blokuje",
     "ganttNoStageGroup": "Nieprzypisane do etapu",
     "title": "Etapy projektu",
-    "intro": "Uporządkowane fazy tego projektu — można dodać etap, ustawić jego rzeczywisty status i planowane daty.",
-    "honestNote": "Postęp odzwierciedla wyłącznie rzeczywisty status i daty, które Państwo zapisują — bez automatycznego ani wymyślonego procentu ukończenia.",
     "preApply": "Etapy projektu pojawią się tutaj po zastosowaniu aktualizacji operacji projektowych.",
     "empty": "Brak jeszcze etapów. Proszę dodać pierwszą fazę poniżej.",
     "addHeading": "Dodaj etap",
@@ -6767,7 +6765,6 @@
       "attention": {
         "title": "Wymaga uwagi",
         "empty": "Obecnie nic nie wymaga uwagi — statusy, listy kontrolne i zadania śledzone tutaj są spokojne.",
-        "note": "Wyprowadzone wyłącznie z rzeczywistych zapisów: statusów operacyjnych ustawionych przez kierownika, otwartych pozycji listy kontrolnej i otwartych zadań projektu. Nic innego nie jest oceniane ani przewidywane.",
         "kind": {
           "worker_documents_needed": "Potrzebne dokumenty",
           "readiness_item_open": "Otwarta pozycja listy kontrolnej",
@@ -6783,8 +6780,7 @@
         "notRecorded": "nie zapisano",
         "noWindow": "Brak dat projektu — nie sprawdzono nakładania się rezerwacji",
         "bookingConflict": "{n, plural, one {# nakładająca się zaakceptowana rezerwacja} few {# nakładające się zaakceptowane rezerwacje} many {# nakładających się zaakceptowanych rezerwacji} other {# nakładającej się zaakceptowanej rezerwacji}}",
-        "noConflict": "Brak nakładających się zaakceptowanych rezerwacji",
-        "note": "Dostępność pokazuje własne zapisane pola pracownika. Nakładanie się porównuje widoczne dla Państwa zaakceptowane rezerwacje z przedziałem dat tego projektu. Potrzeby zakwaterowania i transportu nie są jeszcze śledzone, więc nic dla nich nie jest pokazywane."
+        "noConflict": "Brak nakładających się zaakceptowanych rezerwacji"
       },
       "tasksTitle": "Zadania projektu",
       "tasksEmpty": "Z tym projektem nie jest powiązane żadne otwarte zadanie.",
@@ -6792,17 +6788,14 @@
         "title": "Dowody pracy",
         "entriesLabel": "Wpisy w dzienniku",
         "photosLabel": "Przesłane zdjęcia",
-        "note": "Rzeczywiste liczby wpisów w dzienniku powiązanych z tym projektem oraz zdjęć dołączonych przez pracowników do swoich wpisów.",
         "link": "Otwórz galerię projektu"
       },
-      "honestNote": "To centrum zestawia już istniejące zapisy. Kamienie milowe, rejestry problemów i tabele zasobów nie są jeszcze zbudowane i nie są tu symulowane.",
       "hours": {
         "title": "Godziny w tym projekcie",
         "allocated": "Przydzielone",
         "journaled": "Z dziennika",
         "confirmed": "Potwierdzone",
         "value": "{hours} godz.",
-        "note": "Przydzielone — zapisy godzin organizacji dla obiektów pracy tego projektu; z dziennika — wpisy osób w tym projekcie; potwierdzone — wpisy dziennika zatwierdzone przez kierownika. Trzymane osobno, nigdy nie sumowane.",
         "unavailable": "nie udało się odczytać",
         "noLedger": "brak zapisów godzin",
         "truncated": "Liczby z dziennika opierają się na pierwszych {count} wpisach."
@@ -6816,7 +6809,6 @@
     "locationLabel": "Lokalizacja",
     "startLabel": "Rozpoczęcie",
     "notSet": "—",
-    "schemaNote": "Pokazywane wyłącznie na podstawie rzeczywistych pól projektu. Potrzebne zawody, liczba osób i dokładna precyzja lokalizacji budowy nie są jeszcze zapisywane, więc nie są pokazywane.",
     "countersTitle": "Operacje",
     "counters": {
       "totalAssigned": "Przypisano",
@@ -6860,12 +6852,6 @@
       "playerCardLink": "Profil",
       "instructionLink": "Instrukcje",
       "skillClarifyLink": "Wyjaśnienie umiejętności"
-    },
-    "notesTitle": "Co oznaczają te liczby",
-    "notes": {
-      "readiness": "„Gotowy” oznacza, że jest imię, co najmniej jedna zadeklarowana umiejętność i co najmniej jeden wpis dowodu pracy. Dokumenty nie wchodzą w gotowość i nigdy jej nie obniżają — to, co trzeba sprawdzić dla tej pracy, uzgadnia się przed ostatecznym porozumieniem. To nie jest weryfikacja ani ocena AI.",
-      "documents": "Nie trzeba przesyłać dokumentów. Nigdzie na tej tablicy dokument nie jest pokazany jako otrzymany lub sprawdzony, dopóki kierownik tego nie oznaczy.",
-      "candidateSkill": "Wyjaśnienia umiejętności kandydatów są prywatne dla każdego pracownika; są pokazywane w profilu zawodowym pracownika, nie tutaj."
     },
     "report": {
       "title": "Raport statusu operacyjnego"
