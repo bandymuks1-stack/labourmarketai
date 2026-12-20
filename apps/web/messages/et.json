@@ -10,8 +10,7 @@
     "readError": "Salvestatud valikut ei õnnestunud lugeda. Selle muutmiseks laadige leht uuesti."
   },
   "demandReadback": {
-    "notVerifiedYet": "Teie ettevõte ei ole veel kinnitatud, seega siin esitatud vajadusi töötajatele enne kinnitamise lõppu ei näidata.",
-    "notVerifiedHowTo": "Lisa registrikood ja taotle ülevaatust",
+    "notVerifiedHowTo": "Kinnita ettevõte",
     "heading": "[EN] Your submitted requests",
     "note": "[EN] Saved to your private space and reviewed manually — we don't suggest candidates automatically. Status updates appear here.",
     "empty": "[EN] No requests submitted yet. Submit your need above and it will appear here with its status.",
@@ -36,7 +35,8 @@
       "agreed": "Nõustus kuupäevadega: {count} — määra projekti",
       "declined": "Keeldus: {count} — vaata teisi kandidaate",
       "unreadable": "Sinu päringute ülevaatuse ja broneeringute edenemist ei õnnestunud praegu lugeda."
-    }
+    },
+    "hiddenFromWorkers": "Töötajatele ei näidata"
   },
   "journey": {
     "eyebrow": "Kuidas see töötab",
@@ -212,7 +212,6 @@
           "sending": "[EN] Sending...",
           "done": "[EN] Saved. Your need is now visible in your space.",
           "error": "[EN] Couldn't send. Please try again.",
-          "progressHelper": "[EN] These steps show progress. Active actions are shown below.",
           "errorOpenNeedLimitUpgrade": "Selle organisatsiooni tasuta plaan lubab 1 aktiivse ametikoha. Sulge üks või aktiveeri plaan „START“ (95 €/kuu) organisatsiooni kontol.",
           "errorOpenNeedLimitIndividual": "See organisatsioon on saavutanud oma plaani aktiivsete ametikohtade piiri. Midagi ei võetud ega muudetud. Võta meiega ühendust.",
           "openNeedUsage": "Aktiivsed ametikohad: kasutatud {used} / {limit} · jäänud {remaining}",

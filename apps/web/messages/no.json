@@ -10,8 +10,7 @@
     "readError": "Det lagrede valget ditt kunne ikke leses. Last inn siden på nytt for å endre det."
   },
   "demandReadback": {
-    "notVerifiedYet": "Bedriften din er ennå ikke verifisert, så behovene du sender inn her vises ikke for arbeidere før verifiseringen er fullført.",
-    "notVerifiedHowTo": "Legg til organisasjonsnummer og be om en gjennomgang",
+    "notVerifiedHowTo": "Bekreft bedriften",
     "heading": "[EN] Your submitted requests",
     "note": "[EN] Saved to your private space and reviewed manually — we don't suggest candidates automatically. Status updates appear here.",
     "empty": "[EN] No requests submitted yet. Submit your need above and it will appear here with its status.",
@@ -36,7 +35,8 @@
       "agreed": "Har godtatt datoene: {count} — tildel til et prosjekt",
       "declined": "Avslått: {count} — se andre kandidater",
       "unreadable": "Fremdriften i vurdering og bookinger på forespørslene dine kunne ikke leses akkurat nå."
-    }
+    },
+    "hiddenFromWorkers": "Vises ikke for arbeidstakere"
   },
   "journey": {
     "eyebrow": "Slik fungerer det",
@@ -212,7 +212,6 @@
           "sending": "[EN] Sending...",
           "done": "[EN] Saved. Your need is now visible in your space.",
           "error": "[EN] Couldn't send. Please try again.",
-          "progressHelper": "[EN] These steps show progress. Active actions are shown below.",
           "errorOpenNeedLimitUpgrade": "Gratisplanen til denne organisasjonen tillater 1 aktiv stilling. Lukk én, eller aktiver START-planen (95 €/måned) i organisasjonskontoen.",
           "errorOpenNeedLimitIndividual": "Denne organisasjonen har nådd grensen for aktive stillinger i planen sin. Ingenting ble belastet eller endret. Kontakt oss.",
           "openNeedUsage": "Aktive stillinger: {used} av {limit} brukt · {remaining} igjen",

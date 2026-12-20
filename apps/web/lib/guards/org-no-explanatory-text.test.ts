@@ -98,6 +98,23 @@ const ROWS: readonly Row[] = [
       },
     ],
   },
+  {
+    item: "Needs page: stepper caption, door notes and the not-verified sentence",
+    removedKeys: [
+      "auth.dashboard.wow.demand.progressHelper",
+      "organizationDoors.pages.needs.matchingNote",
+      "organizationDoors.pages.needsSides.needNote",
+      "organizationDoors.pages.needsSides.offerNote",
+      "organizationDoors.pages.needsSides.boardNote",
+      "demandReadback.notVerifiedYet",
+    ],
+    sources: [
+      {
+        file: "app/[locale]/dashboard/company/needs/page.tsx",
+        absent: [/progressHelper/, /matchingNote/, /needNote/, /offerNote/, /boardNote/, /notVerifiedYet/],
+      },
+    ],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {
@@ -124,6 +141,14 @@ describe("organization workspace: states replace sentences", () => {
     const lt = catalogue("lt.json");
     expect(at(lt, "companyHome.offers.notPublic")).toBe("Neviešas");
     expect(at(lt, "companyHome.offers.empty")).toBe("Pasiūlymų nėra");
+  });
+  it("the needs doors name themselves; an unverified company sees a chip and the way forward", () => {
+    const lt = catalogue("lt.json");
+    expect(at(lt, "organizationDoors.pages.needsSides.needDoor")).toBe("Ieškome žmonių");
+    expect(at(lt, "organizationDoors.pages.needsSides.offerDoor")).toBe("Siūlome žmones");
+    expect(at(lt, "organizationDoors.pages.needsSides.boardDoor")).toBe("Kitų poreikiai");
+    expect(at(lt, "demandReadback.hiddenFromWorkers")).toBe("Nerodoma darbuotojams");
+    expect(at(lt, "demandReadback.notVerifiedHowTo")).toBe("Patvirtinti įmonę");
   });
   it("a free person without absence data reads 'free?' with a dimmed dot", () => {
     const src = read("components/app/company-home-field-section.tsx");

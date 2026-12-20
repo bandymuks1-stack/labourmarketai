@@ -2049,8 +2049,7 @@
     }
   },
   "demandReadback": {
-    "notVerifiedYet": "Ditt företag är ännu inte verifierat, så de förfrågningar du skickar in här visas inte för arbetare förrän verifieringen är klar.",
-    "notVerifiedHowTo": "Lägg till organisationsnummer och begär en granskning",
+    "notVerifiedHowTo": "Verifiera företaget",
     "statusOther": "Under granskning",
     "heading": "Dina inskickade förfrågningar",
     "note": "Sparat i ditt privata utrymme och granskas manuellt – vi föreslår inte kandidater automatiskt. Statusuppdateringar visas här.",
@@ -2088,7 +2087,8 @@
       "agreed": "Har godkänt datumen: {count} — tilldela till ett projekt",
       "declined": "Avböjt: {count} — se andra kandidater",
       "unreadable": "Förloppet för granskning och bokningar på dina förfrågningar kunde inte läsas just nu."
-    }
+    },
+    "hiddenFromWorkers": "Visas inte för arbetstagare"
   },
   "journey": {
     "eyebrow": "Så fungerar det",
@@ -4680,7 +4680,6 @@
           "sending": "Skickar...",
           "error": "Det gick inte att skicka. Försök igen.",
           "needsMigration": "Det gick inte att skicka. Försök igen.",
-          "progressHelper": "Stegen visar hur långt du har kommit. Aktiva åtgärder visas nedan.",
           "form": {
             "progressLabel": "Stegförlopp",
             "back": "Tillbaka",
@@ -19629,8 +19628,7 @@
       },
       "needs": {
         "title": "Personalbehov",
-        "matchingDoor": "Matchning och kandidater",
-        "matchingNote": "Vem som passar dina behov, vem som har anmält intresse och vilket utbud som är ledigt."
+        "matchingDoor": "Matchning och kandidater"
       },
       "partners": {
         "title": "Kunder och partner",
@@ -19672,12 +19670,9 @@
       },
       "needsSides": {
         "heading": "Vad vill du göra?",
-        "needDoor": "Publicera ett behov",
-        "needNote": "Personal eller en underentreprenör som din organisation söker.",
-        "offerDoor": "Erbjud kapacitet",
-        "offerNote": "Personer eller team som din organisation kan ställa till förfogande.",
-        "boardDoor": "Öppna behov du kan lämna erbjudande på",
-        "boardNote": "Andra organisationers behov av personal eller underentreprenörer. Erbjud din organisation som leverantör."
+        "needDoor": "Vi söker folk",
+        "offerDoor": "Vi erbjuder folk",
+        "boardDoor": "Andras behov"
       }
     },
     "needsAgency": "Utbud"

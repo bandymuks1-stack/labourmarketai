@@ -2049,8 +2049,7 @@
     }
   },
   "demandReadback": {
-    "notVerifiedYet": "Your company is not verified yet, so the inquiries you submit here are not shown to workers until verification is complete.",
-    "notVerifiedHowTo": "Add your registration code and request a review",
+    "notVerifiedHowTo": "Verify company",
     "statusOther": "In review",
     "heading": "Your submitted inquiries",
     "note": "Saved to your private space and reviewed manually — we don't suggest candidates automatically. Status updates appear here.",
@@ -2088,7 +2087,8 @@
       "agreed": "Agreed to the dates: {count} — put on a project",
       "declined": "Declined: {count} — see other candidates",
       "unreadable": "Review and booking progress on your inquiries could not be read right now."
-    }
+    },
+    "hiddenFromWorkers": "Not shown to workers"
   },
   "journey": {
     "eyebrow": "How it works",
@@ -4680,7 +4680,6 @@
           "sending": "Sending...",
           "error": "Couldn't send. Please try again.",
           "needsMigration": "Couldn’t send. Please try again.",
-          "progressHelper": "These steps show progress. Active actions are shown below.",
           "form": {
             "progressLabel": "Step progress",
             "back": "Back",
@@ -19629,8 +19628,7 @@
       },
       "needs": {
         "title": "Workforce needs",
-        "matchingDoor": "Matching and candidates",
-        "matchingNote": "Who fits your needs, who raised a hand, and what supply is free."
+        "matchingDoor": "Matching and candidates"
       },
       "partners": {
         "title": "Clients and partners",
@@ -19672,12 +19670,9 @@
       },
       "needsSides": {
         "heading": "What would you like to do?",
-        "needDoor": "Publish a need",
-        "needNote": "Workers or a subcontractor your organization is looking for.",
-        "offerDoor": "Offer capacity",
-        "offerNote": "People or teams your organization can provide.",
-        "boardDoor": "Open needs you can offer on",
-        "boardNote": "Other organizations' needs for workers or subcontractors. Offer your organization as the supplier."
+        "needDoor": "We need people",
+        "offerDoor": "We offer people",
+        "boardDoor": "Others' needs"
       }
     },
     "needsAgency": "Supply"

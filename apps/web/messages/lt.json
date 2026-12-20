@@ -2049,8 +2049,7 @@
     }
   },
   "demandReadback": {
-    "notVerifiedYet": "Jūsų įmonė dar neverifikuota, todėl čia pateiktos užklausos darbuotojams nerodomos, kol verifikacija nebaigta.",
-    "notVerifiedHowTo": "Pridėti registracijos kodą ir prašyti peržiūros",
+    "notVerifiedHowTo": "Patvirtinti įmonę",
     "statusOther": "Peržiūrima",
     "heading": "Jūsų pateiktos užklausos",
     "note": "Išsaugoma jūsų privačioje erdvėje ir peržiūrima rankiniu būdu — kandidatų nesiūlome automatiškai. Būsenos atnaujinimai matomi čia.",
@@ -2088,7 +2087,8 @@
       "agreed": "Sutiko su datomis: {count} — priskirti projektui",
       "declined": "Atsisakė: {count} — žiūrėti kitus kandidatus",
       "unreadable": "Šiuo metu nepavyko nuskaityti užklausų peržiūros ir pasiūlymų eigos."
-    }
+    },
+    "hiddenFromWorkers": "Nerodoma darbuotojams"
   },
   "journey": {
     "eyebrow": "Kaip tai veikia",
@@ -4680,7 +4680,6 @@
           "sending": "Siunčiama...",
           "error": "Nepavyko išsiųsti. Bandykite dar kartą.",
           "needsMigration": "Nepavyko išsiųsti. Bandykite dar kartą.",
-          "progressHelper": "Šie žingsniai rodo eigą. Aktyvūs veiksmai pateikiami žemiau.",
           "form": {
             "progressLabel": "Žingsnių eiga",
             "back": "Atgal",
@@ -19629,8 +19628,7 @@
       },
       "needs": {
         "title": "Darbuotojų poreikiai",
-        "matchingDoor": "Atranka ir kandidatai",
-        "matchingNote": "Kas atitinka jūsų poreikius, kas pareiškė susidomėjimą ir kokia pasiūla laisva."
+        "matchingDoor": "Atranka ir kandidatai"
       },
       "partners": {
         "title": "Klientai ir partneriai",
@@ -19672,12 +19670,9 @@
       },
       "needsSides": {
         "heading": "Ką norite daryti?",
-        "needDoor": "Paskelbti poreikį",
-        "needNote": "Darbuotojai ar subrangovas, kurių ieško jūsų organizacija.",
-        "offerDoor": "Pasiūlyti pajėgumus",
-        "offerNote": "Žmonės ar komandos, kuriuos gali pasiūlyti jūsų organizacija.",
-        "boardDoor": "Atviri poreikiai, kuriems galite pasiūlyti",
-        "boardNote": "Kitų organizacijų darbuotojų ar subrangovų poreikiai. Pasiūlykite savo organizaciją kaip tiekėją."
+        "needDoor": "Ieškome žmonių",
+        "offerDoor": "Siūlome žmones",
+        "boardDoor": "Kitų poreikiai"
       }
     },
     "needsAgency": "Pasiūla"

@@ -216,10 +216,7 @@ export default async function CompanyNeedsPage({
         className="flex items-center gap-3 rounded-card border border-ink-600 bg-ink-800/40 px-4 py-3 transition-colors hover:border-brand-blue"
       >
         <UserSearch className="h-5 w-5 shrink-0 text-brand-cyan" aria-hidden />
-        <span className="flex min-w-0 flex-col">
-          <span className="font-semibold text-text-primary">{tNeeds("matchingDoor")} →</span>
-          <span className="text-xs text-text-secondary">{tNeeds("matchingNote")}</span>
-        </span>
+        <span className="font-semibold text-text-primary">{tNeeds("matchingDoor")} →</span>
       </Link>
 
       {/* OI-195: the SUPPLY side's door — other organizations' open needs
@@ -233,10 +230,7 @@ export default async function CompanyNeedsPage({
           className="flex items-center gap-3 rounded-card border border-ink-600 bg-ink-800/40 px-4 py-3 transition-colors hover:border-brand-blue"
         >
           <Handshake className="h-5 w-5 shrink-0 text-brand-cyan" aria-hidden />
-          <span className="flex min-w-0 flex-col">
-            <span className="font-semibold text-text-primary">{tSides("boardDoor")} →</span>
-            <span className="text-xs text-text-secondary">{tSides("boardNote")}</span>
-          </span>
+          <span className="font-semibold text-text-primary">{tSides("boardDoor")} →</span>
         </Link>
       ) : null}
 
@@ -286,9 +280,6 @@ export default async function CompanyNeedsPage({
                     <span className="font-semibold text-text-primary">
                       {door.key === "need" ? tSides("needDoor") : tSides("offerDoor")}
                     </span>
-                    <span className="text-xs text-text-secondary">
-                      {door.key === "need" ? tSides("needNote") : tSides("offerNote")}
-                    </span>
                   </Link>
                 ))}
               </div>
@@ -325,32 +316,26 @@ export default async function CompanyNeedsPage({
               says so in the person's language instead of implying a reach it
               does not have. Status-aware: a verified company never sees it. */}
           {companyRow.verificationStatus !== "verified" ? (
-            <p
-              className="rounded-md border border-state-warning/30 bg-state-warning/5 px-3 py-2 text-meta leading-relaxed text-text-secondary"
+            <div
+              className="flex flex-wrap items-center gap-2"
               data-testid="company-needs-not-verified-note"
               data-verification-status={companyRow.verificationStatus}
             >
-              {tReadback("notVerifiedYet")}{" "}
-              {/* The way forward, not only the fact: the company setup screen
-                  holds the registration code and the optional review request
-                  an operator verifies against. Nothing is verified here. */}
+              {/* The consequence as a state chip, and the way forward: the
+                  company setup screen holds the registration code and the
+                  review request an operator verifies against. */}
+              <span className="rounded-sm border border-state-warning/40 bg-state-warning/5 px-2 py-0.5 text-meta font-medium text-text-secondary">
+                {tReadback("hiddenFromWorkers")}
+              </span>
               <Link
                 href="/dashboard/start/company"
-                className="font-semibold text-text-primary underline underline-offset-4 hover:text-brand-blue"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:underline"
                 data-testid="company-needs-not-verified-howto"
               >
                 {tReadback("notVerifiedHowTo")}
               </Link>
-            </p>
+            </div>
           ) : null}
-          {/* Static-stepper honesty note (guarded): the steps show progress,
-              they are not live modules. */}
-          <p
-            className="text-meta leading-relaxed text-text-muted"
-            data-testid="journey-progress-helper"
-          >
-            {tWow("demand.progressHelper")}
-          </p>
         </div>
       </section>
 

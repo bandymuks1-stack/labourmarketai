@@ -2049,8 +2049,7 @@
     }
   },
   "demandReadback": {
-    "notVerifiedYet": "Uw bedrijf is nog niet geverifieerd; de aanvragen die u hier indient worden pas aan werknemers getoond zodra de verificatie is afgerond.",
-    "notVerifiedHowTo": "Registratienummer toevoegen en een controle aanvragen",
+    "notVerifiedHowTo": "Bedrijf verifiëren",
     "statusOther": "In beoordeling",
     "heading": "Uw ingediende aanvragen",
     "note": "Opgeslagen in uw privéruimte en handmatig beoordeeld — we stellen niet automatisch kandidaten voor. Statusupdates verschijnen hier.",
@@ -2088,7 +2087,8 @@
       "agreed": "Akkoord met de data: {count} — aan een project toewijzen",
       "declined": "Afgewezen: {count} — andere kandidaten bekijken",
       "unreadable": "De voortgang van beoordelingen en boekingen op uw aanvragen kon nu niet worden gelezen."
-    }
+    },
+    "hiddenFromWorkers": "Niet zichtbaar voor werknemers"
   },
   "journey": {
     "eyebrow": "Hoe het werkt",
@@ -4680,7 +4680,6 @@
           "sending": "Versturen...",
           "error": "Versturen is niet gelukt. Probeer het opnieuw.",
           "needsMigration": "Versturen is niet gelukt. Probeer het opnieuw.",
-          "progressHelper": "Deze stappen tonen de voortgang. Actieve acties staan hieronder.",
           "form": {
             "progressLabel": "Stapvoortgang",
             "back": "Terug",
@@ -19629,8 +19628,7 @@
       },
       "needs": {
         "title": "Personeelsbehoeften",
-        "matchingDoor": "Matching en kandidaten",
-        "matchingNote": "Wie bij uw behoeften past, wie interesse toonde en welk aanbod vrij is."
+        "matchingDoor": "Matching en kandidaten"
       },
       "partners": {
         "title": "Klanten en partners",
@@ -19672,12 +19670,9 @@
       },
       "needsSides": {
         "heading": "Wat wilt u doen?",
-        "needDoor": "Een behoefte plaatsen",
-        "needNote": "Medewerkers of een onderaannemer die uw organisatie zoekt.",
-        "offerDoor": "Capaciteit aanbieden",
-        "offerNote": "Mensen of teams die uw organisatie kan leveren.",
-        "boardDoor": "Open behoeften waarop u kunt aanbieden",
-        "boardNote": "Behoeften van andere organisaties aan medewerkers of onderaannemers. Bied uw organisatie aan als leverancier."
+        "needDoor": "Wij zoeken mensen",
+        "offerDoor": "Wij bieden mensen aan",
+        "boardDoor": "Behoeften van anderen"
       }
     },
     "needsAgency": "Aanbod"

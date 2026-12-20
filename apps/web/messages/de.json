@@ -2049,8 +2049,7 @@
     }
   },
   "demandReadback": {
-    "notVerifiedYet": "Ihr Unternehmen ist noch nicht verifiziert; die hier eingereichten Anfragen werden Arbeitskräften erst nach Abschluss der Verifizierung angezeigt.",
-    "notVerifiedHowTo": "Registernummer ergänzen und eine Prüfung anfragen",
+    "notVerifiedHowTo": "Unternehmen verifizieren",
     "statusOther": "In Prüfung",
     "heading": "Ihre eingereichten Anfragen",
     "note": "In Ihrem privaten Bereich gespeichert und manuell geprüft — wir schlagen keine Kandidaten automatisch vor. Statusaktualisierungen erscheinen hier.",
@@ -2088,7 +2087,8 @@
       "agreed": "Mit den Terminen einverstanden: {count} — einem Projekt zuweisen",
       "declined": "Abgelehnt: {count} — weitere Kandidaten ansehen",
       "unreadable": "Der Prüf- und Angebotsfortschritt Ihrer Anfragen konnte gerade nicht gelesen werden."
-    }
+    },
+    "hiddenFromWorkers": "Für Arbeitskräfte nicht sichtbar"
   },
   "journey": {
     "eyebrow": "So funktioniert es",
@@ -4680,7 +4680,6 @@
           "sending": "Wird gesendet...",
           "error": "Senden fehlgeschlagen. Bitte versuchen Sie es erneut.",
           "needsMigration": "Senden fehlgeschlagen. Bitte versuchen Sie es erneut.",
-          "progressHelper": "Diese Schritte zeigen den Fortschritt. Aktive Aktionen werden unten angezeigt.",
           "form": {
             "progressLabel": "Schrittfortschritt",
             "back": "Zurück",
@@ -19629,8 +19628,7 @@
       },
       "needs": {
         "title": "Personalbedarf",
-        "matchingDoor": "Matching und Kandidaten",
-        "matchingNote": "Wer zu Ihrem Bedarf passt, wer Interesse gezeigt hat und welches Angebot frei ist."
+        "matchingDoor": "Matching und Kandidaten"
       },
       "partners": {
         "title": "Kunden und Partner",
@@ -19672,12 +19670,9 @@
       },
       "needsSides": {
         "heading": "Was möchten Sie tun?",
-        "needDoor": "Bedarf veröffentlichen",
-        "needNote": "Arbeitskräfte oder ein Subunternehmer, die Ihre Organisation sucht.",
-        "offerDoor": "Kapazität anbieten",
-        "offerNote": "Personen oder Teams, die Ihre Organisation stellen kann.",
-        "boardDoor": "Offene Bedarfe, auf die Sie anbieten können",
-        "boardNote": "Bedarfe anderer Organisationen an Arbeitskräften oder Subunternehmern. Bieten Sie Ihre Organisation als Lieferant an."
+        "needDoor": "Wir suchen Leute",
+        "offerDoor": "Wir bieten Leute an",
+        "boardDoor": "Bedarf anderer"
       }
     },
     "needsAgency": "Angebot"
