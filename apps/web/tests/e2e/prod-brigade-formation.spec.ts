@@ -279,12 +279,18 @@ test("14. persistence: a brand-new owner session still shows the brigade with bo
 const SQUARE_FROM = "QA-SYNTHETIC vykdymo projektas";
 const SQUARE_TO = "QA-SYNTHETIC vykdymo projektas B";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-/** What step 14b made, for the cleanup: this run's brigade, Alfa's two
- *  project ids, and the source rows it assigned on A. The moved row on B is
- *  traced from A's own `replaced_by_id`, never searched by name. */
-const square: { teamId: string; projectIds: string[]; sources: Set<string> } = {
+/** The cleanup's bounded identity, fixed by step 14b BEFORE its first write:
+ *  this run's brigade, Alfa's project A and B ids and the run marker, recorded
+ *  only after a read proved the brigade had no row at all on A or B. Every row
+ *  of that brigade on those two projects is therefore this run's own, even when
+ *  the UI never returned A's id. The moved row on B is still traced from A's
+ *  own `replaced_by_id`, never searched by name. */
+const square: { armed: boolean; run: string; teamId: string; fromId: string; toId: string; sources: Set<string> } = {
+  armed: false,
+  run: RUN,
   teamId: "",
-  projectIds: [],
+  fromId: "",
+  toId: "",
   sources: new Set<string>(),
 };
 
@@ -418,12 +424,20 @@ test("14b. the owner moves the brigade from project A to B on the square; both p
     expect(from?.id, "Alfa's project A exists").toMatch(UUID_RE);
     expect(to?.id, "Alfa's project B exists").toMatch(UUID_RE);
     if (!from || !to) throw new Error("the walk projects are missing");
-    square.teamId = teamId;
-    square.projectIds = [from.id, to.id];
     if (from.status === "completed" || to.status === "completed") {
       test.info().annotations.push({ type: "NOT VERIFIED", description: "a walk project is completed" });
       test.skip(true, "NOT VERIFIED: a QA-SYNTHETIC walk project is completed; the team move was not walked");
     }
+
+    // Before the first write: this run's brigade has no row at all on A or B.
+    // Only then is the cleanup armed with that bounded identity.
+    const before = await teamRows(teamId, [from.id, to.id]);
+    expect(before, "this run's brigade has no team assignment on A or B before the walk").toHaveLength(0);
+    square.teamId = teamId;
+    square.fromId = from.id;
+    square.toId = to.id;
+    square.armed = true;
+    console.info(`[square] armed run ${square.run}: team ${teamId.slice(0, 8)}, A ${from.id.slice(0, 8)}, B ${to.id.slice(0, 8)}`);
 
     // A: this run's brigade, by its id, is assigned to project A through the project's own team control.
     await page.goto("/lt/dashboard/projects");
@@ -489,33 +503,58 @@ test("14b. the owner moves the brigade from project A to B on the square; both p
 });
 
 /**
- * Whatever step 14b reached. It knows the A rows it assigned; a B row is
- * traced from A's own `replaced_by_id` (a run stopped right after Move knows
- * only A). Only rows of this run's brigade on Alfa's two walk projects that
- * are still active are ended (history kept); the end is read back, and any
- * failure fails the run instead of leaving a row active unnoticed.
+ * Whatever step 14b reached, bounded by the identity it fixed before its first
+ * write (this run's brigade, Alfa's A and B, none of its rows there before).
+ * 1. End this brigade's still-active rows on A (known ids and whatever the
+ *    bounded read finds, even when the UI never returned A's id).
+ * 2. Re-read A: end(A) may have waited for a running move and answered
+ *    already_ended, so B may exist. Trace B from A's own `replaced_by_id`
+ *    and end it only if it is this brigade's row on B.
+ * 3. Read both projects again: nothing of this brigade may stay active.
+ * Nothing of any other team or project is read for writing or written; any
+ * error fails the run.
  */
 test.afterAll(async () => {
-  if (!ENABLED || square.sources.size === 0) return;
+  if (!ENABLED || !square.armed) return;
   const token = bearerOf("owner");
-  const ours = (r: SquareRow) => r.team_org_id === square.teamId && square.projectIds.includes(r.project_id);
-  const sources = (await rowsById([...square.sources])).filter(ours);
-  const traced = sources.map((r) => r.replaced_by_id).filter((id): id is string => typeof id === "string" && UUID_RE.test(id));
-  const targets = (await rowsById(traced)).filter(ours);
-  const active = [...sources, ...targets].filter((r) => r.ended_at === null);
+  const { teamId, fromId, toId } = square;
   const failures: string[] = [];
-  for (const row of active) {
+  const end = async (row: SquareRow): Promise<void> => {
+    if (row.team_org_id !== teamId || (row.project_id !== fromId && row.project_id !== toId)) {
+      failures.push(`${row.id}: not this run's row, left untouched`);
+      return;
+    }
     const res = await qaApi("/rest/v1/rpc/end_team_assignment_v1", token, {
       method: "POST",
-      body: { p_assignment_id: row.id, p_reason: `QA-SYNTHETIC ${RUN} square walk cleanup` },
+      body: { p_assignment_id: row.id, p_reason: `QA-SYNTHETIC ${square.run} square walk cleanup` },
     });
     const text = (await res.text()).slice(0, 120);
     console.info(`[square] cleanup ${row.id.slice(0, 8)}: ${res.status} ${text.slice(0, 40)}`);
-    if (!res.ok) failures.push(`${row.id}: ${res.status} ${text}`);
+    if (!res.ok || !/^"(ended|already_ended)"$/.test(text.trim())) failures.push(`${row.id}: ${res.status} ${text}`);
+  };
+
+  // 1. A: the known source ids plus every row of this brigade on A.
+  const onA = (await teamRows(teamId, [fromId])).filter((r) => r.team_org_id === teamId && r.project_id === fromId);
+  for (const r of onA) square.sources.add(r.id);
+  const sourcesBefore = (await rowsById([...square.sources])).filter((r) => r.team_org_id === teamId && r.project_id === fromId);
+  for (const row of sourcesBefore.filter((r) => r.ended_at === null)) await end(row);
+
+  // 2. Re-read A after its end, then trace and end B.
+  const sourcesAfter = (await rowsById([...square.sources])).filter((r) => r.team_org_id === teamId && r.project_id === fromId);
+  const traced = sourcesAfter.map((r) => r.replaced_by_id).filter((id): id is string => typeof id === "string" && UUID_RE.test(id));
+  const targets = await rowsById(traced);
+  for (const row of targets) {
+    if (row.team_org_id !== teamId || row.project_id !== toId) failures.push(`${row.id}: A points at a row that is not this brigade's on B, left untouched`);
+    else if (row.ended_at === null) await end(row);
   }
-  const still = (await rowsById(active.map((r) => r.id))).filter((r) => r.ended_at === null);
+  const onB = (await teamRows(teamId, [toId])).filter((r) => r.team_org_id === teamId && r.project_id === toId);
+  for (const row of onB.filter((r) => r.ended_at === null && !traced.includes(r.id))) await end(row);
+
+  // 3. Nothing of this brigade stays active on A or B.
+  const still = (await teamRows(teamId, [fromId, toId])).filter((r) => r.ended_at === null);
   for (const r of still) failures.push(`${r.id}: still active after cleanup`);
   if (failures.length > 0) throw new Error(`square walk cleanup failed: ${failures.join("; ")}`);
+  console.info(`[square] cleanup of run ${square.run}: no active row of the brigade on A or B`);
 });
 
 // ── §4 B2B: a buyer's need → the brigade offers → both talk → agreed in principle ──

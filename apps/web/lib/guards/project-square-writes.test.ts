@@ -131,7 +131,7 @@ describe("project square writes", () => {
   });
 
   it("the production square walk picks Alfa, its projects and the brigade by id, and cleans up what it made", () => {
-    const step = WALK.slice(WALK.indexOf('test("14b.'), WALK.indexOf("test.afterAll(async () => {\n  if (!ENABLED || square.sources"));
+    const step = WALK.slice(WALK.indexOf('test("14b.'), WALK.indexOf("test.afterAll(async () => {\n  if (!ENABLED || !square.armed"));
     expect(step.length).toBeGreaterThan(0);
     // Alfa by id (owner's own, exactly one), projects of that organization only.
     expect(step).toMatch(/const alfaId = await alfaOrganizationId\(token\);/);
@@ -144,11 +144,22 @@ describe("project square writes", () => {
     expect(step).toMatch(/\[data-project-id="\$\{to\.id\}"\]/);
     expect(step).toMatch(/squareTeamCard\(page, from\.id, teamId\)/);
     expect(BOARD).toMatch(/data-team-id=\{card\.kind === "team" \? card\.teamId : undefined\}/);
+    // Before the first write, the brigade has no row on A or B; only then is the cleanup armed with that identity.
+    const armAt = step.indexOf("square.armed = true;");
+    expect(armAt).toBeGreaterThan(0);
+    expect(step.slice(0, armAt)).toMatch(/const before = await teamRows\(teamId, \[from\.id, to\.id\]\);\s*expect\(before, [^)]*\)\.toHaveLength\(0\);/);
+    expect(armAt).toBeLessThan(step.indexOf('selectOption({ value: teamId })'));
     // The cleanup traces B from A's own replaced_by_id, ends only this run's rows, reads back and fails loudly.
-    const after = WALK.slice(WALK.indexOf("test.afterAll(async () => {\n  if (!ENABLED || square.sources"));
+    const after = WALK.slice(WALK.indexOf("test.afterAll(async () => {\n  if (!ENABLED || !square.armed"));
     const cleanup = after.slice(0, after.indexOf("\n});\n"));
-    expect(cleanup).toMatch(/sources\.map\(\(r\) => r\.replaced_by_id\)/);
-    expect(cleanup).toMatch(/r\.team_org_id === square\.teamId && square\.projectIds\.includes\(r\.project_id\)/);
+    expect(cleanup).toMatch(/sourcesAfter\.map\(\(r\) => r\.replaced_by_id\)/);
+    expect(cleanup).toMatch(/if \(!ENABLED \|\| !square\.armed\) return;/);
+    expect(cleanup).toMatch(/teamRows\(teamId, \[fromId\]\)/);
+    // A is re-read after its end (end may have waited for a move and answered already_ended).
+    expect(cleanup).toMatch(/const sourcesAfter = \(await rowsById\(\[\.\.\.square\.sources\]\)\)/);
+    expect(cleanup).toMatch(/row\.team_org_id !== teamId \|\| row\.project_id !== toId/);
+    expect(cleanup).toMatch(/already_ended/);
+    expect(cleanup).toMatch(/teamRows\(teamId, \[fromId, toId\]\)\)\.filter\(\(r\) => r\.ended_at === null\)/);
     expect(cleanup).toMatch(/still active after cleanup/);
     expect(cleanup).toMatch(/throw new Error\(`square walk cleanup failed/);
     expect(cleanup).not.toMatch(/catch/);
