@@ -435,8 +435,6 @@ export type ChatLabels = {
   // mechanism does not yet exist).
   clarifyWorkLog: string;
   calendarHint: string;
-  /** Messages projection opener (owner audit §4.4). */
-  messagesHint: string;
   reminderBlocked: string;
   translateBlocked: string;
   /** Routing to the administration areas — see the router's
@@ -453,11 +451,8 @@ export type ChatLabels = {
   chipMyOwnInterest: string;
   createOrganizationHint: string;
   chipCreateOrganization: string;
-  lmcHint: string;
   chipLmc: string;
-  commercialHint: string;
   chipCommercial: string;
-  billingPlanHint: string;
   chipBillingPlan: string;
   adminRouteHint: string;
   adminApprovalsChip: string;
@@ -478,7 +473,6 @@ export type ChatLabels = {
   chipPeopleImport: string;
   marketMapChip: string;
   activityChip: string;
-  writeEmployerHint: string;
   /** Launch completion 2026-09-20 — write to the employer by sentence. */
   writeEmployerMany: string;
   writeEmployerFailed: string;
@@ -646,10 +640,7 @@ export type ChatLabels = {
   documentFileTooLarge: string;
   documentFileUnsupported: string;
   documentFileFailed: string;
-  cvExportHint: string;
   chipCvSheet: string;
-  /** VIEW, not export and not import (owner window 11 §5/§30). */
-  cvViewHint: string;
   /** The CV named without saying which of the five actions is meant. */
   cvChooseAsk: string;
   taskCreateIntro: string;
@@ -791,9 +782,7 @@ export type ChatLabels = {
   chipProposeFor: string;
   userClientDemand: string;
   userProposalStatus: string;
-  learningCompassHint: string;
   chipLearningCompass: string;
-  journalNumbersHint: string;
   chipJournalNumbers: string;
   inviteStudentHint: string;
   chipInviteStudent: string;
@@ -4256,11 +4245,11 @@ export function ConversationChat({
       })
       .catch(() => {
         setTyping(false);
-        assistant(labels.messagesHint, [
-          { id: "link:/dashboard/communication", label: labels.navMessages },
+        assistant(labels.navMessages, [
+          { id: "link:/dashboard/communication", label: labels.navMessages, line: 0 },
         ]);
       });
-  }, [assistant, pushEmbed, locale, labels.navMessages, labels.messagesHint]);
+  }, [assistant, pushEmbed, locale, labels.navMessages]);
 
   /**
    * THE OPEN ATTACH TARGETS (owner P0 2026-09-23, CASE 6). This used to be a
@@ -6346,16 +6335,16 @@ export function ConversationChat({
           // "Work in numbers" (issue #1689) — the journal's own totals, skill
           // hours and directions. The workflow layer names the step; the
           // route is emitted here, as for every other route chip (W4).
-          assistant(labels.journalNumbersHint, [
-            { id: "link:/dashboard/journal#work-intelligence", label: labels.chipJournalNumbers },
+          assistant(labels.chipJournalNumbers, [
+            { id: "link:/dashboard/journal#work-intelligence", label: labels.chipJournalNumbers, line: 0 },
           ]);
           return;
         case "compass-page":
           // The compass answer names its next steps as chat actions; the
           // profile section that renders the full compass is one chip away
           // (route emitted by the chat, never by the workflow layer — W4).
-          assistant(labels.learningCompassHint, [
-            { id: "link:/dashboard/profile#learning-compass", label: labels.chipLearningCompass },
+          assistant(labels.chipLearningCompass, [
+            { id: "link:/dashboard/profile#learning-compass", label: labels.chipLearningCompass, line: 0 },
           ]);
           return;
         case "documents-centre":
@@ -8470,23 +8459,23 @@ export function ConversationChat({
         // matters as much as the route: dropping somebody at the top of a
         // settings page is not an answer to "how much do I have".
         lmc: () =>
-          assistant(labels.lmcHint, [
-            { id: "link:/dashboard/account#lmc", label: labels.chipLmc },
+          assistant(labels.chipLmc, [
+            { id: "link:/dashboard/account#lmc", label: labels.chipLmc, line: 0 },
           ]),
         // "Parodyk mano sutartis" / "my orders" — the two canonical order
         // screens. `link:` chips only: nothing is created, sent or accepted
         // by the sentence (no autonomous commercial operation).
         commercial: () =>
-          assistant(labels.commercialHint, [
-            { id: "link:/dashboard/commercial", label: labels.chipCommercial },
+          assistant(labels.chipCommercial, [
+            { id: "link:/dashboard/commercial", label: labels.chipCommercial, line: 0 },
             { id: "link:/dashboard/service-requests", label: labels.chipServiceRequests },
           ]),
         // "Kokia mano prenumerata?" — the account plan fold (its hash opener
         // expands it). Read-only by construction: the chip is a door, and
         // paying or cancelling stays the person's own click on that page.
         billingPlan: () =>
-          assistant(labels.billingPlanHint, [
-            { id: "link:/dashboard/account#account-plan", label: labels.chipBillingPlan },
+          assistant(labels.chipBillingPlan, [
+            { id: "link:/dashboard/account#account-plan", label: labels.chipBillingPlan, line: 0 },
             { id: "link:/dashboard/account#lmc", label: labels.chipLmc },
           ]),
         // "Ką turiu patvirtinti?" — the approvals area. A `link:` chip is
@@ -8679,8 +8668,8 @@ export function ConversationChat({
         learningCompass: () =>
           identity === "person"
             ? runWorkflow(() => runLearningCompass())
-            : assistant(labels.learningCompassHint, [
-                { id: "link:/dashboard/profile#learning-compass", label: labels.chipLearningCompass },
+            : assistant(labels.chipLearningCompass, [
+                { id: "link:/dashboard/profile#learning-compass", label: labels.chipLearningCompass, line: 0 },
               ]),
         // ── "KAM PATEIKTI ATLIKTĄ DARBĄ?" (owner P0 2026-09-06) ───────────
         // The WORKER's side of the confirmation loop. This sentence used to
@@ -8725,7 +8714,7 @@ export function ConversationChat({
         // output; a company identity has no own CV to show.
         cvExport: () =>
           identity === "person"
-            ? assistant(labels.cvExportHint, [{ id: "link:/cv", label: labels.chipCvSheet }])
+            ? assistant(labels.chipCvSheet, [{ id: "link:/cv", label: labels.chipCvSheet, line: 0 }])
             : assistant(fallbackText, starterChips),
         // "Noriu pamatyti savo CV" — the SAME `/cv` page, said as a read.
         // Before this it reached `cvChip` and opened the import: the person
@@ -8778,12 +8767,13 @@ export function ConversationChat({
          * through the SAME `contactEmployerAction` the interest card's button
          * runs (server-side re-verification, nothing sent outside) and the
          * chat hands over to it; several → the board, so the person picks the
-         * card; none → the board with the honest "show interest first" line.
-         * A company context has no employer to write to from here.
+         * card; none → the board, where each need carries its own action.
+         * A company context answers with the personal-act line.
          */
         writeEmployer: () => {
           if (identity === "company") {
-            withTyping(() => assistant(labels.writeEmployerHint));
+            // Writing to an employer is a personal act: the one personal-act answer.
+            withTyping(answerPersonalOnly);
             return;
           }
           const failed = () =>
@@ -8809,11 +8799,10 @@ export function ConversationChat({
                 failed();
                 return;
               }
+              // several: name it once; none / no-worker: the board itself is
+              // the door — each need carries its own "Domina" action.
               if (res.kind === "many" || res.kind === "one") {
                 assistant(labels.writeEmployerMany);
-              } else {
-                // none / no-worker: the door is "show interest first".
-                assistant(labels.writeEmployerHint);
               }
               runWorkflow(() => runFindWork(text));
             })

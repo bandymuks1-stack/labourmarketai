@@ -144,7 +144,6 @@ export function WorkerAchievementsSection({
         <h2 className="font-display text-lg font-semibold text-text-primary">
           {t("title")}
         </h2>
-        <p className="text-xs leading-relaxed text-text-secondary">{t("hint")}</p>
       </header>
 
       {needsMigration ? (

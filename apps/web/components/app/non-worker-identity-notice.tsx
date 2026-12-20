@@ -26,11 +26,9 @@ export function NonWorkerIdentityNotice({
   presentation: Extract<Notice, { kind: "visible" }>["presentation"];
   labels: {
     title: string;
-    /** The variant matching `presentation` — the page passes the right one. */
-    body: string;
-    companyProfileHint: string;
+    /** Only the failed-read presentation carries a body. */
+    body: string | null;
     companyProfileLink: string;
-    addIdentityHint: string;
   };
 }) {
   return (
@@ -41,15 +39,14 @@ export function NonWorkerIdentityNotice({
       className="flex flex-col gap-2 rounded-lg border border-brand-blue/30 bg-brand-blue/5 px-4 py-3"
     >
       <p className="text-sm font-semibold text-text-primary">{labels.title}</p>
-      <p className="text-xs leading-relaxed text-text-secondary">
-        {labels.body}
-      </p>
+      {labels.body ? (
+        <p className="text-xs leading-relaxed text-text-secondary">{labels.body}</p>
+      ) : null}
       {/* The company pointer renders only when an organisation identity
           actually exists — a link to a company profile the account does not
           have would be a dead control. */}
       {reason === "organization-only" ? (
         <p className="text-xs leading-relaxed text-text-secondary">
-          {labels.companyProfileHint}{" "}
           <Link
             href={"/dashboard/company" as "/dashboard"}
             className="inline-flex min-h-11 items-center font-medium text-brand-blue underline-offset-2 hover:underline"
@@ -59,9 +56,6 @@ export function NonWorkerIdentityNotice({
           </Link>
         </p>
       ) : null}
-      <p className="text-xs leading-relaxed text-text-secondary">
-        {labels.addIdentityHint}
-      </p>
     </section>
   );
 }

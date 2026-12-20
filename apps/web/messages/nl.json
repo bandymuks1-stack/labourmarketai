@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Taal van berichten",
-    "intro": "Werkberichten en instructies die in een andere taal zijn geschreven, worden voor u vertaald in deze taal getoond. Laat de interfacetaal staan, tenzij u een andere taal beter leest.",
-    "label": "Ik lees berichten in",
+    "label": "Werkberichten vertalen naar",
     "sameAsInterface": "Zelfde als de interface",
     "saved": "Opgeslagen.",
     "error": "De wijziging kon niet worden opgeslagen en is teruggedraaid. Probeer het opnieuw.",
@@ -77,7 +76,6 @@
   },
   "learningCompass": {
     "title": "Leerkompas",
-    "subtitle": "Van uw leer- en werkgegevens naar echte kansen — elke regel hieronder komt uit uw eigen gegevens en dezelfde matching die werkgevers zien.",
     "becoming": "Wie u aan het worden bent",
     "becomingNone": "Nog geen werkrichting gekozen.",
     "studyingAt": "Studeert: {institution}",
@@ -678,7 +676,6 @@
     "pageIntro": "Vraag verlof aan en volg de status. Managers beoordelen aanvragen van de werknemers die zij beheren.",
     "myTitle": "Mijn verlof & afwezigheid",
     "myEmpty": "Nog geen aanvragen.",
-    "honestNote": "Een aanvraag blijft 'aangevraagd' totdat een echte manager deze goedkeurt — niets wordt automatisch goedgekeurd.",
     "preApply": "Verlof & afwezigheid is beschikbaar zodra de personeelsupdate is toegepast.",
     "noWorker": "Dit account heeft nog geen werknemersprofiel, dus er is niets aan te vragen.",
     "requestHeading": "Verlof aanvragen",
@@ -699,7 +696,7 @@
     "reject": "Afwijzen",
     "balance": {
       "title": "Mijn verloftegoed {year}",
-      "advisoryNote": "Tegoeden zijn richtsnoer voor planning. Uw leidinggevende beslist. De aantallen komen uit de instellingen van uw bedrijf, niet uit de wet.",
+      "advisoryNote": "Uw leidinggevende beslist. De aantallen komen uit de instellingen van uw bedrijf, niet uit de wet.",
       "noPolicy": "Uw bedrijf heeft hier nog geen verloftegoeden ingesteld.",
       "remaining": "{days} d over",
       "detail": "{entitlement} per jaar + {carryover} meegenomen − {used} gebruikt",
@@ -879,7 +876,6 @@
     "eyebrow": "Activiteitencentrum",
     "title": "Activiteit",
     "intro": "Alles wat op uw aandacht wacht, op één plek.",
-    "readModel": "Hier hoeft u niets als gelezen te markeren — een signaal verdwijnt zodra u het op de eigen pagina afhandelt.",
     "filters": {
       "stateLabel": "Tonen",
       "attention": "Vraagt aandacht",
@@ -887,26 +883,9 @@
       "moduleLabel": "Bron",
       "allModules": "Alle bronnen"
     },
-    "allClear": "Er wacht nu niets op uw aandacht. Zodra er iets nieuws is, ziet u het hier.",
+    "allClear": "Er wacht nu niets op uw aandacht.",
     "rowClear": "Niets in behandeling",
-    "readSemantics": {
-      "pending_invitations": "Verdwijnt wanneer u de uitnodiging op het overzicht accepteert of afwijst.",
-      "pending_membership_invitations": "Verdwijnt wanneer u de lidmaatschapsuitnodiging op de starthub accepteert of afwijst.",
-      "unread_messages": "Verdwijnt wanneer u het gesprek leest.",
-      "incoming_service_requests": "Verdwijnt wanneer u de aanvraag beantwoordt.",
-      "service_request_responses": "Verdwijnt wanneer u de pagina met dienstaanvragen opent.",
-      "pending_bookings": "Verdwijnt wanneer u op het boekingsvoorstel reageert.",
-      "booking_responses": "Verdwijnt wanneer u de volledige lijst met boekingen opent.",
-      "open_task_attention": "Verdwijnt zodra de taak is afgerond, gedeblokkeerd of opnieuw ingepland op de takenpagina.",
-      "pending_absence_reviews": "Verdwijnt zodra u de aanvraag op de pagina Verlof & afwezigheid goedkeurt of afwijst.",
-      "new_job_matches": "Verdwijnt zodra u het vacaturebord opent (of de banen op de overzichtskaart ziet).",
-      "pending_connection_invites": "Verdwijnt zodra u het verbindingsverzoek van het bureau op de partnerpagina accepteert of afwijst.",
-      "shared_requests_awaiting_offer": "Verdwijnt zodra u op de partnerpagina een medewerker voorstelt voor de gedeelde aanvraag.",
-      "open_candidate_offers": "Verdwijnt zodra u de voorgestelde kandidaat op uw scoutingpagina accepteert of afwijst.",
-      "open_team_offers": "Verdwijnt zodra u het aanbod van het team op uw scoutingpagina accepteert of afwijst."
-    },
     "storedTitle": "Opgeslagen meldingen",
-    "storedIntro": "Vastgelegde gebeurtenissen over u — elke rij opent de bijbehorende pagina. De leesstatus beheert u via de bel.",
     "storedEmpty": "Nog geen opgeslagen meldingen."
   },
   "commandFinder": {
@@ -1671,8 +1650,7 @@
   },
   "profileHub": {
     "lead": "Dit is wat we al over u weten.",
-    "explainer": "Hierop beoordeelt een werkgever welk werk bij u past.",
-    "notVerified": "Dit is informatie die u zelf heeft opgegeven — nog niet beoordeeld. Registraties bouwen vertrouwen op, maar u kunt dat later toevoegen.",
+    "notVerified": "Door u opgegeven, niet bekeken",
     "doneDisclosure": "Wat er al is",
     "askWorkspace": "Vraag het in de werkruimte",
     "state": {
@@ -1684,7 +1662,6 @@
     "journalLink": "Werkjournaal",
     "cvImportLink": "Voeg uw CV toe — plakken of uploaden",
     "evidence": {
-      "intro": "Vaardigheden zijn sterker wanneer ze worden onderbouwd door echte werk-, leer- of activiteitenvermeldingen.",
       "supported": "Onderbouwd door werkvermeldingen: {supported} van {declared}",
       "status_none": "Nog geen werkvermeldingen die deze vaardigheden onderbouwen.",
       "status_some": "Een deel van deze vaardigheden wordt al onderbouwd door werkvermeldingen.",
@@ -1783,8 +1760,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Vaardigheden gekoppeld aan deze vermelding",
-    "helper": "Markeer de vaardigheden die deze vermelding laat zien — zo bouwt u uw CV op. Nog niet beoordeeld.",
-    "helperConfirmedLinks": "Markeer de vaardigheden die deze vermelding laat zien — zo bouwt u uw CV op.",
+    "helper": "Nog niet beoordeeld",
     "saving": "Opslaan…",
     "saved": "Opgeslagen",
     "error": "Opslaan is niet gelukt. Probeer het opnieuw.",
@@ -1796,7 +1772,6 @@
       "manual": "Handmatig gekoppeld"
     },
     "reviewHeading": "Eerdere koppelingen",
-    "reviewHelper": "Deze vaardigheden zijn eerder gekoppeld, maar de huidige tekst van de vermelding noemt ze niet meer. U kunt ze handmatig beoordelen of ontkoppelen.",
     "reviewSummary": "{count} eerdere koppelingen. Ze worden niet getoond als huidige signalen van deze vermelding.",
     "reviewShow": "Tonen",
     "reviewHide": "Verbergen",
@@ -1804,7 +1779,6 @@
     "unlinkFlagged": "Ontkoppelen",
     "linkMore": "Kies uit mijn profielvaardigheden",
     "linkDone": "Lijst sluiten",
-    "pickerHint": "Uw profielvaardigheden — koppel handmatig als ze bij deze vermelding passen. Deze zijn niet uit deze vermelding gedetecteerd.",
     "detectedHeading": "Vaardigheden herkend uit deze vermelding",
     "detectedEmpty": "Er zijn geen vaardigheden herkend uit de tekst van deze vermelding. U kunt handmatig een vaardigheid koppelen.",
     "detectedAllLinked": "De herkende vaardigheden zijn al aan deze registratie gekoppeld — ze staan hierboven."
@@ -2107,7 +2081,6 @@
   },
   "capabilityProfile": {
     "title": "Vaardigheden & ervaring",
-    "intro": "Uw capaciteiten — uit uw eigen woorden en uw werkgeschiedenis. U zit niet vast aan één rol: vaardigheden uit elk vakgebied horen hier thuis.",
     "skillsTitle": "Vaardigheden",
     "selfDeclaredStatus": "Wacht op beoordeling",
     "notExternallyVerified": "Nog niet onderbouwd door werkregistraties",
@@ -3082,21 +3055,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "De meest recente openbaar geplaatste vacatures. Geen neppe \"voor u geselecteerd\"-rangschikking — een gewone chronologische lijst."
-    },
+    "page": {},
     "list": {
       "title": "Openstaande vacatures",
-      "body": "Alleen vacatures die bedrijven als openbaar zichtbaar hebben gemarkeerd en waarvan de status open is, worden hier getoond.",
-      "empty": "Nog geen openstaande vacatures. Kom later terug of vraag ChiefOperator of er nieuwe projecten zijn.",
       "untitledRole": "(zonder titel)",
       "project": "Project",
       "headcount": "Aantal mensen nodig",
       "salary": "Salaris",
       "startDate": "Startdatum",
       "countries": "Voorkeurslanden",
-      "postedAt": "Geplaatst {date}",
-      "honestNote": "De vacature wordt precies zo getoond als het bedrijf die heeft ingediend. Geen neppe matching, geen automatische suggestie."
+      "postedAt": "Geplaatst {date}"
     }
   },
   "admin": {
@@ -3717,26 +3685,20 @@
   },
   "featureNotes": {
     "personSpace": "Uw persoonlijke ruimte: beheer uw profiel, zoek werk, werk, koop of bied diensten aan als persoon.",
-    "workerProfile": "Uw professionele paspoort: cv, vaardigheden en werkjournaal op één plek. Vaardigheden worden eerlijk getoond — wat op beoordeling wacht en wat onderbouwd is.",
     "companyProfile": "Bedrijfsprofiel: uw organisatiegegevens en activiteitstype. Uitzendactiviteit is een bedrijfsfunctie, geen aparte identiteit.",
     "documentsReadiness": "Gereedheid en documenten: we tonen eerlijk of u klaar bent om lokaal of in het buitenland te werken. Zonder de juiste documenten beloven we nooit het recht om in het buitenland te werken.",
     "skillRecognition": "Vaardigheidsherkenning: wanneer u uw werk beschrijft, stelt het systeem vaardigheden voor. Het is een suggestie die u selecteert — geen definitief feit.",
     "workJournal": "Werkjournaal: schrijf op wat u heeft gedaan. Bij het opslaan worden vaardigheden herkend en als ondersteunende registraties aan de vermelding gekoppeld.",
     "evidenceTrust": "Registraties en vertrouwenssignalen: we tonen waardoor uw profiel onderbouwd is. Dit zijn signalen, geen definitieve beoordeling.",
     "companyNeeds": "Behoeften: beschrijf wat u nodig heeft (beroep, land, ploeg) — het team beoordeelt uw aanvraag.",
-    "opportunities": "Kansen: zie werk dat bij u past. Zichtbaarheid hangt af van de netwerkgrootte en uw gereedheid.",
     "marketplaceMap": "Marktkaart: arbeidsmarktsignalen per land en regio. Een nauwkeuriger punt verschijnt zodra een locatie is ingesteld.",
     "adminReview": "Systeemonderhoud: alleen voor de beheerder. Gewone gebruikers zien deze schermen nooit.",
-    "paymentReadiness": "Betaalde toegang is nog niet actief.",
-    "identityModel": "Twee basisidentiteiten: een persoon en een bedrijf. Kopen, verkopen, aannemen en uitzendactiviteit zijn handelingen, geen aparte identiteiten."
+    "paymentReadiness": "Betaalde toegang is nog niet actief."
   },
   "profileIdentityNotice": {
     "title": "Dit is uw persoonsprofiel",
-    "bodySectionsEmpty": "Deze pagina is van u, welke rol uw account ook heeft. U kunt uw eigen werkjournaal en cv bijhouden zonder de werknemersrol toe te voegen. Onderdelen die u nog niet hebt ingevuld, blijven leeg. Werkgevers die mensen zoeken, vinden uw profiel alleen als u dat zelf aanzet.",
     "bodySectionsHidden": "Deze pagina is van u, welke rol uw account ook heeft, maar uw persoonlijke gegevens konden niet worden geopend. Daarom worden het werkjournaal en het cv nu niet getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
-    "companyProfileHint": "De gegevens van uw organisatie staan in het bedrijfsprofiel.",
-    "companyProfileLink": "Bedrijfsprofiel openen",
-    "addIdentityHint": "Voeg de werknemersrol alleen toe als u hier ook werk wilt zoeken. Dat doet u in de rolwisselaar bovenaan de pagina."
+    "companyProfileLink": "Bedrijfsprofiel openen"
   },
   "skillGroups": {
     "profession": "Beroep / werkrichting",
@@ -3786,7 +3748,6 @@
     "professionSaved": "Beroep opgeslagen",
     "noProfession": "Kies een beroep om de bijbehorende vaardigheden te zien.",
     "pickerTitle": "Uw vaardigheden",
-    "pickerHelp": "Selecteer vaardigheden die u heeft. Ze worden later door een uitvoerder beoordeeld.",
     "coreBadge": "Kern",
     "selfDeclared": "Nog niet beoordeeld",
     "verified": "Beoordeeld",
@@ -3807,11 +3768,9 @@
     "customComingSoon": "Momenteel niet beschikbaar.",
     "textFirst": {
       "title": "Vertel ons wat u doet",
-      "helper": "Schrijf in uw eigen woorden of upload een cv. We stellen vaardigheden, werkrichtingen, rollen en cv-vermeldingen voor — maar u selecteert elke suggestie. Niets wordt opgeslagen zonder uw selectie.",
       "placeholder": "bijv. Ik werkte in de klantenservice, repareerde fietsen, leidde een klein team, bouwde websites, monteerde meubels, verwerkte documenten.",
       "submit": "Stel een structuur voor",
       "manualCta": "Handmatig toevoegen",
-      "manualHelper": "Handmatige selectie blijft een secundair pad. Begin vanuit tekst of een cv — dat is sneller, en u hoeft zich niet vooraf vast te leggen op een zware vaardighedenlijst.",
       "rescan": "Opnieuw voorstellen vanuit tekst",
       "backToText": "Terug naar tekst",
       "applyAll": "Geselecteerde suggesties toevoegen",
@@ -4560,7 +4519,6 @@
       "firstUse": {
         "eyebrow": "Begin hier",
         "title": "Begin bij uzelf",
-        "body": "Schrijf op wat u kunt, wat u heeft gedaan of wat u wilt aanbieden. Het systeem helpt de informatie te structureren, maar alleen u bepaalt wat uw feiten worden.",
         "step1": "Begin bij uzelf",
         "step2": "Beschrijf vaardigheden of ervaring",
         "step3": "Leg werk of activiteit vast",
@@ -4996,8 +4954,7 @@
           "proofs": "Leeg. Aanvraaggeschiedenis en gegeven beoordelingen worden later ingeschakeld."
         },
         "discover": "De ontdekkingsfeed wordt later ingeschakeld.",
-        "search": "Gedetailleerd zoeken wordt later ingeschakeld.",
-        "account_intro": "Beheer uw e-mail en rollen."
+        "search": "Gedetailleerd zoeken wordt later ingeschakeld."
       },
       "customer": {
         "offerHint": "Wilt u diensten aanbieden? Voeg de werknemersrol toe.",
@@ -5015,7 +4972,6 @@
         "email_label": "E-mail",
         "roles_label": "Mijn rollen",
         "logout": "Uitloggen",
-        "rolesIntro": "U kunt vandaag als werknemer beginnen, maar dat legt u niet vast op één rol. Later kunt u bedrijfs-, uitzendbureau-, klant- of andere arbeidsmarktrollen toevoegen zodra ze klaar zijn.",
         "active_workspace": "Actieve ruimte",
         "preview_workspace": "Voorbeeld",
         "comingLater": "Later beschikbaar",
@@ -5027,7 +4983,6 @@
         },
         "security": {
           "title": "Beveiliging & toegang",
-          "intro": "Bepaal hoe u inlogt en bescherm uw account.",
           "signin": {
             "label": "Hoe u inlogt",
             "password": "E-mail en wachtwoord",
@@ -5185,7 +5140,6 @@
       },
       "label": "Mijn meldingen",
       "emptyTitle": "Er is nu niets dat uw aandacht nodig heeft.",
-      "emptyBody": "Als er iets belangrijks gebeurt, ziet u het hier.",
       "switchRoleCta": "Schakel over naar {role} om te bekijken",
       "switchFailed": "De werkruimte kon niet worden gewisseld. Probeer het opnieuw.",
       "markAllRead": "Markeer alles als gelezen",
@@ -5916,12 +5870,10 @@
   },
   "privacySelfService": {
     "title": "Privacy en uw gegevens",
-    "intro": "Download een kopie van uw gegevens of dien een verzoek tot accountverwijdering in.",
     "accountLink": "Mijn gegevens: kopie en verwijdering",
     "backToAccount": "Terug naar account",
     "export": {
       "title": "Een kopie van mijn gegevens",
-      "body": "Download uw profiel, werkjournaal, vaardigheden en toestemmingsgegevens als één bestand.",
       "includes": "Het bestand bevat alleen uw eigen gegevens: profiel, toestemmingsgeschiedenis, werknemerskaart, journaalregistraties, vaardigheden en uw documentenlijst (geen bestandsinhoud, geen berichten van andere mensen).",
       "download": "Download mijn gegevens"
     },
@@ -6456,9 +6408,6 @@
   "instructions": {
     "workerTitle": "Mijn instructies",
     "managerTitle": "Instructie aan een werknemer",
-    "workerIntro": "Instructies van uw manager. Het origineel wordt altijd bewaard, en u kunt om verduidelijking vragen.",
-    "managerIntro": "Schrijf een instructie in uw eigen taal. De werknemer ziet die, en het origineel blijft bewaard.",
-    "foundationNote": "Duidelijke, meertalige projectcommunicatie — een basis voor zowel veiligheid als gemak. Makkelijk te vinden, makkelijk te begrijpen, origineel bewaard.",
     "needsMigration": "Kon de actie niet voltooien. Probeer het opnieuw.",
     "attention": {
       "eyebrow": "Wat nu belangrijk is",
@@ -6478,7 +6427,6 @@
       "workerPlaceholder": "Kies een werknemer",
       "bodyLabel": "Instructie",
       "bodyPlaceholder": "Schrijf de instructie in uw eigen taal…",
-      "languageNote": "Schrijf in uw eigen taal. Het origineel wordt altijd bewaard; werknemers zien uw originele tekst en lezen, als er een vertaling beschikbaar is, in hun eigen taal.",
       "send": "Instructie versturen",
       "sending": "Versturen…",
       "sent": "Instructie verstuurd",
@@ -6486,7 +6434,6 @@
       "error": "Kon niet versturen. Probeer het opnieuw.",
       "selectWorkerError": "Kies eerst een werknemer uit de lijst.",
       "noWorkers": "U heeft nog geen toegewezen werknemers. Zodra u een werknemer aan uw ploeg toevoegt, kunt u instructies versturen.",
-      "scopeNote": "U kunt een instructie op ploegniveau sturen of een project kiezen. Een projectinstructie bereikt alleen werknemers die actief aan dat project zijn toegewezen.",
       "projectScopeLabel": "Bereik (optioneel)",
       "teamLevelOption": "Instructie op ploegniveau (hele ploeg)"
     },
@@ -6568,7 +6515,6 @@
       "ownNone": "niet vastgelegd",
       "blocked": "(afgewezen / verlopen)",
       "record": "Document vastleggen",
-      "helpLine": "Een vertaling helpt u de instructie te begrijpen, maar het origineel blijft bewaard.",
       "capabilityDemonstrated": "U heeft hier vastgelegd werk dat iemand anders heeft bevestigd.",
       "capabilitySelfReported": "U heeft hier vastgelegd werk dat nog door niemand anders is bevestigd.",
       "capabilityStillRequired": "Het document blijft vereist — vraag of deze ervaring daaraan getoetst kan worden.",
@@ -7474,36 +7420,6 @@
     "eyebrow": "Uw organisatie",
     "body": "Deze rol is voor een echte organisatie of een klant die u vertegenwoordigt. Concepten blijven privé totdat u anders beslist. Bij serieus gebruik wordt om bedrijfsgegevens gevraagd (land, juridische naam, registratienummer, correspondentieadres, rol van de vertegenwoordiger)."
   },
-  "profileCvClarity": {
-    "statusDone": "Toegevoegd",
-    "statusTodo": "Nog toevoegen",
-    "title": "Waaruit uw profiel is opgebouwd",
-    "scope": "Duidelijkheid",
-    "intro": "Uw profiel groeit uit echt werk, niet uit beloften. Dit zijn de onderdelen die het vormen, en wat nog op registraties wacht.",
-    "step": {
-      "about": {
-        "label": "Over mij / ervaring",
-        "body": "Een korte, zelfgeschreven introductie. Wordt niet publiek getoond tenzij u ervoor kiest die te delen."
-      },
-      "skills": {
-        "label": "Vaardigheden",
-        "body": "Zelfgekozen vaardigheidslabels. Alleen zichtbaar voor u en de admin."
-      },
-      "journal": {
-        "label": "Werkjournaal",
-        "body": "Echte shifts en taken die u vastlegt. De geschiedenis wordt nooit herschreven — uw sterkste ervaringssignaal."
-      },
-      "selfDeclared": {
-        "label": "Wat u zelf heeft opgegeven",
-        "body": "Feiten die u zelf heeft ingevoerd. Het systeem beoordeelt ze niet automatisch."
-      },
-      "awaitingProof": {
-        "label": "Wat op werkregistraties wacht",
-        "body": "Prestaties die door een werkgever of instelling moeten worden beoordeeld. Geen valse 'Beoordeeld'-badges."
-      }
-    },
-    "footnote": "Als het systeem iets niet weet — dan zegt het dat. We verbergen onzekerheid niet achter valse zekerheid."
-  },
   "teamRosterEmpty": {
     "company": {
       "title": "Teamkern",
@@ -8170,7 +8086,7 @@
     "outcomeNeedsMigration": "De actie kon niet worden voltooid. Probeer het opnieuw."
   },
   "journal": {
-    "cvBridge": "{confirmed} van {total} vermeldingen bevestigd — bevestigd werk verschijnt op uw cv.",
+    "cvBridge": "{confirmed} van {total} vermeldingen bevestigd",
     "cvBridgeLink": "Cv openen",
     "inbox": {
       "title": "Werkbeoordeling",
@@ -8486,15 +8402,11 @@
   "documents": {
     "eyebrow": "MIJN DOCUMENTEN",
     "title": "Mijn documenten",
-    "subtitle": "Wat u heeft, wat ontbreekt en de volgende stap — per land.",
     "preparing": "Momenteel niet beschikbaar.",
     "reports": {
       "title": "Rapporten & exports",
-      "intro": "Stel een printklaar rapport samen uit uw eigen data. PDF werkt via de print-/opslaanfunctie van uw browser; Excel en Word zijn nog niet beschikbaar.",
       "cv": "Professioneel CV",
-      "cvNote": "Openen en printen / opslaan als PDF",
       "evidence": "Bewijsrapport",
-      "evidenceNote": "Openen en printen / opslaan als PDF",
       "journal": "Werkjournaal-export",
       "journalNote": "Downloaden als CSV (opent in Excel)",
       "formatStatus": "PDF: beschikbaar · CSV: beschikbaar · Excel / Word: nog niet beschikbaar"
@@ -8519,7 +8431,7 @@
     },
     "noWorker": "Maak eerst uw werknemersprofiel aan — documenten worden eraan gekoppeld.",
     "error": "Uw documenten konden niet worden geladen.",
-    "empty": "Nog geen documenten geregistreerd. Begin met uw CV en identiteitsbewijs.",
+    "empty": "Nog geen documenten geregistreerd.",
     "list": {
       "title": "Uw documenten"
     },
@@ -8534,7 +8446,6 @@
     },
     "country": {
       "title": "Wat ontbreekt voor een land",
-      "help": "Kies een bestemmingsland om te zien welke documenten het vraagt.",
       "mine": "Uw voorkeurslanden staan vooraan.",
       "unknown": "De lijst met vereisten voor {country} is nog niet samengesteld — we tonen liever niets dan te gokken.",
       "next": "Werkt u in dit land, spreek dit dan vóór de afspraak met de werkgever af: {doc}. U hoeft niets te uploaden.",
@@ -8567,8 +8478,6 @@
       "needsGate": "Momenteel niet beschikbaar.",
       "onLabel": "Aggregaten delen: AAN",
       "offLabel": "Aggregaten delen: UIT",
-      "onHint": "Uw uitzendbureau ziet alleen aantallen. Tik om uit te schakelen.",
-      "offHint": "Er wordt niets gedeeld. Tik om aantallen per categorie te delen.",
       "saving": "Opslaan…",
       "error": {
         "error": "Opslaan is niet gelukt. Probeer opnieuw.",
@@ -8851,11 +8760,9 @@
   "trust": {
     "unreadHint": "Een deel hiervan kon zojuist niet worden geteld en wordt als “—” getoond. Het betekent niet dat u er geen heeft — de getallen konden alleen niet worden gelezen. Laad zo meteen opnieuw.",
     "title": "Vertrouwenssignalen",
-    "caption": "Deze aantallen komen rechtstreeks uit uw werkregistraties. Bevestigde registraties zijn registraties die een manager heeft goedgekeurd, elk één keer geteld; uw eigen goedkeuringen en afgewezen registraties tellen niet mee. Bevestigde vaardigheden worden apart geteld.",
     "verifiedSkills": "Door manager bevestigde vaardigheden",
     "managerConfirmations": "Door een manager bevestigde registraties",
-    "journalEntries": "Journaalitems",
-    "zeroHint": "Vertrouwenssignalen groeien door echt werk: schrijf een journaalitem en maak uw profiel compleet."
+    "journalEntries": "Journaalitems"
   },
   "cvExport": {
     "nameNotProvided": "Naam nog niet toegevoegd",
@@ -9054,8 +8961,6 @@
       "orgPeriodHours": "{hours} u opgegeven als periodetotaal",
       "present": "nu",
       "more": "+ nog {count} in het volledige register hieronder",
-      "emptyCapabilities": "Nog geen vaardigheden. Hier verschijnen uw vaardigheden en het werk dat ze laat zien.",
-      "emptyExperience": "Nog geen werkgeschiedenis. Uw journaal en de registraties van organisaties waar u werkte bouwen die op.",
       "untitled": "Werk zonder naam in de bron"
     },
     "athlete": {
@@ -9165,9 +9070,7 @@
     "eyebrow": "Vandaag",
     "action": {
       "title": "Schrijf op wat u vandaag heeft gedaan",
-      "body": "Een paar regels in uw eigen woorden — en uw dag blijft bewaard als blijvende registraties van uw werk.",
       "doneTitle": "Het werk van vandaag is vastgelegd",
-      "doneBody": "Goed — vandaag staat al vastgelegd. Voeg meer toe als u meer heeft gedaan.",
       "pending": "{n, plural, one {# item wacht op beoordeling} other {# items wachten op beoordeling}}",
       "cta": "Vul het journaal van vandaag in",
       "ctaAgain": "Nog een item toevoegen"
@@ -9183,9 +9086,7 @@
     },
     "path": {
       "eyebrow": "Pad naar meer",
-      "body": "Deze vaardigheid is vaak nodig in uw vak en staat nog niet op uw kaart. Voeg hem toe en uw kaart groeit.",
       "cta": "Toevoegen aan mijn vaardigheden",
-      "empty": "Zodra uw vak en vaardigheden zijn ingesteld, ziet u hier waar u verder kunt groeien.",
       "emptyCta": "Mijn profiel openen"
     },
     "queue": {
@@ -9196,7 +9097,6 @@
       "editButton": "Indeling",
       "doneButton": "Klaar",
       "deviceNote": "De indeling wordt alleen op DIT apparaat opgeslagen.",
-      "hiddenNote": "\"{section}\" is verborgen — tik op het oog om het terug te halen.",
       "sections": {
         "action": "Actie van vandaag",
         "overview": "Week & groei",
@@ -9207,7 +9107,6 @@
       "eyebrow": "Vandaag",
       "headerNoName": "Uw dag",
       "professionUnknown": "Beroep nog niet ingevuld",
-      "visibilityAskBody": "Bedrijven kunnen uw profiel nu niet zien. Of ze u kunnen vinden, is alleen uw keuze, en u kunt dat altijd wijzigen.",
       "reading": "Bezig met lezen…",
       "state": {
         "recorded": "{entries, plural, one {# registratie} other {# registraties}} vandaag · {hours} u",
@@ -9224,7 +9123,6 @@
         "none": "Vandaag nog geen registraties.",
         "untimed": "{n, plural, one {# registratie} other {# registraties}} zonder duur — uren nog niet meegeteld.",
         "week": "Laatste 7 dagen: {hours} u · {entries, plural, one {# registratie} other {# registraties}}",
-        "truncated": "Geteld uit de laatst gelezen registraties — niet uit alle.",
         "unknown": "Geen gegevens — het logboek kon niet worden gelezen."
       },
       "open": {
@@ -10470,8 +10368,7 @@
         "overtime": "Overuren"
       },
       "how": {
-        "title": "Hoe matching werkt",
-        "body": "Matching volgt vaste, deterministische regels over de feiten die beide kanten hebben opgegeven - vereiste vaardigheden, taal, locatie, beschikbaarheid, loon en contractvorm. Een ontbrekend feit wordt als ontbrekend getoond en nooit geraden. Geen kunstmatige intelligentie beslist en er is geen algemene persoonsscore - alleen de match binnen deze ene kans.",
+        "title": "Bronnen en berekening",
         "version": "Berekeningsversie: {version} - deterministische regels"
       }
     },
@@ -10500,7 +10397,6 @@
       "check": "controleren",
       "unknown": "onbekend"
     },
-    "readinessIntro": "Hoe vollediger uw profiel, hoe makkelijker werkgevers u vinden — en hoe preciezer we passende aanvragen kunnen tonen.",
     "ready": {
       "workType": "Sector & werktype",
       "skills": "Vaardigheden",
@@ -10515,7 +10411,6 @@
     "needsAccessBody": "Personeelsaanvragen van werkgevers verschijnen hier zodra zichtbaarheid voor werknemers is ingeschakeld. Maak intussen uw profiel compleet, zodat u klaar bent zodra passende aanvragen verschijnen.",
     "emptyTitle": "Op dit moment geen open aanvragen",
     "emptyBody": "Wanneer werkgevers nieuwe aanvragen plaatsen, verschijnen ze hier. Intussen is het de moeite waard om uw profiel compleet te maken.",
-    "trustNote": "Werknemers zien eerst alleen goedgekeurde of veilig beheerde kansen. Dit helpt risico's te verminderen en een betrouwbaardere arbeidsmarkt op te bouwen.",
     "approvedEmptyTitle": "Nog geen goedgekeurde kansen.",
     "approvedEmptyBody": "Maak uw profiel compleet zodat we u beter kunnen matchen met passende kansen zodra ze zijn goedgekeurd.",
     "approvedEmptyCta": "Profiel aanvullen",
@@ -10558,8 +10453,6 @@
       "this_week": "Deze week",
       "urgent": "Dringend"
     },
-    "possibleNote": "Zodra uw profiel klaar is, kunnen werkgevers u vinden en via uw account contact opnemen.",
-    "footnote": "Dit zijn eerlijke signalen uit uw profiel — geen beoordeling en geen belofte. De uiteindelijke match wordt altijd door mensen bepaald.",
     "noWorkType": {
       "title": "We weten niet welk werk u doet",
       "body": "Vertel ons uw vak, dan tonen we vacatures in uw werk in plaats van simpelweg de nieuwste advertenties.",
@@ -10583,7 +10476,7 @@
         "insufficient_data": "Nog niet vergelijkbaar"
       },
       "basis": "{matched} van {total} vereiste vaardigheden komen overeen ({confirmed} door manager bevestigd)",
-      "recognizedNote": "eisen herkend uit de aanvraagtekst — nog niet bevestigd",
+      "unconfirmed": "Eisen niet bevestigd",
       "missingPrefix": "ontbreekt:",
       "formalTitle": "Formele eisen",
       "formalLicence": "Rijbewijs {categories}: een formele eis. Vastgelegd werk vervangt het niet.",
@@ -10678,7 +10571,6 @@
     },
     "external": {
       "sectionTitle": "Openbare vacatures",
-      "sectionNote": "Advertenties van officiële publieke arbeidsbureaus. Ze worden door de werkgever bij de bron gepubliceerd — labourmarket.ai toont ze zodat u ze kunt vinden; solliciteren gaat via de originele advertentie.",
       "shownOfTotal": "{shown} van {total} getoond",
       "bandBest": "Past het best",
       "bandPossible": "Mogelijk passend",
@@ -10747,7 +10639,6 @@
       "countsExternal": "openbare vacatures: {shown} van {retrieved} getoond",
       "countsExternalUnreadable": "openbare vacatures: kon niet worden gelezen",
       "countsFiltered": "{count} opzijgezet door uw filters",
-      "derivedNote": "De groepen zijn afgeleid van de feiten die u opgaf en de feiten die elke vacature vermeldt — een uitleg in woorden, geen getal.",
       "chip": {
         "strong": "Sterk passend",
         "possible": "Mogelijk passend",
@@ -10846,9 +10737,7 @@
     },
     "personal": {
       "title": "Uw mogelijkheden",
-      "subtitle": "De beste mogelijkheden die nu zijn gevonden op basis van uw gegevens en uw levende cv.",
       "discoverTitle": "Meer voor u",
-      "discoverSubtitle": "Tot {count} passende mogelijkheden uit wat we vandaag voor u hebben bekeken.",
       "status": {
         "strong": "Past goed",
         "possible": "Kan passen"
@@ -10884,7 +10773,6 @@
       "market": "De hele markt verkennen",
       "moreLabel": "Meer mogelijkheden",
       "emptyTitle": "Nu niets passends",
-      "emptyBody": "Geen enkele bekeken mogelijkheid past goed genoeg bij uw gegevens om aan te raden. Vul uw beroep, vaardigheden of landen waar u wilt werken aan — of bekijk de hele markt.",
       "improveProfile": "Profiel aanvullen"
     }
   },
@@ -11263,7 +11151,6 @@
   "myWorkView": {
     "eyebrow": "Werkcockpit",
     "title": "Mijn werkoverzicht",
-    "subtitle": "Uw echte profiel, vaardigheden, registraties, beschikbaarheid en werkbehoeften op één plek — en waar ze samenkomen op de arbeidsmarktkaart.",
     "actionsTitle": "Volgende acties",
     "block": {
       "profile": {
@@ -12936,7 +12823,7 @@
   },
   "workerPrefs": {
     "title": "Werkvoorkeuren",
-    "hint": "Geef alleen op wat echt voor u geldt — alles wat op “Niet opgegeven” blijft staan, blijft niet opgegeven. Deze voorkeuren worden alleen gedeeld volgens uw privacytoestemmingen.",
+    "hint": "Deze voorkeuren worden alleen gedeeld volgens uw privacytoestemmingen.",
     "willingToRelocate": "Ik ben bereid te verhuizen voor werk",
     "needsAccommodation": "Ik heb huisvesting nodig",
     "hasTransport": "Ik kan zelfstandig naar het werk komen",
@@ -12964,7 +12851,6 @@
     "needsMigration": "Momenteel niet beschikbaar. Er is niets opgeslagen.",
     "v2": {
       "title": "Extra werkvoorkeuren",
-      "hint": "Dezelfde regel geldt — alles wat op “Niet opgegeven” blijft staan, blijft niet opgegeven.",
       "payBasis": "Basis van loonverwachting",
       "payBasisOptions": {
         "gross": "Bruto (voor belastingen)",
@@ -12982,7 +12868,6 @@
   },
   "workerLanguages": {
     "title": "Talen",
-    "hint": "Voeg de talen toe waarin u kunt werken en uw niveau.",
     "selfStated": "Deze talen voegt u zelf toe — ze worden door niemand gecontroleerd.",
     "language": "Taal",
     "level": "Niveau",
@@ -13601,7 +13486,6 @@
   "cvSections": {
     "grid": {
       "title": "Volledigheid van uw cv",
-      "hint": "Begin bij elk gewenst onderdeel — er is geen vaste volgorde.",
       "filled": "Ingevuld",
       "empty": "Leeg",
       "open": "Openen"
@@ -13620,7 +13504,6 @@
     },
     "education": {
       "title": "Opleiding",
-      "hint": "Voeg uw opleiding toe — door u opgegeven.",
       "institution": "Instelling",
       "program": "Opleiding / richting",
       "type": "Type",
@@ -13659,7 +13542,6 @@
     },
     "achievements": {
       "title": "Prestaties en opgegeven certificaten",
-      "hint": "Prijzen, afgeronde cursussen en certificaten die u zelf opgeeft.",
       "achTitle": "Titel",
       "description": "Beschrijving",
       "date": "Datum",
@@ -14238,8 +14120,6 @@
   "setupJourney": {
     "title": "Laten we uw profiel instellen",
     "readyTitle": "Profiel klaar",
-    "subtitle": "Een paar stappen en werkgevers zien wat u kunt. Elke stap opent precies waar u hem afrondt.",
-    "readyBody": "Alle stappen voltooid. Uw profiel is klaar — werkgevers zien wat u kunt.",
     "progress": "{done} van {total}",
     "steps": {
       "goal": {
@@ -14247,20 +14127,16 @@
         "hint": "U kunt één of meerdere beroepen of werkgebieden opgeven. Later kunt u er meer toevoegen."
       },
       "experience": {
-        "title": "Upload een CV of beantwoord een paar vragen",
-        "hint": "Vertel over uw ervaring — upload een CV of typ het zelf in."
+        "title": "Upload een CV of beantwoord een paar vragen"
       },
       "review": {
-        "title": "Controleer wat we vonden",
-        "hint": "Bevestig, bewerk of verwijder de voorgestelde items."
+        "title": "Controleer wat we vonden"
       },
       "location": {
-        "title": "Waar wilt u werken?",
-        "hint": "Stel uw land en voorkeurslanden in op de werkkaart."
+        "title": "Waar wilt u werken?"
       },
       "availability": {
-        "title": "Wanneer kunt u beginnen?",
-        "hint": "Geef uw beschikbaarheid aan."
+        "title": "Wanneer kunt u beginnen?"
       }
     }
   },
@@ -14931,7 +14807,6 @@
       "navProfile": "Profiel",
       "clarifyWorkLog": "Op welke dag en hoe lang heeft u gewerkt? Bijvoorbeeld: “Vandaag van 8 tot 17, 30 min pauze, ramen gemonteerd”.",
       "calendarHint": "Uw plan vindt u in het tabblad “Agenda”.",
-      "messagesHint": "Hier zijn uw berichten — de link hieronder opent ze.",
       "reminderBlocked": "Ik kan nog geen herinneringen sturen — daarvoor is geen mechanisme, dus ik maak geen nep-herinnering. Ik voeg het toe zodra het is ingeschakeld.",
       "switchContextPersonal": "persoonlijke ruimte",
       "switchContextPick": "In welke context wilt u werken?",
@@ -14940,7 +14815,6 @@
       "switchContextFailed": "Overschakelen is niet gelukt — uw actieve context is ongewijzigd.",
       "switchContextUnavailable": "Contextwisseling is momenteel niet beschikbaar.",
       "translateBlocked": "Ik heb nog geen echte vertaling, dus ik verzin er geen. U ziet het bericht in de originele taal; zodra vertaling is ingeschakeld toon ik beide teksten.",
-      "writeEmployerHint": "U schrijft een werkgever vanuit een concrete behoefte: toon eerst interesse, daarna opent het gesprek.",
       "experiencesEligible": "Ik vond afgeronde interacties die u kunt beschrijven. Kies welke.",
       "experiencesAllSubmitted": "U heeft elke afgeronde interactie al beschreven. Eén interactie, één ervaring.",
       "experiencesNothingYet": "Er is nog geen afgeronde interactie om te beschrijven. Een ervaring is gebaseerd op echt werk dat is afgerond.",
@@ -15307,11 +15181,8 @@
       "interestInboxAmbiguous": "Dat kan twee dingen betekenen — wat wilt u zien?",
       "chipInterestOnMyNeeds": "Interesse in mijn aanvragen",
       "chipMyOwnInterest": "Mijn eigen interesse",
-      "lmcHint": "Uw LMC-saldo en de volledige mutatiehistorie staan op één plek.",
       "chipLmc": "LMC openen",
-      "commercialHint": "Uw commerciële voorstellen en contracten staan op één plek, dienstaanvragen op een andere. Ik open ze alleen – vanaf hier wordt niets verzonden, geaccepteerd of ondertekend.",
       "chipCommercial": "Voorstellen en contracten",
-      "billingPlanHint": "Uw plan, de abonnementsstatus en de betalingen staan op de accountpagina. Ik kan ze tonen; bestellen, betalen of opzeggen blijft altijd uw eigen klik daar.",
       "chipBillingPlan": "Plan en abonnement openen",
       "briefLearner": "U bent ingeschreven bij {organization}. Praktijk en leren die u hier vastlegt, tellen als bewijs.",
       "briefLearnerUnnamed": "U bent ingeschreven als lerende. Praktijk en leren die u hier vastlegt, tellen als bewijs.",
@@ -15358,9 +15229,7 @@
       "chipProposeFor": "Kandidaat voorstellen",
       "userClientDemand": "Toon klantaanvragen",
       "userProposalStatus": "Hoe staat het met mijn voorstellen?",
-      "learningCompassHint": "Uw leerkompas — richting, ontbrekende vaardigheden en passende kansen:",
       "chipLearningCompass": "Leerkompas",
-      "journalNumbersHint": "Uw werk in cijfers — uren, hoofdactiviteit, vaardigheden en richtingen — staat in het werkjournaal:",
       "chipJournalNumbers": "Werk in cijfers",
       "photosRecent": "Ik heb foto's gevonden die in uw journaal zijn opgeslagen: {count} van {total} worden getoond. Ze staan bij uw journaalitems.",
       "photosNone": "Ik vind op dit moment geen opgeslagen foto in uw journaal. Een foto wordt samen met een journaalitem opgeslagen — open de galerij om te controleren; staat hij daar niet, dan is het uploaden niet voltooid.",
@@ -15432,9 +15301,7 @@
       "documentAddIntro": "Laten we het document vastleggen: type, land en geldigheid. Het bestand kunt u direct na het opslaan toevoegen.",
       "documentAddDone": "Document vastgelegd. Dit is uw gereedheid nu:",
       "documentAddUnavailable": "De documentcatalogus kon nu niet worden geladen — leg het document vast in het documentencentrum.",
-      "cvExportHint": "Uw geverifieerde cv — één blad met wat het systeem echt weet. Open het en print naar PDF.",
       "chipCvSheet": "Cv-blad openen",
-      "cvViewHint": "Dit is uw cv — wat het systeem vandaag over u weet. Open het en bekijk het; er wordt niets geüpload en niets gewijzigd.",
       "cvChooseAsk": "Wat wilt u met uw cv doen? Ik kan het tonen, een nieuw bestand aannemen, of uw profiel openen — daaruit wordt het cv opgebouwd.",
       "cvStateSubstantive": "U heeft al een cv. Werkervaring: {work}. Vaardigheden: {skills}, waarvan bevestigd: {confirmed}. Bevestigde werkregistraties: {proof}. Er is niets geüpload en niets gewijzigd — open het en bekijk het.",
       "cvStateStarted": "Uw cv is begonnen, maar bevat nog geen werkervaring en geen bevestigd werk. Nu bevat het: vaardigheden {skills}, opleidingen {education}, certificaten {certificates}, talen {languages}.",
@@ -15751,11 +15618,8 @@
       "addedSkillPrefix": "Vaardigheid toegevoegd",
       "strengthenedSkillPrefix": "Vaardigheid versterkt",
       "pendingConfirmPrefix": "Wacht op uw bevestiging",
-      "cvUpdatedNote": "Uw cv bevat nu de vaardigheden uit deze registratie.",
-      "livingCvNote": "Deze registratie telt nu mee in uw levend cv als vastgelegd werk — door u ingevoerd, nog door niemand bevestigd.",
+      "livingCvNote": "Vastgelegd, nog niet bevestigd",
       "viewLivingCv": "Uw levend cv openen",
-      "comeBackNote": "Voeg morgen ook het werk van die dag toe — één zin is genoeg.",
-      "matchingNote": "Vacature-aanbevelingen worden bij de volgende weergave herberekend op basis van uw bijgewerkte vaardigheden.",
       "viewOpportunities": "Bekijk bijgewerkte kansen",
       "pipelineFailedNote": "Vaardigheidsherkenning is deze keer mislukt — de registratie is opgeslagen; u kunt de herkenning in het logboek opnieuw uitvoeren."
     },
@@ -17134,9 +16998,8 @@
   },
   "personalWorkspace": {
     "title": "Mijn ruimte",
-    "intro": "Hier stelt u uw werkprofiel samen, ziet u wat er al over u bekend is en wat de volgende zinvolle stap is. Het werk zelf begint in het gesprek hieronder.",
     "workProfile": "Mijn werkprofiel",
-    "unverifiedNote": "Dit is wat u zelf over uzelf vertelt. Nog niet door een mens bekeken — en dat is prima.",
+    "unverifiedNote": "Door u opgegeven, niet bekeken",
     "dimension": {
       "whatICanDo": "Wat ik kan",
       "whatIAmLookingFor": "Wat ik zoek",
@@ -17149,7 +17012,7 @@
       "label": "Status van uw werkprofiel",
       "known": "Al ingevuld:",
       "next": "Nu het belangrijkst:",
-      "complete": "Alle {count} onderdelen van uw werkkaart zijn ingevuld. Documenten en openstaande verzoeken tellen apart.",
+      "complete": "Alle {count} onderdelen ingevuld",
       "unavailable": "De status van uw werkprofiel kon nu niet worden getoond. Het gesprek werkt zoals altijd."
     },
     "action": {
@@ -17460,7 +17323,6 @@
   },
   "timesheets": {
     "title": "Urenstaten",
-    "intro": "Urendocumenten per periode, afgeleid uit uw werkjournaal. Uren worden altijd in het journaal bewerkt; een urenstaat is een bevroren kopie die ter goedkeuring wordt ingediend.",
     "needsMigration": "Momenteel niet beschikbaar.",
     "readError": "Een deel van de urenstaatgegevens kon nu niet worden geladen.",
     "noLines": "Nog geen geregistreerde uren in deze periode. Noteer uw werk in het journaal en vernieuw.",
@@ -17487,8 +17349,7 @@
     },
     "mine": {
       "title": "Mijn urenstaten",
-      "derivedNote": "Elke regel komt uit uw journaalvermeldingen. Om uren te corrigeren, bewerkt u de journaalvermelding en drukt u op Vernieuwen.",
-      "empty": "Nog geen urenstaten. Kies een organisatie en een periode om de eerste te maken.",
+      "empty": "Nog geen urenstaten.",
       "noOrganizations": "U bent nog niet aan een organisatie verbonden, dus er is nergens om uren in te dienen."
     },
     "create": {
@@ -18608,7 +18469,6 @@
   },
   "notificationPrefs": {
     "title": "Meldingen",
-    "intro": "Kies welke meldingen u bereiken — per type en kanaal. Meldingen in de app staan aan totdat u ze uitschakelt.",
     "inAppHeader": "In de app",
     "emailHeader": "E-mail",
     "emailConsentNote": "E-mail staat standaard uit — er wordt alleen gemaild voor de typen die u hier inschakelt.",
@@ -20372,7 +20232,6 @@
     "skillsTitle": "Wat uw werk laat zien",
     "next": {
       "title": "Uw geschiedenis gaat met u mee",
-      "body": "Elke klus die u vastlegt, vult haar aan. Neem haar mee naar de volgende kans.",
       "cta": "Bekijk waar u naartoe kunt"
     }
   },
@@ -21164,11 +21023,9 @@
       "cvLink": "Uw levend cv openen",
       "unlockTitle": "Volgende stap naar meer kansen",
       "unlock": "{skill} wordt gevraagd in {opens, plural, one {# baan die bij u past} other {# banen die bij u passen}}, maar staat nog niet in uw dossier.",
-      "unlockAssistNote": "Doet u dit werk al? Vertel het de assistent: die bereidt een journaalregistratie voor, en er wordt niets opgeslagen tot u het bevestigt.",
       "unlockLogWork": "Vertel de assistent over dit werk",
       "unlockProfile": "Vaardigheid aan uw profiel toevoegen",
       "learnTitle": "Leergroepen voor beroepen waarin deze vaardigheid wordt gebruikt",
-      "learnBasis": "Leergroepen die aanvragen aannemen en waarvan het programma opleidt tot een beroep waarin deze vaardigheid wordt gebruikt.",
       "learnPrepares": "Leidt op tot: {profession}",
       "learnStarts": "start {date}",
       "learnAsk": "Vragen om deel te nemen",
@@ -21211,7 +21068,6 @@
     "start": {
       "title": "Begin hier",
       "pickQuestion": "Welk werk doet u?",
-      "pickHelp": "Kies uw vak. U ziet dan de open vacatures ervoor, de gevraagde vaardigheden en waar het werk is.",
       "pickField": "Uw vak",
       "pickPlaceholder": "Kies een vak",
       "pickSubmit": "Toon mijn vacatures",
@@ -21222,14 +21078,13 @@
       "seeJobs": "Bekijk de vacatures",
       "changeTrade": "Uw vak wijzigen of toevoegen",
       "skillsTitle": "Vaardigheden die deze vacatures vragen",
-      "skillsHelp": "Tik op een vaardigheid die u heeft om die aan uw profiel toe te voegen, zodat vacatures die erom vragen bij u passen.",
       "skillAdd": "{skill} aan uw profiel toevoegen",
       "skillHeld": "in uw profiel",
       "skillError": "De vaardigheid kon niet worden toegevoegd. Probeer het opnieuw.",
       "placesTitle": "Waar het werk is",
       "placeJobs": "{n, plural, one {# vacature} other {# vacatures}}",
       "cities": "Steden: {list}",
-      "source": "Geteld uit openbare vacatures op LabourMarket.ai. Dit is niet de hele arbeidsmarkt.",
+      "source": "Geteld uit openbare vacatures op LabourMarket.ai.",
       "windowNote": "Vaardigheden en plaatsen zijn geteld over de {window} nieuwste vacatures."
     }
   },
@@ -21279,7 +21134,6 @@
       "recorded": "geregistreerd",
       "declared": "opgegeven"
     },
-    "focusHint": "Tik op een lijn om één vaardigheid door uw hele reis te volgen.",
     "showAll": "Alles tonen",
     "horizonDetail": "{shared} van {total} in uw werk · {confirmed} bevestigd"
   },
@@ -21813,7 +21667,7 @@
     "title": "Waar uw werk gevraagd wordt",
     "summary": "{count, plural, one {# open vacature} other {# open vacatures}} voor {profession} in {countries, plural, one {# land} other {# landen}}.",
     "none": "Er wordt nu niets geadverteerd voor {profession}.",
-    "derived": "U hebt geen beroep opgegeven, dus dit gebruikt het beroep dat uw vastgelegde werk laat zien.",
+    "derived": "uit vermeldingen",
     "countriesTitle": "Landen — open de banen daar",
     "ads": "{count, plural, one {# vacature} other {# vacatures}}",
     "scopeAll": "Geteld over alle open vacatures.",

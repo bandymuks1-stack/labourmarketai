@@ -3,6 +3,7 @@ import { Layers, Eye, NotebookPen } from "lucide-react";
 import type { OwnTrustSignals } from "@/lib/profile/trust-signals";
 import { CountUp } from "@/components/app/today/count-up";
 import { cn } from "@/lib/utils";
+import { Link } from "@/lib/i18n/navigation";
 
 /**
  * Honest trust block (Workstream C; living-arena re-skin in TASK 07 slice
@@ -23,11 +24,11 @@ import { cn } from "@/lib/utils";
  */
 export interface TrustBlockLabels {
   readonly title: string;
-  readonly caption: string;
   readonly verifiedSkills: string;
   readonly managerConfirmations: string;
   readonly journalEntries: string;
-  readonly zeroHint: string;
+  /** The growth door when every count is a checked zero: log work. */
+  readonly logWork: string;
   /** Shown when at least one count could not be read. */
   readonly unreadHint: string;
 }
@@ -53,12 +54,9 @@ export function TrustBlock({
       className="card-border rise-in flex flex-col gap-4 p-5"
       data-testid="profile-trust-block"
     >
-      <div>
-        <h2 className="font-display text-lg font-semibold tracking-tightest text-text-primary">
-          {labels.title}
-        </h2>
-        <p className="text-xs leading-relaxed text-text-secondary">{labels.caption}</p>
-      </div>
+      <h2 className="font-display text-lg font-semibold tracking-tightest text-text-primary">
+        {labels.title}
+      </h2>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat
           value={signals.verifiedSkills}
@@ -90,9 +88,13 @@ export function TrustBlock({
           {labels.unreadHint}
         </p>
       ) : allZero ? (
-        <p className="rounded-md border border-dashed border-ink-500 px-3 py-2 text-xs leading-relaxed text-text-muted">
-          {labels.zeroHint}
-        </p>
+        <Link
+          href="/dashboard/journal"
+          className="inline-flex min-h-11 w-fit items-center rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 text-support font-semibold text-brand-blue hover:bg-brand-blue/20"
+          data-testid="trust-log-work"
+        >
+          {labels.logWork} →
+        </Link>
       ) : null}
     </section>
   );

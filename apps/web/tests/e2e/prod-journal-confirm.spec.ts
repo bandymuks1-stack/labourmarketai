@@ -122,11 +122,10 @@ test("1. the worker records the day's work in the journal", async ({ browser }) 
   const failed = main.getByTestId("worklog-error").or(main.getByTestId("worklog-blocked"));
   await expect(done.or(failed)).toBeVisible({ timeout: 30_000 });
   if (!(await done.isVisible())) throw new Error(`the entry was not saved: ${await failed.innerText()}`);
-  // The confirmation says where the entry now counts — the Living CV, as
-  // recorded (not confirmed) work — links there, and asks back calmly.
+  // The confirmation shows the entry's state (recorded, not confirmed) and
+  // links the Living CV.
   await expect(done.getByTestId("worklog-living-cv-note")).toContainText("nepatvirtint");
   await expect(done.getByTestId("worklog-living-cv-link")).toHaveAttribute("href", /\/lt\/cv$/);
-  await expect(done.getByTestId("worklog-come-back")).toBeVisible();
   await page.goto("/lt/dashboard/journal");
   const card = main.locator('[data-testid^="journal-entry-card-"]', { hasText: RUN }).first();
   await expect(card).toBeVisible({ timeout: 30_000 });

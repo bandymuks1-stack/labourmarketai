@@ -63,7 +63,6 @@ export async function LearningCompassSection({
             {t("title")}
           </h2>
           <ExplainMore>
-            <p>{t("subtitle")}</p>
             <p data-testid="compass-fits-source">{t("fitsSource")}</p>
           </ExplainMore>
         </header>

@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Message language",
-    "intro": "Work messages and instructions written in another language are shown to you translated into this language. Leave it on the interface language unless you read another language better.",
-    "label": "I read messages in",
+    "label": "Translate work messages into",
     "sameAsInterface": "Same as the interface",
     "saved": "Saved.",
     "error": "The change could not be saved and was reverted. Please try again.",
@@ -77,7 +76,6 @@
   },
   "learningCompass": {
     "title": "Learning Compass",
-    "subtitle": "From your learning and work records to real opportunities — every line below comes from your own records and the same matching every employer sees.",
     "becoming": "Who you are becoming",
     "becomingNone": "No work direction chosen yet.",
     "studyingAt": "Studying: {institution}",
@@ -678,7 +676,6 @@
     "pageIntro": "Request time off and track its status. Managers review requests from the workers they manage.",
     "myTitle": "My leave & absence",
     "myEmpty": "No requests yet.",
-    "honestNote": "Requests stay 'requested' until a real manager approves them — nothing is auto-approved.",
     "preApply": "Leave & absence will be available once the workforce update is applied.",
     "noWorker": "This account has no worker profile yet, so there is nothing to request.",
     "requestHeading": "Request time off",
@@ -699,7 +696,7 @@
     "reject": "Reject",
     "balance": {
       "title": "My leave balance {year}",
-      "advisoryNote": "Balances are guidance for planning. Your manager makes the decision. The numbers come from your company's own settings, not from the law.",
+      "advisoryNote": "Your manager makes the decision. The numbers come from your company's own settings, not from the law.",
       "noPolicy": "Your company has not set leave allowances here yet.",
       "remaining": "{days} d left",
       "detail": "{entitlement} per year + {carryover} carried over − {used} used",
@@ -879,7 +876,6 @@
     "eyebrow": "Activity centre",
     "title": "Activity",
     "intro": "Everything waiting for your attention, in one place.",
-    "readModel": "There is nothing to mark as read here — each signal clears itself when you resolve it on its own page.",
     "filters": {
       "stateLabel": "Show",
       "attention": "Needs attention",
@@ -887,26 +883,9 @@
       "moduleLabel": "Source",
       "allModules": "All sources"
     },
-    "allClear": "Nothing needs your attention right now. When something new arrives, it will appear here.",
+    "allClear": "Nothing needs your attention right now.",
     "rowClear": "Nothing pending",
-    "readSemantics": {
-      "pending_invitations": "Clears when you accept or decline the invitation on the overview.",
-      "pending_membership_invitations": "Clears when you accept or decline the membership invitation on the start hub.",
-      "unread_messages": "Clears when you read the conversation.",
-      "incoming_service_requests": "Clears when you answer the request.",
-      "service_request_responses": "Clears when you open the service requests page.",
-      "pending_bookings": "Clears when you respond to the booking proposal.",
-      "booking_responses": "Clears when you open the full bookings list.",
-      "open_task_attention": "Clears when the task is completed, unblocked or rescheduled on the tasks page.",
-      "pending_absence_reviews": "Clears when you approve or reject the request on the leave & absence page.",
-      "new_job_matches": "Clears when you open the opportunities board (or see the jobs on the overview card).",
-      "pending_connection_invites": "Clears when you accept or decline the agency's connection request on the partners page.",
-      "shared_requests_awaiting_offer": "Clears when you offer a roster worker for the shared request on the partners page.",
-      "open_candidate_offers": "Clears when you accept or decline the proposed candidate on your scouting page.",
-      "open_team_offers": "Clears when you accept or decline the team's offer on your scouting page."
-    },
     "storedTitle": "Stored notifications",
-    "storedIntro": "Recorded events about you — each row opens the page it is about. Read state is managed from the bell.",
     "storedEmpty": "No stored notifications yet."
   },
   "commandFinder": {
@@ -1671,8 +1650,7 @@
   },
   "profileHub": {
     "lead": "Here's what we already know about you.",
-    "explainer": "This is what an employer sees when deciding what work you fit.",
-    "notVerified": "This is information you provided yourself — not yet reviewed. Records build trust, but you can add it later.",
+    "notVerified": "Stated by you, not reviewed",
     "doneDisclosure": "What is already in place",
     "askWorkspace": "Ask in the workspace",
     "state": {
@@ -1684,7 +1662,6 @@
     "journalLink": "Work journal",
     "cvImportLink": "Add your CV — paste or upload",
     "evidence": {
-      "intro": "Skills are stronger when backed by real work, learning or activity entries.",
       "supported": "Supported by work entries: {supported} of {declared}",
       "status_none": "No work entries support these skills yet.",
       "status_some": "Some of these skills are already backed by work entries.",
@@ -1783,8 +1760,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Skills linked to this entry",
-    "helper": "Mark the skills this entry shows — it builds your CV. Not reviewed yet.",
-    "helperConfirmedLinks": "Mark the skills this entry shows — it builds your CV.",
+    "helper": "Not reviewed yet",
     "saving": "Saving…",
     "saved": "Saved",
     "error": "Could not save. Please try again.",
@@ -1796,7 +1772,6 @@
       "manual": "Manually linked"
     },
     "reviewHeading": "Earlier links",
-    "reviewHelper": "These skills were linked earlier, but the current entry text no longer mentions them. You can review or unlink them by hand.",
     "reviewSummary": "{count} earlier links. They are not shown as this entry's current signals.",
     "reviewShow": "Show",
     "reviewHide": "Hide",
@@ -1804,7 +1779,6 @@
     "unlinkFlagged": "Unlink",
     "linkMore": "Choose from my profile skills",
     "linkDone": "Close list",
-    "pickerHint": "Your profile skills — link by hand if they fit this entry. These were not detected from this entry.",
     "detectedHeading": "Skills recognized from this entry",
     "detectedEmpty": "No skills were recognized from this entry's text. You can link a skill by hand.",
     "detectedAllLinked": "The recognized skills are already linked to this entry — they are listed above."
@@ -2107,7 +2081,6 @@
   },
   "capabilityProfile": {
     "title": "Skills & experience",
-    "intro": "Your capabilities — from your own words and your work history. You're not locked into one role: skills from any field belong here.",
     "skillsTitle": "Skills",
     "selfDeclaredStatus": "Waiting for review",
     "notExternallyVerified": "Not yet backed by work records",
@@ -3082,21 +3055,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "The most recent publicly-posted job openings. No fake \"matched for you\" ranking — a plain chronological list."
-    },
+    "page": {},
     "list": {
       "title": "Open job postings",
-      "body": "Only postings companies marked as publicly visible and whose status is open are shown here.",
-      "empty": "No open postings yet. Check back later or ask ChiefOperator whether new projects exist.",
       "untitledRole": "(untitled)",
       "project": "Project",
       "headcount": "Headcount needed",
       "salary": "Salary",
       "startDate": "Start date",
       "countries": "Preferred countries",
-      "postedAt": "Posted {date}",
-      "honestNote": "The posting is shown exactly as the company submitted it. No fake matching, no automatic suggestion."
+      "postedAt": "Posted {date}"
     }
   },
   "admin": {
@@ -3717,26 +3685,20 @@
   },
   "featureNotes": {
     "personSpace": "Your personal space: manage your profile, look for work, work, buy or offer services as a person.",
-    "workerProfile": "Your professional passport: CV, skills and work journal in one place. Skills are shown honestly — what is awaiting review and what is backed.",
     "companyProfile": "Company profile: your organisation details and activity type. Agency activity is a company function, not a separate identity.",
     "documentsReadiness": "Readiness and documents: we show honestly whether you are ready to work locally or abroad. Without the right documents we never promise the right to work abroad.",
     "skillRecognition": "Skill recognition: when you describe your work, the system suggests skills. It is a suggestion you select — not a final fact.",
     "workJournal": "Work journal: write what you did. On save, skills are recognised and linked to the entry as supporting records.",
     "evidenceTrust": "Records and trust signals: we show what your profile is backed by. These are signals, not a final review.",
     "companyNeeds": "Needs: describe what you need (profession, country, team) — the team reviews your request.",
-    "opportunities": "Opportunities: see work that fits you. Visibility depends on network size and your readiness.",
     "marketplaceMap": "Market map: labour-market signals by country and region. A more precise point appears once a location is set.",
     "adminReview": "System maintenance: for the administrator only. Normal users never see these screens.",
-    "paymentReadiness": "Paid access is not active yet.",
-    "identityModel": "Two base identities: a person and a company. Buying, selling, hiring and agency activity are actions, not separate identities."
+    "paymentReadiness": "Paid access is not active yet."
   },
   "profileIdentityNotice": {
     "title": "This is your person profile",
-    "bodySectionsEmpty": "This page is yours whatever role your account has. You can keep your own journal and CV without adding the worker role. Sections you have not filled in yet stay empty. Employers looking for people do not find your profile unless you turn that on yourself.",
     "bodySectionsHidden": "This page is yours whatever role your account has, but your personal record could not be opened, so the journal and CV sections are not shown right now. Try again later, or write to support if this does not change.",
-    "companyProfileHint": "Your organisation's details live in the company profile.",
-    "companyProfileLink": "Open company profile",
-    "addIdentityHint": "Add the worker role only if you also want to look for work here. You do this in the role switcher at the top of the page."
+    "companyProfileLink": "Open company profile"
   },
   "skillGroups": {
     "profession": "Profession / work direction",
@@ -3786,7 +3748,6 @@
     "professionSaved": "Profession saved",
     "noProfession": "Pick a profession to see the skills linked to it.",
     "pickerTitle": "Your skills",
-    "pickerHelp": "Select skills you have. They will be reviewed later by a site manager.",
     "coreBadge": "Core",
     "selfDeclared": "Not reviewed yet",
     "verified": "Reviewed",
@@ -3807,11 +3768,9 @@
     "customComingSoon": "Not available right now.",
     "textFirst": {
       "title": "Tell us what you do",
-      "helper": "Write in your own words or upload a CV. We'll suggest skills, work directions, roles and CV entries — but you select every suggestion. Nothing is saved without your selection.",
       "placeholder": "e.g. I worked in customer support, repaired bikes, led a small team, built websites, assembled furniture, handled documents.",
       "submit": "Suggest a structure",
       "manualCta": "Add manually",
-      "manualHelper": "Manual selection stays as a secondary path. Start from text or CV — it's faster, and you don't have to commit to a heavy skill list up front.",
       "rescan": "Re-suggest from text",
       "backToText": "Back to text",
       "applyAll": "Add selected suggestions",
@@ -4560,7 +4519,6 @@
       "firstUse": {
         "eyebrow": "Start here",
         "title": "Start from yourself",
-        "body": "Write what you can do, what you did, or what you want to offer. The system helps structure the information, but only you decide what becomes your facts.",
         "step1": "Start from yourself",
         "step2": "Describe skills or experience",
         "step3": "Record work or activity",
@@ -4996,8 +4954,7 @@
           "proofs": "Empty. Request history and reviews given will be enabled later."
         },
         "discover": "The discovery feed will be enabled later.",
-        "search": "Detailed search will be enabled later.",
-        "account_intro": "Manage your email and roles."
+        "search": "Detailed search will be enabled later."
       },
       "customer": {
         "offerHint": "Want to offer services? Add the Worker role.",
@@ -5015,7 +4972,6 @@
         "email_label": "Email",
         "roles_label": "My roles",
         "logout": "Sign out",
-        "rolesIntro": "You can start as a worker today, but this does not lock you into one role. Later you will be able to add company, agency, customer, or other labour-market roles when they are ready.",
         "active_workspace": "Active space",
         "preview_workspace": "Preview",
         "comingLater": "Available later",
@@ -5027,7 +4983,6 @@
         },
         "security": {
           "title": "Security & access",
-          "intro": "Control how you sign in and protect your account.",
           "signin": {
             "label": "How you sign in",
             "password": "Email and password",
@@ -5185,7 +5140,6 @@
       },
       "label": "My notifications",
       "emptyTitle": "Nothing needs your attention right now.",
-      "emptyBody": "If something important comes up, you'll see it here.",
       "switchRoleCta": "Switch to {role} to view",
       "switchFailed": "The workspace could not be switched. Try again.",
       "markAllRead": "Mark all as read",
@@ -5916,12 +5870,10 @@
   },
   "privacySelfService": {
     "title": "Privacy and your data",
-    "intro": "Download a copy of your data or file an account-deletion request.",
     "accountLink": "My data: copy and deletion",
     "backToAccount": "Back to account",
     "export": {
       "title": "A copy of my data",
-      "body": "Download your profile, work journal, skills and consent data as one file.",
       "includes": "The file contains only your own data: profile, consent history, worker card, journal entries, skills and your document list (no file contents, no other people's messages).",
       "download": "Download my data"
     },
@@ -6456,9 +6408,6 @@
   "instructions": {
     "workerTitle": "My instructions",
     "managerTitle": "Instruction to a worker",
-    "workerIntro": "Instructions from your manager. The original is always kept, and you can ask for clarification.",
-    "managerIntro": "Write an instruction in your own language. The worker will see it, and the original stays preserved.",
-    "foundationNote": "Clear, multilingual project communication — a foundation for both safety and convenience. Easy to find, easy to understand, original preserved.",
     "needsMigration": "Couldn’t complete the action. Please try again.",
     "attention": {
       "eyebrow": "What matters now",
@@ -6478,7 +6427,6 @@
       "workerPlaceholder": "Choose a worker",
       "bodyLabel": "Instruction",
       "bodyPlaceholder": "Write the instruction in your own language…",
-      "languageNote": "Write in your own language. The original is always preserved; workers keep your original text and, when a translation is available, read it in their language.",
       "send": "Send instruction",
       "sending": "Sending…",
       "sent": "Instruction sent",
@@ -6486,7 +6434,6 @@
       "error": "Could not send. Please try again.",
       "selectWorkerError": "Choose a worker from the list first.",
       "noWorkers": "You don't have any assigned workers yet. Once you add a worker to your team, you can send instructions.",
-      "scopeNote": "You can send a team-level instruction or pick a project. A project instruction reaches only workers actively assigned to that project.",
       "projectScopeLabel": "Scope (optional)",
       "teamLevelOption": "Team-level instruction (whole team)"
     },
@@ -6568,7 +6515,6 @@
       "ownNone": "not recorded",
       "blocked": "(rejected / expired)",
       "record": "Record a document",
-      "helpLine": "A translation helps you understand the instruction, but the original stays preserved.",
       "capabilityDemonstrated": "You have recorded work here that someone else confirmed.",
       "capabilitySelfReported": "You have recorded work here, not yet confirmed by anyone else.",
       "capabilityStillRequired": "The document is still required — ask for this experience to be assessed against it.",
@@ -7474,36 +7420,6 @@
     "eyebrow": "Your organisation",
     "body": "This role is for a real organisation or a client you represent. Drafts stay private until you decide otherwise. Serious use will ask for company details (country, legal name, registration code, correspondence address, representative role)."
   },
-  "profileCvClarity": {
-    "statusDone": "Added",
-    "statusTodo": "To add",
-    "title": "What your profile is built from",
-    "scope": "Clarity",
-    "intro": "Your profile grows from real work, not promises. Here are the pieces that shape it, and what is still waiting for records.",
-    "step": {
-      "about": {
-        "label": "About me / experience",
-        "body": "A short, self-written intro. Not shown publicly unless you choose to share it."
-      },
-      "skills": {
-        "label": "Skills",
-        "body": "Self-chosen skill labels. Visible only to you and the admin."
-      },
-      "journal": {
-        "label": "Work journal",
-        "body": "Real shifts and tasks you log. History is never rewritten — your strongest experience signal."
-      },
-      "selfDeclared": {
-        "label": "What you declared yourself",
-        "body": "Facts you typed yourself. The system does not review them automatically."
-      },
-      "awaitingProof": {
-        "label": "What is awaiting work records",
-        "body": "Achievements that need an employer or institution to review them. No fake 'Reviewed' badges."
-      }
-    },
-    "footnote": "If the system does not know something — it says so. We do not hide uncertainty behind fake confidence."
-  },
   "teamRosterEmpty": {
     "company": {
       "title": "Team core",
@@ -8170,7 +8086,7 @@
     "outcomeNeedsMigration": "Couldn’t complete the action. Please try again."
   },
   "journal": {
-    "cvBridge": "{confirmed} of {total} entries confirmed — confirmed work shows on your CV.",
+    "cvBridge": "{confirmed} of {total} entries confirmed",
     "cvBridgeLink": "Open CV",
     "inbox": {
       "title": "Work review",
@@ -8486,15 +8402,11 @@
   "documents": {
     "eyebrow": "MY DOCUMENTS",
     "title": "My documents",
-    "subtitle": "What you have, what is missing, and the next step — per country.",
     "preparing": "Not available right now.",
     "reports": {
       "title": "Reports & exports",
-      "intro": "Build a print-ready report from your own data. PDF works through your browser's print/save; Excel and Word are not available yet.",
       "cv": "Professional CV",
-      "cvNote": "Open and print / save as PDF",
       "evidence": "Evidence report",
-      "evidenceNote": "Open and print / save as PDF",
       "journal": "Work journal export",
       "journalNote": "Download as CSV (opens in Excel)",
       "formatStatus": "PDF: available · CSV: available · Excel / Word: not available yet"
@@ -8519,7 +8431,7 @@
     },
     "noWorker": "Create your worker profile first — documents attach to it.",
     "error": "Could not load your documents.",
-    "empty": "No documents recorded yet. Start with your CV and ID document.",
+    "empty": "No documents recorded yet.",
     "list": {
       "title": "Your documents"
     },
@@ -8534,7 +8446,6 @@
     },
     "country": {
       "title": "What is missing for a country",
-      "help": "Pick a destination country to see which documents it asks for.",
       "mine": "Your preferred countries come first.",
       "unknown": "The requirement list for {country} has not been curated yet — we show nothing rather than guessing.",
       "next": "If you work in this country, agree this with the employer before the agreement: {doc}. Nothing needs to be uploaded.",
@@ -8567,8 +8478,6 @@
       "needsGate": "Not available right now.",
       "onLabel": "Sharing aggregates: ON",
       "offLabel": "Sharing aggregates: OFF",
-      "onHint": "Your agency sees counts only. Tap to switch off.",
-      "offHint": "Nothing is shared. Tap to share category-level counts.",
       "saving": "Saving…",
       "error": {
         "error": "Could not save. Try again.",
@@ -8851,11 +8760,9 @@
   "trust": {
     "unreadHint": "Some of these could not be counted just now, and are shown as “—”. It does not mean you have none — the numbers simply could not be read. Reload in a moment.",
     "title": "Trust signals",
-    "caption": "These counts come straight from your work records. Confirmed entries are entries a manager approved, each counted once; your own approvals and rejected entries are not included. Confirmed skills are a separate count.",
     "verifiedSkills": "Manager-confirmed skills",
     "managerConfirmations": "Manager-confirmed entries",
-    "journalEntries": "Journal entries",
-    "zeroHint": "Trust signals grow from real work: log a journal entry and complete your profile."
+    "journalEntries": "Journal entries"
   },
   "cvExport": {
     "nameNotProvided": "Name not added yet",
@@ -9055,8 +8962,6 @@
       "orgPeriodHours": "{hours} h stated as a period total",
       "present": "now",
       "more": "+ {count} more in the full register below",
-      "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
-      "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
     },
     "athlete": {
@@ -9165,9 +9070,7 @@
     "eyebrow": "Today",
     "action": {
       "title": "Write down what you did today",
-      "body": "A few lines in your own words — and your day stays on record as lasting records of your work.",
       "doneTitle": "Today's work is recorded",
-      "doneBody": "Good — today is already in your record. Add more if you did more.",
       "pending": "{n, plural, one {# entry is waiting for review} other {# entries are waiting for review}}",
       "cta": "Fill in today's journal",
       "ctaAgain": "Add another entry"
@@ -9183,9 +9086,7 @@
     },
     "path": {
       "eyebrow": "Path to more",
-      "body": "This skill is often needed in your trade, and it is not on your card yet. Add it and your card grows.",
       "cta": "Add to my skills",
-      "empty": "Once your trade and skills are set, you will see here where to grow next.",
       "emptyCta": "Open my profile"
     },
     "queue": {
@@ -9196,7 +9097,6 @@
       "editButton": "Layout",
       "doneButton": "Done",
       "deviceNote": "The layout is saved on THIS device only.",
-      "hiddenNote": "\"{section}\" is hidden — tap the eye to bring it back.",
       "sections": {
         "action": "Today's action",
         "overview": "Week & growth",
@@ -9207,7 +9107,6 @@
       "eyebrow": "Today",
       "headerNoName": "Your day",
       "professionUnknown": "Profession not set yet",
-      "visibilityAskBody": "Right now companies cannot see your profile. Whether they can find you is only your choice, and you can change it at any time.",
       "reading": "Reading…",
       "state": {
         "recorded": "{entries, plural, one {# record} other {# records}} today · {hours} h",
@@ -9224,7 +9123,6 @@
         "none": "No records today yet.",
         "untimed": "{n, plural, one {# record} other {# records}} without a duration — hours not counted yet.",
         "week": "Last 7 days: {hours} h · {entries, plural, one {# record} other {# records}}",
-        "truncated": "Counted from the last records read — not all of them.",
         "unknown": "No data — the journal could not be read."
       },
       "open": {
@@ -10470,8 +10368,7 @@
         "overtime": "Overtime"
       },
       "how": {
-        "title": "How matching works",
-        "body": "Matching follows fixed, deterministic rules over the facts both sides have stated - required skills, language, location, availability, pay and contract type. A missing fact is shown as missing, never guessed. No artificial intelligence makes the decision and there is no global person score - only the fit within this one opportunity.",
+        "title": "Sources and calculation",
         "version": "Calculation version: {version} - deterministic rules"
       }
     },
@@ -10500,7 +10397,6 @@
       "check": "check",
       "unknown": "unknown"
     },
-    "readinessIntro": "The fuller your profile, the easier it is for employers to find you — and the more precisely we can show fitting inquiries.",
     "ready": {
       "workType": "Sector & work type",
       "skills": "Skills",
@@ -10515,7 +10411,6 @@
     "needsAccessBody": "Employer inquiries will appear here once worker visibility is enabled. In the meantime, complete your profile so you're ready the moment fitting inquiries appear.",
     "emptyTitle": "No open inquiries right now",
     "emptyBody": "When employers post new inquiries, they'll show up here. In the meantime it's worth completing your profile.",
-    "trustNote": "Workers first see only approved or safely managed opportunities. This helps reduce risk and build a more reliable labour market.",
     "approvedEmptyTitle": "No approved opportunities yet.",
     "approvedEmptyBody": "Complete your profile so we can better match you with suitable opportunities once they are approved.",
     "approvedEmptyCta": "Complete your profile",
@@ -10558,8 +10453,6 @@
       "this_week": "This week",
       "urgent": "Urgent"
     },
-    "possibleNote": "Once your profile is ready, employers can find you and reach out through your account.",
-    "footnote": "These are honest signals from your profile — not a rating or a promise. Final fit is always decided by people.",
     "noWorkType": {
       "title": "We don't know what work you do",
       "body": "Tell us your trade and we'll show you opportunities in your work — not just the newest ads of any kind.",
@@ -10583,7 +10476,7 @@
         "insufficient_data": "Not comparable yet"
       },
       "basis": "{matched} of {total} required skills match ({confirmed} manager-confirmed)",
-      "recognizedNote": "requirements recognized from the demand text — not confirmed yet",
+      "unconfirmed": "Requirements unconfirmed",
       "missingPrefix": "missing:",
       "formalTitle": "Formal requirements",
       "formalLicence": "Driving licence {categories}: a formal requirement. Recorded work does not replace it.",
@@ -10678,7 +10571,6 @@
     },
     "external": {
       "sectionTitle": "Public job advertisements",
-      "sectionNote": "Advertisements from official public employment services. They are published by the employer at the source — labourmarket.ai lists them so you can find them, and applying happens through the original advertisement.",
       "shownOfTotal": "showing {shown} of {total}",
       "bandBest": "Best fits",
       "bandPossible": "Possible fits",
@@ -10747,7 +10639,6 @@
       "countsExternal": "public advertisements: showing {shown} of {retrieved}",
       "countsExternalUnreadable": "public advertisements: could not be read",
       "countsFiltered": "{count} set aside by your filters",
-      "derivedNote": "Bands are derived from the facts you stated and the facts each advertisement states — an explanation in words, not a number.",
       "chip": {
         "strong": "Strong fit",
         "possible": "Possible fit",
@@ -10846,9 +10737,7 @@
     },
     "personal": {
       "title": "Your opportunities",
-      "subtitle": "The best opportunities currently found based on your information and Living CV.",
       "discoverTitle": "More for you",
-      "discoverSubtitle": "Up to {count} relevant opportunities from the ones we checked for you today.",
       "status": {
         "strong": "Strong fit",
         "possible": "Possible fit"
@@ -10884,7 +10773,6 @@
       "market": "Explore the whole market",
       "moreLabel": "More opportunities",
       "emptyTitle": "Nothing relevant right now",
-      "emptyBody": "No opportunity we checked fits your information well enough to recommend. Add your profession, skills or the countries you want to work in — or look through the whole market.",
       "improveProfile": "Improve my profile"
     }
   },
@@ -11263,7 +11151,6 @@
   "myWorkView": {
     "eyebrow": "Work cockpit",
     "title": "My Work View",
-    "subtitle": "Your real profile, skills, records, availability and work needs in one place — and where they connect on the labour-market map.",
     "actionsTitle": "Next actions",
     "block": {
       "profile": {
@@ -12936,7 +12823,7 @@
   },
   "workerPrefs": {
     "title": "Work preferences",
-    "hint": "State only what actually applies to you — anything left as “Not stated” stays not stated. These preferences are shared only under your privacy consents.",
+    "hint": "These preferences are shared only under your privacy consents.",
     "willingToRelocate": "I am willing to relocate for work",
     "needsAccommodation": "I need accommodation provided",
     "hasTransport": "I can get to work on my own",
@@ -12964,7 +12851,6 @@
     "needsMigration": "Not available right now. Nothing was saved.",
     "v2": {
       "title": "More work preferences",
-      "hint": "Same rule as above — anything left as “Not stated” stays not stated.",
       "payBasis": "Pay expectation basis",
       "payBasisOptions": {
         "gross": "Gross (before taxes)",
@@ -12982,7 +12868,6 @@
   },
   "workerLanguages": {
     "title": "Languages",
-    "hint": "Add the languages you can work in and your level.",
     "selfStated": "You add these languages yourself — they are not checked by anyone.",
     "language": "Language",
     "level": "Level",
@@ -13601,7 +13486,6 @@
   "cvSections": {
     "grid": {
       "title": "CV completeness",
-      "hint": "Start from any section — there is no required order.",
       "filled": "Filled",
       "empty": "Empty",
       "open": "Open"
@@ -13620,7 +13504,6 @@
     },
     "education": {
       "title": "Education",
-      "hint": "Add your education — stated by you.",
       "institution": "Institution",
       "program": "Programme / field",
       "type": "Type",
@@ -13659,7 +13542,6 @@
     },
     "achievements": {
       "title": "Achievements & declared certificates",
-      "hint": "Awards, completed courses, certificates you state yourself.",
       "achTitle": "Title",
       "description": "Description",
       "date": "Date",
@@ -14238,8 +14120,6 @@
   "setupJourney": {
     "title": "Let's set up your profile",
     "readyTitle": "Profile ready",
-    "subtitle": "A few steps and employers will see what you can do. Each step opens exactly where you finish it.",
-    "readyBody": "All steps done. Your profile is ready — employers can see what you can do.",
     "progress": "{done} of {total}",
     "steps": {
       "goal": {
@@ -14247,20 +14127,16 @@
         "hint": "You can name one or several professions or fields of work. You can add more later."
       },
       "experience": {
-        "title": "Upload a CV or answer a few questions",
-        "hint": "Tell us about your experience — upload a CV or type it in yourself."
+        "title": "Upload a CV or answer a few questions"
       },
       "review": {
-        "title": "Check what we found",
-        "hint": "Confirm, edit or remove the suggested entries."
+        "title": "Check what we found"
       },
       "location": {
-        "title": "Where do you want to work?",
-        "hint": "Set your country and preferred countries on the work card."
+        "title": "Where do you want to work?"
       },
       "availability": {
-        "title": "When can you start?",
-        "hint": "Mark your availability."
+        "title": "When can you start?"
       }
     }
   },
@@ -14931,7 +14807,6 @@
       "navProfile": "Profile",
       "clarifyWorkLog": "Which day and how long did you work? For example: “Today from 8 to 17, 30 min break, installed windows”.",
       "calendarHint": "You'll find your plan in the “Calendar” tab.",
-      "messagesHint": "Here are your messages — the link below opens them.",
       "reminderBlocked": "I can't send reminders yet — there's no reminder mechanism in place, so I won't create a fake one. I'll add it when it's enabled.",
       "switchContextPersonal": "personal space",
       "switchContextPick": "Which context do you want to work in?",
@@ -14940,7 +14815,6 @@
       "switchContextFailed": "The switch didn't go through — your active context is unchanged.",
       "switchContextUnavailable": "Context switching isn't available right now.",
       "translateBlocked": "I don't have a real translation engine yet, so I won't fake a translation. You'll see the message in its original language; when translation is enabled I'll add both texts.",
-      "writeEmployerHint": "You write to an employer from a specific need: show interest first, then the conversation opens.",
       "experiencesEligible": "I found finished interactions you can describe. Pick which one.",
       "experiencesAllSubmitted": "You have already described every finished interaction. One interaction, one experience.",
       "experiencesNothingYet": "There is no finished interaction to describe yet. An experience is grounded in real work that has ended.",
@@ -15307,11 +15181,8 @@
       "interestInboxAmbiguous": "That can mean two things — which one do you want?",
       "chipInterestOnMyNeeds": "Interest in my needs",
       "chipMyOwnInterest": "My own interest",
-      "lmcHint": "Your LMC balance and the full history of movements live in one place.",
       "chipLmc": "Open LMC",
-      "commercialHint": "Your commercial proposals and contracts are in one place, and service requests in another. I only open them — nothing is sent, accepted or signed from here.",
       "chipCommercial": "Proposals and contracts",
-      "billingPlanHint": "Your plan, subscription status and payments are on the account page. I can show them; ordering, paying or cancelling is always your own click there.",
       "chipBillingPlan": "Open plan and subscription",
       "briefLearner": "You are enrolled at {organization}. Practice and learning you record here count as evidence.",
       "briefLearnerUnnamed": "You are enrolled as a learner. Practice and learning you record here count as evidence.",
@@ -15358,9 +15229,7 @@
       "chipProposeFor": "Propose a candidate",
       "userClientDemand": "Show client requests",
       "userProposalStatus": "How are my proposals doing?",
-      "learningCompassHint": "Your Learning Compass — direction, missing skills and fitting opportunities:",
       "chipLearningCompass": "Learning Compass",
-      "journalNumbersHint": "Your work in numbers — hours, main activity, skills and directions — lives in the work journal:",
       "chipJournalNumbers": "Work in numbers",
       "photosRecent": "I found photos stored in your journal — showing {count} of {total}. They are kept with your journal entries.",
       "photosNone": "I cannot find a stored photo in your journal right now. A photo is saved together with a journal entry — open the gallery to check; if it is not there, the upload did not complete.",
@@ -15432,9 +15301,7 @@
       "documentAddIntro": "Let's record the document: type, country and how long it is valid. You can attach the file right after saving.",
       "documentAddDone": "Document recorded. Here is your readiness now:",
       "documentAddUnavailable": "The document catalogue could not be loaded right now — record it in the documents centre.",
-      "cvExportHint": "Your verified CV — one sheet of what the system really knows. Open it and print to PDF.",
       "chipCvSheet": "Open the CV sheet",
-      "cvViewHint": "Here is your CV — what the system knows about you today. Open it and look; nothing is uploaded and nothing is changed.",
       "cvChooseAsk": "What would you like to do with your CV? I can show it, take a new file, or open your profile — the CV is built from it.",
       "cvStateSubstantive": "You already have a CV. Work history: {work}. Skills: {skills}, of which {confirmed} confirmed. Confirmed work records: {proof}. Nothing was uploaded and nothing was changed — open it and look.",
       "cvStateStarted": "Your CV has been started, but it holds no work history and no confirmed work yet. Right now it has: skills {skills}, education {education}, certificates {certificates}, languages {languages}.",
@@ -15751,11 +15618,8 @@
       "addedSkillPrefix": "Skill added",
       "strengthenedSkillPrefix": "Skill strengthened",
       "pendingConfirmPrefix": "Awaiting your confirmation",
-      "cvUpdatedNote": "Your CV now includes the skills from this entry.",
-      "livingCvNote": "This entry now counts in your Living CV as recorded work — written by you, not yet confirmed by anyone.",
+      "livingCvNote": "Recorded, not yet confirmed",
       "viewLivingCv": "Open your Living CV",
-      "comeBackNote": "Tomorrow, add that day's work too — one sentence is enough.",
-      "matchingNote": "Job recommendations are recalculated from your updated skills the next time you view them.",
       "viewOpportunities": "View updated opportunities",
       "pipelineFailedNote": "Skill recognition failed this time — the entry is saved; you can rerun recognition in the journal."
     },
@@ -17134,9 +16998,8 @@
   },
   "personalWorkspace": {
     "title": "My space",
-    "intro": "This is where you put your work profile together, see what is already known about you, and what is worth doing next. The work itself starts in the conversation below.",
     "workProfile": "My work profile",
-    "unverifiedNote": "This is what you say about yourself. Not reviewed by a person yet — and that is fine.",
+    "unverifiedNote": "Stated by you, not reviewed",
     "dimension": {
       "whatICanDo": "What I can do",
       "whatIAmLookingFor": "What I am looking for",
@@ -17149,7 +17012,7 @@
       "label": "Work readiness",
       "known": "Already set:",
       "next": "Most important now:",
-      "complete": "All {count} areas of your work card are stated. Documents and waiting requests are counted separately.",
+      "complete": "All {count} areas stated",
       "unavailable": "Work readiness could not be shown right now. The conversation works as always."
     },
     "action": {
@@ -17460,7 +17323,6 @@
   },
   "timesheets": {
     "title": "Timesheets",
-    "intro": "Period hour documents derived from your Work Journal. Hours are always edited in the journal; a timesheet is a frozen copy sent for approval.",
     "needsMigration": "Not available right now.",
     "readError": "Some timesheet data could not be loaded right now.",
     "noLines": "No recorded hours in this period yet. Log your work in the journal, then refresh.",
@@ -17487,8 +17349,7 @@
     },
     "mine": {
       "title": "My timesheets",
-      "derivedNote": "Every line comes from your journal entries. To correct hours, edit the journal entry and press Refresh.",
-      "empty": "No timesheets yet. Pick an organization and a period to create the first one.",
+      "empty": "No timesheets yet.",
       "noOrganizations": "You are not connected to any organization yet, so there is nowhere to submit hours."
     },
     "create": {
@@ -18608,7 +18469,6 @@
   },
   "notificationPrefs": {
     "title": "Notifications",
-    "intro": "Choose which notifications reach you, per type and channel. In-app notifications are on until you turn them off.",
     "inAppHeader": "In-app",
     "emailHeader": "Email",
     "emailConsentNote": "Email is off by default — it is sent only for the types you switch on here.",
@@ -20372,7 +20232,6 @@
     "skillsTitle": "What your work shows",
     "next": {
       "title": "Your history goes with you",
-      "body": "Every job you record adds to it. Take it to the next opportunity.",
       "cta": "See where you can go"
     }
   },
@@ -21164,11 +21023,9 @@
       "cvLink": "Open your Living CV",
       "unlockTitle": "Next step to more opportunities",
       "unlock": "{skill} is asked for in {opens, plural, one {# job you match} other {# jobs you match}}, but it is not on your record yet.",
-      "unlockAssistNote": "If you already do this work, tell the assistant about it: it prepares a journal entry, and nothing is saved until you confirm it.",
       "unlockLogWork": "Tell the assistant about this work",
       "unlockProfile": "Add the skill to your profile",
       "learnTitle": "Learning groups for professions that use this skill",
-      "learnBasis": "Learning groups open for requests whose programme prepares for a profession that uses this skill.",
       "learnPrepares": "Prepares for: {profession}",
       "learnStarts": "starts {date}",
       "learnAsk": "Ask to join",
@@ -21211,7 +21068,6 @@
     "start": {
       "title": "Start here",
       "pickQuestion": "What work do you do?",
-      "pickHelp": "Choose your trade. You will see the open jobs for it, the skills they ask for and where the work is.",
       "pickField": "Your trade",
       "pickPlaceholder": "Choose a trade",
       "pickSubmit": "Show my jobs",
@@ -21222,14 +21078,13 @@
       "seeJobs": "See the jobs",
       "changeTrade": "Change or add your trade",
       "skillsTitle": "Skills these jobs ask for",
-      "skillsHelp": "Tap a skill you have to add it to your profile, so jobs that ask for it can match you.",
       "skillAdd": "Add {skill} to your profile",
       "skillHeld": "on your profile",
       "skillError": "The skill could not be added. Please try again.",
       "placesTitle": "Where the work is",
       "placeJobs": "{n, plural, one {# job} other {# jobs}}",
       "cities": "Cities: {list}",
-      "source": "Counted from public job ads on LabourMarket.ai. This is not the whole labour market.",
+      "source": "Counted from public job ads on LabourMarket.ai.",
       "windowNote": "Skills and places are counted over the {window} newest ads."
     }
   },
@@ -21279,7 +21134,6 @@
       "recorded": "recorded",
       "declared": "declared"
     },
-    "focusHint": "Tap a line to follow one skill through your whole journey.",
     "showAll": "Show all",
     "horizonDetail": "{shared} of {total} in your work · {confirmed} confirmed"
   },
@@ -21813,7 +21667,7 @@
     "title": "Where your work is asked for",
     "summary": "{count, plural, one {# open job ad} other {# open job ads}} for {profession} in {countries, plural, one {# country} other {# countries}}.",
     "none": "Nothing is advertised for {profession} right now.",
-    "derived": "You have not stated a profession, so this uses the one your recorded work shows.",
+    "derived": "from entries",
     "countriesTitle": "Countries — open the jobs there",
     "ads": "{count, plural, one {# ad} other {# ads}}",
     "scopeAll": "Counted over every open ad.",

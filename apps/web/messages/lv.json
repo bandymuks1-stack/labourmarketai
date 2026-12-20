@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "[EN] Message language",
-    "intro": "[EN] Work messages and instructions written in another language are shown to you translated into this language. Leave it on the interface language unless you read another language better.",
-    "label": "[EN] I read messages in",
+    "label": "Darba ziņu tulkošanas valoda",
     "sameAsInterface": "[EN] Same as the interface",
     "saved": "[EN] Saved.",
     "error": "[EN] The change could not be saved and was reverted. Please try again.",
@@ -245,7 +244,6 @@
         "offerHintCta": "[EN] Add Worker role"
       },
       "empty": {
-        "account_intro": "[EN] Manage your email and roles.",
         "agency": {
           "offer": "[EN] Empty. Candidate pool and service offerings ship in M2.",
           "proofs": "[EN] Empty. Track record and client testimonials ship in M2/M3.",
@@ -367,7 +365,6 @@
       "session_expired": "[EN] Your session has expired. Please sign in again."
     },
     "notifications": {
-      "emptyBody": "[EN] Notifications will appear here as the system grows.",
       "emptyTitle": "[EN] No notifications yet",
       "label": "[EN] Notifications",
       "markAllRead": "[EN] Mark all as read",
@@ -1217,7 +1214,6 @@
     "loading": "[EN] Loading...",
     "noProfession": "[EN] Pick a profession to see the skills linked to it.",
     "pageTitle": "[EN] Profession & skills",
-    "pickerHelp": "[EN] Select skills you have. They will be reviewed later by a site manager.",
     "pickerTitle": "[EN] Your skills",
     "professionLabel": "[EN] Your profession",
     "professionPlaceholder": "[EN] Select a profession",
@@ -1356,7 +1352,7 @@
     }
   },
   "journal": {
-    "cvBridge": "Apstiprināti {confirmed} no {total} ierakstiem — apstiprinātais darbs redzams jūsu CV.",
+    "cvBridge": "Apstiprināti {confirmed} no {total} ierakstiem",
     "cvBridgeLink": "Atvērt CV",
     "inbox": {
       "title": "Darbu pārskatīšana",
@@ -1728,13 +1724,12 @@
   "documents": {
     "eyebrow": "[EN] MY DOCUMENTS",
     "title": "[EN] My documents",
-    "subtitle": "[EN] What you have, what is missing, and the next step — per country.",
     "preparing": "Pašlaik nav pieejams.",
     "disclaimer": "[EN] Statuses are based on publicly listed requirements and your own input. Final conformity is checked by the authorities or a lawyer — this is not a legal guarantee.",
     "needsMigration": "Pašlaik nav pieejams.",
     "noWorker": "[EN] Create your worker profile first — documents attach to it.",
     "error": "[EN] Could not load your documents.",
-    "empty": "[EN] No documents recorded yet. Start with your CV and ID document.",
+    "empty": "[EN] No documents recorded yet.",
     "list": {
       "title": "[EN] Your documents"
     },
@@ -1749,7 +1744,6 @@
     },
     "country": {
       "title": "[EN] What is missing for a country",
-      "help": "[EN] Pick a destination country to see which documents it asks for.",
       "mine": "[EN] Your preferred countries come first.",
       "unknown": "[EN] The requirement list for {country} has not been curated yet — we show nothing rather than guessing.",
       "next": "[EN] If you work in this country, agree this with the employer before the agreement: {doc}. Nothing needs to be uploaded.",
@@ -1781,8 +1775,6 @@
       "needsGate": "Pašlaik nav pieejams.",
       "onLabel": "[EN] Sharing aggregates: ON",
       "offLabel": "[EN] Sharing aggregates: OFF",
-      "onHint": "[EN] Your agency sees counts only. Tap to switch off.",
-      "offHint": "[EN] Nothing is shared. Tap to share category-level counts.",
       "saving": "[EN] Saving…",
       "error": {
         "error": "[EN] Could not save. Try again.",
@@ -1840,11 +1832,9 @@
   "trust": {
     "unreadHint": "Daļu no tā tikko neizdevās saskaitīt, un tā tiek rādīta kā “—”. Tas nenozīmē, ka jums to nav — vienkārši neizdevās nolasīt skaitļus. Pārlādējiet pēc brīža.",
     "title": "[EN] Trust signals",
-    "caption": "[EN] These counts come straight from your work records.",
     "verifiedSkills": "[EN] Manager-confirmed skills",
     "managerConfirmations": "[EN] Manager confirmations",
-    "journalEntries": "[EN] Journal entries",
-    "zeroHint": "[EN] Trust grows from real work: log a journal entry, and ask the manager who was there to confirm it."
+    "journalEntries": "[EN] Journal entries"
   },
   "cvExport": {
     "nameNotProvided": "Vārds vēl nav pievienots",
@@ -1936,8 +1926,6 @@
       "orgPeriodHours": "{hours} h stated as a period total",
       "present": "now",
       "more": "+ {count} more in the full register below",
-      "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
-      "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
     },
     "skillsEmptyCta": "Pievienot prasmes"
@@ -1946,9 +1934,7 @@
     "eyebrow": "[EN] Today",
     "action": {
       "title": "[EN] Write down what you did today",
-      "body": "[EN] A few lines in your own words — and your day stays on record as lasting records of your work.",
       "doneTitle": "[EN] Today's work is recorded",
-      "doneBody": "[EN] Good — today is already in your record. Add more if you did more.",
       "pending": "[EN] {n, plural, one {# entry is waiting for your manager's confirmation} other {# entries are waiting for your manager's confirmation}}",
       "cta": "[EN] Fill in today's journal",
       "ctaAgain": "[EN] Add another entry"
@@ -1964,9 +1950,7 @@
     },
     "path": {
       "eyebrow": "[EN] Path to more",
-      "body": "[EN] This skill is often needed in your trade, and it is not on your card yet. Add it and your card grows.",
       "cta": "[EN] Add to my skills",
-      "empty": "[EN] Once your trade and skills are set, you will see here where to grow next.",
       "emptyCta": "[EN] Open my profile"
     },
     "queue": {
@@ -1977,7 +1961,6 @@
       "editButton": "[EN] Layout",
       "doneButton": "[EN] Done",
       "deviceNote": "[EN] The layout is saved on THIS device only.",
-      "hiddenNote": "[EN] \"{section}\" is hidden — tap the eye to bring it back.",
       "sections": {
         "action": "[EN] Today's action",
         "overview": "[EN] Week & growth",
@@ -2432,8 +2415,7 @@
         "overtime": "Virsstundas"
       },
       "how": {
-        "title": "[EN] How matching works",
-        "body": "[EN] Matching follows fixed, deterministic rules over the facts both sides have stated - required skills, language, location, availability, pay and contract type. A missing fact is shown as missing, never guessed. No artificial intelligence makes the decision and there is no global person score - only the fit within this one opportunity.",
+        "title": "[EN] Sources and calculation",
         "version": "[EN] Calculation version: {version} - deterministic rules"
       }
     },
@@ -2482,7 +2464,6 @@
     },
     "external": {
       "sectionTitle": "Publiski darba sludinājumi",
-      "sectionNote": "Sludinājumi no oficiālajiem valsts nodarbinātības dienestiem. Tos avotā publicē darba devējs — labourmarket.ai tos rāda, lai jūs tos atrastu; pieteikšanās notiek caur oriģinālo sludinājumu.",
       "shownOfTotal": "rāda {shown} no {total}",
       "bandBest": "Vispiemērotākie",
       "bandPossible": "Iespējami piemēroti",
@@ -2963,7 +2944,7 @@
   },
   "workerPrefs": {
     "title": "[EN] Work preferences",
-    "hint": "[EN] State only what actually applies to you — anything left as “Not stated” stays not stated. These preferences are shared only under your privacy consents.",
+    "hint": "[EN] These preferences are shared only under your privacy consents.",
     "willingToRelocate": "[EN] Willing to relocate for work",
     "needsAccommodation": "[EN] Needs accommodation provided",
     "hasTransport": "[EN] I can get to work on my own",
@@ -2991,7 +2972,6 @@
     "needsMigration": "Pašlaik nav pieejams. Nekas netika saglabāts.",
     "v2": {
       "title": "[EN] More work preferences",
-      "hint": "[EN] Same rule as above — anything left as “Not stated” stays not stated.",
       "payBasis": "[EN] Pay expectation basis",
       "payBasisOptions": {
         "gross": "[EN] Gross (before taxes)",
@@ -3009,7 +2989,6 @@
   },
   "workerLanguages": {
     "title": "[EN] Languages",
-    "hint": "[EN] Add the languages you can work in and your level.",
     "selfStated": "[EN] You add these languages yourself — they are not checked by anyone.",
     "language": "[EN] Language",
     "level": "[EN] Level",
@@ -3857,8 +3836,6 @@
   "setupJourney": {
     "title": "Iestatīsim jūsu profilu",
     "readyTitle": "Profils gatavs",
-    "subtitle": "Daži soļi — un darba devēji redzēs, ko protat. Katrs solis atveras tieši tur, kur to pabeigsiet.",
-    "readyBody": "Visi soļi pabeigti. Jūsu profils ir gatavs — darba devēji redzēs, ko protat.",
     "progress": "{done} no {total}",
     "steps": {
       "goal": {
@@ -3866,20 +3843,16 @@
         "hint": "Varat norādīt vienu vai vairākas profesijas vai darba jomas. Vēlāk varēsiet tās papildināt."
       },
       "experience": {
-        "title": "Augšupielādējiet CV vai atbildiet uz dažiem jautājumiem",
-        "hint": "Pastāstiet par savu pieredzi — augšupielādējiet CV vai ierakstiet to paši."
+        "title": "Augšupielādējiet CV vai atbildiet uz dažiem jautājumiem"
       },
       "review": {
-        "title": "Pārbaudiet, ko atradām",
-        "hint": "Apstipriniet, labojiet vai noņemiet piedāvātos ierakstus."
+        "title": "Pārbaudiet, ko atradām"
       },
       "location": {
-        "title": "Kur vēlaties strādāt?",
-        "hint": "Norādiet valsti un vēlamās valstis darba kartē."
+        "title": "Kur vēlaties strādāt?"
       },
       "availability": {
-        "title": "Kad varat sākt?",
-        "hint": "Atzīmējiet savu pieejamību."
+        "title": "Kad varat sākt?"
       }
     }
   },
@@ -4339,7 +4312,6 @@
       "calendarHint": "[EN] You'll find your plan in the “Calendar” tab.",
       "reminderBlocked": "[EN] I can't send reminders yet — there's no reminder mechanism in place, so I won't create a fake one. I'll add it when it's enabled.",
       "translateBlocked": "[EN] I don't have a real translation engine yet, so I won't fake a translation. You'll see the message in its original language; when translation is enabled I'll add both texts.",
-      "writeEmployerHint": "[EN] You write to an employer from a specific need: show interest first, then the conversation opens.",
       "experiencesEligible": "[EN] I found finished interactions you can describe. Pick which one.",
       "experiencesAllSubmitted": "[EN] You have already described every finished interaction. One interaction, one experience.",
       "experiencesNothingYet": "[EN] There is no finished interaction to describe yet. An experience is grounded in real work that has ended.",
@@ -4563,7 +4535,6 @@
       "chipProposeFor": "[EN] Propose a candidate",
       "userClientDemand": "[EN] Show client requests",
       "userProposalStatus": "[EN] How are my proposals doing?",
-      "learningCompassHint": "[EN] Your Learning Compass — direction, missing skills and fitting opportunities:",
       "chipLearningCompass": "[EN] Learning Compass",
       "inviteStudentHint": "[EN] A learner is invited with a personal link from the network area (relationship “Student”):",
       "chipInviteStudent": "[EN] Invite a learner",
@@ -4617,7 +4588,6 @@
       "documentAddIntro": "Ierakstīsim dokumentu: tips, valsts un derīguma termiņš. Failu varēsiet pievienot uzreiz pēc saglabāšanas.",
       "documentAddDone": "Dokuments reģistrēts. Lūk, jūsu gatavība tagad:",
       "documentAddUnavailable": "Dokumentu katalogu šobrīd neizdevās ielādēt — reģistrējiet dokumentu dokumentu centrā.",
-      "cvExportHint": "Jūsu apstiprinātais CV — viena lapa ar to, ko sistēma patiešām zina. Atveriet un izdrukājiet PDF.",
       "chipCvSheet": "Atvērt CV lapu",
       "taskCreateIntro": "Jauns uzdevums: kas jāpaveic, kurā projektā un līdz kuram laikam.",
       "taskCreatedNext": "Uzdevums reģistrēts. Projekta pulss to rāda kā atvērtu; personu piesaistiet uzdevumu ekrānā.",
@@ -4822,10 +4792,9 @@
       "addedSkillPrefix": "Pievienota prasme",
       "strengthenedSkillPrefix": "Nostiprināta prasme",
       "pendingConfirmPrefix": "Gaida jūsu apstiprinājumu",
-      "cvUpdatedNote": "Jūsu CV ir papildināts ar šī ieraksta prasmēm.",
-      "matchingNote": "Darba ieteikumi tiek pārrēķināti pēc atjauninātajām prasmēm nākamajā skatīšanās reizē.",
       "viewOpportunities": "Skatīt atjauninātās iespējas",
-      "pipelineFailedNote": "Prasmju atpazīšana šoreiz neizdevās — ieraksts ir saglabāts; atpazīšanu var atkārtot žurnālā."
+      "pipelineFailedNote": "Prasmju atpazīšana šoreiz neizdevās — ieraksts ir saglabāts; atpazīšanu var atkārtot žurnālā.",
+      "livingCvNote": "Reģistrēts, vēl nav apstiprināts"
     },
     "findWork": {
       "intro": "[EN] I found {count} suitable options. Best matches:",
@@ -5711,9 +5680,8 @@
   },
   "personalWorkspace": {
     "title": "Mana telpa",
-    "intro": "Šeit tu veido savu darba profilu, redzi, kas par tevi jau zināms, un ko vērts darīt tālāk. Pats darbs sākas sarunā zemāk.",
     "workProfile": "Mans darba profils",
-    "unverifiedNote": "Tas ir tas, ko tu pats par sevi stāsti. Cilvēks to vēl nav pārskatījis — un tas ir normāli.",
+    "unverifiedNote": "Norādīts jūsu, nav pārskatīts",
     "dimension": {
       "whatICanDo": "Ko protu",
       "whatIAmLookingFor": "Ko meklēju",
@@ -5726,7 +5694,7 @@
       "label": "Darba gatavība",
       "known": "Jau norādīts:",
       "next": "Tagad svarīgākais:",
-      "complete": "Visas {count} darba kartītes jomas ir norādītas. Dokumenti un gaidošie pieprasījumi tiek skaitīti atsevišķi.",
+      "complete": "Visas {count} jomas norādītas",
       "unavailable": "Darba gatavību pašlaik neizdevās parādīt. Saruna darbojas kā vienmēr."
     },
     "action": {
@@ -5801,11 +5769,8 @@
   },
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
-    "bodySectionsEmpty": "Šī lapa ir jūsu neatkarīgi no konta lomas. Savu darba žurnālu un CV varat veidot, nepievienojot darbinieka lomu. Neaizpildītās sadaļas paliek tukšas. Darba devēji, kas meklē cilvēkus, jūsu profilu neatrod, ja vien pats to neieslēdzat.",
     "bodySectionsHidden": "Šī lapa ir jūsu neatkarīgi no konta lomas, taču jūsu personīgo ierakstu neizdevās atvērt, tāpēc darba žurnāls un CV pašlaik nav redzami. Mēģiniet vēlāk vai rakstiet atbalstam, ja nekas nemainās.",
-    "companyProfileHint": "[EN] Your organisation's details live in the company profile.",
-    "companyProfileLink": "[EN] Open company profile",
-    "addIdentityHint": "Darbinieka lomu pievienojiet tikai tad, ja šeit vēlaties arī meklēt darbu. To var izdarīt lomu pārslēgā lapas augšdaļā."
+    "companyProfileLink": "[EN] Open company profile"
   },
   "approvals": {
     "title": "Apstiprinājumi",
@@ -6202,7 +6167,6 @@
   },
   "timesheets": {
     "title": "[EN] Timesheets",
-    "intro": "[EN] Period hour documents derived from your Work Journal. Hours are always edited in the journal; a timesheet is a frozen copy sent for approval.",
     "needsMigration": "Pašlaik nav pieejams.",
     "readError": "[EN] Some timesheet data could not be loaded right now.",
     "noLines": "[EN] No recorded hours in this period yet. Log your work in the journal, then refresh.",
@@ -6229,8 +6193,7 @@
     },
     "mine": {
       "title": "[EN] My timesheets",
-      "derivedNote": "[EN] Every line comes from your journal entries. To correct hours, edit the journal entry and press Refresh.",
-      "empty": "[EN] No timesheets yet. Pick an organization and a period to create the first one.",
+      "empty": "[EN] No timesheets yet.",
       "noOrganizations": "[EN] You are not connected to any organization yet, so there is nowhere to submit hours."
     },
     "create": {
@@ -6429,7 +6392,7 @@
   "absences": {
     "balance": {
       "title": "Mans atvaļinājuma atlikums {year}",
-      "advisoryNote": "Atlikumi ir orientieris plānošanai. Lēmumu pieņem jūsu vadītājs. Skaitļi nāk no jūsu uzņēmuma iestatījumiem, nevis no likuma.",
+      "advisoryNote": "Lēmumu pieņem jūsu vadītājs. Skaitļi nāk no jūsu uzņēmuma iestatījumiem, nevis no likuma.",
       "noPolicy": "Jūsu uzņēmums šeit vēl nav noteicis atvaļinājumu limitus.",
       "remaining": "atlicis {days} d.",
       "detail": "{entitlement} gadā + {carryover} pārcelts − {used} izmantots",
@@ -7885,7 +7848,6 @@
     "skillsTitle": "Ko rāda jūsu darbs",
     "next": {
       "title": "Jūsu stāsts ceļo kopā ar jums",
-      "body": "Katrs darbs, ko ierakstāt, to papildina. Ņemiet to līdzi uz nākamo iespēju.",
       "cta": "Skatīt, kurp varat doties"
     }
   },
@@ -8283,11 +8245,9 @@
       "cvLink": "Atvērt dzīvo CV",
       "unlockTitle": "Nākamais solis uz vairāk iespējām",
       "unlock": "Prasmi „{skill}“ prasa {opens, plural, zero {# Jums piemēroti darbi} one {# Jums piemērots darbs} other {# Jums piemēroti darbi}}, bet Jūsu ierakstā tās vēl nav.",
-      "unlockAssistNote": "Ja Jūs jau veicat šo darbu, pastāstiet par to asistentam: tas sagatavos žurnāla ierakstu, un nekas netiks saglabāts, kamēr Jūs to neapstiprināsiet.",
       "unlockLogWork": "Pastāstīt asistentam par šo darbu",
       "unlockProfile": "Pievienot prasmi profilam",
       "learnTitle": "Mācību grupas profesijām, kurās izmanto šo prasmi",
-      "learnBasis": "Mācību grupas, kas pieņem pieteikumus un kuru programma sagatavo profesijai, kurā izmanto šo prasmi.",
       "learnPrepares": "Sagatavo profesijai: {profession}",
       "learnStarts": "sākums {date}",
       "learnAsk": "Pieteikties dalībai",
@@ -8330,7 +8290,6 @@
     "start": {
       "title": "Sāciet šeit",
       "pickQuestion": "Kādu darbu Jūs darāt?",
-      "pickHelp": "Izvēlieties savu profesiju. Jūs redzēsiet tai atvērtās vakances, prasītās prasmes un kur ir darbs.",
       "pickField": "Jūsu profesija",
       "pickPlaceholder": "Izvēlieties profesiju",
       "pickSubmit": "Rādīt manas vakances",
@@ -8341,14 +8300,13 @@
       "seeJobs": "Skatīt vakances",
       "changeTrade": "Mainīt vai pievienot profesiju",
       "skillsTitle": "Prasmes, ko prasa šīs vakances",
-      "skillsHelp": "Pieskarieties prasmei, kas Jums ir, lai pievienotu to profilam, — tad vakances, kurās tā prasīta, var Jums atbilst.",
       "skillAdd": "Pievienot {skill} profilam",
       "skillHeld": "jau Jūsu profilā",
       "skillError": "Prasmi neizdevās pievienot. Lūdzu, mēģiniet vēlreiz.",
       "placesTitle": "Kur ir darbs",
       "placeJobs": "{n, plural, zero {# vakanču} one {# vakance} other {# vakances}}",
       "cities": "Pilsētas: {list}",
-      "source": "Saskaitīts no publiskiem darba sludinājumiem LabourMarket.ai. Tas nav viss darba tirgus.",
+      "source": "Saskaitīts no publiskiem darba sludinājumiem LabourMarket.ai.",
       "windowNote": "Prasmes un vietas saskaitītas {window} jaunākajos sludinājumos."
     }
   },
@@ -8398,7 +8356,6 @@
       "recorded": "ierakstīts",
       "declared": "deklarēts"
     },
-    "focusHint": "Pieskarieties līnijai, lai izsekotu vienu prasmi visā ceļā.",
     "showAll": "Rādīt visas",
     "horizonDetail": "{shared} no {total} tavā darbā · apstiprināti {confirmed}"
   },
@@ -9038,7 +8995,7 @@
     "title": "Kur pieprasa jūsu darbu",
     "summary": "{count, plural, zero {# atvērtu sludinājumu} one {# atvērts sludinājums} other {# atvērti sludinājumi}} profesijai “{profession}” {countries, plural, zero {# valstīs} one {# valstī} other {# valstīs}}.",
     "none": "Profesijai “{profession}” pašlaik sludinājumu nav.",
-    "derived": "Jūs neesat norādījis profesiju, tāpēc izmantota tā, ko rāda jūsu reģistrētais darbs.",
+    "derived": "no ierakstiem",
     "countriesTitle": "Valstis — atveriet tur pieejamos darbus",
     "ads": "{count, plural, zero {# sludinājumu} one {# sludinājums} other {# sludinājumi}}",
     "scopeAll": "Skaitīts no visiem atvērtajiem sludinājumiem.",

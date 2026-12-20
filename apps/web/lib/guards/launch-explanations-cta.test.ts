@@ -17,21 +17,23 @@ const loadMsg = (loc: string) => JSON.parse(read(`messages/${loc}.json`));
 
 const FEATURE_KEYS = [
   "personSpace",
-  "workerProfile",
   "companyProfile",
   "documentsReadiness",
   "skillRecognition",
   "workJournal",
   "evidenceTrust",
   "companyNeeds",
-  "opportunities",
+  // opportunities: retired by the owner rule 2026-12-20 (no explanatory
+  // notes on the person's board) — pinned absent in
+  // lib/guards/person-no-explanatory-text.test.ts.
   "marketplaceMap",
   // communicationInbox was retired by the core-network inbox contract:
   // the messages list carries real conversations, not product explainers
   // (docs/launch/communication-inbox-contract-v1.md).
   "adminReview",
   "paymentReadiness",
-  "identityModel",
+  // workerProfile, identityModel: retired from the profile by the owner
+  // rule 2026-12-20 — pinned absent in person-no-explanatory-text.test.ts.
 ];
 
 const ADMIN_NAMESPACES = new Set([
@@ -54,13 +56,6 @@ describe("featureNotes explanations exist in every active locale", () => {
     });
   }
 
-  it("identity explanation states the action model (not a separate identity)", () => {
-    for (const loc of ["lt", "en", "ru"] as const) {
-      const txt = loadMsg(loc).featureNotes.identityModel.toLowerCase();
-      // mentions action framing for agency/buying
-      expect(/action|veiksm|действи/.test(txt), `${loc} identityModel action framing`).toBe(true);
-    }
-  });
 });
 
 describe("FeatureNote component exists and is placed on key surfaces", () => {
@@ -68,18 +63,9 @@ describe("FeatureNote component exists and is placed on key surfaces", () => {
     expect(existsSync(join(APP_ROOT, "components/app/feature-note.tsx"))).toBe(true);
   });
 
-  const SURFACES: [string, string][] = [
-    ["app/[locale]/dashboard/opportunities/page.tsx", "opportunities"],
-    ["app/[locale]/dashboard/profile/page.tsx", "workerProfile"],
-  ];
-  for (const [file, key] of SURFACES) {
-    it(`${file} renders FeatureNote with featureNotes.${key}`, () => {
-      const src = read(file);
-      expect(src).toMatch(/FeatureNote/);
-      expect(src).toMatch(new RegExp(`featureNotes`));
-      expect(src).toMatch(new RegExp(`"${key}"`));
-    });
-  }
+  // The opportunities, worker-profile and company-settings notes were retired by
+  // the owner rule 2026-12-20 (no explanatory text); their absence is pinned in
+  // person-no-explanatory-text.test.ts and the organization guard.
 });
 
 describe("no fake-payment CTA copy while billing is disabled", () => {

@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Sprog for beskeder",
-    "intro": "Arbejdsbeskeder og instruktioner skrevet på et andet sprog vises for dig oversat til dette sprog. Behold grænsefladens sprog, medmindre du læser et andet sprog bedre.",
-    "label": "Jeg læser beskeder på",
+    "label": "Oversæt arbejdsbeskeder til",
     "sameAsInterface": "Samme som grænsefladen",
     "saved": "Gemt.",
     "error": "Ændringen kunne ikke gemmes og blev fortrudt. Prøv igen.",
@@ -77,7 +76,6 @@
   },
   "learningCompass": {
     "title": "Læringskompas",
-    "subtitle": "Fra dine lærings- og arbejdsregistreringer til reelle muligheder — hver linje nedenfor kommer fra dine egne registreringer og den samme matchning, som alle arbejdsgivere ser.",
     "becoming": "Hvem du er ved at blive",
     "becomingNone": "Ingen arbejdsretning valgt endnu.",
     "studyingAt": "Studerer: {institution}",
@@ -678,7 +676,6 @@
     "pageIntro": "Anmod om fri, og følg status. Ledere gennemgår anmodninger fra de arbejdstagere, de leder.",
     "myTitle": "Min orlov og mit fravær",
     "myEmpty": "Ingen anmodninger endnu.",
-    "honestNote": "Anmodninger forbliver 'anmodet', indtil en rigtig leder godkender dem — intet godkendes automatisk.",
     "preApply": "Orlov og fravær bliver tilgængelig, når arbejdsstyrkeopdateringen er anvendt.",
     "noWorker": "Denne konto har endnu ingen arbejdstagerprofil, så der er intet at anmode om.",
     "requestHeading": "Anmod om fri",
@@ -699,7 +696,7 @@
     "reject": "Afvis",
     "balance": {
       "title": "Min feriesaldo {year}",
-      "advisoryNote": "Saldi er vejledende til planlægning. Din leder beslutter. Tallene kommer fra din virksomheds egne indstillinger, ikke fra loven.",
+      "advisoryNote": "Din leder beslutter. Tallene kommer fra din virksomheds egne indstillinger, ikke fra loven.",
       "noPolicy": "Din virksomhed har endnu ikke fastsat ferierammer her.",
       "remaining": "{days} d tilbage",
       "detail": "{entitlement} pr. år + {carryover} overført − {used} brugt",
@@ -879,7 +876,6 @@
     "eyebrow": "Aktivitetscenter",
     "title": "Aktivitet",
     "intro": "Alt, der venter på din opmærksomhed, ét sted.",
-    "readModel": "Der er intet at markere som læst her — hvert signal forsvinder af sig selv, når du løser det på dets egen side.",
     "filters": {
       "stateLabel": "Vis",
       "attention": "Kræver opmærksomhed",
@@ -887,26 +883,9 @@
       "moduleLabel": "Kilde",
       "allModules": "Alle kilder"
     },
-    "allClear": "Intet kræver din opmærksomhed lige nu. Når der kommer noget nyt, vises det her.",
+    "allClear": "Intet kræver din opmærksomhed lige nu.",
     "rowClear": "Intet afventer",
-    "readSemantics": {
-      "pending_invitations": "Forsvinder, når du accepterer eller afviser invitationen på oversigten.",
-      "pending_membership_invitations": "Forsvinder, når du accepterer eller afviser medlemskabsinvitationen på startsiden.",
-      "unread_messages": "Forsvinder, når du læser samtalen.",
-      "incoming_service_requests": "Forsvinder, når du besvarer forespørgslen.",
-      "service_request_responses": "Forsvinder, når du åbner siden med serviceforespørgsler.",
-      "pending_bookings": "Forsvinder, når du svarer på bookingforslaget.",
-      "booking_responses": "Forsvinder, når du åbner den fulde liste over bookinger.",
-      "open_task_attention": "Forsvinder, når opgaven er fuldført, ikke længere blokeret eller omplanlagt på opgavesiden.",
-      "pending_absence_reviews": "Forsvinder, når du godkender eller afviser anmodningen på siden for orlov og fravær.",
-      "new_job_matches": "Forsvinder, når du åbner tavlen med muligheder (eller ser jobbene på oversigtskortet).",
-      "pending_connection_invites": "Forsvinder, når du accepterer eller afviser bureauets forbindelsesanmodning på partnersiden.",
-      "shared_requests_awaiting_offer": "Forsvinder, når du tilbyder en arbejdstager fra personalelisten til den delte forespørgsel på partnersiden.",
-      "open_candidate_offers": "Forsvinder, når du accepterer eller afviser den foreslåede kandidat på din rekrutteringsside.",
-      "open_team_offers": "Forsvinder, når du accepterer eller afviser teamets tilbud på din rekrutteringsside."
-    },
     "storedTitle": "Gemte notifikationer",
-    "storedIntro": "Registrerede hændelser om dig — hver række åbner den side, den handler om. Læst-status styres fra klokken.",
     "storedEmpty": "Ingen gemte notifikationer endnu."
   },
   "commandFinder": {
@@ -1671,8 +1650,7 @@
   },
   "profileHub": {
     "lead": "Her er, hvad vi allerede ved om dig.",
-    "explainer": "Det er dette, en arbejdsgiver ser, når den vurderer, hvilket arbejde du passer til.",
-    "notVerified": "Det er oplysninger, du selv har givet — endnu ikke gennemgået. Registreringer skaber tillid, men du kan tilføje dem senere.",
+    "notVerified": "Angivet af dig, ikke gennemset",
     "doneDisclosure": "Hvad der allerede er på plads",
     "askWorkspace": "Spørg i arbejdsområdet",
     "state": {
@@ -1684,7 +1662,6 @@
     "journalLink": "Arbejdsjournal",
     "cvImportLink": "Tilføj dit CV — indsæt eller upload",
     "evidence": {
-      "intro": "Færdigheder står stærkere, når de understøttes af reelle arbejds-, lærings- eller aktivitetsposter.",
       "supported": "Understøttet af arbejdsposter: {supported} af {declared}",
       "status_none": "Ingen arbejdsposter understøtter endnu disse færdigheder.",
       "status_some": "Nogle af disse færdigheder er allerede understøttet af arbejdsposter.",
@@ -1783,8 +1760,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Færdigheder knyttet til denne journalpost",
-    "helper": "Marker de færdigheder, denne journalpost viser — det opbygger dit CV. Endnu ikke gennemgået.",
-    "helperConfirmedLinks": "Marker de færdigheder, denne journalpost viser — det opbygger dit CV.",
+    "helper": "Endnu ikke gennemgået",
     "saving": "Gemmer…",
     "saved": "Gemt",
     "error": "Kunne ikke gemme. Prøv igen.",
@@ -1796,7 +1772,6 @@
       "manual": "Manuelt knyttet"
     },
     "reviewHeading": "Tidligere tilknytninger",
-    "reviewHelper": "Disse færdigheder blev knyttet tidligere, men journalpostens nuværende tekst nævner dem ikke længere. Du kan gennemgå dem eller fjerne tilknytningen manuelt.",
     "reviewSummary": "{count} tidligere tilknytninger. De vises ikke som denne journalposts nuværende signaler.",
     "reviewShow": "Vis",
     "reviewHide": "Skjul",
@@ -1804,7 +1779,6 @@
     "unlinkFlagged": "Fjern tilknytning",
     "linkMore": "Vælg blandt færdighederne i min profil",
     "linkDone": "Luk listen",
-    "pickerHint": "Færdighederne i din profil — knyt dem manuelt, hvis de passer til denne journalpost. De er ikke fundet i denne journalpost.",
     "detectedHeading": "Færdigheder genkendt i denne journalpost",
     "detectedEmpty": "Der blev ikke genkendt nogen færdigheder i journalpostens tekst. Du kan knytte en færdighed manuelt.",
     "detectedAllLinked": "De genkendte færdigheder er allerede knyttet til denne journalpost — de er vist ovenfor."
@@ -2107,7 +2081,6 @@
   },
   "capabilityProfile": {
     "title": "Færdigheder og erfaring",
-    "intro": "Dine kompetencer — ud fra dine egne ord og din arbejdshistorik. Du er ikke låst til én rolle: færdigheder fra alle områder hører hjemme her.",
     "skillsTitle": "Færdigheder",
     "selfDeclaredStatus": "Afventer gennemgang",
     "notExternallyVerified": "Endnu ikke understøttet af arbejdsregistreringer",
@@ -3082,21 +3055,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "De senest offentligt opslåede ledige stillinger. Ingen falsk \"matchet til dig\"-rangering — en enkel kronologisk liste."
-    },
+    "page": {},
     "list": {
       "title": "Åbne jobopslag",
-      "body": "Her vises kun opslag, som virksomheder har markeret som offentligt synlige, og som har status åben.",
-      "empty": "Ingen åbne opslag endnu. Kig forbi senere, eller spørg ChiefOperator, om der findes nye projekter.",
       "untitledRole": "(uden titel)",
       "project": "Projekt",
       "headcount": "Antal personer",
       "salary": "Løn",
       "startDate": "Startdato",
       "countries": "Foretrukne lande",
-      "postedAt": "Opslået {date}",
-      "honestNote": "Opslaget vises nøjagtigt, som virksomheden indsendte det. Ingen falsk matchning, intet automatisk forslag."
+      "postedAt": "Opslået {date}"
     }
   },
   "admin": {
@@ -3717,26 +3685,20 @@
   },
   "featureNotes": {
     "personSpace": "Dit personlige område: administrer din profil, søg arbejde, arbejd, køb eller tilbyd tjenester som person.",
-    "workerProfile": "Dit faglige pas: CV, færdigheder og arbejdsjournal samlet ét sted. Færdigheder vises ærligt — hvad der afventer gennemgang, og hvad der er underbygget.",
     "companyProfile": "Virksomhedsprofil: din organisations oplysninger og aktivitetstype. Bureauaktivitet er en virksomhedsfunktion, ikke en separat identitet.",
     "documentsReadiness": "Parathed og dokumenter: vi viser ærligt, om du er klar til at arbejde lokalt eller i udlandet. Uden de rette dokumenter lover vi aldrig ret til at arbejde i udlandet.",
     "skillRecognition": "Genkendelse af færdigheder: når du beskriver dit arbejde, foreslår systemet færdigheder. Det er et forslag, du vælger — ikke et endeligt faktum.",
     "workJournal": "Arbejdsjournal: skriv, hvad du har lavet. Når du gemmer, genkendes færdigheder og knyttes til journalposten som understøttende registreringer.",
     "evidenceTrust": "Registreringer og tillidssignaler: vi viser, hvad din profil er underbygget af. Det er signaler, ikke en endelig gennemgang.",
     "companyNeeds": "Behov: beskriv, hvad du har brug for (erhverv, land, team) — teamet gennemgår din forespørgsel.",
-    "opportunities": "Muligheder: se arbejde, der passer til dig. Synligheden afhænger af netværkets størrelse og din parathed.",
     "marketplaceMap": "Markedskort: arbejdsmarkedssignaler efter land og region. Et mere præcist punkt vises, når et sted er angivet.",
     "adminReview": "Systemvedligeholdelse: kun for administratoren. Almindelige brugere ser aldrig disse skærme.",
-    "paymentReadiness": "Betalt adgang er ikke aktiv endnu.",
-    "identityModel": "To grundidentiteter: en person og en virksomhed. Køb, salg, ansættelse og bureauaktivitet er handlinger, ikke separate identiteter."
+    "paymentReadiness": "Betalt adgang er ikke aktiv endnu."
   },
   "profileIdentityNotice": {
     "title": "Dette er din personprofil",
-    "bodySectionsEmpty": "Denne side er din, uanset hvilken rolle kontoen har. Du kan føre din egen arbejdsjournal og dit eget CV uden at tilføje arbejdstagerrollen. Sektioner, du ikke har udfyldt, forbliver tomme. Arbejdsgivere, der søger folk, finder ikke din profil, medmindre du selv slår det til.",
     "bodySectionsHidden": "Denne side er din, uanset hvilken rolle kontoen har, men dine personlige oplysninger kunne ikke åbnes. Derfor vises arbejdsjournalen og CV'et ikke lige nu. Prøv igen senere, eller skriv til support, hvis intet ændrer sig.",
-    "companyProfileHint": "Din organisations oplysninger findes i virksomhedsprofilen.",
-    "companyProfileLink": "Åbn virksomhedsprofil",
-    "addIdentityHint": "Tilføj kun arbejdstagerrollen, hvis du også vil søge arbejde her. Det gør du i rolleskifteren øverst på siden."
+    "companyProfileLink": "Åbn virksomhedsprofil"
   },
   "skillGroups": {
     "profession": "Erhverv / arbejdsretning",
@@ -3786,7 +3748,6 @@
     "professionSaved": "Erhverv gemt",
     "noProfession": "Vælg et erhverv for at se de færdigheder, der er knyttet til det.",
     "pickerTitle": "Dine færdigheder",
-    "pickerHelp": "Vælg de færdigheder, du har. De gennemgås senere af en pladsleder.",
     "coreBadge": "Kerne",
     "selfDeclared": "Ikke gennemgået endnu",
     "verified": "Gennemgået",
@@ -3807,11 +3768,9 @@
     "customComingSoon": "Ikke tilgængelig lige nu.",
     "textFirst": {
       "title": "Fortæl os, hvad du laver",
-      "helper": "Skriv med dine egne ord, eller upload et CV. Vi foreslår færdigheder, arbejdsretninger, roller og CV-poster — men du vælger hvert forslag. Intet gemmes uden dit valg.",
       "placeholder": "f.eks. Jeg har arbejdet med kundesupport, repareret cykler, ledet et lille team, bygget hjemmesider, samlet møbler, håndteret dokumenter.",
       "submit": "Foreslå en struktur",
       "manualCta": "Tilføj manuelt",
-      "manualHelper": "Manuelt valg forbliver en sekundær vej. Start med tekst eller CV — det er hurtigere, og du behøver ikke binde dig til en tung færdighedsliste fra start.",
       "rescan": "Foreslå igen ud fra teksten",
       "backToText": "Tilbage til teksten",
       "applyAll": "Tilføj valgte forslag",
@@ -4555,7 +4514,6 @@
       "firstUse": {
         "eyebrow": "Start her",
         "title": "Start med dig selv",
-        "body": "Skriv, hvad du kan, hvad du har lavet, eller hvad du vil tilbyde. Systemet hjælper med at strukturere oplysningerne, men kun du bestemmer, hvad der bliver dine fakta.",
         "step1": "Start med dig selv",
         "step2": "Beskriv færdigheder eller erfaring",
         "step3": "Registrer arbejde eller aktivitet",
@@ -4991,8 +4949,7 @@
           "proofs": "Tomt. Forespørgselshistorik og afgivne bedømmelser aktiveres senere."
         },
         "discover": "Udforsk-feedet aktiveres senere.",
-        "search": "Detaljeret søgning aktiveres senere.",
-        "account_intro": "Administrer din e-mail og dine roller."
+        "search": "Detaljeret søgning aktiveres senere."
       },
       "customer": {
         "offerHint": "Vil du tilbyde ydelser? Tilføj rollen Arbejdstager.",
@@ -5010,7 +4967,6 @@
         "email_label": "E-mail",
         "roles_label": "Mine roller",
         "logout": "Log ud",
-        "rolesIntro": "Du kan starte som arbejdstager i dag, men det låser dig ikke til én rolle. Senere kan du tilføje roller som virksomhed, bureau, kunde eller andre arbejdsmarkedsroller, når de er klar.",
         "active_workspace": "Aktivt område",
         "preview_workspace": "Forhåndsvisning",
         "comingLater": "Tilgængeligt senere",
@@ -5022,7 +4978,6 @@
         },
         "security": {
           "title": "Sikkerhed og adgang",
-          "intro": "Styr, hvordan du logger ind, og beskyt din konto.",
           "signin": {
             "label": "Sådan logger du ind",
             "password": "E-mail og adgangskode",
@@ -5180,7 +5135,6 @@
       },
       "label": "Mine notifikationer",
       "emptyTitle": "Intet kræver din opmærksomhed lige nu.",
-      "emptyBody": "Hvis der dukker noget vigtigt op, ser du det her.",
       "switchRoleCta": "Skift til {role} for at se",
       "switchFailed": "Arbejdsområdet kunne ikke skiftes. Prøv igen.",
       "markAllRead": "Markér alle som læst",
@@ -5911,12 +5865,10 @@
   },
   "privacySelfService": {
     "title": "Privatliv og dine data",
-    "intro": "Download en kopi af dine data, eller indsend en anmodning om sletning af kontoen.",
     "accountLink": "Mine data: kopi og sletning",
     "backToAccount": "Tilbage til konto",
     "export": {
       "title": "En kopi af mine data",
-      "body": "Download din profil, arbejdsjournal, færdigheder og samtykkedata som én fil.",
       "includes": "Filen indeholder kun dine egne data: profil, samtykkehistorik, arbejdstagerkort, journalposter, færdigheder og din dokumentliste (intet filindhold, ingen andre personers beskeder).",
       "download": "Download mine data"
     },
@@ -5995,9 +5947,6 @@
   "instructions": {
     "workerTitle": "Mine instruktioner",
     "managerTitle": "Instruktion til en arbejdstager",
-    "workerIntro": "Instruktioner fra din leder. Originalen bevares altid, og du kan bede om en afklaring.",
-    "managerIntro": "Skriv en instruktion på dit eget sprog. Arbejdstageren ser den, og originalen bevares.",
-    "foundationNote": "Klar, flersproget projektkommunikation — et fundament for både sikkerhed og bekvemmelighed. Let at finde, let at forstå, original bevaret.",
     "needsMigration": "Handlingen kunne ikke gennemføres. Prøv igen.",
     "attention": {
       "eyebrow": "Det vigtige lige nu",
@@ -6017,7 +5966,6 @@
       "workerPlaceholder": "Vælg en arbejdstager",
       "bodyLabel": "Instruktion",
       "bodyPlaceholder": "Skriv instruktionen på dit eget sprog…",
-      "languageNote": "Skriv på dit eget sprog. Originalen bevares altid; arbejdstagere beholder din originale tekst og læser den på deres eget sprog, når en oversættelse er tilgængelig.",
       "send": "Send instruktion",
       "sending": "Sender…",
       "sent": "Instruktion sendt",
@@ -6025,7 +5973,6 @@
       "error": "Kunne ikke sende. Prøv igen.",
       "selectWorkerError": "Vælg først en arbejdstager på listen.",
       "noWorkers": "Du har endnu ingen tildelte arbejdstagere. Når du tilføjer en arbejdstager til dit team, kan du sende instruktioner.",
-      "scopeNote": "Du kan sende en instruktion på teamniveau eller vælge et projekt. En projektinstruktion når kun arbejdstagere, der aktivt er tildelt projektet.",
       "projectScopeLabel": "Omfang (valgfrit)",
       "teamLevelOption": "Instruktion på teamniveau (hele teamet)"
     },
@@ -6107,7 +6054,6 @@
       "ownNone": "ikke registreret",
       "blocked": "(afvist / udløbet)",
       "record": "Registrer et dokument",
-      "helpLine": "En oversættelse hjælper dig med at forstå instruktionen, men originalen bevares.",
       "capabilityDemonstrated": "Du har registreret arbejde her, som en anden har bekræftet.",
       "capabilitySelfReported": "Du har registreret arbejde her, som endnu ikke er bekræftet af andre.",
       "capabilityStillRequired": "Dokumentet er stadig påkrævet — bed om at få denne erfaring vurderet i forhold til det.",
@@ -7013,36 +6959,6 @@
     "eyebrow": "Din organisation",
     "body": "Denne rolle er til en reel organisation eller en kunde, du repræsenterer. Kladder forbliver private, indtil du beslutter andet. Ved seriøs brug bliver du bedt om virksomhedsoplysninger (land, juridisk navn, registreringsnummer, korrespondanceadresse, repræsentantens rolle)."
   },
-  "profileCvClarity": {
-    "statusDone": "Tilføjet",
-    "statusTodo": "Skal tilføjes",
-    "title": "Hvad din profil er bygget af",
-    "scope": "Klarhed",
-    "intro": "Din profil vokser ud af reelt arbejde, ikke løfter. Her er de dele, der former den, og hvad der stadig venter på registreringer.",
-    "step": {
-      "about": {
-        "label": "Om mig / erfaring",
-        "body": "En kort præsentation, du selv skriver. Vises ikke offentligt, medmindre du vælger at dele den."
-      },
-      "skills": {
-        "label": "Færdigheder",
-        "body": "Færdighedsetiketter, du selv vælger. Kun synlige for dig og administratoren."
-      },
-      "journal": {
-        "label": "Arbejdsjournal",
-        "body": "Reelle vagter og opgaver, du registrerer. Historikken omskrives aldrig — dit stærkeste erfaringssignal."
-      },
-      "selfDeclared": {
-        "label": "Det, du selv har angivet",
-        "body": "Oplysninger, du selv har indtastet. Systemet gennemgår dem ikke automatisk."
-      },
-      "awaitingProof": {
-        "label": "Det, der venter på arbejdsregistreringer",
-        "body": "Resultater, der skal gennemgås af en arbejdsgiver eller institution. Ingen falske 'Gennemgået'-mærker."
-      }
-    },
-    "footnote": "Hvis systemet ikke ved noget — siger det det. Vi skjuler ikke usikkerhed bag falsk sikkerhed."
-  },
   "teamRosterEmpty": {
     "company": {
       "title": "Teamets kerne",
@@ -7709,7 +7625,7 @@
     "outcomeNeedsMigration": "Handlingen kunne ikke gennemføres. Prøv igen."
   },
   "journal": {
-    "cvBridge": "{confirmed} af {total} poster bekræftet — bekræftet arbejde vises på dit CV.",
+    "cvBridge": "{confirmed} af {total} poster bekræftet",
     "cvBridgeLink": "Åbn CV",
     "inbox": {
       "title": "Arbejdsgennemgang",
@@ -8025,15 +7941,11 @@
   "documents": {
     "eyebrow": "MINE DOKUMENTER",
     "title": "Mine dokumenter",
-    "subtitle": "Hvad du har, hvad der mangler, og det næste trin — pr. land.",
     "preparing": "Ikke tilgængelig lige nu.",
     "reports": {
       "title": "Rapporter og eksporter",
-      "intro": "Opret en udskriftsklar rapport ud fra dine egne data. PDF fungerer via browserens udskriv/gem; Excel og Word er ikke tilgængelige endnu.",
       "cv": "Fagligt CV",
-      "cvNote": "Åbn og udskriv / gem som PDF",
       "evidence": "Dokumentationsrapport",
-      "evidenceNote": "Åbn og udskriv / gem som PDF",
       "journal": "Eksport af arbejdsjournal",
       "journalNote": "Download som CSV (åbnes i Excel)",
       "formatStatus": "PDF: tilgængelig · CSV: tilgængelig · Excel / Word: ikke tilgængelig endnu"
@@ -8058,7 +7970,7 @@
     },
     "noWorker": "Opret først din arbejdstagerprofil — dokumenterne knyttes til den.",
     "error": "Kunne ikke indlæse dine dokumenter.",
-    "empty": "Ingen dokumenter registreret endnu. Start med dit CV og dit identitetsdokument.",
+    "empty": "Ingen dokumenter registreret endnu.",
     "list": {
       "title": "Dine dokumenter"
     },
@@ -8073,7 +7985,6 @@
     },
     "country": {
       "title": "Hvad der mangler for et land",
-      "help": "Vælg et destinationsland for at se, hvilke dokumenter det kræver.",
       "mine": "Dine foretrukne lande vises først.",
       "unknown": "Kravlisten for {country} er ikke udarbejdet endnu — vi viser hellere ingenting end at gætte.",
       "next": "Hvis du arbejder i dette land, så aftal dette med arbejdsgiveren før aftalen: {doc}. Intet skal uploades.",
@@ -8106,8 +8017,6 @@
       "needsGate": "Ikke tilgængelig lige nu.",
       "onLabel": "Deling af aggregater: TIL",
       "offLabel": "Deling af aggregater: FRA",
-      "onHint": "Dit bureau ser kun tal. Tryk for at slå fra.",
-      "offHint": "Intet deles. Tryk for at dele tal på kategoriniveau.",
       "saving": "Gemmer…",
       "error": {
         "error": "Kunne ikke gemme. Prøv igen.",
@@ -8390,11 +8299,9 @@
   "trust": {
     "unreadHint": "Noget af dette kunne ikke tælles lige nu og vises som “—”. Det betyder ikke, at du ingen har — tallene kunne bare ikke læses. Genindlæs om et øjeblik.",
     "title": "Tillidssignaler",
-    "caption": "Disse antal kommer direkte fra dine arbejdsregistreringer. Bekræftede journalposter er journalposter, som en leder har godkendt, hver talt én gang; dine egne godkendelser og afviste journalposter er ikke medregnet. Bekræftede færdigheder tælles separat.",
     "verifiedSkills": "Leder-bekræftede færdigheder",
     "managerConfirmations": "Leder-bekræftelser",
-    "journalEntries": "Journalposter",
-    "zeroHint": "Tillidssignaler vokser ud af reelt arbejde: registrer en journalpost, og udfyld din profil."
+    "journalEntries": "Journalposter"
   },
   "cvExport": {
     "nameNotProvided": "Navn endnu ikke tilføjet",
@@ -8594,8 +8501,6 @@
       "orgPeriodHours": "{hours} t angivet som periodesum",
       "present": "nu",
       "more": "+ {count} mere i det fulde register nedenfor",
-      "emptyCapabilities": "Ingen færdigheder registreret endnu. Færdigheder, du tilføjer — og det arbejde, der viser dem — vises her.",
-      "emptyExperience": "Ingen arbejdshistorik endnu. Din journal og registreringerne fra organisationer, du har arbejdet for, bygger den op.",
       "untitled": "Arbejde uden navn i kilden"
     },
     "athlete": {
@@ -8704,9 +8609,7 @@
     "eyebrow": "I dag",
     "action": {
       "title": "Skriv ned, hvad du har lavet i dag",
-      "body": "Et par linjer med dine egne ord — og din dag bliver stående som varigt bevis på dit arbejde.",
       "doneTitle": "Dagens arbejde er registreret",
-      "doneBody": "Godt — dagen er allerede i din journal. Tilføj mere, hvis du har lavet mere.",
       "pending": "{n, plural, one {# post venter på din leders bekræftelse} other {# poster venter på din leders bekræftelse}}",
       "cta": "Udfyld dagens journal",
       "ctaAgain": "Tilføj endnu en post"
@@ -8722,9 +8625,7 @@
     },
     "path": {
       "eyebrow": "Vejen til mere",
-      "body": "Denne færdighed er ofte nødvendig i dit fag, og den står endnu ikke på dit kort. Tilføj den — og dit kort vokser.",
       "cta": "Tilføj til mine færdigheder",
-      "empty": "Når dit fag og dine færdigheder er på plads, kan du her se, hvor du kan vokse videre.",
       "emptyCta": "Åbn min profil"
     },
     "queue": {
@@ -8735,7 +8636,6 @@
       "editButton": "Layout",
       "doneButton": "Færdig",
       "deviceNote": "Layoutet gemmes KUN på denne enhed.",
-      "hiddenNote": "\"{section}\" er skjult — tryk på øjet for at få den tilbage.",
       "sections": {
         "action": "Dagens handling",
         "overview": "Uge & vækst",
@@ -8746,7 +8646,6 @@
       "eyebrow": "I dag",
       "headerNoName": "Din dag",
       "professionUnknown": "Erhverv er ikke angivet endnu",
-      "visibilityAskBody": "Lige nu kan virksomheder ikke se din profil. Om de kan finde dig, er alene dit valg, og du kan ændre det når som helst.",
       "reading": "Læser…",
       "state": {
         "recorded": "{entries, plural, one {# registrering} other {# registreringer}} i dag · {hours} t",
@@ -8763,7 +8662,6 @@
         "none": "Ingen registreringer i dag endnu.",
         "untimed": "{n, plural, one {# registrering} other {# registreringer}} uden varighed — timerne er ikke talt med endnu.",
         "week": "Seneste 7 dage: {hours} t · {entries, plural, one {# registrering} other {# registreringer}}",
-        "truncated": "Talt ud fra de senest læste registreringer — ikke dem alle.",
         "unknown": "Ingen data — journalen kunne ikke læses."
       },
       "open": {
@@ -10009,8 +9907,7 @@
         "overtime": "Overarbejde"
       },
       "how": {
-        "title": "Sådan fungerer matching",
-        "body": "Matching følger faste, deterministiske regler over de fakta, begge sider har angivet - nødvendige færdigheder, sprog, sted, tilgængelighed, løn og kontraktform. En manglende oplysning vises som manglende og gættes aldrig. Ingen kunstig intelligens træffer beslutningen, og der findes ingen samlet personscore - kun match inden for denne ene mulighed.",
+        "title": "Kilder og beregning",
         "version": "Beregningsversion: {version} - deterministiske regler"
       }
     },
@@ -10039,7 +9936,6 @@
       "check": "tjek",
       "unknown": "ukendt"
     },
-    "readinessIntro": "Jo mere komplet din profil er, jo lettere er det for arbejdsgivere at finde dig — og jo mere præcist kan vi vise passende forespørgsler.",
     "ready": {
       "workType": "Branche og arbejdstype",
       "skills": "Færdigheder",
@@ -10054,7 +9950,6 @@
     "needsAccessBody": "Forespørgsler fra arbejdsgivere vises her, når synlighed for arbejdstagere er aktiveret. I mellemtiden kan du udfylde din profil, så du er klar, i det øjeblik passende forespørgsler dukker op.",
     "emptyTitle": "Ingen åbne forespørgsler lige nu",
     "emptyBody": "Når arbejdsgivere offentliggør nye forespørgsler, vises de her. I mellemtiden er det værd at udfylde din profil.",
-    "trustNote": "Arbejdstagere ser først kun godkendte eller sikkert håndterede muligheder. Det mindsker risikoen og bidrager til et mere pålideligt arbejdsmarked.",
     "approvedEmptyTitle": "Ingen godkendte muligheder endnu.",
     "approvedEmptyBody": "Udfyld din profil, så vi bedre kan matche dig med passende muligheder, når de er godkendt.",
     "approvedEmptyCta": "Udfyld din profil",
@@ -10097,8 +9992,6 @@
       "this_week": "Denne uge",
       "urgent": "Haster"
     },
-    "possibleNote": "Når din profil er klar, kan arbejdsgivere finde dig og kontakte dig via din konto.",
-    "footnote": "Dette er ærlige signaler fra din profil — ikke en vurdering eller et løfte. Det endelige match afgøres altid af mennesker.",
     "noWorkType": {
       "title": "Vi ved ikke, hvilket arbejde du laver",
       "body": "Fortæl os dit fag, så viser vi job inden for dit arbejde i stedet for blot de nyeste annoncer.",
@@ -10122,7 +10015,7 @@
         "insufficient_data": "Kan ikke sammenlignes endnu"
       },
       "basis": "{matched} af {total} krævede færdigheder matcher ({confirmed} bekræftet af leder)",
-      "recognizedNote": "krav genkendt fra efterspørgselsteksten — ikke bekræftet endnu",
+      "unconfirmed": "Krav ikke bekræftet",
       "missingPrefix": "mangler:",
       "formalTitle": "Formelle krav",
       "formalLicence": "Kørekort {categories}: et formelt krav. Registreret arbejde erstatter det ikke.",
@@ -10217,7 +10110,6 @@
     },
     "external": {
       "sectionTitle": "Offentlige jobannoncer",
-      "sectionNote": "Annoncer fra officielle offentlige arbejdsformidlinger. De udgives af arbejdsgiveren ved kilden — labourmarket.ai viser dem, så du kan finde dem; ansøgning sker via den originale annonce.",
       "shownOfTotal": "viser {shown} af {total}",
       "bandBest": "Passer bedst",
       "bandPossible": "Muligvis passende",
@@ -10286,7 +10178,6 @@
       "countsExternal": "offentlige annoncer: viser {shown} af {retrieved}",
       "countsExternalUnreadable": "offentlige annoncer: kunne ikke læses",
       "countsFiltered": "{count} frasorteret af dine filtre",
-      "derivedNote": "Niveauerne udledes af de fakta, du har angivet, og de fakta, hver annonce angiver — en forklaring i ord, ikke et tal.",
       "chip": {
         "strong": "Stærkt match",
         "possible": "Muligt match",
@@ -10385,9 +10276,7 @@
     },
     "personal": {
       "title": "Dine muligheder",
-      "subtitle": "De bedste muligheder fundet lige nu ud fra dine oplysninger og dit Levende CV.",
       "discoverTitle": "Mere til dig",
-      "discoverSubtitle": "Op til {count} relevante muligheder blandt dem, vi har tjekket for dig i dag.",
       "status": {
         "strong": "Stærkt match",
         "possible": "Muligt match"
@@ -10423,7 +10312,6 @@
       "market": "Udforsk hele markedet",
       "moreLabel": "Flere muligheder",
       "emptyTitle": "Intet relevant lige nu",
-      "emptyBody": "Ingen mulighed, vi har tjekket, passer godt nok til dine oplysninger til at blive anbefalet. Tilføj dit erhverv, dine færdigheder eller de lande, du vil arbejde i — eller se hele markedet igennem.",
       "improveProfile": "Forbedr min profil"
     }
   },
@@ -10802,7 +10690,6 @@
   "myWorkView": {
     "eyebrow": "Arbejdscockpit",
     "title": "Min arbejdsvisning",
-    "subtitle": "Din rigtige profil, dine færdigheder, registreringer, din tilgængelighed og dine arbejdsbehov ét sted — og hvor de forbindes på arbejdsmarkedskortet.",
     "actionsTitle": "Næste handlinger",
     "block": {
       "profile": {
@@ -12475,7 +12362,7 @@
   },
   "workerPrefs": {
     "title": "Arbejdspræferencer",
-    "hint": "Angiv kun det, der faktisk gælder for dig — alt, der står som ”Ikke angivet”, forbliver ikke angivet. Disse præferencer deles kun i henhold til dine privatlivssamtykker.",
+    "hint": "Disse præferencer deles kun i henhold til dine privatlivssamtykker.",
     "willingToRelocate": "Villig til at flytte for arbejde",
     "needsAccommodation": "Har brug for indkvartering",
     "hasTransport": "Jeg kan selv komme på arbejde",
@@ -12503,7 +12390,6 @@
     "needsMigration": "Ikke tilgængelig lige nu. Intet blev gemt.",
     "v2": {
       "title": "Flere arbejdspræferencer",
-      "hint": "Samme regel gælder — alt, der står som “Ikke angivet”, forbliver ikke angivet.",
       "payBasis": "Grundlag for lønforventning",
       "payBasisOptions": {
         "gross": "Brutto (før skat)",
@@ -12521,7 +12407,6 @@
   },
   "workerLanguages": {
     "title": "Sprog",
-    "hint": "Tilføj de sprog, du kan arbejde på, og dit niveau.",
     "selfStated": "Disse sprog tilføjer du selv — ingen kontrollerer dem.",
     "language": "Sprog",
     "level": "Niveau",
@@ -13140,7 +13025,6 @@
   "cvSections": {
     "grid": {
       "title": "CV'ets fuldstændighed",
-      "hint": "Start med et hvilket som helst afsnit — der er ingen fast rækkefølge.",
       "filled": "Udfyldt",
       "empty": "Tomt",
       "open": "Åbn"
@@ -13159,7 +13043,6 @@
     },
     "education": {
       "title": "Uddannelse",
-      "hint": "Tilføj din uddannelse — oplyst af dig.",
       "institution": "Uddannelsesinstitution",
       "program": "Program / område",
       "type": "Type",
@@ -13198,7 +13081,6 @@
     },
     "achievements": {
       "title": "Præstationer og selvangivne certifikater",
-      "hint": "Priser, gennemførte kurser og certifikater, som du selv angiver.",
       "achTitle": "Titel",
       "description": "Beskrivelse",
       "date": "Dato",
@@ -13777,8 +13659,6 @@
   "setupJourney": {
     "title": "Lad os sætte din profil op",
     "readyTitle": "Profil klar",
-    "subtitle": "Få trin — og arbejdsgivere ser, hvad du kan. Hvert trin åbner præcis der, hvor du fuldfører det.",
-    "readyBody": "Alle trin fuldført. Din profil er klar — arbejdsgivere ser, hvad du kan.",
     "progress": "{done} af {total}",
     "steps": {
       "goal": {
@@ -13786,20 +13666,16 @@
         "hint": "Du kan angive et eller flere fag eller arbejdsområder. Du kan tilføje flere senere."
       },
       "experience": {
-        "title": "Upload et CV eller svar på et par spørgsmål",
-        "hint": "Fortæl om din erfaring — upload et CV eller skriv den selv ind."
+        "title": "Upload et CV eller svar på et par spørgsmål"
       },
       "review": {
-        "title": "Tjek hvad vi fandt",
-        "hint": "Bekræft, ret eller fjern de foreslåede poster."
+        "title": "Tjek hvad vi fandt"
       },
       "location": {
-        "title": "Hvor vil du arbejde?",
-        "hint": "Angiv land og foretrukne lande på arbejdskortet."
+        "title": "Hvor vil du arbejde?"
       },
       "availability": {
-        "title": "Hvornår kan du starte?",
-        "hint": "Markér din tilgængelighed."
+        "title": "Hvornår kan du starte?"
       }
     }
   },
@@ -14470,7 +14346,6 @@
       "navProfile": "Profil",
       "clarifyWorkLog": "Hvilken dag og hvor længe arbejdede du? For eksempel: “I dag fra 8 til 17, 30 min. pause, monterede vinduer”.",
       "calendarHint": "Du finder din plan under fanen “Kalender”.",
-      "messagesHint": "Her er dine beskeder — linket nedenfor åbner dem.",
       "reminderBlocked": "Jeg kan ikke sende påmindelser endnu — der findes ingen påmindelsesfunktion, så jeg opretter ikke en falsk. Jeg tilføjer det, når det bliver aktiveret.",
       "switchContextPersonal": "personligt område",
       "switchContextPick": "Hvilken kontekst vil du arbejde i?",
@@ -14479,7 +14354,6 @@
       "switchContextFailed": "Skiftet gik ikke igennem — din aktive kontekst er uændret.",
       "switchContextUnavailable": "Det er ikke muligt at skifte kontekst lige nu.",
       "translateBlocked": "Jeg har endnu ingen rigtig oversættelsesmotor, så jeg forfalsker ikke en oversættelse. Du ser beskeden på originalsproget; når oversættelse bliver aktiveret, tilføjer jeg begge tekster.",
-      "writeEmployerHint": "Du skriver til en arbejdsgiver ud fra et bestemt behov: vis først interesse, så åbnes samtalen.",
       "experiencesEligible": "Jeg fandt afsluttede samarbejder, du kan beskrive. Vælg hvilket.",
       "experiencesAllSubmitted": "Du har allerede beskrevet alle afsluttede samarbejder. Ét samarbejde, én erfaring.",
       "experiencesNothingYet": "Der er endnu ikke et afsluttet samarbejde at beskrive. En erfaring bygger på reelt arbejde, der er afsluttet.",
@@ -14846,11 +14720,8 @@
       "interestInboxAmbiguous": "Det kan betyde to ting — hvad vil du se?",
       "chipInterestOnMyNeeds": "Interesse i mine forespørgsler",
       "chipMyOwnInterest": "Min egen interesse",
-      "lmcHint": "Din LMC-saldo og hele historikken over bevægelser findes ét sted.",
       "chipLmc": "Åbn LMC",
-      "commercialHint": "Dine kommercielle forslag og kontrakter er samlet ét sted, og forespørgsler om tjenester et andet. Jeg åbner dem kun — intet sendes, accepteres eller underskrives herfra.",
       "chipCommercial": "Forslag og kontrakter",
-      "billingPlanHint": "Din plan, abonnementsstatus og betalinger findes på kontosiden. Jeg kan vise dem; bestilling, betaling eller opsigelse er altid dit eget klik dér.",
       "chipBillingPlan": "Åbn plan og abonnement",
       "briefLearner": "Du er indskrevet hos {organization}. Praktik og læring, du registrerer her, tæller som dokumentation.",
       "briefLearnerUnnamed": "Du er indskrevet som elev. Praktik og læring, du registrerer her, tæller som dokumentation.",
@@ -14897,9 +14768,7 @@
       "chipProposeFor": "Foreslå en kandidat",
       "userClientDemand": "Vis kundeforespørgsler",
       "userProposalStatus": "Hvordan går det med mine forslag?",
-      "learningCompassHint": "Dit læringskompas — retning, manglende færdigheder og passende muligheder:",
       "chipLearningCompass": "Læringskompas",
-      "journalNumbersHint": "Dit arbejde i tal — timer, hovedaktivitet, færdigheder og retninger — findes i arbejdsjournalen:",
       "chipJournalNumbers": "Arbejde i tal",
       "photosRecent": "Jeg fandt fotos gemt i din journal — viser {count} af {total}. De opbevares sammen med dine journalposter.",
       "photosNone": "Jeg kan ikke finde et gemt foto i din journal lige nu. Et foto gemmes sammen med en journalpost — åbn galleriet for at tjekke; hvis det ikke er der, blev uploaden ikke fuldført.",
@@ -14971,9 +14840,7 @@
       "documentAddIntro": "Lad os registrere dokumentet: type, land og gyldighed. Filen kan du vedhæfte lige efter du har gemt.",
       "documentAddDone": "Dokument registreret. Sådan ser din parathed ud nu:",
       "documentAddUnavailable": "Dokumentkataloget kunne ikke indlæses lige nu — registrér dokumentet i dokumentcentret.",
-      "cvExportHint": "Dit verificerede CV — ét ark med det, systemet virkelig ved. Åbn det og print til PDF.",
       "chipCvSheet": "Åbn CV-arket",
-      "cvViewHint": "Her er dit CV — det, systemet ved om dig i dag. Åbn det og se; intet uploades, og intet ændres.",
       "cvChooseAsk": "Hvad vil du gøre med dit CV? Jeg kan vise det, modtage en ny fil eller åbne din profil — CV'et bygges ud fra den.",
       "cvStateSubstantive": "Du har allerede et CV. Arbejdshistorik: {work}. Færdigheder: {skills}, heraf {confirmed} bekræftede. Bekræftede arbejdsregistreringer: {proof}. Intet blev uploadet, og intet blev ændret — åbn det og se.",
       "cvStateStarted": "Dit CV er påbegyndt, men det indeholder endnu ingen arbejdshistorik og intet bekræftet arbejde. Lige nu indeholder det: færdigheder {skills}, uddannelse {education}, certifikater {certificates}, sprog {languages}.",
@@ -15290,11 +15157,8 @@
       "addedSkillPrefix": "Færdighed tilføjet",
       "strengthenedSkillPrefix": "Færdighed styrket",
       "pendingConfirmPrefix": "Afventer din bekræftelse",
-      "cvUpdatedNote": "Dit CV indeholder nu færdighederne fra denne registrering.",
-      "livingCvNote": "Denne journalpost tæller nu i dit Levende CV som registreret arbejde — skrevet af dig, endnu ikke bekræftet af nogen.",
+      "livingCvNote": "Registreret, endnu ikke bekræftet",
       "viewLivingCv": "Åbn dit Levende CV",
-      "comeBackNote": "I morgen kan du også tilføje den dags arbejde — én sætning er nok.",
-      "matchingNote": "Jobanbefalinger genberegnes ud fra dine opdaterede færdigheder, næste gang du ser dem.",
       "viewOpportunities": "Se opdaterede muligheder",
       "pipelineFailedNote": "Genkendelse af færdigheder mislykkedes denne gang — registreringen er gemt; du kan gentage genkendelsen i journalen."
     },
@@ -16673,9 +16537,8 @@
   },
   "personalWorkspace": {
     "title": "Mit rum",
-    "intro": "Her sætter du din arbejdsprofil sammen, ser hvad der allerede vides om dig, og hvad der giver mening som det næste. Selve arbejdet begynder i samtalen nedenfor.",
     "workProfile": "Min arbejdsprofil",
-    "unverifiedNote": "Det her er, hvad du selv fortæller om dig. Endnu ikke gennemset af et menneske — og det er helt fint.",
+    "unverifiedNote": "Angivet af dig, ikke gennemset",
     "dimension": {
       "whatICanDo": "Hvad jeg kan",
       "whatIAmLookingFor": "Hvad jeg søger",
@@ -16688,7 +16551,7 @@
       "label": "Arbejdsparathed",
       "known": "Allerede angivet:",
       "next": "Vigtigst lige nu:",
-      "complete": "Alle {count} områder af dit arbejdskort er angivet. Dokumenter og ventende anmodninger tælles separat.",
+      "complete": "Alle {count} områder angivet",
       "unavailable": "Arbejdsparatheden kunne ikke vises lige nu. Samtalen fungerer som altid."
     },
     "action": {
@@ -16999,7 +16862,6 @@
   },
   "timesheets": {
     "title": "Timesedler",
-    "intro": "Timedokumenter pr. periode, afledt af din arbejdsjournal. Timer rettes altid i journalen; en timeseddel er en fastfrosset kopi, der indsendes til godkendelse.",
     "needsMigration": "Ikke tilgængelig lige nu.",
     "readError": "En del af timeseddeldataene kunne ikke indlæses lige nu.",
     "noLines": "Ingen registrerede timer i denne periode endnu. Notér dit arbejde i journalen og opdatér.",
@@ -17026,8 +16888,7 @@
     },
     "mine": {
       "title": "Mine timesedler",
-      "derivedNote": "Hver linje kommer fra dine journalposter. For at rette timer skal du rette journalposten og trykke på Opdatér.",
-      "empty": "Ingen timesedler endnu. Vælg en organisation og en periode for at oprette den første.",
+      "empty": "Ingen timesedler endnu.",
       "noOrganizations": "Du er endnu ikke tilknyttet nogen organisation, så der er ingen steder at indsende timer."
     },
     "create": {
@@ -18147,7 +18008,6 @@
   },
   "notificationPrefs": {
     "title": "Notifikationer",
-    "intro": "Vælg, hvilke notifikationer der når dig, pr. type og kanal. Notifikationer i appen er slået til, indtil du slår dem fra.",
     "inAppHeader": "I appen",
     "emailHeader": "E-mail",
     "emailConsentNote": "E-mail er slået fra som standard — der sendes kun for de typer, du slår til her.",
@@ -19911,7 +19771,6 @@
     "skillsTitle": "Hvad dit arbejde viser",
     "next": {
       "title": "Din historie følger dig",
-      "body": "Hvert job, du registrerer, føjer til den. Tag den med til den næste mulighed.",
       "cta": "Se, hvor du kan komme hen"
     }
   },
@@ -20703,11 +20562,9 @@
       "cvLink": "Åbn dit Levende CV",
       "unlockTitle": "Næste skridt mod flere muligheder",
       "unlock": "{skill} efterspørges i {opens, plural, one {# job, der passer til dig} other {# job, der passer til dig}}, men er endnu ikke i din historik.",
-      "unlockAssistNote": "Hvis du allerede udfører dette arbejde, så fortæl assistenten om det: den forbereder en journalpost, og intet gemmes, før du bekræfter det.",
       "unlockLogWork": "Fortæl assistenten om arbejdet",
       "unlockProfile": "Tilføj færdigheden til din profil",
       "learnTitle": "Læringsgrupper til erhverv, hvor denne færdighed bruges",
-      "learnBasis": "Læringsgrupper, der tager imod anmodninger, og hvis program forbereder til et erhverv, hvor denne færdighed bruges.",
       "learnPrepares": "Forbereder til: {profession}",
       "learnStarts": "start {date}",
       "learnAsk": "Anmod om at deltage",
@@ -20750,7 +20607,6 @@
     "start": {
       "title": "Start her",
       "pickQuestion": "Hvilket arbejde laver du?",
-      "pickHelp": "Vælg dit fag. Du ser de ledige job i faget, de færdigheder de kræver, og hvor arbejdet er.",
       "pickField": "Dit fag",
       "pickPlaceholder": "Vælg et fag",
       "pickSubmit": "Vis mine job",
@@ -20761,14 +20617,13 @@
       "seeJobs": "Se jobbene",
       "changeTrade": "Skift eller tilføj fag",
       "skillsTitle": "Færdigheder, jobbene kræver",
-      "skillsHelp": "Tryk på en færdighed, du har, for at føje den til din profil, så job, der kræver den, kan matche dig.",
       "skillAdd": "Føj {skill} til din profil",
       "skillHeld": "på din profil",
       "skillError": "Færdigheden kunne ikke tilføjes. Prøv igen.",
       "placesTitle": "Hvor arbejdet er",
       "placeJobs": "{n, plural, one {# job} other {# job}}",
       "cities": "Byer: {list}",
-      "source": "Talt fra offentlige jobopslag på LabourMarket.ai. Det er ikke hele arbejdsmarkedet.",
+      "source": "Talt fra offentlige jobopslag på LabourMarket.ai.",
       "windowNote": "Færdigheder og steder er talt over de {window} nyeste opslag."
     }
   },
@@ -20818,7 +20673,6 @@
       "recorded": "registreret",
       "declared": "angivet"
     },
-    "focusHint": "Tryk på en linje for at følge én færdighed gennem hele vejen.",
     "showAll": "Vis alle",
     "horizonDetail": "{shared} af {total} i dit arbejde · {confirmed} bekræftet"
   },
@@ -21338,7 +21192,7 @@
     "title": "Hvor der efterspørges dit arbejde",
     "summary": "{count, plural, one {# åbent jobopslag} other {# åbne jobopslag}} for {profession} i {countries, plural, one {# land} other {# lande}}.",
     "none": "Der er ingen opslag for {profession} lige nu.",
-    "derived": "Du har ikke angivet et fag, så her bruges det, dit registrerede arbejde viser.",
+    "derived": "fra registreringer",
     "countriesTitle": "Lande — åbn jobbene der",
     "ads": "{count, plural, one {# opslag} other {# opslag}}",
     "scopeAll": "Talt over alle åbne opslag.",

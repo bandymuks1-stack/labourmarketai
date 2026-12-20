@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} von {total} Einträgen bestätigt — bestätigte Arbeit erscheint in Ihrem CV.",
+  "cvBridge": "{confirmed} von {total} Einträgen bestätigt",
   "cvBridgeEmpty": "Noch keine Einträge — die Arbeitsnachweise, die Sie hier erstellen, fließen in Ihren Lebenslauf ein.",
   "cvBridgeLink": "CV öffnen",
   "noContext": {

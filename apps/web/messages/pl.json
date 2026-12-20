@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Język wiadomości",
-    "intro": "Wiadomości służbowe i instrukcje napisane w innym języku są wyświetlane w tłumaczeniu na ten język. Zostaw język interfejsu, chyba że lepiej czytasz w innym języku.",
-    "label": "Czytam wiadomości w języku",
+    "label": "Tłumacz wiadomości robocze na",
     "sameAsInterface": "Taki sam jak interfejs",
     "saved": "Zapisano.",
     "error": "Nie udało się zapisać zmiany i została cofnięta. Spróbuj ponownie.",
@@ -77,7 +76,6 @@
   },
   "learningCompass": {
     "title": "Kompas nauki",
-    "subtitle": "Od Państwa zapisów nauki i pracy do realnych możliwości — każda linia poniżej pochodzi z Państwa własnych zapisów i tego samego dopasowania, które widzi każdy pracodawca.",
     "becoming": "Kim się Państwo stają",
     "becomingNone": "Nie wybrano jeszcze kierunku zawodowego.",
     "studyingAt": "Nauka: {institution}",
@@ -678,7 +676,6 @@
     "pageIntro": "Można wnioskować o czas wolny i śledzić jego status. Kierownicy przeglądają wnioski pracowników, którymi zarządzają.",
     "myTitle": "Moje urlopy i nieobecności",
     "myEmpty": "Brak jeszcze wniosków.",
-    "honestNote": "Wnioski pozostają w stanie „wnioskowane”, dopóki nie zatwierdzi ich rzeczywisty kierownik — nic nie jest zatwierdzane automatycznie.",
     "preApply": "Urlopy i nieobecności będą dostępne po zastosowaniu aktualizacji dotyczącej kadr.",
     "noWorker": "To konto nie ma jeszcze profilu pracownika, więc nie ma o co wnioskować.",
     "requestHeading": "Wniosek o czas wolny",
@@ -699,7 +696,7 @@
     "reject": "Odrzuć",
     "balance": {
       "title": "Mój stan urlopu {year}",
-      "advisoryNote": "Stany są wskazówką do planowania. Decyduje Państwa przełożony. Liczby pochodzą z ustawień Państwa firmy, nie z prawa.",
+      "advisoryNote": "Decyduje Państwa przełożony. Liczby pochodzą z ustawień Państwa firmy, nie z prawa.",
       "noPolicy": "Państwa firma nie ustaliła tu jeszcze limitów urlopu.",
       "remaining": "zostało {days} dni",
       "detail": "{entitlement} rocznie + {carryover} przeniesione − {used} wykorzystane",
@@ -879,7 +876,6 @@
     "eyebrow": "Centrum aktywności",
     "title": "Aktywność",
     "intro": "Wszystko, co czeka na Państwa uwagę, w jednym miejscu.",
-    "readModel": "Nie ma tu niczego do oznaczenia jako przeczytane — każdy sygnał znika sam, gdy rozwiążą go Państwo na jego własnej stronie.",
     "filters": {
       "stateLabel": "Pokaż",
       "attention": "Wymaga uwagi",
@@ -887,26 +883,9 @@
       "moduleLabel": "Źródło",
       "allModules": "Wszystkie źródła"
     },
-    "allClear": "Obecnie nic nie wymaga Państwa uwagi. Gdy pojawi się coś nowego, zobaczą to Państwo tutaj.",
+    "allClear": "Obecnie nic nie wymaga Państwa uwagi.",
     "rowClear": "Brak oczekujących",
-    "readSemantics": {
-      "pending_invitations": "Znika, gdy zaakceptują lub odrzucą Państwo zaproszenie w przeglądzie.",
-      "pending_membership_invitations": "Znika, gdy przyjmą lub odrzucą Państwo zaproszenie do organizacji w centrum startowym.",
-      "unread_messages": "Znika, gdy przeczytają Państwo rozmowę.",
-      "incoming_service_requests": "Znika, gdy odpowiedzą Państwo na zapytanie.",
-      "service_request_responses": "Znika, gdy otworzą Państwo stronę zapytań o usługi.",
-      "pending_bookings": "Znika, gdy odpowiedzą Państwo na propozycję rezerwacji.",
-      "booking_responses": "Znika po otwarciu pełnej listy rezerwacji.",
-      "open_task_attention": "Znika, gdy zadanie zostanie zakończone, odblokowane lub przełożone na stronie zadań.",
-      "pending_absence_reviews": "Znika, gdy zatwierdzą lub odrzucą Państwo wniosek na stronie urlopów i nieobecności.",
-      "new_job_matches": "Znika, gdy otworzą Państwo tablicę możliwości (lub zobaczą oferty na karcie przeglądu).",
-      "pending_connection_invites": "Znika, gdy na stronie partnerów zaakceptują lub odrzucą Państwo prośbę agencji o połączenie.",
-      "shared_requests_awaiting_offer": "Znika, gdy na stronie partnerów zaproponują Państwo pracownika do udostępnionego zapytania.",
-      "open_candidate_offers": "Znika, gdy na stronie rekrutacji zaakceptują lub odrzucą Państwo zaproponowanego kandydata.",
-      "open_team_offers": "Znika, gdy na stronie rekrutacji zaakceptują lub odrzucą Państwo ofertę zespołu."
-    },
     "storedTitle": "Zapisane powiadomienia",
-    "storedIntro": "Zarejestrowane zdarzenia dotyczące Państwa — każdy wiersz otwiera stronę, której dotyczy. Stan przeczytania zarządzany jest z dzwonka.",
     "storedEmpty": "Brak jeszcze zapisanych powiadomień."
   },
   "commandFinder": {
@@ -1671,8 +1650,7 @@
   },
   "profileHub": {
     "lead": "Oto, co już o Państwu wiemy.",
-    "explainer": "To widzi pracodawca, decydując, do jakiej pracy Państwo pasują.",
-    "notVerified": "To informacje, które podali Państwo sami — jeszcze niesprawdzone. Dowody budują zaufanie, ale można je dodać później.",
+    "notVerified": "Podane przez Państwa, niesprawdzone",
     "doneDisclosure": "Co już jest gotowe",
     "askWorkspace": "Zapytaj w przestrzeni roboczej",
     "state": {
@@ -1684,7 +1662,6 @@
     "journalLink": "Dziennik pracy",
     "cvImportLink": "Dodaj swoje CV — wklej lub prześlij",
     "evidence": {
-      "intro": "Umiejętności są mocniejsze, gdy są poparte rzeczywistymi wpisami pracy, nauki lub aktywności.",
       "supported": "Poparte wpisami pracy: {supported} z {declared}",
       "status_none": "Żadne wpisy pracy nie potwierdzają jeszcze tych umiejętności.",
       "status_some": "Część z tych umiejętności jest już poparta wpisami pracy.",
@@ -1783,8 +1760,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Umiejętności powiązane z tym wpisem",
-    "helper": "Proszę zaznaczyć umiejętności, które pokazuje ten wpis — buduje to Państwa CV. Jeszcze niesprawdzone.",
-    "helperConfirmedLinks": "Proszę zaznaczyć umiejętności, które pokazuje ten wpis — buduje to Państwa CV.",
+    "helper": "Jeszcze niesprawdzone",
     "saving": "Zapisywanie…",
     "saved": "Zapisano",
     "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
@@ -1796,7 +1772,6 @@
       "manual": "Powiązane ręcznie"
     },
     "reviewHeading": "Wcześniejsze powiązania",
-    "reviewHelper": "Te umiejętności zostały powiązane wcześniej, ale obecny tekst wpisu już ich nie wspomina. Mogą je Państwo przejrzeć lub ręcznie odłączyć.",
     "reviewSummary": "{count} wcześniejszych powiązań. Nie są pokazywane jako aktualne sygnały tego wpisu.",
     "reviewShow": "Pokaż",
     "reviewHide": "Ukryj",
@@ -1804,7 +1779,6 @@
     "unlinkFlagged": "Odłącz",
     "linkMore": "Wybierz spośród umiejętności z mojego profilu",
     "linkDone": "Zamknij listę",
-    "pickerHint": "Umiejętności z Państwa profilu — można je powiązać ręcznie, jeśli pasują do tego wpisu. Nie zostały wykryte w tym wpisie.",
     "detectedHeading": "Umiejętności rozpoznane w tym wpisie",
     "detectedEmpty": "W tekście tego wpisu nie rozpoznano żadnych umiejętności. Mogą Państwo powiązać umiejętność ręcznie.",
     "detectedAllLinked": "Rozpoznane umiejętności są już powiązane z tym wpisem — są wymienione powyżej."
@@ -2107,7 +2081,6 @@
   },
   "capabilityProfile": {
     "title": "Umiejętności i doświadczenie",
-    "intro": "Państwa kompetencje — z Państwa własnych słów i historii pracy. Nie są Państwo ograniczeni do jednej roli: umiejętności z każdej dziedziny mają tu swoje miejsce.",
     "skillsTitle": "Umiejętności",
     "selfDeclaredStatus": "Oczekuje na weryfikację",
     "notExternallyVerified": "Jeszcze niepoparte zapisami pracy",
@@ -3082,21 +3055,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "Najnowsze publicznie opublikowane oferty pracy. Bez fałszywego rankingu „dopasowane dla Państwa” — zwykła lista chronologiczna."
-    },
+    "page": {},
     "list": {
       "title": "Otwarte oferty pracy",
-      "body": "Pokazywane są tutaj tylko ogłoszenia oznaczone przez firmy jako publicznie widoczne i mające status otwarty.",
-      "empty": "Brak jeszcze otwartych ogłoszeń. Proszę sprawdzić później albo zapytać ChiefOperator, czy istnieją nowe projekty.",
       "untitledRole": "(bez nazwy)",
       "project": "Projekt",
       "headcount": "Potrzebna liczba osób",
       "salary": "Wynagrodzenie",
       "startDate": "Data rozpoczęcia",
       "countries": "Preferowane kraje",
-      "postedAt": "Opublikowano {date}",
-      "honestNote": "Ogłoszenie jest pokazywane dokładnie tak, jak zgłosiła je firma. Bez fałszywego dopasowywania, bez automatycznych sugestii."
+      "postedAt": "Opublikowano {date}"
     }
   },
   "admin": {
@@ -3717,26 +3685,20 @@
   },
   "featureNotes": {
     "personSpace": "Państwa przestrzeń osobista: mogą Państwo zarządzać profilem, szukać pracy, pracować, kupować lub oferować usługi jako osoba.",
-    "workerProfile": "Państwa paszport zawodowy: CV, umiejętności i dziennik pracy w jednym miejscu. Umiejętności są pokazywane uczciwie — co oczekuje na przegląd, a co jest poparte dowodami.",
     "companyProfile": "Profil firmy: dane Państwa organizacji i rodzaj działalności. Działalność agencyjna to funkcja firmy, a nie osobna tożsamość.",
     "documentsReadiness": "Gotowość i dokumenty: pokazujemy uczciwie, czy są Państwo gotowi do pracy lokalnie lub za granicą. Bez odpowiednich dokumentów nigdy nie obiecujemy prawa do pracy za granicą.",
     "skillRecognition": "Rozpoznawanie umiejętności: gdy opisują Państwo swoją pracę, system sugeruje umiejętności. To sugestia, którą Państwo wybierają — nie ostateczny fakt.",
     "workJournal": "Dziennik pracy: proszę zapisać, co Państwo zrobili. Po zapisaniu umiejętności są rozpoznawane i łączone z wpisem jako dowody potwierdzające.",
     "evidenceTrust": "Dowody i sygnały zaufania: pokazujemy, na czym opiera się Państwa profil. To sygnały, a nie ostateczna ocena.",
     "companyNeeds": "Zapotrzebowanie: proszę opisać, czego Państwo potrzebują (zawód, kraj, zespół) — zespół przegląda Państwa zapytanie.",
-    "opportunities": "Możliwości: mogą Państwo zobaczyć pracę, która Państwu odpowiada. Widoczność zależy od wielkości sieci kontaktów i Państwa gotowości.",
     "marketplaceMap": "Mapa rynku: sygnały rynku pracy według kraju i regionu. Dokładniejszy punkt pojawia się po ustawieniu lokalizacji.",
     "adminReview": "Utrzymanie systemu: tylko dla administratora. Zwykli użytkownicy nigdy nie widzą tych ekranów.",
-    "paymentReadiness": "Płatny dostęp nie jest jeszcze aktywny.",
-    "identityModel": "Dwie podstawowe tożsamości: osoba i firma. Kupowanie, sprzedawanie, zatrudnianie i działalność agencyjna to czynności, a nie osobne tożsamości."
+    "paymentReadiness": "Płatny dostęp nie jest jeszcze aktywny."
   },
   "profileIdentityNotice": {
     "title": "To jest Państwa profil osobisty",
-    "bodySectionsEmpty": "Ta strona należy do Państwa bez względu na rolę konta. Własny dziennik i CV można prowadzić bez dodawania roli pracownika. Niewypełnione sekcje pozostają puste. Pracodawcy szukający ludzi nie znajdą Państwa profilu, dopóki sami Państwo tego nie włączą.",
     "bodySectionsHidden": "Ta strona należy do Państwa bez względu na rolę konta, ale nie udało się otworzyć Państwa zapisu osobistego, dlatego sekcje dziennika i CV nie są teraz widoczne. Proszę spróbować później, a jeśli nic się nie zmieni, napisać do pomocy.",
-    "companyProfileHint": "Dane Państwa organizacji znajdują się w profilu firmy.",
-    "companyProfileLink": "Otwórz profil firmy",
-    "addIdentityHint": "Rolę pracownika warto dodać tylko wtedy, gdy chcą Państwo także szukać tu pracy. Można to zrobić w przełączniku ról u góry strony."
+    "companyProfileLink": "Otwórz profil firmy"
   },
   "skillGroups": {
     "profession": "Zawód / kierunek pracy",
@@ -3786,7 +3748,6 @@
     "professionSaved": "Zawód zapisany",
     "noProfession": "Proszę wybrać zawód, aby zobaczyć powiązane z nim umiejętności.",
     "pickerTitle": "Państwa umiejętności",
-    "pickerHelp": "Proszę wybrać umiejętności, które Państwo posiadają. Zostaną one później sprawdzone przez kierownika.",
     "coreBadge": "Kluczowa",
     "selfDeclared": "Jeszcze niesprawdzone",
     "verified": "Zweryfikowane",
@@ -3807,11 +3768,9 @@
     "customComingSoon": "Chwilowo niedostępne.",
     "textFirst": {
       "title": "Proszę opowiedzieć nam, czym się Państwo zajmują",
-      "helper": "Proszę napisać własnymi słowami lub przesłać CV. Zaproponujemy umiejętności, kierunki pracy, role i wpisy do CV — ale to Państwo wybierają każdą propozycję. Nic nie zostanie zapisane bez Państwa wyboru.",
       "placeholder": "np. Pracowałem/am w obsłudze klienta, naprawiałem/am rowery, prowadziłem/am mały zespół, tworzyłem/am strony internetowe, montowałem/am meble, zajmowałem/am się dokumentami.",
       "submit": "Zaproponuj strukturę",
       "manualCta": "Dodaj ręcznie",
-      "manualHelper": "Ręczny wybór pozostaje ścieżką dodatkową. Proszę zacząć od tekstu lub CV — jest szybciej i nie muszą Państwo od razu przechodzić przez długą listę umiejętności.",
       "rescan": "Zaproponuj ponownie na podstawie tekstu",
       "backToText": "Wróć do tekstu",
       "applyAll": "Dodaj wybrane propozycje",
@@ -4560,7 +4519,6 @@
       "firstUse": {
         "eyebrow": "Zacznij tutaj",
         "title": "Zacznij od siebie",
-        "body": "Proszę napisać, co Państwo potrafią, co Państwo robili albo co chcą Państwo oferować. System pomaga uporządkować informacje, ale tylko Państwo decydują, co staje się Państwa faktami.",
         "step1": "Zacznij od siebie",
         "step2": "Opisz umiejętności lub doświadczenie",
         "step3": "Zapisz pracę lub aktywność",
@@ -4996,8 +4954,7 @@
           "proofs": "Pusto. Historia zapytań i wystawione opinie zostaną udostępnione później."
         },
         "discover": "Strumień odkrywania zostanie udostępniony później.",
-        "search": "Szczegółowe wyszukiwanie zostanie udostępnione później.",
-        "account_intro": "Mogą Państwo zarządzać swoim e-mailem i rolami."
+        "search": "Szczegółowe wyszukiwanie zostanie udostępnione później."
       },
       "customer": {
         "offerHint": "Chcą Państwo oferować usługi? Proszę dodać rolę Pracownik.",
@@ -5015,7 +4972,6 @@
         "email_label": "E-mail",
         "roles_label": "Moje role",
         "logout": "Wyloguj się",
-        "rolesIntro": "Mogą Państwo zacząć dziś jako pracownik, ale to nie zamyka Państwa w jednej roli. Później będzie można dodać rolę firmy, agencji, klienta lub inne role rynku pracy, gdy będą gotowe.",
         "active_workspace": "Aktywna przestrzeń",
         "preview_workspace": "Podgląd",
         "comingLater": "Dostępne później",
@@ -5027,7 +4983,6 @@
         },
         "security": {
           "title": "Bezpieczeństwo i dostęp",
-          "intro": "Mogą Państwo kontrolować sposób logowania i chronić swoje konto.",
           "signin": {
             "label": "Jak się Państwo logują",
             "password": "E-mail i hasło",
@@ -5185,7 +5140,6 @@
       },
       "label": "Moje powiadomienia",
       "emptyTitle": "Nic nie wymaga teraz Państwa uwagi.",
-      "emptyBody": "Jeśli pojawi się coś ważnego, zobaczą to Państwo tutaj.",
       "switchRoleCta": "Przełącz na rolę {role}, aby zobaczyć",
       "switchFailed": "Nie udało się zmienić obszaru roboczego. Spróbuj ponownie.",
       "markAllRead": "Oznacz wszystkie jako przeczytane",
@@ -5916,12 +5870,10 @@
   },
   "privacySelfService": {
     "title": "Prywatność i Państwa dane",
-    "intro": "Można pobrać kopię swoich danych lub złożyć wniosek o usunięcie konta.",
     "accountLink": "Moje dane: kopia i usunięcie",
     "backToAccount": "Powrót do konta",
     "export": {
       "title": "Kopia moich danych",
-      "body": "Można pobrać swój profil, dziennik pracy, umiejętności i dane zgód jako jeden plik.",
       "includes": "Plik zawiera wyłącznie Państwa własne dane: profil, historię zgód, kartę zawodową, wpisy dziennika, umiejętności i listę Państwa dokumentów (bez treści plików, bez wiadomości innych osób).",
       "download": "Pobierz moje dane"
     },
@@ -6456,9 +6408,6 @@
   "instructions": {
     "workerTitle": "Moje instrukcje",
     "managerTitle": "Instrukcja dla pracownika",
-    "workerIntro": "Instrukcje od Państwa kierownika. Oryginał jest zawsze zachowywany, a Państwo mogą poprosić o wyjaśnienie.",
-    "managerIntro": "Proszę napisać instrukcję w swoim własnym języku. Pracownik ją zobaczy, a oryginał pozostanie zachowany.",
-    "foundationNote": "Jasna, wielojęzyczna komunikacja projektowa — podstawa zarówno bezpieczeństwa, jak i wygody. Łatwa do znalezienia, łatwa do zrozumienia, oryginał zachowany.",
     "needsMigration": "Nie udało się wykonać akcji. Proszę spróbować ponownie.",
     "attention": {
       "eyebrow": "Co jest teraz ważne",
@@ -6478,7 +6427,6 @@
       "workerPlaceholder": "Wybierz pracownika",
       "bodyLabel": "Instrukcja",
       "bodyPlaceholder": "Proszę napisać instrukcję w swoim własnym języku…",
-      "languageNote": "Proszę pisać w swoim własnym języku. Oryginał jest zawsze zachowywany, a pracownicy widzą Państwa oryginalny tekst — nie ma automatycznego tłumaczenia.",
       "send": "Wyślij instrukcję",
       "sending": "Wysyłanie…",
       "sent": "Instrukcja wysłana",
@@ -6486,7 +6434,6 @@
       "error": "Nie udało się wysłać. Proszę spróbować ponownie.",
       "selectWorkerError": "Proszę najpierw wybrać pracownika z listy.",
       "noWorkers": "Nie mają Państwo jeszcze przypisanych pracowników. Gdy dodadzą Państwo pracownika do swojego zespołu, będzie można wysyłać instrukcje.",
-      "scopeNote": "Mogą Państwo wysłać instrukcję na poziomie zespołu albo wybrać projekt. Instrukcja projektowa dociera tylko do pracowników aktywnie przypisanych do tego projektu.",
       "projectScopeLabel": "Zakres (opcjonalnie)",
       "teamLevelOption": "Instrukcja na poziomie zespołu (cały zespół)"
     },
@@ -6568,7 +6515,6 @@
       "ownNone": "niezarejestrowane",
       "blocked": "(odrzucone / wygasłe)",
       "record": "Zarejestruj dokument",
-      "helpLine": "Tłumaczenie pomaga zrozumieć instrukcję, ale oryginał pozostaje zachowany.",
       "capabilityDemonstrated": "Jest tu zarejestrowana praca, którą potwierdziła inna osoba.",
       "capabilitySelfReported": "Jest tu zarejestrowana praca, jeszcze niepotwierdzona przez nikogo innego.",
       "capabilityStillRequired": "Dokument jest nadal wymagany — można poprosić o ocenę tego doświadczenia względem niego.",
@@ -7474,36 +7420,6 @@
     "eyebrow": "Państwa organizacja",
     "body": "Ta rola jest przeznaczona dla prawdziwej organizacji lub klienta, którego Państwo reprezentują. Szkice pozostają prywatne, dopóki Państwo nie zdecydują inaczej. Poważne użycie będzie wymagać danych firmy (kraj, nazwa prawna, numer rejestrowy, adres korespondencyjny, rola przedstawiciela)."
   },
-  "profileCvClarity": {
-    "statusDone": "Dodano",
-    "statusTodo": "Do dodania",
-    "title": "Z czego zbudowany jest Państwa profil",
-    "scope": "Przejrzystość",
-    "intro": "Państwa profil rośnie dzięki rzeczywistej pracy, nie obietnicom. Oto elementy, które go kształtują, i co jeszcze czeka na dowody.",
-    "step": {
-      "about": {
-        "label": "O mnie / doświadczenie",
-        "body": "Krótkie, samodzielnie napisane wprowadzenie. Niepokazywane publicznie, chyba że zdecydują się Państwo je udostępnić."
-      },
-      "skills": {
-        "label": "Umiejętności",
-        "body": "Samodzielnie wybrane nazwy umiejętności. Widoczne tylko dla Państwa i administratora."
-      },
-      "journal": {
-        "label": "Dziennik pracy",
-        "body": "Prawdziwe zmiany i zadania, które Państwo zapisują. Historia nigdy nie jest przepisywana — to Państwa najmocniejszy sygnał doświadczenia."
-      },
-      "selfDeclared": {
-        "label": "Co zadeklarowali Państwo sami",
-        "body": "Fakty, które wpisali Państwo sami. System nie sprawdza ich automatycznie."
-      },
-      "awaitingProof": {
-        "label": "Co czeka na dowody z pracy",
-        "body": "Osiągnięcia, które wymagają przeglądu przez pracodawcę lub instytucję. Żadnych fałszywych odznak „Sprawdzone”."
-      }
-    },
-    "footnote": "Jeśli system czegoś nie wie — mówi to wprost. Nie ukrywamy niepewności za fałszywą pewnością."
-  },
   "teamRosterEmpty": {
     "company": {
       "title": "Trzon zespołu",
@@ -8170,7 +8086,7 @@
     "outcomeNeedsMigration": "Nie udało się wykonać czynności. Proszę spróbować ponownie."
   },
   "journal": {
-    "cvBridge": "Potwierdzono {confirmed} z {total} wpisów — potwierdzona praca pojawia się w CV.",
+    "cvBridge": "Potwierdzono {confirmed} z {total} wpisów",
     "cvBridgeLink": "Otwórz CV",
     "inbox": {
       "title": "Przegląd prac",
@@ -8486,15 +8402,11 @@
   "documents": {
     "eyebrow": "MOJE DOKUMENTY",
     "title": "Moje dokumenty",
-    "subtitle": "Co Państwo mają, czego brakuje i jaki jest następny krok — dla każdego kraju.",
     "preparing": "Chwilowo niedostępne.",
     "reports": {
       "title": "Raporty i eksporty",
-      "intro": "Można zbudować gotowy do druku raport na podstawie własnych danych. PDF działa przez funkcję drukowania/zapisu w przeglądarce; Excel i Word nie są jeszcze dostępne.",
       "cv": "CV zawodowe",
-      "cvNote": "Otwórz i wydrukuj / zapisz jako PDF",
       "evidence": "Raport dowodowy",
-      "evidenceNote": "Otwórz i wydrukuj / zapisz jako PDF",
       "journal": "Eksport dziennika pracy",
       "journalNote": "Pobierz jako CSV (otwiera się w Excelu)",
       "formatStatus": "PDF: dostępny · CSV: dostępny · Excel / Word: jeszcze niedostępny"
@@ -8519,7 +8431,7 @@
     },
     "noWorker": "Najpierw proszę utworzyć profil pracownika — dokumenty są do niego przypisywane.",
     "error": "Nie udało się wczytać Państwa dokumentów.",
-    "empty": "Brak jeszcze zarejestrowanych dokumentów. Proszę zacząć od CV i dokumentu tożsamości.",
+    "empty": "Brak jeszcze zarejestrowanych dokumentów.",
     "list": {
       "title": "Państwa dokumenty"
     },
@@ -8534,7 +8446,6 @@
     },
     "country": {
       "title": "Czego brakuje dla danego kraju",
-      "help": "Proszę wybrać kraj docelowy, aby zobaczyć, jakich dokumentów wymaga.",
       "mine": "Najpierw kraje, w których chcą Państwo pracować.",
       "unknown": "Lista wymagań dla kraju {country} nie została jeszcze opracowana — nie pokazujemy niczego zamiast zgadywać.",
       "next": "Jeśli będą Państwo pracować w tym kraju, proszę uzgodnić to z pracodawcą przed porozumieniem: {doc}. Nic nie trzeba przesyłać.",
@@ -8567,8 +8478,6 @@
       "needsGate": "Chwilowo niedostępne.",
       "onLabel": "Udostępnianie zbiorczych danych: WŁĄCZONE",
       "offLabel": "Udostępnianie zbiorczych danych: WYŁĄCZONE",
-      "onHint": "Państwa agencja widzi tylko liczby. Proszę dotknąć, aby wyłączyć.",
-      "offHint": "Nic nie jest udostępniane. Proszę dotknąć, aby udostępnić liczby w podziale na kategorie.",
       "saving": "Zapisywanie…",
       "error": {
         "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
@@ -8851,11 +8760,9 @@
   "trust": {
     "unreadHint": "Części z tych rzeczy nie udało się teraz policzyć i są pokazane jako „—”. To nie znaczy, że ich Państwo nie mają — po prostu nie dało się odczytać liczb. Proszę odświeżyć za chwilę.",
     "title": "Sygnały zaufania",
-    "caption": "Te liczby pochodzą bezpośrednio z Państwa dowodów z pracy. Potwierdzone wpisy to wpisy zatwierdzone przez kierownika, każdy liczony raz; Państwa własne zatwierdzenia i odrzucone wpisy nie są wliczane. Potwierdzone umiejętności liczone są osobno.",
     "verifiedSkills": "Umiejętności potwierdzone przez kierownika",
     "managerConfirmations": "Wpisy potwierdzone przez kierownika",
-    "journalEntries": "Wpisy w dzienniku",
-    "zeroHint": "Sygnały zaufania rosną dzięki prawdziwej pracy: proszę zapisać wpis w dzienniku i uzupełnić swój profil."
+    "journalEntries": "Wpisy w dzienniku"
   },
   "cvExport": {
     "nameNotProvided": "Imię nie zostało jeszcze dodane",
@@ -9055,8 +8962,6 @@
       "orgPeriodHours": "{hours} godz. podane jako suma za okres",
       "present": "obecnie",
       "more": "+ jeszcze {count} w pełnym rejestrze poniżej",
-      "emptyCapabilities": "Brak umiejętności. Tu pojawią się dodane umiejętności i praca, która je pokazuje.",
-      "emptyExperience": "Brak historii pracy. Tworzą ją Państwa dziennik i zapisy organizacji, w których Państwo pracowali.",
       "untitled": "Praca bez nazwy w źródle"
     },
     "athlete": {
@@ -9165,9 +9070,7 @@
     "eyebrow": "Dzisiaj",
     "action": {
       "title": "Proszę zapisać, co dzisiaj Państwo zrobili",
-      "body": "Kilka linijek własnymi słowami — a Państwa dzień pozostanie zapisany jako trwały zapis Państwa pracy.",
       "doneTitle": "Dzisiejsza praca jest zarejestrowana",
-      "doneBody": "Dobrze — dzisiejszy dzień jest już w Państwa zapisie. Można dodać więcej, jeśli zrobili Państwo więcej.",
       "pending": "{n, plural, one {# wpis oczekuje na przegląd} few {# wpisy oczekują na przegląd} many {# wpisów oczekuje na przegląd} other {# wpisu oczekuje na przegląd}}",
       "cta": "Uzupełnij dzisiejszy dziennik",
       "ctaAgain": "Dodaj kolejny wpis"
@@ -9183,9 +9086,7 @@
     },
     "path": {
       "eyebrow": "Droga do rozwoju",
-      "body": "Ta umiejętność jest często potrzebna w Państwa zawodzie, a nie ma jej jeszcze na Państwa karcie. Po jej dodaniu Państwa karta się rozwinie.",
       "cta": "Dodaj do moich umiejętności",
-      "empty": "Gdy ustawią Państwo swój zawód i umiejętności, zobaczą Państwo tutaj, w jakim kierunku się rozwijać.",
       "emptyCta": "Otwórz mój profil"
     },
     "queue": {
@@ -9196,7 +9097,6 @@
       "editButton": "Układ",
       "doneButton": "Gotowe",
       "deviceNote": "Układ jest zapisywany TYLKO na tym urządzeniu.",
-      "hiddenNote": "„{section}” jest ukryte — dotknij ikony oka, aby je przywrócić.",
       "sections": {
         "action": "Dzisiejsze działanie",
         "overview": "Tydzień i rozwój",
@@ -9207,7 +9107,6 @@
       "eyebrow": "Dzisiaj",
       "headerNoName": "Państwa dzień",
       "professionUnknown": "Zawód nie ustawiony",
-      "visibilityAskBody": "Firmy nie widzą teraz Państwa profilu. To, czy będą mogły Państwa znaleźć, zależy tylko od Państwa i można to zmienić w każdej chwili.",
       "reading": "Wczytywanie…",
       "state": {
         "recorded": "{entries, plural, one {# zapis} few {# zapisy} many {# zapisów} other {# zapisu}} dzisiaj · {hours} h",
@@ -9224,7 +9123,6 @@
         "none": "Dzisiaj jeszcze brak zapisów.",
         "untimed": "{n, plural, one {# zapis} few {# zapisy} many {# zapisów} other {# zapisu}} bez czasu trwania — godziny jeszcze nieliczone.",
         "week": "Ostatnie 7 dni: {hours} h · {entries, plural, one {# zapis} few {# zapisy} many {# zapisów} other {# zapisu}}",
-        "truncated": "Policzone na podstawie ostatnio odczytanych zapisów — nie wszystkich.",
         "unknown": "Brak danych — nie udało się odczytać dziennika."
       },
       "open": {
@@ -10470,8 +10368,7 @@
         "overtime": "Nadgodziny"
       },
       "how": {
-        "title": "Jak działa dopasowanie",
-        "body": "Dopasowanie opiera się na stałych, deterministycznych regułach stosowanych do faktów podanych przez obie strony - wymaganych umiejętności, języka, lokalizacji, dostępności, wynagrodzenia i rodzaju umowy. Brakujący fakt jest pokazywany jako brakujący, nigdy nie jest zgadywany. Decyzji nie podejmuje sztuczna inteligencja i nie istnieje żadna ogólna ocena osoby - liczy się tylko dopasowanie w ramach tej jednej możliwości.",
+        "title": "Źródła i obliczenia",
         "version": "Wersja obliczeń: {version} - reguły deterministyczne"
       }
     },
@@ -10500,7 +10397,6 @@
       "check": "sprawdź",
       "unknown": "nieznane"
     },
-    "readinessIntro": "Im pełniejszy profil, tym łatwiej pracodawcom Państwa znaleźć — i tym dokładniej możemy pokazywać pasujące zapytania.",
     "ready": {
       "workType": "Branża i rodzaj pracy",
       "skills": "Umiejętności",
@@ -10515,7 +10411,6 @@
     "needsAccessBody": "Zapytania pracodawców pojawią się tutaj, gdy zostanie włączona widoczność pracowników. W międzyczasie proszę uzupełnić profil, aby byli Państwo gotowi, gdy tylko pojawią się pasujące zapytania.",
     "emptyTitle": "Obecnie brak otwartych zapytań",
     "emptyBody": "Gdy pracodawcy dodadzą nowe zapytania, pojawią się tutaj. W międzyczasie warto uzupełnić profil.",
-    "trustNote": "Pracownicy widzą najpierw tylko zatwierdzone lub bezpiecznie prowadzone możliwości. Zmniejsza to ryzyko i buduje bardziej wiarygodny rynek pracy.",
     "approvedEmptyTitle": "Brak jeszcze zatwierdzonych możliwości.",
     "approvedEmptyBody": "Proszę uzupełnić profil, abyśmy mogli lepiej dopasować Państwa do odpowiednich możliwości, gdy zostaną zatwierdzone.",
     "approvedEmptyCta": "Uzupełnij swój profil",
@@ -10558,8 +10453,6 @@
       "this_week": "W tym tygodniu",
       "urgent": "Pilnie"
     },
-    "possibleNote": "Gdy Państwa profil będzie gotowy, pracodawcy będą mogli Państwa znaleźć i skontaktować się przez Państwa konto.",
-    "footnote": "To uczciwe sygnały z Państwa profilu — nie ocena ani obietnica. O ostatecznym dopasowaniu zawsze decydują ludzie.",
     "noWorkType": {
       "title": "Nie wiemy, jaką pracę Państwo wykonują",
       "body": "Proszę podać swój zawód, a pokażemy oferty w Państwa branży zamiast po prostu najnowszych ogłoszeń.",
@@ -10583,7 +10476,7 @@
         "insufficient_data": "Jeszcze nieporównywalne"
       },
       "basis": "{matched} z {total} wymaganych umiejętności pasuje ({confirmed} potwierdzonych przez kierownika)",
-      "recognizedNote": "wymagania rozpoznane z treści zapytania — jeszcze niepotwierdzone",
+      "unconfirmed": "Wymagania niepotwierdzone",
       "missingPrefix": "brakuje:",
       "formalTitle": "Wymagania formalne",
       "formalLicence": "Prawo jazdy {categories}: wymaganie formalne. Zapisana praca go nie zastępuje.",
@@ -10678,7 +10571,6 @@
     },
     "external": {
       "sectionTitle": "Publiczne ogłoszenia o pracę",
-      "sectionNote": "Ogłoszenia z oficjalnych publicznych służb zatrudnienia. Publikuje je pracodawca u źródła — labourmarket.ai je pokazuje, aby można je było znaleźć, a aplikowanie odbywa się przez oryginalne ogłoszenie.",
       "shownOfTotal": "pokazano {shown} z {total}",
       "bandBest": "Najlepiej dopasowane",
       "bandPossible": "Możliwe dopasowania",
@@ -10747,7 +10639,6 @@
       "countsExternal": "ogłoszenia publiczne: pokazano {shown} z {retrieved}",
       "countsExternalUnreadable": "ogłoszenia publiczne: nie udało się odczytać",
       "countsFiltered": "{count} odłożono przez Państwa filtry",
-      "derivedNote": "Poziomy wynikają z faktów podanych przez Państwa i faktów podanych w każdym ogłoszeniu — to wyjaśnienie słowami, a nie liczba.",
       "chip": {
         "strong": "Silne dopasowanie",
         "possible": "Możliwe dopasowanie",
@@ -10846,9 +10737,7 @@
     },
     "personal": {
       "title": "Państwa możliwości",
-      "subtitle": "Najlepsze obecnie znalezione możliwości na podstawie Państwa danych i Żywego CV.",
       "discoverTitle": "Więcej dla Państwa",
-      "discoverSubtitle": "Do {count} pasujących możliwości spośród sprawdzonych dla Państwa dzisiaj.",
       "status": {
         "strong": "Dobrze pasuje",
         "possible": "Może pasować"
@@ -10884,7 +10773,6 @@
       "market": "Przeglądaj cały rynek",
       "moreLabel": "Więcej możliwości",
       "emptyTitle": "Teraz nic pasującego",
-      "emptyBody": "Żadna sprawdzona możliwość nie pasuje wystarczająco do Państwa danych, by ją polecić. Proszę uzupełnić zawód, umiejętności lub kraje, w których chcą Państwo pracować — albo przejrzeć cały rynek.",
       "improveProfile": "Uzupełnij profil"
     }
   },
@@ -11263,7 +11151,6 @@
   "myWorkView": {
     "eyebrow": "Panel pracy",
     "title": "Mój widok pracy",
-    "subtitle": "Państwa prawdziwy profil, umiejętności, dowody, dostępność i zapotrzebowanie na pracę w jednym miejscu — oraz to, jak łączą się na mapie rynku pracy.",
     "actionsTitle": "Kolejne kroki",
     "block": {
       "profile": {
@@ -12936,7 +12823,7 @@
   },
   "workerPrefs": {
     "title": "Preferencje pracy",
-    "hint": "Proszę podać tylko to, co rzeczywiście Państwa dotyczy — wszystko pozostawione jako „Nie podano” pozostaje nie podane. Te preferencje są udostępniane wyłącznie zgodnie z Państwa zgodami na prywatność.",
+    "hint": "Te preferencje są udostępniane wyłącznie zgodnie z Państwa zgodami na prywatność.",
     "willingToRelocate": "Jestem gotów/gotowa przeprowadzić się do pracy",
     "needsAccommodation": "Potrzebuję zapewnionego zakwaterowania",
     "hasTransport": "Mogę samodzielnie dotrzeć do pracy",
@@ -12964,7 +12851,6 @@
     "needsMigration": "Chwilowo niedostępne. Nic nie zapisano.",
     "v2": {
       "title": "Więcej preferencji pracy",
-      "hint": "Ta sama zasada co powyżej — wszystko pozostawione jako „Nie podano” pozostaje nie podane.",
       "payBasis": "Podstawa oczekiwanego wynagrodzenia",
       "payBasisOptions": {
         "gross": "Brutto (przed opodatkowaniem)",
@@ -12982,7 +12868,6 @@
   },
   "workerLanguages": {
     "title": "Języki",
-    "hint": "Proszę dodać języki, w których mogą Państwo pracować, oraz swój poziom.",
     "selfStated": "Dodają Państwo te języki samodzielnie — nikt ich nie sprawdza.",
     "language": "Język",
     "level": "Poziom",
@@ -13601,7 +13486,6 @@
   "cvSections": {
     "grid": {
       "title": "Kompletność CV",
-      "hint": "Można zacząć od dowolnej sekcji — nie ma wymaganej kolejności.",
       "filled": "Wypełnione",
       "empty": "Puste",
       "open": "Otwórz"
@@ -13620,7 +13504,6 @@
     },
     "education": {
       "title": "Wykształcenie",
-      "hint": "Proszę dodać swoje wykształcenie — podane przez Państwa.",
       "institution": "Szkoła lub uczelnia",
       "program": "Kierunek / dziedzina",
       "type": "Typ",
@@ -13659,7 +13542,6 @@
     },
     "achievements": {
       "title": "Osiągnięcia i zadeklarowane certyfikaty",
-      "hint": "Nagrody, ukończone kursy, certyfikaty deklarowane przez Państwa.",
       "achTitle": "Tytuł",
       "description": "Opis",
       "date": "Data",
@@ -14238,8 +14120,6 @@
   "setupJourney": {
     "title": "Skonfigurujmy Państwa profil",
     "readyTitle": "Profil gotowy",
-    "subtitle": "Kilka kroków — i pracodawcy zobaczą, co Państwo potrafią. Każdy krok otwiera się dokładnie tam, gdzie go Państwo ukończą.",
-    "readyBody": "Wszystkie kroki wykonane. Państwa profil jest gotowy — pracodawcy zobaczą, co Państwo potrafią.",
     "progress": "{done} z {total}",
     "steps": {
       "goal": {
@@ -14247,20 +14127,16 @@
         "hint": "Mogą Państwo podać jeden lub kilka zawodów albo obszarów pracy. Później mogą Państwo dodać więcej."
       },
       "experience": {
-        "title": "Proszę przesłać CV lub odpowiedzieć na kilka pytań",
-        "hint": "Proszę opowiedzieć o swoim doświadczeniu — przesłać CV lub wpisać je samodzielnie."
+        "title": "Proszę przesłać CV lub odpowiedzieć na kilka pytań"
       },
       "review": {
-        "title": "Proszę sprawdzić, co znaleźliśmy",
-        "hint": "Proszę potwierdzić, poprawić lub usunąć zaproponowane wpisy."
+        "title": "Proszę sprawdzić, co znaleźliśmy"
       },
       "location": {
-        "title": "Gdzie chcą Państwo pracować?",
-        "hint": "Proszę ustawić kraj i preferowane kraje na karcie pracy."
+        "title": "Gdzie chcą Państwo pracować?"
       },
       "availability": {
-        "title": "Kiedy mogą Państwo zacząć?",
-        "hint": "Proszę zaznaczyć swoją dostępność."
+        "title": "Kiedy mogą Państwo zacząć?"
       }
     }
   },
@@ -14931,7 +14807,6 @@
       "navProfile": "Profil",
       "clarifyWorkLog": "Którego dnia i jak długo Państwo pracowali? Na przykład: „Dziś od 8 do 17, 30 minut przerwy, montaż okien”.",
       "calendarHint": "Swój plan znajdą Państwo w zakładce „Kalendarz”.",
-      "messagesHint": "Oto Państwa wiadomości — poniższy link je otwiera.",
       "reminderBlocked": "Nie mogę jeszcze wysyłać przypomnień — nie ma mechanizmu przypomnień, więc nie stworzę fałszywego. Dodam tę funkcję, gdy zostanie włączona.",
       "switchContextPersonal": "przestrzeń osobista",
       "switchContextPick": "W jakiej przestrzeni chcą Państwo pracować?",
@@ -14940,7 +14815,6 @@
       "switchContextFailed": "Przełączenie się nie powiodło — Państwa aktywna przestrzeń pozostaje bez zmian.",
       "switchContextUnavailable": "Przełączanie przestrzeni jest teraz niedostępne.",
       "translateBlocked": "Nie mam jeszcze prawdziwego mechanizmu tłumaczenia, więc nie podam fałszywego tłumaczenia. Zobaczą Państwo wiadomość w oryginalnym języku; gdy tłumaczenie zostanie włączone, dodam oba teksty.",
-      "writeEmployerHint": "Do pracodawcy piszą Państwo z poziomu konkretnego zapotrzebowania: najpierw proszę wyrazić zainteresowanie, a wtedy otworzy się rozmowa.",
       "experiencesEligible": "Znalazłem zakończone relacje, które mogą Państwo opisać. Proszę wybrać, którą.",
       "experiencesAllSubmitted": "Opisali Państwo już każdą zakończoną relację. Jedna relacja, jedno doświadczenie.",
       "experiencesNothingYet": "Nie ma jeszcze zakończonej relacji do opisania. Doświadczenie opiera się na realnej pracy, która się zakończyła.",
@@ -15307,11 +15181,8 @@
       "interestInboxAmbiguous": "To może znaczyć dwie rzeczy — co chcą Państwo zobaczyć?",
       "chipInterestOnMyNeeds": "Zainteresowanie moimi zapytaniami",
       "chipMyOwnInterest": "Moje zgłoszenia",
-      "lmcHint": "Państwa saldo LMC i pełna historia operacji są w jednym miejscu.",
       "chipLmc": "Otwórz LMC",
-      "commercialHint": "Państwa oferty handlowe i umowy są w jednym miejscu, a zapytania o usługi w innym. Ja je tylko otwieram – stąd nic nie jest wysyłane, przyjmowane ani podpisywane.",
       "chipCommercial": "Oferty i umowy",
-      "billingPlanHint": "Państwa plan, status subskrypcji i płatności są na stronie konta. Mogę je pokazać; zamówienie, płatność lub anulowanie to zawsze Państwa własne kliknięcie tam.",
       "chipBillingPlan": "Otwórz plan i subskrypcję",
       "briefLearner": "Są Państwo zapisani w {organization}. Praktyka i nauka, które tu Państwo rejestrują, liczą się jako dowody.",
       "briefLearnerUnnamed": "Są Państwo zapisani jako uczeń. Praktyka i nauka, które tu Państwo rejestrują, liczą się jako dowody.",
@@ -15358,9 +15229,7 @@
       "chipProposeFor": "Zaproponuj kandydata",
       "userClientDemand": "Pokaż wnioski klientów",
       "userProposalStatus": "Jak wyglądają moje propozycje?",
-      "learningCompassHint": "Państwa Kompas Nauki — kierunek, brakujące umiejętności i pasujące możliwości:",
       "chipLearningCompass": "Kompas Nauki",
-      "journalNumbersHint": "Państwa praca w liczbach — godziny, główna aktywność, umiejętności i kierunki — znajduje się w dzienniku pracy:",
       "chipJournalNumbers": "Praca w liczbach",
       "photosRecent": "Znalazłem zdjęcia zapisane w Państwa dzienniku — pokazuję {count} z {total}. Są przechowywane razem z wpisami dziennika.",
       "photosNone": "Nie znajduję teraz żadnego zapisanego zdjęcia w Państwa dzienniku. Zdjęcie jest zapisywane razem z wpisem dziennika — proszę sprawdzić w galerii; jeśli go tam nie ma, przesyłanie się nie zakończyło.",
@@ -15432,9 +15301,7 @@
       "documentAddIntro": "Zapiszmy dokument: typ, kraj i okres ważności. Plik będzie można dodać od razu po zapisaniu.",
       "documentAddDone": "Dokument zapisany. Oto Państwa gotowość teraz:",
       "documentAddUnavailable": "Nie udało się teraz wczytać katalogu dokumentów — proszę zapisać dokument w centrum dokumentów.",
-      "cvExportHint": "Państwa zweryfikowane CV — jedna strona tego, co system naprawdę wie. Proszę otworzyć i wydrukować do PDF.",
       "chipCvSheet": "Otwórz arkusz CV",
-      "cvViewHint": "Oto Państwa CV — to, co system dziś o Państwu wie. Proszę je otworzyć i zobaczyć; nic nie jest przesyłane ani zmieniane.",
       "cvChooseAsk": "Co chcieliby Państwo zrobić ze swoim CV? Mogę je pokazać, przyjąć nowy plik albo otworzyć Państwa profil — CV jest budowane na jego podstawie.",
       "cvStateSubstantive": "Mają Państwo już CV. Doświadczenie zawodowe: {work}. Umiejętności: {skills}, z czego {confirmed} potwierdzonych. Potwierdzone zapisy pracy: {proof}. Nic nie zostało przesłane ani zmienione — proszę je otworzyć i zobaczyć.",
       "cvStateStarted": "Państwa CV zostało rozpoczęte, ale nie ma jeszcze doświadczenia zawodowego ani potwierdzonej pracy. Obecnie zawiera: umiejętności {skills}, wykształcenie {education}, certyfikaty {certificates}, języki {languages}.",
@@ -15751,11 +15618,8 @@
       "addedSkillPrefix": "Dodano umiejętność",
       "strengthenedSkillPrefix": "Wzmocniono umiejętność",
       "pendingConfirmPrefix": "Czeka na Państwa potwierdzenie",
-      "cvUpdatedNote": "Państwa CV zostało uzupełnione o umiejętności z tego wpisu.",
-      "livingCvNote": "Ten wpis liczy się już w Państwa żywym CV jako zapisana praca — wpisana przez Państwa, jeszcze przez nikogo niepotwierdzona.",
+      "livingCvNote": "Zapisano, jeszcze niepotwierdzone",
       "viewLivingCv": "Otwórz żywe CV",
-      "comeBackNote": "Jutro proszę dodać też pracę z tego dnia — wystarczy jedno zdanie.",
-      "matchingNote": "Rekomendacje pracy są przeliczane na podstawie zaktualizowanych umiejętności przy następnym wyświetleniu.",
       "viewOpportunities": "Zobacz zaktualizowane oferty",
       "pipelineFailedNote": "Rozpoznawanie umiejętności tym razem się nie powiodło — wpis został zapisany; rozpoznawanie można powtórzyć w dzienniku."
     },
@@ -17134,9 +16998,8 @@
   },
   "personalWorkspace": {
     "title": "Moja przestrzeń",
-    "intro": "Tutaj układają Państwo swój profil zawodowy, widzą, co już o Państwu wiadomo, i co warto zrobić dalej. Sama praca zaczyna się w rozmowie poniżej.",
     "workProfile": "Mój profil zawodowy",
-    "unverifiedNote": "To, co sami Państwo o sobie mówią. Jeszcze nie sprawdzone przez człowieka — i to normalne.",
+    "unverifiedNote": "Podane przez Państwa, niesprawdzone",
     "dimension": {
       "whatICanDo": "Co potrafię",
       "whatIAmLookingFor": "Czego szukam",
@@ -17149,7 +17012,7 @@
       "label": "Gotowość do pracy",
       "known": "Już podane:",
       "next": "Teraz najważniejsze:",
-      "complete": "Podane są wszystkie {count} obszary Państwa karty pracy. Dokumenty i oczekujące zapytania są liczone osobno.",
+      "complete": "Podane wszystkie {count} obszary",
       "unavailable": "Nie udało się teraz pokazać gotowości do pracy. Rozmowa działa jak zawsze."
     },
     "action": {
@@ -17460,7 +17323,6 @@
   },
   "timesheets": {
     "title": "Karty czasu pracy",
-    "intro": "Dokumenty godzin za okres, tworzone z Państwa dziennika pracy. Godziny zawsze poprawia się w dzienniku; karta czasu pracy to zamrożona kopia wysyłana do zatwierdzenia.",
     "needsMigration": "Chwilowo niedostępne.",
     "readError": "Części danych kart czasu pracy nie udało się teraz wczytać.",
     "noLines": "W tym okresie nie ma jeszcze zapisanych godzin. Proszę zapisać pracę w dzienniku i odświeżyć.",
@@ -17487,8 +17349,7 @@
     },
     "mine": {
       "title": "Moje karty czasu pracy",
-      "derivedNote": "Każdy wiersz pochodzi z wpisów Państwa dziennika. Aby poprawić godziny, proszę poprawić wpis w dzienniku i nacisnąć Odśwież.",
-      "empty": "Nie ma jeszcze kart czasu pracy. Proszę wybrać organizację i okres, aby utworzyć pierwszą.",
+      "empty": "Nie ma jeszcze kart czasu pracy.",
       "noOrganizations": "Nie są Państwo jeszcze powiązani z żadną organizacją, więc nie ma gdzie wysyłać godzin."
     },
     "create": {
@@ -18608,7 +18469,6 @@
   },
   "notificationPrefs": {
     "title": "Powiadomienia",
-    "intro": "Proszę wybrać, które powiadomienia do Państwa docierają, według typu i kanału. Powiadomienia w aplikacji są włączone, dopóki ich Państwo nie wyłączą.",
     "inAppHeader": "W aplikacji",
     "emailHeader": "E-mail",
     "emailConsentNote": "E-mail jest domyślnie wyłączony — jest wysyłany tylko dla typów, które tu Państwo włączą.",
@@ -20372,7 +20232,6 @@
     "skillsTitle": "Co pokazuje Państwa praca",
     "next": {
       "title": "Państwa historia idzie z Państwem",
-      "body": "Każda praca, którą Państwo zapiszą, ją uzupełnia. Proszę zabrać ją na następną okazję.",
       "cta": "Dokąd mogą Państwo pójść"
     }
   },
@@ -21164,11 +21023,9 @@
       "cvLink": "Otwórz żywe CV",
       "unlockTitle": "Następny krok do większej liczby możliwości",
       "unlock": "Umiejętność „{skill}” jest wymagana w {opens, plural, one {# pasującej ofercie} few {# pasujących ofertach} many {# pasujących ofertach} other {# pasujących ofertach}}, ale nie ma jej jeszcze w Państwa zapisie.",
-      "unlockAssistNote": "Jeśli wykonują już Państwo taką pracę, proszę opowiedzieć o niej asystentowi: przygotuje wpis w dzienniku, a nic nie zostanie zapisane bez Państwa potwierdzenia.",
       "unlockLogWork": "Opowiedz asystentowi o tej pracy",
       "unlockProfile": "Dodaj umiejętność do profilu",
       "learnTitle": "Grupy szkoleniowe dla zawodów wykorzystujących tę umiejętność",
-      "learnBasis": "Grupy szkoleniowe przyjmujące zgłoszenia, których program przygotowuje do zawodu wykorzystującego tę umiejętność.",
       "learnPrepares": "Przygotowuje do zawodu: {profession}",
       "learnStarts": "start {date}",
       "learnAsk": "Poprosić o przyjęcie",
@@ -21211,7 +21068,6 @@
     "start": {
       "title": "Proszę zacząć tutaj",
       "pickQuestion": "Jaką pracę Państwo wykonują?",
-      "pickHelp": "Proszę wybrać swój zawód. Zobaczą Państwo otwarte oferty pracy, umiejętności, których wymagają, i gdzie jest praca.",
       "pickField": "Zawód",
       "pickPlaceholder": "Proszę wybrać zawód",
       "pickSubmit": "Proszę pokazać oferty",
@@ -21222,14 +21078,13 @@
       "seeJobs": "Oferty pracy",
       "changeTrade": "Proszę zmienić lub dodać zawód",
       "skillsTitle": "Umiejętności, których wymagają te oferty",
-      "skillsHelp": "Proszę dotknąć umiejętności, którą Państwo mają, aby dodać ją do profilu — oferty, które jej wymagają, będą mogły do Państwa pasować.",
       "skillAdd": "Proszę dodać {skill} do profilu",
       "skillHeld": "w Państwa profilu",
       "skillError": "Nie udało się dodać umiejętności. Proszę spróbować ponownie.",
       "placesTitle": "Gdzie jest praca",
       "placeJobs": "{n, plural, one {# oferta} few {# oferty} many {# ofert} other {# oferty}}",
       "cities": "Miasta: {list}",
-      "source": "Policzone z publicznych ogłoszeń o pracę w LabourMarket.ai. To nie jest cały rynek pracy.",
+      "source": "Policzone z publicznych ogłoszeń o pracę w LabourMarket.ai.",
       "windowNote": "Umiejętności i miejsca policzono w {window} najnowszych ogłoszeniach."
     }
   },
@@ -21279,7 +21134,6 @@
       "recorded": "zapisane",
       "declared": "zadeklarowane"
     },
-    "focusHint": "Proszę dotknąć linii, aby prześledzić jedną umiejętność przez całą drogę.",
     "showAll": "Pokaż wszystkie",
     "horizonDetail": "{shared} z {total} w Państwa pracy · potwierdzone {confirmed}"
   },
@@ -21813,7 +21667,7 @@
     "title": "Gdzie jest popyt na tę pracę",
     "summary": "{count, plural, one {# otwarte ogłoszenie} few {# otwarte ogłoszenia} many {# otwartych ogłoszeń} other {# otwartego ogłoszenia}} dla zawodu {profession} w {countries, plural, one {# kraju} few {# krajach} many {# krajach} other {# kraju}}.",
     "none": "Obecnie nie ma ogłoszeń dla zawodu {profession}.",
-    "derived": "Nie podano zawodu, więc użyto tego, który wynika z zapisanej pracy.",
+    "derived": "z wpisów",
     "countriesTitle": "Kraje — otwórz tamtejsze oferty",
     "ads": "{count, plural, one {# ogłoszenie} few {# ogłoszenia} many {# ogłoszeń} other {# ogłoszenia}}",
     "scopeAll": "Policzono ze wszystkich otwartych ogłoszeń.",

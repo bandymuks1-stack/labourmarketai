@@ -80,15 +80,11 @@ export async function PersonalOpportunities({
         <h1 className="font-display text-[clamp(1.9rem,4vw,2.6rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-text-primary">
           {mode === "top" ? t("title") : t("discoverTitle")}
         </h1>
-        <p className="max-w-[56ch] text-[0.98rem] leading-relaxed text-text-secondary">
-          {mode === "top" ? t("subtitle") : t("discoverSubtitle", { count: discoverySet })}
-        </p>
       </header>
 
       {items.length === 0 ? (
         <section className="flex flex-col gap-3 rounded-[22px] border border-text-primary/10 p-6" data-testid="personal-opportunities-empty">
           <h2 className="font-display text-lg font-semibold text-text-primary">{t("emptyTitle")}</h2>
-          <p className="max-w-[56ch] text-sm leading-relaxed text-text-secondary">{t("emptyBody")}</p>
           <div className="flex flex-wrap gap-2 pt-1">
             <Link
               href={`/${locale}/dashboard/profile`}
