@@ -2442,7 +2442,6 @@
         "noWorkersHeading": "Inga kopplade arbetstagare ännu",
         "noWorkersBody": "Bjud in den första personen via e-post.",
         "inviteHeading": "Bjud in en arbetstagare via e-post",
-        "inviteDescription": "Inget konto skapas automatiskt – den inbjudna personen registrerar sig eller loggar in själv. Riktig e-postutskick är inte aktiverat ännu.",
         "operations": {
           "columnHeading": "Roll och journal",
           "setupNote": "Operativa roller har inte tilldelats ännu. Ställ in varje persons roll och granskning av arbetsjournalen under ”Roll och journal”.",
@@ -2534,8 +2533,7 @@
         "inviteEmailLabel": "E-postadress",
         "inviteEmailPlaceholder": "t.ex. john@example.com",
         "inviteNoteLabel": "Meddelande till den inbjudna (valfritt)",
-        "inviteNoteHint": "Högst 500 tecken. Sparas med inbjudan.",
-        "inviteSubmit": "Skapa inbjudan",
+        "inviteSubmit": "Skapa inbjudningslänk",
         "invitationsHeading": "Väntande inbjudningar",
         "invitationsEmpty": "Inga väntande inbjudningar.",
         "invitationsManagedElsewhere": "Inbjudningar hanteras av den person i företaget som ansvarar för dem.",
@@ -2586,7 +2584,6 @@
           "manage": "Hantera medlemmar och granskning →"
         },
         "inviteShareLinkLabel": "Länk till den inbjudna",
-        "inviteShareLinkHint": "Skicka länken som du vill (sms, meddelande). Efter registrering med samma e-post hittar personen inbjudan i sitt konto.",
         "inviteShareCopy": "Kopiera länk",
         "inviteShareCopied": "Kopierad"
       },
@@ -19275,11 +19272,10 @@
   },
   "organizationRoster": {
     "title": "Personer som denna organisation har registrerat",
-    "intro": "Alla som förts in via en import eller lagts till vid matchning av en källa. Detta är vad din organisation har registrerat — det är inte en lista över konton på plattformen.",
     "actingFor": "Agerar för",
     "count": "{count, plural, one {# person} other {# personer}} i personallistan.",
     "truncated": "Visar de första {limit}.",
-    "empty": "Ingen finns i personallistan ännu. Läsningen fungerade — personallistan är verkligen tom.",
+    "empty": "Listan är tom",
     "emptyAction": "För in dina personer",
     "meaning": "Ett namn här betyder att din organisation går i god för den personen. Det betyder inte att personen har ett konto, och det betyder inte att personen har godkänt något.",
     "linkState": {

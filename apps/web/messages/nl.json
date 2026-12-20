@@ -2442,7 +2442,6 @@
         "noWorkersHeading": "Nog geen gekoppelde werknemers",
         "noWorkersBody": "Nodig de eerste persoon uit per e-mail.",
         "inviteHeading": "Nodig een werknemer uit per e-mail",
-        "inviteDescription": "Er wordt geen account automatisch aangemaakt — de uitgenodigde persoon registreert zich zelf of logt in. Echt e-mails versturen is nog niet geactiveerd.",
         "operations": {
           "columnHeading": "Rol en logboek",
           "setupNote": "Operationele rollen zijn nog niet toegewezen. Stel per persoon de rol en de werkjournaalbeoordeling in onder „Rol en logboek”.",
@@ -2534,8 +2533,7 @@
         "inviteEmailLabel": "E-mailadres",
         "inviteEmailPlaceholder": "bv. john@example.com",
         "inviteNoteLabel": "Notitie voor de genodigde (optioneel)",
-        "inviteNoteHint": "Maximaal 500 tekens. Wordt opgeslagen bij de uitnodiging.",
-        "inviteSubmit": "Uitnodiging aanmaken",
+        "inviteSubmit": "Uitnodigingslink maken",
         "invitationsHeading": "Openstaande uitnodigingen",
         "invitationsEmpty": "Geen openstaande uitnodigingen.",
         "invitationsManagedElsewhere": "Uitnodigingen worden verzorgd door de persoon in het bedrijf die daarvoor verantwoordelijk is.",
@@ -2586,7 +2584,6 @@
           "manage": "Leden en beoordeling beheren →"
         },
         "inviteShareLinkLabel": "Link voor de uitgenodigde persoon",
-        "inviteShareLinkHint": "Stuur deze link op elke manier (sms, bericht). Na aanmelding met hetzelfde e-mailadres vindt de persoon de uitnodiging in zijn account.",
         "inviteShareCopy": "Link kopiëren",
         "inviteShareCopied": "Gekopieerd"
       },
@@ -19275,11 +19272,10 @@
   },
   "organizationRoster": {
     "title": "Mensen die deze organisatie heeft vastgelegd",
-    "intro": "Iedereen die via een import binnenkwam of is toegevoegd bij het matchen van een bron. Dit is wat uw organisatie heeft vastgelegd — het is geen lijst met platformaccounts.",
     "actingFor": "U handelt namens",
     "count": "{count, plural, one {# persoon} other {# personen}} op de lijst.",
     "truncated": "De eerste {limit} worden getoond.",
-    "empty": "Er staat nog niemand op de lijst. Het lezen is gelukt — de lijst is echt leeg.",
+    "empty": "De lijst is leeg",
     "emptyAction": "Breng uw mensen binnen",
     "meaning": "Een naam hier betekent dat uw organisatie voor die persoon instaat. Het betekent niet dat zij een account hebben, en niet dat zij ergens mee hebben ingestemd.",
     "linkState": {

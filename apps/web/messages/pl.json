@@ -2442,7 +2442,6 @@
         "noWorkersHeading": "Brak jeszcze połączonych pracowników",
         "noWorkersBody": "Proszę zaprosić pierwszą osobę e-mailem.",
         "inviteHeading": "Zaproś pracownika przez e-mail",
-        "inviteDescription": "Konto nie jest tworzone automatycznie — zaproszona osoba rejestruje się lub loguje sama. Rzeczywiste wysyłanie e-maili nie jest jeszcze włączone.",
         "operations": {
           "columnHeading": "Rola i dziennik",
           "setupNote": "Role operacyjne nie są jeszcze przypisane. Rolę i przegląd dziennika pracy ustawiają Państwo dla każdej osoby w sekcji „Rola i dziennik”.",
@@ -2534,8 +2533,7 @@
         "inviteEmailLabel": "Adres e-mail",
         "inviteEmailPlaceholder": "np. jan@example.com",
         "inviteNoteLabel": "Notatka dla zaproszonej osoby (opcjonalnie)",
-        "inviteNoteHint": "Do 500 znaków. Zapisywana razem z zaproszeniem.",
-        "inviteSubmit": "Utwórz zaproszenie",
+        "inviteSubmit": "Utwórz link z zaproszeniem",
         "invitationsHeading": "Oczekujące zaproszenia",
         "invitationsEmpty": "Brak oczekujących zaproszeń.",
         "invitationsManagedElsewhere": "Zaproszeniami zajmuje się odpowiedzialna za to osoba w firmie.",
@@ -2586,7 +2584,6 @@
           "manage": "Zarządzaj członkami i weryfikacją →"
         },
         "inviteShareLinkLabel": "Link dla zaproszonej osoby",
-        "inviteShareLinkHint": "Proszę wysłać ten link w dowolny sposób (SMS, wiadomość). Po rejestracji na ten sam e-mail osoba znajdzie zaproszenie na swoim koncie.",
         "inviteShareCopy": "Kopiuj link",
         "inviteShareCopied": "Skopiowano"
       },
@@ -19275,11 +19272,10 @@
   },
   "organizationRoster": {
     "title": "Osoby zarejestrowane przez tę organizację",
-    "intro": "Wszyscy wprowadzeni poprzez import lub dodani podczas dopasowywania źródła. To jest to, co zarejestrowała Państwa organizacja — nie jest to lista kont na platformie.",
     "actingFor": "Działają Państwo w imieniu",
     "count": "Na liście: {count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}.",
     "truncated": "Pokazano pierwsze {limit}.",
-    "empty": "Na liście nie ma jeszcze nikogo. Odczyt się powiódł — lista rzeczywiście jest pusta.",
+    "empty": "Lista jest pusta",
     "emptyAction": "Wprowadź swoich ludzi",
     "meaning": "Nazwisko tutaj oznacza, że Państwa organizacja poręcza za tę osobę. Nie oznacza to, że ma ona konto, ani że wyraziła na cokolwiek zgodę.",
     "linkState": {

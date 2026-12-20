@@ -2442,7 +2442,6 @@
         "noWorkersHeading": "Endnu ingen tilknyttede arbejdstagere",
         "noWorkersBody": "Inviter den første person via e-mail.",
         "inviteHeading": "Inviter en arbejdstager via e-mail",
-        "inviteDescription": "Der oprettes ingen konto automatisk — den inviterede person tilmelder sig eller logger selv ind. Rigtig afsendelse af e-mails er endnu ikke aktiveret.",
         "operations": {
           "columnHeading": "Rolle og journal",
           "setupNote": "Operationelle roller er endnu ikke tildelt. Indstil hver persons rolle og gennemgang af arbejdsjournalen under „Rolle og journal“.",
@@ -2534,8 +2533,7 @@
         "inviteEmailLabel": "E-mailadresse",
         "inviteEmailPlaceholder": "f.eks. john@example.com",
         "inviteNoteLabel": "Besked til den inviterede (valgfrit)",
-        "inviteNoteHint": "Op til 500 tegn. Gemmes sammen med invitationen.",
-        "inviteSubmit": "Opret invitation",
+        "inviteSubmit": "Opret invitationslink",
         "invitationsHeading": "Afventende invitationer",
         "invitationsEmpty": "Ingen afventende invitationer.",
         "invitationsManagedElsewhere": "Invitationer håndteres af den person i virksomheden, der har ansvaret for dem.",
@@ -2586,7 +2584,6 @@
           "manage": "Administrer medlemmer og gennemgang →"
         },
         "inviteShareLinkLabel": "Link til den inviterede",
-        "inviteShareLinkHint": "Send dette link, som du vil (SMS, besked). Efter tilmelding med samme e-mail finder personen invitationen på sin konto.",
         "inviteShareCopy": "Kopiér link",
         "inviteShareCopied": "Kopieret"
       },
@@ -18814,11 +18811,10 @@
   },
   "organizationRoster": {
     "title": "Personer, denne organisation har registreret",
-    "intro": "Alle, der er bragt ind via en import eller tilføjet ved matchning af en kilde. Dette er, hvad din organisation har registreret — det er ikke en liste over konti på platformen.",
     "actingFor": "Handler for",
     "count": "{count, plural, one {# person} other {# personer}} på personalelisten.",
     "truncated": "Viser de første {limit}.",
-    "empty": "Ingen er på personalelisten endnu. Læsningen lykkedes — personalelisten er virkelig tom.",
+    "empty": "Listen er tom",
     "emptyAction": "Bring dine folk ind",
     "meaning": "Et navn her betyder, at din organisation står inde for den person. Det betyder ikke, at personen har en konto, og det betyder ikke, at personen har accepteret noget.",
     "linkState": {

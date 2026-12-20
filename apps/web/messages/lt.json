@@ -2442,7 +2442,6 @@
         "noWorkersHeading": "Dar nėra susietų darbuotojų",
         "noWorkersBody": "Pakvieskite pirmą žmogų el. paštu.",
         "inviteHeading": "Pakviesti darbuotoją el. paštu",
-        "inviteDescription": "Jokia paskyra nesukuriama automatiškai — pakviestas žmogus pats užsiregistruoja arba prisijungia. Realių laiškų siuntimas dar neaktyvuotas.",
         "operations": {
           "columnHeading": "Rolė ir žurnalas",
           "setupNote": "Operacinės rolės dar nepriskirtos. Rolę ir darbo žurnalo peržiūrą nustatote kiekvieno žmogaus skiltyje „Rolė ir žurnalas“.",
@@ -2534,8 +2533,7 @@
         "inviteEmailLabel": "El. pašto adresas",
         "inviteEmailPlaceholder": "pvz. jonas@example.com",
         "inviteNoteLabel": "Žinutė pakviestajam (neprivaloma)",
-        "inviteNoteHint": "Iki 500 simbolių. Saugoma kartu su pakvietimu.",
-        "inviteSubmit": "Sukurti kvietimą",
+        "inviteSubmit": "Sukurti kvietimo nuorodą",
         "invitationsHeading": "Laukiantys pakvietimai",
         "invitationsEmpty": "Šiuo metu laukiančių pakvietimų nėra.",
         "invitationsManagedElsewhere": "Kvietimais rūpinasi už tai atsakingas įmonės asmuo.",
@@ -2586,7 +2584,6 @@
           "manage": "Tvarkyti narius ir peržiūrą →"
         },
         "inviteShareLinkLabel": "Nuoroda pakviestajam",
-        "inviteShareLinkHint": "Nusiųskite šią nuorodą bet kuriuo būdu (SMS, žinute). Užsiregistravęs tuo pačiu el. paštu, žmogus ras kvietimą savo paskyroje.",
         "inviteShareCopy": "Kopijuoti nuorodą",
         "inviteShareCopied": "Nukopijuota"
       },
@@ -19275,11 +19272,10 @@
   },
   "organizationRoster": {
     "title": "Žmonės, kuriuos ši organizacija užrašė",
-    "intro": "Visi, kurie pateko per įkėlimą arba buvo pridėti gretinant šaltinį. Tai, ką užrašė jūsų organizacija — tai nėra platformos paskyrų sąrašas.",
     "actingFor": "Veikiate kaip",
     "count": "Sąraše {count, plural, one {# žmogus} few {# žmonės} other {# žmonių}}.",
     "truncated": "Rodomi pirmieji {limit}.",
-    "empty": "Sąraše kol kas nieko nėra. Skaitymas pavyko — sąrašas tikrai tuščias.",
+    "empty": "Sąrašas tuščias",
     "emptyAction": "Įkelkite savo žmones",
     "meaning": "Vardas čia reiškia, kad jūsų organizacija už tą žmogų laiduoja. Tai nereiškia, kad jis turi paskyrą, ir nereiškia, kad jis dėl ko nors sutiko.",
     "linkState": {

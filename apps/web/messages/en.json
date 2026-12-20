@@ -2442,7 +2442,6 @@
         "noWorkersHeading": "No linked workers yet",
         "noWorkersBody": "Invite the first person by email.",
         "inviteHeading": "Invite a worker by email",
-        "inviteDescription": "No account is created automatically — the invited person registers or signs in themselves. Real email sending is not activated yet.",
         "operations": {
           "columnHeading": "Role and journal",
           "setupNote": "Operational roles are not assigned yet. Set each person's role and work journal review under “Role and journal”.",
@@ -2534,8 +2533,7 @@
         "inviteEmailLabel": "Email address",
         "inviteEmailPlaceholder": "e.g. john@example.com",
         "inviteNoteLabel": "Note to the invitee (optional)",
-        "inviteNoteHint": "Up to 500 characters. Saved with the invitation.",
-        "inviteSubmit": "Create invitation",
+        "inviteSubmit": "Create invitation link",
         "invitationsHeading": "Pending invitations",
         "invitationsEmpty": "No pending invitations.",
         "invitationsManagedElsewhere": "Invitations are handled by the person in the company who is responsible for them.",
@@ -2586,7 +2584,6 @@
           "manage": "Manage members and review →"
         },
         "inviteShareLinkLabel": "Link for the person you invited",
-        "inviteShareLinkHint": "Send this link any way you like (SMS, a message). After signing up with the same e-mail, they will find the invitation in their account.",
         "inviteShareCopy": "Copy link",
         "inviteShareCopied": "Copied"
       },
@@ -19275,11 +19272,10 @@
   },
   "organizationRoster": {
     "title": "People this organisation has recorded",
-    "intro": "Everyone brought in through an import or added while matching a source. This is what your organisation recorded — it is not a list of platform accounts.",
     "actingFor": "Acting for",
     "count": "{count, plural, one {# person} other {# people}} on the roster.",
     "truncated": "Showing the first {limit}.",
-    "empty": "Nobody is on the roster yet. The read worked — the roster really is empty.",
+    "empty": "The list is empty",
     "emptyAction": "Bring your people in",
     "meaning": "A name here means your organisation vouches for that person. It does not mean they have an account, and it does not mean they have agreed to anything.",
     "linkState": {

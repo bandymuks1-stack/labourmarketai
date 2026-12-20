@@ -2442,7 +2442,6 @@
         "noWorkersHeading": "Noch keine verknüpften Arbeitskräfte",
         "noWorkersBody": "Laden Sie die erste Person per E-Mail ein.",
         "inviteHeading": "Arbeitskraft per E-Mail einladen",
-        "inviteDescription": "Es wird kein Konto automatisch erstellt — die eingeladene Person registriert sich selbst oder meldet sich an. Echter E-Mail-Versand ist noch nicht aktiviert.",
         "operations": {
           "columnHeading": "Rolle und Journal",
           "setupNote": "Betriebsrollen sind noch nicht zugewiesen. Rolle und Arbeitsjournal-Prüfung legen Sie bei jeder Person unter „Rolle und Journal“ fest.",
@@ -2534,8 +2533,7 @@
         "inviteEmailLabel": "E-Mail-Adresse",
         "inviteEmailPlaceholder": "z. B. john@example.com",
         "inviteNoteLabel": "Notiz an die eingeladene Person (optional)",
-        "inviteNoteHint": "Bis zu 500 Zeichen. Wird mit der Einladung gespeichert.",
-        "inviteSubmit": "Einladung erstellen",
+        "inviteSubmit": "Einladungslink erstellen",
         "invitationsHeading": "Ausstehende Einladungen",
         "invitationsEmpty": "Keine ausstehenden Einladungen.",
         "invitationsManagedElsewhere": "Um Einladungen kümmert sich die dafür zuständige Person im Unternehmen.",
@@ -2586,7 +2584,6 @@
           "manage": "Mitglieder und Prüfung verwalten →"
         },
         "inviteShareLinkLabel": "Link für die eingeladene Person",
-        "inviteShareLinkHint": "Senden Sie diesen Link auf beliebigem Weg (SMS, Nachricht). Nach der Registrierung mit derselben E-Mail findet die Person die Einladung in ihrem Konto.",
         "inviteShareCopy": "Link kopieren",
         "inviteShareCopied": "Kopiert"
       },
@@ -19275,11 +19272,10 @@
   },
   "organizationRoster": {
     "title": "Personen, die diese Organisation erfasst hat",
-    "intro": "Alle, die über einen Import hinzugekommen sind oder beim Abgleich einer Quelle ergänzt wurden. Das ist, was Ihre Organisation erfasst hat — es ist keine Liste von Plattformkonten.",
     "actingFor": "Sie handeln für",
     "count": "{count, plural, one {# Person} other {# Personen}} auf der Liste.",
     "truncated": "Die ersten {limit} werden angezeigt.",
-    "empty": "Es steht noch niemand auf der Liste. Das Lesen hat funktioniert — die Liste ist wirklich leer.",
+    "empty": "Die Liste ist leer",
     "emptyAction": "Bringen Sie Ihre Leute herein",
     "meaning": "Ein Name hier bedeutet, dass Ihre Organisation für diese Person einsteht. Er bedeutet nicht, dass sie ein Konto hat, und nicht, dass sie irgendetwas zugestimmt hat.",
     "linkState": {

@@ -125,6 +125,23 @@ const ROWS: readonly Row[] = [
       },
     ],
   },
+  {
+    item: "People: roster intro, invite description and hints",
+    removedKeys: [
+      "organizationRoster.intro",
+      "roleDashboards.company.workers.inviteDescription",
+      "roleDashboards.company.workers.inviteNoteHint",
+      "roleDashboards.company.workers.inviteShareLinkHint",
+    ],
+    sources: [
+      { file: "components/app/organization-roster-section.tsx", absent: [/t\("intro"\)/, /organization-roster-explain/] },
+      {
+        file: "components/app/company-workers-section.tsx",
+        absent: [/inviteDescription/, /inviteNoteHint/, /inviteShareLinkHint/],
+      },
+      { file: "lib/company/company-section-labels.ts", absent: [/inviteDescription/, /inviteNoteHint/, /inviteShareLinkHint/] },
+    ],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {
@@ -159,6 +176,18 @@ describe("organization workspace: states replace sentences", () => {
     expect(at(lt, "organizationDoors.pages.needsSides.boardDoor")).toBe("Kitų poreikiai");
     expect(at(lt, "demandReadback.hiddenFromWorkers")).toBe("Nerodoma darbuotojams");
     expect(at(lt, "demandReadback.notVerifiedHowTo")).toBe("Patvirtinti įmonę");
+  });
+  it("the invite button says it makes a link; the note shows a character counter", () => {
+    const lt = catalogue("lt.json");
+    expect(at(lt, "roleDashboards.company.workers.inviteSubmit")).toBe("Sukurti kvietimo nuorodą");
+    expect(at(lt, "organizationRoster.empty")).toBe("Sąrašas tuščias");
+    const src = read("components/app/company-workers-section.tsx");
+    expect(src).toMatch(/maxLength=\{INVITE_NOTE_MAX\}/);
+    expect(src).toMatch(/data-testid="company-workers-invite-note-count"/);
+    expect(src).toMatch(/\{noteLength\}\/\{INVITE_NOTE_MAX\}/);
+  });
+  it("the roster keeps its consent line: a name is not an account and not consent", () => {
+    expect(read("components/app/organization-roster-section.tsx")).toMatch(/t\("meaning"\)/);
   });
   it("a free person without absence data reads 'free?' with a dimmed dot", () => {
     const src = read("components/app/company-home-field-section.tsx");
