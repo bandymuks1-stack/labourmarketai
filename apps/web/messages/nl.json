@@ -17220,9 +17220,8 @@
   },
   "personalWorkspace": {
     "title": "Mijn ruimte",
-    "intro": "Hier stelt u uw werkprofiel samen, ziet u wat er al over u bekend is en wat de volgende zinvolle stap is. Het werk zelf begint in het gesprek hieronder.",
     "workProfile": "Mijn werkprofiel",
-    "unverifiedNote": "Dit is wat u zelf over uzelf vertelt. Nog niet door een mens bekeken — en dat is prima.",
+    "unverifiedNote": "Door u opgegeven, niet bekeken",
     "dimension": {
       "whatICanDo": "Wat ik kan",
       "whatIAmLookingFor": "Wat ik zoek",
@@ -17235,7 +17234,7 @@
       "label": "Status van uw werkprofiel",
       "known": "Al ingevuld:",
       "next": "Nu het belangrijkst:",
-      "complete": "Alle {count} onderdelen van uw werkkaart zijn ingevuld. Documenten en openstaande verzoeken tellen apart.",
+      "complete": "Alle {count} onderdelen ingevuld",
       "unavailable": "De status van uw werkprofiel kon nu niet worden getoond. Het gesprek werkt zoals altijd."
     },
     "action": {

@@ -17220,9 +17220,8 @@
   },
   "personalWorkspace": {
     "title": "Mitt utrymme",
-    "intro": "Här sätter du samman din arbetsprofil, ser vad som redan är känt om dig och vad som är nästa vettiga steg. Själva arbetet börjar i samtalet nedan.",
     "workProfile": "Min arbetsprofil",
-    "unverifiedNote": "Det här är vad du själv berättar om dig. Ännu inte granskat av en människa — och det är helt okej.",
+    "unverifiedNote": "Angivet av dig, inte granskat",
     "dimension": {
       "whatICanDo": "Vad jag kan",
       "whatIAmLookingFor": "Vad jag söker",
@@ -17235,7 +17234,7 @@
       "label": "Arbetsberedskap",
       "known": "Redan angett:",
       "next": "Viktigast nu:",
-      "complete": "Alla {count} områden på ditt arbetskort är angivna. Dokument och väntande förfrågningar räknas separat.",
+      "complete": "Alla {count} områden angivna",
       "unavailable": "Arbetsberedskapen kunde inte visas just nu. Samtalet fungerar som alltid."
     },
     "action": {

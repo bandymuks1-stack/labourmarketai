@@ -5716,9 +5716,8 @@
   },
   "personalWorkspace": {
     "title": "Mitt rom",
-    "intro": "Her setter du sammen arbeidsprofilen din, ser hva som allerede er kjent om deg, og hva som er neste fornuftige steg. Selve arbeidet begynner i samtalen nedenfor.",
     "workProfile": "Min arbeidsprofil",
-    "unverifiedNote": "Dette er det du selv forteller om deg. Ennå ikke sett gjennom av et menneske — og det er helt greit.",
+    "unverifiedNote": "Oppgitt av deg, ikke gjennomgått",
     "dimension": {
       "whatICanDo": "Hva jeg kan",
       "whatIAmLookingFor": "Hva jeg ser etter",
@@ -5731,7 +5730,7 @@
       "label": "Arbeidsberedskap",
       "known": "Allerede oppgitt:",
       "next": "Viktigst nå:",
-      "complete": "Alle {count} områdene på arbeidskortet ditt er oppgitt. Dokumenter og ventende forespørsler telles separat.",
+      "complete": "Alle {count} områdene oppgitt",
       "unavailable": "Arbeidsberedskapen kunne ikke vises nå. Samtalen fungerer som alltid."
     },
     "action": {

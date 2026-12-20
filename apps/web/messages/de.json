@@ -17220,9 +17220,8 @@
   },
   "personalWorkspace": {
     "title": "Mein Bereich",
-    "intro": "Hier bauen Sie Ihr Arbeitsprofil auf, sehen, was bereits über Sie bekannt ist, und was als Nächstes sinnvoll ist. Die Arbeit selbst beginnt im Gespräch unten.",
     "workProfile": "Mein Arbeitsprofil",
-    "unverifiedNote": "Das sind Ihre eigenen Angaben. Noch nicht von einem Menschen geprüft — und das ist in Ordnung.",
+    "unverifiedNote": "Ihre Angaben, nicht geprüft",
     "dimension": {
       "whatICanDo": "Was ich kann",
       "whatIAmLookingFor": "Was ich suche",
@@ -17235,7 +17234,7 @@
       "label": "Status des Arbeitsprofils",
       "known": "Bereits angegeben:",
       "next": "Jetzt am wichtigsten:",
-      "complete": "Alle {count} Bereiche Ihrer Arbeitskarte sind angegeben. Dokumente und offene Anfragen zählen getrennt.",
+      "complete": "Alle {count} Bereiche angegeben",
       "unavailable": "Der Status Ihres Arbeitsprofils konnte gerade nicht angezeigt werden. Das Gespräch funktioniert wie immer."
     },
     "action": {

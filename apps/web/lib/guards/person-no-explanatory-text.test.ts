@@ -67,3 +67,21 @@ describe("chat — assistant lead-ins before a door", () => {
     expect(src).toMatch(/assistant\(labels\.chipCvSheet, \[\{ id: "link:\/cv"/);
   });
 });
+
+describe("'Mano erdvė' intro card", () => {
+  const VIEW = "components/app/workspace/personal-workspace-intro.tsx";
+  it("carries no intro paragraph; self-declared is a state chip", () => {
+    goneFromCatalogues(["personalWorkspace.intro"]);
+    expect(read(VIEW)).not.toContain("labels.intro");
+    expect(read("lib/workspace/personal-workspace-labels.ts")).not.toMatch(/t\("intro"\)/);
+    expect(read(VIEW)).toMatch(/<StatusChip variant="neutral" testid="personal-workspace-intro-self-declared">/);
+  });
+
+  it("the completion line is one short counted sentence", () => {
+    for (const [file, json] of CATALOGUES) {
+      const v = at(json, "personalWorkspace.readiness.complete") as string;
+      expect(v, file).toContain("{count}");
+      expect(v, file).not.toMatch(/\.\s+\S/);
+    }
+  });
+});

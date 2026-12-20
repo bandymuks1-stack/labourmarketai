@@ -5716,9 +5716,8 @@
   },
   "personalWorkspace": {
     "title": "Minu ruum",
-    "intro": "Siin paned kokku oma tööprofiili, näed, mida sinust juba teatakse, ja mida tasub järgmisena teha. Töö ise algab allpool olevas vestluses.",
     "workProfile": "Minu tööprofiil",
-    "unverifiedNote": "See on see, mida sa ise enda kohta räägid. Inimene pole seda veel üle vaadanud — ja see on normaalne.",
+    "unverifiedNote": "Teie märgitud, üle vaatamata",
     "dimension": {
       "whatICanDo": "Mida ma oskan",
       "whatIAmLookingFor": "Mida ma otsin",
@@ -5731,7 +5730,7 @@
       "label": "Töövalmidus",
       "known": "Juba märgitud:",
       "next": "Praegu kõige tähtsam:",
-      "complete": "Kõik {count} tööprofiili valdkonda on märgitud. Dokumente ja ootel taotlusi loetakse eraldi.",
+      "complete": "Kõik {count} valdkonda märgitud",
       "unavailable": "Töövalmidust ei õnnestunud praegu näidata. Vestlus toimib nagu ikka."
     },
     "action": {

@@ -17220,9 +17220,8 @@
   },
   "personalWorkspace": {
     "title": "Mano erdvė",
-    "intro": "Čia susidėliojate savo darbo profilį, matote, ką sistema apie jus jau žino, ir ką verta padaryti toliau. Pats darbas prasideda pokalbyje žemiau.",
     "workProfile": "Mano darbo profilis",
-    "unverifiedNote": "Tai, ką pasakojate apie save. Dar neperžiūrėta žmogaus — ir tai normalu.",
+    "unverifiedNote": "Nurodyta jūsų, neperžiūrėta",
     "dimension": {
       "whatICanDo": "Ką moku",
       "whatIAmLookingFor": "Ko ieškau",
@@ -17235,7 +17234,7 @@
       "label": "Darbo pasirengimas",
       "known": "Jau nurodyta:",
       "next": "Svarbiausia dabar:",
-      "complete": "Visos {count} darbo kortelės sritys nurodytos. Dokumentai ir laukiantys prašymai skaičiuojami atskirai.",
+      "complete": "Visos {count} sritys nurodytos",
       "unavailable": "Darbo pasirengimo dabar parodyti nepavyko. Pokalbis veikia kaip visada."
     },
     "action": {

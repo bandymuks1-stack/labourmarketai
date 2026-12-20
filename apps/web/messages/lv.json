@@ -5716,9 +5716,8 @@
   },
   "personalWorkspace": {
     "title": "Mana telpa",
-    "intro": "Šeit tu veido savu darba profilu, redzi, kas par tevi jau zināms, un ko vērts darīt tālāk. Pats darbs sākas sarunā zemāk.",
     "workProfile": "Mans darba profils",
-    "unverifiedNote": "Tas ir tas, ko tu pats par sevi stāsti. Cilvēks to vēl nav pārskatījis — un tas ir normāli.",
+    "unverifiedNote": "Norādīts jūsu, nav pārskatīts",
     "dimension": {
       "whatICanDo": "Ko protu",
       "whatIAmLookingFor": "Ko meklēju",
@@ -5731,7 +5730,7 @@
       "label": "Darba gatavība",
       "known": "Jau norādīts:",
       "next": "Tagad svarīgākais:",
-      "complete": "Visas {count} darba kartītes jomas ir norādītas. Dokumenti un gaidošie pieprasījumi tiek skaitīti atsevišķi.",
+      "complete": "Visas {count} jomas norādītas",
       "unavailable": "Darba gatavību pašlaik neizdevās parādīt. Saruna darbojas kā vienmēr."
     },
     "action": {

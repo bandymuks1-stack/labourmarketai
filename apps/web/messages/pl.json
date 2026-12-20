@@ -17220,9 +17220,8 @@
   },
   "personalWorkspace": {
     "title": "Moja przestrzeń",
-    "intro": "Tutaj układają Państwo swój profil zawodowy, widzą, co już o Państwu wiadomo, i co warto zrobić dalej. Sama praca zaczyna się w rozmowie poniżej.",
     "workProfile": "Mój profil zawodowy",
-    "unverifiedNote": "To, co sami Państwo o sobie mówią. Jeszcze nie sprawdzone przez człowieka — i to normalne.",
+    "unverifiedNote": "Podane przez Państwa, niesprawdzone",
     "dimension": {
       "whatICanDo": "Co potrafię",
       "whatIAmLookingFor": "Czego szukam",
@@ -17235,7 +17234,7 @@
       "label": "Gotowość do pracy",
       "known": "Już podane:",
       "next": "Teraz najważniejsze:",
-      "complete": "Podane są wszystkie {count} obszary Państwa karty pracy. Dokumenty i oczekujące zapytania są liczone osobno.",
+      "complete": "Podane wszystkie {count} obszary",
       "unavailable": "Nie udało się teraz pokazać gotowości do pracy. Rozmowa działa jak zawsze."
     },
     "action": {
