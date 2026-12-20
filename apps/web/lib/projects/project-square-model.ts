@@ -49,7 +49,7 @@ export interface SquareColumn {
   readonly city: string | null;
   readonly cards: readonly SquareCard[];
   /** Distinct people on the project (person and team assignments, each person
-   *  once). null = the team rows were not read: the count is not known. */
+   *  once). null = the person or the team rows were not read: not known. */
   readonly headcount: number | null;
 }
 
@@ -71,6 +71,9 @@ export function buildSquareColumns(input: {
   readonly assignments: ReadonlyMap<string, readonly SquareAssignmentInput[]>;
   /** null = the team relation could not be read (never "no teams"). */
   readonly teams: ReadonlyMap<string, readonly TeamAssignmentRow[]> | null;
+  /** Projects whose person assignments could not be read (their [] is not
+   *  "nobody"). */
+  readonly unreadAssignments?: ReadonlySet<string>;
   /** profile id → photo URL the one photo rule gave this viewer. */
   readonly memberAvatars?: ReadonlyMap<string, string | null>;
   readonly untitled: string;
@@ -117,7 +120,7 @@ export function buildSquareColumns(input: {
         title: p.title ?? input.untitled,
         city: p.city ?? null,
         cards: [...teamCards, ...personCards],
-        headcount: input.teams === null ? null : counted.size,
+        headcount: input.teams === null || input.unreadAssignments?.has(p.id) ? null : counted.size,
       };
     });
 }

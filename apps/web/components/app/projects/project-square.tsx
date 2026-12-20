@@ -220,7 +220,7 @@ function SquareCardView({
             className="min-h-11 min-w-11 shrink-0"
             aria-label={tSim("moveNamed", { name })}
             aria-expanded={menuOpen}
-            aria-controls={`${uid}-menu`}
+            aria-controls={menuOpen ? `${uid}-menu` : undefined}
             onClick={() => onMenu(!menuOpen)}
             data-testid="project-square-move"
           >

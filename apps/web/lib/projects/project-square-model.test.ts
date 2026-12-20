@@ -90,6 +90,17 @@ describe("project square columns", () => {
     expect(cols[0]!.cards.every((c) => c.kind === "person")).toBe(true);
   });
 
+  it("unread person rows leave that project's head-count unknown, never a number", () => {
+    const cols = buildSquareColumns({
+      projects,
+      assignments,
+      teams,
+      unreadAssignments: new Set(["p2"]),
+      untitled: "Untitled",
+    });
+    expect(cols.map((c) => c.headcount)).toEqual([4, null, 0]);
+  });
+
   it("an empty project counts zero people when the rows were read", () => {
     expect(build()[2]!.headcount).toBe(0);
   });

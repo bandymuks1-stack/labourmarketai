@@ -361,7 +361,7 @@ export default async function ProjectsPage({
     orgMembersForObjects,
     photoCounts,
     progressById,
-    assignmentsByProject,
+    assignmentsRead,
     teamAssignmentsRead,
     assignableTasks,
   ] = await Promise.all([
@@ -372,6 +372,7 @@ export default async function ProjectsPage({
     getProjectTeamAssignments(activeIds),
     getAssignableTasks(activeIds),
   ]);
+  const assignmentsByProject = assignmentsRead.byProject;
   const companyGalleryProjects = galleryProjects.map((p) => ({
     projectId: p.id,
     title: p.title,
@@ -424,6 +425,7 @@ export default async function ProjectsPage({
           projects: withAssignments.filter((p) => p.organizationId === squareOrgId),
           assignments: new Map(withAssignments.map((p) => [p.id, p.assignments])),
           teams: teamRowsByProject,
+          unreadAssignments: assignmentsRead.unread,
           memberAvatars: new Map(
             [...(teamRowsByProject?.values() ?? [])].flatMap((rows) =>
               rows.flatMap((r) =>
