@@ -13571,6 +13571,49 @@
       "course_completion": "Abgeschlossener Kurs",
       "declared_certificate": "Angegebenes Zertifikat",
       "other": "Sonstiges"
+    },
+    "workMilestones": {
+      "title": "Aus erfasster Arbeit",
+      "periodLabel": "Zeitraum",
+      "period": {
+        "this_year": "Dieses Jahr",
+        "last_365_days": "365 Tage",
+        "all": "Gesamter Zeitraum"
+      },
+      "kind": {
+        "first_recorded_work": "Erste erfasste Arbeit",
+        "first_confirmed_work": "Erste bestätigte Arbeit",
+        "organization_first_work": "Erste Arbeit in einer Organisation: {organization}",
+        "organization_first_work_unnamed": "Erste Arbeit in einer Organisation (Name nicht angegeben)",
+        "project_finished": "Abgeschlossenes Projekt: {project}",
+        "project_finished_unnamed": "Abgeschlossenes Projekt",
+        "confirmed_hours_reached": "{hours} Std. bestätigte Arbeit"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Erste erfasste Arbeit in Ihrer Organisation",
+        "first_confirmed_work": "Erste bestätigte Arbeit in Ihrer Organisation",
+        "confirmed_hours_reached": "{hours} Std. bestätigte Arbeit in Ihrer Organisation"
+      },
+      "state": {
+        "recorded": "Erfasst",
+        "organization_reported": "Eintrag der Organisation",
+        "confirmed": "Bestätigt"
+      },
+      "competences": "Kompetenzen ({count})",
+      "competence": {
+        "firstRecorded": "Erstmals in der Arbeit",
+        "confirmed": "Bestätigt"
+      },
+      "undated": "Kein Datum angegeben",
+      "unreadable": "Der Arbeitsverlauf konnte nicht gelesen werden.",
+      "unknown": {
+        "olderEntries": "Verlauf teilweise gelesen",
+        "organizationRecords": "Einträge der Organisationen nicht gelesen",
+        "organizations": "Organisationen nicht ermittelt",
+        "projects": "Status einiger Projekte unbekannt",
+        "skills": "Kompetenzbezüge teilweise gelesen"
+      },
+      "more": "{count} weitere"
     }
   },
   "cvImport": {
