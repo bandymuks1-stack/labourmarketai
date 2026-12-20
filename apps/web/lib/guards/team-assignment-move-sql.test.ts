@@ -6,7 +6,8 @@ import { resolve } from "node:path";
  * Guard for move_team_assignment_v1 (PR #4149, RED): a team moves between
  * projects in ONE transaction, authorized by the two EXISTING WRK-6 rules
  * before any lock or write, locks in one documented order (projects FOR SHARE
- * by id, then the source row FOR UPDATE), moves only the previewed member
+ * by id, the source row FOR UPDATE, the team row FOR UPDATE, the team's
+ * engagements FOR SHARE by id), moves only the previewed member
  * set, writes the two existing WRK-6 audit rows, is linked to its target and
  * its request, idempotent by request id, and reversible. Static SQL analysis: no database is touched.
  */
@@ -72,8 +73,8 @@ describe("move_team_assignment_v1", () => {
     expect(body).toMatch(
       /from public\.projects p\s+where p\.id in \(v_src\.project_id, p_target_project_id\)\s+order by p\.id\s+for share/,
     );
-    expect(body.match(/\bfor share\b/g)).toHaveLength(1);
-    expect(body.match(/\bfor update\b/g)).toHaveLength(1);
+    expect(body.match(/\bfor share\b/g)).toHaveLength(2);
+    expect(body.match(/\bfor update\b/g)).toHaveLength(2);
     const projects = at(/\bfor share\b/);
     const source = at(/from public\.team_assignments ta\s+where ta\.id = p_source_assignment_id\s+for update;/);
     expect(projects).toBeLessThan(source);
@@ -85,6 +86,48 @@ describe("move_team_assignment_v1", () => {
     // The lock order is documented in the header.
     expect(raw).toMatch(/LOCK ORDER/);
     expect(body).not.toMatch(/from public\.projects p where p\.id = p_target_project_id/);
+  });
+
+  it("locks the team row FOR UPDATE and the team's engagements FOR SHARE by id, after the source and before the instant", () => {
+    const source = at(/from public\.team_assignments ta\s+where ta\.id = p_source_assignment_id\s+for update;/);
+    const team = at(/from public\.organizations o\s+where o\.id = v_src\.team_org_id\s+for update;/);
+    const members = at(
+      /perform 1\s+from public\.engagement_contexts ec\s+where ec\.organization_id = v_src\.team_org_id\s+order by ec\.id\s+for share;/,
+    );
+    const instant = at("v_effective_at := clock_timestamp();");
+    expect(source).toBeLessThan(team);
+    expect(team).toBeLessThan(members);
+    expect(members).toBeLessThan(instant);
+    // The fresh reads come after the membership locks: the authority re-check,
+    // the active-member check and the member set.
+    const endRule =
+      "public.can_manage_project(v_src.project_id)\n       or public.manages_organization(v_src.team_org_id)\n       or public.is_admin()), false)";
+    expect(members).toBeLessThan(body.lastIndexOf(endRule));
+    expect(members).toBeLessThan(at(/raise exception 'team_has_no_members'/));
+    expect(members).toBeLessThan(at(/\) into v_current/));
+    // The team type is checked on the locked row, not on a second read.
+    expect(body.slice(team, members)).toMatch(/organization_type is distinct from 'team' then\s+raise exception 'not_a_team'/);
+    expect(body.match(/from public\.organizations o\b/g)).toHaveLength(1);
+    // Row locks only: no table lock, no advisory lock.
+    expect(body).not.toMatch(/\block table\b/);
+    expect(body).not.toMatch(/pg_advisory/);
+    // The full order is in the header.
+    for (const l of ["L1", "L2", "L3", "L4"]) expect(raw).toContain(`--        ${l} `);
+  });
+
+  it("every line of the header before the first statement is an SQL comment", () => {
+    for (const src of [raw, readFileSync(resolve(REPO, `supabase/rollbacks/${NAME}.down.sql`), "utf8")]) {
+      const lines = src.split(/\r?\n/);
+      const first = lines.findIndex((l) => /^\s*(begin|create|alter|set|lock|do|drop)\b/i.test(l));
+      expect(first).toBeGreaterThan(0);
+      for (const l of lines.slice(0, first)) if (l.trim() !== "") expect(l, l).toMatch(/^--/);
+    }
+    // No stray prose line anywhere outside the function body.
+    const outside = raw.slice(0, raw.indexOf("as $$")) + raw.slice(raw.indexOf("$$;"));
+    for (const l of outside.split(/\r?\n/)) {
+      if (l.trim() === "" || l.startsWith("--")) continue;
+      expect(l, l).toMatch(/^\s*(begin;|commit;|alter |add |create |on |where |revoke |grant |\)|returns|language|security|set |as |\$\$;|p_|  p_)/);
+    }
   });
 
   it("moves only the previewed people: the members now equal the expected set, before any write", () => {
@@ -103,7 +146,7 @@ describe("move_team_assignment_v1", () => {
     expect(empty).toBeLessThan(changed);
   });
 
-  it("one instant after both locks: clock_timestamp() for the members, assigned_at and ended_at", () => {
+  it("one instant after all locks: clock_timestamp() for the members, assigned_at and ended_at", () => {
     const source = at(/from public\.team_assignments ta\s+where ta\.id = p_source_assignment_id\s+for update;/);
     const instant = at("v_effective_at := clock_timestamp();");
     expect(source).toBeLessThan(instant);

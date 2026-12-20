@@ -157,6 +157,16 @@ export function deriveGroupMove(input: GroupMoveInput): GroupMoveWhatIf {
   const leaving = moving.filter((w) => staysOf(w) === false);
   const afterKnown = kept.length + leaving.length === moving.length;
 
+  // The "stays through a team" mark. A people move: the one standing (a team
+  // keeps them once the individual assignment ends). A team move: only
+  // another team still assigned to the source; a person who stays by their
+  // own assignment stays, but not through a team (their last team leaves).
+  const throughTeamOf = (w: Person, stays: boolean | null): boolean | null => {
+    if (!input.movingAssignmentId) return stays;
+    const teams = teamsOf(teamSide, w.workerProfileId);
+    return teams === null ? null : teams.length > 0;
+  };
+
   const people = moving.map((w): GroupMovePerson => {
     const stays = staysOf(w);
     const record = hasWorkerRecord(w);
@@ -177,7 +187,7 @@ export function deriveGroupMove(input: GroupMoveInput): GroupMoveWhatIf {
       // The confirmed one-person move runs for exactly the standings the one
       // classifier does not refuse.
       through: moveSourceRefusalCode(sourceStandingOf(w, teamSide)) === null ? "person" : "team",
-      staysThroughTeam: stays,
+      staysThroughTeam: throughTeamOf(w, stays),
       openTasks:
         input.fromTasks?.filter((t) => isOpen(t) && t.assigneeProfileId === w.workerProfileId).map((t) => t.title) ??
         null,

@@ -78,4 +78,28 @@ describe("moving a team between projects", () => {
     expect(moveTeamOutcome({ data: { outcome: "created", assignment_id: NEW }, error: null })).toEqual({ kind: "unknown" });
     expect(moveTeamOutcome({ data: { outcome: "replayed", assignment_id: NEW }, error: null })).toEqual({ kind: "unknown" });
   });
+
+  it("a screen rendered for another workspace is refused before the call", async () => {
+    const call = vi.fn(async () => ({ data: { outcome: "moved", assignment_id: NEW, target_active: true }, error: null }));
+    const isStale = (e: string, a: string) => e.toLowerCase() !== a.toLowerCase();
+    const r = await moveTeamCore(input, call, { expected: "org-a", active: async () => "org-b", isStale });
+    expect(r).toEqual({ kind: "stale_context" });
+    expect(call).not.toHaveBeenCalled();
+    const same = await moveTeamCore(input, call, { expected: "ORG-A", active: async () => "org-a", isStale });
+    expect(same).toEqual({ kind: "moved", assignmentId: NEW, replayed: false });
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+
+  it("a workspace that cannot be read is no answer, never a call", async () => {
+    const call = vi.fn(async () => ({ data: null, error: null }));
+    const r = await moveTeamCore(input, call, {
+      expected: "org-a",
+      active: async () => {
+        throw new Error("no session");
+      },
+      isStale: () => false,
+    });
+    expect(r).toEqual({ kind: "unknown" });
+    expect(call).not.toHaveBeenCalled();
+  });
 });

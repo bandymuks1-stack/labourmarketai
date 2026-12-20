@@ -20,6 +20,9 @@
  *   not_authorized — the caller lacks either rule; nothing was written;
  *   refused        — a named refusal; nothing was written;
  *   unavailable    — the RPC is not in the database yet; nothing was written;
+ *   stale_context  — the screen was rendered for another workspace than the
+ *                    one active now (switched in another tab); the RPC was
+ *                    not called, nothing was written;
  *   unknown        — no answer to read (network, timeout). One transaction:
  *                    either all of it committed or none; the same request
  *                    sent again tells which.
@@ -44,6 +47,7 @@ export type MoveTeamResult =
   | { readonly kind: "not_authorized" }
   | { readonly kind: "refused"; readonly code: MoveTeamRefusal }
   | { readonly kind: "unavailable" }
+  | { readonly kind: "stale_context" }
   | { readonly kind: "unknown" };
 
 export interface MoveTeamRpcAnswer {
@@ -113,8 +117,18 @@ export async function moveTeamCore(
     readonly expectedMemberIds: readonly string[];
   },
   call: MoveTeamCall,
+  /** The workspace the screen was rendered for, and the workspace active
+   *  now. A mismatch refuses before the call (`isStaleWorkspaceContext`). */
+  workspace?: {
+    readonly expected: string;
+    readonly active: () => Promise<string>;
+    readonly isStale: (expected: string, active: string) => boolean;
+  },
 ): Promise<MoveTeamResult> {
   try {
+    if (workspace && workspace.isStale(workspace.expected, await workspace.active())) {
+      return { kind: "stale_context" };
+    }
     return moveTeamOutcome(
       await call({
         sourceAssignmentId: input.fromAssignmentId,

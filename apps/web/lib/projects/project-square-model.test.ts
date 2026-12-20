@@ -173,6 +173,8 @@ describe("the square after a team Move", () => {
     expect(squareTeamMoveOutcome({ kind: "refused", code: "member_set_changed" })).toBe("changed");
     expect(squareTeamMoveOutcome({ kind: "unavailable" })).toBe("unavailable");
     expect(squareTeamMoveOutcome({ kind: "unknown" })).toBe("unknown");
+    // The workspace changed in another tab: nothing was sent.
+    expect(squareTeamMoveOutcome({ kind: "stale_context" })).toBe("stale");
   });
 });
 

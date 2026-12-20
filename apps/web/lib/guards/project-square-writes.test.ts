@@ -102,6 +102,19 @@ describe("project square writes", () => {
     expect(BOARD).toMatch(/card\.kind === "team" && !teamMoveOff/);
   });
 
+  it("the team move carries the displayed workspace and is refused before the RPC when it is stale", () => {
+    expect(BOARD).toMatch(/moveTeamAssignmentAction\(\{[\s\S]*?expectedWorkspaceId: expectedWorkspaceId \?\? "",[\s\S]*?\}\)/);
+    expect(BOARD).toMatch(/if \(outcome === "stale"\) \{\s+setBusy\(false\);\s+return setRead\(\{ kind: "notice", notice: "stale" \}\);/);
+    const action = fnBody(ACTIONS, "export async function moveTeamAssignmentAction");
+    expect(ACTIONS).toMatch(/import \{ getWorkspaceContext \} from "@\/lib\/company\/active-organization"/);
+    expect(ACTIONS).toMatch(/import \{ isStaleWorkspaceContext \} from "@\/lib\/conversation\/dispatch-core"/);
+    expect(action).toMatch(/expectedWorkspaceId\.length === 0 \|\|/);
+    expect(action).toMatch(/active: async \(\) => \(await getWorkspaceContext\(\)\)\.activeWorkspaceId,\s+isStale: isStaleWorkspaceContext,/);
+    // The core compares before its one call.
+    expect(CORE.indexOf("workspace.isStale(")).toBeGreaterThan(-1);
+    expect(CORE.indexOf("workspace.isStale(")).toBeLessThan(CORE.indexOf("await call("));
+  });
+
   it("a team preview is the moving row's people as a SET, not a count", () => {
     const loader = fnBody(WHAT_IF, "export async function loadProjectGroupMoveWhatIf");
     expect(loader).toMatch(/if \(!sameProfileSet\(\[\.\.\.selected\], row\.members\.map\(\(m\) => m\.profileId\)\)\) return \{ kind: "not-found" \};/);

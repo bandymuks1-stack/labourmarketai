@@ -10,6 +10,8 @@ import {
   type TeamAssignResult,
 } from "@/lib/projects/team-assignment";
 import { moveTeamCore, type MoveTeamResult } from "@/lib/projects/move-team-core";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { isStaleWorkspaceContext } from "@/lib/conversation/dispatch-core";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 
@@ -67,16 +69,24 @@ export async function endTeamAssignmentAction(input: {
  * through `moveTeamCore` (one transaction in the database; both authority
  * rules before any write; no two-write fallback). `requestId` is made once
  * per what-if on the screen and sent again on a retry: a replay writes
- * nothing and returns the recorded result.
+ * nothing and returns the recorded result. `expectedWorkspaceId` is the
+ * workspace the screen was rendered for: a preview left open after a switch
+ * in another tab is refused (`stale_context`) before the RPC, by the ONE
+ * comparison (`isStaleWorkspaceContext`) against the ONE resolver
+ * (`getWorkspaceContext`). Never authority: it can only refuse.
  */
 export async function moveTeamAssignmentAction(input: {
   fromAssignmentId: string;
   toProjectId: string;
   requestId: string;
   expectedMemberIds: readonly string[];
+  expectedWorkspaceId: string;
 }): Promise<MoveTeamResult> {
   const members = Array.isArray(input.expectedMemberIds) ? input.expectedMemberIds : [];
+  const expectedWorkspaceId = typeof input.expectedWorkspaceId === "string" ? input.expectedWorkspaceId : "";
   if (
+    expectedWorkspaceId.length === 0 ||
+    expectedWorkspaceId.length > 64 ||
     !UUID.test(input.fromAssignmentId) ||
     !UUID.test(input.toProjectId) ||
     !UUID.test(input.requestId) ||
@@ -94,6 +104,11 @@ export async function moveTeamAssignmentAction(input: {
       expectedMemberIds: [...new Set(members.map((m) => m.toLowerCase()))],
     },
     (args) => callMoveTeamAssignment(args),
+    {
+      expected: expectedWorkspaceId,
+      active: async () => (await getWorkspaceContext()).activeWorkspaceId,
+      isStale: isStaleWorkspaceContext,
+    },
   );
   if (result.kind === "moved" || result.kind === "already_moved" || result.kind === "unknown") {
     revalidatePath("/", "layout");

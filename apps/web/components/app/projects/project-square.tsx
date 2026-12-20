@@ -235,6 +235,8 @@ function SquareCardView({
       )}
       data-testid="project-square-card"
       data-card-kind={card.kind}
+      data-team-id={card.kind === "team" ? card.teamId : undefined}
+      data-assignment-id={card.kind === "team" ? card.assignmentId : undefined}
     >
       <div className="flex items-center gap-3">
         {card.kind === "person" ? (
@@ -281,6 +283,7 @@ function SquareCardView({
                 className="flex min-h-11 w-full items-center rounded-md border border-ink-600 px-3 text-left text-sm text-text-primary hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
                 onClick={() => onPick(to)}
                 data-testid="project-square-target"
+                data-project-id={to.projectId}
               >
                 {to.title}
               </button>
@@ -442,8 +445,15 @@ function MovePanel({
         toProjectId: to.projectId,
         requestId,
         expectedMemberIds: read.memberIds,
+        expectedWorkspaceId: expectedWorkspaceId ?? "",
       });
       const outcome = squareTeamMoveOutcome(res);
+      // The workspace changed in another tab: this preview belongs to the
+      // other one; nothing was sent.
+      if (outcome === "stale") {
+        setBusy(false);
+        return setRead({ kind: "notice", notice: "stale" });
+      }
       if (outcome !== "unavailable") router.refresh();
       if (outcome === "moved") return onDone(tSim("moved", words), true);
       setBusy(false);

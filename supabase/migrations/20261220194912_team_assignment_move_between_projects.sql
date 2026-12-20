@@ -30,15 +30,26 @@
 --      target ((can_manage_project(target) AND (manages_organization(team)
 --      OR is_admin())) OR is_admin()). A missing row answers the same 42501;
 --   2. LOCK ORDER (always the same, so two moves, or a move and a project
---      completion, cannot deadlock): first the two project rows, FOR SHARE,
---      in ascending id order; then the source assignment row, FOR UPDATE.
+--      completion, cannot deadlock), row locks only, never a table lock:
+--        L1  the two project rows, FOR SHARE, ascending id;
+--        L2  the source assignment row, FOR UPDATE;
+--        L3  the team's organizations row, FOR UPDATE;
+--        L4  every engagement_contexts row of that team, FOR SHARE,
+--            ascending id.
 --      FOR SHARE on the target blocks a concurrent completion (UPDATE /
 --      FOR UPDATE of that project) until this transaction ends, and a move
 --      that waited behind a completion reads the committed status: a
 --      completed target is refused (project_completed) with no write, the
 --      source stays active. FOR UPDATE on the source serializes the moves of
---      one row;
---   2b. after both locks: ONE v_effective_at := clock_timestamp() (not now(),
+--      one row. L3: engagement_contexts.organization_id is a direct,
+--      non-deferrable FK to organizations, so a member insert holds FOR KEY
+--      SHARE on the team row until it commits; FOR UPDATE conflicts with it,
+--      so the move waits for an uncommitted join (and a later join waits for
+--      the move). L4: an uncommitted end or change of a member (or of a
+--      manager engagement of the team) holds its row; FOR SHARE waits for it
+--      and then reads the committed row. Everything after L4 is read in new
+--      statements, so it sees the committed membership;
+--   2b. after all four locks: ONE v_effective_at := clock_timestamp() (not now(),
 --      the transaction start) is the instant of the member comparison, the
 --      target's assigned_at and the source's ended_at; and BOTH authority rules
 --      are checked again in the fresh READ COMMITTED snapshot, so a right
@@ -166,7 +177,7 @@ begin
     raise exception 'Not authorized to move this team assignment' using errcode = '42501';
   end if;
 
-  -- LOCK 1 of 2: both projects, FOR SHARE, ascending id. A completion of the
+  -- LOCK 1 of 4: both projects, FOR SHARE, ascending id. A completion of the
   -- target that holds its row is waited for; the status read here is the
   -- committed one after that wait.
   for v_lock in
@@ -182,7 +193,7 @@ begin
     end if;
   end loop;
 
-  -- LOCK 2 of 2: the source row: every move of it waits here for the one
+  -- LOCK 2 of 4: the source row: every move of it waits here for the one
   -- before, and is read again as that one left it.
   select ta.id, ta.team_org_id, ta.project_id, ta.work_object_id, ta.task_id,
          ta.ended_at, ta.replaced_by_id, ta.move_request_id
@@ -194,7 +205,28 @@ begin
     raise exception 'Not authorized to move this team assignment' using errcode = '42501';
   end if;
 
-  -- Both locks are held. ONE instant for everything this move reads and
+  -- LOCK 3 of 4: the team's organizations row, FOR UPDATE. A member insert
+  -- (direct, non-deferrable FK engagement_contexts.organization_id) holds
+  -- FOR KEY SHARE on this row until it commits: this waits for it, and a
+  -- join that starts later waits for this move.
+  select o.id, o.organization_type into v_team
+    from public.organizations o
+   where o.id = v_src.team_org_id
+     for update;
+  if not found or v_team.organization_type is distinct from 'team' then
+    raise exception 'not_a_team' using errcode = '22023';
+  end if;
+
+  -- LOCK 4 of 4: every engagement of the team, FOR SHARE, ascending id. An
+  -- uncommitted end or change of a member or a manager engagement is waited
+  -- for; the reads below are new statements and see the committed rows.
+  perform 1
+     from public.engagement_contexts ec
+    where ec.organization_id = v_src.team_org_id
+    order by ec.id
+      for share;
+
+  -- All four locks are held. ONE instant for everything this move reads and
   -- writes: clock_timestamp(), not now() (now() is the transaction start, so
   -- a member who joined while this move waited for a lock would be missed by
   -- the comparison yet carried by the move).
@@ -250,12 +282,8 @@ begin
     raise exception 'same_project' using errcode = '22023';
   end if;
 
-  -- The same target checks as assign_team_to_work_v1.
-  select o.id, o.organization_type into v_team
-    from public.organizations o where o.id = v_src.team_org_id;
-  if not found or v_team.organization_type is distinct from 'team' then
-    raise exception 'not_a_team' using errcode = '22023';
-  end if;
+  -- The same target checks as assign_team_to_work_v1 (the team type was
+  -- checked under LOCK 3).
   if not v_target_found then
     raise exception 'Not authorized to move this team assignment' using errcode = '42501';
   end if;

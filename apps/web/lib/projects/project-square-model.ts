@@ -181,9 +181,11 @@ export function squareCardMovable(card: SquareCard, columns: readonly SquareColu
  *   failed      — refused before any write;
  *   unknown     — no answer: the board reads again, Move sends the same
  *                 request (a replay writes nothing);
- *   unavailable — the move is not in the database yet: Move stays off.
+ *   unavailable — the move is not in the database yet: Move stays off;
+ *   stale       — the workspace changed in another tab since this screen was
+ *                 rendered: nothing was sent to the database.
  */
-export type SquareTeamMoveOutcome = "moved" | "changed" | "failed" | "unknown" | "unavailable";
+export type SquareTeamMoveOutcome = "moved" | "changed" | "failed" | "unknown" | "unavailable" | "stale";
 
 export function squareTeamMoveOutcome(result: MoveTeamResult): SquareTeamMoveOutcome {
   switch (result.kind) {
@@ -197,6 +199,8 @@ export function squareTeamMoveOutcome(result: MoveTeamResult): SquareTeamMoveOut
       return "failed";
     case "unavailable":
       return "unavailable";
+    case "stale_context":
+      return "stale";
     case "unknown":
       return "unknown";
   }
