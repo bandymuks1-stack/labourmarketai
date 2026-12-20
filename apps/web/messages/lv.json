@@ -7265,6 +7265,7 @@
     "capacity": {
       "heading": "Kurš tagad ir brīvs",
       "free": "brīvs",
+      "freeNoLeaveData": "brīvs (nav prombūtnes datu)",
       "away": "prombūtnē",
       "awayUntil": "prombūtnē līdz {date}",
       "summary": "{free} brīvi · {committed} darbā · {away} prombūtnē",
@@ -7272,7 +7273,7 @@
       "booked": "rezervēts",
       "until": "līdz {date}",
       "undated": "datumi nav norādīti",
-      "outlookHeading": "Brīvie cilvēki, nākamās 4 nedēļas",
+      "outlookHeading": "Brīvi pēc plāna, nākamās 4 nedēļas",
       "outlookWeek": "No {date}: brīvi {free} no {total}",
       "more": "{count, plural, zero {vēl # cilvēku plānošanas lapā} one {vēl # cilvēks plānošanas lapā} other {vēl # cilvēki plānošanas lapā}}",
       "assign": "Piešķirt projektam",
@@ -7412,7 +7413,7 @@
           "assign": "Piešķirt projektam",
           "openCalendar": "Atvērt kalendāru"
         },
-        "inviteShareLinkLabel": "Saite uzaicinātajam",
+        "inviteShareLinkLabel": "Reģistrācijas saite — reģistrējieties ar uzaicināto e-pastu",
         "inviteShareCopy": "Kopēt saiti",
         "inviteShareCopied": "Nokopēts"
       }

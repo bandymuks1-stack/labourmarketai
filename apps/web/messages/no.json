@@ -7265,6 +7265,7 @@
     "capacity": {
       "heading": "Hvem er ledig nå",
       "free": "ledig",
+      "freeNoLeaveData": "ledig (ingen fraværsdata)",
       "away": "borte",
       "awayUntil": "borte til {date}",
       "summary": "{free} ledige · {committed} i arbeid · {away} borte",
@@ -7272,7 +7273,7 @@
       "booked": "booket",
       "until": "til {date}",
       "undated": "uten datoer",
-      "outlookHeading": "Ledige folk, neste 4 uker",
+      "outlookHeading": "Ledige etter plan, neste 4 uker",
       "outlookWeek": "Fra {date}: {free} av {total} ledige",
       "more": "{count, plural, =1 {1 person til på planleggingssiden} other {# personer til på planleggingssiden}}",
       "assign": "Sett på et prosjekt",
@@ -7412,7 +7413,7 @@
           "assign": "Tildel prosjekt",
           "openCalendar": "Åpne kalender"
         },
-        "inviteShareLinkLabel": "Lenke til den inviterte",
+        "inviteShareLinkLabel": "Registreringslenke — registrer deg med den inviterte e-posten",
         "inviteShareCopy": "Kopier lenke",
         "inviteShareCopied": "Kopiert"
       }

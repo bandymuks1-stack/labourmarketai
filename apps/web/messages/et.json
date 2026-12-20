@@ -7265,6 +7265,7 @@
     "capacity": {
       "heading": "Kes on praegu vaba",
       "free": "vaba",
+      "freeNoLeaveData": "vaba (puhkuseandmed puuduvad)",
       "away": "eemal",
       "awayUntil": "eemal kuni {date}",
       "summary": "{free} vaba · {committed} tööl · {away} eemal",
@@ -7272,7 +7273,7 @@
       "booked": "broneeritud",
       "until": "kuni {date}",
       "undated": "kuupäevad puuduvad",
-      "outlookHeading": "Vabad inimesed, järgmised 4 nädalat",
+      "outlookHeading": "Vabad plaani järgi, järgmised 4 nädalat",
       "outlookWeek": "Alates {date}: {free} / {total} vaba",
       "more": "{count, plural, =1 {veel 1 inimene planeerimislehel} other {veel # inimest planeerimislehel}}",
       "assign": "Määra projekti",
@@ -7412,7 +7413,7 @@
           "assign": "Määra projektile",
           "openCalendar": "Ava kalender"
         },
-        "inviteShareLinkLabel": "Link kutsutule",
+        "inviteShareLinkLabel": "Registreerimislink — registreeru kutsutud e-postiga",
         "inviteShareCopy": "Kopeeri link",
         "inviteShareCopied": "Kopeeritud"
       }

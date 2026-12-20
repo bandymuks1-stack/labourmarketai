@@ -1269,9 +1269,7 @@
   "companyActionRooms": {
     "backToActions": "Actiecentrum",
     "company": {
-      "context": "Bedrijf · Profiel & behoeften",
-      "primaryLabel": "Nieuwe behoefte / nieuw project",
-      "projectsLabel": "Projecten"
+      "context": "Bedrijf · Profiel & behoeften"
     },
     "candidates": {
       "context": "Bedrijf · Werven",
@@ -1286,8 +1284,7 @@
       "primaryLabel": "Beheer uw pool"
     },
     "projects": {
-      "context": "Bedrijf · Projecten",
-      "primaryLabel": "Nieuw project"
+      "context": "Bedrijf · Projecten"
     }
   },
   "marketMap": {
@@ -1938,6 +1935,7 @@
     "capacity": {
       "heading": "Wie is nu vrij (volgens planning)",
       "free": "vrij",
+      "freeNoLeaveData": "vrij (geen verlofgegevens)",
       "away": "afwezig",
       "awayUntil": "afwezig tot {date}",
       "summary": "Volgens planning: {free} vrij · {committed} ingepland · {away} afwezig",
@@ -1945,7 +1943,7 @@
       "booked": "geboekt",
       "until": "tot {date}",
       "undated": "geen data ingesteld",
-      "outlookHeading": "Vrije mensen, komende 4 weken",
+      "outlookHeading": "Vrij volgens planning, komende 4 weken",
       "outlookWeek": "Vanaf {date}: {free} van {total} vrij",
       "more": "{count, plural, =1 {nog 1 persoon op de planningspagina} other {nog # mensen op de planningspagina}}",
       "assign": "Op een project zetten",
@@ -2426,7 +2424,7 @@
         "activeWorkersHeading": "Gekoppelde werknemers",
         "noWorkersHeading": "Nog geen gekoppelde werknemers",
         "noWorkersBody": "Nodig de eerste persoon uit per e-mail.",
-        "inviteHeading": "Nodig een werknemer uit per e-mail",
+        "inviteHeading": "Nodig een werknemer uit",
         "operations": {
           "columnHeading": "Rol en logboek",
           "setupNote": "Operationele rollen zijn nog niet toegewezen. Stel per persoon de rol en de werkjournaalbeoordeling in onder „Rol en logboek”.",
@@ -2568,7 +2566,7 @@
           "reviewOff": "Beoordeling uit",
           "manage": "Leden en beoordeling beheren →"
         },
-        "inviteShareLinkLabel": "Link voor de uitgenodigde persoon",
+        "inviteShareLinkLabel": "Registratielink — registreren met het uitgenodigde e-mailadres",
         "inviteShareCopy": "Link kopiëren",
         "inviteShareCopied": "Gekopieerd"
       },
@@ -6849,7 +6847,7 @@
     },
     "statusTitle": "Operationele status",
     "statusEmpty": "Nog geen status ingesteld",
-    "statusHelper": "\"Klaar\" betekent klaar volgens de operationele velden die u hier bijhoudt — het is geen automatische juridische verificatie of documentgoedkeuring.",
+    "statusHelper": "\"Klaar\" — door u gezet of afgeleid uit vaardigheden en werkbewijs — is geen juridische verificatie, documentgoedkeuring of AI-oordeel.",
     "save": "Opslaan",
     "saving": "Opslaan…",
     "saved": "Opgeslagen",

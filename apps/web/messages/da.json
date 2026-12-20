@@ -1269,9 +1269,7 @@
   "companyActionRooms": {
     "backToActions": "Handlingscenter",
     "company": {
-      "context": "Virksomhed · Profil og behov",
-      "primaryLabel": "Nyt behov / projekt",
-      "projectsLabel": "Projekter"
+      "context": "Virksomhed · Profil og behov"
     },
     "candidates": {
       "context": "Virksomhed · Ansæt",
@@ -1286,8 +1284,7 @@
       "primaryLabel": "Administrer din pulje"
     },
     "projects": {
-      "context": "Virksomhed · Projekter",
-      "primaryLabel": "Nyt projekt"
+      "context": "Virksomhed · Projekter"
     }
   },
   "marketMap": {
@@ -1938,6 +1935,7 @@
     "capacity": {
       "heading": "Hvem er ledig nu",
       "free": "ledig",
+      "freeNoLeaveData": "ledig (ingen fraværsdata)",
       "away": "fraværende",
       "awayUntil": "fraværende indtil {date}",
       "summary": "{free} ledige · {committed} i arbejde · {away} fraværende",
@@ -1945,7 +1943,7 @@
       "booked": "booket",
       "until": "til {date}",
       "undated": "uden datoer",
-      "outlookHeading": "Ledige personer, næste 4 uger",
+      "outlookHeading": "Ledige efter plan, næste 4 uger",
       "outlookWeek": "Fra {date}: {free} af {total} ledige",
       "more": "{count, plural, =1 {1 person mere på planlægningssiden} other {# personer mere på planlægningssiden}}",
       "assign": "Sæt på et projekt",
@@ -2426,7 +2424,7 @@
         "activeWorkersHeading": "Tilknyttede arbejdstagere",
         "noWorkersHeading": "Endnu ingen tilknyttede arbejdstagere",
         "noWorkersBody": "Inviter den første person via e-mail.",
-        "inviteHeading": "Inviter en arbejdstager via e-mail",
+        "inviteHeading": "Inviter en arbejdstager",
         "operations": {
           "columnHeading": "Rolle og journal",
           "setupNote": "Operationelle roller er endnu ikke tildelt. Indstil hver persons rolle og gennemgang af arbejdsjournalen under „Rolle og journal“.",
@@ -2568,7 +2566,7 @@
           "reviewOff": "Gennemgang fra",
           "manage": "Administrer medlemmer og gennemgang →"
         },
-        "inviteShareLinkLabel": "Link til den inviterede",
+        "inviteShareLinkLabel": "Tilmeldingslink — tilmeld dig med den inviterede e-mail",
         "inviteShareCopy": "Kopiér link",
         "inviteShareCopied": "Kopieret"
       },
@@ -6388,7 +6386,7 @@
     },
     "statusTitle": "Driftsstatus",
     "statusEmpty": "Ingen status sat endnu",
-    "statusHelper": "\"Klar\" betyder klar ifølge de driftsfelter, du følger her — det er ikke automatisk juridisk verificering eller godkendelse af dokumenter.",
+    "statusHelper": "\"Klar\" — sat af dig eller ud fra færdigheder og dokumentation af arbejde — er ikke juridisk verificering, godkendelse af dokumenter eller en AI-vurdering.",
     "save": "Gem",
     "saving": "Gemmer…",
     "saved": "Gemt",

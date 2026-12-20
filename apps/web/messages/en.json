@@ -1269,9 +1269,7 @@
   "companyActionRooms": {
     "backToActions": "Action center",
     "company": {
-      "context": "Company · Profile & needs",
-      "primaryLabel": "New need / project",
-      "projectsLabel": "Projects"
+      "context": "Company · Profile & needs"
     },
     "candidates": {
       "context": "Company · Hire",
@@ -1286,8 +1284,7 @@
       "primaryLabel": "Manage your pool"
     },
     "projects": {
-      "context": "Company · Projects",
-      "primaryLabel": "New project"
+      "context": "Company · Projects"
     }
   },
   "marketMap": {
@@ -1938,6 +1935,7 @@
     "capacity": {
       "heading": "Who is free now (by plan)",
       "free": "free",
+      "freeNoLeaveData": "free (no leave data)",
       "away": "away",
       "awayUntil": "away until {date}",
       "summary": "By plan: {free} free · {committed} assigned to work · {away} away",
@@ -1945,7 +1943,7 @@
       "booked": "booked",
       "until": "until {date}",
       "undated": "no dates set",
-      "outlookHeading": "Free people, next 4 weeks",
+      "outlookHeading": "Free by plan, next 4 weeks",
       "outlookWeek": "From {date}: {free} of {total} free",
       "more": "{count, plural, =1 {1 more person on the planning page} other {# more people on the planning page}}",
       "assign": "Put on a project",
@@ -2426,7 +2424,7 @@
         "activeWorkersHeading": "Linked workers",
         "noWorkersHeading": "No linked workers yet",
         "noWorkersBody": "Invite the first person by email.",
-        "inviteHeading": "Invite a worker by email",
+        "inviteHeading": "Invite a worker",
         "operations": {
           "columnHeading": "Role and journal",
           "setupNote": "Operational roles are not assigned yet. Set each person's role and work journal review under “Role and journal”.",
@@ -2568,7 +2566,7 @@
           "reviewOff": "Review off",
           "manage": "Manage members and review →"
         },
-        "inviteShareLinkLabel": "Link for the person you invited",
+        "inviteShareLinkLabel": "Sign-up link — register with the invited email",
         "inviteShareCopy": "Copy link",
         "inviteShareCopied": "Copied"
       },
@@ -6849,7 +6847,7 @@
     },
     "statusTitle": "Operational status",
     "statusEmpty": "No status set yet",
-    "statusHelper": "\"Ready\" means ready according to the operational fields you track here — it is not automatic legal verification or document approval.",
+    "statusHelper": "\"Ready\" — whether you set it or it comes from skills and work evidence — is not legal verification, document approval or an AI judgement.",
     "save": "Save",
     "saving": "Saving…",
     "saved": "Saved",

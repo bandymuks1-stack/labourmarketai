@@ -895,10 +895,12 @@ export function ProjectOperationsBoard({
         )}
       </section>
 
-      {/* The legal and privacy lines, once each, no heading: a "ready"
-          status is the manager's own mark, not a legal verification; no
-          document counts as received unless a manager marks it; skill
-          clarifications stay private to the worker. */}
+      {/* The legal and privacy lines, once each, no heading. statusHelper
+          covers BOTH "ready" chips — the manager-set status (ops-status-chip)
+          and the computed skills-and-evidence readiness (ops-worker-readiness):
+          neither is a legal verification or an AI judgement. No document
+          counts as received unless a manager marks it; skill clarifications
+          stay private to the worker. */}
       <ul className="flex flex-col gap-1 text-meta text-text-muted" data-testid="ops-status-legal">
         <li>{labels.statusHelper}</li>
         <li>{labels.documentsNote}</li>

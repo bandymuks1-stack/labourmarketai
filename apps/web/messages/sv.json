@@ -1269,9 +1269,7 @@
   "companyActionRooms": {
     "backToActions": "Åtgärdscenter",
     "company": {
-      "context": "Företag · Profil och behov",
-      "primaryLabel": "Nytt behov / projekt",
-      "projectsLabel": "Projekt"
+      "context": "Företag · Profil och behov"
     },
     "candidates": {
       "context": "Företag · Anställ",
@@ -1286,8 +1284,7 @@
       "primaryLabel": "Hantera din pool"
     },
     "projects": {
-      "context": "Företag · Projekt",
-      "primaryLabel": "Nytt projekt"
+      "context": "Företag · Projekt"
     }
   },
   "marketMap": {
@@ -1938,6 +1935,7 @@
     "capacity": {
       "heading": "Vem är ledig nu (enligt plan)",
       "free": "ledig",
+      "freeNoLeaveData": "ledig (ingen frånvarodata)",
       "away": "borta",
       "awayUntil": "borta till {date}",
       "summary": "Enligt plan: {free} lediga · {committed} tilldelade arbete · {away} borta",
@@ -1945,7 +1943,7 @@
       "booked": "bokad",
       "until": "till {date}",
       "undated": "utan datum",
-      "outlookHeading": "Lediga personer, nästa 4 veckor",
+      "outlookHeading": "Lediga enligt plan, nästa 4 veckor",
       "outlookWeek": "Från {date}: {free} av {total} lediga",
       "more": "{count, plural, =1 {1 person till på planeringssidan} other {# personer till på planeringssidan}}",
       "assign": "Sätt på ett projekt",
@@ -2426,7 +2424,7 @@
         "activeWorkersHeading": "Kopplade arbetstagare",
         "noWorkersHeading": "Inga kopplade arbetstagare ännu",
         "noWorkersBody": "Bjud in den första personen via e-post.",
-        "inviteHeading": "Bjud in en arbetstagare via e-post",
+        "inviteHeading": "Bjud in en arbetstagare",
         "operations": {
           "columnHeading": "Roll och journal",
           "setupNote": "Operativa roller har inte tilldelats ännu. Ställ in varje persons roll och granskning av arbetsjournalen under ”Roll och journal”.",
@@ -2568,7 +2566,7 @@
           "reviewOff": "Granskning av",
           "manage": "Hantera medlemmar och granskning →"
         },
-        "inviteShareLinkLabel": "Länk till den inbjudna",
+        "inviteShareLinkLabel": "Registreringslänk — registrera dig med den inbjudna e-postadressen",
         "inviteShareCopy": "Kopiera länk",
         "inviteShareCopied": "Kopierad"
       },
@@ -6849,7 +6847,7 @@
     },
     "statusTitle": "Driftstatus",
     "statusEmpty": "Ingen status angiven än",
-    "statusHelper": "\"Redo\" betyder redo enligt de driftfält du följer upp här – det är ingen automatisk juridisk verifiering eller dokumentgodkännande.",
+    "statusHelper": "\"Redo\" — satt av dig eller utifrån färdigheter och arbetsbelägg — är ingen juridisk verifiering, inget dokumentgodkännande och ingen AI-bedömning.",
     "save": "Spara",
     "saving": "Sparar…",
     "saved": "Sparat",

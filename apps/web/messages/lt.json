@@ -1269,9 +1269,7 @@
   "companyActionRooms": {
     "backToActions": "Veiksmų centras",
     "company": {
-      "context": "Įmonė · Profilis ir poreikiai",
-      "primaryLabel": "Naujas poreikis / projektas",
-      "projectsLabel": "Projektai"
+      "context": "Įmonė · Profilis ir poreikiai"
     },
     "candidates": {
       "context": "Įmonė · Samdyti",
@@ -1286,8 +1284,7 @@
       "primaryLabel": "Tvarkyti rezervą"
     },
     "projects": {
-      "context": "Įmonė · Projektai",
-      "primaryLabel": "Naujas projektas"
+      "context": "Įmonė · Projektai"
     }
   },
   "marketMap": {
@@ -1938,6 +1935,7 @@
     "capacity": {
       "heading": "Kas laisvas dabar (pagal planą)",
       "free": "laisvas",
+      "freeNoLeaveData": "laisvas (nėra atostogų duomenų)",
       "away": "nedirba",
       "awayUntil": "nedirba iki {date}",
       "summary": "Pagal planą: {free} laisvi · {committed} paskirti darbui · {away} nedirba",
@@ -1945,7 +1943,7 @@
       "booked": "užimtas",
       "until": "iki {date}",
       "undated": "datos nenurodytos",
-      "outlookHeading": "Laisvi žmonės artimiausias 4 savaites",
+      "outlookHeading": "Laisvi pagal planą artimiausias 4 savaites",
       "outlookWeek": "Nuo {date}: laisvi {free} iš {total}",
       "more": "{count, plural, one {dar # žmogus planavimo puslapyje} few {dar # žmonės planavimo puslapyje} many {dar # žmogaus planavimo puslapyje} other {dar # žmonių planavimo puslapyje}}",
       "assign": "Priskirti projektui",
@@ -2426,7 +2424,7 @@
         "activeWorkersHeading": "Susiję darbuotojai",
         "noWorkersHeading": "Dar nėra susietų darbuotojų",
         "noWorkersBody": "Pakvieskite pirmą žmogų el. paštu.",
-        "inviteHeading": "Pakviesti darbuotoją el. paštu",
+        "inviteHeading": "Pakviesti darbuotoją",
         "operations": {
           "columnHeading": "Rolė ir žurnalas",
           "setupNote": "Operacinės rolės dar nepriskirtos. Rolę ir darbo žurnalo peržiūrą nustatote kiekvieno žmogaus skiltyje „Rolė ir žurnalas“.",
@@ -2568,7 +2566,7 @@
           "reviewOff": "Peržiūra išjungta",
           "manage": "Tvarkyti narius ir peržiūrą →"
         },
-        "inviteShareLinkLabel": "Nuoroda pakviestajam",
+        "inviteShareLinkLabel": "Registracijos nuoroda — registruotis pakviestu el. paštu",
         "inviteShareCopy": "Kopijuoti nuorodą",
         "inviteShareCopied": "Nukopijuota"
       },
@@ -6849,7 +6847,7 @@
     },
     "statusTitle": "Operacinė būsena",
     "statusEmpty": "Būsena dar nenustatyta",
-    "statusHelper": "„Paruošta“ reiškia paruošta pagal čia jūsų sekamus operacinius laukus — tai nėra automatinis teisinis patvirtinimas ar dokumentų priėmimas.",
+    "statusHelper": "„Paruošta“ ir „Pasiruošęs“ — jūsų pažymėta ar pagal įgūdžius ir darbo įrodymus — nėra teisinis patvirtinimas, dokumentų priėmimas ar DI vertinimas.",
     "save": "Išsaugoti",
     "saving": "Saugoma…",
     "saved": "Išsaugota",

@@ -1269,9 +1269,7 @@
   "companyActionRooms": {
     "backToActions": "Aktionszentrum",
     "company": {
-      "context": "Unternehmen · Profil & Bedarfe",
-      "primaryLabel": "Neuer Bedarf / neues Projekt",
-      "projectsLabel": "Projekte"
+      "context": "Unternehmen · Profil & Bedarfe"
     },
     "candidates": {
       "context": "Unternehmen · Einstellen",
@@ -1286,8 +1284,7 @@
       "primaryLabel": "Ihren Pool verwalten"
     },
     "projects": {
-      "context": "Unternehmen · Projekte",
-      "primaryLabel": "Neues Projekt"
+      "context": "Unternehmen · Projekte"
     }
   },
   "marketMap": {
@@ -1938,6 +1935,7 @@
     "capacity": {
       "heading": "Wer ist jetzt frei (laut Plan)",
       "free": "frei",
+      "freeNoLeaveData": "frei (keine Abwesenheitsdaten)",
       "away": "abwesend",
       "awayUntil": "abwesend bis {date}",
       "summary": "Laut Plan: {free} frei · {committed} einem Einsatz zugeteilt · {away} abwesend",
@@ -1945,7 +1943,7 @@
       "booked": "gebucht",
       "until": "bis {date}",
       "undated": "ohne Termine",
-      "outlookHeading": "Freie Personen, nächste 4 Wochen",
+      "outlookHeading": "Frei laut Plan, nächste 4 Wochen",
       "outlookWeek": "Ab {date}: {free} von {total} frei",
       "more": "{count, plural, =1 {1 weitere Person auf der Planungsseite} other {# weitere Personen auf der Planungsseite}}",
       "assign": "Einem Projekt zuweisen",
@@ -2426,7 +2424,7 @@
         "activeWorkersHeading": "Verknüpfte Arbeitskräfte",
         "noWorkersHeading": "Noch keine verknüpften Arbeitskräfte",
         "noWorkersBody": "Laden Sie die erste Person per E-Mail ein.",
-        "inviteHeading": "Arbeitskraft per E-Mail einladen",
+        "inviteHeading": "Arbeitskraft einladen",
         "operations": {
           "columnHeading": "Rolle und Journal",
           "setupNote": "Betriebsrollen sind noch nicht zugewiesen. Rolle und Arbeitsjournal-Prüfung legen Sie bei jeder Person unter „Rolle und Journal“ fest.",
@@ -2568,7 +2566,7 @@
           "reviewOff": "Prüfung aus",
           "manage": "Mitglieder und Prüfung verwalten →"
         },
-        "inviteShareLinkLabel": "Link für die eingeladene Person",
+        "inviteShareLinkLabel": "Registrierungslink — mit der eingeladenen E-Mail registrieren",
         "inviteShareCopy": "Link kopieren",
         "inviteShareCopied": "Kopiert"
       },
@@ -6849,7 +6847,7 @@
     },
     "statusTitle": "Einsatzstatus",
     "statusEmpty": "Noch kein Status gesetzt",
-    "statusHelper": "\"Bereit\" bedeutet bereit gemäß den Einsatzfeldern, die Sie hier erfassen — es ist keine automatische rechtliche Verifizierung und keine Dokumentenfreigabe.",
+    "statusHelper": "\"Bereit\" — von Ihnen gesetzt oder aus Fähigkeiten und Arbeitsnachweisen abgeleitet — ist keine rechtliche Verifizierung, keine Dokumentenfreigabe und keine KI-Bewertung.",
     "save": "Speichern",
     "saving": "Wird gespeichert…",
     "saved": "Gespeichert",

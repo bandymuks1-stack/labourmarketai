@@ -307,7 +307,7 @@ export async function CompanyHomeFieldSection({
 
   // ── capacity x needs: DERIVED from the SAME outlook the capacity box shows ──
   const outlook = field.capacity.kind === "ok" ? (field.capacity.outlook ?? null) : null;
-  // No absence data: a free person reads "free?" with a dimmed dot.
+  // No absence data: a free person reads "free (no leave data)" with a dimmed dot.
   const absencesKnown = field.capacity.kind === "ok" ? field.capacity.absencesKnown : true;
   const gaps = deriveOutlookGaps(outlook);
   const opportunityHref = "/dashboard/opportunities" as "/dashboard";
@@ -739,7 +739,7 @@ export async function CompanyHomeFieldSection({
                   // The state in words — the same strings the row always carried.
                   const stateText =
                     w.state === "free"
-                      ? `${t("capacity.free")}${absencesKnown ? "" : "?"}`
+                      ? absencesKnown ? t("capacity.free") : t("capacity.freeNoLeaveData")
                       : w.state === "committed"
                         ? [
                             w.committedTo

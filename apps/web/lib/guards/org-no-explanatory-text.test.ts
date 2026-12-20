@@ -382,9 +382,38 @@ describe("organization workspace: states replace sentences", () => {
     expect(at(catalogue("lt.json"), "roleDashboards.company.programs.empty")).toBe("Programų nėra");
     expect(typeof at(catalogue("lt.json"), "roleDashboards.company.programs.recognition.hint")).toBe("string");
   });
-  it("a free person without absence data reads 'free?' with a dimmed dot", () => {
+  it("a free person without absence data reads 'free (no leave data)' with a dimmed dot; the outlook says 'by plan'", () => {
     const src = read("components/app/company-home-field-section.tsx");
-    expect(src).toMatch(/`\$\{t\("capacity\.free"\)\}\$\{absencesKnown \? "" : "\?"\}`/);
+    expect(src).toMatch(/absencesKnown \? t\("capacity\.free"\) : t\("capacity\.freeNoLeaveData"\)/);
+    expect(src).not.toMatch(/absencesKnown \? "" : "\?"/);
     expect(src).toMatch(/live: w\.state === "free" && absencesKnown/);
+    const lt = catalogue("lt.json");
+    expect(at(lt, "companyHome.capacity.freeNoLeaveData")).toBe("laisvas (nėra atostogų duomenų)");
+    expect(at(lt, "companyHome.capacity.outlookHeading")).toMatch(/pagal planą/);
+    expect(at(catalogue("en.json"), "companyHome.capacity.outlookHeading")).toMatch(/by plan/);
+  });
+  it("the invite says what happens: a link, signed up with the invited address (consequence in the labels)", () => {
+    const lt = catalogue("lt.json");
+    const en = catalogue("en.json");
+    expect(at(lt, "roleDashboards.company.workers.inviteHeading")).toBe("Pakviesti darbuotoją");
+    expect(at(en, "roleDashboards.company.workers.inviteHeading")).not.toMatch(/email/i);
+    expect(at(lt, "roleDashboards.company.workers.inviteShareLinkLabel")).toMatch(/pakviestu el\. paštu/);
+    expect(at(en, "roleDashboards.company.workers.inviteShareLinkLabel")).toMatch(/invited email/);
+  });
+  it("'ready' is not a verification for either chip: statusHelper names the computed readiness too", () => {
+    const lt = catalogue("lt.json");
+    const en = catalogue("en.json");
+    expect(at(en, "projectOps.statusHelper")).toMatch(/skills and work evidence/);
+    expect(at(en, "projectOps.statusHelper")).toMatch(/not legal verification[\s\S]*AI judgement/);
+    expect(at(lt, "projectOps.statusHelper")).toMatch(/Pasiruošęs[\s\S]*nėra teisinis patvirtinimas[\s\S]*DI vertinimas/);
+  });
+  it("organization settings keep the privacy assurance: the public profile is off by default and never shows private data", () => {
+    expect(read("app/[locale]/dashboard/company/settings/page.tsx")).toMatch(/<BusinessPublicProfilePanel\b/);
+    const panel = read("components/app/business-public-profile-panel.tsx");
+    expect(panel).toMatch(/t\("panelIntro"\)/);
+    expect(panel).toMatch(/t\("enableHint"\)/);
+    const en = catalogue("en.json");
+    expect(at(en, "businessProfile.panelIntro")).toMatch(/Off by default/);
+    expect(at(en, "businessProfile.enableHint")).toMatch(/Private data is never shown/);
   });
 });

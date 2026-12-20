@@ -17,6 +17,10 @@ const ACTIVE = ["lt", "en", "ru"] as const;
 // catalogs until the owner-gated legacy cleanup, and stays pinned below.
 const ROOMS = ["company", "candidates", "buyer", "projects"] as const;
 const COPY_ROOMS = [...ROOMS, "agency"] as const;
+// Rooms whose page mounts <CompanyActionNextActions> (or, for agency, whose
+// copy waits for the owner-gated cleanup) carry a primaryLabel. Dabar and Work
+// lead with their own action deck, so their room label left the catalogues.
+const LABEL_ROOMS = new Set<string>(["candidates", "buyer", "agency"]);
 
 function read(rel: string): string {
   return readFileSync(join(APP_ROOT, rel), "utf8");
@@ -75,8 +79,9 @@ describe("company action room copy present + non-silo in every active locale", (
       expect(str(m, "companyActionRooms.backToActions")).toBeTruthy();
     });
     for (const room of COPY_ROOMS) {
-      it(`${locale}: ${room} has its primaryLabel and no explanatory copy`, () => {
-        expect(str(m, `companyActionRooms.${room}.primaryLabel`), `${locale} ${room}.primaryLabel`).toBeTruthy();
+      it(`${locale}: ${room} has its primaryLabel only where it renders, and no explanatory copy`, () => {
+        if (LABEL_ROOMS.has(room)) expect(str(m, `companyActionRooms.${room}.primaryLabel`), `${locale} ${room}.primaryLabel`).toBeTruthy();
+        else expect(str(m, `companyActionRooms.${room}.primaryLabel`), `${locale} ${room}.primaryLabel`).toBe("");
         for (const k of ["whatTitle", "whatBody", "nextLine", "flow.step1", "flow.step2", "flow.step3"]) {
           expect(str(m, `companyActionRooms.${room}.${k}`), `${locale} ${room}.${k}`).toBe("");
         }

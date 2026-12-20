@@ -1269,9 +1269,7 @@
   "companyActionRooms": {
     "backToActions": "Centrum działań",
     "company": {
-      "context": "Firma · Profil i zapotrzebowanie",
-      "primaryLabel": "Nowe zapotrzebowanie / projekt",
-      "projectsLabel": "Projekty"
+      "context": "Firma · Profil i zapotrzebowanie"
     },
     "candidates": {
       "context": "Firma · Zatrudnianie",
@@ -1286,8 +1284,7 @@
       "primaryLabel": "Zarządzaj swoją pulą"
     },
     "projects": {
-      "context": "Firma · Projekty",
-      "primaryLabel": "Nowy projekt"
+      "context": "Firma · Projekty"
     }
   },
   "marketMap": {
@@ -1938,6 +1935,7 @@
     "capacity": {
       "heading": "Kto jest teraz wolny (według planu)",
       "free": "wolny",
+      "freeNoLeaveData": "wolny (brak danych o urlopach)",
       "away": "nieobecny",
       "awayUntil": "nieobecny do {date}",
       "summary": "Według planu: {free} wolnych · {committed} przydzielonych do pracy · {away} nieobecnych",
@@ -1945,7 +1943,7 @@
       "booked": "zarezerwowany",
       "until": "do {date}",
       "undated": "bez dat",
-      "outlookHeading": "Wolne osoby, najbliższe 4 tygodnie",
+      "outlookHeading": "Wolni według planu, najbliższe 4 tygodnie",
       "outlookWeek": "Od {date}: wolnych {free} z {total}",
       "more": "{count, plural, one {jeszcze # osoba na stronie planowania} few {jeszcze # osoby na stronie planowania} many {jeszcze # osób na stronie planowania} other {jeszcze # osoby na stronie planowania}}",
       "assign": "Przypisz do projektu",
@@ -2426,7 +2424,7 @@
         "activeWorkersHeading": "Połączeni pracownicy",
         "noWorkersHeading": "Brak jeszcze połączonych pracowników",
         "noWorkersBody": "Proszę zaprosić pierwszą osobę e-mailem.",
-        "inviteHeading": "Zaproś pracownika przez e-mail",
+        "inviteHeading": "Zaproś pracownika",
         "operations": {
           "columnHeading": "Rola i dziennik",
           "setupNote": "Role operacyjne nie są jeszcze przypisane. Rolę i przegląd dziennika pracy ustawiają Państwo dla każdej osoby w sekcji „Rola i dziennik”.",
@@ -2568,7 +2566,7 @@
           "reviewOff": "Weryfikacja wyłączona",
           "manage": "Zarządzaj członkami i weryfikacją →"
         },
-        "inviteShareLinkLabel": "Link dla zaproszonej osoby",
+        "inviteShareLinkLabel": "Link rejestracyjny — rejestracja na zaproszony e-mail",
         "inviteShareCopy": "Kopiuj link",
         "inviteShareCopied": "Skopiowano"
       },
@@ -6849,7 +6847,7 @@
     },
     "statusTitle": "Status operacyjny",
     "statusEmpty": "Nie ustawiono jeszcze statusu",
-    "statusHelper": "„Gotowy” oznacza gotowość zgodnie z polami operacyjnymi śledzonymi tutaj — to nie jest automatyczna weryfikacja prawna ani zatwierdzenie dokumentu.",
+    "statusHelper": "„Gotowy” — ustawiony przez Ciebie lub wynikający z umiejętności i dowodów pracy — to nie jest weryfikacja prawna, zatwierdzenie dokumentu ani ocena AI.",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
     "saved": "Zapisano",
