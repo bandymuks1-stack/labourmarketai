@@ -24,7 +24,7 @@ describe("work lifecycle — the record is compact when there is nothing recorde
     expect(graph).toContain("{hasFacts || subject ? (");
     expect(graph).toContain("{hasFacts ? (\n          <ul ");
     expect(graph).toMatch(/\{hasFacts \? null : \(\s*<div [^>]*data-testid=\{`\$\{testId\}-action`\}>\s*\{action\}/);
-    expect(graph).toContain("ctaId={`lifecycle_${current.key}`}");
+    expect(graph).toContain("ctaId={`lifecycle_${target.key}`}");
   });
 
   it("the rail above still names every stage", () => {

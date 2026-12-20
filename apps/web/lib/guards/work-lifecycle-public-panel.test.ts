@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -10,6 +12,10 @@ import { describe, expect, it, vi } from "vitest";
  * recorded the panel is now the rail and the action alone: no record frame,
  * no repeated stage name, no sentence. A recorded chain keeps its rows and
  * its sentence.
+ *
+ * Review 2026-12-20: the bare "Sign up →" named no stage, and it changed by
+ * itself while the rail auto-played. The action now names its stage and moves
+ * only when the visitor picks one; until then it holds the first stage.
  */
 vi.mock("@/lib/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: Record<string, unknown>) =>
@@ -47,12 +53,13 @@ describe("public work lifecycle panel", () => {
     const html = render(false);
     expect(html).not.toContain('data-testid="wl-record"');
     expect(html).not.toMatch(/<li [^>]*data-state=/);
-    // Each stage name appears once: on its rail button.
-    expect(html.match(/>You</g)).toHaveLength(1);
+    // No record row repeats a stage name: "Team" is on its rail button only,
+    // and "You" is on its button and in the action that acts on it.
     expect(html.match(/>Team</g)).toHaveLength(1);
     const action = html.split('data-testid="wl-action"')[1] ?? "";
-    expect(action).toContain("Sign up →");
+    expect(action).toMatch(/Sign up<span aria-hidden="true">→<\/span><span class="sr-only">: <\/span>You<\/a>/);
     expect(action).toContain('href="/auth/signup?next=%2Fdashboard%2Fprofile"');
+    expect(html.split('data-testid="wl-action"')[0]).toContain('aria-live="polite"');
     expect(html).not.toContain("One identity that is yours.");
     expect(html).not.toContain("Not yet");
   });
@@ -63,5 +70,16 @@ describe("public work lifecycle panel", () => {
     expect(rows).toHaveLength(2);
     expect(html).toContain("One identity that is yours.");
     expect(html).not.toContain('data-testid="wl-action"');
+  });
+});
+
+describe("the public action never moves by itself", () => {
+  const graph = readFileSync(join(process.cwd(), "components/marketing/work-lifecycle-graph.tsx"), "utf8");
+
+  it("acts on the picked stage, else the first, never on the auto-played one", () => {
+    expect(graph).toContain("const target = hasFacts ? current : stages[picked ?? 0];");
+    // Only the visitor's own choice sets it; the auto-play timer does not.
+    expect(graph.match(/setPicked\(/g)).toHaveLength(1);
+    expect(graph).toMatch(/const choose = \(i: number\) => \{[^}]*setPicked\(i\);/);
   });
 });

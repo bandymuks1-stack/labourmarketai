@@ -137,15 +137,45 @@ describe("public vacancy card — the localized name is primary", () => {
   });
 
   it("the card carries no language line, and publisher words keep their lang", () => {
-    // Owner rule 2026-12-20: no explaining or repeated lines on the card. The
-    // card names no language; a foreign ad simply shows no second line in the
-    // publisher's words. Where the publisher's words do render (the heading,
-    // or the subline of an ad in the reader's language) they keep their own
-    // `lang` for assistive tech (WCAG 3.1.2).
+    // Owner rule 2026-12-20: no explaining or repeated lines on the card. A
+    // foreign ad carries its language as a chip ("SV") and shows no second
+    // line in the publisher's words. Where the publisher's words do render
+    // (the heading, or the subline of an ad in the reader's language) they
+    // keep their own `lang` for assistive tech (WCAG 3.1.2).
     expect(card).not.toContain("sourceLanguageLabel");
     expect(card).not.toContain("public-vacancy-source-language");
     expect(card).toMatch(/lang=\{sourceLang\}/);
-    expect(card).toMatch(/const occupationSubline = occupation !== heading && !foreignAd \? occupation : null;/);
+    expect(card).toMatch(/const occupationSubline = occupation !== heading && !foreignLang \? occupation : null;/);
+  });
+
+  it("a foreign ad carries its language as a chip; an own-language ad does not", () => {
+    const paint = (sourceLanguage: string | null, locale: "lt" | "sv") =>
+      renderToStaticMarkup(createElement(PublicVacancyCard, {
+        vacancy: { ...preview, sourceLanguage }, locale, headingFallback: "Sandėlio darbuotojas",
+      }));
+    for (const code of ["sv", "SV", "sv_SE", "sv-SE"]) {
+      const html = paint(code, "lt");
+      expect(html, code).toMatch(/data-testid="public-vacancy-language"[^>]*><span aria-hidden="true">sv<\/span><span class="sr-only">[^<]+<\/span><\/li>/);
+    }
+    // NEGATIVE CONTROLS: the reader's own language, and no known language.
+    expect(paint("sv", "sv")).not.toContain("public-vacancy-language");
+    expect(paint(null, "lt")).not.toContain("public-vacancy-language");
+    expect(paint("invalid_language", "lt")).not.toContain("public-vacancy-language");
+  });
+
+  it("the advert page names the provider to an anonymous visitor too", async () => {
+    // The provider requires attribution wherever its records render; the
+    // cards carry no source line, so the advert page carries the named credit
+    // for every reader whose row has an approved source code.
+    readers.session.mockResolvedValue(false);
+    readers.preview.mockResolvedValue({ ...preview, attributionCode: "vacancySources.attribution.arbetsformedlingen" });
+    const named = renderToStaticMarkup(await JobDetailPage({ params }));
+    expect(named).toContain("vacancySources.attribution.arbetsformedlingen");
+    // NEGATIVE CONTROL: with no approved code the generic line stays.
+    readers.preview.mockResolvedValue(preview);
+    const generic = renderToStaticMarkup(await JobDetailPage({ params }));
+    expect(generic).not.toContain("vacancySources.attribution.");
+    expect(generic).toContain("Šaltinis: oficialus viešas užimtumo šaltinis.");
   });
 });
 

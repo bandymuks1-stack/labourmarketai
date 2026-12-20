@@ -32,8 +32,9 @@ import { join } from "node:path";
  * tęskite darbus. Ankstesnis nurodymas grąžinti žingsnių paaiškinimus
  * atšaukiamas."): the card no longer takes a "this ad is written in X" line,
  * so the band stops passing one, and an ad in another language than the
- * visitor's paints no occupation line under its localized heading, so the
- * sample selector's look-alike fingerprint takes the visitor's language.
+ * visitor's paints a language chip ("SV") and no occupation line under its
+ * localized heading, so the sample selector's look-alike fingerprint takes
+ * the visitor's language and reads it through the card's own predicate.
  * Moved: landing-open-jobs-band.tsx and live-market-landing.ts. No namespace.
  * Pinned by `landing-open-jobs-band.test.ts` and `live-market-landing.test.ts`.
  *

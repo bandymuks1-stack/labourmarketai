@@ -134,6 +134,8 @@ export function WorkLifecycleGraph({
   const signedIn = useSignedInHint();
   const [active, setActive] = useState(0);
   const [auto, setAuto] = useState(true);
+  /** The stage the visitor chose; `null` until they choose one. */
+  const [picked, setPicked] = useState<number | null>(null);
   const last = stages.length - 1;
 
   useEffect(() => {
@@ -151,22 +153,38 @@ export function WorkLifecycleGraph({
   const choose = (i: number) => {
     setAuto(false);
     setActive(i);
+    setPicked(i);
   };
   const progress = last > 0 ? shown / last : 0;
   const current = stages[shown];
 
   const hasFacts = stages.some((st) => Boolean(st.fact));
-  // The chosen stage's action. The button says what it does (owner
-  // 2026-11-24): a signed-out visitor is taken to sign-up, so it reads
-  // "Sign up"; no second note under it.
+  // The action's stage. A recorded chain acts on the step it shows. On a
+  // public page (nothing recorded) the action never moves by itself: it holds
+  // the first stage until the visitor picks one, and it names its stage, so a
+  // tap during the auto-play lands where the button says.
+  const target = hasFacts ? current : stages[picked ?? 0];
+  const guest = !signedIn && Boolean(target.guestHref);
+  // The button says what it does (owner 2026-11-24): a signed-out visitor is
+  // taken to sign-up, so it reads "Sign up"; no second note under it.
+  const verb = guest && accountLabel ? accountLabel : openLabel;
   const action = (
     <TrackedCta
-      href={!signedIn && current.guestHref ? current.guestHref : current.href}
-      ctaId={`lifecycle_${current.key}`}
-      audience={current.href === "/company-need" ? "companies" : undefined}
-      className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-brand-blue px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-brand-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+      href={guest && target.guestHref ? target.guestHref : target.href}
+      ctaId={`lifecycle_${target.key}`}
+      audience={target.href === "/company-need" ? "companies" : undefined}
+      className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-brand-blue px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-brand-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
     >
-      {!signedIn && current.guestHref && accountLabel ? accountLabel : openLabel} →
+      {hasFacts ? (
+        <>{verb} →</>
+      ) : (
+        <>
+          {verb}
+          <span aria-hidden>→</span>
+          <span className="sr-only">: </span>
+          {target.label}
+        </>
+      )}
     </TrackedCta>
   );
   return (
@@ -349,7 +367,7 @@ export function WorkLifecycleGraph({
         </div>
         ) : null}
         {hasFacts ? null : (
-          <div className="mt-6" data-testid={`${testId}-action`}>
+          <div className="mt-6" data-testid={`${testId}-action`} aria-live="polite">
             {action}
           </div>
         )}

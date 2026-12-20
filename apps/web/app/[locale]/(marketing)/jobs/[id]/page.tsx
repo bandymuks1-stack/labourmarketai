@@ -155,9 +155,9 @@ async function localizedProfessionName(
 
 type L = Record<ActiveLocale, string>;
 
-/** Anonymous source line. Deliberately generic: naming the source employment
- *  service identifies the country (owner directive 2026-08-24). Members see
- *  the full named licence attribution below instead. */
+/** Generic source line, for a row whose projection carries no approved source
+ *  code. A row with one shows the provider's named licence attribution to
+ *  every reader (source labels owner-approved in #3327). */
 const ANONYMOUS_SOURCE: L = {
   en: "Source: an official public employment service. The ad's content belongs to the employer who published it.",
   lt: "Šaltinis: oficialus viešas užimtumo šaltinis. Skelbimo turinys priklauso jį paskelbusiam darbdaviui.",
@@ -717,14 +717,17 @@ export default async function JobDetailPage({
   const whyLine = ready
     ? ready.whyCodes.map(whyText).filter((s): s is string => s !== null).join(" · ")
     : "";
-  // Named licence attribution is a MEMBER line: the name identifies the source
-  // country, and the licensed content (title, description, employer, apply
-  // URL) is only displayed to members anyway. Anonymous visitors get the
-  // generic source line.
+  // The provider's named licence attribution, for every reader: the provider
+  // requires it wherever its records render (`attributionRequired`), and the
+  // anonymous projection carries only the owner-approved source codes (#3327).
+  // The vacancy cards carry no source line (owner rule 2026-12-20), so this
+  // line is where the named credit reaches an anonymous visitor. The generic
+  // line remains for a row with no approved code.
+  const attributionCode = member?.attributionCode ?? preview.attributionCode;
   let attribution: string | null = ANONYMOUS_SOURCE[active];
-  if (member?.attributionCode) {
+  if (attributionCode) {
     try {
-      attribution = t(member.attributionCode);
+      attribution = t(attributionCode);
     } catch {
       attribution = ANONYMOUS_SOURCE[active];
     }

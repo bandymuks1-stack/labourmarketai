@@ -12,7 +12,12 @@ import {
   searchPublicVacancyPreviews,
   type PublicVacancyPreview,
 } from "@/lib/vacancy-store/public-vacancy-preview";
-import { publicVacancyCardFacts } from "@/components/marketing/public-vacancy-card-facts";
+import {
+  publicVacancyCardFacts,
+  publicVacancyForeignLanguage,
+  publicVacancyLanguage,
+} from "@/components/marketing/public-vacancy-card-facts";
+import { isPublisherOccupationOutsideCatalogue } from "@/lib/vacancy-sources/publisher-occupation-conflicts";
 
 export type LiveMarketJob = {
   readonly id: string;
@@ -206,17 +211,24 @@ export function landingVacancyFingerprint(
   visitorLanguage?: string,
 ): string {
   const facts = publicVacancyCardFacts(v);
-  // The card paints no occupation line under the heading of an ad in another
-  // language than the visitor's (owner rule dated in landing-freeze.ts), so two
-  // such rows that differ only there look alike. Without a visitor language the
-  // line counts.
-  const foreign =
-    visitorLanguage !== undefined &&
-    !!v.sourceLanguage &&
-    !isVisitorLanguage(v.sourceLanguage, visitorLanguage);
+  const occupation = v.occupation?.trim() || null;
+  // The card heads with the profession in the visitor's language when the row
+  // has a slug and its occupation is not one the catalogue leaves out
+  // (`publicJobCatalogueName`); otherwise with the occupation itself.
+  const catalogueHeads =
+    !!v.professionSlug && !isPublisherOccupationOutsideCatalogue(v.occupation);
+  // The advert's language chip, by the card's own predicate. An advert in
+  // another language paints the chip and no occupation line under a
+  // localized heading (owner rule dated in landing-freeze.ts). Without a
+  // visitor language there is no chip and the line counts.
+  const foreignLanguage =
+    visitorLanguage === undefined
+      ? null
+      : publicVacancyForeignLanguage(v.sourceLanguage, visitorLanguage);
   return JSON.stringify([
-    v.professionSlug ?? v.occupation ?? null,
-    foreign && v.professionSlug ? null : (v.occupation ?? null),
+    catalogueHeads ? `profession:${v.professionSlug}` : occupation,
+    catalogueHeads && !foreignLanguage ? occupation : null,
+    foreignLanguage,
     facts.employmentForm,
     facts.workingTime,
     facts.positions,
@@ -230,7 +242,8 @@ export function landingVacancyFingerprint(
  * visitor's two-letter locale ("sv", "sv-SE" → Swedish).
  */
 export function isVisitorLanguage(code: string | null, locale: string): boolean {
-  return !!code && code.slice(0, 2).toLowerCase() === locale.slice(0, 2).toLowerCase();
+  const lang = publicVacancyLanguage(code);
+  return lang !== null && lang === locale.slice(0, 2).toLowerCase();
 }
 
 /**

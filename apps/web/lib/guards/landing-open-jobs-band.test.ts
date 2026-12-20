@@ -273,7 +273,9 @@ describe("the band owns no vacancy logic of its own", () => {
  * The card is the link to the advert: it carries no source badge, no
  * "no on-platform application" / "apply on an external website" line, no
  * "this ad is written in X" line and no "employer and place after sign-in"
- * line. The named source credit stays on `/jobs/[id]`, where the advert is.
+ * line. The provider's named credit is on `/jobs/[id]`, for every reader
+ * (pinned in `public-vacancy-localization.test.ts`). A foreign advert carries
+ * its language as a chip, not as a sentence.
  */
 describe("the card carries no repeated or explaining lines", () => {
   const NOISE = [
@@ -312,19 +314,21 @@ describe("the card carries no repeated or explaining lines", () => {
     expect(html).toContain("Employer AB · Oslo, Norway");
   });
 
-  it("an ad in another language shows no second line in the publisher's words", () => {
+  it("an ad in another language shows its language chip and no second line in the publisher's words", () => {
     const foreign = renderToStaticMarkup(createElement(PublicVacancyCard, {
       vacancy: vacancy(3, { occupation: "Lagerarbetare", sourceLanguage: "sv" }), locale: "lt",
       headingFallback: "Sandėlio darbuotojas",
     }));
     expect(foreign).toContain(">Sandėlio darbuotojas<");
     expect(foreign).not.toContain("Lagerarbetare");
+    expect(foreign).toContain('data-testid="public-vacancy-language"');
     // NEGATIVE CONTROL: the same row in the reader's language keeps its subline.
     const own = renderToStaticMarkup(createElement(PublicVacancyCard, {
       vacancy: vacancy(3, { occupation: "Lagerarbetare", sourceLanguage: "sv" }), locale: "sv",
       headingFallback: "Lagerarbetare (kategori)",
     }));
     expect(own).toMatch(/<p lang="sv"[^>]*>Lagerarbetare<\/p>/);
+    expect(own).not.toContain('data-testid="public-vacancy-language"');
   });
 
   it("the card's props offer no slot for them", () => {
