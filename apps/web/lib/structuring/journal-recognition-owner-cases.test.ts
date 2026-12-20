@@ -522,16 +522,13 @@ describe("owner smoke follow-up 2026-07-02 — profile catalogue collapsed, dete
 
   it("the profile catalogue renders ONLY inside the opened picker state", () => {
     // The catalogue map over availableSkills lives inside the `{picker && (`
-    // gated section — with the #579 pickerHint — never unconditionally.
+    // gated section — never unconditionally.
     const gate = links.indexOf("{picker && (");
     expect(gate).toBeGreaterThan(-1);
     const catalogue = links.search(
       /availableSkills\s*\n\s*\.filter\(\(s\) => !selected\.has\(s\.id\)\)/,
     );
     expect(catalogue).toBeGreaterThan(gate);
-    const hint = links.indexOf('t("pickerHint")');
-    expect(hint).toBeGreaterThan(gate);
-    expect(hint).toBeLessThan(catalogue);
   });
 
   it("the detected section renders BEFORE the picker section", () => {
@@ -744,8 +741,9 @@ describe("owner smoke P0 2026-07-02 — picker close control is not a skill chip
     expect(toggleBlock).not.toContain("rounded-full");
   });
 
-  it("the manual picker is labelled as the worker's own profile skills", () => {
-    expect(links).toMatch(/t\("pickerHint"\)/);
+  it("the manual picker is named by its toggle, with no hint line", () => {
+    expect(links).toMatch(/t\("linkMore"\)/);
+    expect(links).not.toMatch(/pickerHint/);
   });
 
   it("linkDone copy is a close action, never the status word 'Baigta'", () => {

@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} af {total} poster bekræftet — bekræftet arbejde vises på dit CV.",
+  "cvBridge": "{confirmed} af {total} poster bekræftet",
   "cvBridgeEmpty": "Ingen journalposter endnu — arbejdsregistreringer, du opretter her, indgår i dit CV.",
   "cvBridgeLink": "Åbn CV",
   "noContext": {

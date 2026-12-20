@@ -1357,7 +1357,7 @@
     }
   },
   "journal": {
-    "cvBridge": "{confirmed} / {total} kirjet kinnitatud — kinnitatud töö kuvatakse sinu CV-s.",
+    "cvBridge": "{confirmed} / {total} kirjet kinnitatud",
     "cvBridgeLink": "Ava CV",
     "inbox": {
       "title": "Tööde ülevaatus",

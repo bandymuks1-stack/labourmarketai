@@ -30,7 +30,7 @@ describe("entry card shows only entry-linked skills by default", () => {
     expect(src).toMatch(/availableSkills\s*\n?\s*\.filter\(\(s\)\s*=>\s*!selected\.has\(s\.id\)\)/);
     expect(src).toMatch(/data-testid={`entry-skill-picker-toggle-/);
   });
-  it("the picker section explains these are the worker's own profile skills", () => {
-    expect(src).toMatch(/t\("pickerHint"\)/);
+  it("the picker section carries no hint line — its toggle names it (owner rule 2026-12-20)", () => {
+    expect(src).not.toMatch(/pickerHint/);
   });
 });

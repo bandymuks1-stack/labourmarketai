@@ -195,3 +195,35 @@ describe("activity centre and the bell", () => {
     }
   });
 });
+
+describe("journal — skill links under every entry", () => {
+  const LINKS = "components/app/journal-entry-skill-links.tsx";
+  it("no helper sentence, picker hint or review helper; not-reviewed is a state chip", () => {
+    goneFromCode([LINKS], ["helperConfirmedLinks", "pickerHint", "reviewHelper"]);
+    goneFromCatalogues([
+      "journalSkillLinks.helperConfirmedLinks",
+      "journalSkillLinks.pickerHint",
+      "journalSkillLinks.reviewHelper",
+    ]);
+    expect(read(LINKS)).toMatch(/<StatusChip variant="neutral"[^>]*>\s*\{t\("helper"\)\}/);
+    for (const [file, json] of CATALOGUES) {
+      const v = at(json, "journalSkillLinks.helper");
+      if (typeof v === "string") expect(v, file).not.toMatch(/[.—–]/);
+    }
+  });
+});
+
+describe("journal — the CV bridge is a count", () => {
+  it("keeps the count, drops the clause after the dash, in both catalogues", () => {
+    const dirs = readdirSync(join(WEB, "messages"), { withFileTypes: true }).filter((d) => d.isDirectory());
+    for (const d of dirs) {
+      const v = (JSON.parse(read(`messages/${d.name}/journal.json`)) as Json).cvBridge as string;
+      expect(v, d.name).toMatch(/\{confirmed\}[\s\S]*\{total\}/);
+      expect(v, d.name).not.toContain("—");
+    }
+    for (const [file, json] of CATALOGUES) {
+      const v = at(json, "journal.cvBridge");
+      if (typeof v === "string") expect(v, file).not.toContain("—");
+    }
+  });
+});

@@ -1814,8 +1814,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Su šiuo įrašu susieti įgūdžiai",
-    "helper": "Pažymėkite įgūdžius, kuriuos rodo šis įrašas — taip pildosi jūsų CV. Dar neperžiūrėta.",
-    "helperConfirmedLinks": "Pažymėkite įgūdžius, kuriuos rodo šis įrašas — taip pildosi jūsų CV.",
+    "helper": "Dar neperžiūrėta",
     "saving": "Saugoma…",
     "saved": "Išsaugota",
     "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
@@ -1827,7 +1826,6 @@
       "manual": "Susieta rankiniu būdu"
     },
     "reviewHeading": "Ankstesni ryšiai",
-    "reviewHelper": "Šie įgūdžiai buvo susieti anksčiau, bet dabartinis įrašo tekstas jų nebemini. Galite peržiūrėti arba atsieti rankiniu būdu.",
     "reviewSummary": "{count} ankstesni ryšiai. Jie nerodomi kaip dabartiniai šio įrašo signalai.",
     "reviewShow": "Rodyti",
     "reviewHide": "Slėpti",
@@ -1835,7 +1833,6 @@
     "unlinkFlagged": "Atsieti",
     "linkMore": "Pasirinkti iš mano profilio įgūdžių",
     "linkDone": "Uždaryti sąrašą",
-    "pickerHint": "Jūsų profilio gebėjimai — susiekite ranka, jei tinka šiam įrašui. Tai nėra iš šio įrašo atpažinti įgūdžiai.",
     "detectedHeading": "Pagal šį įrašą atpažinti įgūdžiai",
     "detectedEmpty": "Iš šio įrašo teksto įgūdžių atpažinti nepavyko. Galite susieti įgūdį ranka.",
     "detectedAllLinked": "Atpažinti įgūdžiai jau susieti su šiuo įrašu — jie rodomi aukščiau."
@@ -8230,7 +8227,7 @@
     "outcomeNeedsMigration": "Šios funkcijos dar neįjungėme."
   },
   "journal": {
-    "cvBridge": "{confirmed} iš {total} įrašų patvirtinta — patvirtintas darbas matomas jūsų CV.",
+    "cvBridge": "{confirmed} iš {total} įrašų patvirtinta",
     "cvBridgeLink": "Atidaryti CV",
     "inbox": {
       "title": "Darbų peržiūra",

@@ -1814,8 +1814,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Færdigheder knyttet til denne journalpost",
-    "helper": "Marker de færdigheder, denne journalpost viser — det opbygger dit CV. Endnu ikke gennemgået.",
-    "helperConfirmedLinks": "Marker de færdigheder, denne journalpost viser — det opbygger dit CV.",
+    "helper": "Endnu ikke gennemgået",
     "saving": "Gemmer…",
     "saved": "Gemt",
     "error": "Kunne ikke gemme. Prøv igen.",
@@ -1827,7 +1826,6 @@
       "manual": "Manuelt knyttet"
     },
     "reviewHeading": "Tidligere tilknytninger",
-    "reviewHelper": "Disse færdigheder blev knyttet tidligere, men journalpostens nuværende tekst nævner dem ikke længere. Du kan gennemgå dem eller fjerne tilknytningen manuelt.",
     "reviewSummary": "{count} tidligere tilknytninger. De vises ikke som denne journalposts nuværende signaler.",
     "reviewShow": "Vis",
     "reviewHide": "Skjul",
@@ -1835,7 +1833,6 @@
     "unlinkFlagged": "Fjern tilknytning",
     "linkMore": "Vælg blandt færdighederne i min profil",
     "linkDone": "Luk listen",
-    "pickerHint": "Færdighederne i din profil — knyt dem manuelt, hvis de passer til denne journalpost. De er ikke fundet i denne journalpost.",
     "detectedHeading": "Færdigheder genkendt i denne journalpost",
     "detectedEmpty": "Der blev ikke genkendt nogen færdigheder i journalpostens tekst. Du kan knytte en færdighed manuelt.",
     "detectedAllLinked": "De genkendte færdigheder er allerede knyttet til denne journalpost — de er vist ovenfor."
@@ -7769,7 +7766,7 @@
     "outcomeNeedsMigration": "Handlingen kunne ikke gennemføres. Prøv igen."
   },
   "journal": {
-    "cvBridge": "{confirmed} af {total} poster bekræftet — bekræftet arbejde vises på dit CV.",
+    "cvBridge": "{confirmed} af {total} poster bekræftet",
     "cvBridgeLink": "Åbn CV",
     "inbox": {
       "title": "Arbejdsgennemgang",

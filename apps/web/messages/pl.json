@@ -1814,8 +1814,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Umiejętności powiązane z tym wpisem",
-    "helper": "Proszę zaznaczyć umiejętności, które pokazuje ten wpis — buduje to Państwa CV. Jeszcze niesprawdzone.",
-    "helperConfirmedLinks": "Proszę zaznaczyć umiejętności, które pokazuje ten wpis — buduje to Państwa CV.",
+    "helper": "Jeszcze niesprawdzone",
     "saving": "Zapisywanie…",
     "saved": "Zapisano",
     "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
@@ -1827,7 +1826,6 @@
       "manual": "Powiązane ręcznie"
     },
     "reviewHeading": "Wcześniejsze powiązania",
-    "reviewHelper": "Te umiejętności zostały powiązane wcześniej, ale obecny tekst wpisu już ich nie wspomina. Mogą je Państwo przejrzeć lub ręcznie odłączyć.",
     "reviewSummary": "{count} wcześniejszych powiązań. Nie są pokazywane jako aktualne sygnały tego wpisu.",
     "reviewShow": "Pokaż",
     "reviewHide": "Ukryj",
@@ -1835,7 +1833,6 @@
     "unlinkFlagged": "Odłącz",
     "linkMore": "Wybierz spośród umiejętności z mojego profilu",
     "linkDone": "Zamknij listę",
-    "pickerHint": "Umiejętności z Państwa profilu — można je powiązać ręcznie, jeśli pasują do tego wpisu. Nie zostały wykryte w tym wpisie.",
     "detectedHeading": "Umiejętności rozpoznane w tym wpisie",
     "detectedEmpty": "W tekście tego wpisu nie rozpoznano żadnych umiejętności. Mogą Państwo powiązać umiejętność ręcznie.",
     "detectedAllLinked": "Rozpoznane umiejętności są już powiązane z tym wpisem — są wymienione powyżej."
@@ -8230,7 +8227,7 @@
     "outcomeNeedsMigration": "Nie udało się wykonać czynności. Proszę spróbować ponownie."
   },
   "journal": {
-    "cvBridge": "Potwierdzono {confirmed} z {total} wpisów — potwierdzona praca pojawia się w CV.",
+    "cvBridge": "Potwierdzono {confirmed} z {total} wpisów",
     "cvBridgeLink": "Otwórz CV",
     "inbox": {
       "title": "Przegląd prac",

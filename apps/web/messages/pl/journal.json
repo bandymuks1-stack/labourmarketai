@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "Potwierdzono {confirmed} z {total} wpisów — potwierdzona praca pojawia się w CV.",
+  "cvBridge": "Potwierdzono {confirmed} z {total} wpisów",
   "cvBridgeEmpty": "Brak wpisów — utworzone tu wpisy pracy zasilą Państwa CV.",
   "cvBridgeLink": "Otwórz CV",
   "noContext": {

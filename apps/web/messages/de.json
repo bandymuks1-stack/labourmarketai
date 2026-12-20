@@ -1814,8 +1814,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Mit diesem Eintrag verknüpfte Fähigkeiten",
-    "helper": "Markieren Sie die Fähigkeiten, die dieser Eintrag zeigt — das baut Ihren Lebenslauf auf. Noch nicht geprüft.",
-    "helperConfirmedLinks": "Markieren Sie die Fähigkeiten, die dieser Eintrag zeigt — das baut Ihren Lebenslauf auf.",
+    "helper": "Noch nicht geprüft",
     "saving": "Wird gespeichert…",
     "saved": "Gespeichert",
     "error": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
@@ -1827,7 +1826,6 @@
       "manual": "Manuell verknüpft"
     },
     "reviewHeading": "Frühere Verknüpfungen",
-    "reviewHelper": "Diese Fähigkeiten wurden früher verknüpft, aber der aktuelle Eintragstext erwähnt sie nicht mehr. Sie können sie manuell prüfen oder die Verknüpfung lösen.",
     "reviewSummary": "{count} frühere Verknüpfungen. Sie werden nicht als aktuelle Signale dieses Eintrags angezeigt.",
     "reviewShow": "Anzeigen",
     "reviewHide": "Ausblenden",
@@ -1835,7 +1833,6 @@
     "unlinkFlagged": "Verknüpfung lösen",
     "linkMore": "Aus meinen Profil-Fähigkeiten wählen",
     "linkDone": "Liste schließen",
-    "pickerHint": "Ihre Profil-Fähigkeiten — verknüpfen Sie sie manuell, wenn sie zu diesem Eintrag passen. Diese wurden nicht aus diesem Eintrag erkannt.",
     "detectedHeading": "Aus diesem Eintrag erkannte Fähigkeiten",
     "detectedEmpty": "Aus dem Text dieses Eintrags wurden keine Fähigkeiten erkannt. Sie können eine Fähigkeit manuell verknüpfen.",
     "detectedAllLinked": "Die erkannten Fähigkeiten sind bereits mit diesem Eintrag verknüpft — sie stehen oben."
@@ -8230,7 +8227,7 @@
     "outcomeNeedsMigration": "Die Aktion konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
   },
   "journal": {
-    "cvBridge": "{confirmed} von {total} Einträgen bestätigt — bestätigte Arbeit erscheint in Ihrem CV.",
+    "cvBridge": "{confirmed} von {total} Einträgen bestätigt",
     "cvBridgeLink": "CV öffnen",
     "inbox": {
       "title": "Arbeitsprüfung",

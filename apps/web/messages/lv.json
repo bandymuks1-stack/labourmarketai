@@ -1357,7 +1357,7 @@
     }
   },
   "journal": {
-    "cvBridge": "Apstiprināti {confirmed} no {total} ierakstiem — apstiprinātais darbs redzams jūsu CV.",
+    "cvBridge": "Apstiprināti {confirmed} no {total} ierakstiem",
     "cvBridgeLink": "Atvērt CV",
     "inbox": {
       "title": "Darbu pārskatīšana",

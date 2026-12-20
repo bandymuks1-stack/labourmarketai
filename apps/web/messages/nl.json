@@ -1814,8 +1814,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Vaardigheden gekoppeld aan deze vermelding",
-    "helper": "Markeer de vaardigheden die deze vermelding laat zien — zo bouwt u uw CV op. Nog niet beoordeeld.",
-    "helperConfirmedLinks": "Markeer de vaardigheden die deze vermelding laat zien — zo bouwt u uw CV op.",
+    "helper": "Nog niet beoordeeld",
     "saving": "Opslaan…",
     "saved": "Opgeslagen",
     "error": "Opslaan is niet gelukt. Probeer het opnieuw.",
@@ -1827,7 +1826,6 @@
       "manual": "Handmatig gekoppeld"
     },
     "reviewHeading": "Eerdere koppelingen",
-    "reviewHelper": "Deze vaardigheden zijn eerder gekoppeld, maar de huidige tekst van de vermelding noemt ze niet meer. U kunt ze handmatig beoordelen of ontkoppelen.",
     "reviewSummary": "{count} eerdere koppelingen. Ze worden niet getoond als huidige signalen van deze vermelding.",
     "reviewShow": "Tonen",
     "reviewHide": "Verbergen",
@@ -1835,7 +1833,6 @@
     "unlinkFlagged": "Ontkoppelen",
     "linkMore": "Kies uit mijn profielvaardigheden",
     "linkDone": "Lijst sluiten",
-    "pickerHint": "Uw profielvaardigheden — koppel handmatig als ze bij deze vermelding passen. Deze zijn niet uit deze vermelding gedetecteerd.",
     "detectedHeading": "Vaardigheden herkend uit deze vermelding",
     "detectedEmpty": "Er zijn geen vaardigheden herkend uit de tekst van deze vermelding. U kunt handmatig een vaardigheid koppelen.",
     "detectedAllLinked": "De herkende vaardigheden zijn al aan deze registratie gekoppeld — ze staan hierboven."
@@ -8230,7 +8227,7 @@
     "outcomeNeedsMigration": "De actie kon niet worden voltooid. Probeer het opnieuw."
   },
   "journal": {
-    "cvBridge": "{confirmed} van {total} vermeldingen bevestigd — bevestigd werk verschijnt op uw cv.",
+    "cvBridge": "{confirmed} van {total} vermeldingen bevestigd",
     "cvBridgeLink": "Cv openen",
     "inbox": {
       "title": "Werkbeoordeling",

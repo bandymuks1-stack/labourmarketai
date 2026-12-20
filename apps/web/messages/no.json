@@ -1357,7 +1357,7 @@
     }
   },
   "journal": {
-    "cvBridge": "{confirmed} av {total} oppføringer bekreftet — bekreftet arbeid vises på CV-en din.",
+    "cvBridge": "{confirmed} av {total} oppføringer bekreftet",
     "cvBridgeLink": "Åpne CV",
     "inbox": {
       "title": "Arbeidsgjennomgang",

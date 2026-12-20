@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} of {total} entries reviewed — reviewed work shows on your CV.",
+  "cvBridge": "{confirmed} of {total} entries reviewed",
   "cvBridgeEmpty": "No entries yet — work records you create here will feed your CV.",
   "cvBridgeLink": "Open CV",
   "noContext": {

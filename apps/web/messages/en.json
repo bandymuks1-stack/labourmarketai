@@ -1814,8 +1814,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Skills linked to this entry",
-    "helper": "Mark the skills this entry shows — it builds your CV. Not reviewed yet.",
-    "helperConfirmedLinks": "Mark the skills this entry shows — it builds your CV.",
+    "helper": "Not reviewed yet",
     "saving": "Saving…",
     "saved": "Saved",
     "error": "Could not save. Please try again.",
@@ -1827,7 +1826,6 @@
       "manual": "Manually linked"
     },
     "reviewHeading": "Earlier links",
-    "reviewHelper": "These skills were linked earlier, but the current entry text no longer mentions them. You can review or unlink them by hand.",
     "reviewSummary": "{count} earlier links. They are not shown as this entry's current signals.",
     "reviewShow": "Show",
     "reviewHide": "Hide",
@@ -1835,7 +1833,6 @@
     "unlinkFlagged": "Unlink",
     "linkMore": "Choose from my profile skills",
     "linkDone": "Close list",
-    "pickerHint": "Your profile skills — link by hand if they fit this entry. These were not detected from this entry.",
     "detectedHeading": "Skills recognized from this entry",
     "detectedEmpty": "No skills were recognized from this entry's text. You can link a skill by hand.",
     "detectedAllLinked": "The recognized skills are already linked to this entry — they are listed above."
@@ -8230,7 +8227,7 @@
     "outcomeNeedsMigration": "Couldn’t complete the action. Please try again."
   },
   "journal": {
-    "cvBridge": "{confirmed} of {total} entries confirmed — confirmed work shows on your CV.",
+    "cvBridge": "{confirmed} of {total} entries confirmed",
     "cvBridgeLink": "Open CV",
     "inbox": {
       "title": "Work review",

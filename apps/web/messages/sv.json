@@ -1814,8 +1814,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Färdigheter kopplade till den här posten",
-    "helper": "Markera de färdigheter som den här posten visar – det bygger ditt CV. Inte granskat ännu.",
-    "helperConfirmedLinks": "Markera de färdigheter som den här posten visar – det bygger ditt CV.",
+    "helper": "Inte granskat ännu",
     "saving": "Sparar…",
     "saved": "Sparat",
     "error": "Kunde inte spara. Försök igen.",
@@ -1827,7 +1826,6 @@
       "manual": "Manuellt kopplad"
     },
     "reviewHeading": "Tidigare kopplingar",
-    "reviewHelper": "Dessa färdigheter kopplades tidigare, men postens nuvarande text nämner dem inte längre. Du kan granska eller ta bort kopplingarna manuellt.",
     "reviewSummary": "{count} tidigare kopplingar. De visas inte som postens nuvarande signaler.",
     "reviewShow": "Visa",
     "reviewHide": "Dölj",
@@ -1835,7 +1833,6 @@
     "unlinkFlagged": "Ta bort koppling",
     "linkMore": "Välj bland färdigheterna i min profil",
     "linkDone": "Stäng listan",
-    "pickerHint": "Färdigheterna i din profil – koppla manuellt om de passar den här posten. De har inte identifierats från den här posten.",
     "detectedHeading": "Färdigheter igenkända från den här posten",
     "detectedEmpty": "Inga färdigheter kändes igen från postens text. Du kan koppla en färdighet manuellt.",
     "detectedAllLinked": "De igenkända färdigheterna är redan kopplade till den här posten – de listas ovan."
@@ -8230,7 +8227,7 @@
     "outcomeNeedsMigration": "Åtgärden kunde inte slutföras. Försök igen."
   },
   "journal": {
-    "cvBridge": "{confirmed} av {total} poster bekräftade — bekräftat arbete visas i ditt CV.",
+    "cvBridge": "{confirmed} av {total} poster bekräftade",
     "cvBridgeLink": "Öppna CV",
     "inbox": {
       "title": "Arbetsgranskning",
