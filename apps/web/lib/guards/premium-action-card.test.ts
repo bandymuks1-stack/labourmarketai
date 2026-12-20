@@ -110,8 +110,8 @@ describe("the Work page: two tiers, navigation stays navigation", () => {
     expect(toggle).toMatch(/aria-current=\{showArchived \? "page" : undefined\}[\s\S]*data-testid="projects-view-archived"/);
   });
 
-  it("on a phone the intro steps aside so the main action is seen first", () => {
-    expect(PAGE).toMatch(/<p className="hidden text-sm leading-relaxed text-text-secondary sm:block">\s*\{t\("intro"\)\}/);
+  it("no intro sentence: the main action is seen first on every screen (owner 2026-12-20)", () => {
+    expect(PAGE).not.toMatch(/\{t\("intro"\)\}/);
   });
 
   it("the gradient button is gone; repeated form submits are outlined", () => {
