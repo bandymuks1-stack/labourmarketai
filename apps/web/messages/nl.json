@@ -9309,7 +9309,6 @@
         "none": "Vandaag nog geen registraties.",
         "untimed": "{n, plural, one {# registratie} other {# registraties}} zonder duur — uren nog niet meegeteld.",
         "week": "Laatste 7 dagen: {hours} u · {entries, plural, one {# registratie} other {# registraties}}",
-        "truncated": "Geteld uit de laatst gelezen registraties — niet uit alle.",
         "unknown": "Geen gegevens — het logboek kon niet worden gelezen."
       },
       "open": {
@@ -21262,11 +21261,9 @@
       "cvLink": "Uw levend cv openen",
       "unlockTitle": "Volgende stap naar meer kansen",
       "unlock": "{skill} wordt gevraagd in {opens, plural, one {# baan die bij u past} other {# banen die bij u passen}}, maar staat nog niet in uw dossier.",
-      "unlockAssistNote": "Doet u dit werk al? Vertel het de assistent: die bereidt een journaalregistratie voor, en er wordt niets opgeslagen tot u het bevestigt.",
       "unlockLogWork": "Vertel de assistent over dit werk",
       "unlockProfile": "Vaardigheid aan uw profiel toevoegen",
       "learnTitle": "Leergroepen voor beroepen waarin deze vaardigheid wordt gebruikt",
-      "learnBasis": "Leergroepen die aanvragen aannemen en waarvan het programma opleidt tot een beroep waarin deze vaardigheid wordt gebruikt.",
       "learnPrepares": "Leidt op tot: {profession}",
       "learnStarts": "start {date}",
       "learnAsk": "Vragen om deel te nemen",
@@ -21309,7 +21306,6 @@
     "start": {
       "title": "Begin hier",
       "pickQuestion": "Welk werk doet u?",
-      "pickHelp": "Kies uw vak. U ziet dan de open vacatures ervoor, de gevraagde vaardigheden en waar het werk is.",
       "pickField": "Uw vak",
       "pickPlaceholder": "Kies een vak",
       "pickSubmit": "Toon mijn vacatures",
@@ -21320,14 +21316,13 @@
       "seeJobs": "Bekijk de vacatures",
       "changeTrade": "Uw vak wijzigen of toevoegen",
       "skillsTitle": "Vaardigheden die deze vacatures vragen",
-      "skillsHelp": "Tik op een vaardigheid die u heeft om die aan uw profiel toe te voegen, zodat vacatures die erom vragen bij u passen.",
       "skillAdd": "{skill} aan uw profiel toevoegen",
       "skillHeld": "in uw profiel",
       "skillError": "De vaardigheid kon niet worden toegevoegd. Probeer het opnieuw.",
       "placesTitle": "Waar het werk is",
       "placeJobs": "{n, plural, one {# vacature} other {# vacatures}}",
       "cities": "Steden: {list}",
-      "source": "Geteld uit openbare vacatures op LabourMarket.ai. Dit is niet de hele arbeidsmarkt.",
+      "source": "Geteld uit openbare vacatures op LabourMarket.ai.",
       "windowNote": "Vaardigheden en plaatsen zijn geteld over de {window} nieuwste vacatures."
     }
   },

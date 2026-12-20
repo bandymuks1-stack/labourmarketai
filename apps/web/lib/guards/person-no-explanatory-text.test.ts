@@ -128,3 +128,30 @@ describe("opportunities — nothing above the list, no per-row notes", () => {
     expect(src).toMatch(/<Link href=\{profileHref\}[^>]*>\s*\{t\(`ready\.\$\{key\}`\)\} · \{t\("ready\.missing"\)\} →/);
   });
 });
+
+describe("person home — first value and today regions", () => {
+  const FIRST = "components/app/home/home-first-value.tsx";
+  const REGIONS = "components/app/home/home-regions.tsx";
+
+  it("the profession question and the skill chips carry no help lines; the source is one line", () => {
+    expect(read(FIRST)).not.toMatch(/t\("(pickHelp|skillsHelp)"\)/);
+    goneFromCatalogues(["homeRegions.start.pickHelp", "homeRegions.start.skillsHelp"]);
+    for (const [file, json] of CATALOGUES) {
+      const v = at(json, "homeRegions.start.source") as string;
+      expect(v, file).toMatch(/LabourMarket\.ai\.?$/);
+    }
+  });
+
+  it("today: no assistant note, no learning basis, privacy as a lock, truncation as ≥", () => {
+    const src = read(REGIONS);
+    expect(src).not.toMatch(/tFocus\("(unlockAssistNote|learnBasis)"\)/);
+    expect(src).not.toContain('t("work.truncated")');
+    expect(src).toMatch(/<Lock aria-label=\{labels\.onlyYou\} role="img"/);
+    expect(src).toContain('{work.truncated ? "≥ " : ""}');
+    goneFromCatalogues([
+      "homeRegions.outside.unlockAssistNote",
+      "homeRegions.outside.learnBasis",
+      "todayScreen.home.work.truncated",
+    ]);
+  });
+});

@@ -9309,7 +9309,6 @@
         "none": "No records today yet.",
         "untimed": "{n, plural, one {# record} other {# records}} without a duration — hours not counted yet.",
         "week": "Last 7 days: {hours} h · {entries, plural, one {# record} other {# records}}",
-        "truncated": "Counted from the last records read — not all of them.",
         "unknown": "No data — the journal could not be read."
       },
       "open": {
@@ -21262,11 +21261,9 @@
       "cvLink": "Open your Living CV",
       "unlockTitle": "Next step to more opportunities",
       "unlock": "{skill} is asked for in {opens, plural, one {# job you match} other {# jobs you match}}, but it is not on your record yet.",
-      "unlockAssistNote": "If you already do this work, tell the assistant about it: it prepares a journal entry, and nothing is saved until you confirm it.",
       "unlockLogWork": "Tell the assistant about this work",
       "unlockProfile": "Add the skill to your profile",
       "learnTitle": "Learning groups for professions that use this skill",
-      "learnBasis": "Learning groups open for requests whose programme prepares for a profession that uses this skill.",
       "learnPrepares": "Prepares for: {profession}",
       "learnStarts": "starts {date}",
       "learnAsk": "Ask to join",
@@ -21309,7 +21306,6 @@
     "start": {
       "title": "Start here",
       "pickQuestion": "What work do you do?",
-      "pickHelp": "Choose your trade. You will see the open jobs for it, the skills they ask for and where the work is.",
       "pickField": "Your trade",
       "pickPlaceholder": "Choose a trade",
       "pickSubmit": "Show my jobs",
@@ -21320,14 +21316,13 @@
       "seeJobs": "See the jobs",
       "changeTrade": "Change or add your trade",
       "skillsTitle": "Skills these jobs ask for",
-      "skillsHelp": "Tap a skill you have to add it to your profile, so jobs that ask for it can match you.",
       "skillAdd": "Add {skill} to your profile",
       "skillHeld": "on your profile",
       "skillError": "The skill could not be added. Please try again.",
       "placesTitle": "Where the work is",
       "placeJobs": "{n, plural, one {# job} other {# jobs}}",
       "cities": "Cities: {list}",
-      "source": "Counted from public job ads on LabourMarket.ai. This is not the whole labour market.",
+      "source": "Counted from public job ads on LabourMarket.ai.",
       "windowNote": "Skills and places are counted over the {window} newest ads."
     }
   },

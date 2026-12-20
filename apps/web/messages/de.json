@@ -9309,7 +9309,6 @@
         "none": "Heute noch keine Einträge.",
         "untimed": "{n, plural, one {# Eintrag} other {# Einträge}} ohne Dauer — Stunden noch nicht gezählt.",
         "week": "Letzte 7 Tage: {hours} Std. · {entries, plural, one {# Eintrag} other {# Einträge}}",
-        "truncated": "Gezählt aus den zuletzt gelesenen Einträgen — nicht aus allen.",
         "unknown": "Keine Daten — das Journal konnte nicht gelesen werden."
       },
       "open": {
@@ -21262,11 +21261,9 @@
       "cvLink": "Lebenden Lebenslauf öffnen",
       "unlockTitle": "Nächster Schritt zu mehr Möglichkeiten",
       "unlock": "{skill} wird in {opens, plural, one {# passenden Stelle} other {# passenden Stellen}} verlangt, steht aber noch nicht in Ihrem Nachweis.",
-      "unlockAssistNote": "Wenn Sie diese Arbeit bereits ausführen, erzählen Sie dem Assistenten davon: Er bereitet einen Journaleintrag vor, und nichts wird gespeichert, bevor Sie es bestätigen.",
       "unlockLogWork": "Dem Assistenten von dieser Arbeit erzählen",
       "unlockProfile": "Fähigkeit zum Profil hinzufügen",
       "learnTitle": "Lerngruppen für Berufe, in denen diese Fähigkeit gebraucht wird",
-      "learnBasis": "Lerngruppen, die Anfragen annehmen und deren Programm auf einen Beruf vorbereitet, in dem diese Fähigkeit gebraucht wird.",
       "learnPrepares": "Bereitet vor auf: {profession}",
       "learnStarts": "Beginn {date}",
       "learnAsk": "Aufnahme anfragen",
@@ -21309,7 +21306,6 @@
     "start": {
       "title": "Hier beginnen",
       "pickQuestion": "Welche Arbeit machen Sie?",
-      "pickHelp": "Wählen Sie Ihren Beruf. Sie sehen dann die offenen Stellen dafür, die gefragten Fähigkeiten und wo die Arbeit ist.",
       "pickField": "Ihr Beruf",
       "pickPlaceholder": "Beruf wählen",
       "pickSubmit": "Meine Stellen zeigen",
@@ -21320,14 +21316,13 @@
       "seeJobs": "Stellen ansehen",
       "changeTrade": "Beruf ändern oder hinzufügen",
       "skillsTitle": "Fähigkeiten, die diese Stellen verlangen",
-      "skillsHelp": "Tippen Sie auf eine Fähigkeit, die Sie haben, um sie Ihrem Profil hinzuzufügen. Stellen, die sie verlangen, können dann zu Ihnen passen.",
       "skillAdd": "{skill} zu Ihrem Profil hinzufügen",
       "skillHeld": "in Ihrem Profil",
       "skillError": "Die Fähigkeit konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.",
       "placesTitle": "Wo die Arbeit ist",
       "placeJobs": "{n, plural, one {# Stelle} other {# Stellen}}",
       "cities": "Städte: {list}",
-      "source": "Gezählt aus öffentlichen Stellenanzeigen auf LabourMarket.ai. Das ist nicht der ganze Arbeitsmarkt.",
+      "source": "Gezählt aus öffentlichen Stellenanzeigen auf LabourMarket.ai.",
       "windowNote": "Fähigkeiten und Orte werden über die {window} neuesten Anzeigen gezählt."
     }
   },

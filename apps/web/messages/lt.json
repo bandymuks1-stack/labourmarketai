@@ -9309,7 +9309,6 @@
         "none": "Šiandien įrašų dar nėra.",
         "untimed": "{n, plural, one {# įrašas} few {# įrašai} other {# įrašų}} be trukmės — valandos dar neįskaičiuotos.",
         "week": "Paskutinės 7 dienos: {hours} val. · {entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}}",
-        "truncated": "Skaičiuota iš paskutinių perskaitytų įrašų — ne visų.",
         "unknown": "Nėra duomenų — žurnalo perskaityti nepavyko."
       },
       "open": {
@@ -21262,11 +21261,9 @@
       "cvLink": "Atidaryti gyvą CV",
       "unlockTitle": "Kitas žingsnis į daugiau galimybių",
       "unlock": "Įgūdžio „{skill}“ prašo {opens, plural, one {# jums tinkantis darbas} few {# jums tinkantys darbai} many {# jums tinkančio darbo} other {# jums tinkančių darbų}}, bet jūsų įraše jo dar nėra.",
-      "unlockAssistNote": "Jei šį darbą jau dirbate, papasakokite apie jį asistentui: jis paruoš žurnalo įrašą, o niekas neišsaugoma, kol jūs to nepatvirtinsite.",
       "unlockLogWork": "Papasakoti asistentui apie šį darbą",
       "unlockProfile": "Pridėti įgūdį į profilį",
       "learnTitle": "Mokymosi grupės profesijoms, kuriose naudojamas šis įgūdis",
-      "learnBasis": "Mokymosi grupės, priimančios prašymus, kurių programa rengia profesijai, kurioje naudojamas šis įgūdis.",
       "learnPrepares": "Rengia profesijai: {profession}",
       "learnStarts": "pradžia {date}",
       "learnAsk": "Prašyti priimti",
@@ -21309,7 +21306,6 @@
     "start": {
       "title": "Pradėkite čia",
       "pickQuestion": "Kokį darbą dirbate?",
-      "pickHelp": "Pasirinkite savo profesiją. Pamatysite jai atvirus darbus, kokių įgūdžių jie prašo ir kur yra darbo.",
       "pickField": "Jūsų profesija",
       "pickPlaceholder": "Pasirinkite profesiją",
       "pickSubmit": "Rodyti mano darbus",
@@ -21320,14 +21316,13 @@
       "seeJobs": "Žiūrėti darbus",
       "changeTrade": "Pakeisti arba pridėti profesiją",
       "skillsTitle": "Įgūdžiai, kurių prašo šie darbai",
-      "skillsHelp": "Palieskite įgūdį, kurį turite, ir jis bus pridėtas į jūsų profilį, kad jo prašantys darbai galėtų jums tikti.",
       "skillAdd": "Pridėti „{skill}“ į profilį",
       "skillHeld": "jau jūsų profilyje",
       "skillError": "Įgūdžio pridėti nepavyko. Bandykite dar kartą.",
       "placesTitle": "Kur yra darbo",
       "placeJobs": "{n, plural, one {# darbas} few {# darbai} many {# darbo} other {# darbų}}",
       "cities": "Miestai: {list}",
-      "source": "Suskaičiuota iš viešų darbo skelbimų LabourMarket.ai. Tai ne visa darbo rinka.",
+      "source": "Suskaičiuota iš viešų darbo skelbimų LabourMarket.ai.",
       "windowNote": "Įgūdžiai ir vietos skaičiuojami iš {window} naujausių skelbimų."
     }
   },

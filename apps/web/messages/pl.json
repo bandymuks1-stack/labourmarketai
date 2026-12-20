@@ -9309,7 +9309,6 @@
         "none": "Dzisiaj jeszcze brak zapisów.",
         "untimed": "{n, plural, one {# zapis} few {# zapisy} many {# zapisów} other {# zapisu}} bez czasu trwania — godziny jeszcze nieliczone.",
         "week": "Ostatnie 7 dni: {hours} h · {entries, plural, one {# zapis} few {# zapisy} many {# zapisów} other {# zapisu}}",
-        "truncated": "Policzone na podstawie ostatnio odczytanych zapisów — nie wszystkich.",
         "unknown": "Brak danych — nie udało się odczytać dziennika."
       },
       "open": {
@@ -21262,11 +21261,9 @@
       "cvLink": "Otwórz żywe CV",
       "unlockTitle": "Następny krok do większej liczby możliwości",
       "unlock": "Umiejętność „{skill}” jest wymagana w {opens, plural, one {# pasującej ofercie} few {# pasujących ofertach} many {# pasujących ofertach} other {# pasujących ofertach}}, ale nie ma jej jeszcze w Państwa zapisie.",
-      "unlockAssistNote": "Jeśli wykonują już Państwo taką pracę, proszę opowiedzieć o niej asystentowi: przygotuje wpis w dzienniku, a nic nie zostanie zapisane bez Państwa potwierdzenia.",
       "unlockLogWork": "Opowiedz asystentowi o tej pracy",
       "unlockProfile": "Dodaj umiejętność do profilu",
       "learnTitle": "Grupy szkoleniowe dla zawodów wykorzystujących tę umiejętność",
-      "learnBasis": "Grupy szkoleniowe przyjmujące zgłoszenia, których program przygotowuje do zawodu wykorzystującego tę umiejętność.",
       "learnPrepares": "Przygotowuje do zawodu: {profession}",
       "learnStarts": "start {date}",
       "learnAsk": "Poprosić o przyjęcie",
@@ -21309,7 +21306,6 @@
     "start": {
       "title": "Proszę zacząć tutaj",
       "pickQuestion": "Jaką pracę Państwo wykonują?",
-      "pickHelp": "Proszę wybrać swój zawód. Zobaczą Państwo otwarte oferty pracy, umiejętności, których wymagają, i gdzie jest praca.",
       "pickField": "Zawód",
       "pickPlaceholder": "Proszę wybrać zawód",
       "pickSubmit": "Proszę pokazać oferty",
@@ -21320,14 +21316,13 @@
       "seeJobs": "Oferty pracy",
       "changeTrade": "Proszę zmienić lub dodać zawód",
       "skillsTitle": "Umiejętności, których wymagają te oferty",
-      "skillsHelp": "Proszę dotknąć umiejętności, którą Państwo mają, aby dodać ją do profilu — oferty, które jej wymagają, będą mogły do Państwa pasować.",
       "skillAdd": "Proszę dodać {skill} do profilu",
       "skillHeld": "w Państwa profilu",
       "skillError": "Nie udało się dodać umiejętności. Proszę spróbować ponownie.",
       "placesTitle": "Gdzie jest praca",
       "placeJobs": "{n, plural, one {# oferta} few {# oferty} many {# ofert} other {# oferty}}",
       "cities": "Miasta: {list}",
-      "source": "Policzone z publicznych ogłoszeń o pracę w LabourMarket.ai. To nie jest cały rynek pracy.",
+      "source": "Policzone z publicznych ogłoszeń o pracę w LabourMarket.ai.",
       "windowNote": "Umiejętności i miejsca policzono w {window} najnowszych ogłoszeniach."
     }
   },

@@ -8848,7 +8848,6 @@
         "none": "Ingen registreringer i dag endnu.",
         "untimed": "{n, plural, one {# registrering} other {# registreringer}} uden varighed — timerne er ikke talt med endnu.",
         "week": "Seneste 7 dage: {hours} t · {entries, plural, one {# registrering} other {# registreringer}}",
-        "truncated": "Talt ud fra de senest læste registreringer — ikke dem alle.",
         "unknown": "Ingen data — journalen kunne ikke læses."
       },
       "open": {
@@ -20801,11 +20800,9 @@
       "cvLink": "Åbn dit Levende CV",
       "unlockTitle": "Næste skridt mod flere muligheder",
       "unlock": "{skill} efterspørges i {opens, plural, one {# job, der passer til dig} other {# job, der passer til dig}}, men er endnu ikke i din historik.",
-      "unlockAssistNote": "Hvis du allerede udfører dette arbejde, så fortæl assistenten om det: den forbereder en journalpost, og intet gemmes, før du bekræfter det.",
       "unlockLogWork": "Fortæl assistenten om arbejdet",
       "unlockProfile": "Tilføj færdigheden til din profil",
       "learnTitle": "Læringsgrupper til erhverv, hvor denne færdighed bruges",
-      "learnBasis": "Læringsgrupper, der tager imod anmodninger, og hvis program forbereder til et erhverv, hvor denne færdighed bruges.",
       "learnPrepares": "Forbereder til: {profession}",
       "learnStarts": "start {date}",
       "learnAsk": "Anmod om at deltage",
@@ -20848,7 +20845,6 @@
     "start": {
       "title": "Start her",
       "pickQuestion": "Hvilket arbejde laver du?",
-      "pickHelp": "Vælg dit fag. Du ser de ledige job i faget, de færdigheder de kræver, og hvor arbejdet er.",
       "pickField": "Dit fag",
       "pickPlaceholder": "Vælg et fag",
       "pickSubmit": "Vis mine job",
@@ -20859,14 +20855,13 @@
       "seeJobs": "Se jobbene",
       "changeTrade": "Skift eller tilføj fag",
       "skillsTitle": "Færdigheder, jobbene kræver",
-      "skillsHelp": "Tryk på en færdighed, du har, for at føje den til din profil, så job, der kræver den, kan matche dig.",
       "skillAdd": "Føj {skill} til din profil",
       "skillHeld": "på din profil",
       "skillError": "Færdigheden kunne ikke tilføjes. Prøv igen.",
       "placesTitle": "Hvor arbejdet er",
       "placeJobs": "{n, plural, one {# job} other {# job}}",
       "cities": "Byer: {list}",
-      "source": "Talt fra offentlige jobopslag på LabourMarket.ai. Det er ikke hele arbejdsmarkedet.",
+      "source": "Talt fra offentlige jobopslag på LabourMarket.ai.",
       "windowNote": "Færdigheder og steder er talt over de {window} nyeste opslag."
     }
   },
