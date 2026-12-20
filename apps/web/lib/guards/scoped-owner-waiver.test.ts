@@ -315,7 +315,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // The two audience pages declared their honest "no" answers and the PR
     // stayed red, with no waiver, until that approval arrived. Its boundary
     // is asserted below, executable rather than trusted.
-    expect(SCOPED_OWNER_WAIVERS).toHaveLength(11);
+    expect(SCOPED_OWNER_WAIVERS).toHaveLength(12);
     expect(SCOPED_OWNER_WAIVERS.map((r) => r.id)).toEqual([
       "public-acquisition-route-create-cv",
       "public-acquisition-route-jobs",
@@ -328,7 +328,15 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
       "public-navigation-directory",
       "public-acquisition-route-worker-guides",
       "public-audience-pages-education-service-providers",
+      "public-jobs-no-explanatory-text",
     ]);
+
+    // The 2026-12-20 boundary: the same three jobs surfaces, six codes each, A-01 only, one PR (#4142).
+    const noText = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-jobs-no-explanatory-text")!;
+    expect(noText.axioms).toEqual(["A-01"]);
+    expect(noText.pullRequests).toEqual([4142]);
+    expect(noText.files.filter((f) => !f.startsWith("apps/"))).toEqual(["/jobs", "/jobs/[id]", "components/marketing/public-vacancy-card.tsx"]);
+    expect(noText.expectedFindings).toHaveLength(18);
 
     // The 2026-11-13 boundary: two routes, six codes each, A-01 only, one PR.
     const audience = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-audience-pages-education-service-providers")!;
@@ -665,11 +673,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
       3327,
       2642,
       2403,
-      4142,
     ]);
-    // #4142 (2026-12-20) under the owner rule of that day, quoted verbatim in the record: no explaining or
-    // repeated lines; the public vacancy card drops four lines and names no language, /jobs drops the notes above
-    // the list, and /jobs/[id] names the provider to anonymous readers too. Valid only with the owner's approval of the exact head.
     // #3448 + #3181 (2026-11-16) on the owner's verbatim approval, each added in its own PR: "I approve adding ONLY PRs 3181 and 3448 to the existing public-acquisition-route-jobs waiver pullRequests list."
     // #3255 (2026-11-12) on the owner's approval given to the coordinator in its own session; only the number is added.
     // #3261 (2026-11-12) on the owner's approval given to the coordinator in its own session; only the number is added.

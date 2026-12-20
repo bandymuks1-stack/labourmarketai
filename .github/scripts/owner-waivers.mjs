@@ -765,28 +765,6 @@ export const SCOPED_OWNER_WAIVERS = [
       2642,
       // Owner approval 2026-11-28 is scoped to #2403 and public job title consistency.
       2403,
-      // OWNER RULE 2026-12-20, verbatim (given in the coordinator's session):
-      // "Jokių papildomų paaiškinimų, instrukcijų ar aiškinamųjų tekstų negrąžinti ir nekurti.
-      // Dizainas, pavadinimai, mygtukai, navigacija ir veiksmų logika turi būti savaime suprantami
-      // bet kuriam žmogui. Jeigu naudotojui reikia paaiškinimo, kaip naudotis funkcija, taisykite
-      // pačią funkciją, jos dizainą, pavadinimą arba veikimo logiką, o ne pridėkite daugiau teksto.
-      // Pašalinkite pasikartojančius ir nereikalingus užrašus. Nekelkite jų virš skelbimų sąrašo.
-      // Šis principas galioja VISAI LabourMarket.ai platformai, visoms auditorijoms, kalboms ir
-      // įrenginiams. Atitinkamai pataisykite #4142 ir tęskite darbus. Ankstesnis nurodymas grąžinti
-      // žingsnių paaiškinimus atšaukiamas."
-      // #4142: the public vacancy card drops its source badge line, its "no on-platform
-      // application" line, its "ad language" line and its "employer and place after sign-in"
-      // line; /jobs stops passing the last two. The card names no language at all (no
-      // sentence, no chip); the publisher's words keep lang=. /jobs drops the notes above the
-      // list: the intro paragraphs, the profession scope sentence with its "all jobs" link
-      // (the pre-selected profession and "All professions" in the select say it) and the
-      // saved-list note. /jobs/[id] shows the provider's named licence attribution to every
-      // reader whose row carries an approved source code (anonymous visitors too), so the
-      // required credit still reaches them.
-      // Only the number is added; axiom, codes, surfaces, files, expiry and subset rule are
-      // unchanged; `product-gate.mjs` is not touched. Valid only with the owner's approval of
-      // the exact head.
-      4142,
     ],
     // Empty for the same reason as the record above: the waiver must live IN
     // the branch whose CI honours it, so writing the head SHA down changes it.
@@ -1340,6 +1318,68 @@ export const SCOPED_OWNER_WAIVERS = [
     approvedAt: "2026-11-13",
     owner:
       "Owner approval 2026-11-13 — A-01 exception for /for-education and /for-service-providers only, PR #3307, twelve named findings; no merge or deploy permission.",
+  },
+
+  {
+    id: "public-jobs-no-explanatory-text",
+    axioms: ["A-01"],
+    /**
+     * OWNER RULE, 2026-12-20, verbatim (given in the coordinator's session):
+     *   "Jokių papildomų paaiškinimų, instrukcijų ar aiškinamųjų tekstų negrąžinti ir nekurti.
+     *    Dizainas, pavadinimai, mygtukai, navigacija ir veiksmų logika turi būti savaime
+     *    suprantami bet kuriam žmogui. Jeigu naudotojui reikia paaiškinimo, kaip naudotis
+     *    funkcija, taisykite pačią funkciją, jos dizainą, pavadinimą arba veikimo logiką, o ne
+     *    pridėkite daugiau teksto. Pašalinkite pasikartojančius ir nereikalingus užrašus.
+     *    Nekelkite jų virš skelbimų sąrašo. Šis principas galioja VISAI LabourMarket.ai
+     *    platformai, visoms auditorijoms, kalboms ir įrenginiams. Atitinkamai pataisykite #4142
+     *    ir tęskite darbus. Ankstesnis nurodymas grąžinti žingsnių paaiškinimus atšaukiamas."
+     * and the owner's approval of this record's PR head:
+     *   "patvirtinu ir merge #4143 0615a416, merge #4142"
+     *
+     * A NEW record, not an edit of `public-acquisition-route-jobs`: the gate honours only a
+     * record that exists unchanged on the base, so editing that record would drop the waiver
+     * of every jobs surface for the PR that edits it. Same axiom, codes, surfaces and files as
+     * that record; one PR. #4142 removes the repeated per-card lines from the public vacancy
+     * card and the notes above the /jobs list; it adds no surface and no finding.
+     */
+    scope:
+      "The public job board /jobs, /jobs/[id] and the public vacancy card, for PR #4142 only (owner rule 2026-12-20: no explanatory or repeated text)",
+    pullRequests: [4142],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/jobs",
+      "/jobs/[id]",
+      "components/marketing/public-vacancy-card.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/page.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/[id]/page.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/jobs" },
+      { code: "not_reflected_on_map", file: "/jobs" },
+      { code: "not_ai_controlled", file: "/jobs" },
+      { code: "requires_leaving_workspace", file: "/jobs" },
+      { code: "requires_new_page", file: "/jobs" },
+      { code: "world_state_cannot_control_it", file: "/jobs" },
+      { code: "not_world_state_driven", file: "/jobs/[id]" },
+      { code: "not_reflected_on_map", file: "/jobs/[id]" },
+      { code: "not_ai_controlled", file: "/jobs/[id]" },
+      { code: "requires_leaving_workspace", file: "/jobs/[id]" },
+      { code: "requires_new_page", file: "/jobs/[id]" },
+      { code: "world_state_cannot_control_it", file: "/jobs/[id]" },
+      { code: "not_world_state_driven", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_reflected_on_map", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_ai_controlled", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_leaving_workspace", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_new_page", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "world_state_cannot_control_it", file: "components/marketing/public-vacancy-card.tsx" },
+    ],
+    reason:
+      "A pre-authentication public acquisition route cannot satisfy questions that presuppose an authenticated workspace. The surfaces are the ones the 2026-08-18 directive ordered; #4142 only removes text under the owner rule of 2026-12-20; this record excuses the same six answers on the same three surfaces for that one PR and nothing else.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-12-20",
+    owner:
+      "Owner rule 2026-12-20 (no explanatory or repeated text, applied by #4142) and the owner's approval of this record's PR head 0615a416 — one PR, eighteen named findings; no other authority.",
   },
 ];
 
