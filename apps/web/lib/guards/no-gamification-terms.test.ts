@@ -56,6 +56,8 @@ const BANNED = new RegExp(
     // NL
     "spelerskaart",
     "speelveld",
+    // Decision 0035 allows divisions and leagues only; "competition" stays banned.
+    "competitie",
     // PL
     "karta zawodnika",
     "karta gracza",
