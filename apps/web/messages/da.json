@@ -18183,8 +18183,8 @@
     "draftChooseContext": "Denne journalpost kan høre til mere end én arbejdssammenhæng: {options}. Hvilken skal den høre til?",
     "draftContext": "Sammenhæng: {context}.",
     "confirmSummary": "Journalposten er gemt. Genkendelse af færdigheder: {added} tilføjet, {strengthened} styrket, {reviewNeeded} afventer gennemgang.",
-    "hoursDraftSummary": "Klar til at registrere: {hours} h for {worker} den {date} på {site}, for {org}. Intet er gemt endnu. Din bekræftelse kræves.",
-    "hoursRecorded": "Registreret: {hours} h for {worker} den {date} på {site}."
+    "hoursDraftSummary": "Klar til at registrere: {hours} t. for {worker} den {date} på {site}, for {org}. Intet er gemt endnu. Din bekræftelse kræves.",
+    "hoursRecorded": "Registreret: {hours} t. for {worker} den {date} på {site}."
   },
   "notificationPrefs": {
     "title": "Notifikationer",

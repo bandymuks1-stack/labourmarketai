@@ -18644,8 +18644,8 @@
     "draftChooseContext": "Ten wpis może należeć do więcej niż jednego kontekstu pracy: {options}. Do którego ma trafić?",
     "draftContext": "Kontekst: {context}.",
     "confirmSummary": "Wpis w dzienniku zapisany. Rozpoznawanie umiejętności: {added} dodano, {strengthened} wzmocniono, {reviewNeeded} oczekuje na przegląd.",
-    "hoursDraftSummary": "Gotowe do zapisania: {worker}, {date}, obiekt {site}, {hours} h, organizacja {org}. Nic nie zostało jeszcze zapisane. Wymagane jest Państwa potwierdzenie.",
-    "hoursRecorded": "Zapisano: {worker}, {date}, obiekt {site}, {hours} h."
+    "hoursDraftSummary": "Gotowe do zapisania: {worker}, {date}, obiekt {site}, {hours} godz., organizacja {org}. Nic nie zostało jeszcze zapisane. Wymagane jest Państwa potwierdzenie.",
+    "hoursRecorded": "Zapisano: {worker}, {date}, obiekt {site}, {hours} godz.."
   },
   "notificationPrefs": {
     "title": "Powiadomienia",

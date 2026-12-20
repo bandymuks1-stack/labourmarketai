@@ -18644,8 +18644,8 @@
     "draftChooseContext": "Эта запись может относиться к нескольким рабочим контекстам: {options}. К какому её отнести?",
     "draftContext": "Контекст: {context}.",
     "confirmSummary": "Запись журнала сохранена. Распознавание навыков: {added} добавлено, {strengthened} усилено, {reviewNeeded} ожидает проверки.",
-    "hoursDraftSummary": "Готово к записи: {worker}, {date}, объект {site}, {hours} h, организация {org}. Пока ничего не сохранено. Требуется ваше подтверждение.",
-    "hoursRecorded": "Записано: {worker}, {date}, объект {site}, {hours} h."
+    "hoursDraftSummary": "Готово к записи: {worker}, {date}, объект {site}, {hours} ч, организация {org}. Пока ничего не сохранено. Требуется ваше подтверждение.",
+    "hoursRecorded": "Записано: {worker}, {date}, объект {site}, {hours} ч."
   },
   "notificationPrefs": {
     "title": "Уведомления",
