@@ -209,6 +209,9 @@ const DISPATCH_MESSAGES: Readonly<Record<string, string>> = {
     "The confirmation token was minted for a state that has since changed (or it was already used). Prepare again. Nothing was changed.",
   confirmation_invalid: "The confirmation token does not match this caller, action or input. Prepare again. Nothing was changed.",
   no_confirmation_needed: "This action runs in one step; call it without prepare.",
+  via_team_only:
+    "This person is on the source project only through a team, so a one-person move cannot take them off it. " +
+    "The team assignment is changed on that project's page (/dashboard/projects/<fromProjectId>). Nothing was changed.",
 };
 
 function withMessage(r: ExecResult): ExecResult {
