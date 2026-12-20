@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Link } from "@/lib/i18n/navigation";
+import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import {
   expressInterestAction,
   withdrawInterestAction,
@@ -57,6 +58,7 @@ export function WorkerInterestButton({
   };
 }) {
   const router = useRouter();
+  const recordWorldChange = useRecordWorldChange();
   const [status, setStatus] = useState<InterestStatus | null>(initialStatus);
   const [failed, setFailed] = useState(false);
   const [contactFailed, setContactFailed] = useState(false);
@@ -74,16 +76,20 @@ export function WorkerInterestButton({
     startTransition(async () => {
       setFailed(false);
       const r = await expressInterestAction(locale, requestId);
-      if (r.kind === "ok") setStatus(r.status);
-      else setFailed(true);
+      if (r.kind === "ok") {
+        setStatus(r.status);
+        recordWorldChange();
+      } else setFailed(true);
     });
 
   const onWithdraw = () =>
     startTransition(async () => {
       setFailed(false);
       const r = await withdrawInterestAction(locale, requestId);
-      if (r.kind === "ok") setStatus(r.status);
-      else setFailed(true);
+      if (r.kind === "ok") {
+        setStatus(r.status);
+        recordWorldChange();
+      } else setFailed(true);
     });
 
   // Canonical-journey P1: open (or reopen) the real in-app thread with the
