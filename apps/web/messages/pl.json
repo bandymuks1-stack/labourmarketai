@@ -1833,7 +1833,6 @@
     "projectsBody": "Tutaj widzą Państwo projekty, klientów, pracowników przypisanych do projektów i pozycje pracy. Nic nie jest wypełniane automatycznie — tworzenie nowych projektów i klientów nie jest jeszcze możliwe.",
     "projectsCount": "Projekty",
     "projectsEmpty": "nie utworzono jeszcze żadnych projektów",
-    "projectsLinkingNote": "Wpisy dziennika pracy przypisują do projektu osoby, które je tworzą. Nowy kontekst projektu zaczyna się pusty — nic nie jest wypełniane automatycznie.",
     "projectsManageCta": "Otwórz tablicę projektów",
     "createProject": {
       "entryCta": "Utwórz kontekst projektu",
@@ -3701,7 +3700,9 @@
   "profileIdentityNotice": {
     "title": "To jest Państwa profil osobisty",
     "bodySectionsHidden": "Ta strona należy do Państwa bez względu na rolę konta, ale nie udało się otworzyć Państwa zapisu osobistego, dlatego sekcje dziennika i CV nie są teraz widoczne. Proszę spróbować później, a jeśli nic się nie zmieni, napisać do pomocy.",
-    "companyProfileLink": "Otwórz profil firmy"
+    "companyProfileLink": "Otwórz profil firmy",
+    "turnOnPersonProfile": "Włącz profil osobisty",
+    "turnOnPersonProfileFailed": "Nie udało się włączyć. Spróbuj ponownie."
   },
   "skillGroups": {
     "profession": "Zawód / kierunek pracy",
@@ -4881,8 +4882,7 @@
           "saving": "Zapisywanie...",
           "saved": "Zapisano",
           "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
-          "needsMigration": "Nie udało się wykonać działania. Proszę spróbować ponownie.",
-          "keepOnlyHint": "Zapisane dane można tu zmienić, ale nie usunąć: puste pole zachowuje to, co zapisano."
+          "needsMigration": "Nie udało się wykonać działania. Proszę spróbować ponownie."
         },
         "checks": {
           "eyebrow": "Proszę sprawdzić, czy o to Państwu chodziło",
@@ -8410,9 +8410,7 @@
       "title": "Raporty i eksporty",
       "cv": "CV zawodowe",
       "evidence": "Raport dowodowy",
-      "journal": "Eksport dziennika pracy",
-      "journalNote": "Pobierz jako CSV (otwiera się w Excelu)",
-      "formatStatus": "PDF: dostępny · CSV: dostępny · Excel / Word: jeszcze niedostępny"
+      "journal": "Eksport dziennika pracy"
     },
     "disclaimer": "Statusy opierają się na publicznie podanych wymaganiach i Państwa własnych danych. Ostateczną zgodność sprawdzają władze lub prawnik — to nie jest gwarancja prawna.",
     "needsMigration": "Chwilowo niedostępne.",
@@ -8493,7 +8491,7 @@
       "needs_verification": "Gotowe po weryfikacji",
       "almost_ready": "Prawie gotowe",
       "ready_for_country": "Gotowe dla tego kraju",
-      "availabilityHint": "Proszę ustawić swoją dostępność, aby uzupełnić gotowość."
+      "setAvailability": "Podaj dostępność"
     },
     "needsLegalReview": "źródło niepotwierdzone",
     "sourceLink": "źródło",
@@ -8551,8 +8549,7 @@
       "title": "Dowody pracy i eksporty",
       "journalTitle": "Dowody z dziennika pracy",
       "journalCounts": "Wpisy: {entries} · Zdjęcia: {photos}",
-      "countsUnavailable": "Chwilowo niedostępne.",
-      "galleryNote": "Zdjęcia znajdują się wewnątrz wpisów dziennika; galerie zdjęć projektów są na stronie każdego projektu."
+      "countsUnavailable": "Chwilowo niedostępne."
     },
     "uploadNote": "Przesyłanie plików nie jest jeszcze dostępne. Zapisują Państwo, co posiadają i do kiedy jest ważne — same pliki zostają u Państwa.",
     "org": {
@@ -8761,7 +8758,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Części z tych rzeczy nie udało się teraz policzyć i są pokazane jako „—”. To nie znaczy, że ich Państwo nie mają — po prostu nie dało się odczytać liczb. Proszę odświeżyć za chwilę.",
     "title": "Sygnały zaufania",
     "verifiedSkills": "Umiejętności potwierdzone przez kierownika",
     "managerConfirmations": "Wpisy potwierdzone przez kierownika",
@@ -10292,7 +10288,6 @@
       "title": "Porównaj możliwości",
       "close": "Zamknij",
       "clear": "Wyczyść wybór",
-      "limitNote": "Proszę wybrać 2–3 możliwości do porównania.",
       "notStated": "Nie podano",
       "fact": {
         "pay": "Wynagrodzenie",
@@ -12923,7 +12918,6 @@
     },
     "eyebrow": "SIEĆ",
     "title": "Sieć",
-    "intro": "Państwa firmy, zespoły, partnerzy i zaproszenia. Osobę lub firmę można zaprosić bezpośrednio stąd.",
     "notEnabled": "Chwilowo niedostępne.",
     "incoming": {
       "title": "Zaproszenia dla Państwa",
@@ -13200,7 +13194,6 @@
     "teamEnquiriesTitle": "Moje zapytania do zespołów",
     "admin": {
       "title": "Administracja",
-      "hint": "Zatwierdzenia, wnioski i zasady organizacji — otwierane, gdy ich Państwo potrzebują.",
       "back": "Wróć do relacji"
     },
     "referralReview": {
@@ -13571,6 +13564,49 @@
       "course_completion": "Ukończony kurs",
       "declared_certificate": "Zadeklarowany certyfikat",
       "other": "Inne"
+    },
+    "workMilestones": {
+      "title": "Z zarejestrowanej pracy",
+      "periodLabel": "Okres",
+      "period": {
+        "this_year": "Ten rok",
+        "last_365_days": "365 dni",
+        "all": "Cały okres"
+      },
+      "kind": {
+        "first_recorded_work": "Pierwsza zarejestrowana praca",
+        "first_confirmed_work": "Pierwsza potwierdzona praca",
+        "organization_first_work": "Pierwsza praca w organizacji: {organization}",
+        "organization_first_work_unnamed": "Pierwsza praca w organizacji (nazwa niepodana)",
+        "project_finished": "Zakończony projekt: {project}",
+        "project_finished_unnamed": "Zakończony projekt",
+        "confirmed_hours_reached": "{hours} godz. potwierdzonej pracy"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Pierwsza zarejestrowana praca w Państwa organizacji",
+        "first_confirmed_work": "Pierwsza potwierdzona praca w Państwa organizacji",
+        "confirmed_hours_reached": "{hours} godz. potwierdzonej pracy w Państwa organizacji"
+      },
+      "state": {
+        "recorded": "Zapisane",
+        "organization_reported": "Zapis organizacji",
+        "confirmed": "Potwierdzone"
+      },
+      "competences": "Kompetencje ({count})",
+      "competence": {
+        "firstRecorded": "Pierwszy raz w pracy",
+        "confirmed": "Potwierdzone"
+      },
+      "undated": "Nie podano daty",
+      "unreadable": "Nie udało się odczytać historii pracy.",
+      "unknown": {
+        "olderEntries": "Historia odczytana częściowo",
+        "organizationRecords": "Nie odczytano zapisów organizacji",
+        "organizations": "Nie ustalono organizacji",
+        "projects": "Status części projektów nieznany",
+        "skills": "Powiązania kompetencji odczytane częściowo"
+      },
+      "more": "Jeszcze {count}"
     }
   },
   "cvImport": {
@@ -17114,7 +17150,6 @@
   },
   "approvals": {
     "title": "Zatwierdzenia",
-    "intro": "Wnioski o zatwierdzenie w Państwa organizacjach: można złożyć wniosek, podjąć czekające na Państwa decyzje i śledzić każdy etap.",
     "unavailable": "Chwilowo niedostępne.",
     "honestNote": "Decyzje pozostają wewnątrz produktu. Nic nie jest wysyłane e-mailem ani nigdzie indziej — aktualizacje widać na tej stronie i w dzwonku powiadomień.",
     "loadError": "Części danych o zatwierdzeniach nie udało się teraz wczytać. To, co Państwo widzą, jest prawdziwe, ale może być niepełne.",
@@ -17361,8 +17396,7 @@
       "unnamedOrganization": "Organizacja bez nazwy",
       "periodStart": "Początek okresu",
       "periodEnd": "Koniec okresu",
-      "action": "Utwórz kartę czasu pracy",
-      "hint": "Okres obejmuje najwyżej 31 dni i nie może nachodzić na inną kartę tej samej organizacji."
+      "action": "Utwórz kartę czasu pracy"
     },
     "actions": {
       "refresh": "Odśwież z dziennika",
@@ -17692,7 +17726,6 @@
   },
   "lifecycle": {
     "title": "Cykl życia zatrudnienia",
-    "intro": "Wdrożenie, okres próbny, zmiany, odejście i zakończenie dla zapisów zatrudnienia tej organizacji — z listami kontrolnymi i pełną historią.",
     "unavailable": "Chwilowo niedostępne.",
     "honestNote": "Wszystko zostaje w produkcie. Oznaczenie kroku jako wykonanego zapisuje tylko kto, co i kiedy potwierdził — nic nigdzie nie jest wysyłane.",
     "loadError": "Części danych nie udało się teraz wczytać. To, co Państwo widzą, jest prawdziwe, ale może być niepełne.",
@@ -19480,9 +19513,7 @@
       "settings": {
         "title": "Ustawienia organizacji"
       },
-      "work": {
-        "objectsIntro": "Budowy i obiekty, do których przypisani są ludzie, godziny i zdjęcia."
-      },
+      "work": {},
       "needsAgency": {
         "title": "Państwa podaż i potrzeby rynku"
       },

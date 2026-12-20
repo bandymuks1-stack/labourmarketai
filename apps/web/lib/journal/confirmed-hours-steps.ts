@@ -1,3 +1,5 @@
+import { CONFIRMED_HOURS_MARKS } from "@/lib/journal/work-milestones";
+
 /**
  * THE STEPS OF CONFIRMED HOURS — one list for the whole product (decision 0035).
  * Pure: no IO, no clock, no i18n.
@@ -14,8 +16,9 @@
  * figure it measured.
  */
 
-export const CONFIRMED_HOURS_STEPS = [100, 500, 1000, 2000, 5000, 10000] as const;
-export type ConfirmedHoursStep = (typeof CONFIRMED_HOURS_STEPS)[number];
+/** The ONE list: the achievements' marks (FN-2.8). Divisions read the same steps. */
+export const CONFIRMED_HOURS_STEPS: readonly number[] = CONFIRMED_HOURS_MARKS;
+export type ConfirmedHoursStep = number;
 
 export type ConfirmedHoursStanding = {
   /** The highest step the figure has reached; null = none yet. */

@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/Select";
 import { Link } from "@/lib/i18n/navigation";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { WorkflowTimeline } from "@/components/app/workflow-timeline";
+import { TimesheetPeriodLimits } from "@/components/app/timesheet-period-limits";
 import {
   createTimesheetAction,
   installTimesheetApprovalPackAction,
@@ -22,6 +23,7 @@ import {
   TIMESHEET_REOPEN_NOTE_MAX,
   currentMonthPeriod,
   isEditableTimesheetStatus,
+  timesheetLatestPeriodEnd,
   isReopenableTimesheetStatus,
   type TimesheetNotice,
   type TimesheetRow,
@@ -294,13 +296,25 @@ export async function TimesheetsSection({
                 type="date"
                 name="periodEnd"
                 defaultValue={defaultPeriod.end}
+                min={defaultPeriod.start}
+                max={timesheetLatestPeriodEnd(defaultPeriod.start) ?? undefined}
                 required
               />
             </div>
             <Button type="submit" data-testid="timesheet-create-submit">
               {t("create.action")}
             </Button>
-            <p className="w-full text-xs text-text-muted">{t("create.hint")}</p>
+            <TimesheetPeriodLimits
+              orgFieldId="timesheet-org"
+              startFieldId="timesheet-start"
+              endFieldId="timesheet-end"
+              existing={overview.mine.map((m) => ({
+                organizationId: m.organizationId,
+                periodStart: m.periodStart,
+                periodEnd: m.periodEnd,
+              }))}
+              messages={{ overlap: t("notice.overlap"), invalidPeriod: t("notice.invalid_period") }}
+            />
           </form>
         ) : (
           <p className="text-xs text-text-muted">{t("mine.noOrganizations")}</p>

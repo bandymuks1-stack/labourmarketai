@@ -48,6 +48,8 @@ import {
   type ProfessionalExperience,
 } from "@/lib/journal/professional-experience";
 import { readOwnExperienceRelationships } from "@/lib/journal/professional-experience-read";
+import { deriveWorkMilestones, type WorkMilestonesReading } from "@/lib/journal/work-milestones";
+import { readFinishedProjects } from "@/lib/journal/work-milestones-read";
 import {
   certificateDocsForCv,
   projectsFromProof,
@@ -355,6 +357,18 @@ export type VerifiedCvData = {
    * unreadable (UNKNOWN).
    */
   professionalExperience: ProfessionalExperience | null;
+  /**
+   * WORK MILESTONES (FN-2.8): the dated facts that same history states —
+   * first recorded and first confirmed work, each organization worked with,
+   * finished projects, competences first recorded or confirmed, confirmed
+   * time as the ledger holds it — each with the state of the record behind it
+   * (own record / organization's record / confirmed by another party). Printed
+   * in the achievements section beside the self-declared rows, never merged
+   * into them. Built only for the person's own screen (`own-screen`
+   * presentation): `null` = the journal was unreadable (UNKNOWN); absent for
+   * every other consumer and on hand-built models.
+   */
+  workMilestones?: WorkMilestonesReading | null;
   privateDetails: VerifiedCvPrivateDetails;
   signals: OwnTrustSignals;
   proof: VerifiedCvProofRow[];
@@ -622,9 +636,15 @@ export async function buildVerifiedCv(
   // Every relationship of the person — jobs, ownership, management, ended
   // ones too — for the one professional-experience reading (decision 0025).
   // null = unreadable; the reading then carries the work model alone.
-  const experienceRelationships = await readOwnExperienceRelationships(supabase, user.id).catch(
-    () => null,
-  );
+  // Work milestones (FN-2.8) are built for the person's own screen only: the
+  // other consumers of this model neither show them nor pay for their read.
+  // The finished projects of the same work model ride in the same stage;
+  // null = unreadable, no milestone is invented.
+  const withWorkMilestones = presentation === "own-screen";
+  const [experienceRelationships, finishedProjects] = await Promise.all([
+    readOwnExperienceRelationships(supabase, user.id).catch(() => null),
+    withWorkMilestones ? readFinishedProjects(supabase, workIntelligence).catch(() => null) : null,
+  ]);
 
   // An ENDED relationship keeps naming its organization (owner 2026-09-29).
   const ecNamed = await withHistoricalOrgNames(
@@ -1052,6 +1072,23 @@ export async function buildVerifiedCv(
     })),
   );
 
+  // The ONE professional history (decision 0025), derived once: the CV prints
+  // it and the work milestones are read from this same reading.
+  const history: Pick<VerifiedCvData, "professionalExperience"> = {
+    professionalExperience: workIntelligence
+      ? withUnknownTotalWhenUnattributed(
+          deriveProfessionalExperience({
+            wi: workIntelligence,
+            relationships: experienceRelationships,
+            projectNames: new Map(
+              [...projectNameById.entries()].flatMap(([id, name]) => (name ? [[id, name] as const] : [])),
+            ),
+          }),
+          experienceRelationships,
+        )
+      : null,
+  };
+
   return {
     ok: true,
     // Keep on-screen explanations outside the shared CV and all capability responses.
@@ -1112,18 +1149,17 @@ export async function buildVerifiedCv(
         ? (workIntelligence.periods.find((p) => p.key === "all")?.confirmedHours ?? null)
         : null,
       organizationRecordedHours: organizationRecordedHoursOf(workIntelligence),
-      professionalExperience: workIntelligence
-        ? withUnknownTotalWhenUnattributed(
-            deriveProfessionalExperience({
+      ...history,
+      ...(withWorkMilestones
+        ? {
+            workMilestones: deriveWorkMilestones({
+              experience: history.professionalExperience,
               wi: workIntelligence,
-              relationships: experienceRelationships,
-              projectNames: new Map(
-                [...projectNameById.entries()].flatMap(([id, name]) => (name ? [[id, name] as const] : [])),
-              ),
+              relationshipsKnown: experienceRelationships != null,
+              finishedProjects,
             }),
-            experienceRelationships,
-          )
-        : null,
+          }
+        : {}),
       organizationHistory: workIntelligence?.organizationContextRecords
         ? buildCvOrganizationHistory(
             workIntelligence.organizationContextRecords,

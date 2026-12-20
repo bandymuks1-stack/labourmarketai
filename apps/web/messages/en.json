@@ -1833,7 +1833,6 @@
     "projectsBody": "Here you see projects, clients, project workers and work items. Nothing is filled automatically — creating new projects and clients is not possible yet.",
     "projectsCount": "Projects",
     "projectsEmpty": "no projects created yet",
-    "projectsLinkingNote": "Work journal entries can be attributed to a project by the people who record them. A new project context starts empty — nothing is filled in automatically.",
     "projectsManageCta": "Open projects board",
     "createProject": {
       "entryCta": "Create project context",
@@ -3701,7 +3700,9 @@
   "profileIdentityNotice": {
     "title": "This is your person profile",
     "bodySectionsHidden": "This page is yours whatever role your account has, but your personal record could not be opened, so the journal and CV sections are not shown right now. Try again later, or write to support if this does not change.",
-    "companyProfileLink": "Open company profile"
+    "companyProfileLink": "Open company profile",
+    "turnOnPersonProfile": "Turn on person profile",
+    "turnOnPersonProfileFailed": "Could not turn it on. Please try again."
   },
   "skillGroups": {
     "profession": "Profession / work direction",
@@ -4881,8 +4882,7 @@
           "saving": "Saving...",
           "saved": "Saved",
           "error": "Could not save. Please try again.",
-          "needsMigration": "Couldn’t complete the action. Please try again.",
-          "keepOnlyHint": "Saved figures can be changed here, not cleared: an empty field keeps what is saved."
+          "needsMigration": "Couldn’t complete the action. Please try again."
         },
         "checks": {
           "eyebrow": "Check this is what you meant",
@@ -8410,9 +8410,7 @@
       "title": "Reports & exports",
       "cv": "Professional CV",
       "evidence": "Evidence report",
-      "journal": "Work journal export",
-      "journalNote": "Download as CSV (opens in Excel)",
-      "formatStatus": "PDF: available · CSV: available · Excel / Word: not available yet"
+      "journal": "Work journal export"
     },
     "disclaimer": "Statuses are based on publicly listed requirements and your own input. Final conformity is checked by the authorities or a lawyer — this is not a legal guarantee.",
     "needsMigration": "Not available right now.",
@@ -8493,7 +8491,7 @@
       "needs_verification": "Ready after verification",
       "almost_ready": "Almost ready",
       "ready_for_country": "Ready for this country",
-      "availabilityHint": "Set your availability to complete readiness."
+      "setAvailability": "Set availability"
     },
     "needsLegalReview": "source not confirmed",
     "sourceLink": "source",
@@ -8551,8 +8549,7 @@
       "title": "Work proof & exports",
       "journalTitle": "Work journal evidence",
       "journalCounts": "Entries: {entries} · Photos: {photos}",
-      "countsUnavailable": "Not available right now.",
-      "galleryNote": "Photos live inside your journal entries; project photo galleries are on each project's page."
+      "countsUnavailable": "Not available right now."
     },
     "uploadNote": "File upload is not available yet. You record what you have and until when it is valid — the files themselves stay with you.",
     "org": {
@@ -8761,7 +8758,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Some of these could not be counted just now, and are shown as “—”. It does not mean you have none — the numbers simply could not be read. Reload in a moment.",
     "title": "Trust signals",
     "verifiedSkills": "Manager-confirmed skills",
     "managerConfirmations": "Manager-confirmed entries",
@@ -10292,7 +10288,6 @@
       "title": "Compare opportunities",
       "close": "Close",
       "clear": "Clear selection",
-      "limitNote": "Choose 2–3 opportunities to compare.",
       "notStated": "Not stated",
       "fact": {
         "pay": "Pay",
@@ -12923,7 +12918,6 @@
     },
     "eyebrow": "NETWORK",
     "title": "Network",
-    "intro": "Your companies, teams, partners and invitations. Invite a person or a company right from here.",
     "notEnabled": "Not available right now.",
     "incoming": {
       "title": "Invitations for you",
@@ -13200,7 +13194,6 @@
     "teamEnquiriesTitle": "My enquiries to teams",
     "admin": {
       "title": "Administration",
-      "hint": "Approvals, requests and organization rules — opened when you need them.",
       "back": "Back to relationships"
     },
     "referralReview": {
@@ -13571,6 +13564,49 @@
       "course_completion": "Completed course",
       "declared_certificate": "Declared certificate",
       "other": "Other"
+    },
+    "workMilestones": {
+      "title": "From recorded work",
+      "periodLabel": "Period",
+      "period": {
+        "this_year": "This year",
+        "last_365_days": "365 days",
+        "all": "All time"
+      },
+      "kind": {
+        "first_recorded_work": "First recorded work",
+        "first_confirmed_work": "First confirmed work",
+        "organization_first_work": "First work at an organisation: {organization}",
+        "organization_first_work_unnamed": "First work at an organisation (name not stated)",
+        "project_finished": "Project finished: {project}",
+        "project_finished_unnamed": "Project finished",
+        "confirmed_hours_reached": "{hours} h of confirmed work"
+      },
+      "inOrganization": {
+        "first_recorded_work": "First recorded work in your organisation",
+        "first_confirmed_work": "First confirmed work in your organisation",
+        "confirmed_hours_reached": "{hours} h of confirmed work in your organisation"
+      },
+      "state": {
+        "recorded": "Recorded",
+        "organization_reported": "Organisation record",
+        "confirmed": "Confirmed"
+      },
+      "competences": "Competences ({count})",
+      "competence": {
+        "firstRecorded": "First in work",
+        "confirmed": "Confirmed"
+      },
+      "undated": "No date stated",
+      "unreadable": "The work history could not be read.",
+      "unknown": {
+        "olderEntries": "History partly read",
+        "organizationRecords": "Organisation records not read",
+        "organizations": "Organisations not identified",
+        "projects": "Some project statuses unknown",
+        "skills": "Competence links partly read"
+      },
+      "more": "{count} more"
     }
   },
   "cvImport": {
@@ -17114,7 +17150,6 @@
   },
   "approvals": {
     "title": "Approvals",
-    "intro": "Approval requests inside your organizations: file a request, decide what waits on you, and follow every round.",
     "unavailable": "Not available right now.",
     "honestNote": "Decisions here stay inside the product. Nothing is emailed or sent anywhere — people see updates on this page and in the notification bell.",
     "loadError": "Some approvals data could not be loaded right now. What you see is real but may be incomplete.",
@@ -17361,8 +17396,7 @@
       "unnamedOrganization": "Unnamed organization",
       "periodStart": "Period start",
       "periodEnd": "Period end",
-      "action": "Create timesheet",
-      "hint": "A period covers at most 31 days and may not overlap another timesheet for the same organization."
+      "action": "Create timesheet"
     },
     "actions": {
       "refresh": "Refresh from journal",
@@ -17692,7 +17726,6 @@
   },
   "lifecycle": {
     "title": "Employment lifecycle",
-    "intro": "Onboarding, probation, changes, offboarding and endings for this organization's employment records — with checklists and a full history.",
     "unavailable": "Not available right now.",
     "honestNote": "Everything here stays inside the product. Marking a step done only records who confirmed what and when — nothing is sent anywhere.",
     "loadError": "Some lifecycle data could not be loaded right now. What you see is real but may be incomplete.",
@@ -19480,9 +19513,7 @@
       "settings": {
         "title": "Organization settings"
       },
-      "work": {
-        "objectsIntro": "Sites and objects that people, hours and photos are attached to."
-      },
+      "work": {},
       "needsAgency": {
         "title": "Your supply and the market's needs"
       },

@@ -1780,6 +1780,9 @@
         "error": "[EN] Could not save. Try again.",
         "no_worker": "[EN] Create your worker profile first."
       }
+    },
+    "overall": {
+      "setAvailability": "Norādīt pieejamību"
     }
   },
   "communication": {
@@ -1830,7 +1833,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Daļu no tā tikko neizdevās saskaitīt, un tā tiek rādīta kā “—”. Tas nenozīmē, ka jums to nav — vienkārši neizdevās nolasīt skaitļus. Pārlādējiet pēc brīža.",
     "title": "[EN] Trust signals",
     "verifiedSkills": "[EN] Manager-confirmed skills",
     "managerConfirmations": "[EN] Manager confirmations",
@@ -2336,7 +2338,6 @@
       "title": "[EN] Compare opportunities",
       "close": "[EN] Close",
       "clear": "[EN] Clear selection",
-      "limitNote": "[EN] Choose 2–3 opportunities to compare.",
       "notStated": "[EN] Not stated",
       "fact": {
         "pay": "[EN] Pay",
@@ -5771,11 +5772,12 @@
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
     "bodySectionsHidden": "Šī lapa ir jūsu neatkarīgi no konta lomas, taču jūsu personīgo ierakstu neizdevās atvērt, tāpēc darba žurnāls un CV pašlaik nav redzami. Mēģiniet vēlāk vai rakstiet atbalstam, ja nekas nemainās.",
-    "companyProfileLink": "[EN] Open company profile"
+    "companyProfileLink": "[EN] Open company profile",
+    "turnOnPersonProfile": "Ieslēgt personas profilu",
+    "turnOnPersonProfileFailed": "Neizdevās ieslēgt. Mēģiniet vēlreiz."
   },
   "approvals": {
     "title": "Apstiprinājumi",
-    "intro": "Apstiprinājuma pieprasījumi jūsu organizācijās: iesniedziet pieprasījumu, pieņemiet lēmumus, kas gaida jūs, un sekojiet katram posmam.",
     "unavailable": "Pašlaik nav pieejams.",
     "honestNote": "Lēmumi paliek produkta iekšienē. Nekas netiek sūtīts e-pastā vai citur — atjauninājumi redzami šajā lapā un paziņojumu zvaniņā.",
     "loadError": "Daļu apstiprinājumu datu šobrīd neizdevās ielādēt. Redzamais ir īsts, bet var būt nepilnīgs.",
@@ -6202,8 +6204,7 @@
       "unnamedOrganization": "[EN] Unnamed organization",
       "periodStart": "[EN] Period start",
       "periodEnd": "[EN] Period end",
-      "action": "[EN] Create timesheet",
-      "hint": "[EN] A period covers at most 31 days and may not overlap another timesheet for the same organization."
+      "action": "[EN] Create timesheet"
     },
     "actions": {
       "refresh": "[EN] Refresh from journal",
@@ -6518,7 +6519,6 @@
   },
   "lifecycle": {
     "title": "Darba attiecību gaita",
-    "intro": "Ievadīšana darbā, pārbaudes laiks, izmaiņas, atbrīvošana un beigas šīs organizācijas darba ierakstiem — ar kontrolsarakstiem un pilnu vēsturi.",
     "unavailable": "Pašlaik nav pieejams.",
     "honestNote": "Viss šeit paliek produktā. Atzīmējot soli kā izpildītu, tiek ierakstīts tikai kas, ko un kad apstiprināja — nekas nekur netiek sūtīts.",
     "loadError": "Daļu gaitas datu šobrīd neizdevās ielādēt. Redzamais ir īsts, bet var būt nepilnīgs.",

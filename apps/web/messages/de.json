@@ -1833,7 +1833,6 @@
     "projectsBody": "Hier sehen Sie Projekte, Kunden, Projekt-Arbeitskräfte und Arbeitspositionen. Nichts wird automatisch befüllt — neue Projekte und Kunden können noch nicht angelegt werden.",
     "projectsCount": "Projekte",
     "projectsEmpty": "noch keine Projekte angelegt",
-    "projectsLinkingNote": "Arbeitsjournal-Einträge werden von den Personen, die sie erfassen, einem Projekt zugeordnet. Ein neuer Projektkontext beginnt leer — nichts wird automatisch ausgefüllt.",
     "projectsManageCta": "Projektboard öffnen",
     "createProject": {
       "entryCta": "Projektkontext anlegen",
@@ -3701,7 +3700,9 @@
   "profileIdentityNotice": {
     "title": "Dies ist Ihr Personenprofil",
     "bodySectionsHidden": "Diese Seite gehört Ihnen, unabhängig von der Rolle Ihres Kontos. Ihr persönlicher Datensatz konnte jedoch nicht geöffnet werden, daher werden Arbeitsjournal und Lebenslauf derzeit nicht angezeigt. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
-    "companyProfileLink": "Unternehmensprofil öffnen"
+    "companyProfileLink": "Unternehmensprofil öffnen",
+    "turnOnPersonProfile": "Personenprofil aktivieren",
+    "turnOnPersonProfileFailed": "Aktivieren fehlgeschlagen. Bitte erneut versuchen."
   },
   "skillGroups": {
     "profession": "Beruf / Arbeitsrichtung",
@@ -4881,8 +4882,7 @@
           "saving": "Wird gespeichert...",
           "saved": "Gespeichert",
           "error": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
-          "needsMigration": "Die Aktion konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.",
-          "keepOnlyHint": "Gespeicherte Angaben lassen sich hier ändern, nicht löschen: ein leeres Feld behält das Gespeicherte."
+          "needsMigration": "Die Aktion konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
         },
         "checks": {
           "eyebrow": "Prüfen Sie, ob Sie das gemeint haben",
@@ -8410,9 +8410,7 @@
       "title": "Berichte & Exporte",
       "cv": "Professioneller Lebenslauf",
       "evidence": "Nachweisbericht",
-      "journal": "Arbeitsjournal-Export",
-      "journalNote": "Als CSV herunterladen (öffnet sich in Excel)",
-      "formatStatus": "PDF: verfügbar · CSV: verfügbar · Excel / Word: noch nicht verfügbar"
+      "journal": "Arbeitsjournal-Export"
     },
     "disclaimer": "Die Status basieren auf öffentlich aufgeführten Anforderungen und Ihren eigenen Angaben. Die endgültige Konformität wird von den Behörden oder einem Anwalt geprüft — dies ist keine rechtliche Garantie.",
     "needsMigration": "Derzeit nicht verfügbar.",
@@ -8493,7 +8491,7 @@
       "needs_verification": "Bereit nach Verifizierung",
       "almost_ready": "Fast bereit",
       "ready_for_country": "Bereit für dieses Land",
-      "availabilityHint": "Geben Sie Ihre Verfügbarkeit an, um die Bereitschaft abzuschließen."
+      "setAvailability": "Verfügbarkeit angeben"
     },
     "needsLegalReview": "Quelle nicht bestätigt",
     "sourceLink": "Quelle",
@@ -8551,8 +8549,7 @@
       "title": "Arbeitsnachweis & Exporte",
       "journalTitle": "Nachweise aus dem Arbeitsjournal",
       "journalCounts": "Einträge: {entries} · Fotos: {photos}",
-      "countsUnavailable": "Derzeit nicht verfügbar.",
-      "galleryNote": "Fotos liegen in Ihren Journaleinträgen; Projektgalerien finden Sie auf der Seite jedes Projekts."
+      "countsUnavailable": "Derzeit nicht verfügbar."
     },
     "uploadNote": "Datei-Upload ist noch nicht verfügbar. Sie erfassen, was Sie haben und wie lange es gültig ist — die Dateien selbst bleiben bei Ihnen.",
     "org": {
@@ -8761,7 +8758,6 @@
     }
   },
   "trust": {
-    "unreadHint": "Einige davon konnten gerade nicht gezählt werden und werden als „—“ angezeigt. Das heißt nicht, dass Sie keine haben — die Zahlen ließen sich nur nicht lesen. Laden Sie gleich neu.",
     "title": "Vertrauenssignale",
     "verifiedSkills": "Vom Manager bestätigte Fähigkeiten",
     "managerConfirmations": "Vom Manager bestätigte Einträge",
@@ -10292,7 +10288,6 @@
       "title": "Chancen vergleichen",
       "close": "Schließen",
       "clear": "Auswahl löschen",
-      "limitNote": "Wählen Sie 2–3 Chancen zum Vergleichen.",
       "notStated": "Nicht angegeben",
       "fact": {
         "pay": "Lohn",
@@ -12923,7 +12918,6 @@
     },
     "eyebrow": "NETZWERK",
     "title": "Netzwerk",
-    "intro": "Ihre Unternehmen, Teams, Partner und Einladungen. Laden Sie eine Person oder ein Unternehmen direkt von hier ein.",
     "notEnabled": "Derzeit nicht verfügbar.",
     "incoming": {
       "title": "Einladungen für Sie",
@@ -13200,7 +13194,6 @@
     "teamEnquiriesTitle": "Meine Anfragen an Kolonnen",
     "admin": {
       "title": "Verwaltung",
-      "hint": "Freigaben, Anträge und Organisationsregeln — werden bei Bedarf geöffnet.",
       "back": "Zurück zu den Beziehungen"
     },
     "referralReview": {
@@ -13571,6 +13564,49 @@
       "course_completion": "Abgeschlossener Kurs",
       "declared_certificate": "Angegebenes Zertifikat",
       "other": "Sonstiges"
+    },
+    "workMilestones": {
+      "title": "Aus erfasster Arbeit",
+      "periodLabel": "Zeitraum",
+      "period": {
+        "this_year": "Dieses Jahr",
+        "last_365_days": "365 Tage",
+        "all": "Gesamter Zeitraum"
+      },
+      "kind": {
+        "first_recorded_work": "Erste erfasste Arbeit",
+        "first_confirmed_work": "Erste bestätigte Arbeit",
+        "organization_first_work": "Erste Arbeit in einer Organisation: {organization}",
+        "organization_first_work_unnamed": "Erste Arbeit in einer Organisation (Name nicht angegeben)",
+        "project_finished": "Abgeschlossenes Projekt: {project}",
+        "project_finished_unnamed": "Abgeschlossenes Projekt",
+        "confirmed_hours_reached": "{hours} Std. bestätigte Arbeit"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Erste erfasste Arbeit in Ihrer Organisation",
+        "first_confirmed_work": "Erste bestätigte Arbeit in Ihrer Organisation",
+        "confirmed_hours_reached": "{hours} Std. bestätigte Arbeit in Ihrer Organisation"
+      },
+      "state": {
+        "recorded": "Erfasst",
+        "organization_reported": "Eintrag der Organisation",
+        "confirmed": "Bestätigt"
+      },
+      "competences": "Kompetenzen ({count})",
+      "competence": {
+        "firstRecorded": "Erstmals in der Arbeit",
+        "confirmed": "Bestätigt"
+      },
+      "undated": "Kein Datum angegeben",
+      "unreadable": "Der Arbeitsverlauf konnte nicht gelesen werden.",
+      "unknown": {
+        "olderEntries": "Verlauf teilweise gelesen",
+        "organizationRecords": "Einträge der Organisationen nicht gelesen",
+        "organizations": "Organisationen nicht ermittelt",
+        "projects": "Status einiger Projekte unbekannt",
+        "skills": "Kompetenzbezüge teilweise gelesen"
+      },
+      "more": "{count} weitere"
     }
   },
   "cvImport": {
@@ -17114,7 +17150,6 @@
   },
   "approvals": {
     "title": "Freigaben",
-    "intro": "Freigabeanfragen in Ihren Organisationen: Anfrage stellen, über Wartendes entscheiden und jede Runde verfolgen.",
     "unavailable": "Derzeit nicht verfügbar.",
     "honestNote": "Entscheidungen bleiben im Produkt. Nichts wird per E-Mail oder anderweitig versendet — Aktualisierungen erscheinen auf dieser Seite und in der Benachrichtigungsglocke.",
     "loadError": "Ein Teil der Freigabedaten konnte gerade nicht geladen werden. Was Sie sehen, ist echt, kann aber unvollständig sein.",
@@ -17361,8 +17396,7 @@
       "unnamedOrganization": "Organisation ohne Namen",
       "periodStart": "Zeitraumbeginn",
       "periodEnd": "Zeitraumende",
-      "action": "Stundenzettel erstellen",
-      "hint": "Ein Zeitraum umfasst höchstens 31 Tage und darf sich nicht mit einem anderen Stundenzettel derselben Organisation überschneiden."
+      "action": "Stundenzettel erstellen"
     },
     "actions": {
       "refresh": "Aus dem Journal aktualisieren",
@@ -17692,7 +17726,6 @@
   },
   "lifecycle": {
     "title": "Lebenszyklus des Arbeitsverhältnisses",
-    "intro": "Onboarding, Probezeit, Änderungen, Offboarding und Beendigung für die Beschäftigungsdaten dieser Organisation — mit Checklisten und vollständiger Historie.",
     "unavailable": "Derzeit nicht verfügbar.",
     "honestNote": "Alles hier bleibt im Produkt. Das Abhaken eines Schritts hält nur fest, wer was wann bestätigt hat — nichts wird irgendwohin gesendet.",
     "loadError": "Ein Teil der Daten konnte gerade nicht geladen werden. Was Sie sehen, ist echt, kann aber unvollständig sein.",
@@ -19480,9 +19513,7 @@
       "settings": {
         "title": "Organisationseinstellungen"
       },
-      "work": {
-        "objectsIntro": "Objekte und Baustellen, denen Personen, Stunden und Fotos zugeordnet sind."
-      },
+      "work": {},
       "needsAgency": {
         "title": "Ihr Angebot und der Bedarf des Marktes"
       },

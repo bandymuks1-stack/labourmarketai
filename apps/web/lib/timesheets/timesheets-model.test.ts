@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addIsoDays,
   buildTimesheetCsv,
   currentMonthPeriod,
   deriveTimesheetTotals,
@@ -11,8 +12,10 @@ import {
   lineHours,
   parseTimesheetSnapshot,
   timesheetCsvFilename,
+  timesheetLatestPeriodEnd,
   timesheetNoticeForOutcome,
   timesheetPeriodDays,
+  timesheetPeriodOverlaps,
   type TimesheetLine,
   type TimesheetRow,
 } from "@/lib/timesheets/timesheets-model";
@@ -58,6 +61,31 @@ describe("timesheet period rules", () => {
       start: "2028-02-01",
       end: "2028-02-29",
     });
+  });
+});
+
+describe("the form's own period limits", () => {
+  it("moves a day across month and year ends", () => {
+    expect(addIsoDays("2026-01-31", 1)).toBe("2026-02-01");
+    expect(addIsoDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addIsoDays("2026-03-01", -1)).toBe("2026-02-28");
+    expect(addIsoDays("nope", 1)).toBeNull();
+  });
+
+  it("the latest end is the 31st inclusive day, and that period is valid", () => {
+    const end = timesheetLatestPeriodEnd("2026-01-01");
+    expect(end).toBe("2026-01-31");
+    expect(timesheetPeriodDays("2026-01-01", end!)).toBe(31);
+    expect(timesheetPeriodDays("2026-01-01", addIsoDays(end!, 1)!)).toBeNull();
+  });
+
+  it("overlap is the RPC rule: same organization, inclusive ranges, any status", () => {
+    const mine = [{ organizationId: "org-a", periodStart: "2026-08-01", periodEnd: "2026-08-31" }];
+    expect(timesheetPeriodOverlaps(mine, "org-a", "2026-08-31", "2026-09-10")).toBe(true);
+    expect(timesheetPeriodOverlaps(mine, "org-a", "2026-07-20", "2026-08-01")).toBe(true);
+    expect(timesheetPeriodOverlaps(mine, "org-a", "2026-09-01", "2026-09-30")).toBe(false);
+    expect(timesheetPeriodOverlaps(mine, "org-b", "2026-08-01", "2026-08-31")).toBe(false);
+    expect(timesheetPeriodOverlaps(mine, "org-a", "", "2026-08-31")).toBe(false);
   });
 });
 

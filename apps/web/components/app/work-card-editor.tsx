@@ -56,10 +56,6 @@ export interface WorkCardLabels {
   availabilityOptionBusy: string;
   availabilityOptionUnavailable: string;
   availabilityOptionNone: string;
-  /** Saved figures can be changed, not cleared (save_worker_card coalesces
-   *  null = keep); shown once anything is saved so an empty field never
-   *  reads as "cleared". */
-  keepOnlyHint: string;
   availableFromLabel: string;
   locationLabel: string;
   locationHint: string;
@@ -139,12 +135,6 @@ export function WorkCardEditor({
   }, [saveState]);
   const [confirmPending, startConfirm] = useTransition();
   const [confirmDone, setConfirmDone] = useState(false);
-  const hasSavedFigures =
-    values.availabilityStatus !== null ||
-    values.availableFrom !== null ||
-    values.locationCountry !== null ||
-    values.salaryMin !== null ||
-    values.salaryMax !== null;
 
   const why = (
     <p className="max-w-prose text-xs leading-relaxed text-text-muted">
@@ -282,15 +272,13 @@ export function WorkCardEditor({
             {/* Saved figures can be CHANGED here, not cleared: the RPC keeps
                 the stored value for every empty field (coalesce). Production
                 2026-09-21: choosing "not stated" over a saved status showed
-                "Saved" while the row kept `available`. So the empty choice is
-                offered only while nothing is saved, and the hint below says
-                what an empty field means once something is. Clearing needs a
-                write path with explicit clear flags (RED follow-up). */}
-            {hasSavedFigures ? (
-              <p className="text-xs leading-relaxed text-text-muted" data-testid="work-card-keep-only-hint">
-                {labels.keepOnlyHint}
-              </p>
-            ) : null}
+                "Saved" while the row kept `available`. So a field that holds a
+                saved value offers no empty choice and cannot be submitted
+                empty (`required`): the form refuses what the RPC would
+                silently ignore, with no sentence about it (owner rule
+                2026-12-20). Clearing needs a write path with explicit clear
+                flags (RED follow-up). The preferred-countries list is the
+                exception: it has that explicit clear flag. */}
             {/* kada — availability */}
             <label className="flex flex-col gap-1 text-xs">
               <Label>{labels.availabilityLabel}</Label>
@@ -317,6 +305,7 @@ export function WorkCardEditor({
                 type="date"
                 name="available_from"
                 defaultValue={values.availableFrom ?? ""}
+                required={values.availableFrom !== null}
               />
             </label>
 
@@ -328,8 +317,17 @@ export function WorkCardEditor({
                   name="location_country"
                   defaultValue={values.locationCountry ?? ""}
                   data-testid="work-card-location-select"
+                  required={values.locationCountry !== null}
                 >
-                  <option value="">—</option>
+                  {values.locationCountry ? null : <option value="">—</option>}
+                  {/* A saved place outside the list (an earlier free-text
+                      entry) stays selectable as itself: with no empty choice,
+                      the browser would otherwise preselect the first country
+                      and the next save would overwrite the place silently. */}
+                  {values.locationCountry &&
+                  !labels.locationOptions.some((c) => c.code === values.locationCountry) ? (
+                    <option value={values.locationCountry}>{values.locationCountry}</option>
+                  ) : null}
                   {labels.locationOptions.map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.label}
@@ -343,6 +341,7 @@ export function WorkCardEditor({
                   maxLength={80}
                   placeholder={labels.locationHint}
                   defaultValue={values.locationCountry ?? ""}
+                  required={values.locationCountry !== null}
                 />
               )}
             </label>
@@ -374,6 +373,7 @@ export function WorkCardEditor({
                   min={0}
                   inputMode="numeric"
                   defaultValue={values.salaryMin ?? ""}
+                  required={values.salaryMin !== null}
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs">
@@ -384,6 +384,7 @@ export function WorkCardEditor({
                   min={0}
                   inputMode="numeric"
                   defaultValue={values.salaryMax ?? ""}
+                  required={values.salaryMax !== null}
                 />
               </label>
             </div>

@@ -94,7 +94,6 @@ export async function ApprovalsSection({
       <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
         {t("title")}
       </h2>
-      <p className="text-xs text-text-muted">{t("intro")}</p>
     </div>
   );
 
