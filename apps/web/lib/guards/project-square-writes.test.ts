@@ -24,6 +24,7 @@ const CORE = read("lib/projects/move-team-core.ts");
 const SERVER = read("lib/projects/team-assignment.ts");
 const PAGE = read("app/[locale]/dashboard/projects/page.tsx");
 const WHAT_IF = read("lib/conversation/project-move.ts");
+const WALK = read("tests/e2e/prod-brigade-formation.spec.ts");
 
 const fnBody = (src: string, name: string) => {
   const at = src.indexOf(name);
@@ -127,5 +128,29 @@ describe("project square writes", () => {
   it("the page puts only the acting organization's projects on the board", () => {
     expect(PAGE).toMatch(/p\.organizationId === squareOrgId/);
     expect(PAGE).toMatch(/squareMayMove\(/);
+  });
+
+  it("the production square walk picks Alfa, its projects and the brigade by id, and cleans up what it made", () => {
+    const step = WALK.slice(WALK.indexOf('test("14b.'), WALK.indexOf("test.afterAll(async () => {\n  if (!ENABLED || square.sources"));
+    expect(step.length).toBeGreaterThan(0);
+    // Alfa by id (owner's own, exactly one), projects of that organization only.
+    expect(step).toMatch(/const alfaId = await alfaOrganizationId\(token\);/);
+    expect(step).toMatch(/useWorkspaceId\(page, alfaId, /);
+    expect(WALK).toMatch(/organization_id=eq\.\$\{alfaId\}&title=eq\./);
+    // The brigade by its team id, the blocks, cards, targets and rows by their ids; never by display name.
+    expect(step).toMatch(/selectOption\(\{ value: teamId \}\)/);
+    expect(step).not.toMatch(/hasText: (TEAM|SQUARE_TO|SQUARE_FROM|new RegExp)/);
+    expect(step).not.toMatch(/selectOption\(\{ label:/);
+    expect(step).toMatch(/\[data-project-id="\$\{to\.id\}"\]/);
+    expect(step).toMatch(/squareTeamCard\(page, from\.id, teamId\)/);
+    expect(BOARD).toMatch(/data-team-id=\{card\.kind === "team" \? card\.teamId : undefined\}/);
+    // The cleanup traces B from A's own replaced_by_id, ends only this run's rows, reads back and fails loudly.
+    const after = WALK.slice(WALK.indexOf("test.afterAll(async () => {\n  if (!ENABLED || square.sources"));
+    const cleanup = after.slice(0, after.indexOf("\n});\n"));
+    expect(cleanup).toMatch(/sources\.map\(\(r\) => r\.replaced_by_id\)/);
+    expect(cleanup).toMatch(/r\.team_org_id === square\.teamId && square\.projectIds\.includes\(r\.project_id\)/);
+    expect(cleanup).toMatch(/still active after cleanup/);
+    expect(cleanup).toMatch(/throw new Error\(`square walk cleanup failed/);
+    expect(cleanup).not.toMatch(/catch/);
   });
 });
