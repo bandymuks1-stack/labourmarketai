@@ -8406,9 +8406,7 @@
       "title": "Raporty i eksporty",
       "cv": "CV zawodowe",
       "evidence": "Raport dowodowy",
-      "journal": "Eksport dziennika pracy",
-      "journalNote": "Pobierz jako CSV (otwiera się w Excelu)",
-      "formatStatus": "PDF: dostępny · CSV: dostępny · Excel / Word: jeszcze niedostępny"
+      "journal": "Eksport dziennika pracy"
     },
     "disclaimer": "Statusy opierają się na publicznie podanych wymaganiach i Państwa własnych danych. Ostateczną zgodność sprawdzają władze lub prawnik — to nie jest gwarancja prawna.",
     "needsMigration": "Chwilowo niedostępne.",
@@ -8547,8 +8545,7 @@
       "title": "Dowody pracy i eksporty",
       "journalTitle": "Dowody z dziennika pracy",
       "journalCounts": "Wpisy: {entries} · Zdjęcia: {photos}",
-      "countsUnavailable": "Chwilowo niedostępne.",
-      "galleryNote": "Zdjęcia znajdują się wewnątrz wpisów dziennika; galerie zdjęć projektów są na stronie każdego projektu."
+      "countsUnavailable": "Chwilowo niedostępne."
     },
     "uploadNote": "Przesyłanie plików nie jest jeszcze dostępne. Zapisują Państwo, co posiadają i do kiedy jest ważne — same pliki zostają u Państwa.",
     "org": {

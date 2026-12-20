@@ -8406,9 +8406,7 @@
       "title": "Berichte & Exporte",
       "cv": "Professioneller Lebenslauf",
       "evidence": "Nachweisbericht",
-      "journal": "Arbeitsjournal-Export",
-      "journalNote": "Als CSV herunterladen (öffnet sich in Excel)",
-      "formatStatus": "PDF: verfügbar · CSV: verfügbar · Excel / Word: noch nicht verfügbar"
+      "journal": "Arbeitsjournal-Export"
     },
     "disclaimer": "Die Status basieren auf öffentlich aufgeführten Anforderungen und Ihren eigenen Angaben. Die endgültige Konformität wird von den Behörden oder einem Anwalt geprüft — dies ist keine rechtliche Garantie.",
     "needsMigration": "Derzeit nicht verfügbar.",
@@ -8547,8 +8545,7 @@
       "title": "Arbeitsnachweis & Exporte",
       "journalTitle": "Nachweise aus dem Arbeitsjournal",
       "journalCounts": "Einträge: {entries} · Fotos: {photos}",
-      "countsUnavailable": "Derzeit nicht verfügbar.",
-      "galleryNote": "Fotos liegen in Ihren Journaleinträgen; Projektgalerien finden Sie auf der Seite jedes Projekts."
+      "countsUnavailable": "Derzeit nicht verfügbar."
     },
     "uploadNote": "Datei-Upload ist noch nicht verfügbar. Sie erfassen, was Sie haben und wie lange es gültig ist — die Dateien selbst bleiben bei Ihnen.",
     "org": {

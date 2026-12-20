@@ -8406,9 +8406,7 @@
       "title": "Rapporter och exporter",
       "cv": "Yrkes-CV",
       "evidence": "Rapport över belägg",
-      "journal": "Export av arbetsjournal",
-      "journalNote": "Ladda ner som CSV (öppnas i Excel)",
-      "formatStatus": "PDF: tillgänglig · CSV: tillgänglig · Excel / Word: inte tillgänglig än"
+      "journal": "Export av arbetsjournal"
     },
     "disclaimer": "Statusarna bygger på offentligt angivna krav och dina egna uppgifter. Slutlig överensstämmelse kontrolleras av myndigheterna eller en jurist – det här är ingen juridisk garanti.",
     "needsMigration": "Inte tillgängligt just nu.",
@@ -8547,8 +8545,7 @@
       "title": "Arbetsbelägg och exporter",
       "journalTitle": "Belägg i arbetsjournalen",
       "journalCounts": "Poster: {entries} · Foton: {photos}",
-      "countsUnavailable": "Inte tillgängligt just nu.",
-      "galleryNote": "Foton finns i dina journalposter; projektens fotogallerier finns på respektive projektsida."
+      "countsUnavailable": "Inte tillgängligt just nu."
     },
     "uploadNote": "Filuppladdning är inte tillgänglig än. Du registrerar vad du har och hur länge det är giltigt – själva filerna stannar hos dig.",
     "org": {

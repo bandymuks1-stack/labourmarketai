@@ -7945,9 +7945,7 @@
       "title": "Rapporter og eksporter",
       "cv": "Fagligt CV",
       "evidence": "Dokumentationsrapport",
-      "journal": "Eksport af arbejdsjournal",
-      "journalNote": "Download som CSV (åbnes i Excel)",
-      "formatStatus": "PDF: tilgængelig · CSV: tilgængelig · Excel / Word: ikke tilgængelig endnu"
+      "journal": "Eksport af arbejdsjournal"
     },
     "disclaimer": "Statusserne er baseret på offentligt angivne krav og dine egne oplysninger. Endelig overensstemmelse kontrolleres af myndighederne eller en advokat — dette er ingen juridisk garanti.",
     "needsMigration": "Ikke tilgængelig lige nu.",
@@ -8086,8 +8084,7 @@
       "title": "Arbejdsdokumentation og eksporter",
       "journalTitle": "Dokumentation i arbejdsjournalen",
       "journalCounts": "Journalposter: {entries} · Fotos: {photos}",
-      "countsUnavailable": "Ikke tilgængelig lige nu.",
-      "galleryNote": "Fotos ligger i dine journalposter; projekternes fotogallerier findes på hvert projekts side."
+      "countsUnavailable": "Ikke tilgængelig lige nu."
     },
     "uploadNote": "Upload af filer er ikke tilgængelig endnu. Du registrerer, hvad du har, og hvor længe det er gyldigt — selve filerne bliver hos dig.",
     "org": {

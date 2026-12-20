@@ -8406,9 +8406,7 @@
       "title": "Reports & exports",
       "cv": "Professional CV",
       "evidence": "Evidence report",
-      "journal": "Work journal export",
-      "journalNote": "Download as CSV (opens in Excel)",
-      "formatStatus": "PDF: available · CSV: available · Excel / Word: not available yet"
+      "journal": "Work journal export"
     },
     "disclaimer": "Statuses are based on publicly listed requirements and your own input. Final conformity is checked by the authorities or a lawyer — this is not a legal guarantee.",
     "needsMigration": "Not available right now.",
@@ -8547,8 +8545,7 @@
       "title": "Work proof & exports",
       "journalTitle": "Work journal evidence",
       "journalCounts": "Entries: {entries} · Photos: {photos}",
-      "countsUnavailable": "Not available right now.",
-      "galleryNote": "Photos live inside your journal entries; project photo galleries are on each project's page."
+      "countsUnavailable": "Not available right now."
     },
     "uploadNote": "File upload is not available yet. You record what you have and until when it is valid — the files themselves stay with you.",
     "org": {

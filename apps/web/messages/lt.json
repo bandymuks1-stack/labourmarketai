@@ -8406,9 +8406,7 @@
       "title": "Ataskaitos ir eksportas",
       "cv": "Profesinis CV",
       "evidence": "Įrodymų ataskaita",
-      "journal": "Darbo žurnalo eksportas",
-      "journalNote": "Atsisiųskite kaip CSV (atsidaro su Excel)",
-      "formatStatus": "PDF: galima · CSV: galima · Excel / Word: dar neprieinama"
+      "journal": "Darbo žurnalo eksportas"
     },
     "disclaimer": "Statusai pagrįsti viešai skelbiamais reikalavimais ir jūsų įvestimi. Galutinį atitikimą tikrina institucijos arba teisininkas — tai nėra teisinė garantija.",
     "needsMigration": "Šiuo metu nepasiekiama.",
@@ -8547,8 +8545,7 @@
       "title": "Darbo įrodymai ir eksportai",
       "journalTitle": "Darbo žurnalo įrodymai",
       "journalCounts": "Įrašai: {entries} · Nuotraukos: {photos}",
-      "countsUnavailable": "Šiuo metu nepasiekiama.",
-      "galleryNote": "Nuotraukos saugomos jūsų žurnalo įrašuose; projektų nuotraukų galerijos — kiekvieno projekto puslapyje."
+      "countsUnavailable": "Šiuo metu nepasiekiama."
     },
     "uploadNote": "Failų įkelti dar negalima. Užrašykite, kokius dokumentus turite ir iki kada jie galioja — patys failai lieka pas jus.",
     "org": {

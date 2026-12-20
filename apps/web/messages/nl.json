@@ -8406,9 +8406,7 @@
       "title": "Rapporten & exports",
       "cv": "Professioneel CV",
       "evidence": "Bewijsrapport",
-      "journal": "Werkjournaal-export",
-      "journalNote": "Downloaden als CSV (opent in Excel)",
-      "formatStatus": "PDF: beschikbaar · CSV: beschikbaar · Excel / Word: nog niet beschikbaar"
+      "journal": "Werkjournaal-export"
     },
     "disclaimer": "Statussen zijn gebaseerd op openbaar vermelde vereisten en uw eigen invoer. De uiteindelijke conformiteit wordt gecontroleerd door de autoriteiten of een advocaat — dit is geen juridische garantie.",
     "needsMigration": "Momenteel niet beschikbaar.",
@@ -8547,8 +8545,7 @@
       "title": "Werkbewijs & exports",
       "journalTitle": "Bewijs uit het werkjournaal",
       "journalCounts": "Notities: {entries} · Foto's: {photos}",
-      "countsUnavailable": "Momenteel niet beschikbaar.",
-      "galleryNote": "Foto's staan in uw dagboeknotities; projectgalerijen vindt u op de pagina van elk project."
+      "countsUnavailable": "Momenteel niet beschikbaar."
     },
     "uploadNote": "Bestanden uploaden kan nog niet. U registreert wat u heeft en tot wanneer het geldig is — de bestanden zelf blijven bij u.",
     "org": {
