@@ -12,12 +12,21 @@ import type { PersonCardAccess, PersonCardRecord } from "@/lib/player-card/perso
  * Facts only: recorded and confirmed hours side by side in words, the record
  * by calendar year and by kind of work, skills with the evidence that backs
  * them. No rank, no position among other people, no percentage.
+ *
+ * Entries that state no duration are said as entries, and work recorded in
+ * days as days, beside the hours: recorded work never reads as "0 h" alone.
  */
 export type PersonCardBackLabels = {
   readonly title: string;
   readonly recorded: (hours: string) => string;
   readonly confirmed: (hours: string) => string;
   readonly noConfirmed: string;
+  /** Every entry the viewer may read states no duration. */
+  readonly noDuration: (entries: number) => string;
+  /** Some entries state no duration. */
+  readonly untimed: (entries: number) => string;
+  /** Work recorded in days, kept apart from the hours. */
+  readonly dayUnits: (days: string) => string;
   readonly byYear: string;
   readonly byKind: string;
   readonly undated: string;
@@ -96,6 +105,11 @@ export function PersonCardBack({
   readonly links: PersonCardBackLinks;
 }) {
   const showRecord = access === "record";
+  const journal = record.journal;
+  const untimed = journal?.entriesWithoutDuration ?? 0;
+  const dayUnits = journal?.dayUnits ?? 0;
+  // Entries exist and none states hours or days: they are said instead of "0 h".
+  const onlyUntimed = (record.totals?.recordedHours ?? 0) === 0 && dayUnits === 0 && untimed > 0;
   const yearLabel = (y: PersonCardRecord["years"][number]) =>
     y.fromYear === null || y.toYear === null
       ? labels.undated
@@ -120,10 +134,25 @@ export function PersonCardBack({
           testid="person-card-totals"
         >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="rounded-xl border border-ink-600 bg-surface-2/60 p-3">
-              <p className="text-sm text-text-primary" data-testid="person-card-recorded">
-                {labels.recorded(labels.hours(record.totals.recordedHours))}
-              </p>
+            <div className="flex flex-col gap-1 rounded-xl border border-ink-600 bg-surface-2/60 p-3">
+              {onlyUntimed ? null : (
+                <p className="text-sm text-text-primary" data-testid="person-card-recorded">
+                  {labels.recorded(labels.hours(record.totals.recordedHours))}
+                </p>
+              )}
+              {dayUnits > 0 ? (
+                <p className="text-sm text-text-primary" data-testid="person-card-day-units">
+                  {labels.dayUnits(labels.hours(dayUnits))}
+                </p>
+              ) : null}
+              {journal && untimed > 0 ? (
+                <p
+                  className={onlyUntimed ? "text-sm text-text-primary" : "text-sm text-text-secondary"}
+                  data-testid="person-card-untimed"
+                >
+                  {untimed === journal.entries ? labels.noDuration(journal.entries) : labels.untimed(untimed)}
+                </p>
+              ) : null}
             </div>
             <div className="rounded-xl border border-ink-600 bg-surface-2/60 p-3">
               <p className="text-sm text-text-primary" data-testid="person-card-confirmed">

@@ -58,8 +58,10 @@ export function TeamPersonPanel({
   readonly readinessLabels: Readonly<Record<ReadinessStatus, string>>;
   readonly onClose: () => void;
 }) {
-  const { t, hours, day, recorded, planned } = useTeamWords();
+  const { t, day, recorded, confirmedOf, planned } = useTeamWords();
   const a = person.absence;
+  const r = person.recorded;
+  const confirmed = confirmedOf(r);
   const more = (person.openTasks?.length ?? 0) - PANEL_TASKS;
   return (
     <section
@@ -90,9 +92,13 @@ export function TeamPersonPanel({
 
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Fact label={t("recordedHere")} testId="team-person-recorded">
-          <span>{recorded(person.recorded)}</span>
-          {person.recorded.kind === "known" && person.recorded.entries > 0 ? (
-            <span className="text-text-secondary">{t("entries", { n: person.recorded.entries })} · {t("confirmed", { value: hours(person.recorded.confirmedHours) })}</span>
+          <span>{recorded(r)}</span>
+          {/* The entry count is already in the line above when no entry states a duration. */}
+          {r.kind === "known" && r.entries > r.entriesWithoutDuration ? (
+            <span className="text-text-secondary">
+              {t("entries", { n: r.entries })}
+              {confirmed ? ` · ${confirmed}` : ""}
+            </span>
           ) : null}
           {person.lastEntryDay ? <span className="text-meta text-text-muted">{t("lastEntry", { date: day(person.lastEntryDay) })}</span> : null}
         </Fact>

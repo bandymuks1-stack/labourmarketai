@@ -5,7 +5,7 @@
     "app/[locale]/focus-landing/focus-landing.tsx": "62df6056df6eb0ac29b1daf61798c5abf7ded1cfc8c0e36803012636ae6a5957",
     "components/marketing/public-entry.tsx": "725e7b0133e2664260685a0c330a5ad1ad3d16932432a607d496f34e2962f315",
     "components/marketing/landing-three-ways.tsx": "dfe1107da2a56a4d8a57a628dfbabaafd90c0e16653aa11c5a47addca9a06677",
-    "lib/marketing/public-entry.ts": "408a5eb68b394ac7f981c67aea94c3c6bc8348f4490c490011f2b7a529f0d1d1",
+    "lib/marketing/public-entry.ts": "b213edc7572af5ce02650c097142ce7031adc45a06bef72997a5cf571f2f4867",
     "components/marketing/product-chain-band.tsx": "502f3970ecd1df37c87e9fde17e7cd131df566274cc6213f9941077eae6f5c6f",
     "components/marketing/market-proof-band.tsx": "e5559d38e57741d13ee16f01e585ed28497e045c555bde4c70076ed2b6ea2518",
     "components/marketing/trust-band.tsx": "6179254270232416ef55caa93856756e20f1da6d3f95e70c90a401c8e1b15ce7",

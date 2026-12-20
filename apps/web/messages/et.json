@@ -2214,6 +2214,7 @@
         "kindTeam": "meeskond",
         "individual": "Määratud ükshaaval"
       },
+      "mapLink": "Kaart",
       "organizationLink": "Organisatsiooni ajalugu ja projektid"
     },
     "workerView": {
@@ -4487,6 +4488,10 @@
       "newJobsNoProfile": "Uute tööde näitamiseks on mul esmalt vaja sinu profiili.",
       "newJobsUnavailable": "Uusi töid ei õnnestunud praegu kontrollida. Proovi hiljem uuesti.",
       "openConversationOpening": "Avan vestluse inimesega {name}.",
+      "mapOpening": "Avan kaardi: {what}.",
+      "mapOpeningPlain": "Avan kaardi.",
+      "mapUnreadPlace": "Kohast „{words}“ ma aru ei saanud.",
+      "mapUnreadTime": "Aega „{words}“ ei saa kaardil määrata.",
       "openConversationNone": "Ma ei leidnud seda inimest sinu vestluspartnerite ega meeskonna hulgast. Sõnumid on sõnumite jaotises.",
       "openConversationWhich": "Millist inimest sa mõtled?",
       "openConversationNoPermission": "Ma ei saa avada vestlust inimesega {name} — selleks pole sul luba.",
@@ -8498,6 +8503,7 @@
     "teamLogPerson": "Brigaadi päevikus",
     "noEntries": "Teile nähtavaid kandeid pole",
     "entries": "{n, plural, one {# kanne} other {# kannet}}",
+    "untimed": "{n, plural, one {# kanne ilma kestuseta} other {# kannet ilma kestuseta}}",
     "daysNoTimes": "{n, plural, one {# päev ilma kellaajata} other {# päeva ilma kellaajata}}",
     "daysWindow": "{n, plural, one {# päev} other {# päeva}}, {from}–{to}",
     "notPlanned": "Midagi pole planeeritud",
