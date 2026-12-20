@@ -18650,7 +18650,9 @@
     "draftSummaryWithSite": "Arbeitsjournal-Entwurf für {date} am Standort {site}: „{notes}“. Noch nichts gespeichert — mit der Bestätigung wird genau dieser Eintrag geschrieben.",
     "draftChooseContext": "Dieser Eintrag könnte zu mehreren Arbeitskontexten gehören: {options}. Zu welchem gehört er?",
     "draftContext": "Kontext: {context}.",
-    "confirmSummary": "Journaleintrag gespeichert. Fähigkeitserkennung: {added} hinzugefügt, {strengthened} gestärkt, {reviewNeeded} wartet auf Prüfung."
+    "confirmSummary": "Journaleintrag gespeichert. Fähigkeitserkennung: {added} hinzugefügt, {strengthened} gestärkt, {reviewNeeded} wartet auf Prüfung.",
+    "hoursDraftSummary": "Bereit zum Erfassen: {hours} Std. für {worker} am {date} am Standort {site}, für {org}. Noch ist nichts gespeichert. Ihre Bestätigung ist erforderlich.",
+    "hoursRecorded": "Erfasst: {hours} Std. für {worker} am {date} am Standort {site}."
   },
   "notificationPrefs": {
     "title": "Benachrichtigungen",
