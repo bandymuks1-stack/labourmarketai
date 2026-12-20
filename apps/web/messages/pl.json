@@ -2312,22 +2312,17 @@
       },
       "agencyMode": {
         "title": "Tryb agencji pracy",
-        "intro": "Państwa profil firmy jest ustawiony jako agencja pracy. To te same narzędzia przestrzeni firmowej — pokazane tu z działaniami, z których faktycznie korzysta agencja.",
         "actions": {
           "roster": {
-            "label": "Lista pracowników i zaproszenia",
-            "note": "Otwiera „Ludzie i zespół”: tam można dodać lub zaprosić własnych pracowników."
+            "label": "Lista pracowników i zaproszenia"
           },
           "offer": {
-            "label": "Oferuj pracowników",
-            "note": "Proszę przesłać ofertę siły roboczej przez kreator zapotrzebowania — zapisuje się jako oferta agencji."
+            "label": "Oferuj pracowników"
           },
           "scouting": {
-            "label": "Poszukiwanie pracowników",
-            "note": "Proszę uruchomić poszukiwanie na podstawie zgłoszonych zapotrzebowań i sporządzić krótką listę zanonimizowanych kandydatów."
+            "label": "Poszukiwanie pracowników"
           }
-        },
-        "legacyNote": "Wcześniejsze osobne strony agencji otwierają się teraz tutaj. Ten sam profil, jedna przestrzeń robocza — nic nie zostało usunięte."
+        }
       },
       "setup": {
         "formTitle": "Zapytanie o profil firmy",

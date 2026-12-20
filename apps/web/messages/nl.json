@@ -2312,22 +2312,17 @@
       },
       "agencyMode": {
         "title": "Uitzendbureaumodus",
-        "intro": "Uw bedrijfsprofiel is ingesteld als uitzendbureau. Dit zijn dezelfde tools van de bedrijfswerkruimte — hier getoond met de acties die een uitzendbureau echt gebruikt.",
         "actions": {
           "roster": {
-            "label": "Werknemersbestand & uitnodigingen",
-            "note": "Opent Mensen & team: voeg daar uw eigen werknemers toe of nodig ze uit."
+            "label": "Werknemersbestand & uitnodigingen"
           },
           "offer": {
-            "label": "Werknemers aanbieden",
-            "note": "Dien een personeelsaanbod in via de aanvraagwizard — het wordt opgeslagen als een aanbod van het uitzendbureau."
+            "label": "Werknemers aanbieden"
           },
           "scouting": {
-            "label": "Werknemersscouting",
-            "note": "Voer scouting uit op uw ingediende behoeften en zet geanonimiseerde kandidaten op de shortlist."
+            "label": "Werknemersscouting"
           }
-        },
-        "legacyNote": "De eerdere aparte uitzendbureaupagina's openen nu hier. Hetzelfde profiel, één werkruimte — er is niets verwijderd."
+        }
       },
       "setup": {
         "formTitle": "Bedrijfsprofielaanvraag",

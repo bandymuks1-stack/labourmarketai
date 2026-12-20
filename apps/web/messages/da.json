@@ -2312,22 +2312,17 @@
       },
       "agencyMode": {
         "title": "Tilstand for bemandingsbureau",
-        "intro": "Din virksomhedsprofil er sat op som bemandingsbureau. Det er de samme værktøjer i virksomhedsområdet — vist her med de handlinger, et bureau faktisk bruger.",
         "actions": {
           "roster": {
-            "label": "Liste over arbejdstagere og invitationer",
-            "note": "Åbner Personer og team: tilføj eller inviter dine egne arbejdstagere der."
+            "label": "Liste over arbejdstagere og invitationer"
           },
           "offer": {
-            "label": "Tilbyd arbejdstagere",
-            "note": "Indsend et tilbud om arbejdskraft via forespørgselsguiden — det gemmes som et bureautilbud."
+            "label": "Tilbyd arbejdstagere"
           },
           "scouting": {
-            "label": "Søg arbejdstagere",
-            "note": "Søg ud fra dine indsendte behov, og sæt anonymiserede kandidater på kortlisten."
+            "label": "Søg arbejdstagere"
           }
-        },
-        "legacyNote": "De tidligere separate bureausider åbner nu her. Samme profil, ét arbejdsområde — intet er slettet."
+        }
       },
       "setup": {
         "formTitle": "Anmodning om virksomhedsprofil",

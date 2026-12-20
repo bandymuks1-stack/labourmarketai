@@ -2312,22 +2312,17 @@
       },
       "agencyMode": {
         "title": "Staffing agency mode",
-        "intro": "Your company profile is set as a staffing agency. These are the same company workspace tools — shown here with the actions an agency actually uses.",
         "actions": {
           "roster": {
-            "label": "Worker roster & invitations",
-            "note": "Opens People & team: add or invite your own workers there."
+            "label": "Worker roster & invitations"
           },
           "offer": {
-            "label": "Offer workers",
-            "note": "Submit a workforce offer through the request wizard — it is saved as an agency offer."
+            "label": "Offer workers"
           },
           "scouting": {
-            "label": "Worker scouting",
-            "note": "Run scouting over your submitted needs and shortlist anonymized candidates."
+            "label": "Worker scouting"
           }
-        },
-        "legacyNote": "The earlier separate agency pages now open here. Same profile, one workspace — nothing was deleted."
+        }
       },
       "setup": {
         "formTitle": "Company profile request",

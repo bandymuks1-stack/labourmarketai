@@ -2312,22 +2312,17 @@
       },
       "agencyMode": {
         "title": "Läge för bemanningsföretag",
-        "intro": "Din företagsprofil är inställd som bemanningsföretag. Det här är samma verktyg i företagets arbetsyta – här visade med de åtgärder som ett bemanningsföretag faktiskt använder.",
         "actions": {
           "roster": {
-            "label": "Arbetstagarlista och inbjudningar",
-            "note": "Öppnar Personer och team: lägg till eller bjud in dina egna arbetstagare där."
+            "label": "Arbetstagarlista och inbjudningar"
           },
           "offer": {
-            "label": "Erbjud arbetstagare",
-            "note": "Skicka ett erbjudande om arbetskraft via förfrågeguiden – det sparas som ett erbjudande från bemanningsföretaget."
+            "label": "Erbjud arbetstagare"
           },
           "scouting": {
-            "label": "Sök arbetstagare",
-            "note": "Sök bland dina inskickade behov och sätt anonymiserade kandidater på kortlistan."
+            "label": "Sök arbetstagare"
           }
-        },
-        "legacyNote": "De tidigare separata sidorna för bemanningsföretag öppnas nu här. Samma profil, en arbetsyta – inget har raderats."
+        }
       },
       "setup": {
         "formTitle": "Begäran om företagsprofil",

@@ -2312,22 +2312,17 @@
       },
       "agencyMode": {
         "title": "Personalo agentūros režimas",
-        "intro": "Jūsų įmonės profilis nustatytas kaip personalo agentūra. Tai tie patys įmonės įrankiai — čia rodomi veiksmai, kuriuos agentūra realiai naudoja.",
         "actions": {
           "roster": {
-            "label": "Darbuotojų sąrašas ir pakvietimai",
-            "note": "Atidaro skyrių „Žmonės ir komanda“: ten pridėkite arba pakvieskite savo darbuotojus."
+            "label": "Darbuotojų sąrašas ir pakvietimai"
           },
           "offer": {
-            "label": "Pasiūlyti darbuotojus",
-            "note": "Pateikite darbo jėgos pasiūlymą per užklausos vedlį — jis išsaugomas kaip agentūros pasiūlymas."
+            "label": "Pasiūlyti darbuotojus"
           },
           "scouting": {
-            "label": "Darbuotojų žvalgyba",
-            "note": "Paleiskite žvalgybą pagal savo pateiktus poreikius ir sudarykite anoniminių kandidatų sąrašą."
+            "label": "Darbuotojų žvalgyba"
           }
-        },
-        "legacyNote": "Ankstesni atskiri agentūros puslapiai dabar atsidaro čia. Tas pats profilis, viena vieta — niekas neištrinta."
+        }
       },
       "setup": {
         "formTitle": "Įmonės profilio užklausa",

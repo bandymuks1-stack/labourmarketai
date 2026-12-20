@@ -2312,22 +2312,17 @@
       },
       "agencyMode": {
         "title": "Personalagentur-Modus",
-        "intro": "Ihr Unternehmensprofil ist als Personalagentur eingerichtet. Dies sind dieselben Werkzeuge des Unternehmensbereichs — hier mit den Aktionen angezeigt, die eine Agentur tatsächlich nutzt.",
         "actions": {
           "roster": {
-            "label": "Arbeitskräfte-Liste & Einladungen",
-            "note": "Öffnet „Personen & Team“: Dort fügen Sie Ihre eigenen Arbeitskräfte hinzu oder laden sie ein."
+            "label": "Arbeitskräfte-Liste & Einladungen"
           },
           "offer": {
-            "label": "Arbeitskräfte anbieten",
-            "note": "Reichen Sie ein Arbeitskräfte-Angebot über den Anfrage-Assistenten ein — es wird als Agenturangebot gespeichert."
+            "label": "Arbeitskräfte anbieten"
           },
           "scouting": {
-            "label": "Arbeitskräfte-Scouting",
-            "note": "Führen Sie Scouting über Ihre eingereichten Bedarfe durch und setzen Sie anonymisierte Kandidaten auf die Shortlist."
+            "label": "Arbeitskräfte-Scouting"
           }
-        },
-        "legacyNote": "Die früheren separaten Agenturseiten öffnen sich jetzt hier. Dasselbe Profil, ein Arbeitsbereich — nichts wurde gelöscht."
+        }
       },
       "setup": {
         "formTitle": "Unternehmensprofil-Anfrage",
