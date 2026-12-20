@@ -215,6 +215,11 @@ describe("3. a confirmed write bumps the revision and the workspace reads again"
         "components/app/conversation/leave-request-action.tsx",
         /if \(res\.ok\) \{\s*setPhase\(\{ kind: "done", verified: res\.verified \}\);[\s\S]{0,200}recordWorldChange\(\);/,
       ],
+      [
+        "components/app/conversation/chat/document-file-embed.tsx",
+        /if \(res\.notice === "uploaded"\) \{\s*setDone\(true\);\s*onUploaded\(\);\s*recordWorldChange\(\);/,
+      ],
+      ["components/app/workspace/project-result.tsx", /onDone\(\);\s*recordWorldChange\(\);\s*return;/],
     ];
     for (const [file, pattern] of paths) {
       const src = read(file);
