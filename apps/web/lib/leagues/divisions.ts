@@ -274,6 +274,29 @@ export function membershipWindow(
   return startIso > endIso ? null : { startIso, endIso };
 }
 
+/**
+ * The days of `bounds` a person was a member of one team, overlapping
+ * memberships joined: two membership rows that cover the same day (a repeated
+ * or re-opened engagement) never count that day's work twice. Sorted, disjoint.
+ */
+export function memberWindows(
+  bounds: { readonly startIso: string | null; readonly endIso: string },
+  spans: readonly { readonly fromIso: string | null; readonly toIso: string | null }[],
+): WorkRange[] {
+  const windows = spans
+    .map((span) => membershipWindow(bounds, span))
+    .filter((w): w is WorkRange => w !== null)
+    .sort((a, b) => a.startIso.localeCompare(b.startIso) || a.endIso.localeCompare(b.endIso));
+  const out: WorkRange[] = [];
+  for (const w of windows) {
+    const last = out[out.length - 1];
+    if (last && w.startIso <= last.endIso) {
+      if (w.endIso > last.endIso) out[out.length - 1] = { startIso: last.startIso, endIso: w.endIso };
+    } else out.push(w);
+  }
+  return out;
+}
+
 function measureOf(result: TeamActivityResult, measure: LeagueMeasure): number {
   if (measure === "confirmed_hours") return result.confirmedHours;
   if (measure === "recorded_hours") return result.recordedHours;
@@ -375,12 +398,14 @@ export function deriveOrganizationLeague(input: {
   type TeamAcc = { readonly team: LeagueTeamInput; readonly period: Map<string, Acc>; readonly allTime: Map<string, Acc> };
   const teamAccs: TeamAcc[] = input.teams.map((team) => {
     const acc: TeamAcc = { team, period: new Map(), allTime: new Map() };
+    const spansOf = new Map<string, LeagueTeamInput["memberships"][number][]>();
     for (const membership of team.memberships) {
       if (!entriesOf.has(membership.personKey)) continue;
-      const allWindow = membershipWindow(allBounds, membership);
-      if (allWindow) addTo(acc.allTime, membership.personKey, figuresIn(membership.personKey, allWindow, "all"));
-      const window = membershipWindow(bounds, membership);
-      if (window) addTo(acc.period, membership.personKey, figuresIn(membership.personKey, window, "all"));
+      spansOf.set(membership.personKey, [...(spansOf.get(membership.personKey) ?? []), membership]);
+    }
+    for (const [personKey, spans] of spansOf) {
+      for (const w of memberWindows(allBounds, spans)) addTo(acc.allTime, personKey, figuresIn(personKey, w, "all"));
+      for (const w of memberWindows(bounds, spans)) addTo(acc.period, personKey, figuresIn(personKey, w, "all"));
     }
     return acc;
   });

@@ -8,6 +8,7 @@ import {
   figureLabel,
   derivePersonDivisions,
   membershipWindow,
+  memberWindows,
   organizationConfirmedHoursOf,
   parseLeagueMeasure,
   parseLeaguePeriod,
@@ -450,6 +451,32 @@ describe("team results in one kind of work", () => {
     expect(leagueOf(new Set(["p-1"])).orderedBy).toBe("finished_projects");
   });
 
+  it("overlapping membership rows of one person never count a day twice", () => {
+    const doubled = teams.map((t) =>
+      t.teamId === "t-1"
+        ? {
+            ...t,
+            memberships: [
+              ...t.memberships,
+              // the same person again, an ended row covering the same days
+              { personKey: "w-a", fromIso: "2026-03-01", toIso: "2026-12-31" },
+              { personKey: "w-b", fromIso: "2026-02-01", toIso: "2026-02-28" },
+            ],
+          }
+        : t,
+    );
+    const once = leagueBy("confirmed_hours")[0]!;
+    const twice = deriveOrganizationLeague({
+      members,
+      teams: doubled,
+      todayIso: TODAY,
+      period: "month",
+      orderBy: "confirmed_hours",
+      finishedProjectIds: new Set(["p-1"]),
+    }).activities.find((a) => a.activityKey === "tiler")!.teams.find((t) => t.teamId === "t-1")!;
+    expect(twice).toEqual(once);
+  });
+
   it("no team figure combines measures or kinds of work", () => {
     const rows = leagueBy("confirmed_hours");
     expect(Object.keys(rows[0]!).sort()).toEqual(
@@ -464,6 +491,24 @@ describe("the days of a period inside a membership", () => {
     expect(membershipWindow(bounds, { fromIso: "2026-09-01", toIso: null })).toEqual({ startIso: "2026-09-01", endIso: "2026-09-11" });
     expect(membershipWindow(bounds, { fromIso: "2026-01-01", toIso: "2026-08-20" })).toEqual({ startIso: "2026-08-13", endIso: "2026-08-20" });
     expect(membershipWindow(bounds, { fromIso: null, toIso: null })).toEqual({ startIso: "2026-08-13", endIso: "2026-09-11" });
+  });
+  it("joins overlapping memberships into disjoint windows", () => {
+    expect(
+      memberWindows(bounds, [
+        { fromIso: "2026-08-20", toIso: null },
+        { fromIso: "2026-01-01", toIso: "2026-08-25" },
+        { fromIso: "2026-01-01", toIso: "2026-02-01" },
+      ]),
+    ).toEqual([{ startIso: "2026-08-13", endIso: "2026-09-11" }]);
+    expect(
+      memberWindows(bounds, [
+        { fromIso: "2026-08-13", toIso: "2026-08-15" },
+        { fromIso: "2026-08-20", toIso: null },
+      ]),
+    ).toEqual([
+      { startIso: "2026-08-13", endIso: "2026-08-15" },
+      { startIso: "2026-08-20", endIso: "2026-09-11" },
+    ]);
   });
   it("is nothing when the membership lies outside the period", () => {
     expect(membershipWindow(bounds, { fromIso: "2026-01-01", toIso: "2026-02-28" })).toBeNull();

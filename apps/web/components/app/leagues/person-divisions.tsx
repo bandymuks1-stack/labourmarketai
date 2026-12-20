@@ -112,7 +112,6 @@ export function PersonDivisionsBlock({
   t,
   activityName,
   historyHref,
-  titleClassName,
 }: {
   readonly reading: PersonDivisions;
   readonly locale: string;
@@ -123,7 +122,6 @@ export function PersonDivisionsBlock({
   readonly activityName: (key: string) => string;
   /** The block that lists the organization-recorded history. */
   readonly historyHref: string;
-  readonly titleClassName: string;
 }) {
   const hours = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n);
   const words: Words = { t, hours };
@@ -142,7 +140,9 @@ export function PersonDivisionsBlock({
       data-testid="cv-divisions"
       aria-labelledby="cv-divisions-heading"
     >
-      <h2 id="cv-divisions-heading" className={titleClassName}>
+      {/* The tab above already reads "Divisions": the heading stays for
+          assistive technology only, never as a repeated visible label. */}
+      <h2 id="cv-divisions-heading" className="sr-only">
         {t("title")}
       </h2>
       {reading.status === "unknown" ? (

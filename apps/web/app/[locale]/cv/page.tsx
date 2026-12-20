@@ -2147,7 +2147,6 @@ export default async function VerifiedCvPage({
               t={tDivisions}
               activityName={(key) => (tProf.has(key) ? tProf(key) : key)}
               historyHref={`${blockHref("experience")}#cv-work-history`}
-              titleClassName={sectionTitle}
             />
           ) : null}
         </CvTabPanel>
