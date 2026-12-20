@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
+import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type Request } from "./prod-walk";
 import { contextPanel } from "./prod-context-panel";
 import { COMMON_ROUTES, EMPLOYER_ROUTES } from "./prod-walk-routes";
 
@@ -341,21 +341,38 @@ async function follow(page: Page, link: Locator, path: string, marker: Locator, 
  */
 const ENTITY_READ_BODY = /^\[\{"type":"(job|vacancy)","id":"([a-f0-9-]{36})"\}\]$/i;
 
-async function allowEntityRead(page: Page, only?: { type: "job" | "vacancy"; id: string }): Promise<{ type: string; id: string }[]> {
-  const seen: { type: string; id: string }[] = [];
+type EntityReadRef = { type: "job" | "vacancy"; id: string };
+
+/** The entity reference a request reads, when it is exactly the panel's
+ *  entity read (and of `only`, when given); otherwise null. */
+function entityRead(request: Request, only?: EntityReadRef): EntityReadRef | null {
+  if (request.method() !== "POST" || !request.headers()["next-action"]) return null;
+  const read = ENTITY_READ_BODY.exec(request.postData() ?? "");
+  if (!read) return null;
+  const ref = { type: read[1].toLowerCase() as EntityReadRef["type"], id: read[2].toLowerCase() };
+  if (only && (ref.type !== only.type || ref.id !== only.id.toLowerCase())) return null;
+  return ref;
+}
+
+async function allowEntityRead(page: Page, only?: EntityReadRef): Promise<EntityReadRef[]> {
+  const seen: EntityReadRef[] = [];
   await page.route("**/*", async (route) => {
-    const request = route.request();
-    const read = request.method() === "POST" && request.headers()["next-action"]
-      ? ENTITY_READ_BODY.exec(request.postData() ?? "")
-      : null;
-    if (read && (!only || (read[1] === only.type && read[2].toLowerCase() === only.id.toLowerCase()))) {
-      seen.push({ type: read[1], id: read[2].toLowerCase() });
+    const ref = entityRead(route.request(), only);
+    if (ref) {
+      seen.push(ref);
       await route.continue();
       return;
     }
     await route.fallback();
   });
   return seen;
+}
+
+/** The first line a row shows: its heading (a need's role or company, an
+ *  advertisement's title). */
+async function rowHeading(opener: Locator): Promise<string> {
+  const text = await opener.innerText({ timeout: SURFACE_TIMEOUT });
+  return (text.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).find(Boolean) ?? "");
 }
 
 /** Opens one named home row and proves what it opened. A link must lead to the
@@ -378,28 +395,41 @@ async function openNamedRow(page: Page, row: Locator, opener: Locator, request?:
   }
   if (tag !== "button") throw new Error("A named opportunity did not offer a link or a button");
   const before = page.url();
-  const seen = await allowEntityRead(page, request ? { type: "job", id: request } : undefined);
+  const only: EntityReadRef | undefined = request ? { type: "job", id: request } : undefined;
+  const seen = await allowEntityRead(page, only);
+  // Settled means THIS read answered: the panel's first frame in entity mode
+  // can still carry the previous state (no "Reading…" yet, an earlier reason),
+  // so "no loading line" alone would pass before the read even started.
+  const answered = page
+    .waitForResponse((response) => entityRead(response.request(), only) !== null, { timeout: SURFACE_TIMEOUT })
+    .then((response) => response.body())
+    .then(() => true, () => false);
   const panel = page.getByTestId("context-panel");
   await scoutingCheck("The named opportunity did not open in the Context Panel", async () => {
     await opener.click({ timeout: SURFACE_TIMEOUT });
     await expect(opener).toHaveAttribute("aria-pressed", "true", { timeout: SURFACE_TIMEOUT });
     await expect(panel).toHaveAttribute("data-panel-mode", "entity", { timeout: SURFACE_TIMEOUT });
     await contextPanel(page, "open");
-    // The read must settle: "Reading…" first, then the entity or a reason.
+    if (!(await answered)) throw new Error();
     await expect(panel.getByTestId("context-panel-loading")).toHaveCount(0, { timeout: SURFACE_TIMEOUT });
   });
   if (await panel.getByTestId("context-panel-unavailable").isVisible()) throw new Error("The Context Panel could not read the named opportunity");
   if (page.url() !== before) throw new Error("Opening a named opportunity in the workspace changed the address");
   const opened = new Set(seen.map((ref) => ref.type + ":" + ref.id));
-  if (opened.size !== 1 || (request && !opened.has("job:" + request.toLowerCase()))) {
+  if (opened.size !== 1 || (only && !opened.has(only.type + ":" + only.id.toLowerCase()))) {
     throw new Error("The Context Panel did not read exactly the named opportunity");
   }
-  // What the panel heads is what the row names: a need's company or role, an
-  // advertisement's title — the same words the home row shows.
+  // The panel and the row name the same thing. A need is headed by its
+  // company (or its role), which the row shows as heading or subline; an
+  // advertisement by its title, which may be a stored rendering whose
+  // original the panel lists — so either the row carries the panel's title or
+  // the panel carries the row's heading.
   await scoutingCheck("The Context Panel did not show the named opportunity", async () => {
-    const title = ((await panel.locator("h2").first().textContent({ timeout: SURFACE_TIMEOUT })) ?? "").trim();
+    const title = ((await panel.locator("h2").first().textContent({ timeout: SURFACE_TIMEOUT })) ?? "").replace(/\s+/g, " ").trim();
     const named = (await row.innerText({ timeout: SURFACE_TIMEOUT })).replace(/\s+/g, " ");
-    if (!title || !named.includes(title.replace(/\s+/g, " "))) throw new Error();
+    const heading = await rowHeading(opener);
+    const shown = (await panel.innerText({ timeout: SURFACE_TIMEOUT })).replace(/\s+/g, " ");
+    if (!(title && named.includes(title)) && !(heading && shown.includes(heading))) throw new Error();
   });
   return panel;
 }
