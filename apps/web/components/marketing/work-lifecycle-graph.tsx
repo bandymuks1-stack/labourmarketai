@@ -276,6 +276,10 @@ export function WorkLifecycleGraph({
                   className={cn(
                     "rounded-lg border px-3 py-2 transition-colors",
                     isCurrent ? "border-brand-blue/60 bg-ink-700/60" : "border-transparent",
+                    // Nothing recorded: the chosen stage's name and its action
+                    // share one line instead of a tall frame with a gap between
+                    // them (design QA 2026-12-20).
+                    !hasFacts && "flex flex-wrap items-center justify-between gap-x-4 gap-y-2",
                   )}
                   data-state={filled ? "filled" : "pending"}
                 >
@@ -321,7 +325,12 @@ export function WorkLifecycleGraph({
                     </div>
                   </div>
                   {isCurrent ? (
-                    <div className="mt-2 flex flex-col gap-2 pl-7 sm:flex-row sm:items-center sm:justify-between">
+                    <div
+                      className={cn(
+                        "flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between",
+                        hasFacts ? "mt-2 pl-7" : "ml-auto",
+                      )}
+                    >
                       {/* A recorded chain explains its step; a public page
                           names it and offers the action (decision 0032). */}
                       {hasFacts ? <p className="text-sm text-text-secondary">{current.detail}</p> : <span />}
