@@ -259,13 +259,13 @@ const EMPTY: L = {
  * An action, not a disclaimer: without it the visitor read "0 vacancies".
  */
 const SAME_JOB_SEARCH: L = {
-  en: "Search the same job:",
-  lt: "Ieškok to paties darbo:",
-  ru: "Искать ту же работу:",
-  nl: "Zoek dezelfde functie:",
-  de: "Dieselbe Tätigkeit suchen:",
-  pl: "Szukaj tej samej pracy:",
-  sv: "Sök samma yrke:",
+  en: "Search the same job",
+  lt: "Ieškok to paties darbo",
+  ru: "Искать ту же работу",
+  nl: "Zoek dezelfde functie",
+  de: "Dieselbe Tätigkeit suchen",
+  pl: "Szukaj tej samej pracy",
+  sv: "Sök samma yrke",
 };
 
 /** Honest state: the feature is not switched on — NOT "there are no jobs". */
@@ -725,24 +725,6 @@ export default async function JobsPage({
           <p role="status" data-testid="public-jobs-count" className="mt-6 text-sm text-text-muted">
             {new Intl.NumberFormat(active).format(result.totalCount)} {RESULTS[active]}
           </p>
-          {publisherTerms.length > 0 && (
-            <p
-              data-testid="public-jobs-same-job-search"
-              className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-text-secondary"
-            >
-              <span>{SAME_JOB_SEARCH[active]}</span>
-              {publisherTerms.map((t) => (
-                <Link
-                  key={`${t.language}:${t.term}`}
-                  href={`/jobs?q=${encodeURIComponent(t.term)}`}
-                  className="inline-block py-1.5 underline underline-offset-4 hover:text-text-primary"
-                >
-                  <span lang={t.language}>{t.term}</span> ({displayLanguageName(t.language, active)})
-                </Link>
-              ))}
-            </p>
-          )}
-
           {result.vacancies.length === 0 ? (
             <div data-testid="public-jobs-empty" className="mt-8 rounded-md border border-dashed p-6 text-sm text-text-muted">
               {/* A zero result NAMES the filter that produced it. Ten catalogue
@@ -786,6 +768,28 @@ export default async function JobsPage({
                 </li>
               ))}
             </ul>
+          )}
+
+          {/* THE SAME JOB AS EACH PUBLISHER WRITES IT, after the results it
+              widens: each chip is a normal search link, named only by the term
+              and its language (owner 2026-12-20: no sentence, nothing above the
+              list). The accessible name stays on the nav, not on screen. */}
+          {publisherTerms.length > 0 && (
+            <nav
+              aria-label={SAME_JOB_SEARCH[active]}
+              data-testid="public-jobs-same-job-search"
+              className="mt-6 flex flex-wrap gap-2 text-sm"
+            >
+              {publisherTerms.map((t) => (
+                <Link
+                  key={`${t.language}:${t.term}`}
+                  href={`/jobs?q=${encodeURIComponent(t.term)}`}
+                  className="rounded-full border px-3 py-1 text-text-secondary hover:text-text-primary"
+                >
+                  <span lang={t.language}>{t.term}</span> ({displayLanguageName(t.language, active)})
+                </Link>
+              ))}
+            </nav>
           )}
 
           {(page > 1 || result.hasMore) && (
