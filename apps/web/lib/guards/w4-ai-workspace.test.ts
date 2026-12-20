@@ -83,6 +83,7 @@ describe("W4 — the AI executes workflows over REAL data", () => {
       WORKFLOWS,
       "lib/world-state/job-context-server.ts",
       "lib/world-state/project-context-server.ts",
+      "lib/world-state/vacancy-context-server.ts",
       "lib/world-state/work-context-server.ts",
     ]) {
       // Matched at the EMISSION site (`id:` / `chipId:`), not on any mention of

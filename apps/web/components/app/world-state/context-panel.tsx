@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, Info, Maximize2, Minimize2, X } from "lucide-react";
 
+import { ExternalApplyConfirm } from "@/components/app/external-vacancy-confirm";
+import { VacancyInterestButton } from "@/components/app/vacancy-interest-button";
 import { WorkerInterestButton } from "@/components/app/worker-interest-button";
 import { WorkerInvitations } from "@/components/app/worker-invitations";
 import { iconControl } from "@/components/app/conversation/chat/icon-scale";
@@ -18,6 +20,7 @@ import type {
 } from "@/lib/world-state/entity-context";
 import type { WorkContextView } from "@/lib/world-state/work-context-server";
 import { entityKey } from "@/lib/world-state/world-state";
+import { isMappedEntityType } from "@/lib/world-state/workspace-map-model";
 import {
   canRenderInline,
   getResult,
@@ -65,8 +68,10 @@ import { ContextHistorySpine } from "./context-history-spine";
  *    existing canonical control: the interest button is the marketplace's own
  *    one-write-path component, the invitation control is the worker
  *    invitations' own one-write-path component (W3 row 6 — REUSED unchanged,
- *    not ported), and every other action is dispatched into the conversation's
- *    existing chip handler.
+ *    not ported), a public advertisement's two controls are the ones it has
+ *    everywhere else ("I want this job" and the original advertisement behind
+ *    one confirm), and every other action is dispatched into the
+ *    conversation's existing chip handler.
  *
  * HONESTY. It renders what the server sent and computes nothing. An unknown
  * fact says "not stated" in muted type; an unavailable capability says why; an
@@ -177,6 +182,15 @@ export function ContextPanel({
     canRenderInline(result, resultContext) &&
     onExpand !== undefined;
   const isFull = canExpand && full;
+  /**
+   * AN OBJECT OPENED FROM AN EXPANDED RESULT KEEPS THE EXPANDED ROOM. The
+   * conversation docks on the expanded state alone (the chat reads it from the
+   * address, not from World State), so dropping back to the narrow column when
+   * a row of the expanded result opens its object left an empty band between
+   * the two. The object takes the room the result had; closing it returns to
+   * that same expanded result.
+   */
+  const entityOverFull = full && panel.mode === "entity";
 
   /** Starts TRUE: a read is always pending on mount, so the first paint says
    *  "reading" instead of showing an empty body for one frame. An empty shell
@@ -195,10 +209,13 @@ export function ContextPanel({
    *  arrives later. */
   const [expanded, setExpanded] = useState(() => showsResult || isFull);
   const wideScreen = useWideScreen();
-  /** The map is asked for by a SELECTION (see the body note) and is only
-   *  mounted where it can be seen: the static column from `lg`, or the open
-   *  sheet below it. */
-  const mapAsked = panel.mode === "entity" && (expanded || wideScreen);
+  /** The map is asked for by a SELECTION (see the body note) of a type the map
+   *  can place (`MAPPED_ENTITY_TYPES` — a selection it cannot show would leave
+   *  the person's other pins reading as its location), and is only mounted
+   *  where it can be seen: the static column from `lg`, or the open sheet
+   *  below it. */
+  const mapAsked =
+    panel.mode === "entity" && isMappedEntityType(panel.ref.type) && (expanded || wideScreen);
 
   // One request wins: a fast second selection must never be overwritten by the
   // slower first response.
@@ -364,7 +381,10 @@ export function ContextPanel({
     : null;
   const title =
     panel.mode === "entity"
-      ? (entity?.title ?? t("loading"))
+      ? // "Reading…" only while a read is in flight: a selection that came
+        // back unavailable (an ad closed before the tap) is headed by the
+        // panel's own name, and the body says why.
+        (entity?.title ?? (loading ? t("loading") : t("regionLabel")))
       : resultTitleKey
         ? // The key is the absolute path; this hook is scoped to the
           // `conversation.results` namespace, so trim the prefix.
@@ -409,10 +429,10 @@ export function ContextPanel({
       aria-label={t("regionLabel")}
       data-testid="context-panel"
       data-panel-mode={panel.mode}
-      data-panel-width={isFull ? "full" : wide ? "wide" : "narrow"}
+      data-panel-width={isFull || entityOverFull ? "full" : wide ? "wide" : "narrow"}
       className={`flex flex-none flex-col ${
         expanded
-          ? isFull
+          ? isFull || entityOverFull
             ? // FULL on a phone: the whole screen, still the same panel — its
               // close and collapse controls stay in its own header.
               "fixed inset-0 z-50 bg-ink-900 pb-[env(safe-area-inset-bottom)]"
@@ -423,14 +443,14 @@ export function ContextPanel({
       } lg:static lg:z-auto lg:h-full lg:max-h-none lg:rounded-none lg:border-0 lg:border-l lg:border-t-0 lg:border-ink-600 lg:bg-ink-900/60 lg:shadow-none ${
         // FULL on a desktop: the panel takes the row; the conversation beside
         // it docks to a narrow column (the chat decides that half).
-        isFull
+        entityOverFull || isFull
           ? "lg:min-w-0 lg:flex-1"
           : `lg:flex-none ${wide ? "lg:w-[30rem] xl:w-[38rem]" : "lg:w-[22rem]"}`
       } ${className}`}
     >
       {/* Sheet grab-handle — a visual affordance only (the chevron is the
           control), hidden on desktop where there is no sheet. */}
-      {expanded && !isFull ? (
+      {expanded && !isFull && !entityOverFull ? (
         <span
           aria-hidden
           className="mx-auto mt-2 h-1 w-10 flex-none rounded-full bg-ink-500 lg:hidden"
@@ -441,7 +461,12 @@ export function ContextPanel({
         {/* The name gets the whole row. The trust badge sits on its own line
             below: squeezing both into 22rem truncated real company names to
             "Dev Con…", and a name the reader cannot finish is not an answer. */}
-        <h2 className="min-w-0 flex-1 truncate font-display text-card-title font-semibold text-text-primary">
+        <h2
+          // Somebody else's words keep their own language tag (an imported
+          // advertisement's title); everything else is the page's language.
+          lang={panel.mode === "entity" ? (entity?.titleLanguage ?? undefined) : undefined}
+          className="min-w-0 flex-1 truncate font-display text-card-title font-semibold text-text-primary"
+        >
           {title}
         </h2>
         {/* "OPEN FULL SCREEN" EXPANDS — it never leaves (owner P0/P1 §17).
@@ -509,7 +534,7 @@ export function ContextPanel({
         id="context-panel-body"
         ref={bodyRef}
         data-title-state={discoveryOnly ? "discovery" : undefined}
-        className={`mt-2.5 min-h-0 flex-1 overflow-y-auto px-4 pb-4 ${expanded ? (isFull ? "block" : "block max-h-[45dvh]") : "hidden"} lg:block lg:max-h-none`}
+        className={`mt-2.5 min-h-0 flex-1 overflow-y-auto px-4 pb-4 ${expanded ? (isFull || entityOverFull ? "block" : "block max-h-[45dvh]") : "hidden"} lg:block lg:max-h-none`}
       >
         {/* W6 — THE MAP, inside the one workspace. It subscribes to the SAME
             World State: the selection flies it to the entity's place, and
@@ -757,6 +782,32 @@ function EntityBody({
                   initialStatus={a.initialStatus}
                   labels={a.labels}
                 />
+              ) : a.kind === "vacancy_interest" ? (
+                // "I want this job" on a public advertisement — the canonical
+                // control, with its own consent question and its own one
+                // write path. The panel adds nothing to it.
+                <VacancyInterestButton
+                  key={`vacancy-interest-${a.vacancyId}`}
+                  locale={locale}
+                  vacancyId={a.vacancyId}
+                  initialStatus={a.initialStatus}
+                  initialHandoff={a.initialHandoff}
+                  labels={a.labels}
+                />
+              ) : a.kind === "source_advertisement" ? (
+                // The publisher's own advertisement, behind one confirm. The
+                // address and its anchor live inside the canonical component;
+                // the panel itself still holds no link and never routes.
+                <ExternalApplyConfirm
+                  key="source-advertisement"
+                  url={a.url}
+                  openLabel={a.openLabel}
+                  noticeText={a.noticeText}
+                  continueLabel={a.continueLabel}
+                  dismissLabel={a.dismissLabel}
+                  anchorTestId="context-panel-source-original"
+                  variant="row"
+                />
               ) : (
                 <button
                   key={`chip-${a.chipId}`}
@@ -772,9 +823,31 @@ function EntityBody({
         </>
       )}
 
+      {/* The object's own text at length — an advertisement's body as its
+          publisher wrote it. After the actions, so the controls stay within
+          reach of a phone sheet above a long text. Rendered as TEXT (third-party
+          words: nothing in the string is interpreted as markup), its paragraph
+          breaks kept, and marked with its own language (WCAG 3.1.2). */}
+      {view.text ? (
+        <>
+          <SectionTitle>{t("sectionDescription")}</SectionTitle>
+          <p
+            lang={view.text.language ?? undefined}
+            className="mt-1.5 whitespace-pre-line break-words text-basis text-text-secondary"
+            data-testid="context-panel-text"
+          >
+            {view.text.body}
+          </p>
+        </>
+      ) : null}
+
       {/* Contact is platform-workflow-only. Saying so is part of the contract —
           the panel must never look like it is withholding contact details. */}
-      <p className="mt-4 text-meta text-text-muted" data-testid="context-panel-contact-note">
+      <p
+        // `pre-line`: a note made of several stated lines keeps them apart.
+        className="mt-4 whitespace-pre-line text-meta text-text-muted"
+        data-testid="context-panel-contact-note"
+      >
         {view.contactNote}
       </p>
     </div>

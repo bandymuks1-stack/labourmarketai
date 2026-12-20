@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import { CONTEXT_PANEL_CONTENT, WORKSPACE_PARTS } from "@/lib/product-gate/world-state";
 import { PRODUCT_SURFACES } from "@/lib/product-gate/surface-registry";
+import { activeLocales } from "@/lib/i18n/config";
 import { REGISTERED_ENTITY_TYPES } from "@/lib/world-state/resolvers";
+import { MAPPED_ENTITY_TYPES, isMappedEntityType } from "@/lib/world-state/workspace-map-model";
 
 /**
  * W3 — CONTEXT PANEL guards.
@@ -37,7 +39,17 @@ const CHAT = "components/app/conversation/chat/conversation-chat.tsx";
    open a page") is unchanged — only its home is. */
 const MESSAGES = "components/app/workspace/opportunities-result.tsx";
 
+const VACANCY_SERVER = "lib/world-state/vacancy-context-server.ts";
+const VACANCY_MODEL = "lib/world-state/vacancy-context-model.ts";
+const PUBLIC_JOB_PAGE = "app/[locale]/(marketing)/jobs/[id]/page.tsx";
+
 const LOCALES = ["lt", "en", "ru", "nl", "de", "da", "et", "lv", "no", "pl", "sv"] as const;
+
+/** Source with its comments removed. These files explain, in prose, the very
+ *  things they must not do ("no `<Link>` and no router"), so a rule about what
+ *  the CODE contains is checked against the code. */
+const codeOf = (src: string) =>
+  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 
 describe("W3 — the panel is a part of the workspace, not a screen", () => {
   it("is never a dialog and never modal", () => {
@@ -254,6 +266,224 @@ describe("W3 — a new entity type is a registration", () => {
   it("an unregistered type degrades honestly instead of rendering emptiness", () => {
     expect(read(RESOLVERS)).toMatch(/unknownTypeReason/);
     expect(read(PANEL)).toMatch(/context-panel-unavailable/);
+  });
+});
+
+describe("W3 — an imported public vacancy opens in the workspace and never leaves it", () => {
+  // THE DEFECT THIS PINS SHUT (owner order 2026-12-19: work search is part of
+  // the one work environment, by real behaviour). The workspace listed an
+  // imported public advertisement as a row it could not open: only platform
+  // demand was a registered entity, so reading the ad meant leaving for its
+  // public page. Every link in that chain is asserted here, because removing
+  // any one of them quietly turns the row back into a dead end.
+
+  it("the result row opens the ad as an entity — the transition a platform match makes", () => {
+    const src = read(MESSAGES);
+    const row = src.slice(
+      src.indexOf("export function ExternalRow"),
+      src.indexOf("function Explained"),
+    );
+    expect(row.length).toBeGreaterThan(0);
+    expect(row).toMatch(/openEntity\(\{\s*type: "vacancy", id: vacancyId\s*\}\)/);
+    // A real button, with the pressed state a platform match's control has.
+    expect(row).toMatch(/<button\s+type="button"/);
+    expect(row).toMatch(/data-testid="opportunities-external-open"/);
+    expect(row).toMatch(/aria-pressed=\{selected\}/);
+    // …and never a control that cannot open anything.
+    expect(row).toMatch(/world && vacancyId !== null \?/);
+  });
+
+  it("the result holds no link to any internal page — the public job page included", () => {
+    const code = codeOf(read(MESSAGES));
+    expect(code).not.toMatch(/<Link\b|useRouter|router\.push|redirect\(/);
+    expect(code).not.toMatch(/href=/);
+    expect(code).not.toMatch(/\/jobs\//);
+    expect(code).not.toMatch(/["'`]link:/);
+  });
+
+  it("the row carries the store id the ad is opened by, straight from the use case", () => {
+    expect(read("lib/marketplace/worker-opportunities-contract.ts")).toMatch(
+      /readonly vacancyId\?: string \| null;/,
+    );
+    expect(read("lib/marketplace/opportunities-result.ts")).toMatch(
+      /vacancyId: c\.vacancyId \?\? null/,
+    );
+  });
+
+  it("the type is registered, so the selection resolves instead of degrading", () => {
+    expect(read(RESOLVERS)).toMatch(
+      /registerEntityContextResolver\("vacancy", resolveVacancyContext\)/,
+    );
+    expect(REGISTERED_ENTITY_TYPES).toContain("vacancy");
+  });
+
+  it("the loader reads through the public page's own two reads and owns no query", () => {
+    const code = codeOf(read(VACANCY_SERVER));
+    expect(code).toMatch(/getPublicVacancyById\(supabase, vacancyId\)/);
+    expect(code).toMatch(/readPublicJobForMember\(supabase, user\.id, vacancy\)/);
+    // No table, no RPC, no privileged client: the visibility rules live in the
+    // public reader and RLS, and a second read path would be a second set.
+    expect(code).not.toMatch(/\.from\(|\.rpc\(|createAdminClient|service_role/);
+    // The very calls the public page makes — the two cannot drift apart
+    // without one of these lines failing.
+    const page = read(PUBLIC_JOB_PAGE);
+    expect(page).toMatch(/getPublicVacancyById\(supabase, id\)/);
+    expect(page).toMatch(/readPublicJobForMember\(supabase, user\.id, member\)/);
+  });
+
+  it("a closed, expired or unknown ad is stated — never an empty shell, never an exit", () => {
+    const code = codeOf(read(VACANCY_SERVER));
+    expect(code).toMatch(/if \(read\.status !== "ok"\) return gone;/);
+    expect(code).toMatch(/tPanel\("unavailableGone"\)/);
+    expect(code).toMatch(/tPanel\("unavailableGeneric"\)/);
+  });
+
+  it("the loader never emits a navigation chip or an internal address", () => {
+    const code = codeOf(read(VACANCY_SERVER));
+    expect(code).not.toMatch(/\b(chipId|id)\s*:\s*["'`]link:/);
+    expect(code).not.toMatch(/\/jobs\//);
+    expect(code).not.toMatch(/redirect\(|useRouter|<Link\b|href/);
+  });
+
+  it("nothing outside the public set is read into the panel", () => {
+    // The stored row carries more than the public page shows. Neither half of
+    // the loader may even name those fields.
+    for (const file of [VACANCY_MODEL, VACANCY_SERVER]) {
+      const code = codeOf(read(file));
+      for (const hidden of [
+        "homepage",
+        "externalOrgId",
+        // The raw row field: the text comes only through the presentation
+        // contract's ORIGINAL slot (next test), never straight off the row.
+        "descriptionRaw",
+        "skillSlugs",
+        "contentHash",
+        "externalId",
+        "occupationConceptId",
+        "location.lat",
+        "location.lng",
+      ]) {
+        expect(code, `${file} reads ${hidden}`).not.toContain(hidden);
+      }
+    }
+  });
+
+  it("the publisher's own text is shown in the panel — the ad is readable without leaving", () => {
+    // Before: the panel left the text out "because it is one confirm away in
+    // the original advertisement" — false for an ad that published no
+    // application address, so such an ad could not be read from the
+    // workspace at all. The text is the member page's, in the publisher's
+    // own words: the ORIGINAL slot, never the rendering slot.
+    const model = codeOf(read(VACANCY_MODEL));
+    expect(model).toMatch(/text: view\.descriptionOriginal\.trim\(\) \|\| null/);
+    expect(model).not.toMatch(/view\.description\b(?!Original)/);
+    expect(codeOf(read(VACANCY_SERVER))).toMatch(
+      /text: model\.text \? \{ body: model\.text, language: model\.sourceLanguage \} : null/,
+    );
+    // The panel renders it generically, as TEXT in its own language.
+    const panel = codeOf(read(PANEL));
+    expect(panel).toMatch(/\{view\.text \? \(/);
+    expect(panel).toMatch(/lang=\{view\.text\.language \?\? undefined\}/);
+    expect(panel).toMatch(/\{view\.text\.body\}/);
+    expect(panel).not.toMatch(/dangerouslySetInnerHTML/);
+  });
+
+  it("an ad that closed before the tap is not headed 'Reading…' for good", () => {
+    // "Reading…" only while a read is in flight; an unavailable selection is
+    // headed by the panel's own name while the body says why.
+    expect(read(PANEL)).toMatch(
+      /entity\?\.title \?\? \(loading \? t\("loading"\) : t\("regionLabel"\)\)/,
+    );
+  });
+
+  it("an ad opened from an expanded result keeps the expanded room", () => {
+    // The conversation docks on the expanded state alone; a panel that fell
+    // back to 22rem beside it left an empty band across the desktop row.
+    const src = read(PANEL);
+    expect(src).toMatch(/const entityOverFull = full && panel\.mode === "entity";/);
+    expect(src).toMatch(/entityOverFull \|\| isFull\s*\?\s*"lg:min-w-0 lg:flex-1"/);
+    expect(src).toMatch(/data-panel-width=\{isFull \|\| entityOverFull \? "full"/);
+  });
+
+  it("an ad is not put on a map that cannot place it", () => {
+    // The workspace map draws only the types its read emits. Opening an ad
+    // must not mount it: the person's other pins, with no marker for the ad
+    // and nothing to fly to, would read as the ad's location.
+    expect(MAPPED_ENTITY_TYPES).not.toContain("vacancy");
+    expect(isMappedEntityType("vacancy")).toBe(false);
+    for (const type of ["job", "project"]) expect(isMappedEntityType(type)).toBe(true);
+    // The list is exactly what the map's read emits — no more, no less.
+    const emitted = [
+      ...codeOf(read("lib/world-state/map-actions.ts")).matchAll(/ref: \{ type: "([a-z_]+)"/g),
+    ].map((m) => m[1]);
+    expect([...new Set(emitted)].sort()).toEqual([...MAPPED_ENTITY_TYPES].sort());
+    // The panel asks the declaration, never a type name of its own.
+    expect(read(PANEL)).toMatch(/isMappedEntityType\(panel\.ref\.type\)/);
+  });
+
+  it("the panel offers the ad's two EXISTING controls, by action kind", () => {
+    const src = read(PANEL);
+    // "I want this job" and the original advertisement behind one confirm —
+    // the canonical components, each with its own single write or exit path.
+    expect(src).toContain('from "@/components/app/vacancy-interest-button"');
+    expect(src).toContain('from "@/components/app/external-vacancy-confirm"');
+    expect(src).toMatch(/<VacancyInterestButton\b/);
+    expect(src).toMatch(/<ExternalApplyConfirm\b/);
+    // The interest control's own action stays the one write path.
+    expect(read("components/app/vacancy-interest-button.tsx")).toMatch(
+      /expressVacancyInterestAction/,
+    );
+    // Still no per-type branch: the panel renders what the resolver sent.
+    expect(src).not.toMatch(/"vacancy"|'vacancy'/);
+    const server = codeOf(read(VACANCY_SERVER));
+    expect(server).toMatch(/kind: "vacancy_interest"/);
+    expect(server).toMatch(/kind: "source_advertisement"/);
+    // Offered only when they can do something — never a dead control.
+    expect(server).toMatch(/if \(model\.interest\.offered\) \{/);
+    expect(server).toMatch(/if \(model\.applicationUrl\) \{/);
+  });
+
+  it("every string the ad's panel shows is real copy in every active locale", () => {
+    const KEYS = [
+      "workspace.panel.fieldLocation",
+      "workspace.panel.sectionDescription",
+      "opportunities.external.payAsPublished",
+      "workspace.panel.notStated",
+      "workspace.panel.unavailableGone",
+      "workspace.panel.unavailableGeneric",
+      "workspace.panel.recNextAction.complete_profile",
+      "workspace.panel.recNextActionBasis",
+      "workspace.panel.historyInterest.interested",
+      "workspace.panel.historyInterest.withdrawn",
+      "companyPerson.cvCompare.traditional.employer",
+      "structuredDemand.engagementFormLabel",
+      "opportunities.discovery.criterion.shifts_hours",
+      "opportunities.fieldTeam",
+      "opportunities.external.publishedOn",
+      "opportunities.external.openOriginal",
+      "opportunities.external.confirmNotice",
+      "opportunities.external.confirmContinue",
+      "opportunities.external.confirmDismiss",
+      "opportunities.external.noApplicationRoute",
+      "opportunities.vacancyInterest.express",
+      "opportunities.vacancyInterest.sent",
+      "opportunities.vacancyInterest.withdraw",
+      "opportunities.vacancyInterest.scopeNote",
+      "vacancySources.language.originalIn",
+      "vacancySources.language.translatedFrom",
+      "vacancySources.language.machineNote",
+      "vacancySources.language.originalTitle",
+      "vacancySources.provenance.externalPublicSource",
+    ];
+    for (const locale of activeLocales) {
+      const json = JSON.parse(read(`messages/${locale}.json`)) as Record<string, unknown>;
+      for (const key of KEYS) {
+        const value = key
+          .split(".")
+          .reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], json);
+        expect(typeof value === "string" && value.trim().length > 0, `${locale}: ${key}`).toBe(true);
+      }
+    }
   });
 });
 
