@@ -201,11 +201,21 @@ function unavailableSnapshot(): LiveMarketLandingSnapshot {
  * does not render it, so it is not here: two rows that differ only in a fact
  * nobody sees still look identical.
  */
-export function landingVacancyFingerprint(v: PublicVacancyPreview): string {
+export function landingVacancyFingerprint(
+  v: PublicVacancyPreview,
+  visitorLanguage?: string,
+): string {
   const facts = publicVacancyCardFacts(v);
+  // The card paints no occupation line under the heading of an ad in another
+  // language than the visitor's (owner rule 2026-12-20), so two such rows that
+  // differ only there look alike. Without a visitor language the line counts.
+  const foreign =
+    visitorLanguage !== undefined &&
+    !!v.sourceLanguage &&
+    !isVisitorLanguage(v.sourceLanguage, visitorLanguage);
   return JSON.stringify([
     v.professionSlug ?? v.occupation ?? null,
-    v.occupation ?? null,
+    foreign && v.professionSlug ? null : (v.occupation ?? null),
     facts.employmentForm,
     facts.workingTime,
     facts.positions,
@@ -267,7 +277,7 @@ export function pickLandingVacancySample(
   const picked: PublicVacancyPreview[] = [];
   for (const candidate of groups.flat()) {
     if (picked.length >= LANDING_VACANCY_SAMPLE_SIZE) break;
-    const look = landingVacancyFingerprint(candidate);
+    const look = landingVacancyFingerprint(candidate, visitorLanguage);
     if (seen.has(look)) continue;
     seen.add(look);
     picked.push(candidate);

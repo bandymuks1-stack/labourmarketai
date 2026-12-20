@@ -56,7 +56,7 @@ const LOOKALIKE_PAGE: readonly PublicVacancyPreview[] = [
 ];
 
 const looks = (sample: readonly PublicVacancyPreview[]) =>
-  sample.map(landingVacancyFingerprint);
+  sample.map((v) => landingVacancyFingerprint(v));
 
 describe("pickLandingVacancySample — distinct-looking rows only", () => {
   it("never picks two rows whose cards would look identical", () => {
@@ -206,6 +206,20 @@ describe("landingVacancyFingerprint — exactly what the anonymous card paints",
     expect(landingVacancyFingerprint(row(1, { professionSlug: null }))).not.toBe(
       landingVacancyFingerprint(base),
     );
+  });
+
+  it("an advert in another language than the visitor's paints no occupation line, so it does not tell two rows apart", () => {
+    // Owner rule 2026-12-20: the card shows no second line in the publisher's
+    // words under a localized heading. Two such rows that differ only there
+    // look alike to that visitor, and only one is picked.
+    const other = row(1, { occupation: "Lagerarbetare" });
+    expect(landingVacancyFingerprint(other, "lt")).toBe(landingVacancyFingerprint(base, "lt"));
+    // NEGATIVE CONTROL: in the visitor's own language the line is painted.
+    expect(landingVacancyFingerprint(other, "sv")).not.toBe(landingVacancyFingerprint(base, "sv"));
+    // A row with no slug heads with its occupation, which still tells them apart.
+    expect(
+      landingVacancyFingerprint(row(1, { professionSlug: null, occupation: "Lagerarbetare" }), "lt"),
+    ).not.toBe(landingVacancyFingerprint(row(1, { professionSlug: null }), "lt"));
   });
 });
 
