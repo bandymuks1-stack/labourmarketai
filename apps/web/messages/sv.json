@@ -6681,7 +6681,7 @@
     },
     "square": {
       "title": "Projekttorget",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "Flytta {name} till {project}"
     }
   },
   "projectOps": {

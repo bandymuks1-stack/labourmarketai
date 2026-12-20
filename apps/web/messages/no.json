@@ -2143,7 +2143,7 @@
     },
     "square": {
       "title": "Prosjektplassen",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "Flytt {name} til {project}"
     }
   },
   "projectOps": {

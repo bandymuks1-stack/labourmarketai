@@ -6681,7 +6681,7 @@
     },
     "square": {
       "title": "Projektplatz",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "{name} nach „{project}“ verschieben"
     }
   },
   "projectOps": {

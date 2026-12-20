@@ -6681,7 +6681,7 @@
     },
     "square": {
       "title": "Майданчик проєктів",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "Перевести {name} до «{project}»"
     }
   },
   "projectOps": {

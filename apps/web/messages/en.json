@@ -6681,7 +6681,7 @@
     },
     "square": {
       "title": "Project square",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "Move {name} to {project}"
     }
   },
   "projectOps": {

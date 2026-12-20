@@ -6681,7 +6681,7 @@
     },
     "square": {
       "title": "Projectplein",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "{name} verplaatsen naar {project}"
     }
   },
   "projectOps": {

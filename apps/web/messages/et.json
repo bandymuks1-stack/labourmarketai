@@ -2143,7 +2143,7 @@
     },
     "square": {
       "title": "Projektide väljak",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "Vii {name} projekti „{project}“"
     }
   },
   "projectOps": {

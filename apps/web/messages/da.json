@@ -6220,7 +6220,7 @@
     },
     "square": {
       "title": "Projektpladsen",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "Flyt {name} til {project}"
     }
   },
   "projectOps": {

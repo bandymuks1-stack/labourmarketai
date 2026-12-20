@@ -6681,7 +6681,7 @@
     },
     "square": {
       "title": "Projektų aikštė",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "Perkelti: {name} → „{project}“"
     }
   },
   "projectOps": {

@@ -6681,7 +6681,7 @@
     },
     "square": {
       "title": "Площадка проектов",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "Перевести {name} в «{project}»"
     }
   },
   "projectOps": {

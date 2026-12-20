@@ -6681,7 +6681,7 @@
     },
     "square": {
       "title": "Plac projektów",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "Przenieś {name} do „{project}”"
     }
   },
   "projectOps": {

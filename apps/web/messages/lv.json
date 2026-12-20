@@ -2143,7 +2143,7 @@
     },
     "square": {
       "title": "Projektu laukums",
-      "moveTitle": "{name} → {project}"
+      "moveTitle": "Pārvietot {name} uz „{project}“"
     }
   },
   "projectOps": {
