@@ -29,7 +29,11 @@ import { deriveNeedContextView, type NeedProgressFacts } from "./need-context-mo
  *  - no employer workspace → `listOwnCustomerRequests()`, the buyer room's own
  *    read (`profile_id = auth.uid()`).
  * `requireEmployerCompany` is asked first only to tell those two apart; the
- * no-workspace case goes to the buyer room, never to "gone".
+ * no-workspace case goes to the buyer room, never to "gone". An employer
+ * viewer's own request that the workspace read does not carry (a buyer-kind
+ * request, or one made under another organization — the market map still
+ * offers it as theirs) falls back to the buyer room's read before "gone", and
+ * then opens as the buyer room shows it, with no organization fact.
  *
  * ONLY A NEED. A row that is not demand (an agency's offer, an unrecognised
  * kind) is not this entity — the same market-direction rule every surface
@@ -63,19 +67,35 @@ export async function resolveNeedContext(requestId: string): Promise<EntityConte
 
   const employer = await requireEmployerCompany();
   if (!employer.ok && employer.reason === "error") return unreadable;
-  const branch: "employer" | "buyer" = employer.ok ? "employer" : "buyer";
+  let branch: "employer" | "buyer" = employer.ok ? "employer" : "buyer";
 
-  let list: CustomerRequestsListResult;
-  try {
-    list =
-      branch === "employer"
+  const read = async (
+    room: "employer" | "buyer",
+  ): Promise<CustomerRequestsListResult | null> => {
+    try {
+      return room === "employer"
         ? await listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS)
         : await listOwnCustomerRequests();
-  } catch {
-    return unreadable;
+    } catch {
+      return null;
+    }
+  };
+
+  let list = await read(branch);
+  if (!list || list.kind !== "ok") return unreadable;
+  let row = list.rows.find((r) => r.id === requestId);
+  if (!row && branch === "employer") {
+    if (list.rows.length >= OWN_REQUESTS_READ_LIMIT) return unreadable;
+    // The viewer's OWN request that this workspace's needs read does not
+    // carry (a buyer-kind request, or one made under another organization)
+    // is still theirs, and the market map offers it to them as their own.
+    // It opens as the buyer room shows it — the author's own row, with no
+    // organization fact (no progress, no waiting hands, no candidates).
+    list = await read("buyer");
+    if (!list || list.kind !== "ok") return unreadable;
+    row = list.rows.find((r) => r.id === requestId);
+    if (row) branch = "buyer";
   }
-  if (list.kind !== "ok") return unreadable;
-  const row = list.rows.find((r) => r.id === requestId);
   if (!row) return list.rows.length >= OWN_REQUESTS_READ_LIMIT ? unreadable : gone;
   if (row.direction !== "demand") {
     return { kind: "unavailable", reason: tPanel("unavailableUnknownType") };

@@ -7,8 +7,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  *
  * Pinned:
  *   • with an employer workspace the row comes from that workspace's needs
- *     read (`listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS)`), and an own row
- *     that read does not return (another workspace's) is "gone", never shown;
+ *     read (`listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS)`); the viewer's own
+ *     row that read does not return (a buyer-kind request, or another
+ *     workspace's) falls back to the buyer room's own read and opens as the
+ *     buyer room shows it — no organization fact — and only a row neither
+ *     read returns is "gone";
  *   • without one it comes from the buyer room's own read
  *     (`listOwnCustomerRequests()`), and the interest and progress readers
  *     are never called — no candidates chip either;
@@ -120,10 +123,35 @@ describe("the employer branch", () => {
     expect(res.view.facts[0].value).toBe(lookup("marketLifecycle.states.active"));
   });
 
-  it("an own row of ANOTHER workspace is not in this read — gone, never shown", async () => {
+  it("the viewer's own row this workspace's read does not carry opens as the buyer room shows it", async () => {
+    listMock
+      .mockResolvedValueOnce({ kind: "ok", rows: [row({ id: OTHER })] })
+      .mockResolvedValueOnce({ kind: "ok", rows: [row()] });
+    const res = await resolveNeedContext(ID);
+    expect(listMock.mock.calls).toEqual([[["company_request", "agency_offer"]], []]);
+    expect(res.kind).toBe("context");
+    if (res.kind !== "context") return;
+    // No organization fact for a row outside this workspace's read.
+    expect(progressMock).not.toHaveBeenCalled();
+    expect(pendingMock).not.toHaveBeenCalled();
+    expect(res.view.actions).toEqual([]);
+  });
+
+  it("a row neither read returns is gone", async () => {
     listMock.mockResolvedValue({ kind: "ok", rows: [row({ id: OTHER })] });
     const res = await resolveNeedContext(ID);
+    expect(listMock).toHaveBeenCalledTimes(2);
     expect(res).toEqual({ kind: "unavailable", reason: panel("unavailableGone") });
+  });
+
+  it("a failed fallback read says so — never 'gone'", async () => {
+    listMock
+      .mockResolvedValueOnce({ kind: "ok", rows: [] })
+      .mockResolvedValueOnce({ kind: "error", message: "boom" });
+    expect(await resolveNeedContext(ID)).toEqual({
+      kind: "unavailable",
+      reason: panel("unavailableGeneric"),
+    });
   });
 
   it("a row past the read's bound is unknown, not gone", async () => {
