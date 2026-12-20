@@ -114,17 +114,3 @@ export function vacancySourceName(attributionCode: string | null | undefined): s
     default: return null;
   }
 }
-
-const ORIGIN_LABELS = {
-  lt: { external: "Išorinis šaltinis", platform_internal: "Kandidatavimas platformoje", source_original: "Kandidatavimas išorinėje svetainėje", unavailable: "Kandidatavimo nuoroda nepateikta" },
-  en: { external: "External source", platform_internal: "Apply on this platform", source_original: "Apply on an external website", unavailable: "Application link not provided" },
-  de: { external: "Externe Quelle", platform_internal: "Bewerbung auf dieser Plattform", source_original: "Bewerbung auf externer Website", unavailable: "Kein Bewerbungslink angegeben" },
-  nl: { external: "Externe bron", platform_internal: "Solliciteren op dit platform", source_original: "Solliciteren op externe website", unavailable: "Geen sollicitatielink opgegeven" },
-  pl: { external: "Źródło zewnętrzne", platform_internal: "Aplikowanie na platformie", source_original: "Aplikowanie w zewnętrznym serwisie", unavailable: "Nie podano linku do aplikowania" },
-  ru: { external: "Внешний источник", platform_internal: "Отклик на платформе", source_original: "Отклик на внешнем сайте", unavailable: "Ссылка для отклика не указана" },
-  sv: { external: "Extern källa", platform_internal: "Ansök på plattformen", source_original: "Ansök på extern webbplats", unavailable: "Ansökningslänk saknas" },
-} as const;
-
-export function vacancyOriginLabels(locale: string): (typeof ORIGIN_LABELS)[keyof typeof ORIGIN_LABELS] {
-  return ORIGIN_LABELS[locale as keyof typeof ORIGIN_LABELS] ?? ORIGIN_LABELS.en;
-}
