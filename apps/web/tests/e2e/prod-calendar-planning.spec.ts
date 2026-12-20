@@ -409,7 +409,8 @@ test("4b. the month and year views carry the same day, and the year says what it
     await expect(page.getByTestId(`planning-month-cell-${DAY}`)).toBeVisible();
 
     await page.goto(`/lt/dashboard/planning?view=year&date=${DAY}`);
-    await expect(page.getByTestId("planning-year-hint")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("planning-year-view")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("planning-year-hint")).toHaveCount(0);
     const tile = page.getByTestId(`planning-year-${DAY.slice(0, 7)}`);
     // This month holds the leave and the plan from the steps above.
     await expect(tile).toBeVisible();

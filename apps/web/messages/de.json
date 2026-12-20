@@ -12004,7 +12004,6 @@
   "planning": {
     "eyebrow": "KALENDER",
     "title": "Kalender",
-    "intro": "Buchungen, Projekttermine und Aufgabenfristen in einer Agenda. Tippen Sie auf eine Zeile, um sie dort zu öffnen, wo sie erstellt wurde.",
     "notAuthed": "Melden Sie sich an, um Ihren Plan zu sehen.",
     "filters": {
       "label": "Typ",
@@ -12092,7 +12091,6 @@
       "recorded": "Erfasst"
     },
     "month": {
-      "hint": "Tippen Sie auf einen Tag, um die Einträge dieses Tages zu sehen.",
       "legend": {
         "journal": "Journal ausgefüllt",
         "unfilled": "Gearbeitet, nicht erfasst"
@@ -12104,12 +12102,10 @@
       "focusUnread": "Die Buchungen konnten gerade nicht geladen werden, daher kann die geöffnete Buchung nicht angezeigt werden."
     },
     "year": {
-      "hint": "Die Zahl zeigt, wie viele Einträge in diesen Monat fallen: Buchungen, Projekte, Aufgaben, Arbeitseinträge, Abwesenheiten und andere. Ein Eintrag über mehrere Monate zählt in jedem davon.",
       "count": "{count, plural, =0 {keine Einträge} one {# Eintrag} other {# Einträge}}"
     },
     "emptyFiltered": "Keine Einträge dieses Typs.",
     "filterActive": "Nur angezeigt: {type}. In diesem Zeitraum insgesamt: {total}, angezeigt: {shown}.",
-    "filterNote": "Journalstunden und -markierungen im Kalender werden immer angezeigt – der Filter ändert daran nichts.",
     "filterClear": "Alle anzeigen",
     "emptyActions": {
       "bookings": "Buchung vorschlagen",

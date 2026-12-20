@@ -11543,7 +11543,6 @@
   "planning": {
     "eyebrow": "KALENDER",
     "title": "Kalender",
-    "intro": "Bookinger, projektdatoer og opgavefrister i én oversigt. Tryk på en række for at åbne den, hvor den blev oprettet.",
     "notAuthed": "Log ind for at se din plan.",
     "filters": {
       "label": "Type",
@@ -11631,7 +11630,6 @@
       "recorded": "Registreret"
     },
     "month": {
-      "hint": "Tryk på en dag for at se dagens elementer.",
       "legend": {
         "journal": "Journal udfyldt",
         "unfilled": "Arbejdet, ikke udfyldt"
@@ -11643,12 +11641,10 @@
       "focusUnread": "Bookingerne kunne ikke indlæses lige nu, så den booking, du åbnede, kan ikke vises."
     },
     "year": {
-      "hint": "Tallet viser, hvor mange elementer der falder i den måned: bookinger, projekter, opgaver, journalposter, fravær og andet. Et element, der strækker sig over flere måneder, tælles med i hver af dem.",
       "count": "{count, plural, =0 {ingen elementer} one {# element} other {# elementer}}"
     },
     "emptyFiltered": "Ingen elementer af denne type.",
     "filterActive": "Viser kun: {type}. I denne periode: {total} i alt, {shown} vist.",
-    "filterNote": "Journaltimer og markeringer i kalenderen vises altid — filteret ændrer dem ikke.",
     "filterClear": "Vis alle",
     "emptyActions": {
       "bookings": "Foreslå en booking",

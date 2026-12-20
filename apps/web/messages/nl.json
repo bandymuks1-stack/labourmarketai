@@ -12004,7 +12004,6 @@
   "planning": {
     "eyebrow": "KALENDER",
     "title": "Kalender",
-    "intro": "Boekingen, projectdata en taakdeadlines in één agenda. Tik op een regel om die te openen waar hij is gemaakt.",
     "notAuthed": "Log in om uw planning te zien.",
     "filters": {
       "label": "Type",
@@ -12092,7 +12091,6 @@
       "recorded": "Vastgelegd"
     },
     "month": {
-      "hint": "Tik op een dag om de items van die dag te zien.",
       "legend": {
         "journal": "Dagboek ingevuld",
         "unfilled": "Gewerkt, niet ingevuld"
@@ -12104,12 +12102,10 @@
       "focusUnread": "De boekingen konden nu niet worden geladen, dus de geopende boeking kan niet worden getoond."
     },
     "year": {
-      "hint": "Het getal is hoeveel items in die maand vallen: reserveringen, projecten, taken, werkregistraties, verlof en andere. Een item over meerdere maanden telt in elk daarvan mee.",
       "count": "{count, plural, =0 {geen items} one {# item} other {# items}}"
     },
     "emptyFiltered": "Geen items van dit type.",
     "filterActive": "Alleen getoond: {type}. In deze periode in totaal: {total}, getoond: {shown}.",
-    "filterNote": "Journaaluren en -markeringen in de kalender worden altijd getoond – het filter verandert dat niet.",
     "filterClear": "Alles tonen",
     "emptyActions": {
       "bookings": "Boeking voorstellen",

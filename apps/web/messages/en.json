@@ -12004,7 +12004,6 @@
   "planning": {
     "eyebrow": "CALENDAR",
     "title": "Calendar",
-    "intro": "Bookings, project dates and task deadlines in one agenda. Tap a row to open it where it was created.",
     "notAuthed": "Sign in to see your plan.",
     "filters": {
       "label": "Type",
@@ -12092,7 +12091,6 @@
       "recorded": "Recorded"
     },
     "month": {
-      "hint": "Tap a day to see that day’s items.",
       "legend": {
         "journal": "Journal filled",
         "unfilled": "Worked, not filled"
@@ -12104,12 +12102,10 @@
       "focusUnread": "Bookings could not be loaded right now, so the booking you opened cannot be shown."
     },
     "year": {
-      "hint": "The number is how many items fall in that month: bookings, projects, tasks, work entries, leave and others. An item spanning several months counts in each of them.",
       "count": "{count, plural, =0 {no items} one {# item} other {# items}}"
     },
     "emptyFiltered": "No items of this type.",
     "filterActive": "Showing only: {type}. In this period: {total} in all, {shown} shown.",
-    "filterNote": "Journal hours and marks on the calendar are always shown — the filter does not change them.",
     "filterClear": "Show all",
     "emptyActions": {
       "bookings": "Propose a booking",

@@ -211,6 +211,16 @@ const ROWS: readonly Row[] = [
     removedKeys: ["reports.honestyNote", "reports.exports.note"],
     sources: [{ file: "app/[locale]/dashboard/reports/page.tsx", absent: [/honestyNote/, /exports\.note/, /t\("intro"\)/] }],
   },
+  {
+    item: "Shared calendar: intro, filter note, month and year hints",
+    removedKeys: ["planning.intro", "planning.filterNote", "planning.month.hint", "planning.year.hint"],
+    sources: [
+      {
+        file: "app/[locale]/dashboard/planning/page.tsx",
+        absent: [/t\("intro"\)/, /filterNote/, /month\.hint/, /year\.hint/, /planning-year-hint/],
+      },
+    ],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {

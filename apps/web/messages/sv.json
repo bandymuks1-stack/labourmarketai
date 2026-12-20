@@ -12004,7 +12004,6 @@
   "planning": {
     "eyebrow": "KALENDER",
     "title": "Kalender",
-    "intro": "Bokningar, projektdatum och uppgifternas deadlines i en agenda. Tryck på en rad för att öppna den där den skapades.",
     "notAuthed": "Logga in för att se din plan.",
     "filters": {
       "label": "Typ",
@@ -12092,7 +12091,6 @@
       "recorded": "Registrerat"
     },
     "month": {
-      "hint": "Tryck på en dag för att se dagens poster.",
       "legend": {
         "journal": "Journal ifylld",
         "unfilled": "Arbetat, inte ifyllt"
@@ -12104,12 +12102,10 @@
       "focusUnread": "Bokningarna kunde inte läsas in just nu, så bokningen du öppnade kan inte visas."
     },
     "year": {
-      "hint": "Siffran anger hur många poster som infaller den månaden: bokningar, projekt, uppgifter, arbetsposter, ledighet och annat. En post som sträcker sig över flera månader räknas i var och en av dem.",
       "count": "{count, plural, =0 {inga poster} one {# post} other {# poster}}"
     },
     "emptyFiltered": "Inga poster av den här typen.",
     "filterActive": "Visar endast: {type}. Under den här perioden: {total} totalt, {shown} visas.",
-    "filterNote": "Journaltimmar och markeringar i kalendern visas alltid – filtret ändrar dem inte.",
     "filterClear": "Visa alla",
     "emptyActions": {
       "bookings": "Föreslå en bokning",

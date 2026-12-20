@@ -12004,7 +12004,6 @@
   "planning": {
     "eyebrow": "KALENDORIUS",
     "title": "Kalendorius",
-    "intro": "Rezervacijos, projektų datos ir užduočių terminai vienoje dienotvarkėje. Paspaudus eilutę pateksite ten, kur ji sukurta.",
     "notAuthed": "Prisijunkite, kad matytumėte savo planą.",
     "filters": {
       "label": "Tipas",
@@ -12092,7 +12091,6 @@
       "recorded": "Užfiksuota"
     },
     "month": {
-      "hint": "Paspauskite dieną, kad pamatytumėte tos dienos įrašus.",
       "legend": {
         "journal": "Žurnalas užpildytas",
         "unfilled": "Dirbta, neužpildyta"
@@ -12104,12 +12102,10 @@
       "focusUnread": "Šiuo metu nepavyko įkelti rezervacijų, todėl atidarytos rezervacijos parodyti negalima."
     },
     "year": {
-      "hint": "Skaičius rodo, kiek įrašų patenka į tą mėnesį: rezervacijos, projektai, užduotys, darbo įrašai, atostogos ir kiti. Keliems mėnesiams skirtas įrašas skaičiuojamas kiekviename iš jų.",
       "count": "{count, plural, =0 {nėra įrašų} one {# įrašas} few {# įrašai} other {# įrašų}}"
     },
     "emptyFiltered": "Šio tipo įrašų nėra.",
     "filterActive": "Rodomi tik įrašai: {type}. Šiame laikotarpyje iš viso: {total}, rodoma: {shown}.",
-    "filterNote": "Žurnalo valandos ir žymos kalendoriuje rodomos visada — filtras jų nekeičia.",
     "filterClear": "Rodyti visus",
     "emptyActions": {
       "bookings": "Pasiūlyti rezervaciją",
