@@ -679,7 +679,6 @@
     "pageIntro": "Można wnioskować o czas wolny i śledzić jego status. Kierownicy przeglądają wnioski pracowników, którymi zarządzają.",
     "myTitle": "Moje urlopy i nieobecności",
     "myEmpty": "Brak jeszcze wniosków.",
-    "honestNote": "Wnioski pozostają w stanie „wnioskowane”, dopóki nie zatwierdzi ich rzeczywisty kierownik — nic nie jest zatwierdzane automatycznie.",
     "preApply": "Urlopy i nieobecności będą dostępne po zastosowaniu aktualizacji dotyczącej kadr.",
     "noWorker": "To konto nie ma jeszcze profilu pracownika, więc nie ma o co wnioskować.",
     "requestHeading": "Wniosek o czas wolny",
@@ -700,7 +699,7 @@
     "reject": "Odrzuć",
     "balance": {
       "title": "Mój stan urlopu {year}",
-      "advisoryNote": "Stany są wskazówką do planowania. Decyduje Państwa przełożony. Liczby pochodzą z ustawień Państwa firmy, nie z prawa.",
+      "advisoryNote": "Liczby pochodzą z ustawień Państwa firmy, nie z prawa.",
       "noPolicy": "Państwa firma nie ustaliła tu jeszcze limitów urlopu.",
       "remaining": "zostało {days} dni",
       "detail": "{entitlement} rocznie + {carryover} przeniesione − {used} wykorzystane",
@@ -17479,7 +17478,6 @@
   },
   "timesheets": {
     "title": "Karty czasu pracy",
-    "intro": "Dokumenty godzin za okres, tworzone z Państwa dziennika pracy. Godziny zawsze poprawia się w dzienniku; karta czasu pracy to zamrożona kopia wysyłana do zatwierdzenia.",
     "needsMigration": "Chwilowo niedostępne.",
     "readError": "Części danych kart czasu pracy nie udało się teraz wczytać.",
     "noLines": "W tym okresie nie ma jeszcze zapisanych godzin. Proszę zapisać pracę w dzienniku i odświeżyć.",
@@ -17506,8 +17504,7 @@
     },
     "mine": {
       "title": "Moje karty czasu pracy",
-      "derivedNote": "Każdy wiersz pochodzi z wpisów Państwa dziennika. Aby poprawić godziny, proszę poprawić wpis w dzienniku i nacisnąć Odśwież.",
-      "empty": "Nie ma jeszcze kart czasu pracy. Proszę wybrać organizację i okres, aby utworzyć pierwszą.",
+      "empty": "Nie ma jeszcze kart czasu pracy.",
       "noOrganizations": "Nie są Państwo jeszcze powiązani z żadną organizacją, więc nie ma gdzie wysyłać godzin."
     },
     "create": {

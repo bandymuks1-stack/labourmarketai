@@ -319,3 +319,25 @@ describe("account and settings", () => {
     expect(read("components/app/notification-preferences-section.tsx")).toContain("labels.emailConsentNote");
   });
 });
+
+describe("timesheets and absences (person)", () => {
+  it("timesheets: no intro, no derived note; the empty state is one sentence", () => {
+    const src = read("app/[locale]/dashboard/planning/timesheets-section.tsx");
+    expect(src).not.toMatch(/t\("intro"\)|t\("mine\.derivedNote"\)/);
+    goneFromCatalogues(["timesheets.intro", "timesheets.mine.derivedNote"]);
+    for (const [file, json] of CATALOGUES) {
+      const v = at(json, "timesheets.mine.empty");
+      if (typeof v === "string") expect(v, file).not.toMatch(/[.!]\s+\S/);
+    }
+  });
+
+  it("absences: no page intro, no honest note; the balance keeps its one source line", () => {
+    expect(read("app/[locale]/dashboard/absences/page.tsx")).not.toContain('t("pageIntro")');
+    expect(read("components/app/absence-panel.tsx")).not.toContain("honestNote");
+    goneFromCatalogues(["absences.honestNote"]);
+    for (const [file, json] of CATALOGUES) {
+      const v = at(json, "absences.balance.advisoryNote");
+      if (typeof v === "string") expect(v, file).not.toMatch(/[.]\s+\S/);
+    }
+  });
+});

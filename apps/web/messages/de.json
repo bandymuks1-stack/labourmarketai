@@ -679,7 +679,6 @@
     "pageIntro": "Beantragen Sie Abwesenheit und verfolgen Sie den Status. Manager prüfen Anträge der von ihnen verwalteten Mitarbeiter.",
     "myTitle": "Mein Urlaub & Abwesenheit",
     "myEmpty": "Noch keine Anträge.",
-    "honestNote": "Ein Antrag bleibt „beantragt“, bis ein echter Manager ihn genehmigt — nichts wird automatisch genehmigt.",
     "preApply": "Urlaub & Abwesenheit ist verfügbar, sobald das Personal-Update angewendet ist.",
     "noWorker": "Dieses Konto hat noch kein Mitarbeiterprofil, daher gibt es nichts zu beantragen.",
     "requestHeading": "Abwesenheit beantragen",
@@ -700,7 +699,7 @@
     "reject": "Ablehnen",
     "balance": {
       "title": "Mein Urlaubskonto {year}",
-      "advisoryNote": "Kontingente sind eine Planungshilfe. Ihre Führungskraft entscheidet. Die Zahlen stammen aus den Einstellungen Ihres Unternehmens, nicht aus dem Gesetz.",
+      "advisoryNote": "Die Zahlen stammen aus den Einstellungen Ihres Unternehmens, nicht aus dem Gesetz.",
       "noPolicy": "Ihr Unternehmen hat hier noch keine Urlaubskontingente festgelegt.",
       "remaining": "{days} T übrig",
       "detail": "{entitlement} pro Jahr + {carryover} übertragen − {used} verbraucht",
@@ -17479,7 +17478,6 @@
   },
   "timesheets": {
     "title": "Stundenzettel",
-    "intro": "Stundendokumente pro Zeitraum, abgeleitet aus Ihrem Arbeitsjournal. Stunden werden immer im Journal bearbeitet; ein Stundenzettel ist eine eingefrorene Kopie, die zur Freigabe eingereicht wird.",
     "needsMigration": "Derzeit nicht verfügbar.",
     "readError": "Ein Teil der Stundenzettel-Daten konnte gerade nicht geladen werden.",
     "noLines": "In diesem Zeitraum sind noch keine Stunden erfasst. Tragen Sie Ihre Arbeit ins Journal ein und aktualisieren Sie.",
@@ -17506,8 +17504,7 @@
     },
     "mine": {
       "title": "Meine Stundenzettel",
-      "derivedNote": "Jede Zeile stammt aus Ihren Journaleinträgen. Um Stunden zu korrigieren, bearbeiten Sie den Journaleintrag und drücken Sie Aktualisieren.",
-      "empty": "Noch keine Stundenzettel. Wählen Sie eine Organisation und einen Zeitraum, um den ersten zu erstellen.",
+      "empty": "Noch keine Stundenzettel.",
       "noOrganizations": "Sie sind noch mit keiner Organisation verbunden, daher gibt es keinen Ort, um Stunden einzureichen."
     },
     "create": {

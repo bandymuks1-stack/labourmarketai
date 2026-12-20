@@ -6189,7 +6189,6 @@
   },
   "timesheets": {
     "title": "Timelister",
-    "intro": "Timedokumenter per periode, avledet fra arbeidsjournalen din. Timer rettes alltid i journalen; en timeliste er en fastfrosset kopi som sendes til godkjenning.",
     "needsMigration": "Ikke tilgjengelig akkurat nå.",
     "readError": "Deler av timelistedataene kunne ikke lastes akkurat nå.",
     "noLines": "Ingen registrerte timer i denne perioden ennå. Noter arbeidet ditt i journalen og oppdater.",
@@ -6216,8 +6215,7 @@
     },
     "mine": {
       "title": "Mine timelister",
-      "derivedNote": "Hver linje kommer fra journalpostene dine. For å rette timer, rett journalposten og trykk Oppdater.",
-      "empty": "Ingen timelister ennå. Velg en organisasjon og en periode for å opprette den første.",
+      "empty": "Ingen timelister ennå.",
       "noOrganizations": "Du er ennå ikke knyttet til noen organisasjon, så det finnes ingen steder å sende inn timer."
     },
     "create": {
@@ -6416,7 +6414,7 @@
   "absences": {
     "balance": {
       "title": "Min feriesaldo {year}",
-      "advisoryNote": "Saldoer er veiledende for planlegging. Lederen din bestemmer. Tallene kommer fra bedriftens egne innstillinger, ikke fra loven.",
+      "advisoryNote": "Tallene kommer fra bedriftens egne innstillinger, ikke fra loven.",
       "noPolicy": "Bedriften din har ennå ikke fastsatt feriekvoter her.",
       "remaining": "{days} d igjen",
       "detail": "{entitlement} per år + {carryover} overført − {used} brukt",

@@ -6189,7 +6189,6 @@
   },
   "timesheets": {
     "title": "[EN] Timesheets",
-    "intro": "[EN] Period hour documents derived from your Work Journal. Hours are always edited in the journal; a timesheet is a frozen copy sent for approval.",
     "needsMigration": "Pašlaik nav pieejams.",
     "readError": "[EN] Some timesheet data could not be loaded right now.",
     "noLines": "[EN] No recorded hours in this period yet. Log your work in the journal, then refresh.",
@@ -6216,8 +6215,7 @@
     },
     "mine": {
       "title": "[EN] My timesheets",
-      "derivedNote": "[EN] Every line comes from your journal entries. To correct hours, edit the journal entry and press Refresh.",
-      "empty": "[EN] No timesheets yet. Pick an organization and a period to create the first one.",
+      "empty": "[EN] No timesheets yet.",
       "noOrganizations": "[EN] You are not connected to any organization yet, so there is nowhere to submit hours."
     },
     "create": {
@@ -6416,7 +6414,7 @@
   "absences": {
     "balance": {
       "title": "Mans atvaļinājuma atlikums {year}",
-      "advisoryNote": "Atlikumi ir orientieris plānošanai. Lēmumu pieņem jūsu vadītājs. Skaitļi nāk no jūsu uzņēmuma iestatījumiem, nevis no likuma.",
+      "advisoryNote": "Skaitļi nāk no jūsu uzņēmuma iestatījumiem, nevis no likuma.",
       "noPolicy": "Jūsu uzņēmums šeit vēl nav noteicis atvaļinājumu limitus.",
       "remaining": "atlicis {days} d.",
       "detail": "{entitlement} gadā + {carryover} pārcelts − {used} izmantots",

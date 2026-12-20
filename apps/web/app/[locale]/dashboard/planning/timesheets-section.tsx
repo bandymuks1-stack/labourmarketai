@@ -95,7 +95,6 @@ export async function TimesheetsSection({
   const header = (
     <div className="flex flex-col gap-1">
       <PageTitle>{t("title")}</PageTitle>
-      <p className="text-xs text-text-muted">{t("intro")}</p>
     </div>
   );
 
@@ -253,7 +252,6 @@ export async function TimesheetsSection({
         <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("mine.title")}
         </h2>
-        <p className="text-xs text-text-muted">{t("mine.derivedNote")}</p>
 
         {overview.orgOptions.length > 0 ? (
           <form

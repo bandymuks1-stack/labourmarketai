@@ -679,7 +679,6 @@
     "pageIntro": "Vraag verlof aan en volg de status. Managers beoordelen aanvragen van de werknemers die zij beheren.",
     "myTitle": "Mijn verlof & afwezigheid",
     "myEmpty": "Nog geen aanvragen.",
-    "honestNote": "Een aanvraag blijft 'aangevraagd' totdat een echte manager deze goedkeurt — niets wordt automatisch goedgekeurd.",
     "preApply": "Verlof & afwezigheid is beschikbaar zodra de personeelsupdate is toegepast.",
     "noWorker": "Dit account heeft nog geen werknemersprofiel, dus er is niets aan te vragen.",
     "requestHeading": "Verlof aanvragen",
@@ -700,7 +699,7 @@
     "reject": "Afwijzen",
     "balance": {
       "title": "Mijn verloftegoed {year}",
-      "advisoryNote": "Tegoeden zijn richtsnoer voor planning. Uw leidinggevende beslist. De aantallen komen uit de instellingen van uw bedrijf, niet uit de wet.",
+      "advisoryNote": "De aantallen komen uit de instellingen van uw bedrijf, niet uit de wet.",
       "noPolicy": "Uw bedrijf heeft hier nog geen verloftegoeden ingesteld.",
       "remaining": "{days} d over",
       "detail": "{entitlement} per jaar + {carryover} meegenomen − {used} gebruikt",
@@ -17479,7 +17478,6 @@
   },
   "timesheets": {
     "title": "Urenstaten",
-    "intro": "Urendocumenten per periode, afgeleid uit uw werkjournaal. Uren worden altijd in het journaal bewerkt; een urenstaat is een bevroren kopie die ter goedkeuring wordt ingediend.",
     "needsMigration": "Momenteel niet beschikbaar.",
     "readError": "Een deel van de urenstaatgegevens kon nu niet worden geladen.",
     "noLines": "Nog geen geregistreerde uren in deze periode. Noteer uw werk in het journaal en vernieuw.",
@@ -17506,8 +17504,7 @@
     },
     "mine": {
       "title": "Mijn urenstaten",
-      "derivedNote": "Elke regel komt uit uw journaalvermeldingen. Om uren te corrigeren, bewerkt u de journaalvermelding en drukt u op Vernieuwen.",
-      "empty": "Nog geen urenstaten. Kies een organisatie en een periode om de eerste te maken.",
+      "empty": "Nog geen urenstaten.",
       "noOrganizations": "U bent nog niet aan een organisatie verbonden, dus er is nergens om uren in te dienen."
     },
     "create": {

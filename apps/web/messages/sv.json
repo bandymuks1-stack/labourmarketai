@@ -679,7 +679,6 @@
     "pageIntro": "Begär ledigt och följ statusen. Chefer granskar begäranden från de arbetstagare de leder.",
     "myTitle": "Min ledighet och frånvaro",
     "myEmpty": "Inga begäranden ännu.",
-    "honestNote": "Begäranden förblir ”begärda” tills en verklig chef godkänner dem – inget godkänns automatiskt.",
     "preApply": "Ledighet och frånvaro blir tillgängligt när personaluppdateringen har tillämpats.",
     "noWorker": "Det här kontot har ännu ingen arbetstagarprofil, så det finns inget att begära.",
     "requestHeading": "Begär ledigt",
@@ -700,7 +699,7 @@
     "reject": "Avvisa",
     "balance": {
       "title": "Mitt semestersaldo {year}",
-      "advisoryNote": "Saldon är vägledning för planering. Din chef fattar beslutet. Talen kommer från ditt företags egna inställningar, inte från lagen.",
+      "advisoryNote": "Talen kommer från ditt företags egna inställningar, inte från lagen.",
       "noPolicy": "Ditt företag har ännu inte angett semesterkvoter här.",
       "remaining": "{days} d kvar",
       "detail": "{entitlement} per år + {carryover} överfört − {used} använt",
@@ -17479,7 +17478,6 @@
   },
   "timesheets": {
     "title": "Tidrapporter",
-    "intro": "Timdokument per period, härledda ur din arbetsjournal. Timmar redigeras alltid i journalen; en tidrapport är en fryst kopia som skickas för godkännande.",
     "needsMigration": "Inte tillgängligt just nu.",
     "readError": "En del av tidrapportdata kunde inte läsas in just nu.",
     "noLines": "Inga registrerade timmar under den här perioden ännu. Anteckna ditt arbete i journalen och uppdatera.",
@@ -17506,8 +17504,7 @@
     },
     "mine": {
       "title": "Mina tidrapporter",
-      "derivedNote": "Varje rad kommer från dina journalposter. För att rätta timmar redigerar du journalposten och trycker på Uppdatera.",
-      "empty": "Inga tidrapporter ännu. Välj en organisation och en period för att skapa den första.",
+      "empty": "Inga tidrapporter ännu.",
       "noOrganizations": "Du är ännu inte kopplad till någon organisation, så det finns ingenstans att lämna in timmar."
     },
     "create": {

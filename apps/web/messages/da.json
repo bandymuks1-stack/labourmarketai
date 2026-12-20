@@ -679,7 +679,6 @@
     "pageIntro": "Anmod om fri, og følg status. Ledere gennemgår anmodninger fra de arbejdstagere, de leder.",
     "myTitle": "Min orlov og mit fravær",
     "myEmpty": "Ingen anmodninger endnu.",
-    "honestNote": "Anmodninger forbliver 'anmodet', indtil en rigtig leder godkender dem — intet godkendes automatisk.",
     "preApply": "Orlov og fravær bliver tilgængelig, når arbejdsstyrkeopdateringen er anvendt.",
     "noWorker": "Denne konto har endnu ingen arbejdstagerprofil, så der er intet at anmode om.",
     "requestHeading": "Anmod om fri",
@@ -700,7 +699,7 @@
     "reject": "Afvis",
     "balance": {
       "title": "Min feriesaldo {year}",
-      "advisoryNote": "Saldi er vejledende til planlægning. Din leder beslutter. Tallene kommer fra din virksomheds egne indstillinger, ikke fra loven.",
+      "advisoryNote": "Tallene kommer fra din virksomheds egne indstillinger, ikke fra loven.",
       "noPolicy": "Din virksomhed har endnu ikke fastsat ferierammer her.",
       "remaining": "{days} d tilbage",
       "detail": "{entitlement} pr. år + {carryover} overført − {used} brugt",
@@ -17018,7 +17017,6 @@
   },
   "timesheets": {
     "title": "Timesedler",
-    "intro": "Timedokumenter pr. periode, afledt af din arbejdsjournal. Timer rettes altid i journalen; en timeseddel er en fastfrosset kopi, der indsendes til godkendelse.",
     "needsMigration": "Ikke tilgængelig lige nu.",
     "readError": "En del af timeseddeldataene kunne ikke indlæses lige nu.",
     "noLines": "Ingen registrerede timer i denne periode endnu. Notér dit arbejde i journalen og opdatér.",
@@ -17045,8 +17043,7 @@
     },
     "mine": {
       "title": "Mine timesedler",
-      "derivedNote": "Hver linje kommer fra dine journalposter. For at rette timer skal du rette journalposten og trykke på Opdatér.",
-      "empty": "Ingen timesedler endnu. Vælg en organisation og en periode for at oprette den første.",
+      "empty": "Ingen timesedler endnu.",
       "noOrganizations": "Du er endnu ikke tilknyttet nogen organisation, så der er ingen steder at indsende timer."
     },
     "create": {
