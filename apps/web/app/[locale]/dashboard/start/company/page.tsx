@@ -231,12 +231,10 @@ export default async function CompanyStartPage({
     // edit — the heading must say WHICH, so an existing company is never
     // tricked into thinking it is creating a second one.
     title: company && !firstSetup ? t("formTitleEdit") : t("formTitleCreate"),
-    subtitle: t("formSubtitle"),
     legalName: t("legalName"),
     legalNameHelp: t("legalNameHelp"),
     legalNamePlaceholder: t("legalNamePlaceholder"),
     companyType: t("companyType"),
-    companyTypeHelp: t("companyTypeHelp"),
     companyTypeOptions: {
       construction: t("companyTypeOptions.construction"),
       staffing_agency: t("companyTypeOptions.staffing_agency"),
@@ -262,7 +260,7 @@ export default async function CompanyStartPage({
     countryList: countryOptionsForLocale(locale),
     statusInvalidCountry: t("statusInvalidCountry"),
     registrationCode: t("registrationCode"),
-    registrationCodeHelp: t("registrationCodeHelp"),
+    registrationCodeOptional: t("registrationCodeOptional"),
     optionalDetails: t("optionalDetails"),
     address: t("address"),
     addressPlaceholder: t("addressPlaceholder"),

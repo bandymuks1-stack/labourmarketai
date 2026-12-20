@@ -78,17 +78,17 @@ describe("company type reframed as primary activity (agency = operating mode)", 
       (json("messages/lt.json").roleDashboards as Record<string, unknown>)
         .company as Record<string, unknown>
     ).setup as Record<string, string>;
-    expect(setup.companyType).toMatch(/veikl/i);
-    expect(setup.companyTypeHelp).toMatch(/neužrakina/i);
-    expect(setup.companyTypeHelp).toMatch(/poreik/i);
+    expect(setup.companyType).toBe("Pagrindinė veikla");
+    // Owner 2026-12-20: the label says it; no help paragraph under it.
+    expect(setup.companyTypeHelp).toBeUndefined();
   });
-  it("EN help says it doesn't lock the org in + role is per need", () => {
+  it("EN label names the main activity, with no help paragraph", () => {
     const setup = (
       (json("messages/en.json").roleDashboards as Record<string, unknown>)
         .company as Record<string, unknown>
     ).setup as Record<string, string>;
-    expect(setup.companyTypeHelp).toMatch(/lock/i);
-    expect(setup.companyTypeHelp).toMatch(/role/i);
+    expect(setup.companyType).toBe("Main activity");
+    expect(setup.companyTypeHelp).toBeUndefined();
   });
   for (const loc of ACTIVE) {
     it(`${loc}: the agency type has no explanatory note; the chip names it (owner 2026-12-20)`, () => {

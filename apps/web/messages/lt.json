@@ -2326,13 +2326,11 @@
         "formTitle": "Įmonės profilio užklausa",
         "formTitleCreate": "Sukurti įmonės profilį",
         "formTitleEdit": "Redaguoti įmonės profilį",
-        "formSubtitle": "Sukurkite organizacijos profilį iš savo asmeninės paskyros. Juo galite naudotis iš karto: projektai, komanda, darbo žurnalas. Darbuotojai jūsų paskelbtus poreikius mato, kai įmonė patvirtinta; patvirtinimo paprašykite žemiau.",
         "existingHeading": "Įmonės profilis",
         "legalName": "Įmonės teisinis pavadinimas",
         "legalNameHelp": "Privaloma. 2–200 simbolių.",
         "legalNamePlaceholder": "pvz. UAB / MB pavadinimas",
-        "companyType": "Pagrindinė veiklos sritis",
-        "companyTypeHelp": "Tai jūsų PAGRINDINĖ VEIKLA — sritis, kurioje dirbate. Ji jūsų neužrakina: konkrečią rolę (užsakovas, rangovas, subrangovas) pasirinksite kuriant kiekvieną poreikį, o ką jūsų organizacija DARO (įdarbina, teikia darbuotojus, vykdo atranką, moko, valdo projektus) — atskiras klausimas, į kurį galite atsakyti keliais atsakymais iš karto, įmonės profilyje.",
+        "companyType": "Pagrindinė veikla",
         "companyTypeOptions": {
           "construction": "Statybos įmonė",
           "staffing_agency": "Personalo agentūra",
@@ -2358,7 +2356,6 @@
         "statusInvalidCountry": "Pasirinkite šalį iš sąrašo — kitos reikšmės kol kas nepalaikomos.",
         "registrationCode": "Įmonės / registracijos kodas",
         "optionalDetails": "Registracija, kontaktai ir pareigos",
-        "registrationCodeHelp": "Neprivaloma. Padeda vėliau patvirtinti įmonę.",
         "address": "Adresas / vieta",
         "addressPlaceholder": "pvz. Gedimino pr. 1, Vilnius",
         "website": "Svetainė",
@@ -2415,7 +2412,8 @@
         "goToCompanySpace": "Eiti į įmonės erdvę →",
         "pickOrgHeading": "Kurią organizaciją tvarkyti?",
         "pickOrgBody": "Turite kelias organizacijas. Pasirinkite aktyvią erdvę viršuje arba kurkite naują.",
-        "createNewOrg": "+ Kurti naują organizaciją"
+        "createNewOrg": "+ Kurti naują organizaciją",
+        "registrationCodeOptional": "neprivaloma"
       },
       "workersBlocker": {
         "title": "Nepavyko",

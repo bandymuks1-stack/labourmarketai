@@ -2326,13 +2326,11 @@
         "formTitle": "Zapytanie o profil firmy",
         "formTitleCreate": "Utwórz profil firmy",
         "formTitleEdit": "Edytuj profil firmy",
-        "formSubtitle": "Proszę utworzyć profil swojej organizacji z konta osobistego. Mogą Państwo z niego korzystać od razu: projekty, zespół, dziennik pracy. Pracownicy widzą Państwa zapotrzebowania po weryfikacji firmy; o weryfikację można poprosić poniżej.",
         "existingHeading": "Profil firmy",
         "legalName": "Pełna nazwa firmy",
         "legalNameHelp": "Wymagane. 2–200 znaków.",
         "legalNamePlaceholder": "np. Acme Sp. z o.o.",
-        "companyType": "Główny obszar działalności",
-        "companyTypeHelp": "To Państwa GŁÓWNA DZIAŁALNOŚĆ — branża, w której Państwo działają. Nie ogranicza to Państwa: konkretną rolę (zleceniodawca, wykonawca, podwykonawca) wybierają Państwo przy tworzeniu każdego zapotrzebowania, a to, CO robi Państwa organizacja (zatrudnia, dostarcza ludzi, rekrutuje, szkoli, prowadzi projekty) to osobne pytanie, na które mogą Państwo odpowiedzieć na kilka sposobów jednocześnie w profilu firmy.",
+        "companyType": "Główna działalność",
         "companyTypeOptions": {
           "construction": "Firma budowlana",
           "staffing_agency": "Agencja pracy",
@@ -2358,7 +2356,6 @@
         "statusInvalidCountry": "Proszę wybrać kraj z listy — inne wartości nie są jeszcze obsługiwane.",
         "registrationCode": "Numer firmy / rejestracyjny",
         "optionalDetails": "Rejestracja, kontakt i stanowisko",
-        "registrationCodeHelp": "Opcjonalnie. Pomaga zweryfikować firmę później.",
         "address": "Adres / lokalizacja",
         "addressPlaceholder": "np. ul. Główna 1, Wilno",
         "website": "Strona internetowa",
@@ -2415,7 +2412,8 @@
         "goToCompanySpace": "Przejdź do przestrzeni firmy →",
         "pickOrgHeading": "Którą organizacją zarządzać?",
         "pickOrgBody": "Mają Państwo kilka organizacji. Proszę wybrać aktywną przestrzeń w przełączniku powyżej albo utworzyć nową.",
-        "createNewOrg": "+ Utwórz nową organizację"
+        "createNewOrg": "+ Utwórz nową organizację",
+        "registrationCodeOptional": "opcjonalnie"
       },
       "workersBlocker": {
         "title": "Coś poszło nie tak",

@@ -268,6 +268,24 @@ const ROWS: readonly Row[] = [
       { file: "components/app/offer-progress-panel.tsx", absent: [/startIntro/] },
     ],
   },
+  {
+    item: "Company setup: form subtitle and field help",
+    removedKeys: [
+      "roleDashboards.company.setup.formSubtitle",
+      "roleDashboards.company.setup.companyTypeHelp",
+      "roleDashboards.company.setup.registrationCodeHelp",
+    ],
+    sources: [
+      {
+        file: "components/app/company-setup-form.tsx",
+        absent: [/labels\.subtitle/, /companyTypeHelp/, /registrationCodeHelp/],
+      },
+      {
+        file: "app/[locale]/dashboard/start/company/page.tsx",
+        absent: [/formSubtitle/, /companyTypeHelp/, /registrationCodeHelp/],
+      },
+    ],
+  },
 ];
 
 describe("organization workspace: removed explanatory texts stay removed (owner 2026-12-20)", () => {
@@ -342,6 +360,12 @@ describe("organization workspace: states replace sentences", () => {
     expect(received).toMatch(/t\("received\.subtitle"\)/);
     expect(received).toMatch(/t\("received\.assignIntro"\)/);
     expect(read("components/app/offer-candidates-panel.tsx")).toMatch(/t\("introSupplier"\) : t\("introReceiver"\)/);
+  });
+  it("company setup: the field is named 'Pagrindinė veikla' and the code is marked optional", () => {
+    const lt = catalogue("lt.json");
+    expect(at(lt, "roleDashboards.company.setup.companyType")).toBe("Pagrindinė veikla");
+    expect(at(lt, "roleDashboards.company.setup.registrationCodeOptional")).toBe("neprivaloma");
+    expect(read("components/app/company-setup-form.tsx")).toMatch(/\(\{labels\.registrationCodeOptional\}\)/);
   });
   it("a free person without absence data reads 'free?' with a dimmed dot", () => {
     const src = read("components/app/company-home-field-section.tsx");

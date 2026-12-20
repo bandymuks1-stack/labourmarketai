@@ -2326,13 +2326,11 @@
         "formTitle": "Company profile request",
         "formTitleCreate": "Create company profile",
         "formTitleEdit": "Edit company profile",
-        "formSubtitle": "Create your organisation profile from your personal account. You can use it straight away: projects, team, work journal. Workers see the needs you post once your company is verified; ask for verification below.",
         "existingHeading": "Company profile",
         "legalName": "Company legal name",
         "legalNameHelp": "Required. 2–200 characters.",
         "legalNamePlaceholder": "e.g. Acme Ltd",
-        "companyType": "Primary activity area",
-        "companyTypeHelp": "This is your MAIN ACTIVITY — the industry you work in. It does not lock you in: you pick the specific role (client, contractor, subcontractor) when you create each need, and what your organisation DOES (employs, supplies people, recruits, trains, runs projects) is a separate question you can answer with several answers at once, in your company profile.",
+        "companyType": "Main activity",
         "companyTypeOptions": {
           "construction": "Construction company",
           "staffing_agency": "Staffing agency",
@@ -2358,7 +2356,6 @@
         "statusInvalidCountry": "Choose a country from the list — other values are not supported yet.",
         "registrationCode": "Company / registration code",
         "optionalDetails": "Registration, contacts and role",
-        "registrationCodeHelp": "Optional. Helps verify the company later.",
         "address": "Address / location",
         "addressPlaceholder": "e.g. 1 Main St, Vilnius",
         "website": "Website",
@@ -2415,7 +2412,8 @@
         "goToCompanySpace": "Go to company space →",
         "pickOrgHeading": "Which organization to manage?",
         "pickOrgBody": "You own several organizations. Pick the active workspace in the switcher above, or create a new one.",
-        "createNewOrg": "+ Create a new organization"
+        "createNewOrg": "+ Create a new organization",
+        "registrationCodeOptional": "optional"
       },
       "workersBlocker": {
         "title": "Something went wrong",

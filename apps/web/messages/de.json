@@ -2326,13 +2326,11 @@
         "formTitle": "Unternehmensprofil-Anfrage",
         "formTitleCreate": "Unternehmensprofil erstellen",
         "formTitleEdit": "Unternehmensprofil bearbeiten",
-        "formSubtitle": "Erstellen Sie Ihr Organisationsprofil aus Ihrem persönlichen Konto. Sie können es sofort nutzen: Projekte, Team, Arbeitsjournal. Arbeitskräfte sehen Ihre Bedarfe, sobald Ihr Unternehmen verifiziert ist; fordern Sie die Verifizierung unten an.",
         "existingHeading": "Unternehmensprofil",
         "legalName": "Offizieller Unternehmensname",
         "legalNameHelp": "Erforderlich. 2–200 Zeichen.",
         "legalNamePlaceholder": "z. B. Acme Ltd",
-        "companyType": "Haupttätigkeitsbereich",
-        "companyTypeHelp": "Das ist Ihre HAUPTTÄTIGKEIT — die Branche, in der Sie arbeiten. Sie legt Sie nicht fest: die konkrete Rolle (Auftraggeber, Auftragnehmer, Subunternehmer) wählen Sie bei jedem Bedarf, und was Ihre Organisation TUT (beschäftigen, Personal bereitstellen, rekrutieren, ausbilden, Projekte führen) ist eine eigene Frage, die Sie mit mehreren Antworten zugleich beantworten können, im Unternehmensprofil.",
+        "companyType": "Haupttätigkeit",
         "companyTypeOptions": {
           "construction": "Bauunternehmen",
           "staffing_agency": "Personalagentur",
@@ -2358,7 +2356,6 @@
         "statusInvalidCountry": "Wählen Sie ein Land aus der Liste — andere Werte werden noch nicht unterstützt.",
         "registrationCode": "Unternehmens-/Registrierungsnummer",
         "optionalDetails": "Registrierung, Kontakt und Funktion",
-        "registrationCodeHelp": "Optional. Hilft später bei der Verifizierung des Unternehmens.",
         "address": "Adresse / Standort",
         "addressPlaceholder": "z. B. Hauptstraße 1, Vilnius",
         "website": "Website",
@@ -2415,7 +2412,8 @@
         "goToCompanySpace": "Zum Unternehmensbereich →",
         "pickOrgHeading": "Welche Organisation verwalten?",
         "pickOrgBody": "Sie haben mehrere Organisationen. Wählen Sie oben den aktiven Bereich oder legen Sie einen neuen an.",
-        "createNewOrg": "+ Neue Organisation anlegen"
+        "createNewOrg": "+ Neue Organisation anlegen",
+        "registrationCodeOptional": "optional"
       },
       "workersBlocker": {
         "title": "Etwas ist schiefgelaufen",

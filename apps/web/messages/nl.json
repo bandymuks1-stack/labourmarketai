@@ -2326,13 +2326,11 @@
         "formTitle": "Bedrijfsprofielaanvraag",
         "formTitleCreate": "Bedrijfsprofiel aanmaken",
         "formTitleEdit": "Bedrijfsprofiel bewerken",
-        "formSubtitle": "Maak uw organisatieprofiel aan vanuit uw persoonlijke account. U kunt het meteen gebruiken: projecten, team, werkjournaal. Werknemers zien uw vragen zodra uw bedrijf geverifieerd is; vraag hieronder verificatie aan.",
         "existingHeading": "Bedrijfsprofiel",
         "legalName": "Officiële bedrijfsnaam",
         "legalNameHelp": "Verplicht. 2–200 tekens.",
         "legalNamePlaceholder": "bijv. Acme Ltd",
-        "companyType": "Primaire activiteit",
-        "companyTypeHelp": "Dit is uw HOOFDACTIVITEIT — de branche waarin u werkt. Het legt u niet vast: de specifieke rol (opdrachtgever, aannemer, onderaannemer) kiest u bij elke aanvraag, en wat uw organisatie DOET (in dienst nemen, mensen leveren, werven, opleiden, projecten uitvoeren) is een aparte vraag die u met meerdere antwoorden tegelijk kunt beantwoorden, in uw bedrijfsprofiel.",
+        "companyType": "Hoofdactiviteit",
         "companyTypeOptions": {
           "construction": "Bouwbedrijf",
           "staffing_agency": "Uitzendbureau",
@@ -2358,7 +2356,6 @@
         "statusInvalidCountry": "Kies een land uit de lijst — andere waarden worden nog niet ondersteund.",
         "registrationCode": "Bedrijfs-/registratiecode",
         "optionalDetails": "Registratie, contactgegevens en functie",
-        "registrationCodeHelp": "Optioneel. Helpt om het bedrijf later te verifiëren.",
         "address": "Adres / locatie",
         "addressPlaceholder": "bijv. Hoofdstraat 1, Vilnius",
         "website": "Website",
@@ -2415,7 +2412,8 @@
         "goToCompanySpace": "Naar de bedrijfsomgeving →",
         "pickOrgHeading": "Welke organisatie wilt u beheren?",
         "pickOrgBody": "U heeft meerdere organisaties. Kies de actieve omgeving hierboven of maak een nieuwe.",
-        "createNewOrg": "+ Nieuwe organisatie maken"
+        "createNewOrg": "+ Nieuwe organisatie maken",
+        "registrationCodeOptional": "optioneel"
       },
       "workersBlocker": {
         "title": "Er is iets misgegaan",

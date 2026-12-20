@@ -2326,13 +2326,11 @@
         "formTitle": "Anmodning om virksomhedsprofil",
         "formTitleCreate": "Opret virksomhedsprofil",
         "formTitleEdit": "Rediger virksomhedsprofil",
-        "formSubtitle": "Opret din organisationsprofil fra din personlige konto. Du kan bruge den med det samme: projekter, team, arbejdsjournal. Arbejdstagere ser de behov, du opslår, når din virksomhed er verificeret; anmod om verificering nedenfor.",
         "existingHeading": "Virksomhedsprofil",
         "legalName": "Virksomhedens juridiske navn",
         "legalNameHelp": "Påkrævet. 2–200 tegn.",
         "legalNamePlaceholder": "f.eks. Acme ApS",
-        "companyType": "Primært aktivitetsområde",
-        "companyTypeHelp": "Dette er din HOVEDAKTIVITET — den branche, du arbejder i. Det binder dig ikke: du vælger den specifikke rolle (kunde, entreprenør, underleverandør), når du opretter hvert behov, og hvad din organisation GØR (ansætter, leverer personale, rekrutterer, uddanner, driver projekter) er et separat spørgsmål, som du kan besvare med flere svar på én gang i din virksomhedsprofil.",
+        "companyType": "Hovedaktivitet",
         "companyTypeOptions": {
           "construction": "Byggevirksomhed",
           "staffing_agency": "Bemandingsbureau",
@@ -2358,7 +2356,6 @@
         "statusInvalidCountry": "Vælg et land fra listen — andre værdier understøttes endnu ikke.",
         "registrationCode": "Virksomheds-/registreringsnummer",
         "optionalDetails": "Registrering, kontakt og rolle",
-        "registrationCodeHelp": "Valgfrit. Hjælper med at verificere virksomheden senere.",
         "address": "Adresse / sted",
         "addressPlaceholder": "f.eks. Hovedgaden 1, Vilnius",
         "website": "Websted",
@@ -2415,7 +2412,8 @@
         "goToCompanySpace": "Gå til virksomhedsområdet →",
         "pickOrgHeading": "Hvilken organisation vil du administrere?",
         "pickOrgBody": "Du ejer flere organisationer. Vælg det aktive arbejdsområde i vælgeren ovenfor, eller opret et nyt.",
-        "createNewOrg": "+ Opret en ny organisation"
+        "createNewOrg": "+ Opret en ny organisation",
+        "registrationCodeOptional": "valgfrit"
       },
       "workersBlocker": {
         "title": "Noget gik galt",

@@ -2326,13 +2326,11 @@
         "formTitle": "Begäran om företagsprofil",
         "formTitleCreate": "Skapa företagsprofil",
         "formTitleEdit": "Redigera företagsprofil",
-        "formSubtitle": "Skapa din organisationsprofil från ditt personliga konto. Du kan använda den direkt: projekt, team, arbetsjournal. Arbetstagare ser behoven du publicerar när ditt företag är verifierat; begär verifiering nedan.",
         "existingHeading": "Företagsprofil",
         "legalName": "Företagets juridiska namn",
         "legalNameHelp": "Obligatoriskt. 2–200 tecken.",
         "legalNamePlaceholder": "t.ex. Acme AB",
-        "companyType": "Huvudsakligt verksamhetsområde",
-        "companyTypeHelp": "Det här är din HUVUDVERKSAMHET – branschen du arbetar i. Det låser dig inte: du väljer den specifika rollen (beställare, entreprenör, underentreprenör) när du skapar varje behov, och vad din organisation GÖR (anställer, tillhandahåller personal, rekryterar, utbildar, driver projekt) är en separat fråga som du kan besvara med flera svar samtidigt i din företagsprofil.",
+        "companyType": "Huvudverksamhet",
         "companyTypeOptions": {
           "construction": "Byggföretag",
           "staffing_agency": "Bemanningsföretag",
@@ -2358,7 +2356,6 @@
         "statusInvalidCountry": "Välj ett land i listan – andra värden stöds inte ännu.",
         "registrationCode": "Organisationsnummer/registreringskod",
         "optionalDetails": "Registrering, kontakt och roll",
-        "registrationCodeHelp": "Valfritt. Hjälper till att verifiera företaget senare.",
         "address": "Adress/plats",
         "addressPlaceholder": "t.ex. Storgatan 1, Vilnius",
         "website": "Webbplats",
@@ -2415,7 +2412,8 @@
         "goToCompanySpace": "Gå till företagsutrymmet →",
         "pickOrgHeading": "Vilken organisation vill du hantera?",
         "pickOrgBody": "Du äger flera organisationer. Välj den aktiva arbetsytan i väljaren ovan, eller skapa en ny.",
-        "createNewOrg": "+ Skapa en ny organisation"
+        "createNewOrg": "+ Skapa en ny organisation",
+        "registrationCodeOptional": "valfritt"
       },
       "workersBlocker": {
         "title": "Något gick fel",
