@@ -32,10 +32,9 @@ vi.mock("@/lib/i18n/navigation", () => ({
 }));
 
 vi.mock("next-intl/server", () => ({
-  // `ns` is UNDEFINED for a ROOT translator (`getTranslations()`), which the band
-  // now uses for the shared `vacancySources.language.originalIn` key. The stub
-  // used to interpolate it regardless and produced "undefined.<key>" — a harness
-  // artefact that looked exactly like a raw-key leak in the rendered output.
+  // `ns` is UNDEFINED for a ROOT translator (`getTranslations()`): the stub then
+  // returns the bare key instead of "undefined.<key>", which would look exactly
+  // like a raw-key leak in the rendered output.
   getTranslations: async (ns?: string) =>
     Object.assign((k: string) => (ns ? `${ns}.${k}` : k), {
       has: (k: string) => ns === "professions" && k !== "unknown_slug",
@@ -111,11 +110,6 @@ describe("the landing's open-jobs band is the board's card, not a second one", (
             v.professionSlug && v.professionSlug !== "unknown_slug"
               ? `professions.${v.professionSlug}`
               : undefined,
-          // Every fixture ad is Swedish and the reader is "en", so the band names
-          // the ad's language on each one. The standalone card must be given the
-          // SAME label, or this stops comparing the band against the canonical
-          // card and starts comparing it against a card rendered differently.
-          sourceLanguageLabel: "vacancySources.language.originalIn",
         }),
       );
       expect(html, `vacancy ${v.id} is not the canonical card`).toContain(card);
@@ -145,8 +139,12 @@ describe("the landing's open-jobs band is the board's card, not a second one", (
 
   it("NEGATIVE CONTROL — the canary scan can see a value that IS rendered", async () => {
     // If the scan above could not find a rendered string, it would pass on
-    // anything. The occupation is rendered, so the same scan must find it.
-    const html = await render({ basis: "live", vacancies: [vacancy(9, { occupation: "CANARY_VISIBLE" })] });
+    // anything. The occupation of an ad in the reader's language is rendered,
+    // so the same scan must find it.
+    const html = await render({
+      basis: "live",
+      vacancies: [vacancy(9, { occupation: "CANARY_VISIBLE", sourceLanguage: "en" })],
+    });
     expect(html).toContain("CANARY_VISIBLE");
   });
 
@@ -270,28 +268,68 @@ describe("the band owns no vacancy logic of its own", () => {
   });
 });
 
-describe("job origin is recorded provenance, not a language guess", () => {
-  it("an anonymous preview shows its approved source without promising an application URL", () => {
-    const html = renderToStaticMarkup(createElement(PublicVacancyCard, {
-      vacancy: vacancy(1, { attributionCode: "vacancySources.attribution.nav", sourceLanguage: "sv" }), locale: "en",
-    }));
-    expect(html).toContain(">NAV<");
-    expect(html).toContain("No on-platform application");
-    expect(html).not.toContain("Apply on an external website");
-    expect(html).not.toContain("Arbetsförmedlingen");
-  });
+/**
+ * Owner rule 2026-12-20: no repeated or explaining lines on a vacancy card.
+ * The card is the link to the advert: it carries no source badge, no
+ * "no on-platform application" / "apply on an external website" line, no
+ * "this ad is written in X" line and no "employer and place after sign-in"
+ * line. The named source credit stays on `/jobs/[id]`, where the advert is.
+ */
+describe("the card carries no repeated or explaining lines", () => {
+  const NOISE = [
+    ">NAV<",
+    "Arbetsförmedlingen",
+    "External source",
+    "No on-platform application",
+    "Apply on an external website",
+    "Application link not provided",
+    "Apply on this platform",
+    "after sign-in",
+    "vacancySources.language.originalIn",
+    'data-testid="job-origin"',
+    'data-testid="public-vacancy-source-language"',
+    'data-testid="public-vacancy-locked-facts"',
+  ];
+
   it.each([
-    ["vacancySources.attribution.nav", "NAV"],
-    ["vacancySources.attribution.arbetsformedlingen", "Arbetsförmedlingen"],
-    ["vacancySources.attribution.unknown", "External source"],
-  ])("a member sees the recorded source %s", (attributionCode, name) => {
+    ["vacancySources.attribution.nav"],
+    ["vacancySources.attribution.arbetsformedlingen"],
+    [null],
+  ])("an anonymous card from %s shows none of them", (attributionCode) => {
     const html = renderToStaticMarkup(createElement(PublicVacancyCard, {
-      vacancy: vacancy(2), locale: "en",
-      memberFacts: { employer: null, place: null, attributionCode, hasApplicationUrl: false },
+      vacancy: vacancy(1, { attributionCode }), locale: "en", headingFallback: "Cook",
     }));
-    expect(html).toContain(name);
-    expect(html).toContain("Application link not provided");
-    expect(html).not.toContain("Apply on this platform");
+    for (const line of NOISE) expect(html, line).not.toContain(line);
+    expect(html).toContain(">Cook<");
+  });
+
+  it("a member card shows the employer and place, and none of them", () => {
+    const html = renderToStaticMarkup(createElement(PublicVacancyCard, {
+      vacancy: vacancy(2, { attributionCode: "vacancySources.attribution.nav" }), locale: "en",
+      memberFacts: { employer: "Employer AB", place: "Oslo, Norway" },
+    }));
+    for (const line of NOISE) expect(html, line).not.toContain(line);
+    expect(html).toContain("Employer AB · Oslo, Norway");
+  });
+
+  it("an ad in another language shows no second line in the publisher's words", () => {
+    const foreign = renderToStaticMarkup(createElement(PublicVacancyCard, {
+      vacancy: vacancy(3, { occupation: "Lagerarbetare", sourceLanguage: "sv" }), locale: "lt",
+      headingFallback: "Sandėlio darbuotojas",
+    }));
+    expect(foreign).toContain(">Sandėlio darbuotojas<");
+    expect(foreign).not.toContain("Lagerarbetare");
+    // NEGATIVE CONTROL: the same row in the reader's language keeps its subline.
+    const own = renderToStaticMarkup(createElement(PublicVacancyCard, {
+      vacancy: vacancy(3, { occupation: "Lagerarbetare", sourceLanguage: "sv" }), locale: "sv",
+      headingFallback: "Lagerarbetare (kategori)",
+    }));
+    expect(own).toMatch(/<p lang="sv"[^>]*>Lagerarbetare<\/p>/);
+  });
+
+  it("the card's props offer no slot for them", () => {
+    const card = readFileSync(join(WEB, "components/marketing/public-vacancy-card.tsx"), "utf8");
+    expect(card).not.toMatch(/sourceLanguageLabel|lockedFactsLabel|vacancyOriginLabels|vacancySourceName|hasApplicationUrl/);
   });
 });
 
@@ -322,19 +360,13 @@ it.each([
     locale: "en",
     headingFallback: localizedName,
     genericTitle: PUBLIC_JOB_GENERIC_TITLE.en,
-    memberFacts: member ? {
-      employer: "Employer shown to member",
-      place: null,
-      attributionCode: row.attributionCode,
-      hasApplicationUrl: true,
-    } : undefined,
+    memberFacts: member ? { employer: "Employer shown to member", place: null } : undefined,
   }));
   expect(html.match(/<h2\b[^>]*lang="sv"[^>]*>([^<]+)<\/h2>/)?.[1]).toBe(occupation);
   expect(html).not.toContain(`>${localizedName}<`);
   if (member) {
-    expect(html).toContain("Apply on an external website");
+    expect(html).toContain("Employer shown to member");
   } else {
-    expect(html).toContain("No on-platform application");
     expect(html).not.toContain("Employer shown to member");
   }
 });

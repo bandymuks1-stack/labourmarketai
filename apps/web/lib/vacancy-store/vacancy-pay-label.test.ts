@@ -47,7 +47,7 @@ describe("/jobs member facts stay member-only (owner directive 2026-08-24)", () 
     );
   });
 
-  it("an anonymous visitor gets the honest line, a member never does", () => {
-    expect(page).toContain("const lockedFactsLabel = user ? undefined : LOCKED_FACTS[active];");
+  it("an anonymous card shows no 'after sign-in' line (owner rule 2026-12-20): a locked fact is simply absent", () => {
+    expect(page).not.toMatch(/lockedFactsLabel|LOCKED_FACTS|Employer and location: after sign-in|Darbdavys ir vieta: prisijungus/);
   });
 });

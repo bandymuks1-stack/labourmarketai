@@ -204,14 +204,13 @@ const CLEAR_FILTER: L = {
  *
  * That is a DISCLAIMER COMPENSATING FOR A CONFUSING COMPONENT, which the owner
  * banned outright — and it is now also FALSE. Since the card fix, a mapped ad
- * heads with the localized catalogue name ("Sandėlio darbuotojas") and each card
- * names its own source language on one compact line ("Skelbimo kalba: švedų ·
- * Lagerarbetare"). Verified on deployed production /lt/jobs and /lt.
+ * heads with the localized catalogue name ("Sandėlio darbuotojas"), and since
+ * the owner rule of 2026-12-20 an ad in another language shows no second line
+ * in the publisher's words on the card at all; the advert page keeps them.
  *
  * So the page-level sentence was saying something untrue about the page, to
  * excuse a confusion that no longer exists, in a paragraph nobody needed to act
- * on. Removing it loses nothing: the language is still named, per ad, where the
- * reader is actually looking.
+ * on. No such line moves above the list either (owner rule 2026-12-20).
  */
 
 const RESULTS: L = {
@@ -370,18 +369,6 @@ const SAVED_EMPTY: L = {
   sv: "Du har inte sparat något jobb än. Öppna ett jobb och tryck på ”Spara jobbet” så hamnar det här.",
 };
 
-/** The anonymous card's honest line where the member facts would be (owner
- *  P0-3, 2026-11-03): they exist, they open after sign-in (directive 2026-08-24). */
-const LOCKED_FACTS: L = {
-  en: "Employer and location: after sign-in",
-  lt: "Darbdavys ir vieta: prisijungus",
-  ru: "Работодатель и место: после входа",
-  nl: "Werkgever en locatie: na inloggen",
-  de: "Arbeitgeber und Ort: nach der Anmeldung",
-  pl: "Pracodawca i miejsce: po zalogowaniu",
-  sv: "Arbetsgivare och plats: efter inloggning",
-};
-
 /** Saved ads can expire or be withdrawn without removing their bookmarks. */
 const SAVED_ALL_CLOSED: L = {
   en: "The saved jobs are no longer available.",
@@ -454,18 +441,6 @@ export default async function JobsPage({
   const localizedProfessionName = (slug: string | null): string | null =>
     slug && tProfession.has(slug as never) ? tProfession(slug as never) : null;
   const professionName = (slug: string): string => localizedProfessionName(slug) ?? slug;
-  // THE AD'S OWN LANGUAGE, named only when it is not the reader's — the SAME
-  // condition and the SAME copy `/jobs/[id]` already uses, so the board and the
-  // detail page say one thing (owner §6, 2026-09-27). Nothing is translated and
-  // nothing leaves the platform; this is the honest fallback that stops a
-  // Swedish occupation standing on the card as an unexplained second title.
-  const tRoot = await getTranslations();
-  const sourceLanguageLabel = (code: string | null): string | undefined =>
-    code && code.slice(0, 2) !== active
-      ? tRoot("vacancySources.language.originalIn", {
-          language: displayLanguageName(code, active),
-        })
-      : undefined;
   const professionOptions = PUBLIC_VACANCY_PROFESSION_SLUGS.map((slug) => ({
     slug,
     label: professionName(slug),
@@ -600,9 +575,8 @@ export default async function JobsPage({
     if (!f) return null;
     const country = f.country ? (regionName?.of(f.country.toUpperCase()) ?? f.country) : null;
     const place = [f.city ?? f.region, country].filter(Boolean).join(", ") || null;
-    return { employer: f.employerName, place, attributionCode: f.attributionCode, hasApplicationUrl: Boolean(f.applicationUrl) };
+    return { employer: f.employerName, place };
   };
-  const lockedFactsLabel = user ? undefined : LOCKED_FACTS[active];
 
   // A PAGE PAST THE END IS NOT AN EMPTY BOARD (2026-10-08 walk). The count
   // rides on the page's own rows, so `?page=9999` read "0 vacancies found"
@@ -794,9 +768,7 @@ export default async function JobsPage({
                     locale={active}
                     headingFallback={localizedProfessionName(v.professionSlug) ?? undefined}
                     genericTitle={PUBLIC_JOB_GENERIC_TITLE[active]}
-                    sourceLanguageLabel={sourceLanguageLabel(v.sourceLanguage)}
                     memberFacts={cardFacts(v.id)}
-                    lockedFactsLabel={lockedFactsLabel}
                     savedLabel={SAVED_BADGE[active]}
                   />
                 </li>
@@ -874,9 +846,7 @@ export default async function JobsPage({
                     locale={active}
                     headingFallback={localizedProfessionName(v.professionSlug) ?? undefined}
                     genericTitle={PUBLIC_JOB_GENERIC_TITLE[active]}
-                    sourceLanguageLabel={sourceLanguageLabel(v.sourceLanguage)}
                     memberFacts={cardFacts(v.id)}
-                    lockedFactsLabel={lockedFactsLabel}
                     savedLabel={
                       mySaved.vacancyIds.has(v.id)
                         ? SAVED_BADGE[active]
