@@ -197,10 +197,13 @@ function MilestoneRow({ row, testId }: { row: WorkMilestoneRow; testId: string }
     >
       <RowBody href={row.href} testId={testId}>
         <span className="text-sm font-medium text-text-primary [overflow-wrap:anywhere]">{row.title}</span>
-        <span className="text-xs text-text-secondary [overflow-wrap:anywhere]">
-          {row.dateTime !== null ? <time dateTime={row.dateTime}>{row.dateLabel}</time> : row.dateLabel}
-          {row.detail ? ` · ${row.detail}` : ""}
-        </span>
+        {row.dateLabel !== null || row.detail ? (
+          <span className="text-xs text-text-secondary [overflow-wrap:anywhere]">
+            {row.dateTime !== null ? <time dateTime={row.dateTime}>{row.dateLabel}</time> : row.dateLabel}
+            {row.dateLabel !== null && row.detail ? " · " : ""}
+            {row.detail}
+          </span>
+        ) : null}
         <span className={STATE_CLASS} data-testid={`${testId}-state`}>
           {row.stateLabel}
         </span>

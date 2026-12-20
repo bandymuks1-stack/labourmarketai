@@ -224,7 +224,7 @@ describe.each(LOCALES)("the rows in %s", (locale) => {
     expect(view.rows).toHaveLength(MAIN.length);
     expect(view.competences).toHaveLength(3);
     const texts = [
-      ...view.rows.flatMap((r) => [r.title, r.stateLabel, r.dateLabel, ...(r.detail ? [r.detail] : [])]),
+      ...view.rows.flatMap((r) => [r.title, r.stateLabel, ...(r.dateLabel ? [r.dateLabel] : []), ...(r.detail ? [r.detail] : [])]),
       ...view.competences.flatMap((c) => [
         c.title,
         ...c.facts.flatMap((f) => [f.label, ...(f.stateLabel ? [f.stateLabel] : []), ...(f.dateLabel ? [f.dateLabel] : [])]),
@@ -348,13 +348,18 @@ describe("dates", () => {
     expect(row("first_recorded_work").dateLabel).not.toMatch(/\b1\b/);
   });
 
-  it("a finished project carries no date", () => {
+  it("a finished project carries no date, and no words saying so on every row", () => {
     expect(row("project_finished:proj-1")).toMatchObject({
       date: null,
       dateTime: null,
-      dateLabel: "Data nenurodyta",
+      dateLabel: null,
       state: "organization_reported",
     });
+  });
+
+  it("a fact that could carry a day and does not still says so", () => {
+    const undated = view.rows.filter((r) => r.date === null && r.kind !== "project_finished");
+    for (const r of undated) expect(r.dateLabel).toBe("Data nenurodyta");
   });
 
 });

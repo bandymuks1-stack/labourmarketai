@@ -45,7 +45,10 @@ export type WorkMilestoneRow = {
   readonly date: string | null;
   /** Machine-readable date at the precision the source states (day or month). */
   readonly dateTime: string | null;
-  readonly dateLabel: string;
+  /** The date as printed, or the words for "no date stated"; null = the fact
+   *  carries no day by its nature (a finished project: a planned end is not
+   *  the day it was finished), so nothing is printed for it. */
+  readonly dateLabel: string | null;
   /** Where this viewer may open the record; null = nowhere to open. */
   readonly href: string | null;
 };
@@ -266,7 +269,11 @@ export function buildWorkMilestonesView(
     stateLabel: t(`state.${m.state}`),
     date: m.date,
     dateTime: m.date ? (m.datePrecision === "month" ? m.date.slice(0, 7) : m.date) : null,
-    dateLabel: m.date ? opts.formatDay(m.date, m.datePrecision ?? "day") : t("undated"),
+    dateLabel: m.date
+      ? opts.formatDay(m.date, m.datePrecision ?? "day")
+      : m.kind === "project_finished"
+        ? null
+        : t("undated"),
     href: opts.hrefFor(m),
   }));
   const competences = view === "own" ? competenceRows(reading.milestones, opts) : [];
