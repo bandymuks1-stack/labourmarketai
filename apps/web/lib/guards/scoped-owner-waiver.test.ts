@@ -318,6 +318,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     expect(SCOPED_OWNER_WAIVERS).toHaveLength(12);
     expect(SCOPED_OWNER_WAIVERS.map((r) => r.id)).toEqual([
       "public-acquisition-route-create-cv",
+      "public-jobs-no-explanatory-text",
       "public-acquisition-route-jobs",
       "public-acquisition-route-landing-v1",
       "organization-multi-capability-card",
@@ -328,7 +329,6 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
       "public-navigation-directory",
       "public-acquisition-route-worker-guides",
       "public-audience-pages-education-service-providers",
-      "public-jobs-no-explanatory-text",
     ]);
 
     // The 2026-12-20 boundary: the same three jobs surfaces, six codes each, A-01 only, one PR (#4142).
