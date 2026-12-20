@@ -9,7 +9,12 @@ import { readCountryParam } from "@/lib/vacancy-store/public-vacancy-country-par
 import { publisherTermsForTypedWord } from "@/lib/vacancy-store/public-vacancy-source-terms";
 import { activeLocales } from "@/lib/i18n/config";
 import { buttonLinkClassName } from "@/components/ui/Button";
-import { buildPageMetadata, buildPageMetadataFor, resolveActiveLocale } from "@/lib/seo/metadata";
+import {
+  buildPageMetadata,
+  buildPageMetadataFor,
+  PAGE_SEO,
+  resolveActiveLocale,
+} from "@/lib/seo/metadata";
 import { jobsCanonicalPath } from "@/lib/seo/jobs-canonical";
 import {
   browseByProfessionHeading,
@@ -116,30 +121,6 @@ const H1: L = {
   de: "Offene Stellen",
   pl: "Otwarte oferty pracy",
   sv: "Lediga jobb",
-};
-
-const INTRO: L = {
-  en: "Live vacancies imported from official public employment sources. Sign in to see the employer, the location and how to apply.",
-  lt: "Gyvos darbo vietos iš oficialių viešų užimtumo šaltinių. Prisijunk, kad matytum darbdavį, vietovę ir kaip kandidatuoti.",
-  ru: "Актуальные вакансии из официальных публичных источников занятости. Войдите, чтобы увидеть работодателя, местоположение и способ подачи заявки.",
-  nl: "Actuele vacatures uit officiële openbare arbeidsbronnen. Log in om de werkgever, de locatie en de sollicitatiewijze te zien.",
-  de: "Aktuelle Stellen aus offiziellen öffentlichen Arbeitsmarktquellen. Melden Sie sich an, um Arbeitgeber, Ort und Bewerbungsweg zu sehen.",
-  pl: "Aktualne oferty pracy importowane z oficjalnych publicznych źródeł zatrudnienia. Zaloguj się, aby zobaczyć pracodawcę, lokalizację i sposób aplikowania.",
-  sv: "Aktuella lediga jobb från officiella offentliga arbetsmarknadskällor. Logga in för att se arbetsgivaren, platsen och hur du söker.",
-};
-
-/** The intro for someone who is ALREADY signed in. The anonymous intro above
- *  promises the employer, location and apply route "after you sign in" — said to
- *  a signed-in worker it is a false instruction (the board never reads it as
- *  such, but the sentence did). They get the same facts, one tap away. */
-const INTRO_MEMBER: L = {
-  en: "Live vacancies imported from official public employment sources. Open a vacancy to see the employer, the location and how to apply.",
-  lt: "Gyvos darbo vietos iš oficialių viešų užimtumo šaltinių. Atidaryk skelbimą — pamatysi darbdavį, vietovę ir kaip kandidatuoti.",
-  ru: "Актуальные вакансии из официальных публичных источников занятости. Откройте вакансию, чтобы увидеть работодателя, местоположение и способ подачи заявки.",
-  nl: "Actuele vacatures uit officiële openbare arbeidsbronnen. Open een vacature om de werkgever, de locatie en de sollicitatiewijze te zien.",
-  de: "Aktuelle Stellen aus offiziellen öffentlichen Arbeitsmarktquellen. Öffnen Sie eine Stelle, um Arbeitgeber, Ort und Bewerbungsweg zu sehen.",
-  pl: "Aktualne oferty pracy importowane z oficjalnych publicznych źródeł zatrudnienia. Otwórz ofertę, aby zobaczyć pracodawcę, lokalizację i sposób aplikowania.",
-  sv: "Aktuella lediga jobb från officiella offentliga arbetsmarknadskällor. Öppna en annons för att se arbetsgivaren, platsen och hur du söker.",
 };
 
 /** The anonymous search matches the OCCUPATION label (the field the card
@@ -344,19 +325,6 @@ const ALL_TAB: L = {
   de: "Alle Stellen",
   pl: "Wszystkie oferty pracy",
   sv: "Alla jobb",
-};
-
-/** The saved list is a PRIVATE bookmark list: nobody but this worker ever sees
- *  it, and saving tells no employer anything. Say so, so it is not read as an
- *  application or an expression of interest. */
-const SAVED_NOTE: L = {
-  en: "Your private bookmarks. Only you can see this list — saving tells the employer nothing.",
-  lt: "Tavo privatūs žymekliai. Šį sąrašą matai tik tu — išsaugojimas darbdaviui nieko nepraneša.",
-  ru: "Ваши личные закладки. Этот список видите только вы — сохранение ничего не сообщает работодателю.",
-  nl: "Je privé-bladwijzers. Alleen jij ziet deze lijst — bewaren laat de werkgever niets weten.",
-  de: "Ihre privaten Lesezeichen. Nur Sie sehen diese Liste — das Merken teilt dem Arbeitgeber nichts mit.",
-  pl: "Twoje prywatne zakładki. Tylko Ty widzisz tę listę — zapisanie nic nie mówi pracodawcy.",
-  sv: "Dina privata bokmärken. Bara du ser den här listan – att spara säger ingenting till arbetsgivaren.",
 };
 
 const SAVED_EMPTY: L = {
@@ -586,8 +554,10 @@ export default async function JobsPage({
     redirect({ href: pageHref(1), locale: active });
   }
 
-  // The profession version of the board: its own heading and scope line, the
-  // same ones its <head> carries. A free-text search inside a profession is a
+  // The profession version of the board: its own heading and description, the
+  // same ones its <head> carries. The h1 and the pre-selected profession say
+  // the scope; "All professions" in the same select is the way back, with no
+  // sentence above the list (owner rule 2026-12-20). A free-text search inside a profession is a
   // search result, not that page.
   const professionCopy =
     profession && !query && !showSaved
@@ -614,7 +584,7 @@ export default async function JobsPage({
                 origin: MARKETING_ORIGIN,
                 locale: active,
                 name: professionCopy?.heading ?? H1[active],
-                description: professionCopy?.description ?? INTRO[active],
+                description: professionCopy?.description ?? PAGE_SEO.jobs[active].description,
                 path: professionCopy ? pageHref(1) : undefined,
                 previews: result.vacancies,
                 genericTitle: PUBLIC_JOB_GENERIC_TITLE[active],
@@ -641,20 +611,6 @@ export default async function JobsPage({
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
         {professionCopy?.heading ?? H1[active]}
       </h1>
-      <p className="mt-3 max-w-2xl text-sm text-text-muted sm:text-base">
-        {(user ? INTRO_MEMBER : INTRO)[active]}
-      </p>
-      {professionCopy && (
-        <p
-          data-testid="public-jobs-profession-scope"
-          className="mt-2 max-w-2xl text-sm text-text-muted"
-        >
-          {professionCopy.scopeNote}{" "}
-          <Link href="/jobs" className="underline underline-offset-4">
-            {professionCopy.allJobsLink}
-          </Link>
-        </p>
-      )}
 
       {/* A PLAIN GET FORM, no client JS. The board is the crawler-facing
           surface and the first thing a worker with a poor connection loads;
@@ -741,9 +697,6 @@ export default async function JobsPage({
 
       {showSaved ? (
         <>
-          <p className="mt-6 text-sm text-text-muted">
-            {SAVED_NOTE[active]}
-          </p>
           {savedReadFailed ? (
             <p
               role="status"
