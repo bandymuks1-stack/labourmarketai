@@ -7086,6 +7086,7 @@
         "kindTeam": "команда",
         "individual": "Назначены по одному"
       },
+      "mapLink": "Карта",
       "organizationLink": "История и проекты организации"
     },
     "workerView": {
@@ -15322,6 +15323,10 @@
       "newJobsNoProfile": "Чтобы показать новые вакансии, сначала нужен ваш профиль.",
       "newJobsUnavailable": "Сейчас не удалось проверить новые вакансии. Попробуйте позже.",
       "openConversationOpening": "Открываю разговор с {name}.",
+      "mapOpening": "Открываю карту: {what}.",
+      "mapOpeningPlain": "Открываю карту.",
+      "mapUnreadPlace": "Место «{words}» распознать не удалось.",
+      "mapUnreadTime": "Время «{words}» на карте задать нельзя.",
       "openConversationNone": "Такого человека среди ваших собеседников и команды я не нашёл. Сообщения — в разделе сообщений.",
       "openConversationWhich": "Какого человека вы имеете в виду?",
       "openConversationNoPermission": "Не могу открыть разговор с {name} — у вас нет на это разрешения.",
@@ -16792,6 +16797,8 @@
       "orgJournalWindow_month": "За 30 дней",
       "orgJournalTotals": "{window} команда записала {hours} ч ({entries} записей, людей: {workers}); подтверждено руководителем {confirmed} ч; записей ждут проверки: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} ч ({entries} зап.)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# запись без длительности} few {# записи без длительности} many {# записей без длительности} other {# записи без длительности}}",
+      "orgJournalTotalsNoHours": "{window} команда записала {entries, plural, one {# запись} few {# записи} many {# записей} other {# записи}} (людей: {workers}); подтверждено руководителем записей: {confirmed}; записей ждут проверки: {awaiting}.",
       "orgJournalEmpty": "{window} в журнале работы команды записей нет.",
       "orgJournalUnavailable": "Не удалось прочитать журнал работы организации — не угадываю.",
       "whyOrgJournal": "Из отчёта журнала работы организации — те же цифры, что в «Отчётах».",
@@ -21371,6 +21378,7 @@
     "teamLogPerson": "В журнале бригады",
     "noEntries": "Видимых вам записей нет",
     "entries": "{n, plural, one {# запись} few {# записи} many {# записей} other {# записи}}",
+    "untimed": "{n, plural, one {# запись без длительности} few {# записи без длительности} many {# записей без длительности} other {# записи без длительности}}",
     "daysNoTimes": "{n, plural, one {# день без времени} few {# дня без времени} many {# дней без времени} other {# дня без времени}}",
     "daysWindow": "{n, plural, one {# день} few {# дня} many {# дней} other {# дня}}, {from}–{to}",
     "notPlanned": "Не запланировано",

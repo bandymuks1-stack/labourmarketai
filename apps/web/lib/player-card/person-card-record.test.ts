@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
+import { PersonCardBack, type PersonCardBackLabels } from "@/components/app/player-card/person-card-back";
+import { activeLocales } from "@/lib/i18n/config";
 import {
   deriveProfessionalExperience,
   type ExperienceRelationship,
@@ -75,6 +80,35 @@ const typedIn = (id: string, createdDay: string, hours: number): WorkIntelligenc
   linkedSkillIds: [],
 });
 
+const workDate = (day: string) => ({
+  metric_slug: "work_date",
+  value_numeric: null,
+  value_text: day,
+  unit_slug: null,
+  source: "worker_input",
+  created_at: `${day}T10:00:00Z`,
+});
+
+/** An entry with a stated work day and NO duration at all. */
+const untimed = (id: string, day: string, approved = false): WorkIntelligenceEntry => ({
+  entryId: id,
+  createdAt: `${day}T10:00:00Z`,
+  metrics: [workDate(day)],
+  engagementContextId: CTX,
+  reviewResult: approved ? "approved" : "submitted",
+  linkedSkillIds: [],
+});
+
+/** An entry whose duration the person stated in DAYS. */
+const inDays = (id: string, day: string, days: number): WorkIntelligenceEntry => ({
+  entryId: id,
+  createdAt: `${day}T10:00:00Z`,
+  metrics: [{ ...hoursMetric(days, `${day}T10:00:00Z`), unit_slug: "days" }, workDate(day)],
+  engagementContextId: CTX,
+  reviewResult: "submitted",
+  linkedSkillIds: [],
+});
+
 /** A record's context as the evidence read builds it; `attested` = the employer confirmed it. */
 const context = (attested: boolean, projectName: string | null = null): HistoryContext =>
   ({
@@ -134,6 +168,7 @@ const wi = (over: Partial<WorkIntelligence> = {}): WorkIntelligence =>
     focus: "all",
     focusRange: null,
     coverage: { truncated: false },
+    periods: [],
     activities: [],
     unlabelledHours: 0,
     skills: [],
@@ -265,6 +300,165 @@ describe("person card record — the facts behind the card", () => {
       expect(r.professions).toBeNull();
       expect(r.unnamedHours).toBe(0);
     }
+  });
+});
+
+describe("work that states no duration is never zero hours", () => {
+  it("entries without a duration: no hours are invented, and the entries are counted", () => {
+    const { wi: model, experience } = readings({
+      entries: [untimed("u1", "2026-03-02"), untimed("u2", "2026-03-03", true), untimed("u3", "2026-03-04")],
+    });
+    const r = derivePersonCardRecord({ experience, wi: model, skills: [] });
+    expect(r.totals).toEqual({ recordedHours: 0, confirmedHours: 0 });
+    expect(r.journal).toEqual({ entries: 3, entriesWithoutDuration: 3, dayUnits: 0 });
+    expect(r.years).toEqual([]);
+    expect(r.latestConfirmed).toBeNull();
+  });
+
+  it("mixed: hours stay hours, days stay days, the entries without a duration are counted apart", () => {
+    const { wi: model, experience } = readings({
+      entries: [stated("h1", "2026-03-02", 8, true), stated("h2", "2026-03-03", 6), untimed("u1", "2026-03-04"), inDays("d1", "2026-03-05", 2)],
+    });
+    const r = derivePersonCardRecord({ experience, wi: model, skills: [] });
+    // Two days of work are not sixteen hours: the total holds stated hours only.
+    expect(r.totals).toEqual({ recordedHours: 14, confirmedHours: 8 });
+    expect(r.journal).toEqual({ entries: 4, entriesWithoutDuration: 1, dayUnits: 2 });
+  });
+
+  it("none: a read record with no entries is a true zero; no work reading says nothing about entries", () => {
+    const { wi: model, experience } = readings({});
+    expect(derivePersonCardRecord({ experience, wi: model, skills: [] })).toMatchObject({
+      totals: { recordedHours: 0, confirmedHours: 0 },
+      journal: { entries: 0, entriesWithoutDuration: 0, dayUnits: 0 },
+    });
+    expect(derivePersonCardRecord({ experience, wi: null, skills: [] }).journal).toBeNull();
+  });
+
+  it("the entries are the all-time ones, whatever period the work reading is focused on", () => {
+    const week = deriveWorkIntelligence({
+      entries: [untimed("old", "2025-01-10"), untimed("new", TODAY)],
+      skills: [],
+      todayIso: TODAY,
+      focus: "week",
+      organizationRecords: [],
+      organizationPeriodRecords: [],
+    });
+    const r = derivePersonCardRecord({ experience: null, wi: week, skills: [] });
+    expect(r.journal).toEqual({ entries: 2, entriesWithoutDuration: 2, dayUnits: 0 });
+  });
+});
+
+describe("the record face says entries without a duration in words, never as 0 h", () => {
+  const WEB = join(__dirname, "..", "..");
+  const json = (p: string) => JSON.parse(readFileSync(join(WEB, p), "utf8"));
+  /** The page's own wiring of the three wordings, from the real catalogues. */
+  const labelsFor = (locale: string): PersonCardBackLabels => {
+    const messages = { ...json(`messages/${locale}.json`), journal: json(`messages/${locale}/journal.json`) };
+    const tr = (namespace: string) =>
+      createTranslator({ locale, messages, namespace: namespace as never, onError: (e) => { throw e; } }) as unknown as (
+        key: string,
+        values?: Record<string, string | number>,
+      ) => string;
+    const tCard = tr("people.card");
+    const tIntel = tr("journal.intelligence");
+    const tTeamView = tr("projectTeamView");
+    return {
+      title: tCard("title"),
+      recorded: (hours) => tCard("recorded", { hours }),
+      confirmed: (hours) => tCard("confirmed", { hours }),
+      noConfirmed: tCard("noConfirmed"),
+      noDuration: (count) => tIntel("org.emptyNoHours", { count }),
+      untimed: (n) => tTeamView("untimed", { n }),
+      dayUnits: (days) => tIntel("plusDayUnits", { days }),
+      byYear: "",
+      byKind: "",
+      undated: "",
+      unnamedKind: "",
+      topSkills: "",
+      latestConfirmed: "",
+      lastWorked: () => "",
+      openRecords: "",
+      unknown: "",
+      withheld: "",
+      empty: "",
+      skillVerified: "",
+      skillWorkBacked: "",
+      hours: (n) => String(n),
+      day: (iso) => iso,
+      kindName: (key) => key,
+    };
+  };
+  const base: PersonCardRecord = {
+    totals: { recordedHours: 0, confirmedHours: 0 },
+    journal: { entries: 0, entriesWithoutDuration: 0, dayUnits: 0 },
+    years: [],
+    professions: null,
+    unnamedHours: 0,
+    latestConfirmed: null,
+    topSkills: [],
+  };
+  const render = (locale: string, record: PersonCardRecord) =>
+    renderToStaticMarkup(
+      createElement(PersonCardBack, {
+        heading: null,
+        access: "record",
+        record,
+        labels: labelsFor(locale),
+        links: { record: null, skills: null, work: null },
+      }),
+    );
+  const textOf = (html: string, testid: string) =>
+    new RegExp(`data-testid="${testid}"[^>]*>([^<]*)<`).exec(html)?.[1]?.replace(/&#x27;/g, "'") ?? null;
+
+  describe.each([...activeLocales])("in %s", (locale) => {
+    const labels = labelsFor(locale);
+
+    it("45 entries, none with a duration: the entries are said, the zero is not", () => {
+      const html = render(locale, { ...base, journal: { entries: 45, entriesWithoutDuration: 45, dayUnits: 0 } });
+      expect(html).not.toContain('data-testid="person-card-recorded"');
+      expect(html).not.toContain(labels.recorded("0"));
+      expect(textOf(html, "person-card-untimed")).toBe(labels.noDuration(45));
+      expect(textOf(html, "person-card-untimed")).toContain("45");
+      // Recorded and confirmed stay apart: the confirmed side is unchanged.
+      expect(textOf(html, "person-card-confirmed")).toBe(labels.noConfirmed);
+    });
+
+    it("mixed: the hours, the days recorded in days and the entries without a duration, each in its own words", () => {
+      const html = render(locale, {
+        ...base,
+        totals: { recordedHours: 14, confirmedHours: 8 },
+        journal: { entries: 4, entriesWithoutDuration: 1, dayUnits: 2 },
+      });
+      expect(textOf(html, "person-card-recorded")).toBe(labels.recorded("14"));
+      expect(textOf(html, "person-card-day-units")).toBe(labels.dayUnits("2"));
+      expect(textOf(html, "person-card-untimed")).toBe(labels.untimed(1));
+      expect(textOf(html, "person-card-confirmed")).toBe(labels.confirmed("8"));
+    });
+
+    it("work recorded only in days is said as days beside the hours, never turned into hours", () => {
+      const html = render(locale, { ...base, journal: { entries: 2, entriesWithoutDuration: 0, dayUnits: 3 } });
+      expect(textOf(html, "person-card-recorded")).toBe(labels.recorded("0"));
+      expect(textOf(html, "person-card-day-units")).toBe(labels.dayUnits("3"));
+      expect(html).not.toContain('data-testid="person-card-untimed"');
+    });
+
+    it("no entries at all: the true zero keeps its wording", () => {
+      for (const journal of [base.journal, null]) {
+        const html = render(locale, { ...base, journal });
+        expect(textOf(html, "person-card-recorded")).toBe(labels.recorded("0"));
+        expect(html).not.toContain('data-testid="person-card-untimed"');
+        expect(html).not.toContain('data-testid="person-card-day-units"');
+      }
+    });
+  });
+
+  it("the page gives the card the wording the sections it summarises already use", () => {
+    const PAGE = readFileSync(join(WEB, "app/[locale]/dashboard/people/[workerId]/page.tsx"), "utf8");
+    expect(PAGE).toContain('noDuration: (count) => tIntel("org.emptyNoHours", { count })');
+    expect(PAGE).toContain('untimed: (n) => tTeamView("untimed", { n })');
+    expect(PAGE).toContain('dayUnits: (days) => tIntel("plusDayUnits", { days })');
+    const SECTION = readFileSync(join(WEB, "components/app/journal-work-intelligence.tsx"), "utf8");
+    expect(SECTION).toContain('tk("emptyNoHours", { count: wi.totalEntries })');
   });
 });
 

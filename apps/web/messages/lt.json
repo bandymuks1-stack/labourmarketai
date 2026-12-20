@@ -7086,6 +7086,7 @@
         "kindTeam": "komanda",
         "individual": "Priskirti po vieną"
       },
+      "mapLink": "Žemėlapis",
       "organizationLink": "Organizacijos istorija ir projektai"
     },
     "workerView": {
@@ -15322,6 +15323,10 @@
       "newJobsNoProfile": "Kad parodyčiau naujus darbus, pirmiausia reikia jūsų profilio.",
       "newJobsUnavailable": "Šiuo metu naujų darbų patikrinti nepavyko. Pabandykite dar kartą vėliau.",
       "openConversationOpening": "Atidarau pokalbį su {name}.",
+      "mapOpening": "Atidarau žemėlapį: {what}.",
+      "mapOpeningPlain": "Atidarau žemėlapį.",
+      "mapUnreadPlace": "Vietos „{words}“ nesupratau.",
+      "mapUnreadTime": "Laiko „{words}“ žemėlapyje nustatyti negaliu.",
       "openConversationNone": "Tokio žmogaus tarp jūsų pašnekovų ir komandos neradau. Žinutes rasite žinučių skiltyje.",
       "openConversationWhich": "Kurį žmogų turite omenyje?",
       "openConversationNoPermission": "Pokalbio su {name} atidaryti negaliu — tam neturite leidimo.",
@@ -16792,6 +16797,8 @@
       "orgJournalWindow_month": "Per 30 dienų",
       "orgJournalTotals": "{window} komanda užfiksavo {hours} val. ({entries} įrašai, žmonių: {workers}); vadovo patvirtinta {confirmed} val.; laukia peržiūros įrašų: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} val. ({entries} įr.)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# įrašas be trukmės} few {# įrašai be trukmės} other {# įrašų be trukmės}}",
+      "orgJournalTotalsNoHours": "{window} komanda užfiksavo {entries, plural, one {# įrašą} few {# įrašus} other {# įrašų}} (žmonių: {workers}); vadovo patvirtinta įrašų: {confirmed}; laukia peržiūros įrašų: {awaiting}.",
       "orgJournalEmpty": "{window} komandos darbo žurnale įrašų nėra.",
       "orgJournalUnavailable": "Nepavyko perskaityti organizacijos darbo žurnalo — nieko nerodau spėjimu.",
       "whyOrgJournal": "Iš organizacijos darbo žurnalo ataskaitos — tie patys skaičiai kaip skiltyje „Ataskaitos“.",
@@ -21371,6 +21378,7 @@
     "teamLogPerson": "Komandos žurnale",
     "noEntries": "Jums matomų įrašų nėra",
     "entries": "{n, plural, one {# įrašas} few {# įrašai} other {# įrašų}}",
+    "untimed": "{n, plural, one {# įrašas be trukmės} few {# įrašai be trukmės} other {# įrašų be trukmės}}",
     "daysNoTimes": "{n, plural, one {# diena be laiko} few {# dienos be laiko} other {# dienų be laiko}}",
     "daysWindow": "{n, plural, one {# diena} few {# dienos} other {# dienų}}, {from}–{to}",
     "notPlanned": "Nesuplanuota",

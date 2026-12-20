@@ -65,7 +65,11 @@ export type ProjectJournaledHours =
       readonly hours: number;
       /** Of `hours`: entries whose current review result is APPROVED. */
       readonly confirmedHours: number;
+      /** Work recorded in `days` units — never converted into hours. */
+      readonly dayUnits: number;
       readonly entries: number;
+      /** Of `entries`: those that state no duration at all (not zero work). */
+      readonly entriesWithoutDuration: number;
       /** The read stopped at its ceiling — figures rest on the first N. */
       readonly truncated: boolean;
       /** The same entries per person (`workers.id`), each through the same
@@ -79,7 +83,9 @@ export interface ProjectPersonHours {
   readonly workerId: string;
   readonly hours: number;
   readonly confirmedHours: number;
+  readonly dayUnits: number;
   readonly entries: number;
+  readonly entriesWithoutDuration: number;
 }
 
 export interface ProjectHoursSideBySide {
@@ -123,7 +129,14 @@ export function projectHoursByPerson(
   }
   return [...byWorker.entries()].map(([workerId, rows]) => {
     const work = deriveWindowWorkTime(rows, todayIso, horizonIso);
-    return { workerId, hours: work.hours, confirmedHours: work.confirmedHours, entries: rows.length };
+    return {
+      workerId,
+      hours: work.hours,
+      confirmedHours: work.confirmedHours,
+      dayUnits: work.dayUnits,
+      entries: rows.length,
+      entriesWithoutDuration: work.entriesWithoutDuration,
+    };
   });
 }
 
@@ -188,7 +201,9 @@ async function readJournaled(
     state: "measured",
     hours: work.hours,
     confirmedHours: work.confirmedHours,
+    dayUnits: work.dayUnits,
     entries: counted.length,
+    entriesWithoutDuration: work.entriesWithoutDuration,
     truncated: rows.length >= JOURNAL_READ_LIMIT,
     people: projectHoursByPerson(counted, todayIso, horizonIso),
   };

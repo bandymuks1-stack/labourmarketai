@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+// The reader's pure per-person grouping is checked below; its object read is not loaded.
+vi.mock("@/lib/objects/objects", () => ({ listWorkObjectIdsForProject: vi.fn() }));
+
+import type { JournalWindowEntryRow } from "@/lib/journal/journal-window-report";
 import type { WorkPlanEntry } from "@/lib/planning/work-plan-model";
 import type { WorkerOps } from "@/lib/projects/operations-derive";
+import { projectHoursByPerson } from "@/lib/projects/project-hours";
 import type { ProjectStage } from "@/lib/projects/stages-model";
 import type { WorkTask } from "@/lib/tasks/task-model";
 import { buildProjectTeamView, plannedOf, type TeamViewInput } from "@/lib/projects/team-view-model";
@@ -188,15 +193,25 @@ describe("hours, plans, leave: unknown is never zero", () => {
       state: "measured",
       hours: 30,
       confirmedHours: 10,
+      dayUnits: 0,
       entries: 5,
+      entriesWithoutDuration: 0,
       truncated: false,
-      people: [{ workerId: "w1", hours: 18, confirmedHours: 10, entries: 3 }],
+      people: [{ workerId: "w1", hours: 18, confirmedHours: 10, dayUnits: 0, entries: 3, entriesWithoutDuration: 0 }],
     },
   } as unknown as TeamViewInput["hours"];
 
   it("each person's own hours, the team log named as such, the remainder kept apart", () => {
     const v = buildProjectTeamView(input({ hours, workers: [worker(1), worker(2, { viaTeam: true }), worker(3)] }));
-    expect(v.people[0].recorded).toEqual({ kind: "known", hours: 18, confirmedHours: 10, entries: 3, atLeast: false });
+    expect(v.people[0].recorded).toEqual({
+      kind: "known",
+      hours: 18,
+      confirmedHours: 10,
+      dayUnits: 0,
+      entries: 3,
+      entriesWithoutDuration: 0,
+      atLeast: false,
+    });
     expect(v.people[1].recorded).toEqual({ kind: "teamLog" });
     expect(v.people[2].recorded).toMatchObject({ kind: "known", entries: 0 });
     expect(v.figures.unnamedHours).toBe(12);
@@ -211,7 +226,15 @@ describe("hours, plans, leave: unknown is never zero", () => {
     const v = buildProjectTeamView(
       input({ hours: cut, workers: [worker(1), worker(2, { lastActivity: "2026-12-18T09:00:00Z" }), worker(3, { viaTeam: true })] }),
     );
-    expect(v.people[0].recorded).toEqual({ kind: "known", hours: 18, confirmedHours: 10, entries: 3, atLeast: true });
+    expect(v.people[0].recorded).toEqual({
+      kind: "known",
+      hours: 18,
+      confirmedHours: 10,
+      dayUnits: 0,
+      entries: 3,
+      entriesWithoutDuration: 0,
+      atLeast: true,
+    });
     expect(v.people[1].recorded).toEqual({ kind: "unknown" });
     expect(v.people[1].lastEntryDay).toBe("2026-12-18");
     expect(v.people[2].recorded).toEqual({ kind: "teamLog" });
@@ -220,8 +243,118 @@ describe("hours, plans, leave: unknown is never zero", () => {
       kind: "known",
       hours: 0,
       confirmedHours: 0,
+      dayUnits: 0,
       entries: 0,
+      entriesWithoutDuration: 0,
       atLeast: false,
+    });
+  });
+
+  it("entries without a duration and work recorded in days are carried as such, never as zero hours", () => {
+    const untimed = {
+      allocated: { state: "none" },
+      journaled: {
+        state: "measured",
+        hours: 12,
+        confirmedHours: 4,
+        dayUnits: 2,
+        entries: 12,
+        entriesWithoutDuration: 6,
+        truncated: false,
+        people: [
+          // None of the five entries states a duration.
+          { workerId: "w1", hours: 0, confirmedHours: 0, dayUnits: 0, entries: 5, entriesWithoutDuration: 5 },
+          // Mixed: hours, two days recorded in days, one entry without a duration.
+          { workerId: "w2", hours: 12, confirmedHours: 4, dayUnits: 2, entries: 7, entriesWithoutDuration: 1 },
+        ],
+      },
+    } as unknown as TeamViewInput["hours"];
+    const v = buildProjectTeamView(input({ hours: untimed }));
+    expect(v.people[0].recorded).toEqual({
+      kind: "known",
+      hours: 0,
+      confirmedHours: 0,
+      dayUnits: 0,
+      entries: 5,
+      entriesWithoutDuration: 5,
+      atLeast: false,
+    });
+    expect(v.people[1].recorded).toEqual({
+      kind: "known",
+      hours: 12,
+      confirmedHours: 4,
+      dayUnits: 2,
+      entries: 7,
+      entriesWithoutDuration: 1,
+      atLeast: false,
+    });
+    // No entry at all is still a true zero.
+    expect(v.people[2].recorded).toMatchObject({ kind: "known", hours: 0, dayUnits: 0, entries: 0, entriesWithoutDuration: 0 });
+    expect(v.figures.recorded).toEqual({
+      kind: "known",
+      hours: 12,
+      confirmedHours: 4,
+      dayUnits: 2,
+      entries: 12,
+      entriesWithoutDuration: 6,
+      atLeast: false,
+    });
+    expect(v.figures.unnamedHours).toBe(0);
+  });
+
+  it("the project reader counts each person's entries without a duration and keeps days apart from hours", () => {
+    type Metric = NonNullable<JournalWindowEntryRow["journal_entry_metrics"]>[number];
+    const quantity = (value: number, unit: string): Metric => ({
+      metric_slug: "quantity",
+      value_text: null,
+      value_numeric: value,
+      unit_slug: unit,
+      source: "worker_input",
+    });
+    const row = (id: string, workerId: string, metrics: Metric[], approved = false): JournalWindowEntryRow => ({
+      id,
+      worker_id: workerId,
+      created_at: "2026-12-08T08:00:00.000Z",
+      engagement_context_id: "ctx-1",
+      workers: null,
+      subject: { profile_id: "subject" },
+      journal_entry_confirmations: approved
+        ? [{ confirmation_scope: { decision: "approved" }, created_at: "2026-12-09T08:00:00.000Z", confirmer_role: "manager" }]
+        : [],
+      journal_entry_metrics: metrics,
+    });
+    const people = projectHoursByPerson(
+      [
+        // w1: five entries, none with a duration (one of them approved).
+        row("a1", "w1", []),
+        row("a2", "w1", []),
+        row("a3", "w1", [], true),
+        row("a4", "w1", [quantity(12, "square_meters")]),
+        row("a5", "w1", []),
+        // w2: 8 h approved, 2 days recorded in days, one entry without a duration.
+        row("b1", "w2", [quantity(8, "hours")], true),
+        row("b2", "w2", [quantity(2, "days")]),
+        row("b3", "w2", []),
+      ],
+      TODAY,
+      TODAY,
+    );
+    expect(people.find((p) => p.workerId === "w1")).toEqual({
+      workerId: "w1",
+      hours: 0,
+      confirmedHours: 0,
+      dayUnits: 0,
+      entries: 5,
+      entriesWithoutDuration: 5,
+    });
+    // Two days are never sixteen hours.
+    expect(people.find((p) => p.workerId === "w2")).toEqual({
+      workerId: "w2",
+      hours: 8,
+      confirmedHours: 8,
+      dayUnits: 2,
+      entries: 3,
+      entriesWithoutDuration: 1,
     });
   });
 

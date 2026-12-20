@@ -16,10 +16,11 @@ const LINK = "inline-flex min-h-11 items-center text-sm font-medium text-brand-b
 /** THE WHOLE TEAM IN ONE LINE. Each figure is a button; pressing it lists the
  *  records it is made of. Recorded work and plans stay separate figures. */
 export function TeamFigures({ view }: { readonly view: ProjectTeamView }) {
-  const { t, hours, atLeast, day, recorded, planned, daysWindow } = useTeamWords();
+  const { t, hours, atLeast, day, recorded, confirmedOf, planned, daysWindow } = useTeamWords();
   const [open, setOpen] = useState<FigureKey | null>(null);
   const listId = useId();
   const f = view.figures;
+  const confirmedNote = confirmedOf(f.recorded);
 
   const figures: readonly { key: FigureKey; label: string; value: string; note?: string }[] = [
     { key: "people", label: t("people"), value: String(view.people.length) },
@@ -27,7 +28,7 @@ export function TeamFigures({ view }: { readonly view: ProjectTeamView }) {
       key: "recorded",
       label: t("recorded"),
       value: recorded(f.recorded),
-      ...(f.recorded.kind === "known" && f.recorded.entries > 0 ? { note: t("confirmed", { value: hours(f.recorded.confirmedHours) }) } : {}),
+      ...(confirmedNote ? { note: confirmedNote } : {}),
     },
     {
       key: "planned",
@@ -69,8 +70,7 @@ export function TeamFigures({ view }: { readonly view: ProjectTeamView }) {
               <span>{p.name}</span>
             )}
             <span className="text-text-secondary">
-              {recorded(p.recorded)}
-              {p.recorded.kind === "known" && p.recorded.entries > 0 ? ` · ${t("confirmed", { value: hours(p.recorded.confirmedHours) })}` : ""}
+              {[recorded(p.recorded), confirmedOf(p.recorded)].filter(Boolean).join(" · ")}
             </span>
           </li>
         ))}
