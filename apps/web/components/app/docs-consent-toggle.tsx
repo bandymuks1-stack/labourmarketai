@@ -60,14 +60,29 @@ export function DocsConsentToggle({
           <button
             type="submit"
             disabled={pending}
-            aria-pressed={effective}
-            className={`inline-flex min-h-10 items-center rounded-md border px-4 py-2 text-sm font-medium transition-colors duration-fast disabled:opacity-50 ${
+            role="switch"
+            aria-checked={effective}
+            className={`inline-flex min-h-10 items-center gap-3 rounded-md border px-4 py-2 text-sm font-medium transition-colors duration-fast disabled:opacity-50 ${
               effective
                 ? "border-state-success/40 bg-state-success/10 text-state-success"
                 : "border-ink-500 text-text-secondary hover:border-brand-blue hover:text-brand-blue"
             }`}
             data-testid="docs-consent-toggle"
           >
+            {/* A switch track: pressing it visibly flips the state. */}
+            <span
+              aria-hidden
+              data-testid="docs-consent-switch"
+              className={`relative inline-flex h-5 w-9 flex-none rounded-full border transition-colors duration-fast ${
+                effective ? "border-state-success bg-state-success/40" : "border-ink-500 bg-ink-800"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-3.5 w-3.5 rounded-full bg-text-primary transition-transform duration-fast ${
+                  effective ? "translate-x-4" : "translate-x-0.5"
+                }`}
+              />
+            </span>
             {pending
               ? t("saving")
               : effective

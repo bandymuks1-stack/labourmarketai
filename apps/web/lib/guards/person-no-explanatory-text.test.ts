@@ -56,15 +56,21 @@ describe("chat — assistant lead-ins before a door", () => {
     goneFromCatalogues(HINTS.map((k) => `conversation.chat.${k}`));
   });
 
-  it("each door answer is titled with its destination's own name", () => {
+  it("each door answer is its destination's own name, shown once as the link", () => {
     const src = read(CHAT);
-    expect(src).toMatch(/assistant\(labels\.navMessages, \[\s*\{ id: "link:\/dashboard\/communication"/);
-    expect(src).toMatch(/assistant\(labels\.chipJournalNumbers, \[/);
-    expect(src).toMatch(/assistant\(labels\.chipLearningCompass, \[/);
-    expect(src).toMatch(/assistant\(labels\.chipLmc, \[/);
-    expect(src).toMatch(/assistant\(labels\.chipCommercial, \[/);
-    expect(src).toMatch(/assistant\(labels\.chipBillingPlan, \[/);
-    expect(src).toMatch(/assistant\(labels\.chipCvSheet, \[\{ id: "link:\/cv"/);
+    expect(src).toMatch(/assistant\(labels\.navMessages, \[\s*\{ id: "link:\/dashboard\/communication", label: labels\.navMessages, line: 0 \}/);
+    expect(src).toMatch(/assistant\(labels\.chipJournalNumbers, \[\s*\{ id: "[^"]+", label: labels\.chipJournalNumbers, line: 0 \}/);
+    expect(src.match(/assistant\(labels\.chipLearningCompass, \[\s*\{ id: "[^"]+", label: labels\.chipLearningCompass, line: 0 \}/g)).toHaveLength(2);
+    expect(src).toMatch(/assistant\(labels\.chipLmc, \[\s*\{ id: "[^"]+", label: labels\.chipLmc, line: 0 \}/);
+    expect(src).toMatch(/assistant\(labels\.chipCommercial, \[\s*\{ id: "[^"]+", label: labels\.chipCommercial, line: 0 \}/);
+    expect(src).toMatch(/assistant\(labels\.chipBillingPlan, \[\s*\{ id: "[^"]+", label: labels\.chipBillingPlan, line: 0 \}/);
+    expect(src).toMatch(/assistant\(labels\.chipCvSheet, \[\{ id: "link:\/cv", label: labels\.chipCvSheet, line: 0 \}/);
+    // Writing to an employer from a company space is a personal act, named as such.
+    expect(src).toMatch(/writeEmployer: \(\) => \{\s*if \(identity === "company"\) \{[^}]*withTyping\(answerPersonalOnly\);/);
+    // The line is the link; the chip row does not repeat it.
+    const msgs = read("components/app/conversation/chat/messages.tsx");
+    expect(msgs).toMatch(/lines\[c\.line\] === c\.label/);
+    expect(msgs).toMatch(/<Chips chips=\{chipsBesideLines\(m\.text, m\.chips\)\}/);
   });
 });
 
@@ -108,6 +114,9 @@ describe("opportunities — nothing above the list, no per-row notes", () => {
     }
     expect(src).not.toMatch(/FeatureNote/);
     expect(src).toContain('t("discovery.how.version"');
+    // The disclosure is named for what it holds: sources and the calculation.
+    expect(at(CATALOGUES.find(([f]) => f === "lt.json")![1], "opportunities.discovery.how.title")).toBe("Šaltiniai ir skaičiavimas");
+    expect(at(CATALOGUES.find(([f]) => f === "en.json")![1], "opportunities.discovery.how.title")).toBe("Sources and calculation");
     goneFromCatalogues([
       "opportunities.possibleNote",
       "opportunities.skillMatch.recognizedNote",
@@ -121,10 +130,20 @@ describe("opportunities — nothing above the list, no per-row notes", () => {
     expect(read("components/app/external-vacancies-section.tsx")).not.toContain("sectionNote");
   });
 
-  it("recognised-not-confirmed requirements are a dashed outline, a missing field is a door", () => {
+  it("recognised-not-confirmed requirements are a named state, a missing field is a door", () => {
     const src = read(PAGE);
     expect(src).toMatch(/data-testid="opportunity-matched-skills"\s*data-recognized=/);
     expect(src).toMatch(/"border-dashed "/);
+    // The outline alone carries no meaning: the state is named, for every reader.
+    expect(src).toMatch(
+      /<StatusChip variant="neutral" testid="opportunity-skill-match-unconfirmed">\s*\{t\("skillMatch\.unconfirmed"\)\}/,
+    );
+    for (const [file, json] of CATALOGUES) {
+      if (!at(json, "opportunities.skillMatch")) continue;
+      const v = at(json, "opportunities.skillMatch.unconfirmed") as string;
+      expect(v, file).toBeTruthy();
+      expect(v.split(/\s+/).length, file).toBeLessThanOrEqual(3);
+    }
     expect(src).toMatch(/<Link href=\{profileHref\}[^>]*>\s*\{t\(`ready\.\$\{key\}`\)\} · \{t\("ready\.missing"\)\} →/);
   });
 });
@@ -185,6 +204,9 @@ describe("activity centre and the bell", () => {
   it("no read-model note, stored-events intro or per-row read semantics", () => {
     goneFromCode(["app/[locale]/dashboard/activity/page.tsx"], ["readModel", "storedIntro", "readSemantics"]);
     goneFromCatalogues(["activityCentre.readModel", "activityCentre.storedIntro", "activityCentre.readSemantics"]);
+    // activityCentre.intro stays as the module registry's description; the page
+    // itself opens with its title, no intro line.
+    expect(read("app/[locale]/dashboard/activity/page.tsx")).not.toContain('tA("intro")');
   });
 
   it("empty states are one sentence", () => {
@@ -353,6 +375,9 @@ describe("documents, privacy and learning compass (person)", () => {
     expect(toggle).not.toMatch(/onHint|offHint/);
     // The switch still names its state, and the consent explainer stays.
     expect(toggle).toMatch(/t\("onLabel"\)/);
+    // Its action is the control itself: a switch, announced and drawn as one.
+    expect(toggle).toMatch(/role="switch"\s+aria-checked=\{effective\}/);
+    expect(toggle).toContain('data-testid="docs-consent-switch"');
     goneFromCatalogues([
       "documents.subtitle",
       "documents.reports.intro",

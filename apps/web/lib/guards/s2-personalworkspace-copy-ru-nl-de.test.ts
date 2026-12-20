@@ -161,7 +161,7 @@ describe("LT personalWorkspace register", () => {
   it("still says the note is self-declared and not human-reviewed", () => {
     // The register fix must not quietly drop the honesty claim itself.
     const note = at(ns("lt"), "unverifiedNote");
-    expect(note).toMatch(/jūsų/);
+    expect(note).toMatch(/^Nurodyta jūsų,/);
     expect(note).toMatch(/neperžiūrėta/);
   });
 });

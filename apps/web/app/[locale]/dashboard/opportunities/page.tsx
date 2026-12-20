@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/Badge";
+import { StatusChip } from "@/components/app/status-chip";
 import { LmLogo } from "@/components/ui/lm-logo";
 import { vacancyOriginLabels } from "@/components/marketing/public-vacancy-card-facts";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -1929,12 +1930,19 @@ export default async function OpportunitiesPage({
                                                 confirmed: match.skillFit.matchedConfirmed,
                                               })}
                                             </p>
+                                            {/* Requirements read from the need's text, not confirmed
+                                                by its publisher: a named state, not just an outline. */}
+                                            {match.missingData.includes("need_recognized_not_confirmed") ? (
+                                              <StatusChip variant="neutral" testid="opportunity-skill-match-unconfirmed">
+                                                {t("skillMatch.unconfirmed")}
+                                              </StatusChip>
+                                            ) : null}
                                           </div>
                                         ) : null}
 
                                         {match.skillFit && match.skillFit.matchedUris.length > 0 ? (
-                                          // A dashed outline: requirements recognised from the
-                                          // need's text, not yet confirmed by its publisher.
+                                          // Dashed with the "unconfirmed" chip above: requirements
+                                          // recognised from the need's text, not confirmed by its publisher.
                                           <div
                                             className="flex flex-wrap gap-1.5"
                                             data-testid="opportunity-matched-skills"
@@ -2364,7 +2372,7 @@ export default async function OpportunitiesPage({
             </div>
           </details>
 
-          {/* How matching works — deterministic rules + calc version, no AI
+          {/* Sources and calculation — retrieval counts + calc version, no AI
               claims, no global score (contract v2 presentation rule). */}
           <details
             className="group rounded-lg border border-ink-600 bg-ink-800/40"

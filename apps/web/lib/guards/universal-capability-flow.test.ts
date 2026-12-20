@@ -112,6 +112,9 @@ describe("Guard: onboarding + profile read for every human, not just workers", (
       expect(hub.evidence.intro).toBeUndefined();
       const narrow = loc === "lt" ? /darb/i : /\bwork|job|employ/i;
       expect(narrow.test(hub.lead), `${loc} profileHub lead narrowed: "${hub.lead}"`).toBe(false);
+      // Positively: the lead is about the whole person (decision 0023).
+      const person = loc === "lt" ? /apie jus/i : /about you/i;
+      expect(person.test(hub.lead), `${loc} profileHub lead not about the person: "${hub.lead}"`).toBe(true);
     });
   }
 });

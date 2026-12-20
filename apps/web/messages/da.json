@@ -9993,7 +9993,7 @@
         "overtime": "Overarbejde"
       },
       "how": {
-        "title": "Sådan fungerer matching",
+        "title": "Kilder og beregning",
         "version": "Beregningsversion: {version} - deterministiske regler"
       }
     },
@@ -10101,6 +10101,7 @@
         "insufficient_data": "Kan ikke sammenlignes endnu"
       },
       "basis": "{matched} af {total} krævede færdigheder matcher ({confirmed} bekræftet af leder)",
+      "unconfirmed": "Krav ikke bekræftet",
       "missingPrefix": "mangler:",
       "formalTitle": "Formelle krav",
       "formalLicence": "Kørekort {categories}: et formelt krav. Registreret arbejde erstatter det ikke.",

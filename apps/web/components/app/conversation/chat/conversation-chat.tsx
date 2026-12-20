@@ -4239,7 +4239,7 @@ export function ConversationChat({
       .catch(() => {
         setTyping(false);
         assistant(labels.navMessages, [
-          { id: "link:/dashboard/communication", label: labels.navMessages },
+          { id: "link:/dashboard/communication", label: labels.navMessages, line: 0 },
         ]);
       });
   }, [assistant, pushEmbed, locale, labels.navMessages]);
@@ -6329,7 +6329,7 @@ export function ConversationChat({
           // hours and directions. The workflow layer names the step; the
           // route is emitted here, as for every other route chip (W4).
           assistant(labels.chipJournalNumbers, [
-            { id: "link:/dashboard/journal#work-intelligence", label: labels.chipJournalNumbers },
+            { id: "link:/dashboard/journal#work-intelligence", label: labels.chipJournalNumbers, line: 0 },
           ]);
           return;
         case "compass-page":
@@ -6337,7 +6337,7 @@ export function ConversationChat({
           // profile section that renders the full compass is one chip away
           // (route emitted by the chat, never by the workflow layer — W4).
           assistant(labels.chipLearningCompass, [
-            { id: "link:/dashboard/profile#learning-compass", label: labels.chipLearningCompass },
+            { id: "link:/dashboard/profile#learning-compass", label: labels.chipLearningCompass, line: 0 },
           ]);
           return;
         case "documents-centre":
@@ -8438,14 +8438,14 @@ export function ConversationChat({
         // settings page is not an answer to "how much do I have".
         lmc: () =>
           assistant(labels.chipLmc, [
-            { id: "link:/dashboard/account#lmc", label: labels.chipLmc },
+            { id: "link:/dashboard/account#lmc", label: labels.chipLmc, line: 0 },
           ]),
         // "Parodyk mano sutartis" / "my orders" — the two canonical order
         // screens. `link:` chips only: nothing is created, sent or accepted
         // by the sentence (no autonomous commercial operation).
         commercial: () =>
           assistant(labels.chipCommercial, [
-            { id: "link:/dashboard/commercial", label: labels.chipCommercial },
+            { id: "link:/dashboard/commercial", label: labels.chipCommercial, line: 0 },
             { id: "link:/dashboard/service-requests", label: labels.chipServiceRequests },
           ]),
         // "Kokia mano prenumerata?" — the account plan fold (its hash opener
@@ -8453,7 +8453,7 @@ export function ConversationChat({
         // paying or cancelling stays the person's own click on that page.
         billingPlan: () =>
           assistant(labels.chipBillingPlan, [
-            { id: "link:/dashboard/account#account-plan", label: labels.chipBillingPlan },
+            { id: "link:/dashboard/account#account-plan", label: labels.chipBillingPlan, line: 0 },
             { id: "link:/dashboard/account#lmc", label: labels.chipLmc },
           ]),
         // "Ką turiu patvirtinti?" — the approvals area. A `link:` chip is
@@ -8647,7 +8647,7 @@ export function ConversationChat({
           identity === "person"
             ? runWorkflow(() => runLearningCompass())
             : assistant(labels.chipLearningCompass, [
-                { id: "link:/dashboard/profile#learning-compass", label: labels.chipLearningCompass },
+                { id: "link:/dashboard/profile#learning-compass", label: labels.chipLearningCompass, line: 0 },
               ]),
         // ── "KAM PATEIKTI ATLIKTĄ DARBĄ?" (owner P0 2026-09-06) ───────────
         // The WORKER's side of the confirmation loop. This sentence used to
@@ -8692,7 +8692,7 @@ export function ConversationChat({
         // output; a company identity has no own CV to show.
         cvExport: () =>
           identity === "person"
-            ? assistant(labels.chipCvSheet, [{ id: "link:/cv", label: labels.chipCvSheet }])
+            ? assistant(labels.chipCvSheet, [{ id: "link:/cv", label: labels.chipCvSheet, line: 0 }])
             : assistant(fallbackText, starterChips),
         // "Noriu pamatyti savo CV" — the SAME `/cv` page, said as a read.
         // Before this it reached `cvChip` and opened the import: the person
@@ -8750,14 +8750,8 @@ export function ConversationChat({
          */
         writeEmployer: () => {
           if (identity === "company") {
-            // The same personal-act answer the find-work and new-jobs doors give.
-            const personal = (auth?.workspaces ?? []).find((w) => w.kind === "personal");
-            withTyping(() =>
-              assistant(
-                t("findWorkInCompanyContext"),
-                personal ? [{ id: `ws:${personal.id}`, label: t("workspacePersonal") }] : undefined,
-              ),
-            );
+            // Writing to an employer is a personal act: the one personal-act answer.
+            withTyping(answerPersonalOnly);
             return;
           }
           const failed = () =>

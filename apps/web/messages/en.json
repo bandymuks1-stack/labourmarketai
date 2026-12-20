@@ -10454,7 +10454,7 @@
         "overtime": "Overtime"
       },
       "how": {
-        "title": "How matching works",
+        "title": "Sources and calculation",
         "version": "Calculation version: {version} - deterministic rules"
       }
     },
@@ -10562,6 +10562,7 @@
         "insufficient_data": "Not comparable yet"
       },
       "basis": "{matched} of {total} required skills match ({confirmed} manager-confirmed)",
+      "unconfirmed": "Requirements unconfirmed",
       "missingPrefix": "missing:",
       "formalTitle": "Formal requirements",
       "formalLicence": "Driving licence {categories}: a formal requirement. Recorded work does not replace it.",

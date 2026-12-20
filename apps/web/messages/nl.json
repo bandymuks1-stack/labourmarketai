@@ -10454,7 +10454,7 @@
         "overtime": "Overuren"
       },
       "how": {
-        "title": "Hoe matching werkt",
+        "title": "Bronnen en berekening",
         "version": "Berekeningsversie: {version} - deterministische regels"
       }
     },
@@ -10562,6 +10562,7 @@
         "insufficient_data": "Nog niet vergelijkbaar"
       },
       "basis": "{matched} van {total} vereiste vaardigheden komen overeen ({confirmed} door manager bevestigd)",
+      "unconfirmed": "Eisen niet bevestigd",
       "missingPrefix": "ontbreekt:",
       "formalTitle": "Formele eisen",
       "formalLicence": "Rijbewijs {categories}: een formele eis. Vastgelegd werk vervangt het niet.",

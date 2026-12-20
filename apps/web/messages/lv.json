@@ -2421,7 +2421,7 @@
         "overtime": "Virsstundas"
       },
       "how": {
-        "title": "[EN] How matching works",
+        "title": "[EN] Sources and calculation",
         "version": "[EN] Calculation version: {version} - deterministic rules"
       }
     },

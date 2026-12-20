@@ -10454,7 +10454,7 @@
         "overtime": "Überstunden"
       },
       "how": {
-        "title": "So funktioniert das Matching",
+        "title": "Quellen und Berechnung",
         "version": "Berechnungsversion: {version} - deterministische Regeln"
       }
     },
@@ -10562,6 +10562,7 @@
         "insufficient_data": "Noch nicht vergleichbar"
       },
       "basis": "{matched} von {total} erforderlichen Fähigkeiten passen ({confirmed} vom Manager bestätigt)",
+      "unconfirmed": "Anforderungen nicht bestätigt",
       "missingPrefix": "fehlend:",
       "formalTitle": "Formale Anforderungen",
       "formalLicence": "Führerschein {categories}: eine formale Anforderung. Erfasste Arbeit ersetzt ihn nicht.",

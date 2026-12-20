@@ -29,6 +29,14 @@ describe("the manager composer offers team-level OR project-level scope (F5)", (
     expect(comp).toMatch(/data-testid="instruction-project-scope"/);
     expect(comp).toMatch(/name="project_id"/);
   });
+  it("offers only the projects the chosen worker is actively assigned to", () => {
+    // The database refuses a project instruction without an active assignment,
+    // so the picker never lists a project that would end in not_authorized.
+    expect(comp).toMatch(/chosen\?\.assignedProjectIds/);
+    expect(comp).toMatch(/projects\.filter\(\(p\) => allowedProjects\.includes\(p\.id\)\)/);
+    const lib = read("lib/instructions/instructions.ts");
+    expect(lib).toMatch(/assignedProjectIds: byId\.get\(w\.profileId\) \?\? \[\]/);
+  });
   it("the team-level option names the whole team (LT + EN)", () => {
     expect(mgr(lt).scopeNote).toBeUndefined();
     expect(mgr(en).scopeNote).toBeUndefined();

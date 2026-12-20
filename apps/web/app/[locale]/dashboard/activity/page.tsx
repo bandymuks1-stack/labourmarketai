@@ -96,7 +96,6 @@ export default async function ActivityCentrePage({
           {tA("eyebrow")}
         </p>
         <PageTitle>{tA("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{tA("intro")}</p>
       </header>
 
       {/* Filters — plain links driven by searchParams (keyboard accessible,

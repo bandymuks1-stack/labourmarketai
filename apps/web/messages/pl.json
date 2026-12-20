@@ -10454,7 +10454,7 @@
         "overtime": "Nadgodziny"
       },
       "how": {
-        "title": "Jak działa dopasowanie",
+        "title": "Źródła i obliczenia",
         "version": "Wersja obliczeń: {version} - reguły deterministyczne"
       }
     },
@@ -10562,6 +10562,7 @@
         "insufficient_data": "Jeszcze nieporównywalne"
       },
       "basis": "{matched} z {total} wymaganych umiejętności pasuje ({confirmed} potwierdzonych przez kierownika)",
+      "unconfirmed": "Wymagania niepotwierdzone",
       "missingPrefix": "brakuje:",
       "formalTitle": "Wymagania formalne",
       "formalLicence": "Prawo jazdy {categories}: wymaganie formalne. Zapisana praca go nie zastępuje.",

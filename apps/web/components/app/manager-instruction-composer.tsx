@@ -66,11 +66,19 @@ export function ManagerInstructionComposer({
   const [selectError, setSelectError] = useState<string | null>(null);
   // A worker reachable only through a project assignment (a direct hire) can be
   // instructed on those projects only: the team-level option is not offered.
-  const projectOnly = workers.find((w) => w.profileId === workerId)?.projectIds ?? null;
-  const scopeProjects = projectOnly ? projects.filter((p) => projectOnly.includes(p.id)) : projects;
+  // A roster worker can be instructed team-level, or on the projects they are
+  // actively assigned to: only those projects are offered.
+  const chosen = workers.find((w) => w.profileId === workerId);
+  const projectOnly = chosen?.projectIds ?? null;
+  const allowedProjects = projectOnly ?? chosen?.assignedProjectIds ?? null;
+  const scopeProjects = allowedProjects ? projects.filter((p) => allowedProjects.includes(p.id)) : projects;
   const [projectId, setProjectId] = useState("");
   const effectiveProjectId =
-    projectOnly && !projectOnly.includes(projectId) ? (scopeProjects[0]?.id ?? "") : projectId;
+    allowedProjects && !allowedProjects.includes(projectId)
+      ? projectOnly
+        ? (scopeProjects[0]?.id ?? "")
+        : ""
+      : projectId;
 
   if (workers.length === 0) {
     return (

@@ -10454,7 +10454,7 @@
         "overtime": "Viršvalandžiai"
       },
       "how": {
-        "title": "Kaip veikia atitikimas",
+        "title": "Šaltiniai ir skaičiavimas",
         "version": "Skaičiavimo versija: {version} - determinuotos taisyklės"
       }
     },
@@ -10562,6 +10562,7 @@
         "insufficient_data": "Kol kas nepalyginama"
       },
       "basis": "Atitinka {matched} iš {total} reikalingų įgūdžių ({confirmed} patvirtinti vadovo)",
+      "unconfirmed": "Reikalavimai nepatvirtinti",
       "missingPrefix": "trūksta:",
       "formalTitle": "Formalūs reikalavimai",
       "formalLicence": "Vairuotojo pažymėjimas {categories}: formalus reikalavimas. Užfiksuotas darbas jo nepakeičia.",

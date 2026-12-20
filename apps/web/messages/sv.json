@@ -10454,7 +10454,7 @@
         "overtime": "Övertid"
       },
       "how": {
-        "title": "Så fungerar matchningen",
+        "title": "Källor och beräkning",
         "version": "Beräkningsversion: {version} – deterministiska regler"
       }
     },
@@ -10562,6 +10562,7 @@
         "insufficient_data": "Kan inte jämföras ännu"
       },
       "basis": "{matched} av {total} krävda färdigheter matchar ({confirmed} bekräftade av chef)",
+      "unconfirmed": "Krav inte bekräftade",
       "missingPrefix": "saknas:",
       "formalTitle": "Formella krav",
       "formalLicence": "Körkort {categories}: ett formellt krav. Registrerat arbete ersätter det inte.",
