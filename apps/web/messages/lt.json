@@ -21793,7 +21793,6 @@
       "activityLabel": "Darbo rūšis",
       "people": "Žmonės",
       "division": "{step} val. divizionas",
-      "memberHours": "patvirtinta {confirmed} val. · įrašyta {recorded} val. · {period}",
       "results": "Rezultatai",
       "period": {
         "label": "Laikotarpis",

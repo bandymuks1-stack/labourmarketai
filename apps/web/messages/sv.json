@@ -21793,7 +21793,6 @@
       "activityLabel": "Typ av arbete",
       "people": "Personer",
       "division": "Division {step} tim",
-      "memberHours": "bekräftat {confirmed} tim · registrerat {recorded} tim · {period}",
       "results": "Resultat",
       "period": {
         "label": "Tidsperiod",

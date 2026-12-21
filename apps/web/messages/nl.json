@@ -21793,7 +21793,6 @@
       "activityLabel": "Soort werk",
       "people": "Mensen",
       "division": "Divisie {step} uur",
-      "memberHours": "bevestigd {confirmed} uur · geregistreerd {recorded} uur · {period}",
       "results": "Resultaten",
       "period": {
         "label": "Periode",

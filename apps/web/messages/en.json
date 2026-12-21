@@ -21793,7 +21793,6 @@
       "activityLabel": "Kind of work",
       "people": "People",
       "division": "{step} h division",
-      "memberHours": "confirmed {confirmed} h · recorded {recorded} h · {period}",
       "results": "Results",
       "period": {
         "label": "Time period",

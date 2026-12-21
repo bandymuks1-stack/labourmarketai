@@ -21793,7 +21793,6 @@
       "activityLabel": "Вид работы",
       "people": "Люди",
       "division": "Дивизион {step} ч",
-      "memberHours": "подтверждено {confirmed} ч · записано {recorded} ч · {period}",
       "results": "Результаты",
       "period": {
         "label": "Период",

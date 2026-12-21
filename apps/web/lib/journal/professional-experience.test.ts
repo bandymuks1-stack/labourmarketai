@@ -437,6 +437,21 @@ describe("dedup and honesty rules", () => {
     expect(exp.lines.find((l) => l.source === "organization_period")).toMatchObject({ counted: false, notCountedReason: "period_spans_day_records" });
   });
 
+  it("overlapping periods: a journal day fills one period, then the next, never both", () => {
+    const inside = (periodRecords: ReturnType<typeof period>[], days: number) => {
+      const wi = model({
+        entries: Array.from({ length: days }, (_, i) => entry(`e${i}`, "ctx-a", `2025-01-${String(i + 1).padStart(2, "0")}`, 8)),
+        periodRecords,
+      });
+      const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+      return Object.fromEntries(exp.lines.flatMap((l) => (l.journalInside ? [[l.key, l.journalInside.hours]] : [])));
+    };
+    expect(inside([period("a", "org-a", "2025-01-01", "2025-01-31", 100), period("b", "org-a", "2025-01-01", "2025-01-31", 60)], 20))
+      .toEqual({ "period:a": 100, "period:b": 60 });
+    expect(inside([period("wide", "org-a", "2025-01-01", "2025-02-28", 40), period("jan", "org-a", "2025-01-01", "2025-01-31", 120)], 20))
+      .toEqual({ "period:jan": 120, "period:wide": 40 });
+  });
+
   it("journal days inside a counted same-organization period are listed, not added; days outside stay counted — split by the real days, never by guess", () => {
     const wi = model({
       entries: [entry("in", "ctx-a", "2025-07-01", 6), entry("out", "ctx-a", "2026-01-10", 3)],
@@ -446,6 +461,8 @@ describe("dedup and honesty rules", () => {
     expect(exp.hours).toMatchObject({ total: 803, journal: 3, organizationPeriods: 800, notCounted: 6 });
     const listed = exp.lines.find((l) => l.source === "journal" && !l.counted)!;
     expect(listed).toMatchObject({ hours: 6, from: "2025-07-01", to: "2025-07-01", notCountedReason: "journal_within_organization_period" });
+    // The period names the journal hours it already holds.
+    expect(exp.lines.flatMap((l) => (l.journalInside ? [l.journalInside.hours] : []))).toEqual([6]);
     // the SAME entries under a DIFFERENT organization's context are not inside that period
     const other = deriveProfessionalExperience({ wi, relationships: [{ ...relA, organizationId: "org-b" }] });
     expect(other.hours).toMatchObject({ total: 809, journal: 9, notCounted: 0 });
