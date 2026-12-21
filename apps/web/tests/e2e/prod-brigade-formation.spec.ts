@@ -1,10 +1,11 @@
+import type { Route } from "@playwright/test";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { clickUntilVisible } from "./click-until-visible";
 import { inviteCapGate } from "./invite-cap";
 import { chooseWorkContextIfAsked } from "./worklog-context";
-import { bearerOf, qaApi } from "./prod-qa-api";
+import { bearerOf, qaApi, subOf } from "./prod-qa-api";
 import { closeOwnNeed, findOwnNeed, requestIdOf } from "./prod-need-close";
 import { test, expect, type Browser, type BrowserContext, type Page } from "./prod-walk";
 import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
@@ -270,14 +271,13 @@ test("14. persistence: a brand-new owner session still shows the brigade with bo
 // ── §3b THE PROJECT SQUARE: the brigade moves between two of Alfa's projects ──
 //
 // WRK-6 / PR #4149: one atomic move (move_team_assignment_v1). The brigade is
-// THIS run's synthetic brigade; the two projects are the project-execution
-// walk's own reusable QA-SYNTHETIC projects of Alfa (created the same way,
-// only when missing). The walk writes only rows it creates itself: one team
-// assignment on project A (assigned here), its move to B, and the end of the
-// B row. Nothing of any other team or project is touched. If the RPC is not
-// in production yet, the step is skipped as NOT VERIFIED (never a pass).
-const SQUARE_FROM = "QA-SYNTHETIC vykdymo projektas";
-const SQUARE_TO = "QA-SYNTHETIC vykdymo projektas B";
+// THIS run's synthetic brigade. A is reserved for this walk: the product
+// reopens an ended (project, worker) pair rather than inserting another row.
+// Use a dedicated reusable target too: other walks' rosters must not skew
+// the two headcounts. Only this run's team rows and roster pair are used.
+// Missing production RPC = NOT VERIFIED, never a pass.
+const SQUARE_FROM = "QA-SYNTHETIC perkėlimo patikra A";
+const SQUARE_TO = "QA-SYNTHETIC perkėlimo patikra B";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** The cleanup's bounded identity, fixed by step 14b BEFORE its first write:
  *  this run's brigade, Alfa's project A and B ids and the run marker, recorded
@@ -413,6 +413,7 @@ test("14b. the owner moves the brigade from project A to B on the square; both p
       if (await alfaProject(alfaId, title)) continue;
       await page.goto("/lt/dashboard/company/projects/new");
       await page.getByRole("main").getByTestId("project-name-input").fill(title);
+      await page.getByRole("main").getByTestId("project-country-select").selectOption("SE");
       await page.getByRole("main").getByTestId("project-create-submit").click();
       const ok = page.getByRole("main").getByTestId("project-context-created");
       const err = page.getByRole("main").getByTestId("project-create-error");
@@ -439,31 +440,8 @@ test("14b. the owner moves the brigade from project A to B on the square; both p
     square.armed = true;
     console.info(`[square] armed run ${square.run}: team ${teamId.slice(0, 8)}, A ${from.id.slice(0, 8)}, B ${to.id.slice(0, 8)}`);
 
-    // A: this run's brigade, by its id, is assigned to project A through the project's own team control.
-    await page.goto("/lt/dashboard/projects");
-    const blockA = projectBlock(page, from.id);
-    await expect(blockA, "A's block, by its project id").toHaveCount(1, { timeout: 30_000 });
-    await expect(blockA.getByTestId("project-team-select")).toBeVisible({ timeout: 30_000 });
-    await blockA.getByTestId("project-team-select").selectOption({ value: teamId });
-    await blockA.getByTestId("project-team-submit").click();
-    await expect(blockA.locator(`[data-testid="project-team-row"][data-team-id="${teamId}"]`)).toHaveCount(1, { timeout: 30_000 });
-    const onA = (await teamRows(teamId, [from.id])).filter((r) => r.ended_at === null);
-    expect(onA, "one active row of this run's brigade on A").toHaveLength(1);
-    const sourceId = onA[0]!.id;
-    square.sources.add(sourceId);
-
-    // The square: the brigade's card on A (its team id and its row id) → Move → B (by id) → preview → Move.
-    await page.goto("/lt/dashboard/projects");
-    const card = squareTeamCard(page, from.id, teamId);
-    await expect(card, "the brigade is a card in A's column").toHaveCount(1, { timeout: 30_000 });
-    await expect(card).toHaveAttribute("data-assignment-id", sourceId);
-    const menu = card.getByTestId("project-square-menu");
-    await clickUntilVisible(card.getByTestId("project-square-move"), menu, { what: "the square Move menu" });
-    await menu.locator(`[data-testid="project-square-target"][data-project-id="${to.id}"]`).click();
-    const panel = squareColumn(page, to.id).getByTestId("project-square-what-if");
-    await expect(panel).toBeVisible({ timeout: 30_000 });
-    const confirm = panel.getByTestId("project-square-confirm");
-    await expect(confirm, "the preview of this brigade's move is ready").toBeEnabled({ timeout: 30_000 });
+    const sourceId = await assignBrigade(page, from, teamId);
+    const { panel, confirm } = await previewMove(page, from, to, teamId, sourceId);
     await confirm.click();
     const done = page.getByTestId("project-square-outcome").locator(".text-state-success");
     const refused = panel.getByTestId("project-square-refusal");
@@ -492,18 +470,257 @@ test("14b. the owner moves the brigade from project A to B on the square; both p
 
     // Cleanup through the product: the B row this step made (by its id) is ended.
     await page.goto("/lt/dashboard/projects");
-    const rowB = projectBlock(page, to.id).locator(`[data-testid="project-team-row"][data-assignment-id="${target!.id}"]`);
-    await expect(rowB).toHaveCount(1, { timeout: 30_000 });
-    await rowB.getByTestId("project-team-end").click();
-    await expect(rowB, "the brigade's B row ended").toHaveCount(0, { timeout: 30_000 });
+    await endMovedBrigade(page, to.id, target!.id);
     console.info("[square] brigade moved A → B, history kept, B row ended");
   } finally {
     await ctx.close();
   }
 });
 
+async function assignBrigade(page: Page, from: { id: string }, teamId: string) {
+  // A: this run's brigade, by its id, is assigned to project A through the project's own team control.
+  await page.goto("/lt/dashboard/projects");
+  const blockA = projectBlock(page, from.id);
+  await expect(blockA, "A's block, by its project id").toHaveCount(1, { timeout: 30_000 });
+  await expect(blockA.getByTestId("project-team-select")).toBeVisible({ timeout: 30_000 });
+  await blockA.getByTestId("project-team-select").selectOption({ value: teamId });
+  await blockA.getByTestId("project-team-submit").click();
+  await expect(blockA.locator(`[data-testid="project-team-row"][data-team-id="${teamId}"]`)).toHaveCount(1, { timeout: 30_000 });
+  const onA = (await teamRows(teamId, [from.id])).filter((r) => r.ended_at === null);
+  expect(onA, "one active row of this run's brigade on A").toHaveLength(1);
+  const sourceId = onA[0]!.id;
+  square.sources.add(sourceId);
+  return sourceId;
+}
+
+async function previewMove(page: Page, from: { id: string }, to: { id: string }, teamId: string, sourceId: string) {
+  // The square: the brigade's card on A (its team id and its row id) → Move → B (by id) → preview → Move.
+  await page.goto("/lt/dashboard/projects");
+  const card = squareTeamCard(page, from.id, teamId);
+  await expect(card, "the brigade is a card in A's column").toHaveCount(1, { timeout: 30_000 });
+  await expect(card).toHaveAttribute("data-assignment-id", sourceId);
+  const menu = card.getByTestId("project-square-menu");
+  await clickUntilVisible(card.getByTestId("project-square-move"), menu, { what: "the square Move menu" });
+  await menu.locator(`[data-testid="project-square-target"][data-project-id="${to.id}"]`).click();
+  const panel = squareColumn(page, to.id).getByTestId("project-square-what-if");
+  await expect(panel).toBeVisible({ timeout: 30_000 });
+  const confirm = panel.getByTestId("project-square-confirm");
+  await expect(confirm, "the preview of this brigade's move is ready").toBeEnabled({ timeout: 30_000 });
+  return { panel, confirm };
+}
+
+/** Both members must be the two synthetic employees invited by this run. */
+async function memberWorkerId(assignmentId: string): Promise<string> {
+  const members = await qaApi("/rest/v1/rpc/list_team_assignment_members_v1", bearerOf("owner"), {
+    method: "POST",
+    body: { p_assignment_ids: [assignmentId] },
+  });
+  expect(members.ok, "the owner can see the assigned members").toBe(true);
+  const rows = (await members.json()) as { assignment_id: string; profile_id: string; worker_id: string | null }[];
+  const other = subOf(bearerOf("worker"));
+  const retained = subOf(bearerOf("worker2"));
+  expect(rows.length === 2 && other !== retained && rows.every((r) => r.assignment_id === assignmentId)).toBe(true);
+  expect(rows.some((r) => r.profile_id === other)).toBe(true);
+  const id = rows.find((r) => r.profile_id === retained)?.worker_id;
+  if (!id || !UUID_RE.test(id)) throw new Error("the second synthetic member has no worker row");
+  return id;
+}
+
+// Ending the last project placement can also close a placement-opened
+// collaboration. Check the worker's own active contexts before both writes.
+async function employeeContext(organizationId: string) {
+  const token = bearerOf("worker2");
+  const res = await qaApi(
+    `/rest/v1/engagement_contexts?select=id,relationship_slug&profile_id=eq.${subOf(token)}&organization_id=eq.${organizationId}&status=eq.active`,
+    token,
+  );
+  expect(res.ok, "the synthetic worker can check their employment").toBe(true);
+  const rows = (await res.json()) as { id: string; relationship_slug: string }[];
+  const employees = rows.filter((r) => r.relationship_slug === "employee");
+  if (employees.length !== 1 || !UUID_RE.test(employees[0]!.id) || rows.some((r) => r.relationship_slug === "collaborator")) {
+    throw new Error("the synthetic employee or a separate collaboration needs owner review, placement left untouched");
+  }
+  return employees[0]!.id;
+}
+
+async function directRow(projectId: string, workerId: string) {
+  const res = await qaApi(
+    `/rest/v1/project_worker_assignments?select=id,status,assigned_at,ended_at&project_id=eq.${projectId}&worker_id=eq.${workerId}`,
+    bearerOf("owner"),
+  );
+  expect(res.ok, "the direct placement can be checked").toBe(true);
+  const rows = (await res.json()) as { id: string; status: string; assigned_at: string; ended_at: string | null }[];
+  expect(rows.length).toBeLessThanOrEqual(1);
+  return rows.at(0);
+}
+
+async function endMovedBrigade(page: Page, toId: string, assignmentId: string) {
+  const rowB = projectBlock(page, toId).locator(`[data-testid="project-team-row"][data-assignment-id="${assignmentId}"]`);
+  await expect(rowB).toHaveCount(1, { timeout: 30_000 });
+  await rowB.getByTestId("project-team-end").click();
+  await expect(rowB, "the brigade's B row ended").toHaveCount(0, { timeout: 30_000 });
+}
+
+// Hold just the two confirmations for this source until both tabs have sent
+// them. Forward each ONCE to the real server, then discard both answers.
+// No response is fabricated. Only a retry from the winning preview may win.
+async function loseFirstAnswers(tabs: Page[], sourceId: string, toId: string) {
+  const held = new Map<Page, { route: Route; requestId: string }>();
+  const retries = new Set<Page>();
+  let phase: "capture" | "discard" | "retry" = "capture";
+  let unexpected = false;
+  const intercept = async (route: Route) => {
+    const req = route.request();
+    if (req.method() !== "POST" || !req.headers()["next-action"]) return route.fallback();
+    const body = req.postData() ?? "";
+    // The preview also reads this assignment. Only a move has fromAssignmentId.
+    if (!body.includes('"fromAssignmentId"')) return route.fallback();
+    const tab = req.frame().page();
+    const id = /"requestId"\s*:\s*"([0-9a-f-]+)"/.exec(body)?.[1];
+    if (id && UUID_RE.test(id) && body.includes(sourceId) && body.includes(toId)) {
+      if (phase === "capture" && !held.has(tab)) {
+        held.set(tab, { route, requestId: id });
+        return;
+      }
+      if (phase === "retry" && held.get(tab)?.requestId === id && !retries.has(tab)) {
+        retries.add(tab);
+        return route.continue();
+      }
+    }
+    unexpected = true;
+    await route.abort("failed");
+  };
+  for (const tab of tabs) await tab.route(tab.url(), intercept);
+  try {
+    await Promise.all(tabs.map((tab) => tab.getByTestId("project-square-confirm").click()));
+    await expect.poll(() => held.size, { timeout: 15_000 }).toBe(2);
+    const moves = [...held.values()];
+    expect(new Set(moves.map((m) => m.requestId)).size, "each tab has its own request").toBe(2);
+    expect(unexpected).toBe(false);
+    const answers = await Promise.allSettled(moves.map(({ route }) => route.fetch({ maxRedirects: 0, maxRetries: 0 })));
+    expect(answers.every((r) => r.status === "fulfilled" && r.value.ok()), "both server actions answered before the loss").toBe(true);
+  } finally {
+    // Removing the handler while the originals are paused can send them again.
+    // Abort both even on a partial capture. The enclosing context owns the routes.
+    phase = "discard";
+    const aborted = await Promise.allSettled([...held.values()].map(({ route }) => route.abort("failed")));
+    expect(aborted.every((r) => r.status === "fulfilled"), "every intercepted original was discarded").toBe(true);
+  }
+  for (const tab of tabs) {
+    await expect(tab.getByTestId("project-square-refusal")).toHaveText("Dabar nepavyko perskaityti. Bandykite dar kartą.", { timeout: 30_000 });
+    await expect(tab.getByTestId("project-square-confirm")).toBeEnabled();
+  }
+  phase = "retry";
+  return (committedRequestId: string, results: readonly string[]) => {
+    expect(unexpected, "no extra move was sent").toBe(false);
+    const expected = tabs.map((tab) => held.get(tab)?.requestId === committedRequestId ? "replayed" : "stale");
+    expect(results, "only the tab that committed the move may report success").toEqual(expected);
+    expect(retries.size, "both tabs retried exactly once with the same request IDs").toBe(2);
+  };
+}
+
+test("14c. racing tabs, a lost move answer and a member who also holds a direct placement", async ({ browser }) => {
+  test.skip(!square.armed, "NOT VERIFIED: the preceding move was unavailable");
+  const { teamId, fromId, toId } = square;
+  const from = { id: fromId };
+  const to = { id: toId };
+  const token = bearerOf("owner");
+  const alfa = await alfaOrganizationId(token);
+  const history = await teamRows(teamId, [fromId, toId]);
+  expect(history.length === 2 && history.every((r) => r.ended_at !== null), "the first move is closed").toBe(true);
+  expect((await alfaProject(alfa, SQUARE_FROM))?.id === fromId && (await alfaProject(alfa, SQUARE_TO))?.id === toId).toBe(true);
+  const { ctx, page } = await as(browser, "owner");
+  try {
+    await useWorkspaceId(page, alfa, "/lt/dashboard/projects");
+    const sourceId = await assignBrigade(page, from, teamId);
+    const workerId = await memberWorkerId(sourceId);
+    const profileId = subOf(bearerOf("worker2"));
+    const readDirect = () => directRow(fromId, workerId);
+    const before = await readDirect();
+    expect(!before || (before.status === "ended" && !!before.ended_at), "reserved QA placement already active: owner must verify it before retry, left untouched").toBe(true);
+    await page.goto("/lt/dashboard/projects");
+    const form = page.getByRole("main").getByTestId("project-assign");
+    await form.getByTestId("assign-project-select").selectOption(fromId);
+    await expect(form.getByTestId("assign-roster-group").locator(`option[value="${profileId}"]`)).toHaveCount(1);
+    await form.getByTestId("assign-worker-select").selectOption(profileId);
+    const employee = await employeeContext(alfa);
+    // This reusable source and roster pair is exclusive to the serial walk.
+    // Arm the bounded cleanup before the click, even if its answer is lost.
+    let placed: Awaited<ReturnType<typeof directRow>>;
+    try {
+      await form.getByTestId("assign-worker-submit").click();
+      await expect(form.getByTestId("assign-worker-done")).toBeVisible({ timeout: 30_000 });
+      placed = await readDirect();
+      expect(placed?.status === "active" && placed.ended_at === null).toBe(true);
+
+      const tabs = [page, await ctx.newPage()];
+      const previews = await Promise.all(tabs.map((tab) => previewMove(tab, from, to, teamId, sourceId)));
+      for (const { panel } of previews) {
+        await expect(panel.getByTestId("move-simulation-row")).toHaveCount(2);
+        await expect(panel.getByTestId("move-simulation-from")).toContainText("Žmonių prieš: 2, po: 1");
+        await expect(panel.getByTestId("move-simulation-to")).toContainText("Žmonių prieš: 0, po: 2");
+        // The team-only member may have a separate "Dirba per komandą" link.
+        await expect(panel.getByText(`Lieka projekte „${SQUARE_FROM}“ per komandą`, { exact: true })).toHaveCount(0);
+      }
+      const readTeam = () => teamRows(teamId, [fromId, toId]);
+      const previewRows = await readTeam();
+      expect(previewRows.length === 3 && previewRows.some((r) => r.id === sourceId && !r.ended_at)).toBe(true);
+      const checkRetries = await loseFirstAnswers(tabs, sourceId, toId);
+      const committed = await readTeam();
+      const source = committed.find((r) => r.id === sourceId);
+      const active = committed.filter((r) => r.ended_at === null);
+      expect(committed.length === 4 && active.length === 1 && active[0]!.project_id === toId).toBe(true);
+      expect(source?.end_reason === "moved" && source.replaced_by_id === active[0]!.id && UUID_RE.test(source.move_request_id ?? "")).toBe(true);
+      expect(committed.slice(0, 2)).toEqual(history);
+      expect((await memberWorkerId(active[0]!.id)) === workerId).toBe(true);
+
+      const results = await Promise.all(tabs.map(async (tab, i) => {
+        const { panel, confirm } = previews[i]!;
+        await confirm.click();
+        const done = tab.getByTestId("project-square-outcome").locator(".text-state-success");
+        const changed = panel.getByTestId("project-square-notice");
+        await expect(done.or(changed)).toBeVisible({ timeout: 30_000 });
+        if (await done.isVisible()) return "replayed";
+        await expect(changed).toHaveText("Projektas ar jo žmonės pasikeitė. Pasirinkite iš naujo.");
+        await expect(confirm).toBeDisabled();
+        return "stale";
+      }));
+      checkRetries(source!.move_request_id!, results);
+      expect(results.sort()).toEqual(["replayed", "stale"]);
+      expect(await readTeam(), "neither retry changes the rows or the move request").toEqual(committed);
+      await page.reload();
+      await expect(squareTeamCard(page, toId, teamId)).toHaveAttribute("data-assignment-id", active[0]!.id, { timeout: 30_000 });
+      await expect(squareTeamCard(page, fromId, teamId)).toHaveCount(0);
+      await expect(squareColumn(page, fromId).getByTestId("project-square-headcount")).toHaveText(/^1\s/);
+      await expect(squareColumn(page, toId).getByTestId("project-square-headcount")).toHaveText(/^2\s/);
+      await expect(squareColumn(page, fromId).locator(`[data-move-key="p:${fromId}:${profileId}"]`)).toBeVisible();
+      expect(await readDirect(), "the very same direct placement stays active").toEqual(placed);
+      await endMovedBrigade(page, toId, active[0]!.id);
+      console.info("[square] concurrent confirmations, lost answers, safe retries and retained direct placement verified");
+    } finally {
+      const current = await readDirect();
+      if (current?.status === "active") {
+        if (placed && (current.id !== placed.id || current.assigned_at !== placed.assigned_at)) {
+          throw new Error("the direct placement changed outside this walk, left untouched");
+        }
+        expect((await employeeContext(alfa)) === employee, "same employment, no collaboration at risk").toBe(true);
+        const end = await qaApi("/rest/v1/rpc/end_worker_project_assignment", token, {
+          method: "POST",
+          body: { p_project_id: fromId, p_worker_profile_id: profileId },
+        });
+        expect(end.ok, "the owner ended only the walk's direct placement").toBe(true);
+        const ended = await readDirect();
+        expect(ended?.id === current.id && ended.status === "ended" && !!ended.ended_at).toBe(true);
+        expect((await employeeContext(alfa)) === employee, "the original employment is still active").toBe(true);
+      }
+    }
+  } finally {
+    await ctx.close();
+  }
+});
+
 /**
- * Whatever step 14b reached, bounded by the identity it fixed before its first
+ * Whatever steps 14b and 14c reached, bounded by the identity it fixed before its first
  * write (this run's brigade, Alfa's A and B, none of its rows there before).
  * 1. End this brigade's still-active rows on A (known ids and whatever the
  *    bounded read finds, even when the UI never returned A's id).
