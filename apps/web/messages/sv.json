@@ -8927,9 +8927,7 @@
         "attributedTime": "Tilldelat denna färdighet",
         "confirmedTime": "Bekräftat av arbetsledaren: {hours}",
         "activityLabel": "Utdrag ur posten",
-        "contextLabel": "Arbetssammanhang",
-        "mapTitle": "Kompetenskarta",
-        "workNodes": "Arbete"
+        "contextLabel": "Arbetssammanhang"
       },
       "eyebrowFallback": "Levande CV",
       "facts": {

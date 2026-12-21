@@ -8927,9 +8927,7 @@
         "attributedTime": "Šiam įgūdžiui priskirta",
         "confirmedTime": "Vadovo patvirtinta: {hours}",
         "activityLabel": "Įrašo ištrauka",
-        "contextLabel": "Darbo kontekstas",
-        "mapTitle": "Kompetencijų žemėlapis",
-        "workNodes": "Darbai"
+        "contextLabel": "Darbo kontekstas"
       },
       "eyebrowFallback": "Gyvas CV",
       "facts": {

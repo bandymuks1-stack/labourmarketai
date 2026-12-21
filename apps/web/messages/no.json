@@ -1894,9 +1894,7 @@
         "attributedTime": "Tilordnet denne ferdigheten",
         "confirmedTime": "Bekreftet av lederen: {hours}",
         "activityLabel": "Utdrag fra registreringen",
-        "contextLabel": "Arbeidskontekst",
-        "mapTitle": "Kompetansekart",
-        "workNodes": "Arbeid"
+        "contextLabel": "Arbeidskontekst"
       },
       "eyebrowFallback": "Levende CV",
       "facts": {

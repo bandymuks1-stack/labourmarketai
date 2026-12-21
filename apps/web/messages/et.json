@@ -1894,9 +1894,7 @@
         "attributedTime": "Selle oskusega seotud",
         "confirmedTime": "Juhi kinnitatud: {hours}",
         "activityLabel": "Kirje väljavõte",
-        "contextLabel": "Töö kontekst",
-        "mapTitle": "Oskuste kaart",
-        "workNodes": "Tööd"
+        "contextLabel": "Töö kontekst"
       },
       "eyebrowFallback": "Elav CV",
       "facts": {

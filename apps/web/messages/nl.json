@@ -8926,9 +8926,7 @@
         "attributedTime": "Aan deze vaardigheid toegewezen",
         "confirmedTime": "Door de leidinggevende bevestigd: {hours}",
         "activityLabel": "Fragment uit de registratie",
-        "contextLabel": "Werkcontext",
-        "mapTitle": "Vaardighedenkaart",
-        "workNodes": "Werk"
+        "contextLabel": "Werkcontext"
       },
       "eyebrowFallback": "Levend cv",
       "facts": {

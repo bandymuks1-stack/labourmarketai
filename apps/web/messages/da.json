@@ -8466,9 +8466,7 @@
         "attributedTime": "Tildelt denne færdighed",
         "confirmedTime": "Bekræftet af lederen: {hours}",
         "activityLabel": "Uddrag af registreringen",
-        "contextLabel": "Arbejdskontekst",
-        "mapTitle": "Kompetencekort",
-        "workNodes": "Arbejde"
+        "contextLabel": "Arbejdskontekst"
       },
       "eyebrowFallback": "Levende CV",
       "facts": {
