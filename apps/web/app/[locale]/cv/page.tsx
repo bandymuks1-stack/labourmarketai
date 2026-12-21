@@ -1312,15 +1312,16 @@ export default async function VerifiedCvPage({
         <CvTabPanel block="overview" active={activeBlock}>
           {activeBlock === "overview" ? (
             <div className="grid min-w-0 gap-5 print:hidden">
-              <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] [&>*:only-child]:col-span-full">
                 <CvSkillOverview
                   title={t("skills")}
                   attributedLabel={tPremium("analytics.attributedTime")}
                   activityLabel={tPremium("analytics.activityLabel")}
                   locale={locale}
                   basis={coverageNote}
-                  rows={overviewSkills}
-                  action={<a href={`${blockHref("experience")}#cv-skills`} className={overviewLink} aria-label={`${t("skills")}: ${tJourney("showAll")}`}>{tJourney("showAll")} →</a>}
+                  // Known time first, the largest share on top; the rest keep their order.
+                  rows={[...overviewSkills].sort((a, b) => (b.share ?? -1) - (a.share ?? -1))}
+                  action={<a href={`${blockHref("experience")}#cv-skills`} className={overviewLink}>{t("blocks.experience")} →</a>}
                 />
                 <CvEvidenceMix
                   title={tPremium("analytics.evidenceTitle")}
@@ -1333,7 +1334,7 @@ export default async function VerifiedCvPage({
                   action={<a href={blockHref("experience")} className={overviewLink}>{t("blocks.experience")} →</a>}
                 />
               </div>
-              <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] [&>*:only-child]:col-span-full">
                 {visibility.projects ? (
                   <CvProjectCards
                     title={t("projectsTitle")}
