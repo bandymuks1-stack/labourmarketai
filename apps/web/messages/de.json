@@ -8929,9 +8929,7 @@
         "attributedTime": "Dieser Fähigkeit zugeordnet",
         "confirmedTime": "Von der Leitung bestätigt: {hours}",
         "activityLabel": "Auszug aus dem Eintrag",
-        "contextLabel": "Arbeitskontext",
-        "mapTitle": "Kompetenzkarte",
-        "workNodes": "Arbeiten"
+        "contextLabel": "Arbeitskontext"
       },
       "eyebrowFallback": "Lebendiger Lebenslauf",
       "facts": {

@@ -8930,9 +8930,7 @@
         "attributedTime": "Przypisane tej umiejętności",
         "confirmedTime": "Potwierdzone przez przełożonego: {hours}",
         "activityLabel": "Fragment wpisu",
-        "contextLabel": "Kontekst pracy",
-        "mapTitle": "Mapa umiejętności",
-        "workNodes": "Prace"
+        "contextLabel": "Kontekst pracy"
       },
       "eyebrowFallback": "Żywe CV",
       "facts": {

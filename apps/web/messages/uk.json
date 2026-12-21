@@ -8930,9 +8930,7 @@
         "attributedTime": "Віднесено до цієї навички",
         "confirmedTime": "Підтверджено керівником: {hours}",
         "activityLabel": "Уривок запису",
-        "contextLabel": "Робочий контекст",
-        "mapTitle": "Карта навичок",
-        "workNodes": "Робота"
+        "contextLabel": "Робочий контекст"
       },
       "eyebrowFallback": "Живе резюме",
       "facts": {
