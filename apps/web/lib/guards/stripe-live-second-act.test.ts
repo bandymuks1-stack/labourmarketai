@@ -68,3 +68,31 @@ describe("act two — the database flag gates new live checkouts only", () => {
     expect(flags).toContain("export const LIVE_PAYMENTS_ENABLED = false as const;");
   });
 });
+
+describe("the owner's Stripe steps match what the code needs", () => {
+  const web = join(__dirname, "../..");
+  const gate = readFileSync(join(web, "../../docs/human-gates/payments-price-table-gate.md"), "utf8");
+
+  it("step 3 subscribes the webhook to every event the code handles, and to nothing else", () => {
+    const core = readFileSync(join(web, "lib/billing/webhook-core.ts"), "utf8");
+    const EVENT = /["`]((?:checkout|customer|invoice|charge)\.[a-z_.]+)["`]/g;
+    const events = (text: string) => [...text.matchAll(EVENT)].map((m) => m[1]).sort();
+    const handled = events(core.slice(core.indexOf("const HANDLED = new Set(["), core.indexOf("export function isHandledEventType")));
+    expect(handled).toContain("invoice.created");
+    expect(events(gate.split("\n").find((l) => l.startsWith("3. **Stripe"))!)).toEqual([...new Set(handled)]);
+  });
+
+  it("step 4 creates the one portal configuration the adapter accepts", () => {
+    const adapter = readFileSync(join(web, "lib/billing/providers/stripe-test.ts"), "utf8");
+    expect(adapter).toContain('c.metadata?.labourmarket_portal === "organization_vat_v1"');
+    for (const setting of [
+      "metadata[labourmarket_portal]=organization_vat_v1", "login_page[enabled]=false",
+      "features[customer_update][enabled]=true", "features[customer_update][allowed_updates][]=email",
+      "features[customer_update][allowed_updates][]=name", "features[invoice_history][enabled]=true",
+      "features[payment_method_update][enabled]=true", "features[subscription_update][enabled]=false",
+      "features[subscription_cancel][enabled]=true", "features[subscription_cancel][mode]=at_period_end",
+      "features[subscription_cancel][proration_behavior]=none",
+    ]) expect(gate, setting).toContain(`-d '${setting}'`);
+    expect(gate).not.toMatch(/allowed_updates\]\[\]=(tax_id|address|shipping)/);
+  });
+});

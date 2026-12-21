@@ -20,9 +20,10 @@
 --   p_until NULL          : end the grant now. Returns 'ended' or 'nothing_to_end'.
 --   * One invoice plan per organization: another plan's grant ends when a new
 --     one is given.
---   * Refuses while the organization has a card subscription that Stripe still
---     bills or waits for (organization_has_subscription): that plan wins in the
---     lookup, and the company would pay twice.
+--   * Refuses while the organization has a card subscription that is not over
+--     (organization_has_subscription): that plan wins in the lookup, and the
+--     company would pay twice. 'none' counts too: a paid checkout whose
+--     subscription event has not arrived yet.
 --   * The plan slot (organization, plan, provider) may be held by an ended card
 --     subscription, a TEST row or the retired pilot pass. That row stays as
 --     history under the key the app already uses (retiredPlanKey in
@@ -118,7 +119,7 @@ begin
               where s.organization_id = p_organization_id
                 and s.test_mode = false
                 and s.provider_subscription_id like 'sub\_%'
-                and s.status in ('active', 'trialing', 'past_due', 'incomplete', 'unpaid')) then
+                and s.status not in ('cancelled', 'expired')) then
     raise exception 'organization_has_subscription' using errcode = '22023';
   end if;
 

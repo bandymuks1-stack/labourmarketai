@@ -111,6 +111,13 @@ describe("listInvoicePlanOrganizations", () => {
       { id: "o2", name: "Beta", planKey: "company_pilot", validUntil: "2099-01-01T00:00:00Z" },
     ]);
   });
+  it("two organizations of the same name can be told apart", async () => {
+    state.read = {
+      organizations: [{ id: "11111111-a", display_name: null, legal_name: "Alfa" }, { id: "22222222-b", display_name: "Alfa", legal_name: null }],
+      billing_subscriptions: [],
+    };
+    expect((await listInvoicePlanOrganizations())?.map((o) => o.name)).toEqual(["Alfa (11111111)", "Alfa (22222222)"]);
+  });
   it("an unreadable list is not an empty one", async () => {
     state.readError = true;
     expect(await listInvoicePlanOrganizations()).toBeNull();

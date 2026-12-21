@@ -728,7 +728,7 @@ export async function readOrganizationPlanChangeRows(
 export type ScopedSubscriptionLookup =
   | {
       status: "found";
-      row: { providerSubscriptionId: string | null; status: SubStatus; testMode: boolean };
+      row: { providerSubscriptionId: string | null; status: SubStatus; testMode: boolean; currentPeriodEnd?: string | null };
     }
   | { status: "none" }
   | { status: "needs-migration" }
@@ -746,7 +746,7 @@ export async function findScopedSubscription(input: {
 }): Promise<ScopedSubscriptionLookup> {
   let q = admin()
     .from("billing_subscriptions")
-    .select("provider_subscription_id, status, test_mode")
+    .select("provider_subscription_id, status, test_mode, current_period_end")
     .eq("provider", "stripe")
     .eq("plan_key", input.planKey)
     .eq("test_mode", input.testMode);
@@ -769,6 +769,7 @@ export async function findScopedSubscription(input: {
         typeof data.provider_subscription_id === "string" ? data.provider_subscription_id : null,
       status: data.status as SubStatus,
       testMode: data.test_mode === true,
+      currentPeriodEnd: typeof data.current_period_end === "string" ? data.current_period_end : null,
     },
   };
 }

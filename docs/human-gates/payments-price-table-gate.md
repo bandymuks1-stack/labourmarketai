@@ -36,10 +36,29 @@ Only the owner does steps 1 to 5, 7 to 10 and 12. An agent never runs the switch
 
 1. **Stripe Dashboard (LIVE mode on)** → Products → the ONE existing LabourMarket.ai product (owner decision: no duplicate products). It carries three prices: START **€95.00**, BUSINESS **€495.00**, PREMIUM **€995.00**, each recurring **per month**, currency EUR, tax behaviour *exclusive* (a price left "unspecified" or "inclusive" is refused by the app). Give the product a plan-neutral name, because Stripe prints it on every invoice line; the app names the bought plan beside the pay button at checkout and in the subscription description. Copy the three **price ids** (`price_…`). Verify: three active monthly prices on one product. The START price exists since 2026-11-29.
 2. **Stripe → Settings → Tax**: confirm the Lithuanian VAT registration and the origin address (EU B2B reverse charge). Without a registration Stripe adds 0 VAT and says nothing. Verify: Tax status *Active* and Lithuania listed under *Registrations*.
-3. **Stripe → Developers → Webhooks** (LIVE): endpoint `https://labourmarket.ai/api/billing/webhook`; events `checkout.session.completed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed`, `invoice.upcoming`, `customer.tax_id.updated`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Copy the **signing secret** (`whsec_…`). Verify: endpoint status *Enabled*.
-4. **Stripe → Settings → Billing → Customer portal**: save a configuration (cancel subscription: on, at the end of the period; update payment method: on; invoice history: on). Verify: "Configuration saved".
+3. **Stripe → Developers → Webhooks** (LIVE): endpoint `https://labourmarket.ai/api/billing/webhook`; events `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.created` (the VAT check of a renewal before it is charged), `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed`, `invoice.upcoming`, `customer.tax_id.updated`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Copy the **signing secret** (`whsec_…`). Verify: endpoint status *Enabled*.
+4. **Customer portal.** The app opens the portal for an organization only with its own configuration, marked `labourmarket_portal=organization_vat_v1`; the default configuration of the Dashboard is refused, because it may let a customer change the VAT number unchecked. In Stripe → Settings → Billing → Customer portal keep the login link off. Then create the configuration once, in a terminal of the owner (it asks for the live secret key and does not show it):
+
+   ```sh
+   printf 'Stripe live secret key: '; stty -echo; IFS= read -r SK; stty echo; echo
+   printf 'user = "%s:"\n' "$SK" | curl -sS -K - https://api.stripe.com/v1/billing_portal/configurations \
+     -d 'metadata[labourmarket_portal]=organization_vat_v1' \
+     -d 'login_page[enabled]=false' \
+     -d 'features[customer_update][enabled]=true' \
+     -d 'features[customer_update][allowed_updates][]=email' \
+     -d 'features[customer_update][allowed_updates][]=name' \
+     -d 'features[invoice_history][enabled]=true' \
+     -d 'features[payment_method_update][enabled]=true' \
+     -d 'features[subscription_update][enabled]=false' \
+     -d 'features[subscription_cancel][enabled]=true' \
+     -d 'features[subscription_cancel][mode]=at_period_end' \
+     -d 'features[subscription_cancel][proration_behavior]=none'
+   unset SK
+   ```
+
+   Verify: the answer shows `"active": true`, `"is_default": false`, `"livemode": true`. Run it once: two marked configurations are refused as well. Without it a paying company cannot open the portal, so it cannot cancel there or change its card.
 5. **Live publishable key:** GitHub → repository *variable* `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` = `pk_live_…`, then one normal deploy (the value is built into the release). Verify: step 8 stops by itself if the running release has no live key.
-6. **PR #2441:** the owner approves its exact head and it is merged. Then its two migrations are applied through Supabase MCP `apply_migration`, in this order: `20261221230000_live_payments_owner_switch_v1`, `20261221231000_organization_invoice_plan_v1`. Neither switches anything on. From the merge until step 7 every new live checkout answers `live_not_enabled`; the webhook, the portal and existing subscriptions keep working.
+6. **PR #2441:** the owner approves its exact head and it is merged. Then its two migrations are applied through Supabase MCP `apply_migration`, in this order: `20261221230000_live_payments_owner_switch_v1`, `20261221231000_organization_invoice_plan_v1`. Neither switches anything on. From the merge until step 7 every new live checkout answers `live_not_enabled`; the webhook, the portal (with the configuration of step 4) and existing subscriptions keep working.
 7. **The owner's second act, in the Supabase SQL editor** (the function runs for the database owner only; no app user, admin page or API key can call it). The profile id is an administrator's own, the reason is 10 to 500 characters:
 
    ```sql

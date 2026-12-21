@@ -154,6 +154,8 @@ check "owner taken from the membership; an old pilot pass gives up the slot and 
 check "an ended card subscription gives up the slot too" "granted|company_business" "$(give "$ORG2" company_business)|$(plan_of "$ORG2")"
 $PSQL -c "update billing_subscriptions set status='active' where provider_subscription_id='sub_dead'" >/dev/null
 check "a company with a running card subscription: refused, whatever the plan" "REFUSED" "$(denied organization_has_subscription "$(give "$ORG2" company_premium)")"
+$PSQL -c "update billing_subscriptions set status='none' where provider_subscription_id='sub_dead'" >/dev/null
+check "  also while its first payment event has not arrived; its row is untouched" "REFUSED|none" "$(denied organization_has_subscription "$(give "$ORG2" company_business)")|$(su "select status from billing_subscriptions where provider_subscription_id='sub_dead'")"
 
 echo; echo "== 8. rollback ================================================================"
 run_file "$R/$PLAN.down.sql"

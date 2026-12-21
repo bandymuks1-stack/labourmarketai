@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * OI-63 - static guard over 20261221230000 (the owner's live-payments switch) and
  * 20261221231000 (a plan for an organization that pays by invoice). The real
- * PostgreSQL proof is scripts/db-proof/live-payments-owner-switch-v1.sh (58
+ * PostgreSQL proof is scripts/db-proof/live-payments-owner-switch-v1.sh (59
  * checks). This pins the shape that proof ran.
  */
 const ROOT = join(__dirname, "../../../../supabase");
@@ -77,7 +77,7 @@ describe("the plan of an organization that pays by invoice", () => {
     expect(f).toMatch(/'invoice_reference', v_invoice/);
   });
   it("never beside a card subscription, and never deletes a row", () => {
-    expect(f).toMatch(/provider_subscription_id like 'sub\\_%'[\s\S]*organization_has_subscription/);
+    expect(f).toMatch(/provider_subscription_id like 'sub\\_%'\s+and s\.status not in \('cancelled', 'expired'\)\) then\s+raise exception 'organization_has_subscription'/);
     expect(f).not.toMatch(/\bdelete\b/i);
   });
 });

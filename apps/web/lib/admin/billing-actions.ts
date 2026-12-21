@@ -228,10 +228,15 @@ export async function listInvoicePlanOrganizations(): Promise<InvoicePlanOrganiz
   const held = new Map<string, { plan_key: string; current_period_end: string }>(
     (grants.data ?? []).map((g: { organization_id: string; plan_key: string; current_period_end: string }) => [g.organization_id, g]),
   );
-  return ((orgs.data ?? []) as Array<{ id: string; display_name: string | null; legal_name: string | null }>)
+  const named = ((orgs.data ?? []) as Array<{ id: string; display_name: string | null; legal_name: string | null }>)
+    .map((o) => ({ id: o.id, name: o.legal_name?.trim() || o.display_name?.trim() || o.id }));
+  const uses = new Map<string, number>();
+  for (const o of named) uses.set(o.name, (uses.get(o.name) ?? 0) + 1);
+  return named
     .map((o) => ({
       id: o.id,
-      name: o.legal_name?.trim() || o.display_name?.trim() || o.id,
+      // Two organizations of the same name are told apart by their id.
+      name: uses.get(o.name) === 1 ? o.name : `${o.name} (${o.id.slice(0, 8)})`,
       planKey: held.get(o.id)?.plan_key ?? null,
       validUntil: held.get(o.id)?.current_period_end ?? null,
     }))

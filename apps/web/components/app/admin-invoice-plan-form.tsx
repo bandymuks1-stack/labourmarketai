@@ -71,7 +71,12 @@ export function AdminInvoicePlanForm({
       <div className="flex flex-wrap gap-3">
         <label className={`${LABEL} min-w-0 flex-1 basis-56`}>
           {labels.organization}
-          <select required value={organizationId} onChange={(e) => setOrganizationId(e.target.value)} className={`${FIELD} w-full`}>
+          <select required value={organizationId} onChange={(e) => {
+              setOrganizationId(e.target.value);
+              // Extending starts from the plan it holds, not from the first one.
+              const own = organizations.find((o) => o.id === e.target.value)?.planKey;
+              if (own) setPlanKey(own);
+            }} className={`${FIELD} w-full`}>
             <option value="" />
             {organizations.map((o) => (
               <option key={o.id} value={o.id}>

@@ -111,7 +111,8 @@ export async function AccountBillingSection({
   const locale = await getLocale();
   // OI-190: why the paid plan is held — a payment dispute (open, or lost and
   // not yet followed by a new payment). Said in the page's language.
-  const disputeNotice = ent.disputeHold ? billingHoldNotice(ent.disputeHold, locale) : null;
+  // A plan paid by invoice is not held by a dispute over an old card payment.
+  const disputeNotice = ent.disputeHold && ent.source !== "manual_override" ? billingHoldNotice(ent.disputeHold, locale) : null;
   const endsOnDate = formatPeriodEnd(ent.currentPeriodEnd, locale);
   const hasSubscription = ent.source === "subscription";
   // D3: the section is live for BOTH adapter states; the TEST badge only in test.

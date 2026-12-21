@@ -28,7 +28,7 @@ const state = vi.hoisted(() => ({
     enforced: true,
     profileId: "member-2",
     cancelAtPeriodEnd: false,
-    currentPeriodEnd: null as string | null,
+    currentPeriodEnd: null as string | null, disputeHold: null as "open" | "lost_unpaid" | null,
   },
 }));
 
@@ -179,7 +179,7 @@ describe("the org-scoped plan view names the plan the gate applies", () => {
   });
 
   it("a plan paid by invoice: its name and last day, no card order beside it, in every active locale", async () => {
-    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_business", active: true, cancelAtPeriodEnd: true, currentPeriodEnd: "2027-12-31T23:59:59.000Z" };
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_business", active: true, cancelAtPeriodEnd: true, currentPeriodEnd: "2027-12-31T23:59:59.000Z", disputeHold: "lost_unpaid" };
     for (const loc of activeLocales) {
       state.locale = loc;
       const html = await render(false);
@@ -189,6 +189,7 @@ describe("the org-scoped plan view names the plan the gate applies", () => {
       expect(html, loc).not.toContain("MISSING:");
       expect(html, loc).not.toContain('data-testid="account-billing-order"');
       expect(html, loc).not.toContain(at(catalog(loc), "accountBilling.none") as string);
+      expect(html, loc).not.toContain("account-billing-dispute-hold");
     }
   });
 
