@@ -386,11 +386,23 @@ export async function runVacancyImport(
     counters.windowsPlanned = windowQueue.length;
   }
   /** Replaces slice `index` with its two halves; false when it is already at
-   *  the narrowest width the publisher's bounds can express. */
+   *  the narrowest width the publisher's bounds can express.
+   *
+   *  A half that ends at or before the stored cursor holds nothing but the
+   *  overlap, which an earlier session already read. Walking it on its own
+   *  would let a burst in that one second spend the whole session without
+   *  moving the checkpoint, every session. So the overlap is dropped instead. */
   const splitWindowAt = (index: number): boolean => {
-    const halves = splitVacancyWindow(windowQueue[index]);
+    const slice = windowQueue[index];
+    const halves = splitVacancyWindow(slice);
     if (halves === null) return false;
-    windowQueue.splice(index, 1, ...halves);
+    const cursorMs = Date.parse(req.cursor ?? "");
+    const overlapOnly = Date.parse(halves[0].endIso) <= cursorMs;
+    windowQueue.splice(
+      index,
+      1,
+      ...(overlapOnly ? [{ ...slice, startIso: halves[0].endIso }] : halves),
+    );
     counters.windowsPlanned = windowQueue.length;
     return true;
   };

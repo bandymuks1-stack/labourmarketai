@@ -409,6 +409,35 @@ describe("channel cadence and the stream checkpoint", () => {
     expect(result.caughtUp).toBe(false);
   });
 
+  it("a burst inside the overlap second never holds the source at the same checkpoint", async () => {
+    enable();
+    // 5,000 changes in the one second the overlap re-reads, one new change right after it.
+    const cursor = "2026-08-04T05:00:00.000Z";
+    const burst = Date.parse(cursor) - 500;
+    const later = Date.parse(cursor) + 500;
+    const asked = new Set<string>();
+    stubSlices((start, end) => {
+      const rows: { id: string; removed: boolean }[] = [];
+      if (start <= burst && burst < end) {
+        for (let i = 0; i < 5_000; i += 1) rows.push({ id: `old-${i}`, removed: true });
+      }
+      if (start <= later && later < end) {
+        rows.push({ id: "new-1", removed: true });
+        if (rows.length === 1) asked.add("new-1");
+      }
+      return rows;
+    });
+
+    let at: string | null = cursor;
+    for (let session = 0; session < 3 && asked.size === 0; session += 1) {
+      const result = await runVacancyImport(request({ channel: "stream", cursor: at }));
+      expect(result.metrics.pagesFailed).toBe(0);
+      expect(Date.parse(result.nextCursor!)).toBeGreaterThan(Date.parse(at!));
+      at = result.nextCursor;
+    }
+    expect([...asked]).toEqual(["new-1"]);
+  });
+
   it("a failed slice keeps the slices already consumed", async () => {
     enable();
     let call = 0;
