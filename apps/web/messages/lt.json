@@ -21702,7 +21702,7 @@
     "scopeWindow": "Šalys ir įgūdžiai skaičiuoti iš {window} naujausių skelbimų.",
     "provenTitle": "Įrodyti įgūdžiai",
     "onCvTitle": "Dar nepatvirtinti",
-    "notYetTitle": "Dar nėra jūsų CV",
+    "notYetTitle": "Dar neįrašyta į CV",
     "askedIn": "{count, plural, one {# skelbime} few {# skelbimuose} many {# skelbimo} other {# skelbimų}}",
     "allJobs": "Visi darbai: {profession}",
     "openMap": "Atverti rinkos žemėlapį",
