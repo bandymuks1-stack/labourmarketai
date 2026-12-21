@@ -1535,6 +1535,7 @@
     },
     "world": {
       "crewUnread": "People could not be read",
+      "crewUnnamed": "Person without a name",
       "layersLabel": "Map layers",
       "layers": {
         "demand": "Demand",

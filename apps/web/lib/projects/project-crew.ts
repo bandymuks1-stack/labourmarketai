@@ -1,11 +1,14 @@
 import "server-only";
 
-import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { isEmployerContextFailure, resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAvatarForVisibleWorker } from "@/lib/profile/avatar";
 import { listProjectAssignmentsForProjects } from "@/lib/projects/projects";
 import { crewOf, type ProjectCrew, type ProjectCrewsRead } from "@/lib/projects/project-crew-model";
 import { getProjectTeamAssignments } from "@/lib/projects/team-assignment";
 import { createClient } from "@/lib/supabase/server";
+
+/** Ids one request may carry: the address of a longer one is refused. */
+const WORKER_BATCH = 75;
 
 const NOTHING: ProjectCrewsRead = { crews: [], unread: [] };
 
@@ -19,7 +22,10 @@ const NOTHING: ProjectCrewsRead = { crews: [], unread: [] };
 export async function loadProjectCrews(projectIds: readonly string[]): Promise<ProjectCrewsRead> {
   if (projectIds.length === 0) return NOTHING;
   const context = await resolveEmployerCompanyContext();
-  if (context.kind !== "ok") return NOTHING;
+  if (context.kind !== "ok") {
+    // No company to act for is an answer; a company that could not be read is not.
+    return isEmployerContextFailure(context.reason) ? { crews: [], unread: projectIds } : NOTHING;
+  }
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("projects")
@@ -49,15 +55,22 @@ export async function loadProjectCrews(projectIds: readonly string[]): Promise<P
       ...(teams.byProject.get(id) ?? []).flatMap((row) => row.members.map((m) => m.workerId)),
     ]).filter((id): id is string => Boolean(id)),
   );
+  const workers = [...workerIds];
   const [avatarRows, visible] = await Promise.all([
     // THE one photo rule: the database decides; null = initials.
-    Promise.all([...workerIds].map(async (id) => [id, await getAvatarForVisibleWorker(id)] as const)),
+    Promise.all(workers.map(async (id) => [id, await getAvatarForVisibleWorker(id)] as const)),
     // Whose page opens for this viewer: the same RLS read that page makes. A
     // member of a hired brigade is seen on the project, without a dead link.
-    workerIds.size > 0 ? supabase.from("workers").select("id").in("id", [...workerIds]) : null,
+    Promise.all(
+      Array.from({ length: Math.ceil(workers.length / WORKER_BATCH) }, (_, i) =>
+        supabase.from("workers").select("id").in("id", workers.slice(i * WORKER_BATCH, (i + 1) * WORKER_BATCH)),
+      ),
+    ),
   ]);
   const avatars = new Map(avatarRows);
-  const opens = new Set((visible?.data ?? []).map((w) => w.id));
+  const linkError = visible.find((read) => read.error)?.error;
+  if (linkError) console.error("[project-crew] workers read failed:", linkError.message);
+  const opens = new Set(visible.flatMap((read) => read.data ?? []).map((w) => w.id));
   const running = readable.map((id) =>
     crewOf({
       projectId: id,

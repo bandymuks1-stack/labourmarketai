@@ -1535,6 +1535,7 @@
     },
     "world": {
       "crewUnread": "Personen konnten nicht geladen werden",
+      "crewUnnamed": "Person ohne Namen",
       "layersLabel": "Kartenebenen",
       "layers": {
         "demand": "Bedarf",

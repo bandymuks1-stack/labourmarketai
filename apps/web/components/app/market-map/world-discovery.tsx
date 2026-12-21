@@ -349,8 +349,9 @@ export function WorldDiscovery({
     layerKey === "projects" && (askedTime === "any" || askedTime === "now")
       ? worldClusters.flatMap((c) => c.members.map((m) => projectIdOfMember(m.id)).filter((id) => id !== null)).sort().join(",")
       : "";
-  // Filed under the projects asked for: another layer or time never shows them.
-  const [crewRead, setCrewRead] = useState<{ key: string; read: ProjectCrewsRead } | null>(null);
+  // The last answer stays for the projects still in view while the next one is
+  // on its way; another layer or time never shows it.
+  const [crewRead, setCrewRead] = useState<ProjectCrewsRead | null>(null);
   useEffect(() => {
     if (!crewKey) return;
     let current = true;
@@ -359,13 +360,13 @@ export function WorldDiscovery({
       asked.map((ids) => loadProjectCrewsAction(ids).catch((): ProjectCrewsRead => ({ crews: [], unread: ids }))),
     ).then((reads) => {
       if (!current) return;
-      setCrewRead({ key: crewKey, read: { crews: reads.flatMap((r) => r.crews), unread: reads.flatMap((r) => r.unread) } });
+      setCrewRead({ crews: reads.flatMap((r) => r.crews), unread: reads.flatMap((r) => r.unread) });
     });
     return () => {
       current = false;
     };
   }, [crewKey]);
-  const crewShown = crewKey && crewRead?.key === crewKey ? crewRead.read : null;
+  const crewShown = crewKey ? crewRead : null;
   const crewByProject = useMemo(
     () => new Map((crewShown?.crews ?? []).map((crew) => [crew.projectId, crew])),
     [crewShown],

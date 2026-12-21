@@ -1535,6 +1535,7 @@
     },
     "world": {
       "crewUnread": "Nie udało się wczytać osób",
+      "crewUnnamed": "Osoba bez imienia",
       "layersLabel": "Warstwy mapy",
       "layers": {
         "demand": "Popyt",

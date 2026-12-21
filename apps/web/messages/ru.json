@@ -1535,6 +1535,7 @@
     },
     "world": {
       "crewUnread": "Не удалось загрузить людей",
+      "crewUnnamed": "Человек без имени",
       "layersLabel": "Слои карты",
       "layers": {
         "demand": "Потребности",

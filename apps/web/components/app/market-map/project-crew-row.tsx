@@ -1,6 +1,7 @@
 "use client";
 
 import { UsersRound } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { PersonPortrait } from "@/components/app/identity/person-portrait";
 import { Link } from "@/lib/i18n/navigation";
@@ -10,27 +11,29 @@ import type { CrewPerson, ProjectCrew } from "@/lib/projects/project-crew-model"
 
 /** The people and teams on one project; a face opens that person where the viewer may. */
 export function ProjectCrewRow({ crew, workspaceId }: { crew: ProjectCrew; workspaceId: string | null | undefined }) {
+  const t = useTranslations("marketMap.world");
   if (crew.teams.length === 0 && crew.people.length === 0) return null;
   const face = (p: CrewPerson) => {
-    const name = p.name ?? "";
-    const portrait = <PersonPortrait name={name} avatarUrl={p.avatarUrl} initials={playerInitials(name)} width="32px" />;
+    const label = p.name || t("crewUnnamed");
+    const portrait = <PersonPortrait name={label} avatarUrl={p.avatarUrl} initials={playerInitials(p.name ?? "")} width="32px" />;
     return (
       <li key={p.profileId}>
         {p.workerId ? (
           <Link
             href={workspaceHref(`/dashboard/people/${p.workerId}`, workspaceId) as "/dashboard"}
             prefetch={false}
-            title={name || undefined}
-            aria-label={name || undefined}
+            title={label}
+            aria-label={label}
             data-testid="world-crew-person"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-brand-blue/10"
           >
             {portrait}
           </Link>
         ) : (
-          <span title={name || undefined} className="inline-flex min-h-11 min-w-11 items-center justify-center">
+          <span title={label} className="inline-flex min-h-11 min-w-11 items-center justify-center">
             {portrait}
-            {name ? <span className="sr-only">{name}</span> : null}
+            {/* A photo carries the name itself; initials do not. */}
+            {p.avatarUrl ? null : <span className="sr-only">{label}</span>}
           </span>
         )}
       </li>

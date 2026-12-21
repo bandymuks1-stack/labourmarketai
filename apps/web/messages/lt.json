@@ -1535,6 +1535,7 @@
     },
     "world": {
       "crewUnread": "Žmonių perskaityti nepavyko",
+      "crewUnnamed": "Asmuo be vardo",
       "layersLabel": "Žemėlapio sluoksniai",
       "layers": {
         "demand": "Poreikiai",

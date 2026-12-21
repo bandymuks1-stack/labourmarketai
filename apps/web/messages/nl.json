@@ -1535,6 +1535,7 @@
     },
     "world": {
       "crewUnread": "Mensen konden niet worden geladen",
+      "crewUnnamed": "Persoon zonder naam",
       "layersLabel": "Kaartlagen",
       "layers": {
         "demand": "Vraag",

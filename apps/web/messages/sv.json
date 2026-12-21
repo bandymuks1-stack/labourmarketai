@@ -1535,6 +1535,7 @@
     },
     "world": {
       "crewUnread": "Personerna kunde inte läsas in",
+      "crewUnnamed": "Person utan namn",
       "layersLabel": "Kartlager",
       "layers": {
         "demand": "Efterfrågan",

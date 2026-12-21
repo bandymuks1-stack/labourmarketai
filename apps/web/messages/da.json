@@ -1535,6 +1535,7 @@
     },
     "world": {
       "crewUnread": "Personerne kunne ikke indlæses",
+      "crewUnnamed": "Person uden navn",
       "layersLabel": "Kortlag",
       "layers": {
         "demand": "Efterspørgsel",
