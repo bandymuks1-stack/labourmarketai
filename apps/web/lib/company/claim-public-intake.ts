@@ -6,7 +6,7 @@ import { readVerifiedSessionEmail } from "@/lib/auth/verified-email-gate";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { demandWrittenLanguage } from "@/lib/demand/demand-written-language";
 import { resolveCountryCode } from "@/lib/location/country-model";
-import { orderPlanFromSourcePath } from "@/lib/staffing/request-doors";
+import { orderPlanFromSourcePath, PLAN_ORDER_PATH_LIKE } from "@/lib/staffing/request-doors";
 
 /**
  * Canonical-journey P3 — claim bridge: public /company-need intake → the
@@ -98,6 +98,9 @@ async function readIntakesFor(email: string): Promise<ClaimableIntake[]> {
       .from("company_need_public_intakes")
       .select("id, created_at, company_name, country, headcount, description, status, contact_email, source_path")
       .ilike("contact_email", email)
+      // Before the limit: rows that can never be offered must not take its places.
+      .in("status", [...CLAIMABLE])
+      .or(`source_path.is.null,source_path.not.like.${PLAN_ORDER_PATH_LIKE}`)
       .order("created_at", { ascending: false })
       .limit(5);
     if (error || !Array.isArray(data)) return [];

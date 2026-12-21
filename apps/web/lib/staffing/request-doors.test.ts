@@ -7,6 +7,7 @@ import {
   isRequestDoor,
   ORDER_PLANS,
   orderPlanFromSourcePath,
+  PLAN_ORDER_PATH_LIKE,
   planOrderIntake,
   REQUEST_DOORS,
   requestDoorFromSourcePath,
@@ -134,6 +135,10 @@ describe("a plan order from /pricing", () => {
     const intake = planOrderIntake(plan, "lt", reader(contact));
     const name = ORDER_PLANS[plan];
     expect(orderPlanFromSourcePath(intake?.sourcePath)).toBe(name);
+    // The database filter names the same rows.
+    const like = new RegExp(`^${PLAN_ORDER_PATH_LIKE.replaceAll("_", ".").replaceAll("%", ".*")}$`);
+    expect(intake?.sourcePath).toMatch(like);
+    expect("/lt/request/b2b").not.toMatch(like);
     expect(intake).toMatchObject({ companyName: "UAB Testas", contactEmail: "a@b.lt", country: "LT", sector: `Planas ${name}` });
     expect(intake?.description.split("\n")[0]).toBe(`Plano ${name} užsakymas`);
     // It is not one of the landing's doors.

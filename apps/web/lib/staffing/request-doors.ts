@@ -49,6 +49,9 @@ export function isOrderPlan(value: unknown): value is OrderPlanSlug {
 
 const planOrderTitle = (plan: OrderPlanSlug) => `Plano ${ORDER_PLANS[plan]} užsakymas`;
 
+/** The same rows for a SQL `like`: `/lt/request/plan-start`. */
+export const PLAN_ORDER_PATH_LIKE = "/__/request/plan-%";
+
 /** The plan's name when the row is a plan order, otherwise null. */
 export function orderPlanFromSourcePath(path: string | null | undefined): string | null {
   const name = /^\/[a-z]{2}\/request\/plan-([a-z]+)$/.exec(path ?? "")?.[1]?.toUpperCase();
