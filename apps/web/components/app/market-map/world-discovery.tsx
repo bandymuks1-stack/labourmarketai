@@ -21,9 +21,11 @@ import {
   useOwnLocation,
 } from "./map-location-controls";
 import type { MapIdentity } from "./own-location-layer";
+import { ProjectCrewRow } from "./project-crew-row";
 import { createUtcFormatter } from "@/lib/time/display";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
-import { loadWorldViewAction } from "@/lib/market-map/world-actions";
+import { loadProjectCrewsAction, loadWorldViewAction } from "@/lib/market-map/world-actions";
+import { crewAtPlace, type ProjectCrewsRead } from "@/lib/projects/project-crew-model";
 import {
   DEFAULT_WORLD_BOUNDS,
   DEFAULT_WORLD_ZOOM,
@@ -32,6 +34,7 @@ import {
   WORLD_LAYER_TO_MAP_LAYER,
   WORLD_ROW_LIMIT,
   askedWorldTime,
+  crewRequests,
   projectIdOfMember,
   type WorldCluster,
   type WorldLayer,
@@ -340,6 +343,45 @@ export function WorldDiscovery({
         members: c.members,
         moreMembers: c.moreMembers,
       }));
+  // Who is on the projects in view TODAY, so asked only when no other time is
+  // chosen. Asked once per set of projects.
+  const crewKey =
+    layerKey === "projects" && (askedTime === "any" || askedTime === "now")
+      ? worldClusters.flatMap((c) => c.members.map((m) => projectIdOfMember(m.id)).filter((id) => id !== null)).sort().join(",")
+      : "";
+  // The last answer stays for the projects still in view while the next one is
+  // on its way; another layer or time never shows it.
+  const [crewRead, setCrewRead] = useState<ProjectCrewsRead | null>(null);
+  useEffect(() => {
+    if (!crewKey) return;
+    let current = true;
+    const asked = crewRequests(crewKey.split(","));
+    void Promise.all(
+      asked.map((ids) => loadProjectCrewsAction(ids).catch((): ProjectCrewsRead => ({ crews: [], unread: ids }))),
+    ).then((reads) => {
+      if (!current) return;
+      setCrewRead({ crews: reads.flatMap((r) => r.crews), unread: reads.flatMap((r) => r.unread) });
+    });
+    return () => {
+      current = false;
+    };
+  }, [crewKey]);
+  const crewShown = crewKey ? crewRead : null;
+  const crewByProject = useMemo(
+    () => new Map((crewShown?.crews ?? []).map((crew) => [crew.projectId, crew])),
+    [crewShown],
+  );
+  const crewUnread = useMemo(() => new Set(crewShown?.unread ?? []), [crewShown]);
+  const crewByPlace = useMemo(
+    () =>
+      new Map(
+        (view?.layer === "projects" ? view.clusters : []).map((c) => [
+          c.key,
+          crewAtPlace(c.members.map((m) => crewByProject.get(projectIdOfMember(m.id) ?? "")), c.moreMembers === 0),
+        ]),
+      ),
+    [view, crewByProject],
+  );
   const counts = staticLayer ? null : (view?.counts ?? null);
   const stateKind: LayerStateKind = staticLayer
     ? rows.length > 0
@@ -467,6 +509,7 @@ export function WorldDiscovery({
         onFocusLeft={leavePlace}
         onViewportChange={onViewportChange}
         onSelectAnchor={onSelectAnchor}
+        crews={crewByPlace}
         own={
           ownLocation
             ? overlayFor(own, {
@@ -596,6 +639,7 @@ export function WorldDiscovery({
                         // A project opens from its place; access is decided by the
                         // project page itself, exactly as from the project list.
                         const projectId = projectIdOfMember(m.id);
+                        const crew = projectId ? crewByProject.get(projectId) : undefined;
                         return (
                           <li key={m.id}>
                             {projectId ? (
@@ -620,6 +664,12 @@ export function WorldDiscovery({
                                 {" "}
                                 {periodText(m.period)}
                               </span>
+                            ) : null}
+                            {crew ? <ProjectCrewRow crew={crew} workspaceId={m.workspaceId} /> : null}
+                            {projectId && crewUnread.has(projectId) ? (
+                              <p className="text-text-muted" data-testid="world-crew-unread">
+                                {t("crewUnread")}
+                              </p>
                             ) : null}
                           </li>
                         );

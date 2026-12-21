@@ -1534,6 +1534,8 @@
       "accommodationNote": "Accommodation locations are not a separate data layer yet — they appear as real signals once that layer is added."
     },
     "world": {
+      "crewUnread": "People could not be read",
+      "crewUnnamed": "Person without a name",
       "layersLabel": "Map layers",
       "layers": {
         "demand": "Demand",
@@ -8894,8 +8896,8 @@
     "skillHoursOwn": "{hours} h, your own record",
     "skillHoursConfirmed": "{hours} h, {confirmed} h of it confirmed by a manager",
     "skillHoursHint": "hours from work-journal entries linked to this skill alone",
-    "skillInvolvedHours": "involved in {hours} h of work not attributed to this skill alone — its own part is not known",
-    "skillInvolvedHoursAlso": "plus involved in {hours} h not attributed to it",
+    "skillInvolvedHours": "{hours} h together with other work",
+    "skillInvolvedHoursAlso": "{hours} h together with other work",
     "skillInvolvedHoursHint": "Time of journal entries this skill took part in that the records cannot give to it alone — the entry also used other skills, or its time was split between kinds of work without saying where. Never split between skills and never added to your total.",
     "selfStatedTitle": "Self-stated, no records yet",
     "variantsFolded": "{count} spellings",
@@ -9719,6 +9721,7 @@
       "findAnother": "Find another worker",
       "proposeAgain": "Propose again with new dates",
       "needClosed": "The employer closed this need, so it can no longer be accepted. You can still decline it.",
+      "interestWithdrawn": "You withdrew your interest in this need, so this proposal cannot be accepted now. Show interest in the need again to accept it, or decline it.",
       "planning": "View in calendar"
     },
     "connections": {
@@ -9939,6 +9942,16 @@
       "unavailable": "Not available right now.",
       "empty": "No subscriptions yet.",
       "manual": "manual override"
+    },
+    "invoicePlan": {
+      "title": "Plan paid by invoice",
+      "organization": "Organization",
+      "until": "Valid until",
+      "invoice": "Invoice number",
+      "end": "End now",
+      "invalid": "Check the date and the invoice number.",
+      "noOwner": "This organization has no owner.",
+      "hasSubscription": "This organization has a card subscription. Cancel it in Stripe first."
     },
     "override": {
       "title": "Manual pilot access",
@@ -11543,6 +11556,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Valid until {date}",
     "ordersClosed": "New paid orders and plan changes are not open yet: the Paid Services Terms are not published. Nothing is charged.",
     "invoices": {
       "title": "Invoices",
@@ -11769,6 +11783,7 @@
       "withdrawGrant": "Withdraw contact details",
       "withdrawGrantNote": "You can withdraw this at any time. The company then loses access to the details you shared; what it already read is not unread.",
       "withdrawnNote": "Withdrawn. This company no longer has access to your contact details.",
+      "interestWithdrawn": "You withdrew your interest in this need, so this cannot be accepted now. Show interest in the need again first.",
       "grantedNote": "Allowed. This permission is recorded in your consent history below.",
       "declinedNote": "Declined. Nothing was shared.",
       "error": "Could not save your answer. Please try again.",
@@ -13325,7 +13340,7 @@
       "assignToProject": "Assign to a project"
     },
     "recheck": {
-      "withdrew": "This person withdrew from this need. Nothing was sent.",
+      "notAvailable": "This person is not available for this need. Nothing was sent or changed.",
       "interestUnread": "Raised hands could not be read just now, so nothing was sent. Try again in a moment."
     }
   },
@@ -20328,6 +20343,7 @@
       "already_withdrawn": "This offer was already withdrawn."
     },
     "refusal": {
+      "crew_not_available": "This crew is not available for this need. Nothing was changed.",
       "not_authed": "Sign in again to continue.",
       "not_authorized": "You cannot do this for this team or demand.",
       "demand_not_offerable": "This demand cannot take a team offer (it is closed, not a need for people, or your own).",
@@ -20374,7 +20390,8 @@
       "candidate_limit_reached": "At most 10 candidates can be proposed on one offer.",
       "not_an_agency_offer": "Only a staffing agency's offer can name candidates.",
       "worker_declined": "This person asked not to be proposed for this need.",
-      "not_need_owner": "Only the person who posted this need can choose a candidate."
+      "not_need_owner": "Only the person who posted this need can choose a candidate.",
+      "agency_not_yours": "That company is not your agency."
     },
     "received": {
       "title": "Teams offered for this need",
@@ -20565,6 +20582,16 @@
       "add": "Propose this person",
       "added": "Candidate proposed.",
       "unavailable": "No longer available: not on your roster or not visible to companies"
+    },
+    "agencyChoice": {
+      "heading": "Which agencies may propose you",
+      "intro": "You decide whether an agency may propose you to companies. If you forbid it, the agency cannot propose you again until you allow it. Proposals and bookings already made stay as they are.",
+      "allowed": "may propose you",
+      "forbidden": "may not propose you",
+      "forbid": "Do not propose me",
+      "allow": "Allow again",
+      "savedForbidden": "This agency can no longer propose you.",
+      "savedAllowed": "This agency may propose you again."
     }
   },
   "teamAssignment": {
@@ -21690,19 +21717,35 @@
     "terms": "I accept the Paid Services Terms (version {version}).",
     "termsLink": "Read the terms",
     "business": "I am authorised to bind this organisation, which buys as a business, not as a consumer.",
-    "required": "Tick both boxes to continue to payment."
+    "required": "Tick both boxes to continue to payment.",
+    "addVat": "Add an EU VAT number",
+    "billingAddress": "Billing address",
+    "country": "Country",
+    "street": "Street and number",
+    "city": "City",
+    "postCode": "Postal code",
+    "vatNumber": "EU VAT number with country prefix",
+    "vatHint": "If VIES cannot verify a VAT number from another EU country, standard VAT rules apply. Check the total before paying.",
+    "vatError": "Check the country, address and VAT number. You can also continue without a number.",
+    "replaceVat": "VIES reports that the saved VAT number is invalid. I agree to remove it from future invoices and continue without it.",
+    "checkoutError": "We could not start checkout. Check your subscription status before trying again.",
+    "changeError": "We could not change your plan. Check your current plan and scheduled changes.",
+    "vatUnavailable": "We could not verify the saved VAT number. It is unchanged. Please try again later.",
+    "vatCorrection": "Contact the seller to correct your billing details.",
+    "pendingDowngrade": "A lower plan is already scheduled. To cancel that change, choose to keep your current plan first. Then you can order a different one.",
+    "scheduleUnknown": "This scheduled change could not be updated safely. Check your subscription or contact the seller."
   },
   "cvMarketReach": {
     "title": "Where your work is asked for",
     "summary": "{count, plural, one {# open job ad} other {# open job ads}} for {profession} in {countries, plural, one {# country} other {# countries}}.",
     "none": "Nothing is advertised for {profession} right now.",
     "derived": "from entries",
-    "countriesTitle": "Countries — open the jobs there",
+    "countriesTitle": "Countries",
     "ads": "{count, plural, one {# ad} other {# ads}}",
     "scopeWindow": "Countries and skills counted over the {window} newest ads.",
-    "provenTitle": "Your proven skills that employers ask for",
-    "onCvTitle": "On your CV, not yet backed by confirmed work",
-    "notYetTitle": "Often asked for, not on your CV yet",
+    "provenTitle": "Proven skills",
+    "onCvTitle": "Not yet confirmed",
+    "notYetTitle": "Not on the CV",
     "askedIn": "{count, plural, one {in # ad} other {in # ads}}",
     "allJobs": "All {profession} jobs",
     "openMap": "Open the market map",

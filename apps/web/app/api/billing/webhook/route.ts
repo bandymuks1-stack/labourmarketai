@@ -17,6 +17,7 @@ import {
   markWebhookFailed,
   markWebhookReview,
   applyInvoicePayment,
+  findScopedSubscription,
 } from "@/lib/billing/subscription-store";
 import {
   applyCheckoutLink,
@@ -33,9 +34,9 @@ import {
   oneTimeAddOnPhase,
   parseOneTimeAddOnSession,
 } from "@/lib/billing/purchase-kind-core";
-import { authorisedOrganizationBillingEmail } from "@/lib/billing/customer-store";
+import { authorisedOrganizationBillingEmail, findSubjectBillingCustomer } from "@/lib/billing/customer-store";
 import { runSaleBackfill } from "@/lib/billing/sale-record-backfill";
-import { queueCreditNoteReview } from "@/lib/billing/sale-record-store";
+import { queueCreditNoteReview, queueInvoiceSaleReview } from "@/lib/billing/sale-record-store";
 import { recordSaleFromEvent } from "@/lib/billing/sale-record-apply";
 import {
   invoiceBillingReason,
@@ -146,7 +147,12 @@ export async function POST(req: Request) {
   if (recorded === "duplicate-processed") {
     return NextResponse.json({ ok: true, received: true, duplicate: true });
   }
+  const possibleRenewal = event.type === "invoice.created" &&
+    (event.object.billing_reason === "subscription_cycle" || event.object.billing_reason == null);
   if (recorded === "needs-migration") {
+    if (possibleRenewal) {
+      return NextResponse.json({ ok: false, received: true, processed: false, reason: "needs-migration" }, { status: 503 });
+    }
     return NextResponse.json({ ok: true, received: true, processed: false, reason: "needs-migration" });
   }
   if (recorded === "error") {
@@ -158,6 +164,33 @@ export async function POST(req: Request) {
     );
   }
   // recorded === "ok" | "duplicate-unprocessed" → process (or reprocess).
+
+  if (event.type === "invoice.created") {
+    let outcome = "unchanged";
+    if (possibleRenewal) {
+      const invoiceId = event.object.id;
+      const testMode = event.testMode;
+      outcome = typeof invoiceId !== "string" || !provider.reviewOrganizationRenewalVat ? "retry"
+        : await provider.reviewOrganizationRenewalVat({ invoiceId, testMode,
+          matchesOrganization: async ({ organizationId, customerId, subscriptionId, planKey }) => {
+            const scope = { type: "organization" as const, id: organizationId };
+            const [customer, sub] = await Promise.all([
+              findSubjectBillingCustomer({ subject: scope, testMode }),
+              findScopedSubscription({ scope, planKey, testMode }),
+            ]);
+            return customer.status === "found" && customer.customerId === customerId && sub.status === "found"
+              && sub.row.testMode === testMode && sub.row.providerSubscriptionId === subscriptionId;
+          },
+          queueReview: () => queueInvoiceSaleReview(event, "renewal_vat_check"),
+        });
+    }
+    if (outcome === "retry") {
+      await markWebhookFailed(event.id, "renewal_vat_unconfirmed");
+      return NextResponse.json({ ok: false, received: true, processed: false, reason: "renewal_vat_unconfirmed" }, { status: 503 });
+    }
+    await markWebhookProcessed(event.id);
+    return NextResponse.json({ ok: true, received: true, processed: true, result: outcome });
+  }
 
   if (!isHandledEventType(event.type)) {
     await markWebhookProcessed(event.id);

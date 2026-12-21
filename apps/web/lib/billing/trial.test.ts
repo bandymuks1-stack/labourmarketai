@@ -11,6 +11,7 @@
  *   D. trialing is full paid access; customer.subscription.updated trialing ->
  *      active parses, applies (no stale/terminal block) and keeps the plan.
  */
+import { mockOrganizationTax, taxableOrder } from "@/lib/test/organization-tax-fixture";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi, beforeEach } from "vitest";
@@ -135,7 +136,7 @@ function post(planKey = "company_pilot"): Promise<Response> {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getBillingProvider).mockResolvedValue({
-    id: "stripe_test", active: true, createCheckoutSession: createSession,
+    id: "stripe_test", active: true, ...mockOrganizationTax, createCheckoutSession: createSession,
     retrievePrice: async (id: string) => ({
       ok: true,
       price: { id, unitAmountCents: 9900, currency: "eur", interval: "month", intervalCount: 1, taxBehavior: "exclusive", active: true, livemode: false },
@@ -182,6 +183,7 @@ describe("B. checkout route - trial_period_days decision reaches the provider", 
 const baseInput = {
   planKey: "company_pilot",
   priceId: "price_ORG",
+  organizationId: "org-1", providerCustomerId: "cus_1", organizationTax: taxableOrder,
   clientReferenceId: "user-1",
   successUrl: "https://x/s",
   cancelUrl: "https://x/c",
@@ -247,6 +249,8 @@ describe("D. trialing is full paid access and trial_end -> active keeps it", () 
   it("trialing and active are entitlement-identical (same plan, source, active)", () => {
     const { subscriptionStatus: _a, ...t } = ent("trialing");
     const { subscriptionStatus: _b, ...a } = ent("active");
+    expect(_a).toBe("trialing");
+    expect(_b).toBe("active");
     expect(t).toEqual(a);
   });
   it("customer.subscription.updated trialing -> active (trial end, invoice paid): parses, applies, keeps plan + org", () => {

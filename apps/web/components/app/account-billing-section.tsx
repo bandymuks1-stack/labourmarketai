@@ -111,7 +111,8 @@ export async function AccountBillingSection({
   const locale = await getLocale();
   // OI-190: why the paid plan is held — a payment dispute (open, or lost and
   // not yet followed by a new payment). Said in the page's language.
-  const disputeNotice = ent.disputeHold ? billingHoldNotice(ent.disputeHold, locale) : null;
+  // A plan paid by invoice is not held by a dispute over an old card payment.
+  const disputeNotice = ent.disputeHold && ent.source !== "manual_override" ? billingHoldNotice(ent.disputeHold, locale) : null;
   const endsOnDate = formatPeriodEnd(ent.currentPeriodEnd, locale);
   const hasSubscription = ent.source === "subscription";
   // D3: the section is live for BOTH adapter states; the TEST badge only in test.
@@ -245,10 +246,14 @@ export async function AccountBillingSection({
   // honest about it. The Customer Portal is the path to fix or cancel.
   // No LIVE order while the paid terms are a draft (the server refuses it too).
   const ordersOpen = paidOrdersOpen(cfg);
+  // The organization pays this plan by invoice: named with its end date, and no
+  // card order is offered beside it.
+  const invoicePlan = ent.source === "manual_override" && !readOnly;
   const canOrder =
     ordersOpen &&
     Boolean(subject && subject.subject?.type === "organization" && subject.billingAuthority) &&
     !hasSubscription &&
+    !invoicePlan &&
     !subscriptionBlocksCheckout(status) &&
     !syncing;
 
@@ -275,11 +280,20 @@ export async function AccountBillingSection({
     (ent.source === "manual_override" || ent.source === "free");
   // A plan is named by its localized name only (planBoundary.plans.*), never
   // by its raw key; a key outside the plan catalogue names nothing.
-  const tBoundary = billingOn && (hasSubscription || showEffectivePlan) && getPlan(ent.effectivePlanKey)
+  const tBoundary = (invoicePlan || (billingOn && (hasSubscription || showEffectivePlan))) && getPlan(ent.effectivePlanKey)
     ? await getTranslations("planBoundary")
     : null;
   const planName = tBoundary ? tBoundary(`plans.${ent.effectivePlanKey}` as never) : null;
   const effectivePlanName = showEffectivePlan ? planName : null;
+  const invoicePlanLine = invoicePlan && planName ? (
+    <>
+      <p className="text-sm text-text-primary" data-testid="account-billing-invoice-plan"
+        data-plan-key={ent.effectivePlanKey}>
+        {t("planLabel")}: {planName}
+      </p>
+      {endsOnDate ? <p className="text-sm text-text-secondary">{t("validUntil", { date: endsOnDate })}</p> : null}
+    </>
+  ) : null;
   // OI-189: BUSINESS / PREMIUM are offered (order or plan change) ONLY while
   // orderable — price slot set AND plan row active (deny by default). Read
   // only when a control could be shown at all.
@@ -320,6 +334,7 @@ export async function AccountBillingSection({
         data-testid="account-billing-status"
         data-billing-state={cfg.state}
         data-subscription-status={status}
+        data-test-billing-manager={cfg.state === "stripe_test" && !readOnly && organizationId ? organizationId : undefined}
       >
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
@@ -361,9 +376,9 @@ export async function AccountBillingSection({
         </p>
       ) : !billingOn ? (
         <div className="mt-2 flex flex-col gap-2">
-          {!personalPortalAvailable ? (
+          {invoicePlanLine ?? (!personalPortalAvailable ? (
             <p className="text-sm leading-relaxed text-text-secondary">{t("disabled")}</p>
-          ) : null}
+          ) : null)}
           {portalControl}
         </div>
       ) : (
@@ -457,7 +472,7 @@ export async function AccountBillingSection({
                   ) : null}
                 </>
               ) : (
-                <p className="text-sm text-text-secondary">{t("none")}</p>
+                invoicePlanLine ?? <p className="text-sm text-text-secondary">{t("none")}</p>
               )}
               {canOrder && !readOnly ? (
                 <div className="flex flex-col gap-1" data-testid="account-billing-order">

@@ -48,7 +48,8 @@ const LEVEL_DOT: Record<CvSkillOverviewRow["level"], string> = {
 /**
  * Skills and experience (owner's final standard 2026-11-26): one row per
  * skill with the time the journal gives to that skill alone, as a bar of the
- * journal's attributed time. A skill whose time is unknown has no bar. A row
+ * journal's attributed time, and under it the time worked together with other work,
+ * never added to it. A skill with no time of its own has no bar. A row
  * opens the work behind it. Never a proficiency level and never a score.
  */
 export function CvSkillOverview({
@@ -101,10 +102,10 @@ export function CvSkillOverview({
                     <span className="block h-full rounded-full bg-brand-blue" style={{ width: `${row.share * 100}%` }} data-testid="cv-overview-skill-share" />
                   </span>
                 ) : null}
+                {row.involvementHours ? <span className="col-span-3 block pl-4 text-meta tabular-nums text-text-secondary">{row.involvementHours}</span> : null}
               </summary>
               <div className="flex min-w-0 flex-col gap-2 pb-4 pl-4">
                 {row.confirmation ? <p className="text-meta font-medium text-state-success">{row.confirmation}</p> : null}
-                {row.involvementHours ? <p className="text-meta text-text-secondary">{row.involvementHours}</p> : null}
                 {row.connections.length > 0 ? (
                   <ul className="flex min-w-0 flex-col gap-2">
                     {row.connections.map((work) => (

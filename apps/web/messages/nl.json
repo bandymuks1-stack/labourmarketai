@@ -1534,6 +1534,8 @@
       "accommodationNote": "Huisvestingslocaties zijn nog geen aparte datalaag — ze verschijnen als echte signalen zodra die laag is toegevoegd."
     },
     "world": {
+      "crewUnread": "Mensen konden niet worden geladen",
+      "crewUnnamed": "Persoon zonder naam",
       "layersLabel": "Kaartlagen",
       "layers": {
         "demand": "Vraag",
@@ -8893,8 +8895,8 @@
     "skillHoursOwn": "{hours} u, uw eigen registratie",
     "skillHoursConfirmed": "{hours} u, waarvan {confirmed} u bevestigd door een manager",
     "skillHoursHint": "uren uit werkjournaalregistraties die alleen aan deze vaardigheid gekoppeld zijn",
-    "skillInvolvedHours": "betrokken bij {hours} u werk dat niet alleen aan deze vaardigheid is toegeschreven — het eigen deel is onbekend",
-    "skillInvolvedHoursAlso": "plus betrokken bij {hours} u, niet alleen aan haar toegeschreven",
+    "skillInvolvedHours": "{hours} u samen met ander werk",
+    "skillInvolvedHoursAlso": "{hours} u samen met ander werk",
     "skillInvolvedHoursHint": "Tijd van journaalitems waarin deze vaardigheid meedeed, maar die de registraties niet alleen aan haar kunnen geven — het item gebruikte ook andere vaardigheden, of de tijd is over soorten werk verdeeld zonder te zeggen waar. Nooit verdeeld en nooit bij uw totaal opgeteld.",
     "selfStatedTitle": "Zelf opgegeven, nog geen registraties",
     "variantsFolded": "{count} spellingen",
@@ -9719,6 +9721,7 @@
       "findAnother": "Andere werknemer zoeken",
       "proposeAgain": "Opnieuw voorstellen met nieuwe datums",
       "needClosed": "De werkgever heeft deze vraag gesloten, dus u kunt het voorstel niet meer accepteren. Afwijzen kan nog wel.",
+      "interestWithdrawn": "U hebt uw interesse in deze behoefte ingetrokken, dus dit voorstel kan nu niet worden geaccepteerd. U kunt opnieuw interesse in de behoefte tonen om het te accepteren, of het afwijzen.",
       "planning": "Bekijk in kalender"
     },
     "connections": {
@@ -9939,6 +9942,16 @@
       "unavailable": "Momenteel niet beschikbaar.",
       "empty": "Nog geen abonnementen.",
       "manual": "handmatige override"
+    },
+    "invoicePlan": {
+      "title": "Abonnement op factuur",
+      "organization": "Organisatie",
+      "until": "Geldig tot en met",
+      "invoice": "Factuurnummer",
+      "end": "Nu beëindigen",
+      "invalid": "Controleer de datum en het factuurnummer.",
+      "noOwner": "Deze organisatie heeft geen eigenaar.",
+      "hasSubscription": "Deze organisatie heeft een abonnement met kaartbetaling. Zeg dat eerst op in Stripe."
     },
     "override": {
       "title": "Handmatige pilottoegang",
@@ -11543,6 +11556,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Geldig tot en met {date}",
     "ordersClosed": "Nieuwe betaalde bestellingen en wijzigingen van abonnement zijn nog niet mogelijk: de voorwaarden voor betaalde diensten zijn nog niet gepubliceerd. Er wordt niets in rekening gebracht.",
     "invoices": {
       "title": "Facturen",
@@ -11769,6 +11783,7 @@
       "withdrawGrant": "Contactgegevens intrekken",
       "withdrawGrantNote": "Je kunt dit op elk moment intrekken. Het bedrijf verliest dan de toegang tot de gegevens die je deelde; wat het al gelezen heeft, wordt niet ongedaan gemaakt.",
       "withdrawnNote": "Ingetrokken. Dit bedrijf heeft geen toegang meer tot je contactgegevens.",
+      "interestWithdrawn": "U hebt uw interesse in deze behoefte ingetrokken, dus dit kan nu niet worden geaccepteerd. U kunt eerst opnieuw interesse in de behoefte tonen.",
       "grantedNote": "Toegestaan. Deze toestemming staat in je toestemmingsgeschiedenis hieronder.",
       "declinedNote": "Afgewezen. Er is niets gedeeld.",
       "error": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
@@ -13325,7 +13340,7 @@
       "assignToProject": "Aan een project toewijzen"
     },
     "recheck": {
-      "withdrew": "Deze persoon heeft zich teruggetrokken van deze behoefte. Er is niets verzonden.",
+      "notAvailable": "Deze persoon is niet beschikbaar voor deze behoefte. Er is niets verzonden of gewijzigd.",
       "interestUnread": "Opgestoken handen konden nu niet worden gelezen, dus er is niets verzonden. Probeer het zo opnieuw."
     }
   },
@@ -20328,6 +20343,7 @@
       "already_withdrawn": "Dit aanbod was al ingetrokken."
     },
     "refusal": {
+      "crew_not_available": "Deze ploeg is niet beschikbaar voor deze behoefte. Er is niets gewijzigd.",
       "not_authed": "Meld u opnieuw aan om door te gaan.",
       "not_authorized": "U mag dit niet doen voor dit team of deze vraag.",
       "demand_not_offerable": "Voor deze vraag kan geen team worden aangeboden (gesloten, geen personeelsvraag of uw eigen vraag).",
@@ -20374,7 +20390,8 @@
       "candidate_limit_reached": "Op één aanbod kunnen hoogstens 10 kandidaten worden voorgesteld.",
       "not_an_agency_offer": "Alleen het aanbod van een uitzendbureau kan kandidaten noemen.",
       "worker_declined": "Deze persoon vroeg om niet voor deze behoefte te worden voorgesteld.",
-      "not_need_owner": "Alleen wie deze behoefte plaatste, kan een kandidaat kiezen."
+      "not_need_owner": "Alleen wie deze behoefte plaatste, kan een kandidaat kiezen.",
+      "agency_not_yours": "Dat bedrijf is niet uw bureau."
     },
     "received": {
       "title": "Voor deze vraag aangeboden teams",
@@ -20565,6 +20582,16 @@
       "add": "Deze persoon voorstellen",
       "added": "Kandidaat voorgesteld.",
       "unavailable": "Niet meer beschikbaar: niet in uw bestand of niet zichtbaar voor bedrijven"
+    },
+    "agencyChoice": {
+      "heading": "Welke bureaus u mogen voorstellen",
+      "intro": "U beslist of een bureau u aan bedrijven mag voorstellen. Verbiedt u het, dan kan het bureau u niet meer voorstellen tot u het weer toestaat. Voorstellen en boekingen die al gedaan zijn, blijven zoals ze zijn.",
+      "allowed": "mag u voorstellen",
+      "forbidden": "mag u niet voorstellen",
+      "forbid": "Stel mij niet voor",
+      "allow": "Weer toestaan",
+      "savedForbidden": "Dit bureau kan u niet meer voorstellen.",
+      "savedAllowed": "Dit bureau mag u weer voorstellen."
     }
   },
   "teamAssignment": {
@@ -21690,19 +21717,35 @@
     "terms": "Ik ga akkoord met de Voorwaarden voor betaalde diensten (versie {version}).",
     "termsLink": "Lees de voorwaarden",
     "business": "Ik ben bevoegd deze organisatie te binden, die als bedrijf koopt, niet als consument.",
-    "required": "Vink beide vakjes aan om naar de betaling te gaan."
+    "required": "Vink beide vakjes aan om naar de betaling te gaan.",
+    "addVat": "Een EU-btw-nummer opgeven",
+    "billingAddress": "Factuuradres",
+    "country": "Land",
+    "street": "Straat en huisnummer",
+    "city": "Plaats",
+    "postCode": "Postcode",
+    "vatNumber": "EU-btw-nummer met landcode",
+    "vatHint": "Als VIES een btw-nummer uit een ander EU-land niet kan bevestigen, gelden de normale btw-regels. Controleer het totaalbedrag voordat u betaalt.",
+    "vatError": "Controleer het land, het adres en het btw-nummer. U kunt ook zonder nummer doorgaan.",
+    "replaceVat": "Volgens VIES is het opgeslagen btw-nummer ongeldig. Ik ga ermee akkoord dit van toekomstige facturen te verwijderen en zonder dit nummer verder te gaan.",
+    "checkoutError": "Het afrekenen kon niet starten. Controleer uw abonnementsstatus voordat u het opnieuw probeert.",
+    "changeError": "Uw abonnement kon niet worden gewijzigd. Controleer het huidige abonnement en geplande wijzigingen.",
+    "vatUnavailable": "Het opgeslagen btw-nummer kon niet worden gecontroleerd. Het is niet gewijzigd. Probeer het later opnieuw.",
+    "vatCorrection": "Neem contact op met de verkoper om uw factuurgegevens te corrigeren.",
+    "pendingDowngrade": "Er staat al een goedkoper abonnement gepland. Kies eerst voor behoud van uw huidige abonnement als u die wijziging wilt annuleren. Daarna kunt u een ander abonnement bestellen.",
+    "scheduleUnknown": "De geplande wijziging kon niet veilig worden aangepast. Controleer uw abonnement of neem contact op met de verkoper."
   },
   "cvMarketReach": {
     "title": "Waar uw werk gevraagd wordt",
     "summary": "{count, plural, one {# open vacature} other {# open vacatures}} voor {profession} in {countries, plural, one {# land} other {# landen}}.",
     "none": "Er wordt nu niets geadverteerd voor {profession}.",
     "derived": "uit vermeldingen",
-    "countriesTitle": "Landen — open de banen daar",
+    "countriesTitle": "Landen",
     "ads": "{count, plural, one {# vacature} other {# vacatures}}",
     "scopeWindow": "Landen en vaardigheden geteld over de {window} nieuwste vacatures.",
-    "provenTitle": "Uw aangetoonde vaardigheden waar werkgevers om vragen",
-    "onCvTitle": "Op uw cv, nog niet bevestigd door werk",
-    "notYetTitle": "Vaak gevraagd, nog niet op uw cv",
+    "provenTitle": "Aangetoonde vaardigheden",
+    "onCvTitle": "Nog niet bevestigd",
+    "notYetTitle": "Niet op het cv",
     "askedIn": "{count, plural, one {in # vacature} other {in # vacatures}}",
     "allJobs": "Alle banen: {profession}",
     "openMap": "Open de marktkaart",
