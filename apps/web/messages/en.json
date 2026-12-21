@@ -5396,7 +5396,7 @@
         },
         {
           "q": "Can we control worker visibility?",
-          "a": "Each person decides whether employers can find their profile. You decide which client to propose them to, and the person confirms the work."
+          "a": "Each person decides whether employers can find their profile. You decide which client to propose them to, and the person accepts or declines the job."
         },
         {
           "q": "Can one worker serve multiple clients?",
