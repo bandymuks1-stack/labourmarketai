@@ -4347,8 +4347,6 @@
       "email_label": "E-post",
       "password_label": "Lösenord",
       "forgot_password": "Glömt lösenordet?",
-      "reset_password_cta": "Återställ lösenord",
-      "reset_password_help": "Vi mejlar dig en återställningslänk – du behöver inte ditt gamla lösenord.",
       "reset_success": "Lösenordet är uppdaterat. Logga in med ditt nya lösenord.",
       "submit_label": "Logga in",
       "signing": "Loggar in...",
@@ -5356,10 +5354,10 @@
       },
       "subcopy": "Hantera dina arbetstagare, koppla dem till kundernas behov och förmedla kontakter – utan att förlora överblick eller kontroll.",
       "bullets": [
-        "Poolens storlek — alla arbetstagare du förvaltar i en överblick.",
-        "Fördelning per yrke — kapacitet per färdighet, enligt profilerna.",
-        "Uppdragsstatus — Aktiv, Väntande, Tillgänglig.",
-        "Flera kunder — placera rätt personer hos olika kunder."
+        "Lista — varje person du hanterar, med kopplingsstatus.",
+        "Tillgänglighet — så som varje person själv har angett den.",
+        "Kundbehov — de behov som kopplade kunder har delat med dig.",
+        "Förslag — kandidaterna du har föreslagit och varje kunds beslut."
       ]
     },
     "journey": {
@@ -5375,12 +5373,12 @@
           "desc": "Styr dina personer mot öppna roller hos kunder."
         },
         {
-          "title": "Hantera uppdrag",
-          "desc": "Följ aktiva, väntande och tillgängliga."
+          "title": "Föreslå kandidater",
+          "desc": "Föreslå en person till ett delat behov och se kundens beslut."
         },
         {
-          "title": "Väx din pool",
-          "desc": "Bygg kapacitet där efterfrågan ökar."
+          "title": "Lägg till kunder",
+          "desc": "Bjud in fler kundföretag."
         }
       ]
     },
@@ -5398,11 +5396,11 @@
         },
         {
           "q": "Kan vi styra arbetstagarnas synlighet?",
-          "a": "Ja — offentligt, bara bemanningsföretag eller direkt, per arbetstagare och per behov."
+          "a": "Varje person bestämmer själv om arbetsgivare kan hitta profilen. Du bestämmer vilken kund du föreslår personen till, och personen bekräftar arbetet."
         },
         {
           "q": "Kan en arbetstagare arbeta för flera kunder?",
-          "a": "Ja, med uppföljning av uppdragsstatus så att inget dubbelbokas."
+          "a": "Ja, du kan föreslå samma person till flera kunders behov. Plattformen stoppar inte dubbelbokningar, så kontrollera tillgängligheten först."
         }
       ]
     },
@@ -5614,7 +5612,7 @@
           "subcopy": "För byggentreprenörer och underentreprenörer. Berätta vilka specialister du behöver – svetsare, elektriker, snickare, ställningsbyggare – hur många, var och från när.",
           "cta": "Beskriv arbetstagarna du behöver",
           "points": [
-            "Att skicka en förfrågan är gratis och kräver inget konto, bara en e-postadress för kontakt. Ingenting publiceras automatiskt.",
+            "Att skicka en förfrågan är gratis. Ingenting publiceras automatiskt.",
             "Vi letar efter personer vars registrerade arbete passar ert behov. Om ingen lämplig matchning finns ännu säger vi det.",
             "För förfrågningar inom bygg kan vårt partnerföretag samordna dokument och introduktion, med en person som hanterar varje steg."
           ]
@@ -5628,7 +5626,7 @@
           "subcopy": "För byggentreprenörer och underentreprenörer. Berätta vilka specialister du behöver – svetsare, elektriker, snickare, ställningsbyggare – hur många, var och från när.",
           "cta": "Beskriv arbetstagarna du behöver",
           "points": [
-            "Att skicka en förfrågan är gratis och kräver inget konto, bara en e-postadress för kontakt. Ingenting publiceras automatiskt.",
+            "Att skicka en förfrågan är gratis. Ingenting publiceras automatiskt.",
             "Vi letar efter personer vars registrerade arbete passar ert behov. Om ingen lämplig matchning finns ännu säger vi det.",
             "För förfrågningar inom bygg kan vårt partnerföretag samordna dokument och introduktion, med en person som hanterar varje steg."
           ]
@@ -5642,7 +5640,7 @@
           "subcopy": "För byggentreprenörer och underentreprenörer. Berätta vilka specialister du behöver – svetsare, elektriker, snickare, ställningsbyggare – hur många, var och från när.",
           "cta": "Beskriv arbetstagarna du behöver",
           "points": [
-            "Att skicka en förfrågan är gratis och kräver inget konto, bara en e-postadress för kontakt. Ingenting publiceras automatiskt.",
+            "Att skicka en förfrågan är gratis. Ingenting publiceras automatiskt.",
             "Vi letar efter personer vars registrerade arbete passar ert behov. Om ingen lämplig matchning finns ännu säger vi det.",
             "För förfrågningar inom bygg kan vårt partnerföretag samordna dokument och introduktion, med en person som hanterar varje steg."
           ]
@@ -5658,7 +5656,7 @@
           "subcopy": "För huvudentreprenörer och företag med ett arbetspaket att lämna över. Berätta om yrket, omfattningen, platsen och datumen – och om du vill ha en underentreprenör eller ett helt arbetslag.",
           "cta": "Beskriv arbetspaketet",
           "points": [
-            "Att skicka in arbetspaketet är gratis och kräver inget konto, bara en e-postadress för kontakt. Ingenting publiceras automatiskt.",
+            "Att skicka in arbetspaketet är gratis. Ingenting publiceras automatiskt.",
             "Med ett kostnadsfritt företagskonto kan underentreprenörer och bemanningsföretag erbjuda dig ett arbetslag som en enhet. Du jämför erbjudandena och kommer överens om villkoren direkt med dem.",
             "När ett arbetslag arbetar i ditt projekt registrerar medlemmarna sina timmar där och du ser dem. Om inget lämpligt arbetslag finns ännu säger vi det."
           ]
@@ -5672,7 +5670,7 @@
           "subcopy": "För företag som vill att ett bemanningsföretag ska hyra ut eller rekrytera arbetstagare. Berätta vilka personer du behöver, hur många, var och från när, och välj leverans via bemanningsföretag.",
           "cta": "Beskriv personerna du behöver",
           "points": [
-            "Att skicka in en förfrågan är gratis och kräver inget konto, bara en e-postadress för kontakt. Ingenting publiceras automatiskt.",
+            "Att skicka in en förfrågan är gratis. Ingenting publiceras automatiskt.",
             "Bemanningsföretag på LabourMarket.ai anger vilka arbetstagare de kan erbjuda. Med ett kostnadsfritt företagskonto ser du det utbudet.",
             "Arbetstagare, företag och bemanningsföretag använder samma plattform. Om ingen lämplig partner finns ännu säger vi det – vi hittar aldrig på en matchning."
           ]
@@ -5694,8 +5692,8 @@
           "body": "Dela kunders behov och placera rätt personer snabbare med förklarad matchningsriktning."
         },
         {
-          "title": "Synlighetsinställningar",
-          "body": "Välj vad som är offentligt, bara för bemanningsföretag eller direkt — du styr synligheten."
+          "title": "Kundkopplingar",
+          "body": "Bjud in ett kundföretag. Kunden delar ett behov med dig och du föreslår kandidater till det."
         }
       ],
       "screenshot": "Flöde i bemanningsläge",
@@ -5752,9 +5750,8 @@
     "titleAccent": "satta rättvist.",
     "subcopyLive": "Priserna gäller. Aktivering sker i organisationskontot genom en säker Stripe-betalning; inget debiteras på den här sidan.",
     "subcopy": "Priserna är inte slutgiltiga, och fakturering startas aldrig åt dig på den här sidan. Nivåerna nedan beskriver omfattning; aktiveringen är manuell – hör av dig så bekräftar vi pris och omfattning med dig innan något startar.",
-    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Fyra planer erbjuds: Gratis och de betalda planerna START, BUSINESS och PREMIUM, de visas nedan. De kan ännu inte köpas online, och inget debiteras på den här sidan.",
+    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Fyra planer erbjuds: Gratis och de betalda planerna START, BUSINESS och PREMIUM. Onlinebetalning är inte öppen ännu: välj en plan och skicka en beställningsförfrågan.",
     "trialNote": "En organisations första prenumeration börjar med en 14 dagars provperiod. Därefter debiteras kortet månadspriset, och du kan avsluta innan provperioden tar slut.",
-    "planCta": "Gå med i väntelistan för den här planen",
     "featuresLabel": "Ingår",
     "plans": {
       "free": {
@@ -5850,7 +5847,7 @@
     "priceState": {
       "draft_pricing": "Priserna är inte slutgiltiga – inget kan köpas ännu.",
       "owner_confirmed": "Priserna är bekräftade. Inget debiteras på den här sidan. Priserna anges exklusive moms.",
-      "owner_confirmed_closed": "Onlinebetalning är inte öppen ännu; inget debiteras på den här sidan. Priserna anges exklusive moms."
+      "owner_confirmed_closed": "Pris exklusive moms."
     },
     "individual": {
       "name": "Särskilda krav",
@@ -5862,12 +5859,14 @@
     "priceFree": "€0",
     "pricePerMonth": "€{price}/månad",
     "ctaStartFree": "Kom igång gratis i ditt organisationskonto",
+    "ctaCreateAccount": "Skapa konto",
+    "ctaOrder": "Beställ {plan}",
     "ctaSubscribe": "Aktivera i ditt organisationskonto",
     "faqClosed": [
-      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: START, BUSINESS och PREMIUM är betalda; BUSINESS och PREMIUM ger större omfattning, och PREMIUM lägger till prioriterad support. Onlinebetalning är inte öppen ännu, så inget debiteras i dag. Byråverktygen för att erbjuda arbetstagare till era kunder ingår i varje plan, även Gratis, utan kundgräns.",
+      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: START, BUSINESS och PREMIUM är betalda; BUSINESS och PREMIUM ger större omfattning, och PREMIUM lägger till prioriterad support. Byråverktygen för att erbjuda arbetstagare till era kunder ingår i varje plan, även Gratis, utan kundgräns.",
       "Ja. Personer förblir kostnadsfria, och det är gratis att registrera en organisation och publicera dess personalbehov.",
-      "Onlinebetalning är inte öppen för allmänheten ännu, så inget kan köpas här. Registrering och publicering av personalbehov är gratis.",
-      "Planerna START, BUSINESS och PREMIUM har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
+      "Du beställer en plan med en förfrågan: välj planen och ange företagsnamn och e-postadress. Inget debiteras på den här sidan.",
+      "Planerna START, BUSINESS och PREMIUM har ingen fast gräns för aktiva positioner. En gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
     ]
   },
   "privacySelfService": {
@@ -9576,8 +9575,6 @@
   },
   "planBoundary": {
     "title": "Vad varje plan omfattar",
-    "subcopy": "Inget på den här sidan kan köpas och inget kort efterfrågas. De betalda planerna visas så att du vet vad var och en omfattar.",
-    "note": "Planerna beskriver omfattning, inte aktiv debitering. Inget debiteras på den här sidan.",
     "plans": {
       "free_worker": "Arbetstagare gratis",
       "worker_plus": "Extra funktioner för personer (erbjuds inte)",
@@ -9588,36 +9585,12 @@
       "company_business": "BUSINESS",
       "company_premium": "PREMIUM"
     },
-    "access": {
-      "free": "Gratis",
-      "payment_not_enabled": "Kan inte köpas än",
-      "internal": "Intern"
-    },
-    "audience": {
-      "worker": "Arbetstagare",
-      "company": "Företag",
-      "agency": "Bemanningsföretag",
-      "admin": "Admin"
-    },
-    "cta": {
-      "use": "Tillgänglig nu",
-      "request_pilot_access": "De första kunderna sätts upp av teamet",
-      "contact": "Ordnas individuellt"
-    },
     "readiness": {
       "draft_pricing": "Inget pris här är slutgiltigt och inget kan köpas ännu.",
       "owner_confirmed": "De betalda planerna kan inte köpas förrän onlinebetalning öppnar."
     },
     "featuresLabel": "Ingår",
     "limitValue": "upp till {count} när betalda planer startar",
-    "freeToday": {
-      "freeTitle": "Gratis idag",
-      "free": "Allt du kan använda i produkten i dag är gratis, och inget ber om ett kort.",
-      "paidTitle": "Betald plan",
-      "paid": "Går inte att köpa än.",
-      "preparedTitle": "Betald, kan inte köpas än",
-      "prepared": "Det finns ingen betalsida och inget kan köpas. De första kunderna får den betalda planens funktioner direkt från teamet."
-    },
     "features": {
       "worker_profile": "Arbetstagarprofil",
       "worker_journal": "Arbetsjournal",
@@ -10029,7 +10002,6 @@
     "banner": {
       "badge": "Tidig åtkomst",
       "bodyLive": "START-planen kan aktiveras på kontot med säker betalning. Vi betjänar fortfarande de första kunderna direkt: att skicka en förfrågan om arbetskraft är gratis, och den slutliga omfattningen kommer vi överens om innan arbetet börjar.",
-      "body": "Offentliga betalningar är inte aktiverade ännu. De första kunderna betjänas direkt: att skicka en förfrågan om arbetskraft är gratis, och det slutliga priset bekräftas alltid med dig innan något betalt arbete börjar.",
       "cta": "Skicka en förfrågan om arbetskraft"
     },
     "title": "Rekryteringstjänst från UAB ”Nonstop Group”",
@@ -10052,7 +10024,7 @@
         "body": "En framgångsavgift per anställning gäller endast om den har avtalats med dig i förväg. Dess belopp och villkor bekräftas skriftligt med dig innan något betalt arbete påbörjas. En separat samordningsavgift gäller endast när samordning av dokument eller introduktion faktiskt har levererats."
       }
     ],
-    "note": "Två saker löper parallellt, och den här sidan beskriver den andra. Själva plattformen är automatisk: jobbtavlan är offentlig, förhandsvisningen av matchningar är öppen utan konto, och en angiven förfrågan ger en rangordnad kortlista som förklarar varför varje person passar – och den delen är gratis. Den betalda tjänsten ovan är den mänskliga: en operatör läser din förfrågan, kontaktar dig och kontrollerar kortlistan manuellt innan någon föreslås för dig. Ett helt team kan redan erbjuda sig mot din förfrågan som en enhet och, när båda parter är överens, ansluta till ditt projekt som ett team; den automatiska kortlistan föreslår ännu inte hela team – den rangordnar personer en och en.",
+    "note": "Två saker löper parallellt, och den här sidan beskriver den andra. Själva plattformen är automatisk: jobbtavlan och förhandsvisningen av matchningar är offentliga, och en angiven förfrågan ger en rangordnad kortlista som förklarar varför varje person passar – och den delen är gratis. Den betalda tjänsten ovan är den mänskliga: en operatör läser din förfrågan, kontaktar dig och kontrollerar kortlistan manuellt innan någon föreslås för dig. Ett helt team kan redan erbjuda sig mot din förfrågan som en enhet och, när båda parter är överens, ansluta till ditt projekt som ett team; den automatiska kortlistan föreslår ännu inte hela team – den rangordnar personer en och en.",
     "ctaLabel": "Skicka en förfrågan om arbetskraft →"
   },
   "adminLaunchReadiness": {
@@ -10838,7 +10810,7 @@
     "profession": "Bransch och typ av arbete som behövs",
     "country": "Land",
     "countryHelp": "Välj landet där arbetstagarna behövs.",
-    "honestNote": "Fyll i din förfrågan – vi strukturerar den tydligt och förbereder den för uppföljning. Inget publiceras automatiskt.",
+    "honestNote": "Inget publiceras automatiskt.",
     "countries": {
       "LT": "Litauen",
       "LV": "Lettland",
@@ -10899,12 +10871,12 @@
     "aiNone": "Inget förslag togs fram – granska dina uppgifter.",
     "statusInvalid": "Vissa uppgifter behöver rättas. Kontrollera formuläret.",
     "statusError": "Något gick fel. Försök igen.",
-    "bridgeNote": "Du behöver inget konto för att skicka en förfrågan. När vi har bekräftat mottagandet kan du ta över förfrågan med ett kostnadsfritt företagskonto med samma e-postadress. Bekräfta först adressen. Du kan också publicera jobb och spara kandidater från kontot.",
+    "bridgeNote": "När vi har bekräftat mottagandet kan du ta över förfrågan med ett kostnadsfritt företagskonto med samma e-postadress. Bekräfta först adressen. Du kan också publicera jobb och spara kandidater från kontot.",
     "bridgeSignup": "Skapa ett kostnadsfritt konto",
     "bridgeLogin": "Har du redan ett konto? Logga in",
     "autoSuggested": "Föreslaget utifrån din beskrivning – kontrollera och justera vid behov. Inget skickas automatiskt.",
     "preparedTitle": "Vi kunde inte bekräfta att vi tagit emot din förfrågan",
-    "preparedBody": "Kontrollera uppgifterna och försök igen om några minuter. Du behöver inget konto för att skicka en förfrågan.",
+    "preparedBody": "Kontrollera uppgifterna och försök igen om några minuter.",
     "receivedTitle": "Förfrågan mottagen",
     "receivedBody": "Vi har tagit emot din förfrågan och sparar den för uppföljning med dig. För att se den i ett konto, skapa ett företagskonto eller logga in med samma e-postadress som du angav här. När du har visat att adressen är din visas förfrågan bland förfrågningarna i ditt konto och du kan ta över den där. Den kopplas inte automatiskt, och ett konto med en annan adress ser den inte.",
     "partnerRouteTitle": "För byggförfrågningar – en väg via partnerföretag",
@@ -14282,7 +14254,7 @@
   "calculators": {
     "projectCost": {
       "title": "Kostnadskalkylator för arbete och projekt",
-      "lede": "Uppskatta kostnaden för ett jobb eller projekt utifrån dina egna siffror – arbetstagare, timmar, priser, material och extra kostnader. Fungerar för bygg, logistik, städ, hotell och restaurang, tillverkning, vård och omsorg, administration, IT-tjänster med mera. Gratis, inget konto, inget sparas.",
+      "lede": "Uppskatta kostnaden för ett jobb eller projekt utifrån dina egna siffror – arbetstagare, timmar, priser, material och extra kostnader. Fungerar för bygg, logistik, städ, hotell och restaurang, tillverkning, vård och omsorg, administration, IT-tjänster med mera. Gratis, inget sparas.",
       "honesty": {
         "title": "Så fungerar kalkylatorn",
         "body": "Varje siffra beräknas enbart utifrån de siffror du anger, med öppen aritmetik. Resultatet är en preliminär uppskattning som hjälper dig att planera – det är inget erbjudande, och inga marknadspriser antas.",
@@ -14355,9 +14327,9 @@
         "csv": "Ladda ner CSV",
         "print": "Skriv ut / spara som PDF",
         "ctaTitle": "Gör om uppskattningen till en verklig förfrågan om arbetstagare",
-        "ctaBody": "Med ett konto följer antal arbetstagare och land med till förfrågan; resten av uppskattningen kan du fylla i där. Utan konto använder du det öppna formuläret.",
+        "ctaBody": "Med ett konto följer antal arbetstagare och land med till förfrågan; resten av uppskattningen kan du fylla i där.",
         "ctaDashboard": "Skapa ett arbetsbehov (med konto)",
-        "ctaCompanyNeed": "Beskriv ett behov utan konto",
+        "ctaCompanyNeed": "Beskriv ett behov",
         "ctaCompanyNeedHelp": "Det öppna formuläret tar bara emot antal arbetstagare och land – inga priser och inga beskrivningar skickas vidare."
       }
     }

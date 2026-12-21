@@ -68,11 +68,11 @@
           "q": "[EN] How much does it cost agencies?"
         },
         {
-          "a": "[EN] Yes — public, agencies-only or direct, per worker and per demand.",
+          "a": "[EN] Each person decides whether employers can find their profile. You decide which client to propose them to, and the person confirms the work.",
           "q": "[EN] Can we control worker visibility?"
         },
         {
-          "a": "[EN] Yes, with assignment status tracking so nothing is double-booked.",
+          "a": "[EN] Yes, you can propose the same person for several clients' needs. The platform does not stop double-booking, so check availability before you propose.",
           "q": "[EN] Can one worker serve multiple clients?"
         }
       ]
@@ -90,21 +90,21 @@
           "title": "[EN] Connect to client demand"
         },
         {
-          "desc": "[EN] Track active, pending and available.",
-          "title": "[EN] Manage assignments"
+          "desc": "[EN] Propose a person for a shared need and see the client's decision.",
+          "title": "[EN] Propose candidates"
         },
         {
-          "desc": "[EN] Add capacity where demand is rising.",
-          "title": "[EN] Grow your pool"
+          "desc": "[EN] Invite more client companies.",
+          "title": "[EN] Add clients"
         }
       ]
     },
     "pool": {
       "bullets": [
-        "[EN] Pool size — every managed worker at a glance.",
-        "[EN] Trade breakdown — capacity by skill, live.",
-        "[EN] Assignment status — Active, Pending, Available.",
-        "[EN] Multi-client — place the right people across clients."
+        "[EN] Roster — every person you manage, with their link status.",
+        "[EN] Availability — as each person has stated it.",
+        "[EN] Client needs — the needs connected clients have shared with you.",
+        "[EN] Offers — the candidates you proposed and each client's decision."
       ],
       "eyebrow": "[EN] Your control room",
       "headline": {
@@ -902,8 +902,8 @@
           "title": "[EN] Broker with leverage"
         },
         {
-          "body": "[EN] Choose what is public, agencies-only, or direct — you control exposure.",
-          "title": "[EN] Visibility controls"
+          "body": "[EN] Invite a client company. The client shares a need with you, and you propose candidates for it.",
+          "title": "[EN] Client connections"
         }
       ],
       "cta": "[EN] Create an agency account",
@@ -1043,7 +1043,6 @@
     ],
     "faqTitle": "Biežāk uzdotie jautājumi par cenām",
     "featuresLabel": "Iekļauts",
-    "planCta": "Pierakstīties gaidīšanas sarakstā šim plānam",
     "plans": {
       "agency": {
         "features": [
@@ -1112,7 +1111,7 @@
     },
     "subcopyLive": "Cenas ir spēkā. Aktivizēšana notiek organizācijas kontā ar drošu Stripe maksājumu; šajā lapā nekas netiek iekasēts.",
     "subcopy": "Cenas vēl nav galīgas, un norēķini šajā lapā jums nekad netiek uzsākti. Zemāk esošie līmeņi apraksta apjomu; aktivizēšana ir manuāla — sazinieties ar mums, un mēs pirms jebkā uzsākšanas apstiprināsim cenas un apjomu.",
-    "subcopyConfirmed": "Cenas ir apstiprinātas. Aktivizēšana tiešsaistē vēl nav atvērta — pierakstieties gaidīšanas sarakstā, un mēs ar jums sazināsimies, lai manuāli uzsāktu jūsu organizāciju; šajā lapā nekas netiek iekasēts.",
+    "subcopyConfirmed": "Reģistrācija ir bez maksas gan cilvēkiem, gan organizācijām, un darbaspēka vajadzību publicēšana ir bez maksas. Tiek piedāvāti četri plāni: bezmaksas un maksas START, BUSINESS un PREMIUM. Maksājumi tiešsaistē vēl nav atvērti: izvēlieties plānu un nosūtiet pasūtījuma pieprasījumu.",
     "trialNote": "Organizācijas pirmais abonements sākas ar 14 dienu izmēģinājuma periodu. Pēc tā jūsu karte tiek apmaksāta ar mēneša cenu, un līdz tā beigām varat atcelt abonementu.",
     "title": "Vienkārši līmeņi,",
     "titleAccent": "noteikti godīgi.",
@@ -1126,6 +1125,8 @@
     "priceFree": "€0",
     "pricePerMonth": "€{price}/mēn.",
     "ctaStartFree": "Sākt bez maksas savā organizācijas kontā",
+    "ctaCreateAccount": "Izveidot kontu",
+    "ctaOrder": "Pasūtīt {plan}",
     "ctaSubscribe": "Aktivizēt savā organizācijas kontā",
     "priceState": {
       "owner_confirmed": "Cenas ir apstiprinātas. Šajā lapā nekas netiek iekasēts."

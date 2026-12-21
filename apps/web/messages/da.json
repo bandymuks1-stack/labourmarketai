@@ -4342,8 +4342,6 @@
       "email_label": "E-mail",
       "password_label": "Adgangskode",
       "forgot_password": "Glemt adgangskode?",
-      "reset_password_cta": "Nulstil adgangskode",
-      "reset_password_help": "Vi sender dig et nulstillingslink på e-mail — du behøver ikke din gamle adgangskode.",
       "reset_success": "Adgangskoden er opdateret. Log ind med din nye adgangskode.",
       "submit_label": "Log ind",
       "signing": "Logger ind...",
@@ -5351,10 +5349,10 @@
       },
       "subcopy": "Administrer dine arbejdstagere, forbind dem med kunders behov, og formidl introduktioner — uden at miste overblik eller kontrol.",
       "bullets": [
-        "Puljens størrelse — alle administrerede arbejdstagere på ét blik.",
-        "Fordeling på fag — kapacitet efter færdighed, som angivet i profilerne.",
-        "Status for tildeling — Aktiv, Afventer, Tilgængelig.",
-        "Flere kunder — placer de rette personer på tværs af kunder."
+        "Liste — hver person, I administrerer, med forbindelsesstatus.",
+        "Tilgængelighed — sådan som personen selv har angivet den.",
+        "Kundebehov — de behov, forbundne kunder har delt med jer.",
+        "Forslag — de kandidater, I har foreslået, og hver kundes beslutning."
       ]
     },
     "journey": {
@@ -5370,12 +5368,12 @@
           "desc": "Led dine folk mod kunders åbne roller."
         },
         {
-          "title": "Administrer tildelinger",
-          "desc": "Følg aktive, afventende og tilgængelige."
+          "title": "Foreslå kandidater",
+          "desc": "Foreslå en person til et delt behov, og se kundens beslutning."
         },
         {
-          "title": "Udvid din pulje",
-          "desc": "Tilføj kapacitet, hvor efterspørgslen stiger."
+          "title": "Tilføj kunder",
+          "desc": "Inviter flere kundevirksomheder."
         }
       ]
     },
@@ -5393,11 +5391,11 @@
         },
         {
           "q": "Kan vi styre arbejdstagernes synlighed?",
-          "a": "Ja — offentlig, kun for bureauer eller direkte, pr. arbejdstager og pr. efterspørgsel."
+          "a": "Hver person bestemmer selv, om arbejdsgivere kan finde profilen. I bestemmer, hvilken kunde personen foreslås til, og personen bekræfter arbejdet."
         },
         {
           "q": "Kan én arbejdstager betjene flere kunder?",
-          "a": "Ja, med opfølgning på status for tildeling, så intet bliver dobbeltbooket."
+          "a": "Ja, I kan foreslå den samme person til flere kunders behov. Platformen forhindrer ikke dobbeltbooking, så tjek tilgængeligheden først."
         }
       ]
     },
@@ -5609,7 +5607,7 @@
           "subcopy": "For bygge- og anlægsentreprenører og underleverandører. Fortæl os, hvilke specialister du har brug for — svejsere, elektrikere, tømrere, stilladsmontører — hvor mange, hvor og fra hvornår.",
           "cta": "Beskriv de arbejdstagere, du har brug for",
           "points": [
-            "Det er gratis at indsende en forespørgsel og kræver ingen konto, kun en kontakt-e-mail. Intet offentliggøres automatisk.",
+            "Det er gratis at indsende en forespørgsel. Intet offentliggøres automatisk.",
             "Vi leder efter personer, hvis registrerede arbejde passer til dit behov. Hvis der endnu ikke er et egnet match, siger vi det.",
             "Ved forespørgsler inden for byggeri kan vores partnervirksomhed koordinere dokumenter og onboarding, med en person, der håndterer hvert trin."
           ]
@@ -5623,7 +5621,7 @@
           "subcopy": "For bygge- og anlægsentreprenører og underleverandører. Fortæl os, hvilke specialister du har brug for — svejsere, elektrikere, tømrere, stilladsmontører — hvor mange, hvor og fra hvornår.",
           "cta": "Beskriv de arbejdstagere, du har brug for",
           "points": [
-            "Det er gratis at indsende en forespørgsel og kræver ingen konto, kun en kontakt-e-mail. Intet offentliggøres automatisk.",
+            "Det er gratis at indsende en forespørgsel. Intet offentliggøres automatisk.",
             "Vi leder efter personer, hvis registrerede arbejde passer til dit behov. Hvis der endnu ikke er et egnet match, siger vi det.",
             "Ved forespørgsler inden for byggeri kan vores partnervirksomhed koordinere dokumenter og onboarding, med en person, der håndterer hvert trin."
           ]
@@ -5637,7 +5635,7 @@
           "subcopy": "For bygge- og anlægsentreprenører og underleverandører. Fortæl os, hvilke specialister du har brug for — svejsere, elektrikere, tømrere, stilladsmontører — hvor mange, hvor og fra hvornår.",
           "cta": "Beskriv de arbejdstagere, du har brug for",
           "points": [
-            "Det er gratis at indsende en forespørgsel og kræver ingen konto, kun en kontakt-e-mail. Intet offentliggøres automatisk.",
+            "Det er gratis at indsende en forespørgsel. Intet offentliggøres automatisk.",
             "Vi leder efter personer, hvis registrerede arbejde passer til dit behov. Hvis der endnu ikke er et egnet match, siger vi det.",
             "Ved forespørgsler inden for byggeri kan vores partnervirksomhed koordinere dokumenter og onboarding, med en person, der håndterer hvert trin."
           ]
@@ -5653,7 +5651,7 @@
           "subcopy": "For hovedentreprenører og virksomheder med en arbejdspakke, der skal overdrages. Fortæl os faget, omfanget, stedet og datoerne — og om du ønsker én underleverandør eller et helt sjak.",
           "cta": "Beskriv arbejdspakken",
           "points": [
-            "Det er gratis at indsende arbejdspakken og kræver ingen konto, kun en kontakt-e-mail. Intet offentliggøres automatisk.",
+            "Det er gratis at indsende arbejdspakken. Intet offentliggøres automatisk.",
             "Med en gratis virksomhedskonto kan underleverandører og bureauer tilbyde dig et sjak som én enhed. Du sammenligner tilbuddene og aftaler vilkårene direkte med dem.",
             "Når et sjak arbejder på dit projekt, registrerer medlemmerne deres timer der, og du kan se dem. Hvis der endnu ikke er et egnet sjak, siger vi det."
           ]
@@ -5667,7 +5665,7 @@
           "subcopy": "For virksomheder, der ønsker, at et bureau leverer eller rekrutterer arbejdstagere. Fortæl os, hvilke personer du har brug for, hvor mange, hvor og fra hvornår, og vælg udbud fra bureauer.",
           "cta": "Beskriv de personer, du har brug for",
           "points": [
-            "Det er gratis at indsende en forespørgsel og kræver ingen konto, kun en kontakt-e-mail. Intet offentliggøres automatisk.",
+            "Det er gratis at indsende en forespørgsel. Intet offentliggøres automatisk.",
             "Bemandingsbureauer på LabourMarket.ai angiver de arbejdstagere, de kan levere. Med en gratis virksomhedskonto ser du dette udbud.",
             "Arbejdstagere, virksomheder og bureauer bruger den samme platform. Hvis der endnu ikke er en egnet partner, siger vi det — vi opfinder aldrig et match."
           ]
@@ -5689,8 +5687,8 @@
           "body": "Del kunders behov, og placer de rette personer hurtigere med forklarlig retning for egnethed."
         },
         {
-          "title": "Styring af synlighed",
-          "body": "Vælg, hvad der er offentligt, kun for bureauer eller direkte — du styrer eksponeringen."
+          "title": "Kundeforbindelser",
+          "body": "Inviter en kundevirksomhed. Kunden deler et behov med jer, og I foreslår kandidater til det."
         }
       ],
       "screenshot": "Forløb for bureautilstand",
@@ -5747,9 +5745,8 @@
     "titleAccent": "fair fastsat.",
     "subcopyLive": "Priserne gælder. Aktivering sker i organisationskontoen via en sikker Stripe-betaling; intet trækkes på denne side.",
     "subcopy": "Priserne er endnu ikke endelige, og fakturering startes aldrig for dig på denne side. Niveauerne nedenfor beskriver omfanget; aktivering sker manuelt — kontakt os, så bekræfter vi pris og omfang med dig, før noget starter.",
-    "subcopyConfirmed": "Priserne er bekræftet. Onlineaktivering er endnu ikke åben — skriv dig på ventelisten, så kontakter vi dig og starter din organisation manuelt; der trækkes intet på denne side.",
+    "subcopyConfirmed": "Det er gratis at registrere sig for personer og organisationer, og det er gratis at angive behov for arbejdskraft. Der tilbydes fire abonnementer: Gratis og de betalte START, BUSINESS og PREMIUM. Onlinebetaling er ikke åben endnu: vælg et abonnement, og send en bestillingsforespørgsel.",
     "trialNote": "En organisations første abonnement starter med en prøveperiode på 14 dage. Derefter trækkes månedsprisen på dit kort; du kan opsige, før prøveperioden slutter.",
-    "planCta": "Skriv dig på ventelisten for denne plan",
     "featuresLabel": "Omfatter",
     "plans": {
       "free": {
@@ -5845,7 +5842,7 @@
     "priceState": {
       "draft_pricing": "Priserne er ikke endelige — intet kan købes endnu.",
       "owner_confirmed": "Priserne er bekræftet. Der trækkes intet på denne side.",
-      "owner_confirmed_closed": "Onlinebetaling er ikke åben endnu; intet opkræves på denne side. Priserne vises uden moms."
+      "owner_confirmed_closed": "Pris uden moms."
     },
     "individual": {
       "name": "Særlige behov",
@@ -5857,12 +5854,14 @@
     "priceFree": "€0",
     "pricePerMonth": "€{price}/md.",
     "ctaStartFree": "Start gratis på din organisationskonto",
+    "ctaCreateAccount": "Opret konto",
+    "ctaOrder": "Bestil {plan}",
     "ctaSubscribe": "Aktivér i din organisationskonto",
     "faqClosed": [
-      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Planerne adskiller sig i omfang: START, BUSINESS og PREMIUM er betalte; BUSINESS og PREMIUM giver et større omfang, og PREMIUM tilføjer prioriteret support. Onlinebetaling er ikke åben endnu, så intet opkræves i dag. Bureauværktøjerne til at tilbyde medarbejdere til jeres kunder indgår i alle planer, også Gratis, uden kundegrænse.",
+      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Planerne adskiller sig i omfang: START, BUSINESS og PREMIUM er betalte; BUSINESS og PREMIUM giver et større omfang, og PREMIUM tilføjer prioriteret support. Bureauværktøjerne til at tilbyde medarbejdere til jeres kunder indgår i alle planer, også Gratis, uden kundegrænse.",
       "Ja. Personer forbliver gratis, og det er gratis at registrere en organisation og angive dens behov for arbejdskraft.",
-      "Onlinebetaling er endnu ikke åben for offentligheden, så intet kan købes her. Registrering og angivelse af behov for arbejdskraft er gratis.",
-      "Abonnementerne START, BUSINESS og PREMIUM har ingen fast grænse for aktive stillinger. Onlinebetaling er ikke åben endnu; en grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."
+      "Et abonnement bestilles med en forespørgsel: vælg abonnementet, og angiv virksomhedsnavn og e-mailadresse. Der trækkes intet på denne side.",
+      "Abonnementerne START, BUSINESS og PREMIUM har ingen fast grænse for aktive stillinger. En grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."
     ]
   },
   "privacySelfService": {
@@ -9115,8 +9114,6 @@
   },
   "planBoundary": {
     "title": "Hvad hvert abonnement omfatter",
-    "subcopy": "Intet på denne side kan købes, og der bedes ikke om et kort. De betalte abonnementer vises, så du ved, hvad hvert af dem omfatter.",
-    "note": "Abonnementerne beskriver omfang, ikke aktiv fakturering. Intet opkræves på denne side.",
     "plans": {
       "free_worker": "Arbejdstager gratis",
       "worker_plus": "Ekstra funktioner for personer (tilbydes ikke)",
@@ -9127,36 +9124,12 @@
       "company_business": "BUSINESS",
       "company_premium": "PREMIUM"
     },
-    "access": {
-      "free": "Gratis",
-      "payment_not_enabled": "Kan endnu ikke købes",
-      "internal": "Intern"
-    },
-    "audience": {
-      "worker": "Arbejdstager",
-      "company": "Virksomhed",
-      "agency": "Bureau",
-      "admin": "Admin"
-    },
-    "cta": {
-      "use": "Tilgængelig nu",
-      "request_pilot_access": "De første kunder sættes op af teamet",
-      "contact": "Aftales individuelt"
-    },
     "readiness": {
       "draft_pricing": "Ingen pris her er endelig, og intet kan købes endnu.",
       "owner_confirmed": "De betalte abonnementer kan ikke købes, før onlinebetaling åbner."
     },
     "featuresLabel": "Inkluderer",
     "limitValue": "op til {count}, når betalte abonnementer starter",
-    "freeToday": {
-      "freeTitle": "Gratis i dag",
-      "free": "Alt, hvad du kan bruge i produktet i dag, er gratis, og intet beder om et kort.",
-      "paidTitle": "Betalt abonnement",
-      "paid": "Kan endnu ikke købes.",
-      "preparedTitle": "Betalt, kan endnu ikke købes",
-      "prepared": "Der er ingen betalingsside, og intet kan købes. De første kunder får det betalte abonnements funktioner direkte fra teamet."
-    },
     "features": {
       "worker_profile": "Arbejdstagerprofil",
       "worker_journal": "Arbejdsjournal",
@@ -9568,7 +9541,6 @@
     "banner": {
       "badge": "Tidlig adgang",
       "bodyLive": "START-abonnementet kan aktiveres på kontoen med sikker betaling. Vi betjener stadig de første kunder direkte: det er gratis at sende en forespørgsel om arbejdskraft, og det endelige omfang aftales, før arbejdet begynder.",
-      "body": "Offentlige betalinger er ikke aktiveret endnu. De første kunder betjenes direkte: det er gratis at sende en forespørgsel om arbejdskraft, og den endelige pris bekræftes altid med dig, før noget betalt arbejde begynder.",
       "cta": "Send en forespørgsel om arbejdskraft"
     },
     "title": "Rekrutteringsservice fra UAB “Nonstop Group”",
@@ -9591,7 +9563,7 @@
         "body": "Et succeshonorar pr. ansættelse gælder kun, når det er aftalt med dig på forhånd. Beløb og vilkår bekræftes skriftligt med dig, før noget betalt arbejde begynder. Et separat koordineringsgebyr gælder kun, når koordinering af dokumenter eller onboarding faktisk er leveret."
       }
     ],
-    "note": "To ting kører side om side, og denne side beskriver den anden. Selve platformen er automatisk: jobtavlen er offentlig, forhåndsvisningen af match er åben uden konto, og et angivet behov giver en rangeret kortliste, der forklarer, hvorfor hver person passer — og den del er gratis. Den betalte service ovenfor er den menneskelige: en operatør læser din forespørgsel, kontakter dig og kontrollerer kortlisten manuelt, før nogen foreslås for dig. Et helt team kan allerede tilbyde sig på din forespørgsel som én enhed og, når begge parter er enige, deltage i dit projekt som ét team; den automatiske kortliste foreslår endnu ikke hele teams — den rangerer personer én ad gangen.",
+    "note": "To ting kører side om side, og denne side beskriver den anden. Selve platformen er automatisk: jobtavlen og forhåndsvisningen af match er offentlige, og et angivet behov giver en rangeret kortliste, der forklarer, hvorfor hver person passer — og den del er gratis. Den betalte service ovenfor er den menneskelige: en operatør læser din forespørgsel, kontakter dig og kontrollerer kortlisten manuelt, før nogen foreslås for dig. Et helt team kan allerede tilbyde sig på din forespørgsel som én enhed og, når begge parter er enige, deltage i dit projekt som ét team; den automatiske kortliste foreslår endnu ikke hele teams — den rangerer personer én ad gangen.",
     "ctaLabel": "Send en forespørgsel om arbejdskraft →"
   },
   "adminLaunchReadiness": {
@@ -10377,7 +10349,7 @@
     "profession": "Branche og arbejdstype, der er behov for",
     "country": "Land",
     "countryHelp": "Vælg det land, hvor der er brug for arbejdstagerne.",
-    "honestNote": "Udfyld din forespørgsel — vi strukturerer den overskueligt og forbereder den til opfølgning. Intet offentliggøres automatisk.",
+    "honestNote": "Intet offentliggøres automatisk.",
     "countries": {
       "LT": "Litauen",
       "LV": "Letland",
@@ -10438,12 +10410,12 @@
     "aiNone": "Der blev ikke lavet noget forslag — gennemgå dine oplysninger.",
     "statusInvalid": "Nogle oplysninger skal rettes. Tjek formularen.",
     "statusError": "Noget gik galt. Prøv igen.",
-    "bridgeNote": "Du behøver ikke en konto for at sende en forespørgsel. Når vi har bekræftet modtagelsen, kan du overtage forespørgslen med en gratis virksomhedskonto med samme e-mailadresse. Bekræft først adressen. Fra kontoen kan du også slå job op og gemme kandidater.",
+    "bridgeNote": "Når vi har bekræftet modtagelsen, kan du overtage forespørgslen med en gratis virksomhedskonto med samme e-mailadresse. Bekræft først adressen. Fra kontoen kan du også slå job op og gemme kandidater.",
     "bridgeSignup": "Opret en gratis konto",
     "bridgeLogin": "Har du allerede en konto? Log ind",
     "autoSuggested": "Foreslået ud fra din beskrivelse — tjek og justér efter behov. Intet indsendes automatisk.",
     "preparedTitle": "Vi kunne ikke bekræfte modtagelsen af din forespørgsel",
-    "preparedBody": "Tjek dine oplysninger, og prøv igen om et par minutter. Du behøver ikke en konto for at sende en forespørgsel.",
+    "preparedBody": "Tjek dine oplysninger, og prøv igen om et par minutter.",
     "receivedTitle": "Forespørgsel modtaget",
     "receivedBody": "Vi har modtaget din forespørgsel og gemmer den til opfølgning med dig. For at se den i en konto skal du oprette en virksomhedskonto eller logge ind med den samme e-mailadresse, som du angav her. Når du har vist, at adressen er din, vises forespørgslen blandt forespørgslerne på din konto, og du kan overtage den der. Den kobles ikke automatisk, og en konto med en anden adresse kan ikke se den.",
     "partnerRouteTitle": "For byggeforespørgsler — en vej via partnervirksomhed",
@@ -13821,7 +13793,7 @@
   "calculators": {
     "projectCost": {
       "title": "Omkostningsberegner for arbejde og projekter",
-      "lede": "Anslå omkostningen for et job eller projekt ud fra dine egne tal — arbejdstagere, timer, satser, materialer og ekstra omkostninger. Virker til byggeri, logistik, rengøring, hotel og restauration, produktion, pleje, administration, IT-tjenester og mere. Gratis, ingen konto, intet gemmes.",
+      "lede": "Anslå omkostningen for et job eller projekt ud fra dine egne tal — arbejdstagere, timer, satser, materialer og ekstra omkostninger. Virker til byggeri, logistik, rengøring, hotel og restauration, produktion, pleje, administration, IT-tjenester og mere. Gratis, intet gemmes.",
       "honesty": {
         "title": "Sådan virker beregneren",
         "body": "Hvert tal beregnes kun ud fra de tal, du indtaster, med gennemsigtig aritmetik. Resultatet er et foreløbigt overslag, der hjælper dig med at planlægge — det er ikke et tilbud, og der antages ingen markedspriser.",
@@ -13894,9 +13866,9 @@
         "csv": "Hent CSV",
         "print": "Udskriv / gem som PDF",
         "ctaTitle": "Gør overslaget til en rigtig anmodning om arbejdstagere",
-        "ctaBody": "Med en konto overføres antal arbejdstagere og land til anmodningen; resten af overslaget kan du tilføje der. Uden konto bruger du den offentlige formular.",
+        "ctaBody": "Med en konto overføres antal arbejdstagere og land til anmodningen; resten af overslaget kan du tilføje der.",
         "ctaDashboard": "Opret et arbejdsbehov (med konto)",
-        "ctaCompanyNeed": "Beskriv et behov uden konto",
+        "ctaCompanyNeed": "Beskriv et behov",
         "ctaCompanyNeedHelp": "Den offentlige formular modtager kun dit antal arbejdstagere og land — ingen priser og ingen beskrivelser videregives."
       }
     }
