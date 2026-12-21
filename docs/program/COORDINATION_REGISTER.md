@@ -25,6 +25,21 @@ or private commercial detail.
 
 This is the active handoff for the owner’s November 29 release. Read the release and evidence rows before taking an open PR. The lane and release notes dated November 2–28 below are historical.
 
+### Merges, SQL and production result, 2026-12-19 21:00 UTC – 2026-12-21
+
+- **Merged** (owner approval by PR number in chat; squash commits):
+  - Projects and people: #4128 move simulation from the personal workspace (FN-3.14) `2d1f2de7`; #4134 a person who belongs to an assigned team is not moved alone (FN-3.6) `bb8465dc`; #4138 a team's work over a period, two teams beside one need (FN-3.7) `5a31f478`; #4149 the project square moves people and teams (FN-3.2) `14d5e0f2`.
+  - Hours: #4130 every count reads the one hours ledger (FN-2.4) `55d54a62`; #4131 work without a duration is never shown as 0 h (FN-3.43) `fa61ee09`; #4137 a manager records a crew member's hours in conversation (FN-2.23) `d6e7c495`.
+  - Conversation, map and Context Panel: #4129 `f0aac35d` and #4139 `726e8bef` (map from the conversation, FN-12.1); #4140 six more chat actions on one confirmation card (FN-5.1) `b334e5de`; #4136 vision surfaces open the work they name (FN-11.3) `9e2d38c2`; #4133 vacancy (FN-4.3) `b597c05f` and #4141 person and need (FN-12.1) `f597504c` open in the Context Panel.
+  - No explanatory text: #4142 public pages (FN-4.4) `228202b3`; #4144 person workspace (FN-2.1) `29c41c64`; #4145 organization workspace (FN-3.1) `96c962cc`; #4150 each function explains itself by design (FN-2.1) `eba711ec`.
+  - Achievements, divisions, leagues: #4146 decision 0035 (FN-13.12) `f9425245`; #4148 achievements from recorded work (FN-2.8) `931ad8bc`; #4151 divisions per kind of work and the organization's league (FN-12.6) `bc02b5fc`.
+  - Checks and register: #4135 the register executor heals a crossed write (FN-13.10) `671a2d51`; #4143 one-PR waiver for #4142 (FN-13.10) `d2be0631`; #4147 (FN-13.3) `60e4487e` and #4153 (FN-13.11) `e3ad14b1` test-only.
+- **#4149:** independent review and PostgreSQL 16 check by Codex; owner comment `owner-approve 606a255f8ccd3ec5c7fa7ae63b47d709dd20928a`; merged by `labourmarketai-codex[bot]`. SQL applied 2026-12-21 10:10:49 UTC (ledger version `20261221101049`; details in [`APPLIED_LEDGER.md`](../APPLIED_LEDGER.md)). The synthetic production database check passed. **Open:** the browser step 14b of brigade-formation is not verified.
+- **Owner rule, 2026-12-20 (binding, whole platform):** no additional explanations, instructions or explanatory texts are brought back or created. When a user would need an explanation, fix the function, its design, name or logic. Remove repeated labels and never lift them above the list of ads.
+- **Deploy:** production serves `14d5e0f2` (deploy-vps 50773142016, `/api/health` read 2026-12-21 10:22 UTC).
+- **Production walk of `bc02b5fc`** (role routes, run 50689496784, 2026-12-21 01:56–02:08 UTC): 11 passed, 2 skipped, 4 failed (#4083, #4084, #4086, #4087). All four failed on "The signed-in route timed out" (15 s) between 02:05 and 02:07; the same roles' routes had opened minutes earlier. The cause is not established. The walk of `14d5e0f2` is run 50770818197.
+- **Open PRs of this lane:** #4155 (one-PR waiver, owner-approved head `08bffc925bf659ad141c665d39405ff66547da50`), then #4152 (/jobs behaviour, FN-4.4).
+
 ### Merges, production result and register executor activation, 2026-12-19 UTC
 
 - **Merged** (owner approval by PR number in chat; `quality` and `migration-safety` read on the merge of each head into live `main`; squash parent and tree verified): #4112 projects on the company CV open in their workspace `1c8166a4`; #4113 a project opens from the world map in its own workspace `81414f89`; #4114 the Living CV shows the whole work history `e7f0f4b1`; #4119 map time layer (FN-12.1) `b2919124`; #4118 move simulation (FN-3.14) `923b27ca`; #4121 career universe, neighbouring professions (FN-11.3) `fa81baf6`; #4120 the person card turns over to the work record (FN-2.4) `beb28381`; #4122 project team by stage with the shared identity card (FN-3.43) `da863a90`; #4124 personal home identity (FN-4.3) `2cb6948d`; #4126 register executor bootstrap state with two separate agent dispatchers (FN-13.10) `37da5978`.
