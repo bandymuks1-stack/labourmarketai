@@ -564,30 +564,59 @@ async function endMovedBrigade(page: Page, toId: string, assignmentId: string) {
 // Hold just the two confirmations for this source until both tabs have sent
 // them. Forward each ONCE to the real server, then discard both answers.
 // No response is fabricated. Only a retry from the winning preview may win.
-async function loseFirstAnswers(tabs: Page[], sourceId: string) {
-  const held: Route[] = [];
+async function loseFirstAnswers(tabs: Page[], sourceId: string, toId: string) {
+  const held = new Map<Page, { route: Route; requestId: string }>();
+  const retries = new Set<Page>();
+  let phase: "capture" | "discard" | "retry" = "capture";
+  let unexpected = false;
   const intercept = async (route: Route) => {
     const req = route.request();
-    if (req.method() !== "POST" || !req.headers()["next-action"] || !req.postData()?.includes(sourceId)) {
-      return route.fallback();
+    if (req.method() !== "POST" || !req.headers()["next-action"]) return route.fallback();
+    const body = req.postData() ?? "";
+    // The preview also reads this assignment. Only a move has fromAssignmentId.
+    if (!body.includes('"fromAssignmentId"')) return route.fallback();
+    const tab = req.frame().page();
+    const id = /"requestId"\s*:\s*"([0-9a-f-]+)"/.exec(body)?.[1];
+    if (id && UUID_RE.test(id) && body.includes(sourceId) && body.includes(toId)) {
+      if (phase === "capture" && !held.has(tab)) {
+        held.set(tab, { route, requestId: id });
+        return;
+      }
+      if (phase === "retry" && held.get(tab)?.requestId === id && !retries.has(tab)) {
+        retries.add(tab);
+        return route.continue();
+      }
     }
-    held.push(route);
+    unexpected = true;
+    await route.abort("failed");
   };
   for (const tab of tabs) await tab.route(tab.url(), intercept);
   try {
     await Promise.all(tabs.map((tab) => tab.getByTestId("project-square-confirm").click()));
-    await expect.poll(() => held.length, { timeout: 15_000 }).toBe(2);
-    expect(new Set(held.map((r) => r.request().frame().page())).size).toBe(2);
-    const answers = await Promise.allSettled(held.map((r) => r.fetch({ maxRedirects: 0, maxRetries: 0 })));
+    await expect.poll(() => held.size, { timeout: 15_000 }).toBe(2);
+    const moves = [...held.values()];
+    expect(new Set(moves.map((m) => m.requestId)).size, "each tab has its own request").toBe(2);
+    expect(unexpected).toBe(false);
+    const answers = await Promise.allSettled(moves.map(({ route }) => route.fetch({ maxRedirects: 0, maxRetries: 0 })));
     expect(answers.every((r) => r.status === "fulfilled" && r.value.ok()), "both server actions answered before the loss").toBe(true);
   } finally {
-    for (const tab of tabs) await tab.unroute(tab.url(), intercept);
-    await Promise.all(held.map((r) => r.abort("failed")));
+    // Removing the handler while the originals are paused can send them again.
+    // Abort both even on a partial capture. The enclosing context owns the routes.
+    phase = "discard";
+    const aborted = await Promise.allSettled([...held.values()].map(({ route }) => route.abort("failed")));
+    expect(aborted.every((r) => r.status === "fulfilled"), "every intercepted original was discarded").toBe(true);
   }
   for (const tab of tabs) {
     await expect(tab.getByTestId("project-square-refusal")).toHaveText("Dabar nepavyko perskaityti. Bandykite dar kartą.", { timeout: 30_000 });
     await expect(tab.getByTestId("project-square-confirm")).toBeEnabled();
   }
+  phase = "retry";
+  return (committedRequestId: string, results: readonly string[]) => {
+    expect(unexpected, "no extra move was sent").toBe(false);
+    const expected = tabs.map((tab) => held.get(tab)?.requestId === committedRequestId ? "replayed" : "stale");
+    expect(results, "only the tab that committed the move may report success").toEqual(expected);
+    expect(retries.size, "both tabs retried exactly once with the same request IDs").toBe(2);
+  };
 }
 
 test("14c. racing tabs, a lost move answer and a member who also holds a direct placement", async ({ browser }) => {
@@ -636,7 +665,7 @@ test("14c. racing tabs, a lost move answer and a member who also holds a direct 
       const readTeam = () => teamRows(teamId, [fromId, toId]);
       const previewRows = await readTeam();
       expect(previewRows.length === 3 && previewRows.some((r) => r.id === sourceId && !r.ended_at)).toBe(true);
-      await loseFirstAnswers(tabs, sourceId);
+      const checkRetries = await loseFirstAnswers(tabs, sourceId, toId);
       const committed = await readTeam();
       const source = committed.find((r) => r.id === sourceId);
       const active = committed.filter((r) => r.ended_at === null);
@@ -656,6 +685,7 @@ test("14c. racing tabs, a lost move answer and a member who also holds a direct 
         await expect(confirm).toBeDisabled();
         return "stale";
       }));
+      checkRetries(source!.move_request_id!, results);
       expect(results.sort()).toEqual(["replayed", "stale"]);
       expect(await readTeam(), "neither retry changes the rows or the move request").toEqual(committed);
       await page.reload();
