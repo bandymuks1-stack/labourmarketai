@@ -6,7 +6,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
-import { CompanyActionNextActions } from "@/components/app/company-action-next-actions";
 import { listProjectAssignmentsForProjects } from "@/lib/projects/projects";
 import { listProjectMap } from "@/lib/projects/map";
 import { getProjectsProgress } from "@/lib/projects/progress";
@@ -18,6 +17,8 @@ import {
   type ProjectManagerLabels,
 } from "@/components/app/project-assignment-manager";
 import { ProjectMap } from "@/components/app/arena/project-map";
+import { ProjectSquare } from "@/components/app/projects/project-square";
+import { buildSquareColumns, squareMayMove } from "@/lib/projects/project-square-model";
 import { HistoricalConsolidationPanel } from "@/components/app/historical-consolidation-panel";
 import { ConfirmPulse } from "@/components/app/arena/confirm-pulse";
 import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
@@ -33,6 +34,7 @@ import { getOrgWorkObjects } from "@/lib/objects/objects";
 import {
   countManagedProjects,
   MANAGED_PROJECTS_BUCKET_LIMIT,
+  managedProjectPageWindow,
   listManagedProjects,
 } from "@/lib/projects/projects";
 import { getOrgMembersData } from "@/lib/operations/org-members";
@@ -102,9 +104,11 @@ export default async function ProjectsPage({
   const readScope = await linkedReadScopeOf(searchParams);
   const sp = await searchParams;
   const showArchived = sp.archived === "1";
-  // Finished projects are paged (an organization's history can be 180+):
-  // `?archived=1&page=2` is projects 101–200. Garbage → the first page.
-  const finishedPage = showArchived ? Math.max(0, (Number.parseInt(sp.page ?? "1", 10) || 1) - 1) : 0;
+  const requestedPage = Number(sp.page ?? "1");
+  const pageIndex = Number.isSafeInteger(requestedPage) && requestedPage > 0 && Number.isSafeInteger(requestedPage * MANAGED_PROJECTS_BUCKET_LIMIT)
+    ? requestedPage - 1 : 0;
+  const activePage = showArchived ? 0 : pageIndex;
+  const finishedPage = showArchived ? pageIndex : 0;
   const t = await getTranslations("projects");
   const tRooms = await getTranslations("companyActionRooms");
   const tDisclosure = await getTranslations("common.disclosure");
@@ -191,36 +195,28 @@ export default async function ProjectsPage({
             className="card-border flex flex-col gap-4 p-5"
             data-testid="worker-projects-empty"
           >
-            <div className="flex flex-col gap-2">
-              <p className="text-base text-text-primary">{t("myProjectsEmpty")}</p>
-              <p className="text-sm leading-relaxed text-text-secondary">{t("myProjectsHow")}</p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <p className="font-mono text-meta uppercase tracking-label text-text-muted">
-                {t("myProjectsNext")}
-              </p>
-              <ul className="grid gap-2 sm:grid-cols-3">
-                {[
-                  { href: "/dashboard/opportunities", label: tOpp("title"), primary: true },
-                  { href: "/dashboard/journal", label: tJournal("navTitle"), primary: false },
-                  { href: "/dashboard/profile", label: tQuick("identity"), primary: false },
-                ].map((a) => (
-                  <li key={a.href}>
-                    <Link
-                      href={a.href as "/dashboard"}
-                      className={
-                        a.primary
-                          ? "flex min-h-11 items-center justify-between gap-2 rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 py-2 text-sm font-semibold text-brand-blue transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
-                          : "flex min-h-11 items-center justify-between gap-2 rounded-control border border-ink-500 bg-ink-800/40 px-3 py-2 text-sm font-medium text-text-primary transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
-                      }
-                    >
-                      {a.label}
-                      <span aria-hidden>→</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <p className="text-base text-text-primary">{t("myProjectsEmpty")}</p>
+            <ul className="grid gap-2 sm:grid-cols-3">
+              {[
+                { href: "/dashboard/opportunities", label: tOpp("title"), primary: true },
+                { href: "/dashboard/journal", label: tJournal("navTitle"), primary: false },
+                { href: "/dashboard/profile", label: tQuick("identity"), primary: false },
+              ].map((a) => (
+                <li key={a.href}>
+                  <Link
+                    href={a.href as "/dashboard"}
+                    className={
+                      a.primary
+                        ? "flex min-h-11 items-center justify-between gap-2 rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 py-2 text-sm font-semibold text-brand-blue transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                        : "flex min-h-11 items-center justify-between gap-2 rounded-control border border-ink-500 bg-ink-800/40 px-3 py-2 text-sm font-medium text-text-primary transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                    }
+                  >
+                    {a.label}
+                    <span aria-hidden>→</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
@@ -316,7 +312,7 @@ export default async function ProjectsPage({
     assignableTeams,
   ] = await Promise.all([
     Promise.all([
-      listProjectMap({ finishedPage, organizationId: readScope }),
+      listProjectMap({ activePage, finishedPage, organizationId: readScope }),
       assignScope === "own-company-roster" && ownCompanyId
         ? listCompanyRosterWorkers(ownCompanyId)
         : listManagedWorkers(),
@@ -357,7 +353,7 @@ export default async function ProjectsPage({
     orgMembersForObjects,
     photoCounts,
     progressById,
-    assignmentsByProject,
+    assignmentsRead,
     teamAssignmentsRead,
     assignableTasks,
   ] = await Promise.all([
@@ -368,31 +364,32 @@ export default async function ProjectsPage({
     getProjectTeamAssignments(activeIds),
     getAssignableTasks(activeIds),
   ]);
+  const assignmentsByProject = assignmentsRead.byProject;
   const companyGalleryProjects = galleryProjects.map((p) => ({
     projectId: p.id,
     title: p.title,
     photoCount: photoCounts.get(p.id) ?? 0,
   }));
 
-  // The toggle counts are REAL totals (head count, no row cap). The list is
-  // read in two capped buckets, so when a bucket holds more than was loaded
-  // the page says so; if the count itself is unreadable we fall back to the
-  // loaded length and claim nothing more.
-  const activeTotal = Math.max(projectTotals?.active ?? 0, activeProjects.length);
-  const archivedTotal = Math.max(projectTotals?.archived ?? 0, archivedProjects.length);
-  const shownTotal = showArchived ? archivedTotal : activeTotal;
-  const pageStart = showArchived ? finishedPage * MANAGED_PROJECTS_BUCKET_LIMIT : 0;
-  const partialView = pageStart > 0 || projects.length < shownTotal;
-  const hasPrevPage = showArchived && finishedPage > 0;
-  const hasNextPage = showArchived && pageStart + projects.length < shownTotal;
+  // The count and list are separate scoped reads. An unread count supplies no total.
+  const activeWindow = managedProjectPageWindow(activePage, activeProjects.length, projectTotals?.active);
+  const archivedWindow = managedProjectPageWindow(finishedPage, archivedProjects.length, projectTotals?.archived);
+  const pageWindow = showArchived ? archivedWindow : activeWindow;
+  const hasPrevPage = pageIndex > 0;
+  const pageHref = (number: number) => keepWorkspaceParam(
+    `/dashboard/projects?${showArchived ? "archived=1&" : ""}page=${number}` as "/dashboard", readScope,
+  );
 
   // Wave D — ONE avatar decision per distinct worker (a worker on five
   // projects was asked five times). Same data, same RLS, same photo rule.
+  // The square's team cards show their members' faces too: the same rule.
+  const teamRowsByProject = teamAssignmentsRead.status === "ok" ? teamAssignmentsRead.byProject : null;
   const workerIds = [
     ...new Set(
-      [...assignmentsByProject.values()].flatMap((list) =>
-        list.map((a) => a.workerId).filter((id): id is string => Boolean(id)),
-      ),
+      [
+        ...[...assignmentsByProject.values()].flatMap((list) => list.map((a) => a.workerId)),
+        ...[...(teamRowsByProject?.values() ?? [])].flatMap((rows) => rows.flatMap((r) => r.members.map((m) => m.workerId))),
+      ].filter((id): id is string => Boolean(id)),
     ),
   ];
   const avatarByWorker = new Map(
@@ -408,6 +405,33 @@ export default async function ProjectsPage({
       avatarUrl: a.workerId ? (avatarByWorker.get(a.workerId) ?? null) : null,
     })),
   }));
+
+  // THE PROJECT SQUARE (§1.15 X): the ACTING organization's unfinished
+  // projects only — an account-wide list never puts another organization's
+  // people on this board. Moves are offered to whoever passes the confirmed
+  // move's own gates; the database still decides every write.
+  const squareOrgId = employerCtx?.kind === "ok" ? employerCtx.organizationId : null;
+  const squareColumns =
+    squareOrgId && !showArchived
+      ? buildSquareColumns({
+          projects: withAssignments.filter((p) => p.organizationId === squareOrgId),
+          assignments: new Map(withAssignments.map((p) => [p.id, p.assignments])),
+          teams: teamRowsByProject,
+          unreadAssignments: assignmentsRead.unread,
+          memberAvatars: new Map(
+            [...(teamRowsByProject?.values() ?? [])].flatMap((rows) =>
+              rows.flatMap((r) =>
+                r.members.map((m) => [m.profileId, m.workerId ? (avatarByWorker.get(m.workerId) ?? null) : null] as const),
+              ),
+            ),
+          ),
+          untitled: t("untitledProject"),
+        })
+      : [];
+  const squareMoves = squareMayMove({
+    holdsCompanyRole: role === "company" || workspaceOpensCompanySpace(workspace),
+    rosterAssignable,
+  });
 
   // WRK-6 — teams as ONE assignment per project, read from the one relation.
   // An unprovisioned or unreadable relation hides the team control; it is never
@@ -446,7 +470,7 @@ export default async function ProjectsPage({
     notAuthorized: t("assign.notAuthorized"),
     needsMigration: t("needsMigration"),
     errorMsg: t("error"),
-    noProjects: t("noProjects"),
+    noProjects: activeWindow.total === 0 && archivedWindow.total === 0 ? t("noProjects") : null,
     noWorkers: t("assign.noWorkers"),
     assignmentsTitle: t("assignmentsTitle"),
     noAssignments: t("noAssignments"),
@@ -509,10 +533,6 @@ export default async function ProjectsPage({
           {tRooms("projects.context")}
         </p>
         <PageTitle>{t("title")}</PageTitle>
-        {/* The intro is for the wider screen; on a phone the cards say it. */}
-        <p className="hidden text-sm leading-relaxed text-text-secondary sm:block">
-          {t("intro")}
-        </p>
       </header>
 
       {/* A manager's honest scope on the Work door: `projects_select` shows
@@ -534,9 +554,9 @@ export default async function ProjectsPage({
             ariaLabel={t("deck.label")}
             testId="projects-action-deck"
             items={[
-              { key: "new", href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg), icon: FolderPlus, label: t("deck.new"), hint: t("deck.newHint"), emphasis: "primary", wide: true, testId: "company-action-primary" },
-              { key: "assign", href: rosterAssignable ? "#assign-worker" : "#project-teams", icon: UserPlus, label: t("deck.assign"), hint: t("deck.assignHint"), testId: "projects-deck-assign" },
-              { key: "teams", href: "#project-teams", icon: UsersRound, label: t("deck.teams"), hint: t("deck.teamsHint"), testId: "projects-deck-teams" },
+              { key: "new", href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg), icon: FolderPlus, label: t("deck.new"), emphasis: "primary", wide: true, testId: "company-action-primary" },
+              { key: "assign", href: rosterAssignable ? "#assign-worker" : "#project-teams", icon: UserPlus, label: t("deck.assign"), testId: "projects-deck-assign" },
+              { key: "teams", href: "#project-teams", icon: UsersRound, label: t("deck.teams"), testId: "projects-deck-teams" },
             ]}
           />
           <PremiumActionDeck
@@ -551,24 +571,6 @@ export default async function ProjectsPage({
           />
         </div>
       ) : null}
-      <CompanyActionNextActions
-        room="projects"
-        extra={
-          /* WAGON 6 operating-model line, in the room's ONE disclosure. */
-            <p
-              className="max-w-prose"
-              data-testid="projects-model-note"
-            >
-              {t("model.note")}{" "}
-              <Link
-                href="/about#evidence"
-                className="whitespace-nowrap text-brand-blue hover:underline"
-              >
-                {t("model.link")} →
-              </Link>
-            </p>
-            }
-      />
       {ownCompanyId ? (
         <div
           className="flex flex-col gap-1 rounded-md border border-ink-600 bg-ink-800/40 p-4"
@@ -586,9 +588,6 @@ export default async function ProjectsPage({
             {tOps("projectsCount")}:{" "}
             <span className="font-semibold text-text-primary">{projectContext.projects}</span>
             {projectContext.projects === 0 ? ` · ${tOps("projectsEmpty")}` : ""}
-          </p>
-          <p className="text-meta leading-relaxed text-text-muted" data-testid="company-ops-projects-linking">
-            {tOps("projectsLinkingNote")}
           </p>
           {/* Kept on the owner's order 2026-11-03 ("nepašalinant veikiančios
               projektų kortelės create context funkcijos"): the card's own
@@ -623,7 +622,7 @@ export default async function ProjectsPage({
           data-testid="projects-view-active"
         >
           <FolderKanban className="h-4 w-4" aria-hidden />
-          {t("archiveToggle.active")} <span className="tabular-nums text-text-muted">{activeTotal}</span>
+          {t("archiveToggle.active")} {activeWindow.total !== undefined ? <span className="tabular-nums text-text-muted">{activeWindow.total}</span> : null}
         </Link>
         <Link
           href={keepWorkspaceParam("/dashboard/projects?archived=1" as "/dashboard", readScope)}
@@ -632,35 +631,33 @@ export default async function ProjectsPage({
           data-testid="projects-view-archived"
         >
           <Archive className="h-4 w-4" aria-hidden />
-          {t("archiveToggle.archived")} <span className="tabular-nums text-text-muted">{archivedTotal}</span>
+          {t("archiveToggle.archived")} {archivedWindow.total !== undefined ? <span className="tabular-nums text-text-muted">{archivedWindow.total}</span> : null}
         </Link>
       </nav>
-      {partialView ? (
+      {pageWindow.range ? (
         <p
           className="text-xs text-text-muted"
           data-testid="projects-partial-view"
         >
-          {showArchived && projects.length > 0
-            ? t("archiveToggle.range", { from: pageStart + 1, to: pageStart + projects.length, total: shownTotal })
-            : t("archiveToggle.partial", { shown: projects.length, total: shownTotal })}
+          {t("archiveToggle.range", pageWindow.range)}
         </p>
       ) : null}
-      {hasPrevPage || hasNextPage ? (
-        <nav className="flex items-center gap-4" aria-label={t("archiveToggle.pagesLabel")} data-testid="projects-archived-pages">
+      {hasPrevPage || pageWindow.hasNext ? (
+        <nav className="flex items-center gap-4" aria-label={t(showArchived ? "archiveToggle.pagesLabel" : "archiveToggle.activePagesLabel")} data-testid={showArchived ? "projects-archived-pages" : "projects-active-pages"}>
           {hasPrevPage ? (
             <Link
-              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage}` as "/dashboard", readScope)}
+              href={pageHref(pageIndex)}
               className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-blue hover:underline"
-              data-testid="projects-archived-prev"
+              data-testid={showArchived ? "projects-archived-prev" : "projects-active-prev"}
             >
               ← {t("archiveToggle.prev")}
             </Link>
           ) : null}
-          {hasNextPage ? (
+          {pageWindow.hasNext ? (
             <Link
-              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage + 2}` as "/dashboard", readScope)}
+              href={pageHref(pageIndex + 2)}
               className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-blue hover:underline"
-              data-testid="projects-archived-next"
+              data-testid={showArchived ? "projects-archived-next" : "projects-active-next"}
             >
               {t("archiveToggle.next")} →
             </Link>
@@ -677,7 +674,11 @@ export default async function ProjectsPage({
       ) : null}
 
       {/* MAP — projects → teams → people; one click into each ARENA. */}
-      {showArchived && projects.length === 0 ? (
+      {pageWindow.unavailable ? (
+        <p role="status" className="card-border p-4 text-sm text-text-secondary">{t("myProjectsUnavailable")}</p>
+      ) : pageIndex > 0 && projects.length === 0 ? (
+        <p className="card-border p-4 text-sm text-text-secondary">{t("archiveToggle.emptyPage")}</p>
+      ) : showArchived && projects.length === 0 ? (
         <p
           className="card-border p-4 text-sm text-text-secondary"
           data-testid="projects-archived-empty"
@@ -691,6 +692,8 @@ export default async function ProjectsPage({
         progress={progressById}
         workspace={readScope}
       />
+
+      <ProjectSquare columns={squareColumns} mayMove={squareMoves} workspaceId={workspace.activeWorkspaceId} />
 
       {/* DRAFT — the gated create/assign flow (human decision, RPC writes). */}
       <section id="project-teams" className="flex scroll-mt-20 flex-col gap-3" data-testid="draft-section">
@@ -715,12 +718,11 @@ export default async function ProjectsPage({
       {/* Sites and the gallery are secondary to the projects themselves —
           one tap away; #company-locations / #company-gallery open the fold. */}
       <DetailsHashOpener targetId="projects-more" />
-      <Fold id="projects-more" title={tDisclosure("moreTools")} hint={t("moreToolsHint")} testId="projects-more">
+      <Fold id="projects-more" title={tDisclosure("moreTools")} testId="projects-more">
         {/* OBJECTS / SITES — the canonical work_objects entity (membership-based
             authority), where people, hours and photos are attached. Honest
             gated state until applied. */}
         <div id="company-locations" className="flex flex-col gap-2 scroll-mt-20">
-          <p className="text-xs text-text-secondary">{tDoors("pages.work.objectsIntro")}</p>
           <WorkObjectsSection
             state={
               workObjectsRead.kind === "ok"

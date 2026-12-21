@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ChevronLeft } from "lucide-react";
 
 import { MarketMap } from "@/components/app/market-map/market-map";
+import { Button } from "@/components/ui/Button";
 import type { MarketAnchor } from "@/components/app/market-map/market-map-model";
 import { loadMarketResultAction } from "@/lib/market-map/market-result-actions";
 import type { MarketResultData } from "@/lib/market-map/market-result";
@@ -25,6 +26,7 @@ import {
   type ProjectResultRow,
   type ProjectResults,
 } from "@/lib/market-map/project-results-model";
+import { useWorldStateOptional } from "@/components/app/world-state/world-state-provider";
 import {
   geographyFromAnchor,
   geographyLabel,
@@ -374,6 +376,7 @@ function ProjectEvaluationView({
 }) {
   const t = useTranslations("conversation.results");
   const tSkill = useTranslations("skillNames");
+  const world = useWorldStateOptional();
   const [data, setData] = useState<ProjectEvaluation | null>(null);
   const [threw, setThrew] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
@@ -488,6 +491,23 @@ function ProjectEvaluationView({
                   </li>
                 ))}
               </ul>
+            ) : null}
+            {/* THE EVALUATED NEED ITSELF, opened in place. The list above is
+                this one need (a canonical need is one need), so it is offered
+                once — not as a link per item. Only the viewer's OWN need: the
+                need entity is the owner's view, and another tenant's row has
+                none. Only with World State to write; without it the list
+                stays text, exactly as before. */}
+            {world && row.unitKind === "need" && row.ownedByViewer ? (
+              <Button
+                type="button"
+                variant="pill"
+                data-testid="eval-open-need"
+                onClick={() => world.openEntity({ type: "need", id: row.projectId })}
+                className="mt-2 self-start"
+              >
+                {t("openNeed")}
+              </Button>
             ) : null}
           </Section>
 

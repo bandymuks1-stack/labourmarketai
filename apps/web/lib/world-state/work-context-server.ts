@@ -47,8 +47,8 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
  */
 
 export interface WorkContextView {
-  /** One honest headline about the current window. */
-  readonly headline: string;
+  /** Said only when the window holds no fact; the facts speak for themselves. */
+  readonly headline: string | null;
   /** Only facts that are REAL. A quiet window yields an empty list. */
   readonly facts: readonly ContextFact[];
   /** At most two, from the deterministic engine. */
@@ -168,7 +168,7 @@ export async function resolveWorkContext(locale: string): Promise<WorkContextRes
             : tPanel("suggestReserve");
     return {
       text,
-      basis: tPanel("suggestBasis"),
+      basis: null,
       chipId: CHIP_FOR_SUGGESTION[s.kind] ?? null,
     };
   });
@@ -176,7 +176,7 @@ export async function resolveWorkContext(locale: string): Promise<WorkContextRes
   return {
     kind: "context",
     view: {
-      headline: facts.length > 0 ? tPanel("workHeadline") : tPanel("workHeadlineQuiet"),
+      headline: facts.length > 0 ? null : tPanel("workHeadlineQuiet"),
       facts,
       recommendations,
       invitations,

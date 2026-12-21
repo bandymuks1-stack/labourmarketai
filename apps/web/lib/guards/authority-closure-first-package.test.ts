@@ -365,6 +365,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). Independent of the
       // 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261214120000_billing_payment_atomicity_v1.sql",
+      // 2026-12-20 #4149 WRK-6: a team moves between projects in one transaction (move_team_assignment_v1 + move_request_id). RED draft, needs-human-gate, NOT applied. Independent of the 2026-10-06 closure.
+      "20261220194912_team_assignment_move_between_projects.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||
@@ -395,7 +397,9 @@ describe("A1 - hours ledger: end users record, they do not approve or move tenan
     expect(sql).toMatch(/before insert or update on public\.work_hour_allocations/);
   });
   it("no application writer sends a status (so the pin cannot break a legitimate workflow)", () => {
-    for (const f of ["lib/work-hours/allocations-actions.ts", "lib/timesheet-import/import-confirm-actions.ts"]) {
+    // The manual entry's insert lives in the one write core since 2026-12-19
+    // (the page action and the assistant capability both run it).
+    for (const f of ["lib/work-hours/allocations-core.ts", "lib/timesheet-import/import-confirm-actions.ts"]) {
       const src = strip(rd(f, APP));
       const inserts = src.match(/\.insert\(([\s\S]*?)\)\s*\.select/g) ?? [];
       expect(inserts.length).toBeGreaterThan(0);
@@ -421,8 +425,22 @@ describe("A1 - hours ledger: end users record, they do not approve or move tenan
     walk(resolve(APP, "lib"));
     walk(resolve(APP, "app"));
     walk(resolve(APP, "components"));
+    // allocations-core.ts holds the manual entry's ONE insert (extracted from
+    // the action 2026-12-19, unchanged); allocations-actions.ts keeps only the
+    // fallback correction's update. No capability file is a writer: the
+    // assistant records through the core.
     expect(writers.sort()).toEqual(
-      ["lib/timesheet-import/import-confirm-actions.ts", "lib/work-hours/allocations-actions.ts"].sort(),
+      [
+        "lib/timesheet-import/import-confirm-actions.ts",
+        "lib/work-hours/allocations-actions.ts",
+        "lib/work-hours/allocations-core.ts",
+      ].sort(),
+    );
+    const inserters = writers.filter((f) =>
+      /from\("work_hour_allocations"\)\s*\.(insert|upsert)\(/.test(rd(f, APP).replace(/\s+/g, " ").replace(/\) \./g, ").")),
+    );
+    expect(inserters.sort()).toEqual(
+      ["lib/timesheet-import/import-confirm-actions.ts", "lib/work-hours/allocations-core.ts"].sort(),
     );
   });
 });

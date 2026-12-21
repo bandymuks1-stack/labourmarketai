@@ -85,7 +85,6 @@ export async function CvComparison({
               <dd className="text-text-secondary">{t("traditional.skillsSelf")}</dd>
             </div>
           </dl>
-          <p className="mt-auto text-meta leading-relaxed text-text-muted">{t("traditional.note")}</p>
         </Card>
 
         {/* RIGHT — what the records document. */}
@@ -148,7 +147,6 @@ export async function CvComparison({
               ))}
             </span>
           ) : null}
-          <p className="mt-auto text-meta leading-relaxed text-text-muted">{t("living.note")}</p>
         </Card>
       </div>
     </section>

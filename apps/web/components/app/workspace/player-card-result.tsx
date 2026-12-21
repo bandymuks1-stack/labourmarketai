@@ -159,6 +159,9 @@ export function PlayerCardResult({
         thermometer={view.thermometer}
         avatarUrl={view.avatarUrl}
         initialMode={mode}
+        // The direction block exists for a person with a worker row: the same
+        // fact that gives this result its work editor.
+        directionDoor={view.workEditor !== null}
       />
 
       {/* THE EDITOR THE ABSORB HAD TO CARRY. It was folded into the premium

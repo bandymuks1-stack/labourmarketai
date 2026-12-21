@@ -49,7 +49,6 @@ export async function OrganizationsLeadership({
       <header className="flex flex-col gap-1">
         {variant !== "cv" ? <span className="font-mono text-meta uppercase tracking-[0.14em] text-text-muted">{t("eyebrow")}</span> : null}
         <h2 className={variant === "cv" ? "font-display text-base font-semibold text-text-primary" : "font-display text-xl font-semibold tracking-[-0.02em] text-text-primary"}>{t("title")}</h2>
-        {variant !== "cv" ? <p className="max-w-[60ch] text-sm text-text-secondary">{t("subtitle")}</p> : null}
       </header>
       <ol className="flex flex-col">
         {read.organizations.map((o) => {
@@ -95,7 +94,9 @@ export async function OrganizationsLeadership({
                   to: date(p.periodEnd),
                 })}{" "}
                 <span className="text-text-muted">
-                  · {t(`basis.${p.basis}`)} · {tRelation(p.legalEntityRelation as never)}
+                  · {t(`basis.${p.basis}`)}
+                  {/* Only a stated relation is said; "not stated" is no statement (as on the business history). */}
+                  {p.legalEntityRelation !== "not_asserted" ? <> · {tRelation(p.legalEntityRelation as never)}</> : null}
                 </span>
               </p>
             )) : null}
@@ -110,7 +111,6 @@ export async function OrganizationsLeadership({
           );
         })}
       </ol>
-      {variant !== "cv" ? <p className="text-meta text-text-muted">{t("note")}</p> : null}
     </section>
   );
 }

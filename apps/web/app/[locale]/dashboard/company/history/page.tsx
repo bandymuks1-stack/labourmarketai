@@ -100,7 +100,6 @@ export default async function CompanyHistoryPage({
       <div className="flex flex-col gap-6" data-testid="company-history" data-access="read-grant">
         <header className="flex flex-col gap-1">
           <PageTitle>{t("title")}</PageTitle>
-          <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         </header>
         {/* A grant opens no workspace: no "open the workspace" switch here. */}
         <CompanyWorkHistory locale={locale} organizationId={org} workspaceNotice={false} />
@@ -155,7 +154,6 @@ export default async function CompanyHistoryPage({
       <div className="flex flex-col gap-6" data-testid="company-history" data-access="other-workspace">
         <header className="flex flex-col gap-1">
           <PageTitle>{t("title")}</PageTitle>
-          <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         </header>
         {otherWorkspace}
         {stillTheirs ? (
@@ -176,7 +174,6 @@ export default async function CompanyHistoryPage({
     <div className="flex flex-col gap-6" data-testid="company-history">
       <header className="flex flex-col gap-1">
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         <a
           href="#history-quality"
           className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline"
@@ -202,14 +199,14 @@ export default async function CompanyHistoryPage({
       {/* DATA QUALITY — what the import produced vs what was recognised,
           every recorded mismatch and its undo (owner 2026-10-14). */}
       <DetailsHashOpener targetId="history-quality" />
-      <Fold id="history-quality" title={tQuality("title")} hint={tQuality("link")} testId="history-quality-fold">
+      <Fold id="history-quality" title={tQuality("title")} testId="history-quality-fold">
         <HistoryQualitySection locale={locale} />
       </Fold>
 
       {/* POSSIBLE DUPLICATES — the organization decides record by record;
           nothing changes automatically (owner 2026-10-21). */}
       <DetailsHashOpener targetId="history-duplicates" />
-      <Fold id="history-duplicates" title={tDup("title")} hint={tDup("hint")} testId="history-duplicates-fold">
+      <Fold id="history-duplicates" title={tDup("title")} testId="history-duplicates-fold">
         <HistoryDuplicateReview locale={locale} />
       </Fold>
 
@@ -243,12 +240,7 @@ export default async function CompanyHistoryPage({
           className="flex items-start gap-3 rounded-card border border-ink-600 bg-ink-800/40 px-4 py-3 transition-colors hover:border-brand-blue"
         >
           <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-brand-cyan" aria-hidden />
-          <span className="flex min-w-0 flex-col">
-            <span className="font-semibold text-text-primary">{t("hoursDoor")} →</span>
-            <span className="text-xs leading-relaxed text-text-secondary">
-              {t("hoursGridNote")}
-            </span>
-          </span>
+          <span className="font-semibold text-text-primary">{t("hoursDoor")} →</span>
         </Link>
         <Link
           href="/dashboard/reports/evidence"

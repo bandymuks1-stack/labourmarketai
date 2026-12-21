@@ -332,7 +332,6 @@ export function CapabilityProfileSection({
         >
           {t("title")}
         </h2>
-        <p className="text-sm text-text-secondary">{t("intro")}</p>
       </header>
 
       {/* Manual-add row — always rendered when the user has any saved
@@ -593,9 +592,9 @@ export function CapabilityProfileSection({
                                                     count: s.practice.entries,
                                                   })
                                             }${
-                                              s.practice.share > 0
+                                              s.practice.recordedShare !== undefined && s.practice.recordedShare > 0
                                                 ? ` · ${t("skillShare", {
-                                                    share: Math.round(s.practice.share * 100),
+                                                    share: Math.round(s.practice.recordedShare * 100),
                                                   })}`
                                                 : ""
                                             }`

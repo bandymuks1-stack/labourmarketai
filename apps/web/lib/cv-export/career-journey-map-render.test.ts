@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { careerJourney, homeTrace } from "@/messages/en.json";
 import { CareerJourneyMap, type CareerJourneyLabels } from "@/components/app/cv/career-journey-map";
 
 import { deriveCareerJourney, type JourneyStationInput } from "./career-journey";
@@ -13,9 +14,9 @@ const labels = (patch: Partial<CareerJourneyLabels> = {}): CareerJourneyLabels =
   gap: "No records",
   horizon: "Horizon",
   derived: "derived, not a promise",
-  linksUnknown: "Couldn't read where your skills were worked",
+  linksUnknown: careerJourney.linksUnknown,
+  journalUnknown: homeTrace.journalUnknown,
   level: { confirmed: "confirmed", recorded: "recorded", declared: "declared" },
-  focusHint: "Tap a line",
   showAll: "Show all",
   skill: { "panel-install": "Panel installation", "cable-pulling": "Cable pulling", teaching: "Teaching" },
   horizonItem: [{ name: "Solar installer", detail: "you already have 2 of 3 skills" }],
@@ -69,6 +70,39 @@ describe("CareerJourneyMap — render", () => {
     expect(html).toContain('data-testid="cv-journey-line-panel-install"');
   });
 
+  it("keeps historical stops and the year axis on both maps when there is no skill or direction", () => {
+    const history = deriveCareerJourney({
+      todayIso: "2026-12-17",
+      stations: [
+        st({ key: "first", title: "First employer", from: "2016-01-01", to: "2019-01-01" }),
+        st({ key: "second", title: "Second employer", from: "2019-01-01", to: null, current: true }),
+      ],
+      skills: [], practice: {}, horizon: [],
+    });
+    const h = renderToStaticMarkup(createElement(CareerJourneyMap, { journey: history, labels: labels() }));
+    const maps = h.match(/<svg\b[\s\S]*?<\/svg>/g) ?? [];
+    expect(maps).toHaveLength(2);
+    for (const map of maps) {
+      expect(map).toContain('role="img"');
+      expect(map).toContain("First employer");
+      expect(map).toContain("Second employer");
+      expect(map).toContain(">2019</text>");
+      expect(map).toContain(">Now</text>");
+    }
+    expect(h).not.toContain("Tap a line");
+    expect(h).not.toContain('data-testid="cv-journey-legend"');
+    expect(h).not.toContain("Horizon");
+    expect(h).not.toContain("derived, not a promise");
+    expect(h).not.toContain('data-testid="cv-journey-horizon"');
+  });
+
+  it("keeps selectable skill lines when there is no horizon", () => {
+    const h = renderToStaticMarkup(createElement(CareerJourneyMap, { journey: { ...journey({}), horizon: [] }, labels: labels() }));
+    expect(h).toContain('data-testid="cv-journey-legend"');
+    expect(h).toContain('data-testid="cv-journey-line-panel-install"');
+    expect(h).not.toContain("Horizon");
+  });
+
   it("every legend line names its evidence level in words", () => {
     expect(html).toContain('data-level="confirmed"');
     expect(html).toContain('data-level="recorded"');
@@ -79,6 +113,7 @@ describe("CareerJourneyMap — render", () => {
   it("the horizon is labelled derived", () => {
     expect(html).toContain("derived, not a promise");
     expect(html).toContain("Solar installer");
+    expect(html).toContain('data-testid="cv-journey-horizon"');
   });
 
   it("never paints green (green means a second party's confirmation)", () => {
@@ -92,6 +127,19 @@ describe("CareerJourneyMap — render", () => {
   it("an unread journal says so instead of drawing invented stops", () => {
     const h = renderToStaticMarkup(createElement(CareerJourneyMap, { journey: journey(null), labels: labels() }));
     expect(h).toContain('data-testid="cv-journey-links-unknown"');
+    expect(h).toContain(renderToStaticMarkup(careerJourney.linksUnknown));
+  });
+
+  it("uses the journal read notice when dated work has no skill lines", () => {
+    const history = deriveCareerJourney({
+      todayIso: "2026-12-17", stations: [st({ key: "a" })], skills: [], practice: null, horizon: [],
+    });
+    const h = renderToStaticMarkup(createElement(CareerJourneyMap, { journey: history, labels: labels() }));
+    expect(h).toContain('data-testid="cv-journey-stop-a"');
+    expect(h).toContain('role="status"');
+    expect(h).toContain(renderToStaticMarkup(homeTrace.journalUnknown));
+    expect(h).not.toContain(renderToStaticMarkup(careerJourney.linksUnknown));
+    expect(h).not.toContain('data-testid="cv-journey-legend"');
   });
 
   it("nothing to draw → nothing rendered", () => {

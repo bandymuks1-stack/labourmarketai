@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
+import { daysSaidApart, recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import { moduleGroupsFor } from "../journal/journal-module-fields";
 import {
   ISCO_ARCHETYPES,
@@ -435,6 +437,60 @@ describe("9 · the organization's per-member roll-up rides the same model (owner
     expect(reportsPage).toContain('data-testid="journal-window-without-duration"');
     expect(reportsPage).not.toMatch(/journal_entry_metrics|fragment_time|deriveEntryWorkTime|original_text/);
   });
+  // FN-3.43 (owner walk 2026-12-19): a member with entries nobody timed read
+  // "0 h" recorded and "0 h" confirmed in the table and in the totals row.
+  it("the hours cells go through the one composition: never a bare '0 h' for work nobody timed", () => {
+    expect(reportsPage).toContain("recordedWorkWords(daysSaidApart(work), { hours, days: String, untimed: untimedWords })");
+    expect(reportsPage).toContain('recordedWithoutHours(daysSaidApart(work)) ? "—" : hours(work.confirmedHours)');
+    expect(reportsPage).toContain('{w.work ? hoursCell(w.work) : "—"}');
+    expect(reportsPage).toContain('{w.work ? confirmedHoursCell(w.work) : "—"}');
+    expect(reportsPage).toContain("{hoursCell(report.totals.work)}");
+    expect(reportsPage).toContain("{confirmedHoursCell(report.totals.work)}");
+    expect(reportsPage).toMatch(/tTeamView\("untimed", \{ n \}\)/);
+    // The bare figures are gone from the cells; the day line keeps its own words.
+    expect(reportsPage).not.toMatch(/\{w\.work \? hours\(|\{hours\(report\.totals\.work\./);
+    expect(reportsPage.match(/t\("journalWindow\.dayUnits", \{/g)).toHaveLength(2);
+  });
+  for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
+    it(`${loc}: the hours cell and the confirmed cell for entries without a duration, mixed, days and none`, () => {
+      const messages = JSON.parse(read(`messages/${loc}.json`)) as Record<string, unknown>;
+      const tr = (namespace: string) =>
+        createTranslator({ locale: loc, messages, namespace: namespace as never, onError: (e) => { throw e; } }) as unknown as (
+          key: string,
+          values?: Record<string, string | number>,
+        ) => string;
+      const t = tr("reports");
+      const tTeamView = tr("projectTeamView");
+      const numFmt = new Intl.NumberFormat(loc, { maximumFractionDigits: 1 });
+      // The page's own wiring, pinned above.
+      const hours = (n: number) => t("journalWindow.hours", { hours: numFmt.format(n) });
+      const untimedWords = (n: number) => tTeamView("untimed", { n });
+      type Work = { hours: number; confirmedHours: number; dayUnits: number; entriesWithoutDuration: number };
+      const hoursCell = (work: Work) => recordedWorkWords(daysSaidApart(work), { hours, days: String, untimed: untimedWords });
+      const confirmedHoursCell = (work: Work) => (recordedWithoutHours(daysSaidApart(work)) ? "—" : hours(work.confirmedHours));
+      const work = (over: Partial<Work>): Work => ({ hours: 0, confirmedHours: 0, dayUnits: 0, entriesWithoutDuration: 0, ...over });
+
+      // Only entries without a duration: they are named; no hours figure in either cell.
+      const untimed = work({ entriesWithoutDuration: 5 });
+      expect(hoursCell(untimed)).toBe(untimedWords(5));
+      expect(hoursCell(untimed)).not.toContain(hours(0));
+      expect(confirmedHoursCell(untimed)).toBe("—");
+      // Mixed: the stated hours, the entries without a duration beside them, the confirmed part of the hours.
+      const mixed = work({ hours: 12.5, confirmedHours: 8, entriesWithoutDuration: 3 });
+      expect(hoursCell(mixed)).toBe(`${hours(12.5)} · ${untimedWords(3)}`);
+      expect(confirmedHoursCell(mixed)).toBe(hours(8));
+      // Days keep their own line under the figure, so the cell reads as before.
+      const days = work({ hours: 8, dayUnits: 2 });
+      expect(hoursCell(days)).toBe(hours(8));
+      expect(confirmedHoursCell(days)).toBe(hours(0));
+      expect(hoursCell(work({ dayUnits: 2, entriesWithoutDuration: 1 }))).toBe(untimedWords(1));
+      // Nothing recorded without a duration: the true zero and timed work read as before.
+      expect(hoursCell(work({}))).toBe(hours(0));
+      expect(confirmedHoursCell(work({}))).toBe(hours(0));
+      expect(hoursCell(work({ hours: 40, confirmedHours: 16 }))).toBe(hours(40));
+      expect(confirmedHoursCell(work({ hours: 40, confirmedHours: 16 }))).toBe(hours(16));
+    });
+  }
   it("the roll-up wording exists in every active locale and names hours, confirmed hours and the returned state", () => {
     for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
       const base = JSON.parse(read(`messages/${loc}.json`)) as { reports: { journalWindow: Record<string, unknown> } };
@@ -1331,7 +1387,7 @@ describe("17 · the Work-in-Numbers station (target worker IA 2026-09-13)", () =
       for (const key of ["stationTitle", "question", "dominant", "dominantUntimed", "unknown", "periodHours", "scopeNote", "notMeasured", "confirmationShare", "confirmationNone", "checksOpen", "ledgerUnknown"]) {
         expect(typeof j.intelligence.numbers[key] === "string" && (j.intelligence.numbers[key] as string).trim().length > 0, `${loc}.intelligence.numbers.${key}`).toBe(true);
       }
-      for (const key of ["hint", "placeholder", "understand", "startOver", "detailed", "detailedBack"]) {
+      for (const key of ["placeholder", "understand", "startOver", "detailed", "detailedBack"]) {
         expect(typeof j.record[key] === "string" && j.record[key]!.trim().length > 0, `${loc}.record.${key}`).toBe(true);
       }
       if (loc === "en") {

@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} iš {total} įrašų peržiūrėta — peržiūrėti darbo įrašai matomi jūsų CV.",
+  "cvBridge": "{confirmed} iš {total} įrašų peržiūrėta",
   "cvBridgeEmpty": "Įrašų dar nėra — čia sukurti darbo įrašai pildys jūsų CV.",
   "cvBridgeLink": "Atidaryti CV",
   "noContext": {
@@ -1190,7 +1190,6 @@
     }
   },
   "record": {
-    "hint": "Vienu sakiniu: ką dirbote, kur ir kiek laiko. Nuotrauka — neprivaloma, pridedama prieš išsaugant.",
     "placeholder": "Pvz.: klijavau plyteles 6 val. objekte Kaune",
     "understand": "Suprasti",
     "whatOnDay": "Ką dirbote {day}?",

@@ -679,7 +679,6 @@ describe("9. copy resolves in every ACTIVE locale (frozen-subset convention)", (
     "finance.empty",
     "finance.emptyFiltered",
     "finance.exportCsv",
-    "finance.exportNote",
     "finance.dueLabel",
     "finance.paidLabel",
     "finance.projectLinked",
@@ -703,7 +702,6 @@ describe("9. copy resolves in every ACTIVE locale (frozen-subset convention)", (
     "finance.form.counterpartyLabel",
     "finance.form.counterpartyPlaceholder",
     "finance.form.amountLabel",
-    "finance.form.amountHint",
     "finance.form.dueLabel",
     "finance.form.projectLabel",
     "finance.form.projectNone",
@@ -718,7 +716,6 @@ describe("9. copy resolves in every ACTIVE locale (frozen-subset convention)", (
     "finance.form.invoiceNoLabel",
     "finance.form.invoiceNoPlaceholder",
     "finance.form.vatLabel",
-    "finance.form.invoiceHint",
   ];
 
   const ACTION_KEYS = [

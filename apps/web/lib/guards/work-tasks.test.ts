@@ -759,10 +759,8 @@ describe("8. copy resolves in every ACTIVE locale (frozen-subset convention)", (
         ...WORK_TASK_PRIORITIES.map((p) => `tasks.priority.${p}`),
         ...ACTION_KEYS.map((a) => `tasks.actions.${a}`),
         ...NOTICE_KEYS.map((n) => `tasks.notice.${n}`),
-        // The new spine signal reuses the bell's naming convention and the
-        // activity centre's read-semantics convention.
+        // The new spine signal reuses the bell's naming convention.
         "auth.notifications.types.open_task_attention",
-        "activityCentre.readSemantics.open_task_attention",
       ];
       for (const key of keys) {
         const v = resolve(msgs, key);

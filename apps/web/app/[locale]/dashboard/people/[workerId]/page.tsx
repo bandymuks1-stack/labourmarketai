@@ -1,5 +1,17 @@
 import { redirect } from "next/navigation";
 import { IdentityStage } from "@/components/app/player-card/identity-stage";
+import { PersonCardTurn } from "@/components/app/player-card/person-card-turn";
+import { PersonCardBack } from "@/components/app/player-card/person-card-back";
+import {
+  derivePersonCardRecord,
+  personCardAccess,
+} from "@/lib/player-card/person-card-record";
+import { deriveProfessionalExperience } from "@/lib/journal/professional-experience";
+import { scopeWorkModelToOrganization, workMilestonesOf } from "@/lib/journal/work-milestones";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
+import { buildWorkMilestonesView, milestoneDayFormatter, workMilestonesHaveContent } from "@/lib/journal/work-milestone-rows";
+import { WorkMilestones } from "@/components/app/work-milestones";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import {
   availabilityDateLabel,
@@ -33,6 +45,7 @@ import { readCrossPartyStandingStates } from "@/lib/evidence/skill-confirmation-
 import { Card } from "@/components/ui/Card";
 import { MessageButton } from "@/components/app/message-button";
 import { JournalWorkIntelligence } from "@/components/app/journal-work-intelligence";
+import { activityNameResolver } from "@/components/app/journal-work-intelligence";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import { experienceFiguresOf } from "@/lib/journal/experience-figures";
 import { readVisibleExperienceRelationships } from "@/lib/journal/professional-experience-read";
@@ -44,6 +57,7 @@ import { anonymizedWorkerToken } from "@/lib/visibility/worker-profile-visibilit
 import { viewerHasWorkerRelation } from "@/lib/visibility/worker-identity-visibility";
 import { readDiscoverableWorkers } from "@/lib/visibility/discoverable-workers";
 import { readRecordedWorkFor } from "@/lib/player-card/work-history";
+import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 import { readWorkPhotosFor } from "@/lib/journal/personal-gallery";
 import { listActiveOfferingsByProvider } from "@/lib/services/service-offerings";
 import { RecognisedByList } from "@/components/app/recognised-by-block";
@@ -317,10 +331,105 @@ export default async function PersonPage({
       : null;
   const tProfessions = await getTranslations("professions");
   const tUnits = await getTranslations("productivityUnits");
+
+  /**
+   * ── THE PERSON CARD'S RECORD FACE (vision §1.15) ───────────────────────
+   *
+   * The card turns over to the professional record behind the person. It is
+   * built ONLY from what this page already reads and shows this viewer: the
+   * same RLS-scoped work model, the same experience reading as the headline
+   * figure (same truncation and relationship guards), the same skills list.
+   * Turning the card reads nothing new and shows nothing the sections below
+   * do not.
+   */
+  const cardAccess = personCardAccess({
+    viewerIsPerson: false,
+    recordReadable,
+    recordedWork:
+      recordedWork.status !== "ok"
+        ? "unavailable"
+        : recordedWork.entries.length > 0
+          ? "rows"
+          : "none",
+    wi: orgWorkIntelligence,
+    relationshipsReadable: visibleRelationships != null,
+  });
+  // Derived once: the card's record face and the work milestones below read
+  // the SAME experience reading, under the same access rule.
+  const visibleExperience =
+    cardAccess === "record" && orgWorkIntelligence && visibleRelationships
+      ? deriveProfessionalExperience({ wi: orgWorkIntelligence, relationships: [...visibleRelationships] })
+      : null;
+  const cardRecord = derivePersonCardRecord({
+    experience: visibleExperience,
+    wi: cardAccess === "record" ? orgWorkIntelligence : null,
+    // The skills the section below already lists, with the same standing.
+    skills: skillsError
+      ? []
+      : shown.map((s) => ({ id: s.id, label: s.label as string, state: s.state })),
+  });
+  // FROM THE RECORD TO THE WORK (FN-11.3): the latest confirmed work opens its
+  // project only where the database says this viewer manages that project
+  // (`can_manage_project`, the project page's own gate). The answer reads
+  // nothing about the person; no answer, or a no, leaves the line plain.
+  // Asked here and awaited after the name read below, so it runs beside it.
+  const latestProjectId = cardRecord.latestConfirmed?.projectId ?? null;
+  const managesLatestProject = latestProjectId
+    ? callerManagesProject(latestProjectId).catch(() => false)
+    : Promise.resolve(false);
+  const tCard = await getTranslations("people.card");
+  // Work with no stated duration is said in the words the sections it comes
+  // from already use: the work-in-numbers section below and the team view.
+  const tIntel = await getTranslations("journal.intelligence");
+  const tTeamView = await getTranslations("projectTeamView");
+  /**
+   * ── WORK MILESTONES, IN THE VIEWER'S ACTIVE ORGANIZATION (FN-2.8) ───────
+   *
+   * The same derivation the person's own profile uses, under the same access
+   * rule as the card above (`cardAccess === "record"`: readable, rows
+   * present, not truncated, relationships readable). The RLS-scoped reading
+   * can hold the person's work in EVERY organization this viewer manages, so
+   * it is first narrowed to the ONE organization the viewer stands in (the
+   * server-resolved active workspace): the journal lines written in that
+   * organization's engagement contexts and the records it holds. Work whose
+   * organization is not known is left out. Each fact is then that
+   * organization's alone and is worded "in your organization". No active
+   * organization, withheld or unknown → no list. Nothing is read for it.
+   */
+  const [tMilestones, activeWorkspaceId] = await Promise.all([
+    getTranslations("cvSections.workMilestones"),
+    // Request-cached: the layout resolved it already.
+    visibleExperience ? getWorkspaceContext().then((w) => w.activeWorkspaceId) : PERSONAL_WORKSPACE_ID,
+  ]);
+  const organizationScope =
+    visibleExperience && orgWorkIntelligence && visibleRelationships && activeWorkspaceId !== PERSONAL_WORKSPACE_ID
+      ? scopeWorkModelToOrganization(orgWorkIntelligence, visibleRelationships, activeWorkspaceId)
+      : null;
+  const visibleMilestones = organizationScope
+    ? workMilestonesOf(organizationScope.wi, organizationScope.relationships)
+    : null;
+  const workMilestonesView = visibleMilestones
+    ? buildWorkMilestonesView(visibleMilestones, {
+        view: "organization",
+        t: (key, values) => tMilestones(key, values),
+        skillName: (slug) => (tSkillNames.has(slug) ? tSkillNames(slug) : slug.replace(/[-_]+/g, " ")),
+        formatDay: milestoneDayFormatter(locale),
+        formatHours: (h) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(h),
+        // The records behind these facts are the ones this page lists.
+        hrefFor: () => null,
+      })
+    : null;
+  const hoursFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const catalogueName =
     (tr: { has: (k: string) => boolean; (k: string): string }) =>
     (slug: string): string | null =>
       tr.has(slug) ? tr(slug) : null;
+  // A kind of work is named by the one resolver the work-in-numbers section
+  // below uses: a profession slug, a skill slug, or the person's own words.
+  const kindName = activityNameResolver({
+    professionName: catalogueName(tProfessions),
+    skillName: catalogueName(tSkillNames),
+  });
   const engagementLabels = new Map<string, string>();
   if (recordedWork.status === "ok") {
     for (const e of recordedWork.entries) {
@@ -337,6 +446,8 @@ export default async function PersonPage({
     worker.id as string,
     (worker.profile_id as string | null) ?? null,
   );
+  const latestProjectHref =
+    latestProjectId && (await managesLatestProject) ? `/dashboard/projects/${latestProjectId}` : null;
   const name =
     (nameVisible ? (worker.display_name as string | null)?.trim() : null) ||
     t("anonymousName", { token: anonymizedWorkerToken(worker.id as string) });
@@ -372,97 +483,153 @@ export default async function PersonPage({
             identity language across the product. Only what THIS viewer may
             see: current work is the RLS-visible engagements; no hours strip
             here, because the viewer reads only their own organization's
-            entries — the scoped figures stay in the work-in-numbers section. */}
-        <IdentityStage
-          name={name}
-          avatarUrl={avatarUrl}
-          initials={
-            name
-              .trim()
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((p) => p[0]?.toUpperCase() ?? "")
-              .join("") || "•"
+            entries — the scoped figures stay in the work-in-numbers section.
+            The card turns over (button, keyboard, reduced-motion safe) to the
+            record face: the same scoped facts, by year and kind of work. */}
+        <PersonCardTurn
+          showRecordLabel={tCard("showRecord")}
+          showIdentityLabel={tCard("showIdentity")}
+          front={
+            <div className="flex flex-col gap-3">
+              <IdentityStage
+                name={name}
+                avatarUrl={avatarUrl}
+                initials={
+                  name
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((p) => p[0]?.toUpperCase() ?? "")
+                    .join("") || "•"
+                }
+                heading={
+                      <h1
+                        className="font-display text-2xl font-bold tracking-tightest text-text-primary"
+                        data-testid="person-name"
+                      >
+                        {name}
+                      </h1>
+                }
+                // The kinds of work this viewer's records name, largest first
+                // (all-time reading only); none named → none claimed.
+                professions={(cardRecord.professions ?? []).slice(0, 3).map((p) => kindName(p.key))}
+                location={
+                  worker.current_location_country
+                    ? countryLabel(worker.current_location_country as string, countries)
+                    : null
+                }
+                availability={available ? { label: t("available"), live: true } : null}
+                currentWork={
+                  recordedWork.status === "ok"
+                    ? [
+                        ...new Set(
+                          recordedWork.entries
+                            .filter((e) => e.current)
+                            .map((e) => (e.organizationName ?? "").trim())
+                            .filter((n) => n.length > 0),
+                        ),
+                      ]
+                    : []
+                }
+                currentWorkLabel={t("currentWork")}
+              >
+                    {worker.headline ? (
+                      <p className="text-sm text-text-secondary">
+                        {worker.headline as string}
+                      </p>
+                    ) : null}
+                    {/* PER-2: the person's own summary for the organisations they work with
+                        (the row is readable only under caller_has_worker_relation_v1). */}
+                    {worker.bio ? (
+                      <p className="max-w-prose whitespace-pre-line text-sm leading-relaxed text-text-secondary" data-testid="person-public-bio">
+                        {worker.bio as string}
+                      </p>
+                    ) : null}
+              </IdentityStage>
+              <div className="flex flex-wrap gap-2">
+                {worker.available_from ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary">
+                    <CalendarDays className="h-3 w-3" aria-hidden />
+                    {/* A stored `date` column arrives as "2026-07-31" and was
+                        interpolated verbatim. Formatted in the reader's locale —
+                        and parsed defensively, because a value the formatter
+                        cannot read must degrade to the stored string, never to
+                        "Invalid Date". */}
+                    {t("availableFrom", {
+                      date: availabilityDateLabel(
+                        worker.available_from as string,
+                        format,
+                      ),
+                    })}
+                  </span>
+                ) : null}
+                {experienceHours !== null && experienceHours > 0 ? (
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
+                    data-testid="person-experience-total"
+                  >
+                    {t("recordedExperienceHours", {
+                      hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(experienceHours),
+                    })}
+                  </span>
+                ) : null}
+                {mobility.length > 0 ? (
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
+                    data-testid="person-mobility"
+                  >
+                    <Globe2 className="h-3 w-3" aria-hidden />
+                    {t("mobility")}: {mobility.join(", ")}
+                  </span>
+                ) : null}
+              </div>
+            </div>
           }
-          heading={
-                <h1
-                  className="font-display text-2xl font-bold tracking-tightest text-text-primary"
-                  data-testid="person-name"
-                >
+          back={
+            <PersonCardBack
+              // The front's h1 is hidden with its face; while the record
+              // face is up this is the page's one level-one heading.
+              heading={
+                <h1 className="font-display text-xl font-bold tracking-tightest text-text-primary">
                   {name}
                 </h1>
+              }
+              access={cardAccess}
+              record={cardRecord}
+              links={{
+                record: orgWorkIntelligence ? "#work-intelligence" : null,
+                skills: shown.length > 0 && !skillsError ? "#person-skills" : null,
+                work: recordReadable ? "#person-work" : null,
+                latestProject: latestProjectHref,
+              }}
+              labels={{
+                title: tCard("title"),
+                recorded: (hours) => tCard("recorded", { hours }),
+                confirmed: (hours) => tCard("confirmed", { hours }),
+                noConfirmed: tCard("noConfirmed"),
+                noDuration: (count) => tIntel("org.emptyNoHours", { count }),
+                untimed: (n) => tTeamView("untimed", { n }),
+                dayUnits: (days) => tIntel("plusDayUnits", { days }),
+                byYear: tCard("byYear"),
+                byKind: tCard("byKind"),
+                undated: tCard("undated"),
+                unnamedKind: tCard("unnamedKind"),
+                topSkills: tCard("topSkills"),
+                latestConfirmed: tCard("latestConfirmed"),
+                lastWorked: (date) => tCard("lastWorked", { date }),
+                openRecords: tCard("openRecords"),
+                unknown: tCard("unknown"),
+                withheld: t("sharedAfterWork"),
+                empty: t("workEmpty"),
+                skillVerified: t("skillVerified"),
+                skillWorkBacked: t("skillWorkBacked"),
+                hours: (n) => hoursFormat.format(n),
+                day: (iso) => availabilityDateLabel(iso, format),
+                kindName,
+              }}
+            />
           }
-          professions={[]}
-          location={
-            worker.current_location_country
-              ? countryLabel(worker.current_location_country as string, countries)
-              : null
-          }
-          availability={available ? { label: t("available"), live: true } : null}
-          currentWork={
-            recordedWork.status === "ok"
-              ? [
-                  ...new Set(
-                    recordedWork.entries
-                      .filter((e) => e.current)
-                      .map((e) => (e.organizationName ?? "").trim())
-                      .filter((n) => n.length > 0),
-                  ),
-                ]
-              : []
-          }
-          currentWorkLabel={t("currentWork")}
-        >
-              {worker.headline ? (
-                <p className="text-sm text-text-secondary">
-                  {worker.headline as string}
-                </p>
-              ) : null}
-              {/* PER-2: the person's own summary for the organisations they work with
-                  (the row is readable only under caller_has_worker_relation_v1). */}
-              {worker.bio ? (
-                <p className="max-w-prose whitespace-pre-line text-sm leading-relaxed text-text-secondary" data-testid="person-public-bio">
-                  {worker.bio as string}
-                </p>
-              ) : null}
-        </IdentityStage>
-        <div className="flex flex-wrap gap-2">
-          {worker.available_from ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary">
-              <CalendarDays className="h-3 w-3" aria-hidden />
-              {/* A stored `date` column arrives as "2026-07-31" and was
-                  interpolated verbatim. Formatted in the reader's locale —
-                  and parsed defensively, because a value the formatter
-                  cannot read must degrade to the stored string, never to
-                  "Invalid Date". */}
-              {t("availableFrom", {
-                date: availabilityDateLabel(
-                  worker.available_from as string,
-                  format,
-                ),
-              })}
-            </span>
-          ) : null}
-          {experienceHours !== null && experienceHours > 0 ? (
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
-              data-testid="person-experience-total"
-            >
-              {t("recordedExperienceHours", {
-                hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(experienceHours),
-              })}
-            </span>
-          ) : null}
-          {mobility.length > 0 ? (
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
-              data-testid="person-mobility"
-            >
-              <Globe2 className="h-3 w-3" aria-hidden />
-              {t("mobility")}: {mobility.join(", ")}
-            </span>
-          ) : null}
-        </div>
+        />
         <div>
           <MessageButton
             profileId={worker.profile_id as string | null}
@@ -641,7 +808,7 @@ export default async function PersonPage({
         />
       )}
 
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-3 scroll-mt-24" id="person-skills">
         <h2 className="inline-flex items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
           <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
           {t("skillsTitle")} · {shown.length}
@@ -691,7 +858,7 @@ export default async function PersonPage({
           the SAME `engagement_contexts` spine the person's own card, CV and
           profile read — one history, not a fourth variant of it. */}
       {recordReadable ? (
-      <section className="flex flex-col gap-3" data-testid="person-work">
+      <section className="flex flex-col gap-3 scroll-mt-24" id="person-work" data-testid="person-work">
         <h2 className="inline-flex items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
           <History className="h-3.5 w-3.5" aria-hidden />
           {t("workTitle")}
@@ -746,6 +913,9 @@ export default async function PersonPage({
             ))}
           </ul>
         )}
+        {workMilestonesView && workMilestonesHaveContent(workMilestonesView) ? (
+          <WorkMilestones view={workMilestonesView} testId="person-work-milestones" />
+        ) : null}
         {/* Said plainly, because it is true: this is the part the viewer is
             entitled to see, which is not the same as a complete history. */}
         <p className="inline-flex items-center gap-2 text-meta leading-relaxed text-text-muted">

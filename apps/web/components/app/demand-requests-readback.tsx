@@ -21,6 +21,7 @@ import { demandAdapter, demandReachesWorkers } from "@/lib/market-lifecycle/adap
 import { needProgressIsEmpty, type NeedProgress } from "@/lib/demand/need-progress";
 import type { NeedProgressRead } from "@/lib/demand/need-progress-read";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { demandReadbackDetails } from "@/lib/demand/demand-readback-details";
 
 /** The statuses the owner moves (lifecycle contract); the rest are the admin
  *  review pipeline and keep their own honest label. */
@@ -186,10 +187,6 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function str(v: unknown): string {
-  return typeof v === "string" ? v.trim() : "";
-}
-
 /**
  * ONE stored request, rendered. Both directions use it — what differs is the
  * section it sits in and whether a scouting link is honest for it.
@@ -219,34 +216,11 @@ function RequestRow({
    *  the person into a view that cannot describe their row. */
   scoutable: boolean;
 }) {
-  const p = r.payload ?? {};
-  const description = str(r.needSummary);
-  const role = str(p.role) || str(r.roleOrWorkType);
-  const location = str(p.location) || str(r.location);
-  const skills = str(p.skills);
-  const urgencyKey = str(p.urgency);
-  const urgency = urgencyKey ? labels.urgencyValues[urgencyKey] ?? "" : "";
-  const notes = str(p.notes) || str(r.notes);
-  // The DECLARED opportunity type (internship / apprenticeship / …) from the
-  // structured cluster — shown back to the employer so the row says the same
-  // thing the worker board and compass show.
-  const s2 =
-    p.structured_v2 && typeof p.structured_v2 === "object"
-      ? (p.structured_v2 as Record<string, unknown>)
-      : null;
-  const opportunityTypeKey = s2 ? str(s2.opportunity_type) : "";
-  const opportunityType = opportunityTypeKey
-    ? labels.opportunityTypeValues[opportunityTypeKey] ?? ""
-    : "";
-  const detailRows: Array<[string, string]> = [
-    [labels.fields.description, description],
-    [labels.fields.role, role],
-    [labels.fields.opportunityType, opportunityType],
-    [labels.fields.location, location],
-    [labels.fields.skills, skills],
-    [labels.fields.urgency, urgency],
-    [labels.fields.notes, notes],
-  ].filter(([, v]) => v.length > 0) as Array<[string, string]>;
+  // The ONE precedence rule for a need's stated details, shared with the
+  // Context Panel's need view (`lib/demand/demand-readback-details.ts`).
+  const detailRows: Array<[string, string]> = demandReadbackDetails(r, labels).map(
+    (d) => [d.label, d.value],
+  );
   const waiting = pendingInterest?.get(r.id) ?? null;
   // Tolerant: older requests have no estimate → null, section omitted.
   const estimate = parseStoredEstimate(r.payload);
