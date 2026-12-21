@@ -46,6 +46,12 @@ function RecordsLink({ href, label, words, external }: { href: string; label: st
   );
 }
 
+const SWATCH_CLASS = {
+  confirmed: "bg-brand-blue",
+  recorded: "bg-brand-blue/50",
+  estimated: "border border-ink-500",
+} as const;
+
 /** The swatch beside a figure is the same mark the path is drawn with. */
 function HourFigure({
   label,
@@ -55,7 +61,7 @@ function HourFigure({
 }: {
   label: string;
   value: string;
-  kind: "confirmed" | "recorded";
+  kind: "confirmed" | "recorded" | "estimated";
   testId?: string;
 }) {
   return (
@@ -63,7 +69,7 @@ function HourFigure({
       <dt className="flex items-center gap-2 text-sm text-text-secondary">
         <span
           aria-hidden="true"
-          className={`h-2.5 w-2.5 shrink-0 rounded-full ${kind === "confirmed" ? "bg-brand-blue" : "bg-brand-blue/35"}`}
+          className={`h-2.5 w-2.5 shrink-0 rounded-full ${SWATCH_CLASS[kind]}`}
         />
         {label}
       </dt>
@@ -80,14 +86,14 @@ function StepPath({ row, label, words }: { row: ActivityDivision; label: string;
   return (
     <div
       role="img"
-      aria-label={`${label}: ${t("hours", { hours: hours(row.confirmedHours) })}`}
+      aria-label={`${label}: ${t("hours", { hours: hours(row.confirmedHours) })} · ${t("measureRecorded")}: ${t("hours", { hours: hours(row.recordedHours) })}`}
       className="flex gap-1"
       data-testid="division-path"
     >
       {stepPath(row).map((s) => (
         <span key={s.step} className="flex min-w-0 flex-1 flex-col gap-1" data-stretch={s.step}>
-          <span className="relative block h-2.5 overflow-hidden rounded-full bg-ink-600">
-            <span className="absolute inset-y-0 left-0 bg-brand-blue/35" style={{ width: `${s.recorded * 100}%` }} />
+          <span className="relative block h-2.5 overflow-hidden rounded-full border border-ink-600 bg-ink-700">
+            <span className="absolute inset-y-0 left-0 bg-brand-blue/50" style={{ width: `${s.recorded * 100}%` }} />
             <span className="absolute inset-y-0 left-0 bg-brand-blue" style={{ width: `${s.confirmed * 100}%` }} />
           </span>
           <span
@@ -148,6 +154,7 @@ function UnattributedCard({
   label,
   recorded,
   confirmed,
+  estimated,
   href,
   external,
   testId,
@@ -156,6 +163,8 @@ function UnattributedCard({
   label: string;
   recorded: number | null;
   confirmed: number | null;
+  /** Present only when the organization estimated some of the hours. */
+  estimated?: { label: string; hours: number };
   href: string;
   external?: boolean;
   testId: string;
@@ -169,6 +178,9 @@ function UnattributedCard({
       <dl className="flex flex-wrap gap-x-8 gap-y-3">
         <HourFigure kind="confirmed" label={t("measureConfirmed")} value={shown(confirmed)} testId={`${testId}-hours`} />
         <HourFigure kind="recorded" label={t("measureRecorded")} value={shown(recorded)} testId={`${testId}-recorded`} />
+        {estimated ? (
+          <HourFigure kind="estimated" label={estimated.label} value={shown(estimated.hours)} testId={`${testId}-estimated`} />
+        ) : null}
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <span className="text-sm text-text-muted">{t("allTime")}</span>
@@ -182,6 +194,7 @@ export function PersonDivisionsBlock({
   reading,
   locale,
   t,
+  estimatedLabel,
   activityName,
   historyHref,
 }: {
@@ -189,6 +202,8 @@ export function PersonDivisionsBlock({
   readonly locale: string;
   /** Bound to the `leagues.person` messages. */
   readonly t: Translate;
+  /** The Living CV's own word for estimated hours: one word for one state. */
+  readonly estimatedLabel: string;
   /** A profession of the catalogue in the viewer's language; anything else is
    *  the person's own wording, shown as recorded. */
   readonly activityName: (key: string) => string;
@@ -202,8 +217,9 @@ export function PersonDivisionsBlock({
     reading.status === "read"
       ? [...reading.divisions, ...reading.withoutDivision]
       : [];
+  const estimatedHours = rest?.organizationEstimatedHours ?? 0;
   const showJournal = rest !== null && (rest.journalRecordedHours > 0 || rest.journalConfirmedHours > 0);
-  const showOrganization = rest !== null && (rest.organizationRecordedHours === null || rest.organizationRecordedHours > 0);
+  const showOrganization = rest !== null && (rest.organizationRecordedHours === null || rest.organizationRecordedHours > 0 || estimatedHours > 0);
   return (
     <section
       id="cv-divisions"
@@ -244,6 +260,7 @@ export function PersonDivisionsBlock({
               label={t("notStatedOrganization")}
               recorded={rest.organizationRecordedHours}
               confirmed={rest.organizationConfirmedHours}
+              estimated={estimatedHours > 0 ? { label: estimatedLabel, hours: estimatedHours } : undefined}
               href={historyHref}
               external
               testId="cv-divisions-organization"

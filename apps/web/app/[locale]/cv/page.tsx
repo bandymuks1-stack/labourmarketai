@@ -2177,6 +2177,7 @@ export default async function VerifiedCvPage({
               reading={divisions}
               locale={locale}
               t={tDivisions}
+              estimatedLabel={tPremium("analytics.states.estimated")}
               activityName={(key) => (tProf.has(key) ? tProf(key) : key)}
               historyHref={`${blockHref("experience")}#cv-work-history`}
             />

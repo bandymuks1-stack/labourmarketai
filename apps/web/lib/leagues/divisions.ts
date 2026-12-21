@@ -136,6 +136,8 @@ export type PersonDivisions =
         readonly journalConfirmedHours: number;
         /** null = the organization records were not read. */
         readonly organizationRecordedHours: number | null;
+        /** Hours the organization estimated: kept apart, never "recorded". */
+        readonly organizationEstimatedHours: number | null;
         /** null = the organization records were not read. */
         readonly organizationConfirmedHours: number | null;
       };
@@ -175,30 +177,68 @@ export function derivePersonDivisions(input: {
       journalRecordedHours: Math.max(0, round2((journal?.hours ?? 0) - named((a) => a.recordedHours))),
       journalConfirmedHours: Math.max(0, round2((journal?.confirmedHours ?? 0) - named((a) => a.confirmedHours))),
       organizationRecordedHours: org === null ? null : org.recorded,
+      organizationEstimatedHours: org === null ? null : org.estimated,
       organizationConfirmedHours: org === null ? null : org.confirmed,
     },
   };
 }
 
-/** The organization records of one history: all their hours, and the attested part. */
-export type OrganizationHours = { readonly recorded: number; readonly confirmed: number };
+/** The organization records of one history: recorded hours, the attested part of them, and estimates. */
+export type OrganizationHours = {
+  readonly recorded: number;
+  readonly confirmed: number;
+  readonly estimated: number;
+};
 
 /**
  * The hours of the ORGANIZATION records in a person's one history, as the one
- * hours ledger states them (after its capacity check): all of them, and the
- * part somebody other than the person attested. null when the history or its
- * organization records were not read.
+ * hours ledger states them (after its capacity check). null when the history
+ * or its organization records were not read.
+ *
+ * EVERY HOUR ONCE (decision 0025). An organization's period already contains
+ * the hours the person's own journal states for that organization on the same
+ * days, and the ledger leaves those journal hours out. The divisions list them
+ * under their own kind of work, so here they come off the same organization's
+ * figure: first the unattested part, then the estimate, then the attested one.
  */
 export function organizationHoursOf(
   experience: Pick<ProfessionalExperience, "lines" | "ledger" | "hours"> | null | undefined,
 ): OrganizationHours | null {
   if (!experience || !experience.hours || experience.hours.organizationUnknown) return null;
-  const organizationKeys = new Set(experience.lines.filter((l) => l.source !== "journal").map((l) => l.key));
-  const own = experience.ledger.lines.filter((l) => organizationKeys.has(l.key));
-  return {
-    recorded: round2(own.reduce((sum, l) => sum + Object.values(l.byState).reduce((a, b) => a + b, 0), 0)),
-    confirmed: round2(own.reduce((sum, l) => sum + l.byState.confirmed, 0)),
-  };
+  const organizationOf = new Map(
+    experience.lines.filter((l) => l.source !== "journal").map((l) => [l.key, l.organizationId ?? ""] as const),
+  );
+  const inJournal = new Map<string, number>();
+  for (const l of experience.lines) {
+    if (l.source !== "journal" || l.notCountedReason !== "journal_within_organization_period") continue;
+    const id = l.organizationId ?? "";
+    inJournal.set(id, (inJournal.get(id) ?? 0) + l.hours);
+  }
+  const own = new Map<string, { open: number; estimated: number; confirmed: number }>();
+  for (const l of experience.ledger.lines) {
+    const id = organizationOf.get(l.key);
+    if (id === undefined) continue;
+    const a = own.get(id) ?? { open: 0, estimated: 0, confirmed: 0 };
+    a.open += l.byState.actual + l.byState.reported;
+    a.estimated += l.byState.estimated;
+    a.confirmed += l.byState.confirmed;
+    own.set(id, a);
+  }
+  let open = 0;
+  let estimated = 0;
+  let confirmed = 0;
+  for (const [id, a] of own) {
+    let twice = inJournal.get(id) ?? 0;
+    const rest = (hours: number): number => {
+      const off = Math.min(hours, twice);
+      twice -= off;
+      return hours - off;
+    };
+    open += rest(a.open);
+    estimated += rest(a.estimated);
+    confirmed += rest(a.confirmed);
+  }
+  return { recorded: round2(open + confirmed), confirmed: round2(confirmed), estimated: round2(estimated) };
 }
 
 // ── an organization's own league ────────────────────────────────────────
