@@ -145,6 +145,7 @@ describe("the crew hours read", () => {
   it.each([
     ["edited twice before confirmation", { v1: { superseded_by: "v2" }, v2: { superseded_by: "e1" } }, null],
     ["edited, confirmed, then corrected", { v1: { superseded_by: "v2" }, v2: { superseded_by: null } }, "v2"],
+    ["corrected twice after confirmation", { v1: {}, v2: { correction_of: "v1" } }, "v2"],
   ] as const)("a record of an earlier version covers the entry it became: %s", async (_name, old, correctionOf) => {
     tables.journal_entries = [
       entry("e1", "2026-12-02", 8, { correction_of: correctionOf }),

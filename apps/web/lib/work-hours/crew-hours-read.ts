@@ -186,21 +186,25 @@ async function readRecordedEntryIds(
   while (step.size > 0) {
     const from = step;
     step = new Map();
-    const earlier = await readByIds<{ id: string; superseded_by: string; correction_of: string | null }>(
-      "earlier versions",
-      from.keys(),
-      (ids) =>
-        asAny(supabase)
-          .from("journal_entries")
-          .select("id, superseded_by, correction_of")
-          .in("superseded_by", ids)
-          .order("id", { ascending: true }),
-    );
-    for (const v of earlier) {
-      const heads = from.get(v.superseded_by) ?? [];
-      add(v.id, heads);
-      if (v.correction_of) add(v.correction_of, heads);
+    const version = (what: string, by: "id" | "superseded_by") =>
+      readByIds<{ id: string; superseded_by: string | null; correction_of: string | null }>(
+        what,
+        from.keys(),
+        (ids) =>
+          asAny(supabase)
+            .from("journal_entries")
+            .select("id, superseded_by, correction_of")
+            .in(by, ids)
+            .order("id", { ascending: true }),
+      );
+    const [reached, replaced] = await Promise.all([
+      version("versions", "id"),
+      version("earlier versions", "superseded_by"),
+    ]);
+    for (const v of reached) {
+      if (v.correction_of) add(v.correction_of, from.get(v.id) ?? []);
     }
+    for (const v of replaced) add(v.id, from.get(v.superseded_by!) ?? []);
   }
 
   const records = await readByIds<{ journal_entry_id: string; status: string | null }>(
