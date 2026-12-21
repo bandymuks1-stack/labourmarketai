@@ -1534,6 +1534,8 @@
       "accommodationNote": "Accommodation locations are not a separate data layer yet — they appear as real signals once that layer is added."
     },
     "world": {
+      "crewUnread": "People could not be read",
+      "crewUnnamed": "Person without a name",
       "layersLabel": "Map layers",
       "layers": {
         "demand": "Demand",
