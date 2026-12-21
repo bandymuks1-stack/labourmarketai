@@ -3026,4 +3026,21 @@ Read from `supabase_migrations.schema_migrations` on 2026-12-21 and matched by n
 
 Each has a rollback file of the same name in `supabase/rollbacks/`. None was run.
 
-On main and NOT applied in production (no ledger row, read 2026-12-21): `20261209060000_invitation_revival_stable_identity_v1.sql`, `20261209150000_needs_board_type_synthetic_offer_guard_v1.sql`, `20261210090000_end_org_membership_closes_governance_membership_v1.sql`.
+The three files on main that had no production ledger row at this reading were applied later the same day: see the next section.
+
+## 2026-12-21 — removed managers, invitation revival, open-needs board v3 (#4017, #4102)
+
+- APPLIED TO PROD on 2026-12-21, 21:24–21:27 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order. The owner approved exactly these three in chat on 2026-12-21: „Patvirtinu šių trijų migracijų vykdymą produkcijoje: 20261210090000, 20261209060000, 20261209150000."
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `end_org_membership_closes_governance_membership_v1` | 20261221212440 | `20261210090000_end_org_membership_closes_governance_membership_v1.sql` | `5e2b02dd29621bcceda2101400796f06b0f1b8decdcfe6e92778aa561297f23a` | `26699d5f5c3032a593a574f8e52a0809c933af555fe76a5b2cc6124c2aaec264` | #4017 |
+| `invitation_revival_stable_identity_v1` | 20261221212620 | `20261209060000_invitation_revival_stable_identity_v1.sql` | `448383c2d1729ca80bbb8ce34004073100c4853cc1017c8f2d7974b227b276ca` | `ab46bea8938c5f7977addbd23652a5dc75ed9ed4e8a208565a919fd28818c3c5` | #4102 |
+| `needs_board_type_synthetic_offer_guard_v1` | 20261221212648 | `20261209150000_needs_board_type_synthetic_offer_guard_v1.sql` | `d783a5a17784e3ec6ae75dbe31a96488182f3ee1eecddaad2722a8fd552129ec` | `40c4c8b494b2f11bee409c8023df92a8a56088b709aa379dba6a351ff9a3655d` | #4102 |
+
+- Text sent: every statement and function body of the files. Section comments between statements and the outer `begin`/`commit` were left out, because the call is one transaction. Never re-apply by repository filename.
+- Before: every md5 guard in the files matched the live functions and policies; the three replace different functions; `company_locations` does not exist in production, so that block of `20261210090000` did nothing.
+- Read-back: `md5(prosrc)` of 15 replaced or new functions equals the file; the 16th, `can_access_match`, passed the migration's own check; execute rights as before, the new `membership_close_removed_access_v1` is internal, `list_open_needs_for_offer_v3` is for `authenticated` only; the four `lmc_*` read policies carry the ended-creator condition.
+- Behaviour in production, with the existing QA organizations and accounts, inside one transaction that was rolled back (0 rows left, read afterwards): a granted manager who is removed loses `manages_organization` and the member list, the governance membership closes, a repeat answers `already_ended`; the last owner cannot leave (`last_owner`); an outsider gets `not_found` and 0 board rows; the v3 board returned the same 15 needs as v2 and named the kind of 13; a QA organization is refused on a real need (`demand_not_offerable`) and accepted on a QA need.
+- NOT verified in production: a real historical Gmail registrant reviving a referral (needs that person's own sign-in; proved on the local database by `scripts/db-proof/invitation-revival-stable-identity-v1.sh`), and a browser walk of the three flows.
+- Rollbacks: not run.
