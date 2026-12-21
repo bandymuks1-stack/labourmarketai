@@ -11,8 +11,8 @@ import type { CrewPerson, ProjectCrew } from "@/lib/projects/project-crew-model"
 /** The people and teams on one project; a face opens that person. */
 export function ProjectCrewRow({ crew, workspaceId }: { crew: ProjectCrew; workspaceId: string | null | undefined }) {
   if (crew.teams.length === 0 && crew.people.length === 0) return null;
-  const face = (p: CrewPerson) => {
-    const name = p.name ?? "";
+  const face = (p: CrewPerson, teamName: string | null = null) => {
+    const name = p.name || teamName || "";
     const portrait = <PersonPortrait name={name} avatarUrl={p.avatarUrl} initials={playerInitials(name)} width="32px" />;
     return (
       <li key={p.profileId}>
@@ -41,10 +41,10 @@ export function ProjectCrewRow({ crew, workspaceId }: { crew: ProjectCrew; works
         <div key={team.id} className="flex flex-wrap items-center gap-1 rounded-xl border border-ink-600 pl-2" data-testid="world-crew-team">
           <UsersRound aria-hidden className="size-4 text-text-muted" />
           {team.name ? <span className="font-medium text-text-primary [overflow-wrap:anywhere]">{team.name}</span> : null}
-          <ul className="flex flex-wrap">{team.members.map(face)}</ul>
+          <ul className="flex flex-wrap">{team.members.map((m) => face(m, team.name))}</ul>
         </div>
       ))}
-      {crew.people.length > 0 ? <ul className="flex flex-wrap">{crew.people.map(face)}</ul> : null}
+      {crew.people.length > 0 ? <ul className="flex flex-wrap">{crew.people.map((p) => face(p))}</ul> : null}
     </div>
   );
 }

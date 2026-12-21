@@ -17,7 +17,7 @@ import {
   type MarketMapView,
   type MarketRegion,
 } from "./market-map-model";
-import type { CrewPerson } from "@/lib/projects/project-crew-model";
+import type { CrewAtPlace } from "@/lib/projects/project-crew-model";
 import { crewPinHtml } from "./crew-pin";
 import { mountLeafletMap } from "./leaflet-engine";
 import {
@@ -50,8 +50,9 @@ const FOCUS_HELD_WITHIN_PX = 12;
  * their true colours. That keeps one tile source and one component.
  *
  * PRIVACY. `people` anchors are area aggregates (city/region centroids with a
- * count). Individuals are never plotted — `spatial-entities.ts` keeps the person
- * type structurally coordinate-free and a guard asserts it stays that way.
+ * count). A person's own location is never plotted — `spatial-entities.ts` keeps the
+ * person type structurally coordinate-free and a guard asserts it stays that way.
+ * `crews` puts the people of a project at the PROJECT'S place, nowhere else.
  */
 export function MarketMap({
   view,
@@ -138,7 +139,7 @@ export function MarketMap({
    * projects there, never a person's own location. Drawn over the circle, which
    * stays the control.
    */
-  crews?: ReadonlyMap<string, readonly CrewPerson[]>;
+  crews?: ReadonlyMap<string, CrewAtPlace>;
 }) {
   // Origin labels live in the small `map` namespace — the one root every
   // surface that mounts this component (marketing landing, dashboard,
@@ -367,11 +368,11 @@ export function MarketMap({
           },
         );
         circle.addTo(group);
-        const faces = crews?.get(a.id);
-        if (faces && faces.length > 0) {
+        const crew = crews?.get(a.id);
+        if (crew && crew.faces.length > 0) {
           L.marker([a.lat, a.lng], {
             icon: L.divIcon({
-              html: crewPinHtml(faces),
+              html: crewPinHtml(crew),
               className: "lm-map-crew-pin",
               iconSize: [130, 32],
               iconAnchor: [65, 32 + radius + 6],

@@ -25,7 +25,7 @@ import { ProjectCrewRow } from "./project-crew-row";
 import { createUtcFormatter } from "@/lib/time/display";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
 import { loadProjectCrewsAction, loadWorldViewAction } from "@/lib/market-map/world-actions";
-import { crewFaces, type ProjectCrew } from "@/lib/projects/project-crew-model";
+import { crewAtPlace, type ProjectCrew } from "@/lib/projects/project-crew-model";
 import {
   DEFAULT_WORLD_BOUNDS,
   DEFAULT_WORLD_ZOOM,
@@ -369,7 +369,7 @@ export function WorldDiscovery({
       new Map(
         (view?.layer === "projects" ? view.clusters : []).map((c) => [
           c.key,
-          crewFaces(c.members.flatMap((m) => crewByProject.get(projectIdOfMember(m.id) ?? "") ?? [])),
+          crewAtPlace(c.members.map((m) => crewByProject.get(projectIdOfMember(m.id) ?? "")), c.moreMembers === 0),
         ]),
       ),
     [view, crewByProject],
