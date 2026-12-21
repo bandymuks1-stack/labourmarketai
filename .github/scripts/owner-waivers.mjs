@@ -220,6 +220,61 @@ export const SCOPED_OWNER_WAIVERS = [
   },
 
   {
+    id: "public-jobs-behaviour-not-notes",
+    axioms: ["A-01"],
+    /**
+     * OWNER RULE, 2026-12-20, verbatim: the same rule quoted in `public-jobs-no-explanatory-text`
+     * below ("Jokių papildomų paaiškinimų … Nekelkite jų virš skelbimų sąrašo. Šis principas
+     * galioja VISAI LabourMarket.ai platformai …").
+     *
+     * #4152 applies it to the two notes #4142 left above the /jobs list: `?country=` now
+     * redirects to the same board without the country instead of a "not available yet" note,
+     * and the same-job search links move below the results. It adds no surface and no finding.
+     * A NEW record, first among the jobs records, for the same reasons as the record below:
+     * the gate honours only records unchanged on the base, and `decideWaiver` answers from the
+     * first record that names a finding. Same axiom, codes, surfaces and files; one PR.
+     */
+    scope:
+      "The public job board /jobs, /jobs/[id] and the public vacancy card, for PR #4152 only (owner rule 2026-12-20: no explanatory text, fix by behaviour)",
+    pullRequests: [4152],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/jobs",
+      "/jobs/[id]",
+      "components/marketing/public-vacancy-card.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/page.tsx",
+      "apps/web/app/[locale]/(marketing)/jobs/[id]/page.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/jobs" },
+      { code: "not_reflected_on_map", file: "/jobs" },
+      { code: "not_ai_controlled", file: "/jobs" },
+      { code: "requires_leaving_workspace", file: "/jobs" },
+      { code: "requires_new_page", file: "/jobs" },
+      { code: "world_state_cannot_control_it", file: "/jobs" },
+      { code: "not_world_state_driven", file: "/jobs/[id]" },
+      { code: "not_reflected_on_map", file: "/jobs/[id]" },
+      { code: "not_ai_controlled", file: "/jobs/[id]" },
+      { code: "requires_leaving_workspace", file: "/jobs/[id]" },
+      { code: "requires_new_page", file: "/jobs/[id]" },
+      { code: "world_state_cannot_control_it", file: "/jobs/[id]" },
+      { code: "not_world_state_driven", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_reflected_on_map", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "not_ai_controlled", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_leaving_workspace", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "requires_new_page", file: "components/marketing/public-vacancy-card.tsx" },
+      { code: "world_state_cannot_control_it", file: "components/marketing/public-vacancy-card.tsx" },
+    ],
+    reason:
+      "A pre-authentication public acquisition route cannot satisfy questions that presuppose an authenticated workspace. #4152 only replaces two notes above the /jobs list with behaviour under the owner rule of 2026-12-20; this record excuses the same six answers on the same three surfaces for that one PR and nothing else.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-12-20",
+    owner:
+      "Owner rule 2026-12-20 (no explanatory text, applied by #4152) and the owner's approval of this record's PR head — one PR, eighteen named findings; no other authority.",
+  },
+
+  {
     id: "public-jobs-no-explanatory-text",
     axioms: ["A-01"],
     /**
