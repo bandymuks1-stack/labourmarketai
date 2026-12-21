@@ -85,7 +85,10 @@ export function CvSkillOverview({
               <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-x-3 gap-y-1.5 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue [&::-webkit-details-marker]:hidden">
                 <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-text-primary">
                   <span className={`size-2 shrink-0 rounded-full ${LEVEL_DOT[row.level]}`} aria-hidden="true" />
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{row.name}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    {row.name}
+                    <span className="block text-meta font-normal text-text-muted">{row.tier}</span>
+                  </span>
                 </span>
                 <span className="shrink-0 text-right text-sm tabular-nums text-text-primary">
                   {row.attributedHours && attributedLabel ? <span className="sr-only">{attributedLabel}: </span> : null}
@@ -100,7 +103,6 @@ export function CvSkillOverview({
                 ) : null}
               </summary>
               <div className="flex min-w-0 flex-col gap-2 pb-4 pl-4">
-                <p className="text-meta font-medium text-text-secondary">{row.tier}</p>
                 {row.confirmation ? <p className="text-meta font-medium text-state-success">{row.confirmation}</p> : null}
                 {row.involvementHours ? <p className="text-meta text-text-secondary">{row.involvementHours}</p> : null}
                 {row.connections.length > 0 ? (
@@ -179,6 +181,8 @@ export interface CvTimelineStop {
   /** Dates and recorded hours, as the career journey states them. */
   readonly meta: string | null;
   readonly level: CvSkillOverviewRow["level"];
+  /** The evidence state in words: the dot's colour never says it alone. */
+  readonly levelLabel: string;
 }
 
 /** The newest stops of the career journey, latest first; the whole route is one tap away. */
@@ -202,7 +206,7 @@ export function CvTimeline({
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">{stop.title}</h3>
               {stop.subtitle ? <p className="text-meta text-text-secondary [overflow-wrap:anywhere]">{stop.subtitle}</p> : null}
-              {stop.meta ? <p className="text-meta tabular-nums text-text-muted">{stop.meta}</p> : null}
+              <p className="text-meta tabular-nums text-text-muted">{[stop.meta, stop.levelLabel].filter(Boolean).join(" · ")}</p>
             </div>
           </li>
         ))}

@@ -108,10 +108,10 @@ describe("Living CV overview: evidence, never a person rating", () => {
     expect(projects).toContain("Org · 2025");
     expect(renderToStaticMarkup(createElement(CvProjectCards, { title: "Projects", action: null, projects: [] }))).toBe("");
     const stops = renderToStaticMarkup(createElement(CvTimeline, {
-      title: "Journey", action: null, stops: [{ key: "s", title: "Carpenter", subtitle: "Org", meta: "2021–2024", level: "declared" }],
+      title: "Journey", action: null, stops: [{ key: "s", title: "Carpenter", subtitle: "Org", meta: "2021–2024", level: "declared", levelLabel: "declared" }],
     }));
     expect(stops).toContain("Carpenter");
-    expect(stops).toContain("2021–2024");
+    expect(stops).toContain("2021–2024 · declared");
     expect(renderToStaticMarkup(createElement(CvTimeline, { title: "Journey", action: null, stops: [] }))).toBe("");
   });
 

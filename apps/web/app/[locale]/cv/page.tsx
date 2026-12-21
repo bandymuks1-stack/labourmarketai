@@ -828,13 +828,17 @@ export default async function VerifiedCvPage({
   const overviewContexts = new Map(cv.workHistory.filter((context) => context.id).map((context) => [context.id, context]));
   const overviewSkills: CvSkillOverviewRow[] = presentation.groups
     .flatMap((group) => group.items)
+    // The most attributed time first; skills without known time keep their order.
+    .sort((a, b) => (b.practice?.share ?? -1) - (a.practice?.share ?? -1))
     .slice(0, 6)
     .map((item) => {
       const time = skillTimeReading(item.practice, cv.skillPractice !== null);
       const attributed = time.kind === "attributed";
       const involved = attributed || time.kind === "involvement_only" ? time.involvedHours : 0;
       const share = attributed && item.practice && Number.isFinite(item.practice.share)
-        && item.practice.share >= 0 && item.practice.share <= 1 ? item.practice.share : null;
+        // The share is rounded to whole hundredths: 0 there means "too small to
+        // draw", never "no time", so it has no bar and no percentage.
+        && item.practice.share > 0 && item.practice.share <= 1 ? item.practice.share : null;
       // A sample belongs to this exact skill in the canonical journal reading.
       // Context descriptions and whole-project hours are never used as its proof.
       const sample = item.practice?.samples?.[0] ?? null;
@@ -876,7 +880,8 @@ export default async function VerifiedCvPage({
             }),
         tier: item.tier === "self_stated" ? t("selfStatedTitle") : t(`tiers.${item.tier}`),
         activity: sample ? sample.originalText + (sample.textTruncated ? "…" : "") : null,
-        context,
+        // Without a sample the contexts themselves are the listed work.
+        context: sample ? context : null,
         attributedHours: attributed ? premiumHours(time.attributedHours) : null,
         involvementHours: involved > 0 ? t("skillInvolvedHours", { hours: fmtHours(involved) }) : null,
         confirmation: attributed && time.confirmedHours > 0 ? tPremium("analytics.confirmedTime", { hours: premiumHours(time.confirmedHours) }) : null,
@@ -1108,6 +1113,7 @@ export default async function VerifiedCvPage({
       subtitle: stop.subtitle,
       meta: journeyMeta[stop.key] || null,
       level: stop.level,
+      levelLabel: tJourney(`level.${stop.level}`),
     }));
   const overviewLink =
     "inline-flex min-h-11 items-center text-sm font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
@@ -1319,8 +1325,7 @@ export default async function VerifiedCvPage({
                   activityLabel={tPremium("analytics.activityLabel")}
                   locale={locale}
                   basis={coverageNote}
-                  // Known time first, the largest share on top; the rest keep their order.
-                  rows={[...overviewSkills].sort((a, b) => (b.share ?? -1) - (a.share ?? -1))}
+                  rows={overviewSkills}
                   action={<a href={`${blockHref("experience")}#cv-skills`} className={overviewLink}>{t("blocks.experience")} →</a>}
                 />
                 <CvEvidenceMix
@@ -1334,7 +1339,7 @@ export default async function VerifiedCvPage({
                   action={<a href={blockHref("experience")} className={overviewLink}>{t("blocks.experience")} →</a>}
                 />
               </div>
-              <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] [&>*:only-child]:col-span-full">
+              <div className="grid min-w-0 items-start gap-5 empty:hidden lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] [&>*:only-child]:col-span-full">
                 {visibility.projects ? (
                   <CvProjectCards
                     title={t("projectsTitle")}
