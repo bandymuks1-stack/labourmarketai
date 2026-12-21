@@ -82,6 +82,30 @@ export function activityFiguresOf(wi: Pick<WorkIntelligence, "activities">): Act
   }));
 }
 
+/** One stretch of the path between two steps, and how much of it is walked (0..1). */
+export type StepStretch = {
+  readonly step: ConfirmedHoursStep;
+  /** Walked with hours another party confirmed. */
+  readonly confirmed: number;
+  /** Walked with recorded hours, the confirmed ones included. */
+  readonly recorded: number;
+};
+
+/**
+ * One kind of work drawn on the shared steps. Every stretch has the same
+ * width, so a first hundred hours is as visible as the last five thousand.
+ * The step itself is still read from confirmed hours only (rule 2).
+ */
+export function stepPath(figures: Pick<ActivityFigures, "confirmedHours" | "recordedHours">): StepStretch[] {
+  const walked = (hours: number, from: number, to: number): number =>
+    Math.min(1, Math.max(0, (hours - from) / (to - from)));
+  const recorded = Math.max(figures.recordedHours, figures.confirmedHours);
+  return CONFIRMED_HOURS_STEPS.map((step, i) => {
+    const from = i === 0 ? 0 : CONFIRMED_HOURS_STEPS[i - 1]!;
+    return { step, confirmed: walked(figures.confirmedHours, from, step), recorded: walked(recorded, from, step) };
+  });
+}
+
 // ── a person ────────────────────────────────────────────────────────────
 
 /** One kind of work and where its confirmed hours stand. */
@@ -105,9 +129,15 @@ export type PersonDivisions =
       readonly divisions: readonly ActivityDivision[];
       /** Kinds of work with recorded hours and no division. */
       readonly withoutDivision: readonly ActivityDivision[];
-      /** Confirmed hours whose record names no kind of work (rule 5). */
+      /** Hours whose record names no kind of work (rule 5): stated, so the
+       *  person sees where the rest of their history stands. */
       readonly unattributed: {
+        readonly journalRecordedHours: number;
         readonly journalConfirmedHours: number;
+        /** null = the organization records were not read. */
+        readonly organizationRecordedHours: number | null;
+        /** Hours the organization estimated: kept apart, never "recorded". */
+        readonly organizationEstimatedHours: number | null;
         /** null = the organization records were not read. */
         readonly organizationConfirmedHours: number | null;
       };
@@ -119,13 +149,13 @@ function divisionOf(figures: ActivityFigures): ActivityDivision {
 }
 
 /**
- * A person's divisions from their all-time work model. `organizationConfirmedHours`
- * is the confirmed part of the organization records in the one hours ledger
+ * A person's divisions from their all-time work model. `organizationHours` is
+ * what the organization records hold in the one hours ledger
  * (`ProfessionalExperience.ledger`), or null when it was not read.
  */
 export function derivePersonDivisions(input: {
   readonly wi: WorkIntelligence | null;
-  readonly organizationConfirmedHours: number | null;
+  readonly organizationHours: OrganizationHours | null;
 }): PersonDivisions {
   const wi = input.wi;
   // A window is not a history: a division is never stated from one.
@@ -136,34 +166,62 @@ export function derivePersonDivisions(input: {
     b.confirmedHours - a.confirmedHours ||
     b.recordedHours - a.recordedHours ||
     a.activityKey.localeCompare(b.activityKey);
-  const journalConfirmed = wi.periods.find((p) => p.key === "all")?.confirmedHours ?? 0;
-  const named = all.reduce((sum, a) => sum + a.confirmedHours, 0);
-  const org = input.organizationConfirmedHours;
+  const journal = wi.periods.find((p) => p.key === "all");
+  const named = (hoursOf: (a: ActivityDivision) => number) => all.reduce((sum, a) => sum + hoursOf(a), 0);
+  const org = input.organizationHours;
   return {
     status: "read",
     divisions: all.filter((a) => a.step !== null).sort(byConfirmed),
     withoutDivision: all.filter((a) => a.step === null).sort(byConfirmed),
     unattributed: {
-      journalConfirmedHours: Math.max(0, round2(journalConfirmed - named)),
-      organizationConfirmedHours: org === null || !Number.isFinite(org) ? null : Math.max(0, round2(org)),
+      journalRecordedHours: Math.max(0, round2((journal?.hours ?? 0) - named((a) => a.recordedHours))),
+      journalConfirmedHours: Math.max(0, round2((journal?.confirmedHours ?? 0) - named((a) => a.confirmedHours))),
+      organizationRecordedHours: org === null ? null : org.recorded,
+      organizationEstimatedHours: org === null ? null : org.estimated,
+      organizationConfirmedHours: org === null ? null : org.confirmed,
     },
   };
 }
 
+/** The organization records of one history: recorded hours, the attested part of them, and estimates. */
+export type OrganizationHours = {
+  readonly recorded: number;
+  readonly confirmed: number;
+  readonly estimated: number;
+};
+
 /**
- * The confirmed part of the ORGANIZATION records in a person's one history:
- * hours an organization recorded and somebody other than the person attested,
- * as the one hours ledger states them (after its capacity check). null when
- * the history or its organization records were not read.
+ * The hours of the ORGANIZATION records in a person's one history, as the one
+ * hours ledger states them (after its capacity check). null when the history
+ * or its organization records were not read.
+ *
+ * EVERY HOUR ONCE (decision 0025). A counted period already holds the hours
+ * the person's own journal states on its days, and the ledger leaves those
+ * journal hours out. The divisions list them under their own kind of work, so
+ * they come off here: off the SAME period only, never below zero, and hours
+ * confirmed in the journal come off the attested part.
  */
-export function organizationConfirmedHoursOf(
+export function organizationHoursOf(
   experience: Pick<ProfessionalExperience, "lines" | "ledger" | "hours"> | null | undefined,
-): number | null {
+): OrganizationHours | null {
   if (!experience || !experience.hours || experience.hours.organizationUnknown) return null;
-  const organizationKeys = new Set(experience.lines.filter((l) => l.source !== "journal").map((l) => l.key));
-  return round2(
-    experience.ledger.lines.reduce((sum, l) => (organizationKeys.has(l.key) ? sum + l.byState.confirmed : sum), 0),
-  );
+  const organizationLines = new Map(experience.lines.filter((l) => l.source !== "journal").map((l) => [l.key, l] as const));
+  let recorded = 0;
+  let confirmed = 0;
+  let estimated = 0;
+  for (const own of experience.ledger.lines) {
+    const line = organizationLines.get(own.key);
+    if (line === undefined) continue;
+    const inside = line.journalInside ?? { hours: 0, confirmedHours: 0 };
+    const all = own.byState.actual + own.byState.reported + own.byState.estimated + own.byState.confirmed;
+    const left = Math.max(0, all - inside.hours);
+    const leftConfirmed = Math.min(left, Math.max(0, own.byState.confirmed - inside.confirmedHours));
+    const leftEstimated = Math.min(left - leftConfirmed, own.byState.estimated);
+    recorded += left - leftEstimated;
+    confirmed += leftConfirmed;
+    estimated += leftEstimated;
+  }
+  return { recorded: round2(recorded), confirmed: round2(confirmed), estimated: round2(estimated) };
 }
 
 // ── an organization's own league ────────────────────────────────────────

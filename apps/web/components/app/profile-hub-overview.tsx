@@ -605,53 +605,48 @@ export async function ProfileHubOverview({
       {/* ── WHAT IS MISSING ──────────────────────────────────────────────── */}
       {steps.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
-            {tLive("missingTitle")}
-          </h3>
-          {nothingMissing ? (
-            <p
-              className="text-sm text-text-secondary"
-              data-testid="profile-hub-missing-none"
-            >
-              {tLive("missingNone")}
-            </p>
-          ) : (
-            <ul
-              className="flex flex-col gap-2"
-              data-testid="profile-hub-missing"
-              // Honest, machine-checkable view of the identity-card essentials
-              // still missing — sourced from the ONE contract, never a
-              // percentage and never a rating.
-              data-card-missing={card ? card.missing.join(",") : undefined}
-            >
-              {missingSteps.map((s, i) =>
-                row(
-                  s.key,
-                  `setup-step-${s.key}`,
-                  s.href,
-                  `${i + 1}. ${tStep(`steps.${s.key}.title`)}`,
-                  // Only the profession step keeps its line: it says several
-                  // are allowed (owner §5); every other title is the question.
-                  s.key === "goal" ? tStep("steps.goal.hint") : null,
-                  false,
-                ),
-              )}
-              {/* Readiness signals with no setup step of their own — the
-                  absorbed LiveProfileSection's missing-list, same copy. */}
-              {/* One list, one count: these rows continue the steps'
-                  numbers (the profile read "1. … 5." and then an unnumbered
-                  "Rašyti įrašą", design audit 2026-11-22). */}
-              {missingStepless.map((k, j) =>
-                row(
-                  k,
-                  `profile-hub-missing-${k}`,
-                  PILLAR_HREF[k],
-                  `${missingSteps.length + j + 1}. ${tAction(k)}`,
-                  null,
-                  false,
-                ),
-              )}
-            </ul>
+          {nothingMissing ? null : (
+            <>
+              <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
+                {tLive("missingTitle")}
+              </h3>
+              <ul
+                className="flex flex-col gap-2"
+                data-testid="profile-hub-missing"
+                // Honest, machine-checkable view of the identity-card essentials
+                // still missing — sourced from the ONE contract, never a
+                // percentage and never a rating.
+                data-card-missing={card ? card.missing.join(",") : undefined}
+              >
+                {missingSteps.map((s, i) =>
+                  row(
+                    s.key,
+                    `setup-step-${s.key}`,
+                    s.href,
+                    `${i + 1}. ${tStep(`steps.${s.key}.title`)}`,
+                    // Only the profession step keeps its line: it says several
+                    // are allowed (owner §5); every other title is the question.
+                    s.key === "goal" ? tStep("steps.goal.hint") : null,
+                    false,
+                  ),
+                )}
+                {/* Readiness signals with no setup step of their own — the
+                    absorbed LiveProfileSection's missing-list, same copy. */}
+                {/* One list, one count: these rows continue the steps'
+                    numbers (the profile read "1. … 5." and then an unnumbered
+                    "Rašyti įrašą", design audit 2026-11-22). */}
+                {missingStepless.map((k, j) =>
+                  row(
+                    k,
+                    `profile-hub-missing-${k}`,
+                    PILLAR_HREF[k],
+                    `${missingSteps.length + j + 1}. ${tAction(k)}`,
+                    null,
+                    false,
+                  ),
+                )}
+              </ul>
+            </>
           )}
           {/* The absorbed SkillsReviewBanner: declared skills not yet backed by
               work evidence. Same real count, same destination, no second card

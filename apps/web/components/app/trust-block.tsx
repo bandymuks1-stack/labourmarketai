@@ -25,7 +25,6 @@ import { HomeRetry } from "@/components/app/home/home-retry";
  * ordinary meaning: checked, and there is none yet.
  */
 export interface TrustBlockLabels {
-  readonly title: string;
   readonly verifiedSkills: string;
   readonly managerConfirmations: string;
   readonly journalEntries: string;
@@ -57,9 +56,6 @@ export function TrustBlock({
       className="card-border rise-in flex flex-col gap-4 p-5"
       data-testid="profile-trust-block"
     >
-      <h2 className="font-display text-lg font-semibold tracking-tightest text-text-primary">
-        {labels.title}
-      </h2>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat
           value={signals.verifiedSkills}

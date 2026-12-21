@@ -1272,7 +1272,7 @@ export default async function ProfilePage({
             details: tQuick("details"),
             background: tQuick("background"),
             skills: tQuick("capabilities"),
-            about: t("aboutDisclosure"),
+            about: tTrust("title"),
           }[id];
           const active = id === tab;
           return (
@@ -2048,7 +2048,7 @@ export default async function ProfilePage({
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 text-sm font-medium text-text-secondary hover:text-text-primary [&::-webkit-details-marker]:hidden">
           <span className="inline-flex items-center gap-2">
             <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
-            {t("aboutDisclosure")}
+            {tTrust("title")}
           </span>
         </summary>
         <div className="flex flex-col gap-4 px-4 pb-4">
@@ -2056,7 +2056,6 @@ export default async function ProfilePage({
             <TrustBlock
               signals={trustSignals}
               labels={{
-                title: tTrust("title"),
                 verifiedSkills: tTrust("verifiedSkills"),
                 managerConfirmations: tTrust("managerConfirmations"),
                 journalEntries: tTrust("journalEntries"),

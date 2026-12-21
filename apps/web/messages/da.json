@@ -3746,7 +3746,6 @@
     "pageTitle": "Min profil",
     "pageSubtitle": "Hvad du laver, hvad du kan, og hvad der viser det — samlet ét sted.",
     "editDisclosure": "Erhverv, færdigheder og beskrivelse",
-    "aboutDisclosure": "Sådan læses denne profil",
     "professionLabel": "Dit erhverv",
     "professionPlaceholder": "Vælg et erhverv",
     "professionSaved": "Erhverv gemt",
@@ -6176,10 +6175,8 @@
       "title": "Draft — projekter og hold"
     },
     "myProjectsTitle": "Mine projekter",
-    "myProjectsEmpty": "Du er endnu ikke tildelt noget projekt. Når en virksomhed tildeler dig, vises projektet her.",
+    "myProjectsEmpty": "Du er endnu ikke tildelt noget projekt.",
     "myProjectsUnavailable": "Dine projekter kunne ikke læses lige nu.",
-    "myProjectsHow": "Et projekt vises her, når en virksomhed tildeler dig det, eller når du accepterer en invitation til at deltage i det. Din egen arbejdshistorik er allerede din, med eller uden et projekt.",
-    "myProjectsNext": "Hvad du kan gøre nu",
     "assignmentActive": "Aktiv",
     "assignmentEnded": "Afsluttet",
     "viaTeam": "via hold {team}",
@@ -7782,10 +7779,9 @@
     "thermoMissingBoth": "Utilstrækkelige markedsdata",
     "thermoSmallSample": "Lille stikprøve (n<5) — fortolk med forsigtighed.",
     "readinessPanel": {
-      "title": "Sådan forbedrer du din parathed",
-      "intro": "Her er, hvad du kan udfylde som det næste for at gøre dit kort stærkere.",
-      "allReady": "Dit profilkort er komplet. Dokumenter indgår ikke i paratheden — for arbejde i et bestemt land aftales de med arbejdsgiveren før aftalen.",
-      "countryFit": "Hvis du arbejder i et andet land, kan dets love kræve bestemte dokumenter (for eksempel A1 ved udstationering eller en arbejdstilladelse for borgere uden for EU/EØS). Du behøver ikke uploade dem her, og at de mangler, sænker aldrig din parathed: begge parter kontrollerer de konkrete dokumenter før den endelige aftale. Systemet lover aldrig ret til at arbejde, hvor loven kræver en tilladelse."
+      "title": "Parathed",
+      "allReady": "Kortet er komplet. Dokumenter separat.",
+      "countryFit": "Arbejde i et andet land kan kræve dokumenter (for eksempel A1 eller en arbejdstilladelse)."
     },
     "readinessSteps": {
       "pillar": {
@@ -7831,7 +7827,6 @@
     "availabilityFrom": "Tilgængelig fra {date}",
     "live": {
       "missingTitle": "Mangler stadig",
-      "missingNone": "Intet væsentligt mangler.",
       "historyTitle": "Hvor du har arbejdet",
       "historyEmpty": "Der er endnu ikke registreret nogen ansættelser.",
       "orgUnknown": "(organisationen vises ikke)",
@@ -8470,9 +8465,7 @@
         "attributedTime": "Tildelt denne færdighed",
         "confirmedTime": "Bekræftet af lederen: {hours}",
         "activityLabel": "Uddrag af registreringen",
-        "contextLabel": "Arbejdskontekst",
-        "mapTitle": "Kompetencekort",
-        "workNodes": "Arbejde"
+        "contextLabel": "Arbejdskontekst"
       },
       "eyebrowFallback": "Levende CV",
       "facts": {
@@ -16054,7 +16047,6 @@
     "panel": {
       "regionLabel": "Kontekst",
       "workTitle": "Dit arbejde lige nu",
-      "workHeadline": "Dette siger dine egne registreringer om lige nu.",
       "workHeadlineQuiet": "Intet er planlagt i dit tidsvindue, og intet er forsinket.",
       "loading": "Læser…",
       "close": "Luk",
@@ -16109,8 +16101,7 @@
       "suggestOverdue": "{count, plural, one {# opgave har passeret sin forfaldsdag} other {# opgaver har passeret deres forfaldsdag}}.",
       "suggestLogToday": "Du arbejder i dag, og intet er registreret endnu.",
       "suggestReserve": "En frist falder i morgen, og i morgen er næsten ledig.",
-      "suggestReserveNamed": "“{label}” skal være færdig i morgen, og i morgen er næsten ledig.",
-      "suggestBasis": "Ud fra din egen kalender og dine egne opgaver."
+      "suggestReserveNamed": "“{label}” skal være færdig i morgen, og i morgen er næsten ledig."
     },
     "ai": {
       "dimension": {
@@ -16359,6 +16350,7 @@
     "evidenceSelfConfirmed": "Du har selv bekræftet dette — ikke uafhængigt bekræftet",
     "evidenceClientAccepted": "Godkendt af kunden — ikke bekræftet af en arbejdsgiver",
     "employerConfirmed": "Bekræftet af {org}, {date}",
+    "employerConfirmedUnnamed": "Bekræftet af en arbejdsgiver, {date}",
     "employerConfirmedNoDate": "Bekræftet af en arbejdsgiver",
     "systemDerived": "Udledt af: {source}"
   },
@@ -20417,7 +20409,6 @@
     "unavailable": "Dine organisationer kunne ikke læses lige nu.",
     "eyebrow": "Organisationer og ledelse",
     "title": "Organisationer, du leder",
-    "subtitle": "Organisationer, du ejer eller leder, de forretningsperioder, der er angivet for dem, og deres fulde historik.",
     "unnamed": "Organisation uden navn endnu",
     "role": {
       "owner": "Ejer",
@@ -20436,7 +20427,6 @@
       "stated": "juridisk forhold angivet"
     },
     "openHistory": "Åbn forretningshistorikken",
-    "note": "Ledelse af en organisation vises adskilt fra dit eget arbejde: organisationens timer tælles aldrig som dine.",
     "formerly": "tidligere {names}"
   },
   "historyQuality": {
@@ -21234,7 +21224,6 @@
     "derived": "fra registreringer",
     "countriesTitle": "Lande — åbn jobbene der",
     "ads": "{count, plural, one {# opslag} other {# opslag}}",
-    "scopeAll": "Talt over alle åbne opslag.",
     "scopeWindow": "Lande og færdigheder talt over de {window} nyeste opslag.",
     "provenTitle": "Dine dokumenterede færdigheder, som arbejdsgivere efterspørger",
     "onCvTitle": "På dit CV, endnu ikke bekræftet af arbejde",
@@ -21341,7 +21330,6 @@
       "activityLabel": "Arbejdstype",
       "people": "Personer",
       "division": "Division {step} t",
-      "memberHours": "bekræftet {confirmed} t · registreret {recorded} t · {period}",
       "results": "Resultater",
       "period": {
         "label": "Tidsrum",

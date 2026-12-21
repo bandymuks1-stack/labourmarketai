@@ -3746,7 +3746,6 @@
     "pageTitle": "My profile",
     "pageSubtitle": "What you do, what you can do, and what shows it — all in one place.",
     "editDisclosure": "Profession, skills and description",
-    "aboutDisclosure": "How to read this profile",
     "professionLabel": "Your profession",
     "professionPlaceholder": "Select a profession",
     "professionSaved": "Profession saved",
@@ -6637,10 +6636,8 @@
       "title": "Projects and teams"
     },
     "myProjectsTitle": "My projects",
-    "myProjectsEmpty": "You are not assigned to any project yet. When a company assigns you, the project will appear here.",
+    "myProjectsEmpty": "You are not assigned to any project yet.",
     "myProjectsUnavailable": "Your projects could not be read just now.",
-    "myProjectsHow": "A project appears here when a company assigns you to it, or when you accept an invitation to join it. Your own work history is already yours, with or without a project.",
-    "myProjectsNext": "What you can do now",
     "assignmentActive": "Active",
     "assignmentEnded": "Ended",
     "viaTeam": "via team {team}",
@@ -8243,10 +8240,9 @@
     "thermoMissingBoth": "Insufficient market data",
     "thermoSmallSample": "Small sample (n<5) — interpret with care.",
     "readinessPanel": {
-      "title": "How to improve your readiness",
-      "intro": "Here is what to complete next to make your card stronger.",
-      "allReady": "Your profile card is complete. Documents are not part of readiness — for work in a particular country they are agreed with the employer before the agreement.",
-      "countryFit": "Working in another country, its laws may require certain documents (for example A1 when posted, or a work permit for non-EU / EEA citizens). You don't need to upload them here and not having them never lowers your readiness: both parties check the specific documents before the final agreement. The system never promises the right to work where the law requires a permit."
+      "title": "Readiness",
+      "allReady": "Card complete. Documents are separate.",
+      "countryFit": "Work in another country may require documents (for example A1 or a work permit)."
     },
     "readinessSteps": {
       "pillar": {
@@ -8292,7 +8288,6 @@
     "availabilityFrom": "Available from {date}",
     "live": {
       "missingTitle": "Still missing",
-      "missingNone": "Nothing essential is missing.",
       "historyTitle": "Where you have worked",
       "historyEmpty": "No engagements are recorded yet.",
       "orgUnknown": "(organization not shown)",
@@ -8931,9 +8926,7 @@
         "attributedTime": "Attributed to this skill",
         "confirmedTime": "Manager-confirmed: {hours}",
         "activityLabel": "Record excerpt",
-        "contextLabel": "Work context",
-        "mapTitle": "Skills map",
-        "workNodes": "Work"
+        "contextLabel": "Work context"
       },
       "eyebrowFallback": "Living CV",
       "facts": {
@@ -16515,7 +16508,6 @@
     "panel": {
       "regionLabel": "Context",
       "workTitle": "Your work right now",
-      "workHeadline": "This is what your own records say about right now.",
       "workHeadlineQuiet": "Nothing is planned in your window, and nothing is overdue.",
       "loading": "Reading…",
       "close": "Close",
@@ -16570,8 +16562,7 @@
       "suggestOverdue": "{count, plural, one {# task is past its due day} other {# tasks are past their due day}}.",
       "suggestLogToday": "You are working today and nothing is logged yet.",
       "suggestReserve": "A deadline lands tomorrow, and tomorrow is nearly free.",
-      "suggestReserveNamed": "“{label}” is due tomorrow, and tomorrow is nearly free.",
-      "suggestBasis": "From your own calendar and tasks."
+      "suggestReserveNamed": "“{label}” is due tomorrow, and tomorrow is nearly free."
     },
     "ai": {
       "dimension": {
@@ -16820,6 +16811,7 @@
     "evidenceSelfConfirmed": "You confirmed this yourself — not independently confirmed",
     "evidenceClientAccepted": "Accepted by the client — not confirmed by an employer",
     "employerConfirmed": "Confirmed by {org}, {date}",
+    "employerConfirmedUnnamed": "Confirmed by an employer, {date}",
     "employerConfirmedNoDate": "Confirmed by an employer",
     "systemDerived": "Derived from: {source}"
   },
@@ -20880,7 +20872,6 @@
     "unavailable": "Your organisations could not be read right now.",
     "eyebrow": "Organisations and leadership",
     "title": "Organisations you lead",
-    "subtitle": "Organisations you own or manage, the business periods stated for them, and their full history.",
     "unnamed": "Organisation without a name yet",
     "role": {
       "owner": "Owner",
@@ -20899,7 +20890,6 @@
       "stated": "legal relationship stated"
     },
     "openHistory": "Open the business history",
-    "note": "Leading an organisation is shown apart from your own work: the organisation's hours are never counted as yours.",
     "formerly": "formerly {names}"
   },
   "historyQuality": {
@@ -21711,7 +21701,6 @@
     "derived": "from entries",
     "countriesTitle": "Countries — open the jobs there",
     "ads": "{count, plural, one {# ad} other {# ads}}",
-    "scopeAll": "Counted over every open ad.",
     "scopeWindow": "Countries and skills counted over the {window} newest ads.",
     "provenTitle": "Your proven skills that employers ask for",
     "onCvTitle": "On your CV, not yet backed by confirmed work",
@@ -21804,7 +21793,6 @@
       "activityLabel": "Kind of work",
       "people": "People",
       "division": "{step} h division",
-      "memberHours": "confirmed {confirmed} h · recorded {recorded} h · {period}",
       "results": "Results",
       "period": {
         "label": "Time period",

@@ -226,6 +226,11 @@ export type ExperienceHourLine = {
   /** Organization lines: of `hours`, attested by the person themselves —
    *  recorded as such, never a confirmation. */
   readonly selfAttestedHours?: number;
+  /** Counted organization period lines: the person's own journal hours on the
+   *  days this period covers (left out of the ledger because the period holds
+   *  them); absent = none. Where periods overlap, a day fills them one after
+   *  another, so no hour is held by two and none beyond a period's figure. */
+  readonly journalInside?: { readonly hours: number; readonly confirmedHours: number };
   /** Organization period lines: the figure's stated basis
    *  (`derived.hoursBasis`, written by a correction); absent = not stated. */
   readonly hoursBasis?: { readonly value: string; readonly method: string | null; readonly note: string | null } | null;
@@ -617,6 +622,7 @@ export function deriveProfessionalExperience(input: {
       countedPeriods.some(
         (p) => p.organizationId === organizationId && day >= p.periodStart && day <= p.periodEnd,
       );
+    const insideJournalDays: { organizationId: string | null; day: string; hours: number; confirmedHours: number }[] = [];
     const journalLine = (
       l: JournalAllTimeLine,
       org: OrgRef,
@@ -661,6 +667,7 @@ export function deriveProfessionalExperience(input: {
       };
       const outside = l.hoursByDay.filter((d) => !insideCountedPeriod(org.organizationId, d.day));
       const inside = l.hoursByDay.filter((d) => insideCountedPeriod(org.organizationId, d.day));
+      insideJournalDays.push(...inside.map((d) => ({ ...d, organizationId: org.organizationId })));
       // Split hours and records by the same accounting day, including timed
       // entries whose date was inferred. Only stated days extend the span.
       // An untimed entry without a day stays outside all organization periods.
@@ -675,6 +682,30 @@ export function deriveProfessionalExperience(input: {
         lines.push(journalLine(l, org, inside, false, insideEntries, insideDays));
       }
     }
+    // Days in order, the period that ends first filled first: overlapping
+    // periods then hold as many of the journal's hours as they can.
+    const journalInside = new Map<string, { hours: number; confirmedHours: number }>();
+    const byEnd = [...countedPeriods].sort((a, b) => a.periodEnd.localeCompare(b.periodEnd) || a.id.localeCompare(b.id));
+    for (const d of insideJournalDays.sort((a, b) => a.day.localeCompare(b.day))) {
+      let hours = d.hours;
+      let confirmedHours = d.confirmedHours;
+      for (const p of byEnd) {
+        if (hours <= 0) break;
+        if (p.organizationId !== d.organizationId || d.day < p.periodStart || d.day > p.periodEnd) continue;
+        const sum = journalInside.get(`period:${p.id}`) ?? { hours: 0, confirmedHours: 0 };
+        const held = Math.min(hours, Math.max(0, p.hours - sum.hours));
+        const heldConfirmed = Math.min(held, confirmedHours);
+        journalInside.set(`period:${p.id}`, { hours: sum.hours + held, confirmedHours: sum.confirmedHours + heldConfirmed });
+        hours -= held;
+        confirmedHours -= heldConfirmed;
+      }
+    }
+    lines.forEach((l, i) => {
+      const sum = journalInside.get(l.key);
+      if (sum && sum.hours > 0) {
+        lines[i] = { ...l, journalInside: { hours: round2(sum.hours), confirmedHours: round2(sum.confirmedHours) } };
+      }
+    });
   }
 
   // ── the one hours ledger over the same lines ─────────────────────────
