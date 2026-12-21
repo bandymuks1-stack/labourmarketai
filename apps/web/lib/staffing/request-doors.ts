@@ -34,7 +34,7 @@ export function requestDoorFromSourcePath(path: string | null | undefined): Requ
 }
 
 /**
- * A PLAN ORDER from /pricing, while online payment is closed (design-public-08). Same
+ * A PLAN ORDER from /pricing, while online payment is closed (employer-04). Same
  * intake, same queue, same alert; not a door, because the landing lists the doors.
  * The plan is stored in `source_path` (`/lt/request/plan-start`) and named in the sector
  * and the first line of the description, so every operator list shows it.

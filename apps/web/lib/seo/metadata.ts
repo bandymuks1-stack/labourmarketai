@@ -256,9 +256,9 @@ export const PAGE_SEO: Readonly<
         "Staffing agencies: coordinate workers, teams and employer needs in one place. LabourMarket.ai helps structure intake, matching and accommodation in Europe.",
     },
     lt: {
-      title: "Agentūroms — koordinuok darbuotojus ir brigadas",
+      title: "Agentūroms — koordinuokite darbuotojus ir brigadas",
       description:
-        "Įdarbinimo agentūros: koordinuok darbuotojus, brigadas ir darbdavių poreikius vienoje vietoje. LabourMarket.ai padeda struktūruoti priėmimą ir apgyvendinimą.",
+        "Įdarbinimo agentūros: koordinuokite darbuotojus, brigadas ir darbdavių poreikius vienoje vietoje. LabourMarket.ai padeda struktūruoti priėmimą ir apgyvendinimą.",
     },
     ru: {
       title: "Агентствам — координируйте работников и бригады",

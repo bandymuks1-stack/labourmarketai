@@ -61,6 +61,11 @@ export function PlanRequest({
     else if (moved.current) openRef.current?.focus();
     moved.current = open;
   }, [open]);
+  // The answer replaces the form that held focus.
+  const receivedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result === "received") receivedRef.current?.focus();
+  }, [result]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,7 +106,7 @@ export function PlanRequest({
 
   if (result === "received") {
     return (
-      <div role="status" data-testid="plan-request-received">
+      <div ref={receivedRef} tabIndex={-1} role="status" className="outline-none" data-testid="plan-request-received">
         <p className="font-display text-base font-semibold text-text-primary">{labels.receivedTitle}</p>
         <p className="mt-1 text-sm leading-relaxed text-text-secondary">{labels.receivedBody}</p>
       </div>
@@ -167,7 +172,7 @@ export function PlanRequest({
         <Button type="submit" size="sm" className="min-h-11 flex-auto" disabled={pending} data-testid="plan-request-send">
           {pending ? labels.sending : labels.send}
         </Button>
-        <Button type="button" variant="secondary" size="sm" className="min-h-11" onClick={() => setOpen(false)}>
+        <Button type="button" variant="secondary" size="sm" className="min-h-11" disabled={pending} onClick={() => setOpen(false)}>
           {labels.close}
         </Button>
       </div>

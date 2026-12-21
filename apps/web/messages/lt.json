@@ -5396,7 +5396,7 @@
         },
         {
           "q": "Ar galime valdyti darbuotojų matomumą?",
-          "a": "Ar darbdaviai gali rasti jo profilį, sprendžia pats žmogus. Kuriam klientui jį siūlyti, sprendžiate jūs, o ar priimti darbą — pats žmogus."
+          "a": "Ar darbdaviai gali rasti darbuotojo profilį, sprendžia jis pats. Kuriam klientui jį siūlyti, sprendžiate jūs, o ar priimti darbą, vėl sprendžia darbuotojas."
         },
         {
           "q": "Ar darbuotojas gali aptarnauti kelis klientus?",
@@ -5681,7 +5681,7 @@
       "eyebrow": "Agentūroms",
       "title": "Jūsų rezervas —",
       "titleAccent": "judantis.",
-      "subcopy": "Valdykite kuruojamus darbuotojus, skelbkite paklausą klientų vardu ir tarpininkaukite — viskas vienoje vietoje.",
+      "subcopy": "Valdykite kuruojamus darbuotojus, parenkite poreikius klientams ir siūlykite kandidatus — viskas vienoje vietoje.",
       "benefits": [
         {
           "title": "Valdykite rezervą",
@@ -5689,7 +5689,7 @@
         },
         {
           "title": "Tarpininkavimas su pranašumu",
-          "body": "Dalinkitės klientų poreikiais ir greičiau įdarbinkite tinkamus žmones su paaiškinama atitikimo kryptimi."
+          "body": "Siūlykite žmones klientų poreikiams su paaiškinta atitikimo kryptimi."
         },
         {
           "title": "Ryšiai su klientais",
