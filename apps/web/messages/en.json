@@ -8931,9 +8931,7 @@
         "attributedTime": "Attributed to this skill",
         "confirmedTime": "Manager-confirmed: {hours}",
         "activityLabel": "Record excerpt",
-        "contextLabel": "Work context",
-        "mapTitle": "Skills map",
-        "workNodes": "Work"
+        "contextLabel": "Work context"
       },
       "eyebrowFallback": "Living CV",
       "facts": {

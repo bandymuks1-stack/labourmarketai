@@ -42,7 +42,7 @@ import { PremiumLivingCv, type PremiumCvFact } from "@/components/app/cv/premium
 import { Suspense } from "react";
 import { CvMarketReach } from "@/components/app/cv/cv-market-reach";
 import { bestEvidencedProfession } from "@/lib/opportunities/adjacent-directions";
-import { CvSkillOverview, CvEvidenceMix, type CvSkillOverviewRow, type CvEvidenceSlice } from "@/components/app/cv/cv-overview-analytics";
+import { CvSkillOverview, CvEvidenceMix, CvProjectCards, CvTimeline, type CvSkillOverviewRow, type CvEvidenceSlice } from "@/components/app/cv/cv-overview-analytics";
 import { CvBlockTabs, CvTabPanel, CV_BLOCKS, parseCvBlock, type CvBlock } from "@/components/app/cv/cv-block-tabs";
 import { CvHashToBlock } from "@/components/app/cv/cv-hash-to-block";
 import { PersonDivisionsBlock } from "@/components/app/leagues/person-divisions";
@@ -1098,6 +1098,19 @@ export default async function VerifiedCvPage({
       : null,
     horizon: cv.growthAdjacent ?? [],
   });
+  // The overview's timeline: the same stops, running ones first, then the latest.
+  const overviewStops = [...journey.stations]
+    .sort((a, b) => Number(b.current) - Number(a.current) || b.endDay - a.endDay || b.startDay - a.startDay)
+    .slice(0, 5)
+    .map((stop) => ({
+      key: stop.key,
+      title: stop.title,
+      subtitle: stop.subtitle,
+      meta: journeyMeta[stop.key] || null,
+      level: stop.level,
+    }));
+  const overviewLink =
+    "inline-flex min-h-11 items-center text-sm font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
   const journeyLabels: CareerJourneyLabels = {
     title: tJourney("title"),
     summary: tJourney("summary"),
@@ -1298,32 +1311,44 @@ export default async function VerifiedCvPage({
 
         <CvTabPanel block="overview" active={activeBlock}>
           {activeBlock === "overview" ? (
-            <div className={`grid min-w-0 gap-5 print:hidden`}>
-              <CvSkillOverview
-                title={tPremium("analytics.mapTitle")}
-                leftLabel={t("skills")}
-                rightLabel={tPremium("analytics.workNodes")}
-                attributedLabel={tPremium("analytics.attributedTime")}
-                activityLabel={tPremium("analytics.activityLabel")}
-                locale={locale}
-                basis={coverageNote}
-                rows={overviewSkills}
-                action={<a href={`${blockHref("experience")}#cv-skills`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand-blue">{t("blocks.experience")} →</a>}
-              />
-              {marketReach}
-              <div className="grid min-w-0 items-start gap-5 md:grid-cols-2">
-              <CvEvidenceMix
-                title={tPremium("analytics.evidenceTitle")}
-                locale={locale}
-                total={experience?.hours !== null ? experience?.ledger.total ?? 0 : 0}
-                totalValue={premiumHours(experience?.ledger.total ?? 0)}
-                totalLabel={tPremium("facts.experienceTotal")}
-                slices={evidenceSlices}
-                scope={evidenceScope}
-                action={<a href={blockHref("experience")} className="inline-flex min-h-11 items-center text-sm font-medium text-brand-blue">{t("blocks.experience")} →</a>}
-              />
-                <OrganizationsLeadership locale={locale} variant="cv" />
+            <div className="grid min-w-0 gap-5 print:hidden">
+              <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <CvSkillOverview
+                  title={t("skills")}
+                  attributedLabel={tPremium("analytics.attributedTime")}
+                  activityLabel={tPremium("analytics.activityLabel")}
+                  locale={locale}
+                  basis={coverageNote}
+                  rows={overviewSkills}
+                  action={<a href={`${blockHref("experience")}#cv-skills`} className={overviewLink} aria-label={`${t("skills")}: ${tJourney("showAll")}`}>{tJourney("showAll")} →</a>}
+                />
+                <CvEvidenceMix
+                  title={tPremium("analytics.evidenceTitle")}
+                  locale={locale}
+                  total={experience?.hours !== null ? experience?.ledger.total ?? 0 : 0}
+                  totalValue={premiumHours(experience?.ledger.total ?? 0)}
+                  totalLabel={tPremium("facts.experienceTotal")}
+                  slices={evidenceSlices}
+                  scope={evidenceScope}
+                  action={<a href={blockHref("experience")} className={overviewLink}>{t("blocks.experience")} →</a>}
+                />
               </div>
+              <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                {visibility.projects ? (
+                  <CvProjectCards
+                    title={t("projectsTitle")}
+                    projects={workedProjects}
+                    action={<a href={blockHref("projects")} className={overviewLink}>{t("blocks.projects")} →</a>}
+                  />
+                ) : null}
+                <CvTimeline
+                  title={tJourney("title")}
+                  stops={overviewStops}
+                  action={<a href={blockHref("experience")} className={overviewLink}>{t("blocks.experience")} →</a>}
+                />
+              </div>
+              {marketReach}
+              <OrganizationsLeadership locale={locale} variant="cv" />
             </div>
           ) : null}
         </CvTabPanel>
