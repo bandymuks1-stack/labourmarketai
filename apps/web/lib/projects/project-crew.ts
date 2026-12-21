@@ -24,13 +24,16 @@ export async function loadProjectCrews(projectIds: readonly string[]): Promise<P
     .select("id, organization_id, status")
     .in("id", [...projectIds]);
   if (error) return [];
-  const ids = (data ?? [])
-    .filter((p) => p.organization_id === context.organizationId && p.status !== "completed")
-    .map((p) => p.id);
-  if (ids.length === 0) return [];
+  const own = (data ?? []).filter((p) => p.organization_id === context.organizationId);
+  // A finished project is known to have nobody at work: an empty crew, not a gap.
+  const finished = own
+    .filter((p) => p.status === "completed")
+    .map((p): ProjectCrew => ({ projectId: p.id, teams: [], people: [] }));
+  const ids = own.filter((p) => p.status !== "completed").map((p) => p.id);
+  if (ids.length === 0) return finished;
 
   const [assignments, teams] = await Promise.all([listProjectAssignmentsForProjects(ids), getProjectTeamAssignments(ids)]);
-  if (teams.status !== "ok") return [];
+  if (teams.status !== "ok") return finished;
   const readable = ids.filter((id) => !assignments.unread.has(id));
   const workerIds = new Set(
     readable.flatMap((id) => [
@@ -40,7 +43,7 @@ export async function loadProjectCrews(projectIds: readonly string[]): Promise<P
   );
   // THE one photo rule: the database decides; null = initials.
   const avatars = new Map(await Promise.all([...workerIds].map(async (id) => [id, await getAvatarForVisibleWorker(id)] as const)));
-  return readable.map((id) =>
+  const running = readable.map((id) =>
     crewOf({
       projectId: id,
       assignments: assignments.byProject.get(id) ?? [],
@@ -48,4 +51,5 @@ export async function loadProjectCrews(projectIds: readonly string[]): Promise<P
       avatarOf: (workerId) => avatars.get(workerId) ?? null,
     }),
   );
+  return [...finished, ...running];
 }
