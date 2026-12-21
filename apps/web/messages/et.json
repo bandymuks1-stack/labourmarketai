@@ -2556,7 +2556,7 @@
     "title": "[EN] Scouting",
     "intro": "[EN] Pick one of your structured needs to see matching workers, why they fit, and shortlist them.",
     "pickDemand": "[EN] Pick a need",
-    "noDemands": "[EN] You have no needs yet. Create a need first, then structure its required skills.",
+    "noDemands": "Vajadusi veel pole. Kirjeldage tööd ja näete, kes selleks sobib.",
     "unstructuredTag": "[EN] not structured",
     "notStructured": "[EN] This need has no structured skills yet, so no match can be computed. Structure the required skills first.",
     "needsSetup": "[EN] Scouting is not available yet on this environment.",
@@ -2674,14 +2674,16 @@
       "done": "{count, plural, one {# inimene salvestati lühinimekirja.} other {# inimest salvestati lühinimekirja.}}",
       "partial": "Kõiki ei salvestatud: nende kohta on vahepeal otsustatud või nad ei sobi enam. Allolev nimekiri on ajakohane.",
       "closed": "See vajadus on suletud, seega kedagi ei salvestatud."
-    }
+    },
+    "needNotAvailable": "See vajadus pole siin saadaval."
   },
   "waze": {
     "open": "Ava Waze'is"
   },
   "accountBilling": {
     "manage": {
-      "personalOpen": "Isiklike ostude makseviisid ja arved"
+      "personalOpen": "Isiklike ostude makseviisid ja arved",
+      "choosePlan": "Vali pakett"
     },
     "cancelOwn": {
       "open": "Tühista tellimus {plan}",
@@ -2745,6 +2747,9 @@
       "donePeriodEnd": "Muudatus on kavandatud jooksva perioodi lõppu.",
       "keep": "Jää paketile {plan} (tühistab plaanitud ülemineku väiksemale paketile)",
       "kept": "Plaanitud muudatus on tühistatud. Praegune pakett jätkub."
+    },
+    "subscribe": {
+      "priceExclVat": "{price} €/kuus km-ta"
     }
   },
   "structuredDemand": {
@@ -4149,10 +4154,10 @@
         "description": "[EN] Description (optional)",
         "availability": "[EN] Availability",
         "notStated": "[EN] Not stated",
-        "locationCountry": "[EN] Your country",
+        "locationCountry": "Teie riik",
         "countryCodePlaceholder": "[EN] e.g. LT",
         "preferredCountries": "[EN] Preferred countries",
-        "preferredCountriesPlaceholder": "[EN] e.g. NL, DE",
+        "preferredCountriesPlaceholder": "nt Holland, Saksamaa",
         "salaryMin": "[EN] Salary from (€)",
         "salaryMax": "[EN] Salary to (€)",
         "willingToRelocate": "[EN] Willing to relocate?",
@@ -4160,7 +4165,7 @@
         "needsAccommodation": "[EN] Need accommodation?",
         "availabilityNote": "[EN] Note (optional)",
         "availabilityNotePlaceholder": "[EN] e.g. available from August, prefer 2-week rotations",
-        "availableFrom": "Saadaval alates (AAAA-KK-PP)",
+        "availableFrom": "Saadaval alates",
         "demandDescription": "Kirjelda vajadust",
         "demandDescriptionPlaceholder": "Nt: vaja 4 müürseppa Kaunases alates augustist, töö 3 kuud, vajalik kogemus",
         "demandRole": "Roll",
@@ -9070,5 +9075,12 @@
   "qualificationRecognitions": {
     "seeOnCv": "Vaadake seda oma elavas CV-s",
     "seeWork": "Avatud töö: {profession}"
+  },
+  "marketplaceListings": {
+    "formPriceNoteLabel": "Hind sõnadega",
+    "formPriceNotePlaceholder": "nt kokkuleppel",
+    "formAmountLabel": "Hind",
+    "formExpiryHint": "Pärast seda kuupäeva teised kuulutust enam ei näe.",
+    "priceHint": "Makseid siin ei võeta."
   }
 }

@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Beskrivning",
     "formDescriptionPlaceholder": "Skick, tillgänglighet, villkor…",
     "formCountryLabel": "Land",
-    "formCountryPlaceholder": "t.ex. DE",
     "formLabelLabel": "Plats",
     "formLabelPlaceholder": "Stad eller region",
     "formPriceLabel": "Pris",
-    "priceHint": "Priset är valfritt och beskrivande. Ingen betalning tas emot här.",
+    "priceHint": "Ingen betalning tas emot här.",
     "save": "Spara",
     "saving": "Sparar…",
     "cancel": "Avbryt",
@@ -314,14 +313,14 @@
       "project_work": "Projekt- eller uppdragsarbete"
     },
     "formDomainLabel": "Område",
-    "formAmountLabel": "Prisbelopp",
+    "formAmountLabel": "Pris",
     "formCurrencyLabel": "Valuta",
     "formQuantityLabel": "Antal",
     "formQuantityPlaceholder": "t.ex. 30",
     "formUnitLabel": "Enhet",
     "formUnitPlaceholder": "t.ex. kg, st",
     "formExpiryLabel": "Tillgänglig till",
-    "formExpiryHint": "Valfritt. Belopp, antal och datum är beskrivande – ingen betalning tas emot här. Efter datumet visas annonsen inte längre för andra.",
+    "formExpiryHint": "Efter datumet visas annonsen inte längre för andra.",
     "domainFilterLabel": "Filtrera efter område",
     "actorFilterLabel": "Filtrera efter vem som erbjuder eller behöver",
     "actorKinds": {
@@ -400,7 +399,9 @@
       "paused": "Pausad – dold från sökningen. Publicera den igen när den är aktuell.",
       "closed": "Slutförd – dold från sökningen; konversationer och historik sparas.",
       "expired": "Utgången – dold från sökningen. Ändra slutdatumet och publicera den igen."
-    }
+    },
+    "formPriceNoteLabel": "Pris i ord",
+    "formPriceNotePlaceholder": "t.ex. enligt överenskommelse"
   },
   "quality": {
     "title": "Fel och kvalitet",
@@ -7219,7 +7220,7 @@
     "pageTitle": "Tjänster",
     "pageLead": "Lista de verkliga tjänster du erbjuder och hantera dina egna erbjudanden.",
     "title": "Dina tjänsteerbjudanden",
-    "intro": "Verkliga tjänster som du erbjuder. Aktivera en för att göra den sökbar för inloggade medlemmar; utkast och pausade tjänster förblir privata för dig.",
+    "intro": "Aktivera en tjänst för att göra den sökbar för inloggade medlemmar; utkast och pausade tjänster förblir privata för dig.",
     "notAvailable": "Inte tillgängligt just nu.",
     "empty": "Inga tjänsteerbjudanden än. Lägg till den första verkliga tjänsten du erbjuder.",
     "addButton": "Lägg till en tjänst",
@@ -7232,7 +7233,6 @@
       "categoryLabel": "Kategori",
       "categoryPlaceholder": "t.ex. ytskikt",
       "countryLabel": "Land",
-      "countryPlaceholder": "t.ex. LT",
       "remoteLabel": "Kan utföras på distans",
       "rateLabel": "Pris (valfritt)",
       "rateHint": "Endast fritext – till exempel ett ungefärligt timpris.",
@@ -9253,7 +9253,7 @@
     "intro": "Välj ett av dina strukturerade behov för att se matchande arbetstagare, varför de passar, och sätta upp dem på kortlistan.",
     "visibilityNote": "Synligheten baseras på beredskap, förtroende och behörigheter – inte på betalning. Betald bredare åtkomst är inte aktiv ännu. Bara säkra, anonymiserade förhandsvisningar visas – inga falska annonser.",
     "pickDemand": "Välj ett behov",
-    "noDemands": "Du har inga behov ännu. Skapa ett behov från din översikt – efter granskning strukturerar teamet de färdigheter som krävs.",
+    "noDemands": "Du har inga behov ännu. Beskriv arbetet så ser du vem som passar.",
     "noDemandsCta": "Skapa ett behov",
     "teamOffersWaiting": "{count, plural, one {# teamerbjudande väntar på ditt svar} other {# teamerbjudanden väntar på ditt svar}}",
     "unstructuredTag": "krav inte bekräftade",
@@ -9572,7 +9572,8 @@
       "done": "{count, plural, one {# person sparad på er kortlista.} other {# personer sparade på er kortlista.}}",
       "partial": "Alla sparades inte: Några har ni redan tagit ställning till, eller så passar de inte längre. Listan nedan är uppdaterad.",
       "closed": "Det här behovet är stängt, så ingen sparades."
-    }
+    },
+    "needNotAvailable": "Det här behovet är inte tillgängligt här."
   },
   "planBoundary": {
     "title": "Vad varje plan omfattar",
@@ -11611,7 +11612,8 @@
       "open": "Hantera abonnemang",
       "opening": "Öppnar…",
       "error": "Det gick inte att öppna faktureringsportalen",
-      "hint": "Öppnar betalleverantörens portal för att avsluta eller uppdatera betalningsmetoden."
+      "hint": "Öppnar betalleverantörens portal för att avsluta eller uppdatera betalningsmetoden.",
+      "choosePlan": "Välj en plan"
     },
     "refresh": {
       "cta": "Uppdatera faktureringsstatus",
@@ -11623,11 +11625,11 @@
       "hint": "Kontrollerar betalleverantören en gång för den här arbetsytan. Den läser bara - inget debiteras eller ändras."
     },
     "subscribe": {
-      "title": "START-plan",
       "cta": "Aktivera START-planen",
       "note": "Du skickas till Stripe Checkout; abonnemanget knyts till den här organisationen.",
       "chargedToday": "Ingen gratis provperiod: den första månaden debiteras i Stripe Checkout i dag och sedan varje månad tills du avslutar. Stripe visar det exakta beloppet innan du betalar.",
-      "ctaPlan": "Aktivera planen {plan}"
+      "ctaPlan": "Aktivera planen {plan}",
+      "priceExclVat": "{price} €/månad exkl. moms"
     },
     "tax": {
       "lastPayment": "Moms på den senaste betalningen",
@@ -14673,7 +14675,7 @@
         "locationCountry": "Ditt land",
         "countryCodePlaceholder": "t.ex. LT",
         "preferredCountries": "Önskade länder",
-        "preferredCountriesPlaceholder": "t.ex. NL, DE",
+        "preferredCountriesPlaceholder": "t.ex. Nederländerna, Tyskland",
         "salaryMin": "Lön från (€)",
         "salaryMax": "Lön till (€)",
         "willingToRelocate": "Villig att flytta?",
@@ -14681,7 +14683,7 @@
         "needsAccommodation": "Behöver du boende?",
         "availabilityNote": "Anteckning (valfritt)",
         "availabilityNotePlaceholder": "t.ex. tillgänglig från augusti, föredrar 2-veckorsrotationer",
-        "availableFrom": "Tillgänglig från (ÅÅÅÅ-MM-DD)",
+        "availableFrom": "Tillgänglig från",
         "demandDescription": "Beskriv förfrågan",
         "demandDescriptionPlaceholder": "T.ex.: behöver 4 murare i Kaunas från augusti, 3 månaders arbete, erfarenhet krävs",
         "demandRole": "Roll",

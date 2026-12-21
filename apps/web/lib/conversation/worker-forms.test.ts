@@ -135,9 +135,9 @@ describe("work-card form — blank keeps, prefill carries the current card", () 
     expect(input.preferredCountries).toBeUndefined();
   });
 
-  it("the location field's maxLength fits a country name, not a two-letter code", () => {
-    const field = form.fields.find((f) => f.name === "locationCountry");
-    expect(field && "maxLength" in field ? field.maxLength : 0).toBe(COUNTRY_TEXT_MAX);
+  it("the location is chosen from the country list and the start is a date; a country NAME still fits the schema", () => {
+    expect(form.fields.find((f) => f.name === "locationCountry")?.kind).toBe("country");
+    expect(form.fields.find((f) => f.name === "availableFrom")?.kind).toBe("date");
     expect(COUNTRY_TEXT_MAX).toBeGreaterThanOrEqual("Saint Vincent and the Grenadines".length);
   });
 

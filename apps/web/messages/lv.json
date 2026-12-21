@@ -2556,7 +2556,7 @@
     "title": "[EN] Scouting",
     "intro": "[EN] Pick one of your structured needs to see matching workers, why they fit, and shortlist them.",
     "pickDemand": "[EN] Pick a need",
-    "noDemands": "[EN] You have no needs yet. Create a need first, then structure its required skills.",
+    "noDemands": "Vajadzību vēl nav. Aprakstiet darbu un redzēsiet, kas tam ir piemērots.",
     "unstructuredTag": "[EN] not structured",
     "notStructured": "[EN] This need has no structured skills yet, so no match can be computed. Structure the required skills first.",
     "needsSetup": "[EN] Scouting is not available yet on this environment.",
@@ -2674,14 +2674,16 @@
       "done": "{count, plural, zero {# cilvēki saglabāti īsajā sarakstā.} one {# cilvēks saglabāts īsajā sarakstā.} other {# cilvēki saglabāti īsajā sarakstā.}}",
       "partial": "Ne visi tika saglabāti: par dažiem jau ir izlemts vai viņi vairs neatbilst. Saraksts zemāk ir atjaunināts.",
       "closed": "Šī vajadzība ir slēgta, tāpēc neviens netika saglabāts."
-    }
+    },
+    "needNotAvailable": "Šī vajadzība šeit nav pieejama."
   },
   "waze": {
     "open": "Atvērt Waze"
   },
   "accountBilling": {
     "manage": {
-      "personalOpen": "Personīgo pirkumu maksājumu veidi un rēķini"
+      "personalOpen": "Personīgo pirkumu maksājumu veidi un rēķini",
+      "choosePlan": "Izvēlēties plānu"
     },
     "cancelOwn": {
       "open": "Atcelt abonementu {plan}",
@@ -2745,6 +2747,9 @@
       "donePeriodEnd": "Izmaiņas ir ieplānotas pašreizējā perioda beigās.",
       "keep": "Palikt plānā {plan} (atceļ ieplānoto pāreju uz mazāku plānu)",
       "kept": "Ieplānotās izmaiņas ir atceltas. Pašreizējais plāns turpinās."
+    },
+    "subscribe": {
+      "priceExclVat": "{price} €/mēn. bez PVN"
     }
   },
   "structuredDemand": {
@@ -4149,10 +4154,10 @@
         "description": "[EN] Description (optional)",
         "availability": "[EN] Availability",
         "notStated": "[EN] Not stated",
-        "locationCountry": "[EN] Your country",
+        "locationCountry": "Jūsu valsts",
         "countryCodePlaceholder": "[EN] e.g. LT",
         "preferredCountries": "[EN] Preferred countries",
-        "preferredCountriesPlaceholder": "[EN] e.g. NL, DE",
+        "preferredCountriesPlaceholder": "piem., Nīderlande, Vācija",
         "salaryMin": "[EN] Salary from (€)",
         "salaryMax": "[EN] Salary to (€)",
         "willingToRelocate": "[EN] Willing to relocate?",
@@ -4160,7 +4165,7 @@
         "needsAccommodation": "[EN] Need accommodation?",
         "availabilityNote": "[EN] Note (optional)",
         "availabilityNotePlaceholder": "[EN] e.g. available from August, prefer 2-week rotations",
-        "availableFrom": "Pieejams no (GGGG-MM-DD)",
+        "availableFrom": "Pieejams no",
         "demandDescription": "Aprakstiet vajadzību",
         "demandDescriptionPlaceholder": "Piem.: vajadzīgi 4 mūrnieki Kauņā no augusta, darbs 3 mēneši, nepieciešama pieredze",
         "demandRole": "Loma",
@@ -9070,5 +9075,12 @@
   "qualificationRecognitions": {
     "seeOnCv": "Skatīt savā dzīvajā CV",
     "seeWork": "Atvērts darbs: {profession}"
+  },
+  "marketplaceListings": {
+    "formPriceNoteLabel": "Cena vārdiem",
+    "formPriceNotePlaceholder": "piem., pēc vienošanās",
+    "formAmountLabel": "Cena",
+    "formExpiryHint": "Pēc šī datuma sludinājums citiem vairs nav redzams.",
+    "priceHint": "Maksājumi šeit netiek pieņemti."
   }
 }

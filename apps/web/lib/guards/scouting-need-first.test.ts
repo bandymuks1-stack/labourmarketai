@@ -8,8 +8,12 @@ import { describe, expect, it } from "vitest";
  * 1,700 px down and offered no action. With a need shown, its state and its
  * people follow the picker; the general explanation comes after them. A need
  * with no structure and no hand raised yet offers the available workforce as
- * the action, directly under its status card. Order only: no read, rule or
- * copy changed (structuring a need without an admin is an owner decision).
+ * the action, directly under its status card.
+ *
+ * Design audit 2026-12-21: with NO need at all the page still opened with the
+ * privacy card and the workforce list, above the one thing to do. The order is
+ * now the same in both cases: the action, then the workforce and the
+ * explanation.
  */
 const page = readFileSync(join(__dirname, "../../app/[locale]/dashboard/company/scouting/page.tsx"), "utf8");
 const at = (needle: string) => {
@@ -19,16 +23,23 @@ const at = (needle: string) => {
 };
 
 describe("scouting: the chosen need comes first", () => {
-  it("the explanation renders above the picker only when no need is shown", () => {
-    expect(page).toMatch(/\{selected \? null : \(\s*<>\s*\{guidanceTop\}\s*\{supply\}\s*\{guidanceBottom\}/);
+  it("with no need yet, the one action comes before the workforce and the explanation", () => {
+    const action = at('testId="scouting-no-demands-cta"');
+    expect(page.slice(action, action + 300)).toContain('buttonLinkClassName("primary", "sm")');
+    expect(page.lastIndexOf("{supplyIsTheAction ? null : supply}")).toBeGreaterThan(action);
+    expect(page.lastIndexOf("{guidance}")).toBeGreaterThan(action);
+    expect(page.split("{guidance}").length - 1).toBe(1);
     expect(at("{/* Demand picker */}")).toBeLessThan(at('data-testid="scouting-not-structured"'));
   });
 
-  it("with a need shown, the explanation follows the results", () => {
-    const tail = page.lastIndexOf("{guidanceTop}");
+  it("the explanation follows the results", () => {
+    const tail = page.lastIndexOf("{guidance}");
     expect(tail).toBeGreaterThan(at('data-testid="scouting-not-structured"'));
     expect(tail).toBeGreaterThan(at('data-testid="scouting-hand-raisers-unassessed"'));
-    expect(page.slice(tail - 200, tail)).toMatch(/\{selected \? \(/);
+  });
+
+  it("a linked need that is not this organization's says so", () => {
+    expect(page).toMatch(/result\?\.kind === "not-found" \? \([\s\S]{0,200}scouting-need-not-available[\s\S]{0,40}\{t\("needNotAvailable"\)\}/);
   });
 
   it("an unstructured need with no hand raised offers the available workforce right under its card", () => {

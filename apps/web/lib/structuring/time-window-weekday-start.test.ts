@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mentionsStartTime, parseStartDate } from "./time-window";
+import { mentionsStartTime, parseAvailabilityStart, parseStartDate } from "./time-window";
 
 /**
  * "FROM NEXT MONDAY" IS A START DATE (lane A, 2026-11-22): in the chat and the
@@ -53,5 +53,43 @@ describe("parseStartDate — a weekday start", () => {
     expect(parseStartDate("next week", SUNDAY)).toBeNull();
     expect(parseStartDate("from 5 December", SUNDAY)).toBe("2026-12-05");
     expect(parseStartDate("nuo rytojaus", SUNDAY)).toBe("2026-11-23");
+  });
+});
+
+describe("parseAvailabilityStart — the person says from which day they can work", () => {
+  const cases: ReadonlyArray<[string, string, string]> = [
+    ["en", "I can work from Monday", "2026-11-23"],
+    ["lt", "galiu dirbti nuo pirmadienio", "2026-11-23"],
+    ["ru", "могу работать с понедельника", "2026-11-23"],
+    ["pl", "mogę pracować od poniedziałku", "2026-11-23"],
+    ["de", "ich kann ab Montag arbeiten", "2026-11-23"],
+    ["nl", "ik kan werken vanaf vrijdag", "2026-11-27"],
+    ["sv", "Jag kan jobba från måndag", "2026-11-23"],
+    ["en", "I can work from Monday until 5 December", "2026-11-23"],
+    ["en", "I can work from 5 December", "2026-12-05"],
+  ];
+  for (const [lang, text, day] of cases) {
+    it(`${lang}: "${text}" starts ${day}`, () => expect(parseAvailabilityStart(text, SUNDAY)).toBe(day));
+  }
+
+  it("said on that weekday it is the next one, a week later", () => {
+    expect(parseAvailabilityStart("I can work from Monday", MONDAY)).toBe("2026-11-30");
+  });
+
+  it("a working week is never read as a first day", () => {
+    for (const text of [
+      "I can work from Monday to Friday",
+      "I can work from Monday - Friday",
+      "galiu dirbti nuo pirmadienio iki penktadienio",
+      "могу работать с понедельника по пятницу",
+      "mogę pracować od poniedziałku do piątku",
+      "ik kan werken vanaf maandag tot en met vrijdag",
+      "ich kann ab Montag bis Freitag arbeiten",
+      "Jag kan jobba från måndag till fredag",
+    ]) {
+      expect(parseAvailabilityStart(text, SUNDAY), text).toBeNull();
+    }
+    expect(parseAvailabilityStart("I can work on Monday", SUNDAY)).toBeNull();
+    expect(parseAvailabilityStart("I can work", SUNDAY)).toBeNull();
   });
 });

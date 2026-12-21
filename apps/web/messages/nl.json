@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Omschrijving",
     "formDescriptionPlaceholder": "Staat, beschikbaarheid, voorwaarden…",
     "formCountryLabel": "Land",
-    "formCountryPlaceholder": "bijv. DE",
     "formLabelLabel": "Locatie",
     "formLabelPlaceholder": "Stad of regio",
     "formPriceLabel": "Prijs",
-    "priceHint": "Prijs is optioneel en beschrijvend. Er wordt hier geen betaling gedaan.",
+    "priceHint": "Er wordt hier geen betaling gedaan.",
     "save": "Opslaan",
     "saving": "Opslaan…",
     "cancel": "Annuleren",
@@ -314,14 +313,14 @@
       "project_work": "Project- of contractwerk"
     },
     "formDomainLabel": "Gebied",
-    "formAmountLabel": "Prijsbedrag",
+    "formAmountLabel": "Prijs",
     "formCurrencyLabel": "Valuta",
     "formQuantityLabel": "Hoeveelheid",
     "formQuantityPlaceholder": "bijv. 30",
     "formUnitLabel": "Eenheid",
     "formUnitPlaceholder": "bijv. kg, stuks",
     "formExpiryLabel": "Beschikbaar tot",
-    "formExpiryHint": "Optioneel. Bedrag, hoeveelheid en datum zijn beschrijvend — er wordt hier geen betaling gedaan. Na de datum verschijnt de advertentie niet meer voor anderen.",
+    "formExpiryHint": "Na de datum verschijnt de advertentie niet meer voor anderen.",
     "domainFilterLabel": "Filter op gebied",
     "actorFilterLabel": "Filter op aanbieder of vrager",
     "actorKinds": {
@@ -400,7 +399,9 @@
       "paused": "Gepauzeerd — verborgen in de zoekresultaten. Publiceer het opnieuw wanneer het weer actueel is.",
       "closed": "Afgerond — verborgen in de zoekresultaten; gesprekken en geschiedenis blijven bewaard.",
       "expired": "Verlopen — verborgen in de zoekresultaten. Wijzig de vervaldatum en publiceer het opnieuw."
-    }
+    },
+    "formPriceNoteLabel": "Prijs in woorden",
+    "formPriceNotePlaceholder": "bijv. in overleg"
   },
   "quality": {
     "title": "Gebreken & kwaliteit",
@@ -7219,7 +7220,7 @@
     "pageTitle": "Diensten",
     "pageLead": "Zet de echte diensten die u aanbiedt op een rij en beheer uw eigen aanbod.",
     "title": "Uw dienstenaanbod",
-    "intro": "Echte diensten die u aanbiedt. Activeer er een om die vindbaar te maken voor ingelogde leden; concepten en gepauzeerde diensten blijven privé voor u.",
+    "intro": "Activeer een dienst om die vindbaar te maken voor ingelogde leden; concepten en gepauzeerde diensten blijven privé voor u.",
     "notAvailable": "Momenteel niet beschikbaar.",
     "empty": "Nog geen dienstenaanbod. Voeg de eerste echte dienst toe die u aanbiedt.",
     "addButton": "Dienst toevoegen",
@@ -7232,7 +7233,6 @@
       "categoryLabel": "Categorie",
       "categoryPlaceholder": "bijv. afwerking",
       "countryLabel": "Land",
-      "countryPlaceholder": "bijv. LT",
       "remoteLabel": "Kan op afstand worden gedaan",
       "rateLabel": "Tarief (optioneel)",
       "rateHint": "Alleen vrije tekst — bijvoorbeeld een indicatief uurtarief.",
@@ -9253,7 +9253,7 @@
     "intro": "Kies een van uw gestructureerde personeelsbehoeften om passende werknemers te zien, waarom ze passen, en ze te shortlisten.",
     "visibilityNote": "Zichtbaarheid is gebaseerd op gereedheid, vertrouwen en permissies — niet op betaling. Betaalde bredere toegang is nog niet actief. Alleen veilige, geanonimiseerde previews worden getoond — geen neplistings.",
     "pickDemand": "Kies een personeelsbehoefte",
-    "noDemands": "U heeft nog geen personeelsbehoeften. Maak een personeelsbehoefte aan vanaf uw dashboard — na beoordeling structureert het team de vereiste vaardigheden.",
+    "noDemands": "U heeft nog geen behoeften. Beschrijf het werk en zie wie erbij past.",
     "noDemandsCta": "Personeelsbehoefte aanmaken",
     "teamOffersWaiting": "{count, plural, one {# teamaanbod wacht op uw antwoord} other {# teamaanbiedingen wachten op uw antwoord}}",
     "unstructuredTag": "vereisten niet bevestigd",
@@ -9572,7 +9572,8 @@
       "done": "{count, plural, one {# persoon opgeslagen in uw shortlist.} other {# personen opgeslagen in uw shortlist.}}",
       "partial": "Niet iedereen is opgeslagen: over sommigen is intussen beslist of ze passen niet meer. De lijst hieronder is bijgewerkt.",
       "closed": "Deze behoefte is gesloten, dus er is niemand opgeslagen."
-    }
+    },
+    "needNotAvailable": "Deze behoefte is hier niet beschikbaar."
   },
   "planBoundary": {
     "title": "Wat elk plan omvat",
@@ -11611,7 +11612,8 @@
       "open": "Abonnement beheren",
       "opening": "Openen…",
       "error": "Het factureringsportaal kon niet worden geopend",
-      "hint": "Opent het portaal van de betaalprovider om op te zeggen of de betaalmethode te wijzigen."
+      "hint": "Opent het portaal van de betaalprovider om op te zeggen of de betaalmethode te wijzigen.",
+      "choosePlan": "Een abonnement kiezen"
     },
     "refresh": {
       "cta": "Factureringsstatus vernieuwen",
@@ -11623,11 +11625,11 @@
       "hint": "Vraagt de betaalprovider één keer op voor deze werkruimte. Alleen lezen - er wordt niets afgeschreven of gewijzigd."
     },
     "subscribe": {
-      "title": "Plan START",
       "cta": "Plan START activeren",
       "note": "U gaat naar Stripe Checkout; het abonnement is gekoppeld aan deze organisatie.",
       "chargedToday": "Geen gratis proefperiode: de eerste maand wordt vandaag bij Stripe Checkout afgerekend, daarna maandelijks tot u opzegt. Stripe toont vóór betaling het exacte bedrag.",
-      "ctaPlan": "Het {plan}-abonnement activeren"
+      "ctaPlan": "Het {plan}-abonnement activeren",
+      "priceExclVat": "€ {price}/maand excl. btw"
     },
     "tax": {
       "lastPayment": "Btw op de laatste betaling",
@@ -14673,7 +14675,7 @@
         "locationCountry": "Uw land",
         "countryCodePlaceholder": "Bijv. LT",
         "preferredCountries": "Voorkeurslanden",
-        "preferredCountriesPlaceholder": "Bijv. NL, DE",
+        "preferredCountriesPlaceholder": "Bijv. Nederland, Duitsland",
         "salaryMin": "Loon vanaf (€)",
         "salaryMax": "Loon tot (€)",
         "willingToRelocate": "Bereid te verhuizen?",
@@ -14681,7 +14683,7 @@
         "needsAccommodation": "Huisvesting nodig?",
         "availabilityNote": "Notitie (optioneel)",
         "availabilityNotePlaceholder": "Bijv. beschikbaar vanaf augustus, liefst 2-weekse rotaties",
-        "availableFrom": "Beschikbaar vanaf (JJJJ-MM-DD)",
+        "availableFrom": "Beschikbaar vanaf",
         "demandDescription": "Beschrijf de aanvraag",
         "demandDescriptionPlaceholder": "Bijv.: 4 metselaars nodig in Kaunas vanaf augustus, 3 maanden werk, ervaring vereist",
         "demandRole": "Functie",

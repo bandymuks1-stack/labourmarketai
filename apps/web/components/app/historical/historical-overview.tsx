@@ -21,6 +21,7 @@ import {
   personRing,
 } from "@/lib/organization-evidence/import-visual";
 import { cn } from "@/lib/utils";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * OVERVIEW — the company's HISTORICAL FOOTPRINT: who did what, where, when
@@ -125,7 +126,7 @@ export function HistoricalOverview({
   const [hovered, setHovered] = useState<string | null>(null);
   const fmt = useMemo(() => {
     const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-    const day = new Intl.DateTimeFormat(locale, {
+    const day = new Intl.DateTimeFormat(dateLocale(locale), {
       day: "numeric",
       month: locale === "lt" ? "long" : "short",
       timeZone: "UTC",

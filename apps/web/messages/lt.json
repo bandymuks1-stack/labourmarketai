@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Aprašymas",
     "formDescriptionPlaceholder": "Būklė, prieinamumas, sąlygos…",
     "formCountryLabel": "Šalis",
-    "formCountryPlaceholder": "pvz. DE",
     "formLabelLabel": "Vieta",
     "formLabelPlaceholder": "Miestas ar regionas",
     "formPriceLabel": "Kaina",
-    "priceHint": "Kaina neprivaloma ir aprašomoji. Mokėjimai čia nevykdomi.",
+    "priceHint": "Mokėjimai čia nevykdomi.",
     "save": "Išsaugoti",
     "saving": "Saugoma…",
     "cancel": "Atšaukti",
@@ -314,14 +313,14 @@
       "project_work": "Projektas ar sutartinis darbas"
     },
     "formDomainLabel": "Sritis",
-    "formAmountLabel": "Kainos suma",
+    "formAmountLabel": "Kaina",
     "formCurrencyLabel": "Valiuta",
     "formQuantityLabel": "Kiekis",
     "formQuantityPlaceholder": "pvz. 30",
     "formUnitLabel": "Matavimo vienetas",
     "formUnitPlaceholder": "pvz. kg, vnt.",
     "formExpiryLabel": "Galioja iki",
-    "formExpiryHint": "Neprivaloma. Suma, kiekis ir data yra aprašomieji — mokėjimai čia nevykdomi. Po šios datos skelbimas kitiems nebematomas.",
+    "formExpiryHint": "Po šios datos skelbimas kitiems nebematomas.",
     "domainFilterLabel": "Filtruoti pagal sritį",
     "actorFilterLabel": "Filtruoti pagal siūlytoją ar ieškotoją",
     "actorKinds": {
@@ -400,7 +399,9 @@
       "paused": "Pristabdytas — paslėptas iš paieškos. Paskelbkite iš naujo, kai vėl bus aktualu.",
       "closed": "Užbaigtas — paslėptas iš paieškos, pokalbiai ir istorija išsaugoti.",
       "expired": "Pasibaigęs — paslėptas iš paieškos. Pakeiskite galiojimo datą ir paskelbkite iš naujo."
-    }
+    },
+    "formPriceNoteLabel": "Kaina žodžiais",
+    "formPriceNotePlaceholder": "pvz. sutartinė"
   },
   "quality": {
     "title": "Defektai ir kokybė",
@@ -7219,7 +7220,7 @@
     "pageTitle": "Paslaugos",
     "pageLead": "Išvardykite realias paslaugas, kurias siūlote, ir tvarkykite savo pasiūlymus.",
     "title": "Jūsų paslaugų pasiūlymai",
-    "intro": "Realios jūsų siūlomos paslaugos. Aktyvuokite paslaugą, kad ją rastų prisijungę nariai; juodraščiai ir pristabdytos paslaugos lieka matomos tik jums.",
+    "intro": "Aktyvuokite paslaugą, kad ją rastų prisijungę nariai; juodraščiai ir pristabdytos paslaugos lieka matomos tik jums.",
     "notAvailable": "Šiuo metu nepasiekiama.",
     "empty": "Paslaugų pasiūlymų dar nėra. Pridėkite pirmą realią paslaugą, kurią siūlote.",
     "addButton": "Pridėti paslaugą",
@@ -7232,7 +7233,6 @@
       "categoryLabel": "Kategorija",
       "categoryPlaceholder": "pvz. apdaila",
       "countryLabel": "Šalis",
-      "countryPlaceholder": "pvz. LT",
       "remoteLabel": "Gali būti atliekama nuotoliniu būdu",
       "rateLabel": "Įkainis (nebūtina)",
       "rateHint": "Tik laisvas tekstas — pavyzdžiui, orientacinis valandinis įkainis.",
@@ -9253,7 +9253,7 @@
     "intro": "Pasirinkite vieną iš savo struktūruotų poreikių, kad matytumėte tinkamus darbuotojus, kodėl jie tinka, ir įtrauktumėte juos į trumpąjį sąrašą.",
     "visibilityNote": "Matomumas remiasi pasirengimu, patikimumu ir leidimais — ne mokėjimu. Mokama platesnė prieiga dar neaktyvi. Rodomos tik saugios, anonimizuotos peržiūros — jokių netikrų skelbimų.",
     "pickDemand": "Pasirinkite poreikį",
-    "noDemands": "Kol kas neturite poreikių. Sukurkite poreikį skydelyje — po peržiūros komanda sustruktūruos reikalingus gebėjimus.",
+    "noDemands": "Poreikių dar nėra. Aprašykite, kokio darbo reikia, ir matysite, kas jam tinka.",
     "noDemandsCta": "Sukurti poreikį",
     "teamOffersWaiting": "{count, plural, one {# komandos pasiūlymas laukia jūsų atsakymo} few {# komandų pasiūlymai laukia jūsų atsakymo} other {# komandų pasiūlymų laukia jūsų atsakymo}}",
     "unstructuredTag": "reikalavimai nepatvirtinti",
@@ -9572,7 +9572,8 @@
       "done": "{count, plural, one {# žmogus išsaugotas trumpajame sąraše.} few {# žmonės išsaugoti trumpajame sąraše.} many {# žmogaus išsaugota trumpajame sąraše.} other {# žmonių išsaugota trumpajame sąraše.}}",
       "partial": "Ne visi išsaugoti: dėl kai kurių jau apsispręsta arba jie nebetinka. Sąrašas žemiau atnaujintas.",
       "closed": "Šis poreikis uždarytas, todėl niekas neišsaugotas."
-    }
+    },
+    "needNotAvailable": "Šis poreikis čia nepasiekiamas."
   },
   "planBoundary": {
     "title": "Ką apima kiekvienas planas",
@@ -11611,7 +11612,8 @@
       "open": "Tvarkyti prenumeratą",
       "opening": "Atidaroma…",
       "error": "Nepavyko atidaryti mokėjimų portalo",
-      "hint": "Atidaro mokėjimų teikėjo portalą, kuriame galima atšaukti prenumeratą ar pakeisti mokėjimo priemonę."
+      "hint": "Atidaro mokėjimų teikėjo portalą, kuriame galima atšaukti prenumeratą ar pakeisti mokėjimo priemonę.",
+      "choosePlan": "Pasirinkti planą"
     },
     "refresh": {
       "cta": "Atnaujinti mokėjimų būseną",
@@ -11623,11 +11625,11 @@
       "hint": "Vieną kartą pasitikrina mokėjimų tiekėją šiai darbo erdvei. Tik skaito - niekas nenuskaičiuojama ir nekeičiama."
     },
     "subscribe": {
-      "title": "Planas „START“",
       "cta": "Aktyvuoti planą „START“",
       "note": "Nukreipsime jus į Stripe Checkout; prenumerata susiejama su šia organizacija.",
       "chargedToday": "Be nemokamo bandomojo laikotarpio: pirmas mėnuo apmokamas šiandien per Stripe Checkout, vėliau kas mėnesį, kol atšauksite. Prieš mokant Stripe parodys tikslią sumą.",
-      "ctaPlan": "Aktyvuoti planą „{plan}“"
+      "ctaPlan": "Aktyvuoti planą „{plan}“",
+      "priceExclVat": "{price} €/mėn. be PVM"
     },
     "tax": {
       "lastPayment": "PVM paskutiniame mokėjime",
@@ -14673,7 +14675,7 @@
         "locationCountry": "Jūsų šalis",
         "countryCodePlaceholder": "Pvz., LT",
         "preferredCountries": "Norimos šalys",
-        "preferredCountriesPlaceholder": "Pvz., NL, DE",
+        "preferredCountriesPlaceholder": "Pvz., Nyderlandai, Vokietija",
         "salaryMin": "Atlygis nuo (€)",
         "salaryMax": "Atlygis iki (€)",
         "willingToRelocate": "Ar sutinki persikelti?",
@@ -14681,7 +14683,7 @@
         "needsAccommodation": "Ar reikia apgyvendinimo?",
         "availabilityNote": "Pastaba (nebūtina)",
         "availabilityNotePlaceholder": "Pvz., laisvas nuo rugpjūčio, mieliau 2 savaičių pamainos",
-        "availableFrom": "Galiu nuo (YYYY-MM-DD)",
+        "availableFrom": "Galiu nuo",
         "demandDescription": "Aprašykite užklausą",
         "demandDescriptionPlaceholder": "Pvz.: reikia 4 mūrininkų Kaune nuo rugpjūčio, darbas 3 mėn., reikalinga patirtis",
         "demandRole": "Pareigos / rolė",

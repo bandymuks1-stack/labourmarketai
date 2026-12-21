@@ -300,6 +300,33 @@ export function parseStartDate(text: string, todayIso: string): string | null {
   return null;
 }
 
+/** "Monday TO Friday": the connector and the word right after it. */
+const RANGE_TO =
+  /^\s*(?:[-–—]\s*|(?:iki|through|until|till\s+och\s+med|till|til|tot\s+en\s+met|tot|t\/m|to|по|до|bis|do)\s+)([\p{L}]+)/u;
+
+/**
+ * The first day a PERSON says they can work ("I can work from Monday"). The
+ * same reader as `parseStartDate`, plus a bare weekday after the from-word:
+ * the next such day after today. "nuo pirmadienio iki penktadienio" stays
+ * unread — it is a working week, not a first day. Only for an availability
+ * statement: in an employer's need a bare weekday is still a question.
+ */
+export function parseAvailabilityStart(text: string, todayIso: string): string | null {
+  const stated = parseStartDate(text, todayIso);
+  if (stated !== null) return stated;
+  const swedish = looksSwedish(text);
+  const folded = foldText(text ?? "");
+  const lead = new RegExp(`(?:^|[^\\p{L}])${swedish ? SV_FROM_WORD : FROM_WORD}\\s+([\\p{L}]+)`, "gu");
+  for (const m of folded.matchAll(lead)) {
+    const dow = weekdayIndexOf(m[1], swedish);
+    if (dow === null) continue;
+    const to = folded.slice(m.index + m[0].length).match(RANGE_TO);
+    if (to && weekdayIndexOf(to[1], swedish) !== null) return null;
+    return upcomingWeekdayIso(todayIso, dow, true);
+  }
+  return null;
+}
+
 /** Any fixed day works as the anchor for a yes/no question: whether a start
  *  date is read never depends on today, only which day it resolves to. */
 const PRESENCE_ANCHOR = "2026-01-01";

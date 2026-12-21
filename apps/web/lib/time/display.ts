@@ -42,6 +42,15 @@
 export const DISPLAY_TIME_ZONE = "UTC" as const;
 
 /** What a call site may hand us. `null` / `undefined` are first-class. */
+/**
+ * The locale a DATE is written in. The app's "en" is English for readers in
+ * Europe, so its dates are day-first ("12 Mar 2025", "12/03/2025"); the bare
+ * "en" means the American month-first order. Every other locale is itself.
+ */
+export function dateLocale(locale: string): string {
+  return locale === "en" ? "en-GB" : locale;
+}
+
 export type DateInput = string | number | Date | null | undefined;
 
 /**
@@ -88,7 +97,7 @@ function formatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.Da
   const key = `${locale}|${JSON.stringify(resolved)}`;
   let f = cache.get(key);
   if (f === undefined) {
-    f = new Intl.DateTimeFormat(locale, resolved);
+    f = new Intl.DateTimeFormat(dateLocale(locale), resolved);
     cache.set(key, f);
   }
   return f;
@@ -96,7 +105,7 @@ function formatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.Da
 
 /**
  * The shape `Date.prototype.toLocaleDateString(locale)` produces with no
- * options, spelled out so the migration off it is visibly behaviour-preserving.
+ * options: day, month and year in numbers, in the order `dateLocale` gives.
  */
 const DATE_DEFAULTS: Intl.DateTimeFormatOptions = {
   year: "numeric",
@@ -209,6 +218,6 @@ export function formatScheduledDelivery(value: DateInput, locale: string, timeZo
   const date = toUtcDate(value);
   if (!date || !timeZone.trim()) return null;
   try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(date);
+    return new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "medium", timeStyle: "short", timeZone }).format(date);
   } catch { return null; }
 }

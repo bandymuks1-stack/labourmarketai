@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Opis",
     "formDescriptionPlaceholder": "Stan, dostępność, warunki…",
     "formCountryLabel": "Kraj",
-    "formCountryPlaceholder": "np. DE",
     "formLabelLabel": "Lokalizacja",
     "formLabelPlaceholder": "Miasto lub region",
     "formPriceLabel": "Cena",
-    "priceHint": "Cena jest opcjonalna i opisowa. Płatności nie są tu realizowane.",
+    "priceHint": "Płatności nie są tu realizowane.",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
     "cancel": "Anuluj",
@@ -314,14 +313,14 @@
       "project_work": "Praca projektowa lub kontraktowa"
     },
     "formDomainLabel": "Obszar",
-    "formAmountLabel": "Kwota ceny",
+    "formAmountLabel": "Cena",
     "formCurrencyLabel": "Waluta",
     "formQuantityLabel": "Ilość",
     "formQuantityPlaceholder": "np. 30",
     "formUnitLabel": "Jednostka",
     "formUnitPlaceholder": "np. kg, szt.",
     "formExpiryLabel": "Dostępne do",
-    "formExpiryHint": "Opcjonalnie. Kwota, ilość i data mają charakter opisowy — płatności nie są tu realizowane. Po tej dacie ogłoszenie przestaje być widoczne dla innych.",
+    "formExpiryHint": "Po tej dacie ogłoszenie przestaje być widoczne dla innych.",
     "domainFilterLabel": "Filtruj według obszaru",
     "actorFilterLabel": "Filtruj według oferującego lub poszukującego",
     "actorKinds": {
@@ -400,7 +399,9 @@
       "paused": "Wstrzymane — ukryte w wyszukiwaniu. Proszę opublikować ponownie, gdy znów będzie aktualne.",
       "closed": "Zakończone — ukryte w wyszukiwaniu; rozmowy i historia zostają zachowane.",
       "expired": "Wygasło — ukryte w wyszukiwaniu. Proszę zmienić datę ważności i opublikować ponownie."
-    }
+    },
+    "formPriceNoteLabel": "Cena słownie",
+    "formPriceNotePlaceholder": "np. do uzgodnienia"
   },
   "quality": {
     "title": "Usterki i jakość",
@@ -7219,7 +7220,7 @@
     "pageTitle": "Usługi",
     "pageLead": "Proszę wystawić rzeczywiste usługi, które Państwo oferują, i zarządzać swoją ofertą.",
     "title": "Państwa oferty usług",
-    "intro": "Rzeczywiste usługi, które Państwo oferują. Proszę aktywować, aby stała się widoczna dla zalogowanych członków; szkice i wstrzymane usługi pozostają prywatne.",
+    "intro": "Proszę aktywować usługę, aby stała się widoczna dla zalogowanych członków; szkice i wstrzymane usługi pozostają prywatne.",
     "notAvailable": "Chwilowo niedostępne.",
     "empty": "Brak jeszcze ofert usług. Proszę dodać pierwszą rzeczywistą usługę, którą Państwo oferują.",
     "addButton": "Dodaj usługę",
@@ -7232,7 +7233,6 @@
       "categoryLabel": "Kategoria",
       "categoryPlaceholder": "np. wykończenia",
       "countryLabel": "Kraj",
-      "countryPlaceholder": "np. LT",
       "remoteLabel": "Można wykonać zdalnie",
       "rateLabel": "Stawka (opcjonalnie)",
       "rateHint": "Tylko dowolny tekst — na przykład orientacyjna stawka godzinowa.",
@@ -9253,7 +9253,7 @@
     "intro": "Proszę wybrać jedną ze swoich ustrukturyzowanych potrzeb, aby zobaczyć pasujących pracowników, dlaczego pasują, i dodać ich do shortlisty.",
     "visibilityNote": "Widoczność opiera się na gotowości, zaufaniu i uprawnieniach — nie na płatności. Płatny szerszy dostęp nie jest jeszcze aktywny. Pokazywane są wyłącznie bezpieczne, zanonimizowane podglądy — bez fałszywych ogłoszeń.",
     "pickDemand": "Wybierz potrzebę",
-    "noDemands": "Nie mają Państwo jeszcze żadnych potrzeb. Proszę utworzyć potrzebę z panelu — po przeglądzie zespół ustrukturyzuje jej wymagane umiejętności.",
+    "noDemands": "Nie mają Państwo jeszcze żadnych potrzeb. Po opisaniu pracy zobaczą Państwo, kto do niej pasuje.",
     "noDemandsCta": "Utwórz potrzebę",
     "teamOffersWaiting": "{count, plural, one {# oferta zespołu czeka na Państwa odpowiedź} few {# oferty zespołów czekają na Państwa odpowiedź} other {# ofert zespołów czeka na Państwa odpowiedź}}",
     "unstructuredTag": "wymagania niepotwierdzone",
@@ -9572,7 +9572,8 @@
       "done": "{count, plural, one {# osoba zapisana na krótkiej liście.} few {# osoby zapisane na krótkiej liście.} many {# osób zapisanych na krótkiej liście.} other {# osoby zapisane na krótkiej liście.}}",
       "partial": "Nie wszystkie osoby zostały zapisane: w sprawie niektórych podjęto już decyzję lub przestały pasować. Lista poniżej jest aktualna.",
       "closed": "Ta potrzeba jest zamknięta, więc nikogo nie zapisano."
-    }
+    },
+    "needNotAvailable": "Ta potrzeba nie jest tu dostępna."
   },
   "planBoundary": {
     "title": "Co obejmuje każdy plan",
@@ -11611,7 +11612,8 @@
       "open": "Zarządzaj subskrypcją",
       "opening": "Otwieranie…",
       "error": "Nie udało się otworzyć portalu rozliczeniowego",
-      "hint": "Otwiera portal dostawcy płatności umożliwiający anulowanie lub aktualizację metody płatności."
+      "hint": "Otwiera portal dostawcy płatności umożliwiający anulowanie lub aktualizację metody płatności.",
+      "choosePlan": "Wybierz plan"
     },
     "refresh": {
       "cta": "Odśwież status rozliczeń",
@@ -11623,11 +11625,11 @@
       "hint": "Jednorazowo odpytuje dostawcę płatności dla tej przestrzeni roboczej. Tylko odczyt - nic nie jest pobierane ani zmieniane."
     },
     "subscribe": {
-      "title": "Plan START",
       "cta": "Aktywuj plan START",
       "note": "Zostaną Państwo przekierowani do Stripe Checkout; subskrypcja jest przypisana do tej organizacji.",
       "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę.",
-      "ctaPlan": "Aktywuj plan {plan}"
+      "ctaPlan": "Aktywuj plan {plan}",
+      "priceExclVat": "{price} €/mies. netto (bez VAT)"
     },
     "tax": {
       "lastPayment": "VAT w ostatniej płatności",
@@ -14673,7 +14675,7 @@
         "locationCountry": "Państwa kraj",
         "countryCodePlaceholder": "np. LT",
         "preferredCountries": "Preferowane kraje",
-        "preferredCountriesPlaceholder": "np. NL, DE",
+        "preferredCountriesPlaceholder": "np. Holandia, Niemcy",
         "salaryMin": "Wynagrodzenie od (€)",
         "salaryMax": "Wynagrodzenie do (€)",
         "willingToRelocate": "Gotowość do przeprowadzki?",
@@ -14681,7 +14683,7 @@
         "needsAccommodation": "Potrzebują Państwo zakwaterowania?",
         "availabilityNote": "Uwaga (opcjonalnie)",
         "availabilityNotePlaceholder": "np. dostępny/a od sierpnia, preferuję rotacje 2-tygodniowe",
-        "availableFrom": "Dostępny od (RRRR-MM-DD)",
+        "availableFrom": "Dostępny od",
         "demandDescription": "Opisz zapotrzebowanie",
         "demandDescriptionPlaceholder": "Np.: potrzebuję 4 murarzy w Kownie od sierpnia, praca na 3 miesiące, wymagane doświadczenie",
         "demandRole": "Rola",

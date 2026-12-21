@@ -639,28 +639,12 @@ export default async function CompanyScoutingPage({
     result?.kind === "not-structured" &&
     handRaisers.length === 0 &&
     !(result.statesUnreadable ?? []).includes("interest");
-  const guidanceTop = (
+  const guidance = (
     <>
-      {/* Privacy frame — contacts hidden, profile-safe only (Step 3A policy). */}
-      <section
-        className="flex flex-col gap-1.5 rounded-lg border border-brand-blue/25 bg-brand-blue/5 px-4 py-3"
-        data-testid="scouting-privacy-note"
-      >
-        <p className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-          <span aria-hidden className="text-base leading-none">
-            🔒
-          </span>
-          {t("privacy.contactsHidden")}
-        </p>
-        <p className="text-xs leading-relaxed text-text-secondary">
-          {t("privacy.profileSafe")}
-        </p>
-      </section>
-
-    </>
-  );
-  const guidanceBottom = (
-    <>
+      {/* Contacts hidden, profile-safe only (Step 3A policy) — said once. */}
+      <p className="text-sm text-text-secondary" data-testid="scouting-privacy-note">
+        {t("privacy.contactsHidden")}
+      </p>
 
       {/* Trust: how matching works — deterministic, honest, no fake score. */}
       <details className="group rounded-lg border border-ink-600 bg-ink-800/40" data-testid="scouting-how">
@@ -696,7 +680,8 @@ export default async function CompanyScoutingPage({
             ))}
           </ul>
           <p>{t("how.evidence")}</p>
-          <p className="text-text-primary">🔒 {t("how.contacts")}</p>
+          <p>{t("privacy.profileSafe")}</p>
+          <p>{t("how.contacts")}</p>
           <p>{t("how.next")}</p>
         </div>
       </details>
@@ -742,22 +727,16 @@ export default async function CompanyScoutingPage({
     <div className="mx-auto flex w-full max-w-content flex-col gap-6">
       <header className="flex flex-col gap-1">
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm leading-relaxed text-text-secondary">{t("intro")}</p>
+        {demands.length > 0 ? (
+          <p className="text-sm leading-relaxed text-text-secondary">{t("intro")}</p>
+        ) : null}
       </header>
 
-      {/* A CHOSEN NEED COMES FIRST (UX gaps 2026-11-18, E-1). Opened from the
-          need just saved, the page used to lead with four explanatory cards and
-          put the need's own state about 1,700 px down. With a need chosen, its
-          state, its people and its actions follow the picker directly, and the
-          general explanation moves below them. */}
-      {selected ? null : (
-        <>
-          {guidanceTop}
-          {supply}
-          {guidanceBottom}
-        </>
-      )}
-
+      {/* THE ACTION COMES FIRST (UX gaps 2026-11-18, E-1; design audit
+          2026-12-21). With a need chosen its state, its people and its actions
+          follow the picker directly; with no need yet the one action is to
+          describe one. The available workforce and the general explanation
+          follow at the end of the page in both cases. */}
       {/* Demand picker */}
       {demands.length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-md border border-dashed border-ink-500 px-4 py-6">
@@ -766,7 +745,7 @@ export default async function CompanyScoutingPage({
               <p className="text-sm text-text-secondary">{tPartners("subtitle")}</p>
               <Link
                 href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)}
-                className={buttonLinkClassName("secondary", "sm")}
+                className={buttonLinkClassName("primary", "sm")}
                 data-testid="scouting-no-demands-partners"
               >
                 {tPartners("title")}
@@ -775,7 +754,7 @@ export default async function CompanyScoutingPage({
           ) : tOrganization ? (
             <Link
               href={keepWorkspaceParam(`/${locale}/dashboard/company/needs`, currentOrg)}
-              className={buttonLinkClassName("secondary", "sm")}
+              className={buttonLinkClassName("primary", "sm")}
               data-testid="scouting-no-demands-needs"
             >
               {tOrganization("needs")}
@@ -787,7 +766,7 @@ export default async function CompanyScoutingPage({
                 surface="company_scouting_empty"
                 testId="scouting-no-demands-cta"
                 forceNeedAudience={emptyDemandAudience?.audience === "offer"}
-                className={buttonLinkClassName("secondary", "sm")}
+                className={buttonLinkClassName("primary", "sm")}
               />
             </>
           )}
@@ -1377,7 +1356,15 @@ export default async function CompanyScoutingPage({
           </ul>
         </section>
       ) : null}
-      {result?.kind === "needs-migration" ? (
+      {result?.kind === "not-found" ? (
+        <p
+          className="rounded-md border border-ink-500 px-4 py-6 text-sm text-text-secondary"
+          data-testid="scouting-need-not-available"
+        >
+          {t("needNotAvailable")}
+        </p>
+      ) : null}
+      {result?.kind === "needs-migration" || result?.kind === "error" ? (
         <p className="rounded-md border border-ink-500 px-4 py-6 text-sm text-text-secondary">
           {t("needsSetup")}
         </p>
@@ -2277,13 +2264,8 @@ export default async function CompanyScoutingPage({
         </ul>
       ) : null}
 
-      {selected ? (
-        <>
-          {supplyIsTheAction ? null : supply}
-          {guidanceTop}
-          {guidanceBottom}
-        </>
-      ) : null}
+      {supplyIsTheAction ? null : supply}
+      {guidance}
 
       <p className="text-meta leading-relaxed text-text-muted">{t("footnote")}</p>
     </div>
