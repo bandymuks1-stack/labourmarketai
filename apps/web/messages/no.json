@@ -3064,7 +3064,8 @@
     "actions": {
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
-      "needClosed": "Arbeidsgiveren har lukket dette behovet, så forslaget kan ikke lenger godtas. Du kan fortsatt avslå det."
+      "needClosed": "Arbeidsgiveren har lukket dette behovet, så forslaget kan ikke lenger godtas. Du kan fortsatt avslå det.",
+      "interestWithdrawn": "Du har trukket tilbake interessen din for dette behovet, så forslaget kan ikke godtas nå. Vis interesse for behovet igjen for å godta det, eller avslå det."
     },
     "propose": {
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
@@ -8882,7 +8883,7 @@
   },
   "candidatePipeline": {
     "recheck": {
-      "withdrew": "Denne personen har trukket seg fra dette behovet. Ingenting ble sendt.",
+      "notAvailable": "Denne personen er ikke tilgjengelig for dette behovet. Ingenting ble sendt eller endret.",
       "interestUnread": "Rakte hender kunne ikke leses akkurat nå, så ingenting ble sendt. Prøv igjen om et øyeblikk."
     }
   },
@@ -9006,12 +9007,12 @@
     "summary": "{count, plural, one {# åpen stillingsannonse} other {# åpne stillingsannonser}} for {profession} i {countries, plural, one {# land} other {# land}}.",
     "none": "Det er ingen annonser for {profession} akkurat nå.",
     "derived": "fra oppføringer",
-    "countriesTitle": "Land — åpne jobbene der",
+    "countriesTitle": "Land",
     "ads": "{count, plural, one {# annonse} other {# annonser}}",
     "scopeWindow": "Land og ferdigheter telt over de {window} nyeste annonsene.",
-    "provenTitle": "Dine dokumenterte ferdigheter som arbeidsgivere spør etter",
-    "onCvTitle": "På CV-en din, ennå ikke bekreftet av arbeid",
-    "notYetTitle": "Ofte etterspurt, ennå ikke på CV-en din",
+    "provenTitle": "Dokumenterte ferdigheter",
+    "onCvTitle": "Ennå ikke bekreftet",
+    "notYetTitle": "Ikke på CV-en",
     "askedIn": "{count, plural, one {i # annonse} other {i # annonser}}",
     "allJobs": "Alle jobber: {profession}",
     "openMap": "Åpne markedskartet",
@@ -9081,5 +9082,10 @@
   "qualificationRecognitions": {
     "seeOnCv": "Se det på Deres levende CV",
     "seeWork": "Åpent arbeid for {profession}"
+  },
+  "teamDemandOffer": {
+    "refusal": {
+      "crew_not_available": "Dette arbeidslaget er ikke tilgjengelig for dette behovet. Ingenting ble endret."
+    }
   }
 }

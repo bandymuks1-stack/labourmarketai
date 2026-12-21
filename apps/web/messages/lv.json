@@ -3064,7 +3064,8 @@
     "actions": {
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
-      "needClosed": "Darba devējs šo vajadzību slēdza, tāpēc piedāvājumu vairs nevar pieņemt. Jūs joprojām varat to noraidīt."
+      "needClosed": "Darba devējs šo vajadzību slēdza, tāpēc piedāvājumu vairs nevar pieņemt. Jūs joprojām varat to noraidīt.",
+      "interestWithdrawn": "Jūs atsaucāt savu interesi par šo vajadzību, tāpēc šo piedāvājumu tagad nevar pieņemt. Lai to pieņemtu, vēlreiz izrādiet interesi par vajadzību vai noraidiet to."
     },
     "propose": {
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
@@ -8882,7 +8883,7 @@
   },
   "candidatePipeline": {
     "recheck": {
-      "withdrew": "Šī persona atsauca savu interesi par šo vajadzību. Nekas netika nosūtīts.",
+      "notAvailable": "Šī persona šai vajadzībai nav pieejama. Nekas netika nosūtīts vai mainīts.",
       "interestUnread": "Paceltās rokas šobrīd neizdevās nolasīt, tāpēc nekas netika nosūtīts. Mēģiniet vēlreiz pēc brīža."
     }
   },
@@ -9006,12 +9007,12 @@
     "summary": "{count, plural, zero {# atvērtu sludinājumu} one {# atvērts sludinājums} other {# atvērti sludinājumi}} profesijai “{profession}” {countries, plural, zero {# valstīs} one {# valstī} other {# valstīs}}.",
     "none": "Profesijai “{profession}” pašlaik sludinājumu nav.",
     "derived": "no ierakstiem",
-    "countriesTitle": "Valstis — atveriet tur pieejamos darbus",
+    "countriesTitle": "Valstis",
     "ads": "{count, plural, zero {# sludinājumu} one {# sludinājums} other {# sludinājumi}}",
     "scopeWindow": "Valstis un prasmes skaitītas no {window} jaunākajiem sludinājumiem.",
-    "provenTitle": "Jūsu pierādītās prasmes, ko meklē darba devēji",
-    "onCvTitle": "Ir jūsu CV, bet vēl nav apstiprinātas ar darbu",
-    "notYetTitle": "Bieži prasītas, bet vēl nav jūsu CV",
+    "provenTitle": "Pierādītās prasmes",
+    "onCvTitle": "Vēl nav apstiprinātas",
+    "notYetTitle": "Vēl nav ierakstītas CV",
     "askedIn": "{count, plural, zero {# sludinājumos} one {# sludinājumā} other {# sludinājumos}}",
     "allJobs": "Visi darbi: {profession}",
     "openMap": "Atvērt tirgus karti",
@@ -9081,5 +9082,10 @@
   "qualificationRecognitions": {
     "seeOnCv": "Skatīt savā dzīvajā CV",
     "seeWork": "Atvērts darbs: {profession}"
+  },
+  "teamDemandOffer": {
+    "refusal": {
+      "crew_not_available": "Šī brigāde šai vajadzībai nav pieejama. Nekas netika mainīts."
+    }
   }
 }

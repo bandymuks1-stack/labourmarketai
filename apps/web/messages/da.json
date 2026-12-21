@@ -1534,6 +1534,8 @@
       "accommodationNote": "Boligsteder er endnu ikke et særskilt datalag — de vises som reelle signaler, når det lag er tilføjet."
     },
     "world": {
+      "crewUnread": "Personerne kunne ikke indlæses",
+      "crewUnnamed": "Person uden navn",
       "layersLabel": "Kortlag",
       "layers": {
         "demand": "Efterspørgsel",
@@ -8433,8 +8435,8 @@
     "skillHoursOwn": "{hours} t, din egen registrering",
     "skillHoursConfirmed": "{hours} t, heraf {confirmed} t bekræftet af en leder",
     "skillHoursHint": "timer fra journalposter i arbejdsjournalen, der kun er knyttet til denne færdighed",
-    "skillInvolvedHours": "indgår i {hours} t arbejde, der ikke tilskrives denne færdighed alene — dens egen andel er ukendt",
-    "skillInvolvedHoursAlso": "plus indgår i {hours} t, der ikke tilskrives den",
+    "skillInvolvedHours": "{hours} t sammen med andet arbejde",
+    "skillInvolvedHoursAlso": "{hours} t sammen med andet arbejde",
     "skillInvolvedHoursHint": "Tid fra journalposter, som denne færdighed indgik i, men som registreringerne ikke kan tilskrive den alene — journalposten brugte også andre færdigheder, eller tiden blev fordelt mellem typer arbejde uden at angive hvor. Fordeles aldrig mellem færdigheder og lægges aldrig til din samlede sum.",
     "selfStatedTitle": "Selvangivet, ingen registreringer endnu",
     "variantsFolded": "{count} stavemåder",
@@ -9258,6 +9260,7 @@
       "findAnother": "Find en anden arbejdstager",
       "proposeAgain": "Foreslå igen med nye datoer",
       "needClosed": "Arbejdsgiveren har lukket dette behov, så forslaget kan ikke længere accepteres. Du kan stadig afvise det.",
+      "interestWithdrawn": "Du har trukket din interesse i dette behov tilbage, så forslaget kan ikke accepteres nu. Vis interesse for behovet igen for at acceptere det, eller afvis det.",
       "planning": "Se i planlægning"
     },
     "connections": {
@@ -11319,6 +11322,7 @@
       "withdrawGrant": "Træk kontaktoplysninger tilbage",
       "withdrawGrantNote": "Du kan til enhver tid trække dette tilbage. Virksomheden mister så adgangen til de oplysninger, du har delt; det, den allerede har læst, kan ikke gøres ulæst.",
       "withdrawnNote": "Trukket tilbage. Denne virksomhed har ikke længere adgang til dine kontaktoplysninger.",
+      "interestWithdrawn": "Du har trukket din interesse i dette behov tilbage, så dette kan ikke accepteres nu. Vis først interesse for behovet igen.",
       "grantedNote": "Tilladt. Denne tilladelse registreres i din samtykkehistorik nedenfor.",
       "declinedNote": "Afvist. Intet blev delt.",
       "error": "Dit svar kunne ikke gemmes. Prøv igen.",
@@ -12875,7 +12879,7 @@
       "assignToProject": "Tildel til et projekt"
     },
     "recheck": {
-      "withdrew": "Denne person har trukket sig fra dette behov. Intet blev sendt.",
+      "notAvailable": "Denne person er ikke tilgængelig for dette behov. Intet blev sendt eller ændret.",
       "interestUnread": "Rakte hænder kunne ikke læses lige nu, så intet blev sendt. Prøv igen om et øjeblik."
     }
   },
@@ -19924,7 +19928,9 @@
       "candidate_limit_reached": "Der kan højst foreslås 10 kandidater i ét tilbud.",
       "not_an_agency_offer": "Kun et vikarbureaus tilbud kan nævne kandidater.",
       "worker_declined": "Personen har bedt om ikke at blive foreslået til dette behov.",
-      "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat."
+      "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat.",
+      "crew_not_available": "Dette team er ikke tilgængeligt for dette behov. Intet blev ændret.",
+      "agency_not_yours": "Den virksomhed er ikke dit bureau."
     },
     "received": {
       "title": "Teams tilbudt til dette behov",
@@ -20115,6 +20121,16 @@
       "since": "foreslået den {date}",
       "withdraw": "Foreslå mig ikke til dette",
       "withdrawn": "Du vil ikke blive foreslået til dette behov."
+    },
+    "agencyChoice": {
+      "heading": "Hvilke bureauer må foreslå dig",
+      "intro": "Du bestemmer, om et bureau må foreslå dig til virksomheder. Hvis du forbyder det, kan bureauet ikke foreslå dig igen, før du tillader det. Forslag og bookinger, der allerede er lavet, bliver som de er.",
+      "allowed": "må foreslå dig",
+      "forbidden": "må ikke foreslå dig",
+      "forbid": "Foreslå mig ikke",
+      "allow": "Tillad igen",
+      "savedForbidden": "Dette bureau kan ikke længere foreslå dig.",
+      "savedAllowed": "Dette bureau må foreslå dig igen."
     }
   },
   "teamAssignment": {
@@ -21233,12 +21249,12 @@
     "summary": "{count, plural, one {# åbent jobopslag} other {# åbne jobopslag}} for {profession} i {countries, plural, one {# land} other {# lande}}.",
     "none": "Der er ingen opslag for {profession} lige nu.",
     "derived": "fra registreringer",
-    "countriesTitle": "Lande — åbn jobbene der",
+    "countriesTitle": "Lande",
     "ads": "{count, plural, one {# opslag} other {# opslag}}",
     "scopeWindow": "Lande og færdigheder talt over de {window} nyeste opslag.",
-    "provenTitle": "Dine dokumenterede færdigheder, som arbejdsgivere efterspørger",
-    "onCvTitle": "På dit CV, endnu ikke bekræftet af arbejde",
-    "notYetTitle": "Ofte efterspurgt, endnu ikke på dit CV",
+    "provenTitle": "Dokumenterede færdigheder",
+    "onCvTitle": "Endnu ikke bekræftet",
+    "notYetTitle": "Ikke på CV'et",
     "askedIn": "{count, plural, one {i # opslag} other {i # opslag}}",
     "allJobs": "Alle job: {profession}",
     "openMap": "Åbn markedskortet",

@@ -3064,7 +3064,8 @@
     "actions": {
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
-      "needClosed": "Tööandja sulges selle vajaduse, seega ei saa pakkumist enam vastu võtta. Saate selle siiski tagasi lükata."
+      "needClosed": "Tööandja sulges selle vajaduse, seega ei saa pakkumist enam vastu võtta. Saate selle siiski tagasi lükata.",
+      "interestWithdrawn": "Võtsite oma huvi selle vajaduse vastu tagasi, seega ei saa seda pakkumist praegu vastu võtta. Vastuvõtmiseks näidake vajaduse vastu uuesti huvi või lükake pakkumine tagasi."
     },
     "propose": {
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
@@ -8882,7 +8883,7 @@
   },
   "candidatePipeline": {
     "recheck": {
-      "withdrew": "See inimene loobus sellest vajadusest. Midagi ei saadetud.",
+      "notAvailable": "See inimene ei ole selle vajaduse jaoks saadaval. Midagi ei saadetud ega muudetud.",
       "interestUnread": "Tõstetud käsi ei õnnestunud praegu lugeda, seega midagi ei saadetud. Proovige hetke pärast uuesti."
     }
   },
@@ -9006,12 +9007,12 @@
     "summary": "{count, plural, one {# avatud kuulutus} other {# avatud kuulutust}} ametile „{profession}“ {countries, plural, one {# riigis} other {# riigis}}.",
     "none": "Ametile „{profession}“ praegu kuulutusi ei ole.",
     "derived": "kirjete põhjal",
-    "countriesTitle": "Riigid — avage sealsed tööd",
+    "countriesTitle": "Riigid",
     "ads": "{count, plural, one {# kuulutus} other {# kuulutust}}",
     "scopeWindow": "Riigid ja oskused on loetud {window} uusimast kuulutusest.",
-    "provenTitle": "Teie tõendatud oskused, mida tööandjad küsivad",
-    "onCvTitle": "Teie CV-s, kuid veel kinnitatud tööga tõendamata",
-    "notYetTitle": "Sageli küsitud, kuid veel mitte teie CV-s",
+    "provenTitle": "Tõendatud oskused",
+    "onCvTitle": "Veel kinnitamata",
+    "notYetTitle": "CV-s puudub",
     "askedIn": "{count, plural, one {# kuulutuses} other {# kuulutuses}}",
     "allJobs": "Kõik tööd: {profession}",
     "openMap": "Ava turukaart",
@@ -9081,5 +9082,10 @@
   "qualificationRecognitions": {
     "seeOnCv": "Vaadake seda oma elavas CV-s",
     "seeWork": "Avatud töö: {profession}"
+  },
+  "teamDemandOffer": {
+    "refusal": {
+      "crew_not_available": "See brigaad ei ole selle vajaduse jaoks saadaval. Midagi ei muudetud."
+    }
   }
 }
