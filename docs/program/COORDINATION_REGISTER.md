@@ -38,7 +38,7 @@ This is the active handoff for the owner’s November 29 release. Read the relea
 - **Owner rule, 2026-12-20 (binding, whole platform):** no additional explanations, instructions or explanatory texts are brought back or created. When a user would need an explanation, fix the function, its design, name or logic. Remove repeated labels and never lift them above the list of ads.
 - **Deploy:** production serves `14d5e0f2` (deploy-vps 50773142016, `/api/health` read 2026-12-21 10:22 UTC).
 - **Production walk of `bc02b5fc`** (role routes, run 50689496784, 2026-12-21 01:56–02:08 UTC): 11 passed, 2 skipped, 4 failed (#4083, #4084, #4086, #4087). All four failed on "The signed-in route timed out" (15 s) between 02:05 and 02:07; the same roles' routes had opened minutes earlier. The cause is not established. The walk of `14d5e0f2` is run 50770818197.
-- **Open PRs of this lane:** #4155 (one-PR waiver, owner-approved head `08bffc925bf659ad141c665d39405ff66547da50`), then #4152 (/jobs behaviour, FN-4.4).
+- **#4155** (one-PR waiver for #4152, FN-13.10): owner chat approval 2026-12-21 „patvirtinu ir merge #4155 08bffc92, merge #4152“, comment `owner-approve 08bffc925bf659ad141c665d39405ff66547da50`, merged `024849c4`, tree equal to the tested merge. Open after it: #4152 (/jobs behaviour, FN-4.4).
 
 ### Merges, production result and register executor activation, 2026-12-19 UTC
 
