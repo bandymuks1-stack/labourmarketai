@@ -65,7 +65,7 @@ describe("a deploy that never reached the VPS is re-run on new runners", () => {
     messages = [NETWORK],
     others = [] as { id: number; status: string }[],
     attempt = 1,
-    live = { run_attempt: attempt, status: "completed" },
+    live = undefined as { run_attempt: number; status: string } | undefined,
   } = {}) {
     const dir = mkdtempSync(join(tmpdir(), "deploy-rerun-"));
     writeFileSync(
@@ -87,7 +87,7 @@ jq -r "$2" "${dir}/$f.json"
     chmodSync(join(dir, "gh"), 0o755);
     const put = (name: string, value: unknown) => writeFileSync(join(dir, `${name}.json`), JSON.stringify(value));
     put("jobs", { jobs });
-    put("live", live);
+    put("live", live ?? { run_attempt: attempt, status: "completed" });
     put("notes", messages.map((message) => ({ message })));
     put("runs", { workflow_runs: [{ id: 77, status: "completed" }, { id: 70, status: "completed" }, ...others] });
     writeFileSync(join(dir, "calls"), "");
