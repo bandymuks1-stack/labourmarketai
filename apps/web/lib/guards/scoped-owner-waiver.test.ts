@@ -315,9 +315,10 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // The two audience pages declared their honest "no" answers and the PR
     // stayed red, with no waiver, until that approval arrived. Its boundary
     // is asserted below, executable rather than trusted.
-    expect(SCOPED_OWNER_WAIVERS).toHaveLength(12);
+    expect(SCOPED_OWNER_WAIVERS).toHaveLength(13);
     expect(SCOPED_OWNER_WAIVERS.map((r) => r.id)).toEqual([
       "public-acquisition-route-create-cv",
+      "public-jobs-behaviour-not-notes",
       "public-jobs-no-explanatory-text",
       "public-acquisition-route-jobs",
       "public-acquisition-route-landing-v1",
@@ -337,6 +338,13 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     expect(noText.pullRequests).toEqual([4142]);
     expect(noText.files.filter((f) => !f.startsWith("apps/"))).toEqual(["/jobs", "/jobs/[id]", "components/marketing/public-vacancy-card.tsx"]);
     expect(noText.expectedFindings).toHaveLength(18);
+
+    // The second 2026-12-20 boundary: the same three jobs surfaces, six codes each, A-01 only, one PR (#4152).
+    const behaviour = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-jobs-behaviour-not-notes")!;
+    expect(behaviour.axioms).toEqual(["A-01"]);
+    expect(behaviour.pullRequests).toEqual([4152]);
+    expect(behaviour.files).toEqual(noText.files);
+    expect(behaviour.expectedFindings).toEqual(noText.expectedFindings);
 
     // The 2026-11-13 boundary: two routes, six codes each, A-01 only, one PR.
     const audience = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-audience-pages-education-service-providers")!;
