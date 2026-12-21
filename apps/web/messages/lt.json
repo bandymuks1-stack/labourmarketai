@@ -3746,7 +3746,6 @@
     "pageTitle": "Mano profilis",
     "pageSubtitle": "Ką dirbate, ką mokate ir kuo galite tai parodyti — viskas vienoje vietoje.",
     "editDisclosure": "Profesija, įgūdžiai ir aprašymas",
-    "aboutDisclosure": "Kaip skaityti šį profilį",
     "professionLabel": "Jūsų profesija",
     "professionPlaceholder": "Pasirinkite profesiją",
     "professionSaved": "Profesija išsaugota",
@@ -8290,7 +8289,6 @@
     "availabilityFrom": "Laisvas nuo {date}",
     "live": {
       "missingTitle": "Dar trūksta",
-      "missingNone": "Nieko esminio netrūksta.",
       "historyTitle": "Kur dirbote",
       "historyEmpty": "Kol kas neįrašyta nė vieno darbo ryšio.",
       "orgUnknown": "(organizacija nerodoma)",
@@ -21703,7 +21701,6 @@
     "derived": "iš įrašų",
     "countriesTitle": "Šalys — atverkite ten esančius darbus",
     "ads": "{count, plural, one {# skelbimas} few {# skelbimai} many {# skelbimo} other {# skelbimų}}",
-    "scopeAll": "Skaičiuota iš visų atvirų skelbimų.",
     "scopeWindow": "Šalys ir įgūdžiai skaičiuoti iš {window} naujausių skelbimų.",
     "provenTitle": "Jūsų įrodyti įgūdžiai, kurių ieško darbdaviai",
     "onCvTitle": "Yra jūsų CV, bet dar nepatvirtinti darbu",

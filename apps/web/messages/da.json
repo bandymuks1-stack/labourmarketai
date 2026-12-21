@@ -3746,7 +3746,6 @@
     "pageTitle": "Min profil",
     "pageSubtitle": "Hvad du laver, hvad du kan, og hvad der viser det — samlet ét sted.",
     "editDisclosure": "Erhverv, færdigheder og beskrivelse",
-    "aboutDisclosure": "Sådan læses denne profil",
     "professionLabel": "Dit erhverv",
     "professionPlaceholder": "Vælg et erhverv",
     "professionSaved": "Erhverv gemt",
@@ -7829,7 +7828,6 @@
     "availabilityFrom": "Tilgængelig fra {date}",
     "live": {
       "missingTitle": "Mangler stadig",
-      "missingNone": "Intet væsentligt mangler.",
       "historyTitle": "Hvor du har arbejdet",
       "historyEmpty": "Der er endnu ikke registreret nogen ansættelser.",
       "orgUnknown": "(organisationen vises ikke)",
@@ -21228,7 +21226,6 @@
     "derived": "fra registreringer",
     "countriesTitle": "Lande — åbn jobbene der",
     "ads": "{count, plural, one {# opslag} other {# opslag}}",
-    "scopeAll": "Talt over alle åbne opslag.",
     "scopeWindow": "Lande og færdigheder talt over de {window} nyeste opslag.",
     "provenTitle": "Dine dokumenterede færdigheder, som arbejdsgivere efterspørger",
     "onCvTitle": "På dit CV, endnu ikke bekræftet af arbejde",

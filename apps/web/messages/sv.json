@@ -3746,7 +3746,6 @@
     "pageTitle": "Min profil",
     "pageSubtitle": "Vad du gör, vad du kan och vad som visar det – allt på ett ställe.",
     "editDisclosure": "Yrke, färdigheter och beskrivning",
-    "aboutDisclosure": "Så läser du den här profilen",
     "professionLabel": "Ditt yrke",
     "professionPlaceholder": "Välj ett yrke",
     "professionSaved": "Yrket har sparats",
@@ -8290,7 +8289,6 @@
     "availabilityFrom": "Tillgänglig från {date}",
     "live": {
       "missingTitle": "Saknas fortfarande",
-      "missingNone": "Inget väsentligt saknas.",
       "historyTitle": "Var du har arbetat",
       "historyEmpty": "Inga uppdrag har registrerats än.",
       "orgUnknown": "(organisationen visas inte)",
@@ -21703,7 +21701,6 @@
     "derived": "från poster",
     "countriesTitle": "Länder — öppna jobben där",
     "ads": "{count, plural, one {# annons} other {# annonser}}",
-    "scopeAll": "Räknat över alla öppna annonser.",
     "scopeWindow": "Länder och färdigheter räknade över de {window} senaste annonserna.",
     "provenTitle": "Dina styrkta färdigheter som arbetsgivare efterfrågar",
     "onCvTitle": "På ditt CV, ännu inte bekräftade av arbete",

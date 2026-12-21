@@ -3746,7 +3746,6 @@
     "pageTitle": "Mój profil",
     "pageSubtitle": "Co Państwo robią, co potrafią i co to potwierdza — wszystko w jednym miejscu.",
     "editDisclosure": "Zawód, umiejętności i opis",
-    "aboutDisclosure": "Jak czytać ten profil",
     "professionLabel": "Państwa zawód",
     "professionPlaceholder": "Wybierz zawód",
     "professionSaved": "Zawód zapisany",
@@ -8290,7 +8289,6 @@
     "availabilityFrom": "Dostępność od {date}",
     "live": {
       "missingTitle": "Wciąż brakuje",
-      "missingNone": "Nic istotnego nie brakuje.",
       "historyTitle": "Miejsca pracy",
       "historyEmpty": "Nie zarejestrowano jeszcze żadnych zaangażowań.",
       "orgUnknown": "(organizacja nie podana)",
@@ -21703,7 +21701,6 @@
     "derived": "z wpisów",
     "countriesTitle": "Kraje — otwórz tamtejsze oferty",
     "ads": "{count, plural, one {# ogłoszenie} few {# ogłoszenia} many {# ogłoszeń} other {# ogłoszenia}}",
-    "scopeAll": "Policzono ze wszystkich otwartych ogłoszeń.",
     "scopeWindow": "Kraje i umiejętności policzono z {window} najnowszych ogłoszeń.",
     "provenTitle": "Potwierdzone umiejętności z CV, o które pytają pracodawcy",
     "onCvTitle": "W CV, jeszcze niepotwierdzone pracą",

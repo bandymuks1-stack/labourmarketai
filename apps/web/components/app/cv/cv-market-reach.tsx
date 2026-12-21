@@ -90,9 +90,10 @@ export async function CvMarketReach({
               </li>
             ))}
           </ul>
-          <p className="text-xs text-text-muted">
-            {reach.windowCoversAll ? t("scopeAll") : t("scopeWindow", { window: num.format(reach.windowAds) })}
-          </p>
+          {/* Said only when the figures cover less than every open advert. */}
+          {reach.windowCoversAll ? null : (
+            <p className="text-xs text-text-muted">{t("scopeWindow", { window: num.format(reach.windowAds) })}</p>
+          )}
         </div>
       ) : null}
 

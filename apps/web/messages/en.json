@@ -3746,7 +3746,6 @@
     "pageTitle": "My profile",
     "pageSubtitle": "What you do, what you can do, and what shows it — all in one place.",
     "editDisclosure": "Profession, skills and description",
-    "aboutDisclosure": "How to read this profile",
     "professionLabel": "Your profession",
     "professionPlaceholder": "Select a profession",
     "professionSaved": "Profession saved",
@@ -8290,7 +8289,6 @@
     "availabilityFrom": "Available from {date}",
     "live": {
       "missingTitle": "Still missing",
-      "missingNone": "Nothing essential is missing.",
       "historyTitle": "Where you have worked",
       "historyEmpty": "No engagements are recorded yet.",
       "orgUnknown": "(organization not shown)",
@@ -21703,7 +21701,6 @@
     "derived": "from entries",
     "countriesTitle": "Countries — open the jobs there",
     "ads": "{count, plural, one {# ad} other {# ads}}",
-    "scopeAll": "Counted over every open ad.",
     "scopeWindow": "Countries and skills counted over the {window} newest ads.",
     "provenTitle": "Your proven skills that employers ask for",
     "onCvTitle": "On your CV, not yet backed by confirmed work",

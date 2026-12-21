@@ -1225,8 +1225,7 @@
     "selfDeclared": "[EN] Awaiting confirmation",
     "verified": "[EN] Confirmed",
     "viewProfile": "[EN] View profile",
-    "editDisclosure": "Profesija, prasmes un apraksts",
-    "aboutDisclosure": "Kā lasīt šo profilu"
+    "editDisclosure": "Profesija, prasmes un apraksts"
   },
   "stats": {
     "activeWorkers": "[EN] Active workers",
@@ -1980,7 +1979,6 @@
     "latestEvidenceEmpty": "[EN] No records entries yet — your first journal entry will be the first.",
     "live": {
       "missingTitle": "[EN] Still missing",
-      "missingNone": "[EN] Nothing essential is missing.",
       "historyTitle": "[EN] Where you have worked",
       "historyEmpty": "[EN] No engagements are recorded yet.",
       "orgUnknown": "[EN] (organization not shown)",
@@ -9001,7 +8999,6 @@
     "derived": "no ierakstiem",
     "countriesTitle": "Valstis — atveriet tur pieejamos darbus",
     "ads": "{count, plural, zero {# sludinājumu} one {# sludinājums} other {# sludinājumi}}",
-    "scopeAll": "Skaitīts no visiem atvērtajiem sludinājumiem.",
     "scopeWindow": "Valstis un prasmes skaitītas no {window} jaunākajiem sludinājumiem.",
     "provenTitle": "Jūsu pierādītās prasmes, ko meklē darba devēji",
     "onCvTitle": "Ir jūsu CV, bet vēl nav apstiprinātas ar darbu",

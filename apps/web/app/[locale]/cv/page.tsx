@@ -896,8 +896,7 @@ export default async function VerifiedCvPage({
       })) : [];
   const openPeriodNote = result.openRecordedPeriod ? t("organizationPeriodInProgress") : null;
   const evidenceScope = [
-    experience?.hours?.organizationUnknown
-      ? tIntel("experience.totalSubJournalOnly") : t("athlete.stats.total.behind"),
+    experience?.hours?.organizationUnknown ? tIntel("experience.totalSubJournalOnly") : null,
     coverageNote,
     openPeriodNote,
   ].filter((v): v is string => v !== null);

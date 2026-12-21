@@ -1225,8 +1225,7 @@
     "selfDeclared": "[EN] Awaiting confirmation",
     "verified": "[EN] Confirmed",
     "viewProfile": "[EN] View profile",
-    "editDisclosure": "Amet, oskused ja kirjeldus",
-    "aboutDisclosure": "Kuidas seda profiili lugeda"
+    "editDisclosure": "Amet, oskused ja kirjeldus"
   },
   "stats": {
     "activeWorkers": "[EN] Active workers",
@@ -1980,7 +1979,6 @@
     "latestEvidenceEmpty": "[EN] No records entries yet — your first journal entry will be the first.",
     "live": {
       "missingTitle": "[EN] Still missing",
-      "missingNone": "[EN] Nothing essential is missing.",
       "historyTitle": "[EN] Where you have worked",
       "historyEmpty": "[EN] No engagements are recorded yet.",
       "orgUnknown": "[EN] (organization not shown)",
@@ -9001,7 +8999,6 @@
     "derived": "kirjete põhjal",
     "countriesTitle": "Riigid — avage sealsed tööd",
     "ads": "{count, plural, one {# kuulutus} other {# kuulutust}}",
-    "scopeAll": "Loetud kõigist avatud kuulutustest.",
     "scopeWindow": "Riigid ja oskused on loetud {window} uusimast kuulutusest.",
     "provenTitle": "Teie tõendatud oskused, mida tööandjad küsivad",
     "onCvTitle": "Teie CV-s, kuid veel kinnitatud tööga tõendamata",

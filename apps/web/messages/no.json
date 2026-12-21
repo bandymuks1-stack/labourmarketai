@@ -1225,8 +1225,7 @@
     "selfDeclared": "[EN] Awaiting confirmation",
     "verified": "[EN] Confirmed",
     "viewProfile": "[EN] View profile",
-    "editDisclosure": "Yrke, ferdigheter og beskrivelse",
-    "aboutDisclosure": "Slik leses denne profilen"
+    "editDisclosure": "Yrke, ferdigheter og beskrivelse"
   },
   "stats": {
     "activeWorkers": "[EN] Active workers",
@@ -1980,7 +1979,6 @@
     "latestEvidenceEmpty": "[EN] No records entries yet — your first journal entry will be the first.",
     "live": {
       "missingTitle": "[EN] Still missing",
-      "missingNone": "[EN] Nothing essential is missing.",
       "historyTitle": "[EN] Where you have worked",
       "historyEmpty": "[EN] No engagements are recorded yet.",
       "orgUnknown": "[EN] (organization not shown)",
@@ -9001,7 +8999,6 @@
     "derived": "fra oppføringer",
     "countriesTitle": "Land — åpne jobbene der",
     "ads": "{count, plural, one {# annonse} other {# annonser}}",
-    "scopeAll": "Telt over alle åpne annonser.",
     "scopeWindow": "Land og ferdigheter telt over de {window} nyeste annonsene.",
     "provenTitle": "Dine dokumenterte ferdigheter som arbeidsgivere spør etter",
     "onCvTitle": "På CV-en din, ennå ikke bekreftet av arbeid",

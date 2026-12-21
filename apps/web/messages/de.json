@@ -3746,7 +3746,6 @@
     "pageTitle": "Mein Profil",
     "pageSubtitle": "Was Sie tun, was Sie können und was das zeigt — alles an einem Ort.",
     "editDisclosure": "Beruf, Fähigkeiten und Beschreibung",
-    "aboutDisclosure": "So liest man dieses Profil",
     "professionLabel": "Ihr Beruf",
     "professionPlaceholder": "Beruf auswählen",
     "professionSaved": "Beruf gespeichert",
@@ -8290,7 +8289,6 @@
     "availabilityFrom": "Verfügbar ab {date}",
     "live": {
       "missingTitle": "Fehlt noch",
-      "missingNone": "Es fehlt nichts Wesentliches.",
       "historyTitle": "Wo Sie gearbeitet haben",
       "historyEmpty": "Es ist noch kein Arbeitsverhältnis erfasst.",
       "orgUnknown": "(Organisation nicht angezeigt)",
@@ -21703,7 +21701,6 @@
     "derived": "aus Einträgen",
     "countriesTitle": "Länder — die Stellen dort öffnen",
     "ads": "{count, plural, one {# Anzeige} other {# Anzeigen}}",
-    "scopeAll": "Gezählt über alle offenen Anzeigen.",
     "scopeWindow": "Länder und Fähigkeiten gezählt über die {window} neuesten Anzeigen.",
     "provenTitle": "Ihre nachgewiesenen Fähigkeiten, nach denen Arbeitgeber fragen",
     "onCvTitle": "In Ihrem Lebenslauf, noch nicht durch bestätigte Arbeit belegt",
