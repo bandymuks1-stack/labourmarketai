@@ -39,7 +39,8 @@ import { LOCAL_DB_CONTAINER } from "./local-db-container";
  *   SEC-4 the four access checks answer the same before and after
  *         20261221120000 (the REAL rollback, then the REAL migration, in one
  *         transaction that is rolled back): 9 people x 400 workers x 6 checks,
- *         same owner, grants and settings, a withdrawn right is seen at once,
+ *         the same worker rows read through row-level security, the owner,
+ *         grants and settings of production, a withdrawn right seen at once,
  *         and the check is faster.
  */
 
@@ -198,6 +199,6 @@ test("SEC-4 the access checks keep every answer, owner and grant when they keep 
   console.log(notices);
   expect(run.status, notices).toBe(0);
   expect(notices).toContain("PASS PC1, PC2");
-  expect(notices).toContain("PASS PC3..PC9");
+  expect(notices).toContain("PASS PC3..PC9, PC11");
   expect(notices).toContain("TIME can_view_worker x 400");
 });

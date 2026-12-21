@@ -68,6 +68,24 @@ begin
         from pc_w w;
   end loop;
 end $$;
+-- What each person really READS: the worker rows row-level security lets them see, as the
+-- signed-in database role and never as the owner, and the answers for a missing argument.
+create function pg_temp.pc_rows() returns table(person text, seen text) language plpgsql as $$
+declare v text; ids uuid[]; empties text;
+begin
+  for v in select x from (select 'nobody' as x union all
+             select 'acce0000-0000-4000-8000-0000000000' || s from unnest(array['01','02','03','04','05','06','07','08']) s) q
+  loop
+    perform pg_temp.pc_as(v);
+    perform set_config('role', 'authenticated', true);
+    select array_agg(w.id order by w.id) into ids from public.workers w where w.id::text like 'acce0001-%';
+    empties := concat_ws(',', public.owns_worker(null), public.worker_profile_discoverable(null));
+    perform set_config('role', 'none', true);
+    person := v;
+    seen := coalesce(cardinality(ids), 0) || ':' || md5(coalesce(ids::text, '')) || ':' || empties;
+    return next;
+  end loop;
+end $$;
 -- Milliseconds for one pass over the 400 workers as person 03 (best of 5: the shared
 -- runner is noisy, and the best pass is the work itself).
 create function pg_temp.pc_time() returns numeric language plpgsql as $$
@@ -83,7 +101,3 @@ begin
   return round(best, 1);
 end $$;
 create temp table pc_forward on commit drop as select * from pg_temp.pc_snapshot();
-create temp table pc_meta on commit drop as
-select oid::regprocedure::text as sig, proowner, proacl::text as acl, provolatile, prosecdef, proconfig
-  from pg_proc where oid in ('public.is_admin()'::regprocedure, 'public.is_employer()'::regprocedure,
-    'public.owns_worker(uuid)'::regprocedure, 'public.worker_profile_discoverable(uuid)'::regprocedure);

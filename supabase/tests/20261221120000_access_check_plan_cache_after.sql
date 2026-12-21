@@ -7,11 +7,21 @@ begin
   if n > 0 then raise exception 'FAIL PC3: % answers changed', n; end if;
   select count(*) into n from pc_old o full join pc_forward w using (person, wid) where o.answers is distinct from w.answers;
   if n > 0 then raise exception 'FAIL PC4: % answers differ from the first application', n; end if;
-  if exists (select 1 from pc_meta m left join pg_proc p on p.oid = to_regprocedure(m.sig)
-              where (p.proowner, p.proacl::text, p.provolatile, p.prosecdef, p.proconfig)
-                    is distinct from (m.proowner, m.acl, m.provolatile, m.prosecdef, m.proconfig)) then
-    raise exception 'FAIL PC5: owner, grants or settings changed';
+  -- Owner, settings and who may call: the values production had on 2026-12-21, written out.
+  if (select count(*) from pg_proc p
+       where p.oid in ('public.is_admin()'::regprocedure, 'public.is_employer()'::regprocedure,
+               'public.owns_worker(uuid)'::regprocedure, 'public.worker_profile_discoverable(uuid)'::regprocedure)
+         and p.proowner = 'postgres'::regrole and p.prosecdef and p.provolatile = 's' and p.proparallel = 'u'
+         and p.procost = 100 and not p.proisstrict and not p.proleakproof
+         and p.proconfig = array['search_path=public']
+         and has_function_privilege('authenticated', p.oid, 'execute')
+         and not has_function_privilege('anon', p.oid, 'execute')
+         and not exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0)) <> 4
+     or not has_function_privilege('service_role', 'public.is_employer()', 'execute') then
+    raise exception 'FAIL PC5: owner, settings or grants differ from production';
   end if;
+  select count(*) into n from pc_old_rows o full join pg_temp.pc_rows() w using (person) where o.seen is distinct from w.seen;
+  if n > 0 then raise exception 'FAIL PC11: % people read different worker rows', n; end if;
 
   -- Only the plan is kept, never the answer: rights that change are seen at once, in the same session.
   perform pg_temp.pc_as('acce0000-0000-4000-8000-000000000003');
@@ -38,7 +48,8 @@ begin
 
   select m.old_ms into old_ms from pc_ms m;
   new_ms := pg_temp.pc_time();
-  raise notice 'PASS PC3..PC9 same answers, owner, grants; changes seen at once';
+  raise notice 'PASS PC3..PC9, PC11 same answers, same rows read by % people, owner, grants; changes seen at once',
+    (select count(*) from pc_old_rows);
   raise notice 'TIME can_view_worker x 400: before % ms, after % ms', old_ms, new_ms;
   if new_ms >= old_ms then raise exception 'FAIL PC10: not faster (% ms, was % ms)', new_ms, old_ms; end if;
 end $$;
