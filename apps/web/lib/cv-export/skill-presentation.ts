@@ -352,7 +352,7 @@ export function topPresentedSkills(
  * or its own timed parts split the time between kinds of work without saying
  * where (work-intelligence.ts, basis `shared` / `multi_activity`). It is
  * INVOLVEMENT, not whole-session time and not the skill's own hours: stated
- * as "involved, not attributed to this skill", never split, never added.
+ * as "N h together with other work", never split, never added.
  *
  * Before this reading the Living CV showed attributed hours only, so a skill
  * whose every entry also used other skills showed no time at all — even
@@ -418,7 +418,7 @@ export function countDeclaredSkills(input: {
 }
 
 /** How much a skill is used, for ordering only: the larger of its own time and
- *  the mixed work it was part of. Never their sum; unread is last. */
+ *  the time worked together with other work. Never their sum; unread is last. */
 export function skillUseHours(facts: SkillPracticeFacts | null | undefined): number {
   return facts ? Math.max(facts.attributedHours, facts.sharedHours) : -1;
 }

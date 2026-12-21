@@ -829,7 +829,7 @@ export default async function VerifiedCvPage({
   const overviewSkills: CvSkillOverviewRow[] = presentation.groups
     .flatMap((group) => group.items)
     // The most used first, by whichever is larger: the time the journal gives
-    // to the skill alone, or the mixed work it was part of. Never their sum.
+    // to the skill alone, or the time worked together with other work. Never their sum.
     // Skills without known time keep their order.
     .sort((a, b) => skillUseHours(b.practice) - skillUseHours(a.practice))
     .slice(0, 6)

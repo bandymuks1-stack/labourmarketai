@@ -400,10 +400,10 @@ test("K-3. the Living CV shows the skills as recorded work, with their basis", a
   await expect(skills.getByTestId("cv-tier-confirmed"), "nothing reads as confirmed").toHaveCount(0);
   // The basis is said on the line: the recorded hours when the entry's time
   // can be given to this skill; since #2894 (P0-B) a session shared by
-  // several skills is stated as N h of mixed work, apart from its own time
+  // several skills is stated as N h together with other work, apart from its own time
   // (one total is never split by guesswork, #1689) — never "no records yet".
   await expect(tiling, "the basis is stated").toContainText(
-    /\d+(\.\d+)? h, (your own record|\d+(\.\d+)? h of it confirmed)|\d+(\.\d+)? h of mixed work/,
+    /\d+(\.\d+)? h, (your own record|\d+(\.\d+)? h of it confirmed)|\d+(\.\d+)? h together with other work/,
   );
   await expect(tiling).not.toContainText(/no records yet/);
   await tiler.close();

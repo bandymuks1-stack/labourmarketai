@@ -48,7 +48,7 @@ const LEVEL_DOT: Record<CvSkillOverviewRow["level"], string> = {
 /**
  * Skills and experience (owner's final standard 2026-11-26): one row per
  * skill with the time the journal gives to that skill alone, as a bar of the
- * journal's attributed time, and under it the mixed work the skill was part of,
+ * journal's attributed time, and under it the time worked together with other work,
  * never added to it. A skill with no time of its own has no bar. A row
  * opens the work behind it. Never a proficiency level and never a score.
  */
@@ -97,12 +97,12 @@ export function CvSkillOverview({
                   {row.shareLabel ? <span className="ml-1.5 text-text-muted">{row.shareLabel}</span> : null}
                 </span>
                 <span className="text-text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">›</span>
-                {row.involvementHours ? <span className="col-span-3 block pl-4 text-meta tabular-nums text-text-secondary">{row.involvementHours}</span> : null}
                 {row.share !== null ? (
                   <span className="col-span-3 block h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
                     <span className="block h-full rounded-full bg-brand-blue" style={{ width: `${row.share * 100}%` }} data-testid="cv-overview-skill-share" />
                   </span>
                 ) : null}
+                {row.involvementHours ? <span className="col-span-3 block pl-4 text-meta tabular-nums text-text-secondary">{row.involvementHours}</span> : null}
               </summary>
               <div className="flex min-w-0 flex-col gap-2 pb-4 pl-4">
                 {row.confirmation ? <p className="text-meta font-medium text-state-success">{row.confirmation}</p> : null}
