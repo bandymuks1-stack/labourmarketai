@@ -3,7 +3,7 @@
 import "server-only";
 
 import { loadProjectCrews } from "@/lib/projects/project-crew";
-import type { ProjectCrew } from "@/lib/projects/project-crew-model";
+import type { ProjectCrewsRead } from "@/lib/projects/project-crew-model";
 
 import { loadWorldView } from "./world-read";
 import { parseCrewRequest, parseWorldRequest, type WorldViewResult } from "./world-model";
@@ -21,6 +21,6 @@ export async function loadWorldViewAction(input: unknown): Promise<WorldViewResu
 }
 
 /** Who is on the projects the map shows: the acting organization's own only. */
-export async function loadProjectCrewsAction(input: unknown): Promise<ProjectCrew[]> {
+export async function loadProjectCrewsAction(input: unknown): Promise<ProjectCrewsRead> {
   return loadProjectCrews(parseCrewRequest(input));
 }

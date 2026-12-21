@@ -25,7 +25,7 @@ import { ProjectCrewRow } from "./project-crew-row";
 import { createUtcFormatter } from "@/lib/time/display";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
 import { loadProjectCrewsAction, loadWorldViewAction } from "@/lib/market-map/world-actions";
-import { crewAtPlace, type ProjectCrew } from "@/lib/projects/project-crew-model";
+import { crewAtPlace, type ProjectCrewsRead } from "@/lib/projects/project-crew-model";
 import {
   DEFAULT_WORLD_BOUNDS,
   DEFAULT_WORLD_ZOOM,
@@ -34,6 +34,7 @@ import {
   WORLD_LAYER_TO_MAP_LAYER,
   WORLD_ROW_LIMIT,
   askedWorldTime,
+  crewRequests,
   projectIdOfMember,
   type WorldCluster,
   type WorldLayer,
@@ -342,28 +343,34 @@ export function WorldDiscovery({
         members: c.members,
         moreMembers: c.moreMembers,
       }));
-  // Who is on the projects in view. Asked once per set of projects; a place
-  // whose crew was not read simply shows its projects, as before.
+  // Who is on the projects in view TODAY, so asked only when no other time is
+  // chosen. Asked once per set of projects.
   const crewKey =
-    layerKey === "projects"
+    layerKey === "projects" && (askedTime === "any" || askedTime === "now")
       ? worldClusters.flatMap((c) => c.members.map((m) => projectIdOfMember(m.id)).filter((id) => id !== null)).sort().join(",")
       : "";
-  const [crewByProject, setCrewByProject] = useState<ReadonlyMap<string, ProjectCrew>>(new Map());
+  // Filed under the projects asked for: another layer or time never shows them.
+  const [crewRead, setCrewRead] = useState<{ key: string; read: ProjectCrewsRead } | null>(null);
   useEffect(() => {
     if (!crewKey) return;
     let current = true;
-    loadProjectCrewsAction(crewKey.split(",")).then(
-      (crews) => {
-        if (current) setCrewByProject(new Map(crews.map((crew) => [crew.projectId, crew])));
-      },
-      () => {
-        if (current) setCrewByProject(new Map());
-      },
-    );
+    const asked = crewRequests(crewKey.split(","));
+    void Promise.all(
+      asked.map((ids) => loadProjectCrewsAction(ids).catch((): ProjectCrewsRead => ({ crews: [], unread: ids }))),
+    ).then((reads) => {
+      if (!current) return;
+      setCrewRead({ key: crewKey, read: { crews: reads.flatMap((r) => r.crews), unread: reads.flatMap((r) => r.unread) } });
+    });
     return () => {
       current = false;
     };
   }, [crewKey]);
+  const crewShown = crewKey && crewRead?.key === crewKey ? crewRead.read : null;
+  const crewByProject = useMemo(
+    () => new Map((crewShown?.crews ?? []).map((crew) => [crew.projectId, crew])),
+    [crewShown],
+  );
+  const crewUnread = useMemo(() => new Set(crewShown?.unread ?? []), [crewShown]);
   const crewByPlace = useMemo(
     () =>
       new Map(
@@ -658,6 +665,11 @@ export function WorldDiscovery({
                               </span>
                             ) : null}
                             {crew ? <ProjectCrewRow crew={crew} workspaceId={m.workspaceId} /> : null}
+                            {projectId && crewUnread.has(projectId) ? (
+                              <p className="text-text-muted" data-testid="world-crew-unread">
+                                {t("crewUnread")}
+                              </p>
+                            ) : null}
                           </li>
                         );
                       })}

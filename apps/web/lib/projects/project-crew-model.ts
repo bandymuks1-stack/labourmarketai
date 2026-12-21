@@ -8,7 +8,7 @@ import type { TeamAssignmentRow } from "@/lib/projects/team-assignment-model";
 
 export interface CrewPerson {
   readonly profileId: string;
-  /** null = no worker record, so no person page to open. */
+  /** null = no person page this viewer can open. */
   readonly workerId: string | null;
   readonly name: string | null;
   readonly avatarUrl: string | null;
@@ -26,6 +26,12 @@ export interface ProjectCrew {
   readonly people: readonly CrewPerson[];
 }
 
+/** The crews one read returned, and the projects whose crew it could not read. */
+export interface ProjectCrewsRead {
+  readonly crews: readonly ProjectCrew[];
+  readonly unread: readonly string[];
+}
+
 /** One project's crew: every team with all its members, and beside them the
  *  people who are there on their own. Someone in a team is not repeated alone. */
 export function crewOf(input: {
@@ -33,10 +39,11 @@ export function crewOf(input: {
   readonly assignments: readonly { readonly workerProfileId: string; readonly workerId?: string | null; readonly name: string }[];
   readonly teams: readonly TeamAssignmentRow[];
   readonly avatarOf: (workerId: string) => string | null;
+  readonly opens: (workerId: string) => boolean;
 }): ProjectCrew {
   const person = (profileId: string, workerId: string | null, name: string | null): CrewPerson => ({
     profileId,
-    workerId,
+    workerId: workerId && input.opens(workerId) ? workerId : null,
     name,
     avatarUrl: workerId ? input.avatarOf(workerId) : null,
   });

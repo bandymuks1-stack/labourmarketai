@@ -29,6 +29,10 @@ import {
 /** How far (px) the asked place may sit from the centre and still be the view. */
 const FOCUS_HELD_WITHIN_PX = 12;
 
+/** A circle's radius: area encodes the aggregate; a place with no quantity is fixed. */
+const anchorRadius = (weight: number | undefined): number =>
+  typeof weight === "number" ? 4 + Math.sqrt(Math.max(weight, 1)) * 1.7 : 7;
+
 /**
  * THE CANONICAL MARKET MAP.
  *
@@ -152,6 +156,7 @@ export function MarketMap({
   const [ready, setReady] = useState(false);
   const viewportRef = useRef(onViewportChange);
   viewportRef.current = onViewportChange;
+  const crewGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const ownGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const previewGroupRef = useRef<LeafletTypes.LayerGroup | null>(null);
   const onPickRef = useRef(own?.onPick);
@@ -193,6 +198,7 @@ export function MarketMap({
       }
       LRef.current = L;
       layerGroupRef.current = L.layerGroup().addTo(map);
+      crewGroupRef.current = L.layerGroup().addTo(map);
       ownGroupRef.current = L.layerGroup().addTo(map);
       previewGroupRef.current = L.layerGroup().addTo(map);
       map.on("click", (e: LeafletTypes.LeafletMouseEvent) => {
@@ -255,6 +261,7 @@ export function MarketMap({
       mapRef.current?.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
+      crewGroupRef.current = null;
       ownGroupRef.current = null;
       previewGroupRef.current = null;
     };
@@ -344,9 +351,7 @@ export function MarketMap({
         // public coverage map). It draws at a fixed radius and its label
         // carries no number — see the note on `MarketAnchor.weight`.
         const hasWeight = typeof a.weight === "number";
-        const radius = hasWeight
-          ? 4 + Math.sqrt(Math.max(a.weight as number, 1)) * 1.7
-          : 7;
+        const radius = anchorRadius(a.weight);
         // An APPROXIMATE country aggregate must not look like a city pin.
         // Dashed and hollow, so precision is legible without reading the
         // tooltip — and it is never colour alone that carries the difference.
@@ -368,19 +373,6 @@ export function MarketMap({
           },
         );
         circle.addTo(group);
-        const crew = crews?.get(a.id);
-        if (crew && crew.faces.length > 0) {
-          L.marker([a.lat, a.lng], {
-            icon: L.divIcon({
-              html: crewPinHtml(crew),
-              className: "lm-map-crew-pin",
-              iconSize: [130, 32],
-              iconAnchor: [65, 32 + radius + 6],
-            }),
-            interactive: false,
-            keyboard: false,
-          }).addTo(group);
-        }
 
         if (onSelectRegion || onSelectAnchor) {
           // A marker that acts must look like it acts, and must be reachable
@@ -415,7 +407,34 @@ export function MarketMap({
         }
       }
     }
-  }, [ready, view, layer, selectedCode, onSelectRegion, onSelectAnchor, revealCount, crews]);
+  }, [ready, view, layer, selectedCode, onSelectRegion, onSelectAnchor, revealCount]);
+
+  // ── the people at those places: their own layer, so an answer that arrives
+  //    later never redraws a circle someone is standing on with the keyboard ──
+  useEffect(() => {
+    const L = LRef.current;
+    const group = crewGroupRef.current;
+    if (!ready || !L || !group) return;
+    group.clearLayers();
+    if (!crews) return;
+    const drawn = view.regions
+      .flatMap((region) => anchorsForLayer(region, layer))
+      .slice(0, revealCount ?? undefined);
+    for (const a of drawn) {
+      const crew = crews.get(a.id);
+      if (!crew || crew.faces.length === 0) continue;
+      L.marker([a.lat, a.lng], {
+        icon: L.divIcon({
+          html: crewPinHtml(crew),
+          className: "lm-map-crew-pin",
+          iconSize: [130, 32],
+          iconAnchor: [65, 32 + anchorRadius(a.weight) + 6],
+        }),
+        interactive: false,
+        keyboard: false,
+      }).addTo(group);
+    }
+  }, [ready, view, layer, revealCount, crews]);
 
   // ── frame the market: the anchors drawn, or Europe when there are none ────
   //

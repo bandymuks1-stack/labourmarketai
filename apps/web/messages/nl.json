@@ -1534,6 +1534,7 @@
       "accommodationNote": "Huisvestingslocaties zijn nog geen aparte datalaag — ze verschijnen als echte signalen zodra die laag is toegevoegd."
     },
     "world": {
+      "crewUnread": "Mensen konden niet worden geladen",
       "layersLabel": "Kaartlagen",
       "layers": {
         "demand": "Vraag",

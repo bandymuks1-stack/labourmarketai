@@ -316,6 +316,14 @@ export function parseCrewRequest(input: unknown): string[] {
   return [...new Set(ids)].slice(0, WORLD_CREW_PROJECTS_MAX);
 }
 
+/** Every project in view, in requests the read accepts whole. */
+export function crewRequests(projectIds: readonly string[]): string[][] {
+  const ids = [...new Set(projectIds)];
+  return Array.from({ length: Math.ceil(ids.length / WORLD_CREW_PROJECTS_MAX) }, (_, i) =>
+    ids.slice(i * WORLD_CREW_PROJECTS_MAX, (i + 1) * WORLD_CREW_PROJECTS_MAX),
+  );
+}
+
 export interface WorldClusterMember {
   readonly id: string;
   readonly label: string;

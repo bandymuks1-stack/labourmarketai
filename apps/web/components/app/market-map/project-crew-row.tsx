@@ -8,11 +8,11 @@ import { playerInitials } from "@/lib/identity/player-identity";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
 import type { CrewPerson, ProjectCrew } from "@/lib/projects/project-crew-model";
 
-/** The people and teams on one project; a face opens that person. */
+/** The people and teams on one project; a face opens that person where the viewer may. */
 export function ProjectCrewRow({ crew, workspaceId }: { crew: ProjectCrew; workspaceId: string | null | undefined }) {
   if (crew.teams.length === 0 && crew.people.length === 0) return null;
-  const face = (p: CrewPerson, teamName: string | null = null) => {
-    const name = p.name || teamName || "";
+  const face = (p: CrewPerson) => {
+    const name = p.name ?? "";
     const portrait = <PersonPortrait name={name} avatarUrl={p.avatarUrl} initials={playerInitials(name)} width="32px" />;
     return (
       <li key={p.profileId}>
@@ -30,6 +30,7 @@ export function ProjectCrewRow({ crew, workspaceId }: { crew: ProjectCrew; works
         ) : (
           <span title={name || undefined} className="inline-flex min-h-11 min-w-11 items-center justify-center">
             {portrait}
+            {name ? <span className="sr-only">{name}</span> : null}
           </span>
         )}
       </li>
@@ -41,10 +42,10 @@ export function ProjectCrewRow({ crew, workspaceId }: { crew: ProjectCrew; works
         <div key={team.id} className="flex flex-wrap items-center gap-1 rounded-xl border border-ink-600 pl-2" data-testid="world-crew-team">
           <UsersRound aria-hidden className="size-4 text-text-muted" />
           {team.name ? <span className="font-medium text-text-primary [overflow-wrap:anywhere]">{team.name}</span> : null}
-          <ul className="flex flex-wrap">{team.members.map((m) => face(m, team.name))}</ul>
+          <ul className="flex flex-wrap">{team.members.map(face)}</ul>
         </div>
       ))}
-      {crew.people.length > 0 ? <ul className="flex flex-wrap">{crew.people.map((p) => face(p))}</ul> : null}
+      {crew.people.length > 0 ? <ul className="flex flex-wrap">{crew.people.map(face)}</ul> : null}
     </div>
   );
 }
