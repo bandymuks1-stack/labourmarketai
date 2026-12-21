@@ -139,7 +139,7 @@ function MemberCard({
           </div>
         ))}
       </dl>
-      <span className="text-sm text-text-muted">{t("period.all")}</span>
+      <span className="text-sm text-text-muted [overflow-wrap:anywhere]">{`${activityLabel} · ${t("period.all")}`}</span>
     </li>
   );
 }
@@ -224,6 +224,7 @@ function ActivityView({
               {/* The figure opens the people behind it, each with their own records. */}
               <a
                 href="#league-people"
+                aria-label={`${t("recordsOf", { activity: rowOf(measure) })}: ${shownOf(measure, result)}`}
                 className="flex min-w-0 flex-1 flex-col justify-between gap-2 rounded-xl border border-ink-600 bg-ink-800 p-4 hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
               >
                 <span className="text-sm text-text-secondary [overflow-wrap:anywhere]">{rowOf(measure)}</span>

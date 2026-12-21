@@ -510,7 +510,7 @@ export default async function VerifiedCvPage({
     return qs ? `?${qs}` : "?";
   };
   // DIVISIONS (decision 0035): one per kind of work, from the person's whole
-  // work model and the confirmed part of the organization records in the one
+  // work model and the organization records in the one
   // history. Read only when the block is the one on screen; a failed read is
   // unknown, never "no divisions".
   const tDivisions = await getTranslations("leagues.person");
