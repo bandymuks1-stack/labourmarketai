@@ -46,7 +46,7 @@ import { CvSkillOverview, CvEvidenceMix, type CvSkillOverviewRow, type CvEvidenc
 import { CvBlockTabs, CvTabPanel, CV_BLOCKS, parseCvBlock, type CvBlock } from "@/components/app/cv/cv-block-tabs";
 import { CvHashToBlock } from "@/components/app/cv/cv-hash-to-block";
 import { PersonDivisionsBlock } from "@/components/app/leagues/person-divisions";
-import { derivePersonDivisions, organizationConfirmedHoursOf } from "@/lib/leagues/divisions";
+import { derivePersonDivisions, organizationHoursOf } from "@/lib/leagues/divisions";
 import { loadOwnWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import { readAthleteProfileFacts } from "@/lib/cv/athlete-profile-read";
 import { playerInitials } from "@/lib/identity/player-identity";
@@ -518,7 +518,7 @@ export default async function VerifiedCvPage({
     activeBlock === "divisions"
       ? derivePersonDivisions({
           wi: await loadOwnWorkIntelligence().catch(() => null),
-          organizationConfirmedHours: organizationConfirmedHoursOf(cv.professionalExperience),
+          organizationHours: organizationHoursOf(cv.professionalExperience),
         })
       : null;
   // A block with nothing in it has no tab (no empty tabs).

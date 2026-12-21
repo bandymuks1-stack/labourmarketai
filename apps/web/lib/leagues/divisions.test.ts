@@ -9,7 +9,8 @@ import {
   derivePersonDivisions,
   membershipWindow,
   memberWindows,
-  organizationConfirmedHoursOf,
+  organizationHoursOf,
+  stepPath,
   parseLeagueMeasure,
   parseLeaguePeriod,
   type LeagueMemberInput,
@@ -98,7 +99,7 @@ describe("a person's divisions", () => {
       ...work({ start: "2026-02-01", days: 60, activity: "plasterer", review: "approved" }), // 480 h confirmed
       ...work({ start: "2026-05-01", days: 5, activity: "welder" }), // 40 h, own record only
     ]);
-    const reading = derivePersonDivisions({ wi, organizationConfirmedHours: 0 });
+    const reading = derivePersonDivisions({ wi, organizationHours: { recorded: 0, confirmed: 0 } });
     if (reading.status !== "read") throw new Error("expected a reading");
     // 104 + 480 would cross the 500 h step if kinds of work were added. They are not.
     expect(reading.divisions.map((d) => [d.activityKey, d.confirmedHours, d.step, d.hoursToNextStep])).toEqual([
@@ -113,7 +114,7 @@ describe("a person's divisions", () => {
 
   it("the person's own record alone gives no division, however many hours it holds", () => {
     const wi = modelOf(work({ start: "2026-01-05", days: 40, activity: "tiler" })); // 320 h, nobody confirmed
-    const reading = derivePersonDivisions({ wi, organizationConfirmedHours: 0 });
+    const reading = derivePersonDivisions({ wi, organizationHours: { recorded: 0, confirmed: 0 } });
     if (reading.status !== "read") throw new Error("expected a reading");
     expect(reading.divisions).toEqual([]);
     expect(reading.withoutDivision.map((d) => [d.activityKey, d.recordedHours, d.confirmedHours, d.step])).toEqual([
@@ -126,57 +127,99 @@ describe("a person's divisions", () => {
       ...work({ start: "2026-01-05", days: 20, activity: null, review: "approved" }), // 160 h confirmed, unnamed
       ...work({ start: "2026-03-01", days: 3, activity: "tiler", review: "approved" }), // 24 h
     ]);
-    const reading = derivePersonDivisions({ wi, organizationConfirmedHours: 800 });
+    const reading = derivePersonDivisions({ wi, organizationHours: { recorded: 800, confirmed: 800 } });
     if (reading.status !== "read") throw new Error("expected a reading");
     expect(reading.divisions).toEqual([]);
     expect(reading.withoutDivision.map((d) => d.activityKey)).toEqual(["tiler"]);
-    expect(reading.unattributed).toEqual({ journalConfirmedHours: 160, organizationConfirmedHours: 800 });
+    expect(reading.unattributed).toEqual({ journalConfirmedHours: 160, organizationHours: { recorded: 800, confirmed: 800 } });
   });
 
   it("a history made only of an organization's records has confirmed hours and no division", () => {
-    const reading = derivePersonDivisions({ wi: modelOf([]), organizationConfirmedHours: 800 });
+    const reading = derivePersonDivisions({ wi: modelOf([]), organizationHours: { recorded: 800, confirmed: 800 } });
     expect(reading).toEqual({
       status: "read",
       divisions: [],
       withoutDivision: [],
-      unattributed: { journalConfirmedHours: 0, organizationConfirmedHours: 800 },
+      unattributed: {
+        journalRecordedHours: 0,
+        journalConfirmedHours: 0,
+        organizationRecordedHours: 800,
+        organizationConfirmedHours: 800,
+      },
     });
   });
 
   it("work that states no hours is no row at all, never a row of 0 h", () => {
     const reading = derivePersonDivisions({
       wi: modelOf([untimed("2026-03-02", "tiler"), untimed("2026-03-03", "tiler")]),
-      organizationConfirmedHours: 0,
+      organizationHours: { recorded: 0, confirmed: 0 },
     });
     expect(reading).toEqual({
       status: "read",
       divisions: [],
       withoutDivision: [],
-      unattributed: { journalConfirmedHours: 0, organizationConfirmedHours: 0 },
+      unattributed: {
+        journalRecordedHours: 0,
+        journalConfirmedHours: 0,
+        organizationRecordedHours: 0,
+        organizationConfirmedHours: 0,
+      },
     });
   });
 
   it("organization records that were not read stay unknown, never zero", () => {
-    const reading = derivePersonDivisions({ wi: modelOf([]), organizationConfirmedHours: null });
+    const reading = derivePersonDivisions({ wi: modelOf([]), organizationHours: null });
     if (reading.status !== "read") throw new Error("expected a reading");
     expect(reading.unattributed.organizationConfirmedHours).toBeNull();
+    expect(reading.unattributed.organizationRecordedHours).toBeNull();
   });
 
   it("an unreadable, cut-short or windowed history states no division at all", () => {
     const entries = work({ start: "2026-01-05", days: 13, activity: "tiler", review: "approved" });
-    expect(derivePersonDivisions({ wi: null, organizationConfirmedHours: 0 })).toEqual({ status: "unknown", reason: "unread" });
+    expect(derivePersonDivisions({ wi: null, organizationHours: { recorded: 0, confirmed: 0 } })).toEqual({ status: "unknown", reason: "unread" });
     expect(
-      derivePersonDivisions({ wi: modelOf(entries, { coverage: { truncated: true } }), organizationConfirmedHours: 0 }),
+      derivePersonDivisions({ wi: modelOf(entries, { coverage: { truncated: true } }), organizationHours: { recorded: 0, confirmed: 0 } }),
     ).toEqual({ status: "unknown", reason: "partial" });
-    expect(derivePersonDivisions({ wi: modelOf(entries, { focus: "month" }), organizationConfirmedHours: 0 })).toEqual({
+    expect(derivePersonDivisions({ wi: modelOf(entries, { focus: "month" }), organizationHours: { recorded: 0, confirmed: 0 } })).toEqual({
       status: "unknown",
       reason: "unread",
     });
   });
 });
 
+describe("the path through the steps", () => {
+  it("fills equal stretches, confirmed inside recorded, and nothing past the hours", () => {
+    const path = stepPath({ confirmedHours: 300, recordedHours: 602 });
+    expect(path.map((s) => s.step)).toEqual([100, 500, 1000, 2000, 5000, 10000]);
+    expect(path.map((s) => s.confirmed)).toEqual([1, 0.5, 0, 0, 0, 0]);
+    expect(path.map((s) => Math.round(s.recorded * 1000) / 1000)).toEqual([1, 1, 0.204, 0, 0, 0]);
+  });
+
+  it("own records alone fill no confirmed stretch, and hours past the last step stay full", () => {
+    expect(stepPath({ confirmedHours: 0, recordedHours: 602 }).every((s) => s.confirmed === 0)).toBe(true);
+    expect(stepPath({ confirmedHours: 12000, recordedHours: 12000 }).every((s) => s.confirmed === 1)).toBe(true);
+  });
+
+  it("recorded hours that name no kind of work are stated, not dropped", () => {
+    const reading = derivePersonDivisions({
+      wi: modelOf([
+        ...work({ start: "2026-01-05", days: 20, activity: null }),
+        ...work({ start: "2026-03-01", days: 3, activity: "tiler" }),
+      ]),
+      organizationHours: { recorded: 3000, confirmed: 0 },
+    });
+    if (reading.status !== "read") throw new Error("expected a reading");
+    expect(reading.unattributed).toEqual({
+      journalRecordedHours: 160,
+      journalConfirmedHours: 0,
+      organizationRecordedHours: 3000,
+      organizationConfirmedHours: 0,
+    });
+  });
+});
+
 describe("the confirmed part of an organization's records in a person's history", () => {
-  type Experience = NonNullable<Parameters<typeof organizationConfirmedHoursOf>[0]>;
+  type Experience = NonNullable<Parameters<typeof organizationHoursOf>[0]>;
   const experience = (organizationUnknown: boolean) =>
     ({
       hours: { organizationUnknown },
@@ -188,20 +231,20 @@ describe("the confirmed part of an organization's records in a person's history"
       ledger: {
         lines: [
           { key: "journal:a", byState: { confirmed: 40 } },
-          { key: "org-day:b", byState: { confirmed: 120.5 } },
-          { key: "org-period:c", byState: { confirmed: 600 } },
+          { key: "org-day:b", byState: { actual: 9.5, confirmed: 120.5 } },
+          { key: "org-period:c", byState: { reported: 200, confirmed: 600 } },
         ],
       },
     }) as unknown as Experience;
 
-  it("is the ledger's confirmed hours on organization lines, never the journal's", () => {
-    expect(organizationConfirmedHoursOf(experience(false))).toBe(720.5);
+  it("is the ledger's hours on organization lines, all and attested, never the journal's", () => {
+    expect(organizationHoursOf(experience(false))).toEqual({ recorded: 930, confirmed: 720.5 });
   });
 
   it("is unknown when the history or its organization records were not read", () => {
-    expect(organizationConfirmedHoursOf(null)).toBeNull();
-    expect(organizationConfirmedHoursOf(experience(true))).toBeNull();
-    expect(organizationConfirmedHoursOf({ ...experience(false), hours: null })).toBeNull();
+    expect(organizationHoursOf(null)).toBeNull();
+    expect(organizationHoursOf(experience(true))).toBeNull();
+    expect(organizationHoursOf({ ...experience(false), hours: null })).toBeNull();
   });
 });
 
