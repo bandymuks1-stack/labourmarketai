@@ -9264,7 +9264,7 @@
       "badge": "Berufliche Passung nicht bewertet",
       "ownWords": "Alles, was über diese Person angezeigt wird, stammt aus ihrem eigenen Profil; nichts davon wurde mit dem Bedarf verglichen."
     },
-    "needsSetup": "Scouting ist in dieser Umgebung noch nicht verfügbar.",
+    "needsSetup": "Laden nicht möglich. Bitte versuchen Sie es erneut.",
     "noCandidates": "Noch keine passenden Arbeitskräfte für diesen Bedarf.",
     "namePlaceholder": "Arbeitskraft",
     "skillFit": "{matched}/{total} benötigte Fähigkeiten, {confirmed} vom Manager bestätigt",

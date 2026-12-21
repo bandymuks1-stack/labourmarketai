@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * GUARD — UX gaps 2026-11-18, E-1. Opened from the need just saved, candidate
@@ -36,6 +37,15 @@ describe("scouting: the chosen need comes first", () => {
     const tail = page.lastIndexOf("{guidance}");
     expect(tail).toBeGreaterThan(at('data-testid="scouting-not-structured"'));
     expect(tail).toBeGreaterThan(at('data-testid="scouting-hand-raisers-unassessed"'));
+  });
+
+  it("a needs list that could not be read is not shown as having no needs", () => {
+    expect(page).toMatch(/const demandsUnread = demands\.length === 0 && \(await readCompanyDemandsResult\(\)\) === null;/);
+    expect(page).toMatch(/\{demandsUnread \? \([\s\S]{0,250}\{t\("needsSetup"\)\}[\s\S]{0,40}\) : demands\.length === 0 \? \(/);
+    for (const locale of activeLocales) {
+      const copy = JSON.parse(readFileSync(join(__dirname, `../../messages/${locale}.json`), "utf8")).scouting.needsSetup;
+      expect(copy, locale).not.toMatch(/Umgebung|environment|miljø/);
+    }
   });
 
   it("a linked need that is not this organization's says so", () => {

@@ -304,6 +304,10 @@ export function parseStartDate(text: string, todayIso: string): string | null {
 const RANGE_TO =
   /^\s*(?:[-–—]\s*|(?:iki|through|until|till\s+och\s+med|till|til|tot\s+en\s+met|tot|t\/m|to|по|до|bis|do)\s+)([\p{L}]+)/u;
 
+/** "Monday, 4 January" / "pirmadienio, sausio 4": the date right after the weekday. */
+const CALENDAR_DAY =
+  /^\s*,?\s*(?:(?:the|den|dem|de)\s+)?(?:(\d{1,2})(?:st|nd|rd|th)?\.?\s+(?:of\s+)?([\p{L}]+)|([\p{L}]+)\s+(\d{1,2})(?!\d))/u;
+
 /**
  * The first day a PERSON says they can work ("I can work from Monday"). The
  * same reader as `parseStartDate`, plus a bare weekday after the from-word:
@@ -320,8 +324,13 @@ export function parseAvailabilityStart(text: string, todayIso: string): string |
   for (const m of folded.matchAll(lead)) {
     const dow = weekdayIndexOf(m[1], swedish);
     if (dow === null) continue;
-    const to = folded.slice(m.index + m[0].length).match(RANGE_TO);
+    const after = folded.slice(m.index + m[0].length);
+    const to = after.match(RANGE_TO);
     if (to && weekdayIndexOf(to[1], swedish) !== null) return null;
+    // "from Monday 4 January" states the calendar day; the weekday only names it.
+    const day = after.match(CALENDAR_DAY);
+    const month = day ? monthOf(day[2] ?? day[3], swedish) : null;
+    if (day && month) return nextOccurrence(todayIso, month, Number.parseInt(day[1] ?? day[4], 10));
     return upcomingWeekdayIso(todayIso, dow, true);
   }
   return null;

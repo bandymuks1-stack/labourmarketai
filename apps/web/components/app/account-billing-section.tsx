@@ -293,6 +293,8 @@ export async function AccountBillingSection({
   const planRows = managesBilling && ordersOpen ? await getPlans() : null;
   const orderablePaid = orderablePaidPlanKeys(planRows);
   const orderPlans = canOrder ? orderablePaid : [];
+  // A plan list that could not be read is said, never shown as "nothing to order".
+  const plansUnread = canOrder && planRows === null;
   // Said in plain words instead of silently missing buttons (OI-192).
   const ordersClosed = managesBilling && !ordersOpen && !syncing;
   // The figure lives in plans.price_eur_monthly only; without one, none is said.
@@ -518,6 +520,12 @@ export async function AccountBillingSection({
           {ordersClosed ? (
             <p className="text-sm text-text-secondary" data-testid="account-billing-orders-closed">
               {t("ordersClosed")}
+            </p>
+          ) : null}
+
+          {plansUnread ? (
+            <p className="text-sm text-state-warning" data-testid="account-billing-plans-unread">
+              {t("refresh.tryLater")}
             </p>
           ) : null}
 

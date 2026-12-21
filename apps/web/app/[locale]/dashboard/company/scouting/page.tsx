@@ -16,6 +16,7 @@ import { EmployerContextNotice } from "@/components/app/employer-context-notice"
 import { NeedDoorLink } from "@/components/app/need-door-link";
 import {
   listCompanyDemands,
+  readCompanyDemandsResult,
   runScouting,
   type ScoutSafeCandidate,
   type ShortlistStatus,
@@ -423,6 +424,9 @@ export default async function CompanyScoutingPage({
     pickerRead,
     availableSupplyRead,
   ]);
+  // The needs read that did not answer is not "you have no needs" (same
+  // request-cached read, no second query).
+  const demandsUnread = demands.length === 0 && (await readCompanyDemandsResult()) === null;
   const offeredCandidates = offeredRead?.status === "ok" ? offeredRead.rows : [];
   const offeredUnreadable = offeredRead !== null && offeredRead.status !== "ok";
   // An AGENCY working on a need its client SHARED (owner decision 2026-09-28
@@ -738,7 +742,14 @@ export default async function CompanyScoutingPage({
           describe one. The available workforce and the general explanation
           follow at the end of the page in both cases. */}
       {/* Demand picker */}
-      {demands.length === 0 ? (
+      {demandsUnread ? (
+        <p
+          className="rounded-md border border-ink-500 px-4 py-6 text-sm text-text-secondary"
+          data-testid="scouting-demands-unread"
+        >
+          {t("needsSetup")}
+        </p>
+      ) : demands.length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-md border border-dashed border-ink-500 px-4 py-6">
           {tPartners ? (
             <>

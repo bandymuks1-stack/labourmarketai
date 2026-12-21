@@ -8803,7 +8803,7 @@
       "badge": "Faglig match ikke vurderet",
       "ownWords": "Alt, hvad der vises om denne person, kommer fra vedkommendes egen profil; intet her er sammenlignet med behovet."
     },
-    "needsSetup": "Scouting er ikke tilgængelig i dette miljø endnu.",
+    "needsSetup": "Kunne ikke indlæses. Prøv igen.",
     "noCandidates": "Ingen matchende arbejdere endnu til dette behov.",
     "namePlaceholder": "Arbejder",
     "skillFit": "{matched}/{total} krævede færdigheder, {confirmed} bekræftet af leder",

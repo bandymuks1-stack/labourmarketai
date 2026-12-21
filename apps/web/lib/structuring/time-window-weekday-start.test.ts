@@ -72,6 +72,23 @@ describe("parseAvailabilityStart — the person says from which day they can wor
     it(`${lang}: "${text}" starts ${day}`, () => expect(parseAvailabilityStart(text, SUNDAY)).toBe(day));
   }
 
+  it("a calendar day named after the weekday is the day, not the next such weekday", () => {
+    for (const [text, day] of [
+      ["I can work from Monday 4 January", "2027-01-04"],
+      ["I can work from Monday, the 4th of January", "2027-01-04"],
+      ["I can work from Monday January 4", "2027-01-04"],
+      ["galiu dirbti nuo pirmadienio, sausio 4 d.", "2027-01-04"],
+      ["mogę pracować od poniedziałku 4 stycznia", "2027-01-04"],
+      ["ich kann ab Montag, dem 4. Januar arbeiten", "2027-01-04"],
+      ["Jag kan jobba från måndag den 4 januari", "2027-01-04"],
+      // An hour is not a day: the weekday stays.
+      ["galiu dirbti nuo pirmadienio 8 val.", "2026-11-23"],
+      ["I can work from Monday 8 am", "2026-11-23"],
+    ] as const) {
+      expect(parseAvailabilityStart(text, SUNDAY), text).toBe(day);
+    }
+  });
+
   it("said on that weekday it is the next one, a week later", () => {
     expect(parseAvailabilityStart("I can work from Monday", MONDAY)).toBe("2026-11-30");
   });

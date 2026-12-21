@@ -124,7 +124,7 @@ vi.mock("@/lib/billing/org-invoices", () => ({
 
 const offer = vi.hoisted(() => ({
   orderable: ["company_pilot"] as string[],
-  rows: [] as { slug: string; name_lt: null; name_en: null; price_eur_monthly: number | null }[],
+  rows: [] as { slug: string; name_lt: null; name_en: null; price_eur_monthly: number | null }[] | null,
 }));
 vi.mock("@/lib/billing/orderable-plans", () => ({ orderablePaidPlanKeys: () => offer.orderable }));
 vi.mock("@/lib/marketing/plans", () => ({ getPlans: vi.fn(async () => offer.rows) }));
@@ -621,6 +621,16 @@ describe("the order buttons say the monthly price and only orderable plans are o
     expect(one).toContain('data-testid="account-billing-order"');
     expect(one).not.toContain("Activate the START plan");
     offer.orderable = [];
-    expect(await render(null)).not.toContain('data-testid="account-billing-order"');
+    const none = await render(null);
+    expect(none).not.toContain('data-testid="account-billing-order"');
+    expect(none).not.toContain('data-testid="account-billing-plans-unread"');
+  });
+
+  it("a plan list that could not be read says so instead of offering nothing", async () => {
+    offer.orderable = [];
+    offer.rows = null;
+    const html = await render(null);
+    expect(html).not.toContain('data-testid="account-billing-order"');
+    expect(html).toContain('data-testid="account-billing-plans-unread"');
   });
 });

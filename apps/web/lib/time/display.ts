@@ -41,7 +41,6 @@
 /** The one display timezone. Not configurable — see the module doc. */
 export const DISPLAY_TIME_ZONE = "UTC" as const;
 
-/** What a call site may hand us. `null` / `undefined` are first-class. */
 /**
  * The locale a DATE is written in. The app's "en" is English for readers in
  * Europe, so its dates are day-first ("12 Mar 2025", "12/03/2025"); the bare
@@ -51,6 +50,7 @@ export function dateLocale(locale: string): string {
   return locale === "en" ? "en-GB" : locale;
 }
 
+/** What a call site may hand us. `null` / `undefined` are first-class. */
 export type DateInput = string | number | Date | null | undefined;
 
 /**
