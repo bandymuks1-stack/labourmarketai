@@ -195,50 +195,33 @@ export type OrganizationHours = {
  * hours ledger states them (after its capacity check). null when the history
  * or its organization records were not read.
  *
- * EVERY HOUR ONCE (decision 0025). An organization's period already contains
- * the hours the person's own journal states for that organization on the same
- * days, and the ledger leaves those journal hours out. The divisions list them
- * under their own kind of work, so here they come off the same organization's
- * figure: first the unattested part, then the estimate, then the attested one.
+ * EVERY HOUR ONCE (decision 0025). A counted period already holds the hours
+ * the person's own journal states on its days, and the ledger leaves those
+ * journal hours out. The divisions list them under their own kind of work, so
+ * they come off here: off the SAME period only, never below zero, and hours
+ * confirmed in the journal come off the attested part.
  */
 export function organizationHoursOf(
   experience: Pick<ProfessionalExperience, "lines" | "ledger" | "hours"> | null | undefined,
 ): OrganizationHours | null {
   if (!experience || !experience.hours || experience.hours.organizationUnknown) return null;
-  const organizationOf = new Map(
-    experience.lines.filter((l) => l.source !== "journal").map((l) => [l.key, l.organizationId ?? ""] as const),
-  );
-  const inJournal = new Map<string, number>();
-  for (const l of experience.lines) {
-    if (l.source !== "journal" || l.notCountedReason !== "journal_within_organization_period") continue;
-    const id = l.organizationId ?? "";
-    inJournal.set(id, (inJournal.get(id) ?? 0) + l.hours);
-  }
-  const own = new Map<string, { open: number; estimated: number; confirmed: number }>();
-  for (const l of experience.ledger.lines) {
-    const id = organizationOf.get(l.key);
-    if (id === undefined) continue;
-    const a = own.get(id) ?? { open: 0, estimated: 0, confirmed: 0 };
-    a.open += l.byState.actual + l.byState.reported;
-    a.estimated += l.byState.estimated;
-    a.confirmed += l.byState.confirmed;
-    own.set(id, a);
-  }
-  let open = 0;
-  let estimated = 0;
+  const organizationLines = new Map(experience.lines.filter((l) => l.source !== "journal").map((l) => [l.key, l] as const));
+  let recorded = 0;
   let confirmed = 0;
-  for (const [id, a] of own) {
-    let twice = inJournal.get(id) ?? 0;
-    const rest = (hours: number): number => {
-      const off = Math.min(hours, twice);
-      twice -= off;
-      return hours - off;
-    };
-    open += rest(a.open);
-    estimated += rest(a.estimated);
-    confirmed += rest(a.confirmed);
+  let estimated = 0;
+  for (const own of experience.ledger.lines) {
+    const line = organizationLines.get(own.key);
+    if (line === undefined) continue;
+    const inside = line.journalInside ?? { hours: 0, confirmedHours: 0 };
+    const all = own.byState.actual + own.byState.reported + own.byState.estimated + own.byState.confirmed;
+    const left = Math.max(0, all - inside.hours);
+    const leftConfirmed = Math.min(left, Math.max(0, own.byState.confirmed - inside.confirmedHours));
+    const leftEstimated = Math.min(left - leftConfirmed, own.byState.estimated);
+    recorded += left - leftEstimated;
+    confirmed += leftConfirmed;
+    estimated += leftEstimated;
   }
-  return { recorded: round2(open + confirmed), confirmed: round2(confirmed), estimated: round2(estimated) };
+  return { recorded: round2(recorded), confirmed: round2(confirmed), estimated: round2(estimated) };
 }
 
 // ── an organization's own league ────────────────────────────────────────

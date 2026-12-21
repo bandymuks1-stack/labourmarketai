@@ -250,23 +250,42 @@ describe("the confirmed part of an organization's records in a person's history"
     expect(organizationHoursOf(experience(false))).toEqual({ recorded: 930, confirmed: 720.5, estimated: 50 });
   });
 
-  it("an hour the journal already states for the same organization is not stated again", () => {
-    // 800 h imported for one company; the person logged 200 h of them, and 70 h for another company.
-    const history = {
+  const none = { actual: 0, reported: 0, estimated: 0, confirmed: 0 };
+  const history = (
+    rows: readonly { key: string; source?: string; inside?: { hours: number; confirmedHours: number }; byState: Partial<typeof none> }[],
+  ) =>
+    ({
       hours: { organizationUnknown: false },
-      lines: [
-        { key: "org-period:a", source: "organization_period", organizationId: "org-a", hours: 800, notCountedReason: null },
-        { key: "journal:a", source: "journal", organizationId: "org-a", hours: 200, notCountedReason: "journal_within_organization_period" },
-        { key: "journal:b", source: "journal", organizationId: "org-b", hours: 70, notCountedReason: null },
-      ],
-      ledger: {
-        lines: [
-          { key: "org-period:a", byState: { actual: 0, reported: 150, estimated: 0, confirmed: 650 } },
-          { key: "journal:b", byState: { actual: 70, reported: 0, estimated: 0, confirmed: 0 } },
-        ],
-      },
-    } as unknown as Experience;
-    expect(organizationHoursOf(history)).toEqual({ recorded: 600, confirmed: 600, estimated: 0 });
+      lines: rows.map((r) => ({ key: r.key, source: r.source ?? "organization_period", journalInside: r.inside })),
+      ledger: { lines: rows.map((r) => ({ key: r.key, byState: { ...none, ...r.byState } })) },
+    }) as unknown as Experience;
+
+  it("an hour the journal already states inside a period is not stated again", () => {
+    expect(
+      organizationHoursOf(history([{ key: "period:a", inside: { hours: 200, confirmedHours: 0 }, byState: { reported: 800 } }])),
+    ).toEqual({ recorded: 600, confirmed: 0, estimated: 0 });
+  });
+
+  it("journal hours come off their own period only: another month keeps its hours", () => {
+    expect(
+      organizationHoursOf(
+        history([
+          { key: "period:january", inside: { hours: 160, confirmedHours: 0 }, byState: { reported: 100 } },
+          { key: "org-day:march", source: "organization_day", byState: { reported: 80 } },
+        ]),
+      ),
+    ).toEqual({ recorded: 80, confirmed: 0, estimated: 0 });
+  });
+
+  it("hours confirmed in the journal are not confirmed a second time by the period", () => {
+    expect(
+      organizationHoursOf(
+        history([
+          { key: "period:january", inside: { hours: 60, confirmedHours: 60 }, byState: { confirmed: 100 } },
+          { key: "org-day:march", source: "organization_day", byState: { reported: 80 } },
+        ]),
+      ),
+    ).toEqual({ recorded: 120, confirmed: 40, estimated: 0 });
   });
 
   it("is unknown when the history or its organization records were not read", () => {

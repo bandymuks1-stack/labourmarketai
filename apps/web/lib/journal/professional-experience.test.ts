@@ -446,6 +446,8 @@ describe("dedup and honesty rules", () => {
     expect(exp.hours).toMatchObject({ total: 803, journal: 3, organizationPeriods: 800, notCounted: 6 });
     const listed = exp.lines.find((l) => l.source === "journal" && !l.counted)!;
     expect(listed).toMatchObject({ hours: 6, from: "2025-07-01", to: "2025-07-01", notCountedReason: "journal_within_organization_period" });
+    // The period names the journal hours it already holds.
+    expect(exp.lines.flatMap((l) => (l.journalInside ? [l.journalInside.hours] : []))).toEqual([6]);
     // the SAME entries under a DIFFERENT organization's context are not inside that period
     const other = deriveProfessionalExperience({ wi, relationships: [{ ...relA, organizationId: "org-b" }] });
     expect(other.hours).toMatchObject({ total: 809, journal: 9, notCounted: 0 });
