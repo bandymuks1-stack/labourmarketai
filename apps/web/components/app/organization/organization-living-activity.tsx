@@ -51,8 +51,6 @@ function recordDetails(
 }
 
 const CARD = "flex min-w-0 flex-col gap-4 rounded-card border border-border-subtle bg-surface-1 p-4 sm:p-5";
-/** The newest years on the Overview; Experience lists them all. */
-const YEARS_SHOWN = 6;
 
 type Bar = {
   readonly key: string;
@@ -114,8 +112,8 @@ function BarCard({ title, bars, testId, action }: {
 /**
  * What the organization did, when and where (owner's final standard
  * 2026-11-26): the work its records describe, the hours of each recorded year
- * and the projects and places the records name. Every row opens the records
- * behind it; the years are the one business history's own, each hour once,
+ * and the projects and places the records name. A work, project or place opens
+ * its latest records; the years are the one business history's own, each hour once,
  * and only recorded years stand here, so no gap between them is claimed.
  */
 export function OrganizationLivingActivity({
@@ -152,21 +150,23 @@ export function OrganizationLivingActivity({
     detail: recordDetails(item.details, locale, t),
   }));
   const contextTitle = (["project", "place"] as const)
-    .filter((kind) => historyDetail.workContexts.some((item) => item.kind === kind))
+    .filter((kind) => historyDetail.workContextKinds.includes(kind))
     .map((kind) => t(`${BUSINESS_HISTORY}.totals.${kind === "project" ? "projects" : "places"}`))
     .join(" · ");
   // A year whose records state no hours says how many records it has, never "0 h".
+  const hourFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const undated = historyDetail.business?.undated ?? 0;
   const years: Bar[] = [...(historyDetail.business?.years ?? [])]
     .sort((a, b) => b.year - a.year)
-    .slice(0, YEARS_SHOWN)
-    .map((year) => ({
+    .map((year): Bar => ({
       key: String(year.year),
       label: String(year.year),
       value: year.hours,
       shown: year.hours > 0
-        ? t("businessProfile.team.living.hours", { hours: countFormat.format(year.hours) })
+        ? t("businessProfile.team.living.hours", { hours: hourFormat.format(year.hours) })
         : entries(year.records),
-    }));
+    }))
+    .concat(undated > 0 ? [{ key: "undated", label: t(`${BUSINESS_HISTORY}.spanUnknown`), value: 0, shown: entries(undated) }] : []);
   const hasNotice = historyDetail.truncated || historyDetail.partnerWorkUnreadable ||
     historyDetail.attributedCount > 0 || split;
   if (work.length + contexts.length + years.length === 0 && !hasNotice) return null;
@@ -193,14 +193,14 @@ export function OrganizationLivingActivity({
           {t("companyWorkHistory.forClient.unreadable")}
         </p>
       ) : null}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
         <BarCard
           title={groupLabel(t("companyWorkHistory.timeline"), work.length, historyDetail.workDescriptionCount)}
           bars={work}
           testId="org-living-work-done"
           action={action}
         />
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4 empty:hidden">
           <BarCard title={t(`${BUSINESS_HISTORY}.yearsTitle`)} bars={years} testId="org-living-years" action={work.length === 0 ? action : undefined} />
           <BarCard title={groupLabel(contextTitle, contexts.length, historyDetail.workContextCount)} bars={contexts} testId="org-living-contexts" />
         </div>

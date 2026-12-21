@@ -265,6 +265,8 @@ export type OrganizationLivingHistory = {
   /** Distinct counts before the small activity map's display limits. */
   readonly workDescriptionCount: number;
   readonly workContextCount: number;
+  /** Which kinds that count holds, shown or not. */
+  readonly workContextKinds: readonly OrganizationLivingWorkContext["kind"][];
   readonly attributedCount: number;
   readonly partnerWorkUnreadable: boolean;
 };

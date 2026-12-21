@@ -368,7 +368,7 @@ function Gallery({
             {overlay ? (
               <a
                 href={more.href}
-                aria-label={more.label}
+                aria-label={`+${more.count} · ${more.label}`}
                 className="absolute inset-0 flex items-center justify-center rounded-card bg-surface-1/80 font-display text-xl font-bold text-text-primary"
               >
                 +{more.count}
@@ -455,6 +455,8 @@ function OrganizationLivingCv({
   readonly tab: OrganizationLivingTab;
   readonly tabHref: Readonly<Record<OrganizationLivingTab, string>>;
 }) {
+  // More projects exist than the cards read: a number would name a cut list as whole.
+  const moreProjects = living.projects?.hasMoreRunning === true || living.projects?.hasMoreCompleted === true;
   const overviewLink = "inline-flex min-h-11 items-center text-sm font-medium text-brand-blue hover:underline";
   const num = numberFormatter(locale);
   const hours = (n: number) => t(`${LIVING}.hours`, { hours: num(n) });
@@ -519,9 +521,9 @@ function OrganizationLivingCv({
             <Panel
               title={t(`${LIVING}.tabs.projects`)}
               testId="org-living-projects-preview"
-              action={allProjects.length > OVERVIEW_PROJECTS ? (
+              action={allProjects.length > OVERVIEW_PROJECTS || moreProjects ? (
                 <a href={tabHref.projects} className={overviewLink}>
-                  {t("common.disclosure.showAll", { count: allProjects.length })} <span aria-hidden>→</span>
+                  {moreProjects ? t(`${LIVING}.tabs.projects`) : t("common.disclosure.showAll", { count: allProjects.length })} <span aria-hidden>→</span>
                 </a>
               ) : undefined}
             >

@@ -122,7 +122,7 @@ describe("organization Living CV — activity coverage", () => {
     workContexts: [],
     workEdges: [],
     workDescriptionCount: 0,
-    workContextCount: 0,
+    workContextCount: 0, workContextKinds: [],
     attributedCount: 0,
     partnerWorkUnreadable: false,
   });
@@ -167,7 +167,7 @@ describe("organization Living CV — activity coverage", () => {
       workContexts: [{ id: "context-0", kind: "project" as const, label: "North site", records: 2, details: [] }],
       workEdges: [{ from: "work-0", to: "context-0" }],
       workDescriptionCount: 1,
-      workContextCount: 1,
+      workContextCount: 1, workContextKinds: ["project" as const],
     };
     const html = renderToStaticMarkup(createElement(OrganizationLivingActivity, {
       historyDetail: detail, locale: "en", t: translator("en"),
@@ -273,7 +273,7 @@ describe("organization Living CV — work map notices", () => {
           workContexts: [],
           workEdges: [],
           workDescriptionCount: 0,
-          workContextCount: 0,
+          workContextCount: 0, workContextKinds: [],
           attributedCount: 0,
           partnerWorkUnreadable: false,
         },
@@ -300,7 +300,7 @@ describe("organization Living CV — model", () => {
       business, identity: { legalName: "Alfa", displayName: "Alfa", ownStatementIds: [] },
       organizationId: "org-1", organizationName: "Alfa", clients: [], performedAsSubcontractor: false, recordsRead: 2, truncated: false,
       workDescriptions: [], workContexts: [], workEdges: [], attributedCount: 0, partnerWorkUnreadable: false,
-      workDescriptionCount: 0, workContextCount: 0,
+      workDescriptionCount: 0, workContextCount: 0, workContextKinds: [],
     };
     const record = buildOrganizationLivingRecord({ ...FULL, rosterSize: 0, teamSkills: [], historyDetail });
     expect(record.rosterSize).toBeNull();
