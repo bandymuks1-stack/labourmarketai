@@ -304,6 +304,21 @@ describe("profile — identity notice, preferences, capability setup, about", ()
   });
 });
 
+describe("what the live walk of 2026-12-21 still found", () => {
+  it("projects, the context panel, leadership, the profile and market reach state facts only", () => {
+    expect(read("app/[locale]/dashboard/projects/page.tsx")).not.toMatch(/myProjects(How|Next)/);
+    expect(read("lib/world-state/work-context-server.ts")).not.toMatch(/suggestBasis|"workHeadline"/);
+    expect(read("components/app/organization/organizations-leadership.tsx")).not.toMatch(/t\("(subtitle|note)"\)/);
+    expect(read("components/app/profile-hub-overview.tsx")).not.toContain('"missingNone"');
+    expect(read("components/app/cv/cv-market-reach.tsx")).not.toContain('"scopeAll"');
+    goneFromCatalogues([
+      "projects.myProjectsHow", "projects.myProjectsNext", "workspace.panel.suggestBasis", "workspace.panel.workHeadline",
+      "organizationsLeadership.subtitle", "organizationsLeadership.note", "playerCard.live.missingNone",
+      "cvMarketReach.scopeAll", "skills.aboutDisclosure",
+    ]);
+  });
+});
+
 describe("Living CV — sections, journey and market reach", () => {
   it("section hints and the journey's focus hint are gone; the summary is the map's accessible name only", () => {
     for (const f of ["components/app/cv-completeness-grid.tsx", "components/app/worker-achievements-section.tsx", "components/app/worker-education-section.tsx"]) {

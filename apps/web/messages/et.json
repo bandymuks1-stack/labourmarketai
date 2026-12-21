@@ -1225,8 +1225,7 @@
     "selfDeclared": "[EN] Awaiting confirmation",
     "verified": "[EN] Confirmed",
     "viewProfile": "[EN] View profile",
-    "editDisclosure": "Amet, oskused ja kirjeldus",
-    "aboutDisclosure": "Kuidas seda profiili lugeda"
+    "editDisclosure": "Amet, oskused ja kirjeldus"
   },
   "stats": {
     "activeWorkers": "[EN] Active workers",
@@ -1978,7 +1977,6 @@
     "latestEvidenceEmpty": "[EN] No records entries yet — your first journal entry will be the first.",
     "live": {
       "missingTitle": "[EN] Still missing",
-      "missingNone": "[EN] Nothing essential is missing.",
       "historyTitle": "[EN] Where you have worked",
       "historyEmpty": "[EN] No engagements are recorded yet.",
       "orgUnknown": "[EN] (organization not shown)",
@@ -2086,7 +2084,7 @@
       "title": "[EN] Draft — projects and teams"
     },
     "myProjectsTitle": "Minu projektid",
-    "myProjectsEmpty": "Sa pole veel ühelegi projektile määratud. Kui ettevõte sind määrab, ilmub projekt siia.",
+    "myProjectsEmpty": "Sa pole veel ühelegi projektile määratud.",
     "myProjectsUnavailable": "Sinu projekte ei õnnestunud praegu lugeda.",
     "assignmentActive": "Aktiivne",
     "assignmentEnded": "Lõppenud",
@@ -5251,7 +5249,6 @@
     "panel": {
       "regionLabel": "[EN] Context",
       "workTitle": "[EN] Your work right now",
-      "workHeadline": "[EN] This is what your own records say about right now.",
       "workHeadlineQuiet": "[EN] Nothing is planned in your window, and nothing is overdue.",
       "loading": "[EN] Reading…",
       "close": "[EN] Close",
@@ -5306,8 +5303,7 @@
       "suggestOverdue": "[EN] {count} tasks are past their due day.",
       "suggestLogToday": "[EN] You are working today and nothing is logged yet.",
       "suggestReserve": "[EN] A deadline lands tomorrow, and tomorrow is nearly free.",
-      "suggestReserveNamed": "[EN] „{label}“ is due tomorrow, and tomorrow is nearly free.",
-      "suggestBasis": "[EN] From your own calendar and tasks."
+      "suggestReserveNamed": "[EN] „{label}“ is due tomorrow, and tomorrow is nearly free."
     },
     "ai": {
       "dimension": {
@@ -9001,7 +8997,6 @@
     "derived": "kirjete põhjal",
     "countriesTitle": "Riigid — avage sealsed tööd",
     "ads": "{count, plural, one {# kuulutus} other {# kuulutust}}",
-    "scopeAll": "Loetud kõigist avatud kuulutustest.",
     "scopeWindow": "Riigid ja oskused on loetud {window} uusimast kuulutusest.",
     "provenTitle": "Teie tõendatud oskused, mida tööandjad küsivad",
     "onCvTitle": "Teie CV-s, kuid veel kinnitatud tööga tõendamata",

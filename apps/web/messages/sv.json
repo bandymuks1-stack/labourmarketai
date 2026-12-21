@@ -3746,7 +3746,6 @@
     "pageTitle": "Min profil",
     "pageSubtitle": "Vad du gör, vad du kan och vad som visar det – allt på ett ställe.",
     "editDisclosure": "Yrke, färdigheter och beskrivning",
-    "aboutDisclosure": "Så läser du den här profilen",
     "professionLabel": "Ditt yrke",
     "professionPlaceholder": "Välj ett yrke",
     "professionSaved": "Yrket har sparats",
@@ -6637,10 +6636,8 @@
       "title": "Projekt och arbetslag"
     },
     "myProjectsTitle": "Mina projekt",
-    "myProjectsEmpty": "Du är ännu inte tilldelad något projekt. När ett företag tilldelar dig visas projektet här.",
+    "myProjectsEmpty": "Du är ännu inte tilldelad något projekt.",
     "myProjectsUnavailable": "Dina projekt kunde inte läsas just nu.",
-    "myProjectsHow": "Ett projekt visas här när ett företag tilldelar dig det, eller när du tackar ja till en inbjudan att gå med i det. Din egen arbetshistorik är redan din, med eller utan projekt.",
-    "myProjectsNext": "Det här kan du göra nu",
     "assignmentActive": "Aktiv",
     "assignmentEnded": "Avslutad",
     "viaTeam": "via arbetslaget {team}",
@@ -8292,7 +8289,6 @@
     "availabilityFrom": "Tillgänglig från {date}",
     "live": {
       "missingTitle": "Saknas fortfarande",
-      "missingNone": "Inget väsentligt saknas.",
       "historyTitle": "Var du har arbetat",
       "historyEmpty": "Inga uppdrag har registrerats än.",
       "orgUnknown": "(organisationen visas inte)",
@@ -16513,7 +16509,6 @@
     "panel": {
       "regionLabel": "Sammanhang",
       "workTitle": "Ditt arbete just nu",
-      "workHeadline": "Det här säger dina egna registreringar om just nu.",
       "workHeadlineQuiet": "Inget är planerat i ditt tidsfönster, och inget är försenat.",
       "loading": "Läser…",
       "close": "Stäng",
@@ -16568,8 +16563,7 @@
       "suggestOverdue": "{count, plural, one {# uppgift har passerat sitt förfallodatum} other {# uppgifter har passerat sitt förfallodatum}}.",
       "suggestLogToday": "Du arbetar i dag och inget är registrerat ännu.",
       "suggestReserve": "En tidsfrist infaller i morgon, och i morgon är nästan ledig.",
-      "suggestReserveNamed": "”{label}” ska vara klar i morgon, och i morgon är nästan ledig.",
-      "suggestBasis": "Utifrån din egen kalender och dina egna uppgifter."
+      "suggestReserveNamed": "”{label}” ska vara klar i morgon, och i morgon är nästan ledig."
     },
     "ai": {
       "dimension": {
@@ -20876,7 +20870,6 @@
     "unavailable": "Dina organisationer kunde inte läsas just nu.",
     "eyebrow": "Organisationer och ledarskap",
     "title": "Organisationer du leder",
-    "subtitle": "Organisationer du äger eller leder, de verksamhetsperioder som angetts för dem och deras fullständiga historik.",
     "unnamed": "Organisation utan namn ännu",
     "role": {
       "owner": "Ägare",
@@ -20895,7 +20888,6 @@
       "stated": "rättslig relation angiven"
     },
     "openHistory": "Öppna verksamhetshistoriken",
-    "note": "Att leda en organisation visas separat från ditt eget arbete: organisationens timmar räknas aldrig som dina.",
     "formerly": "tidigare {names}"
   },
   "historyQuality": {
@@ -21707,7 +21699,6 @@
     "derived": "från poster",
     "countriesTitle": "Länder — öppna jobben där",
     "ads": "{count, plural, one {# annons} other {# annonser}}",
-    "scopeAll": "Räknat över alla öppna annonser.",
     "scopeWindow": "Länder och färdigheter räknade över de {window} senaste annonserna.",
     "provenTitle": "Dina styrkta färdigheter som arbetsgivare efterfrågar",
     "onCvTitle": "På ditt CV, ännu inte bekräftade av arbete",

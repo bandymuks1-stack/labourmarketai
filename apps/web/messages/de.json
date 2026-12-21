@@ -3746,7 +3746,6 @@
     "pageTitle": "Mein Profil",
     "pageSubtitle": "Was Sie tun, was Sie können und was das zeigt — alles an einem Ort.",
     "editDisclosure": "Beruf, Fähigkeiten und Beschreibung",
-    "aboutDisclosure": "So liest man dieses Profil",
     "professionLabel": "Ihr Beruf",
     "professionPlaceholder": "Beruf auswählen",
     "professionSaved": "Beruf gespeichert",
@@ -6637,10 +6636,8 @@
       "title": "Projekte und Teams"
     },
     "myProjectsTitle": "Meine Projekte",
-    "myProjectsEmpty": "Sie sind noch keinem Projekt zugewiesen. Sobald ein Unternehmen Sie zuweist, erscheint das Projekt hier.",
+    "myProjectsEmpty": "Sie sind noch keinem Projekt zugewiesen.",
     "myProjectsUnavailable": "Ihre Projekte konnten gerade nicht gelesen werden.",
-    "myProjectsHow": "Ein Projekt erscheint hier, sobald ein Unternehmen Sie ihm zuweist oder Sie eine Einladung annehmen. Ihre eigene Arbeitshistorie gehört Ihnen bereits – mit oder ohne Projekt.",
-    "myProjectsNext": "Was Sie jetzt tun können",
     "assignmentActive": "Aktiv",
     "assignmentEnded": "Beendet",
     "viaTeam": "über Team {team}",
@@ -8292,7 +8289,6 @@
     "availabilityFrom": "Verfügbar ab {date}",
     "live": {
       "missingTitle": "Fehlt noch",
-      "missingNone": "Es fehlt nichts Wesentliches.",
       "historyTitle": "Wo Sie gearbeitet haben",
       "historyEmpty": "Es ist noch kein Arbeitsverhältnis erfasst.",
       "orgUnknown": "(Organisation nicht angezeigt)",
@@ -16513,7 +16509,6 @@
     "panel": {
       "regionLabel": "Kontext",
       "workTitle": "Ihre Arbeit gerade jetzt",
-      "workHeadline": "Das sagen Ihre eigenen Aufzeichnungen über den Moment.",
       "workHeadlineQuiet": "In Ihrem Zeitraum ist nichts geplant und nichts überfällig.",
       "loading": "Wird gelesen…",
       "close": "Schließen",
@@ -16568,8 +16563,7 @@
       "suggestOverdue": "{count, plural, one {# Aufgabe ist über ihrem Fälligkeitstag} other {# Aufgaben sind über ihrem Fälligkeitstag}}.",
       "suggestLogToday": "Sie arbeiten heute und es ist noch nichts eingetragen.",
       "suggestReserve": "Morgen fällt eine Frist an, und morgen ist fast frei.",
-      "suggestReserveNamed": "„{label}“ ist morgen fällig, und morgen ist fast frei.",
-      "suggestBasis": "Aus Ihrem eigenen Kalender und Ihren Aufgaben."
+      "suggestReserveNamed": "„{label}“ ist morgen fällig, und morgen ist fast frei."
     },
     "ai": {
       "dimension": {
@@ -20876,7 +20870,6 @@
     "unavailable": "Ihre Organisationen konnten gerade nicht gelesen werden.",
     "eyebrow": "Organisationen und Leitung",
     "title": "Organisationen, die Sie leiten",
-    "subtitle": "Organisationen, die Ihnen gehören oder die Sie leiten, die für sie erklärten Geschäftszeiträume und ihre ganze Geschichte.",
     "unnamed": "Organisation noch ohne Namen",
     "role": {
       "owner": "Inhaber",
@@ -20895,7 +20888,6 @@
       "stated": "rechtliche Beziehung erklärt"
     },
     "openHistory": "Unternehmensgeschichte öffnen",
-    "note": "Die Leitung einer Organisation wird getrennt von Ihrer eigenen Arbeit gezeigt: Stunden der Organisation zählen nie als Ihre.",
     "formerly": "früher {names}"
   },
   "historyQuality": {
@@ -21707,7 +21699,6 @@
     "derived": "aus Einträgen",
     "countriesTitle": "Länder — die Stellen dort öffnen",
     "ads": "{count, plural, one {# Anzeige} other {# Anzeigen}}",
-    "scopeAll": "Gezählt über alle offenen Anzeigen.",
     "scopeWindow": "Länder und Fähigkeiten gezählt über die {window} neuesten Anzeigen.",
     "provenTitle": "Ihre nachgewiesenen Fähigkeiten, nach denen Arbeitgeber fragen",
     "onCvTitle": "In Ihrem Lebenslauf, noch nicht durch bestätigte Arbeit belegt",
