@@ -119,6 +119,44 @@ export function timesheetPeriodDays(
   return days <= TIMESHEET_MAX_PERIOD_DAYS ? days : null;
 }
 
+/** `iso` moved by `days` calendar days (UTC), or null for a malformed day. */
+export function addIsoDays(iso: string, days: number): string | null {
+  if (!isIsoDay(iso)) return null;
+  const t = Date.parse(`${iso}T00:00:00Z`);
+  if (!Number.isFinite(t)) return null;
+  return new Date(t + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** The last day a period starting on `periodStart` may end on (the 31-day
+ *  bound, inclusive) — what the form offers as the end field's `max`. */
+export function timesheetLatestPeriodEnd(periodStart: string): string | null {
+  return addIsoDays(periodStart, TIMESHEET_MAX_PERIOD_DAYS - 1);
+}
+
+/**
+ * Whether a new period overlaps one of the person's own timesheets for the
+ * same organization — the SAME rule `create_timesheet_v1` enforces (inclusive
+ * date ranges, any status), so the form can refuse before a round trip.
+ */
+export function timesheetPeriodOverlaps(
+  existing: readonly {
+    readonly organizationId: string;
+    readonly periodStart: string;
+    readonly periodEnd: string;
+  }[],
+  organizationId: string,
+  periodStart: string,
+  periodEnd: string,
+): boolean {
+  if (!isIsoDay(periodStart) || !isIsoDay(periodEnd)) return false;
+  return existing.some(
+    (s) =>
+      s.organizationId === organizationId &&
+      s.periodStart <= periodEnd &&
+      periodStart <= s.periodEnd,
+  );
+}
+
 /** First/last day of the month containing `todayIso` — the form's default
  *  period (a natural month always satisfies the 31-day bound). */
 export function currentMonthPeriod(todayIso: string): {

@@ -37,10 +37,13 @@ export async function WorkerProjectPanel({
   locale,
   projectId,
   view,
+  mapLink,
 }: {
   locale: string;
   projectId: string;
   view: WorkerProjectView;
+  /** The way back to the map the page built (the layer and time the person came from). */
+  mapLink?: { href: string; label: string };
 }) {
   const t = await getTranslations("projectOps.workerView");
   // THE PROJECT COURSE (Future Experience C): the stages this worker's
@@ -73,6 +76,15 @@ export async function WorkerProjectPanel({
       data-testid="worker-project-view"
     >
       <header className="flex flex-col gap-2">
+        {mapLink ? (
+          <Link
+            href={mapLink.href}
+            className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline"
+            data-testid="project-map-link"
+          >
+            ← {mapLink.label}
+          </Link>
+        ) : null}
         <span className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("eyebrow")}
         </span>

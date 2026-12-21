@@ -339,7 +339,9 @@ function OrganizationProjectsBlock({
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-display text-lg font-semibold text-text-primary">{t("projects.title")}</h3>
         <p className="text-meta text-text-muted" data-testid="company-work-history-projects-counts">
-          {t("projects.counts", { running: projects.running, completed: projects.completed })}
+          {projects.truncated
+            ? t("projects.limited")
+            : t("projects.counts", { running: projects.running, completed: projects.completed })}
         </p>
       </header>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -370,7 +372,7 @@ function OrganizationProjectsBlock({
           className="w-fit text-meta font-semibold text-brand-blue hover:underline"
           data-testid="company-work-history-projects-all"
         >
-          {t("projects.all", { count: projects.total })} →
+          {projects.truncated ? t("projects.title") : t("projects.all", { count: projects.total })} →
         </Link>
       ) : null}
     </section>

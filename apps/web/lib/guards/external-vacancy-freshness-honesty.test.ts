@@ -96,7 +96,6 @@ const CARD = {
 
 const LABELS = {
   sectionTitle: "External",
-  sectionNote: "note",
   freshnessNotice: (f: SourceFreshnessV1) => `NOTICE:${f.state}`,
   openOriginal: "open",
   confirmNotice: "continues elsewhere",

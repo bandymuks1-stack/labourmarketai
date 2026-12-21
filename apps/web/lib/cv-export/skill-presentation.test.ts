@@ -5,6 +5,7 @@ import {
   skillPracticeFromIntelligence,
   skillMagnitude,
   skillTimeReading,
+  skillUseHours,
   topPresentedSkills,
   type SkillPracticeFacts,
 } from "./skill-presentation";
@@ -210,5 +211,13 @@ describe("skill time reading — attributed hours and unattributed involvement s
     expect(skillTimeReading(undefined, true)).toEqual({ kind: "none" });
     expect(skillTimeReading(facts({ entries: 2 }), true)).toEqual({ kind: "none" });
     expect(skillTimeReading(facts({ attributedHours: 5 }), false)).toEqual({ kind: "unknown" });
+  });
+});
+
+describe("skillUseHours — the overview order", () => {
+  it("uses the larger of own and mixed time, never their sum; unread stays last", () => {
+    expect(skillUseHours(facts({ attributedHours: 1, sharedHours: 850 }))).toBe(850);
+    expect(skillUseHours(facts({ attributedHours: 108, sharedHours: 35 }))).toBe(108);
+    expect(skillUseHours(null)).toBe(-1);
   });
 });

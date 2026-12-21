@@ -138,6 +138,14 @@ const SV_KIND_NEEDLES: ReadonlyArray<{ kind: TimeWindowKind; res: RegExp[] }> = 
   },
 ];
 
+/** Does the sentence say "next month"? The same phrases `parseTimeWindow`
+ *  reads, asked on their own (a stated day elsewhere does not hide them). */
+export function saysNextMonth(text: string): boolean {
+  const folded = foldText(text ?? "");
+  const needles = looksSwedish(text ?? "") ? SV_KIND_NEEDLES : KIND_NEEDLES;
+  return needles.some(({ kind, res }) => kind === "next_month" && res.some((re) => re.test(folded)));
+}
+
 /**
  * Month WORDS, folded, one row per month — LT (every case people write: the
  * genitive of "spalio 5", the nominative, accusative and locative), EN (full
@@ -156,7 +164,7 @@ const MONTH_WORDS: ReadonlyArray<RegExp> = [
   /^(?:vasar(?:is|io|i|yje)|feb(?:ruary)?|феврал\p{L}*|februari?|lut(?:y|ego|ym)?)$/u,
   /^(?:kov(?:as|o|a|e)|mar(?:ch)?|март\p{L}*|maart|marz|marzec|marc(?:a|u))$/u,
   /^(?:baland(?:is|zio|i|yje)|apr(?:il)?|апрел\p{L}*|kwie(?:cien|tnia|tniu))$/u,
-  /^(?:geguz(?:e|es|eje)|may|ма[йяе]|mei|mai|maj(?:a|u)?)$/u,
+  /^(?:geguz(?:e|es|eje)|may|ма[ийяе]|mei|mai|maj(?:a|u)?)$/u,
   /^(?:birzel(?:is|io|i|yje)|june?|июн\p{L}*|juni|czerw(?:iec|ca|cu))$/u,
   /^(?:liep(?:a|os|oje)|july?|июл\p{L}*|juli|lip(?:iec|ca|cu))$/u,
   /^(?:rugpj(?:utis|ucio|uti|utyje)|aug(?:ust|ustus)?|август\p{L}*|sierp(?:ien|nia|niu))$/u,
@@ -171,7 +179,7 @@ const SV_MONTH_WORDS: ReadonlyArray<RegExp> = [
   /^(?:vasar(?:is|io|i|yje)|feb(?:ruary)?|феврал\p{L}*|februari?|lut(?:y|ego|ym)?)$/u,
   /^(?:kov(?:as|o|a|e)|mar(?:ch)?|март\p{L}*|maart|marz|marzec|marc(?:a|u)|mars)$/u,
   /^(?:baland(?:is|zio|i|yje)|apr(?:il)?|апрел\p{L}*|kwie(?:cien|tnia|tniu))$/u,
-  /^(?:geguz(?:e|es|eje)|may|ма[йяе]|mei|mai|maj(?:a|u)?)$/u,
+  /^(?:geguz(?:e|es|eje)|may|ма[ийяе]|mei|mai|maj(?:a|u)?)$/u,
   /^(?:birzel(?:is|io|i|yje)|june?|июн\p{L}*|juni|czerw(?:iec|ca|cu))$/u,
   /^(?:liep(?:a|os|oje)|july?|июл\p{L}*|juli|lip(?:iec|ca|cu))$/u,
   /^(?:rugpj(?:utis|ucio|uti|utyje)|aug(?:ust|ustus)?|август\p{L}*|sierp(?:ien|nia|niu)|augusti)$/u,

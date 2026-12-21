@@ -138,6 +138,20 @@ export type WorkIntelligenceLabels = {
   periodHref?: (key: WorkPeriodKey) => string;
 };
 
+/**
+ * THE NAME OF A KIND OF WORK — the one resolver. An activity key is a
+ * profession slug (the LT lexicon) OR a skill slug (a compact-editor
+ * selection, or the intake's strong skill reading when the lexicon read
+ * nothing — #1689), or the person's own words. Every surface that names a
+ * kind of work beside this section (the person card above it) resolves it
+ * here, so a slug either catalogue knows never reaches a reader raw.
+ */
+export function activityNameResolver(
+  labels: Pick<WorkIntelligenceLabels, "professionName" | "skillName">,
+): (key: string) => string {
+  return (key) => labels.professionName(key) ?? labels.skillName(key) ?? key;
+}
+
 const MAX_SKILLS = 8;
 const MAX_ACTIVITIES = 6;
 const MAX_MONTHS = 12;
@@ -188,11 +202,8 @@ export async function JournalWorkIntelligence({
     iso
       ? (formatUtcDate(iso, locale, { month: "short", day: "numeric" }) ?? iso)
       : null;
-  // an activity key is a profession slug (the LT lexicon) OR a skill slug
-  // (a compact-editor selection, or the intake's strong skill reading when
-  // the lexicon read nothing — #1689); a raw key never reaches the person
-  const activityName = (key: string) =>
-    labels.professionName(key) ?? labels.skillName(key) ?? key;
+  // a profession slug OR a skill slug; a raw key never reaches the person
+  const activityName = activityNameResolver(labels);
 
   // ── 7 · growth reading: FACT block + DERIVED block, from the ONE pure
   //    derivation the chat answers with too (`growth-reading.ts`); the

@@ -15,6 +15,8 @@ const ctx = (id: string | null, hours: number, confirmedHours: number, entries: 
   hours,
   confirmedHours,
   entries,
+  firstWorkedDay: null,
+  lastWorkedDay: null,
 });
 
 describe("contextHoursById", () => {

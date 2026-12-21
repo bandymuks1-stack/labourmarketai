@@ -25,9 +25,11 @@ function isValidEmail(v: string): boolean {
  *  (even if the email isn't registered) so we don't leak account existence. */
 export function ForgotPasswordForm({
   expiredNotice = null,
+  backHref = "/auth/login",
 }: {
   /** Shown when an expired reset link brought the person here. */
   expiredNotice?: string | null;
+  backHref?: string;
 } = {}) {
   const t = useTranslations("auth.forgotPassword");
   const tErr = useTranslations("auth.errors");
@@ -235,7 +237,7 @@ export function ForgotPasswordForm({
           {disabled ? t("sending") : t("submit_label")}
         </Button>
         <Link
-          href="/auth/login"
+          href={status === "idle" && !sentTo && !error ? backHref : "/auth/login"}
           className="text-xs text-text-muted hover:text-text-secondary"
         >
           {t("back_to_login")}

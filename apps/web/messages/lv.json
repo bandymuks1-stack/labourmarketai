@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "[EN] Message language",
-    "intro": "[EN] Work messages and instructions written in another language are shown to you translated into this language. Leave it on the interface language unless you read another language better.",
-    "label": "[EN] I read messages in",
+    "label": "Darba ziņu tulkošanas valoda",
     "sameAsInterface": "[EN] Same as the interface",
     "saved": "[EN] Saved.",
     "error": "[EN] The change could not be saved and was reverted. Please try again.",
@@ -10,8 +9,7 @@
     "readError": "Saglabāto izvēli neizdevās nolasīt. Pārlādējiet lapu, lai to mainītu."
   },
   "demandReadback": {
-    "notVerifiedYet": "Jūsu uzņēmums vēl nav verificēts, tāpēc šeit iesniegtās vajadzības darbiniekiem netiek rādītas, kamēr verifikācija nav pabeigta.",
-    "notVerifiedHowTo": "Pievienot reģistrācijas numuru un pieprasīt pārbaudi",
+    "notVerifiedHowTo": "Apstiprināt uzņēmumu",
     "heading": "[EN] Your submitted requests",
     "note": "[EN] Saved to your private space and reviewed manually — we don't suggest candidates automatically. Status updates appear here.",
     "empty": "[EN] No requests submitted yet. Submit your need above and it will appear here with its status.",
@@ -36,7 +34,8 @@
       "agreed": "Piekrita datumiem: {count} — piešķirt projektam",
       "declined": "Atteicās: {count} — skatīt citus kandidātus",
       "unreadable": "Jūsu pieprasījumu izskatīšanas un rezervāciju virzību pašlaik neizdevās nolasīt."
-    }
+    },
+    "hiddenFromWorkers": "Darbiniekiem netiek rādīts"
   },
   "journey": {
     "eyebrow": "Kā tas darbojas",
@@ -212,7 +211,6 @@
           "sending": "[EN] Sending...",
           "done": "[EN] Saved. Your need is now visible in your space.",
           "error": "[EN] Couldn't send. Please try again.",
-          "progressHelper": "[EN] These steps show progress. Active actions are shown below.",
           "errorOpenNeedLimitUpgrade": "Šīs organizācijas bezmaksas plāns ļauj 1 aktīvu pozīciju. Aizveriet vienu vai aktivizējiet plānu „START” (95 €/mēn.) organizācijas kontā.",
           "errorOpenNeedLimitIndividual": "Šī organizācija ir sasniegusi sava plāna aktīvo pozīciju ierobežojumu. Nekas netika iekasēts vai mainīts. Sazinieties ar mums.",
           "openNeedUsage": "Aktīvās pozīcijas: izmantotas {used} no {limit} · atlikušas {remaining}",
@@ -246,7 +244,6 @@
         "offerHintCta": "[EN] Add Worker role"
       },
       "empty": {
-        "account_intro": "[EN] Manage your email and roles.",
         "agency": {
           "offer": "[EN] Empty. Candidate pool and service offerings ship in M2.",
           "proofs": "[EN] Empty. Track record and client testimonials ship in M2/M3.",
@@ -368,7 +365,6 @@
       "session_expired": "[EN] Your session has expired. Please sign in again."
     },
     "notifications": {
-      "emptyBody": "[EN] Notifications will appear here as the system grows.",
       "emptyTitle": "[EN] No notifications yet",
       "label": "[EN] Notifications",
       "markAllRead": "[EN] Mark all as read",
@@ -729,7 +725,6 @@
   },
   "footer": {
     "about": "[EN] About",
-    "activity": "[EN] Live market activity",
     "company": "[EN] Company",
     "contact": "[EN] Contact",
     "legalGroup": "[EN] Legal",
@@ -1219,7 +1214,6 @@
     "loading": "[EN] Loading...",
     "noProfession": "[EN] Pick a profession to see the skills linked to it.",
     "pageTitle": "[EN] Profession & skills",
-    "pickerHelp": "[EN] Select skills you have. They will be reviewed later by a site manager.",
     "pickerTitle": "[EN] Your skills",
     "professionLabel": "[EN] Your profession",
     "professionPlaceholder": "[EN] Select a profession",
@@ -1231,8 +1225,7 @@
     "selfDeclared": "[EN] Awaiting confirmation",
     "verified": "[EN] Confirmed",
     "viewProfile": "[EN] View profile",
-    "editDisclosure": "Profesija, prasmes un apraksts",
-    "aboutDisclosure": "Kā lasīt šo profilu"
+    "editDisclosure": "Profesija, prasmes un apraksts"
   },
   "stats": {
     "activeWorkers": "[EN] Active workers",
@@ -1358,7 +1351,7 @@
     }
   },
   "journal": {
-    "cvBridge": "Apstiprināti {confirmed} no {total} ierakstiem — apstiprinātais darbs redzams jūsu CV.",
+    "cvBridge": "Apstiprināti {confirmed} no {total} ierakstiem",
     "cvBridgeLink": "Atvērt CV",
     "inbox": {
       "title": "Darbu pārskatīšana",
@@ -1730,13 +1723,12 @@
   "documents": {
     "eyebrow": "[EN] MY DOCUMENTS",
     "title": "[EN] My documents",
-    "subtitle": "[EN] What you have, what is missing, and the next step — per country.",
     "preparing": "Pašlaik nav pieejams.",
     "disclaimer": "[EN] Statuses are based on publicly listed requirements and your own input. Final conformity is checked by the authorities or a lawyer — this is not a legal guarantee.",
     "needsMigration": "Pašlaik nav pieejams.",
     "noWorker": "[EN] Create your worker profile first — documents attach to it.",
     "error": "[EN] Could not load your documents.",
-    "empty": "[EN] No documents recorded yet. Start with your CV and ID document.",
+    "empty": "[EN] No documents recorded yet.",
     "list": {
       "title": "[EN] Your documents"
     },
@@ -1751,7 +1743,6 @@
     },
     "country": {
       "title": "[EN] What is missing for a country",
-      "help": "[EN] Pick a destination country to see which documents it asks for.",
       "mine": "[EN] Your preferred countries come first.",
       "unknown": "[EN] The requirement list for {country} has not been curated yet — we show nothing rather than guessing.",
       "next": "[EN] If you work in this country, agree this with the employer before the agreement: {doc}. Nothing needs to be uploaded.",
@@ -1783,13 +1774,14 @@
       "needsGate": "Pašlaik nav pieejams.",
       "onLabel": "[EN] Sharing aggregates: ON",
       "offLabel": "[EN] Sharing aggregates: OFF",
-      "onHint": "[EN] Your agency sees counts only. Tap to switch off.",
-      "offHint": "[EN] Nothing is shared. Tap to share category-level counts.",
       "saving": "[EN] Saving…",
       "error": {
         "error": "[EN] Could not save. Try again.",
         "no_worker": "[EN] Create your worker profile first."
       }
+    },
+    "overall": {
+      "setAvailability": "Norādīt pieejamību"
     }
   },
   "communication": {
@@ -1840,13 +1832,10 @@
     }
   },
   "trust": {
-    "unreadHint": "Daļu no tā tikko neizdevās saskaitīt, un tā tiek rādīta kā “—”. Tas nenozīmē, ka jums to nav — vienkārši neizdevās nolasīt skaitļus. Pārlādējiet pēc brīža.",
     "title": "[EN] Trust signals",
-    "caption": "[EN] These counts come straight from your work records.",
     "verifiedSkills": "[EN] Manager-confirmed skills",
     "managerConfirmations": "[EN] Manager confirmations",
-    "journalEntries": "[EN] Journal entries",
-    "zeroHint": "[EN] Trust grows from real work: log a journal entry, and ask the manager who was there to confirm it."
+    "journalEntries": "[EN] Journal entries"
   },
   "cvExport": {
     "nameNotProvided": "Vārds vēl nav pievienots",
@@ -1885,6 +1874,7 @@
     "blocks": {
       "overview": "Pārskats",
       "experience": "Pieredze",
+      "divisions": "Divīzijas",
       "projects": "Projekti",
       "photos": "Foto",
       "documents": "Dokumenti",
@@ -1904,9 +1894,7 @@
         "attributedTime": "Attiecināts uz šo prasmi",
         "confirmedTime": "Vadītāja apstiprināts: {hours}",
         "activityLabel": "Ieraksta fragments",
-        "contextLabel": "Darba konteksts",
-        "mapTitle": "Prasmju karte",
-        "workNodes": "Darbi"
+        "contextLabel": "Darba konteksts"
       },
       "eyebrowFallback": "Dzīvais CV",
       "facts": {
@@ -1938,8 +1926,6 @@
       "orgPeriodHours": "{hours} h stated as a period total",
       "present": "now",
       "more": "+ {count} more in the full register below",
-      "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
-      "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
     },
     "skillsEmptyCta": "Pievienot prasmes"
@@ -1948,9 +1934,7 @@
     "eyebrow": "[EN] Today",
     "action": {
       "title": "[EN] Write down what you did today",
-      "body": "[EN] A few lines in your own words — and your day stays on record as lasting records of your work.",
       "doneTitle": "[EN] Today's work is recorded",
-      "doneBody": "[EN] Good — today is already in your record. Add more if you did more.",
       "pending": "[EN] {n, plural, one {# entry is waiting for your manager's confirmation} other {# entries are waiting for your manager's confirmation}}",
       "cta": "[EN] Fill in today's journal",
       "ctaAgain": "[EN] Add another entry"
@@ -1966,9 +1950,7 @@
     },
     "path": {
       "eyebrow": "[EN] Path to more",
-      "body": "[EN] This skill is often needed in your trade, and it is not on your card yet. Add it and your card grows.",
       "cta": "[EN] Add to my skills",
-      "empty": "[EN] Once your trade and skills are set, you will see here where to grow next.",
       "emptyCta": "[EN] Open my profile"
     },
     "queue": {
@@ -1979,7 +1961,6 @@
       "editButton": "[EN] Layout",
       "doneButton": "[EN] Done",
       "deviceNote": "[EN] The layout is saved on THIS device only.",
-      "hiddenNote": "[EN] \"{section}\" is hidden — tap the eye to bring it back.",
       "sections": {
         "action": "[EN] Today's action",
         "overview": "[EN] Week & growth",
@@ -1996,7 +1977,6 @@
     "latestEvidenceEmpty": "[EN] No records entries yet — your first journal entry will be the first.",
     "live": {
       "missingTitle": "[EN] Still missing",
-      "missingNone": "[EN] Nothing essential is missing.",
       "historyTitle": "[EN] Where you have worked",
       "historyEmpty": "[EN] No engagements are recorded yet.",
       "orgUnknown": "[EN] (organization not shown)",
@@ -2104,7 +2084,7 @@
       "title": "[EN] Draft — projects and teams"
     },
     "myProjectsTitle": "Mani projekti",
-    "myProjectsEmpty": "Jūs vēl neesat piesaistīts nevienam projektam. Kad uzņēmums jūs piesaistīs, projekts parādīsies šeit.",
+    "myProjectsEmpty": "Jūs vēl neesat piesaistīts nevienam projektam.",
     "myProjectsUnavailable": "Jūsu projektus pašlaik neizdevās nolasīt.",
     "assignmentActive": "Aktīvs",
     "assignmentEnded": "Pabeigts",
@@ -2117,11 +2097,12 @@
       "empty": "Pabeigtu projektu vēl nav.",
       "partial": "Rāda jaunākos {shown} no {total}.",
       "range": "Rāda {from}–{to} no {total}.",
+      "activePagesLabel": "Aktīvo projektu lapas",
+      "emptyPage": "Šajā lapā nav projektu.",
       "pagesLabel": "Pabeigto projektu lapas",
       "prev": "Jaunāki",
       "next": "Vecāki"
     },
-    "moreToolsHint": "Sites and locations, photo gallery",
     "consolidation": {
       "title": "Importētas rindas, kas ir viens objekts",
       "summary": "Imports izveidoja {rows} projektu rindas; {fragments} no tām atkārto objektu, ko jau nosauc cita rinda. Pēc ieteikto grupu apvienošanas paliks {after} projekti.",
@@ -2141,11 +2122,8 @@
     "deck": {
       "label": "Ko tu vari darīt",
       "new": "Jauns projekts",
-      "newHint": "Izveido to un sāc",
       "assign": "Piešķirt darbinieku",
-      "assignHint": "Projektam",
       "teams": "Piešķirt komandu",
-      "teamsHint": "Komanda projektam vai uzdevumam",
       "chat": "Sarunas",
       "toolsLabel": "Citi rīki"
     },
@@ -2161,6 +2139,10 @@
     "create": {
       "countryLabel": "Valsts",
       "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
+    },
+    "square": {
+      "title": "Projektu laukums",
+      "moveTitle": "Pārvietot {name} uz „{project}“"
     }
   },
   "projectOps": {
@@ -2212,6 +2194,7 @@
         "kindTeam": "komanda",
         "individual": "Piešķirti pa vienam"
       },
+      "mapLink": "Karte",
       "organizationLink": "Organizācijas vēsture un projekti"
     },
     "workerView": {
@@ -2355,7 +2338,6 @@
       "title": "[EN] Compare opportunities",
       "close": "[EN] Close",
       "clear": "[EN] Clear selection",
-      "limitNote": "[EN] Choose 2–3 opportunities to compare.",
       "notStated": "[EN] Not stated",
       "fact": {
         "pay": "[EN] Pay",
@@ -2435,8 +2417,7 @@
         "overtime": "Virsstundas"
       },
       "how": {
-        "title": "[EN] How matching works",
-        "body": "[EN] Matching follows fixed, deterministic rules over the facts both sides have stated - required skills, language, location, availability, pay and contract type. A missing fact is shown as missing, never guessed. No artificial intelligence makes the decision and there is no global person score - only the fit within this one opportunity.",
+        "title": "[EN] Sources and calculation",
         "version": "[EN] Calculation version: {version} - deterministic rules"
       }
     },
@@ -2485,7 +2466,6 @@
     },
     "external": {
       "sectionTitle": "Publiski darba sludinājumi",
-      "sectionNote": "Sludinājumi no oficiālajiem valsts nodarbinātības dienestiem. Tos avotā publicē darba devējs — labourmarket.ai tos rāda, lai jūs tos atrastu; pieteikšanās notiek caur oriģinālo sludinājumu.",
       "shownOfTotal": "rāda {shown} no {total}",
       "bandBest": "Vispiemērotākie",
       "bandPossible": "Iespējami piemēroti",
@@ -2966,7 +2946,7 @@
   },
   "workerPrefs": {
     "title": "[EN] Work preferences",
-    "hint": "[EN] State only what actually applies to you — anything left as “Not stated” stays not stated. These preferences are shared only under your privacy consents.",
+    "hint": "[EN] These preferences are shared only under your privacy consents.",
     "willingToRelocate": "[EN] Willing to relocate for work",
     "needsAccommodation": "[EN] Needs accommodation provided",
     "hasTransport": "[EN] I can get to work on my own",
@@ -2994,7 +2974,6 @@
     "needsMigration": "Pašlaik nav pieejams. Nekas netika saglabāts.",
     "v2": {
       "title": "[EN] More work preferences",
-      "hint": "[EN] Same rule as above — anything left as “Not stated” stays not stated.",
       "payBasis": "[EN] Pay expectation basis",
       "payBasisOptions": {
         "gross": "[EN] Gross (before taxes)",
@@ -3012,7 +2991,6 @@
   },
   "workerLanguages": {
     "title": "[EN] Languages",
-    "hint": "[EN] Add the languages you can work in and your level.",
     "selfStated": "[EN] You add these languages yourself — they are not checked by anyone.",
     "language": "[EN] Language",
     "level": "[EN] Level",
@@ -3236,7 +3214,24 @@
     "serviceRemote": "Attālināti",
     "photoAlt": "Paveiktā darba fotoattēls",
     "historyTitle": "Importētā vēsture",
-    "historyUnavailable": "Neizdevās nolasīt importēto vēsturi"
+    "historyUnavailable": "Neizdevās nolasīt importēto vēsturi",
+    "card": {
+      "showRecord": "Rādīt darba ierakstu",
+      "showIdentity": "Rādīt karti",
+      "title": "Darba ieraksts",
+      "recorded": "{hours} st. reģistrētas",
+      "confirmed": "{hours} st. apstiprinājuši citi",
+      "noConfirmed": "Citu apstiprinātu stundu vēl nav",
+      "byYear": "Pa gadiem",
+      "byKind": "Pa darba veidiem",
+      "undated": "Datums nav norādīts",
+      "unnamedKind": "Darba veids nav norādīts",
+      "topSkills": "Vislabāk pamatotās prasmes",
+      "latestConfirmed": "Pēdējais apstiprinātais darbs",
+      "lastWorked": "pēdējo reizi {date}",
+      "openRecords": "Ieraksti",
+      "unknown": "Darba ierakstu pašlaik neizdevās nolasīt pilnībā."
+    }
   },
   "marketMapBase": {
     "previewTitle": "Izvēlēta jauna vieta — vēl nav saglabāta",
@@ -3250,13 +3245,12 @@
   "workforcePlanning": {
     "eyebrow": "[EN] Company workspace",
     "title": "[EN] Workforce planning",
-    "intro": "[EN] Upcoming work, team capacity and gaps in one view — built from your work needs and projects.",
     "module": {
       "title": "[EN] Workforce planning",
       "desc": "[EN] Upcoming work vs. capacity — gaps, risk date and a suggested step."
     },
     "notAuthed": "[EN] Sign in to see your workforce plan.",
-    "empty": "[EN] No upcoming work here yet. This view fills in from your work needs and projects — you can start from any point and add details later.",
+    "empty": "[EN] No upcoming work",
     "entries": {
       "chooseTitle": "[EN] Start from whichever point suits you",
       "title": "[EN] Other starting points",
@@ -3291,8 +3285,6 @@
     },
     "action": {
       "title": "[EN] Recommended next step",
-      "optionalHint": "[EN] A suggestion based on your current data — any other starting point works too.",
-      "statusHint": "[EN] there is no separate page for this step yet, so plan it with your team.",
       "none": "[EN] Nothing needs action right now.",
       "secondaryTitle": "[EN] Also suggested",
       "kind": {
@@ -3308,7 +3300,6 @@
     "timeline": {
       "title": "[EN] Upcoming work",
       "undated": "[EN] No date yet",
-      "undatedHint": "[EN] These entries join the month view once a start date is set — you can add it later.",
       "source": {
         "demand": "[EN] Work need",
         "project": "[EN] Project"
@@ -3330,6 +3321,64 @@
       "intro": "Apstiprināta jūsu pārvaldīto darbinieku prombūtne. Tikai datumi — iemesls paliek privāts.",
       "unavailable": "Nav pieejams",
       "unnamedWorker": "Darbinieks"
+    },
+    "moveSim": {
+      "title": "Pārcelšanas simulācija",
+      "open": "Izmēģināt pārcelšanu",
+      "close": "Aizvērt",
+      "retry": "Mēģināt vēlreiz",
+      "loading": "Nolasa…",
+      "from": "No projekta",
+      "to": "Uz projektu",
+      "pick": "Izvēlieties projektu",
+      "people": "Pārceļamie cilvēki",
+      "all": "Visi ({count})",
+      "teamUnnamed": "Komanda",
+      "run": "Salīdzināt pirms un pēc ({count})",
+      "badge": "Simulācija: nekas nav mainīts",
+      "headcount": "Cilvēki pirms: {before}, pēc: {after}",
+      "headcountUnknown": "Cilvēki pirms: {before}, pēc: nav zināms",
+      "teamUnknown": "Nav zināms, vai viņi paliek šeit ar komandu",
+      "peopleUnit": "{count, plural, zero {cilvēku} one {cilvēks} other {cilvēki}}",
+      "tasksLeft": "Viņu atvērtie uzdevumi, kas paliek šeit: {count}",
+      "tasksUnread": "Uzdevumus neizdevās nolasīt pilnībā",
+      "readinessFrom": "Viņu gatavības punkti šeit pārbaudīti: {checked} no {total}",
+      "readinessTo": "Gatavības punkti, par ko vienoties ar katru: līdz {count}",
+      "skillsLost": "Norādītās prasmes, kuru šeit vairs nebūs: {skills}",
+      "skillsGained": "Jaunas norādītās prasmes: {skills}",
+      "skillsMoving": "Pāriet kopā ar viņiem: {skills}",
+      "skillsUnknown": "Norādītās prasmes nav zināmas",
+      "unassigned": "Atvērtie uzdevumi bez norīkota cilvēka: {count}",
+      "noDates": "Projektam nav datumu",
+      "country": "Mainās valsts: {from} → {to}",
+      "countryUnknown": "Nav zināms, vai mainās valsts",
+      "alreadyThere": "Jau projektā",
+      "staysViaTeam": "Paliek projektā „{project}“ ar komandu",
+      "dates": {
+        "clear": "Datumi nepārklājas",
+        "clash": "Datumi pārklājas",
+        "unknown": "Datumi nav zināmi"
+      },
+      "personTasks": "Paliek uzdevumi: {tasks}",
+      "realMove": "Īsta pārcelšana",
+      "move": "Pārcelt",
+      "moveNamed": "Pārcelt: {name}",
+      "moveConfirm": "Apstiprināt pārcelšanu: {name}",
+      "cancel": "Atcelt",
+      "moved": "Pārcelts: {name}.",
+      "movedPartial": "{name}: norīkots uz „{to}“, bet norīkojums projektā „{from}“ vēl nav beidzies.",
+      "movedClash": "Datumi pārklājas ar citu saistību.",
+      "moveFailed": "Neizdevās pārcelt: {name}.",
+      "viaTeam": "Šeit ar komandu: mainīt projektos",
+      "settleClash": "Risināt projektos",
+      "noProjects": "Vajadzīgi vismaz divi nepabeigti projekti.",
+      "noPeople": "Šim projektam neviens nav norīkots.",
+      "tooMany": "Vienlaikus ne vairāk kā {max} cilvēki.",
+      "notice": {
+        "unavailable": "Pašlaik neizdevās nolasīt. Mēģiniet vēlreiz.",
+        "changed": "Projekts vai tā cilvēki ir mainījušies. Izvēlieties no jauna.",
+        "noCompany": "Izvēlieties uzņēmuma darba telpu."
+      }
     }
   },
   "intelligence": {
@@ -3790,8 +3839,6 @@
   "setupJourney": {
     "title": "Iestatīsim jūsu profilu",
     "readyTitle": "Profils gatavs",
-    "subtitle": "Daži soļi — un darba devēji redzēs, ko protat. Katrs solis atveras tieši tur, kur to pabeigsiet.",
-    "readyBody": "Visi soļi pabeigti. Jūsu profils ir gatavs — darba devēji redzēs, ko protat.",
     "progress": "{done} no {total}",
     "steps": {
       "goal": {
@@ -3799,20 +3846,16 @@
         "hint": "Varat norādīt vienu vai vairākas profesijas vai darba jomas. Vēlāk varēsiet tās papildināt."
       },
       "experience": {
-        "title": "Augšupielādējiet CV vai atbildiet uz dažiem jautājumiem",
-        "hint": "Pastāstiet par savu pieredzi — augšupielādējiet CV vai ierakstiet to paši."
+        "title": "Augšupielādējiet CV vai atbildiet uz dažiem jautājumiem"
       },
       "review": {
-        "title": "Pārbaudiet, ko atradām",
-        "hint": "Apstipriniet, labojiet vai noņemiet piedāvātos ierakstus."
+        "title": "Pārbaudiet, ko atradām"
       },
       "location": {
-        "title": "Kur vēlaties strādāt?",
-        "hint": "Norādiet valsti un vēlamās valstis darba kartē."
+        "title": "Kur vēlaties strādāt?"
       },
       "availability": {
-        "title": "Kad varat sākt?",
-        "hint": "Atzīmējiet savu pieejamību."
+        "title": "Kad varat sākt?"
       }
     }
   },
@@ -4272,7 +4315,6 @@
       "calendarHint": "[EN] You'll find your plan in the “Calendar” tab.",
       "reminderBlocked": "[EN] I can't send reminders yet — there's no reminder mechanism in place, so I won't create a fake one. I'll add it when it's enabled.",
       "translateBlocked": "[EN] I don't have a real translation engine yet, so I won't fake a translation. You'll see the message in its original language; when translation is enabled I'll add both texts.",
-      "writeEmployerHint": "[EN] You write to an employer from a specific need: show interest first, then the conversation opens.",
       "experiencesEligible": "[EN] I found finished interactions you can describe. Pick which one.",
       "experiencesAllSubmitted": "[EN] You have already described every finished interaction. One interaction, one experience.",
       "experiencesNothingYet": "[EN] There is no finished interaction to describe yet. An experience is grounded in real work that has ended.",
@@ -4411,6 +4453,10 @@
       "newJobsNoProfile": "Lai parādītu jaunus darbus, man vispirms vajadzīgs jūsu profils.",
       "newJobsUnavailable": "Šobrīd jaunos darbus pārbaudīt neizdevās. Mēģiniet vēlāk.",
       "openConversationOpening": "Atveru sarunu ar {name}.",
+      "mapOpening": "Atveru karti: {what}.",
+      "mapOpeningPlain": "Atveru karti.",
+      "mapUnreadPlace": "Vietu „{words}“ nesapratu.",
+      "mapUnreadTime": "Laiku „{words}“ kartē iestatīt nevaru.",
       "openConversationNone": "Es neatradu šo cilvēku starp jūsu sarunu biedriem vai komandā. Ziņas atradīsiet ziņu sadaļā.",
       "openConversationWhich": "Kuru cilvēku jūs domājat?",
       "openConversationNoPermission": "Nevaru atvērt sarunu ar {name} — jums nav atļaujas.",
@@ -4492,7 +4538,6 @@
       "chipProposeFor": "[EN] Propose a candidate",
       "userClientDemand": "[EN] Show client requests",
       "userProposalStatus": "[EN] How are my proposals doing?",
-      "learningCompassHint": "[EN] Your Learning Compass — direction, missing skills and fitting opportunities:",
       "chipLearningCompass": "[EN] Learning Compass",
       "inviteStudentHint": "[EN] A learner is invited with a personal link from the network area (relationship “Student”):",
       "chipInviteStudent": "[EN] Invite a learner",
@@ -4546,7 +4591,6 @@
       "documentAddIntro": "Ierakstīsim dokumentu: tips, valsts un derīguma termiņš. Failu varēsiet pievienot uzreiz pēc saglabāšanas.",
       "documentAddDone": "Dokuments reģistrēts. Lūk, jūsu gatavība tagad:",
       "documentAddUnavailable": "Dokumentu katalogu šobrīd neizdevās ielādēt — reģistrējiet dokumentu dokumentu centrā.",
-      "cvExportHint": "Jūsu apstiprinātais CV — viena lapa ar to, ko sistēma patiešām zina. Atveriet un izdrukājiet PDF.",
       "chipCvSheet": "Atvērt CV lapu",
       "taskCreateIntro": "Jauns uzdevums: kas jāpaveic, kurā projektā un līdz kuram laikam.",
       "taskCreatedNext": "Uzdevums reģistrēts. Projekta pulss to rāda kā atvērtu; personu piesaistiet uzdevumu ekrānā.",
@@ -4661,6 +4705,13 @@
       "moveDone": "Pārcelts: piesaistīts jaunajam projektam, iepriekšējā piesaiste beigta.",
       "moveDonePartial": "Piesaistīts jaunajam projektam, bet iepriekšējo piesaisti neizdevās beigt — viņš ir abos; pabeidziet projekta panelī.",
       "moveFailed": "Pārcelt neizdevās — nekas nemainījās.",
+      "moveViaTeamOnly": "{name} ir projektā “{from}” caur komandu {team}. Komandas piesaisti maina projekta lapā.",
+      "moveViaTeamOnlyNow": "Šī persona tagad ir projektā tikai caur komandu. Komandas piesaisti maina projekta lapā. Nekas netika mainīts.",
+      "moveStaysViaTeamLine": "Paliks projektā “{from}” caur komandu {team}.",
+      "moveStillViaTeam": "Paliek iepriekšējā projektā caur komandu {team}.",
+      "moveTeamUnnamed": "(bez nosaukuma)",
+      "moveTeamUnknownLine": "Nav zināms, vai paliks projektā “{from}” caur komandu.",
+      "moveStillViaTeamUnknown": "Nav zināms, vai paliek iepriekšējā projektā caur komandu.",
       "chipMovePrefix": "Pārcelt uz",
       "briefInvitations": "{who} {count, plural, one {aicina jūs (# ielūgums)} other {aicina jūs (# ielūgumi)}}.",
       "briefEduJoinRequests": "{count, plural, zero {# pieteikumi pievienoties grupai gaida} one {# pieteikums pievienoties grupai gaida} other {# pieteikumi pievienoties grupai gaida}} jūsu atbildi.",
@@ -4744,10 +4795,9 @@
       "addedSkillPrefix": "Pievienota prasme",
       "strengthenedSkillPrefix": "Nostiprināta prasme",
       "pendingConfirmPrefix": "Gaida jūsu apstiprinājumu",
-      "cvUpdatedNote": "Jūsu CV ir papildināts ar šī ieraksta prasmēm.",
-      "matchingNote": "Darba ieteikumi tiek pārrēķināti pēc atjauninātajām prasmēm nākamajā skatīšanās reizē.",
       "viewOpportunities": "Skatīt atjauninātās iespējas",
-      "pipelineFailedNote": "Prasmju atpazīšana šoreiz neizdevās — ieraksts ir saglabāts; atpazīšanu var atkārtot žurnālā."
+      "pipelineFailedNote": "Prasmju atpazīšana šoreiz neizdevās — ieraksts ir saglabāts; atpazīšanu var atkārtot žurnālā.",
+      "livingCvNote": "Reģistrēts, vēl nav apstiprināts"
     },
     "findWork": {
       "intro": "[EN] I found {count} suitable options. Best matches:",
@@ -5200,7 +5250,6 @@
     "panel": {
       "regionLabel": "[EN] Context",
       "workTitle": "[EN] Your work right now",
-      "workHeadline": "[EN] This is what your own records say about right now.",
       "workHeadlineQuiet": "[EN] Nothing is planned in your window, and nothing is overdue.",
       "loading": "[EN] Reading…",
       "close": "[EN] Close",
@@ -5217,6 +5266,7 @@
       "sectionHistory": "[EN] History",
       "sectionRelated": "[EN] Related",
       "sectionActions": "[EN] Actions",
+      "sectionDescription": "Apraksts",
       "requirementMissing": "[EN] Missing:",
       "contactNote": "[EN] Contact happens through LabourMarket.ai. No direct contact details are shown here.",
       "unavailableNoWorker": "[EN] This opens once you have a worker profile.",
@@ -5225,6 +5275,7 @@
       "unavailableUnknownType": "[EN] This kind of object cannot be opened here yet.",
       "unavailableWorkContext": "[EN] Your plan could not be read just now.",
       "unavailableGeneric": "[EN] This could not be read just now.",
+      "unavailablePersonOffRoster": "Šīs personas dati atveras no jūsu organizācijas komandas saraksta.",
       "historyInterest": {
         "interested": "[EN] You expressed interest.",
         "reviewed": "[EN] The company reviewed your interest.",
@@ -5253,8 +5304,7 @@
       "suggestOverdue": "[EN] {count} tasks are past their due day.",
       "suggestLogToday": "[EN] You are working today and nothing is logged yet.",
       "suggestReserve": "[EN] A deadline lands tomorrow, and tomorrow is nearly free.",
-      "suggestReserveNamed": "[EN] „{label}“ is due tomorrow, and tomorrow is nearly free.",
-      "suggestBasis": "[EN] From your own calendar and tasks."
+      "suggestReserveNamed": "[EN] „{label}“ is due tomorrow, and tomorrow is nearly free."
     },
     "ai": {
       "dimension": {
@@ -5631,9 +5681,8 @@
   },
   "personalWorkspace": {
     "title": "Mana telpa",
-    "intro": "Šeit tu veido savu darba profilu, redzi, kas par tevi jau zināms, un ko vērts darīt tālāk. Pats darbs sākas sarunā zemāk.",
     "workProfile": "Mans darba profils",
-    "unverifiedNote": "Tas ir tas, ko tu pats par sevi stāsti. Cilvēks to vēl nav pārskatījis — un tas ir normāli.",
+    "unverifiedNote": "Norādīts jūsu, nav pārskatīts",
     "dimension": {
       "whatICanDo": "Ko protu",
       "whatIAmLookingFor": "Ko meklēju",
@@ -5646,7 +5695,7 @@
       "label": "Darba gatavība",
       "known": "Jau norādīts:",
       "next": "Tagad svarīgākais:",
-      "complete": "Visas {count} darba kartītes jomas ir norādītas. Dokumenti un gaidošie pieprasījumi tiek skaitīti atsevišķi.",
+      "complete": "Visas {count} jomas norādītas",
       "unavailable": "Darba gatavību pašlaik neizdevās parādīt. Saruna darbojas kā vienmēr."
     },
     "action": {
@@ -5721,15 +5770,13 @@
   },
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
-    "bodySectionsEmpty": "Šī lapa ir jūsu neatkarīgi no konta lomas. Savu darba žurnālu un CV varat veidot, nepievienojot darbinieka lomu. Neaizpildītās sadaļas paliek tukšas. Darba devēji, kas meklē cilvēkus, jūsu profilu neatrod, ja vien pats to neieslēdzat.",
     "bodySectionsHidden": "Šī lapa ir jūsu neatkarīgi no konta lomas, taču jūsu personīgo ierakstu neizdevās atvērt, tāpēc darba žurnāls un CV pašlaik nav redzami. Mēģiniet vēlāk vai rakstiet atbalstam, ja nekas nemainās.",
-    "companyProfileHint": "[EN] Your organisation's details live in the company profile.",
     "companyProfileLink": "[EN] Open company profile",
-    "addIdentityHint": "Darbinieka lomu pievienojiet tikai tad, ja šeit vēlaties arī meklēt darbu. To var izdarīt lomu pārslēgā lapas augšdaļā."
+    "turnOnPersonProfile": "Ieslēgt personas profilu",
+    "turnOnPersonProfileFailed": "Neizdevās ieslēgt. Mēģiniet vēlreiz."
   },
   "approvals": {
     "title": "Apstiprinājumi",
-    "intro": "Apstiprinājuma pieprasījumi jūsu organizācijās: iesniedziet pieprasījumu, pieņemiet lēmumus, kas gaida jūs, un sekojiet katram posmam.",
     "unavailable": "Pašlaik nav pieejams.",
     "honestNote": "Lēmumi paliek produkta iekšienē. Nekas netiek sūtīts e-pastā vai citur — atjauninājumi redzami šajā lapā un paziņojumu zvaniņā.",
     "loadError": "Daļu apstiprinājumu datu šobrīd neizdevās ielādēt. Redzamais ir īsts, bet var būt nepilnīgs.",
@@ -6122,7 +6169,6 @@
   },
   "timesheets": {
     "title": "[EN] Timesheets",
-    "intro": "[EN] Period hour documents derived from your Work Journal. Hours are always edited in the journal; a timesheet is a frozen copy sent for approval.",
     "needsMigration": "Pašlaik nav pieejams.",
     "readError": "[EN] Some timesheet data could not be loaded right now.",
     "noLines": "[EN] No recorded hours in this period yet. Log your work in the journal, then refresh.",
@@ -6149,8 +6195,7 @@
     },
     "mine": {
       "title": "[EN] My timesheets",
-      "derivedNote": "[EN] Every line comes from your journal entries. To correct hours, edit the journal entry and press Refresh.",
-      "empty": "[EN] No timesheets yet. Pick an organization and a period to create the first one.",
+      "empty": "[EN] No timesheets yet.",
       "noOrganizations": "[EN] You are not connected to any organization yet, so there is nowhere to submit hours."
     },
     "create": {
@@ -6158,8 +6203,7 @@
       "unnamedOrganization": "[EN] Unnamed organization",
       "periodStart": "[EN] Period start",
       "periodEnd": "[EN] Period end",
-      "action": "[EN] Create timesheet",
-      "hint": "[EN] A period covers at most 31 days and may not overlap another timesheet for the same organization."
+      "action": "[EN] Create timesheet"
     },
     "actions": {
       "refresh": "[EN] Refresh from journal",
@@ -6349,7 +6393,7 @@
   "absences": {
     "balance": {
       "title": "Mans atvaļinājuma atlikums {year}",
-      "advisoryNote": "Atlikumi ir orientieris plānošanai. Lēmumu pieņem jūsu vadītājs. Skaitļi nāk no jūsu uzņēmuma iestatījumiem, nevis no likuma.",
+      "advisoryNote": "Lēmumu pieņem jūsu vadītājs. Skaitļi nāk no jūsu uzņēmuma iestatījumiem, nevis no likuma.",
       "noPolicy": "Jūsu uzņēmums šeit vēl nav noteicis atvaļinājumu limitus.",
       "remaining": "atlicis {days} d.",
       "detail": "{entitlement} gadā + {carryover} pārcelts − {used} izmantots",
@@ -6474,7 +6518,6 @@
   },
   "lifecycle": {
     "title": "Darba attiecību gaita",
-    "intro": "Ievadīšana darbā, pārbaudes laiks, izmaiņas, atbrīvošana un beigas šīs organizācijas darba ierakstiem — ar kontrolsarakstiem un pilnu vēsturi.",
     "unavailable": "Pašlaik nav pieejams.",
     "honestNote": "Viss šeit paliek produktā. Atzīmējot soli kā izpildītu, tiek ierakstīts tikai kas, ko un kad apstiprināja — nekas nekur netiek sūtīts.",
     "loadError": "Daļu gaitas datu šobrīd neizdevās ielādēt. Redzamais ir īsts, bet var būt nepilnīgs.",
@@ -6625,8 +6668,7 @@
     "form": {
       "invoiceNoLabel": "Rēķina numurs (nav obligāts)",
       "invoiceNoPlaceholder": "piem., RE-2026-014",
-      "vatLabel": "PVN summa (nav obligāta)",
-      "invoiceHint": "Rēķina numurs un PVN nav obligāti. Ja saņemtais rēķins atkārto jau saglabātu tā paša partnera numuru, ieraksts tomēr tiek saglabāts, un jūs redzat brīdinājumu."
+      "vatLabel": "PVN summa (nav obligāta)"
     },
     "actions": {
       "requestApproval": "Pieprasīt apstiprinājumu",
@@ -7185,6 +7227,7 @@
     "capacity": {
       "heading": "Kurš tagad ir brīvs",
       "free": "brīvs",
+      "freeNoLeaveData": "brīvs (nav prombūtnes datu)",
       "away": "prombūtnē",
       "awayUntil": "prombūtnē līdz {date}",
       "summary": "{free} brīvi · {committed} darbā · {away} prombūtnē",
@@ -7192,10 +7235,8 @@
       "booked": "rezervēts",
       "until": "līdz {date}",
       "undated": "datumi nav norādīti",
-      "outlookHeading": "Brīvie cilvēki, nākamās 4 nedēļas",
+      "outlookHeading": "Brīvi pēc plāna, nākamās 4 nedēļas",
       "outlookWeek": "No {date}: brīvi {free} no {total}",
-      "outlookNote": "Pēc reģistrētajām rezervācijām un atvaļinājumiem — aplēse, nevis solījums.",
-      "absencesUnknown": "Prombūtnes vēl netiek reģistrētas — brīvs nozīmē, ka neviens nav teicis citādi.",
       "more": "{count, plural, zero {vēl # cilvēku plānošanas lapā} one {vēl # cilvēks plānošanas lapā} other {vēl # cilvēki plānošanas lapā}}",
       "assign": "Piešķirt projektam",
       "plan": "Atvērt plānošanu",
@@ -7301,7 +7342,6 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "groupUnavailable": "Šī grupa vairs nav pieejama.",
         "noPendingRequests": "Nav gaidošu pieteikumu pievienoties.",
         "recognition": {
@@ -7335,8 +7375,7 @@
           "assign": "Piešķirt projektam",
           "openCalendar": "Atvērt kalendāru"
         },
-        "inviteShareLinkLabel": "Saite uzaicinātajam",
-        "inviteShareLinkHint": "Nosūtiet šo saiti jebkādā veidā (SMS, ziņa). Reģistrējoties ar to pašu e-pastu, cilvēks atradīs uzaicinājumu savā kontā.",
+        "inviteShareLinkLabel": "Reģistrācijas saite — reģistrējieties ar uzaicināto e-pastu",
         "inviteShareCopy": "Kopēt saiti",
         "inviteShareCopied": "Nokopēts"
       }
@@ -7463,8 +7502,7 @@
   "organizationDoors": {
     "pages": {
       "people": {
-        "summaryWithoutInvitations": "{active} aktīvi · {members} dalībnieki · {review} pārskata žurnālus",
-        "moreToolsHint": "People import, organisation records, member review, employment"
+        "summaryWithoutInvitations": "{active} aktīvi · {members} dalībnieki · {review} pārskata žurnālus"
       }
     }
   },
@@ -7564,6 +7602,7 @@
     },
     "truncated": "Ierakstu ir vairāk, nekā nolasa viens skats. Rāda nolasītos {count}; kopsummas ietver tikai tos.",
     "projects": {
+      "limited": "Šajā skatā ir sasniegts projektu skaita ierobežojums. Kopējais projektu skaits nav zināms.",
       "title": "Projekti platformā",
       "counts": "{running} notiek · {completed} pabeigti",
       "untitled": "Projekts bez nosaukuma",
@@ -7809,7 +7848,6 @@
     "skillsTitle": "Ko rāda jūsu darbs",
     "next": {
       "title": "Jūsu stāsts ceļo kopā ar jums",
-      "body": "Katrs darbs, ko ierakstāt, to papildina. Ņemiet to līdzi uz nākamo iespēju.",
       "cta": "Skatīt, kurp varat doties"
     }
   },
@@ -7832,6 +7870,16 @@
     }
   },
   "cvOrganizationHistory": {
+    "organization": "Organizācija",
+    "project": "Projekts",
+    "year": "Pirmā ieraksta gads",
+    "any": "Visi",
+    "clear": "Notīrīt filtrus",
+    "expand": "Rādīt visu vēsturi",
+    "collapse": "Rādīt mazāk",
+    "shown": "Parādīti",
+    "none": "Nav atbilstošu ierakstu",
+    "proof": "Pamatojums",
     "title": "Organizāciju sniegtā darba vēsture",
     "note": "Ņemta no šeit minēto organizāciju ierakstiem. Tā nav paša cilvēka deklarēta un nav neatkarīgi pārbaudīta.",
     "untitled": "Organizācijas reģistrēts darbs",
@@ -7853,7 +7901,7 @@
       "openProfile": "Atvērt personas lapu"
     },
     "unavailable": "Šīs personas vēsturi pašlaik neizdevās nolasīt. Tas nenozīmē, ka tās nav.",
-    "empty": "Šai personai vēl nav vēstures ierakstu. Nolasīšana izdevās — to nav.",
+    "empty": "Ierakstu nav",
     "stats": {
       "records": "Ieraksti",
       "hours": "Stundas, kā norādīts",
@@ -7871,12 +7919,10 @@
       "undated": "Datums nav reģistrēts"
     },
     "months": {
-      "title": "Norādītās stundas pa mēnešiem",
-      "note": "Tikai vienas dienas ieraksti. Perioda kopsummas nekad netiek sadalītas pa dienām vai mēnešiem."
+      "title": "Norādītās stundas pa mēnešiem"
     },
     "skills": {
       "title": "Prasmes, uz kurām norāda vēsture",
-      "note": "Atvasināts no organizācijas vēstures, nepārbaudīts. Prasme ir norādīta, ja to nosaukusi pati organizācija; tas nav apgalvojums par personu.",
       "records": "Ieraksti: {count}",
       "empty": "Šajos ierakstos nav nosaukta neviena prasme.",
       "unavailable": "Prasmju signālus pašlaik neizdevās nolasīt. Tas nenozīmē, ka to nav.",
@@ -7886,7 +7932,6 @@
     "truncated": "Ierakstu ir vairāk, nekā nolasa viens skats. Rāda nolasītos {count}; kopsummas ietver tikai tos.",
     "profile": {
       "title": "[EN] Living profile from this organization's history",
-      "subtitle": "[EN] Built from the records your organization supplied, before any account exists. Organization-reported, not independently verified. If the person later claims an account, it is linked without changing this history.",
       "unavailable": "[EN] The work picture could not be read right now. That does not mean there is no work.",
       "fit": {
         "title": "[EN] Fit to your open needs",
@@ -7907,8 +7952,7 @@
         "employer": "Darba devējs",
         "years": "Gadi",
         "skills": "Prasmes",
-        "skillsSelf": "tas, ko cilvēks raksta par sevi",
-        "note": "Klasisks CV ar to beidzas: amats, darba devējs, gadu posms."
+        "skillsSelf": "tas, ko cilvēks raksta par sevi"
       },
       "living": {
         "label": "LabourMarket.ai — no ierakstiem",
@@ -7916,8 +7960,7 @@
         "days": "reģistrētas dienas",
         "hours": "reģistrētas stundas",
         "span": "Dokumentēts darbs: {span}",
-        "work": "Darbi, kā tos apraksta ieraksti",
-        "note": "No pašas organizācijas darba laika uzskaites — reģistrēts, nav neatkarīgi apstiprināts. Perioda kopsavilkumi ir atsevišķi."
+        "work": "Darbi, kā tos apraksta ieraksti"
       }
     }
   },
@@ -7965,7 +8008,7 @@
       },
       "none": {
         "record": "Ierakstu vēl nav. Vispirms importējiet ierakstus vai pievienojiet vietai, personai vai organizācijai.",
-        "place": "Vietu vēl nav.",
+        "place": "Nav saglabātu vietu, kurām varētu piesaistīt šo fotoattēlu.",
         "person": "Sarakstā vēl nav personu."
       },
       "truncated": "Tiek rādīti tikai pirmie ieraksti.",
@@ -8202,11 +8245,9 @@
       "cvLink": "Atvērt dzīvo CV",
       "unlockTitle": "Nākamais solis uz vairāk iespējām",
       "unlock": "Prasmi „{skill}“ prasa {opens, plural, zero {# Jums piemēroti darbi} one {# Jums piemērots darbs} other {# Jums piemēroti darbi}}, bet Jūsu ierakstā tās vēl nav.",
-      "unlockAssistNote": "Ja Jūs jau veicat šo darbu, pastāstiet par to asistentam: tas sagatavos žurnāla ierakstu, un nekas netiks saglabāts, kamēr Jūs to neapstiprināsiet.",
       "unlockLogWork": "Pastāstīt asistentam par šo darbu",
       "unlockProfile": "Pievienot prasmi profilam",
       "learnTitle": "Mācību grupas profesijām, kurās izmanto šo prasmi",
-      "learnBasis": "Mācību grupas, kas pieņem pieteikumus un kuru programma sagatavo profesijai, kurā izmanto šo prasmi.",
       "learnPrepares": "Sagatavo profesijai: {profession}",
       "learnStarts": "sākums {date}",
       "learnAsk": "Pieteikties dalībai",
@@ -8249,7 +8290,6 @@
     "start": {
       "title": "Sāciet šeit",
       "pickQuestion": "Kādu darbu Jūs darāt?",
-      "pickHelp": "Izvēlieties savu profesiju. Jūs redzēsiet tai atvērtās vakances, prasītās prasmes un kur ir darbs.",
       "pickField": "Jūsu profesija",
       "pickPlaceholder": "Izvēlieties profesiju",
       "pickSubmit": "Rādīt manas vakances",
@@ -8260,14 +8300,13 @@
       "seeJobs": "Skatīt vakances",
       "changeTrade": "Mainīt vai pievienot profesiju",
       "skillsTitle": "Prasmes, ko prasa šīs vakances",
-      "skillsHelp": "Pieskarieties prasmei, kas Jums ir, lai pievienotu to profilam, — tad vakances, kurās tā prasīta, var Jums atbilst.",
       "skillAdd": "Pievienot {skill} profilam",
       "skillHeld": "jau Jūsu profilā",
       "skillError": "Prasmi neizdevās pievienot. Lūdzu, mēģiniet vēlreiz.",
       "placesTitle": "Kur ir darbs",
       "placeJobs": "{n, plural, zero {# vakanču} one {# vakance} other {# vakances}}",
       "cities": "Pilsētas: {list}",
-      "source": "Saskaitīts no publiskiem darba sludinājumiem LabourMarket.ai. Tas nav viss darba tirgus.",
+      "source": "Saskaitīts no publiskiem darba sludinājumiem LabourMarket.ai.",
       "windowNote": "Prasmes un vietas saskaitītas {window} jaunākajos sludinājumos."
     }
   },
@@ -8317,7 +8356,6 @@
       "recorded": "ierakstīts",
       "declared": "deklarēts"
     },
-    "focusHint": "Pieskarieties līnijai, lai izsekotu vienu prasmi visā ceļā.",
     "showAll": "Rādīt visas",
     "horizonDetail": "{shared} no {total} tavā darbā · apstiprināti {confirmed}"
   },
@@ -8402,6 +8440,62 @@
       "hours_read_truncated": "Ne visas stundas izdevās nolasīt; skaitļi var būt par maziem.",
       "free_internal_people_unknown": "Nav zināms, kurš vēl organizācijā ir brīvs."
     }
+  },
+  "projectTeamView": {
+    "hours": "{n} st.",
+    "atLeast": "vismaz {value}",
+    "unread": "Neizdevās nolasīt",
+    "teamLogPerson": "Brigādes žurnālā",
+    "noEntries": "Jums redzamu ierakstu nav",
+    "entries": "{n, plural, zero {# ierakstu} one {# ieraksts} other {# ieraksti}}",
+    "untimed": "{n, plural, zero {# ierakstu bez ilguma} one {# ieraksts bez ilguma} other {# ieraksti bez ilguma}}",
+    "daysNoTimes": "{n, plural, zero {# dienu bez laika} one {# diena bez laika} other {# dienas bez laika}}",
+    "daysWindow": "{n, plural, zero {# dienu} one {# diena} other {# dienas}}, {from}–{to}",
+    "notPlanned": "Nekas nav plānots",
+    "teamUnnamed": "Brigāde",
+    "openTasks": "{n, plural, zero {# atvērtu uzdevumu} one {# atvērts uzdevums} other {# atvērti uzdevumi}}",
+    "docsMissing": "Trūkst dokumentu: {n}",
+    "awayUntil": "Prombūtnē līdz {date}",
+    "awayFrom": "Prombūtne {from} – {to}",
+    "due": "līdz {date}",
+    "overdue": "kavējas",
+    "responsible": "Atbild par posmu: {stage}",
+    "close": "Aizvērt",
+    "recordedHere": "Ierakstīts šajā projektā",
+    "confirmed": "Apstiprināts {value}",
+    "lastEntry": "Pēdējais ieraksts {date}",
+    "plannedHere": "Plānots šajā projektā",
+    "absence": "Prombūtne",
+    "absenceNone": "Jums redzamas apstiprinātas prombūtnes nav",
+    "readiness": "Gatavība",
+    "checklistNone": "Saraksts nav sākts",
+    "skills": "Apstiprinātas prasmes: {n}",
+    "review": "Gaida apstiprinājumu: {n}",
+    "tasksNow": "Pašreizējie uzdevumi",
+    "noTasks": "Atvērtu uzdevumu nav",
+    "allTasks": "Visi projekta uzdevumi",
+    "openPerson": "Atvērt cilvēka lapu",
+    "people": "Cilvēki",
+    "recorded": "Ierakstītās stundas",
+    "planned": "Plānots",
+    "plannedToDate": "Līdz šodienai {value}",
+    "tasksDone": "Pabeigtie uzdevumi",
+    "tasksNone": "Uzdevumu nav",
+    "doneOf": "{done} no {total}",
+    "unnamedHours": "Brigādes žurnāls un cilvēki, kas aizgājuši no projekta",
+    "ledger": "Stundu uzskaite",
+    "personUnnamed": "Persona nav norādīta",
+    "openPlan": "Atvērt darba plānu",
+    "figuresLabel": "Visa komanda",
+    "assign": "Norīkot cilvēku",
+    "lanePeople": "{n, plural, zero {# cilvēku} one {# cilvēks} other {# cilvēki}}",
+    "stageOpen": "Šajā posmā neviena nav",
+    "taskOpen": "Uzdevums bez cilvēka",
+    "outside": "{n, plural, zero {Vēl # cilvēku ārpus projekta saraksta} one {Vēl # cilvēks ārpus projekta saraksta} other {Vēl # cilvēki ārpus projekta saraksta}}",
+    "openPlaces": "{n, plural, zero {# brīvu vietu} one {# brīva vieta} other {# brīvas vietas}}",
+    "placementUnknown": "Daļu datu neizdevās nolasīt, tāpēc posmi var būt nepilnīgi.",
+    "unplaced": "Vēl nav posmā",
+    "closedStages": "{n, plural, zero {# slēgtu posmu} one {# slēgts posms} other {# slēgti posmi}}"
   },
   "projectWeekGoal": {
     "titleProject": "Šīs nedēļas mērķis",
@@ -8488,7 +8582,6 @@
   },
   "historyDuplicates": {
     "title": "Possible duplicate records",
-    "hint": "Review and decide",
     "intro": "These are records of the same person on the same day at the same site. They may be genuinely separate work (two shifts or tasks) or the same work recorded twice. Nothing is changed automatically: if a record is a duplicate, mark it — it stops counting but stays visible and can be reinstated.",
     "summary": "Awaiting your decision: {groups}",
     "none": "No possible duplicate records found.",
@@ -8902,14 +8995,13 @@
     "title": "Kur pieprasa jūsu darbu",
     "summary": "{count, plural, zero {# atvērtu sludinājumu} one {# atvērts sludinājums} other {# atvērti sludinājumi}} profesijai “{profession}” {countries, plural, zero {# valstīs} one {# valstī} other {# valstīs}}.",
     "none": "Profesijai “{profession}” pašlaik sludinājumu nav.",
-    "derived": "Jūs neesat norādījis profesiju, tāpēc izmantota tā, ko rāda jūsu reģistrētais darbs.",
-    "countriesTitle": "Valstis — atveriet tur pieejamos darbus",
+    "derived": "no ierakstiem",
+    "countriesTitle": "Valstis",
     "ads": "{count, plural, zero {# sludinājumu} one {# sludinājums} other {# sludinājumi}}",
-    "scopeAll": "Skaitīts no visiem atvērtajiem sludinājumiem.",
     "scopeWindow": "Valstis un prasmes skaitītas no {window} jaunākajiem sludinājumiem.",
-    "provenTitle": "Jūsu pierādītās prasmes, ko meklē darba devēji",
-    "onCvTitle": "Ir jūsu CV, bet vēl nav apstiprinātas ar darbu",
-    "notYetTitle": "Bieži prasītas, bet vēl nav jūsu CV",
+    "provenTitle": "Pierādītās prasmes",
+    "onCvTitle": "Vēl nav apstiprinātas",
+    "notYetTitle": "Vēl nav ierakstītas CV",
     "askedIn": "{count, plural, zero {# sludinājumos} one {# sludinājumā} other {# sludinājumos}}",
     "allJobs": "Visi darbi: {profession}",
     "openMap": "Atvērt tirgus karti",

@@ -26,7 +26,6 @@ export type ProgramFormLabels = {
   readonly createProgram: string;
   readonly editProgram: string;
   readonly saveProgram: string;
-  readonly setDirectionHint: string;
   readonly cohortName: string;
   readonly startsOn: string;
   readonly endsOn: string;
@@ -175,14 +174,6 @@ export function EditProgramForm({
             ))}
           </select>
         </label>
-        {/* Says what the empty field COSTS, at the moment it can be filled.
-            Without this the programme reads "no direction" and the person is
-            never told that a direction is what shows them live market demand. */}
-        {program.targetProfessionSlug === null ? (
-          <p className="text-xs leading-relaxed text-text-muted" data-testid={`edit-program-direction-hint-${program.id}`}>
-            {labels.setDirectionHint}
-          </p>
-        ) : null}
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
           {labels.educationType}
           <select

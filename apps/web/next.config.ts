@@ -181,6 +181,8 @@ const ENTRY_SHORTCUT_REDIRECTS = [
   // The privacy policy URL an OAuth console (e.g. Meta) may hold.
   { source: `/${LOCALE}/privacy-policy`, destination: "/:locale/legal/privacy", permanent: true },
   { source: `/${LOCALE}/terms`, destination: "/:locale/legal/terms", permanent: true },
+  // The audience page people guess for employers (design QA 2026-12-20: 404).
+  { source: `/${LOCALE}/for-employers`, destination: "/:locale/for-companies", permanent: true },
 ] as const;
 
 const nextConfig: NextConfig = {

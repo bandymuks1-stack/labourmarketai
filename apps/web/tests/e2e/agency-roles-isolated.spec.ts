@@ -215,9 +215,9 @@ test("A-1. an agency signs up through the form; its organization is recorded as 
   expect(owners, "the person who signed up holds the owner seat").toEqual([{ role: "owner", status: "active" }]);
   state.orgId = org.id;
 
-  // The organization's own settings say what it is.
+  // The organization's own settings say what it is: its type chip.
   await page.goto(`${BASE}/en/dashboard/company/settings`);
-  await expect(page.getByTestId("company-dashboard-type-note")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("company-dashboard-type-chip")).toBeVisible({ timeout: 30_000 });
 });
 
 // ── A-2 ─────────────────────────────────────────────────────────────────────

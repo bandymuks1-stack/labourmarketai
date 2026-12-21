@@ -1911,6 +1911,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261210110000_worker_forbids_agency_proposals_v1.sql",
       // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). RED draft, needs-human-gate, NOT applied.
       "20261214120000_billing_payment_atomicity_v1.sql",
+      // 2026-12-20 #4149 WRK-6: a team moves between projects in one transaction (move_team_assignment_v1 + move_request_id). RED draft, needs-human-gate, NOT applied.
+      "20261220194912_team_assignment_move_between_projects.sql",
     ]);
   });
 

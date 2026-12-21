@@ -329,7 +329,8 @@ describe("bell, badges and layout consume the one spine source", () => {
   it("panel empty state renders localized copy, never a hardcoded string", () => {
     const panel = read("components/app/notification-panel.tsx");
     expect(panel).toMatch(/t\("emptyTitle"\)/);
-    expect(panel).toMatch(/t\("emptyBody"\)/);
+    // One calm line, no explanation under it (owner rule 2026-12-20).
+    expect(panel).not.toMatch(/emptyBody/);
     // Unknown signal types fall back to the localized generic label — the
     // raw enum must never reach the user.
     expect(panel).toMatch(/tTypes\("generic"\)/);
@@ -355,7 +356,6 @@ describe("every spine signal type has copy in every served locale", () => {
         auth: {
           notifications: {
             emptyTitle?: string;
-            emptyBody?: string;
             types: Record<string, string>;
           };
         };
@@ -372,7 +372,8 @@ describe("every spine signal type has copy in every served locale", () => {
         types.generic?.trim().length,
         `${loc}: missing auth.notifications.types.generic`,
       ).toBeGreaterThan(0);
-      for (const key of ["emptyTitle", "emptyBody"] as const) {
+      expect((msgs.auth.notifications as Record<string, unknown>).emptyBody, `${loc}: emptyBody removed`).toBeUndefined();
+      for (const key of ["emptyTitle"] as const) {
         expect(
           msgs.auth.notifications[key]?.trim().length,
           `${loc}: missing auth.notifications.${key}`,

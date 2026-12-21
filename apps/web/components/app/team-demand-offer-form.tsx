@@ -154,7 +154,6 @@ export function TeamDemandOfferForm({
       <div className="flex flex-col gap-3 pt-3">
         {/* One row, the detail one tap away (coordinator decision 2026-11-22, item 5). */}
         <Explain summary={tDisclosure("details")} testId="team-demand-offer-explain">
-          <p>{org ? t("orgIntro") : t("intro")}</p>
           <p>{org ? t("orgPrivacy") : t("privacy")}</p>
         </Explain>
 

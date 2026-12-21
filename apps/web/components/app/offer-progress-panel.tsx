@@ -150,7 +150,6 @@ export function OfferProgressPanel({
               <p className="text-text-muted" data-testid={`offer-progress-blocked-${offerId}`}>{t("startNeeds")}</p>
             ) : (
               <div className="flex flex-col gap-2" data-testid={`offer-progress-start-${offerId}`}>
-                <p className="text-text-secondary">{t("startIntro")}</p>
                 {data.projects === null ? (
                   <p className="text-state-danger" role="status">{t("projectsUnread")}</p>
                 ) : data.projects.length > 0 ? (

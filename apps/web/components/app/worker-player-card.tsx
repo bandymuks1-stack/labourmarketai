@@ -5,6 +5,7 @@ import {
   Thermometer,
 } from "lucide-react";
 
+import type { ReactNode } from "react";
 import type { WorkerPlayerCard as WorkerPlayerCardData } from "@/lib/player-card/player-card";
 import { statedIsoText } from "@/lib/cv/period-dates";
 import { CountUp } from "@/components/app/today/count-up";
@@ -35,6 +36,7 @@ import type { ProvenanceClass } from "@/lib/evidence/provenance";
 import { cn } from "@/lib/utils";
 import { INSTRUCTION_ATTENTION_HREF } from "@/lib/instructions/instruction-destinations";
 import { Link } from "@/lib/i18n/navigation";
+import { DIRECTION_TAB_HREF, MARKET_MAP_HREF } from "@/lib/navigation/cross-surface-doors";
 import { IdentityStage, type IdentityFact } from "@/components/app/player-card/identity-stage";
 import { PlayerCardModes } from "@/components/app/player-card/player-card-modes";
 import type { PlayerCardMode } from "@/lib/player-card/card-modes";
@@ -65,6 +67,7 @@ export interface PlayerCardLabels {
   /** Organizations of the CURRENT engagements only. */
   currentWork: string[];
   currentWorkLabel: string;
+  portraitActions: { upload: string; change: string };
   /** The journal's own all-time figures; empty when not read by this mount. */
   identityFacts: IdentityFact[];
   /** The card's mode rail — the same person, seen as work / skills / … */
@@ -80,6 +83,9 @@ export interface PlayerCardLabels {
     doorCalendar: string;
     doorJournal: string;
     doorCv: string;
+    /** The profile's direction block and the map, by their own names. */
+    doorDirection: string;
+    doorMap: string;
   };
   title: string;
   subtitle: string;
@@ -266,6 +272,8 @@ export function WorkerPlayerCard({
   avatarUrl = null,
   sample = false,
   initialMode = "identity",
+  directionDoor = false,
+  divisions = null,
 }: {
   card: WorkerPlayerCardData;
   labels: PlayerCardLabels;
@@ -285,6 +293,12 @@ export function WorkerPlayerCard({
   sample?: boolean;
   /** The mode the card opens in (a page's `?card=`, the chat's request). */
   initialMode?: PlayerCardMode;
+  /** The person has a direction block on their profile (a worker row): the
+   *  NEXT lens then leads to it. The mount says so from its own read. */
+  directionDoor?: boolean;
+  /** The person's divisions (`CardDivisions`), from the mount's own reading.
+   *  They lead the WORK lens; a mount without the reading shows none. */
+  divisions?: ReactNode;
 }) {
   const confirmed = card.workCardConfirmed;
   // Honest readiness signals (real met/total), drives the status ring + line.
@@ -742,14 +756,21 @@ export function WorkerPlayerCard({
   const secWorkDoor = door("/dashboard/planning?view=week", "player-card-work-calendar", labels.modes.doorCalendar);
   const secRecordsDoor = door("/dashboard/journal#journal-entries", "player-card-records-journal", labels.modes.doorJournal);
   const secHistoryDoor = door("/cv?tab=experience#cv-work-history", "player-card-history-cv", labels.modes.doorCv);
+  // WHERE NEXT, on the same facts: the opportunities, the person's direction
+  // (goal, neighbouring professions) and the map of where the work is
+  // (FN-11.3). One row of doors closes the lens.
   const secNextDoor = sample ? null : (
-    <Link
-      href={"/dashboard/opportunities" as "/dashboard"}
-      data-testid="player-card-next-opportunities"
-      className="inline-flex min-h-11 w-fit items-center rounded-full border border-brand-blue/50 px-4 text-sm font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
-    >
-      {labels.modes.nextOpportunities} →
-    </Link>
+    <div className="flex flex-wrap gap-2" data-testid="player-card-next-doors">
+      <Link
+        href={"/dashboard/opportunities" as "/dashboard"}
+        data-testid="player-card-next-opportunities"
+        className="inline-flex min-h-11 w-fit items-center rounded-full border border-brand-blue/50 px-4 text-sm font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+      >
+        {labels.modes.nextOpportunities} →
+      </Link>
+      {directionDoor ? door(DIRECTION_TAB_HREF, "player-card-next-direction", labels.modes.doorDirection) : null}
+      {door(MARKET_MAP_HREF, "player-card-next-map", labels.modes.doorMap)}
+    </div>
   );
 
   return (
@@ -784,6 +805,7 @@ export function WorkerPlayerCard({
             name={name}
             avatarUrl={identity.avatarUrl}
             initials={identity.initials}
+            editPortraitLabel={sample ? undefined : identity.avatarUrl ? labels.portraitActions.change : labels.portraitActions.upload}
             avatarTestids={{ photo: "player-card-avatar-photo", monogram: "player-card-avatar-monogram" }}
             // No coloured edge for a class that could not be derived (SEP-7).
             edge={provenanceUnknown ? undefined : <ProvenanceEdge provenanceClass={card.provenance.class} />}
@@ -859,6 +881,7 @@ export function WorkerPlayerCard({
           identity: null,
           work: (
             <>
+              {divisions}
               {secJ}
               {secG}
               {secEvidenceChart}

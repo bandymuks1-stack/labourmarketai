@@ -57,7 +57,6 @@ export async function HistoricalPersonProfileBlock({
     >
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-xl font-semibold text-text-primary">{t("title")}</h2>
-        <p className="text-meta leading-relaxed text-text-muted">{t("subtitle")}</p>
       </header>
 
       {intelligence ? (

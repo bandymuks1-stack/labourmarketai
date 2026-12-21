@@ -229,7 +229,8 @@ describe("the owner's real history (production rows, 2026-10-17)", () => {
       organizationUnknown: false,
     });
     expect(exp.from).toBe("2025-06-01");
-    expect(exp.to).toBe("2026-07-02");
+    // the last day the person STATED work on (e15), though nobody timed it
+    expect(exp.to).toBe("2026-09-12");
   });
 
   it("the 800 h period keeps its span and its one figure — no invented days", () => {
@@ -436,6 +437,21 @@ describe("dedup and honesty rules", () => {
     expect(exp.lines.find((l) => l.source === "organization_period")).toMatchObject({ counted: false, notCountedReason: "period_spans_day_records" });
   });
 
+  it("overlapping periods: a journal day fills one period, then the next, never both", () => {
+    const inside = (periodRecords: ReturnType<typeof period>[], days: number) => {
+      const wi = model({
+        entries: Array.from({ length: days }, (_, i) => entry(`e${i}`, "ctx-a", `2025-01-${String(i + 1).padStart(2, "0")}`, 8)),
+        periodRecords,
+      });
+      const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+      return Object.fromEntries(exp.lines.flatMap((l) => (l.journalInside ? [[l.key, l.journalInside.hours]] : [])));
+    };
+    expect(inside([period("a", "org-a", "2025-01-01", "2025-01-31", 100), period("b", "org-a", "2025-01-01", "2025-01-31", 60)], 20))
+      .toEqual({ "period:a": 100, "period:b": 60 });
+    expect(inside([period("wide", "org-a", "2025-01-01", "2025-02-28", 40), period("jan", "org-a", "2025-01-01", "2025-01-31", 120)], 20))
+      .toEqual({ "period:jan": 120, "period:wide": 40 });
+  });
+
   it("journal days inside a counted same-organization period are listed, not added; days outside stay counted — split by the real days, never by guess", () => {
     const wi = model({
       entries: [entry("in", "ctx-a", "2025-07-01", 6), entry("out", "ctx-a", "2026-01-10", 3)],
@@ -445,9 +461,244 @@ describe("dedup and honesty rules", () => {
     expect(exp.hours).toMatchObject({ total: 803, journal: 3, organizationPeriods: 800, notCounted: 6 });
     const listed = exp.lines.find((l) => l.source === "journal" && !l.counted)!;
     expect(listed).toMatchObject({ hours: 6, from: "2025-07-01", to: "2025-07-01", notCountedReason: "journal_within_organization_period" });
+    // The period names the journal hours it already holds.
+    expect(exp.lines.flatMap((l) => (l.journalInside ? [l.journalInside.hours] : []))).toEqual([6]);
     // the SAME entries under a DIFFERENT organization's context are not inside that period
     const other = deriveProfessionalExperience({ wi, relationships: [{ ...relA, organizationId: "org-b" }] });
     expect(other.hours).toMatchObject({ total: 809, journal: 9, notCounted: 0 });
+  });
+
+  it("a day recorded without a duration adds no hour but keeps its place in the history: the line's span covers it", () => {
+    const wi = model({
+      entries: [entry("early", "ctx-a", "2026-02-01", 0), entry("timed", "ctx-a", "2026-03-26", 5), entry("late", "ctx-a", "2026-10-10", 0)],
+    });
+    expect(wi.journalAllTime[0]).toMatchObject({ firstWorkedDay: "2026-02-01", lastWorkedDay: "2026-10-10", entries: 3, hours: 5 });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    expect(exp.lines.find((l) => l.source === "journal")).toMatchObject({ from: "2026-02-01", to: "2026-10-10", hours: 5, records: 3 });
+    expect(exp).toMatchObject({ from: "2026-02-01", to: "2026-10-10" });
+    expect(exp.hours).toMatchObject({ total: 5 });
+  });
+
+  it("untimed days stay on their own side of an organization's period: neither line's span reaches into the other", () => {
+    const wi = model({
+      entries: [entry("in", "ctx-a", "2025-07-01", 6), entry("out", "ctx-a", "2026-01-10", 0)],
+      periodRecords: [period("p", "org-a", "2025-06-01", "2025-11-30", 800)],
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    expect(exp.hours).toMatchObject({ total: 800, journal: 0, notCounted: 6 });
+    const own = exp.lines.filter((l) => l.source === "journal");
+    expect(own.find((l) => l.counted)).toMatchObject({ from: "2026-01-10", to: "2026-01-10", hours: 0, records: 1 });
+    expect(own.find((l) => !l.counted)).toMatchObject({ from: "2025-07-01", to: "2025-07-01", hours: 6, records: 1 });
+
+    // the mirror case: the untimed day inside the period stays listed there
+    const mirror = deriveProfessionalExperience({
+      wi: model({
+        entries: [entry("in", "ctx-a", "2025-07-01", 0), entry("out", "ctx-a", "2026-01-10", 5)],
+        periodRecords: [period("p", "org-a", "2025-06-01", "2025-11-30", 800)],
+      }),
+      relationships: [relA],
+    });
+    expect(mirror.hours).toMatchObject({ total: 805, journal: 5, notCounted: 0 });
+    const lines = mirror.lines.filter((l) => l.source === "journal");
+    expect(lines.find((l) => l.counted)).toMatchObject({ from: "2026-01-10", to: "2026-01-10", hours: 5, records: 1 });
+    expect(lines.find((l) => !l.counted)).toMatchObject({ from: "2025-07-01", to: "2025-07-01", hours: 0, records: 1 });
+  });
+
+  it("a day that has not come yet, a typed-in day and an impossible day never become history dates", () => {
+    const typed: WorkIntelligenceEntry = {
+      ...entry("typed", "ctx-a", "2026-05-01", 4),
+      metrics: [m("quantity", 4, null, "hours", "2026-05-01T10:00:00Z")],
+    };
+    const wi = model({
+      entries: [entry("real", "ctx-a", "2026-03-26", 5), typed, entry("future", "ctx-a", "2027-01-03", 0), entry("bad", "ctx-a", "2026-02-30", 0)],
+    });
+    expect(wi.journalAllTime[0]).toMatchObject({ entries: 3, hours: 9, firstWorkedDay: "2026-03-26" });
+    expect(wi.contexts[0]).toMatchObject({ entries: 3, hours: 9, firstWorkedDay: "2026-03-26", lastWorkedDay: "2026-03-26" });
+    expect(wi.journalAllTime[0]?.lastWorkedDay).toBe("2026-03-26");
+    expect(deriveProfessionalExperience({ wi, relationships: [relA] })).toMatchObject({
+      from: "2026-03-26", to: "2026-03-26", hours: { total: 9 },
+    });
+  });
+
+  const enteredLater: WorkIntelligenceEntry = {
+    ...entry("later", "ctx-a", "2026-05-01", 4),
+    metrics: [m("quantity", 4, null, "hours", "2026-05-01T10:00:00Z")],
+  };
+
+  it("keeps all hours and records without using their creation timestamp as a work date", () => {
+    const wi = model({ entries: [enteredLater] });
+    expect(wi.journalAllTime[0]).toMatchObject({
+      firstWorkedDay: null, lastWorkedDay: null, hours: 4, entries: 1,
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    expect(exp.lines.find(l => l.source === "journal")).toMatchObject({
+      from: null, to: null, hours: 4, records: 1,
+    });
+    expect(exp.hours).toMatchObject({ total: 4 });
+  });
+
+  it("keeps a real untimed day alongside an inferred timed entry in either order", () => {
+    const real = entry("real", "ctx-a", "2026-05-01", 0);
+    for (const entries of [[enteredLater, real], [real, enteredLater]]) {
+      const wi = model({ entries });
+      expect(wi.journalAllTime[0]).toMatchObject({
+        firstWorkedDay: "2026-05-01", lastWorkedDay: "2026-05-01", hours: 4, entries: 2,
+      });
+      const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+      expect(exp.lines.find(l => l.source === "journal")).toMatchObject({
+        from: "2026-05-01", to: "2026-05-01", hours: 4, records: 2,
+      });
+    }
+  });
+
+  it("splits counts and hours as before without leaking an inferred day into either span", () => {
+    const wi = model({
+      entries: [enteredLater, entry("real", "ctx-a", "2026-03-26", 5)],
+      periodRecords: [period("p", "org-a", "2026-05-01", "2026-05-31", 80)],
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    const rows = exp.lines.filter(l => l.source === "journal");
+    expect(rows.find(l => l.counted)).toMatchObject({
+      from: "2026-03-26", to: "2026-03-26", hours: 5, records: 1,
+    });
+    expect(rows.find(l => !l.counted)).toMatchObject({ from: null, to: null, hours: 4, records: 1 });
+    expect(exp.hours).toMatchObject({ total: 85, notCounted: 4 });
+  });
+
+  it("a project written down without hours inside an organization's period stays one of the projects", () => {
+    const wi = model({
+      entries: [{ ...entry("in", "ctx-a", "2025-07-01", 0), projectId: "p-1" }],
+      periodRecords: [period("p", "org-a", "2025-06-01", "2025-11-30", 800)],
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    expect(exp.projects).toMatchObject([{ projectId: "p-1", totalHours: 0, from: "2025-07-01" }]);
+    expect(exp.hours).toMatchObject({ total: 800, notCounted: 0 });
+  });
+
+  it("a project keeps its hours beside it when an organization's period already holds them", () => {
+    const wi = model({
+      entries: [{ ...entry("in", "ctx-a", "2025-07-01", 6), projectId: "p-1" }, { ...entry("out", "ctx-a", "2026-01-10", 0), projectId: "p-1" }],
+      periodRecords: [period("p", "org-a", "2025-06-01", "2025-11-30", 800)],
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    expect(exp.projects).toMatchObject([{ totalHours: 0, listedApartHours: 6, from: "2025-07-01", to: "2026-01-10" }]);
+    expect(exp.hours).toMatchObject({ total: 800, notCounted: 6 });
+  });
+
+  it("an impossible day is inside no organization period", () => {
+    const wi = model({
+      entries: [entry("bad", "ctx-a", "2026-02-30", 0)],
+      periodRecords: [period("p", "org-a", "2026-02-01", "2026-03-01", 80)],
+    });
+    expect(deriveProfessionalExperience({ wi, relationships: [relA] }).lines.find((l) => l.source === "journal")).toMatchObject({ counted: true, records: 1, from: null });
+  });
+
+  it("an impossible day cannot move a timed entry under the organization's hours", () => {
+    const wi = model({
+      entries: [entry("bad", "ctx-a", "2026-02-30", 4), entry("real", "ctx-a", "2026-02-28", 6)],
+      periodRecords: [period("p", "org-a", "2026-02-01", "2026-03-01", 80)],
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    const journal = exp.lines.filter(l => l.source === "journal");
+    expect(journal.find(l => l.counted)).toMatchObject({
+      hours: 4, records: 1, from: null, to: null,
+    });
+    expect(journal.find(l => !l.counted)).toMatchObject({
+      hours: 6, records: 1, from: "2026-02-28", to: "2026-02-28",
+    });
+    expect(exp.hours).toMatchObject({ total: 84, notCounted: 6, journal: 4 });
+  });
+
+  it("uses the same historical journal IDs across focus tabs and includes the boundary day", () => {
+    const entries = [
+      entry("older", "ctx-a", "2024-01-02", 4),
+      entry("today", "ctx-a", TODAY, 5),
+      entry("tomorrow", "ctx-a", "2026-10-18", 6),
+    ];
+    for (const focus of ["all", "week"] as const) {
+      const wi = model({ entries, focus });
+      expect(wi.entryIds).toEqual(["older", "today"]);
+      expect(wi.journalAllTime).toMatchObject([{
+        entries: 2, hours: 9, firstWorkedDay: "2024-01-02", lastWorkedDay: TODAY,
+      }]);
+      expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours?.journal).toBe(9);
+    }
+    const localDay = deriveWorkIntelligence({
+      entries, skills: [], todayIso: TODAY, horizonIso: "2026-10-18", focus: "week",
+      organizationRecords: [], organizationPeriodRecords: [],
+    });
+    expect(localDay.entryIds).toEqual(["older", "today", "tomorrow"]);
+    expect(localDay.journalAllTime).toMatchObject([{ entries: 3, hours: 15, lastWorkedDay: "2026-10-18" }]);
+  });
+
+  it("an entry dated in the future never hides the organization's record of work already done", () => {
+    const wi = model({
+      entries: [entry("future", "ctx-a", "2027-01-03", 8)],
+      dayRecords: [{ id: "d", workDate: "2026-03-02", hours: 8, source: "import", status: "recorded", organizationId: "org-a", journalEntryId: "future" }],
+    });
+    expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours).toMatchObject({ total: 8, journal: 0, organizationDays: 8 });
+  });
+
+  it("work that has not come yet is not history, whoever recorded it", () => {
+    const rec = (journalEntryId: string | null) => ({ id: "d", workDate: "2027-01-03", hours: 8, source: "import" as const, status: "recorded" as const, organizationId: "org-a", journalEntryId });
+    for (const link of ["future", null]) {
+      const wi = model({ entries: [entry("future", "ctx-a", "2027-01-03", 0)], dayRecords: [rec(link)] });
+      expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours?.total ?? 0).toBe(0);
+    }
+  });
+
+  it("a period that has not started, or holds planned days, adds no future hours", () => {
+    const wi = model({
+      dayRecords: [{ id: "d", workDate: "2027-01-03", hours: 8, source: "import", status: "recorded", organizationId: "org-a", journalEntryId: null }],
+      periodRecords: [period("p", "org-a", "2027-01-01", "2027-01-31", 160)],
+    });
+    expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours?.total ?? 0).toBe(0);
+    expect(organizationAllTime(wi)).toMatchObject({ totalHours: 0, from: null, to: null });
+    // A wholly future period is excluded even without any daily records.
+    const planned = model({ periodRecords: [period("p", "org-a", "2027-01-01", "2027-01-31", 160), period("q", "org-a", "2026-01-01", "2026-01-31", 6)] });
+    expect(organizationAllTime(planned)).toMatchObject({ totalHours: 6, from: "2026-01-01", to: "2026-01-31" });
+  });
+
+  it("a period beyond the horizon does not absorb journal work already recorded within it", () => {
+    const wi = model({
+      entries: [entry("done", "ctx-a", TODAY, 6)],
+      periodRecords: [period("open", "org-a", "2026-10-01", "2026-10-31", 160)],
+    });
+    const exp = deriveProfessionalExperience({ wi, relationships: [relA] });
+    expect(exp.hours).toMatchObject({ total: 6, journal: 6, organizationPeriods: 0, notCounted: 0 });
+    expect(exp.to).toBe(TODAY);
+  });
+
+  it("an undatable entry is never placed on the day of an untimed one", () => {
+    const wi = model({
+      entries: [entry("bad", "ctx-a", "2026-13-01", 8), entry("untimed", "ctx-a", "2026-04-15", 0)],
+      periodRecords: [period("p", "org-b", "2026-04-15", "2026-04-15", 12)],
+    });
+    expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours).toMatchObject({ total: 20, journal: 8, capacityExcess: 0 });
+  });
+
+  it("an impossible date gives no day but loses no hours", () => {
+    const wi = model({ entries: [entry("bad", "ctx-a", "2026-13-01", 4)] });
+    expect(wi.journalAllTime).toMatchObject([{ hours: 4, entries: 1, firstWorkedDay: null, lastWorkedDay: null }]);
+    expect(deriveProfessionalExperience({ wi, relationships: [relA] }).hours).toMatchObject({ total: 4, journal: 4 });
+  });
+
+  it("a chosen range names the hours its own entries describe", () => {
+    const wi = deriveWorkIntelligence({
+      entries: [entry("e", "ctx-a", "2027-01-03", 8)], skills: [], todayIso: TODAY, focus: "all",
+      focusRange: { startIso: "2027-01-01", endIso: "2027-01-31" },
+      organizationRecords: [{ id: "d", workDate: "2027-01-03", hours: 8, source: "import", status: "recorded", organizationId: "org-a", journalEntryId: "e" }],
+      organizationPeriodRecords: [],
+    });
+    expect(wi.organizationRecords!.find((p) => p.key === "range")).toMatchObject({ hours: 8, linkedHours: 8 });
+    expect(wi.organizationRecords!.find((p) => p.key === "all")).toMatchObject({ linkedHours: 0 });
+  });
+
+  it("the figures printed beside a job and the days beside them come from the same entries", () => {
+    const wi = model({ entries: [entry("untimed", "ctx-a", "2026-02-01", 0), entry("timed", "ctx-a", "2026-03-26", 5)] });
+    expect(wi.contexts.find((c) => c.engagementContextId === "ctx-a")).toMatchObject({
+      hours: 5, entries: 2, firstWorkedDay: "2026-02-01", lastWorkedDay: "2026-03-26",
+    });
   });
 
   it("an unreadable organization ledger is UNKNOWN: the total holds the journal only and says so; an unreadable journal is null, never zero", () => {
