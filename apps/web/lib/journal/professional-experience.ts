@@ -226,6 +226,10 @@ export type ExperienceHourLine = {
   /** Organization lines: of `hours`, attested by the person themselves —
    *  recorded as such, never a confirmation. */
   readonly selfAttestedHours?: number;
+  /** Counted organization period lines: the person's own journal hours on the
+   *  days this period covers (left out of the ledger because the period holds
+   *  them); absent = none. A day two periods cover is named by the first. */
+  readonly journalInside?: { readonly hours: number; readonly confirmedHours: number };
   /** Organization period lines: the figure's stated basis
    *  (`derived.hoursBasis`, written by a correction); absent = not stated. */
   readonly hoursBasis?: { readonly value: string; readonly method: string | null; readonly note: string | null } | null;
@@ -611,12 +615,15 @@ export function deriveProfessionalExperience(input: {
     }
 
     // ── journal lines: the person's own record, once per entry ───────────
+    const countedPeriodOf = (organizationId: string | null, day: string) =>
+      organizationId !== null && isValidIsoDate(day)
+        ? countedPeriods.find(
+            (p) => p.organizationId === organizationId && day >= p.periodStart && day <= p.periodEnd,
+          )
+        : undefined;
     const insideCountedPeriod = (organizationId: string | null, day: string): boolean =>
-      organizationId !== null &&
-      isValidIsoDate(day) &&
-      countedPeriods.some(
-        (p) => p.organizationId === organizationId && day >= p.periodStart && day <= p.periodEnd,
-      );
+      countedPeriodOf(organizationId, day) !== undefined;
+    const journalInside = new Map<string, { hours: number; confirmedHours: number }>();
     const journalLine = (
       l: JournalAllTimeLine,
       org: OrgRef,
@@ -661,6 +668,13 @@ export function deriveProfessionalExperience(input: {
       };
       const outside = l.hoursByDay.filter((d) => !insideCountedPeriod(org.organizationId, d.day));
       const inside = l.hoursByDay.filter((d) => insideCountedPeriod(org.organizationId, d.day));
+      for (const d of inside) {
+        const key = `period:${countedPeriodOf(org.organizationId, d.day)!.id}`;
+        const sum = journalInside.get(key) ?? { hours: 0, confirmedHours: 0 };
+        sum.hours += d.hours;
+        sum.confirmedHours += d.confirmedHours;
+        journalInside.set(key, sum);
+      }
       // Split hours and records by the same accounting day, including timed
       // entries whose date was inferred. Only stated days extend the span.
       // An untimed entry without a day stays outside all organization periods.
@@ -675,6 +689,12 @@ export function deriveProfessionalExperience(input: {
         lines.push(journalLine(l, org, inside, false, insideEntries, insideDays));
       }
     }
+    lines.forEach((l, i) => {
+      const sum = journalInside.get(l.key);
+      if (sum && sum.hours > 0) {
+        lines[i] = { ...l, journalInside: { hours: round2(sum.hours), confirmedHours: round2(sum.confirmedHours) } };
+      }
+    });
   }
 
   // ── the one hours ledger over the same lines ─────────────────────────

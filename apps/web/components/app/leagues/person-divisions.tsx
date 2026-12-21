@@ -48,7 +48,7 @@ function RecordsLink({ href, label, words, external }: { href: string; label: st
 
 const SWATCH_CLASS = {
   confirmed: "bg-brand-blue",
-  recorded: "bg-brand-blue/50",
+  recorded: "bg-brand-blue/70",
   estimated: "border border-ink-500",
 } as const;
 
@@ -93,7 +93,7 @@ function StepPath({ row, label, words }: { row: ActivityDivision; label: string;
       {stepPath(row).map((s) => (
         <span key={s.step} className="flex min-w-0 flex-1 flex-col gap-1" data-stretch={s.step}>
           <span className="relative block h-2.5 overflow-hidden rounded-full border border-ink-600 bg-ink-700">
-            <span className="absolute inset-y-0 left-0 bg-brand-blue/50" style={{ width: `${s.recorded * 100}%` }} />
+            <span className="absolute inset-y-0 left-0 bg-brand-blue/70" style={{ width: `${s.recorded * 100}%` }} />
             <span className="absolute inset-y-0 left-0 bg-brand-blue" style={{ width: `${s.confirmed * 100}%` }} />
           </span>
           <span
