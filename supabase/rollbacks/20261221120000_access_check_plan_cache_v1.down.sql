@@ -9,12 +9,12 @@ declare r record;
 begin
   for r in
     select e.sig, e.want, l.lanname, p.prosecdef, p.provolatile, p.proconfig,
-           md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) as have
+           md5(regexp_replace(p.prosrc, '\s+', '', 'g')) as have
       from (values
-        ('public.is_admin()', '79dbc7aec01124286372d2cf245754f3'),
-        ('public.is_employer()', 'aabd987f563e46ad2b7cda439fcce60b'),
-        ('public.owns_worker(uuid)', 'a98c51bb461fccff298bfc5f9d7d0257'),
-        ('public.worker_profile_discoverable(uuid)', '4f5c55d533a34fe080704ba08c2f002d')
+        ('public.is_admin()', '1073756280297a8eb4f691d67c1d9fc3'),
+        ('public.is_employer()', 'b3a9ad8443ea2fd6be70a01c3d5d1497'),
+        ('public.owns_worker(uuid)', '89c9b54bc6a410befc20da630ba65ceb'),
+        ('public.worker_profile_discoverable(uuid)', 'a2e6ea532c3a07bb92efd2420e7a0397')
       ) as e(sig, want)
       left join pg_proc p on p.oid = to_regprocedure(e.sig)
       left join pg_language l on l.oid = p.prolang
@@ -36,6 +36,8 @@ as $function$
   select exists (select 1 from public.profiles where id = auth.uid() and active_role = 'admin')
   or exists (select 1 from public.profile_roles where profile_id = auth.uid() and role = 'admin')
 $function$;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
 
 create or replace function public.is_employer()
  returns boolean
@@ -65,6 +67,8 @@ as $function$
     false
   )
 $function$;
+revoke all on function public.is_employer() from public, anon;
+grant execute on function public.is_employer() to authenticated, service_role;
 
 create or replace function public.owns_worker(w uuid)
  returns boolean
@@ -76,6 +80,8 @@ as $function$
     select 1 from public.workers x where x.id = w and x.profile_id = auth.uid()
   )
 $function$;
+revoke all on function public.owns_worker(uuid) from public, anon;
+grant execute on function public.owns_worker(uuid) to authenticated;
 
 create or replace function public.worker_profile_discoverable(p_profile uuid)
  returns boolean
@@ -100,3 +106,5 @@ as $function$
       and r.status in ('submitted', 'in_review', 'needs_followup', 'approved')
   )
 $function$;
+revoke all on function public.worker_profile_discoverable(uuid) from public, anon;
+grant execute on function public.worker_profile_discoverable(uuid) to authenticated;

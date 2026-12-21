@@ -21,7 +21,8 @@
 -- cached, only the plan: a revoked right is refused on the next call.
 --
 -- GUARD. The file refuses to run if any function is not exactly the revision
--- it was written against, so it can never overwrite a later rule.
+-- it was written against (spacing aside), so it can never overwrite a later
+-- rule. The GRANT lines restate the grants production has today.
 --
 -- NOT TOUCHED. manages_organization, owns_company, owns_agency and
 -- can_manage_project run only for a row that already has a relationship, so
@@ -39,12 +40,12 @@ declare r record;
 begin
   for r in
     select e.sig, e.want, l.lanname, p.prosecdef, p.provolatile, p.proconfig,
-           md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) as have
+           md5(regexp_replace(p.prosrc, '\s+', '', 'g')) as have
       from (values
-        ('public.is_admin()', '67cb5516a2f6fc5fb6c906484b149673'),
-        ('public.is_employer()', 'a9b453a854aa9f47604346730850d550'),
-        ('public.owns_worker(uuid)', '0e1fe3b5086205835a4a4031e819faa2'),
-        ('public.worker_profile_discoverable(uuid)', '90fa57da3dcca1dd20452136bbfb62b1')
+        ('public.is_admin()', '134587b8ae9bb00353a6f766e9a9a24e'),
+        ('public.is_employer()', '092b9c4ca878f50fd544aaea5c8932ae'),
+        ('public.owns_worker(uuid)', '317aba13a3e40b1998e3e700336458af'),
+        ('public.worker_profile_discoverable(uuid)', '1e6987c95a25c589bcf9309115d1943e')
       ) as e(sig, want)
       left join pg_proc p on p.oid = to_regprocedure(e.sig)
       left join pg_language l on l.oid = p.prolang
@@ -70,6 +71,8 @@ begin
   );
 end
 $function$;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
 
 create or replace function public.is_employer()
  returns boolean
@@ -103,6 +106,8 @@ begin
   );
 end
 $function$;
+revoke all on function public.is_employer() from public, anon;
+grant execute on function public.is_employer() to authenticated, service_role;
 
 create or replace function public.owns_worker(w uuid)
  returns boolean
@@ -118,6 +123,8 @@ begin
   );
 end
 $function$;
+revoke all on function public.owns_worker(uuid) from public, anon;
+grant execute on function public.owns_worker(uuid) to authenticated;
 
 create or replace function public.worker_profile_discoverable(p_profile uuid)
  returns boolean
@@ -146,3 +153,5 @@ begin
   );
 end
 $function$;
+revoke all on function public.worker_profile_discoverable(uuid) from public, anon;
+grant execute on function public.worker_profile_discoverable(uuid) to authenticated;
