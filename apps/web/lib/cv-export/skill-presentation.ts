@@ -416,3 +416,9 @@ export function countDeclaredSkills(input: {
     nameOf: input.nameOf,
   }).visible;
 }
+
+/** How much a skill is used, for ordering only: the larger of its own time and
+ *  the mixed work it was part of. Never their sum; unread is last. */
+export function skillUseHours(facts: SkillPracticeFacts | null | undefined): number {
+  return facts ? Math.max(facts.attributedHours, facts.sharedHours) : -1;
+}
