@@ -19,16 +19,24 @@ const at = (needle: string) => {
 };
 
 describe("scouting: the chosen need comes first", () => {
-  it("the explanation renders above the picker only when no need is shown", () => {
+  it("with no need, the need door comes first and the explanation follows it", () => {
+    expect(at("{/* Demand picker */}")).toBeLessThan(at('testId="scouting-no-demands-cta"'));
+    expect(at('testId="scouting-no-demands-cta"')).toBeLessThan(at("{selected ? null : ("));
     expect(page).toMatch(/\{selected \? null : \(\s*<>\s*\{guidanceTop\}\s*\{supply\}\s*\{guidanceBottom\}/);
     expect(at("{/* Demand picker */}")).toBeLessThan(at('data-testid="scouting-not-structured"'));
   });
 
   it("with a need shown, the explanation follows the results", () => {
+    // The results are the need's own section (ScoutingNeed), streamed in after
+    // the picker; the explanation stands after that section.
     const tail = page.lastIndexOf("{guidanceTop}");
-    expect(tail).toBeGreaterThan(at('data-testid="scouting-not-structured"'));
-    expect(tail).toBeGreaterThan(at('data-testid="scouting-hand-raisers-unassessed"'));
-    expect(page.slice(tail - 200, tail)).toMatch(/\{selected \? \(/);
+    expect(tail).toBeGreaterThan(at("<ScoutingNeed\n"));
+    const section = at("async function ScoutingNeed({");
+    expect(section).toBeLessThan(at('data-testid="scouting-not-structured"'));
+    expect(section).toBeLessThan(at('data-testid="scouting-hand-raisers-unassessed"'));
+    // …inside the same boundary, so it never shows first and then moves down.
+    expect(page.slice(at("<ScoutingNeed\n"), tail)).not.toContain("</Suspense>");
+    expect(page).toMatch(/\{selected \? \(\s*<Suspense\s+key=\{selected\}/);
   });
 
   it("an unstructured need with no hand raised offers the available workforce right under its card", () => {

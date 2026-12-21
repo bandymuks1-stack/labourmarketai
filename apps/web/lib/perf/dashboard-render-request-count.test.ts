@@ -1,5 +1,5 @@
 import { appendFileSync, writeFileSync } from "node:fs";
-import { isValidElement, type ReactNode } from "react";
+import { isValidElement, Suspense, type ReactNode } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -110,11 +110,38 @@ const TABLE_ROWS: Record<string, unknown[]> = {
   companies: [{ id: CO, profile_id: USER, legal_name: "Org UAB", display_name: "Org", company_type: "construction" }],
 };
 
+/** One open need with one related worker, for the scouting page opened on it. */
+const NEED = "00000000-0000-4000-8000-0000000000d1";
+const CANDIDATE = "00000000-0000-4000-8000-0000000000e1";
+const NEED_ROWS: Record<string, unknown[]> = {
+  customer_requests: [
+    {
+      id: NEED,
+      profile_id: USER,
+      kind: "customer_request",
+      title: "Sandėlio darbuotojas",
+      status: "submitted",
+      need_summary: "warehouse worker order picking",
+      country: "LT",
+      payload: null,
+      created_at: "2026-10-01T08:00:00Z",
+    },
+  ],
+  skills: [{ id: "sk-1", slug: "order-picking", esco_uri: null }],
+  worker_skills: [
+    { worker_id: CANDIDATE, skill_id: "sk-1", source: "self_declared", verified: false, skills: { slug: "order-picking", esco_uri: null } },
+  ],
+  workers: [
+    { id: CANDIDATE, profile_id: "p-1", display_name: "Ona", availability_status: "available", current_location_country: "LT", preferred_countries: ["LT"], experience_years: 3, created_at: "2026-09-01T00:00:00Z", updated_at: "2026-10-01T00:00:00Z" },
+  ],
+};
+let needRows = false;
+
 function fixture(c: Call): { data: unknown; error: unknown; count: number } {
   const rows = applyFilters(
     c,
     c.kind === "from"
-      ? (TABLE_ROWS[c.name] ?? [])
+      ? ((needRows ? NEED_ROWS[c.name] : undefined) ?? TABLE_ROWS[c.name] ?? [])
       : c.name === "read_companies_private_v1"
         ? (TABLE_ROWS.companies ?? [])
         : [],
@@ -151,6 +178,7 @@ async function idle(): Promise<void> {
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
 }
 async function measureWaves(run: () => Promise<unknown>): Promise<number> {
+  waiting.length = 0; // reads a first-screen run left unanswered
   wavesMode = true;
   let done = false;
   let failure: unknown = null;
@@ -301,10 +329,15 @@ vi.mock("@/lib/notifications/event-emitters", async (orig) => ({
 
 async function beginRequest(): Promise<void> {
   log.length = 0;
+  needRows = false;
   for (const s of requestStores) s.clear();
   const { clearBadgeCache } = await import("@/lib/perf/badge-ttl-cache");
   clearBadgeCache();
 }
+
+/** On: the walk does not wait for what sits inside a Suspense boundary, so a
+ *  run ends when the FIRST SCREEN (everything outside one) can be sent. */
+let firstScreenOnly = false;
 
 /** A minimal server-component walk: call every ASYNC function component in
  *  the returned tree (those are the server components that read), descend
@@ -312,6 +345,12 @@ async function beginRequest(): Promise<void> {
  *  element without calling it (client components are never invoked). */
 async function renderServerTree(node: unknown, depth = 0): Promise<void> {
   if (depth > 60 || node === null || node === undefined || typeof node !== "object") return;
+  // FIRST SCREEN: what sits inside a boundary runs beside it and streams in
+  // after it. Its own failure is the full run's to report.
+  if (firstScreenOnly && isValidElement(node) && node.type === Suspense) {
+    void renderServerTree((node.props as { children?: unknown }).children, depth + 1).catch(() => undefined);
+    return;
+  }
   if (Array.isArray(node)) {
     await Promise.all(node.map((n) => renderServerTree(n, depth + 1)));
     return;
@@ -348,6 +387,10 @@ const PAGES = {
   "/dashboard/company?view=today": async () => (await import("@/app/[locale]/dashboard/company/page")) as PageModule,
   "/dashboard/company/people": async () =>
     (await import("@/app/[locale]/dashboard/company/people/page")) as PageModule,
+  "/dashboard/company/scouting": async () =>
+    (await import("@/app/[locale]/dashboard/company/scouting/page")) as PageModule,
+  [`/dashboard/company/scouting?request=${NEED}`]: async () =>
+    (await import("@/app/[locale]/dashboard/company/scouting/page")) as PageModule,
 } as const;
 type PagePath = keyof typeof PAGES;
 
@@ -367,12 +410,25 @@ async function renderPageOnly(path: PagePath): Promise<void> {
 /** ONE request: the dashboard layout, the nested layouts and the page render
  *  concurrently (Next renders the segments of one request in parallel). */
 async function renderRequest(path: PagePath): Promise<void> {
+  needRows = path.includes("?request=");
   await Promise.all([renderLayout(), renderNestedLayouts(path), renderPageOnly(path)]);
 }
 
 const sig = (c: Call) => `${c.kind} ${c.name} ${c.ops.join(".")}`;
 
-async function measure(run: () => Promise<void>, label: string): Promise<{ calls: number; waves: number }> {
+type Measured = { calls: number; waves: number; firstScreen: number };
+
+function writeWaves(label: string, kind: string): void {
+  if (!process.env.TRACE_OUT) return;
+  writeFileSync(
+    `${process.env.TRACE_OUT}.${label.replace(/[^a-z0-9]+/gi, "_")}.${kind}.txt`,
+    waveTrace
+      .map((w, i) => [`wave ${i + 1}`, ...w.map((c) => `  ${sig(c).slice(0, 160)}`)].join("\n"))
+      .join("\n") + "\n",
+  );
+}
+
+async function measure(run: () => Promise<void>, label: string): Promise<Measured> {
   await beginRequest();
   await run();
   const calls = log.length;
@@ -384,15 +440,15 @@ async function measure(run: () => Promise<void>, label: string): Promise<{ calls
   }
   await beginRequest();
   const waves = await measureWaves(run);
-  if (process.env.TRACE_OUT) {
-    writeFileSync(
-      `${process.env.TRACE_OUT}.${label.replace(/[^a-z0-9]+/gi, "_")}.waves.txt`,
-      waveTrace
-        .map((w, i) => [`wave ${i + 1}`, ...w.map((c) => `  ${sig(c).slice(0, 160)}`)].join("\n"))
-        .join("\n") + "\n",
-    );
-  }
-  return { calls, waves };
+  writeWaves(label, "waves");
+  await beginRequest();
+  firstScreenOnly = true;
+  const firstScreen = await measureWaves(run).finally(() => {
+    firstScreenOnly = false;
+  });
+  await idle();
+  writeWaves(label, "first-screen");
+  return { calls, waves, firstScreen };
 }
 
 const duplicates = (): string[] => {
@@ -401,7 +457,7 @@ const duplicates = (): string[] => {
   return [...seen.entries()].filter(([, n]) => n > 1).map(([k, n]) => `${n}x ${k}`);
 };
 
-const measured: Record<string, { calls: number; waves: number }> = {};
+const measured: Record<string, Measured> = {};
 
 // The first render imports the whole loader graph; warm it once outside the
 // per-test timeout.
@@ -452,7 +508,8 @@ describe("the session facts every dashboard request shares are ONE read each", (
           c.ops.some((op) => /^(?:is|not|filter)\(\["archived_at",/.test(op)),
       ),
     ).toHaveLength(0);
-    if (path.startsWith("/dashboard/company")) {
+    // The scouting page asks nothing about brigades of its own.
+    if (path.startsWith("/dashboard/company") && !path.startsWith("/dashboard/company/scouting")) {
       const teamReads = log.filter(
         (c) => c.kind === "from" && c.name === "organizations" && c.ops.includes('eq(["organization_type","team"])'),
       );
@@ -496,23 +553,35 @@ describe.each(Object.keys(PAGES) as PagePath[])("one %s request (layout + page)"
 //   /dashboard/communication    30 / 9  ->  25 / 6
 //   /dashboard/company          59 / 14 ->  50 / 7
 //   /dashboard/company/people   55 / 18 ->  47 / 7
-const BOUNDS: Record<"layout" | PagePath, { calls: number; waves: number }> = {
-  layout: { calls: 23, waves: 6 },
+//
+// `firstScreen` = the sequential waves before everything OUTSIDE a Suspense
+// boundary can be sent (header, decision strip or its placeholder, main
+// actions). Before -> after the 2026-12-21 pass, same fixture
+// (`calls / waves / firstScreen`):
+//   /dashboard                          30 / 6 / 6 -> 30 / 4 / 4
+//   /dashboard/company                  53 / 7 / 7 -> 53 / 5 / 4
+//   /dashboard/company/scouting         26 / 4 / 4 -> 26 / 3 / 3
+//   the same page opened on one need    60 / 9 / 9 -> 60 / 9 / 4
+const BOUNDS: Record<"layout" | PagePath, Measured> = {
+  layout: { calls: 23, waves: 6, firstScreen: 4 },
   // +1 (2026-11-07): the organization's active engagements, for why nothing waits to be
-  // approved on the first screen. It shares a wave, so the waves stay at 6.
-  "/dashboard": { calls: 30, waves: 6 },
-  "/dashboard/journal": { calls: 25, waves: 5 },
+  // approved on the first screen. It shares a wave, so it adds no wave.
+  "/dashboard": { calls: 30, waves: 4, firstScreen: 4 },
+  "/dashboard/journal": { calls: 25, waves: 5, firstScreen: 3 },
   // Instructions and the unread inbox share the caller's active participant rows.
-  "/dashboard/communication": { calls: 24, waves: 6 },
+  "/dashboard/communication": { calls: 24, waves: 6, firstScreen: 4 },
   // +1 on company routes: disbanded brigades remain readable with no active
   // brigade. The separate, bounded history read shares the active-list wave.
   // +3 calls, +0 waves (2026-12-14): the market-for-you reads (open needs to offer on,
   // its readiness probe, partner offerings) run inside the page's one parallel batch.
-  "/dashboard/company": { calls: 53, waves: 7 },
+  "/dashboard/company": { calls: 53, waves: 5, firstScreen: 4 },
   // The prototype view (2026-11-07), measured with no reviewable entries in the fixture:
   // its queue, skills, links, metrics and exception reads run only when something waits.
   // It skips the default page's reads, so it costs less than the page it lives on.
-  "/dashboard/company?view=today": { calls: 39, waves: 5 },
+  "/dashboard/company?view=today": { calls: 39, waves: 5, firstScreen: 5 },
   // The default team view defers import readback and employment until selected.
-  "/dashboard/company/people": { calls: 41, waves: 6 },
+  "/dashboard/company/people": { calls: 41, waves: 6, firstScreen: 6 },
+  "/dashboard/company/scouting": { calls: 26, waves: 3, firstScreen: 3 },
+  // One open need with one candidate: the picker and the candidates stream in.
+  [`/dashboard/company/scouting?request=${NEED}`]: { calls: 60, waves: 9, firstScreen: 4 },
 };

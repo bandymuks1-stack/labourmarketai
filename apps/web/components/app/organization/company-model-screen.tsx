@@ -70,8 +70,11 @@ export async function CompanyModelScreen({
         {t("title")}
       </h2>
       {/* What needs the owner first: the real reviewable-entry queue, approved
-          right here (honest unknown when unreadable, says why when empty). */}
-      <OrganizationApprovalsCard />
+          right here (honest unknown when unreadable, says why when empty).
+          Its own boundary: the home does not wait for the review queue. */}
+      <Suspense fallback={<div data-testid="organization-approvals-pending" className="min-h-[6rem]" aria-hidden />}>
+        <OrganizationApprovalsCard />
+      </Suspense>
       {learnerInviteOrganizationId ? (
         <Link
           href={learnerInviteHref(learnerInviteOrganizationId) as "/dashboard/network"}
