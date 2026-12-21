@@ -5,7 +5,6 @@ import {
   provenanceTextKey,
   provenanceTextParams,
   strongestProvenance,
-  PROVENANCE_UNREADABLE_CONFIRMER,
   type ProvenanceConfirmation,
 } from "./provenance";
 
@@ -98,14 +97,14 @@ describe("deriveProvenance — truth table", () => {
     expect(provenanceTextParams(p, fmt)).toEqual({ org: "E2E Walker UAB", date: "2026-09-05" });
   });
 
-  it("confirmation WITHOUT a readable org → EMPLOYER_CONFIRMED with the dash, never a fake name", () => {
+  it("confirmation WITHOUT a readable org → EMPLOYER_CONFIRMED said without a name, never a dash or a fake name", () => {
     const p = deriveProvenance({ confirmations: [approved(null, "2026-09-05T10:00:00Z")] });
     expect(p.class).toBe("EMPLOYER_CONFIRMED");
     if (p.class !== "EMPLOYER_CONFIRMED") throw new Error("unreachable");
     expect(p.confirmedBy).toBeNull();
     const params = provenanceTextParams(p, fmt);
-    expect(params.org).toBe(PROVENANCE_UNREADABLE_CONFIRMER);
-    expect(params.org).toBe("—");
+    expect(provenanceTextKey(p)).toBe("employerConfirmedUnnamed");
+    expect(params).toEqual({ date: "2026-09-05" });
     // A whitespace-only name is not a name either.
     const blank = deriveProvenance({ confirmations: [approved("   ", "2026-09-05T10:00:00Z")] });
     expect(blank.class === "EMPLOYER_CONFIRMED" && blank.confirmedBy).toBeNull();

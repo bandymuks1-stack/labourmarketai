@@ -5,6 +5,7 @@ import {
   Thermometer,
 } from "lucide-react";
 
+import type { ReactNode } from "react";
 import type { WorkerPlayerCard as WorkerPlayerCardData } from "@/lib/player-card/player-card";
 import { statedIsoText } from "@/lib/cv/period-dates";
 import { CountUp } from "@/components/app/today/count-up";
@@ -272,6 +273,7 @@ export function WorkerPlayerCard({
   sample = false,
   initialMode = "identity",
   directionDoor = false,
+  divisions = null,
 }: {
   card: WorkerPlayerCardData;
   labels: PlayerCardLabels;
@@ -294,6 +296,9 @@ export function WorkerPlayerCard({
   /** The person has a direction block on their profile (a worker row): the
    *  NEXT lens then leads to it. The mount says so from its own read. */
   directionDoor?: boolean;
+  /** The person's divisions (`CardDivisions`), from the mount's own reading.
+   *  They lead the WORK lens; a mount without the reading shows none. */
+  divisions?: ReactNode;
 }) {
   const confirmed = card.workCardConfirmed;
   // Honest readiness signals (real met/total), drives the status ring + line.
@@ -876,6 +881,7 @@ export function WorkerPlayerCard({
           identity: null,
           work: (
             <>
+              {divisions}
               {secJ}
               {secG}
               {secEvidenceChart}

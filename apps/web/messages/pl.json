@@ -8243,10 +8243,9 @@
     "thermoMissingBoth": "Za mało danych rynkowych",
     "thermoSmallSample": "Mała próba (n<5) — należy interpretować z ostrożnością.",
     "readinessPanel": {
-      "title": "Jak poprawić swoją gotowość",
-      "intro": "Oto, co warto uzupełnić, aby wzmocnić swoją kartę.",
-      "allReady": "Państwa karta jest uzupełniona. Dokumenty nie wchodzą w gotowość — przy pracy w konkretnym kraju uzgadnia się je z pracodawcą przed porozumieniem.",
-      "countryFit": "Przy pracy w innym kraju jego prawo może wymagać określonych dokumentów (np. A1 przy delegowaniu lub zezwolenia na pracę dla obywateli spoza UE / EOG). Nie muszą ich Państwo tu przesyłać, a ich brak nie obniża Państwa gotowości: konkretne dokumenty obie strony sprawdzają przed ostatecznym porozumieniem. System nigdy nie obiecuje prawa do pracy tam, gdzie prawo wymaga zezwolenia."
+      "title": "Gotowość",
+      "allReady": "Karta uzupełniona. Dokumenty osobno.",
+      "countryFit": "Praca w innym kraju może wymagać dokumentów (np. A1 lub zezwolenia na pracę)."
     },
     "readinessSteps": {
       "pillar": {
@@ -16820,6 +16819,7 @@
     "evidenceSelfConfirmed": "Potwierdzili to Państwo sami — niepotwierdzone niezależnie",
     "evidenceClientAccepted": "Zaakceptowano przez zleceniodawcę — niepotwierdzone przez pracodawcę",
     "employerConfirmed": "Potwierdzone przez {org}, {date}",
+    "employerConfirmedUnnamed": "Potwierdzone przez pracodawcę, {date}",
     "employerConfirmedNoDate": "Potwierdzone przez pracodawcę",
     "systemDerived": "Wywnioskowane z: {source}"
   },

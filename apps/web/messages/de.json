@@ -8243,10 +8243,9 @@
     "thermoMissingBoth": "Unzureichende Marktdaten",
     "thermoSmallSample": "Kleine Stichprobe (n<5) — mit Vorsicht interpretieren.",
     "readinessPanel": {
-      "title": "So verbessern Sie Ihre Bereitschaft",
-      "intro": "Das sollten Sie als Nächstes vervollständigen, um Ihre Karte zu stärken.",
-      "allReady": "Ihre Profilkarte ist vollständig. Dokumente zählen nicht zur Bereitschaft — für die Arbeit in einem bestimmten Land werden sie vor der Vereinbarung mit dem Arbeitgeber abgestimmt.",
-      "countryFit": "Bei Arbeit in einem anderen Land können dessen Gesetze bestimmte Dokumente verlangen (zum Beispiel A1 bei einer Entsendung oder eine Arbeitserlaubnis für Nicht-EU- / EWR-Bürger). Sie müssen sie hier nicht hochladen, und ohne sie sinkt Ihre Bereitschaft nicht: Beide Seiten prüfen die konkreten Dokumente vor der endgültigen Vereinbarung. Das System verspricht nie ein Recht auf Arbeit, wo das Gesetz eine Erlaubnis verlangt."
+      "title": "Bereitschaft",
+      "allReady": "Karte vollständig. Dokumente separat.",
+      "countryFit": "Arbeit in einem anderen Land kann Dokumente erfordern (zum Beispiel A1 oder eine Arbeitserlaubnis)."
     },
     "readinessSteps": {
       "pillar": {
@@ -16820,6 +16819,7 @@
     "evidenceSelfConfirmed": "Von Ihnen selbst bestätigt — noch nicht unabhängig bestätigt",
     "evidenceClientAccepted": "Vom Auftraggeber akzeptiert — nicht von einem Arbeitgeber bestätigt",
     "employerConfirmed": "Bestätigt von {org}, {date}",
+    "employerConfirmedUnnamed": "Von einem Arbeitgeber bestätigt, {date}",
     "employerConfirmedNoDate": "Von einem Arbeitgeber bestätigt",
     "systemDerived": "Abgeleitet aus: {source}"
   },

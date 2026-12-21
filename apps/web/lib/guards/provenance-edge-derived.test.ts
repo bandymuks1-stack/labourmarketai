@@ -72,6 +72,7 @@ const PROVENANCE_KEYS = [
   // claim by a different party than the employer class, never the gold edge.
   "evidenceClientAccepted",
   "employerConfirmed",
+  "employerConfirmedUnnamed",
   "employerConfirmedNoDate",
   "systemDerived",
 ] as const;
@@ -179,7 +180,7 @@ describe("3. words", () => {
 
   it("EN: 'confirmed by' only on the EMPLOYER_CONFIRMED keys; every other class says not yet confirmed", () => {
     const en = provenanceOf("en");
-    for (const k of ["employerConfirmed", "employerConfirmedNoDate"]) {
+    for (const k of ["employerConfirmed", "employerConfirmedUnnamed", "employerConfirmedNoDate"]) {
       expect(en[k]).toMatch(/^Confirmed by /);
     }
     for (const k of ["selfDeclared", "evidenceRecorded", "evidenceEntries", "evidenceDocument", "evidenceEntriesAndDocument"]) {

@@ -7782,10 +7782,9 @@
     "thermoMissingBoth": "Utilstrækkelige markedsdata",
     "thermoSmallSample": "Lille stikprøve (n<5) — fortolk med forsigtighed.",
     "readinessPanel": {
-      "title": "Sådan forbedrer du din parathed",
-      "intro": "Her er, hvad du kan udfylde som det næste for at gøre dit kort stærkere.",
-      "allReady": "Dit profilkort er komplet. Dokumenter indgår ikke i paratheden — for arbejde i et bestemt land aftales de med arbejdsgiveren før aftalen.",
-      "countryFit": "Hvis du arbejder i et andet land, kan dets love kræve bestemte dokumenter (for eksempel A1 ved udstationering eller en arbejdstilladelse for borgere uden for EU/EØS). Du behøver ikke uploade dem her, og at de mangler, sænker aldrig din parathed: begge parter kontrollerer de konkrete dokumenter før den endelige aftale. Systemet lover aldrig ret til at arbejde, hvor loven kræver en tilladelse."
+      "title": "Parathed",
+      "allReady": "Kortet er komplet. Dokumenter separat.",
+      "countryFit": "Arbejde i et andet land kan kræve dokumenter (for eksempel A1 eller en arbejdstilladelse)."
     },
     "readinessSteps": {
       "pillar": {
@@ -16359,6 +16358,7 @@
     "evidenceSelfConfirmed": "Du har selv bekræftet dette — ikke uafhængigt bekræftet",
     "evidenceClientAccepted": "Godkendt af kunden — ikke bekræftet af en arbejdsgiver",
     "employerConfirmed": "Bekræftet af {org}, {date}",
+    "employerConfirmedUnnamed": "Bekræftet af en arbejdsgiver, {date}",
     "employerConfirmedNoDate": "Bekræftet af en arbejdsgiver",
     "systemDerived": "Udledt af: {source}"
   },

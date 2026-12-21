@@ -8243,10 +8243,9 @@
     "thermoMissingBoth": "Insufficient market data",
     "thermoSmallSample": "Small sample (n<5) — interpret with care.",
     "readinessPanel": {
-      "title": "How to improve your readiness",
-      "intro": "Here is what to complete next to make your card stronger.",
-      "allReady": "Your profile card is complete. Documents are not part of readiness — for work in a particular country they are agreed with the employer before the agreement.",
-      "countryFit": "Working in another country, its laws may require certain documents (for example A1 when posted, or a work permit for non-EU / EEA citizens). You don't need to upload them here and not having them never lowers your readiness: both parties check the specific documents before the final agreement. The system never promises the right to work where the law requires a permit."
+      "title": "Readiness",
+      "allReady": "Card complete. Documents are separate.",
+      "countryFit": "Work in another country may require documents (for example A1 or a work permit)."
     },
     "readinessSteps": {
       "pillar": {
@@ -16820,6 +16819,7 @@
     "evidenceSelfConfirmed": "You confirmed this yourself — not independently confirmed",
     "evidenceClientAccepted": "Accepted by the client — not confirmed by an employer",
     "employerConfirmed": "Confirmed by {org}, {date}",
+    "employerConfirmedUnnamed": "Confirmed by an employer, {date}",
     "employerConfirmedNoDate": "Confirmed by an employer",
     "systemDerived": "Derived from: {source}"
   },
