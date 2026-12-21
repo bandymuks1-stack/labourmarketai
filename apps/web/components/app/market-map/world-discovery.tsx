@@ -21,9 +21,11 @@ import {
   useOwnLocation,
 } from "./map-location-controls";
 import type { MapIdentity } from "./own-location-layer";
+import { ProjectCrewRow } from "./project-crew-row";
 import { createUtcFormatter } from "@/lib/time/display";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
-import { loadWorldViewAction } from "@/lib/market-map/world-actions";
+import { loadProjectCrewsAction, loadWorldViewAction } from "@/lib/market-map/world-actions";
+import { crewFaces, type ProjectCrew } from "@/lib/projects/project-crew-model";
 import {
   DEFAULT_WORLD_BOUNDS,
   DEFAULT_WORLD_ZOOM,
@@ -340,6 +342,38 @@ export function WorldDiscovery({
         members: c.members,
         moreMembers: c.moreMembers,
       }));
+  // Who is on the projects in view. Asked once per set of projects; a place
+  // whose crew was not read simply shows its projects, as before.
+  const crewKey =
+    layerKey === "projects"
+      ? worldClusters.flatMap((c) => c.members.map((m) => projectIdOfMember(m.id)).filter((id) => id !== null)).sort().join(",")
+      : "";
+  const [crewByProject, setCrewByProject] = useState<ReadonlyMap<string, ProjectCrew>>(new Map());
+  useEffect(() => {
+    if (!crewKey) return;
+    let current = true;
+    loadProjectCrewsAction(crewKey.split(",")).then(
+      (crews) => {
+        if (current) setCrewByProject(new Map(crews.map((crew) => [crew.projectId, crew])));
+      },
+      () => {
+        if (current) setCrewByProject(new Map());
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [crewKey]);
+  const crewByPlace = useMemo(
+    () =>
+      new Map(
+        (view?.layer === "projects" ? view.clusters : []).map((c) => [
+          c.key,
+          crewFaces(c.members.flatMap((m) => crewByProject.get(projectIdOfMember(m.id) ?? "") ?? [])),
+        ]),
+      ),
+    [view, crewByProject],
+  );
   const counts = staticLayer ? null : (view?.counts ?? null);
   const stateKind: LayerStateKind = staticLayer
     ? rows.length > 0
@@ -467,6 +501,7 @@ export function WorldDiscovery({
         onFocusLeft={leavePlace}
         onViewportChange={onViewportChange}
         onSelectAnchor={onSelectAnchor}
+        crews={crewByPlace}
         own={
           ownLocation
             ? overlayFor(own, {
@@ -596,6 +631,7 @@ export function WorldDiscovery({
                         // A project opens from its place; access is decided by the
                         // project page itself, exactly as from the project list.
                         const projectId = projectIdOfMember(m.id);
+                        const crew = projectId ? crewByProject.get(projectId) : undefined;
                         return (
                           <li key={m.id}>
                             {projectId ? (
@@ -621,6 +657,7 @@ export function WorldDiscovery({
                                 {periodText(m.period)}
                               </span>
                             ) : null}
+                            {crew ? <ProjectCrewRow crew={crew} workspaceId={m.workspaceId} /> : null}
                           </li>
                         );
                       })}

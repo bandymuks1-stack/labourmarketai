@@ -17,6 +17,8 @@ import {
   type MarketMapView,
   type MarketRegion,
 } from "./market-map-model";
+import type { CrewPerson } from "@/lib/projects/project-crew-model";
+import { crewPinHtml } from "./crew-pin";
 import { mountLeafletMap } from "./leaflet-engine";
 import {
   drawOwnLocation,
@@ -65,6 +67,7 @@ export function MarketMap({
   own,
   focus = null,
   onFocusLeft,
+  crews,
 }: {
   view: MarketMapView;
   mode?: MarketMapMode;
@@ -130,6 +133,12 @@ export function MarketMap({
    * stop saying (in the address, in a link back) that the map is on it.
    */
   onFocusLeft?: () => void;
+  /**
+   * The people at an anchor's place, by anchor id: the crew of the viewer's own
+   * projects there, never a person's own location. Drawn over the circle, which
+   * stays the control.
+   */
+  crews?: ReadonlyMap<string, readonly CrewPerson[]>;
 }) {
   // Origin labels live in the small `map` namespace — the one root every
   // surface that mounts this component (marketing landing, dashboard,
@@ -358,6 +367,19 @@ export function MarketMap({
           },
         );
         circle.addTo(group);
+        const faces = crews?.get(a.id);
+        if (faces && faces.length > 0) {
+          L.marker([a.lat, a.lng], {
+            icon: L.divIcon({
+              html: crewPinHtml(faces),
+              className: "lm-map-crew-pin",
+              iconSize: [130, 32],
+              iconAnchor: [65, 32 + radius + 6],
+            }),
+            interactive: false,
+            keyboard: false,
+          }).addTo(group);
+        }
 
         if (onSelectRegion || onSelectAnchor) {
           // A marker that acts must look like it acts, and must be reachable
@@ -392,7 +414,7 @@ export function MarketMap({
         }
       }
     }
-  }, [ready, view, layer, selectedCode, onSelectRegion, onSelectAnchor, revealCount]);
+  }, [ready, view, layer, selectedCode, onSelectRegion, onSelectAnchor, revealCount, crews]);
 
   // ── frame the market: the anchors drawn, or Europe when there are none ────
   //
