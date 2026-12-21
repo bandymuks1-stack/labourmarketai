@@ -684,9 +684,9 @@ function Recommendations({
       {items.map((r) => (
         <li key={r.text} className="rounded-card border border-ink-500 bg-ink-800/50 p-3">
           <p className="text-basis text-text-primary">{r.text}</p>
-          {/* The basis is not decoration: a recommendation that cannot state
-              the fact it came from is the fabricated-AI this platform bans. */}
-          <p className="mt-1 text-meta text-text-muted">{r.basis}</p>
+          {/* A stated fact behind the step (3 of 4 skills, a missing document),
+              never a sentence about where suggestions come from. */}
+          {r.basis ? <p className="mt-1 text-meta text-text-muted">{r.basis}</p> : null}
           {r.chipId ? (
             <button
               type="button"
@@ -901,7 +901,7 @@ function WorkBody({
     <div className="flex flex-col" data-testid="context-panel-work">
       {/* `view.invitations` is rendered ABOVE the map by the panel body, not
           here — see the note there. One mount, one place. */}
-      <p className="text-basis text-text-secondary">{view.headline}</p>
+      {view.headline ? <p className="text-basis text-text-secondary">{view.headline}</p> : null}
       {view.facts.length > 0 && <Facts facts={view.facts} />}
       {view.recommendations.length > 0 && (
         <>

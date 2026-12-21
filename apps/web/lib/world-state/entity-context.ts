@@ -66,13 +66,14 @@ export interface ContextRelated {
 }
 
 /**
- * A next step the REAL data supports. `basis` is the fact it was derived from,
- * shown to the user: a recommendation whose reason cannot be stated is exactly
- * the fake-AI this platform forbids.
+ * A next step the REAL data supports. `basis` is the concrete fact it was
+ * derived from, shown to the user. `null` when the step itself names that fact
+ * ("You work today and nothing is recorded"): a sentence about the source would
+ * only repeat it (decision 0032).
  */
 export interface ContextRecommendation {
   readonly text: string;
-  readonly basis: string;
+  readonly basis: string | null;
   /** An EXISTING conversation chip id (`logwork`, `f:worker.*`, …) — the panel
    *  owns no action of its own; it dispatches into the canonical chat
    *  handler. `null` = information only. */
