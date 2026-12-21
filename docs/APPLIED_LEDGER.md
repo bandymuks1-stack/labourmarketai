@@ -2997,3 +2997,33 @@ Not re-verified here: each migration's own read-back, which its PR recorded when
 - Read-back: 10 of 10 rows `company_request`; the company-side `demand_list` shows all 10; the in-file before/after fingerprint proved user content unchanged.
 - After the apply, a 0-row branch (notice, nothing changed) was added to the file and to its rollback so a fresh database replaying every migration passes (isolated CI). The 10-row path is unchanged, so the repository body now differs from the applied body only by that branch and comments; `migration-ledger-parity.mjs` content comparison will report this file as DIFFERS for that reason.
 - Rollback: `supabase/rollbacks/20261209120000_reclassify_subcontract_needs_v1.down.sql` (reverses only rows marked `OI-194`; 0 marked rows → notice, nothing changed).
+
+## 2026-12-21 — a team moves between projects in one transaction (#4149)
+
+- APPLIED TO PROD on 2026-12-21 at 10:10:49 UTC by the Codex session through Supabase MCP `apply_migration`, after the merge of #4149 (squash `14d5e0f2`, head `606a255f8ccd3ec5c7fa7ae63b47d709dd20928a`) and its successful deploy (deploy-vps 50773142016). The owner approved this SQL separately, in the Codex chat, as reported by Codex.
+- File: `supabase/migrations/20261220194912_team_assignment_move_between_projects.sql`, SHA256 `fbe033759b60ead134dd372d78532f906f73bab31aa42a2f01d8b775ebb75751`.
+- Production ledger: name `team_assignment_move_between_projects`, version `20261221101049`. Never re-apply it by repository filename.
+- Change: nullable column `team_assignments.move_request_id`, its partial unique index `team_assignments_move_request_v1`, and the SECURITY DEFINER function `move_team_assignment_v1(uuid, uuid, uuid, uuid[])`. No RLS policy, table grant or existing row changed.
+- Read-back (Claude Code, read-only, 10:22 UTC): the column and the index exist; the function has `search_path=public` and is executable by `authenticated` only (no `anon`, no `public`).
+- Synthetic production database check by Codex: PASS. Of two overlapping transactions one moved the team and the other was refused; a repeat returned the same assignment and did not revive it after it ended; a separately assigned person stayed in the source project; no active test assignment remained.
+- NOT verified: the browser step 14b of the brigade-formation walk.
+- Rollback: `supabase/rollbacks/20261220194912_team_assignment_move_between_projects.down.sql`, SHA256 `c8038afb09f1856af6e11230e12b2e149d8a079a6b99e6dae59c4eec7d3befc5`. Not run. It refuses while any row carries a `move_request_id`; one ended synthetic row from the check above does, so today the rollback would stop there.
+
+## 2026-12-08 – 2026-12-15 — 8 applied migrations without a row here (reconciled 2026-12-21)
+
+Read from `supabase_migrations.schema_migrations` on 2026-12-21 and matched by name. SHA256 is of the file on main at `14d5e0f2`; the applied bodies were not compared again. Never re-apply by repository filename.
+
+| Name | Production ledger version | Repo file | SHA256 (first 16) | PR |
+|---|---|---|---|---|
+| `invitation_registered_in_time_v1` | 20261208144808 | `20261204130000_invitation_registered_in_time_v1.sql` | `5cbdc9fa395d5722` | #4003 |
+| `billing_paid_terms_acceptances_v1` | 20261210052951 | `20261209080000_billing_paid_terms_acceptances_v1.sql` | `ec55c49e5b7d042e` | #4056 |
+| `plans_business_premium_v1` | 20261210061304 | `20261209090000_plans_business_premium_v1.sql` | `25f680fa86fa3a97` | #4056 |
+| `roster_history_claim_v1` | 20261210063725 | `20261209200000_roster_history_claim_v1.sql` | `3047cf2d4126e8b7` | #3311 |
+| `company_offer_to_work_v1` | 20261210072519 | `20261209230000_company_offer_to_work_v1.sql` | `29d88e73eb438c2e` | #3651 |
+| `agency_open_need_candidates_v1` | 20261210072647 | `20261209233000_agency_open_need_candidates_v1.sql` | `390e0232c6e1e66f` | #3651 |
+| `billing_subject_customers_one_time_v1` | 20261215123502 | `20261209210000_billing_subject_customers_one_time_v1.sql` | `cf0f0c426f9265a9` | #4053 |
+| `billing_payment_atomicity_v1` | 20261215123709 | `20261214120000_billing_payment_atomicity_v1.sql` | `223881b16acc8735` | #4053 |
+
+Each has a rollback file of the same name in `supabase/rollbacks/`. None was run.
+
+On main and NOT applied in production (no ledger row, read 2026-12-21): `20261209060000_invitation_revival_stable_identity_v1.sql`, `20261209150000_needs_board_type_synthetic_offer_guard_v1.sql`, `20261210090000_end_org_membership_closes_governance_membership_v1.sql`.
