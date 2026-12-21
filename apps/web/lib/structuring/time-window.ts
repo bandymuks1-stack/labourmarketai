@@ -229,7 +229,7 @@ const AMOUNT_AFTER = [
   "\\d",
   "[.,]\\d",
   "\\s*[€£$%/+²]",
-  "\\s*[-–]\\s*\\d{3}",
+  "\\s*(?:[-–]|(?:to|till|iki|do|bis|tot|до)(?!\\p{L}))\\s*\\d{3}",
   "\\s*(?:" +
     [
       "eur|euro\\p{L}*|usd|gbp|pln|czk|dkk|nok|sek|chf|uah|zl|kr|rub",
@@ -238,7 +238,7 @@ const AMOUNT_AFTER = [
       "gross|net|brutto|bruto|netto|neto|брутто|нетто|i\\s+rankas|ant\\s+popieriaus|на\\s+руки|na\\s+reke|p/m|pm",
       "monthly|miesiecznie|monatlich|(?:a|per|pro|im|za|na|i|в|uz|kas)\\s+(?:month|week|day|hour|annum|year|men|menesi|savaite|diena|valanda|val|monat|woche|tag|stunde|maand|dag|uur|miesiac|godzine|manad|manaden|vecka|veckan|timme|timmen|месяц|неделю|день|час)",
       "val|valand\\p{L}*|h|hours?|hrs|час\\p{L}*|godzin\\p{L}*|stunden?|std|uren|uur|timmar",
-      "m2|m3|kv|kg|km|t|vnt|tonn?\\p{L}*",
+      "[mм][23²³]|kv|kg|km|t|vnt|tonn?\\p{L}*|tukst\\p{L}*|tys|тыс\\p{L}*|gryn\\p{L}*",
       "workers?|people|persons?|darbuotoj\\p{L}*|zmoni\\p{L}*|asmen\\p{L}*|работник\\p{L}*|человек|osob\\p{L}*|pracownik\\p{L}*|mitarbeiter|personen|mensen|personer",
     ].join("|") +
     ")(?!\\p{L})",
@@ -246,30 +246,33 @@ const AMOUNT_AFTER = [
 
 /** The number that may be a year, right after a day and month or a bare month:
  *  "3 January 2028", "sausio 3 d. 2028 m.", "January 3rd, 2028". */
-const YEAR_AFTER = new RegExp(
-  `^(?:st|nd|rd|th)?\\.?(?:\\s*(?:d|dienos?|diena|men|menesio|menesi)(?!\\p{L})\\.?)?\\s*,?\\s*(?:of\\s+)?` +
-    `(${YEAR})(?!${AMOUNT_AFTER})(?:\\s*(m|metu|metai|r|roku|г|год|года|году)(?!\\p{L})\\.?)?`,
-  "u",
-);
+let yearAfter: RegExp | null = null;
+const yearAfterPattern = (): RegExp =>
+  (yearAfter ??= new RegExp(
+    `^(?:st|nd|rd|th)?\\.?(?:\\s*(?:d|dienos?|diena|men|menesio|menesi)(?!\\p{L})\\.?)?\\s*,?\\s*(?:of\\s+)?` +
+      `(${YEAR})(?!${AMOUNT_AFTER})(?:\\s*(m\\.|m(?!\\s*[\\p{L}\\d²³])|(?:metu|metai|r|roku|г|год|года|году)(?!\\p{L})\\.?))?`,
+    "u",
+  ));
 
 /** How far from today a year may lie when an unknown word follows it. */
 const NEAR_YEARS = 3;
 
-/** The year stated after a START day. It is one when it says so ("2028 m."), when the
- *  phrase ends there, or when it is near: "from 5 January 2030 masons" is a count. */
-function yearAfterStart(rest: string, todayIso: string): string | null {
-  const m = rest.match(YEAR_AFTER);
+/** The year stated after a day, with the text it takes. It is one when it says so
+ *  ("2028 m."), when the phrase ends there, or when it is near: "from 5 January 2030
+ *  masons" and "until 31 March 2030 bricks" state a count. */
+function matchYearAfter(rest: string, todayIso: string): RegExpMatchArray | null {
+  const m = rest.match(yearAfterPattern());
   if (!m) return null;
   const plain = m[2] === undefined && /^\s*(?:\(\s*)?\p{L}/u.test(restAfter(rest, m));
   const far = Math.abs(Number(m[1]) - Number(todayIso.slice(0, 4))) > NEAR_YEARS;
-  return plain && far ? null : m[1];
+  return plain && far ? null : m;
 }
 
 /** "2028 m. sausio 3 d.": the year first, after a from- or until-word. */
 const YEAR_FIRST = `(${YEAR})\\s*(?:(?:m|metu)(?!\\p{L})\\.?)?\\s+(\\p{L}+)(?:\\s+(\\d{1,2})(?!\\d))?`;
 
 /** The year of "from 5 January until 20 February 2028" belongs to both days. */
-function yearFromRangeEnd(rest: string, month: number, day: number, swedish: boolean): string | null {
+function yearFromRangeEnd(todayIso: string, rest: string, month: number, day: number, swedish: boolean): string | null {
   const to = `(?:[-–—]|(?:tot\\s+en\\s+met|bis\\s+zum|по|${swedish ? SV_UNTIL_WORD : UNTIL_WORD})(?!\\p{L}))`;
   const lead = rest.match(new RegExp(`^\\.?(?:\\s*d(?!\\p{L})\\.?)?\\s*,?\\s*${to}\\s*`, "u"));
   if (!lead) return null;
@@ -279,7 +282,7 @@ function yearFromRangeEnd(rest: string, month: number, day: number, swedish: boo
   if (!end) return null;
   const endMonth = monthOf(first ? first[2] : (end[2] ?? end[3]), swedish);
   const endDayText = first ? first[3] : (end[1] ?? end[4]);
-  const year = first ? first[1] : tail.slice(end[0].length).match(YEAR_AFTER)?.[1];
+  const year = first ? first[1] : matchYearAfter(tail.slice(end[0].length), todayIso)?.[1];
   if (!endMonth || !year) return null;
   const crossesNewYear = month * 100 + day > endMonth * 100 + Number.parseInt(endDayText ?? "31", 10);
   return String(Number(year) - (crossesNewYear ? 1 : 0));
@@ -290,7 +293,7 @@ function yearFromRangeEnd(rest: string, month: number, day: number, swedish: boo
  *  fact is never replaced by another year. */
 function startDay(todayIso: string, month: number, dayText: string, rest: string, swedish: boolean, yearBefore?: string): string | null {
   const day = Number.parseInt(dayText, 10);
-  const year = yearBefore ?? yearAfterStart(rest, todayIso) ?? yearFromRangeEnd(rest, month, day, swedish);
+  const year = yearBefore ?? matchYearAfter(rest, todayIso)?.[1] ?? yearFromRangeEnd(todayIso, rest, month, day, swedish);
   if (!year) return nextOccurrence(todayIso, month, day);
   const iso = validIsoDate(year, String(month), dayText);
   return iso !== null && iso >= todayIso ? iso : null;
@@ -298,8 +301,8 @@ function startDay(todayIso: string, month: number, dayText: string, rest: string
 
 /** The END day a person stated. A stated year is kept also when it has passed,
  *  as a written "2019-03-31" is: an expired paper must not look valid. */
-function endDay(anchor: string, month: number, dayText: string, rest: string): string | null {
-  const year = rest.match(YEAR_AFTER)?.[1];
+function endDay(todayIso: string, anchor: string, month: number, dayText: string, rest: string): string | null {
+  const year = matchYearAfter(rest, todayIso)?.[1];
   return year ? validIsoDate(year, String(month), dayText) : nextOccurrence(anchor, month, Number.parseInt(dayText, 10));
 }
 
@@ -364,7 +367,7 @@ export function parseStartDate(text: string, todayIso: string): string | null {
     const month = monthOf(bareMonth[1], swedish);
     if (month) {
       const rest = restAfter(folded, bareMonth);
-      const year = yearAfterStart(rest, todayIso) ?? yearFromRangeEnd(rest, month, 1, swedish);
+      const year = matchYearAfter(rest, todayIso)?.[1] ?? yearFromRangeEnd(todayIso, rest, month, 1, swedish);
       const running = utc(todayIso).getUTCMonth() + 1 === month;
       if (year && !(running && Number(year) === utc(todayIso).getUTCFullYear())) {
         return startDay(todayIso, month, "1", "", swedish, year);
@@ -520,14 +523,14 @@ export function parseEndDate(text: string, todayIso: string, startIso: string | 
   );
   if (dayFirst) {
     const month = monthOf(dayFirst[2], swedish);
-    if (month) return endDay(anchor, month, dayFirst[1], restAfter(folded, dayFirst));
+    if (month) return endDay(todayIso, anchor, month, dayFirst[1], restAfter(folded, dayFirst));
   }
   const monthFirst = folded.match(
     new RegExp(`(?:^|[^\\p{L}])${swedish ? SV_UNTIL_WORD : UNTIL_WORD}\\s+([\\p{L}]+)(?:\\s+|\\.\\s+(?=\\d{1,2},?\\s+${YEAR}))(\\d{1,2})(?!\\d)`, "u"),
   );
   if (monthFirst) {
     const month = monthOf(monthFirst[1], swedish);
-    if (month) return endDay(anchor, month, monthFirst[2], restAfter(folded, monthFirst));
+    if (month) return endDay(todayIso, anchor, month, monthFirst[2], restAfter(folded, monthFirst));
   }
   return null;
 }
@@ -540,7 +543,7 @@ export function parseEndDate(text: string, todayIso: string, startIso: string | 
  * date was already its own field). Only a phrase this module recognises is
  * removed — a month word must be a real month; anything else stays.
  */
-export function stripEndDatePhrase(text: string): string {
+export function stripEndDatePhrase(text: string, todayIso: string = toIso(new Date())): string {
   const swedish = looksSwedish(text);
   const until = swedish ? SV_UNTIL_WORD : UNTIL_WORD;
   const src = text ?? "";
@@ -563,7 +566,7 @@ export function stripEndDatePhrase(text: string): string {
     const start = m.index + m[1].length;
     const rest = src.slice(start + phrase.length);
     const tail = foldText(rest);
-    const more = numeric ? null : (tail.match(YEAR_AFTER) ?? tail.match(/^\s*d(?!\p{L})\.?/u));
+    const more = numeric ? null : (matchYearAfter(tail, todayIso) ?? tail.match(/^\s*d(?!\p{L})\.?/u));
     return (src.slice(0, start) + rest.slice(more?.[0].length ?? 0)).replace(/\s{2,}/g, " ").replace(/\s+([,.;:])/g, "$1").trim();
   }
   return src.trim();

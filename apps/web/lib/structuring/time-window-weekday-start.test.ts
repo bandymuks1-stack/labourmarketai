@@ -138,9 +138,9 @@ describe("parseAvailabilityStart — the person says from which day they can wor
     // An expired paper keeps its own date, as "until 2019-03-31" does.
     expect(parseEndDate("valid until 31 March 2019", SUNDAY, null)).toBe("2019-03-31");
     for (const until of ["iki 2028 m. kovo 31", "iki kovo 31 d. 2028 m.", "iki 2028 m. kovo 31 d.", "iki kovo 31 d.", "iki 31 kovo 2028"]) {
-      expect(stripEndDatePhrase(`sumontuoti pastolius ${until}`), until).toBe("sumontuoti pastolius");
+      expect(stripEndDatePhrase(`sumontuoti pastolius ${until}`, SUNDAY), until).toBe("sumontuoti pastolius");
     }
-    expect(stripEndDatePhrase("sumontuoti pastolius iki kovo 31 d. 2028")).toBe("sumontuoti pastolius");
+    expect(stripEndDatePhrase("sumontuoti pastolius iki kovo 31 d. 2028", SUNDAY)).toBe("sumontuoti pastolius");
     expect(parseEndDate("valid until March 31", SUNDAY, null)).toBe("2027-03-31");
   });
 
@@ -150,13 +150,22 @@ describe("parseAvailabilityStart — the person says from which day they can wor
       "2030 zł", "2030 złotych", "2030 kr", "2030 kronor", "2030 евро", "2030 злотых", "2030 per month", "2030 a month",
       "2030-2500 EUR", "2030/month", "2030.50", "20300",
       "2030 į rankas", "2020 į rankas", "2030 už mėnesį", "2030 val.", "2030 m2", "2030 hours", "2030 workers", "2030 masons",
-      "2030 на руки", "2030 na rękę", "2030 Stunden", "2030 p/m", "2030 timmar", "2028 darbuotojų",
+      "2030 на руки", "2030 na rękę", "2030 Stunden", "2030 p/m", "2030 m²", "2030 m² plytelių", "2030 m kabelio", "2028 м2", "2025 to 2500 EUR", "2025 тыс", "2025 gryno", "2030 timmar", "2028 darbuotojų",
     ]) {
       expect(parseAvailabilityStart(`I can work from 5 January ${amount}`, SUNDAY), amount).toBe("2027-01-05");
       expect(parseAvailabilityStart(`I can work from January 5, ${amount}`, SUNDAY), amount).toBe("2027-01-05");
     }
+    // A deadline followed by a count keeps its date and its title.
+    for (const [text, title] of [
+      ["pagaminti iki kovo 31 d. 2020 detalių", "pagaminti 2020 detalių"],
+      ["deliver until 31 March 2030 bricks", "deliver 2030 bricks"],
+      ["sumontuoti iki kovo 31 d. 2030 m² pastolių", "sumontuoti 2030 m² pastolių"],
+    ] as const) {
+      expect(parseEndDate(text, SUNDAY, null), text).toBe("2027-03-31");
+      expect(stripEndDatePhrase(text, SUNDAY), text).toBe(title);
+    }
     expect(mentionsStartTime("Reikia 5 suvirintojų nuo sausio 5 d. 2020 į rankas")).toBe(true);
-    expect(stripEndDatePhrase("zapłacić fakturę do 31 marca 2030 zł")).toBe("zapłacić fakturę 2030 zł");
+    expect(stripEndDatePhrase("zapłacić fakturę do 31 marca 2030 zł", SUNDAY)).toBe("zapłacić fakturę 2030 zł");
   });
 
   it("said on that weekday it is the next one, a week later", () => {
