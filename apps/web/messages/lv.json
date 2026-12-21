@@ -1895,9 +1895,7 @@
         "attributedTime": "Attiecināts uz šo prasmi",
         "confirmedTime": "Vadītāja apstiprināts: {hours}",
         "activityLabel": "Ieraksta fragments",
-        "contextLabel": "Darba konteksts",
-        "mapTitle": "Prasmju karte",
-        "workNodes": "Darbi"
+        "contextLabel": "Darba konteksts"
       },
       "eyebrowFallback": "Dzīvais CV",
       "facts": {

@@ -8930,9 +8930,7 @@
         "attributedTime": "Отнесено к этому навыку",
         "confirmedTime": "Подтверждено руководителем: {hours}",
         "activityLabel": "Фрагмент записи",
-        "contextLabel": "Рабочий контекст",
-        "mapTitle": "Карта навыков",
-        "workNodes": "Работы"
+        "contextLabel": "Рабочий контекст"
       },
       "eyebrowFallback": "Живое резюме",
       "facts": {
