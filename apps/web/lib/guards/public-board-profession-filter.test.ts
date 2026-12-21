@@ -123,9 +123,12 @@ describe("publisher text is marked with the language it is written in", () => {
   });
 
   it("a malformed language value yields no attribute rather than bad markup", () => {
+    // One predicate for the card and the landing's look-alike check
+    // (review of #4142): it accepts only a language subtag and else says null.
     const card = read("components", "marketing", "public-vacancy-card.tsx");
-    expect(card).toContain(": undefined;");
-    expect(card).toMatch(/\^\[a-z\]\{2,3\}/);
+    expect(card).toContain("publicVacancyLanguage(vacancy.sourceLanguage) ?? undefined;");
+    const facts = read("components", "marketing", "public-vacancy-card-facts.ts");
+    expect(facts).toMatch(/\^\(\[A-Za-z\]\{2,3\}\)/);
   });
 
   it("the DETAIL page marks the same three fields, description included", () => {

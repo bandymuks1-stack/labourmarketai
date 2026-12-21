@@ -36,7 +36,6 @@ import {
 
 export interface WorkerLanguagesLabels {
   title: string;
-  hint: string;
   /** "Stated by you — the platform does not check these." */
   selfStated: string;
   language: string;
@@ -144,7 +143,6 @@ export function WorkerLanguagesSection({
         <h2 className="font-display text-lg font-semibold text-text-primary">
           {labels.title}
         </h2>
-        <p className="text-xs leading-relaxed text-text-secondary">{labels.hint}</p>
       </header>
 
       {needsMigration ? (

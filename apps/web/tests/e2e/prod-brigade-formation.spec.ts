@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { clickUntilVisible } from "./click-until-visible";
 import { inviteCapGate } from "./invite-cap";
 import { chooseWorkContextIfAsked } from "./worklog-context";
 import { bearerOf, qaApi } from "./prod-qa-api";
@@ -266,6 +267,296 @@ test("14. persistence: a brand-new owner session still shows the brigade with bo
   await ctx.close();
 });
 
+// ── §3b THE PROJECT SQUARE: the brigade moves between two of Alfa's projects ──
+//
+// WRK-6 / PR #4149: one atomic move (move_team_assignment_v1). The brigade is
+// THIS run's synthetic brigade; the two projects are the project-execution
+// walk's own reusable QA-SYNTHETIC projects of Alfa (created the same way,
+// only when missing). The walk writes only rows it creates itself: one team
+// assignment on project A (assigned here), its move to B, and the end of the
+// B row. Nothing of any other team or project is touched. If the RPC is not
+// in production yet, the step is skipped as NOT VERIFIED (never a pass).
+const SQUARE_FROM = "QA-SYNTHETIC vykdymo projektas";
+const SQUARE_TO = "QA-SYNTHETIC vykdymo projektas B";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** The cleanup's bounded identity, fixed by step 14b BEFORE its first write:
+ *  this run's brigade, Alfa's project A and B ids and the run marker, recorded
+ *  only after a read proved the brigade had no row at all on A or B. Every row
+ *  of that brigade on those two projects is therefore this run's own, even when
+ *  the UI never returned A's id. The moved row on B is still traced from A's
+ *  own `replaced_by_id`, never searched by name. */
+const square: { armed: boolean; run: string; teamId: string; fromId: string; toId: string; sources: Set<string> } = {
+  armed: false,
+  run: RUN,
+  teamId: "",
+  fromId: "",
+  toId: "",
+  sources: new Set<string>(),
+};
+
+/** The ONE synthetic Alfa this owner owns, by id (names can repeat). */
+async function alfaOrganizationId(token: string): Promise<string> {
+  const who = await qaApi("/auth/v1/user", token);
+  expect(who.ok, "the owner session answered").toBe(true);
+  const identity = (await who.json()) as { id: string; app_metadata?: { qa_synthetic?: boolean } };
+  expect(identity.app_metadata?.qa_synthetic, "the owner is the synthetic owner").toBe(true);
+  const res = await qaApi(
+    ("/rest/v1/organizations?select=id,display_name,legal_name&owner_profile_id=eq." + identity.id) as Parameters<typeof qaApi>[0],
+    token,
+  );
+  expect(res.ok, "own organizations answered").toBe(true);
+  const own = ((await res.json()) as { id: string; display_name: string | null; legal_name: string | null }[]).filter((o) =>
+    (o.display_name ?? o.legal_name ?? "").startsWith(ALFA),
+  );
+  expect(own, "exactly one synthetic Alfa owned by this owner").toHaveLength(1);
+  expect(own[0]!.id).toMatch(UUID_RE);
+  return own[0]!.id;
+}
+
+/** Alfa's own project of this exact title (one, or none yet). */
+async function alfaProject(alfaId: string, title: string): Promise<{ id: string; status: string } | null> {
+  const res = await qaApi(
+    `/rest/v1/projects?select=id,status,organization_id&organization_id=eq.${alfaId}&title=eq.${encodeURIComponent(title)}&order=created_at.asc`,
+    bearerOf("owner"),
+  );
+  expect(res.status, "own projects answered").toBe(200);
+  const rows = (await res.json()) as { id: string; status: string; organization_id: string }[];
+  expect(rows.length, `at most one Alfa project titled ${title}`).toBeLessThanOrEqual(1);
+  if (rows[0]) expect(rows[0].organization_id, "the project is Alfa's").toBe(alfaId);
+  return rows[0] ?? null;
+}
+
+type SquareRow = {
+  id: string;
+  team_org_id: string;
+  project_id: string;
+  ended_at: string | null;
+  end_reason: string | null;
+  replaced_by_id: string | null;
+  move_request_id: string | null;
+};
+
+const SQUARE_COLUMNS = "id,team_org_id,project_id,ended_at,end_reason,replaced_by_id,move_request_id";
+
+async function teamRows(teamId: string, projectIds: readonly string[]): Promise<SquareRow[]> {
+  const res = await qaApi(
+    `/rest/v1/team_assignments?select=${SQUARE_COLUMNS}&team_org_id=eq.${teamId}&project_id=in.(${projectIds.join(",")})&order=assigned_at.asc`,
+    bearerOf("owner"),
+  );
+  expect(res.status, "the brigade's team assignments answered").toBe(200);
+  return (await res.json()) as SquareRow[];
+}
+
+async function rowsById(ids: readonly string[]): Promise<SquareRow[]> {
+  if (ids.length === 0) return [];
+  const res = await qaApi(`/rest/v1/team_assignments?select=${SQUARE_COLUMNS}&id=in.(${ids.join(",")})`, bearerOf("owner"));
+  if (res.status !== 200) throw new Error(`team assignments read answered ${res.status}`);
+  return (await res.json()) as SquareRow[];
+}
+
+/** Make the organization with this id the active workspace, by its id. */
+async function useWorkspaceId(page: Page, orgId: string, path: string): Promise<void> {
+  await page.goto(path);
+  const chip = page.getByTestId("workspace-chip").first();
+  await expect(chip).toBeVisible({ timeout: 30_000 });
+  await chip.getByRole("button").first().click();
+  const option = page.getByTestId(`workspace-option-${orgId}`);
+  await expect(option, "Alfa is offered by its id").toBeVisible({ timeout: 30_000 });
+  if ((await option.getAttribute("aria-current")) === "true") await page.keyboard.press("Escape");
+  else {
+    await option.click();
+    await page.goto(path);
+    await chip.getByRole("button").first().click();
+    await expect(page.getByTestId(`workspace-option-${orgId}`), "Alfa is the active workspace").toHaveAttribute("aria-current", "true", {
+      timeout: 30_000,
+    });
+    await page.keyboard.press("Escape");
+  }
+}
+
+/** The project block of the assignments panel for this project id. */
+const projectBlock = (page: Page, projectId: string) =>
+  page.locator(`[data-testid="project-assignments"][data-project-id="${projectId}"]`);
+
+const squareColumn = (page: Page, projectId: string) =>
+  page.getByTestId("project-square-column").and(page.locator(`[data-project-id="${projectId}"]`));
+
+const squareTeamCard = (page: Page, projectId: string, teamId: string) =>
+  squareColumn(page, projectId).locator(`[data-testid="project-square-card"][data-team-id="${teamId}"]`);
+
+test("14b. the owner moves the brigade from project A to B on the square; both projects and the history hold after a reload", async ({ browser }) => {
+  test.setTimeout(300_000);
+  expect(teamTestId, "step 1-2 created this run's brigade").not.toBe("");
+  const teamId = teamTestId.replace("team-brigade-", "");
+  expect(teamId, "this run's brigade id").toMatch(UUID_RE);
+  const token = bearerOf("owner");
+
+  // Is the RPC in production? An empty call is refused by its input check
+  // before anything is read or written; a missing function answers 404.
+  const probe = await qaApi("/rest/v1/rpc/move_team_assignment_v1", token, {
+    method: "POST",
+    body: { p_source_assignment_id: null, p_target_project_id: null, p_request_id: null, p_expected_member_ids: null },
+  });
+  const probeBody = (await probe.json().catch(() => ({}))) as { code?: string; message?: string };
+  if (probe.status === 404 || probeBody.code === "PGRST202" || probeBody.code === "42883") {
+    test.info().annotations.push({ type: "NOT VERIFIED", description: "move_team_assignment_v1 is not applied in production" });
+    test.skip(true, "NOT VERIFIED: move_team_assignment_v1 is not applied in production; the team move was not walked");
+  }
+  expect(probeBody.message, "the move RPC refuses an empty call by its input check").toBe("move_input_required");
+
+  const alfaId = await alfaOrganizationId(token);
+  const { ctx, page } = await as(browser, "owner");
+  try {
+    await useWorkspaceId(page, alfaId, "/lt/dashboard/projects");
+    // The two reusable synthetic projects of Alfa, created through the project form only when missing.
+    for (const title of [SQUARE_FROM, SQUARE_TO]) {
+      if (await alfaProject(alfaId, title)) continue;
+      await page.goto("/lt/dashboard/company/projects/new");
+      await page.getByRole("main").getByTestId("project-name-input").fill(title);
+      await page.getByRole("main").getByTestId("project-create-submit").click();
+      const ok = page.getByRole("main").getByTestId("project-context-created");
+      const err = page.getByRole("main").getByTestId("project-create-error");
+      await expect(ok.or(err)).toBeVisible({ timeout: 30_000 });
+      if (await err.isVisible()) throw new Error(`project not created: ${await err.getAttribute("data-code")}`);
+    }
+    const from = await alfaProject(alfaId, SQUARE_FROM);
+    const to = await alfaProject(alfaId, SQUARE_TO);
+    expect(from?.id, "Alfa's project A exists").toMatch(UUID_RE);
+    expect(to?.id, "Alfa's project B exists").toMatch(UUID_RE);
+    if (!from || !to) throw new Error("the walk projects are missing");
+    if (from.status === "completed" || to.status === "completed") {
+      test.info().annotations.push({ type: "NOT VERIFIED", description: "a walk project is completed" });
+      test.skip(true, "NOT VERIFIED: a QA-SYNTHETIC walk project is completed; the team move was not walked");
+    }
+
+    // Before the first write: this run's brigade has no row at all on A or B.
+    // Only then is the cleanup armed with that bounded identity.
+    const before = await teamRows(teamId, [from.id, to.id]);
+    expect(before, "this run's brigade has no team assignment on A or B before the walk").toHaveLength(0);
+    square.teamId = teamId;
+    square.fromId = from.id;
+    square.toId = to.id;
+    square.armed = true;
+    console.info(`[square] armed run ${square.run}: team ${teamId.slice(0, 8)}, A ${from.id.slice(0, 8)}, B ${to.id.slice(0, 8)}`);
+
+    // A: this run's brigade, by its id, is assigned to project A through the project's own team control.
+    await page.goto("/lt/dashboard/projects");
+    const blockA = projectBlock(page, from.id);
+    await expect(blockA, "A's block, by its project id").toHaveCount(1, { timeout: 30_000 });
+    await expect(blockA.getByTestId("project-team-select")).toBeVisible({ timeout: 30_000 });
+    await blockA.getByTestId("project-team-select").selectOption({ value: teamId });
+    await blockA.getByTestId("project-team-submit").click();
+    await expect(blockA.locator(`[data-testid="project-team-row"][data-team-id="${teamId}"]`)).toHaveCount(1, { timeout: 30_000 });
+    const onA = (await teamRows(teamId, [from.id])).filter((r) => r.ended_at === null);
+    expect(onA, "one active row of this run's brigade on A").toHaveLength(1);
+    const sourceId = onA[0]!.id;
+    square.sources.add(sourceId);
+
+    // The square: the brigade's card on A (its team id and its row id) → Move → B (by id) → preview → Move.
+    await page.goto("/lt/dashboard/projects");
+    const card = squareTeamCard(page, from.id, teamId);
+    await expect(card, "the brigade is a card in A's column").toHaveCount(1, { timeout: 30_000 });
+    await expect(card).toHaveAttribute("data-assignment-id", sourceId);
+    const menu = card.getByTestId("project-square-menu");
+    await clickUntilVisible(card.getByTestId("project-square-move"), menu, { what: "the square Move menu" });
+    await menu.locator(`[data-testid="project-square-target"][data-project-id="${to.id}"]`).click();
+    const panel = squareColumn(page, to.id).getByTestId("project-square-what-if");
+    await expect(panel).toBeVisible({ timeout: 30_000 });
+    const confirm = panel.getByTestId("project-square-confirm");
+    await expect(confirm, "the preview of this brigade's move is ready").toBeEnabled({ timeout: 30_000 });
+    await confirm.click();
+    const done = page.getByTestId("project-square-outcome").locator(".text-state-success");
+    const refused = panel.getByTestId("project-square-refusal");
+    await expect(done.or(refused)).toBeVisible({ timeout: 30_000 });
+    if (await refused.isVisible()) throw new Error(`the square refused the move: ${(await refused.innerText()).slice(0, 200)}`);
+
+    // After a reload: the brigade is on B and no longer on A.
+    await page.reload();
+    await expect(squareTeamCard(page, to.id, teamId), "on B after a reload").toHaveCount(1, { timeout: 30_000 });
+    await expect(squareTeamCard(page, from.id, teamId), "not on A after a reload").toHaveCount(0);
+
+    // The history holds: A's row is ended as moved, linked to the B row and to one request.
+    const [source] = await rowsById([sourceId]);
+    expect(source?.team_org_id).toBe(teamId);
+    expect(source?.ended_at, "A's row is kept, ended").not.toBeNull();
+    expect(source?.end_reason).toBe("moved");
+    expect(source?.replaced_by_id, "A's row points at the B row").toMatch(UUID_RE);
+    expect(source?.move_request_id, "A's row carries the move's request").toMatch(UUID_RE);
+    const [target] = await rowsById([source!.replaced_by_id!]);
+    expect(target, "the B row A points at").toBeTruthy();
+    expect(target!.team_org_id, "the B row is this brigade's").toBe(teamId);
+    expect(target!.project_id, "the B row is on B").toBe(to.id);
+    expect(target!.ended_at, "the B row is active").toBeNull();
+    const rows = await teamRows(teamId, [from.id, to.id]);
+    expect(rows.filter((r) => r.ended_at === null && r.project_id === from.id), "nothing of the brigade left active on A").toHaveLength(0);
+
+    // Cleanup through the product: the B row this step made (by its id) is ended.
+    await page.goto("/lt/dashboard/projects");
+    const rowB = projectBlock(page, to.id).locator(`[data-testid="project-team-row"][data-assignment-id="${target!.id}"]`);
+    await expect(rowB).toHaveCount(1, { timeout: 30_000 });
+    await rowB.getByTestId("project-team-end").click();
+    await expect(rowB, "the brigade's B row ended").toHaveCount(0, { timeout: 30_000 });
+    console.info("[square] brigade moved A → B, history kept, B row ended");
+  } finally {
+    await ctx.close();
+  }
+});
+
+/**
+ * Whatever step 14b reached, bounded by the identity it fixed before its first
+ * write (this run's brigade, Alfa's A and B, none of its rows there before).
+ * 1. End this brigade's still-active rows on A (known ids and whatever the
+ *    bounded read finds, even when the UI never returned A's id).
+ * 2. Re-read A: end(A) may have waited for a running move and answered
+ *    already_ended, so B may exist. Trace B from A's own `replaced_by_id`
+ *    and end it only if it is this brigade's row on B.
+ * 3. Read both projects again: nothing of this brigade may stay active.
+ * Nothing of any other team or project is read for writing or written; any
+ * error fails the run.
+ */
+test.afterAll(async () => {
+  if (!ENABLED || !square.armed) return;
+  const token = bearerOf("owner");
+  const { teamId, fromId, toId } = square;
+  const failures: string[] = [];
+  const end = async (row: SquareRow): Promise<void> => {
+    if (row.team_org_id !== teamId || (row.project_id !== fromId && row.project_id !== toId)) {
+      failures.push(`${row.id}: not this run's row, left untouched`);
+      return;
+    }
+    const res = await qaApi("/rest/v1/rpc/end_team_assignment_v1", token, {
+      method: "POST",
+      body: { p_assignment_id: row.id, p_reason: `QA-SYNTHETIC ${square.run} square walk cleanup` },
+    });
+    const text = (await res.text()).slice(0, 120);
+    console.info(`[square] cleanup ${row.id.slice(0, 8)}: ${res.status} ${text.slice(0, 40)}`);
+    if (!res.ok || !/^"(ended|already_ended)"$/.test(text.trim())) failures.push(`${row.id}: ${res.status} ${text}`);
+  };
+
+  // 1. A: the known source ids plus every row of this brigade on A.
+  const onA = (await teamRows(teamId, [fromId])).filter((r) => r.team_org_id === teamId && r.project_id === fromId);
+  for (const r of onA) square.sources.add(r.id);
+  const sourcesBefore = (await rowsById([...square.sources])).filter((r) => r.team_org_id === teamId && r.project_id === fromId);
+  for (const row of sourcesBefore.filter((r) => r.ended_at === null)) await end(row);
+
+  // 2. Re-read A after its end, then trace and end B.
+  const sourcesAfter = (await rowsById([...square.sources])).filter((r) => r.team_org_id === teamId && r.project_id === fromId);
+  const traced = sourcesAfter.map((r) => r.replaced_by_id).filter((id): id is string => typeof id === "string" && UUID_RE.test(id));
+  const targets = await rowsById(traced);
+  for (const row of targets) {
+    if (row.team_org_id !== teamId || row.project_id !== toId) failures.push(`${row.id}: A points at a row that is not this brigade's on B, left untouched`);
+    else if (row.ended_at === null) await end(row);
+  }
+  const onB = (await teamRows(teamId, [toId])).filter((r) => r.team_org_id === teamId && r.project_id === toId);
+  for (const row of onB.filter((r) => r.ended_at === null && !traced.includes(r.id))) await end(row);
+
+  // 3. Nothing of this brigade stays active on A or B.
+  const still = (await teamRows(teamId, [fromId, toId])).filter((r) => r.ended_at === null);
+  for (const r of still) failures.push(`${r.id}: still active after cleanup`);
+  if (failures.length > 0) throw new Error(`square walk cleanup failed: ${failures.join("; ")}`);
+  console.info(`[square] cleanup of run ${square.run}: no active row of the brigade on A or B`);
+});
+
 // ── §4 B2B: a buyer's need → the brigade offers → both talk → agreed in principle ──
 //
 // The buyer is QA-SYNTHETIC Gama (qa.manager, verified). Its need is labelled
@@ -430,6 +721,10 @@ async function journaledHours(
   if (opts.navigate !== false) await page.goto(`/lt/dashboard/projects/${projectId}/operations`);
   const chip = page.getByTestId("ops-centre-hours-journaled");
   await expect(chip).toBeVisible({ timeout: 30_000 });
+  // The chip carries the hours as a number; its text may also name entries
+  // without a duration ("5 įrašai be trukmės"), which are not hours.
+  const stated = await chip.getAttribute("data-hours");
+  if (stated !== null && stated !== "" && Number.isFinite(Number(stated))) return Number(stated);
   // "Žurnale: 1 002,5 val." — the value follows the label's colon; grouping
   // separators (space, no-break space, narrow no-break space) are dropped
   // before parsing, so totals past 1,000 read as one number.

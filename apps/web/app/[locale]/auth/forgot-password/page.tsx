@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ForgotPasswordForm } from "@/components/app/forgot-password-form";
+import { companyNeedPasswordLink } from "@/lib/staffing/company-need-auth-return";
 import { Button } from "@/components/ui/Button";
 import { AuthConfirmUrlScrub } from "@/components/app/auth-confirm-url-scrub";
 import { authPageMetadata } from "@/lib/auth/auth-page-metadata";
@@ -67,7 +68,8 @@ export default async function ForgotPasswordPage({ params, searchParams }: PageP
     const expiredNotice = query.error === "link_expired"
       ? (await getTranslations({ locale, namespace: "auth.callback" }))("error_body")
       : null;
-    return <ForgotPasswordForm expiredNotice={expiredNotice} />;
+    const next = Object.keys(query).length === 1 && typeof query.next === "string" ? query.next : null;
+    return <ForgotPasswordForm expiredNotice={expiredNotice} backHref={companyNeedPasswordLink("/auth/login", locale, next)} />;
   }
   const fields = confirmFormFields(query);
   if (!fields) redirect(`/${locale}/auth/forgot-password?error=link_expired`);

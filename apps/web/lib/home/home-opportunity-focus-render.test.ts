@@ -218,7 +218,6 @@ describe("the opportunity region names what is open for the person now", () => {
       "cvLink",
       "unlockTitle",
       "unlock",
-      "unlockAssistNote",
       "unlockLogWork",
       "unlockProfile",
     ];
@@ -299,7 +298,7 @@ describe("the next missing skill says where the person can learn it", () => {
   });
 
   it("every learning message exists in all twelve catalogs and is translated", () => {
-    const keys = ["learnTitle", "learnBasis", "learnPrepares", "learnStarts", "learnAsk", "learnRequested", "learnAll", "learnNone", "learnUnknown"];
+    const keys = ["learnTitle", "learnPrepares", "learnStarts", "learnAsk", "learnRequested", "learnAll", "learnNone", "learnUnknown"];
     for (const loc of ["lt", "en", "ru", "uk", "pl", "de", "nl", "sv", "da", "no", "et", "lv"]) {
       for (const key of keys) {
         const v = lookup(loc, `homeRegions.outside.${key}`);

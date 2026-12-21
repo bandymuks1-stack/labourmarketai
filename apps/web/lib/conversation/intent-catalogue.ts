@@ -66,7 +66,8 @@ export const INTENT_HINTS: Readonly<Record<RoutedIntent, string>> = {
   "skill-statement": "the person states a skill they learned or have ('išmokau skaityti techninius brėžinius')",
   "saved-opportunities": "the jobs / opportunities the person saved (bookmarked) on the opportunities page",
   "open-tasks": "which tasks are still open — all, or in a named project ('kokios užduotys projekte X?')",
-  "correct-work": "the person corrects their newest work-journal entry in words ('ne 5, o 6 valandas', 'tai buvo vakar')",
+  "correct-work":
+    "the person corrects their newest work-journal entry in words ('ne 5, o 6 valandas', 'tai buvo vakar'); a day correction is prepared behind a confirmation",
   "current-work": "where the person works now: their active work relationships with organizations ('kur dabar dirbu?')",
   "company-overview": "overview of the company workspace",
   "create-organization": "create a company or organization",
@@ -114,13 +115,15 @@ export const INTENT_HINTS: Readonly<Record<RoutedIntent, string>> = {
   "hours-import": "import hours from a file",
   "work-hours": "work hours and allocations",
   absences: "absences, leave or holidays",
-  "market-map": "the labour-market map",
+  "market-map": "the map: projects, needs, people or the person's own work shown by place or period",
   activity: "the activity centre / recent activity",
   "messages-view": "messages and conversations inbox",
   "my-team": "the people the speaker works with — their team, colleagues, crew or the organization's members",
   "employer-visibility":
     "whether employers can see or find the person's professional profile — current state, then the explicit revocable consent to turn it on or off ('kas mato mano profilį?')",
   invitations: "invitations addressed to me (join an organization, become a student or an employee)",
+  "capability-door":
+    "one named change, confirmed first: cancel own leave, pause/resume/complete a project, close or reopen a need, withdraw our offer ('atšauk mano atostogas', 'sustabdyk projektą Alfa')",
 };
 
 /**

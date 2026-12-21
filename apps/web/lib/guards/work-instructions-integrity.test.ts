@@ -42,15 +42,13 @@ describe("the original is preserved and always viewable", () => {
 });
 
 describe("honest translation state — no fake translation / certainty", () => {
-  it("LT + EN expose an honest 'not ready' translation state + original-preserved help", () => {
+  it("LT + EN expose an honest 'not ready' translation state; the show-original control replaces the help line", () => {
     for (const j of [lt, en]) {
       expect(ins(j).card.translationUnavailable, "translationUnavailable").toBeTruthy();
-      expect(ins(j).card.helpLine).toBeTruthy();
+      expect(ins(j).card.helpLine).toBeUndefined();
     }
     expect(ins(lt).card.translationUnavailable).toMatch(/dar neparuoštas|neparuoštas/i);
     expect(ins(en).card.translationUnavailable).toMatch(/not ready/i);
-    expect(ins(lt).card.helpLine).toMatch(/originalas išlieka|išsaugot/i);
-    expect(ins(en).card.helpLine).toMatch(/original stays|preserved/i);
   });
   it("no perfect-translation / fake-certainty / AI-understanding wording", () => {
     const blob = [JSON.stringify(ins(lt)), JSON.stringify(ins(en))].join(" ");
@@ -75,18 +73,11 @@ describe("no demo/sample data; instructions render only real passed-in values", 
   });
 });
 
-describe("framed as a safety + convenience communication foundation", () => {
-  const fLt = ins(lt).foundationNote as unknown as string;
-  const fEn = ins(en).foundationNote as unknown as string;
-  it("LT + EN carry a foundation note naming both safety AND convenience", () => {
-    expect(fLt).toMatch(/saug/i);
-    expect(fLt).toMatch(/patog/i);
-    expect(fEn).toMatch(/safety/i);
-    expect(fEn).toMatch(/convenience/i);
-  });
-  it("the page surfaces the foundation note", () => {
-    expect(page).toMatch(/data-testid="instructions-foundation-note"/);
-    expect(page).toMatch(/foundationNote/);
+describe("no page-level explanation (owner rule 2026-12-20)", () => {
+  it("the page carries its title only — no intro, no foundation note", () => {
+    expect(ins(lt).foundationNote).toBeUndefined();
+    expect(ins(en).foundationNote).toBeUndefined();
+    expect(page).not.toMatch(/instructions-foundation-note|foundationNote|workerIntro|managerIntro/);
   });
 });
 

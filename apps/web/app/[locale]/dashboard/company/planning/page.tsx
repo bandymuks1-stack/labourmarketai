@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { chipLinkClassName } from "@/components/ui/Chip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -6,12 +7,17 @@ import { TrustInsightCard } from "@/components/intelligence/trust-insight-card";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { moveSourceParam } from "@/lib/navigation/cross-surface-doors";
 import { getCompanyDemandIntelligence } from "@/lib/intelligence/intelligence-read";
 import { buildCompanyDemandTrustCard } from "@/lib/intelligence/trust-card-model";
 import { openDemandIntakeAsCompanyAction } from "@/lib/company/demand-intake-navigation";
 import { PROFESSION_SKILLS } from "@/lib/taxonomy/profession-skills";
 import { getWorkforce } from "@/lib/workforce/workforce";
 import { getEmployerWorkerAvailability } from "@/lib/planning/employer-availability";
+import { MoveSimulation } from "@/components/app/move-simulation";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { workspaceResolvesEmployerCompany } from "@/lib/company/organization-authority";
 import { WorkPlanSection } from "@/components/app/work-plan-section";
 import { getRosterUtilisation } from "@/lib/planning/roster-utilisation";
 import { getRosterCommitments } from "@/lib/planning/roster-commitments";
@@ -110,11 +116,15 @@ export default async function CompanyWorkforcePlanningPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  /** `plan` — the work-plan actions' bounded return vocabulary (CAL-8). */
-  searchParams: Promise<{ from?: string; by?: string; plan?: string }>;
+  /** `plan` — the work-plan actions' bounded return vocabulary (CAL-8).
+   *  `move` — the project the move simulation starts from (a door from that
+   *  project's team view, FN-11.3); the simulation takes it only from the
+   *  list it reads for this viewer. */
+  searchParams: Promise<{ from?: string; by?: string; plan?: string; move?: string | string[] }>;
 }) {
   const { locale } = await params;
-  const { from: rawFrom, by: rawBy, plan: planOutcome } = await searchParams;
+  const { from: rawFrom, by: rawBy, plan: planOutcome, move: rawMove } = await searchParams;
+  const moveSource = moveSourceParam(rawMove);
   setRequestLocale(locale);
   // A `?org=` link naming another workspace: the switch (or "unavailable")
   // INSTEAD of the page, decided in this request before any read
@@ -142,7 +152,6 @@ export default async function CompanyWorkforcePlanningPage({
         {t("eyebrow")}
       </p>
       <PageTitle>{t("title")}</PageTitle>
-      <p className="text-sm text-text-secondary">{t("intro")}</p>
     </header>
   );
 
@@ -160,6 +169,49 @@ export default async function CompanyWorkforcePlanningPage({
       </div>
     );
   }
+
+  // The move simulation reads the ACTIVE organization workspace (the employer
+  // resolver); this page's lists follow the person's own organizations, so in
+  // the personal workspace they render while the simulation has nothing to
+  // read. There it offers the existing membership-checked switch into each
+  // organization the simulation can read once it is the active one.
+  let moveSimulationSwitch: ReactNode = null;
+  if (currentOrg === null) {
+    // The employer resolver's own rule, not the wider "may open the workspace":
+    // a `member`, an engagement-only manager and an organization without a
+    // company are answered "no company" after the switch too, so they are not
+    // offered (`workspaceResolvesEmployerCompany`).
+    const readable = (await getWorkspaceContext()).workspaces.filter(workspaceResolvesEmployerCompany);
+    if (readable.length > 0) {
+      const tOpen = await getTranslations("companyWorkHistory.business.workspace");
+      const tChat = await getTranslations("conversation.chat");
+      // One organization is the one way on; several are equal choices, so
+      // none of them is the primary action.
+      const variant = readable.length === 1 ? "primary" : "quiet";
+      moveSimulationSwitch = (
+        <ul className="flex flex-wrap gap-2" data-testid="move-simulation-switch">
+          {readable.map((o) => (
+            <li key={o.id}>
+              <OpenWorkspaceButton
+                organizationId={o.id}
+                variant={variant}
+                label={tOpen("open", { name: o.name.trim() || tChat("workspaceUnnamed") })}
+                pendingLabel={tOpen("opening")}
+                errorLabel={tOpen("error")}
+              />
+            </li>
+          ))}
+        </ul>
+      );
+    }
+  }
+
+  // Without an organization workspace nothing is read, so the source a door
+  // asked for (`?move=`) is not handed over and the simulation does not open
+  // itself. It is keyed by the workspace: after the switch it is a new
+  // simulation (no notice or list of the previous one) and takes the source.
+  const moveSimulationKey = currentOrg ?? "personal";
+  const moveSimulationSource = currentOrg ? moveSource : null;
 
   // ── Market context (Contextual Intelligence UI v1): the org's OWN 90-day
   //    demand aggregates as a trust card — full trust report (derived
@@ -274,11 +326,11 @@ export default async function CompanyWorkforcePlanningPage({
         </form>
       );
     }
-    // No existing surface performs this — plain explanatory status, no
+    // No existing surface performs this — the step as plain status, no
     // button-like element without an action (constitution §8).
     return (
       <p data-testid={testid} className="text-sm text-text-secondary">
-        {label} — {t("action.statusHint")}
+        {label}
       </p>
     );
   }
@@ -459,7 +511,6 @@ export default async function CompanyWorkforcePlanningPage({
             {t("utilisation.unknown", { count: utilisationSummary.unknown })}
           </p>
         ) : null}
-        <p className="text-meta text-text-muted">{t("utilisation.denominatorNote")}</p>
       </section>
     ) : null;
 
@@ -487,7 +538,6 @@ export default async function CompanyWorkforcePlanningPage({
         <h2 className="font-display text-base font-semibold text-text-primary">
           {t("committedWhere.title")}
         </h2>
-        <p className="text-meta text-text-muted">{t("committedWhere.intro")}</p>
         {commitments.rows.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {commitments.rows.map((row) => (
@@ -848,6 +898,7 @@ export default async function CompanyWorkforcePlanningPage({
         {utilisationSection}
         {timelineSection}
         {commitmentsSection}
+        <MoveSimulation key={moveSimulationKey} workspaceId={currentOrg} initialFromId={moveSimulationSource} switchWorkspace={moveSimulationSwitch} />
         {availabilitySection}
         <WorkPlanSection locale={locale} outcome={planOutcome} />
         <div
@@ -883,6 +934,7 @@ export default async function CompanyWorkforcePlanningPage({
       {utilisationSection}
       {timelineSection}
       {commitmentsSection}
+      <MoveSimulation key={moveSimulationKey} workspaceId={currentOrg} initialFromId={moveSimulationSource} switchWorkspace={moveSimulationSwitch} />
       {availabilitySection}
       <WorkPlanSection locale={locale} outcome={planOutcome} />
 
@@ -1069,11 +1121,9 @@ export default async function CompanyWorkforcePlanningPage({
               label={t(`action.kind.${view.primaryAction.type}`)}
               target={view.primaryAction.target}
             />
-            <p className="text-xs text-text-muted">
-              {view.primaryAction.entryTitle
-                ? `${view.primaryAction.entryTitle} · ${t("action.optionalHint")}`
-                : t("action.optionalHint")}
-            </p>
+            {view.primaryAction.entryTitle ? (
+              <p className="text-xs text-text-muted">{view.primaryAction.entryTitle}</p>
+            ) : null}
             {/* "TRY THESE DATES" — the other half of an alternative. The crew
                 half has always been here (the CTA and the list above); the
                 timeline knew when capacity was short and nothing said when it
@@ -1095,7 +1145,6 @@ export default async function CompanyWorkforcePlanningPage({
                     </li>
                   ))}
                 </ul>
-                <p className="text-meta text-text-muted">{t("action.altWindowsNote")}</p>
               </div>
             ) : null}
             {view.secondaryActions.length > 0 ? (
@@ -1175,9 +1224,6 @@ export default async function CompanyWorkforcePlanningPage({
             <h3 className="text-sm font-semibold text-text-primary">
               {t("timeline.undated")}
             </h3>
-            <p className="text-xs text-text-muted">
-              {t("timeline.undatedHint")}
-            </p>
             <ul className="flex flex-col gap-2">
               {view.undated.map((e) => (
                 <EntryRow key={e.id} entry={e} />

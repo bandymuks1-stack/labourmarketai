@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isSuperadmin, isSuperadminFor } from "@/lib/auth/superadmin";
 import { getBillingConfigFor } from "@/lib/billing/config";
 import {
+  ENTITLING_STATUSES,
   resolveEntitlements,
   entitlementAllows,
   type EntitlementContext,
@@ -14,6 +15,8 @@ import {
 import type { FeatureKey, PlanAudience } from "@/lib/billing/plans";
 import type { SubStatus } from "@/lib/billing/webhook-core";
 import { resolveBillingSubject, type BillingSubject } from "@/lib/billing/billing-subject";
+import { completeBillingHistory } from "@/lib/billing/billing-history";
+import { displayedOrganizationPlan } from "@/lib/billing/plan-change-core";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
 import { readDisputeHold } from "@/lib/billing/dispute-state";
 import { readPersonAddOns } from "@/lib/billing/person-addons";
@@ -212,12 +215,32 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
     } catch {
       reader = supabase;
     }
-    subsQueryResult = await asAny(reader)
+    const scoped = (columns: string) => asAny(reader)
       .from("billing_subscriptions")
-      .select("plan_key, status, provider_subscription_id, provider_customer_id, updated_at, cancel_at_period_end, current_period_end")
+      .select(columns, { count: "exact" })
       .eq("organization_id", subject.id)
-      .eq("test_mode", config.testMode)
-      .order("updated_at", { ascending: false });
+      .eq("test_mode", config.testMode);
+    const ordered = () => scoped("id, plan_key, status, provider_subscription_id, provider_customer_id, updated_at, cancel_at_period_end, current_period_end")
+      .order("updated_at", { ascending: false })
+      .order("id", { ascending: false });
+    subsQueryResult = await ordered();
+    if (orgReader && !subsQueryResult.error && Array.isArray(subsQueryResult.data) &&
+        subsQueryResult.count > subsQueryResult.data.length) {
+      // Closed history cannot grant rights. A bounded check covers every
+      // entitling status, including manual grants, before fetching dispute scope.
+      let complete = null;
+      try {
+        const candidate = await scoped("id").in("status", ENTITLING_STATUSES).limit(1);
+        if (candidate.error || candidate.count !== 0) {
+          complete = await completeBillingHistory(subsQueryResult, (from, to) => ordered().range(from, to));
+        }
+      } catch {
+        // A supplemental read could not verify the scope.
+      }
+      // A moving page is not an outage of the authorized first read. Keep caps
+      // enforced until a complete scope can substantiate a paid entitlement.
+      subsQueryResult = complete ?? { data: [], count: 0, error: null };
+    }
     if (subsQueryResult.error?.code === UNDEFINED_COLUMN) {
       // multi-subject schema unapplied — an org subject has no rows yet
       subsQueryResult = { data: [], error: null };
@@ -253,9 +276,11 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
         r.status === "active",
     );
     if (override) manualOverridePlanKey = override.plan_key ?? null;
-    const real = rows.find(
-      (r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"),
-    );
+    const paidRows = rows.filter((r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"));
+    // A payer-only or truncated read cannot establish which plan the whole
+    // organization holds or supply every subscription for the dispute check.
+    const completeOrganizationHistory = orgReader !== null && Array.isArray(subs) && subsQueryResult.count === subs.length;
+    const real = completeOrganizationHistory ? displayedOrganizationPlan(paidRows, new Date()) : paidRows[0];
     if (real) {
       subscriptionPlanKey = real.plan_key ?? null;
       // A pilot pass past its end reads `expired` (nothing renews it and no
@@ -271,7 +296,6 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
     // and stay as they are. Nothing is deleted: the free plan's caps refuse
     // new additions only. A failed read is "no hold" (readDisputeHold).
     if (real && orgReader) {
-      const paidRows = rows.filter((r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"));
       const customerIds = paidRows
         .map((r) => (typeof r.provider_customer_id === "string" ? r.provider_customer_id : ""))
         .filter((v) => v.length > 0);
@@ -283,7 +307,7 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
         .filter((v) => v.length > 0);
       const hold = await readDisputeHold(orgReader, { subscriptionIds, customerIds }, config.testMode);
       if (hold.kind !== "none") {
-        disputeHold = hold.kind;
+        if (hold.kind !== "incomplete") disputeHold = hold.kind;
         subscriptionPlanKey = null;
       }
     }

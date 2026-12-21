@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} of {total} entries reviewed — reviewed work shows on your CV.",
+  "cvBridge": "{confirmed} of {total} entries reviewed",
   "cvBridgeEmpty": "No entries yet — work records you create here will feed your CV.",
   "cvBridgeLink": "Open CV",
   "noContext": {
@@ -1190,7 +1190,6 @@
     }
   },
   "record": {
-    "hint": "One sentence: what you did, where and for how long. A photo is optional and is added before saving.",
     "placeholder": "e.g. tiled 6 h at the site in Kaunas",
     "understand": "Read it back",
     "whatOnDay": "What did you do on {day}?",

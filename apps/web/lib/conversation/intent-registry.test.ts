@@ -138,7 +138,10 @@ describe("the intent registry is the enumerable routing contract", () => {
     // komandą" reached offer-value / my-team; it opens the ONE team-offer form.
     // 95 -> 97: commercial + billing-plan - orders and the plan by sentence
     // (owner P0 2026-11-12); both route-class, neither can commit money.
-    expect(entries.length).toBe(97);
+    // 97 -> 98: capability-door (owner order 2026-12-19) - "atšauk mano
+    // atostogas", "sustabdyk projektą Alfa": the reviewed doors to existing
+    // actions, each behind its own prepare step and the confirmation card.
+    expect(entries.length).toBe(98);
     expect(Object.keys(INTENT_REGISTRY)).not.toContain("unknown");
   });
 
@@ -165,8 +168,14 @@ describe("the intent registry is the enumerable routing contract", () => {
       "add-task",
       // "galiu dirbti nuo spalio 1 d." — the work card opened with the date.
       "availability",
+      // "atšauk mano atostogas" — a reviewed capability door: the action's own
+      // prepare step, then the confirmation card; the button is the act.
+      "capability-door",
       // §14 EMPLOYER CONFIRMATION: approve an entry + verify the declared skills it proves.
       "confirm-work",
+      // "tai buvo vakar" — the day correction opens the journal.correct door
+      // behind the confirmation card; the sentence writes nothing.
+      "correct-work",
       // F2 — the site as a project object, by sentence.
       "create-project",
       // "Kas mato mano profilį?" — the EXISTING discoverability consent,

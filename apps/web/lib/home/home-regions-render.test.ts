@@ -260,7 +260,6 @@ describe("the old ŠIANDIEN test ids are all still emitted by the regions", () =
       "today-work-today",
       "today-work-untimed",
       "today-work-week",
-      "today-work-truncated",
       "today-work-open",
       "today-projects",
       "today-project-p1",
@@ -270,6 +269,9 @@ describe("the old ŠIANDIEN test ids are all still emitted by the regions", () =
     ]) {
       expect(running, id).toContain(`data-testid="${id}"`);
     }
+    // A truncated read marks its figures "≥", with no explanatory sentence.
+    expect(running).not.toContain('data-testid="today-work-truncated"');
+    expect(running).toContain("≥ ");
     expect(running).toContain('data-testid="today-project-p4"');
     expect(running).not.toContain('data-testid="today-project-p5"');
     expect(running).not.toContain("bg-gradient-cta");

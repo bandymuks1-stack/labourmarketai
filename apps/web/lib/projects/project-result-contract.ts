@@ -25,6 +25,8 @@ import type { ProjectStatus } from "@/lib/projects/project-lifecycle-model";
 
 /** How many projects the panel lists before deferring to the full screen. */
 export const PROJECT_RESULT_LIMIT = 6;
+/** A screen that picks between projects offers more than the short list. */
+export const PROJECT_PICK_LIMIT = 50;
 /** How many assigned people the panel shows before summarising the rest. */
 export const PROJECT_ASSIGNMENT_LIMIT = 8;
 /** How many stages the panel shows. The full Gantt stays on the operations screen. */

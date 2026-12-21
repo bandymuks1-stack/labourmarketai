@@ -173,7 +173,7 @@ export async function buildOwnWorkerContext(
 /** Every declared CATALOGUE profession, primary first — own-words rows with
  *  no catalogue mapping carry no slug and so are never matched to a guessed
  *  profession (owner decision 2026-09-28). */
-function declaredCatalogueSlugs(rows: readonly WorkerProfessionRow[]): string[] {
+export function declaredCatalogueSlugs(rows: readonly WorkerProfessionRow[]): string[] {
   const ordered = [...rows].sort((a, b) => Number(b.is_primary === true) - Number(a.is_primary === true));
   const out: string[] = [];
   for (const r of ordered) {

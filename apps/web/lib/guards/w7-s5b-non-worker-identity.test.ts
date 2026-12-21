@@ -44,12 +44,13 @@ const NOTICE = code("components/app/non-worker-identity-notice.tsx");
 const REAL_LOCALES = ["lt", "en", "ru", "nl", "de", "da"] as const;
 const KEYS = [
   "title",
-  "bodySectionsEmpty",
   "bodySectionsHidden",
-  "companyProfileHint",
   "companyProfileLink",
-  "addIdentityHint",
+  "turnOnPersonProfile",
+  "turnOnPersonProfileFailed",
 ] as const;
+// Owner rule 2026-12-20: the empty-sections lecture and the two hints are gone.
+const REMOVED = ["bodySectionsEmpty", "companyProfileHint", "addIdentityHint"] as const;
 
 describe("W7-S5b — derivation keys on identity, presents the entity truth", () => {
   it("hidden whenever the person role is held — the page is genuinely theirs", () => {
@@ -118,9 +119,9 @@ describe("W7-S5b — the page mounts THE one notice honestly", () => {
     ).toBe(1);
   });
 
-  it("the body says the sentence that is true for the presentation", () => {
-    expect(PROFILE).toMatch(/"bodySectionsEmpty"/);
-    expect(PROFILE).toMatch(/"bodySectionsHidden"/);
+  it("only the failed read carries a body; empty sections say nothing", () => {
+    expect(PROFILE).not.toMatch(/bodySectionsEmpty/);
+    expect(PROFILE).toMatch(/"sections-empty"\s*\?\s*null\s*:\s*tIdentityNotice\("bodySectionsHidden"\)/);
   });
 
   it("its namespace joined the ONE translation batch — no new await", () => {
@@ -139,13 +140,8 @@ describe("W7-S5b — the page mounts THE one notice honestly", () => {
     expect(PROFILE).not.toMatch(/getOwnedOrganizations\(/);
   });
 
-  it("the FeatureNote gate is identity — a workerId gate would never fire", () => {
-    expect(PROFILE).toMatch(
-      /identityNotice\.kind === "hidden"\s*\?\s*tFeatureNotes\("workerProfile"\)\s*:\s*tFeatureNotes\("identityModel"\)/,
-    );
-    expect(PROFILE).not.toMatch(
-      /workerId\s*\?\s*tFeatureNotes\("workerProfile"\)/,
-    );
+  it("the profile carries no feature note (owner rule 2026-12-20)", () => {
+    expect(PROFILE).not.toMatch(/FeatureNote|tFeatureNotes/);
   });
 });
 
@@ -166,6 +162,18 @@ describe("W7-S5b — the notice component explains, never fabricates", () => {
     expect(NOTICE).toMatch(
       /min-h-11[^"]*"[\s\S]{0,120}data-testid="profile-identity-company-link"/,
     );
+  });
+
+  it("the state carries its own way out: one named control on the canonical role path", () => {
+    expect(NOTICE).toMatch(/<TurnOnPersonProfileButton\s/);
+    const button = code("components/app/turn-on-person-profile-button.tsx");
+    expect(button).toContain('data-testid="profile-identity-turn-on-person"');
+    expect(button).toContain("turnOnPersonProfileAction()");
+    expect(button).toMatch(/role="alert"/);
+    const action = code("lib/profile/person-identity-actions.ts");
+    expect(action).toMatch(/addRole\("worker"\)/);
+    expect(action).toMatch(/switchActiveRole\("worker"\)/);
+    expect(action).not.toMatch(/supabase|rpc\(/);
   });
 
   it("presentational only: no data reads, no person fabrication", () => {
@@ -196,9 +204,10 @@ describe("W7-S5b — copy is real, honest and silo-free in every shipped locale"
       }
       // The notice must never imply the person sections were "verified" or
       // that a person profile exists.
-      for (const key of ["bodySectionsEmpty", "bodySectionsHidden"] as const) {
+      for (const key of ["bodySectionsHidden"] as const) {
         expect(ns?.[key] ?? "").not.toMatch(/verified|patvirtinta|подтвержд/i);
       }
+      for (const key of REMOVED) expect(ns?.[key], `${locale}.${key} removed`).toBeUndefined();
     });
   }
 });

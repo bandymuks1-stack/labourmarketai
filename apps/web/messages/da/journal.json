@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} af {total} poster bekræftet — bekræftet arbejde vises på dit CV.",
+  "cvBridge": "{confirmed} af {total} poster bekræftet",
   "cvBridgeEmpty": "Ingen journalposter endnu — arbejdsregistreringer, du opretter her, indgår i dit CV.",
   "cvBridgeLink": "Åbn CV",
   "noContext": {
@@ -1190,7 +1190,6 @@
     }
   },
   "record": {
-    "hint": "Én sætning: hvad du lavede, hvor og hvor længe. Et foto er valgfrit og tilføjes, før du gemmer.",
     "placeholder": "f.eks. flisede 6 t på arbejdsstedet i Kaunas",
     "understand": "Læs det op igen",
     "whatOnDay": "Hvad lavede du {day}?",

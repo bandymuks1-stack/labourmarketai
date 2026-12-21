@@ -102,6 +102,9 @@ export default async function CompanyNeedPage({
     aiNone: t("aiNone"),
     statusInvalid: t("statusInvalid"),
     statusError: t("statusError"),
+    changeLanguageQuestion: t("changeLanguageQuestion"),
+    changeLanguageDiscard: t("changeLanguageDiscard"),
+    changeLanguageCancel: t("changeLanguageCancel"),
   };
 
   const categories = buildWorkCategoryOptions(locale);

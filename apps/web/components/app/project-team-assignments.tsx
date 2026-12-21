@@ -154,6 +154,8 @@ export function ProjectTeamAssignments({
                 key={a.id}
                 className="flex flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2"
                 data-testid="project-team-row"
+                data-assignment-id={a.id}
+                data-team-id={a.teamOrgId}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">

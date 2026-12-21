@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BookOpen, BriefcaseBusiness, ClipboardCheck, Download, Files, FolderKanban, NotebookPen, Receipt, UserCheck } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, ClipboardCheck, Download, Files, FolderKanban, Layers, NotebookPen, Receipt, UserCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -11,13 +11,18 @@ import {
   JOURNAL_WINDOW_KEYS,
   type JournalWindowKey,
   type JournalWindowReport,
+  type JournalWindowWorkTime,
 } from "@/lib/journal/journal-window-report";
 import {
   getReportsView,
   REPORT_PROJECT_STATUSES,
   type OrgReportsView,
 } from "@/lib/reports/reports-hub";
+import { daysSaidApart, recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import { OPEN_WORK_TASK_STATUSES } from "@/lib/tasks/task-model";
+import { parseLeagueMeasure, parseLeaguePeriod } from "@/lib/leagues/divisions";
+import { readOrganizationLeague } from "@/lib/leagues/organization-league-read";
+import { OrganizationLeagueView } from "@/components/app/leagues/organization-league";
 import { createUtcFormatter } from "@/lib/time/display";
 import type { Role } from "@/lib/auth/actions";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -59,6 +64,9 @@ const workerReports = [
 ] as const;
 const orgReports = [
   { key: "journal", title: "org.journal.title", icon: BookOpen },
+  // Divisions and leagues of the organization's own people and teams
+  // (decision 0035): a view of this screen, not a screen of its own.
+  { key: "league", title: "org.league.title", icon: Layers },
   { key: "projects", title: "org.projects.title", icon: FolderKanban },
   { key: "tasks", title: "org.tasks.title", icon: ClipboardCheck },
   { key: "demand", title: "org.demand.title", icon: BriefcaseBusiness },
@@ -145,7 +153,14 @@ export default async function ReportsHubPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ journalWindow?: string; view?: string }>;
+  searchParams?: Promise<{
+    journalWindow?: string;
+    view?: string;
+    /** The league view: one kind of work, one period, one named measure. */
+    activity?: string;
+    period?: string;
+    by?: string;
+  }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -199,12 +214,27 @@ export default async function ReportsHubPage({
           workTime: true,
         })
       : null;
+  // The league view (decision 0035): the organization's own people and teams
+  // per kind of work. Read only when it is the section on screen.
+  const leagueRead =
+    view.kind === "org" && section.key === "league"
+      ? await readOrganizationLeague({
+          period: parseLeaguePeriod(sp.period),
+          orderBy: parseLeagueMeasure(sp.by),
+        })
+      : null;
+  const tLeague = leagueRead !== null ? await getTranslations("leagues.organization") : null;
   // Activity labels recorded as a profession slug read in the viewer's
   // language; anything else is the member's own wording, shown as recorded.
   const tProfessions =
-    journalDetail !== null ? await getTranslations("professions") : null;
+    journalDetail !== null || leagueRead !== null ? await getTranslations("professions") : null;
   const activityName = (key: string): string =>
     tProfessions !== null && tProfessions.has(key) ? tProfessions(key) : key;
+  // Entries without a duration in the team view's own words (FN-3.43).
+  const tTeamView =
+    journalDetail !== null ? await getTranslations("projectTeamView") : null;
+  const untimedWords = (n: number): string =>
+    tTeamView !== null ? tTeamView("untimed", { n }) : String(n);
 
   return (
     <div className="flex flex-col gap-6" data-testid="reports-hub">
@@ -320,7 +350,6 @@ export default async function ReportsHubPage({
             >
               {t("exports.title")}
             </h1>
-            <p className="text-xs text-text-muted">{t("exports.note")}</p>
             <ul className="flex flex-col gap-1">
               <li>
                 <Link
@@ -355,17 +384,47 @@ export default async function ReportsHubPage({
           </section>}
         </>
       ) : (
-        <OrgSections
-          view={view}
-          selected={section.key}
-          t={t}
-          locale={locale}
-          journalWindowKey={journalWindowKey}
-          journalDetail={journalDetail}
-          activityName={activityName}
-        />
+        <>
+          <OrgSections
+            view={view}
+            selected={section.key}
+            t={t}
+            locale={locale}
+            journalWindowKey={journalWindowKey}
+            journalDetail={journalDetail}
+            activityName={activityName}
+            untimedWords={untimedWords}
+          />
+          {/* Org 7 — divisions and leagues of the organization's own people and teams. */}
+          {leagueRead !== null && tLeague !== null && <section
+            className={SECTION_CLASS}
+            data-testid="reports-org-league"
+            aria-labelledby="reports-org-league-heading"
+          >
+            <h1
+              id="reports-org-league-heading"
+              className="font-display text-lg font-semibold tracking-tight text-text-primary"
+            >
+              {t("org.league.title")}
+            </h1>
+            {leagueRead.status === "ok" ? (
+              <OrganizationLeagueView
+                league={leagueRead.league}
+                organizationName={leagueRead.organizationName}
+                teamsRead={leagueRead.teams === "read"}
+                selectedActivity={sp.activity ?? null}
+                locale={locale}
+                t={tLeague}
+                activityName={activityName}
+              />
+            ) : (
+              <p className={EMPTY_CLASS} data-testid="reports-org-league-unavailable" data-reason={leagueRead.reason}>
+                {leagueRead.reason === "partial" ? tLeague("partial") : t("state.unavailable")}
+              </p>
+            )}
+          </section>}
+        </>
       )}
-      <p className="text-xs text-text-muted">{t("honestyNote")}</p>
     </div>
   );
 }
@@ -378,6 +437,7 @@ function OrgSections({
   journalWindowKey,
   journalDetail,
   activityName,
+  untimedWords,
 }: {
   view: OrgReportsView;
   selected: string;
@@ -387,6 +447,7 @@ function OrgSections({
   journalWindowKey: JournalWindowKey | null;
   journalDetail: JournalWindowReport | null;
   activityName: (key: string) => string;
+  untimedWords: (n: number) => string;
 }): ReactNode {
   const { demand, projects, tasks, documents, finance, journal } = view;
   return (
@@ -646,6 +707,7 @@ function OrgSections({
             windowKey={journalWindowKey}
             report={journalDetail}
             activityName={activityName}
+            untimedWords={untimedWords}
           />
         )}
       </section>}
@@ -726,12 +788,14 @@ function JournalWindowDetail({
   windowKey,
   report,
   activityName,
+  untimedWords,
 }: {
   t: Translate;
   locale: string;
   windowKey: JournalWindowKey;
   report: JournalWindowReport;
   activityName: (key: string) => string;
+  untimedWords: (n: number) => string;
 }): ReactNode {
   const dayFmt = createUtcFormatter(locale, {
     day: "numeric",
@@ -741,6 +805,15 @@ function JournalWindowDetail({
   const numFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const pctFmt = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
   const hours = (n: number) => t("journalWindow.hours", { hours: numFmt.format(n) });
+  // The hours cell through the one composition (FN-3.43): hours where an
+  // entry states them, entries without a duration as entries, never "0 h"
+  // for work nobody timed. Day records keep their own line under the figure.
+  const hoursCell = (work: JournalWindowWorkTime) =>
+    recordedWorkWords(daysSaidApart(work), { hours, days: String, untimed: untimedWords });
+  // No confirmed-hours figure beside work that states no hours: the
+  // confirmed ENTRIES column of the same row carries what was confirmed.
+  const confirmedHoursCell = (work: JournalWindowWorkTime) =>
+    recordedWithoutHours(daysSaidApart(work)) ? "—" : hours(work.confirmedHours);
   /** Work time was measured for this report (the hours columns render only
    *  then — an unmeasured report shows counts, never "0 h"). */
   const measured = report.applied && report.totals.work !== null;
@@ -929,7 +1002,7 @@ function JournalWindowDetail({
                             className={DETAIL_NUM_CELL_CLASS}
                             data-testid={`journal-window-hours-${w.workerId}`}
                           >
-                            {w.work ? hours(w.work.hours) : "—"}
+                            {w.work ? hoursCell(w.work) : "—"}
                             {w.work && w.work.dayUnits > 0 ? (
                               <span className="block text-meta text-text-muted">
                                 {t("journalWindow.dayUnits", {
@@ -942,7 +1015,7 @@ function JournalWindowDetail({
                             className={DETAIL_NUM_CELL_CLASS}
                             data-testid={`journal-window-confirmed-hours-${w.workerId}`}
                           >
-                            {w.work ? hours(w.work.confirmedHours) : "—"}
+                            {w.work ? confirmedHoursCell(w.work) : "—"}
                           </td>
                           <td className={DETAIL_NUM_CELL_CLASS}>
                             {w.work ? w.work.daysWorked : "—"}
@@ -977,7 +1050,7 @@ function JournalWindowDetail({
                           className={DETAIL_NUM_CELL_CLASS}
                           data-testid="journal-window-total-hours"
                         >
-                          {hours(report.totals.work.hours)}
+                          {hoursCell(report.totals.work)}
                           {report.totals.work.dayUnits > 0 ? (
                             <span className="block text-meta font-normal text-text-muted">
                               {t("journalWindow.dayUnits", {
@@ -990,7 +1063,7 @@ function JournalWindowDetail({
                           className={DETAIL_NUM_CELL_CLASS}
                           data-testid="journal-window-total-confirmed-hours"
                         >
-                          {hours(report.totals.work.confirmedHours)}
+                          {confirmedHoursCell(report.totals.work)}
                         </td>
                         <td className={DETAIL_NUM_CELL_CLASS}>
                           {report.totals.work.daysWorked}

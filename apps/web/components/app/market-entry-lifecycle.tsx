@@ -8,6 +8,7 @@ import { StatusChip } from "@/components/app/status-chip";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import {
   allowedActions,
+  entryStateKey,
   visibilityReason,
   type DomainSupport,
   type EntryAction,
@@ -56,11 +57,8 @@ function actionLabelKey(action: EntryAction, facts: EntryFacts): string {
   return action;
 }
 
-function stateKey(facts: EntryFacts): string {
-  if (facts.ownerLocked) return "locked";
-  if (facts.state === "closed") return facts.closedOutcome ?? "closed";
-  return facts.state;
-}
+/** The ONE state-word rule (`entryStateKey`), shared with the Context Panel. */
+const stateKey = entryStateKey;
 
 /** The state chip: only a row others can find right now is a positive fact. */
 export function MarketEntryChip({

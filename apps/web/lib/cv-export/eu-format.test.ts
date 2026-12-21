@@ -1,7 +1,8 @@
-import { statedIsoText, type PeriodEdge } from "@/lib/cv/period-dates";
+import { recordedDateLabel, statedIsoText, type PeriodEdge } from "@/lib/cv/period-dates";
 import { describe, expect, it } from "vitest";
 
 import { buildEuFormatCv, resolveEuFormatDocument } from "./eu-format";
+import type { ExperienceStop } from "./experience-stops";
 import type { VerifiedCvData } from "./verified-cv";
 
 /**
@@ -66,6 +67,12 @@ const R = {
   date: (iso: string | null) => iso,
   statedDate: (iso: string | null, edge: PeriodEdge) => statedIsoText(iso, edge),
   present: "present",
+  periodWords: { start: "Start", end: "End", present: "present" },
+  earlierEntity: (s: ExperienceStop) => ({
+    heading: s.name ?? "",
+    subheading: s.administeredByName,
+    note: s.hours === null ? null : `${s.hours} h`,
+  }),
 };
 
 describe("nothing is invented to fill a Europass slot", () => {
@@ -127,7 +134,7 @@ describe("evidence strength survives the translation", () => {
 });
 
 describe("periods state only what was recorded", () => {
-  const entry = (startedAt: string | null, endedAt: string | null, orgName: string | null = "UAB Statyba") =>
+  const entry = (startedAt: string | null, endedAt: string | null, orgName: string | null = "UAB Statyba", current = false) =>
     resolveEuFormatDocument(
       buildEuFormatCv({
         ...EMPTY,
@@ -140,6 +147,7 @@ describe("periods state only what was recorded", () => {
             title: "Mūrininkas",
             startedAt,
             endedAt,
+            current,
             id: null,
             description: null,
             operationsRole: null,
@@ -157,17 +165,27 @@ describe("periods state only what was recorded", () => {
     );
   });
 
-  it("an open period says present — it is genuinely ongoing", () => {
-    expect(entry("2019-01-01", null).period).toBe("2019-01-01 – present");
+  it("prints only the known start of an ended engagement without an end date", () => {
+    expect(entry("2020-01-01", null).period).toBe("2020-01-01");
+    expect(entry("2020-01-01", null, null).period).toBe("2020");
   });
 
-  it("no dates at all means no period, never today", () => {
+  it("an open period says present — it is genuinely ongoing", () => {
+    expect(entry("2019-01-01", null, "UAB Statyba", true).period).toBe("2019-01-01 – present");
+  });
+
+  it("prints a status without inventing dates for an explicitly active job", () => {
+    expect(entry(null, null, null, true).period).toBe("present");
+    expect(entry(null, null, "UAB Statyba", true).period).toBe("present");
+  });
+
+  it("no dates and no active status means no period", () => {
     expect(entry(null, null).period).toBeNull();
   });
 
   it("a job with no organization shows only what the person stated", () => {
     expect(entry("2018-01-01", "2019-12-31", null).period).toBe("2018 – 2019");
-    expect(entry("2021-03-01", null, null).period).toBe("2021-03 – present");
+    expect(entry("2021-03-01", null, null, true).period).toBe("2021-03 – present");
   });
 });
 
@@ -185,6 +203,7 @@ describe("the document is a view, not a second person", () => {
             title: "Praktikantas",
             startedAt: "2026-02-01",
             endedAt: "2026-05-31",
+            current: false,
             id: null,
             description: null,
             operationsRole: null,
@@ -214,6 +233,7 @@ describe("the document is a view, not a second person", () => {
             title: null,
             startedAt: null,
             endedAt: null,
+            current: false,
             id: null,
             description: null,
             operationsRole: null,
@@ -334,12 +354,96 @@ describe("positions the engagement list cannot carry reach the EU CV (decision 0
     to: null,
   };
 
+  it("preserves source when an active engagement and a membership have identical visible fields", () => {
+    const eu = buildEuFormatCv({
+      ...EMPTY,
+      workHistory: [{
+        orgName: "UAB Nonstop Group", organizationType: "company", relationship: "manager",
+        kind: "employment", title: null, startedAt: null, endedAt: null, current: true,
+        id: null, description: null, operationsRole: null, projectName: null, recorded: null,
+      }],
+      professionalExperience: pe([membership]),
+    });
+    expect(eu.workExperience.map(e => [e.source, e.ongoing])).toEqual([
+      ["engagement", true], ["position", true],
+    ]);
+    const [job, role] = resolveEuFormatDocument(eu, R).workExperience;
+    expect(job?.heading).toBe(role?.heading);
+    expect(job?.subheading).toBe(role?.subheading);
+    expect(job?.period).toBe("present");
+    expect(role?.period).toBeNull();
+  });
+
   it("an earlier legal entity's role and a governing membership become work-experience lines", () => {
     const eu = buildEuFormatCv({ ...EMPTY, professionalExperience: pe([earlier, membership]) });
     expect(eu.workExperience.map((e) => [e.organization, e.relationship])).toEqual([
       ["UAB Nonstop Group", "manager"],
       ["Vivat Rex", "owner"],
     ]);
+  });
+
+  it("preserves ordinary work under an earlier legal entity without guessing a role", () => {
+    const source = { ...earlier, roles: [], from: "2019-02-01", to: "2020-06-30", totalHours: 24 };
+    const eu = buildEuFormatCv({ ...EMPTY, professionalExperience: pe([source]) });
+    const doc = resolveEuFormatDocument(eu, R);
+    expect(doc.present.workExperience).toBe(true);
+    expect(doc.workExperience).toEqual([{
+      heading: "Vivat Rex",
+      subheading: "Labour market ai Sp. z o.o",
+      period: "2019-02-01–2020-06-30",
+      note: "24 h",
+    }]);
+  });
+
+  describe.each([false, true])("earlier organization dates (derived role: %s)", (hasRole) => {
+    function printed(
+      from: string | null,
+      to: string | null,
+      fromPrecision?: "day" | "month" | "year",
+      toPrecision?: "day" | "month" | "year",
+      observedFrom = from,
+    ) {
+      const row = {
+        ...earlier,
+        from: observedFrom,
+        to,
+        roles: hasRole ? [{ ...earlier.roles[0], startedAt: from, endedAt: to }] : [],
+        periodId: "period-v",
+        businessPeriods: [{ id: "period-v", from, to, fromPrecision, toPrecision }],
+      };
+      return resolveEuFormatDocument(buildEuFormatCv({ ...EMPTY, professionalExperience: pe([row]) }), {
+        ...R, date: (iso, precision) => recordedDateLabel(iso, "en-GB", precision),
+      }).workExperience[0]?.period;
+    }
+
+    it("keeps explicitly recorded days at calendar edges and legacy day-precision dates", () => {
+      const dash = hasRole ? " – " : "–";
+      expect(printed("2024-01-01", "2024-03-31", "day", "day")).toBe("01/01/2024" + dash + "31/03/2024");
+      expect(printed("2024-01-01", "2024-03-31")).toBe("01/01/2024" + dash + "31/03/2024");
+    });
+
+    it("uses the source month or year even when the stored endpoint is an exact-looking day", () => {
+      const dash = hasRole ? " – " : "–";
+      expect(printed("2022-01-11", "2026-01-31", "day", "month")).toBe("11/01/2022" + dash + "Jan 2026");
+      expect(printed("2022-01-01", "2026-01-31", "year", "month")).toBe("2022" + dash + "Jan 2026");
+    });
+
+    it("keeps the precision of the observed date when work extends the stated period", () => {
+      expect(printed("2024-02-01", "2024-03-31", "month", "month", "2024-01-01"))
+        .toBe("01/01/2024" + (hasRole ? " – " : "–") + "Mar 2024");
+    });
+  });
+
+  it("prints a single exact recorded day once and labels an end-only statement at its recorded precision", () => {
+    const row = { ...earlier, roles: [], periodId: "period-v" };
+    const period = (from: string | null, to: string, precision: "month" | "day") => {
+      const cv = buildEuFormatCv({ ...EMPTY, professionalExperience: pe([{ ...row, from, to,
+        businessPeriods: [{ id: "period-v", from, to, fromPrecision: precision, toPrecision: precision }],
+      }]) });
+      return resolveEuFormatDocument(cv, { ...R, date: (iso, p) => recordedDateLabel(iso, "en-GB", p) }).workExperience[0]?.period;
+    };
+    expect(period("2024-01-01", "2024-01-01", "day")).toBe("01/01/2024");
+    expect(period(null, "2024-03-31", "month")).toBe("End Mar 2024");
   });
 
   it("an UNKNOWN end never prints 'present'; a current role does", () => {

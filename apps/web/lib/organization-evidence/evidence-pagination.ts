@@ -101,7 +101,12 @@ export async function listAllEvidenceRecords(
  */
 export async function readAllPages<T>(
   page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-  opts: { readonly pageSize?: number; readonly ceiling?: number } = {},
+  opts: {
+    readonly pageSize?: number;
+    readonly ceiling?: number;
+    /** Confirm exact coverage with one row only when the last permitted page was full. */
+    readonly probeAtCeiling?: boolean;
+  } = {},
 ): Promise<{ rows: T[]; truncated: boolean } | null> {
   const size = opts.pageSize ?? EVIDENCE_PAGE_SIZE;
   const ceiling = opts.ceiling ?? EVIDENCE_READ_CEILING;
@@ -112,6 +117,16 @@ export async function readAllPages<T>(
     const got = res.data ?? [];
     rows.push(...got);
     if (got.length < size) return { rows, truncated: false };
-    if (rows.length >= ceiling) return { rows, truncated: true };
+    if (rows.length >= ceiling) {
+      if (opts.probeAtCeiling) {
+        try {
+          const next = await page(rows.length, rows.length);
+          if (!next.error && next.data?.length === 0) return { rows, truncated: false };
+        } catch {
+          // A failed probe cannot establish an exact total. Keep the known rows.
+        }
+      }
+      return { rows, truncated: true };
+    }
   }
 }

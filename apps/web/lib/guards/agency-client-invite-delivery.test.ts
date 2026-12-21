@@ -321,15 +321,13 @@ describe("4. the bridge's spine signals are state-derived, mapped and localized"
     expect(READS).toMatch(/\.eq\("client_company_id", clientCompanyId\)\s*\.eq\("status", "offered"\)/);
   });
 
-  it("every active locale carries the type AND the readSemantics copy", () => {
+  it("every active locale carries the type name", () => {
     for (const loc of activeLocales) {
       const msgs = JSON.parse(read(`messages/${loc}.json`)) as {
         auth: { notifications: { types: Record<string, string> } };
-        activityCentre: { readSemantics: Record<string, string> };
       };
       for (const type of ["pending_connection_invites", "shared_requests_awaiting_offer", "open_candidate_offers"]) {
         expect(msgs.auth.notifications.types[type]?.trim().length, `${loc} types.${type}`).toBeGreaterThan(0);
-        expect(msgs.activityCentre.readSemantics[type]?.trim().length, `${loc} readSemantics.${type}`).toBeGreaterThan(0);
       }
     }
   });
