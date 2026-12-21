@@ -8896,7 +8896,7 @@
     "skillHoursConfirmed": "{hours} h, w tym {confirmed} h potwierdzonych przez kierownika",
     "skillHoursHint": "godziny z wpisów w dzienniku pracy powiązanych wyłącznie z tą umiejętnością",
     "skillInvolvedHours": "{hours} h pracy mieszanej",
-    "skillInvolvedHoursAlso": "+ {hours} h pracy mieszanej",
+    "skillInvolvedHoursAlso": "{hours} h pracy mieszanej",
     "skillInvolvedHoursHint": "Czas wpisów w dzienniku, w których ta umiejętność brała udział, ale zapisy nie mogą przypisać go wyłącznie jej — wpis wykorzystywał też inne umiejętności lub czas podzielono między rodzaje pracy bez wskazania gdzie. Nigdy nie dzielony i nigdy nie doliczany do Państwa sumy.",
     "selfStatedTitle": "Zadeklarowane samodzielnie, brak jeszcze zapisów",
     "variantsFolded": "{count} wariantów zapisu",

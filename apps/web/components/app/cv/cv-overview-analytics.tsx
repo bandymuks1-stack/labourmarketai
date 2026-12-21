@@ -95,9 +95,9 @@ export function CvSkillOverview({
                   {row.attributedHours && attributedLabel ? <span className="sr-only">{attributedLabel}: </span> : null}
                   {row.attributedHours ? <span className="font-semibold">{row.attributedHours}</span> : null}
                   {row.shareLabel ? <span className="ml-1.5 text-text-muted">{row.shareLabel}</span> : null}
-                  {row.involvementHours ? <span className="block text-meta text-text-secondary">{row.involvementHours}</span> : null}
                 </span>
                 <span className="text-text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">›</span>
+                {row.involvementHours ? <span className="col-span-3 block pl-4 text-meta tabular-nums text-text-secondary">{row.involvementHours}</span> : null}
                 {row.share !== null ? (
                   <span className="col-span-3 block h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
                     <span className="block h-full rounded-full bg-brand-blue" style={{ width: `${row.share * 100}%` }} data-testid="cv-overview-skill-share" />

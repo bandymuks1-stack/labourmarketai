@@ -8896,7 +8896,7 @@
     "skillHoursConfirmed": "{hours} h, {confirmed} h of it confirmed by a manager",
     "skillHoursHint": "hours from work-journal entries linked to this skill alone",
     "skillInvolvedHours": "{hours} h of mixed work",
-    "skillInvolvedHoursAlso": "+ {hours} h of mixed work",
+    "skillInvolvedHoursAlso": "{hours} h of mixed work",
     "skillInvolvedHoursHint": "Time of journal entries this skill took part in that the records cannot give to it alone — the entry also used other skills, or its time was split between kinds of work without saying where. Never split between skills and never added to your total.",
     "selfStatedTitle": "Self-stated, no records yet",
     "variantsFolded": "{count} spellings",

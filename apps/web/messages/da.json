@@ -8435,7 +8435,7 @@
     "skillHoursConfirmed": "{hours} t, heraf {confirmed} t bekræftet af en leder",
     "skillHoursHint": "timer fra journalposter i arbejdsjournalen, der kun er knyttet til denne færdighed",
     "skillInvolvedHours": "{hours} t blandet arbejde",
-    "skillInvolvedHoursAlso": "+ {hours} t blandet arbejde",
+    "skillInvolvedHoursAlso": "{hours} t blandet arbejde",
     "skillInvolvedHoursHint": "Tid fra journalposter, som denne færdighed indgik i, men som registreringerne ikke kan tilskrive den alene — journalposten brugte også andre færdigheder, eller tiden blev fordelt mellem typer arbejde uden at angive hvor. Fordeles aldrig mellem færdigheder og lægges aldrig til din samlede sum.",
     "selfStatedTitle": "Selvangivet, ingen registreringer endnu",
     "variantsFolded": "{count} stavemåder",

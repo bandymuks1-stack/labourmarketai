@@ -9000,7 +9000,7 @@
     "scopeWindow": "Valstis un prasmes skaitītas no {window} jaunākajiem sludinājumiem.",
     "provenTitle": "Pierādītās prasmes",
     "onCvTitle": "Vēl nav apstiprinātas",
-    "notYetTitle": "Nav CV",
+    "notYetTitle": "Vēl nav jūsu CV",
     "askedIn": "{count, plural, zero {# sludinājumos} one {# sludinājumā} other {# sludinājumos}}",
     "allJobs": "Visi darbi: {profession}",
     "openMap": "Atvērt tirgus karti",

@@ -8895,7 +8895,7 @@
     "skillHoursConfirmed": "{hours} u, waarvan {confirmed} u bevestigd door een manager",
     "skillHoursHint": "uren uit werkjournaalregistraties die alleen aan deze vaardigheid gekoppeld zijn",
     "skillInvolvedHours": "{hours} u gemengd werk",
-    "skillInvolvedHoursAlso": "+ {hours} u gemengd werk",
+    "skillInvolvedHoursAlso": "{hours} u gemengd werk",
     "skillInvolvedHoursHint": "Tijd van journaalitems waarin deze vaardigheid meedeed, maar die de registraties niet alleen aan haar kunnen geven — het item gebruikte ook andere vaardigheden, of de tijd is over soorten werk verdeeld zonder te zeggen waar. Nooit verdeeld en nooit bij uw totaal opgeteld.",
     "selfStatedTitle": "Zelf opgegeven, nog geen registraties",
     "variantsFolded": "{count} spellingen",
