@@ -142,6 +142,21 @@ describe("the crew hours read", () => {
     ]);
   });
 
+  it.each([
+    ["edited twice before confirmation", { v1: { superseded_by: "v2" }, v2: { superseded_by: "e1" } }, null],
+    ["edited, confirmed, then corrected", { v1: { superseded_by: "v2" }, v2: { superseded_by: null } }, "v2"],
+  ] as const)("a record of an earlier version covers the entry it became: %s", async (_name, old, correctionOf) => {
+    tables.journal_entries = [
+      entry("e1", "2026-12-02", 8, { correction_of: correctionOf }),
+      ...Object.entries(old).map(([id, p]) => entry(id, "2026-11-20", 8, { ...p, deleted_at: "2026-11-21" })),
+    ];
+    tables.work_hour_allocations = [record({ work_date: "2026-11-20", journal_entry_id: "v1" })];
+    const res = await readCrewHours(DEC);
+    expect(res.status === "ok" && res.rows.map((r) => [r.day, r.notCounted])).toEqual([
+      ["2026-12-02", "companyRecord"],
+    ]);
+  });
+
   it.each([{ status: "rejected" }, { superseded_by: "a2" }, { organization_id: "org-2" }])(
     "a record that does not count here (%o) leaves the entry counted",
     async (p) => {

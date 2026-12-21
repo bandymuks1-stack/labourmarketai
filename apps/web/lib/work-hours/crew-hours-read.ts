@@ -161,15 +161,51 @@ async function readJournalEntries(
 
 /** The entries an organization's counted hour record points at, whatever day that
  *  record is on: a record of 1 December for an entry of 30 November is the same
- *  work, and must not be counted in both months' files. */
+ *  work, and must not be counted in both months' files. A record keeps pointing at
+ *  the version it was made from, so every earlier version of an entry counts too:
+ *  an edit before confirmation links by `superseded_by`, after it by `correction_of`. */
 async function readRecordedEntryIds(
   supabase: SupabaseClient,
   organizationId: string,
   entries: readonly CrewJournalEntry[],
 ): Promise<Set<string>> {
+  // Version id → the entries in the file that came from it.
+  const versions = new Map<string, Set<string>>();
+  let step = new Map<string, Set<string>>();
+  const add = (id: string, heads: Iterable<string>) => {
+    const known = versions.get(id) ?? new Set<string>();
+    const fresh = [...heads].filter((h) => !known.has(h));
+    if (fresh.length === 0) return;
+    versions.set(id, new Set([...known, ...fresh]));
+    step.set(id, new Set([...(step.get(id) ?? []), ...fresh]));
+  };
+  for (const e of entries) {
+    add(e.work.entryId, [e.work.entryId]);
+    if (e.correctionOf) add(e.correctionOf, [e.work.entryId]);
+  }
+  while (step.size > 0) {
+    const from = step;
+    step = new Map();
+    const earlier = await readByIds<{ id: string; superseded_by: string; correction_of: string | null }>(
+      "earlier versions",
+      from.keys(),
+      (ids) =>
+        asAny(supabase)
+          .from("journal_entries")
+          .select("id, superseded_by, correction_of")
+          .in("superseded_by", ids)
+          .order("id", { ascending: true }),
+    );
+    for (const v of earlier) {
+      const heads = from.get(v.superseded_by) ?? [];
+      add(v.id, heads);
+      if (v.correction_of) add(v.correction_of, heads);
+    }
+  }
+
   const records = await readByIds<{ journal_entry_id: string; status: string | null }>(
     "records of the entries",
-    entries.flatMap((e) => (e.correctionOf ? [e.work.entryId, e.correctionOf] : [e.work.entryId])),
+    versions.keys(),
     (ids) =>
       asAny(supabase)
         .from("work_hour_allocations")
@@ -179,7 +215,9 @@ async function readRecordedEntryIds(
         .in("journal_entry_id", ids)
         .order("id", { ascending: true }),
   );
-  return new Set(records.filter(isCountedAllocation).map((r) => r.journal_entry_id));
+  return new Set(
+    records.filter(isCountedAllocation).flatMap((r) => [...(versions.get(r.journal_entry_id) ?? [])]),
+  );
 }
 
 /** Names of the people in the file. The organization's own name for a linked

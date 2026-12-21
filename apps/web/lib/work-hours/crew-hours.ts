@@ -47,8 +47,8 @@ export type CrewTimesheet = {
 export type CrewHoursInput = {
   readonly allocations: readonly WorkHourAllocation[];
   readonly entries: readonly CrewJournalEntry[];
-  /** Entries a counted record of the organization points at, also a record dated
-   *  outside the period. */
+  /** Entries a counted record of the organization points at: through any earlier
+   *  version of the entry, and also from a record dated outside the period. */
   readonly recordedEntryIds: ReadonlySet<string>;
   /** The organization's timesheets that touch the period: their decision is
    *  the confirmation of the lines they froze. */
@@ -160,8 +160,7 @@ export function crewHoursRows(input: CrewHoursInput): CrewHoursRow[] {
     const confirmation = entryConfirmation(e, sheet);
     const companyRecord =
       companyDays.has(`${e.workerId}|${work.day}`) ||
-      input.recordedEntryIds.has(work.entryId) ||
-      (e.correctionOf !== null && input.recordedEntryIds.has(e.correctionOf));
+      input.recordedEntryIds.has(work.entryId);
     rows.push({
       workerId: e.workerId,
       workerName: name(e.workerId),
