@@ -21800,7 +21800,6 @@
       "activityLabel": "Rodzaj pracy",
       "people": "Osoby",
       "division": "Dywizja {step} godz.",
-      "memberHours": "potwierdzone {confirmed} godz. · zapisane {recorded} godz. · {period}",
       "results": "Wyniki",
       "period": {
         "label": "Okres",

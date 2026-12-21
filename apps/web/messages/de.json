@@ -21800,7 +21800,6 @@
       "activityLabel": "Art der Arbeit",
       "people": "Personen",
       "division": "Division {step} Std.",
-      "memberHours": "bestätigt {confirmed} Std. · erfasst {recorded} Std. · {period}",
       "results": "Ergebnisse",
       "period": {
         "label": "Zeitraum",

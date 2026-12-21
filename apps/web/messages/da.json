@@ -21339,7 +21339,6 @@
       "activityLabel": "Arbejdstype",
       "people": "Personer",
       "division": "Division {step} t",
-      "memberHours": "bekræftet {confirmed} t · registreret {recorded} t · {period}",
       "results": "Resultater",
       "period": {
         "label": "Tidsrum",
