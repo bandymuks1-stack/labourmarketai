@@ -23,7 +23,6 @@ export interface ComposerLabels {
   workerPlaceholder: string;
   bodyLabel: string;
   bodyPlaceholder: string;
-  languageNote: string;
   send: string;
   sending: string;
   sent: string;
@@ -34,7 +33,6 @@ export interface ComposerLabels {
    *  browser-default "Please select an item in the list" popup. */
   selectWorkerError: string;
   noWorkers: string;
-  scopeNote: string;
   projectScopeLabel: string;
   teamLevelOption: string;
 }
@@ -68,11 +66,19 @@ export function ManagerInstructionComposer({
   const [selectError, setSelectError] = useState<string | null>(null);
   // A worker reachable only through a project assignment (a direct hire) can be
   // instructed on those projects only: the team-level option is not offered.
-  const projectOnly = workers.find((w) => w.profileId === workerId)?.projectIds ?? null;
-  const scopeProjects = projectOnly ? projects.filter((p) => projectOnly.includes(p.id)) : projects;
+  // A roster worker can be instructed team-level, or on the projects they are
+  // actively assigned to: only those projects are offered.
+  const chosen = workers.find((w) => w.profileId === workerId);
+  const projectOnly = chosen?.projectIds ?? null;
+  const allowedProjects = projectOnly ?? chosen?.assignedProjectIds ?? null;
+  const scopeProjects = allowedProjects ? projects.filter((p) => allowedProjects.includes(p.id)) : projects;
   const [projectId, setProjectId] = useState("");
   const effectiveProjectId =
-    projectOnly && !projectOnly.includes(projectId) ? (scopeProjects[0]?.id ?? "") : projectId;
+    allowedProjects && !allowedProjects.includes(projectId)
+      ? projectOnly
+        ? (scopeProjects[0]?.id ?? "")
+        : ""
+      : projectId;
 
   if (workers.length === 0) {
     return (
@@ -172,20 +178,6 @@ export function ManagerInstructionComposer({
           className="rounded-md border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-text-primary"
         />
       </label>
-
-      <p className="text-meta leading-relaxed text-text-muted">
-        {labels.languageNote}
-      </p>
-
-      {/* Honest permission-scope label: an instruction is either TEAM-level (no
-          project) or PROJECT-level (a worker actively assigned to that project).
-          Project scope is real as of F5 — see the project selector above. */}
-      <p
-        className="text-meta leading-relaxed text-text-muted"
-        data-testid="instruction-scope-note"
-      >
-        {labels.scopeNote}
-      </p>
 
       <div className="flex items-center gap-3">
         <button

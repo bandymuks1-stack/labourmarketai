@@ -64,7 +64,9 @@ const writesTable = (src: string, table: string): boolean =>
   new RegExp(`\\.from\\("${table}"\\)[\\s\\S]{0,400}?\\.(insert|upsert)\\(`).test(src);
 
 const importer = read("lib/timesheet-import/import-confirm-actions.ts");
-const quickEntry = read("lib/work-hours/allocations-actions.ts");
+// The quick entry's insert: the one write core the page action and the
+// assistant capability both run (extracted 2026-12-19).
+const quickEntry = read("lib/work-hours/allocations-core.ts");
 const allocationsModel = read("lib/work-hours/allocations-model.ts");
 const allocationsRead = read("lib/work-hours/allocations.ts");
 const reader = read("lib/journal/work-intelligence-read.ts");

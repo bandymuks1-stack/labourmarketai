@@ -77,7 +77,8 @@ export interface ProjectManagerLabels {
   notAuthorized: string;
   needsMigration: string;
   errorMsg: string;
-  noProjects: string;
+  /** A scoped zero count established that there are no active or finished projects. */
+  noProjects: string | null;
   noWorkers: string;
   assignmentsTitle: string;
   noAssignments: string;
@@ -595,9 +596,11 @@ export function ProjectAssignmentManager({
 
       {/* Assign a worker to a project */}
       {projects.length === 0 ? (
-        <p className="card-border p-4 text-sm text-text-secondary" data-testid="projects-empty">
-          {labels.noProjects}
-        </p>
+        labels.noProjects && (
+          <p className="card-border p-4 text-sm text-text-secondary" data-testid="projects-empty">
+            {labels.noProjects}
+          </p>
+        )
       ) : workers.length === 0 && engagementWorkers.length === 0 ? (
         <p className="card-border p-4 text-sm text-text-secondary" data-testid={rosterAssignable ? undefined : "assign-roster-owner-only"}>
           {!rosterAssignable && labels.rosterOwnerOnly ? labels.rosterOwnerOnly : labels.noWorkers}
@@ -768,7 +771,7 @@ export function ProjectAssignmentManager({
       <section className="card-border flex flex-col p-5" data-testid="project-assignments-panel">
         <h2 className="text-sm font-semibold text-text-primary">{labels.assignmentsTitle}</h2>
       {projects.map((p, projectIndex) => (
-        <section key={p.id} className="flex flex-col gap-2 border-t border-ink-600 py-4 first-of-type:border-0 last:pb-0" data-testid="project-assignments">
+        <section key={p.id} className="flex flex-col gap-2 border-t border-ink-600 py-4 first-of-type:border-0 last:pb-0" data-testid="project-assignments" data-project-id={p.id}>
           <p className="font-display text-sm font-semibold text-text-primary">
             {p.title ?? p.id.slice(0, 8)}{p.city ? ` · ${p.city}` : ""}
           </p>

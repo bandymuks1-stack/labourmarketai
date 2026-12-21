@@ -2,8 +2,8 @@ import { deriveGrowthReading } from "@/lib/journal/growth-reading";
 import { readOwnConfirmedWorkTotals } from "@/lib/evidence/confirmed-work-read";
 import { withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
 import { readOwnStandingConfirmedSkillIds } from "@/lib/evidence/skill-confirmation-standing-read";
-import { organizationAllTime } from "@/lib/journal/organization-all-time";
-import { cvLiveEntries, linksOnCvLiveEntries } from "@/lib/cv-export/cv-entries";
+import { hasOpenRecordedPeriod, organizationAllTime } from "@/lib/journal/organization-all-time";
+import { cvLiveEntries, cvProofDates, linksOnCvLiveEntries } from "@/lib/cv-export/cv-entries";
 import "server-only";
 import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
 import { orgDisplayName } from "@/lib/company/org-display";
@@ -40,6 +40,7 @@ import {
   confirmedHoursBySlug,
   type WorkIntelligence,
 } from "@/lib/journal/work-intelligence";
+import type { WorkTimeMetricRow } from "@/lib/journal/work-time";
 import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import { readDisputedEntrySkills, withoutDisputedLinks } from "@/lib/journal/entry-skill-disputes";
 import {
@@ -47,6 +48,8 @@ import {
   type ProfessionalExperience,
 } from "@/lib/journal/professional-experience";
 import { readOwnExperienceRelationships } from "@/lib/journal/professional-experience-read";
+import { deriveWorkMilestones, type WorkMilestonesReading } from "@/lib/journal/work-milestones";
+import { readFinishedProjects } from "@/lib/journal/work-milestones-read";
 import {
   certificateDocsForCv,
   projectsFromProof,
@@ -57,6 +60,7 @@ import {
 } from "./cv-sections";
 import {
   historyKindOf,
+  isCurrentEngagement,
   isRecordedEngagement,
   PROFESSIONAL_HISTORY_RELATIONSHIPS,
   type WorkHistoryKind,
@@ -99,6 +103,7 @@ export type VerifiedCvEngagement = {
   title: string | null;
   startedAt: string | null;
   endedAt: string | null;
+  current: boolean;
   /** engagement_contexts.id — the key the journal's per-context figures
    *  (`WorkIntelligence.contexts`) are joined on. */
   id: string | null;
@@ -113,17 +118,29 @@ export type VerifiedCvEngagement = {
   projectName: string | null;
   /** The journal's own figures for THIS context: hours / approved hours /
    *  entries. `null` when the journal could not be read (unknown), a zero
-   *  row when it was read and holds no entry for the context. */
-  recorded: { hours: number; confirmedHours: number; entries: number } | null;
+   *  row when it was read and holds no entry for the context. `from` / `to`:
+   *  the first and latest day of those entries — what the records cover,
+   *  never the job's start or end. */
+  recorded: {
+    hours: number;
+    confirmedHours: number;
+    entries: number;
+    from?: string | null;
+    to?: string | null;
+  } | null;
 };
 
 export type VerifiedCvProofRow = {
   /** Date of the confirmation (the legally meaningful act). */
   confirmedAt: string;
-  /** Date of the underlying work entry. */
-  entryDate: string;
+  /** Stated day of the work, or null when the entry supplies no valid day. */
+  entryDate: string | null;
+  /** Private filing day for the worker's own screen, only when an undated entry needs a journal link. */
+  entrySavedDay?: string;
   /** Project title the worker's own entry links to, if any. */
   projectTitle: string | null;
+  /** The linked project itself: titles repeat, projects do not. */
+  projectId?: string | null;
   /** Confirmer's relationship ROLE (manager / owner / external_manager) —
    *  deliberately never the person's name (default-closed, §4). */
   confirmerRole: string;
@@ -340,13 +357,25 @@ export type VerifiedCvData = {
    * unreadable (UNKNOWN).
    */
   professionalExperience: ProfessionalExperience | null;
+  /**
+   * WORK MILESTONES (FN-2.8): the dated facts that same history states —
+   * first recorded and first confirmed work, each organization worked with,
+   * finished projects, competences first recorded or confirmed, confirmed
+   * time as the ledger holds it — each with the state of the record behind it
+   * (own record / organization's record / confirmed by another party). Printed
+   * in the achievements section beside the self-declared rows, never merged
+   * into them. Built only for the person's own screen (`own-screen`
+   * presentation): `null` = the journal was unreadable (UNKNOWN); absent for
+   * every other consumer and on hand-built models.
+   */
+  workMilestones?: WorkMilestonesReading | null;
   privateDetails: VerifiedCvPrivateDetails;
   signals: OwnTrustSignals;
   proof: VerifiedCvProofRow[];
 };
 
 export type VerifiedCvResult =
-  | { ok: true; cv: VerifiedCvData }
+  | { ok: true; cv: VerifiedCvData; readonly openRecordedPeriod?: true }
   /** `unavailable`: a core read (the worker, profile, professions, skills,
    *  work history, or whose confirmation a proof row is) did not answer. The
    *  CV is then not built at all — a section with its rows missing would say
@@ -395,6 +424,7 @@ function withUnknownTotalWhenUnattributed(
 
 export async function buildVerifiedCv(
   options: { readonly includeSkillSamples?: boolean } = {},
+  presentation: "document" | "own-screen" = "document",
 ): Promise<VerifiedCvResult> {
   const supabase = await createClient();
   const {
@@ -460,7 +490,7 @@ export async function buildVerifiedCv(
       supabase
         .from("engagement_contexts")
         .select(
-          "id, relationship_slug, title, description, operations_role, project_id, is_primary, started_at, ended_at, organization_id, organizations(display_name, legal_name, organization_type)",
+          "id, relationship_slug, title, description, operations_role, project_id, is_primary, status, started_at, ended_at, organization_id, organizations(display_name, legal_name, organization_type)",
         )
         .eq("profile_id", user.id)
         .in("relationship_slug", PROFESSIONAL_HISTORY_RELATIONSHIPS)
@@ -592,7 +622,13 @@ export async function buildVerifiedCv(
           .filter((c) => c.engagementContextId !== null)
           .map((c) => [
             c.engagementContextId as string,
-            { hours: c.hours, confirmedHours: c.confirmedHours, entries: c.entries },
+            {
+              hours: c.hours,
+              confirmedHours: c.confirmedHours,
+              entries: c.entries,
+              from: c.firstWorkedDay,
+              to: c.lastWorkedDay,
+            },
           ]),
       )
     : null;
@@ -600,9 +636,15 @@ export async function buildVerifiedCv(
   // Every relationship of the person — jobs, ownership, management, ended
   // ones too — for the one professional-experience reading (decision 0025).
   // null = unreadable; the reading then carries the work model alone.
-  const experienceRelationships = await readOwnExperienceRelationships(supabase, user.id).catch(
-    () => null,
-  );
+  // Work milestones (FN-2.8) are built for the person's own screen only: the
+  // other consumers of this model neither show them nor pay for their read.
+  // The finished projects of the same work model ride in the same stage;
+  // null = unreadable, no milestone is invented.
+  const withWorkMilestones = presentation === "own-screen";
+  const [experienceRelationships, finishedProjects] = await Promise.all([
+    readOwnExperienceRelationships(supabase, user.id).catch(() => null),
+    withWorkMilestones ? readFinishedProjects(supabase, workIntelligence).catch(() => null) : null,
+  ]);
 
   // An ENDED relationship keeps naming its organization (owner 2026-09-29).
   const ecNamed = await withHistoricalOrgNames(
@@ -633,6 +675,7 @@ export async function buildVerifiedCv(
       title: (e.title as string | null) ?? null,
       startedAt: e.started_at,
       endedAt: e.ended_at,
+      current: isCurrentEngagement(e.status, e.ended_at),
       id,
       description: row.description?.trim() || null,
       operationsRole: row.operations_role?.trim() || null,
@@ -912,13 +955,30 @@ export async function buildVerifiedCv(
       }
     }
 
+    // An entry written later keeps its stated work day, independently of its save date.
+    const workDates = new Map<string, WorkTimeMetricRow[]>();
+    const workDateRows = confirmedRows.length > 0
+      ? await readByIdChunks<WorkTimeMetricRow & { entry_id: string }>(confirmedRows.map((r) => r.entryId), (ids) =>
+          supabase
+            .from("journal_entry_metrics")
+            .select("id, entry_id, metric_slug, value_text, value_numeric, unit_slug, created_at")
+            .eq("metric_slug", "work_date")
+            .in("entry_id", ids)
+            .order("entry_id", { ascending: true })
+            .order("id", { ascending: true }),
+        )
+      : [];
+    // A failed read cannot establish whether the entry stated a work day.
+    if (workDateRows === null) return { ok: false, code: "unavailable" };
+    for (const m of workDateRows) workDates.set(m.entry_id, [...(workDates.get(m.entry_id) ?? []), m]);
+
     for (const row of confirmedRows) {
       const entry = entryById.get(row.entryId);
       const pid = entry?.projectId ?? null;
       proof.push({
-        confirmedAt: row.confirmedAt,
-        entryDate: entry?.createdAt ?? row.confirmedAt,
+        ...cvProofDates(workDates.get(row.entryId) ?? [], entry?.createdAt ?? null, row.confirmedAt, presentation),
         projectTitle: pid ? (projectTitleById.get(pid) ?? null) : null,
+        projectId: pid,
         confirmerRole: row.confirmerRole,
         automatic: row.automatic,
         selfConfirmed: row.selfConfirmed,
@@ -1012,8 +1072,29 @@ export async function buildVerifiedCv(
     })),
   );
 
+  // The ONE professional history (decision 0025), derived once: the CV prints
+  // it and the work milestones are read from this same reading.
+  const history: Pick<VerifiedCvData, "professionalExperience"> = {
+    professionalExperience: workIntelligence
+      ? withUnknownTotalWhenUnattributed(
+          deriveProfessionalExperience({
+            wi: workIntelligence,
+            relationships: experienceRelationships,
+            projectNames: new Map(
+              [...projectNameById.entries()].flatMap(([id, name]) => (name ? [[id, name] as const] : [])),
+            ),
+          }),
+          experienceRelationships,
+        )
+      : null,
+  };
+
   return {
     ok: true,
+    // Keep on-screen explanations outside the shared CV and all capability responses.
+    ...(presentation === "own-screen" && hasOpenRecordedPeriod(workIntelligence)
+      ? { openRecordedPeriod: true as const }
+      : {}),
     cv: {
       personName,
       professionalSummary,
@@ -1068,22 +1149,22 @@ export async function buildVerifiedCv(
         ? (workIntelligence.periods.find((p) => p.key === "all")?.confirmedHours ?? null)
         : null,
       organizationRecordedHours: organizationRecordedHoursOf(workIntelligence),
-      professionalExperience: workIntelligence
-        ? withUnknownTotalWhenUnattributed(
-            deriveProfessionalExperience({
+      ...history,
+      ...(withWorkMilestones
+        ? {
+            workMilestones: deriveWorkMilestones({
+              experience: history.professionalExperience,
               wi: workIntelligence,
-              relationships: experienceRelationships,
-              projectNames: new Map(
-                [...projectNameById.entries()].flatMap(([id, name]) => (name ? [[id, name] as const] : [])),
-              ),
+              relationshipsKnown: experienceRelationships != null,
+              finishedProjects,
             }),
-            experienceRelationships,
-          )
-        : null,
+          }
+        : {}),
       organizationHistory: workIntelligence?.organizationContextRecords
         ? buildCvOrganizationHistory(
             workIntelligence.organizationContextRecords,
             workIntelligence.organizationPeriodRecords ?? [],
+            workIntelligence.historyEndIso,
           )
         : null,
       privateDetails: {

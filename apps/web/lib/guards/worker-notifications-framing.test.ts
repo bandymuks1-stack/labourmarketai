@@ -42,7 +42,7 @@ describe("notifications/messages use 'Mano pranešimai / Kas dabar svarbu' frami
 describe("empty states are calm and reassuring (not a scary failure)", () => {
   it("LT empty states reassure + point forward", () => {
     expect(notif(lt).emptyTitle).toMatch(/nieko nereikia/i);
-    expect(notif(lt).emptyBody).toMatch(/matysite tai čia/i); // formal since 2026-11-15
+    expect(notif(lt).emptyBody).toBeUndefined(); // owner rule 2026-12-20: title only
     // The messages empty state is one calm sentence INSIDE the workspace
     // (owner walk 2026-09-28) — no explanation of what will appear where.
     expect(comm(lt).empty).toMatch(/nėra/i);
@@ -50,7 +50,7 @@ describe("empty states are calm and reassuring (not a scary failure)", () => {
   });
   it("EN empty states reassure + point forward", () => {
     expect(notif(en).emptyTitle).toMatch(/nothing needs your attention/i);
-    expect(notif(en).emptyBody).toMatch(/you'll see it here/i);
+    expect(notif(en).emptyBody).toBeUndefined();
     expect(comm(en).empty).toMatch(/no messages yet/i);
     expect(comm(en).empty.split(/[.!?]\s/).length).toBe(1);
   });

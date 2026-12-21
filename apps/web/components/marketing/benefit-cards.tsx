@@ -1,8 +1,10 @@
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
 
-/** Benefit cards (icons replaced by index chips for M0): used by every
- *  /for-* sub-page. Content is real marketing copy from messages — not a
+/** Benefit cards: used by every /for-* sub-page. They carry no number:
+ *  benefits are not steps, and a 1–4 badge set beside the page's real
+ *  "how it works" 1–3 read as two competing sequences (design QA
+ *  2026-12-20). Content is real marketing copy from messages — not a
  *  placeholder (nothing here is awaiting real data).
  *
  *  `nested`: rendered inside a section that already owns the page container
@@ -35,12 +37,9 @@ export function BenefitCards({
         !nested && "mx-auto max-w-container px-6 pb-12 sm:px-12",
       )}
     >
-      {items.map((it, i) => (
+      {items.map((it) => (
         <Card key={it.title}>
-          <span className="inline-grid h-9 w-9 place-items-center rounded-md border border-brand-blue/40 font-mono text-sm text-brand-blue">
-            {i + 1}
-          </span>
-          <Title className="mt-4 hyphens-auto font-display text-lg font-semibold tracking-tight text-text-primary">
+          <Title className="hyphens-auto font-display text-lg font-semibold tracking-tight text-text-primary">
             {it.title}
           </Title>
           <p className="mt-2 text-sm leading-relaxed text-text-secondary">

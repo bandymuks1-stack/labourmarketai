@@ -350,7 +350,6 @@ describe("i18n: every catalogue carries the membership copy (all 11), the active
     "auth.notifications.types.pending_membership_invitations",
   ];
   const ACTIVE_ONLY = [
-    "activityCentre.readSemantics.pending_membership_invitations",
     "companyOps.createProject.errorNotAuthorized",
   ];
   const en = JSON.parse(read("messages/en.json")) as unknown;

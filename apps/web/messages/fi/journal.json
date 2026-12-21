@@ -1,5 +1,5 @@
 {
-  "cvBridge": "{confirmed} / {total} kirjausta tarkastettu — tarkastettu työ näkyy CV:ssäsi.",
+  "cvBridge": "{confirmed} / {total} kirjausta tarkastettu",
   "cvBridgeEmpty": "Ei vielä kirjauksia — täällä luomasi työtiedot kartuttavat CV:täsi.",
   "cvBridgeLink": "Avaa CV",
   "noContext": {

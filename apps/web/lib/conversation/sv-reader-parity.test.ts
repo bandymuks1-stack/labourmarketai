@@ -634,7 +634,8 @@ describe("the smaller readers", () => {
     expect(educationModeFromText("Tilldela en student till programmet")).toBe("assign");
     expect(educationModeFromText("Mina program")).toBe("list");
     expect(educationModeFromText("Create a cohort")).toBe("cohort");
-    expect(educationModeFromText("Utwórz program")).toBe("list");
+    expect(educationModeFromText("Utwórz program")).toBe("create");
+    expect(educationModeFromText("Moje programy")).toBe("list");
     expect(educationModeFromText("Sukurk programą")).toBe("create");
   });
 

@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
-import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
 import {
   OPERATIONAL_STATUSES,
@@ -13,6 +12,7 @@ import {
 import { suggestedReadinessItemKeys } from "@/lib/projects/readiness-items";
 import { CollaborationChecksNote } from "@/components/app/collaboration-checks-note";
 import { getOperationsCentre } from "@/lib/projects/operations-centre";
+import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 import { isProjectStatus } from "@/lib/projects/project-lifecycle-model";
 import {
   OPS_BOARD_ANCHOR,
@@ -47,7 +47,6 @@ import { getProjectAssets } from "@/lib/assets/assets";
 import { ProjectDefectsPanel } from "@/components/app/project-defects-panel";
 import { getProjectDefects } from "@/lib/quality/quality";
 import { getWorkerProjectView } from "@/lib/projects/worker-project-access";
-import { type Role } from "@/lib/auth/actions";
 import {
   projectLifecycleAction,
   setProjectResponsibleAction,
@@ -59,6 +58,7 @@ import { loadWhoIsAvailableForChat } from "@/lib/conversation/capacity";
 import { getProjectManageFacts } from "@/lib/projects/responsible";
 import { listOrganizationMembers } from "@/lib/company/memberships";
 import { getProjectHoursSideBySide } from "@/lib/projects/project-hours";
+import { recordedWithoutHours, recordedWorkWords } from "@/lib/projects/recorded-work-words";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -71,7 +71,6 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]/
 
 export const dynamic = "force-dynamic";
 
-const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
 
 /**
  * Project operating centre (control room PR G on top of Pilot Operations
@@ -125,12 +124,7 @@ export default async function ProjectOperationsPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
 
-  // The layout already read this row through the ONE request-cached reader;
-  // re-reading it here was one more serial round trip per page view.
-  const { profile } = await getSessionProfile();
-  const role = (profile?.active_role as Role) ?? "worker";
-
-  if (!MANAGER_ROLES.has(role)) {
+  if (!(await callerManagesProject(id))) {
     // RC2 role-aware routing (F11): the operations board stays manager-only,
     // but an ASSIGNED worker is routed to their permitted project view
     // instead of a dead explanatory page.
@@ -139,7 +133,9 @@ export default async function ProjectOperationsPage({
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-4">
         <PageTitle>{t("eyebrow")}</PageTitle>
-        <p className="card-border p-4 text-sm text-text-secondary">{t("managerOnly")}</p>
+        <p className="card-border p-4 text-sm text-text-secondary" data-testid="ops-not-authorized">
+          {t("managerOnly")}
+        </p>
       </div>
     );
   }
@@ -302,7 +298,6 @@ export default async function ProjectOperationsPage({
     locationLabel: t("locationLabel"),
     startLabel: t("startLabel"),
     notSet: t("notSet"),
-    schemaNote: t("schemaNote"),
     countersTitle: t("countersTitle"),
     totalAssigned: t("counters.totalAssigned"),
     viaTeam: t("counters.viaTeam"),
@@ -340,10 +335,8 @@ export default async function ProjectOperationsPage({
     playerCardLink: t("worker.playerCardLink"),
     instructionLink: t("worker.instructionLink"),
     skillClarifyLink: t("worker.skillClarifyLink"),
-    notesTitle: t("notesTitle"),
     documentsNote: t("notes.documents"),
     candidateSkillNote: t("notes.candidateSkill"),
-    readinessHonestyNote: t("notes.readiness"),
     // v2 — operational status
     statusTitle: t("statusTitle"),
     statusEmpty: t("statusEmpty"),
@@ -421,6 +414,14 @@ export default async function ProjectOperationsPage({
   const openTaskCount = openProjectTasks(taskList, taskList.length).length;
   const readiness = deriveProjectReadinessRatio(ops.workers);
   const hoursFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  // Journaled work in the team view's own words (FN-2.4): entries that state
+  // no duration are said as entries and day records as days, never as 0 h.
+  const tTeamView = await getTranslations("projectTeamView");
+  const journaledWording = {
+    hours: (n: number) => tCentre("hours.value", { hours: hoursFmt.format(n) }),
+    days: (n: number) => tTeamView("daysNoTimes", { n }),
+    untimed: (n: number) => tTeamView("untimed", { n }),
+  };
   const now = new Date();
   const attention = deriveAttention({
     workers: ops.workers,
@@ -565,27 +566,32 @@ export default async function ProjectOperationsPage({
                 ? tCentre("hours.noLedger")
                 : tCentre("hours.unavailable")}
           </span>
-          <span className={chipClass} data-testid="ops-centre-hours-journaled">
+          <span
+            className={chipClass}
+            data-testid="ops-centre-hours-journaled"
+            data-hours={projectHours.journaled.state === "measured" ? projectHours.journaled.hours : undefined}
+          >
             {tCentre("hours.journaled")}:{" "}
             {projectHours.journaled.state === "measured"
-              ? tCentre("hours.value", { hours: hoursFmt.format(projectHours.journaled.hours) })
+              ? recordedWorkWords(projectHours.journaled, journaledWording)
               : tCentre("hours.unavailable")}
           </span>
-          <span className={chipClass} data-testid="ops-centre-hours-confirmed">
-            {tCentre("hours.confirmed")}:{" "}
-            {projectHours.journaled.state === "measured"
-              ? tCentre("hours.value", {
-                  hours: hoursFmt.format(projectHours.journaled.confirmedHours),
-                })
-              : tCentre("hours.unavailable")}
-          </span>
+          {projectHours.journaled.state === "measured" && recordedWithoutHours(projectHours.journaled) ? null : (
+            <span className={chipClass} data-testid="ops-centre-hours-confirmed">
+              {tCentre("hours.confirmed")}:{" "}
+              {projectHours.journaled.state === "measured"
+                ? tCentre("hours.value", {
+                    hours: hoursFmt.format(projectHours.journaled.confirmedHours),
+                  })
+                : tCentre("hours.unavailable")}
+            </span>
+          )}
         </div>
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("hours.note")}
-          {projectHours.journaled.state === "measured" && projectHours.journaled.truncated
-            ? ` ${tCentre("hours.truncated", { count: projectHours.journaled.entries })}`
-            : ""}
-        </p>
+        {projectHours.journaled.state === "measured" && projectHours.journaled.truncated ? (
+          <p className="text-meta leading-relaxed text-text-muted">
+            {tCentre("hours.truncated", { count: projectHours.journaled.entries })}
+          </p>
+        ) : null}
       </section>
 
       {/* ARENA rhythm (TASK 07 slice 2): the S3.5 one-tap confirm queue
@@ -826,9 +832,6 @@ export default async function ProjectOperationsPage({
             })}
           </ul>
         )}
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("attention.note")}
-        </p>
       </section>
 
       {/* The board keeps everything it rendered before — the attention rows
@@ -945,9 +948,6 @@ export default async function ProjectOperationsPage({
             ))}
           </ul>
         )}
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("resources.note")}
-        </p>
       </section>
 
       {/* ── PR G tasks: open project tasks inline (bounded), honest
@@ -1027,9 +1027,6 @@ export default async function ProjectOperationsPage({
             {tCentre("evidence.photosLabel")}: {evidence.photoCount}
           </span>
         </div>
-        <p className="text-meta leading-relaxed text-text-muted">
-          {tCentre("evidence.note")}
-        </p>
         <Link
           href={keepWorkspaceParam(`/dashboard/projects/${id}` as "/dashboard", currentOrg)}
           data-testid="ops-evidence-gallery-link"
@@ -1038,16 +1035,6 @@ export default async function ProjectOperationsPage({
           {tCentre("evidence.link")} →
         </Link>
       </section>
-
-      {/* Honest scope line: the centre composes records that already exist —
-          nothing absent (milestones, issue registers, resource tables) is
-          simulated. */}
-      <p
-        className="text-meta leading-relaxed text-text-muted"
-        data-testid="ops-centre-honest-note"
-      >
-        {tCentre("honestNote")}
-      </p>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { CheckCircle2, Circle } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
+import { StatusChip } from "@/components/app/status-chip";
 import { statedIsoText } from "@/lib/cv/period-dates";
 import { deriveProfileNextAction } from "@/lib/dashboard/next-action";
 import { skillEvidenceStatus } from "@/lib/profile/skill-evidence";
@@ -219,7 +220,7 @@ export async function ProfileHubOverview({
    * even be started. `tReview` is the absorbed SkillsReviewBanner's own copy,
    * reused verbatim — the message and destination the worker already knows.
    */
-  const [t, tStep, tState, tLive, tAction, tReview, tSkill, tVisuals, tConsent, tProf, tIdentity, locale] =
+  const [t, tStep, tState, tLive, tAction, tReview, tSkill, tVisuals, tConsent, tProf, tIdentity, tAvatar, locale] =
     await Promise.all([
       getTranslations("profileHub"),
       getTranslations("setupJourney"),
@@ -237,6 +238,7 @@ export async function ProfileHubOverview({
       // The identity stage: every profession's name + the fact strip's words.
       getTranslations("professions"),
       getTranslations("playerCard.identity"),
+      getTranslations("profileAvatar"),
       getLocale(),
     ]);
 
@@ -354,9 +356,16 @@ export async function ProfileHubOverview({
     ? new Date(playerCard.latestEvidenceAt)
     : null;
   // An unread date is "could not be read", never "no evidence yet" (SEP-7).
-  let freshness = (playerCard?.unavailable ?? []).includes("latestEvidence")
+  const latestUnread = (playerCard?.unavailable ?? []).includes("latestEvidence");
+  // "No entries yet" is a sentence about the person's own journal. When
+  // organizations recorded work about them (the history the facts above
+  // state, decision 0025) it is left out: never a denial of that history.
+  const historyWithoutJournal = !latestUnread && !latest && (organizationHistoryHours ?? 0) > 0;
+  let freshness: string | null = latestUnread
     ? tState("freshness.unread")
-    : tState("freshness.none");
+    : historyWithoutJournal
+      ? null
+      : tState("freshness.none");
   if (latest && !Number.isNaN(latest.getTime())) {
     const k = dayKey(latest);
     freshness =
@@ -469,6 +478,7 @@ export async function ProfileHubOverview({
         name={personName}
         avatarUrl={avatarUrl}
         initials={playerInitials(personName)}
+        editPortraitLabel={avatarUrl ? tAvatar("change") : tAvatar("upload")}
         heading={
           <h2 className="break-words font-display text-2xl font-bold leading-tight tracking-tightest text-text-primary [overflow-wrap:anywhere] sm:text-4xl">
             {personName}
@@ -554,12 +564,14 @@ export async function ProfileHubOverview({
                   done: readiness.met,
                   total: readiness.total,
                 })}
-                {" · "}
-                <span data-testid="profile-hub-freshness">{freshness}</span>
+                {freshness !== null ? (
+                  <>
+                    {" · "}
+                    <span data-testid="profile-hub-freshness">{freshness}</span>
+                  </>
+                ) : null}
               </p>
-            ) : (
-              <p className="text-sm text-text-secondary">{t("explainer")}</p>
-            )}
+            ) : null}
         </div>
       </IdentityStage>
 
@@ -618,7 +630,9 @@ export async function ProfileHubOverview({
                   `setup-step-${s.key}`,
                   s.href,
                   `${i + 1}. ${tStep(`steps.${s.key}.title`)}`,
-                  tStep(`steps.${s.key}.hint`),
+                  // Only the profession step keeps its line: it says several
+                  // are allowed (owner §5); every other title is the question.
+                  s.key === "goal" ? tStep("steps.goal.hint") : null,
                   false,
                 ),
               )}
@@ -667,13 +681,11 @@ export async function ProfileHubOverview({
         </div>
       )}
 
-      {/* The single honest verification disclaimer for the unified profile. */}
-      <p
-        className="text-meta leading-relaxed text-text-muted"
-        data-testid="profile-hub-not-verified"
-      >
+      {/* The single honest evidence state for the unified profile: a chip,
+          never a sentence (owner rule 2026-12-20). */}
+      <StatusChip variant="neutral" testid="profile-hub-not-verified">
         {t("notVerified")}
-      </p>
+      </StatusChip>
 
       {/* ── WHAT TO DO NEXT ──────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-3">
@@ -894,9 +906,6 @@ export async function ProfileHubOverview({
                   "not yet supported" — never a verification claim. */}
               {skillEvidence && skillEvidence.declared > 0 && (
                 <div className="mt-2" data-testid="profile-hub-skill-evidence">
-                  <p className="text-xs leading-relaxed text-text-secondary">
-                    {t("evidence.intro")}
-                  </p>
                   <p className="text-xs font-medium text-text-primary">
                     {t("evidence.supported", {
                       supported: skillEvidence.supported,

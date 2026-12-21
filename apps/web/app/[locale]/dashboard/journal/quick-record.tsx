@@ -113,7 +113,6 @@ export function JournalQuickRecord({
         >
           {heading}
         </h2>
-        <p className="text-support leading-relaxed text-text-secondary">{t("hint")}</p>
       </div>
 
       {draft === null ? (

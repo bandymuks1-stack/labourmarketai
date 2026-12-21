@@ -208,6 +208,10 @@ export interface ManagedWorker {
    *  projects (a direct hire, a placement): the database admits a project-scoped
    *  instruction there and nothing team-level (send_work_instruction_to_project). */
   projectIds?: string[];
+  /** A roster worker's active assignments on the manager's projects: the only
+   *  projects a project-scoped instruction to them can name (the database
+   *  refuses the rest). Team level stays open. */
+  assignedProjectIds?: string[];
 }
 
 /** Workers the caller manages (active roster link to a company/agency they own).
@@ -290,8 +294,12 @@ export async function listProjectAssignedWorkers(projectIds: readonly string[]):
 /** The picker: the roster (team-level and project-level), then anyone reachable
  *  only through a project assignment (project-level only). One row per person. */
 export function mergeInstructionRecipients(roster: ManagedWorker[], assigned: ManagedWorker[]): ManagedWorker[] {
+  const byId = new Map(assigned.map((w) => [w.profileId, w.projectIds ?? []]));
   const seen = new Set(roster.map((w) => w.profileId));
-  return [...roster, ...assigned.filter((w) => !seen.has(w.profileId))].sort((a, b) => a.name.localeCompare(b.name));
+  return [
+    ...roster.map((w) => ({ ...w, assignedProjectIds: byId.get(w.profileId) ?? [] })),
+    ...assigned.filter((w) => !seen.has(w.profileId)),
+  ].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**

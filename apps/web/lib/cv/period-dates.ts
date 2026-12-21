@@ -99,10 +99,33 @@ export function statedDateLabel(
   finest: "month" | "day" = "day",
 ): string | null {
   const precision = statedPrecision(iso, edge);
-  if (!precision || !iso) return null;
+  if (!precision) return null;
+  return recordedDateLabel(iso, locale, precision === "day" ? finest : precision);
+}
+
+/** Organization records carry their own precision; an unqualified ISO date records a day. */
+export function recordedDateLabel(
+  iso: string | null | undefined,
+  locale: string,
+  precision: StatedPrecision = "day",
+): string | null {
+  if (!iso) return null;
   if (precision === "year") return formatUtcDate(iso, locale, { year: "numeric" });
-  if (precision === "month" || finest === "month") {
-    return formatUtcDate(iso, locale, { year: "numeric", month: "short" });
-  }
+  if (precision === "month") return formatUtcDate(iso, locale, { year: "numeric", month: "short" });
   return formatUtcDate(iso, locale);
+}
+
+/** Use only boundaries the person supplied. A lone end is not a start and a
+ * missing end never implies that work or education continues. */
+export function statedIntervalLabel(
+  start: string | null,
+  end: string | null,
+  current: boolean,
+  words: { start: string; end: string; present: string },
+): string | null {
+  if (start && end) return `${start}–${end}`;
+  if (current && !end) return start ? `${start}–${words.present}` : words.present;
+  if (start) return `${words.start} ${start}`;
+  if (end) return `${words.end} ${end}`;
+  return null;
 }

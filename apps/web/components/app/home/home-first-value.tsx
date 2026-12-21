@@ -62,7 +62,6 @@ export async function HomeFirstValueView({
       <Region id="start" index="" title={t("title")} state="pick-profession" testId="home-start">
         <div className="flex flex-col gap-3">
           <p className="font-display text-body font-semibold text-text-primary sm:text-card-title">{t("pickQuestion")}</p>
-          <p className="text-support text-text-secondary">{t("pickHelp")}</p>
           <FirstValueProfessionPicker
             options={options}
             mode={view.mode}
@@ -83,7 +82,6 @@ export async function HomeFirstValueView({
   const countryName = (code: string) =>
     tlm.has(`countryNames.${code}`) ? tlm(`countryNames.${code}`) : code;
   const chips = view.skills.map((s) => ({ slug: s.slug, label: skillName(s.slug), state: s.state, skillId: s.skillId }));
-  const canAdd = start.workerId !== null && view.skills.some((s) => s.state === "addable");
   const places = view.countries.map((c) => ({ key: c.key, label: countryName(c.key), ads: c.ads }));
   const maxPlace = Math.max(1, ...places.map((p) => p.ads));
 
@@ -119,7 +117,6 @@ export async function HomeFirstValueView({
         {chips.length > 0 ? (
           <div className="flex flex-col gap-2 border-t border-ink-600/60 pt-4">
             <p className={LABEL}>{t("skillsTitle")}</p>
-            {canAdd ? <p className="text-support text-text-secondary">{t("skillsHelp")}</p> : null}
             {start.workerId ? (
               <FirstValueSkillChips
                 workerId={start.workerId}

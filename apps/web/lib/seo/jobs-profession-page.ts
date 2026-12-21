@@ -92,27 +92,6 @@ const DESCRIPTION_NO_COUNT: L<(name: string) => string> = {
     `${n}: lediga jobb från officiella offentliga källor. Logga in gratis för att se arbetsgivaren, platsen och hur du söker.`,
 };
 
-/** The line under the h1 that says which part of the board this is. */
-const SCOPE_NOTE: L<(name: string) => string> = {
-  en: (n) => `Only vacancies in the profession “${n}” are listed here.`,
-  lt: (n) => `Čia rodomos tik profesijos „${n}“ darbo vietos.`,
-  ru: (n) => `Здесь показаны только вакансии по профессии «${n}».`,
-  nl: (n) => `Hier staan alleen vacatures voor het beroep “${n}”.`,
-  de: (n) => `Hier stehen nur Stellen für den Beruf „${n}“.`,
-  pl: (n) => `Tutaj są tylko oferty pracy w zawodzie „${n}”.`,
-  sv: (n) => `Här visas bara lediga jobb inom yrket ”${n}”.`,
-};
-
-const ALL_JOBS_LINK: L = {
-  en: "All open jobs",
-  lt: "Visos laisvos darbo vietos",
-  ru: "Все открытые вакансии",
-  nl: "Alle openstaande vacatures",
-  de: "Alle offenen Stellen",
-  pl: "Wszystkie otwarte oferty pracy",
-  sv: "Alla lediga jobb",
-};
-
 const BROWSE_HEADING: L = {
   en: "Jobs by profession",
   lt: "Darbo vietos pagal profesiją",
@@ -127,8 +106,6 @@ export interface ProfessionPageCopy {
   /** Title before the brand suffix, and the page's h1. */
   readonly heading: string;
   readonly description: string;
-  readonly scopeNote: string;
-  readonly allJobsLink: string;
 }
 
 export function professionPageCopy(
@@ -145,8 +122,6 @@ export function professionPageCopy(
             professionName,
             new Intl.NumberFormat(locale).format(liveCount),
           ),
-    scopeNote: SCOPE_NOTE[locale](professionName),
-    allJobsLink: ALL_JOBS_LINK[locale],
   };
 }
 

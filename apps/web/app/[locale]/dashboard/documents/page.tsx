@@ -1,4 +1,5 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import { Download, Printer } from "lucide-react";
 import { countryDisplayName } from "@/lib/location/country-model";
 import type { CredentialValidityState } from "@/lib/documents/credential-validity";
 
@@ -732,7 +733,6 @@ export default async function WorkerDocumentsPage({
             <h2 className="font-display text-lg font-semibold text-text-primary">
               {t("country.title")}
             </h2>
-            <p className="text-xs text-text-secondary">{t("country.help")}</p>
             {hasMyCountries ? (
               <p className="text-xs text-text-secondary" data-testid="documents-country-mine">
                 {t("country.mine")}
@@ -785,10 +785,16 @@ export default async function WorkerDocumentsPage({
                       <span className="font-mono text-meta uppercase tracking-label">
                         {t(`overall.${overall.status}` as never)}
                       </span>
+                      {/* The one missing input is a door to where it is set,
+                          not a sentence asking for it (owner rule 2026-12-20). */}
                       {!inv.readiness.availabilitySet ? (
-                        <span className="text-meta text-text-muted">
-                          {t("overall.availabilityHint")}
-                        </span>
+                        <Link
+                          href={"/dashboard/profile#work-card-editor-section" as "/dashboard"}
+                          className="inline-flex min-h-11 items-center text-meta font-medium text-brand-blue underline-offset-2 hover:underline"
+                          data-testid="documents-set-availability"
+                        >
+                          {t("overall.setAvailability")} <span aria-hidden>→</span>
+                        </Link>
                       ) : null}
                     </div>
                     <ul className="flex flex-col gap-2">
@@ -978,11 +984,13 @@ export default async function WorkerDocumentsPage({
 
 /** Work proof & exports (§8.8 + PR H (c)): the real, working print→PDF
  *  exports (Verified CV, Evidence Report), the journal CSV download
- *  (quality-train PR I), the worker's OWN journal evidence counts linking the
- *  real journal surface, plus an HONEST format-status line. No fake export
- *  buttons — unavailable formats are stated, not shown as clickable. Existing
- *  routes only; no duplicate report system. The CSV entry is a plain anchor
- *  (a file download, not a page). */
+ *  (quality-train PR I), and the worker's OWN journal evidence counts linking
+ *  the real journal surface. Each export names its format on the control
+ *  itself (icon + "PDF" / "CSV") — print opens the printable page, download
+ *  fetches the file — so no note under it and no format-status line is needed
+ *  (owner rule 2026-12-20). Formats that do not exist are simply not offered.
+ *  Existing routes only; no duplicate report system. The CSV entry is a plain
+ *  anchor with `download` (a file, not a page). */
 function WorkProofExports({
   t,
   tc,
@@ -995,23 +1003,41 @@ function WorkProofExports({
   workProof: WorkProofSummary;
 }) {
   const exports = [
-    { key: "cv", href: "/cv", label: t("reports.cv"), note: t("reports.cvNote") },
+    { key: "cv", href: "/cv", label: t("reports.cv"), format: "PDF", download: false },
     {
       key: "evidence",
       href: "/dashboard/reports/evidence",
       label: t("reports.evidence"),
-      note: t("reports.evidenceNote"),
+      format: "PDF",
+      download: false,
     },
     {
       key: "journal",
       href: `/${locale}/dashboard/journal/export`,
       label: t("reports.journal"),
-      note: t("reports.journalNote"),
+      format: "CSV",
       download: true,
     },
-  ];
+  ] as const;
   const cardClass =
     "flex min-h-[3.25rem] flex-col rounded-md border border-ink-500 bg-ink-800/40 px-3 py-2 text-sm text-text-primary transition-colors hover:border-brand-blue";
+  const exportClass =
+    "flex min-h-[3.25rem] items-center gap-3 rounded-md border border-ink-500 bg-ink-800/40 px-3 py-2 text-sm text-text-primary transition-colors hover:border-brand-blue";
+  const exportBody = (e: (typeof exports)[number]) => {
+    const Icon = e.download ? Download : Printer;
+    return (
+      <>
+        <Icon aria-hidden className="h-4 w-4 shrink-0 text-text-muted" />
+        <span className="min-w-0 flex-1 font-semibold">{e.label}</span>
+        <span
+          className="font-mono text-meta uppercase tracking-label text-text-muted"
+          data-testid={`documents-report-${e.key}-format`}
+        >
+          {e.format}
+        </span>
+      </>
+    );
+  };
   const countsKnown =
     workProof.journalEntryCount !== null && workProof.journalPhotoCount !== null;
   return (
@@ -1022,11 +1048,12 @@ function WorkProofExports({
       <span className="font-mono text-meta uppercase tracking-label text-text-muted">
         {tc("workProof.title")}
       </span>
-      <p className="text-xs text-text-secondary">{t("reports.intro")}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {/* Own journal evidence — REAL counts (head counts over the worker's
             own rows) linking the real journal surface; unreadable counts say
-            so instead of showing a fake zero. */}
+            so instead of showing a fake zero. Photo evidence lives inside
+            these entries; project galleries render on each project page —
+            linked, never duplicated here. */}
         <Link
           href={"/dashboard/journal" as "/dashboard"}
           data-testid="doc-centre-journal-proof"
@@ -1047,36 +1074,24 @@ function WorkProofExports({
             <a
               key={e.key}
               href={e.href}
+              download
               data-testid={`documents-report-${e.key}`}
-              className={cardClass}
+              className={exportClass}
             >
-              <span className="font-semibold">{e.label}</span>
-              <span className="text-xs text-text-muted">{e.note}</span>
+              {exportBody(e)}
             </a>
           ) : (
             <Link
               key={e.key}
               href={e.href as "/dashboard"}
               data-testid={`documents-report-${e.key}`}
-              className={cardClass}
+              className={exportClass}
             >
-              <span className="font-semibold">{e.label}</span>
-              <span className="text-xs text-text-muted">{e.note}</span>
+              {exportBody(e)}
             </Link>
           ),
         )}
       </div>
-      {/* Photo evidence lives inside journal entries; project galleries render
-          on each project page — linked, never duplicated here. */}
-      <p className="text-meta text-text-muted" data-testid="doc-centre-gallery-note">
-        {tc("workProof.galleryNote")}
-      </p>
-      <p
-        className="font-mono text-meta uppercase tracking-label text-text-muted"
-        data-testid="documents-export-format-status"
-      >
-        {t("reports.formatStatus")}
-      </p>
     </section>
   );
 }
@@ -1197,7 +1212,6 @@ function Header({ t }: { t: Awaited<ReturnType<typeof getTranslations>> }) {
         {t("eyebrow")}
       </p>
       <PageTitle>{t("title")}</PageTitle>
-      <p className="text-sm text-text-secondary">{t("subtitle")}</p>
     </header>
   );
 }

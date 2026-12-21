@@ -41,6 +41,17 @@ import {
   type MarketMapView,
   type MarketRegion,
 } from "@/components/app/market-map/market-map-model";
+import {
+  UNDATED_PERIOD,
+  isWorldMonth,
+  matchesWorldTime,
+  monthsCovered,
+  parseWorldTime,
+  phaseOf,
+  type WorldMonth,
+  type WorldPeriod,
+  type WorldTime,
+} from "./world-time";
 
 // ── Constants (pinned by lib/guards/world-discovery-subset.test.ts) ─────────
 
@@ -69,8 +80,8 @@ const LAT_LIMIT = 85.05113;
 
 // ── Layers ──────────────────────────────────────────────────────────────────
 
-/** The three layers of the subset, in the words the contract uses. */
-export const WORLD_LAYERS = ["demand", "supply", "projects"] as const;
+/** The layers read for the viewport. `work` is the viewer's OWN work places. */
+export const WORLD_LAYERS = ["demand", "supply", "projects", "work"] as const;
 export type WorldLayer = (typeof WORLD_LAYERS)[number];
 
 /** Which canonical map layer (colour family) each world layer draws with. */
@@ -78,7 +89,16 @@ export const WORLD_LAYER_TO_MAP_LAYER: Readonly<Record<WorldLayer, MarketMapLaye
   demand: "demand",
   supply: "people",
   projects: "projects",
+  work: "people",
 };
+
+/** Layers whose records state dates. People are aggregate buckets with none. */
+export const WORLD_DATED_LAYERS: readonly WorldLayer[] = ["demand", "projects", "work"];
+
+/** The time a layer is asked for: a layer without dates is never filtered by one. */
+export function askedWorldTime(layer: WorldLayer, time: WorldTime): WorldTime {
+  return WORLD_DATED_LAYERS.includes(layer) ? time : "any";
+}
 
 export function isWorldLayer(value: unknown): value is WorldLayer {
   return typeof value === "string" && (WORLD_LAYERS as readonly string[]).includes(value);
@@ -158,6 +178,8 @@ export interface WorldRequest {
   readonly bounds: WorldBounds;
   readonly zoom: number;
   readonly layer: WorldLayer;
+  /** Past, now, planned, undated or one month. Absent = any time. */
+  readonly time?: WorldTime;
 }
 
 /** Validate a whole request; any invalid part rejects the request. */
@@ -166,8 +188,9 @@ export function parseWorldRequest(input: unknown): WorldRequest | null {
   const r = input as Record<string, unknown>;
   const bounds = parseWorldBounds(r.bounds);
   const zoom = parseWorldZoom(r.zoom);
-  if (!bounds || zoom === null || !isWorldLayer(r.layer)) return null;
-  return { bounds, zoom, layer: r.layer };
+  const time = r.time === undefined ? "any" : parseWorldTime(r.time);
+  if (!bounds || zoom === null || !isWorldLayer(r.layer) || time === null) return null;
+  return { bounds, zoom, layer: r.layer, time };
 }
 
 // ── Semantic scale ──────────────────────────────────────────────────────────
@@ -269,12 +292,26 @@ export interface WorldObject {
   readonly provenance: WorldProvenance;
   /** Aggregate magnitude (people needed, people present, 1 per project). */
   readonly weight: number;
+  /** A project's own organization, when it is one of the viewer's workspaces. */
+  readonly workspaceId?: string | null;
+  /** The dates the record states; absent = none stated. */
+  readonly period?: WorldPeriod;
+}
+
+/**
+ * The project a map member opens, or null. Project members carry `project:<uuid>`
+ * (world-read.ts); a need or a people bucket is never mistaken for a project.
+ */
+export function projectIdOfMember(memberId: string): string | null {
+  return /^project:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(memberId)?.[1] ?? null;
 }
 
 export interface WorldClusterMember {
   readonly id: string;
   readonly label: string;
   readonly weight: number;
+  readonly workspaceId?: string | null;
+  readonly period?: WorldPeriod;
 }
 
 export interface WorldCluster {
@@ -403,6 +440,8 @@ export function clusterWorldObjects(
         id: o.id,
         label: o.label,
         weight: o.weight,
+        ...(o.workspaceId ? { workspaceId: o.workspaceId } : {}),
+        ...(o.period ? { period: o.period } : {}),
       })),
       moreMembers: Math.max(0, members.length - WORLD_LIST_MEMBERS_MAX),
     });
@@ -506,6 +545,12 @@ export interface WorldCounts {
   readonly outOfViewObjects: number;
   /** Rows with no resolvable country — real, counted, never pinned. */
   readonly unplaced: number;
+  /** In view, but their time is not known (`phaseOf` = undated), so a chosen
+   *  time leaves them out. `null` = the layer has no dates at all. */
+  readonly undated: number | null;
+  /** The same among the rows without a known place: neither where nor when is
+   *  known. `null` = the layer has no dates, or only their number was given. */
+  readonly unplacedUndated: number | null;
   /** §20 small-sample people buckets (n < 5) — counted, never drawn. */
   readonly withheld: number;
   /** A DB leg hit `WORLD_ROW_LIMIT` — every count is a lower bound. */
@@ -514,6 +559,10 @@ export interface WorldCounts {
 
 export interface WorldLayerView {
   readonly layer: WorldLayer;
+  /** The time this view answers for. */
+  readonly time: WorldTime;
+  /** Months the records in view cover, whatever time was asked for; newest first. */
+  readonly months: readonly WorldMonth[];
   readonly scale: WorldScale;
   readonly state: WorldLayerState;
   readonly clusters: readonly WorldCluster[];
@@ -530,7 +579,12 @@ export interface BuildWorldLayerViewInput {
   readonly zoom: number;
   readonly countries: readonly string[];
   readonly objects: readonly WorldObject[];
-  readonly unplaced?: number;
+  readonly time?: WorldTime;
+  /** The viewer's calendar day; required to ask for any time but "any". */
+  readonly today?: string;
+  /** Rows without a known place: a count, or their periods (then the count
+   *  answers for the asked time too). */
+  readonly unplaced?: number | readonly WorldPeriod[];
   readonly withheld?: number;
   readonly truncated?: boolean;
   readonly notes?: readonly WorldNote[];
@@ -541,7 +595,22 @@ export interface BuildWorldLayerViewInput {
 }
 
 export function buildWorldLayerView(input: BuildWorldLayerViewInput): WorldLayerView {
-  const result = clusterWorldObjects(input.error ? [] : input.objects, {
+  const time = input.today ? askedWorldTime(input.layer, input.time ?? "any") : "any";
+  const today = input.today ?? "";
+  const objects = input.error ? [] : input.objects;
+  const wanted = (p: WorldPeriod) => matchesWorldTime(p, time, today);
+  // What the time control can offer, and what it leaves out, is measured on the
+  // same viewport BEFORE the time is applied.
+  const dated = Boolean(input.today) && WORLD_DATED_LAYERS.includes(input.layer);
+  const inView = dated
+    ? objects.filter((o) => boundsContain(input.bounds, o.lat, o.lng)).map((o) => o.period ?? UNDATED_PERIOD)
+    : [];
+  const unplacedPeriods = typeof input.unplaced === "number" ? null : (input.unplaced ?? []);
+  const unplaced = typeof input.unplaced === "number" ? input.unplaced : (input.unplaced ?? []).filter(wanted).length;
+  // Left out for an unknown time. A month can still hold such a record (a
+  // stated end with no start): what it shows is not counted as left out.
+  const leftOut = (p: WorldPeriod) => phaseOf(p, today) === "undated" && !(isWorldMonth(time) && wanted(p));
+  const result = clusterWorldObjects(objects.filter((o) => wanted(o.period ?? UNDATED_PERIOD)), {
     bounds: input.bounds,
     zoom: input.zoom,
     cap: input.cap,
@@ -556,6 +625,8 @@ export function buildWorldLayerView(input: BuildWorldLayerViewInput): WorldLayer
 
   return {
     layer: input.layer,
+    time,
+    months: monthsCovered(inView, today),
     scale: result.scale,
     state,
     clusters: result.clusters,
@@ -569,7 +640,9 @@ export function buildWorldLayerView(input: BuildWorldLayerViewInput): WorldLayer
       overflowObjects: result.overflow.objects,
       overflowWeight: result.overflow.weight,
       outOfViewObjects: result.outOfViewObjects,
-      unplaced: input.unplaced ?? 0,
+      unplaced,
+      undated: dated ? inView.filter(leftOut).length : null,
+      unplacedUndated: dated && unplacedPeriods ? unplacedPeriods.filter(leftOut).length : null,
       withheld: input.withheld ?? 0,
       truncated: input.truncated === true,
     },
