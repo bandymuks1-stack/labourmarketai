@@ -21802,7 +21802,6 @@
       "activityLabel": "Вид роботи",
       "people": "Люди",
       "division": "Дивізіон {step} год",
-      "memberHours": "підтверджено {confirmed} год · записано {recorded} год · {period}",
       "results": "Результати",
       "period": {
         "label": "Період",

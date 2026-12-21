@@ -1,4 +1,6 @@
 import type { Translate } from "@/components/app/work-in-numbers/format";
+import { StepPath } from "@/components/app/leagues/step-path";
+import { AvatarDisplay } from "@/components/app/avatar-display";
 import { Link } from "@/lib/i18n/navigation";
 import {
   figureLabel,
@@ -35,7 +37,9 @@ const CHOICE_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const CHOICE_ON = "border-brand-blue bg-brand-blue/15 font-semibold text-text-primary";
 const CHOICE_OFF = "border-ink-500 text-text-secondary hover:text-text-primary";
-const CHIP_CLASS = "rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-primary";
+const CHIP_CLASS =
+  "w-fit rounded-full border border-brand-blue bg-brand-blue/15 px-3 py-1 text-sm font-semibold tabular-nums text-text-primary";
+const CARD_CLASS = "flex min-w-0 flex-col gap-3 rounded-xl border border-ink-600 bg-ink-800 p-4";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -82,74 +86,60 @@ export function teamRecordsHref(
   return `/dashboard/company/people?${q.toString()}`;
 }
 
-function Members({
-  members,
+/** One person in ONE kind of work: the same path a person sees in their own Living CV. */
+function MemberCard({
+  member,
+  activityLabel,
   t,
   hours,
 }: {
-  members: readonly MemberStanding[];
+  member: MemberStanding;
+  activityLabel: string;
   t: Translate;
   hours: (n: number) => string;
 }) {
+  const figures = [
+    { label: t("measure.confirmedHours"), value: hours(member.confirmedHours), swatch: "bg-brand-blue" },
+    { label: t("measure.recordedHours"), value: hours(member.recordedHours), swatch: "bg-brand-blue/70" },
+  ];
   return (
-    <>
-      {members.map((m) => (
-        <li
-          key={m.personKey}
-          className="flex flex-wrap items-center justify-between gap-x-3 border-b border-ink-600 last:border-b-0"
-          data-testid="league-member"
-          data-step={m.step ?? ""}
-        >
-          {UUID_RE.test(m.personKey) ? (
+    <li className={CARD_CLASS} data-testid="league-member" data-step={member.step ?? ""}>
+      <div className="flex min-w-0 items-center gap-3">
+        <AvatarDisplay signedUrl={null} displayName={member.name} alt="" />
+        <div className="flex min-w-0 flex-col items-start">
+          {UUID_RE.test(member.personKey) ? (
             // The person's work records in this organization, where these hours come from.
-            <Link href={`/dashboard/people/${m.personKey}#work-intelligence` as "/dashboard"} className={`${LINK_CLASS} [overflow-wrap:anywhere]`}>
-              {m.name}
+            <Link href={`/dashboard/people/${member.personKey}#work-intelligence` as "/dashboard"} className={`${LINK_CLASS} [overflow-wrap:anywhere]`}>
+              {member.name}
             </Link>
           ) : (
-            <span className="inline-flex min-h-11 items-center text-sm text-text-primary [overflow-wrap:anywhere]">{m.name}</span>
+            <span className="inline-flex min-h-11 items-center text-sm text-text-primary [overflow-wrap:anywhere]">{member.name}</span>
           )}
-          <span className="flex flex-wrap items-center gap-x-3 text-sm tabular-nums text-text-secondary">
-            {m.step !== null ? (
-              <span className={CHIP_CLASS} data-testid="league-member-step">
-                {t("division", { step: hours(m.step) })}
-              </span>
-            ) : null}
-            {t("memberHours", { confirmed: hours(m.confirmedHours), recorded: hours(m.recordedHours), period: t("period.all") })}
-          </span>
-        </li>
-      ))}
-    </>
-  );
-}
-
-function FigureRow({
-  label,
-  value,
-  href,
-  recordsLabel,
-  t,
-  bold,
-  testId,
-  measure,
-}: {
-  label: string;
-  value: string;
-  href: string;
-  recordsLabel: string;
-  t: Translate;
-  bold?: boolean;
-  testId: string;
-  measure: LeagueMeasure;
-}) {
-  return (
-    <li className="flex flex-col gap-1 border-b border-ink-600 py-2 last:border-b-0" data-testid={testId} data-measure={measure}>
-      <span className="text-sm text-text-secondary [overflow-wrap:anywhere]">{label}</span>
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <span className={`text-lg tabular-nums text-text-primary ${bold ? "font-semibold" : ""}`}>{value}</span>
-        <a href={href} className={LINK_CLASS} aria-label={t("recordsOf", { activity: recordsLabel })}>
-          {t("records")} →
-        </a>
+          {member.step !== null ? (
+            <span className={CHIP_CLASS} data-testid="league-member-step">
+              {t("division", { step: hours(member.step) })}
+            </span>
+          ) : null}
+        </div>
       </div>
+      <StepPath
+        confirmedHours={member.confirmedHours}
+        recordedHours={member.recordedHours}
+        label={`${member.name} · ${figureLabel(activityLabel, figures.map((f) => `${f.label}: ${f.value}`).join(" · "), t("period.all"))}`}
+        hours={hours}
+      />
+      <dl className="flex flex-wrap gap-x-6 gap-y-2">
+        {figures.map((f) => (
+          <div key={f.label} className="flex flex-col gap-0.5">
+            <dt className="flex items-center gap-2 text-sm text-text-secondary">
+              <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${f.swatch}`} />
+              {f.label}
+            </dt>
+            <dd className="text-lg font-semibold tabular-nums text-text-primary">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <span className="text-sm text-text-muted">{t("period.all")}</span>
     </li>
   );
 }
@@ -200,8 +190,10 @@ function ActivityView({
         <h3 id="league-people-heading" className="text-sm font-semibold text-text-primary">
           {t("people")}
         </h3>
-        <ul className="flex flex-col" data-testid="league-people">
-          <Members members={members} t={t} hours={hours} />
+        <ul className="grid gap-3 md:grid-cols-2" data-testid="league-people">
+          {members.map((m) => (
+            <MemberCard key={m.personKey} member={m} activityLabel={activityLabel} t={t} hours={hours} />
+          ))}
         </ul>
       </section>
 
@@ -226,19 +218,18 @@ function ActivityView({
             ))}
           </ul>
         </nav>
-        <ul className="flex flex-col" data-testid="league-results">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="league-results">
           {LEAGUE_MEASURES.map((measure) => (
-            <FigureRow
-              key={measure}
-              measure={measure}
-              testId="league-result"
-              label={rowOf(measure)}
-              value={shownOf(measure, result)}
-              // The people behind the figure, each opening their own records.
-              href="#league-people"
-              recordsLabel={rowOf(measure)}
-              t={t}
-            />
+            <li key={measure} className="flex min-w-0" data-testid="league-result" data-measure={measure}>
+              {/* The figure opens the people behind it, each with their own records. */}
+              <a
+                href="#league-people"
+                className="flex min-w-0 flex-1 flex-col justify-between gap-2 rounded-xl border border-ink-600 bg-ink-800 p-4 hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              >
+                <span className="text-sm text-text-secondary [overflow-wrap:anywhere]">{rowOf(measure)}</span>
+                <span className="text-2xl font-semibold tabular-nums text-text-primary">{shownOf(measure, result)}</span>
+              </a>
+            </li>
           ))}
         </ul>
       </section>
@@ -273,22 +264,28 @@ function ActivityView({
             {activity.teams.map((team) => (
               <li
                 key={team.teamId}
-                className="flex flex-col gap-1 rounded-md border border-ink-500 p-3"
+                className={CARD_CLASS}
                 data-testid="league-team"
                 data-team={team.teamId}
                 data-measure={league.orderedBy}
               >
                 <div className="flex flex-wrap items-center justify-between gap-x-3">
-                  <span className="text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">{team.name}</span>
+                  <span className="min-w-0 font-display text-lg font-semibold text-text-primary [overflow-wrap:anywhere]">{team.name}</span>
                   {team.step !== null ? (
                     <span className={CHIP_CLASS} data-testid="league-team-step">
                       {t("division", { step: hours(team.step) })}
                     </span>
                   ) : null}
                 </div>
+                <StepPath
+                  confirmedHours={team.allTimeConfirmedHours}
+                  recordedHours={team.allTimeConfirmedHours}
+                  label={`${team.name} · ${figureLabel(activityLabel, `${t("measure.confirmedHours")}: ${hours(team.allTimeConfirmedHours)}`, t("period.all"))}`}
+                  hours={hours}
+                />
                 <span className="text-sm text-text-secondary [overflow-wrap:anywhere]">{rowOf(league.orderedBy)}</span>
                 <div className="flex flex-wrap items-center justify-between gap-x-3">
-                  <span className="text-lg font-semibold tabular-nums text-text-primary">
+                  <span className="text-2xl font-semibold tabular-nums text-text-primary">
                     {shownOf(league.orderedBy, team)}
                   </span>
                   <Link

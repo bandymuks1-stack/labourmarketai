@@ -1,6 +1,7 @@
 import type { Translate } from "@/components/app/work-in-numbers/format";
 import { Link } from "@/lib/i18n/navigation";
-import { figureLabel, stepPath, type ActivityDivision, type PersonDivisions } from "@/lib/leagues/divisions";
+import { figureLabel, type ActivityDivision, type PersonDivisions } from "@/lib/leagues/divisions";
+import { StepPath } from "@/components/app/leagues/step-path";
 
 /**
  * A PERSON'S DIVISIONS (decision 0035) — one block of the Living CV, at its
@@ -48,7 +49,7 @@ function RecordsLink({ href, label, words, external }: { href: string; label: st
 
 const SWATCH_CLASS = {
   confirmed: "bg-brand-blue",
-  recorded: "bg-brand-blue/50",
+  recorded: "bg-brand-blue/70",
   estimated: "border border-ink-500",
 } as const;
 
@@ -80,33 +81,6 @@ function HourFigure({
   );
 }
 
-/** The path through the steps of ONE kind of work: equal stretches, filled as far as the hours reach. */
-function StepPath({ row, label, words }: { row: ActivityDivision; label: string; words: Words }) {
-  const { t, hours } = words;
-  return (
-    <div
-      role="img"
-      aria-label={`${label}: ${t("hours", { hours: hours(row.confirmedHours) })} · ${t("measureRecorded")}: ${t("hours", { hours: hours(row.recordedHours) })}`}
-      className="flex gap-1"
-      data-testid="division-path"
-    >
-      {stepPath(row).map((s) => (
-        <span key={s.step} className="flex min-w-0 flex-1 flex-col gap-1" data-stretch={s.step}>
-          <span className="relative block h-2.5 overflow-hidden rounded-full border border-ink-600 bg-ink-700">
-            <span className="absolute inset-y-0 left-0 bg-brand-blue/50" style={{ width: `${s.recorded * 100}%` }} />
-            <span className="absolute inset-y-0 left-0 bg-brand-blue" style={{ width: `${s.confirmed * 100}%` }} />
-          </span>
-          <span
-            className={`text-right text-meta tabular-nums ${s.confirmed === 1 ? "font-semibold text-text-primary" : "text-text-muted"}`}
-          >
-            {hours(s.step)}
-          </span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
 function ActivityCard({ row, name, words }: { row: ActivityDivision; name: string; words: Words }) {
   const { t, hours } = words;
   return (
@@ -119,7 +93,12 @@ function ActivityCard({ row, name, words }: { row: ActivityDivision; name: strin
           </span>
         ) : null}
       </div>
-      <StepPath row={row} label={figureLabel(name, t("measureConfirmed"), t("allTime"))} words={words} />
+      <StepPath
+        confirmedHours={row.confirmedHours}
+        recordedHours={row.recordedHours}
+        label={`${figureLabel(name, t("measureConfirmed"), t("allTime"))}: ${t("hours", { hours: hours(row.confirmedHours) })} · ${t("measureRecorded")}: ${t("hours", { hours: hours(row.recordedHours) })}`}
+        hours={hours}
+      />
       <dl className="flex flex-wrap gap-x-8 gap-y-3">
         <HourFigure
           kind="confirmed"
