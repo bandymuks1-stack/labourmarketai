@@ -1019,6 +1019,9 @@
         "awaitingReview": "Väntar på granskning (alla datum)",
         "confirmed": "Bekräftade",
         "link": "Öppna journalrapporten"
+      },
+      "league": {
+        "title": "Divisioner och ligor"
       }
     },
     "journalWindow": {
@@ -6678,6 +6681,10 @@
       "teams": "Tilldela ett team",
       "chat": "Samtal",
       "toolsLabel": "Andra verktyg"
+    },
+    "square": {
+      "title": "Projekttorget",
+      "moveTitle": "Flytta {name} till {project}"
     }
   },
   "projectOps": {
@@ -9055,6 +9062,7 @@
     "blocks": {
       "overview": "Översikt",
       "experience": "Erfarenhet",
+      "divisions": "Divisioner",
       "projects": "Projekt",
       "photos": "Foton",
       "documents": "Dokument",
@@ -21770,6 +21778,52 @@
       "partlyPaid": "Delvis betalda fakturor (återstående belopp ej registrerat): {count}",
       "source": "Från fakturorna som registrerats under Ekonomi. Inget uppskattas.",
       "open": "Öppna ekonomi"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Divisioner",
+      "measureConfirmed": "Bekräftade timmar",
+      "measureRecorded": "Registrerade timmar",
+      "allTime": "Hela tiden",
+      "step": "Division {step} tim",
+      "toStep": "Till steget {step} tim",
+      "hours": "{hours} tim",
+      "records": "Poster",
+      "recordsOf": "Poster: {activity}",
+      "notStatedJournal": "Typ av arbete ej angiven · journal",
+      "notStatedOrganization": "Typ av arbete ej angiven · organisationers poster",
+      "notRead": "Inte läst",
+      "none": "Inga divisioner ännu",
+      "unknown": "Arbetshistoriken inte läst",
+      "unknownPartial": "Arbetshistoriken bara delvis läst"
+    },
+    "organization": {
+      "activityLabel": "Typ av arbete",
+      "people": "Personer",
+      "division": "Division {step} tim",
+      "memberHours": "bekräftat {confirmed} tim · registrerat {recorded} tim · {period}",
+      "results": "Resultat",
+      "period": {
+        "label": "Tidsperiod",
+        "month": "30 dagar",
+        "year": "365 dagar",
+        "all": "Hela tiden",
+        "until": "till {date}"
+      },
+      "measure": {
+        "confirmedHours": "Bekräftade timmar",
+        "recordedHours": "Registrerade timmar",
+        "people": "Personer",
+        "finishedProjects": "Avslutade projekt"
+      },
+      "teams": "Arbetslag",
+      "orderedByLabel": "Ordning",
+      "records": "Poster",
+      "recordsOf": "Poster: {activity}",
+      "teamsUnknown": "Arbetslagen inte lästa",
+      "empty": "Inga timmar per typ av arbete",
+      "partial": "Posterna bara delvis lästa"
     }
   }
 }

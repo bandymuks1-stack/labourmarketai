@@ -1019,6 +1019,9 @@
         "awaitingReview": "Awaiting review (all dates)",
         "confirmed": "Confirmed",
         "link": "Open the journal report"
+      },
+      "league": {
+        "title": "Divisions and leagues"
       }
     },
     "journalWindow": {
@@ -6678,6 +6681,10 @@
       "teams": "Assign a team",
       "chat": "Conversations",
       "toolsLabel": "Other tools"
+    },
+    "square": {
+      "title": "Project square",
+      "moveTitle": "Move {name} to {project}"
     }
   },
   "projectOps": {
@@ -9055,6 +9062,7 @@
     "blocks": {
       "overview": "Overview",
       "experience": "Experience",
+      "divisions": "Divisions",
       "projects": "Projects",
       "photos": "Photos",
       "documents": "Documents",
@@ -21770,6 +21778,52 @@
       "partlyPaid": "Partly paid invoices (remaining amount not recorded): {count}",
       "source": "From the invoices you recorded in Finance. Nothing is estimated.",
       "open": "Open finance"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Divisions",
+      "measureConfirmed": "Confirmed hours",
+      "measureRecorded": "Recorded hours",
+      "allTime": "All time",
+      "step": "{step} h division",
+      "toStep": "To the {step} h step",
+      "hours": "{hours} h",
+      "records": "Records",
+      "recordsOf": "Records: {activity}",
+      "notStatedJournal": "Kind of work not stated · journal",
+      "notStatedOrganization": "Kind of work not stated · organization records",
+      "notRead": "Not read",
+      "none": "No divisions yet",
+      "unknown": "Work history not read",
+      "unknownPartial": "Work history partly read"
+    },
+    "organization": {
+      "activityLabel": "Kind of work",
+      "people": "People",
+      "division": "{step} h division",
+      "memberHours": "confirmed {confirmed} h · recorded {recorded} h · {period}",
+      "results": "Results",
+      "period": {
+        "label": "Time period",
+        "month": "30 days",
+        "year": "365 days",
+        "all": "All time",
+        "until": "until {date}"
+      },
+      "measure": {
+        "confirmedHours": "Confirmed hours",
+        "recordedHours": "Recorded hours",
+        "people": "People",
+        "finishedProjects": "Finished projects"
+      },
+      "teams": "Teams",
+      "orderedByLabel": "Order",
+      "records": "Records",
+      "recordsOf": "Records: {activity}",
+      "teamsUnknown": "Teams not read",
+      "empty": "No hours recorded by kind of work",
+      "partial": "Entries partly read"
     }
   }
 }

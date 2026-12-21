@@ -1875,6 +1875,7 @@
     "blocks": {
       "overview": "Oversikt",
       "experience": "Erfaring",
+      "divisions": "Divisjoner",
       "projects": "Prosjekter",
       "photos": "Bilder",
       "documents": "Dokumenter",
@@ -2142,6 +2143,10 @@
     "create": {
       "countryLabel": "Land",
       "errorCountry": "Velg landet der prosjektets sted ligger."
+    },
+    "square": {
+      "title": "Prosjektplassen",
+      "moveTitle": "Flytt {name} til {project}"
     }
   },
   "projectOps": {

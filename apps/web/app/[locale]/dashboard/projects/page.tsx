@@ -17,6 +17,8 @@ import {
   type ProjectManagerLabels,
 } from "@/components/app/project-assignment-manager";
 import { ProjectMap } from "@/components/app/arena/project-map";
+import { ProjectSquare } from "@/components/app/projects/project-square";
+import { buildSquareColumns, squareMayMove } from "@/lib/projects/project-square-model";
 import { HistoricalConsolidationPanel } from "@/components/app/historical-consolidation-panel";
 import { ConfirmPulse } from "@/components/app/arena/confirm-pulse";
 import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
@@ -359,7 +361,7 @@ export default async function ProjectsPage({
     orgMembersForObjects,
     photoCounts,
     progressById,
-    assignmentsByProject,
+    assignmentsRead,
     teamAssignmentsRead,
     assignableTasks,
   ] = await Promise.all([
@@ -370,6 +372,7 @@ export default async function ProjectsPage({
     getProjectTeamAssignments(activeIds),
     getAssignableTasks(activeIds),
   ]);
+  const assignmentsByProject = assignmentsRead.byProject;
   const companyGalleryProjects = galleryProjects.map((p) => ({
     projectId: p.id,
     title: p.title,
@@ -387,11 +390,14 @@ export default async function ProjectsPage({
 
   // Wave D — ONE avatar decision per distinct worker (a worker on five
   // projects was asked five times). Same data, same RLS, same photo rule.
+  // The square's team cards show their members' faces too: the same rule.
+  const teamRowsByProject = teamAssignmentsRead.status === "ok" ? teamAssignmentsRead.byProject : null;
   const workerIds = [
     ...new Set(
-      [...assignmentsByProject.values()].flatMap((list) =>
-        list.map((a) => a.workerId).filter((id): id is string => Boolean(id)),
-      ),
+      [
+        ...[...assignmentsByProject.values()].flatMap((list) => list.map((a) => a.workerId)),
+        ...[...(teamRowsByProject?.values() ?? [])].flatMap((rows) => rows.flatMap((r) => r.members.map((m) => m.workerId))),
+      ].filter((id): id is string => Boolean(id)),
     ),
   ];
   const avatarByWorker = new Map(
@@ -407,6 +413,33 @@ export default async function ProjectsPage({
       avatarUrl: a.workerId ? (avatarByWorker.get(a.workerId) ?? null) : null,
     })),
   }));
+
+  // THE PROJECT SQUARE (§1.15 X): the ACTING organization's unfinished
+  // projects only — an account-wide list never puts another organization's
+  // people on this board. Moves are offered to whoever passes the confirmed
+  // move's own gates; the database still decides every write.
+  const squareOrgId = employerCtx?.kind === "ok" ? employerCtx.organizationId : null;
+  const squareColumns =
+    squareOrgId && !showArchived
+      ? buildSquareColumns({
+          projects: withAssignments.filter((p) => p.organizationId === squareOrgId),
+          assignments: new Map(withAssignments.map((p) => [p.id, p.assignments])),
+          teams: teamRowsByProject,
+          unreadAssignments: assignmentsRead.unread,
+          memberAvatars: new Map(
+            [...(teamRowsByProject?.values() ?? [])].flatMap((rows) =>
+              rows.flatMap((r) =>
+                r.members.map((m) => [m.profileId, m.workerId ? (avatarByWorker.get(m.workerId) ?? null) : null] as const),
+              ),
+            ),
+          ),
+          untitled: t("untitledProject"),
+        })
+      : [];
+  const squareMoves = squareMayMove({
+    holdsCompanyRole: role === "company" || workspaceOpensCompanySpace(workspace),
+    rosterAssignable,
+  });
 
   // WRK-6 — teams as ONE assignment per project, read from the one relation.
   // An unprovisioned or unreadable relation hides the team control; it is never
@@ -667,6 +700,8 @@ export default async function ProjectsPage({
         progress={progressById}
         workspace={readScope}
       />
+
+      <ProjectSquare columns={squareColumns} mayMove={squareMoves} workspaceId={workspace.activeWorkspaceId} />
 
       {/* DRAFT — the gated create/assign flow (human decision, RPC writes). */}
       <section id="project-teams" className="flex scroll-mt-20 flex-col gap-3" data-testid="draft-section">

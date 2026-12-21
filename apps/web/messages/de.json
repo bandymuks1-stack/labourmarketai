@@ -1019,6 +1019,9 @@
         "awaitingReview": "Wartet auf Prüfung (alle Daten)",
         "confirmed": "Bestätigt",
         "link": "Journalbericht öffnen"
+      },
+      "league": {
+        "title": "Divisionen und Ligen"
       }
     },
     "journalWindow": {
@@ -6678,6 +6681,10 @@
       "teams": "Team zuweisen",
       "chat": "Gespräche",
       "toolsLabel": "Weitere Werkzeuge"
+    },
+    "square": {
+      "title": "Projektplatz",
+      "moveTitle": "{name} nach „{project}“ verschieben"
     }
   },
   "projectOps": {
@@ -9055,6 +9062,7 @@
     "blocks": {
       "overview": "Übersicht",
       "experience": "Erfahrung",
+      "divisions": "Divisionen",
       "projects": "Projekte",
       "photos": "Fotos",
       "documents": "Dokumente",
@@ -21770,6 +21778,52 @@
       "partlyPaid": "Teilweise bezahlte Rechnungen (Restbetrag nicht erfasst): {count}",
       "source": "Aus den Rechnungen, die Sie unter Finanzen erfasst haben. Nichts wird geschätzt.",
       "open": "Finanzen öffnen"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Divisionen",
+      "measureConfirmed": "Bestätigte Stunden",
+      "measureRecorded": "Erfasste Stunden",
+      "allTime": "Gesamter Zeitraum",
+      "step": "Division {step} Std.",
+      "toStep": "Bis zur Stufe {step} Std.",
+      "hours": "{hours} Std.",
+      "records": "Einträge",
+      "recordsOf": "Einträge: {activity}",
+      "notStatedJournal": "Art der Arbeit nicht angegeben · Journal",
+      "notStatedOrganization": "Art der Arbeit nicht angegeben · Einträge von Organisationen",
+      "notRead": "Nicht gelesen",
+      "none": "Noch keine Divisionen",
+      "unknown": "Arbeitsverlauf nicht gelesen",
+      "unknownPartial": "Arbeitsverlauf nur teilweise gelesen"
+    },
+    "organization": {
+      "activityLabel": "Art der Arbeit",
+      "people": "Personen",
+      "division": "Division {step} Std.",
+      "memberHours": "bestätigt {confirmed} Std. · erfasst {recorded} Std. · {period}",
+      "results": "Ergebnisse",
+      "period": {
+        "label": "Zeitraum",
+        "month": "30 Tage",
+        "year": "365 Tage",
+        "all": "Gesamter Zeitraum",
+        "until": "bis {date}"
+      },
+      "measure": {
+        "confirmedHours": "Bestätigte Stunden",
+        "recordedHours": "Erfasste Stunden",
+        "people": "Personen",
+        "finishedProjects": "Abgeschlossene Projekte"
+      },
+      "teams": "Arbeitsteams",
+      "orderedByLabel": "Reihenfolge",
+      "records": "Einträge",
+      "recordsOf": "Einträge: {activity}",
+      "teamsUnknown": "Teams nicht gelesen",
+      "empty": "Keine Stunden nach Art der Arbeit",
+      "partial": "Einträge nur teilweise gelesen"
     }
   }
 }

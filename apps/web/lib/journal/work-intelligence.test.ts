@@ -56,6 +56,7 @@ const entry = (
     linkedSkillIds: o.linkedSkillIds ?? [],
     linkProvenance: o.linkProvenance,
     photoCount: o.photoCount,
+    projectId: o.projectId,
   };
 };
 
@@ -544,7 +545,7 @@ describe("deriveWorkIntelligence — coverage semantics", () => {
     expect(wi.activityHours + wi.unlabelledHours).toBe(all.hours);
     // 6 of 10 h — NOT 6 of 6 h, which would read as a 100 % main activity
     expect(wi.activities).toEqual([
-      { key: "tiler", hours: 6, share: 0.6, entries: 1, contexts: 1, lastWorkedDay: "2026-09-10", trend: "new" },
+      { key: "tiler", hours: 6, confirmedHours: 0, projectIds: [], share: 0.6, entries: 1, contexts: 1, lastWorkedDay: "2026-09-10", trend: "new" },
     ]);
   });
 
@@ -633,9 +634,9 @@ describe("deriveWorkIntelligence — skills, activities, contexts, months", () =
     // `share` is of ALL 18 recorded hours of the focus period, not of the
     // 6 labelled ones — the coverage denominator of F2.
     expect(wi.activities).toEqual([
-      { key: "tiler", hours: 3, share: 0.17, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
-      { key: "painter", hours: 2, share: 0.11, entries: 1, contexts: 1, lastWorkedDay: "2026-07-15", trend: "down" },
-      { key: "plasterer", hours: 1, share: 0.06, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
+      { key: "tiler", hours: 3, confirmedHours: 0, projectIds: [], share: 0.17, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
+      { key: "painter", hours: 2, confirmedHours: 0, projectIds: [], share: 0.11, entries: 1, contexts: 1, lastWorkedDay: "2026-07-15", trend: "down" },
+      { key: "plasterer", hours: 1, confirmedHours: 0, projectIds: [], share: 0.06, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
     ]);
     const allHours = wi.periods.find((p) => p.key === "all")!.hours;
     expect(wi.activityHours + wi.unlabelledHours).toBe(allHours);
@@ -1296,5 +1297,42 @@ describe("a recorded confirmation the standing read could not judge (Codex #2608
     expect(tier("tiling")).toBe("work_journal");
     expect(tier("painting")).toBe("self_declared");
     expect(tier("plaster")).toBe("manager_confirmed");
+  });
+});
+
+describe("a kind of work carries its confirmed part and its projects (decision 0035)", () => {
+  it("confirmed hours are the labelled hours of entries another party approved, per kind of work", () => {
+    const wi = deriveWorkIntelligence({
+      todayIso: TODAY,
+      skills: SKILLS,
+      entries: [
+        entry("k1", "2026-09-08", { frags: [[5, "tiler"], [3, "plasterer"]], reviewResult: "approved", projectId: "p-2" }),
+        entry("k2", "2026-09-09", { frags: [[4, "tiler"]], reviewResult: "submitted", projectId: "p-1" }),
+        entry("k3", "2026-09-10", { frags: [[2, "tiler"], [1, null]], reviewResult: "approved" }),
+        entry("k4", "2026-09-10", { frags: [[6, "plasterer"]], reviewResult: "rejected", projectId: "p-2" }),
+      ],
+    });
+    const tiler = wi.activities.find((a) => a.key === "tiler")!;
+    const plasterer = wi.activities.find((a) => a.key === "plasterer")!;
+    expect([tiler.hours, tiler.confirmedHours, tiler.projectIds]).toEqual([11, 7, ["p-1", "p-2"]]);
+    expect([plasterer.hours, plasterer.confirmedHours, plasterer.projectIds]).toEqual([9, 3, ["p-2"]]);
+    // never more than the period's own confirmed figure: the unlabelled
+    // confirmed hour (k3) is the difference, in no kind of work
+    const all = wi.periods.find((p) => p.key === "all")!;
+    expect(all.confirmedHours).toBe(11);
+    expect(tiler.confirmedHours + plasterer.confirmedHours).toBe(10);
+  });
+
+  it("an explicit window scopes the confirmed part like every other focus figure", () => {
+    const wi = deriveWorkIntelligence({
+      todayIso: TODAY,
+      skills: SKILLS,
+      focusRange: { startIso: "2026-09-09", endIso: "2026-09-10" },
+      entries: [
+        entry("w1", "2026-09-08", { frags: [[5, "tiler"]], reviewResult: "approved" }),
+        entry("w2", "2026-09-10", { frags: [[2, "tiler"]], reviewResult: "approved" }),
+      ],
+    });
+    expect(wi.activities.map((a) => [a.key, a.hours, a.confirmedHours])).toEqual([["tiler", 2, 2]]);
   });
 });

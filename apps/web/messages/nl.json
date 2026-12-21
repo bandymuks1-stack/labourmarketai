@@ -1019,6 +1019,9 @@
         "awaitingReview": "Wacht op beoordeling (alle datums)",
         "confirmed": "Bevestigd",
         "link": "Journaalrapport openen"
+      },
+      "league": {
+        "title": "Divisies en liga's"
       }
     },
     "journalWindow": {
@@ -6678,6 +6681,10 @@
       "teams": "Team toewijzen",
       "chat": "Gesprekken",
       "toolsLabel": "Andere hulpmiddelen"
+    },
+    "square": {
+      "title": "Projectplein",
+      "moveTitle": "{name} verplaatsen naar {project}"
     }
   },
   "projectOps": {
@@ -9055,6 +9062,7 @@
     "blocks": {
       "overview": "Overzicht",
       "experience": "Ervaring",
+      "divisions": "Divisies",
       "projects": "Projecten",
       "photos": "Foto's",
       "documents": "Documenten",
@@ -21770,6 +21778,52 @@
       "partlyPaid": "Gedeeltelijk betaalde facturen (resterend bedrag niet geregistreerd): {count}",
       "source": "Op basis van de facturen die u in Financiën hebt geregistreerd. Er wordt niets geschat.",
       "open": "Financiën openen"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Divisies",
+      "measureConfirmed": "Bevestigde uren",
+      "measureRecorded": "Geregistreerde uren",
+      "allTime": "Volledige periode",
+      "step": "Divisie {step} uur",
+      "toStep": "Tot de stap van {step} uur",
+      "hours": "{hours} uur",
+      "records": "Registraties",
+      "recordsOf": "Registraties: {activity}",
+      "notStatedJournal": "Soort werk niet vermeld · logboek",
+      "notStatedOrganization": "Soort werk niet vermeld · registraties van organisaties",
+      "notRead": "Niet gelezen",
+      "none": "Nog geen divisies",
+      "unknown": "Werkgeschiedenis niet gelezen",
+      "unknownPartial": "Werkgeschiedenis slechts deels gelezen"
+    },
+    "organization": {
+      "activityLabel": "Soort werk",
+      "people": "Mensen",
+      "division": "Divisie {step} uur",
+      "memberHours": "bevestigd {confirmed} uur · geregistreerd {recorded} uur · {period}",
+      "results": "Resultaten",
+      "period": {
+        "label": "Periode",
+        "month": "30 dagen",
+        "year": "365 dagen",
+        "all": "Volledige periode",
+        "until": "tot {date}"
+      },
+      "measure": {
+        "confirmedHours": "Bevestigde uren",
+        "recordedHours": "Geregistreerde uren",
+        "people": "Mensen",
+        "finishedProjects": "Afgeronde projecten"
+      },
+      "teams": "Ploegen",
+      "orderedByLabel": "Volgorde",
+      "records": "Registraties",
+      "recordsOf": "Registraties: {activity}",
+      "teamsUnknown": "Ploegen niet gelezen",
+      "empty": "Geen uren per soort werk",
+      "partial": "Registraties slechts deels gelezen"
     }
   }
 }
