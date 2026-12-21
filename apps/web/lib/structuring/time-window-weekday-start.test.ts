@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mentionsStartTime, parseAvailabilityStart, parseStartDate } from "./time-window";
+import { mentionsStartTime, parseAvailabilityStart, parseEndDate, parseStartDate, stripEndDatePhrase } from "./time-window";
 
 /**
  * "FROM NEXT MONDAY" IS A START DATE (lane A, 2026-11-22): in the chat and the
@@ -87,6 +87,32 @@ describe("parseAvailabilityStart — the person says from which day they can wor
     ] as const) {
       expect(parseAvailabilityStart(text, SUNDAY), text).toBe(day);
     }
+  });
+
+  it("a stated year is kept, and never replaced by another one", () => {
+    for (const [text, day] of [
+      ["I can work from Monday, 3 January 2028", "2028-01-03"],
+      ["I can work from Monday January 3rd, 2028", "2028-01-03"],
+      ["galiu dirbti nuo pirmadienio, 2028 m. sausio 3 d.", "2028-01-03"],
+      ["galiu dirbti nuo pirmadienio, sausio 3 d., 2028", "2028-01-03"],
+      ["ich kann ab Montag, dem 3. Januar 2028 arbeiten", "2028-01-03"],
+      ["могу работать с понедельника 3 января 2028", "2028-01-03"],
+      ["I can work from 3 January 2028", "2028-01-03"],
+      ["I can work from January 3, 2028", "2028-01-03"],
+      ["I can work from March 2028", "2028-03-01"],
+      ["I can work from November 2026", SUNDAY],
+      ["I can work from November 2027", "2027-11-01"],
+      ["I can work from Monday 4 January 2021", null],
+      ["I can work from 4 January 2021", null],
+      // An amount is not a year.
+      ["I can work from 5 December 2030 EUR a month", "2026-12-05"],
+    ] as const) {
+      expect(parseAvailabilityStart(text, SUNDAY), text).toBe(day);
+    }
+    expect(parseEndDate("valid until 31 March 2028", SUNDAY, null)).toBe("2028-03-31");
+    expect(parseEndDate("galioja iki kovo 31 d. 2028", SUNDAY, null)).toBe("2028-03-31");
+    expect(stripEndDatePhrase("sumontuoti pastolius iki kovo 31 d. 2028")).toBe("sumontuoti pastolius");
+    expect(parseEndDate("valid until March 31", SUNDAY, null)).toBe("2027-03-31");
   });
 
   it("said on that weekday it is the next one, a week later", () => {
