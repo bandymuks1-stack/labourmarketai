@@ -67,6 +67,8 @@ app.
    off-platform. An organization that already pays by card is refused here: its
    plan is managed in Stripe, and there a refund must also cancel the
    subscription, otherwise the card is charged again next month.
+   While a plan paid by invoice runs, a card order of that organization is
+   refused too. To change to card payment, end the invoice plan first.
 
 The person test grant (`grantPilotAccessAction` / `revokePilotAccessAction`) is
 for tests only and is not a way to serve a paying organization.
