@@ -121,6 +121,13 @@ describe("parseAvailabilityStart — the person says from which day they can wor
       ["I can work from 5 January until 20 February 2028", "2028-01-05"],
       ["I can work from 5 December until 20 February 2028", "2027-12-05"],
       ["galiu dirbti nuo sausio 5 d. iki vasario 20 d. 2028", "2028-01-05"],
+      ["galiu dirbti nuo sausio 5 d. iki 2028 m. kovo 20 d.", "2028-01-05"],
+      ["могу работать с 5 января по 20 февраля 2028", "2028-01-05"],
+      ["ik kan werken vanaf 5 januari tot en met 20 februari 2028", "2028-01-05"],
+      ["ich kann ab 5. Januar bis zum 20. Februar 2028 arbeiten", "2028-01-05"],
+      ["I can work from January until March 2028", "2028-01-01"],
+      // A count after a dash is not a pay range.
+      ["galiu dirbti nuo sausio 5 d. 2028 - 5 suvirintojai", "2028-01-05"],
     ] as const) {
       expect(parseAvailabilityStart(text, SUNDAY), text).toBe(day);
     }
@@ -130,7 +137,7 @@ describe("parseAvailabilityStart — the person says from which day they can wor
     expect(parseEndDate("ważne do 31 marca 2028 Kraków", SUNDAY, null)).toBe("2028-03-31");
     // An expired paper keeps its own date, as "until 2019-03-31" does.
     expect(parseEndDate("valid until 31 March 2019", SUNDAY, null)).toBe("2019-03-31");
-    for (const until of ["iki 2028 m. kovo 31", "iki kovo 31 d. 2028 m.", "iki 31 kovo 2028"]) {
+    for (const until of ["iki 2028 m. kovo 31", "iki kovo 31 d. 2028 m.", "iki 2028 m. kovo 31 d.", "iki kovo 31 d.", "iki 31 kovo 2028"]) {
       expect(stripEndDatePhrase(`sumontuoti pastolius ${until}`), until).toBe("sumontuoti pastolius");
     }
     expect(stripEndDatePhrase("sumontuoti pastolius iki kovo 31 d. 2028")).toBe("sumontuoti pastolius");
@@ -142,10 +149,13 @@ describe("parseAvailabilityStart — the person says from which day they can wor
       "2030 EUR", "2030 euros", "2030 €", "£", "2030 dollars", "2030 GBP", "2030 CZK", "2030 DKK", "2030 brutto",
       "2030 zł", "2030 złotych", "2030 kr", "2030 kronor", "2030 евро", "2030 злотых", "2030 per month", "2030 a month",
       "2030-2500 EUR", "2030/month", "2030.50", "20300",
+      "2030 į rankas", "2020 į rankas", "2030 už mėnesį", "2030 val.", "2030 m2", "2030 hours", "2030 workers", "2030 masons",
+      "2030 на руки", "2030 na rękę", "2030 Stunden", "2030 p/m", "2030 timmar", "2028 darbuotojų",
     ]) {
       expect(parseAvailabilityStart(`I can work from 5 January ${amount}`, SUNDAY), amount).toBe("2027-01-05");
       expect(parseAvailabilityStart(`I can work from January 5, ${amount}`, SUNDAY), amount).toBe("2027-01-05");
     }
+    expect(mentionsStartTime("Reikia 5 suvirintojų nuo sausio 5 d. 2020 į rankas")).toBe(true);
     expect(stripEndDatePhrase("zapłacić fakturę do 31 marca 2030 zł")).toBe("zapłacić fakturę 2030 zł");
   });
 

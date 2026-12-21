@@ -228,43 +228,60 @@ const YEAR = "20[1-4]\\d";
 const AMOUNT_AFTER = [
   "\\d",
   "[.,]\\d",
-  "\\s*[€£$%/+]",
-  "\\s*[-–]\\s*\\d",
+  "\\s*[€£$%/+²]",
+  "\\s*[-–]\\s*\\d{3}",
   "\\s*(?:" +
     [
       "eur|euro\\p{L}*|usd|gbp|pln|czk|dkk|nok|sek|chf|uah|zl|kr|rub",
       "zlot\\p{L}*|dollar\\p{L}*|doler\\p{L}*|pounds?|sterling|kron(?:a|or|er|en|u|y|as|os)",
       "евро|злот\\p{L}*|доллар\\p{L}*|долар\\p{L}*|фунт\\p{L}*|крон\\p{L}*|руб\\p{L}*|грн|гривен",
-      "gross|net|brutto|bruto|netto|neto|брутто|нетто",
-      "monthly|miesiecznie|monatlich|(?:a|per|pro|im|za|na|i|в|kas)\\s+(?:month|week|day|hour|annum|year|men|menesi|savaite|diena|valanda|val|monat|woche|tag|stunde|maand|dag|uur|miesiac|godzine|manad|manaden|vecka|veckan|timme|timmen|месяц|неделю|день|час)",
+      "gross|net|brutto|bruto|netto|neto|брутто|нетто|i\\s+rankas|ant\\s+popieriaus|на\\s+руки|na\\s+reke|p/m|pm",
+      "monthly|miesiecznie|monatlich|(?:a|per|pro|im|za|na|i|в|uz|kas)\\s+(?:month|week|day|hour|annum|year|men|menesi|savaite|diena|valanda|val|monat|woche|tag|stunde|maand|dag|uur|miesiac|godzine|manad|manaden|vecka|veckan|timme|timmen|месяц|неделю|день|час)",
+      "val|valand\\p{L}*|h|hours?|hrs|час\\p{L}*|godzin\\p{L}*|stunden?|std|uren|uur|timmar",
+      "m2|m3|kv|kg|km|t|vnt|tonn?\\p{L}*",
+      "workers?|people|persons?|darbuotoj\\p{L}*|zmoni\\p{L}*|asmen\\p{L}*|работник\\p{L}*|человек|osob\\p{L}*|pracownik\\p{L}*|mitarbeiter|personen|mensen|personer",
     ].join("|") +
     ")(?!\\p{L})",
 ].join("|");
 
-/** The year written right after a day and month, or after a bare month: "3 January
- *  2028", "sausio 3 d. 2028 m.", "January 3rd, 2028". */
+/** The number that may be a year, right after a day and month or a bare month:
+ *  "3 January 2028", "sausio 3 d. 2028 m.", "January 3rd, 2028". */
 const YEAR_AFTER = new RegExp(
   `^(?:st|nd|rd|th)?\\.?(?:\\s*(?:d|dienos?|diena|men|menesio|menesi)(?!\\p{L})\\.?)?\\s*,?\\s*(?:of\\s+)?` +
-    `(${YEAR})(?!${AMOUNT_AFTER})(?:\\s*(?:m|metu|metai|r|roku|г|год|года|году)(?!\\p{L})\\.?)?`,
+    `(${YEAR})(?!${AMOUNT_AFTER})(?:\\s*(m|metu|metai|r|roku|г|год|года|году)(?!\\p{L})\\.?)?`,
   "u",
 );
+
+/** How far from today a year may lie when an unknown word follows it. */
+const NEAR_YEARS = 3;
+
+/** The year stated after a START day. It is one when it says so ("2028 m."), when the
+ *  phrase ends there, or when it is near: "from 5 January 2030 masons" is a count. */
+function yearAfterStart(rest: string, todayIso: string): string | null {
+  const m = rest.match(YEAR_AFTER);
+  if (!m) return null;
+  const plain = m[2] === undefined && /^\s*(?:\(\s*)?\p{L}/u.test(restAfter(rest, m));
+  const far = Math.abs(Number(m[1]) - Number(todayIso.slice(0, 4))) > NEAR_YEARS;
+  return plain && far ? null : m[1];
+}
 
 /** "2028 m. sausio 3 d.": the year first, after a from- or until-word. */
 const YEAR_FIRST = `(${YEAR})\\s*(?:(?:m|metu)(?!\\p{L})\\.?)?\\s+(\\p{L}+)(?:\\s+(\\d{1,2})(?!\\d))?`;
 
 /** The year of "from 5 January until 20 February 2028" belongs to both days. */
 function yearFromRangeEnd(rest: string, month: number, day: number, swedish: boolean): string | null {
-  const end = rest.match(
-    new RegExp(
-      `^\\.?(?:\\s*d(?!\\p{L})\\.?)?\\s*,?\\s*(?:[-–—]|${swedish ? SV_UNTIL_WORD : UNTIL_WORD}(?!\\p{L}))\\s*(?:(\\d{1,2})\\.?\\s+(\\p{L}+)|(\\p{L}+)\\s+(\\d{1,2})(?!\\d))`,
-      "u",
-    ),
-  );
+  const to = `(?:[-–—]|(?:tot\\s+en\\s+met|bis\\s+zum|по|${swedish ? SV_UNTIL_WORD : UNTIL_WORD})(?!\\p{L}))`;
+  const lead = rest.match(new RegExp(`^\\.?(?:\\s*d(?!\\p{L})\\.?)?\\s*,?\\s*${to}\\s*`, "u"));
+  if (!lead) return null;
+  const tail = restAfter(rest, lead);
+  const first = tail.match(new RegExp(`^${YEAR_FIRST}`, "u"));
+  const end = first ?? tail.match(/^(?:(\d{1,2})\.?\s+(\p{L}+)|(\p{L}+)(?:\s+(\d{1,2})(?!\d))?)/u);
   if (!end) return null;
-  const endMonth = monthOf(end[2] ?? end[3], swedish);
-  const year = restAfter(rest, end).match(YEAR_AFTER)?.[1];
+  const endMonth = monthOf(first ? first[2] : (end[2] ?? end[3]), swedish);
+  const endDayText = first ? first[3] : (end[1] ?? end[4]);
+  const year = first ? first[1] : tail.slice(end[0].length).match(YEAR_AFTER)?.[1];
   if (!endMonth || !year) return null;
-  const crossesNewYear = month * 100 + day > endMonth * 100 + Number.parseInt(end[1] ?? end[4], 10);
+  const crossesNewYear = month * 100 + day > endMonth * 100 + Number.parseInt(endDayText ?? "31", 10);
   return String(Number(year) - (crossesNewYear ? 1 : 0));
 }
 
@@ -273,7 +290,7 @@ function yearFromRangeEnd(rest: string, month: number, day: number, swedish: boo
  *  fact is never replaced by another year. */
 function startDay(todayIso: string, month: number, dayText: string, rest: string, swedish: boolean, yearBefore?: string): string | null {
   const day = Number.parseInt(dayText, 10);
-  const year = yearBefore ?? rest.match(YEAR_AFTER)?.[1] ?? yearFromRangeEnd(rest, month, day, swedish);
+  const year = yearBefore ?? yearAfterStart(rest, todayIso) ?? yearFromRangeEnd(rest, month, day, swedish);
   if (!year) return nextOccurrence(todayIso, month, day);
   const iso = validIsoDate(year, String(month), dayText);
   return iso !== null && iso >= todayIso ? iso : null;
@@ -346,7 +363,8 @@ export function parseStartDate(text: string, todayIso: string): string | null {
   if (bareMonth) {
     const month = monthOf(bareMonth[1], swedish);
     if (month) {
-      const year = restAfter(folded, bareMonth).match(YEAR_AFTER)?.[1];
+      const rest = restAfter(folded, bareMonth);
+      const year = yearAfterStart(rest, todayIso) ?? yearFromRangeEnd(rest, month, 1, swedish);
       const running = utc(todayIso).getUTCMonth() + 1 === month;
       if (year && !(running && Number(year) === utc(todayIso).getUTCFullYear())) {
         return startDay(todayIso, month, "1", "", swedish, year);
@@ -544,8 +562,9 @@ export function stripEndDatePhrase(text: string): string {
     if (!numeric && (!word || !monthOf(foldText(word), swedish))) continue;
     const start = m.index + m[1].length;
     const rest = src.slice(start + phrase.length);
-    const year = numeric ? null : foldText(rest).match(YEAR_AFTER);
-    return (src.slice(0, start) + rest.slice(year?.[0].length ?? 0)).replace(/\s{2,}/g, " ").replace(/\s+([,.;:])/g, "$1").trim();
+    const tail = foldText(rest);
+    const more = numeric ? null : (tail.match(YEAR_AFTER) ?? tail.match(/^\s*d(?!\p{L})\.?/u));
+    return (src.slice(0, start) + rest.slice(more?.[0].length ?? 0)).replace(/\s{2,}/g, " ").replace(/\s+([,.;:])/g, "$1").trim();
   }
   return src.trim();
 }
