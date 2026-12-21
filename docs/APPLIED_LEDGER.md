@@ -3025,3 +3025,5 @@ Read from `supabase_migrations.schema_migrations` on 2026-12-21 and matched by n
 | `billing_payment_atomicity_v1` | 20261215123709 | `20261214120000_billing_payment_atomicity_v1.sql` | `223881b16acc8735` | #4053 |
 
 Each has a rollback file of the same name in `supabase/rollbacks/`. None was run.
+
+On main and NOT applied in production (no ledger row, read 2026-12-21): `20261209060000_invitation_revival_stable_identity_v1.sql`, `20261209150000_needs_board_type_synthetic_offer_guard_v1.sql`, `20261210090000_end_org_membership_closes_governance_membership_v1.sql`.
