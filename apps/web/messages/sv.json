@@ -9940,6 +9940,16 @@
       "empty": "Inga prenumerationer ännu.",
       "manual": "manuell åsidosättning"
     },
+    "invoicePlan": {
+      "title": "Plan mot faktura",
+      "organization": "Organisation",
+      "until": "Gäller till och med",
+      "invoice": "Fakturanummer",
+      "end": "Avsluta nu",
+      "invalid": "Kontrollera datumet och fakturanumret.",
+      "noOwner": "Organisationen har ingen ägare.",
+      "hasSubscription": "Organisationen har ett abonnemang som betalas med kort. Säg först upp det i Stripe."
+    },
     "override": {
       "title": "Manuell pilotåtkomst",
       "help": "Bevilja en TEST-behörighet utan en Stripe-prenumeration. Endast testläge – aldrig skarpt.",
@@ -11543,6 +11553,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gäller till och med {date}",
     "ordersClosed": "Nya betalda beställningar och planbyten är inte öppna ännu: villkoren för betaltjänster är inte publicerade. Inget debiteras.",
     "invoices": {
       "title": "Fakturor",

@@ -432,6 +432,18 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     // reverse never holds: a TEST event cannot displace a LIVE subscription.
     const testRowHeld = held.test_mode === true && !u.testMode;
     const otherMode = testRowHeld || (held.test_mode === false && u.testMode);
+    // An organization's current plan paid by invoice (a LIVE manual row): a late
+    // event of a card subscription that is already over has nothing to take.
+    if (
+      u.organizationId &&
+      held.test_mode === false &&
+      held.status === "active" &&
+      heldSubId?.startsWith("manual_") &&
+      DEAD_STATUSES.has(u.status) &&
+      (!existing || DEAD_STATUSES.has(existing.status))
+    ) {
+      return "stale-event";
+    }
     const replaceable =
       testRowHeld ||
       heldSubId === null ||

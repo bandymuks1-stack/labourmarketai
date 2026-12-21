@@ -112,7 +112,10 @@ describe("NO new DB migration in this PR", () => {
     expect(allSql.filter((f) => f === "20261214120000_billing_payment_atomicity_v1.sql")).toHaveLength(1);
     // 2026-12-20 #4149 WRK-6: a team moves between projects in one transaction (move_team_assignment_v1 + move_request_id). RED draft, needs-human-gate, NOT applied. Registered by exact name.
     expect(allSql.filter((f) => f === "20261220194912_team_assignment_move_between_projects.sql")).toHaveLength(1);
-    const count = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql" && f !== "20261220194912_team_assignment_move_between_projects.sql").length;
+    // 2026-12-21 #2441 OI-63: the owner's live-payments switch, and the plan of an organization that pays by invoice. RED draft, needs-human-gate, NOT applied. Registered by exact name.
+    expect(allSql.filter((f) => f === "20261221230000_live_payments_owner_switch_v1.sql")).toHaveLength(1);
+    expect(allSql.filter((f) => f === "20261221231000_organization_invoice_plan_v1.sql")).toHaveLength(1);
+    const count = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql" && f !== "20261220194912_team_assignment_move_between_projects.sql" && f !== "20261221230000_live_payments_owner_switch_v1.sql" && f !== "20261221231000_organization_invoice_plan_v1.sql").length;
     // 87 = baseline after W6 human_in_loop_learning (20260627132759) — ONE
     // additive RED migration, human-gated, NOT applied (previous: 86 for W8
     // service_offerings). The read layer itself adds no migration; the global

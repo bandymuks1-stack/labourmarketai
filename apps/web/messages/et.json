@@ -2680,6 +2680,7 @@
     "open": "Ava Waze'is"
   },
   "accountBilling": {
+    "validUntil": "Kehtib kuni {date}",
     "manage": {
       "personalOpen": "Isiklike ostude makseviisid ja arved"
     },
@@ -3132,6 +3133,16 @@
     "termsChanged": "Ettevõte muutis tingimusi. Olid nõustunud: {previous}. Otsusta uute kuupäevade üle uuesti."
   },
   "adminBilling": {
+    "invoicePlan": {
+      "title": "Arvega makstud pakett",
+      "organization": "Organisatsioon",
+      "until": "Kehtib kuni",
+      "invoice": "Arve number",
+      "end": "Lõpeta kohe",
+      "invalid": "Kontrollige kuupäeva ja arve numbrit.",
+      "noOwner": "Sellel organisatsioonil pole omanikku.",
+      "hasSubscription": "Sellel organisatsioonil on kaardiga makstav tellimus. Tühistage see esmalt Stripe'is."
+    },
     "tax": {
       "title": "[EN] Stripe Tax review",
       "switchOn": "[EN] Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",

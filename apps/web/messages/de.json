@@ -9940,6 +9940,16 @@
       "empty": "Noch keine Abonnements.",
       "manual": "manuelle Übersteuerung"
     },
+    "invoicePlan": {
+      "title": "Plan auf Rechnung",
+      "organization": "Organisation",
+      "until": "Gültig bis",
+      "invoice": "Rechnungsnummer",
+      "end": "Jetzt beenden",
+      "invalid": "Prüfen Sie Datum und Rechnungsnummer.",
+      "noOwner": "Diese Organisation hat keinen Inhaber.",
+      "hasSubscription": "Diese Organisation hat ein Abonnement mit Kartenzahlung. Kündigen Sie es zuerst in Stripe."
+    },
     "override": {
       "title": "Manueller Pilotzugang",
       "help": "Gewähren Sie eine TEST-Berechtigung ohne Stripe-Abonnement. Nur Testmodus — niemals live.",
@@ -11543,6 +11553,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gültig bis {date}",
     "ordersClosed": "Neue kostenpflichtige Bestellungen und Tarifwechsel sind noch nicht möglich: Die Bedingungen für kostenpflichtige Dienste sind noch nicht veröffentlicht. Es wird nichts berechnet.",
     "invoices": {
       "title": "Rechnungen",

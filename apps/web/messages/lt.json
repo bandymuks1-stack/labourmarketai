@@ -9940,6 +9940,16 @@
       "empty": "Prenumeratų dar nėra.",
       "manual": "rankinis override"
     },
+    "invoicePlan": {
+      "title": "Pagal sąskaitą apmokėtas planas",
+      "organization": "Organizacija",
+      "until": "Galioja iki",
+      "invoice": "Sąskaitos numeris",
+      "end": "Nutraukti dabar",
+      "invalid": "Patikrinkite datą ir sąskaitos numerį.",
+      "noOwner": "Ši organizacija neturi savininko.",
+      "hasSubscription": "Ši organizacija turi kortele mokamą prenumeratą. Pirmiausia atšaukite ją „Stripe“ sistemoje."
+    },
     "override": {
       "title": "Rankinė piloto prieiga",
       "help": "Suteikite TESTINĮ entitlement be Stripe prenumeratos. Tik test mode — niekada live.",
@@ -11543,6 +11553,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Galioja iki {date}",
     "ordersClosed": "Nauji mokami užsakymai ir plano keitimas dar neatidaryti: Mokamų paslaugų sąlygos dar nepaskelbtos. Niekas nenuskaičiuojama.",
     "invoices": {
       "title": "Sąskaitos faktūros",

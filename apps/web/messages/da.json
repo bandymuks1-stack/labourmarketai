@@ -9479,6 +9479,16 @@
       "empty": "Ingen abonnementer endnu.",
       "manual": "manuel tilsidesættelse"
     },
+    "invoicePlan": {
+      "title": "Abonnement på faktura",
+      "organization": "Organisation",
+      "until": "Gælder til og med",
+      "invoice": "Fakturanummer",
+      "end": "Afslut nu",
+      "invalid": "Kontrollér datoen og fakturanummeret.",
+      "noOwner": "Organisationen har ingen ejer.",
+      "hasSubscription": "Organisationen har et abonnement med kortbetaling. Opsig det først i Stripe."
+    },
     "override": {
       "title": "Manuel pilotadgang",
       "help": "Tildel en TEST-rettighed uden et Stripe-abonnement. Kun testtilstand — aldrig live.",
@@ -11082,6 +11092,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gælder til og med {date}",
     "ordersClosed": "Nye betalte bestillinger og planskift er ikke åbne endnu: vilkårene for betalte tjenester er ikke offentliggjort. Intet opkræves.",
     "invoices": {
       "title": "Fakturaer",

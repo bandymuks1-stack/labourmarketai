@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSuperadmin } from "@/lib/auth/superadmin";
 import { revalidatePath } from "next/cache";
-import { PRE_PAYMENT_PLANS } from "@/lib/billing/plans";
+import { PAID_ORGANIZATION_PLAN_KEYS, PRE_PAYMENT_PLANS } from "@/lib/billing/plans";
 import { createClient } from "@/lib/supabase/server";
 import { markTaxEvidenceReviewed } from "@/lib/billing/tax-evidence-store";
 
@@ -120,6 +120,122 @@ export async function revokePilotAccessAction(input: {
   }
   revalidatePath(`/${input.locale}/dashboard/admin/billing`);
   return { ok: true };
+}
+
+export type OrganizationInvoicePlanResult =
+  | { ok: true }
+  | {
+      ok: false;
+      reason:
+        | "not_admin"
+        | "invalid"
+        | "organization_not_found"
+        | "organization_has_no_owner"
+        | "organization_has_subscription"
+        | "nothing_to_end"
+        | "needs_migration"
+        | "error";
+    };
+
+const INVOICE_PLAN_REFUSALS = [
+  "organization_not_found",
+  "organization_has_no_owner",
+  "organization_has_subscription",
+] as const;
+
+/**
+ * The plan of an ORGANIZATION that pays by invoice: given until a date, or ended
+ * now (`validUntil: null`). Written in LIVE mode for the organization, so the one
+ * entitlement lookup honours it for everyone who acts there. The database
+ * function (20261221231000) writes the plan and its audit row together: who,
+ * which invoice, until when. No payment happens here.
+ */
+export async function setOrganizationInvoicePlanAction(input: {
+  locale: string;
+  organizationId: string;
+  planKey: string;
+  /** Last day of the plan, YYYY-MM-DD; null ends it now. */
+  validUntil: string | null;
+  invoiceReference: string;
+}): Promise<OrganizationInvoicePlanResult> {
+  if (!(await isSuperadmin())) return { ok: false, reason: "not_admin" };
+  const supabase = await createClient();
+  const actor = (await supabase.auth.getUser()).data.user?.id;
+  if (!actor) return { ok: false, reason: "not_admin" };
+
+  const invoice = input.invoiceReference.trim();
+  const until = input.validUntil === null ? null : new Date(`${input.validUntil}T23:59:59Z`);
+  if (
+    !UUID.test(input.organizationId) ||
+    !(PAID_ORGANIZATION_PLAN_KEYS as readonly string[]).includes(input.planKey) ||
+    (until !== null && (Number.isNaN(until.getTime()) || until.getTime() <= Date.now() || !invoice || invoice.length > 64))
+  ) {
+    return { ok: false, reason: "invalid" };
+  }
+
+  const { data, error } = await admin().rpc("set_organization_invoice_plan_v1", {
+    p_organization_id: input.organizationId,
+    p_plan_key: input.planKey,
+    p_until: until?.toISOString() ?? null,
+    p_invoice_reference: invoice || null,
+    p_actor_profile_id: actor,
+  });
+  if (error) {
+    if (error.code === "42883" || error.code === "PGRST202") return { ok: false, reason: "needs_migration" };
+    const refusal = INVOICE_PLAN_REFUSALS.find((r) => String(error.message ?? "").includes(r));
+    if (refusal) return { ok: false, reason: refusal };
+    if (/invalid_until|invalid_plan|invoice_reference_required/.test(String(error.message ?? ""))) {
+      return { ok: false, reason: "invalid" };
+    }
+    return { ok: false, reason: "error" };
+  }
+  if (data === "nothing_to_end") return { ok: false, reason: "nothing_to_end" };
+  if (/^[a-z]{2}$/.test(input.locale)) revalidatePath(`/${input.locale}/dashboard/admin/billing`);
+  return { ok: true };
+}
+
+export interface InvoicePlanOrganization {
+  readonly id: string;
+  readonly name: string;
+  /** The plan it holds by invoice now, if any. */
+  readonly planKey: string | null;
+  readonly validUntil: string | null;
+}
+
+/** Organizations a plan can be given to, each with the invoice plan it holds.
+ *  `null` = could not be read (never shown as an empty list). */
+export async function listInvoicePlanOrganizations(): Promise<InvoicePlanOrganization[] | null> {
+  if (!(await isSuperadmin())) return null;
+  const sb = admin();
+  const [orgs, grants] = await Promise.all([
+    sb
+      .from("organizations")
+      .select("id, display_name, legal_name")
+      .eq("claim_state", "claimed")
+      .is("archived_at", null)
+      .limit(1000),
+    sb
+      .from("billing_subscriptions")
+      .select("organization_id, plan_key, current_period_end")
+      .eq("test_mode", false)
+      .eq("status", "active")
+      .like("provider_subscription_id", "manual_%")
+      .not("organization_id", "is", null)
+      .gt("current_period_end", new Date().toISOString())
+      .limit(1000),
+  ]);
+  if (orgs.error || grants.error) return null;
+  const held = new Map<string, { plan_key: string; current_period_end: string }>(
+    (grants.data ?? []).map((g: { organization_id: string; plan_key: string; current_period_end: string }) => [g.organization_id, g]),
+  );
+  return ((orgs.data ?? []) as Array<{ id: string; display_name: string | null; legal_name: string | null }>)
+    .map((o) => ({
+      id: o.id,
+      name: o.legal_name?.trim() || o.display_name?.trim() || o.id,
+      planKey: held.get(o.id)?.plan_key ?? null,
+      validUntil: held.get(o.id)?.current_period_end ?? null,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -9940,6 +9940,16 @@
       "empty": "Nog geen abonnementen.",
       "manual": "handmatige override"
     },
+    "invoicePlan": {
+      "title": "Abonnement op factuur",
+      "organization": "Organisatie",
+      "until": "Geldig tot en met",
+      "invoice": "Factuurnummer",
+      "end": "Nu beëindigen",
+      "invalid": "Controleer de datum en het factuurnummer.",
+      "noOwner": "Deze organisatie heeft geen eigenaar.",
+      "hasSubscription": "Deze organisatie heeft een abonnement met kaartbetaling. Zeg dat eerst op in Stripe."
+    },
     "override": {
       "title": "Handmatige pilottoegang",
       "help": "Ken een TEST-recht toe zonder Stripe-abonnement. Alleen testmodus — nooit live.",
@@ -11543,6 +11553,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Geldig tot en met {date}",
     "ordersClosed": "Nieuwe betaalde bestellingen en wijzigingen van abonnement zijn nog niet mogelijk: de voorwaarden voor betaalde diensten zijn nog niet gepubliceerd. Er wordt niets in rekening gebracht.",
     "invoices": {
       "title": "Facturen",

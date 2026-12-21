@@ -18,13 +18,15 @@ the next-sprint, owner-gated work — see the pointers in §5.
   forces `stripe_live_blocked` on any live mode/key; `PAYMENTS_ENABLED` stays
   false. Enforced by `lib/guards/no-live-payments.test.ts`.
 - There is **no in-app checkout, no invoice generation, no card capture**.
-- The only paid-access mechanism today is a **manual grant** written to
-  `billing_subscriptions` with `test_mode = true` and a `manual_…`
-  `provider_subscription_id` (never a real charge).
+- Paid access without the checkout is a `billing_subscriptions` row with a
+  `manual_…` `provider_subscription_id` (never a card charge). Two kinds:
+  the **plan paid by invoice** for an ORGANIZATION (`test_mode = false`, with an
+  end date and the invoice reference), and the older **test grant** for a person
+  (`test_mode = true`), which never reaches an organization.
 
 So a "paid launch" right now means: **the owner agrees a price and collects
 payment OFF the platform** (existing invoicing / bank transfer), then **manually
-grants** the plan so the pilot gets their entitlement. No money moves through the
+grants** the plan to that organization until the paid date. No money moves through the
 app.
 
 ## 2. Existing surfaces this runbook uses (do not rebuild)
@@ -38,6 +40,10 @@ app.
   `test_mode: true`, `manual_<uuid>` row on `billing_subscriptions`; revoke sets
   `status: 'cancelled'` on the `manual_%` row only. Superadmin-gated; honest
   `needs_migration` / `invalid_plan` / `error` results.
+  `setOrganizationInvoicePlanAction` gives an organization the plan it paid for
+  by invoice, or ends it, through `set_organization_invoice_plan_v1`
+  (migration `20261221231000`). Each change writes an `audit_logs` row with the
+  administrator, the plan, the end date and the invoice reference.
 - `lib/billing/plans.ts` — the plan slugs. Paid pilot plans (the ones a grant
   accepts, `accessState = "payment_not_enabled"`) are the non-free tiers, e.g.
   `company_pilot` / `agency_pilot` / `worker_plus`.
@@ -48,19 +54,22 @@ app.
    (email / contract). No in-app pricing copy implies an active charge.
 2. **Collect payment off-platform.** Use the owner's existing invoicing / bank
    transfer. Record proof outside the app. (The app records no payment.)
-3. **Identify the pilot's `ownerId`.** In `/dashboard/admin/users/[id]` (or the
-   admin overview) find the pilot's profile id.
-4. **Grant the plan.** On `/dashboard/admin/billing`, use the manual grant form
-   (→ `grantPilotAccessAction`) with the pilot's `ownerId` and the agreed paid
-   plan slug.
-5. **Verify the grant.** Confirm a new `billing_subscriptions` row appears:
-   `status = active`, `test_mode = true`, `provider_subscription_id` starts with
-   `manual_`. The page must still label billing **test / disabled** — never
-   "live" or "revenue".
-6. **Confirm entitlement.** The pilot's gated features resolve from the granted
-   plan's entitlements. (No feature claims a real charge happened.)
-7. **On churn / refund / end of term.** Use revoke (→ `revokePilotAccessAction`)
-   to set the `manual_%` row to `cancelled`; settle any refund off-platform.
+3. **Give the plan.** On `/dashboard/admin/billing`, "Plan paid by invoice":
+   choose the organization, the plan, the last paid day and the invoice
+   number.
+4. **Verify the grant.** Choosing the organization there shows its plan and end
+   date; its own account page shows the plan and "Valid until". In the database:
+   `status = active`, `test_mode = false`, `provider_subscription_id` starts
+   with `manual_`, and one `audit_logs` row `organization_invoice_plan_granted`.
+5. **Renewal.** When the next invoice is paid, repeat step 3 with the new end
+   date and invoice number. Without it the plan ends by itself on its end date.
+6. **Refund or early end.** Use "End now" in the same section and settle the refund
+   off-platform. An organization that already pays by card is refused here: its
+   plan is managed in Stripe, and there a refund must also cancel the
+   subscription, otherwise the card is charged again next month.
+
+The person test grant (`grantPilotAccessAction` / `revokePilotAccessAction`) is
+for tests only and is not a way to serve a paying organization.
 
 **Honest boundaries (must hold):** no in-app "pay now" / "subscription active"
 to the pilot as if automated; no live keys; no fake unlock; the manual grant is

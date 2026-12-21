@@ -9940,6 +9940,16 @@
       "empty": "Nie ma jeszcze subskrypcji.",
       "manual": "ręczne nadpisanie"
     },
+    "invoicePlan": {
+      "title": "Plan opłacony fakturą",
+      "organization": "Organizacja",
+      "until": "Ważny do",
+      "invoice": "Numer faktury",
+      "end": "Zakończ teraz",
+      "invalid": "Proszę sprawdzić datę i numer faktury.",
+      "noOwner": "Ta organizacja nie ma właściciela.",
+      "hasSubscription": "Ta organizacja ma subskrypcję opłacaną kartą. Najpierw należy ją anulować w Stripe."
+    },
     "override": {
       "title": "Ręczny dostęp pilotażowy",
       "help": "Można nadać TESTOWE uprawnienie bez subskrypcji Stripe. Tylko tryb testowy — nigdy produkcyjny.",
@@ -11543,6 +11553,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Ważny do {date}",
     "ordersClosed": "Nowe płatne zamówienia i zmiana planu nie są jeszcze dostępne: Warunki usług płatnych nie zostały jeszcze opublikowane. Nic nie jest pobierane.",
     "invoices": {
       "title": "Faktury",

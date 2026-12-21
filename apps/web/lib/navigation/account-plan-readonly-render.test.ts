@@ -178,6 +178,20 @@ describe("the org-scoped plan view names the plan the gate applies", () => {
     expect(html).toContain('data-testid="account-billing-order"');
   });
 
+  it("a plan paid by invoice: its name and last day, no card order beside it, in every active locale", async () => {
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_business", active: true, cancelAtPeriodEnd: true, currentPeriodEnd: "2027-12-31T23:59:59.000Z" };
+    for (const loc of activeLocales) {
+      state.locale = loc;
+      const html = await render(false);
+      expect(html, loc).toContain('data-testid="account-billing-invoice-plan"');
+      expect(html, loc).toContain(at(catalog(loc), "planBoundary.plans.company_business") as string);
+      expect(html, loc).toContain("2027");
+      expect(html, loc).not.toContain("MISSING:");
+      expect(html, loc).not.toContain('data-testid="account-billing-order"');
+      expect(html, loc).not.toContain(at(catalog(loc), "accountBilling.none") as string);
+    }
+  });
+
   it("a LIVE account shows no order control while the paid terms are a draft (OI-192)", async () => {
     state.ordersOpen = false;
     const html = await render(false, AT_LIMIT);

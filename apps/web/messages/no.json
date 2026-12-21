@@ -2680,6 +2680,7 @@
     "open": "Åpne i Waze"
   },
   "accountBilling": {
+    "validUntil": "Gjelder til og med {date}",
     "manage": {
       "personalOpen": "Betalingsmåter og fakturaer for private kjøp"
     },
@@ -3132,6 +3133,16 @@
     "termsChanged": "Bedriften endret vilkårene. Du hadde godtatt: {previous}. Bestem deg på nytt for de nye datoene."
   },
   "adminBilling": {
+    "invoicePlan": {
+      "title": "Abonnement på faktura",
+      "organization": "Organisasjon",
+      "until": "Gjelder til og med",
+      "invoice": "Fakturanummer",
+      "end": "Avslutt nå",
+      "invalid": "Kontroller datoen og fakturanummeret.",
+      "noOwner": "Organisasjonen har ingen eier.",
+      "hasSubscription": "Organisasjonen har et abonnement med kortbetaling. Si det først opp i Stripe."
+    },
     "tax": {
       "title": "[EN] Stripe Tax review",
       "switchOn": "[EN] Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",

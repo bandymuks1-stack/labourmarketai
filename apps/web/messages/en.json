@@ -9940,6 +9940,16 @@
       "empty": "No subscriptions yet.",
       "manual": "manual override"
     },
+    "invoicePlan": {
+      "title": "Plan paid by invoice",
+      "organization": "Organization",
+      "until": "Valid until",
+      "invoice": "Invoice number",
+      "end": "End now",
+      "invalid": "Check the date and the invoice number.",
+      "noOwner": "This organization has no owner.",
+      "hasSubscription": "This organization has a card subscription. Cancel it in Stripe first."
+    },
     "override": {
       "title": "Manual pilot access",
       "help": "Grant a TEST entitlement without a Stripe subscription. Test mode only — never live.",
@@ -11543,6 +11553,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Valid until {date}",
     "ordersClosed": "New paid orders and plan changes are not open yet: the Paid Services Terms are not published. Nothing is charged.",
     "invoices": {
       "title": "Invoices",
