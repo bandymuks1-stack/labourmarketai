@@ -72,6 +72,7 @@ const PROVENANCE_KEYS = [
   // claim by a different party than the employer class, never the gold edge.
   "evidenceClientAccepted",
   "employerConfirmed",
+  "employerConfirmedUnnamed",
   "employerConfirmedNoDate",
   "systemDerived",
 ] as const;
@@ -144,7 +145,7 @@ describe("2. derived, not stored", () => {
     expect(MODEL).toMatch(/journal_entries!inner\(worker_id/);
     expect(MODEL).toMatch(/\.eq\("journal_entries\.worker_id", workerId\)/);
     expect(MODEL).toMatch(/\.limit\(PROVENANCE_CONFIRMATION_LIMIT\)/);
-    // The confirming organisation is a LEFT join: unreadable → null → dash.
+    // The confirming organisation is a LEFT join: unreadable → null → said without a name.
     // organization_id rides along so an ENDED relationship keeps its name (owner 2026-09-29).
     expect(MODEL).toMatch(/engagement_contexts\(organization_id, organizations\(display_name, legal_name\)\)/);
     expect(MODEL).not.toMatch(/engagement_contexts!inner/);
@@ -179,7 +180,7 @@ describe("3. words", () => {
 
   it("EN: 'confirmed by' only on the EMPLOYER_CONFIRMED keys; every other class says not yet confirmed", () => {
     const en = provenanceOf("en");
-    for (const k of ["employerConfirmed", "employerConfirmedNoDate"]) {
+    for (const k of ["employerConfirmed", "employerConfirmedUnnamed", "employerConfirmedNoDate"]) {
       expect(en[k]).toMatch(/^Confirmed by /);
     }
     for (const k of ["selfDeclared", "evidenceRecorded", "evidenceEntries", "evidenceDocument", "evidenceEntriesAndDocument"]) {

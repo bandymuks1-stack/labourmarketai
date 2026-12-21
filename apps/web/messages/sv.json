@@ -8240,10 +8240,9 @@
     "thermoMissingBoth": "Otillräckliga marknadsdata",
     "thermoSmallSample": "Litet urval (n<5) – tolka med försiktighet.",
     "readinessPanel": {
-      "title": "Så förbättrar du din beredskap",
-      "intro": "Här är vad du kan fylla i härnäst för att göra ditt kort starkare.",
-      "allReady": "Ditt profilkort är komplett. Dokument ingår inte i beredskapen – för arbete i ett visst land kommer du överens om dem med arbetsgivaren före avtalet.",
-      "countryFit": "Om du arbetar i ett annat land kan dess lagar kräva vissa dokument (till exempel A1 vid utstationering, eller arbetstillstånd för medborgare utanför EU/EES). Du behöver inte ladda upp dem här, och att de saknas sänker aldrig din beredskap: båda parter kontrollerar de specifika dokumenten före det slutliga avtalet. Systemet lovar aldrig rätt att arbeta där lagen kräver tillstånd."
+      "title": "Beredskap",
+      "allReady": "Kortet är komplett. Dokument separat.",
+      "countryFit": "Arbete i ett annat land kan kräva dokument (till exempel A1 eller arbetstillstånd)."
     },
     "readinessSteps": {
       "pillar": {
@@ -16812,6 +16811,7 @@
     "evidenceSelfConfirmed": "Du bekräftade detta själv — inte oberoende bekräftat",
     "evidenceClientAccepted": "Godkänt av kunden — inte bekräftat av en arbetsgivare",
     "employerConfirmed": "Bekräftat av {org}, {date}",
+    "employerConfirmedUnnamed": "Bekräftat av en arbetsgivare, {date}",
     "employerConfirmedNoDate": "Bekräftat av en arbetsgivare",
     "systemDerived": "Härlett från: {source}"
   },
