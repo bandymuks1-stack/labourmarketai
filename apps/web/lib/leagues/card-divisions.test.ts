@@ -36,6 +36,7 @@ describe("divisions on the player card", () => {
     expect(html).toContain("520 h");
     expect(html).toContain("700 h");
     expect(html).toContain('data-step=""');
+    expect(html.match(/<span>All time<\/span>/g)).toHaveLength(2);
   });
 
   it("shows three at most, those with a division first", () => {
@@ -43,8 +44,10 @@ describe("divisions on the player card", () => {
     expect([...html.matchAll(/data-activity="(\w)"/g)].map((m) => m[1])).toEqual(["a", "b", "c"]);
   });
 
-  it("an unread or empty reading draws nothing", () => {
-    expect(render({ status: "unknown", reason: "partial" })).toBe("");
+  it("a cut-short reading is said to be so; a history naming no kind of work draws nothing", () => {
+    const html = render({ status: "unknown", reason: "partial" });
+    expect(html).toContain("Work history partly read");
+    expect(html).not.toContain("player-card-division\"");
     expect(render(reading([]))).toBe("");
   });
 });

@@ -9,8 +9,9 @@ const DIVISIONS_HREF = "/cv?tab=divisions" as "/dashboard";
 /**
  * The person's divisions ON the player card (decision 0035): the kinds of work
  * with the most confirmed hours, each with its own path. The same reading and
- * drawing as the Living CV's Divisions block, which the row opens. Nothing is
- * drawn when the reading is unknown or names no kind of work.
+ * drawing as the Living CV's Divisions block, which the row opens. An unread or
+ * cut-short history is said to be so; one that names no kind of work draws
+ * nothing.
  */
 export function CardDivisions({
   reading,
@@ -24,7 +25,13 @@ export function CardDivisions({
   readonly t: Translate;
   readonly activityName: (key: string) => string;
 }) {
-  if (reading.status !== "read") return null;
+  if (reading.status !== "read") {
+    return (
+      <p className="text-meta text-text-secondary" data-testid="player-card-divisions-unknown">
+        {t("title")}: {t(reading.reason === "partial" ? "unknownPartial" : "unknown")}
+      </p>
+    );
+  }
   const rows = [...reading.divisions, ...reading.withoutDivision].slice(0, SHOWN);
   if (rows.length === 0) return null;
   const hours = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n);
@@ -58,6 +65,7 @@ export function CardDivisions({
                   hours={hours}
                 />
                 <span className="flex min-w-0 flex-wrap gap-x-4 text-meta tabular-nums text-text-secondary">
+                  <span>{t("allTime")}</span>
                   <span>{t("measureConfirmed")}: {t("hours", { hours: hours(row.confirmedHours) })}</span>
                   <span>{t("measureRecorded")}: {t("hours", { hours: hours(row.recordedHours) })}</span>
                 </span>

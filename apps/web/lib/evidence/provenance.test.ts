@@ -141,11 +141,11 @@ describe("deriveProvenance — truth table", () => {
     );
   });
 
-  it("worker_skills.verified === true → EMPLOYER_CONFIRMED (tier ladder top rung), dash without a row", () => {
+  it("worker_skills.verified === true → EMPLOYER_CONFIRMED (tier ladder top rung), no name without a row", () => {
     const p = deriveProvenance({ skill: { verified: true, source: "self_declared" } });
     expect(p).toEqual({ class: "EMPLOYER_CONFIRMED", confirmedBy: null, confirmedAt: null });
     expect(provenanceTextKey(p)).toBe("employerConfirmedNoDate");
-    expect(provenanceTextParams(p, fmt)).toEqual({ org: "—" });
+    expect(provenanceTextParams(p, fmt)).toEqual({});
   });
 
   it("a manager_confirmed SOURCE without the verified flag never inflates (tier ladder rule)", () => {
