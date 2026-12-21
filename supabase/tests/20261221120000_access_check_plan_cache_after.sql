@@ -29,11 +29,11 @@ begin
     raise exception 'FAIL PC6: the manager should see a discoverable worker';
   end if;
   set local session_replication_role = replica;
-  update public.company_memberships set status = 'revoked' where profile_id = 'acce0000-0000-4000-8000-000000000003';
+  update public.company_memberships set status = 'revoked', revoked_at = now() where profile_id = 'acce0000-0000-4000-8000-000000000003';
   if public.is_employer() or public.can_view_worker('acce0001-0000-4000-8000-000000000001') then
     raise exception 'FAIL PC7: a revoked membership is still honoured';
   end if;
-  update public.company_memberships set status = 'active' where profile_id = 'acce0000-0000-4000-8000-000000000003';
+  update public.company_memberships set status = 'active', revoked_at = null where profile_id = 'acce0000-0000-4000-8000-000000000003';
   insert into public.privacy_consent_events
     (user_id, purpose, action, consent_text_version, consent_text_hash, locale, source, created_at)
   select 'acce0002-0000-4000-8000-000000000001', purpose, 'withdrawn', current_version, 'x', 'en', 'test', now() + interval '1 second'

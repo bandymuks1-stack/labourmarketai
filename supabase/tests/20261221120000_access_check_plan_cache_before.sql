@@ -17,8 +17,8 @@ insert into public.profile_roles (profile_id, role)
 values ('acce0000-0000-4000-8000-000000000002', 'admin');
 insert into public.organizations (id, organization_type, display_name)
 values ('acce0000-0000-4000-8000-00000000a000', 'company', 'Plan cache org');
-insert into public.company_memberships (organization_id, profile_id, role, status, accepted_at)
-select 'acce0000-0000-4000-8000-00000000a000', ('acce0000-0000-4000-8000-0000000000' || s)::uuid, 'manager', st, now()
+insert into public.company_memberships (organization_id, profile_id, role, status, accepted_at, revoked_at)
+select 'acce0000-0000-4000-8000-00000000a000', ('acce0000-0000-4000-8000-0000000000' || s)::uuid, 'manager', st, now(), case when st = 'revoked' then now() end
   from (values ('03','active'),('06','active'),('07','revoked')) as m(s, st);
 insert into public.engagement_contexts (profile_id, organization_id, relationship_slug, status, hash_self)
 values ('acce0000-0000-4000-8000-000000000004', 'acce0000-0000-4000-8000-00000000a000', 'manager', 'active', 'plan-cache-4');
