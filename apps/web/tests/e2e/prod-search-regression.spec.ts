@@ -13,7 +13,7 @@ import { test, expect, firstVisit, type Browser, type Page } from "./prod-walk";
  * worker, because the description is members-only. Nothing is saved, sent or clicked
  * that writes. A known defect is a FAIL here, never a skip: byggarbetare (SR-10), a
  * typed profession losing its page (SR-4) stay red until they are fixed. A country in
- * the URL passes when it narrows the board or the board says it is not a filter (#3171).
+ * the URL passes when it narrows the board or the board drops it from the URL (#4152).
  *
  * Logs carry counts, lengths and hashes only, never an ad's own words (public run
  * logs; the ad text is licensed content). H-1 prints SHA-256 of the description's
@@ -50,7 +50,7 @@ interface Board {
 async function board(page: Page, url: string): Promise<Board> {
   const t0 = Date.now();
   await page.goto(url, { waitUntil: "domcontentloaded" });
-  const count = page.locator('main p[role="status"]:not([data-testid])').first();
+  const count = page.getByTestId("public-jobs-count");
   const unavailable = page.getByTestId("public-jobs-unavailable");
   await expect(count.or(unavailable).first()).toBeVisible({ timeout: 60_000 });
   const ms = Date.now() - t0;
@@ -162,7 +162,7 @@ test("H-1 (#3033). a member reads three Norwegian ads as text: no tags, no live 
   const candidates: string[] = [];
   for (const word of ["sykepleier", "t%C3%B8mrer", "elektriker", "personlig%20assistent", "renholder"]) {
     await page.goto(`/lt/jobs?q=${word}`);
-    await expect(page.locator('main p[role="status"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId("public-jobs-count")).toBeVisible({ timeout: 60_000 });
     const hrefs = await page
       .locator('main a[href^="/lt/jobs/"]')
       .filter({ hasText: /norveg/i })
