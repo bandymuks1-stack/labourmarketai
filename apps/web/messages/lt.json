@@ -1022,6 +1022,43 @@
       },
       "league": {
         "title": "Divizionai ir lygos"
+      },
+      "hours": {
+        "title": "Darbuotojų valandos",
+        "from": "Nuo",
+        "to": "Iki",
+        "failed": "Nepavyko nuskaityti valandų. Bandykite dar kartą.",
+        "file": {
+          "columns": {
+            "worker": "Darbuotojas",
+            "date": "Data",
+            "site": "Objektas",
+            "project": "Projektas",
+            "hours": "Valandos",
+            "days": "Dienos",
+            "confirmation": "Patvirtinimas",
+            "source": "Šaltinis",
+            "notCountedHours": "Neįskaitytos valandos",
+            "notCountedReason": "Neįskaitymo priežastis",
+            "workerId": "Darbuotojo ID"
+          },
+          "unknown": "Nežinoma",
+          "confirmation": {
+            "approved": "Patvirtinta",
+            "awaiting": "Laukia patvirtinimo",
+            "recorded": "Įrašyta, nepatvirtinta",
+            "returned": "Grąžinta taisyti",
+            "rejected": "Atmesta"
+          },
+          "source": {
+            "company": "Įmonės apskaita",
+            "journal": "Darbo žurnalas"
+          },
+          "notCounted": {
+            "rejected": "Atmesta",
+            "companyRecord": "Tos dienos valandas įrašė įmonė"
+          }
+        }
       }
     },
     "journalWindow": {
@@ -18450,7 +18487,12 @@
     "correct": "Taisyti",
     "correctCancel": "Atšaukti",
     "correctHint": "Išsaugojus sukuriamas naujas įrašas, o pradinis lieka šalia — niekas neištrinama.",
-    "rejectedNotCounted": "atmesta, neįskaičiuota"
+    "rejectedNotCounted": "atmesta, neįskaičiuota",
+    "exportLink": "Atsisiųsti darbuotojų valandas",
+    "noWorkers": "Prie įmonės dar neprijungtas nė vienas darbuotojas.",
+    "unconnected": "Importuota, bet dar neprijungta: {count, plural, one {# žmogus} few {# žmonės} many {# žmogaus} other {# žmonių}}.",
+    "unconnectedError": "Nepavyko nuskaityti importuotų žmonių skaičiaus.",
+    "inviteWorkers": "Pakviesti darbuotojus"
   },
   "oauthConsent": {
     "title": "Prieigos patvirtinimas",

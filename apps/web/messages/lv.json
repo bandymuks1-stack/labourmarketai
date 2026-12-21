@@ -7185,7 +7185,12 @@
     },
     "correct": "Labot",
     "correctCancel": "Atcelt",
-    "correctHint": "Saglabājot tiek izveidots jauns ieraksts, bet sākotnējais paliek blakus — nekas netiek dzēsts."
+    "correctHint": "Saglabājot tiek izveidots jauns ieraksts, bet sākotnējais paliek blakus — nekas netiek dzēsts.",
+    "exportLink": "Lejupielādēt darbinieku stundas",
+    "noWorkers": "Uzņēmumam vēl nav pievienots neviens darbinieks.",
+    "unconnected": "Importēti, bet vēl nav pievienoti: {count, plural, zero {# cilvēku} one {# cilvēks} other {# cilvēki}}.",
+    "unconnectedError": "Neizdevās nolasīt importēto cilvēku skaitu.",
+    "inviteWorkers": "Uzaicināt darbiniekus"
   },
   "companyHome": {
     "eyebrow": "Jūsu organizācija tagad",
@@ -9070,5 +9075,46 @@
   "qualificationRecognitions": {
     "seeOnCv": "Skatīt savā dzīvajā CV",
     "seeWork": "Atvērts darbs: {profession}"
+  },
+  "reports": {
+    "org": {
+      "hours": {
+        "title": "Darbinieku stundas",
+        "from": "No",
+        "to": "Līdz",
+        "failed": "Stundas neizdevās nolasīt. Mēģiniet vēlreiz.",
+        "file": {
+          "columns": {
+            "worker": "Darbinieks",
+            "date": "Datums",
+            "site": "Objekts",
+            "project": "Projekts",
+            "hours": "Stundas",
+            "days": "Dienas",
+            "confirmation": "Apstiprinājums",
+            "source": "Avots",
+            "notCountedHours": "Neieskaitītās stundas",
+            "notCountedReason": "Neieskaitīšanas iemesls",
+            "workerId": "Darbinieka ID"
+          },
+          "unknown": "Nav zināms",
+          "confirmation": {
+            "approved": "Apstiprināts",
+            "awaiting": "Gaida apstiprinājumu",
+            "recorded": "Ierakstīts, nav apstiprināts",
+            "returned": "Atgriezts labošanai",
+            "rejected": "Noraidīts"
+          },
+          "source": {
+            "company": "Uzņēmuma uzskaite",
+            "journal": "Darba žurnāls"
+          },
+          "notCounted": {
+            "rejected": "Noraidīts",
+            "companyRecord": "Šīs dienas stundas ierakstīja uzņēmums"
+          }
+        }
+      }
+    }
   }
 }
