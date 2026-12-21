@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { CvWorkMap, type CvWorkMapNode } from "@/components/app/cv/cv-work-map";
 import { businessHistoryHeader } from "@/lib/organization-evidence/business-history-header";
 import type { OrganizationLivingHistory, OrganizationLivingWorkRecord } from "@/lib/company/team-profile-model";
 
@@ -51,7 +50,74 @@ function recordDetails(
   );
 }
 
-/** Existing record descriptions and direct project/place links, with details opened by node selection. */
+const CARD = "flex min-w-0 flex-col gap-4 rounded-card border border-border-subtle bg-surface-1 p-4 sm:p-5";
+/** The newest years on the Overview; Experience lists them all. */
+const YEARS_SHOWN = 6;
+
+type Bar = {
+  readonly key: string;
+  readonly label: string;
+  /** The figure the bar draws, against the largest one in its card. */
+  readonly value: number;
+  readonly shown: string;
+  readonly detail?: ReactNode;
+};
+
+/** One card of labelled bars. A row with records behind it opens them. */
+function BarCard({ title, bars, testId, action }: {
+  readonly title: string;
+  readonly bars: readonly Bar[];
+  readonly testId: string;
+  readonly action?: ReactNode;
+}) {
+  if (bars.length === 0) return null;
+  const largest = Math.max(...bars.map((bar) => bar.value));
+  const line = (bar: Bar) => (
+    <>
+      <span className="min-w-0 flex-1 text-sm font-medium text-text-primary [overflow-wrap:anywhere]">{bar.label}</span>
+      <span className="shrink-0 text-right text-sm tabular-nums text-text-secondary">{bar.shown}</span>
+      {bar.detail ? <span className="shrink-0 text-text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">›</span> : null}
+      {largest > 0 && bar.value > 0 ? (
+        <span className="block h-1.5 w-full overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+          <span className="block h-full rounded-full bg-brand-blue" style={{ width: `${(bar.value / largest) * 100}%` }} />
+        </span>
+      ) : null}
+    </>
+  );
+  const row = "flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5";
+  return (
+    <section aria-label={title} className={CARD} data-testid={testId}>
+      <header className="flex min-w-0 flex-wrap items-center justify-between gap-x-3">
+        <h3 className="font-display text-card-title font-semibold text-text-primary">{title}</h3>
+        {action}
+      </header>
+      <ul className="flex min-w-0 flex-col">
+        {bars.map((bar) => (
+          <li key={bar.key} className="min-w-0 border-b border-border-subtle last:border-b-0" data-testid={`${testId}-row`}>
+            {bar.detail ? (
+              <details className="group min-w-0">
+                <summary className={`${row} cursor-pointer list-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue [&::-webkit-details-marker]:hidden`}>
+                  {line(bar)}
+                </summary>
+                <div className="pb-4">{bar.detail}</div>
+              </details>
+            ) : (
+              <div className={row}>{line(bar)}</div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * What the organization did, when and where (owner's final standard
+ * 2026-11-26): the work its records describe, the hours of each recorded year
+ * and the projects and places the records name. Every row opens the records
+ * behind it; the years are the one business history's own, each hour once,
+ * and only recorded years stand here, so no gap between them is claimed.
+ */
 export function OrganizationLivingActivity({
   historyDetail,
   locale,
@@ -68,32 +134,45 @@ export function OrganizationLivingActivity({
     ? businessHistoryHeader(historyDetail.business, historyDetail.identity).split
     : false;
   const countFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-  const groupLabel = (key: string, shown: number, total: number) => {
-    const label = t(key);
-    return shown < total ? `${label} (${countFormat.format(shown)} / ${countFormat.format(total)})` : label;
-  };
-  const nodes: CvWorkMapNode[] = [
-    ...historyDetail.workDescriptions.map((work) => ({
-      id: work.id,
-      label: work.label,
-      side: "left" as const,
-      meta: t("companyWorkHistory.entries", { count: work.records }),
-      detail: recordDetails(work.details, locale, t),
-    })),
-    ...historyDetail.workContexts.map((context) => ({
-      id: context.id,
-      label: context.label,
-      side: "right" as const,
-      meta: t("companyWorkHistory.entries", { count: context.records }),
-      detail: recordDetails(context.details, locale, t),
-    })),
-  ];
+  const groupLabel = (label: string, shown: number, total: number) =>
+    shown < total ? `${label} (${countFormat.format(shown)} / ${countFormat.format(total)})` : label;
+  const entries = (count: number) => t("companyWorkHistory.entries", { count });
+  const work: Bar[] = historyDetail.workDescriptions.map((item) => ({
+    key: item.id,
+    label: item.label,
+    value: item.records,
+    shown: entries(item.records),
+    detail: recordDetails(item.details, locale, t),
+  }));
+  const contexts: Bar[] = historyDetail.workContexts.map((item) => ({
+    key: item.id,
+    label: item.label,
+    value: item.records,
+    shown: entries(item.records),
+    detail: recordDetails(item.details, locale, t),
+  }));
+  const contextTitle = (["project", "place"] as const)
+    .filter((kind) => historyDetail.workContexts.some((item) => item.kind === kind))
+    .map((kind) => t(`${BUSINESS_HISTORY}.totals.${kind === "project" ? "projects" : "places"}`))
+    .join(" · ");
+  // A year whose records state no hours says how many records it has, never "0 h".
+  const years: Bar[] = [...(historyDetail.business?.years ?? [])]
+    .sort((a, b) => b.year - a.year)
+    .slice(0, YEARS_SHOWN)
+    .map((year) => ({
+      key: String(year.year),
+      label: String(year.year),
+      value: year.hours,
+      shown: year.hours > 0
+        ? t("businessProfile.team.living.hours", { hours: countFormat.format(year.hours) })
+        : entries(year.records),
+    }));
   const hasNotice = historyDetail.truncated || historyDetail.partnerWorkUnreadable ||
     historyDetail.attributedCount > 0 || split;
-  if (nodes.length === 0 && !hasNotice) return null;
+  if (work.length + contexts.length + years.length === 0 && !hasNotice) return null;
 
   return (
-    <div className="flex min-w-0 flex-col gap-3" data-testid="org-living-activity">
+    <div className="flex min-w-0 flex-col gap-4" data-testid="org-living-activity">
       {split ? (
         <p className="text-meta leading-relaxed text-text-muted" data-testid="org-living-activity-held">
           {t(BUSINESS_HISTORY + ".totalsHeld", { name: historyDetail.organizationName })}
@@ -114,14 +193,18 @@ export function OrganizationLivingActivity({
           {t("companyWorkHistory.forClient.unreadable")}
         </p>
       ) : null}
-      <CvWorkMap
-        title={t("businessProfile.team.living.tabs.experience")}
-        leftLabel={groupLabel("companyWorkHistory.timeline", historyDetail.workDescriptions.length, historyDetail.workDescriptionCount)}
-        rightLabel={groupLabel("cvExport.premium.analytics.contextLabel", historyDetail.workContexts.length, historyDetail.workContextCount)}
-        nodes={nodes}
-        edges={historyDetail.workEdges}
-        action={action}
-      />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <BarCard
+          title={groupLabel(t("companyWorkHistory.timeline"), work.length, historyDetail.workDescriptionCount)}
+          bars={work}
+          testId="org-living-work-done"
+          action={action}
+        />
+        <div className="flex min-w-0 flex-col gap-4">
+          <BarCard title={t(`${BUSINESS_HISTORY}.yearsTitle`)} bars={years} testId="org-living-years" action={work.length === 0 ? action : undefined} />
+          <BarCard title={groupLabel(contextTitle, contexts.length, historyDetail.workContextCount)} bars={contexts} testId="org-living-contexts" />
+        </div>
+      </div>
     </div>
   );
 }
