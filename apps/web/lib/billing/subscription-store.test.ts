@@ -498,6 +498,20 @@ describe("upsertSubscription — (owner, plan, provider) collision fallback", ()
     expect(rows.find((r) => r.id === "row_live")!.plan_key).toBe("company_start");
   });
 
+  it("a late event of an ENDED card subscription never takes the slot from a plan paid by invoice", async () => {
+    const invoicePlan = { id: "row_inv", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "manual_1", status: "active", test_mode: false };
+    const { rows } = planSlotWorld([
+      invoicePlan,
+      { id: "row_old", owner_id: "owner_1", organization_id: ORG, plan_key: "retired:company_start:row_old", provider_subscription_id: "sub_live", status: "cancelled", test_mode: false },
+    ]);
+    expect(await upsertSubscription({ ...ORG_SUB, status: "cancelled", testMode: false })).toBe("stale-event");
+    expect(rows.find((r) => r.id === "row_inv")).toEqual(invoicePlan);
+    // A card subscription that is really paid still replaces it.
+    const paid = planSlotWorld([invoicePlan]);
+    expect(await upsertSubscription({ ...ORG_SUB, status: "active", testMode: false })).toBe("ok");
+    expect(paid.rows.find((r) => r.provider_subscription_id === "sub_live")?.status).toBe("active");
+  });
+
   it("redelivery of the same plan-change event is idempotent (no second re-key, still ok)", async () => {
     // The store stamps `updated_at` from the clock: frozen, so the snapshot
     // compares every column and cannot differ by a millisecond.

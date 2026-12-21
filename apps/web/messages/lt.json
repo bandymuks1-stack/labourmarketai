@@ -1534,6 +1534,8 @@
       "accommodationNote": "Apgyvendinimo vietos dar nėra atskiras duomenų sluoksnis — jos pasirodys kaip realūs signalai, kai sluoksnis bus pridėtas."
     },
     "world": {
+      "crewUnread": "Žmonių perskaityti nepavyko",
+      "crewUnnamed": "Asmuo be vardo",
       "layersLabel": "Žemėlapio sluoksniai",
       "layers": {
         "demand": "Poreikiai",
@@ -8894,8 +8896,8 @@
     "skillHoursOwn": "{hours} val., jūsų įrašas",
     "skillHoursConfirmed": "{hours} val., iš jų vadovo patvirtinta {confirmed} val.",
     "skillHoursHint": "valandos iš darbo žurnalo įrašų, susietų tik su šiuo įgūdžiu",
-    "skillInvolvedHours": "dalyvavo {hours} val. darbo, nepriskirto vien šiam įgūdžiui — jo dalis nežinoma",
-    "skillInvolvedHoursAlso": "ir dalyvavo {hours} val., nepriskirtų vien jam",
+    "skillInvolvedHours": "{hours} val. kartu su kitais darbais",
+    "skillInvolvedHoursAlso": "{hours} val. kartu su kitais darbais",
     "skillInvolvedHoursHint": "Žurnalo įrašų laikas, kuriuose šis įgūdis dalyvavo, bet įrašai negali jo priskirti vien jam — įraše naudoti ir kiti įgūdžiai arba laikas padalytas tarp darbų nenurodant kur. Niekada nedalijamas tarp įgūdžių ir nepridedamas prie jūsų bendros sumos.",
     "selfStatedTitle": "Nurodyta paties, įrašų dar nėra",
     "variantsFolded": "{count} rašybos",
@@ -9719,6 +9721,7 @@
       "findAnother": "Ieškoti kito darbuotojo",
       "proposeAgain": "Siūlyti iš naujo su naujomis datomis",
       "needClosed": "Darbdavys šį poreikį uždarė, todėl pasiūlymo priimti nebegalite. Vis dar galite jį atmesti.",
+      "interestWithdrawn": "Atsiėmėte susidomėjimą šiuo poreikiu, todėl šio pasiūlymo dabar priimti negalima. Norėdami jį priimti, vėl parodykite susidomėjimą poreikiu arba jį atmeskite.",
       "planning": "Peržiūrėti kalendoriuje"
     },
     "connections": {
@@ -9939,6 +9942,16 @@
       "unavailable": "Šiuo metu nepasiekiama.",
       "empty": "Prenumeratų dar nėra.",
       "manual": "rankinis override"
+    },
+    "invoicePlan": {
+      "title": "Pagal sąskaitą apmokėtas planas",
+      "organization": "Organizacija",
+      "until": "Galioja iki",
+      "invoice": "Sąskaitos numeris",
+      "end": "Nutraukti dabar",
+      "invalid": "Patikrinkite datą ir sąskaitos numerį.",
+      "noOwner": "Ši organizacija neturi savininko.",
+      "hasSubscription": "Ši organizacija turi kortele mokamą prenumeratą. Pirmiausia atšaukite ją „Stripe“ sistemoje."
     },
     "override": {
       "title": "Rankinė piloto prieiga",
@@ -11543,6 +11556,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Galioja iki {date}",
     "ordersClosed": "Nauji mokami užsakymai ir plano keitimas dar neatidaryti: Mokamų paslaugų sąlygos dar nepaskelbtos. Niekas nenuskaičiuojama.",
     "invoices": {
       "title": "Sąskaitos faktūros",
@@ -11769,6 +11783,7 @@
       "withdrawGrant": "Atšaukti kontaktinių duomenų dalijimąsi",
       "withdrawGrantNote": "Gali atšaukti bet kada. Įmonė netenka prieigos prie duomenų, kuriais pasidalijai; to, ką ji jau perskaitė, atšaukti negalima.",
       "withdrawnNote": "Atšaukta. Ši įmonė nebeturi prieigos prie tavo kontaktinių duomenų.",
+      "interestWithdrawn": "Atsiėmėte susidomėjimą šiuo poreikiu, todėl to dabar priimti negalima. Pirmiausia vėl parodykite susidomėjimą poreikiu.",
       "grantedNote": "Leista. Šis leidimas įrašytas sutikimų istorijoje žemiau.",
       "declinedNote": "Atmesta. Niekas nebuvo perduota.",
       "error": "Nepavyko išsaugoti tavo atsakymo. Bandyk dar kartą.",
@@ -13325,7 +13340,7 @@
       "assignToProject": "Priskirti projektui"
     },
     "recheck": {
-      "withdrew": "Šis žmogus atsiėmė susidomėjimą šiuo poreikiu. Niekas neišsiųsta.",
+      "notAvailable": "Šis žmogus šiam poreikiui nėra prieinamas. Niekas neišsiųsta ir nepakeista.",
       "interestUnread": "Šiuo metu nepavyko perskaityti pakeltų rankų, todėl niekas neišsiųsta. Bandykite po akimirkos."
     }
   },
@@ -20328,6 +20343,7 @@
       "already_withdrawn": "Šis pasiūlymas jau buvo atšauktas."
     },
     "refusal": {
+      "crew_not_available": "Ši brigada šiam poreikiui neprieinama. Niekas nepakeista.",
       "not_authed": "Prisijunkite iš naujo, kad tęstumėte.",
       "not_authorized": "Šio veiksmo su šia komanda ar paklausa atlikti negalite.",
       "demand_not_offerable": "Šiai paklausai komandos pasiūlyti negalima (ji uždaryta, nėra žmonių poreikis arba yra jūsų).",
@@ -20376,7 +20392,8 @@
       "candidate_limit_reached": "Viename pasiūlyme galima pasiūlyti ne daugiau kaip 10 kandidatų.",
       "not_an_agency_offer": "Kandidatus gali nurodyti tik įdarbinimo agentūros pasiūlymas.",
       "worker_declined": "Šis žmogus paprašė jo nesiūlyti šiam poreikiui.",
-      "not_need_owner": "Kandidatą pasirinkti gali tik šį poreikį paskelbęs asmuo."
+      "not_need_owner": "Kandidatą pasirinkti gali tik šį poreikį paskelbęs asmuo.",
+      "agency_not_yours": "Ši įmonė nėra jūsų agentūra."
     },
     "received": {
       "title": "Šiam poreikiui pasiūlytos komandos",
@@ -20567,6 +20584,16 @@
       "since": "pasiūlyta {date}",
       "withdraw": "Manęs šiam poreikiui nesiūlyti",
       "withdrawn": "Jūsų nebesiūlys šiam poreikiui."
+    },
+    "agencyChoice": {
+      "heading": "Kurios agentūros gali jus siūlyti",
+      "intro": "Jūs sprendžiate, ar agentūra gali jus siūlyti įmonėms. Uždraudus, agentūra jūsų nebegalės siūlyti, kol vėl neleisite. Jau pateikti pasiūlymai ir rezervacijos lieka tokie, kokie yra.",
+      "allowed": "gali jus siūlyti",
+      "forbidden": "negali jūsų siūlyti",
+      "forbid": "Manęs nesiūlyti",
+      "allow": "Vėl leisti",
+      "savedForbidden": "Ši agentūra jūsų nebegali siūlyti.",
+      "savedAllowed": "Ši agentūra vėl gali jus siūlyti."
     }
   },
   "teamAssignment": {
@@ -21692,19 +21719,35 @@
     "terms": "Sutinku su Mokamų paslaugų sąlygomis (versija {version}).",
     "termsLink": "Skaityti sąlygas",
     "business": "Esu įgaliotas (-a) įpareigoti šią organizaciją, kuri perka kaip verslo klientas, ne kaip vartotojas.",
-    "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo."
+    "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo.",
+    "addVat": "Pateikti ES PVM mokėtojo kodą",
+    "billingAddress": "Sąskaitos adresas",
+    "country": "Valstybė",
+    "street": "Gatvė, namo numeris",
+    "city": "Miestas",
+    "postCode": "Pašto kodas",
+    "vatNumber": "ES PVM mokėtojo kodas su šalies priešdėliu",
+    "vatHint": "Jei kitos ES valstybės PVM kodo nepavyks patvirtinti per VIES, bus taikomos įprastos PVM taisyklės. Prieš mokėdami patikrinkite galutinę sumą.",
+    "vatError": "Patikrinkite valstybę, adresą ir PVM kodą. Galite tęsti ir be kodo.",
+    "replaceVat": "VIES nurodo, kad išsaugotas PVM kodas negalioja. Sutinku pašalinti šį kodą iš būsimų sąskaitų ir tęsti be jo.",
+    "checkoutError": "Mokėjimo pradėti nepavyko. Patikrinkite prenumeratos būseną prieš bandydami dar kartą.",
+    "changeError": "Plano pakeisti nepavyko. Patikrinkite esamą planą ir suplanuotus pakeitimus.",
+    "vatUnavailable": "Nepavyko patikrinti išsaugoto PVM kodo. Bandykite vėliau. Kodas nepakeistas.",
+    "vatCorrection": "Dėl sąskaitos duomenų patikslinimo susisiekite su pardavėju.",
+    "pendingDowngrade": "Jau suplanuotas perėjimas į pigesnį planą. Jei norite jį atšaukti, pirmiausia pasirinkite išlaikyti dabartinį planą. Po to galėsite užsakyti kitą.",
+    "scheduleUnknown": "Suplanuoto pakeitimo saugiai pakeisti nepavyko. Pasitikrinkite prenumeratą arba susisiekite su pardavėju."
   },
   "cvMarketReach": {
     "title": "Kur ieškoma jūsų darbo",
     "summary": "{count, plural, one {# atviras skelbimas} few {# atviri skelbimai} many {# atviro skelbimo} other {# atvirų skelbimų}} profesijai „{profession}“, {countries, plural, one {# šalyje} few {# šalyse} many {# šalies} other {# šalių}}.",
     "none": "Šiuo metu profesijai „{profession}“ skelbimų nėra.",
     "derived": "iš įrašų",
-    "countriesTitle": "Šalys — atverkite ten esančius darbus",
+    "countriesTitle": "Šalys",
     "ads": "{count, plural, one {# skelbimas} few {# skelbimai} many {# skelbimo} other {# skelbimų}}",
     "scopeWindow": "Šalys ir įgūdžiai skaičiuoti iš {window} naujausių skelbimų.",
-    "provenTitle": "Jūsų įrodyti įgūdžiai, kurių ieško darbdaviai",
-    "onCvTitle": "Yra jūsų CV, bet dar nepatvirtinti darbu",
-    "notYetTitle": "Dažnai prašoma, bet dar nėra jūsų CV",
+    "provenTitle": "Įrodyti įgūdžiai",
+    "onCvTitle": "Dar nepatvirtinti",
+    "notYetTitle": "Dar neįrašyti į CV",
     "askedIn": "{count, plural, one {# skelbime} few {# skelbimuose} many {# skelbimo} other {# skelbimų}}",
     "allJobs": "Visi darbai: {profession}",
     "openMap": "Atverti rinkos žemėlapį",

@@ -1534,6 +1534,8 @@
       "accommodationNote": "Boendeplatser är ännu inte ett eget datalager – de visas som verkliga signaler när det lagret har lagts till."
     },
     "world": {
+      "crewUnread": "Personerna kunde inte läsas in",
+      "crewUnnamed": "Person utan namn",
       "layersLabel": "Kartlager",
       "layers": {
         "demand": "Efterfrågan",
@@ -8894,8 +8896,8 @@
     "skillHoursOwn": "{hours} h, din egen registrering",
     "skillHoursConfirmed": "{hours} h, varav {confirmed} h bekräftade av en chef",
     "skillHoursHint": "timmar från poster i arbetsjournalen som bara är kopplade till den här färdigheten",
-    "skillInvolvedHours": "involverad i {hours} h arbete som inte tillskrivs enbart den här färdigheten – dess egen andel är okänd",
-    "skillInvolvedHoursAlso": "plus involverad i {hours} h som inte tillskrivs den",
+    "skillInvolvedHours": "{hours} h tillsammans med annat arbete",
+    "skillInvolvedHoursAlso": "{hours} h tillsammans med annat arbete",
     "skillInvolvedHoursHint": "Tid från journalposter där färdigheten ingick men som registreringarna inte kan tillskriva enbart den – posten använde också andra färdigheter, eller så delades tiden mellan olika slags arbete utan att det angavs var. Delas aldrig mellan färdigheter och läggs aldrig till din totalsumma.",
     "selfStatedTitle": "Egenangivet, inga registreringar än",
     "variantsFolded": "{count} stavningar",
@@ -9719,7 +9721,8 @@
       "findAnother": "Hitta en annan arbetstagare",
       "proposeAgain": "Föreslå igen med nya datum",
       "planning": "Visa i kalendern",
-      "needClosed": "Arbetsgivaren har stängt detta behov, så förslaget kan inte längre accepteras. Du kan fortfarande tacka nej."
+      "needClosed": "Arbetsgivaren har stängt detta behov, så förslaget kan inte längre accepteras. Du kan fortfarande tacka nej.",
+      "interestWithdrawn": "Du har dragit tillbaka ditt intresse för det här behovet, så förslaget kan inte accepteras nu. Visa intresse för behovet igen för att acceptera det, eller avböj det."
     },
     "connections": {
       "title": "Kalenderkopplingar",
@@ -9939,6 +9942,16 @@
       "unavailable": "Inte tillgängligt just nu.",
       "empty": "Inga prenumerationer ännu.",
       "manual": "manuell åsidosättning"
+    },
+    "invoicePlan": {
+      "title": "Plan mot faktura",
+      "organization": "Organisation",
+      "until": "Gäller till och med",
+      "invoice": "Fakturanummer",
+      "end": "Avsluta nu",
+      "invalid": "Kontrollera datumet och fakturanumret.",
+      "noOwner": "Organisationen har ingen ägare.",
+      "hasSubscription": "Organisationen har ett abonnemang som betalas med kort. Säg först upp det i Stripe."
     },
     "override": {
       "title": "Manuell pilotåtkomst",
@@ -11543,6 +11556,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gäller till och med {date}",
     "ordersClosed": "Nya betalda beställningar och planbyten är inte öppna ännu: villkoren för betaltjänster är inte publicerade. Inget debiteras.",
     "invoices": {
       "title": "Fakturor",
@@ -11769,6 +11783,7 @@
       "withdrawGrant": "Återkalla kontaktuppgifter",
       "withdrawGrantNote": "Du kan återkalla detta när som helst. Företaget förlorar då åtkomsten till de uppgifter du delade; det som redan har lästs blir inte oläst.",
       "withdrawnNote": "Återkallat. Det här företaget har inte längre åtkomst till dina kontaktuppgifter.",
+      "interestWithdrawn": "Du har dragit tillbaka ditt intresse för det här behovet, så detta kan inte accepteras nu. Visa först intresse för behovet igen.",
       "grantedNote": "Tillåtet. Den här behörigheten registreras i din samtyckeshistorik nedan.",
       "declinedNote": "Avböjt. Inget delades.",
       "error": "Det gick inte att spara ditt svar. Försök igen.",
@@ -13325,7 +13340,7 @@
       "assignToProject": "Tilldela till ett projekt"
     },
     "recheck": {
-      "withdrew": "Den här personen har dragit sig ur det här behovet. Inget skickades.",
+      "notAvailable": "Den här personen är inte tillgänglig för det här behovet. Inget skickades eller ändrades.",
       "interestUnread": "Uppräckta händer kunde inte läsas just nu, så inget skickades. Försök igen om en stund."
     }
   },
@@ -20328,6 +20343,7 @@
       "already_withdrawn": "Det här erbjudandet var redan återkallat."
     },
     "refusal": {
+      "crew_not_available": "Det här arbetslaget är inte tillgängligt för det här behovet. Inget ändrades.",
       "not_authed": "Logga in igen för att fortsätta.",
       "not_authorized": "Du kan inte göra detta för det här teamet eller behovet.",
       "demand_not_offerable": "Det här behovet kan inte ta emot ett teamerbjudande (det är stängt, inte ett behov av personer, eller ditt eget).",
@@ -20376,7 +20392,8 @@
       "candidate_limit_reached": "Högst 10 kandidater kan föreslås på ett erbjudande.",
       "not_an_agency_offer": "Endast en bemanningsbyrås erbjudande kan ange kandidater.",
       "worker_declined": "Personen har bett att inte föreslås för det här behovet.",
-      "not_need_owner": "Bara den som publicerade behovet kan välja en kandidat."
+      "not_need_owner": "Bara den som publicerade behovet kan välja en kandidat.",
+      "agency_not_yours": "Det företaget är inte ditt bemanningsföretag."
     },
     "received": {
       "title": "Team som erbjudits för det här behovet",
@@ -20567,6 +20584,16 @@
       "add": "Föreslå denna person",
       "added": "Kandidaten föreslagen.",
       "unavailable": "Inte längre tillgänglig: inte på er personlista eller inte synlig för företag"
+    },
+    "agencyChoice": {
+      "heading": "Vilka bemanningsföretag som får föreslå dig",
+      "intro": "Du bestämmer om ett bemanningsföretag får föreslå dig för företag. Om du förbjuder det kan företaget inte föreslå dig igen förrän du tillåter det. Förslag och bokningar som redan gjorts ligger kvar.",
+      "allowed": "får föreslå dig",
+      "forbidden": "får inte föreslå dig",
+      "forbid": "Föreslå mig inte",
+      "allow": "Tillåt igen",
+      "savedForbidden": "Det här företaget kan inte längre föreslå dig.",
+      "savedAllowed": "Det här företaget får föreslå dig igen."
     }
   },
   "teamAssignment": {
@@ -21692,19 +21719,35 @@
     "terms": "Jag godkänner Villkoren för betaltjänster (version {version}).",
     "termsLink": "Läs villkoren",
     "business": "Jag är behörig att binda denna organisation, som köper som företag, inte som konsument.",
-    "required": "Kryssa i båda rutorna för att gå vidare till betalningen."
+    "required": "Kryssa i båda rutorna för att gå vidare till betalningen.",
+    "addVat": "Ange ett VAT-nummer inom EU",
+    "billingAddress": "Faktureringsadress",
+    "country": "Land",
+    "street": "Gatuadress och nummer",
+    "city": "Ort",
+    "postCode": "Postnummer",
+    "vatNumber": "VAT-nummer med landskod",
+    "vatHint": "Om VIES inte kan bekräfta ett VAT-nummer från ett annat EU-land gäller vanliga momsregler. Kontrollera totalbeloppet innan du betalar.",
+    "vatError": "Kontrollera land, adress och VAT-nummer. Du kan också fortsätta utan nummer.",
+    "replaceVat": "Enligt VIES är det sparade momsnumret ogiltigt. Jag godkänner att det tas bort från framtida fakturor och fortsätter utan det.",
+    "checkoutError": "Det gick inte att starta betalningen. Kontrollera prenumerationens status innan du försöker igen.",
+    "changeError": "Det gick inte att byta abonnemang. Kontrollera nuvarande abonnemang och planerade ändringar.",
+    "vatUnavailable": "Det sparade momsnumret kunde inte kontrolleras. Det är oförändrat. Försök igen senare.",
+    "vatCorrection": "Kontakta säljaren för att rätta faktureringsuppgifterna.",
+    "pendingDowngrade": "Ett billigare abonnemang är redan inplanerat. Om du vill avbryta bytet väljer du först att behålla det nuvarande abonnemanget. Därefter kan du beställa ett annat.",
+    "scheduleUnknown": "Den planerade ändringen kunde inte uppdateras säkert. Kontrollera abonnemanget eller kontakta säljaren."
   },
   "cvMarketReach": {
     "title": "Var ditt arbete efterfrågas",
     "summary": "{count, plural, one {# öppen platsannons} other {# öppna platsannonser}} för {profession} i {countries, plural, one {# land} other {# länder}}.",
     "none": "Inget annonseras för {profession} just nu.",
     "derived": "från poster",
-    "countriesTitle": "Länder — öppna jobben där",
+    "countriesTitle": "Länder",
     "ads": "{count, plural, one {# annons} other {# annonser}}",
     "scopeWindow": "Länder och färdigheter räknade över de {window} senaste annonserna.",
-    "provenTitle": "Dina styrkta färdigheter som arbetsgivare efterfrågar",
-    "onCvTitle": "På ditt CV, ännu inte bekräftade av arbete",
-    "notYetTitle": "Ofta efterfrågat, ännu inte på ditt CV",
+    "provenTitle": "Styrkta färdigheter",
+    "onCvTitle": "Ännu inte bekräftade",
+    "notYetTitle": "Inte på CV:t",
     "askedIn": "{count, plural, one {i # annons} other {i # annonser}}",
     "allJobs": "Alla jobb: {profession}",
     "openMap": "Öppna marknadskartan",

@@ -18,7 +18,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
  * is the same, the press is one, and what follows is asserted as before.
  *
  * The page's OWN fault is never passed over: a page whose code is busy does not
- * answer the question, and a hidden or disabled button is not pressed.
+ * answer the question, and a hidden, disabled or covered button is not pressed.
  */
 const FRAME_WAIT = 5_000;
 const ANSWER_WAIT = 20_000;
@@ -52,6 +52,13 @@ export async function pressOnPhone(target: Locator, where: string): Promise<"tou
     return "touch";
   }
   console.warn(`[press-on-phone] ${where}: the browser drew no frame for ${FRAME_WAIT / 1000} s while the page's code answered; pressed from the keyboard`);
+  // A touch lands on what is on top; the keyboard would not. So the same is asked first.
+  const onTop = await target.evaluate((el) => {
+    el.scrollIntoView({ block: "center", behavior: "instant" });
+    const box = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  });
+  expect(onTop, `${where}: nothing covers the button`).toBe(true);
   await target.press("Enter", { timeout: 30_000 });
   return "keyboard";
 }

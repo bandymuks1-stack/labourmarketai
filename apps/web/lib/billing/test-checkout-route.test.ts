@@ -16,6 +16,7 @@
  *     operation row, the customer and the session; a mismatch → 503
  *     price_mismatch, an unreadable figure or price → 503 checkout_unavailable.
  */
+import { mockOrganizationTax, taxableBinding } from "@/lib/test/organization-tax-fixture";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,6 +26,9 @@ const supa = vi.hoisted(() => ({
   roles: [{ role: "company" }],
 }));
 const trialSwitch = vi.hoisted(() => ({ on: true }));
+const readLivePaymentsEnabled = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/lib/commercial/live-payments-flag", () => ({ readLivePaymentsEnabled }));
+const billingMode = vi.hoisted(() => ({ test: false }));
 // OI-189: the plan row (public.plans via public_plans_v1) is active in these scenarios.
 vi.mock("@/lib/billing/orderable-plans", () => ({
   readPaidPlanRowActive: vi.fn(async () => true),
@@ -39,7 +43,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
-  getBillingConfigFor: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
+  getBillingConfigFor: () => ({ state: billingMode.test ? "stripe_test" : "stripe_live", reason: "ok", testMode: billingMode.test, paymentsEnabled: true, mode: billingMode.test ? "test" : "live" }),
   billingTrialEnabled: () => trialSwitch.on,
 }));
 // The terms are published in these scenarios; the draft case sets it to false.
@@ -48,7 +52,10 @@ vi.mock("@/lib/legal/paid-terms", () => ({
   isPaidTermsPublished: () => termsPublished.on,
   paidOrdersOpen: (c: { testMode: boolean }) => c.testMode || termsPublished.on,
 }));
-vi.mock("@/lib/billing/prices", () => ({ personAddOnPriceIdFor: () => "price_ADDON", testPriceIdFor: (k: string) => (k === "company_pilot" ? "price_SERVER" : null) }));
+vi.mock("@/lib/billing/prices", () => ({
+  personAddOnPriceIdFor: () => "price_ADDON",
+  testPriceIdFor: (k: string) => ["company_pilot", "company_business", "company_premium"].includes(k) ? "price_SERVER" : null,
+}));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({ subject: { type: "organization", id: "org-1" }, payerProfileId: "user-1", billingAuthority: true, role: "owner" })),
 }));
@@ -70,6 +77,7 @@ vi.mock("@/lib/billing/checkout-operations-store", () => ({
 }));
 
 import { getBillingProvider } from "@/lib/billing/provider";
+import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { admitCheckout } from "@/lib/billing/checkout-admission";
 import { ensureBillingCustomer, ensureSubjectBillingCustomer } from "@/lib/billing/customer-store";
 import {
@@ -115,9 +123,10 @@ function post(body: unknown, opts: { bare?: boolean } = {}): Promise<Response> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  billingMode.test = false;
   supa.user = { id: "user-1", email: "o@example.com" };
   vi.mocked(getBillingProvider).mockResolvedValue({
-    id: "stripe_live", active: true, createCheckoutSession: createSession, retrievePrice,
+    id: "stripe_live", active: true, ...mockOrganizationTax, createCheckoutSession: createSession, retrievePrice,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any);
   createSession.mockResolvedValue({ ok: true, url: "https://checkout.stripe.com/c/x", sessionId: "cs_1", testMode: false });
@@ -128,9 +137,44 @@ beforeEach(() => {
   plansRead.rows = [{ slug: "business", name_lt: null, name_en: null, price_eur_monthly: 95 }];
 });
 
+describe("caller requires TEST mode", () => {
+  it("refuses a LIVE organization before any billing interaction", async () => {
+    const response = await post({ planKey: "company_pilot", requireTestMode: true });
+    expect(response.status).toBe(412);
+    expect(await response.json()).toEqual({ ok: false, reason: "test_mode_required" });
+    for (const fn of [getBillingProvider, admit, open, recordTerms, createSession]) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("a member of the admitted TEST organization is refused without manage-billing", async () => {
+    billingMode.test = true;
+    vi.mocked(resolveBillingSubject).mockResolvedValueOnce({
+      subject: { type: "organization", id: "org-1" }, payerProfileId: "user-1", role: "member", billingAuthority: false,
+    });
+    const response = await post({ planKey: "company_pilot", requireTestMode: true });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ ok: false, testMode: true, reason: "not_organization_member" });
+    for (const fn of [getBillingProvider, admit, open, recordTerms, createSession]) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("in TEST the same request still needs consent and rejects a duplicate", async () => {
+    billingMode.test = true;
+    const provider = await vi.mocked(getBillingProvider).getMockImplementation()!();
+    vi.mocked(getBillingProvider).mockResolvedValue({ ...provider, id: "stripe_test" });
+    const request = { planKey: "company_pilot", requireTestMode: true };
+    const missingConsent = await post(request, { bare: true });
+    expect((await missingConsent.json()).reason).toBe("terms_not_accepted");
+    expect(admit).not.toHaveBeenCalled();
+    admit.mockResolvedValue({ admit: false, reason: "subscription_exists", localStatus: "active", provider: "confirmed_live" });
+    const response = await post(request);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ ok: false, reason: "subscription_exists", testMode: true });
+    for (const fn of [open, recordTerms, createSession]) expect(fn).not.toHaveBeenCalled();
+  });
+});
+
 describe("amount authority — the browser never supplies a price", () => {
   it("a body carrying priceId / amount / currency is rejected 400 before anything runs", async () => {
-    for (const extra of [{ priceId: "price_evil" }, { amount: 1 }, { currency: "eur" }, { price: 1 }]) {
+    for (const extra of [{ requireTestMode: false }, { requireTestMode: "true" }, { priceId: "price_evil" }, { amount: 1 }, { currency: "eur" }, { price: 1 }]) {
       const res = await post({ planKey: "company_pilot", ...extra });
       expect(res.status, JSON.stringify(extra)).toBe(400);
       expect((await res.json()).reason).toBe("bad_request");
@@ -142,9 +186,20 @@ describe("amount authority — the browser never supplies a price", () => {
   it("the provider receives the SERVER-resolved price id only", async () => {
     const res = await post({ planKey: "company_pilot" });
     expect(res.status).toBe(200);
+    expect(readLivePaymentsEnabled).toHaveBeenCalledOnce();
     expect(createSession).toHaveBeenCalledTimes(1);
     expect(createSession.mock.calls[0][0]).toEqual(expect.objectContaining({ priceId: "price_SERVER", planKey: "company_pilot" }));
   });
+});
+
+it.each(["company_pilot", "company_business", "company_premium"])("refuses LIVE %s before provider access or writes when the owner flag is off", async (planKey) => {
+  readLivePaymentsEnabled.mockResolvedValueOnce(false);
+  const res = await post({ planKey });
+  expect(res.status).toBe(503);
+  expect(await res.json()).toEqual({ ok: false, reason: "live_not_enabled", testMode: false });
+  for (const action of [getBillingProvider, admit, ensureBillingCustomer, ensureSubjectBillingCustomer, open, recordTerms, createSession]) {
+    expect(action).not.toHaveBeenCalled();
+  }
 });
 
 describe("M3: a restricted key without Prices: Read is named to the operator", () => {
@@ -266,12 +321,11 @@ describe("operation identity → Stripe idempotency key + expires_at", () => {
     }));
   });
 
-  it("a REUSED operation (second tab / double click / retry) hands Stripe the SAME key → the same session", async () => {
-    open.mockResolvedValue({ kind: "reused", operation: OP });
+  it("rechecks the current tax binding and resumes the same attached session", async () => {
+    open.mockResolvedValue({ kind: "reused", operation: { ...OP, providerSessionId: "cs_bound" } });
     const res = await post({ planKey: "company_pilot" });
-    expect((await res.json()).reused).toBe(true);
-    expect(createSession.mock.calls[0][0].idempotencyKey).toBe(OP.idempotencyKey);
-    expect(createSession.mock.calls[0][0].expiresAt).toBe(Math.floor(Date.parse(OP.expiresAt) / 1000));
+    expect(await res.json()).toMatchObject({ ok: true, reused: true, url: "https://checkout.stripe.com/c/existing" });
+    expect(createSession).not.toHaveBeenCalled();
   });
 
   it("M1: a COLLEAGUE's open operation → 409 checkout_open_by_colleague, no session, no acceptance, nothing closed", async () => {
@@ -287,7 +341,8 @@ describe("operation identity → Stripe idempotency key + expires_at", () => {
   it("M1: a failure on a REUSED operation never closes it (its payable session may exist)", async () => {
     open.mockResolvedValue({ kind: "reused", operation: OP });
     createSession.mockResolvedValue({ ok: false, reason: "idempotency_error" });
-    expect((await post({ planKey: "company_pilot" })).status).toBe(400);
+    expect((await post({ planKey: "company_pilot" })).status).toBe(503);
+    expect(createSession).not.toHaveBeenCalled();
     recordTerms.mockResolvedValue({ kind: "error" } as never);
     expect((await post({ planKey: "company_pilot" })).status).toBe(503);
     expect(markCheckoutOperationFailed).not.toHaveBeenCalled();
@@ -306,7 +361,7 @@ describe("operation identity → Stripe idempotency key + expires_at", () => {
     try {
       const { readTrialHistory } = await import("@/lib/billing/checkout-admission");
       vi.mocked(readTrialHistory).mockResolvedValueOnce("none");
-      open.mockResolvedValue({ kind: "reused", operation: OP });
+      open.mockResolvedValue({ kind: "opened", operation: OP });
       await post({ planKey: "company_pilot" });
       expect(createSession.mock.calls[0][0].idempotencyKey).toBe(`${OP.idempotencyKey}_nt`);
     } finally {
@@ -314,14 +369,10 @@ describe("operation identity → Stripe idempotency key + expires_at", () => {
     }
   });
 
-  it("operations table not applied → legacy deterministic key, no expires_at (documented degrade)", async () => {
+  it("requires the scoped operation to bind an organization tax decision", async () => {
     open.mockResolvedValue({ kind: "needs-migration" });
-    const res = await post({ planKey: "company_pilot" });
-    expect(res.status).toBe(200);
-    const input = createSession.mock.calls[0][0];
-    expect(input.idempotencyKey).toBe("co1_user-1_company_pilot_org-1");
-    expect(input.expiresAt).toBeUndefined();
-    expect((await res.json()).operationId).toBeNull();
+    expect((await post({ planKey: "company_pilot" })).status).toBe(503);
+    expect(createSession).not.toHaveBeenCalled();
   });
 
   it("an unreadable operations store → 503, NO session (no identity, no checkout)", async () => {
@@ -337,6 +388,7 @@ describe("gates that precede everything (unchanged)", () => {
     supa.user = null;
     const res = await post({ planKey: "company_pilot" });
     expect(res.status).toBe(401);
+    expect(readLivePaymentsEnabled).not.toHaveBeenCalled();
     expect(admit).not.toHaveBeenCalled();
   });
 
@@ -503,20 +555,63 @@ describe("the switch to the organization's own customer (20261209210000)", () =>
   const resume = vi.fn();
   const withResume = () =>
     vi.mocked(getBillingProvider).mockResolvedValue({
-      id: "stripe_live", active: true, createCheckoutSession: createSession, retrievePrice, resumeCheckoutSession: resume,
+      id: "stripe_live", active: true, ...mockOrganizationTax, createCheckoutSession: createSession, retrievePrice, resumeOrganizationCheckout: resume,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
   const orgCustomer = vi.mocked(ensureSubjectBillingCustomer);
   beforeEach(() => {
-    resume.mockReset();
+    resume.mockReset().mockResolvedValue({ ok: false, reason: "checkout_unavailable" });
     withResume();
   });
 
-  it("deployed, not applied: the payer's customer, exactly as before; the sale goes through", async () => {
+  it("receives bounded billing facts only and returns a server confirmation before any new session", async () => {
+    const billingTax = { address: { country: "DE", line1: "Example street" }, vatNumber: "DETESTONLY" };
+    const prepare = vi.fn(async () => ({ ok: false as const, reason: "billing_tax_confirmation_required" as const, priorStateToken: "a".repeat(64) }));
+    const provider = await vi.mocked(getBillingProvider).getMockImplementation()!();
+    vi.mocked(getBillingProvider).mockResolvedValue({ ...provider, prepareOrganizationCheckoutTax: prepare });
+    expect((await post({ planKey: "company_pilot", billingTax: { ...billingTax, verified: true } })).status).toBe(400);
+    expect(prepare).not.toHaveBeenCalled();
+    const res = await post({ planKey: "company_pilot", billingTax });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ ok: false, reason: "billing_tax_confirmation_required", priorStateToken: "a".repeat(64), testMode: false });
+    expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ organizationId: "org-1", operationId: OP.id, readOnly: false, billingTax }));
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it.each(["checkout_unavailable", "billing_tax_verification_unavailable"] as const)("preserves a payable URL on an inconclusive %s tax read", async (reason) => {
+    const provider = await vi.mocked(getBillingProvider).getMockImplementation()!();
+    vi.mocked(getBillingProvider).mockResolvedValue({ ...provider, prepareOrganizationCheckoutTax: async () => ({ ok: false, reason }) });
+    open.mockResolvedValue({ kind: "reused", operation: { ...OP, providerSessionId: "cs_current" } });
+    const response = await post({ planKey: "company_pilot" });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ ok: false, reason });
+    expect(resume).not.toHaveBeenCalled();
+    expect(markCheckoutOperationFailed).not.toHaveBeenCalled();
+  });
+  it("reconnects a previously created, verified session to its own operation", async () => {
+    open.mockResolvedValue({ kind: "reused", operation: OP });
+    resume.mockResolvedValue({ ok: true, state: "open", sessionId: "cs_found", url: "https://example.invalid/s" });
+    const response = await post({ planKey: "company_pilot" });
+    expect(await response.json()).toMatchObject({ ok: true, reused: true });
+    expect(attachProviderSession).toHaveBeenCalledWith(OP.id, "cs_found");
+    expect(createSession).not.toHaveBeenCalled();
+  });
+  it("only releases a stale reservation after the scoped provider session expires", async () => {
+    open.mockResolvedValue({ kind: "reused", operation: { ...OP, providerSessionId: "cs_stale" } });
+    resume.mockResolvedValueOnce({ ok: false, reason: "checkout_unavailable" });
+    expect((await post({ planKey: "company_pilot" })).status).toBe(503);
+    expect(markCheckoutOperationFailed).not.toHaveBeenCalled();
+    resume.mockResolvedValueOnce({ ok: true, state: "expired" });
+    expect((await post({ planKey: "company_pilot" })).status).toBe(409);
+    expect(markCheckoutOperationFailed).toHaveBeenCalledWith(OP.id, "billing_tax_changed");
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("keeps a personal or shared payer outside the organization tax flow", async () => {
     orgCustomer.mockResolvedValueOnce({ ok: false, reason: "needs-migration" });
-    vi.mocked(ensureBillingCustomer).mockResolvedValueOnce({ ok: true, customerId: "cus_payer" });
-    expect((await post({ planKey: "company_pilot" })).status).toBe(200);
-    expect(createSession.mock.calls[0][0]).toMatchObject({ providerCustomerId: "cus_payer" });
+    expect((await post({ planKey: "company_pilot" })).status).toBe(503);
+    expect(ensureBillingCustomer).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
   });
 
   it("applied: the organization's customer, and the payer's is not touched", async () => {
@@ -531,6 +626,7 @@ describe("the switch to the organization's own customer (20261209210000)", () =>
     resume.mockResolvedValue({ ok: true, state: "open", url: "https://checkout.stripe.com/c/old" });
     const res = await post({ planKey: "company_pilot" });
     expect(await res.json()).toMatchObject({ ok: true, reused: true, url: "https://checkout.stripe.com/c/old" });
+    expect(resume).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "cs_old", operationId: OP.id, digest: taxableBinding.digest }));
     expect(createSession).not.toHaveBeenCalled();
     resume.mockResolvedValue({ ok: true, state: "complete" });
     const paid = await post({ planKey: "company_pilot" });
@@ -539,20 +635,16 @@ describe("the switch to the organization's own customer (20261209210000)", () =>
     expect(createSession).not.toHaveBeenCalled();
   });
 
-  it("its session id is not stored yet: the SAME key with the first attempt's customer, the operation stays open", async () => {
+  it("leaves an in-flight organization reservation and its customer untouched", async () => {
     open.mockResolvedValue({ kind: "reused", operation: OP });
-    orgCustomer.mockResolvedValueOnce({ ok: true, customerId: "cus_org" });
-    vi.mocked(ensureBillingCustomer).mockResolvedValueOnce({ ok: true, customerId: "cus_payer" });
-    createSession.mockResolvedValueOnce({ ok: false, reason: "key reused", idempotencyMismatch: true });
-    expect((await post({ planKey: "company_pilot" })).status).toBe(200);
-    expect(createSession.mock.calls.map((c) => [c[0].providerCustomerId, c[0].idempotencyKey])).toEqual([
-      ["cus_org", OP.idempotencyKey], ["cus_payer", OP.idempotencyKey],
-    ]);
+    expect((await post({ planKey: "company_pilot" })).status).toBe(503);
+    expect(createSession).not.toHaveBeenCalled();
+    expect(ensureBillingCustomer).not.toHaveBeenCalled();
     expect(markCheckoutOperationFailed).not.toHaveBeenCalled();
   });
 
   it("an ordinary refusal is not retried with another customer", async () => {
-    open.mockResolvedValue({ kind: "reused", operation: OP });
+    open.mockResolvedValue({ kind: "opened", operation: OP });
     createSession.mockResolvedValueOnce({ ok: false, reason: "card_error" });
     expect((await post({ planKey: "company_pilot" })).status).toBe(400);
     expect(createSession).toHaveBeenCalledTimes(1);

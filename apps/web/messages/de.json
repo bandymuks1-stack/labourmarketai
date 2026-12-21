@@ -1534,6 +1534,8 @@
       "accommodationNote": "Unterkunftsstandorte sind noch keine eigene Datenebene — sie erscheinen als echte Signale, sobald diese Ebene hinzugefügt wird."
     },
     "world": {
+      "crewUnread": "Personen konnten nicht geladen werden",
+      "crewUnnamed": "Person ohne Namen",
       "layersLabel": "Kartenebenen",
       "layers": {
         "demand": "Bedarf",
@@ -8893,8 +8895,8 @@
     "skillHoursOwn": "{hours} Std., Ihr eigener Eintrag",
     "skillHoursConfirmed": "{hours} Std., davon {confirmed} Std. vom Vorgesetzten bestätigt",
     "skillHoursHint": "Stunden aus Arbeitsjournal-Einträgen, die nur mit dieser Fähigkeit verknüpft sind",
-    "skillInvolvedHours": "beteiligt an {hours} Std. Arbeit, die nicht allein dieser Fähigkeit zugeordnet ist — ihr eigener Anteil ist unbekannt",
-    "skillInvolvedHoursAlso": "dazu beteiligt an {hours} Std., nicht allein ihr zugeordnet",
+    "skillInvolvedHours": "{hours} Std. zusammen mit anderer Arbeit",
+    "skillInvolvedHoursAlso": "{hours} Std. zusammen mit anderer Arbeit",
     "skillInvolvedHoursHint": "Zeit von Journaleinträgen, an denen diese Fähigkeit beteiligt war, die die Nachweise ihr aber nicht allein zuordnen können — der Eintrag nutzte auch andere Fähigkeiten, oder die Zeit wurde ohne Angabe auf Tätigkeiten verteilt. Nie aufgeteilt und nie zu Ihrer Gesamtsumme addiert.",
     "selfStatedTitle": "Selbst angegeben, noch keine Einträge",
     "variantsFolded": "{count} Schreibweisen",
@@ -9719,6 +9721,7 @@
       "findAnother": "Andere Arbeitskraft finden",
       "proposeAgain": "Erneut mit neuen Terminen vorschlagen",
       "needClosed": "Der Arbeitgeber hat diesen Bedarf geschlossen, daher kann der Vorschlag nicht mehr angenommen werden. Ablehnen ist weiterhin möglich.",
+      "interestWithdrawn": "Sie haben Ihr Interesse an diesem Bedarf zurückgezogen, daher kann dieser Vorschlag jetzt nicht angenommen werden. Zeigen Sie erneut Interesse am Bedarf, um ihn anzunehmen, oder lehnen Sie ihn ab.",
       "planning": "Im Kalender ansehen"
     },
     "connections": {
@@ -9939,6 +9942,16 @@
       "unavailable": "Derzeit nicht verfügbar.",
       "empty": "Noch keine Abonnements.",
       "manual": "manuelle Übersteuerung"
+    },
+    "invoicePlan": {
+      "title": "Plan auf Rechnung",
+      "organization": "Organisation",
+      "until": "Gültig bis",
+      "invoice": "Rechnungsnummer",
+      "end": "Jetzt beenden",
+      "invalid": "Prüfen Sie Datum und Rechnungsnummer.",
+      "noOwner": "Diese Organisation hat keinen Inhaber.",
+      "hasSubscription": "Diese Organisation hat ein Abonnement mit Kartenzahlung. Kündigen Sie es zuerst in Stripe."
     },
     "override": {
       "title": "Manueller Pilotzugang",
@@ -11543,6 +11556,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gültig bis {date}",
     "ordersClosed": "Neue kostenpflichtige Bestellungen und Tarifwechsel sind noch nicht möglich: Die Bedingungen für kostenpflichtige Dienste sind noch nicht veröffentlicht. Es wird nichts berechnet.",
     "invoices": {
       "title": "Rechnungen",
@@ -11769,6 +11783,7 @@
       "withdrawGrant": "Kontaktdaten zurückziehen",
       "withdrawGrantNote": "Sie können dies jederzeit zurückziehen. Das Unternehmen verliert dann den Zugriff auf die geteilten Daten; was es bereits gelesen hat, bleibt gelesen.",
       "withdrawnNote": "Zurückgezogen. Dieses Unternehmen hat keinen Zugriff mehr auf Ihre Kontaktdaten.",
+      "interestWithdrawn": "Sie haben Ihr Interesse an diesem Bedarf zurückgezogen, daher kann dies jetzt nicht angenommen werden. Zeigen Sie zuerst erneut Interesse am Bedarf.",
       "grantedNote": "Erlaubt. Diese Erlaubnis steht unten in Ihrer Einwilligungshistorie.",
       "declinedNote": "Abgelehnt. Es wurde nichts weitergegeben.",
       "error": "Ihre Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.",
@@ -13325,7 +13340,7 @@
       "assignToProject": "Einem Projekt zuweisen"
     },
     "recheck": {
-      "withdrew": "Diese Person hat sich von diesem Bedarf zurückgezogen. Es wurde nichts gesendet.",
+      "notAvailable": "Diese Person ist für diesen Bedarf nicht verfügbar. Es wurde nichts gesendet oder geändert.",
       "interestUnread": "Gemeldetes Interesse konnte gerade nicht gelesen werden, daher wurde nichts gesendet. Versuchen Sie es gleich noch einmal."
     }
   },
@@ -20328,6 +20343,7 @@
       "already_withdrawn": "Dieses Angebot war bereits zurückgezogen."
     },
     "refusal": {
+      "crew_not_available": "Diese Kolonne ist für diesen Bedarf nicht verfügbar. Es wurde nichts geändert.",
       "not_authed": "Bitte melden Sie sich erneut an.",
       "not_authorized": "Das dürfen Sie für dieses Team oder diesen Bedarf nicht tun.",
       "demand_not_offerable": "Für diesen Bedarf kann kein Team angeboten werden (geschlossen, kein Personalbedarf oder Ihr eigener).",
@@ -20376,7 +20392,8 @@
       "candidate_limit_reached": "Auf einem Angebot können höchstens 10 Kandidaten vorgeschlagen werden.",
       "not_an_agency_offer": "Nur das Angebot einer Personalagentur kann Kandidaten nennen.",
       "worker_declined": "Diese Person hat gebeten, für diesen Bedarf nicht vorgeschlagen zu werden.",
-      "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen."
+      "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen.",
+      "agency_not_yours": "Dieses Unternehmen ist nicht Ihre Agentur."
     },
     "received": {
       "title": "Für diesen Bedarf angebotene Teams",
@@ -20567,6 +20584,16 @@
       "add": "Diese Person vorschlagen",
       "added": "Kandidat vorgeschlagen.",
       "unavailable": "Nicht mehr verfügbar: nicht in Ihrem Bestand oder nicht für Unternehmen sichtbar"
+    },
+    "agencyChoice": {
+      "heading": "Welche Agenturen Sie vorschlagen dürfen",
+      "intro": "Sie entscheiden, ob eine Agentur Sie Unternehmen vorschlagen darf. Wenn Sie es untersagen, kann die Agentur Sie nicht mehr vorschlagen, bis Sie es wieder erlauben. Bereits gemachte Vorschläge und Buchungen bleiben, wie sie sind.",
+      "allowed": "darf Sie vorschlagen",
+      "forbidden": "darf Sie nicht vorschlagen",
+      "forbid": "Mich nicht vorschlagen",
+      "allow": "Wieder erlauben",
+      "savedForbidden": "Diese Agentur kann Sie nicht mehr vorschlagen.",
+      "savedAllowed": "Diese Agentur darf Sie wieder vorschlagen."
     }
   },
   "teamAssignment": {
@@ -21692,19 +21719,35 @@
     "terms": "Ich akzeptiere die Bedingungen für kostenpflichtige Leistungen (Version {version}).",
     "termsLink": "Bedingungen lesen",
     "business": "Ich bin berechtigt, diese Organisation zu verpflichten, die als Unternehmen kauft, nicht als Verbraucher.",
-    "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
+    "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen.",
+    "addVat": "EU-Umsatzsteuer-ID angeben",
+    "billingAddress": "Rechnungsanschrift",
+    "country": "Land",
+    "street": "Straße und Hausnummer",
+    "city": "Ort",
+    "postCode": "Postleitzahl",
+    "vatNumber": "Umsatzsteuer-ID mit Länderkürzel",
+    "vatHint": "Wenn VIES eine USt-IdNr. aus einem anderen EU-Land nicht bestätigen kann, gelten die üblichen Umsatzsteuerregeln. Prüfen Sie vor der Zahlung den Gesamtbetrag.",
+    "vatError": "Prüfen Sie Land, Adresse und USt-IdNr. Sie können auch ohne Nummer fortfahren.",
+    "replaceVat": "Laut VIES ist die gespeicherte USt-IdNr. ungültig. Ich möchte sie von künftigen Rechnungen entfernen und ohne sie fortfahren.",
+    "checkoutError": "Die Zahlung konnte nicht gestartet werden. Prüfen Sie vor einem erneuten Versuch den Abostatus.",
+    "changeError": "Der Tarif konnte nicht geändert werden. Prüfen Sie den aktuellen Tarif und die geplanten Änderungen.",
+    "vatUnavailable": "Die gespeicherte USt-IdNr. konnte nicht geprüft werden. Sie bleibt unverändert. Bitte versuchen Sie es später erneut.",
+    "vatCorrection": "Bitte kontaktieren Sie den Verkäufer, um Ihre Rechnungsdaten zu korrigieren.",
+    "pendingDowngrade": "Ein günstigerer Tarif ist bereits vorgemerkt. Um den Wechsel aufzuheben, wählen Sie zuerst, dass Sie Ihren aktuellen Tarif behalten. Danach können Sie einen anderen bestellen.",
+    "scheduleUnknown": "Die geplante Änderung konnte nicht sicher aktualisiert werden. Prüfen Sie Ihr Abonnement oder kontaktieren Sie den Verkäufer."
   },
   "cvMarketReach": {
     "title": "Wo Ihre Arbeit gefragt ist",
     "summary": "{count, plural, one {# offene Stellenanzeige} other {# offene Stellenanzeigen}} für {profession} in {countries, plural, one {# Land} other {# Ländern}}.",
     "none": "Für {profession} wird gerade nichts ausgeschrieben.",
     "derived": "aus Einträgen",
-    "countriesTitle": "Länder — die Stellen dort öffnen",
+    "countriesTitle": "Länder",
     "ads": "{count, plural, one {# Anzeige} other {# Anzeigen}}",
     "scopeWindow": "Länder und Fähigkeiten gezählt über die {window} neuesten Anzeigen.",
-    "provenTitle": "Ihre nachgewiesenen Fähigkeiten, nach denen Arbeitgeber fragen",
-    "onCvTitle": "In Ihrem Lebenslauf, noch nicht durch bestätigte Arbeit belegt",
-    "notYetTitle": "Oft gefragt, noch nicht in Ihrem Lebenslauf",
+    "provenTitle": "Nachgewiesene Fähigkeiten",
+    "onCvTitle": "Noch nicht bestätigt",
+    "notYetTitle": "Nicht im Lebenslauf",
     "askedIn": "{count, plural, one {in # Anzeige} other {in # Anzeigen}}",
     "allJobs": "Alle Stellen: {profession}",
     "openMap": "Marktkarte öffnen",

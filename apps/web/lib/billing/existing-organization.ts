@@ -10,7 +10,7 @@ import { isAcceptanceMode } from "@/lib/testing/acceptance-mode";
  * only to organizations created AFTER PUBLIC SALES REALLY OPENED. That moment
  * is not known in advance, so no date is guessed in code: it is the server
  * setting BILLING_SALES_OPENED_AT, set on launch to the real instant
- * (docs/human-gates/payments-price-table-gate.md, G-8 step 8). Not set = sales
+ * (docs/human-gates/payments-price-table-gate.md, G-8 step 12). Not set = sales
  * are not open to the public and every organization counts as existing.
  * `organizations.created_at` is server-written and never user-editable.
  */

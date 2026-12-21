@@ -24,6 +24,7 @@ const HANDLED = new Set([
   "customer.subscription.created",
   "customer.subscription.updated",
   "customer.subscription.deleted",
+  "invoice.created", // Draft subscription-cycle VAT review; never changes entitlements.
   "invoice.payment_succeeded",
   // `invoice.paid` is Stripe's recommended success event (fires for
   // out-of-band payments too) and on newer API versions it can be the ONLY

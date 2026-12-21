@@ -32,7 +32,7 @@ function admin(): any {
  */
 export async function queueInvoiceSaleReview(
   event: { id: string; testMode: boolean; object: Record<string, unknown> },
-  reason: NonNullable<ReturnType<typeof invoiceSaleReviewReason>> | "historical_gross_mismatch",
+  reason: NonNullable<ReturnType<typeof invoiceSaleReviewReason>> | "historical_gross_mismatch" | "renewal_vat_check",
   storedGross?: number,
 ): Promise<void> {
   const o = event.object;
