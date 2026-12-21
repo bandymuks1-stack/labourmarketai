@@ -1039,6 +1039,7 @@
             "confirmation": "Підтвердження",
             "source": "Джерело",
             "notCountedHours": "Незараховані години",
+            "notCountedDays": "Незараховані дні",
             "notCountedReason": "Причина незарахування",
             "workerId": "ID працівника"
           },

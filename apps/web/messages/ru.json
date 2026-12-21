@@ -1039,6 +1039,7 @@
             "confirmation": "Подтверждение",
             "source": "Источник",
             "notCountedHours": "Незачтённые часы",
+            "notCountedDays": "Незачтённые дни",
             "notCountedReason": "Причина незачёта",
             "workerId": "ID работника"
           },

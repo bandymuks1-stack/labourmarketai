@@ -1039,6 +1039,7 @@
             "confirmation": "Bekräftelse",
             "source": "Källa",
             "notCountedHours": "Ej medräknade timmar",
+            "notCountedDays": "Ej medräknade dagar",
             "notCountedReason": "Varför ej medräknade",
             "workerId": "Arbetstagar-ID"
           },

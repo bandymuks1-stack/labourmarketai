@@ -155,6 +155,16 @@ describe("unknown is said, never zero", () => {
     ]);
   });
 
+  it("days that are not counted are still stated, beside the counted ones", () => {
+    const t = table({
+      allocations: [allocation({})],
+      entries: [entry("e1", "2026-12-01", { value: 1, unit: "days" })],
+    });
+    const journal = t.rows[1]!;
+    expect([journal[col("days")], journal[col("notCountedHours")], journal[col("notCountedDays")]]).toEqual(["", "", 1]);
+    expect(t.rows[0]![col("notCountedDays")]).toBe("");
+  });
+
   it("a name, site or project that could not be read is unknown; one never stated is empty", () => {
     const t = table({
       allocations: [allocation({ workerId: "gone", workObjectId: "gone" })],
@@ -237,6 +247,12 @@ describe("the file", () => {
     expect(row.getCell(col("hours") + 1).value).toBe(8);
   });
 
+  it("a long name is cut between characters, never inside one", () => {
+    const range = { start: "2026-12-01", end: "2026-12-31" };
+    const name = `a${"\u{20000}".repeat(60)}`;
+    expect(() => exportDisposition(crewHoursFilename(name, range, "csv"))).not.toThrow();
+  });
+
   it("is named after the organization and the period, in any script", () => {
     const range = { start: "2026-12-01", end: "2026-12-31" };
     expect(crewHoursFilename("Šiaurės statyba, UAB", range, "csv")).toBe(
@@ -244,7 +260,7 @@ describe("the file", () => {
     );
     expect(exportDisposition(crewHoursFilename("Строй", range, "xlsx"))).toBe(
       "attachment; filename=\"worker-hours-2026-12-01-2026-12-31.xlsx\"; " +
-        `filename*=UTF-8''worker-hours-${encodeURIComponent("строи")}-2026-12-01-2026-12-31.xlsx`,
+        `filename*=UTF-8''worker-hours-${encodeURIComponent("строй")}-2026-12-01-2026-12-31.xlsx`,
     );
   });
 });

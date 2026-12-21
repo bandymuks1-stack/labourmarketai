@@ -1039,6 +1039,7 @@
             "confirmation": "Bestätigung",
             "source": "Quelle",
             "notCountedHours": "Nicht gezählte Stunden",
+            "notCountedDays": "Nicht gezählte Tage",
             "notCountedReason": "Grund der Nichtzählung",
             "workerId": "Mitarbeiter-ID"
           },

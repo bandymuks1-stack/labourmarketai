@@ -109,18 +109,20 @@ export function buildOperationsCsv(ops: ProjectOperations): string {
 }
 
 /**
- * A person-typed name as one part of a download's filename: diacritics folded
- * first ("Šiauliai" → "siauliai"), so a Lithuanian or Polish name keeps its
- * letters; other scripts keep theirs. Empty when nothing usable is left.
+ * A person-typed name as one part of a download's filename: Latin diacritics
+ * folded first ("Šiauliai" → "siauliai"), so a Lithuanian or Polish name keeps
+ * its letters; other scripts keep theirs ("Сергей" stays "сергей"). Empty when
+ * nothing usable is left.
  */
 export function exportFileSlug(name: string): string {
-  return name
+  const slug = name
     .normalize("NFD")
-    .replace(/\p{M}+/gu, "")
+    .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+    .normalize("NFC")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .slice(0, 48)
-    .replace(/^-+|-+$/g, "");
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-");
+  // By whole characters: half of one cannot be encoded into the header.
+  return [...slug].slice(0, 48).join("").replace(/^-+|-+$/g, "");
 }
 
 /** `Content-Disposition` for a download whose filename carries a name: the

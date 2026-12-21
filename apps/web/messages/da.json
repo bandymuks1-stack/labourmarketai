@@ -1039,6 +1039,7 @@
             "confirmation": "Bekræftelse",
             "source": "Kilde",
             "notCountedHours": "Timer, der ikke er talt med",
+            "notCountedDays": "Dage, der ikke er talt med",
             "notCountedReason": "Hvorfor ikke talt med",
             "workerId": "Medarbejder-id"
           },

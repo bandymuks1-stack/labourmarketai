@@ -1039,6 +1039,7 @@
             "confirmation": "Patvirtinimas",
             "source": "Šaltinis",
             "notCountedHours": "Neįskaitytos valandos",
+            "notCountedDays": "Neįskaitytos dienos",
             "notCountedReason": "Neįskaitymo priežastis",
             "workerId": "Darbuotojo ID"
           },

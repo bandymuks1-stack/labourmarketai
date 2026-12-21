@@ -9094,6 +9094,7 @@
             "confirmation": "Kinnitus",
             "source": "Allikas",
             "notCountedHours": "Arvestamata tunnid",
+            "notCountedDays": "Arvestamata päevad",
             "notCountedReason": "Arvestamata jätmise põhjus",
             "workerId": "Töötaja ID"
           },

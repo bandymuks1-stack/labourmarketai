@@ -1039,6 +1039,7 @@
             "confirmation": "Bevestiging",
             "source": "Bron",
             "notCountedHours": "Niet meegetelde uren",
+            "notCountedDays": "Niet meegetelde dagen",
             "notCountedReason": "Reden niet meegeteld",
             "workerId": "Medewerker-ID"
           },

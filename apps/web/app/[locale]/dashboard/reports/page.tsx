@@ -67,9 +67,10 @@ const workerReports = [
   { key: "activity", title: "worker.activity.title", icon: NotebookPen },
   { key: "exports", title: "exports.title", icon: Download },
 ] as const;
+const hoursReport = { key: "hours", title: "org.hours.title", icon: Clock } as const;
 const orgReports = [
   { key: "journal", title: "org.journal.title", icon: BookOpen },
-  { key: "hours", title: "org.hours.title", icon: Clock },
+  hoursReport,
   // Divisions and leagues of the organization's own people and teams
   // (decision 0035): a view of this screen, not a screen of its own.
   { key: "league", title: "org.league.title", icon: Layers },
@@ -195,7 +196,13 @@ export default async function ReportsHubPage({
   // invalid `?journalWindow=` renders the collapsed summary only.
   const sp = (await searchParams) ?? {};
   const journalWindowKey = journalWindowKeyFrom(sp.journalWindow);
-  const sections = role === "worker" ? workerReports : orgReports;
+  // An invited manager may hold the organization's governance membership while
+  // their account role is still `worker`: the hours file follows the active
+  // organization, exactly as /dashboard/hours (which links here) does.
+  // Asked for by name, it answers itself (no organization, or a failed read).
+  const company = await resolveEmployerCompanyContext();
+  const withHours = company.kind === "ok" || sp.view === hoursReport.key;
+  const sections = role !== "worker" ? orgReports : withHours ? [...workerReports, hoursReport] : workerReports;
   const requested = sp.view ?? (journalWindowKey ? "journal" : undefined);
   const section = sections.find(item => item.key === requested);
   if (!section) {
@@ -236,8 +243,8 @@ export default async function ReportsHubPage({
   // The worker hours file is the active organization's; the period starts as
   // this month, or as the one a failed download came back with.
   const crewHours =
-    view.kind === "org" && section.key === "hours"
-      ? { company: await resolveEmployerCompanyContext(), month: currentMonthPeriod((await viewerWorkToday()).todayIso) }
+    section.key === "hours"
+      ? { company, month: currentMonthPeriod((await viewerWorkToday()).todayIso) }
       : null;
   const tLeague = leagueRead !== null ? await getTranslations("leagues.organization") : null;
   // Activity labels recorded as a profession slug read in the viewer's
@@ -411,31 +418,6 @@ export default async function ReportsHubPage({
             activityName={activityName}
             untimedWords={untimedWords}
           />
-          {crewHours !== null && <section
-            className={SECTION_CLASS}
-            data-testid="reports-org-hours"
-            aria-labelledby="reports-org-hours-heading"
-          >
-            <h1
-              id="reports-org-hours-heading"
-              className="font-display text-lg font-semibold tracking-tight text-text-primary"
-            >
-              {t("org.hours.title")}
-            </h1>
-            {crewHours.company.kind === "ok" ? (
-              <CrewHoursForm
-                locale={locale}
-                organizationId={crewHours.company.organizationId}
-                from={isIsoDay(sp.from) ? sp.from : crewHours.month.start}
-                to={isIsoDay(sp.to) ? sp.to : crewHours.month.end}
-                failed={sp.failed === "1"}
-              />
-            ) : (
-              <p className={EMPTY_CLASS} data-testid="reports-org-hours-unavailable">
-                {isEmployerContextFailure(crewHours.company.reason) ? t("state.unavailable") : t("journalWindow.noOrg")}
-              </p>
-            )}
-          </section>}
           {/* Org 7 — divisions and leagues of the organization's own people and teams. */}
           {leagueRead !== null && tLeague !== null && <section
             className={SECTION_CLASS}
@@ -466,6 +448,33 @@ export default async function ReportsHubPage({
           </section>}
         </>
       )}
+
+      {/* The worker hours file — for whoever manages the active organization. */}
+      {crewHours !== null && <section
+        className={SECTION_CLASS}
+        data-testid="reports-org-hours"
+        aria-labelledby="reports-org-hours-heading"
+      >
+        <h1
+          id="reports-org-hours-heading"
+          className="font-display text-lg font-semibold tracking-tight text-text-primary"
+        >
+          {t("org.hours.title")}
+        </h1>
+        {crewHours.company.kind === "ok" ? (
+          <CrewHoursForm
+            locale={locale}
+            organizationId={crewHours.company.organizationId}
+            from={isIsoDay(sp.from) ? sp.from : crewHours.month.start}
+            to={isIsoDay(sp.to) ? sp.to : crewHours.month.end}
+            failed={sp.failed === "1"}
+          />
+        ) : (
+          <p className={EMPTY_CLASS} data-testid="reports-org-hours-unavailable">
+            {isEmployerContextFailure(crewHours.company.reason) ? t("state.unavailable") : t("journalWindow.noOrg")}
+          </p>
+        )}
+      </section>}
     </div>
   );
 }

@@ -1039,6 +1039,7 @@
             "confirmation": "Confirmation",
             "source": "Source",
             "notCountedHours": "Hours not counted",
+            "notCountedDays": "Days not counted",
             "notCountedReason": "Why not counted",
             "workerId": "Worker ID"
           },

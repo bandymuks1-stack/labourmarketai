@@ -9094,6 +9094,7 @@
             "confirmation": "Bekreftelse",
             "source": "Kilde",
             "notCountedHours": "Timer som ikke er talt med",
+            "notCountedDays": "Dager som ikke er talt med",
             "notCountedReason": "Hvorfor ikke talt med",
             "workerId": "Arbeidstaker-ID"
           },

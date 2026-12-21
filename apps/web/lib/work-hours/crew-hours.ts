@@ -197,6 +197,7 @@ export const CREW_HOURS_COLUMNS = [
   "confirmation",
   "source",
   "notCountedHours",
+  "notCountedDays",
   "notCountedReason",
   "workerId",
 ] as const;
@@ -229,6 +230,7 @@ export function crewHoursTable(
         t(`confirmation.${r.confirmation}`),
         t(`source.${r.source}`),
         counted ? "" : amount,
+        !counted && r.dayUnits > 0 ? r.dayUnits : "",
         r.notCounted ? t(`notCounted.${r.notCounted}`) : "",
         r.workerId,
       ];
