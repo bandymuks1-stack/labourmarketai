@@ -104,15 +104,49 @@ describe("parseAvailabilityStart — the person says from which day they can wor
       ["I can work from November 2027", "2027-11-01"],
       ["I can work from Monday 4 January 2021", null],
       ["I can work from 4 January 2021", null],
-      // An amount is not a year.
-      ["I can work from 5 December 2030 EUR a month", "2026-12-05"],
+      ["I can work from Jan. 3, 2028", "2028-01-03"],
+      ["I can work from 3 January of 2028", "2028-01-03"],
+      ["galiu dirbti nuo 2028 m. sausio 3 d.", "2028-01-03"],
+      ["galiu dirbti nuo 2028 m. sausio", "2028-01-01"],
+      ["galiu dirbti nuo 2026 m. lapkričio", SUNDAY],
+      ["galiu dirbti nuo sausio 3 dienos 2028 m.", "2028-01-03"],
+      ["galiu dirbti nuo sausio mėnesio 2028", "2028-01-01"],
+      // A word after the year is not a currency because it begins like one.
+      ["mogę pracować od 3 stycznia 2028 Kraków", "2028-01-03"],
+      ["ich kann ab 3. Januar 2028 Kranführer sein", "2028-01-03"],
+      ["galiu dirbti nuo sausio 3 d. 2028 kranininku", "2028-01-03"],
+      ["ik kan werken vanaf 3 januari 2028 in Krommenie", "2028-01-03"],
+      ["I can work from 4 January 2019", null],
+      // One year for both ends of a period.
+      ["I can work from 5 January until 20 February 2028", "2028-01-05"],
+      ["I can work from 5 December until 20 February 2028", "2027-12-05"],
+      ["galiu dirbti nuo sausio 5 d. iki vasario 20 d. 2028", "2028-01-05"],
     ] as const) {
       expect(parseAvailabilityStart(text, SUNDAY), text).toBe(day);
     }
     expect(parseEndDate("valid until 31 March 2028", SUNDAY, null)).toBe("2028-03-31");
     expect(parseEndDate("galioja iki kovo 31 d. 2028", SUNDAY, null)).toBe("2028-03-31");
+    expect(parseEndDate("galioja iki 2028 m. kovo 31 d.", SUNDAY, null)).toBe("2028-03-31");
+    expect(parseEndDate("ważne do 31 marca 2028 Kraków", SUNDAY, null)).toBe("2028-03-31");
+    // An expired paper keeps its own date, as "until 2019-03-31" does.
+    expect(parseEndDate("valid until 31 March 2019", SUNDAY, null)).toBe("2019-03-31");
+    for (const until of ["iki 2028 m. kovo 31", "iki kovo 31 d. 2028 m.", "iki 31 kovo 2028"]) {
+      expect(stripEndDatePhrase(`sumontuoti pastolius ${until}`), until).toBe("sumontuoti pastolius");
+    }
     expect(stripEndDatePhrase("sumontuoti pastolius iki kovo 31 d. 2028")).toBe("sumontuoti pastolius");
     expect(parseEndDate("valid until March 31", SUNDAY, null)).toBe("2027-03-31");
+  });
+
+  it("an amount after a date is not a year", () => {
+    for (const amount of [
+      "2030 EUR", "2030 euros", "2030 €", "£", "2030 dollars", "2030 GBP", "2030 CZK", "2030 DKK", "2030 brutto",
+      "2030 zł", "2030 złotych", "2030 kr", "2030 kronor", "2030 евро", "2030 злотых", "2030 per month", "2030 a month",
+      "2030-2500 EUR", "2030/month", "2030.50", "20300",
+    ]) {
+      expect(parseAvailabilityStart(`I can work from 5 January ${amount}`, SUNDAY), amount).toBe("2027-01-05");
+      expect(parseAvailabilityStart(`I can work from January 5, ${amount}`, SUNDAY), amount).toBe("2027-01-05");
+    }
+    expect(stripEndDatePhrase("zapłacić fakturę do 31 marca 2030 zł")).toBe("zapłacić fakturę 2030 zł");
   });
 
   it("said on that weekday it is the next one, a week later", () => {

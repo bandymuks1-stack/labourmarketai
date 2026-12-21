@@ -221,19 +221,69 @@ function nextOccurrence(todayIso: string, month: number, day: number): string | 
   return null;
 }
 
-/** The year written right after a day and month: "3 January 2028", "sausio 3 d.
- *  2028", "January 3rd, 2028". An amount ("2030 EUR") is not a year. */
-const YEAR_AFTER =
-  /^(?:st|nd|rd|th)?\.?(?:\s*(?:d|men)(?![\p{L}])\.?)?\s*,?\s*(20[2-4]\d)(?!\d|[.,]\d|\s*(?:€|\$|eur|usd|pln|zl|sek|kr|руб))/u;
+/** A calendar year, as people write one beside a day and month. */
+const YEAR = "20[1-4]\\d";
 
-/** The day a person stated, in the year they stated; without a year, the next
- *  such day. A stated year that puts the day in the past gives `null`: a stated
+/** What makes a number after a date an amount ("from 5 January 2030 EUR"), folded. */
+const AMOUNT_AFTER = [
+  "\\d",
+  "[.,]\\d",
+  "\\s*[€£$%/+]",
+  "\\s*[-–]\\s*\\d",
+  "\\s*(?:" +
+    [
+      "eur|euro\\p{L}*|usd|gbp|pln|czk|dkk|nok|sek|chf|uah|zl|kr|rub",
+      "zlot\\p{L}*|dollar\\p{L}*|doler\\p{L}*|pounds?|sterling|kron(?:a|or|er|en|u|y|as|os)",
+      "евро|злот\\p{L}*|доллар\\p{L}*|долар\\p{L}*|фунт\\p{L}*|крон\\p{L}*|руб\\p{L}*|грн|гривен",
+      "gross|net|brutto|bruto|netto|neto|брутто|нетто",
+      "monthly|miesiecznie|monatlich|(?:a|per|pro|im|za|na|i|в|kas)\\s+(?:month|week|day|hour|annum|year|men|menesi|savaite|diena|valanda|val|monat|woche|tag|stunde|maand|dag|uur|miesiac|godzine|manad|manaden|vecka|veckan|timme|timmen|месяц|неделю|день|час)",
+    ].join("|") +
+    ")(?!\\p{L})",
+].join("|");
+
+/** The year written right after a day and month, or after a bare month: "3 January
+ *  2028", "sausio 3 d. 2028 m.", "January 3rd, 2028". */
+const YEAR_AFTER = new RegExp(
+  `^(?:st|nd|rd|th)?\\.?(?:\\s*(?:d|dienos?|diena|men|menesio|menesi)(?!\\p{L})\\.?)?\\s*,?\\s*(?:of\\s+)?` +
+    `(${YEAR})(?!${AMOUNT_AFTER})(?:\\s*(?:m|metu|metai|r|roku|г|год|года|году)(?!\\p{L})\\.?)?`,
+  "u",
+);
+
+/** "2028 m. sausio 3 d.": the year first, after a from- or until-word. */
+const YEAR_FIRST = `(${YEAR})\\s*(?:(?:m|metu)(?!\\p{L})\\.?)?\\s+(\\p{L}+)(?:\\s+(\\d{1,2})(?!\\d))?`;
+
+/** The year of "from 5 January until 20 February 2028" belongs to both days. */
+function yearFromRangeEnd(rest: string, month: number, day: number, swedish: boolean): string | null {
+  const end = rest.match(
+    new RegExp(
+      `^\\.?(?:\\s*d(?!\\p{L})\\.?)?\\s*,?\\s*(?:[-–—]|${swedish ? SV_UNTIL_WORD : UNTIL_WORD}(?!\\p{L}))\\s*(?:(\\d{1,2})\\.?\\s+(\\p{L}+)|(\\p{L}+)\\s+(\\d{1,2})(?!\\d))`,
+      "u",
+    ),
+  );
+  if (!end) return null;
+  const endMonth = monthOf(end[2] ?? end[3], swedish);
+  const year = restAfter(rest, end).match(YEAR_AFTER)?.[1];
+  if (!endMonth || !year) return null;
+  const crossesNewYear = month * 100 + day > endMonth * 100 + Number.parseInt(end[1] ?? end[4], 10);
+  return String(Number(year) - (crossesNewYear ? 1 : 0));
+}
+
+/** The START day a person stated, in the year they stated; without a year, the
+ *  next such day. A stated year that puts it in the past gives `null`: a stated
  *  fact is never replaced by another year. */
-function statedDay(todayIso: string, month: number, day: string, rest: string, yearBefore?: string): string | null {
-  const year = yearBefore ?? rest.match(YEAR_AFTER)?.[1];
-  if (!year) return nextOccurrence(todayIso, month, Number.parseInt(day, 10));
-  const iso = validIsoDate(year, String(month), day);
+function startDay(todayIso: string, month: number, dayText: string, rest: string, swedish: boolean, yearBefore?: string): string | null {
+  const day = Number.parseInt(dayText, 10);
+  const year = yearBefore ?? rest.match(YEAR_AFTER)?.[1] ?? yearFromRangeEnd(rest, month, day, swedish);
+  if (!year) return nextOccurrence(todayIso, month, day);
+  const iso = validIsoDate(year, String(month), dayText);
   return iso !== null && iso >= todayIso ? iso : null;
+}
+
+/** The END day a person stated. A stated year is kept also when it has passed,
+ *  as a written "2019-03-31" is: an expired paper must not look valid. */
+function endDay(anchor: string, month: number, dayText: string, rest: string): string | null {
+  const year = rest.match(YEAR_AFTER)?.[1];
+  return year ? validIsoDate(year, String(month), dayText) : nextOccurrence(anchor, month, Number.parseInt(dayText, 10));
 }
 
 /** What stands in the text right after a match. */
@@ -256,6 +306,17 @@ export function parseStartDate(text: string, todayIso: string): string | null {
     const d = utc(`${iso[1]}-${iso[2]}-${iso[3]}`);
     return Number.isNaN(d.getTime()) ? null : toIso(d);
   }
+  // year-first: "nuo 2028 m. sausio 3 d.", "nuo 2028 m. sausio"
+  const yearFirst = folded.match(
+    new RegExp(`(?:^|[^\\p{L}])${swedish ? SV_FROM_WORD : FROM_WORD}\\s+${YEAR_FIRST}`, "u"),
+  );
+  if (yearFirst) {
+    const month = monthOf(yearFirst[2], swedish);
+    if (month) {
+      const running = !yearFirst[3] && todayIso.startsWith(`${yearFirst[1]}-${String(month).padStart(2, "0")}`);
+      return running ? todayIso : startDay(todayIso, month, yearFirst[3] ?? "1", "", swedish, yearFirst[1]);
+    }
+  }
   // day-first: "nuo 5 spalio" / "from 5 October" / "с 5 октября" / "ab 5. Oktober"
   // NB: `\b` is ASCII-only in JS, so a Cyrillic from-word ("с") gets an
   // explicit non-letter left edge instead.
@@ -264,15 +325,15 @@ export function parseStartDate(text: string, todayIso: string): string | null {
   );
   if (dayFirst) {
     const month = monthOf(dayFirst[2], swedish);
-    if (month) return statedDay(todayIso, month, dayFirst[1], restAfter(folded, dayFirst));
+    if (month) return startDay(todayIso, month, dayFirst[1], restAfter(folded, dayFirst), swedish);
   }
   // month-first: "nuo spalio 5" / "from October 5"
   const monthFirst = folded.match(
-    new RegExp(`(?:^|[^\\p{L}])${swedish ? SV_FROM_WORD : FROM_WORD}\\s+([\\p{L}]+)\\s+(\\d{1,2})(?!\\d)`, "u"),
+    new RegExp(`(?:^|[^\\p{L}])${swedish ? SV_FROM_WORD : FROM_WORD}\\s+([\\p{L}]+)(?:\\s+|\\.\\s+(?=\\d{1,2},?\\s+${YEAR}))(\\d{1,2})(?!\\d)`, "u"),
   );
   if (monthFirst) {
     const month = monthOf(monthFirst[1], swedish);
-    if (month) return statedDay(todayIso, month, monthFirst[2], restAfter(folded, monthFirst));
+    if (month) return startDay(todayIso, month, monthFirst[2], restAfter(folded, monthFirst), swedish);
   }
   // A bare month after the from-word — "nuo spalio", "from October", "с
   // октября" — is how an employer states a start most of the time
@@ -288,7 +349,7 @@ export function parseStartDate(text: string, todayIso: string): string | null {
       const year = restAfter(folded, bareMonth).match(YEAR_AFTER)?.[1];
       const running = utc(todayIso).getUTCMonth() + 1 === month;
       if (year && !(running && Number(year) === utc(todayIso).getUTCFullYear())) {
-        return statedDay(todayIso, month, "1", "", year);
+        return startDay(todayIso, month, "1", "", swedish, year);
       }
       if (running) return todayIso;
       return nextOccurrence(todayIso, month, 1);
@@ -353,7 +414,7 @@ export function parseAvailabilityStart(text: string, todayIso: string): string |
     // "from Monday 4 January" states the calendar day; the weekday only names it.
     const day = after.match(CALENDAR_DAY);
     const month = day ? monthOf(day[3] ?? day[4], swedish) : null;
-    if (day && month) return statedDay(todayIso, month, day[2] ?? day[5], restAfter(after, day), day[1]);
+    if (day && month) return startDay(todayIso, month, day[2] ?? day[5], restAfter(after, day), swedish, day[1]);
     return upcomingWeekdayIso(todayIso, dow, true);
   }
   return null;
@@ -429,19 +490,26 @@ export function parseEndDate(text: string, todayIso: string, startIso: string | 
     new RegExp(`(?:^|[^\\p{L}])${swedish ? SV_UNTIL_WORD : UNTIL_WORD}\\s+(\\d{1,2})[./](\\d{1,2})[./](\\d{4})(?!\\d)`, "u"),
   );
   if (dmy) return validIsoDate(dmy[3], dmy[2], dmy[1]);
+  const yearFirst = folded.match(
+    new RegExp(`(?:^|[^\\p{L}])${swedish ? SV_UNTIL_WORD : UNTIL_WORD}\\s+${YEAR_FIRST}`, "u"),
+  );
+  if (yearFirst?.[3]) {
+    const month = monthOf(yearFirst[2], swedish);
+    if (month) return validIsoDate(yearFirst[1], String(month), yearFirst[3]);
+  }
   const dayFirst = folded.match(
     new RegExp(`(?:^|[^\\p{L}])${swedish ? SV_UNTIL_WORD : UNTIL_WORD}\\s+(\\d{1,2})\\.?\\s+([\\p{L}]+)`, "u"),
   );
   if (dayFirst) {
     const month = monthOf(dayFirst[2], swedish);
-    if (month) return statedDay(anchor, month, dayFirst[1], restAfter(folded, dayFirst));
+    if (month) return endDay(anchor, month, dayFirst[1], restAfter(folded, dayFirst));
   }
   const monthFirst = folded.match(
-    new RegExp(`(?:^|[^\\p{L}])${swedish ? SV_UNTIL_WORD : UNTIL_WORD}\\s+([\\p{L}]+)\\s+(\\d{1,2})(?!\\d)`, "u"),
+    new RegExp(`(?:^|[^\\p{L}])${swedish ? SV_UNTIL_WORD : UNTIL_WORD}\\s+([\\p{L}]+)(?:\\s+|\\.\\s+(?=\\d{1,2},?\\s+${YEAR}))(\\d{1,2})(?!\\d)`, "u"),
   );
   if (monthFirst) {
     const month = monthOf(monthFirst[1], swedish);
-    if (month) return statedDay(anchor, month, monthFirst[2], restAfter(folded, monthFirst));
+    if (month) return endDay(anchor, month, monthFirst[2], restAfter(folded, monthFirst));
   }
   return null;
 }
@@ -461,6 +529,7 @@ export function stripEndDatePhrase(text: string): string {
   const forms = [
     `${until}\\s+\\d{4}-\\d{2}-\\d{2}(?!\\d)`,
     `${until}\\s+\\d{1,2}[./]\\d{1,2}[./]\\d{4}(?!\\d)`,
+    `${until}\\s+${YEAR}\\s*(?:(?:m|metų)(?!\\p{L})\\.?)?\\s+[\\p{L}]+\\s+\\d{1,2}(?!\\d)`,
     `${until}\\s+\\d{1,2}\\.?\\s+[\\p{L}]+`,
     `${until}\\s+[\\p{L}]+\\s+\\d{1,2}(?!\\d)`,
   ];
@@ -475,7 +544,7 @@ export function stripEndDatePhrase(text: string): string {
     if (!numeric && (!word || !monthOf(foldText(word), swedish))) continue;
     const start = m.index + m[1].length;
     const rest = src.slice(start + phrase.length);
-    const year = numeric ? null : rest.toLowerCase().match(YEAR_AFTER);
+    const year = numeric ? null : foldText(rest).match(YEAR_AFTER);
     return (src.slice(0, start) + rest.slice(year?.[0].length ?? 0)).replace(/\s{2,}/g, " ").replace(/\s+([,.;:])/g, "$1").trim();
   }
   return src.trim();
