@@ -1535,6 +1535,8 @@
       "accommodationNote": "Lokalizacje zakwaterowania nie są jeszcze osobną warstwą danych — pojawią się jako realne sygnały, gdy ta warstwa zostanie dodana."
     },
     "world": {
+      "crewUnread": "Nie udało się wczytać osób",
+      "crewUnnamed": "Osoba bez imienia",
       "layersLabel": "Warstwy mapy",
       "layers": {
         "demand": "Popyt",

@@ -1535,6 +1535,8 @@
       "accommodationNote": "Apgyvendinimo vietos dar nėra atskiras duomenų sluoksnis — jos pasirodys kaip realūs signalai, kai sluoksnis bus pridėtas."
     },
     "world": {
+      "crewUnread": "Žmonių perskaityti nepavyko",
+      "crewUnnamed": "Asmuo be vardo",
       "layersLabel": "Žemėlapio sluoksniai",
       "layers": {
         "demand": "Poreikiai",

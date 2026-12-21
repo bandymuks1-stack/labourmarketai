@@ -1535,6 +1535,8 @@
       "accommodationNote": "Boendeplatser är ännu inte ett eget datalager – de visas som verkliga signaler när det lagret har lagts till."
     },
     "world": {
+      "crewUnread": "Personerna kunde inte läsas in",
+      "crewUnnamed": "Person utan namn",
       "layersLabel": "Kartlager",
       "layers": {
         "demand": "Efterfrågan",

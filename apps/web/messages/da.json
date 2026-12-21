@@ -1535,6 +1535,8 @@
       "accommodationNote": "Boligsteder er endnu ikke et særskilt datalag — de vises som reelle signaler, når det lag er tilføjet."
     },
     "world": {
+      "crewUnread": "Personerne kunne ikke indlæses",
+      "crewUnnamed": "Person uden navn",
       "layersLabel": "Kortlag",
       "layers": {
         "demand": "Efterspørgsel",
