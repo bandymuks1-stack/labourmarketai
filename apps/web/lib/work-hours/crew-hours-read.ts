@@ -16,6 +16,7 @@ import { NO_READABLE_NAME, resolveWorkerName, WORKER_NAME_FIELDS } from "@/lib/j
 import { createClient } from "@/lib/supabase/server";
 import { readOrganizationTimesheetsInPeriod } from "@/lib/timesheets/timesheets";
 import { getAllocationsForRange } from "@/lib/work-hours/allocations";
+import { isCountedAllocation } from "@/lib/work-hours/allocations-model";
 import { crewHoursRows, type CrewHoursRow, type CrewJournalEntry } from "@/lib/work-hours/crew-hours";
 
 /**
@@ -158,6 +159,29 @@ async function readJournalEntries(
     .filter((e) => e.work.day >= range.start && e.work.day <= range.end);
 }
 
+/** The entries an organization's counted hour record points at, whatever day that
+ *  record is on: a record of 1 December for an entry of 30 November is the same
+ *  work, and must not be counted in both months' files. */
+async function readRecordedEntryIds(
+  supabase: SupabaseClient,
+  organizationId: string,
+  entries: readonly CrewJournalEntry[],
+): Promise<Set<string>> {
+  const records = await readByIds<{ journal_entry_id: string; status: string | null }>(
+    "records of the entries",
+    entries.flatMap((e) => (e.correctionOf ? [e.work.entryId, e.correctionOf] : [e.work.entryId])),
+    (ids) =>
+      asAny(supabase)
+        .from("work_hour_allocations")
+        .select("id, journal_entry_id, status")
+        .eq("organization_id", organizationId)
+        .is("superseded_by", null)
+        .in("journal_entry_id", ids)
+        .order("id", { ascending: true }),
+  );
+  return new Set(records.filter(isCountedAllocation).map((r) => r.journal_entry_id));
+}
+
 /** Names of the people in the file. The organization's own name for a linked
  *  person stands in when the account row is no longer readable (someone who
  *  has left still has hours to be paid). */
@@ -234,7 +258,8 @@ export async function readCrewHours(
           .in("id", ids)
           .order("id", { ascending: true }),
     );
-    const [workerNames, projects] = await Promise.all([
+    const [recordedEntryIds, workerNames, projects] = await Promise.all([
+      readRecordedEntryIds(supabase, organizationId, entries),
       readWorkerNames(supabase, organizationId, [
         ...new Set([...allocations.rows, ...entries].map((r) => r.workerId)),
       ]),
@@ -253,6 +278,7 @@ export async function readCrewHours(
       rows: crewHoursRows({
         allocations: allocations.rows,
         entries,
+        recordedEntryIds,
         timesheets: timesheets.sheets.map((s) => ({ status: s.status, lines: s.snapshot.lines })),
         workerNames,
         sites: new Map(sites.map((s) => [s.id, { name: s.name, projectId: s.project_id }])),

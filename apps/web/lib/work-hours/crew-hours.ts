@@ -47,6 +47,9 @@ export type CrewTimesheet = {
 export type CrewHoursInput = {
   readonly allocations: readonly WorkHourAllocation[];
   readonly entries: readonly CrewJournalEntry[];
+  /** Entries a counted record of the organization points at, also a record dated
+   *  outside the period. */
+  readonly recordedEntryIds: ReadonlySet<string>;
   /** The organization's timesheets that touch the period: their decision is
    *  the confirmation of the lines they froze. */
   readonly timesheets: readonly CrewTimesheet[];
@@ -123,11 +126,9 @@ export function crewHoursRows(input: CrewHoursInput): CrewHoursRow[] {
   }
 
   const companyDays = new Set<string>();
-  const linkedEntries = new Set<string>();
   for (const a of input.allocations) {
     if (!isCountedAllocation(a)) continue;
     companyDays.add(`${a.workerId}|${a.workDate}`);
-    if (a.journalEntryId) linkedEntries.add(a.journalEntryId);
   }
 
   const name = (workerId: string) => input.workerNames.get(workerId) ?? null;
@@ -159,8 +160,8 @@ export function crewHoursRows(input: CrewHoursInput): CrewHoursRow[] {
     const confirmation = entryConfirmation(e, sheet);
     const companyRecord =
       companyDays.has(`${e.workerId}|${work.day}`) ||
-      linkedEntries.has(work.entryId) ||
-      (e.correctionOf !== null && linkedEntries.has(e.correctionOf));
+      input.recordedEntryIds.has(work.entryId) ||
+      (e.correctionOf !== null && input.recordedEntryIds.has(e.correctionOf));
     rows.push({
       workerId: e.workerId,
       workerName: name(e.workerId),

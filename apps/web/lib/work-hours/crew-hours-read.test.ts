@@ -119,6 +119,38 @@ describe("the crew hours read", () => {
     expect(await hoursOf()).toEqual([]);
   });
 
+  const record = (p: Row): Row => ({
+    id: "a1",
+    organization_id: "org-1",
+    worker_id: "w1",
+    work_date: "2027-01-01",
+    work_object_id: "o1",
+    hours_numeric: 8,
+    source: "manual",
+    status: "recorded",
+    journal_entry_id: "e1",
+    superseded_by: null,
+    ...p,
+  });
+
+  it("an entry the company recorded on a day of another month is not counted in both files", async () => {
+    tables.work_hour_allocations = [record({})];
+    const res = await readCrewHours(DEC);
+    if (res.status !== "ok") throw new Error(res.status);
+    expect(res.rows.map((r) => [r.day, r.hours, r.source, r.notCounted])).toEqual([
+      ["2026-12-02", 8, "journal", "companyRecord"],
+    ]);
+  });
+
+  it.each([{ status: "rejected" }, { superseded_by: "a2" }, { organization_id: "org-2" }])(
+    "a record that does not count here (%o) leaves the entry counted",
+    async (p) => {
+      tables.work_hour_allocations = [record(p)];
+      const res = await readCrewHours(DEC);
+      expect(res.status === "ok" && res.rows.map((r) => r.notCounted)).toEqual([null]);
+    },
+  );
+
   it.each(["work_hour_allocations", "journal_entries", "journal_entry_metrics", "timesheets", "workers"])(
     "a failed %s read is an error, never a shorter file",
     async (table) => {
