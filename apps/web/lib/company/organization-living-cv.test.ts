@@ -319,6 +319,7 @@ describe("loadOrganizationLivingCv current-team capability source", () => {
       workEdges: [],
       workDescriptionCount: 0,
       workContextCount: 0,
+      workContextKinds: [],
       attributedCount: 0,
       partnerWorkUnreadable: false,
     });
@@ -411,7 +412,7 @@ describe("loadOrganizationLivingCv current-team capability source", () => {
       t: (key) => key,
     }));
     expect(html).toContain("companyWorkHistory.timeline (6 / 7)");
-    expect(html).toContain("cvExport.premium.analytics.contextLabel (4 / 14)");
+    expect(html).toContain("companyWorkHistory.business.totals.projects · companyWorkHistory.business.totals.places (4 / 14)");
   });
 
   it("returns unknown count and skills when the current roster read fails", async () => {

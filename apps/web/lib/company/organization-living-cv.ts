@@ -214,6 +214,7 @@ function projectWorkMap(
     workEdges,
     workDescriptionCount: allWork.length,
     workContextCount: contexts.size,
+    workContextKinds: (["project", "place"] as const).filter((kind) => [...contexts.values()].some((context) => context.kind === kind)),
   };
 }
 /** Roster relationships that are a CURRENT team; former employees, students,
