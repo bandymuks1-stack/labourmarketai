@@ -3746,7 +3746,6 @@
     "pageTitle": "Mijn profiel",
     "pageSubtitle": "Wat u doet, wat u kunt en wat dat laat zien — alles op één plek.",
     "editDisclosure": "Beroep, vaardigheden en beschrijving",
-    "aboutDisclosure": "Zo leest u dit profiel",
     "professionLabel": "Uw beroep",
     "professionPlaceholder": "Selecteer een beroep",
     "professionSaved": "Beroep opgeslagen",
@@ -6637,10 +6636,8 @@
       "title": "Projecten en teams"
     },
     "myProjectsTitle": "Mijn projecten",
-    "myProjectsEmpty": "U bent nog aan geen enkel project toegewezen. Zodra een bedrijf u toewijst, verschijnt het project hier.",
+    "myProjectsEmpty": "U bent nog aan geen enkel project toegewezen.",
     "myProjectsUnavailable": "Uw projecten konden nu niet worden gelezen.",
-    "myProjectsHow": "Een project verschijnt hier wanneer een bedrijf u eraan toewijst of wanneer u een uitnodiging om mee te doen accepteert. Uw eigen werkgeschiedenis is al van u, met of zonder project.",
-    "myProjectsNext": "Wat u nu kunt doen",
     "assignmentActive": "Actief",
     "assignmentEnded": "Beëindigd",
     "viaTeam": "via ploeg {team}",
@@ -8243,10 +8240,9 @@
     "thermoMissingBoth": "Onvoldoende marktdata",
     "thermoSmallSample": "Kleine steekproef (n<5) — voorzichtig interpreteren.",
     "readinessPanel": {
-      "title": "Zo verbetert u uw gereedheid",
-      "intro": "Dit kunt u als volgende afronden om uw kaart sterker te maken.",
-      "allReady": "Uw profielkaart is compleet. Documenten tellen niet mee voor gereedheid — voor werk in een bepaald land spreekt u ze vóór de afspraak met de werkgever af.",
-      "countryFit": "Werkt u in een ander land, dan kunnen de wetten daar bepaalde documenten eisen (bijvoorbeeld A1 bij detachering, of een werkvergunning voor wie geen EU- / EER-burger is). U hoeft ze hier niet te uploaden en zonder verlaagt uw gereedheid niet: beide partijen controleren de specifieke documenten vóór de definitieve afspraak. Het systeem belooft nooit het recht om te werken waar de wet een vergunning eist."
+      "title": "Gereedheid",
+      "allReady": "Kaart compleet. Documenten apart.",
+      "countryFit": "Voor werk in een ander land kunnen documenten nodig zijn (bijvoorbeeld A1 of een werkvergunning)."
     },
     "readinessSteps": {
       "pillar": {
@@ -8292,7 +8288,6 @@
     "availabilityFrom": "Beschikbaar vanaf {date}",
     "live": {
       "missingTitle": "Ontbreekt nog",
-      "missingNone": "Er ontbreekt niets essentieels.",
       "historyTitle": "Waar u gewerkt heeft",
       "historyEmpty": "Er zijn nog geen dienstverbanden vastgelegd.",
       "orgUnknown": "(organisatie niet getoond)",
@@ -8930,9 +8925,7 @@
         "attributedTime": "Aan deze vaardigheid toegewezen",
         "confirmedTime": "Door de leidinggevende bevestigd: {hours}",
         "activityLabel": "Fragment uit de registratie",
-        "contextLabel": "Werkcontext",
-        "mapTitle": "Vaardighedenkaart",
-        "workNodes": "Werk"
+        "contextLabel": "Werkcontext"
       },
       "eyebrowFallback": "Levend cv",
       "facts": {
@@ -16515,7 +16508,6 @@
     "panel": {
       "regionLabel": "Context",
       "workTitle": "Uw werk nu",
-      "workHeadline": "Dit is wat uw eigen gegevens over dit moment zeggen.",
       "workHeadlineQuiet": "Er staat niets gepland in uw periode en er is niets te laat.",
       "loading": "Lezen…",
       "close": "Sluiten",
@@ -16570,8 +16562,7 @@
       "suggestOverdue": "{count, plural, one {# taak is over de einddatum heen} other {# taken zijn over hun einddatum heen}}.",
       "suggestLogToday": "U werkt vandaag en er is nog niets vastgelegd.",
       "suggestReserve": "Er valt morgen een deadline en morgen is bijna vrij.",
-      "suggestReserveNamed": "„{label}” moet morgen af, en morgen is bijna vrij.",
-      "suggestBasis": "Uit uw eigen agenda en taken."
+      "suggestReserveNamed": "„{label}” moet morgen af, en morgen is bijna vrij."
     },
     "ai": {
       "dimension": {
@@ -16820,6 +16811,7 @@
     "evidenceSelfConfirmed": "Door uzelf bevestigd — nog niet onafhankelijk bevestigd",
     "evidenceClientAccepted": "Geaccepteerd door de opdrachtgever — niet bevestigd door een werkgever",
     "employerConfirmed": "Bevestigd door {org}, {date}",
+    "employerConfirmedUnnamed": "Bevestigd door een werkgever, {date}",
     "employerConfirmedNoDate": "Bevestigd door een werkgever",
     "systemDerived": "Afgeleid uit: {source}"
   },
@@ -20878,7 +20870,6 @@
     "unavailable": "Uw organisaties konden nu niet worden gelezen.",
     "eyebrow": "Organisaties en leiding",
     "title": "Organisaties die u leidt",
-    "subtitle": "Organisaties waarvan u eigenaar bent of die u leidt, de verklaarde bedrijfsperiodes en hun volledige geschiedenis.",
     "unnamed": "Organisatie nog zonder naam",
     "role": {
       "owner": "Eigenaar",
@@ -20897,7 +20888,6 @@
       "stated": "juridische relatie verklaard"
     },
     "openHistory": "Bedrijfsgeschiedenis openen",
-    "note": "Leiding geven aan een organisatie staat los van uw eigen werk: de uren van de organisatie tellen nooit als de uwe.",
     "formerly": "voorheen {names}"
   },
   "historyQuality": {
@@ -21709,7 +21699,6 @@
     "derived": "uit vermeldingen",
     "countriesTitle": "Landen — open de banen daar",
     "ads": "{count, plural, one {# vacature} other {# vacatures}}",
-    "scopeAll": "Geteld over alle open vacatures.",
     "scopeWindow": "Landen en vaardigheden geteld over de {window} nieuwste vacatures.",
     "provenTitle": "Uw aangetoonde vaardigheden waar werkgevers om vragen",
     "onCvTitle": "Op uw cv, nog niet bevestigd door werk",

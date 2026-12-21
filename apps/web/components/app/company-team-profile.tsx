@@ -172,6 +172,8 @@ function ContactAction({
 
 const LIVING = `${TEAM}.living`;
 const PROJECTS_SHOWN = 8;
+const OVERVIEW_PROJECTS = 3;
+const OVERVIEW_PHOTOS = 4;
 
 const CAPABILITY_LABEL: Readonly<Record<string, string>> = {
   training_provider: "organizationCapabilities.choices.training.label",
@@ -199,14 +201,22 @@ function numberFormatter(locale: string) {
   return (n: number) => nf.format(n);
 }
 
-function Panel({ title, testId, children }: { readonly title: string; readonly testId: string; readonly children: ReactNode }) {
+function Panel({ title, testId, action, children }: {
+  readonly title: string;
+  readonly testId: string;
+  readonly action?: ReactNode;
+  readonly children: ReactNode;
+}) {
   return (
     <section
       aria-label={title}
       data-testid={testId}
       className="flex min-w-0 flex-col gap-4 rounded-card border border-border-subtle bg-surface-1 p-4 sm:p-5"
     >
-      <h3 className="font-display text-card-title font-semibold text-text-primary">{title}</h3>
+      <header className="flex min-w-0 flex-wrap items-center justify-between gap-x-3">
+        <h3 className="font-display text-card-title font-semibold text-text-primary">{title}</h3>
+        {action}
+      </header>
       {children}
     </section>
   );
@@ -238,7 +248,8 @@ function FactStrip({
   readonly t: CompanyTeamTranslate;
   readonly num: (n: number) => string;
 }) {
-  const figures = living.figures.filter((figure) => figure.key !== "years" && figure.key !== "hours" && figure.key !== "team");
+  // The team has its own panel, and the recorded years their own card.
+  const figures = living.figures.filter((figure) => figure.key === "hours" || figure.key === "projects");
   if (figures.length === 0) return null;
   return (
     <dl
@@ -357,7 +368,7 @@ function Gallery({
             {overlay ? (
               <a
                 href={more.href}
-                aria-label={more.label}
+                aria-label={`+${more.count} · ${more.label}`}
                 className="absolute inset-0 flex items-center justify-center rounded-card bg-surface-1/80 font-display text-xl font-bold text-text-primary"
               >
                 +{more.count}
@@ -444,6 +455,9 @@ function OrganizationLivingCv({
   readonly tab: OrganizationLivingTab;
   readonly tabHref: Readonly<Record<OrganizationLivingTab, string>>;
 }) {
+  // More projects exist than the cards read: a number would name a cut list as whole.
+  const moreProjects = living.projects?.hasMoreRunning === true || living.projects?.hasMoreCompleted === true;
+  const overviewLink = "inline-flex min-h-11 items-center text-sm font-medium text-brand-blue hover:underline";
   const num = numberFormatter(locale);
   const hours = (n: number) => t(`${LIVING}.hours`, { hours: num(n) });
   const { hero, about } = view;
@@ -497,16 +511,52 @@ function OrganizationLivingCv({
             </p>
           ) : null}
           <FactStrip living={living} t={t} num={num} />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <CurrentTeam living={living} t={t} />
-            <Competencies living={living} t={t} />
-          </div>
           <OrganizationLivingActivity
             historyDetail={living.historyDetail}
             locale={locale}
             t={t}
-            action={<a href={tabHref.experience} className="text-sm font-medium text-brand-blue hover:underline">{t(`${LIVING}.tabs.experience`)} <span aria-hidden>→</span></a>}
+            action={<a href={tabHref.experience} className={overviewLink}>{t(`${LIVING}.tabs.experience`)} <span aria-hidden>→</span></a>}
           />
+          {allProjects.length > 0 ? (
+            <Panel
+              title={t(`${LIVING}.tabs.projects`)}
+              testId="org-living-projects-preview"
+              action={allProjects.length > OVERVIEW_PROJECTS || moreProjects ? (
+                <a href={tabHref.projects} className={overviewLink}>
+                  {moreProjects ? t(`${LIVING}.tabs.projects`) : t("common.disclosure.showAll", { count: allProjects.length })} <span aria-hidden>→</span>
+                </a>
+              ) : undefined}
+            >
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {allProjects.slice(0, OVERVIEW_PROJECTS).map(({ p, status }) => (
+                  <ProjectCard
+                    key={p.id}
+                    project={p}
+                    status={status}
+                    href={workspaceHref(`/${locale}/dashboard/projects/${p.id}`, organizationId)}
+                    t={t}
+                  />
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
+          {living.gallery.length > 0 ? (
+            <Panel title={t(`${LIVING}.tabs.gallery`)} testId="org-living-gallery-preview">
+              <Gallery
+                photos={living.gallery.slice(0, OVERVIEW_PHOTOS)}
+                more={{
+                  count: living.gallery.length - OVERVIEW_PHOTOS,
+                  href: tabHref.gallery,
+                  label: t("common.disclosure.showAll", { count: living.gallery.length }),
+                }}
+                testId="org-living-photos-preview"
+              />
+            </Panel>
+          ) : null}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <CurrentTeam living={living} t={t} />
+            <Competencies living={living} t={t} />
+          </div>
         </div>
       ) : (
         <CompactIdentity name={hero.name} t={t} />

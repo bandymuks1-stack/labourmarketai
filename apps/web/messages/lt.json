@@ -3746,7 +3746,6 @@
     "pageTitle": "Mano profilis",
     "pageSubtitle": "Ką dirbate, ką mokate ir kuo galite tai parodyti — viskas vienoje vietoje.",
     "editDisclosure": "Profesija, įgūdžiai ir aprašymas",
-    "aboutDisclosure": "Kaip skaityti šį profilį",
     "professionLabel": "Jūsų profesija",
     "professionPlaceholder": "Pasirinkite profesiją",
     "professionSaved": "Profesija išsaugota",
@@ -6637,10 +6636,8 @@
       "title": "Projektai ir komandos"
     },
     "myProjectsTitle": "Mano projektai",
-    "myProjectsEmpty": "Kol kas neturite priskirtų projektų. Kai įmonė jus priskirs, projektą matysite čia.",
+    "myProjectsEmpty": "Kol kas neturite priskirtų projektų.",
     "myProjectsUnavailable": "Šiuo metu nepavyko perskaityti jūsų projektų.",
-    "myProjectsHow": "Projektas čia atsiranda, kai įmonė jus į jį priskiria arba kai priimate kvietimą prisijungti. Jūsų darbo istorija jau priklauso jums, nesvarbu, ar esate projekte.",
-    "myProjectsNext": "Ką galite daryti dabar",
     "assignmentActive": "Aktyvus",
     "assignmentEnded": "Užbaigtas",
     "viaTeam": "per komandą {team}",
@@ -8243,10 +8240,9 @@
     "thermoMissingBoth": "Nepakanka rinkos duomenų",
     "thermoSmallSample": "Maža imtis (n<5) — vertinkite atsargiai.",
     "readinessPanel": {
-      "title": "Kaip pagerinti pasirengimą",
-      "intro": "Štai ką dar verta sutvarkyti, kad jūsų kortelė būtų stipresnė.",
-      "allReady": "Jūsų kortelė užpildyta. Dokumentai į pasirengimą neįskaičiuojami — darbui konkrečioje šalyje jie aptariami su darbdaviu prieš susitarimą.",
-      "countryFit": "Dirbant kitoje šalyje jos įstatymai gali reikalauti tam tikrų dokumentų (pvz., komandiruojant — A1, ne ES / EEE piliečiams — leidimo dirbti). Jų įkelti čia nereikia ir jų nebuvimas nemažina jūsų pasirengimo: konkrečius dokumentus abi šalys patikrina prieš galutinį susitarimą. Sistema nežada teisės dirbti ten, kur įstatymas reikalauja leidimo."
+      "title": "Pasirengimas",
+      "allReady": "Kortelė užpildyta. Dokumentai — atskirai.",
+      "countryFit": "Dirbant kitoje šalyje gali reikėti dokumentų (pvz., A1 arba leidimo dirbti)."
     },
     "readinessSteps": {
       "pillar": {
@@ -8292,7 +8288,6 @@
     "availabilityFrom": "Laisvas nuo {date}",
     "live": {
       "missingTitle": "Dar trūksta",
-      "missingNone": "Nieko esminio netrūksta.",
       "historyTitle": "Kur dirbote",
       "historyEmpty": "Kol kas neįrašyta nė vieno darbo ryšio.",
       "orgUnknown": "(organizacija nerodoma)",
@@ -8931,9 +8926,7 @@
         "attributedTime": "Šiam įgūdžiui priskirta",
         "confirmedTime": "Vadovo patvirtinta: {hours}",
         "activityLabel": "Įrašo ištrauka",
-        "contextLabel": "Darbo kontekstas",
-        "mapTitle": "Kompetencijų žemėlapis",
-        "workNodes": "Darbai"
+        "contextLabel": "Darbo kontekstas"
       },
       "eyebrowFallback": "Gyvas CV",
       "facts": {
@@ -16515,7 +16508,6 @@
     "panel": {
       "regionLabel": "Kontekstas",
       "workTitle": "Jūsų darbas dabar",
-      "workHeadline": "Štai ką apie dabartį sako jūsų įrašai.",
       "workHeadlineQuiet": "Jūsų laikotarpyje nieko nesuplanuota ir nieko nevėluoja.",
       "loading": "Skaitoma…",
       "close": "Uždaryti",
@@ -16570,8 +16562,7 @@
       "suggestOverdue": "{count, plural, one {# užduotis jau pradelsta} few {# užduotys jau pradelstos} other {# užduočių jau pradelsta}}.",
       "suggestLogToday": "Šiandien dirbate, o nieko dar neužrašyta.",
       "suggestReserve": "Rytoj terminas, o rytojus beveik laisvas.",
-      "suggestReserveNamed": "„{label}“ terminas rytoj, o rytojus beveik laisvas.",
-      "suggestBasis": "Iš jūsų kalendoriaus ir užduočių."
+      "suggestReserveNamed": "„{label}“ terminas rytoj, o rytojus beveik laisvas."
     },
     "ai": {
       "dimension": {
@@ -16820,6 +16811,7 @@
     "evidenceSelfConfirmed": "Patvirtinote jūs — nepriklausomo patvirtinimo dar nėra",
     "evidenceClientAccepted": "Užsakovo priimta — darbdavio nepatvirtinta",
     "employerConfirmed": "Patvirtino {org}, {date}",
+    "employerConfirmedUnnamed": "Patvirtino darbdavys, {date}",
     "employerConfirmedNoDate": "Patvirtino darbdavys",
     "systemDerived": "Išvesta iš: {source}"
   },
@@ -20878,7 +20870,6 @@
     "unavailable": "Jūsų organizacijų dabar nepavyko perskaityti.",
     "eyebrow": "Organizacijos ir vadovavimas",
     "title": "Organizacijos, kurioms vadovaujate",
-    "subtitle": "Organizacijos, kurias valdote ar kurioms vadovaujate, joms nurodyti verslo laikotarpiai ir visa jų istorija.",
     "unnamed": "Organizacija dar be pavadinimo",
     "role": {
       "owner": "Savininkas",
@@ -20897,7 +20888,6 @@
       "stated": "teisinis ryšys nurodytas"
     },
     "openHistory": "Atverti verslo istoriją",
-    "note": "Vadovavimas organizacijai rodomas atskirai nuo jūsų darbo: organizacijos valandos niekada nepriskiriamos jums.",
     "formerly": "anksčiau {names}"
   },
   "historyQuality": {
@@ -21709,7 +21699,6 @@
     "derived": "iš įrašų",
     "countriesTitle": "Šalys — atverkite ten esančius darbus",
     "ads": "{count, plural, one {# skelbimas} few {# skelbimai} many {# skelbimo} other {# skelbimų}}",
-    "scopeAll": "Skaičiuota iš visų atvirų skelbimų.",
     "scopeWindow": "Šalys ir įgūdžiai skaičiuoti iš {window} naujausių skelbimų.",
     "provenTitle": "Jūsų įrodyti įgūdžiai, kurių ieško darbdaviai",
     "onCvTitle": "Yra jūsų CV, bet dar nepatvirtinti darbu",
