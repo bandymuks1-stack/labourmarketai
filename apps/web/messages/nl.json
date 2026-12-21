@@ -6637,10 +6637,8 @@
       "title": "Projecten en teams"
     },
     "myProjectsTitle": "Mijn projecten",
-    "myProjectsEmpty": "U bent nog aan geen enkel project toegewezen. Zodra een bedrijf u toewijst, verschijnt het project hier.",
+    "myProjectsEmpty": "U bent nog aan geen enkel project toegewezen.",
     "myProjectsUnavailable": "Uw projecten konden nu niet worden gelezen.",
-    "myProjectsHow": "Een project verschijnt hier wanneer een bedrijf u eraan toewijst of wanneer u een uitnodiging om mee te doen accepteert. Uw eigen werkgeschiedenis is al van u, met of zonder project.",
-    "myProjectsNext": "Wat u nu kunt doen",
     "assignmentActive": "Actief",
     "assignmentEnded": "Beëindigd",
     "viaTeam": "via ploeg {team}",
@@ -16515,7 +16513,6 @@
     "panel": {
       "regionLabel": "Context",
       "workTitle": "Uw werk nu",
-      "workHeadline": "Dit is wat uw eigen gegevens over dit moment zeggen.",
       "workHeadlineQuiet": "Er staat niets gepland in uw periode en er is niets te laat.",
       "loading": "Lezen…",
       "close": "Sluiten",
@@ -16570,8 +16567,7 @@
       "suggestOverdue": "{count, plural, one {# taak is over de einddatum heen} other {# taken zijn over hun einddatum heen}}.",
       "suggestLogToday": "U werkt vandaag en er is nog niets vastgelegd.",
       "suggestReserve": "Er valt morgen een deadline en morgen is bijna vrij.",
-      "suggestReserveNamed": "„{label}” moet morgen af, en morgen is bijna vrij.",
-      "suggestBasis": "Uit uw eigen agenda en taken."
+      "suggestReserveNamed": "„{label}” moet morgen af, en morgen is bijna vrij."
     },
     "ai": {
       "dimension": {
@@ -20878,7 +20874,6 @@
     "unavailable": "Uw organisaties konden nu niet worden gelezen.",
     "eyebrow": "Organisaties en leiding",
     "title": "Organisaties die u leidt",
-    "subtitle": "Organisaties waarvan u eigenaar bent of die u leidt, de verklaarde bedrijfsperiodes en hun volledige geschiedenis.",
     "unnamed": "Organisatie nog zonder naam",
     "role": {
       "owner": "Eigenaar",
@@ -20897,7 +20892,6 @@
       "stated": "juridische relatie verklaard"
     },
     "openHistory": "Bedrijfsgeschiedenis openen",
-    "note": "Leiding geven aan een organisatie staat los van uw eigen werk: de uren van de organisatie tellen nooit als de uwe.",
     "formerly": "voorheen {names}"
   },
   "historyQuality": {

@@ -2088,7 +2088,7 @@
       "title": "[EN] Draft — projects and teams"
     },
     "myProjectsTitle": "Mine prosjekter",
-    "myProjectsEmpty": "Du er ennå ikke tildelt noe prosjekt. Når et selskap tildeler deg, vises prosjektet her.",
+    "myProjectsEmpty": "Du er ennå ikke tildelt noe prosjekt.",
     "myProjectsUnavailable": "Prosjektene dine kunne ikke leses akkurat nå.",
     "assignmentActive": "Aktiv",
     "assignmentEnded": "Avsluttet",
@@ -5253,7 +5253,6 @@
     "panel": {
       "regionLabel": "[EN] Context",
       "workTitle": "[EN] Your work right now",
-      "workHeadline": "[EN] This is what your own records say about right now.",
       "workHeadlineQuiet": "[EN] Nothing is planned in your window, and nothing is overdue.",
       "loading": "[EN] Reading…",
       "close": "[EN] Close",
@@ -5308,8 +5307,7 @@
       "suggestOverdue": "[EN] {count} tasks are past their due day.",
       "suggestLogToday": "[EN] You are working today and nothing is logged yet.",
       "suggestReserve": "[EN] A deadline lands tomorrow, and tomorrow is nearly free.",
-      "suggestReserveNamed": "[EN] „{label}“ is due tomorrow, and tomorrow is nearly free.",
-      "suggestBasis": "[EN] From your own calendar and tasks."
+      "suggestReserveNamed": "[EN] „{label}“ is due tomorrow, and tomorrow is nearly free."
     },
     "ai": {
       "dimension": {

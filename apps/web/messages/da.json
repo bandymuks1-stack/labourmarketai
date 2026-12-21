@@ -6176,10 +6176,8 @@
       "title": "Draft — projekter og hold"
     },
     "myProjectsTitle": "Mine projekter",
-    "myProjectsEmpty": "Du er endnu ikke tildelt noget projekt. Når en virksomhed tildeler dig, vises projektet her.",
+    "myProjectsEmpty": "Du er endnu ikke tildelt noget projekt.",
     "myProjectsUnavailable": "Dine projekter kunne ikke læses lige nu.",
-    "myProjectsHow": "Et projekt vises her, når en virksomhed tildeler dig det, eller når du accepterer en invitation til at deltage i det. Din egen arbejdshistorik er allerede din, med eller uden et projekt.",
-    "myProjectsNext": "Hvad du kan gøre nu",
     "assignmentActive": "Aktiv",
     "assignmentEnded": "Afsluttet",
     "viaTeam": "via hold {team}",
@@ -16054,7 +16052,6 @@
     "panel": {
       "regionLabel": "Kontekst",
       "workTitle": "Dit arbejde lige nu",
-      "workHeadline": "Dette siger dine egne registreringer om lige nu.",
       "workHeadlineQuiet": "Intet er planlagt i dit tidsvindue, og intet er forsinket.",
       "loading": "Læser…",
       "close": "Luk",
@@ -16109,8 +16106,7 @@
       "suggestOverdue": "{count, plural, one {# opgave har passeret sin forfaldsdag} other {# opgaver har passeret deres forfaldsdag}}.",
       "suggestLogToday": "Du arbejder i dag, og intet er registreret endnu.",
       "suggestReserve": "En frist falder i morgen, og i morgen er næsten ledig.",
-      "suggestReserveNamed": "“{label}” skal være færdig i morgen, og i morgen er næsten ledig.",
-      "suggestBasis": "Ud fra din egen kalender og dine egne opgaver."
+      "suggestReserveNamed": "“{label}” skal være færdig i morgen, og i morgen er næsten ledig."
     },
     "ai": {
       "dimension": {
@@ -20417,7 +20413,6 @@
     "unavailable": "Dine organisationer kunne ikke læses lige nu.",
     "eyebrow": "Organisationer og ledelse",
     "title": "Organisationer, du leder",
-    "subtitle": "Organisationer, du ejer eller leder, de forretningsperioder, der er angivet for dem, og deres fulde historik.",
     "unnamed": "Organisation uden navn endnu",
     "role": {
       "owner": "Ejer",
@@ -20436,7 +20431,6 @@
       "stated": "juridisk forhold angivet"
     },
     "openHistory": "Åbn forretningshistorikken",
-    "note": "Ledelse af en organisation vises adskilt fra dit eget arbejde: organisationens timer tælles aldrig som dine.",
     "formerly": "tidligere {names}"
   },
   "historyQuality": {

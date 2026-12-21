@@ -6637,10 +6637,8 @@
       "title": "Projekte und Teams"
     },
     "myProjectsTitle": "Meine Projekte",
-    "myProjectsEmpty": "Sie sind noch keinem Projekt zugewiesen. Sobald ein Unternehmen Sie zuweist, erscheint das Projekt hier.",
+    "myProjectsEmpty": "Sie sind noch keinem Projekt zugewiesen.",
     "myProjectsUnavailable": "Ihre Projekte konnten gerade nicht gelesen werden.",
-    "myProjectsHow": "Ein Projekt erscheint hier, sobald ein Unternehmen Sie ihm zuweist oder Sie eine Einladung annehmen. Ihre eigene Arbeitshistorie gehört Ihnen bereits – mit oder ohne Projekt.",
-    "myProjectsNext": "Was Sie jetzt tun können",
     "assignmentActive": "Aktiv",
     "assignmentEnded": "Beendet",
     "viaTeam": "über Team {team}",
@@ -16515,7 +16513,6 @@
     "panel": {
       "regionLabel": "Kontext",
       "workTitle": "Ihre Arbeit gerade jetzt",
-      "workHeadline": "Das sagen Ihre eigenen Aufzeichnungen über den Moment.",
       "workHeadlineQuiet": "In Ihrem Zeitraum ist nichts geplant und nichts überfällig.",
       "loading": "Wird gelesen…",
       "close": "Schließen",
@@ -16570,8 +16567,7 @@
       "suggestOverdue": "{count, plural, one {# Aufgabe ist über ihrem Fälligkeitstag} other {# Aufgaben sind über ihrem Fälligkeitstag}}.",
       "suggestLogToday": "Sie arbeiten heute und es ist noch nichts eingetragen.",
       "suggestReserve": "Morgen fällt eine Frist an, und morgen ist fast frei.",
-      "suggestReserveNamed": "„{label}“ ist morgen fällig, und morgen ist fast frei.",
-      "suggestBasis": "Aus Ihrem eigenen Kalender und Ihren Aufgaben."
+      "suggestReserveNamed": "„{label}“ ist morgen fällig, und morgen ist fast frei."
     },
     "ai": {
       "dimension": {
@@ -20878,7 +20874,6 @@
     "unavailable": "Ihre Organisationen konnten gerade nicht gelesen werden.",
     "eyebrow": "Organisationen und Leitung",
     "title": "Organisationen, die Sie leiten",
-    "subtitle": "Organisationen, die Ihnen gehören oder die Sie leiten, die für sie erklärten Geschäftszeiträume und ihre ganze Geschichte.",
     "unnamed": "Organisation noch ohne Namen",
     "role": {
       "owner": "Inhaber",
@@ -20897,7 +20892,6 @@
       "stated": "rechtliche Beziehung erklärt"
     },
     "openHistory": "Unternehmensgeschichte öffnen",
-    "note": "Die Leitung einer Organisation wird getrennt von Ihrer eigenen Arbeit gezeigt: Stunden der Organisation zählen nie als Ihre.",
     "formerly": "früher {names}"
   },
   "historyQuality": {

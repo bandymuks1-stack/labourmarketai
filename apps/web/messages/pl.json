@@ -6637,10 +6637,8 @@
       "title": "Projekty i zespoły"
     },
     "myProjectsTitle": "Moje projekty",
-    "myProjectsEmpty": "Nie są Państwo jeszcze przypisani do żadnego projektu. Gdy firma Państwa przypisze, projekt pojawi się tutaj.",
+    "myProjectsEmpty": "Nie są Państwo jeszcze przypisani do żadnego projektu.",
     "myProjectsUnavailable": "Nie udało się teraz odczytać Państwa projektów.",
-    "myProjectsHow": "Projekt pojawi się tutaj, gdy firma Państwa do niego przypisze lub gdy przyjmą Państwo zaproszenie. Państwa historia pracy już należy do Państwa – z projektem lub bez.",
-    "myProjectsNext": "Co mogą Państwo zrobić teraz",
     "assignmentActive": "Aktywne",
     "assignmentEnded": "Zakończone",
     "viaTeam": "przez zespół {team}",
@@ -16515,7 +16513,6 @@
     "panel": {
       "regionLabel": "Kontekst",
       "workTitle": "Państwa praca teraz",
-      "workHeadline": "Oto, co Państwa własne zapisy mówią o teraźniejszości.",
       "workHeadlineQuiet": "W Państwa oknie czasowym nic nie jest zaplanowane i nic nie jest zaległe.",
       "loading": "Wczytywanie…",
       "close": "Zamknij",
@@ -16570,8 +16567,7 @@
       "suggestOverdue": "{count, plural, one {# zadanie ma przekroczony termin} few {# zadania mają przekroczony termin} many {# zadań ma przekroczony termin} other {# zadania ma przekroczony termin}}.",
       "suggestLogToday": "Pracują Państwo dziś, a nic jeszcze nie zostało zapisane w dzienniku.",
       "suggestReserve": "Jutro mija termin, a jutrzejszy dzień jest niemal wolny.",
-      "suggestReserveNamed": "„{label}” ma termin jutro, a jutrzejszy dzień jest niemal wolny.",
-      "suggestBasis": "Na podstawie Państwa kalendarza i zadań."
+      "suggestReserveNamed": "„{label}” ma termin jutro, a jutrzejszy dzień jest niemal wolny."
     },
     "ai": {
       "dimension": {
@@ -20878,7 +20874,6 @@
     "unavailable": "Nie udało się teraz odczytać Państwa organizacji.",
     "eyebrow": "Organizacje i kierowanie",
     "title": "Organizacje, którymi Państwo kierują",
-    "subtitle": "Organizacje, których są Państwo właścicielem lub którymi Państwo zarządzają, zadeklarowane dla nich okresy działalności i ich pełna historia.",
     "unnamed": "Organizacja jeszcze bez nazwy",
     "role": {
       "owner": "Właściciel",
@@ -20897,7 +20892,6 @@
       "stated": "zadeklarowano związek prawny"
     },
     "openHistory": "Otwórz historię firmy",
-    "note": "Kierowanie organizacją jest pokazane osobno od Państwa własnej pracy: godziny organizacji nigdy nie liczą się jako Państwa.",
     "formerly": "dawniej {names}"
   },
   "historyQuality": {
