@@ -8240,10 +8240,9 @@
     "thermoMissingBoth": "Onvoldoende marktdata",
     "thermoSmallSample": "Kleine steekproef (n<5) — voorzichtig interpreteren.",
     "readinessPanel": {
-      "title": "Zo verbetert u uw gereedheid",
-      "intro": "Dit kunt u als volgende afronden om uw kaart sterker te maken.",
-      "allReady": "Uw profielkaart is compleet. Documenten tellen niet mee voor gereedheid — voor werk in een bepaald land spreekt u ze vóór de afspraak met de werkgever af.",
-      "countryFit": "Werkt u in een ander land, dan kunnen de wetten daar bepaalde documenten eisen (bijvoorbeeld A1 bij detachering, of een werkvergunning voor wie geen EU- / EER-burger is). U hoeft ze hier niet te uploaden en zonder verlaagt uw gereedheid niet: beide partijen controleren de specifieke documenten vóór de definitieve afspraak. Het systeem belooft nooit het recht om te werken waar de wet een vergunning eist."
+      "title": "Gereedheid",
+      "allReady": "Kaart compleet. Documenten apart.",
+      "countryFit": "Voor werk in een ander land kunnen documenten nodig zijn (bijvoorbeeld A1 of een werkvergunning)."
     },
     "readinessSteps": {
       "pillar": {
@@ -16812,6 +16811,7 @@
     "evidenceSelfConfirmed": "Door uzelf bevestigd — nog niet onafhankelijk bevestigd",
     "evidenceClientAccepted": "Geaccepteerd door de opdrachtgever — niet bevestigd door een werkgever",
     "employerConfirmed": "Bevestigd door {org}, {date}",
+    "employerConfirmedUnnamed": "Bevestigd door een werkgever, {date}",
     "employerConfirmedNoDate": "Bevestigd door een werkgever",
     "systemDerived": "Afgeleid uit: {source}"
   },

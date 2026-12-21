@@ -8240,10 +8240,9 @@
     "thermoMissingBoth": "Nepakanka rinkos duomenų",
     "thermoSmallSample": "Maža imtis (n<5) — vertinkite atsargiai.",
     "readinessPanel": {
-      "title": "Kaip pagerinti pasirengimą",
-      "intro": "Štai ką dar verta sutvarkyti, kad jūsų kortelė būtų stipresnė.",
-      "allReady": "Jūsų kortelė užpildyta. Dokumentai į pasirengimą neįskaičiuojami — darbui konkrečioje šalyje jie aptariami su darbdaviu prieš susitarimą.",
-      "countryFit": "Dirbant kitoje šalyje jos įstatymai gali reikalauti tam tikrų dokumentų (pvz., komandiruojant — A1, ne ES / EEE piliečiams — leidimo dirbti). Jų įkelti čia nereikia ir jų nebuvimas nemažina jūsų pasirengimo: konkrečius dokumentus abi šalys patikrina prieš galutinį susitarimą. Sistema nežada teisės dirbti ten, kur įstatymas reikalauja leidimo."
+      "title": "Pasirengimas",
+      "allReady": "Kortelė užpildyta. Dokumentai — atskirai.",
+      "countryFit": "Dirbant kitoje šalyje gali reikėti dokumentų (pvz., A1 arba leidimo dirbti)."
     },
     "readinessSteps": {
       "pillar": {
@@ -16812,6 +16811,7 @@
     "evidenceSelfConfirmed": "Patvirtinote jūs — nepriklausomo patvirtinimo dar nėra",
     "evidenceClientAccepted": "Užsakovo priimta — darbdavio nepatvirtinta",
     "employerConfirmed": "Patvirtino {org}, {date}",
+    "employerConfirmedUnnamed": "Patvirtino darbdavys, {date}",
     "employerConfirmedNoDate": "Patvirtino darbdavys",
     "systemDerived": "Išvesta iš: {source}"
   },
