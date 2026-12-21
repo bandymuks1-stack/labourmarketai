@@ -1,16 +1,18 @@
 name: Re-run a deploy that never reached the VPS
 
-# A deploy whose three SSH tries all timed out shipped nothing (deploy-vps.yml,
-# "VPS NETWORK"): 9 of the 100 runs up to 2026-12-21, 8 of them in three days.
-# All three tries leave from ONE runner and so from one address. This re-runs the
-# failed job of that same run ONCE, on a new runner with a new address.
+# A deploy whose three SSH tries all failed to connect shipped nothing
+# (deploy-vps.yml, "VPS NETWORK"). It depends on the runner: up to 2026-12-21,
+# 8 of 15 deploys from runners in AWS never connected, 4 of 75 from Azure, and no
+# deploy connected after a failed first try. GitHub picks the runner, so this
+# re-runs that same run on new ones, at most twice.
 #
-# It ships nothing itself. The re-run is the same deploy-vps.yml run, so it waits
-# in the `deploy-vps` group, reuses the tested artefact, still never deploys
-# backwards, and its production checks follow it. Any other failure (freeze,
-# build, a receiver that rolled back, a failed production check) is left alone.
-# When a newer deploy is already waiting or running nothing is re-run: that one
-# carries this commit too, and a re-run would push it out of the queue.
+# It ships nothing itself. The WHOLE run is re-run, so the deploy freeze is asked
+# again, the run waits in the `deploy-vps` group, never deploys backwards, and its
+# production checks follow it. Any other failure (freeze, build, a receiver that
+# rolled back, a failed production check) is left alone, and so is every manual
+# dispatch: a rollback or an emergency is the owner's to repeat.
+# When another deploy is waiting or running nothing is re-run: that one carries
+# this commit too, and a re-run would push it out of the queue.
 
 on:
   workflow_run:
@@ -19,30 +21,31 @@ on:
     branches: [main]
 
 permissions:
-  actions: write # re-run the failed job
+  actions: write # re-run the run
   checks: read # the deploy job's own error line
 
 jobs:
   rerun:
-    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event == 'workflow_run' && github.event.workflow_run.run_attempt < 3
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Re-run once, only when no SSH connection was made and no newer deploy waits
+      - name: Re-run on new runners, only when no SSH connection was made and no other deploy waits
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
           set -euo pipefail
           api="repos/${GITHUB_REPOSITORY}"
+          now=$(gh api "$api/actions/runs/$RUN" --jq '"\(.run_attempt) \(.status)"')
+          if [ "$now" != "$ATTEMPT completed" ]; then echo "attempt $ATTEMPT is no longer the last one: nothing re-run"; exit 0; fi
           failed=$(gh api "$api/actions/runs/$RUN/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion == "failure") | "\(.id) \(.name)"] | join("\n")')
           if ! [[ "$failed" =~ ^([0-9]+)\ deploy$ ]]; then echo "not a failed deploy job alone: nothing re-run"; exit 0; fi
           job="${BASH_REMATCH[1]}"
           network=$(gh api "$api/check-runs/$job/annotations" --jq '[.[] | select(.message | startswith("VPS NETWORK:"))] | length')
           if [ "$network" = "0" ]; then echo "the receiver was reached: its own result stands, nothing re-run"; exit 0; fi
-          for s in in_progress queued pending waiting; do
-            n=$(gh api "$api/actions/workflows/deploy-vps.yml/runs?status=$s&per_page=1" --jq .total_count)
-            if [ "$n" != "0" ]; then echo "another deploy is $s: it carries this commit too, nothing re-run"; exit 0; fi
-          done
-          gh api -X POST "$api/actions/runs/$RUN/rerun-failed-jobs" >/dev/null
-          echo "deploy run $RUN re-runs its failed job on a new runner" | tee -a "$GITHUB_STEP_SUMMARY"
+          busy=$(gh api "$api/actions/workflows/deploy-vps.yml/runs?per_page=30" --jq "[.workflow_runs[] | select(.status != \"completed\" and .id != $RUN)] | length")
+          if [ "$busy" != "0" ]; then echo "another deploy waits or runs: it carries this commit too, nothing re-run"; exit 0; fi
+          gh api -X POST "$api/actions/runs/$RUN/rerun" >/dev/null
+          echo "deploy run $RUN starts again on new runners (attempt $((ATTEMPT + 1)) of 3)" | tee -a "$GITHUB_STEP_SUMMARY"
