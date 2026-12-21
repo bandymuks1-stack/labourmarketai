@@ -6681,6 +6681,10 @@
       "teams": "Tilldela ett team",
       "chat": "Samtal",
       "toolsLabel": "Andra verktyg"
+    },
+    "square": {
+      "title": "Projekttorget",
+      "moveTitle": "Flytta {name} till {project}"
     }
   },
   "projectOps": {

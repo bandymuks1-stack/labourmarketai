@@ -6681,6 +6681,10 @@
       "teams": "Призначити команду",
       "chat": "Розмови",
       "toolsLabel": "Інші інструменти"
+    },
+    "square": {
+      "title": "Майданчик проєктів",
+      "moveTitle": "Перевести {name} до «{project}»"
     }
   },
   "projectOps": {

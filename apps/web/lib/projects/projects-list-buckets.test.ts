@@ -300,6 +300,7 @@ vi.mock("@/components/app/company-action-next-actions", () => ({ CompanyActionNe
 vi.mock("@/components/app/organization/manager-scope-notice", () => ({ ManagerScopeNotice: () => null }));
 vi.mock("@/components/app/arena/confirm-pulse", () => ({ ConfirmPulse: () => null }));
 vi.mock("@/components/app/arena/project-map", () => ({ ProjectMap: () => null }));
+vi.mock("@/components/app/projects/project-square", () => ({ ProjectSquare: () => null }));
 vi.mock("@/components/app/work-objects-section", () => ({ WorkObjectsSection: () => null }));
 vi.mock("@/components/app/company-gallery-section", () => ({ CompanyGallerySection: () => null }));
 

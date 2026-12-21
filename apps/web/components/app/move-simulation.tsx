@@ -11,7 +11,13 @@ import { Card } from "@/components/ui/Card";
 import { ToggleChip } from "@/components/ui/Chip";
 import { Select } from "@/components/ui/Select";
 import { dispatchWorkerAction, prepareConfirmationAction } from "@/lib/conversation/dispatch";
-import { clashAfterMove, noticeIsFailure, selectionAfterMove, staysAfterMove } from "@/lib/conversation/project-group-move-model";
+import {
+  clashAfterMove,
+  confirmedMoveApplies,
+  noticeIsFailure,
+  selectionAfterMove,
+  staysAfterMove,
+} from "@/lib/conversation/project-group-move-model";
 import {
   loadGroupMovePeople,
   loadGroupMoveProjects,
@@ -70,9 +76,7 @@ const noticeOf = (kind: "no-company" | "not-found" | "unavailable" | "stale-cont
         ? "stale"
         : "unavailable";
 
-/** The confirmed one-person move does what the scenario shows for this person. */
-const canMove = (person: GroupMovePerson): boolean =>
-  person.through === "person" && !person.alreadyThere && person.dates !== "clash";
+const canMove = confirmedMoveApplies;
 
 const projectHref = (projectId: string, workspaceId: string | null) =>
   keepWorkspaceParam(`/dashboard/projects/${projectId}` as "/dashboard", workspaceId);
@@ -473,8 +477,9 @@ function ProjectSelect({
 }
 
 /** The answer, and nothing but the answer: no control in this frame changes
- *  anything. A dashed frame, as every plan on this page has: not a fact. */
-function Scenario({ whatIf, workspaceId }: { whatIf: GroupMoveWhatIf; workspaceId: string | null }) {
+ *  anything. A dashed frame, as every plan on this page has: not a fact.
+ *  Also the answer the project square shows before its Confirm. */
+export function Scenario({ whatIf, workspaceId }: { whatIf: GroupMoveWhatIf; workspaceId: string | null }) {
   const t = useTranslations("workforcePlanning.moveSim");
   const tPlan = useTranslations("workforcePlanning");
   const tSkill = useTranslations("skillNames");

@@ -6681,6 +6681,10 @@
       "teams": "Team toewijzen",
       "chat": "Gesprekken",
       "toolsLabel": "Andere hulpmiddelen"
+    },
+    "square": {
+      "title": "Projectplein",
+      "moveTitle": "{name} verplaatsen naar {project}"
     }
   },
   "projectOps": {

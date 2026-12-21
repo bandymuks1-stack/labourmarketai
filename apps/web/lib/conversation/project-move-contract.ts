@@ -149,10 +149,11 @@ export interface GroupMovePerson {
    *  change. Both this and `staysThroughTeam` are read off the ONE standing
    *  the confirmed move refuses by (`classifyMoveSource`). */
   readonly through: "person" | "team";
-  /** Individually assigned AND a member of a team assigned to the source:
-   *  when the individual assignment ends the person is still there through
-   *  the team. Always false for `team`. null = the team rows could not be
-   *  read. */
+  /** Still on the source through ANOTHER team after the move. A people move:
+   *  individually assigned AND a member of a team assigned to the source
+   *  (always false for `team`). A team move: a team other than the moving
+   *  row still brings the person; false when the person stays only by an
+   *  individual assignment. null = the team rows could not be read. */
   readonly staysThroughTeam: boolean | null;
   /** Titles of the person's OPEN tasks on the source. They stay there.
    *  null = the tasks could not be read in full. */

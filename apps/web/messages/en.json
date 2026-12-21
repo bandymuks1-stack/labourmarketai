@@ -6681,6 +6681,10 @@
       "teams": "Assign a team",
       "chat": "Conversations",
       "toolsLabel": "Other tools"
+    },
+    "square": {
+      "title": "Project square",
+      "moveTitle": "Move {name} to {project}"
     }
   },
   "projectOps": {

@@ -419,6 +419,13 @@ export function toProjectAssignments(rows: readonly AssignmentRow[]): ProjectAss
 /** Ids per `.in()` read: keeps the PostgREST URL well under proxy limits. */
 const ASSIGNMENT_BATCH = 100;
 
+export interface ProjectAssignmentsRead {
+  readonly byProject: Map<string, ProjectAssignment[]>;
+  /** Projects whose chunk could not be read: their [] is NOT "nobody
+   *  assigned", and no count may be derived from it (UNKNOWN is not 0). */
+  readonly unread: ReadonlySet<string>;
+}
+
 /**
  * Active worker assignments for MANY projects in one read per 100 projects
  * (2026-10-18: the projects page read them one project at a time — one round
@@ -428,9 +435,10 @@ const ASSIGNMENT_BATCH = 100;
  */
 export async function listProjectAssignmentsForProjects(
   projectIds: readonly string[],
-): Promise<Map<string, ProjectAssignment[]>> {
+): Promise<ProjectAssignmentsRead> {
   const out = new Map<string, ProjectAssignment[]>(projectIds.map((id) => [id, []]));
-  if (projectIds.length === 0) return out;
+  const unread = new Set<string>();
+  if (projectIds.length === 0) return { byProject: out, unread };
   const supabase = await createClient();
   const chunks: string[][] = [];
   for (let i = 0; i < projectIds.length; i += ASSIGNMENT_BATCH) {
@@ -449,17 +457,21 @@ export async function listProjectAssignmentsForProjects(
     ),
   );
   const byProject = new Map<string, AssignmentRow[]>();
-  for (const res of reads as Array<{ data: AssignmentRow[] | null; error: unknown }>) {
-    if (res.error) continue; // a failed chunk reads as "no assignments", exactly like the single read
+  (reads as Array<{ data: AssignmentRow[] | null; error: unknown }>).forEach((res, i) => {
+    if (res.error) {
+      // A failed chunk lists no rows (as the single read does), and says so.
+      for (const id of chunks[i] ?? []) unread.add(id);
+      return;
+    }
     for (const row of res.data ?? []) {
       if (!row.project_id) continue;
       const list = byProject.get(row.project_id) ?? [];
       list.push(row);
       byProject.set(row.project_id, list);
     }
-  }
+  });
   for (const [id, rows] of byProject) out.set(id, toProjectAssignments(rows));
-  return out;
+  return { byProject: out, unread };
 }
 
 /**

@@ -6220,6 +6220,10 @@
       "teams": "Tildel et hold",
       "chat": "Samtaler",
       "toolsLabel": "Andre værktøjer"
+    },
+    "square": {
+      "title": "Projektpladsen",
+      "moveTitle": "Flyt {name} til {project}"
     }
   },
   "projectOps": {

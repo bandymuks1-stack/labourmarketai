@@ -6681,6 +6681,10 @@
       "teams": "Назначить бригаду",
       "chat": "Переписка",
       "toolsLabel": "Другие инструменты"
+    },
+    "square": {
+      "title": "Площадка проектов",
+      "moveTitle": "Перевести {name} в «{project}»"
     }
   },
   "projectOps": {

@@ -379,6 +379,50 @@ describe("a person on the source both individually and through a team", () => {
   });
 });
 
+describe("a team move marks 'stays through a team' only for another team", () => {
+  const teamRun = async () => {
+    const r = await loadProjectGroupMoveWhatIf({
+      workerProfileIds: ["p1", "p2"],
+      fromProjectId: "A",
+      toProjectId: "B",
+      teamAssignmentId: "RA",
+    });
+    if (r.kind !== "ok") throw new Error(r.kind);
+    return r.whatIf;
+  };
+
+  it("a person who stays by their own assignment is not marked; one another team keeps is", async () => {
+    h.teams = {
+      status: "ok",
+      byProject: new Map([
+        [
+          "A",
+          [
+            { id: "RA", teamOrgId: "T", teamName: "Pirma", members: [{ profileId: "p1" }, { profileId: "p2" }] },
+            { id: "RB", teamOrgId: "U", teamName: "Antra", members: [{ profileId: "p2" }] },
+          ],
+        ],
+      ]),
+    };
+    const w = await teamRun();
+    // Nr. 1 stays (individual assignment) but their last team leaves; Nr. 2
+    // stays through the other team.
+    expect(w.people.map((p) => [p.workerProfileId, p.staysThroughTeam])).toEqual([["p1", false], ["p2", true]]);
+    expect(w.from).toMatchObject({ headcountBefore: 3, headcountAfter: 3 });
+  });
+
+  it("when the moving team is the last one, nobody is marked", async () => {
+    h.teams = {
+      status: "ok",
+      byProject: new Map([["A", [{ id: "RA", teamOrgId: "T", teamName: "Pirma", members: [{ profileId: "p1" }, { profileId: "p2" }] }]]]),
+    };
+    const w = await teamRun();
+    expect(w.people.map((p) => [p.workerProfileId, p.staysThroughTeam])).toEqual([["p1", false], ["p2", false]]);
+    // Nr. 1 stays individually, Nr. 2 leaves with the team.
+    expect(w.from).toMatchObject({ headcountBefore: 3, headcountAfter: 2 });
+  });
+});
+
 describe("after a real move", () => {
   // A: 1–31 March, B: 15 March – 15 April. The move's verdict is computed while
   // the person is still on A, so it names A as a clash with B.
@@ -436,7 +480,11 @@ describe("the screen", () => {
     expect(UI.match(/dispatchWorkerAction\("([^"]+)"/g)).toEqual(['dispatchWorkerAction("company.move-worker"']);
     expect(UI.indexOf('prepareConfirmationAction("company.move-worker"')).toBeLessThan(UI.indexOf('dispatchWorkerAction("company.move-worker"'));
     expect(UI).toContain("expectedWorkspaceId: workspaceId ?? undefined");
-    expect(UI).toContain('person.through === "person" && !person.alreadyThere && person.dates !== "clash"');
+    // The one predicate, shared with the project square.
+    expect(UI).toContain("const canMove = confirmedMoveApplies;");
+    expect(read("lib/conversation/project-group-move-model.ts")).toContain(
+      'person.through === "person" && !person.alreadyThere && person.dates !== "clash"',
+    );
   });
 
   it("keeps the real move outside the simulation's frame", () => {

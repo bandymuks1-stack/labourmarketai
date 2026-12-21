@@ -2143,6 +2143,10 @@
     "create": {
       "countryLabel": "Riik",
       "errorCountry": "Valige riik, kus projekti asukoht on."
+    },
+    "square": {
+      "title": "Projektide väljak",
+      "moveTitle": "Vii {name} projekti „{project}“"
     }
   },
   "projectOps": {

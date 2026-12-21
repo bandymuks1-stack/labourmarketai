@@ -6681,6 +6681,10 @@
       "teams": "Przypisz zespół",
       "chat": "Rozmowy",
       "toolsLabel": "Inne narzędzia"
+    },
+    "square": {
+      "title": "Plac projektów",
+      "moveTitle": "Przenieś {name} do „{project}”"
     }
   },
   "projectOps": {
