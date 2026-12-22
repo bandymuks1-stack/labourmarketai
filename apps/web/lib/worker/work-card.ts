@@ -174,6 +174,7 @@ export async function getWorkerCard(
           pay_rate_min: opts.row.pay_rate_min ?? null,
           pay_rate_max: opts.row.pay_rate_max ?? null,
           pay_rate_unit: opts.row.pay_rate_unit ?? null,
+          pay_basis_preference: opts.row.pay_basis_preference ?? null,
           work_card_confirmed_at: opts.row.work_card_confirmed_at ?? null,
         }
       : null;

@@ -198,7 +198,7 @@ export const WORKER_FORMS: readonly WorkerFormSpec[] = [
       { name: "salaryMax", kind: "number", labelKey: "conversation.forms.fields.salaryMax", min: 0, max: 100000, decimals: 2 },
       // What the figures are paid for: the person says it, it is never assumed.
       { name: "payUnit", kind: "select", labelKey: "structuredDemand.payUnitLabel", requiredWith: ["salaryMin", "salaryMax"], options: [{ value: "", labelKey: "conversation.forms.fields.notStated" }, ...STATED_PAY_UNITS.map((unit) => ({ value: unit, labelKey: `structuredDemand.payUnit.${unit}` }))] },
-      { name: "payBasis", kind: "select", labelKey: "structuredDemand.payBasisLabel", options: ["unspecified", ...STATED_PAY_BASES].map((basis) => ({ value: basis === "unspecified" ? "" : basis, labelKey: `structuredDemand.payBasis.${basis}` })) },
+      { name: "payBasis", kind: "select", labelKey: "structuredDemand.payBasisLabel", options: ["unspecified", ...STATED_PAY_BASES].map((basis) => ({ value: basis, labelKey: `structuredDemand.payBasis.${basis}` })) },
     ],
     // Partial save (W6): every field the person leaves blank is OMITTED —
     // `null` for the scalars, `undefined` for the country list — and the
@@ -225,7 +225,8 @@ export const WORKER_FORMS: readonly WorkerFormSpec[] = [
       salaryMin: numberField(st.salaryMin, 2),
       salaryMax: numberField(st.salaryMax, 2),
       payUnit: s(st.salaryMin) || s(st.salaryMax) ? s(st.payUnit) || null : null,
-      payBasis: s(st.payBasis) || null,
+      // The list shows "not specified" until a side is picked: with a pay that is what is saved.
+      payBasis: s(st.payBasis) || (s(st.payUnit) && (s(st.salaryMin) || s(st.salaryMax)) ? "unspecified" : null),
     }),
   },
   {

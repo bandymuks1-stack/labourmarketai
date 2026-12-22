@@ -46,4 +46,11 @@ describe("the home's stated facts are edited in place", () => {
     const form = STRIP.slice(STRIP.indexOf("<WorkCardFactForm"));
     expect(form.slice(0, form.indexOf("/>"))).not.toMatch(/\bkey=/);
   });
+
+  // React resets a form whose `action` it ran: the unit list fell back to the
+  // hour, so a second save made a day's or a month's pay an hourly one.
+  it("no save runs as a form's action, which would reset the pay's unit", () => {
+    expect(EDITOR).not.toMatch(/<form[^>]*\baction=/);
+    expect(EDITOR.match(/onSubmit=\{submitTo\(/g)?.length).toBe(2);
+  });
 });

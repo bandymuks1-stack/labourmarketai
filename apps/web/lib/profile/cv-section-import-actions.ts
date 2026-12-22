@@ -1,6 +1,7 @@
 "use server";
 
-import { STATED_PAY_COLUMNS, payRateOf, statedPayOf } from "@/lib/worker/stated-pay";
+import { getLocale, getTranslations } from "next-intl/server";
+import { STATED_PAY_COLUMNS, payRateOf, statedPayOf, statedPayText } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import { revalidatePath } from "next/cache";
@@ -413,9 +414,7 @@ export async function confirmCvSalaryAction(input: {
       return {
         ok: false,
         code: "conflict",
-        existing: [existingMin, existingMax]
-          .filter((v): v is number => v !== null)
-          .join("–"),
+        existing: existing ? statedPayText(existing, await getLocale(), await getTranslations("auth.dashboard.workCard")) : "",
       };
     }
   }

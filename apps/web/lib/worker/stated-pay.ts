@@ -41,6 +41,10 @@ export const STATED_PAY_CAP: Record<StatedPayUnit, number> = { hour: 1000, day: 
 /** Digits after the decimal sign: a month is whole euros. */
 export const statedPayDecimals = (unit: StatedPayUnit | null): 0 | 2 => (unit === "month" ? 0 : 2);
 
+/** A figure the save accepts for this unit; none stated is accepted too. */
+export const isStatedPayFigure = (n: number | null, unit: StatedPayUnit): boolean =>
+  n === null || (n >= 0 && n <= STATED_PAY_CAP[unit] && Number(n.toFixed(statedPayDecimals(unit))) === n);
+
 export const isStatedPayUnit = (raw: unknown): raw is StatedPayUnit =>
   STATED_PAY_UNITS.some((unit) => unit === raw);
 

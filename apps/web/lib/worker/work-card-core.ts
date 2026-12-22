@@ -1,4 +1,4 @@
-import { STATED_PAY_CAP, statedPayDecimals, statedPayOf, type StatedPayBasis, type StatedPayUnit } from "@/lib/worker/stated-pay";
+import { isStatedPayFigure, statedPayOf, type StatedPayBasis, type StatedPayUnit } from "@/lib/worker/stated-pay";
 import { resolveCountryCode, resolveCountryList } from "@/lib/location/country-model";
 import "server-only";
 
@@ -100,12 +100,8 @@ export async function saveWorkerCardCore(
   if (payBasis && !payUnit && (salaryMin !== null || salaryMax !== null)) {
     return { ok: false, code: "invalid", message: "salary_unit" };
   }
-  const cap = STATED_PAY_CAP[payUnit ?? "month"];
-  const decimals = statedPayDecimals(payUnit ?? "month");
-  for (const n of [salaryMin, salaryMax]) {
-    if (n !== null && (n < 0 || n > cap || Number(n.toFixed(decimals)) !== n)) {
-      return { ok: false, code: "invalid", message: "salary_figure" };
-    }
+  if (![salaryMin, salaryMax].every((n) => isStatedPayFigure(n, payUnit ?? "month"))) {
+    return { ok: false, code: "invalid", message: "salary_figure" };
   }
 
   // "Vietnam", "vn" and "VN" are one country; a name that does not resolve is REFUSED with

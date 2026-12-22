@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 
 import { WORK_CARD_OPEN_EDITOR_EVENT } from "./work-card-missing-chip";
 import {
@@ -103,6 +103,15 @@ export interface WorkCardLabels {
 /** Fired after a save the server confirmed — a surface that read the card
  *  BEFORE the save (the chat's result panel) re-reads it. */
 export const WORK_CARD_SAVED_EVENT = "lm:work-card-saved";
+
+/** Both forms submit here, not as their `action`: React resets such a form after
+ *  every save, a refused one too. The figures would be typed again, and the unit
+ *  list would fall back to its first option, the hour. */
+const submitTo = (save: (typed: FormData) => void) => (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  const typed = new FormData(e.currentTarget);
+  startTransition(() => save(typed));
+};
 
 export function WorkCardEditor({
   state,
@@ -274,10 +283,9 @@ export function WorkCardEditor({
 
         {open && (
           <form
-            // Re-mounted on the persisted values, so the reset after the
-            // action lands on them rather than on the pre-save defaults.
+            // Re-mounted on the persisted values after a save.
             key={JSON.stringify(values)}
-            action={saveAction}
+            onSubmit={submitTo(saveAction)}
             className="mt-3 flex flex-col gap-4 rounded-md border border-ink-600 bg-ink-800/40 p-4"
             data-testid="work-card-editor"
           >
@@ -307,7 +315,7 @@ export type WorkCardFact = "availability" | "location" | "pay";
  * groups; a fact pressed where it is read shows its own group (owner order
  * 2026-12-22: information is changed where it is seen).
  *
- * Saved figures can be CHANGED here, not cleared: the RPC keeps
+ * A saved status, date or place can be CHANGED here, not cleared: the RPC keeps
  * the stored value for every empty field (coalesce). Production
  * 2026-09-21: choosing "not stated" over a saved status showed
  * "Saved" while the row kept `available`. So a field that holds a
@@ -315,8 +323,9 @@ export type WorkCardFact = "availability" | "location" | "pay";
  * empty (`required`): the form refuses what the RPC would
  * silently ignore, with no sentence about it (owner rule
  * 2026-12-20). Clearing needs a write path with explicit clear
- * flags (RED follow-up). The preferred-countries list is the
- * exception: it has that explicit clear flag.
+ * flags (RED follow-up). Two exceptions: the preferred-countries list has that
+ * explicit clear flag, and the pay is saved as one whole statement, so
+ * emptied figures clear it.
  */
 function WorkCardFields({
   values,
@@ -658,7 +667,6 @@ export function WorkCardFactForm({
     WorkCardActionResult | null,
     FormData
   >(saveWorkerCardAction, null);
-  const [, startSave] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     formRef.current
@@ -673,13 +681,7 @@ export function WorkCardFactForm({
   return (
     <form
       ref={formRef}
-      // Submitted here, not as the form's `action`: React empties such a form
-      // after a refused save too, and the person would type the figures again.
-      onSubmit={(e) => {
-        e.preventDefault();
-        const typed = new FormData(e.currentTarget);
-        startSave(() => action(typed));
-      }}
+      onSubmit={submitTo(action)}
       className="flex flex-col gap-4"
       data-testid={`work-card-fact-form-${fact}`}
     >

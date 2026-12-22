@@ -175,6 +175,14 @@ describe("work-card form — blank keeps, prefill carries the current card", () 
     expect(input.salaryMin).toBe(1800);
   });
 
+  it("net or gross can be taken back, and an untouched list says it is not specified", () => {
+    const basis = (st: Record<string, string>) => (form.build(st) as { payBasis: string | null }).payBasis;
+    expect(basis({ salaryMin: "20", payUnit: "hour", payBasis: "net" })).toBe("net");
+    expect(basis({ salaryMin: "20", payUnit: "hour", payBasis: "unspecified" })).toBe("unspecified");
+    expect(basis({ salaryMin: "20", payUnit: "hour" })).toBe("unspecified");
+    expect(basis({})).toBeNull();
+  });
+
   it("an empty card prefills nothing (blank = keep; no invented value)", () => {
     expect(
       workCardPrefillFromCard({

@@ -1,4 +1,4 @@
-import { statedPayOf } from "@/lib/worker/stated-pay";
+import { isStatedPayFigure, statedPayOf } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import { withoutCounterpartyRows } from "@/lib/journal/review-status";
@@ -1473,8 +1473,12 @@ const WORK_CARD_FIELDS = [
 
 type WorkCardDraft = z.infer<typeof workerSaveWorkCardSchema>;
 
+/** The pay is one statement: with a unit both figures are written, so a figure
+ *  that is not sent is cleared, and the preview has to say so. */
 function providedWorkCardFields(draft: WorkCardDraft): string[] {
-  return WORK_CARD_FIELDS.filter((f) => draft[f] !== undefined);
+  return WORK_CARD_FIELDS.filter(
+    (f) => draft[f] !== undefined || (draft.payUnit != null && (f === "salaryMin" || f === "salaryMax")),
+  );
 }
 
 /** The confirmation hash must not depend on null-vs-absent — absent fields
@@ -1501,7 +1505,9 @@ const workCardSaveDraft: CapabilityDescriptor = {
     "countries) and returns a preview of exactly what would change plus a " +
     "one-time confirmation token. NOTHING is saved. Omitted fields keep " +
     "their current values, and so does a field sent as null (the canonical " +
-    "save keeps a null value). To empty the preferred countries send an " +
+    "save keeps a null value), except the pay: with payUnit, salaryMin and " +
+    "salaryMax replace the stored pay together and one that is missing or null " +
+    "is cleared. To empty the preferred countries send an " +
     "empty list []. Confirming " +
     "requires work_card.save_confirm with this exact draft and token.",
   exposed: true,
@@ -1524,6 +1530,17 @@ const workCardSaveDraft: CapabilityDescriptor = {
         message:
           "No card field was provided, so there is nothing to draft. Send at least one field.",
       };
+    }
+    const payUnit = draft.payUnit;
+    if (payUnit != null && draft.salaryMin === undefined && draft.salaryMax === undefined) {
+      return {
+        ok: false,
+        code: "pay_figures_missing",
+        message: "A pay unit was sent without a figure. Send salaryMin and/or salaryMax with it; to clear the pay send both as null.",
+      };
+    }
+    if (payUnit != null && ![draft.salaryMin, draft.salaryMax].every((n) => isStatedPayFigure(n ?? null, payUnit))) {
+      return { ok: false, code: "invalid", message: `The figure is outside what a pay per ${payUnit} can be.` };
     }
 
     // Eligibility + current values through THE canonical workers-row core.
@@ -1579,7 +1596,7 @@ const workCardSaveDraft: CapabilityDescriptor = {
       data: {
         preview: { changes },
         confirmationToken: token,
-        note: "Nothing was saved. Confirming requires work_card.save_confirm with this exact draft and token. Omitted fields keep their current values.",
+        note: "Nothing was saved. Confirming requires work_card.save_confirm with this exact draft and token. Omitted fields keep their current values; with payUnit the whole pay is replaced, as the preview shows.",
       },
     };
   },
@@ -1598,7 +1615,7 @@ const workCardSaveConfirm: CapabilityDescriptor = {
     "Verifies the confirmation token against the exact draft, then performs " +
     "the canonical work-card save as the caller (the same save_worker_card " +
     "write path as the web form). Partial by design: omitted fields keep " +
-    "their current values.",
+    "their current values; with payUnit the whole stored pay is replaced.",
   exposed: true,
   annotations: {
     readOnlyHint: false,

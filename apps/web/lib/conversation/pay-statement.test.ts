@@ -75,6 +75,40 @@ describe("readPayStatement", () => {
     expect(readPayStatement("atlyginimas 5000 €/val.")).toEqual({ kind: "none" });
   });
 
+  it("a day's pay is a day's, a year's is asked about", () => {
+    const rate = (unit: "hour" | "day", min: number, max: number | null, basis?: string) => ({ kind: "pay", pay: { unit, min, max, ...(basis ? { basis } : {}) } });
+    for (const [text, want] of [
+      ["Wynagrodzenie 150 euro za dzień", rate("day", 150, null)],
+      ["Wynagrodzenie od 120 do 150 euro za dzień netto", rate("day", 120, 150, "net")],
+      ["Wynagrodzenie 25 euro za godzinę na rękę", rate("hour", 25, null, "net")],
+      ["Stawka dzienna 150 euro", rate("day", 150, null)],
+      ["Gehalt 150 Euro am Tag", rate("day", 150, null)],
+      ["Gehalt 150 Euro täglich", rate("day", 150, null)],
+      ["Mindestens 20 Euro die Stunde", rate("hour", 20, null)],
+      ["Loon 150 euro dagelijks", rate("day", 150, null)],
+      ["Dienos atlyginimas 150 eur", rate("day", 150, null)],
+      ["at least 20 euro an hour", rate("hour", 20, null)],
+    ] as const) {
+      expect(readPayStatement(text), text).toEqual(want);
+    }
+    expect(readPayStatement("Atlyginimas 2500 eur, kasdien dirbu 8 val.")).toEqual(month(2500, null));
+    for (const text of ["Salary 45000 euro per year", "Metinis atlyginimas 30000 eur", "Jahresgehalt 45000 Euro", "Зарплата 30000 евро в год"]) {
+      expect(readPayStatement(text), text).toEqual({ kind: "none" });
+    }
+  });
+
+  it("the end of a word is no ceiling, and hours beside a rate are no range", () => {
+    const min = (text: string) => {
+      const r = readPayStatement(text);
+      return r.kind === "pay" ? [r.pay.unit, r.pay.min, r.pay.max] : r.kind;
+    };
+    expect(min("Gehalt netto 2500 Euro")).toEqual(["month", 2500, null]);
+    expect(min("Atlyginimas neto 1500 eur")).toEqual(["month", 1500, null]);
+    expect(min("Salaris bruto 2800 euro")).toEqual(["month", 2800, null]);
+    expect(min("Dirbu nuo 8 iki 17, valandinis 15 eur")).toEqual(["hour", 15, null]);
+    expect(min("alga nuo 20,4 iki 50 eur per val.")).toEqual(["hour", 20.4, 50]);
+  });
+
   it("NEGATIVE: a reversed range or no figure asks instead of guessing", () => {
     expect(readPayStatement("atlyginimas nuo 3500 iki 2500")).toEqual({ kind: "none" });
     expect(readPayStatement("noriu didesnio atlyginimo")).toEqual({ kind: "none" });
@@ -126,5 +160,35 @@ describe("pay statements route to the work card, seeking keeps find-work", () =>
 
   it("NEGATIVE: a sentence that also seeks work stays a search", () => {
     expect(classifyIntent("Ieškau darbo, atlyginimas nuo 3000 eurų").intent).not.toBe("pay-statement");
+  });
+
+  // Independent review of the pay unit: a rate said about something else must
+  // not open the person's own pay form.
+  it.each([
+    ["Dirbau nuo 8 iki 17, valandinis 15 eur", "log-work"],
+    ["Dirbau 8 val, atlyginimas 15 eur/val", "log-work"],
+    ["Dirbau 8 val, valandinis įkainis 15 eur", "log-work"],
+    ["Įrašyk 8 valandas, valandinis 15 eur", "log-work"],
+    ["Worked 8 hours today at hourly rate 20 euro", "log-work"],
+    ["Dziś pracowałem 8 godzin, stawka godzinowa 20 euro", "log-work"],
+    ["Sąskaita už 40 valandų, valandinis 20 eur", null],
+    ["We are hiring 3 welders, pay 20 eur/h", "need-workers"],
+    ["Ich biete Malerarbeiten an, Stundensatz 35 Euro", "offer-value"],
+    ["Sukurk pasiūlymą klientui, valandinis 35 eur", null],
+    ["Samdome dažytojus, atlyginimas 15 eur/val", null],
+    ["Wir stellen Maler ein, Lohn 20 Euro pro Stunde", null],
+  ])("NEGATIVE: %s is not the person's own pay", (s, intent) => {
+    const got = classifyIntent(s).intent;
+    expect(got).not.toBe("pay-statement");
+    if (intent) expect(got).toBe(intent);
+  });
+
+  it.each([
+    "Dirbu 40 val per savaitę, atlyginimas 15 eur/val",
+    "Įrašyk atlyginimą 15 eur/val",
+    "Wynagrodzenie 25 euro za godzinę na rękę",
+    "Valandinis 204–500 eur į rankas",
+  ])("%s is the person's own pay", (s) => {
+    expect(classifyIntent(s).intent).toBe("pay-statement");
   });
 });
