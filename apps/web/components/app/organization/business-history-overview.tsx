@@ -7,6 +7,7 @@ import {
   businessHistoryHeader,
   type BusinessHistoryIdentity,
 } from "@/lib/organization-evidence/business-history-header";
+import { historyPeopleHref, historyYearHref } from "@/lib/organization-evidence/company-work-history";
 
 /**
  * THE BUSINESS HISTORY, AT A GLANCE — one continuous history read in periods
@@ -230,9 +231,9 @@ export async function BusinessHistoryOverview({
         ).map(([k, v]) => (
           <div key={k} className="relative flex flex-col gap-0.5 border-t border-text-primary/10 pt-3">
             <dt className="text-meta text-text-muted">
-              {k === "people" && totals.people > 0 ? (
+              {k === "people" && totals.people > 0 && organizationId ? (
                 <Link
-                  href={`/dashboard/company/people${orgQuery}` as "/dashboard"}
+                  href={historyPeopleHref(organizationId) as "/dashboard"}
                   prefetch={false}
                   className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan hover:text-brand-blue"
                 >
@@ -261,25 +262,38 @@ export async function BusinessHistoryOverview({
             {business.years.map((y) => (
               <li
                 key={y.year}
-                className="grid grid-cols-[3.5rem_1fr] items-center gap-x-4 gap-y-1 border-t border-text-primary/10 py-2.5 first:border-t-0 sm:grid-cols-[3.5rem_1fr_16rem]"
+                className="border-t border-text-primary/10 first:border-t-0"
                 data-testid="business-history-year"
                 data-year={y.year}
               >
-                <span className="font-display text-base font-semibold tabular-nums text-text-primary">{y.year}</span>
-                <span className="relative h-[3px] overflow-hidden rounded-full bg-text-primary/10" aria-hidden>
-                  <span
-                    className="absolute inset-y-0 left-0 rounded-full bg-brand-orange/80"
-                    style={{
-                      width: `${Math.max(2, (y.hours / maxYearHours) * 100)}%`,
-                    }}
-                  />
-                </span>
-                <span className="text-meta text-text-muted max-sm:col-span-2">{figures(y)}</span>
+                <Link
+                  href={historyYearHref(y.year, organizationId) as "/dashboard"}
+                  prefetch={false}
+                  className="grid min-h-11 grid-cols-[3.5rem_1fr] items-center gap-x-4 gap-y-1 py-2.5 transition-colors hover:bg-text-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan sm:grid-cols-[3.5rem_1fr_16rem]"
+                >
+                  <span className="font-display text-base font-semibold tabular-nums text-text-primary">{y.year}</span>
+                  <span className="relative h-[3px] overflow-hidden rounded-full bg-text-primary/10" aria-hidden>
+                    <span
+                      className="absolute inset-y-0 left-0 rounded-full bg-brand-orange/80"
+                      style={{
+                        width: `${Math.max(2, (y.hours / maxYearHours) * 100)}%`,
+                      }}
+                    />
+                  </span>
+                  <span className="text-meta text-text-muted max-sm:col-span-2">{figures(y)}</span>
+                </Link>
               </li>
             ))}
           </ol>
           {business.undated > 0 ? (
-            <p className="text-meta text-text-muted">{t("undated", { count: business.undated })}</p>
+            <Link
+              href={historyYearHref("undated", organizationId) as "/dashboard"}
+              prefetch={false}
+              className="inline-flex min-h-11 w-fit items-center text-meta text-text-muted underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              data-testid="business-history-undated"
+            >
+              {t("undated", { count: business.undated })}
+            </Link>
           ) : null}
         </div>
       ) : null}

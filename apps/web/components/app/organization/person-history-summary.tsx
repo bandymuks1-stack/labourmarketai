@@ -5,9 +5,14 @@ import { Link } from "@/lib/i18n/navigation";
 import { topWorkDescriptions } from "@/lib/organization-evidence/company-work-history";
 import { SemanticIcon } from "@/components/app/semantic-icon";
 import { formatUtcDate } from "@/lib/time/display";
-import type { PersonHistorySummary } from "@/lib/organization-evidence/person-history-summary";
+import { personRecordsHref, type PersonHistorySummary, type PersonRecordFilter } from "@/lib/organization-evidence/person-history-summary";
 import type { PersonCompetencySignalsRead } from "@/lib/organization-evidence/competency-signals-read";
 import { Stat, nf, span } from "@/components/app/organization/company-work-history";
+
+const RECORDS_LINK =
+  "inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
+const RECORDS_CHIP =
+  "inline-flex min-h-11 max-w-full items-center gap-2 break-words rounded-full border border-ink-600 bg-ink-800/40 px-3 py-1 text-sm text-text-primary transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
 
 /**
  * THE HISTORICAL PERSON CARD'S SUMMARY (company side, 2026-10-07): stated
@@ -26,11 +31,16 @@ export async function PersonHistorySummaryBlock({
   summary,
   signals,
   locale,
+  personId,
+  organizationId,
 }: {
   summary: PersonHistorySummary;
   signals: PersonCompetencySignalsRead;
   locale: string;
+  personId: string;
+  organizationId: string;
 }) {
+  const recordsHref = (filter: PersonRecordFilter) => personRecordsHref(personId, organizationId, filter) as "/dashboard";
   const t = await getTranslations("companyPerson");
   const tSkill = await getTranslations("skillNames");
   const { history } = summary;
@@ -39,10 +49,10 @@ export async function PersonHistorySummaryBlock({
   return (
     <div className="flex flex-col gap-5" data-testid="company-person-summary">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <Stat concept="object" value={String(summary.liveRecords)} label={t("stats.records")} />
+        <Stat concept="object" value={String(summary.liveRecords)} label={t("stats.records")} href={recordsHref(null)} />
         {/* Day hours only: a period total is its own figure (below), never
             added in — the same figure each place line states. */}
-        <Stat concept="time" value={`${nf(summary.dayHours)} h`} label={t("stats.hours")} />
+        <Stat concept="time" value={`${nf(summary.dayHours)} h`} label={t("stats.hours")} href={recordsHref(null)} />
         <Stat concept="calendar" value={when ?? "—"} label={t("stats.period")} />
       </div>
       <div className="flex flex-col gap-1 text-meta leading-relaxed text-text-muted">
@@ -62,7 +72,7 @@ export async function PersonHistorySummaryBlock({
         ) : null}
       </div>
 
-      <section className="flex flex-col gap-2" aria-label={t("places.title")} data-testid="company-person-places">
+      <section id="company-person-places" className="flex scroll-mt-20 flex-col gap-2" aria-label={t("places.title")} data-testid="company-person-places">
         <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">{t("places.title")}</h2>
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {history.places.map((p) => {
@@ -82,14 +92,14 @@ export async function PersonHistorySummaryBlock({
                       {p.scope.projectId ? (
                         <Link
                           href={`/dashboard/projects/${p.scope.projectId}` as "/dashboard"}
-                          className="truncate text-sm font-medium text-brand-blue hover:underline"
+                          className="inline-flex min-h-11 min-w-0 items-center break-words text-sm font-medium text-brand-blue hover:underline"
                           data-testid="company-person-place-project"
                           data-project={p.scope.projectId}
                         >
                           {p.name ?? t("places.none")} →
                         </Link>
                       ) : (
-                        <span className="truncate text-sm font-medium text-text-primary">
+                        <span className="break-words text-sm font-medium text-text-primary">
                           {p.name ?? t("places.none")}
                         </span>
                       )}
@@ -99,9 +109,15 @@ export async function PersonHistorySummaryBlock({
                         {t("places.days", { count: p.recordedDays })}
                       </span>
                     </span>
-                    <span className="shrink-0 font-mono text-sm text-text-primary" data-testid="company-person-place-hours">
+                    <Link
+                      href={recordsHref({ kind: "place", value: p.key })}
+                      prefetch={false}
+                      aria-label={`${p.name ?? t("places.none")}: ${nf(p.dayHours)} h`}
+                      className={`shrink-0 font-mono text-sm text-text-primary ${RECORDS_LINK}`}
+                      data-testid="company-person-place-hours"
+                    >
                       {nf(p.dayHours)} h
-                    </span>
+                    </Link>
                   </span>
                   {p.periodHours > 0 ? (
                     <span className="text-meta text-text-muted" data-testid="company-person-place-period-apart">
@@ -139,12 +155,11 @@ export async function PersonHistorySummaryBlock({
           <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">{t("months.title")}</h2>
           <ul className="flex flex-wrap gap-2">
             {summary.byMonth.map((m) => (
-              <li
-                key={m.month}
-                className="inline-flex items-center gap-2 rounded-full border border-ink-600 bg-ink-800/40 px-3 py-1 text-sm text-text-primary"
-              >
+              <li key={m.month}>
+                <Link href={recordsHref({ kind: "month", value: m.month })} prefetch={false} className={RECORDS_CHIP}>
                 {formatUtcDate(`${m.month}-01`, locale, { month: "short", year: "numeric" }) ?? m.month}
                 <span className="font-mono text-meta text-text-muted">{nf(m.hours)} h</span>
+                </Link>
               </li>
             ))}
           </ul>
@@ -168,10 +183,12 @@ export async function PersonHistorySummaryBlock({
                   key={s.slug}
                   data-testid="company-person-skill"
                   data-skill={s.slug}
-                  className="inline-flex max-w-full items-center gap-2 break-words rounded-full border border-ink-600 bg-ink-800/40 px-3 py-1 text-sm text-text-primary"
+                  className="max-w-full"
                 >
+                  <Link href={recordsHref({ kind: "skill", value: s.slug })} prefetch={false} className={RECORDS_CHIP}>
                   {tSkill.has(s.slug) ? tSkill(s.slug) : s.slug}
                   <span className="font-mono text-meta text-text-muted">{t("skills.records", { count: s.records })}</span>
+                  </Link>
                 </li>
               ))}
             </ul>

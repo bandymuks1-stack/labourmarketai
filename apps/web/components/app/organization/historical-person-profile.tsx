@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { Card } from "@/components/ui/Card";
+import { Link } from "@/lib/i18n/navigation";
 import { CvOrganizationHistory } from "@/components/app/cv/cv-organization-history";
 import { JournalWorkIntelligence } from "@/components/app/journal-work-intelligence";
 import type { HistoricalPersonProfile } from "@/lib/organization-evidence/company-person-read";
@@ -116,12 +117,18 @@ export async function HistoricalPersonProfileBlock({
                 data-status={r.status}
                 data-evidence-class="ORGANIZATION_REPORTED"
               >
-                <span className="text-sm font-medium text-text-primary">
-                  {r.title || "—"} · {tStatus(r.status as never)}
-                </span>
-                <span className="text-meta text-text-muted">
-                  {t("fit.row", { matched: r.matched, total: r.total })}
-                </span>
+                <Link
+                  href={workspaceHref(`/dashboard/company/scouting?request=${r.requestId}`, organizationId) as "/dashboard"}
+                  prefetch={false}
+                  className="flex min-h-11 flex-col justify-center gap-0.5 rounded-md transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                >
+                  <span className="text-sm font-medium">
+                    {r.title || "—"} · {tStatus(r.status as never)}
+                  </span>
+                  <span className="text-meta text-text-muted">
+                    {t("fit.row", { matched: r.matched, total: r.total })}
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
