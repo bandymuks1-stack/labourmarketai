@@ -283,9 +283,51 @@ test("A — Rotterdam: market → projects → evaluation → continuation", asy
   await page.screenshot({ path: join(SHOTS, "A2-evaluation-1440.png") });
 
   // ── the step to people ──────────────────────────────────────────────────
-  // Only the viewer's OWN need has one; it opens its people directly. A row
-  // of another organization offers no control that leads nowhere.
-  await expect(page.getByTestId("people-not-yet")).toHaveCount(0);
+  // The seeded needs are this viewer's own: the step opens the people for
+  // exactly the need that was open.
+  await page.getByTestId("open-candidates").click();
+  await expect(page).toHaveURL(new RegExp(`demand=${firstRowId}`));
+  await expect(page.getByTestId("candidates-back")).toBeVisible();
+
+  expectClean(counters);
+});
+
+/** The seeded need that becomes another person's for one scenario, and the
+ *  seeded people and company it moves between (`supabase/dev-fixtures.sql`). */
+const FOREIGN_NEED = "3c000000-0000-4000-8000-000000000001";
+const VIEWER = "aaaaaaaa-0000-0000-0000-000000000001";
+const OTHER_EMPLOYER = "aaaaaaaa-0000-0000-0000-000000000002";
+const OTHER_COMPANY = "cccccccc-0000-0000-0000-000000000001";
+
+test("A2 — another employer's need offers no step to people; the viewer's own still does", async ({
+  page,
+  baseURL,
+}) => {
+  // Refuse to run anywhere that is not the local stack.
+  expect(baseURL ?? "").toMatch(/^http:\/\/127\.0\.0\.1:/);
+  const counters = instrument(page);
+  const standing = psql(`select verification_status from public.companies where id = '${OTHER_COMPANY}';`);
+  expect(standing).toMatch(/^[a-z_]+$/);
+
+  try {
+    // The worker board shows another employer's need only for a verified company.
+    psql(`update public.companies set verification_status = 'verified' where id = '${OTHER_COMPANY}';`);
+    psql(`update public.customer_requests set profile_id = '${OTHER_EMPLOYER}' where id = '${FOREIGN_NEED}';`);
+
+    await page.goto(`${MARKET}&geo=${ROTTERDAM}`);
+    await expect(page.getByTestId("project-row")).toHaveCount(3);
+    await page.locator(`[data-testid="project-row"][data-project-id="${FOREIGN_NEED}"]`).click();
+    await expect(page.getByTestId("project-evaluation")).toBeVisible();
+    await expect(page.getByTestId("eval-no-judgement")).toBeVisible();
+    await expect(page.getByTestId("open-candidates")).toHaveCount(0);
+
+    await page.goto(`${MARKET}&geo=${ROTTERDAM}`);
+    await page.locator(`[data-testid="project-row"]:not([data-project-id="${FOREIGN_NEED}"])`).first().click();
+    await expect(page.getByTestId("open-candidates")).toBeVisible();
+  } finally {
+    psql(`update public.customer_requests set profile_id = '${VIEWER}' where id = '${FOREIGN_NEED}';`);
+    psql(`update public.companies set verification_status = '${standing}' where id = '${OTHER_COMPANY}';`);
+  }
 
   expectClean(counters);
 });
