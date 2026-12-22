@@ -297,7 +297,7 @@ async function readDemand(
   const ownRows = (own.data ?? []) as unknown as OwnRequestRow[];
   if (ownRows.length > WORLD_ROW_LIMIT) out.truncated = true;
   // The viewer's needs may span organizations: each opens in ITS own.
-  const context = employer.ok && ownRows.some((r) => r.organization_id) ? await getWorkspaceContext() : null;
+  const context = ownRows.some((r) => r.organization_id) ? await getWorkspaceContext() : null;
   const needHrefs = new Map<string, string>();
   for (const row of ownRows.slice(0, WORLD_ROW_LIMIT)) {
     // Belt and braces on the direction: the database filtered, and a row that

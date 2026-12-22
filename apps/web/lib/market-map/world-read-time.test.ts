@@ -251,8 +251,13 @@ describe("the viewer's own needs across organizations", () => {
     expect(JSON.stringify(incomplete)).toContain("workspaces_read_incomplete");
   });
 
-  it("without an employer workspace they open where a buyer keeps them", async () => {
+  it("without an active employer workspace the same need opens the same page", async () => {
     h.employer = false;
-    expect((await hrefs())["Need 1"]).toBe("/dashboard/buyer");
+    expect(await hrefs()).toEqual({
+      "Need 1": "/dashboard/company/scouting?request=1&org=org-a",
+      "Need 2": "/dashboard/company/scouting?request=2&org=org-b",
+      "Need 3": "/dashboard/buyer",
+      "Need 4": "/dashboard/buyer",
+    });
   });
 });
