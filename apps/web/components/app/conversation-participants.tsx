@@ -110,7 +110,7 @@ export function ConversationParticipants({
                     type="button"
                     disabled={pending}
                     onClick={() => onRemove(p.profileId)}
-                    className="text-state-danger hover:underline disabled:opacity-50"
+                    className="min-h-11 text-state-danger hover:underline disabled:opacity-50"
                     data-testid="conversation-participant-remove-confirm"
                   >
                     {t("confirmRemove")}
@@ -119,7 +119,7 @@ export function ConversationParticipants({
                     type="button"
                     disabled={pending}
                     onClick={() => setConfirming(null)}
-                    className="text-text-muted hover:underline"
+                    className="min-h-11 text-text-muted hover:underline"
                   >
                     {t("cancel")}
                   </button>
@@ -129,7 +129,7 @@ export function ConversationParticipants({
                   type="button"
                   disabled={pending}
                   onClick={() => setConfirming(p.profileId)}
-                  className="text-text-muted hover:text-state-danger disabled:opacity-50"
+                  className="min-h-11 text-text-muted hover:text-state-danger disabled:opacity-50"
                   data-testid="conversation-participant-remove"
                 >
                   {t("remove")}

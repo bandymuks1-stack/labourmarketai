@@ -331,7 +331,7 @@ export async function RequestsSection({
                 ) : null}
                 {r.workflowInstanceId ? (
                   <details className="rounded-md border border-ink-600 bg-ink-800/20 p-2">
-                    <summary className="cursor-pointer text-xs text-text-secondary">
+                    <summary className="cursor-pointer py-3.5 text-xs text-text-secondary">
                       {t("mine.timelineOpen")}
                     </summary>
                     <div className="mt-2">

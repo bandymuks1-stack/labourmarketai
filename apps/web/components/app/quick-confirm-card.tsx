@@ -227,7 +227,7 @@ export function QuickConfirmCard({
             {entry.workerName}
           </Link>
         ) : (
-          <p className="font-display text-base font-semibold text-text-primary">
+          <p className="min-w-0 font-display text-base font-semibold text-text-primary [overflow-wrap:anywhere]">
             {entry.workerName}
           </p>
         )}

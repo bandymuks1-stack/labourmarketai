@@ -207,7 +207,7 @@ export default async function ReviewReportPage({
                         {e.works.map((name, i) => (
                           <span
                             key={`${e.id}-${i}`}
-                            className="rounded-full border border-brand-blue/40 bg-brand-blue/10 px-2 py-0.5 text-meta text-brand-blue"
+                            className="min-w-0 rounded-full border border-brand-blue/40 bg-brand-blue/10 px-2 py-0.5 text-meta text-brand-blue [overflow-wrap:anywhere]"
                           >
                             {name}
                           </span>

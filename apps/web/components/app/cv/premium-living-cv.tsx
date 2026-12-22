@@ -114,11 +114,11 @@ export function PremiumLivingCv({
               {languages.length > 0 ? (
                 <span className="flex flex-wrap gap-1.5" data-testid="premium-cv-languages">
                   {languages.map((l) => {
-                    const chip = "inline-flex min-h-7 items-center rounded-md border border-ink-600 bg-ink-700/40 px-2 text-meta font-medium text-text-secondary";
+                    const chip = "inline-flex items-center rounded-md border border-ink-600 bg-ink-700/40 px-2 text-meta font-medium text-text-secondary";
                     return editors ? (
                       <a key={l} href={editors.languages} className={cn(chip, "min-h-11 min-w-11 justify-center hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue")}>{l}</a>
                     ) : (
-                      <span key={l} className={chip}>{l}</span>
+                      <span key={l} className={cn(chip, "min-h-7")}>{l}</span>
                     );
                   })}
                 </span>

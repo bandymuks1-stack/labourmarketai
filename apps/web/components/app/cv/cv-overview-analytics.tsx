@@ -216,7 +216,7 @@ export function CvTimeline({
       <CardHeader id="cv-overview-timeline-title" title={title} action={action} />
       <ol className="flex min-w-0 flex-col">
         {stops.map((stop) => (
-          <li key={stop.key} className="relative flex min-w-0 gap-3 pb-4 before:absolute before:bottom-0 before:left-[0.3125rem] before:top-4 before:w-px before:bg-ink-500 last:pb-0 last:before:hidden" data-testid="cv-overview-stop">
+          <li key={stop.key} className="relative flex min-h-11 min-w-0 gap-3 pb-4 before:absolute before:bottom-0 before:left-[0.3125rem] before:top-4 before:w-px before:bg-ink-500 last:pb-0 last:before:hidden" data-testid="cv-overview-stop">
             <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${LEVEL_DOT[stop.level]}`} aria-hidden="true" />
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">

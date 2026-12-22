@@ -262,14 +262,18 @@ export function OfferDemandRecognizer() {
                     data-testid={`recognizer-missing-${f.key}`}
                     data-severity={f.severity}
                     className={
-                      "min-h-11 gap-1 border px-2.5 text-left text-meta font-normal hover:border-brand-blue " +
+                      "min-h-11 border hover:border-brand-blue " +
                       (f.severity === "important"
-                        ? "border-brand-orange/40 bg-brand-orange/5 text-brand-orange"
-                        : "border-ink-500 bg-ink-800/40 text-text-muted")
+                        ? "border-brand-orange/40 bg-brand-orange/5"
+                        : "border-ink-500 bg-ink-800/40")
                     }
                   >
-                    <span aria-hidden>+</span>
-                    {fieldLabel(f.key)}
+                    <span
+                      className={`inline-flex items-center gap-1 text-left text-meta font-normal ${f.severity === "important" ? "text-brand-orange" : "text-text-muted"}`}
+                    >
+                      <span aria-hidden>+</span>
+                      {fieldLabel(f.key)}
+                    </span>
                   </Button>
                 ))}
               </div>

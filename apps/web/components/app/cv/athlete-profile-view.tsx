@@ -382,7 +382,7 @@ export function AthleteProfileView({
           </h1>
           {hero.place ? <p className="text-support text-text-secondary">{hero.place}</p> : null}
           {hero.availability ? (
-            <p className="relative text-support font-medium text-text-primary print:hidden" data-testid="athlete-availability">
+            <p className="relative min-h-11 text-support font-medium text-text-primary print:hidden" data-testid="athlete-availability">
               <CardWords href={own ? CV_EDITORS.workFacts : null}>{cv(`privateDetails.status.${hero.availability.status}`)}</CardWords>
               {hero.availability.from
                 ? ` · ${a("hero.availableFrom", { date: formatUtcDate(hero.availability.from, locale) ?? hero.availability.from })}`

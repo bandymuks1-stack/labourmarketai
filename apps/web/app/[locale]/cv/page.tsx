@@ -722,7 +722,7 @@ export default async function VerifiedCvPage({
                   <ScreenLink
                     raw
                     href={confirmedRecordHref(c)}
-                    className="underline-offset-2 hover:text-text-primary hover:underline"
+                    className="inline-flex min-h-11 items-center underline-offset-2 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                     data-testid="cv-history-confirmation-day"
                   >
                     {confirmationDescription(c)}
@@ -733,7 +733,7 @@ export default async function VerifiedCvPage({
               ))}
               {confirmations.length > 3 ? (
                 <li className="text-xs text-text-muted">
-                  <ScreenLink raw href="#cv-proof" className="underline-offset-2 hover:underline">
+                  <ScreenLink raw href="#cv-proof" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue">
                     {t("history.chain.more", { count: confirmations.length - 3 })}
                   </ScreenLink>
                 </li>
@@ -1539,7 +1539,7 @@ export default async function VerifiedCvPage({
           <section id="cv-summary-section" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-summary-section">
             <h2 className={sectionTitle}>{t("summaryTitle")}</h2>
             <p className={`whitespace-pre-wrap leading-relaxed text-text-secondary ${bodyText}`}>
-              <ScreenLink href={CV_EDITORS.summary} className={ownLink}>
+              <ScreenLink href={CV_EDITORS.summary} className={`inline-flex min-h-11 items-center ${ownLink}`}>
                 {cv.professionalSummary}
               </ScreenLink>
             </p>
