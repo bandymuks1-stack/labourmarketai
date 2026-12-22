@@ -115,7 +115,7 @@ export default async function CompanyDashboardPage({
   // read that needs only the ids start beside the company row, not after it.
   const orgContext = await getActiveOrganizationContext();
   const capabilityOrgId =
-    orgContext.organizations.find((o) => o.legacyCompanyId === companyId)?.id ??
+    (companyId ? orgContext.organizations.find((o) => o.legacyCompanyId === companyId)?.id : null) ??
     // Only a GOVERNED active organization — never an employee-only one.
     governedActiveOrganizationId(orgContext);
   const todayView = (await searchParams)?.view === "today";
@@ -126,7 +126,9 @@ export default async function CompanyDashboardPage({
   const [companyProfile, declaredCapabilities, home] = await Promise.all([
     companyId ? getAccessibleCompanyById(companyId) : noCompany,
     capabilityOrgId ? readOrganizationCapabilities(capabilityOrgId) : ([] as readonly string[]),
-    companyId && !todayView ? startHomeReads(companyId, capabilityOrgId, employerCtx) : null,
+    // Without a company only the needs-migration state reaches the parts below:
+    // its unread counts say so. Every other one renders the entry guide.
+    !todayView && (companyId || noCompany.kind === "needs-migration") ? startHomeReads(companyId, capabilityOrgId, employerCtx) : null,
   ]);
   // A company row with NO legal name is the unnamed shell the setup form
   // completes — a nameless workspace is not a workspace.
@@ -179,7 +181,7 @@ export default async function CompanyDashboardPage({
           agencies: clientInvites && clientInvites.kind === "ok" ? clientInvites.rows : null,
           clients: agencyClientsState && agencyClientsState.kind === "ok" ? agencyClientsState.rows : null,
           teams:
-            teamBrigades.applied && teamBrigades.error === null
+            teamBrigades?.applied && teamBrigades.error === null
               ? teamBrigades.teams.map((tm) => ({ id: tm.id, name: tm.name, members: tm.members.length }))
               : null,
         })),
@@ -270,19 +272,23 @@ export default async function CompanyDashboardPage({
           {/* WHAT NEEDS ME — the counted decisions. */}
           <CompanyDecisions locale={locale} capabilityOrgId={capabilityOrgId} counts={home.decisions} />
           <Suspense fallback={<SkeletonScreen testId="company-home-field-pending"><SkeletonBlock height="min-h-[32rem]" variant="surface" /></SkeletonScreen>}>
-            {/* WHAT IS HAPPENING — the home field (frozen design §2.6 C1). */}
-            <CompanyHomeFieldSection
-              locale={locale}
-              companyType={companyRow?.companyType ?? null}
-              capabilityOrgId={capabilityOrgId}
-              capabilities={declaredCapabilities}
-              field={home.field}
-              // ONE read, two directions: its NEEDS are what is missing; an agency's
-              // own `agency_offer` is capacity it HAS, shown as what it offers.
-              needs={home.needs}
-              offers={home.offers}
-              partners={partnersRead}
-            />
+            {/* WHAT IS HAPPENING — the home field (frozen design §2.6 C1). Only over a
+                company row that was READ: without its type an agency would be
+                asked for a need, like an employer. */}
+            {companyRow && home.field ? (
+              <CompanyHomeFieldSection
+                locale={locale}
+                companyType={companyRow.companyType}
+                capabilityOrgId={capabilityOrgId}
+                capabilities={declaredCapabilities}
+                field={home.field}
+                // ONE read, two directions: its NEEDS are what is missing; an agency's
+                // own `agency_offer` is capacity it HAS, shown as what it offers.
+                needs={home.needs}
+                offers={home.offers}
+                partners={partnersRead}
+              />
+            ) : null}
             {/* WHAT IS OUT THERE — orders to take, partners who offer (one step each). */}
             <Suspense fallback={<SkeletonScreen testId="company-market-pending"><SkeletonBlock height="min-h-[20rem]" variant="surface" /></SkeletonScreen>}>
               <CompanyMarketForYou market={home.market} companyCountry={companyRow?.country ?? null} needs={home.needs} />
@@ -299,27 +305,27 @@ export default async function CompanyDashboardPage({
  * (nothing here waits for anything else here). The roster read is shared with
  * the home field's who-is-free answer (QA Q-3), so it is created once.
  */
-function startHomeReads(companyId: string, capabilityOrgId: string | null, employerCtx: EmployerCompanyContext) {
+function startHomeReads(companyId: string | null, capabilityOrgId: string | null, employerCtx: EmployerCompanyContext) {
   const readback = started(listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS));
   return {
     needs: started(readback.then((r) => homeReadbackRows(r, "demand"))),
     offers: started(readback.then((r) => homeReadbackRows(r, "supply"))),
-    teams: started(getTeamBrigadesData()),
-    field: started(loadCompanyHomeField({ roster: started(listActiveCompanyWorkers(companyId)) })),
+    teams: companyId ? started(getTeamBrigadesData()) : null,
+    field: companyId ? started(loadCompanyHomeField({ roster: started(listActiveCompanyWorkers(companyId)) })) : null,
     market: started(loadCompanyMarket(employerCtx)), // what is out there: orders to take, partners who offer
     decisions: started(
       Promise.all([
-        capabilityOrgId ? countReviewablePendingEntries(capabilityOrgId) : null,
+        companyId && capabilityOrgId ? countReviewablePendingEntries(capabilityOrgId) : null,
         // Entries submitted to THIS caller as a client (decision 0018) - a
         // different job from employer review, shown as its own labelled item.
         countCounterpartyToDecide(),
-        capabilityOrgId ? countWorkersWithUnconfirmableWork(capabilityOrgId) : null,
+        companyId && capabilityOrgId ? countWorkersWithUnconfirmableWork(capabilityOrgId) : null,
         // People with a planning conflict (two commitments, or a commitment/plan
         // against approved leave) — the SAME reads and rules the planning page's
         // timeline flags, so the number matches what the link opens.
-        countRosterConflicts(),
+        companyId ? countRosterConflicts() : 0,
         // UNKNOWN IS NOT ZERO (SEP-7): a failed invitations read is `null` ("could not be read").
-        listCompanyWorkerInvitations(companyId).then(pendingInvitationCount),
+        companyId ? listCompanyWorkerInvitations(companyId).then(pendingInvitationCount) : 0,
         listClaimablePublicIntakes().then((rows) => rows.length),
       ]),
     ),

@@ -136,8 +136,12 @@ const NEED_ROWS: Record<string, unknown[]> = {
   ],
 };
 let needRows = false;
+/** A read answered with an error: what the page shows when it cannot know. */
+let failing: ((c: Call) => { code: string } | null) | null = null;
 
 function fixture(c: Call): { data: unknown; error: unknown; count: number } {
+  const failure = failing?.(c);
+  if (failure) return { data: null, error: { ...failure, message: "injected" }, count: 0 };
   const rows = applyFilters(
     c,
     c.kind === "from"
@@ -330,6 +334,8 @@ vi.mock("@/lib/notifications/event-emitters", async (orig) => ({
 async function beginRequest(): Promise<void> {
   log.length = 0;
   needRows = false;
+  failing = null;
+  seen = null;
   for (const s of requestStores) s.clear();
   const { clearBadgeCache } = await import("@/lib/perf/badge-ttl-cache");
   clearBadgeCache();
@@ -338,6 +344,9 @@ async function beginRequest(): Promise<void> {
 /** On: the walk does not wait for what sits inside a Suspense boundary, so a
  *  run ends when the FIRST SCREEN (everything outside one) can be sent. */
 let firstScreenOnly = false;
+
+/** On: the names of the components and the test ids the walk meets. */
+let seen: Set<string> | null = null;
 
 /** A minimal server-component walk: call every ASYNC function component in
  *  the returned tree (those are the server components that read), descend
@@ -357,6 +366,10 @@ async function renderServerTree(node: unknown, depth = 0): Promise<void> {
   }
   if (!isValidElement(node)) return;
   const el = node as { type: unknown; props: Record<string, unknown> };
+  if (seen) {
+    if (typeof el.type === "function") seen.add(el.type.name);
+    if (typeof el.props?.["data-testid"] === "string") seen.add(el.props["data-testid"]);
+  }
   if (typeof el.type === "function" && el.type.constructor.name === "AsyncFunction") {
     const out = await (el.type as (p: unknown) => Promise<ReactNode>)(el.props);
     await renderServerTree(out, depth + 1);
@@ -541,6 +554,37 @@ describe.each(Object.keys(PAGES) as PagePath[])("one %s request (layout + page)"
   it("no read is issued twice with the same arguments", async () => {
     await renderRequest(path);
     expect(duplicates()).toEqual([]);
+  });
+});
+
+describe("the company home when a read fails: unknown is never shown as nothing", () => {
+  async function shown(fail: (c: Call) => { code: string } | null): Promise<Set<string>> {
+    failing = fail;
+    const names = (seen = new Set<string>());
+    await renderPageOnly("/dashboard/company");
+    return names;
+  }
+
+  it("company row unreadable: no home field (it would ask an agency for a need), the rest stays", async () => {
+    const names = await shown((c) => (c.name === "read_companies_private_v1" ? { code: "57014" } : null));
+    expect(names).toContain("company-primary-actions");
+    expect(names).toContain("CompanyDecisions");
+    expect(names).toContain("CompanyMarketForYou");
+    expect(names).not.toContain("CompanyHomeFieldSection");
+    // The same walk with nothing failing does show it.
+    await beginRequest();
+    expect(await shown(() => null)).toContain("CompanyHomeFieldSection");
+  });
+
+  it("needs-migration: the decisions say 'could not be read'", async () => {
+    const names = await shown((c) =>
+      c.name === "organizations" && c.ops.some((op) => op.includes("companies!organizations_legacy_company_id_fkey(id, profile_id)"))
+        ? { code: "42P01" }
+        : null,
+    );
+    expect(names).toContain("company-decisions-unread");
+    expect(names).toContain("CompanyMarketForYou");
+    expect(names).not.toContain("CompanyHomeFieldSection");
   });
 });
 
