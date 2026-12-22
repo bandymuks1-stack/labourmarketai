@@ -9,6 +9,7 @@ import "server-only";
 import {
   saveDemandDraft as _saveDemandDraft,
   deleteDemandDraft as _deleteDemandDraft,
+  DraftOfOtherOrganizationError,
   type DraftType,
   type DemandDraftRow,
 } from "./demand-drafts";
@@ -20,8 +21,15 @@ import {
 export async function saveDemandDraftAction(
   type: DraftType,
   payload: unknown,
-): Promise<DemandDraftRow | null> {
-  return _saveDemandDraft(type, payload);
+): Promise<DemandDraftRow | { readonly refused: "other_organization" } | null> {
+  try {
+    return await _saveDemandDraft(type, payload);
+  } catch (e) {
+    // The one refusal the person can act on; a thrown message never reaches
+    // the browser in production.
+    if (e instanceof DraftOfOtherOrganizationError) return { refused: "other_organization" };
+    throw e;
+  }
 }
 
 export async function deleteDemandDraftAction(type: DraftType): Promise<void> {

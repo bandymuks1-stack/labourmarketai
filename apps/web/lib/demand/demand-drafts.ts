@@ -15,6 +15,7 @@
  * boundary-cast pattern this file already used for the (now folded) table.
  */
 import "server-only";
+import { demandsOfWorkspaceFilter } from "@/lib/demand/demand-org-scope";
 import { demandWrittenLanguage } from "@/lib/demand/demand-written-language";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -268,23 +269,32 @@ export async function getDemandDraft(
   // Stage A workspace gate: an employer draft may only be read while the
   // caller is actually acting for a company (fail-closed; null = the form
   // simply starts empty, no other tenant's / context's draft is echoed).
-  if (EMPLOYER_DRAFT_TYPES.has(type)) {
-    const employer = await requireEmployerCompany();
-    if (!employer.ok) return null;
-  }
-
-  const { data, error } = await cr(supabase)
+  let own = cr(supabase)
     .select("id, profile_id, kind, payload, created_at, updated_at")
     .eq("profile_id", user.id)
     .eq("kind", type)
-    .eq("status", "draft")
-    .maybeSingle();
+    .eq("status", "draft");
+  if (EMPLOYER_DRAFT_TYPES.has(type)) {
+    const employer = await requireEmployerCompany();
+    if (!employer.ok) return null;
+    own = own.or(demandsOfWorkspaceFilter(user.id, employer.organizationId));
+  }
+
+  const { data, error } = await own.maybeSingle();
 
   if (error) {
     console.error("[demand-draft] get failed:", error.message);
     return null;
   }
   return rowToDraft(data);
+}
+
+/** The person's open draft of this kind belongs to another organization. */
+export class DraftOfOtherOrganizationError extends Error {
+  constructor() {
+    super("the open draft belongs to another organization");
+    this.name = "DraftOfOtherOrganizationError";
+  }
 }
 
 /** Upsert the user's structured-demand draft of the given type onto the
@@ -318,6 +328,22 @@ export async function saveDemandDraft(
     typeof (payload as { title?: unknown }).title === "string"
       ? ((payload as { title?: string }).title ?? null)
       : null;
+
+  // The database keeps ONE draft per person and kind, whatever the organization
+  // (`customer_requests_one_draft_per_kind`), and the RPC updates that row: a
+  // draft of another organization would take this one's data, for that
+  // organization's managers to read. It is refused before the write.
+  if (organizationId !== null) {
+    const { data: open, error: openError } = await cr(supabase)
+      .select("organization_id")
+      .eq("profile_id", user.id)
+      .eq("kind", type)
+      .eq("status", "draft")
+      .maybeSingle();
+    if (openError) throw new Error(`save failed: ${openError.message}`);
+    const heldBy = (open as { organization_id?: string | null } | null)?.organization_id ?? null;
+    if (heldBy !== null && heldBy !== organizationId) throw new DraftOfOtherOrganizationError();
+  }
 
   // M-P0-6: prefer the v2 RPC (validated-workspace organization stamping;
   // server re-verifies live membership). Falls back honestly to v1
@@ -358,7 +384,8 @@ export async function saveDemandDraft(
     type === "company_request"
       ? resolveCountryCode((payload as CompanyRequestPayload).country)
       : null;
-  if (draftId && draftCountry) {
+  // A cleared country is cleared on the column too, or it comes back.
+  if (draftId && type === "company_request") {
     const { error: countryError } = await cr(supabase)
       .update({ country: draftCountry })
       .eq("id", draftId)
@@ -384,28 +411,35 @@ export async function deleteDemandDraft(type: DraftType): Promise<void> {
   if (!user) throw new Error("Not authenticated");
 
   // Stage A workspace gate — same rule as the save path above.
+  // Only this workspace's draft: another organization's stays as it is.
+  let workspace: string | null = null;
   if (EMPLOYER_DRAFT_TYPES.has(type)) {
     const employer = await requireEmployerCompany();
     if (!employer.ok) {
       throw new Error(`no company context: ${employer.reason}`);
     }
+    workspace = demandsOfWorkspaceFilter(user.id, employer.organizationId);
   }
 
   // `discarded` (lifecycle contract): a draft that leaves the form was never
   // in the market — including the draft a submit just superseded — so it can
   // never be reopened into it. Without the column (migration unapplied) the
   // close happens exactly as before.
-  let { error } = await cr(supabase)
+  let discard = cr(supabase)
     .update({ status: "closed", closed_outcome: "discarded" })
     .eq("profile_id", user.id)
     .eq("kind", type)
     .eq("status", "draft");
+  if (workspace !== null) discard = discard.or(workspace);
+  let { error } = await discard;
   if (error && (error.code === "42703" || error.code === "PGRST204")) {
-    ({ error } = await cr(supabase)
+    let close = cr(supabase)
       .update({ status: "closed" })
       .eq("profile_id", user.id)
       .eq("kind", type)
-      .eq("status", "draft"));
+      .eq("status", "draft");
+    if (workspace !== null) close = close.or(workspace);
+    ({ error } = await close);
   }
 
   if (error) {

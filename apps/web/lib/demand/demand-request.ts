@@ -17,6 +17,7 @@
 import { runAutoMatchForDemand } from "@/lib/scouting/auto-match";
 import type { ScoutingEmployer } from "@/lib/scouting/scouting";
 import "server-only";
+import { demandsOfWorkspaceFilter } from "@/lib/demand/demand-org-scope";
 import { demandWrittenLanguage } from "@/lib/demand/demand-written-language";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -665,6 +666,9 @@ export async function getOwnLastDemandPrefill(
   const sb = supabase as any;
   const SELECT_COLS =
     "id, status, title, need_summary, country, role_or_work_type, team_size, start_period, payload";
+  // Rows of THIS workspace only: a draft carries rates and margins another
+  // organization must not see.
+  const workspace = demandsOfWorkspaceFilter(user.id, employer.organizationId);
   // A live draft always wins (the company is mid-flow); otherwise the most
   // recent request of this kind (duplicate-and-edit). Own rows only (RLS).
   const draftRes = await sb
@@ -673,6 +677,7 @@ export async function getOwnLastDemandPrefill(
     .eq("profile_id", user.id)
     .eq("kind", INTENT_KIND[intent])
     .eq("status", "draft")
+    .or(workspace)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -683,6 +688,7 @@ export async function getOwnLastDemandPrefill(
       .select(SELECT_COLS)
       .eq("profile_id", user.id)
       .eq("kind", INTENT_KIND[intent])
+      .or(workspace)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -728,6 +734,7 @@ export async function getOwnDemandPrefillById(
     .eq("id", requestId)
     .eq("profile_id", user.id)
     .eq("kind", INTENT_KIND[intent])
+    .or(demandsOfWorkspaceFilter(user.id, employer.organizationId))
     .maybeSingle();
   if (res.error || !res.data) return { found: false };
   const base = toDemandPrefill(res.data);
@@ -789,6 +796,8 @@ export function toDemandPrefill(data: any): DemandPrefill {
   const draftTiming = isUrgency(payload.timing) ? "" : asText(payload.timing, MAX_TEXT);
   const workType = data.role_or_work_type ?? payload.workType;
   const country = data.country ?? payload.country;
+  // '—' is what the database stores for a need without a title.
+  const title = data.title === "—" ? "" : asText(data.title, MAX_TITLE);
   const draftTeamSize = asText(payload.teamSize, 20);
   const teamSize =
     data.team_size ??
@@ -799,7 +808,9 @@ export function toDemandPrefill(data: any): DemandPrefill {
     source: isDraft ? "draft" : "request",
     sourceId: String(data.id),
     fields: {
-      role: asText(payload.role, MAX_TITLE) || asText(data.title, MAX_TITLE),
+      // The save keeps the old title when the role is cleared; a draft's
+      // payload has the last answer.
+      role: isDraft ? asText(payload.title, MAX_TITLE) : asText(payload.role, MAX_TITLE) || title,
       description: asText(data.need_summary, MAX_TEXT) || draftCapabilities,
       location: asText(payload.location, MAX_TITLE),
       skills: asText(payload.skills, MAX_TEXT),

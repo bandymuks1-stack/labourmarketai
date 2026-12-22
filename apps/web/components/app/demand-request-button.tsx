@@ -253,7 +253,7 @@ export function DemandRequestButton({
   // alias keys the chat draft leg and getOwnLastDemandPrefill already share;
   // company_request only — no other surface ever offered an agency draft.
   const [draftState, setDraftState] = useState<
-    "idle" | "saving" | "saved" | "error"
+    "idle" | "saving" | "saved" | "error" | "otherOrganization"
   >("idle");
 
   async function saveAsDraft() {
@@ -267,7 +267,7 @@ export function DemandRequestButton({
     if (holdsWrongNumber()) return;
     setDraftState("saving");
     try {
-      await saveDemandDraftAction("company_request", {
+      const saved = await saveDemandDraftAction("company_request", {
         title: role,
         capabilities: description,
         location,
@@ -290,6 +290,10 @@ export function DemandRequestButton({
         country: country || undefined,
         notes,
       });
+      if (saved && "refused" in saved) {
+        setDraftState("otherOrganization");
+        return;
+      }
       setDraftSource(true);
       setDraftState("saved");
       router.refresh();
@@ -1241,6 +1245,11 @@ export function DemandRequestButton({
           data-testid="demand-draft-saved"
         >
           ✓ {tsd("draftSavedPrivate")}
+        </p>
+      )}
+      {draftState === "otherOrganization" && (
+        <p className="text-xs text-state-warning" role="alert" data-testid="demand-draft-other-organization">
+          {tsd("draftOtherOrganization")}
         </p>
       )}
       {draftState === "error" && (

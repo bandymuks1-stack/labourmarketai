@@ -12843,6 +12843,7 @@
     "draftSaveButton": "Entwurf privat speichern",
     "draftSaving": "Wird gespeichert…",
     "draftSavedPrivate": "Entwurf privat gespeichert — nur für Sie sichtbar",
+    "draftOtherOrganization": "Sie haben einen unfertigen Bedarfsentwurf in einer anderen Organisation. Schließen Sie ihn dort zuerst ab oder verwerfen Sie ihn.",
     "draftSaveError": "Entwurf konnte nicht gespeichert werden. Bitte erneut versuchen."
   },
   "workerPrefs": {

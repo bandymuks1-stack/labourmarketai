@@ -12843,6 +12843,7 @@
     "draftSaveButton": "Išsaugoti juodraštį privačiai",
     "draftSaving": "Saugoma…",
     "draftSavedPrivate": "Juodraštis išsaugotas privačiai — matomas tik jums",
+    "draftOtherOrganization": "Turite neužbaigtą poreikio juodraštį kitoje organizacijoje. Pirma užbaikite arba atmeskite jį ten.",
     "draftSaveError": "Nepavyko išsaugoti juodraščio. Bandykite dar kartą."
   },
   "workerPrefs": {
