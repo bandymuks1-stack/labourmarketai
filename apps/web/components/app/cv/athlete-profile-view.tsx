@@ -13,6 +13,8 @@ import {
   type AthleteSkillState,
   type AthleteStat,
 } from "@/lib/cv/athlete-profile";
+import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { Link } from "@/lib/i18n/navigation";
 import { formatUtcDate } from "@/lib/time/display";
 import { personMonogram } from "@/lib/visual/avatar-monogram";
@@ -65,6 +67,36 @@ const SKILL_LEVEL: Record<AthleteSkillState, EvidenceLevel> = {
   potential: "declared",
 };
 
+const WORK_HISTORY_HREF = "/cv?tab=experience#cv-work-history";
+
+/** The records behind each figure, on the pages that already hold them. */
+const STAT_HREF: Readonly<Record<AthleteStat["key"], string>> = {
+  confirmed: "/dashboard/journal",
+  total: WORK_HISTORY_HREF,
+  journal: "/dashboard/journal",
+  organization: WORK_HISTORY_HREF,
+  projects: "/cv?tab=projects",
+};
+
+/** The editor a skill, certificate or language line comes from. */
+function skillHref(key: string): string {
+  if (key.startsWith("doc:")) return CV_EDITORS.documents;
+  if (key.startsWith("cert:")) return CV_EDITORS.achievements;
+  if (key.startsWith("lang:")) return CV_EDITORS.languages;
+  return CV_EDITORS.skills;
+}
+
+/** The words of a card as its one link; plain words for any other reader. */
+function CardWords({ href, children }: { readonly href: string | null; readonly children: ReactNode }) {
+  return href ? (
+    <Link href={href as "/cv"} prefetch={false} className={`hover:text-brand-blue ${CARD_LINK_CLASS}`}>
+      {children}
+    </Link>
+  ) : (
+    <>{children}</>
+  );
+}
+
 function namedList(names: readonly string[], manyLabel: (count: number) => string): string | null {
   if (names.length === 0) return null;
   return names.length <= 2 ? names.join(", ") : manyLabel(names.length);
@@ -72,12 +104,15 @@ function namedList(names: readonly string[], manyLabel: (count: number) => strin
 
 function StatCell({
   stat,
+  own,
   wide,
   hours,
   formatCount,
   copy,
 }: {
   readonly stat: AthleteStat;
+  /** The reader is the person: the figure opens its records. */
+  readonly own: boolean;
   readonly wide: boolean;
   readonly hours: (h: number) => string;
   readonly formatCount: (n: number) => string;
@@ -107,11 +142,11 @@ function StatCell({
     stat.state === "value" ? (stat.key === "projects" ? formatCount(stat.value) : hours(stat.value)) : "—";
   return (
     <div
-      className={`flex min-w-0 flex-col gap-1 border-l border-t border-text-primary/10 p-4 sm:min-w-[11rem] sm:flex-1 ${wide ? "col-span-2" : ""}`}
+      className={`relative flex min-w-0 flex-col gap-1 border-l border-t border-text-primary/10 p-4 sm:min-w-[11rem] sm:flex-1 ${wide ? "col-span-2" : ""}`}
       data-testid={`athlete-stat-${stat.key}`}
       data-state={stat.state}
     >
-      <dt className="order-2 mt-1 text-support font-medium leading-snug text-text-primary">{a(`stats.${stat.key}.label`)}</dt>
+      <dt className="order-2 mt-1 text-support font-medium leading-snug text-text-primary"><CardWords href={own && stat.state === "value" ? STAT_HREF[stat.key] : null}>{a(`stats.${stat.key}.label`)}</CardWords></dt>
       <dd className="order-1 font-display text-[clamp(1.75rem,7vw,2.25rem)] font-semibold leading-none tracking-[-0.03em] text-text-primary [font-feature-settings:'tnum']">
         {value}
       </dd>
@@ -148,11 +183,13 @@ function seasonHoursText(
 
 function SeasonCard({
   season,
+  own,
   locale,
   fmt,
   copy,
 }: {
   readonly season: AthleteSeason;
+  readonly own: boolean;
   readonly locale: string;
   readonly fmt: (h: number) => string;
   readonly copy: AthleteProfileCopy;
@@ -170,7 +207,7 @@ function SeasonCard({
         : orgHistory("legalEntityBand", { label: season.band.label, org: season.band.administeredBy ?? "—" });
   const who = season.confirmedByRoles.join(", ");
   return (
-    <div data-testid="athlete-season" data-evidence={season.evidence} data-source={season.source}>
+    <div className="relative rounded-card" data-testid="athlete-season" data-evidence={season.evidence} data-source={season.source}>
     <Card compact className="overflow-hidden">
       {season.photoUrl ? (
         // A short-lived signed URL of a private bucket, as the avatar does it.
@@ -185,7 +222,7 @@ function SeasonCard({
       ) : null}
       <div className="flex min-w-0 flex-col gap-1.5">
         <Stamp>{period ?? a("seasons.undated")}</Stamp>
-        <h3 className="font-display text-card-title font-semibold leading-snug text-text-primary">{title}</h3>
+        <h3 className="font-display text-card-title font-semibold leading-snug text-text-primary"><CardWords href={own ? WORK_HISTORY_HREF : null}>{title}</CardWords></h3>
         {season.role ? <p className="text-support text-text-secondary">{season.role}</p> : null}
         {season.subtitle ? <p className="text-support text-text-secondary">{season.subtitle}</p> : null}
         {bandText ? <p className="text-meta text-text-muted">{bandText}</p> : null}
@@ -304,6 +341,7 @@ export function AthleteProfileView({
   // the rest pair up evenly.
   const leadWide = stats.length % 2 === 1;
   const anySeasonHours = seasons.some((s) => s.hours !== null);
+  const own = nextMove !== null;
   const total = stats.some((s) => s.key === "total" && s.state === "value");
 
   return (
@@ -342,8 +380,8 @@ export function AthleteProfileView({
           </h1>
           {hero.place ? <p className="text-support text-text-secondary">{hero.place}</p> : null}
           {hero.availability ? (
-            <p className="text-support font-medium text-text-primary print:hidden" data-testid="athlete-availability">
-              {cv(`privateDetails.status.${hero.availability.status}`)}
+            <p className="relative text-support font-medium text-text-primary print:hidden" data-testid="athlete-availability">
+              <CardWords href={own ? CV_EDITORS.workFacts : null}>{cv(`privateDetails.status.${hero.availability.status}`)}</CardWords>
               {hero.availability.from
                 ? ` · ${a("hero.availableFrom", { date: formatUtcDate(hero.availability.from, locale) ?? hero.availability.from })}`
                 : ""}
@@ -360,6 +398,7 @@ export function AthleteProfileView({
               <StatCell
                 key={s.key}
                 stat={s}
+                own={own}
                 wide={leadWide && i === 0}
                 hours={formatHours}
                 formatCount={formatCount}
@@ -386,7 +425,7 @@ export function AthleteProfileView({
               listClassName="flex flex-col gap-3"
               className="gap-3"
               items={seasons.map((s) => (
-                <SeasonCard key={s.key} season={s} locale={locale} fmt={formatHours} copy={copy} />
+                <SeasonCard key={s.key} season={s} own={own} locale={locale} fmt={formatHours} copy={copy} />
               ))}
             />
             {anySeasonHours && total ? (
@@ -412,11 +451,11 @@ export function AthleteProfileView({
               return (
                 <li
                   key={s.key}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 border-t border-text-primary/10 py-3"
+                  className="relative grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 border-t border-text-primary/10 py-3"
                   data-testid="athlete-skill"
                   data-state={s.state}
                 >
-                  <span className="min-w-0 text-[1rem] font-medium text-text-primary">{s.name}</span>
+                  <span className="min-w-0 text-[1rem] font-medium text-text-primary"><CardWords href={own ? skillHref(s.key) : null}>{s.name}</CardWords></span>
                   <span className="flex items-center gap-2 text-meta font-medium text-text-secondary">
                     <LevelMark level={SKILL_LEVEL[s.state]} />
                     {a(`skills.state.${s.state}`)}

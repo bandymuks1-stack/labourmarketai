@@ -784,6 +784,19 @@ describe.each(["lt", "en", "ru", "nl", "de", "pl", "sv"])("the view in %s", (loc
     expect(html).not.toContain("MISSING_MESSAGE");
     expect(html).not.toContain("cvExport.");
     expect(html).not.toMatch(/role="img"|<progress|<meter/);
+    // The person opens what they see: figures, seasons, skills, availability.
+    expect(html).toMatch(/href="\/cv\?tab=projects"/);
+    expect(html).toMatch(/href="\/cv\?tab=experience#cv-work-history"/);
+    expect(html).toMatch(/href="\/dashboard\/profile\?tab=skills#candidate-skills"/);
+    expect(html).toMatch(/href="\/dashboard\/profile\?tab=background#cv-languages"/);
+    expect(html).toMatch(/href="\/dashboard\/profile\?tab=details#cv-availability"/);
+  });
+
+  it("another reader gets the same words with no door into the person's editors", () => {
+    const html = render(blank({ tiers: { confirmed: ["roofing"], evidence: [], declared: [] } }), { readerIsThePerson: false });
+    expect(html).toContain("skill:roofing");
+    expect(html).not.toContain("tab=skills#candidate-skills");
+    expect(html).not.toContain("#cv-work-history");
   });
 
   it("an unknown figure shows a dash and words, never a zero", () => {

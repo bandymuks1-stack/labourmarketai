@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -59,5 +61,13 @@ describe("the map's list of places", () => {
     expect(html).not.toContain("world-place-open");
     expect(html.match(/data-testid="world-member-link"/g)).toHaveLength(1);
     expect(html).toContain('href="/cv?tab=experience#cv-work-history"');
+  });
+});
+
+describe("own need signals under the map", () => {
+  it("a need opens its own request, by the request id and not the location row", () => {
+    const src = readFileSync(join(__dirname, "../../components/app/market-map-signal-layer.tsx"), "utf8");
+    expect(src).toContain("/dashboard/company/scouting?request=${e.requestId}");
+    expect(src).toContain("CARD_LINK_CLASS");
   });
 });
