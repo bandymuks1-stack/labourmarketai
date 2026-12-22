@@ -2,10 +2,14 @@ import { getTranslations } from "next-intl/server";
 
 import { Card } from "@/components/ui/Card";
 import { Link } from "@/lib/i18n/navigation";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { topWorkDescriptions } from "@/lib/organization-evidence/company-work-history";
-import type { PersonHistorySummary } from "@/lib/organization-evidence/person-history-summary";
+import { personRecordsHref, type PersonHistorySummary } from "@/lib/organization-evidence/person-history-summary";
 import type { PersonCompetencySignalsRead } from "@/lib/organization-evidence/competency-signals-read";
 import { nf, span } from "@/components/app/organization/company-work-history";
+
+const FIGURE_LINK =
+  "flex min-h-11 flex-col rounded-md transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
 
 /**
  * THE SAME PERSON, TWO CVs (owner P0.2, 2026-10-13) — for the organization
@@ -29,6 +33,8 @@ export async function CvComparison({
   summary,
   signals,
   locale,
+  personId,
+  organizationId,
 }: {
   personName: string;
   relationship: string | null;
@@ -36,7 +42,10 @@ export async function CvComparison({
   summary: PersonHistorySummary;
   signals: PersonCompetencySignalsRead;
   locale: string;
+  personId: string;
+  organizationId: string;
 }) {
+  const recordsHref = personRecordsHref(personId, organizationId, null) as "/dashboard";
   const t = await getTranslations("companyPerson.cvCompare");
   const tSkill = await getTranslations("skillNames");
   const { history } = summary;
@@ -91,18 +100,18 @@ export async function CvComparison({
         <Card compact className="flex flex-col gap-2 border-brand-blue/40" data-testid="cv-compare-living">
           <p className="font-mono text-meta uppercase tracking-label text-brand-blue">{t("living.label")}</p>
           <div className="grid grid-cols-3 gap-2">
-            <span className="flex flex-col" data-testid="cv-compare-projects">
+            <a href="#company-person-places" className={FIGURE_LINK} data-testid="cv-compare-projects">
               <span className="font-mono text-2xl font-bold text-text-primary">{projectCount}</span>
               <span className="text-meta text-text-muted">{t("living.projects")}</span>
-            </span>
-            <span className="flex flex-col" data-testid="cv-compare-days">
+            </a>
+            <Link href={recordsHref} className={FIGURE_LINK} data-testid="cv-compare-days">
               <span className="font-mono text-2xl font-bold text-text-primary">{recordedDays}</span>
               <span className="text-meta text-text-muted">{t("living.days")}</span>
-            </span>
-            <span className="flex flex-col" data-testid="cv-compare-hours">
+            </Link>
+            <Link href={recordsHref} className={FIGURE_LINK} data-testid="cv-compare-hours">
               <span className="font-mono text-2xl font-bold text-text-primary">{nf(history.dayHours)}</span>
               <span className="text-meta text-text-muted">{t("living.hours")}</span>
-            </span>
+            </Link>
           </div>
           {history.firstDate ? (
             <p className="text-sm text-text-secondary" data-testid="cv-compare-span">
@@ -112,10 +121,10 @@ export async function CvComparison({
           {topProjects.length > 0 ? (
             <ul className="flex flex-col gap-1" data-testid="cv-compare-top-projects">
               {topProjects.map((p) => (
-                <li key={p.key} className="flex items-baseline justify-between gap-2 text-sm">
+                <li key={p.key} className="flex items-center justify-between gap-2 text-sm">
                   <Link
-                    href={`/dashboard/projects/${p.scope.projectId}` as "/dashboard"}
-                    className="min-w-0 truncate text-brand-blue hover:underline"
+                    href={workspaceHref(`/dashboard/projects/${p.scope.projectId}`, organizationId) as "/dashboard"}
+                    className="inline-flex min-h-11 min-w-0 items-center break-words text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
                   >
                     {p.name ?? t("absent")}
                   </Link>
@@ -140,10 +149,15 @@ export async function CvComparison({
           {skills.length > 0 ? (
             <span className="flex flex-wrap gap-1.5">
               {skills.map((s) => (
-                <span key={s.slug} className="rounded-full border border-ink-600 px-2 py-0.5 text-meta text-text-secondary">
+                <Link
+                  key={s.slug}
+                  href={personRecordsHref(personId, organizationId, { kind: "skill", value: s.slug }) as "/dashboard"}
+                  prefetch={false}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full border border-ink-600 px-3 text-meta text-text-secondary transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                >
                   {tSkill.has(s.slug) ? tSkill(s.slug) : s.slug}
                   <span className="font-mono text-text-muted"> {s.records}</span>
-                </span>
+                </Link>
               ))}
             </span>
           ) : null}

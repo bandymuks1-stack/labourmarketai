@@ -14,6 +14,7 @@ import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { getDemandDraft } from "@/lib/demand/demand-drafts";
 import { getOwnCustomer } from "@/lib/buyer/customers";
 import { listOwnCustomerRequests } from "@/lib/buyer/customer-requests";
+import { OPEN_DEMAND_STATUSES } from "@/lib/reports/reports-hub";
 import { listOwnAttachments } from "@/lib/buyer/customer-request-attachments";
 import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -45,10 +46,11 @@ export default async function BuyerDashboardPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ tab?: string }>;
+  searchParams?: Promise<{ tab?: string; status?: string }>;
 }) {
   const { locale } = await params;
-  const asked = (await searchParams)?.tab;
+  const sp = await searchParams;
+  const asked = sp?.tab;
   const tab = asked === "menu" ? "menu" : BUYER_TABS.includes(asked as BuyerTab) ? (asked as BuyerTab) : "requests";
   setRequestLocale(locale);
   await requireRoleOrRedirect(locale, "customer");
@@ -113,6 +115,15 @@ export default async function BuyerDashboardPage({
   const customer = customerRead.kind === "ok" ? customerRead.row : null;
   const migrationNeeded = customerRead.kind === "needs-migration";
   const requestsResult = await listOwnCustomerRequests();
+  // The "open" figure of the reports, by its own list of statuses.
+  const openOnly = tab === "requests" && sp?.status === "open";
+  const shownRequests: typeof requestsResult =
+    openOnly && requestsResult.kind === "ok"
+      ? {
+          kind: "ok",
+          rows: requestsResult.rows.filter((r) => (OPEN_DEMAND_STATUSES as readonly string[]).includes(r.status)),
+        }
+      : requestsResult;
   const attachmentsResultRaw = await listOwnAttachments();
   type AttachmentItemDto = {
     id: string;
@@ -446,8 +457,19 @@ export default async function BuyerDashboardPage({
       </div>
             </>
           ) : null}
+      {openOnly ? (
+        <p className="flex flex-wrap items-center gap-x-3 text-sm" data-testid="buyer-requests-open-filter">
+          <span className="font-medium text-text-primary">{(await getTranslations("reports"))("org.demand.open")}</span>
+          <Link
+            href="/dashboard/buyer"
+            className="inline-flex min-h-11 items-center text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          >
+            {(await getTranslations("marketplace"))("filterClear")}
+          </Link>
+        </p>
+      ) : null}
       <BuyerRequestsSection
-        listResult={requestsResult}
+        listResult={shownRequests}
         attachmentsResult={attachmentsResult}
         labels={requestsLabels}
         countryOptions={countryOptionsForLocale(locale)}

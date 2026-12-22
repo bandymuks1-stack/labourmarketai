@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
+import { Link } from "@/lib/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import {
   deleteBudgetLineAction,
@@ -36,9 +37,13 @@ const STATE_TONE: Record<VarianceState, string> = {
 export function ProjectEconomicsPanel({
   projectId,
   data,
+  recordsListed,
 }: {
   projectId: string;
   data: ProjectEconomicsData;
+  /** The finance page lists the ACTIVE organization's records: it can show
+   *  these only when the project is that organization's. */
+  recordsListed: boolean;
 }) {
   const router = useRouter();
   const t = useTranslations("projectEconomics");
@@ -114,7 +119,18 @@ export function ProjectEconomicsPanel({
             <div className="flex flex-col">
               <span className="font-mono text-meta uppercase tracking-label text-text-muted">{t("actual")}</span>
               <span className="text-sm text-text-primary" data-testid="economics-actual">
-                {data.actualCents === null ? t("actualUnavailable") : eur(data.actualCents)}
+                {data.actualCents === null ? (
+                  t("actualUnavailable")
+                ) : data.actualCents > 0 && recordsListed ? (
+                  <Link
+                    href={`/dashboard/finance?type=cost&status=counted&project=${projectId}#finance-records` as "/dashboard"}
+                    className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                  >
+                    {eur(data.actualCents)}
+                  </Link>
+                ) : (
+                  eur(data.actualCents)
+                )}
               </span>
             </div>
             <div className="flex flex-col">

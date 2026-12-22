@@ -1,10 +1,12 @@
 import type { EvidenceRecordView } from "./import-core";
 import {
   buildCompanyWorkHistory,
+  placeKeyOf,
   type CompanyWorkHistory,
   type PlaceObjectFacts,
 } from "./company-work-history";
 import { personHoursOf } from "./person-hours";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /**
  * THE COMPANY-SIDE HISTORICAL PERSON CARD, AS NUMBERS (pure).
@@ -71,4 +73,38 @@ export function summarizePersonHistory(
       .sort((a, b) => (a[0] < b[0] ? -1 : 1))
       .map(([month, hours]) => ({ month, hours })),
   };
+}
+
+/** Which of a person's records the card lists: one month, one place or the
+ *  records behind one skill. Null = all of them. */
+export type PersonRecordFilter = {
+  readonly kind: "month" | "place" | "skill";
+  readonly value: string;
+} | null;
+
+export function parsePersonRecordFilter(
+  sp: Readonly<Record<string, string | string[] | undefined>>,
+): PersonRecordFilter {
+  if (typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month)) return { kind: "month", value: sp.month };
+  if (typeof sp.place === "string" && sp.place.trim() !== "") return { kind: "place", value: sp.place };
+  if (typeof sp.skill === "string" && sp.skill.trim() !== "") return { kind: "skill", value: sp.skill };
+  return null;
+}
+
+/** The card's own record list, opened on the records a figure is made of. */
+export function personRecordsHref(personId: string, organizationId: string | null, filter: PersonRecordFilter): string {
+  const query = filter ? `?${filter.kind}=${encodeURIComponent(filter.value)}` : "";
+  return workspaceHref(`/dashboard/company/people/${personId}${query}#person-history`, organizationId);
+}
+
+export function filterPersonRecords(
+  records: readonly EvidenceRecordView[],
+  filter: PersonRecordFilter,
+  skills: readonly { readonly slug: string; readonly recordIds: readonly string[] }[],
+): readonly EvidenceRecordView[] {
+  if (!filter) return records;
+  if (filter.kind === "month") return records.filter((r) => r.activityDate?.startsWith(filter.value));
+  if (filter.kind === "place") return records.filter((r) => placeKeyOf(r) === filter.value);
+  const ids = new Set(skills.find((s) => s.slug === filter.value)?.recordIds ?? []);
+  return records.filter((r) => ids.has(r.id));
 }

@@ -20,6 +20,7 @@ let authErrorName: string | null = null;
 /** Minimal PostgREST-like builder over `rows` for the filters the list uses. */
 function builder() {
   let completed: boolean | null = null;
+  let view: ((status: string | null) => boolean) | null = null;
   let limit = Infinity;
   let offset = 0;
   let head = false;
@@ -34,6 +35,7 @@ function builder() {
     let r = none ? [] : rows.filter((x) =>
       completed === null ? true : completed ? x.status === "completed" : x.status !== "completed",
     );
+    if (view) r = r.filter((x) => view!(x.status));
     if (noDuplicates) r = r.filter((x) => x.record_state !== "duplicate");
     if (org) r = r.filter((row) => (row.organization_id ?? "o1") === org);
     r = [...r].sort((a, b) => {
@@ -66,6 +68,7 @@ function builder() {
   q.eq = (col: string, v: string) => {
     if (col === "organization_id") org = v;
     if (col === "status" && v === "completed") completed = true;
+    else if (col === "status") view = (s) => s === v;
     if (col === "record_state") none = true; // duplicate marker lookup: nothing marked
     return q;
   };
@@ -75,7 +78,9 @@ function builder() {
     return q;
   };
   q.or = (expr: string) => {
-    if (expr.startsWith("status.is.null")) completed = false;
+    if (expr === "status.is.null,status.not.in.(draft,live,paused,completed)")
+      view = (s) => s === null || !["draft", "live", "paused", "completed"].includes(s);
+    else if (expr.startsWith("status.is.null")) completed = false;
     if (expr === "record_state.is.null,record_state.neq.duplicate") noDuplicates = true;
     return q;
   };
@@ -97,6 +102,8 @@ function builder() {
   return q;
 }
 
+vi.mock("@/lib/organization-evidence/project-documented-period", () => ({ readProjectDocumentedPeriods: async () => ({ kind: "unavailable" }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: {
@@ -116,6 +123,7 @@ vi.mock("@/lib/company/employer-company-context", () => ({
 import {
   MANAGED_PROJECTS_BUCKET_LIMIT,
   countManagedProjects,
+  countManagedProjectView,
   managedProjectPageWindow,
   listManagedProjects,
   listManagedProjectsResult,
@@ -221,6 +229,29 @@ describe("listManagedProjects active/finished buckets", () => {
   });
 });
 
+describe("one report figure's projects", () => {
+  it("are filtered before paging, and counted by the same filter", async () => {
+    // 240 active, half live: a filter after paging would show 50 of the first 100.
+    seed(30, 240);
+    rows.push({ id: "null", title: "N", status: null, created_at: "2025-01-01" });
+    const live = await listManagedProjects({ view: "live", organizationId: "o1" });
+    expect(live).toHaveLength(100);
+    expect(live.every((p) => p.status === "live")).toBe(true);
+    expect(await listManagedProjects({ view: "live", activePage: 1, organizationId: "o1" })).toHaveLength(20);
+    expect(await countManagedProjectView("live", "o1")).toBe(120);
+    expect((await listManagedProjects({ view: "other" })).map((p) => p.id)).toEqual(["null"]);
+    expect(await countManagedProjectView("other", null)).toBe(1);
+  });
+
+  it("the total holds active and finished together, each once", async () => {
+    seed(130, 20);
+    const pages = await Promise.all([0, 1].map((activePage) => listManagedProjects({ view: "all", activePage })));
+    expect(pages.map((p) => p.length)).toEqual([100, 50]);
+    expect(new Set(pages.flat().map((p) => p.id)).size).toBe(150);
+    expect(await countManagedProjectView("all", null)).toBe(150);
+  });
+});
+
 describe("listManagedProjectsResult keeps a failed read apart from an empty list (Codex P2 on #3254)", () => {
   beforeEach(() => {
     seed(0, 3);
@@ -287,7 +318,7 @@ vi.mock("@/lib/navigation/workspace-link-gate", () => ({
 }));
 vi.mock("@/lib/auth/session-profile", () => ({ getSessionProfile: async () => ({ profile: { active_role: "company" } }) }));
 vi.mock("@/lib/auth/session-admin-signal", () => ({ getSessionIsAdmin: async () => false }));
-vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: async () => ({ activeWorkspaceId: "o1", workspaces: [] }) }));
+vi.mock("@/lib/company/active-organization", () => ({ ACTIVE_WORKSPACE_COOKIE: "lm_ws", getWorkspaceContext: async () => ({ activeWorkspaceId: "o1", workspaces: [] }) }));
 vi.mock("@/lib/company/company-section-labels", () => ({ readWorkObjectsLabels: async () => ({}), readCompanyGalleryLabels: async () => ({}) }));
 vi.mock("@/lib/objects/objects", () => ({ getOrgWorkObjects: async () => ({ kind: "ok", rows: [] }) }));
 vi.mock("@/lib/instructions/instructions", () => ({ listManagedWorkers: async () => [] }));
@@ -300,12 +331,13 @@ vi.mock("@/components/app/company-action-next-actions", () => ({ CompanyActionNe
 vi.mock("@/components/app/organization/manager-scope-notice", () => ({ ManagerScopeNotice: () => null }));
 vi.mock("@/components/app/arena/confirm-pulse", () => ({ ConfirmPulse: () => null }));
 vi.mock("@/components/app/arena/project-map", () => ({ ProjectMap: () => null }));
+vi.mock("@/components/app/project-team-assignments", () => ({ ProjectTeamAssignments: () => null }));
 vi.mock("@/components/app/projects/project-square", () => ({ ProjectSquare: () => null }));
 vi.mock("@/components/app/work-objects-section", () => ({ WorkObjectsSection: () => null }));
 vi.mock("@/components/app/company-gallery-section", () => ({ CompanyGallerySection: () => null }));
 
-async function renderDirectory(page: string) {
-  const searchParams = Promise.resolve({ org: "o1", page });
+async function renderDirectory(page: string, status?: string) {
+  const searchParams = Promise.resolve({ org: "o1", page, status });
   return renderToStaticMarkup(await ProjectsPage({ params: Promise.resolve({ locale: "en" }), searchParams }));
 }
 
@@ -351,5 +383,14 @@ describe("the project directory's assignment form", () => {
     const html = await renderDirectory("1");
     expect(html).toContain("Create your first one above.");
     expect(html).toContain('data-testid="project-create"');
+  });
+
+  it("ranges and page links of a figure are that figure's own", async () => {
+    seed(30, 240);
+    const html = await renderDirectory("2", "live");
+    expect(html).toContain("Showing 101–120 of 120.");
+    expect(html).toContain('href="/dashboard/projects?status=live&amp;page=1&amp;org=o1"');
+    expect(html).not.toContain("projects-active-next");
+    expect(await renderDirectory("1", "all")).toContain("Showing 1–100 of 270.");
   });
 });

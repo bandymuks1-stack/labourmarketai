@@ -706,7 +706,9 @@ export const DOMAIN_ACTION_CAPABILITIES: readonly CapabilityDescriptor[] = [
   }),
   read("finance.records.list", "Finance records", "The caller's finance records (costs, invoices, expenses) and the summary.", none, async () => {
     const f = await import("@/lib/finance/finance");
-    const [records, summary] = await Promise.all([f.listMyFinanceRecords(), f.getFinanceSummary()]);
+    // The active workspace only, like the finance page (decision 0024).
+    const workspace = { companyId: await (await import("@/lib/projects/projects")).callerCompanyId() };
+    const [records, summary] = await Promise.all([f.listMyFinanceRecords(workspace), f.getFinanceSummary(workspace)]);
     return { kind: "ok", records, summary };
   }),
   read("cv.verified.get", "My verified CV (export data)", "The caller's verified Living CV as structured data — the same content the printable CV page renders — with each item's evidence state.", none, async () =>

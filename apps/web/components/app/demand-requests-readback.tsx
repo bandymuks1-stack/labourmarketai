@@ -224,6 +224,7 @@ function RequestRow({
   const waiting = pendingInterest?.get(r.id) ?? null;
   // Tolerant: older requests have no estimate → null, section omitted.
   const estimate = parseStoredEstimate(r.payload);
+  const scoutingHref = keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${r.id}`, workspaceOrg);
   return (
     <li
       className="flex flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/50 p-3"
@@ -232,9 +233,20 @@ function RequestRow({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium text-text-primary">
-            {resolveDemandTitle(r.title, labels.syntheticTitle)}
-          </span>
+          {scoutable ? (
+            <Link
+              href={scoutingHref}
+              // The 44 px target reaches into the card's padding, not into its height.
+              className="-my-3 flex min-h-11 min-w-0 items-center text-sm font-medium text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-cyan"
+              data-testid="demand-readback-open"
+            >
+              <span className="min-w-0 truncate">{resolveDemandTitle(r.title, labels.syntheticTitle)}</span>
+            </Link>
+          ) : (
+            <span className="truncate text-sm font-medium text-text-primary">
+              {resolveDemandTitle(r.title, labels.syntheticTitle)}
+            </span>
+          )}
           <span className="font-mono text-meta uppercase tracking-label text-text-muted">
             {labels.created}: {r.createdAt.slice(0, 10)}
           </span>
@@ -292,13 +304,14 @@ function RequestRow({
           or nobody had, and the only surface that knew was a page the employer
           had to open unprompted. */}
       {waiting ? (
-        <p
-          className="inline-flex w-fit items-center gap-2 rounded-sm border border-state-warning/50 bg-state-warning/10 px-2 py-1 text-xs font-medium text-state-warning"
+        <Link
+          href={scoutingHref}
+          className="inline-flex min-h-11 w-fit items-center gap-2 rounded-sm border border-state-warning/50 bg-state-warning/10 px-2 py-1 text-xs font-medium text-state-warning hover:border-state-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
           data-testid="demand-readback-interest-waiting"
           data-count={waiting.count}
         >
           {waiting.label}
-        </p>
+        </Link>
       ) : null}
       {progress && labels.progress ? (
         <NeedProgressLinks
@@ -321,7 +334,7 @@ function RequestRow({
       <div className="flex flex-wrap items-center justify-between gap-x-3">
       {scoutable ? (
         <Link
-          href={`/${locale}/dashboard/company/scouting?request=${r.id}`}
+          href={scoutingHref}
           className={
             waiting
               ? "inline-flex w-fit items-center gap-1 text-xs font-semibold text-brand-blue underline underline-offset-2 transition-colors hover:text-brand-champagne"
@@ -372,7 +385,7 @@ function RequestRow({
               <TrackedLink
                 event={FUNNEL_EVENTS.companyDemandActionClicked}
                 eventMetadata={{ surface: "company_needs_repeat", role_context: "company" }}
-                href={`/${locale}/dashboard/company/needs?repeat=${r.id}#demand-intake`}
+                href={keepWorkspaceParam(`/${locale}/dashboard/company/needs?repeat=${r.id}#demand-intake`, workspaceOrg)}
                 className="inline-flex w-fit items-center gap-1 text-xs font-medium text-text-secondary transition-colors hover:text-brand-blue"
                 data-testid="demand-readback-repeat-link"
               >
@@ -437,7 +450,7 @@ export function DemandRequestsReadback({
         <div className="flex flex-col gap-1">
           <h2
             id="demand-readback-title"
-            className="font-display text-base font-semibold text-text-primary"
+            className="scroll-mt-20 font-display text-base font-semibold text-text-primary"
           >
             {labels.heading}
           </h2>

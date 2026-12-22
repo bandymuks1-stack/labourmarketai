@@ -420,6 +420,8 @@ export function rollUpJournalWindow(
     /** Engagement contexts whose organization has review switched OFF. A
      *  decision-less entry there is "review not enabled", never "awaiting". */
     readonly reviewOffContextIds?: ReadonlySet<string>;
+    /** Only the entries `confirmed` counts. */
+    readonly confirmedOnly?: boolean;
   },
 ): {
   readonly workers: readonly JournalWindowWorkerRow[];
@@ -438,7 +440,12 @@ export function rollUpJournalWindow(
   // A confirmed entry the member corrected is one day of work, not two: the
   // live correction replaces the original it points at (audit F1). Its
   // approval belongs to the withdrawn figure and is not carried over.
-  const counted = countedOnce(rows);
+  // Narrowed after that, so a corrected original never comes back as confirmed.
+  const counted = countedOnce(rows).filter(
+    (row) =>
+      !opts.confirmedOnly ||
+      deriveIndependentReviewResult(row.journal_entry_confirmations, row.subject?.profile_id ?? null) === "approved",
+  );
   for (const row of counted) {
     const key = row.worker_id ?? "—";
     const bucket = byWorker.get(key) ?? {
@@ -509,6 +516,38 @@ export function rollUpJournalWindow(
   };
 }
 
+/**
+ * The same report for some of its members (a project's assigned workers): the
+ * lines already read, and totals summed from those lines alone. The
+ * organization's hours ledger is not split per project, so it is left out.
+ */
+export function journalWindowOfWorkers(
+  report: JournalWindowReport,
+  workerIds: readonly string[],
+): JournalWindowReport {
+  if (!report.applied) return report;
+  const ids = new Set(workerIds);
+  const workers = report.workers.filter((w) => ids.has(w.workerId));
+  const sum = (key: "entries" | "awaitingReview" | "reviewNotEnabled" | "confirmed" | "returned") =>
+    workers.reduce((n, w) => n + w[key], 0);
+  return {
+    ...report,
+    workers,
+    totals: {
+      entries: sum("entries"),
+      awaitingReview: sum("awaitingReview"),
+      reviewNotEnabled: sum("reviewNotEnabled"),
+      confirmed: sum("confirmed"),
+      returned: sum("returned"),
+      workers: workers.length,
+      work: report.totals.work
+        ? sumWorkTime(workers.map((w) => w.work).filter((w): w is JournalWindowWorkTime => w !== null))
+        : null,
+    },
+    organizationLedger: null,
+  };
+}
+
 export async function getJournalWindowReport(
   windowKey: JournalWindowKey,
   todayIsoArg: string | undefined = undefined,
@@ -516,6 +555,9 @@ export async function getJournalWindowReport(
     /** Also embed the metric rows and derive each member's work time. Off
      *  by default so the hub tile and the daily panel stay count-sized. */
     readonly workTime?: boolean;
+    /** Only the entries the `confirmed` total counts. The organization's hours
+     *  ledger has no such split and is left out. */
+    readonly confirmedOnly?: boolean;
   } = {},
 ): Promise<JournalWindowReport> {
   const employer = await requireEmployerCompany();
@@ -537,7 +579,7 @@ export async function getJournalWindowReport(
   // The organization's OWN ledger over the same window — only when the
   // caller asked for work time (the hub tile stays count-sized). Read in
   // parallel with the contexts; never folded into the journal figures.
-  const ledgerRead = opts.workTime
+  const ledgerRead = opts.workTime && !opts.confirmedOnly
     ? getAllocationsForRange(window.startIso, window.endIso).then((r) =>
         rollUpOrganizationLedger(r, ORG_LEDGER_READ_LIMIT),
       )
@@ -658,6 +700,7 @@ export async function getJournalWindowReport(
     workTime: opts.workTime === true,
     todayIso: window.endIso,
     reviewOffContextIds,
+    confirmedOnly: opts.confirmedOnly,
   });
   return { applied: true, window, workers, totals, organizationLedger: await ledgerRead };
 }

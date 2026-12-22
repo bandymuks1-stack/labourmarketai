@@ -503,7 +503,6 @@ function readDelegationLabels(
     draftsTitle: tD("draftsTitle"),
     awaitingClient: tD("awaitingClient"),
     confirmedShared: tD("confirmedShared"),
-    openScouting: tD("openScouting"),
     placementsTitle: tD("placementsTitle"),
     placementsEmpty: tD("placementsEmpty"),
     unavailable: tD("unavailable"),
