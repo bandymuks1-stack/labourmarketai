@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRightLeft } from "lucide-react";
@@ -43,6 +44,8 @@ type Read =
   | { readonly kind: "ok"; readonly whatIf: GroupMoveWhatIf; readonly memberIds: readonly string[] }
   | { readonly kind: "notice"; readonly notice: "unavailable" | "changed" | "stale" };
 
+const OPEN_LINK =
+  "inline-flex min-h-11 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
 const cardName = (card: SquareCard, unnamed: string) => (card.kind === "person" ? card.name : (card.name ?? unnamed));
 
 export function ProjectSquare({
@@ -57,6 +60,7 @@ export function ProjectSquare({
 }) {
   const t = useTranslations("projects.square");
   const tSim = useTranslations("workforcePlanning.moveSim");
+  const locale = useLocale();
   const uid = useId();
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
@@ -141,7 +145,14 @@ export function ProjectSquare({
             onDrop={(e) => drop(e, column)}
           >
             <h3 className="flex items-baseline justify-between gap-2">
-              <span className="min-w-0 break-words text-sm font-semibold text-text-primary">{column.title}</span>
+              <Link
+                href={`/${locale}/dashboard/projects/${column.projectId}`}
+                draggable={false}
+                className={cn("min-w-0 text-sm font-semibold text-text-primary", OPEN_LINK)}
+                data-testid="project-square-open"
+              >
+                {column.title}
+              </Link>
               {column.headcount === null ? null : (
                 <span className="shrink-0 text-meta tabular-nums text-text-muted" data-testid="project-square-headcount">
                   {column.headcount} {tSim("peopleUnit", { count: column.headcount })}
@@ -209,8 +220,16 @@ function SquareCardView({
   const tSim = useTranslations("workforcePlanning.moveSim");
   const uid = useId();
   const button = useRef<HTMLButtonElement | null>(null);
+  const locale = useLocale();
   const movable = targets.length > 0;
   const name = cardName(card, tSim("teamUnnamed"));
+  // A person opens their page; a team opens who is in it on this project.
+  const cardHref =
+    card.kind === "team"
+      ? `/${locale}/dashboard/projects/${card.projectId}#stadium-teams`
+      : card.workerId
+        ? `/${locale}/dashboard/people/${card.workerId}`
+        : null;
 
   return (
     <li
@@ -245,7 +264,18 @@ function SquareCardView({
           <TeamPortraits team={card} />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="break-words text-sm font-medium text-text-primary">{name}</span>
+          {cardHref ? (
+            <Link
+              href={cardHref}
+              draggable={false}
+              className={cn("w-fit text-sm font-medium text-text-primary", OPEN_LINK)}
+              data-testid="project-square-card-open"
+            >
+              {name}
+            </Link>
+          ) : (
+            <span className="break-words text-sm font-medium text-text-primary">{name}</span>
+          )}
           {card.kind === "team" ? (
             <span className="text-meta text-text-muted">
               {card.members.length} {tSim("peopleUnit", { count: card.members.length })}

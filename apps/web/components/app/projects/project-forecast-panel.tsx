@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import type { ProjectForecastRead } from "@/lib/forecast/forecast-read";
@@ -18,9 +19,11 @@ import { formatUtcDate } from "@/lib/time/display";
 export async function ProjectForecastPanel({
   read,
   locale,
+  projectId,
 }: {
   readonly read: ProjectForecastRead;
   readonly locale: string;
+  readonly projectId: string;
 }) {
   if (read.state === "not_manager") return null;
   const t = await getTranslations("projectForecast");
@@ -80,12 +83,19 @@ export async function ProjectForecastPanel({
       ? t("peopleValue", { needed: f.workforce.workersNeeded, active: f.workforce.activePeople })
       : t("unknown");
 
-  const rows: { key: string; label: string; value: string }[] = [
-    { key: "completion", label: t("completionLabel"), value: completion },
-    { key: "deadline", label: t("deadlineLabel"), value: t(`risk.${f.deadline.risk}`) },
-    { key: "left", label: t("leftLabel"), value: left },
-    { key: "people", label: t("peopleLabel"), value: people },
-    { key: "quality", label: t("qualityLabel"), value: t(`quality.${f.quality.risk}`) },
+  // Each forecast line opens the recorded facts it was read from.
+  const operations = `/${locale}/dashboard/projects/${projectId}/operations`;
+  const rows: { key: string; label: string; value: string; href: string }[] = [
+    { key: "completion", label: t("completionLabel"), value: completion, href: `${operations}#project-stages` },
+    { key: "deadline", label: t("deadlineLabel"), value: t(`risk.${f.deadline.risk}`), href: `${operations}#ops-manage` },
+    {
+      key: "left",
+      label: t("leftLabel"),
+      value: left,
+      href: f.remaining.unit === "tasks" ? `/${locale}/dashboard/tasks?project=${projectId}` : `${operations}#project-stages`,
+    },
+    { key: "people", label: t("peopleLabel"), value: people, href: "#stadium-field" },
+    { key: "quality", label: t("qualityLabel"), value: t(`quality.${f.quality.risk}`), href: `${operations}#project-defects` },
   ];
 
   return shell(
@@ -94,8 +104,15 @@ export async function ProjectForecastPanel({
       {note}
       <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
         {rows.map((r) => (
-          <div key={r.key} className="flex flex-col" data-testid={`project-forecast-${r.key}`}>
-            <dt className="text-meta text-text-muted">{r.label}</dt>
+          <div key={r.key} className="relative flex min-h-11 flex-col" data-testid={`project-forecast-${r.key}`}>
+            <dt className="text-meta text-text-muted">
+              <Link
+                href={r.href}
+                className="after:absolute after:inset-0 after:content-[''] hover:text-brand-blue focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+              >
+                {r.label}
+              </Link>
+            </dt>
             <dd className="text-support font-semibold text-text-primary">{r.value}</dd>
           </div>
         ))}

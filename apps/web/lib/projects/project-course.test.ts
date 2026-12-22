@@ -126,6 +126,13 @@ describe("project course — render", () => {
     expect(h).not.toMatch(/state-success|trust-accent|state-live/);
   });
 
+  it("a stage opens its panel for the manager and stays plain for a member", async () => {
+    state.locale = "en";
+    const el = (await ProjectCourseTrack({ course: FULL, locale: "en", projectId: "p1" })) as ReactElement;
+    expect(renderToStaticMarkup(el)).toContain('href="/en/dashboard/projects/p1/operations#stage-s3"');
+    expect(await html(FULL)).not.toContain("<a ");
+  });
+
   it("names no person and no per-person figure (team course, never a ranking)", async () => {
     const h = await html(FULL);
     expect(h.toLowerCase()).not.toMatch(/\bscore\b|\brank|\brating/);
