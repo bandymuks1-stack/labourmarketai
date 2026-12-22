@@ -3,9 +3,9 @@ import "server-only";
 import { getBillingConfig } from "@/lib/billing/config";
 import { isBillingRecoveryEnabled } from "@/lib/billing/recovery-flag";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
-import { findBillingCustomer } from "@/lib/billing/customer-store";
+import { findBillingCustomer, findSubjectBillingCustomer } from "@/lib/billing/customer-store";
 import { findScopedSubscription, hasRecentUserRefreshForSubject } from "@/lib/billing/subscription-store";
-import { ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
+import { ORGANIZATION_PLAN_KEY, PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
 import {
   reconcileSubscription,
   RECONCILE_EVENT_TYPE,
@@ -133,25 +133,35 @@ export async function refreshMyBillingStatus(opts: { readonly nowMs?: number } =
 
   // 1) The workspace's own row (incl. a link-only `incomplete` one) names the
   //    provider subscription to read.
-  const scoped = await findScopedSubscription({
-    scope: subject,
-    planKey: ORGANIZATION_PLAN_KEY,
-    testMode: cfg.testMode,
-  });
-  if (scoped.status === "needs-migration" || scoped.status === "error") {
-    return { http: 200, body: { ok: true, status: "try_later" } };
+  //    An organization may hold any of the paid plans; a row that can still
+  //    bill comes before an ended one.
+  let storedSubscriptionId: string | null = null;
+  for (const planKey of subject.type === "organization" ? PAID_ORGANIZATION_PLAN_KEYS : [ORGANIZATION_PLAN_KEY]) {
+    const scoped = await findScopedSubscription({ scope: subject, planKey, testMode: cfg.testMode });
+    if (scoped.status === "needs-migration" || scoped.status === "error") {
+      return { http: 200, body: { ok: true, status: "try_later" } };
+    }
+    if (scoped.status !== "found" || !scoped.row.providerSubscriptionId?.startsWith("sub_")) continue;
+    const ended = scoped.row.status === "cancelled" || scoped.row.status === "expired";
+    if (!ended || storedSubscriptionId === null) storedSubscriptionId = scoped.row.providerSubscriptionId;
+    if (!ended) break;
   }
   let result: ReconcileResult;
-  if (scoped.status === "found" && scoped.row.providerSubscriptionId?.startsWith("sub_")) {
+  if (storedSubscriptionId !== null) {
     result = await reconcileSubscription({
-      stripeSubscriptionId: scoped.row.providerSubscriptionId,
+      stripeSubscriptionId: storedSubscriptionId,
       source: "user_refresh",
       expectSubject,
     });
   } else {
     // 2) No row yet (the webhook never landed): the PAYER's own stored customer.
     //    Each subscription it holds is bound to the subject via signed metadata.
-    const customer = await findBillingCustomer(ctx.payerProfileId);
+    //    An organization's own customer first (new checkouts use it).
+    let customer = await findBillingCustomer(ctx.payerProfileId);
+    if (subject.type === "organization") {
+      const own = await findSubjectBillingCustomer({ subject, testMode: cfg.testMode });
+      if (own.status === "found") customer = own;
+    }
     if (customer.status === "needs-migration") {
       return { http: 200, body: { ok: true, status: "try_later" } };
     }

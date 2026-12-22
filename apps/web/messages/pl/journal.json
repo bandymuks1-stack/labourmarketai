@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "Potwierdzono {confirmed} z {total} wpisów — potwierdzona praca pojawia się w CV.",
+  "cvBridge": "Potwierdzono {confirmed} z {total} wpisów",
   "cvBridgeEmpty": "Brak wpisów — utworzone tu wpisy pracy zasilą Państwa CV.",
   "cvBridgeLink": "Otwórz CV",
   "noContext": {
@@ -866,7 +866,7 @@
     "projectsUnreadable": "Nie udało się teraz odczytać Państwa projektów, więc nic nie zapisano. Proszę spróbować za chwilę.",
     "projectAmbiguous": "Są Państwo przypisani do kilku projektów. Przed zapisaniem proszę wybrać, do którego projektu należą te godziny (lub zaznaczyć, że to nie praca projektowa).",
     "sessionExpired": "Sesja wygasła. Proszę zalogować się ponownie.",
-    "noWorkerProfile": "Nie znaleziono profilu pracownika. Proszę otworzyć ustawienia konta i włączyć rolę pracownika.",
+    "noWorkerProfile": "Nie udało się otworzyć Państwa zapisu osobistego, dlatego nie można teraz zapisać pracy. Proszę spróbować później, a jeśli nic się nie zmieni, napisać do pomocy.",
     "engagementRequired": "Proszę wybrać kontekst pracy (organizację lub projekt), do którego należy ten wpis.",
     "projectNotAssignable": "Wybrany projekt nie jest Państwu przypisany lub należy do innej organizacji. Proszę wybrać projekt z listy.",
     "notesRequired": "Proszę opisać, co Państwo robili — wolny tekst jest podstawą tego wpisu.",
@@ -1190,7 +1190,6 @@
     }
   },
   "record": {
-    "hint": "Jedno zdanie: co Państwo zrobili, gdzie i jak długo. Zdjęcie jest opcjonalne i dodaje się je przed zapisaniem.",
     "placeholder": "np. płytkowanie 6 godz. na budowie w Kownie",
     "understand": "Odczytaj z powrotem",
     "whatOnDay": "Jaką pracę wykonano {day}?",

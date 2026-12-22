@@ -8,6 +8,7 @@ import { FIRST_VISIT_CAMPAIGN, refuseOnFirstVisit } from "./first-visit-consent"
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { watchNeedSubmit } from "./need-submit-trail";
+import { pickProfessionAndProveReload } from "./onboarding-profession-reload";
 
 /**
  * PRODUCTION — A BRAND-NEW WORKER AND A BRAND-NEW COMPANY, FROM ONBOARDING TO
@@ -238,15 +239,16 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
       await page.keyboard.press("Escape");
       expect(await onStep2(page)).toBe(true);
 
+      // FN-1.12: the profession is REQUIRED here and must survive a reload
+      // (picked, reloaded, still listed and still in the draft).
+      const slug = await pickProfessionAndProveReload(page, "Mūrinink", {
+        forbiddenInDraft: "QA-SYNTHETIC",
+        onStep2: () => onStep2(page),
+      });
+      console.info(`[fresh] profession ${slug} kept across a reload`);
+      // The name is never in the draft, so it is typed again after the reload.
       await page.getByTestId("onboarding-display-name").fill(WORKER_NAME);
       await pickCountry(page, "Liet", /^Lietuva$/);
-      const profession = page.getByTestId("onboarding-profession-input");
-      if (await profession.isVisible().catch(() => false)) {
-        await profession.fill("Mūrinink");
-        const suggestion = page.getByTestId("onboarding-profession-suggestions").getByRole("button").first();
-        if (await suggestion.isVisible().catch(() => false)) await suggestion.click();
-        else await page.getByTestId("onboarding-profession-add").click();
-      }
       await expectNoSidewaysScroll(page, "onboarding step 2 (390)");
       await page.getByTestId("onboarding-submit").click();
       await page.waitForURL((u) => !/\/onboarding/.test(u.pathname), { timeout: 60_000 });
@@ -297,13 +299,11 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
     console.info(`[fresh] journal entry saved with ${presses} press(es); presses labelled "Išsaugoti"=${saveWords}`);
     expect(saveWords, "the first entry asks for 'Išsaugoti' more than once").toBe(1);
 
-    // After the first entry: a way to the Living CV, and a reason to come back.
+    // After the first entry: a way to the Living CV.
     const cvLink = done.getByTestId("worklog-living-cv-link");
     const hasCvLink = await cvLink.isVisible().catch(() => false);
-    const comeBack = await done.getByTestId("worklog-come-back").isVisible().catch(() => false);
-    console.info(`[fresh] save confirmation: Living CV link=${hasCvLink} come-back line=${comeBack}`);
+    console.info(`[fresh] save confirmation: Living CV link=${hasCvLink}`);
     expect(hasCvLink, "the save confirmation names the Living CV").toBe(true);
-    expect(comeBack, "the save confirmation gives no next step").toBe(true);
 
     await cvLink.click();
     await page.waitForURL(/\/cv/, { timeout: 30_000 });

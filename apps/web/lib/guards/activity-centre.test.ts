@@ -173,9 +173,8 @@ describe("3. no fake mark-read control", () => {
     expect(PAGE).not.toMatch(/markAllRead|markRead|mark_read|markSeen/);
   });
 
-  it("the honest read-model note is part of the page", () => {
-    expect(PAGE).toMatch(/activity-read-model-note/);
-    expect(PAGE).toMatch(/tA\("readModel"\)/);
+  it("no read-model or read-semantics explanation (owner rule 2026-12-20): the row is the door", () => {
+    expect(PAGE).not.toMatch(/activity-read-model-note|readModel|readSemantics|storedIntro/);
   });
 
   it("a calm all-clear state exists for the nothing-pending case", () => {
@@ -244,7 +243,6 @@ describe("5. copy resolves in every ACTIVE locale (frozen-subset convention)", (
     "activityCentre.eyebrow",
     "activityCentre.title",
     "activityCentre.intro",
-    "activityCentre.readModel",
     "activityCentre.filters.stateLabel",
     "activityCentre.filters.attention",
     "activityCentre.filters.all",
@@ -256,7 +254,7 @@ describe("5. copy resolves in every ACTIVE locale (frozen-subset convention)", (
   ];
 
   for (const loc of activeLocales) {
-    it(`${loc}: static keys + a read-semantics line for every spine signal`, () => {
+    it(`${loc}: static keys + a signal name for every spine signal`, () => {
       const msgs = JSON.parse(read(`messages/${loc}.json`)) as unknown;
       for (const key of STATIC_KEYS) {
         const v = resolve(msgs, key);
@@ -265,12 +263,8 @@ describe("5. copy resolves in every ACTIVE locale (frozen-subset convention)", (
           `${loc}: ${key}`,
         ).toBe(true);
       }
+      expect(resolve(msgs, "activityCentre.readSemantics"), `${loc}: no readSemantics`).toBeUndefined();
       for (const s of SPINE_SIGNALS) {
-        const v = resolve(msgs, `activityCentre.readSemantics.${s.type}`);
-        expect(
-          typeof v === "string" && v.trim().length > 0,
-          `${loc}: activityCentre.readSemantics.${s.type}`,
-        ).toBe(true);
         // Signal NAMES are reused from the bell's catalogue copy — the
         // activity centre must never grow a duplicate name source.
         const name = resolve(msgs, `auth.notifications.types.${s.type}`);

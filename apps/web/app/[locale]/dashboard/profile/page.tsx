@@ -9,7 +9,6 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { WorkerTradeProfile } from "@/components/app/worker-trade-profile";
 import { ProfileTextFirstFlow } from "@/components/app/profile-text-first-flow";
 import { ProfileHubOverview, startProfileHubReads } from "@/components/app/profile-hub-overview";
-import { FeatureNote } from "@/components/app/feature-note";
 import { NonWorkerIdentityNotice } from "@/components/app/non-worker-identity-notice";
 import { deriveNonWorkerIdentityNotice } from "@/lib/profile/non-worker-identity";
 import { ProfileAvatar } from "@/components/app/profile-avatar";
@@ -70,10 +69,24 @@ import { Link } from "@/lib/i18n/navigation";
 import { type CvSectionCard } from "@/components/app/cv-completeness-grid";
 import { WorkerEducationSection } from "@/components/app/worker-education-section";
 import { LearningCompassSection } from "@/components/app/learning-compass-section";
+import { FutureCommandSection } from "@/components/app/career/future-command-section";
+import { CareerUniverseSection } from "@/components/app/career/career-universe-section";
+import { readCareerUniverse, type CareerRead } from "@/lib/career/career-read";
+import { buildFutureCommand } from "@/lib/career/future-command-model";
 import { LearnerCohortJoinSection } from "@/components/app/learner-cohort-join-section";
 import { readJoinableCohorts, type CohortJoinRead } from "@/lib/education/cohort-join";
 import { readLearningCompass, type LearningCompassRead } from "@/lib/learning/learning-compass";
 import { WorkerAchievementsSection } from "@/components/app/worker-achievements-section";
+import { WorkMilestones } from "@/components/app/work-milestones";
+import { workMilestonesOf, type FinishedProjectsRead } from "@/lib/journal/work-milestones";
+import {
+  buildWorkMilestonesView,
+  milestoneDayFormatter,
+  ownWorkMilestoneHref,
+  workMilestonesHaveContent,
+  type WorkMilestonesView,
+} from "@/lib/journal/work-milestone-rows";
+import { readOwnFinishedProjects } from "@/lib/journal/work-milestones-read";
 import {
   getOwnWorkerEducation,
   type WorkerEducationRead,
@@ -99,6 +112,10 @@ import { RosterHistoryNotice } from "./roster-history-notice";
 import { OrganizationHistorySkillSuggestionsSection } from "@/components/app/organization-history-skill-suggestions-section";
 import { listMyTeamLinks } from "@/lib/company/team-links";
 import { TeamLinkWithdrawals } from "@/components/app/roster-link-end";
+import {
+  HistoryClaimAnswer,
+  historyClaimTokenFrom,
+} from "@/components/app/organization/history-claim-answer";
 import { loadOwnWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import type { ContextWorkTime, WorkPeriodTotals } from "@/lib/journal/work-intelligence";
 import {
@@ -116,7 +133,12 @@ import {
   RosterLinkWithdrawals,
 } from "@/components/app/organization-evidence-section";
 import { PageTitle } from "@/components/app/premium/page-title";
-import { experienceFiguresOf } from "@/lib/journal/experience-figures";
+import {
+  cvProjectsFilled,
+  experienceFiguresOf,
+  experienceProjectsOf,
+  type ExperienceProjects,
+} from "@/lib/journal/experience-figures";
 import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
 import { orgDisplayName } from "@/lib/company/org-display";
 import { endedUnnamedOrganizationContexts } from "@/lib/journal/engagement-label";
@@ -165,7 +187,7 @@ const ROLES = new Set<Role>(["worker", "company", "agency", "customer"]);
  * `HashTabRedirect`, and the tab's own `DetailsHashOpener` still opens and
  * scrolls to the section.
  */
-const PROFILE_TABS = ["overview", "edit", "details", "background", "skills", "about"] as const;
+const PROFILE_TABS = ["overview", "direction", "edit", "details", "background", "skills", "about"] as const;
 type ProfileTab = (typeof PROFILE_TABS)[number];
 const PROFILE_TAB_BY_ANCHOR: Readonly<Record<string, ProfileTab>> = {
   "profile-edit": "edit",
@@ -181,6 +203,8 @@ const PROFILE_TAB_BY_ANCHOR: Readonly<Record<string, ProfileTab>> = {
   capabilities: "skills",
   "candidate-skills": "skills",
   "profile-about": "about",
+  "future-command": "direction",
+  "career-universe": "direction",
 };
 
 export default async function ProfilePage({
@@ -188,11 +212,14 @@ export default async function ProfilePage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ tab?: string | string[]; historyOffer?: string | string[] }>;
+  searchParams?: Promise<{ tab?: string | string[]; historyOffer?: string | string[]; history_claim?: string | string[]; joinCohort?: string | string[] }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
+  // A former employer's one-time history link lands here (`?history_claim=`):
+  // this page is where roster links are decided, so it is answered here too.
+  const historyClaimToken = historyClaimTokenFrom(query?.history_claim);
   const rawTab = query?.tab;
-  const tab: ProfileTab = (PROFILE_TABS as readonly string[]).includes(
+  const requestedTab: ProfileTab = (PROFILE_TABS as readonly string[]).includes(
     typeof rawTab === "string" ? rawTab : "",
   )
     ? (rawTab as ProfileTab)
@@ -224,7 +251,6 @@ export default async function ProfilePage({
     tPrefs,
     tLangs,
     tExt,
-    tFeatureNotes,
     tIdentityNotice,
     tPrivacySections,
     tEvidenceMine,
@@ -232,6 +258,8 @@ export default async function ProfilePage({
     tRoleLedger,
     tJournal,
     tCapability,
+    tRetry,
+    tMilestones,
   ] = await Promise.all([
     getTranslations("skills"),
     getTranslations("spaces"),
@@ -251,10 +279,6 @@ export default async function ProfilePage({
     getTranslations("workerPrefs"),
     getTranslations("workerLanguages"),
     getTranslations("externalProfiles"),
-    // Was awaited INSIDE the JSX (`{(await getTranslations(…))("workerProfile")}`),
-    // which is the worst possible place: it suspends the render after the tree
-    // has begun. Same namespace, resolved with the rest.
-    getTranslations("featureNotes"),
     // W7-S5b: the non-worker identity notice joins the ONE batch — never a
     // standalone await (W7-S3 ratchet).
     getTranslations("profileIdentityNotice"),
@@ -272,6 +296,11 @@ export default async function ProfilePage({
     getTranslations("journal"),
     // the one existing "Saving…" of this page's editors (`capabilityProfile.expSaving`)
     getTranslations("capabilityProfile"),
+    // The ONE "read again" pair (`homeRegions.retry*`): an unread trust count
+    // offers it instead of a sentence explaining the dash.
+    getTranslations("homeRegions"),
+    // Work milestones inside the achievements block (FN-2.8) — the ONE batch.
+    getTranslations("cvSections.workMilestones"),
   ]);
 
   /**
@@ -394,6 +423,11 @@ export default async function ProfilePage({
     .filter((r): r is Role => ROLES.has(r as Role));
 
   const workerId = worker?.id ?? null;
+  // The direction tab is a reading of a person's own work records (FN-11.3):
+  // an account without a worker row has nothing on it, so it has no such tab
+  // and its address opens the overview (decision 0032).
+  const tab: ProfileTab = requestedTab === "direction" && workerId === null ? "overview" : requestedTab;
+  const profileTabs = PROFILE_TABS.filter((id) => id !== "direction" || workerId !== null);
   // The overview's own reads need only the worker: started here, beside every
   // later stage, instead of after them (see `startProfileHubReads`).
   const hubReads = startProfileHubReads({ workerId, hasWorker: workerId !== null });
@@ -458,6 +492,9 @@ export default async function ProfilePage({
   // The ONE continuous professional history's total (decision 0025): every
   // work hour once over the journal and the organization history.
   let professionalExperienceHours: number | null = null;
+  // The projects of that SAME history (journal and organization-supplied
+  // records alike): what the CV's "projects" section is judged by.
+  let experienceProjects: ExperienceProjects | null = null;
   let unrecordedHours: { entries: number; earliestDay: string } | null = null;
   // Self-stated languages (P2-PR3) — `worker_languages`, APPLIED in production
   // 2026-07-11 (ledger `20260711203623`; 11 real rows). The needs-migration
@@ -476,8 +513,14 @@ export default async function ProfilePage({
   // count of project-linked journal entries powering the completeness grid.
   let workerEducation: WorkerEducationRead | null = null;
   let learningCompass: LearningCompassRead | null = null;
+  // Career Universe (FN-11.3): read only on the direction tab.
+  let careerRead: CareerRead | null = null;
   let cohortJoin: CohortJoinRead | null = null;
   let workerAchievements: WorkerAchievementsRead | null = null;
+  // Work milestones (FN-2.8): what the recorded work itself states, beside the
+  // self-declared rows. Built on the background tab only; null = the work
+  // history could not be read (UNKNOWN), said as such, never an empty list.
+  let workMilestonesView: WorkMilestonesView | null = null;
   // null = the count read failed (SEP-7): that card is left out, never "empty".
   let projectLinkedEntryCount: number | null = 0;
   let certificateDocCount: number | null = 0;
@@ -594,6 +637,8 @@ export default async function ProfilePage({
       cohortJoinRes,
       referralRead,
       referralLabels,
+      careerRes,
+      finishedProjectsRes,
     ] = await Promise.all([
       reads.time("prefs", getOwnAvailabilityPrefs()),
       // Learning Compass (Track C): own records + the board's match results;
@@ -686,6 +731,17 @@ export default async function ProfilePage({
       // this SAME parallel stage (no Suspense on this page, #1011).
       reads.time("referral", readMyReferralContext()),
       reads.time("referralLabels", loadReferralReviewLabels()),
+      // Career Universe (FN-11.3): built on the SAME request-cached work
+      // intelligence as the line above (one reading), the declared professions
+      // and the public-demand count — only the direction tab pays for it.
+      reads.time("career", tab === "direction"
+        ? readCareerUniverse().catch((): CareerRead | null => null)
+        : Promise.resolve<CareerRead | null>(null)),
+      // Work milestones (FN-2.8): which projects of the SAME request-cached
+      // work model are finished — only the background tab pays for it.
+      reads.time("finishedProjects", tab === "background"
+        ? readOwnFinishedProjects().catch((): FinishedProjectsRead | null => null)
+        : Promise.resolve<FinishedProjectsRead | null>(null)),
       // `finally`: the line is written when a read rejects too — the slow
       // failure is the case most worth reading.
     ]).finally(() => reads.flush());
@@ -706,6 +762,7 @@ export default async function ProfilePage({
         workIntelligence,
         experienceRelationships,
       ));
+      experienceProjects = experienceProjectsOf(workIntelligence, experienceRelationships);
       workAllTime = all
         ? { totals: all, truncated: workIntelligence?.coverage.truncated ?? false }
         : null;
@@ -714,8 +771,25 @@ export default async function ProfilePage({
     externalProfiles = extRes;
     workerEducation = eduRes;
     learningCompass = compassRes;
+    careerRead = careerRes;
     cohortJoin = cohortJoinRes;
     workerAchievements = achRes;
+    if (tab === "background") {
+      // The same work model and relationships as the experience total above.
+      const milestones = workMilestonesOf(workIntelligence, experienceRelationships, finishedProjectsRes);
+      workMilestonesView = milestones
+        ? buildWorkMilestonesView(milestones, {
+            view: "own",
+            t: (key, values) => tMilestones(key, values),
+            skillName: (slug) => (tSkill.has(slug) ? tSkill(slug) : slug.replace(/[-_]+/g, " ")),
+            formatDay: milestoneDayFormatter(locale),
+            formatHours: (h) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(h),
+            hrefFor: ownWorkMilestoneHref,
+            // This tab shows no list of organizations with their dates.
+            organizations: true,
+          })
+        : null;
+    }
     projectLinkedEntryCount = projCountRes.error ? null : (projCountRes.count ?? 0);
     certificateDocCount = certDocsRes.error ? null : (certDocsRes.count ?? 0);
     trustSignals = trust;
@@ -994,7 +1068,10 @@ export default async function ProfilePage({
       },
       {
         key: "projects",
-        filled: projectLinkedEntryCount === null ? null : projectLinkedEntryCount > 0,
+        // The one history's projects (decision 0025): a project that came
+        // through an organization's records is project work too. The journal
+        // count stays as the exact figure past the model's read ceiling.
+        filled: cvProjectsFilled(experienceProjects, projectLinkedEntryCount),
         href: `/${locale}/dashboard/journal`,
       },
       {
@@ -1187,14 +1264,15 @@ export default async function ProfilePage({
       ) : null}
 
       <nav aria-label={t("pageTitle")} data-testid="profile-tabs" className="flex flex-wrap gap-2">
-        {PROFILE_TABS.map((id) => {
+        {profileTabs.map((id) => {
           const label = {
             overview: tQuick("identity"),
+            direction: tQuick("direction"),
             edit: t("editDisclosure"),
             details: tQuick("details"),
             background: tQuick("background"),
             skills: tQuick("capabilities"),
-            about: t("aboutDisclosure"),
+            about: tTrust("title"),
           }[id];
           const active = id === tab;
           return (
@@ -1249,14 +1327,15 @@ export default async function ProfilePage({
           presentation={identityNotice.presentation}
           labels={{
             title: tIdentityNotice("title"),
-            body: tIdentityNotice(
+            // Empty sections render empty (owner rule 2026-12-20: no
+            // lecture); only the failed read says what went wrong.
+            body:
               identityNotice.presentation === "sections-empty"
-                ? "bodySectionsEmpty"
-                : "bodySectionsHidden",
-            ),
-            companyProfileHint: tIdentityNotice("companyProfileHint"),
+                ? null
+                : tIdentityNotice("bodySectionsHidden"),
             companyProfileLink: tIdentityNotice("companyProfileLink"),
-            addIdentityHint: tIdentityNotice("addIdentityHint"),
+            turnOnPersonProfile: tIdentityNotice("turnOnPersonProfile"),
+            turnOnPersonProfileFailed: tIdentityNotice("turnOnPersonProfileFailed"),
           }}
         />
       ) : null}
@@ -1270,6 +1349,7 @@ export default async function ProfilePage({
           target opened this page and saw nothing to accept or refuse. Same
           read, same offer, same action; only where it stands changed. Empty
           when nothing is pending. */}
+      {historyClaimToken ? <HistoryClaimAnswer token={historyClaimToken} /> : null}
       <RosterLinkOffers
         offers={myOrgEvidence.kind === "ok" ? myOrgEvidence.pendingOffers : []}
       />
@@ -1369,6 +1449,7 @@ export default async function ProfilePage({
         <LearnerCohortJoinSection
           read={cohortJoin}
           student={learningCompass?.status === "ok" && learningCompass.student}
+          focusCohortId={typeof query?.joinCohort === "string" ? query.joinCohort : null}
         />
       ) : null}
 
@@ -1691,7 +1772,6 @@ export default async function ProfilePage({
               needsMigration: tPrefs("needsMigration"),
               v2: {
                 title: tPrefs("v2.title"),
-                hint: tPrefs("v2.hint"),
                 payBasis: tPrefs("v2.payBasis"),
                 payBasisOptions: {
                   gross: tPrefs("v2.payBasisOptions.gross"),
@@ -1746,7 +1826,6 @@ export default async function ProfilePage({
           labels={
             {
               title: tLangs("title"),
-              hint: tLangs("hint"),
               selfStated: tLangs("selfStated"),
               language: tLangs("language"),
               level: tLangs("level"),
@@ -1793,6 +1872,14 @@ export default async function ProfilePage({
             workerAchievements.kind === "ok" ? workerAchievements.entries : []
           }
           needsMigration={workerAchievements.kind === "needs-migration"}
+          workMilestones={
+            workMilestonesHaveContent(workMilestonesView) ? (
+              <WorkMilestones
+                view={workMilestonesView}
+                unreadable={{ title: tMilestones("title"), text: tMilestones("unreadable") }}
+              />
+            ) : null
+          }
         />
       ) : null}
 
@@ -1917,6 +2004,28 @@ export default async function ProfilePage({
         </>
       ) : null}
 
+      {/* DIRECTION (vision §1.15 XVIII, FN-11.3): the person's forward view —
+          the goal and the next actions (Future Command) above the professions
+          next to what they do (Career Universe). Both are derived from the
+          person's own rows; every action opens the place where it is done.
+          The overview shows the Learning Compass to a person on the student
+          path, so for them its steps are linked from here, not repeated. */}
+      {tab === "direction" ? (
+        <>
+          {careerRead?.status === "ok" || learningCompass?.status === "ok" ? (
+            <FutureCommandSection
+              command={buildFutureCommand({
+                compass: learningCompass?.status === "ok" ? learningCompass.compass : null,
+                universe: careerRead?.status === "ok" ? careerRead.universe : null,
+                onStudentPath: learningCompass?.status === "ok" && learningCompass.student,
+              })}
+              compassOnOverview={learningCompass?.status === "ok" && learningCompass.student}
+            />
+          ) : null}
+          <CareerUniverseSection read={careerRead} />
+        </>
+      ) : null}
+
       {/* HOW TO READ THIS PROFILE — one closed bar at the end (summary first,
           2026-09-23). The trust counts (Workstream C: verified skills,
           manager confirmations, journal entries — honest zeros with a growth
@@ -1939,7 +2048,7 @@ export default async function ProfilePage({
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 text-sm font-medium text-text-secondary hover:text-text-primary [&::-webkit-details-marker]:hidden">
           <span className="inline-flex items-center gap-2">
             <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
-            {t("aboutDisclosure")}
+            {tTrust("title")}
           </span>
         </summary>
         <div className="flex flex-col gap-4 px-4 pb-4">
@@ -1947,21 +2056,15 @@ export default async function ProfilePage({
             <TrustBlock
               signals={trustSignals}
               labels={{
-                title: tTrust("title"),
-                caption: tTrust("caption"),
                 verifiedSkills: tTrust("verifiedSkills"),
                 managerConfirmations: tTrust("managerConfirmations"),
                 journalEntries: tTrust("journalEntries"),
-                zeroHint: tTrust("zeroHint"),
-                unreadHint: tTrust("unreadHint"),
+                logWork: tJournal("dayNav.recordOnDay"),
+                retry: tRetry("retry"),
+                retrying: tRetry("retrying"),
               }}
             />
           ) : null}
-          <FeatureNote testId="feature-note-profile">
-            {identityNotice.kind === "hidden"
-              ? tFeatureNotes("workerProfile")
-              : tFeatureNotes("identityModel")}
-          </FeatureNote>
         </div>
       </details>
         </>

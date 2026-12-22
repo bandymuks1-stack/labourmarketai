@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} av {total} poster bekräftade — bekräftat arbete visas i ditt CV.",
+  "cvBridge": "{confirmed} av {total} poster bekräftade",
   "cvBridgeEmpty": "Inga poster ännu – arbetsposter som du skapar här kommer att bygga ditt CV.",
   "cvBridgeLink": "Öppna CV",
   "noContext": {
@@ -866,7 +866,7 @@
     "projectsUnreadable": "Dina projekt kunde inte läsas just nu, så inget sparades. Försök igen om en stund.",
     "projectAmbiguous": "Du är tilldelad flera projekt. Välj innan du sparar vilket projekt dessa timmar hör till (eller markera dem som inte projektarbete).",
     "sessionExpired": "Din session har gått ut. Logga in igen.",
-    "noWorkerProfile": "Ingen arbetarprofil hittades. Öppna kontoinställningarna och aktivera arbetarrollen.",
+    "noWorkerProfile": "Dina personliga uppgifter kunde inte öppnas, så arbete kan inte registreras just nu. Försök igen senare eller skriv till supporten om inget ändras.",
     "engagementRequired": "Välj det arbetssammanhang (organisation eller projekt) som denna post tillhör.",
     "projectNotAssignable": "Det valda projektet är inte tilldelat dig eller tillhör en annan organisation. Välj ett projekt i listan.",
     "notesRequired": "Beskriv vad du arbetade med — fritexten är kärnan i posten.",
@@ -1190,7 +1190,6 @@
     }
   },
   "record": {
-    "hint": "En mening: vad du gjorde, var och hur länge. Ett foto är valfritt och läggs till innan du sparar.",
     "placeholder": "t.ex. kaklade 6 h på arbetsplatsen i Kaunas",
     "understand": "Läs upp det igen",
     "whatOnDay": "Vad gjorde du {day}?",

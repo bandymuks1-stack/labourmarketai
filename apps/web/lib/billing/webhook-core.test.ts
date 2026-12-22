@@ -26,6 +26,8 @@ describe("webhook-core — event mapping", () => {
       "charge.refunded",
       "charge.dispute.created",
       "charge.dispute.closed",
+      // OI-190: the upcoming-renewal reminder (notice only, no state).
+      "invoice.upcoming",
     ]) expect(isHandledEventType(t)).toBe(true);
     expect(isHandledEventType("charge.succeeded")).toBe(false);
     expect(isHandledEventType("payout.paid")).toBe(false);
@@ -245,8 +247,15 @@ describe("webhook-core — event mapping", () => {
     expect(
       summarizeRecordedEvent("charge.dispute.closed", { id: "dp_1", status: "won" }),
     ).toMatchObject({ disputeId: "dp_1", status: "won" });
-    // Subscription/invoice events keep their lean {id, type} record.
+    // Subscription/invoice events keep their lean {id, type} record —
+    // except invoice.paid (OI-190): ids + paid flag, the lost-dispute
+    // repayment evidence.
     expect(summarizeRecordedEvent("customer.subscription.updated", { id: "sub_1" })).toBeNull();
-    expect(summarizeRecordedEvent("invoice.paid", {})).toBeNull();
+    expect(summarizeRecordedEvent("invoice.payment_failed", {})).toBeNull();
+    expect(summarizeRecordedEvent("invoice.paid", {})).toEqual({
+      providerCustomerId: null,
+      providerSubscriptionId: null,
+      paid: false,
+    });
   });
 });

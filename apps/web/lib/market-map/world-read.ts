@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { readOpenDemandForWorkersOnce } from "@/lib/demand/canonical-demand";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import {
   DEMAND_KIND_OR_FILTER,
@@ -16,6 +17,10 @@ import {
   type CanonicalDemand,
 } from "@/lib/demand/canonical-demand-model";
 import { COUNTRY_CENTROID, listKnownCities } from "@/lib/location/city-coordinates";
+import { readOwnExperienceRelationships } from "@/lib/journal/professional-experience-read";
+import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
+import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
+import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { getOwnMarketSignals } from "./signals";
 import { buildPersonPresenceLayer } from "./spatial-entities";
 import {
@@ -30,6 +35,14 @@ import {
   type WorldRequest,
   type WorldViewResult,
 } from "./world-model";
+import {
+  UNDATED_PERIOD,
+  assignmentPeriod,
+  demandPeriod,
+  projectPeriod,
+  worldPeriod,
+  type WorldPeriod,
+} from "./world-time";
 
 /**
  * WORLD — the bounded read (P8 discovery subset, stage H2).
@@ -49,7 +62,7 @@ import {
  *             `country` here (note `worker_demand_filtered_after_read`; the
  *             bbox RPC is the contract's §9 gap, not this slice).
  *           · customer_requests  select id, role_or_work_type, country,
- *             team_size, location, created_at
+ *             team_size, location, created_at, the stated time of the need
  *             where status = 'submitted' and country in ($countries)
  *             and kind in the DEMAND allow-list (market-direction.ts; the
  *             narrower non-employer set when the Stage-A gate does not resolve
@@ -58,12 +71,26 @@ import {
  *             — RLS `profile_id = auth.uid()` → index
  *             customer_requests_profile_idx (profile_id, created_at desc)
  *             bounds the scan to the caller's rows in creation order.
- *   projects· projects select id, title, country, city, status
+ *   projects· projects select id, title, country, city, status,
+ *             organization_id, start_date, end_date
  *             where country in ($countries)
  *             order by created_at desc limit WORLD_ROW_LIMIT + 1
  *             — RLS owns_company / active relationship / admin; tenant-bounded.
  *   supply  · getOwnMarketSignals() — the six existing own-row reads, then
  *             buildPersonPresenceLayer (§20: n<3 dropped, n<5 withheld).
+ *
+ *   work    · the viewer's OWN history (`readOwnExperienceRelationships`) and
+ *             own assignments (`listWorkerProjectsResult`), the same reads the
+ *             profile and the project list use; a project's place and dates
+ *             come from the bounded projects leg above, and for an assignment
+ *             whose project has no known place from the assignment read's own
+ *             project row — one phase rule for placed and unplaced alike.
+ *
+ * TIME. Each row carries the dates it states; `world-time.ts` decides past, now
+ * or planned against the viewer's own day. The filter runs on the bounded rows,
+ * so what has no dates is counted instead of vanishing in a predicate. Only a
+ * live project is work in progress (`projectPeriod`); an assignment's instants
+ * are read as days in the viewer's zone, the basis "today" is in.
  *
  * WHY NOT `loadCanonicalDemand()` ITSELF. Its zero-argument signature is pinned
  * by `lib/guards/canonical-demand-truth.test.ts` and the worker RPC takes no
@@ -87,15 +114,16 @@ function asAny(c: SupabaseClient): any {
 
 interface LayerRead {
   readonly objects: WorldObject[];
-  readonly unplaced: number;
+  /** The periods of the rows without a known place, so they count in their time. */
+  readonly unplaced: WorldPeriod[];
   readonly withheld: number;
   readonly truncated: boolean;
   readonly notes: WorldNote[];
   readonly error: string | null;
 }
 
-function emptyRead(): { objects: WorldObject[]; unplaced: number; withheld: number; truncated: boolean; notes: WorldNote[]; error: string | null } {
-  return { objects: [], unplaced: 0, withheld: 0, truncated: false, notes: [], error: null };
+function emptyRead(): { objects: WorldObject[]; unplaced: WorldPeriod[]; withheld: number; truncated: boolean; notes: WorldNote[]; error: string | null } {
+  return { objects: [], unplaced: [], withheld: 0, truncated: false, notes: [], error: null };
 }
 
 /** Every point the controlled geography can place — cities + centroids. */
@@ -119,23 +147,26 @@ export async function loadWorldView(request: WorldRequest): Promise<WorldViewRes
   if (!user) return { kind: "not_authenticated" };
 
   const countries = countriesForBounds(request.bounds, placeablePoints());
+  const { todayIso: today, timeZone } = await viewerWorkToday();
 
   // Nothing placeable lies in this viewport (open sea, poles): no query at
   // all — the honest answer costs the database nothing.
   if (countries.length === 0) {
     return {
       kind: "ok",
-      view: buildWorldLayerView({ ...request, countries, objects: [] }),
+      view: buildWorldLayerView({ ...request, today, countries, objects: [] }),
     };
   }
 
-  const read = await readLayer(supabase, request.layer, countries);
+  const read = await readLayer(supabase, user.id, request.layer, countries, timeZone);
   return {
     kind: "ok",
     view: buildWorldLayerView({
       layer: request.layer,
       bounds: request.bounds,
       zoom: request.zoom,
+      time: request.time,
+      today,
       countries,
       objects: read.objects,
       unplaced: read.unplaced,
@@ -149,8 +180,10 @@ export async function loadWorldView(request: WorldRequest): Promise<WorldViewRes
 
 async function readLayer(
   supabase: SupabaseClient,
+  userId: string,
   layer: WorldLayer,
   countries: readonly string[],
+  timeZone: string | null,
 ): Promise<LayerRead> {
   switch (layer) {
     case "demand":
@@ -159,6 +192,8 @@ async function readLayer(
       return readProjects(supabase, countries);
     case "supply":
       return readSupply();
+    case "work":
+      return readWork(supabase, userId, countries, timeZone);
   }
 }
 
@@ -171,6 +206,8 @@ interface WorkerDemandRow {
   readonly team_size: number | null;
   readonly location_label: string | null;
   readonly created_at: string | null;
+  /** The RPC's own whitelisted projection of the need. */
+  readonly structured?: { readonly time?: unknown } | null;
 }
 
 interface OwnRequestRow {
@@ -184,6 +221,7 @@ interface OwnRequestRow {
    *  offer from a need without it — the four columns it draws are identical
    *  for both (`@/lib/demand/market-direction`). */
   readonly kind: string | null;
+  readonly stated_time: unknown;
 }
 
 async function readDemand(
@@ -193,6 +231,12 @@ async function readDemand(
   const out = emptyRead();
   const wanted = new Set(countries);
   const rows: CanonicalDemand[] = [];
+  // The same need may answer through both legs; a stated date from either is kept.
+  const periods = new Map<string, WorldPeriod>();
+  const keepPeriod = (key: string, time: unknown) => {
+    const p = demandPeriod(time);
+    if (p.start || p.end) periods.set(key, p);
+  };
 
   // Leg 1 — worker-visible demand through the EXISTING gated RPC. Absent RPC
   // or non-worker caller → no rows (known states, not errors). It has no
@@ -214,7 +258,9 @@ async function readDemand(
         roleText: row.role_text,
         createdAt: row.created_at,
       });
-      if (mapped) rows.push(mapped);
+      if (!mapped) continue;
+      rows.push(mapped);
+      keepPeriod(mapped.key, row.structured?.time);
     }
   }
 
@@ -237,7 +283,7 @@ async function readDemand(
   const employer = await requireEmployerCompany();
   const own = await supabase
     .from("customer_requests")
-    .select("id, role_or_work_type, country, team_size, location, created_at, kind")
+    .select("id, role_or_work_type, country, team_size, location, created_at, kind, stated_time:payload->structured_v2->time")
     .eq("status", "submitted")
     .in("country", [...countries])
     .or(employer.ok ? DEMAND_KIND_OR_FILTER : NON_EMPLOYER_DEMAND_KIND_OR_FILTER)
@@ -262,7 +308,9 @@ async function readDemand(
       roleText: row.role_or_work_type,
       createdAt: row.created_at,
     });
-    if (mapped) rows.push(mapped);
+    if (!mapped) continue;
+    rows.push(mapped);
+    keepPeriod(mapped.key, row.stated_time);
   }
 
   // Dedup first (one canonical demand = one unit), then place. The weight is
@@ -271,8 +319,9 @@ async function readDemand(
   // and the list shows the role, never an invented number of people.
   for (const row of placeableDemand(dedupeCanonicalDemand(rows))) {
     const placed = placeWorldRow(row.country, row.cityLabel);
+    const period = periods.get(row.key) ?? UNDATED_PERIOD;
     if (!placed) {
-      out.unplaced += 1;
+      out.unplaced.push(period);
       continue;
     }
     out.objects.push({
@@ -286,6 +335,7 @@ async function readDemand(
       precision: placed.precision,
       provenance: placed.provenance,
       weight: row.quantity ?? 1,
+      period,
     });
   }
   return out;
@@ -299,6 +349,9 @@ interface ProjectRow {
   readonly country: string | null;
   readonly city: string | null;
   readonly status: string | null;
+  readonly organization_id: string | null;
+  readonly start_date: string | null;
+  readonly end_date: string | null;
 }
 
 async function readProjects(
@@ -308,7 +361,7 @@ async function readProjects(
   const out = emptyRead();
   const res = await asAny(supabase)
     .from("projects")
-    .select("id, title, country, city, status")
+    .select("id, title, country, city, status, organization_id, start_date, end_date")
     .in("country", [...countries])
     .order("created_at", { ascending: false })
     .limit(WORLD_ROW_LIMIT + 1);
@@ -316,11 +369,21 @@ async function readProjects(
 
   const rows = (res.data ?? []) as ProjectRow[];
   if (rows.length > WORLD_ROW_LIMIT) out.truncated = true;
+  // The layer spans organizations: each project names ITS organization, never
+  // the active one (the project list's rule, `rowWorkspaceOf`).
+  const context = rows.some((p) => p.organization_id) ? await getWorkspaceContext() : null;
   for (const p of rows.slice(0, WORLD_ROW_LIMIT)) {
     const placed = placeWorldRow(p.country, p.city);
+    const period = projectPeriod(p.start_date, p.end_date, p.status);
     if (!placed) {
-      out.unplaced += 1;
+      out.unplaced.push(period);
       continue;
+    }
+    const workspaceId = rowWorkspaceOf(p.organization_id, context?.workspaces ?? []);
+    // A workspace list that could not be read in full cannot say whose project
+    // this is: no link is made from it, the layer asks to be read again.
+    if (p.organization_id && !workspaceId && context?.membershipsComplete === false) {
+      return { ...emptyRead(), error: "workspaces_read_incomplete" };
     }
     out.objects.push({
       id: `project:${p.id}`,
@@ -333,7 +396,69 @@ async function readProjects(
       precision: placed.precision,
       provenance: placed.provenance,
       weight: 1,
+      workspaceId,
+      period,
     });
+  }
+  return out;
+}
+
+// ── work (the viewer's own work places, never anyone else's) ────────────────
+
+async function readWork(
+  supabase: SupabaseClient,
+  userId: string,
+  countries: readonly string[],
+  timeZone: string | null,
+): Promise<LayerRead> {
+  const [history, assigned, projects] = await Promise.all([
+    readOwnExperienceRelationships(supabase, userId),
+    listWorkerProjectsResult(),
+    readProjects(supabase, countries),
+  ]);
+  if (history === null || assigned.status !== "ok") return { ...emptyRead(), error: "own_work_read_failed" };
+  if (projects.error) return { ...emptyRead(), error: projects.error };
+
+  const out = emptyRead();
+  out.truncated = projects.truncated;
+  for (const r of history) {
+    // A governing membership, or a manager grant with no dates, is access to a
+    // workspace and not a place the person worked (`isCurrentWork`'s rule).
+    if (r.source === "membership" || (r.relationship === "manager" && !r.startedAt)) continue;
+    const period = worldPeriod(r.startedAt, r.endedAt, !r.current && !r.endedAt);
+    const placed = placeWorldRow(r.countryCode, null);
+    // No country on the record: counted, never placed at the employer's address.
+    if (!placed) {
+      out.unplaced.push(period);
+      continue;
+    }
+    out.objects.push({
+      id: `work:${r.engagementContextId}`,
+      layer: "work",
+      label: [r.title, r.organizationName].filter(Boolean).join(" · ") || placed.placeLabel,
+      placeLabel: placed.placeLabel,
+      country: placed.placeLabel,
+      lat: placed.lat,
+      lng: placed.lng,
+      precision: placed.precision,
+      provenance: placed.provenance,
+      weight: 1,
+      period,
+    });
+  }
+
+  const byId = new Map(projects.objects.map((o) => [o.id, o] as const));
+  for (const a of assigned.rows) {
+    const assignment = { assignedAt: a.assignedAt || null, endedAt: a.endedAt ?? null, ended: a.assignmentStatus === "ended" };
+    const project = byId.get(`project:${a.projectId}`);
+    if (project) {
+      out.objects.push({ ...project, layer: "work", period: assignmentPeriod(project.period ?? UNDATED_PERIOD, assignment, timeZone) });
+    } else if (!placeWorldRow(a.country, a.city)) {
+      // No known place: the project's own dates and status still decide the
+      // time, exactly as for a placed one. Includes a project the person may no
+      // longer open: nothing of it is told, so it is not claimed as running.
+      out.unplaced.push(assignmentPeriod(projectPeriod(a.startDate, a.endDate, a.status), assignment, timeZone));
+    }
   }
   return out;
 }
@@ -355,7 +480,7 @@ async function readSupply(): Promise<LayerRead> {
     }
     const placed = placeWorldRow(bucket.country, bucket.city ?? bucket.region);
     if (!placed) {
-      out.unplaced += 1;
+      out.unplaced.push(UNDATED_PERIOD);
       continue;
     }
     out.objects.push({

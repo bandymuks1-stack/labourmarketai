@@ -57,6 +57,15 @@ function Chips({ chips, onChip }: { chips: ChoiceChip[]; onChip: (c: ChoiceChip)
  */
 const LINE_BREAK = "\n";
 
+/** The chip row without the doors whose line already IS the chip (same text,
+ *  same place): an answer never names one destination twice. */
+function chipsBesideLines(text: string, chips: ChoiceChip[] | undefined): ChoiceChip[] {
+  const lines = text.split(LINE_BREAK);
+  return (chips ?? []).filter(
+    (c) => !(c.id.startsWith("link:") && typeof c.line === "number" && lines[c.line] === c.label),
+  );
+}
+
 function TextWithLineDoors({
   text,
   chips,
@@ -72,13 +81,15 @@ function TextWithLineDoors({
         // Navigation is a link (a real href: open in a new tab, announced as a
         // link), the same destination the `link:` chip routes to.
         const href = lineDoorHref(linkChips, i);
+        // A line that IS its chip carries the chip's id: the one door it is.
+        const self = linkChips.find((c) => c.line === i && c.label === line);
         return (
           <Fragment key={i}>
             {i > 0 ? LINE_BREAK : null}
             {href ? (
               <Link
                 href={href as "/dashboard"}
-                data-testid={`chat-line-door-${i}`}
+                data-testid={self ? `chat-chip-${self.id}` : `chat-line-door-${i}`}
                 className="text-left underline decoration-ink-500 underline-offset-2 hover:decoration-brand-blue"
               >
                 {line}
@@ -318,7 +329,9 @@ export function ChatMessageView({
           <div className="whitespace-pre-line text-body text-text-primary">
             <TextWithLineDoors text={m.text} chips={m.chips} />
           </div>
-          {isLast && m.chips && m.chips.length > 0 && <Chips chips={m.chips} onChip={h.onChip} />}
+          {isLast && chipsBesideLines(m.text, m.chips).length > 0 && (
+            <Chips chips={chipsBesideLines(m.text, m.chips)} onChip={h.onChip} />
+          )}
         </div>
       </AssistantTurn>
     );

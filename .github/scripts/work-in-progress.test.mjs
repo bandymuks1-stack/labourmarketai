@@ -566,14 +566,21 @@ test("decision B: exact Dependabot needs no register ID or slot; humans and othe
     pulls: deps, pull: deps[0], resuming: true, session: "s9", openedAt: deps[0].created_at }).join(), /10 active/);
 });
 
-test("a recorded but disabled executor keeps both gates on the owner's lines; anything else is verified", async () => {
+test("the live executor is enabled and verified; a disabled one keeps both gates on the owner's lines", async () => {
   const { readFileSync } = await import("node:fs");
   const list = JSON.parse(readFileSync(new URL("../protected-paths.json", import.meta.url), "utf8"));
-  assert.equal(list.wipExecutor.enabled, false);
-  assert.equal(registerExecutor(list.wipExecutor), undefined);
-  assert.deepEqual(readWorkRegistry([ownerLane], owner, registerExecutor(list.wipExecutor)).claims, readClaims([ownerLane], owner));
+  // Live list: enabled, pinned to the App's own comment, so both gates verify it.
+  assert.equal(list.wipExecutor.enabled, true);
+  assert.equal(list.wipExecutor.commentId, 7873288875);
+  assert.equal(registerExecutor(list.wipExecutor), list.wipExecutor);
+  // The owner's lines alone no longer answer: without the App's comment the read fails closed.
+  assert.throws(() => readWorkRegistry([ownerLane], owner, registerExecutor(list.wipExecutor)), /WIP_COORDINATOR_/);
+  // A recorded but disabled executor keeps both gates on the owner's lines.
+  const disabled = { ...list.wipExecutor, enabled: false };
+  assert.equal(registerExecutor(disabled), undefined);
+  assert.deepEqual(readWorkRegistry([ownerLane], owner, registerExecutor(disabled)).claims, readClaims([ownerLane], owner));
   // Enabling without the App's own comment id fails closed in both gates.
-  const enabled = { ...list.wipExecutor, enabled: true };
+  const { commentId: _omitted, ...enabled } = list.wipExecutor;
   assert.equal(registerExecutor(enabled), enabled);
   assert.throws(() => readWorkRegistry([ownerLane], owner, registerExecutor(enabled)), /WIP_COORDINATOR_CONFIG_INVALID/);
   // The owner's register comment can never stand in for the App's entry.

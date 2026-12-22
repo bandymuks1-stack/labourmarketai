@@ -311,6 +311,44 @@ describe("plan boundary wiring is complete and real", () => {
     }
   });
 
+  it("a function shown as available has its working surface at the cited site", () => {
+    // The marker is the code that does the thing, not the page's existence.
+    const MARKER: Partial<Record<FeatureKey, RegExp>> = {
+      readiness_checklist_countries: /computeCountryReadiness\(/,
+      document_expiry_reminders: /emitWorkerDocumentExpiringNotifications\(workerId\)/,
+      expanded_cv: /CV_TEMPLATES/,
+      candidate_readiness_summaries: /data-readiness=\{c\.readiness\.label\}/,
+      communication: /getTranslations\("communication"\)/,
+      team_matching: /loadTeamOffersForDemand\(/,
+      agency_multi_company: /listAgencyClients\(\)/,
+      worker_pool: /getWorkerReadiness\(/,
+      doc_readiness_tracking: /<WorkerReadinessSummary /,
+      booking_pipeline: /listMyBookings\(/,
+    };
+    for (const [key, marker] of Object.entries(MARKER)) {
+      const e = FEATURE_ENFORCEMENT[key as FeatureKey];
+      expect(e.kind, key).toBe("free_surface");
+      expect(readFileSync(join(webRoot, e.site), "utf8"), `${key} @ ${e.site}`).toMatch(marker);
+    }
+  });
+
+  it("\"Not available yet\" is said only of functions no visitor-facing plan claims", () => {
+    const claimed = PRE_PAYMENT_PLANS.filter((p) => p.audience !== "admin" && p.launch !== "deferred").flatMap((p) =>
+      (Object.keys(p.entitlements) as FeatureKey[]).filter((k) => planIncludes(p, k)),
+    );
+    expect(claimed.filter((k) => FEATURE_ENFORCEMENT[k].kind === "declared_boundary_only")).toEqual([]);
+  });
+
+  it("the public boundary lists offered plans only, and shows a figure only where the server enforces it", () => {
+    const src = read("components/marketing/pre-payment-plan-boundary.tsx");
+    expect(src).toMatch(/plan\.audience !== "admin" && plan\.launch !== "deferred"/);
+    expect(src).toMatch(/enforcement\.kind === "server_gate" \? limitFor\(plan, key\) : null/);
+    // Free functions stay free: no figure may stand beside a person's own.
+    for (const key of ["worker_profile", "worker_journal", "worker_basic_skills", "readiness_checklist_countries"] as const) {
+      expect(FEATURE_ENFORCEMENT[key].kind, key).toBe("free_surface");
+    }
+  });
+
   it("the seam DENIES paid-tier features once enforcement activates", () => {
     // "No feature silently unlimited when a plan claims a boundary": with
     // billing enforcement on and no subscription/override, every paid-tier

@@ -179,7 +179,7 @@
       }
     }
   },
-  "cvBridge": "{confirmed} van {total} vermeldingen bevestigd — bevestigd werk verschijnt op uw cv.",
+  "cvBridge": "{confirmed} van {total} vermeldingen bevestigd",
   "cvBridgeEmpty": "Nog geen items — werkregistraties die u hier aanmaakt, voeden uw CV.",
   "cvBridgeLink": "Cv openen",
   "noContext": {
@@ -866,7 +866,7 @@
     "projectsUnreadable": "Uw projecten konden nu niet worden gelezen, dus er is niets opgeslagen. Probeer het zo opnieuw.",
     "projectAmbiguous": "U bent aan meerdere projecten toegewezen. Kies vóór het opslaan bij welk project deze uren horen (of markeer ze als geen projectwerk).",
     "sessionExpired": "Uw sessie is verlopen. Log opnieuw in.",
-    "noWorkerProfile": "Werknemersprofiel niet gevonden. Open uw accountinstellingen en activeer de werknemersrol.",
+    "noWorkerProfile": "Uw persoonlijke gegevens konden niet worden geopend, dus er kan nu geen werk worden vastgelegd. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "engagementRequired": "Kies de werkcontext (organisatie of project) waar deze registratie bij hoort.",
     "projectNotAssignable": "Het gekozen project is niet aan u toegewezen of hoort bij een andere organisatie. Kies een project uit de lijst.",
     "notesRequired": "Beschrijf wat u heeft gedaan — de vrije tekst vormt de kern van deze registratie.",
@@ -1190,7 +1190,6 @@
     }
   },
   "record": {
-    "hint": "In één zin: wat u deed, waar en hoe lang. Een foto is optioneel en wordt vóór het opslaan toegevoegd.",
     "placeholder": "bv. 6 u getegeld op de locatie in Kaunas",
     "understand": "Begrijpen",
     "whatOnDay": "Wat deed u op {day}?",

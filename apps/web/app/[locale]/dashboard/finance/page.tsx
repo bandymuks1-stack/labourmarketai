@@ -244,7 +244,6 @@ export default async function FinancePage({
         {t("eyebrow")}
       </p>
       <PageTitle>{t("title")}</PageTitle>
-      <p className="text-sm text-text-secondary">{t("intro")}</p>
     </header>
   );
 
@@ -736,7 +735,6 @@ export default async function FinancePage({
         >
           {t("exportCsv")}
         </a>
-        <span className="text-xs text-text-muted">{t("exportNote")}</span>
       </div>
 
       {/* Create — a real RPC-backed form. A project link is offered only
@@ -808,7 +806,6 @@ export default async function FinancePage({
               <Input name="dueDate" type="date" />
             </label>
           </div>
-          <p className="text-xs text-text-muted">{t("form.amountHint")}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
               <Label>{t("form.invoiceNoLabel")}</Label>
@@ -823,7 +820,6 @@ export default async function FinancePage({
               <Input name="vatAmount" inputMode="decimal" placeholder="0.00" />
             </label>
           </div>
-          <p className="text-xs text-text-muted">{t("form.invoiceHint")}</p>
           {managedProjects.length > 0 ? (
             <label className="flex flex-col gap-1">
               <Label>{t("form.projectLabel")}</Label>

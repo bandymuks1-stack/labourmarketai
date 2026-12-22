@@ -105,6 +105,8 @@ import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { WorkerPlayerCard } from "@/components/app/worker-player-card";
 import { isPlayerCardMode } from "@/lib/player-card/card-modes";
 import { WorkerReadinessPanel } from "@/components/app/worker-readiness-panel";
+import { CardDivisions } from "@/components/app/leagues/card-divisions";
+import { derivePersonDivisions } from "@/lib/leagues/divisions";
 import { getWorkerPlayerCard } from "@/lib/player-card/player-card";
 import { buildPlayerCardLabels } from "@/lib/player-card/labels";
 import {
@@ -326,6 +328,7 @@ export default async function JournalPage({
   const tRel = await getTranslations("relationshipTypes");
   const tUnit = await getTranslations("productivityUnits");
   const tProf = await getTranslations("professions");
+  const tDivisions = await getTranslations("leagues.person");
   const tIntel = await getTranslations("journal.intelligence");
   // The compact recorder rides the conversation's own readback + confirm
   // surface, so it speaks that surface's vocabulary — resolved here, on the
@@ -1571,7 +1574,7 @@ export default async function JournalPage({
           entries.map((e) => e.id),
         )
       : null;
-  const workIntelligence =
+  const assembleWork = (focus: WorkPeriodKey) =>
     entries && skillLinksReady
       ? assembleWorkIntelligence({
           entries,
@@ -1580,7 +1583,7 @@ export default async function JournalPage({
           skillRows: (skillIdRows ?? []) as unknown as WorkerSkillSourceRow[],
           todayIso,
           horizonIso: viewerToday.horizonIso,
-          focus: periodKey,
+          focus,
           coverage: entriesRead.ok
             ? {
                 entriesRead: entriesRead.coverage.entriesRead,
@@ -1598,6 +1601,7 @@ export default async function JournalPage({
           organizationPeriodRecords,
         })
       : null;
+  const workIntelligence = assembleWork(periodKey);
   // The person has no journal entry at all (the model's own signal, the one
   // the numbers lead reads) — the screen then carries ONE empty state.
   const journalHasNoEntries = dominantAnswer(workIntelligence, []).kind === "no_entries";
@@ -1764,6 +1768,22 @@ export default async function JournalPage({
               thermometer={manoThermometer}
               avatarUrl={manoAvatar.signedUrl}
               initialMode={cardMode ?? "identity"}
+              // This page is read for the person's worker row: their profile
+              // has the direction block.
+              directionDoor
+              divisions={
+                <CardDivisions
+                  // A division is read from the whole history, never from the
+                  // period chosen above: the same rows, assembled for all time.
+                  reading={derivePersonDivisions({
+                    wi: periodKey === "all" ? workIntelligence : assembleWork("all"),
+                    organizationHours: null,
+                  })}
+                  locale={locale}
+                  t={tDivisions}
+                  activityName={(key) => (tProf.has(key) ? tProf(key) : key)}
+                />
+              }
             />
             <WorkerReadinessPanel card={manoCard} />
           </div>

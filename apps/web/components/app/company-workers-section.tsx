@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import { Explain } from "@/components/app/premium/grammar";
 import { useActionState, useState } from "react";
 import { Link } from "@/lib/i18n/navigation";
@@ -25,6 +26,7 @@ import {
   type IdentityMeta,
 } from "@/components/app/identity/person-identity-card";
 import { personMonogram } from "@/lib/visual/avatar-monogram";
+import { rosterStatusWord } from "@/lib/company/roster-status-word";
 import { RosterLinkEndControl } from "@/components/app/roster-link-end";
 import { computeEmploymentJournalContext } from "@/lib/operations/employment-journal-context";
 import {
@@ -47,15 +49,16 @@ type ListState<T> =
   | { kind: "needs-migration" }
   | { kind: "error"; message: string };
 
+/** The invitation note is stored up to this many characters. */
+const INVITE_NOTE_MAX = 500;
+
 export interface CompanyWorkersSectionLabels {
   readonly title: string;
   readonly subtitle: string;
   readonly inviteHeading: string;
-  readonly inviteDescription: string;
   readonly inviteEmailLabel: string;
   readonly inviteEmailPlaceholder: string;
   readonly inviteNoteLabel: string;
-  readonly inviteNoteHint: string;
   readonly inviteSubmit: string;
   readonly invitationsHeading: string;
   readonly invitationsEmpty: string;
@@ -66,7 +69,6 @@ export interface CompanyWorkersSectionLabels {
   /** No e-mail is sent for a roster invitation, so the owner gets a link to
    *  hand over themselves (sign-up; the invitation waits for that address). */
   readonly inviteShareLinkLabel?: string;
-  readonly inviteShareLinkHint?: string;
   readonly inviteShareCopy?: string;
   readonly inviteShareCopied?: string;
   readonly statusAlreadyPending: string;
@@ -137,25 +139,11 @@ export interface OpsCellLabels {
   readonly assign: OperationsRoleControlLabels;
 }
 
-/** Human word for a stored link/invitation status; an unknown value falls back to the stored word. */
+/** Human word for a stored link/invitation status; an unknown value falls back
+ *  to the stored word. The ONE rule (`lib/company/roster-status-word.ts`) the
+ *  Context Panel's person view states the same fact with. */
 function statusWord(labels: CompanyWorkersSectionLabels, status: string): string {
-  switch (status) {
-    case "active":
-      return labels.statusWordActive;
-    case "pending":
-      return labels.statusWordPending;
-    case "accepted":
-      return labels.statusWordAccepted;
-    case "cancelled":
-      return labels.statusWordCancelled;
-    case "expired":
-      return labels.statusWordExpired;
-    case "ended":
-    case "inactive":
-      return labels.statusWordEnded;
-    default:
-      return status;
-  }
+  return rosterStatusWord(labels, status);
 }
 
 export function CompanyWorkersSection({
@@ -206,6 +194,7 @@ export function CompanyWorkersSection({
   >(inviteCompanyWorkerAction, null);
   const [shouldShowOutcome, setShouldShowOutcome] = useState(true);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [noteLength, setNoteLength] = useState(0);
 
   const migrationNeeded =
     workersResult.kind === "needs-migration" ||
@@ -236,6 +225,8 @@ export function CompanyWorkersSection({
           return labels.statusInvalidEmail;
       }
     }
+    // The plan-cap refusal has its own sentence and plan link (below).
+    if (state.code === "over_plan_cap") return null;
     if (state.code === "no_company") return labels.statusNoCompany;
     if (state.code === "needs_migration") return labels.migrationBlockerHeading;
     return state.message ?? labels.statusError;
@@ -251,14 +242,9 @@ export function CompanyWorkersSection({
             data-testid="company-workers-invite-form"
           >
             <DisplayedWorkspaceField />
-            <header className="flex flex-col gap-1">
-              <h3 className="font-display text-sm font-semibold text-text-primary">
-                {labels.inviteHeading}
-              </h3>
-              <p className="text-xs text-text-secondary">
-                {labels.inviteDescription}
-              </p>
-            </header>
+            <h3 className="font-display text-sm font-semibold text-text-primary">
+              {labels.inviteHeading}
+            </h3>
             <label className="flex flex-col gap-1 text-xs">
               <span className="text-text-secondary">{labels.inviteEmailLabel}</span>
               <Input
@@ -275,12 +261,13 @@ export function CompanyWorkersSection({
               <Textarea
                 name="note"
                 rows={2}
-                maxLength={500}
+                maxLength={INVITE_NOTE_MAX}
+                onChange={(e) => setNoteLength(e.currentTarget.value.length)}
                 className="max-sm:text-base"
                 data-testid="company-workers-invite-note"
               />
-              <span className="text-meta text-text-muted">
-                {labels.inviteNoteHint}
+              <span className="self-end font-mono text-meta tabular-nums text-text-muted" data-testid="company-workers-invite-note-count">
+                {noteLength}/{INVITE_NOTE_MAX}
               </span>
             </label>
             <Button
@@ -305,6 +292,11 @@ export function CompanyWorkersSection({
               >
                 {outcomeLabel}
               </p>
+            ) : null}
+            {shouldShowOutcome && state && !state.ok && state.code === "over_plan_cap" ? (
+              // FN-7.15: the people cap. The action acted for the ACTIVE
+              // workspace, so the plan link names no other organization.
+              <PlanCapRefusal refusal={state} workspaceId={null} testId="company-workers-invite-plan-cap" />
             ) : null}
             {shouldShowOutcome && state?.ok && (state.outcome === "invited" || state.outcome === "already_pending") && labels.inviteShareLinkLabel && typeof window !== "undefined" ? (
               <InviteShareLink
@@ -675,7 +667,6 @@ function InviteShareLink({
   return (
     <div className="flex flex-col gap-1.5 rounded-md border border-brand-blue/40 bg-brand-blue/5 p-2" data-testid="company-workers-invite-link">
       <p className="text-xs font-semibold text-text-primary">{labels.inviteShareLinkLabel}</p>
-      <p className="text-xs text-text-secondary">{labels.inviteShareLinkHint}</p>
       <div className="flex flex-wrap items-center gap-2">
         <code className="max-w-full truncate rounded bg-ink-800 px-2 py-1 text-meta text-text-primary">{url}</code>
         <Button

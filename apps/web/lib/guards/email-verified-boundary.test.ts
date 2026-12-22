@@ -220,14 +220,23 @@ describe("token-proved doors stay token-proved; login/recovery/onboarding never 
   });
   it("the callback runs the proof ONLY for the verify_email flow or the SIGNUP confirmation return, and never blocks sign-in on it", () => {
     const src = readFileSync(join(WEB, "app", "[locale]", "auth", "callback", "route.ts"), "utf8");
-    expect(src).toMatch(/if \(isVerifyEmailFlow\(url\.searchParams\)\)/);
+    // The shared post-sign-in step (GET, and the magic-link confirm POST of
+    // PR #4007) decides from exactly these two inputs.
+    expect(src).toMatch(/if \(ctx\.verifyEmailFlow\) \{/);
+    expect(src).toMatch(/verifyEmailFlow: isVerifyEmailFlow\(url\.searchParams\)/);
     // Owner decision 2026-12-01: the signup confirmation click is a mailbox
     // proof — the SAME database door, which itself requires amr 'email/signup'.
-    expect(src).toMatch(/\} else if \(emailConfirmFlow \|\| verification\?\.type === "signup"\) \{/);
+    expect(src).toMatch(/\} else if \(ctx\.signupProof\) \{/);
+    expect(src).toMatch(/signupProof: emailConfirmFlow \|\| verification\?\.type === "signup"/);
+    expect(src).toMatch(/signupProof: flow === EMAIL_CONFIRM_FLOW/);
     const code = stripComments(src);
     expect(code.match(/rpc\(\s*"confirm_my_email_v1"\s*,?\s*\)/g)).toHaveLength(2);
     expect(code.match(/rpc\(\s*"confirm_my_email_v1"/g)).toHaveLength(3);
     expect(code).toContain('rpc("confirm_my_email_v1", { p_invitation_google: true })');
+    // The Google invitation receipt only after a clean PKCE exchange, never on
+    // a token_hash or confirm-form verification (the POST never sets it).
+    expect(code).toMatch(/googleInvitationProof:\s*!exchangeError && !verification && !emailConfirmFlow && !isVerifyEmailFlow\(url\.searchParams\)/);
+    expect(code.match(/googleInvitationProof:/g)).toHaveLength(1);
     expect(src).toMatch(/verifyResult = vError \? "failed"/);
   });
 });

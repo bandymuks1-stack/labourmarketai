@@ -191,6 +191,28 @@
         "title": "Rośnie zapotrzebowanie na umiejętności cyfrowe",
         "summary": "Prognoza umiejętności Cedefop wskazuje na rosnące zapotrzebowanie na umiejętności cyfrowe i zaawansowane we wszystkich zawodach, także w Holandii."
       }
+    },
+    "SE": {
+      "intro": "Szwecja — sygnały poparte źródłami dla pracowników i pracodawców.",
+      "shortages": {
+        "title": "Niedobory w ochronie zdrowia i budownictwie",
+        "summary": "Według EURES w 2024 roku w Szwecji zawody deficytowe występowały najczęściej wśród specjalistów ochrony zdrowia, robotników budowlanych i pokrewnych (z wyjątkiem elektryków) oraz średniego personelu medycznego."
+      },
+      "surplus": {
+        "title": "Nadwyżki w biznesie i administracji oraz wśród pracowników niewykwalifikowanych",
+        "summary": "Według EURES w 2024 roku zawody nadwyżkowe występowały najczęściej wśród specjalistów i średniego personelu ds. biznesu i administracji oraz robotników niewykwalifikowanych w górnictwie, budownictwie, przemyśle i transporcie."
+      }
+    },
+    "NO": {
+      "intro": "Norwegia — sygnały poparte źródłami dla pracowników i pracodawców.",
+      "shortages": {
+        "title": "Niedobory w budownictwie, inżynierii i nauczaniu",
+        "summary": "Według EURES w 2024 roku w Norwegii zawody deficytowe występowały najczęściej wśród robotników budowlanych i pokrewnych (z wyjątkiem elektryków), specjalistów nauk ścisłych i inżynierii oraz nauczycieli."
+      },
+      "surplus": {
+        "title": "Nadwyżki wśród sprzątających, robotników niewykwalifikowanych i pracowników ewidencji",
+        "summary": "Według EURES w 2024 roku zawody nadwyżkowe występowały najczęściej wśród sprzątających i pomocy, robotników niewykwalifikowanych w górnictwie, budownictwie, przemyśle i transporcie oraz pracowników ds. finansowo-statystycznych i ewidencji materiałowej."
+      }
     }
   }
 }

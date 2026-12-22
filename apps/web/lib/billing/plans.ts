@@ -35,7 +35,13 @@ export const FREE_ORGANIZATION_PLAN_KEY = "free_organization" as const;
  *  subscription store, env price slot and admin grants — the label says
  *  "START" since 2026-11-29). */
 export const ORGANIZATION_PLAN_KEY = "company_pilot" as const;
-
+/** BUSINESS and PREMIUM (paid-tiers proposal 2026-11-23, approved #3752; owner
+ *  directive 2026-12-08). Orderable only when the plan's env price slot is set
+ *  AND its `public.plans` row is active (lib/billing/plan-change-core.ts). */
+export const BUSINESS_PLAN_KEY = "company_business" as const;
+export const PREMIUM_PLAN_KEY = "company_premium" as const;
+/** The paid organization plans, lowest first (START, BUSINESS, PREMIUM). */
+export const PAID_ORGANIZATION_PLAN_KEYS = [ORGANIZATION_PLAN_KEY, BUSINESS_PLAN_KEY, PREMIUM_PLAN_KEY] as const;
 
 /** Plans that exist in the registry but are not offered at launch. */
 export const DEFERRED_PLAN_KEYS = ["worker_plus", "agency_pilot"] as const;

@@ -107,6 +107,8 @@ export async function listWorkPlanEntries(opts: {
   rangeStart: string;
   rangeEnd: string;
   organizationId?: string | null;
+  /** One project's plans only (the project's team view). */
+  projectId?: string | null;
   includeCancelled?: boolean;
 }): Promise<WorkPlanReadResult> {
   const supabase = await createClient();
@@ -124,6 +126,7 @@ export async function listWorkPlanEntries(opts: {
       // One past the cap: a full answer is told from a cut one (round 16).
       .limit(WORK_PLAN_READ_LIMIT + 1);
     if (opts.organizationId) q = q.eq("organization_id", opts.organizationId);
+    if (opts.projectId) q = q.eq("project_id", opts.projectId);
     if (!opts.includeCancelled) q = q.eq("status", "planned");
     return q;
   };

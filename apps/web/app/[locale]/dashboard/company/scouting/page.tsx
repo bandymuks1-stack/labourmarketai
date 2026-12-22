@@ -1,3 +1,4 @@
+import { Suspense, type ReactNode } from "react";
 import { countryDisplayName } from "@/lib/location/country-model";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
@@ -5,7 +6,7 @@ import Link from "next/link";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
-import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { type EmployerCompanyContext, resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
 import { pageWorkspaceOf, repeatedWorkspaceParamNotice, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
@@ -55,6 +56,8 @@ import {
 import { getApplicantIdentity, type ApplicantIdentity } from "@/lib/scouting/applicant-identity";
 import { personMonogram } from "@/lib/visual/avatar-monogram";
 import { ScoutingShortlistButtons } from "@/components/app/scouting-shortlist-buttons";
+import { PreparedShortlistPanel, type PreparedShortlistRow } from "@/components/app/prepared-shortlist-panel";
+import { prepareShortlist } from "@/lib/scouting/prepared-shortlist";
 import { CompanyInterestAck } from "@/components/app/company-interest-ack";
 import { DemandLifecycleControls } from "@/components/app/demand-lifecycle-controls";
 import { JourneyStrip } from "@/components/app/journey-strip";
@@ -86,6 +89,8 @@ import { chipLinkClassName } from "@/components/ui/Chip";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import { Check } from "lucide-react";
 import { CollaborationChecksNote } from "@/components/app/collaboration-checks-note";
+import { started } from "@/lib/perf/started";
+import { SkeletonBlock, SkeletonScreen } from "@/components/app/skeleton";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { PendingReceivedOffers, offerDecisionLabels } from "./pending-received-offers";
 import { OfferNoticePanel } from "../offer-notice-panel";
@@ -177,10 +182,6 @@ export default async function CompanyScoutingPage({
 }) {
   const { locale } = await params;
   const { request, interestNotice, needs, pendingOffers, offerNotice, offer, org, ...rawFilterParams } = await searchParams;
-  // On a phone the need picker shows the first few needs and the chosen one;
-  // "Show all" opens the rest (design audit 2026-11-22: 14 needs took ~750 px).
-  const PICKER_VISIBLE = 5;
-  const showAllNeeds = needs === "all";
   // Bounded facet filters (Wagon 1): syntax-validated here, allowlisted
   // against the visible supply inside runScouting — never widening.
   const requestedFilters = parseScoutFilterParams(rawFilterParams);
@@ -227,8 +228,6 @@ export default async function CompanyScoutingPage({
     }
   }
   const viewerId = await requireRoleOrRedirect(locale, "company");
-
-  const tDisclosure = await getTranslations("common.disclosure");
 
   // W8 slice 1 — ACTING CONTEXT FIRST. Holding the company role gets you onto
   // this route; it does not say which company you are acting for. Without an
@@ -326,22 +325,99 @@ export default async function CompanyScoutingPage({
   if (pendingOffers === "teams" || pendingOffers === "candidates") {
     return <PendingReceivedOffers kind={pendingOffers} />;
   }
-  // Contract-v2 criterion vocabulary is localized ONCE, in the shared
-  // opportunities.discovery namespace (same tier explanation both sides see).
-  const tCrit = await getTranslations("opportunities.discovery.criterion");
-  const criterionLabel = (c: string) => (tCrit.has(c) ? tCrit(c as never) : c);
-  // Canonical pipeline labels (P4) — derived stage chips + one next action.
-  const tPipe = await getTranslations("candidatePipeline");
-  // Localized skill names for the bounded facet chips (Wagon 1).
-  const tSkill = await getTranslations("skillNames");
-  const [demands, pendingInterest, availableSupply] = await Promise.all([
-    listCompanyDemands(),
+  // STARTED NOW, AWAITED WHERE NEEDED (perf 2026-12-15). The need picker's
+  // reads choose the need only when the link named none; with `?request=` the
+  // candidate search does not wait for them. The supply half of discovery
+  // depends on nothing here, so nothing waits for it before it is rendered.
+  const availableSupplyRead = started(listAvailableSupplyForEmployer({ limit: 50 }));
+  const pickerRead = Promise.all([
+    // A brigade / team that OFFERED ITSELF is counted on the listed needs.
+    listCompanyDemands().then(async (rows) => ({
+      demands: rows,
+      teamOffersWaiting: await countOpenTeamOffersByDemand(rows.map((d) => d.id)),
+    })),
     listPendingInterestCountsForCompany(),
-    // The supply half of discovery. In the SAME batch as the demand reads —
-    // it depends on nothing they produce, so a serial await would cost a
-    // render stage for nothing.
-    listAvailableSupplyForEmployer({ limit: 50 }),
+    // Only ever chooses the need, so it is not read when the link named one.
+    request === undefined ? countOpenCandidateOffersByRequest(employerContext.companyId) : null,
   ]);
+  started(pickerRead);
+
+  // THE HEADER FIRST (2026-12-21): the need picker streams in behind it, and
+  // the chosen need with its candidates behind the picker.
+  return (
+    <div className="mx-auto flex w-full max-w-content flex-col gap-6">
+      <header className="flex flex-col gap-1">
+        <PageTitle>{t("title")}</PageTitle>
+        <p className="text-sm leading-relaxed text-text-secondary">{t("intro")}</p>
+      </header>
+      <Suspense
+        fallback={
+          <SkeletonScreen testId="scouting-pending">
+            <SkeletonBlock size="control" />
+            <SkeletonBlock height="min-h-[32rem]" variant="surface" />
+          </SkeletonScreen>
+        }
+      >
+        <ScoutingNeeds
+          locale={locale}
+          request={request}
+          showAllNeeds={needs === "all"}
+          requestedFilters={requestedFilters}
+          currentOrg={currentOrg}
+          employerContext={employerContext}
+          pickerRead={pickerRead}
+          availableSupplyRead={availableSupplyRead}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+type PickerRead = Promise<
+  [
+    { demands: Awaited<ReturnType<typeof listCompanyDemands>>; teamOffersWaiting: Map<string, number> },
+    Awaited<ReturnType<typeof listPendingInterestCountsForCompany>>,
+    Awaited<ReturnType<typeof countOpenCandidateOffersByRequest>> | null,
+  ]
+>;
+
+type NeedRead = Promise<
+  [
+    Awaited<ReturnType<typeof runScouting>> | null,
+    Awaited<ReturnType<typeof listOfferedCandidatesForRequest>> | null,
+    ScoutingContactRequestStates,
+  ]
+>;
+
+async function AvailableSupply({ read }: { readonly read: ReturnType<typeof listAvailableSupplyForEmployer> }) {
+  return <AvailableSupplySection state={await read} />;
+}
+
+/** WHICH NEED: the picker, and what stands around the chosen need. */
+async function ScoutingNeeds({
+  locale,
+  request,
+  showAllNeeds,
+  requestedFilters,
+  currentOrg,
+  employerContext,
+  pickerRead,
+  availableSupplyRead,
+}: {
+  readonly locale: string;
+  readonly request: string | undefined;
+  readonly showAllNeeds: boolean;
+  readonly requestedFilters: ScoutFilters;
+  readonly currentOrg: string | null;
+  readonly employerContext: Extract<EmployerCompanyContext, { kind: "ok" }>;
+  readonly pickerRead: PickerRead;
+  readonly availableSupplyRead: ReturnType<typeof listAvailableSupplyForEmployer>;
+}) {
+  // On a phone the need picker shows the first few needs and the chosen one;
+  // "Show all" opens the rest (design audit 2026-11-22: 14 needs took ~750 px).
+  const PICKER_VISIBLE = 5;
+  const t = await getTranslations("scouting");
+  const tDisclosure = await getTranslations("common.disclosure");
   /**
    * SOMEBODY WAITING OUTRANKS EVERY OTHER DEFAULT.
    *
@@ -364,37 +440,34 @@ export default async function CompanyScoutingPage({
   // no `?request=` (its href is per signal type), so without this the page
   // opened whichever need the rules below picked and the offer the bell
   // announced was nowhere on it.
-  const [teamOffersWaiting, agencyOffersWaiting] = await Promise.all([
-    countOpenTeamOffersByDemand(demands.map((d) => d.id)),
-    countOpenCandidateOffersByRequest(employerContext.companyId),
-  ]);
+  const unasked = request === undefined ? await pickerRead : null;
+  const choices = unasked?.[0].demands ?? [];
   const mostAgencyOffered = mostOfferedOpenRequest(
-    agencyOffersWaiting,
-    demands.filter((d) => d.status !== "closed").map((d) => d.id),
+    unasked?.[2] ?? new Map<string, number>(),
+    choices.filter((d) => d.status !== "closed").map((d) => d.id),
   );
-  const mostTeamOffered = [...teamOffersWaiting.entries()]
+  const mostTeamOffered = [...(unasked?.[0].teamOffersWaiting ?? [])]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
-  const mostAwaited = [...pendingInterest.entries()]
-    .filter(([id]) => demands.some((d) => d.id === id))
+  const mostAwaited = [...(unasked?.[1] ?? [])]
+    .filter(([id]) => choices.some((d) => d.id === id))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   const selected =
     request ??
     mostTeamOffered ??
     mostAgencyOffered ??
     mostAwaited ??
-    demands.find((d) => d.structured)?.id ??
-    demands[0]?.id ??
+    choices.find((d) => d.structured)?.id ??
+    choices[0]?.id ??
     null;
-  // READ STAGES, NOT ONE AWAIT PER READ. Every read below depends either on
-  // the selected need alone or on the scouting result, so each group runs as
-  // one batch. Before, up to nine reads ran one after another, so the
-  // employer's "who fits this need" page waited for the sum of their round
-  // trips; now it waits for the slowest read of each of two stages (three
-  // when an accepted team offer needs the project list). Guarded by
-  // lib/guards/scouting-read-stages.test.ts.
+  // READ STAGES, NOT ONE AWAIT PER READ. Every read of the chosen need depends
+  // either on the need alone or on the scouting result, so each group runs as
+  // one batch: the page waits for the slowest read of each of two stages
+  // (three when an accepted team offer needs the project list), not for their
+  // sum. Guarded by lib/guards/scouting-read-stages.test.ts.
   //
-  // Stage 1 — needs only the selected need.
-  const [result, offeredRead, contactRequests] = await Promise.all([
+  // Stage 1 — needs only the selected need; started beside the picker and
+  // awaited by the need's own section, so the picker never waits for it.
+  const needRead: NeedRead = started(Promise.all([
     selected ? runScouting(selected, requestedFilters) : null,
     // Agency-proposed candidates for THIS demand (the caller owns it; the RPC
     // returns rows only to the request owner). A read that does not answer is
@@ -406,93 +479,9 @@ export default async function CompanyScoutingPage({
     selected
       ? getScoutingContactRequestStates(selected)
       : Promise.resolve<ScoutingContactRequestStates>({ applied: false, byWorker: {} }),
-  ]);
-  const offeredCandidates = offeredRead?.status === "ok" ? offeredRead.rows : [];
-  const offeredUnreadable = offeredRead !== null && offeredRead.status !== "ok";
-  // An AGENCY working on a need its client SHARED (owner decision 2026-09-28
-  // B): it may read the need and see who fits, and it presents candidates from
-  // its OWN roster (partners page). The client-owner actions — contact,
-  // booking, contact-detail ask, shortlist, interest acknowledgement — are
-  // refused server-side for it, so they are not offered here either.
-  const actsForClient =
-    (result?.kind === "ok" || result?.kind === "not-structured") &&
-    !demands.some((d) => d.id === result.demand.id);
-  // HAND-RAISERS ON A NEED THAT NAMES NO TRADE (owner decision 2026-10-22):
-  // shown now, never matched. The scouting core already applied the SAME
-  // visibility, fixture and actionability gates as for scouted candidates.
-  const handRaisers = result?.kind === "not-structured" ? result.handRaisers : [];
-  // A need that is not closed takes decisions; a closed one shows history.
-  const needOpen = result?.kind === "ok" ? result.demand.status !== "closed" : true;
-  // WHO APPLIED (owner order 2026-10-01): for a worker whose application is
-  // on THIS employer's own need, the database (applicant_identity_v1, owner of
-  // the demand + application not withdrawn) may release the name and photo.
-  // Absent function / no standing / agency acting for a client -> null and the
-  // anonymized handle stays. Nothing is guessed.
-  const applied =
-    result?.kind === "ok" && !actsForClient
-      ? result.candidates.filter((c) => {
-          const st = result.interestByWorker[c.workerId];
-          return st === "interested" || st === "reviewed" || st === "contacted";
-        })
-      : !actsForClient
-        ? handRaisers.filter(
-            (h) =>
-              h.interestStatus === "interested" ||
-              h.interestStatus === "reviewed" ||
-              h.interestStatus === "contacted",
-          )
-        : [];
-  // Stage 2 — needs the scouting result (or the stage-1 offers).
-  const [autoMatchReceipt, teamOffers, appliedIdentities, offerBookingStatus, pipelineFacts, demandHistory] =
-    await Promise.all([
-      selected && result?.kind === "ok"
-        ? createSupabaseServerClient().then((client) => readLastAutoMatchReceipt(client, selected))
-        : null,
-      // E6 - brigades that offered THEMSELVES as one unit against this need. Team-level
-      // aggregates only (the database never returns a member), matched against the SAME
-      // need the candidates were judged against. An agency acting for a client does not
-      // answer for it, so the section is the owner's.
-      selected && !actsForClient
-        ? loadTeamOffersForDemand(selected, result?.kind === "ok" ? (result.need ?? null) : null)
-        : null,
-      result?.kind === "ok" || result?.kind === "not-structured"
-        ? Promise.all(
-            applied.map(async (c) => [c.workerId, await getApplicantIdentity(result.demand.id, c.workerId)] as const),
-          )
-        : [],
-      // The worker's own answer to each booking an accepted offer proposed.
-      readOfferBookingStatuses(
-        offeredCandidates.map((oc) => oc.bookingId).filter((id): id is string => Boolean(id)),
-      ),
-      // The two pipeline facts the scouting result does not already carry:
-      // booking status per pair + direct-conversation existence (both real,
-      // RLS-scoped reads; absent tables degrade to empty facts — see the
-      // candidate-pipeline-facts limitation note).
-      result?.kind === "ok" && result.candidates.length > 0
-        ? loadDemandPipelineFacts(
-            result.demand.id,
-            result.candidates.map((c) => c.workerId),
-          )
-        : result?.kind === "not-structured" && handRaisers.length > 0
-          ? loadDemandPipelineFacts(
-              result.demand.id,
-              handRaisers.map((h) => h.workerId),
-            )
-          : null,
-      // The need's history (4.30): its creation, the owner's proposals and their
-      // answers with actor and time, and how it ended. Owner only.
-      result?.kind === "ok" && !actsForClient ? loadDemandHistory(result.demand.id) : null,
-    ]);
-  const applicantIdentity = new Map<string, ApplicantIdentity>();
-  for (const [id, who] of appliedIdentities) if (who) applicantIdentity.set(id, who);
-  // Stage 3 — projects load only when a team offer is accepted and waiting for
-  // its assignment.
-  const teamOfferProjects =
-    teamOffers && teamOffers.offers.some((o) => o.offer.status === "accepted")
-      ? (await listManagedProjects())
-          .filter((p) => p.status !== "completed")
-          .map((p) => ({ id: p.id, title: p.title }))
-      : [];
+  ]));
+  // The picker, running since before stage 1.
+  const [{ demands, teamOffersWaiting }, pendingInterest] = await pickerRead;
   // ONE source of truth for the synthetic-title labels — the same catalogue
   // node the company hub and the buyer surface already read.
   const tDemandReadback = await getTranslations("demandReadback");
@@ -500,97 +489,6 @@ export default async function CompanyScoutingPage({
     hiringWorkers: tDemandReadback("syntheticTitle.hiringWorkers"),
     agencyPartnership: tDemandReadback("syntheticTitle.agencyPartnership"),
   };
-  const tOffered = await getTranslations("scoutingAgencyOffers");
-
-  // Shareable filter links: preserve the selected demand, toggle one facet.
-  const filterHref = (next: Partial<ScoutFilters>): string => {
-    if (!selected) return keepWorkspaceParam(`/${locale}/dashboard/company/scouting`, currentOrg);
-    const active = result?.kind === "ok" ? result.filters : requestedFilters;
-    const merged = { ...active, ...next };
-    const params = new URLSearchParams({ request: selected });
-    if (merged.skill) params.set("skill", merged.skill);
-    if (merged.country) params.set("country", merged.country);
-    if (merged.availableNow) params.set("available", "1");
-    return keepWorkspaceParam(`/${locale}/dashboard/company/scouting?${params.toString()}`, currentOrg);
-  };
-
-  // W10 slice 3: "we did not compare everyone" is true when the pool budget
-  // bound OR when a Stage-1 id read was truncated. Either way the employer is
-  // told, so an empty/short list is never read as a statement about the supply.
-  const poolIncomplete =
-    result?.kind === "ok" &&
-    (result.retrieval.capped || result.retrieval.truncatedStages.length > 0);
-  // A DIFFERENT statement from poolIncomplete, and it must not be folded into
-  // it: there the pool was short, here the pool was whole and the facts under
-  // the ranking could not be read. A worker with skills can then be ranked as
-  // a worker with none, so the ranking itself is what is untrustworthy.
-  const factsUnreadable =
-    result?.kind === "ok" && result.retrieval.unreadableFacts.length > 0;
-  // Raised hands, shortlist, bookings or conversations that could not be
-  // read: a missing marker below is then unknown, never "did not happen".
-  // Contact is withheld from everyone while raised hands are unknown (anyone
-  // may have withdrawn): the reason shown is that, never "no availability".
-  const interestUnread =
-    result?.kind === "ok" && (result.statesUnreadable ?? []).includes("interest");
-  const statesUnreadable =
-    ((result?.kind === "ok" || result?.kind === "not-structured") &&
-      (result.statesUnreadable?.length ?? 0) > 0) ||
-    pipelineFacts?.unreadable === true;
-
-  const statusLabels = {
-    strong: t("status.strong"),
-    possible: t("status.possible"),
-    weak: t("status.weak"),
-    insufficient_data: t("status.insufficient_data"),
-  } as const;
-  const shortlistLabels: Record<ShortlistStatus, string> = {
-    saved: t("shortlist.saved"),
-    interested: t("shortlist.interested"),
-    not_fit: t("shortlist.not_fit"),
-    reviewed: t("shortlist.reviewed"),
-  };
-  const tProfession = await getTranslations("professions");
-  const professionName = (slug: string): string =>
-    tProfession.has(slug as never) ? tProfession(slug as never) : slug;
-  /** Layer-1 facts of the identity: place, mobility, availability. */
-  const identityMeta = (c: Pick<ScoutSafeCandidate, "preview">): IdentityMeta[] => {
-    const p = c.preview;
-    const meta: IdentityMeta[] = [];
-    if (p.location) meta.push({ key: "loc", kind: "location", label: p.location });
-    const openTo = p.preferredCountries.filter((cc) => cc !== p.location);
-    if (openTo.length > 0) {
-      meta.push({
-        key: "mob",
-        kind: "mobility",
-        label: t("identity.openTo", { countries: openTo.join(", ") }),
-      });
-    }
-    meta.push({
-      key: "avail",
-      kind: "availability",
-      label: p.availableFrom
-        ? `${availabilityLabel(p.availability)} \u00b7 ${p.availableFrom}`
-        : availabilityLabel(p.availability),
-      live: p.availability === "available",
-    });
-    return meta;
-  };
-  const reason = (code: string): string =>
-    t.has(`reason.${code}`) ? t(`reason.${code}`) : code;
-  const gap = (code: string): string => (t.has(`gap.${code}`) ? t(`gap.${code}`) : code);
-  const availabilityLabel = (value: string | null): string => {
-    const key = `availabilityValue.${value ?? "unknown"}`;
-    return t.has(key) ? t(key) : t("availabilityValue.unknown");
-  };
-
-  // E-1: a structured-less need with nobody's hand up yet offers the available
-  // workforce as the action, right under its status card.
-  // Not while the raised hands could not be read: "nobody's hand up" would
-  // then be a guess (decision 0022).
-  const supplyIsTheAction =
-    result?.kind === "not-structured" &&
-    handRaisers.length === 0 &&
-    !(result.statesUnreadable ?? []).includes("interest");
   const guidanceTop = (
     <>
       {/* Privacy frame — contacts hidden, profile-safe only (Step 3A policy). */}
@@ -641,7 +539,7 @@ export default async function CompanyScoutingPage({
             {(["strong", "possible", "weak", "insufficient_data"] as const).map((k) => (
               <li key={k} className="flex flex-col gap-0.5 sm:flex-row sm:gap-2">
                 <span className="shrink-0 font-mono text-meta uppercase tracking-label text-text-muted">
-                  {statusLabels[k]}
+                  {t(`status.${k}`)}
                 </span>
                 <span>{t(`how.legend.${k}`)}</span>
               </li>
@@ -656,15 +554,20 @@ export default async function CompanyScoutingPage({
     </>
   );
   const supply = (
-    <>
+    <Suspense
+      fallback={
+        <SkeletonScreen testId="scouting-supply-pending">
+          <SkeletonBlock height="min-h-[16rem]" variant="surface" />
+        </SkeletonScreen>
+      }
+    >
       {/* AVAILABLE WORKFORCE (2026-09-07) — the supply half of discovery, beside
           the candidate half rather than in a separate product. Until this
           landed, an agency's declared capacity was readable only by that agency
           and an admin: the supply side of the market was written and
           undiscoverable. */}
-      <AvailableSupplySection state={availableSupply} />
-
-    </>
+      <AvailableSupply read={availableSupplyRead} />
+    </Suspense>
   );
 
   const [emptyDemandCompany, emptyDemandCapabilities] = demands.length === 0
@@ -691,25 +594,7 @@ export default async function CompanyScoutingPage({
     : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm leading-relaxed text-text-secondary">{t("intro")}</p>
-      </header>
-
-      {/* A CHOSEN NEED COMES FIRST (UX gaps 2026-11-18, E-1). Opened from the
-          need just saved, the page used to lead with four explanatory cards and
-          put the need's own state about 1,700 px down. With a need chosen, its
-          state, its people and its actions follow the picker directly, and the
-          general explanation moves below them. */}
-      {selected ? null : (
-        <>
-          {guidanceTop}
-          {supply}
-          {guidanceBottom}
-        </>
-      )}
-
+    <>
       {/* Demand picker */}
       {demands.length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-md border border-dashed border-ink-500 px-4 py-6">
@@ -801,6 +686,287 @@ export default async function CompanyScoutingPage({
         </nav>
       )}
 
+      {/* A CHOSEN NEED COMES FIRST (UX gaps 2026-11-18, E-1). Opened from the
+          need just saved, the page used to lead with four explanatory cards and
+          put the need's own state about 1,700 px down. With a need chosen, its
+          state, its people and its actions follow the picker directly, and the
+          general explanation moves below them. With no need yet, the need
+          door comes first and the supply streams in below it (2026-12-21). */}
+      {selected ? null : (
+        <>
+          {guidanceTop}
+          {supply}
+          {guidanceBottom}
+        </>
+      )}
+
+      {selected ? (
+        <Suspense
+          key={selected}
+          fallback={
+            <SkeletonScreen testId="scouting-need-pending">
+              <SkeletonBlock height="min-h-[32rem]" variant="surface" />
+            </SkeletonScreen>
+          }
+        >
+          <ScoutingNeed
+            locale={locale}
+            selected={selected}
+            needRead={needRead}
+            demands={demands}
+            requestedFilters={requestedFilters}
+            currentOrg={currentOrg}
+            supply={supply}
+          />
+          {guidanceTop}
+          {guidanceBottom}
+        </Suspense>
+      ) : null}
+
+      <p className="text-meta leading-relaxed text-text-muted">{t("footnote")}</p>
+    </>
+  );
+}
+
+/** THE CHOSEN NEED: its state, its people and its actions. */
+async function ScoutingNeed({
+  locale,
+  selected,
+  needRead,
+  demands,
+  requestedFilters,
+  currentOrg,
+  supply,
+}: {
+  readonly locale: string;
+  readonly selected: string;
+  readonly needRead: NeedRead;
+  readonly demands: Awaited<ReturnType<typeof listCompanyDemands>>;
+  readonly requestedFilters: ScoutFilters;
+  readonly currentOrg: string | null;
+  readonly supply: ReactNode;
+}) {
+  const t = await getTranslations("scouting");
+  // Contract-v2 criterion vocabulary is localized ONCE, in the shared
+  // opportunities.discovery namespace (same tier explanation both sides see).
+  const tCrit = await getTranslations("opportunities.discovery.criterion");
+  const criterionLabel = (c: string) => (tCrit.has(c) ? tCrit(c as never) : c);
+  // Canonical pipeline labels (P4) — derived stage chips + one next action.
+  const tPipe = await getTranslations("candidatePipeline");
+  // Localized skill names for the bounded facet chips (Wagon 1).
+  const tSkill = await getTranslations("skillNames");
+  const [result, offeredRead, contactRequests] = await needRead;
+  const offeredCandidates = offeredRead?.status === "ok" ? offeredRead.rows : [];
+  const offeredUnreadable = offeredRead !== null && offeredRead.status !== "ok";
+  // An AGENCY working on a need its client SHARED (owner decision 2026-09-28
+  // B): it may read the need and see who fits, and it presents candidates from
+  // its OWN roster (partners page). The client-owner actions — contact,
+  // booking, contact-detail ask, shortlist, interest acknowledgement — are
+  // refused server-side for it, so they are not offered here either.
+  const actsForClient =
+    (result?.kind === "ok" || result?.kind === "not-structured") &&
+    !demands.some((d) => d.id === result.demand.id);
+  // HAND-RAISERS ON A NEED THAT NAMES NO TRADE (owner decision 2026-10-22):
+  // shown now, never matched. The scouting core already applied the SAME
+  // visibility, fixture and actionability gates as for scouted candidates.
+  const handRaisers = result?.kind === "not-structured" ? result.handRaisers : [];
+  // A need that is not closed takes decisions; a closed one shows history.
+  const needOpen = result?.kind === "ok" ? result.demand.status !== "closed" : true;
+  // WHO APPLIED (owner order 2026-10-01): for a worker whose application is
+  // on THIS employer's own need, the database (applicant_identity_v1, owner of
+  // the demand + application not withdrawn) may release the name and photo.
+  // Absent function / no standing / agency acting for a client -> null and the
+  // anonymized handle stays. Nothing is guessed.
+  const applied =
+    result?.kind === "ok" && !actsForClient
+      ? result.candidates.filter((c) => {
+          const st = result.interestByWorker[c.workerId];
+          return st === "interested" || st === "reviewed" || st === "contacted";
+        })
+      : !actsForClient
+        ? handRaisers.filter(
+            (h) =>
+              h.interestStatus === "interested" ||
+              h.interestStatus === "reviewed" ||
+              h.interestStatus === "contacted",
+          )
+        : [];
+  // Stage 2 — needs the scouting result (or the stage-1 offers).
+  const [autoMatchReceipt, teamOffers, appliedIdentities, offerBookingStatus, pipelineFacts, demandHistory] =
+    await Promise.all([
+      selected && result?.kind === "ok"
+        ? createSupabaseServerClient().then((client) => readLastAutoMatchReceipt(client, selected))
+        : null,
+      // E6 - brigades that offered THEMSELVES as one unit against this need. Team-level
+      // aggregates only (the database never returns a member), matched against the SAME
+      // need the candidates were judged against. An agency acting for a client does not
+      // answer for it, so the section is the owner's.
+      selected && !actsForClient
+        ? loadTeamOffersForDemand(selected, result?.kind === "ok" ? (result.need ?? null) : null)
+        : null,
+      result?.kind === "ok" || result?.kind === "not-structured"
+        ? Promise.all(
+            applied.map(async (c) => [c.workerId, await getApplicantIdentity(result.demand.id, c.workerId)] as const),
+          )
+        : [],
+      // The worker's own answer to each booking an accepted offer proposed.
+      readOfferBookingStatuses(
+        offeredCandidates.map((oc) => oc.bookingId).filter((id): id is string => Boolean(id)),
+      ),
+      // The two pipeline facts the scouting result does not already carry:
+      // booking status per pair + direct-conversation existence (both real,
+      // RLS-scoped reads; absent tables degrade to empty facts — see the
+      // candidate-pipeline-facts limitation note).
+      result?.kind === "ok" && result.candidates.length > 0
+        ? loadDemandPipelineFacts(
+            result.demand.id,
+            result.candidates.map((c) => c.workerId),
+          )
+        : result?.kind === "not-structured" && handRaisers.length > 0
+          ? loadDemandPipelineFacts(
+              result.demand.id,
+              handRaisers.map((h) => h.workerId),
+            )
+          : null,
+      // The need's history (4.30): its creation, the owner's proposals and their
+      // answers with actor and time, and how it ended. Owner only.
+      result?.kind === "ok" && !actsForClient ? loadDemandHistory(result.demand.id) : null,
+    ]);
+  const applicantIdentity = new Map<string, ApplicantIdentity>();
+  for (const [id, who] of appliedIdentities) if (who) applicantIdentity.set(id, who);
+  // Stage 3 — projects load only when a team offer is accepted and waiting for
+  // its assignment.
+  const teamOfferProjects =
+    teamOffers && teamOffers.offers.some((o) => o.offer.status === "accepted")
+      ? (await listManagedProjects())
+          .filter((p) => p.status !== "completed")
+          .map((p) => ({ id: p.id, title: p.title }))
+      : [];
+  const tOffered = await getTranslations("scoutingAgencyOffers");
+
+  // Shareable filter links: preserve the selected demand, toggle one facet.
+  const filterHref = (next: Partial<ScoutFilters>): string => {
+    if (!selected) return keepWorkspaceParam(`/${locale}/dashboard/company/scouting`, currentOrg);
+    const active = result?.kind === "ok" ? result.filters : requestedFilters;
+    const merged = { ...active, ...next };
+    const params = new URLSearchParams({ request: selected });
+    if (merged.skill) params.set("skill", merged.skill);
+    if (merged.country) params.set("country", merged.country);
+    if (merged.availableNow) params.set("available", "1");
+    return keepWorkspaceParam(`/${locale}/dashboard/company/scouting?${params.toString()}`, currentOrg);
+  };
+
+  // W10 slice 3: "we did not compare everyone" is true when the pool budget
+  // bound OR when a Stage-1 id read was truncated. Either way the employer is
+  // told, so an empty/short list is never read as a statement about the supply.
+  const poolIncomplete =
+    result?.kind === "ok" &&
+    (result.retrieval.capped || result.retrieval.truncatedStages.length > 0);
+  // A DIFFERENT statement from poolIncomplete, and it must not be folded into
+  // it: there the pool was short, here the pool was whole and the facts under
+  // the ranking could not be read. A worker with skills can then be ranked as
+  // a worker with none, so the ranking itself is what is untrustworthy.
+  const factsUnreadable =
+    result?.kind === "ok" && result.retrieval.unreadableFacts.length > 0;
+  // Raised hands, shortlist, bookings or conversations that could not be
+  // read: a missing marker below is then unknown, never "did not happen".
+  // Contact is withheld from everyone while raised hands are unknown (anyone
+  // may have withdrawn): the reason shown is that, never "no availability".
+  const interestUnread =
+    result?.kind === "ok" && (result.statesUnreadable ?? []).includes("interest");
+  const statesUnreadable =
+    ((result?.kind === "ok" || result?.kind === "not-structured") &&
+      (result.statesUnreadable?.length ?? 0) > 0) ||
+    pipelineFacts?.unreadable === true;
+
+  const statusLabels = {
+    strong: t("status.strong"),
+    possible: t("status.possible"),
+    weak: t("status.weak"),
+    insufficient_data: t("status.insufficient_data"),
+  } as const;
+  const shortlistLabels: Record<ShortlistStatus, string> = {
+    saved: t("shortlist.saved"),
+    interested: t("shortlist.interested"),
+    not_fit: t("shortlist.not_fit"),
+    reviewed: t("shortlist.reviewed"),
+  };
+  const tProfession = await getTranslations("professions");
+  const professionName = (slug: string): string =>
+    tProfession.has(slug as never) ? tProfession(slug as never) : slug;
+  /** Layer-1 facts of the identity: place, mobility, availability. */
+  const identityMeta = (c: Pick<ScoutSafeCandidate, "preview">): IdentityMeta[] => {
+    const p = c.preview;
+    const meta: IdentityMeta[] = [];
+    if (p.location) meta.push({ key: "loc", kind: "location", label: p.location });
+    const openTo = p.preferredCountries.filter((cc) => cc !== p.location);
+    if (openTo.length > 0) {
+      meta.push({
+        key: "mob",
+        kind: "mobility",
+        label: t("identity.openTo", { countries: openTo.join(", ") }),
+      });
+    }
+    meta.push({
+      key: "avail",
+      kind: "availability",
+      label: p.availableFrom
+        ? `${availabilityLabel(p.availability)} \u00b7 ${p.availableFrom}`
+        : availabilityLabel(p.availability),
+      live: p.availability === "available",
+    });
+    return meta;
+  };
+  const reason = (code: string): string =>
+    t.has(`reason.${code}`) ? t(`reason.${code}`) : code;
+  const gap = (code: string): string => (t.has(`gap.${code}`) ? t(`gap.${code}`) : code);
+  const availabilityLabel = (value: string | null): string => {
+    const key = `availabilityValue.${value ?? "unknown"}`;
+    return t.has(key) ? t(key) : t("availabilityValue.unknown");
+  };
+
+  // PREPARED SHORTLIST (owner direction 2026-12-14): the best-fitting people
+  // the company has not decided on yet, saved in one click. The selection is
+  // the pure model over THIS page's own ranked candidates; the confirm selects
+  // again on the server. Owner-side only, open needs only.
+  const preparedPicks =
+    result?.kind === "ok" && !actsForClient && needOpen
+      ? prepareShortlist(result.candidates, {
+          shortlistUnreadable: (result.statesUnreadable ?? []).includes("shortlist"),
+        })
+      : [];
+  const preparedRows: PreparedShortlistRow[] =
+    result?.kind === "ok"
+      ? preparedPicks.flatMap((pick) => {
+          const c = result.candidates.find((x) => x.workerId === pick.workerId);
+          if (!c) return [];
+          return [
+            {
+              workerId: c.workerId,
+              name:
+                applicantIdentity.get(c.workerId)?.name ??
+                `${t("candidate")} ${anonymizedToken(c.preview.anonymizedLabel)}`,
+              profession: c.professionSlug ? professionName(c.professionSlug) : null,
+              fit: statusLabels[pick.status],
+              reasons: c.match.reasons
+                .filter((r) => r.code !== "skill_fit")
+                .slice(0, 2)
+                .map((r) => reason(r.code)),
+            },
+          ];
+        })
+      : [];
+
+  // E-1: a structured-less need with nobody's hand up yet offers the available
+  // workforce as the action, right under its status card.
+  // Not while the raised hands could not be read: "nobody's hand up" would
+  // then be a guess (decision 0022).
+  const supplyIsTheAction =
+    result?.kind === "not-structured" &&
+    handRaisers.length === 0 &&
+    !(result.statesUnreadable ?? []).includes("interest");
+  return (
+    <>
       {/* W10 slice 3 — RETRIEVAL DISCLOSURE (audit P0-3). The candidate pool
           used to be the 200 newest registrations, applied silently: an
           employer read "no candidates" when the truth was "we did not look
@@ -831,6 +997,27 @@ export default async function CompanyScoutingPage({
 
       {result?.kind === "ok" ? (
         <AutoMatchReceiptNote receipt={autoMatchReceipt} locale={locale} />
+      ) : null}
+
+      {/* The prepared shortlist: draft here, confirm with one click. Rendered
+          whenever the need is the owner's and open, so its result line
+          survives the refresh that follows a confirm. */}
+      {result?.kind === "ok" && !actsForClient && needOpen ? (
+        <PreparedShortlistPanel
+          locale={locale}
+          requestId={result.demand.id}
+          rows={preparedRows}
+          labels={{
+            title: t("prepared.title"),
+            body: t("prepared.body", { count: preparedRows.length }),
+            confirm: t("prepared.confirm", { count: preparedRows.length }),
+            editable: t("prepared.editable"),
+            done: t("prepared.done", { count: preparedRows.length }),
+            partial: t("prepared.partial"),
+            closed: t("prepared.closed"),
+            error: t("shortlistError"),
+          }}
+        />
       ) : null}
 
       {/* Before any offer or booking for this need: the mutual, neutral
@@ -1278,6 +1465,7 @@ export default async function CompanyScoutingPage({
                             labels={interestAcknowledgementLabels(t)}
                           />
                           <ScoutingShortlistButtons
+                            key={`${h.workerId}:${h.shortlistStatus ?? "none"}`}
                             locale={locale}
                             requestId={result.demand.id}
                             workerId={h.workerId}
@@ -1502,7 +1690,13 @@ export default async function CompanyScoutingPage({
       ) : null}
 
       {teamOffers && teamOffers.offers.length > 0 ? (
-        <TeamOffersReceived requestId={selected!} offers={teamOffers.offers} projects={teamOfferProjects} needOpen={needOpen} />
+        <TeamOffersReceived
+          requestId={selected!}
+          offers={teamOffers.offers}
+          projects={teamOfferProjects}
+          needOpen={needOpen}
+          needTitle={result?.kind === "ok" ? result.demand.title : null}
+        />
       ) : null}
 
       {result?.kind === "ok" && result.candidates.length > 0 ? (
@@ -1826,6 +2020,7 @@ export default async function CompanyScoutingPage({
                 <>
                 {needOpen ? (
                 <ScoutingShortlistButtons
+                  key={`${c.workerId}:${c.shortlistStatus ?? "none"}`}
                   locale={locale}
                   requestId={result.demand.id}
                   workerId={c.workerId}
@@ -2200,15 +2395,7 @@ export default async function CompanyScoutingPage({
         </ul>
       ) : null}
 
-      {selected ? (
-        <>
-          {supplyIsTheAction ? null : supply}
-          {guidanceTop}
-          {guidanceBottom}
-        </>
-      ) : null}
-
-      <p className="text-meta leading-relaxed text-text-muted">{t("footnote")}</p>
-    </div>
+      {supplyIsTheAction ? null : supply}
+    </>
   );
 }

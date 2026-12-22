@@ -423,8 +423,6 @@ export function ProjectStagesPanel({
         <h2 className="font-display text-lg font-semibold text-text-primary">
           {t("title")}
         </h2>
-        <p className="text-sm text-text-secondary">{t("intro")}</p>
-        <p className="text-meta leading-relaxed text-text-muted">{t("honestNote")}</p>
         {learned?.status === "unavailable" ? (
           <p className="text-meta text-text-muted" data-testid="stage-learned-unavailable">
             {t("learned.unavailable")}

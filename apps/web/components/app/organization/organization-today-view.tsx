@@ -190,11 +190,7 @@ export async function OrganizationTodayView({
                 exceptions={Object.fromEntries(Object.entries(data.exceptions).map(([id, slugs]) => [id, [...slugs]]))}
                 empty={
                   <p className="text-sm leading-relaxed text-text-secondary" data-testid="organization-today-approvals-empty">
-                    {reason.noEmployees
-                      ? tApprovals("noEmployees")
-                      : reason.reviewOff
-                        ? tApprovals("emptyTitle")
-                        : `${tApprovals("emptyTitle")} ${tApprovals("emptyNext")}`}
+                    {reason.noEmployees ? tApprovals("noEmployees") : tApprovals("emptyTitle")}
                   </p>
                 }
               />

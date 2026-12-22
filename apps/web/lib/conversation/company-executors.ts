@@ -1,5 +1,6 @@
 import "server-only";
 
+import { planCapMessage } from "@/lib/billing/plan-caps-core";
 import { submitDemandRequestAction } from "@/lib/demand/demand-request-actions";
 import { saveDemandDraftAction } from "@/lib/demand/demand-drafts-actions";
 import {
@@ -11,7 +12,7 @@ import type { DemandLifecycleResult } from "@/lib/demand/demand-lifecycle";
 import { setShortlistAction } from "@/lib/scouting/scouting-actions";
 import { requestWorkerConversationAction } from "@/lib/communication/request-worker-conversation";
 import { proposeBookingAction } from "@/lib/booking/booking-actions";
-import { assignWorkerToProjectAction, createProjectAction, endAssignmentAction, keepAssignmentAction, type ProjectActionOk, type ProjectActionResult } from "@/lib/projects/actions";
+import { assignWorkerToProjectAction, createProjectAction, keepAssignmentAction, moveWorkerAction, type ProjectActionOk, type ProjectActionResult } from "@/lib/projects/actions";
 import {
   acceptConnectionAction,
   declineConnectionAction,
@@ -22,7 +23,16 @@ import {
   type BridgeActionState,
 } from "@/lib/agency/bridge-actions";
 import { inviteCompanyWorkerAction } from "@/lib/company/actions";
-import { answerableTermsVersionAction, respondToTeamOfferAction } from "@/lib/company/team-offer-actions";
+import {
+  confirmShownOfferTermsAction,
+  openOfferTermsAction,
+  nameOfferUnitAction,
+  offerTeamToDemandAction,
+  proposeOfferTermsAction,
+  respondToTeamOfferAction,
+  startWorkFromOfferAction,
+  withdrawTeamOfferAction,
+} from "@/lib/company/team-offer-actions";
 import { renameActiveOrganization } from "@/lib/company/organization-rename";
 import { createWorkTaskForChatAction, setWorkTaskStatusForChatAction } from "@/lib/tasks/task-chat-actions";
 import { updateStageStatusAction } from "@/lib/projects/stages-actions";
@@ -70,6 +80,16 @@ import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v
  * carry — an executor that answered `data: {}` where it used to answer
  * nothing is a shape change every caller would have to learn about.
  */
+/** Plain words for a move the source standing refuses (MCP callers read the
+ *  message; the web chat says its own localized sentence). */
+const MOVE_REFUSAL_MESSAGES: Readonly<Partial<Record<string, (fromProjectId: string) => string>>> = {
+  via_team_only: (id) =>
+    `This person is on the source project only through a team, so a one-person move cannot take them off it. ` +
+    `The team assignment is changed on the project page: /dashboard/projects/${id}. Nothing was changed.`,
+  not_found: () => "This person has no assignment on the source project. Nothing was changed.",
+  unavailable: () => "The person's assignment on the source project could not be read. Nothing was changed.",
+};
+
 function assignPayload(r: ProjectActionOk): Record<string, unknown> | undefined {
   const data: Record<string, unknown> = {};
   if (r.id) data.id = r.id;
@@ -156,6 +176,16 @@ function mapBridge(r: BridgeActionState): ExecResult {
     code,
     message: r.status === "error" ? r.reason : undefined,
   };
+}
+
+/** A team-offer refusal word as the dispatcher's result: authority and
+ *  migration states keep their common codes; every other stable word is
+ *  carried as the message, never turned into success. */
+function mapTeamOfferRefusal(status: string): ExecResult {
+  if (status === "needs_migration") return { ok: false, code: "needs_migration" };
+  if (status === "not_authorized" || status === "not_authed") return { ok: false, code: "not_authorized" };
+  if (status === "error") return { ok: false, code: "error" };
+  return { ok: false, code: "invalid", message: status };
 }
 
 // Frozen: the dispatcher indexes this record with a user-controlled action id
@@ -321,25 +351,25 @@ export const COMPANY_EXECUTORS: {
   },
 
   "company.move-worker": async (input) => {
-    // §11 WHAT-IF → COMMIT: two canonical writes, in the safe order — the
-    // person is assigned to the destination FIRST (`assign_worker_to_project`
-    // re-checks project management + roster), and only then the source
-    // assignment is ended (`end_worker_project_assignment`, audit trail, no
-    // delete). If the second step fails the person is on BOTH projects and
-    // the result says so — never "moved" for a half-done move.
-    const r = await assignWorkerToProjectAction(
-      null,
-      fd({ project_id: input.toProjectId, worker_profile_id: input.workerProfileId }),
-    );
-    if (!r.ok) return { ok: false, code: r.code, message: r.message };
-    const ended = await endAssignmentAction(input.fromProjectId, input.workerProfileId);
-    // CAL-7, as above. The verdict is about the DESTINATION project and is
-    // computed before the source assignment ends, so a person moving between
-    // two overlapping projects is reported against the one they came from —
-    // which is the collision worth naming, not a bookkeeping artefact.
-    return r.ok
-      ? { ok: true, data: { assigned: true, ended: ended.ok, ...assignPayload(r) } }
-      : { ok: false, code: "error" };
+    // §11 commit: the ONE canonical move (`moveWorkerAction`). It re-checks
+    // how the person stands on the source, assigns, ends the source and undoes
+    // a half-done move; this only maps its answer. A refusal the source
+    // standing gave is put in plain words for MCP callers.
+    const r = await moveWorkerAction(input);
+    if (!r.ok) {
+      return { ok: false, code: r.code, message: r.message ?? MOVE_REFUSAL_MESSAGES[r.code]?.(input.fromProjectId) };
+    }
+    // CAL-7 verdict = the destination's. `stillViaTeams`: still on the source
+    // via these teams; null = the team rows were not read, so it is not known.
+    return {
+      ok: true,
+      data: {
+        assigned: true,
+        ended: r.ended,
+        ...(r.stillViaTeams !== undefined ? { stillViaTeams: r.stillViaTeams } : {}),
+        ...assignPayload(r),
+      },
+    };
   },
 
   "company.invite-worker": async (input) => {
@@ -348,6 +378,11 @@ export const COMPANY_EXECUTORS: {
     // RPC's own words; only `invited` is a new row — the others are honest
     // no-ops reported as such (never "saved" for something that already was).
     const r = await inviteCompanyWorkerAction(null, fd({ email: input.email, note: input.note ?? "" }));
+    // FN-7.15: the plan's people cap (checked in the roster core before the
+    // RPC), said plainly. Nothing was invited; nobody existing was removed.
+    if (!r.ok && r.code === "over_plan_cap") {
+      return { ok: false, code: "over_plan_cap", message: planCapMessage(r) };
+    }
     if (!r.ok) {
       return {
         ok: false,
@@ -543,21 +578,122 @@ export const COMPANY_EXECUTORS: {
     // The receiver's answer to a brigade / company offer — the SAME canonical
     // action the scouting page's buttons call; the RPC re-checks that the
     // caller receives this need and that the offer is still open.
-    // An accept agrees to the terms version the person can see right now
-    // (the same answerable version the offer card shows) — v2 refuses when
-    // another version is proposed by the time it runs.
-    const accepting = input.decision === "accepted";
-    const expectedVersion = accepting ? await answerableTermsVersionAction({ offerId: input.offerId }) : null;
+    // An accept carries the terms version the person was SHOWN (absent = no
+    // open terms). It is never looked up here: the database compares it, and
+    // a different open version is refused with the terms as they stand.
     const r = await respondToTeamOfferAction({
       offerId: input.offerId,
-      decision: accepting ? "accept" : "decline",
-      expectedVersion,
+      decision: input.decision === "accepted" ? "accept" : "decline",
+      expectedVersion: input.decision === "accepted" ? (input.expectedVersion ?? null) : null,
     });
+    if (r.status === "terms_changed") {
+      return {
+        ok: false,
+        code: "terms_changed",
+        message:
+          "The offer's terms are not the version this confirmation names. Nothing was agreed. Show the person the current terms, then prepare again.",
+        currentTerms: await openOfferTermsAction({ offerId: input.offerId }),
+      };
+    }
     if (r.status === "ok") return { ok: true, data: { decision: input.decision, outcome: r.outcome } };
     if (r.status === "needs_migration") return { ok: false, code: "needs_migration" };
     if (r.status === "not_authorized" || r.status === "not_authed") return { ok: false, code: "not_authorized" };
     if (r.status === "error") return { ok: false, code: "error" };
     return { ok: false, code: "invalid", message: r.status };
+  },
+
+  // OI-195: the SUPPLY side. The offering organization is the ACTIVE
+  // workspace's (never client-supplied), resolved by the ONE employer
+  // resolver the "What we offer" page reads; `offer_team_to_demand_v1`
+  // re-checks that the caller manages it and that the need is offerable.
+  "company.offer-organization": async (input) => {
+    const company = await requireEmployerCompany();
+    if (!company.ok) {
+      return {
+        ok: false,
+        code: "no_organization_context",
+        message: "No organization is active for this caller. Choose one with context_list / context_switch. Nothing was offered.",
+      };
+    }
+    const r = await offerTeamToDemandAction({
+      teamId: company.organizationId,
+      requestId: input.requestId,
+      note: input.note ?? null,
+      terms: input.terms ?? null,
+    });
+    if (r.status === "ok") {
+      return {
+        ok: true,
+        data: {
+          offerId: r.offerId,
+          outcome: r.outcome,
+          requestId: input.requestId,
+          // Terms travel with a NEW offer only and can be refused on their
+          // own; the caller is told, and proposes them again.
+          ...(r.terms === "not_saved"
+            ? { terms: "not_saved", next: "The offer stands, but its terms were not saved. Propose them with organization_offer_terms_propose_prepare." }
+            : {}),
+        },
+      };
+    }
+    return mapTeamOfferRefusal(r.status);
+  },
+
+  // OI-195: the next terms version of one offer, by either party — the
+  // terms box's own action; the RPC decides who is a party.
+  "company.propose-offer-terms": async (input) => {
+    const r = await proposeOfferTermsAction({ offerId: input.offerId, terms: input.terms });
+    if (r.status === "ok") return { ok: true, data: { offerId: input.offerId, version: r.version } };
+    return mapTeamOfferRefusal(r.status);
+  },
+
+  // OI-195: the rest of the offer's way to work — each the offer card's own
+  // action; the RPC decides who is which party and whether the step is due.
+  "company.withdraw-team-offer": async (input) => {
+    const r = await withdrawTeamOfferAction({ offerId: input.offerId });
+    if (r.status === "ok") return { ok: true, data: { offerId: input.offerId, outcome: r.outcome } };
+    return mapTeamOfferRefusal(r.status);
+  },
+  "company.confirm-offer-terms": async (input) => {
+    // Exactly the version the person was shown; a newer one refuses.
+    // Exactly the crew, too: another crew cleared the confirmations.
+    if (!input.crewToken) {
+      return { ok: false, code: "crew_not_shown", message: "Prepare first: it shows the crew this confirmation is for. Nothing was confirmed." };
+    }
+    const r = await confirmShownOfferTermsAction({ offerId: input.offerId, expectedVersion: input.version, crewToken: input.crewToken });
+    if (r.status === "crew_changed") {
+      return {
+        ok: false,
+        code: "crew_changed",
+        message: "The supplier's crew changed after it was shown. Nothing was confirmed. Show the person the current crew, then prepare again.",
+        currentCrew: { name: r.crewName, memberCount: r.crewMemberCount },
+      };
+    }
+    if (r.status === "ok") return { ok: true, data: { offerId: input.offerId, outcome: r.outcome, version: r.version } };
+    return mapTeamOfferRefusal(r.status);
+  },
+  "company.name-offer-crew": async (input) => {
+    const r = await nameOfferUnitAction({ offerId: input.offerId, unitTeamOrgId: input.crewId });
+    if (r.status === "ok") {
+      return { ok: true, data: { offerId: input.offerId, outcome: r.outcome, confirmationsCleared: r.confirmationsCleared } };
+    }
+    return mapTeamOfferRefusal(r.status);
+  },
+  "company.start-offer-work": async (input) => {
+    if (!input.projectId && !input.projectTitle) return { ok: false, code: "invalid", message: "project_required" };
+    const r = await startWorkFromOfferAction(
+      input.projectId
+        ? { offerId: input.offerId, projectId: input.projectId }
+        : { offerId: input.offerId, title: input.projectTitle ?? "" },
+    );
+    if (r.status === "ok") {
+      return {
+        ok: true,
+        data: { offerId: input.offerId, projectId: r.projectId, structuredDestination: `/dashboard/projects/${r.projectId}` },
+      };
+    }
+    if (r.status === "no_company") return { ok: false, code: "no_organization_context" };
+    return mapTeamOfferRefusal(r.status);
   },
 
   "agency.invite-client": async (input) => {
@@ -694,6 +830,8 @@ export const COMPANY_EXECUTORS: {
 
 /** The canonical project-create result → the dispatcher's honest codes. */
 function mapProjectCreate(r: Extract<ProjectActionResult, { ok: false }>): ExecResult {
+  // FN-7.15: the plan's project cap, said plainly. Nothing was created.
+  if (r.code === "over_plan_cap") return { ok: false, code: "over_plan_cap", message: planCapMessage(r) };
   if (r.code === "needs_migration") return { ok: false, code: "needs_migration" };
   if (r.code === "invalid") return { ok: false, code: "invalid" };
   // A place without a (resolvable) country is the person's input to correct,

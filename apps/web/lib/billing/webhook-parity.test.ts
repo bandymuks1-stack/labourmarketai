@@ -20,6 +20,7 @@ vi.mock("@/lib/billing/subscription-store", () => ({
   markWebhookFailed: vi.fn(),
   upsertSubscription: vi.fn(),
   applyInvoicePayment: vi.fn(),
+  readSubscriptionState: vi.fn(async () => ({ status: "none" })),
 }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   completeCheckoutOperationBySession: vi.fn(async () => "ok"),

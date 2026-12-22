@@ -161,11 +161,12 @@ describe("agency-mode copy: present (en/lt/ru), honest, no old terminology", () 
         actions?: Record<string, { label?: string; note?: string }>;
       };
       expect(m.title).toBeTruthy();
-      expect(m.intro).toBeTruthy();
-      expect(m.legacyNote).toBeTruthy();
+      // Owner 2026-12-20: the action names are enough — no intro, legacy note or per-action notes.
+      expect(m.intro).toBeUndefined();
+      expect(m.legacyNote).toBeUndefined();
       for (const k of ["roster", "offer", "scouting"] as const) {
         expect(m.actions?.[k]?.label, `${locale} actions.${k}.label`).toBeTruthy();
-        expect(m.actions?.[k]?.note, `${locale} actions.${k}.note`).toBeTruthy();
+        expect(m.actions?.[k]?.note, `${locale} actions.${k}.note`).toBeUndefined();
       }
     });
 

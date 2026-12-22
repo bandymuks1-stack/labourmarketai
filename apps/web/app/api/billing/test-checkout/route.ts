@@ -6,29 +6,40 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { CANONICAL_ORIGIN } from "@/lib/domain/canonical";
 import {
-  billingPilotPassEnabled,
   billingTrialEnabled,
   getBillingConfigFor,
+  getPersonBillingConfig,
 } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
-import { testPriceIdFor } from "@/lib/billing/prices";
+import { personAddOnPriceIdFor, testPriceIdFor } from "@/lib/billing/prices";
+import { startPersonAddOnCheckout } from "@/lib/billing/person-addon-checkout";
 import {
   evaluateCheckoutRequest,
+  evaluatePersonAddOnCheckout,
   planRequiresOrganization,
   type OrgBindingResult,
 } from "@/lib/billing/checkout-core";
-import { getPlan } from "@/lib/billing/plans";
+import { PAID_ORGANIZATION_PLAN_KEYS, getPlan } from "@/lib/billing/plans";
+import { getPersonAddOn } from "@/lib/commercial/plan-catalogue";
+import { isPaidOrganizationPlanKey } from "@/lib/billing/plan-change-core";
+import { readPaidPlanRowActive } from "@/lib/billing/orderable-plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
-import { ensureBillingCustomer } from "@/lib/billing/customer-store";
+import { ensureBillingCustomer, ensureSubjectBillingCustomer } from "@/lib/billing/customer-store";
 import {
   checkoutIdempotencyKey,
   checkoutMetadata,
 } from "@/lib/billing/metadata-core";
 import { admitCheckout, readTrialHistory } from "@/lib/billing/checkout-admission";
 import { decideTrial } from "@/lib/billing/trial-core";
+import { evaluatePaidTermsAcceptance, resolveCheckoutBuyerType } from "@/lib/billing/paid-terms-core";
+import { paidOrdersOpen } from "@/lib/legal/paid-terms";
+import { recordPaidTermsAcceptance } from "@/lib/billing/paid-terms-store";
+import { isActiveLocale } from "@/lib/i18n/config";
+import { verifyCheckoutPrice } from "@/lib/billing/checkout-price-check";
 import {
   attachProviderSession,
+  findOpenCheckoutForOtherPlan,
   markCheckoutOperationFailed,
   openCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
@@ -49,8 +60,21 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // STRICT: unknown fields (a price, an org id, a subject) are REJECTED — the
-// client's only input is the plan key.
-const Schema = z.object({ planKey: z.string().min(1).max(40) }).strict();
+// client's inputs are the plan key and the buyer's two declarations (OI-188,
+// owner directive 2026-12-08): the Paid Services Terms version they accepted
+// and the business-buyer confirmation, plus the page locale as evidence.
+const Schema = z
+  .object({
+    planKey: z.string().min(1).max(40),
+    acceptedTermsVersion: z.string().max(60).optional(),
+    businessBuyerConfirmed: z.boolean().optional(),
+    locale: z.string().max(5).optional(),
+    // Person add-ons only (consumer order): the billing interval and the
+    // express request to start within the 14-day consumer period.
+    interval: z.enum(["month", "year"]).optional(),
+    immediateStartRequested: z.boolean().optional(),
+  })
+  .strict();
 
 export async function POST(req: Request) {
   let raw: unknown;
@@ -78,6 +102,59 @@ export async function POST(req: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // OI-197 PERSON ADD-ON — its own branch, decided by the server from the
+  // catalogue (the client still sends only a slug). The subject is the
+  // person's identity (profiles.id): no role row, no workspace and no
+  // organization is consulted. Every organization plan request skips this
+  // branch and runs the organization checkout below exactly as before.
+  const addOn = getPersonAddOn(planKey);
+  if (addOn) {
+    const personConfig = getPersonBillingConfig();
+    const personGate = evaluatePersonAddOnCheckout({
+      config: personConfig,
+      authenticated: Boolean(user),
+      addOn,
+      priceConfigured: Boolean(personAddOnPriceIdFor(planKey, parsed.data.interval ?? "month")),
+    });
+    if (!personGate.ok) {
+      return NextResponse.json(
+        { ok: false, reason: personGate.reason, testMode: personConfig.testMode },
+        { status: personGate.status },
+      );
+    }
+    // A person add-on is a CONSUMER purchase: its own terms, its own customer,
+    // the gross price. Refused (`consumer_checkout_not_offered`) until the
+    // consumer terms are published (lib/billing/consumer-terms-core.ts).
+    const order = await startPersonAddOnCheckout({
+      addOn,
+      user: { id: user!.id, email: user!.email },
+      interval: parsed.data.interval ?? "month",
+      acceptedTermsVersion: parsed.data.acceptedTermsVersion,
+      immediateStartRequested: parsed.data.immediateStartRequested,
+      locale: isActiveLocale(parsed.data.locale) ? parsed.data.locale! : null,
+      testMode: personConfig.testMode,
+    });
+    if (!order.ok) {
+      return NextResponse.json(
+        { ok: false, reason: order.reason, testMode: personConfig.testMode },
+        { status: order.status },
+      );
+    }
+    emitServerFunnelEvent(FUNNEL_EVENTS.checkoutStarted, {
+      source: "billing",
+      route: "/api/billing/test-checkout",
+      metadata: { entity_type: "checkout", surface: addOn.slug, success: true },
+    });
+    return NextResponse.json({
+      ok: true,
+      url: order.url,
+      testMode: personConfig.testMode,
+      operationId: order.operationId,
+      reused: order.reused,
+      trialDays: null,
+    });
+  }
 
   let userRoles: string[] = [];
   let isAdmin = false;
@@ -128,6 +205,9 @@ export async function POST(req: Request) {
     isAdmin,
     priceConfigured: Boolean(testPriceIdFor(planKey)),
     orgBinding,
+    // OI-189: a paid organization plan is orderable only while its
+    // `public.plans` row is active and priced (unreadable → not active).
+    planRowActive: isPaidOrganizationPlanKey(planKey) ? await readPaidPlanRowActive(planKey) : undefined,
   });
   if (!gate.ok) {
     return NextResponse.json(
@@ -136,15 +216,30 @@ export async function POST(req: Request) {
     );
   }
 
-  // While the owner runs the 1 € pilot pass, the pass IS the way into the paid
-  // plan and no recurring order may start (owner ruling 2026-10-22). The account
-  // page withholds the button on this same switch; this is the server's half.
-  if (billingPilotPassEnabled()) {
+  // No LIVE order while the terms text is a draft: the buyer could not read
+  // what they accept (OI-192).
+  if (!paidOrdersOpen(config)) {
+    return NextResponse.json({ ok: false, reason: "terms_not_published", testMode: config.testMode }, { status: 503 });
+  }
+
+  // Paid Services Terms + business buyer (OI-188). The server is authoritative:
+  // no session without the CURRENT terms version accepted and the B2B
+  // confirmation, whatever the UI showed. The billing subject and buyer type
+  // are decided here, never by the client (OI-193): an organization subject
+  // when the organization binding holds, otherwise the buyer's own profile.
+  const termsSubjectType = organizationId ? "organization" : "profile";
+  const terms = evaluatePaidTermsAcceptance({
+    acceptedTermsVersion: parsed.data.acceptedTermsVersion,
+    businessBuyerConfirmed: parsed.data.businessBuyerConfirmed,
+    buyerType: resolveCheckoutBuyerType({ subjectType: termsSubjectType }),
+  });
+  if (!terms.ok) {
     return NextResponse.json(
-      { ok: false, reason: "pilot_pass_active", testMode: config.testMode },
-      { status: 409 },
+      { ok: false, reason: terms.reason, testMode: config.testMode },
+      { status: terms.status },
     );
   }
+  const acceptanceLocale = isActiveLocale(parsed.data.locale) ? parsed.data.locale : null;
 
   const priceId = testPriceIdFor(planKey);
   if (!priceId || !user) {
@@ -153,6 +248,20 @@ export async function POST(req: Request) {
   }
 
   const provider = await getBillingProvider();
+
+  // ── Pre-charge price check (FN-7.15) ─────────────────────────────────────
+  // The configured provider price must equal the plan catalogue (figure from
+  // plans.price_eur_monthly, EUR, monthly, tax-exclusive) BEFORE anything is
+  // admitted, recorded or charged. A disagreement → 503 price_mismatch; an
+  // unreadable figure or price → 503 checkout_unavailable (fail closed). No
+  // operation row, no customer, no session on either refusal.
+  const priceCheck = await verifyCheckoutPrice({ planKey, priceId, provider });
+  if (!priceCheck.ok) {
+    return NextResponse.json(
+      { ok: false, reason: priceCheck.reason, testMode: config.testMode },
+      { status: 503 },
+    );
+  }
 
   // ── Billing safety v1 (owner directive 2026-09-05) ────────────────────────
   // 1. ADMISSION — one active subscription per billing subject + plan. A local
@@ -170,10 +279,59 @@ export async function POST(req: Request) {
       { status: admission.reason === "subscription_exists" ? 409 : 503 },
     );
   }
+  // OI-189: ONE paid organization plan per organization. If the organization
+  // already pays for ANOTHER paid organization plan (START / BUSINESS /
+  // PREMIUM), a second checkout would bill twice: the existing subscription
+  // is moved through /api/billing/change-plan instead. Same admission rule
+  // (provider-verified, fail closed) for each other paid plan.
+  if (scope.type === "organization" && isPaidOrganizationPlanKey(planKey)) {
+    for (const other of PAID_ORGANIZATION_PLAN_KEYS) {
+      if (other === planKey) continue;
+      const held = await admitCheckout({ scope, planKey: other, testMode: config.testMode, provider });
+      if (held && !held.admit) {
+        return NextResponse.json(
+          held.reason === "subscription_exists"
+            ? { ok: false, reason: "plan_change_required", subscriptionStatus: held.localStatus, testMode: config.testMode }
+            : { ok: false, reason: "checkout_unavailable", testMode: config.testMode },
+          { status: held.reason === "subscription_exists" ? 409 : 503 },
+        );
+      }
+    }
+    // S1 (review of #4056): an OPEN checkout for another paid organization
+    // plan of this organization (another tab, another billing manager) would
+    // become a second paid subscription if both were paid. Refused until that
+    // session completes or expires; the same plan's open session is reused
+    // below (same identity, same Stripe session). Fail closed when unreadable.
+    const otherOpen = await findOpenCheckoutForOtherPlan({
+      scope,
+      otherPlanKeys: PAID_ORGANIZATION_PLAN_KEYS.filter((k) => k !== planKey),
+    });
+    if (otherOpen.kind === "open") {
+      return NextResponse.json(
+        { ok: false, reason: "checkout_open_for_other_plan", testMode: config.testMode },
+        { status: 409 },
+      );
+    }
+    if (otherOpen.kind === "error") {
+      return NextResponse.json({ ok: false, reason: "checkout_unavailable", testMode: config.testMode }, { status: 503 });
+    }
+  }
 
-  // Per-payer customer for the ACTIVE mode (find-or-create, idempotent).
-  // Degrades to email prefill when unavailable — never blocks a valid checkout.
-  const customer = await ensureBillingCustomer({ id: user.id, email: user.email });
+  // The billing SUBJECT's own customer for the ACTIVE mode (find-or-create,
+  // idempotent). An organization's plan sits on the ORGANIZATION's customer, so
+  // any of its billing managers can manage and cancel it, whoever pays, and a
+  // payer with two organizations never mixes them. Until 20261209210000 is
+  // applied there is no such customer: the payer's is used, exactly as before
+  // this change. Degrades to email prefill when unavailable — never blocks a
+  // valid checkout.
+  const payer = { id: user.id, email: user.email };
+  let customer =
+    scope.type === "organization"
+      ? await ensureSubjectBillingCustomer({ subject: scope, payer, testMode: config.testMode })
+      : await ensureBillingCustomer(payer);
+  if (scope.type === "organization" && !customer.ok && customer.reason === "needs-migration") {
+    customer = await ensureBillingCustomer(payer);
+  }
 
   // 2. OPERATION IDENTITY — the server-side record every Checkout Session is
   //    derived from. Concurrent/duplicate requests collide on the one-open-
@@ -194,6 +352,18 @@ export async function POST(req: Request) {
   if (opened.kind === "error") {
     return NextResponse.json({ ok: false, reason: "checkout_unavailable", testMode: config.testMode }, { status: 503 });
   }
+  // M1: the open session belongs to a COLLEAGUE (another billing manager). Its
+  // identity carries their Stripe customer, so replaying it with ours is an
+  // idempotency error, and opening a second one would allow paying twice.
+  if (opened.kind === "reused" && opened.operation.ownerId !== null && opened.operation.ownerId !== user.id) {
+    return NextResponse.json(
+      { ok: false, reason: "checkout_open_by_colleague", testMode: config.testMode },
+      { status: 409 },
+    );
+  }
+  // A REUSED operation may already have a payable session: only the request
+  // that opened it may close it, else the next click mints a second one.
+  const ownsOperation = opened.kind === "opened";
   const operation = opened.kind === "needs-migration" ? null : opened.operation;
   const operationKey = operation
     ? operation.idempotencyKey
@@ -216,12 +386,55 @@ export async function POST(req: Request) {
   const idempotencyKey =
     !trial.trial && trial.reason === "trial_switched_off" ? `${operationKey}_nt` : operationKey;
 
-  const result = await provider.createCheckoutSession({
+  // 4. TERMS ACCEPTANCE RECORD (OI-188) — stored BEFORE the provider session
+  //    exists, with the organization, the user, the terms version + document
+  //    hash and the business-buyer confirmation. No stored acceptance → no
+  //    session (fail closed, also while the table is not yet applied).
+  const acceptance = await recordPaidTermsAcceptance({
+    subjectType: termsSubjectType,
+    organizationId,
+    userId: user.id,
+    buyerType: terms.buyerType,
+    planKey,
+    locale: acceptanceLocale,
+    testMode: config.testMode,
+    checkoutOperationId: operation?.id ?? null,
+  });
+  if (acceptance.kind !== "recorded") {
+    if (operation && ownsOperation) await markCheckoutOperationFailed(operation.id, "terms_acceptance_unavailable");
+    return NextResponse.json(
+      { ok: false, reason: "terms_acceptance_unavailable", testMode: config.testMode },
+      { status: 503 },
+    );
+  }
+
+  // A REUSED operation already has its payable session: that very session is
+  // given back. It may have been opened before the organization had its own
+  // customer, and rebuilding it with another customer would be refused by
+  // Stripe (same key, other parameters). Never a second session.
+  if (!ownsOperation && operation?.providerSessionId && provider.resumeCheckoutSession) {
+    const resumed = await provider.resumeCheckoutSession(operation.providerSessionId);
+    if (resumed.ok && resumed.state === "open") {
+      return NextResponse.json({
+        ok: true,
+        url: resumed.url,
+        testMode: config.testMode,
+        operationId: operation.id,
+        reused: true,
+        trialDays: trial.trial ? trial.days : null,
+      });
+    }
+    if (resumed.ok && resumed.state === "complete") {
+      return NextResponse.json({ ok: false, reason: "subscription_exists", testMode: config.testMode }, { status: 409 });
+    }
+  }
+
+  const createSession = (providerCustomerId: string | null) => provider.createCheckoutSession({
     planKey,
     priceId,
     clientReferenceId: user.id,
     customerEmail: user.email ?? null,
-    providerCustomerId: customer.ok ? customer.customerId : null,
+    providerCustomerId,
     organizationId,
     metadata: checkoutMetadata({ planKey, ownerId: user.id, organizationId }),
     idempotencyKey,
@@ -230,10 +443,19 @@ export async function POST(req: Request) {
     successUrl: `${origin}/dashboard/account?billing=${config.testMode ? "test_success" : "success"}`,
     cancelUrl: `${origin}/pricing?billing=${config.testMode ? "test_cancelled" : "cancelled"}`,
   });
+  let result = await createSession(customer.ok ? customer.customerId : null);
+  // The same operation's first attempt may have named the payer's customer, or
+  // none (before the organization had its own): the same key with those
+  // parameters replays that one session. Stripe creates nothing on a mismatch.
+  if (!result.ok && result.idempotencyMismatch && !ownsOperation && scope.type === "organization") {
+    const own = await ensureBillingCustomer(payer);
+    if (own.ok) result = await createSession(own.customerId);
+    if (!result.ok && result.idempotencyMismatch) result = await createSession(null);
+  }
   if (!result.ok) {
     // Close the identity so the next attempt gets a fresh one (an honest
     // provider refusal must not pin a dead key for 45 minutes).
-    if (operation) await markCheckoutOperationFailed(operation.id, result.reason);
+    if (operation && ownsOperation) await markCheckoutOperationFailed(operation.id, result.reason);
     return NextResponse.json({ ok: false, reason: result.reason }, { status: 400 });
   }
   if (operation) await attachProviderSession(operation.id, result.sessionId);

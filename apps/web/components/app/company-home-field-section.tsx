@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import {
   AlertTriangle,
   ArrowRight,
@@ -25,7 +26,6 @@ import { personMonogram } from "@/lib/visual/avatar-monogram";
 import { createUtcFormatter } from "@/lib/time/display";
 import { CAPABILITY_CHOICES } from "@/lib/organizations/capability-choices";
 import { resolveDemandTitle } from "@/lib/demand/sanitize-demand-title";
-import type { CustomerRequestRow } from "@/lib/buyer/customer-requests";
 import type { ClientConnectionInvite } from "@/lib/agency/bridge-model";
 import type { AgencyClient } from "@/lib/agency/clients-model";
 import {
@@ -158,7 +158,6 @@ export async function CompanyHomeOffers({ state }: { readonly state: HomeOffersS
         </>
       ) : (
         <>
-          <p className="text-meta leading-relaxed text-text-secondary" data-testid="company-home-offers-note">{t("offers.note")}</p>
           {state.kind === "none-open" ? (
             <p className="text-sm text-text-secondary" data-testid="company-home-offers-none-open">
               {t("offers.noneOpen")}
@@ -175,7 +174,13 @@ export async function CompanyHomeOffers({ state }: { readonly state: HomeOffersS
                   <span className="min-w-0 break-words text-sm text-text-primary">
                     {resolveDemandTitle(o.title, synthetic)}
                   </span>
-                  <span className="font-mono text-meta text-text-muted">
+                  <span className="flex flex-wrap items-center gap-1.5 font-mono text-meta text-text-muted">
+                    <span
+                      className="rounded-sm border border-ink-600 px-1.5 py-0.5 uppercase tracking-label"
+                      data-testid="company-home-offer-not-public"
+                    >
+                      {t("offers.notPublic")}
+                    </span>
                     {[
                       t(`missing.status.${o.status}`),
                       o.teamSize ? t("missing.people", { count: o.teamSize }) : null,
@@ -223,10 +228,11 @@ const HOME_CAPACITY_VISIBLE = 4;
 export async function CompanyHomeFieldSection({
   locale,
   capabilities,
-  field,
-  needs,
-  offers,
-  partners,
+  capabilityOrgId,
+  field: fieldRead,
+  needs: needsRead,
+  offers: offersRead,
+  partners: partnersRead,
   companyType = null,
 }: {
   /** The company's stored type — with `capabilities`, it decides whose Needs
@@ -234,15 +240,15 @@ export async function CompanyHomeFieldSection({
   readonly companyType?: string | null;
   readonly locale: string;
   readonly capabilities: readonly string[];
-  readonly field: CompanyHomeField;
-  readonly needs:
-    | { readonly kind: "ok"; readonly rows: readonly CustomerRequestRow[] }
-    | { readonly kind: "needs-migration" }
-    | { readonly kind: "error" };
+  readonly capabilityOrgId: string | null | undefined;
+  /** Pending reads are awaited here, inside the section's own boundary. */
+  readonly field: CompanyHomeField | Promise<CompanyHomeField>;
+  readonly needs: HomeReadbackSlice | Promise<HomeReadbackSlice>;
   /** The SAME read's supply rows — the organisation's own saved offers. */
-  readonly offers: HomeReadbackSlice;
-  readonly partners: CompanyHomePartners;
+  readonly offers: HomeReadbackSlice | Promise<HomeReadbackSlice>;
+  readonly partners: CompanyHomePartners | Promise<CompanyHomePartners>;
 }) {
+  const [field, needs, offers, partners] = await Promise.all([fieldRead, needsRead, offersRead, partnersRead]);
   const t = await getTranslations("companyHome");
   const tDisclosure = await getTranslations("common.disclosure");
   // FIRST, A NEED: no need stated yet → the first-need card stands above the
@@ -299,6 +305,8 @@ export async function CompanyHomeFieldSection({
 
   // ── capacity x needs: DERIVED from the SAME outlook the capacity box shows ──
   const outlook = field.capacity.kind === "ok" ? (field.capacity.outlook ?? null) : null;
+  // No absence data: a free person reads "free (no leave data)" with a dimmed dot.
+  const absencesKnown = field.capacity.kind === "ok" ? field.capacity.absencesKnown : true;
   const gaps = deriveOutlookGaps(outlook);
   const opportunityHref = "/dashboard/opportunities" as "/dashboard";
 
@@ -313,7 +321,14 @@ export async function CompanyHomeFieldSection({
   const projectsHref = "/dashboard/projects" as "/dashboard";
   const planningHref = "/dashboard/company/planning" as "/dashboard";
   const inviteHref = WORKER_INVITE_HREF as "/dashboard";
-  const partnerInviteHref = "/dashboard/network" as "/dashboard";
+  // An agency invites a CLIENT on the partners door (the agency bridge): the
+  // invitation there also creates the agency-client connection the client
+  // confirms. The generic invite page would send a bare company invitation
+  // that never connects the two (first-time agency walk, 2026-12-13).
+  // `partners.clients` is read only in agency mode (the company page).
+  const partnerInviteHref = (
+    partners.clients !== null ? "/dashboard/company/partners#company-agency" : "/dashboard/network"
+  ) as "/dashboard";
   // The doors (IA 2026-09-16): a need is asked for on the Needs door, a
   // partner's invitation is answered on the Partners door — never an anchor
   // into a section this screen no longer holds.
@@ -354,13 +369,17 @@ export async function CompanyHomeFieldSection({
           ) : (
             <span className="text-meta text-text-muted">{t("rolesNone")}</span>
           )}
-          <a
-            href="#company-capabilities"
-            className="ml-1 inline-flex min-h-11 items-center text-meta font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
-            data-testid="company-home-roles-edit"
-          >
-            {t("rolesDeclare")} →
-          </a>
+          {/* The capability card lives on the settings door, not on this
+              screen: a bare `#company-capabilities` anchor here went nowhere. */}
+          {capabilityOrgId ? (
+            <Link
+              href={workspaceLinkHref("/dashboard/company/settings#company-capabilities", capabilityOrgId) as "/dashboard"}
+              className="ml-1 inline-flex min-h-11 items-center text-meta font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              data-testid="company-home-roles-edit"
+            >
+              {t("rolesDeclare")} →
+            </Link>
+          ) : null}
         </div>
       </header>
 
@@ -718,7 +737,7 @@ export async function CompanyHomeFieldSection({
                   // The state in words — the same strings the row always carried.
                   const stateText =
                     w.state === "free"
-                      ? t("capacity.free")
+                      ? absencesKnown ? t("capacity.free") : t("capacity.freeNoLeaveData")
                       : w.state === "committed"
                         ? [
                             w.committedTo
@@ -756,7 +775,7 @@ export async function CompanyHomeFieldSection({
                             key: "state",
                             kind: w.state === "committed" ? "assignment" : "availability",
                             label: stateText,
-                            live: w.state === "free",
+                            live: w.state === "free" && absencesKnown,
                           },
                         ]}
                       />
@@ -788,11 +807,7 @@ export async function CompanyHomeFieldSection({
                       </li>
                     ))}
                   </ol>
-                  <p className="text-meta italic text-text-muted">{t("capacity.outlookNote")}</p>
                 </div>
-              ) : null}
-              {!field.capacity.absencesKnown ? (
-                <p className="text-meta text-text-muted">{t("capacity.absencesUnknown")}</p>
               ) : null}
               {field.capacity.rosterTotal > Math.min(field.capacity.rows.length, HOME_CAPACITY_VISIBLE) ? (
                 <p className="text-meta text-text-muted">

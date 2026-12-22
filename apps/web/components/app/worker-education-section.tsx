@@ -152,7 +152,6 @@ export function WorkerEducationSection({
         <h2 className="font-display text-lg font-semibold text-text-primary">
           {t("title")}
         </h2>
-        <p className="text-xs leading-relaxed text-text-secondary">{t("hint")}</p>
       </header>
 
       {needsMigration ? (
@@ -290,11 +289,9 @@ export function WorkerEducationSection({
                   <div className="flex flex-col gap-1.5">
                     <Label id="education-start-year-label">{t("startYear")}</Label>
                     <input
-                      type="number"
+                      type="text"
                       inputMode="numeric"
                       aria-labelledby="education-start-year-label"
-                      min={1900}
-                      max={2100}
                       value={form.startYear}
                       onChange={(e) => setForm({ ...form, startYear: e.target.value })}
                       placeholder={t("yearPlaceholder")}
@@ -304,11 +301,9 @@ export function WorkerEducationSection({
                   <div className="flex flex-col gap-1.5">
                     <Label id="education-end-year-label">{t("endYear")}</Label>
                     <input
-                      type="number"
+                      type="text"
                       inputMode="numeric"
                       aria-labelledby="education-end-year-label"
-                      min={1900}
-                      max={2100}
                       value={form.endYear}
                       disabled={form.isCurrent}
                       onChange={(e) => setForm({ ...form, endYear: e.target.value })}

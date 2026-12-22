@@ -125,6 +125,13 @@ describe("functions adapted to the role, never a page that turns the person away
     }
   });
 
+  it("offers the person's own documents in the Work category, for every person", () => {
+    for (const a of [WORKER, CUSTOMER, NOBODY]) {
+      const fn = signedInGoals(a).find((goal) => goal.id === "work")!.functions.find((f) => f.id === "documents");
+      expect(fn).toMatchObject({ href: "/dashboard/documents", source: "personal" });
+    }
+  });
+
   it("puts the canonical job board first in the worker's Work category", () => {
     const functions = signedInGoals(WORKER).find((goal) => goal.id === "work")!.functions;
     expect(functions[0]).toMatchObject({ id: "jobs", href: "/jobs" });
@@ -144,6 +151,20 @@ describe("functions adapted to the role, never a page that turns the person away
     expect(ids(INSTITUTION, "partners")).toContain("area-education");
     expect(ids(WORKER, "contractors")).not.toContain("area-buyer");
     expect(ids(CUSTOMER, "contractors")[0]).toBe("area-buyer");
+  });
+
+  // Owner instruction 2026-12-13: every person arriving for the first time
+  // must easily create their own needs. The held-role gate on /dashboard/buyer
+  // no longer hides that from a person: without the customer role they are
+  // offered the role's EXISTING activation (its setupRoute), first in the
+  // category; with it, their requests. Never both, never neither.
+  it("every signed-in person can start their own need from the contractors goal", () => {
+    for (const a of [WORKER, EMPLOYER, INSTITUTION, NOBODY]) {
+      const fns = signedInGoals(a).find((g) => g.id === "contractors")!.functions;
+      expect(fns[0]).toMatchObject({ id: "customer-setup", href: "/dashboard/start/buyer" });
+      expect(fns.map((f) => f.id)).not.toContain("area-buyer");
+    }
+    expect(ids(CUSTOMER, "contractors")).not.toContain("customer-setup");
   });
 
   it("keeps operator routes private and offers each addressed function once per goal", () => {

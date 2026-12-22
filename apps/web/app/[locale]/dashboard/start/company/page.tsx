@@ -17,7 +17,8 @@ import {
   resolveEmployerCompanyContext,
   resolveEmployerCompanyCore,
 } from "@/lib/company/employer-company-context";
-import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { getActiveOrganizationContext, getWorkspaceContext } from "@/lib/company/active-organization";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { AGENCY_CONNECTION_PENDING_NOTICE } from "@/lib/invitations/model";
 import {
   CompanySetupForm,
@@ -214,6 +215,15 @@ export default async function CompanyStartPage({
   // First setup of a shell: the form CREATES the identity (title, presets)
   // even though it technically edits an existing row.
   const firstSetup = company !== null && isShellRow(company);
+  // Several owned organizations: each row opens ITS workspace (the
+  // workspace-bound link), instead of a list nobody could choose from.
+  const workspaceOfCompany = new Map<string, string>(
+    ambiguous
+      ? (await getActiveOrganizationContext()).organizations
+          .filter((o) => o.legacyCompanyId !== null)
+          .map((o) => [o.legacyCompanyId as string, o.id])
+      : [],
+  );
 
 
   const formLabels: CompanySetupFormLabels = {
@@ -221,12 +231,10 @@ export default async function CompanyStartPage({
     // edit — the heading must say WHICH, so an existing company is never
     // tricked into thinking it is creating a second one.
     title: company && !firstSetup ? t("formTitleEdit") : t("formTitleCreate"),
-    subtitle: t("formSubtitle"),
     legalName: t("legalName"),
     legalNameHelp: t("legalNameHelp"),
     legalNamePlaceholder: t("legalNamePlaceholder"),
     companyType: t("companyType"),
-    companyTypeHelp: t("companyTypeHelp"),
     companyTypeOptions: {
       construction: t("companyTypeOptions.construction"),
       staffing_agency: t("companyTypeOptions.staffing_agency"),
@@ -252,7 +260,7 @@ export default async function CompanyStartPage({
     countryList: countryOptionsForLocale(locale),
     statusInvalidCountry: t("statusInvalidCountry"),
     registrationCode: t("registrationCode"),
-    registrationCodeHelp: t("registrationCodeHelp"),
+    registrationCodeOptional: t("registrationCodeOptional"),
     optionalDetails: t("optionalDetails"),
     address: t("address"),
     addressPlaceholder: t("addressPlaceholder"),
@@ -444,7 +452,17 @@ export default async function CompanyStartPage({
             <ul className="flex flex-col gap-1 text-sm text-text-primary">
               {ownedRows.map((row) => (
                 <li key={row.id} data-testid="company-start-owned-row">
-                  {row.legalName ?? row.displayName ?? row.id.slice(0, 8)}
+                  {workspaceOfCompany.has(row.id) ? (
+                    <Link
+                      href={workspaceHref("/dashboard/company", workspaceOfCompany.get(row.id)) as "/dashboard"}
+                      className="inline-flex min-h-11 items-center text-brand-blue hover:underline"
+                      data-testid="company-start-owned-row-open"
+                    >
+                      {row.legalName ?? row.displayName ?? row.id.slice(0, 8)} →
+                    </Link>
+                  ) : (
+                    row.legalName ?? row.displayName ?? row.id.slice(0, 8)
+                  )}
                 </li>
               ))}
             </ul>

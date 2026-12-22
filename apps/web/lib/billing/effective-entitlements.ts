@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isSuperadmin, isSuperadminFor } from "@/lib/auth/superadmin";
 import { getBillingConfigFor } from "@/lib/billing/config";
 import {
+  ENTITLING_STATUSES,
   resolveEntitlements,
   entitlementAllows,
   type EntitlementContext,
@@ -14,7 +15,12 @@ import {
 import type { FeatureKey, PlanAudience } from "@/lib/billing/plans";
 import type { SubStatus } from "@/lib/billing/webhook-core";
 import { resolveBillingSubject, type BillingSubject } from "@/lib/billing/billing-subject";
+import { completeBillingHistory } from "@/lib/billing/billing-history";
+import { displayedOrganizationPlan } from "@/lib/billing/plan-change-core";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
+import { readDisputeHold } from "@/lib/billing/dispute-state";
+import { readPersonAddOns } from "@/lib/billing/person-addons";
+import { isPersonAddOnKey, type PersonAddOns } from "@/lib/billing/person-addons-core";
 
 /**
  * Effective entitlements (Stripe sprint PR5) — the server read path. Joins the
@@ -22,6 +28,8 @@ import { isVipOrganization } from "@/lib/billing/vip-organizations";
  * their real (test) subscription / manual override into an EntitlementContext.
  * Degrades to free/permissive when the billing tables are absent (PR2 pending)
  * or billing is disabled — the existing pilot is never retroactively locked.
+ * A FAILED subscription read is `unknown`: no limit is enforced on it and no
+ * paid plan is claimed.
  */
 
 const RELATION_ABSENT = "42P01";
@@ -45,6 +53,20 @@ export interface EffectiveEntitlements extends EntitlementContext {
   readonly cancelAtPeriodEnd: boolean;
   /** End of the current paid period (ISO), as the provider reported it; null when unknown. */
   readonly currentPeriodEnd: string | null;
+  /**
+   * OI-190: a Stripe dispute holds the organization's paid plan — `open` while
+   * the dispute runs, `lost_unpaid` after a lost dispute until a new payment.
+   * null / absent = no hold (every person, signed-out and VIP read).
+   */
+  readonly disputeHold?: "open" | "lost_unpaid" | null;
+  /**
+   * OI-197 ADD-ON LAYER: the person's own add-ons, resolved from their
+   * IDENTITY (profiles.id) in every workspace — personal or organization — and
+   * stacked on the base. Answered only by `personHasAddOn`; it never extends
+   * the organization plan above (`entitlementAllows` does not read it).
+   * Absent for a signed-out reader. Empty while nothing is sold.
+   */
+  readonly personAddOns?: PersonAddOns;
 }
 
 /**
@@ -147,6 +169,13 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
   let cancelAtPeriodEnd = false;
   let currentPeriodEnd: string | null = null;
   let manualOverridePlanKey: string | null = null;
+  let disputeHold: "open" | "lost_unpaid" | null = null;
+  // The subscription could not be read: UNKNOWN, never free (owner rule: a
+  // payer does not lose the plan to a technical read failure).
+  let subscriptionReadFailed = false;
+  // The service-role reader of an ORGANIZATION subject (set below); the
+  // dispute records are admin-read only and are read through it.
+  let orgReader: SupabaseClient | null = null;
   // MODE SCOPE (production defect measured 2026-09-22): admission
   // (`findScopedSubscription`) and the customer lookup filter by the
   // adapter's mode, this read did not — a TEST-mode row (test_mode=true,
@@ -182,15 +211,36 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
     let reader: SupabaseClient = supabase;
     try {
       reader = createAdminClient() as unknown as SupabaseClient;
+      orgReader = reader;
     } catch {
       reader = supabase;
     }
-    subsQueryResult = await asAny(reader)
+    const scoped = (columns: string) => asAny(reader)
       .from("billing_subscriptions")
-      .select("plan_key, status, provider_subscription_id, updated_at, cancel_at_period_end, current_period_end")
+      .select(columns, { count: "exact" })
       .eq("organization_id", subject.id)
-      .eq("test_mode", config.testMode)
-      .order("updated_at", { ascending: false });
+      .eq("test_mode", config.testMode);
+    const ordered = () => scoped("id, plan_key, status, provider_subscription_id, provider_customer_id, updated_at, cancel_at_period_end, current_period_end")
+      .order("updated_at", { ascending: false })
+      .order("id", { ascending: false });
+    subsQueryResult = await ordered();
+    if (orgReader && !subsQueryResult.error && Array.isArray(subsQueryResult.data) &&
+        subsQueryResult.count > subsQueryResult.data.length) {
+      // Closed history cannot grant rights. A bounded check covers every
+      // entitling status, including manual grants, before fetching dispute scope.
+      let complete = null;
+      try {
+        const candidate = await scoped("id").in("status", ENTITLING_STATUSES).limit(1);
+        if (candidate.error || candidate.count !== 0) {
+          complete = await completeBillingHistory(subsQueryResult, (from, to) => ordered().range(from, to));
+        }
+      } catch {
+        // A supplemental read could not verify the scope.
+      }
+      // A moving page is not an outage of the authorized first read. Keep caps
+      // enforced until a complete scope can substantiate a paid entitlement.
+      subsQueryResult = complete ?? { data: [], count: 0, error: null };
+    }
     if (subsQueryResult.error?.code === UNDEFINED_COLUMN) {
       // multi-subject schema unapplied — an org subject has no rows yet
       subsQueryResult = { data: [], error: null };
@@ -215,17 +265,22 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
   }
   const { data: subs, error } = subsQueryResult;
   if (!error) {
+    // OI-197: a person add-on row is never a subject's PLAN — it is read on
+    // its own axis below (readPersonAddOns), so it can neither replace the
+    // person's free base nor stand in for an organization plan.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rows = (subs ?? []) as any[];
+    const rows = ((subs ?? []) as any[]).filter((r) => !isPersonAddOnKey(r.plan_key));
     const override = rows.find(
       (r) =>
         String(r.provider_subscription_id ?? "").startsWith("manual_") &&
         r.status === "active",
     );
     if (override) manualOverridePlanKey = override.plan_key ?? null;
-    const real = rows.find(
-      (r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"),
-    );
+    const paidRows = rows.filter((r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"));
+    // A payer-only or truncated read cannot establish which plan the whole
+    // organization holds or supply every subscription for the dispute check.
+    const completeOrganizationHistory = orgReader !== null && Array.isArray(subs) && subsQueryResult.count === subs.length;
+    const real = completeOrganizationHistory ? displayedOrganizationPlan(paidRows, new Date()) : paidRows[0];
     if (real) {
       subscriptionPlanKey = real.plan_key ?? null;
       // A pilot pass past its end reads `expired` (nothing renews it and no
@@ -234,24 +289,70 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
       cancelAtPeriodEnd = real.cancel_at_period_end === true;
       currentPeriodEnd = typeof real.current_period_end === "string" ? real.current_period_end : null;
     }
+    // OI-190 DISPUTE HOLD (organization subjects only — only the organization
+    // plan is sold): an open dispute, or a lost one not followed by a new
+    // payment, on the organization's OWN subscriptions (S2) takes the PAID
+    // plan away from this read. The manual override and VIP are not payments
+    // and stay as they are. Nothing is deleted: the free plan's caps refuse
+    // new additions only. A failed read is "no hold" (readDisputeHold).
+    if (real && orgReader) {
+      const customerIds = paidRows
+        .map((r) => (typeof r.provider_customer_id === "string" ? r.provider_customer_id : ""))
+        .filter((v) => v.length > 0);
+      // S2 (review of #4056): a dispute on ANOTHER organization's charge of
+      // the same payer never holds this one — records naming a subscription
+      // count only for this organization's own subscriptions.
+      const subscriptionIds = paidRows
+        .map((r) => (typeof r.provider_subscription_id === "string" ? r.provider_subscription_id : ""))
+        .filter((v) => v.length > 0);
+      const hold = await readDisputeHold(orgReader, { subscriptionIds, customerIds }, config.testMode);
+      if (hold.kind !== "none") {
+        if (hold.kind !== "incomplete") disputeHold = hold.kind;
+        subscriptionPlanKey = null;
+      }
+    }
   } else if (error.code !== RELATION_ABSENT) {
-    // a non-absent error → stay free/permissive, never throw into a page
+    // Never throw into a page; never call it free. No id is logged.
+    subscriptionReadFailed = true;
+  }
+  // The service-role reader was unavailable: the user client sees only the
+  // payer's own rows, so "no rows" is not an answer about the organization.
+  if (!error && actsForOrganization && !orgReader && (subs ?? []).length === 0) {
+    subscriptionReadFailed = true;
+  }
+  if (subscriptionReadFailed && billingActive) {
+    console.error("[billing/entitlements] subscription unreadable; plan unknown, limits not enforced on this read", {
+      code: error?.code ?? "service_reader_unavailable",
+      subject: subject?.type ?? null,
+    });
   }
 
-  const ctx = resolveEntitlements({
-    billingActive,
-    isAdmin: adminShortcut,
-    audience,
-    subscriptionPlanKey,
-    subscriptionStatus,
-    manualOverridePlanKey,
-    // The PROVEN organization subject, never a client value (owner 2026-11-15).
-    vip: actsForOrganization && isVipOrganization(subject?.id),
+  // OI-197: the person's own add-ons, by identity only (no role, no workspace,
+  // no organization goes in), in whichever workspace this read runs. Stacked
+  // next to the plan context; `entitlementAllows` never reads it. The dispute
+  // records are admin-read only: the service-role reader is created lazily,
+  // and only when the person holds add-on rows.
+  const personAddOns = await readPersonAddOns(supabase, user.id, {
+    disputeReader: () => createAdminClient() as unknown as SupabaseClient,
   });
+  const ctx = {
+    personAddOns,
+    ...resolveEntitlements({
+      billingActive,
+      isAdmin: adminShortcut,
+      audience,
+      subscriptionPlanKey,
+      subscriptionStatus,
+      manualOverridePlanKey,
+      subscriptionReadFailed,
+      // The PROVEN organization subject, never a client value (owner 2026-11-15).
+      vip: actsForOrganization && isVipOrganization(subject?.id),
+    }),
+  };
   // A VIP plan has no period and nothing ends at it: the old pilot pass's end
   // date and cancel flag are not shown as the plan's (owner 2026-11-15).
   if (ctx.source === "vip") return { ...ctx, profileId: user.id, cancelAtPeriodEnd: false, currentPeriodEnd: null };
-  return { ...ctx, profileId: user.id, cancelAtPeriodEnd, currentPeriodEnd };
+  return { ...ctx, profileId: user.id, cancelAtPeriodEnd, currentPeriodEnd, disputeHold };
 }
 
 /** Server enforcement helper for routes/actions (not just UI hiding). */

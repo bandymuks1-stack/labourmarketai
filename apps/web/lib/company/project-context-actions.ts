@@ -6,7 +6,11 @@ import {
   isEmployerContextFailure,
   requireEmployerCompany,
 } from "@/lib/company/employer-company-context";
-import { insertProjectForCompany, rollbackCreatedProject } from "@/lib/projects/create-project-core";
+import {
+  insertProjectForCompany,
+  rollbackCreatedProject,
+  type ProjectPlanCapRefusal,
+} from "@/lib/projects/create-project-core";
 import { hasOrganizationCapability } from "@/lib/company/role-capabilities";
 import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 
@@ -48,7 +52,9 @@ export type CreateProjectContextState =
        *  Named, so the form can say who can grant it (SEP-7). */
       code: "no_company" | "not_authorized" | "invalid_name" | "country_required" | "error";
       message?: string;
-    };
+    }
+  /** FN-7.15: the organization's plan has no room for one more open project. */
+  | ({ ok: false } & ProjectPlanCapRefusal);
 
 const NAME_MIN = 2;
 const NAME_MAX = 120;
@@ -99,6 +105,10 @@ export async function createProjectContextAction(
     country,
   });
   if (!created.ok) {
+    // FN-7.15: the plan's project cap — nothing was written.
+    if (created.reason === "over_plan_cap") {
+      return { ok: false, code: "over_plan_cap", cap: created.cap, limit: created.limit, used: created.used, next: created.next };
+    }
     if (created.reason === "invalid_title") return { ok: false, code: "invalid_name" };
     if (created.reason === "country_required") return { ok: false, code: "country_required" };
     // 42501: the row-level policy refused the insert. `projects_insert` is
