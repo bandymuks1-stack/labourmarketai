@@ -278,7 +278,7 @@ export default async function CompanyDashboardPage({
             {companyRow && home.field ? (
               <CompanyHomeFieldSection
                 locale={locale}
-                companyType={companyRow.companyType}
+                companyType={companyRow?.companyType ?? null}
                 capabilityOrgId={capabilityOrgId}
                 capabilities={declaredCapabilities}
                 field={home.field}
