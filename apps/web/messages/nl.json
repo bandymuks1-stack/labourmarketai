@@ -4349,8 +4349,6 @@
       "email_label": "E-mailadres",
       "password_label": "Wachtwoord",
       "forgot_password": "Wachtwoord vergeten?",
-      "reset_password_cta": "Wachtwoord resetten",
-      "reset_password_help": "We e-mailen u een resetlink — uw oude wachtwoord heeft u niet nodig.",
       "reset_success": "Wachtwoord bijgewerkt. Log in met uw nieuwe wachtwoord.",
       "submit_label": "Inloggen",
       "signing": "Bezig met inloggen...",
@@ -5358,10 +5356,10 @@
       },
       "subcopy": "Beheer uw werknemers, koppel ze aan klantbehoeften en bemiddel kennismakingen — zonder zicht of controle te verliezen.",
       "bullets": [
-        "Poolomvang — elke beheerde werknemer in één oogopslag.",
-        "Verdeling per vak — capaciteit per vaardigheid, zoals opgegeven in profielen.",
-        "Opdrachtstatus — Actief, In afwachting, Beschikbaar.",
-        "Meerdere klanten — plaats de juiste mensen bij verschillende klanten."
+        "Lijst — iedereen die u beheert, met de koppelingsstatus.",
+        "Beschikbaarheid — zoals de persoon die zelf heeft opgegeven.",
+        "Klantbehoeften — de behoeften die gekoppelde klanten met u hebben gedeeld.",
+        "Voorstellen — de kandidaten die u hebt voorgesteld en de beslissing van elke klant."
       ]
     },
     "journey": {
@@ -5377,12 +5375,12 @@
           "desc": "Stuur uw mensen naar openstaande rollen bij klanten."
         },
         {
-          "title": "Beheer opdrachten",
-          "desc": "Volg actief, in afwachting en beschikbaar."
+          "title": "Stel kandidaten voor",
+          "desc": "Stel iemand voor bij een gedeelde behoefte en zie de beslissing van de klant."
         },
         {
-          "title": "Laat uw pool groeien",
-          "desc": "Voeg capaciteit toe waar de vraag stijgt."
+          "title": "Voeg klanten toe",
+          "desc": "Nodig meer klantbedrijven uit."
         }
       ]
     },
@@ -5392,7 +5390,7 @@
       "items": [
         {
           "q": "Behouden we onze klantrelaties?",
-          "a": "Ja. Jij bemiddelt en houdt de controle — het platform passeert je nooit."
+          "a": "Ja. U bemiddelt en houdt de controle — het platform passeert u nooit."
         },
         {
           "q": "Wat kost het voor uitzendbureaus?",
@@ -5400,11 +5398,11 @@
         },
         {
           "q": "Kunnen we de zichtbaarheid van werknemers bepalen?",
-          "a": "Ja — openbaar, alleen voor uitzendbureaus of direct, per werknemer en per vraag."
+          "a": "Elke persoon bepaalt zelf of werkgevers het profiel kunnen vinden. U bepaalt aan welke klant u iemand voorstelt, en die persoon neemt het werk aan of wijst het af."
         },
         {
           "q": "Kan één werknemer meerdere klanten bedienen?",
-          "a": "Ja, met registratie van de opdrachtstatus zodat niets dubbel wordt geboekt."
+          "a": "Ja, u kunt dezelfde persoon voorstellen bij behoeften van meerdere klanten. Het platform houdt dubbele boekingen niet tegen, dus controleer eerst de beschikbaarheid."
         }
       ]
     },
@@ -5616,7 +5614,7 @@
           "subcopy": "Voor aannemers en onderaannemers. Vertel ons welke vakmensen u nodig hebt — lassers, elektriciens, timmerlieden, steigerbouwers — hoeveel, waar en vanaf wanneer.",
           "cta": "Beschrijf de mensen die u zoekt",
           "points": [
-            "Een aanvraag versturen is gratis en vraagt geen account, alleen een contact-e-mailadres. Niets wordt automatisch gepubliceerd.",
+            "Een aanvraag versturen is gratis. Niets wordt automatisch gepubliceerd.",
             "Wij zoeken mensen van wie het vastgelegde werk past bij uw behoefte. Is er nog geen passende match, dan zeggen we dat.",
             "Bij bouwaanvragen kan ons partnerbedrijf documenten en inwerken coördineren, met een mens die elke stap begeleidt."
           ]
@@ -5630,7 +5628,7 @@
           "subcopy": "Voor aannemers en onderaannemers. Vertel ons welke vakmensen u nodig hebt — lassers, elektriciens, timmerlieden, steigerbouwers — hoeveel, waar en vanaf wanneer.",
           "cta": "Beschrijf de mensen die u zoekt",
           "points": [
-            "Een aanvraag versturen is gratis en vraagt geen account, alleen een contact-e-mailadres. Niets wordt automatisch gepubliceerd.",
+            "Een aanvraag versturen is gratis. Niets wordt automatisch gepubliceerd.",
             "Wij zoeken mensen van wie het vastgelegde werk past bij uw behoefte. Is er nog geen passende match, dan zeggen we dat.",
             "Bij bouwaanvragen kan ons partnerbedrijf documenten en inwerken coördineren, met een mens die elke stap begeleidt."
           ]
@@ -5644,7 +5642,7 @@
           "subcopy": "Voor aannemers en onderaannemers. Vertel ons welke vakmensen u nodig hebt — lassers, elektriciens, timmerlieden, steigerbouwers — hoeveel, waar en vanaf wanneer.",
           "cta": "Beschrijf de mensen die u zoekt",
           "points": [
-            "Een aanvraag versturen is gratis en vraagt geen account, alleen een contact-e-mailadres. Niets wordt automatisch gepubliceerd.",
+            "Een aanvraag versturen is gratis. Niets wordt automatisch gepubliceerd.",
             "Wij zoeken mensen van wie het vastgelegde werk past bij uw behoefte. Is er nog geen passende match, dan zeggen we dat.",
             "Bij bouwaanvragen kan ons partnerbedrijf documenten en inwerken coördineren, met een mens die elke stap begeleidt."
           ]
@@ -5660,7 +5658,7 @@
           "subcopy": "Voor hoofdaannemers en bedrijven die een werkpakket uitbesteden. Noem het vak, de omvang, de plaats en de planning — en of u één onderaannemer of een hele ploeg zoekt.",
           "cta": "Beschrijf het werkpakket",
           "points": [
-            "Het werkpakket versturen is gratis en vraagt geen account, alleen een contact-e-mailadres. Niets wordt automatisch gepubliceerd.",
+            "Het werkpakket versturen is gratis. Niets wordt automatisch gepubliceerd.",
             "Met een gratis bedrijfsaccount kunnen onderaannemers en bureaus u een ploeg als één geheel aanbieden. U vergelijkt de aanbiedingen en spreekt de voorwaarden rechtstreeks met hen af.",
             "Werkt een ploeg in uw project, dan registreren de leden daar hun uren en ziet u ze. Is er nog geen passende ploeg, dan zeggen we dat."
           ]
@@ -5674,7 +5672,7 @@
           "subcopy": "Voor bedrijven die via een bureau mensen willen inlenen of laten werven. Vertel ons welke mensen u nodig hebt, hoeveel, waar en vanaf wanneer, en kies levering via een uitzendbureau.",
           "cta": "Beschrijf de mensen die u zoekt",
           "points": [
-            "Een aanvraag versturen is gratis en vraagt geen account, alleen een contact-e-mailadres. Niets wordt automatisch gepubliceerd.",
+            "Een aanvraag versturen is gratis. Niets wordt automatisch gepubliceerd.",
             "Uitzendbureaus op LabourMarket.ai geven aan welke mensen zij kunnen leveren. Met een gratis bedrijfsaccount ziet u dat aanbod.",
             "Werknemers, bedrijven en bureaus gebruiken hetzelfde platform. Is er nog geen passende partner, dan zeggen we dat — we verzinnen geen match."
           ]
@@ -5685,7 +5683,7 @@
       "eyebrow": "Voor uitzendbureaus",
       "title": "Uw pool,",
       "titleAccent": "in beweging.",
-      "subcopy": "Beheer uw werknemers, plaats vraag namens klanten en verzorg introducties — alles op één plek.",
+      "subcopy": "Beheer uw werknemers, stel behoeften op voor uw klanten en draag kandidaten voor — alles op één plek.",
       "benefits": [
         {
           "title": "Beheer uw pool",
@@ -5693,11 +5691,11 @@
         },
         {
           "title": "Bemiddel met voorsprong",
-          "body": "Deel klantbehoeften en plaats sneller de juiste mensen met uitlegbare fit-richting."
+          "body": "Stel mensen voor bij klantbehoeften, met een uitgelegde fit-richting."
         },
         {
-          "title": "Zichtbaarheidsinstellingen",
-          "body": "Kies wat openbaar, alleen voor uitzendbureaus of direct is — u bepaalt de zichtbaarheid."
+          "title": "Klantkoppelingen",
+          "body": "Nodig een klantbedrijf uit. De klant deelt een behoefte met u en u stelt er kandidaten voor."
         }
       ],
       "screenshot": "Uitzendbureau-modusflow",
@@ -5754,9 +5752,8 @@
     "titleAccent": "eerlijk vastgesteld.",
     "subcopyLive": "De prijzen gelden. Activering gebeurt in het organisatieaccount via een veilige Stripe-betaling; op deze pagina wordt niets afgeschreven.",
     "subcopy": "De prijzen zijn nog niet definitief en facturering wordt op deze pagina nooit voor u gestart. De niveaus hieronder beschrijven de omvang; activering gebeurt handmatig — neem contact op en we bevestigen prijs en omvang met u voordat er iets start.",
-    "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Er worden vier plannen aangeboden: Gratis en de betaalde plannen START, BUSINESS en PREMIUM, ze staan hieronder. Ze kunnen nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
+    "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Er worden vier plannen aangeboden: Gratis en de betaalde plannen START, BUSINESS en PREMIUM. Online betalen is nog niet open: kies een plan en stuur een bestelaanvraag.",
     "trialNote": "Het eerste abonnement van een organisatie begint met een proefperiode van 14 dagen. Daarna wordt uw kaart belast met de maandprijs; u kunt opzeggen voordat de proefperiode eindigt.",
-    "planCta": "Zet uzelf op de wachtlijst voor dit plan",
     "featuresLabel": "Inbegrepen",
     "plans": {
       "free": {
@@ -5852,7 +5849,7 @@
     "priceState": {
       "draft_pricing": "De prijzen zijn niet definitief — er kan nog niets worden gekocht.",
       "owner_confirmed": "De prijzen zijn bevestigd. Op deze pagina wordt niets afgeschreven. Prijzen zijn exclusief btw.",
-      "owner_confirmed_closed": "Online betalen is nog niet geopend; op deze pagina wordt niets afgeschreven. Prijzen zijn exclusief btw."
+      "owner_confirmed_closed": "Prijs exclusief btw."
     },
     "individual": {
       "name": "Bijzondere wensen",
@@ -5864,12 +5861,14 @@
     "priceFree": "€ 0",
     "pricePerMonth": "€{price}/maand",
     "ctaStartFree": "Gratis starten in uw organisatieaccount",
+    "ctaCreateAccount": "Account aanmaken",
+    "ctaOrder": "{plan} bestellen",
     "ctaSubscribe": "Activeren in uw organisatieaccount",
     "faqClosed": [
-      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: START, BUSINESS en PREMIUM zijn betaald; BUSINESS en PREMIUM bieden een grotere schaal, en PREMIUM voegt prioriteitsondersteuning toe. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht. De bureautools om werknemers aan uw klanten aan te bieden zitten in elk plan, ook in Gratis, zonder klantenlimiet.",
+      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: START, BUSINESS en PREMIUM zijn betaald; BUSINESS en PREMIUM bieden een grotere schaal, en PREMIUM voegt prioriteitsondersteuning toe. De bureautools om werknemers aan uw klanten aan te bieden zitten in elk plan, ook in Gratis, zonder klantenlimiet.",
       "Ja. Personen blijven gratis, en een organisatie registreren en haar personeelsbehoeften plaatsen is gratis.",
-      "Online betalen is nog niet open voor het publiek, dus hier kan niets worden gekocht. Registratie en het plaatsen van personeelsbehoeften zijn gratis.",
-      "De plannen START, BUSINESS en PREMIUM kennen geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
+      "U bestelt een plan met een aanvraag: kies het plan en vul uw bedrijfsnaam en e-mailadres in. Op deze pagina wordt niets afgeschreven.",
+      "De plannen START, BUSINESS en PREMIUM kennen geen vaste limiet op actieve posities. Een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
     ]
   },
   "privacySelfService": {
@@ -9578,8 +9577,6 @@
   },
   "planBoundary": {
     "title": "Wat elk plan omvat",
-    "subcopy": "Op deze pagina kan niets worden gekocht en er wordt geen kaart gevraagd. De betaalde plannen worden getoond zodat u weet wat elk plan omvat.",
-    "note": "Plannen beschrijven omvang, geen actieve facturering. Op deze pagina wordt niets in rekening gebracht.",
     "plans": {
       "free_worker": "Gratis Werknemer",
       "worker_plus": "Extra functies voor personen (niet aangeboden)",
@@ -9590,36 +9587,12 @@
       "company_business": "BUSINESS",
       "company_premium": "PREMIUM"
     },
-    "access": {
-      "free": "Gratis",
-      "payment_not_enabled": "Nog niet te koop",
-      "internal": "Intern"
-    },
-    "audience": {
-      "worker": "Werknemer",
-      "company": "Bedrijf",
-      "agency": "Uitzendbureau",
-      "admin": "Admin"
-    },
-    "cta": {
-      "use": "Nu beschikbaar",
-      "request_pilot_access": "Eerste klanten worden door het team ingericht",
-      "contact": "Individueel geregeld"
-    },
     "readiness": {
       "draft_pricing": "Geen enkele prijs hier is definitief en er kan nog niets worden gekocht.",
       "owner_confirmed": "De betaalde plannen kunnen niet worden gekocht totdat online betalen is geopend."
     },
     "featuresLabel": "Omvat",
     "limitValue": "tot {count} zodra betaalde plannen starten",
-    "freeToday": {
-      "freeTitle": "Vandaag gratis",
-      "free": "Alles wat u vandaag in het product kunt gebruiken is gratis, en er wordt geen kaart gevraagd.",
-      "paidTitle": "Betaald plan",
-      "paid": "Nog niet te koop.",
-      "preparedTitle": "Betaald, nog niet te koop",
-      "prepared": "Er is geen betaalpagina en er kan niets worden gekocht. Eerste klanten krijgen de functies van het betaalde plan rechtstreeks van het team."
-    },
     "features": {
       "worker_profile": "Werknemersprofiel",
       "worker_journal": "Werkjournaal",
@@ -10032,7 +10005,6 @@
     "banner": {
       "badge": "Vroege toegang",
       "bodyLive": "Het plan START kan in het account via een veilige betaling worden geactiveerd. De eerste klanten bedienen we nog steeds rechtstreeks: een personeelsaanvraag indienen is gratis en de definitieve omvang wordt vóór de start afgesproken.",
-      "body": "Publieke betalingen zijn nog niet ingeschakeld. De eerste klanten worden direct bediend: een personeelsaanvraag indienen is gratis, en de definitieve prijs wordt altijd met u bevestigd voordat betaald werk begint.",
       "cta": "Dien een personeelsaanvraag in"
     },
     "title": "Wervingsdienst van UAB “Nonstop Group”",
@@ -10055,7 +10027,7 @@
         "body": "Een vergoeding voor een geslaagde aanname geldt alleen wanneer die vooraf met u is afgesproken. Het bedrag en de voorwaarden worden schriftelijk bevestigd voordat betaald werk begint. Een aparte coördinatievergoeding geldt alleen wanneer document- of onboardingcoördinatie daadwerkelijk wordt geleverd."
       }
     ],
-    "note": "Er lopen twee dingen naast elkaar, en deze pagina beschrijft het tweede. Het platform zelf werkt automatisch: het vacatureoverzicht is openbaar, de match-preview is open zonder account, en een ingediende aanvraag levert een gerangschikte kandidatenlijst met uitleg waarom iemand past — een aanvraag indienen is kosteloos. De betaalde dienst hierboven is het menselijke deel: een medewerker leest uw aanvraag, neemt contact op en controleert de lijst met de hand voordat iemand wordt voorgesteld. Een heel team kan zich al als één geheel op uw aanvraag aanbieden en, zodra beide kanten akkoord zijn, als één team in uw project instappen; de automatische kandidatenlijst stelt nog niet hele teams voor — ze rangschikt mensen één voor één.",
+    "note": "Er lopen twee dingen naast elkaar, en deze pagina beschrijft het tweede. Het platform zelf werkt automatisch: het vacatureoverzicht en de match-preview zijn openbaar, en een ingediende aanvraag levert een gerangschikte kandidatenlijst met uitleg waarom iemand past — een aanvraag indienen is kosteloos. De betaalde dienst hierboven is het menselijke deel: een medewerker leest uw aanvraag, neemt contact op en controleert de lijst met de hand voordat iemand wordt voorgesteld. Een heel team kan zich al als één geheel op uw aanvraag aanbieden en, zodra beide kanten akkoord zijn, als één team in uw project instappen; de automatische kandidatenlijst stelt nog niet hele teams voor — ze rangschikt mensen één voor één.",
     "ctaLabel": "Dien een personeelsaanvraag in →"
   },
   "adminLaunchReadiness": {
@@ -10841,7 +10813,7 @@
     "profession": "Sector & type werk dat nodig is",
     "country": "Land",
     "countryHelp": "Selecteer het land waar de werknemers nodig zijn.",
-    "honestNote": "Vul uw aanvraag in — wij structureren die netjes en bereiden die voor op opvolging. Niets wordt automatisch gepubliceerd.",
+    "honestNote": "Niets wordt automatisch gepubliceerd.",
     "countries": {
       "LT": "Litouwen",
       "LV": "Letland",
@@ -10902,12 +10874,12 @@
     "aiNone": "Er is geen suggestie gegenereerd — controleer uw gegevens.",
     "statusInvalid": "Sommige gegevens moeten worden aangepast. Controleer het formulier.",
     "statusError": "Er is iets misgegaan. Probeer het opnieuw.",
-    "bridgeNote": "Voor een aanvraag hebt u geen account nodig. Na de ontvangstbevestiging kunt u de aanvraag overnemen met een gratis bedrijfsaccount met hetzelfde e-mailadres. Bevestig eerst dit adres. In uw account kunt u ook vacatures plaatsen en kandidaten bewaren.",
+    "bridgeNote": "Na de ontvangstbevestiging kunt u de aanvraag overnemen met een gratis bedrijfsaccount met hetzelfde e-mailadres. Bevestig eerst dit adres. In uw account kunt u ook vacatures plaatsen en kandidaten bewaren.",
     "bridgeSignup": "Maak een gratis account aan",
     "bridgeLogin": "Heeft u al een account? Log in",
     "autoSuggested": "Voorgesteld op basis van uw beschrijving — controleer en pas aan waar nodig. Niets wordt automatisch ingediend.",
     "preparedTitle": "We konden de ontvangst van uw aanvraag niet bevestigen",
-    "preparedBody": "Controleer uw gegevens en probeer het over een paar minuten opnieuw. U hebt hiervoor geen account nodig.",
+    "preparedBody": "Controleer uw gegevens en probeer het over een paar minuten opnieuw.",
     "receivedTitle": "Aanvraag ontvangen",
     "receivedBody": "We hebben uw aanvraag ontvangen en bewaren die voor opvolging met u. Om die in een account te zien, maakt u een bedrijfsaccount aan of logt u in met hetzelfde e-mailadres dat u hier heeft opgegeven. Zodra u heeft laten zien dat het adres van u is, verschijnt de aanvraag bij de aanvragen in uw account en kunt u die daar overnemen. Ze wordt niet automatisch gekoppeld, en een account met een ander adres ziet haar niet.",
     "partnerRouteTitle": "Voor bouwaanvragen — een route via partnerbedrijven",
@@ -14286,7 +14258,7 @@
   "calculators": {
     "projectCost": {
       "title": "Werk- en projectkostencalculator",
-      "lede": "Bereken de kosten van een klus of project met uw eigen cijfers — werknemers, uren, tarieven, materialen en extra kosten. Geschikt voor bouw, logistiek, schoonmaak, horeca, productie, zorg, administratie, IT-diensten en meer. Gratis, zonder account, er wordt niets opgeslagen.",
+      "lede": "Bereken de kosten van een klus of project met uw eigen cijfers — werknemers, uren, tarieven, materialen en extra kosten. Geschikt voor bouw, logistiek, schoonmaak, horeca, productie, zorg, administratie, IT-diensten en meer. Gratis, er wordt niets opgeslagen.",
       "honesty": {
         "title": "Hoe deze calculator werkt",
         "body": "Elk bedrag wordt uitsluitend berekend uit de cijfers die u invoert, met transparante rekenkunde. Het resultaat is een voorlopige raming om te plannen — geen offerte, en er worden geen marktprijzen aangenomen.",
@@ -14359,9 +14331,9 @@
         "csv": "CSV downloaden",
         "print": "Afdrukken / opslaan als pdf",
         "ctaTitle": "Maak van deze raming een echte personeelsaanvraag",
-        "ctaBody": "Met een account gaan het aantal werknemers en het land mee naar de personeelsaanvraag; de rest van de raming kunt u daar aanvullen. Zonder account gebruikt u het publieke formulier.",
+        "ctaBody": "Met een account gaan het aantal werknemers en het land mee naar de personeelsaanvraag; de rest van de raming kunt u daar aanvullen.",
         "ctaDashboard": "Personeelsbehoefte aanmaken (met account)",
-        "ctaCompanyNeed": "Behoefte beschrijven zonder account",
+        "ctaCompanyNeed": "Behoefte beschrijven",
         "ctaCompanyNeedHelp": "Het publieke formulier ontvangt alleen uw aantal werknemers en land — geen prijzen en geen beschrijvingen."
       }
     }
