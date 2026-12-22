@@ -12843,6 +12843,7 @@
     "draftSaveButton": "Save draft privately",
     "draftSaving": "Saving…",
     "draftSavedPrivate": "Draft saved privately — visible only to you",
+    "draftOtherOrganization": "You have an unfinished need draft in another organization. Finish or discard it there first.",
     "draftSaveError": "Could not save the draft. Please try again."
   },
   "workerPrefs": {

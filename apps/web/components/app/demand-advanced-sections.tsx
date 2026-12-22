@@ -51,6 +51,8 @@ import type { RequirementPriorityKey, RequirementTier } from "@/lib/demand/struc
 import {
   DEDUCTION_AMOUNT_RULE,
   DEMAND_NUMBER_FIELDS,
+  LAST_DEMAND_DATE,
+  payRule,
 } from "@/lib/demand/structured-demand-form";
 import type {
   AdvancedDemandFormState,
@@ -192,11 +194,14 @@ function DateField({
   label,
   value,
   onValue,
+  min,
   testId,
 }: {
   label: string;
   value: string;
   onValue: (v: string) => void;
+  /** The day this one is not before; "" when none is stated. */
+  min?: string;
   testId?: string;
 }) {
   return (
@@ -205,6 +210,8 @@ function DateField({
       <Input
         type="date"
         value={value}
+        min={min || undefined}
+        max={LAST_DEMAND_DATE}
         onChange={(e) => onValue(e.target.value)}
         data-testid={testId}
       />
@@ -347,7 +354,7 @@ export function DemandAdvancedSections({
   offer?: boolean;
 }) {
   const t = useTranslations("structuredDemand");
-  /** A cluster holding an unreadable number stays open until it is corrected. */
+  /** A cluster holding a wrong number or date stays open until it is corrected. */
   const toggle = (id: string, root: ParentNode | null) => {
     if (open[id] && reportUnreadableNumbers(root)) return;
     onOpen(id, !open[id]);
@@ -492,12 +499,16 @@ export function DemandAdvancedSections({
           <DateField
             label={t("startLatestLabel")}
             value={state.startLatest}
+            min={state.startEarliest}
             onValue={(v) => onChange({ startLatest: v })}
+            testId="sdv2-start-latest"
           />
           <DateField
             label={t("endDateLabel")}
             value={state.endDate}
+            min={state.startEarliest}
             onValue={(v) => onChange({ endDate: v })}
+            testId="sdv2-end-date"
           />
           <DateField
             label={t("applicationDeadlineLabel")}
@@ -551,7 +562,7 @@ export function DemandAdvancedSections({
             testId="sdv2-comp-min"
           />
           <NumberField
-            rule={DEMAND_NUMBER_FIELDS.compMax.rule}
+            rule={payRule(state, "compMax")}
             label={t("compMaxLabel")}
             value={state.compMax}
             onValue={(v) => onChange({ compMax: v })}
@@ -584,10 +595,11 @@ export function DemandAdvancedSections({
             options={enumOptions("paymentFrequency", PAYMENT_FREQUENCIES)}
           />
           <NumberField
-            rule={DEMAND_NUMBER_FIELDS.guaranteedBase.rule}
+            rule={payRule(state, "guaranteedBase")}
             label={t("guaranteedBaseLabel")}
             value={state.guaranteedBase}
             onValue={(v) => onChange({ guaranteedBase: v })}
+            testId="sdv2-guaranteed-base"
           />
           <NumberField
             rule={DEMAND_NUMBER_FIELDS.perDiem.rule}

@@ -229,7 +229,7 @@ export const COMPANY_EXECUTORS: {
           country: input.country ?? undefined,
           notes: input.notes ?? undefined,
         });
-        return row
+        return "id" in row
           ? { ok: true, data: { requestId: row.id, status: "draft" } }
           : { ok: false, code: "save_failed" };
       } catch {
@@ -265,7 +265,8 @@ export const COMPANY_EXECUTORS: {
     if (r.code === "over_open_need_limit") {
       return { ok: false, code: r.next === "individual_plan" ? "over_open_need_limit_individual" : "over_open_need_limit_upgrade" };
     }
-    return { ok: false, code: r.code };
+    // The chat already has words for fields that contradict each other.
+    return { ok: false, code: r.code === "invalid_details" ? "invalid" : r.code };
   },
 
   "company.confirm-need": async (input, ctx) =>

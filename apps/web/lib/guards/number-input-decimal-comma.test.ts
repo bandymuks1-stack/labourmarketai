@@ -89,9 +89,9 @@ describe("the native number input is not used", () => {
 
   it("a plain-button save stops at any wrong number on screen, not only an unreadable one", () => {
     const shown: string[] = [];
-    const field = (name: string, customError: boolean, willValidate = true) => ({
+    const field = (name: string, customError: boolean, willValidate = true, date: Partial<ValidityState> = {}) => ({
       willValidate,
-      validity: { customError },
+      validity: { customError, ...date },
       closest: () => null,
       reportValidity: () => shown.push(name),
     });
@@ -99,6 +99,9 @@ describe("the native number input is not used", () => {
     expect(reportUnreadableNumbers(root(field("good", false), field("disabled", true, false)))).toBe(false);
     expect(reportUnreadableNumbers(root(field("good", false), field("out of range", true), field("next", true)))).toBe(true);
     expect(shown).toEqual(["out of range"]);
+    // A date answers too: half typed it reads as "", and it has limits.
+    for (const problem of ["badInput", "rangeUnderflow", "rangeOverflow"])
+      expect(reportUnreadableNumbers(root(field("date", false, true, { [problem]: true }))), problem).toBe(true);
     expect(reportUnreadableNumbers(null)).toBe(false);
   });
 
@@ -118,10 +121,11 @@ describe("the native number input is not used", () => {
   it("the need form reads its state before a step is left and before sending", () => {
     const src = SCREENS.find((s) => s.file === "components/app/demand-request-button.tsx")!.src;
     const body = (name: string) => src.split(`function ${name}(`)[1]!.split("\n  }\n")[0]!;
-    expect(body("holdsWrongNumber")).toMatch(/firstWrongDemandNumber\(adv\)/);
+    expect(body("holdsWrongNumber")).toMatch(/firstWrongDemandField\(adv\)/);
     for (const name of ["goNext", "goBack"]) expect(body(name), name).toMatch(/if \(step === 2 && holdsWrongNumber\(\)\) return;/);
     expect(body("create").indexOf("holdsWrongNumber()")).toBeGreaterThan(0);
     expect(body("create").indexOf("holdsWrongNumber()")).toBeLessThan(body("create").indexOf('setState("sending")'));
+    expect(body("saveAsDraft")).toMatch(/if \(holdsWrongNumber\(\)\) return;\s+setDraftState\("saving"\)/);
   });
 
   it("a discarded journal figure does not take the focus from the active one", () => {

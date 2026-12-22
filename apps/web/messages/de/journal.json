@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (über Team {team})",
   "projectClient": "{project} (Kundenprojekt)",
   "unconfirmedTimeBlocked": "{count, plural, one {# erfasste Dauer wartet noch auf Ihre Durchsicht und würde nicht gespeichert.} other {# erfasste Dauern warten noch auf Ihre Durchsicht und würden nicht gespeichert.}} Behalten oder entfernen Sie sie zuerst.",
+  "timeMismatch": "Die Zeit ({time}) passt nicht zu den Arbeiten ({items}). Korrigieren Sie die Zeit oder die Arbeiten.",
   "entry": {
     "reviewedBy": "Überprüft von",
     "confirmerRole": {

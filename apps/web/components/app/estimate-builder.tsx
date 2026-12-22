@@ -11,6 +11,7 @@ import {
   computeEstimate,
   validateEstimateInputs,
   hasMeaningfulEstimate,
+  hasTypedEstimate,
   estimateAssumptionKeys,
   estimateMissingInfoKeys,
   EMPTY_ESTIMATE_INPUTS,
@@ -39,14 +40,18 @@ export function EstimateBuilder({
   onChange: (next: EstimateInputs) => void;
 }) {
   const t = useTranslations("auth.dashboard.wow.demand.estimate");
-  const [open, setOpen] = useState(hasMeaningfulEstimate(inputs));
+  const [open, setOpen] = useState(false);
+  // What is typed is never behind a closed panel (a reopened draft, a step back).
+  const typed = hasTypedEstimate(inputs);
+  if (typed && !open) setOpen(true);
 
   const set = <K extends keyof EstimateInputs>(key: K, value: EstimateInputs[K]) =>
     onChange({ ...inputs, [key]: value });
   const setNum = (key: keyof EstimateInputs) => (v: string) =>
     set(key, (parseTypedNumber(v, 2) ?? 0) as EstimateInputs[typeof key]);
 
-  const problems = validateEstimateInputs(inputs);
+  // An unfinished estimate holds the step, so it says what is missing.
+  const problems = validateEstimateInputs(inputs, typed);
   const result = computeEstimate(inputs);
   const meaningful = hasMeaningfulEstimate(inputs);
 

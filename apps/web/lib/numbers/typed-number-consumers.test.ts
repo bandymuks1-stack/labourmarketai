@@ -6,7 +6,7 @@ import {
   DEMAND_NUMBER_FIELDS,
   EMPTY_ADVANCED_DEMAND_STATE,
   buildStructuredV2Input,
-  firstWrongDemandNumber,
+  firstWrongDemandField,
 } from "@/lib/demand/structured-demand-form";
 import { parseAmountToCents, sanitizeStructuredDemandV2 } from "@/lib/demand/structured-demand-v2";
 import { packDecimals, type AreaQuantityInputs } from "@/lib/estimate/packs/area-quantity-v1";
@@ -63,27 +63,27 @@ describe("a typed figure reaches storage unchanged, or is refused", () => {
 
   it("the need form finds every number it would lose, in the state", () => {
     const state = (patch: object) => ({ ...EMPTY_ADVANCED_DEMAND_STATE, accommodationState: "offered", ...patch });
-    expect(firstWrongDemandNumber(EMPTY_ADVANCED_DEMAND_STATE)).toBeNull();
+    expect(firstWrongDemandField(EMPTY_ADVANCED_DEMAND_STATE)).toBeNull();
     for (const [name, { section, rule }] of Object.entries(DEMAND_NUMBER_FIELDS)) {
-      expect(firstWrongDemandNumber(state({ [name]: "1.250" })), name).toBe(section);
-      expect(firstWrongDemandNumber(state({ [name]: "-5" })), name).toBe(section);
-      expect(firstWrongDemandNumber(state({ [name]: String(rule.max! + 1) })), name).toBe(section);
+      expect(firstWrongDemandField(state({ [name]: "1.250" })), name).toBe(section);
+      expect(firstWrongDemandField(state({ [name]: "-5" })), name).toBe(section);
+      expect(firstWrongDemandField(state({ [name]: String(rule.max! + 1) })), name).toBe(section);
       // What the check lets through, the schema keeps.
       for (const edge of [rule.min!, rule.max!]) {
         const s = state({ [name]: String(edge) });
-        expect(firstWrongDemandNumber(s), `${name} ${edge}`).toBeNull();
+        expect(firstWrongDemandField(s), `${name} ${edge}`).toBeNull();
         if (name === "guaranteedBase") continue; // compared with the minimum pay as well
         expect(sanitizeStructuredDemandV2(buildStructuredV2Input(s)), `${name} ${edge}`).not.toBeNull();
       }
     }
     const deductions = [{ kind: "transport" as const, amount: "1,250", period: "" as const }];
-    expect(firstWrongDemandNumber(state({ deductions }))).toBe("compensation");
-    expect(firstWrongDemandNumber(state({ compMin: "20,4", hoursPerWeek: "40" }))).toBeNull();
+    expect(firstWrongDemandField(state({ deductions }))).toBe("compensation");
+    expect(firstWrongDemandField(state({ compMin: "20,4", hoursPerWeek: "40" }))).toBeNull();
   });
 
   it("a figure left in a hidden accommodation field neither holds the need nor costs it its pay", () => {
     const s = { ...EMPTY_ADVANCED_DEMAND_STATE, compMin: "20,4", accommodationState: "not_offered", distanceKm: "999" };
-    expect(firstWrongDemandNumber(s)).toBeNull();
+    expect(firstWrongDemandField(s)).toBeNull();
     expect(sanitizeStructuredDemandV2(buildStructuredV2Input(s))?.compensation?.min_cents).toBe(2040);
   });
 

@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (per komandą {team})",
   "projectClient": "{project} (kliento projektas)",
   "unconfirmedTimeBlocked": "{count, plural, one {# užfiksuota trukmė dar laukia jūsų peržiūros ir nebūtų išsaugota.} few {# užfiksuotos trukmės dar laukia jūsų peržiūros ir nebūtų išsaugotos.} other {# užfiksuotų trukmių dar laukia jūsų peržiūros ir nebūtų išsaugotos.}} Pirma palikite arba pašalinkite.",
+  "timeMismatch": "Laikas ({time}) nesutampa su darbais ({items}). Pataisykite laiką arba darbus.",
   "entry": {
     "reviewedBy": "Peržiūrėjo",
     "confirmerRole": {
