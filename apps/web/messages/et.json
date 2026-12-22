@@ -68,11 +68,11 @@
           "q": "[EN] How much does it cost agencies?"
         },
         {
-          "a": "[EN] Yes — public, agencies-only or direct, per worker and per demand.",
+          "a": "[EN] Each person decides whether employers can find their profile. You decide which client to propose them to, and the person accepts or declines the job.",
           "q": "[EN] Can we control worker visibility?"
         },
         {
-          "a": "[EN] Yes, with assignment status tracking so nothing is double-booked.",
+          "a": "[EN] Yes, you can propose the same person for several clients' needs. The platform does not stop double-booking, so check availability before you propose.",
           "q": "[EN] Can one worker serve multiple clients?"
         }
       ]
@@ -90,21 +90,21 @@
           "title": "[EN] Connect to client demand"
         },
         {
-          "desc": "[EN] Track active, pending and available.",
-          "title": "[EN] Manage assignments"
+          "desc": "[EN] Propose a person for a shared need and see the client's decision.",
+          "title": "[EN] Propose candidates"
         },
         {
-          "desc": "[EN] Add capacity where demand is rising.",
-          "title": "[EN] Grow your pool"
+          "desc": "[EN] Invite more client companies.",
+          "title": "[EN] Add clients"
         }
       ]
     },
     "pool": {
       "bullets": [
-        "[EN] Pool size — every managed worker at a glance.",
-        "[EN] Trade breakdown — capacity by skill, live.",
-        "[EN] Assignment status — Active, Pending, Available.",
-        "[EN] Multi-client — place the right people across clients."
+        "[EN] Roster — every person you manage, with their link status.",
+        "[EN] Availability — as each person has stated it.",
+        "[EN] Client needs — the needs connected clients have shared with you.",
+        "[EN] Offers — the candidates you proposed and each client's decision."
       ],
       "eyebrow": "[EN] Your control room",
       "headline": {
@@ -898,18 +898,18 @@
           "title": "[EN] Manage your pool"
         },
         {
-          "body": "[EN] Share client needs and place the right people faster with explainable fit direction.",
+          "body": "[EN] Propose people for client needs, with the fit direction explained.",
           "title": "[EN] Broker with leverage"
         },
         {
-          "body": "[EN] Choose what is public, agencies-only, or direct — you control exposure.",
-          "title": "[EN] Visibility controls"
+          "body": "[EN] Invite a client company. The client shares a need with you, and you propose candidates for it.",
+          "title": "[EN] Client connections"
         }
       ],
       "cta": "[EN] Create an agency account",
       "eyebrow": "[EN] For agencies",
       "screenshot": "[EN] Agency mode flow",
-      "subcopy": "[EN] Manage your managed workers, post demand on behalf of clients, and broker introductions — all in one place.",
+      "subcopy": "[EN] Manage your workers, prepare needs for your clients, and propose candidates — all in one place.",
       "title": "[EN] Your pool,",
       "titleAccent": "[EN] in motion."
     },
@@ -1043,7 +1043,6 @@
     ],
     "faqTitle": "[EN] Pricing FAQ",
     "featuresLabel": "[EN] Includes",
-    "planCta": "Liitu selle plaani ootenimekirjaga",
     "plans": {
       "agency": {
         "features": [
@@ -1112,7 +1111,7 @@
     },
     "subcopyLive": "Hinnad kehtivad. Aktiveerimine toimub organisatsiooni kontol turvalise Stripe'i makse kaudu; sellel lehel midagi ei võeta.",
     "subcopy": "Hinnad ei ole veel lõplikud ning arveldust ei käivitata sinu eest sellel lehel. Allolevad tasemed kirjeldavad mahtu; aktiveerimine on käsitsi — võta ühendust ning kinnitame hinna ja mahu enne igasugust alustamist.",
-    "subcopyConfirmed": "Hinnad on kinnitatud. Veebipõhine aktiveerimine ei ole veel avatud — liitu ootenimekirjaga, võtame ühendust ja käivitame organisatsiooni käsitsi; sellel lehel midagi ei võeta.",
+    "subcopyConfirmed": "Registreerimine on tasuta nii inimestele kui ka organisatsioonidele ja tööjõuvajaduse avaldamine on tasuta. Pakutakse nelja plaani: tasuta plaan ning tasulised START, BUSINESS ja PREMIUM. Veebimakse ei ole veel avatud: valige plaan ja saatke tellimuspäring.",
     "trialNote": "Organisatsiooni esimene tellimus algab 14-päevase prooviperioodiga. Pärast seda võetakse kaardilt kuuhind; tühistada saab enne prooviperioodi lõppu.",
     "title": "[EN] Simple tiers,",
     "titleAccent": "[EN] set fairly.",
@@ -1126,6 +1125,8 @@
     "priceFree": "€0",
     "pricePerMonth": "€{price}/month",
     "ctaStartFree": "Start free in your organization account",
+    "ctaCreateAccount": "Loo konto",
+    "ctaOrder": "Telli {plan}",
     "ctaSubscribe": "Aktiveeri organisatsiooni kontol",
     "priceState": {
       "owner_confirmed": "Hinnad on kinnitatud. Sellel lehel midagi ei võeta."
@@ -2556,7 +2557,7 @@
     "title": "[EN] Scouting",
     "intro": "[EN] Pick one of your structured needs to see matching workers, why they fit, and shortlist them.",
     "pickDemand": "[EN] Pick a need",
-    "noDemands": "[EN] You have no needs yet. Create a need first, then structure its required skills.",
+    "noDemands": "Vajadusi veel pole. Kirjeldage tööd ja näete, kes selleks sobib.",
     "unstructuredTag": "[EN] not structured",
     "notStructured": "[EN] This need has no structured skills yet, so no match can be computed. Structure the required skills first.",
     "needsSetup": "[EN] Scouting is not available yet on this environment.",
@@ -2674,14 +2675,17 @@
       "done": "{count, plural, one {# inimene salvestati lühinimekirja.} other {# inimest salvestati lühinimekirja.}}",
       "partial": "Kõiki ei salvestatud: nende kohta on vahepeal otsustatud või nad ei sobi enam. Allolev nimekiri on ajakohane.",
       "closed": "See vajadus on suletud, seega kedagi ei salvestatud."
-    }
+    },
+    "needNotAvailable": "See vajadus pole siin saadaval."
   },
   "waze": {
     "open": "Ava Waze'is"
   },
   "accountBilling": {
+    "validUntil": "Kehtib kuni {date}",
     "manage": {
-      "personalOpen": "Isiklike ostude makseviisid ja arved"
+      "personalOpen": "Isiklike ostude makseviisid ja arved",
+      "choosePlan": "Vali pakett"
     },
     "cancelOwn": {
       "open": "Tühista tellimus {plan}",
@@ -2745,6 +2749,9 @@
       "donePeriodEnd": "Muudatus on kavandatud jooksva perioodi lõppu.",
       "keep": "Jää paketile {plan} (tühistab plaanitud ülemineku väiksemale paketile)",
       "kept": "Plaanitud muudatus on tühistatud. Praegune pakett jätkub."
+    },
+    "subscribe": {
+      "priceExclVat": "{price} €/kuus km-ta"
     }
   },
   "structuredDemand": {
@@ -3063,7 +3070,8 @@
     "actions": {
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
-      "needClosed": "Tööandja sulges selle vajaduse, seega ei saa pakkumist enam vastu võtta. Saate selle siiski tagasi lükata."
+      "needClosed": "Tööandja sulges selle vajaduse, seega ei saa pakkumist enam vastu võtta. Saate selle siiski tagasi lükata.",
+      "interestWithdrawn": "Võtsite oma huvi selle vajaduse vastu tagasi, seega ei saa seda pakkumist praegu vastu võtta. Vastuvõtmiseks näidake vajaduse vastu uuesti huvi või lükake pakkumine tagasi."
     },
     "propose": {
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
@@ -3132,6 +3140,17 @@
     "termsChanged": "Ettevõte muutis tingimusi. Olid nõustunud: {previous}. Otsusta uute kuupäevade üle uuesti."
   },
   "adminBilling": {
+    "invoicePlan": {
+      "title": "Arvega makstud pakett",
+      "organization": "Organisatsioon",
+      "until": "Kehtib kuni",
+      "invoice": "Arve number",
+      "end": "Lõpeta kohe",
+      "invalid": "Kontrollige kuupäeva ja arve numbrit.",
+      "noOwner": "Sellel organisatsioonil pole omanikku.",
+      "hasSubscription": "Sellel organisatsioonil on kaardiga makstav tellimus. Tühistage see esmalt Stripe'is.",
+      "openCheckout": "Sellel organisatsioonil on lõpetamata kaardimakse. Proovige uuesti 45 minuti pärast."
+    },
     "tax": {
       "title": "[EN] Stripe Tax review",
       "switchOn": "[EN] Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",
@@ -4149,10 +4168,10 @@
         "description": "[EN] Description (optional)",
         "availability": "[EN] Availability",
         "notStated": "[EN] Not stated",
-        "locationCountry": "[EN] Your country",
+        "locationCountry": "Teie riik",
         "countryCodePlaceholder": "[EN] e.g. LT",
         "preferredCountries": "[EN] Preferred countries",
-        "preferredCountriesPlaceholder": "[EN] e.g. NL, DE",
+        "preferredCountriesPlaceholder": "nt Holland, Saksamaa",
         "salaryMin": "[EN] Salary from (€)",
         "salaryMax": "[EN] Salary to (€)",
         "willingToRelocate": "[EN] Willing to relocate?",
@@ -4160,7 +4179,7 @@
         "needsAccommodation": "[EN] Need accommodation?",
         "availabilityNote": "[EN] Note (optional)",
         "availabilityNotePlaceholder": "[EN] e.g. available from August, prefer 2-week rotations",
-        "availableFrom": "Saadaval alates (AAAA-KK-PP)",
+        "availableFrom": "Saadaval alates",
         "demandDescription": "Kirjelda vajadust",
         "demandDescriptionPlaceholder": "Nt: vaja 4 müürseppa Kaunases alates augustist, töö 3 kuud, vajalik kogemus",
         "demandRole": "Roll",
@@ -7185,7 +7204,12 @@
     },
     "correct": "Paranda",
     "correctCancel": "Tühista",
-    "correctHint": "Salvestamisel luuakse uus kirje ja algne jääb selle kõrvale alles — midagi ei kustutata."
+    "correctHint": "Salvestamisel luuakse uus kirje ja algne jääb selle kõrvale alles — midagi ei kustutata.",
+    "exportLink": "Laadi alla töötajate tunnid",
+    "noWorkers": "Ettevõttega ei ole veel ühendatud ühtegi töötajat.",
+    "unconnected": "Imporditud, kuid veel ühendamata: {count, plural, one {# inimene} other {# inimest}}.",
+    "unconnectedError": "Imporditud inimeste arvu ei õnnestunud lugeda.",
+    "inviteWorkers": "Kutsu töötajaid"
   },
   "companyHome": {
     "eyebrow": "Teie organisatsioon praegu",
@@ -8871,7 +8895,7 @@
   },
   "candidatePipeline": {
     "recheck": {
-      "withdrew": "See inimene loobus sellest vajadusest. Midagi ei saadetud.",
+      "notAvailable": "See inimene ei ole selle vajaduse jaoks saadaval. Midagi ei saadetud ega muudetud.",
       "interestUnread": "Tõstetud käsi ei õnnestunud praegu lugeda, seega midagi ei saadetud. Proovige hetke pärast uuesti."
     }
   },
@@ -8995,12 +9019,12 @@
     "summary": "{count, plural, one {# avatud kuulutus} other {# avatud kuulutust}} ametile „{profession}“ {countries, plural, one {# riigis} other {# riigis}}.",
     "none": "Ametile „{profession}“ praegu kuulutusi ei ole.",
     "derived": "kirjete põhjal",
-    "countriesTitle": "Riigid — avage sealsed tööd",
+    "countriesTitle": "Riigid",
     "ads": "{count, plural, one {# kuulutus} other {# kuulutust}}",
     "scopeWindow": "Riigid ja oskused on loetud {window} uusimast kuulutusest.",
-    "provenTitle": "Teie tõendatud oskused, mida tööandjad küsivad",
-    "onCvTitle": "Teie CV-s, kuid veel kinnitatud tööga tõendamata",
-    "notYetTitle": "Sageli küsitud, kuid veel mitte teie CV-s",
+    "provenTitle": "Tõendatud oskused",
+    "onCvTitle": "Veel kinnitamata",
+    "notYetTitle": "CV-s puudub",
     "askedIn": "{count, plural, one {# kuulutuses} other {# kuulutuses}}",
     "allJobs": "Kõik tööd: {profession}",
     "openMap": "Ava turukaart",
@@ -9070,5 +9094,59 @@
   "qualificationRecognitions": {
     "seeOnCv": "Vaadake seda oma elavas CV-s",
     "seeWork": "Avatud töö: {profession}"
+  },
+  "teamDemandOffer": {
+    "refusal": {
+      "crew_not_available": "See brigaad ei ole selle vajaduse jaoks saadaval. Midagi ei muudetud."
+    }
+  },
+  "reports": {
+    "org": {
+      "hours": {
+        "title": "Töötajate tunnid",
+        "from": "Alates",
+        "to": "Kuni",
+        "failed": "Tunde ei õnnestunud lugeda. Proovige uuesti.",
+        "file": {
+          "columns": {
+            "worker": "Töötaja",
+            "date": "Kuupäev",
+            "site": "Objekt",
+            "project": "Projekt",
+            "hours": "Tunnid",
+            "days": "Päevad",
+            "confirmation": "Kinnitus",
+            "source": "Allikas",
+            "notCountedHours": "Arvestamata tunnid",
+            "notCountedDays": "Arvestamata päevad",
+            "notCountedReason": "Arvestamata jätmise põhjus",
+            "workerId": "Töötaja ID"
+          },
+          "unknown": "Teadmata",
+          "confirmation": {
+            "approved": "Kinnitatud",
+            "awaiting": "Ootab kinnitust",
+            "recorded": "Kirjas, kinnitamata",
+            "returned": "Tagastatud parandamiseks",
+            "rejected": "Tagasi lükatud"
+          },
+          "source": {
+            "company": "Ettevõtte arvestus",
+            "journal": "Tööpäevik"
+          },
+          "notCounted": {
+            "rejected": "Tagasi lükatud",
+            "companyRecord": "Selle päeva tunnid märkis ettevõte"
+          }
+        }
+      }
+    }
+  },
+  "marketplaceListings": {
+    "formPriceNoteLabel": "Hind sõnadega",
+    "formPriceNotePlaceholder": "nt kokkuleppel",
+    "formAmountLabel": "Hind",
+    "formExpiryHint": "Pärast seda kuupäeva teised kuulutust enam ei näe.",
+    "priceHint": "Makseid siin ei võeta."
   }
 }

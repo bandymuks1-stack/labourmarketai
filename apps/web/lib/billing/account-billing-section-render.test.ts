@@ -122,6 +122,17 @@ vi.mock("@/lib/billing/org-invoices", () => ({
   readOrganizationInvoices: vi.fn(async () => invoiceRead.result),
 }));
 
+const offer = vi.hoisted(() => ({
+  orderable: ["company_pilot"] as string[],
+  rows: [] as { slug: string; name_lt: null; name_en: null; price_eur_monthly: number | null }[] | null,
+}));
+vi.mock("@/lib/billing/orderable-plans", () => ({ orderablePaidPlanKeys: () => offer.orderable }));
+vi.mock("@/lib/marketing/plans", () => ({ getPlans: vi.fn(async () => offer.rows) }));
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement } = await import("react");
+  return { Link: (p: Record<string, unknown>) => createElement("a", p) };
+});
+
 import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
 import { AccountBillingSection } from "@/components/app/account-billing-section";
 
@@ -136,6 +147,12 @@ beforeEach(() => {
   profile.lookup.mockReset().mockResolvedValue({ status: "found", customerId: "cus_profile" });
   profile.access.mockReset().mockResolvedValue("allowed");
   state.trialEnabled = true;
+  // Figures no plan has: the page must read them, never carry them.
+  offer.orderable = ["company_pilot"];
+  offer.rows = [
+    { slug: "business", name_lt: null, name_en: null, price_eur_monthly: 77 },
+    { slug: "org_business", name_lt: null, name_en: null, price_eur_monthly: 177.5 },
+  ];
   state.config = { state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" };
   state.ent = {
     ...state.ent,
@@ -394,12 +411,15 @@ describe("Paid Services Terms + business buyer before the order (OI-188)", () =>
       state.locale = loc;
       const html = await render(null);
       const c = catalog(loc).paidTermsConsent as Record<string, string>;
-      for (const key of ["terms", "termsLink", "business", "required"]) {
+      for (const key of ["terms", "termsLink", "business", "required", "addVat", "billingAddress", "country", "street", "city", "postCode", "vatNumber", "vatHint", "vatError", "replaceVat", "checkoutError", "changeError", "vatUnavailable", "vatCorrection", "pendingDowngrade", "scheduleUnknown"]) {
         expect(c[key], `${loc}.${key}`).toBeTruthy();
         expect(c[key], `${loc}.${key}`).not.toMatch(/^\[EN\]/);
       }
       expect(html, loc).toContain('data-testid="paid-terms-accept-company_pilot"');
       expect(html, loc).toContain('data-testid="paid-terms-business-company_pilot"');
+      expect(html, loc).toContain('data-testid="checkout-vat-toggle-company_pilot"');
+      expect(html, loc).toContain(c.addVat);
+      expect(html, loc).not.toContain('name="vatNumber"');
       expect(html, loc).toContain(`href="/${loc}/legal/terms#paid-services-terms"`);
       expect(html, loc).toMatch(/<button[^>]*disabled=""[^>]*data-testid="test-checkout-company_pilot"/);
       expect(html, loc).not.toContain("MISSING:");
@@ -579,5 +599,41 @@ describe("a payer who left the organization", () => {
       cancelOnly.list = [];
     }
     expect(await render(null)).not.toContain('data-testid="billing-cancel-own"');
+  });
+});
+
+describe("the order buttons say the monthly price and only orderable plans are offered", () => {
+  it("every active locale: the plan row's figure, excluding VAT, on the button itself", async () => {
+    offer.orderable = ["company_pilot", "company_business"];
+    for (const loc of activeLocales) {
+      state.locale = loc;
+      const html = await render(null);
+      const buttons = [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]);
+      expect(buttons.filter((b) => /\b77\b/.test(b)), loc).toHaveLength(1);
+      expect(buttons.filter((b) => /177[.,]5/.test(b)), loc).toHaveLength(1);
+      expect(html, loc).not.toContain("MISSING:");
+      expect(html, loc).not.toContain("{price}");
+    }
+    state.locale = "en";
+    expect(await render(null)).toContain("€77/month excl. VAT");
+  });
+
+  it("a plan that is not configured is not offered; with none there is no order box", async () => {
+    offer.orderable = ["company_business"];
+    const one = await render(null);
+    expect(one).toContain('data-testid="account-billing-order"');
+    expect(one).not.toContain("Activate the START plan");
+    offer.orderable = [];
+    const none = await render(null);
+    expect(none).not.toContain('data-testid="account-billing-order"');
+    expect(none).not.toContain('data-testid="account-billing-plans-unread"');
+  });
+
+  it("a plan list that could not be read says so instead of offering nothing", async () => {
+    offer.orderable = [];
+    offer.rows = null;
+    const html = await render(null);
+    expect(html).not.toContain('data-testid="account-billing-order"');
+    expect(html).toContain('data-testid="account-billing-plans-unread"');
   });
 });

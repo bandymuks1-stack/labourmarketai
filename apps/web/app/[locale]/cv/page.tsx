@@ -21,7 +21,8 @@ import { HomeTrace } from "@/components/app/home/home-trace";
 import { toActiveLocale } from "@/lib/i18n/config";
 import type { CvSkillTier } from "@/lib/cv-export/skill-tiers";
 import { derivePotentialSkills } from "@/lib/skills/potential-skills";
-import { presentSkills, skillTimeReading, type SkillMagnitude } from "@/lib/cv-export/skill-presentation";
+import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
+import { presentSkills, skillTimeReading, skillUseHours, type SkillMagnitude } from "@/lib/cv-export/skill-presentation";
 import {
   cvSectionVisibility,
   orderSkillsForNeed,
@@ -303,6 +304,7 @@ export default async function VerifiedCvPage({
     claims: cv.declaredClaims,
     practice: cv.skillPractice,
     nameOf: (slug) => tSkill(slug),
+    claimNameOf: (label) => localizeCapabilityLabel(label, locale),
   });
   // A count we could not read is null (see lib/profile/trust-signals.ts). It
   // must never reach the page as a raw value: React renders null as an empty
@@ -828,8 +830,10 @@ export default async function VerifiedCvPage({
   const overviewContexts = new Map(cv.workHistory.filter((context) => context.id).map((context) => [context.id, context]));
   const overviewSkills: CvSkillOverviewRow[] = presentation.groups
     .flatMap((group) => group.items)
-    // The most attributed time first; skills without known time keep their order.
-    .sort((a, b) => (b.practice?.share ?? -1) - (a.practice?.share ?? -1))
+    // The most used first, by whichever is larger: the time the journal gives
+    // to the skill alone, or the time worked together with other work. Never their sum.
+    // Skills without known time keep their order.
+    .sort((a, b) => skillUseHours(b.practice) - skillUseHours(a.practice))
     .slice(0, 6)
     .map((item) => {
       const time = skillTimeReading(item.practice, cv.skillPractice !== null);

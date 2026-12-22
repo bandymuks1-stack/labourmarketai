@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
+import { SAVE_TIMEOUT_MS } from "@/lib/async/with-timeout";
+import type { CountryOption } from "@/lib/location/country-options";
 
 import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 
@@ -26,6 +28,23 @@ export interface PaidTermsConsentLabels {
   locale: string;
   /** null = the terms text is not published yet, so there is nothing to link to. */
   termsHref: string | null;
+  countries: readonly CountryOption[];
+  addVat: string;
+  billingAddress: string;
+  country: string;
+  street: string;
+  city: string;
+  postCode: string;
+  vatNumber: string;
+  vatHint: string;
+  vatError: string;
+  replaceVat: string;
+  checkoutError: string;
+  changeError: string;
+  vatUnavailable: string;
+  vatCorrection: string;
+  pendingDowngrade: string;
+  scheduleUnknown: string;
 }
 
 /**
@@ -68,37 +87,125 @@ export function TestCheckoutButton({
   const [error, setError] = useState<string | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [businessBuyer, setBusinessBuyer] = useState(false);
-  const ready = termsAccepted && businessBuyer;
+  const [includeVat, setIncludeVat] = useState(false);
+  const [priorState, setPriorState] = useState<string | null>(null);
+  const [replace, setReplace] = useState(false);
+  const sending = useRef(false);
+  const ready = termsAccepted && businessBuyer && (!priorState || replace);
+  function invalidate() {
+    setError(null);
+    setPriorState(null);
+    setReplace(false);
+  }
 
-  function start() {
-    if (!ready) return;
+  function start(form: HTMLFormElement) {
+    if (pending || sending.current || !ready || !form.reportValidity()) return;
+    const values = new FormData(form);
+    const field = (name: string) => String(values.get(name) ?? "").trim();
+    const confirmedRemoval = priorState && replace ? { priorStateToken: priorState, replaceSavedTaxIds: true } : undefined;
+    const billingTax = includeVat ? {
+      address: {
+        country: field("country"),
+        line1: field("line1"),
+        city: field("city") || undefined,
+        postalCode: field("postalCode") || undefined,
+      },
+      vatNumber: field("vatNumber"),
+      ...confirmedRemoval,
+    } : confirmedRemoval;
+    if (includeVat && billingTax && "address" in billingTax && (!billingTax.address.line1 || !billingTax.address.country || !billingTax.vatNumber)) {
+      setError("billing_tax_invalid");
+      return;
+    }
+    sending.current = true;
     setError(null);
     startTransition(async () => {
       try {
         const res = await fetch("/api/billing/test-checkout", {
           method: "POST",
+          signal: AbortSignal.timeout(SAVE_TIMEOUT_MS * 2),
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             planKey,
             acceptedTermsVersion: PAID_SERVICES_TERMS.version,
             businessBuyerConfirmed: true,
             locale: consent.locale,
+            ...(billingTax ? { billingTax } : {}),
           }),
         });
-        const data = (await res.json()) as { ok: boolean; url?: string; reason?: string };
+        const data = (await res.json()) as { ok: boolean; url?: string; reason?: string; priorStateToken?: unknown };
+        if (res.status === 409 && data.reason === "billing_tax_confirmation_required" &&
+          typeof data.priorStateToken === "string" && /^[a-f0-9]{64}$/.test(data.priorStateToken)) {
+          setPriorState(data.priorStateToken);
+          setReplace(false);
+          return;
+        }
         if (data.ok && data.url) {
           window.location.href = data.url;
           return;
         }
+        invalidate();
         setError(data.reason ?? "error");
       } catch {
+        invalidate();
         setError("error");
+      } finally {
+        sending.current = false;
       }
     });
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <form
+      method="post"
+      className="flex min-w-0 flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        start(event.currentTarget);
+      }}
+    >
+      <fieldset className="grid min-w-0 gap-2 text-sm text-text-secondary" disabled={pending}>
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" checked={includeVat} aria-expanded={includeVat}
+            onChange={(e) => { invalidate(); setIncludeVat(e.target.checked); }}
+            data-testid={`checkout-vat-toggle-${planKey}`} />
+          {consent.addVat}
+        </label>
+        {includeVat ? (
+          <fieldset className="grid min-w-0 gap-2" onChange={invalidate}>
+            <legend className="pb-2 font-semibold">{consent.billingAddress}</legend>
+            <label className="grid min-w-0 gap-1">{consent.country}
+              <select name="country" required autoComplete="billing country" defaultValue=""
+                className="min-h-11 w-full rounded-md border border-current bg-transparent px-2 text-base">
+                <option value="" disabled>—</option>
+                {consent.countries.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            {([
+              ["line1", consent.street, "billing address-line1", 200],
+              ["city", consent.city, "billing address-level2", 100],
+              ["postalCode", consent.postCode, "billing postal-code", 32],
+              ["vatNumber", consent.vatNumber, "off", 32],
+            ] as const).map(([name, label, autoComplete, maxLength]) => (
+              <label key={name} className="grid min-w-0 gap-1">{label}
+                <input name={name} type="text" autoComplete={autoComplete} maxLength={maxLength}
+                  required={name === "line1" || name === "vatNumber"}
+                  className="min-h-11 w-full rounded-md border border-current bg-transparent px-2 text-base"
+                  aria-describedby={name === "vatNumber" ? id + "-tax-hint" : undefined} />
+              </label>
+            ))}
+            <p id={id + "-tax-hint"} className="text-sm">{consent.vatHint}</p>
+          </fieldset>
+        ) : null}
+        {priorState && (
+          <div role="alert">
+            <label className="flex items-start gap-2">
+              <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
+              <span>{consent.replaceVat}</span>
+            </label>
+          </div>
+        )}
+      </fieldset>
       <PaidTermsConsentFields
         idBase={id}
         planKey={planKey}
@@ -109,11 +216,10 @@ export function TestCheckoutButton({
         onBusinessBuyer={setBusinessBuyer}
       />
       <button
-        type="button"
-        onClick={start}
+        type="submit"
         disabled={pending || !ready}
         aria-describedby={ready ? undefined : `${id}-required`}
-        className="rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
+        className="min-h-11 rounded-md border border-brand-blue/50 px-3 py-1.5 text-sm font-medium text-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
         data-testid={`test-checkout-${planKey}`}
       >
         {pending ? labels.starting : labels.start}
@@ -128,11 +234,14 @@ export function TestCheckoutButton({
           {checkoutRefusalSentence(error, labels)}
         </span>
       ) : error ? (
-        <span className="font-mono text-meta text-state-warning">
-          {labels.error}: {error}
+        <span role="alert" className="text-sm text-state-warning">
+          {error === "billing_tax_verification_unavailable" ? consent.vatUnavailable :
+            (error === "billing_tax_correction_required" || error === "billing_tax_profile_review") ? (
+              <>{consent.vatCorrection} <a className="underline" href="mailto:info@labourmarket.ai">info@labourmarket.ai</a></>
+            ) : error === "billing_tax_changed" ? consent.checkoutError : error.startsWith("billing_tax_") ? consent.vatError : consent.checkoutError}
         </span>
       ) : null}
-    </div>
+    </form>
   );
 }
 

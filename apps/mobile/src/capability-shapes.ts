@@ -605,6 +605,25 @@ export type InvitationsListData =
   | { readonly kind: "ok"; readonly items: readonly InvitationOffer[]; readonly total: number }
   | { readonly kind: "empty" };
 
+/** One version of an offer's terms (`organization_offer.terms.get`). */
+export type OfferTermsVersion = {
+  readonly version: number;
+  readonly capacity: number | null;
+  readonly rateText: string | null;
+  readonly startDate: string | null;
+  readonly endDate: string | null;
+  readonly scopeText: string | null;
+  readonly conditionsText: string | null;
+  readonly placeText: string | null;
+};
+
+/** `organization_offer.terms.get`: `answerableVersion` is the open version the
+ *  OTHER side proposed, or null when none waits for this person's answer. */
+export type OfferTermsData = {
+  readonly versions: readonly OfferTermsVersion[];
+  readonly answerableVersion: number | null;
+};
+
 /** A bridged prepare step: the exact input to confirm with, and its token. */
 export type RespondPrepareData = {
   readonly input: unknown;

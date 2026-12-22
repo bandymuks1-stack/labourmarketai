@@ -106,7 +106,7 @@ async function publishListing(
   }
   await main.getByTestId("listing-form-title").fill(f.title);
   await main.getByTestId("listing-form-description").fill(`${say("aprašymas")}. Kaunas.`);
-  await main.getByTestId("listing-form-country").fill("LT");
+  await main.getByTestId("listing-form-country").selectOption("LT");
   await main.getByTestId("listing-form-save").click();
   const row = main.getByTestId("my-listing-row").filter({ hasText: f.title }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
@@ -283,7 +283,7 @@ test("S-1. the provider offers a service and makes it discoverable", async ({ br
   await inMain(page).getByTestId("service-offering-add").click();
   await inMain(page).getByTestId("service-offering-title").fill(SERVICE);
   await inMain(page).getByTestId("service-offering-category").fill("painting");
-  await inMain(page).getByTestId("service-offering-country").fill("LT");
+  await inMain(page).getByTestId("service-offering-country").selectOption("LT");
   await inMain(page).getByTestId("service-offering-rate").fill("12 EUR/m²");
   await inMain(page).getByTestId("service-offering-save").click();
   const row = page.locator('[data-testid^="service-offering-row-"]', { hasText: SERVICE }).first();

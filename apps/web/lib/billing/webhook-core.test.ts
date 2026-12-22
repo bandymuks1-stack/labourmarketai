@@ -19,6 +19,7 @@ describe("webhook-core — event mapping", () => {
       "customer.subscription.created",
       "customer.subscription.updated",
       "customer.subscription.deleted",
+      "invoice.created",
       "invoice.payment_succeeded",
       "invoice.paid",
       "invoice.payment_failed",

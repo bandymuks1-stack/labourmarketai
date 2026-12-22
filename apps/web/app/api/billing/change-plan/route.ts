@@ -3,11 +3,12 @@ import { z } from "zod";
 
 import { createClient } from "@/lib/supabase/server";
 import { getBillingConfigFor } from "@/lib/billing/config";
-import { getBillingProvider } from "@/lib/billing/provider";
+import { getBillingProvider, type ChangeSubscriptionPlanInput } from "@/lib/billing/provider";
 import { testPriceIdFor } from "@/lib/billing/prices";
 import { verifyCheckoutPrice } from "@/lib/billing/checkout-price-check";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
+import { findSubjectBillingCustomer } from "@/lib/billing/customer-store";
 import { readOrganizationPlanChangeRows } from "@/lib/billing/subscription-store";
 import { isPaidPlanOrderableNow } from "@/lib/billing/orderable-plans";
 import {
@@ -19,6 +20,8 @@ import {
 import type { SubStatus } from "@/lib/billing/webhook-core";
 import { paidOrdersOpen } from "@/lib/legal/paid-terms";
 import { acceptPaidTermsForOrder } from "@/lib/billing/paid-terms-store";
+import { evaluatePaidTermsAcceptance } from "@/lib/billing/paid-terms-core";
+import { readLivePaymentsEnabled } from "@/lib/commercial/live-payments-flag";
 import { readOrganizationDisputeHold } from "@/lib/billing/dispute-state";
 
 /**
@@ -90,6 +93,7 @@ export async function POST(req: Request) {
   const config = getBillingConfigFor(workspaceOrganizationId);
 
   let disputeHold = false;
+  let recordedCustomerId: string | null = null;
   let current: { planKey: string; status: SubStatus; providerSubscriptionId: string | null } | null = null;
   if (organizationId && (config.state === "stripe_test" || config.state === "stripe_live")) {
     // All tiers in one snapshot. A partial read cannot establish that the
@@ -109,6 +113,7 @@ export async function POST(req: Request) {
         const hold = await readOrganizationDisputeHold(rows, config.testMode);
         if (hold.kind === "incomplete" || hold.kind === "unavailable") return unavailable();
         disputeHold = hold.kind !== "none";
+        recordedCustomerId = displayed.provider_customer_id;
         current = { planKey: displayed.plan_key, status: displayed.status, providerSubscriptionId: displayed.provider_subscription_id };
       }
     } catch {
@@ -136,9 +141,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, reason: "terms_not_published", testMode: config.testMode }, { status: 503 });
   }
 
+  const currentPriceId = testPriceIdFor(gate.fromPlanKey);
   const priceId = testPriceIdFor(gate.toPlanKey);
   const providerSubscriptionId = current?.providerSubscriptionId ?? null;
-  if (!priceId || !providerSubscriptionId) {
+  if (!currentPriceId || !priceId || !providerSubscriptionId) {
     // Defensive — the gate already covers both.
     return NextResponse.json({ ok: false, reason: "plan_not_orderable" }, { status: 400 });
   }
@@ -146,6 +152,42 @@ export async function POST(req: Request) {
   const provider = await getBillingProvider();
   if (!provider.changeSubscriptionPlan) {
     return NextResponse.json({ ok: false, reason: "payments_disabled" }, { status: 400 });
+  }
+
+  if (provider.id !== config.state) {
+    return NextResponse.json({ ok: false, reason: "plan_change_unavailable", testMode: config.testMode }, { status: 503 });
+  }
+
+  let expectedPending: ChangeSubscriptionPlanInput["expectedPending"];
+  let upgradeSubject: NonNullable<ChangeSubscriptionPlanInput["upgradeTax"]>["subject"] | null | undefined;
+  if (config.state === "stripe_live" || provider.readCommittedPlanChange) {
+    const ordersOpen = config.state === "stripe_test" || await readLivePaymentsEnabled();
+    const committed = provider.readCommittedPlanChange && (ordersOpen || gate.direction !== "upgrade")
+      ? await provider.readCommittedPlanChange({
+          providerSubscriptionId, currentPriceId, priceId, planKey: gate.toPlanKey, direction: gate.direction, allowRecovery: ordersOpen,
+        })
+      : { kind: "unverified" as const };
+    if (committed.kind === "same_plan") {
+      return NextResponse.json({ ok: false, reason: "same_plan", testMode: config.testMode }, { status: 409 });
+    }
+    if (committed.kind === "scheduled") {
+      return NextResponse.json({
+        ok: true, direction: gate.direction, effective: "period_end", effectiveAt: committed.effectiveAt, testMode: config.testMode,
+      });
+    }
+    // A different future paid plan is a new order (Paid Services Terms §4.6),
+    // including selection of a cheaper tier. Leave existing commitments alone.
+    if (!ordersOpen) {
+      return NextResponse.json({ ok: false, reason: "live_not_enabled", testMode: config.testMode }, { status: 503 });
+    }
+    if (committed.kind === "pending_downgrade_requires_keep" || committed.kind === "plan_schedule_unrecognized") {
+      return NextResponse.json({ ok: false, reason: committed.kind, testMode: config.testMode }, { status: 409 });
+    }
+    if (committed.kind !== "changeable") {
+      return NextResponse.json({ ok: false, reason: "plan_change_unavailable", testMode: config.testMode }, { status: 409 });
+    }
+    expectedPending = committed.pending;
+    upgradeSubject = committed.upgradeSubject;
   }
 
   // FN-7.15 (runbook gap G-1): the target plan's configured Stripe price must
@@ -158,6 +200,35 @@ export async function POST(req: Request) {
         { ok: false, reason: priceCheck.reason, testMode: config.testMode },
         { status: 503 },
       );
+    }
+  }
+
+  let upgradeTax: ChangeSubscriptionPlanInput["upgradeTax"];
+  if (gate.direction === "upgrade") {
+    const consent = evaluatePaidTermsAcceptance(parsed.data);
+    if (!consent.ok) return NextResponse.json({ ok: false, reason: consent.reason, testMode: config.testMode }, { status: consent.status });
+    const defer = (retry: boolean) => NextResponse.json({ ok: false, testMode: config.testMode,
+      reason: retry ? "billing_tax_verification_unavailable" : "billing_tax_correction_required",
+    }, { status: retry ? 503 : 409 });
+    if (!organizationId || !upgradeSubject || upgradeSubject.organizationId !== organizationId
+      || upgradeSubject.subscriptionId !== providerSubscriptionId || upgradeSubject.currentPlanKey !== gate.fromPlanKey) return defer(false);
+    if (!provider.prepareOrganizationCheckoutTax) return defer(true);
+    try {
+      const scoped = { subject: { type: "organization" as const, id: organizationId }, testMode: config.testMode };
+      const owned = await findSubjectBillingCustomer(scoped);
+      if (owned.status !== "found") return defer(true);
+      if (owned.customerId !== upgradeSubject.customerId || (recordedCustomerId && owned.customerId !== recordedCustomerId)) return defer(false);
+      const tax = await provider.prepareOrganizationCheckoutTax({ customerId: owned.customerId, organizationId,
+        operationId: providerSubscriptionId, readOnly: true, forUpgrade: true });
+      if (!tax.ok) return defer(tax.reason === "checkout_unavailable" || tax.reason === "billing_tax_verification_unavailable");
+      if (!tax.binding.useSavedAddress || !tax.confirmCurrent) return defer(false);
+      const confirmCurrent = tax.confirmCurrent;
+      upgradeTax = { subject: upgradeSubject, confirmCurrent: async () => {
+        const latest = await findSubjectBillingCustomer(scoped);
+        return latest.status === "found" && latest.customerId === owned.customerId && await confirmCurrent();
+      } };
+    } catch {
+      return defer(true);
     }
   }
 
@@ -182,7 +253,9 @@ export async function POST(req: Request) {
   }
 
   const result = await provider.changeSubscriptionPlan({
+    expectedPending, ...(upgradeTax ? { upgradeTax } : {}),
     providerSubscriptionId,
+    currentPriceId,
     priceId,
     planKey: gate.toPlanKey,
     direction: gate.direction,
@@ -193,6 +266,15 @@ export async function POST(req: Request) {
       nowMs: Date.now(),
     }),
   });
+  if (!result.ok && (result.reason === "pending_downgrade_requires_keep" || result.reason === "plan_schedule_unrecognized")) {
+    return NextResponse.json({ ok: false, reason: result.reason, testMode: config.testMode }, { status: 409 });
+  }
+  if (!result.ok && (result.reason === "billing_tax_correction_required" || result.reason === "billing_tax_verification_unavailable")) {
+    return NextResponse.json({ ok: false, reason: result.reason, testMode: config.testMode }, { status: result.reason === "billing_tax_verification_unavailable" ? 503 : 409 });
+  }
+  if (!result.ok && result.reason === "plan_change_conflict") {
+    return NextResponse.json({ ok: false, reason: "plan_change_unavailable", testMode: config.testMode }, { status: 409 });
+  }
   if (!result.ok && result.reason === "no_pending_change") {
     return NextResponse.json({ ok: false, reason: "same_plan", testMode: config.testMode }, { status: 409 });
   }
