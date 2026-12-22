@@ -14,11 +14,14 @@ import {
 } from "@/lib/journal/review-actions";
 import type { QuickConfirmScope } from "@/lib/journal/quick-confirm-model";
 import { isTerminalStaleOutcome } from "@/lib/learning/learning-shared";
+import { Link } from "@/lib/i18n/navigation";
 import { formatUtcDate } from "@/lib/time/display";
 
 export type QuickConfirmEntryView = {
   id: string;
   workerName: string;
+  /** The person's page, when the viewer may read that person; else null. */
+  personHref?: string | null;
   createdAt: string;
   /** The day the work happened (`resolveWorkDay`). */
   workDay?: string;
@@ -214,9 +217,20 @@ export function QuickConfirmCard({
       ) : null}
       {/* WHO + WHEN — one glance. */}
       <div className="flex items-baseline justify-between gap-3">
-        <p className="font-display text-base font-semibold text-text-primary">
-          {entry.workerName}
-        </p>
+        {entry.personHref ? (
+          <Link
+            href={entry.personHref as "/dashboard"}
+            prefetch={false}
+            data-testid={`quick-person-${entry.id}`}
+            className="inline-flex min-h-11 min-w-0 items-center font-display text-base font-semibold text-text-primary underline-offset-4 [overflow-wrap:anywhere] hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+          >
+            {entry.workerName}
+          </Link>
+        ) : (
+          <p className="font-display text-base font-semibold text-text-primary">
+            {entry.workerName}
+          </p>
+        )}
         <p className="shrink-0 text-xs text-text-muted">
           {formatUtcDate(entry.workDay ?? entry.createdAt, locale)}
         </p>
@@ -232,9 +246,14 @@ export function QuickConfirmCard({
       ) : null}
 
       {/* WHAT — the entry text + recognized works. */}
-      <p className="line-clamp-4 whitespace-pre-wrap break-words text-sm text-text-secondary">
-        {entry.originalText}
-      </p>
+      {/* Cut to four lines; a press shows all of it before the decision. */}
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue [&::-webkit-details-marker]:hidden">
+          <span className="line-clamp-4 whitespace-pre-wrap text-sm text-text-secondary [overflow-wrap:anywhere] group-open:line-clamp-none">
+            {entry.originalText}
+          </span>
+        </summary>
+      </details>
       {entry.recognizedNames.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
           {entry.recognizedNames.map((name) => (
