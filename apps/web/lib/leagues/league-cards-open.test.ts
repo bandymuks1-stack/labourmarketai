@@ -10,8 +10,8 @@ import { deriveWorkIntelligence, type WorkIntelligenceEntry } from "@/lib/journa
 import { deriveOrganizationLeague, derivePersonDivisions } from "./divisions";
 
 vi.mock("@/lib/i18n/navigation", () => ({
-  Link: ({ children, prefetch: _prefetch, ...rest }: { children: ReactNode; prefetch?: boolean }) =>
-    createElement("a", rest, children),
+  Link: ({ children, href, className }: { children: ReactNode; href: string; className?: string }) =>
+    createElement("a", { href, className }, children),
 }));
 
 /**

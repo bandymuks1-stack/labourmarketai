@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createElement, type ReactNode } from "react";
+import { createElement, type ComponentType, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -18,18 +18,21 @@ vi.mock("@/components/app/vacancy-interest-button", () => ({ VacancyInterestButt
 vi.mock("@/components/app/external-vacancy-confirm", () => ({ ExternalApplyConfirm: () => null }));
 vi.mock("@/components/app/match-tier-explanation", () => ({ MatchTierExplanation: () => null }));
 
+/** `children` is a required prop of these components; here it is passed as an argument. */
+const el = <P extends { children: ReactNode }>(type: ComponentType<P>, props: Omit<P, "children">, ...children: ReactNode[]) =>
+  createElement(type as ComponentType<object>, props, ...children);
+
 const PAGE = readFileSync(join(__dirname, "../../app/[locale]/dashboard/opportunities/page.tsx"), "utf8");
 
 describe("a platform need's title opens its details", () => {
   it("the title and the details button control the same region", () => {
     const html = renderToStaticMarkup(
-      createElement(OpportunityDetailsScope, {
-        anchorId: "opp-1",
-        children: [
-          createElement(OpportunityDetailsTitle, { key: "t", recentlyViewedId: "1", children: "Tiler" }),
-          createElement(OpportunityDetailsDisclosure, { key: "d", showLabel: "show", hideLabel: "hide", children: "facts" }),
-        ],
-      }),
+      el(
+        OpportunityDetailsScope,
+        { anchorId: "opp-1" },
+        el(OpportunityDetailsTitle, { recentlyViewedId: "1" }, "Tiler"),
+        el(OpportunityDetailsDisclosure, { showLabel: "show", hideLabel: "hide" }, "facts"),
+      ),
     );
     const controlled = [...html.matchAll(/<button[^>]*aria-controls="([^"]+)"/g)].map((m) => m[1]);
     expect(controlled).toHaveLength(2);
