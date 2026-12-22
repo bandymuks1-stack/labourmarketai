@@ -4,6 +4,7 @@ import { Handshake, UserSearch } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { DEMAND_FIGURES, needsBehindFigure } from "@/lib/company/org-demand-rollup";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
@@ -56,7 +57,7 @@ export default async function CompanyNeedsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ repeat?: string; audience?: string }>;
+  searchParams?: Promise<{ repeat?: string; audience?: string; show?: string }>;
 }) {
   const { locale } = await params;
   // "Repeat this need": the past request id is only a HINT for the wizard's
@@ -203,6 +204,16 @@ export default async function CompanyNeedsPage({
       : null;
   const demandPilotKey = demandIntent === "hire_workers" ? "hire" : "partner";
 
+  // A figure of the reports opens exactly the needs it counts.
+  const figure = DEMAND_FIGURES.find((f) => f === sp?.show) ?? null;
+  const readback: typeof demandReadback =
+    figure !== null && demandReadback.kind === "ok"
+      ? {
+          kind: "ok",
+          rows: needsBehindFigure(demandReadback.rows, figure, employerCtx.kind === "ok" ? employerCtx.organizationId : null),
+        }
+      : demandReadback;
+
   return (
     <div className="flex flex-col gap-6" data-testid="company-needs">
       <header className="flex flex-col gap-1">
@@ -341,8 +352,19 @@ export default async function CompanyNeedsPage({
 
       {/* The ONE owner readback of what this organisation already asked for —
           honest stored status only, with the per-demand scouting deep link. */}
+      {figure !== null ? (
+        <p id="company-needs-figure" className="-mb-3 flex scroll-mt-20 flex-wrap items-center gap-x-3 text-sm" data-testid="company-needs-figure">
+          <span className="font-medium text-text-primary">{(await getTranslations("reports"))(`org.demand.${figure}`)}</span>
+          <Link
+            href={keepWorkspaceParam("/dashboard/company/needs#demand-readback-title" as "/dashboard", currentOrg)}
+            className="inline-flex min-h-11 items-center text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          >
+            {(await getTranslations("marketplace"))("filterClear")}
+          </Link>
+        </p>
+      ) : null}
       <DemandRequestsReadback
-        result={demandReadback}
+        result={readback}
         labels={readbackLabels}
         locale={locale}
         pendingInterest={pendingInterest}

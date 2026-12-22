@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
+import { workerRowsByProfile } from "@/lib/operations/member-display-names";
 import { listProjectAssignmentsForProjects } from "@/lib/projects/projects";
 import { listProjectMap } from "@/lib/projects/map";
 import { getProjectsProgress } from "@/lib/projects/progress";
@@ -47,6 +48,7 @@ import {
 import { WorkObjectsSection } from "@/components/app/work-objects-section";
 import { CompanyGallerySection } from "@/components/app/company-gallery-section";
 import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
+import { REPORT_PROJECT_STATUSES } from "@/lib/reports/reports-hub";
 import { ManagerScopeNotice } from "@/components/app/organization/manager-scope-notice";
 import { getCompanyProjectContext } from "@/lib/company/project-context";
 import {
@@ -72,6 +74,8 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/projects");
 export const dynamic = "force-dynamic";
 
 const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
+/** The statuses of the working list a report figure opens; "completed" is the archived list. */
+const PROJECT_STATUS_FIGURES = [...REPORT_PROJECT_STATUSES.filter((s) => s !== "completed"), "other"] as const;
 
 /**
  * The manager MAP (TASK 07 slice 2 — MAP → ARENA → DRAFT, living-arena skin
@@ -86,7 +90,7 @@ export default async function ProjectsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ archived?: string; page?: string }>;
+  searchParams: Promise<{ archived?: string; page?: string; status?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -104,6 +108,9 @@ export default async function ProjectsPage({
   const readScope = await linkedReadScopeOf(searchParams);
   const sp = await searchParams;
   const showArchived = sp.archived === "1";
+  // One status of the working list, when its figure was pressed.
+  const statusFilter =
+    !showArchived && (PROJECT_STATUS_FIGURES as readonly string[]).includes(sp.status ?? "") ? (sp.status as string) : null;
   const requestedPage = Number(sp.page ?? "1");
   const pageIndex = Number.isSafeInteger(requestedPage) && requestedPage > 0 && Number.isSafeInteger(requestedPage * MANAGED_PROJECTS_BUCKET_LIMIT)
     ? requestedPage - 1 : 0;
@@ -112,6 +119,7 @@ export default async function ProjectsPage({
   const t = await getTranslations("projects");
   const tRooms = await getTranslations("companyActionRooms");
   const tDisclosure = await getTranslations("common.disclosure");
+  const tReports = await getTranslations("reports");
   // The deck names a section with the SECTION'S OWN title (one name per thing).
   const tObjects = await getTranslations("workObjects");
   const tGallery = await getTranslations("companyGallery");
@@ -340,7 +348,13 @@ export default async function ProjectsPage({
   // the RPC refuses them anyway).
   const archivedProjects = allProjects.filter((p) => p.status === "completed");
   const activeProjects = allProjects.filter((p) => p.status !== "completed");
-  const projects = showArchived ? archivedProjects : activeProjects;
+  const projects = showArchived
+    ? archivedProjects
+    : statusFilter === null
+      ? activeProjects
+      : activeProjects.filter((p) =>
+          statusFilter === "other" ? !(REPORT_PROJECT_STATUSES as readonly (string | null)[]).includes(p.status) : p.status === statusFilter,
+        );
   const activeIds = activeProjects.map((p) => p.id);
   const galleryProjects = managedProjects.slice(0, 12);
 
@@ -377,7 +391,7 @@ export default async function ProjectsPage({
   const pageWindow = showArchived ? archivedWindow : activeWindow;
   const hasPrevPage = pageIndex > 0;
   const pageHref = (number: number) => keepWorkspaceParam(
-    `/dashboard/projects?${showArchived ? "archived=1&" : ""}page=${number}` as "/dashboard", readScope,
+    `/dashboard/projects?${showArchived ? "archived=1&" : statusFilter ? `status=${statusFilter}&` : ""}page=${number}` as "/dashboard", readScope,
   );
 
   // Wave D — ONE avatar decision per distinct worker (a worker on five
@@ -397,6 +411,13 @@ export default async function ProjectsPage({
       // THE one photo rule (D1): the database decides; null = initials.
       workerIds.map(async (id) => [id, await getAvatarForVisibleWorker(id)] as const),
     ),
+  );
+  // The person responsible for a site opens their page, when the viewer reads it.
+  const responsibleWorkers = await workerRowsByProfile(
+    supabase,
+    workObjectsRead.kind === "ok"
+      ? workObjectsRead.rows.flatMap((o) => (o.responsibleProfileId ? [o.responsibleProfileId] : []))
+      : [],
   );
   const withAssignments = activeProjects.map((p) => ({
     ...p,
@@ -634,6 +655,16 @@ export default async function ProjectsPage({
           {t("archiveToggle.archived")} {archivedWindow.total !== undefined ? <span className="tabular-nums text-text-muted">{archivedWindow.total}</span> : null}
         </Link>
       </nav>
+      {statusFilter ? (
+        <p className="flex flex-wrap items-center gap-x-3 text-sm" data-testid="projects-status-filter">
+          <span className="font-medium text-text-primary">
+            {tReports(statusFilter === "other" ? "org.projects.other" : `org.projects.status.${statusFilter}`)}
+          </span>
+          <Link href={keepWorkspaceParam("/dashboard/projects", readScope)} className="inline-flex min-h-11 items-center text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan">
+            {(await getTranslations("marketplace"))("filterClear")}
+          </Link>
+        </p>
+      ) : null}
       {pageWindow.range ? (
         <p
           className="text-xs text-text-muted"
@@ -744,6 +775,7 @@ export default async function ProjectsPage({
                     .map((m) => ({
                       profileId: m.profileId,
                       name: m.fullName ?? m.email ?? m.profileId.slice(0, 8),
+                      workerId: responsibleWorkers.get(m.profileId)?.workerId ?? null,
                     }))
                 : []
             }

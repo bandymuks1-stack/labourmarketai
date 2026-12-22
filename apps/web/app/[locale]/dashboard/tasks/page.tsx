@@ -30,6 +30,7 @@ import {
 import {
   WORK_TASK_DESCRIPTION_MAX,
   WORK_TASK_PRIORITIES,
+  WORK_TASK_STATUSES,
   WORK_TASK_READ_LIMIT,
   WORK_TASK_TITLE_MAX,
   WORK_TASK_TITLE_MIN,
@@ -198,6 +199,9 @@ function tasksHref(opts: {
   return qs ? `/dashboard/tasks?${qs}` : "/dashboard/tasks";
 }
 
+const TASK_FIGURES = [...WORK_TASK_STATUSES, "open", "overdue"] as const;
+type TaskFigure = (typeof TASK_FIGURES)[number];
+
 /** Swallow a rejection for an unused early read only; awaiting `p` still rejects. */
 function quiet<T>(p: Promise<T>): Promise<T> {
   p.catch(() => {});
@@ -213,6 +217,7 @@ export default async function TasksPage({
     view?: string;
     project?: string;
     stage?: string;
+    status?: string;
     closed?: string;
     notice?: string;
     advisory?: string;
@@ -230,6 +235,11 @@ export default async function TasksPage({
 
   const sp = await searchParams;
   const attentionOnly = sp.view === "attention" && sp.task === undefined;
+  // One figure's own records: a status, every open task, or the overdue ones.
+  const only: TaskFigure | null =
+    !attentionOnly && sp.task === undefined && (TASK_FIGURES as readonly string[]).includes(sp.status ?? "")
+      ? (sp.status as TaskFigure)
+      : null;
   const view = attentionOnly ? "attention" : sp.view === "board" ? "board" : "my";
   const now = new Date();
   const projectFilter =
@@ -1403,6 +1413,34 @@ export default async function TasksPage({
         {outcomeNotices}
         {myResult.error ? <p role="status">{t("loadError")}</p>
           : <TaskList tasks={myResult.tasks} emptyLabel={activity("allClear")} testid="tasks-attention" />}
+      </div>
+    );
+  }
+
+  if (only !== null) {
+    // The same rows the figure counted: the project's tasks, else the caller's own.
+    const read = projectFilter ? projectResult : myResult;
+    const shown = (read?.status === "ok" ? read.tasks : []).filter((task) =>
+      only === "open"
+        ? isOpen(task.status)
+        : only === "overdue"
+          ? isOpen(task.status) && isOverdue(task.dueAt, now)
+          : task.status === only,
+    );
+    const label =
+      only === "overdue"
+        ? t("flags.overdue")
+        : only === "open"
+          ? (await getTranslations("reports"))("org.tasks.open")
+          : t(`status.${only}`);
+    const projectTitle = projectFilter ? (managedProjectById.get(projectFilter)?.title ?? null) : null;
+    return (
+      <div className="flex flex-col gap-4" data-testid="tasks-page">
+        <PageBack href={tasksHref({ project: projectFilter }) as "/dashboard"} prefetch={false}>{projectTitle ?? t("title")}</PageBack>
+        <PageTitle>{label}</PageTitle>
+        {outcomeNotices}
+        {read?.status !== "ok" || read.error ? <p role="status">{t("loadError")}</p>
+          : <TaskList tasks={shown} emptyLabel={(await getTranslations("activityCentre"))("allClear")} testid="tasks-figure" />}
       </div>
     );
   }

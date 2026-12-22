@@ -114,7 +114,7 @@ describe("3. `/dashboard/projects?org=A` lists and counts A's projects only", ()
     expect(src).toContain('keepWorkspaceParam("/dashboard/projects?archived=1" as "/dashboard", readScope)');
     expect(src).toContain("const activePage = showArchived ? 0 : pageIndex");
     expect(src).toContain("const finishedPage = showArchived ? pageIndex : 0");
-    expect(src).toMatch(/const pageHref = \(number: number\) => keepWorkspaceParam\(\s*`\/dashboard\/projects\?\$\{showArchived \? "archived=1&" : ""\}page=\$\{number\}` as "\/dashboard", readScope,/);
+    expect(src).toMatch(/const pageHref = \(number: number\) => keepWorkspaceParam\(\s*`\/dashboard\/projects\?\$\{showArchived \? "archived=1&" : statusFilter \? `status=\$\{statusFilter\}&` : ""\}page=\$\{number\}` as "\/dashboard", readScope,/);
     expect(src).toContain("href={pageHref(pageIndex)}");
     expect(src).toContain("href={pageHref(pageIndex + 2)}");
     expect(src).not.toMatch(/keepWorkspaceParam\([^)]*\/dashboard\/projects[?"`][^)]*currentOrg\)/);

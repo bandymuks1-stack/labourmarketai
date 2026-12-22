@@ -16,7 +16,7 @@ import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { createClient } from "@/lib/supabase/server";
 import { readProjectCanonicalMap } from "@/lib/projects/projects";
 import { callerManagesProject } from "@/lib/projects/project-manage-authority";
-import { getProjectStadium } from "@/lib/projects/stadium";
+import { getProjectStadium, projectEntriesTodayHref } from "@/lib/projects/stadium";
 import { getProjectTeamAssignments } from "@/lib/projects/team-assignment";
 import { projectPageTeams } from "@/lib/projects/project-page-teams";
 import { Notice } from "@/components/ui/Notice";
@@ -195,7 +195,7 @@ export default async function ProjectStadiumPage({
     );
   }
 
-  const { ops, positions, entriesToday } = stadium;
+  const { ops, positions, entriesToday, entriesListed } = stadium;
   const hasTeam = ops.workers.length > 0;
   // Workers with a real relationship here + their active counterparty link
   // (null = unreadable, rendered as "could not load", never as "none").
@@ -494,7 +494,7 @@ export default async function ProjectStadiumPage({
       {/* ── THE PROJECT COURSE (Future Experience C): the same route the
             assigned workers see — one shared goal for the whole team. ── */}
       <ProjectCourseTrack course={stadiumCourse} locale={locale} projectId={id} />
-      <ProjectForecastPanel read={forecastRead} locale={locale} projectId={id} />
+      <ProjectForecastPanel read={forecastRead} locale={locale} projectId={id} workspaceId={currentOrg} />
       <ProjectWeekGoal goal={stadiumWeekGoal} locale={locale} projectId={id} />
       {/* Where the course or the week has nothing to draw: the REAL first
           step (the stages panel, the task form), never a decorative screen. */}
@@ -739,13 +739,19 @@ export default async function ProjectStadiumPage({
               text={String(entriesToday)}
               className="font-mono text-3xl font-bold tracking-tightest text-text-primary"
             />
-            <Link
-              href={keepWorkspaceParam(`/${locale}/dashboard/reports?view=journal&journalWindow=today#journal`, currentOrg)}
-              className="min-w-0 flex-1 text-sm leading-relaxed text-text-secondary after:absolute after:inset-0 after:rounded-card after:content-[''] hover:text-text-primary focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
-              data-testid="stadium-today-open"
-            >
-              {t("todayCount", { n: entriesToday })}
-            </Link>
+            {entriesListed ? (
+              <Link
+                href={`/${locale}${projectEntriesTodayHref(id)}`}
+                className="min-w-0 flex-1 text-sm leading-relaxed text-text-secondary after:absolute after:inset-0 after:rounded-card after:content-[''] hover:text-text-primary focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+                data-testid="stadium-today-open"
+              >
+                {t("todayCount", { n: entriesToday })}
+              </Link>
+            ) : (
+              <span className="min-w-0 flex-1 text-sm leading-relaxed text-text-secondary">
+                {t("todayCount", { n: entriesToday })}
+              </span>
+            )}
           </>
         ) : (
           <span className="min-w-0 flex-1 text-sm leading-relaxed text-text-secondary">

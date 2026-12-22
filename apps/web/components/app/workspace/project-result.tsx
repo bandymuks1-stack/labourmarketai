@@ -649,9 +649,9 @@ function Pulse({
     <div className="flex flex-col gap-1" data-testid="project-pulse">
       <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{t("pulseTitle")}</h3>
       <dl className="flex flex-col gap-1 text-support">
-        <Row label={t("pulseToday")} value={pulse.entriesToday === null ? "—" : String(pulse.entriesToday)} href={operations && pulse.entriesToday ? "/dashboard/reports?view=journal&journalWindow=today#journal" : null} />
+        <Row label={t("pulseToday")} value={pulse.entriesToday === null ? "—" : String(pulse.entriesToday)} href={operations && pulse.entriesToday && pulse.entriesListed ? `/dashboard/reports?view=journal&journalWindow=today&project=${projectId}#journal` : null} />
         <Row label={t("pulseEvidence")} value={t("pulseEvidenceValue", { entries: pulse.evidenceEntries, photos: pulse.evidencePhotos })} href={operations && pulse.evidencePhotos > 0 ? `${projectRoute(projectId)}#project-gallery` : null} />
-        <Row label={t("pulseTasks")} value={t("pulseTasksValue", { open: pulse.tasksOpen, overdue: pulse.tasksOverdue })} href={operations && pulse.tasksOpen > 0 ? `/dashboard/tasks?project=${projectId}` : null} />
+        <Row label={t("pulseTasks")} value={t("pulseTasksValue", { open: pulse.tasksOpen, overdue: pulse.tasksOverdue })} href={operations && pulse.tasksOpen > 0 ? `/dashboard/tasks?project=${projectId}&status=open` : null} />
         {pulse.readinessTotal > 0 && (
           <Row label={t("pulseReadiness")} value={`${pulse.readinessChecked}/${pulse.readinessTotal}`} href={operations && `${operations}#ops-workers`} />
         )}

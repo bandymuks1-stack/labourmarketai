@@ -509,6 +509,38 @@ export function rollUpJournalWindow(
   };
 }
 
+/**
+ * The same report for some of its members (a project's assigned workers): the
+ * lines already read, and totals summed from those lines alone. The
+ * organization's hours ledger is not split per project, so it is left out.
+ */
+export function journalWindowOfWorkers(
+  report: JournalWindowReport,
+  workerIds: readonly string[],
+): JournalWindowReport {
+  if (!report.applied) return report;
+  const ids = new Set(workerIds);
+  const workers = report.workers.filter((w) => ids.has(w.workerId));
+  const sum = (key: "entries" | "awaitingReview" | "reviewNotEnabled" | "confirmed" | "returned") =>
+    workers.reduce((n, w) => n + w[key], 0);
+  return {
+    ...report,
+    workers,
+    totals: {
+      entries: sum("entries"),
+      awaitingReview: sum("awaitingReview"),
+      reviewNotEnabled: sum("reviewNotEnabled"),
+      confirmed: sum("confirmed"),
+      returned: sum("returned"),
+      workers: workers.length,
+      work: report.totals.work
+        ? sumWorkTime(workers.map((w) => w.work).filter((w): w is JournalWindowWorkTime => w !== null))
+        : null,
+    },
+    organizationLedger: null,
+  };
+}
+
 export async function getJournalWindowReport(
   windowKey: JournalWindowKey,
   todayIsoArg: string | undefined = undefined,

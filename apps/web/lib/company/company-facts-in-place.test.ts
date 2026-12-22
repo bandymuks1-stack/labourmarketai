@@ -121,13 +121,14 @@ describe("finance totals", () => {
   it("each total opens the records it adds up", () => {
     const page = read("app/[locale]/dashboard/finance/page.tsx");
     for (const [id, filter] of [
-      ["issued", '{ type: "invoice_issued" }'],
-      ["received", '{ type: "invoice_received" }'],
-      ["expenses", '{ type: "expense" }'],
+      ["issued", '{ type: "invoice_issued", status: "counted" }'],
+      ["received", '{ type: "invoice_received", status: "counted" }'],
+      ["expenses", '{ type: "expense", status: "counted" }'],
       ["paid", '{ status: "paid" }'],
       ["overdue", '{ status: "overdue" }'],
     ]) {
-      expect(page).toMatch(new RegExp(`testid="finance-sum-${id}"\\s+href=\\{financeHref\\(${filter!.replace(/[{}]/g, "\\$&")}\\)\\}`));
+      const stat = page.slice(page.indexOf(`testid="finance-sum-${id}"`)).split("/>")[0];
+      expect(stat).toContain(`href={financeHref(${filter})}`);
     }
     expect(page).toContain('id="finance-records"');
     expect(page).toContain("const open = cents > 0;");

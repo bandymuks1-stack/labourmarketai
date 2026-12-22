@@ -405,7 +405,7 @@ export function splitDecisionEntries<T extends { readonly count: number | null }
 export function riskSignalHref(projectId: string, code: RiskSignal["code"]): string {
   switch (code) {
     case "overdue_tasks":
-      return `/dashboard/tasks?project=${projectId}`;
+      return `/dashboard/tasks?project=${projectId}&status=overdue`;
     case "blocked_stages":
       return `/dashboard/projects/${projectId}/operations#project-stages`;
     case "missing_documents":

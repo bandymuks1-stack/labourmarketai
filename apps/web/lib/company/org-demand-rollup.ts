@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { EmployerContextReason } from "@/lib/company/employer-company-context";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
-import { isLabourDemandRow } from "@/lib/demand/market-direction";
+import { isLabourDemandRow, isOperatorRequestPayload, type MarketDirection } from "@/lib/demand/market-direction";
 import { parseStructuredNeed } from "@/lib/market/fit";
 import {
   COUNTERPARTY_INTEREST_STATUSES,
@@ -98,6 +98,33 @@ function asAny(c: SupabaseClient): any {
 
 /** The org-column-missing Postgres code — the honest needs-migration signal. */
 const UNDEFINED_COLUMN = "42703";
+
+/** The rollup figures whose needs the needs page can list. */
+export const DEMAND_FIGURES = ["open", "total", "structured"] as const;
+export type DemandFigure = (typeof DEMAND_FIGURES)[number];
+
+/** The needs one rollup figure counts, by the rollup's own rules, out of a
+ *  list already read: this organization's rows, needs only (SEP-4). */
+export function needsBehindFigure<
+  T extends {
+    readonly organizationId?: string | null;
+    readonly direction: MarketDirection;
+    readonly status: string;
+    readonly payload: unknown;
+  },
+>(rows: readonly T[], figure: DemandFigure, organizationId: string | null): T[] {
+  return rows.filter(
+    (r) =>
+      organizationId !== null &&
+      r.organizationId === organizationId &&
+      r.direction === "demand" &&
+      !isOperatorRequestPayload(r.payload) &&
+      (figure === "total" ||
+        (figure === "open"
+          ? (ROLLUP_OPEN_DEMAND_STATUSES as readonly string[]).includes(r.status)
+          : parseStructuredNeed(r.payload) !== null)),
+  );
+}
 
 export async function getOrgDemandRollup(): Promise<OrgDemandRollup> {
   const employer = await requireEmployerCompany();

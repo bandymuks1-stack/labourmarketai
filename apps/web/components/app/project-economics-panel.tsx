@@ -118,7 +118,7 @@ export function ProjectEconomicsPanel({
                   t("actualUnavailable")
                 ) : data.actualCents > 0 ? (
                   <Link
-                    href={"/dashboard/finance?type=expense#finance-records" as "/dashboard"}
+                    href={`/dashboard/finance?type=cost&status=counted&project=${projectId}#finance-records` as "/dashboard"}
                     className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
                   >
                     {eur(data.actualCents)}

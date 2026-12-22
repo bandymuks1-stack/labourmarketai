@@ -79,7 +79,7 @@ describe("readiness counts", () => {
 
 describe("project risks and teams", () => {
   it("each risk opens the records it counts", () => {
-    expect(riskSignalHref("p1", "overdue_tasks")).toBe("/dashboard/tasks?project=p1");
+    expect(riskSignalHref("p1", "overdue_tasks")).toBe("/dashboard/tasks?project=p1&status=overdue");
     expect(riskSignalHref("p1", "blocked_stages")).toBe("/dashboard/projects/p1/operations#project-stages");
     expect(riskSignalHref("p1", "missing_documents")).toBe("/dashboard/projects/p1/operations#ops-workers");
     expect(riskSignalHref("p1", "nobody_on_live_project")).toBe("/dashboard/projects/p1/operations#ops-workers");

@@ -89,6 +89,8 @@ export interface ProjectStageRow {
 export interface ProjectPulse {
   /** Journal entries written TODAY by assigned workers; null = not readable. */
   readonly entriesToday: number | null;
+  /** The journal report can list exactly these entries. */
+  readonly entriesListed?: boolean;
   /** Journal entries / photos on this project, all time. */
   readonly evidenceEntries: number;
   readonly evidencePhotos: number;

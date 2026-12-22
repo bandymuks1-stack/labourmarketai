@@ -73,6 +73,8 @@ export interface CustomerRequestRow {
   /** Why a closed row is closed (lifecycle contract: completed / withdrawn /
    *  discarded); null when open or closed before outcomes were recorded. */
   readonly closedOutcome?: string | null;
+  /** The organization the need is recorded for; null on a row that predates it. */
+  readonly organizationId?: string | null;
   /** The viewer created this row. The organization-scoped list also shows
    *  colleagues' rows, whose DRAFTS only their creator can edit or discard. */
   readonly ownedByCaller?: boolean;
@@ -134,6 +136,7 @@ function mapRow(
     // here, so no consumer has to know the kind vocabulary.
     direction: marketDirection((r.kind as string | null) ?? null),
     closedOutcome: (r.closed_outcome as string | null | undefined) ?? null,
+    organizationId: (r.organization_id as string | null | undefined) ?? null,
   };
 }
 
@@ -176,7 +179,7 @@ export async function listOwnCustomerRequests(
   // `closed_outcome`: why a closed row is closed (lifecycle contract); while
   // its migration is unapplied the read falls back without it.
   const COLUMNS =
-    "id, profile_id, customer_id, title, need_summary, country, location, role_or_work_type, team_size, start_period, duration, language_requirement, notes, payload, status, manual_review_note, created_at, updated_at, kind";
+    "id, profile_id, customer_id, title, need_summary, country, location, role_or_work_type, team_size, start_period, duration, language_requirement, notes, payload, status, manual_review_note, created_at, updated_at, kind, organization_id";
   const ownRequestsQuery = (columns: string) => {
     let query = asAny(supabase).from("customer_requests").select(columns);
     // THE ACTIVE WORKSPACE'S needs (audit 2026-10-20): a person running
