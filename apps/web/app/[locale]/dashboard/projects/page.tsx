@@ -34,6 +34,8 @@ import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-co
 import { getOrgWorkObjects } from "@/lib/objects/objects";
 import {
   countManagedProjects,
+  countManagedProjectView,
+  MANAGED_PROJECT_VIEWS,
   MANAGED_PROJECTS_BUCKET_LIMIT,
   managedProjectPageWindow,
   listManagedProjects,
@@ -48,7 +50,6 @@ import {
 import { WorkObjectsSection } from "@/components/app/work-objects-section";
 import { CompanyGallerySection } from "@/components/app/company-gallery-section";
 import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
-import { REPORT_PROJECT_STATUSES } from "@/lib/reports/reports-hub";
 import { ManagerScopeNotice } from "@/components/app/organization/manager-scope-notice";
 import { getCompanyProjectContext } from "@/lib/company/project-context";
 import {
@@ -74,9 +75,6 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/projects");
 export const dynamic = "force-dynamic";
 
 const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
-/** The statuses of the working list a report figure opens; "completed" is the archived list. */
-const PROJECT_STATUS_FIGURES = [...REPORT_PROJECT_STATUSES.filter((s) => s !== "completed"), "other"] as const;
-
 /**
  * The manager MAP (TASK 07 slice 2 — MAP → ARENA → DRAFT, living-arena skin
  * over the F4 surface). MAP: arena cards with real team sizes, one click to
@@ -108,13 +106,12 @@ export default async function ProjectsPage({
   const readScope = await linkedReadScopeOf(searchParams);
   const sp = await searchParams;
   const showArchived = sp.archived === "1";
-  // One status of the working list, when its figure was pressed.
-  const statusFilter =
-    !showArchived && (PROJECT_STATUS_FIGURES as readonly string[]).includes(sp.status ?? "") ? (sp.status as string) : null;
+  // The projects one report figure counts ("completed" is the archived list).
+  const statusFilter = showArchived ? null : (MANAGED_PROJECT_VIEWS.find((v) => v === sp.status) ?? null);
   const requestedPage = Number(sp.page ?? "1");
   const pageIndex = Number.isSafeInteger(requestedPage) && requestedPage > 0 && Number.isSafeInteger(requestedPage * MANAGED_PROJECTS_BUCKET_LIMIT)
     ? requestedPage - 1 : 0;
-  const activePage = showArchived ? 0 : pageIndex;
+  const activePage = showArchived || statusFilter !== null ? 0 : pageIndex;
   const finishedPage = showArchived ? pageIndex : 0;
   const t = await getTranslations("projects");
   const tRooms = await getTranslations("companyActionRooms");
@@ -318,6 +315,8 @@ export default async function ProjectsPage({
     projectContext,
     tOps,
     assignableTeams,
+    figureProjects,
+    figureTotal,
   ] = await Promise.all([
     Promise.all([
       listProjectMap({ activePage, finishedPage, organizationId: readScope }),
@@ -339,6 +338,8 @@ export default async function ProjectsPage({
     getCompanyProjectContext(ownCompanyId),
     getTranslations("companyOps"),
     getAssignableTeams(),
+    statusFilter ? listProjectMap({ view: statusFilter, activePage: pageIndex, organizationId: readScope }) : null,
+    statusFilter ? countManagedProjectView(statusFilter, readScope) : undefined,
   ]);
 
   // Train D — archived filtering: a COMPLETED project is finished work.
@@ -348,13 +349,7 @@ export default async function ProjectsPage({
   // the RPC refuses them anyway).
   const archivedProjects = allProjects.filter((p) => p.status === "completed");
   const activeProjects = allProjects.filter((p) => p.status !== "completed");
-  const projects = showArchived
-    ? archivedProjects
-    : statusFilter === null
-      ? activeProjects
-      : activeProjects.filter((p) =>
-          statusFilter === "other" ? !(REPORT_PROJECT_STATUSES as readonly (string | null)[]).includes(p.status) : p.status === statusFilter,
-        );
+  const projects = figureProjects ?? (showArchived ? archivedProjects : activeProjects);
   const activeIds = activeProjects.map((p) => p.id);
   const galleryProjects = managedProjects.slice(0, 12);
 
@@ -388,7 +383,11 @@ export default async function ProjectsPage({
   // The count and list are separate scoped reads. An unread count supplies no total.
   const activeWindow = managedProjectPageWindow(activePage, activeProjects.length, projectTotals?.active);
   const archivedWindow = managedProjectPageWindow(finishedPage, archivedProjects.length, projectTotals?.archived);
-  const pageWindow = showArchived ? archivedWindow : activeWindow;
+  const pageWindow = figureProjects
+    ? managedProjectPageWindow(pageIndex, figureProjects.length, figureTotal)
+    : showArchived
+      ? archivedWindow
+      : activeWindow;
   const hasPrevPage = pageIndex > 0;
   const pageHref = (number: number) => keepWorkspaceParam(
     `/dashboard/projects?${showArchived ? "archived=1&" : statusFilter ? `status=${statusFilter}&` : ""}page=${number}` as "/dashboard", readScope,
@@ -638,8 +637,8 @@ export default async function ProjectsPage({
       >
         <Link
           href={keepWorkspaceParam("/dashboard/projects", readScope)}
-          aria-current={!showArchived ? "page" : undefined}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${!showArchived ? "bg-brand-blue/15 text-text-primary ring-1 ring-brand-blue/50" : "text-text-muted hover:text-text-primary"}`}
+          aria-current={!showArchived && statusFilter !== "all" ? "page" : undefined}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${!showArchived && statusFilter !== "all" ? "bg-brand-blue/15 text-text-primary ring-1 ring-brand-blue/50" : "text-text-muted hover:text-text-primary"}`}
           data-testid="projects-view-active"
         >
           <FolderKanban className="h-4 w-4" aria-hidden />
@@ -658,7 +657,13 @@ export default async function ProjectsPage({
       {statusFilter ? (
         <p className="flex flex-wrap items-center gap-x-3 text-sm" data-testid="projects-status-filter">
           <span className="font-medium text-text-primary">
-            {tReports(statusFilter === "other" ? "org.projects.other" : `org.projects.status.${statusFilter}`)}
+            {tReports(
+              statusFilter === "all"
+                ? "org.projects.total"
+                : statusFilter === "other"
+                  ? "org.projects.other"
+                  : `org.projects.status.${statusFilter}`,
+            )}
           </span>
           <Link href={keepWorkspaceParam("/dashboard/projects", readScope)} className="inline-flex min-h-11 items-center text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan">
             {(await getTranslations("marketplace"))("filterClear")}
@@ -674,7 +679,7 @@ export default async function ProjectsPage({
         </p>
       ) : null}
       {hasPrevPage || pageWindow.hasNext ? (
-        <nav className="flex items-center gap-4" aria-label={t(showArchived ? "archiveToggle.pagesLabel" : "archiveToggle.activePagesLabel")} data-testid={showArchived ? "projects-archived-pages" : "projects-active-pages"}>
+        <nav className="flex items-center gap-4" aria-label={t(showArchived ? "archiveToggle.pagesLabel" : statusFilter === "all" ? "archiveToggle.label" : "archiveToggle.activePagesLabel")} data-testid={showArchived ? "projects-archived-pages" : "projects-active-pages"}>
           {hasPrevPage ? (
             <Link
               href={pageHref(pageIndex)}
