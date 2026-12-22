@@ -60,11 +60,8 @@ for (const size of SIZES) {
     // (the same address the opportunities page links to); at 390 px the bare
     // page keeps it folded.
     await page.goto(`${BASE}/en/dashboard/profile?tab=details#work-card-editor-section`);
-    const toggle = page.getByTestId("work-card-editor-toggle").filter({ visible: true }).first();
-    await expect(toggle, "P-1: the work card can be edited").toBeVisible({ timeout: 60_000 });
-    await toggle.click();
     const editor = page.getByTestId("work-card-editor").filter({ visible: true }).first();
-    await expect(editor).toBeVisible({ timeout: 30_000 });
+    await expect(editor, "P-1: a link to the work card opens its fields").toBeVisible({ timeout: 60_000 });
     await editor.locator('input[name="salary_min"]').scrollIntoViewIfNeeded();
     await noExampleFigures(page, editor, `${size.label} work card`);
     await page.screenshot({ path: join(OUT, `pay-work-card-${size.label}.png`) });
