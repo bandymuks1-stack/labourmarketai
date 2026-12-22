@@ -454,15 +454,15 @@ function PreferredCountriesField({
         <ul className="flex flex-wrap gap-2" data-testid="work-card-countries">
           {codes.map((code) => (
             <li key={code}>
-              <button
+              <Button
                 type="button"
+                variant="pill"
                 data-testid={`work-card-country-remove-${code}`}
                 aria-label={`${labels.countryRemove}: ${nameOf(code)}`}
                 onClick={() => {
                   setCodes((prev) => prev.filter((c) => c !== code));
                   addRef.current?.focus();
                 }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink-500 px-3.5 text-support font-medium text-text-primary transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
               >
                 {nameOf(code)}
                 <X
@@ -470,7 +470,7 @@ function PreferredCountriesField({
                   strokeWidth={1.75}
                   className="h-4 w-4 text-text-muted"
                 />
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
