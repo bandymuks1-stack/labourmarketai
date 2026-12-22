@@ -89,9 +89,10 @@ describe("demand figures", () => {
     const rollup = read("lib/company/org-demand-rollup.ts");
     const tail = /\.order\("created_at", \{ ascending: false \}\)\s*\.limit\(DEMAND_READ_LIMIT\)/;
     expect(list.slice(list.indexOf("if (opts.behindRollup"))).toMatch(
-      new RegExp(`^if \\(opts\\.behindRollup && workspaceOrganizationId\\) \\{\\s*return query\\s*\\.eq\\("organization_id", workspaceOrganizationId\\)\\s*${tail.source}`),
+      new RegExp(`^if \\(opts\\.behindRollup && workspaceOrganizationId\\) \\{\\s*return query\\s*\\.eq\\("organization_id", workspaceOrganizationId\\)\\s*\\.in\\("kind", kinds\\)\\s*${tail.source}`),
     );
     expect(rollup).toMatch(new RegExp(`\\.select\\("id, status, payload, kind"\\)\\s*\\.eq\\("organization_id", orgId\\)\\s*${tail.source}`));
+    expect(rollup).toContain("(EMPLOYER_DEMAND_KINDS as readonly (string | null)[]).includes(r.kind)");
     expect(read("app/[locale]/dashboard/company/needs/page.tsx")).toContain("listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS, { behindRollup: figure !== null })");
   });
 

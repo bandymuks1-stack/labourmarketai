@@ -158,9 +158,9 @@ export async function listOwnCustomerRequests(
    *  employer demand kinds so a dual-role user's buyer service requests never
    *  leak into the company workspace. Omitted = all own rows (buyer room). */
   kinds?: readonly string[],
-  /** Every row the organization's demand figures are counted from
-   *  (`getOrgDemandRollup`): its own rows, any kind, newest first, by the same
-   *  limit. For a page opened from one of those figures. */
+  /** The organization's own rows its demand figures are counted from
+   *  (`getOrgDemandRollup`), newest first, by the same limit. For a page
+   *  opened from one of those figures. */
   opts: { readonly behindRollup?: boolean } = {},
 ): Promise<CustomerRequestsListResult> {
   const supabase = await createClient();
@@ -192,6 +192,7 @@ export async function listOwnCustomerRequests(
     if (opts.behindRollup && workspaceOrganizationId) {
       return query
         .eq("organization_id", workspaceOrganizationId)
+        .in("kind", kinds)
         .order("created_at", { ascending: false })
         .limit(DEMAND_READ_LIMIT);
     }

@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { DEMAND_READ_LIMIT } from "@/lib/buyer/customer-requests";
+import { DEMAND_READ_LIMIT, EMPLOYER_DEMAND_KINDS } from "@/lib/buyer/customer-requests";
 import type { EmployerContextReason } from "@/lib/company/employer-company-context";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { isLabourDemandRow, isOperatorRequestPayload, type MarketDirection } from "@/lib/demand/market-direction";
@@ -155,7 +155,11 @@ export async function getOrgDemandRollup(): Promise<OrgDemandRollup> {
     status: string;
     payload: unknown;
     kind: string | null;
-  }[]).filter((r) => isLabourDemandRow(r)); // not a help-desk or privacy request
+  }[])
+    .filter((r) => isLabourDemandRow(r)) // not a help-desk or privacy request
+    // Nor a member's buyer request the 20260806200000 backfill stamped with the
+    // organization: those stay in the buyer room, and the needs list omits them.
+    .filter((r) => (EMPLOYER_DEMAND_KINDS as readonly (string | null)[]).includes(r.kind));
 
   const byStatus = Object.fromEntries(
     ROLLUP_DEMAND_STATUSES.map((s) => [s, 0]),
