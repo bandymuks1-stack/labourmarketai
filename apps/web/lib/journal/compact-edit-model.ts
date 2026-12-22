@@ -21,7 +21,7 @@ import {
   serializeModuleFields,
   type ModuleFieldValues,
 } from "@/lib/journal/journal-module-fields";
-import { parseTypedNumber } from "@/lib/numbers/number-text";
+import { parseTypedNumber, writeNumberText } from "@/lib/numbers/number-text";
 
 export type CompactTimeUnit = "hours" | "minutes" | "days";
 
@@ -69,11 +69,6 @@ function foldLabel(s: string): string {
   return s.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-/** Format a numeric metric value for a text input (locale-neutral dot). */
-function amountToInput(v: number): string {
-  return Number.isFinite(v) ? String(v) : "";
-}
-
 export type DeriveCompactRowsResult = {
   rows: CompactActivityRow[];
   /** Entry-level time (the `quantity` metric with a time unit) shown as ONE
@@ -105,7 +100,7 @@ export function deriveCompactRows(
       label: label.trim(),
       skillSlug: null,
       rawPhrase: a.rawPhrase,
-      timeValue: a.time ? amountToInput(a.time.value) : "",
+      timeValue: a.time ? writeNumberText(a.time.value) : "",
       timeUnit: toTimeUnit(a.time?.unitSlug),
       origin: "persisted",
       source: a.source,
@@ -325,13 +320,13 @@ export function buildCompactSaveFields(
     timeUnit: input.looseTimeUnit,
   });
   if (qty !== null && qty >= 0) {
-    fields.quantity = String(qty);
+    fields.quantity = writeNumberText(qty);
     fields.unit_slug = input.quantityUnit;
   } else if (total) {
-    fields.quantity = String(total.value);
+    fields.quantity = writeNumberText(total.value);
     fields.unit_slug = total.unitSlug;
   } else if (loose) {
-    fields.quantity = String(loose.value);
+    fields.quantity = writeNumberText(loose.value);
     fields.unit_slug = loose.unitSlug;
   }
   return fields;

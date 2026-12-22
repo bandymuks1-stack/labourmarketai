@@ -71,5 +71,6 @@ export function computeVatDisplay(
  * computeVatDisplay when out of range).
  */
 export function parseVatPercentInput(raw: string): number | null {
-  return parseTypedNumber(raw);
+  // Three digits after the sign are decimals here: no percent is in thousands.
+  return parseTypedNumber(raw, 3);
 }

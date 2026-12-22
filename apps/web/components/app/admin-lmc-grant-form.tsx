@@ -59,7 +59,7 @@ export function AdminLmcGrantForm({
       const res = await adminGrantLmcAction({
         locale,
         recipientEmail: email.trim(),
-        amountLmc: parseTypedNumber(amount) ?? NaN,
+        amountLmc: parseTypedNumber(amount, 2) ?? NaN,
         reason: reason.trim(),
         campaign: campaign.trim(),
         expiryDays: parseTypedInteger(expiryDays) ?? NaN,

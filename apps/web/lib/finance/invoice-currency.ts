@@ -59,7 +59,7 @@ export function minorToDecimalString(minor: number, currency: string): string {
  */
 export function parseMajorToMinor(input: string, currency: string): number | null {
   const exp = currencyExponent(currency);
-  const m = /^(\d{1,12})(?:\.(\d+))?$/.exec(readNumberText(input, "any") ?? "");
+  const m = /^(\d{1,12})(?:\.(\d+))?$/.exec(readNumberText(input, exp === 3 ? 3 : "any") ?? "");
   if (!m) return null;
   const frac = m[2] ?? "";
   if (frac.length > exp) return null;
