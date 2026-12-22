@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
@@ -63,7 +63,10 @@ function levelLabel(level: WorkerLanguageLevel, nativeLabel: string): string {
 function LanguageRow({
   entry,
   labels,
+  onOpen,
 }: {
+  /** Puts this language in the form below: saving it again changes its level. */
+  onOpen: () => void;
   entry: WorkerLanguageEntry;
   labels: WorkerLanguagesLabels;
 }) {
@@ -77,14 +80,19 @@ function LanguageRow({
       className="flex items-center justify-between gap-3 rounded-md border border-ink-600 px-3 py-2"
       data-testid={`worker-language-${entry.lang}`}
     >
-      <span className="flex min-w-0 items-baseline gap-2 text-sm text-text-primary">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control text-left text-sm text-text-primary transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+        data-testid={`worker-language-open-${entry.lang}`}
+      >
         <span className="truncate font-medium">
           {WORKER_LANGUAGE_NATIVE_NAMES[entry.lang]}
         </span>
         <span className="shrink-0 font-mono text-meta uppercase tracking-label text-text-secondary">
           {levelLabel(entry.level, labels.levelNative)}
         </span>
-      </span>
+      </button>
       <form action={action} className="flex shrink-0 items-center gap-2">
         <input type="hidden" name="lang" value={entry.lang} />
         {state && !state.ok && (
@@ -119,6 +127,7 @@ export function WorkerLanguagesSection({
 }) {
   const [lang, setLang] = useState<string>("");
   const [level, setLevel] = useState<string>("");
+  const formRef = useRef<HTMLFormElement>(null);
 
   const [addState, addAction, addPending] = useActionState<
     WorkerLanguageActionResult | null,
@@ -158,7 +167,17 @@ export function WorkerLanguagesSection({
           {initial.length > 0 ? (
             <ul className="flex flex-col gap-2" data-testid="worker-languages-list">
               {initial.map((entry) => (
-                <LanguageRow key={entry.lang} entry={entry} labels={labels} />
+                <LanguageRow
+                  key={entry.lang}
+                  entry={entry}
+                  labels={labels}
+                  onOpen={() => {
+                    setLang(entry.lang);
+                    setLevel(entry.level);
+                    formRef.current?.scrollIntoView({ block: "center" });
+                    formRef.current?.querySelector<HTMLElement>('[data-testid="worker-languages-level"]')?.focus();
+                  }}
+                />
               ))}
             </ul>
           ) : (
@@ -171,6 +190,7 @@ export function WorkerLanguagesSection({
           )}
 
           <form
+            ref={formRef}
             action={addAction}
             className="flex flex-col gap-3"
             data-testid="worker-languages-add-form"
