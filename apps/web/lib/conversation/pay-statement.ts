@@ -121,17 +121,31 @@ const SV_FROM_WORDS = String.raw`(?:(?<![a-z])(?:fran|minst|lagst))`;
 const SV_TO_WORDS = String.raw`(?:(?<![a-z])(?:upp\s+till|till|hogst|som\s+mest)(?![a-z]))`;
 const CUR = String.raw`\s*(?:€|eur\w*|евро)?\s*`;
 
+// A day of the calendar is no pay: "20 EUR, from 1 January", "nuo sausio 15 d.",
+// "ab 1. März", "2027-01-15". Month names folded, by their stems.
+const MONTH = String.raw`(?<![\p{L}])(?:january|february|march|april|may|june|july|august|september|october|november|december|sausi|vasari|kov|baland|geguz|birzel|liep|rugpj|rugsej|spal|lapkr|gruodz|январ|феврал|март|апрел|ма[йия]|июн|июл|август|сентябр|октябр|ноябр|декабр|januar|februar|marz|mai|juni|juli|oktober|dezember|maart|mei|augustus|mars|maj|augusti|styczn|lutego|marca|kwietni|czerwc|lipca|sierpni|wrzesni|pazdziernik|listopad|grudni)\p{L}*`;
+const NOT_MONEY = String.raw`(?![\d.,]*\d|\s*(?:€|eur|евро|\/|per\b|в\s*час))`;
+const CALENDAR_DAYS = [
+  String.raw`(?<!\d)(?:20\d\d[-.\/]\d{1,2}[-.\/]\d{1,2}|\d{1,2}[-.\/]\d{1,2}[-.\/]20\d\d)(?!\d)`,
+  String.raw`(?<![\d.,])\d{1,2}(?:st|nd|rd|th|-?e|-?го)?\.?\s*(?:of\s+)?${MONTH}(?:\s+20\d\d(?!\d))?`,
+  String.raw`${MONTH}\s+(?:the\s+)?\d{1,2}(?:st|nd|rd|th)?${NOT_MONEY}(?:\s*d(?:\.|ien\p{L}*))?`,
+].map((source) => new RegExp(source, "gu"));
+
+/** A bound said as money only: "from" and "iki" are said of days and places too. */
+const MONEY_BOUND = /(?:at\s+least|minimum|min\.?|maziausiai|ne\s+(?:maziau|daugiau)(?:\s+(?:kaip|nei))?|bent|daugiausia|max(?:imum)?\.?|минимум|максимум|не\s+(?:менее|более)|mindestens|hochstens|minimaal|maximaal|co\s+najmniej|maksymalnie|minst|lagst|hogst)\s*$/u;
+
 export function readPayStatement(text: string): PayStatement {
   const swedish = looksSwedish(text);
   const fromWords = swedish ? `(?:${FROM_WORDS}|${SV_FROM_WORDS})` : FROM_WORDS;
   const toWords = swedish ? `(?:${TO_WORDS}|${SV_TO_WORDS})` : TO_WORDS;
   // "nuo 8 iki 17, valandinis 15 eur": hours of the day without a currency,
   // beside a figure that names its euros, are not the pay.
-  const said = foldText(text ?? "");
+  const blank = (m: string) => " ".repeat(m.length);
+  const said = CALENDAR_DAYS.reduce((t, re) => t.replace(re, blank), foldText(text ?? ""));
   const payBefore = new RegExp(String.raw`(?:${PAY_NOUN}|valandin|hourly|stundenl|uurl|godzinow|почасов)\p{L}*\s+(?:${fromWords}\s+)?$`, "u");
   const clock = new RegExp(String.raw`(?<![\d.,])(\d{1,2})(?:[:.]\d{2})?\s*(?:-|–|—|${toWords})\s*(\d{1,2})(?:[:.]\d{2})?(?![\d.,]*\d|\s*(?:€|eur|евро|\/))`, "g");
-  const q = said.replace(clock, (m, a, b, at) =>
-    !payBefore.test(said.slice(0, at)) && Number(a) <= 24 && Number(b) <= 24 && /\d\s*(?:€|eur|евро)/.test(said.slice(0, at) + " " + said.slice(at + m.length)) ? " ".repeat(m.length) : m,
+  let q = said.replace(clock, (m, a, b, at) =>
+    !payBefore.test(said.slice(0, at)) && Number(a) <= 24 && Number(b) <= 24 && /\d\s*(?:€|eur|евро)/.test(said.slice(0, at) + " " + said.slice(at + m.length)) ? blank(m) : m,
   );
   const read = [...q.matchAll(new RegExp(NUM, "g"))].flatMap((m) => {
     const value = toNumber(m[1]!);
@@ -147,7 +161,20 @@ export function readPayStatement(text: string): PayStatement {
   const timed = (!rate || rate === "month") && read.some((n) => n.time !== null && !n.time.rate);
   const unit: StatedPayUnit = rate ?? "month";
   const nums = read.filter((n) => (n.time === null ? !timed || euroBeside(q, n) : n.time.rate));
-  const figures = nums.filter((n) => n.value >= LOWEST[unit]);
+  // Beside a figure with its euros a lone bare number is something else said in
+  // the same breath: "20 eur per hour, up to 10 hours a day",
+  // "3000 euro from 2027".
+  const priced = nums.some((n) => euroBeside(q, n));
+  const joined = (a: { end: number }, b: { at: number }) => new RegExp(String.raw`^\s*(?:-|–|—|${toWords}|och)\s*$`).test(q.slice(a.end, b.at));
+  const money = nums.filter((n, i) => {
+    const before = q.slice(0, n.at);
+    return (
+      !priced || (unit === "month" && !/^20\d\d$/.test(q.slice(n.at, n.end)) && n.value >= LOWEST.month) || euroBeside(q, n) || n.time?.rate || MONEY_BOUND.test(before) || payBefore.test(before) ||
+      (i > 0 && joined(nums[i - 1]!, n)) || (i + 1 < nums.length && joined(n, nums[i + 1]!))
+    );
+  });
+  for (const n of read) if (!money.includes(n)) q = q.slice(0, n.at) + blank(q.slice(n.at, n.end)) + q.slice(n.end);
+  const figures = money.filter((n) => n.value >= LOWEST[unit]);
   if (figures.length === 0) return { kind: "none" };
 
   // Not euros → never a euro figure (see `other-currency`).

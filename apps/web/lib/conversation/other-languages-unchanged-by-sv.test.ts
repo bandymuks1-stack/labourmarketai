@@ -375,7 +375,19 @@ const WORKING_TIME_IS_NOT_PAY: readonly Intended[] = [
   "Проехал 450 км, 9 часов",
 ].map((sentence) => ({ sentence, reader: "pay", now: { kind: "none" } }));
 
-const INTENDED: readonly Intended[] = [...WORKING_TIME_IS_NOT_PAY, ...A_RATE_KEEPS_ITS_UNIT, ...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS, ...REGISTERING_OPENS_THE_EDITOR];
+/** A calendar day is not pay: main took the year of a date for a monthly wage. */
+const A_DATE_IS_NOT_PAY: readonly Intended[] = [
+  "a profile language change says it is saving and that it landed (production audit 2026-10-22)",
+  "Turiu naują A1 pažymą iki 2027-03-31",
+  "turiu naują A1 iki 2027-03-31",
+  "2026-09-11 dirbau 9-18",
+  "a re-accepted booking has an active engagement again (walk 2026-09-28)",
+].flatMap((sentence): Intended[] => [
+  { sentence, reader: "pay", now: { kind: "none" } },
+  { sentence, reader: "payPrefill", now: {} },
+]);
+
+const INTENDED: readonly Intended[] = [...A_DATE_IS_NOT_PAY, ...WORKING_TIME_IS_NOT_PAY, ...A_RATE_KEEPS_ITS_UNIT, ...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS, ...REGISTERING_OPENS_THE_EDITOR];
 
 /**
  * (c) A SENTENCE THAT STATES NO STATE WRITES NONE (review finding 4).

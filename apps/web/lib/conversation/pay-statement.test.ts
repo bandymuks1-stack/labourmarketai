@@ -166,6 +166,27 @@ describe("pay statements route to the work card, seeking keeps find-work", () =>
     expect(classifyIntent("Ieškau darbo, atlyginimas nuo 3000 eurų").intent).not.toBe("pay-statement");
   });
 
+  // A day, a length of work or a distance named beside the pay is not its bound.
+  it.each([
+    ["My hourly rate is 20 EUR, from 1 January", "hour", 20, null],
+    ["My hourly rate is 20 EUR from January 15", "hour", 20, null],
+    ["Valandinis 20 eur, galiu nuo sausio 15 d.", "hour", 20, null],
+    ["Valandinis 20 eur nuo 15 d.", "hour", 20, null],
+    ["Atlyginimas 18 eur/val, nuo 2027-01-15", "hour", 18, null],
+    ["Atlyginimas 20 eur/val iki 3 mėnesių", "hour", 20, null],
+    ["Stundenlohn 25 Euro ab 1. März", "hour", 25, null],
+    ["Почасовая 15 евро, от 1 января", "hour", 15, null],
+    ["Uurloon 25 euro vanaf 1 mei", "hour", 25, null],
+    ["Stawka godzinowa 100 euro od 1 marca", "hour", 100, null],
+    ["My pay is 3000 euro from 2027", "month", 3000, null],
+    ["I want 25 euro per hour, up to 10 hours a day", "hour", 25, null],
+    ["Hourly pay from 20 to 25 EUR, from 1 January", "hour", 20, 25],
+    ["Hourly min 18, ideally 20 eur", "hour", 18, null],
+    ["My hourly pay may be 20 eur", "hour", 20, null],
+  ])("%s", (s, unit, min, max) => {
+    expect(readPayStatement(s)).toMatchObject({ kind: "pay", pay: { unit, min, max } });
+  });
+
   // Independent review of the pay unit: a rate said about something else must
   // not open the person's own pay form.
   it.each([
