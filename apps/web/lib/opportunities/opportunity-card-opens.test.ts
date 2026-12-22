@@ -38,6 +38,8 @@ describe("a platform need's title opens its details", () => {
     expect(controlled).toHaveLength(2);
     expect(new Set(controlled).size).toBe(1);
     expect(html).toContain(`id="${controlled[0]}"`);
+    // A display class beats the `hidden` attribute: closed details carry none.
+    expect(new RegExp(`<div id="${controlled[0]}"([^>]*)>`).exec(html)?.[1]).toBe(' hidden=""');
   });
 
   it("the card is the one its #opp- links name", () => {

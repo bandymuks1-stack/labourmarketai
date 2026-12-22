@@ -46,7 +46,7 @@ export function OpportunityDetailsTitle({
         details.setOpen(!details.open);
       }}
       data-testid="opportunity-title-open"
-      className={`min-h-11 min-w-0 text-left hover:text-brand-blue ${CARD_LINK_CLASS}`}
+      className={`min-h-11 min-w-0 text-left [overflow-wrap:anywhere] hover:text-brand-blue ${CARD_LINK_CLASS}`}
     >
       {children}
     </button>
@@ -99,7 +99,7 @@ export function OpportunityDetailsDisclosure({
         </span>
         {open ? hideLabel : showLabel}
       </button>
-      <div id={regionId} hidden={!open} className="flex flex-col gap-3">
+      <div id={regionId} hidden={!open} className={open ? "flex flex-col gap-3" : undefined}>
         {children}
       </div>
     </div>
