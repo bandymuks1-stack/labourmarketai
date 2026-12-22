@@ -62,6 +62,8 @@ Changes on 2026-11-30 (production `2f5acb92`): **13.16 NOT_VERIFIED → LIVE_VER
 
 Changes on 2026-11-30 (correction): **10.8 NOT_VERIFIED → BLOCKED.** #3871 read the AI rows as "runs completed"; production records show no CV run reached the provider (detail in the private record). Working functions stay 204.
 
+Changes on 2026-12-22: **7.28 FAIL → LIVE_VERIFIED**: the paid B2B terms are public in production and the owner approved the text in chat the same day (row evidence). The dated totals and tables below are not recalculated.
+
 Changes on 2026-11-29/30 (owner allowed this update separately from #3865; status metadata only, evidence detail in the private record): **11.8 → LIVE_VERIFIED**, **7.27 → LIVE_VERIFIED**, **13.1 → LIVE_VERIFIED**; **10.6, 10.7, 10.8 BLOCKED → NOT_VERIFIED** (the AI runtime is live; each needs a walk); 7.15 renamed to START with its references; 7.2 gains an isolated proof; 7.28 stays FAIL; 13.16 gains production facts. Working functions: 201 → 204.
 
 Changes on 2026-11-18 (production walks on 62903b2d, owner-approved, one run each, phone): 3.36 NOT_VERIFIED → LIVE_VERIFIED (profile-cv-history 44245341057, 29/29, P-20b member view). 4.30 core path PASS (agency-chain 44241546296, 12/12, A-8) but stays NOT_VERIFIED: agency commissions (RED #3353) and agency-to-agency are not built. 11.8 T-4b/T-4c PASS (company-governance 44243678287, 13/13: certificate picked from the register, scoped to the active workspace; the synthetic document archived) but the row stays BLOCKED on RED #2816 (training for engaged non-members and learners). 2.36 not exercised (register-gaps 44241539906: no active template for the QA worker) and 2.37 not exercisable (no organization evidence record linked to a QA account): both need an owner decision on synthetic production data. Count of working functions: 199 → 200.
@@ -161,7 +163,7 @@ The 19 journeys (rows in brackets):
 | J-11 | Goods / service listed → found → requested → accepted → messages (6.1–6.3) | complete | marketplace 41729310761 2026-11-03 |
 | J-12 | Institution → cohort → learner → practice → competency (11.1–11.7) — BASELINE learning-group journey | complete | 11.1, 11.3–11.6 learning-practice 2026-10-21/25; 11.2 learner join request cohort-join-request 41611766407 (6/6, 2026-11-03); 11.7 practice → authorised sign-off → competency → learner view recognition-chain 41617507405 (2026-11-03). Formal recognition of prior learning / qualification (11.10 RPL) is NOT part of this journey: owner decision D-15 (2026-11-02, confirmed 2026-11-03) makes it a separate, later ADVANCED stage — tracked as row 11.10, never an automatic qualification |
 | J-13 | Buyer workspace → request → provider (6.4, 6.1) | complete | buyer-workspace 41713787541 2026-11-03 (10/10, B-3b); earlier: buyer-workspace 41480104268 2026-11-02 (9/9, non-customer → customer → provider request); next extension (request → offer/contract) is owner decision RED-1, draft #2946 |
-| J-14 | Organization buys a plan without help (7.1, 7.5, 7.15, 7.28) | blocked | 7.15 hidden by design, 7.28 FAIL (owner/legal) |
+| J-14 | Organization buys a plan without help (7.1, 7.5, 7.15, 7.28) | blocked | 7.15 hidden by design: the owner's G-8 steps of [the payment gate document](../human-gates/payments-price-table-gate.md) and the live switch, off. 7.28 settled 2026-12-22 |
 | J-15 | Alert / e-mail about a new matching job without signing in (4.9, 5.7, 5.9) | complete | alert-mail 41488266687 2026-11-02 (9/9): matching-job alert e-mail arrives and opens signed out (4.9, 5.7); digest-check 42581979562 2026-11-09 (5/5): the weekly digest e-mail arrives and its link opens the journal (5.9) |
 | J-16 | Forgotten password → reset mail → new password (1.3) | complete | mail-reset 41428606490 2026-11-02 (2/2, the real reset mail in the QA mailbox) |
 | J-17 | Install the native app from a store (8.15, 8.17, 8.18) | blocked | no store listing (owner accounts) |
@@ -410,7 +412,7 @@ The coordinator's queue, all green. On build `a10b6c47d` (deployed 20:27 UTC): b
 These are what a real person meets now. Owner-gated scope and not-yet-built functions are listed apart.
 
 1. **The first search for a new word on `/jobs` fails** (SR-1). The visitor waits 4–11 s and gets no jobs. #3069 is live since 2026-11-04 (first reading 970 ms); still FAIL with SR-10, the search misses ads that exist.
-2. **Organizations cannot buy a plan without help** (J-14). 7.28 payee and terms are FAIL (owner/legal), and 7.15 is hidden by design.
+2. **Organizations cannot buy a plan without help** (J-14). 7.15 is hidden by design until the owner completes the G-8 steps of [the payment gate document](../human-gates/payments-price-table-gate.md) and the live switch, off. 7.28 payee and terms are settled since 2026-12-22.
 3. **AI help and some e-mail are off in production** (13.17 env parity). This waits on the owner and legal.
 4. **The native apps are not in the stores** (J-17, BLOCKED on the owner's store accounts).
 5. **Workers who are engaged but not members cannot be assigned training** (11.8, owner decision, RED #2816).
@@ -500,7 +502,7 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | 7.24 | LMC granted once per payment | BLOCKED | `OWNER_GATED` | LMC grant per payment: depends on 7.23 | registry NOT_BUILT | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 7.26 | LMC spend + reversal | BLOCKED | `OWNER_GATED` | LMC spend + reversal: depends on 7.23 | registry NOT_BUILT | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 7.27 | Free VIP for approved employers | LIVE_VERIFIED | — | verified 2026-11-29 (#3417) | — | — |
-| 7.28 | Payee and terms | FAIL | `OWNER_GATED` | payee and terms: renewal, cancellation, refund and withdrawal clauses wait on owner/legal; paid plans stay off until then | production terms page (row evidence) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
+| 7.28 | Payee and terms | LIVE_VERIFIED | — | verified 2026-12-22 (paid terms v4 public, approved by the owner) | — | — |
 | 7.31 | Free + two paid tiers for workers AND for companies | BLOCKED | `OWNER_GATED` | free + two paid tiers: owner final tiers and prices (separate approval) | owner product goal 2026-11-01 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 8.3 | Machine translation | BLOCKED | `OWNER_GATED` | machine translation is AI; originals shown and labelled | AI help stays off until security, legal and functional tests pass; the honest off state is proven by prod walk ai-off-honesty 40301607964 (2026-10-26, 13/13) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 8.5 | Nine priority launch markets | BLOCKED | `OWNER_GATED` | five more markets need about 9,400 strings each translated and reviewed; the six active locales are complete | catalog audit 2026-10-28 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
@@ -635,7 +637,7 @@ The SEO, GEO, internal search and UX/UI tables and the 288 function rows are cou
 | E-3 | Employer: shortlist with internal notes | PASS | prod walk company-talent-history 41279265278 (2026-11-01) K-3, K-4 | Coordinator: re-walk on risk |
 | E-4 | Employer: proposes dates, worker accepts | PASS | prod walk orders-bookings 41787683432 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
 | E-5 | Employer: decides to hire and closes the need | NOT VERIFIED | 4.30: the decision and history UI exists (#3446). Walked only on the agency-supplied path (agency-chain A-8, run 44241546296, 2026-11-18: the client closes a need filled through an agency). Not walked: the direct-employer hire-and-close path. Also open: agency commissions (RED #3353) and agency-to-agency | Coordinator: walk the direct-employer path. Owner: RED #3353 |
-| E-6 | Employer: buys a plan alone | FAIL | 7.28 payee and terms; 7.15 hidden by design during the pilot | Owner + legal: clauses and approval. Paid plans stay off until then |
+| E-6 | Employer: buys a plan alone | FAIL | 7.15 hidden by design (7.28 settled 2026-12-22) | Owner: G-8 steps of [the payment gate document](../human-gates/payments-price-table-gate.md) and the live switch, off |
 | C-1 | Customer: record and a request in the own workspace | PASS | prod walk buyer-workspace 41785749357 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
 | C-2 | Customer: finds goods and services, asks the seller | PASS | prod walk marketplace 41790404575 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
 | C-3 | Customer: buys goods with payment | BLOCKED | 6.13 not built; RED #2713 | Owner: scope decision |
@@ -712,7 +714,7 @@ SEO and GEO checks are in their tables above; these rows add what those do not c
 | ID | Check | Status | Evidence | Executor / next action |
 |---|---|---|---|---|
 | PAY-1 | Real pilot payment changes rights | NOT VERIFIED | 7.3, 7.5: pilot payment 2026-10-23, production data, no walk; failure and expiry unproven (7.18) | Coordinator: arm the pilot in Stripe TEST (7.4) so failure and expiry can be walked |
-| PAY-2 | Plan purchase without help | FAIL | E-6, 7.28 | Owner + legal |
+| PAY-2 | Plan purchase without help | FAIL | E-6 | Owner: as E-6 (7.28 settled 2026-12-22) |
 | PAY-3 | Pricing page is honest | PASS | Chrome 2026-11-04, `/en/pricing` signed out: prices confirmed, online activation not open, waitlist | Coordinator: re-check on a billing change |
 | PAY-4 | VAT, invoices | BLOCKED | 7.29, 7.30; RED #2685, #2704 | Owner + legal |
 | NTF-1 | In-app notifications | PASS | prod walk notifications-inapp 41312513056 (2026-11-01) | Coordinator: re-walk on risk |
@@ -1131,7 +1133,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 6.14 | Logistics | NOT_IMPLEMENTED | — | registry NOT_BUILT: logistics/shipment/freight | no | depends on 6.13 |
 | 6.16 | Commercial handoff to the partner organization | LIVE_VERIFIED | 2026-10-24 | prod DB: commercial_handoffs 7 delivered, last 2026-10-24 08:58 UTC | yes |  |
 | 6.17 | CRM pipeline | LIVE_VERIFIED | 2026-10-25 | owner admin session 2026-10-25 12:30 LT, read-only Chromium (Claude in Chrome): /admin/pipeline renders all demand sources by stage (read-only by design) | yes |  |
-| 6.18 | Waitlist | LIVE_VERIFIED | 2026-11-01 | prod walk register-gaps 41357630136 2026-11-01 (3/3) G-1: real anonymous submit from the plan card stored, the same synthetic address again answers already-on-the-list (the stored row); earlier: modal + validation live; no real submit | yes |  |
+| 6.18 | Waitlist | LIVE_VERIFIED | 2026-11-01 | prod walk register-gaps 41357630136 2026-11-01 (3/3) G-1: real anonymous submit from the plan card stored, the same synthetic address again answers already-on-the-list (the stored row); since #4179 (2026-12-22) a paid plan card opens an order request instead of the waitlist form, not walked in production yet; earlier: modal + validation live; no real submit | yes |  |
 | 6.19 | Team enquiries | LIVE_VERIFIED | 2026-11-01 | prod walk company-talent-history 41279265278 2026-11-01 on 38bfb9d93 (17/17) T-1..T-5; earlier: public-org-locales run 40205429467 10-25 S-8 PASS (team enquiry inbox renders for the owner) | yes |  |
 | 6.20 | Value channels | LIVE_VERIFIED | 2026-10-26 | public-org-locales run 40371836163 2026-10-26: S-9 chat names the value channel for an offer (#2831 fixed the walk's page-offset read; product answered correctly in 40363282539 too) | yes |  |
 | 6.21 | /business/[slug] | BLOCKED | — | RED RPC owner | unproven |  |
@@ -1170,7 +1172,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 7.25 | LMC balance and history | NOT_VERIFIED | 2026-10-25 | lmc-csrf run 40210854856 10-25: chat 'Kiek turiu LMC?' door opens the balance section (LT/EN, 390 px), signed-out refused; both synthetic accounts read state=no_account honestly — a measured balance/history not yet seen | unproven | open security/permission item — details kept out of the public repository (owner rule) |
 | 7.26 | LMC spend + reversal | NOT_IMPLEMENTED | — | registry NOT_BUILT: LMC spend + refund reversal (functions exist, no caller) | no | depends on 7.23 |
 | 7.27 | Free VIP for approved employers | LIVE_VERIFIED | 2026-11-29 | #3417 `38c39160`, production `c75970a0`, Chrome check; detail in the private record | yes |  |
-| 7.28 | Payee and terms | FAIL | 2026-11-29 | live terms checked 2026-11-29: the B2B clauses are not published; #2842 `b501c071` is an unpublished draft | no | owner/legal |
+| 7.28 | Payee and terms | LIVE_VERIFIED | 2026-12-22 | read signed out on production 2026-12-22: the seller and the paid B2B terms `2026-12-10.v4` (renewal, cancellation, refunds, disputes, VAT) are public on `/legal/terms` since #4048 `d309eb21`; the owner approved the text in chat 2026-12-22, no lawyer review recorded; sold to businesses only; earlier: live terms checked 2026-11-29: the B2B clauses are not published; #2842 `b501c071` is an unpublished draft | yes |  |
 | 7.29 | VAT Stripe Tax | NOT_VERIFIED | 2026-12-02 | #2685 merged through #3887 `c162c199`; migration `billing_tax_evidence_v1` applied (ledger 20261202044044): table empty, RLS on, read-back matches; earlier: sandbox scenarios PASS Stripe-side | unproven | switched off: `BILLING_STRIPE_TAX_ENABLED` OFF, payments not activated; not proven end to end |
 | 7.30 | Invoices + work-acceptance acts from the Work Journal | NOT_IMPLEMENTED | 2026-11-01 | vision §10, §19 item 5 (invoice, advance, credit note, acceptance act, accountant export) | no | owner: invoicing rules per country, then build |
 | 7.31 | Free + two paid tiers for workers AND for companies | NOT_IMPLEMENTED | 2026-11-01 | owner product goal (2026-11-01); documented today: worker free only (+1 deferred), company free + one paid tier (amount in the private record) | no | owner: final tiers, limits and prices (separate approval); no pricing change before that |
@@ -2173,7 +2175,7 @@ How it's tested:
 | 12 | 9.4 | Privatumo prašymai | B | existing walk | search-support-privacy | J-18 |  |
 | 13 | 7.2 | Nemokamas planas: vienas atviras poreikis | B | walk, new step | fresh-activation | J-5 | Needs an organization without the pilot; the QA cast's holds it |
 | 14 | 9.9 | Veiksmų žurnalas | B | walk, new step | admin-console |  | Screen only; detail in the private record |
-| 15 | 7.28 | Pardavėjas ir sąlygos | B | Chrome signed out |  | J-14 | Read the live terms; stays FAIL until legal text exists |
+| 15 | 7.28 | Pardavėjas ir sąlygos | B | Chrome signed out |  | J-14 | Read the live terms; done 2026-12-22: the text exists and the owner approved it |
 | 16 | 9.24 | Saugumo incidentų tvarkymas | B | Chrome signed out |  |  | Response headers on public pages |
 | 17 | 13.16 | Naršyklės klaidų pranešimai | C | read the code first |  |  | Only a citation so far; may not exist |
 | 18 | 4.30 | Kandidatas, sprendimas, poreikio uždarymas | D | walk once unblocked |  | SC-5 | Waits; see its row |
