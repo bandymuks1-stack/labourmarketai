@@ -3,7 +3,7 @@
 import "server-only";
 
 import { getLocale, getTranslations } from "next-intl/server";
-import { countryOptionsForLocale } from "@/lib/location/country-options";
+import { workCardFieldLabels } from "@/lib/worker/work-card-labels";
 
 import { getWorkerPlayerCard, type WorkerPlayerCard } from "./player-card";
 import { deriveWorkCardChecks } from "@/lib/worker/work-card-plausibility";
@@ -159,6 +159,7 @@ async function resolveWorkEditor(card: WorkerPlayerCard): Promise<{
   const derived = deriveWorkCardState(data.signals, Date.now());
 
   const tw = await getTranslations("auth.dashboard.workCard");
+  const tRemove = await getTranslations("profileAvatar");
   // What the saved figures READ AS — derived from the same values the editor
   // prefills; the sentence names the figure, the person decides.
   const todayIso = (await viewerWorkToday()).todayIso;
@@ -191,32 +192,10 @@ async function resolveWorkEditor(card: WorkerPlayerCard): Promise<{
       staleSaved: tw("stale.saved"),
       editorOpen: tw("editor.open"),
       editorTitle: tw("editor.title"),
-      availabilityLabel: tw("editor.availabilityLabel"),
-      availabilityOptionAvailable: tw("editor.availabilityOption.available"),
-      availabilityOptionBusy: tw("editor.availabilityOption.busy"),
-      availabilityOptionUnavailable: tw("editor.availabilityOption.unavailable"),
-      availabilityOptionNone: tw("editor.availabilityOption.none"),
-      availableFromLabel: tw("editor.availableFromLabel"),
-      locationLabel: tw("editor.locationLabel"),
-      locationHint: tw("editor.locationHint"),
-      // The ONE country list (active markets first, then every ISO country in
-      // the person's language) — the same one the company need form uses.
-      locationOptions: countryOptionsForLocale(await getLocale()).map((o) => ({
-        code: o.value,
-        label: o.label,
-      })),
-      preferredLabel: tw("editor.preferredLabel"),
-      preferredHint: tw("editor.preferredHint"),
-      salaryMinLabel: tw("editor.salaryMinLabel"),
-      salaryMaxLabel: tw("editor.salaryMaxLabel"),
+      ...workCardFieldLabels(tw, tRemove("remove"), await getLocale()),
       checksEyebrow: tw("checks.eyebrow"),
       checkKeep: tw("checks.keep"),
       checkCorrect: tw("checks.correct"),
-      save: tw("editor.save"),
-      saving: tw("editor.saving"),
-      saved: tw("editor.saved"),
-      errorMsg: tw("editor.error"),
-      needsMigration: tw("editor.needsMigration"),
       visibilityAsk: {
         title: tw("visibilityAsk.title"),
         body: tw("visibilityAsk.body"),
