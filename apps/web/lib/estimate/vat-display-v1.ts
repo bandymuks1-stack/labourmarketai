@@ -17,6 +17,8 @@
  *    then the VAT line, then the total INCLUDING VAT — all three visible.
  */
 
+import { parseTypedNumber } from "@/lib/numbers/number-text";
+
 /** Version of this display layer (CSV provenance). */
 export const VAT_DISPLAY_VERSION = 1;
 
@@ -65,12 +67,9 @@ export function computeVatDisplay(
 /**
  * Parse the raw text of the calculator's VAT input into the module's
  * "entered or not" contract: empty / whitespace → null (not entered);
- * anything else → Number(...) (which may still be rejected by
+ * anything else → the ONE number reader (the value may still be rejected by
  * computeVatDisplay when out of range).
  */
 export function parseVatPercentInput(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (trimmed === "") return null;
-  const n = Number(trimmed.replace(",", "."));
-  return Number.isFinite(n) ? n : null;
+  return parseTypedNumber(raw);
 }

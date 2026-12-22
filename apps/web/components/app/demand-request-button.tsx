@@ -54,6 +54,8 @@ import {
 } from "@/lib/estimate/estimate";
 import { cn } from "@/lib/utils";
 import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
+import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 /** Required tools / equipment options (§8.6) — a CLOSED set of EXISTING
  *  canonical taxonomy skill slugs (lib/taxonomy/profession-skills.ts; labels
@@ -312,6 +314,7 @@ export function DemandRequestButton({
   // that stays the explicit duplicate-and-edit button above). The company
   // saved this data themselves; asking them to re-type it was the bug.
   const autoPrefillRan = useRef(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   // Render-synced mirror of the description — the async auto-prefill checks it
   // at APPLY time so it never overrides input the user typed meanwhile.
   const descRef = useRef(description);
@@ -365,7 +368,7 @@ export function DemandRequestButton({
    *  it still explains the number of workers (the server re-checks). */
   function withTeam(wire: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
     const team = teamCompositionFor(
-      teamSize.trim() ? Number(teamSize) : null,
+      parseTypedInteger(teamSize),
       teamComposition?.teams,
       teamComposition?.perTeam,
     );
@@ -400,6 +403,8 @@ export function DemandRequestButton({
       return;
     }
     setShowCountryError(false);
+    // A number that cannot be read is corrected here, never left out of the need.
+    if (reportUnreadableNumbers(rootRef.current)) return;
     // Deterministic auto-suggest: when entering the criteria step, pre-fill the
     // structured selects from the free text (only empty ones, never overriding
     // the user). Closed-set values only; the user reviews and can correct.
@@ -491,7 +496,7 @@ export function DemandRequestButton({
         notes,
         workType: workType || undefined,
         country: country || undefined,
-        teamSize: teamSize.trim() ? Number(teamSize) : undefined,
+        teamSize: parseTypedInteger(teamSize) ?? undefined,
         accommodation: accommodation || undefined,
         transport: transport || undefined,
         requiredTools: requiredTools.length > 0 ? requiredTools : undefined,
@@ -692,7 +697,7 @@ export function DemandRequestButton({
   }
 
   return (
-    <div className="flex flex-col gap-5" data-testid="demand-form">
+    <div ref={rootRef} className="flex flex-col gap-5" data-testid="demand-form">
       {usage && usage.visible ? (
         <div
           className={cn(
@@ -877,13 +882,13 @@ export function DemandRequestButton({
             </label>
             <label className="flex flex-col gap-1.5">
               <Label>{tc("numberOfWorkers")}</Label>
-              <Input
-                type="number"
+              <NumberInput
+                decimals={0}
                 min={1}
                 max={100000}
                 value={teamSize}
                 placeholder="1"
-                onChange={(e) => setTeamSize(e.target.value)}
+                onValueChange={setTeamSize}
                 data-testid="demand-team-size"
               />
             </label>

@@ -20,6 +20,8 @@ import {
   type EstimateTemplate,
   type UnitType,
 } from "@/lib/estimate/estimate";
+import { NumberInput } from "@/components/ui/NumberInput";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 /**
  * Optional preliminary Estimate Builder — a transparent, deterministic
@@ -41,10 +43,8 @@ export function EstimateBuilder({
 
   const set = <K extends keyof EstimateInputs>(key: K, value: EstimateInputs[K]) =>
     onChange({ ...inputs, [key]: value });
-  const setNum = (key: keyof EstimateInputs) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const n = Number(e.target.value);
-    set(key, (Number.isFinite(n) ? n : 0) as EstimateInputs[typeof key]);
-  };
+  const setNum = (key: keyof EstimateInputs) => (v: string) =>
+    set(key, (parseTypedNumber(v) ?? 0) as EstimateInputs[typeof key]);
 
   const problems = validateEstimateInputs(inputs);
   const result = computeEstimate(inputs);
@@ -67,15 +67,13 @@ export function EstimateBuilder({
   const num = (key: keyof EstimateInputs, labelKey: string, opts?: { max?: number; placeholder?: string }) => (
     <label className="flex flex-col gap-1">
       <Label>{t(labelKey)}</Label>
-      <Input
-        type="number"
-        inputMode="decimal"
+      <NumberInput
+        decimals="any"
         min={0}
         max={opts?.max}
-        step="any"
         value={String(inputs[key] ?? 0)}
         placeholder={opts?.placeholder}
-        onChange={setNum(key)}
+        onValueChange={setNum(key)}
         data-testid={`estimate-${String(key)}`}
       />
     </label>

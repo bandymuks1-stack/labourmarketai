@@ -21,9 +21,11 @@
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Input } from "@/components/ui/Input";
+import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
 import { Label } from "@/components/ui/Label";
 import { DarkListbox } from "@/components/ui/DarkListbox";
 import { Button } from "@/components/ui/Button";
+import type { NumberDecimals } from "@/lib/numbers/number-text";
 import { cn } from "@/lib/utils";
 import {
   ACCOMMODATION_AMENITIES,
@@ -122,6 +124,211 @@ function filledCount(state: AdvancedDemandFormState, id: string): number {
 
 type Patch = (patch: Partial<AdvancedDemandFormState>) => void;
 
+// ── Shared controls ──────────────────────────────────────────────────────────
+// At module level on purpose: a component defined inside another one is a new
+// component on every render, so its field lost the focus and the half-typed
+// text ("7," on the way to "7,5") after each key.
+
+function Select({
+  label,
+  value,
+  onValue,
+  options,
+  testId,
+}: {
+  label: string;
+  value: string;
+  onValue: (v: string) => void;
+  options: { value: string; label: string }[];
+  testId?: string;
+}) {
+  const t = useTranslations("structuredDemand");
+  return (
+    <label className="flex min-w-0 flex-col gap-1.5">
+      <Label>{label}</Label>
+      <DarkListbox
+        value={value}
+        onChange={onValue}
+        options={options}
+        ariaLabel={label}
+        placeholder={t("notStated")}
+        testId={testId}
+      />
+    </label>
+  );
+}
+
+function NumberField({
+  label,
+  value,
+  onValue,
+  decimals,
+  max,
+  testId,
+}: {
+  label: string;
+  value: string;
+  onValue: (v: string) => void;
+  /** `2` money or a distance, `0` a whole number of hours, people or days. */
+  decimals: NumberDecimals;
+  max?: number;
+  testId?: string;
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1.5">
+      <Label>{label}</Label>
+      <NumberInput
+        decimals={decimals}
+        min={0}
+        max={max}
+        value={value}
+        onValueChange={onValue}
+        data-testid={testId}
+      />
+    </label>
+  );
+}
+
+function DateField({
+  label,
+  value,
+  onValue,
+  testId,
+}: {
+  label: string;
+  value: string;
+  onValue: (v: string) => void;
+  testId?: string;
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1.5">
+      <Label>{label}</Label>
+      <Input
+        type="date"
+        value={value}
+        onChange={(e) => onValue(e.target.value)}
+        data-testid={testId}
+      />
+    </label>
+  );
+}
+
+function CheckRow({
+  label,
+  checked,
+  onChecked,
+  testId,
+}: {
+  label: string;
+  checked: boolean;
+  onChecked: (v: boolean) => void;
+  testId?: string;
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-text-secondary">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChecked(e.target.checked)}
+        className="h-4 w-4 accent-brand-orange"
+        data-testid={testId}
+      />
+      {label}
+    </label>
+  );
+}
+
+function Chips({
+  label,
+  values,
+  selected,
+  onToggle,
+  render,
+  testId,
+}: {
+  label: string;
+  values: readonly string[];
+  selected: string[];
+  onToggle: (v: string) => void;
+  render: (v: string) => string;
+  testId?: string;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="contents">
+        <Label>{label}</Label>
+      </legend>
+      <ul className="flex flex-wrap gap-2" data-testid={testId}>
+        {values.map((v) => {
+          const isSelected = selected.includes(v);
+          return (
+            <li key={v}>
+              <button
+                type="button"
+                onClick={() => onToggle(v)}
+                aria-pressed={isSelected}
+                data-value={v}
+                className={cn(
+                  "inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-sm transition-colors",
+                  isSelected
+                    ? "border-brand-orange bg-brand-orange text-ink-900"
+                    : "border-ink-500 text-text-secondary hover:border-text-muted",
+                )}
+              >
+                {render(v)}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
+}
+
+function Section({
+  id,
+  isOpen,
+  filled,
+  onToggle,
+  title,
+  children,
+}: {
+  id: string;
+  isOpen: boolean;
+  filled: number;
+  onToggle: (id: string, root: ParentNode | null) => void;
+  title: string;
+  children: ReactNode;
+}) {
+  const launchPath = LAUNCH_PATH_SECTIONS[id] === true;
+  return (
+    <section className={launchPath ? "rounded-md border border-brand-blue/40" : "rounded-md border border-ink-600"}>
+      <button
+        type="button"
+        onClick={(e) => onToggle(id, e.currentTarget.parentElement)}
+        aria-expanded={isOpen}
+        className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left"
+        data-testid={`sdv2-section-${id}`}
+        data-launch-path={launchPath || undefined}
+      >
+        <span className="text-sm font-semibold text-text-primary">{title}</span>
+        <span className="flex shrink-0 items-center gap-2 text-text-muted">
+          {filled > 0 ? (
+            <span
+              className="inline-flex min-w-6 items-center justify-center rounded-full border border-brand-blue/50 px-1.5 text-xs font-medium tabular-nums text-brand-blue"
+              data-testid={`sdv2-section-${id}-filled`}
+            >
+              ✓ {filled}
+            </span>
+          ) : null}
+          <span aria-hidden>{isOpen ? "−" : "+"}</span>
+        </span>
+      </button>
+      {isOpen && <div className="flex flex-col gap-4 border-t border-ink-600 p-4">{children}</div>}
+    </section>
+  );
+}
+
 export function DemandAdvancedSections({
   state,
   onChange,
@@ -136,207 +343,20 @@ export function DemandAdvancedSections({
 }) {
   const t = useTranslations("structuredDemand");
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !o[id] }));
-
-  // ── Small shared controls ──────────────────────────────────────────────────
+  /** A cluster holding an unreadable number stays open until it is corrected. */
+  const toggle = (id: string, root: ParentNode | null) => {
+    if (open[id] && reportUnreadableNumbers(root)) return;
+    setOpen((o) => ({ ...o, [id]: !o[id] }));
+  };
+  const section = (id: string) => ({
+    id,
+    isOpen: open[id] === true,
+    filled: filledCount(state, id),
+    onToggle: toggle,
+  });
 
   const enumOptions = (prefix: string, values: readonly string[]) =>
     values.map((v) => ({ value: v, label: t(`${prefix}.${v}`) }));
-
-  function Select({
-    label,
-    value,
-    onValue,
-    options,
-    testId,
-  }: {
-    label: string;
-    value: string;
-    onValue: (v: string) => void;
-    options: { value: string; label: string }[];
-    testId?: string;
-  }) {
-    return (
-      <label className="flex min-w-0 flex-col gap-1.5">
-        <Label>{label}</Label>
-        <DarkListbox
-          value={value}
-          onChange={onValue}
-          options={options}
-          ariaLabel={label}
-          placeholder={t("notStated")}
-          testId={testId}
-        />
-      </label>
-    );
-  }
-
-  function NumberField({
-    label,
-    value,
-    onValue,
-    max,
-    step,
-    testId,
-  }: {
-    label: string;
-    value: string;
-    onValue: (v: string) => void;
-    max?: number;
-    step?: string;
-    testId?: string;
-  }) {
-    return (
-      <label className="flex min-w-0 flex-col gap-1.5">
-        <Label>{label}</Label>
-        <Input
-          type="number"
-          min={0}
-          max={max}
-          step={step}
-          value={value}
-          onChange={(e) => onValue(e.target.value)}
-          data-testid={testId}
-        />
-      </label>
-    );
-  }
-
-  function DateField({
-    label,
-    value,
-    onValue,
-    testId,
-  }: {
-    label: string;
-    value: string;
-    onValue: (v: string) => void;
-    testId?: string;
-  }) {
-    return (
-      <label className="flex min-w-0 flex-col gap-1.5">
-        <Label>{label}</Label>
-        <Input
-          type="date"
-          value={value}
-          onChange={(e) => onValue(e.target.value)}
-          data-testid={testId}
-        />
-      </label>
-    );
-  }
-
-  function CheckRow({
-    label,
-    checked,
-    onChecked,
-    testId,
-  }: {
-    label: string;
-    checked: boolean;
-    onChecked: (v: boolean) => void;
-    testId?: string;
-  }) {
-    return (
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-text-secondary">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(e) => onChecked(e.target.checked)}
-          className="h-4 w-4 accent-brand-orange"
-          data-testid={testId}
-        />
-        {label}
-      </label>
-    );
-  }
-
-  function Chips({
-    label,
-    values,
-    selected,
-    onToggle,
-    render,
-    testId,
-  }: {
-    label: string;
-    values: readonly string[];
-    selected: string[];
-    onToggle: (v: string) => void;
-    render: (v: string) => string;
-    testId?: string;
-  }) {
-    return (
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="contents">
-          <Label>{label}</Label>
-        </legend>
-        <ul className="flex flex-wrap gap-2" data-testid={testId}>
-          {values.map((v) => {
-            const isSelected = selected.includes(v);
-            return (
-              <li key={v}>
-                <button
-                  type="button"
-                  onClick={() => onToggle(v)}
-                  aria-pressed={isSelected}
-                  data-value={v}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-sm transition-colors",
-                    isSelected
-                      ? "border-brand-orange bg-brand-orange text-ink-900"
-                      : "border-ink-500 text-text-secondary hover:border-text-muted",
-                  )}
-                >
-                  {render(v)}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </fieldset>
-    );
-  }
-
-  function Section({
-    id,
-    title,
-    children,
-  }: {
-    id: string;
-    title: string;
-    children: ReactNode;
-  }) {
-    const isOpen = open[id] === true;
-    const filled = filledCount(state, id);
-    const launchPath = LAUNCH_PATH_SECTIONS[id] === true;
-    return (
-      <section className={launchPath ? "rounded-md border border-brand-blue/40" : "rounded-md border border-ink-600"}>
-        <button
-          type="button"
-          onClick={() => toggle(id)}
-          aria-expanded={isOpen}
-          className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left"
-          data-testid={`sdv2-section-${id}`}
-          data-launch-path={launchPath || undefined}
-        >
-          <span className="text-sm font-semibold text-text-primary">{title}</span>
-          <span className="flex shrink-0 items-center gap-2 text-text-muted">
-            {filled > 0 ? (
-              <span
-                className="inline-flex min-w-6 items-center justify-center rounded-full border border-brand-blue/50 px-1.5 text-xs font-medium tabular-nums text-brand-blue"
-                data-testid={`sdv2-section-${id}-filled`}
-              >
-                ✓ {filled}
-              </span>
-            ) : null}
-            <span aria-hidden>{isOpen ? "−" : "+"}</span>
-          </span>
-        </button>
-        {isOpen && <div className="flex flex-col gap-4 border-t border-ink-600 p-4">{children}</div>}
-      </section>
-    );
-  }
 
   const toggleIn = (list: string[], v: string) =>
     list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
@@ -421,7 +441,7 @@ export function DemandAdvancedSections({
       </div>
 
       {/* ── Engagement & scope ─────────────────────────────────────────────── */}
-      <Section id="engagement" title={t("sections.engagement")}>
+      <Section {...section("engagement")} title={t("sections.engagement")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {!offer && (
             <Select
@@ -457,7 +477,7 @@ export function DemandAdvancedSections({
       </Section>
 
       {/* ── Time & schedule ────────────────────────────────────────────────── */}
-      <Section id="time" title={t("sections.time")}>
+      <Section {...section("time")} title={t("sections.time")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <DateField
             label={t("startEarliestLabel")}
@@ -481,6 +501,7 @@ export function DemandAdvancedSections({
             onValue={(v) => onChange({ applicationDeadline: v })}
           />
           <NumberField
+            decimals={0}
             label={t("hoursPerWeekLabel")}
             value={state.hoursPerWeek}
             onValue={(v) => onChange({ hoursPerWeek: v })}
@@ -488,6 +509,7 @@ export function DemandAdvancedSections({
             testId="sdv2-hours-per-week"
           />
           <NumberField
+            decimals={0}
             label={t("minGuaranteedHoursLabel")}
             value={state.minGuaranteedHours}
             onValue={(v) => onChange({ minGuaranteedHours: v })}
@@ -517,20 +539,20 @@ export function DemandAdvancedSections({
       </Section>
 
       {/* ── Compensation ───────────────────────────────────────────────────── */}
-      <Section id="compensation" title={t("sections.compensation")}>
+      <Section {...section("compensation")} title={t("sections.compensation")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <NumberField
             label={t("compMinLabel")}
             value={state.compMin}
             onValue={(v) => onChange({ compMin: v })}
-            step="0.01"
+            decimals={2}
             testId="sdv2-comp-min"
           />
           <NumberField
             label={t("compMaxLabel")}
             value={state.compMax}
             onValue={(v) => onChange({ compMax: v })}
-            step="0.01"
+            decimals={2}
             testId="sdv2-comp-max"
           />
           <Select
@@ -563,13 +585,13 @@ export function DemandAdvancedSections({
             label={t("guaranteedBaseLabel")}
             value={state.guaranteedBase}
             onValue={(v) => onChange({ guaranteedBase: v })}
-            step="0.01"
+            decimals={2}
           />
           <NumberField
             label={t("perDiemLabel")}
             value={state.perDiem}
             onValue={(v) => onChange({ perDiem: v })}
-            step="0.01"
+            decimals={2}
           />
         </div>
 
@@ -593,7 +615,7 @@ export function DemandAdvancedSections({
                 label={t("deductionAmountLabel")}
                 value={d.amount}
                 onValue={(v) => setDeduction(i, { amount: v })}
-                step="0.01"
+                decimals={2}
               />
               <Select
                 label={t("deductionPeriodLabel")}
@@ -646,7 +668,7 @@ export function DemandAdvancedSections({
       </Section>
 
       {/* ── Accommodation ──────────────────────────────────────────────────── */}
-      <Section id="accommodation" title={t("sections.accommodation")}>
+      <Section {...section("accommodation")} title={t("sections.accommodation")}>
         <Select
           label={t("accommodationStateLabel")}
           value={state.accommodationState}
@@ -679,7 +701,7 @@ export function DemandAdvancedSections({
                 label={t("accommodationPriceLabel")}
                 value={state.accommodationPrice}
                 onValue={(v) => onChange({ accommodationPrice: v })}
-                step="0.01"
+                decimals={2}
                 testId="sdv2-accommodation-price"
               />
               <Select
@@ -689,12 +711,14 @@ export function DemandAdvancedSections({
                 options={periodOptions}
               />
               <NumberField
+                decimals={0}
                 label={t("occupancyLabel")}
                 value={state.occupancy}
                 onValue={(v) => onChange({ occupancy: v })}
                 max={12}
               />
               <NumberField
+                decimals={2}
                 label={t("distanceKmLabel")}
                 value={state.distanceKm}
                 onValue={(v) => onChange({ distanceKm: v })}
@@ -704,7 +728,7 @@ export function DemandAdvancedSections({
                 label={t("depositLabel")}
                 value={state.deposit}
                 onValue={(v) => onChange({ deposit: v })}
-                step="0.01"
+                decimals={2}
               />
             </div>
             <Chips
@@ -724,7 +748,7 @@ export function DemandAdvancedSections({
       </Section>
 
       {/* ── Transport ──────────────────────────────────────────────────────── */}
-      <Section id="transport" title={t("sections.transport")}>
+      <Section {...section("transport")} title={t("sections.transport")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
             label={t("internationalTravelLabel")}
@@ -796,9 +820,10 @@ export function DemandAdvancedSections({
       </Section>
 
       {/* ── Candidate requirements ─────────────────────────────────────────── */}
-      <Section id="requirements" title={t("sections.requirements")}>
+      <Section {...section("requirements")} title={t("sections.requirements")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <NumberField
+            decimals={0}
             label={t("minExperienceYearsLabel")}
             value={state.minExperienceYears}
             onValue={(v) => onChange({ minExperienceYears: v })}
@@ -969,7 +994,7 @@ export function DemandAdvancedSections({
       </Section>
 
       {/* ── Application process ────────────────────────────────────────────── */}
-      <Section id="process" title={t("sections.process")}>
+      <Section {...section("process")} title={t("sections.process")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
             label={t("applicationMethodLabel")}
@@ -978,12 +1003,14 @@ export function DemandAdvancedSections({
             options={enumOptions("applicationMethod", APPLICATION_METHODS)}
           />
           <NumberField
+            decimals={0}
             label={t("interviewStagesLabel")}
             value={state.interviewStages}
             onValue={(v) => onChange({ interviewStages: v })}
             max={5}
           />
           <NumberField
+            decimals={0}
             label={t("responseDeadlineDaysLabel")}
             value={state.responseDeadlineDays}
             onValue={(v) => onChange({ responseDeadlineDays: v })}

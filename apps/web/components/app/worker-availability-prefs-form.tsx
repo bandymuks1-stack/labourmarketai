@@ -4,7 +4,6 @@ import { useActionState, useRef, useState } from "react";
 import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { DarkListbox } from "@/components/ui/DarkListbox";
 import {
@@ -27,6 +26,7 @@ import {
   type WorkerAvailabilityPrefsV2,
 } from "@/lib/worker/availability-prefs-model";
 import { cn } from "@/lib/utils";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 /**
  * "Structured work preferences" card (PR 3) — the worker-facing form for the
@@ -425,12 +425,11 @@ export function WorkerAvailabilityPrefsForm({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
               <Label>{labels.maxTripDays}</Label>
-              <Input
-                type="number"
+              <NumberInput
+                decimals={0}
                 name="max_trip_days"
                 min={MAX_TRIP_DAYS_MIN}
                 max={MAX_TRIP_DAYS_MAX}
-                inputMode="numeric"
                 defaultValue={initial.maxTripDays ?? ""}
                 data-testid="prefs-max-trip-days"
               />

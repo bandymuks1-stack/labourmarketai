@@ -13,6 +13,7 @@ import {
   captureFirstTouchAttribution,
   getFirstTouchAttribution,
 } from "@/lib/telemetry/attribution";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 /**
  * Company need / vacancy form (Staffing Operating Model v1, PR4 UI / PR10).
@@ -347,7 +348,7 @@ export function CompanyNeedForm({
           </label>
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.numberOfWorkers}</span>
-            <input type="number" name="number_of_workers" min={1} max={100000} defaultValue={1} className={FIELD} />
+            <NumberInput bare decimals={0} name="number_of_workers" min={1} max={100000} defaultValue={1} className={FIELD} />
           </label>
         </div>
 
