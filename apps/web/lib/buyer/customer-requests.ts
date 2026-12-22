@@ -146,6 +146,9 @@ function mapRow(
  *  the buyer room. ONE list (duplication audit ORG-4): the pages import it. */
 export const EMPLOYER_DEMAND_KINDS = ["company_request", "agency_offer"] as const;
 
+/** How many of an organization's rows its demand figures are counted from. */
+export const DEMAND_READ_LIMIT = 500;
+
 /** A list scoped to any of these is an employer read and must pass the Stage A
  *  workspace gate. */
 const EMPLOYER_REQUEST_KINDS: ReadonlySet<string> = new Set(EMPLOYER_DEMAND_KINDS);
@@ -155,6 +158,10 @@ export async function listOwnCustomerRequests(
    *  employer demand kinds so a dual-role user's buyer service requests never
    *  leak into the company workspace. Omitted = all own rows (buyer room). */
   kinds?: readonly string[],
+  /** Every row the organization's demand figures are counted from
+   *  (`getOrgDemandRollup`): its own rows, any kind, newest first, by the same
+   *  limit. For a page opened from one of those figures. */
+  opts: { readonly behindRollup?: boolean } = {},
 ): Promise<CustomerRequestsListResult> {
   const supabase = await createClient();
   const {
@@ -182,6 +189,12 @@ export async function listOwnCustomerRequests(
     "id, profile_id, customer_id, title, need_summary, country, location, role_or_work_type, team_size, start_period, duration, language_requirement, notes, payload, status, manual_review_note, created_at, updated_at, kind, organization_id";
   const ownRequestsQuery = (columns: string) => {
     let query = asAny(supabase).from("customer_requests").select(columns);
+    if (opts.behindRollup && workspaceOrganizationId) {
+      return query
+        .eq("organization_id", workspaceOrganizationId)
+        .order("created_at", { ascending: false })
+        .limit(DEMAND_READ_LIMIT);
+    }
     // THE ACTIVE WORKSPACE'S needs (audit 2026-10-20): a person running
     // companies A and B saw A's needs while working in B, and posted under the
     // wrong company. The same ONE filter scouting, the usage meter and the

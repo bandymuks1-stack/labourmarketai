@@ -97,7 +97,7 @@ export async function ProjectForecastPanel({
       key: "left",
       label: t("leftLabel"),
       value: left,
-      href: f.remaining.unit === "tasks" ? `/${locale}/dashboard/tasks?project=${projectId}` : operations("project-stages"),
+      href: f.remaining.unit === "tasks" ? `/${locale}/dashboard/tasks?project=${projectId}&status=open` : operations("project-stages"),
     },
     { key: "people", label: t("peopleLabel"), value: people, href: "#stadium-field" },
     { key: "quality", label: t("qualityLabel"), value: t(`quality.${f.quality.risk}`), href: operations("project-defects") },

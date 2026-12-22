@@ -43,6 +43,7 @@ import {
 } from "@/lib/projects/stage-responsible";
 import { buildActivityTimeline } from "@/lib/projects/stage-gantt";
 import { getTaskCollaboration } from "@/lib/tasks/tasks";
+import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { getProjectEconomics } from "@/lib/economics/economics";
 import { getProjectAssets } from "@/lib/assets/assets";
 import { ProjectDefectsPanel } from "@/components/app/project-defects-panel";
@@ -184,6 +185,7 @@ export default async function ProjectOperationsPage({
     // Allocated vs journaled hours — the organization's ledger BESIDE the
     // people's journal, each through its own reader, never summed.
     projectHours,
+    employer,
   ] = await Promise.all([
       getProjectsProgress([id]),
       getProjectManageFacts(id),
@@ -199,6 +201,7 @@ export default async function ProjectOperationsPage({
       // the same policy: a caller learns only from stages they can open.
       getLearnedStageDurations(),
       getProjectHoursSideBySide(id),
+      requireEmployerCompany().catch(() => null),
     ]);
   const progress = progressById[id] ?? null;
   const projectOrgId: string | null = manageFacts?.organizationId ?? null;
@@ -756,7 +759,11 @@ export default async function ProjectOperationsPage({
       {/* Wagon 8 — Project Economics: budget vs actual. Actual cost is read
             from the canonical finance_records ledger (no second cost ledger);
             EUR only, honest variance, manager-only. */}
-      <ProjectEconomicsPanel projectId={id} data={economics} />
+      <ProjectEconomicsPanel
+        projectId={id}
+        data={economics}
+        recordsListed={employer?.ok === true && projectOrgId === employer.organizationId}
+      />
 
       {/* Wagon 9 — Assets & Logistics: read-only view of the assets currently
             assigned to THIS project (managed on /dashboard/assets). */}

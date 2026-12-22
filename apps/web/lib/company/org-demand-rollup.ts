@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { DEMAND_READ_LIMIT } from "@/lib/buyer/customer-requests";
 import type { EmployerContextReason } from "@/lib/company/employer-company-context";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { isLabourDemandRow, isOperatorRequestPayload, type MarketDirection } from "@/lib/demand/market-direction";
@@ -35,8 +36,6 @@ import { createClient } from "@/lib/supabase/server";
  *
  * INTERNAL ONLY: read-only, no admin client, no outbound call.
  */
-
-const DEMAND_READ_LIMIT = 500;
 
 /**
  * Bounded status vocabulary for the rollup: the open-lifecycle set (the same
@@ -144,6 +143,7 @@ export async function getOrgDemandRollup(): Promise<OrgDemandRollup> {
     .from("customer_requests")
     .select("id, status, payload, kind")
     .eq("organization_id", orgId)
+    .order("created_at", { ascending: false })
     .limit(DEMAND_READ_LIMIT);
   if (demandRes.error) {
     return demandRes.error.code === UNDEFINED_COLUMN

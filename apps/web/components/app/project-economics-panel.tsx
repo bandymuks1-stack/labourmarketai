@@ -36,9 +36,13 @@ const STATE_TONE: Record<VarianceState, string> = {
 export function ProjectEconomicsPanel({
   projectId,
   data,
+  recordsListed,
 }: {
   projectId: string;
   data: ProjectEconomicsData;
+  /** The finance page lists the ACTIVE organization's records: it can show
+   *  these only when the project is that organization's. */
+  recordsListed: boolean;
 }) {
   const router = useRouter();
   const t = useTranslations("projectEconomics");
@@ -116,7 +120,7 @@ export function ProjectEconomicsPanel({
               <span className="text-sm text-text-primary" data-testid="economics-actual">
                 {data.actualCents === null ? (
                   t("actualUnavailable")
-                ) : data.actualCents > 0 ? (
+                ) : data.actualCents > 0 && recordsListed ? (
                   <Link
                     href={`/dashboard/finance?type=cost&status=counted&project=${projectId}#finance-records` as "/dashboard"}
                     className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"

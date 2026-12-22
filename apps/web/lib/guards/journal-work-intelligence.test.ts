@@ -430,7 +430,7 @@ describe("9 · the organization's per-member roll-up rides the same model (owner
     expect(read("lib/planning/organization-today.ts")).toMatch(/getJournalWindowReport\("today", todayIso\)/);
   });
   it("the reports page asks for work time, renders it only when measured, and opens the person page per member", () => {
-    expect(reportsPage).toMatch(/getJournalWindowReport\(journalWindowKey, undefined, \{\s*workTime: true,\s*\}\)/);
+    expect(reportsPage).toMatch(/getJournalWindowReport\(journalWindowKey, undefined, \{\s*workTime: true,\s*confirmedOnly,\s*\}\)/);
     expect(reportsPage).toContain("const measured = report.applied && report.totals.work !== null;");
     expect(reportsPage).toMatch(/href=\{`\/dashboard\/people\/\$\{w\.workerId\}` as "\/dashboard"\}/);
     expect(reportsPage).toContain('data-testid="journal-window-total-hours"');

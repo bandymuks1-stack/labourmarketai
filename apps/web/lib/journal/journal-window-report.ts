@@ -420,6 +420,8 @@ export function rollUpJournalWindow(
     /** Engagement contexts whose organization has review switched OFF. A
      *  decision-less entry there is "review not enabled", never "awaiting". */
     readonly reviewOffContextIds?: ReadonlySet<string>;
+    /** Only the entries `confirmed` counts. */
+    readonly confirmedOnly?: boolean;
   },
 ): {
   readonly workers: readonly JournalWindowWorkerRow[];
@@ -438,7 +440,12 @@ export function rollUpJournalWindow(
   // A confirmed entry the member corrected is one day of work, not two: the
   // live correction replaces the original it points at (audit F1). Its
   // approval belongs to the withdrawn figure and is not carried over.
-  const counted = countedOnce(rows);
+  // Narrowed after that, so a corrected original never comes back as confirmed.
+  const counted = countedOnce(rows).filter(
+    (row) =>
+      !opts.confirmedOnly ||
+      deriveIndependentReviewResult(row.journal_entry_confirmations, row.subject?.profile_id ?? null) === "approved",
+  );
   for (const row of counted) {
     const key = row.worker_id ?? "—";
     const bucket = byWorker.get(key) ?? {
@@ -548,6 +555,9 @@ export async function getJournalWindowReport(
     /** Also embed the metric rows and derive each member's work time. Off
      *  by default so the hub tile and the daily panel stay count-sized. */
     readonly workTime?: boolean;
+    /** Only the entries the `confirmed` total counts. The organization's hours
+     *  ledger has no such split and is left out. */
+    readonly confirmedOnly?: boolean;
   } = {},
 ): Promise<JournalWindowReport> {
   const employer = await requireEmployerCompany();
@@ -569,7 +579,7 @@ export async function getJournalWindowReport(
   // The organization's OWN ledger over the same window — only when the
   // caller asked for work time (the hub tile stays count-sized). Read in
   // parallel with the contexts; never folded into the journal figures.
-  const ledgerRead = opts.workTime
+  const ledgerRead = opts.workTime && !opts.confirmedOnly
     ? getAllocationsForRange(window.startIso, window.endIso).then((r) =>
         rollUpOrganizationLedger(r, ORG_LEDGER_READ_LIMIT),
       )
@@ -690,6 +700,7 @@ export async function getJournalWindowReport(
     workTime: opts.workTime === true,
     todayIso: window.endIso,
     reviewOffContextIds,
+    confirmedOnly: opts.confirmedOnly,
   });
   return { applied: true, window, workers, totals, organizationLedger: await ledgerRead };
 }

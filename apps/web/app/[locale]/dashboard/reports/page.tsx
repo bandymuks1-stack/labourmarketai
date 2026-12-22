@@ -99,10 +99,21 @@ const LINK_CLASS =
 const EMPTY_CLASS =
   "rounded-md border border-dashed border-ink-500 p-3 text-sm text-text-secondary";
 
-interface JournalProject {
-  readonly id: string;
-  readonly title: string;
+/** The part of the journal report a figure opened: one project's workers,
+ *  approved entries only, or both. */
+interface JournalNarrowed {
+  readonly projectId: string | null;
+  readonly confirmed: boolean;
+  readonly label: string;
   readonly clearLabel: string;
+}
+
+function journalHref(to: {
+  readonly window: JournalWindowKey;
+  readonly projectId?: string | null;
+  readonly confirmed?: boolean;
+}): string {
+  return `/dashboard/reports?view=journal&journalWindow=${to.window}${to.projectId ? `&project=${to.projectId}` : ""}${to.confirmed ? "&entries=confirmed" : ""}#journal`;
 }
 
 type Translate = Awaited<ReturnType<typeof getTranslations>>;
@@ -191,6 +202,8 @@ export default async function ReportsHubPage({
     view?: string;
     /** The journal section narrowed to one project's assigned workers. */
     project?: string;
+    /** "confirmed" = the journal section narrowed to approved entries. */
+    entries?: string;
     /** The league view: one kind of work, one period, one named measure. */
     activity?: string;
     period?: string;
@@ -261,11 +274,13 @@ export default async function ReportsHubPage({
   // `workTime` — the per-member hours roll-up (issue #1689, owner §14) rides
   // the same read; the collapsed tile above stays count-sized.
   const projectId = section.key === "journal" && UUID_RE.test(sp.project ?? "") ? sp.project! : null;
+  const confirmedOnly = section.key === "journal" && sp.entries === "confirmed";
   const [windowReport, project] =
     view.kind === "org" && section.key === "journal" && journalWindowKey !== null
       ? await Promise.all([
           getJournalWindowReport(journalWindowKey, undefined, {
             workTime: true,
+            confirmedOnly,
           }),
           projectId ? getProjectOperations(projectId) : null,
         ])
@@ -277,12 +292,20 @@ export default async function ReportsHubPage({
       : project
         ? journalWindowOfWorkers(windowReport, project.workers.map((w) => w.workerId))
         : { applied: false, reason: "error" };
-  const journalProject =
-    projectId === null
+  const journalNarrowed: JournalNarrowed | null =
+    projectId === null && !confirmedOnly
       ? null
       : {
-          id: projectId,
-          title: project?.project.title ?? (await getTranslations("projects"))("untitledProject"),
+          projectId,
+          confirmed: confirmedOnly,
+          label: [
+            projectId === null
+              ? null
+              : (project?.project.title ?? (await getTranslations("projects"))("untitledProject")),
+            confirmedOnly ? t("org.journal.confirmed") : null,
+          ]
+            .filter(Boolean)
+            .join(" · "),
           clearLabel: (await getTranslations("marketplace"))("filterClear"),
         };
   // The league view (decision 0035): the organization's own people and teams
@@ -476,7 +499,7 @@ export default async function ReportsHubPage({
             locale={locale}
             journalWindowKey={journalWindowKey}
             journalDetail={journalDetail}
-            journalProject={journalProject}
+            journalNarrowed={journalNarrowed}
             currentOrg={currentOrg}
             mayOpenOwnRequests={role === "customer"}
             activityName={activityName}
@@ -550,7 +573,7 @@ function OrgSections({
   locale,
   journalWindowKey,
   journalDetail,
-  journalProject,
+  journalNarrowed,
   currentOrg,
   mayOpenOwnRequests,
   activityName,
@@ -563,7 +586,7 @@ function OrgSections({
   /** Non-null = the journal detail is expanded on this window. */
   journalWindowKey: JournalWindowKey | null;
   journalDetail: JournalWindowReport | null;
-  journalProject: JournalProject | null;
+  journalNarrowed: JournalNarrowed | null;
   /** The organization these figures were read for: its links name it. */
   currentOrg: string | null;
   /** The buyer room, where a customer's own requests are, admits customers only. */
@@ -610,16 +633,15 @@ function OrgSections({
                 value={demand.structured}
                 href={needsHref("structured")}
               />
+              {/* People across needs: no list holds them, each need shows its own. */}
               <MetricTile
                 label={t("org.demand.shortlisted")}
                 value={demand.shortlisted}
-                href={keepWorkspaceParam("/dashboard/company/scouting", currentOrg)}
               />
               {demand.interest && demand.interest.state === "ok" ? (
                 <MetricTile
                   label={t("org.demand.interest")}
                   value={demand.interest.total}
-                  href={keepWorkspaceParam("/dashboard/company/scouting", currentOrg)}
                 />
               ) : null}
               {demand.timeToFill && demand.timeToFill.state === "measured" ? (
@@ -647,7 +669,7 @@ function OrgSections({
             {/* Personal fallback: no org context resolved — these are the
                 caller's OWN requests, and the basis label says so. */}
             <dl className="grid grid-cols-2 gap-2 sm:max-w-sm">
-              <MetricTile label={t("org.demand.open")} value={demand.open} href={requestsHref ?? undefined} />
+              <MetricTile label={t("org.demand.open")} value={demand.open} href={requestsHref ? `${requestsHref}?status=open` : undefined} />
               <MetricTile label={t("org.demand.total")} value={demand.total} href={requestsHref ?? undefined} />
             </dl>
             <BasisNote t={t} basisKey="orgDemand" />
@@ -697,7 +719,7 @@ function OrgSections({
               {projects.other > 0 ? (
                 <MetricTile label={t("org.projects.other")} value={projects.other} href={projectsHref("?status=other")} />
               ) : null}
-              <MetricTile label={t("org.projects.total")} value={projects.total} href={projectsHref()} />
+              <MetricTile label={t("org.projects.total")} value={projects.total} href={projectsHref("?status=all")} />
             </dl>
           )
         ) : (
@@ -829,7 +851,7 @@ function OrgSections({
             <MetricTile
               label={t("org.journal.confirmed")}
               value={journal.confirmed}
-              href="/dashboard/reports?view=journal&journalWindow=week#journal"
+              href={journalHref({ window: "week", confirmed: true })}
             />
           </dl>
         ) : (
@@ -850,7 +872,7 @@ function OrgSections({
             locale={locale}
             windowKey={journalWindowKey}
             report={journalDetail}
-            project={journalProject}
+            narrowed={journalNarrowed}
             activityName={activityName}
             untimedWords={untimedWords}
           />
@@ -934,7 +956,7 @@ function JournalWindowDetail({
   locale,
   windowKey,
   report,
-  project,
+  narrowed,
   activityName,
   untimedWords,
 }: {
@@ -942,7 +964,7 @@ function JournalWindowDetail({
   locale: string;
   windowKey: JournalWindowKey;
   report: JournalWindowReport;
-  project: JournalProject | null;
+  narrowed: JournalNarrowed | null;
   activityName: (key: string) => string;
   untimedWords: (n: number) => string;
 }): ReactNode {
@@ -975,11 +997,11 @@ function JournalWindowDetail({
         </h3>
         <p className="text-xs text-text-muted">{t("journalWindow.intro")}</p>
       </div>
-      {project ? (
-        <p className="flex flex-wrap items-center gap-x-3 text-sm" data-testid="journal-window-project">
-          <span className="min-w-0 break-words font-medium text-text-primary">{project.title}</span>
-          <Link href={`/dashboard/reports?view=journal&journalWindow=${windowKey}#journal` as "/dashboard"} className={LINK_CLASS}>
-            {project.clearLabel}
+      {narrowed ? (
+        <p className="flex flex-wrap items-center gap-x-3 text-sm" data-testid="journal-window-narrowed">
+          <span className="min-w-0 break-words font-medium text-text-primary">{narrowed.label}</span>
+          <Link href={journalHref({ window: windowKey }) as "/dashboard"} className={LINK_CLASS}>
+            {narrowed.clearLabel}
           </Link>
         </p>
       ) : null}
@@ -993,7 +1015,7 @@ function JournalWindowDetail({
         {JOURNAL_WINDOW_KEYS.map((key) => (
           <Link
             key={key}
-            href={`/dashboard/reports?view=journal&journalWindow=${key}${project ? `&project=${project.id}` : ""}#journal` as "/dashboard"}
+            href={journalHref({ window: key, projectId: narrowed?.projectId, confirmed: narrowed?.confirmed }) as "/dashboard"}
             aria-current={key === windowKey ? "page" : undefined}
             data-testid={`journal-window-link-${key}`}
             className={`inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${

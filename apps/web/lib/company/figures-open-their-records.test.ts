@@ -84,10 +84,30 @@ describe("demand figures", () => {
     expect(ids("total", null)).toEqual([]);
   });
 
+  it("the list and the figure are read alike: same rows, order and limit", () => {
+    const list = read("lib/buyer/customer-requests.ts");
+    const rollup = read("lib/company/org-demand-rollup.ts");
+    const tail = /\.order\("created_at", \{ ascending: false \}\)\s*\.limit\(DEMAND_READ_LIMIT\)/;
+    expect(list.slice(list.indexOf("if (opts.behindRollup"))).toMatch(
+      new RegExp(`^if \\(opts\\.behindRollup && workspaceOrganizationId\\) \\{\\s*return query\\s*\\.eq\\("organization_id", workspaceOrganizationId\\)\\s*${tail.source}`),
+    );
+    expect(rollup).toMatch(new RegExp(`\\.select\\("id, status, payload, kind"\\)\\s*\\.eq\\("organization_id", orgId\\)\\s*${tail.source}`));
+    expect(read("app/[locale]/dashboard/company/needs/page.tsx")).toContain("listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS, { behindRollup: figure !== null })");
+  });
+
+  it("people shortlisted or interested across needs open nothing: no list holds them", () => {
+    const org = reports.slice(reports.indexOf('data-testid="reports-org-demand-rollup"'), reports.indexOf('demand.state === "own" ? ('));
+    expect(org).not.toContain("/dashboard/company/scouting");
+  });
+
   it("a reader without an organization is never sent to the needs page", () => {
     const own = reports.slice(reports.indexOf('demand.state === "own" ? ('), reports.indexOf("{/* Org 2"));
     expect(own).not.toContain("/dashboard/company/needs");
-    expect(own.match(/href=\{requestsHref \?\? undefined\}/g)).toHaveLength(2);
+    expect(own.match(/href=\{requestsHref \?\? undefined\}/g)).toHaveLength(1);
+    expect(own).toContain("href={requestsHref ? `${requestsHref}?status=open` : undefined}");
+    const buyer = read("app/[locale]/dashboard/buyer/page.tsx");
+    expect(buyer).toContain("(OPEN_DEMAND_STATUSES as readonly string[]).includes(r.status)");
+    expect(buyer).toContain("listResult={shownRequests}");
     expect(reports).toMatch(/demand\.state === "ok"\s*\? keepWorkspaceParam\("\/dashboard\/company\/needs#demand-intake", currentOrg\)\s*: mayOpenOwnRequests\s*\? "\/dashboard\/buyer"\s*: null/);
   });
 });
@@ -97,10 +117,25 @@ describe("status figures", () => {
     expect(reports).toContain('projectsHref(s === "completed" ? "?archived=1" : `?status=${s}`)');
     expect(reports).toContain("href={`/dashboard/tasks?status=${s}`}");
     expect(reports).toContain('href="/dashboard/tasks?status=open"');
+    expect(reports).toContain('value={projects.total} href={projectsHref("?status=all")}');
+    expect(read("components/app/projects/project-forecast-panel.tsx")).toContain("/dashboard/tasks?project=${projectId}&status=open`");
     expect(riskSignalHref("p1", "overdue_tasks")).toBe("/dashboard/tasks?project=p1&status=overdue");
     const tasks = read("app/[locale]/dashboard/tasks/page.tsx");
     expect(tasks).toContain("const read = projectFilter ? projectResult : myResult;");
     expect(tasks).toContain("? isOpen(task.status) && isOverdue(task.dueAt, now)");
+  });
+
+  it("a project's cost opens only in the project's own organization", () => {
+    expect(read("components/app/project-economics-panel.tsx")).toContain("data.actualCents > 0 && recordsListed ? (");
+    expect(read("app/[locale]/dashboard/projects/[id]/operations/page.tsx")).toContain(
+      "recordsListed={employer?.ok === true && projectOrgId === employer.organizationId}",
+    );
+  });
+
+  it("every overdue count that opens the finance page has its scope", () => {
+    expect(read("lib/assist/assist.ts")).toContain("getFinanceSummary({ companyId: await callerCompanyId() })");
+    expect(read("lib/search/dashboard-search.ts")).toContain("listMyFinanceRecords({ companyId: await callerCompanyId() })");
+    expect(read("lib/capabilities/domain-action-capabilities.ts")).toContain("f.listMyFinanceRecords(workspace), f.getFinanceSummary(workspace)");
   });
 
   it("the finance tiles count the scope the finance page lists", () => {

@@ -118,8 +118,10 @@ export default async function CompanyNeedsPage({
   // The page's own reads depend on nothing the capability answer decides, so
   // they start now and run alongside the capability read (one round trip
   // less). Same reads, same arguments, read only for a real company row.
+  // A figure of the reports opens exactly the needs it counts.
+  const figure = DEMAND_FIGURES.find((f) => f === sp?.show) ?? null;
   const pageReads = Promise.all([
-    listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS),
+    listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS, { behindRollup: figure !== null }),
     listClaimablePublicIntakesState(),
     listPendingInterestCountsForCompany(),
     readDemandReadbackLabels(),
@@ -204,8 +206,6 @@ export default async function CompanyNeedsPage({
       : null;
   const demandPilotKey = demandIntent === "hire_workers" ? "hire" : "partner";
 
-  // A figure of the reports opens exactly the needs it counts.
-  const figure = DEMAND_FIGURES.find((f) => f === sp?.show) ?? null;
   const readback: typeof demandReadback =
     figure !== null && demandReadback.kind === "ok"
       ? {
