@@ -5,6 +5,7 @@ import {
 } from "@/lib/worker/worker-languages-model";
 import { EDUCATION_TYPE_SLUGS, parseEducationYear } from "@/lib/worker/worker-education-model";
 import { SELF_DECLARED_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 /**
  * Declarative inline-form specs for the reversible worker conversation actions
@@ -41,10 +42,16 @@ export interface WorkerFormSpec {
 }
 
 const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-const numOrNull = (v: unknown) => {
-  const n = Number.parseInt(String(v ?? ""), 10);
-  return Number.isFinite(n) ? n : null;
-};
+/**
+ * A whole-number field: the number, `null` when blank, and the typed text as
+ * it is when it is not a whole number, so the action's schema refuses it.
+ * `parseInt` used to store "7,5" as 7 and "1 250" as 1.
+ */
+export function wholeNumberField(v: unknown): number | string | null {
+  const raw = String(v ?? "").trim();
+  return raw === "" ? null : (parseTypedInteger(raw) ?? raw);
+}
+const numOrNull = wholeNumberField;
 
 function educationYearField(value: FormState[string] | undefined) {
   const raw = String(value ?? "").trim();

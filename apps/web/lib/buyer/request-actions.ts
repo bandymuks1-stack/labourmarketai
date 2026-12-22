@@ -6,17 +6,17 @@ import {
   saveCustomerRequest,
   type CustomerRequestStatus,
 } from "./customer-requests";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 export type BuyerRequestFormState =
   | { ok: true; requestId: string }
   | { ok: false; code: "needs_migration" | "invalid" | "error"; message?: string };
 
-function parseTeamSize(v: FormDataEntryValue | null): number | undefined {
-  if (!v) return undefined;
-  const s = v.toString().trim();
-  if (s.length === 0) return undefined;
-  const n = Number.parseInt(s, 10);
-  return Number.isFinite(n) && n > 0 ? n : undefined;
+/** `null` when the typed text is not a whole number of people ("7,5"). */
+function parseTeamSize(v: FormDataEntryValue | null): number | undefined | null {
+  if (String(v ?? "").trim() === "") return undefined;
+  const n = parseTypedInteger(v);
+  return n === null || n > 0 ? n : undefined;
 }
 
 function parseStatus(v: FormDataEntryValue | null): CustomerRequestStatus {
@@ -31,6 +31,8 @@ export async function saveBuyerRequestAction(
 ): Promise<BuyerRequestFormState> {
   const requestIdRaw = formData.get("request_id");
   const requestId = requestIdRaw ? requestIdRaw.toString() : null;
+  const teamSize = parseTeamSize(formData.get("team_size"));
+  if (teamSize === null) return { ok: false, code: "invalid" };
   const r = await saveCustomerRequest({
     requestId,
     title: String(formData.get("title") ?? ""),
@@ -38,7 +40,7 @@ export async function saveBuyerRequestAction(
     country: formData.get("country")?.toString(),
     location: formData.get("location")?.toString(),
     roleOrWorkType: formData.get("role_or_work_type")?.toString(),
-    teamSize: parseTeamSize(formData.get("team_size")),
+    teamSize,
     startPeriod: formData.get("start_period")?.toString(),
     duration: formData.get("duration")?.toString(),
     languageRequirement: formData.get("language_requirement")?.toString(),

@@ -26,6 +26,7 @@
  * Pure module: no IO, no server-only, safe for client + server + tests.
  */
 import { z } from "zod";
+import { readNumberText } from "@/lib/numbers/number-text";
 
 // ── Closed vocabularies ──────────────────────────────────────────────────────
 
@@ -516,12 +517,11 @@ export function formatCents(centsValue: number): string {
   return rem === 0 ? String(euros) : `${euros}.${String(rem).padStart(2, "0")}`;
 }
 
-/** Parse a user-entered amount string ("14.5", "14,50", "1200") into integer
+/** Parse a user-entered amount string ("14.5", "14,50", "1 250,50") into integer
  *  cents, or null for empty/invalid input. Rejects negatives and >2 decimals. */
 export function parseAmountToCents(raw: string): number | null {
-  const s = raw.trim().replace(",", ".");
-  if (s.length === 0) return null;
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(s)) return null;
+  const s = readNumberText(raw, 2);
+  if (s === null || !/^\d{1,10}(\.\d{1,2})?$/.test(s)) return null;
   const [whole, frac = ""] = s.split(".");
   const value = Number(whole) * 100 + Number((frac + "00").slice(0, 2));
   return Number.isSafeInteger(value) ? value : null;

@@ -14,6 +14,8 @@
  * decision; this owns the facts.
  */
 
+import { readNumberText } from "@/lib/numbers/number-text";
+
 /** Table + column names the DB migration created — one place, so a rename is
  *  one edit and a guard can assert the module and the migration agree. */
 export const ALLOCATIONS_TABLE = "work_hour_allocations";
@@ -132,8 +134,8 @@ export type HoursProblem =
  * defect dressed as validation.
  */
 export function parseHours(raw: string): { ok: true; hours: number } | { ok: false; problem: HoursProblem } {
-  const normalised = raw.trim().replace(",", ".");
-  if (normalised === "" || !/^\d{1,2}(\.\d{1,2})?$/.test(normalised)) {
+  const normalised = readNumberText(raw, 2);
+  if (normalised === null || !/^\d{1,2}(\.\d{1,2})?$/.test(normalised)) {
     return { ok: false, problem: "not-a-number" };
   }
   const hours = Number(normalised);

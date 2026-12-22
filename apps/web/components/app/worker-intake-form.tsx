@@ -7,6 +7,7 @@ import {
 } from "@/lib/staffing/worker-intake-form-actions";
 import type { WorkCategoryOptionGroup } from "@/lib/taxonomy/work-categories";
 import { keepWorkerIntakeDraftField, readWorkerIntakeDraftFields } from "@/lib/staffing/worker-intake-draft";
+import { NumberInput, setFieldText } from "@/components/ui/NumberInput";
 
 /**
  * Worker intake form (Staffing Operating Model v1, PR10 UI). Posts the intake
@@ -136,7 +137,7 @@ export function WorkerIntakeForm({
     for (const [name, field] of Object.entries(readWorkerIntakeDraftFields())) {
       const el = form.elements.namedItem(name);
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
-        el.value = field.raw;
+        setFieldText(el, field.raw);
       }
     }
   };
@@ -248,7 +249,7 @@ export function WorkerIntakeForm({
           <div className="grid grid-cols-2 gap-4">
             <label className={LABEL}>
               <span className="text-text-secondary">{labels.teamSize}</span>
-              <input type="number" name="team_size" min={1} max={200} className={FIELD} />
+              <NumberInput bare decimals={0} name="team_size" min={1} max={200} className={FIELD} />
             </label>
             <label className={LABEL}>
               <span className="text-text-secondary">{labels.insurance}</span>

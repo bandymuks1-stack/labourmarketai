@@ -61,6 +61,7 @@
 import { extractJournalSuggestions } from "@/lib/structuring/extract-journal-suggestions";
 import { extractWorkLog } from "@/lib/conversation/worklog-extract";
 import { isWorkTimeUnit } from "@/lib/journal/work-time";
+import { writeNumberText } from "@/lib/numbers/number-text";
 
 export type IntakeFragment = {
   readonly rawPhrase: string;
@@ -321,7 +322,7 @@ export function intakeOutputFields(notes: string): Record<string, string> {
   if (!q || !Number.isFinite(q.value) || q.value <= 0) return {};
   if (isWorkTimeUnit(q.unitSlug)) return {};
   return {
-    quantity: String(q.value),
+    quantity: writeNumberText(q.value),
     unit_slug: q.unitSlug,
     quantity_source: "ai_extracted",
   };

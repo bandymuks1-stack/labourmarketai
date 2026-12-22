@@ -31,6 +31,7 @@
  * days, the same semantics as every other planning source.
  */
 import type { ReservationVerdict } from "@/lib/workforce/commitment-reservation";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 export const ISO_WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 export type IsoWeekday = (typeof ISO_WEEKDAYS)[number];
@@ -147,10 +148,8 @@ export function shiftPatternFromForm(raw: {
   | { readonly ok: false } {
   const mode = typeof raw.repeat === "string" ? raw.repeat.trim() : "";
   if (mode === "" || mode === "none") return { ok: true, pattern: null };
-  const int = (v: unknown): number | null => {
-    const s = typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
-    return /^\d{1,2}$/.test(s) ? Number(s) : null;
-  };
+  const int = (v: unknown): number | null =>
+    typeof v === "string" || typeof v === "number" ? parseTypedInteger(v) : null;
   if (mode === "weekly") {
     const days = (raw.weekdays ?? []).map(int);
     if (days.some((d) => d === null)) return { ok: false };

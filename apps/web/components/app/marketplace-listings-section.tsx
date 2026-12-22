@@ -47,6 +47,7 @@ import {
   type ListingDomain,
 } from "@/lib/marketplace/market-model";
 import { assessPublish } from "@/lib/marketplace/publish-policy";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 /**
  * Universal marketplace listings — work resources, goods, service needs,
@@ -114,11 +115,9 @@ const EMPTY_DRAFT: Draft = {
   asOrganization: true,
 };
 
-function toNumber(v: string): number | null {
-  const t = v.trim().replace(",", ".");
-  if (!t) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : Number.NaN;
+/** `null` when nothing is typed, NaN when the text is not a readable number. */
+function toNumber(v: string, decimals: 2 | 3): number | null {
+  return v.trim() === "" ? null : (parseTypedNumber(v, decimals) ?? Number.NaN);
 }
 
 function formatAmount(amount: number, currency: string | null, locale: string): string {
@@ -285,8 +284,8 @@ export function MarketplaceListingsSection({
 
   function submit() {
     setError(null);
-    const priceAmount = toNumber(draft.priceAmount);
-    const quantity = toNumber(draft.quantity);
+    const priceAmount = toNumber(draft.priceAmount, 2);
+    const quantity = toNumber(draft.quantity, 3);
     const chosenKind = draft.listingKind;
     if (chosenKind === "") return setError(t("errorKindRequired"));
     if (draft.category === "") return setError(t("errorCategoryRequired"));
