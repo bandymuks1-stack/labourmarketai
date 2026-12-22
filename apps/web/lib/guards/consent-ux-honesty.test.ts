@@ -1,3 +1,4 @@
+import { STATED_PAY_COLUMNS } from "@/lib/worker/stated-pay";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -129,7 +130,9 @@ describe("server-side sourcing (tests 7, 8, 21, 26)", () => {
     }
     // 2026-10-18: the preview lists exactly what the discovery projection returns — and companies
     // see the anonymous label, never the name (list_discoverable_worker_profiles_v1).
-    expect(preview).toMatch(/"id, experience_years, current_location_country, preferred_countries, availability_status, available_from, salary_min_eur, salary_max_eur, preferred_contract_type, pay_basis_preference, night_shifts_ok, weekend_shifts_ok, overtime_ok, driving_licence_categories, own_vehicle, own_tools"/);
+    // The pay's own columns (2026-12-22): a month's figures, a rate with its unit, gross or net.
+    expect(preview).toMatch(/`id, experience_years, current_location_country, preferred_countries, availability_status, available_from, \$\{STATED_PAY_COLUMNS\}, preferred_contract_type, night_shifts_ok, weekend_shifts_ok, overtime_ok, driving_licence_categories, own_vehicle, own_tools`/);
+    expect(STATED_PAY_COLUMNS).toBe("salary_min_eur, salary_max_eur, pay_rate_min, pay_rate_max, pay_rate_unit, pay_basis_preference");
     expect(preview).not.toMatch(/display_name|headline|availability_note|\bbio\b/);
     // The token only — the view wraps it in the reader's catalogue word, never English.
     expect(preview).toMatch(/key: "anonymousLabel", value: anonymizedWorkerToken\(/);

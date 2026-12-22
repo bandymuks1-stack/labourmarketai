@@ -4892,9 +4892,17 @@
         },
         "value": {
           "from": "from {date}",
-          "payRange": "{min}–{max} €/month",
-          "payFrom": "from {min} €/month",
-          "payTo": "up to {max} €/month",
+          "payFrom": "from {min} {unit}",
+          "payTo": "up to {max} {unit}",
+          "unit": {
+            "hour": "€/hour",
+            "day": "€/day",
+            "month": "€/month"
+          },
+          "basis": {
+            "gross": "gross",
+            "net": "net"
+          },
           "skills": "skills: {n}",
           "entries": "work entries: {n}",
           "set": "Set"
@@ -4914,8 +4922,8 @@
           "locationHint": "LT",
           "preferredLabel": "Countries I'd like to work in",
           "countryAdd": "Add a country",
-          "salaryMinLabel": "Pay expectation from (€/month)",
-          "salaryMaxLabel": "Pay expectation to (€/month)",
+          "salaryMinLabel": "Pay expectation from (€)",
+          "salaryMaxLabel": "Pay expectation to (€)",
           "save": "Save",
           "saving": "Saving...",
           "saved": "Saved",
@@ -4926,7 +4934,7 @@
           "eyebrow": "Check this is what you meant",
           "keep": "Keep as is",
           "correct": "Correct it",
-          "salary_below_monthly_floor": "{min}–{max} € is stored and shown as a MONTHLY expectation. As a month that is below any minimum wage — if you meant an hourly or daily rate, enter the monthly amount. If it is a monthly amount, keep it.",
+          "salary_below_monthly_floor": "{min}–{max} € is stored and shown as a MONTHLY expectation. As a month that is below any minimum wage — if it is an hourly or daily rate, choose that unit. If it is a monthly amount, keep it.",
           "salary_reads_annual": "{min} € per month reads like a yearly figure. If so, enter the monthly amount; if not, keep it.",
           "available_from_past": "Your \"can start from\" date ({date}) has passed — it reads as \"now\". If that is no longer true, set a new date.",
           "available_from_far": "Your start date ({date}) is more than a year away. If the year is a slip, correct it; otherwise keep it.",
@@ -8891,9 +8899,7 @@
     "privateDetails": {
       "toggle": "Include salary expectation & availability in the printout",
       "title": "Salary expectation & availability",
-      "salaryFrom": "From {amount}",
-      "salaryTo": "Up to {amount}",
-      "salary": "Salary expectation (EUR/month)",
+      "salary": "Salary expectation",
       "availability": "Availability",
       "availableFrom": "Available from",
       "relocate": "Willing to relocate",
@@ -8910,7 +8916,7 @@
       "eyebrow": "Check before printing",
       "keep": "Keep as is",
       "correct": "Correct on the work card",
-      "salary_below_monthly_floor": "The pay expectation {min}–{max} € prints as a MONTHLY amount (EUR/month). As a month that is below any minimum wage — if you meant an hourly or daily rate, correct it to a monthly amount. This note does not print.",
+      "salary_below_monthly_floor": "The pay expectation {min}–{max} € prints as a MONTHLY amount (EUR/month). As a month that is below any minimum wage — if it is an hourly or daily rate, choose that unit. This note does not print.",
       "salary_reads_annual": "The pay expectation {min} € per month reads like a yearly figure. If so, correct it to a monthly amount. This note does not print.",
       "available_from_past": "The \"can start from\" date ({date}) has passed — a reader will take it as \"now\". If that is no longer true, update it.",
       "available_from_far": "The start date ({date}) is more than a year away. If the year is a slip, correct it.",
@@ -9369,7 +9375,6 @@
       "unavailable": "Unavailable",
       "unknown": "Not stated"
     },
-    "rateFrom": "from €{min}/mo",
     "noRate": "Not stated",
     "comms": {
       "eligible": "This worker has open availability — you can reach them in the platform.",
@@ -12876,11 +12881,6 @@
     "needsMigration": "Not available right now. Nothing was saved.",
     "v2": {
       "title": "More work preferences",
-      "payBasis": "Pay expectation basis",
-      "payBasisOptions": {
-        "gross": "Gross (before taxes)",
-        "net": "Net (take-home)"
-      },
       "nightShifts": "I am willing to work night shifts",
       "weekendShifts": "I am willing to work weekends",
       "overtime": "I am willing to work overtime",
@@ -13816,6 +13816,7 @@
     },
     "missing": {
       "workerProfile": "Worker profile",
+      "monthlyPay": "A monthly pay expectation",
       "salaryExpectation": "Salary expectation in your profile",
       "country": "Country in your profile",
       "primaryProfession": "Primary profession in your profile",
@@ -15159,11 +15160,8 @@
         "status_blocked": "blocked"
       },
       "pay": {
-        "understoodRange": "Got it: pay expectation {min}–{max} € per month. I put the figures into your work card — check and save. Nothing changes until you save.",
-        "understoodMin": "Got it: pay expectation at least {min} € per month. I put the figure into your work card — check and save. Nothing changes until you save.",
-        "understoodMax": "Got it: pay expectation up to {max} € per month. I put the figure into your work card — check and save. Nothing changes until you save.",
-        "notMonthly": "Your work card holds a monthly salary in euros, and you gave an hourly or daily rate. Enter what that is per month and save.",
-        "askFigure": "Opening your work card — enter your monthly pay expectation (from / to) and save.",
+        "understood": "Got it: pay expectation {pay}. I put the figure into your work card — check and save. Nothing changes until you save.",
+        "askFigure": "Opening your work card — enter your pay expectation (from / to) and save.",
         "notInCompany": "Your pay expectation is your own fact, not the company's. Switch to your personal space and say it again."
       },
       "findWorkInCompanyContext": "A job search is your own act — I don't run it inside the company space. Switch to your personal space and ask again.",

@@ -36,9 +36,13 @@ describe("work-card editor keep-only contract", () => {
   });
 
   it("every saved figure is required, so an empty field is refused, not silently kept", () => {
-    for (const field of ["availableFrom", "locationCountry", "salaryMin", "salaryMax"]) {
+    for (const field of ["availableFrom", "locationCountry"]) {
       expect(editor, field).toContain(`required={values.${field} !== null}`);
     }
+    // The pay is one whole statement (2026-12-22): its unit always travels with it,
+    // so emptied figures clear it (save_worker_card_v2) and are never silently kept.
+    expect(editor).toMatch(/name="pay_unit"[\s\S]{0,60}required=\{stated\}/);
+    expect(editor).toMatch(/pay === null \? <option value="">/);
   });
 
   it("no explaining sentence: the hint is gone from the editor and every catalogue", () => {

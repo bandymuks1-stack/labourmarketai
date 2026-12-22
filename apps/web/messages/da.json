@@ -4887,9 +4887,17 @@
         },
         "value": {
           "from": "fra {date}",
-          "payRange": "{min}–{max} €/måned",
-          "payFrom": "fra {min} €/måned",
-          "payTo": "op til {max} €/måned",
+          "payFrom": "fra {min} {unit}",
+          "payTo": "op til {max} {unit}",
+          "unit": {
+            "hour": "€/time",
+            "day": "€/dag",
+            "month": "€/måned"
+          },
+          "basis": {
+            "gross": "brutto",
+            "net": "netto"
+          },
           "skills": "færdigheder: {n}",
           "entries": "arbejdsposter: {n}",
           "set": "Angivet"
@@ -4909,8 +4917,8 @@
           "locationHint": "LT",
           "preferredLabel": "Lande, jeg gerne vil arbejde i",
           "countryAdd": "Tilføj land",
-          "salaryMinLabel": "Lønforventning fra (€/måned)",
-          "salaryMaxLabel": "Lønforventning til (€/måned)",
+          "salaryMinLabel": "Lønforventning fra (€)",
+          "salaryMaxLabel": "Lønforventning til (€)",
           "save": "Gem",
           "saving": "Gemmer...",
           "saved": "Gemt",
@@ -4921,7 +4929,7 @@
           "eyebrow": "Tjek, at det er det, du mente",
           "keep": "Behold som det er",
           "correct": "Ret det",
-          "salary_below_monthly_floor": "{min}–{max} € gemmes og vises som en MÅNEDLIG forventning. Som månedsbeløb er det under enhver mindsteløn — hvis du mente en time- eller dagspris, så indtast månedsbeløbet. Hvis det er et månedsbeløb, så behold det.",
+          "salary_below_monthly_floor": "{min}–{max} € gemmes og vises som en MÅNEDLIG forventning. Som månedsbeløb er det under enhver mindsteløn — hvis det er en time- eller dagspris, så vælg den enhed. Hvis det er et månedsbeløb, så behold det.",
           "salary_reads_annual": "{min} € pr. måned ligner et årstal. Hvis det er tilfældet, så indtast månedsbeløbet; ellers behold det.",
           "available_from_past": "Din dato for \"kan starte fra\" ({date}) er passeret — den læses som \"nu\". Hvis det ikke længere passer, så angiv en ny dato.",
           "available_from_far": "Din startdato ({date}) ligger mere end et år ude i fremtiden. Hvis året er en fejl, så ret det; ellers behold det.",
@@ -8430,9 +8438,7 @@
     "privateDetails": {
       "toggle": "Medtag lønforventning og tilgængelighed i udskriften",
       "title": "Lønforventning og tilgængelighed",
-      "salaryFrom": "Fra {amount}",
-      "salaryTo": "Op til {amount}",
-      "salary": "Lønforventning (EUR/måned)",
+      "salary": "Lønforventning",
       "availability": "Tilgængelighed",
       "availableFrom": "Tilgængelig fra",
       "relocate": "Villig til at flytte",
@@ -8449,7 +8455,7 @@
       "eyebrow": "Kontrollér før udskrivning",
       "keep": "Behold som det er",
       "correct": "Ret på arbejdskortet",
-      "salary_below_monthly_floor": "Lønforventningen {min}–{max} € udskrives som et MÅNEDLIGT beløb (EUR/måned). Som månedsbeløb er det under enhver mindsteløn — hvis du mente en time- eller dagspris, så ret det til et månedsbeløb. Denne note udskrives ikke.",
+      "salary_below_monthly_floor": "Lønforventningen {min}–{max} € udskrives som et MÅNEDLIGT beløb (EUR/måned). Som månedsbeløb er det under enhver mindsteløn — hvis det er en time- eller dagspris, så vælg den enhed. Denne note udskrives ikke.",
       "salary_reads_annual": "Lønforventningen {min} € pr. måned ligner et årligt tal. Ret det i så fald til et månedsbeløb. Denne note udskrives ikke.",
       "available_from_past": "Datoen \"kan starte fra\" ({date}) er passeret — en læser vil opfatte den som \"nu\". Hvis det ikke længere passer, så opdater den.",
       "available_from_far": "Startdatoen ({date}) ligger mere end et år ude i fremtiden. Hvis året er en fejl, så ret det.",
@@ -8908,7 +8914,6 @@
       "unavailable": "Ikke tilgængelig",
       "unknown": "Ikke angivet"
     },
-    "rateFrom": "fra €{min}/md.",
     "noRate": "Ikke angivet",
     "comms": {
       "eligible": "Denne arbejdstager har åben tilgængelighed — du kan kontakte vedkommende på platformen.",
@@ -12415,11 +12420,6 @@
     "needsMigration": "Ikke tilgængelig lige nu. Intet blev gemt.",
     "v2": {
       "title": "Flere arbejdspræferencer",
-      "payBasis": "Grundlag for lønforventning",
-      "payBasisOptions": {
-        "gross": "Brutto (før skat)",
-        "net": "Netto (udbetalt)"
-      },
       "nightShifts": "Villig til at arbejde nattevagter",
       "weekendShifts": "Villig til at arbejde i weekender",
       "overtime": "Villig til at arbejde over",
@@ -13355,6 +13355,7 @@
     },
     "missing": {
       "workerProfile": "Medarbejderprofil",
+      "monthlyPay": "Lønforventning pr. måned",
       "salaryExpectation": "Lønforventning i din profil",
       "country": "Land i din profil",
       "primaryProfession": "Primært fag i din profil",
@@ -14698,11 +14699,8 @@
         "status_blocked": "blokeret"
       },
       "pay": {
-        "understoodRange": "Forstået: lønforventning {min}–{max} € pr. måned. Jeg har sat tallene ind på dit arbejdskort — tjek og gem. Intet ændres, før du gemmer.",
-        "understoodMin": "Forstået: lønforventning mindst {min} € pr. måned. Jeg har sat tallet ind på dit arbejdskort — tjek og gem. Intet ændres, før du gemmer.",
-        "understoodMax": "Forstået: lønforventning op til {max} € pr. måned. Jeg har sat tallet ind på dit arbejdskort — tjek og gem. Intet ændres, før du gemmer.",
-        "notMonthly": "Dit arbejdskort indeholder en månedsløn i euro, og du angav en time- eller dagssats. Angiv, hvad det svarer til pr. måned, og gem.",
-        "askFigure": "Åbner dit arbejdskort — angiv din månedlige lønforventning (fra / til), og gem.",
+        "understood": "Forstået: lønforventning {pay}. måned. Jeg har sat tallet ind på dit arbejdskort — tjek og gem. Intet ændres, før du gemmer.",
+        "askFigure": "Åbner dit arbejdskort — angiv din lønforventning (fra / til), og gem.",
         "notInCompany": "Din lønforventning er dit eget faktum, ikke virksomhedens. Skift til dit personlige område, og sig det igen."
       },
       "findWorkInCompanyContext": "At søge job er din egen handling — i virksomhedsrummet kører jeg den ikke. Skift til dit personlige rum og spørg igen.",

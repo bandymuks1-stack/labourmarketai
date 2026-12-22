@@ -39,8 +39,6 @@ const NATIVE_NUMBER = /\btype\s*(?:=\s*["']number["']|=\s*\{[^}\n]*["']number["'
 const EXEMPT = new Set([
   // The off-screen probe that borrows the browser's own message; never shown.
   "components/ui/NumberInput.tsx",
-  // Being rewritten in its own change (work card); remove with that change.
-  "components/app/work-card-editor.tsx",
 ]);
 
 describe("the native number input is not used", () => {

@@ -2981,11 +2981,6 @@
     "needsMigration": "Praegu pole saadaval. Midagi ei salvestatud.",
     "v2": {
       "title": "[EN] More work preferences",
-      "payBasis": "[EN] Pay expectation basis",
-      "payBasisOptions": {
-        "gross": "[EN] Gross (before taxes)",
-        "net": "[EN] Net (take-home)"
-      },
       "nightShifts": "[EN] Willing to work night shifts",
       "weekendShifts": "[EN] Willing to work weekends",
       "overtime": "[EN] Willing to work overtime",
@@ -3519,6 +3514,7 @@
     },
     "missing": {
       "workerProfile": "Töötaja profiil",
+      "monthlyPay": "Palgaootus kuus",
       "salaryExpectation": "Palgaootus profiilis",
       "country": "Riik profiilis",
       "primaryProfession": "Põhiamet profiilis",

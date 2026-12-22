@@ -4892,9 +4892,17 @@
         },
         "value": {
           "from": "vanaf {date}",
-          "payRange": "{min}–{max} €/maand",
-          "payFrom": "vanaf {min} €/maand",
-          "payTo": "tot {max} €/maand",
+          "payFrom": "vanaf {min} {unit}",
+          "payTo": "tot {max} {unit}",
+          "unit": {
+            "hour": "€/uur",
+            "day": "€/dag",
+            "month": "€/maand"
+          },
+          "basis": {
+            "gross": "bruto",
+            "net": "netto"
+          },
           "skills": "vaardigheden: {n}",
           "entries": "werkvermeldingen: {n}",
           "set": "Ingesteld"
@@ -4914,8 +4922,8 @@
           "locationHint": "LT",
           "preferredLabel": "Landen waarin ik zou willen werken",
           "countryAdd": "Land toevoegen",
-          "salaryMinLabel": "Loonverwachting vanaf (€/maand)",
-          "salaryMaxLabel": "Loonverwachting tot (€/maand)",
+          "salaryMinLabel": "Loonverwachting vanaf (€)",
+          "salaryMaxLabel": "Loonverwachting tot (€)",
           "save": "Opslaan",
           "saving": "Opslaan...",
           "saved": "Opgeslagen",
@@ -4926,7 +4934,7 @@
           "eyebrow": "Controleer of u dit bedoelde",
           "keep": "Zo laten",
           "correct": "Corrigeren",
-          "salary_below_monthly_floor": "{min}–{max} € wordt opgeslagen en getoond als verwachting PER MAAND. Als maandbedrag ligt dat onder elk minimumloon — bedoelde u een uur- of dagtarief, vul dan het maandbedrag in. Is het een maandbedrag, laat het dan zo.",
+          "salary_below_monthly_floor": "{min}–{max} € wordt opgeslagen en getoond als verwachting PER MAAND. Als maandbedrag ligt dat onder elk minimumloon — is het een uur- of dagtarief, kies dan die eenheid. Is het een maandbedrag, laat het dan zo.",
           "salary_reads_annual": "{min} € per maand leest als een jaarbedrag. Zo ja, vul het maandbedrag in; zo nee, laat het zo.",
           "available_from_past": "Uw datum \"kan beginnen vanaf\" ({date}) is voorbij — hij wordt gelezen als \"nu\". Klopt dat niet meer, stel dan een nieuwe datum in.",
           "available_from_far": "Uw startdatum ({date}) ligt meer dan een jaar vooruit. Is het jaar een vergissing, corrigeer het; anders laat u het zo.",
@@ -8890,9 +8898,7 @@
     "privateDetails": {
       "toggle": "Salarisverwachting en beschikbaarheid opnemen in de afdruk",
       "title": "Salarisverwachting en beschikbaarheid",
-      "salaryFrom": "Vanaf {amount}",
-      "salaryTo": "Tot {amount}",
-      "salary": "Salarisverwachting (EUR/maand)",
+      "salary": "Salarisverwachting",
       "availability": "Beschikbaarheid",
       "availableFrom": "Beschikbaar vanaf",
       "relocate": "Bereid te verhuizen",
@@ -8909,7 +8915,7 @@
       "eyebrow": "Controleer vóór het printen",
       "keep": "Zo laten",
       "correct": "Corrigeren op de werkkaart",
-      "salary_below_monthly_floor": "De loonverwachting {min}–{max} € wordt geprint als MAANDBEDRAG (EUR/maand). Als maandbedrag ligt dat onder elk minimumloon — bedoelde u een uur- of dagtarief, corrigeer het dan naar een maandbedrag. Deze notitie wordt niet geprint.",
+      "salary_below_monthly_floor": "De loonverwachting {min}–{max} € wordt geprint als MAANDBEDRAG (EUR/maand). Als maandbedrag ligt dat onder elk minimumloon — is het een uur- of dagtarief, kies dan die eenheid. Deze notitie wordt niet geprint.",
       "salary_reads_annual": "De loonverwachting {min} € per maand leest als een jaarbedrag. Zo ja, corrigeer het naar een maandbedrag. Deze notitie wordt niet geprint.",
       "available_from_past": "De datum \"kan beginnen vanaf\" ({date}) is voorbij — een lezer neemt hem als \"nu\". Klopt dat niet meer, werk hem bij.",
       "available_from_far": "De startdatum ({date}) ligt meer dan een jaar vooruit. Is het jaar een vergissing, corrigeer het.",
@@ -9369,7 +9375,6 @@
       "unavailable": "Niet beschikbaar",
       "unknown": "Niet opgegeven"
     },
-    "rateFrom": "vanaf €{min}/mnd",
     "noRate": "Niet opgegeven",
     "comms": {
       "eligible": "Deze werknemer heeft open beschikbaarheid — u kunt via het platform contact opnemen.",
@@ -12876,11 +12881,6 @@
     "needsMigration": "Momenteel niet beschikbaar. Er is niets opgeslagen.",
     "v2": {
       "title": "Extra werkvoorkeuren",
-      "payBasis": "Basis van loonverwachting",
-      "payBasisOptions": {
-        "gross": "Bruto (voor belastingen)",
-        "net": "Netto (op de hand)"
-      },
       "nightShifts": "Ik ben bereid om nachtdiensten te werken",
       "weekendShifts": "Ik ben bereid om in het weekend te werken",
       "overtime": "Ik ben bereid om overuren te werken",
@@ -13816,6 +13816,7 @@
     },
     "missing": {
       "workerProfile": "Werknemersprofiel",
+      "monthlyPay": "Salarisverwachting per maand",
       "salaryExpectation": "Salarisverwachting in uw profiel",
       "country": "Land in uw profiel",
       "primaryProfession": "Hoofdberoep in uw profiel",
@@ -15159,11 +15160,8 @@
         "status_blocked": "geblokkeerd"
       },
       "pay": {
-        "understoodRange": "Begrepen: salarisverwachting {min}–{max} € per maand. Ik heb de bedragen in uw werkkaart gezet — controleer en sla op. Er verandert niets tot u opslaat.",
-        "understoodMin": "Begrepen: salarisverwachting minimaal {min} € per maand. Ik heb het bedrag in uw werkkaart gezet — controleer en sla op. Er verandert niets tot u opslaat.",
-        "understoodMax": "Begrepen: salarisverwachting tot {max} € per maand. Ik heb het bedrag in uw werkkaart gezet — controleer en sla op. Er verandert niets tot u opslaat.",
-        "notMonthly": "Uw werkkaart bewaart een maandsalaris in euro, en u noemde een uur- of dagtarief. Vul het maandbedrag in en sla op.",
-        "askFigure": "Ik open uw werkkaart — vul uw maandelijkse salarisverwachting in (van / tot) en sla op.",
+        "understood": "Begrepen: salarisverwachting {pay}. Ik heb het bedrag in uw werkkaart gezet — controleer en sla op. Er verandert niets tot u opslaat.",
+        "askFigure": "Ik open uw werkkaart — vul uw salarisverwachting in (van / tot) en sla op.",
         "notInCompany": "Uw salarisverwachting is uw eigen gegeven, niet dat van het bedrijf. Schakel naar uw persoonlijke ruimte en zeg het opnieuw."
       },
       "findWorkInCompanyContext": "Werk zoeken is uw eigen handeling — in de bedrijfsruimte voer ik die niet uit. Schakel over naar uw persoonlijke ruimte en vraag het opnieuw.",

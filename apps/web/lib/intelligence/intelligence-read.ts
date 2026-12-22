@@ -1,3 +1,4 @@
+import { STATED_PAY_COLUMNS, payRateOf, statedPayOf } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -318,7 +319,7 @@ export async function getWorkerSalaryIntelligence(): Promise<WorkerSalaryIntelli
 
   const { data: worker } = await asAny(supabase)
     .from("workers")
-    .select("id, salary_min_eur, salary_max_eur, current_location_country")
+    .select(`id, ${STATED_PAY_COLUMNS}, current_location_country`)
     .eq("profile_id", user.id)
     .maybeSingle();
   if (!worker?.id) {
@@ -333,7 +334,10 @@ export async function getWorkerSalaryIntelligence(): Promise<WorkerSalaryIntelli
       ? (minEur + maxEur) / 2
       : (minEur ?? maxEur);
   if (subjectEur === null || !Number.isFinite(subjectEur) || subjectEur <= 0) {
-    missingCodes.push("intelligence.missing.salaryExpectation");
+    // The benchmark is a month's pay: a stated rate is not a missing expectation.
+    missingCodes.push(
+      payRateOf(statedPayOf(worker)) ? "intelligence.missing.monthlyPay" : "intelligence.missing.salaryExpectation",
+    );
   }
   const country: string | null = worker.current_location_country ?? null;
   if (!country) missingCodes.push("intelligence.missing.country");

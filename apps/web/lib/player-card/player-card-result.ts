@@ -160,13 +160,13 @@ async function resolveWorkEditor(card: WorkerPlayerCard): Promise<{
 
   const tw = await getTranslations("auth.dashboard.workCard");
   const tRemove = await getTranslations("profileAvatar");
+  const tDemand = await getTranslations("structuredDemand");
   // What the saved figures READ AS — derived from the same values the editor
   // prefills; the sentence names the figure, the person decides.
   const todayIso = (await viewerWorkToday()).todayIso;
   const checks = deriveWorkCardChecks(
     {
-      salaryMin: data.values.salaryMin,
-      salaryMax: data.values.salaryMax,
+      pay: data.values.pay,
       availabilityStatus: data.values.availabilityStatus,
       availableFrom: data.values.availableFrom,
     },
@@ -192,7 +192,7 @@ async function resolveWorkEditor(card: WorkerPlayerCard): Promise<{
       staleSaved: tw("stale.saved"),
       editorOpen: tw("editor.open"),
       editorTitle: tw("editor.title"),
-      ...workCardFieldLabels(tw, tRemove("remove"), await getLocale()),
+      ...workCardFieldLabels(tw, tDemand, tRemove("remove"), await getLocale()),
       checksEyebrow: tw("checks.eyebrow"),
       checkKeep: tw("checks.keep"),
       checkCorrect: tw("checks.correct"),

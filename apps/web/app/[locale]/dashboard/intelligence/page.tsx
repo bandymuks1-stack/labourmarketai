@@ -71,6 +71,7 @@ export const dynamic = "force-dynamic";
 /** Where the person states each missing fact: the existing profile editors.
  *  A missing benchmark is not theirs to state, so it stays text. */
 const MISSING_FACT_HREF: Readonly<Record<string, string>> = {
+  "intelligence.missing.monthlyPay": CV_EDITORS.workFacts,
   "intelligence.missing.workerProfile": "/dashboard/profile",
   "intelligence.missing.salaryExpectation": CV_EDITORS.workFacts,
   "intelligence.missing.country": CV_EDITORS.workFacts,
