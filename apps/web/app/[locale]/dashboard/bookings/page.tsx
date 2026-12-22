@@ -345,8 +345,6 @@ function BookingMessageCta({
   );
 }
 
-/** Accepted booking → the planning agenda where its dates actually render
- *  (control room PR E). Navigation only — no fake calendar entry is created. */
 /** The calendar on the booking's first day. */
 function bookingDayHref(startDate: string | null): string {
   return startDate
@@ -354,6 +352,8 @@ function bookingDayHref(startDate: string | null): string {
     : "/dashboard/planning";
 }
 
+/** Accepted booking → the planning agenda where its dates actually render
+ *  (control room PR E). Navigation only — no fake calendar entry is created. */
 function PlanningLink({ label, startDate }: { label: string; startDate: string | null }) {
   return (
     <Link

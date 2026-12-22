@@ -2849,7 +2849,7 @@ export default async function JournalPage({
                 data-testid="journal-days-bounded"
                 data-hidden-days={hiddenDayCount}
               >
-                {periodReview ? `${t("calendar.prev")} →` : t("dayNav.moreDays", { count: hiddenDayCount })}
+                {periodReview ? `← ${t("calendar.prev")}` : t("dayNav.moreDays", { count: hiddenDayCount })}
               </Link>
             )}
           </div>

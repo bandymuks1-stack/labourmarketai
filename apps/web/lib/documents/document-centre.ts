@@ -97,16 +97,18 @@ const NO_COUNTS: WorkProofSummary = {
  *  null when signed out or no worker profile exists. */
 async function getOwnWorkerId(
   supabase: SupabaseClient,
+  onError: "none" | "throw" = "none",
 ): Promise<string | null> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data: worker } = await asAny(supabase)
+  const { data: worker, error } = await asAny(supabase)
     .from("workers")
     .select("id")
     .eq("profile_id", user.id)
     .maybeSingle();
+  if (error && onError === "throw") throw error;
   return (worker?.id as string | undefined) ?? null;
 }
 
@@ -366,7 +368,7 @@ export async function readOwnDocumentFields(documentId: string): Promise<OwnDocu
 export async function ownDocumentHeld(typeSlug: string, country: string): Promise<boolean | null> {
   try {
     const supabase = await createClient();
-    const workerId = await getOwnWorkerId(supabase);
+    const workerId = await getOwnWorkerId(supabase, "throw");
     if (!workerId) return false; // no worker row holds nothing; the RPC names it
     const query = asAny(supabase)
       .from("worker_documents")

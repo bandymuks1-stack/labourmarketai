@@ -43,10 +43,10 @@ export function HashTabRedirect({
   const router = useRouter();
   const pathname = usePathname();
   useEffect(() => {
-    const apply = (hash: string = window.location.hash) => {
+    const apply = (hash: string = window.location.hash, search: string = window.location.search) => {
       const tab = tabForHash(hash, tabByAnchor, current);
       if (!tab) return;
-      const query = new URLSearchParams(window.location.search);
+      const query = new URLSearchParams(search);
       query.set(param, tab);
       router.replace(`${pathname}?${query.toString()}${hash}`);
     };
@@ -63,7 +63,7 @@ export function HashTabRedirect({
       if (link.target && link.target !== "_self") return;
       if (link.origin !== window.location.origin || link.pathname !== window.location.pathname) return;
       if (new URLSearchParams(link.search).has(param)) return;
-      apply(link.hash);
+      apply(link.hash, link.search || window.location.search);
     };
     window.addEventListener("hashchange", onHashChange);
     document.addEventListener("click", onLinkClick);
