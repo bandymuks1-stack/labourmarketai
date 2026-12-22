@@ -203,7 +203,7 @@ export default async function BookingsPage({
                     label={t("actions.message")}
                     testid="booking-incoming-message-cta"
                   />
-                  <PlanningLink label={t("actions.planning")} />
+                  <PlanningLink label={t("actions.planning")} startDate={row.startDate} />
                 </div>
               ) : null
             }
@@ -263,7 +263,7 @@ export default async function BookingsPage({
                     label={t("actions.message")}
                     testid="booking-outgoing-message-cta"
                   />
-                  <PlanningLink label={t("actions.planning")} />
+                  <PlanningLink label={t("actions.planning")} startDate={row.startDate} />
                 </div>
               ) : canProposeAgain(row.status) || row.status === "declined" ? (
                 // Withdrawn by the company itself (repeat actions, PR 6b): it
@@ -347,10 +347,17 @@ function BookingMessageCta({
 
 /** Accepted booking → the planning agenda where its dates actually render
  *  (control room PR E). Navigation only — no fake calendar entry is created. */
-function PlanningLink({ label }: { label: string }) {
+/** The calendar on the booking's first day. */
+function bookingDayHref(startDate: string | null): string {
+  return startDate
+    ? `/dashboard/planning?view=day&date=${startDate.slice(0, 10)}`
+    : "/dashboard/planning";
+}
+
+function PlanningLink({ label, startDate }: { label: string; startDate: string | null }) {
   return (
     <Link
-      href="/dashboard/planning"
+      href={bookingDayHref(startDate) as "/dashboard"}
       data-testid="booking-accepted-planning-link"
       className="inline-flex min-h-11 items-center rounded-md border border-ink-500 px-3 text-xs font-medium text-text-secondary hover:bg-ink-700"
     >
@@ -506,13 +513,27 @@ function Section({
                       })}
                     </span>
                   ) : null}
-                  <span className="text-xs text-text-secondary">
-                    {row.startDate ? t("startsOn", { date: row.startDate }) : t("noDate")}
-                    {row.expectedEndDate
-                      ? ` · ${t("endsOn", { date: row.expectedEndDate })}`
-                      : ""}
-                    {row.locationCountry ? ` · ${row.locationCountry}` : ""}
-                  </span>
+                  {/* Open and accepted bookings stand in the calendar. */}
+                  {((when) =>
+                    row.startDate && (row.status === "proposed" || row.status === "accepted") ? (
+                      <Link
+                        href={bookingDayHref(row.startDate) as "/dashboard"}
+                        className="inline-flex min-h-11 w-fit items-center rounded-control text-xs text-text-secondary underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                        data-testid="booking-dates-calendar"
+                      >
+                        {when}
+                      </Link>
+                    ) : (
+                      <span className="text-xs text-text-secondary">{when}</span>
+                    ))(
+                    [
+                      row.startDate ? t("startsOn", { date: row.startDate }) : t("noDate"),
+                      row.expectedEndDate ? t("endsOn", { date: row.expectedEndDate }) : null,
+                      row.locationCountry,
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
+                  )}
                   {row.note ? (
                     <span className="truncate text-xs text-text-muted">{row.note}</span>
                   ) : null}
