@@ -1909,6 +1909,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
       // OI-198: a worker forbids an agency to propose them (RED draft, needs-human-gate, NOT applied).
       "20261210110000_worker_forbids_agency_proposals_v1.sql",
+      // 2026-12-10 OI-195 (#4064): a confirmation names the shown crew and terms. Owner approved the SQL by number 2026-12-13. RED, needs-human-gate, NOT applied.
+      "20261210161629_offer_shown_crew_consent_v2.sql",
       // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). RED draft, needs-human-gate, NOT applied.
       "20261214120000_billing_payment_atomicity_v1.sql",
       // 2026-12-20 #4149 WRK-6: a team moves between projects in one transaction (move_team_assignment_v1 + move_request_id). RED draft, needs-human-gate, NOT applied.

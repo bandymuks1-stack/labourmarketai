@@ -355,6 +355,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-11-22 owner decision (agency named candidates on an open need): a candidates table + five
       // SECURITY DEFINER functions; the client's choice uses the existing connection, share, offer and booking. Draft, NOT applied.
       "20261209233000_",
+      // 2026-12-10 OI-195 (#4064): a company confirmation names the shown terms version and crew token;
+      // two columns, a crew-revision trigger, progress/confirm v2. RED draft, needs-human-gate, NOT applied.
+      "20261210161629_",
       // 2026-12-10 a removed manager loses the governance membership too (end_org_membership_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261210090000_end_org_membership_closes_governance_membership_v1.sql",

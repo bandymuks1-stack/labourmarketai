@@ -21,6 +21,7 @@ import {
   onboardInvited,
 } from "./isolated-web-a-helpers";
 import { expectOrgBoundAddress, expectOrgBoundPage, openEducationView } from "./education-view-link";
+import { pressOnPhone } from "./press-on-phone";
 
 /** The profile's block that holds a section (decision 0034: one block per screen, `?tab=`). */
 function profileTabOf(hash: string): string {
@@ -917,6 +918,7 @@ for (const phone of PHONES) {
       const first = `Summary save one ${phone.name} ${RUN}`;
       const second = `Summary save two ${phone.name} ${RUN}`;
       const values = [first, second, first, second];
+      const presses: Array<"touch" | "keyboard"> = [];
       const saving = section.getByTestId("profile-public-summary-saving");
       const isAction = (r: { method(): string; headers(): Record<string, string> }) => r.method() === "POST" && Boolean(r.headers()["next-action"]);
       for (const [i, value] of values.entries()) {
@@ -930,7 +932,7 @@ for (const phone of PHONES) {
             await route.fallback();
           });
         }
-        await save.tap();
+        presses.push(await pressOnPhone(save, where));
         if (slow) await expect(saving, `${where}: "Saving…" shows while the save is on its way`).toBeVisible({ timeout: 3_000 });
         await expect(saved, `${where}: the save answers "saved" on screen`).toBeVisible({ timeout: 30_000 });
         await expect(saving, `${where}: "Saving…" is gone once answered`).toHaveCount(0);
@@ -940,6 +942,8 @@ for (const phone of PHONES) {
         await expect(input, `${where}: a reload shows the saved text`).toHaveValue(value, { timeout: 30_000 });
         console.info(`[summary-save] ${phone.name} px ${where}: answered saved, stored, back after a reload`);
       }
+
+      expect(presses, "the summary is saved by touch").toContain("touch");
 
       // A save cut off by a deploy: the server no longer knows the page's action.
       const cutOff = `Summary save cut off ${phone.name} ${RUN}`;
@@ -954,14 +958,14 @@ for (const phone of PHONES) {
       });
       await type(cutOff, "cut-off save");
       const reloaded = page.waitForEvent("load", { timeout: 30_000 });
-      await save.tap();
+      await pressOnPhone(save, "cut-off save");
       await reloaded;
       await expect(error, "cut-off save: the page answers on screen after its reload").toBeVisible({ timeout: 30_000 });
       expect(answered, "cut-off save: the action met the deploy's answer").toBe(1);
       await expect(input, "cut-off save: the typed text is still there").toHaveValue(cutOff);
       expect(stored(), "cut-off save: nothing was stored").toBe(second);
       await page.unroute(/\/en\/dashboard\/profile/);
-      await save.tap();
+      await pressOnPhone(save, "the save after it");
       await expect(saved, "the save after it answers \"saved\"").toBeVisible({ timeout: 30_000 });
       await expect.poll(stored, { message: "the save after it is stored", timeout: 30_000 }).toBe(cutOff);
       await page.reload();
