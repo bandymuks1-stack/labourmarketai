@@ -484,13 +484,14 @@ function seasonsOf(cv: AthleteCvInput, names: AthleteNames): AthleteSeason[] {
       evidence: confirmed ? "confirmed" : recorded ? "own_record" : "stated",
       confirmedByRoles: unique(others.map((p) => names.relationship(p.confirmerRole))),
       selfConfirmed: proof.some((p) => p.selfConfirmed),
-      hours: recorded
+      hours: recorded && recorded.hours > 0
         ? {
             kind: "journal",
             recorded: recorded.hours,
             confirmed: confirmed && recorded.confirmedHours > 0 ? recorded.confirmedHours : null,
           }
         : null,
+      hoursNotStated: recorded !== null && recorded.hours <= 0,
       projectId: line?.projectId ?? null,
       sortKey: current ? "9999-12-31" : (e.endedAt ?? e.startedAt ?? ""),
     };

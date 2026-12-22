@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 
+import { hoursKnown } from "@/components/app/work-in-numbers/format";
 import { Card } from "@/components/ui/Card";
 import { SemanticIcon } from "@/components/app/semantic-icon";
 import { Stat as PremiumStat } from "@/components/app/premium/stat";
@@ -43,6 +44,12 @@ const loadHistory = cache(loadCompanyWorkHistory);
  */
 
 export const nf = (n: number) => formatHoursAsStated(Math.round(n * 100) / 100);
+
+/** Hours of the records behind a figure (a place or a person always has some):
+ *  a dash when none of them states hours, never "0". */
+export const hoursFigure = (hours: number, records = 1) => (hoursKnown({ hours, entries: records }) ? nf(hours) : "—");
+/** The same with its unit. */
+export const hoursText = (hours: number, records = 1) => (hoursKnown({ hours, entries: records }) ? `${nf(hours)} h` : "—");
 
 function Provenance({ t, name }: { t: Awaited<ReturnType<typeof getTranslations>>; name: string }) {
   return (
@@ -205,7 +212,7 @@ export async function CompanyWorkHistory({
             href={placeHref(none.key, load.organizationId) as "/dashboard"}
             className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
           >
-            {t("noPlace", { count: none.records.length, hours: nf(none.dayHours) })}
+            {t("noPlace", { count: none.records.length, hours: hoursFigure(none.dayHours) })}
           </Link>
         </p>
       ) : null}
@@ -260,7 +267,7 @@ function OrganizationJournalBlock({
     >
       <h3 className="font-display text-lg font-semibold text-text-primary">{t("journal.title")}</h3>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat concept="time" value={`${nf(journal.hours)} h`} label={t("journal.hours")} href={entriesHref} />
+        <Stat concept="time" value={hoursText(journal.hours, journal.entries)} label={t("journal.hours")} href={entriesHref} />
         <Stat concept="time" value={`${nf(journal.confirmedHours)} h`} label={t("journal.confirmed")} href={confirmedHref} />
         <Stat concept="person" value={String(journal.people)} label={t("journal.people")} href={entriesHref} />
         <Stat concept="calendar" value={when ?? "—"} label={t("journal.period")} />
@@ -304,7 +311,7 @@ function WorkForClientBlock({
     >
       <h3 className="font-display text-lg font-semibold text-text-primary">{t("forClient.title")}</h3>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat concept="time" value={`${nf(work.hours)} h`} label={t("stats.hours")} />
+        <Stat concept="time" value={hoursText(work.hours, work.records)} label={t("stats.hours")} />
         <Stat concept="calendar" value={when ?? "—"} label={t("stats.period")} />
         <Stat concept="object" value={String(work.confirmed)} label={t("forClient.confirmed")} />
         <Stat concept="object" value={String(work.unconfirmed)} label={t("forClient.unconfirmed")} />
@@ -442,8 +449,10 @@ async function whoWorked({
             <SemanticIcon concept="person" label={t("stats.people")} className="h-3.5 w-3.5 text-brand-cyan" />
             {pp.name ?? "—"}
             <span className="font-mono text-meta text-text-muted">
-              {nf(pp.dayHours)} h
-              {pp.periodHours > 0 ? ` + ${t("periodShort", { hours: nf(pp.periodHours) })}` : ""}
+              {[
+                pp.dayHours > 0 || pp.periodHours <= 0 ? hoursText(pp.dayHours) : null,
+                pp.periodHours > 0 ? t("periodShort", { hours: nf(pp.periodHours) }) : null,
+              ].filter(Boolean).join(" + ")}
             </span>
           </span>
         );
@@ -567,12 +576,12 @@ function PlaceTile({
           <SemanticIcon concept="object" label={t("place")} className="h-5 w-5 shrink-0 text-brand-cyan" />
           <span className="truncate font-display text-lg font-semibold text-text-primary">{p.name ?? t("noPlaceName")}</span>
         </span>
-        <span className="shrink-0 font-mono text-sm text-text-primary">{nf(hours)} h</span>
+        <span className="shrink-0 font-mono text-sm text-text-primary">{hoursText(hours)}</span>
       </span>
       <span
         className="h-1.5 w-full overflow-hidden rounded-full bg-ink-700"
         role="img"
-        aria-label={t("hoursShare", { hours: nf(hours) })}
+        aria-label={t("hoursShare", { hours: hoursFigure(hours) })}
       >
         <span
           className="block h-full rounded-full bg-brand-cyan/70"
@@ -653,7 +662,7 @@ export async function CompanyPlaceHistory({
       </header>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <Stat concept="time" value={`${nf(place.dayHours)} h`} label={t("stats.dayHours")} />
+        <Stat concept="time" value={hoursText(place.dayHours)} label={t("stats.dayHours")} />
         <Stat concept="person" value={String(place.people.length)} label={t("stats.people")} />
         <Stat concept="calendar" value={when ?? "—"} label={t("stats.period")} />
       </div>
@@ -709,7 +718,7 @@ export async function CompanyPlaceHistory({
             <h4 className="font-display text-lg font-semibold text-text-primary">
               {formatUtcDate(`${month}-01`, locale, { month: "long", year: "numeric" }) ?? month}
               <span className="ml-3 font-mono text-meta font-normal text-text-muted">
-                {nf(recs.filter((r) => !isPeriodRecord(r)).reduce((s, r) => s + (r.hours ?? 0), 0))} h
+                {hoursText(recs.filter((r) => !isPeriodRecord(r)).reduce((s, r) => s + (r.hours ?? 0), 0))}
               </span>
             </h4>
             <ul className="flex flex-col gap-2">

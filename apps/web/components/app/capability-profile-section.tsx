@@ -649,10 +649,7 @@ export function CapabilityProfileSection({
                                                 : ""
                                             }`
                                           : s.practice && s.practice.entries > 0
-                                            ? t("skillPractice", {
-                                                hours: fmtHours(s.practice.attributedHours),
-                                                count: s.practice.entries,
-                                              })
+                                            ? t("skillEntries", { count: s.practice.entries })
                                             : t("skillNoRecords")}
                                     </span>
                                   </span>

@@ -112,7 +112,7 @@ const intentRegistry = read("lib/conversation/intent-registry.ts");
 describe("1 · one hours rule", () => {
   it("the journal page's day totals go through deriveEntryWorkTime", () => {
     // lane B (#1689): the page also imports the day rule from the same module
-    expect(page).toContain('import { deriveEntryWorkTime, resolveWorkDayDetail } from "@/lib/journal/work-time"');
+    expect(page).toContain('import { deriveEntryWorkTime, resolveWorkDayDetail, statesDuration } from "@/lib/journal/work-time"');
     expect(page).toMatch(/deriveEntryWorkTime\(\{\s*entryId: e\.id/);
   });
   it("the old entry-level-only computation is gone", () => {
@@ -1202,7 +1202,7 @@ describe("14 · ONE time scope (issue #1689, lane B): bounded reads say so, diar
   });
 
   it("the diary's day card is the MODEL's day: resolveWorkDayDetail (latest stated work_date), not the first work_date row", () => {
-    expect(page).toContain('import { deriveEntryWorkTime, resolveWorkDayDetail } from "@/lib/journal/work-time"');
+    expect(page).toContain('import { deriveEntryWorkTime, resolveWorkDayDetail, statesDuration } from "@/lib/journal/work-time"');
     expect(page).toMatch(/const isoDayOf = \(e: JournalEntryRow\): string =>\s*resolveWorkDayDetail\(e\.journal_entry_metrics \?\? \[\], e\.created_at\)\.day;/);
     // the pre-fix shape: a second day rule on the page
     expect(page).not.toMatch(/journalStartDay\(/);

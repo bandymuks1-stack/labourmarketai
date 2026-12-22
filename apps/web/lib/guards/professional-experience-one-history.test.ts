@@ -120,7 +120,7 @@ describe("1 · one reading, every surface", () => {
     const card = code("components/app/organization/person-history-summary.tsx");
     expect(summary).toMatch(/const hours = personHoursOf\(live\);/);
     expect(summary).not.toMatch(/statedHours|reduce\(\(s, r\) => s \+ \(r\.hours \?\? 0\), 0\)/);
-    expect(card).toMatch(/value=\{`\$\{nf\(summary\.dayHours\)\} h`\}/);
+    expect(card).toMatch(/value=\{hoursText\(summary\.dayHours, summary\.liveRecords\)\}/);
     expect(card).not.toMatch(/summary\.statedHours/);
   });
 });

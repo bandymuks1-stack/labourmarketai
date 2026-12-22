@@ -26,8 +26,8 @@ const MAX_LINKED_RECORDS = 100;
 
 /**
  * The diary narrowed to exactly these records. With none to name, or more than
- * an address can carry, it is the WHOLE diary: its other filters (one day, a
- * skill, up to a week without a duration) cannot hold such a set.
+ * an address can carry, it is the WHOLE diary: its other filters cannot hold
+ * such a set.
  */
 export function journalRecordsHref(entryIds: readonly string[]): string {
   if (entryIds.length === 0 || entryIds.length > MAX_LINKED_RECORDS) return "/dashboard/journal";
@@ -56,15 +56,19 @@ export function requestedJournalRecordIds(raw: string | string[] | undefined): S
 }
 
 /**
- * `untimed` / `unlabelled` ask the person to repair a few records;
- * `recorded` / `confirmed` open the records a figure was counted from, by the
- * day worked; `filed` opens what was written on one day, whenever it was done.
+ * `untimed` / `unlabelled` ask the person to repair records;
+ * `recorded` / `confirmed` / `actual` open the records a figure was counted
+ * from, by the day worked (`actual`: hours nobody else has confirmed, as the
+ * hours ledger names them); `filed` opens what was written on one day,
+ * whenever it was done.
  */
-export type JournalRecordReview = "untimed" | "unlabelled" | "recorded" | "confirmed" | "filed";
-type ReviewBounds = { startIso: string | null; endIso: string };
+export type JournalRecordReview = "untimed" | "unlabelled" | "recorded" | "confirmed" | "actual" | "filed";
+/** One line of the hours ledger: a job and a project, each `null` when the record names none. */
+export type JournalRecordWork = { readonly engagementContextId: string | null; readonly projectId: string | null };
+type ReviewBounds = { startIso: string | null; endIso: string; work?: JournalRecordWork };
 
 /** The longest window (in days) each bounded review accepts. */
-const REVIEW_SPAN_DAYS: Partial<Record<JournalRecordReview, number>> = { untimed: 6, unlabelled: 0, filed: 0 };
+const REVIEW_SPAN_DAYS: Partial<Record<JournalRecordReview, number>> = { unlabelled: 0, filed: 0 };
 
 /** Days opened at once behind a figure; the rest is one link further. */
 export const JOURNAL_PERIOD_DAY_LIMIT = 31;
@@ -76,8 +80,11 @@ export function isFiledOn(createdAt: string, day: string): boolean {
 
 /** Whether the review lists what a figure counted, for any window. */
 export function isJournalPeriodReview(review: JournalRecordReview): boolean {
-  return review === "recorded" || review === "confirmed";
+  return REVIEW_SPAN_DAYS[review] === undefined;
 }
+
+/** What an address says for a record that names no job, or no project. */
+const NO_WORK = "none";
 
 export function journalRecordReviewHref(
   review: JournalRecordReview,
@@ -87,6 +94,10 @@ export function journalRecordReviewHref(
   const query = new URLSearchParams({ review, to: bounds.endIso });
   if (bounds.startIso) query.set("from", bounds.startIso);
   if (skill) query.set("skill", skill);
+  if (bounds.work) {
+    query.set("job", bounds.work.engagementContextId ?? NO_WORK);
+    query.set("project", bounds.work.projectId ?? NO_WORK);
+  }
   return `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`;
 }
 
@@ -105,17 +116,51 @@ export function requestedJournalRecordReview(
   review: unknown,
   from: unknown,
   to: unknown,
-): { review: JournalRecordReview; startIso: string | null; endIso: string } | null {
-  if (review === "recorded" || review === "confirmed") {
+  job?: unknown,
+  project?: unknown,
+): { review: JournalRecordReview; startIso: string | null; endIso: string; work?: JournalRecordWork } | null {
+  if (review === "untimed" || review === "recorded" || review === "confirmed" || review === "actual") {
     // No `from` is all time; a malformed one is refused, never widened.
     if (!isIsoDay(to)) return null;
-    if (from === undefined) return { review, startIso: null, endIso: to };
-    return isIsoDay(from) && from <= to ? { review, startIso: from, endIso: to } : null;
+    if (from !== undefined && !(isIsoDay(from) && from <= to)) return null;
+    const bounds = { review, startIso: from ?? null, endIso: to } as const;
+    if (job === undefined && project === undefined) return bounds;
+    const work = [job, project];
+    if (!work.every((id) => id === NO_WORK || isUuid(id))) return null;
+    const [engagementContextId, projectId] = work.map((id) => (id === NO_WORK ? null : String(id).toLowerCase()));
+    return { ...bounds, work: { engagementContextId, projectId } };
   }
-  if ((review !== "untimed" && review !== "unlabelled" && review !== "filed") || !isIsoDay(from) || !isIsoDay(to) || from > to) return null;
+  if ((review !== "unlabelled" && review !== "filed") || !isIsoDay(from) || !isIsoDay(to) || from > to) return null;
   const spanDays = (Date.parse(to) - Date.parse(from)) / 86_400_000;
   if (spanDays > (REVIEW_SPAN_DAYS[review] ?? 0)) return null;
   return { review, startIso: from, endIso: to };
+}
+
+/** Whether one record is what the review asks for. */
+export function isReviewedRecord(
+  { review, startIso, endIso, work }: NonNullable<ReturnType<typeof requestedJournalRecordReview>>,
+  record: JournalRecordWork & {
+    /** The day worked. */
+    readonly day: string;
+    readonly createdAt: string;
+    /** By someone other than the person. */
+    readonly confirmed: boolean;
+    readonly hours: number;
+    /** Stated in hours or in days. */
+    readonly hasDuration: boolean;
+    readonly hasUnlabelledHours: boolean;
+  },
+): boolean {
+  if (review === "filed") return isFiledOn(record.createdAt, endIso);
+  if (record.day > endIso || (startIso !== null && record.day < startIso)) return false;
+  if (work && (record.engagementContextId !== work.engagementContextId || record.projectId !== work.projectId)) return false;
+  switch (review) {
+    case "recorded": return true;
+    case "confirmed": return record.confirmed;
+    case "actual": return record.hours > 0 && !record.confirmed;
+    case "untimed": return !record.hasDuration;
+    case "unlabelled": return record.hasUnlabelledHours;
+  }
 }
 
 export function selectJournalRecordGroup<T, G extends {

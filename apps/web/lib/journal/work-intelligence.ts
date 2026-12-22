@@ -128,6 +128,7 @@
 import {
   deriveEntryWorkTime,
   isWorkTimeUnit,
+  statesDuration,
   type EntryWorkTime,
   type WorkTimeMetricRow,
   type WorkTimeLine,
@@ -991,7 +992,7 @@ export function deriveWorkIntelligence(
       if (!inPeriod(d.time.day, bounds)) continue;
       entries += 1;
       if (d.time.dayBasis === "created") entriesDayInferred += 1;
-      if (d.time.lines.length === 0) {
+      if (!statesDuration(d.time)) {
         entriesWithoutDuration += 1;
         continue;
       }
