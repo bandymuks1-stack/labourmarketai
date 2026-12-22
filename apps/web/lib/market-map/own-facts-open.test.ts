@@ -72,7 +72,7 @@ describe("own places beside the map", () => {
       login: null,
       demand: [
         {
-          id: "d1", requestId: "r1", countryCode: "LT", locationLabel: "Vilnius", granularity: "city", needType: null,
+          id: "d1", needHref: "/dashboard/company/scouting?request=r1&org=a", countryCode: "LT", locationLabel: "Vilnius", granularity: "city", needType: null,
           peopleCountMin: null, peopleCountMax: null, startDate: null, endDate: null, urgency: null,
           mobilityRequired: false, accommodationNeeded: false, visibilityLevel: "company_only", active: true,
         },
@@ -91,7 +91,7 @@ describe("own places beside the map", () => {
   });
 
   it("the place of a need opens that need", () => {
-    expect(/<a[^>]*data-testid="capture-demand-open"[^>]*>/.exec(html)?.[0]).toContain('href="/dashboard/company/scouting?request=r1"');
+    expect(/<a[^>]*data-testid="capture-demand-open"[^>]*>/.exec(html)?.[0]).toContain('href="/dashboard/company/scouting?request=r1&amp;org=a"');
   });
 });
 

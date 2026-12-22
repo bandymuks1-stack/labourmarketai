@@ -161,7 +161,7 @@ export function MarketMapCapture({
                 <div className="flex flex-col gap-2 py-2">
                   <select
                     aria-label={t("preferred.priorityLabel")}
-                    className="min-h-11 w-fit rounded border border-ink-500 bg-ink-800 px-2 text-text-secondary"
+                    className="min-h-11 w-fit max-w-full rounded border border-ink-500 bg-ink-800 px-2 text-text-secondary"
                     value={p.priority}
                     disabled={pending}
                     data-testid="capture-preferred-row-priority"
@@ -198,7 +198,7 @@ export function MarketMapCapture({
                   {/* Inline edit: change this location's visibility. */}
                   <select
                     aria-label={t("preferred.visibility")}
-                    className="min-h-11 rounded border border-ink-500 bg-ink-800 px-2 font-mono text-meta uppercase tracking-label text-text-secondary"
+                    className="min-h-11 max-w-full rounded border border-ink-500 bg-ink-800 px-2 font-mono text-meta uppercase tracking-label text-text-secondary"
                     value={p.visibilityLevel}
                     disabled={pending}
                     data-testid="capture-preferred-visibility"
@@ -401,7 +401,7 @@ export function MarketMapCapture({
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
-                    href={`/dashboard/company/scouting?request=${d.requestId}` as "/dashboard"}
+                    href={d.needHref as "/dashboard"}
                     prefetch={false}
                     className="inline-flex min-h-11 min-w-0 items-center font-medium text-text-primary [overflow-wrap:anywhere] hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                     data-testid="capture-demand-open"
@@ -432,7 +432,7 @@ export function MarketMapCapture({
                 <div className="flex flex-wrap items-center gap-2">
                   {/* Inline edit: need type (localized, not a raw enum). */}
                   <select
-                    className="min-h-11 rounded border border-ink-500 bg-ink-800 px-2 font-mono text-meta uppercase tracking-label text-text-secondary"
+                    className="min-h-11 max-w-full rounded border border-ink-500 bg-ink-800 px-2 font-mono text-meta uppercase tracking-label text-text-secondary"
                     value={d.needType ?? ""}
                     disabled={pending}
                     data-testid="capture-demand-needtype"
@@ -445,7 +445,7 @@ export function MarketMapCapture({
                   </select>
                   {/* Inline edit: change this company-need location's visibility. */}
                   <select
-                    className="min-h-11 rounded border border-ink-500 bg-ink-800 px-2 font-mono text-meta uppercase tracking-label text-text-secondary"
+                    className="min-h-11 max-w-full rounded border border-ink-500 bg-ink-800 px-2 font-mono text-meta uppercase tracking-label text-text-secondary"
                     value={d.visibilityLevel}
                     disabled={pending}
                     data-testid="capture-demand-visibility"

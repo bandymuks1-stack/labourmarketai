@@ -75,7 +75,7 @@ export async function MarketMapSignalLayer({ board }: { board: DemandSignalBoard
                     />
                     <span className="flex flex-col gap-0.5">
                       <Link
-                        href={`/dashboard/company/scouting?request=${e.requestId}` as "/dashboard"}
+                        href={e.needHref as "/dashboard"}
                         prefetch={false}
                         className={`text-text-primary hover:text-brand-blue ${CARD_LINK_CLASS}`}
                       >

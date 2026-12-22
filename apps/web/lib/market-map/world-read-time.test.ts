@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   assigned: { status: "ok", rows: [] } as unknown,
   board: { data: [] as unknown, error: null },
   today: { todayIso: "2026-12-17", timeZone: null as string | null },
+  employer: false,
+  context: { workspaces: [] as { id: string; kind: string }[], membershipsComplete: true },
 }));
 
 vi.mock("server-only", () => ({}));
@@ -25,8 +27,8 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("@/lib/demand/canonical-demand", () => ({ readOpenDemandForWorkersOnce: async () => h.board }));
-vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: async () => ({ workspaces: [], membershipsComplete: true }) }));
-vi.mock("@/lib/company/employer-company-context", () => ({ requireEmployerCompany: async () => ({ ok: false }) }));
+vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: async () => h.context }));
+vi.mock("@/lib/company/employer-company-context", () => ({ requireEmployerCompany: async () => ({ ok: h.employer }) }));
 vi.mock("@/lib/journal/professional-experience-read", () => ({ readOwnExperienceRelationships: async () => h.history }));
 vi.mock("@/lib/projects/worker-project-access", () => ({ listWorkerProjectsResult: async () => h.assigned }));
 vi.mock("@/lib/time/viewer-day", () => ({ viewerWorkToday: async () => h.today }));
@@ -52,6 +54,8 @@ beforeEach(() => {
   h.assigned = { status: "ok", rows: [] };
   h.board = { data: [], error: null };
   h.today = { todayIso: "2026-12-17", timeZone: null };
+  h.employer = false;
+  h.context = { workspaces: [], membershipsComplete: true };
 });
 afterEach(() => vi.clearAllMocks());
 
@@ -214,5 +218,41 @@ describe("what a place on the map holds opens (owner order 2026-12-22)", () => {
   it("the person's own job opens their work history", async () => {
     h.history = [job("1", {})];
     expect(hrefs(await view("work", "any"))).toEqual(["/cv?tab=experience#cv-work-history"]);
+  });
+});
+
+describe("the viewer's own needs across organizations", () => {
+  const need = (id: string, organization_id: string | null) => ({
+    id, organization_id, role_or_work_type: `Need ${id}`, country: "LT", team_size: 1, location: "Vilnius", created_at: "2026-12-01", kind: null, stated_time: null,
+  });
+  const hrefs = async () =>
+    Object.fromEntries((await view("demand", "undated")).clusters.flatMap((c) => c.members.map((m) => [m.label, m.href])));
+
+  beforeEach(() => {
+    h.employer = true;
+    h.context = { workspaces: [{ id: "org-a", kind: "organization" }, { id: "org-b", kind: "organization" }], membershipsComplete: true };
+    h.tables.customer_requests = { error: null, data: [need("1", "org-a"), need("2", "org-b"), need("3", null), need("4", "org-client")] };
+  });
+
+  it("each need opens in its own organization, whichever one is active", async () => {
+    expect(await hrefs()).toEqual({
+      "Need 1": "/dashboard/company/scouting?request=1&org=org-a",
+      "Need 2": "/dashboard/company/scouting?request=2&org=org-b",
+      "Need 3": "/dashboard/company/scouting?request=3",
+      // Shared by a client: the agency's own page opens it, no workspace to name.
+      "Need 4": "/dashboard/company/scouting?request=4",
+    });
+  });
+
+  it("an incomplete workspace list links nothing rather than the wrong place", async () => {
+    h.context = { workspaces: [], membershipsComplete: false };
+    const incomplete = await view("demand", "undated");
+    expect(incomplete.clusters).toEqual([]);
+    expect(JSON.stringify(incomplete)).toContain("workspaces_read_incomplete");
+  });
+
+  it("without an employer workspace they open where a buyer keeps them", async () => {
+    h.employer = false;
+    expect((await hrefs())["Need 1"]).toBe("/dashboard/buyer");
   });
 });

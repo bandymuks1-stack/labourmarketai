@@ -22,6 +22,7 @@ vi.mock("@/components/app/market-map/map-location-controls", () => ({
 vi.mock("@/lib/market-map/world-actions", () => ({ loadWorldViewAction: vi.fn(), loadProjectCrewsAction: vi.fn() }));
 
 import { WorldDiscovery } from "@/components/app/market-map/world-discovery";
+import { ownNeedHref } from "./demand-locations";
 import { buildWorldLayerView, DEFAULT_WORLD_BOUNDS, type WorldLayer, type WorldObject } from "./world-model";
 
 /** A place in the list opens what it holds, without going through the marker. */
@@ -74,9 +75,18 @@ describe("a marker pressed on the map", () => {
 });
 
 describe("own need signals under the map", () => {
-  it("a need opens its own request, by the request id and not the location row", () => {
+  it("a need opens its own request in its own organization", () => {
+    const workspaces = [{ id: "org-a", kind: "organization" }, { id: "org-b", kind: "organization" }];
+    const href = (org: string | null, employer = true) => ownNeedHref("need-1", org, { employer, workspaces });
+    expect(href("org-a")).toBe("/dashboard/company/scouting?request=need-1&org=org-a");
+    expect(href("org-b")).toBe("/dashboard/company/scouting?request=need-1&org=org-b");
+    // Without an organization it is found in any workspace; with none at all, among the buyer's requests.
+    expect(href(null)).toBe("/dashboard/company/scouting?request=need-1");
+    expect(href(null, false)).toBe("/dashboard/buyer");
+    // A client's need shared with this agency is not one of its workspaces: it stays bare.
+    expect(href("org-client")).toBe("/dashboard/company/scouting?request=need-1");
     const src = readFileSync(join(__dirname, "../../components/app/market-map-signal-layer.tsx"), "utf8");
-    expect(src).toContain("/dashboard/company/scouting?request=${e.requestId}");
+    expect(src).toContain("href={e.needHref as");
     expect(src).toContain("CARD_LINK_CLASS");
   });
 });
