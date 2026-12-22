@@ -27,6 +27,7 @@ import {
   EMPTY_AREA_QUANTITY_INPUTS,
   applyAreaQuantityToEstimate,
   computeAreaQuantity,
+  packDecimals,
   validateAreaQuantityInputs,
   type AreaQuantityInputs,
 } from "@/lib/estimate/packs/area-quantity-v1";
@@ -184,7 +185,7 @@ export function ProjectCostCalculator({
     };
   const setPackNum =
     (key: keyof AreaQuantityInputs) => (v: string) => {
-      setPack((prev) => ({ ...prev, [key]: parseTypedNumber(v, 2) ?? 0 }));
+      setPack((prev) => ({ ...prev, [key]: parseTypedNumber(v, packDecimals(key)) ?? 0 }));
       setPackApplied(false);
     };
 
@@ -277,7 +278,7 @@ export function ProjectCostCalculator({
     <label className={LABEL}>
       <span className="text-text-secondary">{label}</span>
       <NumberInput
-        decimals={2}
+        decimals={packDecimals(key)}
         min={0}
         value={String(pack[key] ?? 0)}
         onValueChange={setPackNum(key)}

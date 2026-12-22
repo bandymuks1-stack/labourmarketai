@@ -107,7 +107,7 @@ import {
   type AssignedProject,
 } from "@/lib/journal/project-attribution";
 import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
-import { parseTypedNumber, writeNumberText } from "@/lib/numbers/number-text";
+import { decimalsToHold, parseTypedNumber, writeNumberText } from "@/lib/numbers/number-text";
 
 /** The tab-draft surface of the full journal composer (lib/drafts/tab-draft.ts). */
 const JOURNAL_COMPOSER_DRAFT = "journal-composer";
@@ -370,6 +370,9 @@ export function JournalEntryComposer({
   const [timeValue, setTimeValue] = useState<string>(
     editingEntry?.time ? writeNumberText(editingEntry.time.value) : "",
   );
+  // The time the form itself put in the field (a stored one, or one read from
+  // the text): it may be finer than the two digits a person types.
+  const [timeFilled, setTimeFilled] = useState(timeValue);
   const [timeUnit, setTimeUnit] = useState<string>(
     editingEntry?.time?.unitSlug ?? "hours",
   );
@@ -578,16 +581,13 @@ export function JournalEntryComposer({
     });
     setText(raw);
     setTimeStatus("pending");
-    if (s.time) {
-      setTimeValue(String(s.time.value));
-      setTimeUnit(s.time.unitSlug);
-    } else {
-      setTimeValue("");
-      setTimeUnit("hours");
-    }
+    const timeRead = s.time ? writeNumberText(s.time.value) : "";
+    setTimeValue(timeRead);
+    setTimeFilled(timeRead);
+    setTimeUnit(s.time?.unitSlug ?? "hours");
     setQtyStatus("pending");
     if (s.quantity) {
-      setQtyValue(String(s.quantity.value));
+      setQtyValue(writeNumberText(s.quantity.value));
       setQtyUnit(s.quantity.unitSlug);
     } else {
       setQtyValue("");
@@ -2073,7 +2073,7 @@ export function JournalEntryComposer({
               )}
               {qtyValue && (
                 <span className="rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-secondary" data-testid="journal-edit-preserved-qty">
-                  {qtyValue} {tUnit(qtyUnit)}
+                  {parseTypedNumber(qtyValue) ?? qtyValue} {tUnit(qtyUnit)}
                 </span>
               )}
               {dirSlug && (
@@ -2584,7 +2584,7 @@ export function JournalEntryComposer({
               >
                 <div ref={timeFieldRef} className="grid grid-cols-2 gap-2">
                   <NumberInput
-                    decimals={2}
+                    decimals={decimalsToHold(timeFilled, 2)}
                     value={timeValue}
                     min={0}
                     onValueChange={(v) => {
@@ -2614,7 +2614,7 @@ export function JournalEntryComposer({
           >
             {qtyValue && (
               <DetectedSuggestionCard
-                label={`${qtyValue} ${tUnit(qtyUnit)}`}
+                label={`${parseTypedNumber(qtyValue) ?? qtyValue} ${tUnit(qtyUnit)}`}
                 status={qtyStatus}
                 onConfirm={() => setQtyStatus("confirmed")}
                 onDiscard={() => setQtyStatus("discarded")}
