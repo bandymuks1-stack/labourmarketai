@@ -55,41 +55,41 @@ beforeEach(() => {
 
 describe("an answer posted by the form", () => {
   it.each([["accept", "accepted"], ["decline", "declined"]])("%s pressed twice is one answer, said both times", async (decision, outcome) => {
-    expect(await post(decision)).toEqual({ status: "ok", outcome });
-    expect(await post(decision)).toEqual({ status: "ok", outcome: `already_${outcome}` });
+    expect(await post(decision)).toEqual({ status: "ok", outcome, offerId: OFFER });
+    expect(await post(decision)).toEqual({ status: "ok", outcome: `already_${outcome}`, offerId: OFFER });
   });
 
   it("terms nobody opened are named, never agreed to, however often it is pressed", async () => {
     open = 2;
-    expect(await post("accept")).toEqual({ status: "terms_unread", version: 2 });
-    expect(await post("accept")).toEqual({ status: "terms_unread", version: 2 });
+    expect(await post("accept")).toEqual({ status: "terms_unread", version: 2, offerId: OFFER });
+    expect(await post("accept")).toEqual({ status: "terms_unread", version: 2, offerId: OFFER });
     expect(respond.mock.calls.map(([a]) => a.expectedVersion)).toEqual([null, null]);
     expect(answered).toBeNull();
   });
 
   it("the version on the screen is agreed to; pressed twice it is still one answer", async () => {
     open = 2;
-    expect(await post("accept", "2")).toEqual({ status: "ok", outcome: "accepted" });
-    expect(await post("accept", "2")).toEqual({ status: "ok", outcome: "already_accepted" });
+    expect(await post("accept", "2")).toEqual({ status: "ok", outcome: "accepted", offerId: OFFER });
+    expect(await post("accept", "2")).toEqual({ status: "ok", outcome: "already_accepted", offerId: OFFER });
   });
 
   it("a newer version than the one on the screen is shown first", async () => {
     open = 3;
-    expect(await post("accept", "2")).toEqual({ status: "terms_unread", version: 3 });
+    expect(await post("accept", "2")).toEqual({ status: "terms_unread", version: 3, offerId: OFFER });
     expect(answered).toBeNull();
   });
 
   it("the person's own open terms wait for the other side", async () => {
     open = 3;
     terms.mockResolvedValue(version(3, true));
-    expect(await post("accept")).toEqual({ status: "terms_await_other_side" });
+    expect(await post("accept")).toEqual({ status: "terms_await_other_side", offerId: OFFER });
     expect(answered).toBeNull();
   });
 
   it("unreadable terms stay a refusal, and a malformed post reaches nothing", async () => {
     open = 2;
     terms.mockResolvedValue({ status: "unavailable" });
-    expect(await post("accept")).toEqual({ status: "terms_changed" });
+    expect(await post("accept")).toEqual({ status: "terms_changed", offerId: OFFER });
     respond.mockClear();
     for (const bad of [post("accept", "x"), post("accept", "0"), post("agree"), respondToTeamOfferAction({ status: "idle" } as TeamOfferAnswerState, new FormData())])
       expect((await bad).status).not.toBe("ok");

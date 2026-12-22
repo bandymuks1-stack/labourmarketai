@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * confirmation needs must then be read without a page reload. The suite has
  * no DOM, so the component runs on a minimal set of hooks.
  */
+const said = vi.hoisted(() => vi.fn());
+const answer = vi.hoisted(() => vi.fn());
 const hooks = vi.hoisted(() => ({ cells: [] as unknown[], at: 0, effects: [] as (() => void)[] }));
 vi.mock("react", async (orig) => {
   const cell = <T,>(init: () => T) => {
@@ -16,6 +18,7 @@ vi.mock("react", async (orig) => {
   return {
     ...(await orig<typeof import("react")>()),
     useId: () => "id",
+    useContext: () => ({ say: said }),
     useRef: (v: unknown) => hooks.cells[cell(() => ({ current: v }))],
     useState: (v: unknown) => {
       const i = cell(() => v);
@@ -39,10 +42,11 @@ vi.mock("@/lib/company/team-offer-actions", () => ({
   loadOfferProgressAction: progress,
   confirmShownOfferTermsAction: vi.fn(),
   proposeOfferTermsAction: vi.fn(),
-  respondToTeamOfferAction: vi.fn(),
+  respondToTeamOfferAction: answer,
 }));
 
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
+import { OfferAnswerStatus } from "@/components/app/offer-answers-kept";
 
 type El = { props?: Record<string, unknown> & { children?: unknown } };
 const render = (offerStatus: "offered" | "accepted") => {
@@ -194,4 +198,37 @@ describe("the terms box, mounted before the offer was accepted", () => {
     await settle();
     expect(find(render("accepted"), CONFIRM)).toBeNull();
   });
+});
+
+it("agreeing in the box is told to the list the offer leaves; a refusal is not", async () => {
+  terms.mockResolvedValue({ status: "ok", versions: [{ version: 1, status: "proposed", mine: false, proposedSide: "supplier", rateText: "x" }] });
+  toggle(render("offered"), true);
+  await settle();
+  const agree = () => (find(render("offered"), "team-offer-terms-agree-o1")!.props!.onClick as () => void)();
+  answer.mockResolvedValueOnce({ status: "terms_changed" });
+  agree();
+  await settle();
+  expect(said).not.toHaveBeenCalled();
+  answer.mockResolvedValueOnce({ status: "ok", outcome: "accepted" });
+  agree();
+  await settle();
+  expect(said).toHaveBeenCalledWith("o1", "agreed");
+});
+
+it("the answer's status line takes the focus once per answer, and none while nothing is said", () => {
+  const focus = vi.fn();
+  const line = (saidText: string | null, answerState: unknown) => {
+    hooks.at = 0;
+    const el = OfferAnswerStatus({ said: saidText, ok: true, answer: answerState }) as unknown as { props: { ref: { current: unknown } } };
+    el.props.ref.current = { focus };
+    for (const f of hooks.effects.splice(0)) f();
+  };
+  const [first, second] = [{}, {}];
+  line(null, null);
+  expect(focus).not.toHaveBeenCalled();
+  line("Offer declined.", first);
+  line("Offer declined.", first);
+  expect(focus).toHaveBeenCalledTimes(1);
+  line("Offer declined.", second);
+  expect(focus).toHaveBeenCalledTimes(2);
 });

@@ -481,12 +481,16 @@ export function answerableTerms(versions: readonly OfferTermsVersion[]): OfferTe
 }
 
 /** What the offer card's form was answered with. */
-export type TeamOfferAnswerState =
+export type TeamOfferAnswerState = {
+  /** The offer the form answered: a list keeps the answer of one that left it. */
+  readonly offerId?: string;
+} & (
   | { readonly status: "idle" }
   | { readonly status: "ok"; readonly outcome: "accepted" | "declined" | "already_accepted" | "already_declined" }
   /** The other side's open version is not the one on the screen. */
   | { readonly status: "terms_unread"; readonly version: number }
-  | { readonly status: TeamOfferRefusal };
+  | { readonly status: TeamOfferRefusal }
+);
 
 /** What the main "agree" button does, given the freshly read versions and the
  *  version the person has ON SCREEN (undefined = the terms were never opened).

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useContext, useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
+import { KeptOfferAnswersContext } from "@/components/app/offer-answers-kept";
 import {
   confirmShownOfferTermsAction,
   loadOfferProgressAction,
@@ -61,6 +62,7 @@ export function TeamOfferTerms({
   const tRefusal = useTranslations("teamDemandOffer.refusal");
   const tProgress = useTranslations("teamDemandOffer.progress");
   const router = useRouter();
+  const kept = useContext(KeptOfferAnswersContext);
   const uid = useId();
   const [pending, startTransition] = useTransition();
   const [data, setData] = useState<OfferTermsData | null>(null);
@@ -147,6 +149,8 @@ export function TeamOfferTerms({
       });
       if (r.status === "ok") {
         setMsg({ ok: true, text: t("agreed") });
+        // Where the answered offer leaves the list, this box leaves with it.
+        kept?.say(offerId, t("agreed"));
         await reload();
         router.refresh();
       } else {

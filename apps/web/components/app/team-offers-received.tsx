@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useState, useTransition } from "react";
+import { useActionState, useContext, useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
@@ -13,10 +13,11 @@ import { handOffTeamOfferAction, respondToTeamOfferAction } from "@/lib/company/
 import { openTeamOfferConversationAction } from "@/lib/company/team-offer-conversation";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
+import { KeptOfferAnswersContext, OfferAnswerStatus, UNANSWERED, useOfferAnswerWords } from "@/components/app/offer-answers-kept";
 import { AssignedProjectLink } from "@/components/app/assigned-project-link";
 import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
 import { OfferCandidatesPanel } from "@/components/app/offer-candidates-panel";
-import type { OfferMatchView, ReceivedTeamOffer, TeamOfferAnswerState, TeamOfferRefusal } from "@/lib/market/team-offer-model";
+import type { OfferMatchView, ReceivedTeamOffer, TeamOfferRefusal } from "@/lib/market/team-offer-model";
 
 /**
  * E6 - the RECEIVING side of "a brigade offered itself against your need".
@@ -355,8 +356,6 @@ export function TeamOffersReceived({
   );
 }
 
-const UNANSWERED: TeamOfferAnswerState = { status: "idle" };
-
 /**
  * The answer to one offer. A form, so a press made before React attaches is
  * sent by the browser itself. It carries the terms version on the screen, or
@@ -381,20 +380,18 @@ function OfferAnswer({
   silent: boolean;
 }) {
   const t = useTranslations("teamDemandOffer");
-  const [state, answer, pending] = useActionState(respondToTeamOfferAction, UNANSWERED);
+  const words = useOfferAnswerWords();
+  // In a list an answered offer leaves, the list keeps the answer.
+  const kept = useContext(KeptOfferAnswersContext);
+  const own = useActionState(respondToTeamOfferAction, UNANSWERED);
+  const [given, answer, pending] = kept?.form ?? own;
+  const state = kept && given.offerId !== offerId ? UNANSWERED : given;
   useEffect(() => {
     if (state.status === "terms_unread" || state.status === "terms_changed" || state.status === "terms_await_other_side") onReadTerms();
     // Once per answer; `onReadTerms` is per render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
-  const said =
-    silent || state.status === "idle"
-      ? null
-      : state.status === "ok"
-        ? t(`received.outcome.${state.outcome}`)
-        : state.status === "terms_unread"
-          ? t("received.readTermsFirst", { version: state.version })
-          : t(`refusal.${state.status}`);
+  const said = silent ? null : words(state);
 
   return (
     <>
@@ -427,14 +424,7 @@ function OfferAnswer({
           </Button>
         </form>
       ) : null}
-      {said ? (
-        <p
-          className={`text-xs ${state.status === "ok" || state.status === "terms_unread" ? "text-state-success" : "text-state-danger"}`}
-          role="status"
-        >
-          {said}
-        </p>
-      ) : null}
+      <OfferAnswerStatus said={said} ok={state.status === "ok" || state.status === "terms_unread"} answer={state} />
     </>
   );
 }

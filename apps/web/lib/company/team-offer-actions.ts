@@ -169,9 +169,14 @@ export async function respondToTeamOfferAction(input: TeamOfferAnswer): ReturnTy
 export async function respondToTeamOfferAction(prev: TeamOfferAnswerState, form: FormData): Promise<TeamOfferAnswerState>;
 export async function respondToTeamOfferAction(input: TeamOfferAnswer | TeamOfferAnswerState, form?: FormData): Promise<TeamOfferAnswerState> {
   if (!(form instanceof FormData)) return answerTeamOffer(input as TeamOfferAnswer);
+  const offerId = String(form.get("offerId") ?? "");
+  return { ...(await answerPostedOffer(offerId, form)), offerId };
+}
+
+async function answerPostedOffer(offerId: string, form: FormData): Promise<TeamOfferAnswerState> {
   const shown = String(form.get("expectedVersion") ?? "");
   const answer = {
-    offerId: String(form.get("offerId") ?? ""),
+    offerId,
     decision: String(form.get("decision") ?? "") as TeamOfferAnswer["decision"],
     expectedVersion: shown ? Number(shown) : null,
   };
@@ -185,6 +190,9 @@ export async function respondToTeamOfferAction(input: TeamOfferAnswer | TeamOffe
   if (step.kind === "show") return { status: "terms_unread", version: step.version };
   if (step.kind === "await") return { status: "terms_await_other_side" };
   // No terms are open any more: a second press after the first was recorded.
+  // Safe with no version: open terms close only by a newer version (then that
+  // one is open, and the database refuses again) or by the offer being
+  // answered (then this reads "already"); they never just lapse.
   return step.expectedVersion === null ? answerTeamOffer({ ...answer, expectedVersion: null }) : result;
 }
 
