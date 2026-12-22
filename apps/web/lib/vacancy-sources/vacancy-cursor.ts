@@ -389,3 +389,27 @@ export function planVacancyWindows(args: {
 
   return { windows, reachedPresent: edgeMs >= ceilingMs };
 }
+
+/** The narrowest slice a windowed walk may ask for: one second, the finest
+ *  step the publishers' bounds are documented in. */
+export const VACANCY_WINDOW_MIN_WIDTH_MS = 1_000;
+
+/**
+ * Halves one slice, on a whole second. The halves abut exactly, so nothing
+ * between them can fall through. Null when the slice cannot be narrowed any
+ * further; the caller must then report the failure instead of asking again.
+ */
+export function splitVacancyWindow(
+  window: VacancyWindowV1,
+): readonly [VacancyWindowV1, VacancyWindowV1] | null {
+  const startMs = Date.parse(window.startIso);
+  const endMs = Date.parse(window.endIso);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return null;
+  const halfMs = Math.floor((endMs - startMs) / 2 / 1_000) * 1_000;
+  if (halfMs < VACANCY_WINDOW_MIN_WIDTH_MS) return null;
+  const middleIso = new Date(startMs + halfMs).toISOString();
+  return [
+    { startIso: window.startIso, endIso: middleIso },
+    { startIso: middleIso, endIso: window.endIso },
+  ];
+}

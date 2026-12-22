@@ -26,7 +26,6 @@ import { personMonogram } from "@/lib/visual/avatar-monogram";
 import { createUtcFormatter } from "@/lib/time/display";
 import { CAPABILITY_CHOICES } from "@/lib/organizations/capability-choices";
 import { resolveDemandTitle } from "@/lib/demand/sanitize-demand-title";
-import type { CustomerRequestRow } from "@/lib/buyer/customer-requests";
 import type { ClientConnectionInvite } from "@/lib/agency/bridge-model";
 import type { AgencyClient } from "@/lib/agency/clients-model";
 import {
@@ -230,10 +229,10 @@ export async function CompanyHomeFieldSection({
   locale,
   capabilities,
   capabilityOrgId,
-  field,
-  needs,
-  offers,
-  partners,
+  field: fieldRead,
+  needs: needsRead,
+  offers: offersRead,
+  partners: partnersRead,
   companyType = null,
 }: {
   /** The company's stored type — with `capabilities`, it decides whose Needs
@@ -242,15 +241,14 @@ export async function CompanyHomeFieldSection({
   readonly locale: string;
   readonly capabilities: readonly string[];
   readonly capabilityOrgId: string | null | undefined;
-  readonly field: CompanyHomeField;
-  readonly needs:
-    | { readonly kind: "ok"; readonly rows: readonly CustomerRequestRow[] }
-    | { readonly kind: "needs-migration" }
-    | { readonly kind: "error" };
+  /** Pending reads are awaited here, inside the section's own boundary. */
+  readonly field: CompanyHomeField | Promise<CompanyHomeField>;
+  readonly needs: HomeReadbackSlice | Promise<HomeReadbackSlice>;
   /** The SAME read's supply rows — the organisation's own saved offers. */
-  readonly offers: HomeReadbackSlice;
-  readonly partners: CompanyHomePartners;
+  readonly offers: HomeReadbackSlice | Promise<HomeReadbackSlice>;
+  readonly partners: CompanyHomePartners | Promise<CompanyHomePartners>;
 }) {
+  const [field, needs, offers, partners] = await Promise.all([fieldRead, needsRead, offersRead, partnersRead]);
   const t = await getTranslations("companyHome");
   const tDisclosure = await getTranslations("common.disclosure");
   // FIRST, A NEED: no need stated yet → the first-need card stands above the
