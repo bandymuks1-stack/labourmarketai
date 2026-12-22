@@ -163,6 +163,8 @@ import {
   historicalJournalReviewHref,
   isAwaitingEvidenceReview,
   journalAwaitingRecordsHref,
+  isJournalPeriodReview,
+  JOURNAL_PERIOD_DAY_LIMIT,
   journalRecordReviewHref,
   requestedJournalRecordIds,
   requestedJournalRecordReview,
@@ -310,7 +312,7 @@ export default async function JournalPage({
   if (historicalDecision) evidenceScope.set("decision", historicalDecision);
   if (recordReview) {
     evidenceScope.set("review", recordReview.review);
-    evidenceScope.set("from", recordReview.startIso);
+    if (recordReview.startIso) evidenceScope.set("from", recordReview.startIso);
     evidenceScope.set("to", recordReview.endIso);
   }
   // "Work in numbers" period (issue #1689): ?period=week|month|all scopes the
@@ -363,7 +365,7 @@ export default async function JournalPage({
       ? historicalJournalReviewHref(historicalReviewId ?? undefined, historicalDecision)
       : query.size > 0
         ? `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`
-        : recordReview ? journalRecordReviewHref(recordReview.review, recordReview) : null;
+        : recordReview ? journalRecordReviewHref(recordReview.review, recordReview, skillFilterSlug) : null;
     redirect(href
       ? `/${locale}/auth/login?next=${encodeURIComponent(`/${locale}${href}`)}`
       : `/${locale}/auth/login`);
@@ -1438,11 +1440,15 @@ export default async function JournalPage({
               g.isoKey >= calendarGrid.rangeStart && g.isoKey <= calendarGrid.rangeEnd,
           )
         : entryDayGroups;
+  const periodReview = recordReview && isJournalPeriodReview(recordReview.review) ? recordReview : null;
   const displayedDayGroups = requestedRecords
     ? groupByWorkDay(recordEntries ?? []).filter((group) => !selectedDate || group.isoKey === selectedDate)
     : hasBaseRecordFocus ? scopedDayGroups.flatMap((group) => {
         const matches = (e: JournalEntryRow) => {
-          if (!recordReview || group.isoKey < recordReview.startIso || group.isoKey > recordReview.endIso) return false;
+          if (!recordReview || group.isoKey > recordReview.endIso) return false;
+          if (recordReview.startIso && group.isoKey < recordReview.startIso) return false;
+          if (recordReview.review === "recorded") return true;
+          if (recordReview.review === "confirmed") return evidenceResultOf(e) === "approved";
           const time = readEntryTime(e);
           return recordReview.review === "untimed"
             ? time.lines.length === 0
@@ -1453,7 +1459,8 @@ export default async function JournalPage({
       })
     : scopedDayGroups;
   const baseVisibleDayGroups =
-    diaryScope === "day" || hasBaseRecordFocus ? displayedDayGroups : displayedDayGroups.slice(0, DIARY_DAY_LIMIT);
+    periodReview ? displayedDayGroups.slice(0, JOURNAL_PERIOD_DAY_LIMIT)
+      : diaryScope === "day" || hasBaseRecordFocus ? displayedDayGroups : displayedDayGroups.slice(0, DIARY_DAY_LIMIT);
   const isAwaitingEntry = (entry: JournalEntryRow) => isAwaitingEvidenceReview(evidenceResultOf(entry));
   const hasVisibleAwaitingEvidence = baseVisibleDayGroups.some((group) => group.entries.some(isAwaitingEntry));
   const visibleDayGroups = awaitingEvidence
@@ -1469,9 +1476,22 @@ export default async function JournalPage({
     ? baseVisibleDayGroups.reduce((total, group) => total + group.entries.length, 0)
     : 0;
   const focusTruncated = Boolean(recordReview) && entriesRead.ok && entriesRead.coverage.truncated;
-  const reviewLabels = recordReview ? await getTranslations("todayScreen.home.open") : null;
+  const reviewLabels = recordReview && !periodReview ? await getTranslations("todayScreen.home.open") : null;
   const tEvidenceStatus = awaitingEvidence ? await getTranslations("evidenceStatus") : null;
   const hiddenDayCount = Math.max(0, displayedDayGroups.length - baseVisibleDayGroups.length);
+  // The records behind the note: the same window (or the drawn period, or the
+  // whole diary), continued from the first day this screen does not open.
+  const hiddenDaysHref = hiddenDayCount > 0
+    ? journalRecordReviewHref(
+        periodReview?.review ?? "recorded",
+        {
+          startIso: periodReview ? periodReview.startIso : diaryScope === "period" ? calendarGrid.rangeStart : null,
+          endIso: displayedDayGroups[baseVisibleDayGroups.length].isoKey,
+        },
+        skillFilterSlug,
+      )
+    : null;
+  const tPeriodStatus = periodReview?.review === "confirmed" ? await getTranslations("evidenceStatus") : null;
   // Query params the calendar must keep when it changes the day — a skill
   // drill-down or a chosen period is not undone by tapping a date.
   const calendarCarry: Record<string, string> = {};
@@ -1862,13 +1882,14 @@ export default async function JournalPage({
                 compact
               />
               {openChecks > 0 ? (
-                <p
-                  className="text-meta leading-relaxed text-state-warning"
+                <Link
+                  href={`${WORK_IN_NUMBERS_HREF}?period=${wi?.focus ?? periodKey}#wi-checks` as "/dashboard"}
+                  className="inline-flex min-h-11 items-center self-start text-meta leading-relaxed text-state-warning underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                   data-testid="journal-numbers-open-checks"
                   data-open-checks={openChecks}
                 >
                   {tIntel("numbers.checksOpen", { count: openChecks })}
-                </p>
+                </Link>
               ) : null}
               <Link
                 href={
@@ -2081,7 +2102,7 @@ export default async function JournalPage({
               ? t("intelligence.coverageTruncated", { count: entries?.length ?? 0 })
               : tEvidenceStatus && (!hasBaseRecordFocus || baseVisibleDayGroups.length > 0)
                 ? <>{tEvidenceStatus("awaiting_confirmation.label")} · 0</>
-                : t("errors.entryNotFound")}
+                : periodReview ? t("dayNav.periodEmpty") : t("errors.entryNotFound")}
           </p>
         ) : diaryScope !== "recent" && visibleDayGroups.length === 0 ? (
           /* A day — or a period — the person navigated to that holds no
@@ -2132,7 +2153,18 @@ export default async function JournalPage({
             </p>}
             {recordReview && reviewLabels && (
               <p className="text-sm font-medium text-text-primary">
-                {reviewLabels(recordReview.review, { n: focusedRecordCount })}
+                {reviewLabels(recordReview.review as "untimed" | "unlabelled", { n: focusedRecordCount })}
+              </p>
+            )}
+            {periodReview && (
+              <p className="text-sm font-medium text-text-primary" data-testid="journal-period-records" data-review={periodReview.review}>
+                {[
+                  tPeriodStatus?.("confirmed.label"),
+                  periodReview.startIso === periodReview.endIso
+                    ? formatUtcDate(periodReview.endIso, locale)
+                    : `${formatUtcDate(periodReview.startIso ?? displayedDayGroups[displayedDayGroups.length - 1].isoKey, locale)} – ${formatUtcDate(periodReview.endIso, locale)}`,
+                  t("dayObject.records", { count: displayedDayGroups.reduce((n, g) => n + g.entries.length, 0) }),
+                ].filter(Boolean).join(" · ")}
               </p>
             )}
             {focusTruncated ? (
@@ -2171,7 +2203,7 @@ export default async function JournalPage({
               return (
                 <details
                   key={group.key}
-                  open={hasRecordFocus || idx === 0}
+                  open={idx === 0 || (hasRecordFocus && (!periodReview || visibleDayGroups.length <= 7))}
                   className="group card-border"
                   data-testid="journal-day-group"
                   data-day={group.key}
@@ -2777,13 +2809,14 @@ export default async function JournalPage({
               /* The diary is bounded, and says so. Every other day is one tap
                  away on the calendar above — nothing is hidden, only not
                  stacked onto one screen. */
-              <p
-                className="text-meta leading-relaxed text-text-muted"
+              <Link
+                href={hiddenDaysHref as "/dashboard"}
+                className="inline-flex min-h-11 items-center self-start text-meta leading-relaxed text-text-muted underline-offset-4 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                 data-testid="journal-days-bounded"
                 data-hidden-days={hiddenDayCount}
               >
-                {t("dayNav.moreDays", { count: hiddenDayCount })}
-              </p>
+                {periodReview ? `${t("calendar.prev")} →` : t("dayNav.moreDays", { count: hiddenDayCount })}
+              </Link>
             )}
           </div>
         )}
