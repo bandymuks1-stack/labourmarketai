@@ -24,11 +24,8 @@ vi.mock("@/lib/company/public-profile", () => ({
   getPublicBusinessProfile: async () => reader.result,
 }));
 vi.mock("@/lib/i18n/navigation", async () => {
-  const { createElement } = await import("react");
-  return {
-    Link: ({ children, prefetch: _p, ...rest }: Record<string, unknown> & { children?: unknown }) =>
-      createElement("a", rest, children as never),
-  };
+  const { createElement: h } = await import("react");
+  return { Link: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => h("a", props as never) };
 });
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},

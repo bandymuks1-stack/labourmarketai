@@ -5,6 +5,7 @@ import {
   isAwaitingEvidenceReview,
   journalAwaitingRecordsHref,
   journalCheckRecordsHref,
+  journalMonthRecordsHref,
   journalRecordHref,
   journalRecordReviewHref,
   requestedJournalRecordIds,
@@ -81,6 +82,33 @@ describe("focused Journal records", () => {
     expect(requestedJournalRecordReview("unlabelled", week.startIso, DAY)).toBeNull();
     expect(requestedJournalRecordReview("unlabelled", DAY, DAY))
       .toEqual({ review: "unlabelled", startIso: DAY, endIso: DAY });
+  });
+
+  it("opens the records behind a figure for any window, or for all time", () => {
+    for (const review of ["recorded", "confirmed"] as const) {
+      const quarter = { startIso: "2026-07-13", endIso: DAY };
+      const url = new URL(journalRecordReviewHref(review, quarter, "tile-setting"), "https://example.test");
+      expect(url.hash).toBe("#journal-focused-records");
+      expect(url.searchParams.get("skill")).toBe("tile-setting");
+      const read = (href: string) => {
+        const q = new URL(href, "https://example.test").searchParams;
+        return requestedJournalRecordReview(q.get("review"), q.get("from") ?? undefined, q.get("to"));
+      };
+      expect(read(url.href)).toEqual({ review, ...quarter });
+      const allTime = { startIso: null, endIso: DAY };
+      expect(read(journalRecordReviewHref(review, allTime))).toEqual({ review, ...allTime });
+      // A malformed or reversed bound is refused, never widened to all time.
+      expect(requestedJournalRecordReview(review, "2026-02-30", DAY)).toBeNull();
+      expect(requestedJournalRecordReview(review, "2026-10-11", DAY)).toBeNull();
+      expect(requestedJournalRecordReview(review, undefined, undefined)).toBeNull();
+    }
+    expect(requestedJournalRecordReview("untimed", undefined, DAY)).toBeNull();
+  });
+
+  it("bounds a month by its own last day", () => {
+    const q = new URL(journalMonthRecordsHref("confirmed", "2028-02"), "https://example.test").searchParams;
+    expect(requestedJournalRecordReview(q.get("review"), q.get("from"), q.get("to")))
+      .toEqual({ review: "confirmed", startIso: "2028-02-01", endIso: "2028-02-29" });
   });
 
   it("retains the date and selects only the single record named by the warning", () => {

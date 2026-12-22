@@ -1,7 +1,12 @@
+import { Link } from "@/lib/i18n/navigation";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import type { WorkPeriodTotals } from "@/lib/journal/work-intelligence";
 import type { DominantAnswer } from "@/lib/journal/work-in-numbers-view";
 
 import { fmtHours, fmtPct, type Translate } from "./format";
+
+const LEAD_LINK =
+  "inline-flex min-h-11 items-center rounded-control underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
 /**
  * THE FIRST ANSWER — "Kokie įgūdžiai užima didžiausią mano veiklos dalį?"
@@ -54,6 +59,20 @@ export function DominantLead({
   // Several sentences open with the scope ("visas laikas: 25 įrašai, …");
   // a sentence still starts with a capital letter.
   const shown = sentence.charAt(0).toLocaleUpperCase(locale) + sentence.slice(1);
+  // Both surfaces are the person's own, so the sentence opens their records.
+  const skillHref =
+    period && answer.kind === "dominant"
+      ? journalRecordReviewHref("recorded", period, answer.row.slug)
+      : period && answer.kind === "untimed" && period.entries > 0
+        ? journalRecordReviewHref("recorded", period)
+        : null;
+  const hoursLine = period
+    ? [
+        t("numbers.periodHours", { hours: fmtHours(period.hours, locale), scope }),
+        period.dayUnits > 0 ? t("plusDayUnits", { days: fmtHours(period.dayUnits, locale) }) : null,
+        period.entries > 0 ? t("glance", { days: period.daysWorked, entries: period.entries }) : null,
+      ].filter(Boolean).join(" · ")
+    : null;
   return (
     <div
       className="flex flex-col gap-1.5"
@@ -69,7 +88,13 @@ export function DominantLead({
         }
         data-testid="wi-dominant-sentence"
       >
-        {shown}
+        {skillHref ? (
+          <Link href={skillHref as "/dashboard"} className={LEAD_LINK} data-testid="wi-dominant-link" prefetch={false}>
+            <span>{shown}</span>
+          </Link>
+        ) : (
+          shown
+        )}
       </p>
       {period && answer.kind !== "unknown" && answer.kind !== "no_entries" ? (
         <p
@@ -77,13 +102,18 @@ export function DominantLead({
           data-testid="wi-dominant-period-hours"
           data-hours={period.hours}
         >
-          {t("numbers.periodHours", { hours: fmtHours(period.hours, locale), scope })}
-          {period.dayUnits > 0
-            ? ` · ${t("plusDayUnits", { days: fmtHours(period.dayUnits, locale) })}`
-            : ""}
-          {period.entries > 0
-            ? ` · ${t("glance", { days: period.daysWorked, entries: period.entries })}`
-            : ""}
+          {period.entries > 0 ? (
+            <Link
+              href={journalRecordReviewHref("recorded", period) as "/dashboard"}
+              className={LEAD_LINK}
+              data-testid="wi-dominant-period-link"
+              prefetch={false}
+            >
+              <span>{hoursLine}</span>
+            </Link>
+          ) : (
+            hoursLine
+          )}
         </p>
       ) : null}
     </div>

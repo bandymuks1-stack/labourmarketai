@@ -1,5 +1,6 @@
 import type { OrgLedgerView } from "@/lib/journal/work-in-numbers-view";
 import { formatMonthSpan, monthSpanOf } from "@/lib/organization-evidence/period-provenance";
+import { Link } from "@/lib/i18n/navigation";
 import { formatUtcDateRange } from "@/lib/time/display";
 
 import { HistoryContextBlock } from "@/components/app/history-context-block";
@@ -36,7 +37,10 @@ export function OrgLedger({
   locale,
   t,
   tk = t,
+  own = false,
 }: {
+  /** The person's own view: the figure opens the records in their CV. */
+  own?: boolean;
   view: OrgLedgerView;
   periodWord: string;
   locale: string;
@@ -67,9 +71,20 @@ export function OrgLedger({
       data-linked-hours={orgPeriod.linkedHours}
       data-period-records={periodRecords.length}
     >
-      <span className="font-mono text-meta uppercase tracking-label text-text-secondary">
-        {tk("orgRecords.title")}
-      </span>
+      {own ? (
+        <Link
+          href={"/cv?tab=experience#cv-organization-history" as "/dashboard"}
+          className="inline-flex min-h-11 items-center self-start font-mono text-meta uppercase tracking-label text-text-secondary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+          data-testid="wi-org-records-link"
+          prefetch={false}
+        >
+          {tk("orgRecords.title")} →
+        </Link>
+      ) : (
+        <span className="font-mono text-meta uppercase tracking-label text-text-secondary">
+          {tk("orgRecords.title")}
+        </span>
+      )}
       {hasDayFigure && (
         <span className="text-support leading-relaxed text-text-primary" data-testid="wi-org-records-hours">
           {orgPeriod.hours > 0

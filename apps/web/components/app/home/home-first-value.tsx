@@ -12,6 +12,7 @@ import {
 } from "@/lib/home/first-value";
 import type { HomeFirstValue } from "@/lib/home/first-value-server";
 import type { ActiveLocale } from "@/lib/i18n/config";
+import { opportunitiesHrefFor } from "@/lib/cv/cv-market-reach";
 import { Link } from "@/lib/i18n/navigation";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 
@@ -136,16 +137,23 @@ export async function HomeFirstValueView({
             <p className={LABEL}>{t("placesTitle")}</p>
             <ul className="flex flex-col gap-2">
               {places.map((p) => (
-                <li key={p.key} className="flex flex-col gap-1" data-country={p.key}>
-                  <span className="flex items-baseline justify-between gap-3 text-support text-text-primary">
-                    <span className="min-w-0 break-words">{p.label}</span>
-                    <span className="shrink-0 font-mono text-meta tabular-nums text-text-secondary">
-                      {t("placeJobs", { n: p.ads })}
+                <li key={p.key} data-country={p.key}>
+                  <Link
+                    href={opportunitiesHrefFor(view.professionSlug, p.key) as "/dashboard"}
+                    className="flex min-h-11 flex-col justify-center gap-1 rounded-control hover:bg-ink-700/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                    data-testid="home-start-place"
+                    prefetch={false}
+                  >
+                    <span className="flex items-baseline justify-between gap-3 text-support text-text-primary">
+                      <span className="min-w-0 break-words">{p.label}</span>
+                      <span className="shrink-0 font-mono text-meta tabular-nums text-text-secondary">
+                        {t("placeJobs", { n: p.ads })}
+                      </span>
                     </span>
-                  </span>
-                  <span aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-ink-600/70">
-                    <span className="block h-full rounded-full bg-text-secondary/70" style={{ width: `${Math.max((p.ads / maxPlace) * 100, 4)}%` }} />
-                  </span>
+                    <span aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-ink-600/70">
+                      <span className="block h-full rounded-full bg-text-secondary/70" style={{ width: `${Math.max((p.ads / maxPlace) * 100, 4)}%` }} />
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>

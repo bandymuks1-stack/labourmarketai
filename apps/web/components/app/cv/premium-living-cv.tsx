@@ -71,9 +71,16 @@ export function PremiumLivingCv({
     readonly profession: string;
     readonly summary: string;
     readonly languages: string;
+    readonly country?: string;
   };
 }) {
   const flag = flagOf(countryCode);
+  const country = (
+    <>
+      <span className="leading-none text-text-primary" role="img" aria-label={countryName ?? countryCode ?? undefined} data-testid="premium-cv-card-flag">{flag}</span>
+      {countryName ? <span aria-hidden="true">{countryName}</span> : null}
+    </>
+  );
   return (
     <article className="flex min-w-0 flex-col gap-3 print:hidden sm:gap-4" data-testid="premium-living-cv">
       <section
@@ -106,10 +113,11 @@ export function PremiumLivingCv({
           {flag || languages.length > 0 ? (
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               {flag ? (
-                <span className="mr-1 inline-flex min-h-7 items-center gap-1.5 text-sm text-text-secondary">
-                  <span className="leading-none text-text-primary" role="img" aria-label={countryName ?? countryCode ?? undefined} data-testid="premium-cv-card-flag">{flag}</span>
-                  {countryName ? <span aria-hidden="true">{countryName}</span> : null}
-                </span>
+                editors?.country ? (
+                  <a href={editors.country} className={cn("mr-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-text-secondary", FACT_LINK)}>{country}</a>
+                ) : (
+                  <span className="mr-1 inline-flex min-h-7 items-center gap-1.5 text-sm text-text-secondary">{country}</span>
+                )
               ) : null}
               {languages.length > 0 ? (
                 <span className="flex flex-wrap gap-1.5" data-testid="premium-cv-languages">

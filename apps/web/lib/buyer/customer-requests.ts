@@ -189,11 +189,10 @@ export async function listOwnCustomerRequests(
     "id, profile_id, customer_id, title, need_summary, country, location, role_or_work_type, team_size, start_period, duration, language_requirement, notes, payload, status, manual_review_note, created_at, updated_at, kind, organization_id";
   const ownRequestsQuery = (columns: string) => {
     let query = asAny(supabase).from("customer_requests").select(columns);
-    // Every kind, as the rollup reads it: the kinds are told apart below,
-    // after the limit, or the list would hold rows the figure never counted.
     if (opts.behindRollup && workspaceOrganizationId) {
       return query
         .eq("organization_id", workspaceOrganizationId)
+        .in("kind", kinds)
         .order("created_at", { ascending: false })
         .limit(DEMAND_READ_LIMIT);
     }
@@ -218,7 +217,7 @@ export async function listOwnCustomerRequests(
     return { kind: "error", message: error.message };
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const shown = (data ?? []).filter((r: any) => !isEmptyDraftRow(r) && (!kinds?.length || kinds.includes(r.kind)));
+  const shown = (data ?? []).filter((r: any) => !isEmptyDraftRow(r));
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rows = shown.map((r: any) => ({ ...mapRow(r), ownedByCaller: r.profile_id === user.id }));
   return { kind: "ok", rows };

@@ -150,13 +150,14 @@ export async function getOrgDemandRollup(): Promise<OrgDemandRollup> {
       ? { kind: "needs-migration" }
       : { kind: "unavailable" };
   }
-  const rows = ((demandRes.data ?? []) as {
+  const demandRows = ((demandRes.data ?? []) as {
     id: string;
     status: string;
     payload: unknown;
     kind: string | null;
   }[])
-    .filter((r) => isLabourDemandRow(r)) // not a help-desk or privacy request
+    .filter((r) => isLabourDemandRow(r)); // not a help-desk or privacy request
+  const rows = demandRows
     // Nor a member's buyer request the 20260806200000 backfill stamped with the
     // organization: those stay in the buyer room, and the needs list omits them.
     .filter((r) => (EMPLOYER_DEMAND_KINDS as readonly (string | null)[]).includes(r.kind));
@@ -178,7 +179,9 @@ export async function getOrgDemandRollup(): Promise<OrgDemandRollup> {
 
   // Shortlist + interest + bookings are enrichments: their failure degrades
   // the section, never the whole rollup.
-  const requestIds = rows.map((r) => r.id);
+  // Interest is people: scouting shows a hand raised on any demand row of the
+  // organization, so its count is not narrowed to the needs list.
+  const requestIds = demandRows.map((r) => r.id);
   const [shortlistRes, interestRes, bookingRes] = await Promise.all([
     asAny(supabase)
       .from("demand_shortlist")

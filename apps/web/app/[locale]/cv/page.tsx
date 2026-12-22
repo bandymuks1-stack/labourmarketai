@@ -48,7 +48,7 @@ import { confirmedHoursRows } from "@/lib/cv/confirmed-hours";
 import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
 import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { ScreenLink } from "@/components/app/cv/screen-link";
-import { journalRecordHref } from "@/lib/journal/journal-record-selection";
+import { journalRecordHref, journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { listWorkerProjects } from "@/lib/projects/worker-project-access";
 import { CvBlockTabs, CvTabPanel, CV_BLOCKS, parseCvBlock, type CvBlock } from "@/components/app/cv/cv-block-tabs";
 import { CvHashToBlock } from "@/components/app/cv/cv-hash-to-block";
@@ -66,6 +66,7 @@ import {
   resolveEuFormatDocument,
 } from "@/lib/cv-export/eu-format";
 import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
+import { WORK_CARD_EDITOR_HREF } from "@/lib/worker/editor-anchor";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { RecognisedByBlock } from "@/components/app/recognised-by-block";
 import { WorkMilestones } from "@/components/app/work-milestones";
@@ -337,6 +338,10 @@ export default async function VerifiedCvPage({
   // (ScreenLink), so no private address reaches whoever receives the PDF.
   const ownLink =
     "underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+  // Every record up to the viewer's own today.
+  const { todayIso } = await viewerWorkToday();
+  const allTimeRecordsHref = (review: "recorded" | "confirmed") =>
+    journalRecordReviewHref(review, { startIso: null, endIso: todayIso });
   const ownRowLink = `${CARD_LINK_CLASS} hover:text-brand-blue`;
   // The journal files an undated entry under the day it was saved.
   const confirmedRecordHref = (c: { readonly entryDate: string | null; readonly entrySavedDay?: string | null }) => {
@@ -627,7 +632,8 @@ export default async function VerifiedCvPage({
       return (
         <li
           key={`${e.relationship}-${i}`}
-          className="group/node relative flex flex-col pb-4 pl-6 last:pb-0 print:pl-4"
+          id={e.id ? `cv-history-${e.id}` : undefined}
+          className="group/node relative flex scroll-mt-20 flex-col pb-4 pl-6 last:pb-0 print:pl-4"
           data-testid="cv-history-node"
           data-standing={standing}
         >
@@ -856,7 +862,7 @@ export default async function VerifiedCvPage({
   });
   // Only a project page that already serves this person becomes a link.
   const openableProjects = new Set(
-    projectRecords.worked.length > 0 ? (await listWorkerProjects()).map((p) => p.projectId) : [],
+    projectRecords.count > 0 ? (await listWorkerProjects()).map((p) => p.projectId) : [],
   );
   const workedProjects = projectRecords.worked.map(({ project: p, title, confirmation, excludedHours }) => {
     const monthOf = (iso: string | null) => (iso ? formatUtcDate(iso, locale, { month: "short", year: "numeric" }) : null);
@@ -880,6 +886,7 @@ export default async function VerifiedCvPage({
   });
   const confirmedOnlyProjects = projectRecords.confirmedOnly.map(({ key, title, confirmation }) => ({
     key, title, confirmation: confirmationLine(confirmation),
+    href: openableProjects.has(key) ? `/${locale}/dashboard/projects/${key}` : null,
   }));
   // Overview graphics are projections of the SAME skill presentation and
   // capacity-adjusted hours ledger. The full evidence register stays below.
@@ -937,6 +944,7 @@ export default async function VerifiedCvPage({
                 key: "context:" + work.id,
                 label: label || tPremium("analytics.contextLabel"),
                 detail: tPremium("analytics.contextLabel"),
+                href: `${blockHref("experience")}#cv-history-${work.id}`,
               };
             }),
         tier: item.tier === "self_stated" ? t("selfStatedTitle") : t(`tiers.${item.tier}`),
@@ -1066,7 +1074,7 @@ export default async function VerifiedCvPage({
   const yearOf = (iso: string | null) => (iso && /^\d{4}/.test(iso) ? iso.slice(0, 4) : null);
   const journeyMeta: Record<string, string> = {};
   const journey = deriveCareerJourney({
-    todayIso: (await viewerWorkToday()).todayIso,
+    todayIso,
     stations: [
       ...earlierEntityStops.map((s) => {
         journeyMeta[s.key] = [stopPeriod(s), s.hours !== null ? premiumHours(s.hours) : null].filter(Boolean).join(" · ");
@@ -1164,13 +1172,18 @@ export default async function VerifiedCvPage({
     horizon: cv.growthAdjacent ?? [],
   });
   // The overview's timeline: the same stops, running ones first, then the latest.
+  // A stop opens its own row in the lists below.
+  const journeyStopHash = (key: string) =>
+    key.startsWith("own:")
+      ? cv.workHistory.some((e) => key === `own:${e.id}`) ? `#cv-history-${key.slice(4)}` : "#cv-work-history"
+      : key.startsWith("org:") ? "#cv-organization-history" : "#cv-organizations-roles";
   const overviewStops = [...journey.stations]
     .sort((a, b) => Number(b.current) - Number(a.current) || b.endDay - a.endDay || b.startDay - a.startDay)
     .slice(0, 5)
     .map((stop) => ({
       key: stop.key,
       title: stop.title,
-      href: `${blockHref("experience")}#cv-work-history`,
+      href: `${blockHref("experience")}${journeyStopHash(stop.key)}`,
       subtitle: stop.subtitle,
       meta: journeyMeta[stop.key] || null,
       level: stop.level,
@@ -1352,6 +1365,7 @@ export default async function VerifiedCvPage({
               profession: `/${locale}${CV_EDITORS.profession}`,
               summary: `/${locale}${CV_EDITORS.summary}`,
               languages: `/${locale}${CV_EDITORS.languages}`,
+              country: `/${locale}${CV_EDITORS.workFacts}`,
             }}
             /* Own CV: recording work is the person's next step, so the
                journal is one tap from the Overview (every worker surface
@@ -1410,7 +1424,7 @@ export default async function VerifiedCvPage({
                 {visibility.projects ? (
                   <CvProjectCards
                     title={t("projectsTitle")}
-                    projects={workedProjects}
+                    projects={workedProjects.map((p) => ({ ...p, href: p.href ?? `${blockHref("projects")}#cv-projects` }))}
                     action={<a href={blockHref("projects")} className={overviewLink}>{t("blocks.projects")} →</a>}
                   />
                 ) : null}
@@ -1431,7 +1445,7 @@ export default async function VerifiedCvPage({
             Inactive panels still render children, so only the active block reads them. */}
         {activeBlock === "experience" ? <OrganizationsLeadership locale={locale} /> : null}
         {/* THE CAREER JOURNEY — screen-only route over the same rows. */}
-        {template !== "eu" ? <CareerJourneyMap journey={journey} labels={journeyLabels} /> : null}
+        {template !== "eu" ? <CareerJourneyMap journey={journey} labels={journeyLabels} stopHref={Object.fromEntries(journey.stations.map((s) => [s.key, journeyStopHash(s.key)]))} /> : null}
 
         {/* WHERE YOUR WORK IS ASKED FOR (#4040): the CV's door to the market
             map and the filtered opportunities board. Screen-only; only the
@@ -1823,7 +1837,7 @@ export default async function VerifiedCvPage({
           {cv.recordedHoursTotal !== null && (
             <p className="text-meta text-text-muted" data-testid="cv-recorded-hours">
               {cv.recordedHoursTotal > 0
-                ? `${t("recordedHours", {
+                ? <ScreenLink href={allTimeRecordsHref("recorded")} className={`inline-flex min-h-11 items-center ${ownLink}`}>{`${t("recordedHours", {
                     hours: fmtHours(cv.recordedHoursTotal),
                     // Unreadable is not zero: an em dash, as in the summary
                     // tiles above, never "0 h confirmed".
@@ -1837,7 +1851,7 @@ export default async function VerifiedCvPage({
                           count: cv.journalCoverage.entriesRead,
                         })
                       : t("recordedHoursScope")
-                  }`
+                  }`}</ScreenLink>
                 : t("recordedHoursNone")}
             </p>
           )}
@@ -1851,10 +1865,12 @@ export default async function VerifiedCvPage({
               data-entries={cv.confirmedWorkTotals.entries}
               data-days={cv.confirmedWorkTotals.days}
             >
-              {t("confirmedWorkFact", {
-                entries: cv.confirmedWorkTotals.entries,
-                days: cv.confirmedWorkTotals.days,
-              })}
+              <ScreenLink href={allTimeRecordsHref("confirmed")} className={`inline-flex min-h-11 items-center ${ownLink}`}>
+                {t("confirmedWorkFact", {
+                  entries: cv.confirmedWorkTotals.entries,
+                  days: cv.confirmedWorkTotals.days,
+                })}
+              </ScreenLink>
             </p>
           )}
           {/* Work the CLIENT accepted - its own fact, beside (never inside) the
@@ -2136,10 +2152,12 @@ export default async function VerifiedCvPage({
                 {potentialCapabilities.map((p) => (
                   <li
                     key={p.slug}
-                    className="flex flex-col gap-0.5 rounded-md border border-dashed border-border-subtle px-3 py-2"
+                    className="relative flex min-h-11 flex-col gap-0.5 rounded-md border border-dashed border-border-subtle px-3 py-2"
                     data-testid={`cv-potential-${p.slug}`}
                   >
-                    <span className="text-support font-medium text-text-primary">{skillLabel(p.slug)}</span>
+                    <span className="text-support font-medium text-text-primary">
+                      <ScreenLink href={CV_EDITORS.skills} className={ownRowLink}>{skillLabel(p.slug)}</ScreenLink>
+                    </span>
                     <span className="text-meta text-text-muted">
                       {tIntel("potentialFrom", { skills: p.fromSlugs.map(skillLabel).join(", ") })}
                     </span>
@@ -2179,8 +2197,10 @@ export default async function VerifiedCvPage({
                 </li>
               ))}
               {confirmedOnlyProjects.map((p) => (
-                <li key={p.key} className={bodyText}>
-                  <span className="font-medium">{p.title}</span>
+                <li key={p.key} className={`relative min-h-11 print:min-h-0 ${bodyText}`}>
+                  <span className="font-medium">
+                    {p.href ? <ScreenLink raw href={p.href} className={ownRowLink}>{p.title}</ScreenLink> : p.title}
+                  </span>
                   <span className="block text-xs text-text-secondary">{p.confirmation}</span>
                 </li>
               ))}
@@ -2321,7 +2341,7 @@ export default async function VerifiedCvPage({
             eyebrow={t("checks.eyebrow")}
             keepLabel={t("checks.keep")}
             correctLabel={t("checks.correct")}
-            correctHref="/dashboard"
+            correctHref={WORK_CARD_EDITOR_HREF}
           />
         ) : null}
 
