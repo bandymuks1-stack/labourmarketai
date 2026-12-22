@@ -389,12 +389,12 @@ describe("W4.5 — the continuation carries real structured context", () => {
     expect(buildPeopleContinuation(evaluation({ state: "not_found", row: undefined }), null)).toBeNull();
   });
 
-  it("the control exists, is honest about not being delivered, and does nothing silently", () => {
+  it("the control opens the need's people in one press and never a not-yet panel", () => {
     const src = read(DRILLDOWN);
-    expect(src).toMatch(/data-testid="continue-to-people"/);
-    // It opens a stated not-yet-delivered panel…
-    expect(src).toMatch(/data-testid="people-continuation"/);
-    expect(src).toMatch(/peopleNotYet/);
+    expect(src).toMatch(
+      /row\.ownedByViewer && onSelectDemand \? \(\s*<button\s*type="button"\s*data-testid="open-candidates"\s*onClick=\{\(\) => onSelectDemand\(row\.projectId\)\}/,
+    );
+    expect(src).not.toMatch(/people-continuation|peopleNotYet/);
     // …and there is no invented people list anywhere behind it.
     expect(src).not.toMatch(/mockPeople|fakePeople|samplePeople|demoPeople/i);
   });
@@ -712,7 +712,6 @@ describe("the copy exists in every locale that carries this namespace", () => {
     "evalSkillsUnresolved",
     "evalNoJudgement",
     "findPeople",
-    "peopleNotYet",
     "workspacePersonal",
   ];
   const MISSING_FIELDS = [

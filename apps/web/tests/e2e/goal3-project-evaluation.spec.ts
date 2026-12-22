@@ -282,16 +282,10 @@ test("A — Rotterdam: market → projects → evaluation → continuation", asy
   await report(page, "A2-evaluation", counters);
   await page.screenshot({ path: join(SHOTS, "A2-evaluation-1440.png") });
 
-  // ── the continuation to people ──────────────────────────────────────────
-  await page.getByTestId("continue-to-people").click();
-  const people = page.getByTestId("people-continuation");
-  await expect(people).toBeVisible();
-  // It carries the SELECTED project's real context, not a fake list.
-  const projectId = new URL(page.url()).searchParams.get("project")!;
-  await expect(people).toContainText(projectId);
-  await expect(people).toContainText("Rotterdam, NL");
-  await report(page, "A3-people-continuation", counters);
-  await page.screenshot({ path: join(SHOTS, "A3-people-continuation-1440.png") });
+  // ── the step to people ──────────────────────────────────────────────────
+  // Only the viewer's OWN need has one; it opens its people directly. A row
+  // of another organization offers no control that leads nowhere.
+  await expect(page.getByTestId("people-not-yet")).toHaveCount(0);
 
   expectClean(counters);
 });
@@ -576,11 +570,9 @@ test("G — the selected place stays visible while the evaluation is scrolled", 
   await expect(page.getByTestId("project-evaluation")).toBeVisible();
 
   // Scroll the panel to the bottom of the evaluation.
-  await page.getByTestId("continue-to-people").click();
   await page.locator("#context-panel-body").evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
-  await expect(page.getByTestId("people-continuation")).toBeVisible();
 
   // The place is STILL on screen, inside the panel's own viewport.
   const crumb = page.getByTestId("crumb-place");
