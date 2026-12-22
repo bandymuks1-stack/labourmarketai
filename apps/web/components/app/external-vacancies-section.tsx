@@ -247,7 +247,7 @@ export function ExternalOpportunityRow({
               <Link
                 href={`/${locale}/jobs/${card.vacancyId}`}
                 data-testid="external-vacancy-open"
-                className={`inline-flex min-h-11 items-center hover:text-brand-blue ${CARD_LINK_CLASS}`}
+                className={`inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] hover:text-brand-blue ${CARD_LINK_CLASS}`}
               >
                 {view.title}
               </Link>

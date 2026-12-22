@@ -278,7 +278,7 @@ export default async function ConversationDetailPage({
               </span>
             ) : (
               <span
-                className="relative inline-flex min-h-11 items-center rounded-md text-text-secondary"
+                className="relative inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] rounded-md text-text-secondary"
                 data-testid="thread-counterparty"
               >
                 {/* Permitted real name (safe reader) or the honest i18n

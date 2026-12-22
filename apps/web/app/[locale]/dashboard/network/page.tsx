@@ -708,7 +708,7 @@ export default async function NetworkPage({
                             person decides what their page shows. */}
                         <Link
                           href={`/dashboard/people/${p.workerId}` as "/dashboard"}
-                          className={`inline-flex min-h-11 items-center text-sm font-medium text-text-primary ${CARD_LINK_CLASS}`}
+                          className={`inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] text-sm font-medium text-text-primary ${CARD_LINK_CLASS}`}
                           data-testid={`network-person-open-${p.workerId}`}
                         >
                           {p.displayName}

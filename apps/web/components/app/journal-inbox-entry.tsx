@@ -206,7 +206,7 @@ export function JournalInboxEntry({ entry }: { entry: InboxEntry }) {
             <Link
               href={entry.personHref as "/dashboard"}
               data-testid={`inbox-person-${entry.id}`}
-              className="inline-flex min-h-11 items-center font-display text-sm font-semibold text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              className="inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] font-display text-sm font-semibold text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
             >
               {entry.workerName}
             </Link>

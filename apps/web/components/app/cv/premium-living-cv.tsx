@@ -33,7 +33,7 @@ export type PremiumCvFact = {
 };
 
 const FACT_LINK =
-  "inline-flex min-h-11 items-center hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+  "inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
 /** ISO-3166 alpha-2 to the stated country's flag, or null. */
 function flagOf(countryCode: string | null): string | null {

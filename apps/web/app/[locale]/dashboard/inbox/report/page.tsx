@@ -172,8 +172,8 @@ export default async function ReviewReportPage({
                 {w.personHref ? (
                   <Link
                     href={w.personHref as "/dashboard"}
-                    className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                     data-testid="review-report-person"
+                    className="inline-block min-h-11 max-w-full py-2.5 underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue break-words"
                   >
                     {w.workerName}
                   </Link>

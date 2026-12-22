@@ -20,7 +20,7 @@ function PersonName({ name, href, className }: { name: string; href?: string; cl
   return (
     <Link
       href={href as "/dashboard"}
-      className={`${className} inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`}
+      className={`${className} inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`}
       data-testid="conversation-participant-open"
     >
       {name}
