@@ -1,19 +1,26 @@
 import { Link } from "@/lib/i18n/navigation";
 import type { JournalReviewState, JournalWindowRecord } from "@/lib/journal/journal-window-report";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { createUtcFormatter } from "@/lib/time/display";
 
 /**
  * One person's journal entries behind the report's figures, by the month the
  * work was done: day, kind of work, time and what was decided. The text of an
- * entry is not part of this report; an entry waiting for a decision opens in
- * the review inbox, where the reviewer reads it and decides.
+ * entry is not part of this report; an entry this reader may decide on opens in
+ * the review inbox. Another one that waits (an ended engagement, the reader's
+ * own or a co-manager's) is not in their inbox and stays plain.
  */
 export function JournalRecordLines({
   records,
+  reviewable,
+  organizationId,
   locale,
   words,
 }: {
   readonly records: readonly JournalWindowRecord[];
+  /** The review inbox's own set (`reviewable_journal_entry_ids`). */
+  readonly reviewable: ReadonlySet<string>;
+  readonly organizationId: string | null;
   readonly locale: string;
   readonly words: {
     readonly entries: string;
@@ -42,15 +49,15 @@ export function JournalRecordLines({
       .join(" ");
 
   const review = (record: JournalWindowRecord) =>
-    record.review === "not_enabled" ? null : record.review === "awaiting" ? (
+    record.review === "not_enabled" ? null : record.review === "awaiting" && reviewable.has(record.id) ? (
       <Link
-        href={`/dashboard/inbox#inbox-entry-${record.id}` as "/dashboard"}
+        href={workspaceHref(`/dashboard/inbox#inbox-entry-${record.id}`, organizationId) as "/dashboard"}
         className="inline-flex min-h-11 items-center text-brand-blue underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
       >
         {words.review.awaiting}
       </Link>
     ) : (
-      <span className={record.review === "confirmed" ? "text-state-success" : "text-state-warning"}>
+      <span className={record.review === "confirmed" ? "text-state-success" : record.review === "returned" ? "text-state-warning" : undefined}>
         {words.review[record.review]}
       </span>
     );

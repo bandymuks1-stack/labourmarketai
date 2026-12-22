@@ -1015,10 +1015,10 @@
         "link": "Otwórz zapisy finansowe"
       },
       "journal": {
-        "title": "Dziennik pracy (ostatnie siedem dni)",
-        "recorded": "Zarejestrowane wpisy",
+        "title": "Dziennik pracy",
+        "recorded": "Zarejestrowane wpisy (ostatnie siedem dni)",
         "awaitingReview": "Oczekujące na przegląd (wszystkie daty)",
-        "confirmed": "Potwierdzone",
+        "confirmed": "Potwierdzone (ostatnie siedem dni)",
         "link": "Otwórz raport dziennika"
       },
       "league": {
@@ -1066,7 +1066,7 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# wpis zapisano} few {# wpisy zapisano} many {# wpisów zapisano} other {# wpisu zapisano}} tam, gdzie potwierdzanie pracy nie jest włączone — nie czekają na przegląd.",
       "title": "Raport dziennika pracy",
-      "intro": "Czas pracy i zarejestrowane wpisy dla każdego członka w ustalonym oknie kalendarzowym, na podstawie własnych danych tej organizacji. Tylko godziny, liczby i daty — bez treści wpisów, bez ocen.",
+      "intro": "Czas pracy i zarejestrowane wpisy dla każdego członka w wybranym okresie, na podstawie własnych danych tej organizacji. Tylko godziny, liczby i daty — bez treści wpisów, bez ocen.",
       "windowLabel": "Okres raportu",
       "window": {
         "today": "Dzisiaj",

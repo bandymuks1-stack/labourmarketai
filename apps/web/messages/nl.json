@@ -1015,10 +1015,10 @@
         "link": "Open financiële registraties"
       },
       "journal": {
-        "title": "Werkjournaal (laatste zeven dagen)",
-        "recorded": "Vastgelegde registraties",
+        "title": "Werkjournaal",
+        "recorded": "Vastgelegde registraties (laatste zeven dagen)",
         "awaitingReview": "Wacht op beoordeling (alle datums)",
-        "confirmed": "Bevestigd",
+        "confirmed": "Bevestigd (laatste zeven dagen)",
         "link": "Journaalrapport openen"
       },
       "league": {
@@ -1066,7 +1066,7 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# registratie is} other {# registraties zijn}} vastgelegd waar werkbevestiging niet is ingeschakeld - ze wachten niet op beoordeling.",
       "title": "Werkjournaalrapport",
-      "intro": "Werktijd en vastgelegde registraties per lid over een vast kalendervenster – uit de eigen gegevens van deze organisatie. Alleen uren, aantallen en datums – geen tekst van registraties, geen beoordeling.",
+      "intro": "Werktijd en vastgelegde registraties per lid over de gekozen periode – uit de eigen gegevens van deze organisatie. Alleen uren, aantallen en datums – geen tekst van registraties, geen beoordeling.",
       "windowLabel": "Rapportvenster",
       "window": {
         "today": "Vandaag",

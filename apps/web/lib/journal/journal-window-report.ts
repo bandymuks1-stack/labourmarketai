@@ -22,11 +22,12 @@ import {
 import { resolveWorkDay } from "@/lib/journal/work-time";
 import {
   WORKER_NAME_FIELDS,
+  NO_READABLE_NAME,
   resolveWorkerName,
 } from "@/lib/journal/worker-name";
 import { getAllocationsForRange } from "@/lib/work-hours/allocations";
 import { ALLOCATION_READ_LIMIT } from "@/lib/work-hours/allocations-model";
-import { readAllPages } from "@/lib/organization-evidence/evidence-pagination";
+import { EVIDENCE_READ_CEILING, readAllPages } from "@/lib/organization-evidence/evidence-pagination";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 
 /**
@@ -278,6 +279,8 @@ export type JournalWindowReport =
       readonly organizationLedger: JournalWindowOrganizationLedger | null;
       /** One person's entries, newest day first; absent unless one was asked for. */
       readonly records?: readonly JournalWindowRecord[];
+      /** With `workerId`: who that is, also when nothing was recorded. `null` = the reader has no name for them. */
+      readonly personName?: string | null;
     }
   | {
       readonly applied: false;
@@ -597,6 +600,8 @@ export function journalWindowOfWorkers(
         : null,
     },
     organizationLedger: null,
+    // Somebody who is not one of these members has no lines here either.
+    ...(report.records ? { records: workers.length > 0 ? report.records : [] } : {}),
   };
 }
 
@@ -647,11 +652,11 @@ export async function getJournalWindowReport(
   // The org's engagement contexts — the person↔org spine the entries hang on.
   // Statuses are deliberately NOT filtered: an entry recorded under a since-
   // ended engagement is still work that happened in this organization.
-  type ContextRow = { id: string; journal_review_enabled: boolean | null };
+  type ContextRow = { id: string; journal_review_enabled: boolean | null; profile_id?: string | null };
   const contexts = () =>
     asAny(supabase)
       .from("engagement_contexts")
-      .select("id, journal_review_enabled")
+      .select("id, journal_review_enabled, profile_id")
       .eq("organization_id", employer.organizationId);
   let contextRows: ContextRow[];
   if (windowKey === "all") {
@@ -667,7 +672,7 @@ export async function getJournalWindowReport(
   const reviewOffContextIds = new Set(
     contextRows.filter((r) => r.journal_review_enabled === false).map((r) => r.id),
   );
-  if (contextIds.length === 0 && !opts.recordedOnProjectId) {
+  if (contextIds.length === 0) {
     // Measured zero — the org genuinely has no engagements, not a read failure.
     return {
       applied: true,
@@ -703,39 +708,63 @@ export async function getJournalWindowReport(
     JOURNAL_ENTRY_METRICS_EMBED,
   ].join(", ");
   const liveEntries = (ofContexts: readonly string[] = contextIds) => {
-    const read = asAny(supabase).from("journal_entries").select(select);
-    // A project's evidence is counted by the project alone; read it alike.
-    let q = opts.recordedOnProjectId
-      ? read.eq("project_id", opts.recordedOnProjectId)
-      : read.in("engagement_context_id", ofContexts);
-    q = q.is("superseded_by", null).is("deleted_at", null);
+    // Always the organization's own contexts, also for one project: whoever
+    // manages two organizations never reads one's people in the other's report.
+    let q = asAny(supabase)
+      .from("journal_entries")
+      .select(select)
+      .in("engagement_context_id", ofContexts)
+      .is("superseded_by", null)
+      .is("deleted_at", null);
+    if (opts.recordedOnProjectId) q = q.eq("project_id", opts.recordedOnProjectId);
     if (opts.workerId) q = q.eq("worker_id", opts.workerId);
     return opts.workTime ? q : q.eq("journal_entry_metrics.metric_slug", "work_date");
   };
   const answer = async (rows: readonly JournalWindowEntryRow[], horizonIso?: string): Promise<JournalWindowReport> => {
     const counting = { todayIso: window.endIso, horizonIso, reviewOffContextIds, confirmedOnly: opts.confirmedOnly };
+    const rolledUp = rollUpJournalWindow(rows, { ...counting, workTime: opts.workTime === true });
     return {
       applied: true,
       window,
-      ...rollUpJournalWindow(rows, { ...counting, workTime: opts.workTime === true }),
+      ...rolledUp,
       organizationLedger: await ledgerRead,
-      ...(opts.workerId ? { records: journalWindowRecords(rows, counting) } : {}),
+      ...(opts.workerId
+        ? {
+            records: journalWindowRecords(rows, counting),
+            personName: named(rolledUp.workers[0]?.name) ?? (await readPersonName(opts.workerId)),
+          }
+        : {}),
     };
+  };
+  const named = (name: string | undefined) => (name && name !== NO_READABLE_NAME ? name : null);
+  // A person with no entries here is still that person: one of the
+  // organization's own, named by the one readable name (worker-name.ts).
+  const readPersonName = async (workerId: string): Promise<string | null> => {
+    const { data } = await asAny(supabase)
+      .from("workers")
+      .select(`profile_id, ${WORKER_NAME_FIELDS}`)
+      .eq("id", workerId)
+      .maybeSingle();
+    if (!data?.profile_id || !contextRows.some((c) => c.profile_id === data.profile_id)) return null;
+    return named(resolveWorkerName(data));
   };
 
   if (windowKey === "all") {
     // Paged to the end; a failed or cut read is UNKNOWN, never a shorter total.
-    const all: JournalWindowEntryRow[] = [];
-    const scopes = opts.recordedOnProjectId ? 1 : Math.ceil(contextIds.length / CONTEXT_CHUNK);
-    for (let i = 0; i < scopes; i += 1) {
-      const chunk = contextIds.slice(i * CONTEXT_CHUNK, (i + 1) * CONTEXT_CHUNK);
-      const page = await readAllPages<JournalWindowEntryRow>((from, to) =>
-        liveEntries(chunk).order("id", { ascending: true }).range(from, to),
+    // One ceiling for the whole read, and an entry written between two pages
+    // (which moves the rows after it) is held once.
+    const byId = new Map<string, JournalWindowEntryRow>();
+    for (let i = 0; i < contextIds.length; i += CONTEXT_CHUNK) {
+      const chunk = contextIds.slice(i, i + CONTEXT_CHUNK);
+      const page = await readAllPages<JournalWindowEntryRow>(
+        (from, to) => liveEntries(chunk).order("id", { ascending: true }).range(from, to),
+        { ceiling: EVIDENCE_READ_CEILING - byId.size },
       );
       if (!page || page.truncated) return { applied: false, reason: "error" };
-      all.push(...page.rows);
+      for (const row of page.rows) byId.set(row.id, row);
+      if (byId.size >= EVIDENCE_READ_CEILING) return { applied: false, reason: "error" };
     }
-    return answer(all, viewer?.horizonIso);
+    return answer([...byId.values()], viewer?.horizonIso);
   }
 
   // (B) the ids whose STATED work day falls in the window — the metrics

@@ -15,6 +15,7 @@ import {
   type JournalWindowWorkTime,
 } from "@/lib/journal/journal-window-report";
 import { journalReportHref } from "@/lib/journal/journal-report-href";
+import { readReviewableJournalEntryIds, reviewableIdsOf } from "@/lib/journal/reviewable-count";
 import {
   getReportsView,
   REPORT_PROJECT_STATUSES,
@@ -103,6 +104,8 @@ const EMPTY_CLASS =
 
 /** Which entries of the window the journal report holds. */
 interface JournalScope {
+  /** The organization the entries were read for: every link names it. */
+  readonly organizationId: string | null;
   /** One project's assigned workers. */
   readonly projectId?: string | null;
   /** The entries recorded on one project. */
@@ -315,21 +318,28 @@ export default async function ReportsHubPage({
     projectId === null && recordedOn === null && personId === null && !confirmedOnly
       ? null
       : {
+          organizationId: currentOrg,
           projectId,
           recordedOn,
           personId,
           confirmed: confirmedOnly,
           label: [
-            personId !== null && journalDetail?.applied ? (journalDetail.workers[0]?.name ?? null) : null,
+            personId !== null && windowReport?.applied ? (windowReport.personName ?? t("journalWindow.table.worker")) : null,
             projectId === null && recordedOn === null
               ? null
               : (project?.project.title ?? (await getTranslations("projects"))("untitledProject")),
-            confirmedOnly ? t("org.journal.confirmed") : null,
+            confirmedOnly ? t("journalWindow.table.confirmed") : null,
           ]
             .filter(Boolean)
             .join(" · "),
           clearLabel: (await getTranslations("marketplace"))("filterClear"),
         };
+  // Which waiting entries this reader may decide on: the inbox's own set.
+  const reviewable = new Set(
+    journalDetail?.applied && journalDetail.records?.some((r) => r.review === "awaiting")
+      ? (reviewableIdsOf(await readReviewableJournalEntryIds()) ?? [])
+      : [],
+  );
   // The league view (decision 0035): the organization's own people and teams
   // per kind of work. Read only when it is the section on screen.
   const leagueRead =
@@ -522,6 +532,7 @@ export default async function ReportsHubPage({
             journalWindowKey={journalWindowKey}
             journalDetail={journalDetail}
             journalNarrowed={journalNarrowed}
+            reviewable={reviewable}
             currentOrg={currentOrg}
             mayOpenOwnRequests={role === "customer"}
             activityName={activityName}
@@ -598,6 +609,7 @@ function OrgSections({
   journalWindowKey,
   journalDetail,
   journalNarrowed,
+  reviewable,
   currentOrg,
   mayOpenOwnRequests,
   activityName,
@@ -611,6 +623,8 @@ function OrgSections({
   journalWindowKey: JournalWindowKey | null;
   journalDetail: JournalWindowReport | null;
   journalNarrowed: JournalNarrowed | null;
+  /** The entries this reader may decide on. */
+  reviewable: ReadonlySet<string>;
   /** The organization these figures were read for: its links name it. */
   currentOrg: string | null;
   /** The buyer room, where a customer's own requests are, admits customers only. */
@@ -865,7 +879,7 @@ function OrgSections({
             <MetricTile
               label={t("org.journal.recorded")}
               value={journal.recorded}
-              href="/dashboard/reports?view=journal&journalWindow=week#journal"
+              href={journalHref({ organizationId: currentOrg, window: "week" })}
             />
             <MetricTile
               label={t("org.journal.awaitingReview")}
@@ -875,7 +889,7 @@ function OrgSections({
             <MetricTile
               label={t("org.journal.confirmed")}
               value={journal.confirmed}
-              href={journalHref({ window: "week", confirmed: true })}
+              href={journalHref({ organizationId: currentOrg, window: "week", confirmed: true })}
             />
           </dl>
         ) : (
@@ -884,7 +898,7 @@ function OrgSections({
         <BasisNote t={t} basisKey="journal" />
         {journalDetail === null || journalWindowKey === null ? (
           <Link
-            href={"/dashboard/reports?view=journal&journalWindow=week#journal" as "/dashboard"}
+            href={journalHref({ organizationId: currentOrg, window: "week" }) as "/dashboard"}
             className={LINK_CLASS}
             data-testid="reports-link-journal-report"
           >
@@ -897,6 +911,8 @@ function OrgSections({
             windowKey={journalWindowKey}
             report={journalDetail}
             narrowed={journalNarrowed}
+            reviewable={reviewable}
+            organizationId={currentOrg}
             activityName={activityName}
             untimedWords={untimedWords}
           />
@@ -981,6 +997,8 @@ function JournalWindowDetail({
   windowKey,
   report,
   narrowed,
+  reviewable,
+  organizationId,
   activityName,
   untimedWords,
 }: {
@@ -989,6 +1007,8 @@ function JournalWindowDetail({
   windowKey: JournalWindowKey;
   report: JournalWindowReport;
   narrowed: JournalNarrowed | null;
+  reviewable: ReadonlySet<string>;
+  organizationId: string | null;
   activityName: (key: string) => string;
   untimedWords: (n: number) => string;
 }): ReactNode {
@@ -1012,6 +1032,11 @@ function JournalWindowDetail({
   /** Work time was measured for this report (the hours columns render only
    *  then — an unmeasured report shows counts, never "0 h"). */
   const measured = report.applied && report.totals.work !== null;
+  /** One member's entries, listed one by one; null when they are on screen. */
+  const entriesHref = ({ workerId }: { readonly workerId: string }) =>
+    UUID_RE.test(workerId) && narrowed?.personId !== workerId
+      ? journalHref({ ...narrowed, organizationId, window: windowKey, personId: workerId })
+      : null;
 
   return (
     <div className="flex flex-col gap-3" data-testid="journal-window-report">
@@ -1024,7 +1049,7 @@ function JournalWindowDetail({
       {narrowed ? (
         <p className="flex flex-wrap items-center gap-x-3 text-sm" data-testid="journal-window-narrowed">
           <span className="min-w-0 break-words font-medium text-text-primary">{narrowed.label}</span>
-          <Link href={journalHref({ window: windowKey }) as "/dashboard"} className={LINK_CLASS}>
+          <Link href={journalHref({ organizationId, window: windowKey }) as "/dashboard"} className={LINK_CLASS}>
             {narrowed.clearLabel}
           </Link>
         </p>
@@ -1039,7 +1064,7 @@ function JournalWindowDetail({
         {JOURNAL_WINDOW_KEYS.map((key) => (
           <Link
             key={key}
-            href={journalHref({ ...narrowed, window: key }) as "/dashboard"}
+            href={journalHref({ ...narrowed, organizationId, window: key }) as "/dashboard"}
             aria-current={key === windowKey ? "page" : undefined}
             data-testid={`journal-window-link-${key}`}
             className={`inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
@@ -1200,6 +1225,16 @@ function JournalWindowDetail({
                                 })}
                           </span>
                         ) : null}
+                        {/* The entries column is off a narrow screen. */}
+                        {entriesHref(w) ? (
+                          <Link
+                            href={entriesHref(w) as "/dashboard"}
+                            className="flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue lg:hidden"
+                            data-testid={`journal-window-entries-narrow-${w.workerId}`}
+                          >
+                            {t("journalWindow.table.entries")}: {w.entries}
+                          </Link>
+                        ) : null}
                       </td>
                       {measured && (
                         <>
@@ -1228,9 +1263,9 @@ function JournalWindowDetail({
                         </>
                       )}
                       <td className={DETAIL_NUM_CELL_CLASS}>
-                        {UUID_RE.test(w.workerId) && narrowed?.personId !== w.workerId ? (
+                        {entriesHref(w) ? (
                           <Link
-                            href={journalHref({ ...narrowed, window: windowKey, personId: w.workerId }) as "/dashboard"}
+                            href={entriesHref(w) as "/dashboard"}
                             className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-end font-medium text-brand-blue underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                             data-testid={`journal-window-entries-${w.workerId}`}
                           >
@@ -1319,6 +1354,8 @@ function JournalWindowDetail({
           {report.records && report.records.length > 0 ? (
             <JournalRecordLines
               records={report.records}
+              reviewable={reviewable}
+              organizationId={organizationId}
               locale={locale}
               words={{
                 entries: t("journalWindow.table.entries"),

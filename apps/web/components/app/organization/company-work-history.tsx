@@ -105,7 +105,7 @@ export async function CompanyWorkHistory({
   }
 
   const { history, organizationName, elsewhere, attributedCount } = load;
-  const journalListed = load.journal !== null && (await isActiveOrganization(load.organizationId));
+  const journalListedIn = load.journal !== null && (await isActiveOrganization(load.organizationId)) ? load.organizationId : null;
 
   if (history.totalRecords === 0) {
     return (
@@ -126,7 +126,7 @@ export async function CompanyWorkHistory({
         </Card>
         {/* A company with no imported history can still have real projects
             and journal work. */}
-        <OrganizationJournalBlock journal={load.journal} listed={journalListed} t={t} locale={locale} />
+        <OrganizationJournalBlock journal={load.journal} listedIn={journalListedIn} t={t} locale={locale} />
         <WorkForClientBlock work={load.forClient} unreadable={load.partnerWorkUnreadable} t={t} locale={locale} />
         <ClientsBlock clients={load.clients} t={t} />
         <OrganizationProjectsBlock projects={load.projects} organizationId={load.organizationId} t={t} />
@@ -185,7 +185,7 @@ export async function CompanyWorkHistory({
 
       <WorkForClientBlock work={load.forClient} unreadable={load.partnerWorkUnreadable} t={t} locale={locale} />
 
-      <OrganizationJournalBlock journal={load.journal} listed={journalListed} t={t} locale={locale} />
+      <OrganizationJournalBlock journal={load.journal} listedIn={journalListedIn} t={t} locale={locale} />
 
       <OrganizationProjectsBlock projects={load.projects} organizationId={load.organizationId} t={t} />
 
@@ -229,12 +229,12 @@ export async function CompanyWorkHistory({
  *  another one the figures stay plain. */
 function OrganizationJournalBlock({
   journal,
-  listed,
+  listedIn,
   t,
   locale,
 }: {
   journal: OrganizationJournal | null;
-  listed: boolean;
+  listedIn: string | null;
   t: Awaited<ReturnType<typeof getTranslations>>;
   locale: string;
 }) {
@@ -246,8 +246,8 @@ function OrganizationJournalBlock({
     );
   }
   if (journal.entries === 0) return null;
-  const entriesHref = listed ? journalReportHref({ window: "all" }) : undefined;
-  const confirmedHref = listed && journal.confirmedHours > 0 ? journalReportHref({ window: "all", confirmed: true }) : undefined;
+  const entriesHref = listedIn ? journalReportHref({ organizationId: listedIn, window: "all" }) : undefined;
+  const confirmedHref = listedIn && journal.confirmedHours > 0 ? journalReportHref({ organizationId: listedIn, window: "all", confirmed: true }) : undefined;
   const when = span(journal.firstMonth ? `${journal.firstMonth}-01` : null, journal.lastMonth ? `${journal.lastMonth}-01` : null, locale);
   return (
     <section

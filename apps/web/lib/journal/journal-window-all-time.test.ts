@@ -9,6 +9,8 @@ const db = vi.hoisted(() => ({
   tables: {} as Record<string, Row[]>,
   failRange: null as string | null,
   ledgerReads: 0,
+  /** Rows answered twice, as when an entry is written between two pages. */
+  shift: 0,
 }));
 
 vi.mock("@/lib/company/employer-company-context", () => ({
@@ -43,7 +45,7 @@ vi.mock("@/lib/supabase/server", () => ({
           return query;
         },
         range: async (from: number, to: number) =>
-          db.failRange === table ? { data: null, error: { message: "no" } } : { data: rows.slice(from, to + 1), error: null },
+          db.failRange === table ? { data: null, error: { message: "no" } } : { data: rows.slice(Math.max(0, from - db.shift), Math.max(0, from - db.shift) + to - from + 1), error: null },
       };
       return query;
     },
@@ -96,6 +98,7 @@ async function applied(opts: Parameters<typeof getJournalWindowReport>[2] = {}) 
 beforeEach(() => {
   db.failRange = null;
   db.ledgerReads = 0;
+  db.shift = 0;
   db.tables = {
     engagement_contexts: [
       { id: "ctx-1", organization_id: "org", journal_review_enabled: true },
@@ -141,6 +144,20 @@ describe("all time", () => {
     expect((await applied()).totals.entries).toBe(1201);
   });
 
+  it("an entry answered on two pages is counted once", async () => {
+    db.tables.journal_entries = Array.from({ length: 1500 }, (_, i) => entry(`n${String(i).padStart(5, "0")}`, { hours: 1 }));
+    db.shift = 1;
+    expect((await applied()).totals.entries).toBe(1500);
+    expect((await applied({ workerId: "w1" })).records).toHaveLength(1500);
+  });
+
+  it("has one ceiling for the whole read, not one per group of engagements", async () => {
+    db.tables.engagement_contexts = Array.from({ length: 101 }, (_, i) => ({ id: `ctx-${String(i).padStart(3, "0")}`, organization_id: "org", journal_review_enabled: true }));
+    const light = (i: number, context: string) => ({ id: `n${i}`, worker_id: "w1", created_at: "2024-03-05T10:00:00Z", engagement_context_id: context, journal_entry_metrics: [], journal_entry_confirmations: [] });
+    db.tables.journal_entries = Array.from({ length: 20_500 }, (_, i) => light(i, i < 10_500 ? "ctx-000" : "ctx-100"));
+    expect(await read()).toEqual({ applied: false, reason: "error" });
+  });
+
   it.each(["journal_entries", "engagement_contexts"])("says it could not be read when %s fails, never a smaller total", async (table) => {
     db.failRange = table;
     expect(await read()).toEqual({ applied: false, reason: "error" });
@@ -153,6 +170,15 @@ describe("one project, one person", () => {
     expect(report.workers.map((w) => [w.workerId, w.entries])).toEqual(expect.arrayContaining([["w1", 1], ["w2", 1]]));
     expect(report.totals).toMatchObject({ entries: 2 });
     expect(report.totals.work?.hours).toBe(12);
+  });
+
+  it("another organization's people on the same project stay out, whoever manages both", async () => {
+    db.tables.journal_entries!.push(entry("x2", { hours: 7, project: "prj", context: "ctx-else", worker: "w9" }));
+    const report = await applied({ recordedOnProjectId: "prj" });
+    expect(report.workers.map((w) => w.workerId).sort()).toEqual(["w1", "w2"]);
+    expect(report.totals.work?.hours).toBe(12);
+    db.tables.engagement_contexts = [];
+    expect((await applied({ recordedOnProjectId: "prj" })).totals.entries).toBe(0);
   });
 
   it("one person's entries line by line, newest first, with what was decided and never the text", async () => {
@@ -171,21 +197,39 @@ describe("the figures lead there", () => {
   const src = (p: string) => readFileSync(join(__dirname, "../..", p), "utf8");
 
   it("one address for every door", () => {
-    expect(journalReportHref({ window: "all" })).toBe("/dashboard/reports?view=journal&journalWindow=all#journal");
-    expect(journalReportHref({ window: "all", recordedOn: "p", personId: "w", confirmed: true })).toBe(
-      "/dashboard/reports?view=journal&journalWindow=all&recordedOn=p&person=w&entries=confirmed#journal",
+    expect(journalReportHref({ organizationId: null, window: "all" })).toBe("/dashboard/reports?view=journal&journalWindow=all#journal");
+    expect(journalReportHref({ organizationId: "org", window: "all", recordedOn: "p", personId: "w", confirmed: true })).toBe(
+      "/dashboard/reports?view=journal&journalWindow=all&recordedOn=p&person=w&entries=confirmed&org=org#journal",
     );
   });
 
   it("a project's evidence and hours, for the organization whose entries the report lists", () => {
     const page = src("app/[locale]/dashboard/projects/[id]/operations/page.tsx");
-    expect(page).toContain("const entriesListed = employer?.ok === true && projectOrgId === employer.organizationId;");
+    expect(page).toMatch(
+      /const entriesListed =\s*employer\?\.ok === true &&\s*projectOrgId === employer\.organizationId &&\s*evidence\.entriesOrganizationId === employer\.organizationId;/,
+    );
     expect(page).toMatch(/\{entriesListed && evidence\.entryCount > 0 \? \(\s*<Link href=\{entriesHref\(\)/);
     expect(page).toContain('data-testid="ops-centre-hours-journaled-open"');
     expect(page).toContain("<Link href={entriesHref(true)");
     const card = src("components/app/workspace/project-result.tsx");
-    expect(card).toContain('journalReportHref({ window: "all", recordedOn: projectId })');
+    expect(card).toContain('pulse.evidenceListedIn && pulse.evidenceEntries > 0 ? journalReportHref({ organizationId: pulse.evidenceListedIn, window: "all", recordedOn: projectId })');
+    expect(src("lib/projects/project-workspace.ts")).toMatch(
+      /stadium\.ops\.project\.organizationId === ctx\.organizationId && gallery\.entriesOrganizationId === ctx\.organizationId\s*\? ctx\.organizationId\s*: null/,
+    );
     expect(card).toContain("`${projectRoute(projectId)}#project-gallery`");
+  });
+
+  it("a project's evidence figure names the one organization whose entries it holds, or none", async () => {
+    const { getProjectGallerySummary } = await import("./project-gallery");
+    const recorded = (id: string, organization: string | null): Row => ({
+      id, project_id: "prj", correction_of: null, context: organization === null ? null : { organization_id: organization },
+    });
+    db.tables.journal_entries = [recorded("a", "org"), recorded("b", "org")];
+    expect(await getProjectGallerySummary("prj")).toMatchObject({ entryCount: 2, entriesOrganizationId: "org" });
+    for (const other of ["other", null]) {
+      db.tables.journal_entries = [recorded("a", "org"), recorded("b", other)];
+      expect(await getProjectGallerySummary("prj")).toMatchObject({ entryCount: 2, entriesOrganizationId: null });
+    }
   });
 
   it("the report shows another organization's project as unreadable, never as everybody's", () => {
@@ -197,6 +241,6 @@ describe("the figures lead there", () => {
   it("the organization's own hours, only while it is the active one", () => {
     const history = src("components/app/organization/company-work-history.tsx");
     expect(history).toContain("(await isActiveOrganization(load.organizationId))");
-    expect(history).toContain('const entriesHref = listed ? journalReportHref({ window: "all" }) : undefined;');
+    expect(history).toContain('const entriesHref = listedIn ? journalReportHref({ organizationId: listedIn, window: "all" }) : undefined;');
   });
 });

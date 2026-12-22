@@ -707,8 +707,13 @@ describe("11 · coverage semantics: shares name their base, hours never vanish",
     // (B) the entries whose STATED work day falls in the window
     expect(windowReport).toMatch(/\.eq\("metric_slug", "work_date"\)\s*\.gte\("value_text", window\.startIso\)\s*\.lte\("value_text", window\.endIso\)/);
     // both reads stay bounded and stay inside the org's own contexts
-    expect(windowReport).toContain("const liveEntries = (ofContexts: readonly string[] = contextIds) => {");
-    expect(windowReport).toMatch(/\.in\("engagement_context_id", ofContexts\)/);
+    // — unconditionally: the one entries read names the contexts itself, and
+    // nothing (one project, one person) is read in their place
+    expect(windowReport.match(/\.from\("journal_entries"\)/g)).toHaveLength(1);
+    expect(windowReport).toMatch(
+      /const liveEntries = \(ofContexts: readonly string\[\] = contextIds\) => \{(?:\s*\/\/[^\n]*)*\s*let q = asAny\(supabase\)\s*\.from\("journal_entries"\)\s*\.select\(select\)\s*\.in\("engagement_context_id", ofContexts\)/,
+    );
+    expect(windowReport).toMatch(/if \(contextIds\.length === 0\) \{/);
     expect(windowReport).not.toMatch(/service_role|createAdminClient|createServiceClient/);
     // a failed work-day read degrades the whole report — it never silently
     // falls back to the created_at-only defect

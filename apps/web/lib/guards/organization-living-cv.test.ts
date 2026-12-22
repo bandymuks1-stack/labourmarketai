@@ -210,7 +210,7 @@ describe("organization Living CV — a figure opens the records it is made of", 
 
   it("each hours ledger opens its own entries", () => {
     const html = render("en", "experience");
-    expect(door(html, "org-living-confirmed")).toContain('href="/dashboard/reports?view=journal&journalWindow=all&entries=confirmed#journal"');
+    expect(door(html, "org-living-confirmed")).toContain('href="/dashboard/reports?view=journal&journalWindow=all&entries=confirmed&org=org-1#journal"');
     expect(door(html, "org-living-recorded")).toContain('href="/dashboard/company/history?org=org-1#company-work-history-places"');
   });
 

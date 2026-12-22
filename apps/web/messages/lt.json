@@ -1015,10 +1015,10 @@
         "link": "Atidaryti finansų įrašus"
       },
       "journal": {
-        "title": "Darbo žurnalas (paskutinės septynios dienos)",
-        "recorded": "Užfiksuoti įrašai",
+        "title": "Darbo žurnalas",
+        "recorded": "Užfiksuoti įrašai (paskutinės septynios dienos)",
         "awaitingReview": "Laukia peržiūros (visos datos)",
-        "confirmed": "Patvirtinta",
+        "confirmed": "Patvirtinta (paskutinės septynios dienos)",
         "link": "Atverti žurnalo ataskaitą"
       },
       "league": {
@@ -1066,7 +1066,7 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# įrašas} few {# įrašai} other {# įrašų}} užfiksuota kontekstuose, kuriuose darbo patvirtinimas neįjungtas – jie nelaukia peržiūros.",
       "title": "Darbo žurnalo ataskaita",
-      "intro": "Darbo laikas ir užfiksuoti įrašai pagal narį per pasirinktą kalendorinį langą – iš šios organizacijos įrašų. Tik valandos, skaičiai ir datos – be įrašų teksto, be vertinimų.",
+      "intro": "Darbo laikas ir užfiksuoti įrašai pagal narį per pasirinktą laikotarpį – iš šios organizacijos įrašų. Tik valandos, skaičiai ir datos – be įrašų teksto, be vertinimų.",
       "windowLabel": "Ataskaitos langas",
       "window": {
         "today": "Šiandien",

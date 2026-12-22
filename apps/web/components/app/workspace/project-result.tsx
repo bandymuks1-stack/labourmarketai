@@ -654,7 +654,7 @@ function Pulse({
         <Row label={t("pulseEvidence")} value={t.rich("pulseEvidenceValue", {
           entries: pulse.evidenceEntries,
           photos: pulse.evidencePhotos,
-          list: evidenceDoor(operations && pulse.evidenceListed && pulse.evidenceEntries > 0 ? journalReportHref({ window: "all", recordedOn: projectId }) : null),
+          list: evidenceDoor(operations && pulse.evidenceListedIn && pulse.evidenceEntries > 0 ? journalReportHref({ organizationId: pulse.evidenceListedIn, window: "all", recordedOn: projectId }) : null),
           gallery: evidenceDoor(operations && pulse.evidencePhotos > 0 ? `${projectRoute(projectId)}#project-gallery` : null),
         })} />
         <Row label={t("pulseTasks")} value={t("pulseTasksValue", { open: pulse.tasksOpen, overdue: pulse.tasksOverdue })} href={operations && pulse.tasksOpen > 0 ? `/dashboard/tasks?project=${projectId}&status=open` : null} />

@@ -498,7 +498,7 @@ function OrganizationLivingCv({
   const peopleHref =
     (living.historyDetail?.business?.totals.people ?? 0) > 0
       ? historyPeopleHref(organizationId)
-      : journalReportHref({ window: "all" });
+      : journalReportHref({ organizationId, window: "all" });
   const teamFigures = [
     living.rosterSize !== null
       ? { key: "team" as const, value: living.rosterSize, href: workspaceHref("/dashboard/company/people", organizationId) }
@@ -644,8 +644,8 @@ function OrganizationLivingCv({
                     testId="org-living-confirmed"
                     href={
                       exp.confirmedHours > 0
-                        ? journalReportHref({ window: "all", confirmed: true })
-                        : exp.pendingHours ? journalReportHref({ window: "all" }) : null
+                        ? journalReportHref({ organizationId, window: "all", confirmed: true })
+                        : exp.pendingHours ? journalReportHref({ organizationId, window: "all" }) : null
                     }
                   />
                 ) : null}

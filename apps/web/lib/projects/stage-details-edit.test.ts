@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
 const rpc = vi.fn();
-let stored: { planned_start: string | null; planned_end: string | null } | null;
+let stored: { name: string; planned_start: string | null; planned_end: string | null } | null;
 let user: { id: string } | null;
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -30,7 +30,7 @@ import { editedStageFacts, type ProjectStage } from "@/lib/projects/stages-model
 
 beforeEach(() => {
   rpc.mockReset().mockResolvedValue({ error: null });
-  stored = { planned_start: "2027-01-10", planned_end: "2027-01-20" };
+  stored = { name: "Foundations", planned_start: "2027-01-10", planned_end: "2027-01-20" };
   user = { id: "u1" };
 });
 
@@ -54,7 +54,7 @@ describe("updateStageDetailsAction", () => {
   });
 
   it("a stage whose stored dates are reversed can still be renamed, and its dates put right", async () => {
-    stored = { planned_start: "2027-02-10", planned_end: "2027-01-20" };
+    stored = { name: "Foundations", planned_start: "2027-02-10", planned_end: "2027-01-20" };
     expect(await updateStageDetailsAction({ stageId: "s1", name: "Frame" })).toEqual({ ok: true });
     expect(await updateStageDetailsAction({ stageId: "s1", plannedEnd: "2027-02-20" })).toEqual({ ok: true });
   });
@@ -62,7 +62,7 @@ describe("updateStageDetailsAction", () => {
   it("one moved date is sent alone, checked against the other as it is stored now", async () => {
     expect(await updateStageDetailsAction({ stageId: "s1", plannedEnd: "2027-01-25" })).toEqual({ ok: true });
     expect(rpc).toHaveBeenLastCalledWith("update_project_stage_v1", { ...sent, p_planned_end: "2027-01-25" });
-    stored = { planned_start: "2027-03-01", planned_end: "2027-03-20" };
+    stored = { name: "Foundations", planned_start: "2027-03-01", planned_end: "2027-03-20" };
     expect(await updateStageDetailsAction({ stageId: "s1", plannedEnd: "2027-01-26" })).toEqual({ ok: false, code: "invalid" });
     expect(rpc).toHaveBeenCalledTimes(1);
   });

@@ -1015,10 +1015,10 @@
         "link": "Open finance records"
       },
       "journal": {
-        "title": "Work journal (last seven days)",
-        "recorded": "Entries recorded",
+        "title": "Work journal",
+        "recorded": "Entries recorded (last seven days)",
         "awaitingReview": "Awaiting review (all dates)",
-        "confirmed": "Confirmed",
+        "confirmed": "Confirmed (last seven days)",
         "link": "Open the journal report"
       },
       "league": {
@@ -1066,7 +1066,7 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# entry is} other {# entries are}} recorded where the organization has not turned on work confirmation - not awaiting review.",
       "title": "Work journal report",
-      "intro": "Work time and recorded entries per member over a fixed calendar window, from this organisation's own records. Hours, counts and dates only — no entry text, no rating.",
+      "intro": "Work time and recorded entries per member for the chosen period, from this organisation's own records. Hours, counts and dates only — no entry text, no rating.",
       "windowLabel": "Report window",
       "window": {
         "today": "Today",

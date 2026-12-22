@@ -93,8 +93,9 @@ export interface ProjectPulse {
   readonly entriesListed?: boolean;
   /** Journal entries / photos on this project, all time. */
   readonly evidenceEntries: number;
-  /** The project is the active organization's, whose journal report lists them. */
-  readonly evidenceListed?: boolean;
+  /** The active organization, when the project is its own and its journal
+   *  report lists exactly these entries; otherwise the figure stays plain. */
+  readonly evidenceListedIn?: string | null;
   readonly evidencePhotos: number;
   /** Open tasks (todo / in progress / blocked) and how many are overdue. */
   readonly tasksOpen: number;

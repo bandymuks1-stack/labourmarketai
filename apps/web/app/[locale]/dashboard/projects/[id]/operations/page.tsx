@@ -449,10 +449,14 @@ export default async function ProjectOperationsPage({
     "inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary";
   /** The same chip when it opens what it states. */
   const chipLink = `${chipClass} min-h-11 transition-colors hover:border-brand-blue hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan`;
-  // The journal report lists the active organization's entries only. Work a
-  // team recorded in its own context names nobody and has no list there.
-  const entriesHref = (confirmed = false) => journalReportHref({ window: "all", recordedOn: id, confirmed });
-  const entriesListed = employer?.ok === true && projectOrgId === employer.organizationId;
+  // The journal report lists the active organization's entries only: a figure
+  // that also holds another organization's stays plain. So does work a team
+  // recorded in its own context, which names nobody.
+  const entriesHref = (confirmed = false) => journalReportHref({ organizationId: projectOrgId, window: "all", recordedOn: id, confirmed });
+  const entriesListed =
+    employer?.ok === true &&
+    projectOrgId === employer.organizationId &&
+    evidence.entriesOrganizationId === employer.organizationId;
   const journaledListed =
     entriesListed &&
     projectHours.journaled.state === "measured" &&

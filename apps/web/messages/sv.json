@@ -1015,10 +1015,10 @@
         "link": "Öppna ekonomiposter"
       },
       "journal": {
-        "title": "Arbetsjournal (senaste sju dagarna)",
-        "recorded": "Registrerade poster",
+        "title": "Arbetsjournal",
+        "recorded": "Registrerade poster (senaste sju dagarna)",
         "awaitingReview": "Väntar på granskning (alla datum)",
-        "confirmed": "Bekräftade",
+        "confirmed": "Bekräftade (senaste sju dagarna)",
         "link": "Öppna journalrapporten"
       },
       "league": {
@@ -1066,7 +1066,7 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# post är registrerad} other {# poster är registrerade}} där organisationen inte har slagit på arbetsbekräftelse – väntar inte på granskning.",
       "title": "Arbetsjournalrapport",
-      "intro": "Arbetstid och registrerade poster per medlem under en fast kalenderperiod, från organisationens egna poster. Endast timmar, antal och datum – ingen posttext, inget betyg.",
+      "intro": "Arbetstid och registrerade poster per medlem under den valda perioden, från organisationens egna poster. Endast timmar, antal och datum – ingen posttext, inget betyg.",
       "windowLabel": "Rapportperiod",
       "window": {
         "today": "I dag",
