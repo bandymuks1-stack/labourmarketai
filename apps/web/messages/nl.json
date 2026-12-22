@@ -15851,7 +15851,6 @@
       "fieldSkills": "Vaardigheden",
       "fieldDemands": "Open aanvragen",
       "fieldWorkspace": "Werkruimte",
-      "fieldProject": "Behoefte",
       "unitKindNeed": "open behoefte",
       "unitKindProject": "projectbehoefte",
       "evalDemand": "Vraag",
@@ -15867,8 +15866,6 @@
       "evalSkillsUnresolved": "{count} vaardigheid-id('s) konden niet worden omgezet naar een naam.",
       "evalNoJudgement": "Dit is een deterministische toelichting op het filter, geen oordeel: er wordt hier niets beweerd over aantrekkelijkheid, slaagkans of geschiktheid van het project.",
       "findPeople": "Passende mensen vinden",
-      "peopleNotYet": "Het matchen van mensen is nog niet opgeleverd — dat is het volgende doel. Dit is de context die wordt meegegeven:",
-      "openCandidates": "Bekijk kandidaten voor deze behoefte",
       "openNeed": "Behoefte openen",
       "workspacePersonal": "Persoonlijke ruimte",
       "missing": {

@@ -29,7 +29,10 @@ export async function JournalDayObject({
   locale,
   photos,
   galleryHref,
+  skillSlugById = new Map(),
 }: {
+  /** The person's own skills: each opens every record that shows it. */
+  skillSlugById?: ReadonlyMap<string, string>;
   day: DayObject;
   iso: string;
   locale: string;
@@ -227,14 +230,24 @@ export async function JournalDayObject({
               {day.skills.map((s) => (
                 <li
                   key={s.id}
-                  className={`rounded-md border px-2 py-0.5 text-sm ${
+                  className={`rounded-md border text-sm ${
                     s.confirmed
                       ? "border-trust-accent/40 text-trust-accent"
                       : "border-ink-500 text-text-secondary"
                   }`}
                   data-confirmed={s.confirmed ? "true" : "false"}
                 >
-                  {s.name}
+                  {skillSlugById.has(s.id) ? (
+                    <Link
+                      href={`/dashboard/journal?skill=${encodeURIComponent(skillSlugById.get(s.id) ?? "")}#journal-entries`}
+                      className="inline-flex min-h-11 items-center rounded-md px-2 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                      data-testid={`journal-day-object-skill-${s.id}`}
+                    >
+                      {s.name}
+                    </Link>
+                  ) : (
+                    <span className="inline-block px-2 py-0.5">{s.name}</span>
+                  )}
                 </li>
               ))}
             </ul>

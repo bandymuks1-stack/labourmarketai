@@ -1,5 +1,7 @@
 import type { Translate } from "@/components/app/work-in-numbers/format";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { Link } from "@/lib/i18n/navigation";
+import { journalRecordsHref } from "@/lib/journal/journal-record-selection";
 import { figureLabel, type ActivityDivision, type PersonDivisions } from "@/lib/leagues/divisions";
 import { StepPath } from "@/components/app/leagues/step-path";
 
@@ -21,15 +23,14 @@ import { StepPath } from "@/components/app/leagues/step-path";
  * Server-rendered, no state, no dialog.
  */
 
-const LINK_CLASS =
-  "inline-flex min-h-11 min-w-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
-const CARD_CLASS = "flex min-w-0 flex-col gap-4 rounded-xl border border-ink-600 bg-ink-800 p-4 sm:p-5";
+const OPEN_CLASS = `inline-flex min-h-11 min-w-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline ${CARD_LINK_CLASS}`;
+const CARD_CLASS = "relative flex min-w-0 flex-col gap-4 rounded-xl border border-ink-600 bg-ink-800 p-4 hover:border-brand-blue sm:p-5";
 const NAME_CLASS = "min-w-0 font-display text-lg font-semibold text-text-primary [overflow-wrap:anywhere]";
 const FIGURE_CLASS = "text-xl font-semibold tabular-nums text-text-primary";
 const CHIP_CLASS =
   "rounded-full border border-brand-blue bg-brand-blue/15 px-3 py-1 text-sm font-semibold tabular-nums text-text-primary";
 
-const JOURNAL_HREF = "/dashboard/journal" as "/dashboard";
+const JOURNAL_HREF = "/dashboard/journal";
 
 type Words = { t: Translate; hours: (n: number) => string };
 
@@ -37,11 +38,11 @@ function RecordsLink({ href, label, words, external }: { href: string; label: st
   const text = `${words.t("records")} →`;
   const aria = words.t("recordsOf", { activity: label });
   return external ? (
-    <a href={href} className={LINK_CLASS} aria-label={aria}>
+    <a href={href} className={OPEN_CLASS} aria-label={aria}>
       {text}
     </a>
   ) : (
-    <Link href={href as "/dashboard"} className={LINK_CLASS} aria-label={aria}>
+    <Link href={href as "/dashboard"} className={OPEN_CLASS} aria-label={aria}>
       {text}
     </Link>
   );
@@ -123,7 +124,7 @@ function ActivityCard({ row, name, words }: { row: ActivityDivision; name: strin
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <span className="text-sm text-text-muted">{t("allTime")}</span>
-        <RecordsLink href={JOURNAL_HREF} label={name} words={words} />
+        <RecordsLink href={journalRecordsHref(row.entryIds)} label={name} words={words} />
       </div>
     </li>
   );

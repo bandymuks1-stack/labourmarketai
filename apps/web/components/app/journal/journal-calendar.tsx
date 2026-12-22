@@ -8,6 +8,7 @@ import {
   type JournalCalendarGrid,
   type JournalCalendarScale,
 } from "@/lib/journal/journal-calendar";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
 import { dateLocale } from "@/lib/time/display";
 // The observed-reality colour of the work-world grammar (primitives.tsx
@@ -339,16 +340,24 @@ export async function JournalCalendar({
             })
           : grid.recordedDays === 0
           ? t("periodEmpty")
-          : totalLabel
-            ? t("periodSummaryWithTime", {
-                days: grid.recordedDays,
-                entries: grid.recordedEntries,
-                time: totalLabel,
-              })
-            : t("periodSummary", {
-                days: grid.recordedDays,
-                entries: grid.recordedEntries,
-              })}
+          : (
+            <Link
+              href={journalRecordReviewHref("recorded", { startIso: grid.rangeStart, endIso: grid.rangeEnd })}
+              className="inline-flex min-h-11 items-center rounded-control underline-offset-4 transition-colors hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              data-testid="journal-calendar-summary-records"
+            >
+              {totalLabel
+                ? t("periodSummaryWithTime", {
+                    days: grid.recordedDays,
+                    entries: grid.recordedEntries,
+                    time: totalLabel,
+                  })
+                : t("periodSummary", {
+                    days: grid.recordedDays,
+                    entries: grid.recordedEntries,
+                  })}
+            </Link>
+          )}
       </p>
       )}
       {/* HOURS OUT (owner command 2026-09-28 §13): the same canonical hours as

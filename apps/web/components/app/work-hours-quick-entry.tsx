@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { PersonName } from "@/components/app/identity/person-name";
 import { TimesheetImportReview } from "@/components/app/timesheet-import-review";
 import {
   recordAllocationAction,
@@ -388,7 +389,7 @@ export function WorkHoursQuickEntry({
                   {/* The entry WRAPS rather than truncates: the note is the
                       operator's own words and is read here, not opened. */}
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="break-words text-sm font-medium">{e.workerName}</span>
+                    <PersonName name={e.workerName} workerId={e.workerId} className="break-words text-sm font-medium" />
                     <span className="break-words text-xs text-text-secondary">
                       {e.objectName}
                       {e.note ? ` · ${e.note}` : ""}

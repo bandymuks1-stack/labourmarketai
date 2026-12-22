@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
 import { Link } from "@/lib/i18n/navigation";
 import { getPublicMarketFacts } from "@/lib/market/public-market-facts-read";
 import { buildCvMarketReach, type CvMarketSkill } from "@/lib/cv/cv-market-reach";
@@ -99,8 +100,8 @@ export async function CvMarketReach({
 
       {reach.kind === "ok" ? (
         <>
-          <SkillGroup title={t("provenTitle")} rows={reach.proven} label={skillLabel} t={t} num={num} testid="proven" />
-          <SkillGroup title={t("onCvTitle")} rows={reach.onCv} label={skillLabel} t={t} num={num} testid="on-cv" />
+          <SkillGroup title={t("provenTitle")} rows={reach.proven} label={skillLabel} t={t} num={num} testid="proven" hrefOf={(slug) => `/dashboard/journal?skill=${encodeURIComponent(slug)}#journal-entries`} />
+          <SkillGroup title={t("onCvTitle")} rows={reach.onCv} label={skillLabel} t={t} num={num} testid="on-cv" hrefOf={() => CV_EDITORS.skills} />
           <SkillGroup title={t("notYetTitle")} rows={reach.notYet} label={skillLabel} t={t} num={num} testid="not-yet" />
         </>
       ) : null}
@@ -128,7 +129,10 @@ function SkillGroup({
   t,
   num,
   testid,
+  hrefOf,
 }: {
+  /** Where the person holds the skill; absent for skills not on their CV. */
+  hrefOf?: (slug: string) => string;
   title: string;
   rows: readonly CvMarketSkill[];
   label: (slug: string) => string;
@@ -141,14 +145,23 @@ function SkillGroup({
     <div className="flex flex-col gap-2" data-testid={`cv-market-reach-${testid}`}>
       <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
       <ul className="flex flex-wrap gap-2">
-        {rows.map((s) => (
-          <li
-            key={s.slug}
-            className="rounded-full border border-ink-600 bg-ink-800/50 px-3 py-1 text-sm text-text-primary"
-          >
-            {label(s.slug)} <span className="text-text-secondary">· {t("askedIn", { count: s.ads, formatted: num.format(s.ads) })}</span>
-          </li>
-        ))}
+        {rows.map((s) => {
+          const chip = "rounded-full border border-ink-600 bg-ink-800/50 px-3 py-1 text-sm text-text-primary";
+          const body = (
+            <>
+              {label(s.slug)} <span className="text-text-secondary">· {t("askedIn", { count: s.ads, formatted: num.format(s.ads) })}</span>
+            </>
+          );
+          return hrefOf ? (
+            <li key={s.slug}>
+              <Link href={hrefOf(s.slug) as "/dashboard"} prefetch={false} className={`inline-flex min-h-11 items-center gap-1 hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${chip}`}>{body}</Link>
+            </li>
+          ) : (
+            <li key={s.slug} className={chip}>
+              {body}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

@@ -13,6 +13,8 @@ import {
   HomeWaiting,
 } from "@/components/app/home/home-regions";
 import type { ActiveLocale } from "@/lib/i18n/config";
+import { Link } from "@/lib/i18n/navigation";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { AreaSwitcher } from "@/components/app/area-switcher";
 import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 import { TodayIdentity, TodayPortrait } from "@/components/app/today/today-identity";
@@ -318,10 +320,25 @@ async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
   );
 }
 
+/** A header fact is also its door; the vertical padding makes it a full touch
+ *  target without moving the line it sits in. */
+const LINE_LINK =
+  "-my-3 inline-flex items-center rounded-control underline-offset-4 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+
 /** The person's own photo, or their monogram — never a stand-in face. */
 async function TodayOwnPhoto({ name }: { name: string | null }) {
-  const avatar = await getOwnAvatar();
-  return <TodayPortrait name={name} url={avatar.signedUrl} />;
+  const [avatar, t] = await Promise.all([getOwnAvatar(), getTranslations("profileAvatar")]);
+  return (
+    <Link
+      href="/dashboard/profile?tab=details#profile-identity"
+      aria-label={t(avatar.signedUrl ? "change" : "upload")}
+      data-testid="today-portrait-change"
+      className="min-h-11 shrink-0 rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+      prefetch={false}
+    >
+      <TodayPortrait name={name} url={avatar.signedUrl} />
+    </Link>
+  );
 }
 
 /** The person's profession, in the header line — from the ONE cached
@@ -344,7 +361,11 @@ async function TodayProfession() {
     (head.professionSlug && tProf.has(head.professionSlug)
       ? tProf(head.professionSlug)
       : null);
-  return <span data-testid="today-profession">{professionLabel ?? t("professionUnknown")}</span>;
+  return (
+    <Link href="/dashboard/profile?tab=edit#profile-edit" data-testid="today-profession" className={`min-h-11 ${LINE_LINK}`} prefetch={false}>
+      {professionLabel ?? t("professionUnknown")}
+    </Link>
+  );
 }
 
 /** A same-line placeholder for an inline header fact: it holds the line's
@@ -368,6 +389,13 @@ async function TodayStateLine({ locale }: { locale: ActiveLocale }) {
     loadTodayWorkIntelligence(),
   ]);
   const state = deriveTodayState(wi);
+  const today = wi?.periods.find((p) => p.key === "today");
+  const href =
+    state.kind === "recorded" && today
+      ? journalRecordReviewHref("recorded", today)
+      : state.kind === "nothing"
+        ? "/dashboard/journal#journal-composer"
+        : null;
   const text =
     state.kind === "recorded"
       ? t("state.recorded", {
@@ -377,7 +405,11 @@ async function TodayStateLine({ locale }: { locale: ActiveLocale }) {
       : state.kind === "nothing"
         ? t("state.nothing")
         : t("state.unknown");
-  return (
+  return href ? (
+    <Link href={href as "/dashboard"} className={`min-h-11 text-text-secondary ${LINE_LINK}`} data-testid="today-state" data-state={state.kind} prefetch={false}>
+      {text}
+    </Link>
+  ) : (
     <span className="text-text-secondary" data-testid="today-state" data-state={state.kind}>
       {text}
     </span>

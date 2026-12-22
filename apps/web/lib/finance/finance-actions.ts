@@ -69,7 +69,7 @@ const UUID_RX =
 const DATE_RX = /^\d{4}-\d{2}-\d{2}$/;
 const LOCALE_RX = /^[a-z]{2}$/;
 
-const TYPE_FILTERS = new Set(["invoice_issued", "invoice_received", "expense"]);
+const TYPE_FILTERS = new Set(["invoice_issued", "invoice_received", "expense", "cost"]);
 const STATUS_FILTERS = new Set([
   "draft",
   "issued",
@@ -77,6 +77,7 @@ const STATUS_FILTERS = new Set([
   "paid",
   "cancelled",
   "overdue",
+  "counted",
 ]);
 
 type Notice =
@@ -104,10 +105,12 @@ function financeUrl(
   notice: Notice,
   type: string | null,
   status: string | null,
+  project: string | null,
 ): string {
   const params = new URLSearchParams();
   if (type && TYPE_FILTERS.has(type)) params.set("type", type);
   if (status && STATUS_FILTERS.has(status)) params.set("status", status);
+  if (project && UUID_RX.test(project)) params.set("project", project);
   params.set("notice", notice);
   return `/${locale}/dashboard/finance?${params.toString()}`;
 }
@@ -116,6 +119,7 @@ type FormContext = {
   locale: string;
   type: string | null;
   status: string | null;
+  project: string | null;
 };
 
 function readContext(formData: FormData): FormContext {
@@ -124,6 +128,7 @@ function readContext(formData: FormData): FormContext {
     locale: LOCALE_RX.test(rawLocale) ? rawLocale : "lt",
     type: String(formData.get("typeFilter") ?? "") || null,
     status: String(formData.get("statusFilter") ?? "") || null,
+    project: String(formData.get("projectFilter") ?? "") || null,
   };
 }
 
@@ -160,7 +165,7 @@ function finish(ctx: FormContext, notice: Notice): never {
   if ((SUCCESS_NOTICES as readonly string[]).includes(notice)) {
     revalidatePath("/", "layout");
   }
-  redirect(financeUrl(ctx.locale, notice, ctx.type, ctx.status));
+  redirect(financeUrl(ctx.locale, notice, ctx.type, ctx.status, ctx.project));
 }
 
 /** Shared bounded-field validation for create + update forms. Returns the

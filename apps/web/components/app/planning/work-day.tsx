@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { createUtcFormatter } from "@/lib/time/display";
 import type { RhythmDay } from "@/lib/planning/work-rhythm";
 
@@ -23,6 +24,9 @@ import type { RhythmDay } from "@/lib/planning/work-rhythm";
  * exactly as they were.
  */
 const SEGMENT_TONES = ["bg-brand-cyan/80", "bg-brand-cyan/55", "bg-brand-cyan/35", "bg-brand-cyan/65", "bg-brand-cyan/45"];
+
+const FACT_LINK =
+  "inline-flex min-h-11 items-center rounded-md transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
 export async function WorkDay({ day, locale }: { day: RhythmDay; locale: string }) {
   const t = await getTranslations("planning");
@@ -50,12 +54,14 @@ export async function WorkDay({ day, locale }: { day: RhythmDay; locale: string 
           </span>
         </div>
         {day.recordedMinutes > 0 ? (
-          <span
-            className="font-display text-4xl font-bold leading-none tracking-tightest text-text-primary tabular-nums sm:text-5xl"
+          <Link
+            href={`/dashboard/journal?date=${day.day}#journal-entries` as "/dashboard"}
+            aria-label={`${t("rhythm.openJournal")}: ${dateLong}, ${dur(day.recordedMinutes)}`}
+            className={`${FACT_LINK} font-display text-4xl font-bold leading-none tracking-tightest text-text-primary tabular-nums sm:text-5xl`}
             data-testid="planning-work-day-total"
           >
             {dur(day.recordedMinutes)}
-          </span>
+          </Link>
         ) : null}
       </div>
 
@@ -72,14 +78,16 @@ export async function WorkDay({ day, locale }: { day: RhythmDay; locale: string 
               />
             ))}
           </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-1">
+          <ul className="flex flex-wrap gap-x-5">
             {timed.map((b, i) => (
-              <li key={b.id} className="inline-flex min-w-0 items-center gap-2 text-support text-text-secondary">
+              <li key={b.id} className="min-w-0">
+                <Link href={b.href as "/dashboard"} className={`${FACT_LINK} max-w-full gap-2 text-support text-text-secondary`} data-testid={`planning-work-day-entry-${b.id}`}>
                 <span aria-hidden className={`size-2 shrink-0 rounded-full ${b.confirmed ? "bg-trust-accent" : SEGMENT_TONES[i % SEGMENT_TONES.length]}`} />
                 <span className="truncate">
                   {[b.organization, b.place].filter(Boolean).join(" · ") || (b.label ?? t("fallback.journal"))}
                 </span>
                 <span className="shrink-0 font-mono tabular-nums text-text-primary">{dur(b.minutes ?? 0)}</span>
+                </Link>
               </li>
             ))}
           </ul>
@@ -92,7 +100,16 @@ export async function WorkDay({ day, locale }: { day: RhythmDay; locale: string 
 
       {day.blocks.length > 0 && day.confirmation !== "unknown" ? (
         <p className="mt-3 font-mono text-meta uppercase tracking-label text-text-muted" data-testid="planning-work-day-confirmed">
-          {t("rhythm.dayConfirmed", { confirmed: confirmedBlocks, total: day.blocks.length })}
+          {confirmedBlocks > 0 ? (
+            <Link
+              href={journalRecordReviewHref("confirmed", { startIso: day.day, endIso: day.day }) as "/dashboard"}
+              className={FACT_LINK}
+            >
+              {t("rhythm.dayConfirmed", { confirmed: confirmedBlocks, total: day.blocks.length })}
+            </Link>
+          ) : (
+            t("rhythm.dayConfirmed", { confirmed: confirmedBlocks, total: day.blocks.length })
+          )}
         </p>
       ) : null}
 

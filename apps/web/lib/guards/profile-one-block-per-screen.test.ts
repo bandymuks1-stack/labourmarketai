@@ -101,6 +101,7 @@ describe("anchors written before the split reach their tab", () => {
       ["cv-achievements", "background"],
       ["capabilities", "skills"],
       ["candidate-skills", "skills"],
+      ["work-experience", "skills"],
       ["profile-about", "about"],
     ]) {
       expect(PAGE).toMatch(new RegExp(`"?${anchor}"?: "${tab}",`));

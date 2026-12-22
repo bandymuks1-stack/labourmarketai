@@ -76,11 +76,11 @@ describe("reachability", () => {
     expect(mapCard).toMatch(/operations/);
     expect(mapCard).toMatch(/project-operations-link/);
   });
-  it("the board links Mano CV (work records), instructions, and skill clarify", () => {
-    // Player-card merged into the Mano CV surface (/dashboard/journal).
-    expect(board).toMatch(/dashboard\/journal/);
+  it("the board links the WORKER's own page and skills (never the manager's journal or profile), and instructions", () => {
+    expect(board).toMatch(/dashboard\/people\/\$\{worker\.workerId\}/);
+    expect(board).toMatch(/\$\{personHref\}#person-skills/);
     expect(board).toMatch(/dashboard\/instructions/);
-    expect(board).toMatch(/dashboard\/profile/);
+    expect(board).not.toMatch(/dashboard\/journal|dashboard\/profile/);
   });
   it("the board renders an honest empty state for zero workers", () => {
     expect(board).toMatch(/ops-no-workers/);

@@ -21,17 +21,23 @@ import {
   selectExternalFirstView,
 } from "@/components/app/external-vacancies-section";
 import { ProfessionRecoveryPrompt } from "@/components/app/profession-recovery-prompt";
-import { OpportunityDetailsDisclosure } from "@/components/app/opportunity-details-disclosure";
+import {
+  OpportunityDetailsDisclosure,
+  OpportunityDetailsScope,
+  OpportunityDetailsTitle,
+} from "@/components/app/opportunity-details-disclosure";
 import { RequirementLedgerRows } from "@/components/app/instruction-project-asks";
 import { loadOwnOpportunityLedgers } from "@/lib/player-card/requirement-ledger-server";
 import { buildRequirementLedgerLabels } from "@/lib/player-card/requirement-ledger-labels";
 import { FitBandChip } from "@/components/app/opportunities/fit-band-chip";
+import { HashScrollOnLoad } from "@/components/app/hash-scroll-on-load";
 import { OpportunityBandSection } from "@/components/app/opportunities/opportunity-band-section";
 import {
   OpportunityStructuredChips,
   OpportunityStructuredSections,
   payText,
 } from "@/components/app/opportunity-structured-detail";
+import { PROFILE_SKILLS_HREF } from "@/lib/home/opportunity-focus";
 import { OpportunitiesShownMarker } from "@/components/app/marketplace/opportunities-shown-marker";
 import { RecentlyViewedStrip } from "@/components/app/recently-viewed-strip";
 import { WorkerSaveOpportunityButton } from "@/components/app/worker-save-opportunity-button";
@@ -679,6 +685,7 @@ export default async function OpportunitiesPage({
 
   const workLabels = buildWorkTypeLabelMap(locale);
   const profileHref = `/${locale}/dashboard/profile`;
+  const workCardHref = `${profileHref}#work-card-editor-section`;
   const boardHref = `/${locale}/dashboard/opportunities`;
   const statusLabel = (s: OpportunityStatus) => t(`status.${s}`);
   const gapLabel = (g: OpportunityGap) => t(`gap.${g}`);
@@ -1056,7 +1063,23 @@ export default async function OpportunitiesPage({
                 className="font-mono text-meta uppercase tracking-label text-text-muted"
                 data-testid="opportunities-counts"
               >
-                {statusParts.join(" · ")}
+                {statusParts.map((part, i) => (
+                  <span key={part}>
+                    {i > 0 ? " · " : ""}
+                    {/* The rows a filter holds back open by taking it off. */}
+                    {filteredOut > 0 && i === statusParts.length - 1 ? (
+                      <Link
+                        href={resetHref}
+                        className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline"
+                        data-testid="opportunities-counts-filtered"
+                      >
+                        {part}
+                      </Link>
+                    ) : (
+                      part
+                    )}
+                  </span>
+                ))}
               </p>
             ) : null}
           </>
@@ -1491,6 +1514,7 @@ export default async function OpportunitiesPage({
                     data-testid="opportunities-list"
                     data-discovery-only={world.discoveryOnly ? "true" : undefined}
                   >
+                    <HashScrollOnLoad />
                     <OpportunitiesShownMarker
                       surface="opportunities_board"
                       requestIds={initialView.visible.map((o) => o.need.id)}
@@ -1604,8 +1628,9 @@ export default async function OpportunitiesPage({
                                     data-status={fit.status}
                                     data-band={row.band}
                                   >
+                                    <OpportunityDetailsScope anchorId={`opp-${need.id}`}>
                                     <Card compact variant="interactive" className="flex flex-col gap-2">
-                                      <div className="flex flex-wrap items-start justify-between gap-2">
+                                      <div className="relative flex flex-wrap items-start justify-between gap-2 rounded-sm">
                                         <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 font-display text-card-title font-bold text-text-primary">
                                           {/* POSITION, NOT A SCORE: the shared comparator's
                                               order, stated. Rendered ONLY under the relevance
@@ -1618,7 +1643,9 @@ export default async function OpportunitiesPage({
                                               #{rankIndex + 1}
                                             </span>
                                           ) : null}
-                                          <span className="min-w-0">{roleLabel(need.roleText)}</span>
+                                          <OpportunityDetailsTitle recentlyViewedId={need.id}>
+                                            {roleLabel(need.roleText)}
+                                          </OpportunityDetailsTitle>
                                           {/* Declared opportunity type (internship / apprenticeship /
                                               temporary …) — stated by the employer, never inferred.
                                               Plain employment is the default and gets no chip. */}
@@ -2040,6 +2067,7 @@ export default async function OpportunitiesPage({
                                         })()}
                                       </OpportunityDetailsDisclosure>
                                     </Card>
+                                    </OpportunityDetailsScope>
                                   </li>
                                 );
                               })()
@@ -2288,31 +2316,25 @@ export default async function OpportunitiesPage({
                 <ul className="flex flex-wrap gap-2">
                   {(
                     [
-                      ["workType", result.readiness.hasWorkType],
-                      ["skills", result.readiness.hasSkills],
-                      ["country", result.readiness.countries.length > 0],
-                      ["availability", result.readiness.availabilitySet],
+                      ["workType", result.readiness.hasWorkType, workCardHref],
+                      ["skills", result.readiness.hasSkills, `/${locale}${PROFILE_SKILLS_HREF}`],
+                      ["country", result.readiness.countries.length > 0, workCardHref],
+                      ["availability", result.readiness.availabilitySet, workCardHref],
                     ] as const
-                  ).map(([key, ok]) => (
+                  ).map(([key, ok, href]) => (
                     <li
                       key={key}
                       className={`rounded-md border text-basis ${
                         ok
-                          ? "border-state-success/40 bg-state-success/10 px-2.5 py-1 text-state-success"
+                          ? "border-state-success/40 bg-state-success/10 text-state-success hover:border-brand-blue"
                           : "border-state-amber/40 bg-state-amber/5 text-state-amber hover:border-brand-blue"
                       }`}
                       data-ready={ok ? "yes" : "no"}
                     >
-                      {ok ? (
-                        <>
-                          {t(`ready.${key}`)} · {t("ready.set")}
-                        </>
-                      ) : (
-                        // A missing field is a door to the profile, where it is filled in.
-                        <Link href={profileHref} className="inline-flex min-h-11 items-center px-2.5">
-                          {t(`ready.${key}`)} · {t("ready.missing")} →
-                        </Link>
-                      )}
+                      {/* Each fact opens the place where it is stated and changed. */}
+                      <Link href={href} className="inline-flex min-h-11 items-center px-2.5">
+                        {t(`ready.${key}`)} · {ok ? t("ready.set") : `${t("ready.missing")} →`}
+                      </Link>
                     </li>
                   ))}
                 </ul>

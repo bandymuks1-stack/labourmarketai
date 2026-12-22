@@ -1,10 +1,14 @@
 import { getTranslations } from "next-intl/server";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
+import { historyPeopleHref } from "@/lib/organization-evidence/company-work-history";
 
 import { Card } from "@/components/ui/Card";
 import { Stat, nf, span } from "@/components/app/organization/company-work-history";
 import { HistoryUndoMergeForm } from "@/components/app/organization/history-undo-merge-form";
 import { Link } from "@/lib/i18n/navigation";
 import { loadHistoryQuality } from "@/lib/organization-evidence/history-quality-read";
+
+const RECORDS = "/dashboard/company/history#company-work-history-places";
 
 /**
  * IMPORTED HISTORY — DATA QUALITY (owner 2026-10-14), a section of the
@@ -55,10 +59,10 @@ export async function HistoryQualitySection({ locale }: { locale: string }) {
         <Card compact className="flex flex-col gap-3 border-brand-blue/40">
           <h2 className="font-mono text-meta uppercase tracking-label text-brand-blue">{t("after.title")}</h2>
           <div className="grid grid-cols-2 gap-2">
-            <Stat concept="object" value={String(q.after.realProjects)} label={t("m.realProjects")} />
-            <Stat concept="calendar" value={String(q.after.records)} label={t("m.records")} />
-            <Stat concept="time" value={`${nf(q.after.hours)} h`} label={t("m.hours")} />
-            <Stat concept="person" value={String(q.after.people)} label={t("m.people")} />
+            <Stat concept="object" value={String(q.after.realProjects)} label={t("m.realProjects")} href={workspaceHref("/dashboard/projects", load.organizationId)} />
+            <Stat concept="calendar" value={String(q.after.records)} label={t("m.records")} href={workspaceHref(RECORDS, load.organizationId)} />
+            <Stat concept="time" value={`${nf(q.after.hours)} h`} label={t("m.hours")} href={workspaceHref(RECORDS, load.organizationId)} />
+            <Stat concept="person" value={String(q.after.people)} label={t("m.people")} href={historyPeopleHref(load.organizationId)} />
           </div>
           <ul className="flex flex-col gap-0.5 text-meta text-text-secondary">
             <li data-testid="history-quality-merged">{t("after.merged", { rows: q.after.mergedRows })}</li>
@@ -98,7 +102,10 @@ export async function HistoryQualitySection({ locale }: { locale: string }) {
               <ul className="flex flex-col gap-1">
                 {q.tiers.probable.map((p) => (
                   <li key={p.canonicalProjectId} className="text-meta text-text-secondary">
-                    <span className="font-mono">{p.variants.join(" · ")}</span> → <span className="font-mono text-text-primary">{p.canonicalText}</span>
+                    <span className="font-mono">{p.variants.join(" · ")}</span> →{" "}
+                      <Link href={workspaceHref(`/dashboard/projects/${p.canonicalProjectId}`, load.organizationId) as "/dashboard"} prefetch={false} className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan font-mono text-text-primary">
+                        {p.canonicalText}
+                      </Link>
                   </li>
                 ))}
               </ul>
@@ -109,7 +116,9 @@ export async function HistoryQualitySection({ locale }: { locale: string }) {
               <ul className="flex flex-col gap-1">
                 {q.tiers.unresolved.map((u) => (
                   <li key={u.projectId} className="text-meta text-text-secondary">
-                    <span className="font-mono">{u.originalText}</span>
+                    <Link href={workspaceHref(`/dashboard/projects/${u.projectId}`, load.organizationId) as "/dashboard"} prefetch={false} className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan font-mono">
+                        {u.originalText}
+                      </Link>
                     {" — "}
                     {u.kinds.map((k) => (t.has(`conflictKinds.${k}` as never) ? t(`conflictKinds.${k}` as never) : k)).join(", ")}
                   </li>
@@ -140,7 +149,7 @@ export async function HistoryQualitySection({ locale }: { locale: string }) {
               </Card>
               <Card compact className="flex flex-col gap-1 border-brand-blue/40">
                 <p className="font-mono text-meta uppercase tracking-label text-brand-blue">{t("example.lm")}</p>
-                <Link href={`/dashboard/projects/${p.projectId}` as "/dashboard"} className="text-sm font-medium text-brand-blue hover:underline">
+                <Link href={workspaceHref(`/dashboard/projects/${p.projectId}`, load.organizationId) as "/dashboard"} className="text-sm font-medium text-brand-blue hover:underline">
                   {p.title ?? "—"} →
                 </Link>
                 <p className="text-meta text-text-secondary">
@@ -183,7 +192,20 @@ export async function HistoryQualitySection({ locale }: { locale: string }) {
             <tbody className="text-text-secondary">
               {q.bySession.map((s) => (
                 <tr key={s.sessionId ?? "none"} className="border-t border-ink-700">
-                  <td className="py-1 pr-3 font-mono text-meta">{s.source ?? "—"}</td>
+                  <td className="py-1 pr-3 font-mono text-meta">
+                    {s.sessionId ? (
+                      <Link
+                        href={workspaceHref(`/dashboard/company/history?evidenceSession=${s.sessionId}#evidence-import-zone`, load.organizationId) as "/dashboard"}
+                        prefetch={false}
+                        className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                        data-testid="history-quality-session"
+                      >
+                        {s.source ?? "—"}
+                      </Link>
+                    ) : (
+                      (s.source ?? "—")
+                    )}
+                  </td>
                   <td className="py-1 pr-3 text-right font-mono">{s.records}</td>
                   <td className="py-1 pr-3 text-right font-mono">{nf(s.hours)}</td>
                   <td className="py-1 pr-3 text-right font-mono">{s.people}</td>
