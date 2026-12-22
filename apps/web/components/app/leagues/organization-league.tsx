@@ -1,6 +1,7 @@
 import type { Translate } from "@/components/app/work-in-numbers/format";
 import { StepPath } from "@/components/app/leagues/step-path";
 import { AvatarDisplay } from "@/components/app/avatar-display";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { Link } from "@/lib/i18n/navigation";
 import {
   figureLabel,
@@ -31,8 +32,7 @@ import { formatUtcDate, formatUtcDateRange } from "@/lib/time/display";
  */
 
 
-const LINK_CLASS =
-  "inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+const OPEN_CLASS = `inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-brand-blue hover:underline ${CARD_LINK_CLASS}`;
 const CHOICE_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const CHOICE_ON = "border-brand-blue bg-brand-blue/15 font-semibold text-text-primary";
@@ -40,6 +40,10 @@ const CHOICE_OFF = "border-ink-500 text-text-secondary hover:text-text-primary";
 const CHIP_CLASS =
   "w-fit rounded-full border border-brand-blue bg-brand-blue/15 px-3 py-1 text-sm font-semibold tabular-nums text-text-primary";
 const CARD_CLASS = "flex min-w-0 flex-col gap-3 rounded-xl border border-ink-600 bg-ink-800 p-4";
+const CARD_OPENS_CLASS = `${CARD_CLASS} relative hover:border-brand-blue`;
+const RESULT_CLASS = "flex min-w-0 flex-1 flex-col justify-between gap-2 rounded-xl border border-ink-600 bg-ink-800 p-4";
+/** The finished projects themselves: the archive half of the projects screen. */
+const FINISHED_PROJECTS_HREF = "/dashboard/projects?archived=1";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -102,14 +106,15 @@ function MemberCard({
     { label: t("measure.confirmedHours"), value: hours(member.confirmedHours), swatch: "bg-brand-blue" },
     { label: t("measure.recordedHours"), value: hours(member.recordedHours), swatch: "bg-brand-blue/70" },
   ];
+  const opens = UUID_RE.test(member.personKey);
   return (
-    <li className={CARD_CLASS} data-testid="league-member" data-step={member.step ?? ""}>
+    <li className={opens ? CARD_OPENS_CLASS : CARD_CLASS} data-testid="league-member" data-step={member.step ?? ""}>
       <div className="flex min-w-0 items-center gap-3">
         <AvatarDisplay signedUrl={null} displayName={member.name} alt="" />
         <div className="flex min-w-0 flex-col items-start">
-          {UUID_RE.test(member.personKey) ? (
+          {opens ? (
             // The person's work records in this organization, where these hours come from.
-            <Link href={`/dashboard/people/${member.personKey}#work-intelligence` as "/dashboard"} className={`${LINK_CLASS} [overflow-wrap:anywhere]`}>
+            <Link href={`/dashboard/people/${member.personKey}#work-intelligence` as "/dashboard"} className={`${OPEN_CLASS} [overflow-wrap:anywhere]`}>
               {member.name}
             </Link>
           ) : (
@@ -141,6 +146,47 @@ function MemberCard({
       </dl>
       <span className="text-sm text-text-muted [overflow-wrap:anywhere]">{`${activityLabel} · ${t("period.all")}`}</span>
     </li>
+  );
+}
+
+/**
+ * One result. Its press opens what it counts: finished projects open the
+ * finished projects, the other figures open the people behind them, each with
+ * their own records. No finished project (or an unread count) opens nothing.
+ */
+function ResultTile({
+  measure,
+  finishedProjects,
+  rowLabel,
+  value,
+  recordsLabel,
+}: {
+  measure: LeagueMeasure;
+  finishedProjects: number | null;
+  rowLabel: string;
+  value: string;
+  recordsLabel: string;
+}) {
+  const body = (
+    <>
+      <span className="text-sm text-text-secondary [overflow-wrap:anywhere]">{rowLabel}</span>
+      <span className="text-2xl font-semibold tabular-nums text-text-primary">{value}</span>
+    </>
+  );
+  const linkClass = `${RESULT_CLASS} hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`;
+  if (measure !== "finished_projects") {
+    return (
+      <a href="#league-people" aria-label={`${recordsLabel}: ${value}`} className={linkClass}>
+        {body}
+      </a>
+    );
+  }
+  return finishedProjects ? (
+    <Link href={FINISHED_PROJECTS_HREF as "/dashboard"} aria-label={`${recordsLabel}: ${value}`} className={linkClass}>
+      {body}
+    </Link>
+  ) : (
+    <div className={RESULT_CLASS}>{body}</div>
   );
 }
 
@@ -221,15 +267,13 @@ function ActivityView({
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="league-results">
           {LEAGUE_MEASURES.map((measure) => (
             <li key={measure} className="flex min-w-0" data-testid="league-result" data-measure={measure}>
-              {/* The figure opens the people behind it, each with their own records. */}
-              <a
-                href="#league-people"
-                aria-label={`${t("recordsOf", { activity: rowOf(measure) })}: ${shownOf(measure, result)}`}
-                className="flex min-w-0 flex-1 flex-col justify-between gap-2 rounded-xl border border-ink-600 bg-ink-800 p-4 hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-              >
-                <span className="text-sm text-text-secondary [overflow-wrap:anywhere]">{rowOf(measure)}</span>
-                <span className="text-2xl font-semibold tabular-nums text-text-primary">{shownOf(measure, result)}</span>
-              </a>
+              <ResultTile
+                measure={measure}
+                finishedProjects={result.finishedProjects}
+                rowLabel={rowOf(measure)}
+                value={shownOf(measure, result)}
+                recordsLabel={t("recordsOf", { activity: rowOf(measure) })}
+              />
             </li>
           ))}
         </ul>
@@ -265,7 +309,7 @@ function ActivityView({
             {activity.teams.map((team) => (
               <li
                 key={team.teamId}
-                className={CARD_CLASS}
+                className={CARD_OPENS_CLASS}
                 data-testid="league-team"
                 data-team={team.teamId}
                 data-measure={league.orderedBy}
@@ -292,7 +336,7 @@ function ActivityView({
                   <Link
                     href={teamRecordsHref(team.teamId, league.period) as "/dashboard"}
                     prefetch={false}
-                    className={LINK_CLASS}
+                    className={OPEN_CLASS}
                     aria-label={t("recordsOf", { activity: team.name })}
                   >
                     {t("records")} →

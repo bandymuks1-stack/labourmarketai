@@ -69,6 +69,8 @@ export type ActivityFigures = {
   readonly entries: number;
   readonly lastWorkedDay: string | null;
   readonly projectIds: readonly string[];
+  /** The records behind the hours, so the row can open exactly them. */
+  readonly entryIds: readonly string[];
 };
 
 export function activityFiguresOf(wi: Pick<WorkIntelligence, "activities">): ActivityFigures[] {
@@ -79,6 +81,7 @@ export function activityFiguresOf(wi: Pick<WorkIntelligence, "activities">): Act
     entries: a.entries,
     lastWorkedDay: a.lastWorkedDay,
     projectIds: a.projectIds,
+    entryIds: a.entryIds,
   }));
 }
 
