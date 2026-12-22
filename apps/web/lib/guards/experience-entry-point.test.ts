@@ -354,7 +354,7 @@ describe("entry point — no rating mechanism leaked in with it", () => {
     // says "no neutral option", and a word search would flag that sentence —
     // the same lexical trap as the star check above.
     expect(FORM).toMatch(/\(\["positive", "negative"\] as const\)/);
-    expect(FORM).not.toMatch(/type="number"|type="range"/);
+    expect(FORM).not.toMatch(/type="number"|type="range"|NumberInput/);
     expect(FORM).not.toMatch(/value="neutral"|"neutral"\s*[,\]]/);
   });
 });

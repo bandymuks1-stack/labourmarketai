@@ -10,12 +10,14 @@ export type ConfirmedHoursRow = {
  * THE RECORDS BEHIND THE CONFIRMED HOURS: every line the ledger counts as
  * confirmed, with exactly the hours it adds, so the rows sum to the figure.
  * Journal work and organization records stay separate lines (decision 0025);
- * a line listed but not counted adds nothing and is not here.
+ * a line listed but not counted adds nothing and is not here. With no total
+ * (a relationship could not be read, so hours may stand in two lines) there
+ * is nothing the rows could sum to, and none are given.
  */
 export function confirmedHoursRows(
-  experience: Pick<ProfessionalExperience, "lines" | "ledger"> | null | undefined,
+  experience: Pick<ProfessionalExperience, "lines" | "ledger" | "hours"> | null | undefined,
 ): readonly ConfirmedHoursRow[] {
-  if (!experience) return [];
+  if (!experience?.hours) return [];
   const lineOf = new Map(experience.lines.map((l) => [l.key, l]));
   return experience.ledger.lines
     .flatMap(({ key, byState }) => {

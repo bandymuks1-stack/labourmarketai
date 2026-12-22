@@ -35,6 +35,8 @@
  * `discarded` is a real answer and is never counted here.
  */
 
+import { parseTypedNumber } from "@/lib/numbers/number-text";
+
 /** The statuses a reviewable suggestion can hold. Only `pending` means "the
  *  worker has not decided yet"; `discarded` is a decision, not an omission. */
 export const WORK_TIME_UNREVIEWED_STATUS = "pending";
@@ -73,10 +75,8 @@ function isPositiveNumber(v: unknown): boolean {
  *  Lithuanian workers actually write ("6,5"), because refusing to see it here
  *  would recreate the very loss this module exists to prevent. */
 function parseEntryTime(raw: string): number | null {
-  const t = raw.trim().replace(",", ".");
-  if (t.length === 0) return null;
-  const n = Number(t);
-  return Number.isFinite(n) && n > 0 ? n : null;
+  const n = parseTypedNumber(raw);
+  return n !== null && n > 0 ? n : null;
 }
 
 export function reviewUnconfirmedWorkTime(
