@@ -158,6 +158,9 @@ describe("one canonical journal — voice adds NO second write path", () => {
     const journalPage = read("app/[locale]/dashboard/journal/page.tsx");
     expect(journalPage).toMatch(/journal-log-via-voice-cta/);
     expect(journalPage).toMatch(/\/dashboard\/journal\/voice/);
+    // …shown only when a recording can be turned into text.
+    expect(journalPage).toMatch(/const voiceAvailable = await isVoiceTranscriptionConfigured\(\);/);
+    expect(journalPage).toMatch(/\{voiceAvailable \? \(\s*<Link\s*href="\/dashboard\/journal\/voice"/);
   });
 
   it("the voice route nests under the journal (no new top-level module)", () => {

@@ -5,6 +5,7 @@ import {
   timesheetCsvFilename,
   timesheetXlsxFilename,
 } from "@/lib/timesheets/timesheets-model";
+import { exportDisposition } from "@/lib/projects/operations-report";
 import { getTimesheetForExport } from "@/lib/timesheets/timesheets";
 import { buildTimesheetXlsx } from "@/lib/timesheets/timesheet-xlsx";
 import { XLSX_CONTENT_TYPE } from "@/lib/reports/xlsx-table";
@@ -46,7 +47,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": XLSX_CONTENT_TYPE,
-        "Content-Disposition": `attachment; filename="${timesheetXlsxFilename(result.sheet)}"`,
+        "Content-Disposition": exportDisposition(timesheetXlsxFilename(result.sheet)),
         "Cache-Control": "no-store",
       },
     });
@@ -56,7 +57,7 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${timesheetCsvFilename(result.sheet)}"`,
+      "Content-Disposition": exportDisposition(timesheetCsvFilename(result.sheet)),
       "Cache-Control": "no-store",
     },
   });

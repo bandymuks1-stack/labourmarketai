@@ -133,7 +133,7 @@ import { loadCompanyStagesForChat } from "@/lib/conversation/company-stages";
 import { loadProjectMoveOptionsForChat, loadProjectMoveWhatIfForChat } from "@/lib/conversation/project-move";
 import type { StageStatus } from "@/lib/projects/stages-model";
 import { OVERRIDE_REASON_CODES, type OverrideReasonCode } from "@/lib/projects/override-receipt-model";
-import { stripEndDatePhrase, parseEndDate, parseStartDate } from "@/lib/structuring/time-window";
+import { stripEndDatePhrase, parseAvailabilityStart, parseEndDate, parseStartDate } from "@/lib/structuring/time-window";
 import { payPrefill, readPayStatement } from "@/lib/conversation/pay-statement";
 import { readStatedLanguages } from "@/lib/conversation/language-statement";
 import { readSkillStatement } from "@/lib/conversation/skill-statement";
@@ -282,7 +282,7 @@ import { PersonalWorkspaceIntro } from "@/components/app/workspace/personal-work
 import type { PersonalWorkspaceIntro as PersonalWorkspaceIntroModel } from "@/lib/workspace/personal-workspace-intro";
 import type { PersonalWorkspaceLabels } from "@/lib/workspace/personal-workspace-labels";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
-import { formatUtcDate } from "@/lib/time/display";
+import { dateLocale, formatUtcDate } from "@/lib/time/display";
 import {
   isSpecificMapRequest,
   mapRequestHref,
@@ -853,7 +853,7 @@ function keepClashChips(
 
 function formatDay(iso: string, locale: string): string {
   try {
-    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(
+    return new Intl.DateTimeFormat(dateLocale(locale), { day: "numeric", month: "long", timeZone: "UTC" }).format(
       new Date(`${iso}T00:00:00.000Z`),
     );
   } catch {
@@ -7761,8 +7761,8 @@ export function ConversationChat({
          * availability fact the work card holds. The ONE work-card form opens
          * (the same `worker.save-work-card` the chip "Nurodyti, kada galiu
          * dirbti" opens) with the status set to available and the parsed
-         * date in `availableFrom` (`parseStartDate`, the same reader the
-         * demand intake uses for "nuo spalio 5"). Editable, reviewed, then
+         * date in `availableFrom` (`parseAvailabilityStart`: the demand
+         * intake's reader for "nuo spalio 5", plus a bare "nuo pirmadienio"). Editable, reviewed, then
          * saved by the form — nothing is persisted from the sentence itself.
          * In the company space the fact belongs to the person, so the answer
          * is the door to the personal space.
@@ -7776,7 +7776,7 @@ export function ConversationChat({
             );
             return;
           }
-          const from = parseStartDate(text, todayIso());
+          const from = parseAvailabilityStart(text, todayIso());
           // A CHANGE REQUEST STATES NOTHING (owner P0 2026-09-22, section A).
           // "Pakeisk mano prieinamumą" asks to edit the fact; it does not
           // claim availability. Pre-filling `available` there would record a
@@ -7788,7 +7788,7 @@ export function ConversationChat({
             changeRequest
               ? t("availability.changeRequested")
               : from
-                ? t("availability.understoodFrom", { date: from })
+                ? t("availability.understoodFrom", { date: formatUtcDate(from, locale, { dateStyle: "medium" }) ?? from })
                 : t("availability.understood"),
           );
           openForm(

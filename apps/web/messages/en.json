@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Description",
     "formDescriptionPlaceholder": "Condition, availability, terms…",
     "formCountryLabel": "Country",
-    "formCountryPlaceholder": "e.g. DE",
     "formLabelLabel": "Location",
     "formLabelPlaceholder": "City or region",
     "formPriceLabel": "Price",
-    "priceHint": "Price is optional and descriptive. No payment is taken here.",
+    "priceHint": "No payment is taken here.",
     "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
@@ -314,14 +313,14 @@
       "project_work": "Project or contract work"
     },
     "formDomainLabel": "Area",
-    "formAmountLabel": "Price amount",
+    "formAmountLabel": "Price",
     "formCurrencyLabel": "Currency",
     "formQuantityLabel": "Quantity",
     "formQuantityPlaceholder": "e.g. 30",
     "formUnitLabel": "Unit",
     "formUnitPlaceholder": "e.g. kg, pcs",
     "formExpiryLabel": "Available until",
-    "formExpiryHint": "Optional. Amount, quantity and date are descriptive — no payment is taken here. After the date the listing stops appearing to others.",
+    "formExpiryHint": "After the date the listing stops appearing to others.",
     "domainFilterLabel": "Filter by area",
     "actorFilterLabel": "Filter by who offers or needs",
     "actorKinds": {
@@ -400,7 +399,9 @@
       "paused": "Paused — hidden from search. Publish it again when it is relevant.",
       "closed": "Completed — hidden from search; conversations and history are kept.",
       "expired": "Expired — hidden from search. Change the expiry date and publish it again."
-    }
+    },
+    "formPriceNoteLabel": "Price in words",
+    "formPriceNotePlaceholder": "e.g. by agreement"
   },
   "quality": {
     "title": "Defects & quality",
@@ -1022,6 +1023,44 @@
       },
       "league": {
         "title": "Divisions and leagues"
+      },
+      "hours": {
+        "title": "Worker hours",
+        "from": "From",
+        "to": "To",
+        "failed": "The hours could not be read. Try again.",
+        "file": {
+          "columns": {
+            "worker": "Worker",
+            "date": "Date",
+            "site": "Site",
+            "project": "Project",
+            "hours": "Hours",
+            "days": "Days",
+            "confirmation": "Confirmation",
+            "source": "Source",
+            "notCountedHours": "Hours not counted",
+            "notCountedDays": "Days not counted",
+            "notCountedReason": "Why not counted",
+            "workerId": "Worker ID"
+          },
+          "unknown": "Unknown",
+          "confirmation": {
+            "approved": "Confirmed",
+            "awaiting": "Awaiting confirmation",
+            "recorded": "Recorded, not confirmed",
+            "returned": "Returned for correction",
+            "rejected": "Rejected"
+          },
+          "source": {
+            "company": "Company records",
+            "journal": "Work Journal"
+          },
+          "notCounted": {
+            "rejected": "Rejected",
+            "companyRecord": "The company recorded hours for this day"
+          }
+        }
       }
     },
     "journalWindow": {
@@ -7220,7 +7259,7 @@
     "pageTitle": "Services",
     "pageLead": "List the real services you offer and manage your own offerings.",
     "title": "Your service offerings",
-    "intro": "Real services you offer. Activate one to make it findable by signed-in members; drafts and paused services stay private to you.",
+    "intro": "Activate a service to make it findable by signed-in members; drafts and paused services stay private to you.",
     "notAvailable": "Not available right now.",
     "empty": "No service offerings yet. Add the first real service you offer.",
     "addButton": "Add a service",
@@ -7233,7 +7272,6 @@
       "categoryLabel": "Category",
       "categoryPlaceholder": "e.g. finishing",
       "countryLabel": "Country",
-      "countryPlaceholder": "e.g. LT",
       "remoteLabel": "Can be done remotely",
       "rateLabel": "Rate (optional)",
       "rateHint": "Free text only — for example an indicative hourly rate.",
@@ -9254,7 +9292,7 @@
     "intro": "Pick one of your structured needs to see matching workers, why they fit, and shortlist them.",
     "visibilityNote": "Visibility is based on readiness, trust and permissions — not payment. Paid wider access is not active yet. Only safe, anonymized previews are shown — no fake listings.",
     "pickDemand": "Pick a need",
-    "noDemands": "You have no needs yet. Create a need from your dashboard — after review, the team structures its required skills.",
+    "noDemands": "You have no needs yet. Describe the work to see who fits.",
     "noDemandsCta": "Create a need",
     "teamOffersWaiting": "{count, plural, one {# team offer waiting for your answer} other {# team offers waiting for your answer}}",
     "unstructuredTag": "requirements not confirmed",
@@ -9573,7 +9611,8 @@
       "done": "{count, plural, one {# person saved to your shortlist.} other {# people saved to your shortlist.}}",
       "partial": "Some were not saved: they were decided on meanwhile or no longer fit. The list below is up to date.",
       "closed": "This need is closed, so nobody was saved."
-    }
+    },
+    "needNotAvailable": "This need is not available here."
   },
   "planBoundary": {
     "title": "What each plan covers",
@@ -9915,6 +9954,17 @@
       "unavailable": "Not available right now.",
       "empty": "No subscriptions yet.",
       "manual": "manual override"
+    },
+    "invoicePlan": {
+      "title": "Plan paid by invoice",
+      "organization": "Organization",
+      "until": "Valid until",
+      "invoice": "Invoice number",
+      "end": "End now",
+      "invalid": "Check the date and the invoice number.",
+      "noOwner": "This organization has no owner.",
+      "hasSubscription": "This organization has a card subscription. Cancel it in Stripe first.",
+      "openCheckout": "This organization has an unfinished card payment. Try again in 45 minutes."
     },
     "override": {
       "title": "Manual pilot access",
@@ -11518,6 +11568,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Valid until {date}",
     "ordersClosed": "New paid orders and plan changes are not open yet: the Paid Services Terms are not published. Nothing is charged.",
     "invoices": {
       "title": "Invoices",
@@ -11586,7 +11637,8 @@
       "open": "Manage subscription",
       "opening": "Opening…",
       "error": "Could not open the billing portal",
-      "hint": "Opens the payment provider's portal to cancel or update the payment method."
+      "hint": "Opens the payment provider's portal to cancel or update the payment method.",
+      "choosePlan": "Choose a plan"
     },
     "refresh": {
       "cta": "Refresh billing status",
@@ -11598,11 +11650,11 @@
       "hint": "Checks the payment provider once for this workspace. It only reads - nothing is charged or changed."
     },
     "subscribe": {
-      "title": "START plan",
       "cta": "Activate the START plan",
       "note": "You will be taken to Stripe Checkout; the subscription is bound to this organization.",
       "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount before you pay.",
-      "ctaPlan": "Activate the {plan} plan"
+      "ctaPlan": "Activate the {plan} plan",
+      "priceExclVat": "€{price}/month excl. VAT"
     },
     "tax": {
       "lastPayment": "VAT on the last payment",
@@ -14649,7 +14701,7 @@
         "locationCountry": "Your country",
         "countryCodePlaceholder": "e.g. LT",
         "preferredCountries": "Preferred countries",
-        "preferredCountriesPlaceholder": "e.g. NL, DE",
+        "preferredCountriesPlaceholder": "e.g. Netherlands, Germany",
         "salaryMin": "Salary from (€)",
         "salaryMax": "Salary to (€)",
         "willingToRelocate": "Willing to relocate?",
@@ -14657,7 +14709,7 @@
         "needsAccommodation": "Need accommodation?",
         "availabilityNote": "Note (optional)",
         "availabilityNotePlaceholder": "e.g. available from August, prefer 2-week rotations",
-        "availableFrom": "Available from (YYYY-MM-DD)",
+        "availableFrom": "Available from",
         "demandDescription": "Describe the inquiry",
         "demandDescriptionPlaceholder": "E.g.: need 4 bricklayers in Kaunas from August, 3-month job, experience required",
         "demandRole": "Role",
@@ -18426,7 +18478,12 @@
     "correct": "Correct",
     "correctCancel": "Cancel",
     "correctHint": "Saving writes a new record and keeps the original alongside it — nothing is erased.",
-    "rejectedNotCounted": "rejected, not counted"
+    "rejectedNotCounted": "rejected, not counted",
+    "exportLink": "Download worker hours",
+    "noWorkers": "No worker is connected to the company yet.",
+    "unconnected": "Imported but not connected yet: {count, plural, one {# person} other {# people}}.",
+    "unconnectedError": "The number of imported people could not be read.",
+    "inviteWorkers": "Invite workers"
   },
   "oauthConsent": {
     "title": "Confirm access",
@@ -20315,6 +20372,8 @@
       "offer_not_accepted": "Accept the offer before assigning the team.",
       "demand_closed": "This need is closed, so the offer cannot be accepted.",
       "project_not_of_demand_owner": "Choose one of your own projects.",
+      "need_unreadable": "The offer could not be checked just now. Nothing was changed; try again.",
+      "crew_changed": "The crew on this offer has changed. Look at the crew, then confirm again.",
       "project_completed": "This project is completed.",
       "task_not_assignable": "This task cannot take a team.",
       "object_not_assignable": "This work site cannot take a team.",
@@ -21678,7 +21737,23 @@
     "terms": "I accept the Paid Services Terms (version {version}).",
     "termsLink": "Read the terms",
     "business": "I am authorised to bind this organisation, which buys as a business, not as a consumer.",
-    "required": "Tick both boxes to continue to payment."
+    "required": "Tick both boxes to continue to payment.",
+    "addVat": "Add an EU VAT number",
+    "billingAddress": "Billing address",
+    "country": "Country",
+    "street": "Street and number",
+    "city": "City",
+    "postCode": "Postal code",
+    "vatNumber": "EU VAT number with country prefix",
+    "vatHint": "If VIES cannot verify a VAT number from another EU country, standard VAT rules apply. Check the total before paying.",
+    "vatError": "Check the country, address and VAT number. You can also continue without a number.",
+    "replaceVat": "VIES reports that the saved VAT number is invalid. I agree to remove it from future invoices and continue without it.",
+    "checkoutError": "We could not start checkout. Check your subscription status before trying again.",
+    "changeError": "We could not change your plan. Check your current plan and scheduled changes.",
+    "vatUnavailable": "We could not verify the saved VAT number. It is unchanged. Please try again later.",
+    "vatCorrection": "Contact the seller to correct your billing details.",
+    "pendingDowngrade": "A lower plan is already scheduled. To cancel that change, choose to keep your current plan first. Then you can order a different one.",
+    "scheduleUnknown": "This scheduled change could not be updated safely. Check your subscription or contact the seller."
   },
   "cvMarketReach": {
     "title": "Where your work is asked for",

@@ -2557,7 +2557,7 @@
     "title": "[EN] Scouting",
     "intro": "[EN] Pick one of your structured needs to see matching workers, why they fit, and shortlist them.",
     "pickDemand": "[EN] Pick a need",
-    "noDemands": "[EN] You have no needs yet. Create a need first, then structure its required skills.",
+    "noDemands": "Vajadzību vēl nav. Aprakstiet darbu un redzēsiet, kas tam ir piemērots.",
     "unstructuredTag": "[EN] not structured",
     "notStructured": "[EN] This need has no structured skills yet, so no match can be computed. Structure the required skills first.",
     "needsSetup": "[EN] Scouting is not available yet on this environment.",
@@ -2675,14 +2675,17 @@
       "done": "{count, plural, zero {# cilvēki saglabāti īsajā sarakstā.} one {# cilvēks saglabāts īsajā sarakstā.} other {# cilvēki saglabāti īsajā sarakstā.}}",
       "partial": "Ne visi tika saglabāti: par dažiem jau ir izlemts vai viņi vairs neatbilst. Saraksts zemāk ir atjaunināts.",
       "closed": "Šī vajadzība ir slēgta, tāpēc neviens netika saglabāts."
-    }
+    },
+    "needNotAvailable": "Šī vajadzība šeit nav pieejama."
   },
   "waze": {
     "open": "Atvērt Waze"
   },
   "accountBilling": {
+    "validUntil": "Derīgs līdz {date}",
     "manage": {
-      "personalOpen": "Personīgo pirkumu maksājumu veidi un rēķini"
+      "personalOpen": "Personīgo pirkumu maksājumu veidi un rēķini",
+      "choosePlan": "Izvēlēties plānu"
     },
     "cancelOwn": {
       "open": "Atcelt abonementu {plan}",
@@ -2746,6 +2749,9 @@
       "donePeriodEnd": "Izmaiņas ir ieplānotas pašreizējā perioda beigās.",
       "keep": "Palikt plānā {plan} (atceļ ieplānoto pāreju uz mazāku plānu)",
       "kept": "Ieplānotās izmaiņas ir atceltas. Pašreizējais plāns turpinās."
+    },
+    "subscribe": {
+      "priceExclVat": "{price} €/mēn. bez PVN"
     }
   },
   "structuredDemand": {
@@ -3134,6 +3140,17 @@
     "termsChanged": "Uzņēmums mainīja nosacījumus. Jūs bijāt piekritis: {previous}. Izlemiet par jaunajiem datumiem vēlreiz."
   },
   "adminBilling": {
+    "invoicePlan": {
+      "title": "Ar rēķinu apmaksāts plāns",
+      "organization": "Organizācija",
+      "until": "Derīgs līdz",
+      "invoice": "Rēķina numurs",
+      "end": "Pārtraukt tagad",
+      "invalid": "Pārbaudiet datumu un rēķina numuru.",
+      "noOwner": "Šai organizācijai nav īpašnieka.",
+      "hasSubscription": "Šai organizācijai ir ar karti apmaksāts abonements. Vispirms atceliet to Stripe.",
+      "openCheckout": "Šai organizācijai ir nepabeigts kartes maksājums. Mēģiniet vēlreiz pēc 45 minūtēm."
+    },
     "tax": {
       "title": "[EN] Stripe Tax review",
       "switchOn": "[EN] Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",
@@ -4151,10 +4168,10 @@
         "description": "[EN] Description (optional)",
         "availability": "[EN] Availability",
         "notStated": "[EN] Not stated",
-        "locationCountry": "[EN] Your country",
+        "locationCountry": "Jūsu valsts",
         "countryCodePlaceholder": "[EN] e.g. LT",
         "preferredCountries": "[EN] Preferred countries",
-        "preferredCountriesPlaceholder": "[EN] e.g. NL, DE",
+        "preferredCountriesPlaceholder": "piem., Nīderlande, Vācija",
         "salaryMin": "[EN] Salary from (€)",
         "salaryMax": "[EN] Salary to (€)",
         "willingToRelocate": "[EN] Willing to relocate?",
@@ -4162,7 +4179,7 @@
         "needsAccommodation": "[EN] Need accommodation?",
         "availabilityNote": "[EN] Note (optional)",
         "availabilityNotePlaceholder": "[EN] e.g. available from August, prefer 2-week rotations",
-        "availableFrom": "Pieejams no (GGGG-MM-DD)",
+        "availableFrom": "Pieejams no",
         "demandDescription": "Aprakstiet vajadzību",
         "demandDescriptionPlaceholder": "Piem.: vajadzīgi 4 mūrnieki Kauņā no augusta, darbs 3 mēneši, nepieciešama pieredze",
         "demandRole": "Loma",
@@ -7187,7 +7204,12 @@
     },
     "correct": "Labot",
     "correctCancel": "Atcelt",
-    "correctHint": "Saglabājot tiek izveidots jauns ieraksts, bet sākotnējais paliek blakus — nekas netiek dzēsts."
+    "correctHint": "Saglabājot tiek izveidots jauns ieraksts, bet sākotnējais paliek blakus — nekas netiek dzēsts.",
+    "exportLink": "Lejupielādēt darbinieku stundas",
+    "noWorkers": "Uzņēmumam vēl nav pievienots neviens darbinieks.",
+    "unconnected": "Importēti, bet vēl nav pievienoti: {count, plural, zero {# cilvēku} one {# cilvēks} other {# cilvēki}}.",
+    "unconnectedError": "Neizdevās nolasīt importēto cilvēku skaitu.",
+    "inviteWorkers": "Uzaicināt darbiniekus"
   },
   "companyHome": {
     "eyebrow": "Jūsu organizācija tagad",
@@ -9077,5 +9099,54 @@
     "refusal": {
       "crew_not_available": "Šī brigāde šai vajadzībai nav pieejama. Nekas netika mainīts."
     }
+  },
+  "reports": {
+    "org": {
+      "hours": {
+        "title": "Darbinieku stundas",
+        "from": "No",
+        "to": "Līdz",
+        "failed": "Stundas neizdevās nolasīt. Mēģiniet vēlreiz.",
+        "file": {
+          "columns": {
+            "worker": "Darbinieks",
+            "date": "Datums",
+            "site": "Objekts",
+            "project": "Projekts",
+            "hours": "Stundas",
+            "days": "Dienas",
+            "confirmation": "Apstiprinājums",
+            "source": "Avots",
+            "notCountedHours": "Neieskaitītās stundas",
+            "notCountedDays": "Neieskaitītās dienas",
+            "notCountedReason": "Neieskaitīšanas iemesls",
+            "workerId": "Darbinieka ID"
+          },
+          "unknown": "Nav zināms",
+          "confirmation": {
+            "approved": "Apstiprināts",
+            "awaiting": "Gaida apstiprinājumu",
+            "recorded": "Ierakstīts, nav apstiprināts",
+            "returned": "Atgriezts labošanai",
+            "rejected": "Noraidīts"
+          },
+          "source": {
+            "company": "Uzņēmuma uzskaite",
+            "journal": "Darba žurnāls"
+          },
+          "notCounted": {
+            "rejected": "Noraidīts",
+            "companyRecord": "Šīs dienas stundas ierakstīja uzņēmums"
+          }
+        }
+      }
+    }
+  },
+  "marketplaceListings": {
+    "formPriceNoteLabel": "Cena vārdiem",
+    "formPriceNotePlaceholder": "piem., pēc vienošanās",
+    "formAmountLabel": "Cena",
+    "formExpiryHint": "Pēc šī datuma sludinājums citiem vairs nav redzams.",
+    "priceHint": "Maksājumi šeit netiek pieņemti."
   }
 }

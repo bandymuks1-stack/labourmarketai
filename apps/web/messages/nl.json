@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Omschrijving",
     "formDescriptionPlaceholder": "Staat, beschikbaarheid, voorwaarden…",
     "formCountryLabel": "Land",
-    "formCountryPlaceholder": "bijv. DE",
     "formLabelLabel": "Locatie",
     "formLabelPlaceholder": "Stad of regio",
     "formPriceLabel": "Prijs",
-    "priceHint": "Prijs is optioneel en beschrijvend. Er wordt hier geen betaling gedaan.",
+    "priceHint": "Er wordt hier geen betaling gedaan.",
     "save": "Opslaan",
     "saving": "Opslaan…",
     "cancel": "Annuleren",
@@ -314,14 +313,14 @@
       "project_work": "Project- of contractwerk"
     },
     "formDomainLabel": "Gebied",
-    "formAmountLabel": "Prijsbedrag",
+    "formAmountLabel": "Prijs",
     "formCurrencyLabel": "Valuta",
     "formQuantityLabel": "Hoeveelheid",
     "formQuantityPlaceholder": "bijv. 30",
     "formUnitLabel": "Eenheid",
     "formUnitPlaceholder": "bijv. kg, stuks",
     "formExpiryLabel": "Beschikbaar tot",
-    "formExpiryHint": "Optioneel. Bedrag, hoeveelheid en datum zijn beschrijvend — er wordt hier geen betaling gedaan. Na de datum verschijnt de advertentie niet meer voor anderen.",
+    "formExpiryHint": "Na de datum verschijnt de advertentie niet meer voor anderen.",
     "domainFilterLabel": "Filter op gebied",
     "actorFilterLabel": "Filter op aanbieder of vrager",
     "actorKinds": {
@@ -400,7 +399,9 @@
       "paused": "Gepauzeerd — verborgen in de zoekresultaten. Publiceer het opnieuw wanneer het weer actueel is.",
       "closed": "Afgerond — verborgen in de zoekresultaten; gesprekken en geschiedenis blijven bewaard.",
       "expired": "Verlopen — verborgen in de zoekresultaten. Wijzig de vervaldatum en publiceer het opnieuw."
-    }
+    },
+    "formPriceNoteLabel": "Prijs in woorden",
+    "formPriceNotePlaceholder": "bijv. in overleg"
   },
   "quality": {
     "title": "Gebreken & kwaliteit",
@@ -1022,6 +1023,44 @@
       },
       "league": {
         "title": "Divisies en liga's"
+      },
+      "hours": {
+        "title": "Uren van medewerkers",
+        "from": "Van",
+        "to": "Tot en met",
+        "failed": "De uren konden niet worden gelezen. Probeer het opnieuw.",
+        "file": {
+          "columns": {
+            "worker": "Medewerker",
+            "date": "Datum",
+            "site": "Werkobject",
+            "project": "Projectnaam",
+            "hours": "Uren",
+            "days": "Dagen",
+            "confirmation": "Bevestiging",
+            "source": "Bron",
+            "notCountedHours": "Niet meegetelde uren",
+            "notCountedDays": "Niet meegetelde dagen",
+            "notCountedReason": "Reden niet meegeteld",
+            "workerId": "Medewerker-ID"
+          },
+          "unknown": "Onbekend",
+          "confirmation": {
+            "approved": "Bevestigd",
+            "awaiting": "Wacht op bevestiging",
+            "recorded": "Geregistreerd, niet bevestigd",
+            "returned": "Teruggestuurd voor correctie",
+            "rejected": "Afgewezen"
+          },
+          "source": {
+            "company": "Bedrijfsadministratie",
+            "journal": "Werklogboek"
+          },
+          "notCounted": {
+            "rejected": "Afgewezen",
+            "companyRecord": "Het bedrijf heeft de uren voor deze dag geregistreerd"
+          }
+        }
       }
     },
     "journalWindow": {
@@ -7220,7 +7259,7 @@
     "pageTitle": "Diensten",
     "pageLead": "Zet de echte diensten die u aanbiedt op een rij en beheer uw eigen aanbod.",
     "title": "Uw dienstenaanbod",
-    "intro": "Echte diensten die u aanbiedt. Activeer er een om die vindbaar te maken voor ingelogde leden; concepten en gepauzeerde diensten blijven privé voor u.",
+    "intro": "Activeer een dienst om die vindbaar te maken voor ingelogde leden; concepten en gepauzeerde diensten blijven privé voor u.",
     "notAvailable": "Momenteel niet beschikbaar.",
     "empty": "Nog geen dienstenaanbod. Voeg de eerste echte dienst toe die u aanbiedt.",
     "addButton": "Dienst toevoegen",
@@ -7233,7 +7272,6 @@
       "categoryLabel": "Categorie",
       "categoryPlaceholder": "bijv. afwerking",
       "countryLabel": "Land",
-      "countryPlaceholder": "bijv. LT",
       "remoteLabel": "Kan op afstand worden gedaan",
       "rateLabel": "Tarief (optioneel)",
       "rateHint": "Alleen vrije tekst — bijvoorbeeld een indicatief uurtarief.",
@@ -9254,7 +9292,7 @@
     "intro": "Kies een van uw gestructureerde personeelsbehoeften om passende werknemers te zien, waarom ze passen, en ze te shortlisten.",
     "visibilityNote": "Zichtbaarheid is gebaseerd op gereedheid, vertrouwen en permissies — niet op betaling. Betaalde bredere toegang is nog niet actief. Alleen veilige, geanonimiseerde previews worden getoond — geen neplistings.",
     "pickDemand": "Kies een personeelsbehoefte",
-    "noDemands": "U heeft nog geen personeelsbehoeften. Maak een personeelsbehoefte aan vanaf uw dashboard — na beoordeling structureert het team de vereiste vaardigheden.",
+    "noDemands": "U heeft nog geen behoeften. Beschrijf het werk en zie wie erbij past.",
     "noDemandsCta": "Personeelsbehoefte aanmaken",
     "teamOffersWaiting": "{count, plural, one {# teamaanbod wacht op uw antwoord} other {# teamaanbiedingen wachten op uw antwoord}}",
     "unstructuredTag": "vereisten niet bevestigd",
@@ -9573,7 +9611,8 @@
       "done": "{count, plural, one {# persoon opgeslagen in uw shortlist.} other {# personen opgeslagen in uw shortlist.}}",
       "partial": "Niet iedereen is opgeslagen: over sommigen is intussen beslist of ze passen niet meer. De lijst hieronder is bijgewerkt.",
       "closed": "Deze behoefte is gesloten, dus er is niemand opgeslagen."
-    }
+    },
+    "needNotAvailable": "Deze behoefte is hier niet beschikbaar."
   },
   "planBoundary": {
     "title": "Wat elk plan omvat",
@@ -9915,6 +9954,17 @@
       "unavailable": "Momenteel niet beschikbaar.",
       "empty": "Nog geen abonnementen.",
       "manual": "handmatige override"
+    },
+    "invoicePlan": {
+      "title": "Abonnement op factuur",
+      "organization": "Organisatie",
+      "until": "Geldig tot en met",
+      "invoice": "Factuurnummer",
+      "end": "Nu beëindigen",
+      "invalid": "Controleer de datum en het factuurnummer.",
+      "noOwner": "Deze organisatie heeft geen eigenaar.",
+      "hasSubscription": "Deze organisatie heeft een abonnement met kaartbetaling. Zeg dat eerst op in Stripe.",
+      "openCheckout": "Deze organisatie heeft een onvoltooide kaartbetaling. Probeer het over 45 minuten opnieuw."
     },
     "override": {
       "title": "Handmatige pilottoegang",
@@ -11518,6 +11568,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Geldig tot en met {date}",
     "ordersClosed": "Nieuwe betaalde bestellingen en wijzigingen van abonnement zijn nog niet mogelijk: de voorwaarden voor betaalde diensten zijn nog niet gepubliceerd. Er wordt niets in rekening gebracht.",
     "invoices": {
       "title": "Facturen",
@@ -11586,7 +11637,8 @@
       "open": "Abonnement beheren",
       "opening": "Openen…",
       "error": "Het factureringsportaal kon niet worden geopend",
-      "hint": "Opent het portaal van de betaalprovider om op te zeggen of de betaalmethode te wijzigen."
+      "hint": "Opent het portaal van de betaalprovider om op te zeggen of de betaalmethode te wijzigen.",
+      "choosePlan": "Een abonnement kiezen"
     },
     "refresh": {
       "cta": "Factureringsstatus vernieuwen",
@@ -11598,11 +11650,11 @@
       "hint": "Vraagt de betaalprovider één keer op voor deze werkruimte. Alleen lezen - er wordt niets afgeschreven of gewijzigd."
     },
     "subscribe": {
-      "title": "Plan START",
       "cta": "Plan START activeren",
       "note": "U gaat naar Stripe Checkout; het abonnement is gekoppeld aan deze organisatie.",
       "chargedToday": "Geen gratis proefperiode: de eerste maand wordt vandaag bij Stripe Checkout afgerekend, daarna maandelijks tot u opzegt. Stripe toont vóór betaling het exacte bedrag.",
-      "ctaPlan": "Het {plan}-abonnement activeren"
+      "ctaPlan": "Het {plan}-abonnement activeren",
+      "priceExclVat": "€ {price}/maand excl. btw"
     },
     "tax": {
       "lastPayment": "Btw op de laatste betaling",
@@ -14649,7 +14701,7 @@
         "locationCountry": "Uw land",
         "countryCodePlaceholder": "Bijv. LT",
         "preferredCountries": "Voorkeurslanden",
-        "preferredCountriesPlaceholder": "Bijv. NL, DE",
+        "preferredCountriesPlaceholder": "Bijv. Nederland, Duitsland",
         "salaryMin": "Loon vanaf (€)",
         "salaryMax": "Loon tot (€)",
         "willingToRelocate": "Bereid te verhuizen?",
@@ -14657,7 +14709,7 @@
         "needsAccommodation": "Huisvesting nodig?",
         "availabilityNote": "Notitie (optioneel)",
         "availabilityNotePlaceholder": "Bijv. beschikbaar vanaf augustus, liefst 2-weekse rotaties",
-        "availableFrom": "Beschikbaar vanaf (JJJJ-MM-DD)",
+        "availableFrom": "Beschikbaar vanaf",
         "demandDescription": "Beschrijf de aanvraag",
         "demandDescriptionPlaceholder": "Bijv.: 4 metselaars nodig in Kaunas vanaf augustus, 3 maanden werk, ervaring vereist",
         "demandRole": "Functie",
@@ -18426,7 +18478,12 @@
     "correct": "Corrigeren",
     "correctCancel": "Annuleren",
     "correctHint": "Opslaan maakt een nieuw record aan en bewaart het origineel ernaast — er wordt niets gewist.",
-    "rejectedNotCounted": "afgewezen, niet meegeteld"
+    "rejectedNotCounted": "afgewezen, niet meegeteld",
+    "exportLink": "Uren van medewerkers downloaden",
+    "noWorkers": "Er is nog geen medewerker aan het bedrijf gekoppeld.",
+    "unconnected": "Geïmporteerd maar nog niet gekoppeld: {count, plural, one {# persoon} other {# personen}}.",
+    "unconnectedError": "Het aantal geïmporteerde personen kon niet worden gelezen.",
+    "inviteWorkers": "Medewerkers uitnodigen"
   },
   "oauthConsent": {
     "title": "Toegang bevestigen",
@@ -20315,6 +20372,8 @@
       "offer_not_accepted": "Accepteer het aanbod voordat u het team indeelt.",
       "demand_closed": "Deze vraag is gesloten, dus het aanbod kan niet worden geaccepteerd.",
       "project_not_of_demand_owner": "Kies een van uw eigen projecten.",
+      "need_unreadable": "Het aanbod kon nu niet worden gecontroleerd. Er is niets gewijzigd; probeer het opnieuw.",
+      "crew_changed": "De ploeg in dit aanbod is gewijzigd. Bekijk de ploeg en bevestig opnieuw.",
       "project_completed": "Dit project is afgerond.",
       "task_not_assignable": "Aan deze taak kan geen team worden toegewezen.",
       "object_not_assignable": "Aan deze werklocatie kan geen team worden toegewezen.",
@@ -21678,7 +21737,23 @@
     "terms": "Ik ga akkoord met de Voorwaarden voor betaalde diensten (versie {version}).",
     "termsLink": "Lees de voorwaarden",
     "business": "Ik ben bevoegd deze organisatie te binden, die als bedrijf koopt, niet als consument.",
-    "required": "Vink beide vakjes aan om naar de betaling te gaan."
+    "required": "Vink beide vakjes aan om naar de betaling te gaan.",
+    "addVat": "Een EU-btw-nummer opgeven",
+    "billingAddress": "Factuuradres",
+    "country": "Land",
+    "street": "Straat en huisnummer",
+    "city": "Plaats",
+    "postCode": "Postcode",
+    "vatNumber": "EU-btw-nummer met landcode",
+    "vatHint": "Als VIES een btw-nummer uit een ander EU-land niet kan bevestigen, gelden de normale btw-regels. Controleer het totaalbedrag voordat u betaalt.",
+    "vatError": "Controleer het land, het adres en het btw-nummer. U kunt ook zonder nummer doorgaan.",
+    "replaceVat": "Volgens VIES is het opgeslagen btw-nummer ongeldig. Ik ga ermee akkoord dit van toekomstige facturen te verwijderen en zonder dit nummer verder te gaan.",
+    "checkoutError": "Het afrekenen kon niet starten. Controleer uw abonnementsstatus voordat u het opnieuw probeert.",
+    "changeError": "Uw abonnement kon niet worden gewijzigd. Controleer het huidige abonnement en geplande wijzigingen.",
+    "vatUnavailable": "Het opgeslagen btw-nummer kon niet worden gecontroleerd. Het is niet gewijzigd. Probeer het later opnieuw.",
+    "vatCorrection": "Neem contact op met de verkoper om uw factuurgegevens te corrigeren.",
+    "pendingDowngrade": "Er staat al een goedkoper abonnement gepland. Kies eerst voor behoud van uw huidige abonnement als u die wijziging wilt annuleren. Daarna kunt u een ander abonnement bestellen.",
+    "scheduleUnknown": "De geplande wijziging kon niet veilig worden aangepast. Controleer uw abonnement of neem contact op met de verkoper."
   },
   "cvMarketReach": {
     "title": "Waar uw werk gevraagd wordt",

@@ -80,17 +80,23 @@ test("mobile 375px: the same hand-off works and nothing overflows", async ({ pag
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
-test("the journal page has a real door to the voice surface", async ({ page }) => {
+test("the journal page opens the voice surface only when it can record", async ({ page }) => {
+  // The voice page itself says which it is: the recorder when transcription
+  // is configured, the unavailable notice when it is not (local default).
+  await page.goto("/lt/dashboard/journal/voice");
+  const recorder = page.getByTestId("voice-recorder");
+  const unavailable = page.getByTestId("voice-unavailable");
+  await expect(recorder.or(unavailable).last()).toBeVisible({ timeout: 60_000 });
+  const canRecord = (await unavailable.count()) === 0;
+
   await page.goto("/lt/dashboard/journal");
+  await expect(page.getByTestId("journal-compose-full-link")).toBeVisible({ timeout: 40_000 });
   const door = page.getByTestId("journal-log-via-voice-cta");
-  await expect(door).toBeVisible({ timeout: 40_000 });
+  if (!canRecord) {
+    await expect(door).toHaveCount(0);
+    return;
+  }
   await expect(door).toHaveAttribute("href", /\/dashboard\/journal\/voice$/);
   await door.click();
-  await expect(page).toHaveURL(/\/lt\/dashboard\/journal\/voice$/, {
-    timeout: 60_000,
-  });
-  // Honest state either way: the recorder when transcription is configured,
-  // or the truthful unavailable notice when it is not (local default).
-  const recorder = page.getByTestId("voice-recorder").or(page.getByTestId("voice-unavailable"));
-  await expect(recorder.last()).toBeVisible({ timeout: 20_000 });
+  await expect(page).toHaveURL(/\/lt\/dashboard\/journal\/voice$/, { timeout: 60_000 });
 });

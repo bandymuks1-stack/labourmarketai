@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Opis",
     "formDescriptionPlaceholder": "Stan, dostępność, warunki…",
     "formCountryLabel": "Kraj",
-    "formCountryPlaceholder": "np. DE",
     "formLabelLabel": "Lokalizacja",
     "formLabelPlaceholder": "Miasto lub region",
     "formPriceLabel": "Cena",
-    "priceHint": "Cena jest opcjonalna i opisowa. Płatności nie są tu realizowane.",
+    "priceHint": "Płatności nie są tu realizowane.",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
     "cancel": "Anuluj",
@@ -314,14 +313,14 @@
       "project_work": "Praca projektowa lub kontraktowa"
     },
     "formDomainLabel": "Obszar",
-    "formAmountLabel": "Kwota ceny",
+    "formAmountLabel": "Cena",
     "formCurrencyLabel": "Waluta",
     "formQuantityLabel": "Ilość",
     "formQuantityPlaceholder": "np. 30",
     "formUnitLabel": "Jednostka",
     "formUnitPlaceholder": "np. kg, szt.",
     "formExpiryLabel": "Dostępne do",
-    "formExpiryHint": "Opcjonalnie. Kwota, ilość i data mają charakter opisowy — płatności nie są tu realizowane. Po tej dacie ogłoszenie przestaje być widoczne dla innych.",
+    "formExpiryHint": "Po tej dacie ogłoszenie przestaje być widoczne dla innych.",
     "domainFilterLabel": "Filtruj według obszaru",
     "actorFilterLabel": "Filtruj według oferującego lub poszukującego",
     "actorKinds": {
@@ -400,7 +399,9 @@
       "paused": "Wstrzymane — ukryte w wyszukiwaniu. Proszę opublikować ponownie, gdy znów będzie aktualne.",
       "closed": "Zakończone — ukryte w wyszukiwaniu; rozmowy i historia zostają zachowane.",
       "expired": "Wygasło — ukryte w wyszukiwaniu. Proszę zmienić datę ważności i opublikować ponownie."
-    }
+    },
+    "formPriceNoteLabel": "Cena słownie",
+    "formPriceNotePlaceholder": "np. do uzgodnienia"
   },
   "quality": {
     "title": "Usterki i jakość",
@@ -1022,6 +1023,44 @@
       },
       "league": {
         "title": "Dywizje i ligi"
+      },
+      "hours": {
+        "title": "Godziny pracowników",
+        "from": "Od",
+        "to": "Do",
+        "failed": "Nie udało się odczytać godzin. Proszę spróbować ponownie.",
+        "file": {
+          "columns": {
+            "worker": "Pracownik",
+            "date": "Data",
+            "site": "Obiekt",
+            "project": "Projekt",
+            "hours": "Godziny",
+            "days": "Dni",
+            "confirmation": "Potwierdzenie",
+            "source": "Źródło",
+            "notCountedHours": "Godziny niewliczone",
+            "notCountedDays": "Dni niewliczone",
+            "notCountedReason": "Powód niewliczenia",
+            "workerId": "ID pracownika"
+          },
+          "unknown": "Nieznane",
+          "confirmation": {
+            "approved": "Potwierdzono",
+            "awaiting": "Czeka na potwierdzenie",
+            "recorded": "Zapisano, niepotwierdzone",
+            "returned": "Zwrócono do poprawy",
+            "rejected": "Odrzucono"
+          },
+          "source": {
+            "company": "Ewidencja firmy",
+            "journal": "Dziennik pracy"
+          },
+          "notCounted": {
+            "rejected": "Odrzucono",
+            "companyRecord": "Godziny za ten dzień zapisała firma"
+          }
+        }
       }
     },
     "journalWindow": {
@@ -7220,7 +7259,7 @@
     "pageTitle": "Usługi",
     "pageLead": "Proszę wystawić rzeczywiste usługi, które Państwo oferują, i zarządzać swoją ofertą.",
     "title": "Państwa oferty usług",
-    "intro": "Rzeczywiste usługi, które Państwo oferują. Proszę aktywować, aby stała się widoczna dla zalogowanych członków; szkice i wstrzymane usługi pozostają prywatne.",
+    "intro": "Proszę aktywować usługę, aby stała się widoczna dla zalogowanych członków; szkice i wstrzymane usługi pozostają prywatne.",
     "notAvailable": "Chwilowo niedostępne.",
     "empty": "Brak jeszcze ofert usług. Proszę dodać pierwszą rzeczywistą usługę, którą Państwo oferują.",
     "addButton": "Dodaj usługę",
@@ -7233,7 +7272,6 @@
       "categoryLabel": "Kategoria",
       "categoryPlaceholder": "np. wykończenia",
       "countryLabel": "Kraj",
-      "countryPlaceholder": "np. LT",
       "remoteLabel": "Można wykonać zdalnie",
       "rateLabel": "Stawka (opcjonalnie)",
       "rateHint": "Tylko dowolny tekst — na przykład orientacyjna stawka godzinowa.",
@@ -9254,7 +9292,7 @@
     "intro": "Proszę wybrać jedną ze swoich ustrukturyzowanych potrzeb, aby zobaczyć pasujących pracowników, dlaczego pasują, i dodać ich do shortlisty.",
     "visibilityNote": "Widoczność opiera się na gotowości, zaufaniu i uprawnieniach — nie na płatności. Płatny szerszy dostęp nie jest jeszcze aktywny. Pokazywane są wyłącznie bezpieczne, zanonimizowane podglądy — bez fałszywych ogłoszeń.",
     "pickDemand": "Wybierz potrzebę",
-    "noDemands": "Nie mają Państwo jeszcze żadnych potrzeb. Proszę utworzyć potrzebę z panelu — po przeglądzie zespół ustrukturyzuje jej wymagane umiejętności.",
+    "noDemands": "Nie mają Państwo jeszcze żadnych potrzeb. Po opisaniu pracy zobaczą Państwo, kto do niej pasuje.",
     "noDemandsCta": "Utwórz potrzebę",
     "teamOffersWaiting": "{count, plural, one {# oferta zespołu czeka na Państwa odpowiedź} few {# oferty zespołów czekają na Państwa odpowiedź} other {# ofert zespołów czeka na Państwa odpowiedź}}",
     "unstructuredTag": "wymagania niepotwierdzone",
@@ -9573,7 +9611,8 @@
       "done": "{count, plural, one {# osoba zapisana na krótkiej liście.} few {# osoby zapisane na krótkiej liście.} many {# osób zapisanych na krótkiej liście.} other {# osoby zapisane na krótkiej liście.}}",
       "partial": "Nie wszystkie osoby zostały zapisane: w sprawie niektórych podjęto już decyzję lub przestały pasować. Lista poniżej jest aktualna.",
       "closed": "Ta potrzeba jest zamknięta, więc nikogo nie zapisano."
-    }
+    },
+    "needNotAvailable": "Ta potrzeba nie jest tu dostępna."
   },
   "planBoundary": {
     "title": "Co obejmuje każdy plan",
@@ -9915,6 +9954,17 @@
       "unavailable": "Chwilowo niedostępne.",
       "empty": "Nie ma jeszcze subskrypcji.",
       "manual": "ręczne nadpisanie"
+    },
+    "invoicePlan": {
+      "title": "Plan opłacony fakturą",
+      "organization": "Organizacja",
+      "until": "Ważny do",
+      "invoice": "Numer faktury",
+      "end": "Zakończ teraz",
+      "invalid": "Proszę sprawdzić datę i numer faktury.",
+      "noOwner": "Ta organizacja nie ma właściciela.",
+      "hasSubscription": "Ta organizacja ma subskrypcję opłacaną kartą. Najpierw należy ją anulować w Stripe.",
+      "openCheckout": "Ta organizacja ma niedokończoną płatność kartą. Spróbuj ponownie za 45 minut."
     },
     "override": {
       "title": "Ręczny dostęp pilotażowy",
@@ -11518,6 +11568,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Ważny do {date}",
     "ordersClosed": "Nowe płatne zamówienia i zmiana planu nie są jeszcze dostępne: Warunki usług płatnych nie zostały jeszcze opublikowane. Nic nie jest pobierane.",
     "invoices": {
       "title": "Faktury",
@@ -11586,7 +11637,8 @@
       "open": "Zarządzaj subskrypcją",
       "opening": "Otwieranie…",
       "error": "Nie udało się otworzyć portalu rozliczeniowego",
-      "hint": "Otwiera portal dostawcy płatności umożliwiający anulowanie lub aktualizację metody płatności."
+      "hint": "Otwiera portal dostawcy płatności umożliwiający anulowanie lub aktualizację metody płatności.",
+      "choosePlan": "Wybierz plan"
     },
     "refresh": {
       "cta": "Odśwież status rozliczeń",
@@ -11598,11 +11650,11 @@
       "hint": "Jednorazowo odpytuje dostawcę płatności dla tej przestrzeni roboczej. Tylko odczyt - nic nie jest pobierane ani zmieniane."
     },
     "subscribe": {
-      "title": "Plan START",
       "cta": "Aktywuj plan START",
       "note": "Zostaną Państwo przekierowani do Stripe Checkout; subskrypcja jest przypisana do tej organizacji.",
       "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę.",
-      "ctaPlan": "Aktywuj plan {plan}"
+      "ctaPlan": "Aktywuj plan {plan}",
+      "priceExclVat": "{price} €/mies. netto (bez VAT)"
     },
     "tax": {
       "lastPayment": "VAT w ostatniej płatności",
@@ -14649,7 +14701,7 @@
         "locationCountry": "Państwa kraj",
         "countryCodePlaceholder": "np. LT",
         "preferredCountries": "Preferowane kraje",
-        "preferredCountriesPlaceholder": "np. NL, DE",
+        "preferredCountriesPlaceholder": "np. Holandia, Niemcy",
         "salaryMin": "Wynagrodzenie od (€)",
         "salaryMax": "Wynagrodzenie do (€)",
         "willingToRelocate": "Gotowość do przeprowadzki?",
@@ -14657,7 +14709,7 @@
         "needsAccommodation": "Potrzebują Państwo zakwaterowania?",
         "availabilityNote": "Uwaga (opcjonalnie)",
         "availabilityNotePlaceholder": "np. dostępny/a od sierpnia, preferuję rotacje 2-tygodniowe",
-        "availableFrom": "Dostępny od (RRRR-MM-DD)",
+        "availableFrom": "Dostępny od",
         "demandDescription": "Opisz zapotrzebowanie",
         "demandDescriptionPlaceholder": "Np.: potrzebuję 4 murarzy w Kownie od sierpnia, praca na 3 miesiące, wymagane doświadczenie",
         "demandRole": "Rola",
@@ -18426,7 +18478,12 @@
     "correct": "Popraw",
     "correctCancel": "Anuluj",
     "correctHint": "Zapis tworzy nowy wpis, a pierwotny pozostaje obok — nic nie jest usuwane.",
-    "rejectedNotCounted": "odrzucone, niewliczone"
+    "rejectedNotCounted": "odrzucone, niewliczone",
+    "exportLink": "Pobierz godziny pracowników",
+    "noWorkers": "Do firmy nie jest jeszcze przypisany żaden pracownik.",
+    "unconnected": "Zaimportowano, ale jeszcze nie połączono: {count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}.",
+    "unconnectedError": "Nie udało się odczytać liczby zaimportowanych osób.",
+    "inviteWorkers": "Zaproś pracowników"
   },
   "oauthConsent": {
     "title": "Potwierdź dostęp",
@@ -20315,6 +20372,8 @@
       "offer_not_accepted": "Proszę przyjąć ofertę, zanim przypiszą Państwo zespół.",
       "demand_closed": "To zapotrzebowanie jest zamknięte, więc oferty nie można przyjąć.",
       "project_not_of_demand_owner": "Proszę wybrać jeden z własnych projektów.",
+      "need_unreadable": "Nie udało się teraz sprawdzić oferty. Nic nie zmieniono; proszę spróbować ponownie.",
+      "crew_changed": "Brygada w tej ofercie się zmieniła. Proszę sprawdzić brygadę i potwierdzić ponownie.",
       "project_completed": "Ten projekt jest zakończony.",
       "task_not_assignable": "Do tego zadania nie można przypisać zespołu.",
       "object_not_assignable": "Do tego miejsca pracy nie można przypisać zespołu.",
@@ -21678,7 +21737,23 @@
     "terms": "Akceptuję Warunki usług płatnych (wersja {version}).",
     "termsLink": "Przeczytaj warunki",
     "business": "Jestem upoważniony(-a) do zaciągania zobowiązań w imieniu tej organizacji, która kupuje jako przedsiębiorca, nie jako konsument.",
-    "required": "Aby przejść do płatności, należy zaznaczyć oba pola."
+    "required": "Aby przejść do płatności, należy zaznaczyć oba pola.",
+    "addVat": "Dodaj numer VAT UE",
+    "billingAddress": "Adres do faktury",
+    "country": "Kraj",
+    "street": "Ulica i numer domu",
+    "city": "Miejscowość",
+    "postCode": "Kod pocztowy",
+    "vatNumber": "Numer VAT UE z prefiksem kraju",
+    "vatHint": "Jeśli VIES nie potwierdzi numeru VAT z innego kraju UE, obowiązują zwykłe zasady VAT. Przed zapłatą sprawdź łączną kwotę.",
+    "vatError": "Prosimy sprawdzić kraj, adres i numer VAT. Można też kontynuować bez numeru.",
+    "replaceVat": "Według VIES zapisany numer VAT jest nieważny. Zgadzam się na usunięcie go z przyszłych faktur i kontynuowanie bez niego.",
+    "checkoutError": "Nie udało się rozpocząć płatności. Przed kolejną próbą sprawdź stan subskrypcji.",
+    "changeError": "Nie udało się zmienić planu. Sprawdź obecny plan i zaplanowane zmiany.",
+    "vatUnavailable": "Nie udało się sprawdzić zapisanego numeru VAT. Numer pozostał bez zmian. Spróbuj ponownie później.",
+    "vatCorrection": "Aby poprawić dane do faktury, skontaktuj się ze sprzedawcą.",
+    "pendingDowngrade": "Przejście na tańszy plan jest już zaplanowane. Aby je anulować, należy najpierw wybrać zachowanie obecnego planu. Następnie można zamówić inny.",
+    "scheduleUnknown": "Nie udało się bezpiecznie zmienić zaplanowanej operacji. Sprawdź subskrypcję lub skontaktuj się ze sprzedawcą."
   },
   "cvMarketReach": {
     "title": "Gdzie jest popyt na tę pracę",

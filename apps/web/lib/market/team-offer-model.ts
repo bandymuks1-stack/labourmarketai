@@ -254,6 +254,8 @@ export type TeamOfferRefusal =
   | "offer_not_accepted"
   | "demand_closed"
   | "project_not_of_demand_owner"
+  /** Whose need the offer is for could not be read just now: try again. */
+  | "need_unreadable"
   | "project_completed"
   | "task_not_assignable"
   | "object_not_assignable"
@@ -561,6 +563,8 @@ export interface OfferProgress {
   readonly mySide: "supplier" | "receiver";
   readonly offerKind: OfferKind;
   readonly status: TeamOfferStatus;
+  /** Opaque, offer-scoped revision of the displayed assignment and terms. */
+  readonly crewToken: string | null;
   readonly unitNamed: boolean;
   readonly unitName: string | null;
   readonly unitMemberCount: number;
@@ -579,6 +583,7 @@ export function parseOfferProgress(raw: unknown): OfferProgress | null {
     mySide: side,
     offerKind: raw.offer_kind === "organization" ? "organization" : "team",
     status: raw.status,
+    crewToken: typeof raw.crew_token === "string" && /^[a-f0-9]{64}$/.test(raw.crew_token) ? raw.crew_token : null,
     unitNamed: raw.unit_named === true,
     unitName: str(raw.unit_name),
     unitMemberCount: num(raw.unit_member_count) ?? 0,
@@ -589,10 +594,27 @@ export function parseOfferProgress(raw: unknown): OfferProgress | null {
   };
 }
 
-/** The crew as a party sees it (name and size). A confirmation carries it, so
- *  it cannot land on a crew that changed after it was shown. */
-export function offerCrewToken(p: Pick<OfferProgress, "unitNamed" | "unitName" | "unitMemberCount">): string {
-  return p.unitNamed ? `crew:${p.unitMemberCount}:${p.unitName ?? "-"}` : "crew:none";
+/** The version with its confirmations AS THEY STAND. The terms list keeps the
+ *  stored ones; the progress read drops what no longer counts (a one-sided
+ *  confirmation of a crew summary that has changed since, or both after the
+ *  crew was replaced). Progress of another version says nothing about this one. */
+export function withShownConfirmations(
+  version: OfferTermsVersion,
+  progress: OfferProgress | null,
+): OfferTermsVersion {
+  if (!progress || progress.latestVersion !== version.version) return version;
+  const { supplierConfirmed, receiverConfirmed } = progress;
+  const confirmedByMe = progress.mySide === "supplier" ? supplierConfirmed : receiverConfirmed;
+  return { ...version, supplierConfirmed, receiverConfirmed, confirmedByMe };
+}
+
+/** Never reconstruct consent from a non-unique crew name and count. */
+export function offerCrewToken(p: Pick<OfferProgress, "crewToken">): string | null {
+  return p.crewToken;
+}
+
+export function offerCrewReference(p: Pick<OfferProgress, "crewToken" | "unitNamed">): string | null {
+  return p.unitNamed && p.crewToken ? p.crewToken.slice(0, 12) : null;
 }
 
 /** What a company offer still needs before the client can start the work. */

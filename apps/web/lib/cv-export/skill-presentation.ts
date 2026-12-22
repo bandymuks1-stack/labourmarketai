@@ -213,6 +213,10 @@ export function presentSkills(input: {
   readonly practice: SkillPracticeBySlug | null;
   /** Catalogue name for a slug, in the reader's language. */
   readonly nameOf: (slug: string) => string;
+  /** The name shown for a stored free label, in the reader's language
+   *  (`localizeCapabilityLabel`). Display only: folding and `variants` keep
+   *  the stored labels, so a count never depends on the language. */
+  readonly claimNameOf?: (label: string) => string;
 }): SkillPresentation {
   const journalReadable = input.practice !== null;
   const practice = input.practice ?? {};
@@ -291,7 +295,7 @@ export function presentSkills(input: {
   }
   const selfStated: PresentedSkill[] = [...claimGroups.entries()].map(([fold, g]) => ({
     key: `claim:${fold}`,
-    name: preferredVariant(g.labels),
+    name: input.claimNameOf?.(preferredVariant(g.labels)) ?? preferredVariant(g.labels),
     kind: "claim",
     slug: null,
     tier: "self_stated",

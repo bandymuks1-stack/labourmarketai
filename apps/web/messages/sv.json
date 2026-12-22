@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Beskrivning",
     "formDescriptionPlaceholder": "Skick, tillgänglighet, villkor…",
     "formCountryLabel": "Land",
-    "formCountryPlaceholder": "t.ex. DE",
     "formLabelLabel": "Plats",
     "formLabelPlaceholder": "Stad eller region",
     "formPriceLabel": "Pris",
-    "priceHint": "Priset är valfritt och beskrivande. Ingen betalning tas emot här.",
+    "priceHint": "Ingen betalning tas emot här.",
     "save": "Spara",
     "saving": "Sparar…",
     "cancel": "Avbryt",
@@ -314,14 +313,14 @@
       "project_work": "Projekt- eller uppdragsarbete"
     },
     "formDomainLabel": "Område",
-    "formAmountLabel": "Prisbelopp",
+    "formAmountLabel": "Pris",
     "formCurrencyLabel": "Valuta",
     "formQuantityLabel": "Antal",
     "formQuantityPlaceholder": "t.ex. 30",
     "formUnitLabel": "Enhet",
     "formUnitPlaceholder": "t.ex. kg, st",
     "formExpiryLabel": "Tillgänglig till",
-    "formExpiryHint": "Valfritt. Belopp, antal och datum är beskrivande – ingen betalning tas emot här. Efter datumet visas annonsen inte längre för andra.",
+    "formExpiryHint": "Efter datumet visas annonsen inte längre för andra.",
     "domainFilterLabel": "Filtrera efter område",
     "actorFilterLabel": "Filtrera efter vem som erbjuder eller behöver",
     "actorKinds": {
@@ -400,7 +399,9 @@
       "paused": "Pausad – dold från sökningen. Publicera den igen när den är aktuell.",
       "closed": "Slutförd – dold från sökningen; konversationer och historik sparas.",
       "expired": "Utgången – dold från sökningen. Ändra slutdatumet och publicera den igen."
-    }
+    },
+    "formPriceNoteLabel": "Pris i ord",
+    "formPriceNotePlaceholder": "t.ex. enligt överenskommelse"
   },
   "quality": {
     "title": "Fel och kvalitet",
@@ -1022,6 +1023,44 @@
       },
       "league": {
         "title": "Divisioner och ligor"
+      },
+      "hours": {
+        "title": "Arbetstagarnas timmar",
+        "from": "Från",
+        "to": "Till",
+        "failed": "Timmarna kunde inte läsas in. Försök igen.",
+        "file": {
+          "columns": {
+            "worker": "Arbetstagare",
+            "date": "Datum",
+            "site": "Objekt",
+            "project": "Projekt",
+            "hours": "Timmar",
+            "days": "Dagar",
+            "confirmation": "Bekräftelse",
+            "source": "Källa",
+            "notCountedHours": "Ej medräknade timmar",
+            "notCountedDays": "Ej medräknade dagar",
+            "notCountedReason": "Varför ej medräknade",
+            "workerId": "Arbetstagar-ID"
+          },
+          "unknown": "Okänt",
+          "confirmation": {
+            "approved": "Bekräftad",
+            "awaiting": "Väntar på bekräftelse",
+            "recorded": "Registrerad, ej bekräftad",
+            "returned": "Återsänd för rättelse",
+            "rejected": "Avvisad"
+          },
+          "source": {
+            "company": "Företagets registrering",
+            "journal": "Arbetsjournal"
+          },
+          "notCounted": {
+            "rejected": "Avvisad",
+            "companyRecord": "Företaget har registrerat timmar för dagen"
+          }
+        }
       }
     },
     "journalWindow": {
@@ -7220,7 +7259,7 @@
     "pageTitle": "Tjänster",
     "pageLead": "Lista de verkliga tjänster du erbjuder och hantera dina egna erbjudanden.",
     "title": "Dina tjänsteerbjudanden",
-    "intro": "Verkliga tjänster som du erbjuder. Aktivera en för att göra den sökbar för inloggade medlemmar; utkast och pausade tjänster förblir privata för dig.",
+    "intro": "Aktivera en tjänst för att göra den sökbar för inloggade medlemmar; utkast och pausade tjänster förblir privata för dig.",
     "notAvailable": "Inte tillgängligt just nu.",
     "empty": "Inga tjänsteerbjudanden än. Lägg till den första verkliga tjänsten du erbjuder.",
     "addButton": "Lägg till en tjänst",
@@ -7233,7 +7272,6 @@
       "categoryLabel": "Kategori",
       "categoryPlaceholder": "t.ex. ytskikt",
       "countryLabel": "Land",
-      "countryPlaceholder": "t.ex. LT",
       "remoteLabel": "Kan utföras på distans",
       "rateLabel": "Pris (valfritt)",
       "rateHint": "Endast fritext – till exempel ett ungefärligt timpris.",
@@ -9254,7 +9292,7 @@
     "intro": "Välj ett av dina strukturerade behov för att se matchande arbetstagare, varför de passar, och sätta upp dem på kortlistan.",
     "visibilityNote": "Synligheten baseras på beredskap, förtroende och behörigheter – inte på betalning. Betald bredare åtkomst är inte aktiv ännu. Bara säkra, anonymiserade förhandsvisningar visas – inga falska annonser.",
     "pickDemand": "Välj ett behov",
-    "noDemands": "Du har inga behov ännu. Skapa ett behov från din översikt – efter granskning strukturerar teamet de färdigheter som krävs.",
+    "noDemands": "Du har inga behov ännu. Beskriv arbetet så ser du vem som passar.",
     "noDemandsCta": "Skapa ett behov",
     "teamOffersWaiting": "{count, plural, one {# teamerbjudande väntar på ditt svar} other {# teamerbjudanden väntar på ditt svar}}",
     "unstructuredTag": "krav inte bekräftade",
@@ -9573,7 +9611,8 @@
       "done": "{count, plural, one {# person sparad på er kortlista.} other {# personer sparade på er kortlista.}}",
       "partial": "Alla sparades inte: Några har ni redan tagit ställning till, eller så passar de inte längre. Listan nedan är uppdaterad.",
       "closed": "Det här behovet är stängt, så ingen sparades."
-    }
+    },
+    "needNotAvailable": "Det här behovet är inte tillgängligt här."
   },
   "planBoundary": {
     "title": "Vad varje plan omfattar",
@@ -9915,6 +9954,17 @@
       "unavailable": "Inte tillgängligt just nu.",
       "empty": "Inga prenumerationer ännu.",
       "manual": "manuell åsidosättning"
+    },
+    "invoicePlan": {
+      "title": "Plan mot faktura",
+      "organization": "Organisation",
+      "until": "Gäller till och med",
+      "invoice": "Fakturanummer",
+      "end": "Avsluta nu",
+      "invalid": "Kontrollera datumet och fakturanumret.",
+      "noOwner": "Organisationen har ingen ägare.",
+      "hasSubscription": "Organisationen har ett abonnemang som betalas med kort. Säg först upp det i Stripe.",
+      "openCheckout": "Organisationen har en oavslutad kortbetalning. Försök igen om 45 minuter."
     },
     "override": {
       "title": "Manuell pilotåtkomst",
@@ -11518,6 +11568,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gäller till och med {date}",
     "ordersClosed": "Nya betalda beställningar och planbyten är inte öppna ännu: villkoren för betaltjänster är inte publicerade. Inget debiteras.",
     "invoices": {
       "title": "Fakturor",
@@ -11586,7 +11637,8 @@
       "open": "Hantera abonnemang",
       "opening": "Öppnar…",
       "error": "Det gick inte att öppna faktureringsportalen",
-      "hint": "Öppnar betalleverantörens portal för att avsluta eller uppdatera betalningsmetoden."
+      "hint": "Öppnar betalleverantörens portal för att avsluta eller uppdatera betalningsmetoden.",
+      "choosePlan": "Välj en plan"
     },
     "refresh": {
       "cta": "Uppdatera faktureringsstatus",
@@ -11598,11 +11650,11 @@
       "hint": "Kontrollerar betalleverantören en gång för den här arbetsytan. Den läser bara - inget debiteras eller ändras."
     },
     "subscribe": {
-      "title": "START-plan",
       "cta": "Aktivera START-planen",
       "note": "Du skickas till Stripe Checkout; abonnemanget knyts till den här organisationen.",
       "chargedToday": "Ingen gratis provperiod: den första månaden debiteras i Stripe Checkout i dag och sedan varje månad tills du avslutar. Stripe visar det exakta beloppet innan du betalar.",
-      "ctaPlan": "Aktivera planen {plan}"
+      "ctaPlan": "Aktivera planen {plan}",
+      "priceExclVat": "{price} €/månad exkl. moms"
     },
     "tax": {
       "lastPayment": "Moms på den senaste betalningen",
@@ -14649,7 +14701,7 @@
         "locationCountry": "Ditt land",
         "countryCodePlaceholder": "t.ex. LT",
         "preferredCountries": "Önskade länder",
-        "preferredCountriesPlaceholder": "t.ex. NL, DE",
+        "preferredCountriesPlaceholder": "t.ex. Nederländerna, Tyskland",
         "salaryMin": "Lön från (€)",
         "salaryMax": "Lön till (€)",
         "willingToRelocate": "Villig att flytta?",
@@ -14657,7 +14709,7 @@
         "needsAccommodation": "Behöver du boende?",
         "availabilityNote": "Anteckning (valfritt)",
         "availabilityNotePlaceholder": "t.ex. tillgänglig från augusti, föredrar 2-veckorsrotationer",
-        "availableFrom": "Tillgänglig från (ÅÅÅÅ-MM-DD)",
+        "availableFrom": "Tillgänglig från",
         "demandDescription": "Beskriv förfrågan",
         "demandDescriptionPlaceholder": "T.ex.: behöver 4 murare i Kaunas från augusti, 3 månaders arbete, erfarenhet krävs",
         "demandRole": "Roll",
@@ -18426,7 +18478,12 @@
     "correct": "Rätta",
     "correctCancel": "Avbryt",
     "correctHint": "När du sparar skapas en ny post och den ursprungliga behålls bredvid — inget raderas.",
-    "rejectedNotCounted": "avvisad, räknas inte"
+    "rejectedNotCounted": "avvisad, räknas inte",
+    "exportLink": "Ladda ner arbetstagarnas timmar",
+    "noWorkers": "Ingen arbetstagare är ansluten till företaget ännu.",
+    "unconnected": "Importerade men ännu inte anslutna: {count, plural, one {# person} other {# personer}}.",
+    "unconnectedError": "Antalet importerade personer kunde inte läsas in.",
+    "inviteWorkers": "Bjud in arbetstagare"
   },
   "oauthConsent": {
     "title": "Bekräfta åtkomst",
@@ -20315,6 +20372,8 @@
       "offer_not_accepted": "Acceptera erbjudandet innan du tilldelar teamet.",
       "demand_closed": "Det här behovet är stängt, så erbjudandet kan inte accepteras.",
       "project_not_of_demand_owner": "Välj ett av dina egna projekt.",
+      "need_unreadable": "Erbjudandet kunde inte kontrolleras just nu. Inget ändrades; försök igen.",
+      "crew_changed": "Arbetslaget i erbjudandet har ändrats. Titta på arbetslaget och bekräfta igen.",
       "project_completed": "Det här projektet är avslutat.",
       "task_not_assignable": "Den här uppgiften kan inte ta emot ett team.",
       "object_not_assignable": "Den här arbetsplatsen kan inte ta emot ett team.",
@@ -21678,7 +21737,23 @@
     "terms": "Jag godkänner Villkoren för betaltjänster (version {version}).",
     "termsLink": "Läs villkoren",
     "business": "Jag är behörig att binda denna organisation, som köper som företag, inte som konsument.",
-    "required": "Kryssa i båda rutorna för att gå vidare till betalningen."
+    "required": "Kryssa i båda rutorna för att gå vidare till betalningen.",
+    "addVat": "Ange ett VAT-nummer inom EU",
+    "billingAddress": "Faktureringsadress",
+    "country": "Land",
+    "street": "Gatuadress och nummer",
+    "city": "Ort",
+    "postCode": "Postnummer",
+    "vatNumber": "VAT-nummer med landskod",
+    "vatHint": "Om VIES inte kan bekräfta ett VAT-nummer från ett annat EU-land gäller vanliga momsregler. Kontrollera totalbeloppet innan du betalar.",
+    "vatError": "Kontrollera land, adress och VAT-nummer. Du kan också fortsätta utan nummer.",
+    "replaceVat": "Enligt VIES är det sparade momsnumret ogiltigt. Jag godkänner att det tas bort från framtida fakturor och fortsätter utan det.",
+    "checkoutError": "Det gick inte att starta betalningen. Kontrollera prenumerationens status innan du försöker igen.",
+    "changeError": "Det gick inte att byta abonnemang. Kontrollera nuvarande abonnemang och planerade ändringar.",
+    "vatUnavailable": "Det sparade momsnumret kunde inte kontrolleras. Det är oförändrat. Försök igen senare.",
+    "vatCorrection": "Kontakta säljaren för att rätta faktureringsuppgifterna.",
+    "pendingDowngrade": "Ett billigare abonnemang är redan inplanerat. Om du vill avbryta bytet väljer du först att behålla det nuvarande abonnemanget. Därefter kan du beställa ett annat.",
+    "scheduleUnknown": "Den planerade ändringen kunde inte uppdateras säkert. Kontrollera abonnemanget eller kontakta säljaren."
   },
   "cvMarketReach": {
     "title": "Var ditt arbete efterfrågas",

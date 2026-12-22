@@ -1,5 +1,6 @@
 "use client";
 
+import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CvImportUpload } from "@/components/app/cv-import-upload";
@@ -137,7 +138,7 @@ export function WorkerCvFlow({
                 {claims.map((it) => (
                   <DetectedSuggestionCard
                     key={it.key}
-                    label={it.label}
+                    label={localizeCapabilityLabel(it.label, locale)}
                     hint={it.aiOrigin ? tClaims("aiSuggestionHint") : undefined}
                     status={it.status}
                     onConfirm={() => proposals.toggle(it.key, "confirmed")}

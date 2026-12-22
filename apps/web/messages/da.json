@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Beskrivelse",
     "formDescriptionPlaceholder": "Stand, tilgængelighed, vilkår…",
     "formCountryLabel": "Land",
-    "formCountryPlaceholder": "f.eks. DE",
     "formLabelLabel": "Placering",
     "formLabelPlaceholder": "By eller region",
     "formPriceLabel": "Pris",
-    "priceHint": "Prisen er valgfri og vejledende. Der modtages ingen betaling her.",
+    "priceHint": "Der modtages ingen betaling her.",
     "save": "Gem",
     "saving": "Gemmer…",
     "cancel": "Annuller",
@@ -314,14 +313,14 @@
       "project_work": "Projekt- eller kontraktarbejde"
     },
     "formDomainLabel": "Område",
-    "formAmountLabel": "Prisbeløb",
+    "formAmountLabel": "Pris",
     "formCurrencyLabel": "Valuta",
     "formQuantityLabel": "Mængde",
     "formQuantityPlaceholder": "f.eks. 30",
     "formUnitLabel": "Enhed",
     "formUnitPlaceholder": "f.eks. kg, stk.",
     "formExpiryLabel": "Tilgængelig indtil",
-    "formExpiryHint": "Valgfrit. Beløb, mængde og dato er vejledende — der modtages ingen betaling her. Efter datoen vises annoncen ikke længere for andre.",
+    "formExpiryHint": "Efter datoen vises annoncen ikke længere for andre.",
     "domainFilterLabel": "Filtrér efter område",
     "actorFilterLabel": "Filtrér efter, hvem der tilbyder eller har brug for",
     "actorKinds": {
@@ -400,7 +399,9 @@
       "paused": "Sat på pause — skjult fra søgning. Offentliggør den igen, når den er relevant.",
       "closed": "Afsluttet — skjult fra søgning; samtaler og historik bevares.",
       "expired": "Udløbet — skjult fra søgning. Ændr udløbsdatoen, og offentliggør den igen."
-    }
+    },
+    "formPriceNoteLabel": "Pris i ord",
+    "formPriceNotePlaceholder": "f.eks. efter aftale"
   },
   "quality": {
     "title": "Fejl og kvalitet",
@@ -1022,6 +1023,44 @@
       },
       "league": {
         "title": "Divisioner og ligaer"
+      },
+      "hours": {
+        "title": "Medarbejdernes timer",
+        "from": "Fra",
+        "to": "Til",
+        "failed": "Timerne kunne ikke læses. Prøv igen.",
+        "file": {
+          "columns": {
+            "worker": "Arbejdstager",
+            "date": "Dato",
+            "site": "Objekt",
+            "project": "Projekt",
+            "hours": "Timer",
+            "days": "Dage",
+            "confirmation": "Bekræftelse",
+            "source": "Kilde",
+            "notCountedHours": "Timer, der ikke er talt med",
+            "notCountedDays": "Dage, der ikke er talt med",
+            "notCountedReason": "Hvorfor ikke talt med",
+            "workerId": "Medarbejder-id"
+          },
+          "unknown": "Ukendt",
+          "confirmation": {
+            "approved": "Bekræftet",
+            "awaiting": "Afventer bekræftelse",
+            "recorded": "Registreret, ikke bekræftet",
+            "returned": "Sendt tilbage til rettelse",
+            "rejected": "Afvist"
+          },
+          "source": {
+            "company": "Virksomhedens registrering",
+            "journal": "Arbejdsjournal"
+          },
+          "notCounted": {
+            "rejected": "Afvist",
+            "companyRecord": "Virksomheden har registreret timer for dagen"
+          }
+        }
       }
     },
     "journalWindow": {
@@ -6759,7 +6798,7 @@
     "pageTitle": "Serviceydelser",
     "pageLead": "Angiv de reelle serviceydelser, du tilbyder, og administrer dine egne tilbud.",
     "title": "Dine serviceydelser",
-    "intro": "Reelle serviceydelser, du tilbyder. Aktivér en for at gøre den synlig for indloggede medlemmer; kladder og serviceydelser sat på pause forbliver private for dig.",
+    "intro": "Aktivér en serviceydelse for at gøre den synlig for indloggede medlemmer; kladder og serviceydelser sat på pause forbliver private for dig.",
     "notAvailable": "Ikke tilgængelig lige nu.",
     "empty": "Ingen serviceydelser endnu. Tilføj den første reelle serviceydelse, du tilbyder.",
     "addButton": "Tilføj en serviceydelse",
@@ -6772,7 +6811,6 @@
       "categoryLabel": "Kategori",
       "categoryPlaceholder": "f.eks. finish",
       "countryLabel": "Land",
-      "countryPlaceholder": "f.eks. LT",
       "remoteLabel": "Kan udføres på afstand",
       "rateLabel": "Pris (valgfrit)",
       "rateHint": "Kun fritekst — f.eks. en vejledende timepris.",
@@ -8793,7 +8831,7 @@
     "intro": "Vælg et af dine strukturerede behov for at se matchende arbejdere, hvorfor de passer, og tilføj dem til en shortlist.",
     "visibilityNote": "Synlighed er baseret på parathed, tillid og tilladelser — ikke betaling. Betalt bredere adgang er ikke aktiv endnu. Kun sikre, anonymiserede forhåndsvisninger vises — ingen falske annoncer.",
     "pickDemand": "Vælg et behov",
-    "noDemands": "Du har ingen behov endnu. Opret et behov først, og strukturér derefter de krævede færdigheder.",
+    "noDemands": "Du har ingen behov endnu. Beskriv arbejdet, og se, hvem der passer.",
     "noDemandsCta": "Opret et behov",
     "teamOffersWaiting": "{count, plural, one {# teamtilbud venter på dit svar} other {# teamtilbud venter på dit svar}}",
     "unstructuredTag": "ikke struktureret",
@@ -8804,7 +8842,7 @@
       "badge": "Faglig match ikke vurderet",
       "ownWords": "Alt, hvad der vises om denne person, kommer fra vedkommendes egen profil; intet her er sammenlignet med behovet."
     },
-    "needsSetup": "Scouting er ikke tilgængelig i dette miljø endnu.",
+    "needsSetup": "Kunne ikke indlæses. Prøv igen.",
     "noCandidates": "Ingen matchende arbejdere endnu til dette behov.",
     "namePlaceholder": "Arbejder",
     "skillFit": "{matched}/{total} krævede færdigheder, {confirmed} bekræftet af leder",
@@ -9112,7 +9150,8 @@
       "done": "{count, plural, one {# person gemt på jeres shortliste.} other {# personer gemt på jeres shortliste.}}",
       "partial": "Ikke alle blev gemt: Der er taget stilling til nogle i mellemtiden, eller de passer ikke længere. Listen nedenfor er opdateret.",
       "closed": "Dette behov er lukket, så ingen blev gemt."
-    }
+    },
+    "needNotAvailable": "Dette behov er ikke tilgængeligt her."
   },
   "planBoundary": {
     "title": "Hvad hvert abonnement omfatter",
@@ -9454,6 +9493,17 @@
       "unavailable": "Ikke tilgængelig lige nu.",
       "empty": "Ingen abonnementer endnu.",
       "manual": "manuel tilsidesættelse"
+    },
+    "invoicePlan": {
+      "title": "Abonnement på faktura",
+      "organization": "Organisation",
+      "until": "Gælder til og med",
+      "invoice": "Fakturanummer",
+      "end": "Afslut nu",
+      "invalid": "Kontrollér datoen og fakturanummeret.",
+      "noOwner": "Organisationen har ingen ejer.",
+      "hasSubscription": "Organisationen har et abonnement med kortbetaling. Opsig det først i Stripe.",
+      "openCheckout": "Organisationen har en uafsluttet kortbetaling. Prøv igen om 45 minutter."
     },
     "override": {
       "title": "Manuel pilotadgang",
@@ -11057,6 +11107,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gælder til og med {date}",
     "ordersClosed": "Nye betalte bestillinger og planskift er ikke åbne endnu: vilkårene for betalte tjenester er ikke offentliggjort. Intet opkræves.",
     "invoices": {
       "title": "Fakturaer",
@@ -11125,7 +11176,8 @@
       "open": "Administrer abonnement",
       "opening": "Åbner…",
       "error": "Faktureringsportalen kunne ikke åbnes",
-      "hint": "Åbner betalingsudbyderens portal, hvor du kan opsige eller opdatere betalingsmetoden."
+      "hint": "Åbner betalingsudbyderens portal, hvor du kan opsige eller opdatere betalingsmetoden.",
+      "choosePlan": "Vælg en plan"
     },
     "refresh": {
       "cta": "Opdater faktureringsstatus",
@@ -11137,11 +11189,11 @@
       "hint": "Kontrollerer betalingsudbyderen én gang for dette arbejdsområde. Den læser kun - intet opkræves eller ændres."
     },
     "subscribe": {
-      "title": "START-abonnement",
       "cta": "Aktivér START-abonnementet",
       "note": "Du sendes videre til Stripe Checkout; abonnementet knyttes til denne organisation.",
       "chargedToday": "Ingen gratis prøveperiode: den første måned opkræves i Stripe Checkout i dag og derefter hver måned, indtil du opsiger. Stripe viser det præcise beløb, før du betaler.",
-      "ctaPlan": "Aktivér planen {plan}"
+      "ctaPlan": "Aktivér planen {plan}",
+      "priceExclVat": "{price} €/md. ekskl. moms"
     },
     "tax": {
       "lastPayment": "Moms på den seneste betaling",
@@ -14188,7 +14240,7 @@
         "locationCountry": "Dit land",
         "countryCodePlaceholder": "f.eks. LT",
         "preferredCountries": "Foretrukne lande",
-        "preferredCountriesPlaceholder": "f.eks. NL, DE",
+        "preferredCountriesPlaceholder": "f.eks. Holland, Tyskland",
         "salaryMin": "Løn fra (€)",
         "salaryMax": "Løn til (€)",
         "willingToRelocate": "Villig til at flytte?",
@@ -14196,7 +14248,7 @@
         "needsAccommodation": "Brug for indkvartering?",
         "availabilityNote": "Note (valgfrit)",
         "availabilityNotePlaceholder": "f.eks. tilgængelig fra august, foretrækker 2-ugers rotationer",
-        "availableFrom": "Ledig fra (ÅÅÅÅ-MM-DD)",
+        "availableFrom": "Ledig fra",
         "demandDescription": "Beskriv behovet",
         "demandDescriptionPlaceholder": "F.eks.: 4 murere i Kaunas fra august, 3 måneders arbejde, erfaring kræves",
         "demandRole": "Rolle",
@@ -17965,7 +18017,12 @@
     "correct": "Ret",
     "correctCancel": "Annullér",
     "correctHint": "Ved at gemme oprettes en ny post, og den oprindelige bevares ved siden af — intet slettes.",
-    "rejectedNotCounted": "afvist, tælles ikke med"
+    "rejectedNotCounted": "afvist, tælles ikke med",
+    "exportLink": "Hent medarbejdernes timer",
+    "noWorkers": "Ingen medarbejder er tilknyttet virksomheden endnu.",
+    "unconnected": "Importeret, men endnu ikke tilknyttet: {count, plural, one {# person} other {# personer}}.",
+    "unconnectedError": "Antallet af importerede personer kunne ikke læses.",
+    "inviteWorkers": "Inviter medarbejdere"
   },
   "oauthConsent": {
     "title": "Bekræft adgang",
@@ -21294,7 +21351,23 @@
     "terms": "Jeg accepterer vilkårene for betalte tjenester (version {version}).",
     "termsLink": "Læs vilkårene",
     "business": "Jeg er bemyndiget til at forpligte denne organisation, som køber som virksomhed, ikke som forbruger.",
-    "required": "Sæt kryds i begge felter for at fortsætte til betaling."
+    "required": "Sæt kryds i begge felter for at fortsætte til betaling.",
+    "addVat": "Angiv et EU-momsnummer",
+    "billingAddress": "Faktureringsadresse",
+    "country": "Land",
+    "street": "Gade og husnummer",
+    "city": "By",
+    "postCode": "Postnummer",
+    "vatNumber": "EU-momsnummer med landekode",
+    "vatHint": "Hvis VIES ikke kan bekræfte et momsnummer fra et andet EU-land, gælder de almindelige momsregler. Kontrollér det samlede beløb før betaling.",
+    "vatError": "Kontrollér land, adresse og momsnummer. Du kan også fortsætte uden et nummer.",
+    "replaceVat": "Ifølge VIES er det gemte momsnummer ugyldigt. Jeg accepterer at fjerne det fra fremtidige fakturaer og fortsætte uden det.",
+    "checkoutError": "Betalingen kunne ikke startes. Kontrollér abonnementets status, før du prøver igen.",
+    "changeError": "Abonnementet kunne ikke ændres. Kontrollér det nuværende abonnement og de planlagte ændringer.",
+    "vatUnavailable": "Det gemte momsnummer kunne ikke kontrolleres. Det er uændret. Prøv igen senere.",
+    "vatCorrection": "Kontakt sælgeren for at rette faktureringsoplysningerne.",
+    "pendingDowngrade": "Et billigere abonnement er allerede planlagt. Hvis du vil annullere skiftet, skal du først vælge at beholde dit nuværende abonnement. Derefter kan du bestille et andet.",
+    "scheduleUnknown": "Den planlagte ændring kunne ikke opdateres sikkert. Kontrollér abonnementet, eller kontakt sælgeren."
   },
   "leagues": {
     "person": {

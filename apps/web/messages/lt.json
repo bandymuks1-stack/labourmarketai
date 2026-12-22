@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Aprašymas",
     "formDescriptionPlaceholder": "Būklė, prieinamumas, sąlygos…",
     "formCountryLabel": "Šalis",
-    "formCountryPlaceholder": "pvz. DE",
     "formLabelLabel": "Vieta",
     "formLabelPlaceholder": "Miestas ar regionas",
     "formPriceLabel": "Kaina",
-    "priceHint": "Kaina neprivaloma ir aprašomoji. Mokėjimai čia nevykdomi.",
+    "priceHint": "Mokėjimai čia nevykdomi.",
     "save": "Išsaugoti",
     "saving": "Saugoma…",
     "cancel": "Atšaukti",
@@ -314,14 +313,14 @@
       "project_work": "Projektas ar sutartinis darbas"
     },
     "formDomainLabel": "Sritis",
-    "formAmountLabel": "Kainos suma",
+    "formAmountLabel": "Kaina",
     "formCurrencyLabel": "Valiuta",
     "formQuantityLabel": "Kiekis",
     "formQuantityPlaceholder": "pvz. 30",
     "formUnitLabel": "Matavimo vienetas",
     "formUnitPlaceholder": "pvz. kg, vnt.",
     "formExpiryLabel": "Galioja iki",
-    "formExpiryHint": "Neprivaloma. Suma, kiekis ir data yra aprašomieji — mokėjimai čia nevykdomi. Po šios datos skelbimas kitiems nebematomas.",
+    "formExpiryHint": "Po šios datos skelbimas kitiems nebematomas.",
     "domainFilterLabel": "Filtruoti pagal sritį",
     "actorFilterLabel": "Filtruoti pagal siūlytoją ar ieškotoją",
     "actorKinds": {
@@ -400,7 +399,9 @@
       "paused": "Pristabdytas — paslėptas iš paieškos. Paskelbkite iš naujo, kai vėl bus aktualu.",
       "closed": "Užbaigtas — paslėptas iš paieškos, pokalbiai ir istorija išsaugoti.",
       "expired": "Pasibaigęs — paslėptas iš paieškos. Pakeiskite galiojimo datą ir paskelbkite iš naujo."
-    }
+    },
+    "formPriceNoteLabel": "Kaina žodžiais",
+    "formPriceNotePlaceholder": "pvz. sutartinė"
   },
   "quality": {
     "title": "Defektai ir kokybė",
@@ -1022,6 +1023,44 @@
       },
       "league": {
         "title": "Divizionai ir lygos"
+      },
+      "hours": {
+        "title": "Darbuotojų valandos",
+        "from": "Nuo",
+        "to": "Iki",
+        "failed": "Nepavyko nuskaityti valandų. Bandykite dar kartą.",
+        "file": {
+          "columns": {
+            "worker": "Darbuotojas",
+            "date": "Data",
+            "site": "Objektas",
+            "project": "Projektas",
+            "hours": "Valandos",
+            "days": "Dienos",
+            "confirmation": "Patvirtinimas",
+            "source": "Šaltinis",
+            "notCountedHours": "Neįskaitytos valandos",
+            "notCountedDays": "Neįskaitytos dienos",
+            "notCountedReason": "Neįskaitymo priežastis",
+            "workerId": "Darbuotojo ID"
+          },
+          "unknown": "Nežinoma",
+          "confirmation": {
+            "approved": "Patvirtinta",
+            "awaiting": "Laukia patvirtinimo",
+            "recorded": "Įrašyta, nepatvirtinta",
+            "returned": "Grąžinta taisyti",
+            "rejected": "Atmesta"
+          },
+          "source": {
+            "company": "Įmonės apskaita",
+            "journal": "Darbo žurnalas"
+          },
+          "notCounted": {
+            "rejected": "Atmesta",
+            "companyRecord": "Tos dienos valandas įrašė įmonė"
+          }
+        }
       }
     },
     "journalWindow": {
@@ -7220,7 +7259,7 @@
     "pageTitle": "Paslaugos",
     "pageLead": "Išvardykite realias paslaugas, kurias siūlote, ir tvarkykite savo pasiūlymus.",
     "title": "Jūsų paslaugų pasiūlymai",
-    "intro": "Realios jūsų siūlomos paslaugos. Aktyvuokite paslaugą, kad ją rastų prisijungę nariai; juodraščiai ir pristabdytos paslaugos lieka matomos tik jums.",
+    "intro": "Aktyvuokite paslaugą, kad ją rastų prisijungę nariai; juodraščiai ir pristabdytos paslaugos lieka matomos tik jums.",
     "notAvailable": "Šiuo metu nepasiekiama.",
     "empty": "Paslaugų pasiūlymų dar nėra. Pridėkite pirmą realią paslaugą, kurią siūlote.",
     "addButton": "Pridėti paslaugą",
@@ -7233,7 +7272,6 @@
       "categoryLabel": "Kategorija",
       "categoryPlaceholder": "pvz. apdaila",
       "countryLabel": "Šalis",
-      "countryPlaceholder": "pvz. LT",
       "remoteLabel": "Gali būti atliekama nuotoliniu būdu",
       "rateLabel": "Įkainis (nebūtina)",
       "rateHint": "Tik laisvas tekstas — pavyzdžiui, orientacinis valandinis įkainis.",
@@ -9254,7 +9292,7 @@
     "intro": "Pasirinkite vieną iš savo struktūruotų poreikių, kad matytumėte tinkamus darbuotojus, kodėl jie tinka, ir įtrauktumėte juos į trumpąjį sąrašą.",
     "visibilityNote": "Matomumas remiasi pasirengimu, patikimumu ir leidimais — ne mokėjimu. Mokama platesnė prieiga dar neaktyvi. Rodomos tik saugios, anonimizuotos peržiūros — jokių netikrų skelbimų.",
     "pickDemand": "Pasirinkite poreikį",
-    "noDemands": "Kol kas neturite poreikių. Sukurkite poreikį skydelyje — po peržiūros komanda sustruktūruos reikalingus gebėjimus.",
+    "noDemands": "Poreikių dar nėra. Aprašykite, kokio darbo reikia, ir matysite, kas jam tinka.",
     "noDemandsCta": "Sukurti poreikį",
     "teamOffersWaiting": "{count, plural, one {# komandos pasiūlymas laukia jūsų atsakymo} few {# komandų pasiūlymai laukia jūsų atsakymo} other {# komandų pasiūlymų laukia jūsų atsakymo}}",
     "unstructuredTag": "reikalavimai nepatvirtinti",
@@ -9573,7 +9611,8 @@
       "done": "{count, plural, one {# žmogus išsaugotas trumpajame sąraše.} few {# žmonės išsaugoti trumpajame sąraše.} many {# žmogaus išsaugota trumpajame sąraše.} other {# žmonių išsaugota trumpajame sąraše.}}",
       "partial": "Ne visi išsaugoti: dėl kai kurių jau apsispręsta arba jie nebetinka. Sąrašas žemiau atnaujintas.",
       "closed": "Šis poreikis uždarytas, todėl niekas neišsaugotas."
-    }
+    },
+    "needNotAvailable": "Šis poreikis čia nepasiekiamas."
   },
   "planBoundary": {
     "title": "Ką apima kiekvienas planas",
@@ -9915,6 +9954,17 @@
       "unavailable": "Šiuo metu nepasiekiama.",
       "empty": "Prenumeratų dar nėra.",
       "manual": "rankinis override"
+    },
+    "invoicePlan": {
+      "title": "Pagal sąskaitą apmokėtas planas",
+      "organization": "Organizacija",
+      "until": "Galioja iki",
+      "invoice": "Sąskaitos numeris",
+      "end": "Nutraukti dabar",
+      "invalid": "Patikrinkite datą ir sąskaitos numerį.",
+      "noOwner": "Ši organizacija neturi savininko.",
+      "hasSubscription": "Ši organizacija turi kortele mokamą prenumeratą. Pirmiausia atšaukite ją „Stripe“ sistemoje.",
+      "openCheckout": "Šios organizacijos mokėjimas kortele nebaigtas. Bandykite dar kartą po 45 minučių."
     },
     "override": {
       "title": "Rankinė piloto prieiga",
@@ -11518,6 +11568,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Galioja iki {date}",
     "ordersClosed": "Nauji mokami užsakymai ir plano keitimas dar neatidaryti: Mokamų paslaugų sąlygos dar nepaskelbtos. Niekas nenuskaičiuojama.",
     "invoices": {
       "title": "Sąskaitos faktūros",
@@ -11586,7 +11637,8 @@
       "open": "Tvarkyti prenumeratą",
       "opening": "Atidaroma…",
       "error": "Nepavyko atidaryti mokėjimų portalo",
-      "hint": "Atidaro mokėjimų teikėjo portalą, kuriame galima atšaukti prenumeratą ar pakeisti mokėjimo priemonę."
+      "hint": "Atidaro mokėjimų teikėjo portalą, kuriame galima atšaukti prenumeratą ar pakeisti mokėjimo priemonę.",
+      "choosePlan": "Pasirinkti planą"
     },
     "refresh": {
       "cta": "Atnaujinti mokėjimų būseną",
@@ -11598,11 +11650,11 @@
       "hint": "Vieną kartą pasitikrina mokėjimų tiekėją šiai darbo erdvei. Tik skaito - niekas nenuskaičiuojama ir nekeičiama."
     },
     "subscribe": {
-      "title": "Planas „START“",
       "cta": "Aktyvuoti planą „START“",
       "note": "Nukreipsime jus į Stripe Checkout; prenumerata susiejama su šia organizacija.",
       "chargedToday": "Be nemokamo bandomojo laikotarpio: pirmas mėnuo apmokamas šiandien per Stripe Checkout, vėliau kas mėnesį, kol atšauksite. Prieš mokant Stripe parodys tikslią sumą.",
-      "ctaPlan": "Aktyvuoti planą „{plan}“"
+      "ctaPlan": "Aktyvuoti planą „{plan}“",
+      "priceExclVat": "{price} €/mėn. be PVM"
     },
     "tax": {
       "lastPayment": "PVM paskutiniame mokėjime",
@@ -14649,7 +14701,7 @@
         "locationCountry": "Jūsų šalis",
         "countryCodePlaceholder": "Pvz., LT",
         "preferredCountries": "Norimos šalys",
-        "preferredCountriesPlaceholder": "Pvz., NL, DE",
+        "preferredCountriesPlaceholder": "Pvz., Nyderlandai, Vokietija",
         "salaryMin": "Atlygis nuo (€)",
         "salaryMax": "Atlygis iki (€)",
         "willingToRelocate": "Ar sutinki persikelti?",
@@ -14657,7 +14709,7 @@
         "needsAccommodation": "Ar reikia apgyvendinimo?",
         "availabilityNote": "Pastaba (nebūtina)",
         "availabilityNotePlaceholder": "Pvz., laisvas nuo rugpjūčio, mieliau 2 savaičių pamainos",
-        "availableFrom": "Galiu nuo (YYYY-MM-DD)",
+        "availableFrom": "Galiu nuo",
         "demandDescription": "Aprašykite užklausą",
         "demandDescriptionPlaceholder": "Pvz.: reikia 4 mūrininkų Kaune nuo rugpjūčio, darbas 3 mėn., reikalinga patirtis",
         "demandRole": "Pareigos / rolė",
@@ -18426,7 +18478,12 @@
     "correct": "Taisyti",
     "correctCancel": "Atšaukti",
     "correctHint": "Išsaugojus sukuriamas naujas įrašas, o pradinis lieka šalia — niekas neištrinama.",
-    "rejectedNotCounted": "atmesta, neįskaičiuota"
+    "rejectedNotCounted": "atmesta, neįskaičiuota",
+    "exportLink": "Atsisiųsti darbuotojų valandas",
+    "noWorkers": "Prie įmonės dar neprijungtas nė vienas darbuotojas.",
+    "unconnected": "Importuota, bet dar neprijungta: {count, plural, one {# žmogus} few {# žmonės} many {# žmogaus} other {# žmonių}}.",
+    "unconnectedError": "Nepavyko nuskaityti importuotų žmonių skaičiaus.",
+    "inviteWorkers": "Pakviesti darbuotojus"
   },
   "oauthConsent": {
     "title": "Prieigos patvirtinimas",
@@ -20315,6 +20372,8 @@
       "offer_not_accepted": "Prieš priskiriant komandą, priimkite pasiūlymą.",
       "demand_closed": "Šis poreikis uždarytas, todėl pasiūlymo priimti negalima.",
       "project_not_of_demand_owner": "Pasirinkite vieną iš savo projektų.",
+      "need_unreadable": "Dabar nepavyko patikrinti pasiūlymo. Niekas nepakeista; bandykite dar kartą.",
+      "crew_changed": "Šio pasiūlymo brigada pasikeitė. Peržiūrėkite brigadą ir patvirtinkite iš naujo.",
       "project_completed": "Šis projektas užbaigtas.",
       "task_not_assignable": "Šiai užduočiai komandos priskirti negalima.",
       "object_not_assignable": "Šiai darbo vietai komandos priskirti negalima.",
@@ -21678,7 +21737,23 @@
     "terms": "Sutinku su Mokamų paslaugų sąlygomis (versija {version}).",
     "termsLink": "Skaityti sąlygas",
     "business": "Esu įgaliotas (-a) įpareigoti šią organizaciją, kuri perka kaip verslo klientas, ne kaip vartotojas.",
-    "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo."
+    "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo.",
+    "addVat": "Pateikti ES PVM mokėtojo kodą",
+    "billingAddress": "Sąskaitos adresas",
+    "country": "Valstybė",
+    "street": "Gatvė, namo numeris",
+    "city": "Miestas",
+    "postCode": "Pašto kodas",
+    "vatNumber": "ES PVM mokėtojo kodas su šalies priešdėliu",
+    "vatHint": "Jei kitos ES valstybės PVM kodo nepavyks patvirtinti per VIES, bus taikomos įprastos PVM taisyklės. Prieš mokėdami patikrinkite galutinę sumą.",
+    "vatError": "Patikrinkite valstybę, adresą ir PVM kodą. Galite tęsti ir be kodo.",
+    "replaceVat": "VIES nurodo, kad išsaugotas PVM kodas negalioja. Sutinku pašalinti šį kodą iš būsimų sąskaitų ir tęsti be jo.",
+    "checkoutError": "Mokėjimo pradėti nepavyko. Patikrinkite prenumeratos būseną prieš bandydami dar kartą.",
+    "changeError": "Plano pakeisti nepavyko. Patikrinkite esamą planą ir suplanuotus pakeitimus.",
+    "vatUnavailable": "Nepavyko patikrinti išsaugoto PVM kodo. Bandykite vėliau. Kodas nepakeistas.",
+    "vatCorrection": "Dėl sąskaitos duomenų patikslinimo susisiekite su pardavėju.",
+    "pendingDowngrade": "Jau suplanuotas perėjimas į pigesnį planą. Jei norite jį atšaukti, pirmiausia pasirinkite išlaikyti dabartinį planą. Po to galėsite užsakyti kitą.",
+    "scheduleUnknown": "Suplanuoto pakeitimo saugiai pakeisti nepavyko. Pasitikrinkite prenumeratą arba susisiekite su pardavėju."
   },
   "cvMarketReach": {
     "title": "Kur ieškoma jūsų darbo",
