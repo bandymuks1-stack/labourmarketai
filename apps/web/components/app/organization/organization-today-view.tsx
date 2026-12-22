@@ -17,6 +17,7 @@ import type { TodayViewAmount, TodayViewWorkLoad } from "@/lib/company/organizat
 import { loadOrganizationTodayView } from "@/lib/company/organization-today-view";
 import type { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { Link } from "@/lib/i18n/navigation";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { quickConfirmEntryView } from "@/lib/journal/quick-confirm-model";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { dateLocale } from "@/lib/time/display";
@@ -256,7 +257,7 @@ export async function OrganizationTodayView({
                   <div key={fact.key} className="relative flex min-h-11 flex-col gap-0.5" data-testid={`organization-today-fact-${fact.key}`}>
                     <dt className="text-xs leading-snug text-text-secondary">
                       {fact.value ? (
-                        <Link href={ORGANIZATION_TODAY_HREF[fact.key] as "/dashboard"} prefetch={false} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan hover:text-brand-blue">
+                        <Link href={keepWorkspaceParam(ORGANIZATION_TODAY_HREF[fact.key], organizationId) as "/dashboard"} prefetch={false} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan hover:text-brand-blue">
                           {tToday(fact.key)}
                         </Link>
                       ) : (

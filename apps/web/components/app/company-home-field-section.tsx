@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
+import { keepWorkspaceParam, workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import {
   AlertTriangle,
   ArrowRight,
@@ -373,12 +373,14 @@ export async function CompanyHomeFieldSection({
     partners.agencies !== null || partners.clients !== null || partners.teams !== null;
   const partnerCount = agencyRows.length + clientRows.length + teamRows.length;
 
-  const projectsHref = "/dashboard/projects" as "/dashboard";
-  const planningHref = "/dashboard/company/planning" as "/dashboard";
+  /** Every door names the organization this home was read for. */
+  const own = (href: string) => keepWorkspaceParam(href, capabilityOrgId) as "/dashboard";
+  const projectsHref = own("/dashboard/projects");
+  const planningHref = own("/dashboard/company/planning");
   const inviteHref = WORKER_INVITE_HREF as "/dashboard";
-  const teamHref = "/dashboard/company/people#company-team" as "/dashboard";
+  const teamHref = own("/dashboard/company/people#company-team");
   /** The planning timeline, opened on the week that holds this day. */
-  const weekHref = (iso: string) => `/dashboard/company/planning?from=${iso.slice(0, 10)}#roster-timeline` as "/dashboard";
+  const weekHref = (iso: string) => own(`/dashboard/company/planning?from=${iso.slice(0, 10)}#roster-timeline`);
   // An agency invites a CLIENT on the partners door (the agency bridge): the
   // invitation there also creates the agency-client connection the client
   // confirms. The generic invite page would send a bare company invitation
@@ -390,8 +392,8 @@ export async function CompanyHomeFieldSection({
   // The doors (IA 2026-09-16): a need is asked for on the Needs door, a
   // partner's invitation is answered on the Partners door — never an anchor
   // into a section this screen no longer holds.
-  const needsHref = "/dashboard/company/needs#demand-intake" as "/dashboard";
-  const partnersHref = "/dashboard/company/partners#company-partners-bridge" as "/dashboard";
+  const needsHref = own("/dashboard/company/needs#demand-intake");
+  const partnersHref = own("/dashboard/company/partners#company-partners-bridge");
 
   return (
     <>
@@ -496,7 +498,7 @@ export async function CompanyHomeFieldSection({
                         rows={g.rows.map((p) => ({
                           id: p.projectId,
                           title: p.title,
-                          href: riskSignalHref(p.projectId, g.code),
+                          href: own(riskSignalHref(p.projectId, g.code)),
                         }))}
                       >
                         {riskLine(
@@ -515,7 +517,7 @@ export async function CompanyHomeFieldSection({
                         rows={unknown.map((p) => ({
                           id: p.projectId,
                           title: p.title,
-                          href: `/dashboard/projects/${p.projectId}/operations`,
+                          href: own(`/dashboard/projects/${p.projectId}/operations`),
                         }))}
                       >
                         {t("projects.riskUnknown")}
@@ -574,7 +576,7 @@ export async function CompanyHomeFieldSection({
                     <div className="flex min-w-0 flex-col gap-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
-                          href={`/dashboard/projects/${p.projectId}` as "/dashboard"}
+                          href={own(`/dashboard/projects/${p.projectId}`)}
                           className="min-w-0 break-words font-display text-base font-semibold text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
                           data-testid="company-home-project-open"
                         >
@@ -585,7 +587,7 @@ export async function CompanyHomeFieldSection({
                         </span>
                       </div>
                       <Link
-                        href={`/dashboard/projects/${p.projectId}#stadium-field` as "/dashboard"}
+                        href={own(`/dashboard/projects/${p.projectId}#stadium-field`)}
                         className={`flex w-fit flex-wrap items-center gap-1.5 rounded-control ${ROW_LINK}`}
                         data-testid="company-home-project-people"
                       >
@@ -612,7 +614,7 @@ export async function CompanyHomeFieldSection({
                           {ownRisk.map((s) => (
                             <li key={s.code}>
                               <Link
-                                href={riskSignalHref(p.projectId, s.code) as "/dashboard"}
+                                href={own(riskSignalHref(p.projectId, s.code))}
                                 className={`inline-flex items-center gap-1.5 rounded-control text-meta text-text-primary ${ROW_LINK}`}
                                 data-testid="company-home-project-risk"
                               >
@@ -626,7 +628,7 @@ export async function CompanyHomeFieldSection({
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2">
                         <Link
-                          href={`/dashboard/projects/${p.projectId}/operations` as "/dashboard"}
+                          href={own(`/dashboard/projects/${p.projectId}/operations`)}
                           className={PRIMARY_LINK}
                           data-testid="company-home-project-operations"
                         >
@@ -642,7 +644,7 @@ export async function CompanyHomeFieldSection({
                       <div className="mt-2 grid gap-3 md:grid-cols-3">
                     {/* NOW — a fact from stage status */}
                     <Link
-                      href={`/dashboard/projects/${p.projectId}/operations#project-stages` as "/dashboard"}
+                      href={own(`/dashboard/projects/${p.projectId}/operations#project-stages`)}
                       className={`flex min-w-0 flex-col gap-1 rounded-control bg-ink-900/40 px-3 py-2 ${TONE_EDGE[nowTone]} ${ROW_LINK}`}
                     >
                       <span className="font-mono text-meta uppercase tracking-label text-text-muted">
@@ -674,7 +676,7 @@ export async function CompanyHomeFieldSection({
 
                     {/* NEXT — derived from the stage order, said so */}
                     <Link
-                      href={`/dashboard/projects/${p.projectId}/operations#project-stages` as "/dashboard"}
+                      href={own(`/dashboard/projects/${p.projectId}/operations#project-stages`)}
                       className={`flex min-w-0 flex-col gap-1 rounded-control bg-ink-900/40 px-3 py-2 ${TONE_EDGE.next} ${ROW_LINK}`}
                     >
                       <span className="font-mono text-meta uppercase tracking-label text-text-muted">
@@ -719,7 +721,7 @@ export async function CompanyHomeFieldSection({
                           {p.risk.map((s) => (
                             <li key={s.code}>
                               <Link
-                                href={riskSignalHref(p.projectId, s.code) as "/dashboard"}
+                                href={own(riskSignalHref(p.projectId, s.code))}
                                 className={`inline-flex items-center gap-1.5 rounded-control text-sm text-text-primary ${ROW_LINK}`}
                                 data-testid="company-home-project-risk"
                               >
@@ -1011,7 +1013,7 @@ export async function CompanyHomeFieldSection({
                   </Link>
                 ) : (
                   <Link
-                    href={`/dashboard/company/scouting?request=${n.id}` as "/dashboard"}
+                    href={own(`/dashboard/company/scouting?request=${n.id}`)}
                     className={`${ACTION_LINK} w-fit ${STRETCHED}`}
                     data-testid="company-home-need-open"
                   >
@@ -1053,7 +1055,7 @@ export async function CompanyHomeFieldSection({
                     </span>
                   </span>
                   <Link
-                    href={riskSignalHref(g.projectId, "missing_documents") as "/dashboard"}
+                    href={own(riskSignalHref(g.projectId, "missing_documents"))}
                     className={`${ACTION_LINK} w-fit ${STRETCHED}`}
                   >
                     {t("missing.gapsCta")}
@@ -1188,7 +1190,7 @@ export async function CompanyHomeFieldSection({
                 ))}
                 {clientRows.map((c) => (
                   <li key={c.id} data-testid="company-home-partner-client">
-                    <Link href={`/dashboard/company/partners#agency-client-${c.id}` as "/dashboard"} className={`${PARTNER_ROW} ${TONE_EDGE.quiet}`}>
+                    <Link href={own(`/dashboard/company/partners#agency-client-${c.id}`)} className={`${PARTNER_ROW} ${TONE_EDGE.quiet}`}>
                       <span className="min-w-0 break-words text-sm text-text-primary">{c.name}</span>
                       <span className="text-meta text-text-secondary">{t("partners.client")}</span>
                     </Link>
@@ -1196,7 +1198,7 @@ export async function CompanyHomeFieldSection({
                 ))}
                 {teamRows.map((tm) => (
                   <li key={tm.id} data-testid="company-home-partner-team">
-                    <Link href={teamCardHref(tm.id) as "/dashboard"} className={`${PARTNER_ROW} ${TONE_EDGE.quiet}`}>
+                    <Link href={own(teamCardHref(tm.id))} className={`${PARTNER_ROW} ${TONE_EDGE.quiet}`}>
                       <span className="min-w-0 break-words text-sm text-text-primary">{tm.name}</span>
                       <span className="text-meta text-text-secondary">
                         {t("partners.team")} · {t("partners.members", { count: tm.members })}

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { PersonName } from "@/components/app/identity/person-name";
 import { ORGANIZATION_TODAY_HREF } from "@/lib/planning/organization-today-links";
 import type { OrganizationToday } from "@/lib/planning/organization-today";
@@ -22,8 +23,11 @@ import { ExplainMore } from "@/components/app/premium/disclosure";
  */
 export async function OrganizationTodayPanel({
   state,
+  workspaceId = null,
 }: {
   state: OrganizationToday;
+  /** The organization the facts were read for. */
+  workspaceId?: string | null;
 }) {
   if (!state.applied) return null;
   const t = await getTranslations("workforcePlanning.organizationToday");
@@ -38,31 +42,35 @@ export async function OrganizationTodayPanel({
       </h2>
 
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Fact label={t("roster")} value={state.roster} t={t} testId="roster" href={ORGANIZATION_TODAY_HREF.roster} />
+        <Fact label={t("roster")} value={state.roster} t={t} testId="roster" href={keepWorkspaceParam(ORGANIZATION_TODAY_HREF.roster, workspaceId)} />
         <Fact
           label={t("pendingDecisions")}
           value={state.pendingAbsenceDecisions}
           t={t}
-          testId="pending-decisions" href={ORGANIZATION_TODAY_HREF.pendingDecisions}
+          testId="pending-decisions"
+          href={ORGANIZATION_TODAY_HREF.pendingDecisions}
         />
         <Fact
           label={t("journalToday")}
           value={state.journalEntriesToday}
           t={t}
-          testId="journal-today" href={ORGANIZATION_TODAY_HREF.journalToday}
+          testId="journal-today"
+          href={ORGANIZATION_TODAY_HREF.journalToday}
         />
         <Fact
           label={t("awaitingReview")}
           value={state.awaitingReview}
           t={t}
-          testId="awaiting-review" href={ORGANIZATION_TODAY_HREF.awaitingReview}
+          testId="awaiting-review"
+          href={ORGANIZATION_TODAY_HREF.awaitingReview}
         />
         {state.clientReviewToDecide !== null && state.clientReviewToDecide > 0 ? (
           <Fact
             label={t("clientReviewToDecide")}
             value={state.clientReviewToDecide}
             t={t}
-            testId="client-review-to-decide" href={ORGANIZATION_TODAY_HREF.clientReviewToDecide}
+            testId="client-review-to-decide"
+            href={ORGANIZATION_TODAY_HREF.clientReviewToDecide}
           />
         ) : null}
       </dl>

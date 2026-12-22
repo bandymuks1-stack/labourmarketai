@@ -249,7 +249,7 @@ export function TeamBrigadesPanel({
                       href={`${teamWorkHref}${teamWorkHref.includes("?") ? "&" : "?"}team=${team.id}` as "/dashboard"}
                       prefetch={false}
                       className="inline-flex min-h-11 items-center break-words underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
-                      data-testid={`team-brigade-work-${team.id}`}
+                      data-testid={`team-work-link-${team.id}`}
                     >
                       {team.name}
                     </Link>

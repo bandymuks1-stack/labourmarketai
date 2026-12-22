@@ -931,7 +931,7 @@ export default async function CompanyWorkforcePlanningPage({
         {header}
         {/* The morning facts stand at the top of the zone in BOTH branches —
             the manager with no demand entered still starts the day here. */}
-        <OrganizationTodayPanel state={organizationToday} />
+        <OrganizationTodayPanel state={organizationToday} workspaceId={currentOrg} />
         <Notes notes={view.notes} />
         {/* Unavailability is independent of whether any demand has been
             entered — an employer with an empty planning zone is precisely the
@@ -968,7 +968,7 @@ export default async function CompanyWorkforcePlanningPage({
       {header}
 
       {/* Organization Today (V8 GAP 2) — facts first, then the plan. */}
-      <OrganizationTodayPanel state={organizationToday} />
+      <OrganizationTodayPanel state={organizationToday} workspaceId={currentOrg} />
 
       <Notes notes={view.notes} />
 

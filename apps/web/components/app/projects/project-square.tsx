@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRightLeft } from "lucide-react";
@@ -146,7 +147,7 @@ export function ProjectSquare({
           >
             <h3 className="flex items-baseline justify-between gap-2">
               <Link
-                href={`/${locale}/dashboard/projects/${column.projectId}`}
+                href={keepWorkspaceParam(`/${locale}/dashboard/projects/${column.projectId}`, workspaceId)}
                 draggable={false}
                 className={cn("min-w-0 text-sm font-semibold text-text-primary", OPEN_LINK)}
                 data-testid="project-square-open"
@@ -161,7 +162,7 @@ export function ProjectSquare({
             </h3>
             <ul className="flex flex-col gap-2">
               {column.cards.map((card) => (
-                <SquareCardView
+                <SquareCardView workspaceId={workspaceId}
                   key={card.key}
                   card={card}
                   targets={squareMoveTargets(card, columns, mayMove)}
@@ -199,6 +200,7 @@ export function ProjectSquare({
 }
 
 function SquareCardView({
+  workspaceId,
   card,
   targets,
   menuOpen,
@@ -208,6 +210,7 @@ function SquareCardView({
   onDragEnd,
   onPick,
 }: {
+  workspaceId: string | null;
   card: SquareCard;
   targets: readonly SquareColumn[];
   menuOpen: boolean;
@@ -226,7 +229,7 @@ function SquareCardView({
   // A person opens their page; a team opens who is in it on this project.
   const cardHref =
     card.kind === "team"
-      ? `/${locale}/dashboard/projects/${card.projectId}#stadium-teams`
+      ? keepWorkspaceParam(`/${locale}/dashboard/projects/${card.projectId}#stadium-teams`, workspaceId)
       : card.workerId
         ? `/${locale}/dashboard/people/${card.workerId}`
         : null;

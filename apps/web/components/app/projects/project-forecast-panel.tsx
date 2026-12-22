@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { getTranslations } from "next-intl/server";
 
 import type { ProjectForecastRead } from "@/lib/forecast/forecast-read";
@@ -20,10 +21,13 @@ export async function ProjectForecastPanel({
   read,
   locale,
   projectId,
+  workspaceId = null,
 }: {
   readonly read: ProjectForecastRead;
   readonly locale: string;
   readonly projectId: string;
+  /** The workspace the page rendered for: the doors keep it. */
+  readonly workspaceId?: string | null;
 }) {
   if (read.state === "not_manager") return null;
   const t = await getTranslations("projectForecast");
@@ -84,18 +88,19 @@ export async function ProjectForecastPanel({
       : t("unknown");
 
   // Each forecast line opens the recorded facts it was read from.
-  const operations = `/${locale}/dashboard/projects/${projectId}/operations`;
+  const operations = (anchor: string) =>
+    keepWorkspaceParam(`/${locale}/dashboard/projects/${projectId}/operations#${anchor}`, workspaceId);
   const rows: { key: string; label: string; value: string; href: string }[] = [
-    { key: "completion", label: t("completionLabel"), value: completion, href: `${operations}#project-stages` },
-    { key: "deadline", label: t("deadlineLabel"), value: t(`risk.${f.deadline.risk}`), href: `${operations}#ops-manage` },
+    { key: "completion", label: t("completionLabel"), value: completion, href: operations("project-stages") },
+    { key: "deadline", label: t("deadlineLabel"), value: t(`risk.${f.deadline.risk}`), href: operations("ops-manage") },
     {
       key: "left",
       label: t("leftLabel"),
       value: left,
-      href: f.remaining.unit === "tasks" ? `/${locale}/dashboard/tasks?project=${projectId}` : `${operations}#project-stages`,
+      href: f.remaining.unit === "tasks" ? `/${locale}/dashboard/tasks?project=${projectId}` : operations("project-stages"),
     },
     { key: "people", label: t("peopleLabel"), value: people, href: "#stadium-field" },
-    { key: "quality", label: t("qualityLabel"), value: t(`quality.${f.quality.risk}`), href: `${operations}#project-defects` },
+    { key: "quality", label: t("qualityLabel"), value: t(`quality.${f.quality.risk}`), href: operations("project-defects") },
   ];
 
   return shell(

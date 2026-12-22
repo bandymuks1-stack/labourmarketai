@@ -236,10 +236,11 @@ function RequestRow({
           {scoutable ? (
             <Link
               href={scoutingHref}
-              className="inline-flex min-h-11 items-center truncate text-sm font-medium text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              // The 44 px target reaches into the card's padding, not into its height.
+              className="-my-3 flex min-h-11 min-w-0 items-center text-sm font-medium text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-cyan"
               data-testid="demand-readback-open"
             >
-              {resolveDemandTitle(r.title, labels.syntheticTitle)}
+              <span className="min-w-0 truncate">{resolveDemandTitle(r.title, labels.syntheticTitle)}</span>
             </Link>
           ) : (
             <span className="truncate text-sm font-medium text-text-primary">
@@ -333,7 +334,7 @@ function RequestRow({
       <div className="flex flex-wrap items-center justify-between gap-x-3">
       {scoutable ? (
         <Link
-          href={`/${locale}/dashboard/company/scouting?request=${r.id}`}
+          href={scoutingHref}
           className={
             waiting
               ? "inline-flex w-fit items-center gap-1 text-xs font-semibold text-brand-blue underline underline-offset-2 transition-colors hover:text-brand-champagne"
@@ -449,7 +450,7 @@ export function DemandRequestsReadback({
         <div className="flex flex-col gap-1">
           <h2
             id="demand-readback-title"
-            className="font-display text-base font-semibold text-text-primary"
+            className="scroll-mt-20 font-display text-base font-semibold text-text-primary"
           >
             {labels.heading}
           </h2>

@@ -4,6 +4,8 @@ import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import { Explain } from "@/components/app/premium/grammar";
 import { useActionState, useState } from "react";
 import { Link } from "@/lib/i18n/navigation";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 
 import {
   inviteCompanyWorkerAction,
@@ -193,6 +195,7 @@ export function CompanyWorkersSection({
     InviteCompanyFormState | null,
     FormData
   >(inviteCompanyWorkerAction, null);
+  const workspaceId = useDisplayedWorkspaceId() ?? null;
   const [shouldShowOutcome, setShouldShowOutcome] = useState(true);
   const [linkCopied, setLinkCopied] = useState(false);
   const [noteLength, setNoteLength] = useState(0);
@@ -345,7 +348,7 @@ export function CompanyWorkersSection({
             <li key={key}>
               <ToggleChip
                 pressed={stateFilter === key}
-                disabled={n === 0}
+                disabled={n === 0 && stateFilter !== key}
                 onPressedChange={(on) => setStateFilter(on ? key : null)}
                 testId={`company-team-count-${key}`}
               >
@@ -489,7 +492,7 @@ export function CompanyWorkersSection({
                           ) : null}
                           {primary === "assign" ? (
                             <Link
-                              href={"/dashboard/projects#project-teams" as "/dashboard"}
+                              href={keepWorkspaceParam("/dashboard/projects#project-teams", workspaceId) as "/dashboard"}
                               className={PRIMARY_ACTION}
                               data-testid={`company-worker-assign-${w.workerId}`}
                             >
@@ -498,7 +501,7 @@ export function CompanyWorkersSection({
                           ) : null}
                           {primary === "calendar" ? (
                             <Link
-                              href={"/dashboard/company/planning#roster-timeline" as "/dashboard"}
+                              href={keepWorkspaceParam("/dashboard/company/planning#roster-timeline", workspaceId) as "/dashboard"}
                               className={PRIMARY_ACTION}
                               data-testid={`company-worker-calendar-${w.workerId}`}
                             >
