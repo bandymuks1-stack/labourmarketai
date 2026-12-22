@@ -480,6 +480,14 @@ export function answerableTerms(versions: readonly OfferTermsVersion[]): OfferTe
   return open && !open.mine ? open : null;
 }
 
+/** What the offer card's form was answered with. */
+export type TeamOfferAnswerState =
+  | { readonly status: "idle" }
+  | { readonly status: "ok"; readonly outcome: "accepted" | "declined" | "already_accepted" | "already_declined" }
+  /** The other side's open version is not the one on the screen. */
+  | { readonly status: "terms_unread"; readonly version: number }
+  | { readonly status: TeamOfferRefusal };
+
 /** What the main "agree" button does, given the freshly read versions and the
  *  version the person has ON SCREEN (undefined = the terms were never opened).
  *  Nobody agrees to terms they have not seen: an unseen version of the other

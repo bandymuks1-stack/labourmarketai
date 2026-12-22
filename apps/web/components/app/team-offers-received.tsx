@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useActionState, useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
@@ -9,15 +9,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { MessageSquare } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { handOffTeamOfferAction, loadOfferTermsAction, respondToTeamOfferAction } from "@/lib/company/team-offer-actions";
+import { handOffTeamOfferAction, respondToTeamOfferAction } from "@/lib/company/team-offer-actions";
 import { openTeamOfferConversationAction } from "@/lib/company/team-offer-conversation";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
 import { AssignedProjectLink } from "@/components/app/assigned-project-link";
 import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
 import { OfferCandidatesPanel } from "@/components/app/offer-candidates-panel";
-import { acceptStep } from "@/lib/market/team-offer-model";
-import type { OfferMatchView, ReceivedTeamOffer, TeamOfferRefusal } from "@/lib/market/team-offer-model";
+import type { OfferMatchView, ReceivedTeamOffer, TeamOfferAnswerState, TeamOfferRefusal } from "@/lib/market/team-offer-model";
 
 /**
  * E6 - the RECEIVING side of "a brigade offered itself against your need".
@@ -81,38 +80,6 @@ export function TeamOffersReceived({
   const [shownVersion, setShownVersion] = useState<Record<string, number | null>>({});
   const [openTerms, setOpenTerms] = useState<Record<string, number>>({});
   const showTerms = (offerId: string) => setOpenTerms((o) => ({ ...o, [offerId]: (o[offerId] ?? 0) + 1 }));
-
-  function respond(offerId: string, decision: "accept" | "decline") {
-    startTransition(async () => {
-      let expectedVersion: number | null = null;
-      if (decision === "accept") {
-        // Agreeing is agreeing to the terms the person can SEE: terms not yet
-        // opened (or newer than those on screen) are shown first.
-        const terms = await loadOfferTermsAction({ offerId });
-        if (terms.status === "ok") {
-          const step = acceptStep(terms.versions, shownVersion[offerId]);
-          if (step.kind !== "send") {
-            showTerms(offerId);
-            note(
-              offerId,
-              step.kind === "show",
-              step.kind === "show" ? t("received.readTermsFirst", { version: step.version }) : refusalText("terms_await_other_side"),
-            );
-            return;
-          }
-          expectedVersion = step.expectedVersion;
-        }
-      }
-      const r = await respondToTeamOfferAction({ offerId, decision, expectedVersion });
-      if (r.status === "terms_changed") showTerms(offerId);
-      if (r.status === "ok") {
-        note(offerId, true, t(`received.outcome.${r.outcome}`));
-        router.refresh();
-      } else {
-        note(offerId, false, refusalText(r.status));
-      }
-    });
-  }
 
   function assign(offerId: string) {
     const projectId = projectByOffer[offerId];
@@ -299,31 +266,14 @@ export function TeamOffersReceived({
                 />
               ) : null}
 
-              {offer.status === "offered" ? (
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="min-h-11 sm:min-h-9"
-                    disabled={pending || !needOpen}
-                    onClick={() => respond(offer.offerId, "accept")}
-                    data-testid={`team-offer-accept-${offer.offerId}`}
-                  >
-                    {t("received.accept")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="min-h-11 sm:min-h-9"
-                    disabled={pending}
-                    onClick={() => respond(offer.offerId, "decline")}
-                    data-testid={`team-offer-decline-${offer.offerId}`}
-                  >
-                    {t("received.decline")}
-                  </Button>
-                </div>
-              ) : null}
+              <OfferAnswer
+                offerId={offer.offerId}
+                open={offer.status === "offered"}
+                needOpen={needOpen}
+                shownVersion={shownVersion[offer.offerId] ?? null}
+                onReadTerms={() => showTerms(offer.offerId)}
+                silent={Boolean(m)}
+              />
 
               {offer.offerKind === "organization" && (offer.status === "offered" || offer.status === "accepted") ? (
                 // Candidates the agency named: a pseudonym and facts; the
@@ -402,5 +352,89 @@ export function TeamOffersReceived({
         })}
       </ul>
     </section>
+  );
+}
+
+const UNANSWERED: TeamOfferAnswerState = { status: "idle" };
+
+/**
+ * The answer to one offer. A form, so a press made before React attaches is
+ * sent by the browser itself. It carries the terms version on the screen, or
+ * none; the database refuses any other. Mounted also once answered: the
+ * outcome is said here.
+ */
+function OfferAnswer({
+  offerId,
+  open,
+  needOpen,
+  shownVersion,
+  onReadTerms,
+  silent,
+}: {
+  offerId: string;
+  open: boolean;
+  needOpen: boolean;
+  shownVersion: number | null;
+  /** Unfolds the terms the answer was refused over. */
+  onReadTerms: () => void;
+  /** A later step's message has replaced this one. */
+  silent: boolean;
+}) {
+  const t = useTranslations("teamDemandOffer");
+  const [state, answer, pending] = useActionState(respondToTeamOfferAction, UNANSWERED);
+  useEffect(() => {
+    if (state.status === "terms_unread" || state.status === "terms_changed" || state.status === "terms_await_other_side") onReadTerms();
+    // Once per answer; `onReadTerms` is per render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+  const said =
+    silent || state.status === "idle"
+      ? null
+      : state.status === "ok"
+        ? t(`received.outcome.${state.outcome}`)
+        : state.status === "terms_unread"
+          ? t("received.readTermsFirst", { version: state.version })
+          : t(`refusal.${state.status}`);
+
+  return (
+    <>
+      {open ? (
+        <form action={answer} className="flex flex-wrap gap-2">
+          <input type="hidden" name="offerId" value={offerId} readOnly />
+          <input type="hidden" name="expectedVersion" value={shownVersion ?? ""} readOnly />
+          <Button
+            type="submit"
+            name="decision"
+            value="accept"
+            size="sm"
+            className="min-h-11 sm:min-h-9"
+            disabled={pending || !needOpen}
+            data-testid={`team-offer-accept-${offerId}`}
+          >
+            {t("received.accept")}
+          </Button>
+          <Button
+            type="submit"
+            name="decision"
+            value="decline"
+            size="sm"
+            variant="ghost"
+            className="min-h-11 sm:min-h-9"
+            disabled={pending}
+            data-testid={`team-offer-decline-${offerId}`}
+          >
+            {t("received.decline")}
+          </Button>
+        </form>
+      ) : null}
+      {said ? (
+        <p
+          className={`text-xs ${state.status === "ok" || state.status === "terms_unread" ? "text-state-success" : "text-state-danger"}`}
+          role="status"
+        >
+          {said}
+        </p>
+      ) : null}
+    </>
   );
 }
