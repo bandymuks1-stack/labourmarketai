@@ -609,7 +609,7 @@ export default async function ProjectOperationsPage({
             lifecycle as REAL forms (no dead buttons; completed is terminal
             and says so instead of offering controls that would fail). ── */}
       <section
-        className="card-border flex flex-col gap-3 p-5"
+        className="card-border flex scroll-mt-20 flex-col gap-3 p-5"
         id="ops-manage"
         data-testid="ops-manage"
       >
@@ -767,7 +767,7 @@ export default async function ProjectOperationsPage({
             {projectAssets.assets.map((a) => (
               <li key={a.assignmentId} className="relative flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-ink-600 px-3 py-2 transition-colors hover:border-brand-blue" data-testid="project-asset-row">
                 <Link
-                  href={"/dashboard/assets" as "/dashboard"}
+                  href={(a.assetId ? `/dashboard/assets#asset-${a.assetId}` : "/dashboard/assets") as "/dashboard"}
                   className="text-sm text-text-primary after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
                 >
                   {a.assetName}

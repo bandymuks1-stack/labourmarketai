@@ -542,7 +542,17 @@ export function MarketplaceLoopSection({
                 className="flex items-start justify-between gap-3 rounded-lg border border-ink-500 bg-ink-800/30 p-3"
               >
                 <div className="min-w-0 space-y-1">
-                  <p className="truncate text-sm text-text-primary">{r.offeringTitle ?? "—"}</p>
+                  {view === "all" && r.offeringTitle && discoverable.some((o) => o.id === r.offeringId) ? (
+                    <a
+                      href={`#offering-${r.offeringId}`}
+                      className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan text-sm text-text-primary"
+                      data-testid="marketplace-outgoing-offering"
+                    >
+                      {r.offeringTitle}
+                    </a>
+                  ) : (
+                    <p className="break-words text-sm text-text-primary">{r.offeringTitle ?? "—"}</p>
+                  )}
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <RequestStatusChip status={r.status} label={labels.status[r.status]} />
                     {isoDay(r.respondedAt) && (
@@ -557,7 +567,7 @@ export function MarketplaceLoopSection({
                   {r.responseNote && (
                     <p
                       data-testid="marketplace-outgoing-note"
-                      className="line-clamp-3 text-xs text-text-muted"
+                      className="whitespace-pre-line break-words text-xs text-text-muted"
                     >
                       <span className="text-text-secondary">{labels.providerNote}:</span>{" "}
                       {r.responseNote}
@@ -658,12 +668,23 @@ export function MarketplaceLoopSection({
                       </span>
                     </span>
                   </div>
-                  <p className="truncate text-sm text-text-primary">{r.offeringTitle ?? "—"}</p>
+                  {r.offeringTitle ? (
+                    <Link
+                      href={`/dashboard/services#service-offering-${r.offeringId}` as "/dashboard"}
+                      prefetch={false}
+                      className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan text-sm text-text-primary"
+                      data-testid="marketplace-incoming-offering"
+                    >
+                      {r.offeringTitle}
+                    </Link>
+                  ) : (
+                    <p className="text-sm text-text-primary">—</p>
+                  )}
                   <RequestStatusChip status={r.status} label={labels.status[r.status]} />
                   {r.message && (
                     <p
                       data-testid="marketplace-incoming-message"
-                      className="line-clamp-3 text-xs text-text-muted"
+                      className="whitespace-pre-line break-words text-xs text-text-muted"
                     >
                       <span className="text-text-secondary">{labels.requesterMessage}:</span>{" "}
                       {r.message}

@@ -388,7 +388,8 @@ export function ServiceOfferingsSection({
               {initialRows.map((row) => (
                 <li
                   key={row.id}
-                  className="flex flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3"
+                  id={`service-offering-${row.id}`}
+                  className="flex scroll-mt-20 flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3"
                   data-testid={`service-offering-row-${row.id}`}
                 >
                   <div className="flex items-start justify-between gap-3">

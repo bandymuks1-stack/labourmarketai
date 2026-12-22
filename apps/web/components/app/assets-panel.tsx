@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/lib/i18n/navigation";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { PersonName } from "@/components/app/identity/person-name";
 import { WORKSPACE_ACCENT_DOT } from "@/components/app/conversation/chat/workspace-chip";
 import { workspaceAccentIndex } from "@/lib/company/organization-switch";
@@ -62,12 +63,12 @@ function TargetPicker({
   return (
     <>
       <select aria-label={t("projectLabel")} value={projectId} onChange={(e) => onProject(e.target.value)}
-        className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="asset-project">
+        className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary max-sm:min-h-11 max-sm:text-base" data-testid="asset-project">
         <option value="">{t("noProject")}</option>
         {projects.map((p) => (<option key={p.id} value={p.id}>{p.title}</option>))}
       </select>
       <select aria-label={t("workerLabel")} value={workerId} onChange={(e) => onWorker(e.target.value)}
-        className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="asset-worker">
+        className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary max-sm:min-h-11 max-sm:text-base" data-testid="asset-worker">
         <option value="">{t("noWorker")}</option>
         {workers.map((w) => (<option key={w.id} value={w.id}>{w.name ?? t("unnamedWorker")}</option>))}
       </select>
@@ -79,7 +80,10 @@ function TargetPicker({
 function AssetHolder({
   assignment,
   fallback,
+  organizationId,
 }: {
+  /** The asset's own organization: the list may hold several. */
+  organizationId: string | null;
   assignment: Pick<AssetAssignment, "workerId" | "workerName" | "projectId" | "projectTitle">;
   fallback: string;
 }) {
@@ -87,7 +91,7 @@ function AssetHolder({
   if (assignment.projectTitle && assignment.projectId) {
     return (
       <Link
-        href={`/dashboard/projects/${assignment.projectId}` as "/dashboard"}
+        href={keepWorkspaceParam(`/dashboard/projects/${assignment.projectId}`, organizationId) as "/dashboard"}
         className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
       >
         {assignment.projectTitle}
@@ -129,7 +133,7 @@ function AssetManagerRow({
 
   const a = asset.activeAssignment;
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3" data-testid="asset-row">
+    <li id={`asset-${asset.id}`} className="flex scroll-mt-20 flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3 target:border-brand-blue" data-testid="asset-row">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-text-primary">{asset.name}</span>
         <span className="font-mono text-meta uppercase tracking-label text-text-muted">{t(`types.${asset.assetType}`)}</span>
@@ -148,27 +152,27 @@ function AssetManagerRow({
       {a ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
           <span>
-            {t("assignedTo")}: <AssetHolder assignment={a} fallback={t("noWorker")} />
+            {t("assignedTo")}: <AssetHolder assignment={a} organizationId={asset.organizationId} fallback={t("noWorker")} />
           </span>
           <span className="font-mono text-meta uppercase tracking-label text-text-muted">{t(`assignmentStatus.${a.status}`)}</span>
           <button type="button" disabled={pending} onClick={() => setMode(mode === "return" ? "none" : "return")}
-            className="rounded-md border border-ink-500 px-2 py-1 text-meta hover:border-brand-blue" data-testid="asset-return-toggle">{t("return")}</button>
+            className="rounded-md border border-ink-500 px-2 py-1 text-meta hover:border-brand-blue max-sm:min-h-11" data-testid="asset-return-toggle">{t("return")}</button>
           <button type="button" disabled={pending} onClick={() => setMode(mode === "transfer" ? "none" : "transfer")}
-            className="rounded-md border border-ink-500 px-2 py-1 text-meta hover:border-brand-blue" data-testid="asset-transfer-toggle">{t("transfer")}</button>
+            className="rounded-md border border-ink-500 px-2 py-1 text-meta hover:border-brand-blue max-sm:min-h-11" data-testid="asset-transfer-toggle">{t("transfer")}</button>
         </div>
       ) : (
         <button type="button" disabled={pending} onClick={() => setMode(mode === "issue" ? "none" : "issue")}
-          className="w-fit rounded-md border border-brand-blue/50 px-2 py-1 text-meta text-brand-blue hover:border-brand-blue" data-testid="asset-issue-toggle">{t("issue")}</button>
+          className="w-fit rounded-md border border-brand-blue/50 px-2 py-1 text-meta text-brand-blue hover:border-brand-blue max-sm:min-h-11" data-testid="asset-issue-toggle">{t("issue")}</button>
       )}
 
       {mode === "issue" && (
         <div className="flex flex-wrap items-center gap-2 border-t border-ink-600 pt-2">
           <TargetPicker projects={projects} workers={workers} projectId={projectId} workerId={workerId} onProject={setProjectId} onWorker={setWorkerId} t={t} />
           <select aria-label={t("conditionLabel")} value={condition} onChange={(e) => setCondition(e.target.value as AssetCondition)}
-            className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="asset-issue-condition">
+            className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary max-sm:min-h-11 max-sm:text-base" data-testid="asset-issue-condition">
             {ASSET_CONDITIONS.map((c) => (<option key={c} value={c}>{t(`conditions.${c}`)}</option>))}
           </select>
-          <Button type="button" size="sm" disabled={pending || (!projectId && !workerId)}
+          <Button type="button" size="sm" className="max-sm:min-h-11" disabled={pending || (!projectId && !workerId)}
             onClick={() => run(() => issueAssetAction({ assetId: asset.id, projectId: projectId || undefined, workerId: workerId || undefined, conditionAtIssue: condition }))}
             data-testid="asset-issue-submit">{t("issue")}</Button>
         </div>
@@ -178,10 +182,10 @@ function AssetManagerRow({
         <div className="flex flex-wrap items-center gap-2 border-t border-ink-600 pt-2">
           <span className="text-meta text-text-secondary">{t("conditionAtReturn")}</span>
           <select aria-label={t("conditionLabel")} value={condition} onChange={(e) => setCondition(e.target.value as AssetCondition)}
-            className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="asset-return-condition">
+            className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary max-sm:min-h-11 max-sm:text-base" data-testid="asset-return-condition">
             {ASSET_CONDITIONS.map((c) => (<option key={c} value={c}>{t(`conditions.${c}`)}</option>))}
           </select>
-          <Button type="button" size="sm" disabled={pending}
+          <Button type="button" size="sm" className="max-sm:min-h-11" disabled={pending}
             onClick={() => run(() => returnAssetAction({ assignmentId: a.id, conditionAtReturn: condition }))}
             data-testid="asset-return-submit">{t("return")}</Button>
         </div>
@@ -190,7 +194,7 @@ function AssetManagerRow({
       {mode === "transfer" && a && (
         <div className="flex flex-wrap items-center gap-2 border-t border-ink-600 pt-2">
           <TargetPicker projects={projects} workers={workers} projectId={projectId} workerId={workerId} onProject={setProjectId} onWorker={setWorkerId} t={t} />
-          <Button type="button" size="sm" disabled={pending || (!projectId && !workerId)}
+          <Button type="button" size="sm" className="max-sm:min-h-11" disabled={pending || (!projectId && !workerId)}
             onClick={() => run(() => transferAssetAction({ assignmentId: a.id, newProjectId: projectId || undefined, newWorkerId: workerId || undefined }))}
             data-testid="asset-transfer-submit">{t("transfer")}</Button>
         </div>
@@ -285,19 +289,19 @@ export function AssetsRegistry({
             <div className="flex flex-wrap items-center gap-2">
               {data.orgs.length > 1 && (
                 <select aria-label={t("orgLabel")} value={effectiveOrg} onChange={(e) => setOrgId(e.target.value)}
-                  className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="asset-org">
+                  className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary max-sm:min-h-11 max-sm:text-base" data-testid="asset-org">
                   {data.orgs.map((o) => (<option key={o.id} value={o.id}>{o.name ?? t("unnamedOrganization")}</option>))}
                 </select>
               )}
               <select aria-label={t("typeLabel")} value={assetType} onChange={(e) => setAssetType(e.target.value as AssetType)}
-                className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="asset-type">
+                className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary max-sm:min-h-11 max-sm:text-base" data-testid="asset-type">
                 {ASSET_TYPES.map((ty) => (<option key={ty} value={ty}>{t(`types.${ty}`)}</option>))}
               </select>
               <input aria-label={t("nameLabel")} value={name} maxLength={160} onChange={(e) => setName(e.target.value)}
-                placeholder={t("namePlaceholder")} className="min-w-40 flex-1 rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-sm text-text-primary" data-testid="asset-name" />
+                placeholder={t("namePlaceholder")} className="min-w-40 flex-1 rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-sm text-text-primary max-sm:min-h-11 max-sm:text-base" data-testid="asset-name" />
               <input aria-label={t("serialLabel")} value={serial} maxLength={120} onChange={(e) => setSerial(e.target.value)}
-                placeholder={t("serialPlaceholder")} className="w-40 rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-sm text-text-primary" data-testid="asset-serial" />
-              <Button type="button" size="sm" disabled={pending || !name.trim()} onClick={create} data-testid="asset-create">{pending ? t("saving") : t("add")}</Button>
+                placeholder={t("serialPlaceholder")} className="w-40 rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-sm text-text-primary max-sm:min-h-11 max-sm:text-base" data-testid="asset-serial" />
+              <Button type="button" size="sm" className="max-sm:min-h-11" disabled={pending || !name.trim()} onClick={create} data-testid="asset-create">{pending ? t("saving") : t("add")}</Button>
             </div>
           </div>
         </>
@@ -341,7 +345,7 @@ export function MyAssignedAssetsPanel({ data }: { data: MyAssignedAssets }) {
             <span className="text-sm text-text-primary">{a.assetName}</span>
             <span className="font-mono text-meta uppercase tracking-label text-text-muted">{t(`assignmentStatus.${a.status}`)}</span>
             {a.status === "issued" && (
-              <Button type="button" size="sm" disabled={pending} onClick={() => ack(a.id)} data-testid="asset-acknowledge">{t("acknowledge")}</Button>
+              <Button type="button" size="sm" className="max-sm:min-h-11" disabled={pending} onClick={() => ack(a.id)} data-testid="asset-acknowledge">{t("acknowledge")}</Button>
             )}
           </li>
         ))}
