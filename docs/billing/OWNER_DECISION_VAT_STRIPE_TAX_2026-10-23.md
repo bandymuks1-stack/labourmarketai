@@ -16,6 +16,11 @@ Date: 2026-10-23 · Status: **DECIDED — Option A (keep Stripe Tax), CONDITIONA
 > OFF (#2685) until the accountant confirms it. Nothing customer-facing promises
 > VAT handling before a live START payment has completed with a correct tax line.
 
+> **Update 2026-12-22 (owner, in chat).** The Lithuanian VAT registration belongs to
+> UAB "Nonstop Group", the seller named in the terms. The condition above is met on
+> the registration itself. Not checked yet: that the Stripe account's legal entity is
+> the same company and that Stripe Tax lists Lithuania (§7, remaining owner step).
+
 Nothing in this memo arms live billing, changes Stripe account settings, or
 promises customers any tax handling. No tax statement goes on a customer page
 until a real live subscription payment has completed end to end.
