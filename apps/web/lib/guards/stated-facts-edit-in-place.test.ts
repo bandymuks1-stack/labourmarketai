@@ -38,4 +38,11 @@ describe("the home's stated facts are edited in place", () => {
       /window\.dispatchEvent\(new Event\(WORK_CARD_SAVED_EVENT\)\);\s*onSaved\(\);/,
     );
   });
+
+  // Measured in Chromium 2026-12-22: with a key on the values the fresh row
+  // re-mounted the form, the action's answer was lost and it never closed.
+  it("a saved form is never re-mounted by the value it saved", () => {
+    const form = STRIP.slice(STRIP.indexOf("<WorkCardFactForm"));
+    expect(form.slice(0, form.indexOf("/>"))).not.toMatch(/\bkey=/);
+  });
 });
