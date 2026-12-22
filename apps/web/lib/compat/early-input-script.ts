@@ -1,0 +1,221 @@
+/**
+ * WHAT A PERSON DOES BEFORE REACT IS ATTACHED COUNTS.
+ *
+ * The server HTML is on screen and usable before React attaches to it. A
+ * project chosen in a select in that moment stayed visible, but React never
+ * heard of it: its state was still empty and the button that depends on the
+ * choice stayed disabled for good. React attaches part by part (every streamed
+ * boundary on its own), and its own replay does not cover this: a field it
+ * attaches to is taken as already known, whatever a person has put in it.
+ *
+ * This script runs in <head>, before any application module. It notes a field
+ * the person changed and, once React has attached to that very element, tells
+ * React once, with the event a person's own change would have been. It is one
+ * mechanism for every field; components need nothing.
+ *
+ * HOW IT KNOWS. React puts a `__reactProps$…` property on an element it
+ * attaches to, and holds back (stopPropagation, from the document) an event
+ * for a part it has not finished. So "the property is there and the event
+ * reached the element" means React got it; anything else is tried again. If a
+ * later React names these differently, nothing is found and nothing happens.
+ *
+ * WHAT IT NEVER DOES.
+ *  - Overwrite anything newer. It speaks only while React still holds the
+ *    page's first value; a draft the component restored, or a value the
+ *    component picked up itself (login, chat composer), ends it silently.
+ *  - Read a password, file or hidden field.
+ *  - Keep anything: values live in this closure until they are delivered, at
+ *    most a minute, and leave neither the page nor the memory of it.
+ *  - Repeat a press. One exception, because it can only show or hide
+ *    something: a `type="button"` that says `aria-expanded="false"`. Every other
+ *    button may accept, pay, send or delete, and that cannot be told from here.
+ *    Links, submits and <details> work without React already.
+ *
+ * Plain ES2015, no build step, like the shims beside it. `w` is the window,
+ * passed in so a test can run the script against its own object.
+ */
+export const EARLY_INPUT_SCRIPT = `(function (w) {
+  if (!w.addEventListener || !w.Map) return;
+  var LIMIT = 60000;
+  var kept = new w.Map();
+  var press = null;
+  var delivering = false;
+  var timer = 0;
+
+  function propsOf(el) {
+    var keys = Object.keys(el);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].indexOf("__reactProps$") === 0 && el[keys[i]] && typeof el[keys[i]] === "object") return el[keys[i]];
+    }
+    return null;
+  }
+  function kindOf(el) {
+    var tag = el && el.tagName;
+    if (tag === "TEXTAREA") return "text";
+    if (tag === "SELECT") return el.multiple ? "" : "select";
+    if (tag !== "INPUT") return "";
+    if (el.type === "checkbox" || el.type === "radio") return "check";
+    return /^(password|file|hidden|submit|reset|button|image)$/.test(el.type) ? "" : "text";
+  }
+  function shownIn(el, kind) {
+    return kind === "check" ? String(el.checked) : el.value;
+  }
+  function firstOf(el, kind) {
+    if (kind === "check") return String(el.defaultChecked);
+    if (kind === "text") return el.defaultValue;
+    var first = null;
+    for (var i = 0; i < el.options.length; i++) {
+      var option = el.options[i];
+      if (option.defaultSelected) return option.value;
+      if (first === null && !option.disabled) first = option.value;
+    }
+    return first === null ? "" : first;
+  }
+  // The value React holds: undefined for an uncontrolled field.
+  function heldBy(el, kind, props, first) {
+    if (kind === "check") return props.checked == null ? undefined : String(!!props.checked);
+    if (props.value == null) return undefined;
+    var held = String(props.value).replace(/\\r\\n?/g, "\\n");
+    if (kind !== "select") return held;
+    for (var i = 0; i < el.options.length; i++) if (el.options[i].value === held) return held;
+    return first;
+  }
+  // Is there still something to tell React?
+  function untold(el, note, props) {
+    var shown = shownIn(el, note.kind);
+    var held = heldBy(el, note.kind, props, note.first);
+    if (held !== undefined) return held === note.first && (shown === note.value || shown === note.first);
+    // React itself puts a prefilled textarea back to its first text when it attaches.
+    return shown === note.value || (el.tagName === "TEXTAREA" && note.first !== "" && shown === note.first);
+  }
+
+  // React ignores an event of a text field or a box whose value it has already
+  // seen, and it takes whatever is there when it attaches as seen.
+  function isSeen(el, kind) {
+    if (kind !== "text" && kind !== "check") return false;
+    var tracker = el._valueTracker;
+    return !tracker || typeof tracker.getValue !== "function" || tracker.getValue() === shownIn(el, kind);
+  }
+  // The event got to the element, so React did not hold it back. React acts on
+  // it next, unless the event itself made React attach and see the value.
+  function reached(event) {
+    var el = event.currentTarget;
+    el.removeEventListener(event.type, reached);
+    if (!propsOf(el) || isSeen(el, kindOf(el))) return;
+    kept.delete(el);
+    if (press && press.el === el) press = null;
+  }
+
+  function tell(el, note) {
+    delivering = true;
+    try {
+      if (note.kind === "check") {
+        el.checked = note.value !== "true";
+        el.addEventListener("click", reached);
+        el.click();
+        return;
+      }
+      if (note.kind === "select") {
+        if (el.value !== note.value) el.value = note.value;
+        if (el.value !== note.value) return void kept.delete(el);
+        el.addEventListener("change", reached);
+        el.dispatchEvent(new w.Event("change", { bubbles: true }));
+        return;
+      }
+      var tracker = el._valueTracker;
+      if (!tracker || typeof tracker.setValue !== "function") return void kept.delete(el);
+      if (el.value !== note.value) el.value = note.value;
+      tracker.setValue(note.first);
+      el.addEventListener("input", reached);
+      el.dispatchEvent(new w.Event("input", { bubbles: true }));
+    } catch (e) {
+      kept.delete(el);
+    } finally {
+      delivering = false;
+    }
+  }
+  function settleFields(event) {
+    var now = Date.now();
+    kept.forEach(function (note, el) {
+      if (now > note.until || !el.isConnected || kindOf(el) !== note.kind) return void kept.delete(el);
+      var props = propsOf(el);
+      if (!props || el.matches(":disabled")) return;
+      if (!untold(el, note, props)) return void kept.delete(el);
+      // React is there but this part is not finished: ask less and less often.
+      if (!event && now < note.next) return;
+      note.next = now + note.wait;
+      note.wait = Math.min(note.wait * 2, 1600);
+      tell(el, note);
+    });
+  }
+  function settlePress() {
+    if (!press) return;
+    var el = press.el;
+    if (Date.now() > press.until || !el.isConnected || el.getAttribute("aria-expanded") !== "false") {
+      press = null;
+      return;
+    }
+    if (!propsOf(el) || el.matches(":disabled") || Date.now() < press.next) return;
+    press.next = Date.now() + press.wait;
+    press.wait = Math.min(press.wait * 2, 1600);
+    delivering = true;
+    try {
+      el.addEventListener("click", reached);
+      el.click();
+    } finally {
+      delivering = false;
+    }
+  }
+  function later() {
+    if (!timer && (kept.size || press)) timer = w.setTimeout(function () {
+      timer = 0;
+      settleFields();
+      settlePress();
+      later();
+    }, 50);
+  }
+
+  function noteField(el, kind, type) {
+    var value = shownIn(el, kind);
+    var before = kept.get(el);
+    // Nothing new to React: only a note still waiting can be out of date.
+    if (!before && propsOf(el) && isSeen(el, kind)) return;
+    // Leaving a text field reports what is in it, and React may just have emptied it.
+    if (before && kind === "text" && type === "change") return;
+    var first = before ? before.first : firstOf(el, kind);
+    if (kind === "check" && el.type === "radio" && el.name) {
+      kept.forEach(function (_, other) {
+        if (other.type === "radio" && other.name === el.name && other.form === el.form) kept.delete(other);
+      });
+    }
+    kept.delete(el);
+    if (value !== first) kept.set(el, { kind: kind, first: first, value: value, until: Date.now() + LIMIT, next: 0, wait: 50 });
+    el.addEventListener(type, reached);
+    later();
+  }
+  function onField(event) {
+    var kind = delivering ? "" : kindOf(event.target);
+    if (kind === "text" || (kind === "select" && event.type === "change")) noteField(event.target, kind, event.type);
+  }
+  w.addEventListener("input", onField, true);
+  w.addEventListener("change", onField, true);
+  w.addEventListener("click", function (event) {
+    if (delivering) return;
+    // The latest press is the one that counts.
+    press = null;
+    var el = event.target;
+    if (kindOf(el) === "check") return noteField(el, "check", "click");
+    el = el && el.closest && el.closest("button");
+    if (!el || el.type !== "button" || el.getAttribute("aria-expanded") !== "false" || el.matches(":disabled")) return;
+    press = { el: el, until: Date.now() + LIMIT, next: 0, wait: 50 };
+    el.addEventListener("click", reached);
+    later();
+  }, true);
+  // Before the next thing the person does, React knows the last one. Asked again on the
+  // way out, because the press itself makes React attach at once and write its own values.
+  ["pointerdown", "pointerup", "mousedown", "mouseup", "keydown", "keypress", "beforeinput", "textInput"].forEach(function (type) {
+    w.addEventListener(type, settleFields, true);
+    w.addEventListener(type, settleFields);
+  });
+  w.addEventListener("pagehide", function () { kept.clear(); press = null; });
+})(window);`;
