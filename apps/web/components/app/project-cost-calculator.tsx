@@ -180,11 +180,11 @@ export function ProjectCostCalculator({
   };
   const setNum =
     (key: keyof EstimateInputs) => (v: string) => {
-      set(key, (parseTypedNumber(v) ?? 0) as EstimateInputs[typeof key]);
+      set(key, (parseTypedNumber(v, 2) ?? 0) as EstimateInputs[typeof key]);
     };
   const setPackNum =
     (key: keyof AreaQuantityInputs) => (v: string) => {
-      setPack((prev) => ({ ...prev, [key]: parseTypedNumber(v) ?? 0 }));
+      setPack((prev) => ({ ...prev, [key]: parseTypedNumber(v, 2) ?? 0 }));
       setPackApplied(false);
     };
 
@@ -227,6 +227,10 @@ export function ProjectCostCalculator({
   };
 
   const stepIndex = STEPS.indexOf(step);
+  /** An unreadable number is held as 0, so no step is left with one on screen. */
+  const goTo = (next: StepKey) => {
+    if (!reportUnreadableNumbers(rootRef.current)) setStep(next);
+  };
 
   function downloadCsv() {
     const csv = buildCalculatorCsv({
@@ -256,7 +260,7 @@ export function ProjectCostCalculator({
     <label className={LABEL}>
       <span className="text-text-secondary">{label}</span>
       <NumberInput
-        decimals="any"
+        decimals={2}
         min={0}
         max={opts?.max}
         value={String(inputs[key] ?? 0)}
@@ -273,7 +277,7 @@ export function ProjectCostCalculator({
     <label className={LABEL}>
       <span className="text-text-secondary">{label}</span>
       <NumberInput
-        decimals="any"
+        decimals={2}
         min={0}
         value={String(pack[key] ?? 0)}
         onValueChange={setPackNum(key)}
@@ -298,7 +302,7 @@ export function ProjectCostCalculator({
           <li key={s}>
             <button
               type="button"
-              onClick={() => i <= stepIndex && setStep(s)}
+              onClick={() => i <= stepIndex && goTo(s)}
               aria-current={s === step ? "step" : undefined}
               disabled={i > stepIndex}
               className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -409,7 +413,10 @@ export function ProjectCostCalculator({
           <div className="rounded-md border border-ink-600 bg-ink-800/40 p-4">
             <Button
               type="button"
-              onClick={() => setPackOpen((o) => !o)}
+              onClick={() => {
+                if (packOpen && reportUnreadableNumbers(rootRef.current)) return;
+                setPackOpen((o) => !o);
+              }}
               aria-expanded={packOpen}
               variant="ghost"
               size="sm"
@@ -551,11 +558,11 @@ export function ProjectCostCalculator({
                   <label key={k} className={LABEL}>
                     <span className="text-text-secondary">{l}</span>
                     <NumberInput
-                      decimals="any"
+                      decimals={2}
                       min={0}
                       value={String(acc[k])}
                       onValueChange={(v) =>
-                        setAcc((prev) => ({ ...prev, [k]: parseTypedNumber(v) ?? 0 }))
+                        setAcc((prev) => ({ ...prev, [k]: parseTypedNumber(v, 2) ?? 0 }))
                       }
                       className={FIELD}
                       data-testid={`pcc-acc-${k}`}
@@ -734,7 +741,7 @@ export function ProjectCostCalculator({
         {stepIndex > 0 && (
           <Button
             type="button"
-            onClick={() => setStep(STEPS[stepIndex - 1])}
+            onClick={() => goTo(STEPS[stepIndex - 1])}
             variant="secondary"
             size="sm"
             className="min-h-11"
@@ -746,11 +753,7 @@ export function ProjectCostCalculator({
         {stepIndex < STEPS.length - 1 && (
           <Button
             type="button"
-            onClick={() => {
-              // An unreadable number would be counted as 0 in the result.
-              if (reportUnreadableNumbers(rootRef.current)) return;
-              setStep(STEPS[stepIndex + 1]);
-            }}
+            onClick={() => goTo(STEPS[stepIndex + 1])}
             variant="primary"
             size="sm"
             className="min-h-11"

@@ -13,7 +13,7 @@ import {
   captureFirstTouchAttribution,
   getFirstTouchAttribution,
 } from "@/lib/telemetry/attribution";
-import { NumberInput } from "@/components/ui/NumberInput";
+import { NumberInput, setFieldText } from "@/components/ui/NumberInput";
 
 /**
  * Company need / vacancy form (Staffing Operating Model v1, PR4 UI / PR10).
@@ -143,7 +143,7 @@ export function CompanyNeedForm({
           el instanceof HTMLTextAreaElement) &&
         emptyValues.includes(el.value)
       ) {
-        el.value = value;
+        setFieldText(el, value);
         prefilledValues.current.set(name, el.value);
       }
     };
@@ -235,7 +235,7 @@ export function CompanyNeedForm({
           if (el instanceof HTMLInputElement && f.checked !== undefined) {
             if (el.value === f.value || el.type === "checkbox") el.checked = f.checked;
           } else {
-            el.value = f.value;
+            setFieldText(el, f.value);
           }
         }
       }

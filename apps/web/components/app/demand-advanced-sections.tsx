@@ -18,14 +18,14 @@
  * All controls are real (no fake-clickable cards); section headers are real
  * buttons with aria-expanded; chips use aria-pressed.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Input } from "@/components/ui/Input";
 import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
 import { Label } from "@/components/ui/Label";
 import { DarkListbox } from "@/components/ui/DarkListbox";
 import { Button } from "@/components/ui/Button";
-import type { NumberDecimals } from "@/lib/numbers/number-text";
+import type { NumberRule } from "@/lib/numbers/number-text";
 import { cn } from "@/lib/utils";
 import {
   ACCOMMODATION_AMENITIES,
@@ -48,6 +48,10 @@ import {
   TRANSPORT_LEVELS,
 } from "@/lib/demand/structured-demand-v2";
 import type { RequirementPriorityKey, RequirementTier } from "@/lib/demand/structured-demand-v2";
+import {
+  DEDUCTION_AMOUNT_RULE,
+  DEMAND_NUMBER_FIELDS,
+} from "@/lib/demand/structured-demand-form";
 import type {
   AdvancedDemandFormState,
   DeductionRow,
@@ -162,25 +166,20 @@ function NumberField({
   label,
   value,
   onValue,
-  decimals,
-  max,
+  rule,
   testId,
 }: {
   label: string;
   value: string;
   onValue: (v: string) => void;
-  /** `2` money or a distance, `0` a whole number of hours, people or days. */
-  decimals: NumberDecimals;
-  max?: number;
+  rule: NumberRule;
   testId?: string;
 }) {
   return (
     <label className="flex min-w-0 flex-col gap-1.5">
       <Label>{label}</Label>
       <NumberInput
-        decimals={decimals}
-        min={0}
-        max={max}
+        {...rule}
         value={value}
         onValueChange={onValue}
         data-testid={testId}
@@ -332,21 +331,26 @@ function Section({
 export function DemandAdvancedSections({
   state,
   onChange,
+  open,
+  onOpen,
   offer = false,
 }: {
   state: AdvancedDemandFormState;
   onChange: Patch;
+  /** Which clusters are open. The form holds it, so it can open the one with a
+   *  number to correct, and a cluster stays open when the person comes back. */
+  open: Readonly<Record<string, boolean>>;
+  onOpen: (id: string, isOpen: boolean) => void;
   /** The form files an OFFER (intent partner → agency_offer). The opportunity
    *  type describes a NEED; an offer carrying one is refused server-side as
    *  intent_direction_conflict (OI-194), so it is not offered here. */
   offer?: boolean;
 }) {
   const t = useTranslations("structuredDemand");
-  const [open, setOpen] = useState<Record<string, boolean>>({});
   /** A cluster holding an unreadable number stays open until it is corrected. */
   const toggle = (id: string, root: ParentNode | null) => {
     if (open[id] && reportUnreadableNumbers(root)) return;
-    setOpen((o) => ({ ...o, [id]: !o[id] }));
+    onOpen(id, !open[id]);
   };
   const section = (id: string) => ({
     id,
@@ -501,19 +505,17 @@ export function DemandAdvancedSections({
             onValue={(v) => onChange({ applicationDeadline: v })}
           />
           <NumberField
-            decimals={0}
+            rule={DEMAND_NUMBER_FIELDS.hoursPerWeek.rule}
             label={t("hoursPerWeekLabel")}
             value={state.hoursPerWeek}
             onValue={(v) => onChange({ hoursPerWeek: v })}
-            max={80}
             testId="sdv2-hours-per-week"
           />
           <NumberField
-            decimals={0}
+            rule={DEMAND_NUMBER_FIELDS.minGuaranteedHours.rule}
             label={t("minGuaranteedHoursLabel")}
             value={state.minGuaranteedHours}
             onValue={(v) => onChange({ minGuaranteedHours: v })}
-            max={80}
             testId="sdv2-min-guaranteed-hours"
           />
         </div>
@@ -542,17 +544,17 @@ export function DemandAdvancedSections({
       <Section {...section("compensation")} title={t("sections.compensation")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <NumberField
+            rule={DEMAND_NUMBER_FIELDS.compMin.rule}
             label={t("compMinLabel")}
             value={state.compMin}
             onValue={(v) => onChange({ compMin: v })}
-            decimals={2}
             testId="sdv2-comp-min"
           />
           <NumberField
+            rule={DEMAND_NUMBER_FIELDS.compMax.rule}
             label={t("compMaxLabel")}
             value={state.compMax}
             onValue={(v) => onChange({ compMax: v })}
-            decimals={2}
             testId="sdv2-comp-max"
           />
           <Select
@@ -582,16 +584,16 @@ export function DemandAdvancedSections({
             options={enumOptions("paymentFrequency", PAYMENT_FREQUENCIES)}
           />
           <NumberField
+            rule={DEMAND_NUMBER_FIELDS.guaranteedBase.rule}
             label={t("guaranteedBaseLabel")}
             value={state.guaranteedBase}
             onValue={(v) => onChange({ guaranteedBase: v })}
-            decimals={2}
           />
           <NumberField
+            rule={DEMAND_NUMBER_FIELDS.perDiem.rule}
             label={t("perDiemLabel")}
             value={state.perDiem}
             onValue={(v) => onChange({ perDiem: v })}
-            decimals={2}
           />
         </div>
 
@@ -612,10 +614,10 @@ export function DemandAdvancedSections({
                 options={enumOptions("deductionKind", DEDUCTION_KINDS)}
               />
               <NumberField
+                rule={DEDUCTION_AMOUNT_RULE}
                 label={t("deductionAmountLabel")}
                 value={d.amount}
                 onValue={(v) => setDeduction(i, { amount: v })}
-                decimals={2}
               />
               <Select
                 label={t("deductionPeriodLabel")}
@@ -698,10 +700,10 @@ export function DemandAdvancedSections({
                 options={enumOptions("room", ROOM_TYPES)}
               />
               <NumberField
+                rule={DEMAND_NUMBER_FIELDS.accommodationPrice.rule}
                 label={t("accommodationPriceLabel")}
                 value={state.accommodationPrice}
                 onValue={(v) => onChange({ accommodationPrice: v })}
-                decimals={2}
                 testId="sdv2-accommodation-price"
               />
               <Select
@@ -711,24 +713,22 @@ export function DemandAdvancedSections({
                 options={periodOptions}
               />
               <NumberField
-                decimals={0}
+                rule={DEMAND_NUMBER_FIELDS.occupancy.rule}
                 label={t("occupancyLabel")}
                 value={state.occupancy}
                 onValue={(v) => onChange({ occupancy: v })}
-                max={12}
               />
               <NumberField
-                decimals={2}
+                rule={DEMAND_NUMBER_FIELDS.distanceKm.rule}
                 label={t("distanceKmLabel")}
                 value={state.distanceKm}
                 onValue={(v) => onChange({ distanceKm: v })}
-                max={500}
               />
               <NumberField
+                rule={DEMAND_NUMBER_FIELDS.deposit.rule}
                 label={t("depositLabel")}
                 value={state.deposit}
                 onValue={(v) => onChange({ deposit: v })}
-                decimals={2}
               />
             </div>
             <Chips
@@ -823,11 +823,10 @@ export function DemandAdvancedSections({
       <Section {...section("requirements")} title={t("sections.requirements")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <NumberField
-            decimals={0}
+            rule={DEMAND_NUMBER_FIELDS.minExperienceYears.rule}
             label={t("minExperienceYearsLabel")}
             value={state.minExperienceYears}
             onValue={(v) => onChange({ minExperienceYears: v })}
-            max={50}
             testId="sdv2-min-experience"
           />
         </div>
@@ -1003,18 +1002,16 @@ export function DemandAdvancedSections({
             options={enumOptions("applicationMethod", APPLICATION_METHODS)}
           />
           <NumberField
-            decimals={0}
+            rule={DEMAND_NUMBER_FIELDS.interviewStages.rule}
             label={t("interviewStagesLabel")}
             value={state.interviewStages}
             onValue={(v) => onChange({ interviewStages: v })}
-            max={5}
           />
           <NumberField
-            decimals={0}
+            rule={DEMAND_NUMBER_FIELDS.responseDeadlineDays.rule}
             label={t("responseDeadlineDaysLabel")}
             value={state.responseDeadlineDays}
             onValue={(v) => onChange({ responseDeadlineDays: v })}
-            max={60}
           />
           <Select
             label={t("listingKindLabel")}

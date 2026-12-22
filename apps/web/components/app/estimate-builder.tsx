@@ -44,7 +44,7 @@ export function EstimateBuilder({
   const set = <K extends keyof EstimateInputs>(key: K, value: EstimateInputs[K]) =>
     onChange({ ...inputs, [key]: value });
   const setNum = (key: keyof EstimateInputs) => (v: string) =>
-    set(key, (parseTypedNumber(v) ?? 0) as EstimateInputs[typeof key]);
+    set(key, (parseTypedNumber(v, 2) ?? 0) as EstimateInputs[typeof key]);
 
   const problems = validateEstimateInputs(inputs);
   const result = computeEstimate(inputs);
@@ -68,7 +68,7 @@ export function EstimateBuilder({
     <label className="flex flex-col gap-1">
       <Label>{t(labelKey)}</Label>
       <NumberInput
-        decimals="any"
+        decimals={2}
         min={0}
         max={opts?.max}
         value={String(inputs[key] ?? 0)}

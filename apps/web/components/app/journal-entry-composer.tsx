@@ -107,7 +107,7 @@ import {
   type AssignedProject,
 } from "@/lib/journal/project-attribution";
 import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
-import { parseTypedNumber } from "@/lib/numbers/number-text";
+import { parseTypedNumber, writeNumberText } from "@/lib/numbers/number-text";
 
 /** The tab-draft surface of the full journal composer (lib/drafts/tab-draft.ts). */
 const JOURNAL_COMPOSER_DRAFT = "journal-composer";
@@ -274,7 +274,8 @@ export function JournalEntryComposer({
   const tCheck = useTranslations("journal.intelligence.checks");
   const locale = useLocale();
   const formRef = useRef<HTMLFormElement>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const timeFieldRef = useRef<HTMLDivElement>(null);
+  const qtyFieldRef = useRef<HTMLDivElement>(null);
 
   // Context Intelligence (rebuild phase 3): the page hands the list ordered
   // ACTIVE-WORKSPACE-first (then primary) — the first entry IS the resolved
@@ -367,7 +368,7 @@ export function JournalEntryComposer({
     editingEntry?.time ? "confirmed" : "pending",
   );
   const [timeValue, setTimeValue] = useState<string>(
-    editingEntry?.time ? String(editingEntry.time.value) : "",
+    editingEntry?.time ? writeNumberText(editingEntry.time.value) : "",
   );
   const [timeUnit, setTimeUnit] = useState<string>(
     editingEntry?.time?.unitSlug ?? "hours",
@@ -376,7 +377,7 @@ export function JournalEntryComposer({
     editingEntry?.quantity ? "confirmed" : "pending",
   );
   const [qtyValue, setQtyValue] = useState<string>(
-    editingEntry?.quantity ? String(editingEntry.quantity.value) : "",
+    editingEntry?.quantity ? writeNumberText(editingEntry.quantity.value) : "",
   );
   const [qtyUnit, setQtyUnit] = useState<string>(
     editingEntry?.quantity?.unitSlug ?? "square_meters",
@@ -1047,14 +1048,10 @@ export function JournalEntryComposer({
         return;
       }
     }
-    // A duration or a quantity that cannot be read is corrected or discarded first.
-    const unreadable = (status: string, v: string) =>
-      status !== "discarded" && v !== "" && parseTypedNumber(v) === null;
-    if (
-      (unreadable(timeStatus, timeValue) || unreadable(qtyStatus, qtyValue)) &&
-      reportUnreadableNumbers(rootRef.current)
-    )
-      return;
+    // A duration or a quantity that cannot be read is corrected or discarded
+    // first. A discarded one is not saved, so it never holds the save.
+    if (timeStatus !== "discarded" && reportUnreadableNumbers(timeFieldRef.current)) return;
+    if (qtyStatus !== "discarded" && reportUnreadableNumbers(qtyFieldRef.current)) return;
     // Saving now would discard hours the worker actually wrote. Say so and
     // stop; `confirmAllPending` (the existing control) is one tap away, and
     // discarding deliberately is also a real answer.
@@ -2405,7 +2402,7 @@ export function JournalEntryComposer({
     fragments.length;
 
   return (
-    <div ref={rootRef} className="card-border flex flex-col gap-5 p-4 sm:p-6">
+    <div className="card-border flex flex-col gap-5 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-display text-lg font-semibold text-text-primary">
           {tS("groupEyebrow")}
@@ -2585,9 +2582,9 @@ export function JournalEntryComposer({
                 onConfirm={() => setTimeStatus("confirmed")}
                 onDiscard={() => setTimeStatus("discarded")}
               >
-                <div className="grid grid-cols-2 gap-2">
+                <div ref={timeFieldRef} className="grid grid-cols-2 gap-2">
                   <NumberInput
-                    decimals="any"
+                    decimals={2}
                     value={timeValue}
                     min={0}
                     onValueChange={(v) => {
@@ -2622,8 +2619,9 @@ export function JournalEntryComposer({
                 onConfirm={() => setQtyStatus("confirmed")}
                 onDiscard={() => setQtyStatus("discarded")}
               >
-                <div className="grid grid-cols-2 gap-2">
+                <div ref={qtyFieldRef} className="grid grid-cols-2 gap-2">
                   <NumberInput
+                    // Grams and metres of a weight or a length need three digits.
                     decimals="any"
                     value={qtyValue}
                     min={0}

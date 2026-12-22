@@ -11,8 +11,8 @@
  *  - checkboxes are "check what applies": only `true` is persisted; an
  *    untouched box stays an honest absence, not a stored "no";
  *  - amounts are parsed to integer cents via the shared parser (reject > 2
- *    decimals) — a non-parseable amount is dropped here and the cluster is
- *    re-validated server-side anyway.
+ *    decimals). A number the wire cannot hold is dropped here, so the form asks
+ *    `firstWrongDemandNumber` before it leaves the step or sends.
  */
 import {
   parseAmountToCents,
@@ -23,7 +23,7 @@ import {
   type StructuredDemandV2,
 } from "./structured-demand-v2";
 import { getCountryMeta } from "@/lib/location/country-model";
-import { readNumberText } from "@/lib/numbers/number-text";
+import { fitsNumberRule, readNumberText, type NumberRule } from "@/lib/numbers/number-text";
 
 /** The pay currencies the need form offers (ISO 4217). One list: the form's
  *  picker and the country default both read it. */
@@ -198,6 +198,44 @@ export const EMPTY_ADVANCED_DEMAND_STATE: AdvancedDemandFormState = {
   listingKind: "",
 };
 
+const MONEY: NumberRule = { decimals: 2, min: 0, max: 100_000_000 };
+const whole = (min: number, max: number): NumberRule => ({ decimals: 0, min, max });
+
+/**
+ * What each number field accepts: the limits of `structuredDemandV2Schema`. The
+ * schema refuses the WHOLE cluster for one figure outside them, so the field
+ * and the check below use the same rule. `section` is the cluster it is in.
+ */
+export const DEMAND_NUMBER_FIELDS = {
+  hoursPerWeek: { section: "time", rule: whole(1, 80) },
+  minGuaranteedHours: { section: "time", rule: whole(0, 80) },
+  compMin: { section: "compensation", rule: MONEY },
+  compMax: { section: "compensation", rule: MONEY },
+  guaranteedBase: { section: "compensation", rule: MONEY },
+  perDiem: { section: "compensation", rule: MONEY },
+  accommodationPrice: { section: "accommodation", rule: MONEY },
+  occupancy: { section: "accommodation", rule: whole(1, 12) },
+  distanceKm: { section: "accommodation", rule: { decimals: 2, min: 0, max: 500 } },
+  deposit: { section: "accommodation", rule: MONEY },
+  minExperienceYears: { section: "requirements", rule: whole(0, 50) },
+  interviewStages: { section: "process", rule: whole(0, 5) },
+  responseDeadlineDays: { section: "process", rule: whole(1, 60) },
+} as const satisfies Partial<Record<keyof AdvancedDemandFormState, { section: string; rule: NumberRule }>>;
+export const DEDUCTION_AMOUNT_RULE = MONEY;
+
+/**
+ * The cluster holding a number the wire would lose, or `null`. It reads the
+ * state, not the screen: a closed cluster has no field on the page.
+ * Accommodation figures count only while their fields are shown.
+ */
+export function firstWrongDemandNumber(s: AdvancedDemandFormState): string | null {
+  for (const [name, { section, rule }] of Object.entries(DEMAND_NUMBER_FIELDS)) {
+    if (section === "accommodation" && s.accommodationState !== "offered") continue;
+    if (!fitsNumberRule(s[name as keyof typeof DEMAND_NUMBER_FIELDS], rule)) return section;
+  }
+  return s.deductions.some((d) => !fitsNumberRule(d.amount, DEDUCTION_AMOUNT_RULE)) ? "compensation" : null;
+}
+
 const str = (s: string) => (s.trim().length > 0 ? s.trim() : undefined);
 const int = (s: string) => {
   const t = readNumberText(s, 0);
@@ -240,6 +278,10 @@ export function buildStructuredV2Input(
       }),
     )
     .filter((d): d is NonNullable<typeof d> => d != null && "kind" in d);
+  // Accommodation figures can be left behind in fields that are no longer shown;
+  // one outside its limits would make the schema refuse the pay as well.
+  const kept = (name: "accommodationPrice" | "occupancy" | "distanceKm" | "deposit") =>
+    fitsNumberRule(s[name], DEMAND_NUMBER_FIELDS[name].rule) ? s[name] : "";
 
   const wire = compact({
     opportunity_type: str(s.opportunityType),
@@ -279,13 +321,13 @@ export function buildStructuredV2Input(
         ? compact({
             state: str(s.accommodationState),
             payer: str(s.accommodationPayer),
-            price_cents: amount(s.accommodationPrice),
+            price_cents: amount(kept("accommodationPrice")),
             price_period: str(s.accommodationPricePeriod),
             room: str(s.room),
-            occupancy_per_room: int(s.occupancy),
-            distance_km: num(s.distanceKm),
+            occupancy_per_room: int(kept("occupancy")),
+            distance_km: num(kept("distanceKm")),
             amenities: s.amenities.length > 0 ? [...s.amenities].sort() : undefined,
-            deposit_cents: amount(s.deposit),
+            deposit_cents: amount(kept("deposit")),
             family_possible: flag(s.familyPossible),
           })
         : undefined,
