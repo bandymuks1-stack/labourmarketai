@@ -64,6 +64,7 @@ export function WorkerAchievementsSection({
 }) {
   const t = useTranslations("cvSections.achievements");
   const tType = useTranslations("cvSections.achievementTypes");
+  const tEdit = useTranslations("cvSections.education");
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [open, setOpen] = useState(false);
@@ -173,8 +174,24 @@ export function WorkerAchievementsSection({
                   className="flex items-start justify-between gap-3 rounded-md border border-ink-600 px-3 py-2"
                   data-testid="worker-achievements-row"
                 >
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="truncate text-sm font-medium text-text-primary">
+                  {/* The record itself opens its editor. */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForm({
+                        id: entry.id,
+                        title: entry.title,
+                        description: entry.description ?? "",
+                        date: entry.achievedAt ? entry.achievedAt.slice(0, 10) : "",
+                        typeSlug: entry.achievementTypeSlug,
+                      });
+                      setOpen(true);
+                    }}
+                    className="flex min-h-11 min-w-0 flex-1 flex-col items-start gap-0.5 rounded-control text-left text-text-primary transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                    aria-label={tEdit("editNamed", { name: entry.title })}
+                    data-testid={`worker-achievements-open-${entry.id}`}
+                  >
+                    <span className="max-w-full truncate text-sm font-medium">
                       {entry.title}
                     </span>
                     <span className="text-xs text-text-secondary">
@@ -189,24 +206,8 @@ export function WorkerAchievementsSection({
                         ? t("confirmedBadge")
                         : t("declaredBadge")}
                     </span>
-                  </div>
+                  </button>
                   <div className="flex shrink-0 items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setForm({
-                          id: entry.id,
-                          title: entry.title,
-                          description: entry.description ?? "",
-                          date: entry.achievedAt ? entry.achievedAt.slice(0, 10) : "",
-                          typeSlug: entry.achievementTypeSlug,
-                        });
-                        setOpen(true);
-                      }}
-                      className="inline-flex min-h-11 items-center rounded-md border border-ink-600 px-2 py-1 text-xs text-text-secondary transition-colors hover:border-brand-blue hover:text-text-primary"
-                    >
-                      {t("edit")}
-                    </button>
                     <button
                       type="button"
                       onClick={() => remove(entry.id)}

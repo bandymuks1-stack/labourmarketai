@@ -116,6 +116,8 @@ describe("demand figures", () => {
     );
     expect(rollup).toMatch(new RegExp(`\\.select\\("id, status, payload, kind"\\)\\s*\\.eq\\("organization_id", orgId\\)\\s*${tail.source}`));
     expect(rollup).toContain("(EMPLOYER_DEMAND_KINDS as readonly (string | null)[]).includes(r.kind)");
+    // Interest is people, as scouting shows them: every demand row of the organization.
+    expect(rollup).toContain("const requestIds = demandRows.map((r) => r.id);");
     expect(read("app/[locale]/dashboard/company/needs/page.tsx")).toContain("listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS, { behindRollup: figure !== null })");
   });
 
