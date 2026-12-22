@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/company/employer-company-context", () => ({
   resolveEmployerCompanyContext: vi.fn(),
 }));
+vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: vi.fn() }));
 vi.mock("@/lib/company/company-setup", () => ({ getAccessibleCompanyById: vi.fn() }));
 vi.mock("@/lib/organizations/capability-read", () => ({
   readOrganizationCapabilities: vi.fn(),
@@ -19,6 +20,7 @@ import {
   listMyClientBridgeConnections,
   listMyConnectionInvites,
 } from "@/lib/agency/bridge-read";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { loadOrganizationDoors } from "@/lib/company/organization-doors";
 
 /**
@@ -54,6 +56,7 @@ beforeEach(() => {
     row: { id: COMPANY, companyType: "employer" },
   });
   asMock(readOrganizationCapabilities).mockResolvedValue([]);
+  asMock(getWorkspaceContext).mockResolvedValue({ workspaces: [] });
 });
 
 describe("loadOrganizationDoors — partners opens on the merged bridge read", () => {
@@ -99,6 +102,8 @@ describe("loadOrganizationDoors — partners opens on the merged bridge read", (
   });
 
   it("a staffing agency always has the door and makes no client-side read", async () => {
+    // The workspace list carries the same company type (one join, one column).
+    asMock(getWorkspaceContext).mockResolvedValue({ workspaces: [{ id: ORG, companyType: "staffing_agency" }] });
     asMock(getAccessibleCompanyById).mockResolvedValue({
       kind: "ok",
       row: { id: COMPANY, companyType: "staffing_agency" },
@@ -118,5 +123,32 @@ describe("loadOrganizationDoors — partners opens on the merged bridge read", (
     expect(doors.organizationId).toBeNull();
     expect(doors.doors).toEqual([]);
     expect(listMyClientBridgeConnections).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadOrganizationDoors — the bridge is asked beside the company row", () => {
+  it("an ordinary company: the bridge read does not wait for the company row", async () => {
+    let answerCompany: (v: unknown) => void = () => {};
+    asMock(getAccessibleCompanyById).mockReturnValue(new Promise((r) => (answerCompany = r)));
+    asMock(listMyClientBridgeConnections).mockResolvedValue({ kind: "ok", rows: [connection("active")] });
+    const doors = loadOrganizationDoors();
+    await vi.waitFor(() => expect(listMyClientBridgeConnections).toHaveBeenCalledTimes(1));
+    answerCompany({ kind: "ok", row: { id: COMPANY, companyType: "employer" } });
+    expect((await doors).hasPartners).toBe(true);
+    expect(listMyClientBridgeConnections).toHaveBeenCalledTimes(1);
+  });
+
+  it("an agency in the workspace list is spared the read, and the company row still decides", async () => {
+    asMock(getWorkspaceContext).mockResolvedValue({ workspaces: [{ id: ORG, companyType: "staffing_agency" }] });
+    asMock(getAccessibleCompanyById).mockResolvedValue({ kind: "ok", row: { id: COMPANY, companyType: "staffing_agency" } });
+    expect((await loadOrganizationDoors()).isStaffingAgency).toBe(true);
+    expect(listMyClientBridgeConnections).not.toHaveBeenCalled();
+
+    // A stale list: the row says employer, so the bridge is asked after all.
+    asMock(getAccessibleCompanyById).mockResolvedValue({ kind: "ok", row: { id: COMPANY, companyType: "employer" } });
+    asMock(listMyClientBridgeConnections).mockResolvedValue({ kind: "ok", rows: [connection("active")] });
+    const after = await loadOrganizationDoors();
+    expect(after.isStaffingAgency).toBe(false);
+    expect(after.hasPartners).toBe(true);
   });
 });

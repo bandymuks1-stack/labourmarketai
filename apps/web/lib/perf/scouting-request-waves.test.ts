@@ -284,6 +284,6 @@ describe("the page", () => {
     const search = page.indexOf("runScouting(selected, requestedFilters)");
     expect(page.indexOf("const pickerRead = Promise.all([")).toBeLessThan(search);
     expect(page.indexOf("const availableSupplyRead = ")).toBeLessThan(search);
-    expect(page.indexOf("const [[{ demands, teamOffersWaiting }")).toBeGreaterThan(search);
+    expect(page.indexOf("const [{ demands, teamOffersWaiting }, pendingInterest] = await pickerRead")).toBeGreaterThan(search);
   });
 });

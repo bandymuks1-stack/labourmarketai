@@ -3,11 +3,17 @@ import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  isOrderPlan,
   isRequestDoor,
+  ORDER_PLANS,
+  orderPlanFromSourcePath,
+  PLAN_ORDER_PATH_LIKE,
+  planOrderIntake,
   REQUEST_DOORS,
   requestDoorFromSourcePath,
   requestDoorIntake,
   requestDoorSourcePath,
+  type OrderPlanSlug,
   type RequestDoor,
 } from "./request-doors";
 
@@ -122,6 +128,39 @@ describe("each door asks only for what it needs", () => {
   });
 });
 
+describe("a plan order from /pricing", () => {
+  const plans = Object.keys(ORDER_PLANS) as OrderPlanSlug[];
+
+  it.each(plans)("%s: the plan is stored, comes back and is named to the operator", (plan) => {
+    const intake = planOrderIntake(plan, "lt", reader(contact));
+    const name = ORDER_PLANS[plan];
+    expect(orderPlanFromSourcePath(intake?.sourcePath)).toBe(name);
+    // The database filter names the same rows.
+    const like = new RegExp(`^${PLAN_ORDER_PATH_LIKE.replaceAll("_", ".").replaceAll("%", ".*")}$`);
+    expect(intake?.sourcePath).toMatch(like);
+    expect("/lt/request/b2b").not.toMatch(like);
+    expect(intake).toMatchObject({ companyName: "UAB Testas", contactEmail: "a@b.lt", country: "LT", sector: `Planas ${name}` });
+    expect(intake?.description.split("\n")[0]).toBe(`Plano ${name} užsakymas`);
+    // It is not one of the landing's doors.
+    expect(requestDoorFromSourcePath(intake?.sourcePath)).toBeNull();
+  });
+
+  it("two plans from one company are two orders", () => {
+    const texts = plans.map((p) => planOrderIntake(p, "lt", reader(contact))?.description);
+    expect(new Set(texts).size).toBe(plans.length);
+  });
+
+  it("refuses a missing company, contact or country, and any other plan", () => {
+    for (const change of [{ name: "" }, { email: "nope" }, { country: "" }]) {
+      expect(planOrderIntake("business", "lt", reader({ ...contact, ...change }))).toBeNull();
+    }
+    for (const other of ["free", "", null, "toString"]) expect(isOrderPlan(other)).toBe(false);
+    for (const path of ["/lt/request/plan-free", "/lt/request/b2b", "/lt/company-need", null]) {
+      expect(orderPlanFromSourcePath(path)).toBeNull();
+    }
+  });
+});
+
 function form(fields: Record<string, string>): FormData {
   const d = new FormData();
   for (const [k, v] of Object.entries(fields)) d.set(k, v);
@@ -159,6 +198,18 @@ describe("the action never claims what did not happen", () => {
     for (const secret of ["UAB Testas", "a@b.lt", "+37060000000", "Fasadai", "2000 m2", "Vilnius", "kovas"]) {
       expect(body).not.toContain(secret);
     }
+  });
+
+  it("a plan order is stored once and the alert names the plan, and nothing of the company's", async () => {
+    const order = { door: "plan", plan: "business", ...contact, started: String(Date.now() - 10_000) };
+    expect(await submitRequestDoorAction(form(order))).toBe("received");
+    expect(persist.mock.calls[0][0].sourcePath).toBe("/de/request/plan-start");
+    const [, mail] = sendSmtp.mock.calls[0];
+    expect(mail.subject).toContain("START");
+    expect(`${mail.subject} ${mail.text}`).not.toMatch(/UAB Testas|a@b\.lt/);
+    persist.mockClear();
+    expect(await submitRequestDoorAction(form({ ...order, plan: "free" }))).toBe("invalid");
+    expect(persist).not.toHaveBeenCalled();
   });
 
   it("an advert is stored and told it was received, and no mail goes out", async () => {

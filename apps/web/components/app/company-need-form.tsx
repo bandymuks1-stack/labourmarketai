@@ -90,6 +90,7 @@ export function CompanyNeedForm({
   countryOptions,
   phone,
   notice,
+  honestNote,
 }: {
   readonly labels: CompanyNeedFormLabels;
   /** The phone field's label and its "optional" mark: the landing request
@@ -97,6 +98,8 @@ export function CompanyNeedForm({
   readonly phone: { readonly label: string; readonly optional: string };
   /** The privacy notice shown before sending (the request door's, unchanged). */
   readonly notice: ReactNode;
+  /** What sending does not do: nothing is published. Read where it is decided. */
+  readonly honestNote: string;
   readonly categories: readonly WorkCategoryOptionGroup[];
   /** Constrained target-market list (code + localized name) — no free-text codes. */
   readonly countryOptions: ReadonlyArray<{ code: string; label: string }>;
@@ -414,7 +417,10 @@ export function CompanyNeedForm({
           <span className={HELP}>{labels.descriptionHelp}</span>
         </label>
 
-        <p className="text-xs leading-relaxed text-text-muted" data-testid="company-need-privacy-notice">{notice}</p>
+        <div className="flex flex-col gap-1">
+          <p className="text-xs leading-relaxed text-text-muted" data-testid="company-need-honest-note">{honestNote}</p>
+          <p className="text-xs leading-relaxed text-text-muted" data-testid="company-need-privacy-notice">{notice}</p>
+        </div>
 
         <button
           type="submit"
