@@ -13,7 +13,7 @@ export function WeekStrip({
 }: {
   week: CalendarResultWeek;
   label: string;
-  /** The person's own week: each bar opens its day. Absent = a picture. */
+  /** Opens one day (YYYY-MM-DD) with its records; omitted = a drawing only. */
   onOpenDay?: (day: string) => void;
 }) {
   return (
@@ -30,9 +30,8 @@ export function WeekStrip({
         ) : null}
       </div>
       <div className="grid grid-cols-7 items-end gap-1.5" aria-hidden={onOpenDay ? undefined : true}>
-        {week.days.map((d, i) => {
-          const bar = (
-            <>
+        {week.days.map((d, i) => (
+          <div key={d.day} className="relative flex flex-col items-center gap-1">
             <span className="h-[1.125rem] font-mono text-meta tabular-nums text-text-secondary">{d.hoursLabel ?? ""}</span>
             <div className="flex h-12 w-full items-end justify-center rounded bg-ink-800/50">
               {d.minutes > 0 ? (
@@ -47,25 +46,17 @@ export function WeekStrip({
             <span className={`font-mono text-meta uppercase tracking-label ${d.isToday ? "text-brand-blue" : "text-text-muted"}`}>
               {d.weekday}
             </span>
-            </>
-          );
-          return onOpenDay ? (
-            <button
-              key={d.day}
-              type="button"
-              onClick={() => onOpenDay(d.day)}
-              aria-label={[d.day, d.hoursLabel].filter(Boolean).join(" · ")}
-              className="flex min-w-0 flex-col items-center gap-1 rounded-control transition-colors hover:bg-ink-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-              data-testid={`calendar-result-week-day-${d.day}`}
-            >
-              {bar}
-            </button>
-          ) : (
-            <div key={d.day} className="flex flex-col items-center gap-1">
-              {bar}
-            </div>
-          );
-        })}
+            {onOpenDay ? (
+              <button
+                type="button"
+                aria-label={[d.weekday, d.hoursLabel].filter(Boolean).join(" · ")}
+                onClick={() => onOpenDay(d.day)}
+                data-testid={`calendar-result-week-day-${d.day}`}
+                className="absolute inset-0 rounded hover:ring-1 hover:ring-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              />
+            ) : null}
+          </div>
+        ))}
       </div>
     </div>
   );

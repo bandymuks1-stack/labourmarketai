@@ -11,7 +11,7 @@ vi.mock("@/lib/i18n/navigation", async () => {
   };
 });
 
-import { OwnFactLink } from "@/components/app/cv/own-fact-link";
+import { ScreenLink } from "@/components/app/cv/screen-link";
 import { WeekStrip } from "@/components/app/workspace/week-strip";
 import { tabForHash } from "@/components/app/hash-tab-redirect";
 import { fitBandAnchor, fitBandHref } from "@/lib/opportunities/fit-band";
@@ -103,7 +103,7 @@ describe("a person's own space — what is seen is what opens", () => {
     const background = page.slice(page.indexOf('id="cv-background"'), page.indexOf('{tab === "skills" ? ('));
     expect(background).not.toContain("<CapabilityProfileSection");
     for (const file of [
-      "app/[locale]/cv/page.tsx",
+      "components/app/cv/cv-editor-links.ts",
       "components/app/player-card/identity-stage.tsx",
       "components/app/worker-player-card.tsx",
       "components/app/profile-hub-overview.tsx",
@@ -112,6 +112,12 @@ describe("a person's own space — what is seen is what opens", () => {
       expect(src, file).toContain("WORK_EXPERIENCE_HREF");
       expect(src, file).not.toContain("#cv-background");
     }
+  });
+
+  it("an address opened from another page brings its target into view after the loading state", () => {
+    expect(read("app/[locale]/dashboard/journal/page.tsx")).toMatch(/hasRecordFocus \? \([\s\S]{0,240}<RevealOnMount key=\{JSON\.stringify\(sp\)\} targetId=\{JOURNAL_FOCUSED_RECORDS_ID\} block="start"/);
+    expect(read("components/app/hash-scroll-on-load.tsx")).toContain("if (window.scrollY < LOADING_STATE_OFFSET) scrollToHash();");
+    expect(read("app/[locale]/dashboard/documents/page.tsx")).toMatch(/editId \|\| addType \? \([\s\S]{0,120}targetId=\{DOC_CENTRE_EDITOR_ID\} block="start"/);
   });
 
   it("home: an opportunity band opens that band's own section", () => {
@@ -132,13 +138,13 @@ describe("a person's own space — what is seen is what opens", () => {
       days: [{ day: "2026-12-21", weekday: "Pr", minutes: 480, hoursLabel: "8 h", confirmed: "all", isToday: false }],
     } as never;
     const own = renderToStaticMarkup(h(WeekStrip, { week, label: "Week", onOpenDay: () => {} }));
-    expect(own).toMatch(/<button[^>]*aria-label="2026-12-21 · 8 h"/);
+    expect(own).toMatch(/<button[^>]*aria-label="Pr · 8 h"/);
     expect(own).not.toContain('aria-hidden="true"');
     const picture = renderToStaticMarkup(h(WeekStrip, { week, label: "Week" }));
     expect(picture).not.toContain("<button");
     const result = read("components/app/workspace/calendar-result.tsx");
     expect(result).toContain("${FULL_ROUTE}?view=day&date=${day}");
-    expect(tagWith(result, "calendar-result-open-")).toMatch(/^<button/);
+    expect(result).toContain("onOpenFull(item.href)");
   });
 
   it("bookings: dates and the calendar button open the booking's first day", () => {
@@ -171,8 +177,11 @@ describe("a person's own space — what is seen is what opens", () => {
   });
 
   it("CV: an own fact is one 44px link that prints as plain text", () => {
-    const html = renderToStaticMarkup(h(OwnFactLink, { href: "/dashboard/journal" }, "8 h"));
-    expect(html).toMatch(/^<a href="\/dashboard\/journal" class="[^"]*min-h-11[^"]*print:min-h-0[^"]*print:no-underline/);
+    const html = renderToStaticMarkup(h(ScreenLink, { href: "/dashboard/journal", className: "min-h-11", children: "8 h" }));
+    expect(html).toMatch(/^<a href="\/dashboard\/journal" class="min-h-11 print:hidden">8 h<\/a><span class="hidden print:inline">8 h<\/span>$/);
+    const cv = read("app/[locale]/cv/page.tsx");
+    for (const review of ["recorded", "confirmed"]) expect(cv).toContain(`<ScreenLink href={allTimeRecordsHref("${review}")}`);
+    expect(cv).toContain("id={e.id ? `cv-history-${e.id}` : undefined}");
   });
 
   it("profile: a tap on a link to another block of the same page changes the block", () => {

@@ -5,6 +5,7 @@ import { expect, test, type Browser, type BrowserContext, type Locator, type Pag
 
 import { clickUntilVisible } from "./click-until-visible";
 import { BASE, isolatedStack, lit, onboard, recordJournal, signIn, signUp, sql, userId } from "./isolated-web-a-helpers";
+import { setPreferredCountries } from "./preferred-countries";
 
 /**
  * "CV SKILLS AND WORK EXPERIENCE SHOWN TWICE" (owner P0 2026-11-23), on the
@@ -251,7 +252,7 @@ test.describe("CV2 — overlapping evidence, shown once", () => {
     await expect(flow.getByTestId("conversation-cv-skill-applied")).toBeVisible({ timeout: 30_000 });
     expect(stored(), "only the selected claim was stored").toEqual([labels[0]]);
     await p.goto(`${BASE}/lt/cv?tab=experience`);
-    await expect(p.getByRole("main").getByTestId("cv-skills").getByText(labels[0]!, { exact: true }))
+    await expect(p.getByRole("main").getByTestId("cv-skills").getByText(labels[0]!, { exact: true }).filter({ visible: true }))
       .toBeVisible({ timeout: 60_000 });
   });
 });
@@ -512,7 +513,7 @@ for (const screen of SCREENS) {
           await expect(form).toBeVisible({ timeout: 2_000 });
         }, "the work card editor opens").toPass({ timeout: 30_000 });
         await form.locator('select[name="availability_status"]').selectOption(v.status);
-        await form.locator('input[name="preferred_countries"]').fill("LT, NO");
+        await setPreferredCountries(form, "LT, NO");
         await press(form.getByTestId("work-card-save"));
         await expect(form.getByTestId("work-card-saved").or(form.getByTestId("work-card-error")), "the work card save answers").toBeVisible({ timeout: 30_000 });
         await expect(form.getByTestId("work-card-error"), "the work card save is not refused").toHaveCount(0);

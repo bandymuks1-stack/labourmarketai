@@ -2,6 +2,9 @@
 
 import { useEffect } from "react";
 
+/** The furthest the loading state under the header can leave the page. */
+const LOADING_STATE_OFFSET = 160;
+
 /**
  * Scrolls `id` into view once that element actually exists. Retries across
  * frames (bounded — ~1s at 60fps; an id naming nothing is a dead link, not a
@@ -60,8 +63,10 @@ export function HashScrollOnLoad() {
       cancel = scrollWhenPresent(decodeURIComponent(hash.slice(1)), { block: "start" }, false);
     };
 
-    // Only when the browser has NOT already positioned the page itself.
-    if (window.scrollY === 0) scrollToHash();
+    // Only when the browser has NOT already positioned the page itself. The
+    // router scrolls to the loading state first, which leaves the page
+    // past the header (85 to 129 px measured): that is not a position either.
+    if (window.scrollY < LOADING_STATE_OFFSET) scrollToHash();
     window.addEventListener("hashchange", scrollToHash);
     return () => {
       cancel();

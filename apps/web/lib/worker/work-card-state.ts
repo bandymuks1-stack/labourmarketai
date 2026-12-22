@@ -217,3 +217,6 @@ export function preferredCountriesCleared(
 ): boolean {
   return saved.length > 0 && typed.trim() === "";
 }
+
+/** The list the save keeps at most (`normalizeCountryList`). */
+export const MAX_PREFERRED_COUNTRIES = 12;

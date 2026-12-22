@@ -10,6 +10,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { StatusChip } from "@/components/app/status-chip";
 import {
   MarketEntryActions,
@@ -17,7 +18,7 @@ import {
   MarketEntryVisibility,
 } from "@/components/app/market-entry-lifecycle";
 import { listingAdapter } from "@/lib/market-lifecycle/adapters";
-import type { EntryAction } from "@/lib/market-lifecycle/contract";
+import { allowedActions, type EntryAction } from "@/lib/market-lifecycle/contract";
 import { Link } from "@/lib/i18n/navigation";
 import { CountrySelect } from "@/components/app/country-select";
 import { getCountryMeta } from "@/lib/location/country-model";
@@ -184,6 +185,8 @@ export function MarketplaceListingsSection({
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [error, setError] = useState<string | null>(null);
   const [legalAck, setLegalAck] = useState(false);
+  // The market row whose whole description is shown.
+  const [readId, setReadId] = useState<string | null>(null);
   const [ackFor, setAckFor] = useState<string | null>(null);
   const [domainTab, setDomainTab] = useState<string>("all");
   const [actorTab, setActorTab] = useState<string>("all");
@@ -574,7 +577,7 @@ export function MarketplaceListingsSection({
                 id={row.sourceTable === "marketplace_listings" ? `listing-${row.id}` : undefined}
                 data-testid="market-browse-row"
                 data-source={row.sourceTable}
-                className={`flex flex-col gap-2 rounded-lg border border-ink-500 bg-surface-1 p-3${
+                className={`relative flex flex-col gap-2 rounded-lg border border-ink-500 bg-surface-1 p-3 hover:border-brand-blue${
                   row.sourceTable === "marketplace_listings" ? focusCls(row.id) : ""
                 }`}
               >
@@ -582,9 +585,23 @@ export function MarketplaceListingsSection({
                   {/* No stated title: the row's own kind is its headline
                       ("Available workforce"), not "Title not stated" (design
                       audit 2026-11-22); the kind is then not repeated below. */}
-                  <span className="font-medium text-text-primary">
-                    {row.title || subjectLabel(row.subject, row.domain) || t("titleNotStated")}
-                  </span>
+                  {row.contactAction === "enquire" && row.description ? (
+                    // A listing has no page of its own: its title opens the
+                    // whole description in place.
+                    <button
+                      type="button"
+                      aria-expanded={readId === row.id}
+                      onClick={() => setReadId((id) => (id === row.id ? null : row.id))}
+                      data-testid="market-row-read"
+                      className={`min-h-11 min-w-0 text-left font-medium text-text-primary ${CARD_LINK_CLASS}`}
+                    >
+                      {row.title || subjectLabel(row.subject, row.domain) || t("titleNotStated")}
+                    </button>
+                  ) : (
+                    <span className="font-medium text-text-primary">
+                      {row.title || subjectLabel(row.subject, row.domain) || t("titleNotStated")}
+                    </span>
+                  )}
                   <span className="rounded-full border border-ink-500 bg-ink-800/40 px-2 py-0.5 text-meta text-text-muted">
                     {t(`directions.${row.direction}`)}
                   </span>
@@ -631,10 +648,16 @@ export function MarketplaceListingsSection({
                     .join(" · ")}
                 </p>
                 {row.description && (
-                  <p className="line-clamp-3 text-sm text-text-secondary">{row.description}</p>
+                  <p
+                    className={`text-sm text-text-secondary ${
+                      readId === row.id ? "whitespace-pre-line [overflow-wrap:anywhere]" : "line-clamp-3"
+                    }`}
+                  >
+                    {row.description}
+                  </p>
                 )}
                 {row.contactAction === "enquire" ? (
-                  <form action={enquireAboutListingAction} className="mt-1">
+                  <form action={enquireAboutListingAction} className="relative z-20 mt-1 w-fit">
                     <input type="hidden" name="listingId" value={row.id} />
                     <input type="hidden" name="locale" value={locale} />
                     <button
@@ -649,7 +672,7 @@ export function MarketplaceListingsSection({
                 ) : (
                   <Link
                     href={row.destinationPath as "/dashboard"}
-                    className="mt-1 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-ink-500 px-3 py-2 text-sm text-text-secondary transition-colors hover:border-text-secondary hover:text-text-primary"
+                    className={`mt-1 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-ink-500 px-3 py-2 text-sm text-text-secondary transition-colors hover:border-text-secondary hover:text-text-primary ${CARD_LINK_CLASS}`}
                   >
                     {row.contactAction === "open_source" ? t("openInSource") : t("openInServices")}
                     <ArrowRight aria-hidden className="h-4 w-4" />
@@ -954,7 +977,18 @@ export function MarketplaceListingsSection({
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-text-primary">{row.title}</span>
+                      {allowedActions(adapter.support, adapter.facts(row)).includes("edit") ? (
+                        <button
+                          type="button"
+                          onClick={() => openEdit(row)}
+                          data-testid="my-listing-open"
+                          className="min-h-11 min-w-0 text-left font-medium text-text-primary hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                        >
+                          {row.title}
+                        </button>
+                      ) : (
+                        <span className="font-medium text-text-primary">{row.title}</span>
+                      )}
                       <MarketEntryChip
                         facts={adapter.facts(row)}
                         visibility={{ expired: isExpired(row.expiresAt) }}

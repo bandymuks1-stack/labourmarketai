@@ -1,7 +1,9 @@
 import { getTranslations } from "next-intl/server";
 
 import { Card } from "@/components/ui/Card";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { Link } from "@/lib/i18n/navigation";
+import { journalRecordsHref } from "@/lib/journal/journal-record-selection";
 import {
   type WorkIntelligence,
   type WorkPeriodKey,
@@ -594,13 +596,26 @@ export async function JournalWorkIntelligence({
                       {activities.map((a) => (
                         <li
                           key={a.key}
-                          className="flex items-baseline justify-between gap-3 text-sm"
+                          className={`relative flex items-baseline justify-between gap-3 rounded-sm text-sm ${org ? "" : "min-h-11"}`}
                           data-testid="wi-activity"
                           data-trend={a.trend}
                           data-share={a.share}
                         >
                           <span className="min-w-0 break-words text-text-primary">
-                            {activityName(a.key)}
+                            {org ? (
+                              activityName(a.key)
+                            ) : (
+                              // The records this row is made of (past 100, the
+                              // whole diary); the organization has no page
+                              // listing them.
+                              <Link
+                                href={journalRecordsHref(a.entryIds) as "/dashboard"}
+                                prefetch={false}
+                                className={`hover:text-brand-blue ${CARD_LINK_CLASS}`}
+                              >
+                                {activityName(a.key)}
+                              </Link>
+                            )}
                             {a.trend !== "none" && (
                               <span
                                 className="ml-1.5 text-meta text-text-muted"

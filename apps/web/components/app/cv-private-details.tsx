@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { WorkCardEditorLink } from "@/components/app/work-card-editor-link";
+import { ScreenLink } from "@/components/app/cv/screen-link";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 
 /**
  * Per-export privacy toggle for the Verified CV (Full CV System v1).
@@ -23,11 +24,14 @@ export function CvPrivateDetails({
   toggleLabel,
   title,
   rows,
+  editHref,
 }: {
   toggleLabel: string;
   title: string;
   /** Pre-localised label/value rows — only real saved facts (page filters). */
   rows: CvPrivateDetailRow[];
+  /** Where these facts are changed. */
+  editHref: string;
 }) {
   const [include, setInclude] = useState(false);
 
@@ -56,15 +60,16 @@ export function CvPrivateDetails({
           <h2 className="font-display text-lg font-bold">{title}</h2>
           <dl className="grid grid-cols-1 gap-1 sm:grid-cols-2">
             {rows.map((r) => (
-              <div key={r.label} className="flex items-baseline gap-2">
+              <div key={r.label} className="relative flex min-h-11 items-center gap-2 print:min-h-0">
                 <dt className="text-xs text-text-muted">{r.label}:</dt>
                 <dd className="text-sm text-text-primary">
-                  <WorkCardEditorLink
-                    className="inline-flex min-h-11 items-center rounded-control underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue print:min-h-0 print:no-underline"
-                    testid="cv-private-detail-edit"
+                  <ScreenLink
+                    href={editHref}
+                    aria-label={`${r.label}: ${r.value}`}
+                    className={`${CARD_LINK_CLASS} hover:text-brand-blue`}
                   >
                     {r.value}
-                  </WorkCardEditorLink>
+                  </ScreenLink>
                 </dd>
               </div>
             ))}

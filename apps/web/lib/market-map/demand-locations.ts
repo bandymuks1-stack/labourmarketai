@@ -17,6 +17,7 @@
  */
 
 import type { CountryCode } from "@/lib/labour-market/country-evidence";
+import { rowWorkspaceOf, workspaceHref } from "@/lib/navigation/workspace-href";
 
 /** How precisely a demand location is known (matches the DB CHECK). */
 export type DemandGeoPrecision =
@@ -38,6 +39,29 @@ export type DemandGeocodeStatus =
 export type DemandLocationSource = "demand_form" | "admin" | "import" | "manual";
 
 /**
+ * Where a need the viewer may read as an employer opens. A person may hold
+ * needs of several organizations, so each names ITS organization, never the
+ * active one: the page then offers the switch instead of "not found". A need
+ * without an organization, or of a client that shared it with this agency,
+ * stays bare (`rowWorkspaceOf`): the page finds it in the active workspace.
+ */
+export function ownNeedHref(
+  requestId: string,
+  organizationId: string | null,
+  viewer: { readonly employer: boolean; readonly workspaces: readonly { readonly id: string; readonly kind: string }[] },
+): string {
+  const workspaceId = rowWorkspaceOf(organizationId, viewer.workspaces);
+  if (!workspaceId && !viewer.employer) return "/dashboard/buyer";
+  return workspaceHref(`/dashboard/company/scouting?request=${requestId}`, workspaceId);
+}
+
+/** The organization of the need a demand-location row embeds, or null. */
+export function embeddedNeedOrganization(row: Record<string, unknown>): string | null {
+  const need = row.customer_requests as { organization_id?: string | null } | null | undefined;
+  return need?.organization_id ?? null;
+}
+
+/**
  * One row of `public.company_demand_locations`. `latitude`/`longitude` are
  * nullable and, per the DB CHECK, may only be set once `geocodeStatus` is
  * `verified` or `manual` — so unverified rows can never carry coordinates.
@@ -45,6 +69,8 @@ export type DemandLocationSource = "demand_form" | "admin" | "import" | "manual"
 export interface DemandLocation {
   id: string;
   requestId: string;
+  /** Where the need opens for its owner ({@link ownNeedHref}). */
+  needHref?: string;
   ownerId: string;
   countryCode: string;
   region: string | null;
@@ -145,6 +171,7 @@ export function isSupportedDemandCountry(
 export interface DemandSignalEntry {
   id: string;
   requestId: string;
+  needHref: string;
   countryCode: string;
   city: string | null;
   locality: string | null;
@@ -180,6 +207,7 @@ export function buildDemandSignalBoard(
     const entry: DemandSignalEntry = {
       id: row.id,
       requestId: row.requestId,
+      needHref: row.needHref ?? `/dashboard/company/scouting?request=${row.requestId}`,
       countryCode: row.countryCode,
       city: row.city,
       locality: row.locality,

@@ -30,6 +30,8 @@ import {
 } from "@/lib/intelligence/trust-card-model";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
+import { Link } from "@/lib/i18n/navigation";
 import { dateLocale } from "@/lib/time/display";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -65,6 +67,15 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/intelligence")
  */
 
 export const dynamic = "force-dynamic";
+
+/** Where the person states each missing fact: the existing profile editors.
+ *  A missing benchmark is not theirs to state, so it stays text. */
+const MISSING_FACT_HREF: Readonly<Record<string, string>> = {
+  "intelligence.missing.workerProfile": "/dashboard/profile",
+  "intelligence.missing.salaryExpectation": CV_EDITORS.workFacts,
+  "intelligence.missing.country": CV_EDITORS.workFacts,
+  "intelligence.missing.primaryProfession": CV_EDITORS.profession,
+};
 
 const ROLES = new Set<Role>(["worker", "company", "agency", "customer"]);
 
@@ -195,7 +206,16 @@ export default async function IntelligencePage({
               <ul className="list-inside list-disc text-xs text-text-secondary">
                 {missingCodes.map((code) => (
                   <li key={code}>
-                    {t(code.replace(/^intelligence\./, "") as never) as string}
+                    {MISSING_FACT_HREF[code] ? (
+                      <Link
+                        href={MISSING_FACT_HREF[code] as "/dashboard"}
+                        className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                      >
+                        {t(code.replace(/^intelligence\./, "") as never) as string}
+                      </Link>
+                    ) : (
+                      (t(code.replace(/^intelligence\./, "") as never) as string)
+                    )}
                   </li>
                 ))}
               </ul>

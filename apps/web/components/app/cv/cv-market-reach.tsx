@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
-import { OwnFactLink } from "@/components/app/cv/own-fact-link";
+import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
 import { Link } from "@/lib/i18n/navigation";
 import { getPublicMarketFacts } from "@/lib/market/public-market-facts-read";
 import { buildCvMarketReach, type CvMarketSkill } from "@/lib/cv/cv-market-reach";
@@ -101,7 +101,7 @@ export async function CvMarketReach({
       {reach.kind === "ok" ? (
         <>
           <SkillGroup title={t("provenTitle")} rows={reach.proven} label={skillLabel} t={t} num={num} testid="proven" hrefOf={(slug) => `/dashboard/journal?skill=${encodeURIComponent(slug)}#journal-entries`} />
-          <SkillGroup title={t("onCvTitle")} rows={reach.onCv} label={skillLabel} t={t} num={num} testid="on-cv" hrefOf={() => "/dashboard/profile?tab=skills#capabilities"} />
+          <SkillGroup title={t("onCvTitle")} rows={reach.onCv} label={skillLabel} t={t} num={num} testid="on-cv" hrefOf={() => CV_EDITORS.skills} />
           <SkillGroup title={t("notYetTitle")} rows={reach.notYet} label={skillLabel} t={t} num={num} testid="not-yet" />
         </>
       ) : null}
@@ -154,7 +154,7 @@ function SkillGroup({
           );
           return hrefOf ? (
             <li key={s.slug}>
-              <OwnFactLink href={hrefOf(s.slug)} className={`gap-1 ${chip}`}>{body}</OwnFactLink>
+              <Link href={hrefOf(s.slug) as "/dashboard"} prefetch={false} className={`inline-flex min-h-11 items-center gap-1 hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${chip}`}>{body}</Link>
             </li>
           ) : (
             <li key={s.slug} className={chip}>

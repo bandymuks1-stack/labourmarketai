@@ -21,6 +21,21 @@ export function journalRecordHref(entryId: string): string {
   return `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`;
 }
 
+/** More ids than this no longer fit a safe address length (about 4 KB). */
+const MAX_LINKED_RECORDS = 100;
+
+/**
+ * The diary narrowed to exactly these records. With none to name, or more than
+ * an address can carry, it is the WHOLE diary: its other filters (one day, a
+ * skill, up to a week without a duration) cannot hold such a set.
+ */
+export function journalRecordsHref(entryIds: readonly string[]): string {
+  if (entryIds.length === 0 || entryIds.length > MAX_LINKED_RECORDS) return "/dashboard/journal";
+  const query = new URLSearchParams();
+  for (const id of entryIds) query.append("entry", id);
+  return `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`;
+}
+
 export function historicalJournalReviewHref(noticeId: string | undefined, decision?: string): string {
   const query = new URLSearchParams({ reviewNotice: noticeId ?? "unavailable" });
   if (decision) query.set("decision", decision);
