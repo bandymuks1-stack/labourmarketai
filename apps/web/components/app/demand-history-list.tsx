@@ -1,7 +1,6 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 import type { DemandHistory } from "@/lib/demand/demand-history";
-import { formatUtcDateTime } from "@/lib/time/display";
 
 /**
  * One need's history (function register 4.30): when it was created, every
@@ -17,8 +16,8 @@ export async function DemandHistoryList({
   readonly nameFor: (workerId: string) => string;
 }) {
   const t = await getTranslations("scouting.history");
-  const locale = await getLocale();
-  const when = (iso: string) => formatUtcDateTime(iso, locale, { dateStyle: "medium", timeStyle: "short" }) ?? iso;
+  const format = await getFormatter();
+  const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
 
   return (
     <section

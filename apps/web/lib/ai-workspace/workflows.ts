@@ -31,7 +31,6 @@ import { readLearningCompass } from "@/lib/learning/learning-compass";
 import { loadUnchosenCountryNextSteps } from "@/lib/conversation/country-next-steps-server";
 import { mergeFilters as mergeCarriedFilters } from "@/lib/conversation/conversation-goal";
 import type { DiscoveryFilterState } from "@/lib/opportunities/discovery-filters";
-import { dateLocale } from "@/lib/time/display";
 import { loadAiWorkspaceContext } from "./ai-context";
 import { buildUnavailableCountryTerms, buildWorkspaceVocabulary } from "./vocabulary-server";
 import { readWorldState, type WorldStateMatch } from "./world-state-language";
@@ -760,7 +759,7 @@ export async function runRecentJournal(text?: string): Promise<WorkflowResult> {
     };
   }
 
-  const fmt = new Intl.DateTimeFormat(dateLocale(locale), {
+  const fmt = new Intl.DateTimeFormat(locale, {
     month: "2-digit",
     day: "2-digit",
     timeZone: "UTC",
@@ -991,7 +990,7 @@ export async function runWorkIntelligenceQuestion(
   // profession slug (LT lexicon) or skill slug (compact editor / intake's strong skill reading) — #1689
   const activityName = (key: string): string =>
     tProf.has(key) ? tProf(key) : tSkill.has(key) ? tSkill(key) : key;
-  const fmtDay = new Intl.DateTimeFormat(dateLocale(locale), { month: "2-digit", day: "2-digit", timeZone: "UTC" });
+  const fmtDay = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit", timeZone: "UTC" });
   const dayOf = (iso: string | null): string => (iso ? fmtDay.format(new Date(`${iso}T00:00:00Z`)) : "—");
   const chips = [{ id: "journal-numbers", label: t("chipJournalNumbers") }];
   const totalHours = fmtHours(totals.hours, locale);

@@ -18,7 +18,6 @@ import {
 import type { EvidenceImportActionState } from "@/lib/organization-evidence/import-actions";
 import type { IssueProjection } from "@/lib/organization-evidence/import-projections";
 import { cn } from "@/lib/utils";
-import { dateLocale } from "@/lib/time/display";
 
 /**
  * ATTENTION — only what needs a human, and nothing else
@@ -83,7 +82,7 @@ export function HistoricalAttention({
 }) {
   const fmt = useMemo(() => {
     const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-    const day = new Intl.DateTimeFormat(dateLocale(locale), { day: "numeric", month: locale === "lt" ? "long" : "short", timeZone: "UTC" });
+    const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: locale === "lt" ? "long" : "short", timeZone: "UTC" });
     return { hours: (n: number) => num.format(n), day: (iso: string) => day.format(new Date(`${iso}T00:00:00Z`)) };
   }, [locale]);
   const blocking = issues.filter((i) => i.blocking);

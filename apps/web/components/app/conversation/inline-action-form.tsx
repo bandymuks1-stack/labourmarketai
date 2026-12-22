@@ -17,8 +17,6 @@ import {
 import { roleContextForAction } from "@/lib/conversation/action-role-context";
 import { useAuthOptional } from "@/lib/auth/context";
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
-import { CountrySelect, countryReadback } from "@/components/app/country-select";
-import { formatUtcDate } from "@/lib/time/display";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 
@@ -255,7 +253,7 @@ export function InlineActionForm({
               .map((f) => (
                 <div key={f.name} className="flex justify-between gap-3">
                   <dt className="text-text-muted">{t(f.labelKey)}</dt>
-                  <dd className="text-text-primary">{displayValue(f, values[f.name], t, locale)}</dd>
+                  <dd className="text-text-primary">{displayValue(f, values[f.name], t)}</dd>
                 </div>
               ))}
           </dl>
@@ -273,7 +271,7 @@ export function InlineActionForm({
       ) : (
         <div className="flex flex-col gap-3">
           {spec.fields.map((f) => (
-            <Field key={f.name} f={f} value={values[f.name]} onChange={set} t={t} locale={locale} inputCls={inputCls} />
+            <Field key={f.name} f={f} value={values[f.name]} onChange={set} t={t} inputCls={inputCls} />
           ))}
           <ChatActionRow>
             <ChatAction tone="primary" testId="inline-action-continue" onClick={toReview}>
@@ -298,15 +296,13 @@ export function InlineActionForm({
 
 type T = ReturnType<typeof useTranslations>;
 
-function displayValue(f: FieldSpec, v: string | boolean | undefined, t: T, locale: string): string {
+function displayValue(f: FieldSpec, v: string | boolean | undefined, t: T): string {
   if (f.kind === "checkbox") return v === true ? "✓" : "—";
   if (f.kind === "tristate") return t(`conversation.forms.tristate.${v === "yes" ? "yes" : v === "no" ? "no" : "notStated"}`);
   if (f.kind === "select") {
     const opt = f.options.find((o) => o.value === v);
     return opt ? (opt.labelKey ? t(opt.labelKey) : opt.label ?? String(v)) : String(v ?? "");
   }
-  if (f.kind === "date") return formatUtcDate(String(v ?? ""), locale, { dateStyle: "medium" }) ?? String(v ?? "");
-  if (f.kind === "country") return countryReadback(String(v ?? ""), locale);
   return String(v ?? "");
 }
 
@@ -315,14 +311,12 @@ function Field({
   value,
   onChange,
   t,
-  locale,
   inputCls,
 }: {
   f: FieldSpec;
   value: string | boolean | undefined;
   onChange: (name: string, v: string | boolean) => void;
   t: T;
-  locale: string;
   inputCls: string;
 }) {
   const label = t(f.labelKey);
@@ -385,34 +379,6 @@ function Field({
             </option>
           ))}
         </select>
-      </label>
-    );
-  }
-  if (f.kind === "country") {
-    return (
-      <label className="flex flex-col gap-1 text-meta text-text-muted">
-        {label}
-        <CountrySelect
-          value={typeof value === "string" ? value : ""}
-          onChange={(code) => onChange(f.name, code)}
-          locale={locale}
-          testId={`field-${f.name}`}
-          className={inputCls}
-        />
-      </label>
-    );
-  }
-  if (f.kind === "date") {
-    return (
-      <label className="flex flex-col gap-1 text-meta text-text-muted">
-        {label}
-        <input
-          type="date"
-          value={typeof value === "string" ? value : ""}
-          onChange={(e) => onChange(f.name, e.target.value)}
-          data-testid={`field-${f.name}`}
-          className={inputCls}
-        />
       </label>
     );
   }

@@ -246,8 +246,8 @@ describe("historical journal-only summary", () => {
     );
     const html = renderToStaticMarkup(await WeeklyIntelligenceSection({ intel, locale: "en", journalReceipt: { gteIso: "2026-08-17T08:00:00Z", ltIso: "2026-08-23T08:00:00Z" }, pageTitle: true }));
     expect(html).toContain("historical-journal-counts");
-    expect(html).toContain("17 Aug 2026");
-    expect(html).toContain("23 Aug 2026");
+    expect(html).toContain("Aug 17, 2026");
+    expect(html).toContain("Aug 23, 2026");
     expect(html).toContain("8:00:00");
     expect(html).toContain("UTC");
     expect(html).toContain("reports.worker.activity.entries</dt><dd>3");

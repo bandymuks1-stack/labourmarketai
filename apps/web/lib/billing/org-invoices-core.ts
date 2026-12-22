@@ -32,7 +32,6 @@
  */
 
 import { PILOT_PASS_PURPOSE } from "@/lib/billing/pilot-pass-core";
-import { dateLocale } from "@/lib/time/display";
 
 export type OrgInvoiceStatus = "paid" | "open" | "void" | "uncollectible";
 
@@ -273,7 +272,7 @@ export function formatInvoiceAmount(minor: number | null, currency: string, loca
 
 /** Unix seconds → a calendar date in the page's language (UTC, like the plan's end date). */
 export function formatInvoiceDate(unixSeconds: number, locale: string): string {
-  return new Intl.DateTimeFormat(dateLocale(locale), { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(
+  return new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(
     new Date(unixSeconds * 1000),
   );
 }

@@ -184,7 +184,6 @@ import { readOwnExperienceRelationships } from "@/lib/journal/professional-exper
 import { anyRecordedConfirmation, withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
 import { readOwnStandingConfirmedSkillIds } from "@/lib/evidence/skill-confirmation-standing-read";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
-import { isVoiceTranscriptionConfigured } from "@/lib/voice/transcribe-action";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/journal", "journal.navTitle");
@@ -426,9 +425,6 @@ export default async function JournalPage({
     getWorkspaceContext(),
   ]);
   const worker = workerRow ? { id: workerRow.id } : null;
-  // The voice door opens only onto a recorder that works (design audit
-  // 2026-12-21); a direct link still answers with the page's own message.
-  const voiceAvailable = await isVoiceTranscriptionConfigured();
   const submitterName =
     ownProfile?.full_name ??
     (ownProfile?.email ? ownProfile.email.split("@")[0] : null);
@@ -1219,15 +1215,13 @@ export default async function JournalPage({
                 {t("logViaChatCta")} →
               </Link>
               {/* W5 slice 2: the voice surface keeps its door. */}
-              {voiceAvailable ? (
-                <Link
-                  href="/dashboard/journal/voice"
-                  className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
-                  data-testid="journal-log-via-voice-cta"
-                >
-                  {t("logViaVoiceCta")} →
-                </Link>
-              ) : null}
+              <Link
+                href="/dashboard/journal/voice"
+                className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
+                data-testid="journal-log-via-voice-cta"
+              >
+                {t("logViaVoiceCta")} →
+              </Link>
               <Link
                 href={journalComposerHref(selectedDate, true) as "/dashboard"}
                 className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"

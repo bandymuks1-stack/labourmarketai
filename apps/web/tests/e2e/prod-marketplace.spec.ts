@@ -48,7 +48,7 @@ test("M-1. the seller lists a handmade shelf and publishes it", async ({ browser
   await page.getByTestId("listing-form-category").selectOption("goods_handmade");
   await page.getByTestId("listing-form-title").fill(GOODS);
   await page.getByTestId("listing-form-description").fill("Ąžuolinė, 80 cm. Atsiimti Kaune.");
-  await page.getByTestId("listing-form-country").selectOption("LT");
+  await page.getByTestId("listing-form-country").fill("LT");
   await page.getByTestId("listing-form-save").click();
   const row = page.getByTestId("my-listing-row").filter({ hasText: GOODS }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
@@ -66,7 +66,7 @@ test("M-2. the provider offers a service and makes it discoverable", async ({ br
   await page.getByTestId("service-offering-add").click();
   await page.getByTestId("service-offering-title").fill(SERVICE);
   await page.getByTestId("service-offering-category").fill("tiling");
-  await page.getByTestId("service-offering-country").selectOption("LT");
+  await page.getByTestId("service-offering-country").fill("LT");
   await page.getByTestId("service-offering-rate").fill("25 EUR/m²");
   await page.getByTestId("service-offering-save").click();
   const row = page.locator('[data-testid^="service-offering-row-"]', { hasText: SERVICE }).first();

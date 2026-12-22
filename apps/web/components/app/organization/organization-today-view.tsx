@@ -17,7 +17,6 @@ import type { resolveEmployerCompanyContext } from "@/lib/company/employer-compa
 import { Link } from "@/lib/i18n/navigation";
 import { quickConfirmEntryView } from "@/lib/journal/quick-confirm-model";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
-import { dateLocale } from "@/lib/time/display";
 
 const LINE_LINK = "w-fit text-sm font-medium text-brand-blue hover:underline";
 const SECTION_TITLE = "font-display text-card-title font-semibold text-text-primary";
@@ -66,7 +65,7 @@ export async function OrganizationTodayView({
     ...(load.noHours > 0 ? [t("noHours", { n: load.noHours })] : []),
   ];
   const cardOf = <E extends Parameters<typeof quickConfirmEntryView>[0]>(e: E) => quickConfirmEntryView(e, tSkill, tUnit);
-  const date = new Intl.DateTimeFormat(dateLocale(locale), {
+  const date = new Intl.DateTimeFormat(locale, {
     weekday: "long",
     year: "numeric",
     month: "long",

@@ -27,7 +27,6 @@ import {
   type HistoricalCalendarScale,
 } from "@/lib/organization-evidence/import-visual";
 import { cn } from "@/lib/utils";
-import { dateLocale } from "@/lib/time/display";
 
 /**
  * THE HISTORICAL CALENDAR — a calendar that IS a calendar
@@ -143,7 +142,7 @@ export function HistoricalCalendar({
       year: "numeric",
       timeZone: "UTC",
     });
-    const day = new Intl.DateTimeFormat(dateLocale(locale), {
+    const day = new Intl.DateTimeFormat(locale, {
       day: "numeric",
       month: locale === "lt" ? "long" : "short",
       timeZone: "UTC",
@@ -774,7 +773,7 @@ export function HistoricalDayReality({
 }) {
   const fmt = useMemo(() => {
     const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-    const day = new Intl.DateTimeFormat(dateLocale(locale), {
+    const day = new Intl.DateTimeFormat(locale, {
       weekday: "long",
       day: "numeric",
       month: "long",

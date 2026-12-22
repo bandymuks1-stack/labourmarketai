@@ -312,7 +312,7 @@ test("B-4 (6.1). the provider offers a service and makes it discoverable", async
   await page.getByTestId("service-offering-add").click();
   await page.getByTestId("service-offering-title").fill(SERVICE);
   await page.getByTestId("service-offering-category").fill("tiling");
-  await page.getByTestId("service-offering-country").selectOption("LT");
+  await page.getByTestId("service-offering-country").fill("LT");
   await page.getByTestId("service-offering-rate").fill("25 EUR/m²");
   await page.getByTestId("service-offering-save").click();
   const row = page.locator('[data-testid^="service-offering-row-"]', { hasText: SERVICE }).first();

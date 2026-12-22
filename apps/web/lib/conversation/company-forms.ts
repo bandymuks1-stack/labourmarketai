@@ -80,15 +80,19 @@ export const COMPANY_FORMS: readonly WorkerFormSpec[] = [
         // "from 5 October" is a date, not an urgency bucket). Prefilled from
         // the sentence when it stated one; otherwise optional.
         name: "startDate",
-        kind: "date",
+        kind: "text",
         labelKey: "conversation.forms.fields.startDate",
+        placeholderKey: "conversation.forms.fields.startDatePlaceholder",
+        maxLength: 10,
       },
       {
         // WHEN the work ends — stated as a date ("iki spalio 20") or a
         // duration ("3 savaitėms"), prefilled from the sentence; optional.
         name: "endDate",
-        kind: "date",
+        kind: "text",
         labelKey: "conversation.forms.fields.endDate",
+        placeholderKey: "conversation.forms.fields.startDatePlaceholder",
+        maxLength: 10,
       },
       {
         name: "urgency",
@@ -441,13 +445,17 @@ export function educationCreateCohortForm(programId: string): WorkerFormSpec {
       },
       {
         name: "startsOn",
-        kind: "date",
+        kind: "text",
         labelKey: "conversation.forms.fields.cohortStarts",
+        placeholderKey: "conversation.forms.fields.startDatePlaceholder",
+        maxLength: 10,
       },
       {
         name: "endsOn",
-        kind: "date",
+        kind: "text",
         labelKey: "conversation.forms.fields.cohortEnds",
+        placeholderKey: "conversation.forms.fields.startDatePlaceholder",
+        maxLength: 10,
       },
     ],
     build: (st: FormState) => ({
@@ -500,7 +508,7 @@ export function companyCreateTaskForm(
     fields: [
       { name: "title", kind: "text", labelKey: "conversation.forms.fields.taskTitle", placeholderKey: "conversation.forms.fields.taskTitlePlaceholder", required: true, maxLength: 160 },
       { name: "projectId", kind: "select", labelKey: "conversation.forms.fields.taskProject", options: [{ value: "", label: "—" }, ...projects.map((p) => ({ value: p.value, label: p.label }))] },
-      { name: "dueDate", kind: "date", labelKey: "conversation.forms.fields.taskDue" },
+      { name: "dueDate", kind: "text", labelKey: "conversation.forms.fields.taskDue", placeholderKey: "conversation.forms.fields.validUntilPlaceholder", maxLength: 10 },
       { name: "priority", kind: "select", labelKey: "conversation.forms.fields.taskPriority", options: ["low", "normal", "high"].map((v) => ({ value: v, labelKey: `tasks.priority.${v}` })) },
     ],
     build: (st: FormState) => ({

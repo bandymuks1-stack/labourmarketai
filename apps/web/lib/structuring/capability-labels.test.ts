@@ -4,7 +4,6 @@ import {
   CAPABILITY_LABEL_I18N,
 } from "@/lib/structuring/capability-labels";
 import { activeLocales } from "@/lib/i18n/config";
-import { SKILL_CLAIM_LABELS } from "@/lib/profile/skill-claim-extractor";
 
 const HANDOVER = "Darbų pristatymas klientui";
 
@@ -28,12 +27,9 @@ describe("localizeCapabilityLabel — client handover signal", () => {
     expect(localizeCapabilityLabel(HANDOVER, "en")).not.toBe(HANDOVER);
     expect(localizeCapabilityLabel(HANDOVER, "ru")).not.toBe(HANDOVER);
   });
-  it("every other active locale reads its own name; one without a column reads EN, never LT", () => {
-    expect(localizeCapabilityLabel(HANDOVER, "de")).toBe("Arbeitsübergabe an Kunden");
-    expect(localizeCapabilityLabel(HANDOVER, "uk")).toBe("Передача робіт клієнту");
-    expect(localizeCapabilityLabel(HANDOVER, "da")).toBe("Work handover to client");
-    for (const loc of activeLocales.filter((l) => l !== "lt")) {
-      expect(localizeCapabilityLabel(HANDOVER, loc), loc).not.toBe(HANDOVER);
+  it("every other active locale reads EN, never the Lithuanian label", () => {
+    for (const loc of activeLocales.filter((l) => l !== "lt" && l !== "ru")) {
+      expect(localizeCapabilityLabel(HANDOVER, loc), loc).toBe("Work handover to client");
     }
   });
   it("LT does not render a raw English slug (label is a human phrase)", () => {
@@ -62,26 +58,9 @@ describe("localizeCapabilityLabel — owner-example capability signals", () => {
 
 describe("localizeCapabilityLabel — fallback for untranslated labels", () => {
   it("falls back to the LT label (never a slug, never empty) for unknown keys", () => {
-    // The person's own words are shown exactly as they wrote them.
-    for (const loc of ["en", "ru", "lt"]) {
-      expect(localizeCapabilityLabel("Aitvarų gamyba", loc)).toBe("Aitvarų gamyba");
-    }
-  });
-});
-
-describe("localizeCapabilityLabel — every storable claim has a name in every language", () => {
-  it("covers the whole claim dictionary, so no reader meets a Lithuanian chip", () => {
-    expect(SKILL_CLAIM_LABELS.filter((l) => !(l in CAPABILITY_LABEL_I18N))).toEqual([]);
-  });
-
-  it("no name is empty in any column", () => {
-    for (const [lt, names] of Object.entries(CAPABILITY_LABEL_I18N)) {
-      for (const [loc, name] of Object.entries(names)) expect(name.trim(), `${lt} ${loc}`).not.toBe("");
-    }
-  });
-
-  it("a claim saved earlier in lower case is still resolved", () => {
-    expect(localizeCapabilityLabel("statybos darbai", "en")).toBe("Construction work");
-    expect(localizeCapabilityLabel("Statybos  darbai", "sv")).toBe("Byggarbete");
+    // A broader LT-only capability (documented RED) still renders its LT label.
+    expect(localizeCapabilityLabel("Mūrijimas", "en")).toBe("Mūrijimas");
+    expect(localizeCapabilityLabel("Mūrijimas", "ru")).toBe("Mūrijimas");
+    expect(localizeCapabilityLabel("Mūrijimas", "lt")).toBe("Mūrijimas");
   });
 });

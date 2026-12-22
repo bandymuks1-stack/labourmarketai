@@ -12,7 +12,7 @@ import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
 import { buildWorkMilestonesView, milestoneDayFormatter, workMilestonesHaveContent } from "@/lib/journal/work-milestone-rows";
 import { WorkMilestones } from "@/components/app/work-milestones";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import {
   availabilityDateLabel,
   countryLabel,
@@ -129,6 +129,7 @@ export default async function PersonPage({
     errorGeneric: tMarket("errorGeneric"),
     profileNote: tMarket("requestProfileNote"),
   };
+  const format = await getFormatter();
 
   const supabase = await createClient();
   const {
@@ -557,7 +558,7 @@ export default async function PersonPage({
                     {t("availableFrom", {
                       date: availabilityDateLabel(
                         worker.available_from as string,
-                        locale,
+                        format,
                       ),
                     })}
                   </span>
@@ -623,7 +624,7 @@ export default async function PersonPage({
                 skillVerified: t("skillVerified"),
                 skillWorkBacked: t("skillWorkBacked"),
                 hours: (n) => hoursFormat.format(n),
-                day: (iso) => availabilityDateLabel(iso, locale),
+                day: (iso) => availabilityDateLabel(iso, format),
                 kindName,
               }}
             />

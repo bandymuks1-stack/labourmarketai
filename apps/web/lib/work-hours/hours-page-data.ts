@@ -108,10 +108,7 @@ export async function getHoursPageData(workDate: string): Promise<HoursPageData>
 
   // The crew, from the canonical company-workers reader.
   const workersRes = await listActiveCompanyWorkers(ctx.companyId);
-  // A failed read is an error, never "nobody works here".
-  if (workersRes.kind === "needs-migration") return { kind: "needs-migration" };
-  if (workersRes.kind !== "ok") return { kind: "error" };
-  const workerRows = workersRes.rows;
+  const workerRows = workersRes.kind === "ok" ? workersRes.rows : [];
   const workerName = new Map(
     workerRows.map((w) => [
       w.workerId,

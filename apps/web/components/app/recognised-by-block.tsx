@@ -1,8 +1,7 @@
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 import { getOwnRecognisedByRows } from "@/lib/qualification/capability-evidence";
 import { deriveRecognisedByItems, type RecognisedByItem } from "@/lib/qualification/recognised-by-view";
-import { formatUtcDate } from "@/lib/time/display";
 
 /**
  * "RECOGNISED BY <institution>" on the person's OWN profile and Living CV
@@ -54,6 +53,7 @@ export async function RecognisedByList({
   const t = await getTranslations("recognisedBy");
   const tSkill = await getTranslations("skillNames");
   const tProf = await getTranslations("professions");
+  const fmt = await getFormatter({ locale });
   const label = (kind: "skill" | "profession", key: string): string => {
     const tr = kind === "skill" ? tSkill : tProf;
     return tr.has(key as never) ? tr(key as never) : key;
@@ -88,7 +88,7 @@ export async function RecognisedByList({
                 ? t("recognisedBy", { institution: i.institutionName })
                 : t("recognisedByUnnamed")}
               {i.validUntil
-                ? ` · ${t("validUntil", { date: formatUtcDate(i.validUntil, locale, { dateStyle: "medium" }) ?? i.validUntil })}`
+                ? ` · ${t("validUntil", { date: fmt.dateTime(new Date(i.validUntil), { dateStyle: "medium" }) })}`
                 : ""}
             </span>
           </li>

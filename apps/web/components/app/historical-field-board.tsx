@@ -20,7 +20,6 @@ import {
   type FormationToken,
 } from "@/lib/organization-evidence/import-visual";
 import { cn } from "@/lib/utils";
-import { dateLocale } from "@/lib/time/display";
 
 /**
  * THE HISTORICAL FIELD — the company's workforce as a FORMATION in time
@@ -114,7 +113,7 @@ export function HistoricalFieldBoard({
   onSelectDay: (iso: string | null) => void;
 }) {
   const fmt = useMemo(() => {
-    const day = new Intl.DateTimeFormat(dateLocale(locale), {
+    const day = new Intl.DateTimeFormat(locale, {
       day: "numeric",
       month: locale === "lt" ? "long" : "short",
       timeZone: "UTC",

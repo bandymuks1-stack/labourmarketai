@@ -4,7 +4,7 @@ import { buildXlsxTable } from "@/lib/reports/xlsx-table";
 import {
   TIMESHEET_CSV_COLUMNS,
   timesheetExportRows,
-  type TimesheetExportSheet,
+  type TimesheetRow,
 } from "@/lib/timesheets/timesheets-model";
 
 /**
@@ -13,7 +13,7 @@ import {
  * (`lib/reports/xlsx-table.ts`), so an accountant or a payroll tool opens it
  * with numbers as numbers and dates as text that keeps its ISO form.
  */
-export async function buildTimesheetXlsx(sheet: TimesheetExportSheet): Promise<Buffer> {
+export async function buildTimesheetXlsx(sheet: TimesheetRow): Promise<Buffer> {
   return buildXlsxTable({
     sheetName: "timesheet",
     header: TIMESHEET_CSV_COLUMNS,

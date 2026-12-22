@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/Button";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import { CountrySelect } from "@/components/app/country-select";
 import {
   MarketEntryActions,
   MarketEntryChip,
@@ -46,6 +45,7 @@ export type ServiceOfferingsLabels = {
   formCategoryLabel: string;
   formCategoryPlaceholder: string;
   formCountryLabel: string;
+  formCountryPlaceholder: string;
   formRemoteLabel: string;
   formPublicLabel: string;
   formPublicHint: string;
@@ -102,7 +102,6 @@ export function ServiceOfferingsSection({
   closedSupported = false,
   publicSearchSupported = false,
   labels,
-  locale,
 }: {
   initialRows: ServiceOfferingRow[];
   needsMigration: boolean;
@@ -111,7 +110,6 @@ export function ServiceOfferingsSection({
   /** Explicit public visibility is available only after its migration. */
   publicSearchSupported?: boolean;
   labels: ServiceOfferingsLabels;
-  locale: string;
 }) {
   // The ONE lifecycle contract's view of an offering (lib/market-lifecycle).
   const adapter = serviceAdapter({ closedSupported });
@@ -304,12 +302,13 @@ export function ServiceOfferingsSection({
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-text-secondary">
                   {labels.formCountryLabel}
-                  <CountrySelect
+                  <input
                     className={inputCls}
                     value={draft.locationCountry}
-                    testId="service-offering-country"
-                    locale={locale}
-                    onChange={(code) => setDraft({ ...draft, locationCountry: code })}
+                    data-testid="service-offering-country"
+                    onChange={(e) => setDraft({ ...draft, locationCountry: e.target.value })}
+                    placeholder={labels.formCountryPlaceholder}
+                    maxLength={2}
                   />
                 </label>
               </div>

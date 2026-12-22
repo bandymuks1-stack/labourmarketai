@@ -224,25 +224,6 @@ describe("5. copy resolves in every active locale", () => {
 });
 
 
-describe("the listing form asks for the price once (design audit 2026-12-21)", () => {
-  const section = read(join(WEB, "components/app/marketplace-listings-section.tsx"));
-
-  it("a note in words is asked only when there is no amount, or one is already recorded", () => {
-    expect(section).toMatch(
-      /const asksPriceNote = !extended \|\| draft\.priceAmount\.trim\(\) === "" \|\| draft\.priceText !== "";/,
-    );
-    expect(section).toMatch(/\{asksPriceNote && \(/);
-  });
-
-  it("the amount also fills the text price the company's public page reads", () => {
-    expect(section).toMatch(/draft\.priceText \|\|\s*\(extended && priceAmount !== null \? amountAsText\(/);
-  });
-
-  it("the country is chosen from the one country list", () => {
-    expect(section).toMatch(/<CountrySelect[\s\S]{0,120}testId="listing-form-country"|<CountrySelect[\s\S]{0,160}listing-form-country/);
-  });
-});
-
 describe("6. universal marketplace migration (20261003150300) — Option C contract", () => {
   const sql = () => read(V2_MIGRATION);
   const ddl = () => ddlOf(V2_MIGRATION);

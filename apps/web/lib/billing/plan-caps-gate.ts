@@ -116,20 +116,14 @@ export async function countOrganizationMembers(
   );
 }
 
-/** People the organization imported who have no account connected to it
- *  (former employees and graduates aside). `null` = could not be read. */
-export async function countUnconnectedPeople(db: SupabaseClient, organizationId: string): Promise<Count> {
+export async function countOrganizationPeople(db: SupabaseClient, organizationId: string): Promise<Count> {
   let rosterQuery = asAny(db)
     .from("organization_people")
     .select("id", { count: "exact", head: true })
     .eq("organization_id", organizationId)
     .neq("link_state", "linked");
   for (const kind of HISTORICAL_PEOPLE_RELATIONSHIPS) rosterQuery = rosterQuery.neq("relationship_kind", kind);
-  return headCount(rosterQuery);
-}
-
-export async function countOrganizationPeople(db: SupabaseClient, organizationId: string): Promise<Count> {
-  const roster = await countUnconnectedPeople(db, organizationId);
+  const roster = await headCount(rosterQuery);
   if (roster === null) return null;
 
   // The organization's legacy company (worker links and worker invitations

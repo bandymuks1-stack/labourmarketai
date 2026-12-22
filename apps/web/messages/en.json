@@ -268,10 +268,11 @@
     "formDescriptionLabel": "Description",
     "formDescriptionPlaceholder": "Condition, availability, terms…",
     "formCountryLabel": "Country",
+    "formCountryPlaceholder": "e.g. DE",
     "formLabelLabel": "Location",
     "formLabelPlaceholder": "City or region",
     "formPriceLabel": "Price",
-    "priceHint": "No payment is taken here.",
+    "priceHint": "Price is optional and descriptive. No payment is taken here.",
     "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
@@ -313,14 +314,14 @@
       "project_work": "Project or contract work"
     },
     "formDomainLabel": "Area",
-    "formAmountLabel": "Price",
+    "formAmountLabel": "Price amount",
     "formCurrencyLabel": "Currency",
     "formQuantityLabel": "Quantity",
     "formQuantityPlaceholder": "e.g. 30",
     "formUnitLabel": "Unit",
     "formUnitPlaceholder": "e.g. kg, pcs",
     "formExpiryLabel": "Available until",
-    "formExpiryHint": "After the date the listing stops appearing to others.",
+    "formExpiryHint": "Optional. Amount, quantity and date are descriptive — no payment is taken here. After the date the listing stops appearing to others.",
     "domainFilterLabel": "Filter by area",
     "actorFilterLabel": "Filter by who offers or needs",
     "actorKinds": {
@@ -399,9 +400,7 @@
       "paused": "Paused — hidden from search. Publish it again when it is relevant.",
       "closed": "Completed — hidden from search; conversations and history are kept.",
       "expired": "Expired — hidden from search. Change the expiry date and publish it again."
-    },
-    "formPriceNoteLabel": "Price in words",
-    "formPriceNotePlaceholder": "e.g. by agreement"
+    }
   },
   "quality": {
     "title": "Defects & quality",
@@ -1023,44 +1022,6 @@
       },
       "league": {
         "title": "Divisions and leagues"
-      },
-      "hours": {
-        "title": "Worker hours",
-        "from": "From",
-        "to": "To",
-        "failed": "The hours could not be read. Try again.",
-        "file": {
-          "columns": {
-            "worker": "Worker",
-            "date": "Date",
-            "site": "Site",
-            "project": "Project",
-            "hours": "Hours",
-            "days": "Days",
-            "confirmation": "Confirmation",
-            "source": "Source",
-            "notCountedHours": "Hours not counted",
-            "notCountedDays": "Days not counted",
-            "notCountedReason": "Why not counted",
-            "workerId": "Worker ID"
-          },
-          "unknown": "Unknown",
-          "confirmation": {
-            "approved": "Confirmed",
-            "awaiting": "Awaiting confirmation",
-            "recorded": "Recorded, not confirmed",
-            "returned": "Returned for correction",
-            "rejected": "Rejected"
-          },
-          "source": {
-            "company": "Company records",
-            "journal": "Work Journal"
-          },
-          "notCounted": {
-            "rejected": "Rejected",
-            "companyRecord": "The company recorded hours for this day"
-          }
-        }
       }
     },
     "journalWindow": {
@@ -7259,7 +7220,7 @@
     "pageTitle": "Services",
     "pageLead": "List the real services you offer and manage your own offerings.",
     "title": "Your service offerings",
-    "intro": "Activate a service to make it findable by signed-in members; drafts and paused services stay private to you.",
+    "intro": "Real services you offer. Activate one to make it findable by signed-in members; drafts and paused services stay private to you.",
     "notAvailable": "Not available right now.",
     "empty": "No service offerings yet. Add the first real service you offer.",
     "addButton": "Add a service",
@@ -7272,6 +7233,7 @@
       "categoryLabel": "Category",
       "categoryPlaceholder": "e.g. finishing",
       "countryLabel": "Country",
+      "countryPlaceholder": "e.g. LT",
       "remoteLabel": "Can be done remotely",
       "rateLabel": "Rate (optional)",
       "rateHint": "Free text only — for example an indicative hourly rate.",
@@ -9292,7 +9254,7 @@
     "intro": "Pick one of your structured needs to see matching workers, why they fit, and shortlist them.",
     "visibilityNote": "Visibility is based on readiness, trust and permissions — not payment. Paid wider access is not active yet. Only safe, anonymized previews are shown — no fake listings.",
     "pickDemand": "Pick a need",
-    "noDemands": "You have no needs yet. Describe the work to see who fits.",
+    "noDemands": "You have no needs yet. Create a need from your dashboard — after review, the team structures its required skills.",
     "noDemandsCta": "Create a need",
     "teamOffersWaiting": "{count, plural, one {# team offer waiting for your answer} other {# team offers waiting for your answer}}",
     "unstructuredTag": "requirements not confirmed",
@@ -9611,8 +9573,7 @@
       "done": "{count, plural, one {# person saved to your shortlist.} other {# people saved to your shortlist.}}",
       "partial": "Some were not saved: they were decided on meanwhile or no longer fit. The list below is up to date.",
       "closed": "This need is closed, so nobody was saved."
-    },
-    "needNotAvailable": "This need is not available here."
+    }
   },
   "planBoundary": {
     "title": "What each plan covers",
@@ -11637,8 +11598,7 @@
       "open": "Manage subscription",
       "opening": "Opening…",
       "error": "Could not open the billing portal",
-      "hint": "Opens the payment provider's portal to cancel or update the payment method.",
-      "choosePlan": "Choose a plan"
+      "hint": "Opens the payment provider's portal to cancel or update the payment method."
     },
     "refresh": {
       "cta": "Refresh billing status",
@@ -11650,11 +11610,11 @@
       "hint": "Checks the payment provider once for this workspace. It only reads - nothing is charged or changed."
     },
     "subscribe": {
+      "title": "START plan",
       "cta": "Activate the START plan",
       "note": "You will be taken to Stripe Checkout; the subscription is bound to this organization.",
       "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount before you pay.",
-      "ctaPlan": "Activate the {plan} plan",
-      "priceExclVat": "€{price}/month excl. VAT"
+      "ctaPlan": "Activate the {plan} plan"
     },
     "tax": {
       "lastPayment": "VAT on the last payment",
@@ -14701,7 +14661,7 @@
         "locationCountry": "Your country",
         "countryCodePlaceholder": "e.g. LT",
         "preferredCountries": "Preferred countries",
-        "preferredCountriesPlaceholder": "e.g. Netherlands, Germany",
+        "preferredCountriesPlaceholder": "e.g. NL, DE",
         "salaryMin": "Salary from (€)",
         "salaryMax": "Salary to (€)",
         "willingToRelocate": "Willing to relocate?",
@@ -14709,7 +14669,7 @@
         "needsAccommodation": "Need accommodation?",
         "availabilityNote": "Note (optional)",
         "availabilityNotePlaceholder": "e.g. available from August, prefer 2-week rotations",
-        "availableFrom": "Available from",
+        "availableFrom": "Available from (YYYY-MM-DD)",
         "demandDescription": "Describe the inquiry",
         "demandDescriptionPlaceholder": "E.g.: need 4 bricklayers in Kaunas from August, 3-month job, experience required",
         "demandRole": "Role",
@@ -18478,12 +18438,7 @@
     "correct": "Correct",
     "correctCancel": "Cancel",
     "correctHint": "Saving writes a new record and keeps the original alongside it — nothing is erased.",
-    "rejectedNotCounted": "rejected, not counted",
-    "exportLink": "Download worker hours",
-    "noWorkers": "No worker is connected to the company yet.",
-    "unconnected": "Imported but not connected yet: {count, plural, one {# person} other {# people}}.",
-    "unconnectedError": "The number of imported people could not be read.",
-    "inviteWorkers": "Invite workers"
+    "rejectedNotCounted": "rejected, not counted"
   },
   "oauthConsent": {
     "title": "Confirm access",

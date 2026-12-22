@@ -18,10 +18,6 @@ export type FieldSpec =
   | { name: string; kind: "text" | "textarea"; labelKey: string; placeholderKey?: string; required?: boolean; maxLength?: number; inputMode?: "numeric" }
   | { name: string; kind: "number"; labelKey: string; placeholderKey?: string; min?: number; max?: number; required?: boolean }
   | { name: string; kind: "select"; labelKey: string; required?: boolean; options: ReadonlyArray<{ value: string; label?: string; labelKey?: string }> }
-  /** A calendar day — the browser's date picker; the value is `YYYY-MM-DD`. */
-  | { name: string; kind: "date"; labelKey: string; required?: boolean }
-  /** One country from the shared list (`countryOptionsForLocale`); the value is ISO. */
-  | { name: string; kind: "country"; labelKey: string; required?: boolean }
   | { name: string; kind: "tristate"; labelKey: string }
   | { name: string; kind: "checkbox"; labelKey: string };
 
@@ -171,14 +167,13 @@ export const WORKER_FORMS: readonly WorkerFormSpec[] = [
       // "galiu dirbti nuo spalio 1 d." — the FROM date the card already
       // stores (`available_from`; the schema and executor carried it, the
       // form did not). Prefilled from the sentence, editable, ISO day.
-      { name: "availableFrom", kind: "date", labelKey: "conversation.forms.fields.availableFrom" },
-      // "Where I am" is picked from the shared country list. The list field
-      // below takes CODES or NAMES ("VN", "Vietnam", "Viet Nam"): the raw
+      { name: "availableFrom", kind: "text", labelKey: "conversation.forms.fields.availableFrom", placeholderKey: "conversation.forms.fields.validUntilPlaceholder", maxLength: 10 },
+      // A country is a CODE or a NAME ("VN", "Vietnam", "Viet Nam"): the raw
       // text travels as typed and `lib/worker/work-card-core` resolves it
       // through the canonical `resolveCountryCode` (global-access rule
       // 2026-09-22). Measured before this: `maxLength: 2` truncated a typed
       // name to its first two letters ("VI" for Vietnam — the Virgin Islands).
-      { name: "locationCountry", kind: "country", labelKey: "conversation.forms.fields.locationCountry" },
+      { name: "locationCountry", kind: "text", labelKey: "conversation.forms.fields.locationCountry", placeholderKey: "conversation.forms.fields.countryCodePlaceholder", maxLength: COUNTRY_TEXT_MAX },
       { name: "preferredCountries", kind: "text", labelKey: "conversation.forms.fields.preferredCountries", placeholderKey: "conversation.forms.fields.preferredCountriesPlaceholder" },
       { name: "salaryMin", kind: "number", labelKey: "conversation.forms.fields.salaryMin", min: 0, max: 100000 },
       { name: "salaryMax", kind: "number", labelKey: "conversation.forms.fields.salaryMax", min: 0, max: 100000 },
@@ -239,7 +234,7 @@ export function workerAddDocumentForm(
     fields: [
       { name: "typeSlug", kind: "select", labelKey: "conversation.forms.fields.documentType", required: true, options: types.map((o) => ({ value: o.value, label: o.label })) },
       { name: "country", kind: "select", labelKey: "conversation.forms.fields.documentCountry", options: [{ value: "", label: "—" }, ...countries.map((o) => ({ value: o.value, label: o.label }))] },
-      { name: "validUntil", kind: "date", labelKey: "conversation.forms.fields.validUntil" },
+      { name: "validUntil", kind: "text", labelKey: "conversation.forms.fields.validUntil", placeholderKey: "conversation.forms.fields.validUntilPlaceholder", maxLength: 10 },
       { name: "note", kind: "text", labelKey: "conversation.forms.fields.documentNote", maxLength: 500 },
     ],
     build: (st) => ({

@@ -15,7 +15,6 @@ import type { ContextWorkTime, WorkPeriodTotals } from "@/lib/journal/work-intel
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
 import { buildIdentityFacts } from "@/lib/player-card/identity-facts";
 import { mobilityLabels } from "@/lib/people/person-page-labels";
-import { dateLocale } from "@/lib/time/display";
 
 /**
  * One place that turns the player-card's REAL data into resolved viewer-locale
@@ -92,7 +91,7 @@ export async function buildPlayerCardLabels(
     (best, m) => (m.entries > 0 && (best === null || m.entries > best.entries) ? m : best),
     null,
   );
-  const dateFmt = new Intl.DateTimeFormat(dateLocale(locale), {
+  const dateFmt = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeZone: "UTC",
   });

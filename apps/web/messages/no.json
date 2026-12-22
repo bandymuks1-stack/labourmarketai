@@ -2557,7 +2557,7 @@
     "title": "[EN] Scouting",
     "intro": "[EN] Pick one of your structured needs to see matching workers, why they fit, and shortlist them.",
     "pickDemand": "[EN] Pick a need",
-    "noDemands": "Du har ingen behov ennå. Beskriv arbeidet og se hvem som passer.",
+    "noDemands": "[EN] You have no needs yet. Create a need first, then structure its required skills.",
     "unstructuredTag": "[EN] not structured",
     "notStructured": "[EN] This need has no structured skills yet, so no match can be computed. Structure the required skills first.",
     "needsSetup": "[EN] Scouting is not available yet on this environment.",
@@ -2675,8 +2675,7 @@
       "done": "{count, plural, one {# person lagret på kortlisten deres.} other {# personer lagret på kortlisten deres.}}",
       "partial": "Ikke alle ble lagret: Noen er det tatt stilling til i mellomtiden, eller de passer ikke lenger. Listen nedenfor er oppdatert.",
       "closed": "Dette behovet er lukket, så ingen ble lagret."
-    },
-    "needNotAvailable": "Dette behovet er ikke tilgjengelig her."
+    }
   },
   "waze": {
     "open": "Åpne i Waze"
@@ -2684,8 +2683,7 @@
   "accountBilling": {
     "validUntil": "Gjelder til og med {date}",
     "manage": {
-      "personalOpen": "Betalingsmåter og fakturaer for private kjøp",
-      "choosePlan": "Velg en plan"
+      "personalOpen": "Betalingsmåter og fakturaer for private kjøp"
     },
     "cancelOwn": {
       "open": "Si opp abonnementet {plan}",
@@ -2749,9 +2747,6 @@
       "donePeriodEnd": "Byttet er planlagt til slutten av gjeldende periode.",
       "keep": "Behold {plan} (avbryter et planlagt bytte til en mindre plan)",
       "kept": "Det planlagte byttet er avbrutt. Den nåværende planen fortsetter."
-    },
-    "subscribe": {
-      "priceExclVat": "{price} €/md. ekskl. mva."
     }
   },
   "structuredDemand": {
@@ -4168,10 +4163,10 @@
         "description": "[EN] Description (optional)",
         "availability": "[EN] Availability",
         "notStated": "[EN] Not stated",
-        "locationCountry": "Landet ditt",
+        "locationCountry": "[EN] Your country",
         "countryCodePlaceholder": "[EN] e.g. LT",
         "preferredCountries": "[EN] Preferred countries",
-        "preferredCountriesPlaceholder": "f.eks. Nederland, Tyskland",
+        "preferredCountriesPlaceholder": "[EN] e.g. NL, DE",
         "salaryMin": "[EN] Salary from (€)",
         "salaryMax": "[EN] Salary to (€)",
         "willingToRelocate": "[EN] Willing to relocate?",
@@ -4179,7 +4174,7 @@
         "needsAccommodation": "[EN] Need accommodation?",
         "availabilityNote": "[EN] Note (optional)",
         "availabilityNotePlaceholder": "[EN] e.g. available from August, prefer 2-week rotations",
-        "availableFrom": "Tilgjengelig fra",
+        "availableFrom": "Tilgjengelig fra (ÅÅÅÅ-MM-DD)",
         "demandDescription": "Beskriv behovet",
         "demandDescriptionPlaceholder": "F.eks.: trenger 4 murere i Kaunas fra august, 3 måneders arbeid, erfaring kreves",
         "demandRole": "Rolle",
@@ -7204,12 +7199,7 @@
     },
     "correct": "Rett",
     "correctCancel": "Avbryt",
-    "correctHint": "Lagring oppretter en ny oppføring, og den opprinnelige beholdes ved siden av — ingenting slettes.",
-    "exportLink": "Last ned arbeidstakernes timer",
-    "noWorkers": "Ingen arbeidstaker er knyttet til bedriften ennå.",
-    "unconnected": "Importert, men ennå ikke tilknyttet: {count, plural, one {# person} other {# personer}}.",
-    "unconnectedError": "Antallet importerte personer kunne ikke leses.",
-    "inviteWorkers": "Inviter arbeidstakere"
+    "correctHint": "Lagring oppretter en ny oppføring, og den opprinnelige beholdes ved siden av — ingenting slettes."
   },
   "companyHome": {
     "eyebrow": "Organisasjonen din nå",
@@ -9099,54 +9089,5 @@
     "refusal": {
       "crew_not_available": "Dette arbeidslaget er ikke tilgjengelig for dette behovet. Ingenting ble endret."
     }
-  },
-  "reports": {
-    "org": {
-      "hours": {
-        "title": "Arbeidstakernes timer",
-        "from": "Fra",
-        "to": "Til",
-        "failed": "Timene kunne ikke leses. Prøv igjen.",
-        "file": {
-          "columns": {
-            "worker": "Arbeidstaker",
-            "date": "Dato",
-            "site": "Arbeidssted",
-            "project": "Prosjekt",
-            "hours": "Timer",
-            "days": "Dager",
-            "confirmation": "Bekreftelse",
-            "source": "Kilde",
-            "notCountedHours": "Timer som ikke er talt med",
-            "notCountedDays": "Dager som ikke er talt med",
-            "notCountedReason": "Hvorfor ikke talt med",
-            "workerId": "Arbeidstaker-ID"
-          },
-          "unknown": "Ukjent",
-          "confirmation": {
-            "approved": "Bekreftet",
-            "awaiting": "Venter på bekreftelse",
-            "recorded": "Registrert, ikke bekreftet",
-            "returned": "Sendt tilbake for retting",
-            "rejected": "Avvist"
-          },
-          "source": {
-            "company": "Bedriftens registrering",
-            "journal": "Arbeidsjournal"
-          },
-          "notCounted": {
-            "rejected": "Avvist",
-            "companyRecord": "Bedriften har registrert timer for dagen"
-          }
-        }
-      }
-    }
-  },
-  "marketplaceListings": {
-    "formPriceNoteLabel": "Pris i ord",
-    "formPriceNotePlaceholder": "f.eks. etter avtale",
-    "formAmountLabel": "Pris",
-    "formExpiryHint": "Etter datoen vises ikke annonsen lenger for andre.",
-    "priceHint": "Ingen betaling tas imot her."
   }
 }

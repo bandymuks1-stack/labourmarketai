@@ -123,7 +123,7 @@ async function chatForm(page: Page, translated: boolean): Promise<Locator> {
   return form;
 }
 
-type Case = { name: string; status: string; country: string; expectCountry?: string; click?: "dbl" };
+type Case = { name: string; status: string; country: string; expectCountry?: string; click?: "dbl"; invalid?: boolean };
 
 const results: string[] = [];
 function record(label: string, pass: boolean, detail: string): void {
@@ -139,7 +139,7 @@ async function chatSave(browser: Browser, translated: boolean, c: Case): Promise
   try {
     const form = await chatForm(page, translated);
     await form.getByTestId("field-availabilityStatus").selectOption(c.status);
-    await form.getByTestId("field-locationCountry").selectOption(c.country);
+    await form.getByTestId("field-locationCountry").fill(c.country);
     await form.getByTestId("inline-action-continue").click();
     await expect(form.getByTestId("inline-action-review")).toBeVisible({ timeout: 30_000 });
     await translationDone(page, form.getByTestId("inline-action-save"), translated);
@@ -154,8 +154,8 @@ async function chatSave(browser: Browser, translated: boolean, c: Case): Promise
     const dead = await deadScreen(page);
     const refusedShown = answered && (await refused.isVisible().catch(() => false));
     const stored = await storedCard();
-    const rowOk = stored.status === c.status && stored.country === (c.expectCountry ?? c.country);
-    const ok = !dead && crashes.length === 0 && answered && !refusedShown && rowOk;
+    const rowOk = c.invalid ? true : stored.status === c.status && stored.country === (c.expectCountry ?? c.country);
+    const ok = !dead && crashes.length === 0 && answered && (c.invalid ? refusedShown : !refusedShown) && rowOk;
     record(label, ok, `translated_nodes=${nodes} crash=${crashes.join("/") || "none"} dead_screen=${dead} answered=${answered} refused=${refusedShown} stored=${stored.status}/${stored.country}`);
   } catch (e) {
     record(label, false, `stopped (${short(e)}) crash=${crashes.join("/") || "none"} dead_screen=${await deadScreen(page)}`);
@@ -171,16 +171,17 @@ test("the work card saves through a translated page and a plain one, and what wa
   console.info(`[browser] ${browser.browserType().name()} ${browser.version()} channel=chrome scripted, translator emulated`);
 
   // The person's own steps first, then the same on an untranslated page as the control.
-  await chatSave(browser, true, { name: "available + Bangladesh", status: "available", country: "BD" });
-  await chatSave(browser, false, { name: "available + Bangladesh", status: "available", country: "BD" });
+  await chatSave(browser, true, { name: "available + Bangladesh", status: "available", country: "Bangladesh", expectCountry: "BD" });
+  await chatSave(browser, false, { name: "available + Bangladesh", status: "available", country: "Bangladesh", expectCountry: "BD" });
   await chatSave(browser, true, { name: "same again", status: "available", country: "BD" });
   await chatSave(browser, true, { name: "double click", status: "busy", country: "BD", click: "dbl" });
-  await chatSave(browser, true, { name: "unavailable", status: "unavailable", country: "BD" });
+  await chatSave(browser, true, { name: "unavailable", status: "unavailable", country: "bd", expectCountry: "BD" });
+  await chatSave(browser, true, { name: "label as listed", status: "available", country: "Bangladesh (BD)", expectCountry: "BD" });
+  await chatSave(browser, true, { name: "unknown country", status: "available", country: "Xyzland", invalid: true });
 
-  // The country isn't what breaks: other countries (the form lists them, so a
-  // name that is no country can no longer be sent).
-  await chatSave(browser, true, { name: "another country", status: "available", country: "VN" });
-  await chatSave(browser, true, { name: "one more country", status: "available", country: "SE" });
+  // The country isn't what breaks: other countries, by name and by code.
+  await chatSave(browser, true, { name: "another country by name", status: "available", country: "Vietnam", expectCountry: "VN" });
+  await chatSave(browser, true, { name: "another country by code", status: "available", country: "SE" });
   await chatSave(browser, true, { name: "back to Bangladesh", status: "available", country: "BD" });
 
   // Empty country keeps the stored one.

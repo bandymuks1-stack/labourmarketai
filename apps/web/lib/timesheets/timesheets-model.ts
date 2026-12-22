@@ -1,4 +1,4 @@
-import { csvExportCell, exportFileSlug } from "@/lib/projects/operations-report";
+import { csvExportCell } from "@/lib/projects/operations-report";
 
 /**
  * Pure timesheet model (functional completion train V2, audit WORK section —
@@ -373,16 +373,7 @@ export function lineHours(line: Pick<TimesheetLine, "value" | "unit">): number {
 /* hours"). RFC-4180 quoting, UTF-8, deterministic column order.       */
 /* ------------------------------------------------------------------ */
 
-/** A timesheet as it leaves the product: the document and who it is about.
- *  `null` = the name could not be read; the file says so. */
-export type TimesheetExportSheet = TimesheetRow & {
-  readonly workerName: string | null;
-  readonly organizationName: string | null;
-};
-
 export const TIMESHEET_CSV_COLUMNS = [
-  "worker",
-  "organization",
   "period_start",
   "period_end",
   "status",
@@ -414,13 +405,11 @@ export type TimesheetExportCell = string | number;
  * invented rows.
  */
 export function timesheetExportRows(
-  sheet: TimesheetExportSheet,
+  sheet: TimesheetRow,
 ): readonly (readonly TimesheetExportCell[])[] {
   const rows: TimesheetExportCell[][] = [];
-  const parties = [sheet.workerName ?? "unknown", sheet.organizationName ?? "unknown"];
   for (const line of sheet.snapshot.lines) {
     rows.push([
-      ...parties,
       sheet.periodStart,
       sheet.periodEnd,
       sheet.status,
@@ -440,7 +429,6 @@ export function timesheetExportRows(
   }
   const totals = sheet.snapshot.totals;
   const totalRow = (value: number, unit: "hours" | "days"): TimesheetExportCell[] => [
-    ...parties,
     sheet.periodStart,
     sheet.periodEnd,
     sheet.status,
@@ -465,31 +453,26 @@ export function timesheetExportRows(
 }
 
 /** The timesheet as CSV (RFC-4180, UTF-8, CRLF), from the one export table. */
-export function buildTimesheetCsv(sheet: TimesheetExportSheet): string {
+export function buildTimesheetCsv(sheet: TimesheetRow): string {
   const rows: string[] = [csvRow([...TIMESHEET_CSV_COLUMNS])];
   for (const row of timesheetExportRows(sheet)) {
     rows.push(csvRow(row.map((cell) => String(cell))));
   }
-  // BOM so spreadsheet apps read a name such as "Šarūnas" as UTF-8.
-  return `\uFEFF${rows.join("\r\n")}\r\n`;
+  return `${rows.join("\r\n")}\r\n`;
 }
 
-/** Ten people's files for one month must be told apart in a folder: the name,
- *  or the start of the worker's id when no name could be read. */
-function timesheetFilename(
-  sheet: Pick<TimesheetExportSheet, "workerId" | "workerName" | "periodStart" | "periodEnd">,
-  extension: "csv" | "xlsx",
-): string {
-  const who = exportFileSlug(sheet.workerName ?? "") || sheet.workerId.slice(0, 8);
-  return `timesheet-${who}-${sheet.periodStart}-${sheet.periodEnd}.${extension}`;
+export function timesheetCsvFilename(sheet: {
+  readonly periodStart: string;
+  readonly periodEnd: string;
+}): string {
+  return `timesheet-${sheet.periodStart}-${sheet.periodEnd}.csv`;
 }
 
-export function timesheetCsvFilename(sheet: Parameters<typeof timesheetFilename>[0]): string {
-  return timesheetFilename(sheet, "csv");
-}
-
-export function timesheetXlsxFilename(sheet: Parameters<typeof timesheetFilename>[0]): string {
-  return timesheetFilename(sheet, "xlsx");
+export function timesheetXlsxFilename(sheet: {
+  readonly periodStart: string;
+  readonly periodEnd: string;
+}): string {
+  return `timesheet-${sheet.periodStart}-${sheet.periodEnd}.xlsx`;
 }
 
 /* ------------------------------------------------------------------ */

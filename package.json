@@ -31,8 +31,7 @@
   "devDependencies": {
     "@types/pg": "^8.20.0",
     "pg": "^8.22.0",
-    "supabase": "^2.116.0",
-    "vite": "^8.1.7"
+    "supabase": "^2.116.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -40,11 +39,6 @@
     ],
     "patchedDependencies": {
       "next@15.5.29": "patches/next@15.5.29.patch"
-    },
-    "overrides": {
-      "browserslist@4": "^4.28.7",
-      "compression@1": "^1.8.2",
-      "node-forge@1": "^1.4.4"
     }
   }
 }

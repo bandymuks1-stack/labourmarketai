@@ -21,7 +21,6 @@ import { HomeTrace } from "@/components/app/home/home-trace";
 import { toActiveLocale } from "@/lib/i18n/config";
 import type { CvSkillTier } from "@/lib/cv-export/skill-tiers";
 import { derivePotentialSkills } from "@/lib/skills/potential-skills";
-import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
 import { presentSkills, skillTimeReading, skillUseHours, type SkillMagnitude } from "@/lib/cv-export/skill-presentation";
 import {
   cvSectionVisibility,
@@ -304,7 +303,6 @@ export default async function VerifiedCvPage({
     claims: cv.declaredClaims,
     practice: cv.skillPractice,
     nameOf: (slug) => tSkill(slug),
-    claimNameOf: (label) => localizeCapabilityLabel(label, locale),
   });
   // A count we could not read is null (see lib/profile/trust-signals.ts). It
   // must never reach the page as a raw value: React renders null as an empty

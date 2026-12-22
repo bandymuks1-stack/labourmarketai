@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * GUARD — UX gaps 2026-11-18, E-1. Opened from the need just saved, candidate
@@ -9,12 +8,8 @@ import { activeLocales } from "@/lib/i18n/config";
  * 1,700 px down and offered no action. With a need shown, its state and its
  * people follow the picker; the general explanation comes after them. A need
  * with no structure and no hand raised yet offers the available workforce as
- * the action, directly under its status card.
- *
- * Design audit 2026-12-21: with NO need at all the page still opened with the
- * privacy card and the workforce list, above the one thing to do. The order is
- * now the same in both cases: the action, then the workforce and the
- * explanation.
+ * the action, directly under its status card. Order only: no read, rule or
+ * copy changed (structuring a need without an admin is an owner decision).
  */
 const page = readFileSync(join(__dirname, "../../app/[locale]/dashboard/company/scouting/page.tsx"), "utf8");
 const at = (needle: string) => {
@@ -24,20 +19,17 @@ const at = (needle: string) => {
 };
 
 describe("scouting: the chosen need comes first", () => {
-  it("with no need yet, the one action comes before the workforce and the explanation", () => {
-    const action = at('testId="scouting-no-demands-cta"');
-    expect(page.slice(action, action + 300)).toContain('buttonLinkClassName("primary", "sm")');
-    expect(page).toMatch(/\{selected \? null : \(\s*<>\s*\{supply\}\s*\{guidance\}/);
-    expect(at("{selected ? null : (")).toBeGreaterThan(action);
-    // Once with no need, once with a need shown: never both.
-    expect(page.split("{guidance}").length - 1).toBe(2);
+  it("with no need, the need door comes first and the explanation follows it", () => {
+    expect(at("{/* Demand picker */}")).toBeLessThan(at('testId="scouting-no-demands-cta"'));
+    expect(at('testId="scouting-no-demands-cta"')).toBeLessThan(at("{selected ? null : ("));
+    expect(page).toMatch(/\{selected \? null : \(\s*<>\s*\{guidanceTop\}\s*\{supply\}\s*\{guidanceBottom\}/);
     expect(at("{/* Demand picker */}")).toBeLessThan(at('data-testid="scouting-not-structured"'));
   });
 
-  it("the explanation follows the results", () => {
+  it("with a need shown, the explanation follows the results", () => {
     // The results are the need's own section (ScoutingNeed), streamed in after
     // the picker; the explanation stands after that section.
-    const tail = page.lastIndexOf("{guidance}");
+    const tail = page.lastIndexOf("{guidanceTop}");
     expect(tail).toBeGreaterThan(at("<ScoutingNeed\n"));
     const section = at("async function ScoutingNeed({");
     expect(section).toBeLessThan(at('data-testid="scouting-not-structured"'));
@@ -45,19 +37,6 @@ describe("scouting: the chosen need comes first", () => {
     // …inside the same boundary, so it never shows first and then moves down.
     expect(page.slice(at("<ScoutingNeed\n"), tail)).not.toContain("</Suspense>");
     expect(page).toMatch(/\{selected \? \(\s*<Suspense\s+key=\{selected\}/);
-  });
-
-  it("a needs list that could not be read is not shown as having no needs", () => {
-    expect(page).toMatch(/const demandsUnread = demands\.length === 0 && \(await readCompanyDemandsResult\(\)\) === null;/);
-    expect(page).toMatch(/\{demandsUnread \? \([\s\S]{0,250}\{t\("needsSetup"\)\}[\s\S]{0,40}\) : demands\.length === 0 \? \(/);
-    for (const locale of activeLocales) {
-      const copy = JSON.parse(readFileSync(join(__dirname, `../../messages/${locale}.json`), "utf8")).scouting.needsSetup;
-      expect(copy, locale).not.toMatch(/Umgebung|environment|miljø/);
-    }
-  });
-
-  it("a linked need that is not this organization's says so", () => {
-    expect(page).toMatch(/result\?\.kind === "not-found" \? \([\s\S]{0,200}scouting-need-not-available[\s\S]{0,40}\{t\("needNotAvailable"\)\}/);
   });
 
   it("an unstructured need with no hand raised offers the available workforce right under its card", () => {

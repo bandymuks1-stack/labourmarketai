@@ -45,15 +45,3 @@ describe("every published tool takes an object (strict function-calling clients)
     expect(notObject).toEqual([]);
   });
 });
-
-describe("no published schema contradicts itself", () => {
-  it("no allOf joins two closed objects (each would refuse the other's fields)", () => {
-    const closed = toolDefsOf(exposedCapabilities())
-      .filter((d) => {
-        const all = d.inputSchema.allOf;
-        return Array.isArray(all) && all.length > 1 && all.some((b: { additionalProperties?: unknown }) => b.additionalProperties === false);
-      })
-      .map((d) => d.name);
-    expect(closed).toEqual([]);
-  });
-});

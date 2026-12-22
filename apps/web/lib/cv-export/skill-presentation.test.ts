@@ -30,24 +30,6 @@ const NAMES: Record<string, string> = {
 };
 const nameOf = (slug: string) => NAMES[slug] ?? slug;
 
-describe("a self-stated skill is named in the reader's language", () => {
-  it("only the shown name changes; the stored label and the count stay", () => {
-    const input = {
-      tiers: { confirmed: [], evidence: [], declared: [] },
-      claims: [{ label: "Pipe welding", origin: "profile" as const }, { label: "Aitvarų gamyba", origin: "profile" as const }],
-      practice: null,
-      nameOf,
-    };
-    const itemsOf = (claimNameOf?: (label: string) => string) =>
-      presentSkills({ ...input, claimNameOf }).groups.flatMap((g) => g.items);
-    const stored = itemsOf();
-    const shown = itemsOf((label) => (label === "Pipe welding" ? "Vamzdžių suvirinimas" : label));
-    expect(stored.map((s) => s.name).sort()).toEqual(["Aitvarų gamyba", "Pipe welding"]);
-    expect(shown.map((s) => s.name).sort()).toEqual(["Aitvarų gamyba", "Vamzdžių suvirinimas"]);
-    expect(shown.map((s) => s.variants)).toEqual(stored.map((s) => s.variants));
-  });
-});
-
 describe("canonical skill sample projection", () => {
   it("passes bounded examples through to the same presented skill without creating evidence for a claim", () => {
     const wi = deriveWorkIntelligence({

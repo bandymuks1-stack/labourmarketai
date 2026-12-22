@@ -17,7 +17,6 @@ import {
 } from "@/lib/planning/planning-model";
 import { buildWorkRhythm, compactHours } from "@/lib/planning/work-rhythm";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
-import { dateLocale } from "@/lib/time/display";
 
 /**
  * THE CALENDAR RESULT (W3 — the panel presentation of the Time Engine).
@@ -165,7 +164,7 @@ export async function loadCalendarResult(): Promise<CalendarResultView> {
     })),
   };
 
-  const dayFmt = new Intl.DateTimeFormat(dateLocale(locale), {
+  const dayFmt = new Intl.DateTimeFormat(locale, {
     month: "2-digit",
     day: "2-digit",
     weekday: "short",

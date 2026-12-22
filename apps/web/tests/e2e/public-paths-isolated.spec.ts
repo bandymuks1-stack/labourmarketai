@@ -406,7 +406,7 @@ test("public service — author opt-in, anonymous result, login return, request 
     await expect(owner.getByTestId("service-offering-public-search"), "public audience requires an explicit choice").not.toBeChecked();
     await owner.getByTestId("service-offering-title").fill(title);
     await owner.getByTestId("service-offering-category").fill("installation");
-    await owner.getByTestId("service-offering-country").selectOption("LT");
+    await owner.getByTestId("service-offering-country").fill("LT");
     await owner.getByTestId("service-offering-rate").fill("35 EUR/hour");
     await owner.getByTestId("service-offering-save").click();
     const row = owner.locator('[data-testid^="service-offering-row-"]', { hasText: title });

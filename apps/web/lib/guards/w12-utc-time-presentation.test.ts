@@ -132,10 +132,6 @@ describe("no date is formatted in the ambient timezone", () => {
     expect(hits(/\.toLocaleString\s*\(\s*[^)\s]/)).toEqual([]);
   });
 
-  it("next-intl's own date formatter is not used (ambient zone, month-first English)", () => {
-    expect(hits(/\.dateTime(?:Range)?\s*\(/)).toEqual([]);
-  });
-
   it("toDateString is not used for day comparison (it is ambient-zone)", () => {
     expect(hits(/\.toDateString\s*\(/)).toEqual([]);
   });

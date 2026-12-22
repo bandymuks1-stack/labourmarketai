@@ -98,6 +98,7 @@ export default async function ServicesPage({
     formCategoryLabel: t("form.categoryLabel"),
     formCategoryPlaceholder: t("form.categoryPlaceholder"),
     formCountryLabel: t("form.countryLabel"),
+    formCountryPlaceholder: t("form.countryPlaceholder"),
     formRemoteLabel: t("form.remoteLabel"),
     formPublicLabel: t("form.publicLabel"),
     formPublicHint: t("form.publicHint"),
@@ -128,7 +129,6 @@ export default async function ServicesPage({
         closedSupported={closedSupported}
         publicSearchSupported={result.kind === "ok" && result.publicSearchSupported === true}
         labels={labels}
-        locale={locale}
       />
       {canOfferOrganization && employerCtx.kind === "ok" ? (
         <div id="open-needs" className="scroll-mt-20">
