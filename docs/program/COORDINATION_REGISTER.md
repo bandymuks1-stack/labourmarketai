@@ -848,11 +848,21 @@ failing tests and old code on the existing PR.
 branch PR with exactly one known `Work item:` line is admitted without a
 register write when no other open PR and no live claim holds its item or
 branch and a place is free. Two PRs naming one item are both refused until one
-changes. Places go in order of opening, so a later PR never pushes out an
-earlier one. An unclaimed draft uses an active slot; ready for review it uses
-only its PR slot. A claim whose PR is merged or closed holds no slot, item or
-branch, and the register writer finishes it when it next runs. A claim is
-still needed to hold an item before its PR exists, and to park a PR.
+changes. Places go in the order they were taken: at opening or reopening, or,
+for a PR with a WAITING claim, when it last left draft. A later event on another
+PR never takes the place of an admitted one; only the latecomer is refused. An
+unclaimed draft uses an active slot from when it became a draft; ready for
+review it uses only its PR slot. A claim whose PR is merged or closed holds no
+slot, item or branch, and a dispatcher finishes it later. A claim without a PR
+keeps its item and branch until a dispatcher finishes it. A claim is still
+needed to hold an item before its PR exists, and to park a PR.
+
+What is soft: a PR already refused for a full queue can pass on a later event
+when GitHub does not return another PR's events, or when a Dependabot PR is
+what fills the queue. A PR leaves the count of 10 when it is marked ready for
+review. The writer never pauses a draft into a 31st parked PR, but converting a
+ready PR with a WAITING claim to draft is not limited; above 30 no new work is
+admitted.
 
 The coordinator serializes reservations in the [existing lane issue](https://github.com/bandymuks1-stack/labourmarketai/issues/3265).
 Until verified #3801 activation, keep the current owner-authored lane entry

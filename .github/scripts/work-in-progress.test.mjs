@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { QUEUE_CUTOVER, countAgentQueue, dependabotScope, loadDependabotEvidence, verifyDependabotCommits, verifyDependabotPull, encodeCoordinatorRegister, evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, openingPeriod, queueBaselineDrift, queueSummary, readClaims, readWorkRegistry, registerExecutor } from "./work-in-progress.mjs";
+import { QUEUE_CUTOVER, countAgentQueue, dependabotScope, loadDependabotEvidence, verifyDependabotCommits, verifyDependabotPull, encodeCoordinatorRegister, evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, openingPeriod, openingReader, queueBaselineDrift, queueSummary, readClaims, readWorkRegistry, registerExecutor } from "./work-in-progress.mjs";
 
 const owner = "owner";
 const sha = "a".repeat(40);
@@ -24,6 +24,9 @@ const parkedDrafts = (count, from = 4100) => Array.from({ length: count }, (_, n
 }));
 const parkClaim = (p) => ({ item: "OI-" + p.number, branch: p.head.ref, session: "p" + p.number,
   state: "WAITING", pull: p.number, openedAt: p.created_at });
+// What a PR's own events prove about it: fixtures may carry a later reopening, ready or draft moment.
+const openingOf = (p) => ({ openedAt: p.openedAt ?? p.created_at ?? "2026-12-01T10:00:00Z",
+  readyAt: p.readyAt ?? null, draftAt: p.draftAt ?? null });
 const check = (options = {}) => evaluateAdmission({ ...context, pulls: [], claims: [claim], ...options });
 // Owner order 2026-12-09: 20 open PRs, 10 active work items.
 const OPEN = 20;
@@ -168,7 +171,7 @@ test("reopened PRs cannot rely on stale admission and forks cannot borrow a clai
   const reopenedAt = "2026-12-05T11:01:00Z";
   const old = { ...pr, number: 3900 };
   assert.match(check({ pulls: backlog, pull: old, action: "synchronize", reopened: true, openedAt: reopenedAt,
-    claims: [{ ...claim, pull: old.number, openedAt }] }).join(), /20 open/);
+    openingOf, claims: [{ ...claim, pull: old.number, openedAt }] }).join(), /20 open/);
   const fork = { ...pr, head: { ...pr.head, repo: { full_name: "someone/fork" } } };
   assert.match(check({ pull: fork, action: "opened" }).join(), /project repository/);
   assert.deepEqual(check({ pulls: [{ ...fork, number: 4024 }] }), []);
@@ -230,7 +233,7 @@ function transition(action, changes = {}, snapshotChanges = {}, author = actor) 
 
 test("delegated reservations enforce both limits, including drafts and branch claims", () => {
   const started = transition("reserve", {}, { pulls: backlog.slice(0, OPEN - 1)
-    .map((pull) => ({ ...pull, head: { ...pull.head, repo: headRepo } })), claims: active.slice(0, ACTIVE - 1)
+    .map((pull, i) => ({ ...pull, draft: i < ACTIVE - 1, head: { ...pull.head, repo: headRepo } })), claims: active.slice(0, ACTIVE - 1)
     .map((entry, i) => ({ ...entry, pull: backlog[i].number, branch: backlog[i].head.ref })) });
   assert.deepEqual(started, { problems: [], claim: { ...claim, pull: null, openedAt: null } });
   assert.deepEqual(transition("reserve", {}, { branchExists: true }).problems, ["WIP_BRANCH_EXISTS"]);
@@ -801,8 +804,11 @@ test("a parked draft takes no commits; marking it ready takes a free place witho
   const [p] = parkedDrafts(1);
   const own = parkClaim(p);
   const admit = (values) => evaluateAdmission({ ...context, item: own.item, branch: own.branch,
-    pulls: [p], claims: [own], pull: p, openedAt: p.created_at, ...values });
-  assert.match(admit({ action: "synchronize" }).join(), /This PR is parked. Mark it ready for review/);
+    pulls: [p], claims: [own], pull: p, openedAt: p.created_at, openingOf, ...values });
+  // The refusal holds for that head whatever event comes next.
+  for (const action of ["synchronize", "edited", "converted_to_draft", "edited"]) {
+    assert.match(admit({ action }).join(), /This PR is parked. Mark it ready for review/, action);
+  }
   // After activation (ACTIVE claim) the same event passes.
   assert.deepEqual(admit({ action: "synchronize", claims: [{ ...own, state: "ACTIVE" }] }), []);
   // Ready for review: every later event needs the place it took at that moment.
@@ -829,7 +835,7 @@ test("a parked draft takes no commits; marking it ready takes a free place witho
 test("resuming a parked PR at 20/20 is refused; resuming ACTIVE work is not", () => {
   const [p] = parkedDrafts(1);
   const own = parkClaim(p);
-  const full = backlog.map((b) => ({ ...b, head: { ...b.head, repo: headRepo } }));
+  const full = backlog.map((b) => ({ ...b, draft: false, head: { ...b.head, repo: headRepo } }));
   const resume = (claims, pulls = [...full, p]) => evaluateAdmission({ ...context, item: own.item, branch: own.branch,
     pulls, claims, pull: p, openedAt: p.created_at, resuming: true, session: own.session });
   assert.match(resume([own]).join(), /All 20 open PR slots/);
@@ -904,7 +910,7 @@ const unclaimed = (count, changes = {}) => Array.from({ length: count }, (_, n) 
   head: { ref: "fix/self-" + n, sha, repo: headRepo }, ...changes,
 }));
 const judge = (pull, pulls, values = {}) => evaluateAdmission({ ...context, item: undefined, branch: undefined,
-  claims: [], pulls, pull, action: "synchronize", ...values });
+  claims: [], pulls, pull, action: "synchronize", openingOf, ...values });
 
 test("an open project PR that names one free item is its own reservation", () => {
   const [one, two] = unclaimed(2);
@@ -958,9 +964,20 @@ test("the open limit goes by opening order: the 21st is refused and never pushes
   assert.match(judge(full[0], full, { reopened: true, openedAt: "2026-12-06T10:00:00Z" }).join(), /All 20 open PR slots/);
   // A reservation whose PR is not open yet keeps its place.
   assert.match(judge(full[OPEN - 1], full.slice(0, OPEN), { claims: [claim] }).join(), /All 20 open PR slots/);
-  // An unreadable creation time counts as earlier.
-  const unknown = full.map((p, n) => n === OPEN ? { ...p, created_at: null } : p);
-  assert.match(judge(full[OPEN - 1], unknown).join(), /All 20 open PR slots/);
+  // What cannot be read refuses a PR that takes a place now, never one that is already open.
+  const unread = { openingOf: () => null };
+  assert.match(judge(full[OPEN], full, { action: "opened", ...unread }).join(), /All 20 open PR slots/);
+  assert.deepEqual(judge(full[OPEN - 1], full, unread), []);
+  const failing = openingReader(() => { throw new Error("HTTP 502"); });
+  assert.equal(failing(full[0]), null);
+  // Evidence is read only when the limit seems reached, and once per PR.
+  let reads = 0;
+  const counting = openingReader(() => { reads++; return []; });
+  assert.deepEqual(judge(full[OPEN - 1], full, { openingOf: counting }), []);
+  assert.equal(reads, 0);
+  assert.match(judge(full[OPEN], full, { openingOf: counting }).join(), /All 20 open PR slots/);
+  judge(full[OPEN], full, { openingOf: counting });
+  assert.equal(reads, OPEN);
 });
 
 test("an unclaimed draft uses one of the 10 active places; ready for review it uses only its open place", () => {
@@ -968,6 +985,22 @@ test("an unclaimed draft uses one of the 10 active places; ready for review it u
   for (const pull of drafts.slice(0, ACTIVE)) assert.deepEqual(judge(pull, drafts), []);
   assert.match(judge(drafts[ACTIVE], drafts).join(), /All 10 active slots/);
   assert.deepEqual(judge({ ...drafts[ACTIVE], draft: false }, drafts), []);
+  // An early ready PR that turns to draft is the late one: it is refused, after any event, and D10 is not.
+  const early = { ...drafts[0], number: 4090, body: "Work item: OI-4350", created_at: "2026-12-05T09:00:00Z",
+    head: { ...drafts[0].head, ref: "fix/early" }, draftAt: "2026-12-06T10:00:00Z" };
+  const ten = drafts.slice(0, ACTIVE);
+  for (const pull of ten) assert.deepEqual(judge(pull, [early, ...ten]), []);
+  for (const action of ["converted_to_draft", "synchronize", "edited"]) {
+    assert.match(judge(early, [early, ...ten], { action, draftAt: early.draftAt }).join(), /All 10 active slots/);
+  }
+  assert.deepEqual(judge({ ...early, draft: false }, [early, ...ten], { action: "ready_for_review" }), []);
+  // Neither does a reopened PR whose old ACTIVE claim comes back with it.
+  const back = { ...early, draft: false, draftAt: undefined, openedAt: "2026-12-06T10:00:00Z" };
+  const old = { item: "OI-4350", branch: "fix/early", session: "s1", state: "ACTIVE", pull: back.number, openedAt: early.created_at };
+  assert.deepEqual(judge(ten[ACTIVE - 1], [back, ...ten], { claims: [old] }), []);
+  // Reopened as a draft, it needs a free active place although its old claim is still ACTIVE.
+  const again = { ...back, draft: true };
+  assert.match(judge(again, [again, ...ten], { claims: [old], openedAt: again.openedAt, reopened: true }).join(), /All 10 active slots/);
   // Claims and drafts share the same limit, for a PR and for a new reservation.
   assert.match(judge(drafts[1], drafts, { claims: active.slice(0, ACTIVE - 1) }).join(), /All 10 active slots/);
   assert.match(check({ pulls: drafts.slice(0, ACTIVE), claims: [], reserving: true }).join(), /All 10 active slots/);
@@ -1005,6 +1038,12 @@ test("the opening evidence carries the moment a PR last left draft", () => {
     { event: "ready_for_review", created_at: "2026-12-08T12:00:00Z" }];
   assert.equal(openingPeriod(pull, "edited", () => []).readyAt, null);
   assert.equal(openingPeriod(pull, "edited", () => events).readyAt, "2026-12-08T12:00:00Z");
+  assert.equal(openingPeriod(pull, "edited", () => events).draftAt, "2026-12-08T11:00:00Z");
+  assert.equal(openingPeriod(pull, "converted_to_draft", () => []).draftAt, pull.updated_at);
+  // Another PR's evidence dates its place from its last reopening.
+  const cycle = [{ event: "closed", created_at: "2026-12-08T10:00:00Z" }, { event: "reopened", created_at: "2026-12-08T11:00:00Z" }];
+  assert.equal(openingReader(() => cycle)(pull).openedAt, "2026-12-08T11:00:00Z");
+  assert.equal(openingReader(() => cycle.slice(0, 1))(pull), null);
   // The event itself may not be listed yet.
   assert.equal(openingPeriod(pull, "ready_for_review", () => events).readyAt, pull.updated_at);
 });
@@ -1046,6 +1085,7 @@ test("replay of 2026-12-22: 23/20 becomes 17/20 and every reviewed PR but one du
   const replay = JSON.parse(readFileSync(new URL("./work-in-progress.replay.json", import.meta.url), "utf8"));
   const { pulls, comments, executor: pinnedExecutor } = replay;
   const register = readWorkRegistry(comments, "@bandymuks1-stack", pinnedExecutor);
+  const readEvents = (open) => openingReader((path) => open.find((p) => path.includes("/issues/" + p.number + "/")).events);
   const isBot = (p) => p.user.login === "dependabot[bot]";
   // Before: 21 charged PRs, four of them version bumps whose section the patch does not show, plus two merged claims.
   const placedByPatch = pulls.filter((p) => isBot(p) && verifyDependabotPull({ ...p }, p.commits, p.files));
@@ -1063,7 +1103,7 @@ test("replay of 2026-12-22: 23/20 becomes 17/20 and every reviewed PR but one du
   const files = { coordination: rows.map((id) => "| " + id + " | row |").join("\n"),
     functions: rows.map((id) => "| " + id.replace("FN-", "") + " | row |").join("\n") };
   const verdict = (p, action, open = pulls) => evaluateAdmission({ ...register, ...files, ...openingPeriod(p, action, () => p.events),
-    pulls: open, pull: p, action, owner: "@bandymuks1-stack", now: Date.parse("2026-12-22T01:43:00Z") });
+    openingOf: readEvents(open), pulls: open, pull: p, action, owner: "@bandymuks1-stack", now: Date.parse("2026-12-22T01:43:00Z") });
   for (const action of ["synchronize", "edited"]) {
     const refused = pulls.filter((p) => verdict(p, action).length > 0);
     // #4180 names FN-7.15, which the paused claim of fix/cc/checkout-amount-check still holds.
@@ -1077,4 +1117,73 @@ test("replay of 2026-12-22: 23/20 becomes 17/20 and every reviewed PR but one du
   const waitingPulls = new Set(register.claims.filter((c) => c.state === "WAITING" && c.pull).map((c) => c.pull));
   assert.equal(queueSummary({ ...register, pulls: pulls.map((p) => waitingPulls.has(p.number) ? { ...p, draft: true } : p) }),
     "active queue 11/20, historical 0, dependabot 8 (not in the 20), parked 6/30");
+  // Nine new PRs take those places. Marking #2441 ready then refuses #2441, never the newest one.
+  const fresh = Array.from({ length: 9 }, (_, i) => ({ ...pulls[0], number: 4200 + i, draft: false, events: [],
+    created_at: "2026-12-23T0" + i + ":00:00Z", body: "Work item: OI-" + (900 + i), head: { ...pulls[0].head, ref: "fix/new-" + i } }));
+  files.coordination += fresh.map((p) => "\n| " + p.body.replace("Work item: ", "") + " | row |").join("");
+  const full = [...fresh, ...pulls.map((p) => !waitingPulls.has(p.number) ? p : p.number === 2441
+    ? { ...p, draft: false, events: [...p.events, { event: "ready_for_review", created_at: "2026-12-24T00:00:00Z" }] }
+    : { ...p, draft: true })];
+  assert.match(queueSummary({ ...register, pulls: full }), /active queue 21\/20/);
+  for (const action of ["synchronize", "edited"]) {
+    assert.deepEqual(verdict(fresh[8], action, full), []);
+    assert.match(verdict(full.find((p) => p.number === 2441), action, full).join(), /All 20 open PR slots/);
+  }
+});
+
+test("a later event on another PR never refuses an admitted PR; only the late one is refused", () => {
+  const full = unclaimed(OPEN);
+  const late = "2026-12-20T10:00:00Z";
+  const before = { ...full[0], number: 4090, body: "Work item: OI-4350", created_at: "2026-12-05T09:00:00Z",
+    head: { ...full[0].head, ref: "fix/before" } };
+  const parked = { item: "OI-4350", branch: "fix/before", session: "s1", state: "WAITING", pull: before.number, openedAt: before.created_at };
+  const everyAction = ["synchronize", "edited", "opened"];
+  const keep = (other, claims = []) => {
+    for (const action of everyAction) {
+      for (const pull of full) assert.deepEqual(judge(pull, [other, ...full], { action, claims }), [], action);
+    }
+  };
+  // A parked PR marked ready with no free place: refused at once and after every later event.
+  assert.deepEqual(judge(full[OPEN - 1], [{ ...before, draft: true }, ...full], { claims: [parked] }), []);
+  const ready = { ...before, readyAt: late };
+  keep(ready, [parked]);
+  for (const action of ["ready_for_review", "synchronize", "edited"]) {
+    const leave = (open) => judge(ready, [ready, ...open], { action, claims: [parked], readyAt: late });
+    assert.match(leave(full).join(), /All 20 open PR slots/, action);
+    assert.deepEqual(leave(full.slice(1)), [], action);
+  }
+  // An old PR reopened.
+  const reopened = { ...before, openedAt: late };
+  keep(reopened);
+  for (const action of ["reopened", "synchronize", "edited"]) {
+    assert.match(judge(reopened, [reopened, ...full], { action, reopened: true, openedAt: late }).join(), /All 20 open PR slots/, action);
+  }
+  // An outsider's old fork PR reopened.
+  keep({ ...reopened, head: { ...before.head, repo: { full_name: "someone/fork", id: 2 } } });
+  // A Dependabot PR that a foreign commit turned into charged work.
+  const registry = registryWithQueue();
+  const bumped = { ...botPr, number: 4091, created_at: before.created_at, draft: false };
+  assert.equal(countAgentQueue({ ...registry, pulls: [bumped] }).charged, 1);
+  assert.deepEqual(judge(full[OPEN - 1], [bumped, ...full], { queue: registry.queue }), []);
+  // A PR that takes a reserved branch under another item does not use a second place.
+  const reservedBranch = { ...claim, branch: "fix/reserved", pull: null };
+  const strayed = { ...before, created_at: late, head: { ...before.head, ref: "fix/reserved" } };
+  assert.match(queueSummary({ pulls: [strayed], claims: [reservedBranch] }), /active queue 1\/20/);
+});
+
+test("pausing never parks a 31st PR and never takes a ready PR out of its place", () => {
+  const [own] = unclaimed(1, { draft: true, body: "Work item: OI-12", head: { ref: claim.branch, sha, repo: headRepo } });
+  const bind = { ...claim, pull: own.number, openedAt: own.created_at };
+  const pause = (pull, others, claims, period = {}) => transition("pause", {}, { pulls: [pull, ...others], claims: [bind, ...claims],
+    openings: { [pull.number]: { number: pull.number, reopened: false, openedAt: pull.created_at, ...period } } });
+  const parkedRows = (count) => { const drafts = parkedDrafts(count, 4200); return [drafts, drafts.map(parkClaim)]; };
+  assert.equal(pause(own, ...parkedRows(29)).claim.state, "WAITING");
+  assert.deepEqual(pause(own, ...parkedRows(30)).problems, ["WIP_PARKED_LIMIT"]);
+  // A refused latecomer opened before this PR left draft would rank ahead of a paused claim.
+  const ready = { ...own, draft: false };
+  const others = unclaimed(OPEN + 1).slice(1);
+  const readyAt = "2026-12-06T10:00:00Z";
+  assert.deepEqual(pause(ready, others, [], { readyAt }).problems, ["WIP_PAUSE_LOSES_PLACE"]);
+  assert.equal(pause(ready, others.slice(1), [], { readyAt }).claim.state, "WAITING");
+  assert.equal(pause(ready, others, []).claim.state, "WAITING");
 });

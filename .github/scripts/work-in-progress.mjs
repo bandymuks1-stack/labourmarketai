@@ -433,18 +433,27 @@ function liveClaims(claims, pulls) {
   return claims.filter((claim) => !claim.pull || pulls.some((pr) => pr.number === claim.pull));
 }
 
-// An unclaimed draft that names a work item is its own reservation and is being
-// worked on, so it uses an active place. Ready for review is waiting (§1.2).
+// An unclaimed project draft is its own reservation and is being worked on, so
+// it uses an active place. Ready for review is waiting (§1.2).
 function selfReservedDraft(pr, claims) {
-  return pr.draft === true && pr.head.repo?.full_name === repo && readItem(pr.body) !== null &&
+  return pr.draft === true && pr.head.repo?.full_name === repo &&
     !claims.some((claim) => claim.pull === pr.number || (claim.state === "ACTIVE" && claim.branch === pr.head.ref));
 }
 
-// Places go in order of opening, so a later PR can never push out an earlier
-// one. A PR whose creation time cannot be read counts as earlier (fail closed).
-function openedAfter(candidate, pull, placedAt) {
-  return gitHubTimestamp(candidate.created_at) && gitHubTimestamp(placedAt) &&
-    (candidate.created_at > placedAt || (candidate.created_at === placedAt && candidate.number > pull.number));
+// Places go in the order they were taken. Only a proven later moment puts a PR
+// behind this one; an unreadable time never does.
+function takenAfter(moment, candidate, since, pull) {
+  return gitHubTimestamp(moment) && gitHubTimestamp(since) &&
+    (moment > since || (moment === since && candidate.number > pull.number));
+}
+
+const latest = (...moments) => moments.filter(gitHubTimestamp).sort().at(-1) ?? null;
+
+// An ACTIVE reservation whose PR is not open yet. A PR on its branch, whatever
+// item its body names, already uses the place.
+function unopenedReservation(claim, pulls) {
+  return claim.state === "ACTIVE" && !pulls.some((pr) => pr.head.repo?.full_name === repo &&
+    pr.head.ref === claim.branch && (!claim.pull || pr.number === claim.pull));
 }
 
 // A bound ACTIVE or WAITING claim cannot finish while its PR is open.
@@ -485,9 +494,7 @@ export function countAgentQueue({ pulls, claims, queue }) {
 /** Report line: ACTIVE reservations whose PR is not open yet also hold a queue place. */
 export function queueSummary({ pulls, claims, queue }) {
   const counts = countAgentQueue({ pulls, claims, queue });
-  const reserved = liveClaims(claims, pulls).filter((claim) => claim.state === "ACTIVE" && !pulls.some((pr) =>
-    projectPull(pr) && pr.head.ref === claim.branch &&
-    (claim.pull ? pr.number === claim.pull : readItem(pr.body) === claim.item))).length;
+  const reserved = liveClaims(claims, pulls).filter((claim) => unopenedReservation(claim, pulls)).length;
   return `active queue ${counts.charged + reserved}/${openLimit}, historical ${counts.historical}` +
     `, dependabot ${counts.dependabot} (not in the ${openLimit}), parked ${counts.parked}/${parkedLimit}`;
 }
@@ -543,8 +550,8 @@ function hasIncidentApproval({ pull, item, branch, comments, owner, now }) {
 export function evaluateAdmission({
   pull = null, action = "", reserving = false, resuming = false, claimRequired = false,
   item = readItem(pull?.body), branch = pull?.head.ref,
-  openedAt = pull?.created_at, reopened = action === "reopened", readyAt = null,
-  session, pulls, claims: registered, queue, coordination, functions, owner, comments = [], now = Date.now(),
+  openedAt = pull?.created_at, reopened = action === "reopened", readyAt = null, draftAt = null,
+  openingOf = () => null, session, pulls, claims: registered, queue, coordination, functions, owner, comments = [], now = Date.now(),
 }) {
   const pins = verifiedQueues.get(queue);
   const pinned = pull && pins?.has(pull.number);
@@ -555,23 +562,40 @@ export function evaluateAdmission({
     c.branch === pull.head.ref && c.openedAt === openedAt);
   const pullClass = pull && queueClass(pull, registered, pins);
   const waiting = Boolean(pull) && claims.some((c) => c.state === "WAITING" && c.pull === pull.number);
-  // A parked draft holds no place, so commits wait until it takes one again.
-  if (!resuming && waiting && pull.draft === true && action === "synchronize") {
-    return ["This PR is parked. Mark it ready for review to take a free place, then continue."];
+  // A parked draft holds no place, so its check stays refused after any event:
+  // otherwise a commit refused by one event would pass with the next one.
+  if (!resuming && waiting && pull.draft === true && pullClass !== "historical") {
+    return ["This PR is parked. Mark it ready for review to take a free place, or activate its claim, then continue."];
   }
 
-  // Work that already holds a place is measured only against the PRs opened
-  // before it. A paused PR that left draft holds its place from that moment.
-  const placedAt = waiting && readyAt > openedAt ? readyAt : openedAt;
+  // A PR is measured only against places taken before its own, so a later event
+  // on another PR never refuses it. A paused PR that left draft took its place
+  // then. Creation times settle most cases; `openingOf` (one PR's own events)
+  // is asked only when the limit seems reached. What cannot be proven, a failed
+  // read included, refuses a PR that is taking a place now, never one that is
+  // already open.
   const takesNewPlace = !pull || (resuming && (fromBacklog || pullClass === "parked"));
-  const counted = takesNewPlace ? others : others.filter((candidate) => !openedAfter(candidate, pull, placedAt));
+  const entering = !pull || resuming ||
+    ["opened", "reopened", "ready_for_review", "converted_to_draft"].includes(action);
+  // Whether these count can change without an event of their own.
+  const provenPeriod = (candidate) => pins && (dependabotIdentity(candidate) || pins.has(candidate.number))
+    ? null : openingOf(candidate);
+  const takenBefore = (candidates, since, room, momentOf) => {
+    const first = candidates.filter((candidate) => !takenAfter(candidate.created_at, candidate, since, pull));
+    return first.length < room ? first : first.filter((candidate) => {
+      const period = provenPeriod(candidate);
+      return period ? !takenAfter(momentOf(candidate, period), candidate, since, pull) : entering;
+    });
+  };
   const exception = hasIncidentApproval({ pull, item, branch, comments, owner, now });
   const placeProblems = () => {
-    const unopened = claims.filter((claim) => claim.state === "ACTIVE" && !own.includes(claim) &&
-      !pulls.some((candidate) => candidate.head.repo?.full_name === repo && candidate.head.ref === claim.branch &&
-        (claim.pull ? candidate.number === claim.pull : readItem(candidate.body) === claim.item)));
-    const used = countAgentQueue({ pulls: counted, claims: registered, queue }).charged + unopened.length;
-    return !exception && used >= openLimit
+    const room = openLimit - claims.filter((claim) => !own.includes(claim) && unopenedReservation(claim, pulls)).length;
+    const charged = others.filter((candidate) => queueClass(candidate, registered, pins) === "charged");
+    const since = takesNewPlace ? null : waiting ? latest(openedAt, readyAt) : openedAt;
+    const used = takenBefore(charged, since, room, (candidate, period) =>
+      claims.some((c) => c.state === "WAITING" && c.pull === candidate.number)
+        ? latest(period.openedAt, period.readyAt) : period.openedAt).length;
+    return !exception && used >= room
       ? [`All ${openLimit} open PR slots are in use, including drafts and reserved branches.`] : [];
   };
 
@@ -631,10 +655,26 @@ export function evaluateAdmission({
   if (!resuming || takesNewPlace || adopting || (own[0]?.state === "WAITING" && readyAt)) problems.push(...placeProblems());
 
   const usingNewSlot = reserving || (resuming && own[0]?.state !== "ACTIVE");
-  const selfReserving = Boolean(pull) && !resuming && !claimed && pull.draft === true;
-  const drafts = usingNewSlot || selfReserving
-    ? (selfReserving ? counted : others).filter((candidate) => selfReservedDraft(candidate, claims)).length : 0;
-  const active = claims.filter((claim) => claim.state === "ACTIVE").length + drafts + Number(usingNewSlot || selfReserving);
+  // A claim from an earlier opening gives a reopened draft no active place.
+  const holdsActive = claimed && (!own[0].pull || own[0].openedAt === openedAt);
+  const selfReserving = Boolean(pull) && !resuming && !holdsActive && pull.draft === true;
+  const activeClaims = claims.filter((claim) => claim.state === "ACTIVE");
+  let active = activeClaims.length + Number(usingNewSlot);
+  if (usingNewSlot || selfReserving) {
+    const drafts = others.filter((candidate) => selfReservedDraft(candidate, claims));
+    const since = selfReserving ? latest(openedAt, draftAt) : null;
+    let held = activeClaims.filter((claim) => !own.includes(claim));
+    if (selfReserving && held.length + drafts.length >= activeLimit) {
+      // A claim that came back when its PR was reopened later is not ahead.
+      held = held.filter((claim) => {
+        const candidate = claim.pull && others.find((other) => other.number === claim.pull);
+        const period = candidate && provenPeriod(candidate);
+        return !(period && period.openedAt !== claim.openedAt && takenAfter(period.openedAt, candidate, since, pull));
+      });
+    }
+    active = held.length + 1 + takenBefore(drafts, since, activeLimit - held.length,
+      (candidate, period) => latest(period.openedAt, period.draftAt)).length;
+  }
   if (!exception && active > activeLimit && (!resuming || usingNewSlot)) {
     problems.push(`All ${activeLimit} active slots are in use. Release a slot before admitting additional work.`);
   }
@@ -751,7 +791,20 @@ export function evaluateClaimTransition({ snapshot, request, actor }) {
   }
   if (action === "pause") {
     if (current.state !== "ACTIVE") return rejectTransition("WIP_INVALID_CLAIM_STATE");
-    return transitionResult([], { ...current, state: "WAITING" });
+    const paused = { ...current, state: "WAITING" };
+    if (pull && current.pull === pull.number) {
+      const claims = snapshot.claims.map((entry) => entry === current ? paused : entry);
+      if (pull.draft === true && countAgentQueue({ ...snapshot, claims }).parked > parkedLimit) {
+        return rejectTransition("WIP_PARKED_LIMIT");
+      }
+      // A paused PR holds its place from when it last left draft. Never pause it out of its place.
+      const period = snapshot.openings?.[pull.number];
+      if (pull.draft !== true && period?.readyAt && evaluateAdmission({ ...snapshot, ...period, pull, item, branch,
+        claims, comments: [], action: "ready_for_review" }).some((problem) => problem.includes("open PR slots"))) {
+        return rejectTransition("WIP_PAUSE_LOSES_PLACE");
+      }
+    }
+    return transitionResult([], paused);
   }
   if (action === "activate" && current.state !== "WAITING") {
     return rejectTransition("WIP_INVALID_CLAIM_STATE");
@@ -891,15 +944,29 @@ export function openingPeriod(pull, action, readPages = apiPages) {
     throw new Error("WIP_UNVERIFIED_OPENING");
   }
   if (action === "reopened" && !lastReopen) throw new Error("Reopen is not visible in the GitHub snapshot yet.");
-  // The event list can lag the ready_for_review event itself; the PR's own
-  // update time then stands in for it.
-  const readyAt = [...events.filter((entry) => entry.event === "ready_for_review").map((entry) => entry.created_at),
-    ...(action === "ready_for_review" ? [pull.updated_at] : [])].filter(gitHubTimestamp).sort().at(-1) ?? null;
+  // The event list can lag the event itself; the PR's own update time then
+  // stands in for it.
+  const lastOf = (event, own) => latest(...events.filter((entry) => entry.event === event).map((entry) => entry.created_at),
+    action === own ? pull.updated_at : null);
   return {
     reopened: action === "reopened" || Boolean(lastReopen && lastReopen >= intakePolicyStart),
     openedAt: lastReopen ?? pull.created_at,
     lastReopenedAt: lastReopen ?? null,
-    readyAt,
+    readyAt: lastOf("ready_for_review", "ready_for_review"),
+    draftAt: lastOf("convert_to_draft", "converted_to_draft"),
+  };
+}
+
+/** Another PR's opening evidence, read once and only when asked; null when it cannot be read. */
+export function openingReader(readPages = apiPages) {
+  const read = new Map();
+  return (pull) => {
+    if (!read.has(pull.number)) {
+      let period = null;
+      try { period = openingPeriod(pull, undefined, readPages); } catch { /* unproven */ }
+      read.set(pull.number, period);
+    }
+    return read.get(pull.number);
   };
 }
 
@@ -1027,7 +1094,7 @@ function main() {
   if (!pull) throw new Error("Open PR missing from the GitHub snapshot.");
   if (pull.head.sha !== event.pull_request.head.sha) throw new Error("PR head advanced; run again for the current head.");
   const comments = apiPages(prefix + "/comments?per_page=100");
-  return evaluateAdmission({ ...snapshot, ...opening, pull, action: event.action, comments });
+  return evaluateAdmission({ ...snapshot, ...opening, openingOf: openingReader(), pull, action: event.action, comments });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

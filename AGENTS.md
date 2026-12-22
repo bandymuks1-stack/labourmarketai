@@ -172,16 +172,19 @@ The admission gate allows **20 open PRs** including drafts and approval waits, a
 **An open PR is its own reservation (owner order 2026-12-22).** A PR from a
 branch of this repository with exactly one known `Work item:` line needs no
 register write when no other open PR and no live claim holds its item or
-branch and a place is free. Places go in order of opening. Such a PR uses an
-active place while it is a draft; ready for review, it uses only its open
-place. A claim whose PR is merged or closed holds nothing.
+branch and a place is free. Places go in the order they were taken, so a
+later event on another PR never takes the place of an admitted one; two PRs
+naming one item are both refused. Such a PR uses an active place while it is a
+draft; ready for review, it uses only its open place. A claim whose PR is
+merged or closed holds nothing. A claim without a PR keeps its item until a
+dispatcher finishes it.
 
 **Parking (owner order 2026-12-09).** To park work, set its WIP claim to
 WAITING and convert its PR to draft. A parked PR stays open and does not use
 one of the 20 open PR slots; at most 30 PRs may be parked, and above that no
 new work is admitted until parked work is finished or closed. A parked PR
-takes no commits. To continue it, mark it ready for review, which takes a free
-open place, or activate its claim. A WAITING claim on a ready PR, an ACTIVE
+takes no commits: its check stays refused until it is marked ready for review,
+which takes a free open place, or its claim is activated. A WAITING claim on a ready PR, an ACTIVE
 claim on a draft, or an unclaimed draft still counts in the 20. Never close
 PRs to free slots (`.github/scripts/work-in-progress.mjs`).
 
