@@ -106,6 +106,8 @@ import {
   projectPromptFor,
   type AssignedProject,
 } from "@/lib/journal/project-attribution";
+import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 /** The tab-draft surface of the full journal composer (lib/drafts/tab-draft.ts). */
 const JOURNAL_COMPOSER_DRAFT = "journal-composer";
@@ -272,6 +274,7 @@ export function JournalEntryComposer({
   const tCheck = useTranslations("journal.intelligence.checks");
   const locale = useLocale();
   const formRef = useRef<HTMLFormElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   // Context Intelligence (rebuild phase 3): the page hands the list ordered
   // ACTIVE-WORKSPACE-first (then primary) — the first entry IS the resolved
@@ -1044,6 +1047,8 @@ export function JournalEntryComposer({
         return;
       }
     }
+    // A duration or a quantity that cannot be read is corrected first.
+    if (reportUnreadableNumbers(rootRef.current)) return;
     // Saving now would discard hours the worker actually wrote. Say so and
     // stop; `confirmAllPending` (the existing control) is one tap away, and
     // discarding deliberately is also a real answer.
@@ -2057,7 +2062,7 @@ export function JournalEntryComposer({
                 // through the shared duration formatter ("1 val.", "9 val.").
                 <span className="rounded-md border border-ink-500 px-2 py-0.5 text-meta text-text-secondary" data-testid="journal-edit-preserved-time">
                   {formatDuration(
-                    Number(timeValue.replace(",", ".")) || 0,
+                    parseTypedNumber(timeValue) ?? 0,
                     timeUnit,
                     durationLocale(locale),
                   )}
@@ -2394,7 +2399,7 @@ export function JournalEntryComposer({
     fragments.length;
 
   return (
-    <div className="card-border flex flex-col gap-5 p-4 sm:p-6">
+    <div ref={rootRef} className="card-border flex flex-col gap-5 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-display text-lg font-semibold text-text-primary">
           {tS("groupEyebrow")}
@@ -2566,7 +2571,7 @@ export function JournalEntryComposer({
                 // LT plural honesty: never "1 valandos" — the duration
                 // formatter renders the correct short form ("1 val.").
                 label={formatDuration(
-                  Number(timeValue.replace(",", ".")) || 0,
+                  parseTypedNumber(timeValue) ?? 0,
                   timeUnit,
                   durationLocale(locale),
                 )}
@@ -2575,14 +2580,12 @@ export function JournalEntryComposer({
                 onDiscard={() => setTimeStatus("discarded")}
               >
                 <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    type="number"
+                  <NumberInput
+                    decimals="any"
                     value={timeValue}
-                    min="0"
-                    step="0.1"
-                    inputMode="decimal"
-                    onChange={(e) => {
-                      setTimeValue(e.target.value);
+                    min={0}
+                    onValueChange={(v) => {
+                      setTimeValue(v);
                       setTimeStatus("edited");
                     }}
                   />
@@ -2614,14 +2617,12 @@ export function JournalEntryComposer({
                 onDiscard={() => setQtyStatus("discarded")}
               >
                 <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    type="number"
+                  <NumberInput
+                    decimals="any"
                     value={qtyValue}
-                    min="0"
-                    step="0.1"
-                    inputMode="decimal"
-                    onChange={(e) => {
-                      setQtyValue(e.target.value);
+                    min={0}
+                    onValueChange={(v) => {
+                      setQtyValue(v);
                       setQtyStatus("edited");
                     }}
                   />

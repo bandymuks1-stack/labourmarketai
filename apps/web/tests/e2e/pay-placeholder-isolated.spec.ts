@@ -34,7 +34,7 @@ const SIZES = [
 ] as const;
 
 async function noExampleFigures(page: Page, scope: ReturnType<Page["locator"]>, what: string): Promise<void> {
-  const numbers = scope.locator('input[type="number"]');
+  const numbers = scope.locator('input[type="number"], input[data-number-input]');
   await expect(numbers.first(), `${what}: the salary fields are there`).toBeVisible({ timeout: 30_000 });
   const placeholders = await numbers.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).placeholder));
   for (const p of placeholders) expect(p, `${what}: no example figure`).not.toMatch(/^\d/);

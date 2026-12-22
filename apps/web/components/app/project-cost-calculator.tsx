@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@/lib/i18n/navigation";
 import { AuthCtaLink } from "@/components/layouts/auth-cta-link";
 import { Button } from "@/components/ui/Button";
@@ -35,6 +35,8 @@ import {
   parseVatPercentInput,
 } from "@/lib/estimate/vat-display-v1";
 import { buildCalculatorCsv } from "@/lib/estimate/calculator-csv-v1";
+import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 /**
  * Public "Darbų ir projekto skaičiuoklė" / project-cost calculator — a
@@ -164,6 +166,7 @@ export function ProjectCostCalculator({
   /** Market countries (code + localized name) from the shared taxonomy. */
   readonly countryOptions: ReadonlyArray<{ code: string; label: string }>;
 }) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<StepKey>("context");
   const [inputs, setInputs] = useState<EstimateInputs>({ ...EMPTY_ESTIMATE_INPUTS });
   const [vatRaw, setVatRaw] = useState("");
@@ -176,14 +179,12 @@ export function ProjectCostCalculator({
     setInputs((prev) => ({ ...prev, [key]: value }));
   };
   const setNum =
-    (key: keyof EstimateInputs) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      const n = Number(e.target.value);
-      set(key, (Number.isFinite(n) ? n : 0) as EstimateInputs[typeof key]);
+    (key: keyof EstimateInputs) => (v: string) => {
+      set(key, (parseTypedNumber(v) ?? 0) as EstimateInputs[typeof key]);
     };
   const setPackNum =
-    (key: keyof AreaQuantityInputs) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      const n = Number(e.target.value);
-      setPack((prev) => ({ ...prev, [key]: Number.isFinite(n) ? n : 0 }));
+    (key: keyof AreaQuantityInputs) => (v: string) => {
+      setPack((prev) => ({ ...prev, [key]: parseTypedNumber(v) ?? 0 }));
       setPackApplied(false);
     };
 
@@ -254,15 +255,13 @@ export function ProjectCostCalculator({
   ) => (
     <label className={LABEL}>
       <span className="text-text-secondary">{label}</span>
-      <Input
-        type="number"
-        inputMode="decimal"
+      <NumberInput
+        decimals="any"
         min={0}
         max={opts?.max}
-        step="any"
         value={String(inputs[key] ?? 0)}
         placeholder={opts?.placeholder}
-        onChange={setNum(key)}
+        onValueChange={setNum(key)}
         className={FIELD}
         data-testid={`pcc-${String(key)}`}
       />
@@ -273,13 +272,11 @@ export function ProjectCostCalculator({
   const packNum = (key: keyof AreaQuantityInputs, label: string) => (
     <label className={LABEL}>
       <span className="text-text-secondary">{label}</span>
-      <Input
-        type="number"
-        inputMode="decimal"
+      <NumberInput
+        decimals="any"
         min={0}
-        step="any"
         value={String(pack[key] ?? 0)}
-        onChange={setPackNum(key)}
+        onValueChange={setPackNum(key)}
         className={FIELD}
         data-testid={`pcc-pack-${String(key)}`}
       />
@@ -294,7 +291,7 @@ export function ProjectCostCalculator({
   };
 
   return (
-    <div className="flex flex-col gap-6" data-testid="project-cost-calculator">
+    <div ref={rootRef} className="flex flex-col gap-6" data-testid="project-cost-calculator">
       {/* ── Step header (progressive disclosure) ───────────────────────── */}
       <ol className="flex flex-wrap gap-2 print:hidden" aria-label={labels.steps.context}>
         {STEPS.map((s, i) => (
@@ -553,16 +550,13 @@ export function ProjectCostCalculator({
                 ).map(([k, l]) => (
                   <label key={k} className={LABEL}>
                     <span className="text-text-secondary">{l}</span>
-                    <Input
-                      type="number"
-                      inputMode="decimal"
+                    <NumberInput
+                      decimals="any"
                       min={0}
-                      step="any"
                       value={String(acc[k])}
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        setAcc((prev) => ({ ...prev, [k]: Number.isFinite(n) ? n : 0 }));
-                      }}
+                      onValueChange={(v) =>
+                        setAcc((prev) => ({ ...prev, [k]: parseTypedNumber(v) ?? 0 }))
+                      }
                       className={FIELD}
                       data-testid={`pcc-acc-${k}`}
                     />
@@ -752,7 +746,11 @@ export function ProjectCostCalculator({
         {stepIndex < STEPS.length - 1 && (
           <Button
             type="button"
-            onClick={() => setStep(STEPS[stepIndex + 1])}
+            onClick={() => {
+              // An unreadable number would be counted as 0 in the result.
+              if (reportUnreadableNumbers(rootRef.current)) return;
+              setStep(STEPS[stepIndex + 1]);
+            }}
             variant="primary"
             size="sm"
             className="min-h-11"

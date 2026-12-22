@@ -24,6 +24,7 @@ import {
   type WorkflowTemplateAdminRow,
 } from "@/lib/approvals/approvals-model";
 import type { WorkflowTemplateAdminResult } from "@/lib/approvals/approvals";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 /**
  * Workflow templates administration panel (template management v1).
@@ -487,9 +488,9 @@ export async function WorkflowTemplatesPanel({
                             </label>
                             <label className="flex flex-col gap-1">
                               <Label>{t("templates.deadlineLabel")}</Label>
-                              <Input
+                              <NumberInput
                                 name={`step${n}DeadlineHours`}
-                                type="number"
+                                decimals={0}
                                 min={WORKFLOW_DEADLINE_HOURS_MIN}
                                 max={WORKFLOW_DEADLINE_HOURS_MAX}
                                 defaultValue={
