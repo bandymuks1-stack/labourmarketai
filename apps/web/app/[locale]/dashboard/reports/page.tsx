@@ -112,14 +112,29 @@ function journalWindowKeyFrom(
 function MetricTile({
   label,
   value,
+  href,
 }: {
   label: string;
   value: number | null;
+  /** The records behind the figure. A zero has none, so it stays plain. */
+  href?: string;
 }) {
+  const door = href !== undefined && value !== null && value > 0 ? href : null;
   return (
-    <div className="flex flex-col gap-0.5 rounded-md border border-ink-500 bg-ink-800/40 p-3">
+    <div
+      className={`relative flex flex-col gap-0.5 rounded-md border border-ink-500 bg-ink-800/40 p-3 ${door ? "transition-colors hover:border-brand-blue" : ""}`}
+    >
       <dt className="font-mono text-meta uppercase tracking-label text-text-muted">
-        {label}
+        {door ? (
+          <Link
+            href={door as "/dashboard"}
+            className="after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-blue"
+          >
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
       </dt>
       <dd className="text-lg font-semibold tabular-nums text-text-primary">
         {value === null ? "—" : value}
@@ -281,23 +296,23 @@ export default async function ReportsHubPage({
               <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 <MetricTile
                   label={t("worker.evidence.totalSkills")}
-                  value={view.evidence.totalSkills}
+                  value={view.evidence.totalSkills} href="/dashboard/profile#capabilities"
                 />
                 <MetricTile
                   label={t("worker.evidence.workSupported")}
-                  value={view.evidence.workSupported}
+                  value={view.evidence.workSupported} href="/dashboard/reports/evidence"
                 />
                 <MetricTile
                   label={t("worker.evidence.confirmed")}
-                  value={view.evidence.confirmed}
+                  value={view.evidence.confirmed} href="/dashboard/reports/evidence"
                 />
                 <MetricTile
                   label={t("worker.evidence.journalEntries")}
-                  value={view.evidence.journalEntries}
+                  value={view.evidence.journalEntries} href="/dashboard/journal"
                 />
                 <MetricTile
                   label={t("worker.evidence.confirmations")}
-                  value={view.evidence.confirmations}
+                  value={view.evidence.confirmations} href="/dashboard/reports/evidence"
                 />
               </dl>
             ) : view.evidenceUnavailable ? (
@@ -336,11 +351,11 @@ export default async function ReportsHubPage({
               <dl className="grid grid-cols-2 gap-2 sm:max-w-sm">
                 <MetricTile
                   label={t("worker.activity.entries")}
-                  value={view.activity.journalEntryCount}
+                  value={view.activity.journalEntryCount} href="/dashboard/journal"
                 />
                 <MetricTile
                   label={t("worker.activity.photos")}
-                  value={view.activity.journalPhotoCount}
+                  value={view.activity.journalPhotoCount} href="/dashboard/journal"
                 />
               </dl>
             ) : (
@@ -521,20 +536,20 @@ function OrgSections({
               className="grid grid-cols-2 gap-2 sm:grid-cols-4"
               data-testid="reports-org-demand-rollup"
             >
-              <MetricTile label={t("org.demand.open")} value={demand.open} />
-              <MetricTile label={t("org.demand.total")} value={demand.total} />
+              <MetricTile label={t("org.demand.open")} value={demand.open} href="/dashboard/company/needs" />
+              <MetricTile label={t("org.demand.total")} value={demand.total} href="/dashboard/company/needs" />
               <MetricTile
                 label={t("org.demand.structured")}
-                value={demand.structured}
+                value={demand.structured} href="/dashboard/company/needs"
               />
               <MetricTile
                 label={t("org.demand.shortlisted")}
-                value={demand.shortlisted}
+                value={demand.shortlisted} href="/dashboard/company/scouting"
               />
               {demand.interest && demand.interest.state === "ok" ? (
                 <MetricTile
                   label={t("org.demand.interest")}
-                  value={demand.interest.total}
+                  value={demand.interest.total} href="/dashboard/company/scouting"
                 />
               ) : null}
               {demand.timeToFill && demand.timeToFill.state === "measured" ? (
@@ -562,8 +577,8 @@ function OrgSections({
             {/* Personal fallback: no org context resolved — these are the
                 caller's OWN requests, and the basis label says so. */}
             <dl className="grid grid-cols-2 gap-2 sm:max-w-sm">
-              <MetricTile label={t("org.demand.open")} value={demand.open} />
-              <MetricTile label={t("org.demand.total")} value={demand.total} />
+              <MetricTile label={t("org.demand.open")} value={demand.open} href="/dashboard/company/needs" />
+              <MetricTile label={t("org.demand.total")} value={demand.total} href="/dashboard/company/needs" />
             </dl>
             <BasisNote t={t} basisKey="orgDemand" />
           </>
@@ -574,7 +589,7 @@ function OrgSections({
           </>
         )}
         <Link
-          href="/dashboard"
+          href={"/dashboard/company/needs#demand-intake" as "/dashboard"}
           className={LINK_CLASS}
           data-testid="reports-link-demand"
         >
@@ -603,13 +618,13 @@ function OrgSections({
                 <MetricTile
                   key={s}
                   label={t(`org.projects.status.${s}`)}
-                  value={projects.byStatus[s]}
+                  value={projects.byStatus[s]} href="/dashboard/projects"
                 />
               ))}
               {projects.other > 0 ? (
-                <MetricTile label={t("org.projects.other")} value={projects.other} />
+                <MetricTile label={t("org.projects.other")} value={projects.other} href="/dashboard/projects" />
               ) : null}
-              <MetricTile label={t("org.projects.total")} value={projects.total} />
+              <MetricTile label={t("org.projects.total")} value={projects.total} href="/dashboard/projects" />
             </dl>
           )
         ) : (
@@ -639,12 +654,12 @@ function OrgSections({
         </h1>
         {tasks.state === "ok" ? (
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <MetricTile label={t("org.tasks.open")} value={tasks.open} />
+            <MetricTile label={t("org.tasks.open")} value={tasks.open} href="/dashboard/tasks" />
             {OPEN_WORK_TASK_STATUSES.map((s) => (
               <MetricTile
                 key={s}
                 label={t(`org.tasks.status.${s}`)}
-                value={tasks.byStatus[s]}
+                value={tasks.byStatus[s]} href="/dashboard/tasks"
               />
             ))}
           </dl>
@@ -680,15 +695,15 @@ function OrgSections({
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <MetricTile
                 label={t("org.documents.workers")}
-                value={documents.workers}
+                value={documents.workers} href="/dashboard/documents"
               />
               <MetricTile
                 label={t("org.documents.expiring")}
-                value={documents.expiring}
+                value={documents.expiring} href="/dashboard/documents"
               />
               <MetricTile
                 label={t("org.documents.attention")}
-                value={documents.attention}
+                value={documents.attention} href="/dashboard/documents"
               />
             </dl>
           )
@@ -727,15 +742,15 @@ function OrgSections({
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <MetricTile
               label={t("org.journal.recorded")}
-              value={journal.recorded}
+              value={journal.recorded} href="/dashboard/reports?view=journal&journalWindow=week#journal"
             />
             <MetricTile
               label={t("org.journal.awaitingReview")}
-              value={journal.awaitingReview}
+              value={journal.awaitingReview} href="/dashboard/inbox"
             />
             <MetricTile
               label={t("org.journal.confirmed")}
-              value={journal.confirmed}
+              value={journal.confirmed} href="/dashboard/reports?view=journal&journalWindow=week#journal"
             />
           </dl>
         ) : (
@@ -778,11 +793,11 @@ function OrgSections({
           <dl className="grid grid-cols-2 gap-2 sm:max-w-sm">
             <MetricTile
               label={t("org.finance.overdue")}
-              value={finance.overdueCount}
+              value={finance.overdueCount} href="/dashboard/finance?status=overdue"
             />
             <MetricTile
               label={t("org.finance.total")}
-              value={finance.totalCount}
+              value={finance.totalCount} href="/dashboard/finance"
             />
           </dl>
         ) : (
