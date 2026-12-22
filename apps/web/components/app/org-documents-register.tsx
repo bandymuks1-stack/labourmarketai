@@ -26,6 +26,7 @@ import {
   retentionState,
   type OrgRegisterFilters,
 } from "@/lib/documents/document-file-model";
+import { formatUtcDate } from "@/lib/time/display";
 import { getOrgWorkObjects } from "@/lib/objects/objects";
 import { workObjectPlace } from "@/lib/objects/objects-model";
 import { uploadOrgDocumentFileAction } from "@/lib/documents/document-file-actions";
@@ -83,6 +84,11 @@ const CHIP_ACTIVE = "border-brand-blue text-brand-blue";
 const CHIP_IDLE = "border-ink-500 text-text-secondary hover:border-brand-blue";
 const FIELD =
   "rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary";
+
+/** A count that opens the records it holds, in the row it stands in. */
+const COUNT_BOX = "rounded-sm border border-ink-500 bg-ink-800/40 px-2 open:w-full";
+const COUNT_SUMMARY =
+  "flex min-h-11 cursor-pointer items-center font-mono text-meta uppercase tracking-label text-brand-blue underline-offset-2 hover:underline";
 
 function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -150,6 +156,10 @@ export async function OrgDocumentsRegister({
     members?.kind === "ok"
       ? members.members.filter((m) => m.status === "active")
       : [];
+  const memberNames = new Map(
+    members?.kind === "ok" ? members.members.map((m) => [m.profileId, m.fullName || m.email || "—"] as const) : [],
+  );
+  const tFiles = await getTranslations("documentFiles");
   const accept = (DOCUMENT_FILE_MIME_TYPES as readonly string[]).join(",");
 
   const deltaAvailable = register.kind === "ok" && register.deltaAvailable;
@@ -198,6 +208,11 @@ export async function OrgDocumentsRegister({
         profileId: m.profileId,
         label: m.fullName || m.email || m.profileId.slice(0, 8),
       }))}
+      memberNames={memberNames}
+      ackLabels={{
+        confirmedAt: (date) => tFiles("ackInbox.confirmedAt", { date }),
+        requiredBy: (date) => tFiles("ackInbox.requiredBy", { date }),
+      }}
       t={t}
     />
   );
@@ -626,6 +641,8 @@ function RegisterRow({
   approvalDefinitions,
   todayIso,
   members,
+  memberNames,
+  ackLabels,
   t,
 }: {
   locale: string;
@@ -637,6 +654,9 @@ function RegisterRow({
   approvalDefinitions: readonly { id: string; name: string }[];
   todayIso: string;
   members: readonly { profileId: string; label: string }[];
+  /** Every member's name, former ones too: a confirmation outlives a membership. */
+  memberNames: ReadonlyMap<string, string>;
+  ackLabels: { readonly confirmedAt: (date: string) => string; readonly requiredBy: (date: string) => string };
   t: Awaited<ReturnType<typeof getTranslations>>;
 }) {
   const d = entry.document;
@@ -749,9 +769,6 @@ function RegisterRow({
               {t("currentVersion", { n: entry.currentFile.version })} ·{" "}
               {entry.currentFile.originalFilename} ·{" "}
               {formatBytes(entry.currentFile.byteSize)}
-              {entry.versionCount > 1
-                ? ` · ${t("versionHistory", { n: entry.versionCount })}`
-                : ""}
             </span>
             <a
               href={`/api/documents/file/${entry.currentFile.id}`}
@@ -760,7 +777,53 @@ function RegisterRow({
             >
               {t("download")}
             </a>
-            {entry.ackProgress ? (
+            {entry.versionCount > 1 ? (
+              <details className={COUNT_BOX} data-testid="org-document-versions">
+                <summary className={COUNT_SUMMARY}>{t("versionHistory", { n: entry.versionCount })}</summary>
+                <ul className="flex flex-col pb-1">
+                  {entry.versions.map((f) => (
+                    <li key={f.id}>
+                      <a
+                        href={`/api/documents/file/${f.id}`}
+                        className="flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-brand-blue underline-offset-2 hover:underline"
+                        data-testid="org-document-version-file"
+                      >
+                        <span className="min-w-0 break-words">
+                          {t("currentVersion", { n: f.version })} · {f.originalFilename}
+                        </span>
+                        <span className="text-meta text-text-muted">{formatUtcDate(f.uploadedAt, locale)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+            {entry.ackProgress && canManage && entry.acks.length > 0 ? (
+              <details className={COUNT_BOX} data-testid="org-document-ack-progress">
+                <summary className={COUNT_SUMMARY}>
+                  {t("ackProgress", { done: entry.ackProgress.acknowledged, total: entry.ackProgress.assigned })}
+                </summary>
+                <ul className="flex flex-col gap-1 pb-2">
+                  {entry.acks.map((a) => (
+                    <li
+                      key={a.assigneeProfileId}
+                      className="flex flex-wrap items-baseline gap-x-2 text-sm text-text-primary"
+                      data-testid="org-document-ack-person"
+                      data-confirmed={a.acknowledgedAt !== null}
+                    >
+                      <span className="min-w-0 break-words">{memberNames.get(a.assigneeProfileId) ?? "—"}</span>
+                      <span className="text-meta text-text-muted">
+                        {a.acknowledgedAt
+                          ? ackLabels.confirmedAt(formatUtcDate(a.acknowledgedAt, locale) ?? "")
+                          : a.requiredBy
+                            ? ackLabels.requiredBy(formatUtcDate(a.requiredBy, locale) ?? a.requiredBy)
+                            : "—"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : entry.ackProgress ? (
               <span
                 className="rounded-sm border border-ink-500 bg-ink-800/40 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-muted"
                 data-testid="org-document-ack-progress"
