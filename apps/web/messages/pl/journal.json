@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (przez zespół {team})",
   "projectClient": "{project} (projekt klienta)",
   "unconfirmedTimeBlocked": "{count} zarejestrowanych czasów wciąż czeka na Państwa przegląd i nie zostałoby zapisanych. Proszę najpierw je zachować lub usunąć.",
+  "timeMismatch": "Czas ({time}) nie zgadza się z pracami ({items}). Proszę go poprawić lub odrzucić.",
   "entry": {
     "reviewedBy": "Zweryfikowane przez",
     "confirmerRole": {

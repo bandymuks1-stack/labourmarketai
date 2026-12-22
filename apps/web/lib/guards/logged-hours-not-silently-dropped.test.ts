@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { correctFragmentTime, entryTimeFragment } from "@/lib/journal/entry-time-fragment";
+import { entryTimeFragment } from "@/lib/journal/entry-time-fragment";
 import { fragmentMetricRows, parseFragments } from "@/lib/journal/journal-write-core";
 import { reviewUnconfirmedWorkTime } from "@/lib/journal/unconfirmed-work-time";
 import { deriveEntryWorkTime } from "@/lib/journal/work-time";
@@ -90,8 +90,10 @@ describe("the save path refuses to drop reviewed-pending durations", () => {
     // typed clarification of a phrase the parser could not read (with a
     // duration it is stopped before this point).
     expect(COMPOSER).toContain(
-      '.filter((f) => f.status === "confirmed" || (f.status === "pending" && f.isUnknown && f.userLabel.trim() !== ""))',
+      'f.status === "confirmed" || (f.status === "pending" && f.isUnknown && f.userLabel.trim() !== "");',
     );
+    expect(COMPOSER).toMatch(/kept: ships\(f\)/);
+    expect(COMPOSER).toMatch(/if \(!ships\(f\)\) return \[\];/);
     // An edited value is the worker's own; `pending` and `discarded` are not.
     expect(COMPOSER).toContain('const stands = (s: SuggestionStatus) => s === "confirmed" || s === "edited";');
     for (const status of ["timeStatus", "qtyStatus", "siteStatus", "dirStatus", "institutionStatus", "topicStatus"]) {
@@ -100,20 +102,14 @@ describe("the save path refuses to drop reviewed-pending durations", () => {
     }
   });
 
-  it("an edited time corrects the work item it was read from, or stops the save", () => {
-    const items = [
-      { timeValue: 4, timeUnit: "hours", source: "ai_extracted" },
-      { timeValue: 3, timeUnit: "hours", source: "ai_extracted" },
-    ];
-    expect(correctFragmentTime(items, 4, { value: 5.5, unit: "hours" })).toEqual([
-      { timeValue: 5.5, timeUnit: "hours", source: "worker_input" },
-      items[1],
-    ]);
-    expect(correctFragmentTime(items, 6, { value: 5.5, unit: "hours" })).toBeNull();
-    expect(correctFragmentTime(items, null, { value: 5.5, unit: "hours" })).toBeNull();
-    expect(COMPOSER).toMatch(
-      /savesQty && fragmentsCarryTime && !corrected\) \{\s+setError\(t\("unconfirmedTimeBlocked", \{ count: 1 \}\)\);/,
-    );
+  it("a time that would not be counted stops the save by the one rule, and says so", () => {
+    // The rule itself: lib/journal/entry-time-decision.test.ts.
+    expect(COMPOSER).toMatch(/const timeDecision = decideEntryTime\(\{/);
+    expect(COMPOSER).toMatch(/if \(!timeDecision\.ok\) \{[\s\S]{0,400}t\("timeMismatch"[\s\S]{0,300}return;/);
+    for (const loc of LOCALES) {
+      const msg = JSON.parse(readFileSync(join(MESSAGES, loc, "journal.json"), "utf8")).timeMismatch;
+      expect(msg, loc).toMatch(/\{time\}[\s\S]*\{items\}/);
+    }
   });
 
   it("hours beside a measured quantity are kept as the entry's own work item, counted once", () => {

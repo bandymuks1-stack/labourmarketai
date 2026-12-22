@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (via arbetslaget {team})",
   "projectClient": "{project} (kundprojekt)",
   "unconfirmedTimeBlocked": "{count, plural, one {# registrerad varaktighet väntar fortfarande på din granskning och skulle inte sparas.} other {# registrerade varaktigheter väntar fortfarande på din granskning och skulle inte sparas.}} Behåll eller ta bort dem först.",
+  "timeMismatch": "Tiden ({time}) stämmer inte med arbetena ({items}). Rätta eller avvisa den.",
   "entry": {
     "reviewedBy": "Granskad av",
     "confirmerRole": {

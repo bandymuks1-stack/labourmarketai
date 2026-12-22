@@ -107,7 +107,13 @@ import {
   type AssignedProject,
 } from "@/lib/journal/project-attribution";
 import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
-import { correctFragmentTime, entryTimeFragment } from "@/lib/journal/entry-time-fragment";
+import {
+  decideEntryTime,
+  filledFromEntry,
+  filledFromText,
+  type EntryTime,
+} from "@/lib/journal/entry-time-decision";
+import { entryTimeFragment } from "@/lib/journal/entry-time-fragment";
 import { decimalsToHold, parseTypedNumber, writeNumberText } from "@/lib/numbers/number-text";
 
 /** The tab-draft surface of the full journal composer (lib/drafts/tab-draft.ts). */
@@ -382,6 +388,9 @@ export function JournalEntryComposer({
   // The time the form itself put in the field (a stored one, or one read from
   // the text): it may be finer than the two digits a person types.
   const [timeFilled, setTimeFilled] = useState(timeValue);
+  const [timeReading, setTimeReading] = useState(() =>
+    filledFromEntry(editingEntry?.time ?? null, seedFragmentsFromEntry(editingEntry)),
+  );
   const [timeUnit, setTimeUnit] = useState<string>(
     editingEntry?.time?.unitSlug ?? "hours",
   );
@@ -572,7 +581,14 @@ export function JournalEntryComposer({
   function reviewedSuggestions(raw: string) {
     const parsed = extractJournalSuggestions(raw);
     const reviewed = reviewTimeSuggestion(raw, workDate || today, parsed);
-    return { ...parsed, time: reviewed.time, fragments: reviewed.fragments };
+    // One work item needs no list of its own: its cards already say everything.
+    const items = reviewed.fragments.length > 1 ? reviewed.fragments : [];
+    return {
+      ...parsed,
+      time: reviewed.time,
+      fragments: reviewed.fragments,
+      timeReading: filledFromText(parsed, { time: reviewed.time, fragments: items }),
+    };
   }
 
   function analyse(raw: string) {
@@ -593,6 +609,7 @@ export function JournalEntryComposer({
     const timeRead = s.time ? writeNumberText(s.time.value) : "";
     setTimeValue(timeRead);
     setTimeFilled(timeRead);
+    setTimeReading(s.timeReading);
     setTimeUnit(s.time?.unitSlug ?? "hours");
     setQtyStatus("pending");
     if (s.quantity) {
@@ -1076,41 +1093,48 @@ export function JournalEntryComposer({
     // a clarification — persisted server-side as `unknown_phrase` metric.
     // Typing it is the worker's answer; a pending fragment with a duration
     // was stopped above.
-    const confirmedFragments = fragments
-      .filter((f) => f.status === "confirmed" || (f.status === "pending" && f.isUnknown && f.userLabel.trim() !== ""))
-      .map((f) => ({
-        rawPhrase: f.rawPhrase,
-        timeValue: f.time?.value ?? null,
-        timeUnit: f.time?.unitSlug ?? null,
-        activitySlug: f.activitySlug,
-        activityLabel: f.activityLabel,
-        isUnknown: f.isUnknown,
-        userLabel: f.userLabel.trim() || null,
-        ...(f.source ? { source: f.source } : {}),
-      }));
-    // One entry-level slot: the measured quantity takes it, and the time beside
-    // it is kept as the entry's own fragment. When the confirmed fragments carry
-    // the hours, an edited time corrects the one it was read from.
+    const ships = (f: FragmentReviewState) =>
+      f.status === "confirmed" || (f.status === "pending" && f.isUnknown && f.userLabel.trim() !== "");
+    // The one rule for the time beside the items and the quantity.
     const savesQty = stands(qtyStatus) && qtyValue !== "";
     const time = stands(timeStatus) ? parseTypedNumber(timeValue) : null;
-    const fragmentsCarryTime = confirmedFragments.some((f) => f.timeValue !== null);
-    const timeRead = parseTypedNumber(timeFilled);
-    const readUnit = confirmedFragments.find((f) => f.timeValue === timeRead)?.timeUnit ?? timeUnit;
-    const typed = timeStatus === "edited" || time !== timeRead || timeUnit !== readUnit;
-    const corrected =
-      time !== null && typed && fragmentsCarryTime
-        ? correctFragmentTime(confirmedFragments, timeRead, { value: time, unit: timeUnit })
-        : null;
-    if (time !== null && typed && savesQty && fragmentsCarryTime && !corrected) {
-      setError(t("unconfirmedTimeBlocked", { count: 1 }));
+    const timeDecision = decideEntryTime({
+      time: time === null ? null : { value: time, unit: timeUnit },
+      filled: timeReading,
+      items: fragments.map((f) => ({
+        kept: ships(f),
+        time: f.time && { value: f.time.value, unit: f.time.unitSlug },
+      })),
+      hasQuantity: savesQty,
+    });
+    if (!timeDecision.ok) {
+      const say = (d: EntryTime) => formatDuration(d.value, d.unit, durationLocale(locale));
+      setError(t("timeMismatch", { time: say(timeDecision.time), items: timeDecision.items.map(say).join(" + ") }));
+      // Back to an open answer: the card shows its buttons again.
+      setTimeStatus("edited");
       timeFieldRef.current?.querySelector("input")?.focus();
       return;
     }
-    const savedFragments =
-      corrected ??
-      (savesQty && time !== null && !fragmentsCarryTime
-        ? [...confirmedFragments, entryTimeFragment(text, time, timeUnit)]
-        : confirmedFragments);
+    const { slot: timeSlot, ownItem, corrected } = timeDecision;
+    const savedFragments = fragments.flatMap((f, i) => {
+      if (!ships(f)) return [];
+      const fixed = corrected?.index === i ? corrected.time : null;
+      const source = fixed ? "worker_input" : f.source;
+      return [
+        {
+          rawPhrase: f.rawPhrase,
+          timeValue: fixed?.value ?? f.time?.value ?? null,
+          timeUnit: fixed?.unit ?? f.time?.unitSlug ?? null,
+          activitySlug: f.activitySlug,
+          activityLabel: f.activityLabel,
+          isUnknown: f.isUnknown,
+          userLabel: f.userLabel.trim() || null,
+          ...(source ? { source } : {}),
+        },
+      ];
+    });
+    const keptFragments = savedFragments.length;
+    if (ownItem) savedFragments.push(entryTimeFragment(text, ownItem.value, ownItem.unit));
     setError(null);
     setSavedPipeline(null);
     setSubmitting(true);
@@ -1130,9 +1154,9 @@ export function JournalEntryComposer({
       if (savesQty) {
         fd.set("quantity", qtyValue);
         fd.set("unit_slug", qtyUnit);
-      } else if (time !== null && !corrected) {
-        fd.set("quantity", timeValue);
-        fd.set("unit_slug", timeUnit);
+      } else if (timeSlot) {
+        fd.set("quantity", writeNumberText(timeSlot.value));
+        fd.set("unit_slug", timeSlot.unit);
       }
       if (savesInstitution) fd.set("institution_name", institutionName.trim());
       if (savesTopic) fd.set("topic", topic.trim());
@@ -1162,7 +1186,7 @@ export function JournalEntryComposer({
           result_kind: result.code,
         });
         errorTask(taskName, result.code, {
-          fragment_count: confirmedFragments.length,
+          fragment_count: keptFragments,
           unresolved_unknown_count: fragments.filter(
             (f) => f.isUnknown && f.userLabel.trim().length === 0,
           ).length,
@@ -1217,7 +1241,7 @@ export function JournalEntryComposer({
         rejected: rejectedSlugs.length,
       });
       recordEvent("journal_save_success", {
-        fragment_count: confirmedFragments.length,
+        fragment_count: keptFragments,
       });
       // Activation funnel (P0-A) — canonical journal-artifact-created signal.
       trackFunnel(FUNNEL_EVENTS.journalEntrySaved, {
@@ -1225,7 +1249,7 @@ export function JournalEntryComposer({
         success: true,
       });
       completeTask(taskName, {
-        fragment_count: confirmedFragments.length,
+        fragment_count: keptFragments,
       });
       // Edit-in-place hosting: a drawer-hosted EDIT save hands control back
       // to the host (drawer closes, the refreshed row shows the result in
@@ -1240,7 +1264,7 @@ export function JournalEntryComposer({
       // was saved. A plain direct save (no review) yields 0 and the banner
       // shows the base saved state without an inflated count.
       const savedDetails =
-        [savesSite, savesDir, savesQty || (time !== null && !corrected), savesInstitution, savesTopic].filter(Boolean).length +
+        [savesSite, savesDir, savesQty || timeSlot !== null, savesInstitution, savesTopic].filter(Boolean).length +
         savedFragments.length;
       setSavedDetailCount(savedDetails);
       formRef.current?.reset();
