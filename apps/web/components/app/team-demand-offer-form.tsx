@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Explain } from "@/components/app/premium/grammar";
@@ -22,6 +22,7 @@ import { OfferCandidatesPanel } from "@/components/app/offer-candidates-panel";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
 
 /**
  * E6 - offer this team / brigade as ONE unit against ONE open demand.
@@ -105,8 +106,9 @@ export function TeamDemandOfferForm({
     return t(`refusal.${status}`);
   }
 
+  const rootRef = useRef<HTMLDetailsElement>(null);
   function submit() {
-    if (!requestId) return;
+    if (!requestId || reportUnreadableNumbers(rootRef.current)) return;
     setMsg(null);
     startTransition(async () => {
       const r = await offerTeamToDemandAction({ teamId, requestId, note, terms, kind, expectedWorkspaceId });
@@ -141,6 +143,7 @@ export function TeamDemandOfferForm({
 
   return (
     <details
+      ref={rootRef}
       open={defaultOpen || undefined}
       className="rounded-md border border-ink-600 bg-ink-800/30 p-3"
       data-testid={`team-demand-offer-section-${teamId}`}
@@ -247,8 +250,8 @@ export function TeamDemandOfferForm({
                   <legend className="text-xs text-text-secondary">{t("termsLegend")}</legend>
                   <label className="flex flex-col gap-1 text-meta text-text-muted" htmlFor={`${uid}-cap`}>
                     {t("terms.capacity")}
-                    <Input id={`${uid}-cap`} type="number" min={1} max={500} inputMode="numeric" value={terms.capacity}
-                      onChange={(e) => setTerms((v) => ({ ...v, capacity: e.target.value }))}
+                    <NumberInput id={`${uid}-cap`} decimals={0} min={1} max={500} value={terms.capacity}
+                      onValueChange={(capacity) => setTerms((v) => ({ ...v, capacity }))}
                       className="min-h-11 sm:min-h-9 max-sm:text-base" />
                   </label>
                   <label className="flex flex-col gap-1 text-meta text-text-muted" htmlFor={`${uid}-rate`}>

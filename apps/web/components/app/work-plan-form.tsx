@@ -14,6 +14,7 @@ import {
   SHIFT_CYCLE_MAX_ON,
   type ShiftRepeatMode,
 } from "@/lib/planning/shift-pattern";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 /** Localized short weekday names, Monday first (ISO), from the platform —
  *  no copy to translate. 2024-01-01 was a Monday. */
@@ -86,8 +87,9 @@ function ShiftRepeatFields({ locale, labels }: { locale: string; labels: ShiftRe
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <label className={field}>
             {labels.cycleOn}
-            <input
-              type="number"
+            <NumberInput
+              bare
+              decimals={0}
               name="cycle_on"
               min={1}
               max={SHIFT_CYCLE_MAX_ON}
@@ -99,8 +101,9 @@ function ShiftRepeatFields({ locale, labels }: { locale: string; labels: ShiftRe
           </label>
           <label className={field}>
             {labels.cycleOff}
-            <input
-              type="number"
+            <NumberInput
+              bare
+              decimals={0}
               name="cycle_off"
               min={1}
               max={SHIFT_CYCLE_MAX_OFF}
@@ -112,8 +115,9 @@ function ShiftRepeatFields({ locale, labels }: { locale: string; labels: ShiftRe
           </label>
           <label className={field}>
             {labels.cycleOffset}
-            <input
-              type="number"
+            <NumberInput
+              bare
+              decimals={0}
               name="cycle_offset"
               min={0}
               max={SHIFT_CYCLE_MAX_ON + SHIFT_CYCLE_MAX_OFF - 1}

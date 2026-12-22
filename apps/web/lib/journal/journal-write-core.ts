@@ -32,6 +32,7 @@ import {
 import { readActiveProjectsByOrg } from "@/lib/journal/project-attribution-read";
 import { checkWorkDate } from "@/lib/journal/work-date";
 import { isCommunicationLocale } from "@/lib/i18n/config";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 /**
  * The language code stored on the entry (`original_language`). The form field
@@ -238,7 +239,7 @@ export function draftFactsKeyOfFields(fields: Readonly<Record<string, string>>):
     if (lang) rows.push({ metric_slug: "voice_language", value_text: lang });
   }
   if (text("quantity")) {
-    rows.push({ metric_slug: "quantity", value_numeric: Number(text("quantity")), unit_slug: text("unit_slug") || "square_meters" });
+    rows.push({ metric_slug: "quantity", value_numeric: parseTypedNumber(text("quantity")) ?? NaN, unit_slug: text("unit_slug") || "square_meters" });
   }
   // Fragment rows come from THE one builder both writers use.
   rows.push(...fragmentMetricRows(parseFragments(fields.fragments_json ?? null)));
@@ -814,7 +815,8 @@ export async function createJournalEntryCore(
   const rejectedSlugs = parseRejectedSlugs(
     String(formData.get("rejected_slugs_json") ?? ""),
   );
-  const quantity = quantityRaw === "" ? null : Number(quantityRaw);
+  // Unreadable text is NaN, so the check below refuses it.
+  const quantity = quantityRaw === "" ? null : (parseTypedNumber(quantityRaw) ?? NaN);
   // Which project the hours belong to. Absent → the DB auto-link rule; "none"
   // → a deliberate non-project entry; a uuid → validated server-side against
   // the worker's active assignment and the entry's own organization.

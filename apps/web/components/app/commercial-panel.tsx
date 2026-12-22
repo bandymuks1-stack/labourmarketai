@@ -23,6 +23,7 @@ import {
   type ProposalStatus,
   type ServiceRequestProposalContext,
 } from "@/lib/commercial/commercial-model";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 const PROPOSAL_TONE: Record<ProposalStatus, string> = {
   draft: "border-ink-500 text-text-muted",
@@ -69,7 +70,8 @@ export function CommercialPanel({
       report(res.ok ? t("outcome.saved") : t(`outcome.${res.code}`));
     });
 
-  const parseEur = (s: string) => Math.round(Number(s.replace(",", ".")) * 100);
+  // Unreadable text is NaN: the action refuses it as `invalid`.
+  const parseEur = (s: string) => Math.round((parseTypedNumber(s, 2) ?? NaN) * 100);
   // An accepted proposal becomes a contract in one step, carrying its id
   // (contracts.proposal_id) — never retyped as an unconnected record.
   const contractedKnown = data.applied && data.contractedProposalIds !== null;

@@ -19,6 +19,7 @@ import {
 } from "@/lib/economics/economics-model";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 const STATE_TONE: Record<VarianceState, string> = {
   over_budget: "text-state-danger",
@@ -61,8 +62,8 @@ export function ProjectEconomicsPanel({
   }
 
   function save() {
-    const value = Number(amount.replace(",", "."));
-    if (!Number.isFinite(value) || value < 0) {
+    const value = parseTypedNumber(amount, 2);
+    if (value === null || value < 0) {
       setMsg(t("outcome.invalid"));
       return;
     }

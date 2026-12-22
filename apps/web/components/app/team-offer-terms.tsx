@@ -26,6 +26,7 @@ import {
 } from "@/lib/market/team-offer-model";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
+import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
 
 /**
  * The NEGOTIATION of one offer (20261011200000): every version of the terms
@@ -117,7 +118,9 @@ export function TeamOfferTerms({
     startTransition(reload);
   }
 
+  const rootRef = useRef<HTMLDetailsElement>(null);
   function propose() {
+    if (reportUnreadableNumbers(rootRef.current)) return;
     setMsg(null);
     startTransition(async () => {
       const r = await proposeOfferTermsAction({ offerId, terms: form });
@@ -189,6 +192,7 @@ export function TeamOfferTerms({
 
   return (
     <details
+      ref={rootRef}
       className="rounded-md border border-ink-600 bg-ink-800/30 p-3"
       data-testid={`team-offer-terms-${offerId}`}
       open={open}
@@ -304,8 +308,8 @@ export function TeamOfferTerms({
                 <div className="grid gap-2 sm:grid-cols-2">
                   <label className="flex flex-col gap-1 text-meta text-text-muted" htmlFor={`${uid}-cap`}>
                     {t("capacity")}
-                    <Input id={`${uid}-cap`} type="number" min={1} max={500} inputMode="numeric" value={form.capacity}
-                      onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value }))} className={input} />
+                    <NumberInput id={`${uid}-cap`} decimals={0} min={1} max={500} value={form.capacity}
+                      onValueChange={(capacity) => setForm((f) => ({ ...f, capacity }))} className={input} />
                   </label>
                   <label className="flex flex-col gap-1 text-meta text-text-muted" htmlFor={`${uid}-rate`}>
                     {t("rate")}

@@ -294,6 +294,8 @@ export interface WorldObject {
   readonly weight: number;
   /** A project's own organization, when it is one of the viewer's workspaces. */
   readonly workspaceId?: string | null;
+  /** The record's own page for THIS viewer; absent = there is none to open. */
+  readonly href?: string;
   /** The dates the record states; absent = none stated. */
   readonly period?: WorldPeriod;
 }
@@ -329,6 +331,7 @@ export interface WorldClusterMember {
   readonly label: string;
   readonly weight: number;
   readonly workspaceId?: string | null;
+  readonly href?: string;
   readonly period?: WorldPeriod;
 }
 
@@ -459,6 +462,7 @@ export function clusterWorldObjects(
         label: o.label,
         weight: o.weight,
         ...(o.workspaceId ? { workspaceId: o.workspaceId } : {}),
+        ...(o.href ? { href: o.href } : {}),
         ...(o.period ? { period: o.period } : {}),
       })),
       moreMembers: Math.max(0, members.length - WORLD_LIST_MEMBERS_MAX),

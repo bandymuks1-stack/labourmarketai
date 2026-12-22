@@ -33,6 +33,8 @@ export type ReviewReportEntry = {
 export type ReviewReportWorker = {
   /** The grouping key (the worker id; the name only when no id is readable). */
   workerKey: string;
+  /** The person's page, when the viewer may read that person; else null. */
+  personHref: string | null;
   workerName: string;
   entries: ReviewReportEntry[];
 };
@@ -154,7 +156,12 @@ export async function getReviewReport(
         needsClarification: depth.needsClarification,
       };
       const key = raw.worker_id ?? workerName;
-      const bucket = byWorker.get(key) ?? { workerKey: key, workerName, entries: [] };
+      const bucket = byWorker.get(key) ?? {
+        workerKey: key,
+        personHref: raw.worker_id && raw.workers ? `/dashboard/people/${raw.worker_id}` : null,
+        workerName,
+        entries: [],
+      };
       bucket.entries.push(entry);
       byWorker.set(key, bucket);
       pendingEntries += 1;

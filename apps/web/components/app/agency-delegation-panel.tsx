@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 export interface AgencyDelegationLabels {
   readonly title: string;
@@ -135,9 +136,9 @@ export function AgencyDelegationPanel({
             </label>
             <label className="flex flex-col gap-1 text-meta text-text-muted">
               {labels.teamSize}
-              <Input
+              <NumberInput
                 name="teamSize"
-                type="number"
+                decimals={0}
                 min={1}
                 className="min-w-0"
                 data-testid="agency-draft-team-size"

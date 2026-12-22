@@ -27,6 +27,7 @@ import {
   type OpportunityType,
   type TargetSupply,
 } from "@/lib/demand/structured-demand-v2";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 export type TeamOfferStatus = "offered" | "accepted" | "declined" | "withdrawn" | "assigned";
 
@@ -535,7 +536,7 @@ export function normalizeTermsInput(raw: Partial<Record<keyof OfferTermsInput, u
   const text = (v: unknown, max: number) =>
     typeof v === "string" && v.trim() !== "" ? v.trim().slice(0, max) : null;
   const date = (v: unknown) => (typeof v === "string" && ISO_DATE.test(v) ? v : null);
-  const capRaw = typeof raw.capacity === "number" ? raw.capacity : typeof raw.capacity === "string" ? Number(raw.capacity) : NaN;
+  const capRaw = typeof raw.capacity === "number" ? raw.capacity : (parseTypedInteger(raw.capacity) ?? NaN);
   const capacity = Number.isInteger(capRaw) && capRaw >= 1 && capRaw <= 500 ? capRaw : null;
   const out: OfferTermsInput = {
     capacity,
