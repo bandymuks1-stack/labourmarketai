@@ -12,7 +12,7 @@ const crawl = readFileSync(join(root, "scripts/public-cta-crawl.mjs"), "utf8");
 // every undeclared crossing.
 describe("work-abroad guide links declare their language", () => {
   it("each guide-list section carries lang and each guide link carries hreflang", () => {
-    expect(page).toMatch(/<section key=\{language\} lang=\{language\}/);
+    expect(page).toMatch(/<section lang=\{language\}/);
     expect(page).toMatch(/locale=\{g\.homeLocale\}\s+hrefLang=\{language\}/);
   });
 

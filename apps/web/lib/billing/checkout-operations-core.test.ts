@@ -101,6 +101,22 @@ describe("admission decision — one active subscription per subject + plan", ()
     expect(r).toEqual({ admit: true, reason: "manual_override_only" });
   });
 
+  it("a plan paid by invoice refuses a card order until its last day; a test grant and an ended plan do not", () => {
+    const invoice = { status: "active", providerSubscriptionId: "manual_abc", testMode: false } as const;
+    const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+    expect(decideCheckoutAdmission({ local: { ...invoice, currentPeriodEnd: at(86_400_000) }, provider: null })).toEqual({
+      admit: false, reason: "subscription_exists", localStatus: "active", provider: "invoice_plan",
+    });
+    for (const local of [
+      { ...invoice, currentPeriodEnd: at(-1000) },
+      { ...invoice, currentPeriodEnd: null },
+      { ...invoice, status: "cancelled" as const, currentPeriodEnd: at(86_400_000) },
+      { ...invoice, testMode: true, currentPeriodEnd: at(86_400_000) },
+    ]) {
+      expect(decideCheckoutAdmission({ local, provider: null }), JSON.stringify(local)).toEqual({ admit: true, reason: "manual_override_only" });
+    }
+  });
+
   it("a cancelled / expired local row → admit without asking the provider", () => {
     for (const status of ["cancelled", "expired", "none"] as const) {
       const r = decideCheckoutAdmission({ local: { status, providerSubscriptionId: "sub_1" }, provider: null });

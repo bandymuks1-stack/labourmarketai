@@ -394,12 +394,15 @@ describe("Paid Services Terms + business buyer before the order (OI-188)", () =>
       state.locale = loc;
       const html = await render(null);
       const c = catalog(loc).paidTermsConsent as Record<string, string>;
-      for (const key of ["terms", "termsLink", "business", "required"]) {
+      for (const key of ["terms", "termsLink", "business", "required", "addVat", "billingAddress", "country", "street", "city", "postCode", "vatNumber", "vatHint", "vatError", "replaceVat", "checkoutError", "changeError", "vatUnavailable", "vatCorrection", "pendingDowngrade", "scheduleUnknown"]) {
         expect(c[key], `${loc}.${key}`).toBeTruthy();
         expect(c[key], `${loc}.${key}`).not.toMatch(/^\[EN\]/);
       }
       expect(html, loc).toContain('data-testid="paid-terms-accept-company_pilot"');
       expect(html, loc).toContain('data-testid="paid-terms-business-company_pilot"');
+      expect(html, loc).toContain('data-testid="checkout-vat-toggle-company_pilot"');
+      expect(html, loc).toContain(c.addVat);
+      expect(html, loc).not.toContain('name="vatNumber"');
       expect(html, loc).toContain(`href="/${loc}/legal/terms#paid-services-terms"`);
       expect(html, loc).toMatch(/<button[^>]*disabled=""[^>]*data-testid="test-checkout-company_pilot"/);
       expect(html, loc).not.toContain("MISSING:");

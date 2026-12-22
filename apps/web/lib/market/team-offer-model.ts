@@ -254,6 +254,8 @@ export type TeamOfferRefusal =
   | "offer_not_accepted"
   | "demand_closed"
   | "project_not_of_demand_owner"
+  /** Whose need the offer is for could not be read just now: try again. */
+  | "need_unreadable"
   | "project_completed"
   | "task_not_assignable"
   | "object_not_assignable"
@@ -287,8 +289,11 @@ export type TeamOfferRefusal =
   | "worker_not_discoverable"
   /** The worker left the agency's roster or withdrew their consent. */
   | "candidate_not_available"
+  /** The brigade or crew cannot be offered for this need; nobody is named. */
+  | "crew_not_available"
   /** The worker asked not to be proposed for this need. */
   | "worker_declined"
+  | "agency_not_yours"
   /** Only the need's own poster can choose a candidate. */
   | "not_need_owner"
   | "connection_conflict"
@@ -333,6 +338,7 @@ const STABLE_WORDS: readonly TeamOfferRefusal[] = [
   "worker_not_discoverable",
   "candidate_not_available",
   "worker_declined",
+  "agency_not_yours",
   "not_need_owner",
   "connection_conflict",
   "client_company_unknown",
@@ -346,9 +352,19 @@ export function offerRefusalOf(error: { code?: string | null; message?: string |
   const message = error.message ?? "";
   if (error.code && MISSING_CODES.has(error.code)) return "needs_migration";
   if (/Not authenticated/i.test(message)) return "not_authed";
+  // 20261210091000: the worker withdrew from this need. Nobody but the worker is
+  // told so (owner decision 2026-12-07): the neutral refusal.
+  if (message.includes("worker_unavailable")) return "candidate_not_available";
   for (const word of STABLE_WORDS) if (message.includes(word)) return word;
   if (error.code === "42501" || /Not authorized/i.test(message)) return "not_authorized";
   return "error";
+}
+
+/** The same refusal where a whole brigade or crew was offered: it is about the
+ *  crew, not a candidate, and says nothing of who or why. */
+export function crewRefusalOf(error: Parameters<typeof offerRefusalOf>[0]): TeamOfferRefusal {
+  const refusal = offerRefusalOf(error);
+  return refusal === "candidate_not_available" ? "crew_not_available" : refusal;
 }
 
 export type OfferWriteOutcome = "created" | "already_offered";
@@ -547,6 +563,8 @@ export interface OfferProgress {
   readonly mySide: "supplier" | "receiver";
   readonly offerKind: OfferKind;
   readonly status: TeamOfferStatus;
+  /** Opaque, offer-scoped revision of the displayed assignment and terms. */
+  readonly crewToken: string | null;
   readonly unitNamed: boolean;
   readonly unitName: string | null;
   readonly unitMemberCount: number;
@@ -565,6 +583,7 @@ export function parseOfferProgress(raw: unknown): OfferProgress | null {
     mySide: side,
     offerKind: raw.offer_kind === "organization" ? "organization" : "team",
     status: raw.status,
+    crewToken: typeof raw.crew_token === "string" && /^[a-f0-9]{64}$/.test(raw.crew_token) ? raw.crew_token : null,
     unitNamed: raw.unit_named === true,
     unitName: str(raw.unit_name),
     unitMemberCount: num(raw.unit_member_count) ?? 0,
@@ -575,10 +594,27 @@ export function parseOfferProgress(raw: unknown): OfferProgress | null {
   };
 }
 
-/** The crew as a party sees it (name and size). A confirmation carries it, so
- *  it cannot land on a crew that changed after it was shown. */
-export function offerCrewToken(p: Pick<OfferProgress, "unitNamed" | "unitName" | "unitMemberCount">): string {
-  return p.unitNamed ? `crew:${p.unitMemberCount}:${p.unitName ?? "-"}` : "crew:none";
+/** The version with its confirmations AS THEY STAND. The terms list keeps the
+ *  stored ones; the progress read drops what no longer counts (a one-sided
+ *  confirmation of a crew summary that has changed since, or both after the
+ *  crew was replaced). Progress of another version says nothing about this one. */
+export function withShownConfirmations(
+  version: OfferTermsVersion,
+  progress: OfferProgress | null,
+): OfferTermsVersion {
+  if (!progress || progress.latestVersion !== version.version) return version;
+  const { supplierConfirmed, receiverConfirmed } = progress;
+  const confirmedByMe = progress.mySide === "supplier" ? supplierConfirmed : receiverConfirmed;
+  return { ...version, supplierConfirmed, receiverConfirmed, confirmedByMe };
+}
+
+/** Never reconstruct consent from a non-unique crew name and count. */
+export function offerCrewToken(p: Pick<OfferProgress, "crewToken">): string | null {
+  return p.crewToken;
+}
+
+export function offerCrewReference(p: Pick<OfferProgress, "crewToken" | "unitNamed">): string | null {
+  return p.unitNamed && p.crewToken ? p.crewToken.slice(0, 12) : null;
 }
 
 /** What a company offer still needs before the client can start the work. */
@@ -623,6 +659,20 @@ export interface MyOfferCandidacy {
   readonly status: "offered" | "withdrawn" | "selected";
   readonly createdAt: string;
   readonly bookingStatus: string | null;
+}
+
+/** The worker's own setting for one agency (OI-198, 20261210110000). */
+export interface MyAgencyProposalChoice {
+  readonly agencyCompanyId: string;
+  readonly agencyName: string;
+  readonly forbidden: boolean;
+}
+
+export function parseMyAgencyProposalChoice(raw: unknown): MyAgencyProposalChoice | null {
+  if (!isRow(raw)) return null;
+  const agencyCompanyId = str(raw.agency_company_id);
+  if (!agencyCompanyId || typeof raw.forbidden !== "boolean") return null;
+  return { agencyCompanyId, agencyName: str(raw.agency_name) ?? "-", forbidden: raw.forbidden };
 }
 
 const CANDIDATE_STATUSES = new Set(["offered", "withdrawn", "selected"]);

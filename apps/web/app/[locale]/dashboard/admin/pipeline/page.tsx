@@ -258,6 +258,14 @@ export default async function AdminPipelinePage({
                     <span className="rounded-sm border border-ink-700/60 px-1.5 py-0.5 font-mono text-meta uppercase tracking-label text-text-secondary">
                       {t(`sources.${item.sourceType}`)}
                     </span>
+                    {item.plan ? (
+                      <span
+                        className="rounded-sm border border-brand-blue/40 px-1.5 py-0.5 font-mono text-meta uppercase tracking-label text-brand-blue"
+                        data-testid={`pipeline-plan-${item.id}`}
+                      >
+                        {item.plan}
+                      </span>
+                    ) : null}
                     {overview.duplicateIds.has(item.id) ? (
                       <span
                         className="rounded-sm border border-state-warning/40 bg-state-warning/5 px-1.5 py-0.5 font-mono text-meta uppercase tracking-label text-state-warning"
