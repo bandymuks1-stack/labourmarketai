@@ -9,7 +9,8 @@
 # (the 2026-07-22 incident: an empty BILLING_PROVIDER failed every deploy for 19 h).
 set -eu
 umask 077
-ENVF=/root/lm-prod/env; NAME="${1:?usage: lm-env-set.sh NAME [--from-file F|--unset] [--restart]}"; shift
+ROOT="${LM_ROOT:-/root/lm-prod}"   # overridden only by the test
+ENVF="$ROOT/env"; NAME="${1:?usage: lm-env-set.sh NAME [--from-file F|--unset] [--restart]}"; shift
 case "$NAME" in *[!A-Z0-9_]*|"") echo "STOP: bad variable name"; exit 1;; esac
 MODE=stdin; FILE=""; RESTART=0
 while [ $# -gt 0 ]; do case "$1" in --from-file) MODE=file; FILE="$2"; shift;; --unset) MODE=unset;; --restart) RESTART=1;; *) echo "STOP: unknown option $1"; exit 1;; esac; shift; done
@@ -35,7 +36,7 @@ if [ "$MODE" != unset ]; then case "$NAME" in
   CONVERSATION_TOKEN_SECRET|CRON_SECRET|VOICE_TRANSCRIBE_TOKEN) [ "${#VALUE}" -ge 32 ] || { echo "STOP: $NAME must be >= 32 chars"; exit 1; };;
   STRIPE_SECRET_KEY) case "$VALUE" in sk_test_*|sk_live_*|rk_live_*) ;; *) echo "STOP: STRIPE_SECRET_KEY must start sk_test_, sk_live_ or rk_live_"; exit 1;; esac;;
   STRIPE_WEBHOOK_SECRET) case "$VALUE" in whsec_*) ;; *) echo "STOP: STRIPE_WEBHOOK_SECRET must start whsec_"; exit 1;; esac;;
-  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) case "$VALUE" in pk_test_*|pk_live_*) ;; *) echo "STOP: the publishable key must start pk_test_ or pk_live_"; exit 1;; esac;;
+  STRIPE_PUBLISHABLE_KEY|NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) case "$VALUE" in pk_test_*|pk_live_*) ;; *) echo "STOP: the publishable key must start pk_test_ or pk_live_"; exit 1;; esac;;
   STRIPE_PRICE_COMPANY_PILOT|STRIPE_PRICE_COMPANY_BUSINESS|STRIPE_PRICE_COMPANY_PREMIUM|STRIPE_PRICE_WORKER_PLUS|STRIPE_PRICE_AGENCY_PILOT) case "$VALUE" in price_*) ;; *) echo "STOP: $NAME must be a Stripe price id (price_...)"; exit 1;; esac;;
   STRIPE_LIVE_ACTIVATION) enum "$NAME" "approved-by-owner";;
   BILLING_PILOT_ORGANIZATION_IDS) [ "$VALUE" = ALL_ORGANIZATIONS ] || printf '%s' "$VALUE" | grep -qiE '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(,[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})*$' || { echo "STOP: $NAME must be organization uuids separated by commas (or ALL_ORGANIZATIONS)"; exit 1; };;
@@ -47,5 +48,5 @@ grep -v "^$NAME=" "$ENVF" > "$ENVF.new" || true
 [ "$MODE" = unset ] || printf '%s=%s\n' "$NAME" "$VALUE" >> "$ENVF.new"
 sort -o "$ENVF.new" "$ENVF.new"; chmod 600 "$ENVF.new"; mv "$ENVF.new" "$ENVF"
 echo "$NAME: $([ "$MODE" = unset ] && echo removed || echo "set (len=${#VALUE})"); backup=$BAK; lines=$(wc -l < "$ENVF")"
-ls -1t /root/lm-prod/env.bak-* 2>/dev/null | tail -n +11 | xargs -r rm -f
-if [ "$RESTART" = 1 ]; then CUR=$(readlink /root/lm-prod/current | sed 's#.*/##'); sh /root/lm-prod/bin/lm-prod-run.sh "$CUR"; sleep 15; echo "health=$(docker inspect --format '{{.State.Health.Status}}' labourmarket-prod)"; else echo "not restarted: run lm-prod-run.sh <current sha> to apply"; fi
+ls -1t "$ROOT"/env.bak-* 2>/dev/null | tail -n +11 | xargs -r rm -f
+if [ "$RESTART" = 1 ]; then CUR=$(readlink "$ROOT/current" | sed 's#.*/##'); sh "$ROOT/bin/lm-prod-run.sh" "$CUR"; sleep 15; echo "health=$(docker inspect --format '{{.State.Health.Status}}' labourmarket-prod)"; else echo "not restarted: run lm-prod-run.sh <current sha> to apply"; fi

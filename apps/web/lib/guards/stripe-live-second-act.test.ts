@@ -82,7 +82,8 @@ describe("the owner's Stripe steps match what the code needs", () => {
     expect(events(gate.split("\n").find((l) => l.startsWith("3. **Stripe"))!)).toEqual([...new Set(handled)]);
   });
 
-  it("step 4 creates the one portal configuration the adapter accepts", () => {
+  it("the arm script creates the one portal configuration the adapter accepts", () => {
+    const arm = readFileSync(join(web, "../../ops/vps/lm-stripe-arm.sh"), "utf8");
     const adapter = readFileSync(join(web, "lib/billing/providers/stripe-test.ts"), "utf8");
     expect(adapter).toContain('c.metadata?.labourmarket_portal === "organization_vat_v1"');
     for (const setting of [
@@ -92,7 +93,7 @@ describe("the owner's Stripe steps match what the code needs", () => {
       "features[payment_method_update][enabled]=true", "features[subscription_update][enabled]=false",
       "features[subscription_cancel][enabled]=true", "features[subscription_cancel][mode]=at_period_end",
       "features[subscription_cancel][proration_behavior]=none",
-    ]) expect(gate, setting).toContain(`-d '${setting}'`);
-    expect(gate).not.toMatch(/allowed_updates\]\[\]=(tax_id|address|shipping)/);
+    ]) expect(arm, setting).toContain(`-d '${setting}'`);
+    expect(arm).not.toMatch(/allowed_updates\]\[\]=(tax_id|address|shipping)/);
   });
 });
