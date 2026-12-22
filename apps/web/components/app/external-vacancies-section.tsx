@@ -291,6 +291,35 @@ export function ExternalOpportunityRow({
           </ul>
         ) : null}
 
+        {/* WHICH LANGUAGE THE READER IS LOOKING AT — a rendering is named as
+            a rendering, says it is automatic, and keeps the original one tap
+            away. This and the source stay on the card, open or closed. */}
+        {view.sourceLanguage && view.presentedLanguage !== view.sourceLanguage ? (
+          <>
+            <details className="group text-meta text-text-muted" data-testid="external-vacancy-translated">
+              <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-1 [&::-webkit-details-marker]:hidden">
+                {labels.translatedFrom(labels.languageName(view.sourceLanguage))}
+                {" · "}
+                <span className="underline underline-offset-4 group-open:hidden">{labels.showOriginal}</span>
+                <span className="hidden underline underline-offset-4 group-open:inline">{labels.hideOriginal}</span>
+              </summary>
+              <p className="mt-1 text-text-secondary" lang={view.sourceLanguage} data-testid="external-vacancy-title-original">
+                <span className="text-text-muted">{labels.originalTitle}: </span>
+                {view.titleOriginal}
+              </p>
+            </details>
+            <p className="text-meta text-text-muted" data-testid="external-vacancy-machine-note">{labels.machineNote}</p>
+          </>
+        ) : view.sourceLanguage ? (
+          <p className="text-meta text-text-muted" data-testid="external-vacancy-source-language">
+            {labels.originalIn(labels.languageName(view.sourceLanguage))}
+          </p>
+        ) : null}
+
+        <p className="text-meta text-text-muted" data-testid="external-vacancy-attribution">
+          {labels.attributionText(view.provenance.attributionCode)}
+        </p>
+
         <OpportunityDetailsDisclosure
           showLabel={labels.detailsShow}
           hideLabel={labels.detailsHide}
@@ -302,36 +331,9 @@ export function ExternalOpportunityRow({
             {why.length > 0 ? why.join(" · ") : labels.whyFallback}
           </p>
 
-          {/* WHICH LANGUAGE THE READER IS LOOKING AT — a rendering is named as
-              a rendering with the original one tap away. Provenance lives
-              behind the details door, not on the card face. */}
-          {view.sourceLanguage && view.presentedLanguage !== view.sourceLanguage ? (
-            <details className="group text-meta text-text-muted" data-testid="external-vacancy-translated">
-              <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                {labels.translatedFrom(labels.languageName(view.sourceLanguage))}
-                {" · "}
-                <span className="underline underline-offset-4 group-open:hidden">{labels.showOriginal}</span>
-                <span className="hidden underline underline-offset-4 group-open:inline">{labels.hideOriginal}</span>
-              </summary>
-              <p className="mt-1 text-text-secondary" lang={view.sourceLanguage} data-testid="external-vacancy-title-original">
-                <span className="text-text-muted">{labels.originalTitle}: </span>
-                {view.titleOriginal}
-              </p>
-              <p className="mt-1">{labels.machineNote}</p>
-            </details>
-          ) : view.sourceLanguage ? (
-            <p className="text-meta text-text-muted" data-testid="external-vacancy-source-language">
-              {labels.originalIn(labels.languageName(view.sourceLanguage))}
-            </p>
-          ) : null}
-
           {payAmount ? null : (
             <p className="text-meta text-text-muted">{labels.payNotStated}</p>
           )}
-
-          <p className="text-meta text-text-muted" data-testid="external-vacancy-attribution">
-            {labels.attributionText(view.provenance.attributionCode)}
-          </p>
 
           {view.skillSlugs.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">

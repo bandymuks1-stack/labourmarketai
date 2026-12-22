@@ -51,7 +51,7 @@ describe("a platform need's title opens its details", () => {
 describe("a public ad's title opens its own page", () => {
   const text = () => "x";
   const labels = new Proxy({}, { get: (_t, key) => (String(key) === "tierLabels" ? {} : text) });
-  const row = (vacancyId: string | null) =>
+  const row = (vacancyId: string | null, view: Record<string, unknown> = {}) =>
     renderToStaticMarkup(
       createElement(ExternalOpportunityRow, {
         card: {
@@ -71,6 +71,7 @@ describe("a public ad's title opens its own page", () => {
             presentedLanguage: "en",
             sourceLanguage: null,
             provenance: {},
+            ...view,
           },
           capabilities: { canApplyInternally: true },
           match: {},
@@ -86,6 +87,19 @@ describe("a public ad's title opens its own page", () => {
   it("when the ad has one, and stays text when it has none", () => {
     expect(row("v-1")).toMatch(/<a href="\/en\/jobs\/v-1"[^>]*>Welder<\/a>/);
     expect(row(null)).not.toContain("<a ");
+  });
+
+  it("a closed card still names its source and says the translation is automatic", () => {
+    const html = row("v-1", { sourceLanguage: "sv", titleOriginal: "Svetsare" });
+    const closed = html.indexOf(' hidden=""');
+    expect(closed).toBeGreaterThan(-1);
+    for (const id of ["attribution", "translated", "machine-note"]) {
+      const at = html.indexOf(`data-testid="external-vacancy-${id}"`);
+      expect(at, id).toBeGreaterThan(-1);
+      expect(at, id).toBeLessThan(closed);
+    }
+    // The note stands beside the original's own disclosure, never inside it.
+    expect(html).toMatch(/<\/details><p [^>]*data-testid="external-vacancy-machine-note"/);
   });
 });
 
