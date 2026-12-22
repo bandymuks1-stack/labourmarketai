@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
+import { Link } from "@/lib/i18n/navigation";
+import { PersonName } from "@/components/app/identity/person-name";
 import { WORKSPACE_ACCENT_DOT } from "@/components/app/conversation/chat/workspace-chip";
 import { workspaceAccentIndex } from "@/lib/company/organization-switch";
 import {
@@ -17,6 +19,7 @@ import {
 import {
   ASSET_CONDITIONS,
   ASSET_TYPES,
+  type AssetAssignment,
   type AssetRow,
   type AssetsOverview,
   type AssetType,
@@ -72,6 +75,28 @@ function TargetPicker({
   );
 }
 
+/** Who holds the asset: the person's page, or the project's. */
+function AssetHolder({
+  assignment,
+  fallback,
+}: {
+  assignment: Pick<AssetAssignment, "workerId" | "workerName" | "projectId" | "projectTitle">;
+  fallback: string;
+}) {
+  if (assignment.workerName) return <PersonName name={assignment.workerName} workerId={assignment.workerId} />;
+  if (assignment.projectTitle && assignment.projectId) {
+    return (
+      <Link
+        href={`/dashboard/projects/${assignment.projectId}` as "/dashboard"}
+        className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+      >
+        {assignment.projectTitle}
+      </Link>
+    );
+  }
+  return <>{assignment.projectTitle ?? fallback}</>;
+}
+
 function AssetManagerRow({
   asset,
   projects,
@@ -122,7 +147,9 @@ function AssetManagerRow({
 
       {a ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
-          <span>{t("assignedTo")}: {a.workerName ?? a.projectTitle ?? t("noWorker")}</span>
+          <span>
+            {t("assignedTo")}: <AssetHolder assignment={a} fallback={t("noWorker")} />
+          </span>
           <span className="font-mono text-meta uppercase tracking-label text-text-muted">{t(`assignmentStatus.${a.status}`)}</span>
           <button type="button" disabled={pending} onClick={() => setMode(mode === "return" ? "none" : "return")}
             className="rounded-md border border-ink-500 px-2 py-1 text-meta hover:border-brand-blue" data-testid="asset-return-toggle">{t("return")}</button>

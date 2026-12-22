@@ -1,5 +1,6 @@
 "use client";
 
+import { Link } from "@/lib/i18n/navigation";
 import { Explain } from "@/components/app/premium/grammar";
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -160,7 +161,16 @@ export function ProjectTeamAssignments({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-text-primary">
-                      {a.teamName ?? t("unnamedTeam")}
+                      {teams.some((x) => x.id === a.teamOrgId) ? (
+                        <Link
+                          href={`/dashboard/company/people#team-brigade-${a.teamOrgId}` as "/dashboard"}
+                          className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                        >
+                          {a.teamName ?? t("unnamedTeam")}
+                        </Link>
+                      ) : (
+                        (a.teamName ?? t("unnamedTeam"))
+                      )}
                     </p>
                     <p className="text-xs text-text-secondary" data-testid="project-team-scope">
                       {kind === "task"

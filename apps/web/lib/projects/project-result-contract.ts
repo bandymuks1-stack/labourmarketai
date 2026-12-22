@@ -52,6 +52,8 @@ export type ProjectListResult =
 
 /** One assigned person, as the employer surface may see them. */
 export interface ProjectAssignmentRow {
+  /** workers.id, when the read has it: the person page this row opens. */
+  readonly workerId?: string | undefined;
   readonly workerProfileId: string;
   /** The display name the existing canonical reader already returns for a
    *  worker on the caller's OWN project roster. This is not the anonymized

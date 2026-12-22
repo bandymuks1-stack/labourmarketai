@@ -1,5 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { workerRowsByProfile } from "@/lib/operations/member-display-names";
+import { PersonName } from "@/components/app/identity/person-name";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { readMyTeamWorkContexts } from "@/lib/projects/team-work-context";
@@ -374,6 +376,11 @@ export default async function TasksPage({
           }))
       : [];
   const memberNameById = new Map(orgMembers.map((m) => [m.profileId, m.name]));
+  // Whose page each assignee's name opens: only people this viewer can read.
+  const memberWorkerById = await workerRowsByProfile(
+    supabase,
+    orgMembers.map((m) => m.profileId),
+  );
   const employerOrgId =
     employerCtx.kind === "ok" ? employerCtx.organizationId : null;
 
@@ -874,7 +881,15 @@ export default async function TasksPage({
         <div className="flex flex-wrap items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
           <span>{t(`status.${task.status}`)}</span>
           <span data-testid={`task-assignee-${task.id}`}>
-            {t("assignee.label")}: {assigneeLabel}
+            {t("assignee.label")}:{" "}
+            <PersonName
+              name={assigneeLabel}
+              workerId={
+                task.assigneeProfileId !== null && task.assigneeProfileId !== meId
+                  ? (memberWorkerById.get(task.assigneeProfileId)?.workerId ?? null)
+                  : null
+              }
+            />
           </span>
           {task.dueAt ? (
             <span className={overdue ? "text-state-danger" : undefined}>
@@ -914,12 +929,13 @@ export default async function TasksPage({
             </span>
           ) : null}
           {stageName ? (
-            <span
-              className="inline-flex items-center rounded-full border border-ink-500 px-2 py-0.5"
+            <Link
+              href={`/dashboard/tasks?project=${task.projectId}&stage=${task.stageId}` as "/dashboard"}
+              className="inline-flex min-h-11 items-center rounded-full border border-ink-500 px-2 py-0.5 hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
               data-testid={`task-stage-${task.id}`}
             >
               {t("structure.stageLabel")}: {stageName}
-            </span>
+            </Link>
           ) : null}
           {objectName ? (
             <span

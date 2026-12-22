@@ -132,7 +132,7 @@ export function CommercialPanel({
             ) : (
               <ul className="flex flex-col gap-2" data-testid="proposals-list">
                 {proposals.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3" data-testid="proposal-row">
+                  <li key={p.id} id={`proposal-${p.id}`} className="scroll-mt-20 flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3" data-testid="proposal-row">
                     <span className="text-sm font-semibold text-text-primary">{p.title}</span>
                     <span className="font-mono text-sm text-text-secondary">{eur(p.amountCents)}</span>
                     <span className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${PROPOSAL_TONE[p.status]}`}>{t(`proposalStatus.${p.status}`)}</span>
@@ -170,7 +170,7 @@ export function CommercialPanel({
                     <span className="text-sm font-semibold text-text-primary">{c.title}</span>
                     <span className="font-mono text-sm text-text-secondary">{eur(c.valueCents)}</span>
                     {c.proposalId && proposalTitle.has(c.proposalId) ? (
-                      <span className="text-meta text-text-muted" data-testid="contract-from-proposal">{t("fromProposal", { title: proposalTitle.get(c.proposalId) ?? "" })}</span>
+                      <a href={`#proposal-${c.proposalId}`} className="text-meta text-text-muted inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan" data-testid="contract-from-proposal">{t("fromProposal", { title: proposalTitle.get(c.proposalId) ?? "" })}</a>
                     ) : null}
                     {c.signedDocumentRef ? <span className="text-meta text-text-muted">{t("docRef")}: {c.signedDocumentRef}</span> : null}
                     <span className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${CONTRACT_TONE[c.status]}`}>{t(`contractStatus.${c.status}`)}</span>

@@ -562,16 +562,29 @@ export default async function PersonPage({
                     })}
                   </span>
                 ) : null}
-                {experienceHours !== null && experienceHours > 0 ? (
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
-                    data-testid="person-experience-total"
-                  >
-                    {t("recordedExperienceHours", {
-                      hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(experienceHours),
-                    })}
-                  </span>
-                ) : null}
+                {experienceHours !== null && experienceHours > 0
+                  ? (() => {
+                      const total = t("recordedExperienceHours", {
+                        hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(experienceHours),
+                      });
+                      const chip =
+                        "inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary";
+                      const records = orgWorkIntelligence ? "#work-intelligence" : recordReadable ? "#person-work" : null;
+                      return records ? (
+                        <a
+                          href={records}
+                          className={`${chip} min-h-11 transition-colors hover:border-brand-blue hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan`}
+                          data-testid="person-experience-total"
+                        >
+                          {total}
+                        </a>
+                      ) : (
+                        <span className={chip} data-testid="person-experience-total">
+                          {total}
+                        </span>
+                      );
+                    })()
+                  : null}
                 {mobility.length > 0 ? (
                   <span
                     className="inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
@@ -754,13 +767,20 @@ export default async function PersonPage({
                 <li key={ph.photoId} data-testid="person-photo">
                   <Card compact className="overflow-hidden p-0">
                     {ph.signedUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={ph.signedUrl}
-                        alt={t("photoAlt")}
-                        className="aspect-[4/3] w-full bg-ink-800 object-cover"
-                        loading="lazy"
-                      />
+                      <a
+                        href={ph.signedUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-cyan"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={ph.signedUrl}
+                          alt={t("photoAlt")}
+                          className="aspect-[4/3] w-full bg-ink-800 object-cover"
+                          loading="lazy"
+                        />
+                      </a>
                     ) : (
                       // A missing preview is said, never drawn as a broken image.
                       <div className="flex aspect-[4/3] w-full items-center justify-center bg-ink-800 px-3 text-center text-meta leading-relaxed text-text-muted">
