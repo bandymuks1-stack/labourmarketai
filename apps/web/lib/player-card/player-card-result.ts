@@ -196,12 +196,6 @@ async function resolveWorkEditor(card: WorkerPlayerCard): Promise<{
       checksEyebrow: tw("checks.eyebrow"),
       checkKeep: tw("checks.keep"),
       checkCorrect: tw("checks.correct"),
-      visibilityAsk: {
-        title: tw("visibilityAsk.title"),
-        body: tw("visibilityAsk.body"),
-        open: tw("visibilityAsk.open"),
-        dismiss: tw("visibilityAsk.dismiss"),
-      },
     },
   };
 }

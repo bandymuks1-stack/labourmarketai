@@ -28,6 +28,7 @@ export type WorkCardFieldLabels = Pick<
   | "saved"
   | "errorMsg"
   | "needsMigration"
+  | "visibilityAsk"
 >;
 
 /** `tCard` is `auth.dashboard.workCard`, `tDemand` is `structuredDemand` (the
@@ -67,5 +68,11 @@ export function workCardFieldLabels(
     saved: tCard("editor.saved"),
     errorMsg: tCard("editor.error"),
     needsMigration: tCard("editor.needsMigration"),
+    visibilityAsk: {
+      title: tCard("visibilityAsk.title"),
+      body: tCard("visibilityAsk.body"),
+      open: tCard("visibilityAsk.open"),
+      dismiss: tCard("visibilityAsk.dismiss"),
+    },
   };
 }

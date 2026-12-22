@@ -433,6 +433,15 @@ function PreferredCountriesField({
     options.find((o) => o.code === code)?.label ?? code;
   const selectId = useId();
   const addRef = useRef<HTMLSelectElement>(null);
+  // Arrow keys change a closed list on every step: from the keyboard a country
+  // is added when it is chosen (Enter, or leaving the list), not on the way.
+  const byKeyboard = useRef(false);
+  const [picked, setPicked] = useState("");
+  const add = (code: string) => {
+    setPicked("");
+    if (code)
+      setCodes((prev) => (prev.includes(code) ? prev : [...prev, code]));
+  };
   return (
     <div className="flex flex-col gap-2 text-xs">
       <Label htmlFor={selectId}>{labels.preferredLabel}</Label>
@@ -452,7 +461,8 @@ function PreferredCountriesField({
                 aria-label={`${labels.countryRemove}: ${nameOf(code)}`}
                 onClick={() => {
                   setCodes((prev) => prev.filter((c) => c !== code));
-                  addRef.current?.focus();
+                  // After the paint: a full list was disabled until now.
+                  requestAnimationFrame(() => addRef.current?.focus());
                 }}
               >
                 {nameOf(code)}
@@ -469,12 +479,22 @@ function PreferredCountriesField({
       <Select
         id={selectId}
         ref={addRef}
-        value=""
+        value={picked}
         data-testid="work-card-country-add"
+        onPointerDown={() => {
+          byKeyboard.current = false;
+        }}
+        onKeyDown={(e) => {
+          byKeyboard.current = true;
+          if (e.key === "Enter" && picked) {
+            e.preventDefault();
+            add(picked);
+          }
+        }}
+        onBlur={() => add(picked)}
         onChange={(e) => {
-          const code = e.target.value;
-          if (code)
-            setCodes((prev) => (prev.includes(code) ? prev : [...prev, code]));
+          if (byKeyboard.current) setPicked(e.target.value);
+          else add(e.target.value);
         }}
         disabled={codes.length >= MAX_PREFERRED_COUNTRIES}
       >
