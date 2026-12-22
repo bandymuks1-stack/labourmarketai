@@ -46,6 +46,7 @@ import { bestEvidencedProfession } from "@/lib/opportunities/adjacent-directions
 import { CvSkillOverview, CvEvidenceMix, CvProjectCards, CvTimeline, type CvSkillOverviewRow, type CvEvidenceSlice } from "@/components/app/cv/cv-overview-analytics";
 import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
 import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { ScreenLink } from "@/components/app/cv/screen-link";
 import { journalRecordHref } from "@/lib/journal/journal-record-selection";
 import { listWorkerProjects } from "@/lib/projects/worker-project-access";
 import { CvBlockTabs, CvTabPanel, CV_BLOCKS, parseCvBlock, type CvBlock } from "@/components/app/cv/cv-block-tabs";
@@ -331,10 +332,11 @@ export default async function VerifiedCvPage({
   // exist on the export (no empty headers on a printed CV).
   // Employment and placements print under separate headings. A student's real
   // placement belongs on the CV — it is simply not the same claim as a job.
-  // A person's own fact opens where it is changed; on paper it is plain text.
+  // A person's own fact opens where it is changed; on paper it is plain text
+  // (ScreenLink), so no private address reaches whoever receives the PDF.
   const ownLink =
-    "underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue print:no-underline";
-  const ownRowLink = `${CARD_LINK_CLASS} hover:text-brand-blue print:no-underline`;
+    "underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+  const ownRowLink = `${CARD_LINK_CLASS} hover:text-brand-blue`;
   // The journal files an undated entry under the day it was saved.
   const confirmedRecordHref = (c: { readonly entryDate: string | null; readonly entrySavedDay?: string | null }) => {
     const day = c.entryDate?.slice(0, 10) ?? c.entrySavedDay;
@@ -644,9 +646,9 @@ export default async function VerifiedCvPage({
             }`}
           />
           <span className={`font-display text-base font-semibold sm:text-lg ${bodyText}`}>
-            <Link href={CV_EDITORS.history as "/dashboard"} className={`inline-flex min-h-11 items-center print:min-h-0 ${ownLink}`}>
+            <ScreenLink href={CV_EDITORS.history} className={`inline-flex min-h-11 items-center [overflow-wrap:anywhere] ${ownLink}`}>
               {orgDisplay}
-            </Link>
+            </ScreenLink>
           </span>
           <span className="text-xs text-text-secondary">
             {roleLabel}
@@ -717,23 +719,23 @@ export default async function VerifiedCvPage({
               {confirmations.slice(0, 3).map((c, ci) => (
                 <li key={`${c.confirmedAt}-${ci}`} className="text-xs text-text-secondary">
                   {/* The journal files an undated entry under the day it was saved. */}
-                  <a
+                  <ScreenLink
+                    raw
                     href={confirmedRecordHref(c)}
-                    className={`underline-offset-2 hover:text-text-primary hover:underline ${c.entryDate ? "print:no-underline" : "print:hidden"}`}
+                    className="underline-offset-2 hover:text-text-primary hover:underline"
                     data-testid="cv-history-confirmation-day"
                   >
                     {confirmationDescription(c)}
-                  </a>
-                  {!c.entryDate ? <span className="hidden print:inline">{confirmationDescription(c)}</span> : null}
+                  </ScreenLink>
                   {c.automatic ? <span className="text-text-muted"> · {tTier("autoConfirmQualifier")}</span> : null}
                   {c.selfConfirmed ? <span className="text-text-muted"> · {tTier("selfConfirmQualifier")}</span> : null}
                 </li>
               ))}
               {confirmations.length > 3 ? (
                 <li className="text-xs text-text-muted">
-                  <a href="#cv-proof" className="underline-offset-2 hover:underline">
+                  <ScreenLink raw href="#cv-proof" className="underline-offset-2 hover:underline">
                     {t("history.chain.more", { count: confirmations.length - 3 })}
-                  </a>
+                  </ScreenLink>
                 </li>
               ) : null}
             </ul>
@@ -1482,9 +1484,9 @@ export default async function VerifiedCvPage({
                   </dt>
                   <dd className="shrink-0 font-display text-xl font-bold tabular-nums sm:mt-1 sm:text-2xl">
                     {s.value !== null && s.value > 0 ? (
-                      <a href={s.href} className={CARD_LINK_CLASS} aria-label={`${t(`summary.${s.key}`)}: ${s.text}`}>
+                      <ScreenLink raw href={s.href} className={CARD_LINK_CLASS} aria-label={`${t(`summary.${s.key}`)}: ${s.text}`}>
                         {s.text}
-                      </a>
+                      </ScreenLink>
                     ) : (
                       s.text
                     )}
@@ -1537,9 +1539,9 @@ export default async function VerifiedCvPage({
           <section id="cv-summary-section" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-summary-section">
             <h2 className={sectionTitle}>{t("summaryTitle")}</h2>
             <p className={`whitespace-pre-wrap leading-relaxed text-text-secondary ${bodyText}`}>
-              <Link href={CV_EDITORS.summary as "/dashboard"} className={ownLink}>
+              <ScreenLink href={CV_EDITORS.summary} className={ownLink}>
                 {cv.professionalSummary}
-              </Link>
+              </ScreenLink>
             </p>
           </section>
         ) : null}
@@ -1657,9 +1659,9 @@ export default async function VerifiedCvPage({
                 return (
                   <li key={i} className="relative flex min-h-11 flex-col border-l-2 border-ink-600 pl-3" data-testid="cv-education-row">
                     <span className={`font-semibold ${bodyText}`}>
-                      <Link href={CV_EDITORS.education as "/dashboard"} className={ownRowLink}>
+                      <ScreenLink href={CV_EDITORS.education} className={ownRowLink}>
                         {e.institutionName}
-                      </Link>
+                      </ScreenLink>
                     </span>
                     <span className="text-xs text-text-secondary">
                       {tEduTypes(e.educationTypeSlug)}
@@ -1680,10 +1682,11 @@ export default async function VerifiedCvPage({
             <h2 className={sectionTitle}>{t("languagesTitle")}</h2>
             <div className="flex flex-wrap gap-1.5">
               {cv.languages.map((l) => (
-                <Link
+                <ScreenLink
                   key={l.lang}
-                  href={CV_EDITORS.languages as "/dashboard"}
-                  className="inline-flex min-h-11 items-center rounded-full border border-ink-500 bg-ink-700 px-3 py-0.5 text-xs text-text-secondary hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue print:min-h-0"
+                  href={CV_EDITORS.languages}
+                  className="inline-flex min-h-11 items-center rounded-full border border-ink-500 bg-ink-700 px-3 py-0.5 text-xs text-text-secondary hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  paperClassName="rounded-full border border-ink-500 px-3 py-0.5 text-xs print:inline-flex"
                 >
                   {/* The language's own name, as on the EU template and
                       the profile; the code only when no name is known. */}
@@ -1691,7 +1694,7 @@ export default async function VerifiedCvPage({
                     l.lang as keyof typeof WORKER_LANGUAGE_NATIVE_NAMES
                   ] ?? l.lang.toUpperCase()}{" "}
                   · {l.level}
-                </Link>
+                </ScreenLink>
               ))}
             </div>
             <p className="text-meta text-text-muted">{t("languagesSelfStated")}</p>
@@ -1716,9 +1719,9 @@ export default async function VerifiedCvPage({
             <ul className="flex flex-col gap-1.5">
               {cv.certificateDocs.map((d, i) => (
                 <li key={`doc-${i}`} className={`relative flex min-h-11 flex-wrap items-center gap-2 print:min-h-0 ${bodyText}`}>
-                  <Link href={CV_EDITORS.documents as "/dashboard"} className={`font-medium ${ownRowLink}`}>
+                  <ScreenLink href={CV_EDITORS.documents} className={`font-medium ${ownRowLink}`} paperClassName="font-medium print:inline">
                     {tDocTypes(d.typeSlug)}
-                  </Link>
+                  </ScreenLink>
                   {d.country ? (
                     <span className="text-xs text-text-secondary">{d.country}</span>
                   ) : null}
@@ -1740,9 +1743,9 @@ export default async function VerifiedCvPage({
               ))}
               {cv.drivingLicenceCategories.length > 0 ? (
                 <li className={`relative flex min-h-11 flex-wrap items-center gap-2 print:min-h-0 ${bodyText}`} data-testid="cv-driving-licences">
-                  <Link href={CV_EDITORS.workFacts as "/dashboard"} className={`font-medium ${ownRowLink}`}>
+                  <ScreenLink href={CV_EDITORS.workFacts} className={`font-medium ${ownRowLink}`} paperClassName="font-medium print:inline">
                     {t("drivingLicences")}
-                  </Link>
+                  </ScreenLink>
                   <span className="text-xs text-text-secondary">
                     {cv.drivingLicenceCategories.join(", ")}
                   </span>
@@ -1754,9 +1757,9 @@ export default async function VerifiedCvPage({
                   className={`relative flex min-h-11 flex-wrap items-center gap-2 print:min-h-0 ${bodyText}`}
                   data-testid="cv-declared-certificate-row"
                 >
-                  <Link href={CV_EDITORS.achievements as "/dashboard"} className={`font-medium ${ownRowLink}`}>
+                  <ScreenLink href={CV_EDITORS.achievements} className={`font-medium ${ownRowLink}`} paperClassName="font-medium print:inline">
                     {c.title}
-                  </Link>
+                  </ScreenLink>
                   {c.achievedAt ? (
                     <span className="text-xs text-text-secondary">
                       {formatUtcDate(c.achievedAt, locale, { year: "numeric" })}
@@ -1981,16 +1984,16 @@ export default async function VerifiedCvPage({
                         <span className="flex items-baseline gap-1">
                           {/* A skill with records opens those records; one
                               without opens where it is added or removed. */}
-                          <Link
+                          <ScreenLink
                             href={
-                              (slug !== null && facts && facts.entries > 0
+                              slug !== null && facts && facts.entries > 0
                                 ? `/dashboard/journal?skill=${encodeURIComponent(slug)}#journal-entries`
-                                : CV_EDITORS.skills) as "/dashboard"
+                                : CV_EDITORS.skills
                             }
                             className={ownRowLink}
                           >
                             {item.name}
-                          </Link>
+                          </ScreenLink>
                           {item.variants.length > 1 ? (
                             <span
                               className="text-meta text-text-muted"
@@ -2126,9 +2129,9 @@ export default async function VerifiedCvPage({
                   <span className="min-w-0 [overflow-wrap:anywhere]">
                     <span className="font-medium">
                       {p.href ? (
-                        <a href={p.href} className={ownRowLink}>
+                        <ScreenLink raw href={p.href} className={ownRowLink}>
                           {p.title}
-                        </a>
+                        </ScreenLink>
                       ) : (
                         p.title
                       )}
@@ -2167,9 +2170,9 @@ export default async function VerifiedCvPage({
                     data-standing={a.confirmedByManager ? "confirmed" : "declared"}
                   >
                     <span className={`font-medium ${bodyText}`}>
-                      <Link href={CV_EDITORS.achievements as "/dashboard"} className={ownRowLink}>
+                      <ScreenLink href={CV_EDITORS.achievements} className={ownRowLink}>
                         {a.title}
-                      </Link>
+                      </ScreenLink>
                       <span className="ml-2 text-meta uppercase tracking-wide text-text-secondary">
                         {a.confirmedByManager ? t("confirmedByManager") : tAchievements("declaredBadge")}
                       </span>
@@ -2211,9 +2214,9 @@ export default async function VerifiedCvPage({
                 {cv.proof.map((row, i) => (
                   <tr key={`${row.confirmedAt}-${i}`} className="border-b border-ink-600">
                     <td className="py-1.5 pr-3">
-                      <a href={confirmedRecordHref(row)} className={`inline-flex min-h-11 items-center print:min-h-0 ${ownLink}`}>
+                      <ScreenLink raw href={confirmedRecordHref(row)} className={`inline-flex min-h-11 items-center ${ownLink}`}>
                         {formatUtcDate(row.entryDate, locale) ?? confirmationDateLabel(row)}
-                      </a>
+                      </ScreenLink>
                     </td>
                     <td className="py-1.5 pr-3">{row.projectTitle ?? "—"}</td>
                     <td className="py-1.5">

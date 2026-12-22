@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
+import { ScreenLink } from "@/components/app/cv/screen-link";
 import { CARD_LINK_CLASS } from "@/components/ui/card-link";
-import { Link } from "@/lib/i18n/navigation";
 
 /**
  * Per-export privacy toggle for the Verified CV (Full CV System v1).
@@ -63,13 +63,13 @@ export function CvPrivateDetails({
               <div key={r.label} className="relative flex min-h-11 items-center gap-2 print:min-h-0">
                 <dt className="text-xs text-text-muted">{r.label}:</dt>
                 <dd className="text-sm text-text-primary">
-                  <Link
-                    href={editHref as "/dashboard"}
+                  <ScreenLink
+                    href={editHref}
                     aria-label={`${r.label}: ${r.value}`}
                     className={`${CARD_LINK_CLASS} hover:text-brand-blue`}
                   >
                     {r.value}
-                  </Link>
+                  </ScreenLink>
                 </dd>
               </div>
             ))}
