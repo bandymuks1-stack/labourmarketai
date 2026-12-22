@@ -46,6 +46,8 @@ import type {
 import { JournalModuleFields } from "@/components/app/journal-module-fields";
 import type { ModuleFieldValues } from "@/lib/journal/journal-module-fields";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
+import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
+import { decimalsToHold, writeNumberText } from "@/lib/numbers/number-text";
 
 /**
  * COMPACT edit surface for an existing journal entry (journal compact edit
@@ -108,7 +110,7 @@ export function JournalEntryCompactEditor({
   const [rows, setRows] = useState<CompactActivityRow[]>(derived.rows);
   const [removedSkillSlugs, setRemovedSkillSlugs] = useState<string[]>([]);
   const [looseTimeValue, setLooseTimeValue] = useState(
-    derived.looseTime ? String(derived.looseTime.value) : "",
+    derived.looseTime ? writeNumberText(derived.looseTime.value) : "",
   );
   const [looseTimeUnit, setLooseTimeUnit] = useState<CompactTimeUnit>(
     derived.looseTime &&
@@ -132,7 +134,7 @@ export function JournalEntryCompactEditor({
     entry.engagementContextId ?? primaryId,
   );
   const [quantityValue, setQuantityValue] = useState(
-    entry.quantity ? String(entry.quantity.value) : "",
+    entry.quantity ? writeNumberText(entry.quantity.value) : "",
   );
   const [quantityUnit, setQuantityUnit] = useState(
     entry.quantity?.unitSlug ?? "square_meters",
@@ -170,6 +172,7 @@ export function JournalEntryCompactEditor({
   const [addQuery, setAddQuery] = useState("");
   const [addHits, setAddHits] = useState<TaxonomySkillHit[]>([]);
   const addSeq = useRef(0);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   // The LATEST live entry of this drawer's supersession chain (P1-B). The
   // first save supersedes the original entry; every later save in the same
@@ -215,13 +218,13 @@ export function JournalEntryCompactEditor({
       engagementContextId: entry.engagementContextId ?? primaryId,
       rows: derived.rows,
       removedSkillSlugs: [],
-      looseTimeValue: derived.looseTime ? String(derived.looseTime.value) : "",
+      looseTimeValue: derived.looseTime ? writeNumberText(derived.looseTime.value) : "",
       looseTimeUnit:
         derived.looseTime &&
         ["hours", "minutes", "days"].includes(derived.looseTime.unitSlug)
           ? (derived.looseTime.unitSlug as CompactTimeUnit)
           : "hours",
-      quantityValue: entry.quantity ? String(entry.quantity.value) : "",
+      quantityValue: entry.quantity ? writeNumberText(entry.quantity.value) : "",
       quantityUnit: entry.quantity?.unitSlug ?? "square_meters",
       directionSlug: entry.workDirectionSlug ?? "",
       siteName: entry.siteName ?? "",
@@ -332,6 +335,7 @@ export function JournalEntryCompactEditor({
       setError(t("notesRequiredCopy"));
       return;
     }
+    if (reportUnreadableNumbers(rootRef.current)) return;
     setError(null);
     setConflict(false);
     setSaving(true);
@@ -453,6 +457,7 @@ export function JournalEntryCompactEditor({
 
   return (
     <div
+      ref={rootRef}
       className="mx-auto flex w-full max-w-xl flex-col gap-4"
       data-testid="journal-compact-editor"
     >
@@ -495,15 +500,13 @@ export function JournalEntryCompactEditor({
               )}
             </span>
             <span className="flex items-center gap-1.5">
-              <Input
-                type="number"
+              <NumberInput
+                decimals={decimalsToHold(derived.rows.find((r) => r.key === row.key)?.timeValue ?? "", 2)}
                 value={row.timeValue}
-                min="0"
-                step="0.1"
-                inputMode="decimal"
+                min={0}
                 aria-label={t("compactEdit.timeLabel")}
                 placeholder="—"
-                onChange={(e) => patchRow(row.key, { timeValue: e.target.value })}
+                onValueChange={(v) => patchRow(row.key, { timeValue: v })}
                 data-testid="journal-compact-row-time"
                 className="w-20"
               />
@@ -540,14 +543,12 @@ export function JournalEntryCompactEditor({
               <span className="flex-1 text-sm text-text-secondary">
                 {t("compactEdit.timeLabel")}
               </span>
-              <Input
-                type="number"
+              <NumberInput
+                decimals={decimalsToHold(derived.looseTime ? writeNumberText(derived.looseTime.value) : "", 2)}
                 value={looseTimeValue}
-                min="0"
-                step="0.1"
-                inputMode="decimal"
+                min={0}
                 aria-label={t("compactEdit.timeLabel")}
-                onChange={(e) => setLooseTimeValue(e.target.value)}
+                onValueChange={setLooseTimeValue}
                 className="w-20"
               />
               <span className="w-20">
@@ -665,13 +666,12 @@ export function JournalEntryCompactEditor({
           <label className="flex flex-col gap-1.5">
             <Label>{t("compactEdit.quantityLabel")}</Label>
             <span className="flex items-center gap-1.5">
-              <Input
-                type="number"
+              <NumberInput
+                // Grams and metres of a weight or a length need three digits.
+                decimals="any"
                 value={quantityValue}
-                min="0"
-                step="0.1"
-                inputMode="decimal"
-                onChange={(e) => setQuantityValue(e.target.value)}
+                min={0}
+                onValueChange={setQuantityValue}
               />
               <span className="w-24">
                 <DarkListbox

@@ -32,6 +32,7 @@ import {
   type AttachmentListItem,
   type BuyerRequestAttachmentUploaderLabels,
 } from "@/components/app/buyer-request-attachment-uploader";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 /**
  * Stage 2 — Buyer demand/request section.
@@ -649,8 +650,9 @@ export function BuyerRequestsSection({
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-text-secondary">{labels.fieldTeamSize}</span>
-            <input
-              type="number"
+            <NumberInput
+              bare
+              decimals={0}
               name="team_size"
               min={1}
               max={9999}

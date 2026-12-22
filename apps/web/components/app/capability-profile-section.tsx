@@ -33,6 +33,8 @@ import {
 import { formatUtcDate } from "@/lib/time/display";
 import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
 import { skillClaimChips, visibleSkillClaims } from "@/lib/profile/visible-skill-claims";
+import { NumberInput } from "@/components/ui/NumberInput";
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 /**
  * Unified CV / capability surface (replaces the disconnected
@@ -232,12 +234,12 @@ export function CapabilityProfileSection({
   }
 
   function toYear(v: string): number | null {
-    const n = Number.parseInt(v, 10);
-    return Number.isInteger(n) && n >= 1900 && n <= 2100 ? n : null;
+    const n = parseTypedInteger(v);
+    return n !== null && n >= 1900 && n <= 2100 ? n : null;
   }
   function toMonth(v: string): number | null {
-    const n = Number.parseInt(v, 10);
-    return Number.isInteger(n) && n >= 1 && n <= 12 ? n : null;
+    const n = parseTypedInteger(v);
+    return n !== null && n >= 1 && n <= 12 ? n : null;
   }
 
   function addExperience() {
@@ -254,6 +256,12 @@ export function CapabilityProfileSection({
     }
     const endYear = expCurrent ? null : toYear(expEndYear);
     if (!expCurrent && endYear === null) {
+      setExpError(t("expInvalid"));
+      return;
+    }
+    // A month that is typed but unreadable is said, not dropped.
+    const months = expCurrent ? [expStartMonth] : [expStartMonth, expEndMonth];
+    if (months.some((m) => m.trim() !== "" && toMonth(m) === null)) {
       setExpError(t("expInvalid"));
       return;
     }
@@ -680,25 +688,23 @@ export function CapabilityProfileSection({
                   wrapper's: a fixed slot for the month, the rest for the year. */}
               <div className="flex gap-2" role="group" aria-labelledby="add-experience-start-label">
                 <div className="w-20 flex-none">
-                  <Input
-                    type="number"
-                    inputMode="numeric"
+                  <NumberInput
+                    decimals={0}
                     min={1}
                     max={12}
                     value={expStartMonth}
-                    onChange={(e) => setExpStartMonth(e.target.value)}
+                    onValueChange={setExpStartMonth}
                     placeholder={t("expMonthPlaceholder")}
                     aria-label={`${t("expStartLabel")}: ${t("expMonthPlaceholder")}`}
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <Input
-                    type="number"
-                    inputMode="numeric"
+                  <NumberInput
+                    decimals={0}
                     min={1900}
                     max={2100}
                     value={expStartYear}
-                    onChange={(e) => setExpStartYear(e.target.value)}
+                    onValueChange={setExpStartYear}
                     placeholder={t("expYearPlaceholder")}
                     aria-label={`${t("expStartLabel")}: ${t("expYearPlaceholder")}`}
                     data-testid="add-experience-start-year"
@@ -712,27 +718,25 @@ export function CapabilityProfileSection({
                   wrapper's: a fixed slot for the month, the rest for the year. */}
               <div className="flex gap-2" role="group" aria-labelledby="add-experience-end-label">
                 <div className="w-20 flex-none">
-                  <Input
-                    type="number"
-                    inputMode="numeric"
+                  <NumberInput
+                    decimals={0}
                     min={1}
                     max={12}
                     value={expEndMonth}
                     disabled={expCurrent}
-                    onChange={(e) => setExpEndMonth(e.target.value)}
+                    onValueChange={setExpEndMonth}
                     placeholder={t("expMonthPlaceholder")}
                     aria-label={`${t("expEndLabel")}: ${t("expMonthPlaceholder")}`} className="disabled:opacity-40"
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <Input
-                    type="number"
-                    inputMode="numeric"
+                  <NumberInput
+                    decimals={0}
                     min={1900}
                     max={2100}
                     value={expEndYear}
                     disabled={expCurrent}
-                    onChange={(e) => setExpEndYear(e.target.value)}
+                    onValueChange={setExpEndYear}
                     placeholder={t("expYearPlaceholder")}
                     aria-label={`${t("expEndLabel")}: ${t("expYearPlaceholder")}`} className="disabled:opacity-40"
                   />
