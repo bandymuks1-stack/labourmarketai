@@ -169,11 +169,13 @@ describe("the scouting core waits for the slowest read of a stage, not for the s
       "agency_client_request_shares",
       "customer_requests",
       "company_demand_locations",
-      "demand_interest_signals",
+      // The need's side reads raised hands through this function, never the table.
+      "demand_interest_counterparty_states_v1",
       "demand_shortlist",
     ]) {
       expect(of(t).map((c) => c.wave), t).toEqual([1]);
     }
+    expect(of("demand_interest_signals")).toEqual([]);
   });
 
   it("the skill, profession and country tiers run side by side", async () => {
@@ -222,7 +224,7 @@ describe("asking together changes no answer", () => {
 
   it.each(["57014", "THROW"])("a failed state read (%s) is named, never shown as empty", async (code) => {
     answer = (c) =>
-      ["demand_interest_signals", "demand_shortlist", "company_demand_locations"].includes(c.name)
+      ["demand_interest_counterparty_states_v1", "demand_shortlist", "company_demand_locations"].includes(c.name)
         ? { data: null, error: { code } }
         : standard(c);
     const r = await scout();
