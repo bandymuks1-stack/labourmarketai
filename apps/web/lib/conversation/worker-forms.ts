@@ -1,4 +1,4 @@
-import { STATED_PAY_BASES, STATED_PAY_UNITS, type StatedPay } from "@/lib/worker/stated-pay";
+import { STATED_PAY_BASES, STATED_PAY_UNITS, type StatedPay, type StatedPayBasis } from "@/lib/worker/stated-pay";
 import {
   WORKER_LANGUAGES,
   WORKER_LANGUAGE_LEVELS,
@@ -284,6 +284,8 @@ export type WorkCardPrefillSource = {
   locationCountry?: string | null;
   preferredCountries: string[];
   pay: StatedPay | null;
+  /** Net or gross stated without figures yet. */
+  payBasis?: StatedPayBasis | null;
 };
 
 /**
@@ -300,6 +302,7 @@ export function workCardPrefillFromCard(card: WorkCardPrefillSource): FormState 
   if (card.availableFrom) out.availableFrom = card.availableFrom.slice(0, 10);
   if (card.locationCountry) out.locationCountry = card.locationCountry;
   if (card.preferredCountries.length > 0) out.preferredCountries = card.preferredCountries.join(", ");
+  if (card.payBasis) out.payBasis = card.payBasis;
   if (card.pay) {
     out.payUnit = card.pay.unit;
     if (card.pay.min !== null) out.salaryMin = String(card.pay.min);

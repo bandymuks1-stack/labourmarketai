@@ -8,7 +8,7 @@
  * server half (`criteria-summary.ts`) loads the rows and localizes.
  */
 
-import type { StatedPay } from "@/lib/worker/stated-pay";
+import type { StatedPay, StatedPayBasis } from "@/lib/worker/stated-pay";
 
 export type CriteriaSnapshot = {
   hasWorkerProfile: boolean;
@@ -20,6 +20,8 @@ export type CriteriaSnapshot = {
   /** workers.preferred_countries ISO-2 codes. */
   preferredCountries: string[];
   pay: StatedPay | null;
+  /** Net or gross, also when no figure is stated yet. */
+  payBasis?: StatedPayBasis | null;
   availabilityStatus: string | null;
   /** workers.available_from ISO date. */
   availableFrom: string | null;

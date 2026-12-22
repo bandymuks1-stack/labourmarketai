@@ -8,6 +8,8 @@ name: launch-readiness-walks
 # OWNER ORDER 2026-11-21: final Chrome acceptance of the eight user scenarios (sign-up, worker,
 # employer, agency, subcontractor, student/education, AI, administration) appended to the plan, up to
 # 24 walks per UTC day until 2026-11-23 (owner); from 2026-11-24 the earlier owner setting, 6 per day.
+# OWNER ORDER 2026-12-22: the direct-editing and number fixes verified in production on phone and desktop:
+# the same plan once more from 2026-12-22 to 2027-01-07.
 #
 # This is the acceptance-campaign pattern (owner-approved 2026-10-21), narrowed to one fixed plan.
 # GitHub's own scheduler runs it, independently of any agent session or the owner's computer. A tick:

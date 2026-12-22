@@ -51,6 +51,8 @@ function toNumber(raw: string): number | null {
 const PER = String.raw`^[\s.,]*(?<per>\/|per|pr\.?|uz|an?|в|за|pro|je|na|za|am|die|im)?\s*`;
 type Unit = StatedPayUnit | "week" | "year";
 const TIME_WORDS: readonly (readonly [Unit, RegExp])[] = [
+  // Beside the figure only: "20 eur, per mėnesį 3200 eur" says it of the next one.
+  ["month", new RegExp(String.raw`^\s*(?<per>\/|per|a|в|за|pro|na|im|i)?\s*(?:menes|men\b|month|месяц|monat|maand|miesi)`)],
   ["hour", new RegExp(String.raw`${PER}(?:val\b|val\.|valand|hour|h\b|hr\b|час|stunde|std\b|uur|godz)`)],
   ["day", new RegExp(String.raw`${PER}(?:dien|day\b|день|tag\b(?!\s*\d)|dag\b|dzien\b)`)],
   ["day", /^\s*(?:taglich|dagelijks|daily|dziennie|ежедневно|kasdien)(?![a-zа-я])/],
@@ -126,9 +128,10 @@ export function readPayStatement(text: string): PayStatement {
   // "nuo 8 iki 17, valandinis 15 eur": hours of the day without a currency,
   // beside a figure that names its euros, are not the pay.
   const said = foldText(text ?? "");
+  const payBefore = new RegExp(String.raw`(?:${PAY_NOUN}|valandin|hourly|stundenl|uurl|godzinow|почасов)\p{L}*\s+(?:${fromWords}\s+)?$`, "u");
   const clock = new RegExp(String.raw`(?<![\d.,])(\d{1,2})(?:[:.]\d{2})?\s*(?:-|–|—|${toWords})\s*(\d{1,2})(?:[:.]\d{2})?(?![\d.,]*\d|\s*(?:€|eur|евро|\/))`, "g");
   const q = said.replace(clock, (m, a, b, at) =>
-    Number(a) <= 24 && Number(b) <= 24 && /\d\s*(?:€|eur|евро)/.test(said.slice(0, at) + " " + said.slice(at + m.length)) ? " ".repeat(m.length) : m,
+    !payBefore.test(said.slice(0, at)) && Number(a) <= 24 && Number(b) <= 24 && /\d\s*(?:€|eur|евро)/.test(said.slice(0, at) + " " + said.slice(at + m.length)) ? " ".repeat(m.length) : m,
   );
   const read = [...q.matchAll(new RegExp(NUM, "g"))].flatMap((m) => {
     const value = toNumber(m[1]!);
@@ -141,7 +144,7 @@ export function readPayStatement(text: string): PayStatement {
   if (rate === "week" || rate === "year") return { kind: "none" };
   // Beside a length of work ("2026-07-20 dirbau 6 val") only a figure with its
   // currency is pay; any other number there is a date, a distance, a quantity.
-  const timed = !rate && read.some((n) => n.time !== null);
+  const timed = (!rate || rate === "month") && read.some((n) => n.time !== null && !n.time.rate);
   const unit: StatedPayUnit = rate ?? "month";
   const nums = read.filter((n) => (n.time === null ? !timed || euroBeside(q, n) : n.time.rate));
   const figures = nums.filter((n) => n.value >= LOWEST[unit]);
@@ -187,7 +190,8 @@ export function readPayStatement(text: string): PayStatement {
     const min = figure(from[1]!);
     if (min !== null && ok(min)) return pay(min, null);
   }
-  const to = new RegExp(String.raw`${toWords}${CUR}${NUM}`).exec(q);
+  // English "set my pay to 20 euro" and Polish "to 20 euro" name the pay, not its ceiling.
+  const to = new RegExp(String.raw`(?!to\s)${toWords}${CUR}${NUM}`).exec(q);
   if (to) {
     const max = figure(to[1]!);
     if (max !== null && ok(max)) return pay(null, max);

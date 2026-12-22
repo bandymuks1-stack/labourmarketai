@@ -332,9 +332,6 @@ type Pattern = {
   noSeek?: true;
   /** A Swedish pattern: counted only in a Swedish sentence — see `sv()`. */
   sv?: true;
-  /** A rate as one's OWN pay: not counted where the sentence is about worked
-   *  time, an invoice, hiring or an offer — see `OTHER_RATE_RE`. */
-  ownRate?: true;
   /**
    * The map named beside what it should show (FN-12.1). Such a pattern lets
    * the map win over the route the sentence had; the router scores the rule
@@ -435,9 +432,6 @@ function p(source: string, weight = 1): Pattern {
 function pNoSeek(source: string, weight = 1): Pattern {
   return Object.assign(p(source, weight), { noSeek: true as const });
 }
-
-const pOwnRate = (source: string, weight: number): Pattern =>
-  Object.assign(pNoSeek(source, weight), { ownRate: true as const });
 
 /**
  * A SWEDISH pattern — `p()`, counted only when the sentence itself is Swedish
@@ -619,14 +613,11 @@ const PAY_RATE =
 const SMALL_RATE = `(?<!\\d|\\d[.,])(?!\\d{3})${PAY_RATE}`;
 const PAY_NOUN_WORD =
   "(atlyginim|atlygi|alg[aoųue]|uzdarb|lukest|gehalt|lohn|verdienst|salaris|loon|verdien|wynagrodz|pensj|zarob)\\w*|(salary|pay|wages?|earnings)\\b";
-/** A rate is said about much more than one's own pay: time already worked, an
- *  invoice, people being hired, a service or an offer. Those sentences keep the
- *  route they have (`Pattern.ownRate`). */
+/** An invoice, people being hired, a service or an offer: a rate there is not
+ *  the pay the person expects, whether or not another rule knows the sentence. */
 const OTHER_RATE_RE = new RegExp(
   fold(
-    "\\b(dirbau|dirbome|atidirb|isdirb|worked|gearbeitet|gewerkt|pracowal|przepracowal|arbetade|arbetat|jobbade|jobbat)|работал|" +
-      "(\\b(irasy|uzrasy|uzregistr|log|record|zapisz|noteer|registrer)\\w*|запиши|\\btrag\\w*).{0,20}\\d+\\s*(val|h\\b|hour|stunde|uur|uren|godz|час|timm)|" +
-      "\\b(saskait|invoice|rechnung|factuur|faktur)|сч[её]т|" +
+    "\\b(saskait|invoice|rechnung|factuur|faktur)|сч[её]т|" +
       "\\b(samdo|samdau|idarbin|hiring|hire|einstell|zatrudni|anstall)|\\bstellen\\b.{0,40}\\bein\\b|нанима|" +
       "\\b(siulau|siulome?|we\\s+(offer|pay)|i\\s+offer|mokame|ich\\s+biete|wir\\s+(bieten|zahlen)|bieden|bied|wij\\s+betalen|oferuje|placimy|erbjud)|предлага|" +
       "(\\b(sukur|paruos|pareng|create|make|prepare|draft|erstell|maak|stworz|przygotuj|skapa)|созда|подготов).{0,30}(pasiulym|offer|quote|angebot|ofert|предложен)",
@@ -3082,12 +3073,8 @@ const RULES: IntentRule[] = [
       // sv — "Min löneförväntan är 30000 till 35000 kr", "minst 30000 kr"
       svNoSeek("\\b(lon|lonen|lone(forvantan|krav|ansprak)\\w*|manadslon\\w*|timlon\\w*|ersattning\\w*)\\b.{0,60}\\d{3,}", 7),
       svNoSeek("\\b(minst|lagst)\\s+\\d[\\d\\s.]{2,}\\s*(kr|kronor|sek)\\b", 7),
-      // A RATE: the pay noun or "at least" beside it, or the unit as the pay's own
-      // name ("valandinis 204–500 eur", "Stundenlohn 25 Euro").
-      pOwnRate(`(\\b(${PAY_NOUN_WORD})|зарплат|оплат|заработ|оклад).{0,60}${SMALL_RATE}`, 7),
-      pOwnRate(`(\\b(maziausiai|ne\\s+maziau(\\s+(kaip|nei))?|bent|at\\s+least|mindestens|minimaal|co\\s+najmniej)|не\\s+менее|минимум)\\s+(€\\s*)?${PAY_RATE}`, 7),
-      pOwnRate("(\\b(valandin|hourly|stundenl|stundensatz|uurl|uurtarief|godzinow)|почасов|часов(ая|ой|ую))\\w*\\b.{0,60}\\d\\s*(eur|€|евро)", 7),
-      Object.assign(svNoSeek(`\\b(lon|lonen|timlon\\w*|ersattning\\w*)\\b.{0,60}${SMALL_RATE}`, 7), { ownRate: true as const }),
+      // The expectation itself named beside a rate: "mano atlyginimo lūkestis 18 eur/val".
+      pNoSeek(`(\\b(lukest|expect|gehaltsvorstell|lohnvorstell|verwacht|oczek)|ожида)\\w*.{0,60}${SMALL_RATE}`, 7),
     ],
   },
   {
@@ -4516,7 +4503,7 @@ export function isAvailabilityChangeRequest(text: string): boolean {
  */
 export function prewarmIntentRouter(): () => void {
   if (typeof window === "undefined") return () => {};
-  const pending = [...MAP_FALLBACK, ...RULES.flatMap((rule) => rule.patterns)];
+  const pending = [...OWN_RATE_FALLBACK, ...MAP_FALLBACK, ...RULES.flatMap((rule) => rule.patterns)];
   let cancelled = false;
   let handle: number | undefined;
   const idle: (cb: (d?: IdleDeadline) => void) => number =
@@ -4542,6 +4529,20 @@ export function prewarmIntentRouter(): () => void {
     else window.clearTimeout(handle);
   };
 }
+
+/**
+ * A RATE AS ONE'S OWN PAY, read only when no other rule claimed the sentence:
+ * the pay noun or "at least" beside it, or the unit as the pay's own name
+ * ("valandinis 204–500 eur", "Stundenlohn 25 Euro"). A rate is said about
+ * worked hours, crews and clients too ("Šiandien 8 valandos, valandinis
+ * 15 eur"); those sentences keep the route they have.
+ */
+const OWN_RATE_FALLBACK: readonly Pattern[] = [
+  pNoSeek(`(\\b(${PAY_NOUN_WORD})|зарплат|оплат|заработ|оклад).{0,60}${SMALL_RATE}`, 7),
+  pNoSeek(`(\\b(maziausiai|ne\\s+maziau(\\s+(kaip|nei))?|bent|at\\s+least|mindestens|minimaal|co\\s+najmniej)|не\\s+менее|минимум)\\s+(€\\s*)?${PAY_RATE}`, 7),
+  pNoSeek("(\\b(valandin|hourly|stundenl|stundensatz|uurl|uurtarief|godzinow)|почасов|часов(ая|ой|ую))\\w*\\b.{0,60}\\d\\s*(eur|€|евро)", 7),
+  svNoSeek(`\\b(lon|lonen|timlon\\w*|ersattning\\w*)\\b.{0,60}${SMALL_RATE}`, 7),
+];
 
 /**
  * THE MAP AS A FALLBACK (FN-12.1) — the map mentioned in passing, and the
@@ -4622,8 +4623,6 @@ export function classifyIntent(text: string): IntentMatch {
   const swedish = looksSwedish(text);
   const seeks = SEEK_GUARD_RE.test(q) || (swedish && SV_SEEK_GUARD_RE.test(q));
 
-  const otherRate = OTHER_RATE_RE.test(q);
-
   let best: IntentMatch = { intent: "unknown", score: 0, matched: [] };
   // The same contest without the patterns that name the map beside what it
   // shows: the route the sentence had before the map could take it.
@@ -4635,7 +4634,6 @@ export function classifyIntent(text: string): IntentMatch {
     for (const pattern of rule.patterns) {
       if (pattern.sv && !swedish) continue;
       if (pattern.noSeek && seeks) continue;
-      if (pattern.ownRate && otherRate) continue;
       const { re, weight } = pattern;
       if (re.test(q)) {
         score += weight;
@@ -4651,6 +4649,10 @@ export function classifyIntent(text: string): IntentMatch {
   const had = before.intent;
   if (best.intent === "market-map" && had !== "market-map" && had !== "unknown") {
     return { ...best, before: had };
+  }
+  if (best.intent === "unknown" && !seeks && !OTHER_RATE_RE.test(q)) {
+    const rate = OWN_RATE_FALLBACK.find((pattern) => (!pattern.sv || swedish) && pattern.re.test(q));
+    if (rate) return { intent: "pay-statement", score: rate.weight, matched: [rate.re.source] };
   }
   // NOTHING CLAIMED IT: the map answers the sentences `MAP_FALLBACK` names.
   if (best.intent === "unknown") {

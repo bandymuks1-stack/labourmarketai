@@ -106,6 +106,10 @@ describe("readPayStatement", () => {
     expect(min("Atlyginimas neto 1500 eur")).toEqual(["month", 1500, null]);
     expect(min("Salaris bruto 2800 euro")).toEqual(["month", 2800, null]);
     expect(min("Dirbu nuo 8 iki 17, valandinis 15 eur")).toEqual(["hour", 15, null]);
+    expect(min("Valandinis nuo 15 iki 20, geriausiai 18 eur")).toEqual(["hour", 15, 20]);
+    expect(min("Set my pay to 20 euro per hour")).toEqual(["hour", 20, null]);
+    expect(min("Darbo dienos atlyginimas 2500 eur per mėnesį")).toEqual(["month", 2500, null]);
+    expect(min("Valandinis įkainis 20 eur, per mėnesį 3200 eur")).toEqual("none");
     expect(min("alga nuo 20,4 iki 50 eur per val.")).toEqual(["hour", 20.4, 50]);
   });
 
@@ -167,6 +171,17 @@ describe("pay statements route to the work card, seeking keeps find-work", () =>
   it.each([
     ["Dirbau nuo 8 iki 17, valandinis 15 eur", "log-work"],
     ["Dirbau 8 val, atlyginimas 15 eur/val", "log-work"],
+    ["Šiandien 8 valandos, valandinis įkainis 15 eur", "log-work"],
+    ["8 val betonavimo, valandinis 15 eur", "log-work"],
+    ["Klojau plyteles 8 val, valandinis 15 eur", "log-work"],
+    ["Did 8 hours of tiling, hourly rate 20 euro", "log-work"],
+    ["Heute 8 Stunden, Stundenlohn 20 Euro", "log-work"],
+    ["Vandaag 8 uur, uurloon 20 euro", "log-work"],
+    ["Dziś 8 godzin, stawka godzinowa 20 euro", "log-work"],
+    ["Сегодня 8 часов, почасовая 15 евро", "log-work"],
+    ["We're recruiting painters, pay 20 euro per hour", "need-workers"],
+    ["Brigados valandinis 22 eur", "need-workers"],
+    ["Darbuotojui Jonui atlyginimas 15 eur/val", "need-workers"],
     ["Dirbau 8 val, valandinis įkainis 15 eur", "log-work"],
     ["Įrašyk 8 valandas, valandinis 15 eur", "log-work"],
     ["Worked 8 hours today at hourly rate 20 euro", "log-work"],
@@ -184,7 +199,7 @@ describe("pay statements route to the work card, seeking keeps find-work", () =>
   });
 
   it.each([
-    "Dirbu 40 val per savaitę, atlyginimas 15 eur/val",
+    "Dirbau 5 metus, mano atlyginimo lūkestis 18 eur/val",
     "Įrašyk atlyginimą 15 eur/val",
     "Wynagrodzenie 25 euro za godzinę na rękę",
     "Valandinis 204–500 eur į rankas",

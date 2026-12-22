@@ -1,4 +1,4 @@
-import { STATED_PAY_COLUMNS, statedPayOf, type StatedPayRow } from "@/lib/worker/stated-pay";
+import { STATED_PAY_COLUMNS, isStatedPayBasis, statedPayOf, type StatedPayRow } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
@@ -104,6 +104,8 @@ export async function getWorkerCriteriaSnapshot(
         .eq("worker_id", worker.id),
     ]);
 
+    const stated = (worker as StatedPayRow).pay_basis_preference;
+    const basis = isStatedPayBasis(stated) ? stated : null;
     return {
       hasWorkerProfile: true,
       // A failed count is unknown, never 0 (SEP-7).
@@ -111,6 +113,7 @@ export async function getWorkerCriteriaSnapshot(
       languages: ((languages.data ?? []) as { lang: string }[]).map((l) => l.lang),
       preferredCountries: (worker.preferred_countries as string[] | null) ?? [],
       pay: statedPayOf(worker as StatedPayRow),
+      payBasis: basis,
       availabilityStatus: (worker.availability_status as string | null) ?? null,
       availableFrom: (worker.available_from as string | null) ?? null,
       willingToRelocate: (worker.willing_to_relocate as boolean | null) ?? null,
