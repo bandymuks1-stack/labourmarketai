@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { WorkCardEditorLink } from "@/components/app/work-card-editor-link";
+
 /**
  * Per-export privacy toggle for the Verified CV (Full CV System v1).
  *
@@ -56,7 +58,14 @@ export function CvPrivateDetails({
             {rows.map((r) => (
               <div key={r.label} className="flex items-baseline gap-2">
                 <dt className="text-xs text-text-muted">{r.label}:</dt>
-                <dd className="text-sm text-text-primary">{r.value}</dd>
+                <dd className="text-sm text-text-primary">
+                  <WorkCardEditorLink
+                    className="inline-flex min-h-11 items-center rounded-control underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue print:min-h-0 print:no-underline"
+                    testid="cv-private-detail-edit"
+                  >
+                    {r.value}
+                  </WorkCardEditorLink>
+                </dd>
               </div>
             ))}
           </dl>

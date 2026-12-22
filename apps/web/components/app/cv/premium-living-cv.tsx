@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { PersonPortrait } from "@/components/app/identity/person-portrait";
+import { OwnFactLink } from "@/components/app/cv/own-fact-link";
 import { cn } from "@/lib/utils";
+import { WORK_CARD_EDITOR_HREF } from "@/lib/worker/work-card-anchor";
 
 /**
  * Living CV identity and canonical facts, before the detailed sections.
@@ -49,7 +51,11 @@ export function PremiumLivingCv({
   countryName = null,
   languages = [],
   actions,
+  own,
 }: {
+  /** The person's own CV: photo, professions, country and languages open
+   *  where each is edited. */
+  readonly own?: { readonly portraitLabel: string };
   readonly name: string;
   readonly eyebrow: string;
   readonly summary: string | null;
@@ -62,6 +68,22 @@ export function PremiumLivingCv({
   readonly actions?: ReactNode;
 }) {
   const flag = flagOf(countryCode);
+  const portrait = (
+    <PersonPortrait
+      name={name}
+      avatarUrl={portraitUrl}
+      initials={initials}
+      width="clamp(84px, 14vw, 140px)"
+      className="max-w-full"
+      testids={{ photo: "premium-cv-photo", monogram: "premium-cv-monogram" }}
+    />
+  );
+  const country = flag ? (
+    <>
+      <span className="leading-none text-text-primary" role="img" aria-label={countryName ?? countryCode ?? undefined} data-testid="premium-cv-card-flag">{flag}</span>
+      {countryName ? <span aria-hidden="true">{countryName}</span> : null}
+    </>
+  ) : null;
   return (
     <article className="flex min-w-0 flex-col gap-3 print:hidden sm:gap-4" data-testid="premium-living-cv">
       <section
@@ -70,14 +92,16 @@ export function PremiumLivingCv({
       >
         <LivingCvIdentityFrame testId="premium-cv-card">
           <div className="flex min-w-0 flex-col items-center">
-            <PersonPortrait
-              name={name}
-              avatarUrl={portraitUrl}
-              initials={initials}
-              width="clamp(84px, 14vw, 140px)"
-              className="max-w-full"
-              testids={{ photo: "premium-cv-photo", monogram: "premium-cv-monogram" }}
-            />
+            {own ? (
+              <OwnFactLink
+                href="/dashboard/profile?tab=details#profile-identity"
+                aria-label={own.portraitLabel}
+                className="max-w-full rounded-xl"
+                data-testid="premium-cv-portrait-change"
+              >
+                {portrait}
+              </OwnFactLink>
+            ) : portrait}
             <p aria-hidden="true" className="sr-only" data-testid="premium-cv-card-name">{name}</p>
             <p aria-hidden="true" className="sr-only" data-testid="premium-cv-card-profession">{eyebrow}</p>
           </div>
@@ -86,19 +110,24 @@ export function PremiumLivingCv({
         <div className="flex min-w-0 flex-col gap-2.5">
           <div className="min-w-0">
             <h1 className="break-words font-display text-[clamp(1.5rem,3.5vw,2.5rem)] font-semibold leading-tight tracking-tight text-text-primary" data-testid="premium-cv-name">{name}</h1>
-            <p className="mt-1 text-sm leading-relaxed text-text-secondary sm:text-base" data-testid="premium-cv-professions">{eyebrow}</p>
+            <p className="mt-1 text-sm leading-relaxed text-text-secondary sm:text-base" data-testid="premium-cv-professions">
+              {own ? <OwnFactLink href="/dashboard/profile?tab=edit#profile-edit">{eyebrow}</OwnFactLink> : eyebrow}
+            </p>
           </div>
           {flag || languages.length > 0 ? (
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               {flag ? (
-                <span className="mr-1 inline-flex min-h-7 items-center gap-1.5 text-sm text-text-secondary">
-                  <span className="leading-none text-text-primary" role="img" aria-label={countryName ?? countryCode ?? undefined} data-testid="premium-cv-card-flag">{flag}</span>
-                  {countryName ? <span aria-hidden="true">{countryName}</span> : null}
-                </span>
+                own ? (
+                  <OwnFactLink href={WORK_CARD_EDITOR_HREF} className="mr-1 gap-1.5 text-sm text-text-secondary" data-testid="premium-cv-country-link">{country}</OwnFactLink>
+                ) : (
+                  <span className="mr-1 inline-flex min-h-7 items-center gap-1.5 text-sm text-text-secondary">{country}</span>
+                )
               ) : null}
               {languages.length > 0 ? (
                 <span className="flex flex-wrap gap-1.5" data-testid="premium-cv-languages">
-                  {languages.map((l) => (
+                  {languages.map((l) => own ? (
+                    <OwnFactLink key={l} href="/dashboard/profile?tab=background#cv-languages" className="min-w-11 justify-center rounded-md border border-ink-600 bg-ink-700/40 px-2 text-meta font-medium text-text-secondary">{l}</OwnFactLink>
+                  ) : (
                     <span key={l} className="inline-flex min-h-7 items-center rounded-md border border-ink-600 bg-ink-700/40 px-2 text-meta font-medium text-text-secondary">{l}</span>
                   ))}
                 </span>
