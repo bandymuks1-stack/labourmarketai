@@ -16,6 +16,7 @@ import {
   toCanonicalDemand,
   type CanonicalDemand,
 } from "@/lib/demand/canonical-demand-model";
+import { opportunityBoardHref } from "@/lib/home/opportunity-focus";
 import { COUNTRY_CENTROID, listKnownCities } from "@/lib/location/city-coordinates";
 import { readOwnExperienceRelationships } from "@/lib/journal/professional-experience-read";
 import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
@@ -306,6 +307,7 @@ async function readDemand(
       cityLabel: row.location,
       quantity: row.team_size,
       roleText: row.role_or_work_type,
+      ownedByViewer: true,
       createdAt: row.created_at,
     });
     if (!mapped) continue;
@@ -335,6 +337,13 @@ async function readDemand(
       precision: placed.precision,
       provenance: placed.provenance,
       weight: row.quantity ?? 1,
+      // The viewer's own need opens where they manage it; any other need came
+      // through the worker board, so it opens there.
+      href: !row.ownedByViewer
+        ? opportunityBoardHref(row.id)
+        : employer.ok
+          ? `/dashboard/company/scouting?request=${row.id}`
+          : "/dashboard/buyer",
       period,
     });
   }
@@ -443,6 +452,8 @@ async function readWork(
       precision: placed.precision,
       provenance: placed.provenance,
       weight: 1,
+      // The person's own work history, where this record stands.
+      href: "/cv?tab=experience#cv-work-history",
       period,
     });
   }

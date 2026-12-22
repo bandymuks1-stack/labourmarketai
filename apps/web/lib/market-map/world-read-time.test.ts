@@ -198,3 +198,21 @@ describe("the person's own work places", () => {
     expect((await view("work", "past")).state.kind).toBe("error");
   });
 });
+
+describe("what a place on the map holds opens (owner order 2026-12-22)", () => {
+  const hrefs = (v: Awaited<ReturnType<typeof view>>) => v.clusters.flatMap((c) => c.members.map((m) => m.href)).sort();
+
+  it("a need from the worker board opens on that board; the viewer's own need opens where they manage it", async () => {
+    h.board = { data: [{ id: "need-1", role_text: "Tiler", country: "LT", team_size: 2, location_label: "Vilnius", created_at: null }] as unknown, error: null };
+    h.tables.customer_requests = {
+      error: null,
+      data: [{ id: "need-2", role_or_work_type: "Welder", country: "LT", team_size: 1, location: "Vilnius", created_at: null, kind: null, stated_time: null }],
+    };
+    expect(hrefs(await view("demand", "any"))).toEqual(["/dashboard/buyer", "/dashboard/opportunities?view=all#opp-need-1"]);
+  });
+
+  it("the person's own job opens their work history", async () => {
+    h.history = [job("1", {})];
+    expect(hrefs(await view("work", "any"))).toEqual(["/cv?tab=experience#cv-work-history"]);
+  });
+});
