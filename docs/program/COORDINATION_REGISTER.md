@@ -862,7 +862,11 @@ when GitHub does not return another PR's events, or when a Dependabot PR is
 what fills the queue. A PR leaves the count of 10 when it is marked ready for
 review. The writer never pauses a draft into a 31st parked PR, but converting a
 ready PR with a WAITING claim to draft is not limited; above 30 no new work is
-admitted.
+admitted. A parked PR marked ready while the queue is full is refused, but an
+edit made before GitHub lists that event can pass. Reopening a ready PR whose
+ACTIVE claim was never finished revives that claim without the check of 10.
+While GitHub does not return events, a PR taking a place can be refused; a later
+edit or a re-run clears it.
 
 The coordinator serializes reservations in the [existing lane issue](https://github.com/bandymuks1-stack/labourmarketai/issues/3265).
 Until verified #3801 activation, keep the current owner-authored lane entry
