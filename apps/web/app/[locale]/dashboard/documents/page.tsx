@@ -493,6 +493,15 @@ export default async function WorkerDocumentsPage({
       ? sp.edit
       : null;
   const editedDocument = editId ? await readOwnDocumentFields(editId) : null;
+  // Never start an empty form on a document already held: saving it would
+  // replace that document's dates and note with blanks.
+  const newDocument =
+    editId === null &&
+    inv.kind === "ok" &&
+    filters.type !== null &&
+    !inv.documents.some((d) => d.documentTypeSlug === filters.type && d.country === country)
+      ? { typeSlug: filters.type, country: country ?? undefined }
+      : undefined;
   const ownedTypeSlugs =
     inv.kind === "ok"
       ? [...new Set(inv.documents.map((d) => d.documentTypeSlug))]
@@ -720,9 +729,9 @@ export default async function WorkerDocumentsPage({
                 document the worker HOLDS (the note above stays honest about
                 files). Renders only when the schema is present (inv ok). */}
             <WorkerDocumentForm
-              key={editedDocument?.id ?? `${filters.type ?? ""}-${country ?? ""}`}
+              key={editedDocument?.id ?? `${newDocument?.typeSlug ?? ""}-${newDocument?.country ?? ""}`}
               editing={editedDocument !== null}
-              initial={editedDocument ?? { typeSlug: filters.type ?? undefined, country: country ?? undefined }}
+              initial={editedDocument ?? newDocument}
               labels={{
                 title: t("editor.title"),
                 typeLabel: t("editor.typeLabel"),

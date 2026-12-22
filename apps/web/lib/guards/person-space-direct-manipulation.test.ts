@@ -70,6 +70,10 @@ describe("a person's own space — what is seen is what opens", () => {
     const reader = read("lib/documents/document-centre.ts");
     const body = reader.slice(reader.indexOf("export async function readOwnDocumentFields"));
     expect(body.slice(0, body.indexOf("\n}\n"))).toMatch(/\.eq\("worker_id", workerId\)[\s\S]*\.eq\("id", documentId\)/);
+    // An empty form never starts on a document already held.
+    expect(read("app/[locale]/dashboard/documents/page.tsx")).toMatch(
+      /const newDocument =[\s\S]*?!inv\.documents\.some\(\(d\) => d\.documentTypeSlug === filters\.type && d\.country === country\)/,
+    );
     const form = read("components/app/worker-document-form.tsx");
     expect(form).toMatch(/name=\{editing \? undefined : "document_type_slug"\}/);
     expect(form).toMatch(/name=\{editing \? undefined : "country"\}/);
