@@ -12,14 +12,14 @@ const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
 
 type Row = Record<string, unknown>;
-const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], active: "" }));
+const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], active: "", perOrganization: false }));
 
 function table() {
   let rows = db.rows.filter((r) => !r.hidden);
   let patch: Row | null = null;
   // The unique index sees every row, hidden ones too.
   const taken = (r: Row) =>
-    db.rows.some((o) => o !== r && o.status === "draft" && r.status === "draft" && o.profile_id === r.profile_id && o.kind === patch?.kind);
+    db.rows.some((o) => o !== r && o.status === "draft" && r.status === "draft" && o.profile_id === r.profile_id && o.kind === patch?.kind && (!db.perOrganization || o.organization_id === r.organization_id));
   const run = () => {
     if (patch?.kind && rows.some(taken)) return { data: null, error: { code: "23505", message: "duplicate key" } };
     if (patch) for (const r of rows) Object.assign(r, patch);
@@ -93,6 +93,7 @@ const sent = () => JSON.stringify(rpc.mock.calls);
 
 beforeEach(() => {
   db.rows = [draftOf(A)];
+  db.perOrganization = false;
   rpc.mockReset();
   rpc.mockImplementation(async (name: string, args: Row) => {
     if (name === "save_customer_request") {
@@ -100,7 +101,7 @@ beforeEach(() => {
       db.rows.push({ id, profile_id: ME, kind: null, status: "draft", organization_id: null, country: null, title: args.p_title, payload: {} });
       return { data: id, error: null };
     }
-    const row = db.rows.find((r) => r.profile_id === ME && r.kind === args.p_kind && r.status === "draft")!;
+    const row = db.rows.find((r) => r.profile_id === ME && r.kind === args.p_kind && r.status === "draft" && (!db.perOrganization || [null, args.p_organization_id].includes(r.organization_id as null)))!;
     Object.assign(row, { title: args.p_title ?? row.title, payload: args.p_payload, organization_id: row.organization_id ?? args.p_organization_id });
     return { data: row.id, error: null };
   });
@@ -119,11 +120,14 @@ describe("acting for B while a draft of A is open", () => {
 
   const needOfB = { title: "Masons", capabilities: "Need of B", estimate: { rate: 31 } };
 
-  it("visible: refuses to save, before any write", async () => {
-    const before = structuredClone(db.rows);
+  it("visible: asks the index; with one draft per organization B gets its own", async () => {
+    const before = structuredClone(db.rows[0]);
     expect(await saveDemandDraftAction("company_request", needOfB)).toEqual({ refused: "other_organization" });
-    expect(rpc).not.toHaveBeenCalled();
-    expect(db.rows).toEqual(before);
+    expect(sent()).not.toMatch(/Masons|Need of B|31/);
+    db.perOrganization = true;
+    expect(await saveDemandDraftAction("company_request", needOfB)).toMatchObject({ payload: { capabilities: "Need of B" } });
+    expect(db.rows[0]).toEqual(before);
+    expect(db.rows.slice(1)).toMatchObject([{ kind: "company_request", organization_id: B, status: "draft" }]);
   });
 
   it("hidden: refuses to save, nothing of the need is sent, one empty draft at most is kept", async () => {
