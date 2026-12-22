@@ -615,14 +615,11 @@ const PAY_NOUN_WORD =
   "(atlyginim|atlygi|alg[aoųue]|uzdarb|lukest|gehalt|lohn|verdienst|salaris|loon|verdien|wynagrodz|pensj|zarob)\\w*|(salary|pay|wages?|earnings)\\b";
 /** An invoice, people being hired, a service or an offer: a rate there is not
  *  the pay the person expects, whether or not another rule knows the sentence. */
-const OTHER_RATE_RE = new RegExp(
-  fold(
-    "\\b(saskait|invoice|rechnung|factuur|faktur)|сч[её]т|" +
-      "\\b(samdo|samdau|idarbin|hiring|hire|einstell|zatrudni|anstall)|\\bstellen\\b.{0,40}\\bein\\b|нанима|" +
-      "\\b(siulau|siulome?|we\\s+(offer|pay)|i\\s+offer|mokame|ich\\s+biete|wir\\s+(bieten|zahlen)|bieden|bied|wij\\s+betalen|oferuje|placimy|erbjud)|предлага|" +
-      "(\\b(sukur|paruos|pareng|create|make|prepare|draft|erstell|maak|stworz|przygotuj|skapa)|созда|подготов).{0,30}(pasiulym|offer|quote|angebot|ofert|предложен)",
-  ).replace(/\\b/g, UB),
-  "u",
+const OTHER_RATE = p(
+  "\\b(saskait|invoice|rechnung|factuur|faktur|klient|client)|сч[её]т|клиент|" +
+    "\\b(samdo|samdau|idarbin|hiring|hire|einstell|zatrudni|anstall)|\\bstellen\\b.{0,40}\\bein\\b|нанима|" +
+    "\\b(siulau|siulome?|we\\s+(offer|pay)|i\\s+offer|mokame|ich\\s+biete|wir\\s+(bieten|zahlen)|bieden|bied|wij\\s+betalen|oferuje|placimy|erbjud)|предлага|" +
+    "(\\b(sukur|paruos|pareng|create|make|prepare|draft|erstell|maak|stworz|przygotuj|skapa)|созда|подготов).{0,30}(pasiulym|offer|quote|angebot|ofert|предложен)",
 );
 
 const RULES: IntentRule[] = [
@@ -3073,8 +3070,6 @@ const RULES: IntentRule[] = [
       // sv — "Min löneförväntan är 30000 till 35000 kr", "minst 30000 kr"
       svNoSeek("\\b(lon|lonen|lone(forvantan|krav|ansprak)\\w*|manadslon\\w*|timlon\\w*|ersattning\\w*)\\b.{0,60}\\d{3,}", 7),
       svNoSeek("\\b(minst|lagst)\\s+\\d[\\d\\s.]{2,}\\s*(kr|kronor|sek)\\b", 7),
-      // The expectation itself named beside a rate: "mano atlyginimo lūkestis 18 eur/val".
-      pNoSeek(`(\\b(lukest|expect|gehaltsvorstell|lohnvorstell|verwacht|oczek)|ожида)\\w*.{0,60}${SMALL_RATE}`, 7),
     ],
   },
   {
@@ -4541,6 +4536,8 @@ const OWN_RATE_FALLBACK: readonly Pattern[] = [
   pNoSeek(`(\\b(${PAY_NOUN_WORD})|зарплат|оплат|заработ|оклад).{0,60}${SMALL_RATE}`, 7),
   pNoSeek(`(\\b(maziausiai|ne\\s+maziau(\\s+(kaip|nei))?|bent|at\\s+least|mindestens|minimaal|co\\s+najmniej)|не\\s+менее|минимум)\\s+(€\\s*)?${PAY_RATE}`, 7),
   pNoSeek("(\\b(valandin|hourly|stundenl|stundensatz|uurl|uurtarief|godzinow)|почасов|часов(ая|ой|ую))\\w*\\b.{0,60}\\d\\s*(eur|€|евро)", 7),
+  // The expectation itself named beside a rate: "mano lūkestis 18 eur/val".
+  pNoSeek(`(\\b(lukest|expect|gehaltsvorstell|lohnvorstell|verwacht|oczek)|ожида)\\w*.{0,60}${SMALL_RATE}`, 7),
   svNoSeek(`\\b(lon|lonen|timlon\\w*|ersattning\\w*)\\b.{0,60}${SMALL_RATE}`, 7),
 ];
 
@@ -4650,7 +4647,7 @@ export function classifyIntent(text: string): IntentMatch {
   if (best.intent === "market-map" && had !== "market-map" && had !== "unknown") {
     return { ...best, before: had };
   }
-  if (best.intent === "unknown" && !seeks && !OTHER_RATE_RE.test(q)) {
+  if (best.intent === "unknown" && !seeks && /\d/.test(q) && !OTHER_RATE.re.test(q)) {
     const rate = OWN_RATE_FALLBACK.find((pattern) => (!pattern.sv || swedish) && pattern.re.test(q));
     if (rate) return { intent: "pay-statement", score: rate.weight, matched: [rate.re.source] };
   }

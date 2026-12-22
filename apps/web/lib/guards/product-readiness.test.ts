@@ -1138,7 +1138,9 @@ describe("no migration files added by this sprint", () => {
     // 2026-12-21 #2441 OI-63: the owner's live-payments switch, and the plan of an organization that pays by invoice. RED draft, needs-human-gate, NOT applied. Registered by exact name.
     expect(allSql.filter((f) => f === "20261221230000_live_payments_owner_switch_v1.sql")).toHaveLength(1);
     expect(allSql.filter((f) => f === "20261221231000_organization_invoice_plan_v1.sql")).toHaveLength(1);
-    const files = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql" && f !== "20261220194912_team_assignment_move_between_projects.sql" && f !== "20261221120000_access_check_plan_cache_v1.sql" && f !== "20261221230000_live_payments_owner_switch_v1.sql" && f !== "20261221231000_organization_invoice_plan_v1.sql");
+    // 2026-12-22 #4188 FN-4.5: pay stated per hour or day keeps its unit (three nullable columns on workers, save_worker_card_v2, one read function). RED draft, needs-human-gate, NOT applied. Registered by exact name.
+    expect(allSql.filter((f) => f === "20261222160000_worker_pay_rate_unit_v1.sql")).toHaveLength(1);
+    const files = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql" && f !== "20261220194912_team_assignment_move_between_projects.sql" && f !== "20261221120000_access_check_plan_cache_v1.sql" && f !== "20261221230000_live_payments_owner_switch_v1.sql" && f !== "20261221231000_organization_invoice_plan_v1.sql" && f !== "20261222160000_worker_pay_rate_unit_v1.sql");
     // Whatever the baseline count is at the start of the sprint, the
     // count must not grow during it. We capture the baseline here from
     // the merged state at sprint start. Bumped from 13 → 14 on the

@@ -192,6 +192,19 @@ describe("pay statements route to the work card, seeking keeps find-work", () =>
     ["Sukurk pasiūlymą klientui, valandinis 35 eur", null],
     ["Samdome dažytojus, atlyginimas 15 eur/val", null],
     ["Wir stellen Maler ein, Lohn 20 Euro pro Stunde", null],
+    ["Klientui nustatyk valandinį įkainį 35 eur", null],
+    ["Find me work, I expect 25 euro per hour", "find-work"],
+    ["Find a job, I expect 25 euro per hour", "find-work"],
+    ["Find candidates who expect up to 25 euro per hour", "candidates"],
+    ["Show candidates expecting under 25 euro per hour", "candidates"],
+    ["Candidate expects 25 euro per hour", "candidates"],
+    ["Kandidatų atlyginimo lūkestis iki 20 eur/val", "candidates"],
+    ["Pokaż kandydatów, oczekiwania do 25 euro za godzinę", "candidates"],
+    ["Worked 8 hours as expected, rate 20 euro per hour", "log-work"],
+    ["Работал дольше ожидаемого, 10 часов, 15 евро в час", "log-work"],
+    ["Darbuotojo lūkestis 18 eur/val", "need-workers"],
+    ["Galiu dirbti nuo pirmadienio, lūkestis 20 eur/val", "availability"],
+    ["Dirbau 5 metus, mano atlyginimo lūkestis 18 eur/val", "log-work"],
   ])("NEGATIVE: %s is not the person's own pay", (s, intent) => {
     const got = classifyIntent(s).intent;
     expect(got).not.toBe("pay-statement");
@@ -199,7 +212,8 @@ describe("pay statements route to the work card, seeking keeps find-work", () =>
   });
 
   it.each([
-    "Dirbau 5 metus, mano atlyginimo lūkestis 18 eur/val",
+    "Mano lūkestis 18 eur/val",
+    "I expect 25 euro per hour",
     "Įrašyk atlyginimą 15 eur/val",
     "Wynagrodzenie 25 euro za godzinę na rękę",
     "Valandinis 204–500 eur į rankas",

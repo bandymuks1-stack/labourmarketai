@@ -68,6 +68,7 @@ set local request.uid = '00000000-0000-0000-0000-0000000000e1';
 select pg_temp.is((select string_agg(id::text||pay_rate_min||pay_rate_unit, ',') from public.list_discoverable_worker_pay_rates_v1(array['00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000a2']::uuid[])),
   '00000000-0000-0000-0000-0000000000a120.40hour', 'employer');
 reset role;
+select pg_temp.is(has_function_privilege('anon','public.save_worker_card(text,date,text,text[],int,int)','execute')::text, 'false', 'anon older save');
 select pg_temp.is(has_function_privilege('anon','public.save_worker_card_v2(text,date,text,text[],text,numeric,numeric,text)','execute')::text, 'false', 'anon save');
 select pg_temp.is(has_function_privilege('anon','public.list_discoverable_worker_pay_rates_v1(uuid[])','execute')::text, 'false', 'anon list');
 select pg_temp.is(has_function_privilege('authenticated','public.save_worker_card(text,date,text,text[],int,int)','execute')::text, 'true', 'older save grant kept');

@@ -122,6 +122,12 @@ begin
 end;
 $$;
 
+-- The live grants, stated again: signed-in people only.
+revoke all on function public.save_worker_card(text, date, text, text[], int, int)
+  from public, anon, service_role;
+grant execute on function public.save_worker_card(text, date, text, text[], int, int)
+  to authenticated;
+
 create function public.save_worker_card_v2(
   p_availability_status text    default null,
   p_available_from      date    default null,
