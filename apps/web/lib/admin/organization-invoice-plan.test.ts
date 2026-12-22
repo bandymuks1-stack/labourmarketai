@@ -12,6 +12,9 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/superadmin", () => ({ isSuperadmin: vi.fn(async () => state.superadmin) }));
 vi.mock("@/lib/billing/tax-evidence-store", () => ({ markTaxEvidenceReviewed: vi.fn() }));
+const stripe = vi.hoisted(() => ({ id: "stripe_live", close: vi.fn() }));
+vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: async () => ({ id: stripe.id }), checkoutSessionEndedUnpaid: vi.fn() }));
+vi.mock("@/lib/billing/checkout-operations-store", () => ({ closeEndedOrganizationCheckouts: stripe.close }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({ auth: { getUser: async () => ({ data: { user: { id: "admin-1" } } }) } })),
 }));
@@ -41,6 +44,8 @@ beforeEach(() => {
   state.rpc = [];
   state.answer = { data: "granted", error: null };
   state.readError = false;
+  stripe.id = "stripe_live";
+  stripe.close.mockReset().mockResolvedValue(0);
 });
 
 describe("setOrganizationInvoicePlanAction", () => {
@@ -86,9 +91,29 @@ describe("setOrganizationInvoicePlanAction", () => {
     expect(await setOrganizationInvoicePlanAction({ ...input, validUntil: null })).toEqual({ ok: false, reason: "nothing_to_end" });
   });
 
+  it("a card checkout past its window: Stripe is asked, and the plan is written once more only if it ended unpaid", async () => {
+    const refused = { data: null, error: { code: "22023", message: "organization_has_open_checkout" } };
+    state.answer = refused;
+    expect(await setOrganizationInvoicePlanAction(input)).toEqual({ ok: false, reason: "organization_has_open_checkout" });
+    expect(state.rpc).toHaveLength(1);
+    stripe.close.mockImplementation(async (a: { organizationId: string }) => {
+      expect(a.organizationId).toBe(ORG);
+      state.answer = { data: "granted", error: null };
+      return 1;
+    });
+    expect(await setOrganizationInvoicePlanAction(input)).toEqual({ ok: true });
+    expect(state.rpc).toHaveLength(3);
+    stripe.close.mockClear();
+    stripe.id = "stripe_test";
+    state.answer = refused;
+    expect((await setOrganizationInvoicePlanAction(input)).ok).toBe(false);
+    expect(stripe.close).not.toHaveBeenCalled();
+  });
+
   it("says why the database refused", async () => {
     for (const [error, reason] of [
       [{ code: "22023", message: "organization_has_subscription" }, "organization_has_subscription"],
+      [{ code: "22023", message: "organization_has_open_checkout" }, "organization_has_open_checkout"],
       [{ code: "22023", message: "organization_has_no_owner" }, "organization_has_no_owner"],
       [{ code: "22023", message: "invalid_until" }, "invalid"],
       [{ code: "PGRST202", message: "not found" }, "needs_migration"],

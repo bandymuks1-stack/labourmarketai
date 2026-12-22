@@ -3142,7 +3142,8 @@
       "end": "Pārtraukt tagad",
       "invalid": "Pārbaudiet datumu un rēķina numuru.",
       "noOwner": "Šai organizācijai nav īpašnieka.",
-      "hasSubscription": "Šai organizācijai ir ar karti apmaksāts abonements. Vispirms atceliet to Stripe."
+      "hasSubscription": "Šai organizācijai ir ar karti apmaksāts abonements. Vispirms atceliet to Stripe.",
+      "openCheckout": "Šai organizācijai ir nepabeigts kartes maksājums. Mēģiniet vēlreiz pēc 45 minūtēm."
     },
     "tax": {
       "title": "[EN] Stripe Tax review",

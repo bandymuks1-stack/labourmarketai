@@ -60,7 +60,7 @@ vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({ subject: { type: "organization", id: "org-1" }, payerProfileId: "user-1", billingAuthority: true, role: "owner" })),
 }));
 vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })), ensureSubjectBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
-vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
+vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn(), checkoutSessionEndedUnpaid: vi.fn(async () => false) }));
 const plansRead = vi.hoisted(() => ({
   rows: [{ slug: "business", name_lt: null, name_en: null, price_eur_monthly: 95 }] as
     | { slug: string; name_lt: string | null; name_en: string | null; price_eur_monthly: number | null }[]
@@ -72,8 +72,10 @@ vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: vi
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openCheckoutOperation: vi.fn(),
   findOpenCheckoutForOtherPlan: vi.fn(async () => ({ kind: "none" })),
-  attachProviderSession: vi.fn(async () => undefined),
+  closeEndedOrganizationCheckouts: vi.fn(async () => 0),
+  attachProviderSession: vi.fn(async () => true),
   markCheckoutOperationFailed: vi.fn(async () => undefined),
+  markCheckoutOperationFailedWithoutSession: vi.fn(async () => undefined),
 }));
 
 import { getBillingProvider } from "@/lib/billing/provider";
@@ -84,6 +86,7 @@ import {
   attachProviderSession,
   findOpenCheckoutForOtherPlan,
   markCheckoutOperationFailed,
+  markCheckoutOperationFailedWithoutSession,
   openCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
 import { recordPaidTermsAcceptance } from "@/lib/billing/paid-terms-store";
@@ -280,6 +283,7 @@ describe("S1 (review of #4056) — no second paid organization subscription", ()
     expect((await res.json()).reason).toBe("checkout_open_for_other_plan");
     expect(otherOpen.mock.calls[0][0]).toEqual({
       scope: { type: "organization", id: "org-1" },
+      testMode: false,
       otherPlanKeys: ["company_business", "company_premium"],
     });
     expect(open).not.toHaveBeenCalled();
@@ -302,6 +306,27 @@ describe("S1 (review of #4056) — no second paid organization subscription", ()
     const res = await post({ planKey: "company_pilot" });
     expect(res.status).toBe(409);
     expect((await res.json()).reason).toBe("plan_change_required");
+    expect(createSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("a plan paid by invoice given while the checkout opens", () => {
+  const givenAfterOpen = () => {
+    let given = false;
+    open.mockImplementation(async () => { given = true; return { kind: "opened", operation: OP }; });
+    admit.mockImplementation(async (a: { planKey: string }) =>
+      given && a.planKey === "company_business"
+        ? { admit: false, reason: "subscription_exists", localStatus: "active", provider: "invoice_plan" }
+        : { admit: true, reason: "no_local_subscription" },
+    );
+  };
+  it("409, its operation is closed, no terms record, NO session", async () => {
+    givenAfterOpen();
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("subscription_exists");
+    expect(markCheckoutOperationFailed).toHaveBeenCalledWith("op-1", "subscription_exists");
+    expect(recordTerms).not.toHaveBeenCalled();
     expect(createSession).not.toHaveBeenCalled();
   });
 });
@@ -352,7 +377,7 @@ describe("operation identity → Stripe idempotency key + expires_at", () => {
     createSession.mockResolvedValue({ ok: false, reason: "idempotency_error" });
     const res = await post({ planKey: "company_pilot" });
     expect(res.status).toBe(400);
-    expect(markCheckoutOperationFailed).toHaveBeenCalledWith("op-1", "idempotency_error");
+    expect(markCheckoutOperationFailedWithoutSession).toHaveBeenCalledWith("op-1", "idempotency_error");
     expect(attachProviderSession).not.toHaveBeenCalled();
   });
 
@@ -594,6 +619,11 @@ describe("the switch to the organization's own customer (20261209210000)", () =>
     const response = await post({ planKey: "company_pilot" });
     expect(await response.json()).toMatchObject({ ok: true, reused: true });
     expect(attachProviderSession).toHaveBeenCalledWith(OP.id, "cs_found");
+    // The request that opened it failed meanwhile and closed it: no payment page.
+    vi.mocked(attachProviderSession).mockResolvedValueOnce(false);
+    const closed = await post({ planKey: "company_pilot" });
+    expect(closed.status).toBe(503);
+    expect((await closed.json()).url).toBeUndefined();
     expect(createSession).not.toHaveBeenCalled();
   });
   it("only releases a stale reservation after the scoped provider session expires", async () => {

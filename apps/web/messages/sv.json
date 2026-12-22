@@ -9951,7 +9951,8 @@
       "end": "Avsluta nu",
       "invalid": "Kontrollera datumet och fakturanumret.",
       "noOwner": "Organisationen har ingen ägare.",
-      "hasSubscription": "Organisationen har ett abonnemang som betalas med kort. Säg först upp det i Stripe."
+      "hasSubscription": "Organisationen har ett abonnemang som betalas med kort. Säg först upp det i Stripe.",
+      "openCheckout": "Organisationen har en oavslutad kortbetalning. Försök igen om 45 minuter."
     },
     "override": {
       "title": "Manuell pilotåtkomst",

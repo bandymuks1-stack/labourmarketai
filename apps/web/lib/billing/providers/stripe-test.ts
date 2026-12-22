@@ -706,7 +706,9 @@ export function createStripeProvider(): BillingProvider {
       try {
         const session = await client().checkout.sessions.retrieve(sessionId, {}, { timeout: 8000, maxNetworkRetries: 1 });
         if (session.status === "open" && session.url) return { ok: true as const, state: "open" as const, url: session.url };
-        return { ok: true as const, state: session.status === "complete" ? ("complete" as const) : ("expired" as const) };
+        // "expired" releases a double-payment guard: only Stripe's own word counts.
+        if (session.status !== "complete" && session.status !== "expired") return { ok: false as const, reason: "session_state_unknown" };
+        return { ok: true as const, state: session.status };
       } catch (e) {
         return { ok: false as const, reason: reasonFrom(e) };
       }

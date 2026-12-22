@@ -9951,7 +9951,8 @@
       "end": "End now",
       "invalid": "Check the date and the invoice number.",
       "noOwner": "This organization has no owner.",
-      "hasSubscription": "This organization has a card subscription. Cancel it in Stripe first."
+      "hasSubscription": "This organization has a card subscription. Cancel it in Stripe first.",
+      "openCheckout": "This organization has an unfinished card payment. Try again in 45 minutes."
     },
     "override": {
       "title": "Manual pilot access",

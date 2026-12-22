@@ -63,6 +63,18 @@ describe("scoped Stripe checkout VAT", () => {
     expect(sdk.update).not.toHaveBeenCalled();
     expect(vies).toHaveBeenCalledWith({ countryCode: "DE", number: "TESTONLY" });
   });
+  it("a session ended unpaid only when Stripe says 'expired'; anything unknown is no answer", async () => {
+    const ask = createStripeProvider().resumeCheckoutSession!;
+    for (const [fields, answer] of [
+      [{ status: "expired", url: null }, { ok: true, state: "expired" }],
+      [{ status: "complete", url: null }, { ok: true, state: "complete" }],
+      [{ status: "open", url: null }, { ok: false, reason: "session_state_unknown" }],
+      [{ status: null, url: null }, { ok: false, reason: "session_state_unknown" }],
+    ] as const) {
+      sdk.get.mockResolvedValue({ ...session, ...fields });
+      expect(await ask(session.id)).toEqual(answer);
+    }
+  });
   it("reuses only a session bound to the same org, order, customer and current decision", async () => {
     const resume = createStripeProvider().resumeOrganizationCheckout!;
     expect(await resume(resumeInput)).toEqual({ ok: true, state: "open", url: session.url, sessionId: session.id });

@@ -9951,7 +9951,8 @@
       "end": "Nu beëindigen",
       "invalid": "Controleer de datum en het factuurnummer.",
       "noOwner": "Deze organisatie heeft geen eigenaar.",
-      "hasSubscription": "Deze organisatie heeft een abonnement met kaartbetaling. Zeg dat eerst op in Stripe."
+      "hasSubscription": "Deze organisatie heeft een abonnement met kaartbetaling. Zeg dat eerst op in Stripe.",
+      "openCheckout": "Deze organisatie heeft een onvoltooide kaartbetaling. Probeer het over 45 minuten opnieuw."
     },
     "override": {
       "title": "Handmatige pilottoegang",

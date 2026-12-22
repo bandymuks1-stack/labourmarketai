@@ -78,6 +78,8 @@ describe("the plan of an organization that pays by invoice", () => {
   });
   it("never beside a card subscription, and never deletes a row", () => {
     expect(f).toMatch(/provider_subscription_id like 'sub\\_%'\s+and s\.status not in \('cancelled', 'expired'\)\) then\s+raise exception 'organization_has_subscription'/);
+    // Nor beside a card checkout that can still be paid; none may start before the commit.
+    expect(f).toMatch(/lock table public\.billing_checkout_operations in share mode;\s+if exists[\s\S]*c\.status in \('open', 'superseded'\)[\s\S]*raise exception 'organization_has_open_checkout'[\s\S]*raise exception 'organization_has_subscription'/);
     expect(f).not.toMatch(/\bdelete\b/i);
   });
 });

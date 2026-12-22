@@ -221,6 +221,7 @@ export default async function AdminBillingPage({
                 invalid: t("invoicePlan.invalid"),
                 organization_has_no_owner: t("invoicePlan.noOwner"),
                 organization_has_subscription: t("invoicePlan.hasSubscription"),
+                organization_has_open_checkout: t("invoicePlan.openCheckout"),
               },
             }}
           />

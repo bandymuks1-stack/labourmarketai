@@ -11,7 +11,7 @@ import {
   getPersonBillingConfig,
 } from "@/lib/billing/config";
 import { organizationBillingTaxSchema, type TaxBinding } from "@/lib/billing/organization-checkout-tax";
-import { getBillingProvider } from "@/lib/billing/provider";
+import { checkoutSessionEndedUnpaid, getBillingProvider } from "@/lib/billing/provider";
 import type { BillingProviderState } from "@/lib/billing/config-core";
 import { personAddOnPriceIdFor, testPriceIdFor } from "@/lib/billing/prices";
 import { startPersonAddOnCheckout } from "@/lib/billing/person-addon-checkout";
@@ -42,8 +42,10 @@ import { isActiveLocale } from "@/lib/i18n/config";
 import { verifyCheckoutPrice } from "@/lib/billing/checkout-price-check";
 import {
   attachProviderSession,
+  closeEndedOrganizationCheckouts,
   findOpenCheckoutForOtherPlan,
   markCheckoutOperationFailed,
+  markCheckoutOperationFailedWithoutSession,
   openCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
 import {
@@ -323,8 +325,11 @@ export async function POST(req: Request) {
     // become a second paid subscription if both were paid. Refused until that
     // session completes or expires; the same plan's open session is reused
     // below (same identity, same Stripe session). Fail closed when unreadable.
+    const endedUnpaid = (sessionId: string) => checkoutSessionEndedUnpaid(provider, sessionId);
+    await closeEndedOrganizationCheckouts({ organizationId: scope.id, testMode: config.testMode, endedUnpaid });
     const otherOpen = await findOpenCheckoutForOtherPlan({
       scope,
+      testMode: config.testMode,
       otherPlanKeys: PAID_ORGANIZATION_PLAN_KEYS.filter((k) => k !== planKey),
     });
     if (otherOpen.kind === "open") {
@@ -362,6 +367,7 @@ export async function POST(req: Request) {
     priceId,
     testMode: config.testMode,
     source: "web",
+    endedUnpaid: (sessionId) => checkoutSessionEndedUnpaid(provider, sessionId),
   });
   if (opened.kind === "error") {
     return NextResponse.json({ ok: false, reason: "checkout_unavailable", testMode: config.testMode }, { status: 503 });
@@ -374,6 +380,22 @@ export async function POST(req: Request) {
       { ok: false, reason: "checkout_open_by_colleague", testMode: config.testMode },
       { status: 409 },
     );
+  }
+  // The organization may have received a plan paid by invoice (or a paid
+  // subscription) since the admission above. The invoice grant refuses while an
+  // open operation exists (20261221231000); this read covers the other order.
+  if (scope.type === "organization" && isPaidOrganizationPlanKey(planKey)) {
+    const now = await Promise.all(
+      PAID_ORGANIZATION_PLAN_KEYS.map((key) => admitCheckout({ scope, planKey: key, testMode: config.testMode, provider })),
+    );
+    const held = now.find((a) => !a.admit);
+    if (held && !held.admit) {
+      if (opened.kind === "opened") await markCheckoutOperationFailed(opened.operation.id, held.reason);
+      return NextResponse.json(
+        { ok: false, reason: held.reason, testMode: config.testMode },
+        { status: held.reason === "subscription_exists" ? 409 : 503 },
+      );
+    }
   }
   // A REUSED operation may already have a payable session: only the request
   // that opened it may close it, else the next click mints a second one.
@@ -431,7 +453,7 @@ export async function POST(req: Request) {
     // A competing order for another plan can open between the admission read
     // and this reservation. Check again before touching the one customer's tax data.
     const competing = await findOpenCheckoutForOtherPlan({
-      scope, otherPlanKeys: PAID_ORGANIZATION_PLAN_KEYS.filter((key) => key !== planKey),
+      scope, testMode: config.testMode, otherPlanKeys: PAID_ORGANIZATION_PLAN_KEYS.filter((key) => key !== planKey),
     });
     if (competing.kind !== "none") {
       const reason = competing.kind === "open" ? "checkout_open_for_other_plan" : "checkout_unavailable";
@@ -459,7 +481,10 @@ export async function POST(req: Request) {
       if (tax.ok && resumed.state === "open") {
         if (!operation.providerSessionId) {
           if (!resumed.sessionId) return NextResponse.json({ ok: false, reason: "checkout_unavailable" }, { status: 503 });
-          await attachProviderSession(operation.id, resumed.sessionId);
+          // Closed meanwhile (the request that opened it failed): hand out no page.
+          if (!(await attachProviderSession(operation.id, resumed.sessionId))) {
+            return NextResponse.json({ ok: false, reason: "checkout_unavailable" }, { status: 503 });
+          }
         }
         return NextResponse.json({ ok: true, url: resumed.url, testMode: config.testMode, operationId: operation.id,
           reused: true, trialDays: trial.trial ? trial.days : null });
@@ -501,7 +526,7 @@ export async function POST(req: Request) {
   if (!result.ok) {
     // Close the identity so the next attempt gets a fresh one (an honest
     // provider refusal must not pin a dead key for 45 minutes).
-    if (operation && ownsOperation) await markCheckoutOperationFailed(operation.id, result.reason);
+    if (operation && ownsOperation) await markCheckoutOperationFailedWithoutSession(operation.id, result.reason);
     return NextResponse.json({ ok: false, reason: result.reason }, { status: 400 });
   }
   if (operation) await attachProviderSession(operation.id, result.sessionId);

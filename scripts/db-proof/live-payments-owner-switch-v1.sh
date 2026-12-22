@@ -156,6 +156,36 @@ $PSQL -c "update billing_subscriptions set status='active' where provider_subscr
 check "a company with a running card subscription: refused, whatever the plan" "REFUSED" "$(denied organization_has_subscription "$(give "$ORG2" company_premium)")"
 $PSQL -c "update billing_subscriptions set status='none' where provider_subscription_id='sub_dead'" >/dev/null
 check "  also while its first payment event has not arrived; its row is untouched" "REFUSED|none" "$(denied organization_has_subscription "$(give "$ORG2" company_business)")|$(su "select status from billing_subscriptions where provider_subscription_id='sub_dead'")"
+$PSQL -c "update billing_subscriptions set status='cancelled' where provider_subscription_id='sub_dead'" >/dev/null
+op() { su "delete from billing_checkout_operations; insert into billing_checkout_operations (owner_id, organization_id, scope_key, plan_key, provider_price_id, idempotency_key, status, test_mode, expires_at) values ('$USR','$ORG','organization:$ORG','company_pilot','price_1','k1','$1',$2,now()+interval '$3');" >/dev/null; }
+op open false '40 minutes'
+check "a card checkout that can still be paid: refused, whatever the plan" "REFUSED|none" "$(denied organization_has_open_checkout "$(give "$ORG" company_business)")|$(plan_of "$ORG")"
+op open false '-10 minutes'
+check "  also just after it closed, while its result may be on the way" "REFUSED" "$(denied organization_has_open_checkout "$(give "$ORG" company_business)")"
+check "  another organization is not affected" "granted" "$(give "$ORG2" company_business)"
+op superseded false '-10 minutes'
+check "  also one replaced without Stripe's answer" "REFUSED" "$(denied organization_has_open_checkout "$(give "$ORG" company_business)")"
+op expired false '40 minutes'; check "an ended checkout does not block" "granted" "$(give "$ORG" company_business)"
+op open true '40 minutes';     check "a TEST checkout does not block" "granted" "$(give "$ORG" company_business)"
+op open false '-4 days';       check "a forgotten one stops blocking after three days" "granted" "$(give "$ORG" company_business)"
+su "delete from billing_checkout_operations" >/dev/null
+# Both at once: the plan is written but not committed when a checkout is recorded.
+printf 'begin; set role service_role;\nselect %s;\nselect pg_sleep(3); commit;\n' "$FN('$ORG','company_pilot',now()+interval '1 year','INV-9','$ADM')" | $PSQL -f - >/dev/null 2>&1 & GRANT=$!
+sleep 1
+check "a checkout started during the grant waits, and then sees the plan" "t|company_pilot" \
+  "$(su "do \$q\$ begin perform set_config('x.t0', clock_timestamp()::text, false); insert into billing_checkout_operations (owner_id, organization_id, scope_key, plan_key, provider_price_id, idempotency_key, test_mode, expires_at) values ('$USR','$ORG','organization:$ORG','company_premium','price_1','k2',false,now()+interval '40 minutes'); end \$q\$; select clock_timestamp() - current_setting('x.t0')::timestamptz > interval '1 second';")|$(plan_of "$ORG")"
+wait $GRANT; su "delete from billing_checkout_operations" >/dev/null
+# The webhook writes the subscription, then completes the operation, while the grant waits for the lock.
+op open false '40 minutes'
+su "update billing_subscriptions set status='cancelled' where organization_id='$ORG'" >/dev/null
+printf "begin; update billing_checkout_operations set updated_at=now(); select pg_sleep(2);\ninsert into billing_subscriptions (owner_id, organization_id, plan_key, provider_subscription_id, status, test_mode) values ('$USR','$ORG','company_premium','sub_late','none',false); update billing_checkout_operations set status='completed'; commit;\n" | $PSQL -f - >/dev/null 2>&1 & HOOK=$!
+sleep 1
+check "a payment recorded while the grant waits: refused, never both" "REFUSED|none" "$(denied organization_has_subscription "$(give "$ORG" company_business)")|$(plan_of "$ORG")"
+wait $HOOK; su "delete from billing_checkout_operations; delete from billing_subscriptions where provider_subscription_id='sub_late'" >/dev/null
+printf "begin; lock table billing_checkout_operations in row exclusive mode; select pg_sleep(5); commit;\n" | $PSQL -f - >/dev/null 2>&1 & HOLD=$!
+sleep 1; check "a stuck checkout write stops the grant after three seconds, not for ever" "REFUSED" "$(denied 'lock timeout' "$(give "$ORG" company_business)")"
+wait $HOLD
+give "$ORG" company_business >/dev/null
 
 echo; echo "== 8. rollback ================================================================"
 run_file "$R/$PLAN.down.sql"
