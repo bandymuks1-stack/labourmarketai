@@ -13,6 +13,12 @@ import { storedAnalytics } from "./first-visit-consent";
  *   G-1 (6.18)  the waitlist takes a REAL submit: one synthetic address is
  *               sent twice to the site's own endpoint and both answers are the
  *               same. Anon only, no mail is sent by this path.
+ *   G-1b (7.1)  while online payment is closed, a signed-out phone visitor
+ *               orders START from the plan's own card. Writes ONE tagged row
+ *               in the request queue and raises the real internal alert; the
+ *               coordinator reads that row after the run. The site takes three
+ *               such requests per address in 15 minutes, so this is not in the
+ *               request-doors walk, which already sends three.
  *   G-2 (9.18)  the public JSON APIs answer as designed: /api/health and the
  *               public claims contract are open JSON; the signed-in search API
  *               refuses an anonymous caller and answers JSON to a signed-in one.
@@ -178,6 +184,43 @@ test("G-1 (6.18). the waitlist keeps a real submit, and a repeat of the same add
   expect(second, "a repeat answers exactly like a new address (no list-membership oracle)").toEqual(first);
   console.log(`[waitlist] run ${RUN}: accepted twice, identical answers`);
   await ctx.close();
+});
+
+test("G-1b (7.1). a signed-out visitor orders a plan from the pricing page on a phone", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "lt-LT" });
+  const page = await ctx.newPage();
+  const stripe: string[] = [];
+  page.on("request", (r) => {
+    if (/(^|\.)stripe\.com$/.test(new URL(r.url()).hostname)) stripe.push(r.url());
+  });
+  try {
+    await page.goto("/lt/pricing");
+    const card = page.getByTestId("pricing-plan-business");
+    await expect(card).toBeVisible({ timeout: 60_000 });
+    // Only the card's own state excuses a missing order button.
+    test.skip((await card.getAttribute("data-open")) === "true", "online payment is open: the card takes no order request");
+    const form = card.getByTestId("plan-request-form");
+    await expect(async () => {
+      if (!(await form.isVisible())) await card.getByTestId("plan-request-open-business").click({ timeout: 5_000 });
+      await expect(form).toBeVisible({ timeout: 2_000 });
+    }, "the plan can be ordered while online payment is closed").toPass({ timeout: 60_000 });
+    const openedAt = Date.now();
+    await form.locator('[name="name"]').fill(`QA-SYNTHETIC R${RUN} UAB`);
+    await form.locator('[name="email"]').fill(`qa.synthetic+${RUN}.plan@example.invalid`);
+    await form.locator('[name="country"]').selectOption("LT");
+    // A form sent inside the anti-bot interval answers "received" and stores nothing.
+    await expect.poll(() => Date.now() - openedAt, { timeout: 10_000, intervals: [250] }).toBeGreaterThan(4_000);
+    await form.getByTestId("plan-request-send").click();
+    const received = card.getByTestId("plan-request-received");
+    const problem = card.getByTestId("plan-request-problem");
+    await expect(received.or(problem)).toBeVisible({ timeout: 60_000 });
+    if (await problem.isVisible()) throw new Error(`the order was refused: ${await problem.innerText()}`);
+    expect(page.url(), "nobody is sent to sign up").toContain("/lt/pricing");
+    expect(stripe, "no request went to Stripe").toEqual([]);
+    console.log(`[plan-order] run ${RUN}: received`);
+  } finally {
+    await ctx.close();
+  }
 });
 
 test("G-2 (9.18). the public JSON APIs answer as designed, anonymous and signed in", async ({ browser, playwright }) => {
