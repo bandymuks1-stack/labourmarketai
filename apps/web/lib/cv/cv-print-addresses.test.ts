@@ -303,6 +303,30 @@ describe("the confirmed hours open the records they are made of", () => {
     });
   }
 
+  it("each part of the hours breakdown opens the records it is made of", async () => {
+    const input = { journalHours: 8, periods: [ATTESTED, { hours: 40, attested: false, from: "2030-05-01", to: "2030-05-31" }] };
+    const cv = {
+      ...FULL, professionalExperience: historyOf(input),
+      organizationHistory: [{
+        key: "o", organizationName: "Timber Company", project: null, place: null, clients: [], relationshipKind: null, sourceKind: null, sourceLabel: null,
+        reconstructed: false, dayHours: null, dayRecords: 0, periodHours: 130, periodRecords: 2, from: null, to: null, proof: [], attestedByRole: null, contested: false,
+      }],
+    } as unknown as VerifiedCvData;
+    const page = await html({ tab: "overview" }, cv);
+    const states = page.slice(page.indexOf('data-testid="cv-evidence-legend"')).split("data-evidence-state=").slice(1);
+    const recordsOf = (state: string) =>
+      (states.find((s) => s.startsWith(`"${state}"`)) ?? "").split('data-testid="cv-evidence-record"').slice(1)
+        .map((r) => ({ href: /href="([^"]*)"/.exec(r)?.[1]?.replaceAll("&amp;", "&"), hours: Number(/>([\d.]+) h</.exec(r)?.[1]) }));
+    const organization = "/en/cv?tab=experience#cv-organization-history";
+    expect(recordsOf("reported")).toEqual([{ href: organization, hours: 40 }]);
+    expect(recordsOf("confirmed")).toEqual([
+      // The person's own entries: this job, this project, confirmed.
+      { href: `/en/dashboard/journal?review=confirmed&to=2031-06-01&job=${JOB}&project=${PROJECT}#journal-focused-records`, hours: 8 },
+      { href: organization, hours: 90 },
+    ]);
+    expect(onPaper(page).paperLinks).toEqual([]);
+  });
+
   it("with nothing confirmed the register says so", async () => {
     const cv = { ...FULL, proof: [], professionalExperience: historyOf({ journalHours: 0, periods: [{ ...ATTESTED, attested: false }] }) } as VerifiedCvData;
     const page = await html({ tab: "reviews" }, cv);

@@ -44,7 +44,7 @@ import { Suspense } from "react";
 import { CvMarketReach } from "@/components/app/cv/cv-market-reach";
 import { bestEvidencedProfession } from "@/lib/opportunities/adjacent-directions";
 import { CvSkillOverview, CvEvidenceMix, CvProjectCards, CvTimeline, type CvSkillOverviewRow, type CvEvidenceSlice } from "@/components/app/cv/cv-overview-analytics";
-import { confirmedHoursRows } from "@/lib/cv/confirmed-hours";
+import { hoursRowsInState } from "@/lib/cv/confirmed-hours";
 import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
 import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { ScreenLink } from "@/components/app/cv/screen-link";
@@ -826,21 +826,26 @@ export default async function VerifiedCvPage({
       c.automatic ? tTier("autoConfirmQualifier") : null,
       c.selfConfirmed ? tTier("selfConfirmQualifier") : null,
     ].filter(Boolean).join(" · ");
-  // THE CONFIRMED HOURS, by the record that holds them: the person's journal
+  // THE HOURS IN ONE STATE, by the record that holds them: the person's journal
   // and the organizations' own records stay apart, each saying which it is.
-  const confirmedHours = confirmedHoursRows(experience).map(({ line: l, hours }) => {
+  const hoursRowsOf = (state: CvEvidenceSlice["key"]) => hoursRowsInState(experience, state).map(({ line: l, hours }) => {
     const journal = l.source === "journal";
-    const confirmations = journal
+    const confirmations = journal && state === "confirmed"
       ? cv.proof.filter((c) => c.engagementId === l.engagementContextId && (c.projectId ?? null) === l.projectId)
       : [];
     const job = l.engagementContextId ? cv.workHistory.find((e) => e.id === l.engagementContextId) : undefined;
-    const project = l.projectName ?? confirmations.find((c) => c.projectTitle)?.projectTitle ?? null;
+    const project = l.projectName ??
+      (journal ? cv.proof.find((c) => c.projectTitle && (c.projectId ?? null) === l.projectId && (l.projectId || confirmations.includes(c))) : undefined)?.projectTitle ?? null;
     const title =
       l.organizationName ??
       job?.orgName ??
       (l.engagementContextId && endedUnnamed.has(l.engagementContextId) ? tJournal("unnamedOrganization.ended") : null) ??
       project ?? job?.title ?? l.place ?? l.label ?? tPremium("untitled");
     const span = [...new Set([formatUtcDate(l.from, locale), formatUtcDate(l.to, locale)])].filter(Boolean).join(" – ");
+    // Entries that an organization's period already counts are not in these
+    // hours, and the journal cannot leave them out: then the job is opened.
+    const partlyCounted = journal && experience?.lines.some((o) =>
+      o.source === "journal" && !o.counted && o.engagementContextId === l.engagementContextId && o.projectId === l.projectId);
     return {
       key: l.key,
       source: l.source,
@@ -857,9 +862,14 @@ export default async function VerifiedCvPage({
         confirmations.length > 0 && confirmations.every((c) => c.selfConfirmed) ? tTier("selfConfirmQualifier") : null,
         l.contested ? tOrgHist("contested") : null,
       ].filter(Boolean).join(" · "),
-      href: !journal && cv.organizationHistory?.length ? "/cv?tab=experience#cv-organization-history" : null,
+      href: !journal
+        ? cv.organizationHistory?.length ? "/cv?tab=experience#cv-organization-history" : null
+        : partlyCounted
+          ? job ? `/cv?tab=experience#cv-history-${job.id}` : null
+          : journalRecordReviewHref(state === "confirmed" ? "confirmed" : "actual", { startIso: null, endIso: todayIso, work: l }),
     };
   });
+  const confirmedHours = hoursRowsOf("confirmed");
   // Only a project page that already serves this person becomes a link.
   const openableProjects = new Set(
     projectRecords.count > 0 ? (await listWorkerProjects()).map((p) => p.projectId) : [],
@@ -967,6 +977,7 @@ export default async function VerifiedCvPage({
         label: tPremium(`analytics.states.${key}`),
         hours: experience.ledger.byState[key],
         value: premiumHours(experience.ledger.byState[key]),
+        records: key === "confirmed" ? confirmedHours : hoursRowsOf(key),
       })) : [];
   const openPeriodNote = result.openRecordedPeriod ? t("organizationPeriodInProgress") : null;
   const evidenceScope = [
