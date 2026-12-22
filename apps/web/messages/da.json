@@ -1071,7 +1071,8 @@
       "window": {
         "today": "I dag",
         "week": "Seneste syv dage",
-        "month": "Seneste tredive dage"
+        "month": "Seneste tredive dage",
+        "all": "Hele perioden"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Denne rapport kræver en organisationskontekst. Skift til dit virksomhedsområde for at se den.",
@@ -15529,7 +15530,7 @@
       "pulseTitle": "Hvad der sker",
       "pulseToday": "Journalposter i dag",
       "pulseEvidence": "Dokumentation",
-      "pulseEvidenceValue": "{entries, plural, one {# journalpost} other {# journalposter}} · {photos, plural, one {# foto} other {# fotos}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# journalpost} other {# journalposter}}</list> · <gallery>{photos, plural, one {# foto} other {# fotos}}</gallery>",
       "pulseTasks": "Opgaver",
       "pulseTasksValue": "{open} åbne · {overdue} forsinkede",
       "pulseReadiness": "Parathed",

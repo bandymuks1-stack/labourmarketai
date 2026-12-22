@@ -1071,7 +1071,8 @@
       "window": {
         "today": "Today",
         "week": "Last seven days",
-        "month": "Last thirty days"
+        "month": "Last thirty days",
+        "all": "All time"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "This report needs an organisation context. Switch to your company workspace to see it.",
@@ -15990,7 +15991,7 @@
       "pulseTitle": "What is happening",
       "pulseToday": "Entries today",
       "pulseEvidence": "Evidence",
-      "pulseEvidenceValue": "{entries, plural, one {# entry} other {# entries}} · {photos, plural, one {# photo} other {# photos}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# entry} other {# entries}}</list> · <gallery>{photos, plural, one {# photo} other {# photos}}</gallery>",
       "pulseTasks": "Tasks",
       "pulseTasksValue": "{open} open · {overdue} overdue",
       "pulseReadiness": "Readiness",

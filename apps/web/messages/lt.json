@@ -1071,7 +1071,8 @@
       "window": {
         "today": "Šiandien",
         "week": "Paskutinės septynios dienos",
-        "month": "Paskutinės trisdešimt dienų"
+        "month": "Paskutinės trisdešimt dienų",
+        "all": "Visas laikas"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Šiai ataskaitai reikia organizacijos konteksto. Perjunkite į savo įmonės erdvę.",
@@ -15990,7 +15991,7 @@
       "pulseTitle": "Kas vyksta",
       "pulseToday": "Šiandien įrašų",
       "pulseEvidence": "Įrodymai",
-      "pulseEvidenceValue": "{entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}} · {photos, plural, one {# nuotrauka} few {# nuotraukos} other {# nuotraukų}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}}</list> · <gallery>{photos, plural, one {# nuotrauka} few {# nuotraukos} other {# nuotraukų}}</gallery>",
       "pulseTasks": "Užduotys",
       "pulseTasksValue": "{open} atvirų · {overdue} vėluoja",
       "pulseReadiness": "Pasirengimas",

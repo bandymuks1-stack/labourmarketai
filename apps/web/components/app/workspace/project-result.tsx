@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { PersonName } from "@/components/app/identity/person-name";
 import { Link } from "@/lib/i18n/navigation";
+import { journalReportHref } from "@/lib/journal/journal-report-href";
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
 import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import {
@@ -650,7 +651,12 @@ function Pulse({
       <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{t("pulseTitle")}</h3>
       <dl className="flex flex-col gap-1 text-support">
         <Row label={t("pulseToday")} value={pulse.entriesToday === null ? "—" : String(pulse.entriesToday)} href={operations && pulse.entriesToday && pulse.entriesListed ? `/dashboard/reports?view=journal&journalWindow=today&project=${projectId}#journal` : null} />
-        <Row label={t("pulseEvidence")} value={t("pulseEvidenceValue", { entries: pulse.evidenceEntries, photos: pulse.evidencePhotos })} href={operations && pulse.evidencePhotos > 0 ? `${projectRoute(projectId)}#project-gallery` : null} />
+        <Row label={t("pulseEvidence")} value={t.rich("pulseEvidenceValue", {
+          entries: pulse.evidenceEntries,
+          photos: pulse.evidencePhotos,
+          list: evidenceDoor(operations && pulse.evidenceListed && pulse.evidenceEntries > 0 ? journalReportHref({ window: "all", recordedOn: projectId }) : null),
+          gallery: evidenceDoor(operations && pulse.evidencePhotos > 0 ? `${projectRoute(projectId)}#project-gallery` : null),
+        })} />
         <Row label={t("pulseTasks")} value={t("pulseTasksValue", { open: pulse.tasksOpen, overdue: pulse.tasksOverdue })} href={operations && pulse.tasksOpen > 0 ? `/dashboard/tasks?project=${projectId}&status=open` : null} />
         {pulse.readinessTotal > 0 && (
           <Row label={t("pulseReadiness")} value={`${pulse.readinessChecked}/${pulse.readinessTotal}`} href={operations && `${operations}#ops-workers`} />
@@ -767,22 +773,30 @@ function StatusWord({ status }: { status: ProjectStatus | null }) {
 // Shared presentation pieces
 // ═══════════════════════════════════════════════════════════════════════════
 
-function Row({ label, value, href = null }: { label: string; value: string; href?: string | null }) {
+function RowDoor({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href as "/dashboard"}
+      prefetch={false}
+      className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+    >
+      {children}
+    </Link>
+  );
+}
+
+/** One part of a figure, opening its own records when it has any. */
+const evidenceDoor = (href: string | null) =>
+  function EvidencePart(chunks: ReactNode) {
+    return href ? <RowDoor href={href}>{chunks}</RowDoor> : chunks;
+  };
+
+function Row({ label, value, href = null }: { label: string; value: ReactNode; href?: string | null }) {
   return (
     <div className="flex justify-between gap-3">
       <dt className="text-text-muted">{label}</dt>
       <dd className="text-text-primary">
-        {href ? (
-          <Link
-            href={href as "/dashboard"}
-            prefetch={false}
-            className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
-          >
-            {value}
-          </Link>
-        ) : (
-          value
-        )}
+        {href ? <RowDoor href={href}>{value}</RowDoor> : value}
       </dd>
     </div>
   );

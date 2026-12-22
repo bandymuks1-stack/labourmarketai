@@ -14,6 +14,7 @@ import {
   type JournalWindowReport,
   type JournalWindowWorkTime,
 } from "@/lib/journal/journal-window-report";
+import { journalReportHref } from "@/lib/journal/journal-report-href";
 import {
   getReportsView,
   REPORT_PROJECT_STATUSES,
@@ -32,6 +33,7 @@ import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
 import { ExplainMore } from "@/components/app/premium/disclosure";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { JournalRecordLines } from "@/components/app/reports/journal-record-lines";
 import { CrewHoursForm } from "@/components/app/reports/crew-hours-form";
 import { isEmployerContextFailure, resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import type { DemandFigure } from "@/lib/company/org-demand-rollup";
@@ -99,21 +101,25 @@ const LINK_CLASS =
 const EMPTY_CLASS =
   "rounded-md border border-dashed border-ink-500 p-3 text-sm text-text-secondary";
 
-/** The part of the journal report a figure opened: one project's workers,
- *  approved entries only, or both. */
-interface JournalNarrowed {
-  readonly projectId: string | null;
-  readonly confirmed: boolean;
+/** Which entries of the window the journal report holds. */
+interface JournalScope {
+  /** One project's assigned workers. */
+  readonly projectId?: string | null;
+  /** The entries recorded on one project. */
+  readonly recordedOn?: string | null;
+  readonly confirmed?: boolean;
+  /** One person's entries, listed one by one. */
+  readonly personId?: string | null;
+}
+
+/** The part of the journal report a figure opened. */
+interface JournalNarrowed extends JournalScope {
   readonly label: string;
   readonly clearLabel: string;
 }
 
-function journalHref(to: {
-  readonly window: JournalWindowKey;
-  readonly projectId?: string | null;
-  readonly confirmed?: boolean;
-}): string {
-  return `/dashboard/reports?view=journal&journalWindow=${to.window}${to.projectId ? `&project=${to.projectId}` : ""}${to.confirmed ? "&entries=confirmed" : ""}#journal`;
+function journalHref(to: JournalScope & { readonly window: JournalWindowKey }): string {
+  return journalReportHref(to);
 }
 
 type Translate = Awaited<ReturnType<typeof getTranslations>>;
@@ -202,6 +208,10 @@ export default async function ReportsHubPage({
     view?: string;
     /** The journal section narrowed to one project's assigned workers. */
     project?: string;
+    /** The journal section narrowed to the entries recorded on one project. */
+    recordedOn?: string;
+    /** The journal section narrowed to one person, entry by entry. */
+    person?: string;
     /** "confirmed" = the journal section narrowed to approved entries. */
     entries?: string;
     /** The league view: one kind of work, one period, one named measure. */
@@ -273,7 +283,10 @@ export default async function ReportsHubPage({
   const currentOrg = company.kind === "ok" ? company.organizationId : null;
   // `workTime` — the per-member hours roll-up (issue #1689, owner §14) rides
   // the same read; the collapsed tile above stays count-sized.
-  const projectId = section.key === "journal" && UUID_RE.test(sp.project ?? "") ? sp.project! : null;
+  const journalId = (raw: string | undefined) => (section.key === "journal" && UUID_RE.test(raw ?? "") ? raw! : null);
+  const recordedOn = journalId(sp.recordedOn);
+  const projectId = recordedOn ? null : journalId(sp.project);
+  const personId = journalId(sp.person);
   const confirmedOnly = section.key === "journal" && sp.entries === "confirmed";
   const [windowReport, project] =
     view.kind === "org" && section.key === "journal" && journalWindowKey !== null
@@ -281,25 +294,34 @@ export default async function ReportsHubPage({
           getJournalWindowReport(journalWindowKey, undefined, {
             workTime: true,
             confirmedOnly,
+            recordedOnProjectId: recordedOn,
+            workerId: personId,
           }),
-          projectId ? getProjectOperations(projectId) : null,
+          recordedOn ?? projectId ? getProjectOperations((recordedOn ?? projectId)!) : null,
         ])
       : [null, null];
   // A project the caller does not manage has no list here, never everybody's.
   const journalDetail: JournalWindowReport | null =
-    windowReport === null || projectId === null
+    windowReport === null || (projectId === null && recordedOn === null)
       ? windowReport
+      : recordedOn
+        ? project && project.project.organizationId === currentOrg
+          ? windowReport
+          : { applied: false, reason: "error" }
       : project
         ? journalWindowOfWorkers(windowReport, project.workers.map((w) => w.workerId))
         : { applied: false, reason: "error" };
   const journalNarrowed: JournalNarrowed | null =
-    projectId === null && !confirmedOnly
+    projectId === null && recordedOn === null && personId === null && !confirmedOnly
       ? null
       : {
           projectId,
+          recordedOn,
+          personId,
           confirmed: confirmedOnly,
           label: [
-            projectId === null
+            personId !== null && journalDetail?.applied ? (journalDetail.workers[0]?.name ?? null) : null,
+            projectId === null && recordedOn === null
               ? null
               : (project?.project.title ?? (await getTranslations("projects"))("untitledProject")),
             confirmedOnly ? t("org.journal.confirmed") : null,
@@ -1017,7 +1039,7 @@ function JournalWindowDetail({
         {JOURNAL_WINDOW_KEYS.map((key) => (
           <Link
             key={key}
-            href={journalHref({ window: key, projectId: narrowed?.projectId, confirmed: narrowed?.confirmed }) as "/dashboard"}
+            href={journalHref({ ...narrowed, window: key }) as "/dashboard"}
             aria-current={key === windowKey ? "page" : undefined}
             data-testid={`journal-window-link-${key}`}
             className={`inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
@@ -1039,12 +1061,14 @@ function JournalWindowDetail({
         </p>
       ) : (
         <>
-          <p className="font-mono text-meta uppercase tracking-label text-text-muted">
-            {t("journalWindow.windowRange", {
-              start: dayFmt(report.window.startIso) ?? report.window.startIso,
-              end: dayFmt(report.window.endIso) ?? report.window.endIso,
-            })}
-          </p>
+          {windowKey === "all" ? null : (
+            <p className="font-mono text-meta uppercase tracking-label text-text-muted">
+              {t("journalWindow.windowRange", {
+                start: dayFmt(report.window.startIso) ?? report.window.startIso,
+                end: dayFmt(report.window.endIso) ?? report.window.endIso,
+              })}
+            </p>
+          )}
 
           {/* Entries that carry no usable duration are named, not folded into
               the hours as zero — the count column still holds them. */}
@@ -1203,7 +1227,19 @@ function JournalWindowDetail({
                           </td>
                         </>
                       )}
-                      <td className={DETAIL_NUM_CELL_CLASS}>{w.entries}</td>
+                      <td className={DETAIL_NUM_CELL_CLASS}>
+                        {UUID_RE.test(w.workerId) && narrowed?.personId !== w.workerId ? (
+                          <Link
+                            href={journalHref({ ...narrowed, window: windowKey, personId: w.workerId }) as "/dashboard"}
+                            className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-end font-medium text-brand-blue underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                            data-testid={`journal-window-entries-${w.workerId}`}
+                          >
+                            {w.entries}
+                          </Link>
+                        ) : (
+                          w.entries
+                        )}
+                      </td>
                       <td className={DETAIL_NUM_CELL_CLASS}>{w.awaitingReview}</td>
                       <td className={DETAIL_NUM_CELL_CLASS}>{w.confirmed}</td>
                       <td className={DETAIL_NUM_CELL_CLASS}>{w.returned}</td>
@@ -1279,6 +1315,25 @@ function JournalWindowDetail({
               ) : null}
             </div>
           )}
+
+          {report.records && report.records.length > 0 ? (
+            <JournalRecordLines
+              records={report.records}
+              locale={locale}
+              words={{
+                entries: t("journalWindow.table.entries"),
+                review: {
+                  confirmed: t("journalWindow.table.confirmed"),
+                  awaiting: t("journalWindow.table.awaitingReview"),
+                  returned: t("journalWindow.table.returned"),
+                },
+                hours,
+                days: (n) => t("journalWindow.dayUnits", { days: numFmt.format(n) }),
+                untimed: untimedWords,
+                activity: activityName,
+              }}
+            />
+          ) : null}
 
           {/* The organization's OWN hour ledger over the same window — beside
               the journal figures, never added to them (owner §19). Three

@@ -1071,7 +1071,8 @@
       "window": {
         "today": "Сьогодні",
         "week": "Останні сім днів",
-        "month": "Останні тридцять днів"
+        "month": "Останні тридцять днів",
+        "all": "Увесь час"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Для цього звіту потрібен контекст організації. Перейдіть до робочого простору своєї компанії, щоб його побачити.",
@@ -15990,7 +15991,7 @@
       "pulseTitle": "Що відбувається",
       "pulseToday": "Записи сьогодні",
       "pulseEvidence": "Докази",
-      "pulseEvidenceValue": "{entries, plural, one {# запис} few {# записи} many {# записів} other {# запису}} · {photos, plural, one {# фото} few {# фото} many {# фото} other {# фото}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# запис} few {# записи} many {# записів} other {# запису}}</list> · <gallery>{photos, plural, one {# фото} few {# фото} many {# фото} other {# фото}}</gallery>",
       "pulseTasks": "Завдання",
       "pulseTasksValue": "відкрито: {open} · прострочено: {overdue}",
       "pulseReadiness": "Готовність",

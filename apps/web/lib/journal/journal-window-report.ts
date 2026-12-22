@@ -26,6 +26,7 @@ import {
 } from "@/lib/journal/worker-name";
 import { getAllocationsForRange } from "@/lib/work-hours/allocations";
 import { ALLOCATION_READ_LIMIT } from "@/lib/work-hours/allocations-model";
+import { readAllPages } from "@/lib/organization-evidence/evidence-pagination";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 
 /**
@@ -99,23 +100,34 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
  * window (`inWorkWindow`). An entry with no stated work day stays where
  * `created_at` puts it, exactly as every other surface places it.
  *
+ * ── ALL TIME, ONE PROJECT, ONE PERSON (owner order 2026-12-22) ────────────
+ * `all` is what the organization history's journal figures and a project's
+ * evidence figures count, so it is read as they read it: every live entry,
+ * paged to the end, no work-day bound. `recordedOnProjectId` keeps the
+ * entries recorded on one project (`journal_entries.project_id`, the evidence
+ * figure's own key) and `workerId` one person's, each of whose entries is
+ * then returned as a line of `records`: day, kind of work, time, decision.
+ *
  * Read-only. No admin client, no outbound call.
  */
 
-export type JournalWindowKey = "today" | "week" | "month";
+export type JournalWindowKey = "today" | "week" | "month" | "all";
 
-export const JOURNAL_WINDOW_KEYS = ["today", "week", "month"] as const;
+export const JOURNAL_WINDOW_KEYS = ["today", "week", "month", "all"] as const;
 
 /** Inclusive UTC calendar-day window. */
 export interface JournalReportWindow {
   readonly key: JournalWindowKey;
-  /** First UTC day of the window (YYYY-MM-DD, inclusive). */
+  /** First UTC day of the window (YYYY-MM-DD, inclusive). All time has no
+   *  first day: it carries `ALL_TIME_START_ISO` and shows no range. */
   readonly startIso: string;
   /** Last UTC day of the window (YYYY-MM-DD, inclusive) — today. */
   readonly endIso: string;
 }
 
-const WINDOW_DAYS: Record<JournalWindowKey, number> = {
+export const ALL_TIME_START_ISO = "0001-01-01";
+
+const WINDOW_DAYS: Record<Exclude<JournalWindowKey, "all">, number> = {
   today: 1,
   week: 7,
   month: 30,
@@ -135,7 +147,7 @@ export function journalReportWindow(
 ): JournalReportWindow {
   return {
     key,
-    startIso: isoDayMinus(todayIso, WINDOW_DAYS[key] - 1),
+    startIso: key === "all" ? ALL_TIME_START_ISO : isoDayMinus(todayIso, WINDOW_DAYS[key] - 1),
     endIso: todayIso,
   };
 }
@@ -214,6 +226,18 @@ export interface JournalWindowWorkerRow {
   readonly work: JournalWindowWorkTime | null;
 }
 
+export type JournalReviewState = "confirmed" | "awaiting" | "not_enabled" | "returned";
+
+/** One entry behind a figure. Never its text: a line says when, what kind of
+ *  work, how long and what was decided. */
+export interface JournalWindowRecord {
+  readonly id: string;
+  /** The day the work was done. */
+  readonly day: string;
+  readonly work: JournalWindowWorkTime;
+  readonly review: JournalReviewState;
+}
+
 /** The organization's own hour records over the same window — read beside
  *  the journal, shown beside it, added to nothing (owner §19). */
 export type JournalWindowOrganizationLedger =
@@ -252,6 +276,8 @@ export type JournalWindowReport =
       /** The organization's own ledger for the window; `null` when work
        *  time was not measured (the count-sized tile), never "no hours". */
       readonly organizationLedger: JournalWindowOrganizationLedger | null;
+      /** One person's entries, newest day first; absent unless one was asked for. */
+      readonly records?: readonly JournalWindowRecord[];
     }
   | {
       readonly applied: false;
@@ -261,6 +287,8 @@ export type JournalWindowReport =
 /** Bounded reads — the report never streams unbounded rows. */
 const CONTEXT_READ_LIMIT = 500;
 const ENTRY_READ_LIMIT = 1000;
+/** Ids per `.in()` of the all-time read — a URL-length bound, not a cap. */
+const CONTEXT_CHUNK = 100;
 /** The org ledger's own ceiling (`getAllocationsForRange`). */
 const ORG_LEDGER_READ_LIMIT = ALLOCATION_READ_LIMIT;
 
@@ -408,6 +436,52 @@ function sumWorkTime(
 }
 
 /**
+ * What was decided about one entry. ONE definition of "confirmed"
+ * (review-status.ts): the subject's own approval is a decision, not a
+ * confirmation. REVIEW OFF != AWAITING REVIEW, the same split the worker-facing
+ * verification state makes (review_not_enabled vs verification_pending).
+ */
+function reviewStateOf(
+  row: JournalWindowEntryRow,
+  reviewOffContextIds: ReadonlySet<string> | undefined,
+): JournalReviewState {
+  const result = deriveIndependentReviewResult(row.journal_entry_confirmations, row.subject?.profile_id ?? null);
+  if (result === "approved") return "confirmed";
+  if (result !== "submitted") return "returned";
+  return row.engagement_context_id && reviewOffContextIds?.has(row.engagement_context_id) ? "not_enabled" : "awaiting";
+}
+
+/** The rows a roll-up counts: each correction chain once, then the approved
+ *  ones when only those were asked for. */
+function countedRows(rows: readonly JournalWindowEntryRow[], confirmedOnly: boolean | undefined) {
+  // A confirmed entry the member corrected is one day of work, not two: the
+  // live correction replaces the original it points at (audit F1). Its
+  // approval belongs to the withdrawn figure and is not carried over.
+  // Narrowed after that, so a corrected original never comes back as confirmed.
+  return countedOnce(rows).filter((row) => !confirmedOnly || reviewStateOf(row, undefined) === "confirmed");
+}
+
+/** Pure: the counted entries one by one, newest day first. */
+export function journalWindowRecords(
+  rows: readonly JournalWindowEntryRow[],
+  opts: {
+    readonly todayIso: string;
+    readonly horizonIso?: string;
+    readonly reviewOffContextIds?: ReadonlySet<string>;
+    readonly confirmedOnly?: boolean;
+  },
+): readonly JournalWindowRecord[] {
+  return countedRows(rows, opts.confirmedOnly)
+    .map((row) => ({
+      id: row.id,
+      day: resolveWorkDay(row.journal_entry_metrics ?? [], row.created_at),
+      work: deriveWindowWorkTime([row], opts.todayIso, opts.horizonIso),
+      review: reviewStateOf(row, opts.reviewOffContextIds),
+    }))
+    .sort((a, b) => b.day.localeCompare(a.day) || a.id.localeCompare(b.id));
+}
+
+/**
  * Pure roll-up of the window's rows into per-member lines and totals — the
  * part of the report a test can pin without a database. The latest
  * `created_at` wins per member whatever order the rows arrive in.
@@ -417,6 +491,7 @@ export function rollUpJournalWindow(
   opts: {
     readonly workTime: boolean;
     readonly todayIso: string;
+    readonly horizonIso?: string;
     /** Engagement contexts whose organization has review switched OFF. A
      *  decision-less entry there is "review not enabled", never "awaiting". */
     readonly reviewOffContextIds?: ReadonlySet<string>;
@@ -437,15 +512,7 @@ export function rollUpJournalWindow(
     lastEntryAtIso: string;
   };
   const byWorker = new Map<string, Bucket>();
-  // A confirmed entry the member corrected is one day of work, not two: the
-  // live correction replaces the original it points at (audit F1). Its
-  // approval belongs to the withdrawn figure and is not carried over.
-  // Narrowed after that, so a corrected original never comes back as confirmed.
-  const counted = countedOnce(rows).filter(
-    (row) =>
-      !opts.confirmedOnly ||
-      deriveIndependentReviewResult(row.journal_entry_confirmations, row.subject?.profile_id ?? null) === "approved",
-  );
+  const counted = countedRows(rows, opts.confirmedOnly);
   for (const row of counted) {
     const key = row.worker_id ?? "—";
     const bucket = byWorker.get(key) ?? {
@@ -458,25 +525,10 @@ export function rollUpJournalWindow(
       lastEntryAtIso: row.created_at,
     };
     bucket.rows.push(row);
-    // ONE definition of "confirmed" (review-status.ts): the subject's own
-    // approval is a decision, not a confirmation.
-    const result = deriveIndependentReviewResult(
-      row.journal_entry_confirmations,
-      row.subject?.profile_id ?? null,
-    );
-    if (result === "approved") bucket.confirmed += 1;
-    else if (result === "submitted") {
-      // REVIEW OFF != AWAITING REVIEW. The same split the worker-facing
-      // verification state makes (review_not_enabled vs verification_pending).
-      if (
-        row.engagement_context_id &&
-        opts.reviewOffContextIds?.has(row.engagement_context_id)
-      ) {
-        bucket.reviewNotEnabled += 1;
-      } else {
-        bucket.awaitingReview += 1;
-      }
-    }
+    const review = reviewStateOf(row, opts.reviewOffContextIds);
+    if (review === "confirmed") bucket.confirmed += 1;
+    else if (review === "awaiting") bucket.awaitingReview += 1;
+    else if (review === "not_enabled") bucket.reviewNotEnabled += 1;
     else bucket.returned += 1;
     if (row.created_at > bucket.lastEntryAtIso) bucket.lastEntryAtIso = row.created_at;
     byWorker.set(key, bucket);
@@ -492,7 +544,7 @@ export function rollUpJournalWindow(
       confirmed: b.confirmed,
       returned: b.returned,
       lastEntryAtIso: b.lastEntryAtIso,
-      work: opts.workTime ? deriveWindowWorkTime(b.rows, opts.todayIso) : null,
+      work: opts.workTime ? deriveWindowWorkTime(b.rows, opts.todayIso, opts.horizonIso) : null,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -558,6 +610,11 @@ export async function getJournalWindowReport(
     /** Only the entries the `confirmed` total counts. The organization's hours
      *  ledger has no such split and is left out. */
     readonly confirmedOnly?: boolean;
+    /** Only the entries recorded on this project. The caller checks that the
+     *  project is the organization's; RLS decides which entries come back. */
+    readonly recordedOnProjectId?: string | null;
+    /** Only this person's entries, each also returned in `records`. */
+    readonly workerId?: string | null;
   } = {},
 ): Promise<JournalWindowReport> {
   const employer = await requireEmployerCompany();
@@ -572,14 +629,16 @@ export async function getJournalWindowReport(
   }
 
   // The viewer's own day (lib/time/local-day.ts) unless the caller pinned one.
-  const todayIso = todayIsoArg ?? (await viewerWorkToday()).todayIso;
+  const viewer = todayIsoArg ? null : await viewerWorkToday();
+  const todayIso = todayIsoArg ?? viewer!.todayIso;
   const window = journalReportWindow(windowKey, todayIso);
   const supabase = await createClient();
 
   // The organization's OWN ledger over the same window — only when the
   // caller asked for work time (the hub tile stays count-sized). Read in
   // parallel with the contexts; never folded into the journal figures.
-  const ledgerRead = opts.workTime && !opts.confirmedOnly
+  // It is not split by project or person and has no all-time list here.
+  const ledgerRead = opts.workTime && !opts.confirmedOnly && windowKey !== "all" && !opts.recordedOnProjectId && !opts.workerId
     ? getAllocationsForRange(window.startIso, window.endIso).then((r) =>
         rollUpOrganizationLedger(r, ORG_LEDGER_READ_LIMIT),
       )
@@ -588,21 +647,27 @@ export async function getJournalWindowReport(
   // The org's engagement contexts — the person↔org spine the entries hang on.
   // Statuses are deliberately NOT filtered: an entry recorded under a since-
   // ended engagement is still work that happened in this organization.
-  const ctxRes = await asAny(supabase)
-    .from("engagement_contexts")
-    .select("id, journal_review_enabled")
-    .eq("organization_id", employer.organizationId)
-    .limit(CONTEXT_READ_LIMIT);
-  if (ctxRes.error) return { applied: false, reason: "error" };
-  const contextRows = (ctxRes.data ?? []) as {
-    id: string;
-    journal_review_enabled: boolean | null;
-  }[];
+  type ContextRow = { id: string; journal_review_enabled: boolean | null };
+  const contexts = () =>
+    asAny(supabase)
+      .from("engagement_contexts")
+      .select("id, journal_review_enabled")
+      .eq("organization_id", employer.organizationId);
+  let contextRows: ContextRow[];
+  if (windowKey === "all") {
+    const read = await readAllPages<ContextRow>((from, to) => contexts().order("id", { ascending: true }).range(from, to));
+    if (!read || read.truncated) return { applied: false, reason: "error" };
+    contextRows = read.rows;
+  } else {
+    const ctxRes = await contexts().limit(CONTEXT_READ_LIMIT);
+    if (ctxRes.error) return { applied: false, reason: "error" };
+    contextRows = (ctxRes.data ?? []) as ContextRow[];
+  }
   const contextIds = contextRows.map((r) => r.id);
   const reviewOffContextIds = new Set(
     contextRows.filter((r) => r.journal_review_enabled === false).map((r) => r.id),
   );
-  if (contextIds.length === 0) {
+  if (contextIds.length === 0 && !opts.recordedOnProjectId) {
     // Measured zero — the org genuinely has no engagements, not a read failure.
     return {
       applied: true,
@@ -637,15 +702,41 @@ export async function getJournalWindowReport(
     JOURNAL_ENTRY_CONFIRMATIONS_EMBED,
     JOURNAL_ENTRY_METRICS_EMBED,
   ].join(", ");
-  const liveEntries = () => {
-    const q = asAny(supabase)
-      .from("journal_entries")
-      .select(select)
-      .in("engagement_context_id", contextIds)
-      .is("superseded_by", null)
-      .is("deleted_at", null);
+  const liveEntries = (ofContexts: readonly string[] = contextIds) => {
+    const read = asAny(supabase).from("journal_entries").select(select);
+    // A project's evidence is counted by the project alone; read it alike.
+    let q = opts.recordedOnProjectId
+      ? read.eq("project_id", opts.recordedOnProjectId)
+      : read.in("engagement_context_id", ofContexts);
+    q = q.is("superseded_by", null).is("deleted_at", null);
+    if (opts.workerId) q = q.eq("worker_id", opts.workerId);
     return opts.workTime ? q : q.eq("journal_entry_metrics.metric_slug", "work_date");
   };
+  const answer = async (rows: readonly JournalWindowEntryRow[], horizonIso?: string): Promise<JournalWindowReport> => {
+    const counting = { todayIso: window.endIso, horizonIso, reviewOffContextIds, confirmedOnly: opts.confirmedOnly };
+    return {
+      applied: true,
+      window,
+      ...rollUpJournalWindow(rows, { ...counting, workTime: opts.workTime === true }),
+      organizationLedger: await ledgerRead,
+      ...(opts.workerId ? { records: journalWindowRecords(rows, counting) } : {}),
+    };
+  };
+
+  if (windowKey === "all") {
+    // Paged to the end; a failed or cut read is UNKNOWN, never a shorter total.
+    const all: JournalWindowEntryRow[] = [];
+    const scopes = opts.recordedOnProjectId ? 1 : Math.ceil(contextIds.length / CONTEXT_CHUNK);
+    for (let i = 0; i < scopes; i += 1) {
+      const chunk = contextIds.slice(i * CONTEXT_CHUNK, (i + 1) * CONTEXT_CHUNK);
+      const page = await readAllPages<JournalWindowEntryRow>((from, to) =>
+        liveEntries(chunk).order("id", { ascending: true }).range(from, to),
+      );
+      if (!page || page.truncated) return { applied: false, reason: "error" };
+      all.push(...page.rows);
+    }
+    return answer(all, viewer?.horizonIso);
+  }
 
   // (B) the ids whose STATED work day falls in the window — the metrics
   // table is the only place that day lives. RLS's org-manager branch on
@@ -696,11 +787,5 @@ export async function getJournalWindowReport(
     .filter((row) => inWorkWindow(row, window))
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
 
-  const { workers, totals } = rollUpJournalWindow(entries, {
-    workTime: opts.workTime === true,
-    todayIso: window.endIso,
-    reviewOffContextIds,
-    confirmedOnly: opts.confirmedOnly,
-  });
-  return { applied: true, window, workers, totals, organizationLedger: await ledgerRead };
+  return answer(entries);
 }

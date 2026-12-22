@@ -38,9 +38,12 @@ export function OrgLedger({
   t,
   tk = t,
   own = false,
+  recordsHref = own ? "/cv?tab=experience#cv-organization-history" : null,
 }: {
   /** The person's own view: the figure opens the records in their CV. */
   own?: boolean;
+  /** Where the records behind the figures are, when this viewer has a list of them. */
+  recordsHref?: string | null;
   view: OrgLedgerView;
   periodWord: string;
   locale: string;
@@ -71,9 +74,9 @@ export function OrgLedger({
       data-linked-hours={orgPeriod.linkedHours}
       data-period-records={periodRecords.length}
     >
-      {own ? (
+      {recordsHref ? (
         <Link
-          href={"/cv?tab=experience#cv-organization-history" as "/dashboard"}
+          href={recordsHref as "/dashboard"}
           className="inline-flex min-h-11 items-center self-start font-mono text-meta uppercase tracking-label text-text-secondary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
           data-testid="wi-org-records-link"
           prefetch={false}

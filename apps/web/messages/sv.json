@@ -1071,7 +1071,8 @@
       "window": {
         "today": "I dag",
         "week": "Senaste sju dagarna",
-        "month": "Senaste trettio dagarna"
+        "month": "Senaste trettio dagarna",
+        "all": "Hela tiden"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Den här rapporten kräver en organisationskontext. Byt till ditt företags arbetsyta för att se den.",
@@ -15990,7 +15991,7 @@
       "pulseTitle": "Vad som händer",
       "pulseToday": "Poster i dag",
       "pulseEvidence": "Belägg",
-      "pulseEvidenceValue": "{entries, plural, one {# post} other {# poster}} · {photos, plural, one {# foto} other {# foton}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# post} other {# poster}}</list> · <gallery>{photos, plural, one {# foto} other {# foton}}</gallery>",
       "pulseTasks": "Uppgifter",
       "pulseTasksValue": "{open} öppna · {overdue} försenade",
       "pulseReadiness": "Beredskap",

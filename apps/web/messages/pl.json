@@ -1071,7 +1071,8 @@
       "window": {
         "today": "Dzisiaj",
         "week": "Ostatnie siedem dni",
-        "month": "Ostatnie trzydzieści dni"
+        "month": "Ostatnie trzydzieści dni",
+        "all": "Cały okres"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Ten raport wymaga kontekstu organizacji. Proszę przełączyć się na przestrzeń roboczą swojej firmy, aby go zobaczyć.",
@@ -15990,7 +15991,7 @@
       "pulseTitle": "Co się dzieje",
       "pulseToday": "Wpisy dzisiaj",
       "pulseEvidence": "Dowody",
-      "pulseEvidenceValue": "{entries, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}} · {photos, plural, one {# zdjęcie} few {# zdjęcia} many {# zdjęć} other {# zdjęcia}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}</list> · <gallery>{photos, plural, one {# zdjęcie} few {# zdjęcia} many {# zdjęć} other {# zdjęcia}}</gallery>",
       "pulseTasks": "Zadania",
       "pulseTasksValue": "{open} otwartych · {overdue} po terminie",
       "pulseReadiness": "Gotowość",

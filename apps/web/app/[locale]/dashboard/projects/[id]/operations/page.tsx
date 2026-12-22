@@ -44,6 +44,7 @@ import {
 import { buildActivityTimeline } from "@/lib/projects/stage-gantt";
 import { getTaskCollaboration } from "@/lib/tasks/tasks";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
+import { journalReportHref } from "@/lib/journal/journal-report-href";
 import { getProjectEconomics } from "@/lib/economics/economics";
 import { getProjectAssets } from "@/lib/assets/assets";
 import { ProjectDefectsPanel } from "@/components/app/project-defects-panel";
@@ -448,6 +449,17 @@ export default async function ProjectOperationsPage({
     "inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary";
   /** The same chip when it opens what it states. */
   const chipLink = `${chipClass} min-h-11 transition-colors hover:border-brand-blue hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan`;
+  // The journal report lists the active organization's entries only. Work a
+  // team recorded in its own context names nobody and has no list there.
+  const entriesHref = (confirmed = false) => journalReportHref({ window: "all", recordedOn: id, confirmed });
+  const entriesListed = employer?.ok === true && projectOrgId === employer.organizationId;
+  const journaledListed =
+    entriesListed &&
+    projectHours.journaled.state === "measured" &&
+    projectHours.journaled.entries > 0 &&
+    projectHours.journaled.people.reduce((n, p) => n + p.entries, 0) === projectHours.journaled.entries;
+  const chipDoor =
+    "-my-1 inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
   const sectionTitleClass =
     "font-mono text-meta uppercase tracking-label text-text-muted";
 
@@ -578,18 +590,28 @@ export default async function ProjectOperationsPage({
             data-hours={projectHours.journaled.state === "measured" ? projectHours.journaled.hours : undefined}
           >
             {tCentre("hours.journaled")}:{" "}
-            {projectHours.journaled.state === "measured"
-              ? recordedWorkWords(projectHours.journaled, journaledWording)
-              : tCentre("hours.unavailable")}
+            {projectHours.journaled.state !== "measured" ? (
+              tCentre("hours.unavailable")
+            ) : journaledListed ? (
+              <Link href={entriesHref() as "/dashboard"} className={chipDoor} data-testid="ops-centre-hours-journaled-open">
+                {recordedWorkWords(projectHours.journaled, journaledWording)}
+              </Link>
+            ) : (
+              recordedWorkWords(projectHours.journaled, journaledWording)
+            )}
           </span>
           {projectHours.journaled.state === "measured" && recordedWithoutHours(projectHours.journaled) ? null : (
             <span className={chipClass} data-testid="ops-centre-hours-confirmed">
               {tCentre("hours.confirmed")}:{" "}
-              {projectHours.journaled.state === "measured"
-                ? tCentre("hours.value", {
-                    hours: hoursFmt.format(projectHours.journaled.confirmedHours),
-                  })
-                : tCentre("hours.unavailable")}
+              {projectHours.journaled.state !== "measured" ? (
+                tCentre("hours.unavailable")
+              ) : journaledListed && projectHours.journaled.confirmedHours > 0 ? (
+                <Link href={entriesHref(true) as "/dashboard"} className={chipDoor} data-testid="ops-centre-hours-confirmed-open">
+                  {tCentre("hours.value", { hours: hoursFmt.format(projectHours.journaled.confirmedHours) })}
+                </Link>
+              ) : (
+                tCentre("hours.value", { hours: hoursFmt.format(projectHours.journaled.confirmedHours) })
+              )}
             </span>
           )}
         </div>
@@ -1039,9 +1061,15 @@ export default async function ProjectOperationsPage({
       >
         <h2 className={sectionTitleClass}>{tCentre("evidence.title")}</h2>
         <div className="flex flex-wrap gap-2">
-          <span className={chipClass} data-testid="ops-evidence-entries">
-            {tCentre("evidence.entriesLabel")}: {evidence.entryCount}
-          </span>
+          {entriesListed && evidence.entryCount > 0 ? (
+            <Link href={entriesHref() as "/dashboard"} className={chipLink} data-testid="ops-evidence-entries">
+              {tCentre("evidence.entriesLabel")}: {evidence.entryCount}
+            </Link>
+          ) : (
+            <span className={chipClass} data-testid="ops-evidence-entries">
+              {tCentre("evidence.entriesLabel")}: {evidence.entryCount}
+            </span>
+          )}
           <Link
             href={keepWorkspaceParam(`/dashboard/projects/${id}#project-gallery` as "/dashboard", currentOrg)}
             className={chipLink}

@@ -1071,7 +1071,8 @@
       "window": {
         "today": "Vandaag",
         "week": "Laatste zeven dagen",
-        "month": "Laatste dertig dagen"
+        "month": "Laatste dertig dagen",
+        "all": "Volledige periode"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Dit rapport heeft een organisatiecontext nodig. Schakel naar de werkruimte van uw bedrijf.",
@@ -15990,7 +15991,7 @@
       "pulseTitle": "Wat er gebeurt",
       "pulseToday": "Vandaag vastgelegd",
       "pulseEvidence": "Bewijs",
-      "pulseEvidenceValue": "{entries, plural, one {# vermelding} other {# vermeldingen}} · {photos, plural, one {# foto} other {# foto's}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# vermelding} other {# vermeldingen}}</list> · <gallery>{photos, plural, one {# foto} other {# foto's}}</gallery>",
       "pulseTasks": "Taken",
       "pulseTasksValue": "{open} open · {overdue} te laat",
       "pulseReadiness": "Gereedheid",

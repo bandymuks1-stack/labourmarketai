@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { SemanticIcon } from "@/components/app/semantic-icon";
 import { Stat as PremiumStat } from "@/components/app/premium/stat";
 import { Link } from "@/lib/i18n/navigation";
+import { journalReportHref } from "@/lib/journal/journal-report-href";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { formatUtcDate } from "@/lib/time/display";
 import { formatHoursAsStated, recordWhen } from "@/lib/organization-evidence/period-provenance";
@@ -104,6 +105,7 @@ export async function CompanyWorkHistory({
   }
 
   const { history, organizationName, elsewhere, attributedCount } = load;
+  const journalListed = load.journal !== null && (await isActiveOrganization(load.organizationId));
 
   if (history.totalRecords === 0) {
     return (
@@ -124,7 +126,7 @@ export async function CompanyWorkHistory({
         </Card>
         {/* A company with no imported history can still have real projects
             and journal work. */}
-        <OrganizationJournalBlock journal={load.journal} t={t} locale={locale} />
+        <OrganizationJournalBlock journal={load.journal} listed={journalListed} t={t} locale={locale} />
         <WorkForClientBlock work={load.forClient} unreadable={load.partnerWorkUnreadable} t={t} locale={locale} />
         <ClientsBlock clients={load.clients} t={t} />
         <OrganizationProjectsBlock projects={load.projects} organizationId={load.organizationId} t={t} />
@@ -183,7 +185,7 @@ export async function CompanyWorkHistory({
 
       <WorkForClientBlock work={load.forClient} unreadable={load.partnerWorkUnreadable} t={t} locale={locale} />
 
-      <OrganizationJournalBlock journal={load.journal} t={t} locale={locale} />
+      <OrganizationJournalBlock journal={load.journal} listed={journalListed} t={t} locale={locale} />
 
       <OrganizationProjectsBlock projects={load.projects} organizationId={load.organizationId} t={t} />
 
@@ -222,13 +224,17 @@ export async function CompanyWorkHistory({
 /** THE ORGANIZATION'S JOURNAL WORK (#3354, contract rule 2): what its people
  *  recorded under its engagements, as one aggregate. A separate ledger from
  *  the imported history above, never added to it; no name and no per-person
- *  line. An unreadable ledger says so, never "0 h". */
+ *  line. An unreadable ledger says so, never "0 h". Each figure opens its
+ *  entries in the journal report, which reads the ACTIVE organization: for
+ *  another one the figures stay plain. */
 function OrganizationJournalBlock({
   journal,
+  listed,
   t,
   locale,
 }: {
   journal: OrganizationJournal | null;
+  listed: boolean;
   t: Awaited<ReturnType<typeof getTranslations>>;
   locale: string;
 }) {
@@ -240,6 +246,8 @@ function OrganizationJournalBlock({
     );
   }
   if (journal.entries === 0) return null;
+  const entriesHref = listed ? journalReportHref({ window: "all" }) : undefined;
+  const confirmedHref = listed && journal.confirmedHours > 0 ? journalReportHref({ window: "all", confirmed: true }) : undefined;
   const when = span(journal.firstMonth ? `${journal.firstMonth}-01` : null, journal.lastMonth ? `${journal.lastMonth}-01` : null, locale);
   return (
     <section
@@ -252,9 +260,9 @@ function OrganizationJournalBlock({
     >
       <h3 className="font-display text-lg font-semibold text-text-primary">{t("journal.title")}</h3>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat concept="time" value={`${nf(journal.hours)} h`} label={t("journal.hours")} />
-        <Stat concept="time" value={`${nf(journal.confirmedHours)} h`} label={t("journal.confirmed")} />
-        <Stat concept="person" value={String(journal.people)} label={t("journal.people")} />
+        <Stat concept="time" value={`${nf(journal.hours)} h`} label={t("journal.hours")} href={entriesHref} />
+        <Stat concept="time" value={`${nf(journal.confirmedHours)} h`} label={t("journal.confirmed")} href={confirmedHref} />
+        <Stat concept="person" value={String(journal.people)} label={t("journal.people")} href={entriesHref} />
         <Stat concept="calendar" value={when ?? "—"} label={t("journal.period")} />
       </div>
       <p className="text-meta leading-relaxed text-text-muted" data-testid="company-work-history-journal-basis">
@@ -404,6 +412,14 @@ export function placeHref(key: string, organizationId: string | null = null, yea
   return `/dashboard/company/history?place=${encodeURIComponent(key)}${inYear}${org}#company-place-detail`;
 }
 
+async function isActiveOrganization(organizationId: string): Promise<boolean> {
+  try {
+    return (await getWorkspaceContext()).activeWorkspaceId === organizationId;
+  } catch {
+    return false;
+  }
+}
+
 /** Who the records name, with their hours; each opens the company's card. */
 async function whoWorked({
   people,
@@ -416,13 +432,7 @@ async function whoWorked({
 }) {
   // The company card reads the ACTIVE organization's roster, so a person
   // opens there only when the history shown IS the active organization's.
-  let activeId: string | null = null;
-  try {
-    activeId = (await getWorkspaceContext()).activeWorkspaceId;
-  } catch {
-    activeId = null;
-  }
-  const cardsOpen = activeId !== null && activeId === load.organizationId;
+  const cardsOpen = await isActiveOrganization(load.organizationId);
 
   return (
     <ul className="flex flex-wrap gap-2">

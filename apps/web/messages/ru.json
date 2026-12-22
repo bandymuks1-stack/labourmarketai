@@ -1071,7 +1071,8 @@
       "window": {
         "today": "Сегодня",
         "week": "Последние семь дней",
-        "month": "Последние тридцать дней"
+        "month": "Последние тридцать дней",
+        "all": "Всё время"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Для этого отчёта нужен контекст организации. Переключитесь в пространство вашей компании.",
@@ -15990,7 +15991,7 @@
       "pulseTitle": "Что происходит",
       "pulseToday": "Записей сегодня",
       "pulseEvidence": "Подтверждения",
-      "pulseEvidenceValue": "{entries, plural, one {# запись} few {# записи} many {# записей} other {# записей}} · {photos, plural, one {# фото} other {# фото}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# запись} few {# записи} many {# записей} other {# записей}}</list> · <gallery>{photos, plural, one {# фото} other {# фото}}</gallery>",
       "pulseTasks": "Задачи",
       "pulseTasksValue": "{open} открытых · {overdue} просрочено",
       "pulseReadiness": "Готовность",
