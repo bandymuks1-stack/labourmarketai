@@ -108,6 +108,18 @@ export type WorkerCardSourceRow = {
   work_card_confirmed_at?: string | null;
 };
 
+/** The card's values as stored — the ONE mapping from the row to the fields. */
+export function workCardValuesFromRow(row: WorkerCardSourceRow | null): WorkCardValues {
+  return {
+    availabilityStatus: row?.availability_status ?? null,
+    availableFrom: row?.available_from ?? null,
+    locationCountry: row?.current_location_country ?? null,
+    preferredCountries: Array.isArray(row?.preferred_countries) ? row.preferred_countries : [],
+    salaryMin: row?.salary_min_eur ?? null,
+    salaryMax: row?.salary_max_eur ?? null,
+  };
+}
+
 export async function getWorkerCard(
   input: {
     workerId: string | null;
@@ -128,21 +140,12 @@ export async function getWorkerCard(
 ): Promise<WorkCardData> {
   const { workerId, name, professionName, skillsCount, evidenceCount } = input;
 
-  const emptyValues: WorkCardValues = {
-    availabilityStatus: null,
-    availableFrom: null,
-    locationCountry: null,
-    preferredCountries: [],
-    salaryMin: null,
-    salaryMax: null,
-  };
-
   if (!workerId) {
     return {
       name,
       professionName,
       noWorkerRow: true,
-      values: emptyValues,
+      values: workCardValuesFromRow(null),
       signals: {
         hasProfession: !!professionName,
         skillsCount,
@@ -193,12 +196,10 @@ export async function getWorkerCard(
     }
   }
 
-  const preferred = Array.isArray(row?.preferred_countries)
-    ? (row!.preferred_countries as string[])
-    : [];
+  const values = workCardValuesFromRow(row);
   const availabilitySet =
     !!row?.availability_status || !!row?.available_from;
-  const locationSet = !!row?.current_location_country || preferred.length > 0;
+  const locationSet = !!values.locationCountry || values.preferredCountries.length > 0;
   const paySet = row?.salary_min_eur != null || row?.salary_max_eur != null;
 
   const confirmedRaw = confirmedAtSupported ? row?.work_card_confirmed_at : null;
@@ -208,14 +209,7 @@ export async function getWorkerCard(
     name,
     professionName,
     noWorkerRow: false,
-    values: {
-      availabilityStatus: row?.availability_status ?? null,
-      availableFrom: row?.available_from ?? null,
-      locationCountry: row?.current_location_country ?? null,
-      preferredCountries: preferred,
-      salaryMin: row?.salary_min_eur ?? null,
-      salaryMax: row?.salary_max_eur ?? null,
-    },
+    values,
     signals: {
       hasProfession: !!professionName,
       skillsCount,

@@ -21,7 +21,7 @@ describe("the editor sends the clear and the action honours it", () => {
   const editor = readFileSync(path.join(web, "components/app/work-card-editor.tsx"), "utf8");
   const action = readFileSync(path.join(web, "lib/worker/work-card-actions.ts"), "utf8");
   it("the editor posts preferred_countries_clear only through the pure helper", () => {
-    expect(editor).toMatch(/preferredCountriesCleared\(values\.preferredCountries, typedCountries\)/);
+    expect(editor).toMatch(/preferredCountriesCleared\(values\.preferredCountries, posted\)/);
     expect(editor).toMatch(/name="preferred_countries_clear" value="1"/);
   });
   it("a blank field WITHOUT the flag still means keep (the action's rule is unchanged)", () => {
