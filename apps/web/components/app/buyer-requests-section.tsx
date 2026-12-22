@@ -405,15 +405,18 @@ export function BuyerRequestsSection({
                       <span className="text-text-muted">
                         {u.labelDescription}:
                       </span>
-                      <span
-                        className={
-                          hasDescription
-                            ? "line-clamp-3 text-text-secondary"
-                            : "italic text-text-muted"
-                        }
-                      >
-                        {hasDescription ? r.needSummary : u.noDescription}
-                      </span>
+                      {hasDescription ? (
+                        // The three lines shown are a cut text: a press shows all of it.
+                        <details className="group">
+                          <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue [&::-webkit-details-marker]:hidden">
+                            <span className="line-clamp-3 whitespace-pre-line text-text-secondary [overflow-wrap:anywhere] group-open:line-clamp-none">
+                              {r.needSummary}
+                            </span>
+                          </summary>
+                        </details>
+                      ) : (
+                        <span className="italic text-text-muted">{u.noDescription}</span>
+                      )}
                     </div>
                   </div>
 

@@ -15854,7 +15854,6 @@
       "fieldSkills": "Fähigkeiten",
       "fieldDemands": "Offene Anfragen",
       "fieldWorkspace": "Arbeitsbereich",
-      "fieldProject": "Bedarf",
       "unitKindNeed": "offener Bedarf",
       "unitKindProject": "Projektbedarf",
       "evalDemand": "Bedarf",
@@ -15870,8 +15869,6 @@
       "evalSkillsUnresolved": "{count} Fähigkeits-ID(s) konnten keinem Namen zugeordnet werden.",
       "evalNoJudgement": "Dies ist eine deterministische Erläuterung des Filters, kein Urteil: über Attraktivität, Erfolgswahrscheinlichkeit oder Eignung des Projekts wird hier nichts behauptet.",
       "findPeople": "Passende Menschen finden",
-      "peopleNotYet": "Das Matching von Menschen ist noch nicht ausgeliefert — das ist das nächste Ziel. Dieser Kontext wird weitergegeben:",
-      "openCandidates": "Passende Personen für diesen Bedarf ansehen",
       "openNeed": "Bedarf öffnen",
       "workspacePersonal": "Persönlicher Bereich",
       "missing": {

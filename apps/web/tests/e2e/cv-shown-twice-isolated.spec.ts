@@ -252,7 +252,7 @@ test.describe("CV2 — overlapping evidence, shown once", () => {
     await expect(flow.getByTestId("conversation-cv-skill-applied")).toBeVisible({ timeout: 30_000 });
     expect(stored(), "only the selected claim was stored").toEqual([labels[0]]);
     await p.goto(`${BASE}/lt/cv?tab=experience`);
-    await expect(p.getByRole("main").getByTestId("cv-skills").getByText(labels[0]!, { exact: true }))
+    await expect(p.getByRole("main").getByTestId("cv-skills").getByText(labels[0]!, { exact: true }).filter({ visible: true }))
       .toBeVisible({ timeout: 60_000 });
   });
 });

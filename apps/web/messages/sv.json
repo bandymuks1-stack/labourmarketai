@@ -15854,7 +15854,6 @@
       "fieldSkills": "Färdigheter",
       "fieldDemands": "Öppna förfrågningar",
       "fieldWorkspace": "Arbetsyta",
-      "fieldProject": "Behov",
       "unitKindNeed": "öppet behov",
       "unitKindProject": "projektbehov",
       "evalDemand": "Efterfrågan",
@@ -15870,8 +15869,6 @@
       "evalSkillsUnresolved": "{count} färdighets-id kunde inte kopplas till ett namn.",
       "evalNoJudgement": "Detta är en deterministisk förklaring av filtret, inte en bedömning: här påstås ingenting om projektets attraktivitet, sannolikhet att lyckas eller lämplighet.",
       "findPeople": "Hitta matchande personer",
-      "peopleNotYet": "Matchning av personer är inte levererad ännu – det är nästa mål. Detta är sammanhanget som förs vidare:",
-      "openCandidates": "Se matchande personer för det här behovet",
       "openNeed": "Öppna förfrågan",
       "workspacePersonal": "Personligt utrymme",
       "missing": {

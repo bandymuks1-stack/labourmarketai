@@ -194,7 +194,7 @@ export async function WorkflowTemplatesPanel({
               </div>
             ) : (
               <details className="rounded-md border border-ink-600 bg-ink-800/30 p-2">
-                <summary className="cursor-pointer text-xs text-text-secondary">
+                <summary className="cursor-pointer py-3.5 text-xs text-text-secondary">
                   {t("tpl.installTitle")}
                 </summary>
                 <div className="mt-2 flex flex-col gap-2">
@@ -419,7 +419,7 @@ export async function WorkflowTemplatesPanel({
                     className="rounded-md border border-ink-600 bg-ink-800/20 p-2"
                     data-testid={`approvals-template-new-version-${d.slug}`}
                   >
-                    <summary className="cursor-pointer text-xs text-text-secondary">
+                    <summary className="cursor-pointer py-3.5 text-xs text-text-secondary">
                       {t("tpl.newVersionTitle")}
                     </summary>
                     <form

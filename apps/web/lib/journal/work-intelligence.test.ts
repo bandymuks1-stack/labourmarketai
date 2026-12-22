@@ -545,7 +545,7 @@ describe("deriveWorkIntelligence — coverage semantics", () => {
     expect(wi.activityHours + wi.unlabelledHours).toBe(all.hours);
     // 6 of 10 h — NOT 6 of 6 h, which would read as a 100 % main activity
     expect(wi.activities).toEqual([
-      { key: "tiler", hours: 6, confirmedHours: 0, projectIds: [], share: 0.6, entries: 1, contexts: 1, lastWorkedDay: "2026-09-10", trend: "new" },
+      { key: "tiler", hours: 6, confirmedHours: 0, projectIds: [], entryIds: expect.any(Array), share: 0.6, entries: 1, contexts: 1, lastWorkedDay: "2026-09-10", trend: "new" },
     ]);
   });
 
@@ -634,9 +634,9 @@ describe("deriveWorkIntelligence — skills, activities, contexts, months", () =
     // `share` is of ALL 18 recorded hours of the focus period, not of the
     // 6 labelled ones — the coverage denominator of F2.
     expect(wi.activities).toEqual([
-      { key: "tiler", hours: 3, confirmedHours: 0, projectIds: [], share: 0.17, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
-      { key: "painter", hours: 2, confirmedHours: 0, projectIds: [], share: 0.11, entries: 1, contexts: 1, lastWorkedDay: "2026-07-15", trend: "down" },
-      { key: "plasterer", hours: 1, confirmedHours: 0, projectIds: [], share: 0.06, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
+      { key: "tiler", hours: 3, confirmedHours: 0, projectIds: [], entryIds: expect.any(Array), share: 0.17, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
+      { key: "painter", hours: 2, confirmedHours: 0, projectIds: [], entryIds: expect.any(Array), share: 0.11, entries: 1, contexts: 1, lastWorkedDay: "2026-07-15", trend: "down" },
+      { key: "plasterer", hours: 1, confirmedHours: 0, projectIds: [], entryIds: expect.any(Array), share: 0.06, entries: 1, contexts: 1, lastWorkedDay: "2026-08-01", trend: "down" },
     ]);
     const allHours = wi.periods.find((p) => p.key === "all")!.hours;
     expect(wi.activityHours + wi.unlabelledHours).toBe(allHours);

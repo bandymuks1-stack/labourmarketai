@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
@@ -18,6 +19,9 @@ const WEB = join(__dirname, "..", "..");
 const LOCALES = ["lt", "en", "da", "de", "et", "lv", "nl", "no", "pl", "ru", "sv", "uk"] as const;
 const reads = vi.hoisted(() => ({ locale: "en" }));
 
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: ({ href, children }: { href: string; children?: ReactNode }) => createElement("a", { href }, children),
+}));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) =>
     createTranslator({

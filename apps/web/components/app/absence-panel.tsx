@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
+import { PersonName } from "@/components/app/identity/person-name";
 import { HomeRetry } from "@/components/app/home/home-retry";
 import {
   cancelAbsenceAction,
@@ -204,7 +205,7 @@ export function ManagerAbsencesPanel({
         <ul className="flex flex-col gap-2" data-testid="manager-absences-list">
           {data.pending.filter((a) => a.id !== resolvedId).map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3" data-testid="manager-absence-row">
-              <span className="text-sm font-semibold text-text-primary">{a.workerName ?? t("unknownWorker")}</span>
+              <PersonName name={a.workerName ?? t("unknownWorker")} workerId={a.workerId} className="text-sm font-semibold text-text-primary" />
               <span className="text-sm text-text-secondary">{t(`types.${a.absenceType}`)}</span>
               <span className="font-mono text-meta text-text-muted">{a.startDate} → {a.endDate}{a.halfDay ? ` · ${t("halfDay")}` : ""}</span>
               {advisories[a.id] ? (

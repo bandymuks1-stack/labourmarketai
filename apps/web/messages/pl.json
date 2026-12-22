@@ -15854,7 +15854,6 @@
       "fieldSkills": "Umiejętności",
       "fieldDemands": "Otwarte zapytania",
       "fieldWorkspace": "Przestrzeń robocza",
-      "fieldProject": "Potrzeba",
       "unitKindNeed": "otwarta potrzeba",
       "unitKindProject": "potrzeba projektu",
       "evalDemand": "Zapotrzebowanie",
@@ -15870,8 +15869,6 @@
       "evalSkillsUnresolved": "Nie udało się rozpoznać nazwy dla {count} identyfikatora(ów) umiejętności.",
       "evalNoJudgement": "To jest deterministyczne wyjaśnienie filtra, a nie ocena: nie twierdzi się tu nic o atrakcyjności projektu, prawdopodobieństwie sukcesu ani dopasowaniu.",
       "findPeople": "Znajdź pasujące osoby",
-      "peopleNotYet": "Dopasowywanie osób nie jest jeszcze dostarczone — to kolejny cel. Oto kontekst, który jest przenoszony dalej:",
-      "openCandidates": "Zobacz pasujące osoby dla tej potrzeby",
       "openNeed": "Otwórz potrzebę",
       "workspacePersonal": "Przestrzeń osobista",
       "missing": {

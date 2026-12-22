@@ -151,7 +151,7 @@ export async function CompanyMarketForYou({
                       {sel.shown.map((d) => (
                         <li
                           key={d.requestId}
-                          className="flex flex-col gap-1 rounded-control border-l-4 border-l-brand-cyan bg-ink-900/40 px-2.5 py-1.5"
+                          className="relative flex flex-col gap-1 rounded-control border-l-4 border-l-brand-cyan bg-ink-900/40 px-2.5 py-1.5"
                           data-testid="company-market-order"
                         >
                           <span className="min-w-0 break-words text-sm font-medium text-text-primary">{roleLabel(d.roleText)}</span>
@@ -167,7 +167,7 @@ export async function CompanyMarketForYou({
                           </span>
                           <Link
                             href={offerOnNeedHref(d.requestId, organizationId) as "/dashboard"}
-                            className={`${PRIMARY_LINK} w-fit`}
+                            className={`${PRIMARY_LINK} w-fit after:absolute after:inset-0 after:content-['']`}
                             data-testid="company-market-order-offer"
                           >
                             {t("orders.offer")}
@@ -217,7 +217,7 @@ export async function CompanyMarketForYou({
                       {sel.shown.map((o) => (
                         <li
                           key={o.id}
-                          className="flex flex-col gap-1 rounded-control border-l-4 border-l-brand-blue bg-ink-900/40 px-2.5 py-1.5"
+                          className="relative flex flex-col gap-1 rounded-control border-l-4 border-l-brand-blue bg-ink-900/40 px-2.5 py-1.5"
                           data-testid="company-market-partner"
                         >
                           <span className="min-w-0 break-words text-sm font-medium text-text-primary">{o.title}</span>
@@ -227,7 +227,7 @@ export async function CompanyMarketForYou({
                           </span>
                           <Link
                             href={requestOfferingHref(o.id) as "/dashboard"}
-                            className={`${PRIMARY_LINK} w-fit`}
+                            className={`${PRIMARY_LINK} w-fit after:absolute after:inset-0 after:content-['']`}
                             data-testid="company-market-partner-request"
                           >
                             {t("partners.request")}

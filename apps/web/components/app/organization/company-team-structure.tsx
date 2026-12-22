@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { PersonName } from "@/components/app/identity/person-name";
 import { StructureTree, type StructureNode } from "@/components/ui/StructureTree";
 import type { TeamBrigade } from "@/lib/company/team-brigades";
 import { peopleOutsideTeams, type CompanyRoster } from "@/lib/company/people-outside-teams";
@@ -28,6 +29,7 @@ export async function CompanyTeamStructure({
   roster,
   scope,
   rosterReadLimit,
+  workerIdByProfile = {},
 }: {
   organizationName: string;
   teams: readonly TeamBrigade[];
@@ -35,6 +37,8 @@ export async function CompanyTeamStructure({
   roster: CompanyRoster | null;
   scope: TeamStructureScope;
   rosterReadLimit: number;
+  /** Members whose own page this viewer can open. */
+  workerIdByProfile?: Readonly<Record<string, string>>;
 }) {
   const t = await getTranslations("teamBrigades.structure");
   const outside = peopleOutsideTeams(roster, teams);
@@ -47,7 +51,7 @@ export async function CompanyTeamStructure({
     empty: t("teamEmpty"),
     children: team.members.map((m) => ({
       id: `team-${team.id}-${m.profileId}`,
-      label: <span className="break-words">{m.name}</span>,
+      label: <PersonName name={m.name} workerId={workerIdByProfile[m.profileId]} />,
     })),
   }));
   const nodes: StructureNode[] = [
@@ -71,7 +75,7 @@ export async function CompanyTeamStructure({
                 count: outside.people.length,
                 children: outside.people.map((p) => ({
                   id: `outside-${p.profileId}`,
-                  label: <span className="break-words">{p.name}</span>,
+                  label: <PersonName name={p.name} workerId={workerIdByProfile[p.profileId]} />,
                 })),
               },
             ]
