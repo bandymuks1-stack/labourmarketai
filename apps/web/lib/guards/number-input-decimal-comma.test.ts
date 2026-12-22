@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { NumberInput, reportUnreadableNumbers, setFieldText } from "@/components/ui/NumberInput";
+import { decimalsToHold, parseTypedNumber, writeNumberText, type NumberDecimals } from "@/lib/numbers/number-text";
+import { extractJournalSuggestions } from "@/lib/structuring/extract-journal-suggestions";
 
 /**
  * A DECIMAL COMMA NEVER MULTIPLIES A FIGURE (owner's hourly rate, 2026-09-29).
@@ -128,6 +130,29 @@ describe("the native number input is not used", () => {
       expect(src).toContain(`if (${status} !== "discarded" && reportUnreadableNumbers(${ref}.current)) return;`);
       expect(src).toContain(`<div ref={${ref}}`);
     }
+  });
+
+  it("a figure read from the journal sentence stands in its field as it is", () => {
+    const wrong = (value: string, decimals: NumberDecimals) =>
+      /aria-invalid="true"/.test(renderToStaticMarkup(createElement(NumberInput, { decimals, value, min: 0, onValueChange: () => {} })));
+    for (const [sentence, figure] of [["Klijavau 45,125 m2 plytelių", 45.125], ["Nutiesiau 12,375 m kabelio", 12.375]] as const) {
+      const text = writeNumberText(extractJournalSuggestions(sentence).quantity!.value);
+      expect(parseTypedNumber(text), sentence).toBe(figure);
+      expect(wrong(text, "any"), sentence).toBe(false);
+    }
+    const time = writeNumberText(extractJournalSuggestions("Dirbau 7,125 h").time!.value);
+    expect(parseTypedNumber(time)).toBe(7.125);
+    expect(wrong(time, decimalsToHold(time, 2))).toBe(false);
+    const src = SCREENS.find((s) => s.file === "components/app/journal-entry-composer.tsx")!.src;
+    expect(src).toMatch(/const timeRead = s\.time \? writeNumberText\(s\.time\.value\) : "";\s+setTimeValue\(timeRead\);\s+setTimeFilled\(timeRead\);/);
+    expect(src).toMatch(/setQtyValue\(writeNumberText\(s\.quantity\.value\)\);/);
+    expect(src).toMatch(/decimals=\{decimalsToHold\(timeFilled, 2\)\}\s+value=\{timeValue\}/);
+  });
+
+  it("the calculator's field and its reader use one rule", () => {
+    const src = SCREENS.find((s) => s.file === "components/app/project-cost-calculator.tsx")!.src;
+    expect(src).toMatch(/decimals=\{packDecimals\(key\)\}/);
+    expect(src).toMatch(/parseTypedNumber\(v, packDecimals\(key\)\)/);
   });
 
   it("money, hours and percent keep two digits; only a journal quantity has no limit", () => {
