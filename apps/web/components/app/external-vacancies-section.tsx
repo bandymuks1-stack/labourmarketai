@@ -45,6 +45,7 @@ import { ExternalApplyConfirm } from "@/components/app/external-vacancy-confirm"
 import { VacancyInterestButton } from "@/components/app/vacancy-interest-button";
 import type { InterestStatus } from "@/lib/opportunities/interest-snapshot";
 import { MatchTierExplanation } from "@/components/app/match-tier-explanation";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { OpportunityDetailsDisclosure } from "@/components/app/opportunity-details-disclosure";
 import { FitBandChip } from "@/components/app/opportunities/fit-band-chip";
 import { Card } from "@/components/ui/Card";
@@ -210,13 +211,14 @@ export interface ExternalVacancyInterestProps {
 
 export function ExternalOpportunityRow({
   card,
+  locale,
   band,
   whyCodes,
   labels,
   interest = null,
 }: {
   readonly card: ExternalOpportunityCardV1;
-  readonly locale?: string;
+  readonly locale: string;
   readonly band: FitBand;
   /** The engine's own codes for THIS worker against THIS ad, in the order
    *  the destination decided (gaps → unknowns). */
@@ -238,9 +240,20 @@ export function ExternalOpportunityRow({
   return (
     <li data-testid="external-vacancy-card" data-band={band} className="min-w-0">
       <Card compact variant="interactive" className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="relative flex flex-wrap items-start justify-between gap-2 rounded-sm">
           <p className="min-w-0 font-display text-card-title font-bold text-text-primary" lang={view.presentedLanguage ?? undefined}>
-            {view.title}
+            {/* The ad's own page; an ad with no page here stays text. */}
+            {card.vacancyId ? (
+              <Link
+                href={`/${locale}/jobs/${card.vacancyId}`}
+                data-testid="external-vacancy-open"
+                className={`inline-flex min-h-11 items-center hover:text-brand-blue ${CARD_LINK_CLASS}`}
+              >
+                {view.title}
+              </Link>
+            ) : (
+              view.title
+            )}
           </p>
           <FitBandChip band={band} label={labels.bandLabel} />
         </div>
