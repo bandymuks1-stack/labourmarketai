@@ -56,8 +56,8 @@ beforeEach(() => {
   symlinkSync("releases/abc123", root("current"));
   release("process.env.STRIPE_PUBLISHABLE_KEY;/^pk_live_/");
   for (const f of ["lm-stripe-arm.sh", "lm-env-set.sh", "lm-cron-install.sh", "labourmarket.cron"]) copyFileSync(join(VPS, f), root("bin", f));
-  writeFileSync(root("bin/lm-prod-run.sh"), `echo "restart $1" >> "${dir}/calls"\n`);
-  writeFileSync(root("bin/lm-cron.sh"), `echo "cron $1" >> "${dir}/calls"\necho run > "${root("cron.log")}"\n`);
+  writeFileSync(root("bin/lm-prod-run.sh"), `echo "restart $1" >> "${dir}/calls"\n[ ! -f "${dir}/restart-fails" ]\n`);
+  writeFileSync(root("bin/lm-cron.sh"), `echo "cron $1" >> "${dir}/calls"\necho run > "${root("cron.log")}"\n[ ! -f "${dir}/recovery-fails" ]\n`);
   // Stripe: argv and stdin are recorded apart; anything else is the local app.
   stub("curl", `case "$*" in
   *api.stripe.com*)
@@ -197,6 +197,10 @@ describe.skipIf(process.platform === "win32")("live: one command does the whole 
       [at(2, live("sk", "FIXTURE")), "not a live publishable key"],
       [at(1, live("sk", 'FIX"TURE')), "does not belong to a key"],
       [at(0, "ALL_ORGANIZATIONS"), "name the pilot organization id(s)"],
+      [at(0, "11111111-2222"), "must be full ids"],
+      [at(0, `${ORG}, ${ORG}`), "must be full ids"],
+      [at(3, `${WH} x`), "the webhook signing secret contains a space"],
+      [at(5, "price_a b"), "a price id contains a space"],
     ] as const) {
       const res = run("live", [...answers]);
       expect(res.code, message).toBe(1);
@@ -224,15 +228,65 @@ describe.skipIf(process.platform === "win32")("live: one command does the whole 
     writeFileSync(join(dir, "down"), "");
     const res = run("live", ANSWERS);
     expect(res.code).toBe(1);
-    expect(res.out).toContain("Billing live is ON, but the repair of missed payment events is not scheduled");
+    expect(res.out).toContain("the schedule of billing-recovery was not updated");
+    expect(res.out).toContain("Billing live is ON. NOT working yet: the repair of missed payment events.");
     expect(res.out).not.toContain("billing live: done");
+  });
+
+  it("is not done while the first run of the repair fails", () => {
+    writeFileSync(join(dir, "recovery-fails"), "");
+    const res = run("live", ANSWERS);
+    expect(res.code).toBe(1);
+    expect(cron()).toContain(LINE);
+    expect(res.out).toContain("scheduled every 30 minutes, but its first run failed");
+    expect(res.out).toContain("Billing live is ON. NOT working yet: the repair of missed payment events.");
+    expect(res.out).not.toContain("billing live: done");
+  });
+
+  it("a failed restart names the state left behind; running again with Enter finishes", () => {
+    writeFileSync(join(dir, "restart-fails"), "");
+    const res = run("live", ANSWERS);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain("the settings are saved in");
+    expect(res.out).toContain("the app was not restarted");
+    expect(res.out).toMatch(/Run this again .*or undo: sh .* restore .*env\.prearm-/);
+    expect(res.out).not.toContain("done");
+    expect(env()).toContain("PAYMENTS_ENABLED=true");
+    expect(existsSync(join(dir, "cron.d"))).toBe(false);
+    rmSync(join(dir, "restart-fails"));
+    list([DEFAULT_PORTAL, portal()]);
+    expect(run("live", ANSWERS.map(() => "")).code).toBe(0);
+    expect(cron()).toContain(LINE);
+  });
+
+  it("an answer of Stripe that cannot be read stops truthfully, never as an open login link", () => {
+    const before = env();
+    const raw = (file: string, text: string) => writeFileSync(join(dir, file), text);
+    const refuse = (label: string) => {
+      const res = run("live", ANSWERS);
+      expect(res.code, label).toBe(1);
+      expect(res.out, label).toContain("the answer of Stripe about the customer portal could not be read");
+      expect(res.out, label).not.toMatch(/login link is on|more than 100|other settings/);
+      expect(env()).toBe(before);
+      expect(calls().filter((c) => !c.startsWith("stripe"))).toEqual([]);
+    };
+    for (const text of ["", "null", "<html>", "{}", '{"data":[]}', '{"data":[],"has_more":null}', '{"data":null,"has_more":false}', '{"data":[{"id":"bpc_1"}],"has_more":false}']) {
+      raw("list.json", text);
+      refuse(`list ${text}`);
+    }
+    expect(calls()).not.toContain("stripe create");
+    list([DEFAULT_PORTAL]);
+    for (const text of ["", "null", "{}"]) {
+      raw("created.json", text);
+      refuse(`create ${text}`);
+    }
   });
 });
 
 describe.skipIf(process.platform === "win32")("the schedule follows the switch and touches no other job", () => {
   const OTHER = "0 7 * * 1 root sh /root/lm-prod/bin/lm-cron.sh weekly-digest";
 
-  it("off takes the line out even while the app is down; the other jobs stay and none is run", () => {
+  it("off restarts first, then takes the line out, even while the app does not answer; the other jobs stay and none is run", () => {
     writeFileSync(join(dir, "cron.d"), `SHELL=/bin/sh\n${OTHER}\n`);
     run("live", ANSWERS);
     expect(cron()).toEqual(["SHELL=/bin/sh", OTHER, LINE, ""]);
@@ -246,14 +300,27 @@ describe.skipIf(process.platform === "win32")("the schedule follows the switch a
     expect(run("off").code).toBe(0);
   });
 
-  it("off still switches billing off when the cron script is missing", () => {
-    setEnv(["PAYMENTS_ENABLED=true"]);
-    rmSync(root("bin/lm-cron-install.sh"));
+  it("off with a failed restart keeps the repair: the app may still be taking payments", () => {
+    run("live", ANSWERS);
+    writeFileSync(join(dir, "restart-fails"), "");
     const off = run("off");
-    expect(off.code).toBe(0);
-    expect(off.out).toContain("WARNING: the schedule of billing-recovery was not updated");
-    expect(env()).toContain("PAYMENTS_ENABLED=false");
-    expect(calls()).toEqual(["restart abc123"]);
+    expect(off.code).toBe(1);
+    expect(off.out).toContain("the app was not restarted");
+    expect(cron()).toContain(LINE);
+  });
+
+  it("off works with a missing or older cron script, never calls it and never advises the flag it does not know", () => {
+    for (const older of [true, false]) {
+      setEnv(["PAYMENTS_ENABLED=true"]);
+      if (older) writeFileSync(root("bin/lm-cron-install.sh"), `echo "full install" >> "${dir}/calls"\n`);
+      else rmSync(root("bin/lm-cron-install.sh"));
+      const off = run("off");
+      expect(off.code).toBe(0);
+      expect(off.out).toContain("Update the script first");
+      expect(off.out).not.toContain("--billing");
+      expect(env()).toContain("PAYMENTS_ENABLED=false");
+    }
+    expect(calls()).toEqual(["restart abc123", "restart abc123"]);
   });
 
   it("restore puts back the env and the schedule that belongs to it", () => {
@@ -265,13 +332,43 @@ describe.skipIf(process.platform === "win32")("the schedule follows the switch a
     expect(cron()).not.toContain(LINE);
   });
 
-  it("test mode asks for no publishable key and removes a leftover live one", () => {
-    setEnv([...BASE_ENV, `STRIPE_PUBLISHABLE_KEY=${PK}`]);
+});
+
+describe.skipIf(process.platform === "win32")("test never runs on a live server (owner decision)", () => {
+  const TEST_ANSWERS = [ORG, "sk_test_FIXTURE", WH, "price_start", "", ""];
+  function expectRefused() {
+    const [before, files, done] = [env(), readdirSync(root()).length, calls().length];
+    const res = run("test", TEST_ANSWERS);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain("production is never switched to Stripe TEST mode");
+    expect(res.out).not.toContain("Pilot organization id(s)");
+    expect(env()).toBe(before);
+    expect(readdirSync(root()).length, "not even a snapshot").toBe(files);
+    expect(calls().length).toBe(done);
+  }
+
+  it("armed live, then test: STOP, env unchanged; the same after off", () => {
+    expect(run("live", ANSWERS).code).toBe(0);
+    expectRefused();
+    expect(run("off").code).toBe(0);
+    expectRefused();
+  });
+
+  it("any single sign of live is enough", () => {
+    for (const sign of ["STRIPE_MODE=live", `STRIPE_PUBLISHABLE_KEY=${PK}`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${PK}`, `STRIPE_SECRET_KEY=${SK}`, `STRIPE_SECRET_KEY=${live("rk", "FIXTURE")}`]) {
+      setEnv([...BASE_ENV, sign]);
+      expectRefused();
+    }
+    setEnv(BASE_ENV);
+    release(`"${PK}"`);
+    expectRefused();
+  });
+
+  it("a server without any sign of live can still be armed in test mode", () => {
     list([portal({ livemode: false })]);
-    const res = run("test", [ORG, "sk_test_FIXTURE", WH, "price_start", "", ""]);
-    expect(res.code).toBe(0);
-    expect(env()).not.toContain("STRIPE_PUBLISHABLE_KEY=");
+    expect(run("test", TEST_ANSWERS).code).toBe(0);
     expect(env()).toContain("STRIPE_MODE=test");
+    expect(env()).not.toContain("STRIPE_PUBLISHABLE_KEY=");
   });
 });
 

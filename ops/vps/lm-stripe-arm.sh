@@ -4,7 +4,8 @@
 # handed to lm-env-set.sh on stdin: it never appears in argv, the shell history, a log,
 # chat, a file or GitHub.
 #
-#   sh lm-stripe-arm.sh test   # Stripe TEST keys + the pilot organization id(s)
+#   sh lm-stripe-arm.sh test   # Stripe TEST keys + the pilot organization id(s); refused on a server that shows any
+#                              # sign of LIVE (owner decision: production is never switched to TEST mode)
 #   sh lm-stripe-arm.sh live   # Stripe LIVE keys + the owner token + the pilot id(s)
 #   sh lm-stripe-arm.sh off    # PAYMENTS_ENABLED=false (keys stay; billing reads off)
 #   sh lm-stripe-arm.sh pilot-pass-off  # write BILLING_PILOT_PASS_ENABLED=false (the pass is retired, FN-7.6; the app no longer reads it)
@@ -59,14 +60,39 @@ put() { printf '%s' "$2" | sh "$SET" "$1"; }
 cur() { sed -n "s/^$1=//p" "$ENVF" | head -n1; }   # value stays in a shell variable, never printed
 restart() {
   CUR=$(readlink "$ROOT/current" | sed 's#.*/##')
-  sh "$BIN/lm-prod-run.sh" "$CUR"
+  sh "$BIN/lm-prod-run.sh" "$CUR" || return 1
   sleep 20
   echo "health=$(docker inspect --format '{{.State.Health.Status}}' labourmarket-prod)"
 }
+# $1 = how to undo. The env is already written when this runs.
+restart_failed() {
+  echo "STOP: the settings are saved in $ENVF, but the app was not restarted. It most likely still runs with the settings it had before; the next restart or deploy will use the saved ones. The schedule of billing-recovery was not changed. Run this again$1."
+  exit 1
+}
 # The billing-recovery line of the cron file follows the env: in while payments are on, out while off.
-cron_sync() { grep -q -e --billing "$CRON" 2>/dev/null && sh "$CRON" --billing; }
-cron_failed() { echo "WARNING: the schedule of billing-recovery was not updated. Run again: sh $CRON --billing"; }
+# 0 = done, 3 = scheduled but its first run failed, 4 = the cron script cannot do it, other = not updated.
+cron_sync() {
+  grep -q -e --billing "$CRON" 2>/dev/null || return 4   # an older one would run a full install instead
+  sh "$CRON" --billing
+}
+cron_report() { # $1 = the result of cron_sync
+  case "$1" in
+    0) ;;
+    3) echo "WARNING: billing-recovery is scheduled every 30 minutes, but its first run failed (see $ROOT/cron.log).";;
+    4) echo "WARNING: the schedule of billing-recovery was not changed: $CRON is missing or older than this script. Update the script first.";;
+    *) echo "WARNING: the schedule of billing-recovery was not updated. Run again: sh $CRON --billing";;
+  esac
+}
+# A release may carry a publishable key built in (NEXT_PUBLIC_*, the old way). Match a real key
+# (pk_live_ + its long body), never the bare prefix: the app's own validation regex /^pk_live_/ is
+# compiled into every release, and the bare-prefix check stopped `test` on a build with no
+# publishable key at all (2026-10-22).
+BUILD=$(readlink -f "$ROOT/current" || true)
+baked_live() { grep -rEq 'pk_live_[A-Za-z0-9]{20,}' "$BUILD" 2>/dev/null; }
 [ "$(stat -c %a "$ENVF")" = "600" ] || { echo "STOP: $ENVF is not 600"; exit 1; }
+if [ "$MODE" = test ] && { grep -Eq '^(STRIPE_MODE=live|(NEXT_PUBLIC_)?STRIPE_PUBLISHABLE_KEY=pk_live_|STRIPE_SECRET_KEY=(sk|rk)_live_)' "$ENVF" || baked_live; }; then
+  echo "STOP: this server is set up for LIVE payments, and production is never switched to Stripe TEST mode (owner decision). Nothing was changed."; exit 1
+fi
 
 if [ "$MODE" = restore ]; then
   SNAP="${2:-$(ls -1t "$ROOT"/env.prearm-* 2>/dev/null | head -n1)}"
@@ -78,8 +104,9 @@ if [ "$MODE" = restore ]; then
   cp -p "$ENVF" "$KEEP"; chmod 600 "$KEEP"
   cp -p "$SNAP" "$ENVF.new"; chmod 600 "$ENVF.new"; mv "$ENVF.new" "$ENVF"
   echo "restored $SNAP (the env before restore is in $KEEP)"
-  restart
-  cron_sync || cron_failed
+  restart || restart_failed ""
+  RC=0; cron_sync || RC=$?
+  cron_report "$RC"
   echo "restore: done. Nothing secret was printed."
   exit 0
 fi
@@ -123,19 +150,24 @@ stripe() {
     *) echo "STOP: Stripe answered HTTP $CODE for the customer portal. Nothing was changed on this server."; exit 1;;
   esac
 }
-q() { printf '%s\n' "$BODY" | jq -r --argjson live "$([ "$MODE" = live ] && echo true || echo false)" "$1" || { echo "STOP: the answer of Stripe could not be read. Nothing was changed on this server." >&2; exit 1; }; }
+unreadable() { echo "STOP: the answer of Stripe about the customer portal could not be read. Nothing was changed on this server; run this again." >&2; exit 1; }
+q() { printf '%s\n' "$BODY" | jq -r --argjson live "$([ "$MODE" = live ] && echo true || echo false)" "$1" 2>/dev/null || unreadable; }
+shape() { printf '%s\n' "$BODY" | jq -e "$1" >/dev/null 2>&1 || unreadable; }   # an empty or incomplete answer stops here
+CONFIG='type == "object" and (.id | type == "string" and . != "") and (.login_page.enabled | type == "boolean")'
 MARKED='.metadata.labourmarket_portal == "organization_vat_v1"'
-# The same conditions as createPortalSession in apps/web/lib/billing/providers/stripe-test.ts.
-USABLE='(.active == true and .is_default == false and .livemode == $live and .application == null
+# The same conditions as createPortalSession in apps/web/lib/billing/providers/stripe-test.ts;
+# organization-portal-adapter.test.ts fails when only one of the two changes.
+USABLE='(.active == true and .is_default == false and .livemode == $live and has("application") and .application == null
   and .login_page.enabled == false and (.features |
     .customer_update.enabled == true and ((.customer_update.allowed_updates // []) |
       (["email","name"] - . == []) and (. - ["email","name","phone"] == []))
-    and .subscription_update.enabled == false and (.subscription_pause.enabled // false) == false
+    and .subscription_update.enabled == false and (.subscription_pause == null or .subscription_pause.enabled == false)
     and .subscription_cancel.enabled == true and .subscription_cancel.mode == "at_period_end"
     and .subscription_cancel.proration_behavior == "none"
     and .invoice_history.enabled == true and .payment_method_update.enabled == true))'
 portal() {
   stripe -G "$PORTAL" -d active=true -d limit=100
+  shape "type == \"object\" and (.data | type == \"array\") and (.has_more | type == \"boolean\") and all(.data[]; $CONFIG)"
   LOGIN=$(q '[.data[] | select(.login_page.enabled != false)] | length')
   [ "$LOGIN" = 0 ] || { echo "STOP: the customer portal login link is on. Switch it off in Stripe -> Settings -> Billing -> Customer portal, then run this again."; exit 1; }
   MORE=$(q '.has_more == false'); COUNT=$(q "[.data[] | select($MARKED)] | length")
@@ -155,6 +187,7 @@ portal() {
         -d 'features[subscription_cancel][enabled]=true' \
         -d 'features[subscription_cancel][mode]=at_period_end' \
         -d 'features[subscription_cancel][proration_behavior]=none'
+      shape "$CONFIG"
       OK=$(q "$MARKED and $USABLE"); DONE=created;;
     *) echo "STOP: Stripe has $COUNT customer portal configurations marked organization_vat_v1; the app accepts exactly one. Nothing was changed. Tell the agent."; exit 1;;
   esac
@@ -166,7 +199,6 @@ plain_key() { case "$1" in *[!A-Za-z0-9_]*) return 1;; esac; }   # no space, quo
 case "$MODE" in
   off)
     put PAYMENTS_ENABLED false
-    cron_sync || cron_failed
     ;;
   pilot-pass-off)
     put BILLING_PILOT_PASS_ENABLED false
@@ -176,16 +208,9 @@ case "$MODE" in
     IFS= read -r PILOT
     [ -n "$PILOT" ] || { PILOT=$(cur BILLING_PILOT_ORGANIZATION_IDS); echo "pilot: keeping the current list" >&2; }
     case "$PILOT" in ""|ALL_ORGANIZATIONS) echo "STOP: name the pilot organization id(s); the public launch is not this script"; exit 1;; esac
-    # A release may carry a publishable key built in (NEXT_PUBLIC_*, the old way): a live one
-    # keeps test mode blocked and is enough for live mode. Check the release before arming.
-    BUILD=$(readlink -f "$ROOT/current")
-    # Match a real key (pk_live_ + its long body), never the bare prefix: the app's own
-    # validation regex /^pk_live_/ is compiled into every release, and the bare-prefix check
-    # stopped `test` on a build with no publishable key at all (2026-10-22).
-    if grep -rEq 'pk_live_[A-Za-z0-9]{20,}' "$BUILD" 2>/dev/null; then BAKED=live; else BAKED=none-or-test; fi
-    if [ "$MODE" = test ] && [ "$BAKED" = live ]; then
-      echo "STOP: this release was built with a LIVE publishable key, so test mode cannot activate. Remove the GitHub variable NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY (or set a pk_test_ key), redeploy, then run this again."; exit 1
-    fi
+    U='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+    printf '%s' "$PILOT" | grep -qiE "^$U(,$U)*\$" || { echo "STOP: the organization id(s) must be full ids (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx), separated by commas without spaces"; exit 1; }
+    if baked_live; then BAKED=live; else BAKED=none-or-test; fi
     # The typed key only works in a release that reads STRIPE_PUBLISHABLE_KEY.
     if [ "$MODE" = live ] && [ "$BAKED" != live ] && ! grep -rEq '(^|[^_])STRIPE_PUBLISHABLE_KEY' "$BUILD/apps/web/.next" 2>/dev/null; then
       echo "STOP: the running release is older than this script and cannot read the publishable key. Deploy the current main first, then run this again."; exit 1
@@ -212,6 +237,7 @@ case "$MODE" in
       WH=$(cur STRIPE_WEBHOOK_SECRET); KEPT_WH=1
     else KEPT_WH=0; fi
     case "$WH" in "$WPFX"*) ;; *) echo "STOP: no valid webhook signing secret ($WPFX...)"; exit 1;; esac
+    plain_key "$WH" || { echo "STOP: the webhook signing secret contains a space or another character that does not belong to it"; exit 1; }
     printf 'Stripe %s price id of START EUR 95/month, VAT excluded (price_...; Enter keeps the current one): ' "$MODE" >&2
     IFS= read -r PRICE
     if [ -z "$PRICE" ]; then
@@ -222,6 +248,7 @@ case "$MODE" in
     # BUSINESS / PREMIUM are optional: an empty slot means the plan is not sold yet.
     BUSINESS=$(optional_price BUSINESS 495 STRIPE_PRICE_COMPANY_BUSINESS) || { echo "STOP: no valid BUSINESS price id (price_...)"; exit 1; }
     PREMIUM=$(optional_price PREMIUM 995 STRIPE_PRICE_COMPANY_PREMIUM) || { echo "STOP: no valid PREMIUM price id (price_...)"; exit 1; }
+    plain_key "$PRICE$BUSINESS$PREMIUM" || { echo "STOP: a price id contains a space or another character that does not belong to it"; exit 1; }
     # Two plans on one price would charge one of them the other's figure.
     for PAIR in "$PRICE:$BUSINESS" "$PRICE:$PREMIUM" "$BUSINESS:$PREMIUM"; do
       case "$PAIR" in :*) ;; *) [ "${PAIR%%:*}" != "${PAIR#*:}" ] || { echo "STOP: two plans have the same price id"; exit 1; };; esac
@@ -231,11 +258,7 @@ case "$MODE" in
     # 1. the pilot first: from here on, nobody else can ever see billing
     put BILLING_PILOT_ORGANIZATION_IDS "$PILOT"
     [ "$KEPT_SK" = 1 ] && echo "STRIPE_SECRET_KEY: kept" || put STRIPE_SECRET_KEY "$SK"
-    if [ "$MODE" = test ]; then
-      # A leftover live publishable key would keep test mode blocked; test needs none.
-      if grep -q '^STRIPE_PUBLISHABLE_KEY=' "$ENVF"; then sh "$SET" STRIPE_PUBLISHABLE_KEY --unset; fi
-    elif [ "$KEPT_PK" = 1 ]; then echo "STRIPE_PUBLISHABLE_KEY: kept"
-    else put STRIPE_PUBLISHABLE_KEY "$PK"; fi
+    if [ "$KEPT_PK" = 0 ]; then put STRIPE_PUBLISHABLE_KEY "$PK"; elif [ -n "$PK" ]; then echo "STRIPE_PUBLISHABLE_KEY: kept"; fi
     [ "$KEPT_WH" = 1 ] && echo "STRIPE_WEBHOOK_SECRET: kept" || put STRIPE_WEBHOOK_SECRET "$WH"
     [ "$KEPT_PRICE" = 1 ] && echo "STRIPE_PRICE_COMPANY_PILOT: kept" || put STRIPE_PRICE_COMPANY_PILOT "$PRICE"
     put_optional STRIPE_PRICE_COMPANY_BUSINESS "$BUSINESS"
@@ -261,8 +284,15 @@ case "$MODE" in
   *) echo "STOP: usage: lm-stripe-arm.sh test|live|off|pilot-pass-off|restore [FILE]"; exit 1;;
 esac
 
-restart
-case "$MODE" in test|live)
-  cron_sync || { cron_failed; echo "Billing $MODE is ON, but the repair of missed payment events is not scheduled. Tell the agent."; exit 1; }
-;; esac
+restart || case "$MODE" in
+  test|live) restart_failed " (at its questions Enter keeps the saved values), or undo: sh $BIN/lm-stripe-arm.sh restore $SNAP";;
+  *) restart_failed "";;
+esac
+if [ "$MODE" != pilot-pass-off ]; then   # which changes nothing the schedule depends on
+  RC=0; cron_sync || RC=$?
+  cron_report "$RC"
+  if [ "$MODE" != off ] && [ "$RC" != 0 ]; then
+    echo "Billing $MODE is ON. NOT working yet: the repair of missed payment events. Tell the agent."; exit 1
+  fi
+fi
 echo "billing $MODE: done. Nothing secret was printed. Tell the agent: 'Stripe $MODE armed'."

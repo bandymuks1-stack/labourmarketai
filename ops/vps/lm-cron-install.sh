@@ -4,7 +4,8 @@
 #   sh lm-cron-install.sh --dry-run  — verify only (syntax, secret presence, one authenticated call per route)
 #   sh lm-cron-install.sh --remove   — uninstall (rollback)
 #   sh lm-cron-install.sh --billing  — only the billing-recovery line: in while payments are on, out while they are
-#                                      off; every other line stays as it is and no other route is called
+#                                      off; every other line stays as it is and no other route is called;
+#                                      exit 3 = the line is in, but the first run of the route failed
 #                                      (lm-stripe-arm.sh runs this when it switches payments on or off)
 # Prerequisites it checks: /root/lm-prod/env has CRON_SECRET (600); the container answers /api/health on
 # 127.0.0.1:<active port>; each route answers 401 WITHOUT the secret (fail-closed) and 200/202 WITH it.
@@ -62,5 +63,7 @@ fi
 write_dst "$OUT"
 echo "installed $DST:"; grep -v '^#' "$DST"
 # One authenticated call per route now, so the first scheduled run is not the first real test.
-for r in $ROUTES; do sh "$RUN" "$r" && echo "$r: authenticated run OK" || echo "$r: authenticated run returned non-200 (see $ROOT/cron.log)"; done
-tail -3 $ROOT/cron.log
+FAILED=0
+for r in $ROUTES; do sh "$RUN" "$r" && echo "$r: authenticated run OK" || { FAILED=1; echo "$r: authenticated run returned non-200 (see $ROOT/cron.log)"; }; done
+tail -3 $ROOT/cron.log || true
+[ "$MODE" != "--billing" ] || [ "$FAILED" = 0 ] || exit 3

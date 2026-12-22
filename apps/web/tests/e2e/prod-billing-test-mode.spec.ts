@@ -440,7 +440,7 @@ async function existingPayerOrganization(): Promise<string> {
   const rows = await response.json() as { id: string; created_at: string }[];
   expect(rows.length, "exactly one matching organization of the signed-in owner").toBe(1);
   const row = rows[0]!;
-  // Dec 9 introduced the future public-sale cutoff; it must never be backdated (G-8 step 8).
+  // Dec 9 introduced the future public-sale cutoff; it must never be backdated (G-8 step 9).
   // The new-organization one-need limit has its own server-verified S10 in billing-isolated.
   expect(Date.parse(row.created_at) < Date.UTC(2026, 11, 9), "requires the original pre-sale organization").toBe(true);
   expect(/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(row.id), "canonical organization id").toBe(true);
