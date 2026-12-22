@@ -380,6 +380,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-21 #2441 OI-63: the owner's live-payments switch, and the plan of an organization that pays by invoice. RED draft, needs-human-gate, NOT applied.
       "20261221230000_live_payments_owner_switch_v1.sql",
       "20261221231000_organization_invoice_plan_v1.sql",
+      // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED draft, needs-human-gate, NOT applied.
+      "20261222170000_need_draft_per_organization_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||
