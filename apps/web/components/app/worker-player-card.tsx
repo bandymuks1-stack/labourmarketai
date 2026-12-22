@@ -41,7 +41,7 @@ import { IdentityStage, OWN_IDENTITY_HREFS, type IdentityFact } from "@/componen
 import { PlayerCardModeButton, PlayerCardModes } from "@/components/app/player-card/player-card-modes";
 import { WorkCardEditorLink } from "@/components/app/work-card-editor-link";
 import { readinessNextSteps } from "@/lib/player-card/readiness-steps";
-import { WORK_CARD_EDITOR_ID } from "@/lib/worker/work-card-anchor";
+import { WORK_CARD_EDITOR_HREF, WORK_CARD_EDITOR_ID } from "@/lib/worker/work-card-anchor";
 import type { PlayerCardMode } from "@/lib/player-card/card-modes";
 
 /**
@@ -304,8 +304,6 @@ function CardFact({
   );
 }
 
-const EDIT_WORK_CARD_HREF = `/dashboard/profile#${WORK_CARD_EDITOR_ID}`;
-
 export function WorkerPlayerCard({
   card,
   labels,
@@ -463,7 +461,7 @@ export function WorkerPlayerCard({
         <div className="flex flex-wrap items-center gap-2">
           {labels.availabilityLabel ? (
             <CardFact
-              href={own(EDIT_WORK_CARD_HREF)}
+              href={own(WORK_CARD_EDITOR_HREF)}
               className="inline-flex min-h-7 items-center gap-2 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
               testid="player-card-availability"
             >
@@ -475,7 +473,7 @@ export function WorkerPlayerCard({
           ) : null}
           {labels.availabilityFrom ? (
             <CardFact
-              href={own(EDIT_WORK_CARD_HREF)}
+              href={own(WORK_CARD_EDITOR_HREF)}
               className="inline-flex min-h-7 items-center rounded-full border border-ink-500 bg-ink-800 px-3 py-1 text-meta text-text-secondary"
               testid="player-card-available-from"
             >
@@ -483,7 +481,7 @@ export function WorkerPlayerCard({
             </CardFact>
           ) : null}
           <CardFact
-            href={own(EDIT_WORK_CARD_HREF)}
+            href={own(WORK_CARD_EDITOR_HREF)}
             className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary"
             testid="player-card-workcard"
           >
@@ -558,7 +556,7 @@ export function WorkerPlayerCard({
           timeline={historyTimeline}
           labels={labels.visuals.history}
           readState={historyUnavailable ? "unavailable" : "ok"}
-          lanesHref={own("/dashboard/profile#cv-background")}
+          lanesHref={own("/dashboard/profile?tab=background#cv-background")}
         />
     </>
   );
@@ -619,7 +617,7 @@ export function WorkerPlayerCard({
                   key={h.id}
                   className="flex flex-wrap items-baseline gap-x-2 text-basis text-text-primary"
                 >
-                  <CardFact href={own("/dashboard/profile#cv-background")} className="inline-flex items-center rounded-control font-medium" testid="player-card-history-row">
+                  <CardFact href={own("/dashboard/profile?tab=background#cv-background")} className="inline-flex items-center rounded-control font-medium" testid="player-card-history-row">
                     {h.organizationName ?? h.title}
                   </CardFact>
                   {h.startedAt ? (
@@ -770,7 +768,7 @@ export function WorkerPlayerCard({
           {labels.mobilityLabel}
         </span>
         <CardFact
-          href={own(EDIT_WORK_CARD_HREF)}
+          href={own(WORK_CARD_EDITOR_HREF)}
           testid="player-card-mobility-facts"
           className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-control text-sm text-text-primary"
         >

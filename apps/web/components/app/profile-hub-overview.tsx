@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { CheckCircle2, Circle } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
+import { cn } from "@/lib/utils";
 import { StatusChip } from "@/components/app/status-chip";
 import { statedIsoText } from "@/lib/cv/period-dates";
 import { deriveProfileNextAction } from "@/lib/dashboard/next-action";
@@ -394,6 +395,9 @@ export async function ProfileHubOverview({
   const rowCls =
     "flex min-h-11 items-start gap-3 rounded-md border border-border-subtle p-3 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
+  const factLinkCls =
+    "inline-flex min-h-11 items-center rounded-control underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+
   /** A step / pillar row. Internal anchors stay <a>; routes use <Link>. */
   const row = (
     key: string,
@@ -769,13 +773,20 @@ export async function ProfileHubOverview({
             <WorkContextSection card={playerCard} name={personName} avatarUrl={avatarUrl} />
 
             {/* today's activity — absorbed from ProfileStateStrip */}
-            <p
-              className="text-sm text-text-secondary"
-              data-testid="profile-hub-activity"
-            >
-              {todayCount > 0
-                ? tState("activity.count", { n: todayCount })
-                : tState("activity.none")}
+            <p className="text-sm text-text-secondary">
+              <Link
+                href={
+                  (todayCount > 0
+                    ? `/dashboard/journal?date=${dayKey(now)}#journal-entries`
+                    : "/dashboard/journal#journal-composer") as "/dashboard"
+                }
+                className={factLinkCls}
+                data-testid="profile-hub-activity"
+              >
+                {todayCount > 0
+                  ? tState("activity.count", { n: todayCount })
+                  : tState("activity.none")}
+              </Link>
             </p>
 
             {/* where the work happened — absorbed from LiveProfileSection */}
@@ -812,7 +823,11 @@ export async function ProfileHubOverview({
                     <WorkSpine>
                       {shownWorkHistory(playerCard.workHistory).map((e) => (
                         <WorkSpineNode key={e.id}>
-                          <span className="flex flex-col gap-0.5 text-basis text-text-primary">
+                          <Link
+                            href="/dashboard/profile?tab=background#cv-background"
+                            className="flex min-h-11 flex-col justify-center gap-0.5 rounded-control text-basis text-text-primary transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                            data-testid="live-profile-history-row"
+                          >
                             <span>
                               {/* An unknown employer or date renders as an
                                   honest gap, not a guess — the model already
@@ -863,7 +878,7 @@ export async function ProfileHubOverview({
                                 <PlacePrecision kind="country" label={e.countryCode} />
                               ) : null}
                             </span>
-                          </span>
+                          </Link>
                         </WorkSpineNode>
                       ))}
                     </WorkSpine>
@@ -884,8 +899,9 @@ export async function ProfileHubOverview({
               <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
                 {tLive("evidenceTitle")}
               </h3>
-              <p
-                className="mt-1.5 text-basis text-text-secondary"
+              <Link
+                href="/dashboard/profile?tab=skills#capabilities"
+                className={cn(factLinkCls, "mt-1.5 text-basis text-text-secondary")}
                 data-testid="live-profile-evidence"
               >
                 {tLive("evidenceLine", {
@@ -894,7 +910,7 @@ export async function ProfileHubOverview({
                   confirmed: playerCard.verifiedSkills.length,
                   entries: playerCard.unavailable.includes("evidenceEntries") ? "—" : playerCard.evidenceEntries,
                 })}
-              </p>
+              </Link>
               {/* Journal → skill evidence-support layer (v1), kept verbatim
                   from the pre-W7-S1 hub. It is NOT the same fact as the line
                   above: that one counts skill POPULATIONS on the card, this
@@ -903,12 +919,12 @@ export async function ProfileHubOverview({
                   "not yet supported" — never a verification claim. */}
               {skillEvidence && skillEvidence.declared > 0 && (
                 <div className="mt-2" data-testid="profile-hub-skill-evidence">
-                  <p className="text-xs font-medium text-text-primary">
+                  <Link href="/dashboard/profile?tab=skills#capabilities" className={cn(factLinkCls, "text-xs font-medium text-text-primary")}>
                     {t("evidence.supported", {
                       supported: skillEvidence.supported,
                       declared: skillEvidence.declared,
                     })}
-                  </p>
+                  </Link>
                   {/* systemic-ux-skills-v1: ONE deterministic status line that
                       always agrees with the count above. */}
                   {(() => {
@@ -945,16 +961,20 @@ export async function ProfileHubOverview({
                   </p>
                 ) : (
                   <div data-testid="live-profile-opportunity">
-                    <p className="mt-1.5 text-basis text-text-primary">
+                    <Link href="/dashboard/opportunities?view=all" className={cn(factLinkCls, "mt-1.5 text-basis text-text-primary")} data-testid="live-profile-opportunity-count">
                       {tLive("opportunityCount", {
                         count: signal.matchingCount,
                       })}
-                    </p>
+                    </Link>
                     {signal.closest && (
                       <>
                         {/* The §19 form: a basis tied to ONE concrete need,
                             with its counts. Never a standalone percentage. */}
-                        <p className="mt-1 text-basis text-text-secondary">
+                        <Link
+                          href={`/dashboard/opportunities?view=all#opp-${signal.closest.requestId}` as "/dashboard"}
+                          className={cn(factLinkCls, "mt-1 text-basis text-text-secondary")}
+                          data-testid="live-profile-closest"
+                        >
                           {tLive("closestBasis", {
                             what:
                               signal.closest.companyName ??
@@ -966,7 +986,7 @@ export async function ProfileHubOverview({
                             required: signal.closest.requiredSkills,
                             confirmed: signal.closest.confirmedSkills,
                           })}
-                        </p>
+                        </Link>
                         {signal.closest.matchedSkillSlugs.length > 0 && (
                           <ul
                             className="mt-1.5 flex flex-wrap gap-1.5"

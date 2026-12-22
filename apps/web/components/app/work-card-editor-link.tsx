@@ -3,7 +3,7 @@
 import type { MouseEvent, ReactNode } from "react";
 
 import { Link } from "@/lib/i18n/navigation";
-import { WORK_CARD_EDITOR_ID, WORK_CARD_OPEN_EDITOR_EVENT } from "@/lib/worker/work-card-anchor";
+import { WORK_CARD_EDITOR_HREF, WORK_CARD_EDITOR_ID, WORK_CARD_OPEN_EDITOR_EVENT } from "@/lib/worker/work-card-anchor";
 
 /**
  * A stated work fact (availability, place, countries, pay) as the door to the
@@ -27,7 +27,7 @@ export function WorkCardEditorLink({
   };
   return (
     <Link
-      href={`/dashboard/profile#${WORK_CARD_EDITOR_ID}` as "/dashboard"}
+      href={WORK_CARD_EDITOR_HREF as "/dashboard"}
       onClick={onClick}
       className={className}
       data-testid={testid}

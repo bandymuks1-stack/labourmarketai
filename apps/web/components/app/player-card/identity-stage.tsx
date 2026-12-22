@@ -54,8 +54,8 @@ export interface IdentityOwnHrefs {
 }
 
 export const OWN_IDENTITY_HREFS: IdentityOwnHrefs = {
-  professions: "/dashboard/profile#profile-edit",
-  currentWork: "/dashboard/profile#cv-background",
+  professions: "/dashboard/profile?tab=edit#profile-edit",
+  currentWork: "/dashboard/profile?tab=background#cv-background",
 };
 
 const OWN_LINK =

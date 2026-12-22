@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Wrench } from "lucide-react";
 import { statedDateLabel } from "@/lib/cv/period-dates";
 import { useSavedRows } from "@/lib/hooks/use-saved-rows";
+import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -62,6 +63,43 @@ import { skillClaimChips, visibleSkillClaims } from "@/lib/profile/visible-skill
  *      wording for these chips, ever — and no system-internal status
  *      fragments ("source: …") either.
  */
+/** A skill's name; with recorded work behind it, the way to that work. */
+function SkillName({
+  slug,
+  records,
+  magnitude,
+  className,
+  children,
+}: {
+  slug: string;
+  records: boolean;
+  magnitude: string;
+  className: string;
+  children: ReactNode;
+}) {
+  if (!records) {
+    return (
+      <span className={className} data-magnitude={magnitude}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={`/dashboard/journal?skill=${encodeURIComponent(slug)}#journal-entries` as "/dashboard"}
+      prefetch={false}
+      className={cn(
+        className,
+        "min-h-11 rounded-control underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue",
+      )}
+      data-magnitude={magnitude}
+      data-testid={`capability-skill-records-${slug}`}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function CapabilityProfileSection({
   claims,
   engagements = [],
@@ -553,14 +591,16 @@ export function CapabilityProfileSection({
                                   className="flex items-center justify-between gap-2 text-sm text-text-primary"
                                 >
                                   <span className="flex min-w-0 flex-col">
-                                    <span
+                                    <SkillName
+                                      slug={s.slug}
+                                      records={(s.practice?.entries ?? 0) > 0}
                                       className={cn(
                                         "flex items-center gap-2",
                                         s.magnitude === "major" && "text-base font-medium",
                                         (s.magnitude === "none" || s.magnitude === "trace") &&
                                           "text-text-secondary",
                                       )}
-                                      data-magnitude={s.magnitude ?? "unknown"}
+                                      magnitude={s.magnitude ?? "unknown"}
                                     >
                                       <span
                                         aria-hidden
@@ -570,7 +610,7 @@ export function CapabilityProfileSection({
                                         )}
                                       />
                                       {s.name}
-                                    </span>
+                                    </SkillName>
                                     {/* The journal's own figures for the skill (owner
                                         defect C): hours, confirmed hours, entries and
                                         share — so 0.5 h never looks like 100 h. Unknown

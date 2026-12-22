@@ -43,8 +43,7 @@ export function HashTabRedirect({
   const router = useRouter();
   const pathname = usePathname();
   useEffect(() => {
-    const apply = () => {
-      const hash = window.location.hash;
+    const apply = (hash: string = window.location.hash) => {
       const tab = tabForHash(hash, tabByAnchor, current);
       if (!tab) return;
       const query = new URLSearchParams(window.location.search);
@@ -52,8 +51,26 @@ export function HashTabRedirect({
       router.replace(`${pathname}?${query.toString()}${hash}`);
     };
     apply();
-    window.addEventListener("hashchange", apply);
-    return () => window.removeEventListener("hashchange", apply);
+    const onHashChange = () => apply();
+    // A router link to a section of the page already open changes the address
+    // through `history.pushState`, which never fires `hashchange` — so the tap
+    // itself is the signal, as in `DetailsHashOpener`. A link that names its
+    // own tab needs no help.
+    const onLinkClick = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!(link instanceof HTMLAnchorElement) || !link.hash) return;
+      if (link.target && link.target !== "_self") return;
+      if (link.origin !== window.location.origin || link.pathname !== window.location.pathname) return;
+      if (new URLSearchParams(link.search).has(param)) return;
+      apply(link.hash);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    document.addEventListener("click", onLinkClick);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      document.removeEventListener("click", onLinkClick);
+    };
   }, [router, pathname, tabByAnchor, current, param]);
   return null;
 }
