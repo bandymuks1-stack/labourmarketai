@@ -24,10 +24,11 @@ describe("the home's stated facts are edited in place", () => {
       "availability_status",
       "available_from",
       "location_country",
-      "salary_min",
-      "salary_max",
+      "pay_unit",
+      "pay_basis",
     ])
       expect(EDITOR, name).toContain(`name="${name}"`);
+    for (const name of ["salary_min", "salary_max"]) expect(EDITOR, name).toContain(`{figure("${name}",`);
   });
 
   it("a save tells every open surface, so no other view keeps the old value", () => {

@@ -222,7 +222,7 @@ describe("pay is a month's pay, and the home says so in the editor's unit", () =
       for (const u of ["hour", "day"] as const) expect(card.value.unit[u], `${locale} ${u}`).toMatch(/^€\/\S+$/);
       // The unit is chosen beside the figures, so the field labels name none.
       for (const key of ["salaryMinLabel", "salaryMaxLabel"] as const) expect(card.editor[key], locale).toMatch(/\(€\)$/);
-      for (const key of ["payRange", "payFrom", "payTo"] as const) {
+      for (const key of ["payFrom", "payTo"] as const) {
         expect(card.value[key].endsWith(" {unit}"), `${locale} ${key}: ${card.value[key]}`).toBe(true);
       }
     }

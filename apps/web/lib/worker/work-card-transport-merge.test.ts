@@ -52,6 +52,7 @@ describe("saveWorkerCardAction — blank keeps, the clear flag clears", () => {
       salaryMin: null,
       salaryMax: null,
       payUnit: null,
+      payBasis: null,
       locationCountry: null,
       preferredCountries: null,
     });

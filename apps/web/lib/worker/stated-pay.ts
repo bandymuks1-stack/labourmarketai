@@ -80,7 +80,7 @@ export function statedPayText(pay: StatedPay, locale: string, tCard: T): string 
   if (pay.min !== null && pay.max !== null)
     return pay.min === pay.max
       ? `${amount(pay.min)} ${unit}`
-      : tCard("value.payRange", { min: amount(pay.min), max: amount(pay.max), unit });
+      : `${amount(pay.min)}–${amount(pay.max)} ${unit}`;
   return pay.min !== null
     ? tCard("value.payFrom", { min: amount(pay.min), unit })
     : tCard("value.payTo", { max: amount(pay.max as number), unit });

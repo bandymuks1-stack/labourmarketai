@@ -4892,7 +4892,6 @@
         },
         "value": {
           "from": "vanaf {date}",
-          "payRange": "{min}–{max} {unit}",
           "payFrom": "vanaf {min} {unit}",
           "payTo": "tot {max} {unit}",
           "unit": {

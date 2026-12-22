@@ -4892,7 +4892,6 @@
         },
         "value": {
           "from": "з {date}",
-          "payRange": "{min}–{max} {unit}",
           "payFrom": "від {min} {unit}",
           "payTo": "до {max} {unit}",
           "unit": {
