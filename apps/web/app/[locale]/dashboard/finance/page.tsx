@@ -340,19 +340,32 @@ export default async function FinancePage({
     cents,
     testid,
     tone,
+    href,
   }: {
     label: string;
     cents: number;
     testid: string;
     tone?: "danger";
+    /** The records this total adds up; a zero total has none and stays plain. */
+    href: string;
   }) {
+    const open = cents > 0;
     return (
       <div
-        className="flex flex-col gap-0.5 rounded-md border border-ink-500 bg-ink-800/30 p-3"
+        className={`relative flex flex-col gap-0.5 rounded-md border border-ink-500 bg-ink-800/30 p-3${open ? " transition-colors hover:border-brand-blue" : ""}`}
         data-testid={testid}
       >
         <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-          {label}
+          {open ? (
+            <Link
+              href={`${href}#finance-records` as "/dashboard"}
+              className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+            >
+              {label}
+            </Link>
+          ) : (
+            label
+          )}
         </span>
         <span
           className={`text-lg font-semibold tabular-nums ${
@@ -371,7 +384,8 @@ export default async function FinancePage({
     const overdue = isOverdueRecord(record, now);
     return (
       <li
-        className="flex flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/30 p-3"
+        id={`finance-record-${record.id}`}
+        className="scroll-mt-20 flex flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/30 p-3"
         data-testid={`finance-record-${record.id}`}
         data-status={record.status}
         data-company-linked={record.companyId ? "true" : "false"}
@@ -413,7 +427,18 @@ export default async function FinancePage({
               {t("paidLabel")}: {dateFmt(record.paidAt)}
             </span>
           ) : null}
-          {record.projectId ? <span>{t("projectLinked")}</span> : null}
+          {record.projectId ? (
+            managedProjects.some((p) => p.id === record.projectId) ? (
+              <Link
+                href={`/dashboard/projects/${record.projectId}` as "/dashboard"}
+                className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              >
+                {t("projectLinked")}
+              </Link>
+            ) : (
+              <span>{t("projectLinked")}</span>
+            )
+          ) : null}
           {record.companyId ? <span>{t("companyLinked")}</span> : null}
           {record.invoiceNumber ? (
             <span data-testid="finance-invoice-number">
@@ -443,7 +468,13 @@ export default async function FinancePage({
             <span data-testid="finance-doc-linked">{t("documentLinked")}</span>
           ) : null}
           {record.tripId ? (
-            <span data-testid="finance-trip-linked">{t("tripLinked")}</span>
+            <a
+              href={`#trip-${record.tripId}`}
+              className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              data-testid="finance-trip-linked"
+            >
+              {t("tripLinked")}
+            </a>
           ) : null}
         </div>
 
@@ -641,26 +672,31 @@ export default async function FinancePage({
           label={t("summary.issued")}
           cents={summary.issuedInvoiceCents}
           testid="finance-sum-issued"
+          href={financeHref({ type: "invoice_issued" })}
         />
         <SummaryStat
           label={t("summary.received")}
           cents={summary.receivedInvoiceCents}
           testid="finance-sum-received"
+          href={financeHref({ type: "invoice_received" })}
         />
         <SummaryStat
           label={t("summary.expenses")}
           cents={summary.expenseCents}
           testid="finance-sum-expenses"
+          href={financeHref({ type: "expense" })}
         />
         <SummaryStat
           label={t("summary.paid")}
           cents={summary.paidCents}
           testid="finance-sum-paid"
+          href={financeHref({ status: "paid" })}
         />
         <SummaryStat
           label={`${t("summary.overdue")} (${summary.overdueCount})`}
           cents={summary.overdueCents}
           testid="finance-sum-overdue"
+          href={financeHref({ status: "overdue" })}
           tone="danger"
         />
       </section>
@@ -864,7 +900,7 @@ export default async function FinancePage({
       </section>
 
       {/* Records — the filtered, bounded, RLS-scoped list. */}
-      <section className="flex flex-col gap-2" data-testid="finance-records">
+      <section id="finance-records" className="flex scroll-mt-20 flex-col gap-2" data-testid="finance-records">
         {filtered.length === 0 ? (
           <p
             className="rounded-md border border-dashed border-ink-500 p-5 text-sm text-text-secondary"

@@ -224,6 +224,7 @@ function RequestRow({
   const waiting = pendingInterest?.get(r.id) ?? null;
   // Tolerant: older requests have no estimate → null, section omitted.
   const estimate = parseStoredEstimate(r.payload);
+  const scoutingHref = keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${r.id}`, workspaceOrg);
   return (
     <li
       className="flex flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/50 p-3"
@@ -232,9 +233,19 @@ function RequestRow({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium text-text-primary">
-            {resolveDemandTitle(r.title, labels.syntheticTitle)}
-          </span>
+          {scoutable ? (
+            <Link
+              href={scoutingHref}
+              className="inline-flex min-h-11 items-center truncate text-sm font-medium text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              data-testid="demand-readback-open"
+            >
+              {resolveDemandTitle(r.title, labels.syntheticTitle)}
+            </Link>
+          ) : (
+            <span className="truncate text-sm font-medium text-text-primary">
+              {resolveDemandTitle(r.title, labels.syntheticTitle)}
+            </span>
+          )}
           <span className="font-mono text-meta uppercase tracking-label text-text-muted">
             {labels.created}: {r.createdAt.slice(0, 10)}
           </span>
@@ -292,13 +303,14 @@ function RequestRow({
           or nobody had, and the only surface that knew was a page the employer
           had to open unprompted. */}
       {waiting ? (
-        <p
-          className="inline-flex w-fit items-center gap-2 rounded-sm border border-state-warning/50 bg-state-warning/10 px-2 py-1 text-xs font-medium text-state-warning"
+        <Link
+          href={scoutingHref}
+          className="inline-flex min-h-11 w-fit items-center gap-2 rounded-sm border border-state-warning/50 bg-state-warning/10 px-2 py-1 text-xs font-medium text-state-warning hover:border-state-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
           data-testid="demand-readback-interest-waiting"
           data-count={waiting.count}
         >
           {waiting.label}
-        </p>
+        </Link>
       ) : null}
       {progress && labels.progress ? (
         <NeedProgressLinks

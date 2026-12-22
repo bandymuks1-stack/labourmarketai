@@ -452,7 +452,7 @@ export function MarketplaceLoopSection({
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-text-primary">{o.title}</p>
                   {o.description && (
-                    <p className="mt-0.5 line-clamp-2 text-xs text-text-muted">{o.description}</p>
+                    <p className="mt-0.5 whitespace-pre-line break-words text-xs text-text-muted">{o.description}</p>
                   )}
                   <p className="mt-1 text-xs text-text-muted">
                     {[o.categorySlug === PARTNERSHIP_CATEGORY ? labels.partnershipBadge : o.categorySlug, o.locationCountry, o.remote ? labels.remoteBadge : null, o.rateText]

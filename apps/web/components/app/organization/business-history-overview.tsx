@@ -228,8 +228,24 @@ export async function BusinessHistoryOverview({
             ["span", spanText(totals, locale) ?? t("spanUnknown")],
           ] as const
         ).map(([k, v]) => (
-          <div key={k} className="flex flex-col gap-0.5 border-t border-text-primary/10 pt-3">
-            <dt className="text-meta text-text-muted">{t(`totals.${k}`)}</dt>
+          <div key={k} className="relative flex flex-col gap-0.5 border-t border-text-primary/10 pt-3">
+            <dt className="text-meta text-text-muted">
+              {k === "people" && totals.people > 0 ? (
+                <Link
+                  href={`/dashboard/company/people${orgQuery}` as "/dashboard"}
+                  prefetch={false}
+                  className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan hover:text-brand-blue"
+                >
+                  {t("totals.people")}
+                </Link>
+              ) : k !== "span" && k !== "people" && totals.places > 0 ? (
+                <a href={placesHref} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan hover:text-brand-blue">
+                  {t(`totals.${k}`)}
+                </a>
+              ) : (
+                t(`totals.${k}`)
+              )}
+            </dt>
             <dd className="font-display text-xl font-semibold tabular-nums text-text-primary">{v}</dd>
           </div>
         ))}

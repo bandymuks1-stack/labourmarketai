@@ -430,7 +430,13 @@ export function AgencyBridgeSection({
               <ul className="flex flex-col gap-2">
                 {sharedRows.map((s) => (
                   <li key={s.shareId} className="card-border flex flex-col gap-2 p-3" data-testid="agency-bridge-shared-row">
-                    <span className="truncate text-sm font-semibold text-text-primary">{s.title}</span>
+                    <a
+                      href={`/${locale}/dashboard/company/scouting?request=${s.requestId}`}
+                      className="inline-flex min-h-11 w-fit max-w-full items-center truncate text-sm font-semibold text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                      data-testid="agency-bridge-shared-open"
+                    >
+                      {s.title}
+                    </a>
                     {roster.length === 0 ? (
                       <p className="text-xs text-text-muted">
                         {labels.noRoster}{" "}
@@ -494,7 +500,16 @@ export function AgencyBridgeSection({
                       </span>
                       )}
                       <span className="min-w-0 text-sm text-text-primary" data-testid="agency-bridge-progress-who">
-                        {workerLabel.get(p.workerId) ?? "—"}
+                        {workerLabel.has(p.workerId) ? (
+                        <a
+                          href={`/${locale}/dashboard/people/${p.workerId}`}
+                          className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                        >
+                          {workerLabel.get(p.workerId)}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
                         {needTitle.get(p.requestId) ? (
                           <span className="text-text-muted"> · {needTitle.get(p.requestId)}</span>
                         ) : null}
