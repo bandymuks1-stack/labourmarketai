@@ -26,6 +26,7 @@ import { DemandAdvancedSections } from "@/components/app/demand-advanced-section
 import {
   defaultCurrencyForCountry,
   buildStructuredV2Input,
+  firstWrongDemandNumber,
   storedV2ToFormState,
   EMPTY_ADVANCED_DEMAND_STATE,
   type AdvancedDemandFormState,
@@ -55,7 +56,9 @@ import {
 import { cn } from "@/lib/utils";
 import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
 import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
-import { parseTypedInteger } from "@/lib/numbers/number-text";
+import { fitsNumberRule, parseTypedInteger, type NumberRule } from "@/lib/numbers/number-text";
+
+const TEAM_SIZE_RULE: NumberRule = { decimals: 0, min: 1, max: 100_000 };
 
 /** Required tools / equipment options (§8.6) — a CLOSED set of EXISTING
  *  canonical taxonomy skill slugs (lib/taxonomy/profession-skills.ts; labels
@@ -207,6 +210,15 @@ export function DemandRequestButton({
   const [adv, setAdv] = useState<AdvancedDemandFormState>({
     ...EMPTY_ADVANCED_DEMAND_STATE,
   });
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  // Asked for by `holdsWrongNumber`: once its step and cluster are on screen,
+  // the wrong number is focused with the browser's message.
+  const [showWrongNumber, setShowWrongNumber] = useState(false);
+  useEffect(() => {
+    if (!showWrongNumber) return;
+    setShowWrongNumber(false);
+    reportUnreadableNumbers(rootRef.current);
+  }, [showWrongNumber]);
   const patchAdv = (patch: Partial<AdvancedDemandFormState>) =>
     setAdv((prev) => ({ ...prev, ...patch }));
   // The pay currency follows the chosen country (SE → SEK) while no amount is
@@ -388,6 +400,21 @@ export function DemandRequestButton({
     : [];
   const estimateOk = estimateProblems.length === 0;
 
+  /** A number that cannot be sent is corrected before its step is left and
+   *  before sending. The state is read, not the screen: a closed cluster or
+   *  another step has no field on the page, and the need went out without it. */
+  function holdsWrongNumber(): boolean {
+    const section = firstWrongDemandNumber(adv);
+    if (section === null && fitsNumberRule(teamSize, TEAM_SIZE_RULE)) {
+      // The estimate keeps numbers, not texts: its fields answer for themselves.
+      return reportUnreadableNumbers(rootRef.current);
+    }
+    if (section !== null) setOpenSections((o) => ({ ...o, [section]: true }));
+    setStep(2);
+    setShowWrongNumber(true);
+    return true;
+  }
+
   function goNext() {
     // Step 1 gate: a request with no description is meaningless — block it and
     // surface a localized inline error instead of advancing.
@@ -403,8 +430,7 @@ export function DemandRequestButton({
       return;
     }
     setShowCountryError(false);
-    // A number that cannot be read is corrected here, never left out of the need.
-    if (reportUnreadableNumbers(rootRef.current)) return;
+    if (step === 2 && holdsWrongNumber()) return;
     // Deterministic auto-suggest: when entering the criteria step, pre-fill the
     // structured selects from the free text (only empty ones, never overriding
     // the user). Closed-set values only; the user reviews and can correct.
@@ -423,6 +449,7 @@ export function DemandRequestButton({
     setStep((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s));
   }
   function goBack() {
+    if (step === 2 && holdsWrongNumber()) return;
     setShowDescError(false);
     setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3) : s));
   }
@@ -438,6 +465,7 @@ export function DemandRequestButton({
       setShowCountryError(true);
       return;
     }
+    if (holdsWrongNumber()) return;
     setState("sending");
     const sentAt = new Date().toISOString();
     // ONE outcome per send: the answer, or the watchdog below, whichever
@@ -883,9 +911,7 @@ export function DemandRequestButton({
             <label className="flex flex-col gap-1.5">
               <Label>{tc("numberOfWorkers")}</Label>
               <NumberInput
-                decimals={0}
-                min={1}
-                max={100000}
+                {...TEAM_SIZE_RULE}
                 value={teamSize}
                 placeholder="1"
                 onValueChange={setTeamSize}
@@ -1035,7 +1061,13 @@ export function DemandRequestButton({
           {/* Advanced structured clusters (structured_v2) — optional
               progressive disclosure; quick entry above stays the minimum
               publishable path. */}
-          <DemandAdvancedSections state={adv} onChange={patchAdv} offer={intent === "partner"} />
+          <DemandAdvancedSections
+            state={adv}
+            onChange={patchAdv}
+            open={openSections}
+            onOpen={(id, isOpen) => setOpenSections((o) => ({ ...o, [id]: isOpen }))}
+            offer={intent === "partner"}
+          />
         </div>
       )}
 

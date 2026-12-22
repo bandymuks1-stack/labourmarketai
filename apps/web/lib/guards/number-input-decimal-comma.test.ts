@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { NumberInput } from "@/components/ui/NumberInput";
+import { NumberInput, reportUnreadableNumbers, setFieldText } from "@/components/ui/NumberInput";
 
 /**
  * A DECIMAL COMMA NEVER MULTIPLIES A FIGURE (owner's hourly rate, 2026-09-29).
@@ -79,6 +79,68 @@ describe("the native number input is not used", () => {
     expect(html({ decimals: 0 })).toMatch(/inputMode="numeric"/i);
     expect(html({ decimals: 0 })).toMatch(/value="7,5"/);
     expect(html({ decimals: 0 })).toMatch(/aria-invalid="true"/);
-    expect(html({ decimals: 0 })).toMatch(/data-number-input="unreadable"/);
+    expect(html({ decimals: 0 })).toMatch(/data-number-input="invalid"/);
+    // So is a readable number outside its limits.
+    for (const value of ["-5", "81"]) expect(html({ value, min: 0, max: 80 }), value).toMatch(/aria-invalid="true"/);
+    expect(html({ value: "80", min: 0, max: 80 })).not.toMatch(/aria-invalid="true"/);
+  });
+
+  it("a plain-button save stops at any wrong number on screen, not only an unreadable one", () => {
+    const shown: string[] = [];
+    const field = (name: string, customError: boolean, willValidate = true) => ({
+      willValidate,
+      validity: { customError },
+      closest: () => null,
+      reportValidity: () => shown.push(name),
+    });
+    const root = (...fields: object[]) => ({ querySelectorAll: () => fields }) as unknown as ParentNode;
+    expect(reportUnreadableNumbers(root(field("good", false), field("disabled", true, false)))).toBe(false);
+    expect(reportUnreadableNumbers(root(field("good", false), field("out of range", true), field("next", true)))).toBe(true);
+    expect(shown).toEqual(["out of range"]);
+    expect(reportUnreadableNumbers(null)).toBe(false);
+  });
+
+  it("a restored draft tells the field its text", () => {
+    const el = Object.assign(new EventTarget(), { value: "" });
+    const seen: string[] = [];
+    el.addEventListener("number-input:set", () => seen.push(el.value));
+    setFieldText(el as unknown as HTMLInputElement, "7,5");
+    expect(seen).toEqual(["7,5"]);
+    for (const name of ["worker-intake-form", "company-need-form"]) {
+      const src = SCREENS.find((s) => s.file === `components/app/${name}.tsx`)!.src;
+      expect(src, name).toMatch(/setFieldText\(el, /);
+      expect(src, name).not.toMatch(/\bel\.value = /);
+    }
+  });
+
+  it("the need form reads its state before a step is left and before sending", () => {
+    const src = SCREENS.find((s) => s.file === "components/app/demand-request-button.tsx")!.src;
+    const body = (name: string) => src.split(`function ${name}(`)[1]!.split("\n  }\n")[0]!;
+    expect(body("holdsWrongNumber")).toMatch(/firstWrongDemandNumber\(adv\)/);
+    for (const name of ["goNext", "goBack"]) expect(body(name), name).toMatch(/if \(step === 2 && holdsWrongNumber\(\)\) return;/);
+    expect(body("create").indexOf("holdsWrongNumber()")).toBeGreaterThan(0);
+    expect(body("create").indexOf("holdsWrongNumber()")).toBeLessThan(body("create").indexOf('setState("sending")'));
+  });
+
+  it("a discarded journal figure does not take the focus from the active one", () => {
+    const src = SCREENS.find((s) => s.file === "components/app/journal-entry-composer.tsx")!.src;
+    for (const [status, ref] of [["timeStatus", "timeFieldRef"], ["qtyStatus", "qtyFieldRef"]]) {
+      expect(src).toContain(`if (${status} !== "discarded" && reportUnreadableNumbers(${ref}.current)) return;`);
+      expect(src).toContain(`<div ref={${ref}}`);
+    }
+  });
+
+  it("money, hours and percent keep two digits; only a journal quantity has no limit", () => {
+    const any = SCREENS.flatMap((s) => [...s.src.matchAll(/<NumberInput[^>]*?decimals="any"\s+value=\{(\w+)\}/g)].map((m) => m[1]));
+    expect(any.sort()).toEqual(["qtyValue", "quantityValue"]);
+    expect(SCREENS.flatMap((s) => s.src.match(/decimals="any"/g) ?? [])).toHaveLength(2);
+    const grant = SCREENS.find((s) => s.file === "components/app/admin-lmc-grant-form.tsx")!.src;
+    expect(grant).toMatch(/amountLmc: parseTypedNumber\(amount, 2\)/);
+  });
+
+  it("the server reads a workflow deadline with the same reader as the field", () => {
+    const src = strip(readFileSync(join(WEB, "lib/approvals/approvals-actions.ts"), "utf8"));
+    expect(src.match(/deadlineHours = parseTypedInteger\(deadlineRaw\);/g)).toHaveLength(2);
+    expect(src).not.toMatch(/Number\(deadlineRaw\)/);
   });
 });
