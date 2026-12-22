@@ -30,6 +30,7 @@ import {
 } from "@/lib/intelligence/trust-card-model";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { dateLocale } from "@/lib/time/display";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/intelligence");
@@ -163,7 +164,7 @@ export default async function IntelligencePage({
     .filter((ms) => Number.isFinite(ms))
     .reduce((max, ms) => (ms > max ? ms : max), Number.NEGATIVE_INFINITY);
   const eurostatAsOf = Number.isFinite(eurostatPublishedAtMs)
-    ? new Intl.DateTimeFormat(locale, {
+    ? new Intl.DateTimeFormat(dateLocale(locale), {
         dateStyle: "long",
         timeZone: "UTC",
       }).format(new Date(eurostatPublishedAtMs))

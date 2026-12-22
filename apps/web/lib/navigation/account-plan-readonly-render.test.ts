@@ -19,6 +19,8 @@ import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
 const state = vi.hoisted(() => ({
   locale: "en",
   ordersOpen: true,
+  billingAuthority: true,
+  orderable: ["company_pilot"] as string[],
   ent: {
     effectivePlanKey: "free_organization",
     source: "free",
@@ -86,10 +88,18 @@ vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({
     subject: { type: "organization", id: "org-1" },
     payerProfileId: "member-2",
-    billingAuthority: true,
+    billingAuthority: state.billingAuthority,
     role: "owner",
   })),
 }));
+vi.mock("@/lib/billing/orderable-plans", () => ({ orderablePaidPlanKeys: () => state.orderable }));
+vi.mock("@/lib/marketing/plans", () => ({
+  getPlans: vi.fn(async () => [{ slug: "business", name_lt: null, name_en: null, price_eur_monthly: 77 }]),
+}));
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement } = await import("react");
+  return { Link: (p: Record<string, unknown>) => createElement("a", p) };
+});
 
 import { AccountBillingSection } from "@/components/app/account-billing-section";
 
@@ -102,6 +112,8 @@ async function render(readOnly: boolean, openNeedsUsage: OpenNeedsUsageView | nu
 beforeEach(() => {
   state.locale = "en";
   state.ordersOpen = true;
+  state.billingAuthority = true;
+  state.orderable = ["company_pilot"];
   state.ent = { ...state.ent, source: "free", effectivePlanKey: "free_organization", subscriptionStatus: null, active: false };
 });
 
@@ -210,5 +222,52 @@ describe("the org-scoped plan view names the plan the gate applies", () => {
       expect(html, loc).not.toContain(">company_pilot<");
       expect(html, loc).not.toContain('data-testid="account-billing-effective-plan"');
     }
+  });
+});
+
+describe("the org-scoped plan view leads to the order / manage view", () => {
+  const door = (html: string) => {
+    const all = [...html.matchAll(/<a [^>]*data-testid="account-billing-open-plan"[^>]*>([^<]*)<\/a>/g)];
+    expect(all.length).toBeLessThanOrEqual(1);
+    return all[0] ? { tag: all[0][0], label: all[0][1] } : null;
+  };
+
+  it("one button to choose a plan, in every active locale", async () => {
+    for (const loc of activeLocales) {
+      state.locale = loc;
+      const link = door(await render(true, AT_LIMIT));
+      expect(link?.label, loc).toBe(at(catalog(loc), "accountBilling.manage.choosePlan"));
+      expect(link?.tag, loc).toContain('href="/dashboard/account#account-plan"');
+    }
+  });
+
+  it("a subscribed organization's button manages the subscription", async () => {
+    state.ent = { ...state.ent, source: "subscription", subscriptionStatus: "active", effectivePlanKey: "company_pilot", active: true };
+    expect(door(await render(true))?.label).toBe("Manage subscription");
+  });
+
+  it("no button without billing authority, for a VIP organization, or when nothing can be ordered", async () => {
+    state.billingAuthority = false;
+    expect(door(await render(true))).toBeNull();
+    state.billingAuthority = true;
+    state.orderable = [];
+    expect(door(await render(true))).toBeNull();
+    state.orderable = ["company_pilot"];
+    state.ent = { ...state.ent, source: "vip" };
+    expect(door(await render(true))).toBeNull();
+  });
+
+  it("no button to order by card for an organization that pays its plan by invoice", async () => {
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_pilot", active: true };
+    expect(door(await render(true))).toBeNull();
+  });
+
+  it("closed orders are said here too, and the order view itself has no such button", async () => {
+    state.ordersOpen = false;
+    const html = await render(true);
+    expect(html).toContain('data-testid="account-billing-orders-closed"');
+    expect(door(html)).toBeNull();
+    state.ordersOpen = true;
+    expect(door(await render(false))).toBeNull();
   });
 });

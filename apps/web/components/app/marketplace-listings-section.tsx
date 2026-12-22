@@ -19,6 +19,7 @@ import {
 import { listingAdapter } from "@/lib/market-lifecycle/adapters";
 import type { EntryAction } from "@/lib/market-lifecycle/contract";
 import { Link } from "@/lib/i18n/navigation";
+import { CountrySelect } from "@/components/app/country-select";
 import { getCountryMeta } from "@/lib/location/country-model";
 import {
   createMarketplaceListingAction,
@@ -130,6 +131,15 @@ function formatAmount(amount: number, currency: string | null, locale: string): 
   }
 }
 
+/**
+ * The entered amount as the text price. `price_text` is the only price the
+ * company's public page reads, so the amount is asked for once and stored in
+ * both places, never typed twice.
+ */
+function amountAsText(amount: number, currency: string | null): string {
+  return `${amount} ${currency ?? ""}`.trim();
+}
+
 function formatDate(iso: string): string {
   // Locale-independent ISO date (no toLocaleDateString hydration risk).
   return iso.slice(0, 10);
@@ -197,6 +207,10 @@ export function MarketplaceListingsSection({
   const subjects: readonly string[] =
     extended ? SUBJECTS_BY_DOMAIN[draft.domain] : LISTING_CATEGORIES;
   const allowedKinds = allowedKindsForDomain(draft.domain);
+  // One price (design audit 2026-12-21): the amount, or a note in words when
+  // there is no amount. A note already recorded beside an amount stays
+  // editable, so nothing is dropped out of sight.
+  const asksPriceNote = !extended || draft.priceAmount.trim() === "" || draft.priceText !== "";
   const verdict = assessPublish({
     subject: draft.category,
     listingKind: draft.listingKind,
@@ -221,7 +235,10 @@ export function MarketplaceListingsSection({
       description: row.description ?? "",
       locationCountry: row.locationCountry ?? "",
       locationLabel: row.locationLabel ?? "",
-      priceText: row.priceText ?? "",
+      priceText:
+        row.priceAmount != null && row.priceText === amountAsText(row.priceAmount, row.currency)
+          ? ""
+          : (row.priceText ?? ""),
       priceAmount: row.priceAmount != null ? String(row.priceAmount) : "",
       currency: row.currency ?? "EUR",
       quantity: row.quantity != null ? String(row.quantity) : "",
@@ -283,7 +300,9 @@ export function MarketplaceListingsSection({
         description: draft.description || null,
         locationCountry: draft.locationCountry || null,
         locationLabel: draft.locationLabel || null,
-        priceText: draft.priceText || null,
+        priceText:
+          draft.priceText ||
+          (extended && priceAmount !== null ? amountAsText(priceAmount, draft.currency || null) : null),
         priceAmount: extended ? priceAmount : null,
         currency: extended && priceAmount !== null ? draft.currency || null : null,
         quantity: extended ? quantity : null,
@@ -781,14 +800,12 @@ export function MarketplaceListingsSection({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="text-text-secondary">{t("formCountryLabel")}</span>
-                <input
+                <CountrySelect
                   className={inputCls}
                   value={draft.locationCountry}
-                  data-testid="listing-form-country"
-                  maxLength={2}
-                  placeholder={t("formCountryPlaceholder")}
-                  onChange={(e) => {
-                    const code = e.target.value.toUpperCase();
+                  testId="listing-form-country"
+                  locale={locale}
+                  onChange={(code) => {
                     // The price currency follows the country while the person
                     // has not chosen one themselves (audit 2026-10-16, M-4):
                     // a Norwegian seller no longer publishes an EUR price by
@@ -809,15 +826,21 @@ export function MarketplaceListingsSection({
                   onChange={(e) => setDraft({ ...draft, locationLabel: e.target.value })}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="text-text-secondary">{t("formPriceLabel")}</span>
-                <input
-                  className={inputCls}
-                  value={draft.priceText}
-                  maxLength={80}
-                  onChange={(e) => setDraft({ ...draft, priceText: e.target.value })}
-                />
-              </label>
+              {asksPriceNote && (
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-text-secondary">
+                    {extended ? t("formPriceNoteLabel") : t("formPriceLabel")}
+                  </span>
+                  <input
+                    className={inputCls}
+                    value={draft.priceText}
+                    maxLength={80}
+                    data-testid="listing-form-price-note"
+                    placeholder={extended ? t("formPriceNotePlaceholder") : undefined}
+                    onChange={(e) => setDraft({ ...draft, priceText: e.target.value })}
+                  />
+                </label>
+              )}
             </div>
             {extended && (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -827,6 +850,7 @@ export function MarketplaceListingsSection({
                     className={inputCls}
                     inputMode="decimal"
                     value={draft.priceAmount}
+                    data-testid="listing-form-amount"
                     onChange={(e) => setDraft({ ...draft, priceAmount: e.target.value })}
                   />
                 </label>

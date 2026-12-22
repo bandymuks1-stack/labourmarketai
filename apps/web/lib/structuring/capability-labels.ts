@@ -1,157 +1,816 @@
 /**
- * Locale-aware DISPLAY labels for capability / label-only work signals
- * (work-journal-perfect-flow-p0, owner round 5).
+ * Locale-aware DISPLAY names for capability / label-only work signals.
  *
- * Capability signals (extractProfileSkillClaims) and the cross-sector
- * ACTIVITY_HINTS_LT labels carry a single canonical LT string. That LT string is
- * the right value to DEDUPE on and to STORE as a self-declared claim — but it
- * must NOT leak into the EN/RU UI. This map gives a localized label per canonical
- * LT label; the resolver returns the locale variant for display and falls back to
- * the LT label when a translation is not provided yet.
+ * The profile claim DICTIONARY (`lib/profile/skill-claim-extractor.ts`) and the
+ * cross-sector activity lexicon (`lib/structuring/keywords.ts`) carry one
+ * canonical Lithuanian label. That string is what is STORED as a self-declared
+ * claim and what claims are DEDUPED by; the reader sees the name in their own
+ * language. Resolving at display time also covers claims saved long ago:
+ * nothing in the database is rewritten.
  *
- * Scope (per owner): the new client-handover signal + the capability/activity
- * labels that appear in PR #513's owner examples are translated here. Broader
- * LT-only capability/activity labels remain a documented, separate RED (full
- * capability i18n) — they still render their LT label until then, never a raw slug.
+ * A label the person typed in their own words is not in this table and is shown
+ * exactly as they wrote it. Every DICTIONARY label must have a row here
+ * (`capability-labels.test.ts`).
  *
- * Pure + deterministic, unit-tested; display-only — callers keep the canonical
- * LT label for dedupe and for the stored profile claim.
+ * Pure + deterministic; callers keep the stored label for dedupe and storage.
  */
 
-type LocalizedLabel = { en: string; ru: string };
+type LocalizedLabel = {
+  readonly en: string;
+  readonly ru: string;
+  readonly nl: string;
+  readonly de: string;
+  readonly pl: string;
+  readonly sv: string;
+  readonly uk: string;
+};
 
-/** Keyed by the canonical LT label (the DICTIONARY / ACTIVITY_HINTS_LT `label`). */
+/** Keyed by the canonical LT label (the DICTIONARY / activity lexicon `label`). */
 export const CAPABILITY_LABEL_I18N: Readonly<Record<string, LocalizedLabel>> = {
-  // Round 4–5 client-facing work handover signal.
-  "Darbų pristatymas klientui": {
-    en: "Work handover to client",
-    ru: "Передача работ клиенту",
+  Programavimas: {
+    en: "Programming",
+    ru: "Программирование",
+    nl: "Programmeren",
+    de: "Programmierung",
+    pl: "Programowanie",
+    sv: "Programmering",
+    uk: "Програмування",
   },
-  // Owner-example capability/activity signals touched by PR #513.
-  Programavimas: { en: "Programming", ru: "Программирование" },
-  // P1 recall repair 2026-07-19 — AI-tools-assisted work capability.
-  "Darbas su AI įrankiais (ChatGPT / Claude)": {
-    en: "Working with AI tools (ChatGPT / Claude)",
-    ru: "Работа с AI-инструментами (ChatGPT / Claude)",
+  "Kodo pataisymai / derinimas": {
+    en: "Code fixes / debugging",
+    ru: "Правки кода / отладка",
+    nl: "Codefixes / debuggen",
+    de: "Codekorrekturen / Debugging",
+    pl: "Poprawki kodu / debugowanie",
+    sv: "Kodrättningar / felsökning",
+    uk: "Виправлення коду / налагодження",
   },
-  "Interneto svetainės dizainas": { en: "Website design", ru: "Дизайн сайта" },
-  "Sunkiosios technikos operavimas": {
-    en: "Heavy machinery operation",
-    ru: "Управление тяжёлой техникой",
+  "Programavimas / kodo pataisymai": {
+    en: "Programming / code fixes",
+    ru: "Программирование / правки кода",
+    nl: "Programmeren / codefixes",
+    de: "Programmierung / Codekorrekturen",
+    pl: "Programowanie / poprawki kodu",
+    sv: "Programmering / kodrättningar",
+    uk: "Програмування / виправлення коду",
   },
-  "Sodininkystė / aplinkos tvarkymas": {
-    en: "Gardening / grounds keeping",
-    ru: "Садоводство / благоустройство",
+  "Namų statyba": {
+    en: "House building",
+    ru: "Строительство домов",
+    nl: "Woningbouw",
+    de: "Hausbau",
+    pl: "Budowa domów",
+    sv: "Husbyggnad",
+    uk: "Будівництво будинків",
+  },
+  "Statybos darbai": {
+    en: "Construction work",
+    ru: "Строительные работы",
+    nl: "Bouwwerkzaamheden",
+    de: "Bauarbeiten",
+    pl: "Prace budowlane",
+    sv: "Byggarbete",
+    uk: "Будівельні роботи",
+  },
+  Mūrijimas: {
+    en: "Bricklaying",
+    ru: "Кирпичная кладка",
+    nl: "Metselen",
+    de: "Mauerarbeiten",
+    pl: "Murowanie",
+    sv: "Murning",
+    uk: "Цегляна кладка",
+  },
+  Dažymas: {
+    en: "Painting",
+    ru: "Покраска",
+    nl: "Schilderwerk",
+    de: "Malerarbeiten",
+    pl: "Malowanie",
+    sv: "Målning",
+    uk: "Фарбування",
+  },
+  "Elektros darbai": {
+    en: "Electrical work",
+    ru: "Электромонтажные работы",
+    nl: "Elektrawerk",
+    de: "Elektroarbeiten",
+    pl: "Prace elektryczne",
+    sv: "Elarbeten",
+    uk: "Електромонтажні роботи",
+  },
+  Santechnika: {
+    en: "Plumbing",
+    ru: "Сантехника",
+    nl: "Loodgieterswerk",
+    de: "Sanitärarbeiten",
+    pl: "Hydraulika",
+    sv: "VVS-arbeten",
+    uk: "Сантехніка",
+  },
+  "Santechnikos montavimas": {
+    en: "Plumbing installation",
+    ru: "Монтаж сантехники",
+    nl: "Sanitair installeren",
+    de: "Sanitärinstallation",
+    pl: "Montaż instalacji sanitarnych",
+    sv: "VVS-installation",
+    uk: "Монтаж сантехніки",
+  },
+  "Stogų dengimas": {
+    en: "Roofing",
+    ru: "Кровельные работы",
+    nl: "Dakdekken",
+    de: "Dachdeckerarbeiten",
+    pl: "Krycie dachów",
+    sv: "Takläggning",
+    uk: "Покрівельні роботи",
+  },
+  "Stogo dengimas": {
+    en: "Roofing",
+    ru: "Кровельные работы",
+    nl: "Dakdekken",
+    de: "Dachdeckerarbeiten",
+    pl: "Krycie dachów",
+    sv: "Takläggning",
+    uk: "Покрівельні роботи",
+  },
+  "Stogo karkaso darbai": {
+    en: "Roof framing",
+    ru: "Монтаж стропил",
+    nl: "Dakconstructie",
+    de: "Dachstuhlarbeiten",
+    pl: "Konstrukcja dachu",
+    sv: "Takstolsarbeten",
+    uk: "Монтаж крокв",
+  },
+  "Maisto gamyba": {
+    en: "Cooking",
+    ru: "Готовка",
+    nl: "Koken",
+    de: "Kochen",
+    pl: "Gotowanie",
+    sv: "Matlagning",
+    uk: "Приготування їжі",
+  },
+  "Maisto gaminimas / virtuvė": {
+    en: "Cooking / kitchen",
+    ru: "Готовка / кухня",
+    nl: "Koken / keuken",
+    de: "Kochen / Küche",
+    pl: "Gotowanie / kuchnia",
+    sv: "Matlagning / kök",
+    uk: "Приготування їжі / кухня",
+  },
+  "Lietuviškos virtuvės gamyba": {
+    en: "Lithuanian cooking",
+    ru: "Литовская кухня",
+    nl: "Litouwse keuken",
+    de: "Litauische Küche",
+    pl: "Kuchnia litewska",
+    sv: "Litauisk matlagning",
+    uk: "Литовська кухня",
+  },
+  "Virtuvės pagalbininko darbas": {
+    en: "Kitchen assistant work",
+    ru: "Работа помощника на кухне",
+    nl: "Werk als keukenhulp",
+    de: "Küchenhilfe",
+    pl: "Praca pomocy kuchennej",
+    sv: "Arbete som köksbiträde",
+    uk: "Робота помічника на кухні",
+  },
+  "Vadovavimas komandai": {
+    en: "Team leadership",
+    ru: "Руководство командой",
+    nl: "Leidinggeven aan een team",
+    de: "Teamleitung",
+    pl: "Kierowanie zespołem",
+    sv: "Teamledning",
+    uk: "Керівництво командою",
+  },
+  "Komandos koordinavimas": {
+    en: "Team coordination",
+    ru: "Координация команды",
+    nl: "Teamcoördinatie",
+    de: "Teamkoordination",
+    pl: "Koordynacja zespołu",
+    sv: "Teamsamordning",
+    uk: "Координація команди",
+  },
+  Motyvavimas: {
+    en: "Motivating people",
+    ru: "Мотивация людей",
+    nl: "Mensen motiveren",
+    de: "Menschen motivieren",
+    pl: "Motywowanie ludzi",
+    sv: "Att motivera människor",
+    uk: "Мотивування людей",
+  },
+  Komunikacija: {
+    en: "Communication",
+    ru: "Коммуникация",
+    nl: "Communicatie",
+    de: "Kommunikation",
+    pl: "Komunikacja",
+    sv: "Kommunikation",
+    uk: "Комунікація",
+  },
+  Derybos: {
+    en: "Negotiation",
+    ru: "Переговоры",
+    nl: "Onderhandelen",
+    de: "Verhandlungen",
+    pl: "Negocjacje",
+    sv: "Förhandling",
+    uk: "Переговори",
+  },
+  "Medienos apdirbimas": {
+    en: "Woodworking",
+    ru: "Обработка древесины",
+    nl: "Houtbewerking",
+    de: "Holzbearbeitung",
+    pl: "Obróbka drewna",
+    sv: "Träbearbetning",
+    uk: "Обробка деревини",
+  },
+  Drožyba: {
+    en: "Wood carving",
+    ru: "Резьба по дереву",
+    nl: "Houtsnijden",
+    de: "Holzschnitzerei",
+    pl: "Rzeźbienie w drewnie",
+    sv: "Träsnideri",
+    uk: "Різьблення по дереву",
+  },
+  "Staliaus darbai": {
+    en: "Joinery",
+    ru: "Столярные работы",
+    nl: "Timmerwerk",
+    de: "Tischlerarbeiten",
+    pl: "Prace stolarskie",
+    sv: "Snickeriarbeten",
+    uk: "Столярні роботи",
+  },
+  "Dokumentų tvarkymas": {
+    en: "Document handling",
+    ru: "Делопроизводство",
+    nl: "Documentbeheer",
+    de: "Dokumentenverwaltung",
+    pl: "Obsługa dokumentów",
+    sv: "Dokumenthantering",
+    uk: "Ведення документів",
+  },
+  "Word dokumentai": {
+    en: "Word documents",
+    ru: "Документы Word",
+    nl: "Word-documenten",
+    de: "Word-Dokumente",
+    pl: "Dokumenty Word",
+    sv: "Word-dokument",
+    uk: "Документи Word",
+  },
+  "Excel / Skaičiuoklės": {
+    en: "Excel / spreadsheets",
+    ru: "Excel / электронные таблицы",
+    nl: "Excel / spreadsheets",
+    de: "Excel / Tabellenkalkulation",
+    pl: "Excel / arkusze kalkulacyjne",
+    sv: "Excel / kalkylark",
+    uk: "Excel / електронні таблиці",
+  },
+  "PDF dokumentai": {
+    en: "PDF documents",
+    ru: "Документы PDF",
+    nl: "PDF-documenten",
+    de: "PDF-Dokumente",
+    pl: "Dokumenty PDF",
+    sv: "PDF-dokument",
+    uk: "Документи PDF",
+  },
+  "Apskaitos sistemos": {
+    en: "Accounting systems",
+    ru: "Системы учёта",
+    nl: "Boekhoudsystemen",
+    de: "Buchhaltungssysteme",
+    pl: "Systemy księgowe",
+    sv: "Bokföringssystem",
+    uk: "Облікові системи",
+  },
+  Rivilė: {
+    en: "Rivilė (accounting software)",
+    ru: "Rivilė (бухгалтерская программа)",
+    nl: "Rivilė (boekhoudsoftware)",
+    de: "Rivilė (Buchhaltungssoftware)",
+    pl: "Rivilė (program księgowy)",
+    sv: "Rivilė (bokföringsprogram)",
+    uk: "Rivilė (бухгалтерська програма)",
+  },
+  "Darbuotojų paieška": {
+    en: "Recruitment",
+    ru: "Подбор персонала",
+    nl: "Werving van personeel",
+    de: "Personalsuche",
+    pl: "Rekrutacja pracowników",
+    sv: "Rekrytering",
+    uk: "Пошук працівників",
+  },
+  Vairavimas: {
+    en: "Driving",
+    ru: "Вождение",
+    nl: "Autorijden",
+    de: "Fahren",
+    pl: "Prowadzenie pojazdów",
+    sv: "Bilkörning",
+    uk: "Водіння",
+  },
+  "Lengvojo automobilio vairavimas": {
+    en: "Car driving",
+    ru: "Вождение легкового автомобиля",
+    nl: "Personenauto rijden",
+    de: "Pkw fahren",
+    pl: "Prowadzenie samochodu osobowego",
+    sv: "Körning av personbil",
+    uk: "Водіння легкового автомобіля",
+  },
+  "Sunkvežimio vairavimas": {
+    en: "Truck driving",
+    ru: "Вождение грузовика",
+    nl: "Vrachtwagen rijden",
+    de: "Lkw fahren",
+    pl: "Prowadzenie samochodu ciężarowego",
+    sv: "Lastbilskörning",
+    uk: "Водіння вантажівки",
   },
   "Pavežėjimas / vairavimas": {
     en: "Driving / ride service",
     ru: "Перевозка / вождение",
+    nl: "Personenvervoer / rijden",
+    de: "Fahrdienst / Fahren",
+    pl: "Przewóz osób / prowadzenie pojazdów",
+    sv: "Persontransport / körning",
+    uk: "Перевезення / водіння",
   },
-  "Sandėlio / logistikos darbai": {
-    en: "Warehouse / logistics",
-    ru: "Склад / логистика",
+  Pardavimai: {
+    en: "Sales",
+    ru: "Продажи",
+    nl: "Verkoop",
+    de: "Verkauf",
+    pl: "Sprzedaż",
+    sv: "Försäljning",
+    uk: "Продажі",
   },
-  Komunikacija: { en: "Communication", ru: "Коммуникация" },
-  Vairavimas: { en: "Driving", ru: "Вождение" },
-  // Real-world recognition audit (journal-real-world-recognition-audit-p0):
-  // these capability/activity labels surfaced from the 50-entry blind pack and
-  // were leaking their LT string into EN/RU. Translating the labels that
-  // actually occur keeps the fix bounded and deterministic; the remaining
-  // LT-only labels stay a documented RED (full capability i18n).
-  Santechnika: { en: "Plumbing", ru: "Сантехника" },
-  "Apskaitos sistemos": { en: "Accounting systems", ru: "Системы учёта" },
-  "Stogų dengimas": { en: "Roofing", ru: "Кровельные работы" },
-  Pardavimai: { en: "Sales", ru: "Продажи" },
-  "Dokumentų tvarkymas": { en: "Document handling", ru: "Делопроизводство" },
-  "Maisto gaminimas / virtuvė": {
-    en: "Cooking / kitchen",
-    ru: "Готовка / кухня",
+  "Sutarčių ruošimas": {
+    en: "Contract preparation",
+    ru: "Подготовка договоров",
+    nl: "Contracten opstellen",
+    de: "Vertragserstellung",
+    pl: "Przygotowywanie umów",
+    sv: "Avtalsberedning",
+    uk: "Підготовка договорів",
   },
-  "Klientų aptarnavimas": {
-    en: "Customer service",
-    ru: "Обслуживание клиентов",
+  Automatizavimas: {
+    en: "Automation",
+    ru: "Автоматизация",
+    nl: "Automatisering",
+    de: "Automatisierung",
+    pl: "Automatyzacja",
+    sv: "Automatisering",
+    uk: "Автоматизація",
   },
-  "Valymo darbai": { en: "Cleaning", ru: "Уборка" },
-  "Programavimas / kodo pataisymai": {
-    en: "Programming / code fixes",
-    ru: "Программирование / правки кода",
+  "AI integracijos": {
+    en: "AI integrations",
+    ru: "ИИ-интеграции",
+    nl: "AI-integraties",
+    de: "KI-Integrationen",
+    pl: "Integracje AI",
+    sv: "AI-integrationer",
+    uk: "ШІ-інтеграції",
   },
-  // Universal journal pipeline v2 — the debugging/code-fixing claim row was
-  // retitled to the specialization wording (the plain "Programavimas" claim
-  // covers the general competence; this one is genuinely about fixing).
-  // The old "Programavimas / kodo pataisymai" key above stays mapped — it is
-  // still referenced by the activity lexicon (keywords.ts).
-  "Kodo pataisymai / derinimas": {
-    en: "Code fixes / debugging",
-    ru: "Правки кода / отладка",
+  "Darbas su AI įrankiais (ChatGPT / Claude)": {
+    en: "Working with AI tools (ChatGPT / Claude)",
+    ru: "Работа с AI-инструментами (ChatGPT / Claude)",
+    nl: "Werken met AI-tools (ChatGPT / Claude)",
+    de: "Arbeit mit KI-Werkzeugen (ChatGPT / Claude)",
+    pl: "Praca z narzędziami AI (ChatGPT / Claude)",
+    sv: "Arbete med AI-verktyg (ChatGPT / Claude)",
+    uk: "Робота з ШІ-інструментами (ChatGPT / Claude)",
   },
-  // Cross-sector recognition (feat/cc/cross-sector-skills, mandate §8.7): the
-  // profile recognizer now fires for cooking / care / languages, so their
-  // canonical LT labels must localize too (no LT leak into EN/RU).
-  "Maisto gamyba": { en: "Cooking", ru: "Готовка" },
-  "Asmens priežiūra / globa": {
-    en: "Personal care / assistance",
-    ru: "Уход за людьми / помощь",
+  "Įmonių kūrimas": {
+    en: "Company building",
+    ru: "Создание компаний",
+    nl: "Bedrijven opbouwen",
+    de: "Unternehmensaufbau",
+    pl: "Tworzenie firm",
+    sv: "Företagsbyggande",
+    uk: "Створення компаній",
   },
-  "Kalbų mokėjimas": { en: "Languages", ru: "Знание языков" },
-  // Maximal activity recognition (PR #562): newly-reachable capability/activity
-  // labels — localized so they never leak LT into the EN/RU UI.
-  "Gyvūnų priežiūra": { en: "Animal / pet care", ru: "Уход за животными" },
-  "Skaitiklių keitimas / priežiūra": {
-    en: "Meter replacement / upkeep",
-    ru: "Замена / обслуживание счётчиков",
-  },
-  "Tvoros priežiūra / dažymas": {
-    en: "Fence upkeep / painting",
-    ru: "Уход за забором / покраска",
-  },
-  "Smulkūs remonto darbai": { en: "Minor repairs", ru: "Мелкий ремонт" },
-  "Paviršių šlifavimas": {
-    en: "Surface sanding / prep",
-    ru: "Шлифовка поверхностей",
-  },
-  Dažymas: { en: "Painting", ru: "Покраска" },
-  // Owner smoke P0 (2026-07-02): generic event/inventory-preparation signal
-  // added to the activity + capability lexicons — localized so the new
-  // canonical LT label never leaks into the EN/RU UI.
-  "Renginių / inventoriaus paruošimas": {
-    en: "Event / inventory preparation",
-    ru: "Подготовка мероприятий / инвентаря",
-  },
-  // Production UX repair v2 (F9): business/technology competencies added to
-  // the extractor DICTIONARY — localized so the new canonical LT labels
-  // never leak into the EN/RU UI.
-  "AI integracijos": { en: "AI integrations", ru: "ИИ-интеграции" },
-  "Įmonių kūrimas": { en: "Company building", ru: "Создание компаний" },
   "Verslo optimizavimas": {
     en: "Business optimization",
     ru: "Оптимизация бизнеса",
+    nl: "Bedrijfsoptimalisatie",
+    de: "Geschäftsoptimierung",
+    pl: "Optymalizacja biznesu",
+    sv: "Verksamhetsoptimering",
+    uk: "Оптимізація бізнесу",
   },
   "Finansų valdymas": {
     en: "Finance management",
     ru: "Управление финансами",
+    nl: "Financieel beheer",
+    de: "Finanzmanagement",
+    pl: "Zarządzanie finansami",
+    sv: "Ekonomistyrning",
+    uk: "Управління фінансами",
   },
-  "Produktų kūrimas": { en: "Product development", ru: "Создание продуктов" },
-  Derybos: { en: "Negotiation", ru: "Переговоры" },
+  "Produktų kūrimas": {
+    en: "Product development",
+    ru: "Создание продуктов",
+    nl: "Productontwikkeling",
+    de: "Produktentwicklung",
+    pl: "Tworzenie produktów",
+    sv: "Produktutveckling",
+    uk: "Створення продуктів",
+  },
   "Projektų valdymas": {
     en: "Project management",
     ru: "Управление проектами",
+    nl: "Projectmanagement",
+    de: "Projektmanagement",
+    pl: "Zarządzanie projektami",
+    sv: "Projektledning",
+    uk: "Управління проєктами",
+  },
+  "Projekto rengimas": {
+    en: "Project preparation",
+    ru: "Подготовка проекта",
+    nl: "Projectvoorbereiding",
+    de: "Projektausarbeitung",
+    pl: "Opracowanie projektu",
+    sv: "Projektering",
+    uk: "Підготовка проєкту",
+  },
+  "Partnerių paieška / bendradarbiavimas": {
+    en: "Finding partners / collaboration",
+    ru: "Поиск партнёров / сотрудничество",
+    nl: "Partners zoeken / samenwerking",
+    de: "Partnersuche / Zusammenarbeit",
+    pl: "Szukanie partnerów / współpraca",
+    sv: "Partnersökning / samarbete",
+    uk: "Пошук партнерів / співпраця",
+  },
+  "Paskaitos / mokymai": {
+    en: "Lectures / training",
+    ru: "Лекции / обучение",
+    nl: "Lezingen / trainingen",
+    de: "Vorträge / Schulungen",
+    pl: "Wykłady / szkolenia",
+    sv: "Föreläsningar / utbildning",
+    uk: "Лекції / навчання",
+  },
+  "Darbų pristatymas klientui": {
+    en: "Work handover to client",
+    ru: "Передача работ клиенту",
+    nl: "Oplevering aan de klant",
+    de: "Arbeitsübergabe an Kunden",
+    pl: "Przekazanie prac klientowi",
+    sv: "Överlämning av arbete till kund",
+    uk: "Передача робіт клієнту",
+  },
+  "Interneto svetainės dizainas": {
+    en: "Website design",
+    ru: "Дизайн сайта",
+    nl: "Websiteontwerp",
+    de: "Webdesign",
+    pl: "Projektowanie stron internetowych",
+    sv: "Webbdesign",
+    uk: "Дизайн сайту",
+  },
+  "Interjero dizainas": {
+    en: "Interior design",
+    ru: "Дизайн интерьера",
+    nl: "Interieurontwerp",
+    de: "Innenarchitektur",
+    pl: "Projektowanie wnętrz",
+    sv: "Inredningsdesign",
+    uk: "Дизайн інтер'єру",
+  },
+  "Sodininkystė / aplinkos tvarkymas": {
+    en: "Gardening / grounds keeping",
+    ru: "Садоводство / благоустройство",
+    nl: "Tuinieren / groenonderhoud",
+    de: "Gartenarbeit / Grünpflege",
+    pl: "Ogrodnictwo / pielęgnacja terenu",
+    sv: "Trädgårdsarbete / markskötsel",
+    uk: "Садівництво / благоустрій",
+  },
+  "Sunkiosios technikos operavimas": {
+    en: "Heavy machinery operation",
+    ru: "Управление тяжёлой техникой",
+    nl: "Bedienen van zware machines",
+    de: "Bedienung schwerer Maschinen",
+    pl: "Obsługa ciężkiego sprzętu",
+    sv: "Körning av tunga maskiner",
+    uk: "Керування важкою технікою",
+  },
+  Vertimas: {
+    en: "Translation",
+    ru: "Перевод",
+    nl: "Vertalen",
+    de: "Übersetzung",
+    pl: "Tłumaczenie",
+    sv: "Översättning",
+    uk: "Переклад",
+  },
+  "Kalbų mokėjimas": {
+    en: "Languages",
+    ru: "Знание языков",
+    nl: "Talenkennis",
+    de: "Sprachkenntnisse",
+    pl: "Znajomość języków",
+    sv: "Språkkunskaper",
+    uk: "Знання мов",
+  },
+  "Gyvūnų priežiūra": {
+    en: "Animal / pet care",
+    ru: "Уход за животными",
+    nl: "Dierenverzorging",
+    de: "Tierpflege",
+    pl: "Opieka nad zwierzętami",
+    sv: "Djurskötsel",
+    uk: "Догляд за тваринами",
+  },
+  "Žirgų / gyvulių priežiūra": {
+    en: "Horse / livestock care",
+    ru: "Уход за лошадьми / скотом",
+    nl: "Verzorging van paarden / vee",
+    de: "Pferde- / Viehpflege",
+    pl: "Opieka nad końmi / bydłem",
+    sv: "Skötsel av hästar / boskap",
+    uk: "Догляд за кіньми / худобою",
+  },
+  "Skaitiklių keitimas / priežiūra": {
+    en: "Meter replacement / upkeep",
+    ru: "Замена / обслуживание счётчиков",
+    nl: "Meters vervangen / onderhouden",
+    de: "Zählerwechsel / Wartung",
+    pl: "Wymiana / obsługa liczników",
+    sv: "Byte / underhåll av mätare",
+    uk: "Заміна / обслуговування лічильників",
+  },
+  "Tvoros priežiūra / dažymas": {
+    en: "Fence upkeep / painting",
+    ru: "Уход за забором / покраска",
+    nl: "Hekonderhoud / schilderen",
+    de: "Zaunpflege / Anstrich",
+    pl: "Konserwacja / malowanie ogrodzeń",
+    sv: "Underhåll / målning av staket",
+    uk: "Догляд за парканом / фарбування",
+  },
+  "Smulkūs remonto darbai": {
+    en: "Minor repairs",
+    ru: "Мелкий ремонт",
+    nl: "Kleine reparaties",
+    de: "Kleinreparaturen",
+    pl: "Drobne naprawy",
+    sv: "Mindre reparationer",
+    uk: "Дрібний ремонт",
+  },
+  "Paviršių šlifavimas": {
+    en: "Surface sanding / prep",
+    ru: "Шлифовка поверхностей",
+    nl: "Oppervlakken schuren",
+    de: "Oberflächen schleifen",
+    pl: "Szlifowanie powierzchni",
+    sv: "Slipning av ytor",
+    uk: "Шліфування поверхонь",
+  },
+  "Sandėlio / logistikos darbai": {
+    en: "Warehouse / logistics",
+    ru: "Склад / логистика",
+    nl: "Magazijn / logistiek",
+    de: "Lager / Logistik",
+    pl: "Magazyn / logistyka",
+    sv: "Lager / logistik",
+    uk: "Склад / логістика",
+  },
+  "Valymo darbai": {
+    en: "Cleaning",
+    ru: "Уборка",
+    nl: "Schoonmaak",
+    de: "Reinigung",
+    pl: "Sprzątanie",
+    sv: "Städning",
+    uk: "Прибирання",
+  },
+  "Renginių / inventoriaus paruošimas": {
+    en: "Event / inventory preparation",
+    ru: "Подготовка мероприятий / инвентаря",
+    nl: "Voorbereiding van evenementen / inventaris",
+    de: "Vorbereitung von Veranstaltungen / Inventar",
+    pl: "Przygotowanie wydarzeń / sprzętu",
+    sv: "Förberedelse av evenemang / utrustning",
+    uk: "Підготовка заходів / інвентарю",
+  },
+  "Asmens priežiūra / globa": {
+    en: "Personal care / assistance",
+    ru: "Уход за людьми / помощь",
+    nl: "Persoonlijke verzorging / hulp",
+    de: "Personenpflege / Betreuung",
+    pl: "Opieka nad osobami / pomoc",
+    sv: "Personlig omsorg / hjälp",
+    uk: "Догляд за людьми / допомога",
+  },
+  "Slauga / vaikų priežiūra": {
+    en: "Nursing / childcare",
+    ru: "Сестринский уход / уход за детьми",
+    nl: "Verpleging / kinderopvang",
+    de: "Pflege / Kinderbetreuung",
+    pl: "Pielęgniarstwo / opieka nad dziećmi",
+    sv: "Omvårdnad / barnomsorg",
+    uk: "Медсестринський догляд / догляд за дітьми",
+  },
+  "Klientų aptarnavimas": {
+    en: "Customer service",
+    ru: "Обслуживание клиентов",
+    nl: "Klantenservice",
+    de: "Kundenservice",
+    pl: "Obsługa klienta",
+    sv: "Kundservice",
+    uk: "Обслуговування клієнтів",
+  },
+  "Kasininko / parduotuvės darbas": {
+    en: "Cashier / shop work",
+    ru: "Работа кассира / в магазине",
+    nl: "Kassa- / winkelwerk",
+    de: "Arbeit an der Kasse / im Laden",
+    pl: "Praca kasjera / w sklepie",
+    sv: "Kassa- / butiksarbete",
+    uk: "Робота касира / у магазині",
+  },
+  "Biuro / administracinis darbas": {
+    en: "Office / administrative work",
+    ru: "Офисная / административная работа",
+    nl: "Kantoor- / administratief werk",
+    de: "Büro- / Verwaltungsarbeit",
+    pl: "Praca biurowa / administracyjna",
+    sv: "Kontors- / administrativt arbete",
+    uk: "Офісна / адміністративна робота",
+  },
+  "Registratūros darbas": {
+    en: "Reception work",
+    ru: "Работа в регистратуре",
+    nl: "Receptiewerk",
+    de: "Empfangsarbeit",
+    pl: "Praca w recepcji",
+    sv: "Receptionsarbete",
+    uk: "Робота в реєстратурі",
+  },
+  "Kirpėjo darbas": {
+    en: "Hairdressing",
+    ru: "Парикмахерские работы",
+    nl: "Kapperswerk",
+    de: "Friseurarbeit",
+    pl: "Fryzjerstwo",
+    sv: "Frisörarbete",
+    uk: "Перукарська робота",
+  },
+  "Skalbimas ir lyginimas": {
+    en: "Laundry and ironing",
+    ru: "Стирка и глажка",
+    nl: "Wassen en strijken",
+    de: "Waschen und Bügeln",
+    pl: "Pranie i prasowanie",
+    sv: "Tvätt och strykning",
+    uk: "Прання та прасування",
+  },
+  "Gamybos / surinkimo darbai": {
+    en: "Production / assembly work",
+    ru: "Производственные / сборочные работы",
+    nl: "Productie- / montagewerk",
+    de: "Produktions- / Montagearbeit",
+    pl: "Prace produkcyjne / montażowe",
+    sv: "Produktions- / monteringsarbete",
+    uk: "Виробничі / складальні роботи",
+  },
+  "Programėlės / programinės įrangos testavimas": {
+    en: "App / software testing",
+    ru: "Тестирование приложений / ПО",
+    nl: "App- / softwaretesten",
+    de: "App- / Softwaretests",
+    pl: "Testowanie aplikacji / oprogramowania",
+    sv: "App- / programvarutestning",
+    uk: "Тестування застосунків / ПЗ",
+  },
+  "Automobilių remontas": {
+    en: "Car repair",
+    ru: "Ремонт автомобилей",
+    nl: "Autoreparatie",
+    de: "Autoreparatur",
+    pl: "Naprawa samochodów",
+    sv: "Bilreparation",
+    uk: "Ремонт автомобілів",
+  },
+  "Baldų surinkimas / montavimas": {
+    en: "Furniture assembly",
+    ru: "Сборка / монтаж мебели",
+    nl: "Meubelmontage",
+    de: "Möbelmontage",
+    pl: "Montaż mebli",
+    sv: "Möbelmontering",
+    uk: "Складання / монтаж меблів",
+  },
+  "Durų ir langų montavimas": {
+    en: "Door and window installation",
+    ru: "Установка дверей и окон",
+    nl: "Deuren en ramen plaatsen",
+    de: "Tür- und Fenstermontage",
+    pl: "Montaż drzwi i okien",
+    sv: "Montering av dörrar och fönster",
+    uk: "Встановлення дверей і вікон",
+  },
+  "Gipso kartono montavimas": {
+    en: "Drywall installation",
+    ru: "Монтаж гипсокартона",
+    nl: "Gipsplaten plaatsen",
+    de: "Trockenbau",
+    pl: "Montaż płyt gipsowo-kartonowych",
+    sv: "Gipsmontering",
+    uk: "Монтаж гіпсокартону",
+  },
+  "Sienų glaistymas / lyginimas": {
+    en: "Wall filling / levelling",
+    ru: "Шпаклёвка / выравнивание стен",
+    nl: "Wanden plamuren / egaliseren",
+    de: "Wände spachteln / glätten",
+    pl: "Szpachlowanie / wyrównywanie ścian",
+    sv: "Spackling / slätning av väggar",
+    uk: "Шпаклювання / вирівнювання стін",
+  },
+  "Plytelių klojimas": {
+    en: "Tiling",
+    ru: "Укладка плитки",
+    nl: "Tegelzetten",
+    de: "Fliesenlegen",
+    pl: "Układanie płytek",
+    sv: "Plattsättning",
+    uk: "Укладання плитки",
+  },
+  Betonavimas: {
+    en: "Concreting",
+    ru: "Бетонирование",
+    nl: "Betonwerk",
+    de: "Betonarbeiten",
+    pl: "Betonowanie",
+    sv: "Betonggjutning",
+    uk: "Бетонування",
+  },
+  "Armatūros darbai": {
+    en: "Rebar work",
+    ru: "Арматурные работы",
+    nl: "Wapeningswerk",
+    de: "Bewehrungsarbeiten",
+    pl: "Prace zbrojarskie",
+    sv: "Armeringsarbeten",
+    uk: "Арматурні роботи",
+  },
+  Suvirinimas: {
+    en: "Welding",
+    ru: "Сварка",
+    nl: "Lassen",
+    de: "Schweißen",
+    pl: "Spawanie",
+    sv: "Svetsning",
+    uk: "Зварювання",
+  },
+  Elektra: {
+    en: "Electrical work",
+    ru: "Электрика",
+    nl: "Elektra",
+    de: "Elektrik",
+    pl: "Elektryka",
+    sv: "El",
+    uk: "Електрика",
   },
 };
 
+/** The stored label may have lost its capital (`normalized_label`). */
+const byStoredLabel = new Map(
+  Object.entries(CAPABILITY_LABEL_I18N).map(([label, names]) => [storedKey(label), names]),
+);
+
+function storedKey(label: string): string {
+  return label.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 /**
- * Resolve a canonical LT capability/activity label to its display label for the
- * given locale. LT returns the LT label unchanged; RU returns its translation;
- * EVERY OTHER locale (EN, and the active NL / DE / PL that have no curated
- * capability label yet) reads the EN translation — a German reader must not be
- * served Lithuanian. Without any translation the LT label stands (documented
- * fallback, never a raw slug).
+ * The display name of a stored capability / activity label in the reader's
+ * language. Lithuanian reads the label itself; a locale without its own column
+ * reads English, never Lithuanian; an unknown label is returned as it is.
  */
-export function localizeCapabilityLabel(
-  ltLabel: string,
-  locale: string,
-): string {
-  if (locale === "lt") return ltLabel;
-  if (locale === "ru") return CAPABILITY_LABEL_I18N[ltLabel]?.ru ?? ltLabel;
-  return CAPABILITY_LABEL_I18N[ltLabel]?.en ?? ltLabel;
+export function localizeCapabilityLabel(label: string, locale: string): string {
+  if (locale === "lt") return label;
+  const names = byStoredLabel.get(storedKey(label));
+  if (!names) return label;
+  return (names as Readonly<Record<string, string | undefined>>)[locale] ?? names.en;
 }

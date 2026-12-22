@@ -2557,7 +2557,7 @@
     "title": "[EN] Scouting",
     "intro": "[EN] Pick one of your structured needs to see matching workers, why they fit, and shortlist them.",
     "pickDemand": "[EN] Pick a need",
-    "noDemands": "[EN] You have no needs yet. Create a need first, then structure its required skills.",
+    "noDemands": "Du har ingen behov ennå. Beskriv arbeidet og se hvem som passer.",
     "unstructuredTag": "[EN] not structured",
     "notStructured": "[EN] This need has no structured skills yet, so no match can be computed. Structure the required skills first.",
     "needsSetup": "[EN] Scouting is not available yet on this environment.",
@@ -2675,7 +2675,8 @@
       "done": "{count, plural, one {# person lagret på kortlisten deres.} other {# personer lagret på kortlisten deres.}}",
       "partial": "Ikke alle ble lagret: Noen er det tatt stilling til i mellomtiden, eller de passer ikke lenger. Listen nedenfor er oppdatert.",
       "closed": "Dette behovet er lukket, så ingen ble lagret."
-    }
+    },
+    "needNotAvailable": "Dette behovet er ikke tilgjengelig her."
   },
   "waze": {
     "open": "Åpne i Waze"
@@ -2683,7 +2684,8 @@
   "accountBilling": {
     "validUntil": "Gjelder til og med {date}",
     "manage": {
-      "personalOpen": "Betalingsmåter og fakturaer for private kjøp"
+      "personalOpen": "Betalingsmåter og fakturaer for private kjøp",
+      "choosePlan": "Velg en plan"
     },
     "cancelOwn": {
       "open": "Si opp abonnementet {plan}",
@@ -2747,6 +2749,9 @@
       "donePeriodEnd": "Byttet er planlagt til slutten av gjeldende periode.",
       "keep": "Behold {plan} (avbryter et planlagt bytte til en mindre plan)",
       "kept": "Det planlagte byttet er avbrutt. Den nåværende planen fortsetter."
+    },
+    "subscribe": {
+      "priceExclVat": "{price} €/md. ekskl. mva."
     }
   },
   "structuredDemand": {
@@ -4163,10 +4168,10 @@
         "description": "[EN] Description (optional)",
         "availability": "[EN] Availability",
         "notStated": "[EN] Not stated",
-        "locationCountry": "[EN] Your country",
+        "locationCountry": "Landet ditt",
         "countryCodePlaceholder": "[EN] e.g. LT",
         "preferredCountries": "[EN] Preferred countries",
-        "preferredCountriesPlaceholder": "[EN] e.g. NL, DE",
+        "preferredCountriesPlaceholder": "f.eks. Nederland, Tyskland",
         "salaryMin": "[EN] Salary from (€)",
         "salaryMax": "[EN] Salary to (€)",
         "willingToRelocate": "[EN] Willing to relocate?",
@@ -4174,7 +4179,7 @@
         "needsAccommodation": "[EN] Need accommodation?",
         "availabilityNote": "[EN] Note (optional)",
         "availabilityNotePlaceholder": "[EN] e.g. available from August, prefer 2-week rotations",
-        "availableFrom": "Tilgjengelig fra (ÅÅÅÅ-MM-DD)",
+        "availableFrom": "Tilgjengelig fra",
         "demandDescription": "Beskriv behovet",
         "demandDescriptionPlaceholder": "F.eks.: trenger 4 murere i Kaunas fra august, 3 måneders arbeid, erfaring kreves",
         "demandRole": "Rolle",
@@ -9136,5 +9141,12 @@
         }
       }
     }
+  },
+  "marketplaceListings": {
+    "formPriceNoteLabel": "Pris i ord",
+    "formPriceNotePlaceholder": "f.eks. etter avtale",
+    "formAmountLabel": "Pris",
+    "formExpiryHint": "Etter datoen vises ikke annonsen lenger for andre.",
+    "priceHint": "Ingen betaling tas imot her."
   }
 }

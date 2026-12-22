@@ -268,11 +268,10 @@
     "formDescriptionLabel": "Beschreibung",
     "formDescriptionPlaceholder": "Zustand, Verfügbarkeit, Bedingungen…",
     "formCountryLabel": "Land",
-    "formCountryPlaceholder": "z. B. DE",
     "formLabelLabel": "Standort",
     "formLabelPlaceholder": "Stadt oder Region",
     "formPriceLabel": "Preis",
-    "priceHint": "Der Preis ist optional und beschreibend. Zahlungen werden hier nicht abgewickelt.",
+    "priceHint": "Zahlungen werden hier nicht abgewickelt.",
     "save": "Speichern",
     "saving": "Speichern…",
     "cancel": "Abbrechen",
@@ -314,14 +313,14 @@
       "project_work": "Projekt- oder Auftragsarbeit"
     },
     "formDomainLabel": "Bereich",
-    "formAmountLabel": "Preisbetrag",
+    "formAmountLabel": "Preis",
     "formCurrencyLabel": "Währung",
     "formQuantityLabel": "Menge",
     "formQuantityPlaceholder": "z. B. 30",
     "formUnitLabel": "Einheit",
     "formUnitPlaceholder": "z. B. kg, Stk.",
     "formExpiryLabel": "Verfügbar bis",
-    "formExpiryHint": "Optional. Betrag, Menge und Datum sind beschreibend — Zahlungen werden hier nicht abgewickelt. Nach dem Datum wird die Anzeige anderen nicht mehr angezeigt.",
+    "formExpiryHint": "Nach dem Datum wird die Anzeige anderen nicht mehr angezeigt.",
     "domainFilterLabel": "Nach Bereich filtern",
     "actorFilterLabel": "Nach Anbieter bzw. Suchendem filtern",
     "actorKinds": {
@@ -400,7 +399,9 @@
       "paused": "Pausiert — aus der Suche ausgeblendet. Veröffentlichen Sie es erneut, wenn es wieder aktuell ist.",
       "closed": "Abgeschlossen — aus der Suche ausgeblendet; Gespräche und Verlauf bleiben erhalten.",
       "expired": "Abgelaufen — aus der Suche ausgeblendet. Ändern Sie das Ablaufdatum und veröffentlichen Sie es erneut."
-    }
+    },
+    "formPriceNoteLabel": "Preis in Worten",
+    "formPriceNotePlaceholder": "z. B. nach Vereinbarung"
   },
   "quality": {
     "title": "Mängel & Qualität",
@@ -7258,7 +7259,7 @@
     "pageTitle": "Dienstleistungen",
     "pageLead": "Listen Sie die echten Dienstleistungen auf, die Sie anbieten, und verwalten Sie Ihre eigenen Angebote.",
     "title": "Ihre Dienstleistungsangebote",
-    "intro": "Echte Dienstleistungen, die Sie anbieten. Aktivieren Sie eine, damit angemeldete Mitglieder sie finden können; Entwürfe und pausierte Dienstleistungen bleiben nur für Sie sichtbar.",
+    "intro": "Aktivieren Sie eine Dienstleistung, damit angemeldete Mitglieder sie finden können; Entwürfe und pausierte Dienstleistungen bleiben nur für Sie sichtbar.",
     "notAvailable": "Derzeit nicht verfügbar.",
     "empty": "Noch keine Dienstleistungsangebote. Fügen Sie die erste echte Dienstleistung hinzu, die Sie anbieten.",
     "addButton": "Dienstleistung hinzufügen",
@@ -7271,7 +7272,6 @@
       "categoryLabel": "Kategorie",
       "categoryPlaceholder": "z. B. Ausbau",
       "countryLabel": "Land",
-      "countryPlaceholder": "z. B. LT",
       "remoteLabel": "Kann remote erledigt werden",
       "rateLabel": "Preis (optional)",
       "rateHint": "Nur Freitext — zum Beispiel ein Richtwert für den Stundensatz.",
@@ -9292,7 +9292,7 @@
     "intro": "Wählen Sie einen Ihrer strukturierten Bedarfe, um passende Arbeitskräfte, ihre Eignungsgründe und eine Shortlist zu sehen.",
     "visibilityNote": "Die Sichtbarkeit basiert auf Bereitschaft, Vertrauen und Berechtigungen — nicht auf Zahlungen. Bezahlter erweiterter Zugriff ist noch nicht aktiv. Es werden nur sichere, anonymisierte Vorschauen angezeigt — keine gefälschten Einträge.",
     "pickDemand": "Bedarf wählen",
-    "noDemands": "Sie haben noch keine Bedarfe. Erstellen Sie zuerst einen Bedarf und strukturieren Sie dann die benötigten Fähigkeiten.",
+    "noDemands": "Sie haben noch keinen Bedarf erfasst. Beschreiben Sie die Arbeit und sehen Sie, wer dazu passt.",
     "noDemandsCta": "Bedarf erstellen",
     "teamOffersWaiting": "{count, plural, one {# Teamangebot wartet auf Ihre Antwort} other {# Teamangebote warten auf Ihre Antwort}}",
     "unstructuredTag": "Anforderungen nicht bestätigt",
@@ -9303,7 +9303,7 @@
       "badge": "Berufliche Passung nicht bewertet",
       "ownWords": "Alles, was über diese Person angezeigt wird, stammt aus ihrem eigenen Profil; nichts davon wurde mit dem Bedarf verglichen."
     },
-    "needsSetup": "Scouting ist in dieser Umgebung noch nicht verfügbar.",
+    "needsSetup": "Laden nicht möglich. Bitte versuchen Sie es erneut.",
     "noCandidates": "Noch keine passenden Arbeitskräfte für diesen Bedarf.",
     "namePlaceholder": "Arbeitskraft",
     "skillFit": "{matched}/{total} benötigte Fähigkeiten, {confirmed} vom Manager bestätigt",
@@ -9611,7 +9611,8 @@
       "done": "{count, plural, one {# Person in Ihrer Auswahlliste gespeichert.} other {# Personen in Ihrer Auswahlliste gespeichert.}}",
       "partial": "Nicht alle wurden gespeichert: Über einige wurde inzwischen entschieden, oder sie passen nicht mehr. Die Liste unten ist aktuell.",
       "closed": "Dieser Bedarf ist geschlossen, daher wurde niemand gespeichert."
-    }
+    },
+    "needNotAvailable": "Dieser Bedarf ist hier nicht verfügbar."
   },
   "planBoundary": {
     "title": "Was jeder Plan umfasst",
@@ -11636,7 +11637,8 @@
       "open": "Abonnement verwalten",
       "opening": "Wird geöffnet…",
       "error": "Das Abrechnungsportal konnte nicht geöffnet werden",
-      "hint": "Öffnet das Portal des Zahlungsanbieters zum Kündigen oder Ändern der Zahlungsmethode."
+      "hint": "Öffnet das Portal des Zahlungsanbieters zum Kündigen oder Ändern der Zahlungsmethode.",
+      "choosePlan": "Tarif wählen"
     },
     "refresh": {
       "cta": "Abrechnungsstatus aktualisieren",
@@ -11648,11 +11650,11 @@
       "hint": "Fragt den Zahlungsanbieter einmal für diesen Arbeitsbereich ab. Nur lesend - nichts wird abgebucht oder geändert."
     },
     "subscribe": {
-      "title": "Plan „START“",
       "cta": "Plan „START“ aktivieren",
       "note": "Sie werden zu Stripe Checkout weitergeleitet; das Abonnement ist an diese Organisation gebunden.",
       "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag.",
-      "ctaPlan": "Tarif {plan} aktivieren"
+      "ctaPlan": "Tarif {plan} aktivieren",
+      "priceExclVat": "{price} €/Monat zzgl. MwSt."
     },
     "tax": {
       "lastPayment": "USt. der letzten Zahlung",
@@ -14699,7 +14701,7 @@
         "locationCountry": "Ihr Land",
         "countryCodePlaceholder": "z. B. LT",
         "preferredCountries": "Wunschländer",
-        "preferredCountriesPlaceholder": "z. B. NL, DE",
+        "preferredCountriesPlaceholder": "z. B. Niederlande, Deutschland",
         "salaryMin": "Lohn ab (€)",
         "salaryMax": "Lohn bis (€)",
         "willingToRelocate": "Umzugsbereit?",
@@ -14707,7 +14709,7 @@
         "needsAccommodation": "Unterkunft nötig?",
         "availabilityNote": "Notiz (optional)",
         "availabilityNotePlaceholder": "z. B. verfügbar ab August, bevorzugt 2-Wochen-Rotationen",
-        "availableFrom": "Verfügbar ab (JJJJ-MM-TT)",
+        "availableFrom": "Verfügbar ab",
         "demandDescription": "Beschreiben Sie die Anfrage",
         "demandDescriptionPlaceholder": "Z. B.: 4 Maurer in Kaunas ab August, 3 Monate, Erfahrung erforderlich",
         "demandRole": "Rolle",

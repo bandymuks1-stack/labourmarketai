@@ -28,6 +28,7 @@ import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
 import { IntakeDraftOpensEditor } from "@/components/app/intake-draft-opens-editor";
 import { SkillClarifySection } from "@/components/app/skill-clarify-section";
+import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
 import { listProfileSkillClaims } from "@/lib/profile/profile-skill-claims";
 import { type CvSkill } from "@/components/app/cv-preview";
 import type {
@@ -934,6 +935,7 @@ export default async function ProfilePage({
       })),
       practice,
       nameOf: (slug) => tSkill(slug),
+      claimNameOf: (label) => localizeCapabilityLabel(label, locale),
     });
 
     // An organization without a name the person no longer works with is

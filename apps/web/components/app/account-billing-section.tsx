@@ -24,8 +24,11 @@ import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { getPlan, ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { paidOrdersOpen } from "@/lib/legal/paid-terms";
-import { readOrderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
-import { paidOrganizationPlanRank } from "@/lib/billing/plan-change-core";
+import { orderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
+import { paidOrganizationPlanDbSlug, paidOrganizationPlanRank } from "@/lib/billing/plan-change-core";
+import { getPlans } from "@/lib/marketing/plans";
+import { Link } from "@/lib/i18n/navigation";
+import { buttonLinkClassName } from "@/components/ui/Button";
 import { ChangePlanButton } from "@/components/app/change-plan-button";
 import { CHECKOUT_WINDOW_MINUTES, subscriptionBlocksCheckout } from "@/lib/billing/checkout-operations-core";
 import {
@@ -37,6 +40,7 @@ import { AccountBillingTaxLine } from "@/components/app/account-billing-tax-line
 import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
 import { openNeedsUsageReading } from "@/lib/navigation/account-plan-view";
 import { billingHoldNotice } from "@/lib/billing/billing-notice-copy";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * Account → billing/subscription state (commercial safe-prep v1; harvested
@@ -253,7 +257,7 @@ export async function AccountBillingSection({
     ordersOpen &&
     Boolean(subject && subject.subject?.type === "organization" && subject.billingAuthority) &&
     !hasSubscription &&
-    !invoicePlan &&
+    ent.source !== "manual_override" &&
     !subscriptionBlocksCheckout(status) &&
     !syncing;
 
@@ -294,16 +298,37 @@ export async function AccountBillingSection({
       {endsOnDate ? <p className="text-sm text-text-secondary">{t("validUntil", { date: endsOnDate })}</p> : null}
     </>
   ) : null;
-  // OI-189: BUSINESS / PREMIUM are offered (order or plan change) ONLY while
-  // orderable — price slot set AND plan row active (deny by default). Read
-  // only when a control could be shown at all.
-  const mayManage =
-    billingOn && !readOnly && Boolean(subject?.subject?.type === "organization" && subject.billingAuthority);
+  // OI-189: a paid plan is offered (order or plan change) ONLY while orderable
+  // — price slot set AND plan row active (deny by default), START included.
+  // Read only when a control could be shown at all.
+  const managesBilling =
+    billingOn && Boolean(subject?.subject?.type === "organization" && subject.billingAuthority);
+  const mayManage = managesBilling && !readOnly;
+  const planRows = managesBilling && ordersOpen ? await getPlans() : null;
+  const orderablePaid = orderablePaidPlanKeys(planRows);
+  const orderPlans = canOrder ? orderablePaid : [];
+  // A plan list that could not be read is said, never shown as "nothing to order".
+  const plansUnread = canOrder && planRows === null;
   // Said in plain words instead of silently missing buttons (OI-192).
-  const ordersClosed = mayManage && !ordersOpen && !syncing;
-  const orderablePaid = mayManage && ordersOpen ? await readOrderablePaidPlanKeys() : [];
-  // Order: START keeps its own button above; the larger plans follow.
-  const extraOrder = canOrder ? orderablePaid.filter((k) => k !== ORGANIZATION_PLAN_KEY) : [];
+  const ordersClosed = managesBilling && !ordersOpen && !syncing;
+  // The figure lives in plans.price_eur_monthly only; without one, none is said.
+  const amounts = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const withPrice = (label: string, planKey: string): string => {
+    const slug = paidOrganizationPlanDbSlug(planKey);
+    const monthly = planRows?.find((row) => row.slug === slug)?.price_eur_monthly;
+    return monthly == null
+      ? label
+      : `${label} · ${t("subscribe.priceExclVat", { price: amounts.format(monthly) })}`;
+  };
+  // The read-only view leads to the ONE place the plan is ordered or managed
+  // (design audit 2026-12-21), only for a person who may do it there.
+  const planDoor = !(readOnly && managesBilling)
+    ? null
+    : hasSubscription || subscriptionBlocksCheckout(status)
+      ? t("manage.open")
+      : orderPlans.length > 0
+        ? t("manage.choosePlan")
+        : null;
   // Change: an active (not past-due) paid organization subscription moves to
   // any OTHER orderable paid plan (the €1 pilot pass is retired, FN-7.6).
   const currentRank = paidOrganizationPlanRank(ent.effectivePlanKey);
@@ -319,7 +344,7 @@ export async function AccountBillingSection({
   // Every order button carries the Paid Services Terms + B2B consent (OI-188);
   // the checkout route refuses an order without it, whatever the plan.
   const consentLabels = await paidTermsConsentLabels();
-  const tNames = extraOrder.length > 0 || changeTargets.length > 0 ? await getTranslations("planBoundary") : null;
+  const tNames = orderPlans.length > 0 || changeTargets.length > 0 ? await getTranslations("planBoundary") : null;
   const nameOf = (k: string) => (tNames ? tNames(`plans.${k}` as never) : k);
   // A count that could not be read is shown as nothing, never as "0 of 1".
   const usageReading = openNeedsUsage ? openNeedsUsageReading(openNeedsUsage) : null;
@@ -414,9 +439,12 @@ export async function AccountBillingSection({
                         planKey={k}
                         labels={{
                           start:
-                            paidOrganizationPlanRank(k) > currentRank
-                              ? t("change.upgrade", { plan: nameOf(k) })
-                              : t("change.downgrade", { plan: nameOf(k) }),
+                            withPrice(
+                              paidOrganizationPlanRank(k) > currentRank
+                                ? t("change.upgrade", { plan: nameOf(k) })
+                                : t("change.downgrade", { plan: nameOf(k) }),
+                              k,
+                            ),
                           working: t("change.working"),
                           error: t("change.error"),
                           doneNow: t("change.doneNow"),
@@ -474,19 +502,20 @@ export async function AccountBillingSection({
               ) : (
                 invoicePlanLine ?? <p className="text-sm text-text-secondary">{t("none")}</p>
               )}
-              {canOrder && !readOnly ? (
+              {canOrder && !readOnly ? (orderPlans.length > 0 && (
                 <div className="flex flex-col gap-1" data-testid="account-billing-order">
-                  <p className="text-sm font-semibold text-text-primary">{t("subscribe.title")}</p>
-                  <TestCheckoutButton
-                    planKey={ORGANIZATION_PLAN_KEY}
-                    labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
-                    consent={consentLabels}
-                  />
-                  {extraOrder.map((k) => (
+                  {orderPlans.includes(ORGANIZATION_PLAN_KEY) ? (
+                    <TestCheckoutButton
+                      planKey={ORGANIZATION_PLAN_KEY}
+                      labels={{ start: withPrice(t("subscribe.cta"), ORGANIZATION_PLAN_KEY), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
+                      consent={consentLabels}
+                    />
+                  ) : null}
+                  {orderPlans.filter((k) => k !== ORGANIZATION_PLAN_KEY).map((k) => (
                     <TestCheckoutButton
                       key={k}
                       planKey={k}
-                      labels={{ start: t("subscribe.ctaPlan", { plan: nameOf(k) }), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
+                      labels={{ start: withPrice(t("subscribe.ctaPlan", { plan: nameOf(k) }), k), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
                       consent={consentLabels}
                     />
                   ))}
@@ -499,7 +528,7 @@ export async function AccountBillingSection({
                     </p>
                   )}
                 </div>
-              ) : null}
+              )) : null}
             </>
           )}
 
@@ -507,6 +536,22 @@ export async function AccountBillingSection({
             <p className="text-sm text-text-secondary" data-testid="account-billing-orders-closed">
               {t("ordersClosed")}
             </p>
+          ) : null}
+
+          {plansUnread ? (
+            <p className="text-sm text-state-warning" data-testid="account-billing-plans-unread">
+              {t("refresh.tryLater")}
+            </p>
+          ) : null}
+
+          {planDoor ? (
+            <Link
+              href="/dashboard/account#account-plan"
+              className={`${buttonLinkClassName("primary", "sm")} w-fit`}
+              data-testid="account-billing-open-plan"
+            >
+              {planDoor}
+            </Link>
           ) : null}
 
           {/* Stripe Tax: VAT of the last payment — renders nothing unless the
@@ -611,5 +656,5 @@ export function formatPeriodEnd(iso: string | null, locale: string): string | nu
   if (!iso) return null;
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return null;
-  return new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(at);
+  return new Intl.DateTimeFormat(dateLocale(locale), { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(at);
 }

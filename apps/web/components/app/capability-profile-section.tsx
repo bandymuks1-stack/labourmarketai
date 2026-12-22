@@ -31,6 +31,7 @@ import {
   skillGroupLabelKey,
 } from "@/lib/skills/skill-groups";
 import { formatUtcDate } from "@/lib/time/display";
+import { localizeCapabilityLabel } from "@/lib/structuring/capability-labels";
 import { skillClaimChips, visibleSkillClaims } from "@/lib/profile/visible-skill-claims";
 
 /**
@@ -400,7 +401,7 @@ export function CapabilityProfileSection({
                 data-variants={c.variants.length}
                 data-testid="capability-profile-claim"
               >
-                <span>{c.label}</span>
+                <span>{localizeCapabilityLabel(c.label, locale)}</span>
                 {c.variants.length > 1 ? (
                   <span
                     className="text-meta text-text-muted"
