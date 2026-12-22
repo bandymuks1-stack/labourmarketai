@@ -13,6 +13,7 @@ import {
   updateProgramAction,
   type ProgramActionState,
 } from "@/lib/education/program-actions";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 const IDLE: ProgramActionState = { status: "idle" };
 
@@ -213,11 +214,11 @@ export function CreateCohortForm({ programId, labels }: { readonly programId: st
       </label>
       <label className="flex flex-col gap-1 text-xs text-text-secondary">
         {labels.startsOn}
-        <input name="startsOn" type="date" className={inputCls} />
+        <input name="startsOn" type="date" max={LAST_DATE} className={inputCls} />
       </label>
       <label className="flex flex-col gap-1 text-xs text-text-secondary">
         {labels.endsOn}
-        <input name="endsOn" type="date" className={inputCls} />
+        <input name="endsOn" type="date" max={LAST_DATE} className={inputCls} />
       </label>
       <button type="submit" disabled={pending} className={btnCls} data-testid={`cohort-create-${programId}`}>
         {pending ? labels.saving : labels.createCohort}

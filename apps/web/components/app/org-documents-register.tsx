@@ -38,6 +38,7 @@ import {
   submitOrgDocumentForApprovalAction,
 } from "@/lib/documents/org-document-actions";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Org document register (Document & Evidence Engine v1 + register delta v1)
@@ -321,11 +322,11 @@ export async function OrgDocumentsRegister({
                   </label>
                   <label className="flex flex-col gap-1 text-xs text-text-secondary">
                     {t("create.validFromLabel")}
-                    <input type="date" name="validFrom" className={FIELD} />
+                    <input type="date" name="validFrom" max={LAST_DATE} className={FIELD} />
                   </label>
                   <label className="flex flex-col gap-1 text-xs text-text-secondary">
                     {t("create.expiresOnLabel")}
-                    <input type="date" name="expiresOn" className={FIELD} />
+                    <input type="date" name="expiresOn" max={LAST_DATE} className={FIELD} />
                   </label>
                 </div>
                 <label className="flex flex-col gap-1 text-xs text-text-secondary">
@@ -384,6 +385,7 @@ export async function OrgDocumentsRegister({
                           <input
                             type="date"
                             name="correspondenceDate"
+                            max={LAST_DATE}
                             className={FIELD}
                           />
                         </label>
@@ -415,6 +417,7 @@ export async function OrgDocumentsRegister({
                           <input
                             type="date"
                             name="retentionUntil"
+                            max={LAST_DATE}
                             className={FIELD}
                           />
                         </label>
@@ -832,6 +835,7 @@ function RegisterRow({
                 <input
                   type="date"
                   name="requiredBy"
+                  max={LAST_DATE}
                   className="rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1 text-meta text-text-primary"
                 />
               </label>
@@ -860,6 +864,7 @@ function RegisterRow({
                   type="date"
                   name="retentionUntil"
                   defaultValue={d.retentionUntil ?? ""}
+                  max={LAST_DATE}
                   className="rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1 text-meta text-text-primary"
                 />
               </label>

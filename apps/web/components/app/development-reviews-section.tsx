@@ -20,6 +20,7 @@ import {
   isReviewNotice,
 } from "@/lib/reviews/reviews-model";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Development & performance reviews section (v1).
@@ -130,6 +131,7 @@ export async function DevelopmentReviewsSection({
               type="date"
               name="periodStart"
               required
+              max={LAST_DATE}
               className="rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-sm text-text-primary"
             />
           </label>
@@ -139,6 +141,7 @@ export async function DevelopmentReviewsSection({
               type="date"
               name="periodEnd"
               required
+              max={LAST_DATE}
               className="rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-sm text-text-primary"
             />
           </label>
@@ -351,6 +354,7 @@ export async function DevelopmentReviewsSection({
                         type="date"
                         name="followUpDate"
                         aria-label={t("followUpLabel")}
+                        max={LAST_DATE}
                         className="self-start rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-sm text-text-primary"
                       />
                       <button

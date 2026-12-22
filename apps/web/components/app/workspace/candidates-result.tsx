@@ -22,6 +22,7 @@ import type {
   EmployerDemandsResult,
   EmployerHandRaiserRow,
 } from "@/lib/conversation/employer-workspace-contract";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * THE CANDIDATES RESULT — the employer's half of the chat-first workspace.
@@ -752,6 +753,7 @@ function BookingProposal({
           value={startDate}
           onChange={(e) => setStartDate(e.target.value)}
           data-testid="candidate-booking-start"
+          max={LAST_DATE}
           className={inputCls}
         />
       </label>
@@ -763,6 +765,7 @@ function BookingProposal({
           onChange={(e) => setEndDate(e.target.value)}
           data-testid="candidate-booking-end"
           aria-describedby="candidate-booking-end-hint"
+          max={LAST_DATE}
           className={inputCls}
         />
         {/* W7 P2-1: an empty end date is NOT an open-ended booking, and until

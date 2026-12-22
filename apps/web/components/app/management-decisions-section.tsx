@@ -17,6 +17,7 @@ import {
   isDecisionNotice,
 } from "@/lib/decisions/decisions-model";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Management decisions section (v1) — a THIN surface over the engines it
@@ -147,6 +148,7 @@ export async function ManagementDecisionsSection({
             <input
               type="date"
               name="deadline"
+              max={LAST_DATE}
               className="rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-sm text-text-primary"
             />
           </label>
@@ -248,6 +250,7 @@ export async function ManagementDecisionsSection({
                             type="date"
                             name="deadline"
                             defaultValue={d.deadline ?? ""}
+                            max={LAST_DATE}
                             className="rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-sm text-text-primary"
                           />
                         </label>

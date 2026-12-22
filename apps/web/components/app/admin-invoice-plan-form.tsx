@@ -6,6 +6,7 @@ import {
   setOrganizationInvoicePlanAction,
   type InvoicePlanOrganization,
 } from "@/lib/admin/billing-actions";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 const FIELD = "rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-xs text-text-primary";
 const LABEL = "flex flex-col gap-1 text-meta text-text-muted";
@@ -97,7 +98,7 @@ export function AdminInvoicePlanForm({
         </label>
         <label className={LABEL}>
           {labels.until}
-          <input required type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className={FIELD} />
+          <input required type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} max={LAST_DATE} className={FIELD} />
         </label>
         <label className={LABEL}>
           {labels.invoice}

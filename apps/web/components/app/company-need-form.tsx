@@ -14,6 +14,7 @@ import {
   getFirstTouchAttribution,
 } from "@/lib/telemetry/attribution";
 import { NumberInput, setFieldText } from "@/components/ui/NumberInput";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Company need / vacancy form (Staffing Operating Model v1, PR4 UI / PR10).
@@ -361,7 +362,7 @@ export function CompanyNeedForm({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.startDate}</span>
-            <input type="date" name="start_date" className={FIELD} />
+            <input type="date" name="start_date" max={LAST_DATE} className={FIELD} />
           </label>
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.urgency}</span>

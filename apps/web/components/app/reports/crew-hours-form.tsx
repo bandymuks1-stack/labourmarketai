@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { WORKSPACE_PARAM } from "@/lib/navigation/workspace-href";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * A period and the file of every worker's hours in it — the `hours` view of
@@ -51,6 +52,7 @@ export async function CrewHoursForm({
               name={name}
               required
               defaultValue={name === "from" ? from : to}
+              max={LAST_DATE}
               className={FIELD_CLASS}
               data-testid={`crew-hours-${name}`}
             />

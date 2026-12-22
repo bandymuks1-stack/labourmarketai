@@ -23,6 +23,7 @@ import { formatUtcDate } from "@/lib/time/display";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { NumberInput } from "@/components/ui/NumberInput";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 type Phase =
   | { kind: "form" }
@@ -418,6 +419,7 @@ function Field({
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(f.name, e.target.value)}
           data-testid={`field-${f.name}`}
+          max={LAST_DATE}
           className={inputCls}
         />
       </label>

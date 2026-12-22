@@ -61,6 +61,7 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
 import { addCalendarDays } from "@/lib/time/local-day";
 import { quoteText } from "@/lib/i18n/quote";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 export type WorkLogLabels = {
   understood: string;
@@ -1153,6 +1154,7 @@ export function WorkerWorkLogFlow({
               clearError();
             }}
             data-testid="worklog-date"
+            max={LAST_DATE}
             className="min-h-11 w-full rounded border border-ink-500 bg-ink-800 px-2 py-1 text-support text-text-primary"
           />
         </Field>
