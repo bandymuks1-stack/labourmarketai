@@ -8083,7 +8083,7 @@ export function ConversationChat({
               }
               const active = res.kind === "ok" ? res.engagements.filter((e) => e.orgName) : [];
               const ended =
-                res.kind === "ok" ? (res.endedOrgNames ?? []) : [];
+                res.kind === "ok" || res.kind === "no-context" ? (res.endedOrgNames ?? []) : [];
               const lines = [
                 active.length > 0
                   ? t("currentWork.now", { list: active.map((e) => e.label).join("; ") })
