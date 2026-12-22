@@ -163,7 +163,7 @@ The 19 journeys (rows in brackets):
 | J-11 | Goods / service listed → found → requested → accepted → messages (6.1–6.3) | complete | marketplace 41729310761 2026-11-03 |
 | J-12 | Institution → cohort → learner → practice → competency (11.1–11.7) — BASELINE learning-group journey | complete | 11.1, 11.3–11.6 learning-practice 2026-10-21/25; 11.2 learner join request cohort-join-request 41611766407 (6/6, 2026-11-03); 11.7 practice → authorised sign-off → competency → learner view recognition-chain 41617507405 (2026-11-03). Formal recognition of prior learning / qualification (11.10 RPL) is NOT part of this journey: owner decision D-15 (2026-11-02, confirmed 2026-11-03) makes it a separate, later ADVANCED stage — tracked as row 11.10, never an automatic qualification |
 | J-13 | Buyer workspace → request → provider (6.4, 6.1) | complete | buyer-workspace 41713787541 2026-11-03 (10/10, B-3b); earlier: buyer-workspace 41480104268 2026-11-02 (9/9, non-customer → customer → provider request); next extension (request → offer/contract) is owner decision RED-1, draft #2946 |
-| J-14 | Organization buys a plan without help (7.1, 7.5, 7.15, 7.28) | blocked | 7.15 hidden by design, 7.28 FAIL (owner/legal) |
+| J-14 | Organization buys a plan without help (7.1, 7.5, 7.15, 7.28) | blocked | 7.15 hidden by design: the owner's G-8 steps of [the payment gate document](../human-gates/payments-price-table-gate.md) and the live switch, off. 7.28 settled 2026-12-22 |
 | J-15 | Alert / e-mail about a new matching job without signing in (4.9, 5.7, 5.9) | complete | alert-mail 41488266687 2026-11-02 (9/9): matching-job alert e-mail arrives and opens signed out (4.9, 5.7); digest-check 42581979562 2026-11-09 (5/5): the weekly digest e-mail arrives and its link opens the journal (5.9) |
 | J-16 | Forgotten password → reset mail → new password (1.3) | complete | mail-reset 41428606490 2026-11-02 (2/2, the real reset mail in the QA mailbox) |
 | J-17 | Install the native app from a store (8.15, 8.17, 8.18) | blocked | no store listing (owner accounts) |
@@ -412,7 +412,7 @@ The coordinator's queue, all green. On build `a10b6c47d` (deployed 20:27 UTC): b
 These are what a real person meets now. Owner-gated scope and not-yet-built functions are listed apart.
 
 1. **The first search for a new word on `/jobs` fails** (SR-1). The visitor waits 4–11 s and gets no jobs. #3069 is live since 2026-11-04 (first reading 970 ms); still FAIL with SR-10, the search misses ads that exist.
-2. **Organizations cannot buy a plan without help** (J-14). 7.28 payee and terms are FAIL (owner/legal), and 7.15 is hidden by design.
+2. **Organizations cannot buy a plan without help** (J-14). 7.15 is hidden by design until the owner completes the G-8 steps of [the payment gate document](../human-gates/payments-price-table-gate.md) and the live switch, off. 7.28 payee and terms are settled since 2026-12-22.
 3. **AI help and some e-mail are off in production** (13.17 env parity). This waits on the owner and legal.
 4. **The native apps are not in the stores** (J-17, BLOCKED on the owner's store accounts).
 5. **Workers who are engaged but not members cannot be assigned training** (11.8, owner decision, RED #2816).
@@ -637,7 +637,7 @@ The SEO, GEO, internal search and UX/UI tables and the 288 function rows are cou
 | E-3 | Employer: shortlist with internal notes | PASS | prod walk company-talent-history 41279265278 (2026-11-01) K-3, K-4 | Coordinator: re-walk on risk |
 | E-4 | Employer: proposes dates, worker accepts | PASS | prod walk orders-bookings 41787683432 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
 | E-5 | Employer: decides to hire and closes the need | NOT VERIFIED | 4.30: the decision and history UI exists (#3446). Walked only on the agency-supplied path (agency-chain A-8, run 44241546296, 2026-11-18: the client closes a need filled through an agency). Not walked: the direct-employer hire-and-close path. Also open: agency commissions (RED #3353) and agency-to-agency | Coordinator: walk the direct-employer path. Owner: RED #3353 |
-| E-6 | Employer: buys a plan alone | FAIL | 7.28 payee and terms; 7.15 hidden by design during the pilot | Owner + legal: clauses and approval. Paid plans stay off until then |
+| E-6 | Employer: buys a plan alone | FAIL | 7.15 hidden by design (7.28 settled 2026-12-22) | Owner: G-8 steps of [the payment gate document](../human-gates/payments-price-table-gate.md) and the live switch, off |
 | C-1 | Customer: record and a request in the own workspace | PASS | prod walk buyer-workspace 41785749357 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
 | C-2 | Customer: finds goods and services, asks the seller | PASS | prod walk marketplace 41790404575 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
 | C-3 | Customer: buys goods with payment | BLOCKED | 6.13 not built; RED #2713 | Owner: scope decision |
@@ -714,7 +714,7 @@ SEO and GEO checks are in their tables above; these rows add what those do not c
 | ID | Check | Status | Evidence | Executor / next action |
 |---|---|---|---|---|
 | PAY-1 | Real pilot payment changes rights | NOT VERIFIED | 7.3, 7.5: pilot payment 2026-10-23, production data, no walk; failure and expiry unproven (7.18) | Coordinator: arm the pilot in Stripe TEST (7.4) so failure and expiry can be walked |
-| PAY-2 | Plan purchase without help | FAIL | E-6, 7.28 | Owner + legal |
+| PAY-2 | Plan purchase without help | FAIL | E-6 | Owner: as E-6 (7.28 settled 2026-12-22) |
 | PAY-3 | Pricing page is honest | PASS | Chrome 2026-11-04, `/en/pricing` signed out: prices confirmed, online activation not open, waitlist | Coordinator: re-check on a billing change |
 | PAY-4 | VAT, invoices | BLOCKED | 7.29, 7.30; RED #2685, #2704 | Owner + legal |
 | NTF-1 | In-app notifications | PASS | prod walk notifications-inapp 41312513056 (2026-11-01) | Coordinator: re-walk on risk |
@@ -2175,7 +2175,7 @@ How it's tested:
 | 12 | 9.4 | Privatumo prašymai | B | existing walk | search-support-privacy | J-18 |  |
 | 13 | 7.2 | Nemokamas planas: vienas atviras poreikis | B | walk, new step | fresh-activation | J-5 | Needs an organization without the pilot; the QA cast's holds it |
 | 14 | 9.9 | Veiksmų žurnalas | B | walk, new step | admin-console |  | Screen only; detail in the private record |
-| 15 | 7.28 | Pardavėjas ir sąlygos | B | Chrome signed out |  | J-14 | Read the live terms; stays FAIL until legal text exists |
+| 15 | 7.28 | Pardavėjas ir sąlygos | B | Chrome signed out |  | J-14 | Read the live terms; done 2026-12-22: the text exists and the owner approved it |
 | 16 | 9.24 | Saugumo incidentų tvarkymas | B | Chrome signed out |  |  | Response headers on public pages |
 | 17 | 13.16 | Naršyklės klaidų pranešimai | C | read the code first |  |  | Only a citation so far; may not exist |
 | 18 | 4.30 | Kandidatas, sprendimas, poreikio uždarymas | D | walk once unblocked |  | SC-5 | Waits; see its row |
