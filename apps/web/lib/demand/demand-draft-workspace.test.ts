@@ -27,7 +27,10 @@ function table() {
   };
   const q = {
     select: () => q,
-    order: () => q,
+    // Ascending, empty last, as the database sorts.
+    order: (column: string) => (
+      column === "organization_id" && (rows = [...rows].sort((a, b) => Number(a.organization_id === null) - Number(b.organization_id === null))), q
+    ),
     limit: () => q,
     update: (values: Row) => ((patch = values), q),
     eq: (column: string, value: unknown) => (
@@ -148,6 +151,20 @@ describe("acting for B while a draft of A is open", () => {
     expect(isLabourDemandRow(db.rows[1] as { kind: string; payload: unknown })).toBe(true);
   });
 
+  it("saved into B's draft opened meanwhile: the row opened for this save is empty again", async () => {
+    db.rows = [];
+    db.perOrganization = true;
+    const write = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (name: string, args: Row) => {
+      if (name === "save_customer_request") return write(name, args);
+      const mine = { ...draftOf(B), id: "b", payload: args.p_payload };
+      db.rows.push(mine);
+      return { data: mine.id, error: null };
+    });
+    expect(await saveDemandDraftAction("company_request", needOfB)).toMatchObject({ id: "b" });
+    expect(db.rows).toMatchObject([{ kind: null, payload: EMPTY_DRAFT_PAYLOAD }, { id: "b", kind: "company_request" }]);
+  });
+
   it("two first saves at once: neither is told of another organization", async () => {
     db.rows = [];
     const saves = [1, 2].map((n) => saveDemandDraftAction("company_request", { capabilities: `Need ${n}` }));
@@ -212,6 +229,12 @@ describe("in its own organization", () => {
     expect(await getOwnLastDemandPrefill("hire_workers")).toMatchObject({ found: true, fields: { role: "", country: null, description: "Two tilers" } });
     await deleteDemandDraft("company_request");
     expect(db.rows[0]!.status).toBe("closed");
+  });
+
+  it("the organization's draft opens before one without an organization", async () => {
+    db.rows.unshift({ ...draftOf(null), id: "none", title: "Personal", payload: { title: "Personal", capabilities: "x" } });
+    expect(await getOwnLastDemandPrefill("hire_workers")).toMatchObject({ sourceId: ID });
+    expect(await getDemandDraft("company_request")).toMatchObject({ id: ID });
   });
 
   it("sending closes only the draft that was sent", async () => {

@@ -456,6 +456,10 @@ export async function saveDemandDraft(
     throw new Error(`save failed: ${error.message}`);
   }
 
+  // The save took this organization's own draft, opened meanwhile by another
+  // save: the row opened for this one stayed empty.
+  if (opened && data !== opened) await emptyDraftAgain(supabase, user.id, opened);
+
   // Global-access rule (2026-09-22): the draft's country lives on the SAME
   // column the submit path stamps and the prefill reads
   // (`customer_requests.country`), not only inside the payload — an
