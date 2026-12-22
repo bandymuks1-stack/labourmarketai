@@ -357,7 +357,9 @@ describe("8 · the organization view composes the same reader (owner §14)", () 
     // the section hands the shared list NO diary link for the organization;
     // the list then renders a plain name (never an anchor into a diary)
     expect(component).toMatch(/linkHref=\{\s*org\s*\? null/);
-    expect(shareList).toMatch(/\{linkHref === null \? \(\s*<span[^>]*data-testid=\{`wi-skill-name-\$\{s\.slug\}`\}/);
+    expect(shareList).toContain("<SkillRowLink href={linkHref ? linkHref(s.slug) : null}");
+    expect(shareList).toMatch(/return href \? \(\s*<Link[\s\S]*?\) : \(\s*<div className="flex flex-col gap-1">\{children\}<\/div>/);
+    expect(shareList.match(/<Link\b/g)).toHaveLength(1);
     expect(component).toMatch(/\{org \? \(\s*<p[\s\S]*?data-testid="wi-org-scope"/);
     expect(component).toContain('t("org.scopeNote")');
     // the period tiles point at the surface they sit on, never at someone else's diary by default
