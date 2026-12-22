@@ -1534,6 +1534,8 @@
       "accommodationNote": "Unterkunftsstandorte sind noch keine eigene Datenebene — sie erscheinen als echte Signale, sobald diese Ebene hinzugefügt wird."
     },
     "world": {
+      "crewUnread": "Personen konnten nicht geladen werden",
+      "crewUnnamed": "Person ohne Namen",
       "layersLabel": "Kartenebenen",
       "layers": {
         "demand": "Bedarf",
