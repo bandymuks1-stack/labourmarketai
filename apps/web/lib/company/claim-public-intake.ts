@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readVerifiedSessionEmail } from "@/lib/auth/verified-email-gate";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
+import { discardDraft, openEmptyDraft } from "@/lib/demand/demand-drafts";
 import { demandWrittenLanguage } from "@/lib/demand/demand-written-language";
 import { resolveCountryCode } from "@/lib/location/country-model";
 import { orderPlanFromSourcePath, PLAN_ORDER_PATH_LIKE } from "@/lib/staffing/request-doors";
@@ -236,6 +237,15 @@ export async function claimPublicIntake(intakeId: string): Promise<ClaimIntakeRe
   if (openDraftErr) return { ok: false, reason: "error" };
   if (Array.isArray(openDraft) && openDraft.length > 0) return { ok: false, reason: "draft_exists" };
 
+  // Nor over one they cannot see: a draft of an organization they have left.
+  let opened: string | null;
+  try {
+    opened = await openEmptyDraft(supabase, sessionUser.id, "company_request");
+  } catch {
+    return { ok: false, reason: "error" };
+  }
+  if (opened === null) return { ok: false, reason: "draft_exists" };
+
   // Owner-scoped draft upsert — the SAME canonical path the dashboard draft
   // form uses (customer_requests, status='draft', kind='company_request'),
   // stamped with the company the person is acting for (v2), like the form.
@@ -254,6 +264,7 @@ export async function claimPublicIntake(intakeId: string): Promise<ClaimIntakeRe
     ({ data: draftId, error: draftErr } = await asAny(supabase).rpc("save_demand_draft", draftArgs));
   }
   if (draftErr) {
+    await discardDraft(supabase, sessionUser.id, opened);
     if ((draftErr as { code?: string }).code === "42883") {
       return { ok: false, reason: "needs_migration" };
     }

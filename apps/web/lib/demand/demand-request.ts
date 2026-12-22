@@ -808,9 +808,13 @@ export function toDemandPrefill(data: any): DemandPrefill {
     source: isDraft ? "draft" : "request",
     sourceId: String(data.id),
     fields: {
-      // The save keeps the old title when the role is cleared; a draft's
-      // payload has the last answer.
-      role: isDraft ? asText(payload.title, MAX_TITLE) : asText(payload.role, MAX_TITLE) || title,
+      // The form's save (always with `capabilities`) keeps the old title when
+      // the role is cleared: its payload has the last answer. A draft written
+      // by an agency for its client has only the columns.
+      role:
+        isDraft && typeof payload.capabilities === "string"
+          ? asText(payload.title, MAX_TITLE)
+          : asText(payload.role, MAX_TITLE) || title,
       description: asText(data.need_summary, MAX_TEXT) || draftCapabilities,
       location: asText(payload.location, MAX_TITLE),
       skills: asText(payload.skills, MAX_TEXT),

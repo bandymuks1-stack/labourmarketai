@@ -45,7 +45,7 @@
   "projectViaTeam": "{project} (meeskonna {team} kaudu)",
   "projectClient": "{project} (kliendi projekt)",
   "unconfirmedTimeBlocked": "{count, plural, one {# registreeritud kestus ootab veel sinu ülevaatust ega salvestuks.} other {# registreeritud kestust ootavad veel sinu ülevaatust ega salvestuks.}} Jäta need alles või eemalda.",
-  "timeMismatch": "Aeg ({time}) ei kattu töödega ({items}). Parandage see või lükake tagasi.",
+  "timeMismatch": "Aeg ({time}) ei kattu töödega ({items}). Parandage aega või töid.",
   "entry": {
     "status": {
       "confirmed": "[EN] Confirmed",

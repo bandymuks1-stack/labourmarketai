@@ -45,7 +45,7 @@
   "projectViaTeam": "{project} (via team {team})",
   "projectClient": "{project} (kundeprosjekt)",
   "unconfirmedTimeBlocked": "{count, plural, one {# registrert varighet venter fortsatt på gjennomgang og ville ikke bli lagret.} other {# registrerte varigheter venter fortsatt på gjennomgang og ville ikke bli lagret.}} Behold eller fjern dem først.",
-  "timeMismatch": "Tiden ({time}) stemmer ikke med arbeidet ({items}). Rett eller avvis den.",
+  "timeMismatch": "Tiden ({time}) stemmer ikke med arbeidet ({items}). Rett tiden eller arbeidet.",
   "entry": {
     "status": {
       "confirmed": "[EN] Confirmed",

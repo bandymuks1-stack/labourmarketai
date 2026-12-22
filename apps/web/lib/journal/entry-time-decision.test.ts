@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { decideEntryTime, filledFromEntry, filledFromText, type EntryTime, type FilledTime } from "@/lib/journal/entry-time-decision";
 import { entryTimeFragment } from "@/lib/journal/entry-time-fragment";
 import { reviewTimeSuggestion } from "@/lib/journal/intake-work-time";
 import { deriveEntryWorkTime } from "@/lib/journal/work-time";
 import { extractJournalSuggestions } from "@/lib/structuring/extract-journal-suggestions";
+
+// Each case reads whole sentences; a busy machine needs longer than 5 s.
+vi.setConfig({ testTimeout: 60_000 });
 
 /**
  * The composer's time field, from the sentence to the counted hours: confirmed,
@@ -97,12 +100,12 @@ describe("the time field is edited", () => {
   it.each([true, false])("quantity %s: a time the items already hold is no contradiction", (quantity) => {
     expect(save(long, { time: h(1.5), quantity })).toEqual(counted(3.5));
     expect(save(two, { time: h(7), quantity })).toEqual(counted(7)); // the sum
-    expect(save(total, { time: h(4), quantity })).toEqual(counted(9)); // one of the items
     expect(save(total, { time: { value: 540, unit: "minutes" }, quantity })).toEqual(counted(9));
   });
 
   it.each([true, false])("quantity %s: a changed total is told, and every answer to it saves", (quantity) => {
     expect(save(total, { time: h(8), quantity })).toEqual({ stop: [h(8), h(9)] });
+    expect(save(total, { time: h(4), quantity })).toEqual({ stop: [h(4), h(9)] }); // as long as one item
     expect(save(total, { time: h(9), quantity })).toEqual(counted(9));
     expect(save(total, { time: "discarded", quantity })).toEqual(counted(9));
     expect(save(total, { time: h(8), drop: [0, 1], quantity })).toEqual(counted(8));

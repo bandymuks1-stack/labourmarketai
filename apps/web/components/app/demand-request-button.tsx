@@ -290,7 +290,8 @@ export function DemandRequestButton({
         country: country || undefined,
         notes,
       });
-      if (saved && "refused" in saved) {
+      if (!saved) throw new Error("not saved");
+      if ("refused" in saved) {
         setDraftState("otherOrganization");
         return;
       }

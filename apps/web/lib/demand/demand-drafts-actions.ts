@@ -21,7 +21,7 @@ import {
 export async function saveDemandDraftAction(
   type: DraftType,
   payload: unknown,
-): Promise<DemandDraftRow | { readonly refused: "other_organization" } | null> {
+): Promise<DemandDraftRow | { readonly refused: "other_organization" }> {
   try {
     return await _saveDemandDraft(type, payload);
   } catch (e) {

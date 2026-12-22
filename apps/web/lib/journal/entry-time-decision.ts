@@ -134,6 +134,5 @@ export function decideEntryTime(input: {
   } else if (from?.kept && from.time && time.value > 0) {
     return same(from.time, time) ? counted : { ...counted, corrected: { index: source!, time } };
   }
-  if (kept.some((k) => same(k, time))) return counted;
   return { ok: false, time, items: sum };
 }

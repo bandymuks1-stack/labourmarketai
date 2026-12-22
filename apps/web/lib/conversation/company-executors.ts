@@ -229,7 +229,7 @@ export const COMPANY_EXECUTORS: {
           country: input.country ?? undefined,
           notes: input.notes ?? undefined,
         });
-        return row && "id" in row
+        return "id" in row
           ? { ok: true, data: { requestId: row.id, status: "draft" } }
           : { ok: false, code: "save_failed" };
       } catch {

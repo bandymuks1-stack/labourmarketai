@@ -280,7 +280,8 @@ export async function getDemandDraft(
     own = own.or(demandsOfWorkspaceFilter(user.id, employer.organizationId));
   }
 
-  const { data, error } = await own.maybeSingle();
+  // The organization's own draft before one that has no organization yet.
+  const { data, error } = await own.order("organization_id").limit(1).maybeSingle();
 
   if (error) {
     console.error("[demand-draft] get failed:", error.message);
@@ -297,13 +298,67 @@ export class DraftOfOtherOrganizationError extends Error {
   }
 }
 
+/** Closes the drafts `only` picks, as discarded: such a row was never in the
+ *  market and is never reopened into it. */
+async function discardDrafts(
+  supabase: SupabaseClient,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  only: (rows: any) => any,
+): Promise<{ message: string; code?: string } | null> {
+  const { error } = await only(cr(supabase).update({ status: "closed", closed_outcome: "discarded" }));
+  // Without the column (migration unapplied) it closes as before.
+  if (error?.code !== "42703" && error?.code !== "PGRST204") return error ?? null;
+  return (await only(cr(supabase).update({ status: "closed" }))).error ?? null;
+}
+
+/**
+ * An empty draft of this kind for the save RPC to fill; its id, or null when
+ * the person already has one they cannot see from here.
+ *
+ * The database keeps ONE draft per person and kind, and the save RPC writes
+ * into it whatever its organization. The draft may belong to an organization
+ * the person has left: row security hides it from every read, but its managers
+ * read it, rates and margin included. Only the unique index tells: a new row
+ * WITHOUT a kind never collides, and giving it the kind does, before anything
+ * of the need is sent and without touching the other draft.
+ */
+export async function openEmptyDraft(
+  supabase: SupabaseClient,
+  userId: string,
+  kind: DraftType,
+): Promise<string | null> {
+  const { data: id, error } = await (supabase as unknown as DemandClient).rpc("save_customer_request", {
+    p_request_id: null,
+    p_title: "—",
+  });
+  if (error || typeof id !== "string") throw new Error(`save failed: ${error?.message ?? "no draft"}`);
+  const { data: taken, error: refused } = await cr(supabase)
+    .update({ kind, customer_id: null })
+    .eq("id", id)
+    .eq("profile_id", userId)
+    .eq("status", "draft")
+    .select("id")
+    .maybeSingle();
+  if (taken) return id;
+  await discardDraft(supabase, userId, id);
+  if (refused?.code === "23505") return null;
+  throw new Error(`save failed: ${refused?.message ?? "the draft cannot be opened"}`);
+}
+
+export async function discardDraft(supabase: SupabaseClient, userId: string, id: string): Promise<void> {
+  const error = await discardDrafts(supabase, (rows) =>
+    rows.eq("id", id).eq("profile_id", userId).eq("status", "draft"),
+  );
+  if (error) console.error("[demand-draft] empty draft not closed:", error.message);
+}
+
 /** Upsert the user's structured-demand draft of the given type onto the
  *  canonical intake via the owner-scoped save_demand_draft RPC (one draft per
  *  profile+kind enforced by a partial unique index). */
 export async function saveDemandDraft(
   type: DraftType,
   rawPayload: unknown,
-): Promise<DemandDraftRow | null> {
+): Promise<DemandDraftRow> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -329,20 +384,22 @@ export async function saveDemandDraft(
       ? ((payload as { title?: string }).title ?? null)
       : null;
 
-  // The database keeps ONE draft per person and kind, whatever the organization
-  // (`customer_requests_one_draft_per_kind`), and the RPC updates that row: a
-  // draft of another organization would take this one's data, for that
-  // organization's managers to read. It is refused before the write.
+  // The RPC may write only into a draft of this workspace: see openEmptyDraft.
+  let opened: string | null = null;
   if (organizationId !== null) {
-    const { data: open, error: openError } = await cr(supabase)
-      .select("organization_id")
+    const { data: here, error: hereError } = await cr(supabase)
+      .select("id")
       .eq("profile_id", user.id)
       .eq("kind", type)
       .eq("status", "draft")
+      .or(demandsOfWorkspaceFilter(user.id, organizationId))
+      .limit(1)
       .maybeSingle();
-    if (openError) throw new Error(`save failed: ${openError.message}`);
-    const heldBy = (open as { organization_id?: string | null } | null)?.organization_id ?? null;
-    if (heldBy !== null && heldBy !== organizationId) throw new DraftOfOtherOrganizationError();
+    if (hereError) throw new Error(`save failed: ${hereError.message}`);
+    if (!here) {
+      opened = await openEmptyDraft(supabase, user.id, type);
+      if (opened === null) throw new DraftOfOtherOrganizationError();
+    }
   }
 
   // M-P0-6: prefer the v2 RPC (validated-workspace organization stamping;
@@ -367,6 +424,7 @@ export async function saveDemandDraft(
 
   if (error) {
     console.error("[demand-draft] save failed:", error.message);
+    if (opened) await discardDraft(supabase, user.id, opened);
     throw new Error(`save failed: ${error.message}`);
   }
 
@@ -397,7 +455,9 @@ export async function saveDemandDraft(
   }
 
   revalidatePath("/", "layout");
-  return getDemandDraft(type);
+  const saved = await getDemandDraft(type);
+  if (!saved) throw new Error("save failed: the draft cannot be read back");
+  return saved;
 }
 
 /** "Remove" the user's draft of the given type. customer_requests DELETE is
@@ -421,26 +481,11 @@ export async function deleteDemandDraft(type: DraftType): Promise<void> {
     workspace = demandsOfWorkspaceFilter(user.id, employer.organizationId);
   }
 
-  // `discarded` (lifecycle contract): a draft that leaves the form was never
-  // in the market — including the draft a submit just superseded — so it can
-  // never be reopened into it. Without the column (migration unapplied) the
-  // close happens exactly as before.
-  let discard = cr(supabase)
-    .update({ status: "closed", closed_outcome: "discarded" })
-    .eq("profile_id", user.id)
-    .eq("kind", type)
-    .eq("status", "draft");
-  if (workspace !== null) discard = discard.or(workspace);
-  let { error } = await discard;
-  if (error && (error.code === "42703" || error.code === "PGRST204")) {
-    let close = cr(supabase)
-      .update({ status: "closed" })
-      .eq("profile_id", user.id)
-      .eq("kind", type)
-      .eq("status", "draft");
-    if (workspace !== null) close = close.or(workspace);
-    ({ error } = await close);
-  }
+  // Also the draft a submit just superseded.
+  const error = await discardDrafts(supabase, (rows) => {
+    const own = rows.eq("profile_id", user.id).eq("kind", type).eq("status", "draft");
+    return workspace !== null ? own.or(workspace) : own;
+  });
 
   if (error) {
     console.error("[demand-draft] delete failed:", error.message);
