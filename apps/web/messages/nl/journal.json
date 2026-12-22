@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (via ploeg {team})",
   "projectClient": "{project} (klantproject)",
   "unconfirmedTimeBlocked": "{count, plural, one {# geregistreerde duur wacht nog op uw beoordeling en zou niet worden opgeslagen.} other {# geregistreerde duren wachten nog op uw beoordeling en zouden niet worden opgeslagen.}} Behoud of verwijder ze eerst.",
+  "timeMismatch": "De tijd ({time}) klopt niet met de werkzaamheden ({items}). Pas de tijd of de werkzaamheden aan.",
   "entry": {
     "reviewedBy": "Beoordeeld door",
     "confirmerRole": {

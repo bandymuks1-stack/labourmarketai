@@ -1,6 +1,8 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { BusinessHistoryOverview } from "@/components/app/organization/business-history-overview";
 
+import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
+import { CompanyTypeChip } from "@/components/app/company-type-chip";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
@@ -232,6 +234,10 @@ export default async function CompanySettingsPage({
     ? await getBusinessPublicSettings(orgMembers.orgId)
     : null;
 
+  const canEditIdentity =
+    employerCtx.kind === "ok" &&
+    projectOrganizationAuthority({ role: employerCtx.role, isCreator: employerCtx.isCreator }).canGovern;
+
   return (
     <div className="flex flex-col gap-6" data-testid="company-settings">
       <header className="flex flex-col gap-1">
@@ -239,12 +245,7 @@ export default async function CompanySettingsPage({
         {/* ONE canonical company profile — the workspace re-labels itself
             from companies.company_type after every save/refresh. */}
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <span
-            className="rounded-sm border border-brand-cyan/40 bg-brand-cyan/5 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-muted"
-            data-testid="company-dashboard-type-chip"
-          >
-            {tCompany(`setup.companyTypeOptions.${companyRow.companyType}`)}
-          </span>
+          <CompanyTypeChip label={tCompany(`setup.companyTypeOptions.${companyRow.companyType}`)} canEditIdentity={canEditIdentity} />
         </div>
       </header>
 
@@ -257,9 +258,10 @@ export default async function CompanySettingsPage({
       ) : null}
 
       {/* Honest data-driven status (name, verification status, what to fix). */}
-      <CompanyNextActions company={companyRow} />
+      <CompanyNextActions company={companyRow} canEditIdentity={canEditIdentity} />
 
       <CompanyReadinessSummary
+        canEditIdentity={canEditIdentity}
         company={{
           legalName: companyRow.legalName,
           country: companyRow.country,

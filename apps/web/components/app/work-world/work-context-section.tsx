@@ -19,6 +19,7 @@ export async function WorkContextSection({
   readonly avatarUrl?: string | null;
 }) {
   const t = await getTranslations("workContext");
+  const tAvatar = await getTranslations("profileAvatar");
   const tChain = await getTranslations("evidenceChain");
   const statusWords = { done: tChain("status.done"), absent: tChain("status.absent"), unknown: tChain("status.unknown") };
 
@@ -35,7 +36,16 @@ export async function WorkContextSection({
   return (
     <WorkContextMap
       title={t("title")}
-      person={{ name, initials: playerInitials(name), avatarUrl }}
+      person={{
+        name,
+        initials: playerInitials(name),
+        avatarUrl,
+        // Own profile only: the portrait opens the one photo change.
+        href: {
+          to: "/dashboard/profile?tab=details#profile-identity",
+          label: tAvatar(avatarUrl ? "change" : "upload"),
+        },
+      }}
       nodes={nodes}
       statusWords={statusWords}
     />

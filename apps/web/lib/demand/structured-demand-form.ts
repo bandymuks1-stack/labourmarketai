@@ -12,7 +12,7 @@
  *    untouched box stays an honest absence, not a stored "no";
  *  - amounts are parsed to integer cents via the shared parser (reject > 2
  *    decimals). A number the wire cannot hold is dropped here, so the form asks
- *    `firstWrongDemandNumber` before it leaves the step or sends.
+ *    `firstWrongDemandField` before it leaves the step, saves or sends.
  */
 import {
   parseAmountToCents,
@@ -224,14 +224,39 @@ export const DEMAND_NUMBER_FIELDS = {
 export const DEDUCTION_AMOUNT_RULE = MONEY;
 
 /**
- * The cluster holding a number the wire would lose, or `null`. It reads the
- * state, not the screen: a closed cluster has no field on the page.
+ * The limits of a pay field beside the stated minimum: the maximum is not below
+ * it, the guaranteed base not above it. The schema refuses the WHOLE need's
+ * details otherwise.
+ */
+export function payRule(s: AdvancedDemandFormState, name: "compMax" | "guaranteedBase"): NumberRule {
+  if (s.compMin.trim() === "" || !fitsNumberRule(s.compMin, MONEY)) return MONEY;
+  const stated = Number(readNumberText(s.compMin, 2));
+  return name === "compMax" ? { ...MONEY, min: stated } : { ...MONEY, max: stated };
+}
+
+/** The date fields, and the last day each one can hold ("20266-01-01" is not a
+ *  date the schema reads). The latest start and the end are not before the
+ *  earliest start. */
+const DEMAND_DATE_FIELDS = ["startEarliest", "startLatest", "endDate", "applicationDeadline"] as const;
+export const LAST_DEMAND_DATE = "9999-12-31";
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function datesFit(s: AdvancedDemandFormState): boolean {
+  if (DEMAND_DATE_FIELDS.some((name) => s[name] !== "" && !ISO_DATE.test(s[name]))) return false;
+  return [s.startLatest, s.endDate].every((d) => d === "" || s.startEarliest === "" || d >= s.startEarliest);
+}
+
+/**
+ * The cluster holding a number or a date the wire would lose, or `null`. It
+ * reads the state, not the screen: a closed cluster has no field on the page.
  * Accommodation figures count only while their fields are shown.
  */
-export function firstWrongDemandNumber(s: AdvancedDemandFormState): string | null {
+export function firstWrongDemandField(s: AdvancedDemandFormState): string | null {
+  if (!datesFit(s)) return "time";
   for (const [name, { section, rule }] of Object.entries(DEMAND_NUMBER_FIELDS)) {
     if (section === "accommodation" && s.accommodationState !== "offered") continue;
-    if (!fitsNumberRule(s[name as keyof typeof DEMAND_NUMBER_FIELDS], rule)) return section;
+    const limits = name === "compMax" || name === "guaranteedBase" ? payRule(s, name) : rule;
+    if (!fitsNumberRule(s[name as keyof typeof DEMAND_NUMBER_FIELDS], limits)) return section;
   }
   return s.deductions.some((d) => !fitsNumberRule(d.amount, DEDUCTION_AMOUNT_RULE)) ? "compensation" : null;
 }

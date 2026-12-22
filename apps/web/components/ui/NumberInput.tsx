@@ -163,11 +163,14 @@ export function setFieldText(el: HTMLInputElement | HTMLTextAreaElement | HTMLSe
  * For a form saved by a plain button: `true` when a number field inside `root`
  * holds a text that is not a readable number, or a number outside its limits.
  * The first one is focused with the browser's message, and the caller stops.
+ * A date field answers too: its value is "" while the date is half typed, and it
+ * may be outside its `min`..`max`.
  * It sees only what is on screen: a form that hides fields checks its state too.
  */
 export function reportUnreadableNumbers(root: ParentNode | null | undefined): boolean {
-  const fields = root?.querySelectorAll<HTMLInputElement>("[data-number-input]") ?? [];
-  const field = Array.from(fields).find((el) => el.willValidate && el.validity.customError);
+  const fields = root?.querySelectorAll<HTMLInputElement>("[data-number-input], input[type=date]") ?? [];
+  const field = Array.from(fields).find(({ willValidate, validity: v }) =>
+    willValidate && (v.customError || v.badInput || v.rangeUnderflow || v.rangeOverflow));
   if (!field) return false;
   field.closest("details")?.setAttribute("open", "");
   field.reportValidity();

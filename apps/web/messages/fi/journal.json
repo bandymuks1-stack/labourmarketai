@@ -1,4 +1,5 @@
 {
+  "timeMismatch": "Aika ({time}) ei vastaa töitä ({items}). Korjaa aika tai työt.",
   "cvBridge": "{confirmed} / {total} kirjausta tarkastettu",
   "cvBridgeEmpty": "Ei vielä kirjauksia — täällä luomasi työtiedot kartuttavat CV:täsi.",
   "cvBridgeLink": "Avaa CV",

@@ -21,6 +21,7 @@ import {
   serializeModuleFields,
   type ModuleFieldValues,
 } from "@/lib/journal/journal-module-fields";
+import { entryTimeFragment } from "@/lib/journal/entry-time-fragment";
 import { parseTypedNumber, writeNumberText } from "@/lib/numbers/number-text";
 
 export type CompactTimeUnit = "hours" | "minutes" | "days";
@@ -233,7 +234,8 @@ export type CompactSaveInput = {
  * `fragments_json` entries (→ `parsed_fragment` + `fragment_activity` +
  * `fragment_time` rows built by the action); the entry-level `quantity`
  * metric stays the honest total: an explicit non-time quantity wins,
- * otherwise the SUM of row times, otherwise the global time field.
+ * otherwise the SUM of row times, otherwise the global time field. A global
+ * time beside a quantity ships as the entry's own fragment instead.
  */
 export function buildCompactSaveFields(
   input: CompactSaveInput,
@@ -297,10 +299,6 @@ export function buildCompactSaveFields(
         source: fragmentProvenance(r),
       };
     });
-  if (fragments.length > 0) {
-    fields.fragments_json = JSON.stringify(fragments);
-  }
-
   // A slug the worker removed AND then re-added in the same session is NOT
   // rejected — the row present in the save wins over the earlier removal.
   const presentSlugs = new Set(
@@ -319,6 +317,11 @@ export function buildCompactSaveFields(
     timeValue: input.looseTimeValue,
     timeUnit: input.looseTimeUnit,
   });
+  const saved = [
+    ...fragments,
+    ...(qty !== null && !total && loose ? [entryTimeFragment(input.text, loose.value, loose.unitSlug)] : []),
+  ];
+  if (saved.length > 0) fields.fragments_json = JSON.stringify(saved);
   if (qty !== null && qty >= 0) {
     fields.quantity = writeNumberText(qty);
     fields.unit_slug = input.quantityUnit;

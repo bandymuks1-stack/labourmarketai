@@ -163,6 +163,8 @@ export async function getAssetsOverview(): Promise<AssetsOverview> {
 
 export interface ProjectAssetLine {
   readonly assignmentId: string;
+  /** The registry row this assignment is of. */
+  readonly assetId: string | null;
   readonly assetName: string;
   readonly assetType: AssetType;
   readonly status: AssignmentStatus;
@@ -182,7 +184,7 @@ export async function getProjectAssets(projectId: string): Promise<ProjectAssets
 
   const res = await asAny(supabase)
     .from("asset_assignments")
-    .select("id, status, worker_id, assets(name, asset_type), workers(display_name)")
+    .select("id, asset_id, status, worker_id, assets(name, asset_type), workers(display_name)")
     .eq("project_id", projectId)
     .in("status", ["issued", "acknowledged"])
     .limit(200);
@@ -194,6 +196,7 @@ export async function getProjectAssets(projectId: string): Promise<ProjectAssets
     .filter((r) => isAssetType(r.assets?.asset_type ?? ""))
     .map((r) => ({
       assignmentId: r.id,
+      assetId: r.asset_id ?? null,
       assetName: r.assets?.name ?? "",
       assetType: (r.assets?.asset_type ?? "tool") as AssetType,
       status: (r.status as AssignmentStatus) ?? "issued",

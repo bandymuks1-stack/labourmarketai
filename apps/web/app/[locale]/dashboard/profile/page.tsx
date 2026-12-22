@@ -202,6 +202,7 @@ const PROFILE_TAB_BY_ANCHOR: Readonly<Record<string, ProfileTab>> = {
   "cv-education": "background",
   "cv-achievements": "background",
   capabilities: "skills",
+  "work-experience": "skills",
   "candidate-skills": "skills",
   "profile-about": "about",
   "future-command": "direction",

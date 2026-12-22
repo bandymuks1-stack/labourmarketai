@@ -56,6 +56,8 @@ export type TodayViewWorkLoad = {
 
 export type TodayViewPerson = TodayViewWorkLoad & {
   readonly key: string;
+  /** Null: the entries do not say whose they are, so there is no page to open. */
+  readonly workerId: string | null;
   readonly name: string;
   /** What the batch review reported on this person's entries. Absence says nothing. */
   readonly exceptions: readonly string[];
@@ -131,6 +133,7 @@ function peopleOf(
   }
   return [...byPerson].map(([key, own]) => ({
     key,
+    workerId: own[0]!.workerId,
     name: own[0]!.workerName,
     ...workLoadOf(own),
     exceptions: [...new Set(own.flatMap((row) => exceptions[row.id] ?? []))],
