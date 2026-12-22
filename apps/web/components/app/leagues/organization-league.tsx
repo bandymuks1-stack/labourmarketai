@@ -14,6 +14,7 @@ import {
   type MemberStanding,
   type OrganizationLeague,
 } from "@/lib/leagues/divisions";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { formatUtcDate, formatUtcDateRange } from "@/lib/time/display";
 
 /**
@@ -42,8 +43,9 @@ const CHIP_CLASS =
 const CARD_CLASS = "flex min-w-0 flex-col gap-3 rounded-xl border border-ink-600 bg-ink-800 p-4";
 const CARD_OPENS_CLASS = `${CARD_CLASS} relative hover:border-brand-blue`;
 const RESULT_CLASS = "flex min-w-0 flex-1 flex-col justify-between gap-2 rounded-xl border border-ink-600 bg-ink-800 p-4";
-/** The finished projects themselves: the archive half of the projects screen. */
-const FINISHED_PROJECTS_HREF = "/dashboard/projects?archived=1";
+
+/** One finished project the figure counts; `title` null = the project has none. */
+type CountedProject = { readonly href: string; readonly title: string | null };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -150,19 +152,20 @@ function MemberCard({
 }
 
 /**
- * One result. Its press opens what it counts: finished projects open the
- * finished projects, the other figures open the people behind them, each with
- * their own records. No finished project (or an unread count) opens nothing.
+ * One result. Its press opens what it counts: finished projects open exactly
+ * the projects counted (the one project itself, or the list of them in place),
+ * the other figures open the people behind them, each with their own records.
+ * No finished project (or an unread count) opens nothing.
  */
 function ResultTile({
   measure,
-  finishedProjects,
+  counted,
   rowLabel,
   value,
   recordsLabel,
 }: {
   measure: LeagueMeasure;
-  finishedProjects: number | null;
+  counted: readonly CountedProject[];
   rowLabel: string;
   value: string;
   recordsLabel: string;
@@ -181,12 +184,32 @@ function ResultTile({
       </a>
     );
   }
-  return finishedProjects ? (
-    <Link href={FINISHED_PROJECTS_HREF as "/dashboard"} aria-label={`${recordsLabel}: ${value}`} className={linkClass}>
-      {body}
-    </Link>
-  ) : (
-    <div className={RESULT_CLASS}>{body}</div>
+  if (counted.length === 0) return <div className={RESULT_CLASS}>{body}</div>;
+  if (counted.length === 1) {
+    return (
+      <Link href={counted[0]!.href as "/dashboard"} aria-label={`${recordsLabel}: ${value}`} className={linkClass}>
+        {body}
+      </Link>
+    );
+  }
+  return (
+    <details className={`${RESULT_CLASS} hover:border-brand-blue`} data-testid="league-finished-projects">
+      <summary className="-m-4 flex min-h-11 cursor-pointer list-none flex-col gap-2 rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue [&::-webkit-details-marker]:hidden">
+        {body}
+      </summary>
+      <ul className="mt-4 flex flex-col">
+        {counted.map((p) => (
+          <li key={p.href}>
+            <Link
+              href={p.href as "/dashboard"}
+              className="flex min-h-11 items-center text-sm font-medium text-brand-blue [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+            >
+              {p.title ?? "—"}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -194,6 +217,7 @@ function ActivityView({
   league,
   activity,
   activityLabel,
+  counted,
   teamsRead,
   locale,
   t,
@@ -201,6 +225,7 @@ function ActivityView({
 }: {
   league: OrganizationLeague;
   activity: ActivityLeague;
+  counted: readonly CountedProject[];
   activityLabel: string;
   teamsRead: boolean;
   locale: string;
@@ -269,7 +294,7 @@ function ActivityView({
             <li key={measure} className="flex min-w-0" data-testid="league-result" data-measure={measure}>
               <ResultTile
                 measure={measure}
-                finishedProjects={result.finishedProjects}
+                counted={counted}
                 rowLabel={rowOf(measure)}
                 value={shownOf(measure, result)}
                 recordsLabel={t("recordsOf", { activity: rowOf(measure) })}
@@ -354,6 +379,8 @@ function ActivityView({
 export function OrganizationLeagueView({
   league,
   organizationName,
+  organizationId,
+  finishedProjects,
   teamsRead,
   selectedActivity,
   locale,
@@ -362,6 +389,9 @@ export function OrganizationLeagueView({
 }: {
   readonly league: OrganizationLeague;
   readonly organizationName: string;
+  readonly organizationId: string;
+  /** Titles of the finished projects the league counts, by id. */
+  readonly finishedProjects: ReadonlyMap<string, string | null>;
   /** false = the teams could not be read; the people part still stands. */
   readonly teamsRead: boolean;
   /** `?activity=`; an unknown or absent value opens the first kind of work. */
@@ -404,6 +434,10 @@ export function OrganizationLeagueView({
       <ActivityView
         league={league}
         activity={activity}
+        counted={activity.periodFinishedProjectIds.map((id) => ({
+          href: workspaceHref(`/dashboard/projects/${id}`, organizationId),
+          title: finishedProjects.get(id) ?? null,
+        }))}
         activityLabel={activityName(activity.activityKey)}
         teamsRead={teamsRead}
         locale={locale}

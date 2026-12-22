@@ -95,11 +95,13 @@ describe("a person's division card", () => {
 });
 
 describe("an organization's league cards", () => {
-  const render = (finishedProjectIds: Set<string>) =>
+  const COMPANY = "60000000-0000-4000-8000-000000000001";
+  const day = (n: number, project: string) => entry(n, "tiler", project);
+  const render = (finishedProjectIds: Set<string>, entries = [day(1, "project-1")]) =>
     renderToStaticMarkup(
       createElement(OrganizationLeagueView, {
         league: deriveOrganizationLeague({
-          members: [{ personKey: PERSON, name: "Worker 1", entries: [entry(1, "tiler", "project-1")] }],
+          members: [{ personKey: PERSON, name: "Worker 1", entries }],
           teams: [{ teamId: TEAM, name: "Team 1", memberships: [{ personKey: PERSON, fromIso: null, toIso: null }] }],
           todayIso: "2026-09-30",
           period: "all",
@@ -107,6 +109,8 @@ describe("an organization's league cards", () => {
           finishedProjectIds,
         }),
         organizationName: "Company",
+        organizationId: COMPANY,
+        finishedProjects: new Map([...finishedProjectIds].map((id) => [id, `Title ${id}`])),
         teamsRead: true,
         selectedActivity: null,
         locale: "en",
@@ -126,9 +130,19 @@ describe("an organization's league cards", () => {
     expect(team.className).toContain(stretched);
   });
 
-  it("finished projects open the finished projects; none opens nothing", () => {
-    const tile = (html: string) => html.split('data-measure="finished_projects"')[1]!.split("</li>")[0]!;
-    expect(tile(render(new Set(["project-1"])))).toContain('href="/dashboard/projects?archived=1"');
-    expect(tile(render(new Set()))).not.toContain("href=");
+  it("finished projects open exactly the projects counted, in this organization; none opens nothing", () => {
+    const tile = (html: string) => {
+      const from = html.slice(html.indexOf('data-measure="finished_projects"'));
+      return from.slice(0, from.indexOf('data-testid="league-teams"') === -1 ? undefined : from.indexOf("</section>"));
+    };
+    const hrefs = (html: string) => [...tile(html).matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    const at = (id: string) => `/dashboard/projects/${id}?org=${COMPANY}`;
+    expect(hrefs(render(new Set(["project-1"])))).toEqual([at("project-1")]);
+    // project-3 is finished and holds none of this work: never listed.
+    const several = render(new Set(["project-1", "project-2", "project-3"]), [day(1, "project-1"), day(2, "project-2"), day(3, "project-4")]);
+    expect(hrefs(several)).toEqual([at("project-1"), at("project-2")]);
+    expect(tile(several)).toContain("<summary");
+    expect(tile(several)).toContain("Title project-2");
+    expect(hrefs(render(new Set()))).toEqual([]);
   });
 });

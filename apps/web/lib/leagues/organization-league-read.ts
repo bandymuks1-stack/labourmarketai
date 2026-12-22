@@ -59,6 +59,9 @@ export type OrganizationLeagueRead =
   | {
       readonly status: "ok";
       readonly organizationName: string;
+      readonly organizationId: string;
+      /** The finished projects the league counts, by id, with their titles. */
+      readonly finishedProjects: ReadonlyMap<string, string | null>;
       readonly league: OrganizationLeague;
       /** `unknown` = the teams could not be read; the people part stands. */
       readonly teams: "read" | "unknown";
@@ -134,17 +137,17 @@ async function readTeams(
   }));
 }
 
-/** Which of `projectIds` are finished. `null` = unreadable. */
-async function readFinishedProjectIds(
+/** Which of `projectIds` are finished, with their titles. `null` = unreadable. */
+async function readFinishedProjects(
   supabase: SupabaseClient,
   projectIds: readonly string[],
-): Promise<ReadonlySet<string> | null> {
-  const finished = new Set<string>();
+): Promise<ReadonlyMap<string, string | null> | null> {
+  const finished = new Map<string, string | null>();
   for (const chunk of chunksOf(projectIds, ID_CHUNK)) {
     // `completed` is the project lifecycle's terminal state.
-    const res = await asAny(supabase).from("projects").select("id").in("id", chunk).eq("status", "completed");
+    const res = await asAny(supabase).from("projects").select("id, title").in("id", chunk).eq("status", "completed");
     if (res.error || !Array.isArray(res.data)) return null;
-    for (const row of res.data as { id: string }[]) finished.add(row.id);
+    for (const row of res.data as { id: string; title: string | null }[]) finished.set(row.id, row.title);
   }
   return finished;
 }
@@ -197,15 +200,17 @@ export async function readOrganizationLeague(opts: {
   }
 
   const people = leaguePeopleFrom(rows);
-  const [today, teams, finishedProjectIds] = await Promise.all([
+  const [today, teams, finishedProjects] = await Promise.all([
     viewerWorkToday(),
     readTeams(supabase, user.id, people.personKeyByProfileId),
-    readFinishedProjectIds(supabase, people.projectIds),
+    readFinishedProjects(supabase, people.projectIds),
   ]);
 
   return {
     status: "ok",
     organizationName: employer.organizationName,
+    organizationId: employer.organizationId,
+    finishedProjects: finishedProjects ?? new Map(),
     teams: teams === null ? "unknown" : "read",
     league: deriveOrganizationLeague({
       members: people.members,
@@ -214,7 +219,7 @@ export async function readOrganizationLeague(opts: {
       horizonIso: today.horizonIso,
       period: opts.period,
       orderBy: opts.orderBy,
-      finishedProjectIds,
+      finishedProjectIds: finishedProjects === null ? null : new Set(finishedProjects.keys()),
     }),
   };
 }
