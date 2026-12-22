@@ -6,6 +6,8 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
 
 import { makeDocx, makeUnicodePdf } from "../../lib/cv/__fixtures__/cv-fixtures";
 import { mapClaimLabelsToCatalogSlugs } from "../../lib/profile/claim-catalog-promotion";
+import { clickUntilVisible } from "./click-until-visible";
+import { setPreferredCountries } from "./preferred-countries";
 
 /** The profile's block that holds a section (decision 0034: one block per screen, `?tab=`). */
 function profileTabOf(hash: string): string {
@@ -298,7 +300,7 @@ test("P-4 (2.2). the work card's availability, pay and locations persist, then r
   console.info(`[work-card] walked=${Object.keys(next).join(",")} not_walked_never_saved=${skipped.join(",") || "none"}`);
 
   if (next.status) await form.locator(CARD_FIELDS.status).selectOption(next.status);
-  await form.locator(CARD_FIELDS.countries).fill(next.countries);
+  await setPreferredCountries(form, next.countries);
   if (next.min) await form.locator(CARD_FIELDS.min).fill(next.min);
   if (next.max) await form.locator(CARD_FIELDS.max).fill(next.max);
   await saveWorkCard(form);
@@ -310,6 +312,46 @@ test("P-4 (2.2). the work card's availability, pay and locations persist, then r
   if (next.max) await expect(form.locator(CARD_FIELDS.max)).toHaveValue(next.max);
   await ctx.close();
 });
+
+for (const [name, viewport] of [
+  ["phone", { width: 390, height: 844 }],
+  ["desktop", { width: 1280, height: 900 }],
+] as const) {
+  test(`P-4b (2.2). ${name}: start date, countries and pay open for editing where the home shows them`, async ({ browser }) => {
+    const { ctx, page } = await as(browser, "worker2");
+    await page.setViewportSize(viewport);
+    for (const [fact, field] of [
+      ["availability", CARD_FIELDS.from],
+      ["location", '[data-testid="work-card-country-add"]'],
+      ["pay", CARD_FIELDS.min],
+    ] as const) {
+      await page.goto("/lt/dashboard");
+      const form = page.getByTestId(`work-card-fact-form-${fact}`);
+      await clickUntilVisible(page.getByTestId(`today-fact-${fact}`), form);
+      await expect(form.locator(field), `${fact}: its own field`).toBeVisible();
+      await expect(page).toHaveURL(/\/lt\/dashboard$/);
+    }
+    // One real save: the countries, put back as they were.
+    const form = page.getByTestId("work-card-fact-form-location");
+    const press = page.getByTestId("today-fact-location");
+    const save = async (codes: string) => {
+      await clickUntilVisible(press, form);
+      await setPreferredCountries(form, codes);
+      await form.getByTestId("work-card-save").click();
+      await expect(form).toHaveCount(0, { timeout: 30_000 });
+    };
+    await clickUntilVisible(press, form);
+    const before = await form.locator(CARD_FIELDS.countries).inputValue();
+    try {
+      await save("LV, EE");
+      await page.reload();
+      await expect(press).toContainText("Latvija, Estija", { timeout: 30_000 });
+    } finally {
+      await save(before);
+    }
+    await ctx.close();
+  });
+}
 
 async function languagesSection(page: Page): Promise<Locator> {
   const main = await profileAt(page, "cv-languages");
@@ -1308,7 +1350,7 @@ test.afterAll(async ({ browser }) => {
         const o = workCardOriginal;
         const form = await openWorkCard(page);
         if (o.status) await form.locator(CARD_FIELDS.status).selectOption(o.status);
-        await form.locator(CARD_FIELDS.countries).fill(o.countries);
+        await setPreferredCountries(form, o.countries);
         if (o.min) await form.locator(CARD_FIELDS.min).fill(o.min);
         if (o.max) await form.locator(CARD_FIELDS.max).fill(o.max);
         await saveWorkCard(form);

@@ -4913,7 +4913,7 @@
           "locationLabel": "Country I'm in",
           "locationHint": "LT",
           "preferredLabel": "Countries I'd like to work in",
-          "preferredHint": "LT, DE, NL",
+          "countryAdd": "Add a country",
           "salaryMinLabel": "Pay expectation from (€/month)",
           "salaryMaxLabel": "Pay expectation to (€/month)",
           "save": "Save",

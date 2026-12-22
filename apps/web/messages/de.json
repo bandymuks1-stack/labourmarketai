@@ -4913,7 +4913,7 @@
           "locationLabel": "Land, in dem ich bin",
           "locationHint": "LT",
           "preferredLabel": "Länder, in denen ich arbeiten möchte",
-          "preferredHint": "LT, DE, NL",
+          "countryAdd": "Land hinzufügen",
           "salaryMinLabel": "Gehaltsvorstellung ab (€/Monat)",
           "salaryMaxLabel": "Gehaltsvorstellung bis (€/Monat)",
           "save": "Speichern",

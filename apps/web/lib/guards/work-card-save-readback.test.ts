@@ -29,7 +29,8 @@ describe("the work card shows what persisted, not what was typed", () => {
     expect(EDITOR).toMatch(/const values = saveState\?\.ok && saveState\.saved \? saveState\.saved : propValues;/);
     expect(EDITOR).toMatch(/key=\{JSON\.stringify\(values\)\}/);
     // "Išsaugota" still renders only on a confirmed result
-    expect(EDITOR).toMatch(/\{saveState\?\.ok && \(/);
+    expect(EDITOR).toMatch(/<WorkCardSaveRow pending=\{savePending\} state=\{saveState\}/);
+    expect(EDITOR).toMatch(/\{state\?\.ok && \(/);
   });
 
   it("the chat's card re-reads quietly after its editor saved", () => {
