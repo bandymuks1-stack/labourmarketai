@@ -23,7 +23,7 @@ import {
   buildPlayerCardMinimum,
   type PlayerCardMinimumSource,
 } from "@/lib/identity/player-card-minimum";
-import { IdentityStage } from "@/components/app/player-card/identity-stage";
+import { IdentityStage, OWN_IDENTITY_HREFS } from "@/components/app/player-card/identity-stage";
 import { buildIdentityFacts } from "@/lib/player-card/identity-facts";
 import { playerInitials } from "@/lib/identity/player-identity";
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
@@ -506,7 +506,9 @@ export async function ProfileHubOverview({
           ),
         ]}
         currentWorkLabel={tIdentity("currentWork")}
+        ownHrefs={OWN_IDENTITY_HREFS}
         facts={buildIdentityFacts({
+          own: true,
           allTime: workAllTime?.totals,
           truncated: workAllTime?.truncated ?? false,
           organizationHistoryHours,

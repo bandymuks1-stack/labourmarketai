@@ -2,6 +2,7 @@ import type {
   ReadinessPillarKey,
   WorkerReadiness,
 } from "@/lib/player-card/readiness";
+import { WORK_CARD_EDITOR_ID } from "@/lib/worker/work-card-anchor";
 
 /**
  * Readiness → next steps (full-completion train PR 2).
@@ -23,12 +24,12 @@ export type ReadinessStep = {
 };
 
 const STEP_BY_PILLAR: Record<ReadinessPillarKey, { href: string; labelKey: string }> = {
-  profession: { href: "/dashboard/profile", labelKey: "profession" },
-  availability: { href: "/dashboard/profile", labelKey: "availability" },
+  profession: { href: "/dashboard/profile#profile-edit", labelKey: "profession" },
+  availability: { href: `/dashboard/profile#${WORK_CARD_EDITOR_ID}`, labelKey: "availability" },
   skills: { href: "/dashboard/profile#capabilities", labelKey: "skills" },
   journal: { href: "/dashboard/journal", labelKey: "journal" },
   evidence: { href: "/dashboard/journal", labelKey: "evidence" },
-  workCard: { href: "/dashboard/profile", labelKey: "workCard" },
+  workCard: { href: `/dashboard/profile#${WORK_CARD_EDITOR_ID}`, labelKey: "workCard" },
 };
 
 /** The ordered next steps for every readiness signal NOT yet met. */
