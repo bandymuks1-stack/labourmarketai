@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { Link } from "@/lib/i18n/navigation";
 import { addConversationParticipants, removeConversationParticipant } from "@/lib/communication/actions";
 
 type Participant = { profileId: string; name: string | null; isSelf: boolean; isCreator: boolean };
@@ -13,6 +14,19 @@ const ERROR_KEYS: Record<string, "notAuthorized" | "noPermission" | "cap" | "fai
   no_permission: "noPermission",
   participant_cap: "cap",
 };
+
+function PersonName({ name, href, className }: { name: string; href?: string; className: string }) {
+  if (!href) return <span className={className}>{name}</span>;
+  return (
+    <Link
+      href={href as "/dashboard"}
+      className={`${className} inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`}
+      data-testid="conversation-participant-open"
+    >
+      {name}
+    </Link>
+  );
+}
 
 /**
  * The thread's participants, for the creator or a platform admin only (the
@@ -25,6 +39,7 @@ export function ConversationParticipants({
   participants,
   former = [],
   candidates,
+  personHrefs = {},
 }: {
   conversationId: string;
   locale: string;
@@ -32,6 +47,8 @@ export function ConversationParticipants({
   /** Removed participants (row kept): each can be added again. */
   former?: Participant[];
   candidates: Candidate[];
+  /** Profile id → that person's page, only where the viewer may open it. */
+  personHrefs?: Readonly<Record<string, string>>;
 }) {
   const t = useTranslations("communication.participants");
   const router = useRouter();
@@ -81,7 +98,11 @@ export function ConversationParticipants({
             data-testid="conversation-participant"
             data-profile-id={p.profileId}
           >
-            <span className="text-text-secondary">{p.isSelf ? t("you") : (p.name ?? t("unnamed"))}</span>
+            <PersonName
+              name={p.isSelf ? t("you") : (p.name ?? t("unnamed"))}
+              href={personHrefs[p.profileId]}
+              className="text-text-secondary"
+            />
             {!p.isSelf && !p.isCreator &&
               (confirming === p.profileId ? (
                 <span className="flex gap-2">
@@ -126,7 +147,11 @@ export function ConversationParticipants({
               data-testid="conversation-participant-former"
               data-profile-id={p.profileId}
             >
-              <span className="text-text-muted line-through">{p.name ?? t("unnamed")}</span>
+              <PersonName
+                name={p.name ?? t("unnamed")}
+                href={personHrefs[p.profileId]}
+                className="text-text-muted line-through"
+              />
               <button
                 type="button"
                 disabled={pending}

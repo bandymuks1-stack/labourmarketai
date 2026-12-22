@@ -58,6 +58,8 @@ import { focusedIncomingInvitationId, incomingInvitationsReturnPath } from "@/li
 import { resolveFocusedIncomingInvitation } from "@/lib/invitations/model";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { NEW_ORGANIZATION_HREF } from "@/lib/navigation/work-areas";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -699,18 +701,24 @@ export default async function NetworkPage({
                     {search.people.map((p) => (
                       <li
                         key={p.workerId}
-                        className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2"
+                        className="relative flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2 hover:border-brand-blue"
                         data-testid={`network-person-${p.workerId}`}
                       >
-                        <span className="text-sm font-medium text-text-primary">
+                        {/* The same `can_view_worker` rule that listed this
+                            person decides what their page shows. */}
+                        <Link
+                          href={`/dashboard/people/${p.workerId}` as "/dashboard"}
+                          className={`inline-flex min-h-11 items-center text-sm font-medium text-text-primary ${CARD_LINK_CLASS}`}
+                          data-testid={`network-person-open-${p.workerId}`}
+                        >
                           {p.displayName}
-                        </span>
+                        </Link>
                         {(p.city ?? p.country) && (
                           <span className="text-meta text-text-muted">
                             {[p.city, p.country].filter(Boolean).join(", ")}
                           </span>
                         )}
-                        <span className="ml-auto">
+                        <span className="relative z-20 ml-auto">
                           {/* Contact goes through the existing permission-
                               gated message flow — never a raw channel. */}
                           {p.profileId && contactable.has(p.profileId) ? (
@@ -843,7 +851,7 @@ export default async function NetworkPage({
               {organizations.map((o) => (
                 <li key={o.id}>
                   <Link
-                    href={"/dashboard/company" as "/dashboard"}
+                    href={workspaceHref("/dashboard/company", o.id) as "/dashboard"}
                     className="flex min-h-11 items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2 text-sm text-text-primary transition-colors hover:border-brand-blue"
                     data-testid={`network-org-${o.id}`}
                   >
@@ -957,18 +965,28 @@ export default async function NetworkPage({
             {engagements.map((e) => (
               <li
                 key={e.engagementId}
-                className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2"
                 data-testid={`network-engagement-${e.engagementId}`}
               >
-                <span className="text-sm text-text-primary">
-                  {e.organizationName ?? t("relationships.noOrg")}
-                </span>
-                <span className="text-meta text-text-muted">
-                  {t(`relationships.slug.${e.relationshipSlug}`)}
-                </span>
-                {e.title && (
-                  <span className="text-meta text-text-muted">{e.title}</span>
-                )}
+                {/* An organization of the viewer's own opens its workspace; any
+                    other relationship opens the viewer's own work history. */}
+                <Link
+                  href={
+                    (organizations.some((o) => o.id === e.organizationId)
+                      ? workspaceHref("/dashboard/company", e.organizationId)
+                      : "/cv?tab=experience#cv-work-history") as "/dashboard"
+                  }
+                  className="flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/30 px-3 py-2 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                >
+                  <span className="text-sm text-text-primary">
+                    {e.organizationName ?? t("relationships.noOrg")}
+                  </span>
+                  <span className="text-meta text-text-muted">
+                    {t(`relationships.slug.${e.relationshipSlug}`)}
+                  </span>
+                  {e.title && (
+                    <span className="text-meta text-text-muted">{e.title}</span>
+                  )}
+                </Link>
               </li>
             ))}
           </ul>

@@ -10,6 +10,8 @@ import { Lock } from "lucide-react";
 import { AdminJoinConversation } from "@/components/app/admin-join-conversation";
 import { ConversationParticipants } from "@/components/app/conversation-participants";
 import { readConversationParticipants } from "@/lib/communication/conversation-participants";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { readPersonHrefs } from "@/lib/communication/person-hrefs";
 import { CommunicationComposer } from "@/components/app/communication-composer";
 import { MarkReadOnMount } from "@/components/app/mark-read-on-mount";
 import { readTeamOfferMessageLabels, readTeamOfferThreadContext } from "@/lib/company/team-offer-thread-context";
@@ -276,7 +278,7 @@ export default async function ConversationDetailPage({
               </span>
             ) : (
               <span
-                className="text-text-secondary"
+                className="relative inline-flex min-h-11 items-center rounded-md text-text-secondary"
                 data-testid="thread-counterparty"
               >
                 {/* Permitted real name (safe reader) or the honest i18n
@@ -289,6 +291,16 @@ export default async function ConversationDetailPage({
                 ) : (
                   t(card.counterpartyKey)
                 )}
+                {card.counterpartyName ? (
+                  <Suspense fallback={null}>
+                    <CounterpartyDoor
+                      supabase={supabase}
+                      viewerId={user.id}
+                      conversation={conversation}
+                      name={card.counterpartyName}
+                    />
+                  </Suspense>
+                ) : null}
               </span>
             )}
             <span aria-hidden className="text-text-muted">
@@ -562,6 +574,41 @@ async function ViewerMessageText({
   );
 }
 
+/**
+ * The whole presence above opens that person's page when the viewer may
+ * already read them; otherwise nothing is laid over it.
+ */
+async function CounterpartyDoor({
+  supabase,
+  viewerId,
+  conversation,
+  name,
+}: {
+  supabase: SupabaseClient;
+  viewerId: string;
+  conversation: { id: string; kind: string };
+  name: string;
+}) {
+  if (conversation.kind !== "direct") return null;
+  const { data } = await asAny(supabase)
+    .from("conversation_participants")
+    .select("profile_id")
+    .eq("conversation_id", conversation.id)
+    .is("revoked_at", null)
+    .neq("profile_id", viewerId);
+  const others = ((data ?? []) as { profile_id: string }[]).map((r) => r.profile_id);
+  const href = others.length === 1 ? (await readPersonHrefs(supabase, others)).get(others[0]!) : undefined;
+  if (!href) return null;
+  return (
+    <Link
+      href={href as "/dashboard"}
+      aria-label={name}
+      className={CARD_LINK_CLASS}
+      data-testid="thread-counterparty-open"
+    />
+  );
+}
+
 /** The participants panel (creator or admin), streamed on its own. */
 async function ParticipantsSection({
   supabase,
@@ -575,6 +622,11 @@ async function ParticipantsSection({
   locale: string;
 }) {
   const view = await readConversationParticipants(supabase, viewerId, conversation);
+  // Only a person the viewer already sees by name here can become a link.
+  const personHrefs = await readPersonHrefs(
+    supabase,
+    [...view.participants, ...view.former].filter((p) => p.name !== null && !p.isSelf).map((p) => p.profileId),
+  );
   return (
     <ConversationParticipants
       conversationId={conversation.id}
@@ -582,6 +634,7 @@ async function ParticipantsSection({
       participants={view.participants}
       former={view.former}
       candidates={view.candidates}
+      personHrefs={Object.fromEntries(personHrefs)}
     />
   );
 }

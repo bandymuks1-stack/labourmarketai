@@ -617,7 +617,7 @@ export function WorldDiscovery({
                 layerKey === "projects" || layerKey === "work" || (dated && askedTime !== "any");
               // What the place holds opens from its name, as from its marker.
               const expandable = c.members.length > 0 && !membersListed;
-              const place = (
+              const placeName = (
                 <>
                   {c.label}
                   {c.country !== c.label ? (
@@ -645,10 +645,10 @@ export function WorldDiscovery({
                         data-testid="world-place-open"
                         className={`min-h-11 text-left font-semibold text-text-primary hover:text-brand-blue ${CARD_LINK_CLASS}`}
                       >
-                        {place}
+                        {placeName}
                       </button>
                     ) : (
-                      <span className="font-semibold text-text-primary">{place}</span>
+                      <span className="font-semibold text-text-primary">{placeName}</span>
                     )}
                     <span className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-text-secondary">
                       {/* WHERE-precision (work-world grammar): a stated city is
