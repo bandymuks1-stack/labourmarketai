@@ -110,7 +110,7 @@ export async function WorkWeek({
               className="font-display text-4xl font-bold leading-none tracking-tightest text-text-primary tabular-nums sm:text-5xl"
               data-testid="planning-rhythm-total"
             >
-              {rhythm.recordedMinutes > 0 ? dur(rhythm.recordedMinutes) : "0"}
+              {rhythm.recordedMinutes > 0 ? dur(rhythm.recordedMinutes) : rhythm.recordedDays > 0 ? "—" : "0"}
             </span>
             <span className="text-sm text-text-secondary">
               {rhythm.recordedDays > 0

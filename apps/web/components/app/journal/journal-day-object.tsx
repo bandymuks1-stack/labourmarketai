@@ -44,6 +44,14 @@ export async function JournalDayObject({
   const tEntry = await getTranslations("journal");
   const lang = durationLocale(locale);
   const dur = (m: number) => formatDuration(m, "minutes", lang);
+  // Hours as hours, work recorded in days as days; null when neither is stated.
+  const dayTime =
+    [
+      day.totalMinutes > 0 ? dur(day.totalMinutes) : null,
+      day.totalDayUnits > 0 ? formatDuration(day.totalDayUnits, "days", lang) : null,
+    ]
+      .filter(Boolean)
+      .join(" + ") || null;
 
   const photoTotal = photos.status === "ok" ? photos.total : day.photoCount;
   const shownPhotos = photos.status === "ok" ? photos.photos : [];
@@ -78,7 +86,7 @@ export async function JournalDayObject({
           className="font-display text-4xl font-bold leading-none tracking-tightest text-text-primary tabular-nums sm:text-5xl"
           data-testid="journal-day-object-time"
         >
-          {day.totalMinutes > 0 ? dur(day.totalMinutes) : "—"}
+          {dayTime ?? "—"}
         </p>
       </header>
 
@@ -111,9 +119,9 @@ export async function JournalDayObject({
         <li className="flex flex-col gap-2 rounded-xl border border-ink-600/70 bg-ink-900/40 p-3.5" data-testid="journal-day-object-time-step">
           <p className={stepLabel}>{t("howLong")}</p>
           <p className="text-base text-text-primary">
-            {day.totalMinutes > 0 ? dur(day.totalMinutes) : t("timeNone")}
+            {dayTime ?? t("timeNone")}
           </p>
-          {day.untimedEntryIds.length > 0 && day.totalMinutes > 0 ? (
+          {day.untimedEntryIds.length > 0 && dayTime ? (
             <Link
               href={journalCheckRecordsHref({ day: iso, entryIds: day.untimedEntryIds }) as "/dashboard"}
               className="inline-flex min-h-11 items-center self-start text-meta text-text-muted underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"

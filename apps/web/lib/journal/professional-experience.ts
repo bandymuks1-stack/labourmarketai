@@ -348,8 +348,9 @@ export type ExperienceDurationPending = {
   readonly to: string | null;
   /** Records with no usable date at all (counted in `records`). */
   readonly undated: number;
-  /** The records themselves, latest first; the undated last. */
-  readonly items: readonly {
+  /** The records themselves, latest first; the undated last. Only for the
+   *  person's own CV screen (`pendingRecords`); absent everywhere else. */
+  readonly items?: readonly {
     readonly id: string;
     readonly from: string | null;
     readonly to: string | null;
@@ -429,6 +430,8 @@ export function deriveProfessionalExperience(input: {
   /** Private confidence weights, injected by the server-side caller from
    *  configuration outside this repository; absent = bands unrated. */
   readonly confidenceWeights?: ConfidenceWeights | null;
+  /** Also name the single records behind each `durationPending` group. */
+  readonly pendingRecords?: boolean;
 }): ProfessionalExperience {
   const relationships = input.relationships ?? [];
   const projectNames = input.projectNames ?? new Map<string, string>();
@@ -1030,7 +1033,7 @@ export function deriveProfessionalExperience(input: {
       from: string | null;
       to: string | null;
       undated: number;
-      items: ExperienceDurationPending["items"][number][];
+      items: NonNullable<ExperienceDurationPending["items"]>[number][];
     };
     const acc = new Map<string, PendAcc>();
     for (const r of wi.organizationPendingRecords ?? []) {
@@ -1073,7 +1076,9 @@ export function deriveProfessionalExperience(input: {
         from: a.from,
         to: a.to,
         undated: a.undated,
-        items: a.items.sort((x, y) => (y.to ?? "").localeCompare(x.to ?? "") || x.id.localeCompare(y.id)),
+        ...(input.pendingRecords
+          ? { items: a.items.sort((x, y) => (y.to ?? "").localeCompare(x.to ?? "") || x.id.localeCompare(y.id)) }
+          : {}),
       });
     }
     durationPending.sort((x, y) => (y.to ?? "").localeCompare(x.to ?? "") || x.key.localeCompare(y.key));

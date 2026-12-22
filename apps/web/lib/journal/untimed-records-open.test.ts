@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator } from "next-intl";
@@ -31,6 +34,22 @@ describe("records without a stated time", () => {
     expect(html).toContain("6 h · last 30 days");
     expect(lead({ hours: 6, startIso: null, entriesWithoutDuration: 3 })).toContain("review=untimed&amp;to=2031-06-01#");
     expect(lead({ hours: 6 })).not.toContain("review=untimed");
+  });
+
+  it("the reviewed job is named also when it has ended", () => {
+    // The heading reads the chips' map, which holds the ended jobs too.
+    const page = readFileSync(join(process.cwd(), "app/[locale]/dashboard/journal/page.tsx"), "utf8");
+    expect(page).toContain("reviewedJob ? engagementChips.get(reviewedJob)?.label : null");
+  });
+
+  it("when nothing in the period states a time, one line says it and opens the records", () => {
+    const html = lead({ entriesWithoutDuration: 4 });
+    expect(html.match(/<p[ >]/g)).toHaveLength(1);
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).toMatch(/href="[^"]*review=untimed[^"]*"[^>]*data-entries="4"/);
+    expect(html.replace(/<[^>]+>/g, "")).toBe("Last 30 days: 4 records without a duration — add the hours");
+    // Part of it timed, or recorded in days: the figures stay.
+    expect(lead({ dayUnits: 2, entriesWithoutDuration: 3 }).match(/<p[ >]/g)).toHaveLength(3);
   });
 
   it("unknown hours are never shown as 0 h", () => {

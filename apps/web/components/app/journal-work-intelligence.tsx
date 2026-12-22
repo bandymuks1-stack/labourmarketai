@@ -20,7 +20,7 @@ import { formatUtcDate } from "@/lib/time/display";
 // station (`/dashboard/work-in-numbers`) composes — this block only arranges
 // them for the audience it serves.
 import { ChecksList } from "@/components/app/work-in-numbers/checks-list";
-import { fmtHours, fmtPct } from "@/components/app/work-in-numbers/format";
+import { fmtHours, fmtPct, hoursKnown, recordedHours } from "@/components/app/work-in-numbers/format";
 import {
   GrowthKinds,
   type GrowthSkillDirection,
@@ -741,10 +741,10 @@ export async function JournalWorkIntelligence({
                         data-testid="wi-month"
                         data-month={m.month}
                         data-hours={m.hours}
-                        title={`${label}: ${h(m.hours)}`}
+                        title={`${label}: ${recordedHours(m, locale, t)}`}
                       >
                         <span className="text-meta tabular-nums text-text-muted">
-                          {fmtHours(m.hours, locale)}
+                          {hoursKnown(m) ? fmtHours(m.hours, locale) : "—"}
                         </span>
                         <span
                           className="relative w-full max-w-8 overflow-hidden rounded-sm bg-ink-700/60"
@@ -793,12 +793,14 @@ export async function JournalWorkIntelligence({
                   data-testid="wi-growth-basis"
                   data-declared-only={growth.basis.declaredOnly}
                 >
-                  {t("growthBasis", {
-                    count: growth.basis.skills.length,
-                    hours: fmtHours(growth.basis.recordedHours, locale),
-                    entries: growth.basis.entries,
-                    period: t(`period.${wi.focus}`),
-                  })}{" "}
+                  {hoursKnown({ hours: growth.basis.recordedHours, entries: growth.basis.entries })
+                    ? t("growthBasis", {
+                        count: growth.basis.skills.length,
+                        hours: fmtHours(growth.basis.recordedHours, locale),
+                        entries: growth.basis.entries,
+                        period: t(`period.${wi.focus}`),
+                      })
+                    : `${t(`period.${wi.focus}`)}:`}{" "}
                   {growthBasis
                     .map((s) =>
                       s.attributedHours > 0

@@ -20,7 +20,7 @@ import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
 import { formatMonthSpanLong, monthSpanOf } from "@/lib/organization-evidence/period-provenance";
 import { formatUtcDate } from "@/lib/time/display";
 
-import { fmtHours, recordedHours, type Translate } from "./format";
+import { fmtHours, hoursKnown, recordedHours, type Translate } from "./format";
 
 const ORGANIZATION_HISTORY_HREF = "/cv?tab=experience#cv-organization-history";
 
@@ -359,7 +359,9 @@ export async function ExperienceScale({
                                   confirmed: fmtHours(o.journalConfirmedHours, locale),
                                   entries: o.entries,
                                 })
-                              : t("experience.rowJournal", { hours: fmtHours(o.journalHours, locale), entries: o.entries })
+                              : hoursKnown({ hours: o.journalHours, entries: o.entries })
+                                ? t("experience.rowJournal", { hours: fmtHours(o.journalHours, locale), entries: o.entries })
+                                : `${t("experience.source.journal")}: ${tJournal("dayObject.records", { count: o.entries })}`
                             : null,
                           o.organizationHours > 0
                             ? t("experience.rowOrganization", { hours: fmtHours(o.organizationHours, locale), records: o.records })

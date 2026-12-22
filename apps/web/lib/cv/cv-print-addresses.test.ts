@@ -322,6 +322,45 @@ describe("the confirmed hours open the records they are made of", () => {
     expect(seen.paper).not.toContain("Old quay");
   });
 
+  it("a long list of records without hours is opened twenty at a time, every record reachable", async () => {
+    const items = Array.from({ length: 45 }, (_, i) => ({ id: `r${i}`, from: null, to: null, project: `Quay ${i}`, place: null }));
+    const cv = {
+      ...FULL,
+      professionalExperience: {
+        ...historyOf({ journalHours: 8, periods: [] }),
+        durationPending: [{ key: "p", organizationId: "org-1", organizationName: "Timber Company", periodLabel: null, records: 45, days: 0, from: null, to: null, undated: 45, items }],
+      },
+    } as unknown as VerifiedCvData;
+    const seen: string[] = [];
+    let search: Record<string, string> = { tab: "experience" };
+    const rests: (string | undefined)[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const page = await html(search, cv);
+      const rows = [...page.matchAll(/data-testid="cv-duration-pending-record">([^<]*)</g)].map((m) => m[1].replace(/^.* · /, ""));
+      expect(rows.length).toBeLessThanOrEqual(20);
+      seen.push(...rows);
+      const more = /<a href="([^"]*)"[^>]*data-testid="cv-duration-pending-more"[^>]*>([^<]*)</.exec(page);
+      rests.push(more?.[2]);
+      if (more) search = Object.fromEntries(new URL(more[1].replaceAll("&amp;", "&"), "https://x.test/en/cv").searchParams);
+      expect(onPaper(page).paper).not.toContain("Quay");
+    }
+    expect(rests).toEqual(["25 more", "5 more", undefined]);
+    expect(seen).toEqual(items.map((r) => r.project));
+  });
+
+  it("a job whose entries state no hours says its entries, never 0 h", async () => {
+    const job = { ...FULL.workHistory[0], recorded: { hours: 0, confirmedHours: 0, entries: 3, from: null, to: null } };
+    const cv = {
+      ...FULL,
+      workHistory: [job, ...FULL.workHistory.slice(1)],
+      professionalFacts: { hours: 0, confirmedHours: 0, entries: 3, contexts: 1, firstMonth: "2031-05", lastMonth: "2031-05", topSkills: [], outputs: [] },
+    } as unknown as VerifiedCvData;
+    const page = (await html({ tab: "experience" }, cv)) + (await html({ tab: "overview" }, cv));
+    expect(page).toContain("Journal entries: 3");
+    expect(page).toContain("Journal entries: 3 (2031-05).");
+    expect(page.replace(/<[^>]+>/g, "")).not.toMatch(/(^|[^\d.,])0 h\b/);
+  });
+
   it("each part of the hours breakdown opens the records it is made of", async () => {
     const input = { journalHours: 8, periods: [ATTESTED, { hours: 40, attested: false, from: "2030-05-01", to: "2030-05-31" }] };
     const cv = {
@@ -339,8 +378,8 @@ describe("the confirmed hours open the records they are made of", () => {
     const organization = "/en/cv?tab=experience#cv-organization-history";
     expect(recordsOf("reported")).toEqual([{ href: organization, hours: 40 }]);
     expect(recordsOf("confirmed")).toEqual([
-      // The person's own entries: this job, this project, confirmed.
-      { href: `/en/dashboard/journal?review=confirmed&to=2031-06-01&job=${JOB}&project=${PROJECT}#journal-focused-records`, hours: 8 },
+      // The person's own entries: this job, this project, confirmed, up to the last day the figure counts.
+      { href: `/en/dashboard/journal?review=confirmed&to=2031-06-02&job=${JOB}&project=${PROJECT}#journal-focused-records`, hours: 8 },
       { href: organization, hours: 90 },
     ]);
     expect(onPaper(page).paperLinks).toEqual([]);

@@ -120,7 +120,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 // rule's own (`resolveWorkDayDetail`), the same one the work-in-numbers
 // model groups by, so a record cannot sit on one day in the diary and
 // another day in the period tile above it.
-import { deriveEntryWorkTime, resolveWorkDayDetail } from "@/lib/journal/work-time";
+import { deriveEntryWorkTime, resolveWorkDayDetail, statesDuration } from "@/lib/journal/work-time";
 import {
   WORK_PERIOD_KEYS,
   hasUnlabelledWorkHours,
@@ -1458,7 +1458,7 @@ export default async function JournalPage({
             projectId: e.project_id ?? null,
             confirmed: evidenceResultOf(e) === "approved",
             hours: time.totalHours,
-            hasDuration: time.lines.length > 0,
+            hasDuration: statesDuration(time),
             hasUnlabelledHours: hasUnlabelledWorkHours(time, e.journal_entry_metrics ?? []),
           });
         };
@@ -1548,20 +1548,16 @@ export default async function JournalPage({
         const org = e.engagement_context_id
           ? engagementChips.get(e.engagement_context_id)?.label
           : null;
+        const time = readEntryTime(e);
         return {
           id: e.id,
           places: [org, site?.value_text?.trim() || null].filter(
             (v): v is string => Boolean(v) && v !== "—",
           ),
           activity: dir?.value_text ? tProf(dir.value_text) : null,
-          minutes: Math.round(
-            deriveEntryWorkTime({
-              entryId: e.id,
-              createdAt: e.created_at,
-              originalText: e.original_text,
-              metrics,
-            }).totalHours * 60,
-          ),
+          minutes: Math.round(time.totalHours * 60),
+          dayUnits: time.totalDayUnits,
+          hasDuration: statesDuration(time),
           verification: verification.state,
           decisions: deriveReviewTimeline(e.journal_entry_confirmations),
           photoCount: photoCounts.get(e.id) ?? 0,
@@ -2207,7 +2203,7 @@ export default async function JournalPage({
               <p className="text-sm font-medium text-text-primary" data-testid="journal-period-records" data-review={periodReview.review}>
                 {[
                   periodStatus,
-                  reviewedJob ? engagements.find((job) => job.id === reviewedJob)?.label : null,
+                  reviewedJob ? engagementChips.get(reviewedJob)?.label : null,
                   periodReview.startIso === periodReview.endIso
                     ? formatUtcDate(periodReview.endIso, locale)
                     : `${formatUtcDate(periodReview.startIso ?? displayedDayGroups[displayedDayGroups.length - 1].isoKey, locale)} – ${formatUtcDate(periodReview.endIso, locale)}`,

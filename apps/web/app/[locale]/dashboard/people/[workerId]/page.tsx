@@ -622,6 +622,7 @@ export default async function PersonPage({
                 noDuration: (count) => tIntel("org.emptyNoHours", { count }),
                 untimed: (n) => tTeamView("untimed", { n }),
                 dayUnits: (days) => tIntel("plusDayUnits", { days }),
+                daysOnly: (n) => tTeamView("daysNoTimes", { n }),
                 byYear: tCard("byYear"),
                 byKind: tCard("byKind"),
                 undated: tCard("undated"),

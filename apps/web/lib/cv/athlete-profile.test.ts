@@ -168,6 +168,13 @@ const orgRecord = (
   ...patch,
 });
 
+describe("buildAthleteProfile: a job whose entries state no hours", () => {
+  it("has no hours figure, never 0 h", () => {
+    const [s] = build(blank({ workHistory: [engagement({ recorded: { hours: 0, confirmedHours: 0, entries: 3 } })] })).seasons;
+    expect(s).toMatchObject({ hours: null, hoursNotStated: true });
+  });
+});
+
 describe("buildAthleteProfile: a person with almost nothing", () => {
   const p = build(blank());
 

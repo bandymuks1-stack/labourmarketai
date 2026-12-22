@@ -819,17 +819,17 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
                   </span>
                   {t("workload.plannedDays", { count: w.plannedDays })}
                 </Link>
-                {w.actualHours > 0 ? (
+                {w.actualHours !== 0 ? (
                   <Link
                     href={journalRecordReviewHref("recorded", { startIso: w.weekStart, endIso: w.weekEnd }) as "/dashboard"}
                     className={workloadLink}
                     data-testid={`planning-workload-actual-${w.weekStart}`}
                   >
-                    {t("workload.actualHours", { hours: w.actualHours })}
+                    {t("workload.actualHours", { hours: w.actualHours ?? "—" })}
                   </Link>
                 ) : (
                   <span data-testid={`planning-workload-actual-${w.weekStart}`}>
-                    {t("workload.actualHours", { hours: w.actualHours })}
+                    {t("workload.actualHours", { hours: w.actualHours ?? "—" })}
                   </span>
                 )}
               </li>

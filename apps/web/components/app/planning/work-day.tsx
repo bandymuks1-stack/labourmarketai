@@ -92,7 +92,7 @@ export async function WorkDay({ day, locale }: { day: RhythmDay; locale: string 
             ))}
           </ul>
         </div>
-      ) : (
+      ) : day.blocks.length > 0 ? null : (
         <p className="mt-4 text-sm text-text-secondary" data-testid="planning-work-day-none">
           {day.isFuture ? t("rhythm.dayFuture") : t("rhythm.dayNoWork")}
         </p>
