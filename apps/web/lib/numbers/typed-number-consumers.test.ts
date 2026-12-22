@@ -111,15 +111,17 @@ describe("a typed figure reaches storage unchanged, or is refused", () => {
     expect(buildCompactSaveFields({ ...base, quantityValue: "1,125" }).quantity).toBeUndefined();
   });
 
-  it("an hour norm, an area and a length of the calculator keep three digits", () => {
+  it("an hour norm, a coverage and a length of the calculator keep three digits", () => {
     const read = (key: keyof AreaQuantityInputs, raw: string) => parseTypedNumber(raw, packDecimals(key));
-    for (const key of ["labourHoursPerM2", "coveragePerPackageM2", "netAreaM2", "openingsAreaM2", "lengthM", "heightM"] as const) {
+    for (const key of ["labourHoursPerM2", "coveragePerPackageM2", "lengthM", "heightM"] as const) {
       expect(read(key, "0,125"), key).toBe(0.125);
       expect(read(key, "1,250"), key).toBe(1.25);
       expect(read(key, "1 250"), key).toBe(1250);
       expect(read(key, "0,1255"), key).toBeNull();
     }
-    for (const key of ["pricePerPackage", "crewSize", "wastePercent"] as const) expect(read(key, "1,250"), key).toBeNull();
+    for (const key of ["netAreaM2", "openingsAreaM2", "pricePerPackage", "crewSize", "wastePercent"] as const) {
+      expect(read(key, "1,250"), key).toBeNull();
+    }
   });
 
   it("a conversation form hands an unreadable whole number to the schema as typed", () => {

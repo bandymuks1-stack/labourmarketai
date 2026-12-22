@@ -42,10 +42,10 @@ export interface AreaQuantityInputs {
   readonly crewSize: number;
 }
 
-/** Areas and lengths go to the square centimetre and the millimetre, and an
- *  hour norm per m² is often finer than a hundredth ("0,125"). */
+/** A length goes to the millimetre and an hour norm per m² is often finer than
+ *  a hundredth ("0,125"). An area stays at two: "1,250" m² may be a thousand. */
 const FINE_FIELDS: ReadonlySet<keyof AreaQuantityInputs> = new Set<keyof AreaQuantityInputs>([
-  "netAreaM2", "openingsAreaM2", "lengthM", "heightM", "coveragePerPackageM2", "labourHoursPerM2",
+  "lengthM", "heightM", "coveragePerPackageM2", "labourHoursPerM2",
 ]);
 
 /** The digits after the decimal sign a field accepts: one rule for the field
