@@ -9,6 +9,7 @@ import {
   type JournalCalendarScale,
 } from "@/lib/journal/journal-calendar";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
+import { dateLocale } from "@/lib/time/display";
 // The observed-reality colour of the work-world grammar (primitives.tsx
 // REALITY_CLASS.observed). That file is landing-frozen, so the class pair is
 // mirrored here verbatim rather than exported from it; the journal grid must
@@ -75,11 +76,11 @@ export async function JournalCalendar({
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${grid.anchor}T00:00:00Z`));
-  const weekLabel = `${new Intl.DateTimeFormat(locale, {
+  const weekLabel = `${new Intl.DateTimeFormat(dateLocale(locale), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
-  }).format(new Date(`${grid.rangeStart}T00:00:00Z`))} – ${new Intl.DateTimeFormat(locale, {
+  }).format(new Date(`${grid.rangeStart}T00:00:00Z`))} – ${new Intl.DateTimeFormat(dateLocale(locale), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -89,7 +90,7 @@ export async function JournalCalendar({
     weekday: "short",
     timeZone: "UTC",
   });
-  const dayTitleFmt = new Intl.DateTimeFormat(locale, {
+  const dayTitleFmt = new Intl.DateTimeFormat(dateLocale(locale), {
     day: "numeric",
     month: "long",
     timeZone: "UTC",

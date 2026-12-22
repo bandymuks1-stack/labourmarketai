@@ -20,11 +20,7 @@
  * UNKNOWN ≠ EMPTY, on the surface where it costs someone an opportunity.
  */
 
-/** The subset of next-intl's formatter this module needs. Structural, so the
- *  caller passes `getFormatter()`'s result and the tests pass a stub. */
-export type DateFormatter = {
-  readonly dateTime: (value: Date, options?: never) => string;
-};
+import { formatUtcDate } from "@/lib/time/display";
 
 /** A country label in the reader's language, falling back to the code.
  *
@@ -68,13 +64,6 @@ export function mobilityLabels(
  * time zone, and letting the server's zone decide would move "31 July" to
  * "30 July" for any viewer west of it.
  */
-export function availabilityDateLabel(raw: string, format: DateFormatter): string {
-  const parsed = new Date(`${raw}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return format.dateTime(parsed, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  } as never);
+export function availabilityDateLabel(raw: string, locale: string): string {
+  return formatUtcDate(raw, locale, { year: "numeric", month: "long", day: "numeric" }) ?? raw;
 }

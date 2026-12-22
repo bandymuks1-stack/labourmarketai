@@ -17,6 +17,7 @@ import { EmployerContextNotice } from "@/components/app/employer-context-notice"
 import { NeedDoorLink } from "@/components/app/need-door-link";
 import {
   listCompanyDemands,
+  readCompanyDemandsResult,
   runScouting,
   type ScoutSafeCandidate,
   type ShortlistStatus,
@@ -291,7 +292,10 @@ export default async function CompanyScoutingPage({
               })}
             </h2>}
             <p className="text-sm text-text-secondary">{identity?.name ?? t("identity.nameHidden")}</p>
-            {signal.demandOpen && signal.status !== "withdrawn" ? (
+            {/* A hand the worker lowered never reaches this card: the notice
+                reads as "not available" (readEmployerInterestNotice; owner
+                decision 2026-12-07 — the other side is never told). */}
+            {signal.demandOpen ? (
               <CompanyInterestAck
                 locale={locale}
                 requestId={signal.requestId}
@@ -301,9 +305,7 @@ export default async function CompanyScoutingPage({
               />
             ) : (
               <>
-                <p className="text-sm text-text-secondary">
-                  {signal.status === "withdrawn" ? tPersonal("status.withdrawn") : t(`ack.status.${signal.status}`)}
-                </p>
+                <p className="text-sm text-text-secondary">{t(`ack.status.${signal.status}`)}</p>
                 <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${signal.requestId}`, currentOrg)} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-open-need">
                   {tPersonal("viewDemand")} →
                 </Link>
@@ -348,7 +350,6 @@ export default async function CompanyScoutingPage({
     <div className="mx-auto flex w-full max-w-content flex-col gap-6">
       <header className="flex flex-col gap-1">
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm leading-relaxed text-text-secondary">{t("intro")}</p>
       </header>
       <Suspense
         fallback={
@@ -482,6 +483,9 @@ async function ScoutingNeeds({
   ]));
   // The picker, running since before stage 1.
   const [{ demands, teamOffersWaiting }, pendingInterest] = await pickerRead;
+  // The needs read that did not answer is not "you have no needs" (same
+  // request-cached read, no second query).
+  const demandsUnread = demands.length === 0 && (await readCompanyDemandsResult()) === null;
   // ONE source of truth for the synthetic-title labels — the same catalogue
   // node the company hub and the buyer surface already read.
   const tDemandReadback = await getTranslations("demandReadback");
@@ -489,28 +493,12 @@ async function ScoutingNeeds({
     hiringWorkers: tDemandReadback("syntheticTitle.hiringWorkers"),
     agencyPartnership: tDemandReadback("syntheticTitle.agencyPartnership"),
   };
-  const guidanceTop = (
+  const guidance = (
     <>
-      {/* Privacy frame — contacts hidden, profile-safe only (Step 3A policy). */}
-      <section
-        className="flex flex-col gap-1.5 rounded-lg border border-brand-blue/25 bg-brand-blue/5 px-4 py-3"
-        data-testid="scouting-privacy-note"
-      >
-        <p className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-          <span aria-hidden className="text-base leading-none">
-            🔒
-          </span>
-          {t("privacy.contactsHidden")}
-        </p>
-        <p className="text-xs leading-relaxed text-text-secondary">
-          {t("privacy.profileSafe")}
-        </p>
-      </section>
-
-    </>
-  );
-  const guidanceBottom = (
-    <>
+      {/* Contacts hidden, profile-safe only (Step 3A policy) — said once. */}
+      <p className="text-sm text-text-secondary" data-testid="scouting-privacy-note">
+        {t("privacy.contactsHidden")}
+      </p>
 
       {/* Trust: how matching works — deterministic, honest, no fake score. */}
       <details className="group rounded-lg border border-ink-600 bg-ink-800/40" data-testid="scouting-how">
@@ -546,7 +534,8 @@ async function ScoutingNeeds({
             ))}
           </ul>
           <p>{t("how.evidence")}</p>
-          <p className="text-text-primary">🔒 {t("how.contacts")}</p>
+          <p>{t("privacy.profileSafe")}</p>
+          <p>{t("how.contacts")}</p>
           <p>{t("how.next")}</p>
         </div>
       </details>
@@ -595,15 +584,31 @@ async function ScoutingNeeds({
 
   return (
     <>
+      {demands.length > 0 ? (
+        <p className="text-sm leading-relaxed text-text-secondary">{t("intro")}</p>
+      ) : null}
+
+      {/* THE ACTION COMES FIRST (UX gaps 2026-11-18, E-1; design audit
+          2026-12-21). With a need chosen its state, its people and its actions
+          follow the picker directly; with no need yet the one action is to
+          describe one. The available workforce and the general explanation
+          follow at the end of the page in both cases. */}
       {/* Demand picker */}
-      {demands.length === 0 ? (
+      {demandsUnread ? (
+        <p
+          className="rounded-md border border-ink-500 px-4 py-6 text-sm text-text-secondary"
+          data-testid="scouting-demands-unread"
+        >
+          {t("needsSetup")}
+        </p>
+      ) : demands.length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-md border border-dashed border-ink-500 px-4 py-6">
           {tPartners ? (
             <>
               <p className="text-sm text-text-secondary">{tPartners("subtitle")}</p>
               <Link
                 href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)}
-                className={buttonLinkClassName("secondary", "sm")}
+                className={buttonLinkClassName("primary", "sm")}
                 data-testid="scouting-no-demands-partners"
               >
                 {tPartners("title")}
@@ -612,7 +617,7 @@ async function ScoutingNeeds({
           ) : tOrganization ? (
             <Link
               href={keepWorkspaceParam(`/${locale}/dashboard/company/needs`, currentOrg)}
-              className={buttonLinkClassName("secondary", "sm")}
+              className={buttonLinkClassName("primary", "sm")}
               data-testid="scouting-no-demands-needs"
             >
               {tOrganization("needs")}
@@ -624,7 +629,7 @@ async function ScoutingNeeds({
                 surface="company_scouting_empty"
                 testId="scouting-no-demands-cta"
                 forceNeedAudience={emptyDemandAudience?.audience === "offer"}
-                className={buttonLinkClassName("secondary", "sm")}
+                className={buttonLinkClassName("primary", "sm")}
               />
             </>
           )}
@@ -686,17 +691,10 @@ async function ScoutingNeeds({
         </nav>
       )}
 
-      {/* A CHOSEN NEED COMES FIRST (UX gaps 2026-11-18, E-1). Opened from the
-          need just saved, the page used to lead with four explanatory cards and
-          put the need's own state about 1,700 px down. With a need chosen, its
-          state, its people and its actions follow the picker directly, and the
-          general explanation moves below them. With no need yet, the need
-          door comes first and the supply streams in below it (2026-12-21). */}
       {selected ? null : (
         <>
-          {guidanceTop}
           {supply}
-          {guidanceBottom}
+          {guidance}
         </>
       )}
 
@@ -718,8 +716,7 @@ async function ScoutingNeeds({
             currentOrg={currentOrg}
             supply={supply}
           />
-          {guidanceTop}
-          {guidanceBottom}
+          {guidance}
         </Suspense>
       ) : null}
 
@@ -1495,7 +1492,15 @@ async function ScoutingNeed({
           </ul>
         </section>
       ) : null}
-      {result?.kind === "needs-migration" ? (
+      {result?.kind === "not-found" ? (
+        <p
+          className="rounded-md border border-ink-500 px-4 py-6 text-sm text-text-secondary"
+          data-testid="scouting-need-not-available"
+        >
+          {t("needNotAvailable")}
+        </p>
+      ) : null}
+      {result?.kind === "needs-migration" || result?.kind === "error" ? (
         <p className="rounded-md border border-ink-500 px-4 py-6 text-sm text-text-secondary">
           {t("needsSetup")}
         </p>

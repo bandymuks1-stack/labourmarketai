@@ -169,9 +169,9 @@ test("U-1 (8.10). the landing and the four marketing pages open in LT/EN/RU at 3
 
 /**
  * 7.1 — the plan cards tell the billing truth, whichever it is today:
- * billing OFF → every plan card offers the waitlist, no trial line, and the
- * pre-payment boundary explains why; billing ON → every plan card links to the
- * organization account and the "payments not enabled" boundary is gone. A mix
+ * billing OFF → a paid card opens the order request, the free card leads to
+ * sign-up, no trial line, and the plan comparison is there; billing ON → every
+ * plan card links to the organization account and the comparison is gone. A mix
  * of the two is the dishonest state this row exists to catch.
  */
 async function pricingProbe(page: Page, locale: Locale): Promise<string[]> {
@@ -187,20 +187,19 @@ async function pricingProbe(page: Page, locale: Locale): Promise<string[]> {
   const boundary = await page.getByTestId("plan-boundary").count();
   const trial = await page.getByTestId("pricing-trial-business").count();
   const billingOn = ctaFree + ctaBusiness > 0;
-  const stateFree = await page.getByTestId("pricing-price-state-free").getAttribute("data-state").catch(() => null);
   const stateBusiness = await page.getByTestId("pricing-price-state-business").getAttribute("data-state").catch(() => null);
   console.info(
-    `[pricing] ${locale} billing=${billingOn ? "on" : "off"} cta=${ctaFree}/${ctaBusiness} boundary=${boundary} trial=${trial} state=${stateFree}/${stateBusiness}`,
+    `[pricing] ${locale} billing=${billingOn ? "on" : "off"} cta=${ctaFree}/${ctaBusiness} boundary=${boundary} trial=${trial} state=${stateBusiness}`,
   );
-  if (!stateFree || !stateBusiness) problems.push("a plan card has no price-readiness line");
-  if (ctaFree !== ctaBusiness) problems.push("one plan card offers the account, the other the waitlist");
-  if (billingOn && boundary > 0) problems.push("a live plan CTA next to the 'payments not enabled' boundary");
+  if (!stateBusiness) problems.push("the paid plan card has no price-readiness line");
+  if (ctaFree !== ctaBusiness) problems.push("one plan card offers the account, the other does not");
+  if (billingOn && boundary > 0) problems.push("a live plan CTA next to the closed-payment plan comparison");
   if (!billingOn) {
-    if (boundary === 0) problems.push("waitlist cards without the pre-payment boundary that explains them");
+    if (boundary === 0) problems.push("closed cards without the plan comparison");
     if (trial > 0) problems.push("a trial is promised while billing is off");
-    for (const [slug, card] of [["free", free], ["business", business]] as const) {
-      if ((await card.getByRole("button").count()) === 0) problems.push(`plan card ${slug} has no waitlist button`);
-    }
+    if ((await business.getByTestId("plan-request-open-business").count()) === 0) problems.push("the paid card has no order request button");
+    const signup = (await free.getByTestId("pricing-signup-free").getAttribute("href").catch(() => null)) ?? "";
+    if (!signup.includes("/auth/signup")) problems.push("the free card does not lead to sign-up");
   }
   const individualHref = (await page.getByTestId("pricing-cta-individual").getAttribute("href").catch(() => null)) ?? "";
   if (!individualHref.includes("/company-need")) problems.push("the individual card does not lead to the need intake");

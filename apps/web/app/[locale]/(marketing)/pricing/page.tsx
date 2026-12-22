@@ -52,10 +52,11 @@ export default async function PricingPage({
   // says prices are not final, and the pre-payment boundary is not shown.
   const billingLive = isStripeActive(getBillingConfigFor(null));
   // The hero words and the hero CTA follow the REAL readiness state, never a
-  // static sentence: (1) prices not confirmed -> "not finalised" + waitlist;
-  // (2) prices confirmed but no Stripe adapter armed -> "confirmed, online
-  // activation not open" + waitlist; (3) confirmed AND billing armed ->
-  // "confirmed and in force" + the organization-account CTA (no waitlist).
+  // static sentence: (1) prices not confirmed -> "not finalised";
+  // (2) prices confirmed but no Stripe adapter armed -> the one sentence that
+  // online payment is not open yet, and each plan card carries its own order
+  // request; (3) confirmed AND billing armed -> "confirmed and in force" + the
+  // organization-account CTA.
   const pricesConfirmed = PRICING_READINESS_STATE === "owner_confirmed";
   const activationOpen = pricesConfirmed && billingLive;
   setRequestLocale(locale);
@@ -89,8 +90,8 @@ export default async function PricingPage({
               ? t("subcopyConfirmed")
               : t("subcopy")
         }
-        ctaKind={activationOpen ? "signup" : "waitlist"}
-        ctaLabel={activationOpen ? t("ctaSubscribe") : t("planCta")}
+        ctaKind={activationOpen ? "signup" : "none"}
+        ctaLabel={activationOpen ? t("ctaSubscribe") : undefined}
         ctaSource="pricing_hero"
         ctaNext={activationOpen ? "/dashboard/account" : undefined}
         ctaAudience={activationOpen ? "companies" : undefined}
@@ -108,11 +109,10 @@ export default async function PricingPage({
       {/* Public commercial surface only: the technical billing state banner
           and the Stripe TEST checkout moved to the superadmin-gated
           /dashboard/admin/billing (launch repair Scope C). */}
-      <ConciergeAccessBanner />
+      {billingLive ? <ConciergeAccessBanner /> : null}
       <PricingTable />
-      {/* The pre-payment boundary explained "payments not enabled"; once the
-          Stripe adapter is LIVE that sentence would be false, so the block is
-          not rendered — the canonical PricingTable above is the truth. */}
+      {/* The comparison lists limits that start with paid plans; once the
+          Stripe adapter is LIVE the PricingTable above is the truth. */}
       {billingLive ? null : <PrePaymentPlanBoundary />}
       {/* The recruitment SERVICE of UAB "Nonstop Group" is not a platform plan
           (owner correction 2026-11-13): it sits BELOW the plans in its own

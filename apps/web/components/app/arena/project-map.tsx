@@ -11,6 +11,7 @@ import {
 } from "@/components/app/conversation/chat/workspace-chip";
 import { workspaceAccentIndex } from "@/lib/company/organization-switch";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * Manager MAP (TASK 07 slice 2 — MAP → ARENA → DRAFT). The infrastructure
@@ -46,7 +47,7 @@ export async function ProjectMap({
   const showOrg = distinctOrgs.size > 1;
   // Server-rendered only (this is a server component), so the locale's own
   // date and number formats cannot drift between server and browser.
-  const day = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+  const day = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "medium", timeZone: "UTC" });
   const fmtDay = (iso: string) => day.format(new Date(`${iso}T00:00:00Z`));
   const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 
