@@ -20,6 +20,7 @@ import {
   type MyAbsencesData,
 } from "@/lib/leave/absences-model";
 import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /** Absence status -> the one StatusChip pattern (word + shape, semantic tokens). */
 const STATUS_VARIANT: Record<AbsenceStatus, StatusChipVariant> = {
@@ -122,8 +123,10 @@ export function MyAbsencesPanel({ data, showRequestForm = true }: { data: MyAbse
                 {ABSENCE_TYPES.map((tp) => (<option key={tp} value={tp}>{t(`types.${tp}`)}</option>))}
               </select>
               <input type="date" aria-label={t("startLabel")} value={startDate} onChange={(e) => setStartDate(e.target.value)}
+                max={LAST_DATE}
                 className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="absence-start" />
               <input type="date" aria-label={t("endLabel")} value={endDate} onChange={(e) => setEndDate(e.target.value)}
+                max={LAST_DATE}
                 className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="absence-end" />
               <label className="flex items-center gap-1 text-xs text-text-secondary">
                 <input type="checkbox" checked={halfDay} onChange={(e) => setHalfDay(e.target.checked)} data-testid="absence-halfday" />

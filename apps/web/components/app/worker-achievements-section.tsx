@@ -17,6 +17,7 @@ import {
   ACHIEVEMENT_TYPE_SLUGS,
   type WorkerAchievementEntry,
 } from "@/lib/worker/worker-achievements-model";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * "Achievements & declared certificates" card (Full CV System v1) — list +
@@ -276,6 +277,7 @@ export function WorkerAchievementsSection({
                     aria-labelledby="achievement-date-label"
                     value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })}
+                    max={LAST_DATE}
                     className="min-h-11 w-full rounded-md border border-ink-500 bg-ink-700 px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-blue"
                   />
                 </div>

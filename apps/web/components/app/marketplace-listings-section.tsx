@@ -49,6 +49,7 @@ import {
 } from "@/lib/marketplace/market-model";
 import { assessPublish } from "@/lib/marketplace/publish-policy";
 import { parseTypedNumber } from "@/lib/numbers/number-text";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Universal marketplace listings — work resources, goods, service needs,
@@ -910,6 +911,7 @@ export function MarketplaceListingsSection({
                   <span className="text-text-secondary">{t("formExpiryLabel")}</span>
                   <input
                     type="date"
+                    max={LAST_DATE}
                     className={inputCls}
                     value={draft.expiresOn}
                     onChange={(e) => setDraft({ ...draft, expiresOn: e.target.value })}
