@@ -605,8 +605,9 @@ export async function JournalWorkIntelligence({
                             {org ? (
                               activityName(a.key)
                             ) : (
-                              // Exactly the records this row is made of; the
-                              // organization has no page listing them.
+                              // The records this row is made of (past 100, the
+                              // whole diary); the organization has no page
+                              // listing them.
                               <Link
                                 href={journalRecordsHref(a.entryIds) as "/dashboard"}
                                 prefetch={false}

@@ -25,8 +25,9 @@ export function journalRecordHref(entryId: string): string {
 const MAX_LINKED_RECORDS = 100;
 
 /**
- * The diary narrowed to exactly these records; the whole diary when there are
- * none to name or too many to carry in an address.
+ * The diary narrowed to exactly these records. With none to name, or more than
+ * an address can carry, it is the WHOLE diary: its other filters (one day, a
+ * skill, up to a week without a duration) cannot hold such a set.
  */
 export function journalRecordsHref(entryIds: readonly string[]): string {
   if (entryIds.length === 0 || entryIds.length > MAX_LINKED_RECORDS) return "/dashboard/journal";
