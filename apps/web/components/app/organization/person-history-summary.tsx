@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Card } from "@/components/ui/Card";
 import { Link } from "@/lib/i18n/navigation";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { topWorkDescriptions } from "@/lib/organization-evidence/company-work-history";
 import { SemanticIcon } from "@/components/app/semantic-icon";
 import { formatUtcDate } from "@/lib/time/display";
@@ -91,7 +92,7 @@ export async function PersonHistorySummaryBlock({
                     <span className="flex min-w-0 flex-col gap-0.5">
                       {p.scope.projectId ? (
                         <Link
-                          href={`/dashboard/projects/${p.scope.projectId}` as "/dashboard"}
+                          href={workspaceHref(`/dashboard/projects/${p.scope.projectId}`, organizationId) as "/dashboard"}
                           className="inline-flex min-h-11 min-w-0 items-center break-words text-sm font-medium text-brand-blue hover:underline"
                           data-testid="company-person-place-project"
                           data-project={p.scope.projectId}

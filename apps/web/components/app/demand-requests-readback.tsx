@@ -385,7 +385,7 @@ function RequestRow({
               <TrackedLink
                 event={FUNNEL_EVENTS.companyDemandActionClicked}
                 eventMetadata={{ surface: "company_needs_repeat", role_context: "company" }}
-                href={`/${locale}/dashboard/company/needs?repeat=${r.id}#demand-intake`}
+                href={keepWorkspaceParam(`/${locale}/dashboard/company/needs?repeat=${r.id}#demand-intake`, workspaceOrg)}
                 className="inline-flex w-fit items-center gap-1 text-xs font-medium text-text-secondary transition-colors hover:text-brand-blue"
                 data-testid="demand-readback-repeat-link"
               >

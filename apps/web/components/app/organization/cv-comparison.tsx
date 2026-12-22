@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Card } from "@/components/ui/Card";
 import { Link } from "@/lib/i18n/navigation";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { topWorkDescriptions } from "@/lib/organization-evidence/company-work-history";
 import { personRecordsHref, type PersonHistorySummary } from "@/lib/organization-evidence/person-history-summary";
 import type { PersonCompetencySignalsRead } from "@/lib/organization-evidence/competency-signals-read";
@@ -122,7 +123,7 @@ export async function CvComparison({
               {topProjects.map((p) => (
                 <li key={p.key} className="flex items-center justify-between gap-2 text-sm">
                   <Link
-                    href={`/dashboard/projects/${p.scope.projectId}` as "/dashboard"}
+                    href={workspaceHref(`/dashboard/projects/${p.scope.projectId}`, organizationId) as "/dashboard"}
                     className="inline-flex min-h-11 min-w-0 items-center break-words text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
                   >
                     {p.name ?? t("absent")}

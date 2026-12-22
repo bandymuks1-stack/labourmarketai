@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { SemanticIcon } from "@/components/app/semantic-icon";
 import { Stat as PremiumStat } from "@/components/app/premium/stat";
 import { Link } from "@/lib/i18n/navigation";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { formatUtcDate } from "@/lib/time/display";
 import { formatHoursAsStated, recordWhen } from "@/lib/organization-evidence/period-provenance";
 import {
@@ -126,7 +127,7 @@ export async function CompanyWorkHistory({
         <OrganizationJournalBlock journal={load.journal} t={t} locale={locale} />
         <WorkForClientBlock work={load.forClient} unreadable={load.partnerWorkUnreadable} t={t} locale={locale} />
         <ClientsBlock clients={load.clients} t={t} />
-        <OrganizationProjectsBlock projects={load.projects} t={t} />
+        <OrganizationProjectsBlock projects={load.projects} organizationId={load.organizationId} t={t} />
       </section>
     );
   }
@@ -184,7 +185,7 @@ export async function CompanyWorkHistory({
 
       <OrganizationJournalBlock journal={load.journal} t={t} locale={locale} />
 
-      <OrganizationProjectsBlock projects={load.projects} t={t} />
+      <OrganizationProjectsBlock projects={load.projects} organizationId={load.organizationId} t={t} />
 
       <ul id="company-work-history-places" className="grid grid-cols-1 scroll-mt-20 gap-3 md:grid-cols-2" data-testid="company-work-history-places">
         {placed.map((p) => (
@@ -342,9 +343,11 @@ function ClientsBlock({
  *  skills of anyone are shown or carried here. */
 function OrganizationProjectsBlock({
   projects,
+  organizationId,
   t,
 }: {
   projects: OrganizationProjects | null;
+  organizationId: string;
   t: Awaited<ReturnType<typeof getTranslations>>;
 }) {
   if (!projects || projects.total === 0) return null;
@@ -362,7 +365,7 @@ function OrganizationProjectsBlock({
         {projects.items.map((p) => (
           <li key={p.id} className="min-w-0">
             <Link
-              href={`/dashboard/projects/${p.id}` as "/dashboard"}
+              href={workspaceHref(`/dashboard/projects/${p.id}`, organizationId) as "/dashboard"}
               className="flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-card border border-ink-600 bg-ink-800/40 px-4 py-2.5 transition-colors hover:border-brand-blue"
               data-testid="company-work-history-project"
               data-project={p.id}
@@ -665,7 +668,7 @@ export async function CompanyPlaceHistory({
                 {k === "project" && place.scope.projectId ? (
                   /* The place's project, one door away (#3354). */
                   <Link
-                    href={`/dashboard/projects/${place.scope.projectId}` as "/dashboard"}
+                    href={workspaceHref(`/dashboard/projects/${place.scope.projectId}`, load.organizationId) as "/dashboard"}
                     className="font-medium text-brand-blue hover:underline"
                     data-testid="company-place-project-link"
                   >
