@@ -1047,8 +1047,14 @@ export function JournalEntryComposer({
         return;
       }
     }
-    // A duration or a quantity that cannot be read is corrected first.
-    if (reportUnreadableNumbers(rootRef.current)) return;
+    // A duration or a quantity that cannot be read is corrected or discarded first.
+    const unreadable = (status: string, v: string) =>
+      status !== "discarded" && v !== "" && parseTypedNumber(v) === null;
+    if (
+      (unreadable(timeStatus, timeValue) || unreadable(qtyStatus, qtyValue)) &&
+      reportUnreadableNumbers(rootRef.current)
+    )
+      return;
     // Saving now would discard hours the worker actually wrote. Say so and
     // stop; `confirmAllPending` (the existing control) is one tap away, and
     // discarding deliberately is also a real answer.
