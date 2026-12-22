@@ -1464,6 +1464,7 @@ const WORK_CARD_FIELDS = [
   "availabilityStatus",
   "availableFrom",
   "payUnit",
+  "payBasis",
   "salaryMin",
   "salaryMax",
   "locationCountry",
@@ -1546,6 +1547,7 @@ const workCardSaveDraft: CapabilityDescriptor = {
       availabilityStatus: current.availability_status,
       availableFrom: current.available_from,
       payUnit: pay?.unit ?? null,
+      payBasis: current.pay_basis_preference,
       salaryMin: pay?.min ?? null,
       salaryMax: pay?.max ?? null,
       locationCountry: current.current_location_country,
@@ -1632,6 +1634,7 @@ const workCardSaveConfirm: CapabilityDescriptor = {
       salaryMin: draft.salaryMin,
       salaryMax: draft.salaryMax,
       payUnit: draft.payUnit,
+      payBasis: draft.payBasis,
       locationCountry: draft.locationCountry,
       preferredCountries: draft.preferredCountries ?? null,
     });

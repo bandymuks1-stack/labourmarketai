@@ -1,3 +1,7 @@
+-- @human-gate-approved
+-- RISK ACKNOWLEDGEMENT, NOT AN APPROVAL. RED (SECURITY DEFINER functions and
+-- grants): draft PR + needs-human-gate; the owner approves the exact head, then
+-- it is applied ONLY via Supabase MCP apply_migration. Never `db push`.
 -- ============================================================================
 -- 20261222160000_worker_pay_rate_unit_v1
 --
@@ -12,6 +16,8 @@
 --   2. save_worker_card_v2 - NEW. The card's other fields go through
 --      save_worker_card unchanged; the pay is one whole statement: unit, from
 --      and to. p_pay_unit null keeps the pay, a unit with no figure clears it.
+--      p_pay_basis ('gross' | 'net' | 'unspecified') is stated with the pay and
+--      stored where it already lives, workers.pay_basis_preference; null keeps.
 --      Same gate as save_worker_card: the signed-in person's own row.
 --   3. save_worker_card - one addition: monthly figures replace a stored rate.
 --      Signature, gate and everything else are as they were.
@@ -123,7 +129,8 @@ create function public.save_worker_card_v2(
   p_preferred_countries text[]  default null,
   p_pay_unit            text    default null,
   p_pay_min             numeric default null,
-  p_pay_max             numeric default null
+  p_pay_max             numeric default null,
+  p_pay_basis           text    default null
 ) returns timestamptz
 language plpgsql
 security definer
@@ -134,6 +141,9 @@ declare
   stamp timestamptz;
   cap   numeric;
 begin
+  if p_pay_basis is not null and p_pay_basis not in ('gross', 'net', 'unspecified') then
+    raise exception 'Invalid pay basis' using errcode = '22023';
+  end if;
   if p_pay_unit is null and (p_pay_min is not null or p_pay_max is not null) then
     raise exception 'A pay figure needs its unit' using errcode = '22023';
   end if;
@@ -167,13 +177,18 @@ begin
     where profile_id = uid;
   end if;
 
+  if p_pay_basis is not null then
+    update public.workers set pay_basis_preference = nullif(p_pay_basis, 'unspecified')
+    where profile_id = uid;
+  end if;
+
   return stamp;
 end;
 $$;
 
-revoke all on function public.save_worker_card_v2(text, date, text, text[], text, numeric, numeric)
+revoke all on function public.save_worker_card_v2(text, date, text, text[], text, numeric, numeric, text)
   from public, anon, authenticated, service_role;
-grant execute on function public.save_worker_card_v2(text, date, text, text[], text, numeric, numeric)
+grant execute on function public.save_worker_card_v2(text, date, text, text[], text, numeric, numeric, text)
   to authenticated;
 
 create function public.list_discoverable_worker_pay_rates_v1(p_worker_ids uuid[])

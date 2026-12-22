@@ -4900,6 +4900,10 @@
             "day": "€/Tag",
             "month": "€/Monat"
           },
+          "basis": {
+            "gross": "brutto",
+            "net": "netto"
+          },
           "skills": "Fähigkeiten: {n}",
           "entries": "Arbeitseinträge: {n}",
           "set": "Festgelegt"
@@ -12877,11 +12881,6 @@
     "needsMigration": "Derzeit nicht verfügbar. Nichts wurde gespeichert.",
     "v2": {
       "title": "Weitere Arbeitspräferenzen",
-      "payBasis": "Basis der Lohnerwartung",
-      "payBasisOptions": {
-        "gross": "Brutto (vor Steuern)",
-        "net": "Netto (ausgezahlt)"
-      },
       "nightShifts": "Ich bin bereit, Nachtschichten zu arbeiten",
       "weekendShifts": "Ich bin bereit, am Wochenende zu arbeiten",
       "overtime": "Ich bin bereit, Überstunden zu machen",

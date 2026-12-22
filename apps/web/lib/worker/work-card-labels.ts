@@ -1,4 +1,4 @@
-import { STATED_PAY_UNITS } from "@/lib/worker/stated-pay";
+import { STATED_PAY_BASES, STATED_PAY_UNITS } from "@/lib/worker/stated-pay";
 import type { WorkCardLabels } from "@/components/app/work-card-editor";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 
@@ -23,6 +23,8 @@ export type WorkCardFieldLabels = Pick<
   | "salaryMaxLabel"
   | "payUnitLabel"
   | "payUnitOptions"
+  | "payBasisLabel"
+  | "payBasisOptions"
   | "save"
   | "saving"
   | "saved"
@@ -63,6 +65,8 @@ export function workCardFieldLabels(
     salaryMaxLabel: tCard("editor.salaryMaxLabel"),
     payUnitLabel: tDemand("payUnitLabel"),
     payUnitOptions: STATED_PAY_UNITS.map((unit) => ({ value: unit, label: tDemand(`payUnit.${unit}`) })),
+    payBasisLabel: tDemand("payBasisLabel"),
+    payBasisOptions: (["unspecified", ...STATED_PAY_BASES] as const).map((basis) => ({ value: basis, label: tDemand(`payBasis.${basis}`) })),
     save: tCard("editor.save"),
     saving: tCard("editor.saving"),
     saved: tCard("editor.saved"),

@@ -4895,6 +4895,10 @@
             "day": "€/dag",
             "month": "€/måned"
           },
+          "basis": {
+            "gross": "brutto",
+            "net": "netto"
+          },
           "skills": "færdigheder: {n}",
           "entries": "arbejdsposter: {n}",
           "set": "Angivet"
@@ -12416,11 +12420,6 @@
     "needsMigration": "Ikke tilgængelig lige nu. Intet blev gemt.",
     "v2": {
       "title": "Flere arbejdspræferencer",
-      "payBasis": "Grundlag for lønforventning",
-      "payBasisOptions": {
-        "gross": "Brutto (før skat)",
-        "net": "Netto (udbetalt)"
-      },
       "nightShifts": "Villig til at arbejde nattevagter",
       "weekendShifts": "Villig til at arbejde i weekender",
       "overtime": "Villig til at arbejde over",

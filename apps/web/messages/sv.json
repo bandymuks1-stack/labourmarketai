@@ -4900,6 +4900,10 @@
             "day": "€/dag",
             "month": "€/månad"
           },
+          "basis": {
+            "gross": "brutto",
+            "net": "netto"
+          },
           "skills": "färdigheter: {n}",
           "entries": "arbetsposter: {n}",
           "set": "Angivet"
@@ -12877,11 +12881,6 @@
     "needsMigration": "Inte tillgängligt just nu. Inget sparades.",
     "v2": {
       "title": "Fler arbetspreferenser",
-      "payBasis": "Grund för löneanspråk",
-      "payBasisOptions": {
-        "gross": "Brutto (före skatt)",
-        "net": "Netto (utbetalt)"
-      },
       "nightShifts": "Jag är beredd att arbeta nattskift",
       "weekendShifts": "Jag är beredd att arbeta helger",
       "overtime": "Jag är beredd att arbeta övertid",

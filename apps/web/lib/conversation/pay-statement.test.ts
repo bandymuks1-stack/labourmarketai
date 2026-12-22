@@ -37,6 +37,38 @@ describe("readPayStatement", () => {
     expect(readPayStatement("Min lön ska vara minst 25 euro i timmen")).toEqual(rate("hour", 25, null));
   });
 
+  it("the unit may be the pay's own name", () => {
+    const rate = (unit: "hour" | "day", min: number, max: number | null) => ({ kind: "pay", pay: { unit, min, max } });
+    for (const [text, want] of [
+      ["Čia turėjo būti valandinis 204 -500 eur", rate("hour", 204, 500)],
+      ["valandinis įkainis 20,4 eur", rate("hour", 20.4, null)],
+      ["my hourly rate is 25 to 30 euro", rate("hour", 25, 30)],
+      ["Stundenlohn 25 Euro", rate("hour", 25, null)],
+      ["uurloon 22,50 euro", rate("hour", 22.5, null)],
+      ["stawka godzinowa 15 euro", rate("hour", 15, null)],
+      ["почасовая оплата 20 евро", rate("hour", 20, null)],
+      ["dieninis atlyginimas 150 eur", rate("day", 150, null)],
+    ] as const) {
+      expect(readPayStatement(text), text).toEqual(want);
+      expect(classifyIntent(text).intent, text).toBe("pay-statement");
+    }
+    expect(readPayStatement("savaitinis atlyginimas 600 eur")).toEqual({ kind: "none" });
+    expect(readPayStatement("I work daily, salary 2500 euro")).toEqual(month(2500, null));
+  });
+
+  it("before or after taxes is kept when it is said, and left open when both are", () => {
+    const pay = (text: string) => {
+      const r = readPayStatement(text);
+      return r.kind === "pay" ? [r.pay.unit, r.pay.min, r.pay.max, r.pay.basis ?? null] : r.kind;
+    };
+    expect(pay("noriu 204–500 €/val. į rankas")).toEqual(["hour", 204, 500, "net"]);
+    expect(pay("atlyginimas 2500 eur ant popieriaus")).toEqual(["month", 2500, null, "gross"]);
+    expect(pay("зарплата 2000 евро на руки")).toEqual(["month", 2000, null, "net"]);
+    expect(pay("Gehalt 3000 Euro brutto")).toEqual(["month", 3000, null, "gross"]);
+    expect(pay("salary 3000 eur gross or net")).toEqual(["month", 3000, null, null]);
+    expect(payPrefill(readPayStatement("20 €/val. į rankas"))).toEqual({ payUnit: "hour", salaryMin: "20", payBasis: "net" });
+  });
+
   it("NEGATIVE: working time is not pay, and a weekly rate is asked about", () => {
     expect(readPayStatement("dirbu 8 valandas per dieną, atlyginimas 2500 eurų")).toEqual(month(2500, null));
     expect(readPayStatement("atlyginimas 600 eurų per savaitę")).toEqual({ kind: "none" });

@@ -25,6 +25,13 @@ select pg_temp.is(pg_temp.pay(), '2000|3000|-|-|-', 'nothing changed by the migr
 -- an hourly rate with cents replaces the month's figures
 select public.save_worker_card_v2(p_pay_unit => 'hour', p_pay_min => 20.40, p_pay_max => 50);
 select pg_temp.is(pg_temp.pay(), '-|-|20.40|50.00|hour', 'hourly');
+-- gross or net: stated, kept by a save that does not name it, taken back
+select public.save_worker_card_v2(p_pay_basis => 'net');
+select public.save_worker_card_v2(p_pay_unit => 'hour', p_pay_min => 20.40, p_pay_max => 50);
+select pg_temp.is((select pay_basis_preference from public.workers where profile_id = auth.uid()), 'net', 'basis kept');
+select pg_temp.refused($q$select public.save_worker_card_v2(p_pay_basis => 'maybe')$q$, '22023');
+select public.save_worker_card_v2(p_pay_basis => 'unspecified');
+select pg_temp.is((select coalesce(pay_basis_preference, '-') from public.workers where profile_id = auth.uid()), '-', 'basis taken back');
 -- another field saved without a unit keeps the pay, through both functions
 select public.save_worker_card_v2(p_preferred_countries => array['NL']);
 select public.save_worker_card(p_available_from => '2027-01-31');
@@ -61,7 +68,7 @@ set local request.uid = '00000000-0000-0000-0000-0000000000e1';
 select pg_temp.is((select string_agg(id::text||pay_rate_min||pay_rate_unit, ',') from public.list_discoverable_worker_pay_rates_v1(array['00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000a2']::uuid[])),
   '00000000-0000-0000-0000-0000000000a120.40hour', 'employer');
 reset role;
-select pg_temp.is(has_function_privilege('anon','public.save_worker_card_v2(text,date,text,text[],text,numeric,numeric)','execute')::text, 'false', 'anon save');
+select pg_temp.is(has_function_privilege('anon','public.save_worker_card_v2(text,date,text,text[],text,numeric,numeric,text)','execute')::text, 'false', 'anon save');
 select pg_temp.is(has_function_privilege('anon','public.list_discoverable_worker_pay_rates_v1(uuid[])','execute')::text, 'false', 'anon list');
 select pg_temp.is(has_function_privilege('authenticated','public.save_worker_card(text,date,text,text[],int,int)','execute')::text, 'true', 'older save grant kept');
 rollback;

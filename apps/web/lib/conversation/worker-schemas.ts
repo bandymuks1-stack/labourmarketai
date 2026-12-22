@@ -1,4 +1,4 @@
-import { STATED_PAY_UNITS } from "@/lib/worker/stated-pay";
+import { STATED_PAY_BASES, STATED_PAY_UNITS } from "@/lib/worker/stated-pay";
 import { z } from "zod";
 
 import { REVIEW_NOTICE_VERSION } from "@/lib/operations/auto-review-model";
@@ -77,6 +77,8 @@ export const workerSaveWorkCardFields = z.object({
   /** The pay is one statement: with a figure the unit is required, and from and
    *  to replace what is stored. A month is whole euros. */
   payUnit: z.enum(STATED_PAY_UNITS).nullable().optional(),
+  /** Before or after taxes; "unspecified" takes it back, absent keeps it. */
+  payBasis: z.enum([...STATED_PAY_BASES, "unspecified"]).nullable().optional(),
   salaryMin: z.number().min(0).max(100000).nullable().optional(),
   salaryMax: z.number().min(0).max(100000).nullable().optional(),
   // A country is a CODE or a NAME (global-access rule 2026-09-22): the text

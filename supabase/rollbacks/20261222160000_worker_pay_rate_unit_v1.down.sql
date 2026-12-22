@@ -14,7 +14,7 @@ end;
 $$;
 
 drop function if exists public.list_discoverable_worker_pay_rates_v1(uuid[]);
-drop function if exists public.save_worker_card_v2(text, date, text, text[], text, numeric, numeric);
+drop function if exists public.save_worker_card_v2(text, date, text, text[], text, numeric, numeric, text);
 
 create or replace function public.save_worker_card(
   p_availability_status text   default null,

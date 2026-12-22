@@ -1,4 +1,4 @@
-import { STATED_PAY_COLUMNS, statedPayOf, statedPayText } from "@/lib/worker/stated-pay";
+import { STATED_PAY_COLUMNS, isStatedPayBasis, statedPayOf, statedPayText } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -66,7 +66,7 @@ export async function buildOwnDiscoverabilityPreview(): Promise<
   const { data: worker } = await asAny(supabase)
     .from("workers")
     .select(
-      `id, experience_years, current_location_country, preferred_countries, availability_status, available_from, ${STATED_PAY_COLUMNS}, preferred_contract_type, pay_basis_preference, night_shifts_ok, weekend_shifts_ok, overtime_ok, driving_licence_categories, own_vehicle, own_tools`,
+      `id, experience_years, current_location_country, preferred_countries, availability_status, available_from, ${STATED_PAY_COLUMNS}, preferred_contract_type, night_shifts_ok, weekend_shifts_ok, overtime_ok, driving_licence_categories, own_vehicle, own_tools`,
     )
     .eq("profile_id", user.id)
     .maybeSingle();
@@ -110,15 +110,16 @@ export async function buildOwnDiscoverabilityPreview(): Promise<
   }
   // Pay expectation appears ONLY when the worker entered it themselves.
   const pay = statedPayOf(worker);
+  const tCard = await getTranslations("auth.dashboard.workCard");
   if (pay) {
-    const tCard = await getTranslations("auth.dashboard.workCard");
     fields.push({ key: "salaryExpectation", value: statedPayText(pay, await getLocale(), tCard) });
   }
   if (worker.preferred_contract_type) {
     fields.push({ key: "contractType", value: String(worker.preferred_contract_type) });
   }
-  if (worker.pay_basis_preference) {
-    fields.push({ key: "payBasis", value: String(worker.pay_basis_preference) });
+  // Said with the pay itself when there is one.
+  if (!pay && isStatedPayBasis(worker.pay_basis_preference)) {
+    fields.push({ key: "payBasis", value: tCard(`value.basis.${worker.pay_basis_preference}`) });
   }
   const yesNo = (v: unknown) => (v === true ? YES_TOKEN : NO_TOKEN);
   if (typeof worker.night_shifts_ok === "boolean") {

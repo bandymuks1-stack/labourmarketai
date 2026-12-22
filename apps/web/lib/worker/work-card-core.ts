@@ -1,4 +1,4 @@
-import { STATED_PAY_CAP, statedPayDecimals, statedPayOf, type StatedPayUnit } from "@/lib/worker/stated-pay";
+import { STATED_PAY_CAP, statedPayDecimals, statedPayOf, type StatedPayBasis, type StatedPayUnit } from "@/lib/worker/stated-pay";
 import { resolveCountryCode, resolveCountryList } from "@/lib/location/country-model";
 import "server-only";
 
@@ -58,6 +58,8 @@ export type WorkCardCoreInput = {
    *  stored, both empty clear it. Without one the figures are a month's pay and
    *  an omitted figure keeps its value. */
   payUnit?: StatedPayUnit | null;
+  /** Before or after taxes; "unspecified" takes it back, absent keeps it. */
+  payBasis?: StatedPayBasis | "unspecified" | null;
   /** ISO-3166 alpha-2 */
   locationCountry?: string | null;
   preferredCountries?: string[] | null;
@@ -94,6 +96,10 @@ export async function saveWorkerCardCore(
     return { ok: false, code: "invalid", message: "salary_range" };
   }
   const payUnit = input.payUnit ?? null;
+  const payBasis = input.payBasis ?? null;
+  if (payBasis && !payUnit && (salaryMin !== null || salaryMax !== null)) {
+    return { ok: false, code: "invalid", message: "salary_unit" };
+  }
   const cap = STATED_PAY_CAP[payUnit ?? "month"];
   const decimals = statedPayDecimals(payUnit ?? "month");
   for (const n of [salaryMin, salaryMax]) {
@@ -118,12 +124,13 @@ export async function saveWorkerCardCore(
     p_location_country: locationCountry,
     p_preferred_countries: preferredCountries,
   };
-  const { error } = payUnit
+  const { error } = payUnit || payBasis
     ? await asAny(caller.supabase).rpc("save_worker_card_v2", {
         ...card,
         p_pay_unit: payUnit,
         p_pay_min: salaryMin,
         p_pay_max: salaryMax,
+        p_pay_basis: payBasis,
       })
     : await asAny(caller.supabase).rpc("save_worker_card", { ...card, p_salary_min: salaryMin, p_salary_max: salaryMax });
 
@@ -172,6 +179,7 @@ export async function workCardStateFingerprint(caller: DomainCaller): Promise<st
     w.current_location_country ?? null,
     w.preferred_countries ?? null,
     statedPayOf(w),
+    w.pay_basis_preference ?? null,
     w.work_card_confirmed_at ?? null,
   ])}`;
 }

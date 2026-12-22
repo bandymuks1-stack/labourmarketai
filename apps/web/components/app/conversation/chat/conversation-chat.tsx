@@ -7983,7 +7983,8 @@ export function ConversationChat({
               ? t("pay.understood", { pay: statedPayText(pay.pay, locale, tWorkCard) })
               : t("pay.askFigure"),
           );
-          openForm("worker.save-work-card", undefined, undefined, payPrefill(pay));
+          // One statement: a side the sentence does not name is not kept from the card.
+          openForm("worker.save-work-card", undefined, undefined, pay.kind === "pay" ? { salaryMin: "", salaryMax: "", ...payPrefill(pay) } : {});
         },
         /**
          * "Ne 5, o 6 valandas" / "Tai buvo vakar" (2026-09-29): a correction of

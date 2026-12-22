@@ -4900,6 +4900,10 @@
             "day": "€/dag",
             "month": "€/maand"
           },
+          "basis": {
+            "gross": "bruto",
+            "net": "netto"
+          },
           "skills": "vaardigheden: {n}",
           "entries": "werkvermeldingen: {n}",
           "set": "Ingesteld"
@@ -12877,11 +12881,6 @@
     "needsMigration": "Momenteel niet beschikbaar. Er is niets opgeslagen.",
     "v2": {
       "title": "Extra werkvoorkeuren",
-      "payBasis": "Basis van loonverwachting",
-      "payBasisOptions": {
-        "gross": "Bruto (voor belastingen)",
-        "net": "Netto (op de hand)"
-      },
       "nightShifts": "Ik ben bereid om nachtdiensten te werken",
       "weekendShifts": "Ik ben bereid om in het weekend te werken",
       "overtime": "Ik ben bereid om overuren te werken",

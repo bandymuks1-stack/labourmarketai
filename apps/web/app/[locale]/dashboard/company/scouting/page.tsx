@@ -1344,7 +1344,7 @@ async function ScoutingNeed({
                           </StatusChip>
                         ) : null}
                         {p.rate.minEur != null ? (
-                          <StatusChip variant="neutral">{statedPayText({ unit: p.rate.unit, min: p.rate.minEur, max: null }, locale, tCard)}</StatusChip>
+                          <StatusChip variant="neutral">{statedPayText({ unit: p.rate.unit, min: p.rate.minEur, max: null, basis: p.rate.basis }, locale, tCard)}</StatusChip>
                         ) : null}
                         {p.experienceYears != null && p.experienceYears > 0 ? (
                           <StatusChip variant="neutral" testid={`scout-experience-${h.workerId}`}>
@@ -2333,7 +2333,7 @@ async function ScoutingNeed({
                       {t("fields.rate")}
                     </dt>
                     <dd className="truncate text-xs text-text-primary">
-                      {p.rate.minEur != null ? statedPayText({ unit: p.rate.unit, min: p.rate.minEur, max: null }, locale, tCard) : t("noRate")}
+                      {p.rate.minEur != null ? statedPayText({ unit: p.rate.unit, min: p.rate.minEur, max: null, basis: p.rate.basis }, locale, tCard) : t("noRate")}
                     </dd>
                   </div>
                   {p.experienceYears != null && p.experienceYears > 0 ? (

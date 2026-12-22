@@ -3051,6 +3051,8 @@ const RULES: IntentRule[] = [
       pNoSeek(`\\b(maziausiai|ne\\s+maziau(\\s+(kaip|nei))?|bent)\\s+(€\\s*)?\\d[\\d\\s.]{2,}\\s*(eur|€)`, 7),
       pNoSeek(`\\b(maziausiai|ne\\s+maziau(\\s+(kaip|nei))?|bent|at\\s+least|mindestens|minimaal|co\\s+najmniej)\\s+(€\\s*)?${PAY_RATE}`, 7),
       pNoSeek(`(не\\s+менее|минимум)\\s+${PAY_RATE}`, 7),
+      // The unit as the pay's own name: "valandinis 204–500 eur", "Stundenlohn 25 Euro".
+      pNoSeek("(\\b(valandin|hourly|stundenl|stundensatz|uurl|uurtarief|godzinow)|почасов|часов(ая|ой|ую))\\w*\\b.{0,60}\\d\\s*(eur|€|евро)", 7),
       pNoSeek(`\\b(salary|pay|wage|wages|earnings)\\b.{0,60}${PAY_FIGURE}`, 7),
       pNoSeek(`\\bat\\s+least\\s+(€\\s*)?\\d[\\d\\s,.]{2,}\\s*(eur|euro|€)`, 7),
       pNoSeek(`(зарплат|оплат|заработ|оклад).{0,60}${PAY_FIGURE}`, 7),

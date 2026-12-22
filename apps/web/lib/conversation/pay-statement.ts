@@ -63,6 +63,16 @@ const SV_TIME_WORDS: typeof TIME_WORDS = [
   ["day", new RegExp(String.raw`${SV_PER}(?:dag\b|dagen\b)`)],
   ["week", new RegExp(String.raw`${SV_PER}veck`)],
 ];
+// The unit said as the pay's own name: "valandinis 204–500 eur", "Stundenlohn".
+// `daily` / `weekly` count only beside a pay noun ("I work daily" is no rate).
+const PAY_NOUN = String.raw`(?:atlyg|alg|ikain|tarif|uzmok|rate|pay|wage|salary|став|оплат|зарпл|staw|wynagr|plac)`;
+const UNIT_NAMES: readonly (readonly [StatedPayUnit | "week", RegExp])[] = [
+  ["hour", /(?<!\p{L})(?:valandin|hourly|stundenl|stundensatz|stundlich|uurl|uurtarief|godzinow|почасов|часовая|часовой|часовую)/u],
+  ["day", new RegExp(String.raw`(?<!\p{L})(?:(?:dienin|daily|дневн|dzienn)\p{L}*\s+${PAY_NOUN}|tageslohn|tagessatz|dagl(?:oon|on)|dagtarief|dniowk)`, "u")],
+  ["week", new RegExp(String.raw`(?<!\p{L})(?:(?:savaitin|weekly|недельн|tygodniow)\p{L}*\s+${PAY_NOUN}|wochenlohn|weekloon|veckolon)`, "u")],
+];
+const SV_UNIT_NAMES: typeof UNIT_NAMES = [["hour", /(?<!\p{L})tim(?:lon|pris|penning)/u]];
+
 const CURRENCY_NEXT = /^\s*(€|eur\w*|евро|kr(?![\p{L}])|kronor|sek(?![\p{L}]))/u;
 
 /** What the time word after a figure makes of it: a rate ("15 €/val.", "20 per
@@ -84,6 +94,10 @@ function timeAfter(after: string, swedish: boolean): { unit: StatedPayUnit | "we
 // minimum (`zl(?=ot)` — the word form; `zl(?![\p{L}])` — the symbol).
 const OTHER_CURRENCY_AFTER = /^\s*(kr(?![\p{L}])|kronor|sek(?![\p{L}])|nok(?![\p{L}])|dkk(?![\p{L}])|zl(?=ot)|zl(?![\p{L}])|pln(?![\p{L}])|usd(?![\p{L}])|gbp(?![\p{L}])|chf(?![\p{L}])|\$|£)/u;
 const OTHER_CURRENCY_BEFORE = /(?:^|[^\p{L}])(sek|nok|dkk|pln|usd|gbp|chf|\$|£)\s*$/u;
+
+// "į rankas", "netto", "gross": before or after taxes, when the person says it.
+const NET = /(?<!\p{L})(?:i rankas|neto|netto|net|nettolohn|na reke|na ruke|на руки|efter skatt|efter skat|after tax)(?!\p{L})/u;
+const GROSS = /(?<!\p{L})(?:ant popieriaus|bruto|brutto|gross|до вычета|до налогов|до податк\p{L}*|fore skatt|for skat|before tax)(?!\p{L})/u;
 
 const euroBeside = (q: string, n: { at: number; end: number }) =>
   /^\s*(€|eur|евро)/.test(q.slice(n.end, n.end + 6)) || /(€|eur)\s*$/.test(q.slice(Math.max(0, n.at - 6), n.at));
@@ -110,7 +124,8 @@ export function readPayStatement(text: string): PayStatement {
     const end = at + m[0].length;
     return value === null ? [] : [{ value, at, end, time: timeAfter(q.slice(end, end + 20), swedish) }];
   });
-  const rate = read.find((n) => n.time?.rate)?.time?.unit;
+  const named = (swedish ? [...UNIT_NAMES, ...SV_UNIT_NAMES] : UNIT_NAMES).find(([, re]) => re.test(q))?.[0];
+  const rate = read.find((n) => n.time?.rate)?.time?.unit ?? named;
   if (rate === "week") return { kind: "none" };
   // Beside a length of work ("2026-07-20 dirbau 6 val") only a figure with its
   // currency is pay; any other number there is a date, a distance, a quantity.
@@ -134,7 +149,10 @@ export function readPayStatement(text: string): PayStatement {
     return n !== null && unit === "month" ? Math.floor(n) : n;
   };
   const ok = (v: number) => v >= LOWEST[unit] && v <= STATED_PAY_CAP[unit];
-  const pay = (min: number | null, max: number | null): PayStatement => ({ kind: "pay", pay: { unit, min, max } });
+  const net = NET.test(q);
+  const gross = GROSS.test(q);
+  const basis = net !== gross ? { basis: net ? ("net" as const) : ("gross" as const) } : {};
+  const pay = (min: number | null, max: number | null): PayStatement => ({ kind: "pay", pay: { unit, min, max, ...basis } });
 
   const range =
     new RegExp(String.raw`(?:${fromWords}\s+)?${CUR}${NUM}${CUR}(?:-|–|—|${toWords})${CUR}${NUM}`).exec(q);
@@ -174,5 +192,6 @@ export function payPrefill(p: PayStatement): Record<string, string> {
     payUnit: p.pay.unit,
     ...(p.pay.min === null ? {} : { salaryMin: String(p.pay.min) }),
     ...(p.pay.max === null ? {} : { salaryMax: String(p.pay.max) }),
+    ...(p.pay.basis ? { payBasis: p.pay.basis } : {}),
   };
 }

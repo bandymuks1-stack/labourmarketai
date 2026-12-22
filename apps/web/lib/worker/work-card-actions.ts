@@ -1,6 +1,6 @@
 "use server";
 
-import { STATED_PAY_COLUMNS, isStatedPayUnit, statedPayDecimals } from "@/lib/worker/stated-pay";
+import { STATED_PAY_COLUMNS, isStatedPayBasis, isStatedPayUnit, statedPayDecimals } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import { revalidatePath } from "next/cache";
@@ -112,6 +112,8 @@ export async function saveWorkerCardAction(
   // never cut ("20,4" is 20.40). The unit travels with the figures.
   const payUnitRaw = String(formData.get("pay_unit") ?? "").trim();
   const payUnit = isStatedPayUnit(payUnitRaw) ? payUnitRaw : null;
+  const payBasisRaw = String(formData.get("pay_basis") ?? "").trim();
+  const payBasis = isStatedPayBasis(payBasisRaw) || payBasisRaw === "unspecified" ? payBasisRaw : null;
   const typedMin = String(formData.get("salary_min") ?? "").trim();
   const typedMax = String(formData.get("salary_max") ?? "").trim();
   const decimals = statedPayDecimals(payUnit ?? "month");
@@ -129,6 +131,7 @@ export async function saveWorkerCardAction(
       salaryMin,
       salaryMax,
       payUnit,
+      payBasis,
       locationCountry: locationRaw === "" ? null : locationRaw,
       // A blank list is "keep" (the RPC coalesces null). The explicit clear
       // is a separate flag (W6): the chat executor sets it only for an

@@ -4900,6 +4900,10 @@
             "day": "€/day",
             "month": "€/month"
           },
+          "basis": {
+            "gross": "gross",
+            "net": "net"
+          },
           "skills": "skills: {n}",
           "entries": "work entries: {n}",
           "set": "Set"
@@ -12877,11 +12881,6 @@
     "needsMigration": "Not available right now. Nothing was saved.",
     "v2": {
       "title": "More work preferences",
-      "payBasis": "Pay expectation basis",
-      "payBasisOptions": {
-        "gross": "Gross (before taxes)",
-        "net": "Net (take-home)"
-      },
       "nightShifts": "I am willing to work night shifts",
       "weekendShifts": "I am willing to work weekends",
       "overtime": "I am willing to work overtime",

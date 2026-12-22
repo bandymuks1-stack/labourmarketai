@@ -4900,6 +4900,10 @@
             "day": "€/dieną",
             "month": "€/mėn."
           },
+          "basis": {
+            "gross": "ant popieriaus",
+            "net": "į rankas"
+          },
           "skills": "įgūdžių: {n}",
           "entries": "darbo įrašų: {n}",
           "set": "Nurodyta"
@@ -12877,11 +12881,6 @@
     "needsMigration": "Šiuo metu nepasiekiama. Nieko neišsaugota.",
     "v2": {
       "title": "Papildomi darbo pageidavimai",
-      "payBasis": "Atlygio lūkesčio pagrindas",
-      "payBasisOptions": {
-        "gross": "Bruto (prieš mokesčius)",
-        "net": "Neto (į rankas)"
-      },
       "nightShifts": "Galiu dirbti naktinėmis pamainomis",
       "weekendShifts": "Galiu dirbti savaitgaliais",
       "overtime": "Galiu dirbti viršvalandžius",

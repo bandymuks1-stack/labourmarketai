@@ -33,7 +33,7 @@
  * top of that, so company-facing selectors can never assemble a contact view.
  */
 
-import type { StatedPayUnit } from "@/lib/worker/stated-pay";
+import type { StatedPayBasis, StatedPayUnit } from "@/lib/worker/stated-pay";
 
 /** Non-contact fields allowed in a profile-safe worker preview. */
 export const PROFILE_SAFE_PREVIEW_FIELDS = [
@@ -93,6 +93,7 @@ export interface WorkerRecordInput {
   readonly rateMaxEur?: number | null;
   /** What the figures are paid for; absent = a month. */
   readonly rateUnit?: StatedPayUnit | null;
+  readonly rateBasis?: StatedPayBasis | null;
   readonly evidenceCount?: number | null;
   readonly experienceYears?: number | null;
 }
@@ -107,7 +108,7 @@ export interface WorkerProfileSafePreview {
   readonly preferredCountries: readonly string[];
   readonly availability: string | null;
   readonly availableFrom: string | null;
-  readonly rate: { readonly minEur: number | null; readonly maxEur: number | null; readonly unit: StatedPayUnit };
+  readonly rate: { readonly minEur: number | null; readonly maxEur: number | null; readonly unit: StatedPayUnit; readonly basis?: StatedPayBasis };
   readonly evidenceCount: number;
   readonly experienceYears: number | null;
 }
@@ -158,7 +159,7 @@ export function toProfileSafePreview(raw: WorkerRecordInput): WorkerProfileSafeP
     preferredCountries: cleanStringList(raw.preferredCountries),
     availability: nullableString(raw.availabilityStatus),
     availableFrom: nullableString(raw.availableFrom),
-    rate: { minEur: nullableAmount(raw.rateMinEur), maxEur: nullableAmount(raw.rateMaxEur), unit: raw.rateUnit ?? "month" },
+    rate: { minEur: nullableAmount(raw.rateMinEur), maxEur: nullableAmount(raw.rateMaxEur), unit: raw.rateUnit ?? "month", ...(raw.rateBasis ? { basis: raw.rateBasis } : {}) },
     evidenceCount: nonNegativeInt(raw.evidenceCount),
     experienceYears: nullableInt(raw.experienceYears),
   };

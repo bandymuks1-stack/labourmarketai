@@ -349,6 +349,33 @@ for (const [name, viewport] of [
     } finally {
       await save(before);
     }
+    // And the pay with its unit: an hour's rate with cents, put back as it was
+    // (a unit with no figures is "no pay stated").
+    const payPress = page.getByTestId("today-fact-pay");
+    const payForm = page.getByTestId("work-card-fact-form-pay");
+    const unit = payForm.getByTestId("work-card-pay-unit");
+    const savePay = async (was: { unit: string; min: string; max: string }) => {
+      await clickUntilVisible(payPress, payForm);
+      await payForm.locator(CARD_FIELDS.min).fill(was.min);
+      await payForm.locator(CARD_FIELDS.max).fill(was.max);
+      await unit.selectOption(was.unit);
+      await payForm.getByTestId("work-card-save").click();
+      await expect(payForm).toHaveCount(0, { timeout: 30_000 });
+    };
+    await clickUntilVisible(payPress, payForm);
+    const pay = {
+      unit: (await unit.inputValue()) || "month",
+      min: await payForm.locator(CARD_FIELDS.min).inputValue(),
+      max: await payForm.locator(CARD_FIELDS.max).inputValue(),
+    };
+    try {
+      await savePay({ unit: "hour", min: "20,4", max: "50,0" });
+      await page.reload();
+      await expect(payPress).toContainText("20,4", { timeout: 30_000 });
+      await expect(payPress).toContainText("€/val.");
+    } finally {
+      await savePay(pay);
+    }
     await ctx.close();
   });
 }

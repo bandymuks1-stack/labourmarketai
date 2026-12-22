@@ -1,4 +1,4 @@
-import { STATED_PAY_COLUMNS, statedPayOf, type StatedPay, type StatedPayRow } from "@/lib/worker/stated-pay";
+import { STATED_PAY_COLUMNS, isStatedPayBasis, statedPayOf, type StatedPay, type StatedPayBasis, type StatedPayRow } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -38,6 +38,8 @@ export interface WorkCardValues {
   locationCountry: string | null;
   preferredCountries: string[];
   pay: StatedPay | null;
+  /** Also when no figure is stated yet. */
+  payBasis: StatedPayBasis | null;
 }
 
 export interface WorkCardData {
@@ -112,6 +114,7 @@ export function workCardValuesFromRow(row: WorkerCardSourceRow | null): WorkCard
     locationCountry: row?.current_location_country ?? null,
     preferredCountries: Array.isArray(row?.preferred_countries) ? row.preferred_countries : [],
     pay: statedPayOf(row),
+    payBasis: isStatedPayBasis(row?.pay_basis_preference) ? row.pay_basis_preference : null,
   };
 }
 

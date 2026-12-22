@@ -1775,11 +1775,6 @@ export default async function ProfilePage({
               needsMigration: tPrefs("needsMigration"),
               v2: {
                 title: tPrefs("v2.title"),
-                payBasis: tPrefs("v2.payBasis"),
-                payBasisOptions: {
-                  gross: tPrefs("v2.payBasisOptions.gross"),
-                  net: tPrefs("v2.payBasisOptions.net"),
-                },
                 nightShifts: tPrefs("v2.nightShifts"),
                 weekendShifts: tPrefs("v2.weekendShifts"),
                 overtime: tPrefs("v2.overtime"),
