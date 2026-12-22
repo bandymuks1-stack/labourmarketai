@@ -139,6 +139,9 @@ describe("model + one history — shown as 'duration to be confirmed', totals un
       to: "2025-04-30",
       undated: 0,
     });
+    // Each record behind the count, latest first.
+    expect(exp.durationPending[0].items.map((r) => r.id).sort()).toEqual(pending.map((r) => r.id).sort());
+    expect(exp.durationPending[0].items[0].to).toBe("2025-04-30");
     expect(expBefore.durationPending).toEqual([]);
   });
 

@@ -303,6 +303,25 @@ describe("the confirmed hours open the records they are made of", () => {
     });
   }
 
+  it("records without a stated time open one by one, on screen only", async () => {
+    const experience = historyOf({ journalHours: 8, periods: [] });
+    const cv = {
+      ...FULL,
+      professionalExperience: {
+        ...experience,
+        durationPending: [{
+          key: "p", organizationId: "org-1", organizationName: "Timber Company", periodLabel: null, records: 2, days: 1, from: "2030-01-05", to: "2030-01-05", undated: 1,
+          items: [{ id: "a", from: "2030-01-05", to: "2030-01-05", project: "Old quay", place: null }, { id: "b", from: null, to: null, project: null, place: "Site 9" }],
+        }],
+      },
+    } as unknown as VerifiedCvData;
+    const page = await html({ tab: "experience" }, cv);
+    expect([...page.matchAll(/data-testid="cv-duration-pending-record">([^<]*)</g)].map((m) => m[1])).toEqual(["05/01/2030 · Old quay", "dates not recorded · Site 9"]);
+    const seen = onPaper(page);
+    expect(seen.paper).toContain("Timber Company recorded 2 work records");
+    expect(seen.paper).not.toContain("Old quay");
+  });
+
   it("each part of the hours breakdown opens the records it is made of", async () => {
     const input = { journalHours: 8, periods: [ATTESTED, { hours: 40, attested: false, from: "2030-05-01", to: "2030-05-31" }] };
     const cv = {

@@ -348,6 +348,14 @@ export type ExperienceDurationPending = {
   readonly to: string | null;
   /** Records with no usable date at all (counted in `records`). */
   readonly undated: number;
+  /** The records themselves, latest first; the undated last. */
+  readonly items: readonly {
+    readonly id: string;
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly project: string | null;
+    readonly place: string | null;
+  }[];
 };
 
 export type ProfessionalExperience = {
@@ -1022,6 +1030,7 @@ export function deriveProfessionalExperience(input: {
       from: string | null;
       to: string | null;
       undated: number;
+      items: ExperienceDurationPending["items"][number][];
     };
     const acc = new Map<string, PendAcc>();
     for (const r of wi.organizationPendingRecords ?? []) {
@@ -1042,10 +1051,12 @@ export function deriveProfessionalExperience(input: {
           from: null,
           to: null,
           undated: 0,
+          items: [],
         };
         acc.set(key, a);
       }
       a.records += 1;
+      a.items.push({ id: r.id, from: first, to: last, project: r.context?.project?.name ?? null, place: r.context?.place?.name ?? null });
       if (r.workDate) a.days.add(r.workDate);
       if (!first) a.undated += 1;
       a.from = minDay(a.from, first);
@@ -1062,6 +1073,7 @@ export function deriveProfessionalExperience(input: {
         from: a.from,
         to: a.to,
         undated: a.undated,
+        items: a.items.sort((x, y) => (y.to ?? "").localeCompare(x.to ?? "") || x.id.localeCompare(y.id)),
       });
     }
     durationPending.sort((x, y) => (y.to ?? "").localeCompare(x.to ?? "") || x.key.localeCompare(y.key));

@@ -338,6 +338,12 @@ export default async function VerifiedCvPage({
   // (ScreenLink), so no private address reaches whoever receives the PDF.
   const ownLink =
     "underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+  const pendingSpan = (p: { readonly from: string | null; readonly to: string | null }) =>
+    p.from && p.to && p.from !== p.to
+      ? `${formatUtcDate(p.from, locale)} – ${formatUtcDate(p.to, locale)}`
+      : p.from
+        ? (formatUtcDate(p.from, locale) ?? "")
+        : t("durationPendingUndated");
   // Every record up to the viewer's own today.
   const { todayIso } = await viewerWorkToday();
   const allTimeRecordsHref = (review: "recorded" | "confirmed") =>
@@ -1931,24 +1937,28 @@ export default async function VerifiedCvPage({
               the work is shown, its length "to be confirmed"; never 0 h and
               never in the total above. */}
           {(cv.professionalExperience?.durationPending ?? []).map((p) => (
-            <p
+            <details
               key={p.key}
               className="text-meta text-text-muted"
               data-testid="cv-duration-pending"
               data-records={p.records}
             >
-              {t("durationPending", {
-                organization: p.organizationName ?? t("durationPendingUnnamed"),
-                records: p.records,
-                span:
-                  p.from && p.to && p.from !== p.to
-                    ? `${formatUtcDate(p.from, locale)} – ${formatUtcDate(p.to, locale)}`
-                    : p.from
-                      ? (formatUtcDate(p.from, locale) ?? "")
-                      : t("durationPendingUndated"),
-              })}
-              {p.periodLabel ? ` · ${p.periodLabel}` : ""}
-            </p>
+              <summary className="min-h-11 cursor-pointer content-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue print:min-h-0 print:list-none">
+                {t("durationPending", {
+                  organization: p.organizationName ?? t("durationPendingUnnamed"),
+                  records: p.records,
+                  span: pendingSpan(p),
+                })}
+                {p.periodLabel ? ` · ${p.periodLabel}` : ""}
+              </summary>
+              <ul className="flex flex-col gap-1 pb-2 pl-4 print:hidden">
+                {p.items.map((r) => (
+                  <li key={r.id} data-testid="cv-duration-pending-record">
+                    {[pendingSpan(r), r.project, r.place].filter(Boolean).join(" · ")}
+                  </li>
+                ))}
+              </ul>
+            </details>
           ))}
           {/* The organization's own hour records (owner §19) — the second
               ledger, named beside the journal figure and added to nothing:
