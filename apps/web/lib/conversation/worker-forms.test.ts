@@ -22,7 +22,7 @@ const FILLED: Record<string, FormState> = {
   "worker.add-work-history": { title: "Nurse", startYear: "2020", startMonth: "3", endYear: "2023", endMonth: "6", isCurrent: false },
   "worker.add-education": { institution: "Vilnius College", program: "Nursing", educationTypeSlug: "vocational", startYear: "2016", endYear: "2019", isCurrent: false },
   "worker.add-achievement": { title: "First aid certificate", kind: "declared_certificate", achievedYear: "2022" },
-  "worker.save-work-card": { availabilityStatus: "available", locationCountry: "lt", preferredCountries: "nl, de", salaryMin: "1500", salaryMax: "2500" },
+  "worker.save-work-card": { availabilityStatus: "available", locationCountry: "lt", preferredCountries: "nl, de", salaryMin: "1500", salaryMax: "2500", payUnit: "month" },
   "worker.save-preferences": { willingToRelocate: "yes", hasTransport: "no", needsAccommodation: "not_stated", availabilityNote: "from August" },
 };
 
@@ -156,14 +156,14 @@ describe("work-card form — blank keeps, prefill carries the current card", () 
       availableFrom: "2026-10-01",
       locationCountry: "LT",
       preferredCountries: ["NO", "SE"],
-      salaryMinEur: 1800,
-      salaryMaxEur: null,
+      pay: { unit: "month", min: 1800, max: null },
     });
     expect(values).toEqual({
       availabilityStatus: "available",
       availableFrom: "2026-10-01",
       locationCountry: "LT",
       preferredCountries: "NO, SE",
+      payUnit: "month",
       salaryMin: "1800",
     });
     // Every prefill key is a real field of the form.
@@ -182,8 +182,7 @@ describe("work-card form — blank keeps, prefill carries the current card", () 
         availableFrom: null,
         locationCountry: null,
         preferredCountries: [],
-        salaryMinEur: null,
-        salaryMaxEur: null,
+        pay: null,
       }),
     ).toEqual({});
   });
@@ -193,8 +192,7 @@ describe("work-card form — blank keeps, prefill carries the current card", () 
       availabilityStatus: "busy",
       availableFrom: null,
       preferredCountries: ["NO", "SE"],
-      salaryMinEur: null,
-      salaryMaxEur: null,
+      pay: null,
     });
     const merged = { ...card, ...{ preferredCountries: "NO,SE,DE", availableFrom: "2026-10-01" } };
     const input = form.build(merged) as { preferredCountries?: string[]; availableFrom: string | null; availabilityStatus: string | null };

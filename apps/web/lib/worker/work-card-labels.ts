@@ -1,3 +1,4 @@
+import { STATED_PAY_UNITS } from "@/lib/worker/stated-pay";
 import type { WorkCardLabels } from "@/components/app/work-card-editor";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 
@@ -20,6 +21,8 @@ export type WorkCardFieldLabels = Pick<
   | "countryRemove"
   | "salaryMinLabel"
   | "salaryMaxLabel"
+  | "payUnitLabel"
+  | "payUnitOptions"
   | "save"
   | "saving"
   | "saved"
@@ -27,9 +30,11 @@ export type WorkCardFieldLabels = Pick<
   | "needsMigration"
 >;
 
-/** `tCard` is `auth.dashboard.workCard`; `remove` the platform's "Remove". */
+/** `tCard` is `auth.dashboard.workCard`, `tDemand` is `structuredDemand` (the
+ *  need form's own words for a pay unit); `remove` the platform's "Remove". */
 export function workCardFieldLabels(
   tCard: T,
+  tDemand: T,
   remove: string,
   locale: string,
 ): WorkCardFieldLabels {
@@ -55,6 +60,8 @@ export function workCardFieldLabels(
     countryRemove: remove,
     salaryMinLabel: tCard("editor.salaryMinLabel"),
     salaryMaxLabel: tCard("editor.salaryMaxLabel"),
+    payUnitLabel: tDemand("payUnitLabel"),
+    payUnitOptions: STATED_PAY_UNITS.map((unit) => ({ value: unit, label: tDemand(`payUnit.${unit}`) })),
     save: tCard("editor.save"),
     saving: tCard("editor.saving"),
     saved: tCard("editor.saved"),

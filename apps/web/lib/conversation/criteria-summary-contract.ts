@@ -8,6 +8,8 @@
  * server half (`criteria-summary.ts`) loads the rows and localizes.
  */
 
+import type { StatedPay } from "@/lib/worker/stated-pay";
+
 export type CriteriaSnapshot = {
   hasWorkerProfile: boolean;
   /** profile_skill_claims count (the worker-owned skill claims). null = the
@@ -17,8 +19,7 @@ export type CriteriaSnapshot = {
   languages: string[];
   /** workers.preferred_countries ISO-2 codes. */
   preferredCountries: string[];
-  salaryMinEur: number | null;
-  salaryMaxEur: number | null;
+  pay: StatedPay | null;
   availabilityStatus: string | null;
   /** workers.available_from ISO date. */
   availableFrom: string | null;
@@ -60,7 +61,7 @@ export function presentCriteria(s: CriteriaSnapshot): Record<CriteriaKey, boolea
     skills: (s.skillsCount ?? 0) > 0,
     languages: s.languages.length > 0,
     countries: s.preferredCountries.length > 0,
-    salary: s.salaryMinEur != null || s.salaryMaxEur != null,
+    salary: s.pay !== null,
     availability: Boolean(s.availabilityStatus),
     start: Boolean(s.availableFrom),
     relocate: s.willingToRelocate != null,

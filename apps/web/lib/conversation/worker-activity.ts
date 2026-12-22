@@ -1,3 +1,4 @@
+import { STATED_PAY_COLUMNS, statedPayOf, type StatedPayRow } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
@@ -85,7 +86,7 @@ export async function getWorkerCriteriaSnapshot(
     const { data: worker } = await supabase
       .from("workers")
       .select(
-        "id, availability_status, available_from, current_location_country, preferred_countries, salary_min_eur, salary_max_eur, willing_to_relocate, preferred_contract_type",
+        `id, availability_status, available_from, current_location_country, preferred_countries, ${STATED_PAY_COLUMNS}, willing_to_relocate, preferred_contract_type`,
       )
       .eq("profile_id", userId)
       .maybeSingle();
@@ -109,8 +110,7 @@ export async function getWorkerCriteriaSnapshot(
       skillsCount: skills.error ? null : (skills.count ?? 0),
       languages: ((languages.data ?? []) as { lang: string }[]).map((l) => l.lang),
       preferredCountries: (worker.preferred_countries as string[] | null) ?? [],
-      salaryMinEur: (worker.salary_min_eur as number | null) ?? null,
-      salaryMaxEur: (worker.salary_max_eur as number | null) ?? null,
+      pay: statedPayOf(worker as StatedPayRow),
       availabilityStatus: (worker.availability_status as string | null) ?? null,
       availableFrom: (worker.available_from as string | null) ?? null,
       willingToRelocate: (worker.willing_to_relocate as boolean | null) ?? null,

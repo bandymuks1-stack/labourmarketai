@@ -1,3 +1,4 @@
+import { STATED_PAY_CAP, statedPayDecimals, statedPayOf, type StatedPayUnit } from "@/lib/worker/stated-pay";
 import { resolveCountryCode, resolveCountryList } from "@/lib/location/country-model";
 import "server-only";
 
@@ -23,6 +24,7 @@ import { forgetJobAlertEvaluation } from "@/lib/notifications/job-alert-throttle
  */
 
 const RPC_NOT_FOUND_CODE = "42883";
+const SCHEMA_CACHE_MISS_CODE = "PGRST202";
 const UNDEFINED_COLUMN_CODE = "42703";
 const RELATION_NOT_FOUND_CODE = "42P01";
 
@@ -34,6 +36,7 @@ function asAny(supabase: SupabaseClient): any {
 function isMigrationMissing(code?: string): boolean {
   return (
     code === RPC_NOT_FOUND_CODE ||
+    code === SCHEMA_CACHE_MISS_CODE ||
     code === UNDEFINED_COLUMN_CODE ||
     code === RELATION_NOT_FOUND_CODE
   );
@@ -51,6 +54,10 @@ export type WorkCardCoreInput = {
   availableFrom?: string | null;
   salaryMin?: number | null;
   salaryMax?: number | null;
+  /** With a unit the pay is ONE whole statement: from and to replace what is
+   *  stored, both empty clear it. Without one the figures are a month's pay and
+   *  an omitted figure keeps its value. */
+  payUnit?: StatedPayUnit | null;
   /** ISO-3166 alpha-2 */
   locationCountry?: string | null;
   preferredCountries?: string[] | null;
@@ -86,6 +93,14 @@ export async function saveWorkerCardCore(
   if (salaryMin !== null && salaryMax !== null && salaryMin > salaryMax) {
     return { ok: false, code: "invalid", message: "salary_range" };
   }
+  const payUnit = input.payUnit ?? null;
+  const cap = STATED_PAY_CAP[payUnit ?? "month"];
+  const decimals = statedPayDecimals(payUnit ?? "month");
+  for (const n of [salaryMin, salaryMax]) {
+    if (n !== null && (n < 0 || n > cap || Number(n.toFixed(decimals)) !== n)) {
+      return { ok: false, code: "invalid", message: "salary_figure" };
+    }
+  }
 
   // "Vietnam", "vn" and "VN" are one country; a name that does not resolve is REFUSED with
   // its own code (the person sees it), never truncated to its first two letters ("VI" for
@@ -97,14 +112,20 @@ export async function saveWorkerCardCore(
   }
   const preferredCountries = normalizeCountryList(input.preferredCountries);
 
-  const { error } = await asAny(caller.supabase).rpc("save_worker_card", {
+  const card = {
     p_availability_status: availability,
     p_available_from: availableFrom,
     p_location_country: locationCountry,
     p_preferred_countries: preferredCountries,
-    p_salary_min: salaryMin,
-    p_salary_max: salaryMax,
-  });
+  };
+  const { error } = payUnit
+    ? await asAny(caller.supabase).rpc("save_worker_card_v2", {
+        ...card,
+        p_pay_unit: payUnit,
+        p_pay_min: salaryMin,
+        p_pay_max: salaryMax,
+      })
+    : await asAny(caller.supabase).rpc("save_worker_card", { ...card, p_salary_min: salaryMin, p_salary_max: salaryMax });
 
   if (error) {
     if (isMigrationMissing(error.code)) return { ok: false, code: "needs_migration" };
@@ -150,6 +171,7 @@ export async function workCardStateFingerprint(caller: DomainCaller): Promise<st
     w.available_from ?? null,
     w.current_location_country ?? null,
     w.preferred_countries ?? null,
+    statedPayOf(w),
     w.work_card_confirmed_at ?? null,
   ])}`;
 }

@@ -134,6 +134,7 @@ import { loadProjectMoveOptionsForChat, loadProjectMoveWhatIfForChat } from "@/l
 import type { StageStatus } from "@/lib/projects/stages-model";
 import { OVERRIDE_REASON_CODES, type OverrideReasonCode } from "@/lib/projects/override-receipt-model";
 import { stripEndDatePhrase, parseAvailabilityStart, parseEndDate, parseStartDate } from "@/lib/structuring/time-window";
+import { statedPayText } from "@/lib/worker/stated-pay";
 import { payPrefill, readPayStatement } from "@/lib/conversation/pay-statement";
 import { readStatedLanguages } from "@/lib/conversation/language-statement";
 import { readSkillStatement } from "@/lib/conversation/skill-statement";
@@ -1130,6 +1131,7 @@ export function ConversationChat({
    * invented one.
    */
   const t = useTranslations("conversation.chat");
+  const tWorkCard = useTranslations("auth.dashboard.workCard");
   const tOfferTerms = useTranslations("teamDemandOffer.terms");
   const tSummary = useTranslations("conversation.summary");
   /** V9 value-intent: slug → localized work-type label for honest readbacks
@@ -7806,10 +7808,10 @@ export function ConversationChat({
         /**
          * "Mano atlyginimo lūkestis nuo 2500 iki 3500 eurų" (2026-09-29): the
          * person states a PAY EXPECTATION. Its one home is the work card's
-         * monthly range, so the SAME `worker.save-work-card` form opens with
-         * the figures laid over what the card holds; nothing is written until
-         * the person saves it. An hourly rate or an unreadable figure is
-         * asked about, never stored as a monthly one.
+         * pay, so the SAME `worker.save-work-card` form opens with the
+         * figures and their unit laid over what the card holds; nothing is
+         * written until the person saves it. An unreadable figure is asked
+         * about, never guessed.
          */
         /**
          * "Kalbu angliškai ir rusiškai" (2026-09-29): the languages the person
@@ -7977,15 +7979,9 @@ export function ConversationChat({
           }
           const pay = readPayStatement(text);
           assistant(
-            pay.kind === "range"
-              ? t("pay.understoodRange", { min: pay.min, max: pay.max })
-              : pay.kind === "min"
-                ? t("pay.understoodMin", { min: pay.min })
-                : pay.kind === "max"
-                  ? t("pay.understoodMax", { max: pay.max })
-                  : pay.kind === "not-monthly"
-                    ? t("pay.notMonthly")
-                    : t("pay.askFigure"),
+            pay.kind === "pay"
+              ? t("pay.understood", { pay: statedPayText(pay.pay, locale, tWorkCard) })
+              : t("pay.askFigure"),
           );
           openForm("worker.save-work-card", undefined, undefined, payPrefill(pay));
         },

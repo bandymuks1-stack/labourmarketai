@@ -10451,6 +10451,9 @@ export type Database = {
           own_tools: boolean | null
           own_vehicle: boolean | null
           pay_basis_preference: string | null
+          pay_rate_max: number | null
+          pay_rate_min: number | null
+          pay_rate_unit: string | null
           preferred_contract_type: string | null
           preferred_countries: string[] | null
           profile_completeness: number
@@ -10486,6 +10489,9 @@ export type Database = {
           own_tools?: boolean | null
           own_vehicle?: boolean | null
           pay_basis_preference?: string | null
+          pay_rate_max?: number | null
+          pay_rate_min?: number | null
+          pay_rate_unit?: string | null
           preferred_contract_type?: string | null
           preferred_countries?: string[] | null
           profile_completeness?: number
@@ -10521,6 +10527,9 @@ export type Database = {
           own_tools?: boolean | null
           own_vehicle?: boolean | null
           pay_basis_preference?: string | null
+          pay_rate_max?: number | null
+          pay_rate_min?: number | null
+          pay_rate_unit?: string | null
           preferred_contract_type?: string | null
           preferred_countries?: string[] | null
           profile_completeness?: number
@@ -12820,6 +12829,18 @@ export type Database = {
           p_preferred_countries?: string[]
           p_salary_max?: number
           p_salary_min?: number
+        }
+        Returns: string
+      }
+      save_worker_card_v2: {
+        Args: {
+          p_availability_status?: string
+          p_available_from?: string
+          p_location_country?: string
+          p_pay_max?: number
+          p_pay_min?: number
+          p_pay_unit?: string
+          p_preferred_countries?: string[]
         }
         Returns: string
       }

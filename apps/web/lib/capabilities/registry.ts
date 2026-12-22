@@ -1,3 +1,4 @@
+import { statedPayOf } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import { withoutCounterpartyRows } from "@/lib/journal/review-status";
@@ -1462,6 +1463,7 @@ const contextSwitch: CapabilityDescriptor = {
 const WORK_CARD_FIELDS = [
   "availabilityStatus",
   "availableFrom",
+  "payUnit",
   "salaryMin",
   "salaryMax",
   "locationCountry",
@@ -1493,7 +1495,8 @@ const workCardSaveDraft: CapabilityDescriptor = {
   title: "Draft a work-card update",
   description:
     "Validates an update to the caller's own work card (availability, " +
-    "available-from date, salary range, location country, preferred " +
+    "available-from date, pay expectation in euros with its unit (hour, day " +
+    "or month; from and to replace the stored pay), location country, preferred " +
     "countries) and returns a preview of exactly what would change plus a " +
     "one-time confirmation token. NOTHING is saved. Omitted fields keep " +
     "their current values, and so does a field sent as null (the canonical " +
@@ -1537,13 +1540,14 @@ const workCardSaveDraft: CapabilityDescriptor = {
     const current = workerRead.value;
 
     // The honest change preview — current recorded value → drafted value,
-    // only for the fields this draft provides. (Salary currently has no
-    // caller-readable column in the core row; its `from` is honestly null.)
+    // only for the fields this draft provides.
+    const pay = statedPayOf(current);
     const currentByField: Record<string, unknown> = {
       availabilityStatus: current.availability_status,
       availableFrom: current.available_from,
-      salaryMin: null,
-      salaryMax: null,
+      payUnit: pay?.unit ?? null,
+      salaryMin: pay?.min ?? null,
+      salaryMax: pay?.max ?? null,
       locationCountry: current.current_location_country,
       preferredCountries: current.preferred_countries,
     };
@@ -1627,6 +1631,7 @@ const workCardSaveConfirm: CapabilityDescriptor = {
       availableFrom: draft.availableFrom,
       salaryMin: draft.salaryMin,
       salaryMax: draft.salaryMax,
+      payUnit: draft.payUnit,
       locationCountry: draft.locationCountry,
       preferredCountries: draft.preferredCountries ?? null,
     });

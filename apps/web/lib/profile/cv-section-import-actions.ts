@@ -1,5 +1,6 @@
 "use server";
 
+import { STATED_PAY_COLUMNS, payRateOf, statedPayOf } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import { revalidatePath } from "next/cache";
@@ -398,12 +399,14 @@ export async function confirmCvSalaryAction(input: {
   if (input.allowReplace !== true) {
     const { data: worker } = await asAny(ctx.supabase)
       .from("workers")
-      .select("salary_min_eur, salary_max_eur")
+      .select(STATED_PAY_COLUMNS)
       .eq("profile_id", ctx.userId)
       .maybeSingle();
-    const existingMin = (worker?.salary_min_eur as number | null) ?? null;
-    const existingMax = (worker?.salary_max_eur as number | null) ?? null;
+    const existing = statedPayOf(worker);
+    const existingMin = existing?.min ?? null;
+    const existingMax = existing?.max ?? null;
     const differs =
+      payRateOf(existing) !== null ||
       (existingMin !== null && input.minEur !== null && existingMin !== input.minEur) ||
       (existingMax !== null && input.maxEur !== null && existingMax !== input.maxEur);
     if (differs) {

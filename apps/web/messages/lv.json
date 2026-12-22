@@ -3519,6 +3519,7 @@
     },
     "missing": {
       "workerProfile": "Darbinieka profils",
+      "monthlyPay": "Vēlamā alga mēnesī",
       "salaryExpectation": "Algas gaidas profilā",
       "country": "Valsts profilā",
       "primaryProfession": "Pamatprofesija profilā",

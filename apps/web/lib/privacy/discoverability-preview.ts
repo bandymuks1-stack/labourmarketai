@@ -1,6 +1,9 @@
+import { STATED_PAY_COLUMNS, statedPayOf, statedPayText } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { anonymizedWorkerToken } from "@/lib/visibility/worker-profile-visibility";
@@ -63,7 +66,7 @@ export async function buildOwnDiscoverabilityPreview(): Promise<
   const { data: worker } = await asAny(supabase)
     .from("workers")
     .select(
-      "id, experience_years, current_location_country, preferred_countries, availability_status, available_from, salary_min_eur, salary_max_eur, preferred_contract_type, pay_basis_preference, night_shifts_ok, weekend_shifts_ok, overtime_ok, driving_licence_categories, own_vehicle, own_tools",
+      `id, experience_years, current_location_country, preferred_countries, availability_status, available_from, ${STATED_PAY_COLUMNS}, preferred_contract_type, pay_basis_preference, night_shifts_ok, weekend_shifts_ok, overtime_ok, driving_licence_categories, own_vehicle, own_tools`,
     )
     .eq("profile_id", user.id)
     .maybeSingle();
@@ -106,13 +109,10 @@ export async function buildOwnDiscoverabilityPreview(): Promise<
     fields.push({ key: "availableFrom", value: String(worker.available_from) });
   }
   // Pay expectation appears ONLY when the worker entered it themselves.
-  if (
-    typeof worker.salary_min_eur === "number" ||
-    typeof worker.salary_max_eur === "number"
-  ) {
-    const min = worker.salary_min_eur ?? "";
-    const max = worker.salary_max_eur ?? "";
-    fields.push({ key: "salaryExpectation", value: `${min}–${max} EUR` });
+  const pay = statedPayOf(worker);
+  if (pay) {
+    const tCard = await getTranslations("auth.dashboard.workCard");
+    fields.push({ key: "salaryExpectation", value: statedPayText(pay, await getLocale(), tCard) });
   }
   if (worker.preferred_contract_type) {
     fields.push({ key: "contractType", value: String(worker.preferred_contract_type) });

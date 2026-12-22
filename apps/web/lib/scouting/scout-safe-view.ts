@@ -206,7 +206,8 @@ function safePreviewAndContact(input: {
     preferredCountries: input.subject.preferredCountries ?? [],
     availabilityStatus: input.subject.availabilityStatus ?? null,
     availableFrom: input.subject.availableFrom ?? null,
-    rateMinEur: input.subject.salaryMinEur ?? null,
+    rateMinEur: input.subject.payRate ? input.subject.payRate.min : (input.subject.salaryMinEur ?? null),
+    rateUnit: input.subject.payRate?.unit ?? "month",
     evidenceCount: countWorkerEvidence(input.subject),
     // The worker's own stated years - an already owner-approved preview
     // field. Passed through only when the source holds a real value; a missing

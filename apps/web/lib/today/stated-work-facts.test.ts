@@ -31,7 +31,7 @@ const facts = (p: Partial<StatedWorkFactsRow>) => deriveStatedWorkFacts(row(p), 
 const fullLines = (p: Partial<StatedWorkFactsRow>, locale: "lt" | "en" = "lt") => {
   const messages = locale === "lt" ? lt : en;
   const t = createTranslator({ locale, messages: messages as never, namespace: "auth.dashboard.workCard" as never });
-  return statedWorkFactLines(facts(p), locale, t as never, messages.cvImport.perMonth);
+  return statedWorkFactLines(facts(p), locale, t as never);
 };
 const lines = (p: Partial<StatedWorkFactsRow>, locale: "lt" | "en" = "lt") =>
   fullLines(p, locale).map((l) => l.value.replace(/[  ]/g, " "));
@@ -107,7 +107,7 @@ describe("a start date without a status never becomes a stated availability", ()
     for (const offset of [-PAST_GRACE_DAYS + 1, -PAST_GRACE_DAYS, -PAST_GRACE_DAYS - 1, -PAST_GRACE_DAYS - 2]) {
       const date = day(offset);
       const stale = deriveWorkCardChecks(
-        { salaryMin: null, salaryMax: null, availabilityStatus: null, availableFrom: date },
+        { pay: null, availabilityStatus: null, availableFrom: date },
         TODAY,
       ).some((c) => c.code === "available_from_past");
       expect(facts({ available_from: date })[0], date).toEqual(
@@ -205,16 +205,25 @@ describe("pay is a month's pay, and the home says so in the editor's unit", () =
     expect(lines({ salary_min_eur: 2400, salary_max_eur: 2400 }, "en")[2]).toBe("2,400 €/month");
   });
 
+  it("a rate shows its own unit and its cents, never a month", () => {
+    const rate = { pay_rate_min: 20.4, pay_rate_max: 50, pay_rate_unit: "hour" };
+    expect(lines(rate)[2]).toBe("20,40–50,00 €/val.");
+    expect(lines(rate, "en")[2]).toBe("20.40–50.00 €/hour");
+    expect(lines({ pay_rate_min: 150, pay_rate_max: null, pay_rate_unit: "day" })[2]).toBe("nuo 150 €/dieną");
+  });
+
   it("in every routed language the unit is the one the editor's own field labels name", () => {
     for (const locale of activeLocales) {
       const messages = catalogue(locale);
       const unit: string = messages.cvImport.perMonth;
       const card = messages.auth.dashboard.workCard;
       expect(unit, locale).toMatch(/^€\/\S+$/);
-      expect(card.editor.salaryMinLabel, locale).toContain(`(${unit})`);
-      expect(card.editor.salaryMaxLabel, locale).toContain(`(${unit})`);
+      expect(card.value.unit.month, locale).toBe(unit);
+      for (const u of ["hour", "day"] as const) expect(card.value.unit[u], `${locale} ${u}`).toMatch(/^€\/\S+$/);
+      // The unit is chosen beside the figures, so the field labels name none.
+      for (const key of ["salaryMinLabel", "salaryMaxLabel"] as const) expect(card.editor[key], locale).toMatch(/\(€\)$/);
       for (const key of ["payRange", "payFrom", "payTo"] as const) {
-        expect(card.value[key].endsWith(` ${unit}`), `${locale} ${key}: ${card.value[key]}`).toBe(true);
+        expect(card.value[key].endsWith(" {unit}"), `${locale} ${key}: ${card.value[key]}`).toBe(true);
       }
     }
   });

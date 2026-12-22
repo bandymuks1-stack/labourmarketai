@@ -606,6 +606,11 @@ const RENAME_NAMED_DE =
 const RENAME_ORG_PL = "(\\bfirm|agencj|organizacj|sp[oó][lł]k)";
 const RENAME_ORG_SV = "(foretag|firma|firman|bolag|organisation|byra|agentur)";
 
+/** A figure paid per hour or day: "20,40 €/val.", "18 euro pro Stunde", "20 € в час". */
+const PAY_RATE =
+  "\\d[\\d.,]*\\s*(€|eur\\w*|евро)?\\s*(/|per|uz|pro|je|na|za|a|i|в|за)\\s*(val\\w*|h|hr|hour|stunde|std|uur|godz\\w*|timm\\w*|tim|dien\\w*|day|tag|dag|dzien|час|день)";
+const PAY_FIGURE = `(\\d{3,}|${PAY_RATE})`;
+
 const RULES: IntentRule[] = [
   /**
    * ── SUPPLY DIRECTION — "AŠ TURIU / GALIU" (owner window 7 §4, 2026-09-06)
@@ -3036,22 +3041,25 @@ const RULES: IntentRule[] = [
      * nothing offered to record the new figures. The fact's one home is the
      * work card (`worker.save-work-card`), so this opens that form with the
      * figures in it (`lib/conversation/pay-statement.ts`) — never a write from
-     * the sentence. A pay noun bound to a 3+ digit figure, or a "at least N €"
+     * the sentence. A pay noun bound to a 3+ digit figure or to a rate
+     * ("20,40 €/val."), or a "at least N €"
      * shape; a sentence that also SEEKS work keeps find-work (noSeek).
      */
     intent: "pay-statement",
     patterns: [
-      pNoSeek(`\\b(atlyginim|atlygi|alg[aoųue]|uzdarb|lukest)\\w*\\b.{0,60}\\d{3,}`, 7),
+      pNoSeek(`\\b(atlyginim|atlygi|alg[aoųue]|uzdarb|lukest)\\w*\\b.{0,60}${PAY_FIGURE}`, 7),
       pNoSeek(`\\b(maziausiai|ne\\s+maziau(\\s+(kaip|nei))?|bent)\\s+(€\\s*)?\\d[\\d\\s.]{2,}\\s*(eur|€)`, 7),
-      pNoSeek(`\\b(salary|pay|wage|wages|earnings)\\b.{0,60}\\d{3,}`, 7),
+      pNoSeek(`\\b(maziausiai|ne\\s+maziau(\\s+(kaip|nei))?|bent|at\\s+least|mindestens|minimaal|co\\s+najmniej)\\s+(€\\s*)?${PAY_RATE}`, 7),
+      pNoSeek(`(не\\s+менее|минимум)\\s+${PAY_RATE}`, 7),
+      pNoSeek(`\\b(salary|pay|wage|wages|earnings)\\b.{0,60}${PAY_FIGURE}`, 7),
       pNoSeek(`\\bat\\s+least\\s+(€\\s*)?\\d[\\d\\s,.]{2,}\\s*(eur|euro|€)`, 7),
-      pNoSeek(`(зарплат|оплат|заработ|оклад).{0,60}\\d{3,}`, 7),
+      pNoSeek(`(зарплат|оплат|заработ|оклад).{0,60}${PAY_FIGURE}`, 7),
       pNoSeek(`(минимум|не\\s+менее)\\s+\\d[\\d\\s.]{2,}\\s*(евро|eur|€)`, 7),
-      pNoSeek(`\\b(gehalt|lohn|verdienst)\\w*\\b.{0,60}\\d{3,}`, 7),
-      pNoSeek(`\\b(salaris|loon|verdien)\\w*\\b.{0,60}\\d{3,}`, 7),
-      pNoSeek(`\\b(wynagrodz|pensj|zarob)\\w*\\b.{0,60}\\d{3,}`, 7),
+      pNoSeek(`\\b(gehalt|lohn|verdienst)\\w*\\b.{0,60}${PAY_FIGURE}`, 7),
+      pNoSeek(`\\b(salaris|loon|verdien)\\w*\\b.{0,60}${PAY_FIGURE}`, 7),
+      pNoSeek(`\\b(wynagrodz|pensj|zarob)\\w*\\b.{0,60}${PAY_FIGURE}`, 7),
       // sv — "Min löneförväntan är 30000 till 35000 kr", "minst 30000 kr"
-      svNoSeek(`\\b(lon|lonen|lone(forvantan|krav|ansprak)\\w*|manadslon\\w*|timlon\\w*|ersattning\\w*)\\b.{0,60}\\d{3,}`, 7),
+      svNoSeek(`\\b(lon|lonen|lone(forvantan|krav|ansprak)\\w*|manadslon\\w*|timlon\\w*|ersattning\\w*)\\b.{0,60}${PAY_FIGURE}`, 7),
       svNoSeek(`\\b(minst|lagst)\\s+\\d[\\d\\s.]{2,}\\s*(kr|kronor|sek)\\b`, 7),
     ],
   },

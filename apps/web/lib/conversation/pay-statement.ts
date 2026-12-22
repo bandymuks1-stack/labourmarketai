@@ -1,4 +1,5 @@
 import { looksSwedish } from "@/lib/structuring/looks-swedish";
+import { STATED_PAY_CAP, type StatedPay, type StatedPayUnit } from "@/lib/worker/stated-pay";
 import { foldText } from "@/lib/structuring/normalize";
 
 /**
@@ -7,29 +8,25 @@ import { foldText } from "@/lib/structuring/normalize";
  * "Mano atlyginimo lūkestis nuo 2500 iki 3500 eurų." was measured on
  * production as `unknown`, and the fallback answered it with a READ of the
  * current criteria — the person stated a fact and nothing offered to record
- * it. The fact already has ONE home: the work card's monthly EUR range
- * (`workers.salary_min_eur / salary_max_eur`, written only by
- * `save_worker_card` through `worker.save-work-card`). This module reads the
+ * it. The fact already has ONE home: the work card's pay
+ * (`lib/worker/stated-pay.ts`, written only through
+ * `worker.save-work-card`). This module reads the
  * figures out of the sentence so that form opens PREFILLED; the write stays
  * behind the form's own review. Nothing here persists anything.
  *
- * Deliberately narrow: a figure reads as MONTHLY EUR (the card's unit). An
- * hourly / daily rate is reported as such so the surface asks instead of
- * storing an hourly number as a monthly one. A reversed range or a figure
+ * A figure reads as MONTHLY EUR unless the sentence says it is paid per hour or
+ * per day; the unit travels with it. A rate per week is asked about: the card
+ * has no such unit. A reversed range or a figure
  * outside the card's bounds is not guessed at — the answer is `none`.
  *
  * Pure: no IO, no clock, no JSX.
  */
 
 export type PayStatement =
-  | { readonly kind: "range"; readonly min: number; readonly max: number }
-  | { readonly kind: "min"; readonly min: number }
-  | { readonly kind: "max"; readonly max: number }
-  /** A rate per hour / day — not the card's monthly unit; ask. */
-  | { readonly kind: "not-monthly" }
+  | { readonly kind: "pay"; readonly pay: StatedPay }
   /**
    * A figure stated in a currency the work card cannot hold ("30 000 kr",
-   * "8000 zł"). The card's range is `salary_min_eur` / `salary_max_eur`, so a
+   * "8000 zł"). The card holds euros, so a
    * krona or złoty amount is NEVER copied into it as if it were euros — that
    * would record a pay expectation ten times what the person said. Read,
    * named, and left for the person to state in euros.
@@ -38,25 +35,47 @@ export type PayStatement =
   /** No usable figure (or a contradictory one) — ask. */
   | { readonly kind: "none" };
 
-/** The card's own bounds (worker-schemas: 0..100000); under 100 is not a monthly wage. */
-const MIN_MONTHLY = 100;
-const MAX_MONTHLY = 100_000;
+/** Under 100 is not a monthly wage; the upper bounds are the card's own. */
+const LOWEST: Record<StatedPayUnit, number> = { hour: 1, day: 1, month: 100 };
 
-// "3000", "3 000", "3.000", "3,000", "2500.50" → integer euros.
-const NUM = String.raw`(\d{1,3}(?:[ ., ]\d{3})+|\d+)(?:[.,]\d{1,2})?`;
+// "3000", "3 000", "3.000", "3,000", "2500.50", "20,4".
+const NUM = String.raw`(\d{1,3}(?:[ ., ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d)`;
 
-function toInt(raw: string): number | null {
-  const n = Number.parseInt(raw.replace(/[ ., ]/g, ""), 10);
+function toNumber(raw: string): number | null {
+  const [, whole, part] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(raw) ?? [];
+  const n = Number(`${(whole ?? "").replace(/[ ., ]/g, "")}.${part ?? "0"}`);
   return Number.isFinite(n) ? n : null;
 }
 
 // Anchored at the figure: "15 €/val.", "120 eur per day", "20 € в час".
-const PER_TIME =
-  /^[\s.,]*(\/|per|pr\.?|a|в|за|pro|je|na)?\s*(val\b|val\.|valand|hour|h\b|hr\b|час|stunde|std\b|uur|godz|dien|day\b|день|tag\b|dag\b)/;
+const PER = String.raw`^[\s.,]*(?<per>\/|per|pr\.?|uz|a|в|за|pro|je|na)?\s*`;
+const TIME_WORDS: readonly (readonly [StatedPayUnit | "week", RegExp])[] = [
+  ["hour", new RegExp(String.raw`${PER}(?:val\b|val\.|valand|hour|h\b|hr\b|час|stunde|std\b|uur|godz)`)],
+  ["day", new RegExp(String.raw`${PER}(?:dien|day\b|день|tag\b|dag\b)`)],
+  ["week", new RegExp(String.raw`${PER}(?:savait|week|недел|woche|tydz|tygod)`)],
+];
 // sv "200 kr i timmen", "1500 kr per dag", "per vecka" — a Swedish sentence
 // only (`looksSwedish`): `timm` opens the Dutch "timmerman" and "dagen" is the
 // Dutch plural "days" (review finding 6).
-const SV_PER_TIME = /^[\s.,]*(\/|per|pr\.?|i)?\s*(dag\b|dagen\b|timm|tim\b|veck)/;
+const SV_PER = String.raw`^[\s.,]*(?<per>\/|per|pr\.?|i)?\s*`;
+const SV_TIME_WORDS: typeof TIME_WORDS = [
+  ["hour", new RegExp(String.raw`${SV_PER}(?:timm|tim\b)`)],
+  ["day", new RegExp(String.raw`${SV_PER}(?:dag\b|dagen\b)`)],
+  ["week", new RegExp(String.raw`${SV_PER}veck`)],
+];
+const CURRENCY_NEXT = /^\s*(€|eur\w*|евро|kr(?![\p{L}])|kronor|sek(?![\p{L}]))/u;
+
+/** What the time word after a figure makes of it: a rate ("15 €/val.", "20 per
+ *  hour") or a length of time ("8 valandos per dieną"), which is no pay at all. */
+function timeAfter(after: string, swedish: boolean): { unit: StatedPayUnit | "week"; rate: boolean } | null {
+  const currency = CURRENCY_NEXT.test(after);
+  const rest = after.replace(CURRENCY_NEXT, "");
+  for (const [unit, re] of swedish ? [...TIME_WORDS, ...SV_TIME_WORDS] : TIME_WORDS) {
+    const m = re.exec(rest);
+    if (m) return { unit, rate: currency || m.groups?.per !== undefined };
+  }
+  return null;
+}
 
 // A named currency that is not the euro, right after a figure ("30 000 kr",
 // "8000 zł", "3000 SEK") or right before it ("SEK 30000", "$3000"). Folded:
@@ -65,6 +84,9 @@ const SV_PER_TIME = /^[\s.,]*(\/|per|pr\.?|i)?\s*(dag\b|dagen\b|timm|tim\b|veck)
 // minimum (`zl(?=ot)` — the word form; `zl(?![\p{L}])` — the symbol).
 const OTHER_CURRENCY_AFTER = /^\s*(kr(?![\p{L}])|kronor|sek(?![\p{L}])|nok(?![\p{L}])|dkk(?![\p{L}])|zl(?=ot)|zl(?![\p{L}])|pln(?![\p{L}])|usd(?![\p{L}])|gbp(?![\p{L}])|chf(?![\p{L}])|\$|£)/u;
 const OTHER_CURRENCY_BEFORE = /(?:^|[^\p{L}])(sek|nok|dkk|pln|usd|gbp|chf|\$|£)\s*$/u;
+
+const euroBeside = (q: string, n: { at: number; end: number }) =>
+  /^\s*(€|eur|евро)/.test(q.slice(n.end, n.end + 6)) || /(€|eur)\s*$/.test(q.slice(Math.max(0, n.at - 6), n.at));
 
 const FROM_WORDS = String.raw`(?:nuo|maziausiai|ne\s+maziau(?:\s+(?:kaip|nei))?|bent|from|at\s+least|minimum|min\.?|от|минимум|не\s+менее|ab|mindestens|vanaf|minimaal|od|co\s+najmniej|minimum)`;
 const TO_WORDS = String.raw`(?:iki|daugiausia|ne\s+daugiau(?:\s+(?:kaip|nei))?|up\s+to|to|max(?:imum)?\.?|до|максимум|не\s+более|bis|hochstens|tot|maximaal|do|maksymalnie)`;
@@ -82,21 +104,22 @@ export function readPayStatement(text: string): PayStatement {
   const swedish = looksSwedish(text);
   const fromWords = swedish ? `(?:${FROM_WORDS}|${SV_FROM_WORDS})` : FROM_WORDS;
   const toWords = swedish ? `(?:${TO_WORDS}|${SV_TO_WORDS})` : TO_WORDS;
-  const nums = [...q.matchAll(new RegExp(NUM, "g"))]
-    .map((m) => ({ value: toInt(m[1]!), at: m.index ?? 0, end: (m.index ?? 0) + m[0].length }))
-    .filter((n): n is { value: number; at: number; end: number } => n.value !== null);
-  const figures = nums.filter((n) => n.value >= MIN_MONTHLY);
+  const read = [...q.matchAll(new RegExp(NUM, "g"))].flatMap((m) => {
+    const value = toNumber(m[1]!);
+    const at = m.index ?? 0;
+    const end = at + m[0].length;
+    return value === null ? [] : [{ value, at, end, time: timeAfter(q.slice(end, end + 20), swedish) }];
+  });
+  const rate = read.find((n) => n.time?.rate)?.time?.unit;
+  if (rate === "week") return { kind: "none" };
+  // Beside a length of work ("2026-07-20 dirbau 6 val") only a figure with its
+  // currency is pay; any other number there is a date, a distance, a quantity.
+  const timed = !rate && read.some((n) => n.time !== null);
+  const unit: StatedPayUnit = rate ?? "month";
+  const nums = read.filter((n) => (n.time === null ? !timed || euroBeside(q, n) : n.time.rate));
+  const figures = nums.filter((n) => n.value >= LOWEST[unit]);
   if (figures.length === 0) return { kind: "none" };
 
-  // A rate right after a figure ("15 €/val.", "120 eur per day") is not monthly.
-  for (const n of nums) {
-    const after = q.slice(n.end, n.end + 16);
-    if (PER_TIME.test(after.replace(/^\s*(€|eur\w*|евро)?/, ""))) return { kind: "not-monthly" };
-    if (swedish) {
-      const svAfter = after.replace(/^\s*(€|eur\w*|евро|kr(?![\p{L}])|kronor|sek(?![\p{L}]))?/u, "");
-      if (PER_TIME.test(svAfter) || SV_PER_TIME.test(svAfter)) return { kind: "not-monthly" };
-    }
-  }
   // Not euros → never a euro figure (see `other-currency`).
   for (const n of figures) {
     const after = OTHER_CURRENCY_AFTER.exec(q.slice(n.end, n.end + 8));
@@ -105,49 +128,51 @@ export function readPayStatement(text: string): PayStatement {
     if (currency) return { kind: "other-currency", currency };
   }
 
-  const ok = (v: number) => v >= MIN_MONTHLY && v <= MAX_MONTHLY;
+  // A month is whole euros; a rate keeps its cents.
+  const figure = (raw: string): number | null => {
+    const n = toNumber(raw);
+    return n !== null && unit === "month" ? Math.floor(n) : n;
+  };
+  const ok = (v: number) => v >= LOWEST[unit] && v <= STATED_PAY_CAP[unit];
+  const pay = (min: number | null, max: number | null): PayStatement => ({ kind: "pay", pay: { unit, min, max } });
 
   const range =
     new RegExp(String.raw`(?:${fromWords}\s+)?${CUR}${NUM}${CUR}(?:-|–|—|${toWords})${CUR}${NUM}`).exec(q);
   if (range) {
-    const min = toInt(range[1]!);
-    const max = toInt(range[2]!);
+    const min = figure(range[1]!);
+    const max = figure(range[2]!);
     if (min !== null && max !== null && ok(min) && ok(max)) {
-      return min <= max ? { kind: "range", min, max } : { kind: "none" };
+      return min <= max ? pay(min, max) : { kind: "none" };
     }
   }
   // sv "mellan 3000 och 3500 euro" — "och" joins a range only after "mellan".
   const between = swedish ? new RegExp(String.raw`mellan${CUR}${NUM}${CUR}och${CUR}${NUM}`).exec(q) : null;
   if (between) {
-    const min = toInt(between[1]!);
-    const max = toInt(between[2]!);
-    if (min !== null && max !== null && ok(min) && ok(max) && min <= max) return { kind: "range", min, max };
+    const min = figure(between[1]!);
+    const max = figure(between[2]!);
+    if (min !== null && max !== null && ok(min) && ok(max) && min <= max) return pay(min, max);
   }
   const from = new RegExp(String.raw`${fromWords}${CUR}${NUM}`).exec(q);
   if (from) {
-    const min = toInt(from[1]!);
-    if (min !== null && ok(min)) return { kind: "min", min };
+    const min = figure(from[1]!);
+    if (min !== null && ok(min)) return pay(min, null);
   }
   const to = new RegExp(String.raw`${toWords}${CUR}${NUM}`).exec(q);
   if (to) {
-    const max = toInt(to[1]!);
-    if (max !== null && ok(max)) return { kind: "max", max };
+    const max = figure(to[1]!);
+    if (max !== null && ok(max)) return pay(null, max);
   }
   // One bare figure in a pay sentence is what the person expects at least.
-  if (figures.length === 1 && ok(figures[0]!.value)) return { kind: "min", min: figures[0]!.value };
+  if (figures.length === 1 && ok(figures[0]!.value)) return pay(figure(q.slice(figures[0]!.at, figures[0]!.end)), null);
   return { kind: "none" };
 }
 
 /** The work-card form's initial state (string fields) for a read statement. */
 export function payPrefill(p: PayStatement): Record<string, string> {
-  switch (p.kind) {
-    case "range":
-      return { salaryMin: String(p.min), salaryMax: String(p.max) };
-    case "min":
-      return { salaryMin: String(p.min) };
-    case "max":
-      return { salaryMax: String(p.max) };
-    default:
-      return {};
-  }
+  if (p.kind !== "pay") return {};
+  return {
+    payUnit: p.pay.unit,
+    ...(p.pay.min === null ? {} : { salaryMin: String(p.pay.min) }),
+    ...(p.pay.max === null ? {} : { salaryMax: String(p.pay.max) }),
+  };
 }

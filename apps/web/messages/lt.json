@@ -4892,9 +4892,14 @@
         },
         "value": {
           "from": "nuo {date}",
-          "payRange": "{min}–{max} €/mėn.",
-          "payFrom": "nuo {min} €/mėn.",
-          "payTo": "iki {max} €/mėn.",
+          "payRange": "{min}–{max} {unit}",
+          "payFrom": "nuo {min} {unit}",
+          "payTo": "iki {max} {unit}",
+          "unit": {
+            "hour": "€/val.",
+            "day": "€/dieną",
+            "month": "€/mėn."
+          },
           "skills": "įgūdžių: {n}",
           "entries": "darbo įrašų: {n}",
           "set": "Nurodyta"
@@ -4914,8 +4919,8 @@
           "locationHint": "LT",
           "preferredLabel": "Šalys, kuriose norėčiau dirbti",
           "countryAdd": "Pridėti šalį",
-          "salaryMinLabel": "Atlyginimo lūkestis nuo (€/mėn.)",
-          "salaryMaxLabel": "Atlyginimo lūkestis iki (€/mėn.)",
+          "salaryMinLabel": "Atlyginimo lūkestis nuo (€)",
+          "salaryMaxLabel": "Atlyginimo lūkestis iki (€)",
           "save": "Išsaugoti",
           "saving": "Saugoma...",
           "saved": "Išsaugota",
@@ -4926,7 +4931,7 @@
           "eyebrow": "Patikrinkite, ar taip ir turėjote omeny",
           "keep": "Palikti kaip yra",
           "correct": "Pataisyti",
-          "salary_below_monthly_floor": "Nurodyta {min}–{max} € saugoma ir rodoma kaip mėnesio lūkestis. Mėnesiui tai mažiau nei minimali alga — jei turėjote omeny valandinį ar dienos tarifą, įrašykite mėnesio sumą. Jei tai mėnesio suma, palikite kaip yra.",
+          "salary_below_monthly_floor": "Nurodyta {min}–{max} € saugoma ir rodoma kaip mėnesio lūkestis. Mėnesiui tai mažiau nei minimali alga — jei tai valandos ar dienos tarifas, pasirinkite jo vienetą. Jei tai mėnesio suma, palikite kaip yra.",
           "salary_reads_annual": "Nurodyta {min} € per mėnesį atrodo kaip metinė suma. Jei taip — įrašykite mėnesio sumą; jei ne, palikite kaip yra.",
           "available_from_past": "Data „galiu pradėti nuo“ ({date}) jau praėjo — skaitoma kaip „dabar“. Jei tai nebetiesa, nurodykite naują datą.",
           "available_from_far": "Pradžios data ({date}) yra daugiau nei po metų. Jei metai suklysti, pataisykite; jei ne — palikite.",
@@ -8891,9 +8896,7 @@
     "privateDetails": {
       "toggle": "Įtraukti atlyginimo lūkestį ir prieinamumą į spausdinamą CV",
       "title": "Atlyginimo lūkestis ir prieinamumas",
-      "salaryFrom": "Nuo {amount}",
-      "salaryTo": "Iki {amount}",
-      "salary": "Atlyginimo lūkestis (EUR/mėn.)",
+      "salary": "Atlyginimo lūkestis",
       "availability": "Prieinamumas",
       "availableFrom": "Gali pradėti nuo",
       "relocate": "Gali persikelti",
@@ -8910,7 +8913,7 @@
       "eyebrow": "Patikrinkite prieš spausdinant",
       "keep": "Palikti kaip yra",
       "correct": "Pataisyti darbo kortelėje",
-      "salary_below_monthly_floor": "Atlyginimo lūkestis {min}–{max} € spausdinamas kaip mėnesio suma (EUR/mėn.). Mėnesiui tai mažiau nei minimali alga — jei turėjote omeny valandinį ar dienos tarifą, pataisykite į mėnesio sumą. Ši pastaba nespausdinama.",
+      "salary_below_monthly_floor": "Atlyginimo lūkestis {min}–{max} € spausdinamas kaip mėnesio suma (EUR/mėn.). Mėnesiui tai mažiau nei minimali alga — jei tai valandos ar dienos tarifas, pasirinkite jo vienetą. Ši pastaba nespausdinama.",
       "salary_reads_annual": "Atlyginimo lūkestis {min} € per mėnesį atrodo kaip metinė suma. Jei taip — pataisykite į mėnesio sumą. Ši pastaba nespausdinama.",
       "available_from_past": "Data „gali pradėti nuo“ ({date}) jau praėjo — skaitytojas ją supras kaip „dabar“. Jei tai nebetiesa, atnaujinkite.",
       "available_from_far": "Pradžios data ({date}) yra daugiau nei po metų. Jei metai suklysti, pataisykite.",
@@ -9369,7 +9372,6 @@
       "unavailable": "Neprieinamas",
       "unknown": "Nenurodyta"
     },
-    "rateFrom": "nuo {min} €/mėn.",
     "noRate": "Nenurodyta",
     "comms": {
       "eligible": "Šis darbuotojas turi laisvą prieinamumą — galite su juo susisiekti platformoje.",
@@ -13815,6 +13817,7 @@
     },
     "missing": {
       "workerProfile": "Darbuotojo profilis",
+      "monthlyPay": "Atlyginimo lūkestis per mėnesį",
       "salaryExpectation": "Atlyginimo lūkestis profilyje",
       "country": "Šalis profilyje",
       "primaryProfession": "Pagrindinė profesija profilyje",
@@ -15158,11 +15161,8 @@
         "status_blocked": "užstrigo"
       },
       "pay": {
-        "understoodRange": "Supratau: atlyginimo lūkestis nuo {min} iki {max} € per mėnesį. Įrašiau sumas į darbo kortelę — peržiūrėkite ir išsaugokite. Kol neišsaugosite, niekas nepasikeis.",
-        "understoodMin": "Supratau: atlyginimo lūkestis ne mažiau kaip {min} € per mėnesį. Įrašiau sumą į darbo kortelę — peržiūrėkite ir išsaugokite. Kol neišsaugosite, niekas nepasikeis.",
-        "understoodMax": "Supratau: atlyginimo lūkestis iki {max} € per mėnesį. Įrašiau sumą į darbo kortelę — peržiūrėkite ir išsaugokite. Kol neišsaugosite, niekas nepasikeis.",
-        "notMonthly": "Darbo kortelė saugo mėnesio atlyginimą eurais, o jūs nurodėte valandinį ar dienos tarifą. Įrašykite, kiek tai būtų per mėnesį, ir išsaugokite.",
-        "askFigure": "Atidarau darbo kortelę — įrašykite atlyginimo lūkestį per mėnesį (nuo / iki) ir išsaugokite.",
+        "understood": "Supratau: atlyginimo lūkestis {pay}. Įrašiau sumą į darbo kortelę — peržiūrėkite ir išsaugokite. Kol neišsaugosite, niekas nepasikeis.",
+        "askFigure": "Atidarau darbo kortelę — įrašykite atlyginimo lūkestį (nuo / iki) ir išsaugokite.",
         "notInCompany": "Atlyginimo lūkestis — jūsų asmeninis faktas, ne įmonės. Persijunkite į asmeninę erdvę ir parašykite dar kartą."
       },
       "findWorkInCompanyContext": "Darbo paieška yra jūsų asmeninis veiksmas — įmonės erdvėje jos nevykdau. Persijunkite į asmeninę erdvę ir paklauskite dar kartą.",

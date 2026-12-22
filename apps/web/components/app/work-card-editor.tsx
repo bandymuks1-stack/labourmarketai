@@ -16,6 +16,7 @@ import {
 import { Link } from "@/lib/i18n/navigation";
 import { Button, buttonLinkClassName } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { NumberInput } from "@/components/ui/NumberInput";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import {
@@ -25,6 +26,13 @@ import {
 } from "@/lib/worker/work-card-actions";
 import type { WorkCardFieldLabels } from "@/lib/worker/work-card-labels";
 import type { WorkCardValues } from "@/lib/worker/work-card";
+import {
+  STATED_PAY_CAP,
+  isStatedPayUnit,
+  statedPayDecimals,
+  type StatedPay,
+  type StatedPayUnit,
+} from "@/lib/worker/stated-pay";
 import {
   MAX_PREFERRED_COUNTRIES,
   preferredCountriesCleared,
@@ -73,6 +81,8 @@ export interface WorkCardLabels {
   countryRemove: string;
   salaryMinLabel: string;
   salaryMaxLabel: string;
+  payUnitLabel: string;
+  payUnitOptions: readonly { value: StatedPayUnit; label: string }[];
   /** Plausibility note (deriveWorkCardChecks): eyebrow + the two actions. */
   checksEyebrow: string;
   checkKeep: string;
@@ -393,30 +403,11 @@ function WorkCardFields({
         </>
       ) : null}
       {shows("pay") ? (
-        <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 text-xs">
-            <Label>{labels.salaryMinLabel}</Label>
-            <Input
-              type="number"
-              name="salary_min"
-              min={0}
-              inputMode="numeric"
-              defaultValue={values.salaryMin ?? ""}
-              required={values.salaryMin !== null}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs">
-            <Label>{labels.salaryMaxLabel}</Label>
-            <Input
-              type="number"
-              name="salary_max"
-              min={0}
-              inputMode="numeric"
-              defaultValue={values.salaryMax ?? ""}
-              required={values.salaryMax !== null}
-            />
-          </label>
-        </div>
+        <PayFields
+          key={values.pay ? `${values.pay.unit}:${values.pay.min}:${values.pay.max}` : "none"}
+          pay={values.pay}
+          labels={labels}
+        />
       ) : null}
     </>
   );
@@ -454,15 +445,15 @@ function PreferredCountriesField({
         <ul className="flex flex-wrap gap-2" data-testid="work-card-countries">
           {codes.map((code) => (
             <li key={code}>
-              <button
+              <Button
                 type="button"
+                variant="pill"
                 data-testid={`work-card-country-remove-${code}`}
                 aria-label={`${labels.countryRemove}: ${nameOf(code)}`}
                 onClick={() => {
                   setCodes((prev) => prev.filter((c) => c !== code));
                   addRef.current?.focus();
                 }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink-500 px-3.5 text-support font-medium text-text-primary transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
               >
                 {nameOf(code)}
                 <X
@@ -470,7 +461,7 @@ function PreferredCountriesField({
                   strokeWidth={1.75}
                   className="h-4 w-4 text-text-muted"
                 />
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -496,6 +487,66 @@ function PreferredCountriesField({
             </option>
           ))}
       </Select>
+    </div>
+  );
+}
+
+/**
+ * From, to and WHAT THE FIGURE IS PAID FOR. The unit is chosen by the person,
+ * never assumed: a stated figure without one is not sent. A stated unit with
+ * both figures emptied removes the pay.
+ */
+function PayFields({
+  pay,
+  labels,
+}: {
+  pay: StatedPay | null;
+  labels: WorkCardFieldLabels;
+}) {
+  const [unit, setUnit] = useState<StatedPayUnit | null>(pay?.unit ?? null);
+  const [stated, setStated] = useState(pay !== null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const figure = (name: "salary_min" | "salary_max", value: number | null) => (
+    <NumberInput
+      name={name}
+      decimals={statedPayDecimals(unit)}
+      min={0}
+      max={STATED_PAY_CAP[unit ?? "month"]}
+      defaultValue={value ?? ""}
+      onInput={() =>
+        setStated(
+          [...(boxRef.current?.querySelectorAll("input") ?? [])].some((i) => i.value.trim() !== ""),
+        )
+      }
+    />
+  );
+  return (
+    <div ref={boxRef} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
+      <label className="flex flex-col gap-1 text-xs">
+        <Label>{labels.salaryMinLabel}</Label>
+        {figure("salary_min", pay?.min ?? null)}
+      </label>
+      <label className="flex flex-col gap-1 text-xs">
+        <Label>{labels.salaryMaxLabel}</Label>
+        {figure("salary_max", pay?.max ?? null)}
+      </label>
+      <label className="col-span-2 flex flex-col gap-1 text-xs sm:col-span-1">
+        <Label>{labels.payUnitLabel}</Label>
+        <Select
+          name="pay_unit"
+          value={unit ?? ""}
+          required={stated}
+          data-testid="work-card-pay-unit"
+          onChange={(e) => setUnit(isStatedPayUnit(e.target.value) ? e.target.value : null)}
+        >
+          {pay === null ? <option value="">{labels.availabilityOptionNone}</option> : null}
+          {labels.payUnitOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+      </label>
     </div>
   );
 }

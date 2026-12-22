@@ -3519,6 +3519,7 @@
     },
     "missing": {
       "workerProfile": "Arbeiderprofil",
+      "monthlyPay": "Lønnsforventning per måned",
       "salaryExpectation": "Lønnsforventning i profilen din",
       "country": "Land i profilen din",
       "primaryProfession": "Hovedyrke i profilen din",

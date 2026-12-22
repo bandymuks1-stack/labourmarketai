@@ -1,3 +1,4 @@
+import { STATED_PAY_COLUMNS, statedPayOf, type StatedPay, type StatedPayRow } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -36,8 +37,7 @@ export interface WorkCardValues {
   availableFrom: string | null; // ISO date
   locationCountry: string | null;
   preferredCountries: string[];
-  salaryMin: number | null;
-  salaryMax: number | null;
+  pay: StatedPay | null;
 }
 
 export interface WorkCardData {
@@ -76,13 +76,11 @@ type WorkerCardRow = {
   available_from: string | null;
   current_location_country: string | null;
   preferred_countries: string[] | null;
-  salary_min_eur: number | null;
-  salary_max_eur: number | null;
   work_card_confirmed_at?: string | null;
-};
+} & StatedPayRow;
 
 const FULL_COLS =
-  "availability_status, available_from, current_location_country, preferred_countries, salary_min_eur, salary_max_eur, work_card_confirmed_at";
+  `availability_status, available_from, current_location_country, preferred_countries, ${STATED_PAY_COLUMNS}, work_card_confirmed_at`;
 const BASE_COLS =
   "availability_status, available_from, current_location_country, preferred_countries, salary_min_eur, salary_max_eur";
 
@@ -103,10 +101,8 @@ export type WorkerCardSourceRow = {
   available_from: string | null;
   current_location_country: string | null;
   preferred_countries: string[] | null;
-  salary_min_eur?: number | null;
-  salary_max_eur?: number | null;
   work_card_confirmed_at?: string | null;
-};
+} & StatedPayRow;
 
 /** The card's values as stored — the ONE mapping from the row to the fields. */
 export function workCardValuesFromRow(row: WorkerCardSourceRow | null): WorkCardValues {
@@ -115,8 +111,7 @@ export function workCardValuesFromRow(row: WorkerCardSourceRow | null): WorkCard
     availableFrom: row?.available_from ?? null,
     locationCountry: row?.current_location_country ?? null,
     preferredCountries: Array.isArray(row?.preferred_countries) ? row.preferred_countries : [],
-    salaryMin: row?.salary_min_eur ?? null,
-    salaryMax: row?.salary_max_eur ?? null,
+    pay: statedPayOf(row),
   };
 }
 
@@ -173,6 +168,9 @@ export async function getWorkerCard(
           preferred_countries: opts.row.preferred_countries,
           salary_min_eur: opts.row.salary_min_eur ?? null,
           salary_max_eur: opts.row.salary_max_eur ?? null,
+          pay_rate_min: opts.row.pay_rate_min ?? null,
+          pay_rate_max: opts.row.pay_rate_max ?? null,
+          pay_rate_unit: opts.row.pay_rate_unit ?? null,
           work_card_confirmed_at: opts.row.work_card_confirmed_at ?? null,
         }
       : null;
@@ -200,7 +198,7 @@ export async function getWorkerCard(
   const availabilitySet =
     !!row?.availability_status || !!row?.available_from;
   const locationSet = !!values.locationCountry || values.preferredCountries.length > 0;
-  const paySet = row?.salary_min_eur != null || row?.salary_max_eur != null;
+  const paySet = values.pay !== null;
 
   const confirmedRaw = confirmedAtSupported ? row?.work_card_confirmed_at : null;
   const confirmedAtMs = confirmedRaw ? Date.parse(confirmedRaw) : null;

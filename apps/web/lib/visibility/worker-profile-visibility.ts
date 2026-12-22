@@ -33,6 +33,8 @@
  * top of that, so company-facing selectors can never assemble a contact view.
  */
 
+import type { StatedPayUnit } from "@/lib/worker/stated-pay";
+
 /** Non-contact fields allowed in a profile-safe worker preview. */
 export const PROFILE_SAFE_PREVIEW_FIELDS = [
   "workerId",
@@ -89,6 +91,8 @@ export interface WorkerRecordInput {
   readonly availableFrom?: string | null;
   readonly rateMinEur?: number | null;
   readonly rateMaxEur?: number | null;
+  /** What the figures are paid for; absent = a month. */
+  readonly rateUnit?: StatedPayUnit | null;
   readonly evidenceCount?: number | null;
   readonly experienceYears?: number | null;
 }
@@ -103,7 +107,7 @@ export interface WorkerProfileSafePreview {
   readonly preferredCountries: readonly string[];
   readonly availability: string | null;
   readonly availableFrom: string | null;
-  readonly rate: { readonly minEur: number | null; readonly maxEur: number | null };
+  readonly rate: { readonly minEur: number | null; readonly maxEur: number | null; readonly unit: StatedPayUnit };
   readonly evidenceCount: number;
   readonly experienceYears: number | null;
 }
@@ -135,6 +139,11 @@ function nullableInt(input: number | null | undefined): number | null {
   return typeof input === "number" && Number.isFinite(input) ? Math.floor(input) : null;
 }
 
+/** A pay figure as stated: 20.40 an hour is not 20. */
+function nullableAmount(input: number | null | undefined): number | null {
+  return typeof input === "number" && Number.isFinite(input) ? input : null;
+}
+
 /**
  * Build the profile-safe preview by EXPLICIT allow-listing. Any contact/private
  * field on `raw` is ignored — it is never read here.
@@ -149,7 +158,7 @@ export function toProfileSafePreview(raw: WorkerRecordInput): WorkerProfileSafeP
     preferredCountries: cleanStringList(raw.preferredCountries),
     availability: nullableString(raw.availabilityStatus),
     availableFrom: nullableString(raw.availableFrom),
-    rate: { minEur: nullableInt(raw.rateMinEur), maxEur: nullableInt(raw.rateMaxEur) },
+    rate: { minEur: nullableAmount(raw.rateMinEur), maxEur: nullableAmount(raw.rateMaxEur), unit: raw.rateUnit ?? "month" },
     evidenceCount: nonNegativeInt(raw.evidenceCount),
     experienceYears: nullableInt(raw.experienceYears),
   };

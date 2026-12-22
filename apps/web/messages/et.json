@@ -3519,6 +3519,7 @@
     },
     "missing": {
       "workerProfile": "Töötaja profiil",
+      "monthlyPay": "Palgaootus kuus",
       "salaryExpectation": "Palgaootus profiilis",
       "country": "Riik profiilis",
       "primaryProfession": "Põhiamet profiilis",
