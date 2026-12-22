@@ -12,6 +12,7 @@
  *   D. per-subject customer idempotency key never replays the payer customer;
  *   E. the person add-on route branch still refuses (consumer terms not live).
  */
+import { mockOrganizationTax, taxableOrder } from "@/lib/test/organization-tax-fixture";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const supa = vi.hoisted(() => ({ user: { id: "user-1", email: "o@example.com" } }));
@@ -27,6 +28,8 @@ vi.mock("@/lib/supabase/server", () => ({
   })),
 }));
 const personCfg = vi.hoisted(() => ({ state: "disabled", reason: "person_billing_disabled", testMode: true }));
+const readLivePaymentsEnabled = vi.hoisted(() => vi.fn(async () => false));
+vi.mock("@/lib/commercial/live-payments-flag", () => ({ readLivePaymentsEnabled }));
 vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => ({ state: "stripe_test", reason: "ok", testMode: true, paymentsEnabled: true, mode: "test" }),
   getBillingConfigFor: () => ({ state: "stripe_test", reason: "ok", testMode: true, paymentsEnabled: true, mode: "test" }),
@@ -49,7 +52,8 @@ vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), rea
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openCheckoutOperation: vi.fn(),
   findOpenCheckoutForOtherPlan: vi.fn(async () => ({ kind: "none" })),
-  attachProviderSession: vi.fn(async () => undefined),
+  closeEndedOrganizationCheckouts: vi.fn(async () => 0),
+  attachProviderSession: vi.fn(async () => true),
   markCheckoutOperationFailed: vi.fn(async () => undefined),
 }));
 
@@ -123,7 +127,7 @@ function post(body: Record<string, unknown>): Promise<Response> {
 }
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getBillingProvider).mockResolvedValue({ id: "stripe_test", active: true, createCheckoutSession: createSession } as never);
+  vi.mocked(getBillingProvider).mockResolvedValue({ id: "stripe_test", active: true, ...mockOrganizationTax, createCheckoutSession: createSession } as never);
   createSession.mockResolvedValue({ ok: true, url: "https://checkout.stripe.com/c/x", sessionId: "cs_1", testMode: true });
   vi.mocked(admitCheckout).mockResolvedValue({ admit: true, reason: "no_local_subscription" });
   vi.mocked(readTrialHistory).mockResolvedValue("has_history");
@@ -139,6 +143,7 @@ describe("B. organization plan checkout is unchanged (regression)", () => {
   it("the route hands the provider exactly the organization input it always did", async () => {
     const res = await post({ planKey: "company_pilot", acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true });
     expect(res.status).toBe(200);
+    expect(readLivePaymentsEnabled).not.toHaveBeenCalled();
     expect(createSession).toHaveBeenCalledTimes(1);
     expect(createSession.mock.calls[0][0]).toStrictEqual({
       planKey: "company_pilot",
@@ -146,6 +151,7 @@ describe("B. organization plan checkout is unchanged (regression)", () => {
       clientReferenceId: "user-1",
       customerEmail: "o@example.com",
       providerCustomerId: "cus_1",
+      organizationTax: taxableOrder,
       organizationId: "org-1",
       metadata: ORG_META,
       idempotencyKey: "k",
@@ -166,6 +172,7 @@ describe("B. organization plan checkout is unchanged (regression)", () => {
       clientReferenceId: "user-1",
       customerEmail: "o@example.com",
       providerCustomerId: "cus_1",
+      organizationTax: taxableOrder,
       organizationId: "org-1",
       metadata: ORG_META,
       idempotencyKey: "k",
@@ -174,7 +181,8 @@ describe("B. organization plan checkout is unchanged (regression)", () => {
       cancelUrl: "https://x/c",
     });
     expect(r).toEqual({ ok: true, url: "https://checkout.stripe.com/c/x", sessionId: "cs_1", testMode: true });
-    const stamped = { ...ORG_META, environment: "test", test_mode: "true" };
+    const stamped = { ...ORG_META, environment: "test", test_mode: "true", org_tax_policy: "1", org_tax_binding: taxableOrder.binding.digest,
+      billing_operation_id: taxableOrder.operationId, org_tax_treatment: "taxable" };
     expect(stripeSdk.sessionsCreate).toHaveBeenCalledWith(
       {
         mode: "subscription",
@@ -186,7 +194,7 @@ describe("B. organization plan checkout is unchanged (regression)", () => {
         cancel_url: "https://x/c",
         automatic_tax: { enabled: true },
         billing_address_collection: "required",
-        tax_id_collection: { enabled: true },
+        tax_id_collection: { enabled: false },
         customer_update: { address: "auto", name: "auto" },
         custom_text: { submit: { message: "LabourMarket.ai START plan" } },
         metadata: stamped,

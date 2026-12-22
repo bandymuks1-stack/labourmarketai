@@ -30,7 +30,7 @@ const state = vi.hoisted(() => ({
     enforced: true,
     profileId: "member-2",
     cancelAtPeriodEnd: false,
-    currentPeriodEnd: null as string | null,
+    currentPeriodEnd: null as string | null, disputeHold: null as "open" | "lost_unpaid" | null,
   },
 }));
 
@@ -190,6 +190,21 @@ describe("the org-scoped plan view names the plan the gate applies", () => {
     expect(html).toContain('data-testid="account-billing-order"');
   });
 
+  it("a plan paid by invoice: its name and last day, no card order beside it, in every active locale", async () => {
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_business", active: true, cancelAtPeriodEnd: true, currentPeriodEnd: "2027-12-31T23:59:59.000Z", disputeHold: "lost_unpaid" };
+    for (const loc of activeLocales) {
+      state.locale = loc;
+      const html = await render(false);
+      expect(html, loc).toContain('data-testid="account-billing-invoice-plan"');
+      expect(html, loc).toContain(at(catalog(loc), "planBoundary.plans.company_business") as string);
+      expect(html, loc).toContain("2027");
+      expect(html, loc).not.toContain("MISSING:");
+      expect(html, loc).not.toContain('data-testid="account-billing-order"');
+      expect(html, loc).not.toContain(at(catalog(loc), "accountBilling.none") as string);
+      expect(html, loc).not.toContain("account-billing-dispute-hold");
+    }
+  });
+
   it("a LIVE account shows no order control while the paid terms are a draft (OI-192)", async () => {
     state.ordersOpen = false;
     const html = await render(false, AT_LIMIT);
@@ -239,6 +254,11 @@ describe("the org-scoped plan view leads to the order / manage view", () => {
     expect(door(await render(true))).toBeNull();
     state.orderable = ["company_pilot"];
     state.ent = { ...state.ent, source: "vip" };
+    expect(door(await render(true))).toBeNull();
+  });
+
+  it("no button to order by card for an organization that pays its plan by invoice", async () => {
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_pilot", active: true };
     expect(door(await render(true))).toBeNull();
   });
 

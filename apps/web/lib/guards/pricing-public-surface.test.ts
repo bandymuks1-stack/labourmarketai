@@ -69,7 +69,7 @@ describe("concierge offer copy exists and stays honest", () => {
     it(`${locale} conciergeOffer namespace is complete`, () => {
       const catalog = JSON.parse(read(`messages/${locale}.json`)) as {
         conciergeOffer?: {
-          banner?: { badge?: string; body?: string; cta?: string };
+          banner?: { badge?: string; bodyLive?: string; cta?: string };
           title?: string;
           steps?: { title: string; body: string }[];
           note?: string;
@@ -78,7 +78,7 @@ describe("concierge offer copy exists and stays honest", () => {
       };
       const c = catalog.conciergeOffer;
       expect(c?.banner?.badge).toBeTruthy();
-      expect(c?.banner?.body).toBeTruthy();
+      expect(c?.banner?.bodyLive).toBeTruthy();
       expect(c?.banner?.cta).toBeTruthy();
       expect(c?.steps?.length).toBe(4);
       expect(c?.note).toBeTruthy();

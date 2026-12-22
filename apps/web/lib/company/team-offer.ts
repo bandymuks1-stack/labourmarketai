@@ -5,6 +5,7 @@ import { readCompanyDemandsResult } from "@/lib/scouting/scouting";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { notifyBooking } from "@/lib/booking/booking-notify";
 import {
   emitOfferAnsweredNotification,
   emitOfferReceivedNotification,
@@ -18,6 +19,7 @@ import {
   offerToTeamMatchInput,
   summarizeTeamMatch,
   type OfferMatchView,
+  crewRefusalOf,
   offerRefusalOf,
   parseHandOffResult,
   parseOfferResult,
@@ -28,6 +30,8 @@ import {
   parseOfferProgress,
   parseOfferCandidate,
   parseMyOfferCandidacy,
+  parseMyAgencyProposalChoice,
+  type MyAgencyProposalChoice,
   type MyOfferCandidacy,
   type OfferCandidate,
   type OfferProgress,
@@ -91,19 +95,30 @@ async function authed(): Promise<{ supabase: SupabaseClient; userId: string } | 
  */
 const teamOfferCounterpart = resolveTeamOfferCounterpart;
 
+const READ_PAGE = 1000;
+
 async function readRows<T>(
   rpc: string,
   args: Record<string, unknown>,
   parse: (raw: unknown) => T | null,
+  /** Read every page: the API answers at most 1000 rows at a time. */
+  whole = false,
 ): Promise<ReadResult<T>> {
   try {
     const ctx = await authed();
     if (!ctx) return { status: "unavailable" };
-    const { data, error } = await asAny(ctx.supabase).rpc(rpc, args);
-    if (error) {
-      return error.code && MISSING.has(error.code) ? { status: "needs_migration" } : { status: "unavailable" };
+    const raw: unknown[] = [];
+    for (;;) {
+      const read = asAny(ctx.supabase).rpc(rpc, args);
+      const { data, error } = await (whole ? read.range(raw.length, raw.length + READ_PAGE - 1) : read);
+      if (error) {
+        return error.code && MISSING.has(error.code) ? { status: "needs_migration" } : { status: "unavailable" };
+      }
+      const page: unknown[] = Array.isArray(data) ? data : [];
+      raw.push(...page);
+      if (!whole || page.length < READ_PAGE) break;
     }
-    const rows = (Array.isArray(data) ? data : []).flatMap((r: unknown) => {
+    const rows = raw.flatMap((r: unknown) => {
       const p = parse(r);
       return p ? [p] : [];
     });
@@ -168,7 +183,7 @@ export async function listOfferTerms(offerId: string): Promise<ReadResult<OfferT
 
 /** Where one offer stands, for either party; null when unreadable or not a party. */
 export async function loadOfferProgress(offerId: string): Promise<ReadResult<OfferProgress>> {
-  return readRows("team_demand_offer_progress_v1", { p_offer_id: offerId }, parseOfferProgress);
+  return readRows("team_demand_offer_progress_v2", { p_offer_id: offerId }, parseOfferProgress);
 }
 
 /** A step that can truly happen again on the same version (confirm, crew
@@ -183,13 +198,16 @@ const missingFn = (error: unknown) => MISSING_FN.has(((error as { code?: string 
 export async function confirmOfferTerms(
   offerId: string,
   expectedVersion: number,
-): Promise<TeamOfferWriteResult<{ outcome: "confirmed" | "agreed" | "already_confirmed"; version: number }>> {
+  crewToken: string | null = null,
+): Promise<TeamOfferWriteResult<{ outcome: "confirmed" | "agreed" | "already_confirmed"; version: number }> | { status: "crew_changed" }> {
   const ctx = await authed();
   if (!ctx) return { status: "not_authed" };
-  const { data, error } = await asAny(ctx.supabase).rpc("confirm_team_demand_offer_terms_v1", {
+  const { data, error } = await asAny(ctx.supabase).rpc("confirm_team_demand_offer_terms_v2", {
     p_offer_id: offerId,
     p_expected_version: expectedVersion,
+    p_expected_crew_token: crewToken,
   });
+  if (error?.code === "22023" && error.message === "crew_changed") return { status: "crew_changed" };
   if (error) return { status: offerRefusalOf(error) };
   const d = (data ?? {}) as { outcome?: unknown; version?: unknown };
   const outcome = d.outcome === "agreed" || d.outcome === "already_confirmed" ? d.outcome : d.outcome === "confirmed" ? "confirmed" : null;
@@ -211,7 +229,7 @@ export async function nameOfferUnit(
     p_offer_id: offerId,
     p_unit_team_org_id: unitTeamOrgId,
   });
-  if (error) return { status: offerRefusalOf(error) };
+  if (error) return { status: crewRefusalOf(error) };
   const d = data as { outcome?: unknown; confirmations_cleared?: unknown } | null;
   const outcome = d?.outcome;
   // Both confirmations are gone: the other side must hear it has to confirm again.
@@ -329,7 +347,7 @@ export async function offerTeamToDemand(input: {
     p_request_id: input.requestId,
     p_note: input.note ?? null,
   });
-  if (error) return { status: offerRefusalOf(error) };
+  if (error) return { status: crewRefusalOf(error) };
   const parsed = parseOfferResult(data);
   if (!parsed) return { status: "error" };
   // The demand owner hears of a NEW offer, after the write (an existing open
@@ -473,6 +491,26 @@ export function listMyOfferCandidacies(): Promise<ReadResult<MyOfferCandidacy>> 
   return readRows("list_my_offer_candidacies_v1", {}, parseMyOfferCandidacy);
 }
 
+/** The worker: their agencies and whether each may propose them (OI-198). */
+export function listMyAgencyProposalChoices(): Promise<ReadResult<MyAgencyProposalChoice>> {
+  return readRows("list_my_agency_proposal_choices_v1", {}, parseMyAgencyProposalChoice, true);
+}
+
+/** The worker forbids one agency to propose them, or allows it again. */
+export async function setMyAgencyProposalChoice(
+  agencyCompanyId: string,
+  forbidden: boolean,
+): Promise<TeamOfferWriteResult<{ forbidden: boolean }>> {
+  const ctx = await authed();
+  if (!ctx) return { status: "not_authed" };
+  const { data, error } = await asAny(ctx.supabase).rpc("set_my_agency_proposal_choice_v1", {
+    p_agency_company_id: agencyCompanyId,
+    p_forbidden: forbidden,
+  });
+  if (error) return { status: offerRefusalOf(error) };
+  return data === "forbidden" || data === "allowed" ? { status: "ok", forbidden: data === "forbidden" } : { status: "error" };
+}
+
 /** The agency attaches one worker of its own active roster to its company offer. */
 export async function addOfferCandidate(
   offerId: string,
@@ -512,6 +550,42 @@ export async function selectOfferCandidate(
     p_note: note,
   });
   if (error) return { status: offerRefusalOf(error) };
-  const outcome = (data as { outcome?: unknown } | null)?.outcome;
-  return outcome === "selected" || outcome === "already_selected" ? { status: "ok", outcome } : { status: "error" };
+  const d = (data ?? {}) as { outcome?: unknown; candidate_offer_id?: unknown; booking_id?: unknown };
+  const outcome = d.outcome;
+  if (outcome !== "selected" && outcome !== "already_selected") return { status: "error" };
+  // The choice runs the agency's own accept path in SQL, so it is told the
+  // same as the bridge path (bridge-actions respondCandidateOfferAction):
+  // the worker hears of the proposed booking, the agency that the company
+  // chose. Only on the real choice, never on a repeat. Never throws: the
+  // decision is already recorded.
+  if (outcome === "selected") {
+    const offerId = typeof d.candidate_offer_id === "string" && UUID_RE.test(d.candidate_offer_id) ? d.candidate_offer_id : null;
+    const bookingId = typeof d.booking_id === "string" && UUID_RE.test(d.booking_id) ? d.booking_id : null;
+    if (bookingId && bookingId !== offerId) {
+      await notifyBooking(ctx.supabase, bookingId, "booking_proposed");
+    }
+    // Who proposed the candidate is read under the client's OWN session, the
+    // same read as the bridge path (agency_candidate_offers_select admits the
+    // client company). Never with the admin client: service_role holds no
+    // grant on this table, so that read answers nothing and the agency would
+    // silently never hear. Whatever closes `created_by` to the client has to
+    // move both reads together.
+    if (offerId) {
+      const { data: offerRow } = await asAny(ctx.supabase)
+        .from("agency_candidate_offers")
+        .select("created_by")
+        .eq("id", offerId)
+        .maybeSingle();
+      await emitOfferAnsweredNotification({
+        kind: "candidate",
+        offerId,
+        recipientProfileId: (offerRow as { created_by?: string | null } | null)?.created_by ?? null,
+        actorProfileId: ctx.userId,
+        decision: "accepted",
+      });
+    }
+  }
+  return { status: "ok", outcome };
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

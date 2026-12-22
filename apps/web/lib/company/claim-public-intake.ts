@@ -6,6 +6,7 @@ import { readVerifiedSessionEmail } from "@/lib/auth/verified-email-gate";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { demandWrittenLanguage } from "@/lib/demand/demand-written-language";
 import { resolveCountryCode } from "@/lib/location/country-model";
+import { orderPlanFromSourcePath, PLAN_ORDER_PATH_LIKE } from "@/lib/staffing/request-doors";
 
 /**
  * Canonical-journey P3 — claim bridge: public /company-need intake → the
@@ -95,15 +96,20 @@ async function readIntakesFor(email: string): Promise<ClaimableIntake[]> {
     const admin = createAdminClient();
     const { data, error } = await asAny(admin)
       .from("company_need_public_intakes")
-      .select("id, created_at, company_name, country, headcount, description, status, contact_email")
+      .select("id, created_at, company_name, country, headcount, description, status, contact_email, source_path")
       .ilike("contact_email", email)
+      // Before the limit: rows that can never be offered must not take its places.
+      .in("status", [...CLAIMABLE])
+      .or(`source_path.is.null,source_path.not.like.${PLAN_ORDER_PATH_LIKE}`)
       .order("created_at", { ascending: false })
       .limit(5);
     if (error || !Array.isArray(data)) return [];
     return data
       .filter(
-        (r: { status?: string; contact_email?: string | null }) =>
+        (r: { status?: string; contact_email?: string | null; source_path?: string | null }) =>
           CLAIMABLE.has(String(r.status)) &&
+          // A plan order names no workers: it is the operator's to answer, never a need.
+          orderPlanFromSourcePath(r.source_path) === null &&
           normEmail(r.contact_email) === email,
       )
       .map(
@@ -161,7 +167,7 @@ export async function claimPublicIntake(intakeId: string): Promise<ClaimIntakeRe
   const { data: intake, error } = await asAny(admin)
     .from("company_need_public_intakes")
     .select(
-      "id, contact_email, status, company_name, country, city_or_region, sector, headcount, start_window, expected_duration, urgency, accommodation, languages, engagement_type, description",
+      "id, contact_email, status, company_name, country, city_or_region, sector, headcount, start_window, expected_duration, urgency, accommodation, languages, engagement_type, description, source_path",
     )
     .eq("id", intakeId)
     .maybeSingle();
@@ -176,7 +182,7 @@ export async function claimPublicIntake(intakeId: string): Promise<ClaimIntakeRe
   if (normEmail(intake.contact_email) !== email) {
     return { ok: false, reason: "not_yours" };
   }
-  if (!CLAIMABLE.has(String(intake.status))) {
+  if (!CLAIMABLE.has(String(intake.status)) || orderPlanFromSourcePath(intake.source_path) !== null) {
     return { ok: false, reason: "not_claimable" };
   }
 

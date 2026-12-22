@@ -440,7 +440,7 @@ export function LoginForm({
         <span className="flex items-center justify-between">
           {t("password_label")}
           {/* Works before the page is interactive too; the way back joins it once the address is read. */}
-          <Link href={forgotHref} className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne">
+          <Link href={forgotHref} className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne" data-testid="login-recover-link">
             {t("forgot_password")}
           </Link>
         </span>
@@ -527,25 +527,6 @@ export function LoginForm({
             <span role="link" aria-disabled="true">{t("signup_link")}</span>
           )}
         </span>
-      </div>
-
-      {/* Prominent, mobile-clear password recovery — the inline link above is
-          easy to miss on a phone. No old password is needed; a reset link is
-          emailed. */}
-      <div
-        className="flex flex-col items-center gap-1 border-t border-ink-600/60 pt-4 text-center"
-        data-testid="login-recover"
-      >
-        <Link
-          href={forgotHref}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:text-brand-champagne"
-          data-testid="login-recover-link"
-        >
-          {t("reset_password_cta")}
-        </Link>
-        <p className="text-meta leading-relaxed text-text-muted">
-          {t("reset_password_help")}
-        </p>
       </div>
     </form>
   );

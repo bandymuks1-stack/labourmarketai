@@ -1,6 +1,7 @@
 "use server";
 
 import "server-only";
+import { started } from "@/lib/perf/started";
 import { listAttentionInstructions } from "@/lib/instructions/instructions";
 
 import { getTranslations } from "next-intl/server";
@@ -408,6 +409,8 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
   // part in or may decide, across organizations, so every door stays bare.
   // The learner invite names its institution through its own preselect.
 
+  const asked = startEmployerBriefReads();
+
   // 0 ── ATTENTION for the workspace's OTHER capabilities (owner contract
   // 2026-09-04 §4D: "client has not confirmed", "offer awaiting decision",
   // "learner invitation pending"). An agency's daily loop IS its clients and
@@ -509,8 +512,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     // the same read the candidates screen counts with). The chip is the
     // in-chat candidates answer, never a route out of the workspace.
     if (lines.length < MAX_LINES) {
-      const { listPendingInterestCountsForCompany } = await import("@/lib/opportunities/interest");
-      const pending = await listPendingInterestCountsForCompany();
+      const pending = await asked.listPendingInterestCountsForCompany;
       let waiting = 0;
       for (const n of pending.values()) waiting += n;
       if (waiting > 0) {
@@ -524,8 +526,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     // decline in the chat left the employer's next greeting silent. Same
     // read the bookings badge uses; the caller's own moves never count.
     if (lines.length < MAX_LINES) {
-      const { getBookingResponsesNewCount } = await import("@/lib/booking/booking-actions");
-      const answered = await getBookingResponsesNewCount({ fallbackDays: 14 });
+      const answered = await asked.getBookingResponsesNewCount;
       if (answered > 0) {
         lines.push(t("briefEmployerBookingResponses", { count: answered }));
         // UNBOUND on purpose: bookings are entity-bound and the person's
@@ -541,8 +542,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
 
   // 1 ── work entries awaiting review ──────────────────────────────────────
   try {
-    const { fetchQuickReviewQueue } = await import("@/lib/journal/review-queue");
-    const queue = await fetchQuickReviewQueue();
+    const queue = await asked.fetchQuickReviewQueue;
     if (queue.length > 0) {
       lines.push(t("briefEmployerJournalReviews", { count: queue.length }));
       // UNBOUND on purpose (PR #4014 round 3): the queue counts every entry
@@ -585,8 +585,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
 
   // 2 ── absence requests awaiting decision ────────────────────────────────
   try {
-    const { getManagerPendingAbsences } = await import("@/lib/leave/absences");
-    const pending = await getManagerPendingAbsences();
+    const pending = await asked.getManagerPendingAbsences;
     if (pending.applied && pending.pending.length > 0 && lines.length < MAX_LINES) {
       lines.push(t("briefEmployerPendingAbsences", { count: pending.pending.length }));
       // UNBOUND, like the inbox door above: `getManagerPendingAbsences` reads
@@ -600,10 +599,8 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
 
   // 3 ── workers absent today ──────────────────────────────────────────────
   try {
-    const { getEmployerWorkerAvailability, absentOn } = await import(
-      "@/lib/planning/employer-availability"
-    );
-    const availability = await getEmployerWorkerAvailability();
+    const { absentOn } = await import("@/lib/planning/employer-availability");
+    const availability = await asked.getEmployerWorkerAvailability;
     if (availability.status === "ok" && lines.length < MAX_LINES) {
       const todayIso = new Date().toISOString().slice(0, 10);
       const absent = absentOn(todayIso, availability.unavailability);
@@ -625,11 +622,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
   // is nothing to count, never the person's whole inbox.
   try {
     if (lines.length < MAX_LINES) {
-      const ctx = await resolveEmployerCompanyContext();
-      const unread =
-        ctx.kind === "ok"
-          ? (await getUnreadConversationIdsForOrganization(ctx.organizationId)).size
-          : 0;
+      const unread = await asked.getUnreadConversationIdsForOrganization;
       if (unread > 0) {
         lines.push(t("briefUnreadMessages", { count: unread }));
         // UNBOUND (round 5): the Messages inbox lists every conversation the
@@ -645,4 +638,33 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
   if (lines.length === 0) return { kind: "none" };
   return { kind: "brief", lines: lines.slice(0, MAX_LINES), chips };
   });
+}
+
+/**
+ * The employer brief's independent reads, asked together (perf 2026-12-21).
+ * The rungs still run in their one order and each still catches its own
+ * failure; only the waiting is shared. Asked one after another they were the
+ * company home's longest chain. The learning rung is not here: it writes.
+ */
+function startEmployerBriefReads() {
+  const interest = async () =>
+    (await import("@/lib/opportunities/interest")).listPendingInterestCountsForCompany();
+  const bookings = async () =>
+    (await import("@/lib/booking/booking-actions")).getBookingResponsesNewCount({ fallbackDays: 14 });
+  const reviews = async () => (await import("@/lib/journal/review-queue")).fetchQuickReviewQueue();
+  const absences = async () => (await import("@/lib/leave/absences")).getManagerPendingAbsences();
+  const availability = async () =>
+    (await import("@/lib/planning/employer-availability")).getEmployerWorkerAvailability();
+  const unread = async () => {
+    const ctx = await resolveEmployerCompanyContext();
+    return ctx.kind === "ok" ? (await getUnreadConversationIdsForOrganization(ctx.organizationId)).size : 0;
+  };
+  return {
+    listPendingInterestCountsForCompany: started(interest()),
+    getBookingResponsesNewCount: started(bookings()),
+    fetchQuickReviewQueue: started(reviews()),
+    getManagerPendingAbsences: started(absences()),
+    getEmployerWorkerAvailability: started(availability()),
+    getUnreadConversationIdsForOrganization: started(unread()),
+  };
 }

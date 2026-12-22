@@ -27,16 +27,24 @@ describe("scouting: the chosen need comes first", () => {
   it("with no need yet, the one action comes before the workforce and the explanation", () => {
     const action = at('testId="scouting-no-demands-cta"');
     expect(page.slice(action, action + 300)).toContain('buttonLinkClassName("primary", "sm")');
-    expect(page.lastIndexOf("{supplyIsTheAction ? null : supply}")).toBeGreaterThan(action);
-    expect(page.lastIndexOf("{guidance}")).toBeGreaterThan(action);
-    expect(page.split("{guidance}").length - 1).toBe(1);
+    expect(page).toMatch(/\{selected \? null : \(\s*<>\s*\{supply\}\s*\{guidance\}/);
+    expect(at("{selected ? null : (")).toBeGreaterThan(action);
+    // Once with no need, once with a need shown: never both.
+    expect(page.split("{guidance}").length - 1).toBe(2);
     expect(at("{/* Demand picker */}")).toBeLessThan(at('data-testid="scouting-not-structured"'));
   });
 
   it("the explanation follows the results", () => {
+    // The results are the need's own section (ScoutingNeed), streamed in after
+    // the picker; the explanation stands after that section.
     const tail = page.lastIndexOf("{guidance}");
-    expect(tail).toBeGreaterThan(at('data-testid="scouting-not-structured"'));
-    expect(tail).toBeGreaterThan(at('data-testid="scouting-hand-raisers-unassessed"'));
+    expect(tail).toBeGreaterThan(at("<ScoutingNeed\n"));
+    const section = at("async function ScoutingNeed({");
+    expect(section).toBeLessThan(at('data-testid="scouting-not-structured"'));
+    expect(section).toBeLessThan(at('data-testid="scouting-hand-raisers-unassessed"'));
+    // …inside the same boundary, so it never shows first and then moves down.
+    expect(page.slice(at("<ScoutingNeed\n"), tail)).not.toContain("</Suspense>");
+    expect(page).toMatch(/\{selected \? \(\s*<Suspense\s+key=\{selected\}/);
   });
 
   it("a needs list that could not be read is not shown as having no needs", () => {
