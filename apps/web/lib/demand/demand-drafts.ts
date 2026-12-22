@@ -21,6 +21,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { resolveCountryCode } from "@/lib/location/country-model";
+import { readStructuredDemandInput, type StructuredDemandV2 } from "@/lib/demand/structured-demand-v2";
+import type { EstimateInputs } from "@/lib/estimate/estimate";
+import { readEstimateInputs } from "@/lib/estimate/estimate-payload";
 
 export type DraftType =
   | "company_request"
@@ -84,9 +87,18 @@ export type CompanyRequestPayload = {
     | "service_provider"
     | "other"
     | "";
-  accommodation?: "yes" | "no" | "unknown" | "";
+  accommodation?: string;
   languages?: string;
   notes?: string;
+  /** The rest of what the need wizard asks, under the keys the submitted
+   *  request uses, so one prefill reads both. */
+  skills?: string;
+  workType?: string;
+  transport?: string;
+  required_tools?: string[];
+  structured_v2?: StructuredDemandV2;
+  /** The estimate as typed so far; it may be unfinished, so it has no result. */
+  estimate?: EstimateInputs;
 };
 
 export type AgencyOfferPayload = {
@@ -124,6 +136,8 @@ export type DemandDraftRow = {
 
 const MAX_FIELD_LEN = 1000;
 const MAX_NOTES_LEN = 4000;
+/** The long texts, notes included: as long as the submitted request keeps them. */
+const LONG_KEYS: ReadonlySet<string> = new Set(["notes", "capabilities", "skills"]);
 
 // Keys allowed PER draft type. Anything else gets dropped before the
 // row is written. Typed as `ReadonlySet<string>` (not
@@ -144,6 +158,9 @@ const ALLOWED_KEYS: Record<DraftType, ReadonlySet<string>> = {
     "accommodation",
     "languages",
     "notes",
+    "skills",
+    "workType",
+    "transport",
   ]),
   agency_offer: new Set<string>([
     "candidateRoles",
@@ -191,12 +208,32 @@ function rowToDraft(r: unknown): DemandDraftRow | null {
   };
 }
 
+/** The company draft's values that are not one line of text. The prefill checks
+ *  the tools against its closed set, like every other choice a draft holds.
+ *  Throws when the details cannot be stored: a draft is never "saved" without
+ *  them. */
+function structuredDraftValues(
+  raw: CompanyRequestPayload,
+): Pick<CompanyRequestPayload, "required_tools" | "structured_v2" | "estimate"> {
+  const tools = Array.isArray(raw.required_tools)
+    ? [...new Set(raw.required_tools)].filter((s) => typeof s === "string" && /^[a-z-]{1,60}$/.test(s)).sort().slice(0, 50)
+    : [];
+  const details = readStructuredDemandInput(raw.structured_v2);
+  if (details === "refused") throw new Error("the structured details cannot be stored");
+  const estimate = readEstimateInputs(raw.estimate);
+  return {
+    ...(tools.length > 0 ? { required_tools: tools } : {}),
+    ...(details ? { structured_v2: details } : {}),
+    ...(estimate ? { estimate } : {}),
+  };
+}
+
 /**
  * Drop everything that is not an allowed, non-empty string field of this draft
- * type. Exported for tests: the allowlist is a silent data-loss surface — a
- * field the form collects but this set omits is discarded while the UI still
- * reports "Išsaugota.", which is exactly how the draft leg lost an employer's
- * worker count. Pure; no IO.
+ * type, or one of the company draft's structured values. Exported for tests:
+ * the allowlist is a silent data-loss surface — a field the form collects but
+ * this set omits is discarded while the UI still reports "Išsaugota.", which is
+ * exactly how the draft leg lost an employer's worker count. Pure; no IO.
  */
 export function sanitizeDemandDraftPayload<T extends DemandDraftPayload>(
   type: DraftType,
@@ -208,11 +245,12 @@ export function sanitizeDemandDraftPayload<T extends DemandDraftPayload>(
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     if (!allowed.has(key)) continue;
     if (typeof value !== "string") continue;
-    const cap = key === "notes" ? MAX_NOTES_LEN : MAX_FIELD_LEN;
+    const cap = LONG_KEYS.has(key) ? MAX_NOTES_LEN : MAX_FIELD_LEN;
     const trimmed = value.trim().slice(0, cap);
     if (trimmed.length === 0) continue;
     out[key] = trimmed;
   }
+  if (type === "company_request") Object.assign(out, structuredDraftValues(raw));
   return out as T;
 }
 

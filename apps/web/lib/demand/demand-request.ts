@@ -28,17 +28,19 @@ import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { requirementFunnelEvents } from "@/lib/telemetry/requirement-funnel";
 import type { RequirementStatus } from "@/lib/telemetry/funnel-events";
 import {
-  hasMeaningfulEstimate,
+  hasTypedEstimate,
   validateEstimateInputs,
   type EstimateInputs,
 } from "@/lib/estimate/estimate";
-import { buildEstimatePayload } from "@/lib/estimate/estimate-payload";
+import { buildEstimatePayload, readEstimateInputs } from "@/lib/estimate/estimate-payload";
 import { isWorkTypeSlug } from "@/lib/taxonomy/work-categories";
 import { isIsoCountry } from "@/lib/location/country-model";
+import { fitsNumberRule, parseTypedInteger } from "@/lib/numbers/number-text";
 import type { DomainCaller } from "@/lib/domain/caller";
 import { NEED_SKILLS_PAYLOAD_KEY, needSkillsForPayload } from "@/lib/market/need-skills-payload";
 import {
   isIntentDirectionConflict,
+  readStructuredDemandInput,
   readStructuredDemandV2,
   sanitizeStructuredDemandV2,
   statedOpportunityType,
@@ -127,11 +129,12 @@ export type DemandFields = {
    *  (§8.6). Optional; unset/empty stays an honest "not stated". */
   requiredTools?: readonly string[];
   /** Structured demand v2 clusters (marketplace precision PR 2) — untrusted
-   *  wire input, validated server-side by `sanitizeStructuredDemandV2`
+   *  wire input, validated server-side by `readStructuredDemandInput`
    *  (closed sets, integer cents, cross-field sanity). Stored under
    *  `payload.structured_v2`; owner-side only until the human-gated MP-3
-   *  worker-RPC widening. Invalid input is dropped (the request still
-   *  submits) — nothing near-valid is salvaged into the canonical payload. */
+   *  worker-RPC widening. Invalid input refuses the request
+   *  (`invalid_details`): nothing near-valid is salvaged into the canonical
+   *  payload, and nothing the person stated is left out without an answer. */
   structuredV2?: unknown;
 };
 
@@ -151,6 +154,10 @@ export type DemandRequestResult =
         // (personal workspace, unbound organization, company not owned…).
         | "no_company_context"
         | "invalid_estimate"
+        // `structuredV2` states something that cannot be stored as it is (a
+        // minimum pay above the maximum, an end before the start). Nothing is
+        // written: the need never goes out without what the person stated.
+        | "invalid_details"
         // Owner launch pricing 2026-09-05: the organization's concurrent
         // active open needs are at its plan's ceiling (FREE 1; the
         // ORGANIZATION plan has none since 2026-10-06). `next` names the honest
@@ -354,9 +361,11 @@ export async function submitDemandRequestCore(
   };
 
   // Structured demand v2 (PR 2) — validated into the canonical closed-set
-  // shape or dropped entirely. NOT worker-exposed (the worker RPC whitelist
-  // does not read structured_v2 until MP-3 is owner-approved and applied).
-  const sanitizedV2 = sanitizeStructuredDemandV2(fields?.structuredV2);
+  // shape, or the request is refused. NOT worker-exposed (the worker RPC
+  // whitelist does not read structured_v2 until MP-3 is owner-approved and
+  // applied).
+  const sanitizedV2 = readStructuredDemandInput(fields?.structuredV2);
+  if (sanitizedV2 === "refused") return { ok: false, code: "invalid_details" };
   // A team composition is kept only while it explains the number of workers
   // stored in `team_size` (count × per_team) — server-side, whatever the
   // client sent. Otherwise only the composition is dropped.
@@ -386,7 +395,7 @@ export async function submitDemandRequestCore(
   // it in; if engaged but invalid (negatives / impossible %), block — an invalid
   // estimate is never stored. The result is RECOMPUTED here (deterministic), so
   // a client cannot inject a fabricated total.
-  if (fields?.estimate && hasMeaningfulEstimate(fields.estimate)) {
+  if (fields?.estimate && hasTypedEstimate(fields.estimate)) {
     if (validateEstimateInputs(fields.estimate, true).length > 0) {
       return { ok: false, code: "invalid_estimate" };
     }
@@ -587,6 +596,8 @@ export type DemandPrefill =
         requiredTools: string[];
       };
       structuredV2: StructuredDemandV2 | null;
+      /** The estimate typed so far; only a draft hands it back. */
+      estimate: EstimateInputs | null;
     };
 
 /**
@@ -748,8 +759,9 @@ export function stripTimingForRepeat(
   return { ...v2, time };
 }
 
+/** A stored row as the wizard's fields. Exported for tests. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function toDemandPrefill(data: any): DemandPrefill {
+export function toDemandPrefill(data: any): DemandPrefill {
   const isDraft = data.status === "draft";
   const payload =
     data.payload && typeof data.payload === "object"
@@ -757,21 +769,30 @@ function toDemandPrefill(data: any): DemandPrefill {
       : {};
   const asText = (v: unknown, max: number) =>
     typeof v === "string" ? v.slice(0, max) : "";
-  const urgency = ["flexible", "this_week", "urgent"].includes(
-    String(payload.urgency ?? data.start_period ?? ""),
-  )
-    ? ((payload.urgency ?? data.start_period) as DemandUrgency)
-    : null;
+  // A draft keeps the urgency under `timing`, where an older draft may hold
+  // free words instead: those go back to the notes.
+  const isUrgency = (v: unknown): v is DemandUrgency =>
+    v === "flexible" || v === "this_week" || v === "urgent";
+  const urgency =
+    [payload.urgency ?? data.start_period, isDraft ? payload.timing : null].find(isUrgency) ?? null;
   const requiredTools = Array.isArray(payload.required_tools)
     ? payload.required_tools.filter(
         (s): s is string => typeof s === "string" && REQUIRED_TOOL_SLUGS.has(s),
       )
     : [];
   // Draft-payload aliases (save_demand_draft stores the light form's keys):
-  // capabilities ≈ what is needed (→ description/skills), timing ≈ when
-  // (→ notes when notes are empty — echoed back, never invented).
+  // capabilities ≈ what is needed (→ description); timing and languages in the
+  // person's own words have no field in the wizard (→ notes, echoed back, never
+  // invented). The columns of the work type and the headcount are written on
+  // submit only; a draft has them here.
   const draftCapabilities = asText(payload.capabilities, MAX_TEXT);
-  const draftTiming = asText(payload.timing, MAX_TEXT);
+  const draftTiming = isUrgency(payload.timing) ? "" : asText(payload.timing, MAX_TEXT);
+  const workType = data.role_or_work_type ?? payload.workType;
+  const country = data.country ?? payload.country;
+  const draftTeamSize = asText(payload.teamSize, 20);
+  const teamSize =
+    data.team_size ??
+    (fitsNumberRule(draftTeamSize, { decimals: 0, min: 1, max: 100_000 }) ? parseTypedInteger(draftTeamSize) : null);
 
   return {
     found: true,
@@ -781,20 +802,22 @@ function toDemandPrefill(data: any): DemandPrefill {
       role: asText(payload.role, MAX_TITLE) || asText(data.title, MAX_TITLE),
       description: asText(data.need_summary, MAX_TEXT) || draftCapabilities,
       location: asText(payload.location, MAX_TITLE),
-      skills: asText(payload.skills, MAX_TEXT) || (isDraft ? draftCapabilities : ""),
+      skills: asText(payload.skills, MAX_TEXT),
       urgency,
       notes:
-        asText(payload.notes, MAX_TEXT) ||
-        (isDraft && draftTiming ? draftTiming : ""),
+        [payload.notes, ...(isDraft ? [draftTiming, payload.languages] : [])]
+          .map((v) => asText(v, MAX_TEXT))
+          .filter(Boolean)
+          .join("\n"),
       workType:
-        typeof data.role_or_work_type === "string" && isWorkTypeSlug(data.role_or_work_type)
-          ? data.role_or_work_type
+        typeof workType === "string" && isWorkTypeSlug(workType)
+          ? workType
           : null,
       country:
-        typeof data.country === "string" && isIsoCountry(data.country)
-          ? data.country
+        typeof country === "string" && isIsoCountry(country)
+          ? country
           : null,
-      teamSize: typeof data.team_size === "number" ? data.team_size : null,
+      teamSize: typeof teamSize === "number" ? teamSize : null,
       accommodation:
         typeof payload.accommodation === "string" &&
         ACCOMMODATION_OFFER_VALUES.has(payload.accommodation)
@@ -807,14 +830,16 @@ function toDemandPrefill(data: any): DemandPrefill {
           : null,
       requiredTools,
     },
-    // A submitted request carries its structured cluster; a DRAFT stores the
-    // light form's `opportunityType` string instead — re-validated through
-    // the same sanitizer (closed set), so a declared type survives
-    // draft → continue and nothing near-valid is salvaged.
+    // A submitted request and a wizard draft carry the structured cluster; a
+    // draft saved from the chat stores the light form's `opportunityType`
+    // string instead — re-validated through the same sanitizer (closed set),
+    // so a declared type survives draft → continue and nothing near-valid is
+    // salvaged.
     structuredV2:
       readStructuredDemandV2(payload) ??
       (isDraft && typeof payload.opportunityType === "string"
         ? sanitizeStructuredDemandV2({ opportunity_type: payload.opportunityType })
         : null),
+    estimate: isDraft ? readEstimateInputs(payload.estimate) : null,
   };
 }
