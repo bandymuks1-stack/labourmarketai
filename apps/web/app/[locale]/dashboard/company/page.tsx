@@ -224,12 +224,13 @@ export default async function CompanyDashboardPage({
             this same profile with type 'staffing_agency'. */}
         {companyRow && companyRow.companyType !== "other" ? (
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span
-              className="rounded-sm border border-brand-cyan/40 bg-brand-cyan/5 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-muted"
+            <Link
+              href={keepWorkspaceParam("/dashboard/company/settings", currentOrg) as "/dashboard"}
+              className="inline-flex min-h-11 items-center rounded-sm border border-brand-cyan/40 bg-brand-cyan/5 px-3 font-mono text-meta uppercase tracking-label text-text-muted transition-colors hover:border-brand-cyan hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
               data-testid="company-dashboard-type-chip"
             >
               {t(`setup.companyTypeOptions.${companyRow.companyType}`)}
-            </span>
+            </Link>
           </div>
         ) : null}
       </header>

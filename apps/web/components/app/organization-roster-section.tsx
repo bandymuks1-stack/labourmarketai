@@ -261,6 +261,7 @@ export async function OrganizationRosterSection({
                 density="compact"
                 testid={`roster-identity-${p.id}`}
                 name={p.displayName}
+                nameHref={`/dashboard/company/people/${p.id}`}
                 initials={personMonogram(p.displayName)}
                 professions={
                   p.relationshipKind
