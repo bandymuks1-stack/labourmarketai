@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (via team {team})",
   "projectClient": "{project} (client project)",
   "unconfirmedTimeBlocked": "{count, plural, one {# logged duration still awaits your review and would not be saved.} other {# logged durations still await your review and would not be saved.}} Keep or remove them first.",
+  "timeMismatch": "The time ({time}) does not match the work items ({items}). Correct the time or the work items.",
   "entry": {
     "reviewedBy": "Reviewed by",
     "confirmerRole": {

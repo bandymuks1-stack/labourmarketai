@@ -273,6 +273,7 @@
   "projectViaTeam": "{project} (via hold {team})",
   "projectClient": "{project} (kundeprojekt)",
   "unconfirmedTimeBlocked": "{count, plural, one {# registreret varighed afventer stadig din gennemgang og ville ikke blive gemt.} other {# registrerede varigheder afventer stadig din gennemgang og ville ikke blive gemt.}} Behold eller fjern dem først.",
+  "timeMismatch": "Tiden ({time}) passer ikke med arbejdet ({items}). Ret tiden eller arbejdet.",
   "entry": {
     "reviewedBy": "Gennemgået af",
     "confirmerRole": {

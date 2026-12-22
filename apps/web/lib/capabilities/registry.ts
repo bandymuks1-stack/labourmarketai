@@ -1911,6 +1911,8 @@ const demandCreateConfirm: CapabilityDescriptor = {
             ? "The demand needs the country where the work is (ISO-3166 alpha-2 `country`). Nothing was created."
             : result.code === "intent_direction_conflict"
             ? INTENT_DIRECTION_CONFLICT_MESSAGE
+            : result.code === "invalid_details"
+            ? "The stated dates, team or opportunity type cannot be stored as they are. Nothing was created."
             : result.code === "needs_migration"
             ? "The demand intake is not enabled on this environment."
             : result.code === "no_company_context"

@@ -12848,6 +12848,7 @@
     "draftSaveButton": "Spara utkast privat",
     "draftSaving": "Sparar…",
     "draftSavedPrivate": "Utkastet sparades privat – synligt endast för dig",
+    "draftOtherOrganization": "Du har ett oavslutat behovsutkast i en annan organisation. Slutför eller kasta det där först.",
     "draftSaveError": "Det gick inte att spara utkastet. Försök igen."
   },
   "workerPrefs": {

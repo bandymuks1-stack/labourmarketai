@@ -134,13 +134,35 @@ export function isOperatorRequestPayload(payload: unknown): boolean {
   return typeof p.help_type === "string" || isPrivacyRequestPayload(p);
 }
 
-/** A row an employer's own NEEDS list may render: a demand kind, and not a
- *  help-desk or privacy request to the platform. */
-export function isLabourDemandRow(row: {
+/** What an empty draft kept for the next save holds
+ *  (`openEmptyDraft`, lib/demand/demand-drafts.ts). It says nothing and is
+ *  nobody's need, so no list renders it. */
+export const EMPTY_DRAFT_PAYLOAD = { empty_draft: true } as const;
+
+/** Only such a row: marked, without a kind and still a draft. A marker alone
+ *  never hides a need. A read that does not select `status` is judged by the
+ *  other two. */
+export function isEmptyDraftRow(row: {
   readonly kind: string | null | undefined;
+  readonly status?: string | null;
   readonly payload?: unknown;
 }): boolean {
-  return isDemandKind(row.kind) && !isOperatorRequestPayload(row.payload);
+  const p = row.payload;
+  return (
+    (row.kind ?? null) === null &&
+    (row.status === undefined || row.status === "draft") &&
+    p !== null && typeof p === "object" && (p as Record<string, unknown>).empty_draft === true
+  );
+}
+
+/** A row an employer's own NEEDS list may render: a demand kind, and not a
+ *  help-desk or privacy request to the platform, nor an empty draft. */
+export function isLabourDemandRow(row: {
+  readonly kind: string | null | undefined;
+  readonly status?: string | null;
+  readonly payload?: unknown;
+}): boolean {
+  return isDemandKind(row.kind) && !isOperatorRequestPayload(row.payload) && !isEmptyDraftRow(row);
 }
 
 /** True only for a row a supply surface may render. */

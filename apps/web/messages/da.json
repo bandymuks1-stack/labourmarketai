@@ -12387,6 +12387,7 @@
     "draftSaveButton": "Gem kladde privat",
     "draftSaving": "Gemmer…",
     "draftSavedPrivate": "Kladden er gemt privat — kun synlig for dig",
+    "draftOtherOrganization": "Du har en ufærdig behovskladde i en anden organisation. Afslut eller kassér den der først.",
     "draftSaveError": "Kladden kunne ikke gemmes. Prøv igen."
   },
   "workerPrefs": {

@@ -12848,6 +12848,7 @@
     "draftSaveButton": "Concept privé opslaan",
     "draftSaving": "Opslaan…",
     "draftSavedPrivate": "Concept privé opgeslagen — alleen zichtbaar voor u",
+    "draftOtherOrganization": "U hebt een onafgemaakt behoefteconcept in een andere organisatie. Rond het daar eerst af of verwijder het.",
     "draftSaveError": "Concept kon niet worden opgeslagen. Probeer het opnieuw."
   },
   "workerPrefs": {

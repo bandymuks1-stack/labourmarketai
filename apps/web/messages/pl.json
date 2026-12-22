@@ -12848,6 +12848,7 @@
     "draftSaveButton": "Zapisz szkic prywatnie",
     "draftSaving": "Zapisywanie…",
     "draftSavedPrivate": "Szkic zapisany prywatnie — widoczny tylko dla Państwa",
+    "draftOtherOrganization": "Mają Państwo niedokończony szkic zapotrzebowania w innej organizacji. Proszę go najpierw tam dokończyć lub odrzucić.",
     "draftSaveError": "Nie udało się zapisać szkicu. Proszę spróbować ponownie."
   },
   "workerPrefs": {
