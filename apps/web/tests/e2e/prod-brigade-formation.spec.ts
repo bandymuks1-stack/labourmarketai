@@ -1,5 +1,5 @@
 import type { Route } from "@playwright/test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { clickUntilVisible } from "./click-until-visible";
@@ -7,7 +7,7 @@ import { inviteCapGate } from "./invite-cap";
 import { chooseWorkContextIfAsked } from "./worklog-context";
 import { bearerOf, qaApi, subOf } from "./prod-qa-api";
 import { closeOwnNeed, findOwnNeed, requestIdOf } from "./prod-need-close";
-import { test, expect, type Browser, type BrowserContext, type Page } from "./prod-walk";
+import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 
@@ -809,9 +809,8 @@ test("B2B-2. the brigade (2 members) offers itself against exactly that need", a
   await useWorkspace(page, ALFA);
   const teamId = teamTestId.replace("team-brigade-", "");
   // The offer form is folded; opening it loads the offerable needs.
-  await page.getByTestId(`team-demand-offer-section-${teamId}`).locator(":scope > summary").click();
   const select = page.getByTestId(`team-offer-demand-${teamId}`);
-  await expect(select).toBeVisible({ timeout: 20_000 });
+  await openTeamOffers(page, select);
   // The open-need surface deliberately hides the client (decision 0033).
   // Match the exact value from the buyer's own receipt, never a client name
   // or the first unrelated need on the market.
@@ -836,8 +835,19 @@ const MSG = `QA-SYNTHETIC ${RUN}: can you start on the 3rd?`;
 
 async function terms(page: Page, id: string) {
   const box = page.getByTestId(`team-offer-terms-${id}`);
-  await box.locator("summary").click();
+  // The versions load when the box is unfolded: the form or, once closed, the history.
+  const read = box.locator(`[data-testid="team-offer-terms-form-${id}"], [data-testid="team-offer-terms-history-${id}"]`).first();
+  await clickUntilVisible(box.locator("summary"), read, { attemptTimeout: 10_000, what: "the terms of the offer" });
   return box;
+}
+
+/** The brigade's folded offer section on the supplier's page; it loads when unfolded. */
+async function openTeamOffers(page: Page, target: Locator): Promise<void> {
+  const teamId = teamTestId.replace("team-brigade-", "");
+  await clickUntilVisible(page.getByTestId(`team-demand-offer-section-${teamId}`).locator(":scope > summary"), target, {
+    attemptTimeout: 10_000,
+    what: "the brigade's offers",
+  });
 }
 
 test("B2B-3. buyer sees the offer and writes in its thread", async ({ browser }) => {
@@ -873,20 +883,32 @@ test("B2B-3. buyer sees the offer and writes in its thread", async ({ browser })
   await ctx.close();
 });
 
-test("B2B-4. supplier proposes terms v1 (people, rate, dates, scope)", async ({ browser }) => {
+// The words come from the catalog, never retyped: a new field in the form
+// cannot shift which one is filled (run 51054485631).
+const TERMS = JSON.parse(readFileSync(resolve(__dirname, "../../messages/lt.json"), "utf8")).teamDemandOffer.terms as Record<string, string>;
+const PLACE = `QA-SYNTHETIC ${RUN} objektas`;
+const dayFromNow = (days: number): string => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+/** Each version stands alone, so every one is filled whole. */
+async function fillTerms(form: Locator, rate: string): Promise<void> {
+  await form.getByLabel(TERMS.capacity, { exact: true }).fill("2");
+  await form.getByLabel(TERMS.rate, { exact: true }).fill(rate);
+  await form.getByLabel(TERMS.start, { exact: true }).fill(dayFromNow(7));
+  await form.getByLabel(TERMS.end, { exact: true }).fill(dayFromNow(45));
+  await form.getByLabel(TERMS.scope, { exact: true }).fill("QA-SYNTHETIC: masonry, 2 people");
+  await form.getByLabel(TERMS.place, { exact: true }).fill(PLACE);
+}
+
+test("B2B-4. supplier proposes terms v1 (people, rate, dates, scope, place)", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner");
   await useWorkspace(page, ALFA);
-  const teamId = teamTestId.replace("team-brigade-", "");
-  await page.getByTestId(`team-demand-offer-section-${teamId}`).locator(":scope > summary").click();
+  await openTeamOffers(page, page.getByTestId(`team-offer-terms-${offerId}`));
   const box = await terms(page, offerId);
   const form = box.getByTestId(`team-offer-terms-form-${offerId}`);
-  await form.locator('input[type="number"]').fill("2");
-  await form.locator('input[type="text"]').fill("32 EUR/h");
-  await form.locator('input[type="date"]').nth(0).fill("2026-11-02");
-  await form.locator('input[type="date"]').nth(1).fill("2026-12-18");
-  await form.locator("textarea").first().fill("QA-SYNTHETIC: masonry, 2 people");
+  await fillTerms(form, "32 EUR/h");
   await box.getByTestId(`team-offer-terms-propose-${offerId}`).click();
-  await expect(box.getByTestId(`team-offer-terms-history-${offerId}`)).toContainText("32 EUR/h", { timeout: 20_000 });
+  const history = box.getByTestId(`team-offer-terms-history-${offerId}`);
+  await expect(history).toContainText("32 EUR/h", { timeout: 20_000 });
+  await expect(history).toContainText(PLACE);
   await ctx.close();
 });
 
@@ -896,7 +918,7 @@ test("B2B-5. buyer counters with v2; it cannot accept its own counter", async ({
   const box = await terms(page, offerId);
   await expect(box.getByTestId(`team-offer-terms-history-${offerId}`)).toContainText("32 EUR/h", { timeout: 20_000 });
   const form = box.getByTestId(`team-offer-terms-form-${offerId}`);
-  await form.locator('input[type="text"]').fill("30 EUR/h");
+  await fillTerms(form, "30 EUR/h");
   await box.getByTestId(`team-offer-terms-propose-${offerId}`).click();
   await expect(box.getByTestId(`team-offer-terms-history-${offerId}`)).toContainText("30 EUR/h", { timeout: 20_000 });
   await expect(box.getByTestId(`team-offer-terms-agree-${offerId}`)).toHaveCount(0);
@@ -907,7 +929,7 @@ test("B2B-6. supplier agrees to v2: agreed in principle, history kept, message v
   const { ctx, page } = await as(browser, "owner");
   await useWorkspace(page, ALFA);
   const teamId = teamTestId.replace("team-brigade-", "");
-  await page.getByTestId(`team-demand-offer-section-${teamId}`).locator(":scope > summary").click();
+  await openTeamOffers(page, page.getByTestId(`team-offer-terms-${offerId}`));
   const box = await terms(page, offerId);
   await box.getByTestId(`team-offer-terms-agree-${offerId}`).click();
   const history = box.getByTestId(`team-offer-terms-history-${offerId}`);
@@ -918,7 +940,31 @@ test("B2B-6. supplier agrees to v2: agreed in principle, history kept, message v
   await page.waitForURL(/\/dashboard\/communication/, { timeout: 20_000 });
   await expect(page.locator("body")).toContainText(MSG);
   await page.goto(`/lt/dashboard/company/people?offerNotice=team&offer=${offerId}`);
-  await expect(page.getByTestId("supplier-offer-notice-row")).toHaveAttribute("data-status", "accepted");
+  await expect(page.getByTestId("supplier-offer-notice-row")).toHaveAttribute("data-status", "accepted", { timeout: 30_000 });
+  await ctx.close();
+});
+
+test("B2B-6b. both sides confirm the version they are shown, and the agreement is stored", async ({ browser }) => {
+  const said = (key: "confirmedByYou" | "agreedBoth") => TERMS[key].replace("{version}", "2");
+  const supplier = await as(browser, "owner");
+  await useWorkspace(supplier.page, ALFA);
+  await openTeamOffers(supplier.page, supplier.page.getByTestId(`team-offer-terms-${offerId}`));
+  const own = await terms(supplier.page, offerId);
+  await own.getByTestId(`team-offer-terms-confirm-submit-${offerId}`).click();
+  await expect(own.getByTestId(`team-offer-terms-confirm-${offerId}`)).toContainText(said("confirmedByYou"), { timeout: 30_000 });
+  await supplier.ctx.close();
+
+  const { ctx, page } = await as(browser, "manager");
+  const url = `/lt/dashboard/company/scouting?request=${needId}`;
+  await useWorkspace(page, GAMA, url);
+  const box = await terms(page, offerId);
+  await box.getByTestId(`team-offer-terms-confirm-submit-${offerId}`).click();
+  await expect(box.getByTestId(`team-offer-terms-confirm-${offerId}`)).toContainText(said("agreedBoth"), { timeout: 30_000 });
+  // Stored, not only the button's own answer.
+  await page.goto(url);
+  const again = await terms(page, offerId);
+  await expect(again.getByTestId(`team-offer-terms-confirm-${offerId}`)).toContainText(said("agreedBoth"), { timeout: 30_000 });
+  console.info("[b2b] both sides confirmed version 2 of the terms");
   await ctx.close();
 });
 
