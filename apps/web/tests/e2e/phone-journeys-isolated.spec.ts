@@ -22,6 +22,8 @@ import {
 } from "./isolated-web-a-helpers";
 import { expectOrgBoundAddress, expectOrgBoundPage, openEducationView } from "./education-view-link";
 import { pressOnPhone } from "./press-on-phone";
+import { clickUntilVisible } from "./click-until-visible";
+import { setPreferredCountries } from "./preferred-countries";
 
 /** The profile's block that holds a section (decision 0034: one block per screen, `?tab=`). */
 function profileTabOf(hash: string): string {
@@ -1018,7 +1020,7 @@ for (const phone of PHONES) {
       ] as const) {
         const form = await openCard();
         await form.locator('select[name="availability_status"]').selectOption(status);
-        await form.locator('input[name="preferred_countries"]').fill(countries);
+        await setPreferredCountries(form, countries);
         await form.getByTestId("work-card-save").tap();
         await expect(form.getByTestId("work-card-saved").or(form.getByTestId("work-card-error")), `${status}: the save answers`).toBeVisible({
           timeout: 30_000,
@@ -1031,6 +1033,47 @@ for (const phone of PHONES) {
         proof("work card", `${status} ${countries}: answered, stored, back after a reload`);
       }
       await fitsTheScreen(page, "the work card");
+      await done();
+    });
+
+    // M-11a2: the owner's order of 2026-12-22. A fact pressed on the home opens ITS fields there;
+    // the save is stored and the home shows it, with no other page in between.
+    test(`M-11a2 (${phone.name}). the home: start date, countries and pay are pressed, changed and saved in place`, async ({ browser }) => {
+      const { page, done } = await signedInOnPhone(browser, phone, worker);
+      const stored = () =>
+        sql<{ from: string | null; countries: string | null; min: number | null; max: number | null }>(
+          `select available_from::text as "from", array_to_string(preferred_countries, ',') as countries, salary_min_eur as min, salary_max_eur as max from public.workers where profile_id = ${lit(s.profileId)}`,
+        )[0]!;
+      const day = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
+      const change = async (fact: "availability" | "location" | "pay", fill: (form: Locator) => Promise<void>) => {
+        await page.goto(`${BASE}/en/dashboard`);
+        const press = page.getByTestId(`today-fact-${fact}`);
+        const form = page.getByTestId(`work-card-fact-form-${fact}`);
+        await clickUntilVisible(press, form);
+        await expect(page, "the press stays on the home").toHaveURL(/\/en\/dashboard$/);
+        await fill(form);
+        await fitsTheScreen(page, `the home, ${fact} open`);
+        await form.getByTestId("work-card-save").tap();
+        await expect(form, `${fact}: the saved form closes`).toHaveCount(0, { timeout: 30_000 });
+        return press;
+      };
+      const start = await change("availability", async (form) => {
+        await form.locator('input[name="available_from"]').fill(day);
+      });
+      await expect.poll(() => stored().from, { message: "the start date is stored", timeout: 30_000 }).toBe(day);
+      await expect(start).toHaveAttribute("data-stated", "true");
+      const where = await change("location", (form) => setPreferredCountries(form, "NL, DE"));
+      await expect.poll(() => stored().countries, { message: "the countries are stored", timeout: 30_000 }).toBe("NL,DE");
+      await expect(where).toContainText("Netherlands, Germany");
+      const pay = await change("pay", async (form) => {
+        await form.locator('input[name="salary_min"]').fill("2100");
+        await form.locator('input[name="salary_max"]').fill("2900");
+      });
+      await expect.poll(() => [stored().min, stored().max], { message: "the pay is stored", timeout: 30_000 }).toEqual([2100, 2900]);
+      await expect(pay).toContainText(/2.?100/);
+      // One fact's save leaves the others as they were.
+      expect([stored().from, stored().countries]).toEqual([day, "NL,DE"]);
+      proof("home facts", "start date, countries and pay changed in place, stored, shown");
       await done();
     });
 
