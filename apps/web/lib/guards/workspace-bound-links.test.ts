@@ -866,7 +866,7 @@ describe("PR #4014 round 7", () => {
     const calendar = code(join(WEB, "app/[locale]/dashboard/planning/page.tsx"));
     expect(calendar).toContain('{currentOrg ? <input type="hidden" name="org" value={currentOrg} /> : null}');
     expect(calendar).toContain("return keepWorkspaceParam(qs ? `/dashboard/planning?${qs}` : \"/dashboard/planning\", opts.workspace);");
-    expect(calendar.match(/today, workspace: currentOrg \}\)/g)).toHaveLength(12);
+    expect(calendar.match(/today, workspace: currentOrg \}\)/g)).toHaveLength(13);
   });
 
   it("the inbox Quick review link keeps the inbox's `org`", () => {
