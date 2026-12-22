@@ -3047,7 +3047,7 @@ The three files on main that had no production ledger row at this reading were a
 
 ## 2026-12-22 — access checks keep their plan; withdrawn interest and "do not propose me" (#4158, #4065)
 
-- APPLIED TO PROD on 2026-12-22, 08:08–08:24 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order, after both PRs were merged. The owner approved them by number in chat on 2026-12-22, in one list of six: „Patvirtinu šių migracijų vykdymą produkcijoje: 20261221120000, 20261210091000, 20261210110000, 20261221230000, 20261221231000, 20261210161629". The other three are not in this section.
+- APPLIED TO PROD on 2026-12-22, 08:08–08:24 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order, after both PRs were merged. The owner approved them by number in chat on 2026-12-22, in one list of six: „Patvirtinu šių migracijų vykdymą produkcijoje: 20261221120000, 20261210091000, 20261210110000, 20261221230000, 20261221231000, 20261210161629". The other three are in the next section.
 
 | Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
 |---|---|---|---|---|---|
@@ -3060,3 +3060,20 @@ The three files on main that had no production ledger row at this reading were a
 - Read-back: `access_check_plan_cache_v1`: `md5(prosrc)` of its 4 functions equals the file, owner and grants unchanged. `proposal_paths_refuse_withdrawn_interest_v1`: its closing guard compared 11 functions and the policy `demand_interest_signals_demand_owner_select` with the reviewed md5 values and passed. `worker_forbids_agency_proposals_v1`: `md5(prosrc)` of its 10 functions equals the file; the table `worker_agency_proposal_blocks` has row level security on and forced, no grant to `anon` or `authenticated`, and 0 rows; its three helper functions are not executable by any client role.
 - NOT verified in production: the two flows walked in a browser.
 - Rollbacks: not run. Never run the rollback of `20261209150000` while these two are applied.
+
+## 2026-12-22 — live payments owner switch, plan paid by invoice, consent to the shown crew (#2441, #4064)
+
+- APPLIED TO PROD on 2026-12-22 by the Claude Code cloud session through Supabase MCP `apply_migration`, after the merge of each PR: the first two at 09:21 UTC, the third at 09:50 UTC, while the deploy containing #4064 was being built. Owner approval: the same list of six in chat as in the previous section.
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `live_payments_owner_switch_v1` | 20261222092113 | `20261221230000_live_payments_owner_switch_v1.sql` | `430aede7606eaf0ce45090671bbba5c0bf9d97327411152db6b68ab621c37fa8` | `6d0c403906025d3d79cb268b5e1b7033b5592a3e2a84bda490c5970c138bd181` | #2441 |
+| `organization_invoice_plan_v1` | 20261222092119 | `20261221231000_organization_invoice_plan_v1.sql` | `d66eae0aa4fad743c7a701537b4059332627fa54f79d179fe596ccd1563dd05e` | `267e7004a399aa256a9d03ad75219e494bf877b3cc4c63ca7c20cb90a5a1ce7b` | #2441 |
+| `offer_shown_crew_consent_v2` | 20261222095013 | `20261210161629_offer_shown_crew_consent_v2.sql` | `fd54d3e7ba28c7abbaca396dd1028e9e869d48265c1e53fea174f98d3b8aff5f` | `a7bd43229b3ce277eea1c93e0580b8d3085bb10c36ce64a15dde5a928c2dbb82` | #4064 |
+
+- Text sent: every statement and function body of the files, with the comments outside bodies left out. Never re-apply by repository filename.
+- Before: the md5 of every function named in the files' guards matched production; the new objects did not exist.
+- Read-back: `md5(prosrc)` of all 7 new or replaced functions equals the file. `live_payments_owner_switch_v1` is executable by the database owner only; `set_organization_invoice_plan_v1` by `service_role` only; the two offer functions v2 by `authenticated`, not `anon`. The two new nullable columns and the trigger exist.
+- **`live_payments_enabled` was read after the apply: `false`.** Neither migration switches live payments on.
+- NOT verified in production: the invoice plan given on `/dashboard/admin/billing`, and two companies confirming terms, walked in a browser.
+- Rollbacks: not run.
