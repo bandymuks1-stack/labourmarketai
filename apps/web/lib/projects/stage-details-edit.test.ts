@@ -134,11 +134,15 @@ describe("the stage row", () => {
     expect(html).not.toContain("project-stage-edit-");
   });
 
-  it("a recorded date cannot be emptied, because the update would keep it", () => {
+  // Chromium reads a half typed day (31 February on the way to 31 March) as empty:
+  // putting the recorded date back then would save a day nobody typed.
+  it("a recorded date cannot be emptied, and comes back only when the field is left empty", () => {
     const panel = readFileSync(join(__dirname, "../../components/app/project-stages-panel.tsx"), "utf8");
     expect(panel).toContain("required={stage.plannedStart !== null}");
     expect(panel).toContain("required={stage.plannedEnd !== null}");
-    expect(panel).toContain('setStart(e.target.value || (stage.plannedStart ?? ""))');
-    expect(panel).toContain('setEnd(e.target.value || (stage.plannedEnd ?? ""))');
+    expect(panel).toContain("onChange={(e) => setStart(e.target.value)}");
+    expect(panel).toContain('if (!e.target.value && !e.target.validity.badInput) setStart(stage.plannedStart ?? "");');
+    expect(panel).toContain("onChange={(e) => setEnd(e.target.value)}");
+    expect(panel).toContain('if (!e.target.value && !e.target.validity.badInput) setEnd(stage.plannedEnd ?? "");');
   });
 });

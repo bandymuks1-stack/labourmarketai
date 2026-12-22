@@ -289,14 +289,18 @@ function StageFactForm({
       ) : (
         <>
           {/* A recorded date can be moved, not removed (the update keeps the
-              stored value for an empty one): cleared, it comes back. */}
+              stored value for an empty one): left cleared, it comes back. Not
+              while typing: a day half typed also reads as empty. */}
           <Input
             autoFocus
             type="date"
             required={stage.plannedStart !== null}
             aria-label={t("plannedStartLabel")}
             value={start}
-            onChange={(e) => setStart(e.target.value || (stage.plannedStart ?? ""))}
+            onChange={(e) => setStart(e.target.value)}
+            onBlur={(e) => {
+              if (!e.target.value && !e.target.validity.badInput) setStart(stage.plannedStart ?? "");
+            }}
             className="w-auto max-sm:min-h-11 max-sm:text-base"
           />
           <Input
@@ -305,7 +309,10 @@ function StageFactForm({
             aria-label={t("plannedEndLabel")}
             value={end}
             min={start || undefined}
-            onChange={(e) => setEnd(e.target.value || (stage.plannedEnd ?? ""))}
+            onChange={(e) => setEnd(e.target.value)}
+            onBlur={(e) => {
+              if (!e.target.value && !e.target.validity.badInput) setEnd(stage.plannedEnd ?? "");
+            }}
             className="w-auto max-sm:min-h-11 max-sm:text-base"
           />
         </>
