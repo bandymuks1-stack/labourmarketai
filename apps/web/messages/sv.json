@@ -4913,7 +4913,7 @@
           "locationLabel": "Land där jag befinner mig",
           "locationHint": "LT",
           "preferredLabel": "Länder där jag vill arbeta",
-          "preferredHint": "LT, DE, NL",
+          "countryAdd": "Lägg till land",
           "salaryMinLabel": "Löneanspråk från (€/månad)",
           "salaryMaxLabel": "Löneanspråk till (€/månad)",
           "save": "Spara",

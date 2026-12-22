@@ -4913,7 +4913,7 @@
           "locationLabel": "Šalis, kurioje esu",
           "locationHint": "LT",
           "preferredLabel": "Šalys, kuriose norėčiau dirbti",
-          "preferredHint": "LT, DE, NL",
+          "countryAdd": "Pridėti šalį",
           "salaryMinLabel": "Atlyginimo lūkestis nuo (€/mėn.)",
           "salaryMaxLabel": "Atlyginimo lūkestis iki (€/mėn.)",
           "save": "Išsaugoti",

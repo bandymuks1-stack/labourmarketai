@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { X } from "lucide-react";
+import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { WORK_CARD_OPEN_EDITOR_EVENT } from "./work-card-missing-chip";
 import {
@@ -22,8 +23,10 @@ import {
   confirmWorkerCardAction,
   type WorkCardActionResult,
 } from "@/lib/worker/work-card-actions";
+import type { WorkCardFieldLabels } from "@/lib/worker/work-card-labels";
 import type { WorkCardValues } from "@/lib/worker/work-card";
 import {
+  MAX_PREFERRED_COUNTRIES,
   preferredCountriesCleared,
   type WorkCardState,
 } from "@/lib/worker/work-card-state";
@@ -64,7 +67,10 @@ export interface WorkCardLabels {
    *  (the action resolves a code or a name either way). */
   locationOptions?: ReadonlyArray<{ code: string; label: string }>;
   preferredLabel: string;
-  preferredHint: string;
+  /** The empty choice of the list a country is added from. */
+  countryAdd: string;
+  /** Accessible name of the control that takes a country off the list. */
+  countryRemove: string;
   salaryMinLabel: string;
   salaryMaxLabel: string;
   /** Plausibility note (deriveWorkCardChecks): eyebrow + the two actions. */
@@ -101,10 +107,6 @@ export function WorkCardEditor({
   checks?: WorkCardCheckItem[];
 }) {
   const [open, setOpen] = useState(false);
-  // What is typed in the preferred-countries field, so an emptied field that
-  // had saved countries is sent as an EXPLICIT clear (not as "keep").
-  const [typedCountries, setTypedCountries] = useState<string | null>(null);
-
   // Inline-dim "+" chips (availability/location/pay) open this editor via a
   // window event — they used to self-anchor to #work-card and do nothing
   // (audit PR4). Scroll after open so the expanded form is in view.
@@ -269,151 +271,9 @@ export function WorkCardEditor({
               {labels.editorTitle}
             </p>
 
-            {/* Saved figures can be CHANGED here, not cleared: the RPC keeps
-                the stored value for every empty field (coalesce). Production
-                2026-09-21: choosing "not stated" over a saved status showed
-                "Saved" while the row kept `available`. So a field that holds a
-                saved value offers no empty choice and cannot be submitted
-                empty (`required`): the form refuses what the RPC would
-                silently ignore, with no sentence about it (owner rule
-                2026-12-20). Clearing needs a write path with explicit clear
-                flags (RED follow-up). The preferred-countries list is the
-                exception: it has that explicit clear flag. */}
-            {/* kada — availability */}
-            <label className="flex flex-col gap-1 text-xs">
-              <Label>{labels.availabilityLabel}</Label>
-              <Select
-                name="availability_status"
-                defaultValue={values.availabilityStatus ?? ""}
-              >
-                {values.availabilityStatus ? null : (
-                  <option value="">{labels.availabilityOptionNone}</option>
-                )}
-                <option value="available">
-                  {labels.availabilityOptionAvailable}
-                </option>
-                <option value="busy">{labels.availabilityOptionBusy}</option>
-                <option value="unavailable">
-                  {labels.availabilityOptionUnavailable}
-                </option>
-              </Select>
-            </label>
+            <WorkCardFields values={values} labels={labels} />
 
-            <label className="flex flex-col gap-1 text-xs">
-              <Label>{labels.availableFromLabel}</Label>
-              <Input
-                type="date"
-                name="available_from"
-                defaultValue={values.availableFrom ?? ""}
-                required={values.availableFrom !== null}
-              />
-            </label>
-
-            {/* kur — location */}
-            <label className="flex flex-col gap-1 text-xs">
-              <Label>{labels.locationLabel}</Label>
-              {labels.locationOptions && labels.locationOptions.length > 0 ? (
-                <Select
-                  name="location_country"
-                  defaultValue={values.locationCountry ?? ""}
-                  data-testid="work-card-location-select"
-                  required={values.locationCountry !== null}
-                >
-                  {values.locationCountry ? null : <option value="">—</option>}
-                  {/* A saved place outside the list (an earlier free-text
-                      entry) stays selectable as itself: with no empty choice,
-                      the browser would otherwise preselect the first country
-                      and the next save would overwrite the place silently. */}
-                  {values.locationCountry &&
-                  !labels.locationOptions.some((c) => c.code === values.locationCountry) ? (
-                    <option value={values.locationCountry}>{values.locationCountry}</option>
-                  ) : null}
-                  {labels.locationOptions.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
-                    </option>
-                  ))}
-                </Select>
-              ) : (
-                <Input
-                  type="text"
-                  name="location_country"
-                  maxLength={80}
-                  placeholder={labels.locationHint}
-                  defaultValue={values.locationCountry ?? ""}
-                  required={values.locationCountry !== null}
-                />
-              )}
-            </label>
-
-            <label className="flex flex-col gap-1 text-xs">
-              <Label>{labels.preferredLabel}</Label>
-              <Input
-                type="text"
-                name="preferred_countries"
-                placeholder={labels.preferredHint}
-                defaultValue={values.preferredCountries.join(", ")}
-                onChange={(e) => setTypedCountries(e.target.value)}
-                className="uppercase"
-              />
-            </label>
-
-            {typedCountries !== null &&
-            preferredCountriesCleared(values.preferredCountries, typedCountries) ? (
-              <input type="hidden" name="preferred_countries_clear" value="1" />
-            ) : null}
-
-            {/* kiek — pay */}
-            <div className="grid grid-cols-2 gap-3">
-              <label className="flex flex-col gap-1 text-xs">
-                <Label>{labels.salaryMinLabel}</Label>
-                <Input
-                  type="number"
-                  name="salary_min"
-                  min={0}
-                  inputMode="numeric"
-                  defaultValue={values.salaryMin ?? ""}
-                  required={values.salaryMin !== null}
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-xs">
-                <Label>{labels.salaryMaxLabel}</Label>
-                <Input
-                  type="number"
-                  name="salary_max"
-                  min={0}
-                  inputMode="numeric"
-                  defaultValue={values.salaryMax ?? ""}
-                  required={values.salaryMax !== null}
-                />
-              </label>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                className="min-h-11 w-fit"
-                loading={savePending}
-                disabled={savePending}
-                data-testid="work-card-save"
-              >
-                {savePending ? labels.saving : labels.save}
-              </Button>
-              {saveState?.ok && (
-                <span className="text-xs text-state-success" role="status" data-testid="work-card-saved">
-                  {labels.saved}
-                </span>
-              )}
-              {saveState && !saveState.ok && (
-                <span className="text-xs text-state-danger" role="status" data-testid="work-card-error">
-                  {saveState.code === "needs_migration"
-                    ? labels.needsMigration
-                    : labels.errorMsg}
-                </span>
-              )}
-            </div>
+            <WorkCardSaveRow pending={savePending} state={saveState} labels={labels} />
           </form>
         )}
         {/* After a SUCCESSFUL save only — the one non-blocking ask. It decides
@@ -422,5 +282,332 @@ export function WorkCardEditor({
         {saveState?.ok ? <EmployerVisibilityAsk labels={labels.visibilityAsk} /> : null}
       </div>
     </div>
+  );
+}
+
+/** The three facts of the card a person states about their next job. */
+export type WorkCardFact = "availability" | "location" | "pay";
+
+/**
+ * THE FIELDS OF THE CARD, once. The whole card's editor shows all three
+ * groups; a fact pressed where it is read shows its own group (owner order
+ * 2026-12-22: information is changed where it is seen).
+ *
+ * Saved figures can be CHANGED here, not cleared: the RPC keeps
+ * the stored value for every empty field (coalesce). Production
+ * 2026-09-21: choosing "not stated" over a saved status showed
+ * "Saved" while the row kept `available`. So a field that holds a
+ * saved value offers no empty choice and cannot be submitted
+ * empty (`required`): the form refuses what the RPC would
+ * silently ignore, with no sentence about it (owner rule
+ * 2026-12-20). Clearing needs a write path with explicit clear
+ * flags (RED follow-up). The preferred-countries list is the
+ * exception: it has that explicit clear flag.
+ */
+function WorkCardFields({
+  values,
+  labels,
+  only,
+}: {
+  values: WorkCardValues;
+  labels: WorkCardFieldLabels;
+  only?: WorkCardFact;
+}) {
+  const shows = (fact: WorkCardFact) => only === undefined || only === fact;
+  return (
+    <>
+      {shows("availability") ? (
+        <>
+          <label className="flex flex-col gap-1 text-xs">
+            <Label>{labels.availabilityLabel}</Label>
+            <Select
+              name="availability_status"
+              defaultValue={values.availabilityStatus ?? ""}
+            >
+              {values.availabilityStatus ? null : (
+                <option value="">{labels.availabilityOptionNone}</option>
+              )}
+              <option value="available">
+                {labels.availabilityOptionAvailable}
+              </option>
+              <option value="busy">{labels.availabilityOptionBusy}</option>
+              <option value="unavailable">
+                {labels.availabilityOptionUnavailable}
+              </option>
+            </Select>
+          </label>
+
+          <label className="flex flex-col gap-1 text-xs">
+            <Label>{labels.availableFromLabel}</Label>
+            <Input
+              type="date"
+              name="available_from"
+              defaultValue={values.availableFrom ?? ""}
+              required={values.availableFrom !== null}
+            />
+          </label>
+        </>
+      ) : null}
+      {shows("location") ? (
+        <>
+          <PreferredCountriesField values={values} labels={labels} />
+          <label className="flex flex-col gap-1 text-xs">
+            <Label>{labels.locationLabel}</Label>
+            {labels.locationOptions && labels.locationOptions.length > 0 ? (
+              <Select
+                name="location_country"
+                defaultValue={values.locationCountry ?? ""}
+                data-testid="work-card-location-select"
+                required={values.locationCountry !== null}
+              >
+                {values.locationCountry ? null : <option value="">—</option>}
+                {/* A saved place outside the list (an earlier free-text
+                  entry) stays selectable as itself: with no empty choice,
+                  the browser would otherwise preselect the first country
+                  and the next save would overwrite the place silently. */}
+                {values.locationCountry &&
+                !labels.locationOptions.some(
+                  (c) => c.code === values.locationCountry,
+                ) ? (
+                  <option value={values.locationCountry}>
+                    {values.locationCountry}
+                  </option>
+                ) : null}
+                {labels.locationOptions.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Input
+                type="text"
+                name="location_country"
+                maxLength={80}
+                placeholder={labels.locationHint}
+                defaultValue={values.locationCountry ?? ""}
+                required={values.locationCountry !== null}
+              />
+            )}
+          </label>
+        </>
+      ) : null}
+      {shows("pay") ? (
+        <div className="grid grid-cols-2 gap-3">
+          <label className="flex flex-col gap-1 text-xs">
+            <Label>{labels.salaryMinLabel}</Label>
+            <Input
+              type="number"
+              name="salary_min"
+              min={0}
+              inputMode="numeric"
+              defaultValue={values.salaryMin ?? ""}
+              required={values.salaryMin !== null}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs">
+            <Label>{labels.salaryMaxLabel}</Label>
+            <Input
+              type="number"
+              name="salary_max"
+              min={0}
+              inputMode="numeric"
+              defaultValue={values.salaryMax ?? ""}
+              required={values.salaryMax !== null}
+            />
+          </label>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The countries a person would work in, by name: a list of what is chosen and
+ * one list to add from. The form still posts the same comma-separated codes.
+ */
+function PreferredCountriesField({
+  values,
+  labels,
+}: {
+  values: WorkCardValues;
+  labels: WorkCardFieldLabels;
+}) {
+  const [codes, setCodes] = useState<readonly string[]>(
+    values.preferredCountries,
+  );
+  const posted = codes.join(", ");
+  const options = labels.locationOptions ?? [];
+  const nameOf = (code: string) =>
+    options.find((o) => o.code === code)?.label ?? code;
+  const selectId = useId();
+  const addRef = useRef<HTMLSelectElement>(null);
+  // Arrow keys change a closed list on every step: from the keyboard a country
+  // is added when it is chosen (Enter, or leaving the list), not on the way.
+  const byKeyboard = useRef(false);
+  const [picked, setPicked] = useState("");
+  const add = (code: string) => {
+    setPicked("");
+    if (code)
+      setCodes((prev) => (prev.includes(code) ? prev : [...prev, code]));
+  };
+  return (
+    <div className="flex flex-col gap-2 text-xs">
+      <Label htmlFor={selectId}>{labels.preferredLabel}</Label>
+      <input type="hidden" name="preferred_countries" value={posted} />
+      {/* An emptied list is an EXPLICIT clear: a blank field means "keep". */}
+      {preferredCountriesCleared(values.preferredCountries, posted) ? (
+        <input type="hidden" name="preferred_countries_clear" value="1" />
+      ) : null}
+      {codes.length > 0 ? (
+        <ul className="flex flex-wrap gap-2" data-testid="work-card-countries">
+          {codes.map((code) => (
+            <li key={code}>
+              <Button
+                type="button"
+                variant="pill"
+                data-testid={`work-card-country-remove-${code}`}
+                aria-label={`${labels.countryRemove}: ${nameOf(code)}`}
+                onClick={() => {
+                  setCodes((prev) => prev.filter((c) => c !== code));
+                  // After the paint: a full list was disabled until now.
+                  requestAnimationFrame(() => addRef.current?.focus());
+                }}
+              >
+                {nameOf(code)}
+                <X
+                  aria-hidden
+                  strokeWidth={1.75}
+                  className="h-4 w-4 text-text-muted"
+                />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Select
+        id={selectId}
+        ref={addRef}
+        value={picked}
+        data-testid="work-card-country-add"
+        onPointerDown={() => {
+          byKeyboard.current = false;
+        }}
+        onKeyDown={(e) => {
+          byKeyboard.current = true;
+          if (e.key === "Enter" && picked) {
+            e.preventDefault();
+            add(picked);
+          }
+        }}
+        onBlur={() => add(picked)}
+        onChange={(e) => {
+          if (byKeyboard.current) setPicked(e.target.value);
+          else add(e.target.value);
+        }}
+        disabled={codes.length >= MAX_PREFERRED_COUNTRIES}
+      >
+        <option value="">{labels.countryAdd}</option>
+        {options
+          .filter((o) => !codes.includes(o.code))
+          .map((o) => (
+            <option key={o.code} value={o.code}>
+              {o.label}
+            </option>
+          ))}
+      </Select>
+    </div>
+  );
+}
+
+/** Save button and its answer — the same for the whole card and for one fact. */
+function WorkCardSaveRow({
+  pending,
+  state,
+  labels,
+}: {
+  pending: boolean;
+  state: WorkCardActionResult | null;
+  labels: WorkCardFieldLabels;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <Button
+        type="submit"
+        variant="primary"
+        size="sm"
+        className="min-h-11 w-fit"
+        loading={pending}
+        disabled={pending}
+        data-testid="work-card-save"
+      >
+        {pending ? labels.saving : labels.save}
+      </Button>
+      {state?.ok && (
+        <span
+          className="text-xs text-state-success"
+          role="status"
+          data-testid="work-card-saved"
+        >
+          {labels.saved}
+        </span>
+      )}
+      {state && !state.ok && (
+        <span
+          className="text-xs text-state-danger"
+          role="status"
+          data-testid="work-card-error"
+        >
+          {state.code === "needs_migration"
+            ? labels.needsMigration
+            : labels.errorMsg}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * ONE FACT, CHANGED WHERE IT IS READ. The same fields, the same action and
+ * the same row as the whole card; a field that is not on screen is posted
+ * nowhere, so it keeps its value. `onSaved` closes the form: the surface it
+ * was opened from already shows the new value.
+ */
+export function WorkCardFactForm({
+  fact,
+  values,
+  labels,
+  onSaved,
+}: {
+  fact: WorkCardFact;
+  values: WorkCardValues;
+  labels: WorkCardFieldLabels;
+  onSaved: () => void;
+}) {
+  const [state, action, pending] = useActionState<
+    WorkCardActionResult | null,
+    FormData
+  >(saveWorkerCardAction, null);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    formRef.current
+      ?.querySelector<HTMLElement>("input:not([type=hidden]), select")
+      ?.focus();
+  }, []);
+  useEffect(() => {
+    if (!state?.ok) return;
+    window.dispatchEvent(new Event(WORK_CARD_SAVED_EVENT));
+    onSaved();
+  }, [state, onSaved]);
+  return (
+    <form
+      ref={formRef}
+      action={action}
+      className="flex flex-col gap-4"
+      data-testid={`work-card-fact-form-${fact}`}
+    >
+      <WorkCardFields values={values} labels={labels} only={fact} />
+      <WorkCardSaveRow pending={pending} state={state} labels={labels} />
+    </form>
   );
 }

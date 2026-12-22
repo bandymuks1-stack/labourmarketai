@@ -4908,7 +4908,7 @@
           "locationLabel": "Land, jeg er i",
           "locationHint": "LT",
           "preferredLabel": "Lande, jeg gerne vil arbejde i",
-          "preferredHint": "LT, DE, NL",
+          "countryAdd": "Tilføj land",
           "salaryMinLabel": "Lønforventning fra (€/måned)",
           "salaryMaxLabel": "Lønforventning til (€/måned)",
           "save": "Gem",
