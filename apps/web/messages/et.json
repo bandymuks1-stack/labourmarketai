@@ -7199,7 +7199,12 @@
     },
     "correct": "Paranda",
     "correctCancel": "Tühista",
-    "correctHint": "Salvestamisel luuakse uus kirje ja algne jääb selle kõrvale alles — midagi ei kustutata."
+    "correctHint": "Salvestamisel luuakse uus kirje ja algne jääb selle kõrvale alles — midagi ei kustutata.",
+    "exportLink": "Laadi alla töötajate tunnid",
+    "noWorkers": "Ettevõttega ei ole veel ühendatud ühtegi töötajat.",
+    "unconnected": "Imporditud, kuid veel ühendamata: {count, plural, one {# inimene} other {# inimest}}.",
+    "unconnectedError": "Imporditud inimeste arvu ei õnnestunud lugeda.",
+    "inviteWorkers": "Kutsu töötajaid"
   },
   "companyHome": {
     "eyebrow": "Teie organisatsioon praegu",
@@ -9088,6 +9093,48 @@
   "teamDemandOffer": {
     "refusal": {
       "crew_not_available": "See brigaad ei ole selle vajaduse jaoks saadaval. Midagi ei muudetud."
+    }
+  },
+  "reports": {
+    "org": {
+      "hours": {
+        "title": "Töötajate tunnid",
+        "from": "Alates",
+        "to": "Kuni",
+        "failed": "Tunde ei õnnestunud lugeda. Proovige uuesti.",
+        "file": {
+          "columns": {
+            "worker": "Töötaja",
+            "date": "Kuupäev",
+            "site": "Objekt",
+            "project": "Projekt",
+            "hours": "Tunnid",
+            "days": "Päevad",
+            "confirmation": "Kinnitus",
+            "source": "Allikas",
+            "notCountedHours": "Arvestamata tunnid",
+            "notCountedDays": "Arvestamata päevad",
+            "notCountedReason": "Arvestamata jätmise põhjus",
+            "workerId": "Töötaja ID"
+          },
+          "unknown": "Teadmata",
+          "confirmation": {
+            "approved": "Kinnitatud",
+            "awaiting": "Ootab kinnitust",
+            "recorded": "Kirjas, kinnitamata",
+            "returned": "Tagastatud parandamiseks",
+            "rejected": "Tagasi lükatud"
+          },
+          "source": {
+            "company": "Ettevõtte arvestus",
+            "journal": "Tööpäevik"
+          },
+          "notCounted": {
+            "rejected": "Tagasi lükatud",
+            "companyRecord": "Selle päeva tunnid märkis ettevõte"
+          }
+        }
+      }
     }
   }
 }

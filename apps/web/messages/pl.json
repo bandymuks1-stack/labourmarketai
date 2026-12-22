@@ -1022,6 +1022,44 @@
       },
       "league": {
         "title": "Dywizje i ligi"
+      },
+      "hours": {
+        "title": "Godziny pracowników",
+        "from": "Od",
+        "to": "Do",
+        "failed": "Nie udało się odczytać godzin. Proszę spróbować ponownie.",
+        "file": {
+          "columns": {
+            "worker": "Pracownik",
+            "date": "Data",
+            "site": "Obiekt",
+            "project": "Projekt",
+            "hours": "Godziny",
+            "days": "Dni",
+            "confirmation": "Potwierdzenie",
+            "source": "Źródło",
+            "notCountedHours": "Godziny niewliczone",
+            "notCountedDays": "Dni niewliczone",
+            "notCountedReason": "Powód niewliczenia",
+            "workerId": "ID pracownika"
+          },
+          "unknown": "Nieznane",
+          "confirmation": {
+            "approved": "Potwierdzono",
+            "awaiting": "Czeka na potwierdzenie",
+            "recorded": "Zapisano, niepotwierdzone",
+            "returned": "Zwrócono do poprawy",
+            "rejected": "Odrzucono"
+          },
+          "source": {
+            "company": "Ewidencja firmy",
+            "journal": "Dziennik pracy"
+          },
+          "notCounted": {
+            "rejected": "Odrzucono",
+            "companyRecord": "Godziny za ten dzień zapisała firma"
+          }
+        }
       }
     },
     "journalWindow": {
@@ -18438,7 +18476,12 @@
     "correct": "Popraw",
     "correctCancel": "Anuluj",
     "correctHint": "Zapis tworzy nowy wpis, a pierwotny pozostaje obok — nic nie jest usuwane.",
-    "rejectedNotCounted": "odrzucone, niewliczone"
+    "rejectedNotCounted": "odrzucone, niewliczone",
+    "exportLink": "Pobierz godziny pracowników",
+    "noWorkers": "Do firmy nie jest jeszcze przypisany żaden pracownik.",
+    "unconnected": "Zaimportowano, ale jeszcze nie połączono: {count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}.",
+    "unconnectedError": "Nie udało się odczytać liczby zaimportowanych osób.",
+    "inviteWorkers": "Zaproś pracowników"
   },
   "oauthConsent": {
     "title": "Potwierdź dostęp",

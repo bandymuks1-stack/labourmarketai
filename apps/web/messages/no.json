@@ -7199,7 +7199,12 @@
     },
     "correct": "Rett",
     "correctCancel": "Avbryt",
-    "correctHint": "Lagring oppretter en ny oppføring, og den opprinnelige beholdes ved siden av — ingenting slettes."
+    "correctHint": "Lagring oppretter en ny oppføring, og den opprinnelige beholdes ved siden av — ingenting slettes.",
+    "exportLink": "Last ned arbeidstakernes timer",
+    "noWorkers": "Ingen arbeidstaker er knyttet til bedriften ennå.",
+    "unconnected": "Importert, men ennå ikke tilknyttet: {count, plural, one {# person} other {# personer}}.",
+    "unconnectedError": "Antallet importerte personer kunne ikke leses.",
+    "inviteWorkers": "Inviter arbeidstakere"
   },
   "companyHome": {
     "eyebrow": "Organisasjonen din nå",
@@ -9088,6 +9093,48 @@
   "teamDemandOffer": {
     "refusal": {
       "crew_not_available": "Dette arbeidslaget er ikke tilgjengelig for dette behovet. Ingenting ble endret."
+    }
+  },
+  "reports": {
+    "org": {
+      "hours": {
+        "title": "Arbeidstakernes timer",
+        "from": "Fra",
+        "to": "Til",
+        "failed": "Timene kunne ikke leses. Prøv igjen.",
+        "file": {
+          "columns": {
+            "worker": "Arbeidstaker",
+            "date": "Dato",
+            "site": "Arbeidssted",
+            "project": "Prosjekt",
+            "hours": "Timer",
+            "days": "Dager",
+            "confirmation": "Bekreftelse",
+            "source": "Kilde",
+            "notCountedHours": "Timer som ikke er talt med",
+            "notCountedDays": "Dager som ikke er talt med",
+            "notCountedReason": "Hvorfor ikke talt med",
+            "workerId": "Arbeidstaker-ID"
+          },
+          "unknown": "Ukjent",
+          "confirmation": {
+            "approved": "Bekreftet",
+            "awaiting": "Venter på bekreftelse",
+            "recorded": "Registrert, ikke bekreftet",
+            "returned": "Sendt tilbake for retting",
+            "rejected": "Avvist"
+          },
+          "source": {
+            "company": "Bedriftens registrering",
+            "journal": "Arbeidsjournal"
+          },
+          "notCounted": {
+            "rejected": "Avvist",
+            "companyRecord": "Bedriften har registrert timer for dagen"
+          }
+        }
+      }
     }
   }
 }

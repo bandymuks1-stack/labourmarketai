@@ -1022,6 +1022,44 @@
       },
       "league": {
         "title": "Divisioner og ligaer"
+      },
+      "hours": {
+        "title": "Medarbejdernes timer",
+        "from": "Fra",
+        "to": "Til",
+        "failed": "Timerne kunne ikke læses. Prøv igen.",
+        "file": {
+          "columns": {
+            "worker": "Arbejdstager",
+            "date": "Dato",
+            "site": "Objekt",
+            "project": "Projekt",
+            "hours": "Timer",
+            "days": "Dage",
+            "confirmation": "Bekræftelse",
+            "source": "Kilde",
+            "notCountedHours": "Timer, der ikke er talt med",
+            "notCountedDays": "Dage, der ikke er talt med",
+            "notCountedReason": "Hvorfor ikke talt med",
+            "workerId": "Medarbejder-id"
+          },
+          "unknown": "Ukendt",
+          "confirmation": {
+            "approved": "Bekræftet",
+            "awaiting": "Afventer bekræftelse",
+            "recorded": "Registreret, ikke bekræftet",
+            "returned": "Sendt tilbage til rettelse",
+            "rejected": "Afvist"
+          },
+          "source": {
+            "company": "Virksomhedens registrering",
+            "journal": "Arbejdsjournal"
+          },
+          "notCounted": {
+            "rejected": "Afvist",
+            "companyRecord": "Virksomheden har registreret timer for dagen"
+          }
+        }
       }
     },
     "journalWindow": {
@@ -17977,7 +18015,12 @@
     "correct": "Ret",
     "correctCancel": "Annullér",
     "correctHint": "Ved at gemme oprettes en ny post, og den oprindelige bevares ved siden af — intet slettes.",
-    "rejectedNotCounted": "afvist, tælles ikke med"
+    "rejectedNotCounted": "afvist, tælles ikke med",
+    "exportLink": "Hent medarbejdernes timer",
+    "noWorkers": "Ingen medarbejder er tilknyttet virksomheden endnu.",
+    "unconnected": "Importeret, men endnu ikke tilknyttet: {count, plural, one {# person} other {# personer}}.",
+    "unconnectedError": "Antallet af importerede personer kunne ikke læses.",
+    "inviteWorkers": "Inviter medarbejdere"
   },
   "oauthConsent": {
     "title": "Bekræft adgang",

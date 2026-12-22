@@ -17,7 +17,7 @@ import {
   timesheetPeriodDays,
   timesheetPeriodOverlaps,
   type TimesheetLine,
-  type TimesheetRow,
+  type TimesheetExportSheet,
 } from "@/lib/timesheets/timesheets-model";
 
 function line(partial: Partial<TimesheetLine>): TimesheetLine {
@@ -132,10 +132,12 @@ describe("snapshot parsing (defensive, never guessing)", () => {
 });
 
 describe("CSV export carries REAL hours", () => {
-  const sheet: TimesheetRow = {
+  const sheet: TimesheetExportSheet = {
     id: "t-1",
     organizationId: "o-1",
     workerId: "w-1",
+    workerName: "Jonas Jonaitis",
+    organizationName: "Statyba",
     periodStart: "2026-08-01",
     periodEnd: "2026-08-31",
     status: "approved",
@@ -161,6 +163,7 @@ describe("CSV export carries REAL hours", () => {
     const csv = buildTimesheetCsv(sheet);
     const rows = csv.trim().split("\r\n");
     expect(rows[0]).toContain("hours");
+    expect(rows[1].startsWith("Jonas Jonaitis,Statyba,")).toBe(true); // whose hours, for whom
     expect(rows[1]).toContain("8"); // real hours on the line
     expect(rows[1]).toContain('"Site ""A"", hall"'); // RFC-4180 quoting
     expect(rows[2]).toContain("1.5"); // 90 minutes as hours
@@ -169,7 +172,7 @@ describe("CSV export carries REAL hours", () => {
   });
 
   it("an empty sheet exports honestly: header + zero total, no fake rows", () => {
-    const empty: TimesheetRow = {
+    const empty: TimesheetExportSheet = {
       ...sheet,
       snapshot: {
         computedAt: null,
@@ -185,9 +188,9 @@ describe("CSV export carries REAL hours", () => {
     expect(rows[1]).toContain("0");
   });
 
-  it("filename is period-stable", () => {
+  it("filename names the worker and the period", () => {
     expect(timesheetCsvFilename(sheet)).toBe(
-      "timesheet-2026-08-01-2026-08-31.csv",
+      "timesheet-jonas-jonaitis-2026-08-01-2026-08-31.csv",
     );
   });
 });
