@@ -274,7 +274,10 @@ function patchHunks(patch) {
   if (typeof patch !== "string" || patch === "" || patch.includes("\r")) return null;
   const hunks = [];
   for (const line of patch.split("\n")) {
-    if (line.startsWith("@@")) { hunks.push([]); continue; }
+    if (line.startsWith("@@")) {
+      hunks.push(Object.assign([], { start: Number(/^@@ -\d+(?:,\d+)? \+(\d+)/.exec(line)?.[1]) }));
+      continue;
+    }
     if (!hunks.length) return null;
     if (line === "\\ No newline at end of file") continue;
     const kind = line[0];
@@ -317,16 +320,32 @@ function workflowPinPatch(patch) {
   return pairs > 0;
 }
 
+// The top-level section a hunk of the head's package.json starts in, or null
+// when the hunk does not match that file line for line.
+function sectionAt(manifest, hunk) {
+  if (typeof manifest !== "string" || !safeId(hunk.start)) return null;
+  const lines = manifest.split("\n");
+  const after = hunk.filter((line) => line.kind !== "-");
+  if (!after.every((line, i) => lines[hunk.start - 1 + i] === line.text)) return null;
+  const open = [];
+  for (const line of lines.slice(0, hunk.start - 1)) {
+    if (/^[ \t]*[}\]]/.test(line)) open.pop();
+    if (/[{[][ \t]*$/.test(line)) open.push(sectionOpen.exec(line)?.[1] ?? "");
+  }
+  return open.length === 2 ? open[1] : "";
+}
+
 // package.json: every changed line is a version entry inside a dependency
 // section, changed in a -/+ pair for the same package, or the packageManager
-// pin. The enclosing section must be visible in the hunk's own context;
-// otherwise the change cannot be placed and is charged.
-function packageVersionPatch(patch) {
+// pin. The enclosing section must be visible in the hunk's own context or in
+// the head's file, because GitHub's three context lines rarely reach the
+// section name. A change that cannot be placed is charged.
+function packageVersionPatch(patch, manifest) {
   const hunks = patchHunks(patch);
   if (!hunks) return false;
   let pairs = 0;
   for (const hunk of hunks) {
-    let section = null; // unknown until an opener is seen in this hunk
+    let section = sectionAt(manifest, hunk);
     let run = null;
     const closeRun = () => {
       if (!run) return true;
@@ -360,27 +379,31 @@ function packageVersionPatch(patch) {
   return pairs > 0;
 }
 
-function dependencyFile(file) {
+function dependencyFile(file, manifests) {
   const name = file?.filename;
   if (typeof name !== "string" || (file.previous_filename !== undefined && file.previous_filename !== name)) return false;
   // Only modified files: an added, removed or renamed lockfile or manifest is charged.
   if (file.status !== "modified") return false;
   if (lockFile.test(name)) return true;
-  if (packageFile.test(name)) return packageVersionPatch(file.patch);
+  if (packageFile.test(name)) return packageVersionPatch(file.patch, manifests?.get(name));
   return workflowFile.test(name) && workflowPinPatch(file.patch);
 }
 
-/** Every changed file is a dependency manifest, a lockfile or a workflow `uses:` pin bump. */
-export function dependabotScope(files) {
-  return Array.isArray(files) && files.length > 0 && files.length < maxPullFiles && files.every(dependencyFile);
+/**
+ * Every changed file is a dependency manifest, a lockfile or a workflow `uses:` pin bump.
+ * `manifests` maps a package.json path to its text at the PR's head.
+ */
+export function dependabotScope(files, manifests) {
+  return Array.isArray(files) && files.length > 0 && files.length < maxPullFiles &&
+    files.every((file) => dependencyFile(file, manifests));
 }
 
 /**
  * Record a PR as Dependabot's only when its commits are Dependabot's own and
  * verified AND its changed files stay within a dependency bump. Returns the verdict.
  */
-export function verifyDependabotPull(pr, commits, files) {
-  if (!verifyDependabotCommits(pr, commits) || !dependabotScope(files)) return false;
+export function verifyDependabotPull(pr, commits, files, manifests) {
+  if (!verifyDependabotCommits(pr, commits) || !dependabotScope(files, manifests)) return false;
   dependabotVerified.add(pr);
   return true;
 }
@@ -390,16 +413,38 @@ function isDependabotPull(pr) {
 }
 
 // Parked (owner order 2026-12-09): a project-branch draft PR bound to exactly
-// one WAITING claim with the same number, branch and opening. A draft flag
-// alone proves nothing: unclaimed, ACTIVE-bound, ready and fork PRs are charged.
-// A parked PR cannot take commits or leave draft until it is re-activated.
+// one WAITING claim with the same number and branch, for this PR's creation or
+// a later reopening. A draft flag alone proves nothing: unclaimed, ACTIVE-bound,
+// ready and fork PRs are charged. Marking the PR ready for review ends parking
+// and needs a free place, so no register write is required to continue it.
 function parkedPull(pr, claims) {
   if (!projectPull(pr) || pr.draft !== true) return false;
   const bound = claims.filter((c) => c.pull === pr.number || c.branch === pr.head.ref);
   if (bound.length !== 1) return false;
   const [c] = bound;
   return c.state === "WAITING" && c.pull === pr.number && c.branch === pr.head.ref &&
-    (c.openedAt == null || c.openedAt === pr.created_at);
+    (c.openedAt == null || c.openedAt >= pr.created_at);
+}
+
+// A claim bound to a PR that is no longer open (merged or closed) holds nothing:
+// no place, no item and no branch. The register writer still finishes it later.
+// `pulls` is the complete list of open PRs.
+function liveClaims(claims, pulls) {
+  return claims.filter((claim) => !claim.pull || pulls.some((pr) => pr.number === claim.pull));
+}
+
+// An unclaimed draft that names a work item is its own reservation and is being
+// worked on, so it uses an active place. Ready for review is waiting (§1.2).
+function selfReservedDraft(pr, claims) {
+  return pr.draft === true && pr.head.repo?.full_name === repo && readItem(pr.body) !== null &&
+    !claims.some((claim) => claim.pull === pr.number || (claim.state === "ACTIVE" && claim.branch === pr.head.ref));
+}
+
+// Places go in order of opening, so a later PR can never push out an earlier
+// one. A PR whose creation time cannot be read counts as earlier (fail closed).
+function openedAfter(candidate, pull, placedAt) {
+  return gitHubTimestamp(candidate.created_at) && gitHubTimestamp(placedAt) &&
+    (candidate.created_at > placedAt || (candidate.created_at === placedAt && candidate.number > pull.number));
 }
 
 // A bound ACTIVE or WAITING claim cannot finish while its PR is open.
@@ -437,10 +482,10 @@ export function countAgentQueue({ pulls, claims, queue }) {
   return counts;
 }
 
-/** Report line: ACTIVE reservations without an open PR also hold a queue place. */
+/** Report line: ACTIVE reservations whose PR is not open yet also hold a queue place. */
 export function queueSummary({ pulls, claims, queue }) {
   const counts = countAgentQueue({ pulls, claims, queue });
-  const reserved = claims.filter((claim) => claim.state === "ACTIVE" && !pulls.some((pr) =>
+  const reserved = liveClaims(claims, pulls).filter((claim) => claim.state === "ACTIVE" && !pulls.some((pr) =>
     projectPull(pr) && pr.head.ref === claim.branch &&
     (claim.pull ? pr.number === claim.pull : readItem(pr.body) === claim.item))).length;
   return `active queue ${counts.charged + reserved}/${openLimit}, historical ${counts.historical}` +
@@ -496,22 +541,43 @@ function hasIncidentApproval({ pull, item, branch, comments, owner, now }) {
 }
 
 export function evaluateAdmission({
-  pull = null, action = "", reserving = false, resuming = false,
+  pull = null, action = "", reserving = false, resuming = false, claimRequired = false,
   item = readItem(pull?.body), branch = pull?.head.ref,
-  openedAt = pull?.created_at, reopened = action === "reopened",
-  session, pulls, claims, queue, coordination, functions, owner, comments = [], now = Date.now(),
+  openedAt = pull?.created_at, reopened = action === "reopened", readyAt = null,
+  session, pulls, claims: registered, queue, coordination, functions, owner, comments = [], now = Date.now(),
 }) {
   const pins = verifiedQueues.get(queue);
   const pinned = pull && pins?.has(pull.number);
+  const claims = liveClaims(registered, pull ? [...pulls, pull] : pulls);
+  const others = pulls.filter((candidate) => candidate.number !== pull?.number);
+  const own = claims.filter((claim) => claim.item === item && claim.branch === branch);
   const fromBacklog = pinned && !claims.some((c) => !c.parked && c.pull === pull.number &&
     c.branch === pull.head.ref && c.openedAt === openedAt);
-  // Parked work takes no commits and stays a draft until it is re-activated.
-  if (pull && !resuming && (action === "synchronize" || action === "ready_for_review") &&
-      claims.some((c) => c.state === "WAITING" && c.pull === pull.number)) {
-    return ["Parked work: activate before changing it."];
+  const pullClass = pull && queueClass(pull, registered, pins);
+  const waiting = Boolean(pull) && claims.some((c) => c.state === "WAITING" && c.pull === pull.number);
+  // A parked draft holds no place, so commits wait until it takes one again.
+  if (!resuming && waiting && pull.draft === true && action === "synchronize") {
+    return ["This PR is parked. Mark it ready for review to take a free place, then continue."];
   }
+
+  // Work that already holds a place is measured only against the PRs opened
+  // before it. A paused PR that left draft holds its place from that moment.
+  const placedAt = waiting && readyAt > openedAt ? readyAt : openedAt;
+  const takesNewPlace = !pull || (resuming && (fromBacklog || pullClass === "parked"));
+  const counted = takesNewPlace ? others : others.filter((candidate) => !openedAfter(candidate, pull, placedAt));
+  const exception = hasIncidentApproval({ pull, item, branch, comments, owner, now });
+  const placeProblems = () => {
+    const unopened = claims.filter((claim) => claim.state === "ACTIVE" && !own.includes(claim) &&
+      !pulls.some((candidate) => candidate.head.repo?.full_name === repo && candidate.head.ref === claim.branch &&
+        (claim.pull ? candidate.number === claim.pull : readItem(candidate.body) === claim.item)));
+    const used = countAgentQueue({ pulls: counted, claims: registered, queue }).charged + unopened.length;
+    return !exception && used >= openLimit
+      ? [`All ${openLimit} open PR slots are in use, including drafts and reserved branches.`] : [];
+  };
+
   if (pull && pull.number <= lastLegacyPull && !reopened && !resuming) {
-    if (!fromBacklog || queueClass(pull, claims, pins) === "historical") return [];
+    if (pullClass === "historical") return [];
+    if (!fromBacklog) return waiting && pull.draft !== true && readyAt ? placeProblems() : [];
     return ["A changed historical PR needs a signed queue activation before admission."];
   }
   if (pull && pull.head.repo?.full_name !== repo) return ["Admission requires a branch in the project repository."];
@@ -519,8 +585,6 @@ export function evaluateAdmission({
   // other CI checks still apply. Never an exemption for an agent claim on it.
   // Only with a verified queue; without one Dependabot is admitted as on main.
   if (pull && pins && isDependabotPull(pull) && !reserving && !resuming) return [];
-  const others = pulls.filter((candidate) => candidate.number !== pull?.number);
-  const own = claims.filter((claim) => claim.item === item && claim.branch === branch);
   const problems = [];
   if (!knownItem(item, coordination, functions)) problems.push("Use one existing register ID in the Work item field.");
   if (!branchPattern.test(String(branch))) problems.push("Use a named branch in the project repository.");
@@ -532,7 +596,10 @@ export function evaluateAdmission({
   }
   if (!resuming && pull && action !== "opened" && action !== "reopened" &&
       own.length === 1 && own[0].pull === pull.number &&
-      openedAt && own[0].openedAt === openedAt) return problems;
+      openedAt && own[0].openedAt === openedAt) {
+    // Admitted work continues. Paused work that left draft took its place again then.
+    return own[0].state === "WAITING" && pull.draft !== true && readyAt ? [...problems, ...placeProblems()] : problems;
+  }
   if (reserving && own.length > 0) problems.push("This item already has a reservation.");
   if (session && own.some((claim) => claim.session !== session)) {
     problems.push("This coordination claim belongs to a different session.");
@@ -540,34 +607,34 @@ export function evaluateAdmission({
   if (resuming && (own.length > 1 || (own[0]?.pull && own[0].pull !== pull.number))) {
     problems.push("The existing PR has a conflicting coordination claim.");
   }
-  if (resuming && (pull.number > lastLegacyPull || reopened) &&
+  // An unclaimed open PR that names its item is its own reservation, so a
+  // session may claim it under the same checks as the PR's own admission.
+  const adopting = resuming && own.length === 0 && (pull.number > lastLegacyPull || reopened) &&
+    readItem(pull.body) === item && Boolean(openedAt);
+  if (resuming && !adopting && (pull.number > lastLegacyPull || reopened) &&
       (own[0]?.pull !== pull.number || !openedAt || own[0].openedAt !== openedAt)) {
     problems.push("This opening period needs a completed admission before work can resume.");
   }
-  if (!reserving && !resuming && (own.length !== 1 || own[0].state !== "ACTIVE" ||
-      (own[0].pull && own[0].pull !== pull?.number))) {
+  // A PR reserves itself: its item and branch are free (checked above) and the
+  // places below are too. Before a PR exists, and to bind a claim, one ACTIVE
+  // claim is still required.
+  const claimed = own.length === 1 && own[0].state === "ACTIVE" && (!own[0].pull || own[0].pull === pull?.number);
+  if (!reserving && !resuming && !claimed && (!pull || claimRequired || own.length > 1)) {
     problems.push("Reserve one ACTIVE claim in the existing coordination issue before starting.");
   }
 
-  const exception = hasIncidentApproval({ pull, item, branch, comments, owner, now });
-  const otherQueue = countAgentQueue({ pulls: others, claims, queue });
-  const queued = otherQueue.charged;
-  const resumingParked = resuming && pull && queueClass(pull, claims, pins) === "parked";
   const admittingNew = reserving || action === "opened" || action === "reopened" ||
     (resuming && own[0]?.state !== "ACTIVE");
-  if (!exception && admittingNew && otherQueue.parked > parkedLimit) {
+  if (!exception && admittingNew && countAgentQueue({ pulls: others, claims: registered, queue }).parked > parkedLimit) {
     problems.push(`Parked work is over the limit of ${parkedLimit}. Finish or close parked work first.`);
   }
-  const unfinishedReservations = claims.filter((claim) =>
-    claim.state === "ACTIVE" && !own.includes(claim) && !pulls.some((candidate) =>
-      candidate.head.repo?.full_name === repo && candidate.head.ref === claim.branch &&
-      (claim.pull ? candidate.number === claim.pull : readItem(candidate.body) === claim.item)),
-  );
-  if (!exception && (!resuming || fromBacklog || resumingParked) && queued + unfinishedReservations.length >= openLimit) {
-    problems.push(`All ${openLimit} open PR slots are in use, including drafts and reserved branches.`);
-  }
+  if (!resuming || takesNewPlace || adopting || (own[0]?.state === "WAITING" && readyAt)) problems.push(...placeProblems());
+
   const usingNewSlot = reserving || (resuming && own[0]?.state !== "ACTIVE");
-  const active = claims.filter((claim) => claim.state === "ACTIVE").length + Number(usingNewSlot);
+  const selfReserving = Boolean(pull) && !resuming && !claimed && pull.draft === true;
+  const drafts = usingNewSlot || selfReserving
+    ? (selfReserving ? counted : others).filter((candidate) => selfReservedDraft(candidate, claims)).length : 0;
+  const active = claims.filter((claim) => claim.state === "ACTIVE").length + drafts + Number(usingNewSlot || selfReserving);
   if (!exception && active > activeLimit && (!resuming || usingNewSlot)) {
     problems.push(`All ${activeLimit} active slots are in use. Release a slot before admitting additional work.`);
   }
@@ -707,7 +774,13 @@ export function evaluateClaimTransition({ snapshot, request, actor }) {
     ...snapshot, pull, item, branch, session: actor.session, comments: [],
     claims: !pull && current ? snapshot.claims.filter((entry) => entry !== current) : snapshot.claims,
     reserving: !pull, resuming: Boolean(pull), openedAt: opening?.openedAt, reopened: opening?.reopened,
+    readyAt: opening?.readyAt,
   });
+  // The signed snapshot itself may never hold more ACTIVE claims than the limit,
+  // or both gates refuse it, so claims of closed PRs are finished first.
+  if (!problems.length && snapshot.claims.filter((entry) => entry !== current && entry.state === "ACTIVE").length >= activeLimit) {
+    return rejectTransition("WIP_FINISH_CLOSED_CLAIMS_FIRST");
+  }
   return transitionResult(problems, {
     item, branch, session: actor.session, state: "ACTIVE",
     pull: pull?.number ?? null, openedAt: opening?.openedAt ?? null,
@@ -738,7 +811,7 @@ export function evaluateOpeningBinding({ snapshot, pull, opening }) {
     return rejectTransition("WIP_CONFLICTING_CLAIM");
   }
   const problems = evaluateAdmission({
-    ...snapshot, pull: live, item, branch, comments: [],
+    ...snapshot, pull: live, item, branch, comments: [], claimRequired: true,
     action: opening.reopened ? "reopened" : "opened", openedAt: opening.openedAt, reopened: opening.reopened,
   });
   if (problems.length || !current) return transitionResult(problems, null);
@@ -762,14 +835,27 @@ export function registerExecutor(wipExecutor) {
   return wipExecutor?.enabled === false ? undefined : wipExecutor;
 }
 
-// Read each Dependabot-looking PR's commits and changed files once. Any read
-// error leaves the PR unverified, so it is charged and needs full admission.
-export function loadDependabotEvidence(pulls, readPages = apiPages) {
+function apiText(path) {
+  return execFileSync("gh", ["api", "-H", "Accept: application/vnd.github.raw+json", path], {
+    encoding: "utf8", maxBuffer: 64 * 1024 * 1024,
+  });
+}
+
+// Read each Dependabot-looking PR's commits and changed files once, and a
+// changed package.json at the head only when its patch does not show the
+// section. Any read error leaves the PR unverified, so it is charged and needs
+// full admission.
+export function loadDependabotEvidence(pulls, readPages = apiPages, readText = apiText) {
   for (const pr of pulls) {
     if (!dependabotIdentity(pr)) continue;
     try {
       const base = "repos/" + repo + "/pulls/" + pr.number;
-      verifyDependabotPull(pr, readPages(base + "/commits?per_page=100"), readPages(base + "/files?per_page=100"));
+      const commits = readPages(base + "/commits?per_page=100");
+      const files = readPages(base + "/files?per_page=100");
+      if (verifyDependabotPull(pr, commits, files) || !verifyDependabotCommits(pr, commits)) continue;
+      const names = files.map((file) => file?.filename).filter((name) => packageFile.test(name));
+      verifyDependabotPull(pr, commits, files, new Map(names.map((name) =>
+        [name, readText("repos/" + repo + "/contents/" + name + "?ref=" + pr.head.sha)])));
     } catch { /* unverified: charged */ }
   }
   return pulls;
@@ -805,10 +891,15 @@ export function openingPeriod(pull, action, readPages = apiPages) {
     throw new Error("WIP_UNVERIFIED_OPENING");
   }
   if (action === "reopened" && !lastReopen) throw new Error("Reopen is not visible in the GitHub snapshot yet.");
+  // The event list can lag the ready_for_review event itself; the PR's own
+  // update time then stands in for it.
+  const readyAt = [...events.filter((entry) => entry.event === "ready_for_review").map((entry) => entry.created_at),
+    ...(action === "ready_for_review" ? [pull.updated_at] : [])].filter(gitHubTimestamp).sort().at(-1) ?? null;
   return {
     reopened: action === "reopened" || Boolean(lastReopen && lastReopen >= intakePolicyStart),
     openedAt: lastReopen ?? pull.created_at,
     lastReopenedAt: lastReopen ?? null,
+    readyAt,
   };
 }
 

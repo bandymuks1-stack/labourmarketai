@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { QUEUE_CUTOVER, countAgentQueue, dependabotScope, loadDependabotEvidence, verifyDependabotCommits, verifyDependabotPull, encodeCoordinatorRegister, evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, queueBaselineDrift, queueSummary, readClaims, readWorkRegistry, registerExecutor } from "./work-in-progress.mjs";
+import { QUEUE_CUTOVER, countAgentQueue, dependabotScope, loadDependabotEvidence, verifyDependabotCommits, verifyDependabotPull, encodeCoordinatorRegister, evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, openingPeriod, queueBaselineDrift, queueSummary, readClaims, readWorkRegistry, registerExecutor } from "./work-in-progress.mjs";
 
 const owner = "owner";
 const sha = "a".repeat(40);
@@ -60,8 +61,8 @@ test("waiting work frees its active slot; only a WAITING-bound draft is parked o
   // WAITING + draft: parked, so the open slot stays free.
   assert.deepEqual(countAgentQueue({ pulls: drafts, claims }), { charged: 0, historical: 0, dependabot: 0, parked: OPEN });
   assert.deepEqual(check({ pulls: [...drafts, pr], claims, pull: pr, action: "opened" }), []);
-  // WAITING + ready for review: charged.
-  const ready = drafts.map((p) => ({ ...p, draft: false }));
+  // WAITING + ready for review: charged. (Opened before this PR, so ahead of it.)
+  const ready = drafts.map((p) => ({ ...p, draft: false, created_at: "2026-12-05T09:00:00Z" }));
   assert.match(check({ pulls: [...ready, pr], claims, pull: pr, action: "opened" }).join(), /20 open/);
   // ACTIVE + draft: charged.
   const activeBound = [...drafts.map((p) => ({ ...parkClaim(p), state: "ACTIVE" })), claim];
@@ -79,9 +80,12 @@ test("legacy repairs and admitted remediation continue; reopening must qualify",
   const old = { ...pr, number: 3900 };
   assert.deepEqual(check({ pulls: backlog, claims: active, pull: old, action: "synchronize" }), []);
   assert.match(check({ pulls: backlog, pull: old, action: "reopened" }).join(), /20 open/);
-  // An ACTIVE bound PR keeps taking commits above the cap; a WAITING (parked) one does not.
-  assert.deepEqual(check({ pulls: backlog, claims: [{ ...claim, pull: pr.number, openedAt }], pull: pr, action: "synchronize" }), []);
-  assert.match(check({ pulls: backlog, claims: [{ ...claim, state: "WAITING", pull: pr.number, openedAt }], pull: pr, action: "synchronize" }).join(), /Parked work: activate/);
+  // An admitted PR keeps taking commits above the cap, ACTIVE or WAITING; only a parked draft does not.
+  for (const state of ["ACTIVE", "WAITING"]) {
+    assert.deepEqual(check({ pulls: backlog, claims: [{ ...claim, state, pull: pr.number, openedAt }], pull: pr, action: "synchronize" }), []);
+  }
+  assert.match(check({ pulls: backlog, claims: [{ ...claim, state: "WAITING", pull: pr.number, openedAt }],
+    pull: { ...pr, draft: true }, action: "synchronize" }).join(), /This PR is parked/);
 });
 test("incident exception requires an unedited owner comment scoped to the claim and SHA", () => {
   const approval = "owner-wip-incident OI-12 " + sha + " 2026-12-05T12:00:00Z";
@@ -290,7 +294,7 @@ test("existing admitted work resumes above the open PR limit but cannot consume 
     ["WIP_STALE_BINDING"]);
 });
 
-test("a legacy PR can be adopted while a new or reopened PR requires an admitted reservation", () => {
+test("a legacy PR can be adopted; a new or reopened PR is adopted only under its own admission checks", () => {
   const legacy = { ...live, number: 4017, body: "" };
   const old = { ...opening, number: legacy.number };
   const snapshot = { pulls: [legacy, ...backlog], openings: { [legacy.number]: old } };
@@ -301,8 +305,15 @@ test("a legacy PR can be adopted while a new or reopened PR requires an admitted
   assert.deepEqual(transition("reserve", {}, { ...snapshot, openings: {} }).problems,
     ["WIP_UNVERIFIED_OPENING"]);
   for (const [candidate, lifecycle] of [[live, opening], [legacy, { ...old, reopened: true }]]) {
-    assert.match(transition("reserve", {}, { pulls: [candidate], openings: { [candidate.number]: lifecycle } })
-      .problems.join(), /completed admission/);
+    const adopt = (values) => transition("reserve", {}, { openings: { [candidate.number]: lifecycle }, ...values });
+    const named = { ...candidate, body: "Work item: OI-12" };
+    assert.deepEqual(adopt({ pulls: [named] }).claim, { ...bound, pull: candidate.number });
+    // It names its item, its item is free, and both limits hold.
+    assert.match(adopt({ pulls: [{ ...candidate, body: "" }] }).problems.join(), /completed admission/);
+    assert.match(adopt({ pulls: [named, { ...live, number: 4099, head: { ...live.head, ref: "fix/copy" } }] })
+      .problems.join(), /existing open PR/);
+    assert.match(adopt({ pulls: [named, ...backlog] }).problems.join(), /20 open/);
+    assert.match(adopt({ pulls: [named], claims: active }).problems.join(), /10 active/);
   }
   assert.deepEqual(transition("reserve", {}, { ...snapshot, pulls: [{ ...legacy, body: "Work item: FN-2.13" }] })
     .problems, ["WIP_WRONG_WORK_ITEM"]);
@@ -566,8 +577,7 @@ test("decision B: exact Dependabot needs no register ID or slot; humans and othe
     pulls: deps, pull: deps[0], resuming: true, session: "s9", openedAt: deps[0].created_at }).join(), /10 active/);
 });
 
-test("the live executor is enabled and verified; a disabled one keeps both gates on the owner's lines", async () => {
-  const { readFileSync } = await import("node:fs");
+test("the live executor is enabled and verified; a disabled one keeps both gates on the owner's lines", () => {
   const list = JSON.parse(readFileSync(new URL("../protected-paths.json", import.meta.url), "utf8"));
   // Live list: enabled, pinned to the App's own comment, so both gates verify it.
   assert.equal(list.wipExecutor.enabled, true);
@@ -771,9 +781,11 @@ test("parking needs exactly one matching WAITING claim on a project-branch draft
   // An unclaimed draft is charged.
   assert.equal(classOf([p], []).charged, 1);
   // A mismatched branch, number or opening is charged.
-  for (const changed of [{ branch: "park/other" }, { pull: p.number + 1 }, { pull: null }, { openedAt: "2026-12-06T10:00:00Z" }]) {
+  for (const changed of [{ branch: "park/other" }, { pull: p.number + 1 }, { pull: null }, { openedAt: "2026-12-04T10:00:00Z" }]) {
     assert.equal(classOf([p], [{ ...own, ...changed }]).charged, 1, JSON.stringify(changed));
   }
+  // A claim bound when the PR was reopened parks it too.
+  assert.equal(classOf([p], [{ ...own, openedAt: "2026-12-06T10:00:00Z" }]).parked, 1);
   // An owner-line claim without an opening timestamp still parks its draft.
   assert.equal(classOf([p], [{ ...own, openedAt: null }]).parked, 1);
   // Two claims on one PR fail closed.
@@ -785,16 +797,29 @@ test("parking needs exactly one matching WAITING claim on a project-branch draft
   assert.equal(classOf([{ ...p, draft: "true" }], [own]).charged, 1);
 });
 
-test("parked work takes no commits and cannot leave draft until it is re-activated", () => {
+test("a parked draft takes no commits; marking it ready takes a free place without a register write", () => {
   const [p] = parkedDrafts(1);
   const own = parkClaim(p);
   const admit = (values) => evaluateAdmission({ ...context, item: own.item, branch: own.branch,
     pulls: [p], claims: [own], pull: p, openedAt: p.created_at, ...values });
-  for (const action of ["synchronize", "ready_for_review"]) {
-    assert.deepEqual(admit({ action }), ["Parked work: activate before changing it."]);
-    // After activation (ACTIVE claim) the same events pass.
-    assert.deepEqual(admit({ action, claims: [{ ...own, state: "ACTIVE" }] }), []);
+  assert.match(admit({ action: "synchronize" }).join(), /This PR is parked. Mark it ready for review/);
+  // After activation (ACTIVE claim) the same event passes.
+  assert.deepEqual(admit({ action: "synchronize", claims: [{ ...own, state: "ACTIVE" }] }), []);
+  // Ready for review: every later event needs the place it took at that moment.
+  const ready = { ...p, draft: false };
+  const readyAt = "2026-12-09T10:00:00Z";
+  const queued = (count, at) => Array.from({ length: count }, (_, n) => ({ ...p, draft: false, number: 4300 + n,
+    created_at: at, body: "", head: { ...p.head, ref: "fix/queued-" + n } }));
+  for (const action of ["ready_for_review", "synchronize", "edited"]) {
+    const leave = (open) => admit({ action, pull: ready, pulls: [ready, ...open], readyAt });
+    assert.deepEqual(leave(queued(OPEN - 1, "2026-12-08T10:00:00Z")), []);
+    assert.match(leave(queued(OPEN, "2026-12-08T10:00:00Z")).join(), /All 20 open PR slots/);
+    // PRs opened after it took its place never push it out.
+    assert.deepEqual(leave(queued(OPEN, "2026-12-10T10:00:00Z")), []);
   }
+  // Activating it afterwards needs the same place.
+  assert.match(admit({ resuming: true, session: own.session, pull: ready, readyAt,
+    pulls: [ready, ...queued(OPEN, "2026-12-08T10:00:00Z")] }).join(), /All 20 open PR slots/);
   // Other events (an edited body, converting to draft) are not commits.
   assert.deepEqual(admit({ action: "edited", claims: [{ ...own, state: "ACTIVE" }] }), []);
   // Resuming within capacity is admitted.
@@ -865,9 +890,191 @@ test("executor mode with pins parks the same way", () => {
   const row = registry.claims.find((c) => c.pull === parkedPull.number);
   const admit = (values) => evaluateAdmission({ ...context, ...registry, item: row.item, branch: row.branch,
     pull: parkedPull, openedAt: parkedPull.created_at, ...values });
-  assert.deepEqual(admit({ pulls, action: "synchronize" }), ["Parked work: activate before changing it."]);
-  const charged = Array.from({ length: OPEN }, (_, n) => ({ ...pinnedPr, number: 4500 + n,
+  assert.match(admit({ pulls, action: "synchronize" }).join(), /This PR is parked/);
+  const charged = Array.from({ length: OPEN }, (_, n) => ({ ...pinnedPr, number: 4500 + n, draft: false,
     body: "Work item: OI-" + (60 + n), head: { ...pinnedPr.head, ref: "fix/q-" + n } }));
   assert.match(admit({ pulls: [...charged.slice(1), fresh, parkedPull], resuming: true, session: row.session }).join(), /All 20 open PR slots/);
   assert.deepEqual(admit({ pulls: [...charged.slice(2), fresh, parkedPull], resuming: true, session: row.session }), []);
+});
+
+// Unclaimed project PRs, each naming its own item; opened one second apart.
+const unclaimed = (count, changes = {}) => Array.from({ length: count }, (_, n) => ({
+  number: 4100 + n, state: "open", draft: false, body: "Work item: OI-" + (4100 + n),
+  created_at: "2026-12-05T10:00:" + String(n).padStart(2, "0") + "Z",
+  head: { ref: "fix/self-" + n, sha, repo: headRepo }, ...changes,
+}));
+const judge = (pull, pulls, values = {}) => evaluateAdmission({ ...context, item: undefined, branch: undefined,
+  claims: [], pulls, pull, action: "synchronize", ...values });
+
+test("an open project PR that names one free item is its own reservation", () => {
+  const [one, two] = unclaimed(2);
+  for (const action of ["opened", "synchronize", "edited", "ready_for_review"]) {
+    assert.deepEqual(judge(one, [one, two], { action }), []);
+  }
+  // Two PRs naming one item, whoever came first or edited the body last: both are refused.
+  const copy = { ...two, body: one.body };
+  assert.match(judge(one, [one, copy]).join(), /existing open PR or coordination claim/);
+  assert.match(judge(copy, [one, copy], { action: "edited" }).join(), /existing open PR or coordination claim/);
+  const sameBranch = { ...two, head: one.head };
+  assert.match(judge(sameBranch, [one, sameBranch]).join(), /existing open PR or coordination claim/);
+  // A live claim on the item or on the branch holds it, ACTIVE or WAITING, with or without a PR.
+  for (const held of [{ item: "OI-4100", branch: "fix/elsewhere" }, { item: "OI-12", branch: one.head.ref }]) {
+    for (const state of ["ACTIVE", "WAITING"]) {
+      assert.match(judge(one, [one], { claims: [{ ...held, state, session: "s1", pull: null, openedAt: null }] }).join(),
+        /existing open PR or coordination claim/);
+    }
+  }
+  // A paused reservation of the same item and branch does not block its own PR.
+  assert.deepEqual(judge(one, [one], { claims: [{ item: "OI-4100", branch: one.head.ref, state: "WAITING", session: "s1", pull: null }] }), []);
+  // No item, an unknown item or two items reserve nothing; neither does a fork.
+  for (const body of ["", "Work item: OI-9999", "Work item: OI-4100\nWork item: OI-4101", "work item: OI-4100"]) {
+    assert.match(judge({ ...one, body }, [one]).join(), /existing register ID/, body);
+  }
+  const fork = { ...one, head: { ...one.head, repo: { full_name: "someone/fork" } } };
+  assert.match(judge(fork, [fork]).join(), /project repository/);
+  // A PR may name another free item, but a claimed PR cannot leave its claim by editing its body.
+  assert.deepEqual(judge({ ...one, body: "Work item: OI-4200" }, [one, two], { action: "edited" }), []);
+  const held = { item: "OI-4100", branch: one.head.ref, state: "ACTIVE", session: "s1", pull: one.number, openedAt: one.created_at };
+  assert.match(judge({ ...one, body: "Work item: OI-4200" }, [one, two], { action: "edited", claims: [held] }).join(),
+    /existing open PR or coordination claim/);
+  // Without a PR, work still needs its claim.
+  assert.match(check({ claims: [] }).join(), /Reserve one ACTIVE claim/);
+});
+
+test("the open limit goes by opening order: the 21st is refused and never pushes out an earlier PR", () => {
+  const full = unclaimed(OPEN + 1);
+  for (const pull of full.slice(0, OPEN)) assert.deepEqual(judge(pull, full), []);
+  assert.match(judge(full[OPEN], full).join(), /All 20 open PR slots/);
+  assert.match(judge(full[OPEN], full, { action: "edited" }).join(), /All 20 open PR slots/);
+  // It is admitted once an earlier PR closes.
+  assert.deepEqual(judge(full[OPEN], full.slice(1)), []);
+  // A pair opened in the same second: the lower number takes the last place.
+  const at = full[OPEN - 1].created_at;
+  const pair = [full[OPEN - 1], { ...full[OPEN], created_at: at }];
+  const racing = [...full.slice(0, OPEN - 1), ...pair];
+  assert.deepEqual(judge(pair[0], racing), []);
+  assert.match(judge(pair[1], racing).join(), /All 20 open PR slots/);
+  // A reopened PR queues from its reopening, not from its creation.
+  assert.match(judge(full[0], full, { reopened: true, openedAt: "2026-12-06T10:00:00Z" }).join(), /All 20 open PR slots/);
+  // A reservation whose PR is not open yet keeps its place.
+  assert.match(judge(full[OPEN - 1], full.slice(0, OPEN), { claims: [claim] }).join(), /All 20 open PR slots/);
+  // An unreadable creation time counts as earlier.
+  const unknown = full.map((p, n) => n === OPEN ? { ...p, created_at: null } : p);
+  assert.match(judge(full[OPEN - 1], unknown).join(), /All 20 open PR slots/);
+});
+
+test("an unclaimed draft uses one of the 10 active places; ready for review it uses only its open place", () => {
+  const drafts = unclaimed(ACTIVE + 1, { draft: true });
+  for (const pull of drafts.slice(0, ACTIVE)) assert.deepEqual(judge(pull, drafts), []);
+  assert.match(judge(drafts[ACTIVE], drafts).join(), /All 10 active slots/);
+  assert.deepEqual(judge({ ...drafts[ACTIVE], draft: false }, drafts), []);
+  // Claims and drafts share the same limit, for a PR and for a new reservation.
+  assert.match(judge(drafts[1], drafts, { claims: active.slice(0, ACTIVE - 1) }).join(), /All 10 active slots/);
+  assert.match(check({ pulls: drafts.slice(0, ACTIVE), claims: [], reserving: true }).join(), /All 10 active slots/);
+  assert.deepEqual(check({ pulls: drafts.slice(0, ACTIVE - 1), claims: [], reserving: true }), []);
+});
+
+test("a claim whose PR is merged or closed holds no place, item or branch", () => {
+  const spent = { ...claim, pull: 4090, openedAt };
+  assert.equal(queueSummary({ pulls: [], claims: [spent] }),
+    "active queue 0/20, historical 0, dependabot 0 (not in the 20), parked 0/30");
+  assert.match(queueSummary({ pulls: [], claims: [claim] }), /active queue 1\/20/);
+  const next = { ...pr, number: 4095, head: { ...pr.head, ref: "fix/next" } };
+  assert.deepEqual(judge(next, [next], { claims: [spent] }), []);
+  assert.deepEqual(check({ claims: [...active.slice(0, ACTIVE - 1), { ...spent, item: "OI-14", branch: "fix/old" }], reserving: true }), []);
+  // The same claim with its PR open still holds all three.
+  const open = { ...pr, number: 4090 };
+  assert.match(judge(next, [next, open], { claims: [spent] }).join(), /existing open PR or coordination claim/);
+  // The writer never signs an 11th ACTIVE claim: the closed one is finished first.
+  const claims = [...active.slice(0, ACTIVE - 1), { ...spent, item: "OI-14", branch: "fix/old" }];
+  assert.deepEqual(transition("reserve", {}, { claims }).problems, ["WIP_FINISH_CLOSED_CLAIMS_FIRST"]);
+  assert.equal(transition("reserve", {}, { claims: claims.slice(1) }).problems.length, 0);
+});
+
+test("a bind still needs one ACTIVE claim; a PR's own reservation is not one", () => {
+  const snapshot = { ...transitionSnapshot, pulls: [live], openings: { [live.number]: opening } };
+  for (const claims of [[], [{ ...claim, state: "WAITING" }]]) {
+    assert.match(evaluateOpeningBinding({ snapshot: { ...snapshot, claims }, pull: live, opening }).problems.join(), /one ACTIVE/);
+  }
+});
+
+test("the opening evidence carries the moment a PR last left draft", () => {
+  const pull = { ...pr, updated_at: "2026-12-09T12:00:00Z" };
+  const events = [{ event: "ready_for_review", created_at: "2026-12-08T10:00:00Z" },
+    { event: "convert_to_draft", created_at: "2026-12-08T11:00:00Z" },
+    { event: "ready_for_review", created_at: "2026-12-08T12:00:00Z" }];
+  assert.equal(openingPeriod(pull, "edited", () => []).readyAt, null);
+  assert.equal(openingPeriod(pull, "edited", () => events).readyAt, "2026-12-08T12:00:00Z");
+  // The event itself may not be listed yet.
+  assert.equal(openingPeriod(pull, "ready_for_review", () => events).readyAt, pull.updated_at);
+});
+
+test("a version bump is placed by the head's package.json when the patch does not show its section", () => {
+  const manifest = JSON.stringify({ name: "web", version: "1.0.0", scripts: { build: "1.0.0" },
+    dependencies: { a: "1.0.0", b: "1.0.0", c: "1.0.0", d: "1.0.0", next: "15.0.1", z: "1.0.0" },
+    pnpm: { overrides: { dependencies: { a: "1.0.0", b: "1.0.0", c: "1.0.0", next: "15.0.1" } } } }, null, 2) + "\n";
+  const lines = manifest.split("\n");
+  const bumpAt = (row, was = "15.0.0") => {
+    const start = row; // one line of context before, 1-based
+    return "@@ -" + start + ",3 +" + start + ",3 @@\n " + lines[row - 1] + "\n-" +
+      lines[row].replace(/"[^"]*"(,?)$/, '"' + was + '"$1') + "\n+" + lines[row] + "\n " + lines[row + 1];
+  };
+  const scope = (patch, text = manifest) => dependabotScope([{ filename: "apps/web/package.json", status: "modified", patch }],
+    new Map([["apps/web/package.json", text]]));
+  const rows = lines.flatMap((line, i) => line.includes('"next"') ? [i] : []);
+  assert.equal(rows.length, 2);
+  assert.equal(scope(bumpAt(rows[0])), true, "a dependency deep in its section");
+  assert.equal(dependabotScope([{ filename: "apps/web/package.json", status: "modified", patch: bumpAt(rows[0]) }]), false, "no manifest");
+  assert.equal(scope(bumpAt(rows[1])), false, "a nested section that is only named dependencies");
+  assert.equal(scope(bumpAt(lines.findIndex((l) => l.includes('"build"')), "0.9.0")), false, "a script");
+  assert.equal(scope(bumpAt(lines.findIndex((l) => l.includes('"version"')), "0.9.0")), false, "a top-level key");
+  assert.equal(scope(bumpAt(rows[0]), manifest.replace("15.0.1", "15.0.2")), false, "a patch that does not match the file");
+  // The loader reads the manifest only for such a patch, at the exact head.
+  const pull = { ...botPr, number: 4610, head: { ...botPr.head, ref: "dependabot/m", sha: "9".repeat(40) } };
+  const reads = [];
+  const load = (readText) => loadDependabotEvidence([pull], (path) => path.includes("/files")
+    ? [{ filename: "apps/web/package.json", status: "modified", patch: bumpAt(rows[0]) }] : [depCommit(pull.head.sha)], readText);
+  load(() => { throw new Error("HTTP 502"); });
+  assert.equal(countAgentQueue({ ...registryWithQueue(), pulls: [pull] }).charged, 1);
+  load((path) => { reads.push(path); return manifest; });
+  assert.deepEqual(reads, ["repos/bandymuks1-stack/labourmarketai/contents/apps/web/package.json?ref=" + pull.head.sha]);
+  assert.equal(countAgentQueue({ ...registryWithQueue(), pulls: [pull] }).dependabot, 1);
+});
+
+// The real queue that stopped all work on 2026-12-21/22: the gate said 23/20.
+test("replay of 2026-12-22: 23/20 becomes 17/20 and every reviewed PR but one duplicate passes", () => {
+  const replay = JSON.parse(readFileSync(new URL("./work-in-progress.replay.json", import.meta.url), "utf8"));
+  const { pulls, comments, executor: pinnedExecutor } = replay;
+  const register = readWorkRegistry(comments, "@bandymuks1-stack", pinnedExecutor);
+  const isBot = (p) => p.user.login === "dependabot[bot]";
+  // Before: 21 charged PRs, four of them version bumps whose section the patch does not show, plus two merged claims.
+  const placedByPatch = pulls.filter((p) => isBot(p) && verifyDependabotPull({ ...p }, p.commits, p.files));
+  const merged = register.claims.filter((c) => c.state === "ACTIVE" && !pulls.some((p) => p.number === c.pull));
+  assert.deepEqual(merged.map((c) => c.pull), [4165, 4166]);
+  assert.equal(pulls.length - placedByPatch.length + merged.length, 23);
+  // Now.
+  for (const p of pulls.filter(isBot)) {
+    assert.equal(verifyDependabotPull(p, p.commits, p.files, new Map(Object.entries(p.manifests ?? {}))), true, "#" + p.number);
+  }
+  assert.equal(queueSummary({ ...register, pulls }),
+    "active queue 17/20, historical 0, dependabot 8 (not in the 20), parked 0/30");
+  const rows = [...new Set([...register.claims.map((c) => c.item), "FN-7.21",
+    ...pulls.map((p) => p.body.replace("Work item: ", "").trim())])].filter(Boolean);
+  const files = { coordination: rows.map((id) => "| " + id + " | row |").join("\n"),
+    functions: rows.map((id) => "| " + id.replace("FN-", "") + " | row |").join("\n") };
+  const verdict = (p, action, open = pulls) => evaluateAdmission({ ...register, ...files, ...openingPeriod(p, action, () => p.events),
+    pulls: open, pull: p, action, owner: "@bandymuks1-stack", now: Date.parse("2026-12-22T01:43:00Z") });
+  for (const action of ["synchronize", "edited"]) {
+    const refused = pulls.filter((p) => verdict(p, action).length > 0);
+    // #4180 names FN-7.15, which the paused claim of fix/cc/checkout-amount-check still holds.
+    assert.deepEqual(refused.map((p) => p.number), [4180]);
+    assert.deepEqual(verdict(refused[0], action), ["This item or branch has an existing open PR or coordination claim."]);
+  }
+  // Naming the free row it also changes is enough; no register write is needed.
+  const renamed = pulls.map((p) => p.number === 4180 ? { ...p, body: "Work item: FN-7.21" } : p);
+  assert.deepEqual(verdict(renamed.find((p) => p.number === 4180), "edited", renamed), []);
+  // Drafting the PRs whose claims wait for the owner frees their places, reopened ones included.
+  const waitingPulls = new Set(register.claims.filter((c) => c.state === "WAITING" && c.pull).map((c) => c.pull));
+  assert.equal(queueSummary({ ...register, pulls: pulls.map((p) => waitingPulls.has(p.number) ? { ...p, draft: true } : p) }),
+    "active queue 11/20, historical 0, dependabot 8 (not in the 20), parked 6/30");
 });

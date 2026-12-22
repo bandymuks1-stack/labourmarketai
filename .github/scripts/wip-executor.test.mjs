@@ -622,3 +622,11 @@ test("one-time bootstrap: only in bootstrap state, only a listed dispatcher, nev
   assert.equal(executorConfig({ wipExecutor: { ...config, bootstrap: true } }).config, null);
   assert.equal(executorConfig({ wipExecutor: ready }).config, null);
 });
+
+test("the writer reads the same PR facts as the gates, the draft state of parked work included", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("./wip-executor.mjs", import.meta.url), "utf8");
+  assert.match(source, /state: pr\.state, draft: pr\.draft, body: pr\.body/);
+  // Every GitHub read goes through gh(), which withholds the write token and the signing key.
+  assert.match(source, /loadDependabotEvidence\(pulls, pages, \(path\) => gh\(/);
+});

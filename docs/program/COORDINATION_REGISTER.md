@@ -829,12 +829,11 @@ GitHub snapshot 2026-11-29 09:24:01 UTC. **105 open**. 89 drafts and 16 ready fo
 The project allows **20 open PRs** including drafts and approval waits, and
 **10 active work items** across all agents and sessions (raised by the owner
 2026-12-09). The limits are enforced on `main` by `.github/scripts/work-in-progress.mjs`.
-The signed queue from #3801 is disabled. Until it is activated and verified,
-every open PR counts, including Dependabot PRs. After verification, the
-limit applies to the charged queue. An ACTIVE reservation
-before a PR opens uses one active slot and reserves one PR slot. Moving a
-claim to WAITING for CI, review or approval releases its active slot
-while the open PR keeps its PR slot. After finishing, take the
+The signed queue is enabled since 2026-12-19, so the limit applies to the
+charged queue: Dependabot version bumps and parked PRs are outside it. An
+ACTIVE reservation before a PR opens uses one active slot and reserves one PR
+slot. Moving a claim to WAITING for CI, review or approval releases its active
+slot while the open PR keeps its PR slot. After finishing, take the
 next existing PR. While above the cap, finish, review, test or retire
 existing work. Reopening requires admission. Only a separate owner decision
 for a critical production or security incident permits exceeding these
@@ -844,6 +843,16 @@ Before a new branch, check open PRs and their diffs, local and remote refs,
 worktrees, the function register and merged implementations. One register
 item has one implementation direction, branch and executor. Fix conflicts,
 failing tests and old code on the existing PR.
+
+**An open PR is its own reservation (owner order 2026-12-22).** A project
+branch PR with exactly one known `Work item:` line is admitted without a
+register write when no other open PR and no live claim holds its item or
+branch and a place is free. Two PRs naming one item are both refused until one
+changes. Places go in order of opening, so a later PR never pushes out an
+earlier one. An unclaimed draft uses an active slot; ready for review it uses
+only its PR slot. A claim whose PR is merged or closed holds no slot, item or
+branch, and the register writer finishes it when it next runs. A claim is
+still needed to hold an item before its PR exists, and to park a PR.
 
 The coordinator serializes reservations in the [existing lane issue](https://github.com/bandymuks1-stack/labourmarketai/issues/3265).
 Until verified #3801 activation, keep the current owner-authored lane entry
@@ -880,8 +889,9 @@ Existing PRs keep receiving fixes, tests and reviews through the usual gates.
 When adopting this policy, seed the lane with the work items actively being
 handled. For an existing PR run `node .github/scripts/work-in-progress.mjs resume-check <PR> <session-id> [<register-id>]`
 before taking an active slot. Supply an existing register ID for older PRs
-without the field. For a new or reopened PR, resume only after the current
-opening period has passed admission and been linked in the lane. The
+without the field. A claimed new or reopened PR resumes only after its current
+opening period has passed admission and been linked in the lane; an unclaimed
+one is claimed under its own admission checks. The
 coordinator uses the same entry when releasing or resuming a slot. The
 open backlog does not block resumption of admitted work.
 
