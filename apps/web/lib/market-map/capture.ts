@@ -278,6 +278,8 @@ export async function setLoginLocationConsent(input: LoginConsentInput): Promise
 // ── company_demand_locations (edit / disable; create stays in demand flow) ──
 export interface OwnDemandRow {
   id: string;
+  /** The need this place belongs to. */
+  requestId: string;
   countryCode: string;
   locationLabel: string;
   granularity: string;
@@ -304,12 +306,13 @@ export async function listOwnDemandLocations(): Promise<OwnDemandRow[]> {
   const { data } = await asAny(supabase)
     .from("company_demand_locations")
     .select(
-      "id, country_code, location_label, granularity, need_type, people_count_min, people_count_max, start_date, end_date, urgency, mobility_required, accommodation_needed, visibility_level, active",
+      "id, request_id, country_code, location_label, granularity, need_type, people_count_min, people_count_max, start_date, end_date, urgency, mobility_required, accommodation_needed, visibility_level, active",
     )
     .eq("owner_id", user.id)
     .order("created_at", { ascending: true });
   return (Array.isArray(data) ? data : []).map((r: Record<string, unknown>) => ({
     id: String(r.id),
+    requestId: String(r.request_id),
     countryCode: String(r.country_code),
     locationLabel: String(r.location_label ?? ""),
     granularity: String(r.granularity ?? "country"),

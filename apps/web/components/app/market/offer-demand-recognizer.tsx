@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 
@@ -50,6 +50,7 @@ export function OfferDemandRecognizer() {
   const t = useTranslations("marketRecognition");
   const [intent, setIntent] = useState<RecognitionIntent>("need_work");
   const [text, setText] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [card, setCard] = useState<RecognizedCard | null>(null);
   const router = useRouter();
   const locale = useLocale();
@@ -141,6 +142,7 @@ export function OfferDemandRecognizer() {
         </label>
         <Textarea
           id="recognizer-input"
+          ref={inputRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={4}
@@ -250,12 +252,17 @@ export function OfferDemandRecognizer() {
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {card.missing.map((f) => (
-                  <span
+                  // What is missing is written in the one text field: a press goes there.
+                  <Button
                     key={f.key}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => inputRef.current?.focus()}
                     data-testid={`recognizer-missing-${f.key}`}
                     data-severity={f.severity}
                     className={
-                      "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-meta " +
+                      "min-h-11 gap-1 border px-2.5 text-left text-meta font-normal hover:border-brand-blue " +
                       (f.severity === "important"
                         ? "border-brand-orange/40 bg-brand-orange/5 text-brand-orange"
                         : "border-ink-500 bg-ink-800/40 text-text-muted")
@@ -263,7 +270,7 @@ export function OfferDemandRecognizer() {
                   >
                     <span aria-hidden>+</span>
                     {fieldLabel(f.key)}
-                  </span>
+                  </Button>
                 ))}
               </div>
             </div>
