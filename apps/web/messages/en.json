@@ -4349,8 +4349,6 @@
       "email_label": "Email",
       "password_label": "Password",
       "forgot_password": "Forgot password?",
-      "reset_password_cta": "Reset password",
-      "reset_password_help": "We'll email you a reset link — you don't need your old password.",
       "reset_success": "Password updated. Sign in with your new password.",
       "submit_label": "Sign in",
       "signing": "Signing in...",
@@ -5358,10 +5356,10 @@
       },
       "subcopy": "Manage your workers, connect them to client needs and broker introductions — without losing visibility or control.",
       "bullets": [
-        "Pool size — every managed worker at a glance.",
-        "Trade breakdown — capacity by skill, as declared in profiles.",
-        "Assignment status — Active, Pending, Available.",
-        "Multi-client — place the right people across clients."
+        "Roster — every person you manage, with their link status.",
+        "Availability — as each person has stated it.",
+        "Client needs — the needs connected clients have shared with you.",
+        "Offers — the candidates you proposed and each client's decision."
       ]
     },
     "journey": {
@@ -5377,12 +5375,12 @@
           "desc": "Direct your people toward open client roles."
         },
         {
-          "title": "Manage assignments",
-          "desc": "Track active, pending and available."
+          "title": "Propose candidates",
+          "desc": "Propose a person for a shared need and see the client's decision."
         },
         {
-          "title": "Grow your pool",
-          "desc": "Add capacity where demand is rising."
+          "title": "Add clients",
+          "desc": "Invite more client companies."
         }
       ]
     },
@@ -5400,11 +5398,11 @@
         },
         {
           "q": "Can we control worker visibility?",
-          "a": "Yes — public, agencies-only or direct, per worker and per demand."
+          "a": "Each person decides whether employers can find their profile. You decide which client to propose them to, and the person accepts or declines the job."
         },
         {
           "q": "Can one worker serve multiple clients?",
-          "a": "Yes, with assignment status tracking so nothing is double-booked."
+          "a": "Yes, you can propose the same person for several clients' needs. The platform does not stop double-booking, so check availability before you propose."
         }
       ]
     },
@@ -5616,7 +5614,7 @@
           "subcopy": "For construction contractors and subcontractors. Tell us which specialists you need — welders, electricians, carpenters, scaffolders — how many, where and from when.",
           "cta": "Describe the workers you need",
           "points": [
-            "Submitting an inquiry is free and needs no account, only a contact e-mail. Nothing is published automatically.",
+            "Submitting an inquiry is free. Nothing is published automatically.",
             "We look for people whose recorded work fits your need. If no suitable match is available yet, we say so.",
             "For construction inquiries, our partner company can coordinate documents and onboarding, with a person handling each step."
           ]
@@ -5630,7 +5628,7 @@
           "subcopy": "For construction contractors and subcontractors. Tell us which specialists you need — welders, electricians, carpenters, scaffolders — how many, where and from when.",
           "cta": "Describe the workers you need",
           "points": [
-            "Submitting an inquiry is free and needs no account, only a contact e-mail. Nothing is published automatically.",
+            "Submitting an inquiry is free. Nothing is published automatically.",
             "We look for people whose recorded work fits your need. If no suitable match is available yet, we say so.",
             "For construction inquiries, our partner company can coordinate documents and onboarding, with a person handling each step."
           ]
@@ -5644,7 +5642,7 @@
           "subcopy": "For construction contractors and subcontractors. Tell us which specialists you need — welders, electricians, carpenters, scaffolders — how many, where and from when.",
           "cta": "Describe the workers you need",
           "points": [
-            "Submitting an inquiry is free and needs no account, only a contact e-mail. Nothing is published automatically.",
+            "Submitting an inquiry is free. Nothing is published automatically.",
             "We look for people whose recorded work fits your need. If no suitable match is available yet, we say so.",
             "For construction inquiries, our partner company can coordinate documents and onboarding, with a person handling each step."
           ]
@@ -5660,7 +5658,7 @@
           "subcopy": "For main contractors and companies with a work package to hand over. Tell us the trade, the scope, the place and the dates — and whether you want one subcontractor or a whole crew.",
           "cta": "Describe the work package",
           "points": [
-            "Submitting the work package is free and needs no account, only a contact e-mail. Nothing is published automatically.",
+            "Submitting the work package is free. Nothing is published automatically.",
             "With a free company account, subcontractors and agencies can offer you a crew as one unit. You compare the offers and agree the terms with them directly.",
             "Once a crew works on your project, its members record their hours there and you see them. If no suitable crew is available yet, we say so."
           ]
@@ -5674,7 +5672,7 @@
           "subcopy": "For companies that want an agency to supply or recruit workers. Tell us which people you need, how many, where and from when, and choose agency supply.",
           "cta": "Describe the people you need",
           "points": [
-            "Submitting an inquiry is free and needs no account, only a contact e-mail. Nothing is published automatically.",
+            "Submitting an inquiry is free. Nothing is published automatically.",
             "Staffing agencies on LabourMarket.ai declare the workers they can supply. With a free company account you see that supply.",
             "Workers, companies and agencies use the same platform. If no suitable partner is available yet, we say so — we never invent a match."
           ]
@@ -5685,7 +5683,7 @@
       "eyebrow": "For agencies",
       "title": "Your pool,",
       "titleAccent": "in motion.",
-      "subcopy": "Manage your managed workers, post demand on behalf of clients, and broker introductions — all in one place.",
+      "subcopy": "Manage your workers, prepare needs for your clients, and propose candidates — all in one place.",
       "benefits": [
         {
           "title": "Manage your pool",
@@ -5693,11 +5691,11 @@
         },
         {
           "title": "Broker with leverage",
-          "body": "Share client needs and place the right people faster with explainable fit direction."
+          "body": "Propose people for client needs, with the fit direction explained."
         },
         {
-          "title": "Visibility controls",
-          "body": "Choose what is public, agencies-only, or direct — you control exposure."
+          "title": "Client connections",
+          "body": "Invite a client company. The client shares a need with you, and you propose candidates for it."
         }
       ],
       "screenshot": "Agency mode flow",
@@ -5754,9 +5752,8 @@
     "titleAccent": "set fairly.",
     "subcopyLive": "Prices are in force. Activation happens in the organization account through a secure Stripe payment; nothing is charged on this page.",
     "subcopy": "Prices are not finalised yet and billing is never started for you on this page. The tiers below describe scope; activation is manual — reach out and we'll confirm pricing and scope with you before anything starts.",
-    "subcopyConfirmed": "Registration is free for people and for organizations, and posting workforce needs is free. Four plans are offered: Free and the paid START, BUSINESS and PREMIUM plans, shown below. They cannot be bought online yet, and nothing is charged on this page.",
+    "subcopyConfirmed": "Registration is free for people and for organizations, and posting workforce needs is free. Four plans are offered: Free and the paid START, BUSINESS and PREMIUM plans. Online payment is not open yet: choose a plan and send an order request.",
     "trialNote": "An organization's first subscription starts with a 14-day trial. Your card is charged the monthly price after the trial, and you can cancel before it ends.",
-    "planCta": "Join the waitlist for this plan",
     "featuresLabel": "Includes",
     "plans": {
       "free": {
@@ -5852,7 +5849,7 @@
     "priceState": {
       "draft_pricing": "Prices are not final — nothing can be bought yet.",
       "owner_confirmed": "Prices are confirmed. Nothing is charged on this page. Prices are shown without VAT.",
-      "owner_confirmed_closed": "Online payment is not open yet; nothing is charged on this page. Prices are shown without VAT."
+      "owner_confirmed_closed": "Price shown without VAT."
     },
     "individual": {
       "name": "Special requirements",
@@ -5864,12 +5861,14 @@
     "priceFree": "€0",
     "pricePerMonth": "€{price}/month",
     "ctaStartFree": "Start free in your organization account",
+    "ctaCreateAccount": "Create an account",
+    "ctaOrder": "Order {plan}",
     "ctaSubscribe": "Activate in your organization account",
     "faqClosed": [
-      "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: START, BUSINESS and PREMIUM are paid; BUSINESS and PREMIUM give a larger scale, and PREMIUM adds priority support. Online payment is not open yet, so nothing is charged today. Agency tools, for offering workers to your clients, are included in every plan, Free included, with no client limit.",
+      "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: START, BUSINESS and PREMIUM are paid; BUSINESS and PREMIUM give a larger scale, and PREMIUM adds priority support. Agency tools, for offering workers to your clients, are included in every plan, Free included, with no client limit.",
       "Yes. Persons stay free, and registering an organization and posting its workforce needs are free.",
-      "Online payment is not open to the public yet, so nothing can be bought here. Registration and posting workforce needs are free.",
-      "The START, BUSINESS and PREMIUM plans have no fixed limit on active positions. Online payment is not open yet; a free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
+      "A plan is ordered by request: choose the plan and give your company name and e-mail. Nothing is charged on this page.",
+      "The START, BUSINESS and PREMIUM plans have no fixed limit on active positions. A free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
     ]
   },
   "privacySelfService": {
@@ -9578,8 +9577,6 @@
   },
   "planBoundary": {
     "title": "What each plan covers",
-    "subcopy": "Nothing on this page can be bought and no card is asked for. The paid plans are shown so you know what each covers.",
-    "note": "Plans describe scope, not active billing. Nothing is charged on this page.",
     "plans": {
       "free_worker": "Free Worker",
       "worker_plus": "Extra features for persons (not offered)",
@@ -9590,36 +9587,12 @@
       "company_business": "BUSINESS",
       "company_premium": "PREMIUM"
     },
-    "access": {
-      "free": "Free",
-      "payment_not_enabled": "Not yet purchasable",
-      "internal": "Internal"
-    },
-    "audience": {
-      "worker": "Worker",
-      "company": "Company",
-      "agency": "Agency",
-      "admin": "Admin"
-    },
-    "cta": {
-      "use": "Available now",
-      "request_pilot_access": "First clients are set up by the team",
-      "contact": "Arranged individually"
-    },
     "readiness": {
       "draft_pricing": "No price here is final and nothing can be bought yet.",
       "owner_confirmed": "The paid plans cannot be bought until online payment opens."
     },
     "featuresLabel": "Includes",
     "limitValue": "up to {count} once paid plans start",
-    "freeToday": {
-      "freeTitle": "Free today",
-      "free": "Everything you can use in the product today is free, and nothing asks for a card.",
-      "paidTitle": "Paid plan",
-      "paid": "Not available to buy yet.",
-      "preparedTitle": "Paid, not yet purchasable",
-      "prepared": "There is no payment page and nothing can be bought. First clients get the paid plan's features directly from the team."
-    },
     "features": {
       "worker_profile": "Worker profile",
       "worker_journal": "Work journal",
@@ -10031,7 +10004,6 @@
     "banner": {
       "badge": "Early access",
       "bodyLive": "The START plan can be activated in the account by secure payment. We still serve the first clients directly: a workforce request is free to submit, and the final scope is agreed before work starts.",
-      "body": "Public payments are not enabled yet. First clients are served directly: submitting a workforce inquiry is free, and the final price is always confirmed with you before any paid work starts.",
       "cta": "Submit a workforce inquiry"
     },
     "title": "Recruitment service by UAB “Nonstop Group”",
@@ -10054,7 +10026,7 @@
         "body": "A success fee per hire applies only when it has been agreed with you in advance. Its amount and conditions are confirmed with you in writing before any paid work starts. A separate coordination fee applies only when document or onboarding coordination is actually delivered."
       }
     ],
-    "note": "Two things run side by side, and this page describes the second. The platform itself is automatic: the job board is public, the match preview is open without an account, and a stated need produces a ranked shortlist that explains why each person fits — and this part is free. The paid service above is the human one: an operator reads your inquiry, contacts you, and checks the shortlist by hand before anyone is proposed to you. A whole team can already offer itself against your inquiry as one unit and, once both sides agree, join your project as one team; the automatic shortlist does not yet propose whole teams — it ranks people one by one.",
+    "note": "Two things run side by side, and this page describes the second. The platform itself is automatic: the job board and the match preview are public, and a stated need produces a ranked shortlist that explains why each person fits — and this part is free. The paid service above is the human one: an operator reads your inquiry, contacts you, and checks the shortlist by hand before anyone is proposed to you. A whole team can already offer itself against your inquiry as one unit and, once both sides agree, join your project as one team; the automatic shortlist does not yet propose whole teams — it ranks people one by one.",
     "ctaLabel": "Submit a workforce inquiry →"
   },
   "adminLaunchReadiness": {
@@ -10840,7 +10812,7 @@
     "profession": "Sector & work type needed",
     "country": "Country",
     "countryHelp": "Select the country where the workers are needed.",
-    "honestNote": "Fill in your inquiry — we'll structure it cleanly and prepare it for follow-up. Nothing is published automatically.",
+    "honestNote": "Nothing is published automatically.",
     "countries": {
       "LT": "Lithuania",
       "LV": "Latvia",
@@ -10901,12 +10873,12 @@
     "aiNone": "No suggestion was produced — please review your details.",
     "statusInvalid": "Some details need fixing. Please check the form.",
     "statusError": "Something went wrong. Please try again.",
-    "bridgeNote": "No account is needed to send an inquiry. Once you see “Inquiry received”, you can take it over in a free company account with the same e-mail address, after showing that the address is yours. You can also post jobs and save candidates from your account.",
+    "bridgeNote": "Once you see “Inquiry received”, you can take it over in a free company account with the same e-mail address, after showing that the address is yours. You can also post jobs and save candidates from your account.",
     "bridgeSignup": "Create a free account",
     "bridgeLogin": "Already have an account? Sign in",
     "autoSuggested": "Suggested from your description — please check and adjust if needed. Nothing is submitted automatically.",
     "preparedTitle": "We don’t know if we received your inquiry",
-    "preparedBody": "Check your details and try again in a few minutes. You don’t need an account to send an inquiry.",
+    "preparedBody": "Check your details and try again in a few minutes.",
     "receivedTitle": "Inquiry received",
     "receivedBody": "We've received your inquiry and keep it for follow-up with you. To see it in an account, create a company account or sign in with the same e-mail address you entered here. Once you have shown that the address is yours, the inquiry appears among the inquiries in your account and you can take it over there. It is not linked automatically, and an account with another address does not see it.",
     "partnerRouteTitle": "For construction inquiries — a partner-company route",
@@ -14284,7 +14256,7 @@
   "calculators": {
     "projectCost": {
       "title": "Work and project cost calculator",
-      "lede": "Estimate the cost of a job or project from your own numbers — workers, hours, rates, materials and extra costs. Works for construction, logistics, cleaning, hospitality, manufacturing, care, administration, IT services and more. Free, no account, nothing is saved.",
+      "lede": "Estimate the cost of a job or project from your own numbers — workers, hours, rates, materials and extra costs. Works for construction, logistics, cleaning, hospitality, manufacturing, care, administration, IT services and more. Free, nothing is saved.",
       "honesty": {
         "title": "How this calculator works",
         "body": "Every figure is calculated only from the numbers you enter, with transparent arithmetic. The result is a preliminary estimate to help you plan — it is not an offer, and no market prices are assumed.",
@@ -14357,9 +14329,9 @@
         "csv": "Download CSV",
         "print": "Print / save as PDF",
         "ctaTitle": "Turn this estimate into a real worker request",
-        "ctaBody": "With an account, your worker count and country carry over to the worker request; you can add the rest of the estimate there. Without an account, use the public form.",
+        "ctaBody": "With an account, your worker count and country carry over to the worker request; you can add the rest of the estimate there.",
         "ctaDashboard": "Create a work need (with account)",
-        "ctaCompanyNeed": "Describe a need without an account",
+        "ctaCompanyNeed": "Describe a need",
         "ctaCompanyNeedHelp": "The public form receives only your worker count and country — no prices and no descriptions are passed."
       }
     }

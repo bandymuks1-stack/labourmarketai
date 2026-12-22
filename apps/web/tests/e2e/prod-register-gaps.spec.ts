@@ -10,12 +10,9 @@ import { storedAnalytics } from "./first-visit-consent";
  * walk of their own (2026-11-01 reconciliation). Dispatch only; one run is
  * a few small checks, each named by its register row:
  *
- *   G-1 (6.18)  the waitlist takes a REAL submit and keeps it: one synthetic
- *               address is sent from the plan card, then sent again — the
- *               second answer is "already on the list", which only a stored
- *               row can produce (the table's unique e-mail constraint). Anon
- *               only, no mail is sent by this path. Skipped honestly when the
- *               plan cards offer the account instead (billing on).
+ *   G-1 (6.18)  the waitlist takes a REAL submit: one synthetic address is
+ *               sent twice to the site's own endpoint and both answers are the
+ *               same. Anon only, no mail is sent by this path.
  *   G-2 (9.18)  the public JSON APIs answer as designed: /api/health and the
  *               public claims contract are open JSON; the signed-in search API
  *               refuses an anonymous caller and answers JSON to a signed-in one.
@@ -154,40 +151,31 @@ async function as(browser: Browser, slot: string | null, locale: "lt-LT" | "en-G
 test("G-1 (6.18). the waitlist keeps a real submit, and a repeat of the same address answers exactly like a new one", async ({ browser }) => {
   const { ctx, page } = await as(browser, null, "en-GB");
   await page.goto("/en/pricing");
-  const card = page.getByTestId("pricing-plan-business");
-  await expect(card, "the business plan card renders").toBeVisible({ timeout: 30_000 });
-  const billingOn = (await page.getByTestId("pricing-cta-business").count()) > 0;
-  test.skip(billingOn, "billing is on: the plan card offers the account, not the waitlist");
+  await expect(page.getByTestId("pricing-plan-business"), "the business plan card renders").toBeVisible({ timeout: 30_000 });
 
-  // Unique per workflow ATTEMPT: a re-run keeps GITHUB_RUN_ID, and an address
-  // an earlier attempt stored would answer "duplicate" on the first submit.
+  // Unique per workflow ATTEMPT: a re-run keeps GITHUB_RUN_ID.
   const email = `qa.synthetic.waitlist+${RUN}-${process.env.GITHUB_RUN_ATTEMPT ?? "1"}@example.com`;
+  // The plan cards no longer open the waitlist (they take an order request), so the
+  // walk calls the site's own endpoint from the page, as the waitlist form does.
   // Since #3658 the API gives a listed address the SAME answer as a new one,
   // so a reply cannot reveal whether an e-mail is on the list (no oracle).
   // Persistence is held by the unique e-mail index; the walk checks that both
   // submits succeed and are indistinguishable.
-  const submit = async (): Promise<string> => {
-    await card.getByRole("button").first().click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog, "the waitlist dialog opens").toBeVisible();
-    await dialog.locator('input[type="email"]').fill(email);
-    const answer = page.waitForResponse((r) => r.url().endsWith("/api/waitlist") && r.request().method() === "POST");
-    await dialog.getByRole("button", { name: "Notify me" }).click();
-    const res = await answer;
-    expect(res.status(), "the waitlist answered").toBe(200);
-    const body = (await res.json()) as { ok?: boolean; duplicate?: boolean };
-    expect(body.ok, "the waitlist accepted the address").toBe(true);
-    const title = body.duplicate ? "You're already on the list" : "Thanks!";
-    await expect(dialog.getByText(title), "the dialog says what happened").toBeVisible();
-    await dialog.getByRole("button", { name: "Close" }).first().click();
-    await expect(dialog).toBeHidden();
-    return body.duplicate ? "duplicate" : "stored";
-  };
+  const submit = () =>
+    page.evaluate(async (address) => {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: address, locale: "en", source: "prod_walk" }),
+      });
+      return { status: res.status, body: (await res.json()) as { ok?: boolean } };
+    }, email);
 
   const first = await submit();
   const second = await submit();
-  expect(first, "a new address is accepted").toBe("stored");
-  expect(second, "a repeat answers exactly like a new address (no list-membership oracle)").toBe(first);
+  expect(first.status, "the waitlist answered").toBe(200);
+  expect(first.body.ok, "a new address is accepted").toBe(true);
+  expect(second, "a repeat answers exactly like a new address (no list-membership oracle)").toEqual(first);
   console.log(`[waitlist] run ${RUN}: accepted twice, identical answers`);
   await ctx.close();
 });

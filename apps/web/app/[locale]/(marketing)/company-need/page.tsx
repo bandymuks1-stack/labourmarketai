@@ -150,26 +150,17 @@ export default async function CompanyNeedPage({
       className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-14 sm:px-12"
       id="main-content"
     >
-      {/* Honest-capability note ABOVE the form (nav/funnel consistency PR):
-          the inquiry is structured and stored for follow-up; nothing is
-          published automatically. */}
-      <p
-        className="card-border p-4 text-sm leading-relaxed text-text-secondary"
-        data-testid="company-need-honest-note"
-      >
-        {t("honestNote")}
-      </p>
-
       <CompanyNeedForm
         labels={labels}
         categories={categories}
         countryOptions={countryOptions}
         phone={{ label: tDoor("phone"), optional: tDoor("optional") }}
         notice={privacyNotice}
+        honestNote={t("honestNote")}
       />
 
       {/* Funnel bridge: sending the form already stores the inquiry for
-          follow-up (no account needed). The account is the next step — to
+          follow-up. The account is the next step — to
           follow and manage the inquiry, post jobs and save candidates — never
           a condition for the inquiry to count. */}
       <div className="card-border flex flex-col gap-3 p-5" data-testid="need-bridge">
