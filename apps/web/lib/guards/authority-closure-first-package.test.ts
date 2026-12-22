@@ -367,6 +367,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261214120000_billing_payment_atomicity_v1.sql",
       // 2026-12-20 #4149 WRK-6: a team moves between projects in one transaction (move_team_assignment_v1 + move_request_id). RED draft, needs-human-gate, NOT applied. Independent of the 2026-10-06 closure.
       "20261220194912_team_assignment_move_between_projects.sql",
+      // 2026-12-21 #4158 FN-13.4: four per-row access checks move from SQL to plpgsql, same rules and grants. RED, needs-human-gate, NOT applied.
+      "20261221120000_access_check_plan_cache_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||

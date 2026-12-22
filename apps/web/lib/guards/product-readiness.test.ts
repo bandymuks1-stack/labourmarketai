@@ -1133,7 +1133,9 @@ describe("no migration files added by this sprint", () => {
     expect(allSql.filter((f) => f === "20261214120000_billing_payment_atomicity_v1.sql")).toHaveLength(1);
     // 2026-12-20 #4149 WRK-6: a team moves between projects in one transaction (move_team_assignment_v1 + move_request_id). RED draft, needs-human-gate, NOT applied. Registered by exact name.
     expect(allSql.filter((f) => f === "20261220194912_team_assignment_move_between_projects.sql")).toHaveLength(1);
-    const files = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql" && f !== "20261220194912_team_assignment_move_between_projects.sql");
+    // 2026-12-21 #4158 FN-13.4: four per-row access checks move from SQL to plpgsql, same rules and grants. RED, needs-human-gate, NOT applied. Registered by exact name.
+    expect(allSql.filter((f) => f === "20261221120000_access_check_plan_cache_v1.sql")).toHaveLength(1);
+    const files = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql" && f !== "20261220194912_team_assignment_move_between_projects.sql" && f !== "20261221120000_access_check_plan_cache_v1.sql");
     // Whatever the baseline count is at the start of the sprint, the
     // count must not grow during it. We capture the baseline here from
     // the merged state at sprint start. Bumped from 13 → 14 on the
