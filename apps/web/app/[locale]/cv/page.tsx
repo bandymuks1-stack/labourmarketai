@@ -824,14 +824,17 @@ export default async function VerifiedCvPage({
   // and the organizations' own records stay apart, each saying which it is.
   const confirmedHours = confirmedHoursRows(experience).map(({ line: l, hours }) => {
     const journal = l.source === "journal";
-    const title =
-      l.organizationName ??
-      (l.engagementContextId && endedUnnamed.has(l.engagementContextId) ? tJournal("unnamedOrganization.ended") : null) ??
-      l.projectName ?? l.place ?? l.label ?? tPremium("untitled");
-    const span = [...new Set([formatUtcDate(l.from, locale), formatUtcDate(l.to, locale)])].filter(Boolean).join(" – ");
     const confirmations = journal
       ? cv.proof.filter((c) => c.engagementId === l.engagementContextId && (c.projectId ?? null) === l.projectId)
       : [];
+    const job = l.engagementContextId ? cv.workHistory.find((e) => e.id === l.engagementContextId) : undefined;
+    const project = l.projectName ?? confirmations.find((c) => c.projectTitle)?.projectTitle ?? null;
+    const title =
+      l.organizationName ??
+      job?.orgName ??
+      (l.engagementContextId && endedUnnamed.has(l.engagementContextId) ? tJournal("unnamedOrganization.ended") : null) ??
+      project ?? job?.title ?? l.place ?? l.label ?? tPremium("untitled");
+    const span = [...new Set([formatUtcDate(l.from, locale), formatUtcDate(l.to, locale)])].filter(Boolean).join(" – ");
     return {
       key: l.key,
       source: l.source,
@@ -839,7 +842,7 @@ export default async function VerifiedCvPage({
       hours,
       shown: formatDuration(Math.round(hours * 100) / 100, "hours", durationLocale(locale), { splitFractions: false }),
       detail: [
-        ...new Set([l.projectName, l.place]),
+        ...new Set([project, l.place]),
         l.periodLabel ? periodBandOf(businessPeriods.find((p) => p.label === l.periodLabel)) : null,
         span,
       ].filter((v) => v && v !== title).join(" · "),

@@ -294,6 +294,8 @@ describe("the confirmed hours open the records they are made of", () => {
       expect(list.includes("in organisation records")).toBe(c.sources.includes("organization_period"));
       expect(list.includes("recorded in your work journal")).toBe(c.sources.includes("journal"));
       expect(list).not.toContain("Site 1");
+      // The journal row is named by the job and project the CV already knows.
+      if (c.journalHours > 0) expect(list).toMatch(/Roof Company[\s\S]*Harbour roof/);
       // An organization's row opens that organization history on this CV.
       expect(list.includes('href="/en/cv?tab=experience#cv-organization-history"')).toBe(c.periods.length > 0);
       if (c.periods.length > 0) expect(page).toContain('id="cv-organization-history"');
