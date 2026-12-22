@@ -20,12 +20,14 @@ import { unmatchableRequirementRows } from "@/lib/country-readiness/requirement-
 import {
   getOrgDocumentCentre,
   getWorkerDocumentCentre,
+  readOwnDocumentFields,
   type WorkProofSummary,
 } from "@/lib/documents/document-centre";
 import {
   DOC_CENTRE_INVENTORY_ANCHOR,
   DOCUMENT_STATUS_FILTERS,
   canRequestVerification,
+  documentEditorHref,
   filterCentreDocuments,
   inventoryHref,
   parseInventoryFilters,
@@ -215,6 +217,8 @@ export default async function WorkerDocumentsPage({
     regObject?: string;
     regRetention?: string;
     regQ?: string;
+    /** One of the person's own documents, opened in the editor below. */
+    edit?: string;
     /** C2b — document → journal draft review (searchParams only, no route). */
     draftFrom?: string;
     /** Training & Certification v1 outcome notice (closed vocabulary,
@@ -483,10 +487,27 @@ export default async function WorkerDocumentsPage({
       : { type: null, status: null };
   const visibleDocuments =
     inv.kind === "ok" ? filterCentreDocuments(inv.documents, filters) : [];
+  // Only a document already in the person's own list opens in the editor.
+  const editId =
+    inv.kind === "ok" && typeof sp.edit === "string" && inv.documents.some((d) => d.id === sp.edit)
+      ? sp.edit
+      : null;
+  const editedDocument = editId ? await readOwnDocumentFields(editId) : null;
   const ownedTypeSlugs =
     inv.kind === "ok"
       ? [...new Set(inv.documents.map((d) => d.documentTypeSlug))]
       : [];
+
+  // A required type opens the editor on the document already held for it,
+  // else ready to add that type.
+  const editorHrefFor = (type: string, forCountry: string) => {
+    const held =
+      inv.kind === "ok"
+        ? (inv.documents.find((d) => d.documentTypeSlug === type && d.country === forCountry) ??
+          inv.documents.find((d) => d.documentTypeSlug === type && d.country === null))
+        : undefined;
+    return documentEditorHref(held ? { edit: held.id, country: forCountry } : { type, country: forCountry });
+  };
 
   // Document & Evidence Engine v1 — the FILE layer state. `available` only
   // when the human-gated migration really answered here; otherwise the page
@@ -676,7 +697,8 @@ export default async function WorkerDocumentsPage({
               <ul className="flex flex-col gap-2">
                 {visibleDocuments.map((d) => (
                   <WorkerDocumentInventoryRow key={d.id} d={d} locale={locale} t={t} tc={tc}
-                    verificationAvailable={inv.verificationAvailable} fileState={fileState} />
+                    verificationAvailable={inv.verificationAvailable} fileState={fileState}
+                    editHref={documentEditorHref({ edit: d.id, country })} />
                 ))}
               </ul>
             )}
@@ -698,6 +720,9 @@ export default async function WorkerDocumentsPage({
                 document the worker HOLDS (the note above stays honest about
                 files). Renders only when the schema is present (inv ok). */}
             <WorkerDocumentForm
+              key={editedDocument?.id ?? `${filters.type ?? ""}-${country ?? ""}`}
+              editing={editedDocument !== null}
+              initial={editedDocument ?? { typeSlug: filters.type ?? undefined, country: country ?? undefined }}
               labels={{
                 title: t("editor.title"),
                 typeLabel: t("editor.typeLabel"),
@@ -804,7 +829,13 @@ export default async function WorkerDocumentsPage({
                           className="card-border glow-hover rise-in flex flex-wrap items-center justify-between gap-2 p-3"
                         >
                           <span className="text-sm text-text-primary">
-                            {t(`types.${i.documentTypeSlug}` as never)}
+                            <Link
+                              href={editorHrefFor(i.documentTypeSlug, country) as "/dashboard"}
+                              className={DOC_LINK}
+                              data-testid={`documents-requirement-${i.documentTypeSlug}`}
+                            >
+                              {t(`types.${i.documentTypeSlug}` as never)}
+                            </Link>
                             <span className="ml-2 font-mono text-meta uppercase tracking-label text-text-muted">
                               {t(`requirement.${i.requirementLevel}` as never)}
                             </span>
@@ -914,14 +945,15 @@ export default async function WorkerDocumentsPage({
                       );
                     })()}
                     {readiness.nextActionSlug ? (
-                      <p
-                        className="rounded-md border border-brand-blue/30 bg-brand-blue/5 px-3 py-2 text-sm text-text-secondary"
+                      <Link
+                        href={editorHrefFor(readiness.nextActionSlug, country) as "/dashboard"}
+                        className="flex min-h-11 items-center rounded-md border border-brand-blue/30 bg-brand-blue/5 px-3 py-2 text-sm text-text-secondary transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                         data-testid="documents-next-action"
                       >
                         {t("country.next", {
                           doc: t(`types.${readiness.nextActionSlug}` as never),
                         })}
-                      </p>
+                      </Link>
                     ) : (
                       <p className="rounded-md border border-state-success/30 bg-state-success/5 px-3 py-2 text-sm text-text-secondary">
                         {t("country.ok", { country })}
@@ -1096,9 +1128,14 @@ function WorkProofExports({
   );
 }
 
+const DOC_LINK =
+  "inline-flex min-h-11 w-fit items-center rounded-control underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+
 function WorkerDocumentInventoryRow({
-  d, locale, t, tc, verificationAvailable, fileState,
+  d, locale, t, tc, verificationAvailable, fileState, editHref,
 }: {
+  /** The editor opened on this document; absent where no editor is shown. */
+  editHref?: string;
   d: CentreDocumentRow;
   locale: string;
   t: Awaited<ReturnType<typeof getTranslations>>;
@@ -1115,10 +1152,21 @@ function WorkerDocumentInventoryRow({
       data-status={d.derivedStatus}
     >
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-sm font-semibold text-text-primary">
-          {t(`types.${d.documentTypeSlug}` as never)}
-          {d.country ? ` · ${d.country}` : ""}
-        </span>
+        {editHref ? (
+          <Link
+            href={editHref as "/dashboard"}
+            className={`${DOC_LINK} text-sm font-semibold text-text-primary`}
+            data-testid="doc-centre-item-edit"
+          >
+            {t(`types.${d.documentTypeSlug}` as never)}
+            {d.country ? ` · ${d.country}` : ""}
+          </Link>
+        ) : (
+          <span className="text-sm font-semibold text-text-primary">
+            {t(`types.${d.documentTypeSlug}` as never)}
+            {d.country ? ` · ${d.country}` : ""}
+          </span>
+        )}
         {d.validUntil ? (
           <span className="font-mono text-meta uppercase tracking-label text-text-muted">
             {t("fields.validUntil")}: {d.validUntil}

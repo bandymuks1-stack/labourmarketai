@@ -12,6 +12,7 @@ import {
   upsertWorkerDocumentAction,
   type WorkerDocumentSaveState,
 } from "@/lib/documents/document-actions";
+import { DOC_CENTRE_EDITOR_ID } from "@/lib/documents/document-centre-model";
 
 /**
  * Worker document editor (W4 Slice 2) — the FIRST write path into
@@ -64,7 +65,21 @@ export function WorkerDocumentForm({
   typeOptions,
   statusOptions,
   countryOptions,
+  initial,
+  editing = false,
 }: {
+  /** Values to start from: one held document, or the type being added. */
+  initial?: {
+    readonly typeSlug?: string;
+    readonly country?: string;
+    readonly status?: string;
+    readonly validFrom?: string;
+    readonly validUntil?: string;
+    readonly note?: string;
+  };
+  /** Type and country name the document, so they stay fixed while it is
+   *  edited — changing them would save a second one. */
+  editing?: boolean;
   labels: WorkerDocumentFormLabels;
   /** [slug, localized label] — resolved server-side from the registry. */
   typeOptions: readonly (readonly [string, string])[];
@@ -81,8 +96,9 @@ export function WorkerDocumentForm({
 
   return (
     <form
+      id={DOC_CENTRE_EDITOR_ID}
       action={action}
-      className="card-border relative flex flex-col gap-4 overflow-hidden p-5"
+      className="card-border relative flex scroll-mt-20 flex-col gap-4 overflow-hidden p-5"
       data-testid="worker-document-form"
     >
       {/* A quiet brand seam ties the editor to the primary action colour —
@@ -99,7 +115,8 @@ export function WorkerDocumentForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-xs">
           <Label>{labels.typeLabel}</Label>
-          <Select name="document_type_slug" required>
+          {editing ? <input type="hidden" name="document_type_slug" value={initial?.typeSlug ?? ""} /> : null}
+          <Select name={editing ? undefined : "document_type_slug"} required defaultValue={initial?.typeSlug} disabled={editing}>
             {typeOptions.map(([slug, label]) => (
               <option key={slug} value={slug}>
                 {label}
@@ -110,7 +127,8 @@ export function WorkerDocumentForm({
 
         <label className="flex flex-col gap-1.5 text-xs">
           <Label>{labels.countryLabel}</Label>
-          <Select name="country" defaultValue="">
+          {editing ? <input type="hidden" name="country" value={initial?.country ?? ""} /> : null}
+          <Select name={editing ? undefined : "country"} defaultValue={initial?.country ?? ""} disabled={editing}>
             <option value="">{labels.countryNone}</option>
             {countryOptions.map(([code, label]) => (
               <option key={code} value={code}>
@@ -132,7 +150,7 @@ export function WorkerDocumentForm({
                 type="radio"
                 name="status"
                 value={value}
-                defaultChecked={value === "ready"}
+                defaultChecked={value === (initial?.status ?? "ready")}
                 className="peer sr-only"
               />
               <span
@@ -153,11 +171,11 @@ export function WorkerDocumentForm({
       <div className="grid gap-4 rounded-md border border-ink-600/60 bg-ink-800/30 p-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-xs">
           <Label>{labels.validFromLabel}</Label>
-          <Input type="date" name="valid_from" />
+          <Input type="date" name="valid_from" defaultValue={initial?.validFrom} />
         </label>
         <label className="flex flex-col gap-1.5 text-xs">
           <Label>{labels.validUntilLabel}</Label>
-          <Input type="date" name="valid_until" />
+          <Input type="date" name="valid_until" defaultValue={initial?.validUntil} />
         </label>
       </div>
 
@@ -166,6 +184,7 @@ export function WorkerDocumentForm({
         <Input
           type="text"
           name="note"
+          defaultValue={initial?.note}
           maxLength={500}
           placeholder={labels.notePlaceholder}
         />

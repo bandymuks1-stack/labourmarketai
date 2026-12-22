@@ -322,6 +322,45 @@ export async function getWorkerDocumentCentre(
   };
 }
 
+export type OwnDocumentFields = {
+  readonly id: string;
+  readonly typeSlug: string;
+  readonly country: string;
+  readonly status: string;
+  readonly validFrom: string;
+  readonly validUntil: string;
+  readonly note: string;
+};
+
+/** The stored fields of ONE of the caller's own documents, for the editor.
+ *  Null = not theirs, gone or unreadable: the editor must then not open on it,
+ *  because saving blanks over stored values would lose them. */
+export async function readOwnDocumentFields(documentId: string): Promise<OwnDocumentFields | null> {
+  try {
+    const supabase = await createClient();
+    const workerId = await getOwnWorkerId(supabase);
+    if (!workerId) return null;
+    const { data, error } = await asAny(supabase)
+      .from("worker_documents")
+      .select("id, document_type_slug, country, status, valid_from, valid_until, note")
+      .eq("worker_id", workerId)
+      .eq("id", documentId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      id: data.id,
+      typeSlug: data.document_type_slug,
+      country: data.country ?? "",
+      status: data.status,
+      validFrom: data.valid_from ?? "",
+      validUntil: data.valid_until ?? "",
+      note: data.note ?? "",
+    };
+  } catch {
+    return null;
+  }
+}
+
 export type OrgDocumentCentre =
   | { readonly kind: "ok"; readonly summary: OrgDocsSummary }
   /** RPC not applied / failed — the honest managers note renders instead. */
