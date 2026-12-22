@@ -9916,6 +9916,17 @@
       "empty": "Inga prenumerationer ännu.",
       "manual": "manuell åsidosättning"
     },
+    "invoicePlan": {
+      "title": "Plan mot faktura",
+      "organization": "Organisation",
+      "until": "Gäller till och med",
+      "invoice": "Fakturanummer",
+      "end": "Avsluta nu",
+      "invalid": "Kontrollera datumet och fakturanumret.",
+      "noOwner": "Organisationen har ingen ägare.",
+      "hasSubscription": "Organisationen har ett abonnemang som betalas med kort. Säg först upp det i Stripe.",
+      "openCheckout": "Organisationen har en oavslutad kortbetalning. Försök igen om 45 minuter."
+    },
     "override": {
       "title": "Manuell pilotåtkomst",
       "help": "Bevilja en TEST-behörighet utan en Stripe-prenumeration. Endast testläge – aldrig skarpt.",
@@ -11518,6 +11529,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gäller till och med {date}",
     "ordersClosed": "Nya betalda beställningar och planbyten är inte öppna ännu: villkoren för betaltjänster är inte publicerade. Inget debiteras.",
     "invoices": {
       "title": "Fakturor",
@@ -21678,7 +21690,23 @@
     "terms": "Jag godkänner Villkoren för betaltjänster (version {version}).",
     "termsLink": "Läs villkoren",
     "business": "Jag är behörig att binda denna organisation, som köper som företag, inte som konsument.",
-    "required": "Kryssa i båda rutorna för att gå vidare till betalningen."
+    "required": "Kryssa i båda rutorna för att gå vidare till betalningen.",
+    "addVat": "Ange ett VAT-nummer inom EU",
+    "billingAddress": "Faktureringsadress",
+    "country": "Land",
+    "street": "Gatuadress och nummer",
+    "city": "Ort",
+    "postCode": "Postnummer",
+    "vatNumber": "VAT-nummer med landskod",
+    "vatHint": "Om VIES inte kan bekräfta ett VAT-nummer från ett annat EU-land gäller vanliga momsregler. Kontrollera totalbeloppet innan du betalar.",
+    "vatError": "Kontrollera land, adress och VAT-nummer. Du kan också fortsätta utan nummer.",
+    "replaceVat": "Enligt VIES är det sparade momsnumret ogiltigt. Jag godkänner att det tas bort från framtida fakturor och fortsätter utan det.",
+    "checkoutError": "Det gick inte att starta betalningen. Kontrollera prenumerationens status innan du försöker igen.",
+    "changeError": "Det gick inte att byta abonnemang. Kontrollera nuvarande abonnemang och planerade ändringar.",
+    "vatUnavailable": "Det sparade momsnumret kunde inte kontrolleras. Det är oförändrat. Försök igen senare.",
+    "vatCorrection": "Kontakta säljaren för att rätta faktureringsuppgifterna.",
+    "pendingDowngrade": "Ett billigare abonnemang är redan inplanerat. Om du vill avbryta bytet väljer du först att behålla det nuvarande abonnemanget. Därefter kan du beställa ett annat.",
+    "scheduleUnknown": "Den planerade ändringen kunde inte uppdateras säkert. Kontrollera abonnemanget eller kontakta säljaren."
   },
   "cvMarketReach": {
     "title": "Var ditt arbete efterfrågas",

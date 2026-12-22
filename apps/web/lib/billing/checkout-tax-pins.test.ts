@@ -12,12 +12,13 @@ import { isLiveSecret, isTestSecret } from "@/lib/billing/config-core";
 const ADAPTER = readFileSync(join(__dirname, "providers", "stripe-test.ts"), "utf8");
 
 describe("Checkout carries the tax decision", () => {
-  it("enables automatic tax, requires the billing address and collects the VAT id", () => {
+  it("enables automatic tax, requires the billing address and disables hosted ID entry on organization orders", () => {
     expect(ADAPTER).toContain("automatic_tax: { enabled: true }");
     expect(ADAPTER).toContain('billing_address_collection: "required"');
-    expect(ADAPTER).toContain("tax_id_collection: { enabled: true }");
+    expect(ADAPTER).toContain("orgTax ? { tax_id_collection: { enabled: false } }");
   });
   it("lets Stripe store the address on a REUSED customer (required for automatic tax), never on a bare e-mail checkout", () => {
+    expect(ADAPTER).toContain('address: orgTax?.binding.useSavedAddress ? "never" : "auto"');
     expect(ADAPTER).toMatch(/input\.providerCustomerId\s*\?\s*\{ customer_update: \{ address: "auto", name: "auto" \} \}\s*:\s*\{\}/);
   });
 });

@@ -9916,6 +9916,17 @@
       "empty": "Nog geen abonnementen.",
       "manual": "handmatige override"
     },
+    "invoicePlan": {
+      "title": "Abonnement op factuur",
+      "organization": "Organisatie",
+      "until": "Geldig tot en met",
+      "invoice": "Factuurnummer",
+      "end": "Nu beëindigen",
+      "invalid": "Controleer de datum en het factuurnummer.",
+      "noOwner": "Deze organisatie heeft geen eigenaar.",
+      "hasSubscription": "Deze organisatie heeft een abonnement met kaartbetaling. Zeg dat eerst op in Stripe.",
+      "openCheckout": "Deze organisatie heeft een onvoltooide kaartbetaling. Probeer het over 45 minuten opnieuw."
+    },
     "override": {
       "title": "Handmatige pilottoegang",
       "help": "Ken een TEST-recht toe zonder Stripe-abonnement. Alleen testmodus — nooit live.",
@@ -11518,6 +11529,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Geldig tot en met {date}",
     "ordersClosed": "Nieuwe betaalde bestellingen en wijzigingen van abonnement zijn nog niet mogelijk: de voorwaarden voor betaalde diensten zijn nog niet gepubliceerd. Er wordt niets in rekening gebracht.",
     "invoices": {
       "title": "Facturen",
@@ -21678,7 +21690,23 @@
     "terms": "Ik ga akkoord met de Voorwaarden voor betaalde diensten (versie {version}).",
     "termsLink": "Lees de voorwaarden",
     "business": "Ik ben bevoegd deze organisatie te binden, die als bedrijf koopt, niet als consument.",
-    "required": "Vink beide vakjes aan om naar de betaling te gaan."
+    "required": "Vink beide vakjes aan om naar de betaling te gaan.",
+    "addVat": "Een EU-btw-nummer opgeven",
+    "billingAddress": "Factuuradres",
+    "country": "Land",
+    "street": "Straat en huisnummer",
+    "city": "Plaats",
+    "postCode": "Postcode",
+    "vatNumber": "EU-btw-nummer met landcode",
+    "vatHint": "Als VIES een btw-nummer uit een ander EU-land niet kan bevestigen, gelden de normale btw-regels. Controleer het totaalbedrag voordat u betaalt.",
+    "vatError": "Controleer het land, het adres en het btw-nummer. U kunt ook zonder nummer doorgaan.",
+    "replaceVat": "Volgens VIES is het opgeslagen btw-nummer ongeldig. Ik ga ermee akkoord dit van toekomstige facturen te verwijderen en zonder dit nummer verder te gaan.",
+    "checkoutError": "Het afrekenen kon niet starten. Controleer uw abonnementsstatus voordat u het opnieuw probeert.",
+    "changeError": "Uw abonnement kon niet worden gewijzigd. Controleer het huidige abonnement en geplande wijzigingen.",
+    "vatUnavailable": "Het opgeslagen btw-nummer kon niet worden gecontroleerd. Het is niet gewijzigd. Probeer het later opnieuw.",
+    "vatCorrection": "Neem contact op met de verkoper om uw factuurgegevens te corrigeren.",
+    "pendingDowngrade": "Er staat al een goedkoper abonnement gepland. Kies eerst voor behoud van uw huidige abonnement als u die wijziging wilt annuleren. Daarna kunt u een ander abonnement bestellen.",
+    "scheduleUnknown": "De geplande wijziging kon niet veilig worden aangepast. Controleer uw abonnement of neem contact op met de verkoper."
   },
   "cvMarketReach": {
     "title": "Waar uw werk gevraagd wordt",

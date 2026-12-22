@@ -9916,6 +9916,17 @@
       "empty": "Noch keine Abonnements.",
       "manual": "manuelle Übersteuerung"
     },
+    "invoicePlan": {
+      "title": "Plan auf Rechnung",
+      "organization": "Organisation",
+      "until": "Gültig bis",
+      "invoice": "Rechnungsnummer",
+      "end": "Jetzt beenden",
+      "invalid": "Prüfen Sie Datum und Rechnungsnummer.",
+      "noOwner": "Diese Organisation hat keinen Inhaber.",
+      "hasSubscription": "Diese Organisation hat ein Abonnement mit Kartenzahlung. Kündigen Sie es zuerst in Stripe.",
+      "openCheckout": "Diese Organisation hat eine noch offene Kartenzahlung. Versuchen Sie es in 45 Minuten erneut."
+    },
     "override": {
       "title": "Manueller Pilotzugang",
       "help": "Gewähren Sie eine TEST-Berechtigung ohne Stripe-Abonnement. Nur Testmodus — niemals live.",
@@ -11518,6 +11529,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gültig bis {date}",
     "ordersClosed": "Neue kostenpflichtige Bestellungen und Tarifwechsel sind noch nicht möglich: Die Bedingungen für kostenpflichtige Dienste sind noch nicht veröffentlicht. Es wird nichts berechnet.",
     "invoices": {
       "title": "Rechnungen",
@@ -21678,7 +21690,23 @@
     "terms": "Ich akzeptiere die Bedingungen für kostenpflichtige Leistungen (Version {version}).",
     "termsLink": "Bedingungen lesen",
     "business": "Ich bin berechtigt, diese Organisation zu verpflichten, die als Unternehmen kauft, nicht als Verbraucher.",
-    "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
+    "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen.",
+    "addVat": "EU-Umsatzsteuer-ID angeben",
+    "billingAddress": "Rechnungsanschrift",
+    "country": "Land",
+    "street": "Straße und Hausnummer",
+    "city": "Ort",
+    "postCode": "Postleitzahl",
+    "vatNumber": "Umsatzsteuer-ID mit Länderkürzel",
+    "vatHint": "Wenn VIES eine USt-IdNr. aus einem anderen EU-Land nicht bestätigen kann, gelten die üblichen Umsatzsteuerregeln. Prüfen Sie vor der Zahlung den Gesamtbetrag.",
+    "vatError": "Prüfen Sie Land, Adresse und USt-IdNr. Sie können auch ohne Nummer fortfahren.",
+    "replaceVat": "Laut VIES ist die gespeicherte USt-IdNr. ungültig. Ich möchte sie von künftigen Rechnungen entfernen und ohne sie fortfahren.",
+    "checkoutError": "Die Zahlung konnte nicht gestartet werden. Prüfen Sie vor einem erneuten Versuch den Abostatus.",
+    "changeError": "Der Tarif konnte nicht geändert werden. Prüfen Sie den aktuellen Tarif und die geplanten Änderungen.",
+    "vatUnavailable": "Die gespeicherte USt-IdNr. konnte nicht geprüft werden. Sie bleibt unverändert. Bitte versuchen Sie es später erneut.",
+    "vatCorrection": "Bitte kontaktieren Sie den Verkäufer, um Ihre Rechnungsdaten zu korrigieren.",
+    "pendingDowngrade": "Ein günstigerer Tarif ist bereits vorgemerkt. Um den Wechsel aufzuheben, wählen Sie zuerst, dass Sie Ihren aktuellen Tarif behalten. Danach können Sie einen anderen bestellen.",
+    "scheduleUnknown": "Die geplante Änderung konnte nicht sicher aktualisiert werden. Prüfen Sie Ihr Abonnement oder kontaktieren Sie den Verkäufer."
   },
   "cvMarketReach": {
     "title": "Wo Ihre Arbeit gefragt ist",

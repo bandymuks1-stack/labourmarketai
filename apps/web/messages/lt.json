@@ -9916,6 +9916,17 @@
       "empty": "Prenumeratų dar nėra.",
       "manual": "rankinis override"
     },
+    "invoicePlan": {
+      "title": "Pagal sąskaitą apmokėtas planas",
+      "organization": "Organizacija",
+      "until": "Galioja iki",
+      "invoice": "Sąskaitos numeris",
+      "end": "Nutraukti dabar",
+      "invalid": "Patikrinkite datą ir sąskaitos numerį.",
+      "noOwner": "Ši organizacija neturi savininko.",
+      "hasSubscription": "Ši organizacija turi kortele mokamą prenumeratą. Pirmiausia atšaukite ją „Stripe“ sistemoje.",
+      "openCheckout": "Šios organizacijos mokėjimas kortele nebaigtas. Bandykite dar kartą po 45 minučių."
+    },
     "override": {
       "title": "Rankinė piloto prieiga",
       "help": "Suteikite TESTINĮ entitlement be Stripe prenumeratos. Tik test mode — niekada live.",
@@ -11518,6 +11529,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Galioja iki {date}",
     "ordersClosed": "Nauji mokami užsakymai ir plano keitimas dar neatidaryti: Mokamų paslaugų sąlygos dar nepaskelbtos. Niekas nenuskaičiuojama.",
     "invoices": {
       "title": "Sąskaitos faktūros",
@@ -21678,7 +21690,23 @@
     "terms": "Sutinku su Mokamų paslaugų sąlygomis (versija {version}).",
     "termsLink": "Skaityti sąlygas",
     "business": "Esu įgaliotas (-a) įpareigoti šią organizaciją, kuri perka kaip verslo klientas, ne kaip vartotojas.",
-    "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo."
+    "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo.",
+    "addVat": "Pateikti ES PVM mokėtojo kodą",
+    "billingAddress": "Sąskaitos adresas",
+    "country": "Valstybė",
+    "street": "Gatvė, namo numeris",
+    "city": "Miestas",
+    "postCode": "Pašto kodas",
+    "vatNumber": "ES PVM mokėtojo kodas su šalies priešdėliu",
+    "vatHint": "Jei kitos ES valstybės PVM kodo nepavyks patvirtinti per VIES, bus taikomos įprastos PVM taisyklės. Prieš mokėdami patikrinkite galutinę sumą.",
+    "vatError": "Patikrinkite valstybę, adresą ir PVM kodą. Galite tęsti ir be kodo.",
+    "replaceVat": "VIES nurodo, kad išsaugotas PVM kodas negalioja. Sutinku pašalinti šį kodą iš būsimų sąskaitų ir tęsti be jo.",
+    "checkoutError": "Mokėjimo pradėti nepavyko. Patikrinkite prenumeratos būseną prieš bandydami dar kartą.",
+    "changeError": "Plano pakeisti nepavyko. Patikrinkite esamą planą ir suplanuotus pakeitimus.",
+    "vatUnavailable": "Nepavyko patikrinti išsaugoto PVM kodo. Bandykite vėliau. Kodas nepakeistas.",
+    "vatCorrection": "Dėl sąskaitos duomenų patikslinimo susisiekite su pardavėju.",
+    "pendingDowngrade": "Jau suplanuotas perėjimas į pigesnį planą. Jei norite jį atšaukti, pirmiausia pasirinkite išlaikyti dabartinį planą. Po to galėsite užsakyti kitą.",
+    "scheduleUnknown": "Suplanuoto pakeitimo saugiai pakeisti nepavyko. Pasitikrinkite prenumeratą arba susisiekite su pardavėju."
   },
   "cvMarketReach": {
     "title": "Kur ieškoma jūsų darbo",

@@ -9916,6 +9916,17 @@
       "empty": "No subscriptions yet.",
       "manual": "manual override"
     },
+    "invoicePlan": {
+      "title": "Plan paid by invoice",
+      "organization": "Organization",
+      "until": "Valid until",
+      "invoice": "Invoice number",
+      "end": "End now",
+      "invalid": "Check the date and the invoice number.",
+      "noOwner": "This organization has no owner.",
+      "hasSubscription": "This organization has a card subscription. Cancel it in Stripe first.",
+      "openCheckout": "This organization has an unfinished card payment. Try again in 45 minutes."
+    },
     "override": {
       "title": "Manual pilot access",
       "help": "Grant a TEST entitlement without a Stripe subscription. Test mode only — never live.",
@@ -11518,6 +11529,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Valid until {date}",
     "ordersClosed": "New paid orders and plan changes are not open yet: the Paid Services Terms are not published. Nothing is charged.",
     "invoices": {
       "title": "Invoices",
@@ -21678,7 +21690,23 @@
     "terms": "I accept the Paid Services Terms (version {version}).",
     "termsLink": "Read the terms",
     "business": "I am authorised to bind this organisation, which buys as a business, not as a consumer.",
-    "required": "Tick both boxes to continue to payment."
+    "required": "Tick both boxes to continue to payment.",
+    "addVat": "Add an EU VAT number",
+    "billingAddress": "Billing address",
+    "country": "Country",
+    "street": "Street and number",
+    "city": "City",
+    "postCode": "Postal code",
+    "vatNumber": "EU VAT number with country prefix",
+    "vatHint": "If VIES cannot verify a VAT number from another EU country, standard VAT rules apply. Check the total before paying.",
+    "vatError": "Check the country, address and VAT number. You can also continue without a number.",
+    "replaceVat": "VIES reports that the saved VAT number is invalid. I agree to remove it from future invoices and continue without it.",
+    "checkoutError": "We could not start checkout. Check your subscription status before trying again.",
+    "changeError": "We could not change your plan. Check your current plan and scheduled changes.",
+    "vatUnavailable": "We could not verify the saved VAT number. It is unchanged. Please try again later.",
+    "vatCorrection": "Contact the seller to correct your billing details.",
+    "pendingDowngrade": "A lower plan is already scheduled. To cancel that change, choose to keep your current plan first. Then you can order a different one.",
+    "scheduleUnknown": "This scheduled change could not be updated safely. Check your subscription or contact the seller."
   },
   "cvMarketReach": {
     "title": "Where your work is asked for",

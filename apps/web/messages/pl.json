@@ -9916,6 +9916,17 @@
       "empty": "Nie ma jeszcze subskrypcji.",
       "manual": "ręczne nadpisanie"
     },
+    "invoicePlan": {
+      "title": "Plan opłacony fakturą",
+      "organization": "Organizacja",
+      "until": "Ważny do",
+      "invoice": "Numer faktury",
+      "end": "Zakończ teraz",
+      "invalid": "Proszę sprawdzić datę i numer faktury.",
+      "noOwner": "Ta organizacja nie ma właściciela.",
+      "hasSubscription": "Ta organizacja ma subskrypcję opłacaną kartą. Najpierw należy ją anulować w Stripe.",
+      "openCheckout": "Ta organizacja ma niedokończoną płatność kartą. Spróbuj ponownie za 45 minut."
+    },
     "override": {
       "title": "Ręczny dostęp pilotażowy",
       "help": "Można nadać TESTOWE uprawnienie bez subskrypcji Stripe. Tylko tryb testowy — nigdy produkcyjny.",
@@ -11518,6 +11529,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Ważny do {date}",
     "ordersClosed": "Nowe płatne zamówienia i zmiana planu nie są jeszcze dostępne: Warunki usług płatnych nie zostały jeszcze opublikowane. Nic nie jest pobierane.",
     "invoices": {
       "title": "Faktury",
@@ -21678,7 +21690,23 @@
     "terms": "Akceptuję Warunki usług płatnych (wersja {version}).",
     "termsLink": "Przeczytaj warunki",
     "business": "Jestem upoważniony(-a) do zaciągania zobowiązań w imieniu tej organizacji, która kupuje jako przedsiębiorca, nie jako konsument.",
-    "required": "Aby przejść do płatności, należy zaznaczyć oba pola."
+    "required": "Aby przejść do płatności, należy zaznaczyć oba pola.",
+    "addVat": "Dodaj numer VAT UE",
+    "billingAddress": "Adres do faktury",
+    "country": "Kraj",
+    "street": "Ulica i numer domu",
+    "city": "Miejscowość",
+    "postCode": "Kod pocztowy",
+    "vatNumber": "Numer VAT UE z prefiksem kraju",
+    "vatHint": "Jeśli VIES nie potwierdzi numeru VAT z innego kraju UE, obowiązują zwykłe zasady VAT. Przed zapłatą sprawdź łączną kwotę.",
+    "vatError": "Prosimy sprawdzić kraj, adres i numer VAT. Można też kontynuować bez numeru.",
+    "replaceVat": "Według VIES zapisany numer VAT jest nieważny. Zgadzam się na usunięcie go z przyszłych faktur i kontynuowanie bez niego.",
+    "checkoutError": "Nie udało się rozpocząć płatności. Przed kolejną próbą sprawdź stan subskrypcji.",
+    "changeError": "Nie udało się zmienić planu. Sprawdź obecny plan i zaplanowane zmiany.",
+    "vatUnavailable": "Nie udało się sprawdzić zapisanego numeru VAT. Numer pozostał bez zmian. Spróbuj ponownie później.",
+    "vatCorrection": "Aby poprawić dane do faktury, skontaktuj się ze sprzedawcą.",
+    "pendingDowngrade": "Przejście na tańszy plan jest już zaplanowane. Aby je anulować, należy najpierw wybrać zachowanie obecnego planu. Następnie można zamówić inny.",
+    "scheduleUnknown": "Nie udało się bezpiecznie zmienić zaplanowanej operacji. Sprawdź subskrypcję lub skontaktuj się ze sprzedawcą."
   },
   "cvMarketReach": {
     "title": "Gdzie jest popyt na tę pracę",

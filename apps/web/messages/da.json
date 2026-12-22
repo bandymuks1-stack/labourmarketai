@@ -9455,6 +9455,17 @@
       "empty": "Ingen abonnementer endnu.",
       "manual": "manuel tilsidesættelse"
     },
+    "invoicePlan": {
+      "title": "Abonnement på faktura",
+      "organization": "Organisation",
+      "until": "Gælder til og med",
+      "invoice": "Fakturanummer",
+      "end": "Afslut nu",
+      "invalid": "Kontrollér datoen og fakturanummeret.",
+      "noOwner": "Organisationen har ingen ejer.",
+      "hasSubscription": "Organisationen har et abonnement med kortbetaling. Opsig det først i Stripe.",
+      "openCheckout": "Organisationen har en uafsluttet kortbetaling. Prøv igen om 45 minutter."
+    },
     "override": {
       "title": "Manuel pilotadgang",
       "help": "Tildel en TEST-rettighed uden et Stripe-abonnement. Kun testtilstand — aldrig live.",
@@ -11057,6 +11068,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gælder til og med {date}",
     "ordersClosed": "Nye betalte bestillinger og planskift er ikke åbne endnu: vilkårene for betalte tjenester er ikke offentliggjort. Intet opkræves.",
     "invoices": {
       "title": "Fakturaer",
@@ -21294,7 +21306,23 @@
     "terms": "Jeg accepterer vilkårene for betalte tjenester (version {version}).",
     "termsLink": "Læs vilkårene",
     "business": "Jeg er bemyndiget til at forpligte denne organisation, som køber som virksomhed, ikke som forbruger.",
-    "required": "Sæt kryds i begge felter for at fortsætte til betaling."
+    "required": "Sæt kryds i begge felter for at fortsætte til betaling.",
+    "addVat": "Angiv et EU-momsnummer",
+    "billingAddress": "Faktureringsadresse",
+    "country": "Land",
+    "street": "Gade og husnummer",
+    "city": "By",
+    "postCode": "Postnummer",
+    "vatNumber": "EU-momsnummer med landekode",
+    "vatHint": "Hvis VIES ikke kan bekræfte et momsnummer fra et andet EU-land, gælder de almindelige momsregler. Kontrollér det samlede beløb før betaling.",
+    "vatError": "Kontrollér land, adresse og momsnummer. Du kan også fortsætte uden et nummer.",
+    "replaceVat": "Ifølge VIES er det gemte momsnummer ugyldigt. Jeg accepterer at fjerne det fra fremtidige fakturaer og fortsætte uden det.",
+    "checkoutError": "Betalingen kunne ikke startes. Kontrollér abonnementets status, før du prøver igen.",
+    "changeError": "Abonnementet kunne ikke ændres. Kontrollér det nuværende abonnement og de planlagte ændringer.",
+    "vatUnavailable": "Det gemte momsnummer kunne ikke kontrolleres. Det er uændret. Prøv igen senere.",
+    "vatCorrection": "Kontakt sælgeren for at rette faktureringsoplysningerne.",
+    "pendingDowngrade": "Et billigere abonnement er allerede planlagt. Hvis du vil annullere skiftet, skal du først vælge at beholde dit nuværende abonnement. Derefter kan du bestille et andet.",
+    "scheduleUnknown": "Den planlagte ændring kunne ikke opdateres sikkert. Kontrollér abonnementet, eller kontakt sælgeren."
   },
   "leagues": {
     "person": {

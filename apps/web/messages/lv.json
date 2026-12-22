@@ -2681,6 +2681,7 @@
     "open": "Atvērt Waze"
   },
   "accountBilling": {
+    "validUntil": "Derīgs līdz {date}",
     "manage": {
       "personalOpen": "Personīgo pirkumu maksājumu veidi un rēķini"
     },
@@ -3134,6 +3135,17 @@
     "termsChanged": "Uzņēmums mainīja nosacījumus. Jūs bijāt piekritis: {previous}. Izlemiet par jaunajiem datumiem vēlreiz."
   },
   "adminBilling": {
+    "invoicePlan": {
+      "title": "Ar rēķinu apmaksāts plāns",
+      "organization": "Organizācija",
+      "until": "Derīgs līdz",
+      "invoice": "Rēķina numurs",
+      "end": "Pārtraukt tagad",
+      "invalid": "Pārbaudiet datumu un rēķina numuru.",
+      "noOwner": "Šai organizācijai nav īpašnieka.",
+      "hasSubscription": "Šai organizācijai ir ar karti apmaksāts abonements. Vispirms atceliet to Stripe.",
+      "openCheckout": "Šai organizācijai ir nepabeigts kartes maksājums. Mēģiniet vēlreiz pēc 45 minūtēm."
+    },
     "tax": {
       "title": "[EN] Stripe Tax review",
       "switchOn": "[EN] Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",

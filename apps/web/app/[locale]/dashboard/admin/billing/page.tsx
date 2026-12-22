@@ -1,14 +1,16 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 
 import { requireSuperadmin } from "@/lib/auth/superadmin";
+import { listInvoicePlanOrganizations } from "@/lib/admin/billing-actions";
 import { getAdminBillingOverview } from "@/lib/admin/billing-overview";
-import { PRE_PAYMENT_PLANS } from "@/lib/billing/plans";
+import { PAID_ORGANIZATION_PLAN_KEYS, PRE_PAYMENT_PLANS } from "@/lib/billing/plans";
 import {
   BILLING_READINESS_ITEMS,
   PRICING_READINESS_STATE,
   summarizeEntitlementCoverage,
   type BillingReadinessStatus,
 } from "@/lib/billing/readiness";
+import { AdminInvoicePlanForm } from "@/components/app/admin-invoice-plan-form";
 import { AdminPilotGrantForm } from "@/components/app/admin-pilot-grant-form";
 import { AdminLmcPanel } from "@/components/app/admin-lmc-panel";
 import { AdminTaxReviewSection } from "@/components/app/admin-tax-review-section";
@@ -37,7 +39,8 @@ export default async function AdminBillingPage({
   await requireSuperadmin(locale);
 
   const t = await getTranslations("adminBilling");
-  const o = await getAdminBillingOverview();
+  const tPlan = await getTranslations("planBoundary");
+  const [o, invoiceOrganizations] = await Promise.all([getAdminBillingOverview(), listInvoicePlanOrganizations()]);
   const coverage = summarizeEntitlementCoverage();
   const paidPlanKeys = PRE_PAYMENT_PLANS.filter(
     (p) => p.accessState === "payment_not_enabled",
@@ -193,6 +196,37 @@ export default async function AdminBillingPage({
           requireSuperadmin. Renders nothing unless billing config is a valid
           Stripe TEST setup. */}
       <BillingTestCheckout />
+
+      {/* A company that pays by invoice: the plan for the ORGANIZATION. */}
+      <section className="flex flex-col gap-2">
+        <h2 className="font-display text-lg font-semibold text-text-primary">{t("invoicePlan.title")}</h2>
+        {invoiceOrganizations === null ? (
+          <p className="text-sm text-text-muted">{t("subs.unavailable")}</p>
+        ) : (
+          <AdminInvoicePlanForm
+            locale={locale}
+            organizations={invoiceOrganizations}
+            plans={PAID_ORGANIZATION_PLAN_KEYS.map((k) => ({ key: k, name: tPlan(`plans.${k}` as never) }))}
+            labels={{
+              organization: t("invoicePlan.organization"),
+              plan: t("override.plan"),
+              until: t("invoicePlan.until"),
+              invoice: t("invoicePlan.invoice"),
+              grant: t("override.grant"),
+              end: t("invoicePlan.end"),
+              saving: t("override.granting"),
+              done: t("override.done"),
+              error: t("override.error"),
+              refusal: {
+                invalid: t("invoicePlan.invalid"),
+                organization_has_no_owner: t("invoicePlan.noOwner"),
+                organization_has_subscription: t("invoicePlan.hasSubscription"),
+                organization_has_open_checkout: t("invoicePlan.openCheckout"),
+              },
+            }}
+          />
+        )}
+      </section>
 
       {/* Manual pilot override */}
       <section className="flex flex-col gap-2">
