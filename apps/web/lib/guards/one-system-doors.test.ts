@@ -27,8 +27,12 @@ describe("every projection has a door to the surface that owns its facts", () =>
   });
 
   it("Living CV: a confirmation leads to the day of the work it confirms", () => {
-    expect(CV).toContain("/dashboard/journal?date=${c.entryDate.slice(0, 10)}#journal-entries");
-    expect(CV).toContain("/dashboard/journal?date=${c.entrySavedDay}#journal-entries");
+    // The day of the WORK, else the day the entry was saved: one rule, used by
+    // the history's confirmations and by the confirmed-work register alike.
+    expect(CV).toContain("const day = c.entryDate?.slice(0, 10) ?? c.entrySavedDay;");
+    expect(CV).toContain("/dashboard/journal?date=${day}#journal-entries");
+    expect(CV).toMatch(/confirmations\.slice\(0, 3\)\.map[\s\S]*?href=\{confirmedRecordHref\(c\)\}/);
+    expect(CV).toMatch(/data-testid="cv-proof"[\s\S]*?href=\{confirmedRecordHref\(row\)\}/);
     expect(CV).not.toContain("/dashboard/journal?date=${c.confirmedAt");
     expect(read("lib/cv-export/verified-cv.ts")).toMatch(/cvProofDates\([\s\S]*?row\.confirmedAt, presentation\)/);
     expect(read("lib/capabilities/domain-action-capabilities.ts")).toMatch(/read\("cv\.verified\.get"[^\n]*\n[^\n]*\.buildVerifiedCv\(\)/);
