@@ -109,6 +109,7 @@ export default async function WorkInNumbersPage({
 
   const t = await getTranslations("journal.intelligence");
   const tTier = await getTranslations("evidenceTier");
+  const tOpen = await getTranslations("todayScreen.home.open");
   const tSkillName = await getTranslations("skillNames");
   const tProf = await getTranslations("professions");
   const tUnit = await getTranslations("productivityUnits");
@@ -234,7 +235,7 @@ export default async function WorkInNumbersPage({
           <h2 id="wi-question" className="font-mono text-meta uppercase tracking-label text-text-secondary">
             {t("numbers.question")}
           </h2>
-          <DominantLead answer={answer} period={period} scope={scope} locale={locale} t={t} compact />
+          <DominantLead answer={answer} period={period} scope={scope} locale={locale} t={t} untimedWords={(n) => tOpen("untimed", { n })} compact />
           {wi ? (
             <>
               <PeriodNav wi={wi} locale={locale} t={t} href={periodHref} rangeHref={rangeHref} />

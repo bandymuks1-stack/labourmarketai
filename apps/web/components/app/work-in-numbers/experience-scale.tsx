@@ -189,7 +189,8 @@ export async function ExperienceScale({
       <FigurePair testId="wi-experience-figures">
         <Figure
           label={t("experience.journalLabel")}
-          value={hours(all.hours)}
+          // Records without a duration are unknown hours, never "0 h".
+          value={all.hours > 0 || all.entries === 0 ? hours(all.hours) : "—"}
           sub={journalSub}
           source={journalSource}
           level={all.confirmedHours > 0 ? "confirmed" : "recorded"}

@@ -32,7 +32,7 @@ describe("buildDayObject — one day of real work", () => {
       entry({ id: "c", minutes: 0 }),
     ]);
     expect(d.totalMinutes).toBe(330);
-    expect(d.untimedCount).toBe(1);
+    expect(d.untimedEntryIds).toEqual(["c"]);
   });
 
   it("places and activities are distinct, in first-seen order", () => {

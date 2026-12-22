@@ -57,7 +57,7 @@ export interface DayObject {
   /** Sum of the entries' canonical minutes. */
   readonly totalMinutes: number;
   /** Entries whose time is not recorded — said, never counted as zero work. */
-  readonly untimedCount: number;
+  readonly untimedEntryIds: readonly string[];
   readonly photoCount: number;
   /** Entries a person other than the author confirmed. */
   readonly confirmedCount: number;
@@ -91,14 +91,14 @@ export function buildDayObject(entries: readonly DayObjectEntryInput[]): DayObje
   let contestedCount = 0;
   let confirmedMinutes = 0;
   let totalMinutes = 0;
-  let untimedCount = 0;
+  const untimedEntryIds: string[] = [];
   let photoCount = 0;
   const confirmations: DayObjectConfirmation[] = [];
   const skillById = new Map<string, DayObjectSkill>();
 
   for (const e of entries) {
     totalMinutes += Math.max(0, e.minutes);
-    if (e.minutes <= 0) untimedCount += 1;
+    if (e.minutes <= 0) untimedEntryIds.push(e.id);
     photoCount += Math.max(0, e.photoCount);
 
     switch (e.verification) {
@@ -149,7 +149,7 @@ export function buildDayObject(entries: readonly DayObjectEntryInput[]): DayObje
       entries.map((e) => e.activity).filter((a): a is string => Boolean(a)),
     ),
     totalMinutes,
-    untimedCount,
+    untimedEntryIds,
     photoCount,
     confirmedCount,
     selfConfirmedCount,

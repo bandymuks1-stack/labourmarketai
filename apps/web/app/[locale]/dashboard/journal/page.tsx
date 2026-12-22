@@ -163,7 +163,7 @@ import {
   historicalJournalReviewHref,
   isAwaitingEvidenceReview,
   journalAwaitingRecordsHref,
-  isFiledOn,
+  isReviewedRecord,
   isJournalPeriodReview,
   JOURNAL_PERIOD_DAY_LIMIT,
   journalRecordReviewHref,
@@ -252,6 +252,8 @@ export default async function JournalPage({
     from?: string | string[];
     to?: string | string[];
     skill?: string | string[];
+    job?: string | string[];
+    project?: string | string[];
     period?: string | string[];
     compose?: string | string[];
     card?: string | string[];
@@ -277,7 +279,7 @@ export default async function JournalPage({
   // calendar. Anything that is not a real ISO day is ignored.
   const selectedDate = isIsoDay(sp.date) ? sp.date : null;
   const explicitRecordIds = requestedJournalRecordIds(sp.entry);
-  const recordReview = requestedJournalRecordReview(sp.review, sp.from, sp.to);
+  const recordReview = requestedJournalRecordReview(sp.review, sp.from, sp.to, sp.job, sp.project);
   const wantsOwnUnconfirmed = sp.ownUnconfirmed !== undefined;
   const wantsHistoricalReview = sp.reviewNotice !== undefined;
   const historicalReviewId = isUuid(sp.reviewNotice) ? sp.reviewNotice.toLowerCase() : null;
@@ -313,9 +315,8 @@ export default async function JournalPage({
   if (historicalReviewId) evidenceScope.set("reviewNotice", historicalReviewId);
   if (historicalDecision) evidenceScope.set("decision", historicalDecision);
   if (recordReview) {
-    evidenceScope.set("review", recordReview.review);
-    if (recordReview.startIso) evidenceScope.set("from", recordReview.startIso);
-    evidenceScope.set("to", recordReview.endIso);
+    const reviewHref = journalRecordReviewHref(recordReview.review, recordReview);
+    for (const [key, value] of new URL(reviewHref, "https://journal.invalid").searchParams) evidenceScope.set(key, value);
   }
   // "Work in numbers" period (issue #1689): ?period=week|month|all scopes the
   // intelligence section. Anything else → all time. Same shape as ?date=.
@@ -335,6 +336,7 @@ export default async function JournalPage({
   const tProf = await getTranslations("professions");
   const tDivisions = await getTranslations("leagues.person");
   const tIntel = await getTranslations("journal.intelligence");
+  const tOpen = await getTranslations("todayScreen.home.open");
   // The compact recorder rides the conversation's own readback + confirm
   // surface, so it speaks that surface's vocabulary — resolved here, on the
   // server, exactly as the dashboard resolves it for the chat.
@@ -1448,15 +1450,17 @@ export default async function JournalPage({
     : hasBaseRecordFocus ? scopedDayGroups.flatMap((group) => {
         const matches = (e: JournalEntryRow) => {
           if (!recordReview) return false;
-          if (recordReview.review === "filed") return isFiledOn(e.created_at, recordReview.endIso);
-          if (group.isoKey > recordReview.endIso) return false;
-          if (recordReview.startIso && group.isoKey < recordReview.startIso) return false;
-          if (recordReview.review === "recorded") return true;
-          if (recordReview.review === "confirmed") return evidenceResultOf(e) === "approved";
           const time = readEntryTime(e);
-          return recordReview.review === "untimed"
-            ? time.lines.length === 0
-            : hasUnlabelledWorkHours(time, e.journal_entry_metrics ?? []);
+          return isReviewedRecord(recordReview, {
+            day: group.isoKey,
+            createdAt: e.created_at,
+            engagementContextId: e.engagement_context_id ?? null,
+            projectId: e.project_id ?? null,
+            confirmed: evidenceResultOf(e) === "approved",
+            hours: time.totalHours,
+            hasDuration: time.lines.length > 0,
+            hasUnlabelledHours: hasUnlabelledWorkHours(time, e.journal_entry_metrics ?? []),
+          });
         };
         const selected = selectJournalRecordGroup(group, matches, entryMinutes);
         return selected ? [selected] : [];
@@ -1479,10 +1483,12 @@ export default async function JournalPage({
   const baseVisibleRecordCount = requestedRecords
     ? baseVisibleDayGroups.reduce((total, group) => total + group.entries.length, 0)
     : 0;
+  // Every record the review found, the days one link further included.
+  const reviewedRecordCount = displayedDayGroups.reduce((n, g) => n + g.entries.length, 0);
   const focusTruncated = Boolean(recordReview) && entriesRead.ok && entriesRead.coverage.truncated;
   const filedReview = recordReview?.review === "filed" ? recordReview : null;
   const tFiled = filedReview ? await getTranslations("historyContext") : null;
-  const reviewLabels = recordReview && !periodReview && !filedReview ? await getTranslations("todayScreen.home.open") : null;
+  const repairReview = recordReview?.review === "untimed" || recordReview?.review === "unlabelled" ? recordReview.review : null;
   const tEvidenceStatus = awaitingEvidence ? await getTranslations("evidenceStatus") : null;
   const hiddenDayCount = Math.max(0, displayedDayGroups.length - baseVisibleDayGroups.length);
   // The records behind the note: the same window (or the drawn period, or the
@@ -1493,11 +1499,17 @@ export default async function JournalPage({
         {
           startIso: periodReview ? periodReview.startIso : diaryScope === "period" ? calendarGrid.rangeStart : null,
           endIso: displayedDayGroups[baseVisibleDayGroups.length].isoKey,
+          work: periodReview?.work,
         },
         skillFilterSlug,
       )
     : null;
-  const tPeriodStatus = periodReview?.review === "confirmed" ? await getTranslations("evidenceStatus") : null;
+  const periodStatus = periodReview?.review === "confirmed"
+    ? (await getTranslations("evidenceStatus"))("confirmed.label")
+    : periodReview?.review === "actual"
+      ? (await getTranslations("cvExport.premium"))("analytics.states.actual")
+      : null;
+  const reviewedJob = recordReview?.work?.engagementContextId;
   // Query params the calendar must keep when it changes the day — a skill
   // drill-down or a chosen period is not undone by tapping a date.
   const calendarCarry: Record<string, string> = {};
@@ -1885,6 +1897,7 @@ export default async function JournalPage({
                 scope={scope}
                 locale={locale}
                 t={tIntel}
+                untimedWords={(n) => tOpen("untimed", { n })}
                 compact
               />
               {openChecks > 0 ? (
@@ -2127,7 +2140,7 @@ export default async function JournalPage({
               ? t("intelligence.coverageTruncated", { count: entries?.length ?? 0 })
               : tEvidenceStatus && (!hasBaseRecordFocus || baseVisibleDayGroups.length > 0)
                 ? <>{tEvidenceStatus("awaiting_confirmation.label")} · 0</>
-                : periodReview ? t("dayNav.periodEmpty") : t("errors.entryNotFound")}
+                : periodReview && !repairReview ? t("dayNav.periodEmpty") : t("errors.entryNotFound")}
           </p>
         ) : diaryScope !== "recent" && visibleDayGroups.length === 0 ? (
           /* A day — or a period — the person navigated to that holds no
@@ -2176,9 +2189,9 @@ export default async function JournalPage({
             {tEvidenceStatus && <p className="text-sm font-medium text-text-primary" data-testid="journal-awaiting-evidence">
               {tEvidenceStatus("awaiting_confirmation.label")} · {focusedRecordCount}
             </p>}
-            {recordReview && reviewLabels && (
-              <p className="text-sm font-medium text-text-primary">
-                {reviewLabels(recordReview.review as "untimed" | "unlabelled", { n: focusedRecordCount })}
+            {repairReview && (
+              <p className="text-sm font-medium text-text-primary" data-testid="journal-repair-records" data-review={repairReview}>
+                {tOpen(repairReview, { n: reviewedRecordCount })}
               </p>
             )}
             {filedReview && tFiled && (
@@ -2190,14 +2203,15 @@ export default async function JournalPage({
                 ].join(" · ")}
               </p>
             )}
-            {periodReview && (
+            {periodReview && !repairReview && (
               <p className="text-sm font-medium text-text-primary" data-testid="journal-period-records" data-review={periodReview.review}>
                 {[
-                  tPeriodStatus?.("confirmed.label"),
+                  periodStatus,
+                  reviewedJob ? engagements.find((job) => job.id === reviewedJob)?.label : null,
                   periodReview.startIso === periodReview.endIso
                     ? formatUtcDate(periodReview.endIso, locale)
                     : `${formatUtcDate(periodReview.startIso ?? displayedDayGroups[displayedDayGroups.length - 1].isoKey, locale)} – ${formatUtcDate(periodReview.endIso, locale)}`,
-                  t("dayObject.records", { count: displayedDayGroups.reduce((n, g) => n + g.entries.length, 0) }),
+                  t("dayObject.records", { count: reviewedRecordCount }),
                 ].filter(Boolean).join(" · ")}
               </p>
             )}

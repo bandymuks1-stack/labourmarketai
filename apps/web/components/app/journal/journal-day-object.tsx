@@ -5,6 +5,7 @@ import { EvidenceState } from "@/components/app/work-world/primitives";
 import { Link } from "@/lib/i18n/navigation";
 import { durationLocale, formatDuration } from "@/lib/journal/format-duration";
 import type { DayObject } from "@/lib/journal/day-object";
+import { journalCheckRecordsHref } from "@/lib/journal/journal-record-selection";
 import type { DayPhotoPreviews } from "@/lib/journal/day-photo-previews";
 import { formatUtcDate } from "@/lib/time/display";
 
@@ -112,10 +113,15 @@ export async function JournalDayObject({
           <p className="text-base text-text-primary">
             {day.totalMinutes > 0 ? dur(day.totalMinutes) : t("timeNone")}
           </p>
-          {day.untimedCount > 0 && day.totalMinutes > 0 ? (
-            <p className="text-meta text-text-muted">
-              {t("untimed", { count: day.untimedCount })}
-            </p>
+          {day.untimedEntryIds.length > 0 && day.totalMinutes > 0 ? (
+            <Link
+              href={journalCheckRecordsHref({ day: iso, entryIds: day.untimedEntryIds }) as "/dashboard"}
+              className="inline-flex min-h-11 items-center self-start text-meta text-text-muted underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              data-testid="journal-day-object-untimed"
+              prefetch={false}
+            >
+              <span>{t("untimed", { count: day.untimedEntryIds.length })}</span>
+            </Link>
           ) : null}
         </li>
 

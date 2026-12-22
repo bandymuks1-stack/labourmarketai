@@ -24,6 +24,7 @@ export function DominantLead({
   scope,
   locale,
   t,
+  untimedWords,
   compact = false,
 }: {
   answer: DominantAnswer;
@@ -34,6 +35,8 @@ export function DominantLead({
   locale: string;
   /** Bound to `journal.intelligence`. */
   t: Translate;
+  /** How many records state no duration, in words. */
+  untimedWords: (n: number) => string;
   /** The journal page's summary: one sentence + one hours line. */
   compact?: boolean;
 }) {
@@ -68,7 +71,10 @@ export function DominantLead({
         : null;
   const hoursLine = period
     ? [
-        t("numbers.periodHours", { hours: fmtHours(period.hours, locale), scope }),
+        // Records without a duration are unknown hours, never "0 h".
+        period.hours > 0 || (period.dayUnits === 0 && period.entriesWithoutDuration === 0)
+          ? t("numbers.periodHours", { hours: fmtHours(period.hours, locale), scope })
+          : null,
         period.dayUnits > 0 ? t("plusDayUnits", { days: fmtHours(period.dayUnits, locale) }) : null,
         period.entries > 0 ? t("glance", { days: period.daysWorked, entries: period.entries }) : null,
       ].filter(Boolean).join(" · ")
@@ -114,6 +120,19 @@ export function DominantLead({
           ) : (
             hoursLine
           )}
+        </p>
+      ) : null}
+      {period && period.entriesWithoutDuration > 0 ? (
+        <p className="text-support tabular-nums text-text-secondary">
+          <Link
+            href={journalRecordReviewHref("untimed", period) as "/dashboard"}
+            className={LEAD_LINK}
+            data-testid="wi-dominant-untimed-link"
+            data-entries={period.entriesWithoutDuration}
+            prefetch={false}
+          >
+            <span>{untimedWords(period.entriesWithoutDuration)}</span>
+          </Link>
         </p>
       ) : null}
     </div>
