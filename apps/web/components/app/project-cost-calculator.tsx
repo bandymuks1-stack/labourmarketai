@@ -541,7 +541,7 @@ export function ProjectCostCalculator({
           {/* Accommodation helper — user-entered numbers only; the product is
               written into the transport & accommodation field on request. */}
           <details className="rounded-md border border-ink-600 bg-ink-800/40 p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-brand-blue">
+            <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-blue">
               {labels.accommodation.title}
             </summary>
             <div className="mt-3 flex flex-col gap-3">
@@ -722,7 +722,7 @@ export function ProjectCostCalculator({
                       pathname: "/company-need",
                       query: bridgePrefill,
                     }}
-                    className="rounded-md border border-border-default px-4 py-2 text-center text-sm font-semibold text-text-primary transition-colors hover:border-brand-blue"
+                    className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-default px-4 py-2 text-center text-sm font-semibold text-text-primary transition-colors hover:border-brand-blue"
                     data-testid="pcc-cta-company-need"
                   >
                     {labels.result.ctaCompanyNeed}

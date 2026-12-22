@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { TrackedCta } from "@/components/app/tracked-cta";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import { buildPageMetadataFor, resolveActiveLocale } from "@/lib/seo/metadata";
 import type { ActiveLocale } from "@/lib/i18n/config";
@@ -157,17 +158,37 @@ export default async function ProfessionsPage({
           {pick(INTRO.profTitle, l)}
         </h2>
         <ul className="mt-6 flex flex-wrap gap-2">
-          {SEO_PROFESSIONS.map((p) => (
-            <li
-              key={p.key}
-              className="rounded-full border border-border-subtle bg-surface-1 px-3 py-1.5 text-sm text-text-secondary"
-            >
-              <span className="text-text-primary">{pick(p.label, l)}</span>
-              <span className="ml-2 text-meta uppercase tracking-label text-text-muted">
-                {pick(SECTOR_LABEL[p.sector], l)}
-              </span>
-            </li>
-          ))}
+          {SEO_PROFESSIONS.map((p) => {
+            const chip = "inline-flex min-h-11 items-center px-3 py-1.5 text-sm text-text-secondary";
+            const href = p.jobsSlug
+              ? `/jobs?profession=${p.jobsSlug}`
+              : p.jobsQuery
+                ? `/jobs?${new URLSearchParams({ q: pick(p.jobsQuery, l) })}`
+                : null;
+            const body = (
+              <>
+                <span className="text-text-primary">{pick(p.label, l)}</span>
+                <span className="ml-2 text-meta uppercase tracking-label text-text-muted">
+                  {pick(SECTOR_LABEL[p.sector], l)}
+                </span>
+              </>
+            );
+            return (
+              <li key={p.key}>
+                {href ? (
+                  <Link
+                    href={href as "/jobs"}
+                    className={`${chip} rounded-full border border-border-subtle bg-surface-1 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`}
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  // No list of jobs behind it: a name, without the pill of a link.
+                  <span className={chip}>{body}</span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -179,10 +200,16 @@ export default async function ProfessionsPage({
           {SEO_ACTORS.map((a) => (
             <li
               key={a.key}
-              className="rounded-card border border-border-subtle bg-surface-1 p-5"
+              className={`relative rounded-card border border-border-subtle bg-surface-1 p-5 ${a.href ? "transition-colors hover:border-brand-blue" : ""}`}
             >
               <h3 className="font-display text-base font-semibold text-text-primary">
-                {pick(a.label, l)}
+                {a.href ? (
+                  <Link href={a.href as "/"} className={CARD_LINK_CLASS}>
+                    {pick(a.label, l)}
+                  </Link>
+                ) : (
+                  pick(a.label, l)
+                )}
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-text-secondary">
                 {pick(a.blurb, l)}

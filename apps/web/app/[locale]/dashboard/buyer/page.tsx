@@ -5,6 +5,7 @@ import { LocalizedDocumentLink } from "@/components/navigation/localized-documen
 import { BUYER_MENU_HREF } from "@/lib/navigation/work-areas";
 import { PageBack } from "@/components/app/premium/page-back";
 import { Link } from "@/lib/i18n/navigation";
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { OrgTier1Warning } from "@/components/app/org-tier1-warning";
 import { DemandDraftForm } from "@/components/app/demand-draft-form";
 import { BuyerRequestsSection } from "@/components/app/buyer-requests-section";
@@ -330,7 +331,7 @@ export default async function BuyerDashboardPage({
 
       {customer ? (
         <section
-          className="card-border flex flex-col gap-3 p-5"
+          className="card-border relative flex flex-col gap-3 p-5"
           data-testid="buyer-dashboard-customer-state"
         >
           <header className="flex items-center gap-2">
@@ -375,7 +376,7 @@ export default async function BuyerDashboardPage({
           </dl>
           <Link
             href={"/dashboard/start/buyer" as "/dashboard"}
-            className="self-start text-sm text-brand-blue hover:underline"
+            className={`self-start text-sm text-brand-blue hover:underline ${CARD_LINK_CLASS}`}
             data-testid="buyer-dashboard-edit-setup"
           >
             ← {tSetup("formTitle")}

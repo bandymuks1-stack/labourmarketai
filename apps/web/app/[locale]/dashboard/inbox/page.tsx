@@ -304,6 +304,8 @@ export default async function InboxPage({
         id: r.id,
         originalText: r.original_text,
         workerName,
+        // A person the viewer cannot read has no name here and no page to open.
+        personHref: r.worker_id && r.workers ? `/dashboard/people/${r.worker_id}` : null,
         createdAt: r.created_at,
         workDate,
         canApprove: engError
@@ -409,9 +411,19 @@ export default async function InboxPage({
         >
           <span>
             {t("inbox.summary.pending")}:{" "}
-            <span className="font-semibold text-text-primary">
-              {loadFailed || pendingCapped ? "—" : pending.length}
-            </span>
+            {!loadFailed && !pendingCapped && pending.length > 0 ? (
+              <a
+                href={`#${PENDING_EVIDENCE_ANCHOR}`}
+                className="inline-flex min-h-11 min-w-11 items-center font-semibold text-text-primary underline underline-offset-4 hover:text-brand-blue"
+                data-testid="inbox-summary-pending-open"
+              >
+                {pending.length}
+              </a>
+            ) : (
+              <span className="font-semibold text-text-primary">
+                {loadFailed || pendingCapped ? "—" : pending.length}
+              </span>
+            )}
           </span>
           <span>
             {t("inbox.summary.confirmed")}:{" "}
