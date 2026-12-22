@@ -203,6 +203,24 @@ describe("organization Living CV — activity coverage", () => {
     expect(html).not.toMatch(/2020|2021/);
   });
 });
+describe("organization Living CV — a figure opens the records it is made of", () => {
+  const doors = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!.replaceAll("&amp;", "&"));
+  const door = (html: string, testId: string) =>
+    new RegExp(`<a[^>]*data-testid="${testId}"[^>]*>`).exec(html)?.[0].replaceAll("&amp;", "&") ?? "";
+
+  it("each hours ledger opens its own entries", () => {
+    const html = render("en", "experience");
+    expect(door(html, "org-living-confirmed")).toContain('href="/dashboard/reports?view=journal&journalWindow=all&entries=confirmed&org=org-1#journal"');
+    expect(door(html, "org-living-recorded")).toContain('href="/dashboard/company/history?org=org-1#company-work-history-places"');
+  });
+
+  it("the strip's hours, projects and people open theirs", () => {
+    const overview = doors(render("en"));
+    expect(overview).toContain("/en/dashboard/company/history?org=org-1#company-work-history-places");
+    expect(overview.filter((h) => h === tabHref.projects).length).toBeGreaterThan(1);
+    expect(doors(render("en", "team"))).toContain("/en/dashboard/company/people?org=org-1");
+  });
+});
 describe("organization Living CV — work map notices", () => {
   it("keeps the legal history notice without implying gaps between known periods", () => {
     const business = buildBusinessHistory(

@@ -47,7 +47,8 @@ describe("no link to a card this organization does not hold", () => {
   });
 
   it("the card is offered only when the history shown is the active organization's (the card reads the active one)", () => {
-    expect(ui).toMatch(/const cardsOpen = activeId !== null && activeId === load\.organizationId;/);
+    expect(ui).toContain("const cardsOpen = await isActiveOrganization(load.organizationId);");
+    expect(ui).toContain("return (await getWorkspaceContext()).activeWorkspaceId === organizationId;");
     const block = ui.slice(ui.indexOf("async function whoWorked("), ui.indexOf("export async function CompanyHistoryPeople("));
     expect(block).toContain('"company-place-person-other-workspace"');
   });

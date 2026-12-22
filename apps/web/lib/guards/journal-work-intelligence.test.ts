@@ -421,18 +421,19 @@ describe("9 · the organization's per-member roll-up rides the same model (owner
     // approved → confirmed; a decision-less entry is awaiting ONLY where review
     // is on (review OFF = reviewNotEnabled, never "awaiting"); anything else
     // (rejected / changes requested) is returned.
-    expect(windowReport).toMatch(/if \(result === "approved"\) bucket\.confirmed \+= 1;\s*else if \(result === "submitted"\) \{[\s\S]*?bucket\.reviewNotEnabled \+= 1;[\s\S]*?bucket\.awaitingReview \+= 1;[\s\S]*?\}\s*else bucket\.returned \+= 1;/);
+    expect(windowReport).toMatch(/if \(result === "approved"\) return "confirmed";\s*if \(result !== "submitted"\) return "returned";\s*return [^;]*reviewOffContextIds\?\.has\(row\.engagement_context_id\) \? "not_enabled" : "awaiting";/);
+    expect(windowReport).toMatch(/if \(review === "confirmed"\) bucket\.confirmed \+= 1;\s*else if \(review === "awaiting"\) bucket\.awaitingReview \+= 1;\s*else if \(review === "not_enabled"\) bucket\.reviewNotEnabled \+= 1;\s*else bucket\.returned \+= 1;/);
     // the pre-fix shape: any confirmation row → confirmed
     expect(windowReport).not.toMatch(/confirmedIds/);
   });
   it("work time is null when not measured — the hub tile and the daily panel stay count-sized", () => {
     expect(windowReport).toContain("readonly work: JournalWindowWorkTime | null;");
-    expect(windowReport).toMatch(/work: opts\.workTime \? deriveWindowWorkTime\(b\.rows, opts\.todayIso\) : null/);
+    expect(windowReport).toMatch(/work: opts\.workTime \? deriveWindowWorkTime\(b\.rows, opts\.todayIso, opts\.horizonIso\) : null/);
     expect(read("lib/reports/reports-hub.ts")).toMatch(/getJournalWindowReport\("week"\)/);
     expect(read("lib/planning/organization-today.ts")).toMatch(/getJournalWindowReport\("today", todayIso\)/);
   });
   it("the reports page asks for work time, renders it only when measured, and opens the person page per member", () => {
-    expect(reportsPage).toMatch(/getJournalWindowReport\(journalWindowKey, undefined, \{\s*workTime: true,\s*confirmedOnly,\s*\}\)/);
+    expect(reportsPage).toMatch(/getJournalWindowReport\(journalWindowKey, undefined, \{\s*workTime: true,\s*confirmedOnly,\s*recordedOnProjectId: recordedOn,\s*workerId: personId,\s*\}\)/);
     expect(reportsPage).toContain("const measured = report.applied && report.totals.work !== null;");
     expect(reportsPage).toMatch(/href=\{`\/dashboard\/people\/\$\{w\.workerId\}` as "\/dashboard"\}/);
     expect(reportsPage).toContain('data-testid="journal-window-total-hours"');
@@ -451,7 +452,7 @@ describe("9 · the organization's per-member roll-up rides the same model (owner
     expect(reportsPage).toMatch(/tTeamView\("untimed", \{ n \}\)/);
     // The bare figures are gone from the cells; the day line keeps its own words.
     expect(reportsPage).not.toMatch(/\{w\.work \? hours\(|\{hours\(report\.totals\.work\./);
-    expect(reportsPage.match(/t\("journalWindow\.dayUnits", \{/g)).toHaveLength(2);
+    expect(reportsPage.match(/t\("journalWindow\.dayUnits", \{/g)).toHaveLength(3);
   });
   for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
     it(`${loc}: the hours cell and the confirmed cell for entries without a duration, mixed, days and none`, () => {
@@ -706,7 +707,13 @@ describe("11 · coverage semantics: shares name their base, hours never vanish",
     // (B) the entries whose STATED work day falls in the window
     expect(windowReport).toMatch(/\.eq\("metric_slug", "work_date"\)\s*\.gte\("value_text", window\.startIso\)\s*\.lte\("value_text", window\.endIso\)/);
     // both reads stay bounded and stay inside the org's own contexts
-    expect(windowReport).toMatch(/\.in\("engagement_context_id", contextIds\)/);
+    // — unconditionally: the one entries read names the contexts itself, and
+    // nothing (one project, one person) is read in their place
+    expect(windowReport.match(/\.from\("journal_entries"\)/g)).toHaveLength(1);
+    expect(windowReport).toMatch(
+      /const liveEntries = \(ofContexts: readonly string\[\] = contextIds\) => \{(?:\s*\/\/[^\n]*)*\s*let q = asAny\(supabase\)\s*\.from\("journal_entries"\)\s*\.select\(select\)\s*\.in\("engagement_context_id", ofContexts\)/,
+    );
+    expect(windowReport).toMatch(/if \(contextIds\.length === 0\) \{/);
     expect(windowReport).not.toMatch(/service_role|createAdminClient|createServiceClient/);
     // a failed work-day read degrades the whole report — it never silently
     // falls back to the created_at-only defect

@@ -1015,10 +1015,10 @@
         "link": "Finanzeinträge öffnen"
       },
       "journal": {
-        "title": "Arbeitsjournal (letzte sieben Tage)",
-        "recorded": "Erfasste Einträge",
+        "title": "Arbeitsjournal",
+        "recorded": "Erfasste Einträge (letzte sieben Tage)",
         "awaitingReview": "Wartet auf Prüfung (alle Daten)",
-        "confirmed": "Bestätigt",
+        "confirmed": "Bestätigt (letzte sieben Tage)",
         "link": "Journalbericht öffnen"
       },
       "league": {
@@ -1066,12 +1066,13 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# Eintrag wurde} other {# Einträge wurden}} dort erfasst, wo die Arbeitsbestätigung nicht eingeschaltet ist – sie warten nicht auf Prüfung.",
       "title": "Arbeitsjournal-Bericht",
-      "intro": "Arbeitszeit und erfasste Einträge je Mitglied über ein festes Kalenderfenster – aus den eigenen Aufzeichnungen dieser Organisation. Nur Stunden, Zahlen und Daten – kein Eintragstext, keine Bewertung.",
+      "intro": "Arbeitszeit und erfasste Einträge je Mitglied im gewählten Zeitraum – aus den eigenen Aufzeichnungen dieser Organisation. Nur Stunden, Zahlen und Daten – kein Eintragstext, keine Bewertung.",
       "windowLabel": "Berichtszeitfenster",
       "window": {
         "today": "Heute",
         "week": "Letzte sieben Tage",
-        "month": "Letzte dreißig Tage"
+        "month": "Letzte dreißig Tage",
+        "all": "Gesamter Zeitraum"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Dieser Bericht benötigt einen Organisationskontext. Wechseln Sie in den Arbeitsbereich Ihres Unternehmens.",
@@ -8733,6 +8734,7 @@
     "uploadFirst": "Datei hochladen",
     "expiresOn": "gültig bis {date}",
     "ackProgress": "{done}/{total} bestätigt",
+    "ackFormerMember": "Ehemaliges Mitglied",
     "assign": {
       "assigneeLabel": "Um Bestätigung bitten:",
       "requiredByLabel": "bis",
@@ -15988,7 +15990,7 @@
       "pulseTitle": "Was gerade passiert",
       "pulseToday": "Einträge heute",
       "pulseEvidence": "Nachweise",
-      "pulseEvidenceValue": "{entries, plural, one {# Eintrag} other {# Einträge}} · {photos, plural, one {# Foto} other {# Fotos}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# Eintrag} other {# Einträge}}</list> · <gallery>{photos, plural, one {# Foto} other {# Fotos}}</gallery>",
       "pulseTasks": "Aufgaben",
       "pulseTasksValue": "{open} offen · {overdue} überfällig",
       "pulseReadiness": "Bereitschaft",

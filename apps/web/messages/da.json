@@ -1015,10 +1015,10 @@
         "link": "Åbn økonomiregistreringer"
       },
       "journal": {
-        "title": "Arbejdsjournal (seneste syv dage)",
-        "recorded": "Registrerede journalposter",
+        "title": "Arbejdsjournal",
+        "recorded": "Registrerede journalposter (seneste syv dage)",
         "awaitingReview": "Afventer gennemgang (alle datoer)",
-        "confirmed": "Bekræftet",
+        "confirmed": "Bekræftet (seneste syv dage)",
         "link": "Åbn journalrapporten"
       },
       "league": {
@@ -1066,12 +1066,13 @@
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# journalpost er} other {# journalposter er}} registreret, hvor organisationen ikke har slået arbejdsbekræftelse til - afventer ikke gennemgang.",
       "title": "Rapport over arbejdsjournal",
-      "intro": "Arbejdstid og registrerede journalposter pr. medlem i en fast kalenderperiode, ud fra denne organisations egne registreringer. Kun timer, antal og datoer — ingen tekst fra journalposter, ingen vurdering.",
+      "intro": "Arbejdstid og registrerede journalposter pr. medlem i den valgte periode, ud fra denne organisations egne registreringer. Kun timer, antal og datoer — ingen tekst fra journalposter, ingen vurdering.",
       "windowLabel": "Rapportperiode",
       "window": {
         "today": "I dag",
         "week": "Seneste syv dage",
-        "month": "Seneste tredive dage"
+        "month": "Seneste tredive dage",
+        "all": "Hele perioden"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Denne rapport kræver en organisationskontekst. Skift til dit virksomhedsområde for at se den.",
@@ -8272,6 +8273,7 @@
     "uploadFirst": "Upload fil",
     "expiresOn": "gyldig til {date}",
     "ackProgress": "{done}/{total} bekræftet",
+    "ackFormerMember": "Tidligere medlem",
     "assign": {
       "assigneeLabel": "Bed om bekræftelse:",
       "requiredByLabel": "senest",
@@ -15527,7 +15529,7 @@
       "pulseTitle": "Hvad der sker",
       "pulseToday": "Journalposter i dag",
       "pulseEvidence": "Dokumentation",
-      "pulseEvidenceValue": "{entries, plural, one {# journalpost} other {# journalposter}} · {photos, plural, one {# foto} other {# fotos}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# journalpost} other {# journalposter}}</list> · <gallery>{photos, plural, one {# foto} other {# fotos}}</gallery>",
       "pulseTasks": "Opgaver",
       "pulseTasksValue": "{open} åbne · {overdue} forsinkede",
       "pulseReadiness": "Parathed",

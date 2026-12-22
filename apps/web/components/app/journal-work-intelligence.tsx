@@ -138,6 +138,8 @@ export type WorkIntelligenceLabels = {
   /** Where a period tile points. Defaults to the person's own journal; the
    *  organization view passes the person page it sits on. */
   periodHref?: (key: WorkPeriodKey) => string;
+  /** Where the organization's own records about the person are listed. */
+  orgRecordsHref?: string | null;
 };
 
 /**
@@ -339,6 +341,7 @@ export async function JournalWorkIntelligence({
             </p>
             <OrgLedger
               view={ledger}
+              recordsHref={labels.orgRecordsHref}
               periodWord={t(`period.${wi.focus}`)}
               locale={locale}
               t={t}
@@ -376,6 +379,7 @@ export async function JournalWorkIntelligence({
               named beside the journal, added to nothing, reaching no skill */}
             <OrgLedger
               view={ledger}
+              recordsHref={labels.orgRecordsHref}
               periodWord={t(`period.${wi.focus}`)}
               locale={locale}
               t={t}
