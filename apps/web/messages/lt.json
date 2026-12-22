@@ -1534,6 +1534,8 @@
       "accommodationNote": "Apgyvendinimo vietos dar nėra atskiras duomenų sluoksnis — jos pasirodys kaip realūs signalai, kai sluoksnis bus pridėtas."
     },
     "world": {
+      "crewUnread": "Žmonių perskaityti nepavyko",
+      "crewUnnamed": "Asmuo be vardo",
       "layersLabel": "Žemėlapio sluoksniai",
       "layers": {
         "demand": "Poreikiai",
@@ -4347,8 +4349,6 @@
       "email_label": "El. paštas",
       "password_label": "Slaptažodis",
       "forgot_password": "Pamiršote slaptažodį?",
-      "reset_password_cta": "Atkurti slaptažodį",
-      "reset_password_help": "Atsiųsime atkūrimo nuorodą jūsų el. paštu — seno slaptažodžio žinoti nereikia.",
       "reset_success": "Slaptažodis atnaujintas. Prisijunkite su nauju slaptažodžiu.",
       "submit_label": "Prisijungti",
       "signing": "Jungiamasi...",
@@ -5356,10 +5356,10 @@
       },
       "subcopy": "Valdykite darbuotojus, susiekite juos su klientų poreikiu ir tarpininkaukite — neprarandant matomumo ir kontrolės.",
       "bullets": [
-        "Rezervo dydis — visi kuruojami darbuotojai iškart.",
-        "Pasiskirstymas pagal profesiją — pajėgumas pagal įgūdį.",
-        "Paskyrimų būsena — Aktyvūs, Laukiantys, Laisvi.",
-        "Keli klientai — tinkami žmonės skirtingiems klientams."
+        "Sąrašas — kiekvienas jūsų valdomas žmogus ir jo ryšio būsena.",
+        "Prieinamumas — toks, kokį nurodė pats žmogus.",
+        "Klientų poreikiai — tie, kuriais su jumis pasidalijo prisijungę klientai.",
+        "Pasiūlymai — jūsų pasiūlyti kandidatai ir kiekvieno kliento sprendimas."
       ]
     },
     "journey": {
@@ -5375,12 +5375,12 @@
           "desc": "Priderinkite žmones prie klientų poreikių."
         },
         {
-          "title": "Valdykite paskyrimus",
-          "desc": "Sekite aktyvius, laukiančius ir laisvus."
+          "title": "Siūlykite kandidatus",
+          "desc": "Pasiūlykite žmogų pasidalytam poreikiui ir matykite kliento sprendimą."
         },
         {
-          "title": "Auginkite savo rezervą",
-          "desc": "Pridėkite pajėgumo, kur auga paklausa."
+          "title": "Pridėkite klientų",
+          "desc": "Pakvieskite daugiau įmonių klienčių."
         }
       ]
     },
@@ -5390,7 +5390,7 @@
       "items": [
         {
           "q": "Ar išlaikome santykius su klientais?",
-          "a": "Taip. Tu tarpininkauji ir valdai — platforma tavęs neaplenkia."
+          "a": "Taip. Jūs tarpininkaujate ir valdote ryšį — platforma jūsų neaplenkia."
         },
         {
           "q": "Kiek kainuoja agentūroms?",
@@ -5398,11 +5398,11 @@
         },
         {
           "q": "Ar galime valdyti darbuotojų matomumą?",
-          "a": "Taip — vieša, tik agentūroms ar tiesioginė, kiekvienam darbuotojui ir poreikiui."
+          "a": "Ar darbdaviai gali rasti darbuotojo profilį, sprendžia jis pats. Kuriam klientui jį siūlyti, sprendžiate jūs, o ar priimti darbą, vėl sprendžia darbuotojas."
         },
         {
           "q": "Ar darbuotojas gali aptarnauti kelis klientus?",
-          "a": "Taip, su paskyrimų būsenos sekimu, kad nebūtų dvigubų rezervacijų."
+          "a": "Taip, tą patį žmogų galite siūlyti kelių klientų poreikiams. Platforma dvigubo užimtumo nesustabdo, todėl prieš siūlydami patikrinkite prieinamumą."
         }
       ]
     },
@@ -5614,7 +5614,7 @@
           "subcopy": "Rangovams ir subrangovams statybose. Parašykite, kokių specialistų reikia — suvirintojų, elektrikų, dailidžių, pastolių montuotojų, — kiek, kur ir nuo kada.",
           "cta": "Aprašykite, ko reikia",
           "points": [
-            "Užklausą išsiųsti nemokama ir paskyros nereikia, tik kontaktinio el. pašto. Niekas neskelbiama automatiškai.",
+            "Užklausą išsiųsti nemokama. Niekas neskelbiama automatiškai.",
             "Ieškome žmonių, kurių užfiksuotas darbas atitinka jūsų poreikį. Jei tinkamo dar nėra, taip ir pasakome.",
             "Statybų užklausoms mūsų partnerė įmonė gali koordinuoti dokumentus ir įvedimą į darbą — kiekvieną žingsnį veda žmogus."
           ]
@@ -5628,7 +5628,7 @@
           "subcopy": "Rangovams ir subrangovams statybose. Parašykite, kokių specialistų reikia — suvirintojų, elektrikų, dailidžių, pastolių montuotojų, — kiek, kur ir nuo kada.",
           "cta": "Aprašykite, ko reikia",
           "points": [
-            "Užklausą išsiųsti nemokama ir paskyros nereikia, tik kontaktinio el. pašto. Niekas neskelbiama automatiškai.",
+            "Užklausą išsiųsti nemokama. Niekas neskelbiama automatiškai.",
             "Ieškome žmonių, kurių užfiksuotas darbas atitinka jūsų poreikį. Jei tinkamo dar nėra, taip ir pasakome.",
             "Statybų užklausoms mūsų partnerė įmonė gali koordinuoti dokumentus ir įvedimą į darbą — kiekvieną žingsnį veda žmogus."
           ]
@@ -5642,7 +5642,7 @@
           "subcopy": "Rangovams ir subrangovams statybose. Parašykite, kokių specialistų reikia — suvirintojų, elektrikų, dailidžių, pastolių montuotojų, — kiek, kur ir nuo kada.",
           "cta": "Aprašykite, ko reikia",
           "points": [
-            "Užklausą išsiųsti nemokama ir paskyros nereikia, tik kontaktinio el. pašto. Niekas neskelbiama automatiškai.",
+            "Užklausą išsiųsti nemokama. Niekas neskelbiama automatiškai.",
             "Ieškome žmonių, kurių užfiksuotas darbas atitinka jūsų poreikį. Jei tinkamo dar nėra, taip ir pasakome.",
             "Statybų užklausoms mūsų partnerė įmonė gali koordinuoti dokumentus ir įvedimą į darbą — kiekvieną žingsnį veda žmogus."
           ]
@@ -5658,7 +5658,7 @@
           "subcopy": "Generaliniams rangovams ir įmonėms, kurios perduoda darbų paketą. Parašykite specialybę, apimtį, vietą ir terminus — ir ar reikia vieno subrangovo, ar visos brigados.",
           "cta": "Aprašykite darbų paketą",
           "points": [
-            "Darbų paketą išsiųsti nemokama ir paskyros nereikia, tik kontaktinio el. pašto. Niekas neskelbiama automatiškai.",
+            "Darbų paketą išsiųsti nemokama. Niekas neskelbiama automatiškai.",
             "Su nemokama įmonės paskyra subrangovai ir agentūros gali pasiūlyti jums brigadą kaip vieną vienetą. Palyginate pasiūlymus ir dėl sąlygų susitariate tiesiogiai su jais.",
             "Kai brigada dirba jūsų projekte, jos nariai ten pažymi valandas, o jūs jas matote. Jei tinkamos brigados dar nėra, taip ir pasakome."
           ]
@@ -5672,7 +5672,7 @@
           "subcopy": "Įmonėms, kurios nori, kad agentūra parūpintų ar atrinktų darbuotojus. Parašykite, kokių žmonių reikia, kiek, kur ir nuo kada, ir pasirinkite tiekimą per agentūrą.",
           "cta": "Aprašykite, ko reikia",
           "points": [
-            "Užklausą išsiųsti nemokama ir paskyros nereikia, tik kontaktinio el. pašto. Niekas neskelbiama automatiškai.",
+            "Užklausą išsiųsti nemokama. Niekas neskelbiama automatiškai.",
             "LabourMarket.ai personalo agentūros nurodo, kokius darbuotojus gali pasiūlyti. Su nemokama įmonės paskyra tą pasiūlą matote.",
             "Darbuotojai, įmonės ir agentūros naudojasi ta pačia platforma. Jei tinkamo partnerio dar nėra, taip ir pasakome — atitikmens neišgalvojame."
           ]
@@ -5683,7 +5683,7 @@
       "eyebrow": "Agentūroms",
       "title": "Jūsų rezervas —",
       "titleAccent": "judantis.",
-      "subcopy": "Valdykite kuruojamus darbuotojus, skelbkite paklausą klientų vardu ir tarpininkaukite — viskas vienoje vietoje.",
+      "subcopy": "Valdykite kuruojamus darbuotojus, parenkite poreikius klientams ir siūlykite kandidatus — viskas vienoje vietoje.",
       "benefits": [
         {
           "title": "Valdykite rezervą",
@@ -5691,11 +5691,11 @@
         },
         {
           "title": "Tarpininkavimas su pranašumu",
-          "body": "Dalinkitės klientų poreikiais ir greičiau įdarbinkite tinkamus žmones su paaiškinama atitikimo kryptimi."
+          "body": "Siūlykite žmones klientų poreikiams su paaiškinta atitikimo kryptimi."
         },
         {
-          "title": "Matomumo valdymas",
-          "body": "Pasirinkite, kas vieša, tik agentūroms ar tiesioginė — matomumą valdote jūs."
+          "title": "Ryšiai su klientais",
+          "body": "Pakvieskite įmonę klientę. Klientas pasidalija su jumis poreikiu, o jūs pasiūlote jam kandidatus."
         }
       ],
       "screenshot": "Agentūros režimo srautas",
@@ -5752,9 +5752,8 @@
     "titleAccent": "sąžininga kaina.",
     "subcopyLive": "Kainos galioja. Aktyvavimas vyksta organizacijos paskyroje per saugų Stripe mokėjimą; šiame puslapyje niekas nenuskaičiuojama.",
     "subcopy": "Kainos dar nėra galutinės ir sąskaitos už jus šiame puslapyje niekada nepradedamos. Žemiau pateikti planai apibūdina apimtį; aktyvavimas vyksta rankiniu būdu — susisiekite ir prieš pradedant suderinsime kainą bei apimtį.",
-    "subcopyConfirmed": "Registracija nemokama ir žmonėms, ir organizacijoms, o darbuotojų poreikių skelbimas nemokamas. Siūlomi keturi planai — nemokamas ir mokami START, BUSINESS bei PREMIUM, jie parodyti žemiau. Internetu jų įsigyti dar negalima, ir šiame puslapyje niekas nenuskaičiuojama.",
+    "subcopyConfirmed": "Registracija nemokama ir žmonėms, ir organizacijoms, o darbuotojų poreikių skelbimas nemokamas. Siūlomi keturi planai — nemokamas ir mokami START, BUSINESS bei PREMIUM. Mokėjimas internetu dar neatidarytas: pasirinkite planą ir išsiųskite užsakymo užklausą.",
     "trialNote": "Pirmoji organizacijos prenumerata prasideda 14 dienų bandomuoju laikotarpiu. Po jo kortelė apmokestinama mėnesio kaina, o atšaukti gali iki jo pabaigos.",
-    "planCta": "Užsirašyti į šio plano sąrašą",
     "featuresLabel": "Apima",
     "plans": {
       "free": {
@@ -5850,24 +5849,26 @@
     "priceState": {
       "draft_pricing": "Kainos nėra galutinės — nieko įsigyti dar negalima.",
       "owner_confirmed": "Kainos patvirtintos. Šiame puslapyje niekas neapmokestinama. Kainos nurodytos be PVM.",
-      "owner_confirmed_closed": "Mokėjimas internetu dar neatidarytas; šiame puslapyje niekas nenuskaičiuojama. Kainos nurodytos be PVM."
+      "owner_confirmed_closed": "Kaina nurodyta be PVM."
     },
     "individual": {
       "name": "Ypatingi poreikiai",
       "tagline": "Poreikiams, kurių standartiniai planai neapima",
-      "question": "Turi ką nors konkretaus omenyje?",
+      "question": "Turite ką nors konkretaus omenyje?",
       "body": "Susisiekite, jei turite ypatingų poreikių — juos aptariame kartu. Jokio automatinio plano, jokios paskelbtos kainos.",
       "cta": "Susisiekti"
     },
     "priceFree": "0 €",
     "pricePerMonth": "{price} €/mėn.",
     "ctaStartFree": "Pradėti nemokamai organizacijos paskyroje",
+    "ctaCreateAccount": "Sukurti paskyrą",
+    "ctaOrder": "Užsakyti {plan}",
     "ctaSubscribe": "Aktyvuoti organizacijos paskyroje",
     "faqClosed": [
-      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: START, BUSINESS ir PREMIUM yra mokami, BUSINESS ir PREMIUM suteikia didesnį mastą, o PREMIUM dar suteikia prioritetinę pagalbą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama. Agentūros įrankiai darbuotojams siūlyti savo klientams įtraukti į kiekvieną planą, taip pat ir nemokamą, be klientų skaičiaus ribos.",
+      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: START, BUSINESS ir PREMIUM yra mokami, BUSINESS ir PREMIUM suteikia didesnį mastą, o PREMIUM dar suteikia prioritetinę pagalbą. Agentūros įrankiai darbuotojams siūlyti savo klientams įtraukti į kiekvieną planą, taip pat ir nemokamą, be klientų skaičiaus ribos.",
       "Taip. Asmenims viskas nemokama, o organizacijos registracija ir darbuotojų poreikių skelbimas — nemokami.",
-      "Mokėjimas internetu viešai dar neatidarytas, todėl čia nieko nusipirkti negalima. Registracija ir darbuotojų poreikių skelbimas nemokami.",
-      "Planuose START, BUSINESS ir PREMIUM nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
+      "Planas užsakomas užklausa: pasirinkite planą, nurodykite įmonės pavadinimą ir el. paštą. Šiame puslapyje niekas nenuskaičiuojama.",
+      "Planuose START, BUSINESS ir PREMIUM nėra fiksuoto aktyvių pozicijų limito. Nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
     ]
   },
   "privacySelfService": {
@@ -8894,8 +8895,8 @@
     "skillHoursOwn": "{hours} val., jūsų įrašas",
     "skillHoursConfirmed": "{hours} val., iš jų vadovo patvirtinta {confirmed} val.",
     "skillHoursHint": "valandos iš darbo žurnalo įrašų, susietų tik su šiuo įgūdžiu",
-    "skillInvolvedHours": "dalyvavo {hours} val. darbo, nepriskirto vien šiam įgūdžiui — jo dalis nežinoma",
-    "skillInvolvedHoursAlso": "ir dalyvavo {hours} val., nepriskirtų vien jam",
+    "skillInvolvedHours": "{hours} val. kartu su kitais darbais",
+    "skillInvolvedHoursAlso": "{hours} val. kartu su kitais darbais",
     "skillInvolvedHoursHint": "Žurnalo įrašų laikas, kuriuose šis įgūdis dalyvavo, bet įrašai negali jo priskirti vien jam — įraše naudoti ir kiti įgūdžiai arba laikas padalytas tarp darbų nenurodant kur. Niekada nedalijamas tarp įgūdžių ir nepridedamas prie jūsų bendros sumos.",
     "selfStatedTitle": "Nurodyta paties, įrašų dar nėra",
     "variantsFolded": "{count} rašybos",
@@ -9576,8 +9577,6 @@
   },
   "planBoundary": {
     "title": "Ką apima kiekvienas planas",
-    "subcopy": "Šiame puslapyje nieko nusipirkti negalima ir kortelės niekas neprašo. Mokami planai rodomi, kad žinotumėte, ką kiekvienas apima.",
-    "note": "Planai aprašo apimtį, ne aktyvų mokėjimą. Šiame puslapyje pinigai neimami.",
     "plans": {
       "free_worker": "Nemokamas darbuotojas",
       "worker_plus": "Papildomos funkcijos asmenims (nesiūloma)",
@@ -9588,36 +9587,12 @@
       "company_business": "BUSINESS",
       "company_premium": "PREMIUM"
     },
-    "access": {
-      "free": "Nemokama",
-      "payment_not_enabled": "Dar neįsigyjama",
-      "internal": "Vidinis"
-    },
-    "audience": {
-      "worker": "Darbuotojas",
-      "company": "Įmonė",
-      "agency": "Agentūra",
-      "admin": "Administratorius"
-    },
-    "cta": {
-      "use": "Galima dabar",
-      "request_pilot_access": "Pirmuosius klientus prijungia komanda",
-      "contact": "Suderinama individualiai"
-    },
     "readiness": {
       "draft_pricing": "Nė viena kaina čia nėra galutinė ir nieko dar negalima nusipirkti.",
       "owner_confirmed": "Mokamų planų įsigyti negalima, kol neatidarytas mokėjimas internetu."
     },
     "featuresLabel": "Apima",
     "limitValue": "iki {count}, kai prasidės mokami planai",
-    "freeToday": {
-      "freeTitle": "Nemokama šiandien",
-      "free": "Viskas, kuo šiandien gali naudotis produkte, yra nemokama, ir kortelės niekas neprašo.",
-      "paidTitle": "Mokamas planas",
-      "paid": "Įsigyti dar negalima.",
-      "preparedTitle": "Mokama, bet dar neįsigyjama",
-      "prepared": "Mokėjimo puslapio nėra ir nieko negalima nusipirkti. Pirmiesiems klientams mokamo plano funkcijas komanda suteikia tiesiogiai."
-    },
     "features": {
       "worker_profile": "Darbuotojo profilis",
       "worker_journal": "Darbo žurnalas",
@@ -9719,6 +9694,7 @@
       "findAnother": "Ieškoti kito darbuotojo",
       "proposeAgain": "Siūlyti iš naujo su naujomis datomis",
       "needClosed": "Darbdavys šį poreikį uždarė, todėl pasiūlymo priimti nebegalite. Vis dar galite jį atmesti.",
+      "interestWithdrawn": "Atsiėmėte susidomėjimą šiuo poreikiu, todėl šio pasiūlymo dabar priimti negalima. Norėdami jį priimti, vėl parodykite susidomėjimą poreikiu arba jį atmeskite.",
       "planning": "Peržiūrėti kalendoriuje"
     },
     "connections": {
@@ -10029,30 +10005,29 @@
     "banner": {
       "badge": "Ankstyvoji prieiga",
       "bodyLive": "Planą „START“ galima aktyvuoti paskyroje saugiu mokėjimu. Pirmuosius klientus vis tiek aptarnaujame tiesiogiai: darbuotojų užklausa pateikiama nemokamai, o galutinę apimtį suderiname prieš pradedant.",
-      "body": "Vieši mokėjimai dar neįjungti. Pirmuosius klientus aptarnaujame tiesiogiai: darbuotojų užklausos pateikimas nemokamas, o galutinė kaina visada patvirtinama su jumis prieš pradedant bet kokį mokamą darbą.",
       "cta": "Pateikti darbuotojų užklausą"
     },
     "title": "UAB „Nonstop Group“ įdarbinimo paslauga",
     "separate": "Tai atskira paslauga, o ne LabourMarket.ai planas. Aukščiau esantys platformos planai jos neapima, o naudojantis platforma ji nėra privaloma.",
     "steps": [
       {
-        "title": "Pateik užklausą nemokamai",
-        "body": "Aprašykite reikalingus žmones ar komandą užklausos formoje. Jokio mokesčio, jokios kortelės, niekas nepublikuojama automatiškai."
+        "title": "Pateikite užklausą nemokamai",
+        "body": "Aprašykite reikalingus žmones ar komandą užklausos formoje. Jokio mokesčio, jokios kortelės, niekas neskelbiama automatiškai."
       },
       {
         "title": "Užklausą peržiūri žmogus",
         "body": "Operatorius perskaito kiekvieną užklausą, susisiekia ir patikslina apimtį, terminus ir sąlygas prieš bet kokį tolimesnį žingsnį."
       },
       {
-        "title": "Gauni rankiniu būdu patikrintą trumpąjį sąrašą",
+        "title": "Gaunate rankiniu būdu patikrintą trumpąjį sąrašą",
         "body": "Realūs kandidatai ar komandos, žmogaus patikrinti pagal jūsų užklausą. Jei tinkamo trumpojo sąrašo sudaryti nepavyksta — mokesčio nėra, o mes niekada nežadame, kad kandidatas tikrai bus rastas."
       },
       {
-        "title": "Moki tik už suteiktą paslaugą",
+        "title": "Mokate tik už suteiktą paslaugą",
         "body": "Mokestis už sėkmingą įdarbinimą taikomas tik tada, kai dėl jo su jumis susitarta iš anksto. Jo dydis ir sąlygos patvirtinami raštu prieš pradedant bet kokį mokamą darbą. Atskiras koordinavimo mokestis taikomas tik tada, kai realiai atliekamas dokumentų ar įvedimo koordinavimas."
       }
     ],
-    "note": "Kartu veikia du dalykai, o šiame puslapyje aprašytas antrasis. Pati platforma veikia automatiškai: darbo skelbimai yra vieši, atitikimo peržiūra atidaryta be paskyros, o įvardyta užklausa sugeneruoja surikiuotą kandidatų sąrašą su paaiškinimu, kodėl kiekvienas žmogus tinka — užklausa pateikiama be mokesčio. Mokama paslauga aukščiau yra žmogaus darbas: operatorius perskaito jūsų užklausą, susisiekia su jumis ir sąrašą patikrina rankomis, prieš pasiūlydamas bet kurį kandidatą. Visa komanda jau gali pasiūlyti save jūsų užklausai kaip vienas vienetas ir, abiem pusėms susitarus, prisijungti prie jūsų projekto kaip viena komanda; automatinio visų komandų siūlymo sąraše dar nėra — sąrašas rikiuoja žmones po vieną.",
+    "note": "Kartu veikia du dalykai, o šiame puslapyje aprašytas antrasis. Pati platforma veikia automatiškai: darbo skelbimai ir atitikimo peržiūra yra vieši, o įvardyta užklausa sugeneruoja surikiuotą kandidatų sąrašą su paaiškinimu, kodėl kiekvienas žmogus tinka — užklausa pateikiama be mokesčio. Mokama paslauga aukščiau yra žmogaus darbas: operatorius perskaito jūsų užklausą, susisiekia su jumis ir sąrašą patikrina rankomis, prieš pasiūlydamas bet kurį kandidatą. Visa komanda jau gali pasiūlyti save jūsų užklausai kaip vienas vienetas ir, abiem pusėms susitarus, prisijungti prie jūsų projekto kaip viena komanda; automatinio visų komandų siūlymo sąraše dar nėra — sąrašas rikiuoja žmones po vieną.",
     "ctaLabel": "Pateikti darbuotojų užklausą →"
   },
   "adminLaunchReadiness": {
@@ -10838,7 +10813,7 @@
     "profession": "Veiklos sritis ir darbo pobūdis",
     "country": "Šalis",
     "countryHelp": "Pasirinkite šalį, kurioje reikia darbuotojų.",
-    "honestNote": "Užklausą galite pateikti nemokamai, be paskyros. Jos automatiškai neskelbiame.",
+    "honestNote": "Užklausos automatiškai neskelbiame.",
     "countries": {
       "LT": "Lietuva",
       "LV": "Latvija",
@@ -10904,7 +10879,7 @@
     "bridgeLogin": "Prisijungti",
     "autoSuggested": "Pasiūlyta pagal jūsų aprašymą — patikrinkite ir, jei reikia, pataisykite. Nieko nepateikiame automatiškai.",
     "preparedTitle": "Nežinome, ar gavome jūsų užklausą",
-    "preparedBody": "Patikrinkite įvestus duomenis ir po kelių minučių bandykite dar kartą. Paskyros tam nereikia.",
+    "preparedBody": "Patikrinkite įvestus duomenis ir po kelių minučių bandykite dar kartą.",
     "receivedTitle": "Užklausa gauta",
     "receivedBody": "Jei norite ją matyti įmonės paskyroje, prisijunkite arba užsiregistruokite tuo pačiu el. pašto adresu. Kai parodysite, kad adresas jūsų, užklausą galėsite perimti savo paskyroje. Užklausa nesusiejama automatiškai. Paskyros su kitu adresu jos nemato.",
     "partnerRouteTitle": "Statybų užklausoms — partnerių įmonių kelias",
@@ -11769,6 +11744,7 @@
       "withdrawGrant": "Atšaukti kontaktinių duomenų dalijimąsi",
       "withdrawGrantNote": "Gali atšaukti bet kada. Įmonė netenka prieigos prie duomenų, kuriais pasidalijai; to, ką ji jau perskaitė, atšaukti negalima.",
       "withdrawnNote": "Atšaukta. Ši įmonė nebeturi prieigos prie tavo kontaktinių duomenų.",
+      "interestWithdrawn": "Atsiėmėte susidomėjimą šiuo poreikiu, todėl to dabar priimti negalima. Pirmiausia vėl parodykite susidomėjimą poreikiu.",
       "grantedNote": "Leista. Šis leidimas įrašytas sutikimų istorijoje žemiau.",
       "declinedNote": "Atmesta. Niekas nebuvo perduota.",
       "error": "Nepavyko išsaugoti tavo atsakymo. Bandyk dar kartą.",
@@ -13325,7 +13301,7 @@
       "assignToProject": "Priskirti projektui"
     },
     "recheck": {
-      "withdrew": "Šis žmogus atsiėmė susidomėjimą šiuo poreikiu. Niekas neišsiųsta.",
+      "notAvailable": "Šis žmogus šiam poreikiui nėra prieinamas. Niekas neišsiųsta ir nepakeista.",
       "interestUnread": "Šiuo metu nepavyko perskaityti pakeltų rankų, todėl niekas neišsiųsta. Bandykite po akimirkos."
     }
   },
@@ -14282,7 +14258,7 @@
   "calculators": {
     "projectCost": {
       "title": "Darbų ir projekto skaičiuoklė",
-      "lede": "Apskaičiuokite darbo ar projekto kainą iš savo skaičių — darbuotojai, valandos, įkainiai, medžiagos ir papildomos išlaidos. Tinka statybai, logistikai, valymui, svetingumui, gamybai, priežiūrai, administravimui, IT paslaugoms ir kt. Nemokama, be paskyros, niekas neišsaugoma.",
+      "lede": "Apskaičiuokite darbo ar projekto kainą iš savo skaičių — darbuotojai, valandos, įkainiai, medžiagos ir papildomos išlaidos. Tinka statybai, logistikai, valymui, svetingumui, gamybai, priežiūrai, administravimui, IT paslaugoms ir kt. Nemokama, niekas neišsaugoma.",
       "honesty": {
         "title": "Kaip veikia ši skaičiuoklė",
         "body": "Kiekvienas skaičius apskaičiuojamas tik iš jūsų įvestų duomenų, skaidria aritmetika. Rezultatas — preliminari sąmata planavimui, o ne pasiūlymas; jokių rinkos kainų nenumatome.",
@@ -14355,9 +14331,9 @@
         "csv": "Atsisiųsti CSV",
         "print": "Spausdinti / išsaugoti PDF",
         "ctaTitle": "Paverskite šią sąmatą tikru darbuotojų poreikiu",
-        "ctaBody": "Su paskyra darbuotojų skaičius ir šalis perkeliami į darbuotojų poreikį; likusią sąmatos dalį galite įvesti ten. Be paskyros — naudokite viešąją formą.",
+        "ctaBody": "Su paskyra darbuotojų skaičius ir šalis perkeliami į darbuotojų poreikį; likusią sąmatos dalį galite įvesti ten.",
         "ctaDashboard": "Sukurti darbo poreikį (su paskyra)",
-        "ctaCompanyNeed": "Aprašyti poreikį be paskyros",
+        "ctaCompanyNeed": "Aprašyti poreikį",
         "ctaCompanyNeedHelp": "Viešoji forma gauna tik darbuotojų skaičių ir šalį — jokios kainos ir aprašymai neperduodami."
       }
     }
@@ -20328,6 +20304,7 @@
       "already_withdrawn": "Šis pasiūlymas jau buvo atšauktas."
     },
     "refusal": {
+      "crew_not_available": "Ši brigada šiam poreikiui neprieinama. Niekas nepakeista.",
       "not_authed": "Prisijunkite iš naujo, kad tęstumėte.",
       "not_authorized": "Šio veiksmo su šia komanda ar paklausa atlikti negalite.",
       "demand_not_offerable": "Šiai paklausai komandos pasiūlyti negalima (ji uždaryta, nėra žmonių poreikis arba yra jūsų).",
@@ -20374,7 +20351,8 @@
       "candidate_limit_reached": "Viename pasiūlyme galima pasiūlyti ne daugiau kaip 10 kandidatų.",
       "not_an_agency_offer": "Kandidatus gali nurodyti tik įdarbinimo agentūros pasiūlymas.",
       "worker_declined": "Šis žmogus paprašė jo nesiūlyti šiam poreikiui.",
-      "not_need_owner": "Kandidatą pasirinkti gali tik šį poreikį paskelbęs asmuo."
+      "not_need_owner": "Kandidatą pasirinkti gali tik šį poreikį paskelbęs asmuo.",
+      "agency_not_yours": "Ši įmonė nėra jūsų agentūra."
     },
     "received": {
       "title": "Šiam poreikiui pasiūlytos komandos",
@@ -20565,6 +20543,16 @@
       "since": "pasiūlyta {date}",
       "withdraw": "Manęs šiam poreikiui nesiūlyti",
       "withdrawn": "Jūsų nebesiūlys šiam poreikiui."
+    },
+    "agencyChoice": {
+      "heading": "Kurios agentūros gali jus siūlyti",
+      "intro": "Jūs sprendžiate, ar agentūra gali jus siūlyti įmonėms. Uždraudus, agentūra jūsų nebegalės siūlyti, kol vėl neleisite. Jau pateikti pasiūlymai ir rezervacijos lieka tokie, kokie yra.",
+      "allowed": "gali jus siūlyti",
+      "forbidden": "negali jūsų siūlyti",
+      "forbid": "Manęs nesiūlyti",
+      "allow": "Vėl leisti",
+      "savedForbidden": "Ši agentūra jūsų nebegali siūlyti.",
+      "savedAllowed": "Ši agentūra vėl gali jus siūlyti."
     }
   },
   "teamAssignment": {
@@ -21697,12 +21685,12 @@
     "summary": "{count, plural, one {# atviras skelbimas} few {# atviri skelbimai} many {# atviro skelbimo} other {# atvirų skelbimų}} profesijai „{profession}“, {countries, plural, one {# šalyje} few {# šalyse} many {# šalies} other {# šalių}}.",
     "none": "Šiuo metu profesijai „{profession}“ skelbimų nėra.",
     "derived": "iš įrašų",
-    "countriesTitle": "Šalys — atverkite ten esančius darbus",
+    "countriesTitle": "Šalys",
     "ads": "{count, plural, one {# skelbimas} few {# skelbimai} many {# skelbimo} other {# skelbimų}}",
     "scopeWindow": "Šalys ir įgūdžiai skaičiuoti iš {window} naujausių skelbimų.",
-    "provenTitle": "Jūsų įrodyti įgūdžiai, kurių ieško darbdaviai",
-    "onCvTitle": "Yra jūsų CV, bet dar nepatvirtinti darbu",
-    "notYetTitle": "Dažnai prašoma, bet dar nėra jūsų CV",
+    "provenTitle": "Įrodyti įgūdžiai",
+    "onCvTitle": "Dar nepatvirtinti",
+    "notYetTitle": "Dar neįrašyti į CV",
     "askedIn": "{count, plural, one {# skelbime} few {# skelbimuose} many {# skelbimo} other {# skelbimų}}",
     "allJobs": "Visi darbai: {profession}",
     "openMap": "Atverti rinkos žemėlapį",

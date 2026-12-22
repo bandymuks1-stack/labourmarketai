@@ -68,11 +68,11 @@
           "q": "[EN] How much does it cost agencies?"
         },
         {
-          "a": "[EN] Yes — public, agencies-only or direct, per worker and per demand.",
+          "a": "[EN] Each person decides whether employers can find their profile. You decide which client to propose them to, and the person accepts or declines the job.",
           "q": "[EN] Can we control worker visibility?"
         },
         {
-          "a": "[EN] Yes, with assignment status tracking so nothing is double-booked.",
+          "a": "[EN] Yes, you can propose the same person for several clients' needs. The platform does not stop double-booking, so check availability before you propose.",
           "q": "[EN] Can one worker serve multiple clients?"
         }
       ]
@@ -90,21 +90,21 @@
           "title": "[EN] Connect to client demand"
         },
         {
-          "desc": "[EN] Track active, pending and available.",
-          "title": "[EN] Manage assignments"
+          "desc": "[EN] Propose a person for a shared need and see the client's decision.",
+          "title": "[EN] Propose candidates"
         },
         {
-          "desc": "[EN] Add capacity where demand is rising.",
-          "title": "[EN] Grow your pool"
+          "desc": "[EN] Invite more client companies.",
+          "title": "[EN] Add clients"
         }
       ]
     },
     "pool": {
       "bullets": [
-        "[EN] Pool size — every managed worker at a glance.",
-        "[EN] Trade breakdown — capacity by skill, live.",
-        "[EN] Assignment status — Active, Pending, Available.",
-        "[EN] Multi-client — place the right people across clients."
+        "[EN] Roster — every person you manage, with their link status.",
+        "[EN] Availability — as each person has stated it.",
+        "[EN] Client needs — the needs connected clients have shared with you.",
+        "[EN] Offers — the candidates you proposed and each client's decision."
       ],
       "eyebrow": "[EN] Your control room",
       "headline": {
@@ -898,18 +898,18 @@
           "title": "[EN] Manage your pool"
         },
         {
-          "body": "[EN] Share client needs and place the right people faster with explainable fit direction.",
+          "body": "[EN] Propose people for client needs, with the fit direction explained.",
           "title": "[EN] Broker with leverage"
         },
         {
-          "body": "[EN] Choose what is public, agencies-only, or direct — you control exposure.",
-          "title": "[EN] Visibility controls"
+          "body": "[EN] Invite a client company. The client shares a need with you, and you propose candidates for it.",
+          "title": "[EN] Client connections"
         }
       ],
       "cta": "[EN] Create an agency account",
       "eyebrow": "[EN] For agencies",
       "screenshot": "[EN] Agency mode flow",
-      "subcopy": "[EN] Manage your managed workers, post demand on behalf of clients, and broker introductions — all in one place.",
+      "subcopy": "[EN] Manage your workers, prepare needs for your clients, and propose candidates — all in one place.",
       "title": "[EN] Your pool,",
       "titleAccent": "[EN] in motion."
     },
@@ -1043,7 +1043,6 @@
     ],
     "faqTitle": "Biežāk uzdotie jautājumi par cenām",
     "featuresLabel": "Iekļauts",
-    "planCta": "Pierakstīties gaidīšanas sarakstā šim plānam",
     "plans": {
       "agency": {
         "features": [
@@ -1112,7 +1111,7 @@
     },
     "subcopyLive": "Cenas ir spēkā. Aktivizēšana notiek organizācijas kontā ar drošu Stripe maksājumu; šajā lapā nekas netiek iekasēts.",
     "subcopy": "Cenas vēl nav galīgas, un norēķini šajā lapā jums nekad netiek uzsākti. Zemāk esošie līmeņi apraksta apjomu; aktivizēšana ir manuāla — sazinieties ar mums, un mēs pirms jebkā uzsākšanas apstiprināsim cenas un apjomu.",
-    "subcopyConfirmed": "Cenas ir apstiprinātas. Aktivizēšana tiešsaistē vēl nav atvērta — pierakstieties gaidīšanas sarakstā, un mēs ar jums sazināsimies, lai manuāli uzsāktu jūsu organizāciju; šajā lapā nekas netiek iekasēts.",
+    "subcopyConfirmed": "Reģistrācija ir bez maksas gan cilvēkiem, gan organizācijām, un darbaspēka vajadzību publicēšana ir bez maksas. Tiek piedāvāti četri plāni: bezmaksas un maksas START, BUSINESS un PREMIUM. Maksājumi tiešsaistē vēl nav atvērti: izvēlieties plānu un nosūtiet pasūtījuma pieprasījumu.",
     "trialNote": "Organizācijas pirmais abonements sākas ar 14 dienu izmēģinājuma periodu. Pēc tā jūsu karte tiek apmaksāta ar mēneša cenu, un līdz tā beigām varat atcelt abonementu.",
     "title": "Vienkārši līmeņi,",
     "titleAccent": "noteikti godīgi.",
@@ -1126,6 +1125,8 @@
     "priceFree": "€0",
     "pricePerMonth": "€{price}/mēn.",
     "ctaStartFree": "Sākt bez maksas savā organizācijas kontā",
+    "ctaCreateAccount": "Izveidot kontu",
+    "ctaOrder": "Pasūtīt {plan}",
     "ctaSubscribe": "Aktivizēt savā organizācijas kontā",
     "priceState": {
       "owner_confirmed": "Cenas ir apstiprinātas. Šajā lapā nekas netiek iekasēts."
@@ -3063,7 +3064,8 @@
     "actions": {
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
-      "needClosed": "Darba devējs šo vajadzību slēdza, tāpēc piedāvājumu vairs nevar pieņemt. Jūs joprojām varat to noraidīt."
+      "needClosed": "Darba devējs šo vajadzību slēdza, tāpēc piedāvājumu vairs nevar pieņemt. Jūs joprojām varat to noraidīt.",
+      "interestWithdrawn": "Jūs atsaucāt savu interesi par šo vajadzību, tāpēc šo piedāvājumu tagad nevar pieņemt. Lai to pieņemtu, vēlreiz izrādiet interesi par vajadzību vai noraidiet to."
     },
     "propose": {
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
@@ -8871,7 +8873,7 @@
   },
   "candidatePipeline": {
     "recheck": {
-      "withdrew": "Šī persona atsauca savu interesi par šo vajadzību. Nekas netika nosūtīts.",
+      "notAvailable": "Šī persona šai vajadzībai nav pieejama. Nekas netika nosūtīts vai mainīts.",
       "interestUnread": "Paceltās rokas šobrīd neizdevās nolasīt, tāpēc nekas netika nosūtīts. Mēģiniet vēlreiz pēc brīža."
     }
   },
@@ -8995,12 +8997,12 @@
     "summary": "{count, plural, zero {# atvērtu sludinājumu} one {# atvērts sludinājums} other {# atvērti sludinājumi}} profesijai “{profession}” {countries, plural, zero {# valstīs} one {# valstī} other {# valstīs}}.",
     "none": "Profesijai “{profession}” pašlaik sludinājumu nav.",
     "derived": "no ierakstiem",
-    "countriesTitle": "Valstis — atveriet tur pieejamos darbus",
+    "countriesTitle": "Valstis",
     "ads": "{count, plural, zero {# sludinājumu} one {# sludinājums} other {# sludinājumi}}",
     "scopeWindow": "Valstis un prasmes skaitītas no {window} jaunākajiem sludinājumiem.",
-    "provenTitle": "Jūsu pierādītās prasmes, ko meklē darba devēji",
-    "onCvTitle": "Ir jūsu CV, bet vēl nav apstiprinātas ar darbu",
-    "notYetTitle": "Bieži prasītas, bet vēl nav jūsu CV",
+    "provenTitle": "Pierādītās prasmes",
+    "onCvTitle": "Vēl nav apstiprinātas",
+    "notYetTitle": "Vēl nav ierakstītas CV",
     "askedIn": "{count, plural, zero {# sludinājumos} one {# sludinājumā} other {# sludinājumos}}",
     "allJobs": "Visi darbi: {profession}",
     "openMap": "Atvērt tirgus karti",
@@ -9070,5 +9072,10 @@
   "qualificationRecognitions": {
     "seeOnCv": "Skatīt savā dzīvajā CV",
     "seeWork": "Atvērts darbs: {profession}"
+  },
+  "teamDemandOffer": {
+    "refusal": {
+      "crew_not_available": "Šī brigāde šai vajadzībai nav pieejama. Nekas netika mainīts."
+    }
   }
 }

@@ -358,6 +358,11 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-10 a removed manager loses the governance membership too (end_org_membership_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261210090000_end_org_membership_closes_governance_membership_v1.sql",
+      // 2026-12-07 proposal paths (propose v3, agency offer, reschedule) refuse a worker who withdrew
+      // from the need (#3979 follow-up, PR #3980). Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
+      // 2026-12-09 owner decision OI-198: the worker's own "this agency may not propose me". Draft, NOT applied.
+      "20261210110000_",
     ];
     // Exact-name siblings: matched by the whole file name, never as a prefix, so a
     // stray copy such as "<name>.copy.sql" is still counted and still has to sort first.
@@ -367,6 +372,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261214120000_billing_payment_atomicity_v1.sql",
       // 2026-12-20 #4149 WRK-6: a team moves between projects in one transaction (move_team_assignment_v1 + move_request_id). RED draft, needs-human-gate, NOT applied. Independent of the 2026-10-06 closure.
       "20261220194912_team_assignment_move_between_projects.sql",
+      // 2026-12-21 #4158 FN-13.4: four per-row access checks move from SQL to plpgsql, same rules and grants. RED, needs-human-gate, NOT applied.
+      "20261221120000_access_check_plan_cache_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||

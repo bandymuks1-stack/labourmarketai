@@ -1144,6 +1144,7 @@ export function ConversationChat({
   const tRelationships = useTranslations("relationshipTypes");
   const tInvitePage = useTranslations("network.invitePage");
   const tMarket = useTranslations("marketplace");
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   /** The leave request the conversation prepares from a sentence. */
   const tLeave = useTranslations("conversation.leave");
   /** The capability doors reuse the names their own pages already give:
@@ -3557,7 +3558,9 @@ export function ConversationChat({
             if (answeredStaleContext(res)) return;
             setTyping(false);
             assistant(
-              res.ok ? (decision === "accepted" ? labels.offerAccepted : labels.offerDeclined) : labels.offerDecisionFailed,
+              res.ok
+                ? decision === "accepted" ? labels.offerAccepted : labels.offerDeclined
+                : res.code === "worker_unavailable" ? tRecheck("notAvailable") : labels.offerDecisionFailed,
               [{ id: "candidates", label: labels.chipCandidates }],
             );
           });
@@ -3567,7 +3570,7 @@ export function ConversationChat({
           assistant(labels.offerDecisionFailed);
         });
     },
-    [assistant, locale, labels.offerAccepted, labels.offerDeclined, labels.offerDecisionFailed, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext],
+    [assistant, locale, labels.offerAccepted, labels.offerDeclined, labels.offerDecisionFailed, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext, tRecheck],
   );
 
   /** The receiver's answer to a brigade / company offer — the same confirmed

@@ -1904,10 +1904,17 @@ describe("the migration set is exactly what this slice declared", () => {
       // Lane H #3651: company offer to work + agency named candidates (RED draft, needs-human-gate, NOT applied).
       "20261209230000_company_offer_to_work_v1.sql",
       "20261209233000_agency_open_need_candidates_v1.sql",
+      // 2026-12-07 proposal paths (propose v3, agency offer, reschedule) refuse a withdrawn worker
+      // (#3979 follow-up, PR #3980). RED draft, needs-human-gate, NOT applied.
+      "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
+      // OI-198: a worker forbids an agency to propose them (RED draft, needs-human-gate, NOT applied).
+      "20261210110000_worker_forbids_agency_proposals_v1.sql",
       // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). RED draft, needs-human-gate, NOT applied.
       "20261214120000_billing_payment_atomicity_v1.sql",
       // 2026-12-20 #4149 WRK-6: a team moves between projects in one transaction (move_team_assignment_v1 + move_request_id). RED draft, needs-human-gate, NOT applied.
       "20261220194912_team_assignment_move_between_projects.sql",
+      // 2026-12-21 #4158 FN-13.4: four per-row access checks move from SQL to plpgsql, same rules and grants. RED, needs-human-gate, NOT applied.
+      "20261221120000_access_check_plan_cache_v1.sql",
     ]);
   });
 

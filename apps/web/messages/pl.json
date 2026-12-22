@@ -1534,6 +1534,8 @@
       "accommodationNote": "Lokalizacje zakwaterowania nie są jeszcze osobną warstwą danych — pojawią się jako realne sygnały, gdy ta warstwa zostanie dodana."
     },
     "world": {
+      "crewUnread": "Nie udało się wczytać osób",
+      "crewUnnamed": "Osoba bez imienia",
       "layersLabel": "Warstwy mapy",
       "layers": {
         "demand": "Popyt",
@@ -4347,8 +4349,6 @@
       "email_label": "E-mail",
       "password_label": "Hasło",
       "forgot_password": "Nie pamiętają Państwo hasła?",
-      "reset_password_cta": "Resetowanie hasła",
-      "reset_password_help": "Wyślemy Państwu e-mailem link do resetu — stare hasło nie jest potrzebne.",
       "reset_success": "Hasło zostało zmienione. Proszę zalogować się nowym hasłem.",
       "submit_label": "Zaloguj się",
       "signing": "Logowanie...",
@@ -5356,10 +5356,10 @@
       },
       "subcopy": "Mogą Państwo zarządzać swoimi pracownikami, łączyć ich z zapotrzebowaniami klientów i kojarzyć strony — bez utraty widoczności czy kontroli.",
       "bullets": [
-        "Wielkość puli — wszyscy zarządzani pracownicy na pierwszy rzut oka.",
-        "Podział na zawody — zasoby według umiejętności, zgodnie z deklaracjami w profilach.",
-        "Status przydziału — Aktywny, Oczekujący, Dostępny.",
-        "Wielu klientów — można kierować właściwe osoby do różnych klientów."
+        "Lista — każda osoba, którą Państwo zarządzają, wraz ze statusem połączenia.",
+        "Dostępność — taka, jaką podała sama osoba.",
+        "Zapotrzebowania klientów — te, które udostępnili Państwu połączeni klienci.",
+        "Propozycje — zaproponowani przez Państwa kandydaci i decyzja każdego klienta."
       ]
     },
     "journey": {
@@ -5375,12 +5375,12 @@
           "desc": "Można kierować swoich ludzi do otwartych ról u klientów."
         },
         {
-          "title": "Zarządzaj przydziałami",
-          "desc": "Można śledzić osoby aktywne, oczekujące i dostępne."
+          "title": "Proponowanie kandydatów",
+          "desc": "Można zaproponować osobę do udostępnionego zapotrzebowania i zobaczyć decyzję klienta."
         },
         {
-          "title": "Powiększanie własnej puli",
-          "desc": "Można dodawać moce tam, gdzie rośnie popyt."
+          "title": "Dodawanie klientów",
+          "desc": "Można zaprosić kolejne firmy klientów."
         }
       ]
     },
@@ -5390,7 +5390,7 @@
       "items": [
         {
           "q": "Czy zachowujemy relacje z naszymi klientami?",
-          "a": "Tak. To Ty pośredniczysz i zachowujesz kontrolę — platforma nigdy Cię nie pomija."
+          "a": "Tak. To Państwo pośredniczą i zachowują kontrolę — platforma nigdy Państwa nie pomija."
         },
         {
           "q": "Ile to kosztuje agencje?",
@@ -5398,11 +5398,11 @@
         },
         {
           "q": "Czy możemy kontrolować widoczność pracowników?",
-          "a": "Tak — publicznie, tylko dla agencji lub bezpośrednio, osobno dla każdego pracownika i każdego zapotrzebowania."
+          "a": "Każda osoba sama decyduje, czy pracodawcy mogą znaleźć jej profil. Państwo decydują, któremu klientowi ją zaproponować, a o przyjęciu pracy decyduje ta osoba."
         },
         {
           "q": "Czy jeden pracownik może obsługiwać kilku klientów?",
-          "a": "Tak, ze śledzeniem statusu przydziałów, aby nic nie zostało zarezerwowane podwójnie."
+          "a": "Tak, tę samą osobę można proponować do zapotrzebowań kilku klientów. Platforma nie blokuje podwójnych rezerwacji, dlatego wcześniej należy sprawdzić dostępność."
         }
       ]
     },
@@ -5614,7 +5614,7 @@
           "subcopy": "Dla wykonawców i podwykonawców budowlanych. Proszę napisać, jakich specjalistów Państwo potrzebują — spawaczy, elektryków, cieśli, monterów rusztowań — ilu, gdzie i od kiedy.",
           "cta": "Proszę opisać, kogo Państwo potrzebują",
           "points": [
-            "Wysłanie zapytania jest bezpłatne i nie wymaga konta, tylko adresu e-mail do kontaktu. Nic nie jest publikowane automatycznie.",
+            "Wysłanie zapytania jest bezpłatne. Nic nie jest publikowane automatycznie.",
             "Szukamy osób, których zapisana praca pasuje do Państwa potrzeb. Jeśli nie ma jeszcze dopasowania, mówimy o tym wprost.",
             "Przy zapytaniach budowlanych nasza firma partnerska może koordynować dokumenty i wdrożenie — każdy krok prowadzi człowiek."
           ]
@@ -5628,7 +5628,7 @@
           "subcopy": "Dla wykonawców i podwykonawców budowlanych. Proszę napisać, jakich specjalistów Państwo potrzebują — spawaczy, elektryków, cieśli, monterów rusztowań — ilu, gdzie i od kiedy.",
           "cta": "Proszę opisać, kogo Państwo potrzebują",
           "points": [
-            "Wysłanie zapytania jest bezpłatne i nie wymaga konta, tylko adresu e-mail do kontaktu. Nic nie jest publikowane automatycznie.",
+            "Wysłanie zapytania jest bezpłatne. Nic nie jest publikowane automatycznie.",
             "Szukamy osób, których zapisana praca pasuje do Państwa potrzeb. Jeśli nie ma jeszcze dopasowania, mówimy o tym wprost.",
             "Przy zapytaniach budowlanych nasza firma partnerska może koordynować dokumenty i wdrożenie — każdy krok prowadzi człowiek."
           ]
@@ -5642,7 +5642,7 @@
           "subcopy": "Dla wykonawców i podwykonawców budowlanych. Proszę napisać, jakich specjalistów Państwo potrzebują — spawaczy, elektryków, cieśli, monterów rusztowań — ilu, gdzie i od kiedy.",
           "cta": "Proszę opisać, kogo Państwo potrzebują",
           "points": [
-            "Wysłanie zapytania jest bezpłatne i nie wymaga konta, tylko adresu e-mail do kontaktu. Nic nie jest publikowane automatycznie.",
+            "Wysłanie zapytania jest bezpłatne. Nic nie jest publikowane automatycznie.",
             "Szukamy osób, których zapisana praca pasuje do Państwa potrzeb. Jeśli nie ma jeszcze dopasowania, mówimy o tym wprost.",
             "Przy zapytaniach budowlanych nasza firma partnerska może koordynować dokumenty i wdrożenie — każdy krok prowadzi człowiek."
           ]
@@ -5658,7 +5658,7 @@
           "subcopy": "Dla generalnych wykonawców i firm, które zlecają zakres prac. Proszę podać branżę, zakres, miejsce i terminy — oraz czy potrzebują Państwo jednego podwykonawcy, czy całej brygady.",
           "cta": "Opis zakresu prac",
           "points": [
-            "Wysłanie zakresu prac jest bezpłatne i nie wymaga konta, tylko adresu e-mail do kontaktu. Nic nie jest publikowane automatycznie.",
+            "Wysłanie zakresu prac jest bezpłatne. Nic nie jest publikowane automatycznie.",
             "Z bezpłatnym kontem firmowym podwykonawcy i agencje mogą zaoferować Państwu brygadę jako jedną całość. Porównują Państwo oferty i uzgadniają warunki bezpośrednio z nimi.",
             "Gdy brygada pracuje w Państwa projekcie, jej członkowie zapisują tam godziny, a Państwo je widzą. Jeśli nie ma jeszcze odpowiedniej brygady, mówimy o tym wprost."
           ]
@@ -5672,7 +5672,7 @@
           "subcopy": "Dla firm, które chcą, by agencja dostarczyła lub zrekrutowała pracowników. Proszę napisać, kogo Państwo potrzebują, ilu, gdzie i od kiedy, i wybrać dostawę przez agencję.",
           "cta": "Opis potrzebnych osób",
           "points": [
-            "Wysłanie zapytania jest bezpłatne i nie wymaga konta, tylko adresu e-mail do kontaktu. Nic nie jest publikowane automatycznie.",
+            "Wysłanie zapytania jest bezpłatne. Nic nie jest publikowane automatycznie.",
             "Agencje pracy na LabourMarket.ai podają, jakich pracowników mogą zapewnić. Z bezpłatnym kontem firmowym widzą Państwo tę ofertę.",
             "Pracownicy, firmy i agencje korzystają z tej samej platformy. Jeśli nie ma jeszcze odpowiedniego partnera, mówimy o tym wprost — nie wymyślamy dopasowań."
           ]
@@ -5683,7 +5683,7 @@
       "eyebrow": "Dla agencji",
       "title": "Państwa baza,",
       "titleAccent": "w ruchu.",
-      "subcopy": "Zarządzanie własnymi pracownikami, zgłaszanie zapotrzebowania w imieniu klientów i kojarzenie stron — wszystko w jednym miejscu.",
+      "subcopy": "Zarządzanie własnymi pracownikami, przygotowywanie zapotrzebowań dla klientów i proponowanie kandydatów — wszystko w jednym miejscu.",
       "benefits": [
         {
           "title": "Zarządzanie własną pulą",
@@ -5691,11 +5691,11 @@
         },
         {
           "title": "Pośrednictwo z przewagą",
-          "body": "Można udostępniać zapotrzebowania klientów i szybciej kierować właściwe osoby dzięki wyjaśnialnemu kierunkowi dopasowania."
+          "body": "Można proponować osoby do zapotrzebowań klientów, z wyjaśnionym kierunkiem dopasowania."
         },
         {
-          "title": "Kontrola widoczności",
-          "body": "Można wybrać, co jest publiczne, dostępne tylko dla agencji lub bezpośrednie — to Państwo kontrolują widoczność."
+          "title": "Połączenia z klientami",
+          "body": "Można zaprosić firmę klienta. Klient udostępnia zapotrzebowanie, a Państwo proponują do niego kandydatów."
         }
       ],
       "screenshot": "Ścieżka trybu agencji",
@@ -5752,9 +5752,8 @@
     "titleAccent": "ustalone uczciwie.",
     "subcopyLive": "Ceny obowiązują. Aktywacja odbywa się na koncie organizacji poprzez bezpieczną płatność Stripe; na tej stronie nic nie jest pobierane.",
     "subcopy": "Ceny nie są jeszcze ostateczne, a rozliczenie nigdy nie jest tu uruchamiane za Państwa. Poniższe plany opisują zakres; aktywacja jest ręczna — prosimy o kontakt, a przed rozpoczęciem potwierdzimy z Państwem cenę i zakres.",
-    "subcopyConfirmed": "Rejestracja jest bezpłatna dla osób i dla organizacji, a publikowanie zapotrzebowania na pracowników jest bezpłatne. Oferowane są cztery plany: bezpłatny oraz płatne START, BUSINESS i PREMIUM, pokazane poniżej. Nie można ich jeszcze kupić online i na tej stronie nic nie jest pobierane.",
+    "subcopyConfirmed": "Rejestracja jest bezpłatna dla osób i dla organizacji, a publikowanie zapotrzebowania na pracowników jest bezpłatne. Oferowane są cztery plany: bezpłatny oraz płatne START, BUSINESS i PREMIUM. Płatność online nie jest jeszcze otwarta: proszę wybrać plan i wysłać zapytanie o zamówienie.",
     "trialNote": "Pierwsza subskrypcja organizacji zaczyna się od 14-dniowego okresu próbnego. Po nim z karty pobierana jest cena miesięczna; można zrezygnować przed jego końcem.",
-    "planCta": "Dołącz do listy oczekujących na ten plan",
     "featuresLabel": "Zawiera",
     "plans": {
       "free": {
@@ -5850,7 +5849,7 @@
     "priceState": {
       "draft_pricing": "Ceny nie są ostateczne — nic nie można jeszcze kupić.",
       "owner_confirmed": "Ceny są potwierdzone. Na tej stronie nic nie jest pobierane. Ceny podano bez VAT.",
-      "owner_confirmed_closed": "Płatność online nie jest jeszcze otwarta; na tej stronie nic nie jest pobierane. Ceny podano bez VAT."
+      "owner_confirmed_closed": "Cena bez VAT."
     },
     "individual": {
       "name": "Szczególne wymagania",
@@ -5862,12 +5861,14 @@
     "priceFree": "0 €",
     "pricePerMonth": "{price} €/mies.",
     "ctaStartFree": "Zacznij bezpłatnie na koncie organizacji",
+    "ctaCreateAccount": "Utwórz konto",
+    "ctaOrder": "Zamów {plan}",
     "ctaSubscribe": "Aktywuj na koncie organizacji",
     "faqClosed": [
-      "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: START, BUSINESS i PREMIUM są płatne; BUSINESS i PREMIUM dają większą skalę, a PREMIUM dodaje priorytetowe wsparcie. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane. Narzędzia agencji do proponowania pracowników klientom są w każdym planie, także bezpłatnym, bez limitu klientów.",
+      "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: START, BUSINESS i PREMIUM są płatne; BUSINESS i PREMIUM dają większą skalę, a PREMIUM dodaje priorytetowe wsparcie. Narzędzia agencji do proponowania pracowników klientom są w każdym planie, także bezpłatnym, bez limitu klientów.",
       "Tak. Dla osób fizycznych pozostaje bezpłatny, a rejestracja organizacji i publikowanie jej zapotrzebowania na pracowników są bezpłatne.",
-      "Płatność online nie jest jeszcze publicznie dostępna, więc nic tu nie można kupić. Rejestracja i publikowanie zapotrzebowania na pracowników są bezpłatne.",
-      "Plany START, BUSINESS i PREMIUM nie mają stałego limitu aktywnych stanowisk. Płatność online nie jest jeszcze otwarta; limit planu bezpłatnego dotyczy tylko organizacji, której konto pokazuje rozliczenia jako aktywne, i wtedy to konto pokazuje ten limit. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak limity liczby zapytań."
+      "Plan zamawia się przez zapytanie: proszę wybrać plan i podać nazwę firmy oraz adres e-mail. Na tej stronie nic nie jest pobierane.",
+      "Plany START, BUSINESS i PREMIUM nie mają stałego limitu aktywnych stanowisk. Limit planu bezpłatnego dotyczy tylko organizacji, której konto pokazuje rozliczenia jako aktywne, i wtedy to konto pokazuje ten limit. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak limity liczby zapytań."
     ]
   },
   "privacySelfService": {
@@ -8894,8 +8895,8 @@
     "skillHoursOwn": "{hours} h, Państwa własny zapis",
     "skillHoursConfirmed": "{hours} h, w tym {confirmed} h potwierdzonych przez kierownika",
     "skillHoursHint": "godziny z wpisów w dzienniku pracy powiązanych wyłącznie z tą umiejętnością",
-    "skillInvolvedHours": "udział w {hours} h pracy nieprzypisanej wyłącznie tej umiejętności — jej własna część nie jest znana",
-    "skillInvolvedHoursAlso": "oraz udział w {hours} h nieprzypisanych wyłącznie jej",
+    "skillInvolvedHours": "{hours} h razem z inną pracą",
+    "skillInvolvedHoursAlso": "{hours} h razem z inną pracą",
     "skillInvolvedHoursHint": "Czas wpisów w dzienniku, w których ta umiejętność brała udział, ale zapisy nie mogą przypisać go wyłącznie jej — wpis wykorzystywał też inne umiejętności lub czas podzielono między rodzaje pracy bez wskazania gdzie. Nigdy nie dzielony i nigdy nie doliczany do Państwa sumy.",
     "selfStatedTitle": "Zadeklarowane samodzielnie, brak jeszcze zapisów",
     "variantsFolded": "{count} wariantów zapisu",
@@ -9576,8 +9577,6 @@
   },
   "planBoundary": {
     "title": "Co obejmuje każdy plan",
-    "subcopy": "Na tej stronie nic nie można kupić i nikt nie prosi o kartę. Płatne plany są pokazane, aby wiedzieli Państwo, co obejmuje każdy z nich.",
-    "note": "Plany opisują zakres, a nie aktywne rozliczenia. Na tej stronie nic nie jest naliczane.",
     "plans": {
       "free_worker": "Darmowy pracownik",
       "worker_plus": "Dodatkowe funkcje dla osób (niedostępne)",
@@ -9588,36 +9587,12 @@
       "company_business": "BUSINESS",
       "company_premium": "PREMIUM"
     },
-    "access": {
-      "free": "Darmowe",
-      "payment_not_enabled": "Jeszcze niedostępne do zakupu",
-      "internal": "Wewnętrzne"
-    },
-    "audience": {
-      "worker": "Pracownik",
-      "company": "Firma",
-      "agency": "Agencja",
-      "admin": "Administrator"
-    },
-    "cta": {
-      "use": "Dostępne teraz",
-      "request_pilot_access": "Pierwszych klientów podłącza zespół",
-      "contact": "Ustalane indywidualnie"
-    },
     "readiness": {
       "draft_pricing": "Żadna cena tutaj nie jest ostateczna i nic nie można jeszcze kupić.",
       "owner_confirmed": "Płatnych planów nie można kupić, dopóki płatność online nie zostanie otwarta."
     },
     "featuresLabel": "Obejmuje",
     "limitValue": "do {count}, gdy ruszą płatne plany",
-    "freeToday": {
-      "freeTitle": "Darmowe dziś",
-      "free": "Wszystko, z czego mogą Państwo dziś korzystać w produkcie, jest bezpłatne i nikt nie prosi o kartę.",
-      "paidTitle": "Płatny plan",
-      "paid": "Nie można go jeszcze kupić.",
-      "preparedTitle": "Płatne, jeszcze niedostępne do zakupu",
-      "prepared": "Nie ma strony płatności i niczego nie można kupić. Pierwszym klientom funkcje płatnego planu zespół udostępnia bezpośrednio."
-    },
     "features": {
       "worker_profile": "Profil pracownika",
       "worker_journal": "Dziennik pracy",
@@ -9719,6 +9694,7 @@
       "findAnother": "Znajdź innego pracownika",
       "proposeAgain": "Zaproponuj ponownie z nowymi datami",
       "needClosed": "Pracodawca zamknął to zapotrzebowanie, więc nie można go już przyjąć. Nadal mogą Państwo je odrzucić.",
+      "interestWithdrawn": "Zainteresowanie tą potrzebą zostało wycofane, więc tej propozycji nie można teraz przyjąć. Aby ją przyjąć, prosimy ponownie zgłosić zainteresowanie potrzebą albo ją odrzucić.",
       "planning": "Zobacz w kalendarzu"
     },
     "connections": {
@@ -10029,7 +10005,6 @@
     "banner": {
       "badge": "Wczesny dostęp",
       "bodyLive": "Plan START można aktywować na koncie poprzez bezpieczną płatność. Nadal obsługujemy pierwszych klientów bezpośrednio: złożenie zapytania o siłę roboczą jest bezpłatne, a ostateczny zakres jest ustalany przed rozpoczęciem pracy.",
-      "body": "Publiczne płatności nie są jeszcze włączone. Pierwsi klienci są obsługiwani bezpośrednio: złożenie zapytania o siłę roboczą jest bezpłatne, a ostateczna cena jest zawsze potwierdzana z Tobą przed rozpoczęciem jakiejkolwiek płatnej pracy.",
       "cta": "Złóż zapytanie o siłę roboczą"
     },
     "title": "Usługa rekrutacyjna UAB „Nonstop Group”",
@@ -10052,7 +10027,7 @@
         "body": "Opłata za skuteczne zatrudnienie obowiązuje tylko wtedy, gdy została z Tobą wcześniej uzgodniona. Jej wysokość i warunki są potwierdzane na piśmie przed rozpoczęciem jakichkolwiek płatnych prac. Osobna opłata koordynacyjna obowiązuje wyłącznie wtedy, gdy koordynacja dokumentów lub wdrożenia zostanie faktycznie zrealizowana."
       }
     ],
-    "note": "Dwie rzeczy działają równolegle, a ta strona opisuje drugą z nich. Sama platforma jest automatyczna: tablica ofert pracy jest publiczna, podgląd dopasowania jest otwarty bez konta, a podane zapytanie tworzy uporządkowaną krótką listę, która wyjaśnia, dlaczego każda osoba pasuje — podanie zapytania jest bezpłatne. Powyższa płatna usługa jest usługą ludzką: operator czyta Państwa zapytanie, kontaktuje się z Państwem i ręcznie sprawdza krótką listę, zanim ktokolwiek zostanie Państwu zaproponowany. Cała ekipa może już zaoferować się na Państwa zapytanie jako jedna jednostka i, gdy obie strony się porozumieją, dołączyć do Państwa projektu jako jeden zespół; automatyczna krótka lista nie proponuje jeszcze całych ekip — porządkuje osoby pojedynczo.",
+    "note": "Dwie rzeczy działają równolegle, a ta strona opisuje drugą z nich. Sama platforma jest automatyczna: tablica ofert pracy i podgląd dopasowania są publiczne, a podane zapytanie tworzy uporządkowaną krótką listę, która wyjaśnia, dlaczego każda osoba pasuje — podanie zapytania jest bezpłatne. Powyższa płatna usługa jest usługą ludzką: operator czyta Państwa zapytanie, kontaktuje się z Państwem i ręcznie sprawdza krótką listę, zanim ktokolwiek zostanie Państwu zaproponowany. Cała ekipa może już zaoferować się na Państwa zapytanie jako jedna jednostka i, gdy obie strony się porozumieją, dołączyć do Państwa projektu jako jeden zespół; automatyczna krótka lista nie proponuje jeszcze całych ekip — porządkuje osoby pojedynczo.",
     "ctaLabel": "Złóż zapytanie o siłę roboczą →"
   },
   "adminLaunchReadiness": {
@@ -10838,7 +10813,7 @@
     "profession": "Sektor i rodzaj potrzebnej pracy",
     "country": "Kraj",
     "countryHelp": "Proszę wybrać kraj, w którym potrzebni są pracownicy.",
-    "honestNote": "Proszę wypełnić swoje zapytanie — uporządkujemy je i przygotujemy do dalszych działań. Nic nie jest publikowane automatycznie.",
+    "honestNote": "Nic nie jest publikowane automatycznie.",
     "countries": {
       "LT": "Litwa",
       "LV": "Łotwa",
@@ -10899,12 +10874,12 @@
     "aiNone": "Nie wygenerowano propozycji — proszę sprawdzić swoje dane.",
     "statusInvalid": "Niektóre dane wymagają poprawy. Proszę sprawdzić formularz.",
     "statusError": "Coś poszło nie tak. Proszę spróbować ponownie.",
-    "bridgeNote": "Do wysłania zapytania nie potrzeba konta. Po potwierdzeniu odbioru zapytania można je przejąć na bezpłatnym koncie firmowym z tym samym adresem e-mail. Najpierw należy potwierdzić ten adres. Konto umożliwia też publikowanie ofert pracy i zapisywanie kandydatów.",
+    "bridgeNote": "Po potwierdzeniu odbioru zapytania można je przejąć na bezpłatnym koncie firmowym z tym samym adresem e-mail. Najpierw należy potwierdzić ten adres. Konto umożliwia też publikowanie ofert pracy i zapisywanie kandydatów.",
     "bridgeSignup": "Załóż bezpłatne konto",
     "bridgeLogin": "Mają Państwo już konto? Proszę się zalogować",
     "autoSuggested": "Zaproponowano na podstawie Państwa opisu — proszę sprawdzić i w razie potrzeby poprawić. Nic nie jest przesyłane automatycznie.",
     "preparedTitle": "Nie udało się potwierdzić otrzymania zapytania",
-    "preparedBody": "Proszę sprawdzić dane i spróbować ponownie za kilka minut. Do wysłania zapytania nie potrzeba konta.",
+    "preparedBody": "Proszę sprawdzić dane i spróbować ponownie za kilka minut.",
     "receivedTitle": "Zapytanie otrzymane",
     "receivedBody": "Otrzymaliśmy Państwa zapytanie i zachowujemy je do dalszego kontaktu z Państwem. Aby zobaczyć je na koncie, proszę założyć konto firmowe lub zalogować się tym samym adresem e-mail, który podano tutaj. Gdy pokażą Państwo, że adres należy do Państwa, zapytanie pojawi się wśród zapytań na Państwa koncie i tam mogą je Państwo przejąć. Nie jest łączone automatycznie, a konto z innym adresem go nie widzi.",
     "partnerRouteTitle": "W przypadku zapytań budowlanych — ścieżka firmy partnerskiej",
@@ -11769,6 +11744,7 @@
       "withdrawGrant": "Wycofaj dane kontaktowe",
       "withdrawGrantNote": "Możesz to wycofać w każdej chwili. Firma traci wtedy dostęp do udostępnionych danych; tego, co już odczytała, nie da się cofnąć.",
       "withdrawnNote": "Wycofane. Ta firma nie ma już dostępu do Twoich danych kontaktowych.",
+      "interestWithdrawn": "Zainteresowanie tą potrzebą zostało wycofane, więc nie można tego teraz przyjąć. Prosimy najpierw ponownie zgłosić zainteresowanie potrzebą.",
       "grantedNote": "Zezwolono. To pozwolenie jest zapisane w Twojej historii zgód poniżej.",
       "declinedNote": "Odrzucone. Nic nie zostało udostępnione.",
       "error": "Nie udało się zapisać Twojej odpowiedzi. Spróbuj ponownie.",
@@ -13325,7 +13301,7 @@
       "assignToProject": "Przypisz do projektu"
     },
     "recheck": {
-      "withdrew": "Ta osoba wycofała się z tej potrzeby. Nic nie zostało wysłane.",
+      "notAvailable": "Ta osoba nie jest dostępna dla tej potrzeby. Nic nie zostało wysłane ani zmienione.",
       "interestUnread": "Nie udało się teraz odczytać zgłoszeń zainteresowania, więc nic nie zostało wysłane. Spróbuj ponownie za chwilę."
     }
   },
@@ -14282,7 +14258,7 @@
   "calculators": {
     "projectCost": {
       "title": "Kalkulator kosztów pracy i projektu",
-      "lede": "Można oszacować koszt pracy lub projektu na podstawie własnych liczb — pracownicy, godziny, stawki, materiały i dodatkowe koszty. Działa dla budownictwa, logistyki, sprzątania, hotelarstwa, produkcji, opieki, administracji, usług IT i innych branż. Bezpłatnie, bez konta, nic nie jest zapisywane.",
+      "lede": "Można oszacować koszt pracy lub projektu na podstawie własnych liczb — pracownicy, godziny, stawki, materiały i dodatkowe koszty. Działa dla budownictwa, logistyki, sprzątania, hotelarstwa, produkcji, opieki, administracji, usług IT i innych branż. Bezpłatnie, nic nie jest zapisywane.",
       "honesty": {
         "title": "Jak działa ten kalkulator",
         "body": "Każda liczba jest obliczana wyłącznie na podstawie danych, które Państwo wprowadzają, w oparciu o przejrzyste działania arytmetyczne. Wynik to wstępne oszacowanie pomocne w planowaniu — nie jest to oferta i nie zakłada się żadnych cen rynkowych.",
@@ -14355,9 +14331,9 @@
         "csv": "Pobierz CSV",
         "print": "Drukuj / zapisz jako PDF",
         "ctaTitle": "Zamień to oszacowanie w rzeczywiste zapotrzebowanie na pracowników",
-        "ctaBody": "Z kontem liczba pracowników i kraj trafiają do zapotrzebowania; resztę oszacowania mogą Państwo uzupełnić w formularzu. Bez konta mogą Państwo skorzystać z formularza publicznego.",
+        "ctaBody": "Z kontem liczba pracowników i kraj trafiają do zapotrzebowania; resztę oszacowania mogą Państwo uzupełnić w formularzu.",
         "ctaDashboard": "Utwórz zapotrzebowanie na pracowników (z kontem)",
-        "ctaCompanyNeed": "Opisz potrzebę bez konta",
+        "ctaCompanyNeed": "Opisz potrzebę",
         "ctaCompanyNeedHelp": "Formularz publiczny otrzymuje tylko liczbę pracowników i kraj — żadne ceny ani opisy nie są przekazywane."
       }
     }
@@ -20328,6 +20304,7 @@
       "already_withdrawn": "Ta oferta była już wycofana."
     },
     "refusal": {
+      "crew_not_available": "Ta brygada nie jest dostępna dla tej potrzeby. Nic nie zmieniono.",
       "not_authed": "Proszę zalogować się ponownie, aby kontynuować.",
       "not_authorized": "Nie mogą Państwo tego zrobić dla tego zespołu ani zapotrzebowania.",
       "demand_not_offerable": "Do tego zapotrzebowania nie można zaproponować zespołu (jest zamknięte, nie dotyczy ludzi albo jest Państwa własne).",
@@ -20374,7 +20351,8 @@
       "candidate_limit_reached": "W jednej ofercie można zaproponować najwyżej 10 kandydatów.",
       "not_an_agency_offer": "Kandydatów może wskazać tylko oferta agencji pracy.",
       "worker_declined": "Ta osoba poprosiła, by nie proponować jej do tej potrzeby.",
-      "not_need_owner": "Kandydata może wybrać tylko osoba, która opublikowała tę potrzebę."
+      "not_need_owner": "Kandydata może wybrać tylko osoba, która opublikowała tę potrzebę.",
+      "agency_not_yours": "Ta firma nie jest Państwa agencją."
     },
     "received": {
       "title": "Zespoły zaproponowane do tego zapotrzebowania",
@@ -20565,6 +20543,16 @@
       "since": "zaproponowano {date}",
       "withdraw": "Proszę mnie do tego nie proponować",
       "withdrawn": "Nie będą Państwo proponowani do tej potrzeby."
+    },
+    "agencyChoice": {
+      "heading": "Które agencje mogą Państwa proponować",
+      "intro": "Decydują Państwo, czy agencja może proponować Państwa kandydaturę firmom. Po zakazie agencja nie może tego robić, dopóki nie zezwolą Państwo ponownie. Złożone już propozycje i rezerwacje pozostają bez zmian.",
+      "allowed": "może Państwa proponować",
+      "forbidden": "nie może Państwa proponować",
+      "forbid": "Nie proponuj mnie",
+      "allow": "Zezwól ponownie",
+      "savedForbidden": "Ta agencja nie może już Państwa proponować.",
+      "savedAllowed": "Ta agencja może znów Państwa proponować."
     }
   },
   "teamAssignment": {
@@ -21697,12 +21685,12 @@
     "summary": "{count, plural, one {# otwarte ogłoszenie} few {# otwarte ogłoszenia} many {# otwartych ogłoszeń} other {# otwartego ogłoszenia}} dla zawodu {profession} w {countries, plural, one {# kraju} few {# krajach} many {# krajach} other {# kraju}}.",
     "none": "Obecnie nie ma ogłoszeń dla zawodu {profession}.",
     "derived": "z wpisów",
-    "countriesTitle": "Kraje — otwórz tamtejsze oferty",
+    "countriesTitle": "Kraje",
     "ads": "{count, plural, one {# ogłoszenie} few {# ogłoszenia} many {# ogłoszeń} other {# ogłoszenia}}",
     "scopeWindow": "Kraje i umiejętności policzono z {window} najnowszych ogłoszeń.",
-    "provenTitle": "Potwierdzone umiejętności z CV, o które pytają pracodawcy",
-    "onCvTitle": "W CV, jeszcze niepotwierdzone pracą",
-    "notYetTitle": "Często wymagane, jeszcze nie w CV",
+    "provenTitle": "Potwierdzone umiejętności",
+    "onCvTitle": "Jeszcze niepotwierdzone",
+    "notYetTitle": "Brak w CV",
     "askedIn": "{count, plural, one {w # ogłoszeniu} few {w # ogłoszeniach} many {w # ogłoszeniach} other {w # ogłoszenia}}",
     "allJobs": "Wszystkie oferty: {profession}",
     "openMap": "Otwórz mapę rynku",
