@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -67,11 +68,14 @@ vi.mock("@/lib/telemetry/server-funnel", () => ({ emitServerFunnelEvent: () => u
 vi.mock("@/lib/demand/demand-written-language", () => ({ demandWrittenLanguage: async () => "en" }));
 vi.mock("@/lib/scouting/auto-match", () => ({ runAutoMatchForDemand: async () => undefined }));
 
-import { deleteDemandDraft, getDemandDraft } from "./demand-drafts";
+import { listOwnCustomerRequests } from "@/lib/buyer/customer-requests";
+import { deleteDemandDraft, getDemandDraft, openEmptyDraft } from "./demand-drafts";
 import { EMPTY_DRAFT_PAYLOAD, isLabourDemandRow } from "./market-direction";
 import { saveDemandDraftAction } from "./demand-drafts-actions";
 import { getOwnDemandPrefillById, getOwnLastDemandPrefill, toDemandPrefill } from "./demand-request";
 
+/** The same client the module makes, for the calls that take one. */
+const client = () => ({ from: () => table(), rpc }) as unknown as SupabaseClient;
 const ID = "00000000-0000-4000-8000-0000000000d1";
 const draftOf = (organization_id: string | null): Row => ({
   id: ID,
@@ -145,6 +149,26 @@ describe("acting for B while a draft of A is open", () => {
     const saves = [1, 2].map((n) => saveDemandDraftAction("company_request", { capabilities: `Need ${n}` }));
     for (const saved of await Promise.all(saves)) expect(saved).toMatchObject({ draft_type: "company_request" });
     expect(db.rows.filter((r) => r.kind !== null)).toHaveLength(1);
+  });
+
+  it("a row another save took first is left to that save", async () => {
+    db.rows = [];
+    const write = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (name: string, args: Row) => {
+      const answer = await write(name, args);
+      // Between the two writes the other save gives the row its kind.
+      if (name === "save_customer_request") db.rows[0]!.kind = "company_request";
+      return answer;
+    });
+    expect(await openEmptyDraft(client(), ME, "company_request")).toBeNull();
+    expect(db.rows).toMatchObject([{ kind: "company_request", payload: {} }]);
+  });
+
+  it("the buyer room hides the empty draft and nothing else", async () => {
+    const row = { ...draftOf(null), kind: null, title: "—", payload: EMPTY_DRAFT_PAYLOAD };
+    db.rows = [row, { ...row, id: "sent", status: "submitted" }, { ...row, id: "need", kind: "buyer_request" }, { ...row, id: "plain", payload: {} }];
+    const read = await listOwnCustomerRequests();
+    expect(read.kind === "ok" && read.rows.map((r) => r.id)).toEqual(["sent", "need", "plain"]);
   });
 
   it("a draft that cannot be read back is not saved", async () => {

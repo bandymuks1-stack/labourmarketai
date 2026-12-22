@@ -361,9 +361,11 @@ export async function openEmptyDraft(
     .select("id")
     .maybeSingle();
   if (taken) return id;
+  // No error and no row: another save of this person took the same row, and it
+  // is that save's now.
+  if (!refused) return null;
   await emptyDraftAgain(supabase, userId, id);
-  // No error and no row: another save of this person took the same row.
-  if (!refused || refused.code === "23505") return null;
+  if (refused.code === "23505") return null;
   throw new Error(`save failed: ${refused.message}`);
 }
 
