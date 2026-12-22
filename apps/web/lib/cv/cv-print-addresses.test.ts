@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from "react";
+import { createElement, type ComponentProps, type ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { NextIntlClientProvider, createTranslator, type AbstractIntlMessages } from "next-intl";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -37,7 +37,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => undefined, replace: () => undefined, refresh: () => undefined }),
 }));
 vi.mock("@/lib/i18n/navigation", () => ({
-  Link: ({ href, children, prefetch: _prefetch, ...rest }: { href: string; prefetch?: boolean; children: ReactNode }) =>
+  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) =>
     createElement("a", { href: `/en${href}`, ...rest }, children),
   useRouter: () => ({ push: () => undefined, replace: () => undefined, refresh: () => undefined }),
   usePathname: () => "/cv",
@@ -131,7 +131,7 @@ async function html(search: Record<string, string>): Promise<string> {
   const { default: Page } = await import("@/app/[locale]/cv/page");
   const page = await Page({ params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve(search) });
   const stream = await renderToReadableStream(
-    createElement(NextIntlClientProvider, { locale: "en", messages, onError: () => undefined, children: page }),
+    createElement(NextIntlClientProvider, { locale: "en", messages, onError: () => undefined } as unknown as ComponentProps<typeof NextIntlClientProvider>, page),
   );
   await stream.allReady;
   const out = await new Response(stream).text();
