@@ -22,6 +22,7 @@ import {
 } from "@/lib/projects/stage-responsible";
 import {
   STAGE_STATUSES,
+  editedStageFacts,
   localIsoDay,
   type ProjectStage,
   type ProjectStagesData,
@@ -256,12 +257,10 @@ function StageFactForm({
   function save(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    const edited = editedStageFacts(stage, fact === "name" ? { name } : { plannedStart: start, plannedEnd: end });
+    if (!edited) return onClose();
     startTransition(async () => {
-      const res = await updateStageDetailsAction(
-        fact === "name"
-          ? { stageId: stage.id, name: name.trim() }
-          : { stageId: stage.id, plannedStart: start, plannedEnd: end },
-      );
+      const res = await updateStageDetailsAction({ stageId: stage.id, ...edited });
       if (res.ok) onSaved();
       else setError(t(`outcome.${res.code}`));
     });
@@ -290,14 +289,14 @@ function StageFactForm({
       ) : (
         <>
           {/* A recorded date can be moved, not removed (the update keeps the
-              stored value for an empty one), so it stays required. */}
+              stored value for an empty one): cleared, it comes back. */}
           <Input
             autoFocus
             type="date"
             required={stage.plannedStart !== null}
             aria-label={t("plannedStartLabel")}
             value={start}
-            onChange={(e) => setStart(e.target.value)}
+            onChange={(e) => setStart(e.target.value || (stage.plannedStart ?? ""))}
             className="w-auto max-sm:min-h-11 max-sm:text-base"
           />
           <Input
@@ -306,7 +305,7 @@ function StageFactForm({
             aria-label={t("plannedEndLabel")}
             value={end}
             min={start || undefined}
-            onChange={(e) => setEnd(e.target.value)}
+            onChange={(e) => setEnd(e.target.value || (stage.plannedEnd ?? ""))}
             className="w-auto max-sm:min-h-11 max-sm:text-base"
           />
         </>

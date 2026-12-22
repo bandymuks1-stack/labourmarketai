@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
 const rpc = vi.fn();
-let stored: { name: string; planned_start: string | null; planned_end: string | null } | null;
+let stored: { planned_start: string | null; planned_end: string | null } | null;
 let user: { id: string } | null;
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -26,30 +26,45 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { ProjectStagesPanel } from "@/components/app/project-stages-panel";
 import { updateStageDetailsAction } from "@/lib/projects/stages-actions";
-import type { ProjectStage } from "@/lib/projects/stages-model";
+import { editedStageFacts, type ProjectStage } from "@/lib/projects/stages-model";
 
 beforeEach(() => {
   rpc.mockReset().mockResolvedValue({ error: null });
-  stored = { name: "Foundations", planned_start: "2027-01-10", planned_end: "2027-01-20" };
+  stored = { planned_start: "2027-01-10", planned_end: "2027-01-20" };
   user = { id: "u1" };
 });
 
+const sent = { p_stage_id: "s1", p_name: null, p_planned_start: null, p_planned_end: null };
+
 describe("updateStageDetailsAction", () => {
-  it("moves the dates and keeps the name, through the one stage update", async () => {
+  it("moves the dates through the one stage update, and sends nothing else", async () => {
     expect(
       await updateStageDetailsAction({ stageId: "s1", plannedStart: "2027-01-12", plannedEnd: "2027-01-25" }),
     ).toEqual({ ok: true });
     expect(rpc).toHaveBeenCalledWith("update_project_stage_v1", {
-      p_stage_id: "s1",
-      p_name: "Foundations",
+      ...sent,
       p_planned_start: "2027-01-12",
       p_planned_end: "2027-01-25",
     });
   });
 
-  it("renames without touching the dates", async () => {
+  it("a rename sends the name only, so a date a colleague moved is never written back", async () => {
     expect(await updateStageDetailsAction({ stageId: "s1", name: "  Frame " })).toEqual({ ok: true });
-    expect(rpc.mock.calls[0]![1]).toMatchObject({ p_name: "Frame", p_planned_start: "2027-01-10" });
+    expect(rpc).toHaveBeenCalledWith("update_project_stage_v1", { ...sent, p_name: "Frame" });
+  });
+
+  it("a stage whose stored dates are reversed can still be renamed, and its dates put right", async () => {
+    stored = { planned_start: "2027-02-10", planned_end: "2027-01-20" };
+    expect(await updateStageDetailsAction({ stageId: "s1", name: "Frame" })).toEqual({ ok: true });
+    expect(await updateStageDetailsAction({ stageId: "s1", plannedEnd: "2027-02-20" })).toEqual({ ok: true });
+  });
+
+  it("one moved date is sent alone, checked against the other as it is stored now", async () => {
+    expect(await updateStageDetailsAction({ stageId: "s1", plannedEnd: "2027-01-25" })).toEqual({ ok: true });
+    expect(rpc).toHaveBeenLastCalledWith("update_project_stage_v1", { ...sent, p_planned_end: "2027-01-25" });
+    stored = { planned_start: "2027-03-01", planned_end: "2027-03-20" };
+    expect(await updateStageDetailsAction({ stageId: "s1", plannedEnd: "2027-01-26" })).toEqual({ ok: false, code: "invalid" });
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -57,6 +72,7 @@ describe("updateStageDetailsAction", () => {
     ["an end before the stored start", { plannedEnd: "2027-01-01" }],
     ["an impossible day", { plannedStart: "2027-02-30", plannedEnd: "2027-03-01" }],
     ["an empty name", { name: "  " }],
+    ["no change at all", {}],
     // The database keeps the stored value for an empty date: not a save.
     ["a removed date", { plannedStart: "", plannedEnd: "2027-01-25" }],
   ])("refuses %s and writes nothing", async (_, input) => {
@@ -66,11 +82,21 @@ describe("updateStageDetailsAction", () => {
 
   it("a stage the reader cannot see, or no session, is never written", async () => {
     stored = null;
-    expect(await updateStageDetailsAction({ stageId: "s1", name: "X" })).toEqual({ ok: false, code: "not_authorized" });
+    expect(await updateStageDetailsAction({ stageId: "s1", plannedEnd: "2027-01-25" })).toEqual({ ok: false, code: "not_authorized" });
     user = null;
     expect(await updateStageDetailsAction({ stageId: "s1", name: "X" })).toEqual({ ok: false, code: "auth" });
     expect(rpc).not.toHaveBeenCalled();
+    user = { id: "u1" };
+    rpc.mockResolvedValue({ error: { message: "stage not found" } });
+    expect((await updateStageDetailsAction({ stageId: "s1", name: "X" })).ok).toBe(false);
   });
+});
+
+it("the form sends only what the person changed", () => {
+  const stage = { name: "Foundations", plannedStart: "2027-01-10", plannedEnd: null };
+  expect(editedStageFacts(stage, { plannedStart: "2027-01-12", plannedEnd: "" })).toEqual({ plannedStart: "2027-01-12" });
+  expect(editedStageFacts(stage, { name: " Frame " })).toEqual({ name: "Frame" });
+  expect(editedStageFacts(stage, { name: "Foundations " })).toBeNull();
 });
 
 describe("the stage row", () => {
@@ -112,5 +138,7 @@ describe("the stage row", () => {
     const panel = readFileSync(join(__dirname, "../../components/app/project-stages-panel.tsx"), "utf8");
     expect(panel).toContain("required={stage.plannedStart !== null}");
     expect(panel).toContain("required={stage.plannedEnd !== null}");
+    expect(panel).toContain('setStart(e.target.value || (stage.plannedStart ?? ""))');
+    expect(panel).toContain('setEnd(e.target.value || (stage.plannedEnd ?? ""))');
   });
 });
