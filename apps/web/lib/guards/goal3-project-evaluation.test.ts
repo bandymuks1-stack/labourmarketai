@@ -11,10 +11,8 @@ import {
   type GeographySelection,
 } from "@/lib/market-map/geography-selection";
 import {
-  buildPeopleContinuation,
   groupIntoProjects,
   type DemandJoinRow,
-  type ProjectEvaluation,
 } from "@/lib/market-map/project-results-model";
 
 /**
@@ -358,37 +356,9 @@ describe("W4.3 — the project rows", () => {
   });
 });
 
-// ── W4.5 — the continuation to people ──────────────────────────────────────
+// ── W4.5 — from a need to its people ───────────────────────────────────────
 
-describe("W4.5 — the continuation carries real structured context", () => {
-  const evaluation = (over: Partial<ProjectEvaluation> = {}): ProjectEvaluation => ({
-    state: "ok",
-    geography: ROTTERDAM,
-    geographyLabel: "Rotterdam, NL",
-    row: groupIntoProjects([demand({ projects: project() })], ROTTERDAM, resolves)[0],
-    demands: [],
-    skillSlugs: ["mig-mag-welding", "tig-welding"],
-    unresolvedSkillCount: 0,
-    ...over,
-  });
-
-  it("includes every field the command names", () => {
-    const ctx = buildPeopleContinuation(evaluation(), null);
-    expect(ctx).not.toBeNull();
-    expect(ctx?.projectId).toBe("p1");
-    expect(ctx?.roles).toEqual(["Elektrikas"]);
-    expect(ctx?.skillSlugs).toEqual(["mig-mag-welding", "tig-welding"]);
-    expect(ctx?.geography).toEqual(ROTTERDAM);
-    expect(ctx?.requestedHeadcount).toBe(4);
-    expect(ctx).toHaveProperty("startDate");
-    expect(ctx).toHaveProperty("workspace");
-  });
-
-  it("refuses to build a context from an evaluation that did not load", () => {
-    expect(buildPeopleContinuation(evaluation({ state: "error", row: undefined }), null)).toBeNull();
-    expect(buildPeopleContinuation(evaluation({ state: "not_found", row: undefined }), null)).toBeNull();
-  });
-
+describe("W4.5 — a need opens its people", () => {
   it("the control opens the need's people in one press and never a not-yet panel", () => {
     const src = read(DRILLDOWN);
     expect(src).toMatch(
