@@ -37,7 +37,7 @@ import { formatUtcDate } from "@/lib/time/display";
 import { OwnFactLink } from "@/components/app/cv/own-fact-link";
 import { journalRecordHref, journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
-import { WORK_CARD_EDITOR_HREF } from "@/lib/worker/work-card-anchor";
+import { WORK_CARD_EDITOR_HREF } from "@/lib/worker/editor-anchor";
 import { EuFormatCv } from "@/components/app/cv/eu-format-cv";
 import { CvOrganizationHistory } from "@/components/app/cv/cv-organization-history";
 import { organizationHistoryLines } from "@/components/app/cv/organization-history-lines";

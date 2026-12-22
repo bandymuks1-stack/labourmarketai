@@ -2,7 +2,7 @@ import type {
   ReadinessPillarKey,
   WorkerReadiness,
 } from "@/lib/player-card/readiness";
-import { WORK_CARD_EDITOR_ID } from "@/lib/worker/work-card-anchor";
+import { WORK_CARD_EDITOR_ID } from "@/lib/worker/editor-anchor";
 
 /**
  * Readiness → next steps (full-completion train PR 2).

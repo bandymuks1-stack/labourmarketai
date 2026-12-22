@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@/lib/i18n/navigation";
-import { WORK_CARD_OPEN_EDITOR_EVENT } from "@/lib/worker/work-card-anchor";
+import { WORK_CARD_OPEN_EDITOR_EVENT } from "@/lib/worker/editor-anchor";
 
 export { WORK_CARD_OPEN_EDITOR_EVENT };
 

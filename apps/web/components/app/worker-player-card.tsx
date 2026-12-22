@@ -41,7 +41,7 @@ import { IdentityStage, OWN_IDENTITY_HREFS, type IdentityFact } from "@/componen
 import { PlayerCardModeButton, PlayerCardModes } from "@/components/app/player-card/player-card-modes";
 import { WorkCardEditorLink } from "@/components/app/work-card-editor-link";
 import { readinessNextSteps } from "@/lib/player-card/readiness-steps";
-import { WORK_CARD_EDITOR_HREF, WORK_CARD_EDITOR_ID } from "@/lib/worker/work-card-anchor";
+import { WORK_CARD_EDITOR_HREF, WORK_CARD_EDITOR_ID } from "@/lib/worker/editor-anchor";
 import type { PlayerCardMode } from "@/lib/player-card/card-modes";
 
 /**

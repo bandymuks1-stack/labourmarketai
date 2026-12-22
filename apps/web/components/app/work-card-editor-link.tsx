@@ -3,7 +3,7 @@
 import type { MouseEvent, ReactNode } from "react";
 
 import { Link } from "@/lib/i18n/navigation";
-import { WORK_CARD_EDITOR_HREF, WORK_CARD_EDITOR_ID, WORK_CARD_OPEN_EDITOR_EVENT } from "@/lib/worker/work-card-anchor";
+import { WORK_CARD_EDITOR_HREF, WORK_CARD_EDITOR_ID, WORK_CARD_OPEN_EDITOR_EVENT } from "@/lib/worker/editor-anchor";
 
 /**
  * A stated work fact (availability, place, countries, pay) as the door to the

@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { PersonPortrait } from "@/components/app/identity/person-portrait";
 import { OwnFactLink } from "@/components/app/cv/own-fact-link";
 import { cn } from "@/lib/utils";
-import { WORK_CARD_EDITOR_HREF } from "@/lib/worker/work-card-anchor";
+import { WORK_CARD_EDITOR_HREF } from "@/lib/worker/editor-anchor";
 
 /**
  * Living CV identity and canonical facts, before the detailed sections.

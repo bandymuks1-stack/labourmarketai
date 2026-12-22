@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { WORK_CARD_EDITOR_ID, WORK_CARD_OPEN_EDITOR_EVENT } from "@/lib/worker/work-card-anchor";
+import { WORK_CARD_EDITOR_ID, WORK_CARD_OPEN_EDITOR_EVENT } from "@/lib/worker/editor-anchor";
 
 /**
  * WHICH ELEMENT a URL hash asks one disclosure to reveal — or null when the
