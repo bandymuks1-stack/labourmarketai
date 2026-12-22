@@ -14,6 +14,7 @@
  * No fabricated numbers / clients / matches. PURE: no fs / net / env.
  */
 import type { ActiveLocale } from "@/lib/i18n/config";
+import { employerIntentPath } from "@/lib/marketing/employer-markets";
 import type { SectorKey } from "@/lib/structuring/sectors";
 
 type L = Record<ActiveLocale, string>;
@@ -25,6 +26,10 @@ export interface ProfessionEntry {
   /** The same occupation in the job board's profession catalogue. Absent when
    *  the catalogue has no single equivalent: the board could not filter by it. */
   readonly jobsSlug?: string;
+  /** The job board's search word for an occupation the catalogue lacks, only
+   *  where the board can answer it in the publishers' own words
+   *  (public-vacancy-source-terms.ts). */
+  readonly jobsQuery?: L;
 }
 
 /**
@@ -59,7 +64,7 @@ export const SEO_PROFESSIONS: readonly ProfessionEntry[] = [
   // only. The platform is profession-agnostic — the skills, evidence,
   // journal and matching model carry an accountant exactly as they carry a
   // scaffolder — so the professions the page NAMES must say so too.
-  { key: "accountants", sector: "office_admin", label: { en: "Accountants / finance", lt: "Buhalteriai / finansai", ru: "Бухгалтеры / финансы", nl: "Accountants / financiën", de: "Buchhalter / Finanzen", pl: "Księgowi / finanse", sv: "Redovisningsekonomer / ekonomi" } },
+  { key: "accountants", jobsQuery: { en: "accountant", lt: "buhalteris", ru: "бухгалтер", nl: "boekhouder", de: "buchhalter", pl: "księgowy", sv: "redovisningsekonom" }, sector: "office_admin", label: { en: "Accountants / finance", lt: "Buhalteriai / finansai", ru: "Бухгалтеры / финансы", nl: "Accountants / financiën", de: "Buchhalter / Finanzen", pl: "Księgowi / finanse", sv: "Redovisningsekonomer / ekonomi" } },
   { key: "lawyers", sector: "office_admin", label: { en: "Lawyers / legal", lt: "Teisininkai", ru: "Юристы", nl: "Juristen", de: "Juristen", pl: "Prawnicy", sv: "Jurister" } },
   { key: "engineers", sector: "manufacturing", label: { en: "Engineers", lt: "Inžinieriai", ru: "Инженеры", nl: "Ingenieurs", de: "Ingenieure", pl: "Inżynierowie", sv: "Ingenjörer" } },
   { key: "software-developers", jobsSlug: "software_developer", sector: "it_software", label: { en: "Software developers", lt: "Programuotojai", ru: "Программисты", nl: "Softwareontwikkelaars", de: "Softwareentwickler", pl: "Programiści", sv: "Mjukvaruutvecklare" } },
@@ -82,6 +87,7 @@ export interface ActorEntry {
 export const SEO_ACTORS: readonly ActorEntry[] = [
   {
     key: "teams",
+    href: employerIntentPath("subcontracting"),
     label: { en: "Teams / brigades", lt: "Brigados / komandos", ru: "Бригады / команды", nl: "Teams / ploegen", de: "Teams / Kolonnen", pl: "Zespoły / brygady", sv: "Team / arbetslag" },
     blurb: {
       en: "Find or present a ready team, not just one worker.",
@@ -95,6 +101,7 @@ export const SEO_ACTORS: readonly ActorEntry[] = [
   },
   {
     key: "subcontractors",
+    href: employerIntentPath("subcontracting"),
     label: { en: "Subcontractors", lt: "Subrangovai", ru: "Субподрядчики", nl: "Onderaannemers", de: "Subunternehmer", pl: "Podwykonawcy", sv: "Underentreprenörer" },
     blurb: {
       en: "Coordinate subcontractors against a structured need.",

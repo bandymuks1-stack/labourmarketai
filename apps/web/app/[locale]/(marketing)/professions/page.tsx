@@ -159,8 +159,12 @@ export default async function ProfessionsPage({
         </h2>
         <ul className="mt-6 flex flex-wrap gap-2">
           {SEO_PROFESSIONS.map((p) => {
-            const chip =
-              "inline-flex min-h-11 items-center rounded-full border border-border-subtle bg-surface-1 px-3 py-1.5 text-sm text-text-secondary";
+            const chip = "inline-flex min-h-11 items-center px-3 py-1.5 text-sm text-text-secondary";
+            const href = p.jobsSlug
+              ? `/jobs?profession=${p.jobsSlug}`
+              : p.jobsQuery
+                ? `/jobs?${new URLSearchParams({ q: pick(p.jobsQuery, l) })}`
+                : null;
             const body = (
               <>
                 <span className="text-text-primary">{pick(p.label, l)}</span>
@@ -171,14 +175,15 @@ export default async function ProfessionsPage({
             );
             return (
               <li key={p.key}>
-                {p.jobsSlug ? (
+                {href ? (
                   <Link
-                    href={`/jobs?profession=${p.jobsSlug}`}
-                    className={`${chip} transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`}
+                    href={href as "/jobs"}
+                    className={`${chip} rounded-full border border-border-subtle bg-surface-1 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`}
                   >
                     {body}
                   </Link>
                 ) : (
+                  // No list of jobs behind it: a name, without the pill of a link.
                   <span className={chip}>{body}</span>
                 )}
               </li>
