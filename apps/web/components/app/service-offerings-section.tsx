@@ -388,13 +388,20 @@ export function ServiceOfferingsSection({
               {initialRows.map((row) => (
                 <li
                   key={row.id}
-                  className="flex flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3"
+                  id={`service-offering-${row.id}`}
+                  className="flex scroll-mt-20 flex-col gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3"
                   data-testid={`service-offering-row-${row.id}`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="break-words text-sm font-medium text-text-primary">
-                      {row.title}
-                    </span>
+                    <button
+                    type="button"
+                    onClick={() => runAction(row, "edit")}
+                    disabled={pending}
+                    className="break-words text-sm font-medium text-text-primary min-h-11 text-left underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                    data-testid={`service-offering-open-${row.id}`}
+                  >
+                    {row.title}
+                  </button>
                     <span className="shrink-0">
                       <MarketEntryChip
                         facts={adapter.facts(row)}

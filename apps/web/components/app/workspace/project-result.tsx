@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { PersonName } from "@/components/app/identity/person-name";
+import { Link } from "@/lib/i18n/navigation";
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
 import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import {
@@ -345,15 +347,23 @@ function ProjectDetailView({
   }
 
   const p = view.project;
+  // The records behind each figure live in the project's operations, which only
+  // its managers can open.
+  const operations = p.canManage ? operationsRoute(p.projectId) : null;
 
   return (
     <div className="flex flex-col gap-3" data-testid="project-detail">
       {back}
 
       <div className="flex flex-col gap-0.5">
-        <span className="font-display text-card-title font-semibold text-text-primary">
+        <Link
+          href={projectRoute(p.projectId) as "/dashboard"}
+          prefetch={false}
+          className="font-display text-card-title font-semibold text-text-primary inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          data-testid="project-title"
+        >
           {p.title}
-        </span>
+        </Link>
         <span
           className="font-mono text-meta uppercase tracking-label text-text-muted"
           data-testid="project-status"
@@ -369,15 +379,20 @@ function ProjectDetailView({
           <Row
             label={t("fieldPlace")}
             value={[p.city, p.country].filter(Boolean).join(", ")}
+            href={operations && `${operations}#ops-manage`}
           />
         )}
         {/* Dates render ONLY when the row really carries them. The project row
             still has no write path for start/end (a documented gap), so their
             absence is the common case and is simply not shown — never a
             placeholder date and never an estimate. */}
-        {p.startDate && <Row label={t("fieldStart")} value={p.startDate} />}
-        {p.endDate && <Row label={t("fieldEnd")} value={p.endDate} />}
-        <Row label={t("projectAssignedCount")} value={String(p.assignmentTotal)} />
+        {p.startDate && <Row label={t("fieldStart")} value={p.startDate} href={operations && `${operations}#ops-manage`} />}
+        {p.endDate && <Row label={t("fieldEnd")} value={p.endDate} href={operations && `${operations}#ops-manage`} />}
+        <Row
+          label={t("projectAssignedCount")}
+          value={String(p.assignmentTotal)}
+          href={operations && p.assignmentTotal > 0 ? `${operations}#ops-workers` : null}
+        />
       </dl>
 
       <LifecycleControls
@@ -408,7 +423,7 @@ function ProjectDetailView({
                 key={a.workerProfileId}
                 className="flex items-center justify-between gap-2 py-1.5 text-support"
               >
-                <span className="text-text-primary">{a.name}</span>
+                <PersonName name={a.name} workerId={p.canManage ? a.workerId : null} className="text-text-primary" />
                 <span className="font-mono text-meta text-text-muted">
                   {a.assignedAt.slice(0, 10)}
                 </span>
@@ -418,8 +433,8 @@ function ProjectDetailView({
         </div>
       )}
 
-      <Pulse pulse={p.pulse} assignmentTotal={p.assignmentTotal} />
-      <Stages stages={p.stages} canManage={p.canManage} onMarkDone={(stageId) => onStageStatus(p.projectId, stageId, "done")} />
+      <Pulse pulse={p.pulse} assignmentTotal={p.assignmentTotal} projectId={p.projectId} operations={operations} />
+      <Stages stages={p.stages} canManage={p.canManage} operations={operations} onMarkDone={(stageId) => onStageStatus(p.projectId, stageId, "done")} />
 
       {/* ASSIGNMENT. Offered only where the canonical rule allows it, and only
           to someone the server says may manage the project. A completed
@@ -607,7 +622,17 @@ function LifecycleControls({
  * ONE honest "next" line derived from those same numbers. Unavailable reads
  * render nothing (no zero pretending to be a fact).
  */
-function Pulse({ pulse, assignmentTotal }: { pulse: ProjectDetail["pulse"]; assignmentTotal: number }) {
+function Pulse({
+  pulse,
+  assignmentTotal,
+  projectId,
+  operations,
+}: {
+  pulse: ProjectDetail["pulse"];
+  assignmentTotal: number;
+  projectId: string;
+  operations: string | null;
+}) {
   const t = useTranslations("conversation.results");
   if (!pulse) return null;
   const next =
@@ -624,11 +649,11 @@ function Pulse({ pulse, assignmentTotal }: { pulse: ProjectDetail["pulse"]; assi
     <div className="flex flex-col gap-1" data-testid="project-pulse">
       <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{t("pulseTitle")}</h3>
       <dl className="flex flex-col gap-1 text-support">
-        <Row label={t("pulseToday")} value={pulse.entriesToday === null ? "—" : String(pulse.entriesToday)} />
-        <Row label={t("pulseEvidence")} value={t("pulseEvidenceValue", { entries: pulse.evidenceEntries, photos: pulse.evidencePhotos })} />
-        <Row label={t("pulseTasks")} value={t("pulseTasksValue", { open: pulse.tasksOpen, overdue: pulse.tasksOverdue })} />
+        <Row label={t("pulseToday")} value={pulse.entriesToday === null ? "—" : String(pulse.entriesToday)} href={operations && pulse.entriesToday && pulse.entriesListed ? `/dashboard/reports?view=journal&journalWindow=today&project=${projectId}#journal` : null} />
+        <Row label={t("pulseEvidence")} value={t("pulseEvidenceValue", { entries: pulse.evidenceEntries, photos: pulse.evidencePhotos })} href={operations && pulse.evidencePhotos > 0 ? `${projectRoute(projectId)}#project-gallery` : null} />
+        <Row label={t("pulseTasks")} value={t("pulseTasksValue", { open: pulse.tasksOpen, overdue: pulse.tasksOverdue })} href={operations && pulse.tasksOpen > 0 ? `/dashboard/tasks?project=${projectId}&status=open` : null} />
         {pulse.readinessTotal > 0 && (
-          <Row label={t("pulseReadiness")} value={`${pulse.readinessChecked}/${pulse.readinessTotal}`} />
+          <Row label={t("pulseReadiness")} value={`${pulse.readinessChecked}/${pulse.readinessTotal}`} href={operations && `${operations}#ops-workers`} />
         )}
       </dl>
       {next && (
@@ -642,10 +667,12 @@ function Pulse({ pulse, assignmentTotal }: { pulse: ProjectDetail["pulse"]; assi
 function Stages({
   stages,
   canManage,
+  operations,
   onMarkDone,
 }: {
   stages: ProjectDetail["stages"];
   canManage: boolean;
+  operations: string | null;
   onMarkDone: (stageId: string) => void;
 }) {
   const t = useTranslations("conversation.results");
@@ -682,7 +709,17 @@ function Stages({
               : [s.plannedStart, s.plannedEnd].filter(Boolean).join(" — ");
           return (
             <li key={s.id} className="flex items-center justify-between gap-2 py-1.5 text-support" data-testid={`project-stage-${s.id}`}>
-              <span className="min-w-0 truncate text-text-primary">{s.name}</span>
+              {operations ? (
+                <Link
+                  href={`${operations}#stage-${s.id}` as "/dashboard"}
+                  prefetch={false}
+                  className="min-w-0 truncate text-text-primary inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                >
+                  {s.name}
+                </Link>
+              ) : (
+                <span className="min-w-0 truncate text-text-primary">{s.name}</span>
+              )}
               <span className="flex shrink-0 items-center gap-2">
                 <span className="font-mono text-meta text-text-muted">{span}</span>
                 <span className="font-mono text-meta uppercase tracking-label text-text-muted" data-testid={`project-stage-status-${s.id}`}>{ts(`statuses.${s.status}`)}</span>
@@ -730,11 +767,23 @@ function StatusWord({ status }: { status: ProjectStatus | null }) {
 // Shared presentation pieces
 // ═══════════════════════════════════════════════════════════════════════════
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, href = null }: { label: string; value: string; href?: string | null }) {
   return (
     <div className="flex justify-between gap-3">
       <dt className="text-text-muted">{label}</dt>
-      <dd className="text-text-primary">{value}</dd>
+      <dd className="text-text-primary">
+        {href ? (
+          <Link
+            href={href as "/dashboard"}
+            prefetch={false}
+            className="inline-flex min-h-11 items-center underline decoration-dotted underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          >
+            {value}
+          </Link>
+        ) : (
+          value
+        )}
+      </dd>
     </div>
   );
 }

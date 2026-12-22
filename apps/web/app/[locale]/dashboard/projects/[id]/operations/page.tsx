@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
+import { PersonName } from "@/components/app/identity/person-name";
 import { createClient } from "@/lib/supabase/server";
 import {
   OPERATIONAL_STATUSES,
@@ -42,6 +43,7 @@ import {
 } from "@/lib/projects/stage-responsible";
 import { buildActivityTimeline } from "@/lib/projects/stage-gantt";
 import { getTaskCollaboration } from "@/lib/tasks/tasks";
+import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { getProjectEconomics } from "@/lib/economics/economics";
 import { getProjectAssets } from "@/lib/assets/assets";
 import { ProjectDefectsPanel } from "@/components/app/project-defects-panel";
@@ -183,6 +185,7 @@ export default async function ProjectOperationsPage({
     // Allocated vs journaled hours — the organization's ledger BESIDE the
     // people's journal, each through its own reader, never summed.
     projectHours,
+    employer,
   ] = await Promise.all([
       getProjectsProgress([id]),
       getProjectManageFacts(id),
@@ -198,6 +201,7 @@ export default async function ProjectOperationsPage({
       // the same policy: a caller learns only from stages they can open.
       getLearnedStageDurations(),
       getProjectHoursSideBySide(id),
+      requireEmployerCompany().catch(() => null),
     ]);
   const progress = progressById[id] ?? null;
   const projectOrgId: string | null = manageFacts?.organizationId ?? null;
@@ -442,6 +446,8 @@ export default async function ProjectOperationsPage({
 
   const chipClass =
     "inline-flex items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800 px-3 py-1 font-mono text-meta uppercase tracking-label text-text-secondary";
+  /** The same chip when it opens what it states. */
+  const chipLink = `${chipClass} min-h-11 transition-colors hover:border-brand-blue hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan`;
   const sectionTitleClass =
     "font-mono text-meta uppercase tracking-label text-text-muted";
 
@@ -500,36 +506,36 @@ export default async function ProjectOperationsPage({
       >
         <h2 className={sectionTitleClass}>{tCentre("summaryTitle")}</h2>
         <div className="flex flex-wrap gap-2">
-          <span className={chipClass} data-testid="ops-centre-status">
+          <a href="#ops-manage" className={chipLink} data-testid="ops-centre-status">
             {t("statusLabel")}: {projectStatusText}
-          </span>
-          <span className={chipClass} data-testid="ops-centre-dates">
+          </a>
+          <a href="#ops-manage" className={chipLink} data-testid="ops-centre-dates">
             {tCentre("datesLabel")}: {ops.project.startDate ?? t("notSet")} →{" "}
             {ops.project.endDate ?? t("notSet")}
-          </span>
-          <span className={chipClass}>
+          </a>
+          <a href={OPS_BOARD_ANCHOR} className={chipLink} data-testid="ops-centre-total-assigned">
             {t("counters.totalAssigned")}: {ops.counters.totalAssigned}
             {(ops.counters.viaTeam ?? 0) > 0
               ? ` (${t("counters.viaTeam")}: ${ops.counters.viaTeam})`
               : ""}
-          </span>
+          </a>
           {tasks.status === "ok" ? (
-            <span className={chipClass} data-testid="ops-centre-open-tasks">
+            <Link href={tasksHref as "/dashboard"} className={chipLink} data-testid="ops-centre-open-tasks">
               {tCentre("openTasksLabel")}: {openTaskCount}
-            </span>
+            </Link>
           ) : (
             <span className={chipClass} data-testid="ops-centre-tasks-preparing">
               {tCentre("openTasksLabel")}: {tCentre("tasksPreparingShort")}
             </span>
           )}
           {readiness.total > 0 ? (
-            <span className={chipClass} data-testid="ops-centre-readiness">
+            <a href={OPS_BOARD_ANCHOR} className={chipLink} data-testid="ops-centre-readiness">
               {tCentre("readinessLabel")}: {readiness.checked}/{readiness.total}
-            </span>
+            </a>
           ) : (
-            <span className={chipClass} data-testid="ops-centre-readiness-none">
+            <a href={OPS_BOARD_ANCHOR} className={chipLink} data-testid="ops-centre-readiness-none">
               {tCentre("readinessLabel")}: {tCentre("readinessNone")}
-            </span>
+            </a>
           )}
           <span className={chipClass} data-testid="ops-centre-housing">
             {tCentre("housingLabel")}:{" "}
@@ -606,7 +612,8 @@ export default async function ProjectOperationsPage({
             lifecycle as REAL forms (no dead buttons; completed is terminal
             and says so instead of offering controls that would fail). ── */}
       <section
-        className="card-border flex flex-col gap-3 p-5"
+        className="card-border flex scroll-mt-20 flex-col gap-3 p-5"
+        id="ops-manage"
         data-testid="ops-manage"
       >
         <h2 className={sectionTitleClass}>{t("manage.title")}</h2>
@@ -619,18 +626,18 @@ export default async function ProjectOperationsPage({
 
         <div className="flex flex-wrap items-center gap-2">
           {progress && progress.percent !== null ? (
-            <span className={chipClass} data-testid="ops-manage-progress">
+            <Link href={tasksHref as "/dashboard"} className={chipLink} data-testid="ops-manage-progress">
               {t("manage.progressLabel")}: {progress.percent}% (
               {progress.taskDone}/{progress.taskTotal})
-            </span>
+            </Link>
           ) : progress && progress.basis === "stages" ? (
-            <span className={chipClass} data-testid="ops-manage-progress-stages">
+            <a href="#project-stages" className={chipLink} data-testid="ops-manage-progress-stages">
               {t("manage.progressLabel")}:{" "}
               {t("manage.progressStages", {
                 done: progress.stageDone,
                 total: progress.stageTotal,
               })}
-            </span>
+            </a>
           ) : (
             <span className={chipClass} data-testid="ops-manage-progress-none">
               {t("manage.progressLabel")}: {t("manage.progressNone")}
@@ -752,7 +759,11 @@ export default async function ProjectOperationsPage({
       {/* Wagon 8 — Project Economics: budget vs actual. Actual cost is read
             from the canonical finance_records ledger (no second cost ledger);
             EUR only, honest variance, manager-only. */}
-      <ProjectEconomicsPanel projectId={id} data={economics} />
+      <ProjectEconomicsPanel
+        projectId={id}
+        data={economics}
+        recordsListed={employer?.ok === true && projectOrgId === employer.organizationId}
+      />
 
       {/* Wagon 9 — Assets & Logistics: read-only view of the assets currently
             assigned to THIS project (managed on /dashboard/assets). */}
@@ -761,8 +772,13 @@ export default async function ProjectOperationsPage({
           <h2 className={sectionTitleClass}>{tAssets("onProjectTitle")}</h2>
           <ul className="flex flex-col gap-2">
             {projectAssets.assets.map((a) => (
-              <li key={a.assignmentId} className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 px-3 py-2" data-testid="project-asset-row">
-                <span className="text-sm text-text-primary">{a.assetName}</span>
+              <li key={a.assignmentId} className="relative flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-ink-600 px-3 py-2 transition-colors hover:border-brand-blue" data-testid="project-asset-row">
+                <Link
+                  href={(a.assetId ? `/dashboard/assets#asset-${a.assetId}` : "/dashboard/assets") as "/dashboard"}
+                  className="text-sm text-text-primary after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+                >
+                  {a.assetName}
+                </Link>
                 <span className="font-mono text-meta uppercase tracking-label text-text-muted">{tAssets(`types.${a.assetType}`)}</span>
                 <span className="font-mono text-meta uppercase tracking-label text-text-secondary">{tAssets(`assignmentStatus.${a.status}`)}</span>
                 {a.workerName ? <span className="text-xs text-text-muted">· {a.workerName}</span> : null}
@@ -896,7 +912,7 @@ export default async function ProjectOperationsPage({
                 data-testid="ops-resource-row"
               >
                 <p className="text-sm font-semibold text-text-primary">
-                  {r.name}
+                  <PersonName name={r.name} workerId={r.workerId} />
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <span className={chipClass}>
@@ -974,12 +990,15 @@ export default async function ProjectOperationsPage({
             {openTasks.map((task) => (
               <li
                 key={task.id}
-                className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 px-3 py-2"
+                className="relative flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-ink-600 px-3 py-2 transition-colors hover:border-brand-blue"
                 data-testid="ops-task-row"
               >
-                <span className="min-w-0 flex-1 truncate text-sm text-text-primary">
+                <Link
+                  href={`${tasksHref}&task=${task.id}` as "/dashboard"}
+                  className="min-w-0 flex-1 truncate text-sm text-text-primary after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
+                >
                   {task.title}
-                </span>
+                </Link>
                 <span className={chipClass}>
                   {tTasks(`status.${task.status}`)}
                 </span>
@@ -1023,9 +1042,13 @@ export default async function ProjectOperationsPage({
           <span className={chipClass} data-testid="ops-evidence-entries">
             {tCentre("evidence.entriesLabel")}: {evidence.entryCount}
           </span>
-          <span className={chipClass} data-testid="ops-evidence-photos">
+          <Link
+            href={keepWorkspaceParam(`/dashboard/projects/${id}#project-gallery` as "/dashboard", currentOrg)}
+            className={chipLink}
+            data-testid="ops-evidence-photos"
+          >
             {tCentre("evidence.photosLabel")}: {evidence.photoCount}
-          </span>
+          </Link>
         </div>
         <Link
           href={keepWorkspaceParam(`/dashboard/projects/${id}` as "/dashboard", currentOrg)}

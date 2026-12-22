@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { PersonName } from "@/components/app/identity/person-name";
 import type { WorkerUnavailability } from "@/lib/planning/employer-availability";
 
 /**
@@ -90,10 +91,12 @@ function Band({
               key={`${u.workerId}-${u.item.id}`}
               className="flex flex-wrap items-baseline justify-between gap-x-3 text-support"
             >
-              <span className="text-text-primary">
-                {/* An unreadable name is stated, never replaced by an id. */}
-                {u.workerName ?? "—"}
-              </span>
+              {/* An unreadable name is stated, never replaced by an id. */}
+              <PersonName
+                name={u.workerName ?? "—"}
+                workerId={u.workerName ? u.workerId : null}
+                className="text-text-primary"
+              />
               <span className="font-mono text-meta text-text-muted">
                 {u.item.startDate}
                 {u.item.endDate && u.item.endDate !== u.item.startDate

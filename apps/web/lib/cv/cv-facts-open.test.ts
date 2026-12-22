@@ -10,6 +10,7 @@ vi.mock("@/lib/i18n/navigation", () => ({
 
 import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
 import { CvProjectCards, CvSkillOverview, CvTimeline, type CvSkillOverviewRow } from "@/components/app/cv/cv-overview-analytics";
+import { WORK_EXPERIENCE_ID } from "@/lib/worker/editor-anchor";
 import { PremiumLivingCv } from "@/components/app/cv/premium-living-cv";
 
 const read = (rel: string) => readFileSync(join(__dirname, "../..", rel), "utf8");
@@ -18,6 +19,7 @@ const EDITORS = [
   read("app/[locale]/dashboard/profile/page.tsx"),
   read("components/app/worker-education-section.tsx"),
   read("components/app/worker-achievements-section.tsx"),
+  read("components/app/capability-profile-section.tsx").replace("id={WORK_EXPERIENCE_ID}", `id="${WORK_EXPERIENCE_ID}"`),
 ].join("\n");
 
 /** On their own CV a person changes a fact where they read it (owner order 2026-12-22). */

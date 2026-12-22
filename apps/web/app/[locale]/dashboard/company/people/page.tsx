@@ -66,6 +66,7 @@ import { resolveTeamWorkPeriod } from "@/lib/organization/team-work-period";
 import { resolveTeamWorkScope, teamScopeOptions } from "@/lib/organization/team-work-summary";
 import { pickedTeams } from "@/lib/organization/team-need-comparison";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
+import { PersonName } from "@/components/app/identity/person-name";
 import { TeamBrigadesPanel } from "@/components/app/team-brigades-panel";
 import { TeamRosterEmptyState } from "@/components/app/team-roster-empty-state";
 import { PeopleImportPanel } from "@/components/app/people-import-panel";
@@ -439,6 +440,12 @@ export default async function CompanyPeoplePage({
   // already reviewable. They are named here from the same org-members read,
   // with the review state and the one place that manages it.
   const tInviteLinked = await getTranslations("roleDashboards.company.workers.inviteLinked");
+  // Whose own page this viewer can open: the roster and the members whose
+  // worker row their session can read.
+  const workerIdByProfile: Record<string, string> = Object.fromEntries([
+    ...(orgMembers?.members ?? []).flatMap((m) => (m.profileId && m.workerId ? [[m.profileId, m.workerId]] : [])),
+    ...activeWorkerRows.flatMap((w) => (w.profileId ? [[w.profileId, w.workerId]] : [])),
+  ]);
   const rosterProfileIds = new Set(activeWorkerRows.map((w) => w.profileId).filter(Boolean));
   const inviteLinked = (orgMembers?.members ?? []).filter(
     (m) =>
@@ -488,6 +495,7 @@ export default async function CompanyPeoplePage({
   // beside the roster it is not part of, with its honest journal state. The
   // read is RLS-scoped to this company's own engagement rows.
   const readinessRows = activeWorkerRows.map((w) => ({
+    workerId: w.workerId,
     workerName: w.displayName ?? (w.email ? w.email.split("@")[0] : "—"),
     readiness: readinessMap?.get(w.workerId) ?? {
       journalEntries: 0,
@@ -678,6 +686,7 @@ export default async function CompanyPeoplePage({
                 membersReadFailed: orgMembers?.membersReadFailed === true,
               })}
               rosterReadLimit={COMPANY_ROSTER_READ_LIMIT}
+              workerIdByProfile={workerIdByProfile}
             />
           ) : (
             <TeamRosterEmptyState variant={isStaffingAgency ? "agency" : "company"} />
@@ -782,7 +791,7 @@ export default async function CompanyPeoplePage({
               <ul className="flex flex-col gap-1.5 text-sm">
                 {inviteLinked.map((m) => (
                   <li key={m.engagementId} className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-text-primary">{m.name}</span>
+                    <PersonName name={m.name} workerId={m.workerId} className="text-text-primary" />
                     <span className="text-meta text-text-muted">
                       {m.reviewEnabled ? tInviteLinked("reviewOn") : tInviteLinked("reviewOff")}
                     </span>
@@ -817,6 +826,8 @@ export default async function CompanyPeoplePage({
                 detailsApplied={teamBrigades.detailsApplied}
                 enquiriesApplied={teamBrigades.enquiriesApplied}
                 disbanded={teamBrigades.disbanded ?? []}
+                workerIdByProfile={workerIdByProfile}
+                teamWorkHref={availableViews.work ? teamPeriodHref(currentOrg) : null}
                 projects={managedProjects
                   .filter((p) => p.status !== "completed")
                   .map((p) => ({ id: p.id, title: p.title }))}

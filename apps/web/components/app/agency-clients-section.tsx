@@ -234,7 +234,8 @@ export function AgencyClientsSection({
                 return (
                   <li
                     key={client.id}
-                    className="card-border flex flex-col gap-2 p-3"
+                    id={`agency-client-${client.id}`}
+                    className="card-border flex scroll-mt-20 flex-col gap-2 p-3"
                     data-testid="agency-client-row"
                   >
                     <div className="flex items-start justify-between gap-3">

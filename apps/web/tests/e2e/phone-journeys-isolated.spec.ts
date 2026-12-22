@@ -1112,8 +1112,8 @@ for (const phone of PHONES) {
     });
 
     for (const c of [
-      { key: "c", name: "education", hash: "cv-education", prefix: "worker-education", field: "institution", table: "worker_education", column: "institution_name", type: "Vocational", remove: '[data-testid^="worker-education-remove-"]', confirm: '[data-testid^="worker-education-remove-"][data-testid$="-yes"]', editName: (n: string) => `Edit ${n}` },
-      { key: "d", name: "achievement", hash: "cv-achievements", prefix: "worker-achievements", field: "title", table: "worker_achievements", column: "title", type: null, remove: '[data-testid^="worker-achievements-remove-"]', confirm: null, editName: (_n: string) => "Edit" },
+      { key: "c", name: "education", hash: "cv-education", prefix: "worker-education", field: "institution", table: "worker_education", column: "institution_name", type: "Vocational", remove: '[data-testid^="worker-education-remove-"]', confirm: '[data-testid^="worker-education-remove-"][data-testid$="-yes"]', open: '[data-testid^="worker-education-open-"]' },
+      { key: "d", name: "achievement", hash: "cv-achievements", prefix: "worker-achievements", field: "title", table: "worker_achievements", column: "title", type: null, remove: '[data-testid^="worker-achievements-remove-"]', confirm: null, open: '[data-testid^="worker-achievements-open-"]' },
     ] as const) {
       test(`M-11${c.key} (${phone.name}). ${c.name}: added, stored, back after a reload, edited, removed`, async ({ browser }) => {
         const { page, done } = await signedInOnPhone(browser, phone, worker);
@@ -1141,7 +1141,8 @@ for (const phone of PHONES) {
         await expect(rowOf(sec, first), "back after a reload, once").toHaveCount(1, { timeout: 30_000 });
         proof(c.name, "added: answered, stored once, back after a reload");
 
-        await rowOf(sec, first).getByRole("button", { name: c.editName(first), exact: true }).tap();
+        // The record itself opens its editor.
+        await rowOf(sec, first).locator(c.open).tap();
         form = sec.getByTestId(`${c.prefix}-form`);
         await expect(form.getByTestId(`${c.prefix}-${c.field}`), "the edit opens with the saved text").toHaveValue(first);
         await form.getByTestId(`${c.prefix}-${c.field}`).fill(edited);

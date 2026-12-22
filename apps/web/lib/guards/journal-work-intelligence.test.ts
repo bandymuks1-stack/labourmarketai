@@ -357,7 +357,9 @@ describe("8 · the organization view composes the same reader (owner §14)", () 
     // the section hands the shared list NO diary link for the organization;
     // the list then renders a plain name (never an anchor into a diary)
     expect(component).toMatch(/linkHref=\{\s*org\s*\? null/);
-    expect(shareList).toMatch(/\{linkHref === null \? \(\s*<span[^>]*data-testid=\{`wi-skill-name-\$\{s\.slug\}`\}/);
+    expect(shareList).toContain("<SkillRowLink href={linkHref ? linkHref(s.slug) : null}");
+    expect(shareList).toMatch(/return href \? \(\s*<Link[\s\S]*?\) : \(\s*<div className="flex flex-col gap-1">\{children\}<\/div>/);
+    expect(shareList.match(/<Link\b/g)).toHaveLength(1);
     expect(component).toMatch(/\{org \? \(\s*<p[\s\S]*?data-testid="wi-org-scope"/);
     expect(component).toContain('t("org.scopeNote")');
     // the period tiles point at the surface they sit on, never at someone else's diary by default
@@ -430,7 +432,7 @@ describe("9 · the organization's per-member roll-up rides the same model (owner
     expect(read("lib/planning/organization-today.ts")).toMatch(/getJournalWindowReport\("today", todayIso\)/);
   });
   it("the reports page asks for work time, renders it only when measured, and opens the person page per member", () => {
-    expect(reportsPage).toMatch(/getJournalWindowReport\(journalWindowKey, undefined, \{\s*workTime: true,\s*\}\)/);
+    expect(reportsPage).toMatch(/getJournalWindowReport\(journalWindowKey, undefined, \{\s*workTime: true,\s*confirmedOnly,\s*\}\)/);
     expect(reportsPage).toContain("const measured = report.applied && report.totals.work !== null;");
     expect(reportsPage).toMatch(/href=\{`\/dashboard\/people\/\$\{w\.workerId\}` as "\/dashboard"\}/);
     expect(reportsPage).toContain('data-testid="journal-window-total-hours"');

@@ -144,6 +144,8 @@ export async function buildPlayerCardLabels(
   const tQuickNav = await getTranslations("quickNav");
   const tMap = await getTranslations("marketMap");
   const identityFacts = buildIdentityFacts({
+    // This card is only ever the person's own (the sample drops the links).
+    own: true,
     allTime: opts.allTime,
     truncated: opts.allTimeTruncated ?? false,
     locale,
