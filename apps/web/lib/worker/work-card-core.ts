@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DomainCaller } from "@/lib/domain/caller";
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
+import { MAX_PREFERRED_COUNTRIES } from "@/lib/worker/work-card-state";
 import { forgetJobAlertEvaluation } from "@/lib/notifications/job-alert-throttle";
 
 /**
@@ -124,7 +125,7 @@ export async function saveWorkerCardCore(
 export function normalizeCountryList(raw: string[] | null | undefined): string[] | null {
   if (!raw) return null;
   if (raw.length === 0) return [];
-  const codes = resolveCountryList(raw).codes.slice(0, 12);
+  const codes = resolveCountryList(raw).codes.slice(0, MAX_PREFERRED_COUNTRIES);
   return codes.length > 0 ? codes : null;
 }
 
