@@ -87,7 +87,13 @@ export function HashScrollOnLoad() {
  * rota entry were ~3,100px below. It does nothing when the notice is already
  * on screen, so it never yanks a page the person is reading.
  */
-export function RevealOnMount({ targetId }: { readonly targetId: string }) {
-  useEffect(() => scrollWhenPresent(targetId, { block: "center" }, true), [targetId]);
+export function RevealOnMount({
+  targetId,
+  block = "center",
+}: {
+  readonly targetId: string;
+  readonly block?: "center" | "start";
+}) {
+  useEffect(() => scrollWhenPresent(targetId, { block }, true), [targetId, block]);
   return null;
 }

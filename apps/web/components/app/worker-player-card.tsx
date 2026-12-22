@@ -41,7 +41,8 @@ import { IdentityStage, OWN_IDENTITY_HREFS, type IdentityFact } from "@/componen
 import { PlayerCardModeButton, PlayerCardModes } from "@/components/app/player-card/player-card-modes";
 import { WorkCardEditorLink } from "@/components/app/work-card-editor-link";
 import { readinessNextSteps } from "@/lib/player-card/readiness-steps";
-import { WORK_CARD_EDITOR_HREF, WORK_CARD_EDITOR_ID } from "@/lib/worker/editor-anchor";
+import { WORK_CARD_EDITOR_HREF, WORK_CARD_EDITOR_ID, WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
+import { journalRecordHref } from "@/lib/journal/journal-record-selection";
 import type { PlayerCardMode } from "@/lib/player-card/card-modes";
 
 /**
@@ -556,7 +557,7 @@ export function WorkerPlayerCard({
           timeline={historyTimeline}
           labels={labels.visuals.history}
           readState={historyUnavailable ? "unavailable" : "ok"}
-          lanesHref={own("/dashboard/profile?tab=background#cv-background")}
+          lanesHref={own(WORK_EXPERIENCE_HREF)}
         />
     </>
   );
@@ -617,7 +618,7 @@ export function WorkerPlayerCard({
                   key={h.id}
                   className="flex flex-wrap items-baseline gap-x-2 text-basis text-text-primary"
                 >
-                  <CardFact href={own("/dashboard/profile?tab=background#cv-background")} className="inline-flex items-center rounded-control font-medium" testid="player-card-history-row">
+                  <CardFact href={own(WORK_EXPERIENCE_HREF)} className="inline-flex items-center rounded-control font-medium" testid="player-card-history-row">
                     {h.organizationName ?? h.title}
                   </CardFact>
                   {h.startedAt ? (
@@ -736,8 +737,8 @@ export function WorkerPlayerCard({
         {/* ── Latest work proof (real entry or honest emptiness) ── */}
         <CardFact
           href={own(
-            card.latestEvidenceAt
-              ? `/dashboard/journal?date=${card.latestEvidenceAt.slice(0, 10)}#journal-entries`
+            card.latestEvidenceId
+              ? journalRecordHref(card.latestEvidenceId)
               : "/dashboard/journal#journal-entries",
           )}
           className="flex items-center gap-2 border-t border-ink-600 pt-4 text-xs text-text-secondary"

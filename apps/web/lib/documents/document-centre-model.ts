@@ -92,7 +92,8 @@ export const DOC_CENTRE_INVENTORY_ANCHOR = "#doc-centre-inventory";
 /** Anchor of the one document editor on the same page. */
 export const DOC_CENTRE_EDITOR_ID = "worker-document-form";
 
-/** Open the editor: on one held document (`edit`), or ready for a type. */
+/** Open the editor: on one held document (`edit`), or ready to add a type.
+ *  `add` is its own parameter: `type` narrows the list above the editor. */
 export function documentEditorHref(opts: {
   edit?: string | null;
   type?: string | null;
@@ -100,7 +101,7 @@ export function documentEditorHref(opts: {
 }): string {
   const params = new URLSearchParams();
   if (opts.country) params.set("country", opts.country);
-  if (opts.type) params.set("type", opts.type);
+  if (opts.type) params.set("add", opts.type);
   if (opts.edit) params.set("edit", opts.edit);
   const qs = params.toString();
   return `/dashboard/documents${qs ? `?${qs}` : ""}#${DOC_CENTRE_EDITOR_ID}`;

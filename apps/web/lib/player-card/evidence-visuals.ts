@@ -76,14 +76,14 @@ export interface HistoryTimeline {
 
 const MS_PER_DAY = 86_400_000;
 
-/** `YYYY-MM` for a date, in UTC (the storage timezone of `created_at`). */
+/** `YYYY-MM` for a date, in UTC (the diary's own day rule). */
 function monthKey(d: Date): string {
   const m = d.getUTCMonth() + 1;
   return `${d.getUTCFullYear()}-${m < 10 ? "0" : ""}${m}`;
 }
 
 /**
- * Bucket real `journal_entries.created_at` values into the last `months`
+ * Bucket the real work days of journal entries into the last `months`
  * calendar months, ending with the month `now` falls in.
  *
  * Every returned month is a real calendar month in ascending order, so the
@@ -92,7 +92,7 @@ function monthKey(d: Date): string {
  * folding would overstate the first column.
  */
 export function deriveEvidenceTimeline(
-  createdAtIso: readonly string[],
+  workDays: readonly string[],
   now: Date,
   months = 12,
 ): EvidenceMonth[] {
@@ -104,7 +104,7 @@ export function deriveEvidenceTimeline(
     );
   }
   const counts = new Map<string, number>(keys.map((k) => [k, 0]));
-  for (const iso of createdAtIso) {
+  for (const iso of workDays) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) continue; // unparseable → not counted
     const k = monthKey(d);

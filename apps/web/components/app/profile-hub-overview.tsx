@@ -3,6 +3,8 @@ import { CheckCircle2, Circle } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
+import { WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
 import { StatusChip } from "@/components/app/status-chip";
 import { statedIsoText } from "@/lib/cv/period-dates";
 import { deriveProfileNextAction } from "@/lib/dashboard/next-action";
@@ -777,7 +779,7 @@ export async function ProfileHubOverview({
               <Link
                 href={
                   (todayCount > 0
-                    ? `/dashboard/journal?date=${dayKey(now)}#journal-entries`
+                    ? journalRecordReviewHref("filed", { startIso: dayKey(now), endIso: dayKey(now) })
                     : "/dashboard/journal#journal-composer") as "/dashboard"
                 }
                 className={factLinkCls}
@@ -824,7 +826,7 @@ export async function ProfileHubOverview({
                       {shownWorkHistory(playerCard.workHistory).map((e) => (
                         <WorkSpineNode key={e.id}>
                           <Link
-                            href="/dashboard/profile?tab=background#cv-background"
+                            href={WORK_EXPERIENCE_HREF as "/dashboard"}
                             className="flex min-h-11 flex-col justify-center gap-0.5 rounded-control text-basis text-text-primary transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                             data-testid="live-profile-history-row"
                           >

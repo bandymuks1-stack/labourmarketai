@@ -8,6 +8,7 @@ import { statedDateLabel } from "@/lib/cv/period-dates";
 import { useSavedRows } from "@/lib/hooks/use-saved-rows";
 import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { WORK_EXPERIENCE_ID } from "@/lib/worker/editor-anchor";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -479,7 +480,7 @@ export function CapabilityProfileSection({
       )}
 
       {hasEngagements && (
-        <div className="flex flex-col gap-3">
+        <div id={WORK_EXPERIENCE_ID} className="flex scroll-mt-20 flex-col gap-3">
           <h3 className="font-display text-sm font-semibold text-text-primary">
             {t("experienceTitle")}
           </h3>
@@ -675,7 +676,10 @@ export function CapabilityProfileSection({
       {/* Manual work-experience entry — always available so a worker with no
           CV file can still record a job with a month/year period. Writes via
           the same canonical RPC as the CV import (no migration). */}
-      <details className="flex flex-col gap-3 rounded-md border border-border-subtle bg-surface-1/40">
+      <details
+        id={hasEngagements ? undefined : WORK_EXPERIENCE_ID}
+        className="flex scroll-mt-20 flex-col gap-3 rounded-md border border-border-subtle bg-surface-1/40"
+      >
         <summary
           className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 font-mono text-meta uppercase tracking-label text-text-secondary hover:text-text-primary"
           data-testid="add-experience-open"

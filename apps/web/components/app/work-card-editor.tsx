@@ -107,19 +107,24 @@ export function WorkCardEditor({
 
   // Inline-dim "+" chips (availability/location/pay) open this editor via a
   // window event — they used to self-anchor to #work-card and do nothing
-  // (audit PR4). Scroll after open so the expanded form is in view.
+  // (audit PR4). Once the form is on screen it is scrolled to and its first
+  // field takes the focus, so the keyboard continues inside the editor.
+  const [openRequest, setOpenRequest] = useState(0);
   useEffect(() => {
     const openEditor = () => {
       setOpen(true);
-      requestAnimationFrame(() =>
-        document
-          .getElementById("work-card-editor-section")
-          ?.scrollIntoView({ block: "nearest" }),
-      );
+      setOpenRequest((n) => n + 1);
     };
     window.addEventListener(WORK_CARD_OPEN_EDITOR_EVENT, openEditor);
     return () => window.removeEventListener(WORK_CARD_OPEN_EDITOR_EVENT, openEditor);
   }, []);
+
+  useEffect(() => {
+    if (openRequest === 0) return;
+    const section = document.getElementById("work-card-editor-section");
+    section?.scrollIntoView({ block: "nearest" });
+    section?.querySelector<HTMLElement>("form select, form input")?.focus({ preventScroll: true });
+  }, [openRequest]);
 
   const [saveState, saveAction, savePending] = useActionState<
     WorkCardActionResult | null,

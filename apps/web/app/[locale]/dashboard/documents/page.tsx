@@ -24,6 +24,7 @@ import {
   type WorkProofSummary,
 } from "@/lib/documents/document-centre";
 import {
+  DOC_CENTRE_EDITOR_ID,
   DOC_CENTRE_INVENTORY_ANCHOR,
   DOCUMENT_STATUS_FILTERS,
   canRequestVerification,
@@ -57,7 +58,7 @@ import { getDocsConsent } from "@/lib/documents/consent-actions";
 import { DocsConsentToggle } from "@/components/app/docs-consent-toggle";
 import { WorkerDocumentForm } from "@/components/app/worker-document-form";
 import { LtDocumentGuidance } from "@/components/app/lt-document-guidance";
-import { HashScrollOnLoad } from "@/components/app/hash-scroll-on-load";
+import { HashScrollOnLoad, RevealOnMount } from "@/components/app/hash-scroll-on-load";
 import {
   workerReadinessFromChecklist,
   type WorkerCountryReadinessStatus,
@@ -219,6 +220,8 @@ export default async function WorkerDocumentsPage({
     regQ?: string;
     /** One of the person's own documents, opened in the editor below. */
     edit?: string;
+    /** A document type to add in the editor below. */
+    add?: string;
     /** C2b — document → journal draft review (searchParams only, no route). */
     draftFrom?: string;
     /** Training & Certification v1 outcome notice (closed vocabulary,
@@ -236,6 +239,7 @@ export default async function WorkerDocumentsPage({
   const t = await getTranslations("documents");
   const tc = await getTranslations("documentCentre");
   const tf = await getTranslations("documentFiles");
+  const tEdit = await getTranslations("cvSections.education");
 
   // Role branch (page-level active_role read, the overview's pattern): org
   // sessions get the consent-gated aggregate view — a worker document row
@@ -493,15 +497,21 @@ export default async function WorkerDocumentsPage({
       ? sp.edit
       : null;
   const editedDocument = editId ? await readOwnDocumentFields(editId) : null;
-  // Never start an empty form on a document already held: saving it would
-  // replace that document's dates and note with blanks.
-  const newDocument =
-    editId === null &&
-    inv.kind === "ok" &&
-    filters.type !== null &&
-    !inv.documents.some((d) => d.documentTypeSlug === filters.type && d.country === country)
-      ? { typeSlug: filters.type, country: country ?? undefined }
-      : undefined;
+  const addType =
+    editId === null && inv.kind === "ok" && typeof sp.add === "string" && inv.typeSlugs.includes(sp.add)
+      ? sp.add
+      : null;
+  const editorTypeSlugs =
+    inv.kind === "ok" ? inv.typeSlugs.filter((s) => t.has(`types.${s}` as never)) : [];
+  // The form that adds a document starts on one not held yet; on a held one it
+  // offers that document's own editing instead of saving over it.
+  const newDocument = addType
+    ? { typeSlug: addType, country: country ?? undefined }
+    : {
+        typeSlug: editorTypeSlugs.find(
+          (s) => inv.kind === "ok" && !inv.documents.some((d) => d.documentTypeSlug === s && d.country === null),
+        ),
+      };
   const ownedTypeSlugs =
     inv.kind === "ok"
       ? [...new Set(inv.documents.map((d) => d.documentTypeSlug))]
@@ -534,6 +544,9 @@ export default async function WorkerDocumentsPage({
           the hash. The link only looked alive while the section sat above the
           fold; now that the documents lead the page it has to actually work. */}
       <HashScrollOnLoad />
+      {editId || addType ? (
+        <RevealOnMount key={editId ?? `${addType}-${country ?? ""}`} targetId={DOC_CENTRE_EDITOR_ID} block="start" />
+      ) : null}
       <Header t={t} />
       <DocNoticeBanner notice={sp.docNotice} tf={tf} />
 
@@ -728,8 +741,33 @@ export default async function WorkerDocumentsPage({
                 the audited upsert RPC finally has a caller. Facts about a
                 document the worker HOLDS (the note above stays honest about
                 files). Renders only when the schema is present (inv ok). */}
+            {editId && !editedDocument ? (
+              // The stored fields could not be read: no form, because saving
+              // blanks over them would lose them.
+              <p
+                id={DOC_CENTRE_EDITOR_ID}
+                role="alert"
+                className="scroll-mt-20 rounded-md border border-state-warning bg-state-warning/10 px-3 py-2 text-xs text-state-warning"
+                data-testid="worker-document-unread"
+              >
+                {t("error")}
+              </p>
+            ) : (
             <WorkerDocumentForm
-              key={editedDocument?.id ?? `${newDocument?.typeSlug ?? ""}-${newDocument?.country ?? ""}`}
+              // Named by the address, not by what is held: a save must not
+              // remount the form and lose its answer.
+              key={editId ?? (addType ? `${addType}-${country ?? ""}` : "new")}
+              held={inv.documents.map((d) => ({
+                typeSlug: d.documentTypeSlug,
+                country: d.country ?? "",
+                href: documentEditorHref({ edit: d.id, country }),
+                label: tEdit("editNamed", {
+                  name: [
+                    t.has(`types.${d.documentTypeSlug}` as never) ? t(`types.${d.documentTypeSlug}` as never) : d.documentTypeSlug,
+                    d.country ? countryDisplayName(d.country, locale) || d.country : null,
+                  ].filter(Boolean).join(" · "),
+                }),
+              }))}
               editing={editedDocument !== null}
               initial={editedDocument ?? newDocument}
               labels={{
@@ -749,8 +787,7 @@ export default async function WorkerDocumentsPage({
                 needsMigration: t("needsMigration"),
                 errorMsg: t("editor.errorMsg"),
               }}
-              typeOptions={inv.typeSlugs
-                .filter((s) => t.has(`types.${s}` as never))
+              typeOptions={editorTypeSlugs
                 .map((s) => [s, t(`types.${s}` as never)] as const)}
               statusOptions={(["ready", "missing", "blocked"] as const).map(
                 (s) => [s, t(`status.${s}` as never)] as const,
@@ -761,6 +798,7 @@ export default async function WorkerDocumentsPage({
                 (code) => [code, countryDisplayName(code, locale) || code] as const,
               )}
             />
+            )}
           </section>
 
           <section className="flex flex-col gap-3" data-testid="documents-country">

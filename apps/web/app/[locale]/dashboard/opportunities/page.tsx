@@ -26,6 +26,7 @@ import { RequirementLedgerRows } from "@/components/app/instruction-project-asks
 import { loadOwnOpportunityLedgers } from "@/lib/player-card/requirement-ledger-server";
 import { buildRequirementLedgerLabels } from "@/lib/player-card/requirement-ledger-labels";
 import { FitBandChip } from "@/components/app/opportunities/fit-band-chip";
+import { HashScrollOnLoad } from "@/components/app/hash-scroll-on-load";
 import { OpportunityBandSection } from "@/components/app/opportunities/opportunity-band-section";
 import {
   OpportunityStructuredChips,
@@ -1491,6 +1492,7 @@ export default async function OpportunitiesPage({
                     data-testid="opportunities-list"
                     data-discovery-only={world.discoveryOnly ? "true" : undefined}
                   >
+                    <HashScrollOnLoad />
                     <OpportunitiesShownMarker
                       surface="opportunities_board"
                       requestIds={initialView.visible.map((o) => o.need.id)}

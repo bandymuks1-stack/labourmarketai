@@ -42,16 +42,22 @@ export function requestedJournalRecordIds(raw: string | string[] | undefined): S
 
 /**
  * `untimed` / `unlabelled` ask the person to repair a few records;
- * `recorded` / `confirmed` open the records a figure was counted from.
+ * `recorded` / `confirmed` open the records a figure was counted from, by the
+ * day worked; `filed` opens what was written on one day, whenever it was done.
  */
-export type JournalRecordReview = "untimed" | "unlabelled" | "recorded" | "confirmed";
+export type JournalRecordReview = "untimed" | "unlabelled" | "recorded" | "confirmed" | "filed";
 type ReviewBounds = { startIso: string | null; endIso: string };
 
-/** The longest window (in days) each repair review accepts. */
-const REPAIR_SPAN_DAYS: Partial<Record<JournalRecordReview, number>> = { untimed: 6, unlabelled: 0 };
+/** The longest window (in days) each bounded review accepts. */
+const REVIEW_SPAN_DAYS: Partial<Record<JournalRecordReview, number>> = { untimed: 6, unlabelled: 0, filed: 0 };
 
 /** Days opened at once behind a figure; the rest is one link further. */
 export const JOURNAL_PERIOD_DAY_LIMIT = 31;
+
+/** Whether a record was written on the review's day (UTC, as `created_at` is stored). */
+export function isFiledOn(createdAt: string, day: string): boolean {
+  return createdAt.slice(0, 10) === day;
+}
 
 /** Whether the review lists what a figure counted, for any window. */
 export function isJournalPeriodReview(review: JournalRecordReview): boolean {
@@ -91,9 +97,9 @@ export function requestedJournalRecordReview(
     if (from === undefined) return { review, startIso: null, endIso: to };
     return isIsoDay(from) && from <= to ? { review, startIso: from, endIso: to } : null;
   }
-  if ((review !== "untimed" && review !== "unlabelled") || !isIsoDay(from) || !isIsoDay(to) || from > to) return null;
+  if ((review !== "untimed" && review !== "unlabelled" && review !== "filed") || !isIsoDay(from) || !isIsoDay(to) || from > to) return null;
   const spanDays = (Date.parse(to) - Date.parse(from)) / 86_400_000;
-  if (spanDays > (REPAIR_SPAN_DAYS[review] ?? 0)) return null;
+  if (spanDays > (REVIEW_SPAN_DAYS[review] ?? 0)) return null;
   return { review, startIso: from, endIso: to };
 }
 

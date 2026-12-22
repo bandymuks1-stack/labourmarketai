@@ -31,7 +31,7 @@ import { Link } from "@/lib/i18n/navigation";
 import type { GrowthDirection } from "@/lib/journal/growth-reading";
 import { opportunitiesHrefFor } from "@/lib/cv/cv-market-reach";
 import { journalCheckRecordsHref, journalMonthRecordsHref } from "@/lib/journal/journal-record-selection";
-import { FIT_BAND_ORDER, type FitBand } from "@/lib/opportunities/fit-band";
+import { FIT_BAND_ORDER, fitBandHref, type FitBand } from "@/lib/opportunities/fit-band";
 import { LIVING_CV_HREF, type FocusRow, type OpportunityFocus } from "@/lib/home/opportunity-focus";
 import type { SkillLearning } from "@/lib/home/skill-learning";
 import { buildWorkTypeLabelMap } from "@/lib/taxonomy/work-categories";
@@ -853,7 +853,7 @@ export async function HomeOutsideView({
             {bands.map((band) => (
               <li key={band}>
                 <Link
-                  href="/dashboard/opportunities?view=all"
+                  href={fitBandHref(band) as "/dashboard"}
                   className={`flex min-h-11 items-center gap-2 text-support text-text-primary sm:gap-2.5 sm:text-body ${FACT_LINK}`}
                   prefetch={false}
                 >

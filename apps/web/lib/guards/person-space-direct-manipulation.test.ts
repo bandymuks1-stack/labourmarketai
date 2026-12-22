@@ -14,6 +14,8 @@ vi.mock("@/lib/i18n/navigation", async () => {
 import { OwnFactLink } from "@/components/app/cv/own-fact-link";
 import { WeekStrip } from "@/components/app/workspace/week-strip";
 import { tabForHash } from "@/components/app/hash-tab-redirect";
+import { fitBandAnchor, fitBandHref } from "@/lib/opportunities/fit-band";
+import { WORK_EXPERIENCE_HREF, WORK_EXPERIENCE_ID } from "@/lib/worker/editor-anchor";
 import { DOC_CENTRE_EDITOR_ID, documentEditorHref } from "@/lib/documents/document-centre-model";
 
 const root = path.resolve(__dirname, "../..");
@@ -58,8 +60,9 @@ describe("a person's own space — what is seen is what opens", () => {
     expect(documentEditorHref({ edit: "d1", country: "NL" })).toBe(
       `/dashboard/documents?country=NL&edit=d1#${DOC_CENTRE_EDITOR_ID}`,
     );
+    // Adding a type never narrows the list above the editor.
     expect(documentEditorHref({ type: "passport" })).toBe(
-      `/dashboard/documents?type=passport#${DOC_CENTRE_EDITOR_ID}`,
+      `/dashboard/documents?add=passport#${DOC_CENTRE_EDITOR_ID}`,
     );
     const page = read("app/[locale]/dashboard/documents/page.tsx");
     expect(page).toContain("inv.documents.some((d) => d.id === sp.edit)");
@@ -70,13 +73,56 @@ describe("a person's own space — what is seen is what opens", () => {
     const reader = read("lib/documents/document-centre.ts");
     const body = reader.slice(reader.indexOf("export async function readOwnDocumentFields"));
     expect(body.slice(0, body.indexOf("\n}\n"))).toMatch(/\.eq\("worker_id", workerId\)[\s\S]*\.eq\("id", documentId\)/);
-    // An empty form never starts on a document already held.
-    expect(read("app/[locale]/dashboard/documents/page.tsx")).toMatch(
-      /const newDocument =[\s\S]*?!inv\.documents\.some\(\(d\) => d\.documentTypeSlug === filters\.type && d\.country === country\)/,
-    );
+    // Stored fields that could not be read are named, never an empty form.
+    const page = read("app/[locale]/dashboard/documents/page.tsx");
+    expect(page).toMatch(/\{editId && !editedDocument \? \([\s\S]*?id=\{DOC_CENTRE_EDITOR_ID\}[\s\S]*?\) : \(\s*<WorkerDocumentForm/);
+    // The form's key follows the address, so a save keeps its own answer.
+    expect(page).toContain('key={editId ?? (addType ? `${addType}-${country ?? ""}` : "new")}');
     const form = read("components/app/worker-document-form.tsx");
     expect(form).toMatch(/name=\{editing \? undefined : "document_type_slug"\}/);
     expect(form).toMatch(/name=\{editing \? undefined : "country"\}/);
+  });
+
+  it("every work-history link lands on the block that renders the work-history rows", () => {
+    expect(WORK_EXPERIENCE_HREF).toBe(`/dashboard/profile?tab=skills#${WORK_EXPERIENCE_ID}`);
+    // The element that carries the anchor contains the rows themselves…
+    const block = read("components/app/capability-profile-section.tsx");
+    const start = block.indexOf("<div id={WORK_EXPERIENCE_ID}");
+    expect(start).toBeGreaterThan(-1);
+    const indent = block.slice(block.lastIndexOf("\n", start) + 1, start);
+    const list = block.slice(start, block.indexOf(`\n${indent}</div>`, start));
+    expect(list).toContain("engagementRows.map(");
+    expect(list).toContain('data-testid="capability-experience-row"');
+    // …and with no row yet it is the form that adds the first one.
+    expect(block).toMatch(/id=\{hasEngagements \? undefined : WORK_EXPERIENCE_ID\}[\s\S]{0,600}add-experience-open/);
+    // …on the tab the link names.
+    const page = read("app/[locale]/dashboard/profile/page.tsx");
+    expect(page).toContain(`"${WORK_EXPERIENCE_ID}": "skills",`);
+    const skills = page.slice(page.indexOf('{tab === "skills" ? ('), page.indexOf('{tab === "direction" ? ('));
+    expect(skills).toContain("<CapabilityProfileSection");
+    const background = page.slice(page.indexOf('id="cv-background"'), page.indexOf('{tab === "skills" ? ('));
+    expect(background).not.toContain("<CapabilityProfileSection");
+    for (const file of [
+      "app/[locale]/cv/page.tsx",
+      "components/app/player-card/identity-stage.tsx",
+      "components/app/worker-player-card.tsx",
+      "components/app/profile-hub-overview.tsx",
+    ]) {
+      const src = read(file);
+      expect(src, file).toContain("WORK_EXPERIENCE_HREF");
+      expect(src, file).not.toContain("#cv-background");
+    }
+  });
+
+  it("home: an opportunity band opens that band's own section", () => {
+    expect(fitBandHref("possible")).toBe(`/dashboard/opportunities?view=all#${fitBandAnchor("possible")}`);
+    expect(read("components/app/home/home-regions.tsx")).toContain("href={fitBandHref(band)");
+    expect(read("components/app/opportunities/opportunity-band-section.tsx")).toContain("id={fitBandAnchor(band)}");
+  });
+
+  it("card: the latest record opens by its own id, today's count by the day it counts", () => {
+    expect(read("components/app/worker-player-card.tsx")).toContain("journalRecordHref(card.latestEvidenceId)");
+    expect(read("components/app/profile-hub-overview.tsx")).toContain('journalRecordReviewHref("filed"');
   });
 
   it("chat calendar: each day of the person's week opens; the public picture stays a picture", () => {

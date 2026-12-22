@@ -163,6 +163,7 @@ import {
   historicalJournalReviewHref,
   isAwaitingEvidenceReview,
   journalAwaitingRecordsHref,
+  isFiledOn,
   isJournalPeriodReview,
   JOURNAL_PERIOD_DAY_LIMIT,
   journalRecordReviewHref,
@@ -180,6 +181,7 @@ import {
   resolveAnchor,
   resolveScale,
 } from "@/lib/journal/journal-calendar";
+import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { experienceFiguresOf } from "@/lib/journal/experience-figures";
 import { readOwnExperienceRelationships } from "@/lib/journal/professional-experience-read";
@@ -1445,7 +1447,9 @@ export default async function JournalPage({
     ? groupByWorkDay(recordEntries ?? []).filter((group) => !selectedDate || group.isoKey === selectedDate)
     : hasBaseRecordFocus ? scopedDayGroups.flatMap((group) => {
         const matches = (e: JournalEntryRow) => {
-          if (!recordReview || group.isoKey > recordReview.endIso) return false;
+          if (!recordReview) return false;
+          if (recordReview.review === "filed") return isFiledOn(e.created_at, recordReview.endIso);
+          if (group.isoKey > recordReview.endIso) return false;
           if (recordReview.startIso && group.isoKey < recordReview.startIso) return false;
           if (recordReview.review === "recorded") return true;
           if (recordReview.review === "confirmed") return evidenceResultOf(e) === "approved";
@@ -1476,7 +1480,9 @@ export default async function JournalPage({
     ? baseVisibleDayGroups.reduce((total, group) => total + group.entries.length, 0)
     : 0;
   const focusTruncated = Boolean(recordReview) && entriesRead.ok && entriesRead.coverage.truncated;
-  const reviewLabels = recordReview && !periodReview ? await getTranslations("todayScreen.home.open") : null;
+  const filedReview = recordReview?.review === "filed" ? recordReview : null;
+  const tFiled = filedReview ? await getTranslations("historyContext") : null;
+  const reviewLabels = recordReview && !periodReview && !filedReview ? await getTranslations("todayScreen.home.open") : null;
   const tEvidenceStatus = awaitingEvidence ? await getTranslations("evidenceStatus") : null;
   const hiddenDayCount = Math.max(0, displayedDayGroups.length - baseVisibleDayGroups.length);
   // The records behind the note: the same window (or the drawn period, or the
@@ -2093,6 +2099,11 @@ export default async function JournalPage({
         )}
           </div>
         </details>
+        {hasRecordFocus ? (
+          // The loading state takes the link's own scroll, so the page brings
+          // the records it was opened for into view itself.
+          <RevealOnMount key={JSON.stringify(sp)} targetId={JOURNAL_FOCUSED_RECORDS_ID} block="start" />
+        ) : null}
         {entries === null || selectedRecordsUnavailable ? (
           /* The list read FAILED. Not an empty journal and not an empty day:
              no first-entry door, no "nothing on this day" (SEP-7). */
@@ -2168,6 +2179,15 @@ export default async function JournalPage({
             {recordReview && reviewLabels && (
               <p className="text-sm font-medium text-text-primary">
                 {reviewLabels(recordReview.review as "untimed" | "unlabelled", { n: focusedRecordCount })}
+              </p>
+            )}
+            {filedReview && tFiled && (
+              <p className="text-sm font-medium text-text-primary" data-testid="journal-filed-records">
+                {[
+                  tFiled("recordedAt"),
+                  formatUtcDate(filedReview.endIso, locale),
+                  t("dayObject.records", { count: focusedRecordCount }),
+                ].join(" · ")}
               </p>
             )}
             {periodReview && (

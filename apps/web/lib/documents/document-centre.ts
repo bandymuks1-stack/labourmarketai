@@ -361,6 +361,25 @@ export async function readOwnDocumentFields(documentId: string): Promise<OwnDocu
   }
 }
 
+/** Whether the caller already holds a document of this type and country (the
+ *  key `upsert_worker_document` replaces by). Null = could not be read. */
+export async function ownDocumentHeld(typeSlug: string, country: string): Promise<boolean | null> {
+  try {
+    const supabase = await createClient();
+    const workerId = await getOwnWorkerId(supabase);
+    if (!workerId) return false; // no worker row holds nothing; the RPC names it
+    const query = asAny(supabase)
+      .from("worker_documents")
+      .select("id")
+      .eq("worker_id", workerId)
+      .eq("document_type_slug", typeSlug);
+    const { data, error } = await (country ? query.eq("country", country) : query.is("country", null)).limit(1);
+    return error ? null : (data ?? []).length > 0;
+  } catch {
+    return null;
+  }
+}
+
 export type OrgDocumentCentre =
   | { readonly kind: "ok"; readonly summary: OrgDocsSummary }
   /** RPC not applied / failed — the honest managers note renders instead. */

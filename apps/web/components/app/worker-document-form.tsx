@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
+import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonLinkClassName } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
@@ -67,7 +68,15 @@ export function WorkerDocumentForm({
   countryOptions,
   initial,
   editing = false,
+  held = [],
 }: {
+  /** The documents already held: adding one of these opens its editing. */
+  held?: readonly {
+    readonly typeSlug: string;
+    readonly country: string;
+    readonly href: string;
+    readonly label: string;
+  }[];
   /** Values to start from: one held document, or the type being added. */
   initial?: {
     readonly typeSlug?: string;
@@ -94,8 +103,31 @@ export function WorkerDocumentForm({
     FormData
   >(upsertWorkerDocumentAction, null);
 
+  // Saving replaces by (type, country), so a new document may not carry the
+  // key of one already held. Read from the fields themselves: React resets
+  // them after every save.
+  const formRef = useRef<HTMLFormElement>(null);
+  const [picked, setPicked] = useState({ typeSlug: initial?.typeSlug ?? typeOptions[0]?.[0] ?? "", country: initial?.country ?? "" });
+  const readPicked = () => {
+    if (!formRef.current) return;
+    const data = new FormData(formRef.current);
+    setPicked({ typeSlug: String(data.get("document_type_slug") ?? ""), country: String(data.get("country") ?? "") });
+  };
+  useEffect(readPicked, [state]);
+  // A refused save names the held document until another one is picked.
+  const [answered, setAnswered] = useState<WorkerDocumentSaveState>(null);
+  const pick = () => {
+    readPicked();
+    setAnswered(state);
+  };
+  const refused = state?.ok === false && state.code === "held" && state !== answered ? state : null;
+  const holds = (key: { typeSlug: string; country: string }) =>
+    held.find((d) => d.typeSlug === key.typeSlug && d.country === key.country);
+  const heldDocument = editing ? undefined : ((refused ? holds(refused) : undefined) ?? holds(picked));
+
   return (
     <form
+      ref={formRef}
       id={DOC_CENTRE_EDITOR_ID}
       action={action}
       className="card-border relative flex scroll-mt-20 flex-col gap-4 overflow-hidden p-5"
@@ -111,12 +143,13 @@ export function WorkerDocumentForm({
         {labels.title}
       </h3>
       <input type="hidden" name="locale" value={locale} />
+      {editing ? null : <input type="hidden" name="new_only" value="1" />}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-xs">
           <Label>{labels.typeLabel}</Label>
           {editing ? <input type="hidden" name="document_type_slug" value={initial?.typeSlug ?? ""} /> : null}
-          <Select name={editing ? undefined : "document_type_slug"} required defaultValue={initial?.typeSlug} disabled={editing}>
+          <Select name={editing ? undefined : "document_type_slug"} required defaultValue={initial?.typeSlug} disabled={editing} onChange={pick}>
             {typeOptions.map(([slug, label]) => (
               <option key={slug} value={slug}>
                 {label}
@@ -128,7 +161,7 @@ export function WorkerDocumentForm({
         <label className="flex flex-col gap-1.5 text-xs">
           <Label>{labels.countryLabel}</Label>
           {editing ? <input type="hidden" name="country" value={initial?.country ?? ""} /> : null}
-          <Select name={editing ? undefined : "country"} defaultValue={initial?.country ?? ""} disabled={editing}>
+          <Select name={editing ? undefined : "country"} defaultValue={initial?.country ?? ""} disabled={editing} onChange={pick}>
             <option value="">{labels.countryNone}</option>
             {countryOptions.map(([code, label]) => (
               <option key={code} value={code}>
@@ -191,6 +224,15 @@ export function WorkerDocumentForm({
       </label>
 
       <div className="flex flex-wrap items-center gap-3">
+        {heldDocument ? (
+          <Link
+            href={heldDocument.href as "/dashboard"}
+            className={buttonLinkClassName("secondary", "sm")}
+            data-testid="worker-document-open-held"
+          >
+            {heldDocument.label}
+          </Link>
+        ) : (
         <Button
           type="submit"
           variant="secondary"
@@ -202,6 +244,7 @@ export function WorkerDocumentForm({
         >
           {pending ? labels.saving : labels.save}
         </Button>
+        )}
         {state?.ok === true && (
           <p
             className="text-sm text-state-success"

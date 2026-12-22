@@ -2,6 +2,8 @@
 
 import { useActionState, useRef, useState } from "react";
 
+import { useTranslations } from "next-intl";
+
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
 import { DarkListbox } from "@/components/ui/DarkListbox";
@@ -70,6 +72,7 @@ function LanguageRow({
   entry: WorkerLanguageEntry;
   labels: WorkerLanguagesLabels;
 }) {
+  const tEdit = useTranslations("cvSections.education");
   const [state, action, pending] = useActionState<
     WorkerLanguageActionResult | null,
     FormData
@@ -84,6 +87,9 @@ function LanguageRow({
         type="button"
         onClick={onOpen}
         className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control text-left text-sm text-text-primary transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+        aria-label={tEdit("editNamed", {
+          name: `${WORKER_LANGUAGE_NATIVE_NAMES[entry.lang]} ${levelLabel(entry.level, labels.levelNative)}`,
+        })}
         data-testid={`worker-language-open-${entry.lang}`}
       >
         <span className="truncate font-medium">

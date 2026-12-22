@@ -5,6 +5,7 @@ import { PLAYER_AVATAR_PX } from "@/lib/identity/player-identity";
 import { WorkCardEditorLink } from "@/components/app/work-card-editor-link";
 import { PersonPortrait } from "@/components/app/identity/person-portrait";
 import { cn } from "@/lib/utils";
+import { WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
 import { Link } from "@/lib/i18n/navigation";
 
 /**
@@ -55,7 +56,7 @@ export interface IdentityOwnHrefs {
 
 export const OWN_IDENTITY_HREFS: IdentityOwnHrefs = {
   professions: "/dashboard/profile?tab=edit#profile-edit",
-  currentWork: "/dashboard/profile?tab=background#cv-background",
+  currentWork: WORK_EXPERIENCE_HREF,
 };
 
 const OWN_LINK =

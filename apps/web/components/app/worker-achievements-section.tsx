@@ -64,6 +64,7 @@ export function WorkerAchievementsSection({
 }) {
   const t = useTranslations("cvSections.achievements");
   const tType = useTranslations("cvSections.achievementTypes");
+  const tEdit = useTranslations("cvSections.education");
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [open, setOpen] = useState(false);
@@ -187,6 +188,7 @@ export function WorkerAchievementsSection({
                       setOpen(true);
                     }}
                     className="flex min-h-11 min-w-0 flex-1 flex-col items-start gap-0.5 rounded-control text-left text-text-primary transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                    aria-label={tEdit("editNamed", { name: entry.title })}
                     data-testid={`worker-achievements-open-${entry.id}`}
                   >
                     <span className="max-w-full truncate text-sm font-medium">

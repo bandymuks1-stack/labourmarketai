@@ -35,9 +35,10 @@ import {
 } from "@/lib/cv-export/tailored";
 import { formatUtcDate } from "@/lib/time/display";
 import { OwnFactLink } from "@/components/app/cv/own-fact-link";
+import { PrintWithoutAppLinks } from "@/components/app/cv/print-without-app-links";
 import { journalRecordHref, journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
-import { WORK_CARD_EDITOR_HREF } from "@/lib/worker/editor-anchor";
+import { WORK_CARD_EDITOR_HREF, WORK_EXPERIENCE_HREF } from "@/lib/worker/editor-anchor";
 import { EuFormatCv } from "@/components/app/cv/eu-format-cv";
 import { CvOrganizationHistory } from "@/components/app/cv/cv-organization-history";
 import { organizationHistoryLines } from "@/components/app/cv/organization-history-lines";
@@ -648,7 +649,7 @@ export default async function VerifiedCvPage({
             }`}
           />
           <OwnFactLink
-            href="/dashboard/profile?tab=background#cv-background"
+            href={WORK_EXPERIENCE_HREF}
             className={`-my-2.5 w-fit font-display text-base font-semibold sm:text-lg print:my-0 ${bodyText}`}
             data-testid="cv-history-edit"
           >
@@ -1181,6 +1182,7 @@ export default async function VerifiedCvPage({
       {/* Wide on screen (the reference's 1440 layout); the printed document
           keeps its reading width. */}
       <div className={`mx-auto flex max-w-3xl flex-col lg:max-w-6xl print:max-w-3xl ${pageGap}`}>
+        <PrintWithoutAppLinks />
         {/* Screen-only toolbar — never printed. */}
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link
