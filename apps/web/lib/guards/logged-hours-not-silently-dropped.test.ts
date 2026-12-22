@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { correctFragmentTime, entryTimeFragment } from "@/lib/journal/entry-time-fragment";
+import { fragmentMetricRows, parseFragments } from "@/lib/journal/journal-write-core";
 import { reviewUnconfirmedWorkTime } from "@/lib/journal/unconfirmed-work-time";
+import { deriveEntryWorkTime } from "@/lib/journal/work-time";
 
 /**
  * GUARD — the hours a worker wrote must never be discarded silently.
@@ -82,9 +85,53 @@ describe("the save path refuses to drop reviewed-pending durations", () => {
     expect(at).toBeLessThan(body.indexOf('fd.set("fragments_json"'));
   });
 
-  it("only CONFIRMED work still ships — the fix did not loosen the filter", () => {
-    expect(COMPOSER).toMatch(/fragments\s*\n?\s*\.filter\(\(f\) => f\.status === "confirmed"\)/);
-    expect(COMPOSER).toMatch(/timeStatus === "confirmed" && timeValue/);
+  it("only work the worker confirmed or wrote themselves ships, never an unanswered reading", () => {
+    // A fragment ships when confirmed; a pending one only for the worker's own
+    // typed clarification of a phrase the parser could not read (with a
+    // duration it is stopped before this point).
+    expect(COMPOSER).toContain(
+      '.filter((f) => f.status === "confirmed" || (f.status === "pending" && f.isUnknown && f.userLabel.trim() !== ""))',
+    );
+    // An edited value is the worker's own; `pending` and `discarded` are not.
+    expect(COMPOSER).toContain('const stands = (s: SuggestionStatus) => s === "confirmed" || s === "edited";');
+    for (const status of ["timeStatus", "qtyStatus", "siteStatus", "dirStatus", "institutionStatus", "topicStatus"]) {
+      expect(COMPOSER, status).toContain(`stands(${status})`);
+      expect(COMPOSER, status).not.toContain(`${status} === "confirmed"`);
+    }
+  });
+
+  it("an edited time corrects the work item it was read from, or stops the save", () => {
+    const items = [
+      { timeValue: 4, timeUnit: "hours", source: "ai_extracted" },
+      { timeValue: 3, timeUnit: "hours", source: "ai_extracted" },
+    ];
+    expect(correctFragmentTime(items, 4, { value: 5.5, unit: "hours" })).toEqual([
+      { timeValue: 5.5, timeUnit: "hours", source: "worker_input" },
+      items[1],
+    ]);
+    expect(correctFragmentTime(items, 6, { value: 5.5, unit: "hours" })).toBeNull();
+    expect(correctFragmentTime(items, null, { value: 5.5, unit: "hours" })).toBeNull();
+    expect(COMPOSER).toMatch(
+      /savesQty && fragmentsCarryTime && !corrected\) \{\s+setError\(t\("unconfirmedTimeBlocked", \{ count: 1 \}\)\);/,
+    );
+  });
+
+  it("hours beside a measured quantity are kept as the entry's own work item, counted once", () => {
+    const text = "Klijavau plyteles 8 val., 20 m2\nantra eilutė";
+    const fragments = parseFragments(JSON.stringify([entryTimeFragment(text, 7.5, "hours")]));
+    expect(fragmentMetricRows(fragments).map((r) => r.metric_slug)).toEqual(["parsed_fragment", "fragment_time"]);
+    const day = deriveEntryWorkTime({
+      entryId: "e",
+      createdAt: "2026-12-01T10:00:00Z",
+      originalText: text,
+      metrics: [
+        ...fragmentMetricRows(fragments),
+        { metric_slug: "quantity", value_numeric: 20, unit_slug: "square_meters", source: "worker_input" },
+      ],
+    } as never);
+    expect(day.totalHours).toBe(7.5);
+    expect(day.conflict).toBeNull();
+    expect(day.lines[0]!.title).toBe("Klijavau plyteles 8 val., 20 m2");
   });
 
   it("the message exists in all 11 locales and names the count", () => {

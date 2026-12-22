@@ -107,6 +107,7 @@ import {
   type AssignedProject,
 } from "@/lib/journal/project-attribution";
 import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
+import { correctFragmentTime, entryTimeFragment } from "@/lib/journal/entry-time-fragment";
 import { decimalsToHold, parseTypedNumber, writeNumberText } from "@/lib/numbers/number-text";
 
 /** The tab-draft surface of the full journal composer (lib/drafts/tab-draft.ts). */
@@ -171,6 +172,14 @@ type NewSkillAddStatus = "idle" | "adding" | "added" | "error";
 const UNIT_OPTIONS = [...WORK_TIME_UNIT_SLUGS, ...PLATFORM_OUTPUT_UNIT_SLUGS] as const;
 
 type Stage = "compose" | "review";
+
+/** A value the person confirmed or wrote themselves is saved; one the system
+ *  read and nobody answered (`pending`) is not. */
+const stands = (s: SuggestionStatus) => s === "confirmed" || s === "edited";
+
+/** A detail is on screen while it holds something, or was cleared to be typed
+ *  again. */
+const isShown = (value: string, s: SuggestionStatus) => value !== "" || s === "edited";
 
 /** WAGON 8 (area 14) — entry-mode PRESETS over the ONE composer. A mode never
  *  creates a second journal system or save path: all three write the same
@@ -1061,6 +1070,47 @@ export function JournalEntryComposer({
       );
       return;
     }
+    // Forward confirmed fragments as reviewable metadata. Empty when the
+    // entry is single-fragment. The optional `userLabel` ships only when
+    // the parser flagged the fragment as `isUnknown` and the worker typed
+    // a clarification — persisted server-side as `unknown_phrase` metric.
+    // Typing it is the worker's answer; a pending fragment with a duration
+    // was stopped above.
+    const confirmedFragments = fragments
+      .filter((f) => f.status === "confirmed" || (f.status === "pending" && f.isUnknown && f.userLabel.trim() !== ""))
+      .map((f) => ({
+        rawPhrase: f.rawPhrase,
+        timeValue: f.time?.value ?? null,
+        timeUnit: f.time?.unitSlug ?? null,
+        activitySlug: f.activitySlug,
+        activityLabel: f.activityLabel,
+        isUnknown: f.isUnknown,
+        userLabel: f.userLabel.trim() || null,
+        ...(f.source ? { source: f.source } : {}),
+      }));
+    // One entry-level slot: the measured quantity takes it, and the time beside
+    // it is kept as the entry's own fragment. When the confirmed fragments carry
+    // the hours, an edited time corrects the one it was read from.
+    const savesQty = stands(qtyStatus) && qtyValue !== "";
+    const time = stands(timeStatus) ? parseTypedNumber(timeValue) : null;
+    const fragmentsCarryTime = confirmedFragments.some((f) => f.timeValue !== null);
+    const timeRead = parseTypedNumber(timeFilled);
+    const readUnit = confirmedFragments.find((f) => f.timeValue === timeRead)?.timeUnit ?? timeUnit;
+    const typed = timeStatus === "edited" || time !== timeRead || timeUnit !== readUnit;
+    const corrected =
+      time !== null && typed && fragmentsCarryTime
+        ? correctFragmentTime(confirmedFragments, timeRead, { value: time, unit: timeUnit })
+        : null;
+    if (time !== null && typed && savesQty && fragmentsCarryTime && !corrected) {
+      setError(t("unconfirmedTimeBlocked", { count: 1 }));
+      timeFieldRef.current?.querySelector("input")?.focus();
+      return;
+    }
+    const savedFragments =
+      corrected ??
+      (savesQty && time !== null && !fragmentsCarryTime
+        ? [...confirmedFragments, entryTimeFragment(text, time, timeUnit)]
+        : confirmedFragments);
     setError(null);
     setSavedPipeline(null);
     setSubmitting(true);
@@ -1071,42 +1121,27 @@ export function JournalEntryComposer({
       if (projectPrompt === "ask") fd.set("project_id", projectChoiceValid);
       fd.set("notes", text);
       fd.set("work_date", workDate);
-      if (siteStatus === "confirmed" && siteName.trim())
-        fd.set("site_name", siteName.trim());
-      if (dirStatus === "confirmed" && dirSlug) fd.set("work_direction", dirSlug);
-      if (qtyStatus === "confirmed" && qtyValue) {
+      const savesSite = stands(siteStatus) && siteName.trim() !== "";
+      const savesDir = stands(dirStatus) && dirSlug !== "";
+      const savesInstitution = stands(institutionStatus) && institutionName.trim() !== "";
+      const savesTopic = stands(topicStatus) && topic.trim() !== "";
+      if (savesSite) fd.set("site_name", siteName.trim());
+      if (savesDir) fd.set("work_direction", dirSlug);
+      if (savesQty) {
         fd.set("quantity", qtyValue);
         fd.set("unit_slug", qtyUnit);
-      } else if (timeStatus === "confirmed" && timeValue) {
+      } else if (time !== null && !corrected) {
         fd.set("quantity", timeValue);
         fd.set("unit_slug", timeUnit);
       }
-      // Forward confirmed fragments as reviewable metadata. Empty when the
-      // entry is single-fragment. The optional `userLabel` ships only when
-      // the parser flagged the fragment as `isUnknown` and the worker typed
-      // a clarification — persisted server-side as `unknown_phrase` metric.
-      const confirmedFragments = fragments
-        .filter((f) => f.status === "confirmed")
-        .map((f) => ({
-          rawPhrase: f.rawPhrase,
-          timeValue: f.time?.value ?? null,
-          timeUnit: f.time?.unitSlug ?? null,
-          activitySlug: f.activitySlug,
-          activityLabel: f.activityLabel,
-          isUnknown: f.isUnknown,
-          userLabel: f.userLabel.trim() || null,
-          ...(f.source ? { source: f.source } : {}),
-        }));
-      if (institutionStatus === "confirmed" && institutionName.trim())
-        fd.set("institution_name", institutionName.trim());
-      if (topicStatus === "confirmed" && topic.trim())
-        fd.set("topic", topic.trim());
+      if (savesInstitution) fd.set("institution_name", institutionName.trim());
+      if (savesTopic) fd.set("topic", topic.trim());
       // Owner §12 — module fields, one metric row each server-side, accepted
       // by the engagement's own composition.
       const moduleJson = serializeModuleFields(moduleFields);
       if (moduleJson) fd.set(MODULE_METRICS_FIELD, moduleJson);
-      if (confirmedFragments.length > 0) {
-        fd.set("fragments_json", JSON.stringify(confirmedFragments));
+      if (savedFragments.length > 0) {
+        fd.set("fragments_json", JSON.stringify(savedFragments));
       }
       // P0 Track B: rows the worker explicitly REJECTED in review ship WITH
       // the save so the SERVER-side pipeline excludes them — a rejected
@@ -1205,15 +1240,8 @@ export function JournalEntryComposer({
       // was saved. A plain direct save (no review) yields 0 and the banner
       // shows the base saved state without an inflated count.
       const savedDetails =
-        (siteStatus === "confirmed" && siteName.trim() ? 1 : 0) +
-        (dirStatus === "confirmed" && dirSlug ? 1 : 0) +
-        ((qtyStatus === "confirmed" && qtyValue) ||
-        (timeStatus === "confirmed" && timeValue)
-          ? 1
-          : 0) +
-        (institutionStatus === "confirmed" && institutionName.trim() ? 1 : 0) +
-        (topicStatus === "confirmed" && topic.trim() ? 1 : 0) +
-        confirmedFragments.length;
+        [savesSite, savesDir, savesQty || (time !== null && !corrected), savesInstitution, savesTopic].filter(Boolean).length +
+        savedFragments.length;
       setSavedDetailCount(savedDetails);
       formRef.current?.reset();
       setStage("compose");
@@ -2390,12 +2418,14 @@ export function JournalEntryComposer({
     (f) => f.activitySlug !== null || f.activityLabel !== null,
   ).length;
   const totalDetected =
-    (timeValue ? 1 : 0) +
-    (qtyValue ? 1 : 0) +
-    (dirSlug ? 1 : 0) +
-    (siteName ? 1 : 0) +
-    (institutionName ? 1 : 0) +
-    (topic ? 1 : 0) +
+    [
+      isShown(timeValue, timeStatus),
+      isShown(qtyValue, qtyStatus),
+      dirSlug !== "",
+      isShown(siteName, siteStatus),
+      isShown(institutionName, institutionStatus),
+      isShown(topic, topicStatus),
+    ].filter(Boolean).length +
     skillSuggestions.length +
     newSkillSuggestions.length +
     candidateSuggestions.length +
@@ -2525,7 +2555,7 @@ export function JournalEntryComposer({
             </DetectedSuggestionList>
           )}
 
-          {institutionName && (
+          {isShown(institutionName, institutionStatus) && (
             <DetectedSuggestionList
               title={tBucket("institution")}
               count={1}
@@ -2545,7 +2575,7 @@ export function JournalEntryComposer({
               />
             </DetectedSuggestionList>
           )}
-          {topic && (
+          {isShown(topic, topicStatus) && (
             <DetectedSuggestionList
               title={tBucket("topic")}
               count={1}
@@ -2567,9 +2597,9 @@ export function JournalEntryComposer({
           )}
           <DetectedSuggestionList
             title={tBucket("time")}
-            count={timeValue ? 1 : 0}
+            count={isShown(timeValue, timeStatus) ? 1 : 0}
           >
-            {timeValue && (
+            {isShown(timeValue, timeStatus) && (
               <DetectedSuggestionCard
                 // LT plural honesty: never "1 valandos" — the duration
                 // formatter renders the correct short form ("1 val.").
@@ -2610,9 +2640,9 @@ export function JournalEntryComposer({
 
           <DetectedSuggestionList
             title={tBucket("quantity")}
-            count={qtyValue ? 1 : 0}
+            count={isShown(qtyValue, qtyStatus) ? 1 : 0}
           >
-            {qtyValue && (
+            {isShown(qtyValue, qtyStatus) && (
               <DetectedSuggestionCard
                 label={`${parseTypedNumber(qtyValue) ?? qtyValue} ${tUnit(qtyUnit)}`}
                 status={qtyStatus}
@@ -2668,9 +2698,9 @@ export function JournalEntryComposer({
 
           <DetectedSuggestionList
             title={tBucket("site")}
-            count={siteName ? 1 : 0}
+            count={isShown(siteName, siteStatus) ? 1 : 0}
           >
-            {siteName && (
+            {isShown(siteName, siteStatus) && (
               <DetectedSuggestionCard
                 label={siteName}
                 status={siteStatus}

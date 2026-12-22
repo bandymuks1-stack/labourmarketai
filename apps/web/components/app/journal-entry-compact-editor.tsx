@@ -535,7 +535,7 @@ export function JournalEntryCompactEditor({
 
         {/* Global time — ONLY when no activity row carries its own time. */}
         {rows.every((r) => r.timeValue === "") &&
-          (looseTimeValue !== "" || rows.length === 0) && (
+          (looseTimeValue !== "" || derived.looseTime !== null || rows.length === 0) && (
             <div
               className="flex items-center gap-2 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2"
               data-testid="journal-compact-loose-time"
