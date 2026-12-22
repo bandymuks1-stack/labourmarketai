@@ -16706,6 +16706,7 @@
       "wiSkillNoEntries": "{period}: жоден запис не повʼязано з цією навичкою.",
       "chipSkillEntries": "Записи з навичкою {skill}",
       "wiActivityHours": "{activity}: {hours} год із {total} год зафіксованих ({period}), {entries, plural, one {# запис} few {# записи} many {# записів} other {# запису}}; востаннє {day}.",
+      "wiSubjectNothing": "{subject}: {period} за цим нічого не зафіксовано.",
       "wiSubjectNone": "{subject}: {period} за цим нічого не зафіксовано — загалом зафіксовано {total} год у {entries, plural, one {# записі} few {# записах} many {# записах} other {# записі}}.",
       "wiSkillsNone": "{period}: зафіксовано {total} год у {entries, plural, one {# записі} few {# записах} many {# записах} other {# записі}}, але жодну годину ще не зараховано навичці — повʼяжіть навички зі своїми записами, і їх буде враховано.",
       "wiSkillsIntro": "{period}: навичкам зараховано {attributed} год із {total} год зафіксованих ({entries, plural, one {# запис} few {# записи} many {# записів} other {# запису}}). Найчастіше використовувані:",

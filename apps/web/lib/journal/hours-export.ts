@@ -14,7 +14,7 @@
  * project. `days` units stay days — there is no approved workday length, so
  * they are never converted into hours. No prices, pay or invoices.
  */
-import type { EntryWorkTime } from "@/lib/journal/work-time";
+import { statesDuration, type EntryWorkTime } from "@/lib/journal/work-time";
 import { csvExportCell, csvSafeCell } from "@/lib/projects/operations-report";
 
 export const HOURS_EXPORT_PERIODS = ["week", "2weeks", "month"] as const;
@@ -105,7 +105,7 @@ export function summarizeHours(
   let totalDayUnits = 0;
   for (const entry of entries) {
     if (!DAY_RX.test(entry.day) || entry.day < range.start || entry.day > range.end) continue;
-    if (entry.lines.length === 0) {
+    if (!statesDuration(entry)) {
       untimedEntries += 1;
       continue;
     }

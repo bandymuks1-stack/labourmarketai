@@ -1015,7 +1015,7 @@ describe("14 · the growth reading (owner line 8): one derivation, fact apart fr
     // entries is NOT_MEASURED — both surfaces say so in words and neither
     // prints it as a 0 h involvement; the chat's list never doubles the
     // sentence's full stop after a unit abbreviation ("val..")
-    expect(growth).toMatch(/if \(s\.attributedHours <= 0 && s\.sharedHours <= 0 && s\.entries > 0\) reasons\.push\("untimed"\);/);
+    expect(growth).toMatch(/if \(s\.entries > 0 && s\.entriesWithoutDuration === s\.entries\) reasons\.push\("untimed"\);/);
     expect(block).toMatch(/: s\.sharedHours > 0\s*\n\s*\? t\("wiGrowthBasisSkillInvolved"/);
     expect(block).toContain('t("wiGrowthBasisSkillUntimed", { skill: skillName(s.slug), entries: s.entries })');
     expect(block).toContain('.replace(/\\.$/, "")');

@@ -405,7 +405,7 @@ export function workTimeHoursByDay(
  * duration at all.
  */
 export function workTimeDurationLabel(entry: EntryWorkTime): string | null {
-  if (entry.lines.length === 0) return null;
+  if (!statesDuration(entry)) return null;
   if (entry.lines.length === 1) {
     const only = entry.lines[0]!;
     return `${only.value}|${only.unit}`;

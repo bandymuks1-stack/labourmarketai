@@ -1035,7 +1035,9 @@ export async function runWorkIntelligenceQuestion(
       read.skillSlugs.map((slug) => wi.skills.find((s) => s.slug === slug)).find((s) => s !== undefined) ?? null;
     if (skill) {
       const name = skillName(skill.slug);
+      const nothing = skill.entries === 0 && withoutHours !== null;
       const lines = [
+        ...(nothing ? [t("wiSubjectNothing", { subject: name, period: periodLabel })] : []),
         skill.entries > 0 && skill.attributedHours <= 0 && skill.sharedHours <= 0
           ? `${name}: ${tIntel("noAttributedHours")}.`
           : (withoutHours ??
@@ -1048,16 +1050,18 @@ export async function runWorkIntelligenceQuestion(
             })),
       ];
       if (skill.sharedHours > 0) lines.push(t("wiSkillShared", { hours: fmtHours(skill.sharedHours, locale) }));
-      lines.push(
-        skill.entries > 0
-          ? t("wiSkillWhere", {
-              entries: skill.entries,
-              days: skill.days,
-              contexts: skill.contexts,
-              day: dayOf(skill.lastWorkedDay),
-            })
-          : t("wiSkillNoEntries", { period: periodLabel }),
-      );
+      if (!nothing) {
+        lines.push(
+          skill.entries > 0
+            ? t("wiSkillWhere", {
+                entries: skill.entries,
+                days: skill.days,
+                contexts: skill.contexts,
+                day: dayOf(skill.lastWorkedDay),
+              })
+            : t("wiSkillNoEntries", { period: periodLabel }),
+        );
+      }
       return {
         kind: "answer",
         text: lines.join("\n"),
@@ -1096,7 +1100,9 @@ export async function runWorkIntelligenceQuestion(
       // Recognised, but nothing recorded under it in this window.
       return {
         kind: "answer",
-        text: withoutHours ?? t("wiSubjectNone", { subject, period: periodLabel, total: totalHours, entries: totals.entries }),
+        text: withoutHours
+          ? `${t("wiSubjectNothing", { subject, period: periodLabel })}\n${withoutHours}`
+          : t("wiSubjectNone", { subject, period: periodLabel, total: totalHours, entries: totals.entries }),
         explanation: { why },
         chips,
       };
@@ -1193,8 +1199,11 @@ export async function runWorkIntelligenceQuestion(
           ? t("wiGrowthBasisSkill", { skill: skillName(s.slug), hours: fmtHours(s.attributedHours, locale) })
           : s.sharedHours > 0
             ? t("wiGrowthBasisSkillInvolved", { skill: skillName(s.slug), hours: fmtHours(s.sharedHours, locale) })
-            : // backed only by untimed entries — counted, not timed (SEP-7)
-              t("wiGrowthBasisSkillUntimed", { skill: skillName(s.slug), entries: s.entries }),
+            : s.entriesWithoutDuration < s.entries
+              ? // some state days: counted, never said to lack a duration
+                `${skillName(s.slug)} ${tIntel("entriesCount", { count: s.entries })}`
+              : // backed only by untimed entries — counted, not timed (SEP-7)
+                t("wiGrowthBasisSkillUntimed", { skill: skillName(s.slug), entries: s.entries }),
       )
       .join(", ")
       // the sentence template closes with its own full stop; a unit

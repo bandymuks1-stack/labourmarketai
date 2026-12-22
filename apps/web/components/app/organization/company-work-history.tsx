@@ -17,6 +17,7 @@ import { isPeriodRecord, peopleOfHistory, placesOfYear, type HistoryYear, type P
 import { isImportPlaceholderText, workDescription } from "@/lib/organization-evidence/import-placeholder-text";
 import type { OrganizationProjects } from "@/lib/organization-evidence/organization-projects";
 import type { OrganizationJournal } from "@/lib/organization-evidence/organization-journal";
+import { recordedWithoutHours } from "@/lib/projects/recorded-work-words";
 import type { WorkForClient } from "@/lib/organization-evidence/work-for-client";
 import { BusinessHistoryOverview } from "@/components/app/organization/business-history-overview";
 import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
@@ -226,6 +227,14 @@ export async function CompanyWorkHistory({
   );
 }
 
+/** The confirmed hours as said. Beside work without hours a "0 h confirmed"
+ *  reads as "nothing confirmed", so none is said; confirmed entries that state
+ *  no hours are a dash. */
+export const journalConfirmedText = (
+  journal: Pick<OrganizationJournal, "hours" | "dayUnits" | "entriesWithoutDuration" | "confirmedHours" | "confirmedEntries">,
+): string | null =>
+  recordedWithoutHours(journal) ? null : hoursText(journal.confirmedHours, journal.confirmedEntries);
+
 /** THE ORGANIZATION'S JOURNAL WORK (#3354, contract rule 2): what its people
  *  recorded under its engagements, as one aggregate. A separate ledger from
  *  the imported history above, never added to it; no name and no per-person
@@ -247,6 +256,7 @@ function OrganizationJournalBlock({
     );
   }
   if (journal.entries === 0) return null;
+  const confirmed = journalConfirmedText(journal);
   const when = span(journal.firstMonth ? `${journal.firstMonth}-01` : null, journal.lastMonth ? `${journal.lastMonth}-01` : null, locale);
   return (
     <section
@@ -260,7 +270,7 @@ function OrganizationJournalBlock({
       <h3 className="font-display text-lg font-semibold text-text-primary">{t("journal.title")}</h3>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Stat concept="time" value={hoursText(journal.hours, journal.entries)} label={t("journal.hours")} />
-        <Stat concept="time" value={`${nf(journal.confirmedHours)} h`} label={t("journal.confirmed")} />
+        {confirmed !== null ? <Stat concept="time" value={confirmed} label={t("journal.confirmed")} /> : null}
         <Stat concept="person" value={String(journal.people)} label={t("journal.people")} />
         <Stat concept="calendar" value={when ?? "—"} label={t("journal.period")} />
       </div>

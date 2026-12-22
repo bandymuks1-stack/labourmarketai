@@ -807,9 +807,12 @@ export async function JournalWorkIntelligence({
                         ? t("growthBasisSkill", { skill: s.name, hours: fmtHours(s.attributedHours, locale) })
                         : s.sharedHours > 0
                           ? t("growthBasisSkillInvolved", { skill: s.name, hours: fmtHours(s.sharedHours, locale) })
-                          : // backed only by untimed entries — counted, not
-                            // timed; NOT_MEASURED is never printed as 0 h
-                            t("growthBasisSkillUntimed", { skill: s.name, entries: s.entries }),
+                          : s.entriesWithoutDuration < s.entries
+                            ? // some state days: counted, never said to lack a duration
+                              `${s.name} ${t("entriesCount", { count: s.entries })}`
+                            : // backed only by untimed entries — counted, not
+                              // timed; NOT_MEASURED is never printed as 0 h
+                              t("growthBasisSkillUntimed", { skill: s.name, entries: s.entries }),
                     )
                     .join(" · ")}
                   {growth.basis.declaredOnly > 0

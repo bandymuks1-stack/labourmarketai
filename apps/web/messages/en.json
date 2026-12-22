@@ -16706,6 +16706,7 @@
       "wiSkillNoEntries": "{period}: no entry is linked to this skill.",
       "chipSkillEntries": "Entries with {skill}",
       "wiActivityHours": "{activity}: {hours} h out of {total} h recorded ({period}), {entries, plural, one {# entry} other {# entries}}; last on {day}.",
+      "wiSubjectNothing": "{subject}: nothing recorded under it {period}.",
       "wiSubjectNone": "{subject}: nothing recorded under it {period} — {total} h recorded in total across {entries, plural, one {# entry} other {# entries}}.",
       "wiSkillsNone": "{period}: {total} h recorded across {entries, plural, one {# entry} other {# entries}}, but no hour is attributed to a skill yet — link skills to your entries and they will be counted.",
       "wiSkillsIntro": "{period}: {attributed} h attributed to skills out of {total} h recorded ({entries, plural, one {# entry} other {# entries}}). Most used:",

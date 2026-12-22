@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/navigation", () => ({ Link: () => null, useRouter: () => ({}), usePathname: () => "/" }));
 
 import {
   summarizeOrganizationJournal,
   type OrganizationJournalRow,
 } from "./organization-journal";
+import { journalConfirmedText } from "@/components/app/organization/company-work-history";
 
 type Metric = NonNullable<OrganizationJournalRow["journal_entry_metrics"]>[number];
 
@@ -76,6 +80,19 @@ describe("the organization's recorded journal work", () => {
     expect(s.confirmedHours).toBe(8);
   });
 
+  it("confirmed work without hours is never said as '0 h confirmed'", () => {
+    const approved = { decisions: [{ decision: "approved" }] };
+    const said = (...rows: OrganizationJournalRow[]) => journalConfirmedText(summarizeOrganizationJournal(rows, TODAY));
+    const day = (id: string, metrics: Metric[], opts?: Parameters<typeof row>[4]) => row(id, "w1", "2026-09-01T08:00:00Z", metrics, opts);
+    // Nothing states hours: no confirmed-hours figure beside the dash.
+    expect(said(day("a", [], approved))).toBeNull();
+    // Hours are recorded, the confirmed entry states none.
+    expect(said(day("a", [], approved), day("b", [hours(1, 8)]))).toBe("—");
+    // A true zero, and stated confirmed hours, as before.
+    expect(said(day("b", [hours(1, 8)]))).toBe("0 h");
+    expect(said(day("b", [hours(1, 8)], approved))).toBe("8 h");
+  });
+
   it("a corrected entry is one day of work, not two", () => {
     const s = summarizeOrganizationJournal(
       [
@@ -101,6 +118,8 @@ describe("the organization's recorded journal work", () => {
       people: 0,
       hours: 0,
       confirmedHours: 0,
+      confirmedEntries: 0,
+      entriesWithoutDuration: 0,
       dayUnits: 0,
       firstMonth: null,
       lastMonth: null,
@@ -110,7 +129,7 @@ describe("the organization's recorded journal work", () => {
   it("carries no name, no per-person line and no skill", () => {
     const s = summarizeOrganizationJournal([row("a1", "w1", "2026-09-01T08:00:00Z", [hours(1, 8)])], TODAY);
     expect(Object.keys(s).sort()).toEqual(
-      ["confirmedHours", "dayUnits", "entries", "firstMonth", "hours", "lastMonth", "people"].sort(),
+      ["confirmedEntries", "confirmedHours", "dayUnits", "entries", "entriesWithoutDuration", "firstMonth", "hours", "lastMonth", "people"].sort(),
     );
   });
 });
