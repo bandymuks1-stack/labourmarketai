@@ -786,6 +786,8 @@ describe.each(["lt", "en", "ru", "nl", "de", "pl", "sv"])("the view in %s", (loc
     expect(html).not.toMatch(/role="img"|<progress|<meter/);
     // The person opens what they see: figures, seasons, skills, availability.
     expect(html).toMatch(/href="\/cv\?tab=projects"/);
+    // Confirmed hours open the confirmed entries, not the whole journal.
+    expect(html).toMatch(/data-testid="athlete-stat-confirmed"[^>]*>(?:(?!<\/div>)[\s\S])*href="\/cv\?tab=reviews#cv-proof"/);
     expect(html).toMatch(/href="\/cv\?tab=experience#cv-work-history"/);
     expect(html).toMatch(/href="\/dashboard\/profile\?tab=skills#candidate-skills"/);
     expect(html).toMatch(/href="\/dashboard\/profile\?tab=background#cv-languages"/);

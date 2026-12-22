@@ -14,6 +14,7 @@ import {
   type AthleteStat,
 } from "@/lib/cv/athlete-profile";
 import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
+import { ScreenLink } from "@/components/app/cv/screen-link";
 import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { Link } from "@/lib/i18n/navigation";
 import { formatUtcDate } from "@/lib/time/display";
@@ -71,7 +72,8 @@ const WORK_HISTORY_HREF = "/cv?tab=experience#cv-work-history";
 
 /** The records behind each figure, on the pages that already hold them. */
 const STAT_HREF: Readonly<Record<AthleteStat["key"], string>> = {
-  confirmed: "/dashboard/journal",
+  // The register of confirmed work: every confirmation, and nothing else.
+  confirmed: "/cv?tab=reviews#cv-proof",
   total: WORK_HISTORY_HREF,
   journal: "/dashboard/journal",
   organization: WORK_HISTORY_HREF,
@@ -89,9 +91,9 @@ function skillHref(key: string): string {
 /** The words of a card as its one link; plain words for any other reader. */
 function CardWords({ href, children }: { readonly href: string | null; readonly children: ReactNode }) {
   return href ? (
-    <Link href={href as "/cv"} prefetch={false} className={`hover:text-brand-blue ${CARD_LINK_CLASS}`}>
+    <ScreenLink href={href} prefetch={false} className={`hover:text-brand-blue ${CARD_LINK_CLASS}`}>
       {children}
-    </Link>
+    </ScreenLink>
   ) : (
     <>{children}</>
   );
@@ -283,7 +285,7 @@ function EmptyLine({
     <Card variant="empty" className="flex flex-col items-start gap-3">
       <p className="text-support leading-relaxed text-text-secondary">{text}</p>
       {action ? (
-        <Link href={action.href} className={buttonLinkClassName("secondary", "sm")}>
+        <Link href={action.href} className={`${buttonLinkClassName("secondary", "sm")} print:hidden`}>
           {action.label}
         </Link>
       ) : null}
