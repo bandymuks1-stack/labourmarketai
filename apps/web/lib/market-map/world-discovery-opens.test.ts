@@ -64,6 +64,15 @@ describe("the map's list of places", () => {
   });
 });
 
+describe("a marker pressed on the map", () => {
+  it("brings its place into view when selected, and moves nothing when let go", () => {
+    const src = readFileSync(join(__dirname, "../../components/app/market-map/world-discovery.tsx"), "utf8");
+    const body = src.slice(src.indexOf("const onSelectAnchor"), src.indexOf("[toggleSelected],", src.indexOf("const onSelectAnchor")));
+    expect(body).toMatch(/const letGo = selectedKeyRef\.current === anchor\.id;\s*toggleSelected\(anchor\.id\);\s*if \(letGo\) return;[\s\S]*scrollIntoView/);
+    expect(body).toContain('scrollIntoView({ block: "nearest" })');
+  });
+});
+
 describe("own need signals under the map", () => {
   it("a need opens its own request, by the request id and not the location row", () => {
     const src = readFileSync(join(__dirname, "../../components/app/market-map-signal-layer.tsx"), "utf8");

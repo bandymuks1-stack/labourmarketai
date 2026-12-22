@@ -299,12 +299,17 @@ export function WorldDiscovery({
   const toggleSelected = useCallback((key: string) => {
     setSelectedKey((k) => (k === key ? null : key));
   }, []);
+  // Read through a ref: a changing callback would make the map redraw its markers.
+  const selectedKeyRef = useRef(selectedKey);
+  selectedKeyRef.current = selectedKey;
   const onSelectAnchor = useCallback(
     (anchor: MarketAnchor) => {
+      const letGo = selectedKeyRef.current === anchor.id;
       toggleSelected(anchor.id);
+      if (letGo) return;
       // What the marker holds opens in the list, which may be below the fold.
       const row = [...(listRef.current?.children ?? [])].find((el) => el.getAttribute("data-place") === anchor.id);
-      row?.scrollIntoView({ block: "center" });
+      row?.scrollIntoView({ block: "nearest" });
     },
     [toggleSelected],
   );
@@ -691,7 +696,7 @@ export function WorldDiscovery({
                               <Link
                                 href={m.href as "/dashboard"}
                                 data-testid="world-member-link"
-                                className="inline-flex min-h-11 items-center font-medium text-brand-blue underline-offset-4 hover:underline"
+                                className="inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] font-medium text-brand-blue underline-offset-4 hover:underline"
                               >
                                 {m.label}
                               </Link>
