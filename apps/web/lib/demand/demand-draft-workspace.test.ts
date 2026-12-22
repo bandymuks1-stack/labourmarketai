@@ -29,7 +29,13 @@ function table() {
     order: () => q,
     limit: () => q,
     update: (values: Row) => ((patch = values), q),
-    eq: (column: string, value: unknown) => ((rows = rows.filter((r) => r[column] === value)), q),
+    eq: (column: string, value: unknown) => (
+      (rows = rows.filter((r) => (column === "payload" ? JSON.stringify(r.payload) === value : r[column] === value))), q
+    ),
+    is: (column: string) => ((rows = rows.filter((r) => r[column] === null)), q),
+    contains: (column: string, part: Row) => (
+      (rows = rows.filter((r) => Object.entries(part).every(([k, v]) => (r[column] as Row)[k] === v))), q
+    ),
     or: (filter: string) => {
       const [, org, me] = /^organization_id\.eq\.([^,]+),and\(organization_id\.is\.null,profile_id\.eq\.([^)]+)\)$/.exec(filter)!;
       rows = rows.filter((r) => r.organization_id === org || (r.organization_id === null && r.profile_id === me));
@@ -62,6 +68,7 @@ vi.mock("@/lib/demand/demand-written-language", () => ({ demandWrittenLanguage: 
 vi.mock("@/lib/scouting/auto-match", () => ({ runAutoMatchForDemand: async () => undefined }));
 
 import { deleteDemandDraft, getDemandDraft } from "./demand-drafts";
+import { EMPTY_DRAFT_PAYLOAD, isLabourDemandRow } from "./market-direction";
 import { saveDemandDraftAction } from "./demand-drafts-actions";
 import { getOwnDemandPrefillById, getOwnLastDemandPrefill, toDemandPrefill } from "./demand-request";
 
@@ -106,15 +113,38 @@ describe("acting for B while a draft of A is open", () => {
     expect(await getOwnLastDemandPrefill("hire_workers")).toEqual({ found: false });
   });
 
-  it.each([false, true])("hidden %s: refuses to save, and nothing of the need is sent", async (hidden) => {
-    db.rows[0]!.hidden = hidden;
+  const needOfB = { title: "Masons", capabilities: "Need of B", estimate: { rate: 31 } };
+
+  it("visible: refuses to save, before any write", async () => {
+    const before = structuredClone(db.rows);
+    expect(await saveDemandDraftAction("company_request", needOfB)).toEqual({ refused: "other_organization" });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(db.rows).toEqual(before);
+  });
+
+  it("hidden: refuses to save, nothing of the need is sent, one empty draft at most is kept", async () => {
+    db.rows[0]!.hidden = true;
     const before = structuredClone(db.rows[0]);
-    expect(await saveDemandDraftAction("company_request", { title: "Masons", capabilities: "Need of B", estimate: { rate: 31 } })).toEqual({ refused: "other_organization" });
+    for (let i = 0; i < 3; i++) {
+      expect(await saveDemandDraftAction("company_request", needOfB)).toEqual({ refused: "other_organization" });
+    }
     expect(sent()).not.toMatch(/Masons|Need of B|31/);
     expect(db.rows[0]).toEqual(before);
-    // The empty row that asked is out of the way, and says nothing.
-    expect(db.rows.slice(1)).toMatchObject([{ status: "closed", kind: null, title: "—", payload: {} }]);
+    expect(db.rows.slice(1)).toMatchObject([{ status: "draft", kind: null, title: "—", payload: EMPTY_DRAFT_PAYLOAD }]);
+    expect(isLabourDemandRow(db.rows[1] as { kind: null; payload: unknown })).toBe(false);
     expect(await getDemandDraft("company_request")).toBeNull();
+    // A's draft is gone: the kept row becomes B's draft.
+    db.rows[0]!.status = "submitted";
+    expect(await saveDemandDraftAction("company_request", needOfB)).toMatchObject({ id: db.rows[1]!.id, payload: { capabilities: "Need of B" } });
+    expect(db.rows).toHaveLength(2);
+    expect(isLabourDemandRow(db.rows[1] as { kind: string; payload: unknown })).toBe(true);
+  });
+
+  it("two first saves at once: neither is told of another organization", async () => {
+    db.rows = [];
+    const saves = [1, 2].map((n) => saveDemandDraftAction("company_request", { capabilities: `Need ${n}` }));
+    for (const saved of await Promise.all(saves)) expect(saved).toMatchObject({ draft_type: "company_request" });
+    expect(db.rows.filter((r) => r.kind !== null)).toHaveLength(1);
   });
 
   it("a draft that cannot be read back is not saved", async () => {
@@ -128,14 +158,15 @@ describe("acting for B while a draft of A is open", () => {
     await expect(saveDemandDraftAction("company_request", { capabilities: "x" })).rejects.toThrow("save failed");
   });
 
-  it("a refused save leaves no empty draft behind", async () => {
+  it("a refused save leaves nothing to continue", async () => {
     db.rows = [];
     const write = rpc.getMockImplementation()!;
     rpc.mockImplementation(async (name: string, args: Row) =>
       name === "save_customer_request" ? write(name, args) : { data: null, error: { code: "42501", message: "not_authorized" } },
     );
     await expect(saveDemandDraftAction("company_request", { capabilities: "x" })).rejects.toThrow("save failed");
-    expect(db.rows).toMatchObject([{ status: "closed", closed_outcome: "discarded" }]);
+    expect(db.rows).toMatchObject([{ kind: null, payload: EMPTY_DRAFT_PAYLOAD }]);
+    expect(await getDemandDraft("company_request")).toBeNull();
   });
 
   it("does not close it after B's need is sent", async () => {
@@ -155,6 +186,13 @@ describe("in its own organization", () => {
     expect(db.rows[0]!.status).toBe("closed");
   });
 
+  it("sending closes only the draft that was sent", async () => {
+    const other = { ...draftOf(null), id: "00000000-0000-4000-8000-0000000000d2" };
+    db.rows.push(other);
+    await deleteDemandDraft("company_request", ID);
+    expect(db.rows.map((r) => r.status)).toEqual(["closed", "draft"]);
+  });
+
   it("a draft without an organization is taken over by the one that saves it", async () => {
     db.rows = [draftOf(null)];
     expect(await saveDemandDraftAction("company_request", { title: "Masons", capabilities: "x" })).toMatchObject({ id: ID });
@@ -165,6 +203,18 @@ describe("in its own organization", () => {
     const row = { ...draftOf(A), payload: {}, need_summary: "Two tilers" };
     expect(toDemandPrefill(row)).toMatchObject({ source: "draft", fields: { role: "Tilers", description: "Two tilers" } });
     expect(toDemandPrefill({ ...row, title: "—" })).toMatchObject({ fields: { role: "" } });
+  });
+
+  it("the form's save has the last answer, also a cleared one; columns only fill what it never asked", () => {
+    const columns = { ...draftOf(A), need_summary: "The agency's words", team_size: 5, role_or_work_type: "welder" };
+    const fields = (row: Row) => (toDemandPrefill(row) as { fields: Row }).fields;
+    const saved = { capabilities: "My words", teamSize: "8", workType: "mason" };
+    expect(fields({ ...columns, payload: saved })).toMatchObject({ description: "My words", teamSize: 8, workType: "mason" });
+    expect(fields({ ...columns, payload: { capabilities: "My words" } })).toMatchObject({ role: "", description: "My words", teamSize: null, workType: null });
+    // Not saved by the form, or sent: the columns.
+    const stored = { role: "Tilers", description: "The agency's words", teamSize: 5, workType: "welder" };
+    expect(fields({ ...columns, payload: {} })).toMatchObject(stored);
+    expect(fields({ ...columns, status: "submitted", payload: saved })).toMatchObject(stored);
   });
 
   it("a draft without a role opens with an empty one, not a dash", async () => {

@@ -134,13 +134,22 @@ export function isOperatorRequestPayload(payload: unknown): boolean {
   return typeof p.help_type === "string" || isPrivacyRequestPayload(p);
 }
 
+/** What an empty draft kept for the next save holds
+ *  (`openEmptyDraft`, lib/demand/demand-drafts.ts). It says nothing and is
+ *  nobody's need, so no list renders it. */
+export const EMPTY_DRAFT_PAYLOAD = { empty_draft: true } as const;
+
+export function isEmptyDraftPayload(payload: unknown): boolean {
+  return payload !== null && typeof payload === "object" && (payload as Record<string, unknown>).empty_draft === true;
+}
+
 /** A row an employer's own NEEDS list may render: a demand kind, and not a
- *  help-desk or privacy request to the platform. */
+ *  help-desk or privacy request to the platform, nor an empty draft. */
 export function isLabourDemandRow(row: {
   readonly kind: string | null | undefined;
   readonly payload?: unknown;
 }): boolean {
-  return isDemandKind(row.kind) && !isOperatorRequestPayload(row.payload);
+  return isDemandKind(row.kind) && !isOperatorRequestPayload(row.payload) && !isEmptyDraftPayload(row.payload);
 }
 
 /** True only for a row a supply surface may render. */

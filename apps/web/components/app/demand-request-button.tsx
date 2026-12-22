@@ -247,7 +247,7 @@ export function DemandRequestButton({
   // The live draft row behind an auto-continue (canonical-journey P3): closed
   // (draft→closed) after the real submit so exactly ONE canonical demand row
   // remains — the company never re-enters the same need.
-  const [draftSource, setDraftSource] = useState(false);
+  const [draftSource, setDraftSource] = useState<string | null>(null);
   // W3 rows 7/8/25 — the wizard absorbs the company page's private-draft save
   // (the standalone DemandDraftForm mount is gone). Same canonical action +
   // alias keys the chat draft leg and getOwnLastDemandPrefill already share;
@@ -295,7 +295,7 @@ export function DemandRequestButton({
         setDraftState("otherOrganization");
         return;
       }
-      setDraftSource(true);
+      setDraftSource(saved.id);
       setDraftState("saved");
       router.refresh();
     } catch {
@@ -334,7 +334,7 @@ export function DemandRequestButton({
         return;
       }
       applyPrefill(res);
-      setDraftSource(res.source === "draft");
+      setDraftSource(res.source === "draft" ? res.sourceId : null);
       setPrefillState(res.source === "draft" ? "draft" : "done");
     } catch {
       setPrefillState("empty");
@@ -375,7 +375,7 @@ export function DemandRequestButton({
           if (rep.found && !typedRef.current.trim()) {
             applyPrefill(rep);
             applyAddress();
-            setDraftSource(false);
+            setDraftSource(null);
             setPrefillState("done");
             return;
           }
@@ -385,7 +385,7 @@ export function DemandRequestButton({
         if (typedRef.current.trim()) return; // untouched check at apply time
         applyPrefill(res);
         applyAddress();
-        setDraftSource(true);
+        setDraftSource(res.sourceId);
         setPrefillState("draft");
       } catch {
         // Prefill is a convenience — a failure leaves an empty form, never an error state.
@@ -513,7 +513,7 @@ export function DemandRequestButton({
       setSavedRequestId(id);
       setState("done");
       if (draftSource) {
-        await deleteDemandDraftAction(intent === "hire_workers" ? "company_request" : "agency_offer").catch(() => undefined);
+        await deleteDemandDraftAction(intent === "hire_workers" ? "company_request" : "agency_offer", draftSource).catch(() => undefined);
       }
       router.refresh();
     };
@@ -602,6 +602,7 @@ export function DemandRequestButton({
       try {
         await deleteDemandDraftAction(
           intent === "hire_workers" ? "company_request" : "agency_offer",
+          draftSource,
         );
       } catch {
         /* stale draft is harmless; the submit already succeeded */

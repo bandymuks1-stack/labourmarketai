@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { demandsOfWorkspaceFilter } from "@/lib/demand/demand-org-scope";
-import { marketDirection, type MarketDirection } from "@/lib/demand/market-direction";
+import { isEmptyDraftPayload, marketDirection, type MarketDirection } from "@/lib/demand/market-direction";
 
 /**
  * Customer/Buyer demand request service (Stage 2).
@@ -200,7 +200,9 @@ export async function listOwnCustomerRequests(
     return { kind: "error", message: error.message };
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const rows = (data ?? []).map((r: any) => ({ ...mapRow(r), ownedByCaller: r.profile_id === user.id }));
+  const shown = (data ?? []).filter((r: any) => !isEmptyDraftPayload(r.payload));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rows = shown.map((r: any) => ({ ...mapRow(r), ownedByCaller: r.profile_id === user.id }));
   return { kind: "ok", rows };
 }
 

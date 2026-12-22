@@ -787,6 +787,10 @@ export function toDemandPrefill(data: any): DemandPrefill {
         (s): s is string => typeof s === "string" && REQUIRED_TOOL_SLUGS.has(s),
       )
     : [];
+  // The form's save always writes `capabilities`, and only the payload: it has
+  // the last answer to everything the form asks, a cleared one included. A
+  // draft written by an agency for its client has only the columns.
+  const formSaved = isDraft && typeof payload.capabilities === "string";
   // Draft-payload aliases (save_demand_draft stores the light form's keys):
   // capabilities ≈ what is needed (→ description); timing and languages in the
   // person's own words have no field in the wizard (→ notes, echoed back, never
@@ -794,13 +798,13 @@ export function toDemandPrefill(data: any): DemandPrefill {
   // submit only; a draft has them here.
   const draftCapabilities = asText(payload.capabilities, MAX_TEXT);
   const draftTiming = isUrgency(payload.timing) ? "" : asText(payload.timing, MAX_TEXT);
-  const workType = data.role_or_work_type ?? payload.workType;
+  const workType = formSaved ? payload.workType : (data.role_or_work_type ?? payload.workType);
   const country = data.country ?? payload.country;
   // '—' is what the database stores for a need without a title.
   const title = data.title === "—" ? "" : asText(data.title, MAX_TITLE);
   const draftTeamSize = asText(payload.teamSize, 20);
   const teamSize =
-    data.team_size ??
+    (formSaved ? null : data.team_size) ??
     (fitsNumberRule(draftTeamSize, { decimals: 0, min: 1, max: 100_000 }) ? parseTypedInteger(draftTeamSize) : null);
 
   return {
@@ -808,14 +812,8 @@ export function toDemandPrefill(data: any): DemandPrefill {
     source: isDraft ? "draft" : "request",
     sourceId: String(data.id),
     fields: {
-      // The form's save (always with `capabilities`) keeps the old title when
-      // the role is cleared: its payload has the last answer. A draft written
-      // by an agency for its client has only the columns.
-      role:
-        isDraft && typeof payload.capabilities === "string"
-          ? asText(payload.title, MAX_TITLE)
-          : asText(payload.role, MAX_TITLE) || title,
-      description: asText(data.need_summary, MAX_TEXT) || draftCapabilities,
+      role: formSaved ? asText(payload.title, MAX_TITLE) : asText(payload.role, MAX_TITLE) || title,
+      description: formSaved ? draftCapabilities : asText(data.need_summary, MAX_TEXT) || draftCapabilities,
       location: asText(payload.location, MAX_TITLE),
       skills: asText(payload.skills, MAX_TEXT),
       urgency,

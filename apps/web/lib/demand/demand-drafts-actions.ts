@@ -32,8 +32,8 @@ export async function saveDemandDraftAction(
   }
 }
 
-export async function deleteDemandDraftAction(type: DraftType): Promise<void> {
-  return _deleteDemandDraft(type);
+export async function deleteDemandDraftAction(type: DraftType, id?: string): Promise<void> {
+  return _deleteDemandDraft(type, id);
 }
 
 /**

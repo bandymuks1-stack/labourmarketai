@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readVerifiedSessionEmail } from "@/lib/auth/verified-email-gate";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
-import { discardDraft, openEmptyDraft } from "@/lib/demand/demand-drafts";
+import { emptyDraftAgain, openEmptyDraft } from "@/lib/demand/demand-drafts";
 import { demandWrittenLanguage } from "@/lib/demand/demand-written-language";
 import { resolveCountryCode } from "@/lib/location/country-model";
 import { orderPlanFromSourcePath, PLAN_ORDER_PATH_LIKE } from "@/lib/staffing/request-doors";
@@ -264,7 +264,7 @@ export async function claimPublicIntake(intakeId: string): Promise<ClaimIntakeRe
     ({ data: draftId, error: draftErr } = await asAny(supabase).rpc("save_demand_draft", draftArgs));
   }
   if (draftErr) {
-    await discardDraft(supabase, sessionUser.id, opened);
+    await emptyDraftAgain(supabase, sessionUser.id, opened);
     if ((draftErr as { code?: string }).code === "42883") {
       return { ok: false, reason: "needs_migration" };
     }
