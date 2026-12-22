@@ -8726,6 +8726,7 @@
     "uploadFirst": "Upload file",
     "expiresOn": "valid until {date}",
     "ackProgress": "{done}/{total} confirmed",
+    "ackFormerMember": "Former member",
     "assign": {
       "assigneeLabel": "Ask to confirm:",
       "requiredByLabel": "by",

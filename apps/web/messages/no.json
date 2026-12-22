@@ -6115,6 +6115,7 @@
     "uploadFirst": "[EN] Upload file",
     "expiresOn": "[EN] valid until {date}",
     "ackProgress": "[EN] {done}/{total} confirmed",
+    "ackFormerMember": "[EN] Former member",
     "assign": {
       "assigneeLabel": "[EN] Ask to confirm:",
       "requiredByLabel": "[EN] by",

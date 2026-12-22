@@ -8726,6 +8726,7 @@
     "uploadFirst": "Завантажити файл",
     "expiresOn": "дійсний до {date}",
     "ackProgress": "Підтверджено {done}/{total}",
+    "ackFormerMember": "Колишній учасник",
     "assign": {
       "assigneeLabel": "Попросити підтвердити:",
       "requiredByLabel": "до",

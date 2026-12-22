@@ -4,6 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { listOrganizationMembers } from "@/lib/company/memberships";
+import { organizationRecordPeople } from "@/lib/operations/member-display-names";
+import { createClient } from "@/lib/supabase/server";
 import {
   getOrgDocumentRegister,
   listOrgDocumentApprovalDefinitions,
@@ -156,9 +158,21 @@ export async function OrgDocumentsRegister({
     members?.kind === "ok"
       ? members.members.filter((m) => m.status === "active")
       : [];
+  // The member list holds live members only; whoever left since is named from
+  // the organization's own records, or said to be a former member.
   const memberNames = new Map(
-    members?.kind === "ok" ? members.members.map((m) => [m.profileId, m.fullName || m.email || "—"] as const) : [],
+    members?.kind === "ok"
+      ? members.members.flatMap((m) => (m.fullName || m.email ? [[m.profileId, m.fullName || m.email!] as const] : []))
+      : [],
   );
+  if (canManage && register.kind === "ok") {
+    const unnamed = register.entries.flatMap((e) => e.acks.map((a) => a.assigneeProfileId)).filter((id) => !memberNames.has(id));
+    const people = await organizationRecordPeople(await createClient(), ctx.organizationId, unnamed);
+    for (const [id, person] of people) {
+      if (person.name) memberNames.set(id, person.name);
+      else if (person.former) memberNames.set(id, t("ackFormerMember"));
+    }
+  }
   const tFiles = await getTranslations("documentFiles");
   const accept = (DOCUMENT_FILE_MIME_TYPES as readonly string[]).join(",");
 
@@ -654,7 +668,7 @@ function RegisterRow({
   approvalDefinitions: readonly { id: string; name: string }[];
   todayIso: string;
   members: readonly { profileId: string; label: string }[];
-  /** Every member's name, former ones too: a confirmation outlives a membership. */
+  /** Who the confirmations are from: live members and people who have left. */
   memberNames: ReadonlyMap<string, string>;
   ackLabels: { readonly confirmedAt: (date: string) => string; readonly requiredBy: (date: string) => string };
   t: Awaited<ReturnType<typeof getTranslations>>;

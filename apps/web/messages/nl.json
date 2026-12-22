@@ -8726,6 +8726,7 @@
     "uploadFirst": "Bestand uploaden",
     "expiresOn": "geldig tot {date}",
     "ackProgress": "{done}/{total} bevestigd",
+    "ackFormerMember": "Voormalig lid",
     "assign": {
       "assigneeLabel": "Vragen te bevestigen:",
       "requiredByLabel": "vóór",

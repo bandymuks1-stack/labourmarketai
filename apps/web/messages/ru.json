@@ -8726,6 +8726,7 @@
     "uploadFirst": "Загрузить файл",
     "expiresOn": "действует до {date}",
     "ackProgress": "{done}/{total} подтверждено",
+    "ackFormerMember": "Бывший участник",
     "assign": {
       "assigneeLabel": "Попросить подтвердить:",
       "requiredByLabel": "до",

@@ -8265,6 +8265,7 @@
     "uploadFirst": "Upload fil",
     "expiresOn": "gyldig til {date}",
     "ackProgress": "{done}/{total} bekræftet",
+    "ackFormerMember": "Tidligere medlem",
     "assign": {
       "assigneeLabel": "Bed om bekræftelse:",
       "requiredByLabel": "senest",

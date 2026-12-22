@@ -8726,6 +8726,7 @@
     "uploadFirst": "Ladda upp fil",
     "expiresOn": "giltigt till {date}",
     "ackProgress": "{done}/{total} bekräftade",
+    "ackFormerMember": "Tidigare medlem",
     "assign": {
       "assigneeLabel": "Be om bekräftelse:",
       "requiredByLabel": "senast",

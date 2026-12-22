@@ -8726,6 +8726,7 @@
     "uploadFirst": "Prześlij plik",
     "expiresOn": "ważne do {date}",
     "ackProgress": "{done}/{total} potwierdzonych",
+    "ackFormerMember": "Były członek",
     "assign": {
       "assigneeLabel": "Poproś o potwierdzenie:",
       "requiredByLabel": "do",

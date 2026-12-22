@@ -2,7 +2,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ role: "owner", documents: 1, acks: [] as unknown[] }));
+type Person = { profile_id?: string; linked_profile_id?: string; display_name?: string };
+const state = vi.hoisted(() => ({
+  role: "owner",
+  documents: 1,
+  acks: [] as unknown[],
+  /** What the register manager can read about people beside the member list. */
+  people: {} as Record<string, unknown[]>,
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
@@ -18,12 +25,10 @@ vi.mock("@/lib/company/employer-company-context", () => ({
   resolveEmployerCompanyContext: async () => ({ kind: "ok", organizationId: "org", organizationName: "Org", role: state.role }),
 }));
 vi.mock("@/lib/company/memberships", () => ({
+  // The real read holds invited and active members only, never who has left.
   listOrganizationMembers: async () => ({
     kind: "ok",
-    members: [
-      { profileId: "p1", fullName: "Ona", email: null, status: "active" },
-      { profileId: "p2", fullName: "Jonas", email: null, status: "ended" },
-    ],
+    members: [{ profileId: "p1", fullName: "Ona", email: null, status: "active" }],
   }),
 }));
 vi.mock("@/lib/objects/objects", () => ({ getOrgWorkObjects: async () => ({ kind: "error" }) }));
@@ -59,10 +64,19 @@ vi.mock("@/lib/supabase/server", () => ({
             ? [file("f1", 1, "2026-02-01T10:00:00Z"), file("f2", 2, null)]
             : table === "document_acknowledgements"
               ? state.acks
-              : [];
+              : (state.people[table] ?? []);
+      let asked: readonly string[] | null = null;
       const query: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "in", "is", "or", "not", "gt", "lte", "order", "limit"]) query[m] = () => query;
-      query.then = (done: (r: unknown) => unknown) => Promise.resolve({ data, error: null }).then(done);
+      for (const m of ["select", "eq", "is", "or", "not", "gt", "lte", "order", "limit"]) query[m] = () => query;
+      query.in = (column: string, ids: readonly string[]) => {
+        if (column.endsWith("profile_id")) asked = ids;
+        return query;
+      };
+      query.then = (done: (r: unknown) => unknown) =>
+        Promise.resolve({
+          data: asked === null ? data : (data as Person[]).filter((r) => asked!.includes((r.profile_id ?? r.linked_profile_id)!)),
+          error: null,
+        }).then(done);
       return query;
     },
   }),
@@ -83,6 +97,7 @@ const block = (html: string, testId: string) =>
 beforeEach(() => {
   state.role = "owner";
   state.documents = 1;
+  state.people = {};
   state.acks = [
     { document_file_id: "f2", assignee_profile_id: "p1", required_by: "2026-03-01", acknowledged_at: null },
     { document_file_id: "f2", assignee_profile_id: "p2", required_by: null, acknowledged_at: "2026-02-10T08:00:00Z" },
@@ -99,11 +114,25 @@ describe("the register's own counts", () => {
     ]);
   });
 
-  it("the confirmations open who confirmed and who has not, former members too", async () => {
+  it("the confirmations open who confirmed and who has not, someone who has left too", async () => {
+    // Their worker row is no longer readable; the roster line linked to them is.
+    state.people = { organization_people: [{ linked_profile_id: "p2", display_name: "Jonas" }] };
     const acks = block(await register(), "org-document-ack-progress");
     expect(acks).toContain("ackProgress 1/2");
     expect(acks).toMatch(/data-confirmed="false".*Ona.*requiredBy/);
     expect(acks).toMatch(/data-confirmed="true".*Jonas.*confirmedAt/);
+  });
+
+  it("a departed member nobody here can name is said to be one, never a dash", async () => {
+    const acks = block(await register(), "org-document-ack-progress");
+    expect(acks).toMatch(/data-confirmed="true"[^>]*><span[^>]*>ackFormerMember<\/span>.*confirmedAt/);
+  });
+
+  it("nobody still engaged here is called former", async () => {
+    state.people = { engagement_contexts: [{ profile_id: "p2" }], workers: [{ profile_id: "p2", display_name: "" }] };
+    expect(await register()).not.toContain("ackFormerMember");
+    state.people = { engagement_contexts: [{ profile_id: "p2" }], workers: [{ profile_id: "p2", display_name: "Petras" }] };
+    expect(await register()).toContain("Petras");
   });
 
   it("a member who does not manage the register sees the figure and no names", async () => {

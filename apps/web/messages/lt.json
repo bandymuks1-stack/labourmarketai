@@ -8726,6 +8726,7 @@
     "uploadFirst": "Įkelti failą",
     "expiresOn": "galioja iki {date}",
     "ackProgress": "{done}/{total} patvirtinta",
+    "ackFormerMember": "Buvęs narys",
     "assign": {
       "assigneeLabel": "Prašyti patvirtinti:",
       "requiredByLabel": "iki",
