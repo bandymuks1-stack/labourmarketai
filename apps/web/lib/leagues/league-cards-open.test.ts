@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import type { FinishedProject } from "@/lib/leagues/organization-league-read";
 import { OrganizationLeagueView } from "@/components/app/leagues/organization-league";
 import { PersonDivisionsBlock } from "@/components/app/leagues/person-divisions";
 import { CARD_LINK_CLASS } from "@/components/ui/card-link";
@@ -97,6 +98,9 @@ describe("a person's division card", () => {
 describe("an organization's league cards", () => {
   const COMPANY = "60000000-0000-4000-8000-000000000001";
   const day = (n: number, project: string) => entry(n, "tiler", project);
+  const OTHER = "60000000-0000-4000-8000-000000000002";
+  const finishedProject = (id: string): FinishedProject =>
+    id === "project-2" ? { title: null, workspaceId: OTHER } : { title: `Title ${id}`, workspaceId: COMPANY };
   const render = (finishedProjectIds: Set<string>, entries = [day(1, "project-1")]) =>
     renderToStaticMarkup(
       createElement(OrganizationLeagueView, {
@@ -109,8 +113,8 @@ describe("an organization's league cards", () => {
           finishedProjectIds,
         }),
         organizationName: "Company",
-        organizationId: COMPANY,
-        finishedProjects: new Map([...finishedProjectIds].map((id) => [id, `Title ${id}`])),
+        finishedProjects: new Map([...finishedProjectIds].map((id) => [id, finishedProject(id)])),
+        untitledProject: "Untitled project",
         teamsRead: true,
         selectedActivity: null,
         locale: "en",
@@ -130,19 +134,20 @@ describe("an organization's league cards", () => {
     expect(team.className).toContain(stretched);
   });
 
-  it("finished projects open exactly the projects counted, in this organization; none opens nothing", () => {
+  it("finished projects open exactly the projects counted, each in its own organization; none opens nothing", () => {
     const tile = (html: string) => {
       const from = html.slice(html.indexOf('data-measure="finished_projects"'));
       return from.slice(0, from.indexOf('data-testid="league-teams"') === -1 ? undefined : from.indexOf("</section>"));
     };
     const hrefs = (html: string) => [...tile(html).matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-    const at = (id: string) => `/dashboard/projects/${id}?org=${COMPANY}`;
+    const at = (id: string, org = COMPANY) => `/dashboard/projects/${id}?org=${org}`;
     expect(hrefs(render(new Set(["project-1"])))).toEqual([at("project-1")]);
     // project-3 is finished and holds none of this work: never listed.
     const several = render(new Set(["project-1", "project-2", "project-3"]), [day(1, "project-1"), day(2, "project-2"), day(3, "project-4")]);
-    expect(hrefs(several)).toEqual([at("project-1"), at("project-2")]);
+    expect(hrefs(several)).toEqual([at("project-1"), at("project-2", OTHER)]);
     expect(tile(several)).toContain("<summary");
-    expect(tile(several)).toContain("Title project-2");
+    expect(tile(several)).toContain("Untitled project");
+    expect(tile(several)).toContain("Title project-1");
     expect(hrefs(render(new Set()))).toEqual([]);
   });
 });

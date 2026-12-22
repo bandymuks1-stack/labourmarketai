@@ -434,8 +434,8 @@ export default async function ReportsHubPage({
               <OrganizationLeagueView
                 league={leagueRead.league}
                 organizationName={leagueRead.organizationName}
-                organizationId={leagueRead.organizationId}
                 finishedProjects={leagueRead.finishedProjects}
+                untitledProject={(await getTranslations("projects"))("untitledProject")}
                 teamsRead={leagueRead.teams === "read"}
                 selectedActivity={sp.activity ?? null}
                 locale={locale}

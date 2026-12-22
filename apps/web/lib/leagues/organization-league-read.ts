@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { isEmployerContextFailure, requireEmployerCompany } from "@/lib/company/employer-company-context";
 import {
   JOURNAL_ENTRY_CONFIRMATIONS_EMBED,
@@ -18,6 +19,7 @@ import {
   type OrganizationLeague,
 } from "@/lib/leagues/divisions";
 import { leaguePeopleFrom, type LeagueEntryRow } from "@/lib/leagues/league-entries";
+import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
 import { createClient } from "@/lib/supabase/server";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 
@@ -59,9 +61,8 @@ export type OrganizationLeagueRead =
   | {
       readonly status: "ok";
       readonly organizationName: string;
-      readonly organizationId: string;
-      /** The finished projects the league counts, by id, with their titles. */
-      readonly finishedProjects: ReadonlyMap<string, string | null>;
+      /** The finished projects the league counts, by id. */
+      readonly finishedProjects: ReadonlyMap<string, FinishedProject>;
       readonly league: OrganizationLeague;
       /** `unknown` = the teams could not be read; the people part stands. */
       readonly teams: "read" | "unknown";
@@ -137,20 +138,27 @@ async function readTeams(
   }));
 }
 
-/** Which of `projectIds` are finished, with their titles. `null` = unreadable. */
+/** Which of `projectIds` are finished. `null` = unreadable. */
 async function readFinishedProjects(
   supabase: SupabaseClient,
   projectIds: readonly string[],
-): Promise<ReadonlyMap<string, string | null> | null> {
-  const finished = new Map<string, string | null>();
+): Promise<ReadonlyMap<string, FinishedProject> | null> {
+  const finished = new Map<string, FinishedProject>();
+  const { workspaces } = await getWorkspaceContext();
   for (const chunk of chunksOf(projectIds, ID_CHUNK)) {
     // `completed` is the project lifecycle's terminal state.
-    const res = await asAny(supabase).from("projects").select("id, title").in("id", chunk).eq("status", "completed");
+    const res = await asAny(supabase).from("projects").select("id, title, organization_id").in("id", chunk).eq("status", "completed");
     if (res.error || !Array.isArray(res.data)) return null;
-    for (const row of res.data as { id: string; title: string | null }[]) finished.set(row.id, row.title);
+    for (const row of res.data as { id: string; title: string | null; organization_id: string | null }[]) {
+      finished.set(row.id, { title: row.title?.trim() || null, workspaceId: rowWorkspaceOf(row.organization_id, workspaces) });
+    }
   }
   return finished;
 }
+
+/** A finished project opens in ITS organization, which need not be the
+ *  league's; `title` null = the project has none. */
+export type FinishedProject = { readonly title: string | null; readonly workspaceId: string | null };
 
 export async function readOrganizationLeague(opts: {
   readonly period: LeaguePeriodKey;
@@ -209,7 +217,6 @@ export async function readOrganizationLeague(opts: {
   return {
     status: "ok",
     organizationName: employer.organizationName,
-    organizationId: employer.organizationId,
     finishedProjects: finishedProjects ?? new Map(),
     teams: teams === null ? "unknown" : "read",
     league: deriveOrganizationLeague({

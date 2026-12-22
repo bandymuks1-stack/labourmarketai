@@ -14,6 +14,7 @@ import {
   type MemberStanding,
   type OrganizationLeague,
 } from "@/lib/leagues/divisions";
+import type { FinishedProject } from "@/lib/leagues/organization-league-read";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { formatUtcDate, formatUtcDateRange } from "@/lib/time/display";
 
@@ -44,8 +45,8 @@ const CARD_CLASS = "flex min-w-0 flex-col gap-3 rounded-xl border border-ink-600
 const CARD_OPENS_CLASS = `${CARD_CLASS} relative hover:border-brand-blue`;
 const RESULT_CLASS = "flex min-w-0 flex-1 flex-col justify-between gap-2 rounded-xl border border-ink-600 bg-ink-800 p-4";
 
-/** One finished project the figure counts; `title` null = the project has none. */
-type CountedProject = { readonly href: string; readonly title: string | null };
+/** One finished project the figure counts. */
+type CountedProject = { readonly href: string; readonly title: string };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -204,7 +205,7 @@ function ResultTile({
               href={p.href as "/dashboard"}
               className="flex min-h-11 items-center text-sm font-medium text-brand-blue [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
             >
-              {p.title ?? "—"}
+              {p.title}
             </Link>
           </li>
         ))}
@@ -379,8 +380,8 @@ function ActivityView({
 export function OrganizationLeagueView({
   league,
   organizationName,
-  organizationId,
   finishedProjects,
+  untitledProject,
   teamsRead,
   selectedActivity,
   locale,
@@ -389,9 +390,9 @@ export function OrganizationLeagueView({
 }: {
   readonly league: OrganizationLeague;
   readonly organizationName: string;
-  readonly organizationId: string;
-  /** Titles of the finished projects the league counts, by id. */
-  readonly finishedProjects: ReadonlyMap<string, string | null>;
+  /** The finished projects the league counts, by id. */
+  readonly finishedProjects: ReadonlyMap<string, FinishedProject>;
+  readonly untitledProject: string;
   /** false = the teams could not be read; the people part still stands. */
   readonly teamsRead: boolean;
   /** `?activity=`; an unknown or absent value opens the first kind of work. */
@@ -435,8 +436,8 @@ export function OrganizationLeagueView({
         league={league}
         activity={activity}
         counted={activity.periodFinishedProjectIds.map((id) => ({
-          href: workspaceHref(`/dashboard/projects/${id}`, organizationId),
-          title: finishedProjects.get(id) ?? null,
+          href: workspaceHref(`/dashboard/projects/${id}`, finishedProjects.get(id)?.workspaceId),
+          title: finishedProjects.get(id)?.title ?? untitledProject,
         }))}
         activityLabel={activityName(activity.activityKey)}
         teamsRead={teamsRead}
