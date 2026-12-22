@@ -72,6 +72,9 @@ export function CalendarResult({
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
+  // A day here is the same day in the full calendar.
+  const openDay = (day: string) => onOpenFull(`${FULL_ROUTE}?view=day&date=${day}`);
+
   const openFull = (
     <button
       type="button"
@@ -147,7 +150,7 @@ export function CalendarResult({
   if (view.days.length === 0) {
     return (
       <div className="flex flex-col gap-3" data-testid="calendar-result-empty">
-        <WeekStrip week={view.week} label={t("calendarThisWeek")} />
+        <WeekStrip week={view.week} label={t("calendarThisWeek")} onOpenDay={openDay} />
         {partialNote}
         {conflictNote}
         <p className="text-basis text-text-secondary">
@@ -170,7 +173,7 @@ export function CalendarResult({
 
   return (
     <div className="flex flex-col gap-4" data-testid="calendar-result">
-      <WeekStrip week={view.week} label={t("calendarThisWeek")} />
+      <WeekStrip week={view.week} label={t("calendarThisWeek")} onOpenDay={openDay} />
       {partialNote}
       {conflictNote}
 
@@ -192,19 +195,33 @@ export function CalendarResult({
                 <li
                   key={item.id}
                   data-testid={`calendar-result-item-${item.id}`}
-                  className="flex items-start gap-2 text-basis text-text-primary"
+                  className="flex items-center gap-2 text-basis text-text-primary"
                 >
                   {item.conflict ? (
                     <span aria-hidden className="text-state-warning">
                       ⚠
                     </span>
                   ) : null}
-                  <span>{item.text}</span>
+                  <button
+                    type="button"
+                    onClick={() => openDay(d.day)}
+                    data-testid={`calendar-result-open-${item.id}`}
+                    className="min-h-11 min-w-0 rounded-control text-left transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  >
+                    {item.text}
+                  </button>
                 </li>
               ))}
               {d.moreCount > 0 && (
                 <li className="text-support text-text-muted">
-                  {t("calendarMoreItems", { count: d.moreCount })}
+                  <button
+                    type="button"
+                    onClick={() => openDay(d.day)}
+                    data-testid={`calendar-result-more-${d.day}`}
+                    className="min-h-11 rounded-control text-left transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  >
+                    {t("calendarMoreItems", { count: d.moreCount })}
+                  </button>
                 </li>
               )}
             </ul>

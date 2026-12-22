@@ -6,7 +6,16 @@ import type { CalendarResultWeek } from "@/lib/planning/calendar-result";
  * worker confirmed every entry of the day. The calendar week's grammar,
  * small enough for the chat panel. Drawn from the loader's figures only.
  */
-export function WeekStrip({ week, label }: { week: CalendarResultWeek; label: string }) {
+export function WeekStrip({
+  week,
+  label,
+  onOpenDay,
+}: {
+  week: CalendarResultWeek;
+  label: string;
+  /** The person's own week: each bar opens its day. Absent = a picture. */
+  onOpenDay?: (day: string) => void;
+}) {
   return (
     <div
       className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface-1/50 p-3"
@@ -20,9 +29,10 @@ export function WeekStrip({ week, label }: { week: CalendarResultWeek; label: st
           </span>
         ) : null}
       </div>
-      <div className="grid grid-cols-7 items-end gap-1.5" aria-hidden>
-        {week.days.map((d, i) => (
-          <div key={d.day} className="flex flex-col items-center gap-1">
+      <div className="grid grid-cols-7 items-end gap-1.5" aria-hidden={onOpenDay ? undefined : true}>
+        {week.days.map((d, i) => {
+          const bar = (
+            <>
             <span className="h-[1.125rem] font-mono text-meta tabular-nums text-text-secondary">{d.hoursLabel ?? ""}</span>
             <div className="flex h-12 w-full items-end justify-center rounded bg-ink-800/50">
               {d.minutes > 0 ? (
@@ -37,8 +47,25 @@ export function WeekStrip({ week, label }: { week: CalendarResultWeek; label: st
             <span className={`font-mono text-meta uppercase tracking-label ${d.isToday ? "text-brand-blue" : "text-text-muted"}`}>
               {d.weekday}
             </span>
-          </div>
-        ))}
+            </>
+          );
+          return onOpenDay ? (
+            <button
+              key={d.day}
+              type="button"
+              onClick={() => onOpenDay(d.day)}
+              aria-label={[d.day, d.hoursLabel].filter(Boolean).join(" · ")}
+              className="flex min-w-0 flex-col items-center gap-1 rounded-control transition-colors hover:bg-ink-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              data-testid={`calendar-result-week-day-${d.day}`}
+            >
+              {bar}
+            </button>
+          ) : (
+            <div key={d.day} className="flex flex-col items-center gap-1">
+              {bar}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
