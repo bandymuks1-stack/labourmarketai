@@ -77,8 +77,8 @@ export function JournalRecordLines({
                 className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink-600/60 px-3 py-1.5 text-sm text-text-secondary last:border-b-0"
                 data-testid="journal-window-record"
               >
-                <span className="w-28 shrink-0 text-text-primary">{dayName(record.day) ?? record.day}</span>
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <span className="flex-1 text-text-primary sm:w-28 sm:flex-none">{dayName(record.day) ?? record.day}</span>
+                <span className="order-last min-w-0 basis-full [overflow-wrap:anywhere] empty:hidden sm:order-none sm:flex-1 sm:basis-0 sm:empty:block">
                   {record.work.mainActivity ? words.activity(record.work.mainActivity.key) : null}
                 </span>
                 <span className="tabular-nums text-text-primary">{time(record)}</span>
