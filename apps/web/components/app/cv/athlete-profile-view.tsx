@@ -72,7 +72,7 @@ const WORK_HISTORY_HREF = "/cv?tab=experience#cv-work-history";
 
 /** The records behind each figure, on the pages that already hold them. */
 const STAT_HREF: Readonly<Record<AthleteStat["key"], string>> = {
-  // The register of confirmed work: every confirmation, and nothing else.
+  // The register of confirmed work: these hours by record, then each confirmation.
   confirmed: "/cv?tab=reviews#cv-proof",
   total: WORK_HISTORY_HREF,
   journal: "/dashboard/journal",

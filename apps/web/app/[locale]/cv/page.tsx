@@ -44,6 +44,7 @@ import { Suspense } from "react";
 import { CvMarketReach } from "@/components/app/cv/cv-market-reach";
 import { bestEvidencedProfession } from "@/lib/opportunities/adjacent-directions";
 import { CvSkillOverview, CvEvidenceMix, CvProjectCards, CvTimeline, type CvSkillOverviewRow, type CvEvidenceSlice } from "@/components/app/cv/cv-overview-analytics";
+import { confirmedHoursRows } from "@/lib/cv/confirmed-hours";
 import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
 import { CARD_LINK_CLASS } from "@/components/ui/card-link";
 import { ScreenLink } from "@/components/app/cv/screen-link";
@@ -775,8 +776,9 @@ export default async function VerifiedCvPage({
   // former name bands as "Period: X"; any other relation is a separate legal
   // entity of the time — said so, with the organization that administers the
   // records today. The raw sheet label is never printed.
-  const periodLabelOf = (sourceLabel: string): string | null => {
-    const p = periodFor(sourceLabel, businessPeriods);
+  const periodLabelOf = (sourceLabel: string): string | null =>
+    periodBandOf(periodFor(sourceLabel, businessPeriods));
+  const periodBandOf = (p: (typeof businessPeriods)[number] | null | undefined): string | null => {
     if (!p) return null;
     if (FORMER_NAME_RELATIONS.has(p.legalEntityRelation)) return tOrgHist("periodBand", { label: p.label });
     return tOrgHist("legalEntityBand", {
@@ -818,6 +820,37 @@ export default async function VerifiedCvPage({
       c.automatic ? tTier("autoConfirmQualifier") : null,
       c.selfConfirmed ? tTier("selfConfirmQualifier") : null,
     ].filter(Boolean).join(" · ");
+  // THE CONFIRMED HOURS, by the record that holds them: the person's journal
+  // and the organizations' own records stay apart, each saying which it is.
+  const confirmedHours = confirmedHoursRows(experience).map(({ line: l, hours }) => {
+    const journal = l.source === "journal";
+    const title =
+      l.organizationName ??
+      (l.engagementContextId && endedUnnamed.has(l.engagementContextId) ? tJournal("unnamedOrganization.ended") : null) ??
+      l.projectName ?? l.place ?? l.label ?? tPremium("untitled");
+    const span = [...new Set([formatUtcDate(l.from, locale), formatUtcDate(l.to, locale)])].filter(Boolean).join(" – ");
+    const confirmations = journal
+      ? cv.proof.filter((c) => c.engagementId === l.engagementContextId && (c.projectId ?? null) === l.projectId)
+      : [];
+    return {
+      key: l.key,
+      source: l.source,
+      title,
+      hours,
+      shown: formatDuration(Math.round(hours * 100) / 100, "hours", durationLocale(locale), { splitFractions: false }),
+      detail: [
+        ...new Set([l.projectName, l.place]),
+        l.periodLabel ? periodBandOf(businessPeriods.find((p) => p.label === l.periodLabel)) : null,
+        span,
+      ].filter((v) => v && v !== title).join(" · "),
+      provenance: [
+        tPremium(journal ? "facts.recorded" : "facts.organization"),
+        confirmations.length > 0 && confirmations.every((c) => c.selfConfirmed) ? tTier("selfConfirmQualifier") : null,
+        l.contested ? tOrgHist("contested") : null,
+      ].filter(Boolean).join(" · "),
+      href: !journal && cv.organizationHistory?.length ? "/cv?tab=experience#cv-organization-history" : null,
+    };
+  });
   // Only a project page that already serves this person becomes a link.
   const openableProjects = new Set(
     projectRecords.worked.length > 0 ? (await listWorkerProjects()).map((p) => p.projectId) : [],
@@ -2199,8 +2232,30 @@ export default async function VerifiedCvPage({
         {/* Confirmed Work Proof — real confirmations only; role, never name. */}
         <section id="cv-proof" className="flex flex-col gap-2 scroll-mt-20" data-testid="cv-proof">
           <h2 className={sectionTitle}>{t("proofTitle")}</h2>
+          {confirmedHours.length > 0 ? (
+            <ul className="flex flex-col" data-testid="cv-confirmed-hours">
+              {confirmedHours.map((r) => (
+                <li
+                  key={r.key}
+                  className={`relative flex min-h-11 items-baseline justify-between gap-3 border-b border-ink-600 py-2 print:min-h-0 ${bodyText}`}
+                  data-testid="cv-confirmed-hours-row"
+                  data-source={r.source}
+                  data-hours={r.hours}
+                >
+                  <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
+                    <span className="font-medium">
+                      {r.href ? <ScreenLink href={r.href} className={ownRowLink}>{r.title}</ScreenLink> : r.title}
+                    </span>
+                    {r.detail ? <span className="text-xs text-text-secondary">{r.detail}</span> : null}
+                    <span className="text-xs text-text-muted">{r.provenance}</span>
+                  </span>
+                  <span className="shrink-0 font-medium tabular-nums">{r.shown}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {cv.proof.length === 0 ? (
-            <p className={`text-text-muted ${bodyText}`}>{t("proofEmpty")}</p>
+            confirmedHours.length > 0 ? null : <p className={`text-text-muted ${bodyText}`}>{t("proofEmpty")}</p>
           ) : (
             <table className={`w-full border-collapse ${bodyText}`}>
               <thead>

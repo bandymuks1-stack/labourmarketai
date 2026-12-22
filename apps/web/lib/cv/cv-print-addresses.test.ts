@@ -5,7 +5,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { CV_BLOCKS } from "@/components/app/cv/cv-block-tabs";
+import { CV_PROFILE_TEMPLATE, CV_TEMPLATES } from "@/lib/cv-export/templates";
 import type { VerifiedCvData } from "@/lib/cv-export/verified-cv";
+import { buildAthleteProfile, type AthleteCvInput } from "@/lib/cv/athlete-profile";
+import { deriveProfessionalExperience } from "@/lib/journal/professional-experience";
+import { deriveIndependentReviewResult } from "@/lib/journal/review-status";
+import { deriveWorkIntelligence, type WorkIntelligenceOrganizationPeriodRecord } from "@/lib/journal/work-intelligence";
 
 /**
  * THE PRINTED CV CARRIES NO ADDRESS OF THE PERSON'S OWN SPACE.
@@ -20,7 +26,7 @@ const SAVED_DAY = "2031-05-17";
 const PROJECT = "40000000-0000-4000-8000-000000000001";
 const JOB = "50000000-0000-4000-8000-000000000001";
 
-const state = vi.hoisted(() => ({ cv: null as unknown }));
+const state = vi.hoisted(() => ({ cv: null as unknown, work: null as unknown }));
 
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => undefined,
@@ -51,6 +57,7 @@ vi.mock("@/lib/cv/athlete-profile-read", () => ({
   readSeasonPhotos: async () => new Map(),
 }));
 vi.mock("@/lib/projects/worker-project-access", () => ({ listWorkerProjects: async () => [{ projectId: PROJECT }] }));
+vi.mock("@/lib/journal/work-intelligence-read", () => ({ loadOwnWorkIntelligence: async () => state.work }));
 vi.mock("@/lib/time/viewer-day", () => ({
   viewerWorkToday: async () => ({ todayIso: "2031-06-01", horizonIso: "2031-06-02" }),
 }));
@@ -112,7 +119,7 @@ const FULL = {
     hours: { total: 16, journal: 16, journalConfirmed: 16, organizationDays: 0, organizationPeriods: 0, notCounted: 0, capacityExcess: 0, organizationUnknown: false },
     from: "2031-05-01", to: "2031-05-02", lines: [], organizations: [], roles: [], durationPending: [],
     projects: [{ projectId: PROJECT, projectName: "Harbour roof", hours: 16, listedApartHours: 0, capacityExcessHours: 0, organizationName: "Roof Company", from: null, to: null }],
-    ledger: { byState: { actual: 0, reported: 0, estimated: 0, confirmed: 16 } },
+    ledger: { byState: { actual: 0, reported: 0, estimated: 0, confirmed: 16 }, lines: [] },
   },
   workMilestones: {
     asOfIso: "2031-06-01", yearStartIso: "2031-01-01", last365DaysStartIso: "2030-06-01",
@@ -126,8 +133,8 @@ const FULL = {
   proof: [confirmation("2031-05-01"), confirmation(null), confirmation(null), confirmation(null), confirmation(null)],
 } as unknown as VerifiedCvData;
 
-async function html(search: Record<string, string>): Promise<string> {
-  state.cv = FULL;
+async function html(search: Record<string, string>, cv: VerifiedCvData = FULL): Promise<string> {
+  state.cv = cv;
   const { default: Page } = await import("@/app/[locale]/cv/page");
   const page = await Page({ params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve(search) });
   const stream = await renderToReadableStream(
@@ -174,15 +181,25 @@ describe("the printed CV", () => {
     await import("@/app/[locale]/cv/page");
   }, 60_000);
 
-  for (const search of [{ tab: "experience" }, { tab: "reviews" }, { tab: "documents" }, { template: "compact" }, { template: "profile" }] as Record<string, string>[]) {
+  // Every tab of the page, and every template it prints in.
+  const views: Record<string, string>[] = [
+    ...CV_BLOCKS.map((tab) => ({ tab })),
+    ...[...CV_TEMPLATES.map((t) => t.id), CV_PROFILE_TEMPLATE].map((template) => ({ template })),
+  ];
+  for (const search of views) {
     it(`${JSON.stringify(search)}: no link of the page reaches paper, and every word does`, async () => {
+      state.work = workOf({ journalHours: 8, periods: [] });
       const seen = onPaper(await html(search));
       expect(seen.paperLinks).toEqual([]);
-      expect(seen.screenLinks.length).toBeGreaterThan(5);
+      // The Europass sheet links only its controls.
+      expect(seen.screenLinks.length).toBeGreaterThan(search.template === "eu" ? 0 : 5);
+      if (search.tab === "divisions") expect(seen.screenLinks.join()).toMatch(/dashboard\/journal\?entry=/);
       for (const words of ["Worker One", "Roof Company", "Roofer"]) expect(seen.paper).toContain(words);
       if (search.template === "profile") return;
-      for (const words of ["Ten years of roofs.", "Trade School", "Lietuvių", "Work at height", "Best crew", "Harbour roof"])
+      for (const words of ["Ten years of roofs.", "Trade School", "Lietuvių", "Work at height", "Best crew"])
         expect(seen.paper, words).toContain(words);
+      // Europass has no list of projects.
+      if (search.template !== "eu") expect(seen.paper).toContain("Harbour roof");
     });
   }
 
@@ -193,5 +210,93 @@ describe("the printed CV", () => {
     expect(filed).toHaveLength(6);
     expect(seen.paper).not.toContain(SAVED_DAY);
     expect(seen.paper).not.toContain("17 May 2031");
+  });
+});
+
+type Worked = { readonly journalHours: number; readonly periods: readonly { hours: number; attested: boolean; from: string; to: string }[] };
+
+/** One person's work: an own entry another party confirmed, and periods an
+ *  organization recorded about them. */
+function workOf(input: Worked) {
+  const day = "2031-05-01";
+  const metric = (slug: string, n: number | null, text: string | null, unit: string | null) => ({
+    metric_slug: slug, value_numeric: n, value_text: text, unit_slug: unit, source: "worker_input", created_at: `${day}T18:00:00Z`,
+  });
+  return deriveWorkIntelligence({
+    entries: input.journalHours > 0
+      ? [{
+          entryId: "e1", createdAt: `${day}T18:00:00Z`, engagementContextId: JOB, projectId: PROJECT, linkedSkillIds: [],
+          metrics: [metric("quantity", input.journalHours, null, "hours"), metric("work_date", null, day, null), metric("parsed_fragment", null, "1|Roof", null), metric("fragment_time", input.journalHours, "1", "hours"), metric("fragment_activity", null, "1|roofer", null)],
+          reviewResult: deriveIndependentReviewResult(
+            [{ confirmation_scope: { action: "confirm", decision: "approved" }, created_at: "2031-05-20T10:00:00Z", confirmer_role: "manager", confirmer_id: "someone-else" }],
+            "person",
+          ),
+        }]
+      : [],
+    skills: [],
+    todayIso: "2031-06-01",
+    focus: "all",
+    organizationRecords: [],
+    organizationPeriodRecords: input.periods.map((p, i) => ({
+      id: `r${i}`, periodStart: p.from, periodEnd: p.to, hours: p.hours, source: "import", organizationId: "org-1", provenance: "source",
+      context: {
+        project: null, place: { name: `Site ${i}` }, clients: [], otherParties: [], relationshipKind: "employee", activityKind: "work", effective: null, recordedAt: null,
+        source: { kind: "csv", supplierRole: "employer", supplierOrganizationId: "org-1", supplierName: "Timber Company", reconstructed: false, label: null },
+        proof: { concepts: [], attestedByRole: p.attested ? "employer" : null, contested: false },
+        hasDetail: false,
+      },
+    })) as unknown as WorkIntelligenceOrganizationPeriodRecord[],
+  });
+}
+
+const historyOf = (input: Worked) => deriveProfessionalExperience({ wi: workOf(input), relationships: [] });
+
+describe("the confirmed hours open the records they are made of", () => {
+  const ATTESTED = { hours: 90, attested: true, from: "2030-02-01", to: "2030-03-31" };
+  const CASES = [
+    { name: "journal only", journalHours: 8, periods: [], figure: 8, sources: ["journal"] },
+    { name: "an organization only", journalHours: 0, periods: [ATTESTED], figure: 90, sources: ["organization_period"] },
+    {
+      name: "journal and organizations, with a record nobody attested",
+      journalHours: 8,
+      periods: [ATTESTED, { hours: 40, attested: false, from: "2030-05-01", to: "2030-05-31" }],
+      figure: 98,
+      sources: ["journal", "organization_period"],
+    },
+  ];
+  for (const c of CASES) {
+    it(`${c.name}: the rows add up to the figure`, async () => {
+      const cv = {
+        ...FULL,
+        proof: c.journalHours > 0 ? [confirmation("2031-05-01")] : [],
+        professionalExperience: historyOf(c),
+      } as VerifiedCvData;
+      const profile = buildAthleteProfile({
+        cv: cv as unknown as AthleteCvInput,
+        names: { skill: String, profession: String, relationship: String, documentType: String, language: String },
+        place: null, portraitUrl: null, todayIso: "2031-06-01", readerIsThePerson: true,
+      });
+      expect(profile.stats.find((s) => s.key === "confirmed")).toMatchObject({ state: "value", value: c.figure });
+
+      const page = await html({ tab: "reviews" }, cv);
+      const register = page.slice(page.indexOf('data-testid="cv-proof"'));
+      const rows = [...register.matchAll(/data-testid="cv-confirmed-hours-row" data-source="([^"]+)" data-hours="([^"]+)"/g)];
+      expect(rows.map((r) => r[1]).sort()).toEqual(c.sources);
+      expect(rows.reduce((sum, r) => sum + Number(r[2]), 0)).toBe(c.figure);
+      expect(register).not.toContain("No linked records yet");
+      // Each row says whose record it is; the unattested one is not here.
+      const list = register.slice(0, register.indexOf("</ul>"));
+      expect(list.includes("in organisation records")).toBe(c.sources.includes("organization_period"));
+      expect(list.includes("recorded in your work journal")).toBe(c.sources.includes("journal"));
+      expect(list).not.toContain("Site 1");
+      expect(onPaper(page).paperLinks).toEqual([]);
+    });
+  }
+
+  it("with nothing confirmed the register says so", async () => {
+    const cv = { ...FULL, proof: [], professionalExperience: historyOf({ journalHours: 0, periods: [{ ...ATTESTED, attested: false }] }) } as VerifiedCvData;
+    const page = await html({ tab: "reviews" }, cv);
+    expect(page).toContain("No linked records yet");
+    expect(page).not.toContain('data-testid="cv-confirmed-hours"');
   });
 });
