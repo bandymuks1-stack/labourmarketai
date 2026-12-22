@@ -31,9 +31,9 @@ describe("a team on a project", () => {
 });
 
 describe("a stored need", () => {
-  it("opens its candidates from the title and from the waiting count", () => {
+  it("opens its candidates from the title, the waiting count and the matches link", () => {
     const src = read("components/app/demand-requests-readback.tsx");
-    expect(src.match(/href=\{scoutingHref\}/g)).toHaveLength(2);
+    expect(src.match(/href=\{scoutingHref\}/g)).toHaveLength(3);
     expect(src).toContain("{scoutable ? (");
   });
 });
