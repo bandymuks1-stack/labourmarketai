@@ -179,12 +179,33 @@ describe("pay statements route to the work card, seeking keeps find-work", () =>
     ["Uurloon 25 euro vanaf 1 mei", "hour", 25, null],
     ["Stawka godzinowa 100 euro od 1 marca", "hour", 100, null],
     ["My pay is 3000 euro from 2027", "month", 3000, null],
+    ["Hourly rate 20 euro, from Jan 15", "hour", 20, null],
+    ["Atlyginimas nuo sausio 2 500 eur", "month", 2500, null],
+    ["Salary from January 2 500 euro", "month", 2500, null],
+    ["Gehalt ab Januar 2 500 Euro", "month", 2500, null],
+    ["Salaris vanaf januari 2 800 euro", "month", 2800, null],
+    ["Atlyginimas nuo sausio 2 000 eur", "month", 2000, null],
+    ["I want from 2000, ideally 2500 euro salary", "month", 2000, null],
+    ["Valandinis 20 eur iki 25", "hour", 20, 25],
+    ["Stundenlohn 20€ - 25", "hour", 20, 25],
+    ["Stundenlohn 25 meine Vorstellung", "hour", 25, null],
+    ["Hourly rate 20 mainly", "hour", 20, null],
     ["I want 25 euro per hour, up to 10 hours a day", "hour", 25, null],
     ["Hourly pay from 20 to 25 EUR, from 1 January", "hour", 20, 25],
     ["Hourly min 18, ideally 20 eur", "hour", 18, null],
     ["My hourly pay may be 20 eur", "hour", 20, null],
   ])("%s", (s, unit, min, max) => {
     expect(readPayStatement(s)).toMatchObject({ kind: "pay", pay: { unit, min, max } });
+  });
+
+  // Two figures and no word that says which one is wanted: the chat asks.
+  it.each([
+    "Hourly rate between 20 and 25 euro",
+    "Valandinis tarp 20 ir 25 eur",
+    "Valandinis dabar 15 eur, noriu 20",
+    "Salary between 2000 and 2500 euro",
+  ])("%s → ask", (s) => {
+    expect(readPayStatement(s)).toEqual({ kind: "none" });
   });
 
   // Independent review of the pay unit: a rate said about something else must

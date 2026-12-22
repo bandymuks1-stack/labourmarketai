@@ -123,13 +123,16 @@ const CUR = String.raw`\s*(?:€|eur\w*|евро)?\s*`;
 
 // A day of the calendar is no pay: "20 EUR, from 1 January", "nuo sausio 15 d.",
 // "ab 1. März", "2027-01-15". Month names folded, by their stems.
-const MONTH = String.raw`(?<![\p{L}])(?:january|february|march|april|may|june|july|august|september|october|november|december|sausi|vasari|kov|baland|geguz|birzel|liep|rugpj|rugsej|spal|lapkr|gruodz|январ|феврал|март|апрел|ма[йия]|июн|июл|август|сентябр|октябр|ноябр|декабр|januar|februar|marz|mai|juni|juli|oktober|dezember|maart|mei|augustus|mars|maj|augusti|styczn|lutego|marca|kwietni|czerwc|lipca|sierpni|wrzesni|pazdziernik|listopad|grudni)\p{L}*`;
-const NOT_MONEY = String.raw`(?![\d.,]*\d|\s*(?:€|eur|евро|\/|per\b|в\s*час))`;
+const MONTH = String.raw`(?:(?<![\p{L}])(?:january|february|march|april|june|july|august|september|october|november|december|sausi|vasari|kov|baland|geguz|birzel|liep|rugpj|rugsej|spal|lapkr|gruodz|январ|феврал|март|апрел|июн|июл|август|сентябр|октябр|ноябр|декабр|januar|februar|marz|juni|juli|oktober|dezember|maart|augustus|augusti|styczn|lutego|marca|kwietni|czerwc|lipca|sierpni|wrzesni|pazdziernik|listopad|grudni)\p{L}*|(?<![\p{L}])(?:may|mai|mei|mars|maj[au]?|ма[йия]|jan|feb|aug|sept?|oct|okt|nov|dec|dez)(?!\p{L})\.?)`;
+const NOT_MONEY = String.raw`(?![\d.,]*\d|\s\d{3}(?!\d)|\s*(?:€|eur|евро|\/|per\b|в\s*час))`;
 const CALENDAR_DAYS = [
   String.raw`(?<!\d)(?:20\d\d[-.\/]\d{1,2}[-.\/]\d{1,2}|\d{1,2}[-.\/]\d{1,2}[-.\/]20\d\d)(?!\d)`,
   String.raw`(?<![\d.,])\d{1,2}(?:st|nd|rd|th|-?e|-?го)?\.?\s*(?:of\s+)?${MONTH}(?:\s+20\d\d(?!\d))?`,
   String.raw`${MONTH}\s+(?:the\s+)?\d{1,2}(?:st|nd|rd|th)?${NOT_MONEY}(?:\s*d(?:\.|ien\p{L}*))?`,
 ].map((source) => new RegExp(source, "gu"));
+
+/** Two figures said as one: "between 20 and 25", "15 arba 20". */
+const JOIN = /^\s*(?:€|eur\p{L}*|евро)?\s*(?:and|ir|und|en|i|a|och|и|or|arba|oder|of|lub|или|eller)\s*$/u;
 
 /** A bound said as money only: "from" and "iki" are said of days and places too. */
 const MONEY_BOUND = /(?:at\s+least|minimum|min\.?|maziausiai|ne\s+(?:maziau|daugiau)(?:\s+(?:kaip|nei))?|bent|daugiausia|max(?:imum)?\.?|минимум|максимум|не\s+(?:менее|более)|mindestens|hochstens|minimaal|maximaal|co\s+najmniej|maksymalnie|minst|lagst|hogst)\s*$/u;
@@ -161,15 +164,18 @@ export function readPayStatement(text: string): PayStatement {
   const timed = (!rate || rate === "month") && read.some((n) => n.time !== null && !n.time.rate);
   const unit: StatedPayUnit = rate ?? "month";
   const nums = read.filter((n) => (n.time === null ? !timed || euroBeside(q, n) : n.time.rate));
-  // Beside a figure with its euros a lone bare number is something else said in
-  // the same breath: "20 eur per hour, up to 10 hours a day",
-  // "3000 euro from 2027".
+  // Beside a figure with its euros, a bare number after "from" or "to" is said
+  // of something else ("20 eur per hour, from 1 or 2 weeks' notice"), and so is
+  // a year beside a monthly pay ("3000 euro from 2027"). Any other second
+  // number stays, and the chat asks which one is the pay.
   const priced = nums.some((n) => euroBeside(q, n));
-  const joined = (a: { end: number }, b: { at: number }) => new RegExp(String.raw`^\s*(?:-|–|—|${toWords}|och)\s*$`).test(q.slice(a.end, b.at));
+  const bounded = new RegExp(String.raw`(?:${fromWords}|${toWords})\s*$`);
+  const joined = (a: { end: number }, b: { at: number }) => JOIN.test(q.slice(a.end, b.at)) || new RegExp(String.raw`^${CUR}(?:-|–|—|${toWords})\s*$`).test(q.slice(a.end, b.at));
   const money = nums.filter((n, i) => {
     const before = q.slice(0, n.at);
+    const other = unit === "month" ? /^20[2-4]\d$/.test(q.slice(n.at, n.end)) : bounded.test(before);
     return (
-      !priced || (unit === "month" && !/^20\d\d$/.test(q.slice(n.at, n.end)) && n.value >= LOWEST.month) || euroBeside(q, n) || n.time?.rate || MONEY_BOUND.test(before) || payBefore.test(before) ||
+      !priced || !other || euroBeside(q, n) || n.time?.rate || MONEY_BOUND.test(before) || payBefore.test(before) ||
       (i > 0 && joined(nums[i - 1]!, n)) || (i + 1 < nums.length && joined(n, nums[i + 1]!))
     );
   });
