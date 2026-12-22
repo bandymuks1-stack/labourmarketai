@@ -9951,7 +9951,8 @@
       "end": "Zakończ teraz",
       "invalid": "Proszę sprawdzić datę i numer faktury.",
       "noOwner": "Ta organizacja nie ma właściciela.",
-      "hasSubscription": "Ta organizacja ma subskrypcję opłacaną kartą. Najpierw należy ją anulować w Stripe."
+      "hasSubscription": "Ta organizacja ma subskrypcję opłacaną kartą. Najpierw należy ją anulować w Stripe.",
+      "openCheckout": "Ta organizacja ma niedokończoną płatność kartą. Spróbuj ponownie za 45 minut."
     },
     "override": {
       "title": "Ręczny dostęp pilotażowy",

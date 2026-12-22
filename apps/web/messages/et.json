@@ -3142,7 +3142,8 @@
       "end": "Lõpeta kohe",
       "invalid": "Kontrollige kuupäeva ja arve numbrit.",
       "noOwner": "Sellel organisatsioonil pole omanikku.",
-      "hasSubscription": "Sellel organisatsioonil on kaardiga makstav tellimus. Tühistage see esmalt Stripe'is."
+      "hasSubscription": "Sellel organisatsioonil on kaardiga makstav tellimus. Tühistage see esmalt Stripe'is.",
+      "openCheckout": "Sellel organisatsioonil on lõpetamata kaardimakse. Proovige uuesti 45 minuti pärast."
     },
     "tax": {
       "title": "[EN] Stripe Tax review",

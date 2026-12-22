@@ -24,6 +24,12 @@
 --     (organization_has_subscription): that plan wins in the lookup, and the
 --     company would pay twice. 'none' counts too: a paid checkout whose
 --     subscription event has not arrived yet.
+--   * Refuses while a LIVE card checkout of the organization is unresolved
+--     (organization_has_open_checkout): its page can still be paid, or was paid
+--     and Stripe's event is on the way. 'open' ends by Stripe's completed /
+--     expired answer; 'superseded' is an operation replaced without that answer.
+--     Without one, both stop counting three days after the window closed
+--     (Stripe's retry period).
 --   * The plan slot (organization, plan, provider) may be held by an ended card
 --     subscription, a TEST row or the retired pilot pass. That row stays as
 --     history under the key the app already uses (retiredPlanKey in
@@ -50,6 +56,7 @@ returns text
 language plpgsql
 security definer
 set search_path = ''
+set lock_timeout = '3s'
 as $$
 declare
   v_invoice text := btrim(coalesce(p_invoice_reference, ''));
@@ -113,6 +120,20 @@ begin
   end if;
   if v_owner is null then
     raise exception 'organization_has_no_owner' using errcode = '22023';
+  end if;
+
+  -- No card checkout may start between this check and the commit. A checkout
+  -- waiting here is recorded after the plan, and the route then reads the plan
+  -- before it asks Stripe for a payment page. Read BEFORE the subscriptions: the
+  -- webhook writes the subscription first and completes the operation second, so
+  -- a checkout that is no longer unresolved here has its subscription below.
+  lock table public.billing_checkout_operations in share mode;
+  if exists (select 1 from public.billing_checkout_operations c
+              where c.scope_key = 'organization:' || p_organization_id::text
+                and c.test_mode = false
+                and c.status in ('open', 'superseded')
+                and c.expires_at > now() - interval '3 days') then
+    raise exception 'organization_has_open_checkout' using errcode = '22023';
   end if;
 
   if exists (select 1 from public.billing_subscriptions s

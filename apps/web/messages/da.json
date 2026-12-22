@@ -9490,7 +9490,8 @@
       "end": "Afslut nu",
       "invalid": "Kontrollér datoen og fakturanummeret.",
       "noOwner": "Organisationen har ingen ejer.",
-      "hasSubscription": "Organisationen har et abonnement med kortbetaling. Opsig det først i Stripe."
+      "hasSubscription": "Organisationen har et abonnement med kortbetaling. Opsig det først i Stripe.",
+      "openCheckout": "Organisationen har en uafsluttet kortbetaling. Prøv igen om 45 minutter."
     },
     "override": {
       "title": "Manuel pilotadgang",

@@ -64,6 +64,7 @@ vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openCheckoutOperation: vi.fn(),
   openPersonAddOnCheckoutOperation: vi.fn(),
   findOpenCheckoutForOtherPlan: vi.fn(async () => ({ kind: "none" })),
+  closeEndedOrganizationCheckouts: vi.fn(async () => 0),
   attachProviderSession: vi.fn(),
   markCheckoutOperationFailed: vi.fn(),
   expireCheckoutOperationBySession: vi.fn(),
