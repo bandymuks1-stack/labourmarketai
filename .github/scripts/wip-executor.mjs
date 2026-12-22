@@ -558,12 +558,12 @@ async function main() {
   const current = registry.claims.find((c) => c.item === request.item || c.branch === request.branch);
   const readFacts = () => {
     const pulls = pages(`repos/${REPO}/pulls?state=open&per_page=100`).map((pr) => ({
-      number: pr.number, state: pr.state, body: pr.body, created_at: pr.created_at,
+      number: pr.number, state: pr.state, draft: pr.draft, body: pr.body, created_at: pr.created_at,
       user: { id: pr.user?.id, login: pr.user?.login, type: pr.user?.type },
       head: { ref: pr.head.ref, sha: pr.head.sha, repo: { full_name: pr.head.repo?.full_name, id: pr.head.repo?.id } },
     })).sort((a, b) => a.number - b.number);
     // Same commit-provenance check as the read-only gates (fail closed).
-    loadDependabotEvidence(pulls, pages);
+    loadDependabotEvidence(pulls, pages, (path) => gh(["api", "-H", "Accept: application/vnd.github.raw+json", path]));
     const pullStates = {};
     if (current?.pull && !pulls.some((p) => p.number === current.pull)) pullStates[current.pull] = pullState(current.pull);
     return {

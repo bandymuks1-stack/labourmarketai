@@ -1,0 +1,1038 @@
+{
+ "note": "Public GitHub state of the work queue at 2026-12-22T01:43Z (open PRs, the signed register comment 7873288875 on #3265 and the owner's live lines it is signed over). Test data only; no credentials.",
+ "executor": {
+  "appId": 6117162,
+  "botId": 366559874,
+  "commentId": 7873288875,
+  "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAI5qRRPTGsu9ki9q4UahumcD+03qQHj0uZXsznFHGQ4A=\n-----END PUBLIC KEY-----\n",
+  "queueBaseline": {
+   "cutoverAt": "2026-12-08T00:00:00Z",
+   "historical": []
+  }
+ },
+ "comments": [
+  {
+   "id": 7458677244,
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "performed_via_github_app": null,
+   "created_at": "2026-12-06T14:04:02Z",
+   "updated_at": "2026-12-19T19:22:13Z",
+   "body": "WIP: OI-198 feat/cc/worker-forbid-reproposal 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d WAITING #4065@2026-12-10T14:54:52Z\nWIP: FN-7.15 fix/cc/checkout-amount-check 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d WAITING\nWIP: FN-1.3 test/cc/qa-walk-separate-addresses 01a245e0-3e69-7ca2-898c-39af20074ac2 WAITING\nWIP: OI-63 fix/cc/stripe-live-second-act-red 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d WAITING #2441@2026-12-19T13:24:07Z\nWIP: FN-3.26 fix/cc/manager-sees-work-tools 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d ACTIVE #4123@2026-12-19T13:31:43Z\nWIP: FN-4.16 fix/cc/booking-rpc-refuses-withdrawn 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d WAITING #3980@2026-12-10T18:44:52Z\nWIP: OI-195 fix/cc/offer-terms-always-seen 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d ACTIVE #4064@2026-12-10T13:27:50Z\nWIP: FN-13.14 ci/cc/wip-parked-draft-queue 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d WAITING #4055@2026-12-09T18:10:51Z\nWIP: FN-2.2 fix/cc/nonstop-review-decisions 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d WAITING #3903@2026-12-09T22:22:27Z\nWIP: FN-4.30 feat/cc/lane-h-agency-placement-terms 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d WAITING #3353@2026-12-13T15:35:51Z\nWIP: FN-3.6 fix/cc/move-refuses-team-only-assignment 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d WAITING\nWIP: FN-3.27 codex/company-history-project-workspace 01a245e0-3e69-7ca2-898c-39af20074ac2 WAITING\nWIP: FN-4.8 codex/public-need-worker-count 01a245e0-3e69-7ca2-898c-39af20074ac2 WAITING\nWIP: FN-13.10 ci/cc/wip-executor-enable 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d ACTIVE #4127@2026-12-19T18:22:45Z\nWIP: FN-3.14 fix/cc/move-simulation-workspace 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d ACTIVE #4128@2026-12-19T18:22:49Z\nWIP: FN-12.1 feat/cc/chat-drives-map 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d ACTIVE #4129@2026-12-19T18:22:52Z\nWIP: FN-2.4 fix/cc/one-ledger-counts 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d ACTIVE #4130@2026-12-19T18:22:56Z\nWIP: FN-3.43 fix/cc/untimed-work-not-zero-hours 79a9bfa8-42ea-4dc9-aa4b-739e0b23603d ACTIVE #4131@2026-12-19T18:22:59Z"
+  },
+  {
+   "id": 7873288875,
+   "issue_url": "https://api.github.com/repos/bandymuks1-stack/labourmarketai/issues/3265",
+   "user": {
+    "id": 366559874,
+    "login": "lm-wip-executor[bot]",
+    "type": "Bot"
+   },
+   "performed_via_github_app": {
+    "id": 6117162
+   },
+   "updated_at": "2026-12-21T21:18:54Z",
+   "body": "WIP-REGISTER-V1 {\"payload\":\"{\\\"repository\\\":\\\"bandymuks1-stack/labourmarketai\\\",\\\"issue\\\":3265,\\\"commentId\\\":7873288875,\\\"signedAt\\\":\\\"2026-12-21T21:18:54.050Z\\\",\\\"ownerDigest\\\":\\\"96c5a9c962c697960fdd80379dfe33fd71e6e0b26f0a525a7232f73df6763441\\\",\\\"claims\\\":[{\\\"item\\\":\\\"OI-198\\\",\\\"branch\\\":\\\"feat/cc/worker-forbid-reproposal\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"WAITING\\\",\\\"pull\\\":4065,\\\"openedAt\\\":\\\"2026-12-10T14:54:52Z\\\"},{\\\"item\\\":\\\"FN-7.15\\\",\\\"branch\\\":\\\"fix/cc/checkout-amount-check\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"WAITING\\\",\\\"pull\\\":null,\\\"openedAt\\\":null},{\\\"item\\\":\\\"FN-1.3\\\",\\\"branch\\\":\\\"test/cc/qa-walk-separate-addresses\\\",\\\"session\\\":\\\"01a245e0-3e69-7ca2-898c-39af20074ac2\\\",\\\"state\\\":\\\"WAITING\\\",\\\"pull\\\":null,\\\"openedAt\\\":null},{\\\"item\\\":\\\"OI-63\\\",\\\"branch\\\":\\\"fix/cc/stripe-live-second-act-red\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"WAITING\\\",\\\"pull\\\":2441,\\\"openedAt\\\":\\\"2026-12-19T13:24:07Z\\\"},{\\\"item\\\":\\\"FN-3.26\\\",\\\"branch\\\":\\\"fix/cc/manager-sees-work-tools\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"ACTIVE\\\",\\\"pull\\\":4123,\\\"openedAt\\\":\\\"2026-12-19T13:31:43Z\\\"},{\\\"item\\\":\\\"FN-4.16\\\",\\\"branch\\\":\\\"fix/cc/booking-rpc-refuses-withdrawn\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"WAITING\\\",\\\"pull\\\":3980,\\\"openedAt\\\":\\\"2026-12-10T18:44:52Z\\\"},{\\\"item\\\":\\\"OI-195\\\",\\\"branch\\\":\\\"fix/cc/offer-terms-always-seen\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"ACTIVE\\\",\\\"pull\\\":4064,\\\"openedAt\\\":\\\"2026-12-10T13:27:50Z\\\"},{\\\"item\\\":\\\"FN-13.14\\\",\\\"branch\\\":\\\"ci/cc/wip-parked-draft-queue\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"WAITING\\\",\\\"pull\\\":4055,\\\"openedAt\\\":\\\"2026-12-09T18:10:51Z\\\"},{\\\"item\\\":\\\"FN-2.2\\\",\\\"branch\\\":\\\"fix/cc/nonstop-review-decisions\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"WAITING\\\",\\\"pull\\\":3903,\\\"openedAt\\\":\\\"2026-12-09T22:22:27Z\\\"},{\\\"item\\\":\\\"FN-4.30\\\",\\\"branch\\\":\\\"feat/cc/lane-h-agency-placement-terms\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"WAITING\\\",\\\"pull\\\":3353,\\\"openedAt\\\":\\\"2026-12-13T15:35:51Z\\\"},{\\\"item\\\":\\\"FN-3.27\\\",\\\"branch\\\":\\\"codex/company-history-project-workspace\\\",\\\"session\\\":\\\"01a245e0-3e69-7ca2-898c-39af20074ac2\\\",\\\"state\\\":\\\"WAITING\\\",\\\"pull\\\":null,\\\"openedAt\\\":null},{\\\"item\\\":\\\"FN-4.8\\\",\\\"branch\\\":\\\"codex/public-need-worker-count\\\",\\\"session\\\":\\\"01a245e0-3e69-7ca2-898c-39af20074ac2\\\",\\\"state\\\":\\\"WAITING\\\",\\\"pull\\\":null,\\\"openedAt\\\":null},{\\\"item\\\":\\\"FN-13.4\\\",\\\"branch\\\":\\\"perf/cc/access-check-plan-cache\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"ACTIVE\\\",\\\"pull\\\":4158,\\\"openedAt\\\":\\\"2026-12-21T11:16:02Z\\\"},{\\\"item\\\":\\\"FN-12.1\\\",\\\"branch\\\":\\\"feat/cc/map-project-crew\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"ACTIVE\\\",\\\"pull\\\":4165,\\\"openedAt\\\":\\\"2026-12-21T16:21:36Z\\\"},{\\\"item\\\":\\\"FN-2.4\\\",\\\"branch\\\":\\\"fix/cc/cv-skill-time-visible\\\",\\\"session\\\":\\\"79a9bfa8-42ea-4dc9-aa4b-739e0b23603d\\\",\\\"state\\\":\\\"ACTIVE\\\",\\\"pull\\\":4166,\\\"openedAt\\\":\\\"2026-12-21T16:26:44Z\\\"}]}\",\"signature\":\"fim5cShyx-GuSFTraQSLEeueaRBKW4cyQFXJg6lq-Z0ducn7sTSU7KNr7xCxDUICeWYVf9l8YfaMMuWeLlvCCQ\"}"
+  }
+ ],
+ "pulls": [
+  {
+   "number": 4181,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T23:21:05Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-3.1",
+   "head": {
+    "ref": "perf/cc/company-home-first-paint",
+    "sha": "b690ac87573af4b38c8588d1ed17ded50f6e4e1b",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-22T01:40:28Z"
+    },
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-22T01:43:21Z"
+    }
+   ]
+  },
+  {
+   "number": 4180,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T22:14:03Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-7.15",
+   "head": {
+    "ref": "fix/cc/signed-in-clarity",
+    "sha": "6b38a25f09535adf124e1c78fe2a8672c9c1af41",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-21T23:25:56Z"
+    }
+   ]
+  },
+  {
+   "number": 4179,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T22:11:49Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-7.1",
+   "head": {
+    "ref": "fix/cc/public-sales-path",
+    "sha": "6fd20109b0fef39cc16988453bcad8979b02e47b",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-21T23:22:55Z"
+    }
+   ]
+  },
+  {
+   "number": 4178,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T22:10:22Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-2.34",
+   "head": {
+    "ref": "feat/cc/crew-hours-export",
+    "sha": "c501f0c8b62fa7359810e247117286522ae17a54",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-21T23:22:54Z"
+    }
+   ]
+  },
+  {
+   "number": 4177,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T22:06:41Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-13.10",
+   "head": {
+    "ref": "chore/cc/dependency-security-1221",
+    "sha": "066bdfab747e61e1898832834e0c5a3c505b3c3a",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": []
+  },
+  {
+   "number": 4176,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T21:54:08Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-13.1",
+   "head": {
+    "ref": "ci/cc/deploy-retry-fresh-runner",
+    "sha": "e3770c5fdccf573fb79166287ae320c104d40582",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-21T23:58:36Z"
+    }
+   ]
+  },
+  {
+   "number": 4175,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T21:38:59Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-4.4",
+   "head": {
+    "ref": "fix/cc/swedish-feed-slices",
+    "sha": "564e8756c3f8b2aa18efe1c285e3b63e9816a520",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-21T21:57:18Z"
+    }
+   ]
+  },
+  {
+   "number": 4174,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T21:31:34Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-1.9",
+   "head": {
+    "ref": "claude/ledger-apply-20261221-14450",
+    "sha": "340ff72270c6bbcaaea7ffbd8ac7de10e5dab84d",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-21T21:53:38Z"
+    }
+   ]
+  },
+  {
+   "number": 4173,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T21:10:08Z",
+   "user": {
+    "id": 49699333,
+    "login": "dependabot[bot]",
+    "type": "Bot"
+   },
+   "body": "",
+   "head": {
+    "ref": "dependabot/npm_and_yarn/types/node-20.19.43",
+    "sha": "4c3441ccd34191b761411439fb0d64e40df72a0e",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [],
+   "commits": [
+    {
+     "sha": "4c3441ccd34191b761411439fb0d64e40df72a0e",
+     "author": {
+      "id": 49699333,
+      "login": "dependabot[bot]",
+      "type": "Bot"
+     },
+     "committer": {
+      "id": 19864447,
+      "login": "web-flow",
+      "type": "User"
+     },
+     "commit": {
+      "verification": {
+       "verified": true
+      }
+     }
+    }
+   ],
+   "files": [
+    {
+     "filename": "pnpm-lock.yaml",
+     "status": "modified"
+    }
+   ]
+  },
+  {
+   "number": 4172,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T21:09:35Z",
+   "user": {
+    "id": 49699333,
+    "login": "dependabot[bot]",
+    "type": "Bot"
+   },
+   "body": "",
+   "head": {
+    "ref": "dependabot/npm_and_yarn/dev-tooling-369ed618f6",
+    "sha": "d9f91f3a9ab689e9027550fe439f7816d336f9af",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [],
+   "commits": [
+    {
+     "sha": "d9f91f3a9ab689e9027550fe439f7816d336f9af",
+     "author": {
+      "id": 49699333,
+      "login": "dependabot[bot]",
+      "type": "Bot"
+     },
+     "committer": {
+      "id": 19864447,
+      "login": "web-flow",
+      "type": "User"
+     },
+     "commit": {
+      "verification": {
+       "verified": true
+      }
+     }
+    }
+   ],
+   "files": [
+    {
+     "filename": "apps/web/package.json",
+     "status": "modified",
+     "patch": "@@ -72,9 +72,9 @@\n     \"autoprefixer\": \"^10.5.0\",\n     \"eslint\": \"^9\",\n     \"eslint-config-next\": \"15.5.29\",\n-    \"eslint-config-prettier\": \"^10.1.9\",\n+    \"eslint-config-prettier\": \"^10.2.0\",\n     \"postcss\": \"^8.5.15\",\n-    \"prettier\": \"^3.10.2\",\n+    \"prettier\": \"^3.10.3\",\n     \"sharp\": \"^0.35.4\",\n     \"tailwindcss\": \"^3.4.19\",\n     \"topojson-client\": \"^3.1.0\","
+    },
+    {
+     "filename": "pnpm-lock.yaml",
+     "status": "modified"
+    }
+   ],
+   "manifests": {
+    "apps/web/package.json": "{\n  \"name\": \"web\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"next dev\",\n    \"build\": \"next build\",\n    \"start\": \"next start\",\n    \"lint\": \"eslint\",\n    \"typecheck\": \"tsc --noEmit\",\n    \"test\": \"vitest run\",\n    \"format\": \"prettier --write .\",\n    \"placeholders:list\": \"tsx scripts/placeholders.ts list\",\n    \"placeholders:pending\": \"tsx scripts/placeholders.ts pending\",\n    \"placeholders:check\": \"tsx scripts/placeholders.ts check\",\n    \"placeholders:promote\": \"tsx scripts/placeholders.ts promote\",\n    \"check:constitution\": \"tsx scripts/check-constitution.ts\",\n    \"check:fit-signal-copy\": \"tsx scripts/check-fit-signal-copy.ts\",\n    \"check:pilot-honesty-copy\": \"tsx scripts/check-pilot-honesty-copy.ts\",\n    \"check:pricing-honesty-copy\": \"tsx scripts/check-pricing-honesty-copy.ts\",\n    \"check:worker-plain-language\": \"tsx scripts/check-worker-plain-language-copy.ts\",\n    \"check:db-validation-readiness\": \"tsx scripts/check-local-db-validation-readiness.ts\",\n    \"check:migration-0022-static-preview\": \"tsx scripts/check-migration-0022-static-preview.ts\",\n    \"check:primary-route-smoke\": \"tsx scripts/check-primary-route-smoke.ts\",\n    \"check:i18n-debt\": \"tsx scripts/check-i18n-debt.ts\",\n    \"check:public-seo-indexing\": \"tsx scripts/check-public-seo-indexing.ts\",\n    \"recognition:unknown-report\": \"tsx scripts/recognition-unknown-report.ts\",\n    \"skills:evidence-report\": \"tsx scripts/skills-evidence-report.ts\",\n    \"db:fixtures:local\": \"tsx scripts/db-fixtures-local.ts\",\n    \"admin:promote\": \"tsx scripts/admin-promote.ts\",\n    \"admin:grant-superadmin\": \"tsx scripts/admin-grant-superadmin.ts\",\n    \"generate-pilot-owner-brief\": \"tsx scripts/generate-pilot-owner-brief.ts\",\n    \"generate-activation-report\": \"tsx scripts/generate-activation-report.ts\",\n    \"e2e\": \"playwright test\",\n    \"e2e:local\": \"tsx scripts/e2e-local.ts\",\n    \"e2e:install\": \"playwright install chromium\",\n    \"dev:acceptance\": \"tsx scripts/dev-acceptance.ts\",\n    \"prod-qa:gate\": \"tsx scripts/prod-qa-gate.ts\",\n    \"prod-qa:revoke\": \"tsx scripts/prod-qa-gate.ts --revoke\",\n    \"supply-feed:emit\": \"tsx scripts/emit-first-party-supply-feed.ts\",\n    \"icons:generate\": \"tsx scripts/generate-icons.mts\"\n  },\n  \"dependencies\": {\n    \"@anthropic-ai/sdk\": \"^0.104.1\",\n    \"@react-three/fiber\": \"^9.8.1\",\n    \"@supabase/ssr\": \"^0.10.3\",\n    \"@supabase/supabase-js\": \"^2.119.2\",\n    \"exceljs\": \"^4.4.0\",\n    \"framer-motion\": \"^12.43.0\",\n    \"leaflet\": \"^1.9.4\",\n    \"lucide-react\": \"^1.16.0\",\n    \"mammoth\": \"^1.13.0\",\n    \"next\": \"15.5.29\",\n    \"next-intl\": \"^4.14.1\",\n    \"react\": \"19.3.1\",\n    \"react-dom\": \"19.3.1\",\n    \"server-only\": \"^0.0.1\",\n    \"stripe\": \"^22.2.1\",\n    \"three\": \"^0.180.0\",\n    \"unpdf\": \"^1.6.2\",\n    \"zod\": \"^4.4.3\"\n  },\n  \"devDependencies\": {\n    \"@eslint/eslintrc\": \"^3\",\n    \"@playwright/test\": \"^1.62.1\",\n    \"@types/leaflet\": \"^1.9.21\",\n    \"@types/node\": \"^20\",\n    \"@types/react\": \"^19\",\n    \"@types/react-dom\": \"^19\",\n    \"@types/three\": \"^0.180.0\",\n    \"@types/topojson-client\": \"^3.1.5\",\n    \"autoprefixer\": \"^10.5.0\",\n    \"eslint\": \"^9\",\n    \"eslint-config-next\": \"15.5.29\",\n    \"eslint-config-prettier\": \"^10.2.0\",\n    \"postcss\": \"^8.5.15\",\n    \"prettier\": \"^3.10.3\",\n    \"sharp\": \"^0.35.4\",\n    \"tailwindcss\": \"^3.4.19\",\n    \"topojson-client\": \"^3.1.0\",\n    \"tsx\": \"^4.22.3\",\n    \"typescript\": \"^5\",\n    \"vitest\": \"^4.1.12\",\n    \"world-atlas\": \"^2.0.2\"\n  }\n}\n"
+   }
+  },
+  {
+   "number": 4171,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T21:08:10Z",
+   "user": {
+    "id": 49699333,
+    "login": "dependabot[bot]",
+    "type": "Bot"
+   },
+   "body": "",
+   "head": {
+    "ref": "dependabot/npm_and_yarn/next-framework-4f51c826d1",
+    "sha": "1fff7c1f47d8ef646d57dbcc48155470dc2119b3",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [],
+   "commits": [
+    {
+     "sha": "1fff7c1f47d8ef646d57dbcc48155470dc2119b3",
+     "author": {
+      "id": 49699333,
+      "login": "dependabot[bot]",
+      "type": "Bot"
+     },
+     "committer": {
+      "id": 19864447,
+      "login": "web-flow",
+      "type": "User"
+     },
+     "commit": {
+      "verification": {
+       "verified": true
+      }
+     }
+    }
+   ],
+   "files": [
+    {
+     "filename": "apps/web/package.json",
+     "status": "modified",
+     "patch": "@@ -71,7 +71,7 @@\n     \"@types/topojson-client\": \"^3.1.5\",\n     \"autoprefixer\": \"^10.5.0\",\n     \"eslint\": \"^9\",\n-    \"eslint-config-next\": \"15.5.29\",\n+    \"eslint-config-next\": \"15.5.31\",\n     \"eslint-config-prettier\": \"^10.1.9\",\n     \"postcss\": \"^8.5.15\",\n     \"prettier\": \"^3.10.2\","
+    },
+    {
+     "filename": "pnpm-lock.yaml",
+     "status": "modified"
+    }
+   ],
+   "manifests": {
+    "apps/web/package.json": "{\n  \"name\": \"web\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"next dev\",\n    \"build\": \"next build\",\n    \"start\": \"next start\",\n    \"lint\": \"eslint\",\n    \"typecheck\": \"tsc --noEmit\",\n    \"test\": \"vitest run\",\n    \"format\": \"prettier --write .\",\n    \"placeholders:list\": \"tsx scripts/placeholders.ts list\",\n    \"placeholders:pending\": \"tsx scripts/placeholders.ts pending\",\n    \"placeholders:check\": \"tsx scripts/placeholders.ts check\",\n    \"placeholders:promote\": \"tsx scripts/placeholders.ts promote\",\n    \"check:constitution\": \"tsx scripts/check-constitution.ts\",\n    \"check:fit-signal-copy\": \"tsx scripts/check-fit-signal-copy.ts\",\n    \"check:pilot-honesty-copy\": \"tsx scripts/check-pilot-honesty-copy.ts\",\n    \"check:pricing-honesty-copy\": \"tsx scripts/check-pricing-honesty-copy.ts\",\n    \"check:worker-plain-language\": \"tsx scripts/check-worker-plain-language-copy.ts\",\n    \"check:db-validation-readiness\": \"tsx scripts/check-local-db-validation-readiness.ts\",\n    \"check:migration-0022-static-preview\": \"tsx scripts/check-migration-0022-static-preview.ts\",\n    \"check:primary-route-smoke\": \"tsx scripts/check-primary-route-smoke.ts\",\n    \"check:i18n-debt\": \"tsx scripts/check-i18n-debt.ts\",\n    \"check:public-seo-indexing\": \"tsx scripts/check-public-seo-indexing.ts\",\n    \"recognition:unknown-report\": \"tsx scripts/recognition-unknown-report.ts\",\n    \"skills:evidence-report\": \"tsx scripts/skills-evidence-report.ts\",\n    \"db:fixtures:local\": \"tsx scripts/db-fixtures-local.ts\",\n    \"admin:promote\": \"tsx scripts/admin-promote.ts\",\n    \"admin:grant-superadmin\": \"tsx scripts/admin-grant-superadmin.ts\",\n    \"generate-pilot-owner-brief\": \"tsx scripts/generate-pilot-owner-brief.ts\",\n    \"generate-activation-report\": \"tsx scripts/generate-activation-report.ts\",\n    \"e2e\": \"playwright test\",\n    \"e2e:local\": \"tsx scripts/e2e-local.ts\",\n    \"e2e:install\": \"playwright install chromium\",\n    \"dev:acceptance\": \"tsx scripts/dev-acceptance.ts\",\n    \"prod-qa:gate\": \"tsx scripts/prod-qa-gate.ts\",\n    \"prod-qa:revoke\": \"tsx scripts/prod-qa-gate.ts --revoke\",\n    \"supply-feed:emit\": \"tsx scripts/emit-first-party-supply-feed.ts\",\n    \"icons:generate\": \"tsx scripts/generate-icons.mts\"\n  },\n  \"dependencies\": {\n    \"@anthropic-ai/sdk\": \"^0.104.1\",\n    \"@react-three/fiber\": \"^9.8.1\",\n    \"@supabase/ssr\": \"^0.10.3\",\n    \"@supabase/supabase-js\": \"^2.119.2\",\n    \"exceljs\": \"^4.4.0\",\n    \"framer-motion\": \"^12.43.0\",\n    \"leaflet\": \"^1.9.4\",\n    \"lucide-react\": \"^1.16.0\",\n    \"mammoth\": \"^1.13.0\",\n    \"next\": \"15.5.29\",\n    \"next-intl\": \"^4.14.1\",\n    \"react\": \"19.3.1\",\n    \"react-dom\": \"19.3.1\",\n    \"server-only\": \"^0.0.1\",\n    \"stripe\": \"^22.2.1\",\n    \"three\": \"^0.180.0\",\n    \"unpdf\": \"^1.6.2\",\n    \"zod\": \"^4.4.3\"\n  },\n  \"devDependencies\": {\n    \"@eslint/eslintrc\": \"^3\",\n    \"@playwright/test\": \"^1.62.1\",\n    \"@types/leaflet\": \"^1.9.21\",\n    \"@types/node\": \"^20\",\n    \"@types/react\": \"^19\",\n    \"@types/react-dom\": \"^19\",\n    \"@types/three\": \"^0.180.0\",\n    \"@types/topojson-client\": \"^3.1.5\",\n    \"autoprefixer\": \"^10.5.0\",\n    \"eslint\": \"^9\",\n    \"eslint-config-next\": \"15.5.31\",\n    \"eslint-config-prettier\": \"^10.1.9\",\n    \"postcss\": \"^8.5.15\",\n    \"prettier\": \"^3.10.2\",\n    \"sharp\": \"^0.35.4\",\n    \"tailwindcss\": \"^3.4.19\",\n    \"topojson-client\": \"^3.1.0\",\n    \"tsx\": \"^4.22.3\",\n    \"typescript\": \"^5\",\n    \"vitest\": \"^4.1.12\",\n    \"world-atlas\": \"^2.0.2\"\n  }\n}\n"
+   }
+  },
+  {
+   "number": 4170,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T21:05:31Z",
+   "user": {
+    "id": 49699333,
+    "login": "dependabot[bot]",
+    "type": "Bot"
+   },
+   "body": "",
+   "head": {
+    "ref": "dependabot/github_actions/supabase/setup-cli-3.2.0",
+    "sha": "02a1f8facde41f80fa2be763f4bfe7e626bd27a0",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [],
+   "commits": [
+    {
+     "sha": "02a1f8facde41f80fa2be763f4bfe7e626bd27a0",
+     "author": {
+      "id": 49699333,
+      "login": "dependabot[bot]",
+      "type": "Bot"
+     },
+     "committer": {
+      "id": 19864447,
+      "login": "web-flow",
+      "type": "User"
+     },
+     "commit": {
+      "verification": {
+       "verified": true
+      }
+     }
+    }
+   ],
+   "files": [
+    {
+     "filename": ".github/workflows/android-need-isolated.yml",
+     "status": "modified",
+     "patch": "@@ -138,7 +138,7 @@ jobs:\n         run: pnpm install --frozen-lockfile\n \n       - name: Set up Supabase CLI\n-        uses: supabase/setup-cli@b60b5899c73b63a2d2d651b1e90db8d4c9392f51 # v1.6.0\n+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0\n         with:\n           version: 2.116.0\n "
+    },
+    {
+     "filename": ".github/workflows/billing-isolated.yml",
+     "status": "modified",
+     "patch": "@@ -103,7 +103,7 @@ jobs:\n         run: pnpm install --frozen-lockfile --filter=!mobile\n \n       - name: Set up Supabase CLI\n-        uses: supabase/setup-cli@b60b5899c73b63a2d2d651b1e90db8d4c9392f51 # v1.6.0\n+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0\n         with:\n           version: 2.116.0\n "
+    },
+    {
+     "filename": ".github/workflows/signup-isolated.yml",
+     "status": "modified",
+     "patch": "@@ -177,7 +177,7 @@ jobs:\n         run: pnpm install --frozen-lockfile --filter=!mobile\n \n       - name: Set up Supabase CLI\n-        uses: supabase/setup-cli@b60b5899c73b63a2d2d651b1e90db8d4c9392f51 # v1.6.0\n+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0\n         with:\n           version: 2.116.0\n "
+    }
+   ]
+  },
+  {
+   "number": 4158,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-21T11:16:02Z",
+   "user": {
+    "id": 371111457,
+    "login": "labourmarketai-claude[bot]",
+    "type": "Bot"
+   },
+   "body": "Work item: FN-13.4",
+   "head": {
+    "ref": "perf/cc/access-check-plan-cache",
+    "sha": "b9734aafdf12f9ec141f5980f8ef7b4cbb0ce53c",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": []
+  },
+  {
+   "number": 4123,
+   "state": "open",
+   "draft": true,
+   "created_at": "2026-12-19T13:31:43Z",
+   "user": {
+    "id": 368165082,
+    "login": "labourmarketai-codex[bot]",
+    "type": "Bot"
+   },
+   "body": "Work item: FN-3.26",
+   "head": {
+    "ref": "fix/cc/manager-sees-work-tools",
+    "sha": "7717d2b26c309a51bb5e734859fde0e9b3e59ed1",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": []
+  },
+  {
+   "number": 4098,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-14T21:09:04Z",
+   "user": {
+    "id": 49699333,
+    "login": "dependabot[bot]",
+    "type": "Bot"
+   },
+   "body": "",
+   "head": {
+    "ref": "dependabot/npm_and_yarn/expo-constants-57.0.25",
+    "sha": "05a098334e088f0236db7aa0d59ec408a319de64",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [],
+   "commits": [
+    {
+     "sha": "05a098334e088f0236db7aa0d59ec408a319de64",
+     "author": {
+      "id": 49699333,
+      "login": "dependabot[bot]",
+      "type": "Bot"
+     },
+     "committer": {
+      "id": 19864447,
+      "login": "web-flow",
+      "type": "User"
+     },
+     "commit": {
+      "verification": {
+       "verified": true
+      }
+     }
+    }
+   ],
+   "files": [
+    {
+     "filename": "apps/mobile/package.json",
+     "status": "modified",
+     "patch": "@@ -19,7 +19,7 @@\n     \"@labourmarket/client-core\": \"workspace:*\",\n     \"@supabase/supabase-js\": \"^2.119.2\",\n     \"expo\": \"~57.0.33\",\n-    \"expo-constants\": \"~57.0.16\",\n+    \"expo-constants\": \"~57.0.25\",\n     \"expo-linking\": \"~57.0.8\",\n     \"expo-localization\": \"~57.0.1\",\n     \"expo-router\": \"~57.0.17\","
+    },
+    {
+     "filename": "pnpm-lock.yaml",
+     "status": "modified"
+    }
+   ],
+   "manifests": {
+    "apps/mobile/package.json": "{\n  \"name\": \"mobile\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"main\": \"expo-router/entry\",\n  \"scripts\": {\n    \"start\": \"expo start\",\n    \"android\": \"expo run:android\",\n    \"ios\": \"expo run:ios\",\n    \"web\": \"expo start --web\",\n    \"typecheck\": \"tsc --noEmit\",\n    \"bundle:android\": \"expo export --platform android --output-dir .expo-export\",\n    \"prebuild:android\": \"expo prebuild --platform android --no-install\",\n    \"prebuild:ios\": \"expo prebuild --platform ios --no-install\",\n    \"doctor\": \"npx --yes expo-doctor@latest\"\n  },\n  \"dependencies\": {\n    \"@expo/metro-runtime\": \"~57.0.18\",\n    \"@labourmarket/client-core\": \"workspace:*\",\n    \"@supabase/supabase-js\": \"^2.119.2\",\n    \"expo\": \"~57.0.33\",\n    \"expo-constants\": \"~57.0.25\",\n    \"expo-linking\": \"~57.0.8\",\n    \"expo-localization\": \"~57.0.1\",\n    \"expo-router\": \"~57.0.17\",\n    \"expo-secure-store\": \"~57.0.2\",\n    \"expo-splash-screen\": \"~57.0.10\",\n    \"expo-status-bar\": \"~57.0.1\",\n    \"expo-system-ui\": \"~57.0.4\",\n    \"react\": \"19.2.3\",\n    \"react-dom\": \"19.2.3\",\n    \"react-native\": \"0.86.3\",\n    \"react-native-reanimated\": \"4.5.1\",\n    \"react-native-safe-area-context\": \"~5.9.1\",\n    \"react-native-screens\": \"~4.27.0\",\n    \"react-native-web\": \"~0.21.2\",\n    \"react-native-worklets\": \"0.10.1\"\n  },\n  \"devDependencies\": {\n    \"@types/react\": \"~19.2.2\",\n    \"typescript\": \"~6.0.3\"\n  }\n}\n"
+   }
+  },
+  {
+   "number": 4097,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-14T21:08:31Z",
+   "user": {
+    "id": 49699333,
+    "login": "dependabot[bot]",
+    "type": "Bot"
+   },
+   "body": "",
+   "head": {
+    "ref": "dependabot/npm_and_yarn/zod-4.6.7",
+    "sha": "2d49e6f6b8879430cfc534bca8773c1468c17528",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [],
+   "commits": [
+    {
+     "sha": "2d49e6f6b8879430cfc534bca8773c1468c17528",
+     "author": {
+      "id": 49699333,
+      "login": "dependabot[bot]",
+      "type": "Bot"
+     },
+     "committer": {
+      "id": 19864447,
+      "login": "web-flow",
+      "type": "User"
+     },
+     "commit": {
+      "verification": {
+       "verified": true
+      }
+     }
+    }
+   ],
+   "files": [
+    {
+     "filename": "apps/web/package.json",
+     "status": "modified",
+     "patch": "@@ -58,7 +58,7 @@\n     \"stripe\": \"^22.2.1\",\n     \"three\": \"^0.180.0\",\n     \"unpdf\": \"^1.6.2\",\n-    \"zod\": \"^4.4.3\"\n+    \"zod\": \"^4.6.7\"\n   },\n   \"devDependencies\": {\n     \"@eslint/eslintrc\": \"^3\","
+    },
+    {
+     "filename": "pnpm-lock.yaml",
+     "status": "modified"
+    }
+   ],
+   "manifests": {
+    "apps/web/package.json": "{\n  \"name\": \"web\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"next dev\",\n    \"build\": \"next build\",\n    \"start\": \"next start\",\n    \"lint\": \"eslint\",\n    \"typecheck\": \"tsc --noEmit\",\n    \"test\": \"vitest run\",\n    \"format\": \"prettier --write .\",\n    \"placeholders:list\": \"tsx scripts/placeholders.ts list\",\n    \"placeholders:pending\": \"tsx scripts/placeholders.ts pending\",\n    \"placeholders:check\": \"tsx scripts/placeholders.ts check\",\n    \"placeholders:promote\": \"tsx scripts/placeholders.ts promote\",\n    \"check:constitution\": \"tsx scripts/check-constitution.ts\",\n    \"check:fit-signal-copy\": \"tsx scripts/check-fit-signal-copy.ts\",\n    \"check:pilot-honesty-copy\": \"tsx scripts/check-pilot-honesty-copy.ts\",\n    \"check:pricing-honesty-copy\": \"tsx scripts/check-pricing-honesty-copy.ts\",\n    \"check:worker-plain-language\": \"tsx scripts/check-worker-plain-language-copy.ts\",\n    \"check:db-validation-readiness\": \"tsx scripts/check-local-db-validation-readiness.ts\",\n    \"check:migration-0022-static-preview\": \"tsx scripts/check-migration-0022-static-preview.ts\",\n    \"check:primary-route-smoke\": \"tsx scripts/check-primary-route-smoke.ts\",\n    \"check:i18n-debt\": \"tsx scripts/check-i18n-debt.ts\",\n    \"check:public-seo-indexing\": \"tsx scripts/check-public-seo-indexing.ts\",\n    \"recognition:unknown-report\": \"tsx scripts/recognition-unknown-report.ts\",\n    \"skills:evidence-report\": \"tsx scripts/skills-evidence-report.ts\",\n    \"db:fixtures:local\": \"tsx scripts/db-fixtures-local.ts\",\n    \"admin:promote\": \"tsx scripts/admin-promote.ts\",\n    \"admin:grant-superadmin\": \"tsx scripts/admin-grant-superadmin.ts\",\n    \"generate-pilot-owner-brief\": \"tsx scripts/generate-pilot-owner-brief.ts\",\n    \"generate-activation-report\": \"tsx scripts/generate-activation-report.ts\",\n    \"e2e\": \"playwright test\",\n    \"e2e:local\": \"tsx scripts/e2e-local.ts\",\n    \"e2e:install\": \"playwright install chromium\",\n    \"dev:acceptance\": \"tsx scripts/dev-acceptance.ts\",\n    \"prod-qa:gate\": \"tsx scripts/prod-qa-gate.ts\",\n    \"prod-qa:revoke\": \"tsx scripts/prod-qa-gate.ts --revoke\",\n    \"supply-feed:emit\": \"tsx scripts/emit-first-party-supply-feed.ts\",\n    \"icons:generate\": \"tsx scripts/generate-icons.mts\"\n  },\n  \"dependencies\": {\n    \"@anthropic-ai/sdk\": \"^0.104.1\",\n    \"@react-three/fiber\": \"^9.8.1\",\n    \"@supabase/ssr\": \"^0.10.3\",\n    \"@supabase/supabase-js\": \"^2.119.2\",\n    \"exceljs\": \"^4.4.0\",\n    \"framer-motion\": \"^12.43.0\",\n    \"leaflet\": \"^1.9.4\",\n    \"lucide-react\": \"^1.16.0\",\n    \"mammoth\": \"^1.13.0\",\n    \"next\": \"15.5.29\",\n    \"next-intl\": \"^4.14.1\",\n    \"react\": \"19.3.1\",\n    \"react-dom\": \"19.3.1\",\n    \"server-only\": \"^0.0.1\",\n    \"stripe\": \"^22.2.1\",\n    \"three\": \"^0.180.0\",\n    \"unpdf\": \"^1.6.2\",\n    \"zod\": \"^4.6.7\"\n  },\n  \"devDependencies\": {\n    \"@eslint/eslintrc\": \"^3\",\n    \"@playwright/test\": \"^1.62.1\",\n    \"@types/leaflet\": \"^1.9.21\",\n    \"@types/node\": \"^20\",\n    \"@types/react\": \"^19\",\n    \"@types/react-dom\": \"^19\",\n    \"@types/three\": \"^0.180.0\",\n    \"@types/topojson-client\": \"^3.1.5\",\n    \"autoprefixer\": \"^10.5.0\",\n    \"eslint\": \"^9\",\n    \"eslint-config-next\": \"15.5.29\",\n    \"eslint-config-prettier\": \"^10.1.9\",\n    \"postcss\": \"^8.5.15\",\n    \"prettier\": \"^3.10.2\",\n    \"sharp\": \"^0.35.4\",\n    \"tailwindcss\": \"^3.4.19\",\n    \"topojson-client\": \"^3.1.0\",\n    \"tsx\": \"^4.22.3\",\n    \"typescript\": \"^5\",\n    \"vitest\": \"^4.1.12\",\n    \"world-atlas\": \"^2.0.2\"\n  }\n}\n"
+   }
+  },
+  {
+   "number": 4094,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-14T21:05:59Z",
+   "user": {
+    "id": 49699333,
+    "login": "dependabot[bot]",
+    "type": "Bot"
+   },
+   "body": "",
+   "head": {
+    "ref": "dependabot/github_actions/actions/setup-node-7",
+    "sha": "18c630facb6336449f8559e646980df70c71b47c",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [],
+   "commits": [
+    {
+     "sha": "18c630facb6336449f8559e646980df70c71b47c",
+     "author": {
+      "id": 49699333,
+      "login": "dependabot[bot]",
+      "type": "Bot"
+     },
+     "committer": {
+      "id": 19864447,
+      "login": "web-flow",
+      "type": "User"
+     },
+     "commit": {
+      "verification": {
+       "verified": true
+      }
+     }
+    }
+   ],
+   "files": [
+    {
+     "filename": ".github/workflows/android-need-isolated.yml",
+     "status": "modified",
+     "patch": "@@ -123,7 +123,7 @@ jobs:\n           version: 10.33.2\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/android.yml",
+     "status": "modified",
+     "patch": "@@ -110,7 +110,7 @@ jobs:\n           version: 10.33.2\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/app-links-proof.yml",
+     "status": "modified",
+     "patch": "@@ -24,7 +24,7 @@ jobs:\n       - name: Checkout\n         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n       - name: Fetch and check the association documents"
+    },
+    {
+     "filename": ".github/workflows/architecture-protection.yml",
+     "status": "modified",
+     "patch": "@@ -90,7 +90,7 @@ jobs:\n           persist-credentials: false\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n "
+    },
+    {
+     "filename": ".github/workflows/billing-isolated.yml",
+     "status": "modified",
+     "patch": "@@ -94,7 +94,7 @@ jobs:\n           version: 10.33.2\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/deploy-vps.yml",
+     "status": "modified",
+     "patch": "@@ -201,7 +201,7 @@ jobs:\n           ref: ${{ steps.resolve.outputs.sha }}\n       - uses: pnpm/action-setup@v6\n         if: steps.resolve.outputs.skip != 'true'\n-      - uses: actions/setup-node@v4\n+      - uses: actions/setup-node@v7\n         if: steps.resolve.outputs.skip != 'true'\n         with:\n           node-version: 22"
+    },
+    {
+     "filename": ".github/workflows/e2e-smoke.yml",
+     "status": "modified",
+     "patch": "@@ -146,7 +146,7 @@ jobs:\n           version: 10.33.2\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/eas-release.yml",
+     "status": "modified",
+     "patch": "@@ -95,7 +95,7 @@ jobs:\n \n       - name: Set up Node\n         if: steps.pre.outputs.ready == 'true'\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/ios-signed-in.yml",
+     "status": "modified",
+     "patch": "@@ -54,7 +54,7 @@ jobs:\n           version: 10.33.2\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n "
+    },
+    {
+     "filename": ".github/workflows/ios.yml",
+     "status": "modified",
+     "patch": "@@ -82,7 +82,7 @@ jobs:\n           version: 10.33.2\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/migration-safety.yml",
+     "status": "modified",
+     "patch": "@@ -34,7 +34,7 @@ jobs:\n           fetch-depth: 0\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n "
+    },
+    {
+     "filename": ".github/workflows/mobile.yml",
+     "status": "modified",
+     "patch": "@@ -51,7 +51,7 @@ jobs:\n           version: 10.33.2\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/nav-supply-cadence.yml",
+     "status": "modified",
+     "patch": "@@ -122,7 +122,7 @@ jobs:\n       - uses: pnpm/action-setup@v6\n         if: steps.gate.outputs.configuration_gated == 'false'\n \n-      - uses: actions/setup-node@v4\n+      - uses: actions/setup-node@v7\n         if: steps.gate.outputs.configuration_gated == 'false'\n         with:\n           node-version: 22"
+    },
+    {
+     "filename": ".github/workflows/post-deploy-smoke.yml",
+     "status": "modified",
+     "patch": "@@ -167,7 +167,7 @@ jobs:\n \n       - name: Set up Node\n         id: setup_node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n           cache: pnpm\n@@ -262,7 +262,7 @@ jobs:\n \n       - name: Set up Node\n         id: setup_node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 22\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/prod-qa-fresh-provision.yml",
+     "status": "modified",
+     "patch": "@@ -68,7 +68,7 @@ jobs:\n     steps:\n       - uses: actions/checkout@v7\n       - uses: pnpm/action-setup@v6\n-      - uses: actions/setup-node@v4\n+      - uses: actions/setup-node@v7\n         with:\n           node-version: 22\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/prod-qa-invited-provision.yml",
+     "status": "modified",
+     "patch": "@@ -61,7 +61,7 @@ jobs:\n     steps:\n       - uses: actions/checkout@v7\n       - uses: pnpm/action-setup@v6\n-      - uses: actions/setup-node@v4\n+      - uses: actions/setup-node@v7\n         with:\n           node-version: 22\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/prod-qa-walk.yml",
+     "status": "modified",
+     "patch": "@@ -476,7 +476,7 @@ jobs:\n         run: node .github/scripts/walk-brakes.mjs gap\n \n       - uses: pnpm/action-setup@v6\n-      - uses: actions/setup-node@v4\n+      - uses: actions/setup-node@v7\n         with:\n           node-version: 22\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/product-monitor.yml",
+     "status": "modified",
+     "patch": "@@ -43,7 +43,7 @@ jobs:\n     steps:\n       - uses: actions/checkout@v7\n       - uses: pnpm/action-setup@v6\n-      - uses: actions/setup-node@v4\n+      - uses: actions/setup-node@v7\n         with:\n           node-version: 22\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/quality.yml",
+     "status": "modified",
+     "patch": "@@ -45,7 +45,7 @@ jobs:\n           version: 10.33.2\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/reachability-probe.yml",
+     "status": "modified",
+     "patch": "@@ -40,7 +40,7 @@ jobs:\n       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n         with:\n           sparse-checkout: .github/scripts\n-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 22\n       - name: Every route-group chunk loads as linked AND fully percent-encoded"
+    },
+    {
+     "filename": ".github/workflows/release-check.yml",
+     "status": "modified",
+     "patch": "@@ -93,7 +93,7 @@ jobs:\n           version: 10.33.2\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n           cache: pnpm\n@@ -158,7 +158,7 @@ jobs:\n           sparse-checkout: .github/scripts\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 22\n "
+    },
+    {
+     "filename": ".github/workflows/signup-isolated.yml",
+     "status": "modified",
+     "patch": "@@ -168,7 +168,7 @@ jobs:\n           version: 10.33.2\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n           cache: pnpm"
+    },
+    {
+     "filename": ".github/workflows/sweden-supply-cadence.yml",
+     "status": "modified",
+     "patch": "@@ -81,7 +81,7 @@ jobs:\n       - uses: pnpm/action-setup@v6\n         if: steps.gate.outputs.configuration_gated == 'false'\n \n-      - uses: actions/setup-node@v4\n+      - uses: actions/setup-node@v7\n         if: steps.gate.outputs.configuration_gated == 'false'\n         with:\n           node-version: 22"
+    },
+    {
+     "filename": ".github/workflows/wip-executor.yml",
+     "status": "modified",
+     "patch": "@@ -87,7 +87,7 @@ jobs:\n           persist-credentials: false\n \n       - name: Set up Node\n-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n         with:\n           node-version: 20\n "
+    }
+   ]
+  },
+  {
+   "number": 4093,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-14T21:05:53Z",
+   "user": {
+    "id": 49699333,
+    "login": "dependabot[bot]",
+    "type": "Bot"
+   },
+   "body": "",
+   "head": {
+    "ref": "dependabot/github_actions/actions/download-artifact-8",
+    "sha": "068ca17d221f390089599acdd0cd5ba560cabbe0",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [],
+   "commits": [
+    {
+     "sha": "068ca17d221f390089599acdd0cd5ba560cabbe0",
+     "author": {
+      "id": 49699333,
+      "login": "dependabot[bot]",
+      "type": "Bot"
+     },
+     "committer": {
+      "id": 19864447,
+      "login": "web-flow",
+      "type": "User"
+     },
+     "commit": {
+      "verification": {
+       "verified": true
+      }
+     }
+    }
+   ],
+   "files": [
+    {
+     "filename": ".github/workflows/android.yml",
+     "status": "modified",
+     "patch": "@@ -308,7 +308,7 @@ jobs:\n         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n \n       - name: Download APK\n-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0\n+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\n         with:\n           name: ${{ needs.build.outputs.artifact }}\n           path: dist-apk\n@@ -388,7 +388,7 @@ jobs:\n         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n \n       - name: Download APK\n-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0\n+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\n         with:\n           name: ${{ needs.build.outputs.artifact }}\n           path: dist-apk"
+    },
+    {
+     "filename": ".github/workflows/deploy-vps.yml",
+     "status": "modified",
+     "patch": "@@ -292,7 +292,7 @@ jobs:\n             ahead|unknown) echo \"go=true\" >> \"$GITHUB_OUTPUT\"; echo \"deploying ${SHA:0:9}: ${rel} of live ${live}\" | tee -a \"$GITHUB_STEP_SUMMARY\" ;;\n             *) echo \"go=false\" >> \"$GITHUB_OUTPUT\"; echo \"skip: ${SHA:0:9} is ${rel} relative to live ${live}; production already serves it or newer\" | tee -a \"$GITHUB_STEP_SUMMARY\" ;;\n           esac\n-      - uses: actions/download-artifact@v4\n+      - uses: actions/download-artifact@v8\n         if: steps.order.outputs.go == 'true'\n         with:\n           name: standalone-${{ env.SHA }}"
+    }
+   ]
+  },
+  {
+   "number": 4065,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-10T14:54:52Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: OI-198",
+   "head": {
+    "ref": "feat/cc/worker-forbid-reproposal",
+    "sha": "5a2a7af582e19df2bb91dbacb1aec52c19439176",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-13T15:31:35Z"
+    }
+   ]
+  },
+  {
+   "number": 4064,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-10T13:27:50Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: OI-195",
+   "head": {
+    "ref": "fix/cc/offer-terms-always-seen",
+    "sha": "038ff7bbb6d24d4de9a65798dec751a9fa18341d",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-13T15:31:33Z"
+    }
+   ]
+  },
+  {
+   "number": 4055,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-09T18:10:51Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-13.14",
+   "head": {
+    "ref": "ci/cc/wip-parked-draft-queue",
+    "sha": "8cd9bc30379536d60eec9c7f697f6d120f2352ce",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": []
+  },
+  {
+   "number": 3980,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-03T00:09:48Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-4.16",
+   "head": {
+    "ref": "fix/cc/booking-rpc-refuses-withdrawn",
+    "sha": "0be057d179c6f0410d6af3ded2c68980b82c014b",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "closed",
+     "created_at": "2026-12-09T18:00:10Z"
+    },
+    {
+     "event": "reopened",
+     "created_at": "2026-12-10T18:44:52Z"
+    },
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-13T13:05:02Z"
+    }
+   ]
+  },
+  {
+   "number": 3903,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-12-02T13:21:08Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-2.2",
+   "head": {
+    "ref": "fix/cc/nonstop-review-decisions",
+    "sha": "c020169218dc89d8dc9fbca1db741585649b3eea",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "closed",
+     "created_at": "2026-12-09T18:00:40Z"
+    },
+    {
+     "event": "reopened",
+     "created_at": "2026-12-09T22:22:27Z"
+    }
+   ]
+  },
+  {
+   "number": 3353,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-11-14T12:49:44Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: FN-4.30",
+   "head": {
+    "ref": "feat/cc/lane-h-agency-placement-terms",
+    "sha": "a41c3ec055ae259e39a617655aec66d12647f741",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "closed",
+     "created_at": "2026-12-09T18:00:58Z"
+    },
+    {
+     "event": "reopened",
+     "created_at": "2026-12-13T15:35:51Z"
+    },
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-13T15:36:05Z"
+    }
+   ]
+  },
+  {
+   "number": 2441,
+   "state": "open",
+   "draft": false,
+   "created_at": "2026-10-16T19:10:21Z",
+   "user": {
+    "id": 265228753,
+    "login": "bandymuks1-stack",
+    "type": "User"
+   },
+   "body": "Work item: OI-63",
+   "head": {
+    "ref": "fix/cc/stripe-live-second-act-red",
+    "sha": "e1c991bf3daa73680efeeb0db616285077b15818",
+    "repo": {
+     "id": 1243113536,
+     "full_name": "bandymuks1-stack/labourmarketai"
+    }
+   },
+   "events": [
+    {
+     "event": "closed",
+     "created_at": "2026-12-08T12:35:59Z"
+    },
+    {
+     "event": "reopened",
+     "created_at": "2026-12-19T13:24:07Z"
+    },
+    {
+     "event": "ready_for_review",
+     "created_at": "2026-12-21T23:58:35Z"
+    }
+   ]
+  }
+ ]
+}
