@@ -67,9 +67,11 @@ describe("the production agency walk cleans up its own booking proposal", () => 
 
   it("A-4b puts the worker's choice back, also when the step stopped half way (OI-198)", () => {
     const a4b = spec.slice(spec.indexOf('test("A-4b'), spec.indexOf('test("A-5.'));
-    expect(a4b).toContain('expect(ownNeed && requestId !== ""');
-    expect(a4b.indexOf("choiceTouched = true")).toBeLessThan(a4b.indexOf("setAgencyMayPropose(worker.page, false)"));
-    expect(a4b.indexOf("setAgencyMayPropose(worker.page, true)")).toBeLessThan(a4b.indexOf("choiceTouched = false"));
+    expect(a4b).toContain('test.skip(!ownNeed || requestId === ""');
+    // In this order, each one present: marked, forbidden, allowed again, unmarked.
+    expect(a4b).toMatch(
+      /choiceTouched = true;[\s\S]*setAgencyMayPropose\(worker\.page, false\)[\s\S]*setAgencyMayPropose\(worker\.page, true\)[\s\S]*choiceTouched = false;/,
+    );
     expect(teardown).toMatch(/if \(!ENABLED \|\| !choiceTouched\) return;[\s\S]*?setAgencyMayPropose\(page, true\)/);
   });
 

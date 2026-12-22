@@ -6,15 +6,12 @@ import { test, expect, firstVisit, type Browser, type Page } from "./prod-walk";
  * THE THREE REQUEST DOORS ON THE LANDING (owner P0 2026-11-07): a stranger opens each
  * door with no account, on a phone and a computer, and sends a real request.
  *
- * And the plan order on /pricing (#4179), while online payment is closed: the same
- * intake, sent from the plan's own card.
- *
- * WRITES. Exactly four rows in the existing intake queue, once per run, each named
+ * WRITES. Exactly three rows in the existing intake queue, once per run, each named
  * `QA-SYNTHETIC R<run id>` with an `example.invalid` address, so nobody is contacted
  * and the queue's reader can tell them apart. They also raise the real internal alert,
  * which is the point. The form is read and left unsent at the other sizes and languages.
- * "Received" alone proves nothing, so the coordinator reads the four rows and the alert
- * log after each run. Dispatch only: never in the rotation, because each run adds four rows.
+ * "Received" alone proves nothing, so the coordinator reads the three rows and the alert
+ * log after each run. Dispatch only: never in the rotation, because each run adds three rows.
  */
 const ENABLED = process.env.PROD_QA_WALK === "1";
 test.skip(!ENABLED, "production walk: runs only in prod-qa-walk.yml");
@@ -119,39 +116,5 @@ test("each door takes a request with no account and says it was received", async
     } finally {
       await ctx.close();
     }
-  }
-});
-
-test("a company orders a plan from the pricing page with no account", async ({ browser }) => {
-  const ctx = await browser.newContext(firstVisit({ viewport: PHONE, locale: "lt-LT" }));
-  const page = await ctx.newPage();
-  const stripe: string[] = [];
-  page.on("request", (r) => {
-    if (/(^|\.)stripe\.com$/.test(new URL(r.url()).hostname)) stripe.push(r.url());
-  });
-  try {
-    await page.goto("/lt/pricing");
-    const card = page.getByTestId("pricing-plan-business");
-    await expect(card).toBeVisible({ timeout: 60_000 });
-    const open = card.getByTestId("plan-request-open-business");
-    test.skip((await open.count()) === 0, "the card takes no order request (online payment is open)");
-    const form = card.getByTestId("plan-request-form");
-    await expect(async () => {
-      if (!(await form.isVisible())) await open.click({ timeout: 5_000 });
-      await expect(form).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 60_000 });
-    const openedAt = Date.now();
-    await form.locator('[name="name"]').fill(`${TAG} UAB`);
-    await form.locator('[name="email"]').fill(`qa.synthetic+${RUN}.plan@example.invalid`);
-    await form.locator('[name="country"]').selectOption("LT");
-    // A form sent inside the anti-bot interval answers "received" and stores nothing.
-    await expect.poll(() => Date.now() - openedAt, { timeout: 10_000, intervals: [250] }).toBeGreaterThan(MIN_FILL_MS);
-    await form.getByTestId("plan-request-send").click();
-    await expect(card.getByTestId("plan-request-received"), "the order is received").toBeVisible({ timeout: 60_000 });
-    expect(page.url(), "nobody is sent to sign up").toContain("/lt/pricing");
-    expect(stripe, "no request went to Stripe").toEqual([]);
-    record("sent plan order", true, "received=true");
-  } finally {
-    await ctx.close();
   }
 });

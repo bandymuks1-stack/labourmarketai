@@ -401,11 +401,15 @@ test("A-4. the client posts a need and shares it with the agency", async ({ brow
 
 test("A-4b (OI-198). the worker forbids the agency, its offer is refused, and the worker allows it again", async ({ browser }) => {
   // Only this run's own need: on an earlier one the person may already be offered.
-  expect(ownNeed && requestId !== "", "A-4 shared this run's own need").toBe(true);
+  // Without it A-5 to A-7 still walk the earlier share, and A-8 fails by name.
+  test.skip(!ownNeed || requestId === "", "A-4 shared an earlier need, not this run's own");
   const worker = await as(browser, "worker");
   const agency = await as(browser, "agency");
   try {
+    // A run that was killed may have left the ban: start from "may propose",
+    // so forbidding is a real press.
     choiceTouched = true;
+    await setAgencyMayPropose(worker.page, true);
     await setAgencyMayPropose(worker.page, false);
 
     const { page } = agency;
@@ -703,8 +707,8 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
-// The worker's choice goes back to "may propose" even when A-4b stopped half way;
-// a choice that stays forbidden would fail every later run at A-5, so it is not swallowed.
+// The worker's choice goes back to "may propose" even when A-4b stopped half way.
+// A failure here is not swallowed: the ban would stay on the synthetic worker.
 test.afterAll(async ({ browser }) => {
   test.setTimeout(120_000);
   if (!ENABLED || !choiceTouched) return;
