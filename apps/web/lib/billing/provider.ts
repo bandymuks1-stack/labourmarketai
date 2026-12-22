@@ -349,6 +349,12 @@ export type RetrievePaymentLocationResult =
   | { ok: true; chargeId: string | null; cardCountry: string | null }
   | { ok: false; reason: string };
 
+/** Has this Checkout Session ended UNPAID, by the provider's own answer? */
+export async function checkoutSessionEndedUnpaid(provider: BillingProvider, sessionId: string): Promise<boolean> {
+  const session = await provider.resumeCheckoutSession?.(sessionId);
+  return session?.ok === true && session.state === "expired";
+}
+
 /**
  * Returns the active provider. `stripe_test` → the Stripe adapter in test
  * mode, `stripe_live` → the same adapter with the live secret (lazily imported

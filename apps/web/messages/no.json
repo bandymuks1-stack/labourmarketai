@@ -3142,7 +3142,8 @@
       "end": "Avslutt nå",
       "invalid": "Kontroller datoen og fakturanummeret.",
       "noOwner": "Organisasjonen har ingen eier.",
-      "hasSubscription": "Organisasjonen har et abonnement med kortbetaling. Si det først opp i Stripe."
+      "hasSubscription": "Organisasjonen har et abonnement med kortbetaling. Si det først opp i Stripe.",
+      "openCheckout": "Organisasjonen har en uavsluttet kortbetaling. Prøv igjen om 45 minutter."
     },
     "tax": {
       "title": "[EN] Stripe Tax review",

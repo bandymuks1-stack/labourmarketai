@@ -9951,7 +9951,8 @@
       "end": "Jetzt beenden",
       "invalid": "Prüfen Sie Datum und Rechnungsnummer.",
       "noOwner": "Diese Organisation hat keinen Inhaber.",
-      "hasSubscription": "Diese Organisation hat ein Abonnement mit Kartenzahlung. Kündigen Sie es zuerst in Stripe."
+      "hasSubscription": "Diese Organisation hat ein Abonnement mit Kartenzahlung. Kündigen Sie es zuerst in Stripe.",
+      "openCheckout": "Diese Organisation hat eine noch offene Kartenzahlung. Versuchen Sie es in 45 Minuten erneut."
     },
     "override": {
       "title": "Manueller Pilotzugang",

@@ -52,7 +52,8 @@ vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), rea
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openCheckoutOperation: vi.fn(),
   findOpenCheckoutForOtherPlan: vi.fn(async () => ({ kind: "none" })),
-  attachProviderSession: vi.fn(async () => undefined),
+  closeEndedOrganizationCheckouts: vi.fn(async () => 0),
+  attachProviderSession: vi.fn(async () => true),
   markCheckoutOperationFailed: vi.fn(async () => undefined),
 }));
 

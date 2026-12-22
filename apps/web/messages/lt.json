@@ -9951,7 +9951,8 @@
       "end": "Nutraukti dabar",
       "invalid": "Patikrinkite datą ir sąskaitos numerį.",
       "noOwner": "Ši organizacija neturi savininko.",
-      "hasSubscription": "Ši organizacija turi kortele mokamą prenumeratą. Pirmiausia atšaukite ją „Stripe“ sistemoje."
+      "hasSubscription": "Ši organizacija turi kortele mokamą prenumeratą. Pirmiausia atšaukite ją „Stripe“ sistemoje.",
+      "openCheckout": "Šios organizacijos mokėjimas kortele nebaigtas. Bandykite dar kartą po 45 minučių."
     },
     "override": {
       "title": "Rankinė piloto prieiga",

@@ -69,6 +69,10 @@ app.
    subscription, otherwise the card is charged again next month.
    While a plan paid by invoice runs, a card order of that organization is
    refused too. To change to card payment, end the invoice plan first.
+   While the organization has an unfinished card payment, the plan is refused;
+   that payment page closes 45 minutes after it was opened. After that the same
+   button asks Stripe: if nothing was paid, the plan is given. If Stripe cannot
+   confirm it, the refusal ends by itself three days later.
 
 The person test grant (`grantPilotAccessAction` / `revokePilotAccessAction`) is
 for tests only and is not a way to serve a paying organization.

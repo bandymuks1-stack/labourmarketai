@@ -9,6 +9,8 @@ import { isSuperadmin } from "@/lib/auth/superadmin";
 import { revalidatePath } from "next/cache";
 import { PAID_ORGANIZATION_PLAN_KEYS, PRE_PAYMENT_PLANS } from "@/lib/billing/plans";
 import { createClient } from "@/lib/supabase/server";
+import { closeEndedOrganizationCheckouts } from "@/lib/billing/checkout-operations-store";
+import { checkoutSessionEndedUnpaid, getBillingProvider } from "@/lib/billing/provider";
 import { markTaxEvidenceReviewed } from "@/lib/billing/tax-evidence-store";
 
 /**
@@ -132,6 +134,7 @@ export type OrganizationInvoicePlanResult =
         | "organization_not_found"
         | "organization_has_no_owner"
         | "organization_has_subscription"
+        | "organization_has_open_checkout"
         | "nothing_to_end"
         | "needs_migration"
         | "error";
@@ -141,6 +144,7 @@ const INVOICE_PLAN_REFUSALS = [
   "organization_not_found",
   "organization_has_no_owner",
   "organization_has_subscription",
+  "organization_has_open_checkout",
 ] as const;
 
 /**
@@ -173,13 +177,24 @@ export async function setOrganizationInvoicePlanAction(input: {
     return { ok: false, reason: "invalid" };
   }
 
-  const { data, error } = await admin().rpc("set_organization_invoice_plan_v1", {
+  const write = () => admin().rpc("set_organization_invoice_plan_v1", {
     p_organization_id: input.organizationId,
     p_plan_key: input.planKey,
     p_until: until?.toISOString() ?? null,
     p_invoice_reference: invoice || null,
     p_actor_profile_id: actor,
   });
+  let { data, error } = await write();
+  // A card checkout past its window: ask Stripe whether it ended unpaid, then once more.
+  if (String(error?.message ?? "").includes("organization_has_open_checkout")) {
+    const provider = await getBillingProvider();
+    const closed = provider.id !== "stripe_live" ? 0 : await closeEndedOrganizationCheckouts({
+      organizationId: input.organizationId,
+      testMode: false,
+      endedUnpaid: (sessionId) => checkoutSessionEndedUnpaid(provider, sessionId),
+    });
+    if (closed > 0) ({ data, error } = await write());
+  }
   if (error) {
     if (error.code === "42883" || error.code === "PGRST202") return { ok: false, reason: "needs_migration" };
     const refusal = INVOICE_PLAN_REFUSALS.find((r) => String(error.message ?? "").includes(r));
