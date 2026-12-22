@@ -840,7 +840,8 @@ export default async function VerifiedCvPage({
       l.organizationName ??
       job?.orgName ??
       (l.engagementContextId && endedUnnamed.has(l.engagementContextId) ? tJournal("unnamedOrganization.ended") : null) ??
-      project ?? job?.title ?? l.place ?? l.label ?? tPremium("untitled");
+      project ?? job?.title ?? l.place ?? l.label ??
+      (journal && !l.engagementContextId ? tIntel("experience.personalRecords") : tPremium("untitled"));
     const span = [...new Set([formatUtcDate(l.from, locale), formatUtcDate(l.to, locale)])].filter(Boolean).join(" – ");
     // Entries that an organization's period already counts are not in these
     // hours, and the journal cannot leave them out: then the job is opened.

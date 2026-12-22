@@ -20,7 +20,7 @@ import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
 import { formatMonthSpanLong, monthSpanOf } from "@/lib/organization-evidence/period-provenance";
 import { formatUtcDate } from "@/lib/time/display";
 
-import { fmtHours, type Translate } from "./format";
+import { fmtHours, recordedHours, type Translate } from "./format";
 
 const ORGANIZATION_HISTORY_HREF = "/cv?tab=experience#cv-organization-history";
 
@@ -189,8 +189,7 @@ export async function ExperienceScale({
       <FigurePair testId="wi-experience-figures">
         <Figure
           label={t("experience.journalLabel")}
-          // Records without a duration are unknown hours, never "0 h".
-          value={all.hours > 0 || all.entries === 0 ? hours(all.hours) : "—"}
+          value={recordedHours(all, locale, t)}
           sub={journalSub}
           source={journalSource}
           level={all.confirmedHours > 0 ? "confirmed" : "recorded"}

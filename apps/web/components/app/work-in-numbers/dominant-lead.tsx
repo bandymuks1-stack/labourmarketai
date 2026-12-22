@@ -72,7 +72,7 @@ export function DominantLead({
   const hoursLine = period
     ? [
         // Records without a duration are unknown hours, never "0 h".
-        period.hours > 0 || (period.dayUnits === 0 && period.entriesWithoutDuration === 0)
+        period.hours > 0 || period.entries === 0
           ? t("numbers.periodHours", { hours: fmtHours(period.hours, locale), scope })
           : null,
         period.dayUnits > 0 ? t("plusDayUnits", { days: fmtHours(period.dayUnits, locale) }) : null,

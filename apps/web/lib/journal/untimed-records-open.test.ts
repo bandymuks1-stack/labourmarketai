@@ -8,7 +8,7 @@ vi.mock("@/lib/i18n/navigation", () => ({
 }));
 
 import { DominantLead } from "@/components/app/work-in-numbers/dominant-lead";
-import type { Translate } from "@/components/app/work-in-numbers/format";
+import { recordedHours, type Translate } from "@/components/app/work-in-numbers/format";
 import type { WorkPeriodTotals } from "@/lib/journal/work-intelligence";
 import home from "@/messages/en.json";
 import journal from "@/messages/en/journal.json";
@@ -36,5 +36,8 @@ describe("records without a stated time", () => {
   it("unknown hours are never shown as 0 h", () => {
     expect(lead({ entriesWithoutDuration: 4 })).not.toMatch(/\b0 h\b/);
     expect(lead({ entries: 4, dayUnits: 2 })).not.toMatch(/\b0 h\b/);
+    expect(recordedHours({ hours: 0, entries: 1 }, "en", t)).toBe("—");
+    expect(recordedHours({ hours: 0, entries: 0 }, "en", t)).toBe("0 h");
+    expect(recordedHours({ hours: 7.5, entries: 1 }, "en", t)).toBe("7.5 h");
   });
 });

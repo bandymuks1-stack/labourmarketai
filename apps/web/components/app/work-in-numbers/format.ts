@@ -18,3 +18,13 @@ export function fmtPct(share: number, locale: string): string {
 /** `t(key, values)` as the components receive it — pre-bound to a
  *  namespace by the caller, so a component never chooses a namespace. */
 export type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+/** Recorded hours in words. Records without a duration are unknown hours,
+ *  never "0 h"; zero is said only when there is no record. */
+export function recordedHours(
+  p: { readonly hours: number; readonly entries: number },
+  locale: string,
+  t: Translate,
+): string {
+  return p.hours > 0 || p.entries === 0 ? t("hours", { hours: fmtHours(p.hours, locale) }) : "—";
+}
