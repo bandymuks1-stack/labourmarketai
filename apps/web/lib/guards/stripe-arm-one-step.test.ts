@@ -364,6 +364,34 @@ describe.skipIf(process.platform === "win32")("test never runs on a live server 
     expectRefused();
   });
 
+  it("restore refuses a snapshot with payments on in test mode; payments off or live restores as before", () => {
+    const snapshot = (name: string, lines: string[]) => {
+      const file = root(`env.prearm-${name}`);
+      writeFileSync(file, [`CRON_SECRET=${"x".repeat(40)}`, ...lines, ""].join("\n"));
+      chmodSync(file, 0o600);
+      return file;
+    };
+    expect(run("live", ANSWERS).code).toBe(0);
+    const [before, done] = [env(), calls()];
+    for (const mode of [["STRIPE_MODE=test"], []]) { // unset = test in the app
+      const file = snapshot("test-on", ["PAYMENTS_ENABLED=true", ...mode]);
+      const files = readdirSync(root()).length;
+      const res = run("restore", ["RESTORE"], file);
+      expect(res.code).toBe(1);
+      expect(res.out).toContain(`STOP: ${file} has payments on in Stripe TEST mode`);
+      expect(res.out).not.toContain("Type RESTORE");
+      expect(env()).toBe(before);
+      expect(calls()).toEqual(done);
+      expect(readdirSync(root()).length).toBe(files);
+      expect(cron()).toContain(LINE);
+    }
+    for (const lines of [["PAYMENTS_ENABLED=false", "STRIPE_MODE=test"], ["STRIPE_MODE=test"], ["PAYMENTS_ENABLED=true", "STRIPE_MODE=live"]]) {
+      const file = snapshot("allowed", lines);
+      expect(run("restore", ["RESTORE"], file).code, lines.join()).toBe(0);
+      expect(env()).toBe(read(file));
+    }
+  });
+
   it("a server without any sign of live can still be armed in test mode", () => {
     list([portal({ livemode: false })]);
     expect(run("test", TEST_ANSWERS).code).toBe(0);

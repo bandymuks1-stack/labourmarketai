@@ -9,7 +9,8 @@
 #   sh lm-stripe-arm.sh live   # Stripe LIVE keys + the owner token + the pilot id(s)
 #   sh lm-stripe-arm.sh off    # PAYMENTS_ENABLED=false (keys stay; billing reads off)
 #   sh lm-stripe-arm.sh pilot-pass-off  # write BILLING_PILOT_PASS_ENABLED=false (the pass is retired, FN-7.6; the app no longer reads it)
-#   sh lm-stripe-arm.sh restore [FILE]  # put back the env exactly as it was before an arm/off run
+#   sh lm-stripe-arm.sh restore [FILE]  # put back the env exactly as it was before an arm/off run (refused for a
+#                                       # snapshot with payments on in TEST mode)
 #
 # KEEP WHAT IS THERE (owner 2026-10-21): at every prompt, Enter keeps the value already in
 # /root/lm-prod/env when it is valid for the mode being armed (secret key prefix; webhook
@@ -98,6 +99,10 @@ if [ "$MODE" = restore ]; then
   SNAP="${2:-$(ls -1t "$ROOT"/env.prearm-* 2>/dev/null | head -n1)}"
   [ -n "$SNAP" ] && [ -f "$SNAP" ] || { echo "STOP: no prearm snapshot to restore"; exit 1; }
   [ "$(stat -c %a "$SNAP")" = "600" ] || { echo "STOP: $SNAP is not 600"; exit 1; }
+  # STRIPE_MODE unset means test in the app (env.ts), so only an explicit live counts as live.
+  if grep -q '^PAYMENTS_ENABLED=true' "$SNAP" && ! grep -q '^STRIPE_MODE=live$' "$SNAP"; then
+    echo "STOP: $SNAP has payments on in Stripe TEST mode, and production is never switched to TEST mode (owner decision). Nothing was changed. Name another snapshot (sh $BIN/lm-stripe-arm.sh restore FILE), or switch billing off: sh $BIN/lm-stripe-arm.sh off"; exit 1
+  fi
   printf 'Restore %s over %s? Type RESTORE: ' "$SNAP" "$ENVF" >&2
   IFS= read -r OK; [ "$OK" = RESTORE ] || { echo "not restored"; exit 1; }
   KEEP="$ROOT/env.prerestore-$(date -u +%Y%m%dT%H%M%SZ)"
