@@ -5,6 +5,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { isIsoDay } from "@/lib/journal/journal-calendar";
 import { createClient } from "@/lib/supabase/server";
 import {
   STAGE_STATUSES,
@@ -137,6 +138,55 @@ export async function updateStageStatusAction(input: {
     p_status: status,
     p_blocked_reason: (input.blockedReason ?? "").trim().slice(0, 500) || null,
     ...dates,
+  });
+  if (error) return mapError(error);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/**
+ * Change a stage's name and planned dates where they are shown — the same
+ * update_project_stage_v1, which re-checks can_manage_project. It keeps the
+ * stored value for an empty argument, so a recorded date can be moved but not
+ * removed: an emptied one is refused here, never reported as saved.
+ */
+export async function updateStageDetailsAction(input: {
+  stageId: string;
+  name?: string;
+  plannedStart?: string;
+  plannedEnd?: string;
+}): Promise<StageActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, code: "auth" };
+
+  const stageId = input.stageId?.trim();
+  if (!stageId) return { ok: false, code: "invalid" };
+
+  const { data: row, error: readError } = await asAny(supabase)
+    .from("project_stages")
+    .select("name, planned_start, planned_end")
+    .eq("id", stageId)
+    .maybeSingle();
+  if (readError) return mapError(readError);
+  if (!row) return { ok: false, code: "not_authorized" };
+
+  const name = (input.name ?? row.name).trim();
+  const start = (input.plannedStart ?? row.planned_start ?? "").trim();
+  const end = (input.plannedEnd ?? row.planned_end ?? "").trim();
+  if (!name) return { ok: false, code: "invalid" };
+  for (const [day, stored] of [[start, row.planned_start], [end, row.planned_end]]) {
+    if (day ? !isIsoDay(day) : stored) return { ok: false, code: "invalid" };
+  }
+  if (start && end && end < start) return { ok: false, code: "invalid" };
+
+  const { error } = await asAny(supabase).rpc("update_project_stage_v1", {
+    p_stage_id: stageId,
+    p_name: name.slice(0, 160),
+    p_planned_start: start || null,
+    p_planned_end: end || null,
   });
   if (error) return mapError(error);
   revalidatePath("/", "layout");
