@@ -2015,6 +2015,7 @@ export default async function JournalPage({
             locale={locale}
             photos={dayPhotos}
             galleryHref={selectedDayGalleryHref}
+            skillSlugById={new Map(availableSkillsForLinks.map((s) => [s.id, s.slug]))}
           />
         ) : null}
         {/* Wagon 5 first view: the status/legend/count lines are REAL and
@@ -2062,12 +2063,25 @@ export default async function JournalPage({
             className="text-meta leading-relaxed text-text-muted"
             data-testid="journal-proof-loop"
           >
-            {t("proofLoop.stripPeriod", {
-              entries: entriesThisMonth,
-              period: t("intelligence.period.month"),
-              evidenced: evidencedSkillIds.size,
-              confirmed: verifiedSkillIds.size,
-            })}{" "}
+            {((strip) =>
+              entriesThisMonth > 0 ? (
+                <Link
+                  href={journalRecordReviewHref("recorded", monthBounds) as "/dashboard"}
+                  className="inline-flex min-h-11 items-center underline-offset-4 hover:text-text-primary hover:underline"
+                  data-testid="journal-proof-loop-records"
+                >
+                  {strip}
+                </Link>
+              ) : (
+                strip
+              ))(
+              t("proofLoop.stripPeriod", {
+                entries: entriesThisMonth,
+                period: t("intelligence.period.month"),
+                evidenced: evidencedSkillIds.size,
+                confirmed: verifiedSkillIds.size,
+              }),
+            )}{" "}
             <Link
               href="/cv"
               className="font-medium text-brand-blue hover:underline"
@@ -2203,7 +2217,7 @@ export default async function JournalPage({
               return (
                 <details
                   key={group.key}
-                  open={idx === 0 || (hasRecordFocus && (!periodReview || visibleDayGroups.length <= 7))}
+                  open={hasRecordFocus || idx === 0}
                   className="group card-border"
                   data-testid="journal-day-group"
                   data-day={group.key}
