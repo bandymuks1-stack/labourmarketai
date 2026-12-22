@@ -644,11 +644,8 @@ test("M-1. seed: a synthetic worker for the isolated mobile CV forms journey", a
   // consent (employer visibility), and offers a start only to someone available.
   await grantEmployerVisibility(page);
   await page.goto(`${BASE}/en/dashboard/profile?tab=details#work-card-editor-section`);
-  const toggle = page.getByRole("main").getByTestId("work-card-editor-toggle");
-  await expect(toggle, "the work card editor is on the worker's profile").toBeVisible({ timeout: 60_000 });
   const editor = page.getByRole("main").getByTestId("work-card-editor");
-  await toggle.click();
-  await expect(editor).toBeVisible({ timeout: 30_000 });
+  await expect(editor, "a link to the work card opens its fields").toBeVisible({ timeout: 60_000 });
   await editor.locator('select[name="availability_status"]').selectOption("available");
   await editor.getByTestId("work-card-save").click();
   await expect(page.getByTestId("work-card-saved"), "availability is saved").toBeVisible({ timeout: 30_000 });
