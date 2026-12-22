@@ -22,6 +22,9 @@ export interface ProfessionEntry {
   readonly key: string;
   readonly sector: SectorKey;
   readonly label: L;
+  /** The same occupation in the job board's profession catalogue. Absent when
+   *  the catalogue has no single equivalent: the board could not filter by it. */
+  readonly jobsSlug?: string;
 }
 
 /**
@@ -30,27 +33,27 @@ export interface ProfessionEntry {
  * agriculture, office and sales — breadth, not a single sector.
  */
 export const SEO_PROFESSIONS: readonly ProfessionEntry[] = [
-  { key: "construction-workers", sector: "construction", label: { en: "Construction workers", lt: "Statybininkai", ru: "Строители", nl: "Bouwvakkers", de: "Bauarbeiter", pl: "Pracownicy budowlani", sv: "Byggarbetare" } },
+  { key: "construction-workers", jobsSlug: "builder", sector: "construction", label: { en: "Construction workers", lt: "Statybininkai", ru: "Строители", nl: "Bouwvakkers", de: "Bauarbeiter", pl: "Pracownicy budowlani", sv: "Byggarbetare" } },
   { key: "finishers", sector: "construction", label: { en: "Finishers", lt: "Apdailininkai", ru: "Отделочники", nl: "Afbouwers", de: "Ausbaufachkräfte", pl: "Wykończeniowcy", sv: "Ytskiktsarbetare" } },
-  { key: "bricklayers", sector: "construction", label: { en: "Bricklayers", lt: "Mūrininkai", ru: "Каменщики", nl: "Metselaars", de: "Maurer", pl: "Murarze", sv: "Murare" } },
-  { key: "roofers", sector: "construction", label: { en: "Roofers", lt: "Stogdengiai", ru: "Кровельщики", nl: "Dakdekkers", de: "Dachdecker", pl: "Dekarze", sv: "Takläggare" } },
-  { key: "concrete-workers", sector: "construction", label: { en: "Concrete workers", lt: "Betonuotojai", ru: "Бетонщики", nl: "Betonwerkers", de: "Betonbauer", pl: "Betoniarze", sv: "Betongarbetare" } },
-  { key: "electricians", sector: "construction", label: { en: "Electricians", lt: "Elektrikai", ru: "Электрики", nl: "Elektriciens", de: "Elektriker", pl: "Elektrycy", sv: "Elektriker" } },
-  { key: "plumbers", sector: "construction", label: { en: "Plumbers", lt: "Santechnikai", ru: "Сантехники", nl: "Loodgieters", de: "Klempner", pl: "Hydraulicy", sv: "Rörmokare" } },
-  { key: "welders", sector: "manufacturing", label: { en: "Welders", lt: "Suvirintojai", ru: "Сварщики", nl: "Lassers", de: "Schweißer", pl: "Spawacze", sv: "Svetsare" } },
-  { key: "drivers", sector: "transport_logistics", label: { en: "Drivers", lt: "Vairuotojai", ru: "Водители", nl: "Chauffeurs", de: "Fahrer", pl: "Kierowcy", sv: "Chaufförer" } },
-  { key: "warehouse-workers", sector: "transport_logistics", label: { en: "Warehouse workers", lt: "Sandėlio darbuotojai", ru: "Работники склада", nl: "Magazijnmedewerkers", de: "Lagerarbeiter", pl: "Pracownicy magazynu", sv: "Lagerarbetare" } },
-  { key: "production-operators", sector: "manufacturing", label: { en: "Production operators", lt: "Gamybos operatoriai", ru: "Операторы производства", nl: "Productieoperators", de: "Produktionsmitarbeiter", pl: "Operatorzy produkcji", sv: "Produktionsoperatörer" } },
+  { key: "bricklayers", jobsSlug: "mason", sector: "construction", label: { en: "Bricklayers", lt: "Mūrininkai", ru: "Каменщики", nl: "Metselaars", de: "Maurer", pl: "Murarze", sv: "Murare" } },
+  { key: "roofers", jobsSlug: "roofer", sector: "construction", label: { en: "Roofers", lt: "Stogdengiai", ru: "Кровельщики", nl: "Dakdekkers", de: "Dachdecker", pl: "Dekarze", sv: "Takläggare" } },
+  { key: "concrete-workers", jobsSlug: "concrete_worker", sector: "construction", label: { en: "Concrete workers", lt: "Betonuotojai", ru: "Бетонщики", nl: "Betonwerkers", de: "Betonbauer", pl: "Betoniarze", sv: "Betongarbetare" } },
+  { key: "electricians", jobsSlug: "electrician", sector: "construction", label: { en: "Electricians", lt: "Elektrikai", ru: "Электрики", nl: "Elektriciens", de: "Elektriker", pl: "Elektrycy", sv: "Elektriker" } },
+  { key: "plumbers", jobsSlug: "plumber", sector: "construction", label: { en: "Plumbers", lt: "Santechnikai", ru: "Сантехники", nl: "Loodgieters", de: "Klempner", pl: "Hydraulicy", sv: "Rörmokare" } },
+  { key: "welders", jobsSlug: "welder", sector: "manufacturing", label: { en: "Welders", lt: "Suvirintojai", ru: "Сварщики", nl: "Lassers", de: "Schweißer", pl: "Spawacze", sv: "Svetsare" } },
+  { key: "drivers", jobsSlug: "driver", sector: "transport_logistics", label: { en: "Drivers", lt: "Vairuotojai", ru: "Водители", nl: "Chauffeurs", de: "Fahrer", pl: "Kierowcy", sv: "Chaufförer" } },
+  { key: "warehouse-workers", jobsSlug: "warehouse_worker", sector: "transport_logistics", label: { en: "Warehouse workers", lt: "Sandėlio darbuotojai", ru: "Работники склада", nl: "Magazijnmedewerkers", de: "Lagerarbeiter", pl: "Pracownicy magazynu", sv: "Lagerarbetare" } },
+  { key: "production-operators", jobsSlug: "production_worker", sector: "manufacturing", label: { en: "Production operators", lt: "Gamybos operatoriai", ru: "Операторы производства", nl: "Productieoperators", de: "Produktionsmitarbeiter", pl: "Operatorzy produkcji", sv: "Produktionsoperatörer" } },
   { key: "mechanics", sector: "manufacturing", label: { en: "Mechanics", lt: "Mechanikai", ru: "Механики", nl: "Monteurs", de: "Mechaniker", pl: "Mechanicy", sv: "Mekaniker" } },
   { key: "technicians", sector: "manufacturing", label: { en: "Technicians", lt: "Technikai", ru: "Техники", nl: "Technici", de: "Techniker", pl: "Technicy", sv: "Tekniker" } },
-  { key: "cleaners", sector: "cleaning_facility", label: { en: "Cleaners", lt: "Valytojai", ru: "Уборщики", nl: "Schoonmakers", de: "Reinigungskräfte", pl: "Pracownicy sprzątający", sv: "Lokalvårdare" } },
+  { key: "cleaners", jobsSlug: "cleaner", sector: "cleaning_facility", label: { en: "Cleaners", lt: "Valytojai", ru: "Уборщики", nl: "Schoonmakers", de: "Reinigungskräfte", pl: "Pracownicy sprzątający", sv: "Lokalvårdare" } },
   { key: "hotel-staff", sector: "hospitality_food", label: { en: "Hotel staff", lt: "Viešbučių darbuotojai", ru: "Работники гостиниц", nl: "Hotelmedewerkers", de: "Hotelpersonal", pl: "Pracownicy hoteli", sv: "Hotellpersonal" } },
-  { key: "cooks", sector: "hospitality_food", label: { en: "Cooks", lt: "Virėjai", ru: "Повара", nl: "Koks", de: "Köche", pl: "Kucharze", sv: "Kockar" } },
-  { key: "general-workers", sector: "other", label: { en: "General / helper workers", lt: "Pagalbiniai darbuotojai", ru: "Подсобные работники", nl: "Algemene / hulparbeiders", de: "Hilfsarbeiter / allgemeine Arbeitskräfte", pl: "Pracownicy ogólni / pomocnicy", sv: "Allmänna arbetare / medhjälpare" } },
-  { key: "care-workers", sector: "care_health", label: { en: "Care workers", lt: "Slaugos / priežiūros darbuotojai", ru: "Работники ухода", nl: "Zorgmedewerkers", de: "Pflegekräfte", pl: "Opiekunowie / pracownicy opieki", sv: "Undersköterskor / vårdbiträden" } },
-  { key: "agricultural-workers", sector: "agriculture", label: { en: "Agricultural workers", lt: "Žemės ūkio darbuotojai", ru: "Работники сельского хозяйства", nl: "Landbouwmedewerkers", de: "Landwirtschaftliche Arbeitskräfte", pl: "Pracownicy rolni", sv: "Lantbruksarbetare" } },
+  { key: "cooks", jobsSlug: "cook", sector: "hospitality_food", label: { en: "Cooks", lt: "Virėjai", ru: "Повара", nl: "Koks", de: "Köche", pl: "Kucharze", sv: "Kockar" } },
+  { key: "general-workers", jobsSlug: "general_laborer", sector: "other", label: { en: "General / helper workers", lt: "Pagalbiniai darbuotojai", ru: "Подсобные работники", nl: "Algemene / hulparbeiders", de: "Hilfsarbeiter / allgemeine Arbeitskräfte", pl: "Pracownicy ogólni / pomocnicy", sv: "Allmänna arbetare / medhjälpare" } },
+  { key: "care-workers", jobsSlug: "caregiver", sector: "care_health", label: { en: "Care workers", lt: "Slaugos / priežiūros darbuotojai", ru: "Работники ухода", nl: "Zorgmedewerkers", de: "Pflegekräfte", pl: "Opiekunowie / pracownicy opieki", sv: "Undersköterskor / vårdbiträden" } },
+  { key: "agricultural-workers", jobsSlug: "farm_worker", sector: "agriculture", label: { en: "Agricultural workers", lt: "Žemės ūkio darbuotojai", ru: "Работники сельского хозяйства", nl: "Landbouwmedewerkers", de: "Landwirtschaftliche Arbeitskräfte", pl: "Pracownicy rolni", sv: "Lantbruksarbetare" } },
   { key: "seasonal-workers", sector: "agriculture", label: { en: "Seasonal workers", lt: "Sezoniniai darbuotojai", ru: "Сезонные работники", nl: "Seizoensarbeiders", de: "Saisonarbeiter", pl: "Pracownicy sezonowi", sv: "Säsongsarbetare" } },
-  { key: "admin-staff", sector: "office_admin", label: { en: "Administration staff", lt: "Administracijos darbuotojai", ru: "Административные работники", nl: "Administratief medewerkers", de: "Verwaltungsmitarbeiter", pl: "Pracownicy administracji", sv: "Administrativ personal" } },
+  { key: "admin-staff", jobsSlug: "office_administrator", sector: "office_admin", label: { en: "Administration staff", lt: "Administracijos darbuotojai", ru: "Административные работники", nl: "Administratief medewerkers", de: "Verwaltungsmitarbeiter", pl: "Pracownicy administracji", sv: "Administrativ personal" } },
   { key: "sales-service", sector: "retail_sales", label: { en: "Sales / customer service", lt: "Pardavimų / klientų aptarnavimo darbuotojai", ru: "Продажи / обслуживание клиентов", nl: "Verkoop / klantenservice", de: "Vertrieb / Kundenservice", pl: "Sprzedaż / obsługa klienta", sv: "Försäljning / kundservice" } },
   // Window 6 (2026-09-06, gap G-D1): the rows above read as manual labour
   // only. The platform is profession-agnostic — the skills, evidence,
@@ -59,16 +62,18 @@ export const SEO_PROFESSIONS: readonly ProfessionEntry[] = [
   { key: "accountants", sector: "office_admin", label: { en: "Accountants / finance", lt: "Buhalteriai / finansai", ru: "Бухгалтеры / финансы", nl: "Accountants / financiën", de: "Buchhalter / Finanzen", pl: "Księgowi / finanse", sv: "Redovisningsekonomer / ekonomi" } },
   { key: "lawyers", sector: "office_admin", label: { en: "Lawyers / legal", lt: "Teisininkai", ru: "Юристы", nl: "Juristen", de: "Juristen", pl: "Prawnicy", sv: "Jurister" } },
   { key: "engineers", sector: "manufacturing", label: { en: "Engineers", lt: "Inžinieriai", ru: "Инженеры", nl: "Ingenieurs", de: "Ingenieure", pl: "Inżynierowie", sv: "Ingenjörer" } },
-  { key: "software-developers", sector: "it_software", label: { en: "Software developers", lt: "Programuotojai", ru: "Программисты", nl: "Softwareontwikkelaars", de: "Softwareentwickler", pl: "Programiści", sv: "Mjukvaruutvecklare" } },
+  { key: "software-developers", jobsSlug: "software_developer", sector: "it_software", label: { en: "Software developers", lt: "Programuotojai", ru: "Программисты", nl: "Softwareontwikkelaars", de: "Softwareentwickler", pl: "Programiści", sv: "Mjukvaruutvecklare" } },
   { key: "it-support", sector: "it_software", label: { en: "IT support / administrators", lt: "IT priežiūra / administratoriai", ru: "IT-поддержка / администраторы", nl: "IT-support / beheerders", de: "IT-Support / Administratoren", pl: "Wsparcie IT / administratorzy", sv: "IT-support / systemadministratörer" } },
   { key: "sales-managers", sector: "retail_sales", label: { en: "Sales managers", lt: "Pardavimų vadybininkai", ru: "Менеджеры по продажам", nl: "Salesmanagers", de: "Vertriebsmanager", pl: "Menedżerowie sprzedaży", sv: "Säljchefer" } },
-  { key: "teachers-trainers", sector: "education", label: { en: "Teachers / trainers", lt: "Mokytojai / dėstytojai", ru: "Учителя / преподаватели", nl: "Docenten / trainers", de: "Lehrer / Ausbilder", pl: "Nauczyciele / trenerzy", sv: "Lärare / utbildare" } },
+  { key: "teachers-trainers", jobsSlug: "teacher", sector: "education", label: { en: "Teachers / trainers", lt: "Mokytojai / dėstytojai", ru: "Учителя / преподаватели", nl: "Docenten / trainers", de: "Lehrer / Ausbilder", pl: "Nauczyciele / trenerzy", sv: "Lärare / utbildare" } },
   { key: "designers-consultants", sector: "other", label: { en: "Designers / consultants", lt: "Dizaineriai / konsultantai", ru: "Дизайнеры / консультанты", nl: "Ontwerpers / consultants", de: "Designer / Berater", pl: "Projektanci / konsultanci", sv: "Designer / konsulter" } },
-  { key: "recruiters-hr", sector: "hr_recruitment", label: { en: "HR / recruiters", lt: "Personalo specialistai", ru: "HR / рекрутеры", nl: "HR / recruiters", de: "HR / Recruiter", pl: "HR / rekruterzy", sv: "HR / rekryterare" } },
+  { key: "recruiters-hr", jobsSlug: "recruiter", sector: "hr_recruitment", label: { en: "HR / recruiters", lt: "Personalo specialistai", ru: "HR / рекрутеры", nl: "HR / recruiters", de: "HR / Recruiter", pl: "HR / rekruterzy", sv: "HR / rekryterare" } },
 ];
 
 export interface ActorEntry {
   readonly key: string;
+  /** The page written for this actor, where one exists. */
+  readonly href?: string;
   readonly label: L;
   readonly blurb: L;
 }
@@ -103,6 +108,7 @@ export const SEO_ACTORS: readonly ActorEntry[] = [
   },
   {
     key: "agencies",
+    href: "/for-agencies",
     label: { en: "Staffing agencies", lt: "Įdarbinimo agentūros", ru: "Кадровые агентства", nl: "Uitzendbureaus", de: "Personalvermittlungen", pl: "Agencje pracy", sv: "Bemanningsföretag" },
     blurb: {
       en: "Manage a flow of candidates and employer needs in one place.",
@@ -116,6 +122,7 @@ export const SEO_ACTORS: readonly ActorEntry[] = [
   },
   {
     key: "employers",
+    href: "/for-companies",
     label: { en: "Companies hiring workers", lt: "Įmonės, ieškančios darbuotojų", ru: "Компании, ищущие работников", nl: "Bedrijven die werknemers zoeken", de: "Unternehmen, die Arbeitskräfte suchen", pl: "Firmy zatrudniające pracowników", sv: "Företag som söker personal" },
     blurb: {
       en: "Describe a real workforce need and structure the next steps.",
