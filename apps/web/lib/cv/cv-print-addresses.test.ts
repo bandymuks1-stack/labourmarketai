@@ -270,7 +270,12 @@ describe("the confirmed hours open the records they are made of", () => {
         ...FULL,
         proof: c.journalHours > 0 ? [confirmation("2031-05-01")] : [],
         professionalExperience: historyOf(c),
-      } as VerifiedCvData;
+        organizationHistory: c.periods.map((p, i) => ({
+          key: `o${i}`, organizationName: "Timber Company", project: null, place: `Site ${i}`, clients: [], relationshipKind: "employee",
+          sourceKind: null, sourceLabel: null, reconstructed: false, dayHours: null, dayRecords: 0, periodHours: p.hours, periodRecords: 1,
+          from: p.from, to: p.to, proof: [], attestedByRole: p.attested ? "employer" : null, contested: false,
+        })),
+      } as unknown as VerifiedCvData;
       const profile = buildAthleteProfile({
         cv: cv as unknown as AthleteCvInput,
         names: { skill: String, profession: String, relationship: String, documentType: String, language: String },
@@ -289,6 +294,9 @@ describe("the confirmed hours open the records they are made of", () => {
       expect(list.includes("in organisation records")).toBe(c.sources.includes("organization_period"));
       expect(list.includes("recorded in your work journal")).toBe(c.sources.includes("journal"));
       expect(list).not.toContain("Site 1");
+      // An organization's row opens that organization history on this CV.
+      expect(list.includes('href="/en/cv?tab=experience#cv-organization-history"')).toBe(c.periods.length > 0);
+      if (c.periods.length > 0) expect(page).toContain('id="cv-organization-history"');
       expect(onPaper(page).paperLinks).toEqual([]);
     });
   }
