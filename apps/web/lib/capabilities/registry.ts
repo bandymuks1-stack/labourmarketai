@@ -1,3 +1,4 @@
+import { isStatedPayFigure, statedPayOf } from "@/lib/worker/stated-pay";
 import "server-only";
 
 import { withoutCounterpartyRows } from "@/lib/journal/review-status";
@@ -1462,6 +1463,8 @@ const contextSwitch: CapabilityDescriptor = {
 const WORK_CARD_FIELDS = [
   "availabilityStatus",
   "availableFrom",
+  "payUnit",
+  "payBasis",
   "salaryMin",
   "salaryMax",
   "locationCountry",
@@ -1470,8 +1473,12 @@ const WORK_CARD_FIELDS = [
 
 type WorkCardDraft = z.infer<typeof workerSaveWorkCardSchema>;
 
+/** The pay is one statement: with a unit both figures are written, so a figure
+ *  that is not sent is cleared, and the preview has to say so. */
 function providedWorkCardFields(draft: WorkCardDraft): string[] {
-  return WORK_CARD_FIELDS.filter((f) => draft[f] !== undefined);
+  return WORK_CARD_FIELDS.filter(
+    (f) => draft[f] !== undefined || (draft.payUnit != null && (f === "salaryMin" || f === "salaryMax")),
+  );
 }
 
 /** The confirmation hash must not depend on null-vs-absent — absent fields
@@ -1493,11 +1500,14 @@ const workCardSaveDraft: CapabilityDescriptor = {
   title: "Draft a work-card update",
   description:
     "Validates an update to the caller's own work card (availability, " +
-    "available-from date, salary range, location country, preferred " +
+    "available-from date, pay expectation in euros with its unit (hour, day " +
+    "or month; from and to replace the stored pay), location country, preferred " +
     "countries) and returns a preview of exactly what would change plus a " +
     "one-time confirmation token. NOTHING is saved. Omitted fields keep " +
     "their current values, and so does a field sent as null (the canonical " +
-    "save keeps a null value). To empty the preferred countries send an " +
+    "save keeps a null value), except the pay: with payUnit, salaryMin and " +
+    "salaryMax replace the stored pay together and one that is missing or null " +
+    "is cleared. To empty the preferred countries send an " +
     "empty list []. Confirming " +
     "requires work_card.save_confirm with this exact draft and token.",
   exposed: true,
@@ -1521,6 +1531,17 @@ const workCardSaveDraft: CapabilityDescriptor = {
           "No card field was provided, so there is nothing to draft. Send at least one field.",
       };
     }
+    const payUnit = draft.payUnit;
+    if (payUnit != null && draft.salaryMin === undefined && draft.salaryMax === undefined) {
+      return {
+        ok: false,
+        code: "pay_figures_missing",
+        message: "A pay unit was sent without a figure. Send salaryMin and/or salaryMax with it; to clear the pay send both as null.",
+      };
+    }
+    if (payUnit != null && ![draft.salaryMin, draft.salaryMax].every((n) => isStatedPayFigure(n ?? null, payUnit))) {
+      return { ok: false, code: "invalid", message: `The figure is outside what a pay per ${payUnit} can be.` };
+    }
 
     // Eligibility + current values through THE canonical workers-row core.
     const workerRead = await readWorkerCoreRow(caller);
@@ -1537,13 +1558,15 @@ const workCardSaveDraft: CapabilityDescriptor = {
     const current = workerRead.value;
 
     // The honest change preview — current recorded value → drafted value,
-    // only for the fields this draft provides. (Salary currently has no
-    // caller-readable column in the core row; its `from` is honestly null.)
+    // only for the fields this draft provides.
+    const pay = statedPayOf(current);
     const currentByField: Record<string, unknown> = {
       availabilityStatus: current.availability_status,
       availableFrom: current.available_from,
-      salaryMin: null,
-      salaryMax: null,
+      payUnit: pay?.unit ?? null,
+      payBasis: current.pay_basis_preference,
+      salaryMin: pay?.min ?? null,
+      salaryMax: pay?.max ?? null,
       locationCountry: current.current_location_country,
       preferredCountries: current.preferred_countries,
     };
@@ -1573,7 +1596,7 @@ const workCardSaveDraft: CapabilityDescriptor = {
       data: {
         preview: { changes },
         confirmationToken: token,
-        note: "Nothing was saved. Confirming requires work_card.save_confirm with this exact draft and token. Omitted fields keep their current values.",
+        note: "Nothing was saved. Confirming requires work_card.save_confirm with this exact draft and token. Omitted fields keep their current values; with payUnit the whole pay is replaced, as the preview shows.",
       },
     };
   },
@@ -1592,7 +1615,7 @@ const workCardSaveConfirm: CapabilityDescriptor = {
     "Verifies the confirmation token against the exact draft, then performs " +
     "the canonical work-card save as the caller (the same save_worker_card " +
     "write path as the web form). Partial by design: omitted fields keep " +
-    "their current values.",
+    "their current values; with payUnit the whole stored pay is replaced.",
   exposed: true,
   annotations: {
     readOnlyHint: false,
@@ -1627,6 +1650,8 @@ const workCardSaveConfirm: CapabilityDescriptor = {
       availableFrom: draft.availableFrom,
       salaryMin: draft.salaryMin,
       salaryMax: draft.salaryMax,
+      payUnit: draft.payUnit,
+      payBasis: draft.payBasis,
       locationCountry: draft.locationCountry,
       preferredCountries: draft.preferredCountries ?? null,
     });
@@ -1886,6 +1911,8 @@ const demandCreateConfirm: CapabilityDescriptor = {
             ? "The demand needs the country where the work is (ISO-3166 alpha-2 `country`). Nothing was created."
             : result.code === "intent_direction_conflict"
             ? INTENT_DIRECTION_CONFLICT_MESSAGE
+            : result.code === "invalid_details"
+            ? "The stated dates, team or opportunity type cannot be stored as they are. Nothing was created."
             : result.code === "needs_migration"
             ? "The demand intake is not enabled on this environment."
             : result.code === "no_company_context"

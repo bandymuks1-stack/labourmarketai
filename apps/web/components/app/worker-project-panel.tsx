@@ -135,7 +135,7 @@ export async function WorkerProjectPanel({
       </header>
 
       <ProjectCourseTrack course={course} locale={locale} />
-      <ProjectWeekGoal goal={weekGoal} locale={locale} />
+      <ProjectWeekGoal goal={weekGoal} locale={locale} projectId={projectId} />
 
       {/* Direct actions — journal first: the worker's real lever on a project. */}
       <section className="flex flex-wrap gap-3">

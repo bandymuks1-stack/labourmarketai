@@ -2,7 +2,9 @@ import "server-only";
 import { dayStartInstantIso } from "@/lib/time/local-day";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 
+import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { liveJournalEntriesOnly } from "@/lib/journal/journal-list-core";
+import { getJournalWindowReport, journalWindowOfWorkers } from "@/lib/journal/journal-window-report";
 import { createClient } from "@/lib/supabase/server";
 import {
   getProjectOperations,
@@ -37,6 +39,15 @@ export interface ProjectStadium {
   /** Journal entries written TODAY by assigned workers (RLS-readable), or
    *  null when the count could not be read (SEP-7: UNKNOWN ≠ 0). */
   readonly entriesToday: number | null;
+  /** The count is the journal report's own figure for this project's workers,
+   *  so the report can list exactly these entries. False for a project of
+   *  another organization than the active one. */
+  readonly entriesListed: boolean;
+}
+
+/** Today's entries of a project, one by one: the journal report of its workers. */
+export function projectEntriesTodayHref(projectId: string): string {
+  return `/dashboard/reports?view=journal&journalWindow=today&project=${projectId}#journal`;
 }
 
 /**
@@ -51,6 +62,24 @@ async function viewerDayStartIso(): Promise<string> {
   return dayStartInstantIso(today.todayIso, today.timeZone);
 }
 
+/** Null = the report could not be read. */
+async function listedToday(workerIds: readonly string[]): Promise<number | null> {
+  const report = journalWindowOfWorkers(await getJournalWindowReport("today"), workerIds);
+  return report.applied ? report.totals.entries : null;
+}
+
+async function writtenToday(workerIds: readonly string[]): Promise<number | null> {
+  const [supabase, dayStart] = await Promise.all([createClient(), viewerDayStartIso()]);
+  const res = await liveJournalEntriesOnly(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from("journal_entries")
+      .select("*", { count: "exact", head: true })
+      .in("worker_id", workerIds),
+  ).gte("created_at", dayStart);
+  return !res.error && typeof res.count === "number" ? res.count : null;
+}
+
 export async function getProjectStadium(
   projectId: string,
 ): Promise<ProjectStadium | null> {
@@ -63,24 +92,24 @@ export async function getProjectStadium(
     workerIds.map((id) => [id, null]),
   );
   let entriesToday: number | null = workerIds.length > 0 ? null : 0;
+  let entriesListed = false;
 
   if (workerIds.length > 0) {
-    const dayStart = await viewerDayStartIso();
+    const employer = await requireEmployerCompany().catch(() => null);
+    // One rule for the figure and the list it opens (the day the work was
+    // done, in this organization's engagements); a project of another
+    // organization has no such list here and keeps its plain count.
+    const inActiveOrganization =
+      employer?.ok === true && ops.project.organizationId === employer.organizationId;
     try {
-      const [profRes, todayRes] = await Promise.all([
+      const [profRes, today] = await Promise.all([
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (supabase as any)
           .from("worker_professions")
           .select("worker_id, professions(slug)")
           .in("worker_id", workerIds)
           .eq("is_primary", true),
-        liveJournalEntriesOnly(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (supabase as any)
-            .from("journal_entries")
-            .select("*", { count: "exact", head: true })
-            .in("worker_id", workerIds),
-        ).gte("created_at", dayStart),
+        inActiveOrganization ? listedToday(workerIds) : writtenToday(workerIds),
       ]);
       for (const row of (profRes.data ?? []) as {
         worker_id: string;
@@ -88,11 +117,12 @@ export async function getProjectStadium(
       }[]) {
         positions.set(row.worker_id, row.professions?.slug ?? null);
       }
-      if (!todayRes.error && typeof todayRes.count === "number") entriesToday = todayRes.count;
+      entriesToday = today;
+      entriesListed = inActiveOrganization && today !== null;
     } catch {
       // positions stay null, entriesToday stays null — honest degradation
     }
   }
 
-  return { ops, positions, entriesToday };
+  return { ops, positions, entriesToday, entriesListed };
 }

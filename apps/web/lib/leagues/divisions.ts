@@ -69,6 +69,8 @@ export type ActivityFigures = {
   readonly entries: number;
   readonly lastWorkedDay: string | null;
   readonly projectIds: readonly string[];
+  /** The records behind the hours, so the row can open exactly them. */
+  readonly entryIds: readonly string[];
 };
 
 export function activityFiguresOf(wi: Pick<WorkIntelligence, "activities">): ActivityFigures[] {
@@ -79,6 +81,7 @@ export function activityFiguresOf(wi: Pick<WorkIntelligence, "activities">): Act
     entries: a.entries,
     lastWorkedDay: a.lastWorkedDay,
     projectIds: a.projectIds,
+    entryIds: a.entryIds,
   }));
 }
 
@@ -305,6 +308,9 @@ export type ActivityLeague = {
   readonly withoutDivision: readonly MemberStanding[];
   /** This kind of work in the chosen period, over everybody in scope. */
   readonly periodResult: ActivityPeriodResult;
+  /** The finished projects `periodResult` counts, so the figure opens exactly
+   *  them; empty when they could not be read. */
+  readonly periodFinishedProjectIds: readonly string[];
   /** Teams with recorded hours in it, ordered by the league's measure. */
   readonly teams: readonly TeamActivityResult[];
 };
@@ -378,13 +384,17 @@ function addTo(acc: Map<string, Acc>, personKey: string, figures: readonly Activ
   }
 }
 
+function finishedOf(acc: Acc | undefined, finished: ReadonlySet<string>): string[] {
+  return [...(acc?.projects ?? [])].filter((id) => finished.has(id));
+}
+
 function periodResultOf(acc: Acc | undefined, finished: ReadonlySet<string> | null): ActivityPeriodResult {
   const a = acc ?? emptyAcc();
   return {
     people: a.people.size,
     recordedHours: round2(a.recorded),
     confirmedHours: round2(a.confirmed),
-    finishedProjects: finished === null ? null : [...a.projects].filter((id) => finished.has(id)).length,
+    finishedProjects: finished === null ? null : finishedOf(a, finished).length,
   };
 }
 
@@ -501,6 +511,8 @@ export function deriveOrganizationLeague(input: {
       spread,
       withoutDivision: members.filter((m) => m.step === null).sort(byName),
       periodResult: periodResultOf(periodAcc.get(activityKey), input.finishedProjectIds),
+      periodFinishedProjectIds:
+        input.finishedProjectIds === null ? [] : finishedOf(periodAcc.get(activityKey), input.finishedProjectIds),
       teams,
     };
   });

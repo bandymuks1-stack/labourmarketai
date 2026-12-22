@@ -165,8 +165,8 @@ test("4. the contractor proposes the terms with the place, names its crew and co
   await terms.locator("summary").click();
   const form = sub.getByTestId(`team-offer-terms-form-${s.offer}`);
   await expect(form).toBeVisible({ timeout: 30_000 });
-  await form.locator('input[type="number"]').fill("2");
-  await form.locator('input[type="text"]').first().fill("1450 € fixed price");
+  await form.locator('input[data-number-input]').fill("2");
+  await form.locator('input[type="text"]:not([data-number-input])').first().fill("1450 € fixed price");
   await form.locator("input[maxlength='300']").fill("Vilnius, the client's site");
   await form.locator("textarea").first().fill("Tile two bathrooms, materials by the client.");
   await sub.getByTestId(`team-offer-terms-propose-${s.offer}`).click();

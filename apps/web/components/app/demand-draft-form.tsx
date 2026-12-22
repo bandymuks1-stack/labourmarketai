@@ -106,7 +106,8 @@ export function DemandDraftForm({
     }
     startSave(() => {
       saveDemandDraftAction(draftType, payload)
-        .then(() => {
+        .then((saved) => {
+          if (!saved || "refused" in saved) throw new Error("not saved");
           setSavedAt(new Date().toISOString());
           // Telemetry — event name per draft type so the admin
           // dashboard can split funnels.

@@ -459,6 +459,8 @@ export type ActivityWorkTime = {
   /** The projects these hours were recorded against, sorted. Entries written
    *  against no project name none. */
   readonly projectIds: readonly string[];
+  /** The records these hours are read from, sorted, so a figure can open them. */
+  readonly entryIds: readonly string[];
   /** Share of ALL recorded hours in the focus period, 0..1 — the timed
    *  parts that carry no kind-of-work label stay in the denominator
    *  (`unlabelledHours` names them), so a "main activity" is never chosen
@@ -1243,6 +1245,7 @@ export function deriveWorkIntelligence(
       hours: round2(a.hours),
       confirmedHours: round2(a.confirmed),
       projectIds: [...a.projects].sort(),
+      entryIds: [...a.entries].sort(),
       share: focusHours > 0 ? round2(a.hours / focusHours) : 0,
       entries: a.entries.size,
       contexts: a.contexts.size,

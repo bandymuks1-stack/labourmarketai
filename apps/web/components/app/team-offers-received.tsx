@@ -3,6 +3,8 @@
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 import { useLocale, useTranslations } from "next-intl";
 import { MessageSquare } from "lucide-react";
 
@@ -39,6 +41,7 @@ export function TeamOffersReceived({
   projects,
   needOpen,
   needTitle = null,
+  linkNeed = false,
 }: {
   requestId: string;
   demandTitle?: string;
@@ -47,7 +50,10 @@ export function TeamOffersReceived({
   offers: readonly { offer: ReceivedTeamOffer; match: OfferMatchView | null }[];
   projects: readonly { id: string; title: string | null }[];
   needOpen: boolean;
+  /** The title opens the need: set where the offer is shown away from it. */
+  linkNeed?: boolean;
 }) {
+  const workspaceId = useDisplayedWorkspaceId() ?? null;
   const t = useTranslations("teamDemandOffer");
   const locale = useLocale();
   const tSkill = useTranslations("skillNames");
@@ -125,7 +131,15 @@ export function TeamOffersReceived({
   return (
     <section aria-labelledby={`${uid}-title`} className="flex flex-col gap-3 rounded-lg border border-ink-600 p-4" data-testid="scouting-team-offers">
       <header className="flex flex-col gap-1">
-        <h2 id={`${uid}-title`} className="font-display text-base font-semibold text-text-primary">{demandTitle ?? t("received.title")}</h2>
+        <h2 id={`${uid}-title`} className="font-display text-base font-semibold text-text-primary">
+          {linkNeed ? (
+            <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${requestId}`, workspaceId)} className="inline-flex min-h-11 min-w-0 items-center break-words underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan" data-testid="team-offers-need">
+              {demandTitle ?? t("received.title")}
+            </Link>
+          ) : (
+            demandTitle ?? t("received.title")
+          )}
+        </h2>
         <p className="text-xs leading-relaxed text-text-secondary">{t("received.subtitle")}</p>
         <p className="text-meta leading-relaxed text-text-muted">{t("received.privacy")}</p>
       </header>

@@ -1041,8 +1041,8 @@ for (const phone of PHONES) {
     test(`M-11a2 (${phone.name}). the home: start date, countries and pay are pressed, changed and saved in place`, async ({ browser }) => {
       const { page, done } = await signedInOnPhone(browser, phone, worker);
       const stored = () =>
-        sql<{ from: string | null; countries: string | null; min: number | null; max: number | null }>(
-          `select available_from::text as "from", array_to_string(preferred_countries, ',') as countries, salary_min_eur as min, salary_max_eur as max from public.workers where profile_id = ${lit(s.profileId)}`,
+        sql<{ from: string | null; countries: string | null; min: number | null; max: number | null; rate: string | null }>(
+          `select available_from::text as "from", array_to_string(preferred_countries, ',') as countries, salary_min_eur as min, salary_max_eur as max, pay_rate_min::text || '-' || pay_rate_max::text || ' ' || pay_rate_unit as rate from public.workers where profile_id = ${lit(s.profileId)}`,
         )[0]!;
       const day = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
       const change = async (fact: "availability" | "location" | "pay", fill: (form: Locator) => Promise<void>) => {
@@ -1065,11 +1065,18 @@ for (const phone of PHONES) {
       const where = await change("location", (form) => setPreferredCountries(form, "NL, DE"));
       await expect.poll(() => stored().countries, { message: "the countries are stored", timeout: 30_000 }).toBe("NL,DE");
       await expect(where).toContainText("Netherlands, Germany");
-      const pay = await change("pay", async (form) => {
-        await form.locator('input[name="salary_min"]').fill("2100");
-        await form.locator('input[name="salary_max"]').fill("2900");
-      });
-      await expect.poll(() => [stored().min, stored().max], { message: "the pay is stored", timeout: 30_000 }).toEqual([2100, 2900]);
+      const statePay = (unit: string, min: string, max: string) =>
+        change("pay", async (form) => {
+          await form.locator('input[name="salary_min"]').fill(min);
+          await form.locator('input[name="salary_max"]').fill(max);
+          await form.getByTestId("work-card-pay-unit").selectOption(unit);
+        });
+      // An hour's pay typed with a comma stays an hour's pay, with its cents.
+      const pay = await statePay("hour", "20,4", "50,0");
+      await expect.poll(() => [stored().rate, stored().min, stored().max], { message: "the hourly pay is stored", timeout: 30_000 }).toEqual(["20.40-50.00 hour", null, null]);
+      await expect(pay).toContainText("20.4");
+      await statePay("month", "2100", "2900");
+      await expect.poll(() => [stored().rate, stored().min, stored().max], { message: "the monthly pay takes its place", timeout: 30_000 }).toEqual([null, 2100, 2900]);
       await expect(pay).toContainText(/2.?100/);
       // One fact's save leaves the others as they were.
       expect([stored().from, stored().countries]).toEqual([day, "NL,DE"]);
@@ -1112,8 +1119,8 @@ for (const phone of PHONES) {
     });
 
     for (const c of [
-      { key: "c", name: "education", hash: "cv-education", prefix: "worker-education", field: "institution", table: "worker_education", column: "institution_name", type: "Vocational", remove: '[data-testid^="worker-education-remove-"]', confirm: '[data-testid^="worker-education-remove-"][data-testid$="-yes"]', editName: (n: string) => `Edit ${n}` },
-      { key: "d", name: "achievement", hash: "cv-achievements", prefix: "worker-achievements", field: "title", table: "worker_achievements", column: "title", type: null, remove: '[data-testid^="worker-achievements-remove-"]', confirm: null, editName: (_n: string) => "Edit" },
+      { key: "c", name: "education", hash: "cv-education", prefix: "worker-education", field: "institution", table: "worker_education", column: "institution_name", type: "Vocational", remove: '[data-testid^="worker-education-remove-"]', confirm: '[data-testid^="worker-education-remove-"][data-testid$="-yes"]', open: '[data-testid^="worker-education-open-"]' },
+      { key: "d", name: "achievement", hash: "cv-achievements", prefix: "worker-achievements", field: "title", table: "worker_achievements", column: "title", type: null, remove: '[data-testid^="worker-achievements-remove-"]', confirm: null, open: '[data-testid^="worker-achievements-open-"]' },
     ] as const) {
       test(`M-11${c.key} (${phone.name}). ${c.name}: added, stored, back after a reload, edited, removed`, async ({ browser }) => {
         const { page, done } = await signedInOnPhone(browser, phone, worker);
@@ -1141,7 +1148,8 @@ for (const phone of PHONES) {
         await expect(rowOf(sec, first), "back after a reload, once").toHaveCount(1, { timeout: 30_000 });
         proof(c.name, "added: answered, stored once, back after a reload");
 
-        await rowOf(sec, first).getByRole("button", { name: c.editName(first), exact: true }).tap();
+        // The record itself opens its editor.
+        await rowOf(sec, first).locator(c.open).tap();
         form = sec.getByTestId(`${c.prefix}-form`);
         await expect(form.getByTestId(`${c.prefix}-${c.field}`), "the edit opens with the saved text").toHaveValue(first);
         await form.getByTestId(`${c.prefix}-${c.field}`).fill(edited);

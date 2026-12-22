@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
+
+import { Link } from "@/lib/i18n/navigation";
 import { businessHistoryHeader } from "@/lib/organization-evidence/business-history-header";
+import { historyYearHref } from "@/lib/organization-evidence/company-work-history";
 import type { OrganizationLivingHistory, OrganizationLivingWorkRecord } from "@/lib/company/team-profile-model";
 
 const BUSINESS_HISTORY = "companyWorkHistory.business";
@@ -59,6 +62,8 @@ type Bar = {
   readonly value: number;
   readonly shown: string;
   readonly detail?: ReactNode;
+  /** The records behind the bar, when they have a page of their own. */
+  readonly href?: string;
 };
 
 /** One card of labelled bars. A row with records behind it opens them. */
@@ -74,7 +79,7 @@ function BarCard({ title, bars, testId, action }: {
     <>
       <span className="min-w-0 flex-1 text-sm font-medium text-text-primary [overflow-wrap:anywhere]">{bar.label}</span>
       <span className="shrink-0 text-right text-sm tabular-nums text-text-secondary">{bar.shown}</span>
-      {bar.detail ? <span className="shrink-0 text-text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">›</span> : null}
+      {bar.detail || bar.href ? <span className="shrink-0 text-text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">›</span> : null}
       {largest > 0 && bar.value > 0 ? (
         <span className="block h-1.5 w-full overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
           <span className="block h-full rounded-full bg-brand-blue" style={{ width: `${(bar.value / largest) * 100}%` }} />
@@ -99,6 +104,14 @@ function BarCard({ title, bars, testId, action }: {
                 </summary>
                 <div className="pb-4">{bar.detail}</div>
               </details>
+            ) : bar.href ? (
+              <Link
+                href={bar.href as "/dashboard"}
+                prefetch={false}
+                className={`${row} transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`}
+              >
+                {line(bar)}
+              </Link>
             ) : (
               <div className={row}>{line(bar)}</div>
             )}
@@ -160,13 +173,14 @@ export function OrganizationLivingActivity({
     .sort((a, b) => b.year - a.year)
     .map((year): Bar => ({
       key: String(year.year),
+      href: historyYearHref(year.year, historyDetail.organizationId),
       label: String(year.year),
       value: year.hours,
       shown: year.hours > 0
         ? t("businessProfile.team.living.hours", { hours: hourFormat.format(year.hours) })
         : entries(year.records),
     }))
-    .concat(undated > 0 ? [{ key: "undated", label: t(`${BUSINESS_HISTORY}.spanUnknown`), value: 0, shown: entries(undated) }] : []);
+    .concat(undated > 0 ? [{ key: "undated", href: historyYearHref("undated", historyDetail.organizationId), label: t(`${BUSINESS_HISTORY}.spanUnknown`), value: 0, shown: entries(undated) }] : []);
   const hasNotice = historyDetail.truncated || historyDetail.partnerWorkUnreadable ||
     historyDetail.attributedCount > 0 || split;
   if (work.length + contexts.length + years.length === 0 && !hasNotice) return null;

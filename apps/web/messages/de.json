@@ -4892,9 +4892,17 @@
         },
         "value": {
           "from": "ab {date}",
-          "payRange": "{min}–{max} €/Monat",
-          "payFrom": "ab {min} €/Monat",
-          "payTo": "bis {max} €/Monat",
+          "payFrom": "ab {min} {unit}",
+          "payTo": "bis {max} {unit}",
+          "unit": {
+            "hour": "€/Std.",
+            "day": "€/Tag",
+            "month": "€/Monat"
+          },
+          "basis": {
+            "gross": "brutto",
+            "net": "netto"
+          },
           "skills": "Fähigkeiten: {n}",
           "entries": "Arbeitseinträge: {n}",
           "set": "Festgelegt"
@@ -4914,8 +4922,8 @@
           "locationHint": "LT",
           "preferredLabel": "Länder, in denen ich arbeiten möchte",
           "countryAdd": "Land hinzufügen",
-          "salaryMinLabel": "Gehaltsvorstellung ab (€/Monat)",
-          "salaryMaxLabel": "Gehaltsvorstellung bis (€/Monat)",
+          "salaryMinLabel": "Gehaltsvorstellung ab (€)",
+          "salaryMaxLabel": "Gehaltsvorstellung bis (€)",
           "save": "Speichern",
           "saving": "Wird gespeichert...",
           "saved": "Gespeichert",
@@ -4926,7 +4934,7 @@
           "eyebrow": "Prüfen Sie, ob Sie das gemeint haben",
           "keep": "So lassen",
           "correct": "Korrigieren",
-          "salary_below_monthly_floor": "{min}–{max} € wird als MONATLICHE Vorstellung gespeichert und angezeigt. Als Monat liegt das unter jedem Mindestlohn — wenn Sie einen Stunden- oder Tagessatz meinten, tragen Sie den Monatsbetrag ein. Ist es ein Monatsbetrag, lassen Sie es so.",
+          "salary_below_monthly_floor": "{min}–{max} € wird als MONATLICHE Vorstellung gespeichert und angezeigt. Als Monat liegt das unter jedem Mindestlohn — wenn es ein Stunden- oder Tagessatz ist, wählen Sie diese Einheit. Ist es ein Monatsbetrag, lassen Sie es so.",
           "salary_reads_annual": "{min} € pro Monat liest sich wie ein Jahresbetrag. Wenn ja, tragen Sie den Monatsbetrag ein; wenn nicht, lassen Sie es so.",
           "available_from_past": "Ihr Datum „kann beginnen ab“ ({date}) ist vorbei — es wird als „jetzt“ gelesen. Stimmt das nicht mehr, setzen Sie ein neues Datum.",
           "available_from_far": "Ihr Startdatum ({date}) liegt mehr als ein Jahr voraus. Ist das Jahr ein Tippfehler, korrigieren Sie es; sonst lassen Sie es so.",
@@ -8890,9 +8898,7 @@
     "privateDetails": {
       "toggle": "Gehaltsvorstellung & Verfügbarkeit im Ausdruck aufnehmen",
       "title": "Gehaltsvorstellung & Verfügbarkeit",
-      "salaryFrom": "Ab {amount}",
-      "salaryTo": "Bis {amount}",
-      "salary": "Gehaltsvorstellung (EUR/Monat)",
+      "salary": "Gehaltsvorstellung",
       "availability": "Verfügbarkeit",
       "availableFrom": "Verfügbar ab",
       "relocate": "Umzugsbereit",
@@ -8909,7 +8915,7 @@
       "eyebrow": "Vor dem Drucken prüfen",
       "keep": "So lassen",
       "correct": "Auf der Arbeitskarte korrigieren",
-      "salary_below_monthly_floor": "Die Gehaltsvorstellung {min}–{max} € wird als MONATSBETRAG gedruckt (EUR/Monat). Als Monat liegt das unter jedem Mindestlohn — wenn Sie einen Stunden- oder Tagessatz meinten, korrigieren Sie auf einen Monatsbetrag. Dieser Hinweis wird nicht gedruckt.",
+      "salary_below_monthly_floor": "Die Gehaltsvorstellung {min}–{max} € wird als MONATSBETRAG gedruckt (EUR/Monat). Als Monat liegt das unter jedem Mindestlohn — wenn es ein Stunden- oder Tagessatz ist, wählen Sie diese Einheit. Dieser Hinweis wird nicht gedruckt.",
       "salary_reads_annual": "Die Gehaltsvorstellung {min} € pro Monat liest sich wie ein Jahresbetrag. Wenn ja, korrigiere auf einen Monatsbetrag. Dieser Hinweis wird nicht gedruckt.",
       "available_from_past": "Das Datum „kann beginnen ab“ ({date}) ist vorbei — ein Leser versteht es als „jetzt“. Stimmt das nicht mehr, aktualisieren Sie es.",
       "available_from_far": "Das Startdatum ({date}) liegt mehr als ein Jahr voraus. Ist das Jahr ein Tippfehler, korrigiere es.",
@@ -9369,7 +9375,6 @@
       "unavailable": "Nicht verfügbar",
       "unknown": "Nicht angegeben"
     },
-    "rateFrom": "ab {min} €/Monat",
     "noRate": "Nicht angegeben",
     "comms": {
       "eligible": "Diese Arbeitskraft hat eine offene Verfügbarkeit — Sie können sie über die Plattform kontaktieren.",
@@ -12843,6 +12848,7 @@
     "draftSaveButton": "Entwurf privat speichern",
     "draftSaving": "Wird gespeichert…",
     "draftSavedPrivate": "Entwurf privat gespeichert — nur für Sie sichtbar",
+    "draftOtherOrganization": "Sie haben einen unfertigen Bedarfsentwurf in einer anderen Organisation. Schließen Sie ihn dort zuerst ab oder verwerfen Sie ihn.",
     "draftSaveError": "Entwurf konnte nicht gespeichert werden. Bitte erneut versuchen."
   },
   "workerPrefs": {
@@ -12875,11 +12881,6 @@
     "needsMigration": "Derzeit nicht verfügbar. Nichts wurde gespeichert.",
     "v2": {
       "title": "Weitere Arbeitspräferenzen",
-      "payBasis": "Basis der Lohnerwartung",
-      "payBasisOptions": {
-        "gross": "Brutto (vor Steuern)",
-        "net": "Netto (ausgezahlt)"
-      },
       "nightShifts": "Ich bin bereit, Nachtschichten zu arbeiten",
       "weekendShifts": "Ich bin bereit, am Wochenende zu arbeiten",
       "overtime": "Ich bin bereit, Überstunden zu machen",
@@ -13815,6 +13816,7 @@
     },
     "missing": {
       "workerProfile": "Arbeitskräfteprofil",
+      "monthlyPay": "Gehaltsvorstellung pro Monat",
       "salaryExpectation": "Gehaltsvorstellung im Profil",
       "country": "Land im Profil",
       "primaryProfession": "Hauptberuf im Profil",
@@ -15158,11 +15160,8 @@
         "status_blocked": "blockiert"
       },
       "pay": {
-        "understoodRange": "Verstanden: Gehaltswunsch {min}–{max} € pro Monat. Ich habe die Beträge in Ihre Arbeitskarte eingetragen — prüfen und speichern. Bis Sie speichern, ändert sich nichts.",
-        "understoodMin": "Verstanden: Gehaltswunsch mindestens {min} € pro Monat. Ich habe den Betrag in Ihre Arbeitskarte eingetragen — prüfen und speichern. Bis Sie speichern, ändert sich nichts.",
-        "understoodMax": "Verstanden: Gehaltswunsch bis {max} € pro Monat. Ich habe den Betrag in Ihre Arbeitskarte eingetragen — prüfen und speichern. Bis Sie speichern, ändert sich nichts.",
-        "notMonthly": "Ihre Arbeitskarte speichert ein Monatsgehalt in Euro, Sie haben einen Stunden- oder Tagessatz genannt. Tragen Sie den Monatsbetrag ein und speichern Sie.",
-        "askFigure": "Ich öffne Ihre Arbeitskarte — tragen Sie Ihren monatlichen Gehaltswunsch (von / bis) ein und speichern Sie.",
+        "understood": "Verstanden: Gehaltswunsch {pay}. Ich habe den Betrag in Ihre Arbeitskarte eingetragen — prüfen und speichern. Bis Sie speichern, ändert sich nichts.",
+        "askFigure": "Ich öffne Ihre Arbeitskarte — tragen Sie Ihren Gehaltswunsch (von / bis) ein und speichern Sie.",
         "notInCompany": "Ihr Gehaltswunsch ist Ihre eigene Angabe, nicht die des Unternehmens. Wechseln Sie in Ihren persönlichen Bereich und sagen Sie es noch einmal."
       },
       "findWorkInCompanyContext": "Die Jobsuche ist Ihre eigene Sache — im Unternehmensbereich führe ich sie nicht aus. Wechseln Sie in Ihren persönlichen Bereich und fragen Sie noch einmal.",
@@ -15853,7 +15852,6 @@
       "fieldSkills": "Fähigkeiten",
       "fieldDemands": "Offene Anfragen",
       "fieldWorkspace": "Arbeitsbereich",
-      "fieldProject": "Bedarf",
       "unitKindNeed": "offener Bedarf",
       "unitKindProject": "Projektbedarf",
       "evalDemand": "Bedarf",
@@ -15869,8 +15867,6 @@
       "evalSkillsUnresolved": "{count} Fähigkeits-ID(s) konnten keinem Namen zugeordnet werden.",
       "evalNoJudgement": "Dies ist eine deterministische Erläuterung des Filters, kein Urteil: über Attraktivität, Erfolgswahrscheinlichkeit oder Eignung des Projekts wird hier nichts behauptet.",
       "findPeople": "Passende Menschen finden",
-      "peopleNotYet": "Das Matching von Menschen ist noch nicht ausgeliefert — das ist das nächste Ziel. Dieser Kontext wird weitergegeben:",
-      "openCandidates": "Passende Personen für diesen Bedarf ansehen",
       "openNeed": "Bedarf öffnen",
       "workspacePersonal": "Persönlicher Bereich",
       "missing": {

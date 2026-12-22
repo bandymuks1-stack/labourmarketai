@@ -115,7 +115,7 @@ async function readDocumentAttention() {
  *  needs-migration / signed-out → null (the row is absent, never faked). */
 async function readFinanceAttention(): Promise<FinanceAttentionInput | null> {
   try {
-    const result = await getFinanceSummary();
+    const result = await getFinanceSummary({ companyId: await callerCompanyId() });
     if (result.status !== "ok") return null;
     return { overdueCount: result.summary.overdueCount };
   } catch {

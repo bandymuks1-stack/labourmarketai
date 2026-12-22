@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 
 import { WORK_CARD_OPEN_EDITOR_EVENT } from "./work-card-missing-chip";
 import {
@@ -16,7 +16,9 @@ import {
 import { Link } from "@/lib/i18n/navigation";
 import { Button, buttonLinkClassName } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { NumberInput } from "@/components/ui/NumberInput";
 import { Label } from "@/components/ui/Label";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 import { Select } from "@/components/ui/Select";
 import {
   saveWorkerCardAction,
@@ -25,6 +27,14 @@ import {
 } from "@/lib/worker/work-card-actions";
 import type { WorkCardFieldLabels } from "@/lib/worker/work-card-labels";
 import type { WorkCardValues } from "@/lib/worker/work-card";
+import {
+  STATED_PAY_CAP,
+  isStatedPayUnit,
+  statedPayDecimals,
+  type StatedPay,
+  type StatedPayBasis,
+  type StatedPayUnit,
+} from "@/lib/worker/stated-pay";
 import {
   MAX_PREFERRED_COUNTRIES,
   preferredCountriesCleared,
@@ -73,6 +83,10 @@ export interface WorkCardLabels {
   countryRemove: string;
   salaryMinLabel: string;
   salaryMaxLabel: string;
+  payUnitLabel: string;
+  payUnitOptions: readonly { value: StatedPayUnit; label: string }[];
+  payBasisLabel: string;
+  payBasisOptions: readonly { value: StatedPayBasis | "unspecified"; label: string }[];
   /** Plausibility note (deriveWorkCardChecks): eyebrow + the two actions. */
   checksEyebrow: string;
   checkKeep: string;
@@ -89,6 +103,15 @@ export interface WorkCardLabels {
 /** Fired after a save the server confirmed — a surface that read the card
  *  BEFORE the save (the chat's result panel) re-reads it. */
 export const WORK_CARD_SAVED_EVENT = "lm:work-card-saved";
+
+/** Both forms submit here, not as their `action`: React resets such a form after
+ *  every save, a refused one too. The figures would be typed again, and the unit
+ *  list would fall back to its first option, the hour. */
+const submitTo = (save: (typed: FormData) => void) => (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  const typed = new FormData(e.currentTarget);
+  startTransition(() => save(typed));
+};
 
 export function WorkCardEditor({
   state,
@@ -109,19 +132,24 @@ export function WorkCardEditor({
   const [open, setOpen] = useState(false);
   // Inline-dim "+" chips (availability/location/pay) open this editor via a
   // window event — they used to self-anchor to #work-card and do nothing
-  // (audit PR4). Scroll after open so the expanded form is in view.
+  // (audit PR4). Once the form is on screen it is scrolled to and its first
+  // field takes the focus, so the keyboard continues inside the editor.
+  const [openRequest, setOpenRequest] = useState(0);
   useEffect(() => {
     const openEditor = () => {
       setOpen(true);
-      requestAnimationFrame(() =>
-        document
-          .getElementById("work-card-editor-section")
-          ?.scrollIntoView({ block: "nearest" }),
-      );
+      setOpenRequest((n) => n + 1);
     };
     window.addEventListener(WORK_CARD_OPEN_EDITOR_EVENT, openEditor);
     return () => window.removeEventListener(WORK_CARD_OPEN_EDITOR_EVENT, openEditor);
   }, []);
+
+  useEffect(() => {
+    if (openRequest === 0) return;
+    const section = document.getElementById("work-card-editor-section");
+    section?.scrollIntoView({ block: "nearest" });
+    section?.querySelector<HTMLElement>("form select, form input")?.focus({ preventScroll: true });
+  }, [openRequest]);
 
   const [saveState, saveAction, savePending] = useActionState<
     WorkCardActionResult | null,
@@ -260,10 +288,9 @@ export function WorkCardEditor({
 
         {open && (
           <form
-            // Re-mounted on the persisted values, so the reset after the
-            // action lands on them rather than on the pre-save defaults.
+            // Re-mounted on the persisted values after a save.
             key={JSON.stringify(values)}
-            action={saveAction}
+            onSubmit={submitTo(saveAction)}
             className="mt-3 flex flex-col gap-4 rounded-md border border-ink-600 bg-ink-800/40 p-4"
             data-testid="work-card-editor"
           >
@@ -293,7 +320,7 @@ export type WorkCardFact = "availability" | "location" | "pay";
  * groups; a fact pressed where it is read shows its own group (owner order
  * 2026-12-22: information is changed where it is seen).
  *
- * Saved figures can be CHANGED here, not cleared: the RPC keeps
+ * A saved status, date or place can be CHANGED here, not cleared: the RPC keeps
  * the stored value for every empty field (coalesce). Production
  * 2026-09-21: choosing "not stated" over a saved status showed
  * "Saved" while the row kept `available`. So a field that holds a
@@ -301,8 +328,9 @@ export type WorkCardFact = "availability" | "location" | "pay";
  * empty (`required`): the form refuses what the RPC would
  * silently ignore, with no sentence about it (owner rule
  * 2026-12-20). Clearing needs a write path with explicit clear
- * flags (RED follow-up). The preferred-countries list is the
- * exception: it has that explicit clear flag.
+ * flags (RED follow-up). Two exceptions: the preferred-countries list has that
+ * explicit clear flag, and the pay is saved as one whole statement, so
+ * emptied figures clear it.
  */
 function WorkCardFields({
   values,
@@ -393,30 +421,12 @@ function WorkCardFields({
         </>
       ) : null}
       {shows("pay") ? (
-        <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 text-xs">
-            <Label>{labels.salaryMinLabel}</Label>
-            <Input
-              type="number"
-              name="salary_min"
-              min={0}
-              inputMode="numeric"
-              defaultValue={values.salaryMin ?? ""}
-              required={values.salaryMin !== null}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs">
-            <Label>{labels.salaryMaxLabel}</Label>
-            <Input
-              type="number"
-              name="salary_max"
-              min={0}
-              inputMode="numeric"
-              defaultValue={values.salaryMax ?? ""}
-              required={values.salaryMax !== null}
-            />
-          </label>
-        </div>
+        <PayFields
+          key={JSON.stringify([values.pay, values.payBasis])}
+          pay={values.pay}
+          basis={values.payBasis}
+          labels={labels}
+        />
       ) : null}
     </>
   );
@@ -436,16 +446,17 @@ function PreferredCountriesField({
   const [codes, setCodes] = useState<readonly string[]>(
     values.preferredCountries,
   );
-  const posted = codes.join(", ");
   const options = labels.locationOptions ?? [];
   const nameOf = (code: string) =>
     options.find((o) => o.code === code)?.label ?? code;
   const selectId = useId();
   const addRef = useRef<HTMLSelectElement>(null);
   // Arrow keys change a closed list on every step: from the keyboard a country
-  // is added when it is chosen (Enter, or leaving the list), not on the way.
+  // is added when it is chosen (Enter, or left chosen), not on the way.
   const byKeyboard = useRef(false);
   const [picked, setPicked] = useState("");
+  // One left chosen in the list counts as chosen.
+  const posted = [...codes, ...(picked ? [picked] : [])].join(", ");
   const add = (code: string) => {
     setPicked("");
     if (code)
@@ -500,7 +511,6 @@ function PreferredCountriesField({
             add(picked);
           }
         }}
-        onBlur={() => add(picked)}
         onChange={(e) => {
           if (byKeyboard.current) setPicked(e.target.value);
           else add(e.target.value);
@@ -516,6 +526,80 @@ function PreferredCountriesField({
             </option>
           ))}
       </Select>
+    </div>
+  );
+}
+
+/**
+ * From, to and WHAT THE FIGURE IS PAID FOR. The unit is chosen by the person,
+ * never assumed: a stated figure without one is not sent. A stated unit with
+ * both figures emptied removes the pay.
+ */
+function PayFields({
+  pay,
+  basis,
+  labels,
+}: {
+  pay: StatedPay | null;
+  basis: StatedPayBasis | null;
+  labels: WorkCardFieldLabels;
+}) {
+  const [unit, setUnit] = useState<StatedPayUnit | null>(pay?.unit ?? null);
+  const [stated, setStated] = useState(pay !== null);
+  const [from, setFrom] = useState(pay?.min ?? null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const figure = (name: "salary_min" | "salary_max", value: number | null) => (
+    <NumberInput
+      name={name}
+      decimals={statedPayDecimals(unit)}
+      // "To" below "from" is refused in the field, in the browser's words.
+      min={name === "salary_max" ? (from ?? 0) : 0}
+      max={STATED_PAY_CAP[unit ?? "month"]}
+      defaultValue={value ?? ""}
+      onInput={() => {
+        const typed = [...(boxRef.current?.querySelectorAll("input") ?? [])].map((i) => i.value);
+        setStated(typed.some((text) => text.trim() !== ""));
+        setFrom(parseTypedNumber(typed[0], statedPayDecimals(unit)));
+      }}
+    />
+  );
+  return (
+    <div ref={boxRef} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
+      <label className="flex flex-col gap-1 text-xs">
+        <Label>{labels.salaryMinLabel}</Label>
+        {figure("salary_min", pay?.min ?? null)}
+      </label>
+      <label className="flex flex-col gap-1 text-xs">
+        <Label>{labels.salaryMaxLabel}</Label>
+        {figure("salary_max", pay?.max ?? null)}
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs">
+        <Label>{labels.payUnitLabel}</Label>
+        <Select
+          name="pay_unit"
+          value={unit ?? ""}
+          required={stated}
+          data-testid="work-card-pay-unit"
+          onChange={(e) => setUnit(isStatedPayUnit(e.target.value) ? e.target.value : null)}
+        >
+          {pay === null ? <option value="">{labels.availabilityOptionNone}</option> : null}
+          {labels.payUnitOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs">
+        <Label>{labels.payBasisLabel}</Label>
+        <Select name="pay_basis" defaultValue={basis ?? "unspecified"} data-testid="work-card-pay-basis">
+          {labels.payBasisOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+      </label>
     </div>
   );
 }
@@ -591,7 +675,7 @@ export function WorkCardFactForm({
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     formRef.current
-      ?.querySelector<HTMLElement>("input:not([type=hidden]), select")
+      ?.querySelector<HTMLElement>("input:not([type=hidden]), select:not(:disabled)")
       ?.focus();
   }, []);
   useEffect(() => {
@@ -602,7 +686,7 @@ export function WorkCardFactForm({
   return (
     <form
       ref={formRef}
-      action={action}
+      onSubmit={submitTo(action)}
       className="flex flex-col gap-4"
       data-testid={`work-card-fact-form-${fact}`}
     >

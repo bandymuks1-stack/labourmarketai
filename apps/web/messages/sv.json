@@ -4892,9 +4892,17 @@
         },
         "value": {
           "from": "från {date}",
-          "payRange": "{min}–{max} €/månad",
-          "payFrom": "från {min} €/månad",
-          "payTo": "upp till {max} €/månad",
+          "payFrom": "från {min} {unit}",
+          "payTo": "upp till {max} {unit}",
+          "unit": {
+            "hour": "€/timme",
+            "day": "€/dag",
+            "month": "€/månad"
+          },
+          "basis": {
+            "gross": "brutto",
+            "net": "netto"
+          },
           "skills": "färdigheter: {n}",
           "entries": "arbetsposter: {n}",
           "set": "Angivet"
@@ -4914,8 +4922,8 @@
           "locationHint": "LT",
           "preferredLabel": "Länder där jag vill arbeta",
           "countryAdd": "Lägg till land",
-          "salaryMinLabel": "Löneanspråk från (€/månad)",
-          "salaryMaxLabel": "Löneanspråk till (€/månad)",
+          "salaryMinLabel": "Löneanspråk från (€)",
+          "salaryMaxLabel": "Löneanspråk till (€)",
           "save": "Spara",
           "saving": "Sparar...",
           "saved": "Sparat",
@@ -4926,7 +4934,7 @@
           "eyebrow": "Kontrollera att det här är vad du menade",
           "keep": "Behåll som det är",
           "correct": "Rätta det",
-          "salary_below_monthly_floor": "{min}–{max} € sparas och visas som ett MÅNATLIGT anspråk. Som månadsbelopp ligger det under varje minimilön – om du menade ett tim- eller dagspris, ange månadsbeloppet. Om det är ett månadsbelopp, behåll det.",
+          "salary_below_monthly_floor": "{min}–{max} € sparas och visas som ett MÅNATLIGT anspråk. Som månadsbelopp ligger det under varje minimilön – om det är ett tim- eller dagspris, välj den enheten. Om det är ett månadsbelopp, behåll det.",
           "salary_reads_annual": "{min} € per månad ser ut som en årssiffra. Ange i så fall månadsbeloppet; annars, behåll det.",
           "available_from_past": "Ditt datum för ”kan börja från” ({date}) har passerat – det tolkas som ”nu”. Om det inte längre stämmer, ange ett nytt datum.",
           "available_from_far": "Ditt startdatum ({date}) ligger mer än ett år fram i tiden. Om året är fel, rätta det; annars, behåll det.",
@@ -8891,9 +8899,7 @@
     "privateDetails": {
       "toggle": "Ta med löneanspråk och tillgänglighet i utskriften",
       "title": "Löneanspråk och tillgänglighet",
-      "salaryFrom": "Från {amount}",
-      "salaryTo": "Upp till {amount}",
-      "salary": "Löneanspråk (EUR/månad)",
+      "salary": "Löneanspråk",
       "availability": "Tillgänglighet",
       "availableFrom": "Tillgänglig från",
       "relocate": "Villig att flytta",
@@ -8910,7 +8916,7 @@
       "eyebrow": "Kontrollera före utskrift",
       "keep": "Behåll som det är",
       "correct": "Korrigera på arbetskortet",
-      "salary_below_monthly_floor": "Löneanspråket {min}–{max} € skrivs ut som ett MÅNADSBELOPP (EUR/månad). Som månadsbelopp är det lägre än någon minimilön – om du menade ett tim- eller dagspris, korrigera det till ett månadsbelopp. Den här anteckningen skrivs inte ut.",
+      "salary_below_monthly_floor": "Löneanspråket {min}–{max} € skrivs ut som ett MÅNADSBELOPP (EUR/månad). Som månadsbelopp är det lägre än någon minimilön – om det är ett tim- eller dagspris, välj den enheten. Den här anteckningen skrivs inte ut.",
       "salary_reads_annual": "Löneanspråket {min} € per månad ser ut som en årssiffra. Korrigera det i så fall till ett månadsbelopp. Den här anteckningen skrivs inte ut.",
       "available_from_past": "Datumet \"kan börja från\" ({date}) har passerat – en läsare tolkar det som \"nu\". Uppdatera det om det inte längre stämmer.",
       "available_from_far": "Startdatumet ({date}) ligger mer än ett år fram i tiden. Korrigera det om året är felskrivet.",
@@ -9369,7 +9375,6 @@
       "unavailable": "Inte tillgänglig",
       "unknown": "Inte angivet"
     },
-    "rateFrom": "från €{min}/mån",
     "noRate": "Inte angivet",
     "comms": {
       "eligible": "Den här arbetstagaren har öppen tillgänglighet – du kan nå hen på plattformen.",
@@ -12843,6 +12848,7 @@
     "draftSaveButton": "Spara utkast privat",
     "draftSaving": "Sparar…",
     "draftSavedPrivate": "Utkastet sparades privat – synligt endast för dig",
+    "draftOtherOrganization": "Du har ett oavslutat behovsutkast i en annan organisation. Slutför eller kasta det där först.",
     "draftSaveError": "Det gick inte att spara utkastet. Försök igen."
   },
   "workerPrefs": {
@@ -12875,11 +12881,6 @@
     "needsMigration": "Inte tillgängligt just nu. Inget sparades.",
     "v2": {
       "title": "Fler arbetspreferenser",
-      "payBasis": "Grund för löneanspråk",
-      "payBasisOptions": {
-        "gross": "Brutto (före skatt)",
-        "net": "Netto (utbetalt)"
-      },
       "nightShifts": "Jag är beredd att arbeta nattskift",
       "weekendShifts": "Jag är beredd att arbeta helger",
       "overtime": "Jag är beredd att arbeta övertid",
@@ -13815,6 +13816,7 @@
     },
     "missing": {
       "workerProfile": "Arbetstagarprofil",
+      "monthlyPay": "Löneanspråk per månad",
       "salaryExpectation": "Löneförväntan i din profil",
       "country": "Land i din profil",
       "primaryProfession": "Huvudyrke i din profil",
@@ -15158,11 +15160,8 @@
         "status_blocked": "blockerad"
       },
       "pay": {
-        "understoodRange": "Uppfattat: löneanspråk {min}–{max} € per månad. Jag har fyllt i siffrorna på ditt arbetskort – kontrollera och spara. Inget ändras förrän du sparar.",
-        "understoodMin": "Uppfattat: löneanspråk minst {min} € per månad. Jag har fyllt i siffran på ditt arbetskort – kontrollera och spara. Inget ändras förrän du sparar.",
-        "understoodMax": "Uppfattat: löneanspråk upp till {max} € per månad. Jag har fyllt i siffran på ditt arbetskort – kontrollera och spara. Inget ändras förrän du sparar.",
-        "notMonthly": "Ditt arbetskort anger månadslön i euro, och du angav ett tim- eller dagpris. Ange vad det blir per månad och spara.",
-        "askFigure": "Öppnar ditt arbetskort – ange ditt löneanspråk per månad (från/till) och spara.",
+        "understood": "Uppfattat: löneanspråk {pay}. Jag har fyllt i siffran på ditt arbetskort – kontrollera och spara. Inget ändras förrän du sparar.",
+        "askFigure": "Öppnar ditt arbetskort – ange ditt löneanspråk (från/till) och spara.",
         "notInCompany": "Ditt löneanspråk är din egen uppgift, inte företagets. Byt till ditt personliga utrymme och säg det igen."
       },
       "findWorkInCompanyContext": "Att söka jobb är din egen handling — i företagsutrymmet kör jag den inte. Byt till ditt personliga utrymme och fråga igen.",
@@ -15853,7 +15852,6 @@
       "fieldSkills": "Färdigheter",
       "fieldDemands": "Öppna förfrågningar",
       "fieldWorkspace": "Arbetsyta",
-      "fieldProject": "Behov",
       "unitKindNeed": "öppet behov",
       "unitKindProject": "projektbehov",
       "evalDemand": "Efterfrågan",
@@ -15869,8 +15867,6 @@
       "evalSkillsUnresolved": "{count} färdighets-id kunde inte kopplas till ett namn.",
       "evalNoJudgement": "Detta är en deterministisk förklaring av filtret, inte en bedömning: här påstås ingenting om projektets attraktivitet, sannolikhet att lyckas eller lämplighet.",
       "findPeople": "Hitta matchande personer",
-      "peopleNotYet": "Matchning av personer är inte levererad ännu – det är nästa mål. Detta är sammanhanget som förs vidare:",
-      "openCandidates": "Se matchande personer för det här behovet",
       "openNeed": "Öppna förfrågan",
       "workspacePersonal": "Personligt utrymme",
       "missing": {

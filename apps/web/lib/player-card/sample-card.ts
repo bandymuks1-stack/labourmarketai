@@ -99,6 +99,7 @@ export function buildSampleWorkerPlayerCard(opts: {
     verifiedSkills: [],
     managerConfirmations: 0,
     latestEvidenceAt: null,
+    latestEvidenceId: null,
     workHistory: [],
     evidenceTimeline: deriveEvidenceTimeline([], now, EVIDENCE_TIMELINE_MONTHS),
     skillEvidence: deriveSkillEvidence(
@@ -137,6 +138,7 @@ function buildConfirmedSample(sampleName: string, sampleOrganization: string, no
     unavailable: [],
     documents: { total: 3, expiring: 0 },
     latestEvidenceAt: "2026-07-21T09:00:00Z",
+    latestEvidenceId: null,
     workHistory: [
       {
         id: "sample-engagement",

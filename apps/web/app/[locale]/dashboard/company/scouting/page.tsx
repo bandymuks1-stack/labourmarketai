@@ -1,3 +1,4 @@
+import { statedPayText } from "@/lib/worker/stated-pay";
 import { Suspense, type ReactNode } from "react";
 import { countryDisplayName } from "@/lib/location/country-model";
 import { setRequestLocale, getTranslations } from "next-intl/server";
@@ -744,6 +745,7 @@ async function ScoutingNeed({
   readonly supply: ReactNode;
 }) {
   const t = await getTranslations("scouting");
+  const tCard = await getTranslations("auth.dashboard.workCard");
   // Contract-v2 criterion vocabulary is localized ONCE, in the shared
   // opportunities.discovery namespace (same tier explanation both sides see).
   const tCrit = await getTranslations("opportunities.discovery.criterion");
@@ -1180,6 +1182,7 @@ async function ScoutingNeed({
               key: s.key,
               label: t(`journey.step.${s.key}`),
               detail: s.count === null ? null : String(s.count),
+              ...(s.count && result.candidates.length > 0 ? { href: "#scouting-results" } : {}),
               state: s.state,
               testid: `demand-journey-step-${s.key}`,
             }))}
@@ -1342,7 +1345,7 @@ async function ScoutingNeed({
                           </StatusChip>
                         ) : null}
                         {p.rate.minEur != null ? (
-                          <StatusChip variant="neutral">{t("rateFrom", { min: p.rate.minEur })}</StatusChip>
+                          <StatusChip variant="neutral">{statedPayText({ unit: p.rate.unit, min: p.rate.minEur, max: null, basis: p.rate.basis }, locale, tCard)}</StatusChip>
                         ) : null}
                         {p.experienceYears != null && p.experienceYears > 0 ? (
                           <StatusChip variant="neutral" testid={`scout-experience-${h.workerId}`}>
@@ -1568,9 +1571,18 @@ async function ScoutingNeed({
               <li key={oc.offerId} data-testid={`scout-offered-${oc.workerId}`} data-offer-id={oc.offerId}>
                 <Card compact className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-brand-blue/40 bg-brand-blue/10 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-brand-blue">
-                    {anonymizedToken(anonymizedWorkerLabel(oc.workerId))}
-                  </span>
+                  {result?.kind === "ok" && result.candidates.some((c) => c.workerId === oc.workerId) ? (
+                    <Link
+                      href={`/${locale}/dashboard/people/${oc.workerId}`}
+                      className="inline-flex min-h-11 items-center rounded-full border border-brand-blue/40 bg-brand-blue/10 px-3 font-mono text-meta uppercase tracking-label text-brand-blue hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                    >
+                      {anonymizedToken(anonymizedWorkerLabel(oc.workerId))}
+                    </Link>
+                  ) : (
+                    <span className="rounded-full border border-brand-blue/40 bg-brand-blue/10 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-brand-blue">
+                      {anonymizedToken(anonymizedWorkerLabel(oc.workerId))}
+                    </span>
+                  )}
                   <span className="text-xs text-text-muted">{tOffered("via")}: {oc.agencyName}</span>
                   <span
                     className="rounded-full border border-ink-500 bg-ink-800 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-muted"
@@ -1705,7 +1717,7 @@ async function ScoutingNeed({
       ) : null}
 
       {result?.kind === "ok" && result.candidates.length > 0 ? (
-        <ul className="flex flex-col gap-3" data-testid="scouting-results">
+        <ul id="scouting-results" className="flex scroll-mt-20 flex-col gap-3" data-testid="scouting-results">
           {result.candidates.map((c) => {
             const p = c.preview;
             const fit = c.match.skillFit;
@@ -2331,7 +2343,7 @@ async function ScoutingNeed({
                       {t("fields.rate")}
                     </dt>
                     <dd className="truncate text-xs text-text-primary">
-                      {p.rate.minEur != null ? t("rateFrom", { min: p.rate.minEur }) : t("noRate")}
+                      {p.rate.minEur != null ? statedPayText({ unit: p.rate.unit, min: p.rate.minEur, max: null, basis: p.rate.basis }, locale, tCard) : t("noRate")}
                     </dd>
                   </div>
                   {p.experienceYears != null && p.experienceYears > 0 ? (

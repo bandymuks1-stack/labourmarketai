@@ -4892,9 +4892,17 @@
         },
         "value": {
           "from": "od {date}",
-          "payRange": "{min}–{max} €/mies.",
-          "payFrom": "od {min} €/mies.",
-          "payTo": "do {max} €/mies.",
+          "payFrom": "od {min} {unit}",
+          "payTo": "do {max} {unit}",
+          "unit": {
+            "hour": "€/godz.",
+            "day": "€/dzień",
+            "month": "€/mies."
+          },
+          "basis": {
+            "gross": "brutto",
+            "net": "netto"
+          },
           "skills": "umiejętności: {n}",
           "entries": "wpisy pracy: {n}",
           "set": "Ustaw"
@@ -4914,8 +4922,8 @@
           "locationHint": "LT",
           "preferredLabel": "Kraje, w których chcę pracować",
           "countryAdd": "Dodaj kraj",
-          "salaryMinLabel": "Oczekiwane wynagrodzenie od (€/mies.)",
-          "salaryMaxLabel": "Oczekiwane wynagrodzenie do (€/mies.)",
+          "salaryMinLabel": "Oczekiwane wynagrodzenie od (€)",
+          "salaryMaxLabel": "Oczekiwane wynagrodzenie do (€)",
           "save": "Zapisz",
           "saving": "Zapisywanie...",
           "saved": "Zapisano",
@@ -4926,7 +4934,7 @@
           "eyebrow": "Proszę sprawdzić, czy o to Państwu chodziło",
           "keep": "Zostaw bez zmian",
           "correct": "Popraw",
-          "salary_below_monthly_floor": "{min}–{max} € jest zapisywane i pokazywane jako oczekiwanie MIESIĘCZNE. Jako kwota miesięczna jest niższa od jakiejkolwiek płacy minimalnej — jeśli chodziło o stawkę godzinową lub dzienną, proszę wpisać kwotę miesięczną. Jeśli to kwota miesięczna, proszę ją zostawić.",
+          "salary_below_monthly_floor": "{min}–{max} € jest zapisywane i pokazywane jako oczekiwanie MIESIĘCZNE. Jako kwota miesięczna jest niższa od jakiejkolwiek płacy minimalnej — jeśli to stawka godzinowa lub dzienna, proszę wybrać tę jednostkę. Jeśli to kwota miesięczna, proszę ją zostawić.",
           "salary_reads_annual": "{min} € miesięcznie wygląda na kwotę roczną. Jeśli tak, proszę wpisać kwotę miesięczną; jeśli nie, proszę ją zostawić.",
           "available_from_past": "Państwa data „mogę zacząć od” ({date}) już minęła — czyta się jako „od zaraz”. Jeśli to już nieaktualne, proszę ustawić nową datę.",
           "available_from_far": "Państwa data rozpoczęcia ({date}) jest odleglejsza niż rok. Jeśli rok to pomyłka, proszę go poprawić; w przeciwnym razie proszę zostawić.",
@@ -8891,9 +8899,7 @@
     "privateDetails": {
       "toggle": "Uwzględnij oczekiwania płacowe i dostępność w wydruku",
       "title": "Oczekiwania płacowe i dostępność",
-      "salaryFrom": "Od {amount}",
-      "salaryTo": "Do {amount}",
-      "salary": "Oczekiwania płacowe (EUR/miesiąc)",
+      "salary": "Oczekiwania płacowe",
       "availability": "Dostępność",
       "availableFrom": "Dostępny(a) od",
       "relocate": "Gotowość do przeprowadzki",
@@ -8910,7 +8916,7 @@
       "eyebrow": "Sprawdź przed wydrukiem",
       "keep": "Zostaw bez zmian",
       "correct": "Popraw na karcie zawodowej",
-      "salary_below_monthly_floor": "Oczekiwania płacowe {min}–{max} € są drukowane jako kwota MIESIĘCZNA (EUR/miesiąc). Jako kwota miesięczna jest ona niższa niż jakiekolwiek wynagrodzenie minimalne — jeśli chodziło Państwu o stawkę godzinową lub dzienną, proszę poprawić ją na kwotę miesięczną. Ta uwaga nie jest drukowana.",
+      "salary_below_monthly_floor": "Oczekiwania płacowe {min}–{max} € są drukowane jako kwota MIESIĘCZNA (EUR/miesiąc). Jako kwota miesięczna jest ona niższa niż jakiekolwiek wynagrodzenie minimalne — jeśli to stawka godzinowa lub dzienna, proszę wybrać tę jednostkę. Ta uwaga nie jest drukowana.",
       "salary_reads_annual": "Oczekiwania płacowe {min} € miesięcznie wyglądają jak kwota roczna. Jeśli tak, popraw ją na kwotę miesięczną. Ta uwaga nie jest drukowana.",
       "available_from_past": "Data „może zacząć od” ({date}) już minęła — czytający odbierze to jako „teraz”. Jeśli to już nieaktualne, zaktualizuj datę.",
       "available_from_far": "Data rozpoczęcia ({date}) jest oddalona o ponad rok. Jeśli to pomyłka w roku, popraw ją.",
@@ -9369,7 +9375,6 @@
       "unavailable": "Niedostępny",
       "unknown": "Nie podano"
     },
-    "rateFrom": "od {min} €/mies.",
     "noRate": "Nie podano",
     "comms": {
       "eligible": "Ten pracownik ma otwartą dostępność — mogą Państwo skontaktować się z nim na platformie.",
@@ -12843,6 +12848,7 @@
     "draftSaveButton": "Zapisz szkic prywatnie",
     "draftSaving": "Zapisywanie…",
     "draftSavedPrivate": "Szkic zapisany prywatnie — widoczny tylko dla Państwa",
+    "draftOtherOrganization": "Mają Państwo niedokończony szkic zapotrzebowania w innej organizacji. Proszę go najpierw tam dokończyć lub odrzucić.",
     "draftSaveError": "Nie udało się zapisać szkicu. Proszę spróbować ponownie."
   },
   "workerPrefs": {
@@ -12875,11 +12881,6 @@
     "needsMigration": "Chwilowo niedostępne. Nic nie zapisano.",
     "v2": {
       "title": "Więcej preferencji pracy",
-      "payBasis": "Podstawa oczekiwanego wynagrodzenia",
-      "payBasisOptions": {
-        "gross": "Brutto (przed opodatkowaniem)",
-        "net": "Netto (na rękę)"
-      },
       "nightShifts": "Jestem gotów/gotowa pracować w nocnych zmianach",
       "weekendShifts": "Jestem gotów/gotowa pracować w weekendy",
       "overtime": "Jestem gotów/gotowa pracować w nadgodzinach",
@@ -13815,6 +13816,7 @@
     },
     "missing": {
       "workerProfile": "Profil pracownika",
+      "monthlyPay": "Oczekiwane wynagrodzenie miesięczne",
       "salaryExpectation": "Oczekiwanie płacowe w profilu",
       "country": "Kraj w profilu",
       "primaryProfession": "Główny zawód w profilu",
@@ -15158,11 +15160,8 @@
         "status_blocked": "zablokowane"
       },
       "pay": {
-        "understoodRange": "Rozumiem: oczekiwane wynagrodzenie {min}–{max} € miesięcznie. Wpisałem kwoty do Państwa karty pracy — proszę sprawdzić i zapisać. Dopóki Państwo nie zapiszą, nic się nie zmieni.",
-        "understoodMin": "Rozumiem: oczekiwane wynagrodzenie co najmniej {min} € miesięcznie. Wpisałem kwotę do Państwa karty pracy — proszę sprawdzić i zapisać. Dopóki Państwo nie zapiszą, nic się nie zmieni.",
-        "understoodMax": "Rozumiem: oczekiwane wynagrodzenie do {max} € miesięcznie. Wpisałem kwotę do Państwa karty pracy — proszę sprawdzić i zapisać. Dopóki Państwo nie zapiszą, nic się nie zmieni.",
-        "notMonthly": "Karta pracy przechowuje miesięczne wynagrodzenie w euro, a podali Państwo stawkę godzinową lub dzienną. Proszę wpisać kwotę miesięczną i zapisać.",
-        "askFigure": "Otwieram Państwa kartę pracy — proszę wpisać oczekiwane wynagrodzenie miesięczne (od / do) i zapisać.",
+        "understood": "Rozumiem: oczekiwane wynagrodzenie {pay}. Wpisałem kwotę do Państwa karty pracy — proszę sprawdzić i zapisać. Dopóki Państwo nie zapiszą, nic się nie zmieni.",
+        "askFigure": "Otwieram Państwa kartę pracy — proszę wpisać oczekiwane wynagrodzenie (od / do) i zapisać.",
         "notInCompany": "Oczekiwane wynagrodzenie to Państwa własna informacja, nie firmy. Proszę przełączyć się na przestrzeń osobistą i napisać jeszcze raz."
       },
       "findWorkInCompanyContext": "Szukanie pracy to Państwa własne działanie — w przestrzeni firmy go nie uruchamiam. Proszę przełączyć się na przestrzeń osobistą i zapytać ponownie.",
@@ -15853,7 +15852,6 @@
       "fieldSkills": "Umiejętności",
       "fieldDemands": "Otwarte zapytania",
       "fieldWorkspace": "Przestrzeń robocza",
-      "fieldProject": "Potrzeba",
       "unitKindNeed": "otwarta potrzeba",
       "unitKindProject": "potrzeba projektu",
       "evalDemand": "Zapotrzebowanie",
@@ -15869,8 +15867,6 @@
       "evalSkillsUnresolved": "Nie udało się rozpoznać nazwy dla {count} identyfikatora(ów) umiejętności.",
       "evalNoJudgement": "To jest deterministyczne wyjaśnienie filtra, a nie ocena: nie twierdzi się tu nic o atrakcyjności projektu, prawdopodobieństwie sukcesu ani dopasowaniu.",
       "findPeople": "Znajdź pasujące osoby",
-      "peopleNotYet": "Dopasowywanie osób nie jest jeszcze dostarczone — to kolejny cel. Oto kontekst, który jest przenoszony dalej:",
-      "openCandidates": "Zobacz pasujące osoby dla tej potrzeby",
       "openNeed": "Otwórz potrzebę",
       "workspacePersonal": "Przestrzeń osobista",
       "missing": {

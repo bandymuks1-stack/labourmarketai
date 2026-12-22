@@ -6,6 +6,7 @@ import { useRouter } from "@/lib/i18n/navigation";
 import { useRecordWorldChange } from "@/components/app/world-state/world-state-provider";
 import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import {
+  numberField,
   type FieldSpec,
   type FormState,
   type WorkerFormSpec,
@@ -21,6 +22,7 @@ import { CountrySelect, countryReadback } from "@/components/app/country-select"
 import { formatUtcDate } from "@/lib/time/display";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 type Phase =
   | { kind: "form" }
@@ -127,14 +129,19 @@ export function InlineActionForm({
   function requiredMissing(): boolean {
     return spec.fields.some(
       (f) =>
-        "required" in f &&
-        f.required &&
+        (("required" in f && f.required) ||
+          (f.kind === "select" && f.requiredWith?.some((n) => String(values[n] ?? "").trim() !== ""))) &&
         (values[f.name] == null || String(values[f.name]).trim() === ""),
     );
   }
 
+  /** A number field holding "7,5" or "1.000" — `build` would only be refused later. */
+  function numberUnreadable(): boolean {
+    return spec.fields.some((f) => f.kind === "number" && typeof numberField(values[f.name], f.decimals) === "string");
+  }
+
   function toReview() {
-    if (requiredMissing()) {
+    if (requiredMissing() || numberUnreadable()) {
       setPhase({ kind: "error", message: t("conversation.forms.ui.errorInvalid") });
       return;
     }
@@ -432,16 +439,31 @@ function Field({
       </label>
     );
   }
-  // text | number
+  if (f.kind === "number") {
+    return (
+      <label className="flex flex-col gap-1 text-meta text-text-muted">
+        {label}
+        <NumberInput
+          bare
+          decimals={f.decimals ?? 0}
+          min={f.min}
+          max={f.max}
+          value={typeof value === "string" ? value : ""}
+          onValueChange={(v) => onChange(f.name, v)}
+          placeholder={f.placeholderKey ? t(f.placeholderKey) : undefined}
+          data-testid={`field-${f.name}`}
+          className={inputCls}
+        />
+      </label>
+    );
+  }
   return (
     <label className="flex flex-col gap-1 text-meta text-text-muted">
       {label}
       <input
-        type={f.kind === "number" ? "number" : "text"}
-        inputMode={f.kind === "number" ? "numeric" : f.inputMode}
-        min={f.kind === "number" ? f.min : undefined}
-        max={f.kind === "number" ? f.max : undefined}
-        maxLength={f.kind === "text" ? f.maxLength : undefined}
+        type="text"
+        inputMode={f.inputMode}
+        maxLength={f.maxLength}
         value={typeof value === "string" ? value : ""}
         onChange={(e) => onChange(f.name, e.target.value)}
         placeholder={f.placeholderKey ? t(f.placeholderKey) : undefined}

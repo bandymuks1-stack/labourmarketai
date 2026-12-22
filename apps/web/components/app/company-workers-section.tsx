@@ -4,6 +4,8 @@ import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import { Explain } from "@/components/app/premium/grammar";
 import { useActionState, useState } from "react";
 import { Link } from "@/lib/i18n/navigation";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 
 import {
   inviteCompanyWorkerAction,
@@ -18,6 +20,7 @@ import type {
 } from "@/lib/company/company-workers";
 import { MessageButton } from "@/components/app/message-button";
 import { Button } from "@/components/ui/Button";
+import { ToggleChip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import {
@@ -192,9 +195,12 @@ export function CompanyWorkersSection({
     InviteCompanyFormState | null,
     FormData
   >(inviteCompanyWorkerAction, null);
+  const workspaceId = useDisplayedWorkspaceId() ?? null;
   const [shouldShowOutcome, setShouldShowOutcome] = useState(true);
   const [linkCopied, setLinkCopied] = useState(false);
   const [noteLength, setNoteLength] = useState(0);
+  /** The pressed count: the list below shows the people it counts. */
+  const [stateFilter, setStateFilter] = useState<"free" | "working" | "away" | null>(null);
 
   const migrationNeeded =
     workersResult.kind === "needs-migration" ||
@@ -204,6 +210,9 @@ export function CompanyWorkersSection({
     workersResult.kind === "ok"
       ? workersResult.rows
       : ([] as LinkedCompanyWorker[]);
+  const shownWorkers = stateFilter
+    ? activeWorkers.filter((w) => team?.byWorker[w.workerId]?.state === stateFilter)
+    : activeWorkers;
   const pendingInvitations =
     invitationsResult.kind === "ok"
       ? invitationsResult.rows.filter((i) => i.status === "pending")
@@ -325,7 +334,7 @@ export function CompanyWorkersSection({
 
       {team?.counts ? (
         <ul
-          className="grid grid-cols-3 gap-2"
+          className="flex flex-wrap gap-2"
           data-testid="company-team-counts"
           aria-label={labels.title}
         >
@@ -336,13 +345,16 @@ export function CompanyWorkersSection({
               ["away", team.counts.away, labels.team.away],
             ] as const
           ).map(([key, n, label]) => (
-            <li
-              key={key}
-              className="flex min-w-0 flex-col rounded-control border border-ink-600 bg-ink-900/40 px-3 py-2"
-              data-testid={`company-team-count-${key}`}
-            >
-              <span className="font-display text-2xl font-bold tabular-nums text-text-primary">{n}</span>
-              <span className="min-w-0 break-words text-meta text-text-secondary">{label}</span>
+            <li key={key}>
+              <ToggleChip
+                pressed={stateFilter === key}
+                disabled={n === 0 && stateFilter !== key}
+                onPressedChange={(on) => setStateFilter(on ? key : null)}
+                testId={`company-team-count-${key}`}
+              >
+                <span className="font-display text-lg font-bold tabular-nums text-text-primary">{n}</span>
+                {label}
+              </ToggleChip>
             </li>
           ))}
         </ul>
@@ -381,7 +393,7 @@ export function CompanyWorkersSection({
           </div>
         ) : (
           <ul className="flex flex-col gap-2">
-            {activeWorkers.map((w) => {
+            {shownWorkers.map((w) => {
                 const ctx = computeEmploymentJournalContext({
                   relationship: "company",
                   operationsRole: w.operationsRole,
@@ -480,7 +492,7 @@ export function CompanyWorkersSection({
                           ) : null}
                           {primary === "assign" ? (
                             <Link
-                              href={"/dashboard/projects" as "/dashboard"}
+                              href={keepWorkspaceParam("/dashboard/projects#project-teams", workspaceId) as "/dashboard"}
                               className={PRIMARY_ACTION}
                               data-testid={`company-worker-assign-${w.workerId}`}
                             >
@@ -489,7 +501,7 @@ export function CompanyWorkersSection({
                           ) : null}
                           {primary === "calendar" ? (
                             <Link
-                              href={"/dashboard/company/planning" as "/dashboard"}
+                              href={keepWorkspaceParam("/dashboard/company/planning#roster-timeline", workspaceId) as "/dashboard"}
                               className={PRIMARY_ACTION}
                               data-testid={`company-worker-calendar-${w.workerId}`}
                             >

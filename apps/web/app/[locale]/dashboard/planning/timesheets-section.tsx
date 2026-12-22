@@ -162,7 +162,8 @@ export async function TimesheetsSection({
     return parts.join(" · ");
   }
 
-  function SheetLines({ sheet }: { sheet: TimesheetRow }) {
+  /** `own`: the person's own hours, so each day opens its journal records. */
+  function SheetLines({ sheet, own = false }: { sheet: TimesheetRow; own?: boolean }) {
     if (sheet.snapshot.lines.length === 0) {
       return <p className="text-xs text-text-muted">{t("noLines")}</p>;
     }
@@ -176,9 +177,19 @@ export async function TimesheetsSection({
             key={line.lineKey}
             className="flex flex-wrap items-center gap-2 text-xs text-text-secondary"
           >
-            <span className="font-mono text-meta text-text-muted">
-              {line.day}
-            </span>
+            {own ? (
+              <Link
+                href={`/dashboard/journal?date=${line.day}#journal-entries` as "/dashboard"}
+                className="inline-flex min-h-11 items-center rounded-control font-mono text-meta text-text-muted underline-offset-4 transition-colors hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                data-testid={`timesheet-line-day-${line.day}`}
+              >
+                {line.day}
+              </Link>
+            ) : (
+              <span className="font-mono text-meta text-text-muted">
+                {line.day}
+              </span>
+            )}
             <span className="min-w-0 break-words">{line.title}</span>
             <span className="font-mono tabular-nums">
               {line.value} {t(`unit.${line.unit}`)}
@@ -533,7 +544,7 @@ export async function TimesheetsSection({
                       })}
                     </summary>
                     <div className="mt-2">
-                      <SheetLines sheet={sheet} />
+                      <SheetLines sheet={sheet} own />
                     </div>
                   </details>
                   <WorkflowBlock sheet={sheet} wf={wf} />

@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { History } from "lucide-react";
 
 import { Card } from "@/components/ui/Card";
+import { Link } from "@/lib/i18n/navigation";
 import { HistoryContextBlock } from "@/components/app/history-context-block";
 import { readRecordHistoryContexts } from "@/lib/organization-evidence/history-context-read";
 import { PeriodMonthlyShare } from "@/components/app/period-monthly-share";
@@ -60,6 +61,7 @@ export async function PersonImportedHistory({
   organizationPersonIds,
   records: preloaded,
   showEmpty = false,
+  narrowed,
   locale,
 }: {
   /** The LINKED worker whose roster rows are read (the person's own page). */
@@ -72,6 +74,8 @@ export async function PersonImportedHistory({
   records?: { readonly list: readonly EvidenceRecordView[]; readonly truncated: boolean };
   /** Say "no history stored" instead of rendering nothing (company card). */
   showEmpty?: boolean;
+  /** The caller's records are only part of the person's: which part, and the way back to all. */
+  narrowed?: { readonly label: string; readonly clearLabel: string; readonly clearHref: string };
   locale: string;
 }) {
   const supabase = await createClient();
@@ -86,7 +90,7 @@ export async function PersonImportedHistory({
   const tState = await getTranslations("evidenceImport.evidenceState");
 
   const unavailable = (
-    <section className="flex flex-col gap-3" data-testid="person-history">
+    <section id="person-history" className="flex scroll-mt-20 flex-col gap-3" data-testid="person-history">
       <h2 className="inline-flex items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
         <History className="h-3.5 w-3.5" aria-hidden />
         {t("historyTitle")}
@@ -98,6 +102,18 @@ export async function PersonImportedHistory({
       </Card>
     </section>
   );
+
+  const narrowedLine = narrowed ? (
+    <p className="flex flex-wrap items-center gap-x-3 text-sm text-text-primary" data-testid="person-history-narrowed">
+      <span className="min-w-0 break-words font-medium">{narrowed.label}</span>
+      <Link
+        href={narrowed.clearHref as "/dashboard"}
+        className="inline-flex min-h-11 items-center text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+      >
+        {narrowed.clearLabel}
+      </Link>
+    </p>
+  ) : null;
 
   let records: readonly EvidenceRecordView[];
   let truncated = false;
@@ -139,11 +155,12 @@ export async function PersonImportedHistory({
   if (records.length === 0) {
     if (!showEmpty) return null;
     return (
-      <section className="flex flex-col gap-3" data-testid="person-history" data-count={0}>
+      <section id="person-history" className="flex scroll-mt-20 flex-col gap-3" data-testid="person-history" data-count={0}>
         <h2 className="inline-flex items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
           <History className="h-3.5 w-3.5" aria-hidden />
           {t("historyTitle")} · 0
         </h2>
+        {narrowedLine}
         <Card variant="empty" compact>
           <p className="text-sm text-text-secondary" data-testid="person-history-empty">
             {tPerson("empty")}
@@ -159,11 +176,12 @@ export async function PersonImportedHistory({
   const contexts = await readRecordHistoryContexts(supabase, shown);
 
   return (
-    <section className="flex flex-col gap-3" data-testid="person-history" data-count={total}>
+    <section id="person-history" className="flex scroll-mt-20 flex-col gap-3" data-testid="person-history" data-count={total}>
       <h2 className="inline-flex items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
         <History className="h-3.5 w-3.5" aria-hidden />
         {t("historyTitle")} · {total}
       </h2>
+      {narrowedLine}
       {shown.length < total ? (
         <p className="text-meta text-text-muted" data-testid="person-history-shown">
           {tPerson("shown", { shown: shown.length, total })}

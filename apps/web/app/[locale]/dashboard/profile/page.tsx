@@ -1,3 +1,4 @@
+import { STATED_PAY_COLUMNS, statedPayOf } from "@/lib/worker/stated-pay";
 import { liveJournalEntriesOnly } from "@/lib/journal/journal-list-core";
 import { readTimer } from "@/lib/ops/read-timing";
 import { OrganizationsLeadership } from "@/components/app/organization/organizations-leadership";
@@ -202,6 +203,7 @@ const PROFILE_TAB_BY_ANCHOR: Readonly<Record<string, ProfileTab>> = {
   "cv-education": "background",
   "cv-achievements": "background",
   capabilities: "skills",
+  "work-experience": "skills",
   "candidate-skills": "skills",
   "profile-about": "about",
   "future-command": "direction",
@@ -379,7 +381,7 @@ export default async function ProfilePage({
     supabase
       .from("workers")
       .select(
-        "id, availability_status, available_from, current_location_country, preferred_countries, salary_min_eur, salary_max_eur, headline, bio",
+        `id, availability_status, available_from, current_location_country, preferred_countries, ${STATED_PAY_COLUMNS}, headline, bio`,
       )
       .eq("profile_id", user.id)
       .maybeSingle(),
@@ -1083,7 +1085,7 @@ export default async function ProfilePage({
       },
       {
         key: "salary",
-        filled: worker?.salary_min_eur != null || worker?.salary_max_eur != null,
+        filled: statedPayOf(worker) !== null,
         href: `/${locale}/dashboard`,
       },
       {
@@ -1774,11 +1776,6 @@ export default async function ProfilePage({
               needsMigration: tPrefs("needsMigration"),
               v2: {
                 title: tPrefs("v2.title"),
-                payBasis: tPrefs("v2.payBasis"),
-                payBasisOptions: {
-                  gross: tPrefs("v2.payBasisOptions.gross"),
-                  net: tPrefs("v2.payBasisOptions.net"),
-                },
                 nightShifts: tPrefs("v2.nightShifts"),
                 weekendShifts: tPrefs("v2.weekendShifts"),
                 overtime: tPrefs("v2.overtime"),

@@ -3,13 +3,18 @@ import { join } from "node:path";
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { cvProjectRecords } from "@/lib/cv-export/project-records";
 import type { VerifiedCvProofRow } from "@/lib/cv-export/verified-cv";
 import type { ExperienceProject } from "@/lib/journal/professional-experience";
 import { PremiumLivingCv } from "@/components/app/cv/premium-living-cv";
 import { CV_BLOCKS, parseCvBlock } from "@/components/app/cv/cv-block-tabs";
+
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement: h } = await import("react");
+  return { Link: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => h("a", props as never) };
+});
 
 /**
  * WORKER LIVING CV, SLICE 1 (owner P0 2026-11-24; reference

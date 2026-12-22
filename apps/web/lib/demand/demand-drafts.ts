@@ -15,12 +15,17 @@
  * boundary-cast pattern this file already used for the (now folded) table.
  */
 import "server-only";
+import { demandsOfWorkspaceFilter } from "@/lib/demand/demand-org-scope";
+import { EMPTY_DRAFT_PAYLOAD } from "@/lib/demand/market-direction";
 import { demandWrittenLanguage } from "@/lib/demand/demand-written-language";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { resolveCountryCode } from "@/lib/location/country-model";
+import { readStructuredDemandInput, type StructuredDemandV2 } from "@/lib/demand/structured-demand-v2";
+import type { EstimateInputs } from "@/lib/estimate/estimate";
+import { readEstimateInputs } from "@/lib/estimate/estimate-payload";
 
 export type DraftType =
   | "company_request"
@@ -84,9 +89,18 @@ export type CompanyRequestPayload = {
     | "service_provider"
     | "other"
     | "";
-  accommodation?: "yes" | "no" | "unknown" | "";
+  accommodation?: string;
   languages?: string;
   notes?: string;
+  /** The rest of what the need wizard asks, under the keys the submitted
+   *  request uses, so one prefill reads both. */
+  skills?: string;
+  workType?: string;
+  transport?: string;
+  required_tools?: string[];
+  structured_v2?: StructuredDemandV2;
+  /** The estimate as typed so far; it may be unfinished, so it has no result. */
+  estimate?: EstimateInputs;
 };
 
 export type AgencyOfferPayload = {
@@ -124,6 +138,8 @@ export type DemandDraftRow = {
 
 const MAX_FIELD_LEN = 1000;
 const MAX_NOTES_LEN = 4000;
+/** The long texts, notes included: as long as the submitted request keeps them. */
+const LONG_KEYS: ReadonlySet<string> = new Set(["notes", "capabilities", "skills"]);
 
 // Keys allowed PER draft type. Anything else gets dropped before the
 // row is written. Typed as `ReadonlySet<string>` (not
@@ -144,6 +160,9 @@ const ALLOWED_KEYS: Record<DraftType, ReadonlySet<string>> = {
     "accommodation",
     "languages",
     "notes",
+    "skills",
+    "workType",
+    "transport",
   ]),
   agency_offer: new Set<string>([
     "candidateRoles",
@@ -191,12 +210,32 @@ function rowToDraft(r: unknown): DemandDraftRow | null {
   };
 }
 
+/** The company draft's values that are not one line of text. The prefill checks
+ *  the tools against its closed set, like every other choice a draft holds.
+ *  Throws when the details cannot be stored: a draft is never "saved" without
+ *  them. */
+function structuredDraftValues(
+  raw: CompanyRequestPayload,
+): Pick<CompanyRequestPayload, "required_tools" | "structured_v2" | "estimate"> {
+  const tools = Array.isArray(raw.required_tools)
+    ? [...new Set(raw.required_tools)].filter((s) => typeof s === "string" && /^[a-z-]{1,60}$/.test(s)).sort().slice(0, 50)
+    : [];
+  const details = readStructuredDemandInput(raw.structured_v2);
+  if (details === "refused") throw new Error("the structured details cannot be stored");
+  const estimate = readEstimateInputs(raw.estimate);
+  return {
+    ...(tools.length > 0 ? { required_tools: tools } : {}),
+    ...(details ? { structured_v2: details } : {}),
+    ...(estimate ? { estimate } : {}),
+  };
+}
+
 /**
  * Drop everything that is not an allowed, non-empty string field of this draft
- * type. Exported for tests: the allowlist is a silent data-loss surface — a
- * field the form collects but this set omits is discarded while the UI still
- * reports "Išsaugota.", which is exactly how the draft leg lost an employer's
- * worker count. Pure; no IO.
+ * type, or one of the company draft's structured values. Exported for tests:
+ * the allowlist is a silent data-loss surface — a field the form collects but
+ * this set omits is discarded while the UI still reports "Išsaugota.", which is
+ * exactly how the draft leg lost an employer's worker count. Pure; no IO.
  */
 export function sanitizeDemandDraftPayload<T extends DemandDraftPayload>(
   type: DraftType,
@@ -208,11 +247,12 @@ export function sanitizeDemandDraftPayload<T extends DemandDraftPayload>(
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     if (!allowed.has(key)) continue;
     if (typeof value !== "string") continue;
-    const cap = key === "notes" ? MAX_NOTES_LEN : MAX_FIELD_LEN;
+    const cap = LONG_KEYS.has(key) ? MAX_NOTES_LEN : MAX_FIELD_LEN;
     const trimmed = value.trim().slice(0, cap);
     if (trimmed.length === 0) continue;
     out[key] = trimmed;
   }
+  if (type === "company_request") Object.assign(out, structuredDraftValues(raw));
   return out as T;
 }
 
@@ -230,17 +270,19 @@ export async function getDemandDraft(
   // Stage A workspace gate: an employer draft may only be read while the
   // caller is actually acting for a company (fail-closed; null = the form
   // simply starts empty, no other tenant's / context's draft is echoed).
-  if (EMPLOYER_DRAFT_TYPES.has(type)) {
-    const employer = await requireEmployerCompany();
-    if (!employer.ok) return null;
-  }
-
-  const { data, error } = await cr(supabase)
+  let own = cr(supabase)
     .select("id, profile_id, kind, payload, created_at, updated_at")
     .eq("profile_id", user.id)
     .eq("kind", type)
-    .eq("status", "draft")
-    .maybeSingle();
+    .eq("status", "draft");
+  if (EMPLOYER_DRAFT_TYPES.has(type)) {
+    const employer = await requireEmployerCompany();
+    if (!employer.ok) return null;
+    own = own.or(demandsOfWorkspaceFilter(user.id, employer.organizationId));
+  }
+
+  // The organization's own draft before one that has no organization yet.
+  const { data, error } = await own.order("organization_id").limit(1).maybeSingle();
 
   if (error) {
     console.error("[demand-draft] get failed:", error.message);
@@ -249,13 +291,104 @@ export async function getDemandDraft(
   return rowToDraft(data);
 }
 
+/** The person's open draft of this kind belongs to another organization. */
+export class DraftOfOtherOrganizationError extends Error {
+  constructor() {
+    super("the open draft belongs to another organization");
+    this.name = "DraftOfOtherOrganizationError";
+  }
+}
+
+/** The person's open drafts of this kind that they may see, wherever they
+ *  belong. */
+async function visibleDrafts(
+  supabase: SupabaseClient,
+  userId: string,
+  kind: DraftType,
+): Promise<{ id: string; organization_id: string | null }[]> {
+  const { data, error } = await cr(supabase)
+    .select("id, organization_id")
+    .eq("profile_id", userId)
+    .eq("kind", kind)
+    .eq("status", "draft");
+  if (error) throw new Error(`save failed: ${error.message}`);
+  return (data ?? []) as { id: string; organization_id: string | null }[];
+}
+
+/**
+ * An empty draft of this kind for the save RPC to fill; its id, or null when
+ * the person already has an open one. Asked only when none is visible.
+ *
+ * The database keeps ONE draft per person and kind, and the save RPC writes
+ * into it whatever its organization. The draft may belong to an organization
+ * the person has left: row security hides it from every read, but its managers
+ * read it, rates and margin included. Only the unique index tells: a row
+ * WITHOUT a kind never collides, and giving it the kind does, before anything
+ * of the need is sent and without touching the other draft.
+ *
+ * A row that got no kind stays an empty draft (EMPTY_DRAFT_PAYLOAD) and is the
+ * one asked with next time: at most one per person, and no list shows it.
+ */
+export async function openEmptyDraft(
+  supabase: SupabaseClient,
+  userId: string,
+  kind: DraftType,
+): Promise<string | null> {
+  const { data: kept, error: keptError } = await cr(supabase)
+    .select("id")
+    .eq("profile_id", userId)
+    .eq("status", "draft")
+    .is("kind", null)
+    .contains("payload", EMPTY_DRAFT_PAYLOAD)
+    .limit(1)
+    .maybeSingle();
+  if (keptError) throw new Error(`save failed: ${keptError.message}`);
+  let id = (kept as { id: string } | null)?.id ?? null;
+  if (id === null) {
+    const { data, error } = await (supabase as unknown as DemandClient).rpc("save_customer_request", {
+      p_request_id: null,
+      p_title: "—",
+    });
+    if (error || typeof data !== "string") throw new Error(`save failed: ${error?.message ?? "no draft"}`);
+    id = data;
+  }
+  const { data: taken, error: refused } = await cr(supabase)
+    .update({ kind, customer_id: null, payload: {} })
+    .eq("id", id)
+    .eq("profile_id", userId)
+    .eq("status", "draft")
+    .is("kind", null)
+    .select("id")
+    .maybeSingle();
+  if (taken) return id;
+  // No error and no row: another save of this person took the same row, and it
+  // is that save's now.
+  if (!refused) return null;
+  await emptyDraftAgain(supabase, userId, id);
+  if (refused.code === "23505") return null;
+  throw new Error(`save failed: ${refused.message}`);
+}
+
+/** Puts a draft no need was written into back among the empty ones. A row the
+ *  save did reach is stamped with its organization, or has a need: it stays. */
+export async function emptyDraftAgain(supabase: SupabaseClient, userId: string, id: string): Promise<void> {
+  const { error } = await cr(supabase)
+    .update({ kind: null, customer_id: null, payload: EMPTY_DRAFT_PAYLOAD })
+    .eq("id", id)
+    .eq("profile_id", userId)
+    .eq("status", "draft")
+    .is("organization_id", null)
+    .eq("payload", "{}");
+  if (error) console.error("[demand-draft] empty draft not kept:", error.message);
+}
+
 /** Upsert the user's structured-demand draft of the given type onto the
  *  canonical intake via the owner-scoped save_demand_draft RPC (one draft per
  *  profile+kind enforced by a partial unique index). */
 export async function saveDemandDraft(
   type: DraftType,
   rawPayload: unknown,
-): Promise<DemandDraftRow | null> {
+): Promise<DemandDraftRow> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -281,6 +414,22 @@ export async function saveDemandDraft(
       ? ((payload as { title?: string }).title ?? null)
       : null;
 
+  // The RPC may write only into a draft of this workspace: see openEmptyDraft.
+  let opened: string | null = null;
+  if (organizationId !== null) {
+    const isHere = (d: { organization_id: string | null }) =>
+      d.organization_id === null || d.organization_id === organizationId;
+    const open = await visibleDrafts(supabase, user.id, type);
+    if (!open.some(isHere)) {
+      if (open.length > 0) throw new DraftOfOtherOrganizationError();
+      opened = await openEmptyDraft(supabase, user.id, type);
+      // Two first saves at once: the other one's draft is here by now.
+      if (opened === null && !(await visibleDrafts(supabase, user.id, type)).some(isHere)) {
+        throw new DraftOfOtherOrganizationError();
+      }
+    }
+  }
+
   // M-P0-6: prefer the v2 RPC (validated-workspace organization stamping;
   // server re-verifies live membership). Falls back honestly to v1
   // (unstamped) while the owner-gated migration is unapplied.
@@ -303,6 +452,7 @@ export async function saveDemandDraft(
 
   if (error) {
     console.error("[demand-draft] save failed:", error.message);
+    if (opened) await emptyDraftAgain(supabase, user.id, opened);
     throw new Error(`save failed: ${error.message}`);
   }
 
@@ -320,7 +470,8 @@ export async function saveDemandDraft(
     type === "company_request"
       ? resolveCountryCode((payload as CompanyRequestPayload).country)
       : null;
-  if (draftId && draftCountry) {
+  // A cleared country is cleared on the column too, or it comes back.
+  if (draftId && type === "company_request") {
     const { error: countryError } = await cr(supabase)
       .update({ country: draftCountry })
       .eq("id", draftId)
@@ -332,13 +483,16 @@ export async function saveDemandDraft(
   }
 
   revalidatePath("/", "layout");
-  return getDemandDraft(type);
+  const saved = await getDemandDraft(type);
+  if (!saved) throw new Error("save failed: the draft cannot be read back");
+  return saved;
 }
 
-/** "Remove" the user's draft of the given type. customer_requests DELETE is
- *  admin-only RLS; an owner closes their own draft (owner UPDATE is allowed),
- *  which honestly takes it out of the draft form. */
-export async function deleteDemandDraft(type: DraftType): Promise<void> {
+/** "Remove" the user's draft of the given type, or only the one with `id` (the
+ *  draft a submit just superseded). customer_requests DELETE is admin-only
+ *  RLS; an owner closes their own draft (owner UPDATE is allowed), which
+ *  honestly takes it out of the draft form. */
+export async function deleteDemandDraft(type: DraftType, id?: string): Promise<void> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -346,28 +500,28 @@ export async function deleteDemandDraft(type: DraftType): Promise<void> {
   if (!user) throw new Error("Not authenticated");
 
   // Stage A workspace gate — same rule as the save path above.
+  // Only this workspace's draft: another organization's stays as it is.
+  let workspace: string | null = null;
   if (EMPLOYER_DRAFT_TYPES.has(type)) {
     const employer = await requireEmployerCompany();
     if (!employer.ok) {
       throw new Error(`no company context: ${employer.reason}`);
     }
+    workspace = demandsOfWorkspaceFilter(user.id, employer.organizationId);
   }
 
   // `discarded` (lifecycle contract): a draft that leaves the form was never
-  // in the market — including the draft a submit just superseded — so it can
-  // never be reopened into it. Without the column (migration unapplied) the
-  // close happens exactly as before.
-  let { error } = await cr(supabase)
-    .update({ status: "closed", closed_outcome: "discarded" })
-    .eq("profile_id", user.id)
-    .eq("kind", type)
-    .eq("status", "draft");
+  // in the market, so it is never reopened into it. Without the column
+  // (migration unapplied) the close happens exactly as before.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const own = (rows: any) => {
+    let q = rows.eq("profile_id", user.id).eq("kind", type).eq("status", "draft");
+    if (id !== undefined) q = q.eq("id", id);
+    return workspace !== null ? q.or(workspace) : q;
+  };
+  let { error } = await own(cr(supabase).update({ status: "closed", closed_outcome: "discarded" }));
   if (error && (error.code === "42703" || error.code === "PGRST204")) {
-    ({ error } = await cr(supabase)
-      .update({ status: "closed" })
-      .eq("profile_id", user.id)
-      .eq("kind", type)
-      .eq("status", "draft"));
+    ({ error } = await own(cr(supabase).update({ status: "closed" })));
   }
 
   if (error) {

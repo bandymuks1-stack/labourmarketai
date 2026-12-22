@@ -4,7 +4,6 @@ import { useActionState, useRef, useState } from "react";
 import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { DarkListbox } from "@/components/ui/DarkListbox";
 import {
@@ -19,7 +18,6 @@ import {
   MAX_TRIP_DAYS_MAX,
   MAX_TRIP_DAYS_MIN,
   NOTE_MAX_LENGTH,
-  PAY_BASIS_PREFERENCES,
   TRI_STATE_VALUES,
   type DrivingLicenceCategory,
   type TriState,
@@ -27,6 +25,7 @@ import {
   type WorkerAvailabilityPrefsV2,
 } from "@/lib/worker/availability-prefs-model";
 import { cn } from "@/lib/utils";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 /**
  * "Structured work preferences" card (PR 3) — the worker-facing form for the
@@ -70,8 +69,6 @@ export interface WorkerAvailabilityPrefsLabels {
   needsMigration: string;
   v2: {
     title: string;
-    payBasis: string;
-    payBasisOptions: Record<(typeof PAY_BASIS_PREFERENCES)[number], string>;
     nightShifts: string;
     weekendShifts: string;
     overtime: string;
@@ -315,9 +312,6 @@ export function WorkerAvailabilityPrefsForm({
   );
 
   // v2 fields (draft PR #721) — state only matters when v2Enabled.
-  const [payBasis, setPayBasis] = useState<string>(
-    initialV2.payBasisPreference ?? "",
-  );
   const [nightShiftsOk, setNightShiftsOk] = useState<TriState>(
     booleanToTriState(initialV2.nightShiftsOk),
   );
@@ -346,15 +340,6 @@ export function WorkerAvailabilityPrefsForm({
     // "" = not stated — a real option, so an unset contract pref stays unset.
     { value: "", label: labels.triState.not_stated },
     ...CONTRACT_TYPES.map((v) => ({ value: v, label: labels.contract[v] })),
-  ];
-
-  const payBasisOptions = [
-    // "" = not stated — same convention as the contract-type listbox.
-    { value: "", label: labels.triState.not_stated },
-    ...PAY_BASIS_PREFERENCES.map((v) => ({
-      value: v,
-      label: labels.v2.payBasisOptions[v],
-    })),
   ];
 
   return (
@@ -425,12 +410,11 @@ export function WorkerAvailabilityPrefsForm({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
               <Label>{labels.maxTripDays}</Label>
-              <Input
-                type="number"
+              <NumberInput
+                decimals={0}
                 name="max_trip_days"
                 min={MAX_TRIP_DAYS_MIN}
                 max={MAX_TRIP_DAYS_MAX}
-                inputMode="numeric"
                 defaultValue={initial.maxTripDays ?? ""}
                 data-testid="prefs-max-trip-days"
               />
@@ -461,7 +445,7 @@ export function WorkerAvailabilityPrefsForm({
             />
           </label>
 
-          {/* v2 fieldset (draft PR #721) — pay basis, shift willingness,
+          {/* v2 fieldset (draft PR #721) — shift willingness,
               licences, own vehicle/tools. Renders editable ONLY when the read
               path saw the v2 columns; otherwise the calm not-enabled line
               (fields withheld — never editable fields that silently drop). */}
@@ -475,17 +459,6 @@ export function WorkerAvailabilityPrefsForm({
             {v2Enabled ? (
               <>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
-                    <Label>{labels.v2.payBasis}</Label>
-                    <DarkListbox
-                      value={payBasis}
-                      onChange={setPayBasis}
-                      options={payBasisOptions}
-                      name="pay_basis_preference"
-                      ariaLabel={labels.v2.payBasis}
-                      testId="prefs-pay-basis"
-                    />
-                  </div>
                   <TriStateField
                     name="night_shifts_ok"
                     label={labels.v2.nightShifts}

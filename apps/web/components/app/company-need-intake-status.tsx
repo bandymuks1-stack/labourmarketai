@@ -94,7 +94,7 @@ export function CompanyNeedIntakeStatusControl({
             onClick={() => setStatus(s)}
             disabled={isPending || s === current}
             aria-current={s === current ? "true" : undefined}
-            className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${BUTTON_TONE[s]} ${
+            className={`min-h-11 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${BUTTON_TONE[s]} ${
               s === current ? "bg-ink-700/40" : ""
             }`}
             data-testid={`company-need-intake-set-${s}-${intakeId}`}

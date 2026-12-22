@@ -11,8 +11,8 @@
  *  - checkboxes are "check what applies": only `true` is persisted; an
  *    untouched box stays an honest absence, not a stored "no";
  *  - amounts are parsed to integer cents via the shared parser (reject > 2
- *    decimals) — a non-parseable amount is dropped here and the cluster is
- *    re-validated server-side anyway.
+ *    decimals). A number the wire cannot hold is dropped here, so the form asks
+ *    `firstWrongDemandField` before it leaves the step, saves or sends.
  */
 import {
   parseAmountToCents,
@@ -23,6 +23,7 @@ import {
   type StructuredDemandV2,
 } from "./structured-demand-v2";
 import { getCountryMeta } from "@/lib/location/country-model";
+import { fitsNumberRule, readNumberText, type NumberRule } from "@/lib/numbers/number-text";
 
 /** The pay currencies the need form offers (ISO 4217). One list: the form's
  *  picker and the country default both read it. */
@@ -197,17 +198,80 @@ export const EMPTY_ADVANCED_DEMAND_STATE: AdvancedDemandFormState = {
   listingKind: "",
 };
 
+const MONEY: NumberRule = { decimals: 2, min: 0, max: 100_000_000 };
+const whole = (min: number, max: number): NumberRule => ({ decimals: 0, min, max });
+
+/**
+ * What each number field accepts: the limits of `structuredDemandV2Schema`. The
+ * schema refuses the WHOLE cluster for one figure outside them, so the field
+ * and the check below use the same rule. `section` is the cluster it is in.
+ */
+export const DEMAND_NUMBER_FIELDS = {
+  hoursPerWeek: { section: "time", rule: whole(1, 80) },
+  minGuaranteedHours: { section: "time", rule: whole(0, 80) },
+  compMin: { section: "compensation", rule: MONEY },
+  compMax: { section: "compensation", rule: MONEY },
+  guaranteedBase: { section: "compensation", rule: MONEY },
+  perDiem: { section: "compensation", rule: MONEY },
+  accommodationPrice: { section: "accommodation", rule: MONEY },
+  occupancy: { section: "accommodation", rule: whole(1, 12) },
+  distanceKm: { section: "accommodation", rule: { decimals: 2, min: 0, max: 500 } },
+  deposit: { section: "accommodation", rule: MONEY },
+  minExperienceYears: { section: "requirements", rule: whole(0, 50) },
+  interviewStages: { section: "process", rule: whole(0, 5) },
+  responseDeadlineDays: { section: "process", rule: whole(1, 60) },
+} as const satisfies Partial<Record<keyof AdvancedDemandFormState, { section: string; rule: NumberRule }>>;
+export const DEDUCTION_AMOUNT_RULE = MONEY;
+
+/**
+ * The limits of a pay field beside the stated minimum: the maximum is not below
+ * it, the guaranteed base not above it. The schema refuses the WHOLE need's
+ * details otherwise.
+ */
+export function payRule(s: AdvancedDemandFormState, name: "compMax" | "guaranteedBase"): NumberRule {
+  if (s.compMin.trim() === "" || !fitsNumberRule(s.compMin, MONEY)) return MONEY;
+  const stated = Number(readNumberText(s.compMin, 2));
+  return name === "compMax" ? { ...MONEY, min: stated } : { ...MONEY, max: stated };
+}
+
+/** The date fields, and the last day each one can hold ("20266-01-01" is not a
+ *  date the schema reads). The latest start and the end are not before the
+ *  earliest start. */
+const DEMAND_DATE_FIELDS = ["startEarliest", "startLatest", "endDate", "applicationDeadline"] as const;
+export const LAST_DEMAND_DATE = "9999-12-31";
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function datesFit(s: AdvancedDemandFormState): boolean {
+  if (DEMAND_DATE_FIELDS.some((name) => s[name] !== "" && !ISO_DATE.test(s[name]))) return false;
+  return [s.startLatest, s.endDate].every((d) => d === "" || s.startEarliest === "" || d >= s.startEarliest);
+}
+
+/**
+ * The cluster holding a number or a date the wire would lose, or `null`. It
+ * reads the state, not the screen: a closed cluster has no field on the page.
+ * Accommodation figures count only while their fields are shown.
+ */
+export function firstWrongDemandField(s: AdvancedDemandFormState): string | null {
+  if (!datesFit(s)) return "time";
+  for (const [name, { section, rule }] of Object.entries(DEMAND_NUMBER_FIELDS)) {
+    if (section === "accommodation" && s.accommodationState !== "offered") continue;
+    const limits = name === "compMax" || name === "guaranteedBase" ? payRule(s, name) : rule;
+    if (!fitsNumberRule(s[name as keyof typeof DEMAND_NUMBER_FIELDS], limits)) return section;
+  }
+  return s.deductions.some((d) => !fitsNumberRule(d.amount, DEDUCTION_AMOUNT_RULE)) ? "compensation" : null;
+}
+
 const str = (s: string) => (s.trim().length > 0 ? s.trim() : undefined);
 const int = (s: string) => {
-  const t = s.trim();
-  if (!/^\d{1,7}$/.test(t)) return undefined;
+  const t = readNumberText(s, 0);
+  if (t === null || !/^\d{1,7}$/.test(t)) return undefined;
   return Number(t);
 };
 const amount = (s: string) => parseAmountToCents(s) ?? undefined;
 const flag = (b: boolean) => (b ? true : undefined);
 const num = (s: string) => {
-  const t = s.trim().replace(",", ".");
-  if (!/^\d{1,6}(\.\d{1,2})?$/.test(t)) return undefined;
+  const t = readNumberText(s, 2);
+  if (t === null || !/^\d{1,6}(\.\d{1,2})?$/.test(t)) return undefined;
   return Number(t);
 };
 
@@ -239,6 +303,10 @@ export function buildStructuredV2Input(
       }),
     )
     .filter((d): d is NonNullable<typeof d> => d != null && "kind" in d);
+  // Accommodation figures can be left behind in fields that are no longer shown;
+  // one outside its limits would make the schema refuse the pay as well.
+  const kept = (name: "accommodationPrice" | "occupancy" | "distanceKm" | "deposit") =>
+    fitsNumberRule(s[name], DEMAND_NUMBER_FIELDS[name].rule) ? s[name] : "";
 
   const wire = compact({
     opportunity_type: str(s.opportunityType),
@@ -278,13 +346,13 @@ export function buildStructuredV2Input(
         ? compact({
             state: str(s.accommodationState),
             payer: str(s.accommodationPayer),
-            price_cents: amount(s.accommodationPrice),
+            price_cents: amount(kept("accommodationPrice")),
             price_period: str(s.accommodationPricePeriod),
             room: str(s.room),
-            occupancy_per_room: int(s.occupancy),
-            distance_km: num(s.distanceKm),
+            occupancy_per_room: int(kept("occupancy")),
+            distance_km: num(kept("distanceKm")),
             amenities: s.amenities.length > 0 ? [...s.amenities].sort() : undefined,
-            deposit_cents: amount(s.deposit),
+            deposit_cents: amount(kept("deposit")),
             family_possible: flag(s.familyPossible),
           })
         : undefined,

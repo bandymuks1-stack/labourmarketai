@@ -1048,7 +1048,7 @@ test("EX-7. a record with project_id NULL reaches its project through its work o
   await expect(place).toBeVisible({ timeout: 60_000 });
   await expect(place.getByTestId("company-place-project-link"), "the place opens its project").toHaveAttribute(
     "href",
-    new RegExp(`/dashboard/projects/${project.id}$`),
+    new RegExp(`/dashboard/projects/${project.id}\\?org=${s.orgA}$`),
   );
 
   // R1's card in A: the place line links the project, and the organization

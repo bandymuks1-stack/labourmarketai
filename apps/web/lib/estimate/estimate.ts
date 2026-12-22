@@ -192,6 +192,11 @@ export function validateEstimateInputs(
   return problems;
 }
 
+/** True when the person typed anything into the estimate, finished or not. */
+export function hasTypedEstimate(inputs: EstimateInputs): boolean {
+  return Boolean(inputs.workType?.trim()) || Object.values(inputs).some((v) => typeof v === "number" && v !== 0);
+}
+
 /** True when the user entered something worth saving (labour or any cost). */
 export function hasMeaningfulEstimate(inputs: EstimateInputs): boolean {
   const labourHours =
