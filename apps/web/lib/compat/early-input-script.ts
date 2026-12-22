@@ -29,6 +29,10 @@
  *  - Repeat a press. One exception, because it can only show or hide
  *    something: a `type="button"` that says `aria-expanded="false"`. Every other
  *    button may accept, pay, send or delete, and that cannot be told from here.
+ *    It lives ten seconds, about as long as a person keeps waiting for one
+ *    answer: a menu that opens later is a surprise, while a field's value stays
+ *    true for as long as it is on screen. It ends at once when the person goes
+ *    on: another press, an edit in any field, Tab or Escape.
  *    Links, submits and <details> work without React already.
  *
  * Plain ES2015, no build step, like the shims beside it. `w` is the window,
@@ -37,6 +41,7 @@
 export const EARLY_INPUT_SCRIPT = `(function (w) {
   if (!w.addEventListener || !w.Map) return;
   var LIMIT = 60000;
+  var PRESS_LIMIT = 10000;
   var kept = new w.Map();
   var press = null;
   var delivering = false;
@@ -194,7 +199,10 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
     later();
   }
   function onField(event) {
-    var kind = delivering ? "" : kindOf(event.target);
+    if (delivering) return;
+    // Filling in any field, a password too, is going on to something else.
+    press = null;
+    var kind = kindOf(event.target);
     if (kind === "text" || (kind === "select" && event.type === "change")) noteField(event.target, kind, event.type);
   }
   w.addEventListener("input", onField, true);
@@ -207,7 +215,7 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
     if (kindOf(el) === "check") return noteField(el, "check", "click");
     el = el && el.closest && el.closest("button");
     if (!el || el.type !== "button" || el.getAttribute("aria-expanded") !== "false" || el.matches(":disabled")) return;
-    press = { el: el, until: Date.now() + LIMIT, next: 0, wait: 50 };
+    press = { el: el, until: Date.now() + PRESS_LIMIT, next: 0, wait: 50 };
     el.addEventListener("click", reached);
     later();
   }, true);
@@ -217,5 +225,8 @@ export const EARLY_INPUT_SCRIPT = `(function (w) {
     w.addEventListener(type, settleFields, true);
     w.addEventListener(type, settleFields);
   });
+  w.addEventListener("keydown", function (event) {
+    if (event.key === "Tab" || event.key === "Escape") press = null;
+  }, true);
   w.addEventListener("pagehide", function () { kept.clear(); press = null; });
 })(window);`;

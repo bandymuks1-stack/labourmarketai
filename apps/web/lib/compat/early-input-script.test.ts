@@ -303,6 +303,51 @@ describe("what a person fills in before React attaches", () => {
     expect(left.heard, "the person has moved on").toEqual([]);
   });
 
+  it("a press is dropped as soon as the person goes on, and after ten seconds", () => {
+    const early = () => {
+      const p = page();
+      const menu = p.field("BUTTON", { type: "button", attributes: { "aria-expanded": "false" } });
+      (menu.click as () => void)();
+      return { p, menu };
+    };
+    const key = (p: ReturnType<typeof page>, name: string) => {
+      const event = Object.assign(new FakeEvent("keydown"), { key: name });
+      for (const fn of p.onWindow.keydown ?? []) fn(event);
+    };
+    const moves: Record<string, (p: ReturnType<typeof page>) => void> = {
+      "typing in a field": (p) => p.type(p.field("INPUT"), "a"),
+      "typing a password": (p) => p.type(p.field("INPUT", { type: "password" }), "a"),
+      "choosing in a select": (p) => p.choose(p.field("SELECT", { options: options("", "p1") }), "p1"),
+      Tab: (p) => key(p, "Tab"),
+      Escape: (p) => key(p, "Escape"),
+      "ten seconds": () => wait(10_100),
+    };
+    for (const [name, move] of Object.entries(moves)) {
+      const { p, menu } = early();
+      move(p);
+      p.attach(menu, {});
+      wait(5000);
+      expect(menu.heard, name).toEqual([]);
+    }
+    const { p, menu } = early();
+    wait(9000);
+    p.attach(menu, {});
+    wait(500);
+    expect(menu.heard, "still waiting for it").toEqual(["click:"]);
+  });
+
+  it("telling React about an earlier field does not cancel the press after it", () => {
+    const p = page();
+    const text = p.field("INPUT");
+    const menu = p.field("BUTTON", { type: "button", attributes: { "aria-expanded": "false" } });
+    p.type(text, "Crew");
+    (menu.click as () => void)();
+    p.attach(text, { value: "" });
+    p.attach(menu, {});
+    wait(5000);
+    expect([text.heard, menu.heard]).toEqual([["input:Crew"], ["click:"]]);
+  });
+
   it("sends and stores nothing, and runs in <head> before the application", () => {
     expect(EARLY_INPUT_SCRIPT).not.toMatch(/fetch|sendBeacon|XMLHttp|localStorage|sessionStorage|cookie|console|<\//);
     const layout = readFileSync(join(process.cwd(), "app/[locale]/layout.tsx"), "utf8");

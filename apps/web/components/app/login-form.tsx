@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useUrlQuery } from "@/lib/auth/use-url-query";
+import { useTypedEarly } from "@/lib/auth/use-typed-early";
 import { companyNeedPasswordLink } from "@/lib/staffing/company-need-auth-return";
 
 import { AuthCarriedIntent } from "@/components/app/auth-carried-intent";
@@ -125,18 +126,11 @@ export function LoginForm({
   // window is over go on every auth page, this one included.
   useEffect(() => pruneExpiredSends(), []);
 
-  // The form is in the server HTML, so a person (or a password manager) can
-  // fill it before React attaches. React keeps that text in the field but its
-  // state is still "", and the re-render with the real query would write ""
-  // back. Take what is already in the fields before that re-render.
+  // Filled in before React attached: taken before the re-render with the real
+  // query writes "" back.
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  useLayoutEffect(() => {
-    const typedEmail = emailRef.current?.value;
-    if (typedEmail) setEmail(typedEmail);
-    const typedPassword = passwordRef.current?.value;
-    if (typedPassword) setPassword(typedPassword);
-  }, []);
+  useTypedEarly([emailRef, setEmail], [passwordRef, setPassword]);
 
   // Detect Vercel preview host (e.g. labourmarketai-<sha>.vercel.app)
   // client-side only — the host is window-bound. Production

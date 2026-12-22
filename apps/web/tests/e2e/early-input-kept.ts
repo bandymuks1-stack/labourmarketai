@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { EARLY_INPUT_SCRIPT } from "../../lib/compat/early-input-script";
 
@@ -9,7 +9,7 @@ import { EARLY_INPUT_SCRIPT } from "../../lib/compat/early-input-script";
  * WHAT A PERSON DOES BEFORE REACT IS ATTACHED COUNTS (lib/compat/early-input-script.ts),
  * in a real browser. The first part runs the React that Next ships over a small server-rendered
  * form and holds it back until the person has filled the form, with and without the script:
- * without it the button stays disabled for good. The second part is a built page.
+ * without it the button stays disabled for good. The second part is the built auth pages.
  */
 const COMPILED = join(process.cwd(), "..", "..", "node_modules", "next", "dist", "compiled");
 const MODULES: Record<string, string> = {
@@ -88,6 +88,26 @@ async function fill(page: Page) {
   await page.getByLabel("Project").selectOption("p1");
 }
 
+/** Opens a built page with its scripts held back; the returned function lets them through. */
+async function holdScripts(page: Page, path: string): Promise<() => void> {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(path, { waitUntil: "commit" });
+  return release;
+}
+
+/** The value React has for the field, not the one on screen. */
+function heldByReact(field: Locator): Promise<string | undefined> {
+  return field.evaluate((el) => {
+    const key = Object.keys(el).find((k) => k.startsWith("__reactProps$"));
+    return key ? (el as unknown as Record<string, { value?: string }>)[key]?.value : "not attached";
+  });
+}
+
 /** Registered by translated-page-survives.spec.ts, which the e2e-smoke check runs. */
 export function earlyInputTests(): void {
   test("without the script, fields filled before React attaches leave the button dead", async ({ page }) => {
@@ -123,25 +143,52 @@ export function earlyInputTests(): void {
     await expect(page.locator("form")).toHaveAttribute("data-paid", "0");
   });
 
-  test("a built page: the address typed before the scripts arrive is the one the form holds", async ({ page }) => {
-    let release = () => {};
-    const held = new Promise<void>((resolve) => (release = resolve));
-    await page.route("**/_next/static/chunks/**", async (route) => {
-      await held;
-      await route.continue();
+  test("an early press is forgotten once the person goes on to a field or moves with Tab", async ({ page }) => {
+    for (const goOn of [
+      () => page.getByLabel("Password").fill("typing"),
+      () => page.keyboard.press("Tab"),
+    ]) {
+      const attach = await openForm(page, EARLY_INPUT_SCRIPT);
+      await page.getByRole("button", { name: "Details" }).click();
+      await goOn();
+      await attach();
+      await page.waitForTimeout(500);
+      await expect(page.getByRole("button", { name: "Details" })).toHaveAttribute("aria-expanded", "false");
+      await page.unrouteAll();
+    }
+  });
+
+  test.describe("built auth pages at 390px, filled in before the scripts arrive", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    for (const [path, typed] of [
+      ["/en/auth/login", { email: "person@example.test", password: "Early-pass-1" }],
+      ["/en/auth/forgot-password", { email: "person@example.test" }],
+      ["/en/auth/signup", { email: "person@example.test", password: "Early-pass-1", confirm_password: "Early-pass-1" }],
+    ] as const) {
+      test(`${path}: every field stays on screen and is what the form holds`, async ({ page }) => {
+        const release = await holdScripts(page, path);
+        for (const [name, value] of Object.entries(typed)) await page.locator(`input[name="${name}"]`).fill(value);
+        release();
+        for (const [name, value] of Object.entries(typed)) {
+          const field = page.locator(`input[name="${name}"]`);
+          await expect.poll(() => heldByReact(field), { message: name }).toBe(value);
+          await expect(field).toHaveValue(value);
+        }
+      });
+    }
+
+    test("the language menu pressed early does not open over a person already typing", async ({ page }) => {
+      const release = await holdScripts(page, "/en/auth/login");
+      const language = page.locator("button[aria-haspopup=menu][aria-expanded=false]").filter({ visible: true }).first();
+      await language.click();
+      const email = page.locator('input[name="email"]');
+      await email.fill("person@example.test");
+      release();
+      await expect.poll(() => heldByReact(email)).toBe("person@example.test");
+      await page.waitForTimeout(1000);
+      await expect(language).toHaveAttribute("aria-expanded", "false");
+      await expect(page.getByRole("menu").filter({ visible: true })).toHaveCount(0);
     });
-    await page.goto("/en/auth/forgot-password", { waitUntil: "commit" });
-    const address = page.locator('input[name="email"]');
-    await address.fill("person@example.test");
-    release();
-    await expect
-      .poll(() =>
-        address.evaluate((el) => {
-          const key = Object.keys(el).find((k) => k.startsWith("__reactProps$"));
-          return key ? (el as unknown as Record<string, { value?: string }>)[key]?.value : "not attached";
-        }),
-      )
-      .toBe("person@example.test");
-    await expect(address).toHaveValue("person@example.test");
   });
 }
