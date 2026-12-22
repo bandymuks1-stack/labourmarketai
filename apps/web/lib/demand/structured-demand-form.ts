@@ -23,6 +23,7 @@ import {
   type StructuredDemandV2,
 } from "./structured-demand-v2";
 import { getCountryMeta } from "@/lib/location/country-model";
+import { readNumberText } from "@/lib/numbers/number-text";
 
 /** The pay currencies the need form offers (ISO 4217). One list: the form's
  *  picker and the country default both read it. */
@@ -199,15 +200,15 @@ export const EMPTY_ADVANCED_DEMAND_STATE: AdvancedDemandFormState = {
 
 const str = (s: string) => (s.trim().length > 0 ? s.trim() : undefined);
 const int = (s: string) => {
-  const t = s.trim();
-  if (!/^\d{1,7}$/.test(t)) return undefined;
+  const t = readNumberText(s, 0);
+  if (t === null || !/^\d{1,7}$/.test(t)) return undefined;
   return Number(t);
 };
 const amount = (s: string) => parseAmountToCents(s) ?? undefined;
 const flag = (b: boolean) => (b ? true : undefined);
 const num = (s: string) => {
-  const t = s.trim().replace(",", ".");
-  if (!/^\d{1,6}(\.\d{1,2})?$/.test(t)) return undefined;
+  const t = readNumberText(s, 2);
+  if (t === null || !/^\d{1,6}(\.\d{1,2})?$/.test(t)) return undefined;
   return Number(t);
 };
 

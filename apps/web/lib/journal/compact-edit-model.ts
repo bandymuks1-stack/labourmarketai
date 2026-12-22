@@ -21,6 +21,7 @@ import {
   serializeModuleFields,
   type ModuleFieldValues,
 } from "@/lib/journal/journal-module-fields";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 export type CompactTimeUnit = "hours" | "minutes" | "days";
 
@@ -173,10 +174,8 @@ export function parseRowTime(row: {
   timeValue: string;
   timeUnit: CompactTimeUnit;
 }): { value: number; unitSlug: CompactTimeUnit } | null {
-  const raw = row.timeValue.trim().replace(",", ".");
-  if (!raw) return null;
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value < 0) return null;
+  const value = parseTypedNumber(row.timeValue);
+  if (value === null || value < 0) return null;
   return { value, unitSlug: row.timeUnit };
 }
 
@@ -319,14 +318,13 @@ export function buildCompactSaveFields(
   );
 
   // Entry-level quantity lane (one `quantity` metric slot, as before):
-  const qtyRaw = input.quantityValue.trim().replace(",", ".");
-  const qty = qtyRaw === "" ? null : Number(qtyRaw);
+  const qty = parseTypedNumber(input.quantityValue);
   const total = computeTotalTime(input.rows);
   const loose = parseRowTime({
     timeValue: input.looseTimeValue,
     timeUnit: input.looseTimeUnit,
   });
-  if (qty !== null && Number.isFinite(qty) && qty >= 0) {
+  if (qty !== null && qty >= 0) {
     fields.quantity = String(qty);
     fields.unit_slug = input.quantityUnit;
   } else if (total) {

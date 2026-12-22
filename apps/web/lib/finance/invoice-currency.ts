@@ -11,6 +11,8 @@
  * set; a code missing here can be added without a migration.
  */
 
+import { readNumberText } from "@/lib/numbers/number-text";
+
 export const CURRENCY_SHAPE = /^[A-Z]{3}$/;
 
 /** Active ISO 4217 alphabetic codes (app-side validation list). */
@@ -57,8 +59,7 @@ export function minorToDecimalString(minor: number, currency: string): string {
  */
 export function parseMajorToMinor(input: string, currency: string): number | null {
   const exp = currencyExponent(currency);
-  const raw = input.trim().replace(",", ".");
-  const m = /^(\d{1,12})(?:\.(\d+))?$/.exec(raw);
+  const m = /^(\d{1,12})(?:\.(\d+))?$/.exec(readNumberText(input, "any") ?? "");
   if (!m) return null;
   const frac = m[2] ?? "";
   if (frac.length > exp) return null;
