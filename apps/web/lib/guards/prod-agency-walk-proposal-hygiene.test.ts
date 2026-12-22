@@ -65,6 +65,14 @@ describe("the production agency walk cleans up its own booking proposal", () => 
     expect(a8).toContain("scouting?request=${requestId}");
   });
 
+  it("A-4b puts the worker's choice back, also when the step stopped half way (OI-198)", () => {
+    const a4b = spec.slice(spec.indexOf('test("A-4b'), spec.indexOf('test("A-5.'));
+    expect(a4b).toContain('expect(ownNeed && requestId !== ""');
+    expect(a4b.indexOf("choiceTouched = true")).toBeLessThan(a4b.indexOf("setAgencyMayPropose(worker.page, false)"));
+    expect(a4b.indexOf("setAgencyMayPropose(worker.page, true)")).toBeLessThan(a4b.indexOf("choiceTouched = false"));
+    expect(teardown).toMatch(/if \(!ENABLED \|\| !choiceTouched\) return;[\s\S]*?setAgencyMayPropose\(page, true\)/);
+  });
+
   it("it never withdraws by a broad match, so earlier runs' proposals stay untouched", () => {
     expect(teardown).not.toMatch(/hasText:\s*["'`]QA-SYNTHETIC/);
     expect(teardown).not.toMatch(/data-status="proposed"\]'\)\.(first|nth|all)\(/);
