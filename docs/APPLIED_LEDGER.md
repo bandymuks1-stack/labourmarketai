@@ -3044,3 +3044,19 @@ The three files on main that had no production ledger row at this reading were a
 - Behaviour in production, with the existing QA organizations and accounts, inside one transaction that was rolled back (0 rows left, read afterwards): a granted manager who is removed loses `manages_organization` and the member list, the governance membership closes, a repeat answers `already_ended`; the last owner cannot leave (`last_owner`); an outsider gets `not_found` and 0 board rows; the v3 board returned the same 15 needs as v2 and named the kind of 13; a QA organization is refused on a real need (`demand_not_offerable`) and accepted on a QA need.
 - NOT verified in production: a real historical Gmail registrant reviving a referral (needs that person's own sign-in; proved on the local database by `scripts/db-proof/invitation-revival-stable-identity-v1.sh`), and a browser walk of the three flows.
 - Rollbacks: not run.
+
+## 2026-12-22 — access checks keep their plan; withdrawn interest and "do not propose me" (#4158, #4065)
+
+- APPLIED TO PROD on 2026-12-22, 08:08–08:24 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, in this order, after both PRs were merged. The owner approved them by number in chat on 2026-12-22, in one list of six: „Patvirtinu šių migracijų vykdymą produkcijoje: 20261221120000, 20261210091000, 20261210110000, 20261221230000, 20261221231000, 20261210161629". The other three are not in this section.
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `access_check_plan_cache_v1` | 20261222080823 | `20261221120000_access_check_plan_cache_v1.sql` | `275b61887e9f92f48b17a56dc82b11e23326b34c8539826d5f92e711f5276004` | `92ae44e5b483cfde2496813390e48211cd9d20c528d21f6a11aebe09871e97da` | #4158 |
+| `proposal_paths_refuse_withdrawn_interest_v1` | 20261222082238 | `20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql` | `4db3cccd553cb07995ca38686df5fcf11cf5c73752c03faae71ae679cca23b91` | `c60591558a96796bf5aaa700e941af235ee5e8b948b461f5c40091ca394b759b` | #4065 (from #3980) |
+| `worker_forbids_agency_proposals_v1` | 20261222082407 | `20261210110000_worker_forbids_agency_proposals_v1.sql` | `12ca4993e7d31f3e60b8f839198765d615b87d27d2c968013edeb0f5efc26cf5` | `262eb0fdc9ab3b13edee8ba9884b81ef6a0527bf57b0973c1d8485937efce459` | #4065 |
+
+- Text sent: every statement and function body of the files, with the outer `begin`/`commit` and the comments outside bodies left out. Never re-apply by repository filename.
+- Before: the md5 of every function and policy named in the files' guards matched production; the new objects did not exist.
+- Read-back: `access_check_plan_cache_v1`: `md5(prosrc)` of its 4 functions equals the file, owner and grants unchanged. `proposal_paths_refuse_withdrawn_interest_v1`: its closing guard compared 11 functions and the policy `demand_interest_signals_demand_owner_select` with the reviewed md5 values and passed. `worker_forbids_agency_proposals_v1`: `md5(prosrc)` of its 10 functions equals the file; the table `worker_agency_proposal_blocks` has row level security on and forced, no grant to `anon` or `authenticated`, and 0 rows; its three helper functions are not executable by any client role.
+- NOT verified in production: the two flows walked in a browser.
+- Rollbacks: not run. Never run the rollback of `20261209150000` while these two are applied.
