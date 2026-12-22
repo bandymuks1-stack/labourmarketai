@@ -31,7 +31,7 @@ describe("work-card editor keep-only contract", () => {
 
   it("a saved place outside the country list stays selectable as itself, never replaced by the first country", () => {
     expect(editor).toMatch(
-      /!labels\.locationOptions\.some\(\(c\) => c\.code === values\.locationCountry\)[\s\S]{0,40}<option value=\{values\.locationCountry\}>\{values\.locationCountry\}<\/option>/,
+      /!labels\.locationOptions\.some\(\s*\(c\) => c\.code === values\.locationCountry,?\s*\)[\s\S]{0,40}<option value=\{values\.locationCountry\}>\s*\{values\.locationCountry\}\s*<\/option>/,
     );
   });
 

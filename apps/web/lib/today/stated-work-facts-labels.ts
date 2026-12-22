@@ -1,4 +1,4 @@
-import type { StatedWorkFactLine } from "@/components/app/today/today-identity";
+import type { StatedWorkFactLine } from "@/components/app/today/stated-facts";
 import { countryDisplayName } from "@/lib/location/country-model";
 import type { StatedWorkFact } from "@/lib/today/stated-work-facts";
 import { formatUtcDate } from "@/lib/time/display";

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
-import type { WorkCardValues } from "@/lib/worker/work-card";
+import { workCardValuesFromRow, type WorkCardValues } from "@/lib/worker/work-card";
 import { saveWorkerCardCore } from "@/lib/worker/work-card-core";
 
 /**
@@ -59,14 +59,7 @@ async function readBackCard(
       .eq("profile_id", userId)
       .maybeSingle();
     if (error || !data) return undefined;
-    return {
-      availabilityStatus: data.availability_status ?? null,
-      availableFrom: data.available_from ?? null,
-      locationCountry: data.current_location_country ?? null,
-      preferredCountries: Array.isArray(data.preferred_countries) ? data.preferred_countries : [],
-      salaryMin: data.salary_min_eur ?? null,
-      salaryMax: data.salary_max_eur ?? null,
-    };
+    return workCardValuesFromRow(data);
   } catch {
     return undefined;
   }
