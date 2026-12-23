@@ -512,6 +512,10 @@ export const TASK_POLICIES: Record<AiTaskType, AiTaskPolicy> = {
     // A rendering shown beside the original with its provenance named; the
     // human decision it supports is reading. Never a record of fact.
     humanReview: false,
+    // Same dedicated-engine preference as translate_message. It opens nothing:
+    // each engine is still env-gated and egress-gated, and only a self-hosted
+    // one may receive this task without an owner grant.
+    languageRouting: { preferredProvider: "deepl" },
   },
   draft_follow_up: {
     taskType: "draft_follow_up",
