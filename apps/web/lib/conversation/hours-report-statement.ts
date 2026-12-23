@@ -39,10 +39,13 @@ type Words = {
   readonly weekday: string;
   /** "afternoon", right after the weekday. */
   readonly part: string;
-  /** What must stand before a bare hour ("at 8"). */
+  /** What must stand before a bare hour ("at 8"); Lithuanian has no such word. */
   readonly at: string;
-  /** What may stand after it ("8 val.", "17 Uhr"). */
+  /** The word for "o'clock" that also means "hours" ("8 часов", "8 uur",
+   *  "8 val."): it never makes a number a time. */
   readonly hour: string;
+  /** What makes a number a time by itself ("8 am", "17 Uhr", "6 vakaro"). */
+  readonly clock: string;
   /** "in the evening", right after the hour. */
   readonly partOfHour: string;
   readonly send: string;
@@ -51,12 +54,15 @@ type Words = {
   /** The verb's own particle: "dien mijn uren in". */
   readonly particle?: string;
   readonly my: string;
-  /** The document. The bare hours count only for sending them. */
+  /** The report by name: something that is sent. */
   readonly report: string;
+  /** The timesheet. It is also where time is recorded, so only a sending verb
+   *  makes it a report. The bare hours count only for sending them, too. */
+  readonly sheet: string;
   readonly hours: string;
   /** "my report" names no hours: enough to stop a repetition, no more. */
   readonly plain: string;
-  /** "Stop sending": `{it}` is what is sent, `{report}` the document alone. */
+  /** "Stop sending": `{it}` is what is sent, `{report}` the report by name. */
   readonly stop: readonly string[];
   /** "Don't send" is about the schedule only beside a repetition. */
   readonly stopRepeated: readonly string[];
@@ -82,13 +88,15 @@ const LT: Words = {
   weekday: `${LT_DAY}i`,
   part: "ryta|ryte|vakara|vakare|po pietu",
   at: "",
-  hour: "val\\.?|valanda",
-  partOfHour: "ryto|vakaro|ryte|vakare|po pietu",
+  hour: "val\\.?",
+  clock: "(val\\.? )?(ryto|vakaro)",
+  partOfHour: "",
   send: "(is|nu)?siusk(ite)?|(is|nu)?siusti|pateik(ite|ti)?",
   sendLast: "(is|nu)?siusk(ite)?|(is|nu)?siusti|pateik(ite|ti)?",
   my: "(mano|savo)",
   report:
-    "(valandu (ataskait(a|os)|ziniarast(i|is)|ziniarascio|suvestin(e|es))|darbo (laiko )?(ataskait(a|os)|ziniarast(i|is)|ziniarascio)|ziniarast(i|is)|ziniarascio|tabel(i|is|io))",
+    "(valandu (ataskait(a|os)|suvestin(e|es))|darbo (laiko )?ataskait(a|os))",
+  sheet: "(((valandu|darbo( laiko)?) )?(ziniarast(i|is)|ziniarascio)|tabel(i|is|io))",
   hours: "(darbo )?valand(as|os|u)",
   plain: "ataskait(a|os)",
   stop: [
@@ -114,19 +122,21 @@ const EN: Words = {
   weekday: `on ${EN_DAY}`,
   part: "morning|afternoon|evening",
   at: "at",
-  hour: "am|pm|[ap]\\.\\s?m\\.?|o['’]?clock",
+  hour: "",
+  clock: "am|pm|[ap]\\.\\s?m\\.?|o['’]?clock",
   partOfHour: "in the (morning|afternoon|evening)",
   send: "send( in)?|submit",
   sendLast: "",
   my: "my( own)?",
-  report: "((work(ing)? )?hours (report|sheet|log)|time\\s?(sheet|card)|(work|time) report)",
+  report: "((work(ing)? )?hours|work|time) report",
+  sheet: "((work(ing)? )?hours (sheet|log)|time\\s?(sheet|card))",
   hours: "(work(ing)? )?hours",
   plain: "report",
   stop: [
     "(stop|cease|cancel)~(sending|submitting)~{it}",
     "i no longer want (you )?to~(send|submit)~{it}",
     "(don['’]?t|do not)~(send|submit)~{it}~any\\s?more",
-    "(stop|pause|disable|turn off|switch off) (the sending of )?{report}",
+    "(stop|pause|disable|turn off|switch off) (the sending of {it}|{report})",
     "(turn|switch) {report} off",
   ],
   stopRepeated: ["(don['’]?t|do not) (want (you )?to )?(send|submit)~{it}", "cancel {report}"],
@@ -143,14 +153,16 @@ const RU: Words = {
   automatic: "автоматически",
   weekday: `во? ${RU_DAY}`,
   part: "утром|днем|вечером",
-  at: "в|к",
+  at: "в",
   hour: "час(а|ов)?",
-  partOfHour: "утра|дня|вечера|ночи|утром|вечером",
+  clock: "",
+  partOfHour: "утра|дня|вечера|ночи",
   send: "отправ(ь|ьте|ить|ляи|ляите|лять)|посыла(и|ите|ть)|(по|с)дава(и|ите|ть)",
   sendLast: "отправ(ь|ьте|ить|ляи|ляите|лять)|посыла(и|ите|ть)|(по|с)дава(и|ите|ть)",
   my: "(мо|сво)(и|ю|е|его|их|еи)",
   report:
-    "(табел(ь|я)( рабочего времени)?|отчета? (о (моеи |проделаннои )?работе|(о|по) (рабочим |рабочих )?час(ах|ам)|о рабочем времени))",
+    "отчета? (о (моеи |проделаннои )?работе|(о|по) (рабочим |рабочих )?час(ах|ам)|о рабочем времени)",
+  sheet: "табел(ь|я)( рабочего времени)?",
   hours: "(рабочи(е|х) )?час(ы|ов)",
   plain: "отчета?",
   stop: [
@@ -177,12 +189,14 @@ const NL: Words = {
   part: "['’]?s (ochtends|morgens|middags|avonds)",
   at: "om",
   hour: "uur",
+  clock: "",
   partOfHour: "['’]?s (ochtends|morgens|middags|avonds|nachts)",
   send: "(ver)?stuur|verzend|dien|lever",
   sendLast: "(te )?((ver|op)?sturen|verzenden|indienen|inleveren)",
   particle: "in|op",
   my: "mijn",
-  report: "((werk)?uren(staat|briefje|rapport|overzicht|registratie))",
+  report: "(werk)?uren(rapport|overzicht)",
+  sheet: "(werk)?uren(staat|briefje|registratie)",
   hours: "(gewerkte )?(werk)?uren",
   plain: "rapport",
   stop: [
@@ -208,14 +222,16 @@ const DE: Words = {
   weekday: `am ${DE_DAY}`,
   part: "(am )?(morgen|vormittag|nachmittag|abend)",
   at: "um",
-  hour: "uhr",
+  hour: "",
+  clock: "uhr",
   partOfHour: "morgens|vormittags|nachmittags|abends|nachts|am (morgen|vormittag|nachmittag|abend)",
   send: "(ver)?schicke?|(ver|uber)?sende?|reiche?|ubermittle|((ver|ab)?schicken|(uber|ver)?senden|reichen) sie",
   sendLast: "((ver|ab|ein)?schicken|(uber|ver|ein|ab)?senden|einreichen|ubermitteln)",
   particle: "ein|ab",
   my: "mein(e|en|er|es)?",
   report:
-    "((arbeits)?stunden(zettels?|nachweis(es)?|berichts?|ubersicht)|arbeitszeit(nachweis(es)?|berichts?))",
+    "(arbeits)?stunden(berichts?|ubersicht)|arbeitszeitberichts?",
+  sheet: "(arbeits)?stunden(zettels?|nachweis(es)?)|arbeitszeitnachweis(es)?",
   hours: "(geleisteten |gearbeiteten )?(arbeits)?stunden|arbeitszeit(en)?",
   plain: "berichts?",
   stop: [
@@ -242,12 +258,13 @@ const PL: Words = {
   part: "rano|po poludniu|wieczorem",
   at: "o( godz\\.?| godzinie)?",
   hour: "",
+  clock: "",
   partOfHour: "rano|po poludniu|wieczorem|w nocy",
   send: "(wy|prze)syla(j|jcie|c)|(wy|prze)slij(cie)?|(wy|prze)slac|sklada(j|jcie|c)",
   sendLast: "(wy|prze)syla(j|jcie|c)|(wy|prze)slij(cie)?|(wy|prze)slac|sklada(j|jcie|c)",
   my: "(mo|swo)(j|je|ja|jej|jego|ich)",
-  report:
-    "(ewidencj(e|i)( (czasu pracy|godzin( pracy)?))?|kart(e|y) (czasu )?pracy|raportu? (z )?(godzin( pracy)?|(czasu )?pracy))",
+  report: "raportu? (z )?(godzin( pracy)?|(czasu )?pracy)",
+  sheet: "ewidencj(e|i)( (czasu pracy|godzin( pracy)?))?|kart(e|y) (czasu )?pracy",
   hours: "godzin(y)?( pracy)?",
   plain: "raportu?",
   stop: [
@@ -275,18 +292,20 @@ const SV: Words = {
   part: "morgon|formiddag|eftermiddag|kvall",
   at: "klockan|kl\\.?",
   hour: "",
+  clock: "",
   partOfHour: "pa (morgonen|formiddagen|eftermiddagen|kvallen|natten)",
   send: "skicka( in)?|lamna( in)?",
   sendLast: "",
   my: "(min|mina)",
-  report: "(tids?rapport|timrapport)",
+  report: "timrapport",
+  sheet: "tids?rapport",
   hours: "(arbets)?timmar|arbetstid",
   plain: "rapport",
   stop: [
     "sluta~(att )?(skicka|lamna)( in)?~{it}",
     "skicka inte langre~{it}",
     "skicka~{it} inte langre",
-    "(stang av|stoppa|pausa) (utskicket av )?{report}",
+    "(stang av|stoppa|pausa) (utskicket av {it}|{report})",
   ],
   stopRepeated: ["skicka inte~{it}"],
 };
@@ -309,27 +328,35 @@ function re(source: string): RegExp {
 const whole = (source: string) => `(?<![${L}\\d])${source}${END}`;
 const says = (q: string, source: string) => re(whole(g(source))).test(q);
 
-/** "at 8:30", "17 val.", "5 вечера"; a bare number is not a time. */
+/**
+ * A time only as this language plainly says one: "at 8", "8 am", "6 vakaro" or
+ * 17:00. "8 часов", "8 uur" and "8 val." alone may be the hours worked, and 40
+ * is no hour of a day; either leaves the whole message to its own route.
+ */
 function timeSource(w: Words): string {
-  const minutes = "\\d{1,2}[:.][0-5]\\d";
-  const after = `(?:\\s*${g(w.hour)}(?:\\s+${g(w.partOfHour)})?|\\s+${g(w.partOfHour)})`;
-  return `(?:${g(w.at)}\\s+(?:${minutes}|\\d{1,2})${after}?|(?:${minutes}|\\d{1,2})${after}|\\d{1,2}:[0-5]\\d)`;
+  const hour = "(?:[01]?\\d|2[0-3])";
+  const any = `${hour}(?:[:.][0-5]\\d)?`;
+  const part = `(?:\\s+${g(w.partOfHour)})?`;
+  const at = `${g(w.at)}\\s+`;
+  const alone = `${hour}:[0-5]\\d${w.at ? "" : `(?:\\s*${g(w.hour)})?`}`;
+  return `(?:(?:${at})?${any}\\s*${g(w.clock)}${part}|${at}${any}(?:\\s*${g(w.hour)})?${part}|${alone})`;
 }
 
 /**
  * The message with its known pieces named: `<w>` a repetition with its weekday
  * and time, `<d>` a weekday, `<t>` a time, `<p>` please, and the person's own
- * `<report>`, `<hours>` or `<plain>`. "Every Friday at 8 send my hours report"
- * is "<w> send <report>".
+ * `<report>`, `<sheet>`, `<hours>` or `<plain>`. "Every Friday at 8 send my
+ * hours report" is "<w> send <report>".
  */
 function named(q: string, w: Words): string {
   const part = `(?:\\s+${g(w.part)})?`;
   const put = (text: string, source: string, name: string) => text.replace(re(whole(source)), name);
   let s = q.trim().replace(/\s+/gu, " ");
   s = put(s, `${g(w.my)}\\s+${g(w.report)}`, "<report>");
+  s = put(s, `${g(w.my)}\\s+${g(w.sheet)}`, "<sheet>");
   s = put(s, `${g(w.my)}\\s+${g(w.hours)}`, "<hours>");
   s = put(s, `${g(w.my)}\\s+${g(w.plain)}`, "<plain>");
-  if (!/<(?:report|hours|plain)>/u.test(s)) return "";
+  if (!/<(?:report|sheet|hours|plain)>/u.test(s)) return "";
   s = put(s, `${g(`${w.daily}|${w.weekly}|${w.monthly}|${w.automatic}`)}${part}`, "<r>");
   s = put(s, `${g(w.weekday)}${part}`, "<d>");
   s = put(s, timeSource(w), "<t>");
@@ -344,7 +371,7 @@ function readShape(q: string, w: Words): "send" | "stop" | null {
   if (!s) return null;
   const repeated = s.includes("<w>");
   const gap = ",? (?:<p>,? )?(?:<w>,? )?(?:<p>,? )?";
-  const it = "<(?:report|hours)>";
+  const it = "<(?:report|sheet|hours)>";
   const particle = w.particle ? `(?: ${g(w.particle)})?` : "";
   const message = (body: string, after: string) =>
     re(
@@ -355,7 +382,7 @@ function readShape(q: string, w: Words): "send" | "stop" | null {
   const stops = (repeated ? [...w.stop, ...w.stopRepeated] : w.stop).map((source) =>
     g(source)
       .replaceAll("~", gap)
-      .replaceAll("{it}", repeated ? "<(?:report|hours|plain)>" : it)
+      .replaceAll("{it}", repeated ? "<(?:report|sheet|hours|plain)>" : it)
       .replaceAll("{report}", "<report>"),
   );
   if (message(stops.join("|"), "<w>")) return "stop";
@@ -391,10 +418,14 @@ export type HoursReportDraft = {
   readonly localTime: string | null;
 };
 
-const LATE =
-  "vakar(o|a|e)|po pietu|afternoon|evening|дня|днем|вечер(а|ом)|middags|avonds|nachmittags?|abends?|po poludniu|wieczorem|eftermiddag(en)?|kvall(en)?";
-const EARLY = "ryt(o|a|e)|morning|утр(а|ом)|ochtends|morgens?|vormittags?|rano|morgon(en)?|formiddag(en)?";
-const NIGHT = "ночи|nachts|w nocy|natten";
+/** The parts of the day and the hours each can mean. Midnight belongs to two
+ *  days, so "12 at night" and "12 in the evening" are nobody's hour here. */
+const PARTS: readonly (readonly [words: string, from: number, to: number])[] = [
+  ["ryt(o|a|e)|morning|утр(а|ом)|ochtends|morgens?|vormittags?|rano|morgon(en)?|formiddag(en)?", 1, 11],
+  ["po pietu|afternoon|дня|днем|middags|nachmittags?|po poludniu|eftermiddag(en)?", 12, 19],
+  ["vakar(o|a|e)|evening|вечер(а|ом)|avonds|abends?|wieczorem|kvall(en)?", 16, 23],
+  ["ночи|nachts|w nocy|natten", 21, 29],
+];
 
 /**
  * The hour as it was meant, or `null`. "5 вечера" is 17:00; a bare "at 5" may
@@ -402,24 +433,23 @@ const NIGHT = "ночи|nachts|w nocy|natten";
  */
 function hourMeant(raw: string, half: string | undefined, q: string): number | null {
   const hour = Number(raw);
-  if (hour > 23) return null;
-  if (half === "p") return hour < 12 ? hour + 12 : hour;
-  if (half === "a") return hour === 12 ? 0 : hour;
-  if (hour === 0 || hour > 12 || raw.startsWith("0")) return hour;
-  const [late, early, night] = [LATE, EARLY, NIGHT].map((part) => says(q, part));
-  if (Number(late) + Number(early) + Number(night) > 1) return null;
-  if (late) return hour === 12 ? 12 : hour + 12;
-  if (early) return hour === 12 ? null : hour;
-  // Midnight belongs to two days; the person says which.
-  if (night) return hour === 12 ? null : hour >= 9 ? hour + 12 : hour;
-  return hour >= 7 ? hour : null;
+  const twelve = hour >= 1 && hour <= 12 && !raw.startsWith("0");
+  const [am, pm] = [hour % 12, (hour % 12) + 12];
+  const may = half ? (hour > 12 ? [] : [half === "a" ? am : pm]) : twelve ? [am, pm] : [hour];
+  const parts = PARTS.filter(([words]) => says(q, words));
+  if (parts.length > 1) return null;
+  if (parts.length === 0) return may.length < 2 ? (may[0] ?? null) : hour >= 7 ? hour : null;
+  const [, from, to] = parts[0];
+  const fits = may.filter((h) => (h >= from && h <= to) || (h > 0 && h + 24 <= to));
+  return fits.length === 1 ? fits[0] : null;
 }
 
 /** The one time said. In the shape a number is always a time. */
-function timeSaid(q: string): string | null {
+function timeSaid(q: string, words: Words): string | null {
   const times = new Set<string | null>();
   for (const [, hour, minutes, half] of q.matchAll(/(\d{1,2})(?:[:.](\d\d))?(?:\s*([ap])\.?\s?m(?![a-z]))?/gu)) {
-    const meant = hourMeant(hour, half, q);
+    // Only English says "am" and "pm": "um 8 am Abend" is German.
+    const meant = hourMeant(hour, words === EN ? half : undefined, q);
     times.add(meant === null ? null : `${String(meant).padStart(2, "0")}:${minutes ?? "00"}`);
   }
   return times.size === 1 ? [...times][0] : null;
@@ -444,6 +474,6 @@ export function readHoursReportSchedule(sentence: string): HoursReportDraft {
     stop: said.asks === "stop",
     frequency,
     weekday: frequency === "weekly" ? ([...days][0] ?? null) : null,
-    localTime: timeSaid(q),
+    localTime: timeSaid(q, words),
   };
 }
