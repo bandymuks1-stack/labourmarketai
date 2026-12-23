@@ -134,32 +134,42 @@ export type CompensationComparisonV2 =
   /** The demand states numbers; the worker has no stated minimum. */
   | { readonly kind: "worker_unstated" };
 
+/** An hourly or daily expectation (`min` null: only an upper figure stated). */
+export interface WorkerPayRate {
+  readonly unit: "hour" | "day";
+  readonly min: number | null;
+}
+
 /**
  * Compare structured_v2 compensation against the worker's stated minimum
- * (workers.salary_min_eur — a MONTHLY EUR figure, see scouting "from €{min}/mo").
+ * (workers.salary_min_eur — a MONTHLY EUR figure — or the hourly / daily rate
+ * they stated instead).
  * Returns null when the demand carries no structured_v2 at all (the engine
  * then keeps its existing legacy pay-ceiling behaviour untouched).
  *
  * A numeric comparison happens ONLY when both sides state numbers in the same
- * base (unit "month", currency EUR or unstated). Anything else is reported
+ * base (the same unit, currency EUR or unstated). Anything else is reported
  * honestly (`not_comparable`) — deterministic rules never invent conversions.
  */
 export function compareCompensationV2(
   v2: StructuredDemandV2 | null | undefined,
   workerSalaryMinEur: number | null | undefined,
+  /** A rate the worker stated instead of a month's pay. */
+  workerRate?: WorkerPayRate | null,
 ): CompensationComparisonV2 | null {
   if (v2 == null) return null;
   const c = v2.compensation;
   const ceilingCents = c?.max_cents ?? c?.min_cents ?? null;
   if (ceilingCents == null) return { kind: "demand_unstated" };
-  if (workerSalaryMinEur == null) return { kind: "worker_unstated" };
+  const expected = workerRate ? workerRate.min : workerSalaryMinEur;
+  if (expected == null) return { kind: "worker_unstated" };
   const sameBase =
-    (c?.unit ?? null) === "month" && (c?.currency == null || c.currency === "EUR");
+    (c?.unit ?? null) === (workerRate?.unit ?? "month") && (c?.currency == null || c.currency === "EUR");
   if (!sameBase) return { kind: "not_comparable" };
   const ceilingEur = ceilingCents / 100;
   if (ceilingEur <= 0) return { kind: "not_comparable" };
-  if (workerSalaryMinEur <= ceilingEur) return { kind: "met" };
-  const gapRatio = (workerSalaryMinEur - ceilingEur) / ceilingEur;
+  if (expected <= ceilingEur) return { kind: "met" };
+  const gapRatio = (expected - ceilingEur) / ceilingEur;
   return gapRatio <= NEGOTIABLE_SALARY_GAP_RATIO
     ? { kind: "negotiable_gap", gapRatio }
     : { kind: "hard_below_minimum", gapRatio };

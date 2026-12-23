@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { OfferDecisionButtons, type OfferDecisionLabels } from "@/components/app/offer-decision-buttons";
 import { PageBack } from "@/components/app/premium/page-back";
 import { PageTitle } from "@/components/app/premium/page-title";
-import { TeamOffersReceived } from "@/components/app/team-offers-received";
+import { PendingTeamOffers } from "@/components/app/pending-team-offers";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 import { readPendingCandidateOffers } from "@/lib/agency/bridge-read";
@@ -55,16 +55,9 @@ export async function PendingReceivedOffers({ kind }: { kind: "teams" | "candida
       </header>
       {result?.unreadable ? <Notice tone="warning">{tWaiting("unknown")}</Notice> : null}
       {result && !result.unreadable && result.groups.length === 0 ? <Notice>{tWaiting("clear")}</Notice> : null}
-      {team?.groups.map(({ demand, offers }) => (
-        <TeamOffersReceived
-          key={demand.id}
-          requestId={demand.id}
-          demandTitle={title(demand.title)}
-          offers={offers.map((offer) => ({ offer, match: null }))}
-          projects={[]}
-          needOpen
-        />
-      ))}
+      {team ? (
+        <PendingTeamOffers groups={team.groups.map(({ demand, offers }) => ({ demandId: demand.id, title: title(demand.title), country: demand.country, offers }))} />
+      ) : null}
       {tOffered && labels && candidate?.groups.map(({ demand, offers }) => (
         <section key={demand.id} aria-labelledby={`pending-offer-need-${demand.id}`} className="flex flex-col gap-3">
           <h2 id={`pending-offer-need-${demand.id}`} className="font-display text-base font-semibold text-text-primary">

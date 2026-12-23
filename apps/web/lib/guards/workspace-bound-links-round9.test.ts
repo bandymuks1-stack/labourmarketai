@@ -230,7 +230,8 @@ describe("3. the worker's projects: each card names ITS project's organization",
     expect(page).toContain("href={workspaceHref(`/dashboard/projects/${p.projectId}`, rowWorkspaceOf(p.organizationId, workspace.workspaces)) as \"/dashboard\"}");
     expect(page).not.toContain("keepWorkspaceParam(`/dashboard/projects/${p.projectId}`, currentOrg)");
     const access = read("lib/projects/worker-project-access.ts");
-    expect(access).toContain('.select("id, title, status, city, country, organization_id")');
+    // The same read also carries the project's own dates (the map's time layer).
+    expect(access).toContain('.select("id, title, status, city, country, start_date, end_date, organization_id")');
     expect(access.match(/organizationId: \(p\?\.organization_id as string \| null\) \?\? null,/g)).toHaveLength(2);
   });
 });

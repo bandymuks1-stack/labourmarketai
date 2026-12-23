@@ -169,6 +169,15 @@ export const MAIN_INLINE = {
 
 export type Reader = (sentence: string) => unknown;
 
+/** Since 2026-12-22 a pay statement carries its unit. A MONTH's figure is said
+ *  here in the words the fixture was recorded in, so it is still compared with
+ *  main; a rate is a listed difference. */
+function monthlyAsRecorded(p: { readonly kind: string; readonly pay?: { unit: string; min: number | null; max: number | null } }): unknown {
+  if (p.kind !== "pay" || p.pay?.unit !== "month") return p;
+  const { min, max } = p.pay;
+  return min !== null && max !== null ? { kind: "range", min, max } : min !== null ? { kind: "min", min } : { kind: "max", max };
+}
+
 /** Every pinned question, by name. The names are the fixture's keys. */
 export function makeReaders(m: ReaderModules): Record<string, Reader> {
   const fold = m.intentRouter.fold as (s: string) => string;
@@ -190,8 +199,11 @@ export function makeReaders(m: ReaderModules): Record<string, Reader> {
       }),
     affirmation: (t) => m.conversationGoal.isPlainAffirmation(t),
     // ── the readers behind the intents ────────────────────────────────────
-    pay: (t) => m.payStatement.readPayStatement(t),
-    payPrefill: (t) => m.payStatement.payPrefill(m.payStatement.readPayStatement(t)),
+    pay: (t) => monthlyAsRecorded(m.payStatement.readPayStatement(t)),
+    payPrefill: (t) => {
+      const { payUnit, ...rest } = m.payStatement.payPrefill(m.payStatement.readPayStatement(t));
+      return payUnit === undefined || payUnit === "month" ? rest : { payUnit, ...rest };
+    },
     file: (t) => m.fileSubject.readFileIntent(t),
     document: (t) => m.documentType.guessDocumentType(t),
     worklog: (t) => {

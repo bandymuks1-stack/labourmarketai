@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Språk för meddelanden",
-    "intro": "Arbetsmeddelanden och instruktioner som skrivits på ett annat språk visas översatta till det här språket. Behåll gränssnittets språk om du inte läser ett annat språk bättre.",
-    "label": "Jag läser meddelanden på",
+    "label": "Översätt arbetsmeddelanden till",
     "sameAsInterface": "Samma som gränssnittet",
     "saved": "Sparat.",
     "error": "Ändringen kunde inte sparas och har ångrats. Försök igen.",
@@ -54,10 +53,8 @@
     "approvals": {
       "title": "Väntar på godkännande: {n}",
       "titleUnknown": "Väntar på godkännande",
-      "what": "Timmar och arbete som dina anställda har registrerat. Godkänn eller avvisa dem direkt här.",
       "seeAll": "Alla väntande ({n})",
       "emptyTitle": "Inga timmar från anställda väntar på godkännande just nu.",
-      "emptyNext": "När en anställd registrerar arbete visas det här.",
       "noEmployees": "Den här organisationen har ännu inga anställda vars timmar du kan godkänna.",
       "people": "Personer och team",
       "reviewOff": "Godkännande är avstängt för {off} av {total} anställda. Deras timmar visas inte här förrän du slår på det.",
@@ -79,7 +76,6 @@
   },
   "learningCompass": {
     "title": "Lärandekompass",
-    "subtitle": "Från dina lärande- och arbetsposter till verkliga möjligheter – varje rad nedan kommer från dina egna poster och samma matchning som alla arbetsgivare ser.",
     "becoming": "Vem du håller på att bli",
     "becomingNone": "Ingen arbetsinriktning vald ännu.",
     "studyingAt": "Studerar: {institution}",
@@ -130,6 +126,28 @@
     "cohortDemandOpen": "Se de här jobben",
     "fitsSource": "Matchade plattformsförfrågningar publicerade på LabourMarket.ai",
     "missingFromProgram": "Vanligt för ditt programs inriktning, finns ännu inte i dina poster:"
+  },
+  "careerUniverse": {
+    "goalTitle": "Mål",
+    "goalNone": "Ingen arbetsinriktning vald ännu.",
+    "alsoDeclared": "Även: {professions}",
+    "openDemand": "Öppna offentliga annonser: {count}",
+    "demandUnknown": "Efterfrågan inte mätt",
+    "actionEvidence": "Styrk med arbete: {skill}",
+    "actionExplore": "Annonser: {profession}",
+    "whyPotential": "Ditt registrerade arbete pekar på den",
+    "universeTitle": "Närliggande yrken",
+    "missing": "Saknas: {count}",
+    "potentialFrom": "möjlig, utifrån: {skills}",
+    "count_confirmed": "Bekräftade: {count}",
+    "count_recorded": "Registrerade i arbete: {count}",
+    "count_declared": "Angivna: {count}",
+    "count_potential": "Möjliga: {count}",
+    "openJobs": "Offentliga annonser",
+    "openBoard": "Behov på plattformen",
+    "limitInsufficient": "Närliggande yrken kräver minst två färdigheter som arbetsposter underbygger.",
+    "limitNone": "Inga närliggande yrken hittades för de färdigheter som dina arbetsposter underbygger.",
+    "unavailable": "Din inriktning kunde inte läsas just nu."
   },
   "businessProfile": {
     "eyebrow": "Företagsprofil",
@@ -250,11 +268,10 @@
     "formDescriptionLabel": "Beskrivning",
     "formDescriptionPlaceholder": "Skick, tillgänglighet, villkor…",
     "formCountryLabel": "Land",
-    "formCountryPlaceholder": "t.ex. DE",
     "formLabelLabel": "Plats",
     "formLabelPlaceholder": "Stad eller region",
     "formPriceLabel": "Pris",
-    "priceHint": "Priset är valfritt och beskrivande. Ingen betalning tas emot här.",
+    "priceHint": "Ingen betalning tas emot här.",
     "save": "Spara",
     "saving": "Sparar…",
     "cancel": "Avbryt",
@@ -296,14 +313,14 @@
       "project_work": "Projekt- eller uppdragsarbete"
     },
     "formDomainLabel": "Område",
-    "formAmountLabel": "Prisbelopp",
+    "formAmountLabel": "Pris",
     "formCurrencyLabel": "Valuta",
     "formQuantityLabel": "Antal",
     "formQuantityPlaceholder": "t.ex. 30",
     "formUnitLabel": "Enhet",
     "formUnitPlaceholder": "t.ex. kg, st",
     "formExpiryLabel": "Tillgänglig till",
-    "formExpiryHint": "Valfritt. Belopp, antal och datum är beskrivande – ingen betalning tas emot här. Efter datumet visas annonsen inte längre för andra.",
+    "formExpiryHint": "Efter datumet visas annonsen inte längre för andra.",
     "domainFilterLabel": "Filtrera efter område",
     "actorFilterLabel": "Filtrera efter vem som erbjuder eller behöver",
     "actorKinds": {
@@ -382,7 +399,9 @@
       "paused": "Pausad – dold från sökningen. Publicera den igen när den är aktuell.",
       "closed": "Slutförd – dold från sökningen; konversationer och historik sparas.",
       "expired": "Utgången – dold från sökningen. Ändra slutdatumet och publicera den igen."
-    }
+    },
+    "formPriceNoteLabel": "Pris i ord",
+    "formPriceNotePlaceholder": "t.ex. enligt överenskommelse"
   },
   "quality": {
     "title": "Fel och kvalitet",
@@ -658,7 +677,6 @@
     "pageIntro": "Begär ledigt och följ statusen. Chefer granskar begäranden från de arbetstagare de leder.",
     "myTitle": "Min ledighet och frånvaro",
     "myEmpty": "Inga begäranden ännu.",
-    "honestNote": "Begäranden förblir ”begärda” tills en verklig chef godkänner dem – inget godkänns automatiskt.",
     "preApply": "Ledighet och frånvaro blir tillgängligt när personaluppdateringen har tillämpats.",
     "noWorker": "Det här kontot har ännu ingen arbetstagarprofil, så det finns inget att begära.",
     "requestHeading": "Begär ledigt",
@@ -679,7 +697,7 @@
     "reject": "Avvisa",
     "balance": {
       "title": "Mitt semestersaldo {year}",
-      "advisoryNote": "Saldon är vägledning för planering. Din chef fattar beslutet. Talen kommer från ditt företags egna inställningar, inte från lagen.",
+      "advisoryNote": "Din chef fattar beslutet. Talen kommer från ditt företags egna inställningar, inte från lagen.",
       "noPolicy": "Ditt företag har ännu inte angett semesterkvoter här.",
       "remaining": "{days} d kvar",
       "detail": "{entitlement} per år + {carryover} överfört − {used} använt",
@@ -800,8 +818,6 @@
     "ganttBlocks": "Blockerar",
     "ganttNoStageGroup": "Inte kopplad till någon etapp",
     "title": "Projektetapper",
-    "intro": "Ordnade faser i projektet – lägg till en etapp, ange dess verkliga status och planerade datum.",
-    "honestNote": "Framstegen återspeglar bara den verkliga status och de datum du registrerar – ingen automatisk eller påhittad färdigställandegrad.",
     "preApply": "Projektetapper visas här när uppdateringen för projektdrift har tillämpats.",
     "empty": "Inga etapper ännu. Lägg till den första fasen nedan.",
     "addHeading": "Lägg till en etapp",
@@ -861,7 +877,6 @@
     "eyebrow": "Aktivitetscenter",
     "title": "Aktivitet",
     "intro": "Allt som väntar på din uppmärksamhet, på ett ställe.",
-    "readModel": "Det finns inget att markera som läst här – varje signal försvinner av sig själv när du hanterar den på dess egen sida.",
     "filters": {
       "stateLabel": "Visa",
       "attention": "Kräver uppmärksamhet",
@@ -869,26 +884,9 @@
       "moduleLabel": "Källa",
       "allModules": "Alla källor"
     },
-    "allClear": "Inget kräver din uppmärksamhet just nu. När något nytt kommer visas det här.",
+    "allClear": "Inget kräver din uppmärksamhet just nu.",
     "rowClear": "Inget väntande",
-    "readSemantics": {
-      "pending_invitations": "Försvinner när du accepterar eller avböjer inbjudan i översikten.",
-      "pending_membership_invitations": "Försvinner när du accepterar eller avböjer medlemskapsinbjudan på startsidan.",
-      "unread_messages": "Försvinner när du läser konversationen.",
-      "incoming_service_requests": "Försvinner när du svarar på förfrågan.",
-      "service_request_responses": "Försvinner när du öppnar sidan för tjänsteförfrågningar.",
-      "pending_bookings": "Försvinner när du svarar på bokningsförslaget.",
-      "booking_responses": "Försvinner när du öppnar hela bokningslistan.",
-      "open_task_attention": "Försvinner när uppgiften slutförs, avblockeras eller planeras om på uppgiftssidan.",
-      "pending_absence_reviews": "Försvinner när du godkänner eller avvisar begäran på sidan för ledighet och frånvaro.",
-      "new_job_matches": "Försvinner när du öppnar möjlighetstavlan (eller ser jobben på översiktskortet).",
-      "pending_connection_invites": "Försvinner när du accepterar eller avböjer bemanningsföretagets kopplingsförfrågan på partnersidan.",
-      "shared_requests_awaiting_offer": "Försvinner när du erbjuder en arbetstagare ur din personalstyrka för den delade förfrågan på partnersidan.",
-      "open_candidate_offers": "Försvinner när du accepterar eller avböjer den föreslagna kandidaten på din rekryteringssida.",
-      "open_team_offers": "Försvinner när du accepterar eller avböjer teamets erbjudande på din rekryteringssida."
-    },
     "storedTitle": "Sparade aviseringar",
-    "storedIntro": "Registrerade händelser om dig – varje rad öppnar sidan den gäller. Lässtatus hanteras från klockan.",
     "storedEmpty": "Inga sparade aviseringar ännu."
   },
   "commandFinder": {
@@ -916,7 +914,7 @@
     "voiceStart": "Sök med rösten",
     "voiceStop": "Stoppa röstinmatning",
     "voiceListening": "Lyssnar... säg vad du letar efter – texten visas i sökfältet.",
-    "voiceConsentText": "Diktering i sökrutan använder webbläsarens inbyggda taligenkänning. Beroende på webbläsare (till exempel Chrome eller Safari) skickas ljudet till webbläsarleverantörens taltjänst, inte till LabourMarket.ai. Vi sparar ingenting. Använd röstjournalen för ljud som behandlas på LabourMarket.ais egen server.",
+    "voiceConsentText": "Diktering använder webbläsarens inbyggda taligenkänning. Beroende på webbläsare (till exempel Chrome eller Safari) skickas ljudet till webbläsarleverantörens taltjänst, inte till LabourMarket.ai. Vi tar inte emot och sparar inte ljudet.",
     "voiceConsentAllow": "Fortsätt med webbläsarens diktering",
     "voiceConsentCancel": "Inte nu",
     "voiceFailed": "Dikteringen stoppades – webbläsaren kunde inte använda mikrofonen eller taltjänsten."
@@ -925,7 +923,6 @@
     "eyebrow": "Rapporter",
     "title": "Rapporter",
     "intro": "Siffror räknade från dina egna poster, med beräkningsgrunden angiven under varje avsnitt, och de exporter som redan finns.",
-    "honestyNote": "Räknas endast på dina egna data – inga jämförelsetal, inga poäng, inga prognoser.",
     "state": {
       "needsMigration": "Inte tillgängligt just nu.",
       "unavailable": "De här siffrorna kan inte läsas just nu. Inget uppskattas i stället."
@@ -963,7 +960,6 @@
     },
     "exports": {
       "title": "Exporter",
-      "note": "Endast exporter som redan fungerar listas.",
       "evidence": "Beläggrapport (utskrift / PDF)",
       "cv": "CV (utskrift / PDF)",
       "journalCsv": "Journalexport (CSV)",
@@ -1019,22 +1015,81 @@
         "link": "Öppna ekonomiposter"
       },
       "journal": {
-        "title": "Arbetsjournal (senaste sju dagarna)",
-        "recorded": "Registrerade poster",
+        "title": "Arbetsjournal",
+        "recorded": "Registrerade poster (senaste sju dagarna)",
         "awaitingReview": "Väntar på granskning (alla datum)",
-        "confirmed": "Bekräftade",
+        "confirmed": "Bekräftade (senaste sju dagarna)",
         "link": "Öppna journalrapporten"
+      },
+      "league": {
+        "title": "Divisioner och ligor"
+      },
+      "hours": {
+        "title": "Arbetstagarnas timmar",
+        "from": "Från",
+        "to": "Till",
+        "failed": "Timmarna kunde inte läsas in. Försök igen.",
+        "act": {
+          "download": "Ladda ner godkännandeprotokoll",
+          "empty": "Din organisation har inga bekräftade timmar under perioden som kan tas med i protokollet.",
+          "title": "Godkännandeprotokoll för utfört arbete",
+          "contractor": "Utförare",
+          "customer": "Beställare",
+          "period": "Tidsperiod",
+          "people": "Antal arbetstagare",
+          "total": "Totalt",
+          "leftOut": "Ingår inte i detta protokoll",
+          "unconfirmed": "Ej bekräftade timmar",
+          "otherConfirmed": "Andra bekräftade timmar i projektet",
+          "withoutDuration": "Poster utan tidsangivelse",
+          "name": "Namn och befattning",
+          "signature": "Underskrift",
+          "signedOn": "Datum"
+        },
+        "file": {
+          "columns": {
+            "worker": "Arbetstagare",
+            "date": "Datum",
+            "site": "Objekt",
+            "project": "Projekt",
+            "hours": "Timmar",
+            "days": "Dagar",
+            "confirmation": "Bekräftelse",
+            "source": "Källa",
+            "notCountedHours": "Ej medräknade timmar",
+            "notCountedDays": "Ej medräknade dagar",
+            "notCountedReason": "Varför ej medräknade",
+            "workerId": "Arbetstagar-ID"
+          },
+          "unknown": "Okänt",
+          "confirmation": {
+            "approved": "Bekräftad",
+            "awaiting": "Väntar på bekräftelse",
+            "recorded": "Registrerad, ej bekräftad",
+            "returned": "Återsänd för rättelse",
+            "rejected": "Avvisad"
+          },
+          "source": {
+            "company": "Företagets registrering",
+            "journal": "Arbetsjournal"
+          },
+          "notCounted": {
+            "rejected": "Avvisad",
+            "companyRecord": "Företaget har registrerat timmar för dagen"
+          }
+        }
       }
     },
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# post är registrerad} other {# poster är registrerade}} där organisationen inte har slagit på arbetsbekräftelse – väntar inte på granskning.",
       "title": "Arbetsjournalrapport",
-      "intro": "Arbetstid och registrerade poster per medlem under en fast kalenderperiod, från organisationens egna poster. Endast timmar, antal och datum – ingen posttext, inget betyg.",
+      "intro": "Arbetstid och registrerade poster per medlem under den valda perioden, från organisationens egna poster. Endast timmar, antal och datum – ingen posttext, inget betyg.",
       "windowLabel": "Rapportperiod",
       "window": {
         "today": "I dag",
         "week": "Senaste sju dagarna",
-        "month": "Senaste trettio dagarna"
+        "month": "Senaste trettio dagarna",
+        "all": "Hela tiden"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Den här rapporten kräver en organisationskontext. Byt till ditt företags arbetsyta för att se den.",
@@ -1202,6 +1257,7 @@
     "capabilities": "Färdigheter och arbetshistorik",
     "fullRecordsInCv": "Alla arbetsposter",
     "compass": "Lärandekompass",
+    "direction": "Inriktning",
     "moreDestinations": "Fler destinationer"
   },
   "profileAvatar": {
@@ -1252,65 +1308,22 @@
   "companyActionRooms": {
     "backToActions": "Åtgärdscenter",
     "company": {
-      "context": "Företag · Profil och behov",
-      "whatTitle": "Vad du kan göra här",
-      "whatBody": "Hantera företagets uppgifter och skicka in ett behov av arbetskraft.",
-      "primaryLabel": "Nytt behov / projekt",
-      "nextLine": "Härnäst: ditt behov sparas på ditt konto, redo för matchning.",
-      "flow": {
-        "step1": "Ange ditt behov (yrke, plats, hur många personer).",
-        "step2": "Systemet strukturerar behovet och förbereder det för matchning.",
-        "step3": "Granska de som passar och starta en konversation."
-      },
-      "projectsLabel": "Projekt"
+      "context": "Företag · Profil och behov"
     },
     "candidates": {
       "context": "Företag · Anställ",
-      "whatTitle": "Vad du kan göra här",
-      "whatBody": "För egna privata anteckningar om personer och leverantörer du vill anlita – även de som inte har registrerat sig ännu.",
-      "primaryLabel": "Hitta registrerade arbetstagare",
-      "nextLine": "Härnäst: när någon av dem registrerar sig kopplar du utkastet till personens riktiga konto.",
-      "flow": {
-        "step1": "Lägg till en person eller leverantör du vill komma ihåg, eller granska dina utkast.",
-        "step2": "Bara du kan se de här anteckningarna – de delas inte med din organisation.",
-        "step3": "När de registrerar sig kopplar du utkastet till deras riktiga konto."
-      }
+      "primaryLabel": "Hitta registrerade arbetstagare"
     },
     "buyer": {
       "context": "Företag · Köp tjänster",
-      "whatTitle": "Vad du kan göra här",
-      "whatBody": "Skicka en förfrågan om tjänster, specialister eller team.",
-      "primaryLabel": "Starta en förfrågan",
-      "nextLine": "Härnäst: din förfrågan sparas och väntar på granskning – inga påhittade erbjudanden.",
-      "flow": {
-        "step1": "Beskriv vad du behöver (tjänst, tidpunkt, budget).",
-        "step2": "Din förfrågan sparas och väntar på granskning.",
-        "step3": "Lägg till en fil eller detaljer så att svaret blir mer träffsäkert."
-      }
+      "primaryLabel": "Starta en förfrågan"
     },
     "agency": {
       "context": "Företag · Erbjud arbetstagare",
-      "whatTitle": "Vad du kan göra här",
-      "whatBody": "Erbjud arbetstagare eller team som bemanningspartner.",
-      "primaryLabel": "Hantera din pool",
-      "nextLine": "Härnäst: ditt erbjudande förblir privat tills du bestämmer något annat.",
-      "flow": {
-        "step1": "Erbjud kandidater eller ett team (yrke, färdigheter, språk).",
-        "step2": "Ditt erbjudande förblir privat tills du bestämmer något annat.",
-        "step3": "Koppla verkliga arbetstagare till din pool."
-      }
+      "primaryLabel": "Hantera din pool"
     },
     "projects": {
-      "context": "Företag · Projekt",
-      "whatTitle": "Vad du kan göra här",
-      "whatBody": "Driv dina projekt och din verksamhet på ett ställe.",
-      "primaryLabel": "Nytt projekt",
-      "nextLine": "Härnäst: följ framsteg och team medan projektet fortskrider.",
-      "flow": {
-        "step1": "Skapa ett projekt (namn, plats).",
-        "step2": "Tilldela arbetstagare till projektet.",
-        "step3": "Följ framsteg och team i projekttavlans vy."
-      }
+      "context": "Företag · Projekt"
     }
   },
   "marketMap": {
@@ -1578,11 +1591,14 @@
       "accommodationNote": "Boendeplatser är ännu inte ett eget datalager – de visas som verkliga signaler när det lagret har lagts till."
     },
     "world": {
+      "crewUnread": "Personerna kunde inte läsas in",
+      "crewUnnamed": "Person utan namn",
       "layersLabel": "Kartlager",
       "layers": {
         "demand": "Efterfrågan",
         "supply": "Personer",
         "projects": "Projekt",
+        "work": "Mitt arbete",
         "jobs": "Lediga tjänster",
         "territory": "Företagets område"
       },
@@ -1590,8 +1606,21 @@
         "inView": "I vyn: {places} platser, {objects} objekt",
         "overflow": "Inte ritade: {places} platser till ({objects} objekt) – zooma in för att se dem",
         "unplaced": "Utan känd plats: {count}",
+        "undated": "Tid okänd: {count}",
+        "unplacedUndated": "Utan känd plats och tid: {count}",
         "withheld": "Små grupper undanhållna: {count} (färre än 5 personer)",
         "truncated": "Fler än {limit} poster i vyn – antalen är en nedre gräns"
+      },
+      "time": {
+        "label": "Tid",
+        "any": "All tid",
+        "past": "Tidigare",
+        "now": "Nu",
+        "planned": "Planerat",
+        "undated": "Tid okänd",
+        "month": "Månad",
+        "from": "från {date}",
+        "until": "till {date}"
       },
       "loading": "Uppdaterar…",
       "state": {
@@ -1599,9 +1628,11 @@
           "demand": "Inga öppna behov i den här delen av kartan.",
           "supply": "Inga persongrupper att visa i den här delen av kartan.",
           "projects": "Inget av dina projekt finns i den här delen av kartan.",
+          "work": "Ingen av dina arbetsplatser finns i den här delen av kartan.",
           "jobs": "Inga lediga tjänster i den här delen av kartan.",
           "territory": "Inget företagsområde i den här delen av kartan."
         },
+        "emptyTime": "Inget för den här tiden i den här delen av kartan.",
         "error": "Det här lagret kunde inte läsas just nu. Inget visas i stället för en gissning.",
         "noPlaces": "Inga kända platser i den här delen av kartan. Flytta kartan till ett land eller en stad.",
         "signIn": "Logga in för att se världsvyn.",
@@ -1681,8 +1712,7 @@
   },
   "profileHub": {
     "lead": "Det här vet vi redan om dig.",
-    "explainer": "Det här ser en arbetsgivare när den avgör vilket arbete du passar för.",
-    "notVerified": "Det här är uppgifter du själv har lämnat – ännu inte granskade. Poster bygger förtroende, men du kan lägga till dem senare.",
+    "notVerified": "Angivet av dig, inte granskat",
     "doneDisclosure": "Vad som redan finns på plats",
     "askWorkspace": "Fråga i arbetsytan",
     "state": {
@@ -1694,7 +1724,6 @@
     "journalLink": "Arbetsjournal",
     "cvImportLink": "Lägg till ditt CV – klistra in eller ladda upp",
     "evidence": {
-      "intro": "Färdigheter är starkare när de styrks av verkliga arbets-, lärande- eller aktivitetsposter.",
       "supported": "Styrkta av arbetsposter: {supported} av {declared}",
       "status_none": "Inga arbetsposter styrker dessa färdigheter ännu.",
       "status_some": "Några av dessa färdigheter styrks redan av arbetsposter.",
@@ -1793,8 +1822,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Färdigheter kopplade till den här posten",
-    "helper": "Markera de färdigheter som den här posten visar – det bygger ditt CV. Inte granskat ännu.",
-    "helperConfirmedLinks": "Markera de färdigheter som den här posten visar – det bygger ditt CV.",
+    "helper": "Inte granskat ännu",
     "saving": "Sparar…",
     "saved": "Sparat",
     "error": "Kunde inte spara. Försök igen.",
@@ -1806,7 +1834,6 @@
       "manual": "Manuellt kopplad"
     },
     "reviewHeading": "Tidigare kopplingar",
-    "reviewHelper": "Dessa färdigheter kopplades tidigare, men postens nuvarande text nämner dem inte längre. Du kan granska eller ta bort kopplingarna manuellt.",
     "reviewSummary": "{count} tidigare kopplingar. De visas inte som postens nuvarande signaler.",
     "reviewShow": "Visa",
     "reviewHide": "Dölj",
@@ -1814,7 +1841,6 @@
     "unlinkFlagged": "Ta bort koppling",
     "linkMore": "Välj bland färdigheterna i min profil",
     "linkDone": "Stäng listan",
-    "pickerHint": "Färdigheterna i din profil – koppla manuellt om de passar den här posten. De har inte identifierats från den här posten.",
     "detectedHeading": "Färdigheter igenkända från den här posten",
     "detectedEmpty": "Inga färdigheter kändes igen från postens text. Du kan koppla en färdighet manuellt.",
     "detectedAllLinked": "De igenkända färdigheterna är redan kopplade till den här posten – de listas ovan."
@@ -1866,7 +1892,6 @@
     "projectsBody": "Här ser du projekt, kunder, projektets arbetstagare och arbetsmoment. Inget fylls i automatiskt – det går ännu inte att skapa nya projekt och kunder.",
     "projectsCount": "Projekt",
     "projectsEmpty": "inga projekt skapade ännu",
-    "projectsLinkingNote": "Poster i arbetsjournalen kan kopplas till ett projekt av de personer som registrerar dem. En ny projektkontext börjar tom – inget fylls i automatiskt.",
     "projectsManageCta": "Öppna projekttavlan",
     "createProject": {
       "entryCta": "Skapa projektkontext",
@@ -1945,6 +1970,7 @@
     "capacity": {
       "heading": "Vem är ledig nu (enligt plan)",
       "free": "ledig",
+      "freeNoLeaveData": "ledig (ingen frånvarodata)",
       "away": "borta",
       "awayUntil": "borta till {date}",
       "summary": "Enligt plan: {free} lediga · {committed} tilldelade arbete · {away} borta",
@@ -1952,10 +1978,8 @@
       "booked": "bokad",
       "until": "till {date}",
       "undated": "utan datum",
-      "outlookHeading": "Lediga personer, nästa 4 veckor",
+      "outlookHeading": "Lediga enligt plan, nästa 4 veckor",
       "outlookWeek": "Från {date}: {free} av {total} lediga",
-      "outlookNote": "Utifrån registrerade bokningar och frånvaro — en uppskattning, inget löfte.",
-      "absencesUnknown": "Frånvaro registreras inte ännu — ledig betyder att ingen sagt något annat.",
       "more": "{count, plural, =1 {1 person till på planeringssidan} other {# personer till på planeringssidan}}",
       "assign": "Sätt på ett projekt",
       "plan": "Öppna planering",
@@ -1996,12 +2020,12 @@
     },
     "offers": {
       "heading": "Vad du erbjuder",
-      "note": "Sparat i din arbetsyta. Arbetsgivare kan ännu inte söka bland erbjudanden, så ingen har kontaktats om dem.",
-      "empty": "Du har inte sparat något erbjudande ännu. Beskriv de personer eller det team du kan tillhandahålla – erbjudandet sparas och visas här.",
+      "empty": "Inga erbjudanden",
       "noneOpen": "Inga öppna erbjudanden – de tidigare är stängda.",
       "more": "{count, plural, =1 {1 erbjudande till} other {# erbjudanden till}}",
       "open": "Se dina erbjudanden",
-      "unreadable": "Dina erbjudanden kunde inte läsas just nu."
+      "unreadable": "Dina erbjudanden kunde inte läsas just nu.",
+      "notPublic": "Inte offentligt"
     },
     "attention": {
       "heading": "Behöver dig",
@@ -2052,8 +2076,7 @@
     }
   },
   "demandReadback": {
-    "notVerifiedYet": "Ditt företag är ännu inte verifierat, så de förfrågningar du skickar in här visas inte för arbetare förrän verifieringen är klar.",
-    "notVerifiedHowTo": "Lägg till organisationsnummer och begär en granskning",
+    "notVerifiedHowTo": "Verifiera företaget",
     "statusOther": "Under granskning",
     "heading": "Dina inskickade förfrågningar",
     "note": "Sparat i ditt privata utrymme och granskas manuellt – vi föreslår inte kandidater automatiskt. Statusuppdateringar visas här.",
@@ -2091,7 +2114,8 @@
       "agreed": "Har godkänt datumen: {count} — tilldela till ett projekt",
       "declined": "Avböjt: {count} — se andra kandidater",
       "unreadable": "Förloppet för granskning och bokningar på dina förfrågningar kunde inte läsas just nu."
-    }
+    },
+    "hiddenFromWorkers": "Visas inte för arbetstagare"
   },
   "journey": {
     "eyebrow": "Så fungerar det",
@@ -2118,7 +2142,6 @@
   },
   "capabilityProfile": {
     "title": "Färdigheter och erfarenhet",
-    "intro": "Dina förmågor – från dina egna ord och din arbetshistorik. Du är inte låst till en roll: färdigheter från alla områden hör hemma här.",
     "skillsTitle": "Färdigheter",
     "selfDeclaredStatus": "Väntar på granskning",
     "notExternallyVerified": "Ännu inte styrkt av arbetsposter",
@@ -2163,7 +2186,7 @@
       "eyebrow": "FÖRETAGETS ARBETSYTA",
       "programs": {
         "title": "Program och grupper",
-        "empty": "Inga program ännu. Lägg till det första och rikta det mot den arbetsinriktning det leder till.",
+        "empty": "Inga program",
         "addProgram": "Lägg till ett program",
         "noDirection": "Ingen arbetsinriktning angiven",
         "demand": "{count} aktuella lediga tjänster",
@@ -2173,7 +2196,6 @@
         "form": {
           "editProgram": "Korrigera det här programmet",
           "saveProgram": "Spara ändringar",
-          "setDirectionHint": "Välj det yrke som programmet leder till, så visas antalet jobb som för närvarande är öppna för det bredvid programmet. Utan det finns inget att räkna mot.",
           "programName": "Programmets namn",
           "targetProfession": "Leder till (arbetsinriktning)",
           "noProfession": "— inte angiven —",
@@ -2207,7 +2229,6 @@
         "unavailable": "Programmen kunde inte läsas in just nu. Läs in sidan igen; inget du har skapat går förlorat.",
         "inviteLearners": "Bjud in deltagare",
         "exportReport": "Ladda ner rapporten (CSV)",
-        "exportReportHint": "Program, grupper, antal deltagare och aktuell efterfrågan – plus dina deltagares resultat. Antal som inte är kända skrivs som okända, aldrig som noll.",
         "unassignedLearners": "Accepterade deltagare som ännu inte är i en grupp: {count}. Lägg till dem från en grupp nedan.",
         "recognition": {
           "title": "Registrera en validering",
@@ -2278,7 +2299,6 @@
       },
       "title": "Företagets arbetsyta",
       "subtitle": "Företagskontexten är en ingång, inte en begränsning. Du kan ha andra roller och lägga till fler senare via rollväljaren.",
-      "pilotDisclaimer": "Matchning erbjuds inte ännu. Inget blir offentligt automatiskt. Du kan i lugn och ro förbereda din första förfrågan – den sparas direkt och förblir privat för dig.",
       "profileLink": "Mina färdigheter (om du också är en person, inte bara ett företag)",
       "nextActions": {
         "heading": "Nästa steg",
@@ -2318,40 +2338,29 @@
           "body": "Företagsverktygen öppnas i den organisationens arbetsyta – du behöver inte skapa en andra organisation. Öppna din:"
         }
       },
-      "typeNotes": {
-        "staffing_agency": "Bemanningsföretag är ett arbetssätt, inte en separat värld – samma företagsprofil.",
-        "client_customer": "Kund/beställare är ett arbetssätt, inte en separat värld – samma företagsprofil."
-      },
       "agencyMode": {
         "title": "Läge för bemanningsföretag",
-        "intro": "Din företagsprofil är inställd som bemanningsföretag. Det här är samma verktyg i företagets arbetsyta – här visade med de åtgärder som ett bemanningsföretag faktiskt använder.",
         "actions": {
           "roster": {
-            "label": "Arbetstagarlista och inbjudningar",
-            "note": "Öppnar Personer och team: lägg till eller bjud in dina egna arbetstagare där."
+            "label": "Arbetstagarlista och inbjudningar"
           },
           "offer": {
-            "label": "Erbjud arbetstagare",
-            "note": "Skicka ett erbjudande om arbetskraft via förfrågeguiden – det sparas som ett erbjudande från bemanningsföretaget."
+            "label": "Erbjud arbetstagare"
           },
           "scouting": {
-            "label": "Sök arbetstagare",
-            "note": "Sök bland dina inskickade behov och sätt anonymiserade kandidater på kortlistan."
+            "label": "Sök arbetstagare"
           }
-        },
-        "legacyNote": "De tidigare separata sidorna för bemanningsföretag öppnas nu här. Samma profil, en arbetsyta – inget har raderats."
+        }
       },
       "setup": {
         "formTitle": "Begäran om företagsprofil",
         "formTitleCreate": "Skapa företagsprofil",
         "formTitleEdit": "Redigera företagsprofil",
-        "formSubtitle": "Skapa din organisationsprofil från ditt personliga konto. Du kan använda den direkt: projekt, team, arbetsjournal. Arbetstagare ser behoven du publicerar när ditt företag är verifierat; begär verifiering nedan.",
         "existingHeading": "Företagsprofil",
         "legalName": "Företagets juridiska namn",
         "legalNameHelp": "Obligatoriskt. 2–200 tecken.",
         "legalNamePlaceholder": "t.ex. Acme AB",
-        "companyType": "Huvudsakligt verksamhetsområde",
-        "companyTypeHelp": "Det här är din HUVUDVERKSAMHET – branschen du arbetar i. Det låser dig inte: du väljer den specifika rollen (beställare, entreprenör, underentreprenör) när du skapar varje behov, och vad din organisation GÖR (anställer, tillhandahåller personal, rekryterar, utbildar, driver projekt) är en separat fråga som du kan besvara med flera svar samtidigt i din företagsprofil.",
+        "companyType": "Huvudverksamhet",
         "companyTypeOptions": {
           "construction": "Byggföretag",
           "staffing_agency": "Bemanningsföretag",
@@ -2377,7 +2386,6 @@
         "statusInvalidCountry": "Välj ett land i listan – andra värden stöds inte ännu.",
         "registrationCode": "Organisationsnummer/registreringskod",
         "optionalDetails": "Registrering, kontakt och roll",
-        "registrationCodeHelp": "Valfritt. Hjälper till att verifiera företaget senare.",
         "address": "Adress/plats",
         "addressPlaceholder": "t.ex. Storgatan 1, Vilnius",
         "website": "Webbplats",
@@ -2434,7 +2442,8 @@
         "goToCompanySpace": "Gå till företagsutrymmet →",
         "pickOrgHeading": "Vilken organisation vill du hantera?",
         "pickOrgBody": "Du äger flera organisationer. Välj den aktiva arbetsytan i väljaren ovan, eller skapa en ny.",
-        "createNewOrg": "+ Skapa en ny organisation"
+        "createNewOrg": "+ Skapa en ny organisation",
+        "registrationCodeOptional": "valfritt"
       },
       "workersBlocker": {
         "title": "Något gick fel",
@@ -2449,8 +2458,7 @@
         "activeWorkersHeading": "Kopplade arbetstagare",
         "noWorkersHeading": "Inga kopplade arbetstagare ännu",
         "noWorkersBody": "Bjud in den första personen via e-post.",
-        "inviteHeading": "Bjud in en arbetstagare via e-post",
-        "inviteDescription": "Inget konto skapas automatiskt – den inbjudna personen registrerar sig eller loggar in själv. Riktig e-postutskick är inte aktiverat ännu.",
+        "inviteHeading": "Bjud in en arbetstagare",
         "operations": {
           "columnHeading": "Roll och journal",
           "setupNote": "Operativa roller har inte tilldelats ännu. Ställ in varje persons roll och granskning av arbetsjournalen under ”Roll och journal”.",
@@ -2537,13 +2545,12 @@
           }
         },
         "coordinationHeading": "Rollkoordinering",
-        "coordinationBody": "Roller som arbetsledare, lagbas och chef är inte aktiverade ännu. Team sätter du ihop på den här sidan.",
+        "coordinationBody": "Roller som arbetsledare, lagbas och chef med egna rättigheter är inte aktiverade ännu. Team sätter du ihop på den här sidan.",
         "coordinationNextAction": "Bjud in arbetstagare nedan och ge var och en en operativ roll.",
         "inviteEmailLabel": "E-postadress",
         "inviteEmailPlaceholder": "t.ex. john@example.com",
         "inviteNoteLabel": "Meddelande till den inbjudna (valfritt)",
-        "inviteNoteHint": "Högst 500 tecken. Sparas med inbjudan.",
-        "inviteSubmit": "Skapa inbjudan",
+        "inviteSubmit": "Skapa inbjudningslänk",
         "invitationsHeading": "Väntande inbjudningar",
         "invitationsEmpty": "Inga väntande inbjudningar.",
         "invitationsManagedElsewhere": "Inbjudningar hanteras av den person i företaget som ansvarar för dem.",
@@ -2593,8 +2600,7 @@
           "reviewOff": "Granskning av",
           "manage": "Hantera medlemmar och granskning →"
         },
-        "inviteShareLinkLabel": "Länk till den inbjudna",
-        "inviteShareLinkHint": "Skicka länken som du vill (sms, meddelande). Efter registrering med samma e-post hittar personen inbjudan i sitt konto.",
+        "inviteShareLinkLabel": "Registreringslänk — registrera dig med den inbjudna e-postadressen",
         "inviteShareCopy": "Kopiera länk",
         "inviteShareCopied": "Kopierad"
       },
@@ -3110,21 +3116,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "De senast offentligt publicerade lediga tjänsterna. Ingen falsk ”matchad för dig”-rangordning – en enkel kronologisk lista."
-    },
+    "page": {},
     "list": {
       "title": "Öppna jobbannonser",
-      "body": "Här visas endast annonser som företag har markerat som offentligt synliga och vars status är öppen.",
-      "empty": "Inga öppna annonser ännu. Titta in senare eller fråga ChiefOperator om det finns nya projekt.",
       "untitledRole": "(utan rubrik)",
       "project": "Projekt",
       "headcount": "Antal personer som behövs",
       "salary": "Lön",
       "startDate": "Startdatum",
       "countries": "Föredragna länder",
-      "postedAt": "Publicerad {date}",
-      "honestNote": "Annonsen visas exakt som företaget skickade in den. Ingen falsk matchning, inga automatiska förslag."
+      "postedAt": "Publicerad {date}"
     }
   },
   "admin": {
@@ -3745,27 +3746,22 @@
   },
   "featureNotes": {
     "personSpace": "Ditt personliga utrymme: hantera din profil, sök arbete, arbeta, köp eller erbjud tjänster som person.",
-    "companySpace": "Ditt företagsutrymme: lägg upp behov, anställ, hantera team och projekt, köp eller sälj tjänster.",
-    "workerProfile": "Ditt yrkespass: CV, färdigheter och arbetsjournal på ett ställe. Färdigheter visas ärligt – vad som väntar på granskning och vad som har belägg.",
     "companyProfile": "Företagsprofil: din organisations uppgifter och verksamhetstyp. Bemanningsverksamhet är en funktion i företaget, inte en separat identitet.",
     "documentsReadiness": "Beredskap och dokument: vi visar ärligt om du är redo att arbeta lokalt eller utomlands. Utan rätt dokument lovar vi aldrig rätt att arbeta utomlands.",
     "skillRecognition": "Färdighetsigenkänning: när du beskriver ditt arbete föreslår systemet färdigheter. Det är ett förslag som du väljer – inte ett slutligt faktum.",
     "workJournal": "Arbetsjournal: skriv vad du har gjort. När du sparar känns färdigheter igen och kopplas till posten som stödjande uppgifter.",
     "evidenceTrust": "Uppgifter och förtroendesignaler: vi visar vad din profil stöds av. Det är signaler, inte en slutlig granskning.",
     "companyNeeds": "Behov: beskriv vad du behöver (yrke, land, team) – teamet granskar din förfrågan.",
-    "opportunities": "Möjligheter: se arbete som passar dig. Synligheten beror på nätverkets storlek och din beredskap.",
     "marketplaceMap": "Marknadskarta: arbetsmarknadssignaler per land och region. En mer exakt punkt visas när en plats har angetts.",
     "adminReview": "Systemunderhåll: endast för administratören. Vanliga användare ser aldrig de här skärmarna.",
-    "paymentReadiness": "Betald åtkomst är inte aktiv ännu.",
-    "identityModel": "Två grundidentiteter: en person och ett företag. Att köpa, sälja, anställa och bemanningsverksamhet är handlingar, inte separata identiteter."
+    "paymentReadiness": "Betald åtkomst är inte aktiv ännu."
   },
   "profileIdentityNotice": {
     "title": "Det här är din personprofil",
-    "bodySectionsEmpty": "Den här sidan är din oavsett vilken roll kontot har. Du kan ha en egen arbetsjournal och ett eget CV utan att lägga till arbetstagarrollen. Avsnitt som du inte har fyllt i förblir tomma. Arbetsgivare som söker folk hittar inte din profil om du inte själv slår på det.",
     "bodySectionsHidden": "Den här sidan är din oavsett vilken roll kontot har, men dina personliga uppgifter kunde inte öppnas. Därför visas inte arbetsjournalen och CV:t just nu. Försök igen senare eller skriv till supporten om inget ändras.",
-    "companyProfileHint": "Din organisations uppgifter finns i företagsprofilen.",
     "companyProfileLink": "Öppna företagsprofilen",
-    "addIdentityHint": "Lägg till arbetstagarrollen bara om du också vill söka arbete här. Det gör du i rollväljaren högst upp på sidan."
+    "turnOnPersonProfile": "Aktivera personprofil",
+    "turnOnPersonProfileFailed": "Det gick inte att aktivera. Försök igen."
   },
   "skillGroups": {
     "profession": "Yrke/arbetsinriktning",
@@ -3809,13 +3805,11 @@
     "pageTitle": "Min profil",
     "pageSubtitle": "Vad du gör, vad du kan och vad som visar det – allt på ett ställe.",
     "editDisclosure": "Yrke, färdigheter och beskrivning",
-    "aboutDisclosure": "Så läser du den här profilen",
     "professionLabel": "Ditt yrke",
     "professionPlaceholder": "Välj ett yrke",
     "professionSaved": "Yrket har sparats",
     "noProfession": "Välj ett yrke för att se färdigheterna som hör till det.",
     "pickerTitle": "Dina färdigheter",
-    "pickerHelp": "Välj de färdigheter du har. De granskas senare av en platschef.",
     "coreBadge": "Kärna",
     "selfDeclared": "Inte granskad ännu",
     "verified": "Granskad",
@@ -3836,11 +3830,9 @@
     "customComingSoon": "Inte tillgängligt just nu.",
     "textFirst": {
       "title": "Berätta vad du gör",
-      "helper": "Skriv med egna ord eller ladda upp ett CV. Vi föreslår färdigheter, arbetsinriktningar, roller och CV-poster – men du väljer varje förslag. Inget sparas utan ditt val.",
       "placeholder": "t.ex. Jag har arbetat med kundsupport, reparerat cyklar, lett ett litet team, byggt webbplatser, monterat möbler, hanterat dokument.",
       "submit": "Föreslå en struktur",
       "manualCta": "Lägg till manuellt",
-      "manualHelper": "Manuellt val finns kvar som en sekundär väg. Börja med text eller CV – det går snabbare, och du behöver inte binda dig till en tung färdighetslista från början.",
       "rescan": "Föreslå på nytt utifrån texten",
       "backToText": "Tillbaka till texten",
       "applyAll": "Lägg till valda förslag",
@@ -4414,8 +4406,6 @@
       "email_label": "E-post",
       "password_label": "Lösenord",
       "forgot_password": "Glömt lösenordet?",
-      "reset_password_cta": "Återställ lösenord",
-      "reset_password_help": "Vi mejlar dig en återställningslänk – du behöver inte ditt gamla lösenord.",
       "reset_success": "Lösenordet är uppdaterat. Logga in med ditt nya lösenord.",
       "submit_label": "Logga in",
       "signing": "Loggar in...",
@@ -4589,7 +4579,6 @@
       "firstUse": {
         "eyebrow": "Börja här",
         "title": "Börja med dig själv",
-        "body": "Skriv vad du kan, vad du har gjort eller vad du vill erbjuda. Systemet hjälper till att strukturera informationen, men bara du bestämmer vad som blir dina fakta.",
         "step1": "Börja med dig själv",
         "step2": "Beskriv färdigheter eller erfarenhet",
         "step3": "Registrera arbete eller aktivitet",
@@ -4687,7 +4676,6 @@
           "sending": "Skickar...",
           "error": "Det gick inte att skicka. Försök igen.",
           "needsMigration": "Det gick inte att skicka. Försök igen.",
-          "progressHelper": "Stegen visar hur långt du har kommit. Aktiva åtgärder visas nedan.",
           "form": {
             "progressLabel": "Stegförlopp",
             "back": "Tillbaka",
@@ -4922,9 +4910,17 @@
         },
         "value": {
           "from": "från {date}",
-          "payRange": "{min}–{max} €",
-          "payFrom": "från {min} €",
-          "payTo": "upp till {max} €",
+          "payFrom": "från {min} {unit}",
+          "payTo": "upp till {max} {unit}",
+          "unit": {
+            "hour": "€/timme",
+            "day": "€/dag",
+            "month": "€/månad"
+          },
+          "basis": {
+            "gross": "brutto",
+            "net": "netto"
+          },
           "skills": "färdigheter: {n}",
           "entries": "arbetsposter: {n}",
           "set": "Angivet"
@@ -4943,21 +4939,20 @@
           "locationLabel": "Land där jag befinner mig",
           "locationHint": "LT",
           "preferredLabel": "Länder där jag vill arbeta",
-          "preferredHint": "LT, DE, NL",
-          "salaryMinLabel": "Löneanspråk från (€/månad)",
-          "salaryMaxLabel": "Löneanspråk till (€/månad)",
+          "countryAdd": "Lägg till land",
+          "salaryMinLabel": "Löneanspråk från (€)",
+          "salaryMaxLabel": "Löneanspråk till (€)",
           "save": "Spara",
           "saving": "Sparar...",
           "saved": "Sparat",
           "error": "Det gick inte att spara. Försök igen.",
-          "needsMigration": "Åtgärden kunde inte slutföras. Försök igen.",
-          "keepOnlyHint": "Sparade siffror kan ändras här, men inte rensas: ett tomt fält behåller det som är sparat."
+          "needsMigration": "Åtgärden kunde inte slutföras. Försök igen."
         },
         "checks": {
           "eyebrow": "Kontrollera att det här är vad du menade",
           "keep": "Behåll som det är",
           "correct": "Rätta det",
-          "salary_below_monthly_floor": "{min}–{max} € sparas och visas som ett MÅNATLIGT anspråk. Som månadsbelopp ligger det under varje minimilön – om du menade ett tim- eller dagspris, ange månadsbeloppet. Om det är ett månadsbelopp, behåll det.",
+          "salary_below_monthly_floor": "{min}–{max} € sparas och visas som ett MÅNATLIGT anspråk. Som månadsbelopp ligger det under varje minimilön – om det är ett tim- eller dagspris, välj den enheten. Om det är ett månadsbelopp, behåll det.",
           "salary_reads_annual": "{min} € per månad ser ut som en årssiffra. Ange i så fall månadsbeloppet; annars, behåll det.",
           "available_from_past": "Ditt datum för ”kan börja från” ({date}) har passerat – det tolkas som ”nu”. Om det inte längre stämmer, ange ett nytt datum.",
           "available_from_far": "Ditt startdatum ({date}) ligger mer än ett år fram i tiden. Om året är fel, rätta det; annars, behåll det.",
@@ -5026,8 +5021,7 @@
           "proofs": "Tomt. Förfrågningshistorik och lämnade omdömen aktiveras senare."
         },
         "discover": "Upptäcktsflödet aktiveras senare.",
-        "search": "Detaljerad sökning aktiveras senare.",
-        "account_intro": "Hantera din e-postadress och dina roller."
+        "search": "Detaljerad sökning aktiveras senare."
       },
       "customer": {
         "offerHint": "Vill du erbjuda tjänster? Lägg till rollen Arbetstagare.",
@@ -5045,7 +5039,6 @@
         "email_label": "E-post",
         "roles_label": "Mina roller",
         "logout": "Logga ut",
-        "rolesIntro": "Du kan börja som arbetstagare i dag, men det låser dig inte till en roll. Senare kan du lägga till roller som företag, bemanningsföretag, kund eller andra arbetsmarknadsroller när de är klara.",
         "active_workspace": "Aktiv yta",
         "preview_workspace": "Förhandsvisning",
         "comingLater": "Tillgängligt senare",
@@ -5057,7 +5050,6 @@
         },
         "security": {
           "title": "Säkerhet och åtkomst",
-          "intro": "Styr hur du loggar in och skydda ditt konto.",
           "signin": {
             "label": "Så loggar du in",
             "password": "E-post och lösenord",
@@ -5215,7 +5207,6 @@
       },
       "label": "Mina aviseringar",
       "emptyTitle": "Inget kräver din uppmärksamhet just nu.",
-      "emptyBody": "Om något viktigt dyker upp ser du det här.",
       "switchRoleCta": "Växla till {role} för att visa",
       "switchFailed": "Det gick inte att byta arbetsyta. Försök igen.",
       "markAllRead": "Markera alla som lästa",
@@ -5430,10 +5421,10 @@
       },
       "subcopy": "Hantera dina arbetstagare, koppla dem till kundernas behov och förmedla kontakter – utan att förlora överblick eller kontroll.",
       "bullets": [
-        "Poolens storlek — alla arbetstagare du förvaltar i en överblick.",
-        "Fördelning per yrke — kapacitet per färdighet, enligt profilerna.",
-        "Uppdragsstatus — Aktiv, Väntande, Tillgänglig.",
-        "Flera kunder — placera rätt personer hos olika kunder."
+        "Lista — varje person du hanterar, med kopplingsstatus.",
+        "Tillgänglighet — så som varje person själv har angett den.",
+        "Kundbehov — de behov som kopplade kunder har delat med dig.",
+        "Förslag — kandidaterna du har föreslagit och varje kunds beslut."
       ]
     },
     "journey": {
@@ -5449,12 +5440,12 @@
           "desc": "Styr dina personer mot öppna roller hos kunder."
         },
         {
-          "title": "Hantera uppdrag",
-          "desc": "Följ aktiva, väntande och tillgängliga."
+          "title": "Föreslå kandidater",
+          "desc": "Föreslå en person till ett delat behov och se kundens beslut."
         },
         {
-          "title": "Väx din pool",
-          "desc": "Bygg kapacitet där efterfrågan ökar."
+          "title": "Lägg till kunder",
+          "desc": "Bjud in fler kundföretag."
         }
       ]
     },
@@ -5472,11 +5463,11 @@
         },
         {
           "q": "Kan vi styra arbetstagarnas synlighet?",
-          "a": "Ja — offentligt, bara bemanningsföretag eller direkt, per arbetstagare och per behov."
+          "a": "Varje person bestämmer själv om arbetsgivare kan hitta profilen. Du bestämmer vilken kund du föreslår personen till, och personen tackar ja eller nej till arbetet."
         },
         {
           "q": "Kan en arbetstagare arbeta för flera kunder?",
-          "a": "Ja, med uppföljning av uppdragsstatus så att inget dubbelbokas."
+          "a": "Ja, du kan föreslå samma person till flera kunders behov. Plattformen stoppar inte dubbelbokningar, så kontrollera tillgängligheten först."
         }
       ]
     },
@@ -5618,7 +5609,6 @@
   },
   "footer": {
     "tagline": "En arbetsmarknad inom alla sektorer – lokalt och internationellt i hela Europa.",
-    "activity": "Marknadsöversikt",
     "product": "Produkt",
     "company": "Företaget",
     "legalGroup": "Juridik",
@@ -5660,7 +5650,7 @@
       "eyebrow": "För företag",
       "title": "Hitta arbetstagarna",
       "titleAccent": "som dina projekt behöver.",
-      "subcopy": "Berätta vilka specialister varje projekt behöver, hur många och från när. Att skicka förfrågan är gratis och kräver inget konto; ett gratis konto visar dig dessutom vilka tillgängliga arbetstagare och bemanningsföretag som passar.",
+      "subcopy": "Berätta vilka specialister varje projekt behöver, hur många och från när. Förfrågan är gratis. När du har registrerat dig ser du vilka arbetstagare och bemanningsföretag som kan passa.",
       "benefits": [
         {
           "title": "Lägg upp behov per projekt",
@@ -5689,7 +5679,7 @@
           "subcopy": "För byggentreprenörer och underentreprenörer. Berätta vilka specialister du behöver – svetsare, elektriker, snickare, ställningsbyggare – hur många, var och från när.",
           "cta": "Beskriv arbetstagarna du behöver",
           "points": [
-            "Att skicka en förfrågan är gratis och kräver inget konto, bara en e-postadress för kontakt. Ingenting publiceras automatiskt.",
+            "Att skicka en förfrågan är gratis. Ingenting publiceras automatiskt.",
             "Vi letar efter personer vars registrerade arbete passar ert behov. Om ingen lämplig matchning finns ännu säger vi det.",
             "För förfrågningar inom bygg kan vårt partnerföretag samordna dokument och introduktion, med en person som hanterar varje steg."
           ]
@@ -5703,7 +5693,7 @@
           "subcopy": "För byggentreprenörer och underentreprenörer. Berätta vilka specialister du behöver – svetsare, elektriker, snickare, ställningsbyggare – hur många, var och från när.",
           "cta": "Beskriv arbetstagarna du behöver",
           "points": [
-            "Att skicka en förfrågan är gratis och kräver inget konto, bara en e-postadress för kontakt. Ingenting publiceras automatiskt.",
+            "Att skicka en förfrågan är gratis. Ingenting publiceras automatiskt.",
             "Vi letar efter personer vars registrerade arbete passar ert behov. Om ingen lämplig matchning finns ännu säger vi det.",
             "För förfrågningar inom bygg kan vårt partnerföretag samordna dokument och introduktion, med en person som hanterar varje steg."
           ]
@@ -5717,7 +5707,7 @@
           "subcopy": "För byggentreprenörer och underentreprenörer. Berätta vilka specialister du behöver – svetsare, elektriker, snickare, ställningsbyggare – hur många, var och från när.",
           "cta": "Beskriv arbetstagarna du behöver",
           "points": [
-            "Att skicka en förfrågan är gratis och kräver inget konto, bara en e-postadress för kontakt. Ingenting publiceras automatiskt.",
+            "Att skicka en förfrågan är gratis. Ingenting publiceras automatiskt.",
             "Vi letar efter personer vars registrerade arbete passar ert behov. Om ingen lämplig matchning finns ännu säger vi det.",
             "För förfrågningar inom bygg kan vårt partnerföretag samordna dokument och introduktion, med en person som hanterar varje steg."
           ]
@@ -5733,7 +5723,7 @@
           "subcopy": "För huvudentreprenörer och företag med ett arbetspaket att lämna över. Berätta om yrket, omfattningen, platsen och datumen – och om du vill ha en underentreprenör eller ett helt arbetslag.",
           "cta": "Beskriv arbetspaketet",
           "points": [
-            "Att skicka in arbetspaketet är gratis och kräver inget konto, bara en e-postadress för kontakt. Ingenting publiceras automatiskt.",
+            "Att skicka in arbetspaketet är gratis. Ingenting publiceras automatiskt.",
             "Med ett kostnadsfritt företagskonto kan underentreprenörer och bemanningsföretag erbjuda dig ett arbetslag som en enhet. Du jämför erbjudandena och kommer överens om villkoren direkt med dem.",
             "När ett arbetslag arbetar i ditt projekt registrerar medlemmarna sina timmar där och du ser dem. Om inget lämpligt arbetslag finns ännu säger vi det."
           ]
@@ -5747,7 +5737,7 @@
           "subcopy": "För företag som vill att ett bemanningsföretag ska hyra ut eller rekrytera arbetstagare. Berätta vilka personer du behöver, hur många, var och från när, och välj leverans via bemanningsföretag.",
           "cta": "Beskriv personerna du behöver",
           "points": [
-            "Att skicka in en förfrågan är gratis och kräver inget konto, bara en e-postadress för kontakt. Ingenting publiceras automatiskt.",
+            "Att skicka in en förfrågan är gratis. Ingenting publiceras automatiskt.",
             "Bemanningsföretag på LabourMarket.ai anger vilka arbetstagare de kan erbjuda. Med ett kostnadsfritt företagskonto ser du det utbudet.",
             "Arbetstagare, företag och bemanningsföretag använder samma plattform. Om ingen lämplig partner finns ännu säger vi det – vi hittar aldrig på en matchning."
           ]
@@ -5758,7 +5748,7 @@
       "eyebrow": "För bemanningsföretag",
       "title": "Din pool,",
       "titleAccent": "i rörelse.",
-      "subcopy": "Hantera arbetstagarna du förmedlar, publicera behov för kunders räkning och förmedla kontakter – allt på ett ställe.",
+      "subcopy": "Hantera arbetstagarna du förmedlar, förbered behov åt kunderna och föreslå kandidater – allt på ett ställe.",
       "benefits": [
         {
           "title": "Hantera din pool",
@@ -5766,11 +5756,11 @@
         },
         {
           "title": "Förmedla med styrka",
-          "body": "Dela kunders behov och placera rätt personer snabbare med förklarad matchningsriktning."
+          "body": "Föreslå personer till kunders behov, med förklarad matchningsriktning."
         },
         {
-          "title": "Synlighetsinställningar",
-          "body": "Välj vad som är offentligt, bara för bemanningsföretag eller direkt — du styr synligheten."
+          "title": "Kundkopplingar",
+          "body": "Bjud in ett kundföretag. Kunden delar ett behov med dig och du föreslår kandidater till det."
         }
       ],
       "screenshot": "Flöde i bemanningsläge",
@@ -5827,9 +5817,8 @@
     "titleAccent": "satta rättvist.",
     "subcopyLive": "Priserna gäller. Aktivering sker i organisationskontot genom en säker Stripe-betalning; inget debiteras på den här sidan.",
     "subcopy": "Priserna är inte slutgiltiga, och fakturering startas aldrig åt dig på den här sidan. Nivåerna nedan beskriver omfattning; aktiveringen är manuell – hör av dig så bekräftar vi pris och omfattning med dig innan något startar.",
-    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Fyra planer erbjuds: Gratis och de betalda planerna START, BUSINESS och PREMIUM, de visas nedan. De kan ännu inte köpas online, och inget debiteras på den här sidan.",
+    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Fyra planer erbjuds: Gratis och de betalda planerna START, BUSINESS och PREMIUM. Onlinebetalning är inte öppen ännu: välj en plan och skicka en beställningsförfrågan.",
     "trialNote": "En organisations första prenumeration börjar med en 14 dagars provperiod. Därefter debiteras kortet månadspriset, och du kan avsluta innan provperioden tar slut.",
-    "planCta": "Gå med i väntelistan för den här planen",
     "featuresLabel": "Ingår",
     "plans": {
       "free": {
@@ -5925,7 +5914,7 @@
     "priceState": {
       "draft_pricing": "Priserna är inte slutgiltiga – inget kan köpas ännu.",
       "owner_confirmed": "Priserna är bekräftade. Inget debiteras på den här sidan. Priserna anges exklusive moms.",
-      "owner_confirmed_closed": "Onlinebetalning är inte öppen ännu; inget debiteras på den här sidan. Priserna anges exklusive moms."
+      "owner_confirmed_closed": "Pris exklusive moms."
     },
     "individual": {
       "name": "Särskilda krav",
@@ -5937,22 +5926,23 @@
     "priceFree": "€0",
     "pricePerMonth": "€{price}/månad",
     "ctaStartFree": "Kom igång gratis i ditt organisationskonto",
+    "ctaCreateAccount": "Skapa konto",
+    "ctaOrder": "Beställ {plan}",
+    "ctaInvoice": "Betala mot faktura",
     "ctaSubscribe": "Aktivera i ditt organisationskonto",
     "faqClosed": [
-      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: START, BUSINESS och PREMIUM är betalda; BUSINESS och PREMIUM ger större omfattning, och PREMIUM lägger till prioriterad support. Onlinebetalning är inte öppen ännu, så inget debiteras i dag. Byråverktygen för att erbjuda arbetstagare till era kunder ingår i varje plan, även Gratis, utan kundgräns.",
+      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: START, BUSINESS och PREMIUM är betalda; BUSINESS och PREMIUM ger större omfattning, och PREMIUM lägger till prioriterad support. Byråverktygen för att erbjuda arbetstagare till era kunder ingår i varje plan, även Gratis, utan kundgräns.",
       "Ja. Personer förblir kostnadsfria, och det är gratis att registrera en organisation och publicera dess personalbehov.",
-      "Onlinebetalning är inte öppen för allmänheten ännu, så inget kan köpas här. Registrering och publicering av personalbehov är gratis.",
-      "Planerna START, BUSINESS och PREMIUM har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
+      "Du beställer en plan med en förfrågan: välj planen och ange företagsnamn och e-postadress. Inget debiteras på den här sidan.",
+      "Planerna START, BUSINESS och PREMIUM har ingen fast gräns för aktiva positioner. En gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
     ]
   },
   "privacySelfService": {
     "title": "Integritet och dina uppgifter",
-    "intro": "Ladda ner en kopia av dina uppgifter eller lämna in en begäran om att radera kontot.",
     "accountLink": "Mina uppgifter: kopia och radering",
     "backToAccount": "Tillbaka till kontot",
     "export": {
       "title": "En kopia av mina uppgifter",
-      "body": "Ladda ner din profil, arbetsjournal, dina färdigheter och samtyckesuppgifter som en fil.",
       "includes": "Filen innehåller bara dina egna uppgifter: profil, samtyckeshistorik, arbetstagarkort, journalposter, färdigheter och din dokumentlista (inget filinnehåll, inga andra personers meddelanden).",
       "download": "Ladda ner mina uppgifter"
     },
@@ -6487,9 +6477,6 @@
   "instructions": {
     "workerTitle": "Mina instruktioner",
     "managerTitle": "Instruktion till en arbetstagare",
-    "workerIntro": "Instruktioner från din chef. Originalet sparas alltid, och du kan be om förtydligande.",
-    "managerIntro": "Skriv en instruktion på ditt eget språk. Arbetstagaren ser den, och originalet bevaras.",
-    "foundationNote": "Tydlig, flerspråkig projektkommunikation – en grund för både säkerhet och bekvämlighet. Lätt att hitta, lätt att förstå, originalet bevarat.",
     "needsMigration": "Åtgärden kunde inte slutföras. Försök igen.",
     "attention": {
       "eyebrow": "Det som är viktigt nu",
@@ -6509,7 +6496,6 @@
       "workerPlaceholder": "Välj en arbetstagare",
       "bodyLabel": "Instruktion",
       "bodyPlaceholder": "Skriv instruktionen på ditt eget språk…",
-      "languageNote": "Skriv på ditt eget språk. Originalet bevaras alltid; arbetstagarna behåller din originaltext och läser den, när en översättning finns, på sitt eget språk.",
       "send": "Skicka instruktion",
       "sending": "Skickar…",
       "sent": "Instruktionen har skickats",
@@ -6517,7 +6503,6 @@
       "error": "Det gick inte att skicka. Försök igen.",
       "selectWorkerError": "Välj först en arbetstagare i listan.",
       "noWorkers": "Du har inga tilldelade arbetstagare ännu. När du har lagt till en arbetstagare i ditt team kan du skicka instruktioner.",
-      "scopeNote": "Du kan skicka en instruktion till hela teamet eller välja ett projekt. En projektinstruktion når bara arbetstagare som är aktivt tilldelade projektet.",
       "projectScopeLabel": "Omfattning (valfritt)",
       "teamLevelOption": "Instruktion på teamnivå (hela teamet)"
     },
@@ -6599,7 +6584,6 @@
       "ownNone": "inte registrerat",
       "blocked": "(avvisat / utgånget)",
       "record": "Registrera ett dokument",
-      "helpLine": "En översättning hjälper dig att förstå instruktionen, men originalet bevaras.",
       "capabilityDemonstrated": "Du har registrerat arbete här som någon annan har bekräftat.",
       "capabilitySelfReported": "Du har registrerat arbete här som ännu inte har bekräftats av någon annan.",
       "capabilityStillRequired": "Dokumentet krävs fortfarande – be om att den här erfarenheten bedöms mot det.",
@@ -6683,10 +6667,6 @@
         }
       }
     },
-    "model": {
-      "note": "Den här tavlan följer plattformens driftsmodell: arbetstagarnas yrkesprofiler tilldelas objekt (projekt), och du hanterar tilldelningarna.",
-      "link": "Så fungerar den här modellen"
-    },
     "map": {
       "eyebrow": "Chefens karta",
       "title": "Dina projekt",
@@ -6723,10 +6703,8 @@
       "title": "Projekt och arbetslag"
     },
     "myProjectsTitle": "Mina projekt",
-    "myProjectsEmpty": "Du är ännu inte tilldelad något projekt. När ett företag tilldelar dig visas projektet här.",
+    "myProjectsEmpty": "Du är ännu inte tilldelad något projekt.",
     "myProjectsUnavailable": "Dina projekt kunde inte läsas just nu.",
-    "myProjectsHow": "Ett projekt visas här när ett företag tilldelar dig det, eller när du tackar ja till en inbjudan att gå med i det. Din egen arbetshistorik är redan din, med eller utan projekt.",
-    "myProjectsNext": "Det här kan du göra nu",
     "assignmentActive": "Aktiv",
     "assignmentEnded": "Avslutad",
     "viaTeam": "via arbetslaget {team}",
@@ -6735,6 +6713,7 @@
       "label": "Aktiva eller avslutade projekt",
       "active": "Aktiva",
       "archived": "Avslutade",
+      "responsible": "Mitt ansvar",
       "empty": "Inga avslutade projekt ännu.",
       "partial": "Visar de senaste {shown} av {total}.",
       "range": "Visar {from}–{to} av {total}.",
@@ -6744,7 +6723,6 @@
       "prev": "Nyare",
       "next": "Äldre"
     },
-    "moreToolsHint": "Arbetsplatser och platser, fotogalleri",
     "consolidation": {
       "title": "Importerade rader som är ett objekt",
       "summary": "Importen skapade {rows} projektrader; {fragments} av dem upprepar ett objekt som en annan rad redan nämner. Efter sammanslagning av de föreslagna grupperna återstår {after} projekt.",
@@ -6764,13 +6742,14 @@
     "deck": {
       "label": "Det här kan du göra",
       "new": "Nytt projekt",
-      "newHint": "Skapa det och kom igång",
       "assign": "Tilldela en arbetstagare",
-      "assignHint": "Till ett projekt",
       "teams": "Tilldela ett team",
-      "teamsHint": "Ett arbetslag för ett projekt eller en uppgift",
       "chat": "Samtal",
       "toolsLabel": "Andra verktyg"
+    },
+    "square": {
+      "title": "Projekttorget",
+      "moveTitle": "Flytta {name} till {project}"
     }
   },
   "projectOps": {
@@ -6788,7 +6767,6 @@
       "attention": {
         "title": "Behöver uppmärksamhet",
         "empty": "Inget behöver uppmärksamhet just nu – statusar, checklistor och uppgifter som följs upp här är lugna.",
-        "note": "Härlett enbart från verkliga poster: driftstatusar som chefen har satt, öppna punkter i checklistan och öppna projektuppgifter. Inget annat poängsätts eller förutsägs.",
         "kind": {
           "worker_documents_needed": "Dokument behövs",
           "readiness_item_open": "Punkt i checklistan öppen",
@@ -6804,8 +6782,7 @@
         "notRecorded": "inte registrerat",
         "noWindow": "Inga projektdatum – överlappande bokningar har inte kontrollerats",
         "bookingConflict": "{n, plural, one {# överlappande accepterad bokning} other {# överlappande accepterade bokningar}}",
-        "noConflict": "Inga överlappande accepterade bokningar",
-        "note": "Tillgängligheten visar arbetstagarens egna registrerade fält. Överlappningar jämför de accepterade bokningar som är synliga för dig med projektets datumintervall. Behov av boende och transport följs inte upp ännu, så inget visas för dem."
+        "noConflict": "Inga överlappande accepterade bokningar"
       },
       "tasksTitle": "Projektuppgifter",
       "tasksEmpty": "Inga öppna uppgifter är kopplade till det här projektet.",
@@ -6813,17 +6790,14 @@
         "title": "Arbetsbelägg",
         "entriesLabel": "Journalposter",
         "photosLabel": "Uppladdade foton",
-        "note": "Verkligt antal journalposter som är kopplade till det här projektet och foton som arbetstagarna har bifogat till sina egna poster.",
         "link": "Öppna projektgalleriet"
       },
-      "honestNote": "Den här centralen sammanställer poster som redan finns. Milstolpar, ärenderegister och resurstabeller är inte byggda ännu och simuleras inte här.",
       "hours": {
         "title": "Timmar på det här projektet",
         "allocated": "Fördelade",
         "journaled": "Journalförda",
         "confirmed": "Bekräftade",
         "value": "{hours} h",
-        "note": "Fördelade – organisationens timposter på projektets arbetsobjekt; journalförda – personernas poster på det här projektet; bekräftade – journalposter som en chef har godkänt. Hålls isär, läggs aldrig ihop.",
         "unavailable": "kunde inte läsas",
         "noLedger": "inga timposter",
         "truncated": "Journalsiffrorna bygger på de första {count} posterna."
@@ -6837,7 +6811,6 @@
     "locationLabel": "Plats",
     "startLabel": "Start",
     "notSet": "—",
-    "schemaNote": "Visas enbart utifrån verkliga projektfält. Behövda yrken, antal personer och exakt platsprecision sparas inte ännu, så de visas inte.",
     "countersTitle": "Drift",
     "counters": {
       "totalAssigned": "Tilldelade",
@@ -6882,9 +6855,7 @@
       "instructionLink": "Instruktioner",
       "skillClarifyLink": "Förtydligande av färdighet"
     },
-    "notesTitle": "Vad siffrorna betyder",
     "notes": {
-      "readiness": "\"Redo\" betyder att personen har ett namn, minst en angiven färdighet och minst en post med arbetsbelägg. Dokument ingår inte i beredskapen och sänker den aldrig – vad som behöver kontrolleras för det här jobbet kommer ni överens om före det slutliga avtalet. Det är ingen verifiering och ingen AI-bedömning.",
       "documents": "Dokument följs inte upp som krav – ingen uppladdning behövs, och inget på den här tavlan visar ett dokument som mottaget eller kontrollerat om inte en chef markerar det så.",
       "candidateSkill": "Kandidaters förtydliganden av färdigheter är privata för varje arbetstagare; de visas i arbetstagarens egen yrkesprofil, inte här."
     },
@@ -6893,7 +6864,7 @@
     },
     "statusTitle": "Driftstatus",
     "statusEmpty": "Ingen status angiven än",
-    "statusHelper": "\"Redo\" betyder redo enligt de driftfält du följer upp här – det är ingen automatisk juridisk verifiering eller dokumentgodkännande.",
+    "statusHelper": "\"Redo\" — satt av dig eller utifrån färdigheter och arbetsbelägg — är ingen juridisk verifiering, inget dokumentgodkännande och ingen AI-bedömning.",
     "save": "Spara",
     "saving": "Sparar…",
     "saved": "Sparat",
@@ -7047,6 +7018,7 @@
         "kindTeam": "arbetslag",
         "individual": "Tilldelade en och en"
       },
+      "mapLink": "Karta",
       "organizationLink": "Organisationens historik och projekt"
     },
     "workerView": {
@@ -7055,6 +7027,7 @@
       "assignmentActive": "Aktiv tilldelning",
       "assignmentEnded": "Tilldelning avslutad",
       "viaTeam": "via arbetslaget {team}",
+      "role": "Din roll: {role}",
       "projectRestricted": "Projektdetaljer är inte tillgängliga för dig just nu. Din tilldelning förblir synlig.",
       "journalCta": "Skriv journalinlägg",
       "chatCta": "Skicka meddelande",
@@ -7208,6 +7181,7 @@
     "decline": "Avböj",
     "withdraw": "Dra tillbaka",
     "messageCta": "Skicka ett meddelande",
+    "experienceCta": "Beskriv upplevelsen",
     "acceptedNextNotYet": "Att skicka ett erbjudande till köparen, följa arbetet och en arbetsrapport finns ännu inte för tjänsteförfrågningar.",
     "errorGeneric": "Något gick fel. Försök igen.",
     "duplicate": "Du har redan en öppen förfrågan om den här tjänsten.",
@@ -7315,7 +7289,7 @@
     "pageTitle": "Tjänster",
     "pageLead": "Lista de verkliga tjänster du erbjuder och hantera dina egna erbjudanden.",
     "title": "Dina tjänsteerbjudanden",
-    "intro": "Verkliga tjänster som du erbjuder. Aktivera en för att göra den sökbar för inloggade medlemmar; utkast och pausade tjänster förblir privata för dig.",
+    "intro": "Aktivera en tjänst för att göra den sökbar för inloggade medlemmar; utkast och pausade tjänster förblir privata för dig.",
     "notAvailable": "Inte tillgängligt just nu.",
     "empty": "Inga tjänsteerbjudanden än. Lägg till den första verkliga tjänsten du erbjuder.",
     "addButton": "Lägg till en tjänst",
@@ -7328,7 +7302,6 @@
       "categoryLabel": "Kategori",
       "categoryPlaceholder": "t.ex. ytskikt",
       "countryLabel": "Land",
-      "countryPlaceholder": "t.ex. LT",
       "remoteLabel": "Kan utföras på distans",
       "rateLabel": "Pris (valfritt)",
       "rateHint": "Endast fritext – till exempel ett ungefärligt timpris.",
@@ -7519,36 +7492,6 @@
   "orgTier1Warning": {
     "eyebrow": "Din organisation",
     "body": "Den här rollen är för en verklig organisation eller en kund som du representerar. Utkast förblir privata tills du bestämmer något annat. Vid seriös användning efterfrågas företagsuppgifter (land, juridiskt namn, registreringsnummer, postadress, representantens roll)."
-  },
-  "profileCvClarity": {
-    "statusDone": "Tillagt",
-    "statusTodo": "Att lägga till",
-    "title": "Vad din profil byggs av",
-    "scope": "Tydlighet",
-    "intro": "Din profil växer ur verkligt arbete, inte löften. Här är delarna som formar den, och vad som fortfarande väntar på registreringar.",
-    "step": {
-      "about": {
-        "label": "Om mig / erfarenhet",
-        "body": "En kort presentation som du skriver själv. Visas inte offentligt om du inte väljer att dela den."
-      },
-      "skills": {
-        "label": "Färdigheter",
-        "body": "Färdighetsetiketter som du väljer själv. Syns bara för dig och administratören."
-      },
-      "journal": {
-        "label": "Arbetsjournal",
-        "body": "Verkliga skift och uppgifter som du loggar. Historiken skrivs aldrig om – din starkaste signal om erfarenhet."
-      },
-      "selfDeclared": {
-        "label": "Det du själv har angett",
-        "body": "Uppgifter som du har skrivit in själv. Systemet granskar dem inte automatiskt."
-      },
-      "awaitingProof": {
-        "label": "Det som väntar på arbetsregistreringar",
-        "body": "Prestationer som behöver granskas av en arbetsgivare eller institution. Inga falska märken av typen 'Granskad'."
-      }
-    },
-    "footnote": "Om systemet inte vet något säger det det. Vi döljer inte osäkerhet bakom falsk säkerhet."
   },
   "teamRosterEmpty": {
     "company": {
@@ -7888,6 +7831,7 @@
       "title": "Teamstruktur",
       "scopeNote": "Visar teamen du leder och företagets aktiva personer.",
       "kindTeam": "arbetslag",
+      "lead": "Teamledare",
       "teamEmpty": "Inga medlemmar ännu.",
       "company": "Företag",
       "teamsCount": "{count, plural, one {arbetslag} other {arbetslag}}",
@@ -7908,6 +7852,11 @@
       "done": "Borttagen från teamet.",
       "notAllowed": "Du kan inte ta bort den här medlemmen.",
       "failed": "Det gick inte att ta bort. Försök igen."
+    },
+    "memberRole": {
+      "label": "{name}: roll i teamet",
+      "member": "Medlem",
+      "failed": "Det gick inte att spara. Försök igen."
     }
   },
   "teamEnquiries": {
@@ -8216,7 +8165,7 @@
     "outcomeNeedsMigration": "Åtgärden kunde inte slutföras. Försök igen."
   },
   "journal": {
-    "cvBridge": "{confirmed} av {total} poster bekräftade — bekräftat arbete visas i ditt CV.",
+    "cvBridge": "{confirmed} av {total} poster bekräftade",
     "cvBridgeLink": "Öppna CV",
     "inbox": {
       "title": "Arbetsgranskning",
@@ -8366,10 +8315,9 @@
     "thermoMissingBoth": "Otillräckliga marknadsdata",
     "thermoSmallSample": "Litet urval (n<5) – tolka med försiktighet.",
     "readinessPanel": {
-      "title": "Så förbättrar du din beredskap",
-      "intro": "Här är vad du kan fylla i härnäst för att göra ditt kort starkare.",
-      "allReady": "Ditt profilkort är komplett. Dokument ingår inte i beredskapen – för arbete i ett visst land kommer du överens om dem med arbetsgivaren före avtalet.",
-      "countryFit": "Om du arbetar i ett annat land kan dess lagar kräva vissa dokument (till exempel A1 vid utstationering, eller arbetstillstånd för medborgare utanför EU/EES). Du behöver inte ladda upp dem här, och att de saknas sänker aldrig din beredskap: båda parter kontrollerar de specifika dokumenten före det slutliga avtalet. Systemet lovar aldrig rätt att arbeta där lagen kräver tillstånd."
+      "title": "Beredskap",
+      "allReady": "Kortet är komplett. Dokument separat.",
+      "countryFit": "Arbete i ett annat land kan kräva dokument (till exempel A1 eller arbetstillstånd)."
     },
     "readinessSteps": {
       "pillar": {
@@ -8415,7 +8363,6 @@
     "availabilityFrom": "Tillgänglig från {date}",
     "live": {
       "missingTitle": "Saknas fortfarande",
-      "missingNone": "Inget väsentligt saknas.",
       "historyTitle": "Var du har arbetat",
       "historyEmpty": "Inga uppdrag har registrerats än.",
       "orgUnknown": "(organisationen visas inte)",
@@ -8532,18 +8479,12 @@
   "documents": {
     "eyebrow": "MINA DOKUMENT",
     "title": "Mina dokument",
-    "subtitle": "Vad du har, vad som saknas och nästa steg – per land.",
     "preparing": "Inte tillgängligt just nu.",
     "reports": {
       "title": "Rapporter och exporter",
-      "intro": "Skapa en utskriftsklar rapport från dina egna data. PDF fungerar via webbläsarens utskrift/spara; Excel och Word är inte tillgängliga än.",
       "cv": "Yrkes-CV",
-      "cvNote": "Öppna och skriv ut / spara som PDF",
       "evidence": "Rapport över belägg",
-      "evidenceNote": "Öppna och skriv ut / spara som PDF",
-      "journal": "Export av arbetsjournal",
-      "journalNote": "Ladda ner som CSV (öppnas i Excel)",
-      "formatStatus": "PDF: tillgänglig · CSV: tillgänglig · Excel / Word: inte tillgänglig än"
+      "journal": "Export av arbetsjournal"
     },
     "disclaimer": "Statusarna bygger på offentligt angivna krav och dina egna uppgifter. Slutlig överensstämmelse kontrolleras av myndigheterna eller en jurist – det här är ingen juridisk garanti.",
     "needsMigration": "Inte tillgängligt just nu.",
@@ -8565,7 +8506,7 @@
     },
     "noWorker": "Skapa först din arbetstagarprofil – dokumenten kopplas till den.",
     "error": "Det gick inte att läsa in dina dokument.",
-    "empty": "Inga dokument registrerade än. Börja med ditt CV och din identitetshandling.",
+    "empty": "Inga dokument registrerade än.",
     "list": {
       "title": "Dina dokument"
     },
@@ -8580,7 +8521,6 @@
     },
     "country": {
       "title": "Vad som saknas för ett land",
-      "help": "Välj ett destinationsland för att se vilka dokument det kräver.",
       "mine": "Dina föredragna länder visas först.",
       "unknown": "Kravlistan för {country} har inte sammanställts än – vi visar hellre ingenting än gissar.",
       "next": "Om du arbetar i det här landet, kom överens med arbetsgivaren om detta före avtalet: {doc}. Inget behöver laddas upp.",
@@ -8613,8 +8553,6 @@
       "needsGate": "Inte tillgängligt just nu.",
       "onLabel": "Delning av sammanställningar: PÅ",
       "offLabel": "Delning av sammanställningar: AV",
-      "onHint": "Ditt bemanningsföretag ser bara antal. Tryck för att stänga av.",
-      "offHint": "Inget delas. Tryck för att dela antal per kategori.",
       "saving": "Sparar…",
       "error": {
         "error": "Det gick inte att spara. Försök igen.",
@@ -8627,7 +8565,7 @@
       "needs_verification": "Redo efter verifiering",
       "almost_ready": "Nästan redo",
       "ready_for_country": "Redo för det här landet",
-      "availabilityHint": "Ange din tillgänglighet för att slutföra beredskapen."
+      "setAvailability": "Ange tillgänglighet"
     },
     "needsLegalReview": "källan inte bekräftad",
     "sourceLink": "källa",
@@ -8685,8 +8623,7 @@
       "title": "Arbetsbelägg och exporter",
       "journalTitle": "Belägg i arbetsjournalen",
       "journalCounts": "Poster: {entries} · Foton: {photos}",
-      "countsUnavailable": "Inte tillgängligt just nu.",
-      "galleryNote": "Foton finns i dina journalposter; projektens fotogallerier finns på respektive projektsida."
+      "countsUnavailable": "Inte tillgängligt just nu."
     },
     "uploadNote": "Filuppladdning är inte tillgänglig än. Du registrerar vad du har och hur länge det är giltigt – själva filerna stannar hos dig.",
     "org": {
@@ -8824,6 +8761,7 @@
     "uploadFirst": "Ladda upp fil",
     "expiresOn": "giltigt till {date}",
     "ackProgress": "{done}/{total} bekräftade",
+    "ackFormerMember": "Tidigare medlem",
     "assign": {
       "assigneeLabel": "Be om bekräftelse:",
       "requiredByLabel": "senast",
@@ -8895,13 +8833,10 @@
     }
   },
   "trust": {
-    "unreadHint": "En del av detta gick inte att räkna just nu och visas som ”—”. Det betyder inte att du saknar dem — siffrorna gick bara inte att läsa. Ladda om om en stund.",
     "title": "Förtroendesignaler",
-    "caption": "De här antalen kommer direkt från dina arbetsregistreringar. Bekräftade poster är poster som en chef har godkänt, var och en räknad en gång; dina egna godkännanden och avvisade poster ingår inte. Bekräftade färdigheter räknas separat.",
     "verifiedSkills": "Färdigheter bekräftade av chef",
     "managerConfirmations": "Poster bekräftade av chef",
-    "journalEntries": "Journalposter",
-    "zeroHint": "Förtroendesignaler växer ur verkligt arbete: logga en journalpost och fyll i din profil."
+    "journalEntries": "Journalposter"
   },
   "cvExport": {
     "nameNotProvided": "Namn har inte lagts till ännu",
@@ -8993,9 +8928,7 @@
     "privateDetails": {
       "toggle": "Ta med löneanspråk och tillgänglighet i utskriften",
       "title": "Löneanspråk och tillgänglighet",
-      "salaryFrom": "Från {amount}",
-      "salaryTo": "Upp till {amount}",
-      "salary": "Löneanspråk (EUR/månad)",
+      "salary": "Löneanspråk",
       "availability": "Tillgänglighet",
       "availableFrom": "Tillgänglig från",
       "relocate": "Villig att flytta",
@@ -9012,7 +8945,7 @@
       "eyebrow": "Kontrollera före utskrift",
       "keep": "Behåll som det är",
       "correct": "Korrigera på arbetskortet",
-      "salary_below_monthly_floor": "Löneanspråket {min}–{max} € skrivs ut som ett MÅNADSBELOPP (EUR/månad). Som månadsbelopp är det lägre än någon minimilön – om du menade ett tim- eller dagspris, korrigera det till ett månadsbelopp. Den här anteckningen skrivs inte ut.",
+      "salary_below_monthly_floor": "Löneanspråket {min}–{max} € skrivs ut som ett MÅNADSBELOPP (EUR/månad). Som månadsbelopp är det lägre än någon minimilön – om det är ett tim- eller dagspris, välj den enheten. Den här anteckningen skrivs inte ut.",
       "salary_reads_annual": "Löneanspråket {min} € per månad ser ut som en årssiffra. Korrigera det i så fall till ett månadsbelopp. Den här anteckningen skrivs inte ut.",
       "available_from_past": "Datumet \"kan börja från\" ({date}) har passerat – en läsare tolkar det som \"nu\". Uppdatera det om det inte längre stämmer.",
       "available_from_far": "Startdatumet ({date}) ligger mer än ett år fram i tiden. Korrigera det om året är felskrivet.",
@@ -9035,8 +8968,8 @@
     "skillHoursOwn": "{hours} h, din egen registrering",
     "skillHoursConfirmed": "{hours} h, varav {confirmed} h bekräftade av en chef",
     "skillHoursHint": "timmar från poster i arbetsjournalen som bara är kopplade till den här färdigheten",
-    "skillInvolvedHours": "involverad i {hours} h arbete som inte tillskrivs enbart den här färdigheten – dess egen andel är okänd",
-    "skillInvolvedHoursAlso": "plus involverad i {hours} h som inte tillskrivs den",
+    "skillInvolvedHours": "{hours} h tillsammans med annat arbete",
+    "skillInvolvedHoursAlso": "{hours} h tillsammans med annat arbete",
     "skillInvolvedHoursHint": "Tid från journalposter där färdigheten ingick men som registreringarna inte kan tillskriva enbart den – posten använde också andra färdigheter, eller så delades tiden mellan olika slags arbete utan att det angavs var. Delas aldrig mellan färdigheter och läggs aldrig till din totalsumma.",
     "selfStatedTitle": "Egenangivet, inga registreringar än",
     "variantsFolded": "{count} stavningar",
@@ -9067,9 +9000,7 @@
         "attributedTime": "Tilldelat denna färdighet",
         "confirmedTime": "Bekräftat av arbetsledaren: {hours}",
         "activityLabel": "Utdrag ur posten",
-        "contextLabel": "Arbetssammanhang",
-        "mapTitle": "Kompetenskarta",
-        "workNodes": "Arbete"
+        "contextLabel": "Arbetssammanhang"
       },
       "eyebrowFallback": "Levande CV",
       "facts": {
@@ -9101,8 +9032,6 @@
       "orgPeriodHours": "{hours} h angivna som periodtotal",
       "present": "nu",
       "more": "+ {count} till i det fullständiga registret nedan",
-      "emptyCapabilities": "Inga färdigheter registrerade än. Färdigheter du lägger till – och arbetet som visar dem – visas här.",
-      "emptyExperience": "Ingen arbetshistorik än. Din journal och registreringarna från organisationer du har arbetat för bygger upp den.",
       "untitled": "Arbete utan namn i källan"
     },
     "athlete": {
@@ -9200,6 +9129,7 @@
     "blocks": {
       "overview": "Översikt",
       "experience": "Erfarenhet",
+      "divisions": "Divisioner",
       "projects": "Projekt",
       "photos": "Foton",
       "documents": "Dokument",
@@ -9211,9 +9141,7 @@
     "eyebrow": "Idag",
     "action": {
       "title": "Skriv ner vad du gjorde idag",
-      "body": "Några rader med dina egna ord – så finns din dag kvar som bestående underlag för ditt arbete.",
       "doneTitle": "Dagens arbete är registrerat",
-      "doneBody": "Bra – idag finns redan i dina underlag. Lägg till mer om du gjorde mer.",
       "pending": "{n, plural, one {# post väntar på granskning} other {# poster väntar på granskning}}",
       "cta": "Fyll i dagens journal",
       "ctaAgain": "Lägg till en post till"
@@ -9229,9 +9157,7 @@
     },
     "path": {
       "eyebrow": "Vägen vidare",
-      "body": "Den här färdigheten behövs ofta i ditt yrke, och den finns inte på ditt kort ännu. Lägg till den så växer ditt kort.",
       "cta": "Lägg till i mina färdigheter",
-      "empty": "När ditt yrke och dina färdigheter är angivna ser du här var du kan växa härnäst.",
       "emptyCta": "Öppna min profil"
     },
     "queue": {
@@ -9242,7 +9168,6 @@
       "editButton": "Layout",
       "doneButton": "Klar",
       "deviceNote": "Layouten sparas bara på DEN HÄR enheten.",
-      "hiddenNote": "\"{section}\" är dold – tryck på ögat för att visa den igen.",
       "sections": {
         "action": "Dagens åtgärd",
         "overview": "Vecka och utveckling",
@@ -9253,7 +9178,6 @@
       "eyebrow": "Idag",
       "headerNoName": "Din dag",
       "professionUnknown": "Yrke inte angivet ännu",
-      "visibilityAskBody": "Just nu kan företag inte se din profil. Om de kan hitta dig är helt ditt val, och du kan ändra det när som helst.",
       "reading": "Läser…",
       "state": {
         "recorded": "{entries, plural, one {# post} other {# poster}} idag · {hours} h",
@@ -9270,7 +9194,6 @@
         "none": "Inga poster idag ännu.",
         "untimed": "{n, plural, one {# post} other {# poster}} utan tidslängd – timmarna räknas inte ännu.",
         "week": "Senaste 7 dagarna: {hours} h · {entries, plural, one {# post} other {# poster}}",
-        "truncated": "Räknat från de senast lästa posterna – inte alla.",
         "unknown": "Inga data – journalen kunde inte läsas."
       },
       "open": {
@@ -9404,7 +9327,7 @@
     "intro": "Välj ett av dina strukturerade behov för att se matchande arbetstagare, varför de passar, och sätta upp dem på kortlistan.",
     "visibilityNote": "Synligheten baseras på beredskap, förtroende och behörigheter – inte på betalning. Betald bredare åtkomst är inte aktiv ännu. Bara säkra, anonymiserade förhandsvisningar visas – inga falska annonser.",
     "pickDemand": "Välj ett behov",
-    "noDemands": "Du har inga behov ännu. Skapa ett behov från din översikt – efter granskning strukturerar teamet de färdigheter som krävs.",
+    "noDemands": "Du har inga behov ännu. Beskriv arbetet så ser du vem som passar.",
     "noDemandsCta": "Skapa ett behov",
     "teamOffersWaiting": "{count, plural, one {# teamerbjudande väntar på ditt svar} other {# teamerbjudanden väntar på ditt svar}}",
     "unstructuredTag": "krav inte bekräftade",
@@ -9481,7 +9404,6 @@
       "unavailable": "Inte tillgänglig",
       "unknown": "Inte angivet"
     },
-    "rateFrom": "från €{min}/mån",
     "noRate": "Inte angivet",
     "comms": {
       "eligible": "Den här arbetstagaren har öppen tillgänglighet – du kan nå hen på plattformen.",
@@ -9723,12 +9645,11 @@
       "done": "{count, plural, one {# person sparad på er kortlista.} other {# personer sparade på er kortlista.}}",
       "partial": "Alla sparades inte: Några har ni redan tagit ställning till, eller så passar de inte längre. Listan nedan är uppdaterad.",
       "closed": "Det här behovet är stängt, så ingen sparades."
-    }
+    },
+    "needNotAvailable": "Det här behovet är inte tillgängligt här."
   },
   "planBoundary": {
     "title": "Vad varje plan omfattar",
-    "subcopy": "Inget på den här sidan kan köpas och inget kort efterfrågas. De betalda planerna visas så att du vet vad var och en omfattar.",
-    "note": "Planerna beskriver omfattning, inte aktiv debitering. Inget debiteras på den här sidan.",
     "plans": {
       "free_worker": "Arbetstagare gratis",
       "worker_plus": "Extra funktioner för personer (erbjuds inte)",
@@ -9739,36 +9660,12 @@
       "company_business": "BUSINESS",
       "company_premium": "PREMIUM"
     },
-    "access": {
-      "free": "Gratis",
-      "payment_not_enabled": "Kan inte köpas än",
-      "internal": "Intern"
-    },
-    "audience": {
-      "worker": "Arbetstagare",
-      "company": "Företag",
-      "agency": "Bemanningsföretag",
-      "admin": "Admin"
-    },
-    "cta": {
-      "use": "Tillgänglig nu",
-      "request_pilot_access": "De första kunderna sätts upp av teamet",
-      "contact": "Ordnas individuellt"
-    },
     "readiness": {
       "draft_pricing": "Inget pris här är slutgiltigt och inget kan köpas ännu.",
-      "owner_confirmed": "De betalda planerna kan inte köpas förrän onlinebetalning öppnar."
+      "owner_confirmed": "Onlinebetalning är inte öppen ännu."
     },
     "featuresLabel": "Ingår",
     "limitValue": "upp till {count} när betalda planer startar",
-    "freeToday": {
-      "freeTitle": "Gratis idag",
-      "free": "Allt du kan använda i produkten i dag är gratis, och inget ber om ett kort.",
-      "paidTitle": "Betald plan",
-      "paid": "Går inte att köpa än.",
-      "preparedTitle": "Betald, kan inte köpas än",
-      "prepared": "Det finns ingen betalsida och inget kan köpas. De första kunderna får den betalda planens funktioner direkt från teamet."
-    },
     "features": {
       "worker_profile": "Arbetstagarprofil",
       "worker_journal": "Arbetsjournal",
@@ -9870,7 +9767,8 @@
       "findAnother": "Hitta en annan arbetstagare",
       "proposeAgain": "Föreslå igen med nya datum",
       "planning": "Visa i kalendern",
-      "needClosed": "Arbetsgivaren har stängt detta behov, så förslaget kan inte längre accepteras. Du kan fortfarande tacka nej."
+      "needClosed": "Arbetsgivaren har stängt detta behov, så förslaget kan inte längre accepteras. Du kan fortfarande tacka nej.",
+      "interestWithdrawn": "Du har dragit tillbaka ditt intresse för det här behovet, så förslaget kan inte accepteras nu. Visa intresse för behovet igen för att acceptera det, eller avböj det."
     },
     "connections": {
       "title": "Kalenderkopplingar",
@@ -10091,6 +9989,17 @@
       "empty": "Inga prenumerationer ännu.",
       "manual": "manuell åsidosättning"
     },
+    "invoicePlan": {
+      "title": "Plan mot faktura",
+      "organization": "Organisation",
+      "until": "Gäller till och med",
+      "invoice": "Fakturanummer",
+      "end": "Avsluta nu",
+      "invalid": "Kontrollera datumet och fakturanumret.",
+      "noOwner": "Organisationen har ingen ägare.",
+      "hasSubscription": "Organisationen har ett abonnemang som betalas med kort. Säg först upp det i Stripe.",
+      "openCheckout": "Organisationen har en oavslutad kortbetalning. Försök igen om 45 minuter."
+    },
     "override": {
       "title": "Manuell pilotåtkomst",
       "help": "Bevilja en TEST-behörighet utan en Stripe-prenumeration. Endast testläge – aldrig skarpt.",
@@ -10180,7 +10089,6 @@
     "banner": {
       "badge": "Tidig åtkomst",
       "bodyLive": "START-planen kan aktiveras på kontot med säker betalning. Vi betjänar fortfarande de första kunderna direkt: att skicka en förfrågan om arbetskraft är gratis, och den slutliga omfattningen kommer vi överens om innan arbetet börjar.",
-      "body": "Offentliga betalningar är inte aktiverade ännu. De första kunderna betjänas direkt: att skicka en förfrågan om arbetskraft är gratis, och det slutliga priset bekräftas alltid med dig innan något betalt arbete börjar.",
       "cta": "Skicka en förfrågan om arbetskraft"
     },
     "title": "Rekryteringstjänst från UAB ”Nonstop Group”",
@@ -10203,7 +10111,7 @@
         "body": "En framgångsavgift per anställning gäller endast om den har avtalats med dig i förväg. Dess belopp och villkor bekräftas skriftligt med dig innan något betalt arbete påbörjas. En separat samordningsavgift gäller endast när samordning av dokument eller introduktion faktiskt har levererats."
       }
     ],
-    "note": "Två saker löper parallellt, och den här sidan beskriver den andra. Själva plattformen är automatisk: jobbtavlan är offentlig, förhandsvisningen av matchningar är öppen utan konto, och en angiven förfrågan ger en rangordnad kortlista som förklarar varför varje person passar – och den delen är gratis. Den betalda tjänsten ovan är den mänskliga: en operatör läser din förfrågan, kontaktar dig och kontrollerar kortlistan manuellt innan någon föreslås för dig. Ett helt team kan redan erbjuda sig mot din förfrågan som en enhet och, när båda parter är överens, ansluta till ditt projekt som ett team; den automatiska kortlistan föreslår ännu inte hela team – den rangordnar personer en och en.",
+    "note": "Två saker löper parallellt, och den här sidan beskriver den andra. Själva plattformen är automatisk: jobbtavlan och förhandsvisningen av matchningar är offentliga, och en angiven förfrågan ger en rangordnad kortlista som förklarar varför varje person passar – och den delen är gratis. Den betalda tjänsten ovan är den mänskliga: en operatör läser din förfrågan, kontaktar dig och kontrollerar kortlistan manuellt innan någon föreslås för dig. Ett helt team kan redan erbjuda sig mot din förfrågan som en enhet och, när båda parter är överens, ansluta till ditt projekt som ett team; den automatiska kortlistan föreslår ännu inte hela team – den rangordnar personer en och en.",
     "ctaLabel": "Skicka en förfrågan om arbetskraft →"
   },
   "adminLaunchReadiness": {
@@ -10436,7 +10344,6 @@
       "title": "Jämför möjligheter",
       "close": "Stäng",
       "clear": "Rensa urvalet",
-      "limitNote": "Välj 2–3 möjligheter att jämföra.",
       "notStated": "Inte angivet",
       "fact": {
         "pay": "Lön",
@@ -10516,8 +10423,7 @@
         "overtime": "Övertid"
       },
       "how": {
-        "title": "Så fungerar matchningen",
-        "body": "Matchningen följer fasta, deterministiska regler över de fakta som båda parter har angett – krävda färdigheter, språk, plats, tillgänglighet, lön och avtalstyp. Ett saknat faktum visas som saknat, gissas aldrig. Ingen artificiell intelligens fattar beslutet och det finns inget globalt betyg för personen – bara matchningen inom just den här möjligheten.",
+        "title": "Källor och beräkning",
         "version": "Beräkningsversion: {version} – deterministiska regler"
       }
     },
@@ -10546,7 +10452,6 @@
       "check": "kontrollera",
       "unknown": "okänt"
     },
-    "readinessIntro": "Ju mer komplett din profil är, desto lättare är det för arbetsgivare att hitta dig – och desto mer exakt kan vi visa passande förfrågningar.",
     "ready": {
       "workType": "Bransch och typ av arbete",
       "skills": "Färdigheter",
@@ -10561,7 +10466,6 @@
     "needsAccessBody": "Förfrågningar från arbetsgivare visas här när synlighet för arbetstagare har aktiverats. Under tiden kan du komplettera din profil så att du är redo i samma stund som passande förfrågningar dyker upp.",
     "emptyTitle": "Inga öppna förfrågningar just nu",
     "emptyBody": "När arbetsgivare publicerar nya förfrågningar visas de här. Under tiden är det värt att komplettera din profil.",
-    "trustNote": "Arbetstagare ser först bara godkända eller säkert hanterade möjligheter. Det minskar risken och bidrar till en mer pålitlig arbetsmarknad.",
     "approvedEmptyTitle": "Inga godkända möjligheter ännu.",
     "approvedEmptyBody": "Komplettera din profil så att vi bättre kan matcha dig med passande möjligheter när de har godkänts.",
     "approvedEmptyCta": "Komplettera din profil",
@@ -10604,8 +10508,6 @@
       "this_week": "Den här veckan",
       "urgent": "Brådskande"
     },
-    "possibleNote": "När din profil är klar kan arbetsgivare hitta dig och kontakta dig via ditt konto.",
-    "footnote": "Detta är ärliga signaler från din profil – inte ett betyg eller ett löfte. Den slutliga matchningen avgörs alltid av människor.",
     "noWorkType": {
       "title": "Vi vet inte vilket arbete du gör",
       "body": "Berätta vilket yrke du har, så visar vi möjligheter inom ditt arbete — inte bara de nyaste annonserna av alla slag.",
@@ -10629,7 +10531,7 @@
         "insufficient_data": "Kan inte jämföras ännu"
       },
       "basis": "{matched} av {total} krävda färdigheter matchar ({confirmed} bekräftade av chef)",
-      "recognizedNote": "krav som känts igen ur förfrågans text – inte bekräftade ännu",
+      "unconfirmed": "Krav inte bekräftade",
       "missingPrefix": "saknas:",
       "formalTitle": "Formella krav",
       "formalLicence": "Körkort {categories}: ett formellt krav. Registrerat arbete ersätter det inte.",
@@ -10724,7 +10626,6 @@
     },
     "external": {
       "sectionTitle": "Offentliga jobbannonser",
-      "sectionNote": "Annonser från officiella offentliga arbetsförmedlingar. De publiceras av arbetsgivaren vid källan — labourmarket.ai visar dem så att du kan hitta dem; ansökan sker via originalannonsen.",
       "shownOfTotal": "visar {shown} av {total}",
       "bandBest": "Passar bäst",
       "bandPossible": "Möjligen passande",
@@ -10793,7 +10694,6 @@
       "countsExternal": "offentliga annonser: visar {shown} av {retrieved}",
       "countsExternalUnreadable": "offentliga annonser: kunde inte läsas",
       "countsFiltered": "{count} bortsorterade av dina filter",
-      "derivedNote": "Nivåerna härleds från de fakta du har angett och de fakta varje annons anger – en förklaring i ord, inte en siffra.",
       "chip": {
         "strong": "Stark matchning",
         "possible": "Möjlig matchning",
@@ -10892,9 +10792,7 @@
     },
     "personal": {
       "title": "Dina möjligheter",
-      "subtitle": "De bästa möjligheterna som hittats just nu utifrån dina uppgifter och ditt Levande CV.",
       "discoverTitle": "Mer för dig",
-      "discoverSubtitle": "Upp till {count} relevanta möjligheter av dem vi har gått igenom åt dig idag.",
       "status": {
         "strong": "Stark matchning",
         "possible": "Möjlig matchning"
@@ -10930,7 +10828,6 @@
       "market": "Utforska hela marknaden",
       "moreLabel": "Fler möjligheter",
       "emptyTitle": "Inget relevant just nu",
-      "emptyBody": "Ingen möjlighet vi har gått igenom passar dina uppgifter tillräckligt bra för att rekommenderas. Lägg till ditt yrke, dina färdigheter eller länderna där du vill arbeta – eller titta igenom hela marknaden.",
       "improveProfile": "Förbättra min profil"
     }
   },
@@ -11000,7 +10897,7 @@
     "profession": "Bransch och typ av arbete som behövs",
     "country": "Land",
     "countryHelp": "Välj landet där arbetstagarna behövs.",
-    "honestNote": "Fyll i din förfrågan – vi strukturerar den tydligt och förbereder den för uppföljning. Inget publiceras automatiskt.",
+    "honestNote": "Inget publiceras automatiskt.",
     "countries": {
       "LT": "Litauen",
       "LV": "Lettland",
@@ -11061,12 +10958,12 @@
     "aiNone": "Inget förslag togs fram – granska dina uppgifter.",
     "statusInvalid": "Vissa uppgifter behöver rättas. Kontrollera formuläret.",
     "statusError": "Något gick fel. Försök igen.",
-    "bridgeNote": "Du behöver inget konto för att skicka en förfrågan. När vi har bekräftat mottagandet kan du ta över förfrågan med ett kostnadsfritt företagskonto med samma e-postadress. Bekräfta först adressen. Du kan också publicera jobb och spara kandidater från kontot.",
+    "bridgeNote": "När vi har bekräftat mottagandet kan du ta över förfrågan med ett kostnadsfritt företagskonto med samma e-postadress. Bekräfta först adressen. Du kan också publicera jobb och spara kandidater från kontot.",
     "bridgeSignup": "Skapa ett kostnadsfritt konto",
     "bridgeLogin": "Har du redan ett konto? Logga in",
     "autoSuggested": "Föreslaget utifrån din beskrivning – kontrollera och justera vid behov. Inget skickas automatiskt.",
     "preparedTitle": "Vi kunde inte bekräfta att vi tagit emot din förfrågan",
-    "preparedBody": "Kontrollera uppgifterna och försök igen om några minuter. Du behöver inget konto för att skicka en förfrågan.",
+    "preparedBody": "Kontrollera uppgifterna och försök igen om några minuter.",
     "receivedTitle": "Förfrågan mottagen",
     "receivedBody": "Vi har tagit emot din förfrågan och sparar den för uppföljning med dig. För att se den i ett konto, skapa ett företagskonto eller logga in med samma e-postadress som du angav här. När du har visat att adressen är din visas förfrågan bland förfrågningarna i ditt konto och du kan ta över den där. Den kopplas inte automatiskt, och ett konto med en annan adress ser den inte.",
     "partnerRouteTitle": "För byggförfrågningar – en väg via partnerföretag",
@@ -11309,7 +11206,6 @@
   "myWorkView": {
     "eyebrow": "Arbetscockpit",
     "title": "Min arbetsvy",
-    "subtitle": "Din verkliga profil, dina färdigheter, underlag, din tillgänglighet och dina arbetsbehov på ett ställe – och var de kopplas ihop på arbetsmarknadskartan.",
     "actionsTitle": "Nästa åtgärder",
     "block": {
       "profile": {
@@ -11706,6 +11602,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Gäller till och med {date}",
     "ordersClosed": "Nya betalda beställningar och planbyten är inte öppna ännu: villkoren för betaltjänster är inte publicerade. Inget debiteras.",
     "invoices": {
       "title": "Fakturor",
@@ -11743,7 +11640,8 @@
       "successLive": "Kassan slutfördes. Abonnemangsstatusen nedan synkas från betalleverantörens signaturverifierade bekräftelse och kan dröja en stund innan den visas.",
       "syncing": "Synkar med betalleverantören – ditt abonnemang visas här om en stund. Du behöver inte beställa något igen."
     },
-    "disabled": "Betalningar är inte aktiverade. Inget går att köpa här och ingen betalningsmetod behövs.",
+    "disabled": "Onlinebetalning är inte öppen och ingen betalningsmetod behövs.",
+    "ownerOrders": "Organisationens ägare eller administratör beställer planen.",
     "none": "Inget abonnemang på det här kontot.",
     "planLabel": "Plan",
     "statusLabel": "Status",
@@ -11774,7 +11672,8 @@
       "open": "Hantera abonnemang",
       "opening": "Öppnar…",
       "error": "Det gick inte att öppna faktureringsportalen",
-      "hint": "Öppnar betalleverantörens portal för att avsluta eller uppdatera betalningsmetoden."
+      "hint": "Öppnar betalleverantörens portal för att avsluta eller uppdatera betalningsmetoden.",
+      "choosePlan": "Välj en plan"
     },
     "refresh": {
       "cta": "Uppdatera faktureringsstatus",
@@ -11786,11 +11685,11 @@
       "hint": "Kontrollerar betalleverantören en gång för den här arbetsytan. Den läser bara - inget debiteras eller ändras."
     },
     "subscribe": {
-      "title": "START-plan",
       "cta": "Aktivera START-planen",
       "note": "Du skickas till Stripe Checkout; abonnemanget knyts till den här organisationen.",
       "chargedToday": "Ingen gratis provperiod: den första månaden debiteras i Stripe Checkout i dag och sedan varje månad tills du avslutar. Stripe visar det exakta beloppet innan du betalar.",
-      "ctaPlan": "Aktivera planen {plan}"
+      "ctaPlan": "Aktivera planen {plan}",
+      "priceExclVat": "{price} €/månad exkl. moms"
     },
     "tax": {
       "lastPayment": "Moms på den senaste betalningen",
@@ -11821,8 +11720,8 @@
   },
   "accountPlan": {
     "title": "Din plan",
-    "freePilot": "Gratis pilot – allt som för närvarande finns i produkten är gratis för dig.",
-    "prepared": "Betalplanerna går inte att köpa än. Betalningar är inte aktiverade och ingen betalningsmetod behövs.",
+    "freePilot": "Du använder gratisplanen.",
+    "prepared": "Välj en betalplan på prissidan och skicka en beställningsförfrågan.",
     "pricingLink": "Se vad som är gratis och vad som kommer att kosta"
   },
   "privacyConsent": {
@@ -11932,6 +11831,7 @@
       "withdrawGrant": "Återkalla kontaktuppgifter",
       "withdrawGrantNote": "Du kan återkalla detta när som helst. Företaget förlorar då åtkomsten till de uppgifter du delade; det som redan har lästs blir inte oläst.",
       "withdrawnNote": "Återkallat. Det här företaget har inte längre åtkomst till dina kontaktuppgifter.",
+      "interestWithdrawn": "Du har dragit tillbaka ditt intresse för det här behovet, så detta kan inte accepteras nu. Visa först intresse för behovet igen.",
       "grantedNote": "Tillåtet. Den här behörigheten registreras i din samtyckeshistorik nedan.",
       "declinedNote": "Avböjt. Inget delades.",
       "error": "Det gick inte att spara ditt svar. Försök igen.",
@@ -12040,7 +11940,6 @@
   "planning": {
     "eyebrow": "KALENDER",
     "title": "Kalender",
-    "intro": "Bokningar, projektdatum och uppgifternas deadlines i en agenda. Tryck på en rad för att öppna den där den skapades.",
     "notAuthed": "Logga in för att se din plan.",
     "filters": {
       "label": "Typ",
@@ -12128,7 +12027,6 @@
       "recorded": "Registrerat"
     },
     "month": {
-      "hint": "Tryck på en dag för att se dagens poster.",
       "legend": {
         "journal": "Journal ifylld",
         "unfilled": "Arbetat, inte ifyllt"
@@ -12140,12 +12038,10 @@
       "focusUnread": "Bokningarna kunde inte läsas in just nu, så bokningen du öppnade kan inte visas."
     },
     "year": {
-      "hint": "Siffran anger hur många poster som infaller den månaden: bokningar, projekt, uppgifter, arbetsposter, ledighet och annat. En post som sträcker sig över flera månader räknas i var och en av dem.",
       "count": "{count, plural, =0 {inga poster} one {# post} other {# poster}}"
     },
     "emptyFiltered": "Inga poster av den här typen.",
     "filterActive": "Visar endast: {type}. Under den här perioden: {total} totalt, {shown} visas.",
-    "filterNote": "Journaltimmar och markeringar i kalendern visas alltid – filtret ändrar dem inte.",
     "filterClear": "Visa alla",
     "emptyActions": {
       "bookings": "Föreslå en bokning",
@@ -12211,13 +12107,12 @@
   "workforcePlanning": {
     "eyebrow": "Företagets arbetsyta",
     "title": "Personalplanering",
-    "intro": "Kommande arbete, arbetslagets kapacitet och luckor i en vy – byggd utifrån dina arbetsbehov och projekt.",
     "module": {
       "title": "Personalplanering",
       "desc": "Kommande arbete jämfört med kapacitet – luckor, riskdatum och ett föreslaget steg."
     },
     "notAuthed": "Logga in för att se din personalplan.",
-    "empty": "Inget kommande arbete här än. Vyn fylls utifrån dina arbetsbehov och projekt – du kan börja var som helst och lägga till detaljer senare.",
+    "empty": "Inget kommande arbete",
     "entries": {
       "chooseTitle": "Börja där det passar dig",
       "title": "Andra startpunkter",
@@ -12253,8 +12148,6 @@
     },
     "action": {
       "title": "Rekommenderat nästa steg",
-      "optionalHint": "Ett förslag utifrån dina aktuella uppgifter – vilken annan startpunkt som helst fungerar också.",
-      "statusHint": "det finns ännu ingen separat sida för det här steget, så planera det med ditt arbetslag.",
       "none": "Inget kräver åtgärd just nu.",
       "secondaryTitle": "Föreslås också",
       "kind": {
@@ -12266,13 +12159,11 @@
         "engage_staffing_agency": "Anlita ett bemanningsföretag",
         "engage_partner": "Hitta en extern partner"
       },
-      "altWindowsTitle": "Eller prova de här datumen",
-      "altWindowsNote": "Perioder i den här planen där inget saknas för närvarande. Ett förslag utifrån dagens siffror, inte en prognos."
+      "altWindowsTitle": "Eller prova de här datumen"
     },
     "timeline": {
       "title": "Kommande arbete",
       "undated": "Inget datum än",
-      "undatedHint": "De här posterna kommer med i månadsvyn när ett startdatum anges – du kan lägga till det senare.",
       "source": {
         "demand": "Arbetsbehov",
         "project": "Projekt"
@@ -12314,8 +12205,7 @@
       "committedDays": "{committed} av {counted, plural, one {# persondag} other {# persondagar}} åtagna – {workers, plural, one {# person} other {# personer}} under {days, plural, one {# dag} other {# dagar}}",
       "noneCounted": "Inga arbetstagares åtaganden kunde räknas för den här perioden.",
       "partial": "{count} av dem kunde inte räknas fullt ut – något verkligt saknar datum, så siffran ovan är ett minimum.",
-      "unknown": "{count} kunde inte läsas alls. Det är inte detsamma som ledig.",
-      "denominatorNote": "Räknat i kalenderdagar. Vi registrerar inte avtalade timmar, så det här är ingen heltidsekvivalent."
+      "unknown": "{count} kunde inte läsas alls. Det är inte detsamma som ledig."
     },
     "rosterTimeline": {
       "byPerson": "Personer",
@@ -12331,7 +12221,6 @@
     },
     "committedWhere": {
       "title": "Vem är åtagen var",
-      "intro": "Varje persons daterade åtaganden – projekttilldelningar, accepterade bokningar och godkända tjänsteresor – från samma poster som kalendern och kapacitetssvaret använder. Inget här är härlett.",
       "kind": {
         "project": "projekt",
         "booking": "bokning",
@@ -12346,6 +12235,64 @@
       "unavailable": "Åtaganden kunde inte läsas. Det är inte detsamma som ledig.",
       "conflict": "överlappning",
       "conflictNote": "Överlappande datum markeras: samma person är åtagen på två ställen de dagarna. En varning, inte ett hinder – båda posterna finns kvar."
+    },
+    "moveSim": {
+      "title": "Simulera flytt",
+      "open": "Prova en flytt",
+      "close": "Stäng",
+      "retry": "Försök igen",
+      "loading": "Läser…",
+      "from": "Från projekt",
+      "to": "Till projekt",
+      "pick": "Välj ett projekt",
+      "people": "Personer som flyttas",
+      "all": "Alla ({count})",
+      "teamUnnamed": "Arbetslag",
+      "run": "Jämför före och efter ({count})",
+      "badge": "Simulering: inget har ändrats",
+      "headcount": "Personer före: {before}, efter: {after}",
+      "headcountUnknown": "Personer före: {before}, efter: okänt",
+      "teamUnknown": "Det är okänt om de stannar här via ett arbetslag",
+      "peopleUnit": "{count, plural, one {person} other {personer}}",
+      "tasksLeft": "Deras öppna uppgifter som stannar här: {count}",
+      "tasksUnread": "Uppgifterna kunde inte läsas helt",
+      "readinessFrom": "Deras beredskapspunkter kontrollerade här: {checked} av {total}",
+      "readinessTo": "Beredskapspunkter att komma överens om med var och en: upp till {count}",
+      "skillsLost": "Angivna färdigheter som försvinner här: {skills}",
+      "skillsGained": "Nya angivna färdigheter: {skills}",
+      "skillsMoving": "Följer med dem: {skills}",
+      "skillsUnknown": "Angivna färdigheter är okända",
+      "unassigned": "Öppna uppgifter utan tilldelad person: {count}",
+      "noDates": "Projektet har inga datum",
+      "country": "Landet byts: {from} → {to}",
+      "countryUnknown": "Det är okänt om landet byts",
+      "alreadyThere": "Redan i projektet",
+      "staysViaTeam": "Stannar i “{project}” via ett arbetslag",
+      "dates": {
+        "clear": "Datumen är lediga",
+        "clash": "Datumen krockar",
+        "unknown": "Datumen är okända"
+      },
+      "personTasks": "Uppgifter som stannar: {tasks}",
+      "realMove": "Verklig flytt",
+      "move": "Flytta",
+      "moveNamed": "Flytta {name}",
+      "moveConfirm": "Bekräfta flytten: {name}",
+      "cancel": "Avbryt",
+      "moved": "Flyttad: {name}.",
+      "movedPartial": "{name}: tilldelad “{to}”, men tilldelningen i “{from}” är inte avslutad ännu.",
+      "movedClash": "Datumen krockar med ett annat åtagande.",
+      "moveFailed": "Kunde inte flytta: {name}.",
+      "viaTeam": "Här via ett arbetslag: ändra i projekt",
+      "settleClash": "Lös det i projekt",
+      "noProjects": "Minst två pågående projekt behövs.",
+      "noPeople": "Ingen är tilldelad detta projekt.",
+      "tooMany": "Högst {max} personer åt gången.",
+      "notice": {
+        "unavailable": "Det gick inte att läsa just nu. Försök igen.",
+        "changed": "Projektet eller dess personer har ändrats. Välj igen.",
+        "noCompany": "Välj ett företags arbetsyta."
+      }
     }
   },
   "tasks": {
@@ -12636,10 +12583,9 @@
     "notAuthed": "Logga in för att se dina ekonomiposter.",
     "unavailable": "Inte tillgängligt just nu.",
     "loadError": "Posterna kunde inte läsas in. Försök att uppdatera sidan.",
-    "empty": "Inga ekonomiposter än – lägg till den första ovan.",
+    "empty": "Inga poster",
     "emptyFiltered": "Inga poster matchar de valda filtren.",
     "exportCsv": "Ladda ner CSV",
-    "exportNote": "Exporterar endast dina egna poster (samma rader som den här sidan visar).",
     "summary": {
       "issued": "Utfärdade fakturor",
       "received": "Mottagna fakturor",
@@ -12694,7 +12640,6 @@
       "counterpartyLabel": "Motpart",
       "counterpartyPlaceholder": "t.ex. företagets eller personens namn",
       "amountLabel": "Belopp (EUR)",
-      "amountHint": "Belopp i euro med högst två decimaler, t.ex. 123.45. Endast EUR för närvarande.",
       "dueLabel": "Förfallodatum (valfritt)",
       "projectLabel": "Projekt (valfritt)",
       "projectNone": "Inget projekt",
@@ -12703,8 +12648,7 @@
       "submit": "Lägg till post",
       "invoiceNoLabel": "Fakturanummer (valfritt)",
       "invoiceNoPlaceholder": "t.ex. INV-2026-014",
-      "vatLabel": "Momsbelopp (valfritt)",
-      "invoiceHint": "Fakturanummer och moms är valfria. Om en mottagen faktura upprepar ett redan sparat nummer från samma motpart sparas posten ändå och du ser en varning."
+      "vatLabel": "Momsbelopp (valfritt)"
     },
     "notice": {
       "created": "Posten har lagts till.",
@@ -12934,11 +12878,12 @@
     "draftSaveButton": "Spara utkast privat",
     "draftSaving": "Sparar…",
     "draftSavedPrivate": "Utkastet sparades privat – synligt endast för dig",
+    "draftOtherOrganization": "Du har ett oavslutat behovsutkast i en annan organisation. Slutför eller kasta det där först.",
     "draftSaveError": "Det gick inte att spara utkastet. Försök igen."
   },
   "workerPrefs": {
     "title": "Arbetspreferenser",
-    "hint": "Ange bara det som faktiskt gäller dig – det som lämnas som ”Ej angivet” förblir ej angivet. Preferenserna delas endast enligt dina integritetssamtycken.",
+    "hint": "Preferenserna delas endast enligt dina integritetssamtycken.",
     "willingToRelocate": "Jag är beredd att flytta för arbete",
     "needsAccommodation": "Jag behöver boende",
     "hasTransport": "Jag kan ta mig till arbetet på egen hand",
@@ -12966,12 +12911,6 @@
     "needsMigration": "Inte tillgängligt just nu. Inget sparades.",
     "v2": {
       "title": "Fler arbetspreferenser",
-      "hint": "Samma regel som ovan – det som lämnas som ”Ej angivet” förblir ej angivet.",
-      "payBasis": "Grund för löneanspråk",
-      "payBasisOptions": {
-        "gross": "Brutto (före skatt)",
-        "net": "Netto (utbetalt)"
-      },
       "nightShifts": "Jag är beredd att arbeta nattskift",
       "weekendShifts": "Jag är beredd att arbeta helger",
       "overtime": "Jag är beredd att arbeta övertid",
@@ -12984,7 +12923,6 @@
   },
   "workerLanguages": {
     "title": "Språk",
-    "hint": "Lägg till de språk du kan arbeta på och din nivå.",
     "selfStated": "Du lägger själv till de här språken – de kontrolleras inte av någon.",
     "language": "Språk",
     "level": "Nivå",
@@ -13036,7 +12974,6 @@
     },
     "eyebrow": "NÄTVERK",
     "title": "Nätverk",
-    "intro": "Dina företag, arbetslag, partner och inbjudningar. Bjud in en person eller ett företag direkt härifrån.",
     "notEnabled": "Inte tillgängligt just nu.",
     "incoming": {
       "title": "Inbjudningar till dig",
@@ -13313,7 +13250,6 @@
     "teamEnquiriesTitle": "Mina förfrågningar till arbetslag",
     "admin": {
       "title": "Administration",
-      "hint": "Godkännanden, förfrågningar och organisationsregler – öppnas när du behöver dem.",
       "back": "Tillbaka till relationer"
     },
     "referralReview": {
@@ -13383,7 +13319,24 @@
     "photoAlt": "Foto på utfört arbete",
     "historyTitle": "Importerad historik",
     "historyUnavailable": "Importerad historik kunde inte läsas",
-    "currentWork": "Arbetar nu"
+    "currentWork": "Arbetar nu",
+    "card": {
+      "showRecord": "Visa arbetsöversikt",
+      "showIdentity": "Visa kort",
+      "title": "Arbetsöversikt",
+      "recorded": "{hours} h registrerade",
+      "confirmed": "{hours} h bekräftade av andra",
+      "noConfirmed": "Inga timmar bekräftade av andra ännu",
+      "byYear": "Per år",
+      "byKind": "Per typ av arbete",
+      "undated": "Datum anges inte",
+      "unnamedKind": "Typ av arbete anges inte",
+      "topSkills": "Bäst styrkta färdigheter",
+      "latestConfirmed": "Senast bekräftade arbete",
+      "lastWorked": "senast {date}",
+      "openRecords": "Registreringar",
+      "unknown": "Arbetsöversikten kunde inte läsas helt just nu."
+    }
   },
   "companyGallery": {
     "title": "Galleri",
@@ -13431,7 +13384,7 @@
       "assignToProject": "Tilldela till ett projekt"
     },
     "recheck": {
-      "withdrew": "Den här personen har dragit sig ur det här behovet. Inget skickades.",
+      "notAvailable": "Den här personen är inte tillgänglig för det här behovet. Inget skickades eller ändrades.",
       "interestUnread": "Uppräckta händer kunde inte läsas just nu, så inget skickades. Försök igen om en stund."
     }
   },
@@ -13586,7 +13539,6 @@
   "cvSections": {
     "grid": {
       "title": "CV:ts fullständighet",
-      "hint": "Börja med vilket avsnitt som helst – det finns ingen obligatorisk ordning.",
       "filled": "Ifyllt",
       "empty": "Tomt",
       "open": "Öppna"
@@ -13605,7 +13557,6 @@
     },
     "education": {
       "title": "Utbildning",
-      "hint": "Lägg till din utbildning – enligt dina egna uppgifter.",
       "institution": "Lärosäte",
       "program": "Program / område",
       "type": "Typ",
@@ -13644,7 +13595,6 @@
     },
     "achievements": {
       "title": "Prestationer och angivna certifikat",
-      "hint": "Utmärkelser, genomförda kurser och certifikat som du själv anger.",
       "achTitle": "Titel",
       "description": "Beskrivning",
       "date": "Datum",
@@ -13670,6 +13620,49 @@
       "course_completion": "Genomförd kurs",
       "declared_certificate": "Angivet certifikat",
       "other": "Annat"
+    },
+    "workMilestones": {
+      "title": "Från registrerat arbete",
+      "periodLabel": "Tidsperiod",
+      "period": {
+        "this_year": "I år",
+        "last_365_days": "365 dagar",
+        "all": "Hela tiden"
+      },
+      "kind": {
+        "first_recorded_work": "Första registrerade arbetet",
+        "first_confirmed_work": "Första bekräftade arbetet",
+        "organization_first_work": "Första arbetet hos en organisation: {organization}",
+        "organization_first_work_unnamed": "Första arbetet hos en organisation (namn ej angivet)",
+        "project_finished": "Avslutat projekt: {project}",
+        "project_finished_unnamed": "Avslutat projekt",
+        "confirmed_hours_reached": "{hours} h bekräftat arbete"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Första registrerade arbetet i din organisation",
+        "first_confirmed_work": "Första bekräftade arbetet i din organisation",
+        "confirmed_hours_reached": "{hours} h bekräftat arbete i din organisation"
+      },
+      "state": {
+        "recorded": "Registrerat",
+        "organization_reported": "Organisationens uppgift",
+        "confirmed": "Bekräftat"
+      },
+      "competences": "Kompetenser ({count})",
+      "competence": {
+        "firstRecorded": "Första gången i arbetet",
+        "confirmed": "Bekräftat"
+      },
+      "undated": "Inget datum angivet",
+      "unreadable": "Arbetshistoriken kunde inte läsas.",
+      "unknown": {
+        "olderEntries": "Historiken delvis läst",
+        "organizationRecords": "Organisationernas uppgifter ej lästa",
+        "organizations": "Organisationer ej fastställda",
+        "projects": "Status för vissa projekt okänd",
+        "skills": "Kompetenskopplingar delvis lästa"
+      },
+      "more": "{count} till"
     }
   },
   "cvImport": {
@@ -13853,6 +13846,7 @@
     },
     "missing": {
       "workerProfile": "Arbetstagarprofil",
+      "monthlyPay": "Löneanspråk per månad",
       "salaryExpectation": "Löneförväntan i din profil",
       "country": "Land i din profil",
       "primaryProfession": "Huvudyrke i din profil",
@@ -13992,6 +13986,7 @@
       "empty": "Observationslagret är aktiverat men innehåller inga rader ännu.",
       "readError": "Observationslagret kunde inte läsas. Kontrollera serverloggarna.",
       "unknownValue": "okänt",
+      "superseded": "Ersatt {at}",
       "field": {
         "id": "Observations-ID",
         "hash": "Innehållets kontrollsumma",
@@ -14209,7 +14204,7 @@
       },
       "sectionTitle": "Europeisk arbetsmarknadskontext",
       "sectionIntro": "Officiella aggregat från Eurostat för EU och utvalda europeiska marknader.",
-      "asOf": "Eurostats publicering från {date} – de här siffrorna uppdateras inte av sig själva här.",
+      "asOf": "Eurostats publicering från {date}",
       "dataBasis": "Officiellt aggregat från Eurostat (källa: Eurostat)",
       "whyVisible": "Visas som officiell europeisk arbetsmarknadskontext.",
       "headline": {
@@ -14223,8 +14218,6 @@
   "setupJourney": {
     "title": "Låt oss ställa in din profil",
     "readyTitle": "Profil klar",
-    "subtitle": "Några steg — och arbetsgivare ser vad du kan. Varje steg öppnas precis där du slutför det.",
-    "readyBody": "Alla steg klara. Din profil är klar — arbetsgivare kan se vad du kan.",
     "progress": "{done} av {total}",
     "steps": {
       "goal": {
@@ -14232,20 +14225,16 @@
         "hint": "Du kan ange ett eller flera yrken eller arbetsområden. Du kan lägga till fler senare."
       },
       "experience": {
-        "title": "Ladda upp CV eller svara på några frågor",
-        "hint": "Berätta om din erfarenhet — ladda upp ett CV eller skriv in den själv."
+        "title": "Ladda upp CV eller svara på några frågor"
       },
       "review": {
-        "title": "Kontrollera vad vi hittade",
-        "hint": "Bekräfta, redigera eller ta bort de föreslagna posterna."
+        "title": "Kontrollera vad vi hittade"
       },
       "location": {
-        "title": "Var vill du arbeta?",
-        "hint": "Ange land och önskade länder på arbetskortet."
+        "title": "Var vill du arbeta?"
       },
       "availability": {
-        "title": "När kan du börja?",
-        "hint": "Markera din tillgänglighet."
+        "title": "När kan du börja?"
       }
     }
   },
@@ -14354,7 +14343,7 @@
   "calculators": {
     "projectCost": {
       "title": "Kostnadskalkylator för arbete och projekt",
-      "lede": "Uppskatta kostnaden för ett jobb eller projekt utifrån dina egna siffror – arbetstagare, timmar, priser, material och extra kostnader. Fungerar för bygg, logistik, städ, hotell och restaurang, tillverkning, vård och omsorg, administration, IT-tjänster med mera. Gratis, inget konto, inget sparas.",
+      "lede": "Uppskatta kostnaden för ett jobb eller projekt utifrån dina egna siffror – arbetstagare, timmar, priser, material och extra kostnader. Fungerar för bygg, logistik, städ, hotell och restaurang, tillverkning, vård och omsorg, administration, IT-tjänster med mera. Gratis, inget sparas.",
       "honesty": {
         "title": "Så fungerar kalkylatorn",
         "body": "Varje siffra beräknas enbart utifrån de siffror du anger, med öppen aritmetik. Resultatet är en preliminär uppskattning som hjälper dig att planera – det är inget erbjudande, och inga marknadspriser antas.",
@@ -14427,9 +14416,9 @@
         "csv": "Ladda ner CSV",
         "print": "Skriv ut / spara som PDF",
         "ctaTitle": "Gör om uppskattningen till en verklig förfrågan om arbetstagare",
-        "ctaBody": "Med ett konto följer antal arbetstagare och land med till förfrågan; resten av uppskattningen kan du fylla i där. Utan konto använder du det öppna formuläret.",
+        "ctaBody": "Med ett konto följer antal arbetstagare och land med till förfrågan; resten av uppskattningen kan du fylla i där.",
         "ctaDashboard": "Skapa ett arbetsbehov (med konto)",
-        "ctaCompanyNeed": "Beskriv ett behov utan konto",
+        "ctaCompanyNeed": "Beskriv ett behov",
         "ctaCompanyNeedHelp": "Det öppna formuläret tar bara emot antal arbetstagare och land – inga priser och inga beskrivningar skickas vidare."
       }
     }
@@ -14745,7 +14734,7 @@
         "locationCountry": "Ditt land",
         "countryCodePlaceholder": "t.ex. LT",
         "preferredCountries": "Önskade länder",
-        "preferredCountriesPlaceholder": "t.ex. NL, DE",
+        "preferredCountriesPlaceholder": "t.ex. Nederländerna, Tyskland",
         "salaryMin": "Lön från (€)",
         "salaryMax": "Lön till (€)",
         "willingToRelocate": "Villig att flytta?",
@@ -14753,7 +14742,7 @@
         "needsAccommodation": "Behöver du boende?",
         "availabilityNote": "Anteckning (valfritt)",
         "availabilityNotePlaceholder": "t.ex. tillgänglig från augusti, föredrar 2-veckorsrotationer",
-        "availableFrom": "Tillgänglig från (ÅÅÅÅ-MM-DD)",
+        "availableFrom": "Tillgänglig från",
         "demandDescription": "Beskriv förfrågan",
         "demandDescriptionPlaceholder": "T.ex.: behöver 4 murare i Kaunas från augusti, 3 månaders arbete, erfarenhet krävs",
         "demandRole": "Roll",
@@ -14916,7 +14905,6 @@
       "navProfile": "Profil",
       "clarifyWorkLog": "Vilken dag och hur länge arbetade du? Till exempel: ”I dag 8–17, 30 min rast, monterade fönster”.",
       "calendarHint": "Du hittar din plan under fliken ”Kalender”.",
-      "messagesHint": "Här är dina meddelanden – länken nedan öppnar dem.",
       "reminderBlocked": "Jag kan inte skicka påminnelser ännu – det finns ingen påminnelsefunktion på plats, så jag skapar ingen låtsad påminnelse. Jag lägger till det när det aktiveras.",
       "switchContextPersonal": "personligt utrymme",
       "switchContextPick": "I vilket sammanhang vill du arbeta?",
@@ -14925,7 +14913,6 @@
       "switchContextFailed": "Bytet gick inte igenom – ditt aktiva sammanhang är oförändrat.",
       "switchContextUnavailable": "Det går inte att byta sammanhang just nu.",
       "translateBlocked": "Jag har ingen riktig översättningsmotor ännu, så jag låtsas inte översätta. Du ser meddelandet på originalspråket; när översättning aktiveras lägger jag till båda texterna.",
-      "writeEmployerHint": "Du skriver till en arbetsgivare utifrån ett specifikt behov: visa först intresse, sedan öppnas konversationen.",
       "experiencesEligible": "Jag hittade avslutade samarbeten som du kan beskriva. Välj vilket.",
       "experiencesAllSubmitted": "Du har redan beskrivit alla avslutade samarbeten. Ett samarbete, en upplevelse.",
       "experiencesNothingYet": "Det finns inget avslutat samarbete att beskriva ännu. En upplevelse bygger på verkligt arbete som har avslutats.",
@@ -15109,6 +15096,48 @@
         "notInCompany": "Poster i arbetsjournalen är dina egna. Byt till ditt personliga utrymme och säg det igen.",
         "chipEdit": "Rätta posten"
       },
+      "capabilityDoor": {
+        "leaveTitle": "Avbryta din ledighetsansökan?",
+        "leaveBody": "{type}, {days} — nuvarande status: {status}.",
+        "leaveDone": "Ledighetsansökan avbruten.",
+        "correctTitle": "Flytta din senaste post till {date}?",
+        "correctBody": "”{text}” — nu {date}. Den tidigare versionen finns kvar i historiken som rättad.",
+        "correctDone": "Posten flyttad till {date}.",
+        "projectTitle": "Ändra status för ”{title}” till ”{state}”?",
+        "projectNow": "Nuvarande status: {state}.",
+        "projectFinal": "Ett slutfört projekt kan inte öppnas igen; dess aktiva tilldelningar avslutas och finns kvar i historiken.",
+        "projectDone": "”{title}” har nu status ”{state}”.",
+        "closeTitle": "Stänga behovet ”{title}”?",
+        "closeBody": "Det kan öppnas igen senare.",
+        "closeDone": "Behovet stängt.",
+        "reopenTitle": "Öppna behovet ”{title}” igen?",
+        "reopenDone": "Behovet öppnat igen.",
+        "withdrawTitle": "Dra tillbaka ert erbjudande ”{title}”?",
+        "withdrawBody": "Nuvarande status: {status}. Behovets ägare ser det som återkallat.",
+        "withdrawDone": "Erbjudandet återkallat.",
+        "confirm": "Bekräfta",
+        "dismiss": "Inte nu",
+        "dismissed": "Inget ändrades.",
+        "chooseLeave": "Vilken ledighetsansökan?",
+        "chooseProject": "Vilket projekt?",
+        "chooseNeed": "Vilket behov?",
+        "chooseOffer": "Vilket erbjudande?",
+        "askStatus": "Vilken status ska ”{title}” få?",
+        "noneLeave": "Du har ingen aktuell ledighetsansökan som kan avbrytas.",
+        "noneCorrect": "Din senaste post är redan daterad {date}.",
+        "noneProject": "Inget projekt kan ta emot den ändringen just nu.",
+        "noneClose": "Det finns inget öppet behov att stänga.",
+        "noneReopen": "Det finns inget stängt behov att öppna igen.",
+        "noneWithdraw": "Du har inget erbjudande som fortfarande kan dras tillbaka.",
+        "nameIt": "Det finns flera — säg vilket med dess namn.",
+        "notNamed": "Jag hittade inget med det namnet.",
+        "notFound": "Det finns inte längre. Inget ändrades.",
+        "invalidTransition": "”{title}” har status ”{state}” och kan inte ändras så.",
+        "expired": "Något ändrades under tiden, så inget gjordes.",
+        "failed": "Det gick inte; inget ändrades.",
+        "again": "Försök igen",
+        "unclear": "Säg vad som ska ändras och vilket — till exempel vilken ledighetsansökan som ska avbrytas."
+      },
       "currentWork": {
         "now": "Du arbetar för närvarande med: {list}.",
         "none": "Du har ingen aktiv arbetsrelation med en organisation just nu – poster hamnar i din personliga journal.",
@@ -15162,11 +15191,8 @@
         "status_blocked": "blockerad"
       },
       "pay": {
-        "understoodRange": "Uppfattat: löneanspråk {min}–{max} € per månad. Jag har fyllt i siffrorna på ditt arbetskort – kontrollera och spara. Inget ändras förrän du sparar.",
-        "understoodMin": "Uppfattat: löneanspråk minst {min} € per månad. Jag har fyllt i siffran på ditt arbetskort – kontrollera och spara. Inget ändras förrän du sparar.",
-        "understoodMax": "Uppfattat: löneanspråk upp till {max} € per månad. Jag har fyllt i siffran på ditt arbetskort – kontrollera och spara. Inget ändras förrän du sparar.",
-        "notMonthly": "Ditt arbetskort anger månadslön i euro, och du angav ett tim- eller dagpris. Ange vad det blir per månad och spara.",
-        "askFigure": "Öppnar ditt arbetskort – ange ditt löneanspråk per månad (från/till) och spara.",
+        "understood": "Uppfattat: löneanspråk {pay}. Jag har fyllt i siffran på ditt arbetskort – kontrollera och spara. Inget ändras förrän du sparar.",
+        "askFigure": "Öppnar ditt arbetskort – ange ditt löneanspråk (från/till) och spara.",
         "notInCompany": "Ditt löneanspråk är din egen uppgift, inte företagets. Byt till ditt personliga utrymme och säg det igen."
       },
       "findWorkInCompanyContext": "Att söka jobb är din egen handling — i företagsutrymmet kör jag den inte. Byt till ditt personliga utrymme och fråga igen.",
@@ -15208,6 +15234,10 @@
       "newJobsNoProfile": "För att visa nya jobb behöver jag först din profil.",
       "newJobsUnavailable": "Nya jobb kunde inte kontrolleras just nu. Försök igen senare.",
       "openConversationOpening": "Öppnar samtalet med {name}.",
+      "mapOpening": "Jag öppnar kartan: {what}.",
+      "mapOpeningPlain": "Jag öppnar kartan.",
+      "mapUnreadPlace": "Jag förstod inte platsen ”{words}”.",
+      "mapUnreadTime": "Jag kan inte ställa in tiden ”{words}” på kartan.",
       "openConversationNone": "Jag hittade inte den personen bland dina samtal eller i ditt team. Dina meddelanden finns under meddelanden.",
       "openConversationWhich": "Vilken person menar du?",
       "openConversationNoPermission": "Jag kan inte öppna ett samtal med {name} — du har inte behörighet.",
@@ -15216,9 +15246,7 @@
       "alsoWorkLog": "Jag förstod också att du arbetade i dag – kontrollera och spara det i din arbetsjournal:",
       "serviceNeedHint": "Det är ett jobb som ska göras — jag visar vem som erbjuder den tjänsten.",
       "chipServiceRequests": "Hitta en tjänst",
-      "commercialHint": "Dina offerter och kontrakt finns på ett ställe och tjänsteförfrågningar på ett annat. Jag öppnar dem bara – härifrån skickas, godkänns eller undertecknas ingenting.",
       "chipCommercial": "Offerter och kontrakt",
-      "billingPlanHint": "Din plan, prenumerationens status och betalningar finns på kontosidan. Jag kan visa dem; att beställa, betala eller säga upp gör du alltid själv där.",
       "chipBillingPlan": "Öppna plan och prenumeration",
       "findPartnersDoors": "Det här är en sökning efter affärspartners, inte efter jobb. Den går via den befintliga marknadsplatsen — välj var du vill börja.",
       "findPartnersPickCompany": "Affärspartners söks på ett företags vägnar. Vilket företag menar du?",
@@ -15250,7 +15278,6 @@
       "interestInboxAmbiguous": "Det kan betyda två saker — vilken av dem vill du ha?",
       "chipInterestOnMyNeeds": "Intresse för mina förfrågningar",
       "chipMyOwnInterest": "Mitt eget intresse",
-      "lmcHint": "Ditt LMC-saldo och hela historiken över rörelser finns på ett ställe.",
       "chipLmc": "Öppna LMC",
       "briefLearner": "Du är inskriven vid {organization}. Praktik och lärande som du registrerar här räknas som belägg.",
       "briefLearnerUnnamed": "Du är inskriven som studerande. Praktik och lärande som du registrerar här räknas som belägg.",
@@ -15297,9 +15324,7 @@
       "chipProposeFor": "Föreslå en kandidat",
       "userClientDemand": "Visa kundförfrågningar",
       "userProposalStatus": "Hur går det för mina förslag?",
-      "learningCompassHint": "Din lärandekompass – inriktning, saknade färdigheter och passande möjligheter:",
       "chipLearningCompass": "Lärandekompass",
-      "journalNumbersHint": "Ditt arbete i siffror – timmar, huvudsaklig aktivitet, färdigheter och inriktningar – finns i arbetsjournalen:",
       "chipJournalNumbers": "Arbete i siffror",
       "photosRecent": "Jag hittade foton som är lagrade i din journal – visar {count} av {total}. De förvaras tillsammans med dina journalposter.",
       "photosNone": "Jag hittar inget lagrat foto i din journal just nu. Ett foto sparas tillsammans med en journalpost – öppna galleriet för att kontrollera; om det inte finns där slutfördes inte uppladdningen.",
@@ -15371,9 +15396,7 @@
       "documentAddIntro": "Låt oss registrera dokumentet: typ, land och giltighet. Filen kan du bifoga direkt efter att du sparat.",
       "documentAddDone": "Dokument registrerat. Så här ser din beredskap ut nu:",
       "documentAddUnavailable": "Dokumentkatalogen kunde inte läsas in just nu — registrera dokumentet i dokumentcentret.",
-      "cvExportHint": "Ditt verifierade CV — ett blad med det systemet verkligen vet. Öppna det och skriv ut till PDF.",
       "chipCvSheet": "Öppna CV-bladet",
-      "cvViewHint": "Här är ditt CV – det systemet vet om dig i dag. Öppna och titta; inget laddas upp och inget ändras.",
       "cvChooseAsk": "Vad vill du göra med ditt CV? Jag kan visa det, ta emot en ny fil eller öppna din profil – CV:t byggs utifrån den.",
       "cvStateSubstantive": "Du har redan ett CV. Arbetshistorik: {work}. Färdigheter: {skills}, varav {confirmed} bekräftade. Bekräftade arbetsposter: {proof}. Inget har laddats upp och inget har ändrats – öppna och titta.",
       "cvStateStarted": "Ditt CV är påbörjat, men det innehåller ingen arbetshistorik och inget bekräftat arbete ännu. Just nu innehåller det: färdigheter {skills}, utbildning {education}, certifikat {certificates}, språk {languages}.",
@@ -15561,6 +15584,13 @@
       "moveDone": "Flyttad: tilldelad det nya projektet, den tidigare tilldelningen avslutad.",
       "moveDonePartial": "Tilldelad det nya projektet, men den tidigare tilldelningen kunde inte avslutas — personen finns på båda; avsluta den i projektpanelen.",
       "moveFailed": "Flytten misslyckades — inget ändrades.",
+      "moveViaTeamOnly": "{name} är på ”{from}” via teamet {team}. En teamtilldelning ändras på projektsidan.",
+      "moveViaTeamOnlyNow": "Personen är nu bara på projektet via ett team. En teamtilldelning ändras på projektsidan. Inget ändrades.",
+      "moveStaysViaTeamLine": "Stannar på ”{from}” via teamet {team}.",
+      "moveStillViaTeam": "Stannar på det tidigare projektet via teamet {team}.",
+      "moveTeamUnnamed": "(utan namn)",
+      "moveTeamUnknownLine": "Det är okänt om personen stannar på ”{from}” via ett team.",
+      "moveStillViaTeamUnknown": "Det är okänt om personen stannar på det tidigare projektet via ett team.",
       "chipMovePrefix": "Flytta till",
       "briefInvitations": "{who} {count, plural, one {har bjudit in dig (# inbjudan)} other {har bjudit in dig (# inbjudningar)}}.",
       "chipInvitations": "Inbjudningar",
@@ -15683,11 +15713,8 @@
       "addedSkillPrefix": "Färdighet tillagd",
       "strengthenedSkillPrefix": "Färdighet stärkt",
       "pendingConfirmPrefix": "Väntar på din bekräftelse",
-      "cvUpdatedNote": "Ditt CV innehåller nu färdigheterna från den här posten.",
-      "livingCvNote": "Den här posten räknas nu i ditt Levande CV som registrerat arbete – skriven av dig, ännu inte bekräftad av någon.",
+      "livingCvNote": "Registrerat, ännu inte bekräftat",
       "viewLivingCv": "Öppna ditt Levande CV",
-      "comeBackNote": "I morgon kan du lägga till den dagens arbete också – en mening räcker.",
-      "matchingNote": "Jobbrekommendationer räknas om utifrån dina uppdaterade färdigheter nästa gång du visar dem.",
       "viewOpportunities": "Visa uppdaterade möjligheter",
       "pipelineFailedNote": "Igenkänning av färdigheter misslyckades den här gången — posten är sparad; du kan köra igenkänningen igen i journalen."
     },
@@ -15856,7 +15883,6 @@
       "fieldSkills": "Färdigheter",
       "fieldDemands": "Öppna förfrågningar",
       "fieldWorkspace": "Arbetsyta",
-      "fieldProject": "Behov",
       "unitKindNeed": "öppet behov",
       "unitKindProject": "projektbehov",
       "evalDemand": "Efterfrågan",
@@ -15872,8 +15898,7 @@
       "evalSkillsUnresolved": "{count} färdighets-id kunde inte kopplas till ett namn.",
       "evalNoJudgement": "Detta är en deterministisk förklaring av filtret, inte en bedömning: här påstås ingenting om projektets attraktivitet, sannolikhet att lyckas eller lämplighet.",
       "findPeople": "Hitta matchande personer",
-      "peopleNotYet": "Matchning av personer är inte levererad ännu – det är nästa mål. Detta är sammanhanget som förs vidare:",
-      "openCandidates": "Se matchande personer för det här behovet",
+      "openNeed": "Öppna förfrågan",
       "workspacePersonal": "Personligt utrymme",
       "missing": {
         "city": "stad",
@@ -15994,7 +16019,7 @@
       "pulseTitle": "Vad som händer",
       "pulseToday": "Poster i dag",
       "pulseEvidence": "Belägg",
-      "pulseEvidenceValue": "{entries, plural, one {# post} other {# poster}} · {photos, plural, one {# foto} other {# foton}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# post} other {# poster}}</list> · <gallery>{photos, plural, one {# foto} other {# foton}}</gallery>",
       "pulseTasks": "Uppgifter",
       "pulseTasksValue": "{open} öppna · {overdue} försenade",
       "pulseReadiness": "Beredskap",
@@ -16538,7 +16563,6 @@
     "panel": {
       "regionLabel": "Sammanhang",
       "workTitle": "Ditt arbete just nu",
-      "workHeadline": "Det här säger dina egna registreringar om just nu.",
       "workHeadlineQuiet": "Inget är planerat i ditt tidsfönster, och inget är försenat.",
       "loading": "Läser…",
       "close": "Stäng",
@@ -16555,6 +16579,7 @@
       "sectionHistory": "Historik",
       "sectionRelated": "Relaterat",
       "sectionActions": "Åtgärder",
+      "sectionDescription": "Beskrivning",
       "requirementMissing": "Saknas:",
       "contactNote": "Kontakt sker via LabourMarket.ai. Inga direkta kontaktuppgifter visas här.",
       "unavailableNoWorker": "Detta öppnas när du har en arbetstagarprofil.",
@@ -16563,6 +16588,7 @@
       "unavailableUnknownType": "Den här typen av objekt kan inte öppnas här ännu.",
       "unavailableWorkContext": "Din plan kunde inte läsas just nu.",
       "unavailableGeneric": "Detta kunde inte läsas just nu.",
+      "unavailablePersonOffRoster": "Den här personens uppgifter öppnas från organisationens teamlista.",
       "historyInterest": {
         "interested": "Du visade intresse.",
         "reviewed": "Företaget har granskat ditt intresse.",
@@ -16591,8 +16617,7 @@
       "suggestOverdue": "{count, plural, one {# uppgift har passerat sitt förfallodatum} other {# uppgifter har passerat sitt förfallodatum}}.",
       "suggestLogToday": "Du arbetar i dag och inget är registrerat ännu.",
       "suggestReserve": "En tidsfrist infaller i morgon, och i morgon är nästan ledig.",
-      "suggestReserveNamed": "”{label}” ska vara klar i morgon, och i morgon är nästan ledig.",
-      "suggestBasis": "Utifrån din egen kalender och dina egna uppgifter."
+      "suggestReserveNamed": "”{label}” ska vara klar i morgon, och i morgon är nästan ledig."
     },
     "ai": {
       "dimension": {
@@ -16678,6 +16703,8 @@
       "orgJournalWindow_month": "Under 30 dagar",
       "orgJournalTotals": "{window} registrerade teamet {hours} h ({entries} poster, personer: {workers}); bekräftat av chef {confirmed} h; poster som väntar på granskning: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} h ({entries} poster)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# post utan tidslängd} other {# poster utan tidslängd}}",
+      "orgJournalTotalsNoHours": "{window} registrerade teamet {entries, plural, one {# post} other {# poster}} (personer: {workers}); poster bekräftade av chef: {confirmed}; poster som väntar på granskning: {awaiting}.",
       "orgJournalEmpty": "{window} finns inga poster i teamets arbetsjournal.",
       "orgJournalUnavailable": "Jag kunde inte läsa organisationens arbetsjournal – jag gissar inte.",
       "whyOrgJournal": "Utifrån organisationens arbetsjournalrapport – samma siffror som under Rapporter.",
@@ -16708,6 +16735,7 @@
       "wiSkillNoEntries": "{period}: ingen post är kopplad till denna färdighet.",
       "chipSkillEntries": "Poster med {skill}",
       "wiActivityHours": "{activity}: {hours} h av {total} h registrerade ({period}), {entries, plural, one {# post} other {# poster}}; senast {day}.",
+      "wiSubjectNothing": "{subject}: inget registrerat under detta {period}.",
       "wiSubjectNone": "{subject}: inget registrerat under detta {period} — totalt {total} h registrerade fördelat på {entries, plural, one {# post} other {# poster}}.",
       "wiSkillsNone": "{period}: {total} h registrerade fördelat på {entries, plural, one {# post} other {# poster}}, men ingen timme är ännu tillskriven en färdighet — koppla färdigheter till dina poster så räknas de.",
       "wiSkillsIntro": "{period}: {attributed} h tillskrivna färdigheter av {total} h registrerade ({entries, plural, one {# post} other {# poster}}). Mest använda:",
@@ -16839,6 +16867,7 @@
     "evidenceSelfConfirmed": "Du bekräftade detta själv — inte oberoende bekräftat",
     "evidenceClientAccepted": "Godkänt av kunden — inte bekräftat av en arbetsgivare",
     "employerConfirmed": "Bekräftat av {org}, {date}",
+    "employerConfirmedUnnamed": "Bekräftat av en arbetsgivare, {date}",
     "employerConfirmedNoDate": "Bekräftat av en arbetsgivare",
     "systemDerived": "Härlett från: {source}"
   },
@@ -17061,9 +17090,8 @@
   },
   "personalWorkspace": {
     "title": "Mitt utrymme",
-    "intro": "Här sätter du samman din arbetsprofil, ser vad som redan är känt om dig och vad som är nästa vettiga steg. Själva arbetet börjar i samtalet nedan.",
     "workProfile": "Min arbetsprofil",
-    "unverifiedNote": "Det här är vad du själv berättar om dig. Ännu inte granskat av en människa — och det är helt okej.",
+    "unverifiedNote": "Angivet av dig, inte granskat",
     "dimension": {
       "whatICanDo": "Vad jag kan",
       "whatIAmLookingFor": "Vad jag söker",
@@ -17076,7 +17104,7 @@
       "label": "Arbetsberedskap",
       "known": "Redan angett:",
       "next": "Viktigast nu:",
-      "complete": "Alla {count} områden på ditt arbetskort är angivna. Dokument och väntande förfrågningar räknas separat.",
+      "complete": "Alla {count} områden angivna",
       "unavailable": "Arbetsberedskapen kunde inte visas just nu. Samtalet fungerar som alltid."
     },
     "action": {
@@ -17174,7 +17202,6 @@
   },
   "approvals": {
     "title": "Godkännanden",
-    "intro": "Godkännandeförfrågningar i dina organisationer: skicka in en förfrågan, besluta om det som väntar på dig och följ varje runda.",
     "unavailable": "Inte tillgängligt just nu.",
     "honestNote": "Beslut här stannar inne i produkten. Inget skickas via e-post eller någon annanstans — uppdateringar syns på den här sidan och i notisklockan.",
     "loadError": "En del av godkännandedata kunde inte läsas in just nu. Det du ser är äkta men kan vara ofullständigt.",
@@ -17387,7 +17414,6 @@
   },
   "timesheets": {
     "title": "Tidrapporter",
-    "intro": "Timdokument per period, härledda ur din arbetsjournal. Timmar redigeras alltid i journalen; en tidrapport är en fryst kopia som skickas för godkännande.",
     "needsMigration": "Inte tillgängligt just nu.",
     "readError": "En del av tidrapportdata kunde inte läsas in just nu.",
     "noLines": "Inga registrerade timmar under den här perioden ännu. Anteckna ditt arbete i journalen och uppdatera.",
@@ -17414,8 +17440,7 @@
     },
     "mine": {
       "title": "Mina tidrapporter",
-      "derivedNote": "Varje rad kommer från dina journalposter. För att rätta timmar redigerar du journalposten och trycker på Uppdatera.",
-      "empty": "Inga tidrapporter ännu. Välj en organisation och en period för att skapa den första.",
+      "empty": "Inga tidrapporter ännu.",
       "noOrganizations": "Du är ännu inte kopplad till någon organisation, så det finns ingenstans att lämna in timmar."
     },
     "create": {
@@ -17423,8 +17448,7 @@
       "unnamedOrganization": "Organisation utan namn",
       "periodStart": "Periodens början",
       "periodEnd": "Periodens slut",
-      "action": "Skapa tidrapport",
-      "hint": "En period omfattar högst 31 dagar och får inte överlappa en annan tidrapport för samma organisation."
+      "action": "Skapa tidrapport"
     },
     "actions": {
       "refresh": "Uppdatera från journalen",
@@ -17472,9 +17496,18 @@
       "not_found": "Tidrapporten hittades inte.",
       "limit_reached": "För många öppna tidrapporter — lämna in eller ta bort befintliga först.",
       "error": "Något gick fel. Inget sparades.",
-      "schedule_saved": "Schemat har sparats."
+      "schedule_saved": "Schemat har sparats.",
+      "unconfirmed": "Det är okänt om schemat har sparats. Kontrollera det bland tidrapporterna."
     },
     "taskAmbiguous": "{count} uppgifter kopplade — timmarna är inte hänförda till en enskild uppgift",
+    "rules": {
+      "title": "Automatiseringar",
+      "lastRun": "Senaste körning: {date} ({zone})",
+      "disabled": "Inaktiverat",
+      "savedSearch": "Sparad sökning",
+      "accessEnded": "Du har inte längre åtkomst till den här organisationen.",
+      "turnOff": "Inaktivera"
+    },
     "schedule": {
       "title": "Automatiska tidrapporter",
       "consent": "Skicka mitt registrerade arbete från föregående dag, sju dagar eller kalendermånad till valt godkännandeflöde. Arbete godkänns inte automatiskt.",
@@ -17754,7 +17787,6 @@
   },
   "lifecycle": {
     "title": "Anställningens livscykel",
-    "intro": "Onboarding, provanställning, förändringar, offboarding och avslut för organisationens anställningar — med checklistor och full historik.",
     "unavailable": "Inte tillgängligt just nu.",
     "honestNote": "Allt här stannar i produkten. Att bocka av ett steg registrerar bara vem som bekräftade vad och när — inget skickas någonstans.",
     "loadError": "Vissa livscykeldata kunde inte läsas in just nu. Det du ser är verkligt men kan vara ofullständigt.",
@@ -18483,7 +18515,12 @@
     "correct": "Rätta",
     "correctCancel": "Avbryt",
     "correctHint": "När du sparar skapas en ny post och den ursprungliga behålls bredvid — inget raderas.",
-    "rejectedNotCounted": "avvisad, räknas inte"
+    "rejectedNotCounted": "avvisad, räknas inte",
+    "exportLink": "Ladda ner arbetstagarnas timmar",
+    "noWorkers": "Ingen arbetstagare är ansluten till företaget ännu.",
+    "unconnected": "Importerade men ännu inte anslutna: {count, plural, one {# person} other {# personer}}.",
+    "unconnectedError": "Antalet importerade personer kunde inte läsas in.",
+    "inviteWorkers": "Bjud in arbetstagare"
   },
   "oauthConsent": {
     "title": "Bekräfta åtkomst",
@@ -18529,11 +18566,12 @@
     "draftSummaryWithSite": "Utkast i Arbetsjournalen för {date} på {site}: ”{notes}”. Inget har sparats ännu — om du bekräftar sparas exakt denna post.",
     "draftChooseContext": "Denna post kan höra till mer än ett arbetssammanhang: {options}. Vilket ska den gå till?",
     "draftContext": "Sammanhang: {context}.",
-    "confirmSummary": "Journalposten har sparats. Färdighetsigenkänning: {added} tillagda, {strengthened} förstärkta, {reviewNeeded} väntar på granskning."
+    "confirmSummary": "Journalposten har sparats. Färdighetsigenkänning: {added} tillagda, {strengthened} förstärkta, {reviewNeeded} väntar på granskning.",
+    "hoursDraftSummary": "Redo att registrera: {hours} h för {worker} den {date} på {site}, för {org}. Inget har sparats ännu. Din bekräftelse krävs.",
+    "hoursRecorded": "Registrerat: {hours} h för {worker} den {date} på {site}."
   },
   "notificationPrefs": {
     "title": "Aviseringar",
-    "intro": "Välj vilka aviseringar som når dig, per typ och kanal. Aviseringar i appen är på tills du stänger av dem.",
     "inAppHeader": "I appen",
     "emailHeader": "E-post",
     "emailConsentNote": "E-post är avstängt som standard — det skickas bara för de typer du slår på här.",
@@ -18580,7 +18618,6 @@
   "evidenceImport": {
     "eyebrow": "Historiska arbetsbelägg",
     "title": "Importera arbetshistorik",
-    "intro": "För in en organisations egna register — tidrapporter, projektloggar, utbildningsregister — i plattformen som belägg, där varje faktum från källan hålls åtskilt från varje slutsats.",
     "actingFor": "Agerar för",
     "nothingWrittenYet": "Inget har skrivits ännu. Du ser exakt vad som skulle registreras innan något sparas.",
     "context": {
@@ -19159,11 +19196,10 @@
   },
   "organizationRoster": {
     "title": "Personer som denna organisation har registrerat",
-    "intro": "Alla som förts in via en import eller lagts till vid matchning av en källa. Detta är vad din organisation har registrerat — det är inte en lista över konton på plattformen.",
     "actingFor": "Agerar för",
     "count": "{count, plural, one {# person} other {# personer}} i personallistan.",
     "truncated": "Visar de första {limit}.",
-    "empty": "Ingen finns i personallistan ännu. Läsningen fungerade — personallistan är verkligen tom.",
+    "empty": "Listan är tom",
     "emptyAction": "För in dina personer",
     "meaning": "Ett namn här betyder att din organisation går i god för den personen. Det betyder inte att personen har ett konto, och det betyder inte att personen har godkänt något.",
     "linkState": {
@@ -19322,7 +19358,73 @@
     "ledgerUnknown": "kunde inte läsas",
     "ledgerNone": "inget under denna period ({period})",
     "ledgerFigures": "{hours} h · {rows, plural, one {# rad} other {# rader}} · {days, plural, one {# dag} other {# dagar}}",
-    "rule": "Journalens siffror och organisationens register är två registreringar av samma arbete, visade sida vid sida och aldrig sammanlagda. En timregistrering anger när och hur mycket, inte vad — den kopplas inte till någon färdighet."
+    "rule": "Journalens siffror och organisationens register är två registreringar av samma arbete, visade sida vid sida och aldrig sammanlagda. En timregistrering anger när och hur mycket, inte vad — den kopplas inte till någon färdighet.",
+    "period": {
+      "title": "Teamets arbete",
+      "teamLabel": "Team eller organisation",
+      "wholeOrganization": "Hela organisationen",
+      "periodLabel": "Tidsperiod",
+      "periods": {
+        "month": "Denna månad",
+        "last-month": "Förra månaden",
+        "three-months": "Denna månad och de två föregående",
+        "custom": "Valda datum"
+      },
+      "from": "Från",
+      "to": "Till",
+      "show": "Visa",
+      "datesNeeded": "Ange periodens första och sista dag",
+      "nobody": "Inga personer här",
+      "unread": "Kunde inte läsas",
+      "hours": "{value} tim",
+      "atLeast": "minst {value}",
+      "recorded": "Registrerat",
+      "confirmed": "Varav bekräftat av andra",
+      "entries": "{count, plural, one {# post} other {# poster}}",
+      "peopleRecorded": "Med poster",
+      "ofPeople": "{count} av {total}",
+      "people": "{count, plural, one {# person} other {# personer}}",
+      "bound": "Visar {shown} av {total} personer",
+      "boundAtLeast": "Visar {shown} av minst {total} personer",
+      "outside": "{count, plural, one {# teammedlem finns} other {# teammedlemmar finns}} inte i den här organisationens personallista",
+      "planTitle": "Plan och registrerat arbete",
+      "planned": "Planerat",
+      "daysNoHours": "{count, plural, one {# dag utan timmar} other {# dagar utan timmar}}",
+      "recordedSamePeople": "Registrerat av samma personer",
+      "skillsTitle": "Färdigheter i det registrerade arbetet",
+      "fromEntriesRead": "utifrån de lästa posterna",
+      "peopleTitle": "Personer",
+      "confirmedShort": "bekräftat {value}",
+      "notKnownCut": "Okänt: alla poster lästes inte",
+      "plannedShort": "planerat {value}",
+      "days": "{count, plural, one {# dag} other {# dagar}}",
+      "untimedPeople": "{count, plural, one {# person} other {# personer}} med poster utan timmar"
+    },
+    "compare": {
+      "title": "Jämför efter behov",
+      "needLabel": "Behov",
+      "choose": "Välj",
+      "teamALabel": "Första teamet",
+      "teamBLabel": "Andra teamet",
+      "show": "Jämför",
+      "pick": "Välj ett behov och två olika team",
+      "unread": "Kunde inte läsas",
+      "noDates": "Behovet anger inga datum",
+      "dateFrom": "från {from}",
+      "requirementsTitle": "Behovets krav",
+      "nobody": "Ingen post om den här färdigheten",
+      "unreadPeople": "{count, plural, one {# person} other {# personer}} kunde inte läsas",
+      "availabilityTitle": "Tillgänglighet på behovets datum",
+      "away": "Frånvarande: {dates}",
+      "committed": "Tilldelad: {dates}",
+      "committedFrom": "Tilldelad från {from}",
+      "committedUndated": "Tilldelad utan datum",
+      "nothingRecorded": "Inget registrerat",
+      "unknown": "Okänt",
+      "noStatedNeeds": "Inget öppet behov anger krav",
+      "needsBound": "Från de {count} senaste öppna behoven",
+      "outsideCatalogue": "{count, plural, one {# krav finns} other {# krav finns}} inte i färdighetskatalogen"
+    }
   },
   "countryReadiness": {
     "heading": "Vad detta land kräver av dig",
@@ -19421,7 +19523,6 @@
     "settings": "Inställningar",
     "pages": {
       "now": {
-        "subtitle": "Vad som händer, vad som kräver ditt beslut och vart du går härnäst.",
         "primaryActions": "Huvudåtgärder",
         "newProject": "Nytt projekt",
         "invite": "Bjud in en person",
@@ -19429,7 +19530,6 @@
       },
       "people": {
         "title": "Personer och team",
-        "subtitle": "Vem som arbetar med dig, vem som är ledig, vem som behöver uppmärksamhet – och hur du tar in personer.",
         "summary": "{active} aktiva · {pending} väntande inbjudningar · {members} medlemmar · {review} granskar journaler",
         "summaryWithoutInvitations": "{active} aktiva · {members} medlemmar · {review} granskar journaler",
         "booked": {
@@ -19442,18 +19542,14 @@
           "inviteExit": "Bjud in att ansluta som anställd",
           "error": "De bokade personerna kunde inte läsas just nu. Inget här påstår att ingen är bokad."
         },
-        "summaryInvitationsUnread": "{active} aktiva · väntande inbjudningar kunde inte läsas · {members} medlemmar · {review} granskar journaler",
-        "moreToolsHint": "Import av personer, organisationens register, granskning av medlemmar, anställning"
+        "summaryInvitationsUnread": "{active} aktiva · väntande inbjudningar kunde inte läsas · {members} medlemmar · {review} granskar journaler"
       },
       "needs": {
         "title": "Personalbehov",
-        "subtitle": "Vad du saknar, vad du redan har efterfrågat och var matchningen sker.",
-        "matchingDoor": "Matchning och kandidater",
-        "matchingNote": "Vem som passar dina behov, vem som har anmält intresse och vilket utbud som är ledigt."
+        "matchingDoor": "Matchning och kandidater"
       },
       "partners": {
         "title": "Kunder och partner",
-        "subtitle": "Vem du arbetar med: kunder, bemanningsföretag och delade behov.",
         "empty": "Inga kund- eller partnerrelationer ännu. Ett bemanningsföretag kan bjuda in dig till samarbete – dess förslag visas här.",
         "unavailable": "Partnerkopplingarna kunde inte läsas in. Det betyder inte att det inte finns några – försök igen.",
         "invitationAccepted": "Inbjudan accepterad. Bekräfta bemanningsföretagets kopplingsförfrågan nedan med ditt företag."
@@ -19465,9 +19561,7 @@
       },
       "history": {
         "title": "Dataimport och historik",
-        "subtitle": "Ladda upp historiska arbetsdata – personer, arbetsplatser, datum och timmar förbereds från filen; du bekräftar.",
         "hoursGridTitle": "Månatligt timrutnät",
-        "hoursGridNote": "Samma import förstår månadsrutnätet (person × dag). Den dagliga timregistreringen finns i området för arbetstimmar.",
         "hoursDoor": "Arbetstimmar",
         "evidenceReportsDoor": "Beläggrapporter",
         "imports": {
@@ -19483,25 +19577,17 @@
         }
       },
       "settings": {
-        "title": "Organisationsinställningar",
-        "subtitle": "Identitet, verifiering, vad organisationen gör, offentlig profil och hjälp.",
-        "moreToolsHint": "Vad ni gör, offentlig företagsprofil, hjälpförfrågningar"
+        "title": "Organisationsinställningar"
       },
-      "work": {
-        "objectsIntro": "Arbetsplatser och objekt som personer, timmar och foton kopplas till."
-      },
+      "work": {},
       "needsAgency": {
-        "title": "Ditt utbud och marknadens behov",
-        "subtitle": "Vilka personer eller team du erbjuder, vad du redan har publicerat och var matchningen sker."
+        "title": "Ditt utbud och marknadens behov"
       },
       "needsSides": {
         "heading": "Vad vill du göra?",
-        "needDoor": "Publicera ett behov",
-        "needNote": "Personal eller en underentreprenör som din organisation söker.",
-        "offerDoor": "Erbjud kapacitet",
-        "offerNote": "Personer eller team som din organisation kan ställa till förfogande.",
-        "boardDoor": "Öppna behov du kan lämna erbjudande på",
-        "boardNote": "Andra organisationers behov av personal eller underentreprenörer. Erbjud din organisation som leverantör."
+        "needDoor": "Vi söker folk",
+        "offerDoor": "Vi erbjuder folk",
+        "boardDoor": "Andras behov"
       }
     },
     "needsAgency": "Utbud"
@@ -20247,7 +20333,6 @@
     "skillsTitle": "Vad ditt arbete visar",
     "next": {
       "title": "Din historia följer med dig",
-      "body": "Varje jobb du registrerar bygger på den. Ta den med till nästa möjlighet.",
       "cta": "Se vart du kan gå"
     }
   },
@@ -20271,7 +20356,6 @@
   },
   "teamDemandOffer": {
     "heading": "Erbjud det här teamet till ett behov",
-    "intro": "Erbjud teamet som en enhet mot ett öppet behov från ett verifierat företag.",
     "privacy": "Företaget ser bara fakta på teamnivå: storlek, färdigheter, tillgänglighet. Erbjudandet namnger ingen medlem och visar ingen medlemsprofil. Medlemmarna visas i ett projekt först när företaget accepterar och tilldelar teamet dit.",
     "orgPrivacy": "Företaget ser ert företags namn, ert meddelande och era villkor. Ingen person namnges förrän ni kommer överens om vem som arbetar.",
     "tooSmall": "Ett team behöver minst 2 aktiva medlemmar för att kunna erbjudas.",
@@ -20314,6 +20398,7 @@
       "already_withdrawn": "Det här erbjudandet var redan återkallat."
     },
     "refusal": {
+      "crew_not_available": "Det här arbetslaget är inte tillgängligt för det här behovet. Inget ändrades.",
       "not_authed": "Logga in igen för att fortsätta.",
       "not_authorized": "Du kan inte göra detta för det här teamet eller behovet.",
       "demand_not_offerable": "Det här behovet kan inte ta emot ett teamerbjudande (det är stängt, inte ett behov av personer, eller ditt eget).",
@@ -20324,6 +20409,8 @@
       "offer_not_accepted": "Acceptera erbjudandet innan du tilldelar teamet.",
       "demand_closed": "Det här behovet är stängt, så erbjudandet kan inte accepteras.",
       "project_not_of_demand_owner": "Välj ett av dina egna projekt.",
+      "need_unreadable": "Erbjudandet kunde inte kontrolleras just nu. Inget ändrades; försök igen.",
+      "crew_changed": "Arbetslaget i erbjudandet har ändrats. Titta på arbetslaget och bekräfta igen.",
       "project_completed": "Det här projektet är avslutat.",
       "task_not_assignable": "Den här uppgiften kan inte ta emot ett team.",
       "object_not_assignable": "Den här arbetsplatsen kan inte ta emot ett team.",
@@ -20360,7 +20447,8 @@
       "candidate_limit_reached": "Högst 10 kandidater kan föreslås på ett erbjudande.",
       "not_an_agency_offer": "Endast en bemanningsbyrås erbjudande kan ange kandidater.",
       "worker_declined": "Personen har bett att inte föreslås för det här behovet.",
-      "not_need_owner": "Bara den som publicerade behovet kan välja en kandidat."
+      "not_need_owner": "Bara den som publicerade behovet kan välja en kandidat.",
+      "agency_not_yours": "Det företaget är inte ditt bemanningsföretag."
     },
     "received": {
       "title": "Team som erbjudits för det här behovet",
@@ -20425,7 +20513,6 @@
       "orgNext": "Godkänt i princip (inget avtal). Nästa steg: kom överens om villkoren nedan och bekräfta dem båda; företaget anger sitt arbetslag; sedan börjar arbetet i ett projekt."
     },
     "orgHeading": "Erbjud vårt företag till ett öppet behov",
-    "orgIntro": "Erbjud själva företaget – era personer, er tjänst eller som underentreprenör – mot ett öppet behov. Inget arbetslag behöver skapas först.",
     "orgNotYet": "Det går inte att erbjuda hela företaget ännu. Erbjud ett arbetslag så länge.",
     "termsLegend": "Dina villkor (valfritt – du kan ändra dem senare)",
     "terms": {
@@ -20457,6 +20544,7 @@
       "propose": "Skicka villkor",
       "proposed": "Version {version} har skickats.",
       "place": "Arbetsplats",
+      "countryRequirements": "{country}: krav för arbete",
       "placePlaceholder": "t.ex. Vilnius, Žirmūnų g. 1, kundens plats",
       "confirm": "Bekräfta version {version}",
       "confirmedMine": "Bekräftat. Väntar på den andra parten.",
@@ -20499,7 +20587,6 @@
       "crewNamed": "Arbetslaget angivet.",
       "crewNamedReconfirm": "Arbetslaget är angivet. Villkoren var bekräftade för ett annat arbetslag, så båda parter bekräftar dem igen.",
       "startNeeds": "Arbetet kan börja när båda parter har bekräftat villkoren och företaget har angett sitt arbetslag.",
-      "startIntro": "Båda parter har bekräftat villkoren och arbetslaget är angivet. Välj ett av era projekt eller skapa ett nytt: laget läggs till och arbetet börjar där.",
       "projectsUnread": "Era projekt kunde inte läsas just nu. Ni kan skapa ett nytt.",
       "projectLabel": "Projekt",
       "projectNew": "Skapa ett nytt projekt",
@@ -20553,6 +20640,16 @@
       "add": "Föreslå denna person",
       "added": "Kandidaten föreslagen.",
       "unavailable": "Inte längre tillgänglig: inte på er personlista eller inte synlig för företag"
+    },
+    "agencyChoice": {
+      "heading": "Vilka bemanningsföretag som får föreslå dig",
+      "intro": "Du bestämmer om ett bemanningsföretag får föreslå dig för företag. Om du förbjuder det kan företaget inte föreslå dig igen förrän du tillåter det. Förslag och bokningar som redan gjorts ligger kvar.",
+      "allowed": "får föreslå dig",
+      "forbidden": "får inte föreslå dig",
+      "forbid": "Föreslå mig inte",
+      "allow": "Tillåt igen",
+      "savedForbidden": "Det här företaget kan inte längre föreslå dig.",
+      "savedAllowed": "Det här företaget får föreslå dig igen."
     }
   },
   "teamAssignment": {
@@ -20654,7 +20751,7 @@
       "openProfile": "Öppna personens sida"
     },
     "unavailable": "Personens historik kunde inte läsas just nu. Det betyder inte att det saknas någon.",
-    "empty": "Det finns ännu inga historikposter för den här personen. Läsningen lyckades — det finns inga.",
+    "empty": "Inga poster",
     "stats": {
       "records": "Poster",
       "hours": "Timmar enligt uppgift",
@@ -20672,12 +20769,10 @@
       "undated": "Datum inte registrerat"
     },
     "months": {
-      "title": "Angivna timmar per månad",
-      "note": "Endast poster för enstaka dagar. Periodsummor fördelas aldrig på dagar eller månader."
+      "title": "Angivna timmar per månad"
     },
     "skills": {
       "title": "Färdigheter som historiken pekar på",
-      "note": "Härlett ur organisationens historik, inte verifierat. En färdighet visas när organisationen själv har nämnt den; det är inget påstående om personen.",
       "records": "Poster: {count}",
       "empty": "Ingen färdighet nämns i de här posterna.",
       "unavailable": "Färdighetssignaler kunde inte läsas just nu. Det betyder inte att det saknas några.",
@@ -20687,7 +20782,6 @@
     "truncated": "Det finns fler poster än en vy läser. De {count} lästa visas; summorna omfattar bara dem.",
     "profile": {
       "title": "Levande profil från organisationens historik",
-      "subtitle": "Byggd av de poster som din organisation har lämnat, innan något konto finns. Rapporterat av organisationen, inte oberoende verifierat. Om personen senare gör anspråk på ett konto kopplas det utan att den här historiken ändras.",
       "unavailable": "Arbetsbilden kunde inte läsas just nu. Det betyder inte att det inte finns något arbete.",
       "fit": {
         "title": "Passform mot dina öppna behov",
@@ -20708,8 +20802,7 @@
         "employer": "Arbetsgivare",
         "years": "År",
         "skills": "Färdigheter",
-        "skillsSelf": "det personen skriver om sig själv",
-        "note": "Ett klassiskt cv slutar här: en titel, en arbetsgivare, ett spann av år."
+        "skillsSelf": "det personen skriver om sig själv"
       },
       "living": {
         "label": "LabourMarket.ai — ur registreringarna",
@@ -20717,8 +20810,7 @@
         "days": "registrerade dagar",
         "hours": "registrerade timmar",
         "span": "Dokumenterat arbete: {span}",
-        "work": "Arbetet så som registreringarna beskriver det",
-        "note": "Ur organisationens egna tidrapporter — registrerat, inte oberoende verifierat. Periodsummeringar hålls isär."
+        "work": "Arbetet så som registreringarna beskriver det"
       }
     }
   },
@@ -20863,7 +20955,6 @@
     "unavailable": "Dina organisationer kunde inte läsas just nu.",
     "eyebrow": "Organisationer och ledarskap",
     "title": "Organisationer du leder",
-    "subtitle": "Organisationer du äger eller leder, de verksamhetsperioder som angetts för dem och deras fullständiga historik.",
     "unnamed": "Organisation utan namn ännu",
     "role": {
       "owner": "Ägare",
@@ -20882,7 +20973,6 @@
       "stated": "rättslig relation angiven"
     },
     "openHistory": "Öppna verksamhetshistoriken",
-    "note": "Att leda en organisation visas separat från ditt eget arbete: organisationens timmar räknas aldrig som dina.",
     "formerly": "tidigare {names}"
   },
   "historyQuality": {
@@ -21047,11 +21137,9 @@
       "cvLink": "Öppna ditt Levande CV",
       "unlockTitle": "Nästa steg mot fler möjligheter",
       "unlock": "{skill} efterfrågas i {opens, plural, one {# jobb som passar dig} other {# jobb som passar dig}}, men finns ännu inte i din historik.",
-      "unlockAssistNote": "Om du redan gör det här arbetet, berätta det för assistenten: den förbereder en journalpost, och inget sparas förrän du bekräftar det.",
       "unlockLogWork": "Berätta för assistenten om arbetet",
       "unlockProfile": "Lägg till färdigheten i din profil",
       "learnTitle": "Lärgrupper för yrken där den här färdigheten används",
-      "learnBasis": "Lärgrupper som tar emot förfrågningar och vars program förbereder för ett yrke där den här färdigheten används.",
       "learnPrepares": "Förbereder för: {profession}",
       "learnStarts": "start {date}",
       "learnAsk": "Be om att få gå med",
@@ -21094,7 +21182,6 @@
     "start": {
       "title": "Börja här",
       "pickQuestion": "Vilket arbete gör du?",
-      "pickHelp": "Välj ditt yrke. Du ser de lediga jobben för det, vilka färdigheter de kräver och var arbetet finns.",
       "pickField": "Ditt yrke",
       "pickPlaceholder": "Välj ett yrke",
       "pickSubmit": "Visa mina jobb",
@@ -21105,14 +21192,13 @@
       "seeJobs": "Se jobben",
       "changeTrade": "Ändra eller lägg till yrke",
       "skillsTitle": "Färdigheter som jobben kräver",
-      "skillsHelp": "Tryck på en färdighet du har för att lägga till den i din profil, så att jobb som kräver den kan matcha dig.",
       "skillAdd": "Lägg till {skill} i din profil",
       "skillHeld": "i din profil",
       "skillError": "Färdigheten kunde inte läggas till. Försök igen.",
       "placesTitle": "Var arbetet finns",
       "placeJobs": "{n, plural, one {# jobb} other {# jobb}}",
       "cities": "Städer: {list}",
-      "source": "Räknat från offentliga jobbannonser på LabourMarket.ai. Det är inte hela arbetsmarknaden.",
+      "source": "Räknat från offentliga jobbannonser på LabourMarket.ai.",
       "windowNote": "Färdigheter och platser räknas över de {window} senaste annonserna."
     }
   },
@@ -21162,7 +21248,6 @@
       "recorded": "registrerat",
       "declared": "angivet"
     },
-    "focusHint": "Tryck på en linje för att följa en färdighet genom hela resan.",
     "showAll": "Visa alla",
     "horizonDetail": "{shared} av {total} i ditt arbete · {confirmed} bekräftade"
   },
@@ -21248,6 +21333,66 @@
       "free_internal_people_unknown": "Det är okänt vem mer i organisationen som är ledig."
     }
   },
+  "projectTeamView": {
+    "hours": "{n} tim",
+    "atLeast": "minst {value}",
+    "unread": "Kunde inte läsas",
+    "teamLogPerson": "I lagets logg",
+    "noEntries": "Inga poster som du kan se",
+    "entries": "{n, plural, one {# post} other {# poster}}",
+    "untimed": "{n, plural, one {# post utan tidslängd} other {# poster utan tidslängd}}",
+    "daysNoTimes": "{n, plural, one {# dag utan tider} other {# dagar utan tider}}",
+    "daysWindow": "{n, plural, one {# dag} other {# dagar}}, {from}–{to}",
+    "notPlanned": "Inget planerat",
+    "teamUnnamed": "Arbetslag",
+    "openTasks": "{n, plural, one {# öppen uppgift} other {# öppna uppgifter}}",
+    "docsMissing": "Dokument som saknas: {n}",
+    "awayUntil": "Borta till och med {date}",
+    "awayFrom": "Borta {from} – {to}",
+    "due": "senast {date}",
+    "overdue": "försenad",
+    "responsible": "Ansvarig för etappen: {stage}",
+    "role": "Roll i projektet",
+    "roleSave": "Spara",
+    "roleSaved": "Sparat",
+    "roleFailed": "Det gick inte att spara. Försök igen.",
+    "close": "Stäng",
+    "recordedHere": "Registrerat i projektet",
+    "confirmed": "Bekräftat {value}",
+    "lastEntry": "Senaste post {date}",
+    "plannedHere": "Planerat i projektet",
+    "absence": "Frånvaro",
+    "absenceNone": "Ingen godkänd frånvaro som du kan se",
+    "readiness": "Beredskap",
+    "checklistNone": "Checklistan är inte påbörjad",
+    "skills": "Bekräftade färdigheter: {n}",
+    "review": "Väntar på bekräftelse: {n}",
+    "tasksNow": "Pågående uppgifter",
+    "noTasks": "Inga öppna uppgifter",
+    "allTasks": "Alla projektets uppgifter",
+    "openPerson": "Öppna personens sida",
+    "people": "Personer",
+    "recorded": "Registrerade timmar",
+    "planned": "Planerat",
+    "plannedToDate": "Till i dag {value}",
+    "tasksDone": "Klara uppgifter",
+    "tasksNone": "Inga uppgifter",
+    "doneOf": "{done} av {total}",
+    "unnamedHours": "Lagets logg och personer som lämnat projektet",
+    "ledger": "Timregister",
+    "personUnnamed": "Personen är inte angiven",
+    "openPlan": "Öppna arbetsplanen",
+    "figuresLabel": "Hela laget",
+    "assign": "Tilldela en person",
+    "lanePeople": "{n, plural, one {# person} other {# personer}}",
+    "stageOpen": "Ingen i den här etappen",
+    "taskOpen": "Uppgift utan person",
+    "outside": "{n, plural, one {# person till utanför projektlistan} other {# personer till utanför projektlistan}}",
+    "openPlaces": "{n, plural, one {# ledig plats} other {# lediga platser}}",
+    "placementUnknown": "En del uppgifter kunde inte läsas, så etapperna kan vara ofullständiga.",
+    "unplaced": "Inte i någon etapp än",
+    "closedStages": "{n, plural, one {# avslutad etapp} other {# avslutade etapper}}"
+  },
   "projectWeekGoal": {
     "titleProject": "Veckans mål",
     "titleMine": "Dina uppgifter den här veckan",
@@ -21312,7 +21457,6 @@
   },
   "historyDuplicates": {
     "title": "Möjliga dubbletter",
-    "hint": "Granska och bestäm",
     "intro": "Det här är poster om samma person samma dag på samma arbetsplats. De kan vara verkligt separata arbeten (två skift eller uppgifter) eller samma arbete registrerat två gånger. Ingenting ändras automatiskt: om en post är en dubblett markerar du den – den räknas då inte längre men förblir synlig och kan återställas.",
     "summary": "Väntar på ditt beslut: {groups}",
     "none": "Inga möjliga dubbletter hittades.",
@@ -21635,20 +21779,41 @@
     "terms": "Jag godkänner Villkoren för betaltjänster (version {version}).",
     "termsLink": "Läs villkoren",
     "business": "Jag är behörig att binda denna organisation, som köper som företag, inte som konsument.",
-    "required": "Kryssa i båda rutorna för att gå vidare till betalningen."
+    "required": "Kryssa i båda rutorna för att gå vidare till betalningen.",
+    "addVat": "Ange ett VAT-nummer inom EU",
+    "billingAddress": "Faktureringsadress",
+    "country": "Land",
+    "street": "Gatuadress och nummer",
+    "city": "Ort",
+    "postCode": "Postnummer",
+    "vatNumber": "VAT-nummer med landskod",
+    "vatHint": "Om VIES inte kan bekräfta ett VAT-nummer från ett annat EU-land gäller vanliga momsregler. Kontrollera totalbeloppet innan du betalar.",
+    "vatError": "Kontrollera land, adress och VAT-nummer. Du kan också fortsätta utan nummer.",
+    "replaceVat": "Enligt VIES är det sparade momsnumret ogiltigt. Jag godkänner att det tas bort från framtida fakturor och fortsätter utan det.",
+    "checkoutError": "Det gick inte att starta betalningen. Kontrollera prenumerationens status innan du försöker igen.",
+    "changeError": "Det gick inte att byta abonnemang. Kontrollera nuvarande abonnemang och planerade ändringar.",
+    "vatUnavailable": "Det sparade momsnumret kunde inte kontrolleras. Det är oförändrat. Försök igen senare.",
+    "vatCorrection": "Kontakta säljaren för att rätta faktureringsuppgifterna.",
+    "pendingDowngrade": "Ett billigare abonnemang är redan inplanerat. Om du vill avbryta bytet väljer du först att behålla det nuvarande abonnemanget. Därefter kan du beställa ett annat.",
+    "scheduleUnknown": "Den planerade ändringen kunde inte uppdateras säkert. Kontrollera abonnemanget eller kontakta säljaren.",
+    "vatUnconfirmed": "VIES bekräftade inte VAT-numret. Kontrollera det och försök igen, eller fortsätt utan numret: då gäller vanliga momsregler.",
+    "vatContinue": "Fortsätt utan VAT-nummer",
+    "liveNotEnabled": "Onlinebetalning är inte öppen just nu. Inget har debiterats.",
+    "subscriptionExists": "Organisationen har redan en plan. Ladda om sidan för att se den.",
+    "termsStale": "Villkoren för betaltjänster har ändrats. Ladda om sidan och godkänn den nya versionen.",
+    "billingTaxChanged": "En betalning med andra faktureringsuppgifter är redan öppen. Du kan slutföra den, annars upphör den inom {minutes} minuter; därefter kan du beställa med de här uppgifterna."
   },
   "cvMarketReach": {
     "title": "Var ditt arbete efterfrågas",
     "summary": "{count, plural, one {# öppen platsannons} other {# öppna platsannonser}} för {profession} i {countries, plural, one {# land} other {# länder}}.",
     "none": "Inget annonseras för {profession} just nu.",
-    "derived": "Du har inte angett något yrke, så här används det som ditt registrerade arbete visar.",
-    "countriesTitle": "Länder — öppna jobben där",
+    "derived": "från poster",
+    "countriesTitle": "Länder",
     "ads": "{count, plural, one {# annons} other {# annonser}}",
-    "scopeAll": "Räknat över alla öppna annonser.",
     "scopeWindow": "Länder och färdigheter räknade över de {window} senaste annonserna.",
-    "provenTitle": "Dina styrkta färdigheter som arbetsgivare efterfrågar",
-    "onCvTitle": "På ditt CV, ännu inte bekräftade av arbete",
-    "notYetTitle": "Ofta efterfrågat, ännu inte på ditt CV",
+    "provenTitle": "Styrkta färdigheter",
+    "onCvTitle": "Ännu inte bekräftade",
+    "notYetTitle": "Inte på CV:t",
     "askedIn": "{count, plural, one {i # annons} other {i # annonser}}",
     "allJobs": "Alla jobb: {profession}",
     "openMap": "Öppna marknadskartan",
@@ -21713,6 +21878,51 @@
       "partlyPaid": "Delvis betalda fakturor (återstående belopp ej registrerat): {count}",
       "source": "Från fakturorna som registrerats under Ekonomi. Inget uppskattas.",
       "open": "Öppna ekonomi"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Divisioner",
+      "measureConfirmed": "Bekräftade timmar",
+      "measureRecorded": "Registrerade timmar",
+      "allTime": "Hela tiden",
+      "step": "Division {step} tim",
+      "toStep": "Till steget {step} tim",
+      "hours": "{hours} tim",
+      "records": "Poster",
+      "recordsOf": "Poster: {activity}",
+      "notStatedJournal": "Typ av arbete ej angiven · journal",
+      "notStatedOrganization": "Typ av arbete ej angiven · organisationers poster",
+      "notRead": "Inte läst",
+      "none": "Inga divisioner ännu",
+      "unknown": "Arbetshistoriken inte läst",
+      "unknownPartial": "Arbetshistoriken bara delvis läst"
+    },
+    "organization": {
+      "activityLabel": "Typ av arbete",
+      "people": "Personer",
+      "division": "Division {step} tim",
+      "results": "Resultat",
+      "period": {
+        "label": "Tidsperiod",
+        "month": "30 dagar",
+        "year": "365 dagar",
+        "all": "Hela tiden",
+        "until": "till {date}"
+      },
+      "measure": {
+        "confirmedHours": "Bekräftade timmar",
+        "recordedHours": "Registrerade timmar",
+        "people": "Personer",
+        "finishedProjects": "Avslutade projekt"
+      },
+      "teams": "Arbetslag",
+      "orderedByLabel": "Ordning",
+      "records": "Poster",
+      "recordsOf": "Poster: {activity}",
+      "teamsUnknown": "Arbetslagen inte lästa",
+      "empty": "Inga timmar per typ av arbete",
+      "partial": "Posterna bara delvis lästa"
     }
   }
 }

@@ -1,6 +1,8 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { BusinessHistoryOverview } from "@/components/app/organization/business-history-overview";
 
+import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
+import { CompanyTypeChip } from "@/components/app/company-type-chip";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
@@ -42,7 +44,6 @@ import { loadOrganizationLivingCv } from "@/lib/company/organization-living-cv";
 import { BusinessPublicProfilePanel } from "@/components/app/business-public-profile-panel";
 import { OrgTier1Warning } from "@/components/app/org-tier1-warning";
 import { HelpRequestPanel } from "@/components/app/help-request-panel";
-import { FeatureNote } from "@/components/app/feature-note";
 import { MembershipInvitationsPanel } from "@/components/app/membership-invitations-panel";
 import { OrganizationMembersSection } from "@/components/app/organization-members-section";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -112,7 +113,6 @@ export default async function CompanySettingsPage({
       : null;
   const tDisclosure = await getTranslations("common.disclosure");
   const tCompany = await getTranslations("roleDashboards.company");
-  const tNotes = await getTranslations("featureNotes");
   const tMembers = await getTranslations("organizationMembers");
   const tPlan = await getTranslations("accountPlan");
 
@@ -234,29 +234,18 @@ export default async function CompanySettingsPage({
     ? await getBusinessPublicSettings(orgMembers.orgId)
     : null;
 
+  const canEditIdentity =
+    employerCtx.kind === "ok" &&
+    projectOrganizationAuthority({ role: employerCtx.role, isCreator: employerCtx.isCreator }).canGovern;
+
   return (
     <div className="flex flex-col gap-6" data-testid="company-settings">
       <header className="flex flex-col gap-1">
         <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         {/* ONE canonical company profile — the workspace re-labels itself
             from companies.company_type after every save/refresh. */}
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <span
-            className="rounded-sm border border-brand-cyan/40 bg-brand-cyan/5 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-muted"
-            data-testid="company-dashboard-type-chip"
-          >
-            {tCompany(`setup.companyTypeOptions.${companyRow.companyType}`)}
-          </span>
-          {companyRow.companyType === "staffing_agency" ? (
-            <span className="text-meta text-text-muted" data-testid="company-dashboard-type-note">
-              {tCompany("typeNotes.staffing_agency")}
-            </span>
-          ) : companyRow.companyType === "client_customer" ? (
-            <span className="text-meta text-text-muted" data-testid="company-dashboard-type-note">
-              {tCompany("typeNotes.client_customer")}
-            </span>
-          ) : null}
+          <CompanyTypeChip label={tCompany(`setup.companyTypeOptions.${companyRow.companyType}`)} canEditIdentity={canEditIdentity} />
         </div>
       </header>
 
@@ -269,9 +258,10 @@ export default async function CompanySettingsPage({
       ) : null}
 
       {/* Honest data-driven status (name, verification status, what to fix). */}
-      <CompanyNextActions company={companyRow} />
+      <CompanyNextActions company={companyRow} canEditIdentity={canEditIdentity} />
 
       <CompanyReadinessSummary
+        canEditIdentity={canEditIdentity}
         company={{
           legalName: companyRow.legalName,
           country: companyRow.country,
@@ -290,7 +280,7 @@ export default async function CompanySettingsPage({
           are one tap away (owner 2026-10-10). Deep links (#company-capabilities,
           #public-business-profile) open the fold. */}
       <DetailsHashOpener targetId="settings-more" />
-      <Fold id="settings-more" title={tDisclosure("moreTools")} hint={t("moreToolsHint")} testId="settings-more">
+      <Fold id="settings-more" title={tDisclosure("moreTools")} testId="settings-more">
         {/* One plain question, several honest answers: what this organization DOES. */}
         {capabilityOrgId ? (
           <div id="company-capabilities" className="scroll-mt-20">
@@ -321,18 +311,9 @@ export default async function CompanySettingsPage({
 
         <OrgTier1Warning />
 
-        <section
-          className="card-border flex flex-col gap-2 p-4"
-          data-testid="company-dashboard-pilot-disclaimer"
-        >
-          <p className="text-sm text-text-secondary">{tCompany("pilotDisclaimer")}</p>
-        </section>
-
         {/* WAGON 10 (areas 18+19) — typed INTERNAL help requests. Creates an
             operator-visible customer_requests record; sends nothing. */}
         <HelpRequestPanel demandOptions={[]} />
-
-        <FeatureNote testId="feature-note-company">{tNotes("companySpace")}</FeatureNote>
 
       </Fold>
 

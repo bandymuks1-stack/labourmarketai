@@ -1,3 +1,4 @@
+import { STATED_PAY_COLUMNS, statedPayOf, type StatedPay, type StatedPayRow } from "@/lib/worker/stated-pay";
 import { deriveGrowthReading } from "@/lib/journal/growth-reading";
 import { readOwnConfirmedWorkTotals } from "@/lib/evidence/confirmed-work-read";
 import { withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
@@ -48,6 +49,8 @@ import {
   type ProfessionalExperience,
 } from "@/lib/journal/professional-experience";
 import { readOwnExperienceRelationships } from "@/lib/journal/professional-experience-read";
+import { deriveWorkMilestones, type WorkMilestonesReading } from "@/lib/journal/work-milestones";
+import { readFinishedProjects } from "@/lib/journal/work-milestones-read";
 import {
   certificateDocsForCv,
   projectsFromProof,
@@ -191,8 +194,7 @@ export type VerifiedCvEducation = {
  *  on the export ONLY behind the per-export privacy toggle (default OFF,
  *  never persisted) — the worker chooses whether these print. */
 export type VerifiedCvPrivateDetails = {
-  salaryMinEur: number | null;
-  salaryMaxEur: number | null;
+  pay: StatedPay | null;
   availabilityStatus: string | null;
   availableFrom: string | null;
   willingToRelocate: boolean | null;
@@ -355,6 +357,18 @@ export type VerifiedCvData = {
    * unreadable (UNKNOWN).
    */
   professionalExperience: ProfessionalExperience | null;
+  /**
+   * WORK MILESTONES (FN-2.8): the dated facts that same history states —
+   * first recorded and first confirmed work, each organization worked with,
+   * finished projects, competences first recorded or confirmed, confirmed
+   * time as the ledger holds it — each with the state of the record behind it
+   * (own record / organization's record / confirmed by another party). Printed
+   * in the achievements section beside the self-declared rows, never merged
+   * into them. Built only for the person's own screen (`own-screen`
+   * presentation): `null` = the journal was unreadable (UNKNOWN); absent for
+   * every other consumer and on hand-built models.
+   */
+  workMilestones?: WorkMilestonesReading | null;
   privateDetails: VerifiedCvPrivateDetails;
   signals: OwnTrustSignals;
   proof: VerifiedCvProofRow[];
@@ -538,7 +552,7 @@ export async function buildVerifiedCv(
         sb
           .from("workers")
           .select(
-            "salary_min_eur, salary_max_eur, availability_status, available_from",
+            `${STATED_PAY_COLUMNS}, availability_status, available_from`,
           )
           .eq("id", workerId)
           .maybeSingle(),
@@ -622,9 +636,15 @@ export async function buildVerifiedCv(
   // Every relationship of the person — jobs, ownership, management, ended
   // ones too — for the one professional-experience reading (decision 0025).
   // null = unreadable; the reading then carries the work model alone.
-  const experienceRelationships = await readOwnExperienceRelationships(supabase, user.id).catch(
-    () => null,
-  );
+  // Work milestones (FN-2.8) are built for the person's own screen only: the
+  // other consumers of this model neither show them nor pay for their read.
+  // The finished projects of the same work model ride in the same stage;
+  // null = unreadable, no milestone is invented.
+  const withWorkMilestones = presentation === "own-screen";
+  const [experienceRelationships, finishedProjects] = await Promise.all([
+    readOwnExperienceRelationships(supabase, user.id).catch(() => null),
+    withWorkMilestones ? readFinishedProjects(supabase, workIntelligence).catch(() => null) : null,
+  ]);
 
   // An ENDED relationship keeps naming its organization (owner 2026-09-29).
   const ecNamed = await withHistoricalOrgNames(
@@ -996,12 +1016,9 @@ export async function buildVerifiedCv(
     new Date(),
   );
 
-  const privBase = privBaseRes.data as {
-    salary_min_eur: number | null;
-    salary_max_eur: number | null;
-    availability_status: string | null;
-    available_from: string | null;
-  } | null;
+  const privBase = privBaseRes.data as
+    | (StatedPayRow & { availability_status: string | null; available_from: string | null })
+    | null;
   const privOpt = privOptRes.data as {
     willing_to_relocate: boolean | null;
     has_transport: boolean | null;
@@ -1051,6 +1068,24 @@ export async function buildVerifiedCv(
       confirmedByManager: a.confirmed_by_manager === true,
     })),
   );
+
+  // The ONE professional history (decision 0025), derived once: the CV prints
+  // it and the work milestones are read from this same reading.
+  const history: Pick<VerifiedCvData, "professionalExperience"> = {
+    professionalExperience: workIntelligence
+      ? withUnknownTotalWhenUnattributed(
+          deriveProfessionalExperience({
+            wi: workIntelligence,
+            relationships: experienceRelationships,
+            pendingRecords: presentation === "own-screen",
+            projectNames: new Map(
+              [...projectNameById.entries()].flatMap(([id, name]) => (name ? [[id, name] as const] : [])),
+            ),
+          }),
+          experienceRelationships,
+        )
+      : null,
+  };
 
   return {
     ok: true,
@@ -1112,18 +1147,17 @@ export async function buildVerifiedCv(
         ? (workIntelligence.periods.find((p) => p.key === "all")?.confirmedHours ?? null)
         : null,
       organizationRecordedHours: organizationRecordedHoursOf(workIntelligence),
-      professionalExperience: workIntelligence
-        ? withUnknownTotalWhenUnattributed(
-            deriveProfessionalExperience({
+      ...history,
+      ...(withWorkMilestones
+        ? {
+            workMilestones: deriveWorkMilestones({
+              experience: history.professionalExperience,
               wi: workIntelligence,
-              relationships: experienceRelationships,
-              projectNames: new Map(
-                [...projectNameById.entries()].flatMap(([id, name]) => (name ? [[id, name] as const] : [])),
-              ),
+              relationshipsKnown: experienceRelationships != null,
+              finishedProjects,
             }),
-            experienceRelationships,
-          )
-        : null,
+          }
+        : {}),
       organizationHistory: workIntelligence?.organizationContextRecords
         ? buildCvOrganizationHistory(
             workIntelligence.organizationContextRecords,
@@ -1132,8 +1166,7 @@ export async function buildVerifiedCv(
           )
         : null,
       privateDetails: {
-        salaryMinEur: privBase?.salary_min_eur ?? null,
-        salaryMaxEur: privBase?.salary_max_eur ?? null,
+        pay: statedPayOf(privBase),
         availabilityStatus: privBase?.availability_status ?? null,
         availableFrom: privBase?.available_from ?? null,
         willingToRelocate: privOpt?.willing_to_relocate ?? null,

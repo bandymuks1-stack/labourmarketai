@@ -12,6 +12,7 @@ import {
   EMPLOYER_INTENTS,
   EMPLOYER_MARKET_PATHS,
   EMPLOYER_MARKETS,
+  EMPLOYER_SIGNUP_NEXT,
   employerAdLink,
   employerIntentNeedQuery,
   employerIntentPath,
@@ -20,6 +21,7 @@ import {
   readEmployerIntent,
   readEmployerMarket,
 } from "./employer-markets";
+import { isSafeReturnPath } from "@/lib/auth/redirect";
 import { ENGAGEMENT_MODELS } from "@/lib/staffing/company-need";
 import { PREFILL_ENGAGEMENTS, parseCompanyNeedPrefill } from "@/lib/staffing/company-need-prefill";
 
@@ -34,6 +36,18 @@ describe("readEmployerMarket", () => {
     for (const raw of [undefined, null, "", "de", "constructor", "__proto__", 42]) {
       expect(readEmployerMarket(raw)).toBeNull();
     }
+  });
+});
+
+describe("the company sign-up", () => {
+  it("returns to the company setup form from /for-companies and the free plan", () => {
+    const web = join(__dirname, "..", "..");
+    expect(EMPLOYER_SIGNUP_NEXT).toMatch(/^\/dashboard\//);
+    expect(isSafeReturnPath(EMPLOYER_SIGNUP_NEXT)).toBe(true);
+    const page = readFileSync(join(web, "app", "[locale]", "(marketing)", "for-companies", "page.tsx"), "utf8");
+    expect(page).toContain("ctaNext={EMPLOYER_SIGNUP_NEXT}");
+    const table = readFileSync(join(web, "components", "marketing", "pricing-table.tsx"), "utf8");
+    expect(table).toContain("/auth/signup?next=${encodeURIComponent(EMPLOYER_SIGNUP_NEXT)}");
   });
 });
 
@@ -80,8 +94,8 @@ describe("every active catalogue carries the market copy", () => {
           expect(typeof c[k] === "string" && c[k].trim().length > 0, `${locale} ${m}.${k}`).toBe(true);
         }
         expect(c.points).toHaveLength(3);
-        // /company-need is a no-signup public intake: the copy may never say an account is required.
-        if (locale === "en") expect(c.points[0]).toContain("needs no account");
+        // Decision 0032: the copy says the inquiry is free, not that it needs no account.
+        if (locale === "en") expect(c.points[0]).toBe("Submitting an inquiry is free. Nothing is published automatically.");
         expect(c.metaTitle.length).toBeLessThanOrEqual(60);
         expect(c.metaDescription.length).toBeLessThanOrEqual(160);
       }
@@ -217,10 +231,10 @@ describe("B2B intent versions (owner P1 2026-11-11): subcontractors and crews, s
     }
   });
 
-  it("the copy says no account is needed and never claims a crew or partner is available now", () => {
+  it("the copy says sending is free and never claims a crew or partner is available now", () => {
     const en = JSON.parse(readFileSync(join(web, "messages", "en.json"), "utf8")).pages.companies.needs;
     for (const i of intents) {
-      expect(en[i].points[0]).toContain("needs no account");
+      expect(en[i].points[0]).toMatch(/ is free\. Nothing is published automatically\.$/);
       const text = JSON.stringify(en[i]).toLowerCase();
       // Production holds 0 real teams (capability DEM-6): availability is never claimed.
       expect(text).not.toMatch(/(?<!no suitable )crews? (are|is) available|available (crews|teams)|guarantee|verified|vetted|within \d+|(?<![.\w])ai\b/);

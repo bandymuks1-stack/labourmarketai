@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 import { companyNeedLocaleDraftTests } from "./company-need-locale-draft";
+import { earlyInputTests } from "./early-input-kept";
 
 /**
  * A PAGE THE BROWSER TRANSLATES (2026-11-05 production incident): the shim in
@@ -36,3 +37,6 @@ test("an update beside a translated text node doesn't throw", async ({ page }) =
 
 // What a visitor typed survives a change of language, or is cleared only after a question.
 companyNeedLocaleDraftTests();
+
+// What a person fills in or opens before React attaches is not lost.
+earlyInputTests();

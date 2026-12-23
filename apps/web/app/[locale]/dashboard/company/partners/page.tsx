@@ -177,7 +177,6 @@ export default async function CompanyPartnersPage({
   const header = (
     <header className="flex flex-col gap-1">
       <PageTitle>{t("title")}</PageTitle>
-      <p className="text-sm text-text-secondary">{t("subtitle")}</p>
     </header>
   );
 
@@ -340,12 +339,9 @@ export default async function CompanyPartnersPage({
             className="card-border flex flex-col gap-3 p-5"
             data-testid="company-agency-mode"
           >
-            <header className="flex flex-col gap-1">
-              <h2 className="font-display text-lg font-semibold text-text-primary">
-                {tCompany("agencyMode.title")}
-              </h2>
-              <p className="text-sm text-text-secondary">{tCompany("agencyMode.intro")}</p>
-            </header>
+            <h2 className="font-display text-lg font-semibold text-text-primary">
+              {tCompany("agencyMode.title")}
+            </h2>
             <div className="grid gap-2 sm:grid-cols-3">
               {[
                 { key: "roster", href: keepWorkspaceParam("/dashboard/company/people#company-team", currentOrg) },
@@ -356,14 +352,9 @@ export default async function CompanyPartnersPage({
                   key={a.key}
                   href={a.href as "/dashboard"}
                   data-testid={`company-agency-mode-action-${a.key}`}
-                  className="flex min-h-[3.25rem] w-full flex-col rounded-md border border-ink-500 bg-ink-800/40 px-3 py-2 text-left text-sm text-text-primary transition-colors hover:border-brand-blue"
+                  className="flex min-h-[3.25rem] w-full items-center rounded-md border border-ink-500 bg-ink-800/40 px-3 py-2 text-left text-sm font-semibold text-text-primary transition-colors hover:border-brand-blue"
                 >
-                  <span className="font-semibold">
-                    {tCompany(`agencyMode.actions.${a.key}.label`)}
-                  </span>
-                  <span className="text-xs text-text-muted">
-                    {tCompany(`agencyMode.actions.${a.key}.note`)}
-                  </span>
+                  {tCompany(`agencyMode.actions.${a.key}.label`)}
                 </Link>
               ))}
             </div>
@@ -512,7 +503,6 @@ function readDelegationLabels(
     draftsTitle: tD("draftsTitle"),
     awaitingClient: tD("awaitingClient"),
     confirmedShared: tD("confirmedShared"),
-    openScouting: tD("openScouting"),
     placementsTitle: tD("placementsTitle"),
     placementsEmpty: tD("placementsEmpty"),
     unavailable: tD("unavailable"),

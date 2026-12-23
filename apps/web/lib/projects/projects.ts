@@ -7,6 +7,7 @@ import {
   readTeamAssignedPeople,
   type TeamAssignedPersonRow,
 } from "@/lib/projects/assigned-people";
+import { PROJECT_STATUSES } from "@/lib/projects/project-lifecycle-model";
 import { readActiveAssignmentRows } from "@/lib/projects/operations";
 import {
   isEmployerContextFailure,
@@ -171,6 +172,36 @@ export async function countManagedProjects(
   return { active: active.count, archived: archived.count };
 }
 
+/** What one figure of the reports lists: one status of the working list, the
+ *  rows in no listed status, or active and finished together. `responsible` =
+ *  every project that names the caller as its responsible person. */
+export const MANAGED_PROJECT_VIEWS = ["draft", "live", "paused", "other", "all", "responsible"] as const;
+export type ManagedProjectView = (typeof MANAGED_PROJECT_VIEWS)[number];
+
+/** Filters in the query, so a page and its count hold the same projects. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function inProjectView(query: any, view: ManagedProjectView, callerId: string) {
+  if (view === "all") return query;
+  if (view === "responsible") return query.eq("responsible_profile_id", callerId);
+  if (view === "other") return query.or(`status.is.null,status.not.in.(${PROJECT_STATUSES.join(",")})`);
+  return query.eq("status", view);
+}
+
+/** The exact count of one view; undefined = it could not be read. */
+export async function countManagedProjectView(
+  view: ManagedProjectView,
+  organizationId: string | null | undefined,
+): Promise<number | undefined> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return undefined;
+  const all = asAny(supabase).from("projects").select("id", { count: "exact", head: true }).neq("record_state", "duplicate");
+  const res = await inProjectView(organizationId ? all.eq("organization_id", organizationId) : all, view, user.id);
+  return !res.error && typeof res.count === "number" ? res.count : undefined;
+}
+
 /** The list and count are independent reads. Only the exact count can label a range. */
 export function managedProjectPageWindow(pageIndex: number, rows: number, counted: number | undefined) {
   const offset = pageIndex * MANAGED_PROJECTS_BUCKET_LIMIT;
@@ -192,6 +223,8 @@ export type ManagedProjectListOptions = {
   readonly finishedPage?: number;
   /** Filter in the query so each bounded page contains only this organization's projects. */
   readonly organizationId?: string | null;
+  /** One view instead of the two buckets, paged by `activePage`. */
+  readonly view?: ManagedProjectView;
 };
 
 /**
@@ -246,12 +279,17 @@ export async function listManagedProjectsResult(
   const columnsV1 =
     "id, title, city, country, status, organization_id, organizations(display_name, legal_name)";
   const run = (columns: string, completed: boolean) => {
+    if (opts.view && completed) return Promise.resolve({ data: [], error: null });
     // DUPLICATE rows are filtered in the query, so a page holds a full
     // bucket of real projects and its boundaries match countManagedProjects.
     const all = asAny(supabase).from("projects").select(columns).neq("record_state", "duplicate");
     const q = opts.organizationId ? all.eq("organization_id", opts.organizationId) : all;
     const ordered = (
-      completed ? q.eq("status", "completed") : q.or("status.is.null,status.neq.completed")
+      opts.view
+        ? inProjectView(q, opts.view, user.id)
+        : completed
+          ? q.eq("status", "completed")
+          : q.or("status.is.null,status.neq.completed")
     )
       .order("created_at", { ascending: false })
       // A total order, so a page boundary never repeats or skips a project.
@@ -419,6 +457,13 @@ export function toProjectAssignments(rows: readonly AssignmentRow[]): ProjectAss
 /** Ids per `.in()` read: keeps the PostgREST URL well under proxy limits. */
 const ASSIGNMENT_BATCH = 100;
 
+export interface ProjectAssignmentsRead {
+  readonly byProject: Map<string, ProjectAssignment[]>;
+  /** Projects whose chunk could not be read: their [] is NOT "nobody
+   *  assigned", and no count may be derived from it (UNKNOWN is not 0). */
+  readonly unread: ReadonlySet<string>;
+}
+
 /**
  * Active worker assignments for MANY projects in one read per 100 projects
  * (2026-10-18: the projects page read them one project at a time — one round
@@ -428,9 +473,10 @@ const ASSIGNMENT_BATCH = 100;
  */
 export async function listProjectAssignmentsForProjects(
   projectIds: readonly string[],
-): Promise<Map<string, ProjectAssignment[]>> {
+): Promise<ProjectAssignmentsRead> {
   const out = new Map<string, ProjectAssignment[]>(projectIds.map((id) => [id, []]));
-  if (projectIds.length === 0) return out;
+  const unread = new Set<string>();
+  if (projectIds.length === 0) return { byProject: out, unread };
   const supabase = await createClient();
   const chunks: string[][] = [];
   for (let i = 0; i < projectIds.length; i += ASSIGNMENT_BATCH) {
@@ -449,17 +495,21 @@ export async function listProjectAssignmentsForProjects(
     ),
   );
   const byProject = new Map<string, AssignmentRow[]>();
-  for (const res of reads as Array<{ data: AssignmentRow[] | null; error: unknown }>) {
-    if (res.error) continue; // a failed chunk reads as "no assignments", exactly like the single read
+  (reads as Array<{ data: AssignmentRow[] | null; error: unknown }>).forEach((res, i) => {
+    if (res.error) {
+      // A failed chunk lists no rows (as the single read does), and says so.
+      for (const id of chunks[i] ?? []) unread.add(id);
+      return;
+    }
     for (const row of res.data ?? []) {
       if (!row.project_id) continue;
       const list = byProject.get(row.project_id) ?? [];
       list.push(row);
       byProject.set(row.project_id, list);
     }
-  }
+  });
   for (const [id, rows] of byProject) out.set(id, toProjectAssignments(rows));
-  return out;
+  return { byProject: out, unread };
 }
 
 /**

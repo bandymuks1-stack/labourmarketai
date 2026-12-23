@@ -355,9 +355,17 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-11-22 owner decision (agency named candidates on an open need): a candidates table + five
       // SECURITY DEFINER functions; the client's choice uses the existing connection, share, offer and booking. Draft, NOT applied.
       "20261209233000_",
+      // 2026-12-10 OI-195 (#4064): a company confirmation names the shown terms version and crew token;
+      // two columns, a crew-revision trigger, progress/confirm v2. RED draft, needs-human-gate, NOT applied.
+      "20261210161629_",
       // 2026-12-10 a removed manager loses the governance membership too (end_org_membership_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261210090000_end_org_membership_closes_governance_membership_v1.sql",
+      // 2026-12-07 proposal paths (propose v3, agency offer, reschedule) refuse a worker who withdrew
+      // from the need (#3979 follow-up, PR #3980). Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
+      // 2026-12-09 owner decision OI-198: the worker's own "this agency may not propose me". Draft, NOT applied.
+      "20261210110000_",
     ];
     // Exact-name siblings: matched by the whole file name, never as a prefix, so a
     // stray copy such as "<name>.copy.sql" is still counted and still has to sort first.
@@ -365,6 +373,19 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). Independent of the
       // 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261214120000_billing_payment_atomicity_v1.sql",
+      // 2026-12-20 #4149 WRK-6: a team moves between projects in one transaction (move_team_assignment_v1 + move_request_id). RED draft, needs-human-gate, NOT applied. Independent of the 2026-10-06 closure.
+      "20261220194912_team_assignment_move_between_projects.sql",
+      // 2026-12-21 #4158 FN-13.4: four per-row access checks move from SQL to plpgsql, same rules and grants. RED, needs-human-gate, NOT applied.
+      "20261221120000_access_check_plan_cache_v1.sql",
+      // 2026-12-21 #2441 OI-63: the owner's live-payments switch, and the plan of an organization that pays by invoice. RED draft, needs-human-gate, NOT applied.
+      "20261221230000_live_payments_owner_switch_v1.sql",
+      "20261221231000_organization_invoice_plan_v1.sql",
+      // 2026-12-22 #4188 FN-4.5: pay stated per hour or day keeps its unit (three nullable columns on workers, save_worker_card_v2, one read function). RED draft, needs-human-gate, NOT applied.
+      "20261222160000_worker_pay_rate_unit_v1.sql",
+      // 2026-12-22 one need draft per person, kind and organization (index, save_demand_draft, save_demand_draft_v2). RED draft, needs-human-gate, NOT applied.
+      "20261222170000_need_draft_per_organization_v1.sql",
+      // 2026-12-23 rows 3.37, 3.38, 3.40 (owner decision 2026-11-30 #12): lead or member label in a team, a person's role on a project (two nullable columns, two writers, one trigger). RED draft, needs-human-gate, NOT applied.
+      "20261223080000_team_roles_project_role_v1.sql",
     ];
     const excluded = (n: string) =>
       Object.values(M).some((m) => n.startsWith(m)) ||
@@ -395,7 +416,9 @@ describe("A1 - hours ledger: end users record, they do not approve or move tenan
     expect(sql).toMatch(/before insert or update on public\.work_hour_allocations/);
   });
   it("no application writer sends a status (so the pin cannot break a legitimate workflow)", () => {
-    for (const f of ["lib/work-hours/allocations-actions.ts", "lib/timesheet-import/import-confirm-actions.ts"]) {
+    // The manual entry's insert lives in the one write core since 2026-12-19
+    // (the page action and the assistant capability both run it).
+    for (const f of ["lib/work-hours/allocations-core.ts", "lib/timesheet-import/import-confirm-actions.ts"]) {
       const src = strip(rd(f, APP));
       const inserts = src.match(/\.insert\(([\s\S]*?)\)\s*\.select/g) ?? [];
       expect(inserts.length).toBeGreaterThan(0);
@@ -421,8 +444,22 @@ describe("A1 - hours ledger: end users record, they do not approve or move tenan
     walk(resolve(APP, "lib"));
     walk(resolve(APP, "app"));
     walk(resolve(APP, "components"));
+    // allocations-core.ts holds the manual entry's ONE insert (extracted from
+    // the action 2026-12-19, unchanged); allocations-actions.ts keeps only the
+    // fallback correction's update. No capability file is a writer: the
+    // assistant records through the core.
     expect(writers.sort()).toEqual(
-      ["lib/timesheet-import/import-confirm-actions.ts", "lib/work-hours/allocations-actions.ts"].sort(),
+      [
+        "lib/timesheet-import/import-confirm-actions.ts",
+        "lib/work-hours/allocations-actions.ts",
+        "lib/work-hours/allocations-core.ts",
+      ].sort(),
+    );
+    const inserters = writers.filter((f) =>
+      /from\("work_hour_allocations"\)\s*\.(insert|upsert)\(/.test(rd(f, APP).replace(/\s+/g, " ").replace(/\) \./g, ").")),
+    );
+    expect(inserters.sort()).toEqual(
+      ["lib/timesheet-import/import-confirm-actions.ts", "lib/work-hours/allocations-core.ts"].sort(),
     );
   });
 });
@@ -585,9 +622,18 @@ describe("F-8 - lmc_* money functions: server-only; flags are a kill switch, not
     expect([...callers].sort()).toEqual([
       "lmc_admin_grant_v1",
       "lmc_compensate_spend_v1",
+      "lmc_flag_enabled",
       "lmc_record_purchase_v1",
       "lmc_spend_v1",
     ]);
+    // OI-63 (G-8): the LIVE checkout reads one owner flag through the
+    // read-only lmc_flag_enabled, from exactly one server-only module.
+    expect([...(callerFiles.get("lmc_flag_enabled") ?? [])]).toEqual([
+      "lib/commercial/live-payments-flag.ts",
+    ]);
+    expect(AUTHENTICATED_OK).toContain("lmc_flag_enabled");
+    const flagSrc = readFileSync(resolve(APP, "lib/commercial/live-payments-flag.ts"), "utf8");
+    expect(flagSrc.trimStart().startsWith('import "server-only";')).toBe(true);
     // The three server-only money RPCs are reached from exactly one module
     // each, inside lib/lmc, and that module holds the service-role client —
     // they are revoked from authenticated, so a user-session caller would be

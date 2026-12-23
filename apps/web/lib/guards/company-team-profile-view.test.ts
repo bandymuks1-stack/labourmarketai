@@ -23,6 +23,10 @@ const reader = vi.hoisted(() => ({ result: null as PublicBusinessProfileView | n
 vi.mock("@/lib/company/public-profile", () => ({
   getPublicBusinessProfile: async () => reader.result,
 }));
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement: h } = await import("react");
+  return { Link: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => h("a", props as never) };
+});
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
   getTranslations: async (namespace?: string) =>

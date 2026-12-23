@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
+import { useTranslations } from "next-intl";
 import {
   ArrowUpRight,
   Check,
@@ -86,6 +89,7 @@ export interface AgencyBridgeLabels {
   readonly errorLabel: string;
   /** Too many offers in a short time, on one need or in 24 h. */
   readonly offerLimitLabel: string;
+  /** The worker forbade this agency to propose them (OI-198). */
   readonly statusLabels: Record<string, string>;
   readonly stageLabels: Record<string, string>;
   // Delivery through the invitation primitive.
@@ -126,7 +130,8 @@ function failed(s: BridgeActionState): boolean {
     s.status === "forbidden" ||
     s.status === "invalid" ||
     s.status === "not-found" ||
-    s.status === "rate-limited"
+    s.status === "rate-limited" ||
+    s.status === "worker-unavailable"
   );
 }
 
@@ -159,6 +164,8 @@ export function AgencyBridgeSection({
   labels: AgencyBridgeLabels;
   locale: string;
 }) {
+  const workspaceId = useDisplayedWorkspaceId() ?? null;
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   const [inviteState, inviteAction, invitePending] = useActionState(inviteClientAction, IDLE);
   const [revokeState, revokeAction] = useActionState(revokeConnectionAction, IDLE);
   const [offerState, offerAction, offerPending] = useActionState(submitOfferAction, IDLE);
@@ -426,7 +433,13 @@ export function AgencyBridgeSection({
               <ul className="flex flex-col gap-2">
                 {sharedRows.map((s) => (
                   <li key={s.shareId} className="card-border flex flex-col gap-2 p-3" data-testid="agency-bridge-shared-row">
-                    <span className="truncate text-sm font-semibold text-text-primary">{s.title}</span>
+                    <a
+                      href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${s.requestId}`, workspaceId)}
+                      className="inline-flex min-h-11 w-fit max-w-full items-center truncate text-sm font-semibold text-text-primary underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                      data-testid="agency-bridge-shared-open"
+                    >
+                      {s.title}
+                    </a>
                     {roster.length === 0 ? (
                       <p className="text-xs text-text-muted">
                         {labels.noRoster}{" "}
@@ -490,7 +503,16 @@ export function AgencyBridgeSection({
                       </span>
                       )}
                       <span className="min-w-0 text-sm text-text-primary" data-testid="agency-bridge-progress-who">
-                        {workerLabel.get(p.workerId) ?? "—"}
+                        {workerLabel.has(p.workerId) ? (
+                        <a
+                          href={`/${locale}/dashboard/people/${p.workerId}`}
+                          className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                        >
+                          {workerLabel.get(p.workerId)}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
                         {needTitle.get(p.requestId) ? (
                           <span className="text-text-muted"> · {needTitle.get(p.requestId)}</span>
                         ) : null}
@@ -540,7 +562,10 @@ export function AgencyBridgeSection({
                 ? labels.invalidLabel
                 : offerState.status === "rate-limited"
                   ? labels.offerLimitLabel
-                  : labels.errorLabel}
+                  : offerState.status === "worker-unavailable"
+                    ? // The worker withdrew from this need (20261210091000).
+                      tRecheck("notAvailable")
+                    : labels.errorLabel}
             </p>
           )}
         </>

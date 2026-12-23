@@ -38,6 +38,9 @@ export type QuickQueueEntry = {
   /** Groups a person's entries: two people can share a name, and a name can be unreadable. */
   workerId: string | null;
   workerName: string;
+  /** The same id only when the viewer may read that person, so the name can
+   *  open their page; null when the row is hidden from the viewer. */
+  readableWorkerId: string | null;
   /** The entry's organization, read under the caller's RLS. The reviewable set spans
    *  every organization the caller reviews; a screen titled with one organization needs
    *  this to tell them apart. Null: the row did not say. */
@@ -216,6 +219,7 @@ export async function fetchQuickReviewQueue(): Promise<QuickQueueEntry[]> {
       id: r.id,
       workerId: r.worker_id ?? null,
       workerName,
+      readableWorkerId: r.worker_id && r.workers ? r.worker_id : null,
       organizationId: organizationOf(r.engagement_contexts).id,
       organizationName: organizationOf(r.engagement_contexts).name,
       projectId: r.project_id ?? null,

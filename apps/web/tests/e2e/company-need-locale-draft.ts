@@ -22,7 +22,7 @@ export function companyNeedLocaleDraftTests(): void {
     const safe = "/lt/company-need?number_of_workers=8&engagement=subcontracting&from=companies_need_subcontracting";
     const forgot = `/lt/auth/forgot-password?next=${encodeURIComponent(safe)}`;
     const links = page.locator('a[href*="/auth/forgot-password"]');
-    await expect(links).toHaveCount(2);
+    await expect(links).toHaveCount(1);
     for (const link of await links.all()) await expect(link).toHaveAttribute("href", forgot);
     await page.getByTestId("login-recover-link").click();
     const login = `/lt/auth/login?next=${encodeURIComponent(safe)}`;

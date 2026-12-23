@@ -771,7 +771,7 @@ export function ProjectAssignmentManager({
       <section className="card-border flex flex-col p-5" data-testid="project-assignments-panel">
         <h2 className="text-sm font-semibold text-text-primary">{labels.assignmentsTitle}</h2>
       {projects.map((p, projectIndex) => (
-        <section key={p.id} className="flex flex-col gap-2 border-t border-ink-600 py-4 first-of-type:border-0 last:pb-0" data-testid="project-assignments">
+        <section key={p.id} className="flex flex-col gap-2 border-t border-ink-600 py-4 first-of-type:border-0 last:pb-0" data-testid="project-assignments" data-project-id={p.id}>
           <p className="font-display text-sm font-semibold text-text-primary">
             {p.title ?? p.id.slice(0, 8)}{p.city ? ` · ${p.city}` : ""}
           </p>
@@ -791,6 +791,7 @@ export function ProjectAssignmentManager({
                       variant="assignment"
                       density="compact"
                       testid={`assignment-identity-${key}`}
+                          nameHref={a.workerId ? `/dashboard/people/${a.workerId}` : undefined}
                       name={a.name}
                       initials={playerInitials(a.name)}
                       avatarUrl={a.avatarUrl ?? null}

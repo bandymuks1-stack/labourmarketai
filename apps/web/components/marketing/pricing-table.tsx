@@ -1,15 +1,24 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { TrackedCta } from "@/components/app/tracked-cta";
-import { WaitlistModal } from "@/components/marketing/waitlist-modal";
+import { PlanRequest, type PlanRequestLabels } from "@/components/marketing/plan-request";
+import { Link } from "@/lib/i18n/navigation";
+import { countryOptionsForLocale } from "@/lib/location/country-options";
+import { isOrderPlan } from "@/lib/staffing/request-doors";
+import { EMPLOYER_SIGNUP_NEXT } from "@/lib/marketing/employer-markets";
 import { getPlans, PLAN_SLUGS } from "@/lib/marketing/plans";
 import { pricingCardOpen } from "@/lib/marketing/pricing-cards-core";
 import { paidOrdersOpen } from "@/lib/legal/paid-terms";
+import { readLiveOrdersOpen } from "@/lib/commercial/live-payments-flag";
 import { readOrderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
 import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
 import { paidOrganizationPlanDbSlug } from "@/lib/billing/plan-change-core";
 import { PRICING_READINESS_STATE } from "@/lib/billing/readiness";
 import { billingTrialEnabled, getBillingConfigFor } from "@/lib/billing/config";
 import { isStripeActive } from "@/lib/billing/config-core";
+
+const FREE_SIGNUP_HREF = `/auth/signup?next=${encodeURIComponent(EMPLOYER_SIGNUP_NEXT)}`;
+const CTA_LINK =
+  "inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-ink-500 px-5 py-2.5 text-center text-sm font-semibold text-text-primary transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
 /**
  * /pricing — the owner's LAUNCH table (approved 2026-09-05):
@@ -27,23 +36,52 @@ import { isStripeActive } from "@/lib/billing/config-core";
  * price has) and rendered only once PRICING_READINESS_STATE is
  * `owner_confirmed`; nothing here hard-codes a figure. Buying happens in the
  * organization's own account (server-bound to the organization, never from a
- * public page); while no Stripe adapter is active the card keeps the honest
- * waitlist path.
+ * public page). While a paid card cannot be ordered online its button opens an order
+ * request (plan, company, contact) that reaches the operator's queue; once it can, the
+ * same request stays as the second action, for paying by invoice. The free card's
+ * button goes to sign-up. That online payment is closed is said once, in the hero.
  */
 export async function PricingTable() {
   const t = await getTranslations("pricing");
   const locale = await getLocale();
-  const rows = await getPlans(); // null if Supabase unreachable in preview
-  const confirmed = PRICING_READINESS_STATE === "owner_confirmed";
   const billing = getBillingConfigFor(null);
+  // rows: null if Supabase unreachable in preview
+  const [rows, liveOrdersOpen] = await Promise.all([getPlans(), readLiveOrdersOpen(billing.state)]);
+  const confirmed = PRICING_READINESS_STATE === "owner_confirmed";
   const billingOn = isStripeActive(billing);
   const trialOn = billingTrialEnabled();
   const cardClass = "flex flex-col card-border p-6";
   // OI-189: every plan with an active, priced row is SHOWN, so the cards match
   // the intro's "four plans". The ORDER link needs more — price slot set,
   // billing armed, table confirmed — and is absent otherwise (deny by default).
+  const tr = await getTranslations("landing.requestDoors");
+  const requestLabels: PlanRequestLabels = {
+    company: (await getTranslations("companyNeed"))("companyName"),
+    email: tr("email"),
+    phone: tr("phone"),
+    optional: tr("optional"),
+    country: tr("country"),
+    countryChoose: tr("countryChoose"),
+    send: tr("send"),
+    sending: tr("sending"),
+    receivedTitle: tr("receivedTitle"),
+    receivedBody: tr("receivedBody"),
+    invalid: tr("invalid"),
+    limited: tr("limited"),
+    unavailable: tr("unavailable"),
+    close: (await getTranslations("waitlist"))("close"),
+    signUp: t("ctaCreateAccount"),
+  };
+  const requestNotice = tr.rich("notice", {
+    privacy: (chunks) => (
+      <Link href="/legal/privacy" className="underline hover:text-text-primary">
+        {chunks}
+      </Link>
+    ),
+  });
+  const countries = countryOptionsForLocale(locale).map((o) => ({ code: o.value, label: o.label }));
   const orderable = new Set(
-    (paidOrdersOpen(billing) ? await readOrderablePaidPlanKeys() : [])
+    (liveOrdersOpen && paidOrdersOpen(billing) ? await readOrderablePaidPlanKeys() : [])
       .filter((k) => (PAID_ORGANIZATION_PLAN_KEYS as readonly string[]).includes(k))
       .map((k) => paidOrganizationPlanDbSlug(k)),
   );
@@ -72,7 +110,7 @@ export async function PricingTable() {
         const price = confirmed && typeof row?.price_eur_monthly === "number" ? row.price_eur_monthly : null;
 
         return (
-          <div key={slug} className={cardClass} data-testid={`pricing-plan-${slug}`}>
+          <div key={slug} className={cardClass} data-testid={`pricing-plan-${slug}`} data-open={open ? "true" : "false"}>
             <p className="font-mono text-meta uppercase tracking-label text-text-muted">
               {name}
             </p>
@@ -90,6 +128,9 @@ export async function PricingTable() {
                 {price === 0 ? t("priceFree") : t("pricePerMonth", { price })}
               </p>
             ) : null}
+            {/* Confirmed and closed: the line says only "without VAT", so a card with no
+                payable figure (the free plan, an unread price) has nothing to say. */}
+            {confirmed && !open && !price ? null : (
             <p
               className={price !== null ? "mt-2 text-meta leading-snug text-text-muted" : "mt-5 text-sm font-semibold leading-snug text-text-primary"}
               data-testid={`pricing-price-state-${slug}`}
@@ -102,6 +143,7 @@ export async function PricingTable() {
                 ? t("priceState.owner_confirmed_closed")
                 : t(`priceState.${PRICING_READINESS_STATE}` as never)}
             </p>
+            )}
 
             <p className="mt-6 font-mono text-meta uppercase tracking-label text-text-muted">
               {t("featuresLabel")}
@@ -131,18 +173,44 @@ export async function PricingTable() {
                 <TrackedCta
                   href="/dashboard/account"
                   ctaId={`pricing_plan_${slug}`}
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:underline"
+                  className={CTA_LINK}
                   data-testid={`pricing-cta-${slug}`}
                 >
                   {price === 0 ? t("ctaStartFree") : t("ctaSubscribe")}
                 </TrackedCta>
-              ) : (
-                <WaitlistModal
-                  trigger={t("planCta")}
-                  source={`pricing_${slug}`}
-                  triggerClassName="text-sm font-semibold text-text-primary"
+              ) : isOrderPlan(slug) ? (
+                <PlanRequest
+                  plan={slug}
+                  trigger={t("ctaOrder", { plan: name })}
+                  labels={requestLabels}
+                  countries={countries}
+                  notice={requestNotice}
+                  signUpHref={FREE_SIGNUP_HREF}
                 />
+              ) : (
+                <TrackedCta
+                  href={FREE_SIGNUP_HREF}
+                  ctaId="pricing_plan_free_signup"
+                  audience="companies"
+                  className={CTA_LINK}
+                  data-testid={`pricing-signup-${slug}`}
+                >
+                  {t("ctaCreateAccount")}
+                </TrackedCta>
               )}
+              {open && isOrderPlan(slug) ? (
+                <div className="mt-2">
+                  <PlanRequest
+                    plan={slug}
+                    trigger={t("ctaInvoice")}
+                    secondary
+                    labels={requestLabels}
+                    countries={countries}
+                    notice={requestNotice}
+                    signUpHref={FREE_SIGNUP_HREF}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         );
@@ -164,7 +232,7 @@ export async function PricingTable() {
             href="/company-need"
             ctaId="pricing_individual_need"
             audience="companies"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:underline"
+            className={CTA_LINK}
             data-testid="pricing-cta-individual"
           >
             {t("individual.cta")}

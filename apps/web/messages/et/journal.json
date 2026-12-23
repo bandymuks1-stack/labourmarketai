@@ -1,5 +1,5 @@
 {
-  "cvBridge": "{confirmed} / {total} kirjet kinnitatud — kinnitatud töö kuvatakse sinu CV-s.",
+  "cvBridge": "{confirmed} / {total} kirjet kinnitatud",
   "cvBridgeLink": "Ava CV",
   "chooseWorkType": "[EN] Choose work type",
   "whatDidYouDo": "Millega sa täna töötasid?",
@@ -45,6 +45,7 @@
   "projectViaTeam": "{project} (meeskonna {team} kaudu)",
   "projectClient": "{project} (kliendi projekt)",
   "unconfirmedTimeBlocked": "{count, plural, one {# registreeritud kestus ootab veel sinu ülevaatust ega salvestuks.} other {# registreeritud kestust ootavad veel sinu ülevaatust ega salvestuks.}} Jäta need alles või eemalda.",
+  "timeMismatch": "Aeg ({time}) ei kattu töödega ({items}). Parandage aega või töid.",
   "entry": {
     "status": {
       "confirmed": "[EN] Confirmed",
@@ -165,7 +166,7 @@
     "pageTitle": "Häälsisestus",
     "pageIntro": "Räägi oma tööpäevast — vaatad teksti üle ja parandad seda enne, kui midagi salvestatakse.",
     "backToJournal": "Tagasi päevikusse",
-    "unavailable": "Häältranskriptsioon pole veel saadaval — salvestamine on praegu välja lülitatud. Sissekande saad alati kirjutada tekstina.",
+    "unavailable": "See brauser ei toeta dikteerimist. Ava see leht teises brauseris, näiteks Chrome'is või Safaris, või kirjuta sissekanne tekstina.",
     "disclosureTitle": "Enne salvestamist",
     "disclosureProcessing": "Sinu salvestis saadetakse LabourMarket.ai hallatavasse töötlusserverisse, et muuta see tekstiks. Kolmandate osapoolte kõneteenuseid ei kasutata.",
     "disclosureWhy": "Seda kasutatakse ainult alloleva teksti loomiseks — mitte millekski muuks.",
@@ -184,7 +185,8 @@
     "cancel": "Tühista",
     "processing": "Salvestist transkribeeritakse — see võib võtta minuti…",
     "reviewTitle": "Vaata tekst üle",
-    "reviewHint": "Selle me kuulsime. Paranda ebatäpsused — tekst saab päevikusissekandeks alles siis, kui selle seal ise salvestad.",
+    "reviewHint": "See on tuvastatud tekst. Paranda ebatäpsused.",
+    "reviewHintJournal": "Tekst saab päevikusissekandeks alles siis, kui selle seal ise salvestad.",
     "useInJournal": "Kasuta päevikusissekandes",
     "discard": "Loobu ja salvesta uuesti",
     "errors": {
@@ -297,6 +299,7 @@
     "sessionExpired": "Seanss on aegunud. Palun logi uuesti sisse.",
     "noWorkerProfile": "Sinu isiklikku kirjet ei õnnestunud avada, seega ei saa tööd praegu kirja panna. Proovi hiljem uuesti või kirjuta kasutajatoele, kui midagi ei muutu.",
     "engagementRequired": "Vali töökontekst (organisatsioon või projekt), kuhu see sissekanne kuulub.",
+    "engagementEnded": "See töösuhe on lõppenud. Pärast selle viimast päeva tehtud tööd ei saa siia kirja panna.",
     "projectNotAssignable": "Valitud projekt pole sulle määratud või kuulub teisele organisatsioonile. Vali projekt nimekirjast.",
     "notesRequired": "Kirjelda, mida tegid — vaba tekst on sissekande alus.",
     "workDateRequired": "Vali päev, mil see töö tehti.",

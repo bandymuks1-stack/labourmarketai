@@ -1,5 +1,5 @@
 import "server-only";
-import { effectivePilotPassStatus } from "@/lib/billing/pilot-pass-core";
+import { effectivePilotPassStatus, invoicePlanEnded } from "@/lib/billing/pilot-pass-core";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -169,6 +169,7 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
   let cancelAtPeriodEnd = false;
   let currentPeriodEnd: string | null = null;
   let manualOverridePlanKey: string | null = null;
+  let manualOverrideEnd: string | null = null;
   let disputeHold: "open" | "lost_unpaid" | null = null;
   // The subscription could not be read: UNKNOWN, never free (owner rule: a
   // payer does not lose the plan to a technical read failure).
@@ -273,9 +274,13 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
     const override = rows.find(
       (r) =>
         String(r.provider_subscription_id ?? "").startsWith("manual_") &&
-        r.status === "active",
+        r.status === "active" &&
+        !invoicePlanEnded(r, new Date()),
     );
-    if (override) manualOverridePlanKey = override.plan_key ?? null;
+    if (override) {
+      manualOverridePlanKey = override.plan_key ?? null;
+      manualOverrideEnd = typeof override.current_period_end === "string" ? override.current_period_end : null;
+    }
     const paidRows = rows.filter((r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"));
     // A payer-only or truncated read cannot establish which plan the whole
     // organization holds or supply every subscription for the dispute check.
@@ -352,6 +357,11 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
   // A VIP plan has no period and nothing ends at it: the old pilot pass's end
   // date and cancel flag are not shown as the plan's (owner 2026-11-15).
   if (ctx.source === "vip") return { ...ctx, profileId: user.id, cancelAtPeriodEnd: false, currentPeriodEnd: null };
+  // The date shown belongs to the plan that is in force: an invoice plan's own
+  // end, never the end of an older card subscription.
+  if (ctx.source === "manual_override") {
+    return { ...ctx, profileId: user.id, cancelAtPeriodEnd: manualOverrideEnd !== null, currentPeriodEnd: manualOverrideEnd, disputeHold };
+  }
   return { ...ctx, profileId: user.id, cancelAtPeriodEnd, currentPeriodEnd, disputeHold };
 }
 

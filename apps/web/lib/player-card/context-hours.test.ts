@@ -36,6 +36,10 @@ describe("contextHoursById", () => {
     expect(m.size).toBe(0);
   });
 
+  it("an engagement whose entries state no hours has NO figure — not 0 h", () => {
+    expect(contextHoursById([{ id: "e1" }], [ctx("e1", 0, 0, 3)]).size).toBe(0);
+  });
+
   it("a ledger that was not loaded yields nothing (UNKNOWN ≠ ZERO)", () => {
     expect(contextHoursById([{ id: "e1" }], null).size).toBe(0);
     expect(contextHoursById([{ id: "e1" }], undefined).size).toBe(0);

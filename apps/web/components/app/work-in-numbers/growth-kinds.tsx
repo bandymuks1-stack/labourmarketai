@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { opportunitiesHrefFor } from "@/lib/cv/cv-market-reach";
 import { Link } from "@/lib/i18n/navigation";
 import type { GrowthDirection } from "@/lib/journal/growth-reading";
 
@@ -58,6 +59,22 @@ export function growthKindWhy(
   return parts.join(" · ");
 }
 
+function OwnName({ href, testId, children }: { href: string | null; testId: string; children: ReactNode }) {
+  const tone = "text-support font-medium text-text-primary";
+  return href ? (
+    <Link
+      href={href as "/dashboard"}
+      className={`inline-flex min-h-11 items-center self-start underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${tone}`}
+      data-testid={testId}
+      prefetch={false}
+    >
+      {children}
+    </Link>
+  ) : (
+    <span className={tone}>{children}</span>
+  );
+}
+
 /**
  * GROWTH KINDS (owner requirement 5, #1689 — lane D): CORE STRENGTH ·
  * GROWING · UNDERUSED · SELF-STATED (not evidenced) · ADJACENT OPPORTUNITY,
@@ -76,7 +93,10 @@ export function GrowthKinds({
   directionsCap,
   intro,
   potential = [],
+  own = false,
 }: {
+  /** The person's own view: a skill opens its records, a direction its work. */
+  own?: boolean;
   kinds: readonly GrowthKindRow[];
   directions: readonly GrowthDirectionRow[];
   locale: string;
@@ -115,7 +135,18 @@ export function GrowthKinds({
                   <span className="rounded-md border border-border-subtle px-1.5 py-0.5 font-mono text-meta uppercase tracking-label text-text-secondary">
                     {t(`growthKind.${d.kind}`)}
                   </span>
-                  <span className="text-support font-medium text-text-primary">{d.name}</span>
+                  <OwnName
+                    href={
+                      !own
+                        ? null
+                        : d.kind === "self_stated"
+                          ? "/dashboard/profile?tab=skills#capabilities"
+                          : `/dashboard/journal?skill=${encodeURIComponent(d.slug)}#journal-entries`
+                    }
+                    testId={`wi-kind-link-${d.slug}`}
+                  >
+                    {d.name}
+                  </OwnName>
                 </span>
                 <span className="leading-relaxed">{growthKindWhy(d, locale, t, dayLabel)}</span>
               </li>
@@ -147,7 +178,9 @@ export function GrowthKinds({
                 className="flex flex-col gap-0.5 rounded-md border border-border-subtle bg-surface-1/40 px-3 py-2"
                 data-testid={`wi-direction-${d.professionId}`}
               >
-                <span className="text-support font-medium text-text-primary">{d.name}</span>
+                <OwnName href={own ? opportunitiesHrefFor(d.professionId) : null} testId={`wi-direction-link-${d.professionId}`}>
+                  {d.name}
+                </OwnName>
                 <span className="text-meta text-text-muted">
                   {t("directionCoverage", { shared: d.sharedCount, total: d.total })}
                   {d.missingNames.length > 0
@@ -184,7 +217,9 @@ export function GrowthKinds({
                 className="flex flex-col gap-0.5 rounded-md border border-dashed border-border-subtle px-3 py-2"
                 data-testid={`wi-potential-${p.slug}`}
               >
-                <span className="text-support font-medium text-text-primary">{p.name}</span>
+                <OwnName href={own ? "/dashboard/profile?tab=skills#candidate-skills" : null} testId={`wi-potential-link-${p.slug}`}>
+                  {p.name}
+                </OwnName>
                 <span className="text-meta text-text-muted">{t("potentialFrom", { skills: p.fromNames.join(", ") })}</span>
               </li>
             ))}

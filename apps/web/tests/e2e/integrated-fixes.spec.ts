@@ -978,7 +978,7 @@ test.describe("INTEGRATED FIXES", () => {
     const html = await res.text();
     expect(res.status()).toBe(200);
     expect(/cv-recorded-hours/.test(html), "SSR cv without the lm_tz cookie renders the recorded-hours block").toBe(true);
-    const block = /data-testid="cv-recorded-hours"[\s\S]{0,400}/.exec(html)?.[0] ?? "";
+    const block = /data-testid="cv-recorded-hours"[\s\S]{0,800}/.exec(html)?.[0] ?? "";
     expect(block.replace(/<[^>]+>/g, " ")).toMatch(new RegExp(`\\b${expected}\\b`));
   });
 

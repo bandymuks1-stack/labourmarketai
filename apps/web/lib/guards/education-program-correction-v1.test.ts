@@ -139,11 +139,9 @@ describe("the surface makes the correction reachable and says what the empty fie
     expect(FORMS).toMatch(/defaultValue=\{program\.educationTypeSlug \?\? ""\}/);
   });
 
-  it("a programme with no direction is told what setting one gives it", () => {
-    // Before this, such a programme rendered "no direction", no demand chip and
-    // no explanation — a dead end the person could not read their way out of.
-    expect(FORMS).toMatch(/program\.targetProfessionSlug === null/);
-    expect(FORMS).toContain("labels.setDirectionHint");
-    expect(SECTION).toContain('setDirectionHint: t("form.setDirectionHint")');
+  it("the direction field carries no hint paragraph (owner 2026-12-20)", () => {
+    // The direction picker sits in the edit form itself; no sentence explains it.
+    expect(FORMS).not.toContain("setDirectionHint");
+    expect(SECTION).not.toContain("setDirectionHint");
   });
 });

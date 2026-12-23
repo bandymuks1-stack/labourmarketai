@@ -3,13 +3,18 @@ import { join } from "node:path";
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { cvProjectRecords } from "@/lib/cv-export/project-records";
 import type { VerifiedCvProofRow } from "@/lib/cv-export/verified-cv";
 import type { ExperienceProject } from "@/lib/journal/professional-experience";
 import { PremiumLivingCv } from "@/components/app/cv/premium-living-cv";
 import { CV_BLOCKS, parseCvBlock } from "@/components/app/cv/cv-block-tabs";
+
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement: h } = await import("react");
+  return { Link: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => h("a", props as never) };
+});
 
 /**
  * WORKER LIVING CV, SLICE 1 (owner P0 2026-11-24; reference
@@ -155,8 +160,10 @@ describe("2 · the fact strip: years, projects, hours from the ONE experience re
 });
 
 describe("3 · one screen per block (decision 0034)", () => {
-  it("six blocks, each with its own address; anything else opens the Overview", () => {
-    expect([...CV_BLOCKS]).toEqual(["overview", "experience", "projects", "photos", "documents", "reviews"]);
+  it("seven blocks, each with its own address; anything else opens the Overview", () => {
+    // `divisions` joined by decision 0035 (FN-12.6): a block of its own, never appended to another.
+    expect([...CV_BLOCKS]).toEqual(["overview", "experience", "divisions", "projects", "photos", "documents", "reviews"]);
+    expect(parseCvBlock("divisions")).toBe("divisions");
     expect(parseCvBlock("projects")).toBe("projects");
     expect(parseCvBlock(["reviews"])).toBe("reviews");
     expect(parseCvBlock("nonsense")).toBe("overview");

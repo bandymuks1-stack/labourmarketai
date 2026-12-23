@@ -13,6 +13,8 @@ import {
   captureFirstTouchAttribution,
   getFirstTouchAttribution,
 } from "@/lib/telemetry/attribution";
+import { NumberInput, setFieldText } from "@/components/ui/NumberInput";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /**
  * Company need / vacancy form (Staffing Operating Model v1, PR4 UI / PR10).
@@ -90,6 +92,7 @@ export function CompanyNeedForm({
   countryOptions,
   phone,
   notice,
+  honestNote,
 }: {
   readonly labels: CompanyNeedFormLabels;
   /** The phone field's label and its "optional" mark: the landing request
@@ -97,6 +100,8 @@ export function CompanyNeedForm({
   readonly phone: { readonly label: string; readonly optional: string };
   /** The privacy notice shown before sending (the request door's, unchanged). */
   readonly notice: ReactNode;
+  /** What sending does not do: nothing is published. Read where it is decided. */
+  readonly honestNote: string;
   readonly categories: readonly WorkCategoryOptionGroup[];
   /** Constrained target-market list (code + localized name) — no free-text codes. */
   readonly countryOptions: ReadonlyArray<{ code: string; label: string }>;
@@ -139,7 +144,7 @@ export function CompanyNeedForm({
           el instanceof HTMLTextAreaElement) &&
         emptyValues.includes(el.value)
       ) {
-        el.value = value;
+        setFieldText(el, value);
         prefilledValues.current.set(name, el.value);
       }
     };
@@ -231,7 +236,7 @@ export function CompanyNeedForm({
           if (el instanceof HTMLInputElement && f.checked !== undefined) {
             if (el.value === f.value || el.type === "checkbox") el.checked = f.checked;
           } else {
-            el.value = f.value;
+            setFieldText(el, f.value);
           }
         }
       }
@@ -344,7 +349,7 @@ export function CompanyNeedForm({
           </label>
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.numberOfWorkers}</span>
-            <input type="number" name="number_of_workers" min={1} max={100000} defaultValue={1} className={FIELD} />
+            <NumberInput bare decimals={0} name="number_of_workers" min={1} max={100000} defaultValue={1} className={FIELD} />
           </label>
         </div>
 
@@ -357,7 +362,7 @@ export function CompanyNeedForm({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.startDate}</span>
-            <input type="date" name="start_date" className={FIELD} />
+            <input type="date" name="start_date" max={LAST_DATE} className={FIELD} />
           </label>
           <label className={LABEL}>
             <span className="text-text-secondary">{labels.urgency}</span>
@@ -414,7 +419,10 @@ export function CompanyNeedForm({
           <span className={HELP}>{labels.descriptionHelp}</span>
         </label>
 
-        <p className="text-xs leading-relaxed text-text-muted" data-testid="company-need-privacy-notice">{notice}</p>
+        <div className="flex flex-col gap-1">
+          <p className="text-xs leading-relaxed text-text-muted" data-testid="company-need-honest-note">{honestNote}</p>
+          <p className="text-xs leading-relaxed text-text-muted" data-testid="company-need-privacy-notice">{notice}</p>
+        </div>
 
         <button
           type="submit"

@@ -10,11 +10,15 @@
  * Pure + isomorphic.
  */
 import {
+  EMPTY_ESTIMATE_INPUTS,
+  ESTIMATE_TEMPLATES,
   ESTIMATE_VERSION,
+  UNIT_TYPES,
   computeEstimate,
   estimateAssumptionKeys,
   estimateMissingInfoKeys,
   hasMeaningfulEstimate,
+  hasTypedEstimate,
   validateEstimateInputs,
   type EstimateInputs,
   type EstimateResult,
@@ -66,4 +70,28 @@ export function parseStoredEstimate(payload: unknown): StoredEstimate | null {
     assumptions: Array.isArray(e.assumptions) ? (e.assumptions as string[]) : [],
     missingInfo: Array.isArray(e.missingInfo) ? (e.missingInfo as string[]) : [],
   };
+}
+
+/**
+ * The estimate a person has typed so far, for a draft: it may be unfinished, so
+ * there is no result. Null when nothing is typed. Unknown keys and values of
+ * another kind are left out.
+ */
+export function readEstimateInputs(raw: unknown): EstimateInputs | null {
+  if (!raw || typeof raw !== "object") return null;
+  const given = raw as Record<string, unknown>;
+  const read = Object.fromEntries(
+    Object.entries(EMPTY_ESTIMATE_INPUTS).map(([key, empty]) => {
+      const v = given[key];
+      if (typeof empty === "number") return [key, typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : empty];
+      return [key, typeof v === "string" ? v.slice(0, 120) : empty];
+    }),
+  ) as unknown as EstimateInputs;
+  const inputs: EstimateInputs = {
+    ...read,
+    template: ESTIMATE_TEMPLATES.includes(read.template) ? read.template : EMPTY_ESTIMATE_INPUTS.template,
+    unitType: UNIT_TYPES.includes(read.unitType) ? read.unitType : EMPTY_ESTIMATE_INPUTS.unitType,
+    urgency: EMPTY_ESTIMATE_INPUTS.urgency,
+  };
+  return hasTypedEstimate(inputs) ? inputs : null;
 }

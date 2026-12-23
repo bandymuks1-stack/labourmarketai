@@ -106,7 +106,7 @@ async function publishListing(
   }
   await main.getByTestId("listing-form-title").fill(f.title);
   await main.getByTestId("listing-form-description").fill(`${say("aprašymas")}. Kaunas.`);
-  await main.getByTestId("listing-form-country").fill("LT");
+  await main.getByTestId("listing-form-country").selectOption("LT");
   await main.getByTestId("listing-form-save").click();
   const row = main.getByTestId("my-listing-row").filter({ hasText: f.title }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
@@ -283,7 +283,7 @@ test("S-1. the provider offers a service and makes it discoverable", async ({ br
   await inMain(page).getByTestId("service-offering-add").click();
   await inMain(page).getByTestId("service-offering-title").fill(SERVICE);
   await inMain(page).getByTestId("service-offering-category").fill("painting");
-  await inMain(page).getByTestId("service-offering-country").fill("LT");
+  await inMain(page).getByTestId("service-offering-country").selectOption("LT");
   await inMain(page).getByTestId("service-offering-rate").fill("12 EUR/m²");
   await inMain(page).getByTestId("service-offering-save").click();
   const row = page.locator('[data-testid^="service-offering-row-"]', { hasText: SERVICE }).first();
@@ -362,6 +362,10 @@ test("S-4. the requester sees the acceptance and its note, opens the thread and 
   const out = inMain(page).getByTestId("marketplace-outgoing-row").filter({ hasText: SERVICE }).first();
   await expect(out).toBeVisible({ timeout: 30_000 });
   await expect(out.getByTestId("marketplace-outgoing-note")).toContainText(say("tiekėjas: tinka"), { timeout: 30_000 });
+  // 6.23: the accepted request opens the one experience form for THIS request.
+  await expect(out.getByTestId("marketplace-outgoing-experience-cta")).toHaveAttribute(
+    "href", /\/dashboard\?result=experiences&full=1&interaction=concluded_service_request(:|%3A)[0-9a-f-]{36}$/,
+  );
   await out.getByTestId("marketplace-outgoing-message-cta").click();
   await page.waitForURL(/\/dashboard\/communication\/[0-9a-f-]{36}/, { timeout: 30_000 });
   serviceThread = new URL(page.url()).pathname;

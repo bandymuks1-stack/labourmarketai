@@ -138,7 +138,12 @@ describe("the intent registry is the enumerable routing contract", () => {
     // komandą" reached offer-value / my-team; it opens the ONE team-offer form.
     // 95 -> 97: commercial + billing-plan - orders and the plan by sentence
     // (owner P0 2026-11-12); both route-class, neither can commit money.
-    expect(entries.length).toBe(97);
+    // 97 -> 98: capability-door (owner order 2026-12-19) - "atšauk mano
+    // atostogas", "sustabdyk projektą Alfa": the reviewed doors to existing
+    // actions, each behind its own prepare step and the confirmation card.
+    // 98 -> 99: hours-report-schedule (vision §12, row 5.20) - "every Friday
+    // send my hours report": the card over the ONE schedule write.
+    expect(entries.length).toBe(99);
     expect(Object.keys(INTENT_REGISTRY)).not.toContain("unknown");
   });
 
@@ -165,8 +170,14 @@ describe("the intent registry is the enumerable routing contract", () => {
       "add-task",
       // "galiu dirbti nuo spalio 1 d." — the work card opened with the date.
       "availability",
+      // "atšauk mano atostogas" — a reviewed capability door: the action's own
+      // prepare step, then the confirmation card; the button is the act.
+      "capability-door",
       // §14 EMPLOYER CONFIRMATION: approve an entry + verify the declared skills it proves.
       "confirm-work",
+      // "tai buvo vakar" — the day correction opens the journal.correct door
+      // behind the confirmation card; the sentence writes nothing.
+      "correct-work",
       // F2 — the site as a project object, by sentence.
       "create-project",
       // "Kas mato mano profilį?" — the EXISTING discoverability consent,
@@ -175,6 +186,8 @@ describe("the intent registry is the enumerable routing contract", () => {
       // legal text, never by the sentence. NOT route: a route intent may only
       // hand over a chip, and this door can persist.
       "employer-visibility",
+      // "every Friday send my hours report" — the schedule card; its button saves.
+      "hours-report-schedule",
       "invite-candidate",
       "invite-client",
       // Owner contract 2026-09-04 §15 — the institution's commands by

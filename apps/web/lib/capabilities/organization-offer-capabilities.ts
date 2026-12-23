@@ -5,6 +5,7 @@ import {
   answerableTerms,
   projectTermsVersion,
   startWorkBlockers,
+  withShownConfirmations,
   type OfferableDemand,
   type SentTeamOffer,
 } from "@/lib/market/team-offer-model";
@@ -31,7 +32,7 @@ import { bridgeConversationActionAs, scopedCallerRefusal } from "./conversation-
  *   organization_offer.terms.get     → listOfferTerms       → list_team_demand_offer_terms_v1
  *   organization_offer.terms_propose.prepare/confirm
  *                                    → company.propose-offer-terms → propose_team_demand_offer_terms_v1
- *   organization_offer.progress.get  → loadOfferProgressAction → team_demand_offer_progress_v1
+ *   organization_offer.progress.get  → loadOfferProgressAction → team_demand_offer_progress_v2
  *   organization_offer.withdraw / terms_confirm / crew_name / start_work (.prepare/.confirm)
  *                                    → the offer card's own actions, one dispatcher
  *
@@ -216,15 +217,26 @@ const termsGet = read(
     "company_respond-team-offer_prepare.",
   z.object({ offerId: z.string().uuid() }).strict(),
   async ({ offerId }) => {
-    const { listOfferTerms } = await import("@/lib/company/team-offer");
+    const { listOfferTerms, loadOfferProgress } = await import("@/lib/company/team-offer");
     const r = await listOfferTerms(offerId);
     if (r.status !== "ok") return readFailure(r.status);
+    // A stored confirmation may be of a crew that has changed since: the
+    // progress read says which of them still stand.
+    let rows = r.rows;
+    if (rows.some((v) => v.supplierConfirmed || v.receiverConfirmed)) {
+      const now = await loadOfferProgress(offerId);
+      if (now.status !== "ok") return readFailure(now.status);
+      // No row: the caller stopped being a party between the two reads, and
+      // a caller who is not a party gets no versions.
+      const progress = now.rows[0];
+      rows = progress ? rows.map((v) => withShownConfirmations(v, progress)) : [];
+    }
     return {
       ok: true,
       data: {
         offerId,
-        versions: r.rows.map(projectTermsVersion),
-        answerableVersion: answerableTerms(r.rows)?.version ?? null,
+        versions: rows.map(projectTermsVersion),
+        answerableVersion: answerableTerms(rows)?.version ?? null,
       },
     };
   },

@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { buildWorkCategoryOptions, MARKET_COUNTRIES } from "@/lib/taxonomy/work-categories";
 import { applyNeedStructureAction } from "@/lib/admin/need-backfill-actions";
 import type { UnstructuredNeed } from "@/lib/admin/need-backfill";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { NumberInput, reportUnreadableNumbers } from "@/components/ui/NumberInput";
 
 /**
  * One row of the admin need-structuring backfill: shows the admin-only free
@@ -35,6 +35,7 @@ export function NeedStructureRow({ need }: { need: UnstructuredNeed }) {
   const s = need.suggestion;
   const [workType, setWorkType] = useState(need.current.roleOrWorkType ?? s.workType ?? "");
   const [country, setCountry] = useState(need.current.country ?? s.country ?? "");
+  const rootRef = useRef<HTMLLIElement>(null);
   const [teamSize, setTeamSize] = useState(
     need.current.teamSize != null ? String(need.current.teamSize) : s.teamSize != null ? String(s.teamSize) : "",
   );
@@ -57,6 +58,7 @@ export function NeedStructureRow({ need }: { need: UnstructuredNeed }) {
   ];
 
   function apply() {
+    if (reportUnreadableNumbers(rootRef.current)) return;
     setError(null);
     start(() => {
       applyNeedStructureAction(need.id, { workType, country, teamSize, startPeriod, accommodation })
@@ -69,7 +71,7 @@ export function NeedStructureRow({ need }: { need: UnstructuredNeed }) {
   }
 
   return (
-    <li className="card-border flex flex-col gap-3 p-4" data-testid={`need-row-${need.id}`}>
+    <li ref={rootRef} className="card-border flex flex-col gap-3 p-4" data-testid={`need-row-${need.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="truncate font-display text-sm font-bold text-text-primary">{need.title}</p>
         <span
@@ -125,13 +127,13 @@ export function NeedStructureRow({ need }: { need: UnstructuredNeed }) {
         </label>
         <label className="flex flex-col gap-1 text-xs">
           <span className="text-text-muted">{tc("numberOfWorkers")}</span>
-          <Input
-            type="number"
+          <NumberInput
+            decimals={0}
             min={1}
             max={100000}
             className={SELECT}
             value={teamSize}
-            onChange={(e) => setTeamSize(e.target.value)}
+            onValueChange={setTeamSize}
             disabled={done}
           />
         </label>

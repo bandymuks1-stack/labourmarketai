@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
+import { Lock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
+import { HomeEntityRow } from "@/components/app/home/home-entity-row";
 import { HomeFirstValueView } from "@/components/app/home/home-first-value";
 import { HomeRetry } from "@/components/app/home/home-retry";
 import { LevelMark } from "@/components/app/premium/grammar";
 import { StatusChip } from "@/components/app/status-chip";
 import { VerifyEmailPrompt } from "@/components/app/verify-email-prompt";
+import { hoursKnown, recordedHours, type Translate } from "@/components/app/work-in-numbers/format";
 import { WorkerInterestButton } from "@/components/app/worker-interest-button";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import {
@@ -27,8 +30,9 @@ import type {
 import type { ActiveLocale } from "@/lib/i18n/config";
 import { Link } from "@/lib/i18n/navigation";
 import type { GrowthDirection } from "@/lib/journal/growth-reading";
-import { journalCheckRecordsHref } from "@/lib/journal/journal-record-selection";
-import { FIT_BAND_ORDER, type FitBand } from "@/lib/opportunities/fit-band";
+import { opportunitiesHrefFor } from "@/lib/cv/cv-market-reach";
+import { journalCheckRecordsHref, journalMonthRecordsHref } from "@/lib/journal/journal-record-selection";
+import { FIT_BAND_ORDER, fitBandHref, type FitBand } from "@/lib/opportunities/fit-band";
 import { LIVING_CV_HREF, type FocusRow, type OpportunityFocus } from "@/lib/home/opportunity-focus";
 import type { SkillLearning } from "@/lib/home/skill-learning";
 import { buildWorkTypeLabelMap } from "@/lib/taxonomy/work-categories";
@@ -433,6 +437,8 @@ export async function HomeRunningView({
   }
 
   const { work, projects, growth } = running;
+  const periodHours = (p: { readonly hours: number; readonly entries: number }) =>
+    `${work.kind === "known" && work.truncated && hoursKnown(p) ? "≥ " : ""}${recordedHours(p, locale, tRegion as unknown as Translate)}`;
   const growthShown = isTodayGrowthShown(growth);
   const growthText = (d: GrowthDirection): string => {
     switch (d.kind) {
@@ -465,23 +471,27 @@ export async function HomeRunningView({
       <div data-testid="today-work" data-state={work.kind}>
         {work.kind === "known" ? (
           <div className="flex flex-col gap-3 sm:gap-4">
-            <dl className="grid grid-cols-2 gap-2 sm:gap-3">
-              <div className="rounded-control border border-ink-600/60 bg-ink-900/40 px-3 py-2.5 sm:px-4 sm:py-3" data-testid="today-work-today">
-                <dt className={`${LABEL} truncate`}>{tRegion("today")}</dt>
-                <dd className={`mt-1 text-title leading-none sm:text-title-lg ${NUMERAL}`}>{tRegion("hours", { hours: fmtHours(work.today.hours) })}</dd>
-                <dd className="mt-1.5 text-meta text-text-muted">
-                  {work.today.entries === 0 ? tRegion("noEntriesToday") : tRegion("entries", { n: work.today.entries })}
-                </dd>
-              </div>
-              <div className="rounded-control border border-ink-600/60 bg-ink-900/40 px-3 py-2.5 sm:px-4 sm:py-3" data-testid="today-work-week">
-                <dt className={`${LABEL} truncate`}>{tRegion("week")}</dt>
-                <dd className={`mt-1 text-title leading-none sm:text-title-lg ${NUMERAL}`}>{tRegion("hours", { hours: fmtHours(work.week.hours) })}</dd>
-                <dd className="mt-1.5 text-meta text-text-muted">{tRegion("entries", { n: work.week.entries })}</dd>
-              </div>
-            </dl>
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              <WorkTile
+                testid="today-work-today"
+                // Nothing recorded today: the tile opens the recorder.
+                href={work.today.recordsHref ?? (work.today.entries === 0 ? "/dashboard/journal#journal-composer" : undefined)}
+                label={tRegion("today")}
+                figure={periodHours(work.today)}
+                note={work.today.entries === 0 ? tRegion("noEntriesToday") : tRegion("entries", { n: work.today.entries })}
+              />
+              <WorkTile
+                testid="today-work-week"
+                href={work.week.recordsHref}
+                label={tRegion("week")}
+                figure={periodHours(work.week)}
+                note={tRegion("entries", { n: work.week.entries })}
+              />
+            </div>
             <ConfirmedBar
               recorded={work.week.hours}
               confirmed={work.week.confirmedHours}
+              href={work.week.confirmedHref}
               labels={{
                 bar: tRegion("barLabel"),
                 confirmed: (h) => tRegion("confirmed", { hours: fmtHours(h) }),
@@ -504,14 +514,9 @@ export async function HomeRunningView({
               />
             ) : null}
             {work.today.untimed > 0 ? (
-              <p className="text-meta text-text-muted" data-testid="today-work-untimed">
+              <Fact href={work.today.untimedHref} className="text-meta text-text-muted" testid="today-work-untimed">
                 {t("work.untimed", { n: work.today.untimed })}
-              </p>
-            ) : null}
-            {work.truncated ? (
-              <p className="text-meta text-text-muted" data-testid="today-work-truncated">
-                {t("work.truncated")}
-              </p>
+              </Fact>
             ) : null}
           </div>
         ) : (
@@ -567,9 +572,14 @@ export async function HomeRunningView({
             <p className={LABEL}>{t("growth.title")}</p>
             {growth.kind === "direction" ? (
               <>
-                <p className="mt-1 text-body text-text-primary" data-kind={growth.direction.kind}>
+                <Fact
+                  href={growthHref(growth.direction)}
+                  className="mt-1 text-body text-text-primary"
+                  testid="today-growth-direction"
+                  kind={growth.direction.kind}
+                >
                   {growthText(growth.direction)}
-                </p>
+                </Fact>
                 <p className="text-meta text-text-muted">{t("growth.derived")}</p>
               </>
             ) : (
@@ -585,6 +595,88 @@ export async function HomeRunningView({
   );
 }
 
+/** What a growth sentence is about: the skill's own records, the declared
+ *  skill where it is kept, or the open work of the neighbouring trade. */
+function growthHref(d: GrowthDirection): string {
+  switch (d.kind) {
+    case "self_stated":
+      return "/dashboard/profile?tab=skills#capabilities";
+    case "adjacent_opportunity":
+      return opportunitiesHrefFor(d.professionId);
+    default:
+      return `/dashboard/journal?skill=${encodeURIComponent(d.slug)}#journal-entries`;
+  }
+}
+
+const FACT_LINK =
+  "rounded-control transition-colors hover:text-text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+
+/** A stated fact; with an address it opens the records behind it. */
+function Fact({
+  href,
+  className,
+  testid,
+  kind,
+  children,
+}: {
+  readonly href?: string;
+  readonly className: string;
+  readonly testid: string;
+  readonly kind?: string;
+  readonly children: ReactNode;
+}) {
+  if (!href) {
+    return (
+      <p className={className} data-testid={testid} data-kind={kind}>
+        {children}
+      </p>
+    );
+  }
+  return (
+    <Link href={href as "/dashboard"} className={cn(className, FACT_LINK, "flex min-h-11 items-center")} data-testid={testid} data-kind={kind} prefetch={false}>
+      <span>{children}</span>
+    </Link>
+  );
+}
+
+/** One period's figure; the whole tile opens the records it was counted from. */
+function WorkTile({
+  href,
+  label,
+  figure,
+  note,
+  testid,
+}: {
+  readonly href?: string;
+  readonly label: string;
+  readonly figure: string;
+  readonly note: string;
+  readonly testid: string;
+}) {
+  const box = "flex flex-col rounded-control border border-ink-600/60 bg-ink-900/40 px-3 py-2.5 sm:px-4 sm:py-3";
+  const body = (
+    <>
+      <span className={`${LABEL} truncate`}>{label}</span>
+      <span className={`mt-1 text-title leading-none sm:text-title-lg ${NUMERAL}`}>{figure}</span>
+      <span className="mt-1.5 text-meta text-text-muted">{note}</span>
+    </>
+  );
+  return href ? (
+    <Link
+      href={href as "/dashboard"}
+      data-testid={testid}
+      className={`${box} min-h-11 transition-colors hover:border-ink-500 hover:bg-ink-700/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`}
+      prefetch={false}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div data-testid={testid} className={box}>
+      {body}
+    </div>
+  );
+}
+
 /**
  * The last 7 days as one bar: all recorded hours, and — in green, the only
  * green on the home — the part a manager/client APPROVED. Recorded is the
@@ -593,10 +685,13 @@ export async function HomeRunningView({
 function ConfirmedBar({
   recorded,
   confirmed,
+  href,
   labels,
 }: {
   readonly recorded: number;
   readonly confirmed: number | undefined;
+  /** The confirmed records themselves. */
+  readonly href?: string;
   readonly labels: { readonly bar: string; readonly confirmed: (h: number) => string; readonly none: string };
 }) {
   if (recorded <= 0) return null;
@@ -611,18 +706,27 @@ function ConfirmedBar({
       </p>
     );
   }
-  return (
-    <div className="flex flex-col gap-1.5" data-testid="home-work-bar" data-confirmed-share={share.toFixed(2)}>
-      <div
+  const body = (
+    <>
+      <span
         role="img"
         aria-label={`${labels.bar}: ${labels.confirmed(c)}`}
-        className="h-2 w-full overflow-hidden rounded-full bg-ink-600/70"
+        className="block h-2 w-full overflow-hidden rounded-full bg-ink-600/70"
       >
-        <div className="h-full rounded-full bg-text-muted/70" style={{ width: "100%" }}>
-          <div className="h-full rounded-full bg-state-success" style={{ width: `${Math.max(share * 100, 3)}%` }} />
-        </div>
-      </div>
-      <p className="text-meta text-text-muted">{labels.confirmed(c)}</p>
+        <span className="block h-full rounded-full bg-text-muted/70" style={{ width: "100%" }}>
+          <span className="block h-full rounded-full bg-state-success" style={{ width: `${Math.max(share * 100, 3)}%` }} />
+        </span>
+      </span>
+      <span className="text-meta text-text-muted">{labels.confirmed(c)}</span>
+    </>
+  );
+  return href ? (
+    <Link href={href as "/dashboard"} className={`flex min-h-11 flex-col justify-center gap-1.5 ${FACT_LINK}`} data-testid="home-work-bar" data-confirmed-share={share.toFixed(2)} prefetch={false}>
+      {body}
+    </Link>
+  ) : (
+    <div className="flex flex-col gap-1.5" data-testid="home-work-bar" data-confirmed-share={share.toFixed(2)}>
+      {body}
     </div>
   );
 }
@@ -643,13 +747,22 @@ function PersonalRecordLine({
 }) {
   const share = Math.max(0, Math.min(record.current.confirmedHours / record.best.confirmedHours, 1));
   return (
-    <div className="flex flex-col gap-1.5 border-t border-ink-600/60 pt-3" data-testid="home-personal-record" data-record-month={record.isRecordMonth ? "true" : undefined}>
-      <div role="img" aria-label={`${labels.bar}: ${Math.round(share * 100)}%`} className="h-1.5 w-full overflow-hidden rounded-full bg-ink-600/70">
-        <div className={cn("h-full rounded-full bg-text-secondary", record.isRecordMonth && "ua-confirmed")} style={{ width: `${Math.max(share * 100, 2)}%` }} />
-      </div>
-      <p className="text-support text-text-primary">{record.isRecordMonth ? labels.reached : labels.line}</p>
-      <p className="text-meta text-text-muted">{labels.onlyYou}</p>
-    </div>
+    <Link
+      href={journalMonthRecordsHref("confirmed", record.best.month) as "/dashboard"}
+      className="flex min-h-11 flex-col gap-1.5 border-t border-ink-600/60 pt-3 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+      data-testid="home-personal-record"
+      data-record-month={record.isRecordMonth ? "true" : undefined}
+      prefetch={false}
+    >
+      <span role="img" aria-label={`${labels.bar}: ${Math.round(share * 100)}%`} className="block h-1.5 w-full overflow-hidden rounded-full bg-ink-600/70">
+        <span className={cn("block h-full rounded-full bg-text-secondary", record.isRecordMonth && "ua-confirmed")} style={{ width: `${Math.max(share * 100, 2)}%` }} />
+      </span>
+      <span className="flex items-center gap-2 text-support text-text-primary">
+        {/* Private to the person: a lock, named for assistive tech. */}
+        <Lock aria-label={labels.onlyYou} role="img" className="size-3.5 flex-none text-text-muted" data-testid="home-personal-record-private" />
+        {record.isRecordMonth ? labels.reached : labels.line}
+      </span>
+    </Link>
   );
 }
 
@@ -726,17 +839,30 @@ export async function HomeOutsideView({
         <div className="flex flex-col gap-3">
           {o.discoveryOnly ? <p className={LABEL}>{tResults("opportunities.titleDiscovery")}</p> : null}
           {total > 0 ? (
-            <div role="img" aria-label={`${tRegion("barLabel")}: ${parts.join(", ")}`} className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full" data-testid="home-opportunity-bar">
-              {bands.map((band) => (
-                <span key={band} className={cn("h-full first:rounded-l-full last:rounded-r-full", BAND_TONE[band] ?? "bg-ink-500")} style={{ flexGrow: o.counts[band] }} />
-              ))}
-            </div>
+            <Link
+              href="/dashboard/opportunities?view=all"
+              data-testid="home-opportunity-bar-link"
+              className="flex min-h-11 items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              prefetch={false}
+            >
+              <span role="img" aria-label={`${tRegion("barLabel")}: ${parts.join(", ")}`} className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full" data-testid="home-opportunity-bar">
+                {bands.map((band) => (
+                  <span key={band} className={cn("h-full first:rounded-l-full last:rounded-r-full", BAND_TONE[band] ?? "bg-ink-500")} style={{ flexGrow: o.counts[band] }} />
+                ))}
+              </span>
+            </Link>
           ) : null}
           <ul className="flex flex-wrap gap-x-4 gap-y-1 sm:flex-col sm:gap-1.5" data-testid="today-opportunity-line">
             {bands.map((band) => (
-              <li key={band} className="flex items-center gap-2 text-support text-text-primary sm:gap-2.5 sm:text-body">
-                <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0 rounded-full", BAND_TONE[band] ?? "bg-ink-500")} />
-                {t(`opportunity.band.${band}`, { n: o.counts[band] })}
+              <li key={band}>
+                <Link
+                  href={fitBandHref(band) as "/dashboard"}
+                  className={`flex min-h-11 items-center gap-2 text-support text-text-primary sm:gap-2.5 sm:text-body ${FACT_LINK}`}
+                  prefetch={false}
+                >
+                  <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0 rounded-full", BAND_TONE[band] ?? "bg-ink-500")} />
+                  {t(`opportunity.band.${band}`, { n: o.counts[band] })}
+                </Link>
               </li>
             ))}
             {o.more > 0 ? <li className="text-support text-text-muted sm:pl-5">{t("opportunity.more", { n: o.more })}</li> : null}
@@ -820,7 +946,6 @@ async function opportunityFocusBlock(
         <p className="text-meta text-text-muted" data-testid="home-skill-learning-none">{tFocus("learnNone")}</p>
       ) : (
         <>
-          <p className="text-meta text-text-muted">{tFocus("learnBasis")}</p>
           <ul className="flex flex-col gap-1" data-testid="home-skill-learning-groups">
             {learn.groups.map((g) => (
               <li key={g.cohortId}>
@@ -891,12 +1016,21 @@ async function opportunityFocusBlock(
               const { heading, sub } = rowText(row);
               return (
                 <li key={row.key}>
-                  <Link
-                    href={row.href as "/dashboard"}
-                    data-testid={`home-opportunity-row-${row.kind}`}
-                    data-band={row.band}
+                  {/* Inside the workspace the row opens its entity in the
+                      Context Panel (a need as the worker's `job`, an imported
+                      ad as its `vacancy`); on its own it is the same link. */}
+                  <HomeEntityRow
+                    entity={
+                      row.kind === "match"
+                        ? { type: "job", id: row.requestId }
+                        : row.vacancyId
+                          ? { type: "vacancy", id: row.vacancyId }
+                          : null
+                    }
+                    href={row.href}
+                    testId={`home-opportunity-row-${row.kind}`}
+                    band={row.band}
                     className="group -mx-3 flex min-h-11 items-start justify-between gap-4 rounded-control px-3 py-2 text-support text-text-primary transition-colors hover:bg-ink-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:py-2.5 sm:text-body"
-                    prefetch={false}
                   >
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -921,7 +1055,7 @@ async function opportunityFocusBlock(
                     <span aria-hidden className={ARROW}>
                       →
                     </span>
-                  </Link>
+                  </HomeEntityRow>
                   {/* ONE TAP FROM THE HOME: the SAME canonical control the
                       board, the conversation and the context panel render —
                       its own server action, its own honest copy (what the
@@ -949,11 +1083,14 @@ async function opportunityFocusBlock(
           <p className={LABEL}>{tFocus("strengthsTitle")}</p>
           <ul className="mt-1.5 flex flex-wrap gap-1.5">
             {focus.strengths.map((slug) => (
-              <li
-                key={slug}
-                className="rounded-control border border-ink-600/70 bg-ink-900/40 px-2.5 py-1 text-meta text-text-primary"
-              >
-                {skillName(slug)}
+              <li key={slug}>
+                <Link
+                  href="/dashboard/profile?tab=skills#capabilities"
+                  className="inline-flex min-h-11 items-center rounded-control border border-ink-600/70 bg-ink-900/40 px-2.5 py-1 text-meta text-text-primary transition-colors hover:border-ink-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  prefetch={false}
+                >
+                  {skillName(slug)}
+                </Link>
               </li>
             ))}
           </ul>
@@ -978,7 +1115,6 @@ async function opportunityFocusBlock(
           <p className="text-body text-text-primary">
             {tFocus("unlock", { skill: skillName(focus.unlock.skillSlug), opens: focus.unlock.opens })}
           </p>
-          <p className="text-meta text-text-muted">{tFocus("unlockAssistNote")}</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Link
               href={focus.unlock.logWorkHref as "/dashboard"}

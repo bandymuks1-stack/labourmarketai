@@ -10,6 +10,7 @@
  *   * the contract-type vocabulary is the migration CHECK's closed set —
  *     anything else is rejected, never clamped into a different value.
  */
+import { parseTypedInteger } from "@/lib/numbers/number-text";
 
 /** UI value for a tri-state boolean pref. "not_stated" is a real first-class
  *  option, not an absence — the segmented control renders all three. */
@@ -73,9 +74,8 @@ export type MaxTripDaysResult =
 export function parseMaxTripDays(raw: string | null | undefined): MaxTripDaysResult {
   const s = (raw ?? "").trim();
   if (s === "") return { ok: true, value: null };
-  if (!/^\d+$/.test(s)) return { ok: false };
-  const n = Number.parseInt(s, 10);
-  if (!Number.isFinite(n) || n < MAX_TRIP_DAYS_MIN || n > MAX_TRIP_DAYS_MAX) {
+  const n = parseTypedInteger(s);
+  if (n === null || n < MAX_TRIP_DAYS_MIN || n > MAX_TRIP_DAYS_MAX) {
     return { ok: false };
   }
   return { ok: true, value: n };

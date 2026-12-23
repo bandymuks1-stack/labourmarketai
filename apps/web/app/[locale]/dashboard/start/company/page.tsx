@@ -5,6 +5,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { COMPANY_TYPES, type CompanyType } from "@/lib/company/company-profile-shared";
+import { companySetupFieldId } from "@/lib/company/company-setup-anchors";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 import {
   COMPANY_COUNTRY_CODES,
@@ -57,6 +58,10 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/start/company"
  */
 
 const KNOWN_REQUESTER_ROLES = ["owner", "director", "manager", "hr", "other"];
+
+/** The whole fact is the link: it opens its own field in the form below. */
+const FACT_LINK =
+  "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan";
 
 const STATUS_TONE: Record<CompanyVerificationStatus, string> = {
   draft: "border-state-warning/40 bg-state-warning/5 text-state-warning",
@@ -231,12 +236,10 @@ export default async function CompanyStartPage({
     // edit — the heading must say WHICH, so an existing company is never
     // tricked into thinking it is creating a second one.
     title: company && !firstSetup ? t("formTitleEdit") : t("formTitleCreate"),
-    subtitle: t("formSubtitle"),
     legalName: t("legalName"),
     legalNameHelp: t("legalNameHelp"),
     legalNamePlaceholder: t("legalNamePlaceholder"),
     companyType: t("companyType"),
-    companyTypeHelp: t("companyTypeHelp"),
     companyTypeOptions: {
       construction: t("companyTypeOptions.construction"),
       staffing_agency: t("companyTypeOptions.staffing_agency"),
@@ -262,7 +265,7 @@ export default async function CompanyStartPage({
     countryList: countryOptionsForLocale(locale),
     statusInvalidCountry: t("statusInvalidCountry"),
     registrationCode: t("registrationCode"),
-    registrationCodeHelp: t("registrationCodeHelp"),
+    registrationCodeOptional: t("registrationCodeOptional"),
     optionalDetails: t("optionalDetails"),
     address: t("address"),
     addressPlaceholder: t("addressPlaceholder"),
@@ -353,12 +356,20 @@ export default async function CompanyStartPage({
             {t(`verificationExplainer.${company.verificationStatus}`)}
           </p>
           <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-text-muted">{t("legalName")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("legal_name")}`} className={FACT_LINK}>
+                  {t("legalName")}
+                </a>
+              </dt>
               <dd className="text-text-primary">{company.legalName ?? "—"}</dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("companyType")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("company_type")}`} className={FACT_LINK}>
+                  {t("companyType")}
+                </a>
+              </dt>
               <dd
                 className="text-text-primary"
                 data-testid="company-start-company-type"
@@ -366,26 +377,46 @@ export default async function CompanyStartPage({
                 {t(`companyTypeOptions.${company.companyType}`)}
               </dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("country")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("country")}`} className={FACT_LINK}>
+                  {t("country")}
+                </a>
+              </dt>
               <dd className="text-text-primary">{company.country ?? "—"}</dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("registrationCode")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("registration_code")}`} className={FACT_LINK}>
+                  {t("registrationCode")}
+                </a>
+              </dt>
               <dd className="text-text-primary">
                 {company.registrationCode ?? "—"}
               </dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("address")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("address")}`} className={FACT_LINK}>
+                  {t("address")}
+                </a>
+              </dt>
               <dd className="text-text-primary">{company.address ?? "—"}</dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("website")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("website")}`} className={FACT_LINK}>
+                  {t("website")}
+                </a>
+              </dt>
               <dd className="text-text-primary">{company.website ?? "—"}</dd>
             </div>
-            <div>
-              <dt className="text-xs text-text-muted">{t("requesterRole")}</dt>
+            <div className="relative min-h-11 rounded-md transition-colors hover:bg-ink-700/40">
+              <dt className="text-xs text-text-muted">
+                <a href={`#${companySetupFieldId("requester_role")}`} className={FACT_LINK}>
+                  {t("requesterRole")}
+                </a>
+              </dt>
               <dd className="text-text-primary">
                 {company.requesterRole
                   ? KNOWN_REQUESTER_ROLES.includes(company.requesterRole)

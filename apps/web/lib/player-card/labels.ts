@@ -15,6 +15,7 @@ import type { ContextWorkTime, WorkPeriodTotals } from "@/lib/journal/work-intel
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
 import { buildIdentityFacts } from "@/lib/player-card/identity-facts";
 import { mobilityLabels } from "@/lib/people/person-page-labels";
+import { dateLocale } from "@/lib/time/display";
 
 /**
  * One place that turns the player-card's REAL data into resolved viewer-locale
@@ -91,7 +92,7 @@ export async function buildPlayerCardLabels(
     (best, m) => (m.entries > 0 && (best === null || m.entries > best.entries) ? m : best),
     null,
   );
-  const dateFmt = new Intl.DateTimeFormat(locale, {
+  const dateFmt = new Intl.DateTimeFormat(dateLocale(locale), {
     dateStyle: "medium",
     timeZone: "UTC",
   });
@@ -138,7 +139,13 @@ export async function buildPlayerCardLabels(
   ];
   // THE FACT STRIP — the ONE rule (identity-facts.ts) the profile hub uses too.
   const tIdentity = await getTranslations("playerCard.identity");
+  // The card's doors to the direction block and the map carry those
+  // destinations' own names (one wording per place).
+  const tQuickNav = await getTranslations("quickNav");
+  const tMap = await getTranslations("marketMap");
   const identityFacts = buildIdentityFacts({
+    // This card is only ever the person's own (the sample drops the links).
+    own: true,
     allTime: opts.allTime,
     truncated: opts.allTimeTruncated ?? false,
     locale,
@@ -161,6 +168,8 @@ export async function buildPlayerCardLabels(
       doorCalendar: t("identity.modes.doorCalendar"),
       doorJournal: t("identity.modes.doorJournal"),
       doorCv: t("identity.modes.doorCv"),
+      doorDirection: tQuickNav("direction"),
+      doorMap: tMap("pageTitle"),
       work: t("identity.modes.work"),
       skills: t("identity.modes.skills"),
       evidence: t("identity.modes.evidence"),

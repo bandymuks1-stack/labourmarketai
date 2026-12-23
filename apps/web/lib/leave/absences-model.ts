@@ -35,7 +35,9 @@ export interface WorkerAbsence {
 
 export type MyAbsencesData =
   | { applied: false }
-  | { applied: true; workerId: string | null; absences: WorkerAbsence[] };
+  /** `readFailed`: the list could not be read — FAILED ≠ EMPTY, so a reader
+   *  never answers "you have no leave" from it. */
+  | { applied: true; workerId: string | null; absences: WorkerAbsence[]; readFailed?: true };
 
 export type ManagerAbsencesData =
   | { applied: false; readFailed?: true }

@@ -154,7 +154,6 @@ export default async function AbsencesPage({
     <div className="mx-auto flex w-full max-w-content flex-col gap-6">
       <header className="flex flex-col gap-1">
         <PageTitle>{t("pageTitle")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("pageIntro")}</p>
       </header>
 
       {isManager && absentNow ? <AbsentNowPanel state={absentNow} /> : null}

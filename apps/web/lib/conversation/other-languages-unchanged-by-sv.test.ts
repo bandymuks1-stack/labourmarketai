@@ -346,7 +346,48 @@ const REGISTERING_OPENS_THE_EDITOR: readonly Intended[] = [
   { sentence: "opleidingsprogramma registreren", reader: "educationMode", now: "create" },
 ];
 
-const INTENDED: readonly Intended[] = [...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS, ...REGISTERING_OPENS_THE_EDITOR];
+/**
+ * AN HOUR'S OR A DAY'S PAY IS READ WITH ITS UNIT (owner 2026-12-22).
+ *
+ * The work card held whole euros a month, so a rate was refused. It now holds
+ * the unit the person stated, and the rate prefills with it.
+ */
+const rate = (sentence: string, unit: "hour" | "day", min: number): Intended[] => [
+  { sentence, reader: "pay", now: { kind: "pay", pay: { unit, min, max: null } } },
+  { sentence, reader: "payPrefill", now: { payUnit: unit, salaryMin: String(min) } },
+];
+const A_RATE_KEEPS_ITS_UNIT: readonly Intended[] = [
+  ...rate("Timmerman 25 euro per uur", "hour", 25),
+  ...rate("Still 15 euro per hour", "hour", 15),
+  ...rate("15 euro per uur", "hour", 15),
+  ...rate("Min. 12 €/h", "hour", 12),
+  ...rate("minimum 12 euro per hour", "hour", 12),
+  ...rate("mano atlyginimas 120 eur per dieną", "day", 120),
+  ...rate("salary 150 eur per day", "day", 150),
+];
+
+/** A length of work is not pay. main named it `not-monthly`; that answer is
+ *  gone with the refusal of rates, and the chat asks for the figure as before. */
+const WORKING_TIME_IS_NOT_PAY: readonly Intended[] = [
+  "2026-07-20 dirbau 6 val",
+  "2026-09-01 dirbau 8 val.",
+  "formats 195 minutes as '3 val. 15 min.'",
+  "Проехал 450 км, 9 часов",
+].map((sentence) => ({ sentence, reader: "pay", now: { kind: "none" } }));
+
+/** A calendar day is not pay: main took the year of a date for a monthly wage. */
+const A_DATE_IS_NOT_PAY: readonly Intended[] = [
+  "a profile language change says it is saving and that it landed (production audit 2026-10-22)",
+  "Turiu naują A1 pažymą iki 2027-03-31",
+  "turiu naują A1 iki 2027-03-31",
+  "2026-09-11 dirbau 9-18",
+  "a re-accepted booking has an active engagement again (walk 2026-09-28)",
+].flatMap((sentence): Intended[] => [
+  { sentence, reader: "pay", now: { kind: "none" } },
+  { sentence, reader: "payPrefill", now: {} },
+]);
+
+const INTENDED: readonly Intended[] = [...A_DATE_IS_NOT_PAY, ...WORKING_TIME_IS_NOT_PAY, ...A_RATE_KEEPS_ITS_UNIT, ...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS, ...REGISTERING_OPENS_THE_EDITOR];
 
 /**
  * (c) A SENTENCE THAT STATES NO STATE WRITES NONE (review finding 4).
@@ -476,11 +517,7 @@ describe("…and Swedish is still read, behind the gate", () => {
     // The Swedish twin of each collision: read when the sentence is Swedish.
     expect(intentRouter.classifyIntent("Visa mina projekt").intent).toBe("projects");
     expect(intentRouter.classifyIntent("Idag jobbade jag 8 timmar").intent).toBe("log-work");
-    expect(payStatement.readPayStatement("Min löneförväntan är från 3000 till 3500 euro")).toEqual({
-      kind: "range",
-      min: 3000,
-      max: 3500,
-    });
+    expect(payStatement.readPayStatement("Min löneförväntan är från 3000 till 3500 euro")).toEqual({ kind: "pay", pay: { unit: "month", min: 3000, max: 3500 } });
     expect(structureNeed.readTeamComposition("Vi behöver 3 lag om 4 personer")).toMatchObject({ total: 12 });
     expect(fileSubject.readFileIntent("Här är mitt CV")).toMatchObject({ subject: "self", kind: "cv" });
     expect(documentType.guessDocumentType("Här är mitt pass")).toBe("id_document");

@@ -4,6 +4,8 @@ import { PlacePrecision } from "@/components/app/work-world/primitives";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { CARD_LINK_CLASS } from "@/components/ui/card-link";
+import { Select } from "@/components/ui/Select";
 import { Link } from "@/lib/i18n/navigation";
 import { workspaceHref } from "@/lib/navigation/workspace-href";
 
@@ -20,18 +22,43 @@ import {
   useOwnLocation,
 } from "./map-location-controls";
 import type { MapIdentity } from "./own-location-layer";
-import { loadWorldViewAction } from "@/lib/market-map/world-actions";
+import { ProjectCrewRow } from "./project-crew-row";
+import { createUtcFormatter } from "@/lib/time/display";
+import { personCalendarDay } from "@/lib/time/person-calendar-day";
+import { loadProjectCrewsAction, loadWorldViewAction } from "@/lib/market-map/world-actions";
+import { crewAtPlace, type ProjectCrewsRead } from "@/lib/projects/project-crew-model";
 import {
   DEFAULT_WORLD_BOUNDS,
   DEFAULT_WORLD_ZOOM,
+  WORLD_DATED_LAYERS,
   WORLD_LAYERS,
   WORLD_LAYER_TO_MAP_LAYER,
   WORLD_ROW_LIMIT,
+  askedWorldTime,
+  crewRequests,
   projectIdOfMember,
   type WorldCluster,
   type WorldLayer,
   type WorldViewResult,
 } from "@/lib/market-map/world-model";
+import {
+  WORLD_TIME_CHOICES,
+  WORLD_TIME_PARAM,
+  isWorldMonth,
+  parseWorldTime,
+  type WorldPeriod,
+  type WorldTime,
+} from "@/lib/market-map/world-time";
+import {
+  WORLD_CITY_PARAM,
+  WORLD_COUNTRY_PARAM,
+  WORLD_LAYER_PARAM,
+  WORLD_STATIC_LAYERS,
+  readWorldAddress,
+  withWorldBack,
+  worldFocus,
+  type WorldPlace,
+} from "@/lib/market-map/world-address";
 
 /**
  * WORLD DISCOVERY — the P8 subset on the existing market-map container.
@@ -83,7 +110,7 @@ export interface StaticLayer {
   readonly caption?: string;
 }
 type LayerKey = WorldLayer | StaticLayerKey;
-const STATIC_LAYER_ORDER: readonly StaticLayerKey[] = ["jobs", "territory"];
+const STATIC_LAYER_ORDER: readonly StaticLayerKey[] = WORLD_STATIC_LAYERS;
 const STATIC_TO_MAP_LAYER: Record<StaticLayerKey, MarketMapLayer> = {
   jobs: "jobs",
   territory: "territory",
@@ -128,11 +155,17 @@ export function WorldDiscovery({
   const t = useTranslations("marketMap.world");
   const locale = useLocale();
   const [layerKey, setLayerKey] = useState<LayerKey>(initialLayer);
+  const [time, setTime] = useState<WorldTime>("any");
+  // A place asked for by name in the address; the map looks there once.
+  const [place, setPlace] = useState<WorldPlace | null>(null);
+  const focus = useMemo(() => (place ? worldFocus(place) : null), [place]);
   const own = useOwnLocation();
   const isStatic = (STATIC_LAYER_ORDER as readonly string[]).includes(layerKey);
   const staticLayer = isStatic ? staticLayers?.[layerKey as StaticLayerKey] : undefined;
   // The bounded read only ever runs for a world layer.
   const layer: WorldLayer = isStatic ? initialLayer : (layerKey as WorldLayer);
+  const dated = !isStatic && WORLD_DATED_LAYERS.includes(layer);
+  const askedTime = askedWorldTime(layer, time);
   const availableStatic = STATIC_LAYER_ORDER.filter((k) => staticLayers?.[k]);
   const [result, setResult] = useState<WorldViewResult>(initial);
   const [fetchFailed, setFetchFailed] = useState(false);
@@ -160,10 +193,13 @@ export function WorldDiscovery({
     [regionNames],
   );
 
+  const formatDay = useMemo(() => createUtcFormatter(locale), [locale]);
+  const formatMonth = useMemo(() => createUtcFormatter(locale, { year: "numeric", month: "long" }), [locale]);
+
   // ONE in-flight answer wins: a stale response (older sequence) is ignored,
   // so quick pans never paint an earlier viewport over a later one.
   const refresh = useCallback(
-    (nextLayer: WorldLayer) => {
+    (nextLayer: WorldLayer, nextTime: WorldTime) => {
       // No viewport yet (the map is still starting, or could not): the list
       // still answers, for the same view the server rendered first.
       const viewport = viewportRef.current ?? { bounds: DEFAULT_WORLD_BOUNDS, zoom: DEFAULT_WORLD_ZOOM };
@@ -178,6 +214,7 @@ export function WorldDiscovery({
             bounds: viewport.bounds,
             zoom: viewport.zoom,
             layer: nextLayer,
+            time: nextTime,
           });
           if (seq !== seqRef.current) return;
           setResult(r);
@@ -200,54 +237,99 @@ export function WorldDiscovery({
   const onViewportChange = useCallback(
     (viewport: MarketMapViewport) => {
       viewportRef.current = viewport;
-      if (!isStatic) refresh(layer);
+      if (!isStatic) refresh(layer, askedTime);
     },
-    [layer, isStatic, refresh],
+    [layer, askedTime, isStatic, refresh],
   );
 
-  // THE CHOSEN LAYER LIVES IN THE ADDRESS, so coming back from an opened project
-  // (or reloading) returns to the same layer instead of the first one.
+  // THE CHOSEN LAYER, TIME AND PLACE LIVE IN THE ADDRESS, so coming back from
+  // an opened project (or reloading) returns to the same view instead of the
+  // first one, and a link made elsewhere opens the view it names.
   useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get("layer");
+    // The person's own day: a month the time layer does not offer is no time.
+    const asked = readWorldAddress(new URLSearchParams(window.location.search), personCalendarDay());
     const offered = [...WORLD_LAYERS, ...STATIC_LAYER_ORDER.filter((k) => staticLayers?.[k])];
-    const next = offered.find((l) => l === asked);
+    const next = offered.find((l) => l === asked.layer);
     if (next) setLayerKey(next);
-    // Read once, when the map opens; after that the pills own the layer.
+    if (asked.time) setTime(asked.time);
+    if (asked.place) setPlace(asked.place);
+    // Read once, when the map opens; after that the controls own them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // EVERY way a layer becomes the chosen one — a pill, or the address on the way
-  // back — asks for that layer's places. A prepared layer needs no read, so an
+  // EVERY way a layer or a time becomes the chosen one — a pill, or the address
+  // on the way back — asks for its places. A prepared layer needs no read, so an
   // answer still on its way is dropped.
   useEffect(() => {
     if (!isStatic) {
       // The first layer's places came with the page; once anything was asked
       // for, every choice asks again.
-      if (viewportRef.current || seqRef.current > 0 || layer !== initialLayer) refresh(layer);
+      if (viewportRef.current || seqRef.current > 0 || layer !== initialLayer || askedTime !== "any") refresh(layer, askedTime);
       return;
     }
     if (timerRef.current) clearTimeout(timerRef.current);
     seqRef.current += 1;
     setPending(false);
-  }, [layer, initialLayer, isStatic, refresh]);
+  }, [layer, askedTime, initialLayer, isStatic, refresh]);
+
+  // THE PLACE IS IN THE ADDRESS ONLY WHILE THE MAP IS ON IT. Once the person
+  // pans, zooms or frames their own location, the address (and the way back a
+  // project link carries) stops naming a place the map no longer shows.
+  const leavePlace = useCallback(() => {
+    setPlace(null);
+    keepInAddress(WORLD_COUNTRY_PARAM, null);
+    keepInAddress(WORLD_CITY_PARAM, null);
+  }, []);
 
   const chooseLayer = (next: LayerKey) => {
     if (next === layerKey) return;
     setLayerKey(next);
-    const url = new URL(window.location.href);
-    url.searchParams.set("layer", next);
-    // `null` state: Next.js then keeps its own router state and takes the new address.
-    window.history.replaceState(null, "", url.toString());
+    keepInAddress(WORLD_LAYER_PARAM, next);
     setSelectedKey(null);
   };
 
-  const onSelectAnchor = useCallback((anchor: MarketAnchor) => {
-    setSelectedKey((k) => (k === anchor.id ? null : anchor.id));
-  }, []);
+  const chooseTime = (next: WorldTime) => {
+    if (next === time) return;
+    setTime(next);
+    keepInAddress(WORLD_TIME_PARAM, next === "any" ? null : next);
+    setSelectedKey(null);
+  };
 
-  // Places of ANOTHER layer are never shown under this one's name.
-  const otherLayer = result.kind === "ok" && result.view.layer !== layer;
-  const view = result.kind === "ok" && !otherLayer ? result.view : null;
+  const listRef = useRef<HTMLOListElement | null>(null);
+  const toggleSelected = useCallback((key: string) => {
+    setSelectedKey((k) => (k === key ? null : key));
+  }, []);
+  // Read through a ref: a changing callback would make the map redraw its markers.
+  const selectedKeyRef = useRef(selectedKey);
+  selectedKeyRef.current = selectedKey;
+  const onSelectAnchor = useCallback(
+    (anchor: MarketAnchor) => {
+      const letGo = selectedKeyRef.current === anchor.id;
+      toggleSelected(anchor.id);
+      if (letGo) return;
+      // What the marker holds opens in the list, which may be below the fold.
+      const row = [...(listRef.current?.children ?? [])].find((el) => el.getAttribute("data-place") === anchor.id);
+      row?.scrollIntoView({ block: "nearest" });
+    },
+    [toggleSelected],
+  );
+
+  // Places of ANOTHER layer or time are never shown under this one's name.
+  const otherView = result.kind === "ok" && (result.view.layer !== layer || result.view.time !== askedTime);
+  // The months stay offered while the next answer is on its way; the chosen one
+  // is always among them, also when nothing in view falls in it.
+  const knownMonths = dated && result.kind === "ok" && result.view.layer === layer ? result.view.months : [];
+  const months = isWorldMonth(time) && !knownMonths.includes(time) ? [time, ...knownMonths].sort().reverse() : knownMonths;
+  const periodText = (p: WorldPeriod | undefined): string => {
+    const start = formatDay(p?.start);
+    const end = formatDay(p?.end);
+    if (start && end) return start === end ? start : `${start} – ${end}`;
+    // Over, with no recorded end: the gap is shown, never read as still going on.
+    if (start) return p?.finished ? `${start} – ?` : t("time.from", { date: start });
+    if (end) return t("time.until", { date: end });
+    return t("time.undated");
+  };
+  const view = result.kind === "ok" && !otherView ? result.view : null;
   const worldClusters: readonly WorldCluster[] = view?.clusters ?? [];
   // A prepared layer lists the same places the map draws (design S: the list
   // equivalent), in the one row shape.
@@ -260,7 +342,7 @@ export function WorldDiscovery({
           precision: a.precision ?? "city",
           provenance: a.precision === "country" ? ("derived" as const) : ("fact" as const),
           count: typeof a.weight === "number" ? a.weight : null,
-          members: [] as readonly { id: string; label: string; workspaceId?: string | null }[],
+          members: [] as ListRow["members"],
           moreMembers: 0,
         })),
       )
@@ -277,6 +359,45 @@ export function WorldDiscovery({
         members: c.members,
         moreMembers: c.moreMembers,
       }));
+  // Who is on the projects in view TODAY, so asked only when no other time is
+  // chosen. Asked once per set of projects.
+  const crewKey =
+    layerKey === "projects" && (askedTime === "any" || askedTime === "now")
+      ? worldClusters.flatMap((c) => c.members.map((m) => projectIdOfMember(m.id)).filter((id) => id !== null)).sort().join(",")
+      : "";
+  // The last answer stays for the projects still in view while the next one is
+  // on its way; another layer or time never shows it.
+  const [crewRead, setCrewRead] = useState<ProjectCrewsRead | null>(null);
+  useEffect(() => {
+    if (!crewKey) return;
+    let current = true;
+    const asked = crewRequests(crewKey.split(","));
+    void Promise.all(
+      asked.map((ids) => loadProjectCrewsAction(ids).catch((): ProjectCrewsRead => ({ crews: [], unread: ids }))),
+    ).then((reads) => {
+      if (!current) return;
+      setCrewRead({ crews: reads.flatMap((r) => r.crews), unread: reads.flatMap((r) => r.unread) });
+    });
+    return () => {
+      current = false;
+    };
+  }, [crewKey]);
+  const crewShown = crewKey ? crewRead : null;
+  const crewByProject = useMemo(
+    () => new Map((crewShown?.crews ?? []).map((crew) => [crew.projectId, crew])),
+    [crewShown],
+  );
+  const crewUnread = useMemo(() => new Set(crewShown?.unread ?? []), [crewShown]);
+  const crewByPlace = useMemo(
+    () =>
+      new Map(
+        (view?.layer === "projects" ? view.clusters : []).map((c) => [
+          c.key,
+          crewAtPlace(c.members.map((m) => crewByProject.get(projectIdOfMember(m.id) ?? "")), c.moreMembers === 0),
+        ]),
+      ),
+    [view, crewByProject],
+  );
   const counts = staticLayer ? null : (view?.counts ?? null);
   const stateKind: LayerStateKind = staticLayer
     ? rows.length > 0
@@ -285,7 +406,7 @@ export function WorldDiscovery({
     : fetchFailed
       ? "fetch_failed"
       : result.kind === "ok"
-        ? otherLayer
+        ? otherView
           ? "ok"
           : result.view.state.kind
         : result.kind;
@@ -295,7 +416,7 @@ export function WorldDiscovery({
       case "ok":
         return null;
       case "empty":
-        return t(`state.empty.${layerKey}`);
+        return dated && askedTime !== "any" ? t("state.emptyTime") : t(`state.empty.${layerKey}`);
       case "error":
         return t("state.error");
       case "unavailable":
@@ -347,6 +468,52 @@ export function WorldDiscovery({
         })}
       </div>
 
+      {/* Time — the same map and list, for the chosen time. */}
+      {dated ? (
+        <div
+          role="group"
+          aria-label={t("time.label")}
+          className="flex flex-wrap items-center gap-1"
+          data-testid="world-time"
+        >
+          {WORLD_TIME_CHOICES.map((c) => {
+            const active = c === time;
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={active}
+                data-testid={`world-time-${c}`}
+                onClick={() => chooseTime(c)}
+                className={`min-h-11 min-w-11 rounded-md border px-3 py-1.5 text-sm transition-colors motion-reduce:transition-none ${
+                  active
+                    ? "border-brand-cyan bg-brand-cyan/15 text-text-primary"
+                    : "border-ink-500 bg-ink-800/40 text-text-secondary hover:border-brand-blue"
+                }`}
+              >
+                {t(`time.${c}`)}
+              </button>
+            );
+          })}
+          {months.length > 0 ? (
+            <Select
+              aria-label={t("time.month")}
+              data-testid="world-time-month"
+              value={isWorldMonth(time) ? time : ""}
+              onChange={(e) => chooseTime(parseWorldTime(e.target.value) ?? "any")}
+              className={`min-h-11 w-auto max-w-full ${isWorldMonth(time) ? "border-brand-cyan" : ""}`}
+            >
+              <option value="">{t("time.month")}</option>
+              {months.map((m) => (
+                <option key={m} value={m}>
+                  {formatMonth(`${m}-01`) ?? m}
+                </option>
+              ))}
+            </Select>
+          ) : null}
+        </div>
+      ) : null}
+
       {ownLocation ? <MapLocationControls state={own} /> : null}
 
       <MarketMap
@@ -354,8 +521,11 @@ export function WorldDiscovery({
         mode={mapMode}
         layer={mapLayer}
         autoFly={staticLayer ? true : false}
+        focus={focus}
+        onFocusLeft={leavePlace}
         onViewportChange={onViewportChange}
         onSelectAnchor={onSelectAnchor}
+        crews={crewByPlace}
         own={
           ownLocation
             ? overlayFor(own, {
@@ -393,6 +563,16 @@ export function WorldDiscovery({
                 {t("counts.unplaced", { count: counts.unplaced })}
               </span>
             ) : null}
+            {counts.undated && askedTime !== "any" && askedTime !== "undated" ? (
+              <span data-testid="world-counts-undated" className="text-state-amber">
+                {t("counts.undated", { count: counts.undated })}
+              </span>
+            ) : null}
+            {counts.unplacedUndated && askedTime !== "any" && askedTime !== "undated" ? (
+              <span data-testid="world-counts-unplaced-undated" className="text-state-amber">
+                {t("counts.unplacedUndated", { count: counts.unplacedUndated })}
+              </span>
+            ) : null}
             {counts.withheld > 0 ? (
               <span data-testid="world-counts-withheld">
                 {t("counts.withheld", { count: counts.withheld })}
@@ -406,7 +586,7 @@ export function WorldDiscovery({
           </>
         ) : null}
         {caption ? <span data-testid="world-caption">{caption}</span> : null}
-        {!staticLayer && (pending || (otherLayer && !fetchFailed)) ? <span data-testid="world-loading">{t("loading")}</span> : null}
+        {!staticLayer && (pending || (otherView && !fetchFailed)) ? <span data-testid="world-loading">{t("loading")}</span> : null}
       </div>
 
       {stateText ? (
@@ -435,26 +615,46 @@ export function WorldDiscovery({
           <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
             {t("list.title", { count: rows.length })}
           </h3>
-          <ol className="flex flex-col divide-y divide-ink-700 rounded-md border border-ink-600 bg-ink-800/30">
+          <ol ref={listRef} className="flex flex-col divide-y divide-ink-700 rounded-md border border-ink-600 bg-ink-800/30">
             {rows.map((c) => {
               const selected = c.key === selectedKey;
+              const membersListed =
+                layerKey === "projects" || layerKey === "work" || (dated && askedTime !== "any");
+              // What the place holds opens from its name, as from its marker.
+              const expandable = c.members.length > 0 && !membersListed;
+              const placeName = (
+                <>
+                  {c.label}
+                  {c.country !== c.label ? (
+                    <span className="font-normal text-text-secondary"> · {countryName(c.country)}</span>
+                  ) : null}
+                </>
+              );
               return (
                 <li
                   key={c.key}
+                  data-place={c.key}
                   data-testid="world-list-row"
                   data-provenance={c.provenance}
                   aria-current={selected ? "true" : undefined}
-                  className={`flex flex-col gap-0.5 px-3 py-2 text-sm ${
+                  className={`relative flex flex-col gap-0.5 px-3 py-2 text-sm ${
                     selected ? "bg-brand-cyan/10" : ""
                   }`}
                 >
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                    <span className="font-semibold text-text-primary">
-                      {c.label}
-                      {c.country !== c.label ? (
-                        <span className="font-normal text-text-secondary"> · {countryName(c.country)}</span>
-                      ) : null}
-                    </span>
+                  <div className="relative flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-sm">
+                    {expandable ? (
+                      <button
+                        type="button"
+                        aria-expanded={selected}
+                        onClick={() => toggleSelected(c.key)}
+                        data-testid="world-place-open"
+                        className={`min-h-11 text-left font-semibold text-text-primary hover:text-brand-blue ${CARD_LINK_CLASS}`}
+                      >
+                        {placeName}
+                      </button>
+                    ) : (
+                      <span className="font-semibold text-text-primary">{placeName}</span>
+                    )}
                     <span className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-text-secondary">
                       {/* WHERE-precision (work-world grammar): a stated city is
                           cyan fact, a country-only position is a dashed
@@ -469,25 +669,52 @@ export function WorldDiscovery({
                       ) : null}
                     </span>
                   </div>
-                  {(selected || layerKey === "projects") && c.members.length > 0 ? (
+                  {(selected || membersListed) && c.members.length > 0 ? (
                     <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-text-secondary">
                       {c.members.map((m) => {
                         // A project opens from its place; access is decided by the
                         // project page itself, exactly as from the project list.
                         const projectId = projectIdOfMember(m.id);
+                        const crew = projectId ? crewByProject.get(projectId) : undefined;
                         return (
                           <li key={m.id}>
                             {projectId ? (
                               <Link
-                                href={workspaceHref(`/dashboard/projects/${projectId}`, m.workspaceId) as "/dashboard"}
+                                href={
+                                  workspaceHref(
+                                    // The project keeps the view it was opened from, for its way back.
+                                    withWorldBack(`/dashboard/projects/${projectId}`, { layer: layerKey, time, place }),
+                                    m.workspaceId,
+                                  ) as "/dashboard"
+                                }
                                 data-testid="world-project-link"
                                 className="inline-flex min-h-11 items-center font-medium text-brand-blue underline-offset-4 hover:underline"
+                              >
+                                {m.label}
+                              </Link>
+                            ) : m.href ? (
+                              <Link
+                                href={m.href as "/dashboard"}
+                                data-testid="world-member-link"
+                                className="inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere] font-medium text-brand-blue underline-offset-4 hover:underline"
                               >
                                 {m.label}
                               </Link>
                             ) : (
                               m.label
                             )}
+                            {dated ? (
+                              <span className="text-text-muted" data-testid="world-member-period">
+                                {" "}
+                                {periodText(m.period)}
+                              </span>
+                            ) : null}
+                            {crew ? <ProjectCrewRow crew={crew} workspaceId={m.workspaceId} /> : null}
+                            {projectId && crewUnread.has(projectId) ? (
+                              <p className="text-text-muted" data-testid="world-crew-unread">
+                                {t("crewUnread")}
+                              </p>
+                            ) : null}
                           </li>
                         );
                       })}
@@ -499,7 +726,10 @@ export function WorldDiscovery({
                       href={placeLink.hrefTemplate.replace("{country}", c.country)}
                       data-testid="world-place-link"
                       data-country={c.country}
-                      className="inline-flex min-h-11 w-fit items-center text-xs font-medium text-brand-blue underline-offset-4 hover:underline"
+                      // A place with nothing to unfold is one press: the whole row.
+                      className={`inline-flex min-h-11 w-fit items-center text-xs font-medium text-brand-blue underline-offset-4 hover:underline ${
+                        c.members.length === 0 ? CARD_LINK_CLASS : ""
+                      }`}
                     >
                       {placeLink.label} →
                     </a>
@@ -522,8 +752,18 @@ interface ListRow {
   readonly provenance: "fact" | "derived";
   /** `null` = the place stands for itself, no quantity (UNKNOWN is not zero). */
   readonly count: number | null;
-  readonly members: readonly { id: string; label: string; workspaceId?: string | null }[];
+  readonly members: readonly { id: string; label: string; workspaceId?: string | null; href?: string; period?: WorldPeriod }[];
   readonly moreMembers: number;
+}
+
+/** Keep one choice in the address; `null` takes it out. */
+function keepInAddress(param: string, value: string | null): void {
+  const url = new URL(window.location.href);
+  const params = new URLSearchParams([...url.searchParams].filter(([k]) => k !== param));
+  if (value !== null) params.set(param, value);
+  url.search = params.toString();
+  // `null` state: Next.js then keeps its own router state and takes the new address.
+  window.history.replaceState(null, "", url.toString());
 }
 
 /** A view with nothing in it — drawn while a non-ok result is explained in words. */

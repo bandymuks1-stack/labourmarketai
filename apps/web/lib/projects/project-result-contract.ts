@@ -25,6 +25,8 @@ import type { ProjectStatus } from "@/lib/projects/project-lifecycle-model";
 
 /** How many projects the panel lists before deferring to the full screen. */
 export const PROJECT_RESULT_LIMIT = 6;
+/** A screen that picks between projects offers more than the short list. */
+export const PROJECT_PICK_LIMIT = 50;
 /** How many assigned people the panel shows before summarising the rest. */
 export const PROJECT_ASSIGNMENT_LIMIT = 8;
 /** How many stages the panel shows. The full Gantt stays on the operations screen. */
@@ -50,6 +52,8 @@ export type ProjectListResult =
 
 /** One assigned person, as the employer surface may see them. */
 export interface ProjectAssignmentRow {
+  /** workers.id, when the read has it: the person page this row opens. */
+  readonly workerId?: string | undefined;
   readonly workerProfileId: string;
   /** The display name the existing canonical reader already returns for a
    *  worker on the caller's OWN project roster. This is not the anonymized
@@ -85,8 +89,13 @@ export interface ProjectStageRow {
 export interface ProjectPulse {
   /** Journal entries written TODAY by assigned workers; null = not readable. */
   readonly entriesToday: number | null;
+  /** The journal report can list exactly these entries. */
+  readonly entriesListed?: boolean;
   /** Journal entries / photos on this project, all time. */
   readonly evidenceEntries: number;
+  /** The active organization, when the project is its own and its journal
+   *  report lists exactly these entries; otherwise the figure stays plain. */
+  readonly evidenceListedIn?: string | null;
   readonly evidencePhotos: number;
   /** Open tasks (todo / in progress / blocked) and how many are overdue. */
   readonly tasksOpen: number;

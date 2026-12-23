@@ -326,6 +326,118 @@ describe("channel cadence and the stream checkpoint", () => {
     expect(result.caughtUp).toBe(false);
   });
 
+  /** Answers each slice by what `answer` returns for its [start, end]. */
+  function stubSlices(answer: (startMs: number, endMs: number) => unknown[] | "too_large") {
+    const spy = vi.fn().mockImplementation(async (input: unknown) => {
+      const url = new URL(String(input));
+      const out = answer(
+        Date.parse(url.searchParams.get("date")!),
+        Date.parse(url.searchParams.get("updated-before-date")!),
+      );
+      const body =
+        out === "too_large" ? `[${" ".repeat(16 * 1024 * 1024)}]` : JSON.stringify(out);
+      return new Response(body, {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", spy);
+    return spy;
+  }
+
+  it("a slice too large for one response is narrowed until it fits, and the walk catches up", async () => {
+    enable();
+    // Everything around 06:00 is a burst: any slice wider than 1 h that touches
+    // it passes the byte cap. This is the state that froze the Swedish source
+    // on 2026-12-18: the same slice was asked for again on every run.
+    const burst = Date.parse("2026-08-04T06:00:00.000Z");
+    const spy = stubSlices((start, end) =>
+      start <= burst && burst < end && end - start > 60 * 60 * 1000 ? "too_large" : [],
+    );
+
+    const result = await runVacancyImport(
+      request({ channel: "stream", cursor: "2026-08-04T05:00:00.000Z" }),
+    );
+
+    expect(result.metrics.pagesFailed).toBe(0);
+    expect(result.nextCursor).toBe("2026-08-04T08:59:00.000Z");
+    expect(result.caughtUp).toBe(true);
+    // The slices that were answered cover the whole gap without a hole.
+    const answered = spy.mock.calls
+      .map((c) => new URL(String(c[0])).searchParams)
+      .map((q) => [Date.parse(q.get("date")!), Date.parse(q.get("updated-before-date")!)])
+      .filter(([s, e]) => !(s <= burst && burst < e && e - s > 60 * 60 * 1000));
+    let edge = Date.parse("2026-08-04T04:59:59.000Z");
+    for (const [s, e] of answered) {
+      expect(s).toBe(edge);
+      edge = e;
+    }
+    expect(edge).toBe(Date.parse("2026-08-04T08:59:00.000Z"));
+  });
+
+  it("a slice that stays too large at one second fails, and requests stay inside the session cap", async () => {
+    enable();
+    const spy = stubSlices(() => "too_large");
+
+    const result = await runVacancyImport(
+      request({ channel: "stream", cursor: "2026-08-04T05:00:00.000Z" }),
+    );
+
+    expect(result.metrics.pagesFailed).toBe(1);
+    expect(result.metrics.windowsCompleted).toBe(0);
+    expect(result.nextCursor).toBe("2026-08-04T05:00:00.000Z");
+    expect(result.caughtUp).toBe(false);
+    expect(spy.mock.calls.length).toBeLessThanOrEqual(50);
+  });
+
+  it("the accept cap never moves the checkpoint past changes it dropped", async () => {
+    enable();
+    const removals = (n: number, tag: string) =>
+      Array.from({ length: n }, (_, i) => ({ id: `${tag}-${i}`, removed: true }));
+    const firstEnd = Date.parse("2026-08-04T07:59:59.000Z");
+    stubSlices((_start, end) =>
+      end <= firstEnd ? removals(3_000, "a") : removals(3_000, "b"),
+    );
+
+    const result = await runVacancyImport(
+      request({ channel: "stream", cursor: "2026-08-04T05:00:00.000Z" }),
+    );
+
+    // 3,000 + 3,000 passes the 5,000 cap: the second slice waits for the next run.
+    expect(result.metrics.itemsParsed).toBe(3_000);
+    expect(result.nextCursor).toBe("2026-08-04T07:59:59.000Z");
+    expect(result.caughtUp).toBe(false);
+  });
+
+  it("a burst inside the overlap second never holds the source at the same checkpoint", async () => {
+    enable();
+    // 5,000 changes in the one second the overlap re-reads, one new change right after it.
+    const cursor = "2026-08-04T05:00:00.000Z";
+    const burst = Date.parse(cursor) - 500;
+    const later = Date.parse(cursor) + 500;
+    const asked = new Set<string>();
+    stubSlices((start, end) => {
+      const rows: { id: string; removed: boolean }[] = [];
+      if (start <= burst && burst < end) {
+        for (let i = 0; i < 5_000; i += 1) rows.push({ id: `old-${i}`, removed: true });
+      }
+      if (start <= later && later < end) {
+        rows.push({ id: "new-1", removed: true });
+        if (rows.length === 1) asked.add("new-1");
+      }
+      return rows;
+    });
+
+    let at: string | null = cursor;
+    for (let session = 0; session < 3 && asked.size === 0; session += 1) {
+      const result = await runVacancyImport(request({ channel: "stream", cursor: at }));
+      expect(result.metrics.pagesFailed).toBe(0);
+      expect(Date.parse(result.nextCursor!)).toBeGreaterThan(Date.parse(at!));
+      at = result.nextCursor;
+    }
+    expect([...asked]).toEqual(["new-1"]);
+  });
+
   it("a failed slice keeps the slices already consumed", async () => {
     enable();
     let call = 0;

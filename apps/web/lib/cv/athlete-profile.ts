@@ -60,6 +60,8 @@ export type AthleteCvInput = Pick<
 /** The reader's words for catalogue values; a resolver answers its own fallback. */
 export type AthleteNames = {
   readonly skill: (slug: string) => string;
+  /** A stored free-label claim's name in the reader's language. Absent = the stored label. */
+  readonly claim?: (label: string) => string;
   readonly profession: (slug: string) => string | null;
   readonly relationship: (slug: string) => string;
   readonly documentType: (slug: string) => string;
@@ -482,13 +484,14 @@ function seasonsOf(cv: AthleteCvInput, names: AthleteNames): AthleteSeason[] {
       evidence: confirmed ? "confirmed" : recorded ? "own_record" : "stated",
       confirmedByRoles: unique(others.map((p) => names.relationship(p.confirmerRole))),
       selfConfirmed: proof.some((p) => p.selfConfirmed),
-      hours: recorded
+      hours: recorded && recorded.hours > 0
         ? {
             kind: "journal",
             recorded: recorded.hours,
             confirmed: confirmed && recorded.confirmedHours > 0 ? recorded.confirmedHours : null,
           }
         : null,
+      hoursNotStated: recorded !== null && recorded.hours <= 0,
       projectId: line?.projectId ?? null,
       sortKey: current ? "9999-12-31" : (e.endedAt ?? e.startedAt ?? ""),
     };
@@ -522,6 +525,7 @@ function skillsOf(cv: AthleteCvInput, names: AthleteNames): AthleteSkill[] {
     claims: cv.declaredClaims,
     practice: cv.skillPractice,
     nameOf: names.skill,
+    claimNameOf: names.claim,
   });
   const STATE = { confirmed: "confirmed", evidence: "recorded", declared: "declared", self_stated: "declared" } as const;
   const catalogued = presented.groups.flatMap((g) =>

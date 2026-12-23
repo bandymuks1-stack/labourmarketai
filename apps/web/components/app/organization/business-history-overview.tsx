@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { hoursKnown } from "@/components/app/work-in-numbers/format";
 import { Link } from "@/lib/i18n/navigation";
 import { formatUtcDate } from "@/lib/time/display";
 import type { BusinessHistory, HistoryBucketTotals } from "@/lib/organization-evidence/business-history";
@@ -7,6 +8,7 @@ import {
   businessHistoryHeader,
   type BusinessHistoryIdentity,
 } from "@/lib/organization-evidence/business-history-header";
+import { historyPeopleHref, historyYearHref } from "@/lib/organization-evidence/company-work-history";
 
 /**
  * THE BUSINESS HISTORY, AT A GLANCE — one continuous history read in periods
@@ -117,10 +119,12 @@ export async function BusinessHistoryOverview({
         ].join(" ")
       : null;
 
+  const hoursOf = (b: HistoryBucketTotals) =>
+    hoursKnown({ hours: b.hours, entries: b.records }) ? n.format(b.hours) : "—";
   const figures = (b: HistoryBucketTotals) =>
     t("figures", {
       records: n.format(b.records),
-      hours: n.format(b.hours),
+      hours: hoursOf(b),
       people: n.format(b.people),
       places: n.format(b.places),
     });
@@ -222,14 +226,30 @@ export async function BusinessHistoryOverview({
         {(
           [
             ["records", n.format(totals.records)],
-            ["hours", n.format(totals.hours)],
+            ["hours", hoursOf(totals)],
             ["people", n.format(totals.people)],
             ["places", n.format(totals.places)],
             ["span", spanText(totals, locale) ?? t("spanUnknown")],
           ] as const
         ).map(([k, v]) => (
-          <div key={k} className="flex flex-col gap-0.5 border-t border-text-primary/10 pt-3">
-            <dt className="text-meta text-text-muted">{t(`totals.${k}`)}</dt>
+          <div key={k} className="relative flex flex-col gap-0.5 border-t border-text-primary/10 pt-3">
+            <dt className="text-meta text-text-muted">
+              {k === "people" && totals.people > 0 && organizationId ? (
+                <Link
+                  href={historyPeopleHref(organizationId) as "/dashboard"}
+                  prefetch={false}
+                  className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan hover:text-brand-blue"
+                >
+                  {t("totals.people")}
+                </Link>
+              ) : k !== "span" && k !== "people" && totals.places > 0 ? (
+                <a href={placesHref} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan hover:text-brand-blue">
+                  {t(`totals.${k}`)}
+                </a>
+              ) : (
+                t(`totals.${k}`)
+              )}
+            </dt>
             <dd className="font-display text-xl font-semibold tabular-nums text-text-primary">{v}</dd>
           </div>
         ))}
@@ -245,25 +265,38 @@ export async function BusinessHistoryOverview({
             {business.years.map((y) => (
               <li
                 key={y.year}
-                className="grid grid-cols-[3.5rem_1fr] items-center gap-x-4 gap-y-1 border-t border-text-primary/10 py-2.5 first:border-t-0 sm:grid-cols-[3.5rem_1fr_16rem]"
+                className="border-t border-text-primary/10 first:border-t-0"
                 data-testid="business-history-year"
                 data-year={y.year}
               >
-                <span className="font-display text-base font-semibold tabular-nums text-text-primary">{y.year}</span>
-                <span className="relative h-[3px] overflow-hidden rounded-full bg-text-primary/10" aria-hidden>
-                  <span
-                    className="absolute inset-y-0 left-0 rounded-full bg-brand-orange/80"
-                    style={{
-                      width: `${Math.max(2, (y.hours / maxYearHours) * 100)}%`,
-                    }}
-                  />
-                </span>
-                <span className="text-meta text-text-muted max-sm:col-span-2">{figures(y)}</span>
+                <Link
+                  href={historyYearHref(y.year, organizationId) as "/dashboard"}
+                  prefetch={false}
+                  className="grid min-h-11 grid-cols-[3.5rem_1fr] items-center gap-x-4 gap-y-1 py-2.5 transition-colors hover:bg-text-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan sm:grid-cols-[3.5rem_1fr_16rem]"
+                >
+                  <span className="font-display text-base font-semibold tabular-nums text-text-primary">{y.year}</span>
+                  <span className="relative h-[3px] overflow-hidden rounded-full bg-text-primary/10" aria-hidden>
+                    <span
+                      className="absolute inset-y-0 left-0 rounded-full bg-brand-orange/80"
+                      style={{
+                        width: `${Math.max(2, (y.hours / maxYearHours) * 100)}%`,
+                      }}
+                    />
+                  </span>
+                  <span className="text-meta text-text-muted max-sm:col-span-2">{figures(y)}</span>
+                </Link>
               </li>
             ))}
           </ol>
           {business.undated > 0 ? (
-            <p className="text-meta text-text-muted">{t("undated", { count: business.undated })}</p>
+            <Link
+              href={historyYearHref("undated", organizationId) as "/dashboard"}
+              prefetch={false}
+              className="inline-flex min-h-11 w-fit items-center text-meta text-text-muted underline-offset-4 hover:text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              data-testid="business-history-undated"
+            >
+              {t("undated", { count: business.undated })}
+            </Link>
           ) : null}
         </div>
       ) : null}

@@ -1,8 +1,7 @@
 {
   "communicationLocale": {
     "title": "Žinučių kalba",
-    "intro": "Kita kalba parašytos darbo žinutės ir nurodymai jums rodomi išversti į šią kalbą. Palikite sąsajos kalbą, nebent kitą kalbą skaitote geriau.",
-    "label": "Žinutes skaitau",
+    "label": "Darbo žinučių vertimo kalba",
     "sameAsInterface": "Tokia pati kaip sąsajos",
     "saved": "Išsaugota.",
     "error": "Pakeitimo nepavyko išsaugoti, jis atšauktas. Bandykite dar kartą.",
@@ -54,10 +53,8 @@
     "approvals": {
       "title": "Laukia patvirtinimo: {n}",
       "titleUnknown": "Laukia patvirtinimo",
-      "what": "Darbuotojų įrašytos valandos ir darbai. Patvirtinkite arba atmeskite čia pat.",
       "seeAll": "Visi laukiantys ({n})",
       "emptyTitle": "Šiuo metu darbuotojų valandos patvirtinimo nelaukia.",
-      "emptyNext": "Kai darbuotojas įrašys darbą, jis atsiras čia.",
       "noEmployees": "Organizacijoje dar nėra darbuotojų, kurių valandas galėtumėte patvirtinti.",
       "people": "Žmonės ir komanda",
       "reviewOff": "Patvirtinimas neįjungtas: {off} iš {total} darbuotojų. Jų valandos čia neatsiras, kol jo neįjungsite.",
@@ -79,7 +76,6 @@
   },
   "learningCompass": {
     "title": "Mokymosi kompasas",
-    "subtitle": "Nuo jūsų mokymosi ir darbo įrašų iki realių galimybių — kiekviena eilutė žemiau kyla iš jūsų įrašų ir tos pačios atrankos, kurią mato darbdaviai.",
     "becoming": "Kuo tampate",
     "becomingNone": "Darbo kryptis dar nepasirinkta.",
     "studyingAt": "Mokotės: {institution}",
@@ -130,6 +126,28 @@
     "cohortDemandOpen": "Žiūrėti šiuos skelbimus",
     "fitsSource": "Tinkamos platformos užklausos, paskelbtos LabourMarket.ai",
     "missingFromProgram": "Įprasta jūsų programos krypčiai, jūsų įrašuose dar nėra:"
+  },
+  "careerUniverse": {
+    "goalTitle": "Tikslas",
+    "goalNone": "Darbo kryptis dar nepasirinkta.",
+    "alsoDeclared": "Taip pat: {professions}",
+    "openDemand": "Atvirų viešų skelbimų: {count}",
+    "demandUnknown": "Paklausa neišmatuota",
+    "actionEvidence": "Paremti darbu: {skill}",
+    "actionExplore": "Skelbimai: {profession}",
+    "whyPotential": "Į jį rodo jūsų įrašytas darbas",
+    "universeTitle": "Gretimos profesijos",
+    "missing": "Trūksta: {count}",
+    "potentialFrom": "galimas pagal: {skills}",
+    "count_confirmed": "Patvirtinta: {count}",
+    "count_recorded": "Įrašyta darbe: {count}",
+    "count_declared": "Nurodyta: {count}",
+    "count_potential": "Galima: {count}",
+    "openJobs": "Vieši skelbimai",
+    "openBoard": "Platformos poreikiai",
+    "limitInsufficient": "Gretimoms profesijoms reikia bent dviejų įgūdžių, kuriuos remia darbo įrašai.",
+    "limitNone": "Gretimų profesijų pagal darbo įrašais paremtus įgūdžius nerasta.",
+    "unavailable": "Krypties šiuo metu perskaityti nepavyko."
   },
   "businessProfile": {
     "eyebrow": "Verslo profilis",
@@ -250,11 +268,10 @@
     "formDescriptionLabel": "Aprašymas",
     "formDescriptionPlaceholder": "Būklė, prieinamumas, sąlygos…",
     "formCountryLabel": "Šalis",
-    "formCountryPlaceholder": "pvz. DE",
     "formLabelLabel": "Vieta",
     "formLabelPlaceholder": "Miestas ar regionas",
     "formPriceLabel": "Kaina",
-    "priceHint": "Kaina neprivaloma ir aprašomoji. Mokėjimai čia nevykdomi.",
+    "priceHint": "Mokėjimai čia nevykdomi.",
     "save": "Išsaugoti",
     "saving": "Saugoma…",
     "cancel": "Atšaukti",
@@ -296,14 +313,14 @@
       "project_work": "Projektas ar sutartinis darbas"
     },
     "formDomainLabel": "Sritis",
-    "formAmountLabel": "Kainos suma",
+    "formAmountLabel": "Kaina",
     "formCurrencyLabel": "Valiuta",
     "formQuantityLabel": "Kiekis",
     "formQuantityPlaceholder": "pvz. 30",
     "formUnitLabel": "Matavimo vienetas",
     "formUnitPlaceholder": "pvz. kg, vnt.",
     "formExpiryLabel": "Galioja iki",
-    "formExpiryHint": "Neprivaloma. Suma, kiekis ir data yra aprašomieji — mokėjimai čia nevykdomi. Po šios datos skelbimas kitiems nebematomas.",
+    "formExpiryHint": "Po šios datos skelbimas kitiems nebematomas.",
     "domainFilterLabel": "Filtruoti pagal sritį",
     "actorFilterLabel": "Filtruoti pagal siūlytoją ar ieškotoją",
     "actorKinds": {
@@ -382,7 +399,9 @@
       "paused": "Pristabdytas — paslėptas iš paieškos. Paskelbkite iš naujo, kai vėl bus aktualu.",
       "closed": "Užbaigtas — paslėptas iš paieškos, pokalbiai ir istorija išsaugoti.",
       "expired": "Pasibaigęs — paslėptas iš paieškos. Pakeiskite galiojimo datą ir paskelbkite iš naujo."
-    }
+    },
+    "formPriceNoteLabel": "Kaina žodžiais",
+    "formPriceNotePlaceholder": "pvz. sutartinė"
   },
   "quality": {
     "title": "Defektai ir kokybė",
@@ -658,7 +677,6 @@
     "pageIntro": "Pateikite prašymą dėl nebuvimo ir sekite jo būseną. Vadovai peržiūri savo darbuotojų prašymus.",
     "myTitle": "Mano atostogos ir nebuvimas",
     "myEmpty": "Prašymų dar nėra.",
-    "honestNote": "Prašymas lieka „pateiktas“, kol jį patvirtins tikras vadovas — niekas nepatvirtinama automatiškai.",
     "preApply": "Atostogos ir nebuvimas bus prieinami, kai bus pritaikytas darbo jėgos atnaujinimas.",
     "noWorker": "Ši paskyra dar neturi darbuotojo profilio, todėl nėra ko prašyti.",
     "requestHeading": "Pateikti prašymą",
@@ -679,7 +697,7 @@
     "reject": "Atmesti",
     "balance": {
       "title": "Mano atostogų likutis {year}",
-      "advisoryNote": "Likučiai — tik orientyras planavimui. Sprendimą priima jūsų vadovas. Skaičiai — iš jūsų įmonės nustatymų, ne iš įstatymų.",
+      "advisoryNote": "Sprendimą priima jūsų vadovas. Skaičiai — iš jūsų įmonės nustatymų, ne iš įstatymų.",
       "noPolicy": "Jūsų įmonė čia dar nenustatė atostogų limitų.",
       "remaining": "liko {days} d.",
       "detail": "{entitlement} per metus + {carryover} perkelta − {used} panaudota",
@@ -800,8 +818,6 @@
     "ganttBlocks": "Blokuoja",
     "ganttNoStageGroup": "Nepriskirta etapui",
     "title": "Projekto etapai",
-    "intro": "Nuoseklūs šio projekto etapai — pridėkite etapą, nustatykite realią būseną ir planuojamas datas.",
-    "honestNote": "Pažanga rodo tik jūsų įvestą realią būseną ir datas — jokių automatinių ar išgalvotų procentų.",
     "preApply": "Projekto etapai bus matomi, kai bus pritaikytas projektų operacijų atnaujinimas.",
     "empty": "Etapų dar nėra. Pridėkite pirmą etapą žemiau.",
     "addHeading": "Pridėti etapą",
@@ -861,7 +877,6 @@
     "eyebrow": "Veiklos centras",
     "title": "Veikla",
     "intro": "Viskas, kas laukia jūsų dėmesio — vienoje vietoje.",
-    "readModel": "Čia nieko nereikia žymėti kaip perskaityto — signalas išnyksta, kai jį išsprendžiate jo puslapyje.",
     "filters": {
       "stateLabel": "Rodyti",
       "attention": "Laukia dėmesio",
@@ -869,26 +884,9 @@
       "moduleLabel": "Šaltinis",
       "allModules": "Visi šaltiniai"
     },
-    "allClear": "Šiuo metu niekas nelaukia jūsų dėmesio. Kai atsiras kas nors naujo, pamatysite tai čia.",
+    "allClear": "Šiuo metu niekas nelaukia jūsų dėmesio.",
     "rowClear": "Nieko nelaukia",
-    "readSemantics": {
-      "pending_invitations": "Išnyksta, kai apžvalgoje priimate arba atmetate pakvietimą.",
-      "pending_membership_invitations": "Išnyksta, kai pradžios centre priimate arba atmetate narystės pakvietimą.",
-      "unread_messages": "Išnyksta, kai perskaitote pokalbį.",
-      "incoming_service_requests": "Išnyksta, kai atsakote į užklausą.",
-      "service_request_responses": "Išnyksta, kai atidarote paslaugų užklausų puslapį.",
-      "pending_bookings": "Išnyksta, kai atsakote į rezervacijos pasiūlymą.",
-      "booking_responses": "Pranešimas išnyksta atvėrus visų rezervacijų sąrašą.",
-      "open_task_attention": "Išnyksta, kai užduotis užbaigiama, atblokuojama arba pakeičiamas jos terminas užduočių puslapyje.",
-      "pending_absence_reviews": "Išnyksta, kai atostogų ir nebuvimo puslapyje patvirtinate arba atmetate prašymą.",
-      "new_job_matches": "Išnyksta, kai atidarote skelbimų sąrašą (arba pamatote darbus apžvalgos kortelėje).",
-      "pending_connection_invites": "Išnyksta, kai partnerių puslapyje priimate arba atmetate agentūros ryšio prašymą.",
-      "shared_requests_awaiting_offer": "Išnyksta, kai partnerių puslapyje pasiūlote komandos darbuotoją pasidalintam poreikiui.",
-      "open_candidate_offers": "Išnyksta, kai kandidatų atrankos puslapyje priimate arba atmetate pasiūlytą kandidatą.",
-      "open_team_offers": "Išnyksta, kai kandidatų atrankos puslapyje priimate arba atmetate komandos pasiūlymą."
-    },
     "storedTitle": "Įrašyti pranešimai",
-    "storedIntro": "Užfiksuoti įvykiai apie jus — kiekviena eilutė atidaro susijusį puslapį. Perskaitymo būsena tvarkoma per varpelį.",
     "storedEmpty": "Įrašytų pranešimų kol kas nėra."
   },
   "commandFinder": {
@@ -916,7 +914,7 @@
     "voiceStart": "Ieškoti balsu",
     "voiceStop": "Sustabdyti balso įvestį",
     "voiceListening": "Klausomasi... pasakykite, ko ieškote — tekstas atsiras paieškos lauke.",
-    "voiceConsentText": "Diktavimas paieškos lauke naudoja jūsų naršyklės įmontuotą kalbos atpažinimą. Priklausomai nuo naršyklės (pvz., Chrome ar Safari) garsas siunčiamas tos naršyklės gamintojo kalbos paslaugai, o ne LabourMarket.ai. Mes nieko neišsaugome. Jei norite, kad garsas būtų apdorojamas LabourMarket.ai serveryje, naudokite balso žurnalą.",
+    "voiceConsentText": "Diktavimas naudoja jūsų naršyklės įmontuotą kalbos atpažinimą. Priklausomai nuo naršyklės (pvz., Chrome ar Safari) garsas siunčiamas tos naršyklės gamintojo kalbos paslaugai, o ne LabourMarket.ai. Mes garso negauname ir jo nesaugome.",
     "voiceConsentAllow": "Tęsti su naršyklės diktavimu",
     "voiceConsentCancel": "Ne dabar",
     "voiceFailed": "Diktavimas sustojo - naršyklė negalėjo naudoti mikrofono ar kalbos paslaugos."
@@ -925,7 +923,6 @@
     "eyebrow": "Ataskaitos",
     "title": "Ataskaitos",
     "intro": "Rodikliai, suskaičiuoti iš jūsų įrašų, su nurodytu skaičiavimo pagrindu po kiekviena sekcija, ir jau veikiantys eksportai.",
-    "honestyNote": "Skaičiuojama tik iš jūsų duomenų — jokių palyginimų su kitais, jokių balų, jokių prognozių.",
     "state": {
       "needsMigration": "Šiuo metu nepasiekiama.",
       "unavailable": "Šių rodiklių šiuo metu perskaityti nepavyksta. Vietoje jų niekas nespėjama."
@@ -963,7 +960,6 @@
     },
     "exports": {
       "title": "Eksportai",
-      "note": "Rodomi tik jau veikiantys eksportai.",
       "evidence": "Įrodymų ataskaita (spausdinti / PDF)",
       "cv": "CV (spausdinti / PDF)",
       "journalCsv": "Žurnalo eksportas (CSV)",
@@ -1019,22 +1015,81 @@
         "link": "Atidaryti finansų įrašus"
       },
       "journal": {
-        "title": "Darbo žurnalas (paskutinės septynios dienos)",
-        "recorded": "Užfiksuoti įrašai",
+        "title": "Darbo žurnalas",
+        "recorded": "Užfiksuoti įrašai (paskutinės septynios dienos)",
         "awaitingReview": "Laukia peržiūros (visos datos)",
-        "confirmed": "Patvirtinta",
+        "confirmed": "Patvirtinta (paskutinės septynios dienos)",
         "link": "Atverti žurnalo ataskaitą"
+      },
+      "league": {
+        "title": "Divizionai ir lygos"
+      },
+      "hours": {
+        "title": "Darbuotojų valandos",
+        "from": "Nuo",
+        "to": "Iki",
+        "failed": "Nepavyko nuskaityti valandų. Bandykite dar kartą.",
+        "act": {
+          "download": "Atsisiųsti darbų priėmimo aktą",
+          "empty": "Jūsų organizacija šiuo laikotarpiu neturi patvirtintų valandų, kurias būtų galima įtraukti į aktą.",
+          "title": "Darbų priėmimo aktas",
+          "contractor": "Vykdytojas",
+          "customer": "Užsakovas",
+          "period": "Laikotarpis",
+          "people": "Darbuotojų skaičius",
+          "total": "Iš viso",
+          "leftOut": "Į šį aktą neįtraukta",
+          "unconfirmed": "Nepatvirtintos valandos",
+          "otherConfirmed": "Kitos patvirtintos projekto valandos",
+          "withoutDuration": "Įrašai be trukmės",
+          "name": "Vardas, pavardė, pareigos",
+          "signature": "Parašas",
+          "signedOn": "Data"
+        },
+        "file": {
+          "columns": {
+            "worker": "Darbuotojas",
+            "date": "Data",
+            "site": "Objektas",
+            "project": "Projektas",
+            "hours": "Valandos",
+            "days": "Dienos",
+            "confirmation": "Patvirtinimas",
+            "source": "Šaltinis",
+            "notCountedHours": "Neįskaitytos valandos",
+            "notCountedDays": "Neįskaitytos dienos",
+            "notCountedReason": "Neįskaitymo priežastis",
+            "workerId": "Darbuotojo ID"
+          },
+          "unknown": "Nežinoma",
+          "confirmation": {
+            "approved": "Patvirtinta",
+            "awaiting": "Laukia patvirtinimo",
+            "recorded": "Įrašyta, nepatvirtinta",
+            "returned": "Grąžinta taisyti",
+            "rejected": "Atmesta"
+          },
+          "source": {
+            "company": "Įmonės apskaita",
+            "journal": "Darbo žurnalas"
+          },
+          "notCounted": {
+            "rejected": "Atmesta",
+            "companyRecord": "Tos dienos valandas įrašė įmonė"
+          }
+        }
       }
     },
     "journalWindow": {
       "reviewNotEnabled": "{count, plural, one {# įrašas} few {# įrašai} other {# įrašų}} užfiksuota kontekstuose, kuriuose darbo patvirtinimas neįjungtas – jie nelaukia peržiūros.",
       "title": "Darbo žurnalo ataskaita",
-      "intro": "Darbo laikas ir užfiksuoti įrašai pagal narį per pasirinktą kalendorinį langą – iš šios organizacijos įrašų. Tik valandos, skaičiai ir datos – be įrašų teksto, be vertinimų.",
+      "intro": "Darbo laikas ir užfiksuoti įrašai pagal narį per pasirinktą laikotarpį – iš šios organizacijos įrašų. Tik valandos, skaičiai ir datos – be įrašų teksto, be vertinimų.",
       "windowLabel": "Ataskaitos langas",
       "window": {
         "today": "Šiandien",
         "week": "Paskutinės septynios dienos",
-        "month": "Paskutinės trisdešimt dienų"
+        "month": "Paskutinės trisdešimt dienų",
+        "all": "Visas laikas"
       },
       "windowRange": "{start} – {end}",
       "noOrg": "Šiai ataskaitai reikia organizacijos konteksto. Perjunkite į savo įmonės erdvę.",
@@ -1202,6 +1257,7 @@
     "capabilities": "Įgūdžiai ir darbo istorija",
     "fullRecordsInCv": "Visi darbo įrašai",
     "compass": "Mokymosi kompasas",
+    "direction": "Kryptis",
     "moreDestinations": "Daugiau vietų"
   },
   "profileAvatar": {
@@ -1252,65 +1308,22 @@
   "companyActionRooms": {
     "backToActions": "Veiksmų centras",
     "company": {
-      "context": "Įmonė · Profilis ir poreikiai",
-      "whatTitle": "Ką čia galite padaryti",
-      "whatBody": "Tvarkykite įmonės duomenis ir pateikite darbuotojų poreikį.",
-      "primaryLabel": "Naujas poreikis / projektas",
-      "nextLine": "Po to: poreikis išsaugomas jūsų paskyroje ir paruoštas atrankai.",
-      "flow": {
-        "step1": "Įrašykite poreikį (profesija, vieta, kiek žmonių).",
-        "step2": "Sistema struktūruoja poreikį ir paruošia atrankai.",
-        "step3": "Peržiūrėkite tinkamus ir pradėkite pokalbį."
-      },
-      "projectsLabel": "Projektai"
+      "context": "Įmonė · Profilis ir poreikiai"
     },
     "candidates": {
       "context": "Įmonė · Samdyti",
-      "whatTitle": "Ką čia galite padaryti",
-      "whatBody": "Laikykite savo privačius užrašus apie žmones ir paslaugų teikėjus, su kuriais norite dirbti — įskaitant tuos, kurie dar neužsiregistravę.",
-      "primaryLabel": "Rasti registruotų darbuotojų",
-      "nextLine": "Po to: kai kuris nors iš jų užsiregistruos, susiekite juodraštį su tikra paskyra.",
-      "flow": {
-        "step1": "Pridėkite žmogų ar paslaugų teikėją, kurį norite įsiminti, arba peržiūrėkite juodraščius.",
-        "step2": "Šiuos užrašus matote tik jūs — jie nėra dalijami su jūsų organizacija.",
-        "step3": "Kai jie užsiregistruos, susiekite juodraštį su tikra jų paskyra."
-      }
+      "primaryLabel": "Rasti registruotų darbuotojų"
     },
     "buyer": {
       "context": "Įmonė · Pirkti paslaugas",
-      "whatTitle": "Ką čia galite padaryti",
-      "whatBody": "Pateikite užklausą dėl paslaugų, specialistų ar komandų.",
-      "primaryLabel": "Sukurti užklausą",
-      "nextLine": "Po to: užklausa išsaugoma ir laukia peržiūros — be netikrų pasiūlymų.",
-      "flow": {
-        "step1": "Aprašykite, ko reikia (paslauga, terminas, biudžetas).",
-        "step2": "Užklausa išsaugoma ir laukia peržiūros.",
-        "step3": "Pridėkite failą ar detales, kad atsakymas būtų tikslesnis."
-      }
+      "primaryLabel": "Sukurti užklausą"
     },
     "agency": {
       "context": "Įmonė · Siūlyti darbuotojus",
-      "whatTitle": "Ką čia galite padaryti",
-      "whatBody": "Pasiūlykite darbuotojus ar komandas kaip personalo partneris.",
-      "primaryLabel": "Tvarkyti rezervą",
-      "nextLine": "Po to: pasiūlymas lieka privatus, kol nuspręsite kitaip.",
-      "flow": {
-        "step1": "Pasiūlykite kandidatus ar komandą (profesija, įgūdžiai, kalbos).",
-        "step2": "Pasiūlymas lieka privatus, kol nuspręsite kitaip.",
-        "step3": "Susiekite realius darbuotojus su savo rezervu."
-      }
+      "primaryLabel": "Tvarkyti rezervą"
     },
     "projects": {
-      "context": "Įmonė · Projektai",
-      "whatTitle": "Ką čia galite padaryti",
-      "whatBody": "Valdykite projektus ir operacijas vienoje vietoje.",
-      "primaryLabel": "Naujas projektas",
-      "nextLine": "Po to: sekite eigą ir komandas, kol projektas juda.",
-      "flow": {
-        "step1": "Sukurkite projektą (pavadinimas, vieta).",
-        "step2": "Priskirkite darbuotojus prie projekto.",
-        "step3": "Sekite eigą ir komandas projekto eigos rodinyje."
-      }
+      "context": "Įmonė · Projektai"
     }
   },
   "marketMap": {
@@ -1578,11 +1591,14 @@
       "accommodationNote": "Apgyvendinimo vietos dar nėra atskiras duomenų sluoksnis — jos pasirodys kaip realūs signalai, kai sluoksnis bus pridėtas."
     },
     "world": {
+      "crewUnread": "Žmonių perskaityti nepavyko",
+      "crewUnnamed": "Asmuo be vardo",
       "layersLabel": "Žemėlapio sluoksniai",
       "layers": {
         "demand": "Poreikiai",
         "supply": "Žmonės",
         "projects": "Projektai",
+        "work": "Mano darbas",
         "jobs": "Laisvos vietos",
         "territory": "Įmonės teritorija"
       },
@@ -1590,8 +1606,21 @@
         "inView": "Matoma: {places} vietos, {objects} objektai",
         "overflow": "Nenupiešta: dar {places} vietos ({objects} objektai) — priartinkite, kad pamatytumėte",
         "unplaced": "Be žinomos vietos: {count}",
+        "undated": "Laikas nežinomas: {count}",
+        "unplacedUndated": "Be žinomos vietos ir laiko: {count}",
         "withheld": "Nerodomos mažos grupės: {count} (mažiau nei 5 žmonės)",
         "truncated": "Šioje dalyje daugiau nei {limit} įrašų — skaičiai yra apatinė riba"
+      },
+      "time": {
+        "label": "Laikas",
+        "any": "Visas laikas",
+        "past": "Praeitis",
+        "now": "Dabar",
+        "planned": "Planuojama",
+        "undated": "Laikas nežinomas",
+        "month": "Mėnuo",
+        "from": "nuo {date}",
+        "until": "iki {date}"
       },
       "loading": "Atnaujinama…",
       "state": {
@@ -1599,9 +1628,11 @@
           "demand": "Šioje žemėlapio dalyje atvirų poreikių nėra.",
           "supply": "Šioje žemėlapio dalyje nėra rodomų žmonių grupių.",
           "projects": "Šioje žemėlapio dalyje jūsų projektų nėra.",
+          "work": "Šioje žemėlapio dalyje jūsų darbo vietų nėra.",
           "jobs": "Šioje žemėlapio dalyje laisvų vietų nėra.",
           "territory": "Šioje žemėlapio dalyje įmonės teritorijų nėra."
         },
+        "emptyTime": "Šiam laikui šioje žemėlapio dalyje nieko nėra.",
         "error": "Šio sluoksnio dabar nepavyko nuskaityti. Vietoj spėjimo nerodoma nieko.",
         "noPlaces": "Šioje žemėlapio dalyje nėra žinomų vietų. Pastumkite žemėlapį į šalį ar miestą.",
         "signIn": "Prisijunkite, kad matytumėte pasaulio vaizdą.",
@@ -1681,8 +1712,7 @@
   },
   "profileHub": {
     "lead": "Štai ką apie jus jau žinome.",
-    "explainer": "Pagal tai darbdavys sprendžia, kokiam darbui tinkate.",
-    "notVerified": "Šią informaciją pateikėte jūs. Galite ją papildyti vėliau.",
+    "notVerified": "Nurodyta jūsų, neperžiūrėta",
     "doneDisclosure": "Kas jau padaryta",
     "askWorkspace": "Paklausti darbo erdvėje",
     "state": {
@@ -1694,7 +1724,6 @@
     "journalLink": "Darbo žurnalas",
     "cvImportLink": "Pridėkite savo CV — įklijuokite arba įkelkite",
     "evidence": {
-      "intro": "Įgūdžiai stipresni, kai juos paremia tikri darbo, mokymosi ar veiklos įrašai.",
       "supported": "Paremta darbo įrašais: {supported} iš {declared}",
       "status_none": "Dar nėra darbo įrašų, kurie paremtų šiuos įgūdžius.",
       "status_some": "Kai kuriuos įgūdžius jau paremia darbo įrašai.",
@@ -1793,8 +1822,7 @@
   },
   "journalSkillLinks": {
     "signalsHeading": "Su šiuo įrašu susieti įgūdžiai",
-    "helper": "Pažymėkite įgūdžius, kuriuos rodo šis įrašas — taip pildosi jūsų CV. Dar neperžiūrėta.",
-    "helperConfirmedLinks": "Pažymėkite įgūdžius, kuriuos rodo šis įrašas — taip pildosi jūsų CV.",
+    "helper": "Dar neperžiūrėta",
     "saving": "Saugoma…",
     "saved": "Išsaugota",
     "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
@@ -1806,7 +1834,6 @@
       "manual": "Susieta rankiniu būdu"
     },
     "reviewHeading": "Ankstesni ryšiai",
-    "reviewHelper": "Šie įgūdžiai buvo susieti anksčiau, bet dabartinis įrašo tekstas jų nebemini. Galite peržiūrėti arba atsieti rankiniu būdu.",
     "reviewSummary": "{count} ankstesni ryšiai. Jie nerodomi kaip dabartiniai šio įrašo signalai.",
     "reviewShow": "Rodyti",
     "reviewHide": "Slėpti",
@@ -1814,7 +1841,6 @@
     "unlinkFlagged": "Atsieti",
     "linkMore": "Pasirinkti iš mano profilio įgūdžių",
     "linkDone": "Uždaryti sąrašą",
-    "pickerHint": "Jūsų profilio gebėjimai — susiekite ranka, jei tinka šiam įrašui. Tai nėra iš šio įrašo atpažinti įgūdžiai.",
     "detectedHeading": "Pagal šį įrašą atpažinti įgūdžiai",
     "detectedEmpty": "Iš šio įrašo teksto įgūdžių atpažinti nepavyko. Galite susieti įgūdį ranka.",
     "detectedAllLinked": "Atpažinti įgūdžiai jau susieti su šiuo įrašu — jie rodomi aukščiau."
@@ -1866,7 +1892,6 @@
     "projectsBody": "Čia matote projektus, užsakovus, projekto darbuotojus ir darbo elementus. Niekas neužpildoma automatiškai — naujus projektus ir užsakovus kurti kol kas negalima.",
     "projectsCount": "Projektai",
     "projectsEmpty": "dar nesukurta nė vieno projekto",
-    "projectsLinkingNote": "Darbo žurnalo įrašus prie projekto priskiria juos fiksuojantys žmonės. Naujas projekto kontekstas prasideda tuščias — niekas neužpildoma automatiškai.",
     "projectsManageCta": "Atidaryti projektų lentą",
     "createProject": {
       "entryCta": "Sukurti projekto kontekstą",
@@ -1945,6 +1970,7 @@
     "capacity": {
       "heading": "Kas laisvas dabar (pagal planą)",
       "free": "laisvas",
+      "freeNoLeaveData": "laisvas (nėra atostogų duomenų)",
       "away": "nedirba",
       "awayUntil": "nedirba iki {date}",
       "summary": "Pagal planą: {free} laisvi · {committed} paskirti darbui · {away} nedirba",
@@ -1952,10 +1978,8 @@
       "booked": "užimtas",
       "until": "iki {date}",
       "undated": "datos nenurodytos",
-      "outlookHeading": "Laisvi žmonės artimiausias 4 savaites",
+      "outlookHeading": "Laisvi pagal planą artimiausias 4 savaites",
       "outlookWeek": "Nuo {date}: laisvi {free} iš {total}",
-      "outlookNote": "Pagal įrašytas rezervacijas ir atostogas — įvertis, ne pažadas.",
-      "absencesUnknown": "Nebuvimai dar neužrašomi — „laisvas“ reiškia, kad niekas nepasakė kitaip.",
       "more": "{count, plural, one {dar # žmogus planavimo puslapyje} few {dar # žmonės planavimo puslapyje} many {dar # žmogaus planavimo puslapyje} other {dar # žmonių planavimo puslapyje}}",
       "assign": "Priskirti projektui",
       "plan": "Atidaryti planavimą",
@@ -1996,12 +2020,12 @@
     },
     "offers": {
       "heading": "Ką siūlote",
-      "note": "Išsaugota jūsų darbo erdvėje. Darbdaviai kol kas negali ieškoti pasiūlymų, todėl dėl jų dar niekas nesusisiekė.",
-      "empty": "Dar neišsaugojote nė vieno pasiūlymo. Aprašykite, kokius žmones ar komandą galite pasiūlyti — pasiūlymas bus išsaugotas ir matomas čia.",
+      "empty": "Pasiūlymų nėra",
       "noneOpen": "Atvirų pasiūlymų nėra — ankstesni uždaryti.",
       "more": "{count, plural, one {dar # pasiūlymas} few {dar # pasiūlymai} many {dar # pasiūlymo} other {dar # pasiūlymų}}",
       "open": "Peržiūrėti pasiūlymus",
-      "unreadable": "Pasiūlymų dabar nepavyko perskaityti."
+      "unreadable": "Pasiūlymų dabar nepavyko perskaityti.",
+      "notPublic": "Neviešas"
     },
     "attention": {
       "heading": "Reikia jūsų",
@@ -2052,8 +2076,7 @@
     }
   },
   "demandReadback": {
-    "notVerifiedYet": "Jūsų įmonė dar neverifikuota, todėl čia pateiktos užklausos darbuotojams nerodomos, kol verifikacija nebaigta.",
-    "notVerifiedHowTo": "Pridėti registracijos kodą ir prašyti peržiūros",
+    "notVerifiedHowTo": "Patvirtinti įmonę",
     "statusOther": "Peržiūrima",
     "heading": "Jūsų pateiktos užklausos",
     "note": "Išsaugoma jūsų privačioje erdvėje ir peržiūrima rankiniu būdu — kandidatų nesiūlome automatiškai. Būsenos atnaujinimai matomi čia.",
@@ -2091,7 +2114,8 @@
       "agreed": "Sutiko su datomis: {count} — priskirti projektui",
       "declined": "Atsisakė: {count} — žiūrėti kitus kandidatus",
       "unreadable": "Šiuo metu nepavyko nuskaityti užklausų peržiūros ir pasiūlymų eigos."
-    }
+    },
+    "hiddenFromWorkers": "Nerodoma darbuotojams"
   },
   "journey": {
     "eyebrow": "Kaip tai veikia",
@@ -2118,7 +2142,6 @@
   },
   "capabilityProfile": {
     "title": "Įgūdžiai ir patirtis",
-    "intro": "Jūsų gebėjimai — iš jūsų žodžių ir darbo istorijos. Jūsų neužrakiname viename vaidmenyje: čia tilps įgūdžiai iš bet kurios srities.",
     "skillsTitle": "Įgūdžiai",
     "selfDeclaredStatus": "Laukia peržiūros",
     "notExternallyVerified": "Dar nepagrįsta darbo įrašais",
@@ -2163,7 +2186,7 @@
       "eyebrow": "ĮMONĖS ERDVĖ",
       "programs": {
         "title": "Programos ir grupės",
-        "empty": "Programų dar nėra. Pridėkite pirmą ir nurodykite, į kokią darbo kryptį ji veda.",
+        "empty": "Programų nėra",
         "addProgram": "Pridėti programą",
         "noDirection": "Darbo kryptis nenurodyta",
         "demand": "{count} gyvos darbo vietos",
@@ -2173,7 +2196,6 @@
         "form": {
           "editProgram": "Taisyti šią programą",
           "saveProgram": "Išsaugoti pakeitimus",
-          "setDirectionHint": "Pasirinkite profesiją, į kurią veda ši programa, ir šalia programos atsiras, kiek šiuo metu yra atvirų darbo vietų. Be jos nėra su kuo palyginti.",
           "programName": "Programos pavadinimas",
           "targetProfession": "Veda į (darbo kryptis)",
           "noProfession": "— nenurodyta —",
@@ -2207,7 +2229,6 @@
         "unavailable": "Šiuo metu programų įkelti nepavyko. Perkraukite puslapį; tai, ką sukūrėte, neprarasta.",
         "inviteLearners": "Pakviesti besimokančiuosius",
         "exportReport": "Atsisiųsti ataskaitą (CSV)",
-        "exportReportHint": "Programos, grupės, besimokančiųjų skaičiai ir gyva paklausa — kartu su jūsų besimokančiųjų rezultatais. Nežinomi skaičiai rašomi kaip „unknown“, niekada kaip nulis.",
         "unassignedLearners": "Priimtų besimokančiųjų, dar nepriskirtų grupei: {count}. Priskirkite juos žemiau esančioje grupėje.",
         "recognition": {
           "title": "Įrašyti pripažinimą",
@@ -2278,7 +2299,6 @@
       },
       "title": "Įmonės darbo erdvė",
       "subtitle": "Įmonės kontekstas yra įėjimo taškas, ne apribojimas. Galite turėti ir kitas roles bei jas pridėti vėliau iš vaidmens perjungiklio.",
-      "pilotDisclaimer": "Atitikimas dar nesiūlomas. Niekas netampa viešu automatiškai. Galite ramiai paruošti pirmą poreikį — jis iškart išsaugomas ir lieka privatus.",
       "profileLink": "Mano įgūdžiai (jei esate ir asmuo, ne tik įmonė)",
       "nextActions": {
         "heading": "Tolesni žingsniai",
@@ -2318,40 +2338,29 @@
           "body": "Įmonės įrankiai atsidaro tos organizacijos darbo erdvėje — antros organizacijos kurti nereikia. Atverkite savo organizaciją:"
         }
       },
-      "typeNotes": {
-        "staffing_agency": "Personalo agentūra — tai veikimo modelis, ne atskiras pasaulis. Tas pats įmonės profilis.",
-        "client_customer": "Užsakovo režimas — tai veikimo modelis, ne atskiras pasaulis. Tas pats įmonės profilis."
-      },
       "agencyMode": {
         "title": "Personalo agentūros režimas",
-        "intro": "Jūsų įmonės profilis nustatytas kaip personalo agentūra. Tai tie patys įmonės įrankiai — čia rodomi veiksmai, kuriuos agentūra realiai naudoja.",
         "actions": {
           "roster": {
-            "label": "Darbuotojų sąrašas ir pakvietimai",
-            "note": "Atidaro skyrių „Žmonės ir komanda“: ten pridėkite arba pakvieskite savo darbuotojus."
+            "label": "Darbuotojų sąrašas ir pakvietimai"
           },
           "offer": {
-            "label": "Pasiūlyti darbuotojus",
-            "note": "Pateikite darbo jėgos pasiūlymą per užklausos vedlį — jis išsaugomas kaip agentūros pasiūlymas."
+            "label": "Pasiūlyti darbuotojus"
           },
           "scouting": {
-            "label": "Darbuotojų žvalgyba",
-            "note": "Paleiskite žvalgybą pagal savo pateiktus poreikius ir sudarykite anoniminių kandidatų sąrašą."
+            "label": "Darbuotojų žvalgyba"
           }
-        },
-        "legacyNote": "Ankstesni atskiri agentūros puslapiai dabar atsidaro čia. Tas pats profilis, viena vieta — niekas neištrinta."
+        }
       },
       "setup": {
         "formTitle": "Įmonės profilio užklausa",
         "formTitleCreate": "Sukurti įmonės profilį",
         "formTitleEdit": "Redaguoti įmonės profilį",
-        "formSubtitle": "Sukurkite organizacijos profilį iš savo asmeninės paskyros. Juo galite naudotis iš karto: projektai, komanda, darbo žurnalas. Darbuotojai jūsų paskelbtus poreikius mato, kai įmonė patvirtinta; patvirtinimo paprašykite žemiau.",
         "existingHeading": "Įmonės profilis",
         "legalName": "Įmonės teisinis pavadinimas",
         "legalNameHelp": "Privaloma. 2–200 simbolių.",
         "legalNamePlaceholder": "pvz. UAB / MB pavadinimas",
-        "companyType": "Pagrindinė veiklos sritis",
-        "companyTypeHelp": "Tai jūsų PAGRINDINĖ VEIKLA — sritis, kurioje dirbate. Ji jūsų neužrakina: konkrečią rolę (užsakovas, rangovas, subrangovas) pasirinksite kuriant kiekvieną poreikį, o ką jūsų organizacija DARO (įdarbina, teikia darbuotojus, vykdo atranką, moko, valdo projektus) — atskiras klausimas, į kurį galite atsakyti keliais atsakymais iš karto, įmonės profilyje.",
+        "companyType": "Pagrindinė veikla",
         "companyTypeOptions": {
           "construction": "Statybos įmonė",
           "staffing_agency": "Personalo agentūra",
@@ -2377,7 +2386,6 @@
         "statusInvalidCountry": "Pasirinkite šalį iš sąrašo — kitos reikšmės kol kas nepalaikomos.",
         "registrationCode": "Įmonės / registracijos kodas",
         "optionalDetails": "Registracija, kontaktai ir pareigos",
-        "registrationCodeHelp": "Neprivaloma. Padeda vėliau patvirtinti įmonę.",
         "address": "Adresas / vieta",
         "addressPlaceholder": "pvz. Gedimino pr. 1, Vilnius",
         "website": "Svetainė",
@@ -2434,7 +2442,8 @@
         "goToCompanySpace": "Eiti į įmonės erdvę →",
         "pickOrgHeading": "Kurią organizaciją tvarkyti?",
         "pickOrgBody": "Turite kelias organizacijas. Pasirinkite aktyvią erdvę viršuje arba kurkite naują.",
-        "createNewOrg": "+ Kurti naują organizaciją"
+        "createNewOrg": "+ Kurti naują organizaciją",
+        "registrationCodeOptional": "neprivaloma"
       },
       "workersBlocker": {
         "title": "Nepavyko",
@@ -2449,8 +2458,7 @@
         "activeWorkersHeading": "Susiję darbuotojai",
         "noWorkersHeading": "Dar nėra susietų darbuotojų",
         "noWorkersBody": "Pakvieskite pirmą žmogų el. paštu.",
-        "inviteHeading": "Pakviesti darbuotoją el. paštu",
-        "inviteDescription": "Jokia paskyra nesukuriama automatiškai — pakviestas žmogus pats užsiregistruoja arba prisijungia. Realių laiškų siuntimas dar neaktyvuotas.",
+        "inviteHeading": "Pakviesti darbuotoją",
         "operations": {
           "columnHeading": "Rolė ir žurnalas",
           "setupNote": "Operacinės rolės dar nepriskirtos. Rolę ir darbo žurnalo peržiūrą nustatote kiekvieno žmogaus skiltyje „Rolė ir žurnalas“.",
@@ -2537,13 +2545,12 @@
           }
         },
         "coordinationHeading": "Rolių koordinavimas",
-        "coordinationBody": "Meistro, brigadininko ir vadovo rolės dar neįjungtos. Komandas sudarote šiame puslapyje.",
+        "coordinationBody": "Meistro, brigadininko ir vadovo rolės su atskiromis teisėmis dar neįjungtos. Komandas sudarote šiame puslapyje.",
         "coordinationNextAction": "Pakvieskite darbuotojus žemiau ir kiekvienam priskirkite operacinę rolę.",
         "inviteEmailLabel": "El. pašto adresas",
         "inviteEmailPlaceholder": "pvz. jonas@example.com",
         "inviteNoteLabel": "Žinutė pakviestajam (neprivaloma)",
-        "inviteNoteHint": "Iki 500 simbolių. Saugoma kartu su pakvietimu.",
-        "inviteSubmit": "Sukurti kvietimą",
+        "inviteSubmit": "Sukurti kvietimo nuorodą",
         "invitationsHeading": "Laukiantys pakvietimai",
         "invitationsEmpty": "Šiuo metu laukiančių pakvietimų nėra.",
         "invitationsManagedElsewhere": "Kvietimais rūpinasi už tai atsakingas įmonės asmuo.",
@@ -2593,8 +2600,7 @@
           "reviewOff": "Peržiūra išjungta",
           "manage": "Tvarkyti narius ir peržiūrą →"
         },
-        "inviteShareLinkLabel": "Nuoroda pakviestajam",
-        "inviteShareLinkHint": "Nusiųskite šią nuorodą bet kuriuo būdu (SMS, žinute). Užsiregistravęs tuo pačiu el. paštu, žmogus ras kvietimą savo paskyroje.",
+        "inviteShareLinkLabel": "Registracijos nuoroda — registruotis pakviestu el. paštu",
         "inviteShareCopy": "Kopijuoti nuorodą",
         "inviteShareCopied": "Nukopijuota"
       },
@@ -3110,21 +3116,16 @@
     }
   },
   "jobDiscovery": {
-    "page": {
-      "subtitle": "Naujausi viešai paskelbti darbo skelbimai. Be netikrų \"jums pritaikyta\" reitingavimo — paprastas chronologinis sąrašas."
-    },
+    "page": {},
     "list": {
       "title": "Atviri darbo skelbimai",
-      "body": "Rodomi tik tie skelbimai, kuriuos įmonės pažymėjo kaip viešai matomus ir kurių statusas yra atviras.",
-      "empty": "Atvirų skelbimų kol kas nėra. Grįžkite vėliau arba paklauskite ChiefOperator, ar yra naujų projektų.",
       "untitledRole": "(be pavadinimo)",
       "project": "Projektas",
       "headcount": "Reikia darbuotojų",
       "salary": "Atlyginimas",
       "startDate": "Pradžios data",
       "countries": "Pageidaujamos šalys",
-      "postedAt": "Paskelbta {date}",
-      "honestNote": "Skelbimas matomas tiksliai taip, kaip jį pateikė įmonė. Nėra netikro suderinimo, nėra automatinio pasiūlymo."
+      "postedAt": "Paskelbta {date}"
     }
   },
   "admin": {
@@ -3745,27 +3746,22 @@
   },
   "featureNotes": {
     "personSpace": "Jūsų asmeninė erdvė: tvarkykite profilį, ieškokite darbo, dirbkite, pirkite ar siūlykite paslaugas kaip žmogus.",
-    "companySpace": "Jūsų įmonės erdvė: kelkite poreikius, samdykite, valdykite komandas ir projektus, pirkite ar parduokite paslaugas.",
-    "workerProfile": "Jūsų profesinis pasas: CV, įgūdžiai ir darbo žurnalas vienoje vietoje. Įgūdžiai rodomi sąžiningai — kas savarankiškai nurodyta, kas paremta.",
     "companyProfile": "Įmonės profilis: jūsų organizacijos duomenys ir veiklos tipas. Agentūrinė veikla yra įmonės funkcija, ne atskira tapatybė.",
     "documentsReadiness": "Pasirengimas ir dokumentai: rodome sąžiningai, ar jūsų pasirengimas leidžia dirbti vietoje ar kitoje šalyje. Be reikiamų dokumentų nežadame teisės dirbti užsienyje.",
     "skillRecognition": "Įgūdžių atpažinimas: parašius darbo aprašymą, sistema pasiūlo įgūdžius. Tai pasiūlymas, kurį pasirenkate jūs — ne galutinis faktas.",
     "workJournal": "Darbo žurnalas: užrašykite, ką nuveikėte. Išsaugojus, įgūdžiai atpažįstami ir susiejami su įrašu kaip pagrindimas.",
     "evidenceTrust": "Jūsų įrašai ir signalai: rodome, kuo paremtas profilis.",
     "companyNeeds": "Poreikiai: aprašykite, ko reikia (profesija, šalis, komanda) — užklausą peržiūrės komanda.",
-    "opportunities": "Galimybės: matote jums tinkančius darbus. Matomumas priklauso nuo tinklo dydžio ir jūsų pasirengimo.",
     "marketplaceMap": "Rinkos žemėlapis: darbo rinkos signalai pagal šalį ir regioną. Tikslesnė vieta atsiranda, kai ją nustatai.",
     "adminReview": "Sistemos priežiūra: skirta tik administratoriui. Paprastas vartotojas šių ekranų nemato.",
-    "paymentReadiness": "Mokama prieiga dar neaktyvi.",
-    "identityModel": "Dvi bazinės tapatybės: asmuo ir įmonė. Pirkimas, pardavimas, samdymas ir agentūrinė veikla yra veiksmai, ne atskiros tapatybės."
+    "paymentReadiness": "Mokama prieiga dar neaktyvi."
   },
   "profileIdentityNotice": {
     "title": "Čia — jūsų asmens profilis",
-    "bodySectionsEmpty": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo. Savo žurnalą ir CV galite turėti nepridėję darbuotojo vaidmens. Neužpildytos skiltys lieka tuščios. Žmonių ieškantys darbdaviai jūsų profilio neranda, kol patys to neįjungiate.",
     "bodySectionsHidden": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo, bet jūsų asmeninio įrašo atidaryti nepavyko, todėl žurnalo ir CV skiltys dabar nerodomos. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
-    "companyProfileHint": "Jūsų organizacijos informacija yra įmonės profilyje.",
     "companyProfileLink": "Atidaryti įmonės profilį",
-    "addIdentityHint": "Darbuotojo vaidmenį pridėkite tik tada, jei čia norite ir ieškoti darbo. Tai padarysite vaidmenų perjungiklyje puslapio viršuje."
+    "turnOnPersonProfile": "Įjungti asmens profilį",
+    "turnOnPersonProfileFailed": "Nepavyko įjungti. Bandykite dar kartą."
   },
   "skillGroups": {
     "profession": "Profesija / darbo kryptis",
@@ -3809,13 +3805,11 @@
     "pageTitle": "Mano profilis",
     "pageSubtitle": "Ką dirbate, ką mokate ir kuo galite tai parodyti — viskas vienoje vietoje.",
     "editDisclosure": "Profesija, įgūdžiai ir aprašymas",
-    "aboutDisclosure": "Kaip skaityti šį profilį",
     "professionLabel": "Jūsų profesija",
     "professionPlaceholder": "Pasirinkite profesiją",
     "professionSaved": "Profesija išsaugota",
     "noProfession": "Pasirinkite profesiją, kad pamatytumėte su ja susijusius įgūdžius.",
     "pickerTitle": "Jūsų įgūdžiai",
-    "pickerHelp": "Pasirinkite įgūdžius, kuriuos turite. Vėliau juos peržiūrės darbų vadovas.",
     "coreBadge": "Pagrindinis",
     "selfDeclared": "Jūsų nurodyta",
     "verified": "Peržiūrėta",
@@ -3836,11 +3830,9 @@
     "customComingSoon": "Šiuo metu nepasiekiama.",
     "textFirst": {
       "title": "Papasakokite, ką mokate",
-      "helper": "Parašykite savais žodžiais arba įkelkite CV. Sistema pasiūlys įgūdžius, darbo kryptis, vaidmenis ir CV įrašus — bet kiekvieną pasiūlymą pasirenkate jūs. Be jūsų pasirinkimo nieko neišsaugome.",
       "placeholder": "Pvz.: dirbau klientų aptarnavime, taisiau dviračius, vedžiau nedidelę komandą, kūriau svetaines, montavau baldus, tvarkiau dokumentus.",
       "submit": "Pasiūlyti struktūrą",
       "manualCta": "Pridėti rankiniu būdu",
-      "manualHelper": "Rankinis pasirinkimas lieka kaip antrinis kelias. Pradėkite nuo teksto arba CV — taip greičiau, ir nereikės iškart rinktis sudėtingo įgūdžių sąrašo.",
       "rescan": "Iš naujo pasiūlyti pagal tekstą",
       "backToText": "Grįžti prie teksto",
       "applyAll": "Įtraukti pasirinktus pasiūlymus",
@@ -4414,8 +4406,6 @@
       "email_label": "El. paštas",
       "password_label": "Slaptažodis",
       "forgot_password": "Pamiršote slaptažodį?",
-      "reset_password_cta": "Atkurti slaptažodį",
-      "reset_password_help": "Atsiųsime atkūrimo nuorodą jūsų el. paštu — seno slaptažodžio žinoti nereikia.",
       "reset_success": "Slaptažodis atnaujintas. Prisijunkite su nauju slaptažodžiu.",
       "submit_label": "Prisijungti",
       "signing": "Jungiamasi...",
@@ -4589,7 +4579,6 @@
       "firstUse": {
         "eyebrow": "Pradžia",
         "title": "Pradėkite nuo savęs",
-        "body": "Parašykite, ką mokate, ką darėte arba ką norite pasiūlyti. Sistema padės sutvarkyti informaciją, bet tik jūs nusprendžiate, kas tampa jūsų faktais.",
         "step1": "Pradėkite nuo savęs",
         "step2": "Apibūdinkite įgūdžius arba patirtį",
         "step3": "Užfiksuokite darbą arba veiklą",
@@ -4687,7 +4676,6 @@
           "sending": "Siunčiama...",
           "error": "Nepavyko išsiųsti. Bandykite dar kartą.",
           "needsMigration": "Nepavyko išsiųsti. Bandykite dar kartą.",
-          "progressHelper": "Šie žingsniai rodo eigą. Aktyvūs veiksmai pateikiami žemiau.",
           "form": {
             "progressLabel": "Žingsnių eiga",
             "back": "Atgal",
@@ -4922,9 +4910,17 @@
         },
         "value": {
           "from": "nuo {date}",
-          "payRange": "{min}–{max} €",
-          "payFrom": "nuo {min} €",
-          "payTo": "iki {max} €",
+          "payFrom": "nuo {min} {unit}",
+          "payTo": "iki {max} {unit}",
+          "unit": {
+            "hour": "€/val.",
+            "day": "€/dieną",
+            "month": "€/mėn."
+          },
+          "basis": {
+            "gross": "ant popieriaus",
+            "net": "į rankas"
+          },
           "skills": "įgūdžių: {n}",
           "entries": "darbo įrašų: {n}",
           "set": "Nurodyta"
@@ -4943,21 +4939,20 @@
           "locationLabel": "Šalis, kurioje esu",
           "locationHint": "LT",
           "preferredLabel": "Šalys, kuriose norėčiau dirbti",
-          "preferredHint": "LT, DE, NL",
-          "salaryMinLabel": "Atlyginimo lūkestis nuo (€/mėn.)",
-          "salaryMaxLabel": "Atlyginimo lūkestis iki (€/mėn.)",
+          "countryAdd": "Pridėti šalį",
+          "salaryMinLabel": "Atlyginimo lūkestis nuo (€)",
+          "salaryMaxLabel": "Atlyginimo lūkestis iki (€)",
           "save": "Išsaugoti",
           "saving": "Saugoma...",
           "saved": "Išsaugota",
           "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
-          "needsMigration": "Nepavyko atlikti veiksmo. Bandykite dar kartą.",
-          "keepOnlyHint": "Išsaugotus duomenis čia galima pakeisti, bet ne ištrinti: tuščias laukas palieka tai, kas išsaugota."
+          "needsMigration": "Nepavyko atlikti veiksmo. Bandykite dar kartą."
         },
         "checks": {
           "eyebrow": "Patikrinkite, ar taip ir turėjote omeny",
           "keep": "Palikti kaip yra",
           "correct": "Pataisyti",
-          "salary_below_monthly_floor": "Nurodyta {min}–{max} € saugoma ir rodoma kaip mėnesio lūkestis. Mėnesiui tai mažiau nei minimali alga — jei turėjote omeny valandinį ar dienos tarifą, įrašykite mėnesio sumą. Jei tai mėnesio suma, palikite kaip yra.",
+          "salary_below_monthly_floor": "Nurodyta {min}–{max} € saugoma ir rodoma kaip mėnesio lūkestis. Mėnesiui tai mažiau nei minimali alga — jei tai valandos ar dienos tarifas, pasirinkite jo vienetą. Jei tai mėnesio suma, palikite kaip yra.",
           "salary_reads_annual": "Nurodyta {min} € per mėnesį atrodo kaip metinė suma. Jei taip — įrašykite mėnesio sumą; jei ne, palikite kaip yra.",
           "available_from_past": "Data „galiu pradėti nuo“ ({date}) jau praėjo — skaitoma kaip „dabar“. Jei tai nebetiesa, nurodykite naują datą.",
           "available_from_far": "Pradžios data ({date}) yra daugiau nei po metų. Jei metai suklysti, pataisykite; jei ne — palikite.",
@@ -5026,8 +5021,7 @@
           "proofs": "Tuščia. Užklausų istorija ir atsiliepimai bus įjungti vėliau."
         },
         "discover": "Atrasimo srautas bus įjungtas vėliau.",
-        "search": "Detali paieška bus įjungta vėliau.",
-        "account_intro": "Tvarkykite savo el. paštą ir vaidmenis."
+        "search": "Detali paieška bus įjungta vėliau."
       },
       "customer": {
         "offerHint": "Norite siūlyti paslaugas? Pridėkite darbuotojo vaidmenį.",
@@ -5045,7 +5039,6 @@
         "email_label": "El. paštas",
         "roles_label": "Mano vaidmenys",
         "logout": "Atsijungti",
-        "rolesIntro": "Šiandien galite pradėti kaip darbuotojas, bet tai neužrakina jūsų viename vaidmenyje. Vėliau galėsite pridėti įmonės, agentūros, kliento ar kitus darbo rinkos vaidmenis, kai jie bus paruošti.",
         "active_workspace": "Aktyvi erdvė",
         "preview_workspace": "Peržiūra",
         "comingLater": "Bus galima vėliau",
@@ -5057,7 +5050,6 @@
         },
         "security": {
           "title": "Sauga ir prieiga",
-          "intro": "Valdykite, kaip prisijungiate, ir apsaugokite savo paskyrą.",
           "signin": {
             "label": "Kaip prisijungiate",
             "password": "El. paštas ir slaptažodis",
@@ -5215,7 +5207,6 @@
       },
       "label": "Mano pranešimai",
       "emptyTitle": "Šiuo metu nieko nereikia daryti.",
-      "emptyBody": "Jei atsiras svarbus prašymas ar žinutė, matysite tai čia.",
       "switchRoleCta": "Persijungti į {role} norėdami pamatyti",
       "switchFailed": "Nepavyko pakeisti darbo erdvės. Bandykite dar kartą.",
       "markAllRead": "Pažymėti visus skaitytais",
@@ -5430,10 +5421,10 @@
       },
       "subcopy": "Valdykite darbuotojus, susiekite juos su klientų poreikiu ir tarpininkaukite — neprarandant matomumo ir kontrolės.",
       "bullets": [
-        "Rezervo dydis — visi kuruojami darbuotojai iškart.",
-        "Pasiskirstymas pagal profesiją — pajėgumas pagal įgūdį.",
-        "Paskyrimų būsena — Aktyvūs, Laukiantys, Laisvi.",
-        "Keli klientai — tinkami žmonės skirtingiems klientams."
+        "Sąrašas — kiekvienas jūsų valdomas žmogus ir jo ryšio būsena.",
+        "Prieinamumas — toks, kokį nurodė pats žmogus.",
+        "Klientų poreikiai — tie, kuriais su jumis pasidalijo prisijungę klientai.",
+        "Pasiūlymai — jūsų pasiūlyti kandidatai ir kiekvieno kliento sprendimas."
       ]
     },
     "journey": {
@@ -5449,12 +5440,12 @@
           "desc": "Priderinkite žmones prie klientų poreikių."
         },
         {
-          "title": "Valdykite paskyrimus",
-          "desc": "Sekite aktyvius, laukiančius ir laisvus."
+          "title": "Siūlykite kandidatus",
+          "desc": "Pasiūlykite žmogų pasidalytam poreikiui ir matykite kliento sprendimą."
         },
         {
-          "title": "Auginkite savo rezervą",
-          "desc": "Pridėkite pajėgumo, kur auga paklausa."
+          "title": "Pridėkite klientų",
+          "desc": "Pakvieskite daugiau įmonių klienčių."
         }
       ]
     },
@@ -5464,7 +5455,7 @@
       "items": [
         {
           "q": "Ar išlaikome santykius su klientais?",
-          "a": "Taip. Tu tarpininkauji ir valdai — platforma tavęs neaplenkia."
+          "a": "Taip. Jūs tarpininkaujate ir valdote ryšį — platforma jūsų neaplenkia."
         },
         {
           "q": "Kiek kainuoja agentūroms?",
@@ -5472,11 +5463,11 @@
         },
         {
           "q": "Ar galime valdyti darbuotojų matomumą?",
-          "a": "Taip — vieša, tik agentūroms ar tiesioginė, kiekvienam darbuotojui ir poreikiui."
+          "a": "Ar darbdaviai gali rasti darbuotojo profilį, sprendžia jis pats. Kuriam klientui jį siūlyti, sprendžiate jūs, o ar priimti darbą, vėl sprendžia darbuotojas."
         },
         {
           "q": "Ar darbuotojas gali aptarnauti kelis klientus?",
-          "a": "Taip, su paskyrimų būsenos sekimu, kad nebūtų dvigubų rezervacijų."
+          "a": "Taip, tą patį žmogų galite siūlyti kelių klientų poreikiams. Platforma dvigubo užimtumo nesustabdo, todėl prieš siūlydami patikrinkite prieinamumą."
         }
       ]
     },
@@ -5618,7 +5609,6 @@
   },
   "footer": {
     "tagline": "Visų sektorių darbo rinka — vietoje ir tarptautiniu mastu Europoje.",
-    "activity": "Rinkos apžvalga",
     "product": "Produktas",
     "company": "Įmonė",
     "legalGroup": "Teisinė informacija",
@@ -5660,7 +5650,7 @@
       "eyebrow": "Įmonėms",
       "title": "Raskite darbuotojų",
       "titleAccent": "savo projektams.",
-      "subcopy": "Kokių specialistų ieškote? Nurodykite, kur, kada ir kiek žmonių reikia. Užklausą galite pateikti nemokamai, net ir be paskyros. Prisiregistravę matysite, kurie darbuotojai ir agentūros gali tikti.",
+      "subcopy": "Kokių specialistų ieškote? Nurodykite, kur, kada ir kiek žmonių reikia. Užklausa nemokama. Prisiregistravę matysite, kurie darbuotojai ir agentūros gali tikti.",
       "benefits": [
         {
           "title": "Ko reikia projektui?",
@@ -5689,7 +5679,7 @@
           "subcopy": "Rangovams ir subrangovams statybose. Parašykite, kokių specialistų reikia — suvirintojų, elektrikų, dailidžių, pastolių montuotojų, — kiek, kur ir nuo kada.",
           "cta": "Aprašykite, ko reikia",
           "points": [
-            "Užklausą išsiųsti nemokama ir paskyros nereikia, tik kontaktinio el. pašto. Niekas neskelbiama automatiškai.",
+            "Užklausą išsiųsti nemokama. Niekas neskelbiama automatiškai.",
             "Ieškome žmonių, kurių užfiksuotas darbas atitinka jūsų poreikį. Jei tinkamo dar nėra, taip ir pasakome.",
             "Statybų užklausoms mūsų partnerė įmonė gali koordinuoti dokumentus ir įvedimą į darbą — kiekvieną žingsnį veda žmogus."
           ]
@@ -5703,7 +5693,7 @@
           "subcopy": "Rangovams ir subrangovams statybose. Parašykite, kokių specialistų reikia — suvirintojų, elektrikų, dailidžių, pastolių montuotojų, — kiek, kur ir nuo kada.",
           "cta": "Aprašykite, ko reikia",
           "points": [
-            "Užklausą išsiųsti nemokama ir paskyros nereikia, tik kontaktinio el. pašto. Niekas neskelbiama automatiškai.",
+            "Užklausą išsiųsti nemokama. Niekas neskelbiama automatiškai.",
             "Ieškome žmonių, kurių užfiksuotas darbas atitinka jūsų poreikį. Jei tinkamo dar nėra, taip ir pasakome.",
             "Statybų užklausoms mūsų partnerė įmonė gali koordinuoti dokumentus ir įvedimą į darbą — kiekvieną žingsnį veda žmogus."
           ]
@@ -5717,7 +5707,7 @@
           "subcopy": "Rangovams ir subrangovams statybose. Parašykite, kokių specialistų reikia — suvirintojų, elektrikų, dailidžių, pastolių montuotojų, — kiek, kur ir nuo kada.",
           "cta": "Aprašykite, ko reikia",
           "points": [
-            "Užklausą išsiųsti nemokama ir paskyros nereikia, tik kontaktinio el. pašto. Niekas neskelbiama automatiškai.",
+            "Užklausą išsiųsti nemokama. Niekas neskelbiama automatiškai.",
             "Ieškome žmonių, kurių užfiksuotas darbas atitinka jūsų poreikį. Jei tinkamo dar nėra, taip ir pasakome.",
             "Statybų užklausoms mūsų partnerė įmonė gali koordinuoti dokumentus ir įvedimą į darbą — kiekvieną žingsnį veda žmogus."
           ]
@@ -5733,7 +5723,7 @@
           "subcopy": "Generaliniams rangovams ir įmonėms, kurios perduoda darbų paketą. Parašykite specialybę, apimtį, vietą ir terminus — ir ar reikia vieno subrangovo, ar visos brigados.",
           "cta": "Aprašykite darbų paketą",
           "points": [
-            "Darbų paketą išsiųsti nemokama ir paskyros nereikia, tik kontaktinio el. pašto. Niekas neskelbiama automatiškai.",
+            "Darbų paketą išsiųsti nemokama. Niekas neskelbiama automatiškai.",
             "Su nemokama įmonės paskyra subrangovai ir agentūros gali pasiūlyti jums brigadą kaip vieną vienetą. Palyginate pasiūlymus ir dėl sąlygų susitariate tiesiogiai su jais.",
             "Kai brigada dirba jūsų projekte, jos nariai ten pažymi valandas, o jūs jas matote. Jei tinkamos brigados dar nėra, taip ir pasakome."
           ]
@@ -5747,7 +5737,7 @@
           "subcopy": "Įmonėms, kurios nori, kad agentūra parūpintų ar atrinktų darbuotojus. Parašykite, kokių žmonių reikia, kiek, kur ir nuo kada, ir pasirinkite tiekimą per agentūrą.",
           "cta": "Aprašykite, ko reikia",
           "points": [
-            "Užklausą išsiųsti nemokama ir paskyros nereikia, tik kontaktinio el. pašto. Niekas neskelbiama automatiškai.",
+            "Užklausą išsiųsti nemokama. Niekas neskelbiama automatiškai.",
             "LabourMarket.ai personalo agentūros nurodo, kokius darbuotojus gali pasiūlyti. Su nemokama įmonės paskyra tą pasiūlą matote.",
             "Darbuotojai, įmonės ir agentūros naudojasi ta pačia platforma. Jei tinkamo partnerio dar nėra, taip ir pasakome — atitikmens neišgalvojame."
           ]
@@ -5758,7 +5748,7 @@
       "eyebrow": "Agentūroms",
       "title": "Jūsų rezervas —",
       "titleAccent": "judantis.",
-      "subcopy": "Valdykite kuruojamus darbuotojus, skelbkite paklausą klientų vardu ir tarpininkaukite — viskas vienoje vietoje.",
+      "subcopy": "Valdykite kuruojamus darbuotojus, parenkite poreikius klientams ir siūlykite kandidatus — viskas vienoje vietoje.",
       "benefits": [
         {
           "title": "Valdykite rezervą",
@@ -5766,11 +5756,11 @@
         },
         {
           "title": "Tarpininkavimas su pranašumu",
-          "body": "Dalinkitės klientų poreikiais ir greičiau įdarbinkite tinkamus žmones su paaiškinama atitikimo kryptimi."
+          "body": "Siūlykite žmones klientų poreikiams su paaiškinta atitikimo kryptimi."
         },
         {
-          "title": "Matomumo valdymas",
-          "body": "Pasirinkite, kas vieša, tik agentūroms ar tiesioginė — matomumą valdote jūs."
+          "title": "Ryšiai su klientais",
+          "body": "Pakvieskite įmonę klientę. Klientas pasidalija su jumis poreikiu, o jūs pasiūlote jam kandidatus."
         }
       ],
       "screenshot": "Agentūros režimo srautas",
@@ -5827,9 +5817,8 @@
     "titleAccent": "sąžininga kaina.",
     "subcopyLive": "Kainos galioja. Aktyvavimas vyksta organizacijos paskyroje per saugų Stripe mokėjimą; šiame puslapyje niekas nenuskaičiuojama.",
     "subcopy": "Kainos dar nėra galutinės ir sąskaitos už jus šiame puslapyje niekada nepradedamos. Žemiau pateikti planai apibūdina apimtį; aktyvavimas vyksta rankiniu būdu — susisiekite ir prieš pradedant suderinsime kainą bei apimtį.",
-    "subcopyConfirmed": "Registracija nemokama ir žmonėms, ir organizacijoms, o darbuotojų poreikių skelbimas nemokamas. Siūlomi keturi planai — nemokamas ir mokami START, BUSINESS bei PREMIUM, jie parodyti žemiau. Internetu jų įsigyti dar negalima, ir šiame puslapyje niekas nenuskaičiuojama.",
+    "subcopyConfirmed": "Registracija nemokama ir žmonėms, ir organizacijoms, o darbuotojų poreikių skelbimas nemokamas. Siūlomi keturi planai — nemokamas ir mokami START, BUSINESS bei PREMIUM. Mokėjimas internetu dar neatidarytas: pasirinkite planą ir išsiųskite užsakymo užklausą.",
     "trialNote": "Pirmoji organizacijos prenumerata prasideda 14 dienų bandomuoju laikotarpiu. Po jo kortelė apmokestinama mėnesio kaina, o atšaukti gali iki jo pabaigos.",
-    "planCta": "Užsirašyti į šio plano sąrašą",
     "featuresLabel": "Apima",
     "plans": {
       "free": {
@@ -5925,34 +5914,35 @@
     "priceState": {
       "draft_pricing": "Kainos nėra galutinės — nieko įsigyti dar negalima.",
       "owner_confirmed": "Kainos patvirtintos. Šiame puslapyje niekas neapmokestinama. Kainos nurodytos be PVM.",
-      "owner_confirmed_closed": "Mokėjimas internetu dar neatidarytas; šiame puslapyje niekas nenuskaičiuojama. Kainos nurodytos be PVM."
+      "owner_confirmed_closed": "Kaina nurodyta be PVM."
     },
     "individual": {
       "name": "Ypatingi poreikiai",
       "tagline": "Poreikiams, kurių standartiniai planai neapima",
-      "question": "Turi ką nors konkretaus omenyje?",
+      "question": "Turite ką nors konkretaus omenyje?",
       "body": "Susisiekite, jei turite ypatingų poreikių — juos aptariame kartu. Jokio automatinio plano, jokios paskelbtos kainos.",
       "cta": "Susisiekti"
     },
     "priceFree": "0 €",
     "pricePerMonth": "{price} €/mėn.",
     "ctaStartFree": "Pradėti nemokamai organizacijos paskyroje",
+    "ctaCreateAccount": "Sukurti paskyrą",
+    "ctaOrder": "Užsakyti {plan}",
+    "ctaInvoice": "Mokėti pagal sąskaitą",
     "ctaSubscribe": "Aktyvuoti organizacijos paskyroje",
     "faqClosed": [
-      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: START, BUSINESS ir PREMIUM yra mokami, BUSINESS ir PREMIUM suteikia didesnį mastą, o PREMIUM dar suteikia prioritetinę pagalbą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama. Agentūros įrankiai darbuotojams siūlyti savo klientams įtraukti į kiekvieną planą, taip pat ir nemokamą, be klientų skaičiaus ribos.",
+      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: START, BUSINESS ir PREMIUM yra mokami, BUSINESS ir PREMIUM suteikia didesnį mastą, o PREMIUM dar suteikia prioritetinę pagalbą. Agentūros įrankiai darbuotojams siūlyti savo klientams įtraukti į kiekvieną planą, taip pat ir nemokamą, be klientų skaičiaus ribos.",
       "Taip. Asmenims viskas nemokama, o organizacijos registracija ir darbuotojų poreikių skelbimas — nemokami.",
-      "Mokėjimas internetu viešai dar neatidarytas, todėl čia nieko nusipirkti negalima. Registracija ir darbuotojų poreikių skelbimas nemokami.",
-      "Planuose START, BUSINESS ir PREMIUM nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
+      "Planas užsakomas užklausa: pasirinkite planą, nurodykite įmonės pavadinimą ir el. paštą. Šiame puslapyje niekas nenuskaičiuojama.",
+      "Planuose START, BUSINESS ir PREMIUM nėra fiksuoto aktyvių pozicijų limito. Nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
     ]
   },
   "privacySelfService": {
     "title": "Privatumas ir jūsų duomenys",
-    "intro": "Atsisiųskite savo duomenų kopiją arba pateikite paskyros šalinimo užklausą.",
     "accountLink": "Mano duomenys: kopija ir šalinimas",
     "backToAccount": "Grįžti į paskyrą",
     "export": {
       "title": "Mano duomenų kopija",
-      "body": "Atsisiųskite savo profilio, darbo žurnalo, įgūdžių ir sutikimų duomenis vienu failu.",
       "includes": "Faile — tik jūsų duomenys: profilis, sutikimų istorija, profesinė kortelė, žurnalo įrašai, įgūdžiai ir dokumentų sąrašas (be failų turinio, be kitų žmonių žinučių).",
       "download": "Atsisiųsti mano duomenis"
     },
@@ -6487,9 +6477,6 @@
   "instructions": {
     "workerTitle": "Mano nurodymai",
     "managerTitle": "Nurodymas darbuotojui",
-    "workerIntro": "Nurodymai iš jūsų vadovo. Originalas visada išsaugotas, o jūs galite paprašyti patikslinti.",
-    "managerIntro": "Parašykite nurodymą savo kalba. Darbuotojas jį matys, o originalas išliks išsaugotas.",
-    "foundationNote": "Aiškus, daugiakalbis bendravimas projekte — ir saugumo, ir patogumo pagrindas. Lengva rasti, lengva suprasti, originalas išsaugotas.",
     "needsMigration": "Nepavyko atlikti veiksmo. Bandykite dar kartą.",
     "attention": {
       "eyebrow": "Kas dabar svarbu",
@@ -6509,7 +6496,6 @@
       "workerPlaceholder": "Pasirinkite darbuotoją",
       "bodyLabel": "Nurodymas",
       "bodyPlaceholder": "Parašykite nurodymą savo kalba…",
-      "languageNote": "Rašykite savo kalba. Originalas visada išsaugomas; darbuotojai mato jūsų originalų tekstą ir, kai vertimas pasiekiamas, skaito jį savo kalba.",
       "send": "Siųsti nurodymą",
       "sending": "Siunčiama…",
       "sent": "Nurodymas išsiųstas",
@@ -6517,7 +6503,6 @@
       "error": "Nepavyko išsiųsti. Bandykite dar kartą.",
       "selectWorkerError": "Pirmiausia pasirinkite darbuotoją iš sąrašo.",
       "noWorkers": "Kol kas neturite priskirtų darbuotojų. Kai pridėsite darbuotoją prie komandos, galėsite siųsti nurodymus.",
-      "scopeNote": "Galite siųsti komandos lygio nurodymą arba pasirinkti projektą. Projekto nurodymą gauna tik tam projektui aktyviai priskirti darbuotojai.",
       "projectScopeLabel": "Apimtis (neprivaloma)",
       "teamLevelOption": "Komandos lygio nurodymas (visa komanda)"
     },
@@ -6599,7 +6584,6 @@
       "ownNone": "neįrašyta",
       "blocked": "(atmesta / pasibaigė)",
       "record": "Įrašyti dokumentą",
-      "helpLine": "Vertimas padeda suprasti nurodymą, bet originalas išlieka išsaugotas.",
       "capabilityDemonstrated": "Turite čia užfiksuotų darbų, kuriuos patvirtino kitas asmuo.",
       "capabilitySelfReported": "Turite čia užfiksuotų darbų, kurių dar niekas kitas nepatvirtino.",
       "capabilityStillRequired": "Dokumentas vis tiek reikalingas — paprašykite, kad ši patirtis būtų įvertinta jo atžvilgiu.",
@@ -6683,10 +6667,6 @@
         }
       }
     },
-    "model": {
-      "note": "Ši lenta veikia pagal platformos veikimo modelį: darbuotojų profesiniai profiliai priskiriami objektams (projektams), o priskyrimus valdote jūs.",
-      "link": "Kaip veikia šis modelis"
-    },
     "map": {
       "eyebrow": "Vadovo žemėlapis",
       "title": "Jūsų projektai",
@@ -6723,10 +6703,8 @@
       "title": "Projektai ir komandos"
     },
     "myProjectsTitle": "Mano projektai",
-    "myProjectsEmpty": "Kol kas neturite priskirtų projektų. Kai įmonė jus priskirs, projektą matysite čia.",
+    "myProjectsEmpty": "Kol kas neturite priskirtų projektų.",
     "myProjectsUnavailable": "Šiuo metu nepavyko perskaityti jūsų projektų.",
-    "myProjectsHow": "Projektas čia atsiranda, kai įmonė jus į jį priskiria arba kai priimate kvietimą prisijungti. Jūsų darbo istorija jau priklauso jums, nesvarbu, ar esate projekte.",
-    "myProjectsNext": "Ką galite daryti dabar",
     "assignmentActive": "Aktyvus",
     "assignmentEnded": "Užbaigtas",
     "viaTeam": "per komandą {team}",
@@ -6735,6 +6713,7 @@
       "label": "Vykdomi arba užbaigti projektai",
       "active": "Vykdomi",
       "archived": "Užbaigti",
+      "responsible": "Mano atsakomybė",
       "empty": "Užbaigtų projektų dar nėra.",
       "partial": "Rodoma naujausių {shown} iš {total}.",
       "range": "Rodoma {from}–{to} iš {total}.",
@@ -6744,7 +6723,6 @@
       "prev": "Naujesni",
       "next": "Senesni"
     },
-    "moreToolsHint": "Objektai ir aikštelės, nuotraukų galerija",
     "consolidation": {
       "title": "Importuotos eilutės, kurios yra vienas objektas",
       "summary": "Importas sukūrė {rows} projektų eilučių; {fragments} iš jų kartoja objektą, kurį jau įvardija kita eilutė. Sujungus siūlomas grupes liks {after} projektų.",
@@ -6764,13 +6742,14 @@
     "deck": {
       "label": "Ką galite padaryti",
       "new": "Naujas projektas",
-      "newHint": "Sukurkite ir pradėkite dirbti",
       "assign": "Priskirti darbuotoją",
-      "assignHint": "Prie projekto",
       "teams": "Paskirti komandą",
-      "teamsHint": "Brigada projektui ar užduočiai",
       "chat": "Pokalbiai",
       "toolsLabel": "Kiti įrankiai"
+    },
+    "square": {
+      "title": "Projektų aikštė",
+      "moveTitle": "Perkelti: {name} → „{project}“"
     }
   },
   "projectOps": {
@@ -6788,7 +6767,6 @@
       "attention": {
         "title": "Reikia dėmesio",
         "empty": "Šiuo metu dėmesio nieko nereikia — čia sekami statusai, sąrašai ir užduotys ramūs.",
-        "note": "Išvesta tik iš tikrų įrašų: vadovo nustatytų operacinių statusų, atvirų sąrašo punktų ir atvirų projekto užduočių. Niekas daugiau nevertinama ir neprognozuojama.",
         "kind": {
           "worker_documents_needed": "Reikia dokumentų",
           "readiness_item_open": "Atviras sąrašo punktas",
@@ -6804,8 +6782,7 @@
         "notRecorded": "neužfiksuota",
         "noWindow": "Projektas be datų — rezervacijų persidengimai netikrinami",
         "bookingConflict": "{n, plural, one {# persidengianti priimta rezervacija} few {# persidengiančios priimtos rezervacijos} other {# persidengiančių priimtų rezervacijų}}",
-        "noConflict": "Persidengiančių priimtų rezervacijų nėra",
-        "note": "Prieinamumas rodo paties darbuotojo užfiksuotus laukus. Persidengimai lygina jums matomas priimtas rezervacijas su šio projekto datų juosta. Apgyvendinimo ir transporto poreikiai dar nesekami, todėl apie juos nieko nerodoma."
+        "noConflict": "Persidengiančių priimtų rezervacijų nėra"
       },
       "tasksTitle": "Projekto užduotys",
       "tasksEmpty": "Su šiuo projektu susietų atvirų užduočių nėra.",
@@ -6813,17 +6790,14 @@
         "title": "Darbo įrodymai",
         "entriesLabel": "Žurnalo įrašai",
         "photosLabel": "Įkeltos nuotraukos",
-        "note": "Tikri su šiuo projektu susietų žurnalo įrašų ir darbuotojų prie savo įrašų pridėtų nuotraukų skaičiai.",
         "link": "Atidaryti projekto galeriją"
       },
-      "honestNote": "Šis centras sudėlioja tik jau egzistuojančius įrašus. Etapai, problemų registrai ir išteklių lentelės dar nesukurtos ir čia nėra imituojamos.",
       "hours": {
         "title": "Valandos šiame projekte",
         "allocated": "Apskaitoje",
         "journaled": "Žurnale",
         "confirmed": "Patvirtinta",
         "value": "{hours} val.",
-        "note": "Apskaita — organizacijos valandų įrašai šio projekto objektuose; žurnalas — žmonių įrašai prie šio projekto; patvirtinta — vadovo patvirtinti žurnalo įrašai. Skaičiuojama atskirai, nesumuojama.",
         "unavailable": "nepavyko nuskaityti",
         "noLedger": "apskaitos nėra",
         "truncated": "Žurnalo skaičiai remiasi pirmais {count} įrašais."
@@ -6837,7 +6811,6 @@
     "locationLabel": "Vieta",
     "startLabel": "Pradžia",
     "notSet": "—",
-    "schemaNote": "Rodomi tik realūs projekto laukai. Reikalingos profesijos, žmonių skaičius ir tikslus objektas dar nesaugomi, todėl nerodomi.",
     "countersTitle": "Operacijos",
     "counters": {
       "totalAssigned": "Priskirta",
@@ -6882,9 +6855,7 @@
       "instructionLink": "Nurodymai",
       "skillClarifyLink": "Įgūdžių patikslinimas"
     },
-    "notesTitle": "Ką reiškia šie skaičiai",
     "notes": {
-      "readiness": "„Pasiruošęs“ reiškia, kad yra vardas, bent vienas nurodytas įgūdis ir bent vienas darbo įrodymo įrašas. Dokumentai į pasirengimą neįskaičiuojami ir jo nemažina — tai, ką reikia patikrinti šiam darbui, sutariama prieš galutinį susitarimą. Tai nėra patvirtinimas ar dirbtinio intelekto vertinimas.",
       "documents": "Dokumentų įkelti nereikia. Jokioje šios lentos vietoje dokumentas nerodomas kaip priimtas ar patvirtintas, kol to nepažymi vadovas.",
       "candidateSkill": "Įgūdžių patikslinimai yra privatūs kiekvienam darbuotojui; jie rodomi paties darbuotojo profesiniame profilyje, o ne čia."
     },
@@ -6893,7 +6864,7 @@
     },
     "statusTitle": "Operacinė būsena",
     "statusEmpty": "Būsena dar nenustatyta",
-    "statusHelper": "„Paruošta“ reiškia paruošta pagal čia jūsų sekamus operacinius laukus — tai nėra automatinis teisinis patvirtinimas ar dokumentų priėmimas.",
+    "statusHelper": "„Paruošta“ ir „Pasiruošęs“ — jūsų pažymėta ar pagal įgūdžius ir darbo įrodymus — nėra teisinis patvirtinimas, dokumentų priėmimas ar DI vertinimas.",
     "save": "Išsaugoti",
     "saving": "Saugoma…",
     "saved": "Išsaugota",
@@ -7047,6 +7018,7 @@
         "kindTeam": "komanda",
         "individual": "Priskirti po vieną"
       },
+      "mapLink": "Žemėlapis",
       "organizationLink": "Organizacijos istorija ir projektai"
     },
     "workerView": {
@@ -7055,6 +7027,7 @@
       "assignmentActive": "Aktyvus priskyrimas",
       "assignmentEnded": "Priskyrimas užbaigtas",
       "viaTeam": "per komandą {team}",
+      "role": "Jūsų vaidmuo: {role}",
       "projectRestricted": "Projekto informacija šiuo metu jums nepasiekiama. Jūsų priskyrimas išlieka matomas.",
       "journalCta": "Pildyti darbo žurnalą",
       "chatCta": "Susisiekti",
@@ -7208,6 +7181,7 @@
     "decline": "Atmesti",
     "withdraw": "Atšaukti",
     "messageCta": "Parašyti žinutę",
+    "experienceCta": "Aprašyti patirtį",
     "acceptedNextNotYet": "Pasiūlymo išsiuntimas pirkėjui, darbo eigos sekimas ir darbo ataskaita paslaugų užklausoms dar neprieinami.",
     "errorGeneric": "Kažkas nepavyko. Bandykite dar kartą.",
     "duplicate": "Jau turite neuždarytą užklausą šiai paslaugai.",
@@ -7315,7 +7289,7 @@
     "pageTitle": "Paslaugos",
     "pageLead": "Išvardykite realias paslaugas, kurias siūlote, ir tvarkykite savo pasiūlymus.",
     "title": "Jūsų paslaugų pasiūlymai",
-    "intro": "Realios jūsų siūlomos paslaugos. Aktyvuokite paslaugą, kad ją rastų prisijungę nariai; juodraščiai ir pristabdytos paslaugos lieka matomos tik jums.",
+    "intro": "Aktyvuokite paslaugą, kad ją rastų prisijungę nariai; juodraščiai ir pristabdytos paslaugos lieka matomos tik jums.",
     "notAvailable": "Šiuo metu nepasiekiama.",
     "empty": "Paslaugų pasiūlymų dar nėra. Pridėkite pirmą realią paslaugą, kurią siūlote.",
     "addButton": "Pridėti paslaugą",
@@ -7328,7 +7302,6 @@
       "categoryLabel": "Kategorija",
       "categoryPlaceholder": "pvz. apdaila",
       "countryLabel": "Šalis",
-      "countryPlaceholder": "pvz. LT",
       "remoteLabel": "Gali būti atliekama nuotoliniu būdu",
       "rateLabel": "Įkainis (nebūtina)",
       "rateHint": "Tik laisvas tekstas — pavyzdžiui, orientacinis valandinis įkainis.",
@@ -7519,36 +7492,6 @@
   "orgTier1Warning": {
     "eyebrow": "Jūsų organizacija",
     "body": "Ši rolė skirta realiai organizacijai ar atstovaujamam klientui. Juodraščiai lieka privatūs, kol nuspręsite kitaip. Rimtam naudojimui reikės įmonės duomenų (šalies, pavadinimo, registracijos kodo, korespondencijos adreso, atstovo vaidmens)."
-  },
-  "profileCvClarity": {
-    "statusDone": "Pridėta",
-    "statusTodo": "Dar pridėti",
-    "title": "Iš ko susideda jūsų profilis",
-    "scope": "Aiškumas",
-    "intro": "Profilis auga iš realaus darbo, o ne iš pažadų. Štai dalys, kurios jį formuoja, ir kas dar laukia peržiūros.",
-    "step": {
-      "about": {
-        "label": "Apie mane / patirtis",
-        "body": "Trumpas, paties parašytas prisistatymas. Viešai nerodomas, kol nepasirenkate."
-      },
-      "skills": {
-        "label": "Įgūdžiai",
-        "body": "Pasirinktos įgūdžių etiketės. Matomos tik jums ir adminui."
-      },
-      "journal": {
-        "label": "Darbo žurnalas",
-        "body": "Realių pamainų ir užduočių įrašai. Istorija nekeičiama — stipriausias patirties signalas."
-      },
-      "selfDeclared": {
-        "label": "Kas jūsų nurodyta",
-        "body": "Jūsų nurodyti faktai."
-      },
-      "awaitingProof": {
-        "label": "Kas laukia darbo įrašų",
-        "body": "Pasiekimai, kuriems reikia darbdavio ar institucijos peržiūros."
-      }
-    },
-    "footnote": "Jei sistema kažko nežino — ji apie tai pasako. Mes neslepiame neaiškumo už dirbtinio pasitikėjimo."
   },
   "teamRosterEmpty": {
     "company": {
@@ -7888,6 +7831,7 @@
       "title": "Komandų struktūra",
       "scopeNote": "Rodo jūsų valdomas komandas ir aktyvius įmonės žmones.",
       "kindTeam": "komanda",
+      "lead": "Komandos vadovas",
       "teamEmpty": "Narių dar nėra.",
       "company": "Įmonė",
       "teamsCount": "{count, plural, one {komanda} few {komandos} other {komandų}}",
@@ -7908,6 +7852,11 @@
       "done": "Pašalinta iš komandos.",
       "notAllowed": "Šio nario pašalinti negalite.",
       "failed": "Pašalinti nepavyko. Bandykite dar kartą."
+    },
+    "memberRole": {
+      "label": "{name}: vaidmuo komandoje",
+      "member": "Narys",
+      "failed": "Nepavyko išsaugoti. Bandykite dar kartą."
     }
   },
   "teamEnquiries": {
@@ -8216,7 +8165,7 @@
     "outcomeNeedsMigration": "Šios funkcijos dar neįjungėme."
   },
   "journal": {
-    "cvBridge": "{confirmed} iš {total} įrašų patvirtinta — patvirtintas darbas matomas jūsų CV.",
+    "cvBridge": "{confirmed} iš {total} įrašų patvirtinta",
     "cvBridgeLink": "Atidaryti CV",
     "inbox": {
       "title": "Darbų peržiūra",
@@ -8366,10 +8315,9 @@
     "thermoMissingBoth": "Nepakanka rinkos duomenų",
     "thermoSmallSample": "Maža imtis (n<5) — vertinkite atsargiai.",
     "readinessPanel": {
-      "title": "Kaip pagerinti pasirengimą",
-      "intro": "Štai ką dar verta sutvarkyti, kad jūsų kortelė būtų stipresnė.",
-      "allReady": "Jūsų kortelė užpildyta. Dokumentai į pasirengimą neįskaičiuojami — darbui konkrečioje šalyje jie aptariami su darbdaviu prieš susitarimą.",
-      "countryFit": "Dirbant kitoje šalyje jos įstatymai gali reikalauti tam tikrų dokumentų (pvz., komandiruojant — A1, ne ES / EEE piliečiams — leidimo dirbti). Jų įkelti čia nereikia ir jų nebuvimas nemažina jūsų pasirengimo: konkrečius dokumentus abi šalys patikrina prieš galutinį susitarimą. Sistema nežada teisės dirbti ten, kur įstatymas reikalauja leidimo."
+      "title": "Pasirengimas",
+      "allReady": "Kortelė užpildyta. Dokumentai — atskirai.",
+      "countryFit": "Dirbant kitoje šalyje gali reikėti dokumentų (pvz., A1 arba leidimo dirbti)."
     },
     "readinessSteps": {
       "pillar": {
@@ -8415,7 +8363,6 @@
     "availabilityFrom": "Laisvas nuo {date}",
     "live": {
       "missingTitle": "Dar trūksta",
-      "missingNone": "Nieko esminio netrūksta.",
       "historyTitle": "Kur dirbote",
       "historyEmpty": "Kol kas neįrašyta nė vieno darbo ryšio.",
       "orgUnknown": "(organizacija nerodoma)",
@@ -8532,18 +8479,12 @@
   "documents": {
     "eyebrow": "MANO DOKUMENTAI",
     "title": "Mano dokumentai",
-    "subtitle": "Ką turite, ko trūksta ir koks kitas žingsnis — pagal šalį.",
     "preparing": "Šiuo metu nepasiekiama.",
     "reports": {
       "title": "Ataskaitos ir eksportas",
-      "intro": "Sukurkite spausdinimui paruoštą ataskaitą iš savo duomenų. PDF veikia per naršyklės spausdinimą / išsaugojimą; Excel ir Word dar negalimi.",
       "cv": "Profesinis CV",
-      "cvNote": "Atidarykite ir spausdinkite / išsaugokite kaip PDF",
       "evidence": "Įrodymų ataskaita",
-      "evidenceNote": "Atidarykite ir spausdinkite / išsaugokite kaip PDF",
-      "journal": "Darbo žurnalo eksportas",
-      "journalNote": "Atsisiųskite kaip CSV (atsidaro su Excel)",
-      "formatStatus": "PDF: galima · CSV: galima · Excel / Word: dar neprieinama"
+      "journal": "Darbo žurnalo eksportas"
     },
     "disclaimer": "Statusai pagrįsti viešai skelbiamais reikalavimais ir jūsų įvestimi. Galutinį atitikimą tikrina institucijos arba teisininkas — tai nėra teisinė garantija.",
     "needsMigration": "Šiuo metu nepasiekiama.",
@@ -8565,7 +8506,7 @@
     },
     "noWorker": "Pirmiausia susikurkite darbuotojo profilį — dokumentai priklauso jam.",
     "error": "Nepavyko įkelti jūsų dokumentų.",
-    "empty": "Dokumentų dar neužfiksuota. Pradėkite nuo CV ir asmens dokumento.",
+    "empty": "Dokumentų dar neužfiksuota.",
     "list": {
       "title": "Jūsų dokumentai"
     },
@@ -8580,7 +8521,6 @@
     },
     "country": {
       "title": "Ko trūksta į šalį",
-      "help": "Pasirinkite paskirties šalį ir matysite, kokių dokumentų ji prašo.",
       "mine": "Pirmiausia — šalys, kuriose norite dirbti.",
       "unknown": "Šalies {country} reikalavimų sąrašas dar nesuvestas — nerodome nieko, vietoj spėliojimo.",
       "next": "Jei dirbsite šioje šalyje, prieš susitarimą aptarkite su darbdaviu: {doc}. Įkelti nieko nereikia.",
@@ -8613,8 +8553,6 @@
       "needsGate": "Šiuo metu nepasiekiama.",
       "onLabel": "Suvestinės dalinamos: ĮJUNGTA",
       "offLabel": "Suvestinės dalinamos: IŠJUNGTA",
-      "onHint": "Agentūra mato tik skaičius. Bakstelėkite, kad išjungtumėte.",
-      "offHint": "Niekas nesidalinama. Bakstelėkite, kad dalintumėte kategorijų skaičius.",
       "saving": "Saugoma…",
       "error": {
         "error": "Nepavyko išsaugoti. Pabandykite dar kartą.",
@@ -8627,7 +8565,7 @@
       "needs_verification": "Pasiruošę po patikrinimo",
       "almost_ready": "Beveik pasiruošę",
       "ready_for_country": "Pasiruošę šiai šaliai",
-      "availabilityHint": "Nurodykite savo prieinamumą, kad užbaigtumėte pasirengimą."
+      "setAvailability": "Nurodyti prieinamumą"
     },
     "needsLegalReview": "šaltinis nepatvirtintas",
     "sourceLink": "šaltinis",
@@ -8685,8 +8623,7 @@
       "title": "Darbo įrodymai ir eksportai",
       "journalTitle": "Darbo žurnalo įrodymai",
       "journalCounts": "Įrašai: {entries} · Nuotraukos: {photos}",
-      "countsUnavailable": "Šiuo metu nepasiekiama.",
-      "galleryNote": "Nuotraukos saugomos jūsų žurnalo įrašuose; projektų nuotraukų galerijos — kiekvieno projekto puslapyje."
+      "countsUnavailable": "Šiuo metu nepasiekiama."
     },
     "uploadNote": "Failų įkelti dar negalima. Užrašykite, kokius dokumentus turite ir iki kada jie galioja — patys failai lieka pas jus.",
     "org": {
@@ -8824,6 +8761,7 @@
     "uploadFirst": "Įkelti failą",
     "expiresOn": "galioja iki {date}",
     "ackProgress": "{done}/{total} patvirtinta",
+    "ackFormerMember": "Buvęs narys",
     "assign": {
       "assigneeLabel": "Prašyti patvirtinti:",
       "requiredByLabel": "iki",
@@ -8895,13 +8833,10 @@
     }
   },
   "trust": {
-    "unreadHint": "Kai kurių iš šių dalykų dabar nepavyko suskaičiuoti, todėl rodoma „—“. Tai nereiškia, kad jų neturite — tiesiog nepavyko perskaityti skaičių. Perkraukite po akimirkos.",
     "title": "Pasitikėjimo signalai",
-    "caption": "Šie skaičiai — tiesiai iš jūsų darbo įrašų. Patvirtinti įrašai — tai vadovo patvirtinti įrašai, kiekvienas skaičiuojamas vieną kartą; jūsų patvirtinimai ir atmesti įrašai neįtraukiami. Patvirtinti įgūdžiai skaičiuojami atskirai.",
     "verifiedSkills": "Vadovo patvirtinti įgūdžiai",
     "managerConfirmations": "Vadovo patvirtinti įrašai",
-    "journalEntries": "Žurnalo įrašai",
-    "zeroHint": "Pasitikėjimo signalai auga iš realaus darbo: užfiksuokite žurnalo įrašą ir papildykite savo profilį."
+    "journalEntries": "Žurnalo įrašai"
   },
   "cvExport": {
     "nameNotProvided": "Vardas dar nenurodytas",
@@ -8993,9 +8928,7 @@
     "privateDetails": {
       "toggle": "Įtraukti atlyginimo lūkestį ir prieinamumą į spausdinamą CV",
       "title": "Atlyginimo lūkestis ir prieinamumas",
-      "salaryFrom": "Nuo {amount}",
-      "salaryTo": "Iki {amount}",
-      "salary": "Atlyginimo lūkestis (EUR/mėn.)",
+      "salary": "Atlyginimo lūkestis",
       "availability": "Prieinamumas",
       "availableFrom": "Gali pradėti nuo",
       "relocate": "Gali persikelti",
@@ -9012,7 +8945,7 @@
       "eyebrow": "Patikrinkite prieš spausdinant",
       "keep": "Palikti kaip yra",
       "correct": "Pataisyti darbo kortelėje",
-      "salary_below_monthly_floor": "Atlyginimo lūkestis {min}–{max} € spausdinamas kaip mėnesio suma (EUR/mėn.). Mėnesiui tai mažiau nei minimali alga — jei turėjote omeny valandinį ar dienos tarifą, pataisykite į mėnesio sumą. Ši pastaba nespausdinama.",
+      "salary_below_monthly_floor": "Atlyginimo lūkestis {min}–{max} € spausdinamas kaip mėnesio suma (EUR/mėn.). Mėnesiui tai mažiau nei minimali alga — jei tai valandos ar dienos tarifas, pasirinkite jo vienetą. Ši pastaba nespausdinama.",
       "salary_reads_annual": "Atlyginimo lūkestis {min} € per mėnesį atrodo kaip metinė suma. Jei taip — pataisykite į mėnesio sumą. Ši pastaba nespausdinama.",
       "available_from_past": "Data „gali pradėti nuo“ ({date}) jau praėjo — skaitytojas ją supras kaip „dabar“. Jei tai nebetiesa, atnaujinkite.",
       "available_from_far": "Pradžios data ({date}) yra daugiau nei po metų. Jei metai suklysti, pataisykite.",
@@ -9035,8 +8968,8 @@
     "skillHoursOwn": "{hours} val., jūsų įrašas",
     "skillHoursConfirmed": "{hours} val., iš jų vadovo patvirtinta {confirmed} val.",
     "skillHoursHint": "valandos iš darbo žurnalo įrašų, susietų tik su šiuo įgūdžiu",
-    "skillInvolvedHours": "dalyvavo {hours} val. darbo, nepriskirto vien šiam įgūdžiui — jo dalis nežinoma",
-    "skillInvolvedHoursAlso": "ir dalyvavo {hours} val., nepriskirtų vien jam",
+    "skillInvolvedHours": "{hours} val. kartu su kitais darbais",
+    "skillInvolvedHoursAlso": "{hours} val. kartu su kitais darbais",
     "skillInvolvedHoursHint": "Žurnalo įrašų laikas, kuriuose šis įgūdis dalyvavo, bet įrašai negali jo priskirti vien jam — įraše naudoti ir kiti įgūdžiai arba laikas padalytas tarp darbų nenurodant kur. Niekada nedalijamas tarp įgūdžių ir nepridedamas prie jūsų bendros sumos.",
     "selfStatedTitle": "Nurodyta paties, įrašų dar nėra",
     "variantsFolded": "{count} rašybos",
@@ -9067,9 +9000,7 @@
         "attributedTime": "Šiam įgūdžiui priskirta",
         "confirmedTime": "Vadovo patvirtinta: {hours}",
         "activityLabel": "Įrašo ištrauka",
-        "contextLabel": "Darbo kontekstas",
-        "mapTitle": "Kompetencijų žemėlapis",
-        "workNodes": "Darbai"
+        "contextLabel": "Darbo kontekstas"
       },
       "eyebrowFallback": "Gyvas CV",
       "facts": {
@@ -9101,8 +9032,6 @@
       "orgPeriodHours": "{hours} val. nurodyta kaip laikotarpio suma",
       "present": "dabar",
       "more": "+ dar {count} pilname registre žemiau",
-      "emptyCapabilities": "Gebėjimų dar nėra. Čia atsiras jūsų pridėti gebėjimai ir juos rodantis darbas.",
-      "emptyExperience": "Darbo istorijos dar nėra. Ją kuria jūsų žurnalas ir organizacijų, kuriose dirbote, įrašai.",
       "untitled": "Darbas be pavadinimo šaltinyje"
     },
     "athlete": {
@@ -9200,6 +9129,7 @@
     "blocks": {
       "overview": "Apžvalga",
       "experience": "Patirtis",
+      "divisions": "Divizionai",
       "projects": "Projektai",
       "photos": "Nuotraukos",
       "documents": "Dokumentai",
@@ -9211,9 +9141,7 @@
     "eyebrow": "Šiandien",
     "action": {
       "title": "Užrašykite, ką šiandien padarėte",
-      "body": "Kelios eilutės savais žodžiais — ir jūsų diena lieka įraše kaip ilgalaikis darbo įrašas.",
       "doneTitle": "Šiandienos darbas užrašytas",
-      "doneBody": "Šaunu — ši diena jau jūsų įrašuose. Jei nuveikėte daugiau, papildykite.",
       "pending": "{n, plural, one {# įrašas laukia peržiūros} few {# įrašai laukia peržiūros} other {# įrašų laukia peržiūros}}",
       "cta": "Pildyti dienos žurnalą",
       "ctaAgain": "Pridėti dar vieną įrašą"
@@ -9229,9 +9157,7 @@
     },
     "path": {
       "eyebrow": "Kelias į daugiau",
-      "body": "Jūsų profesijoje šio įgūdžio dažnai prireikia, o jūsų kortelėje jo dar nėra. Pridėkite — ir kortelė paaugs.",
       "cta": "Pridėti prie savo įgūdžių",
-      "empty": "Kai pasižymėsite profesiją ir įgūdžius, čia matysite, kur augti toliau.",
       "emptyCta": "Atsidaryti profilį"
     },
     "queue": {
@@ -9242,7 +9168,6 @@
       "editButton": "Išdėstymas",
       "doneButton": "Baigta",
       "deviceNote": "Išdėstymas saugomas TIK šiame įrenginyje.",
-      "hiddenNote": "„{section}“ paslėpta — bakstelėkite akį, kad grąžintumėte.",
       "sections": {
         "action": "Šiandienos veiksmas",
         "overview": "Savaitė ir augimas",
@@ -9253,7 +9178,6 @@
       "eyebrow": "Šiandien",
       "headerNoName": "Jūsų diena",
       "professionUnknown": "Profesija dar nenurodyta",
-      "visibilityAskBody": "Šiuo metu įmonės jūsų profilio nemato. Ar jos galės jus rasti, sprendžiate tik jūs, ir pakeisti tai galite bet kada.",
       "reading": "Skaitoma…",
       "state": {
         "recorded": "{entries, plural, one {Šiandien užrašytas # įrašas} few {Šiandien užrašyti # įrašai} other {Šiandien užrašyta # įrašų}} · {hours} val.",
@@ -9270,7 +9194,6 @@
         "none": "Šiandien įrašų dar nėra.",
         "untimed": "{n, plural, one {# įrašas} few {# įrašai} other {# įrašų}} be trukmės — valandos dar neįskaičiuotos.",
         "week": "Paskutinės 7 dienos: {hours} val. · {entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}}",
-        "truncated": "Skaičiuota iš paskutinių perskaitytų įrašų — ne visų.",
         "unknown": "Nėra duomenų — žurnalo perskaityti nepavyko."
       },
       "open": {
@@ -9404,7 +9327,7 @@
     "intro": "Pasirinkite vieną iš savo struktūruotų poreikių, kad matytumėte tinkamus darbuotojus, kodėl jie tinka, ir įtrauktumėte juos į trumpąjį sąrašą.",
     "visibilityNote": "Matomumas remiasi pasirengimu, patikimumu ir leidimais — ne mokėjimu. Mokama platesnė prieiga dar neaktyvi. Rodomos tik saugios, anonimizuotos peržiūros — jokių netikrų skelbimų.",
     "pickDemand": "Pasirinkite poreikį",
-    "noDemands": "Kol kas neturite poreikių. Sukurkite poreikį skydelyje — po peržiūros komanda sustruktūruos reikalingus gebėjimus.",
+    "noDemands": "Poreikių dar nėra. Aprašykite, kokio darbo reikia, ir matysite, kas jam tinka.",
     "noDemandsCta": "Sukurti poreikį",
     "teamOffersWaiting": "{count, plural, one {# komandos pasiūlymas laukia jūsų atsakymo} few {# komandų pasiūlymai laukia jūsų atsakymo} other {# komandų pasiūlymų laukia jūsų atsakymo}}",
     "unstructuredTag": "reikalavimai nepatvirtinti",
@@ -9481,7 +9404,6 @@
       "unavailable": "Neprieinamas",
       "unknown": "Nenurodyta"
     },
-    "rateFrom": "nuo {min} €/mėn.",
     "noRate": "Nenurodyta",
     "comms": {
       "eligible": "Šis darbuotojas turi laisvą prieinamumą — galite su juo susisiekti platformoje.",
@@ -9723,12 +9645,11 @@
       "done": "{count, plural, one {# žmogus išsaugotas trumpajame sąraše.} few {# žmonės išsaugoti trumpajame sąraše.} many {# žmogaus išsaugota trumpajame sąraše.} other {# žmonių išsaugota trumpajame sąraše.}}",
       "partial": "Ne visi išsaugoti: dėl kai kurių jau apsispręsta arba jie nebetinka. Sąrašas žemiau atnaujintas.",
       "closed": "Šis poreikis uždarytas, todėl niekas neišsaugotas."
-    }
+    },
+    "needNotAvailable": "Šis poreikis čia nepasiekiamas."
   },
   "planBoundary": {
     "title": "Ką apima kiekvienas planas",
-    "subcopy": "Šiame puslapyje nieko nusipirkti negalima ir kortelės niekas neprašo. Mokami planai rodomi, kad žinotumėte, ką kiekvienas apima.",
-    "note": "Planai aprašo apimtį, ne aktyvų mokėjimą. Šiame puslapyje pinigai neimami.",
     "plans": {
       "free_worker": "Nemokamas darbuotojas",
       "worker_plus": "Papildomos funkcijos asmenims (nesiūloma)",
@@ -9739,36 +9660,12 @@
       "company_business": "BUSINESS",
       "company_premium": "PREMIUM"
     },
-    "access": {
-      "free": "Nemokama",
-      "payment_not_enabled": "Dar neįsigyjama",
-      "internal": "Vidinis"
-    },
-    "audience": {
-      "worker": "Darbuotojas",
-      "company": "Įmonė",
-      "agency": "Agentūra",
-      "admin": "Administratorius"
-    },
-    "cta": {
-      "use": "Galima dabar",
-      "request_pilot_access": "Pirmuosius klientus prijungia komanda",
-      "contact": "Suderinama individualiai"
-    },
     "readiness": {
       "draft_pricing": "Nė viena kaina čia nėra galutinė ir nieko dar negalima nusipirkti.",
-      "owner_confirmed": "Mokamų planų įsigyti negalima, kol neatidarytas mokėjimas internetu."
+      "owner_confirmed": "Mokėjimas internetu dar neatidarytas."
     },
     "featuresLabel": "Apima",
     "limitValue": "iki {count}, kai prasidės mokami planai",
-    "freeToday": {
-      "freeTitle": "Nemokama šiandien",
-      "free": "Viskas, kuo šiandien gali naudotis produkte, yra nemokama, ir kortelės niekas neprašo.",
-      "paidTitle": "Mokamas planas",
-      "paid": "Įsigyti dar negalima.",
-      "preparedTitle": "Mokama, bet dar neįsigyjama",
-      "prepared": "Mokėjimo puslapio nėra ir nieko negalima nusipirkti. Pirmiesiems klientams mokamo plano funkcijas komanda suteikia tiesiogiai."
-    },
     "features": {
       "worker_profile": "Darbuotojo profilis",
       "worker_journal": "Darbo žurnalas",
@@ -9870,6 +9767,7 @@
       "findAnother": "Ieškoti kito darbuotojo",
       "proposeAgain": "Siūlyti iš naujo su naujomis datomis",
       "needClosed": "Darbdavys šį poreikį uždarė, todėl pasiūlymo priimti nebegalite. Vis dar galite jį atmesti.",
+      "interestWithdrawn": "Atsiėmėte susidomėjimą šiuo poreikiu, todėl šio pasiūlymo dabar priimti negalima. Norėdami jį priimti, vėl parodykite susidomėjimą poreikiu arba jį atmeskite.",
       "planning": "Peržiūrėti kalendoriuje"
     },
     "connections": {
@@ -10091,6 +9989,17 @@
       "empty": "Prenumeratų dar nėra.",
       "manual": "rankinis override"
     },
+    "invoicePlan": {
+      "title": "Pagal sąskaitą apmokėtas planas",
+      "organization": "Organizacija",
+      "until": "Galioja iki",
+      "invoice": "Sąskaitos numeris",
+      "end": "Nutraukti dabar",
+      "invalid": "Patikrinkite datą ir sąskaitos numerį.",
+      "noOwner": "Ši organizacija neturi savininko.",
+      "hasSubscription": "Ši organizacija turi kortele mokamą prenumeratą. Pirmiausia atšaukite ją „Stripe“ sistemoje.",
+      "openCheckout": "Šios organizacijos mokėjimas kortele nebaigtas. Bandykite dar kartą po 45 minučių."
+    },
     "override": {
       "title": "Rankinė piloto prieiga",
       "help": "Suteikite TESTINĮ entitlement be Stripe prenumeratos. Tik test mode — niekada live.",
@@ -10180,30 +10089,29 @@
     "banner": {
       "badge": "Ankstyvoji prieiga",
       "bodyLive": "Planą „START“ galima aktyvuoti paskyroje saugiu mokėjimu. Pirmuosius klientus vis tiek aptarnaujame tiesiogiai: darbuotojų užklausa pateikiama nemokamai, o galutinę apimtį suderiname prieš pradedant.",
-      "body": "Vieši mokėjimai dar neįjungti. Pirmuosius klientus aptarnaujame tiesiogiai: darbuotojų užklausos pateikimas nemokamas, o galutinė kaina visada patvirtinama su jumis prieš pradedant bet kokį mokamą darbą.",
       "cta": "Pateikti darbuotojų užklausą"
     },
     "title": "UAB „Nonstop Group“ įdarbinimo paslauga",
     "separate": "Tai atskira paslauga, o ne LabourMarket.ai planas. Aukščiau esantys platformos planai jos neapima, o naudojantis platforma ji nėra privaloma.",
     "steps": [
       {
-        "title": "Pateik užklausą nemokamai",
-        "body": "Aprašykite reikalingus žmones ar komandą užklausos formoje. Jokio mokesčio, jokios kortelės, niekas nepublikuojama automatiškai."
+        "title": "Pateikite užklausą nemokamai",
+        "body": "Aprašykite reikalingus žmones ar komandą užklausos formoje. Jokio mokesčio, jokios kortelės, niekas neskelbiama automatiškai."
       },
       {
         "title": "Užklausą peržiūri žmogus",
         "body": "Operatorius perskaito kiekvieną užklausą, susisiekia ir patikslina apimtį, terminus ir sąlygas prieš bet kokį tolimesnį žingsnį."
       },
       {
-        "title": "Gauni rankiniu būdu patikrintą trumpąjį sąrašą",
+        "title": "Gaunate rankiniu būdu patikrintą trumpąjį sąrašą",
         "body": "Realūs kandidatai ar komandos, žmogaus patikrinti pagal jūsų užklausą. Jei tinkamo trumpojo sąrašo sudaryti nepavyksta — mokesčio nėra, o mes niekada nežadame, kad kandidatas tikrai bus rastas."
       },
       {
-        "title": "Moki tik už suteiktą paslaugą",
+        "title": "Mokate tik už suteiktą paslaugą",
         "body": "Mokestis už sėkmingą įdarbinimą taikomas tik tada, kai dėl jo su jumis susitarta iš anksto. Jo dydis ir sąlygos patvirtinami raštu prieš pradedant bet kokį mokamą darbą. Atskiras koordinavimo mokestis taikomas tik tada, kai realiai atliekamas dokumentų ar įvedimo koordinavimas."
       }
     ],
-    "note": "Kartu veikia du dalykai, o šiame puslapyje aprašytas antrasis. Pati platforma veikia automatiškai: darbo skelbimai yra vieši, atitikimo peržiūra atidaryta be paskyros, o įvardyta užklausa sugeneruoja surikiuotą kandidatų sąrašą su paaiškinimu, kodėl kiekvienas žmogus tinka — užklausa pateikiama be mokesčio. Mokama paslauga aukščiau yra žmogaus darbas: operatorius perskaito jūsų užklausą, susisiekia su jumis ir sąrašą patikrina rankomis, prieš pasiūlydamas bet kurį kandidatą. Visa komanda jau gali pasiūlyti save jūsų užklausai kaip vienas vienetas ir, abiem pusėms susitarus, prisijungti prie jūsų projekto kaip viena komanda; automatinio visų komandų siūlymo sąraše dar nėra — sąrašas rikiuoja žmones po vieną.",
+    "note": "Kartu veikia du dalykai, o šiame puslapyje aprašytas antrasis. Pati platforma veikia automatiškai: darbo skelbimai ir atitikimo peržiūra yra vieši, o įvardyta užklausa sugeneruoja surikiuotą kandidatų sąrašą su paaiškinimu, kodėl kiekvienas žmogus tinka — užklausa pateikiama be mokesčio. Mokama paslauga aukščiau yra žmogaus darbas: operatorius perskaito jūsų užklausą, susisiekia su jumis ir sąrašą patikrina rankomis, prieš pasiūlydamas bet kurį kandidatą. Visa komanda jau gali pasiūlyti save jūsų užklausai kaip vienas vienetas ir, abiem pusėms susitarus, prisijungti prie jūsų projekto kaip viena komanda; automatinio visų komandų siūlymo sąraše dar nėra — sąrašas rikiuoja žmones po vieną.",
     "ctaLabel": "Pateikti darbuotojų užklausą →"
   },
   "adminLaunchReadiness": {
@@ -10436,7 +10344,6 @@
       "title": "Palyginti galimybes",
       "close": "Uždaryti",
       "clear": "Išvalyti pasirinkimą",
-      "limitNote": "Palyginimui pasirinkite 2–3 galimybes.",
       "notStated": "Nenurodyta",
       "fact": {
         "pay": "Atlygis",
@@ -10516,8 +10423,7 @@
         "overtime": "Viršvalandžiai"
       },
       "how": {
-        "title": "Kaip veikia atitikimas",
-        "body": "Atitikimas skaičiuojamas pagal fiksuotas, determinuotas taisykles iš abiejų pusių nurodytų faktų - reikalingų įgūdžių, kalbos, vietos, prieinamumo, atlygio ir sutarties formos. Trūkstamas faktas rodomas kaip trūkstamas ir niekada nespėjamas. Sprendimo nepriima joks dirbtinis intelektas ir nėra jokio bendro asmens balo - tik atitiktis šiai konkrečiai galimybei.",
+        "title": "Šaltiniai ir skaičiavimas",
         "version": "Skaičiavimo versija: {version} - determinuotos taisyklės"
       }
     },
@@ -10546,7 +10452,6 @@
       "check": "patikrinti",
       "unknown": "nežinoma"
     },
-    "readinessIntro": "Kuo pilnesnis profilis, tuo lengviau darbdaviams jus rasti ir tuo tiksliau parodome tinkančias užklausas.",
     "ready": {
       "workType": "Sektorius ir darbo tipas",
       "skills": "Įgūdžiai",
@@ -10561,7 +10466,6 @@
     "needsAccessBody": "Darbdavių užklausos čia pasirodys, kai bus įjungta jų peržiūra darbuotojams. Kol kas užpildykite profilį — taip jis bus paruoštas, vos atsiradus tinkamoms užklausoms.",
     "emptyTitle": "Šiuo metu atvirų užklausų nėra",
     "emptyBody": "Kai darbdaviai pateiks naujų užklausų, jos pasirodys čia. Tuo tarpu verta papildyti profilį.",
-    "trustNote": "Darbuotojams pirmiausia rodome tik patvirtintas arba saugiai administruojamas galimybes. Taip mažiname riziką ir padedame kurti patikimesnę darbo rinką.",
     "approvedEmptyTitle": "Patvirtintų galimybių dar nėra.",
     "approvedEmptyBody": "Papildykite savo profilį — taip galėsime geriau parinkti jums tinkamas galimybes, kai jos bus patvirtintos.",
     "approvedEmptyCta": "Papildyti profilį",
@@ -10604,8 +10508,6 @@
       "this_week": "Šią savaitę",
       "urgent": "Skubu"
     },
-    "possibleNote": "Kai profilis paruoštas, darbdaviai gali jus rasti ir susisiekti per paskyrą.",
-    "footnote": "Tai sąžiningi signalai pagal jūsų profilį — ne įvertinimas ir ne pažadas. Galutinį tinkamumą visada nusprendžia žmonės.",
     "noWorkType": {
       "title": "Nežinome, kokį darbą dirbate",
       "body": "Pasakykite savo profesiją ir rodysime darbus jūsų srityje, o ne tiesiog naujausius skelbimus.",
@@ -10629,7 +10531,7 @@
         "insufficient_data": "Kol kas nepalyginama"
       },
       "basis": "Atitinka {matched} iš {total} reikalingų įgūdžių ({confirmed} patvirtinti vadovo)",
-      "recognizedNote": "reikalavimai atpažinti iš užklausos teksto — dar nepatvirtinti",
+      "unconfirmed": "Reikalavimai nepatvirtinti",
       "missingPrefix": "trūksta:",
       "formalTitle": "Formalūs reikalavimai",
       "formalLicence": "Vairuotojo pažymėjimas {categories}: formalus reikalavimas. Užfiksuotas darbas jo nepakeičia.",
@@ -10724,7 +10626,6 @@
     },
     "external": {
       "sectionTitle": "Vieši darbo skelbimai",
-      "sectionNote": "Skelbimai iš oficialių valstybinių užimtumo tarnybų. Juos skelbia darbdavys šaltinyje — labourmarket.ai juos rodo, kad rastumėte, o kandidatuojama per originalų skelbimą.",
       "shownOfTotal": "rodoma {shown} iš {total}",
       "bandBest": "Geriausiai tinkantys",
       "bandPossible": "Galimai tinkantys",
@@ -10793,7 +10694,6 @@
       "countsExternal": "vieši skelbimai: rodoma {shown} iš {retrieved}",
       "countsExternalUnreadable": "vieši skelbimai: nepavyko perskaityti",
       "countsFiltered": "{count} atidėta pagal jūsų filtrus",
-      "derivedNote": "Juostos išvestos iš jūsų nurodytų faktų ir kiekvieno skelbimo nurodytų faktų — paaiškinimas žodžiais, ne skaičius.",
       "chip": {
         "strong": "Stiprus atitikimas",
         "possible": "Galimas atitikimas",
@@ -10892,9 +10792,7 @@
     },
     "personal": {
       "title": "Jūsų galimybės",
-      "subtitle": "Geriausios šiuo metu rastos galimybės pagal jūsų pateiktą informaciją ir jūsų gyvąjį CV.",
       "discoverTitle": "Daugiau jums",
-      "discoverSubtitle": "Iki {count} tinkamų galimybių iš šiandien jums patikrintų.",
       "status": {
         "strong": "Labai tinka",
         "possible": "Gali tikti"
@@ -10930,7 +10828,6 @@
       "market": "Naršyti visą rinką",
       "moreLabel": "Daugiau galimybių",
       "emptyTitle": "Šiuo metu nieko tinkamo",
-      "emptyBody": "Nė viena patikrinta galimybė nepakankamai atitinka jūsų informacijos, kad galėtume ją rekomenduoti. Nurodykite profesiją, gebėjimus ar šalis, kuriose norite dirbti — arba peržiūrėkite visą rinką.",
       "improveProfile": "Papildyti profilį"
     }
   },
@@ -11000,7 +10897,7 @@
     "profession": "Veiklos sritis ir darbo pobūdis",
     "country": "Šalis",
     "countryHelp": "Pasirinkite šalį, kurioje reikia darbuotojų.",
-    "honestNote": "Užklausą galite pateikti nemokamai, be paskyros. Jos automatiškai neskelbiame.",
+    "honestNote": "Užklausos automatiškai neskelbiame.",
     "countries": {
       "LT": "Lietuva",
       "LV": "Latvija",
@@ -11066,7 +10963,7 @@
     "bridgeLogin": "Prisijungti",
     "autoSuggested": "Pasiūlyta pagal jūsų aprašymą — patikrinkite ir, jei reikia, pataisykite. Nieko nepateikiame automatiškai.",
     "preparedTitle": "Nežinome, ar gavome jūsų užklausą",
-    "preparedBody": "Patikrinkite įvestus duomenis ir po kelių minučių bandykite dar kartą. Paskyros tam nereikia.",
+    "preparedBody": "Patikrinkite įvestus duomenis ir po kelių minučių bandykite dar kartą.",
     "receivedTitle": "Užklausa gauta",
     "receivedBody": "Jei norite ją matyti įmonės paskyroje, prisijunkite arba užsiregistruokite tuo pačiu el. pašto adresu. Kai parodysite, kad adresas jūsų, užklausą galėsite perimti savo paskyroje. Užklausa nesusiejama automatiškai. Paskyros su kitu adresu jos nemato.",
     "partnerRouteTitle": "Statybų užklausoms — partnerių įmonių kelias",
@@ -11309,7 +11206,6 @@
   "myWorkView": {
     "eyebrow": "Darbo pultas",
     "title": "Mano darbo vaizdas",
-    "subtitle": "Jūsų realus profilis, įgūdžiai, įrašai, prieinamumas ir darbo poreikiai vienoje vietoje — ir kaip jie susijungia darbo rinkos žemėlapyje.",
     "actionsTitle": "Kiti veiksmai",
     "block": {
       "profile": {
@@ -11706,6 +11602,7 @@
     }
   },
   "accountBilling": {
+    "validUntil": "Galioja iki {date}",
     "ordersClosed": "Nauji mokami užsakymai ir plano keitimas dar neatidaryti: Mokamų paslaugų sąlygos dar nepaskelbtos. Niekas nenuskaičiuojama.",
     "invoices": {
       "title": "Sąskaitos faktūros",
@@ -11743,7 +11640,8 @@
       "successLive": "Apmokėjimas užbaigtas. Prenumeratos būsena žemiau sinchronizuojama iš parašu patvirtinto mokėjimų teikėjo patvirtinimo ir gali atsirasti ne iš karto.",
       "syncing": "Sinchronizuojama su mokėjimų teikėju — prenumerata čia atsiras po akimirkos. Užsakyti dar kartą nereikia."
     },
-    "disabled": "Mokėjimai neįjungti. Čia nieko negalima nusipirkti ir mokėjimo priemonės nereikia.",
+    "disabled": "Mokėjimas internetu neatidarytas, mokėjimo priemonės nereikia.",
+    "ownerOrders": "Planą užsako organizacijos savininkas arba administratorius.",
     "none": "Šioje paskyroje prenumeratos nėra.",
     "planLabel": "Planas",
     "statusLabel": "Būsena",
@@ -11774,7 +11672,8 @@
       "open": "Tvarkyti prenumeratą",
       "opening": "Atidaroma…",
       "error": "Nepavyko atidaryti mokėjimų portalo",
-      "hint": "Atidaro mokėjimų teikėjo portalą, kuriame galima atšaukti prenumeratą ar pakeisti mokėjimo priemonę."
+      "hint": "Atidaro mokėjimų teikėjo portalą, kuriame galima atšaukti prenumeratą ar pakeisti mokėjimo priemonę.",
+      "choosePlan": "Pasirinkti planą"
     },
     "refresh": {
       "cta": "Atnaujinti mokėjimų būseną",
@@ -11786,11 +11685,11 @@
       "hint": "Vieną kartą pasitikrina mokėjimų tiekėją šiai darbo erdvei. Tik skaito - niekas nenuskaičiuojama ir nekeičiama."
     },
     "subscribe": {
-      "title": "Planas „START“",
       "cta": "Aktyvuoti planą „START“",
       "note": "Nukreipsime jus į Stripe Checkout; prenumerata susiejama su šia organizacija.",
       "chargedToday": "Be nemokamo bandomojo laikotarpio: pirmas mėnuo apmokamas šiandien per Stripe Checkout, vėliau kas mėnesį, kol atšauksite. Prieš mokant Stripe parodys tikslią sumą.",
-      "ctaPlan": "Aktyvuoti planą „{plan}“"
+      "ctaPlan": "Aktyvuoti planą „{plan}“",
+      "priceExclVat": "{price} €/mėn. be PVM"
     },
     "tax": {
       "lastPayment": "PVM paskutiniame mokėjime",
@@ -11821,8 +11720,8 @@
   },
   "accountPlan": {
     "title": "Jūsų planas",
-    "freePilot": "Nemokamas pilotas — viskas, kas šiuo metu prieinama produkte, jums nemokama.",
-    "prepared": "Mokamų planų dar negalima įsigyti. Mokėjimai neįjungti, mokėjimo būdo pridėti nereikia.",
+    "freePilot": "Naudojate nemokamą planą.",
+    "prepared": "Mokamą planą pasirinkite kainų puslapyje ir išsiųskite užsakymo užklausą.",
     "pricingLink": "Kas nemokama ir kas bus mokama"
   },
   "privacyConsent": {
@@ -11932,6 +11831,7 @@
       "withdrawGrant": "Atšaukti kontaktinių duomenų dalijimąsi",
       "withdrawGrantNote": "Gali atšaukti bet kada. Įmonė netenka prieigos prie duomenų, kuriais pasidalijai; to, ką ji jau perskaitė, atšaukti negalima.",
       "withdrawnNote": "Atšaukta. Ši įmonė nebeturi prieigos prie tavo kontaktinių duomenų.",
+      "interestWithdrawn": "Atsiėmėte susidomėjimą šiuo poreikiu, todėl to dabar priimti negalima. Pirmiausia vėl parodykite susidomėjimą poreikiu.",
       "grantedNote": "Leista. Šis leidimas įrašytas sutikimų istorijoje žemiau.",
       "declinedNote": "Atmesta. Niekas nebuvo perduota.",
       "error": "Nepavyko išsaugoti tavo atsakymo. Bandyk dar kartą.",
@@ -12040,7 +11940,6 @@
   "planning": {
     "eyebrow": "KALENDORIUS",
     "title": "Kalendorius",
-    "intro": "Rezervacijos, projektų datos ir užduočių terminai vienoje dienotvarkėje. Paspaudus eilutę pateksite ten, kur ji sukurta.",
     "notAuthed": "Prisijunkite, kad matytumėte savo planą.",
     "filters": {
       "label": "Tipas",
@@ -12128,7 +12027,6 @@
       "recorded": "Užfiksuota"
     },
     "month": {
-      "hint": "Paspauskite dieną, kad pamatytumėte tos dienos įrašus.",
       "legend": {
         "journal": "Žurnalas užpildytas",
         "unfilled": "Dirbta, neužpildyta"
@@ -12140,12 +12038,10 @@
       "focusUnread": "Šiuo metu nepavyko įkelti rezervacijų, todėl atidarytos rezervacijos parodyti negalima."
     },
     "year": {
-      "hint": "Skaičius rodo, kiek įrašų patenka į tą mėnesį: rezervacijos, projektai, užduotys, darbo įrašai, atostogos ir kiti. Keliems mėnesiams skirtas įrašas skaičiuojamas kiekviename iš jų.",
       "count": "{count, plural, =0 {nėra įrašų} one {# įrašas} few {# įrašai} other {# įrašų}}"
     },
     "emptyFiltered": "Šio tipo įrašų nėra.",
     "filterActive": "Rodomi tik įrašai: {type}. Šiame laikotarpyje iš viso: {total}, rodoma: {shown}.",
-    "filterNote": "Žurnalo valandos ir žymos kalendoriuje rodomos visada — filtras jų nekeičia.",
     "filterClear": "Rodyti visus",
     "emptyActions": {
       "bookings": "Pasiūlyti rezervaciją",
@@ -12211,13 +12107,12 @@
   "workforcePlanning": {
     "eyebrow": "Įmonės erdvė",
     "title": "Darbo jėgos planavimas",
-    "intro": "Būsimi darbai, komandos pajėgumas ir trūkumai vienoje vietoje — iš jūsų darbo poreikių ir projektų.",
     "module": {
       "title": "Darbo jėgos planavimas",
       "desc": "Būsimi darbai ir pajėgumas — trūkumai, rizikos data ir siūlomas žingsnis."
     },
     "notAuthed": "Prisijunkite, kad matytumėte savo darbo jėgos planą.",
-    "empty": "Būsimų darbų čia dar nėra. Šis vaizdas pildosi iš jūsų darbo poreikių ir projektų — pradėti galite nuo bet kurio taško, o detales papildyti vėliau.",
+    "empty": "Būsimų darbų nėra",
     "entries": {
       "chooseTitle": "Pradėkite nuo jums patogaus taško",
       "title": "Kiti pradžios taškai",
@@ -12253,8 +12148,6 @@
     },
     "action": {
       "title": "Rekomenduojamas kitas žingsnis",
-      "optionalHint": "Pasiūlymas pagal jūsų dabartinius duomenis — tinka ir bet kuris kitas pradžios taškas.",
-      "statusHint": "šiam žingsniui atskiro puslapio dar nėra, todėl suplanuokite jį su komanda.",
       "none": "Šiuo metu veiksmų nereikia.",
       "secondaryTitle": "Taip pat siūloma",
       "kind": {
@@ -12266,13 +12159,11 @@
         "engage_staffing_agency": "Pasitelkti įdarbinimo agentūrą",
         "engage_partner": "Rasti išorės partnerį"
       },
-      "altWindowsTitle": "Arba pabandykite šias datas",
-      "altWindowsNote": "Laikotarpiai šiame plane, kuriais šiuo metu nieko netrūksta. Tai pasiūlymas pagal šios dienos duomenis, ne prognozė."
+      "altWindowsTitle": "Arba pabandykite šias datas"
     },
     "timeline": {
       "title": "Būsimi darbai",
       "undated": "Datos dar nėra",
-      "undatedHint": "Šie įrašai mėnesių vaizde atsiras nurodžius pradžios datą — ją galite papildyti vėliau.",
       "source": {
         "demand": "Darbo poreikis",
         "project": "Projektas"
@@ -12314,8 +12205,7 @@
       "committedDays": "Užimta {committed} iš {counted, plural, one {# žmogaus dienos} few {# žmogaus dienų} many {# žmogaus dienos} other {# žmogaus dienų}} — {workers, plural, one {# žmogus} few {# žmonės} many {# žmogaus} other {# žmonių}} per {days} d.",
       "noneCounted": "Šiam laikotarpiui nepavyko suskaičiuoti nė vieno darbuotojo įsipareigojimų.",
       "partial": "{count} iš jų nepavyko suskaičiuoti iki galo — kai kas neturi datų, todėl skaičius viršuje yra minimumas.",
-      "unknown": "{count} išvis nepavyko perskaityti. Tai nėra tas pat, kas laisva.",
-      "denominatorNote": "Skaičiuojama kalendorinėmis dienomis. Sutartų valandų nefiksuojame, todėl tai nėra etatų rodiklis."
+      "unknown": "{count} išvis nepavyko perskaityti. Tai nėra tas pat, kas laisva."
     },
     "rosterTimeline": {
       "byPerson": "Žmonės",
@@ -12331,7 +12221,6 @@
     },
     "committedWhere": {
       "title": "Kas kur įsipareigojęs",
-      "intro": "Kiekvieno žmogaus įsipareigojimai su datomis — priskyrimai projektams, priimti užsakymai ir patvirtintos komandiruotės — iš tų pačių įrašų, kuriuos naudoja kalendorius ir pajėgumų atsakymas. Nieko čia nespėjama.",
       "kind": {
         "project": "projektas",
         "booking": "užsakymas",
@@ -12346,6 +12235,64 @@
       "unavailable": "Įsipareigojimų nepavyko nuskaityti. Tai nereiškia, kad visi laisvi.",
       "conflict": "sutampa",
       "conflictNote": "Sutampančios datos pažymėtos: tas pats žmogus tomis dienomis įsipareigojęs dviejose vietose. Tai įspėjimas, ne draudimas — įrašai lieka."
+    },
+    "moveSim": {
+      "title": "Perkėlimo simuliacija",
+      "open": "Išbandyti perkėlimą",
+      "close": "Uždaryti",
+      "retry": "Bandyti dar kartą",
+      "loading": "Skaitoma…",
+      "from": "Iš projekto",
+      "to": "Į projektą",
+      "pick": "Pasirinkite projektą",
+      "people": "Perkeliami žmonės",
+      "all": "Visi ({count})",
+      "teamUnnamed": "Komanda",
+      "run": "Palyginti prieš ir po ({count})",
+      "badge": "Simuliacija: niekas nepakeista",
+      "headcount": "Žmonių prieš: {before}, po: {after}",
+      "headcountUnknown": "Žmonių prieš: {before}, po: nežinoma",
+      "teamUnknown": "Ar jie lieka čia per komandą, nežinoma",
+      "peopleUnit": "{count, plural, one {žmogus} few {žmonės} many {žmogaus} other {žmonių}}",
+      "tasksLeft": "Lieka jų atvirų užduočių: {count}",
+      "tasksUnread": "Užduočių nepavyko perskaityti iki galo",
+      "readinessFrom": "Jų pasirengimo punktai čia patikrinti: {checked} iš {total}",
+      "readinessTo": "Pasirengimo punktai, dėl kurių tartis su kiekvienu: iki {count}",
+      "skillsLost": "Nurodyti įgūdžiai, kurių nebelieka: {skills}",
+      "skillsGained": "Nauji nurodyti įgūdžiai: {skills}",
+      "skillsMoving": "Kartu persikelia: {skills}",
+      "skillsUnknown": "Nurodyti įgūdžiai nežinomi",
+      "unassigned": "Atviros užduotys be paskirto žmogaus: {count}",
+      "noDates": "Projekto datos nenurodytos",
+      "country": "Keičiasi šalis: {from} → {to}",
+      "countryUnknown": "Ar keičiasi šalis, nežinoma",
+      "alreadyThere": "Jau projekte",
+      "staysViaTeam": "Lieka projekte „{project}“ per komandą",
+      "dates": {
+        "clear": "Datos nesikerta",
+        "clash": "Datos kertasi",
+        "unknown": "Datos nežinomos"
+      },
+      "personTasks": "Lieka užduotys: {tasks}",
+      "realMove": "Tikras perkėlimas",
+      "move": "Perkelti",
+      "moveNamed": "Perkelti: {name}",
+      "moveConfirm": "Patvirtinti perkėlimą: {name}",
+      "cancel": "Atšaukti",
+      "moved": "Perkelta: {name}.",
+      "movedPartial": "{name}: paskirta į „{to}“, bet paskyrimas „{from}“ dar nebaigtas.",
+      "movedClash": "Datos kertasi su kitu įsipareigojimu.",
+      "moveFailed": "Nepavyko perkelti: {name}.",
+      "viaTeam": "Dirba per komandą: keisti projektuose",
+      "settleClash": "Spręsti projektuose",
+      "noProjects": "Reikia bent dviejų nebaigtų projektų.",
+      "noPeople": "Šiame projekte paskirtų žmonių nėra.",
+      "tooMany": "Vienu metu galima iki {max} žmonių.",
+      "notice": {
+        "unavailable": "Dabar nepavyko perskaityti. Bandykite dar kartą.",
+        "changed": "Projektas ar jo žmonės pasikeitė. Pasirinkite iš naujo.",
+        "noCompany": "Pasirinkite įmonės darbo erdvę."
+      }
     }
   },
   "tasks": {
@@ -12636,10 +12583,9 @@
     "notAuthed": "Prisijunkite, kad matytumėte savo finansų įrašus.",
     "unavailable": "Šiuo metu nepasiekiama.",
     "loadError": "Nepavyko įkelti įrašų. Pabandykite atnaujinti puslapį.",
-    "empty": "Finansų įrašų dar nėra — pridėkite pirmą aukščiau.",
+    "empty": "Įrašų nėra",
     "emptyFiltered": "Nė vienas įrašas neatitinka pasirinktų filtrų.",
     "exportCsv": "Atsisiųsti CSV",
-    "exportNote": "Eksportuojami tik jūsų įrašai (tos pačios eilutės, kurias rodo šis puslapis).",
     "summary": {
       "issued": "Išrašytos sąskaitos",
       "received": "Gautos sąskaitos",
@@ -12694,7 +12640,6 @@
       "counterpartyLabel": "Kita šalis",
       "counterpartyPlaceholder": "pvz., įmonės ar asmens pavadinimas",
       "amountLabel": "Suma (EUR)",
-      "amountHint": "Suma eurais su daugiausiai dviem skaitmenimis po kablelio, pvz., 123.45. Kol kas tik EUR.",
       "dueLabel": "Apmokėjimo terminas (nebūtina)",
       "projectLabel": "Projektas (nebūtina)",
       "projectNone": "Be projekto",
@@ -12703,8 +12648,7 @@
       "submit": "Pridėti įrašą",
       "invoiceNoLabel": "Sąskaitos numeris (nebūtina)",
       "invoiceNoPlaceholder": "pvz., SF-2026-014",
-      "vatLabel": "PVM suma (nebūtina)",
-      "invoiceHint": "Sąskaitos numeris ir PVM nebūtini. Jei gauta sąskaita kartoja jau išsaugotą to paties tiekėjo numerį, įrašas vis tiek išsaugomas, o jūs matote įspėjimą."
+      "vatLabel": "PVM suma (nebūtina)"
     },
     "notice": {
       "created": "Įrašas pridėtas.",
@@ -12934,11 +12878,12 @@
     "draftSaveButton": "Išsaugoti juodraštį privačiai",
     "draftSaving": "Saugoma…",
     "draftSavedPrivate": "Juodraštis išsaugotas privačiai — matomas tik jums",
+    "draftOtherOrganization": "Turite neužbaigtą poreikio juodraštį kitoje organizacijoje. Pirma užbaikite arba atmeskite jį ten.",
     "draftSaveError": "Nepavyko išsaugoti juodraščio. Bandykite dar kartą."
   },
   "workerPrefs": {
     "title": "Darbo pageidavimai",
-    "hint": "Nurodykite tik tai, kas jums tikrai galioja — kas palikta kaip „Nenurodyta“, taip ir lieka nenurodyta. Šie pageidavimai dalinami tik pagal jūsų privatumo sutikimus.",
+    "hint": "Šie pageidavimai dalinami tik pagal jūsų privatumo sutikimus.",
     "willingToRelocate": "Galiu persikelti dėl darbo",
     "needsAccommodation": "Man reikalingas apgyvendinimas",
     "hasTransport": "Galiu savarankiškai atvykti į darbą",
@@ -12966,12 +12911,6 @@
     "needsMigration": "Šiuo metu nepasiekiama. Nieko neišsaugota.",
     "v2": {
       "title": "Papildomi darbo pageidavimai",
-      "hint": "Galioja ta pati taisyklė — kas palikta „Nenurodyta“, lieka nenurodyta.",
-      "payBasis": "Atlygio lūkesčio pagrindas",
-      "payBasisOptions": {
-        "gross": "Bruto (prieš mokesčius)",
-        "net": "Neto (į rankas)"
-      },
       "nightShifts": "Galiu dirbti naktinėmis pamainomis",
       "weekendShifts": "Galiu dirbti savaitgaliais",
       "overtime": "Galiu dirbti viršvalandžius",
@@ -12984,7 +12923,6 @@
   },
   "workerLanguages": {
     "title": "Kalbos",
-    "hint": "Pridėkite kalbas, kuriomis galite dirbti, ir savo lygį.",
     "selfStated": "Šias kalbas įrašote jūs — jų niekas netikrina.",
     "language": "Kalba",
     "level": "Lygis",
@@ -13036,7 +12974,6 @@
     },
     "eyebrow": "RYŠIAI",
     "title": "Ryšiai",
-    "intro": "Jūsų įmonės, komandos, partneriai ir kvietimai. Pakvieskite žmogų ar įmonę tiesiai iš čia.",
     "notEnabled": "Šiuo metu nepasiekiama.",
     "incoming": {
       "title": "Kvietimai jums",
@@ -13313,7 +13250,6 @@
     "teamEnquiriesTitle": "Mano užklausos komandoms",
     "admin": {
       "title": "Administravimas",
-      "hint": "Tvirtinimai, prašymai ir organizacijos taisyklės — atidaroma tada, kai reikia.",
       "back": "Grįžti į ryšius"
     },
     "referralReview": {
@@ -13383,7 +13319,24 @@
     "photoAlt": "Atlikto darbo nuotrauka",
     "historyTitle": "Įkelta istorija",
     "historyUnavailable": "Įkeltos istorijos nepavyko perskaityti",
-    "currentWork": "Dirba dabar"
+    "currentWork": "Dirba dabar",
+    "card": {
+      "showRecord": "Rodyti darbo įrašą",
+      "showIdentity": "Rodyti kortelę",
+      "title": "Darbo įrašas",
+      "recorded": "{hours} val. įrašyta",
+      "confirmed": "{hours} val. patvirtino kiti",
+      "noConfirmed": "Kitų patvirtintų valandų dar nėra",
+      "byYear": "Pagal metus",
+      "byKind": "Pagal darbo rūšį",
+      "undated": "Data nenurodyta",
+      "unnamedKind": "Darbo rūšis nenurodyta",
+      "topSkills": "Labiausiai pagrįsti įgūdžiai",
+      "latestConfirmed": "Paskutinis patvirtintas darbas",
+      "lastWorked": "paskutinį kartą {date}",
+      "openRecords": "Įrašai",
+      "unknown": "Darbo įrašo šiuo metu nepavyko perskaityti visai."
+    }
   },
   "companyGallery": {
     "title": "Galerija",
@@ -13431,7 +13384,7 @@
       "assignToProject": "Priskirti projektui"
     },
     "recheck": {
-      "withdrew": "Šis žmogus atsiėmė susidomėjimą šiuo poreikiu. Niekas neišsiųsta.",
+      "notAvailable": "Šis žmogus šiam poreikiui nėra prieinamas. Niekas neišsiųsta ir nepakeista.",
       "interestUnread": "Šiuo metu nepavyko perskaityti pakeltų rankų, todėl niekas neišsiųsta. Bandykite po akimirkos."
     }
   },
@@ -13586,7 +13539,6 @@
   "cvSections": {
     "grid": {
       "title": "CV užpildymas",
-      "hint": "Pradėkite nuo bet kurios dalies — eiliškumas nesvarbus.",
       "filled": "Užpildyta",
       "empty": "Neužpildyta",
       "open": "Atidaryti"
@@ -13605,7 +13557,6 @@
     },
     "education": {
       "title": "Išsilavinimas",
-      "hint": "Pridėkite savo išsilavinimą — jį nurodote jūs.",
       "institution": "Mokymo įstaiga",
       "program": "Programa / kryptis",
       "type": "Tipas",
@@ -13644,7 +13595,6 @@
     },
     "achievements": {
       "title": "Pasiekimai ir nurodyti sertifikatai",
-      "hint": "Apdovanojimai, baigti kursai, jūsų nurodyti sertifikatai.",
       "achTitle": "Pavadinimas",
       "description": "Aprašymas",
       "date": "Data",
@@ -13670,6 +13620,49 @@
       "course_completion": "Baigti kursai",
       "declared_certificate": "Nurodytas sertifikatas",
       "other": "Kita"
+    },
+    "workMilestones": {
+      "title": "Iš užfiksuoto darbo",
+      "periodLabel": "Laikotarpis",
+      "period": {
+        "this_year": "Šie metai",
+        "last_365_days": "365 dienos",
+        "all": "Visas laikas"
+      },
+      "kind": {
+        "first_recorded_work": "Pirmas užfiksuotas darbas",
+        "first_confirmed_work": "Pirmas patvirtintas darbas",
+        "organization_first_work": "Pirmas darbas organizacijoje: {organization}",
+        "organization_first_work_unnamed": "Pirmas darbas organizacijoje (pavadinimas nenurodytas)",
+        "project_finished": "Baigtas projektas: {project}",
+        "project_finished_unnamed": "Baigtas projektas",
+        "confirmed_hours_reached": "{hours} val. patvirtinto darbo"
+      },
+      "inOrganization": {
+        "first_recorded_work": "Pirmas užfiksuotas darbas jūsų organizacijoje",
+        "first_confirmed_work": "Pirmas patvirtintas darbas jūsų organizacijoje",
+        "confirmed_hours_reached": "{hours} val. patvirtinto darbo jūsų organizacijoje"
+      },
+      "state": {
+        "recorded": "Užfiksuota",
+        "organization_reported": "Organizacijos įrašas",
+        "confirmed": "Patvirtinta"
+      },
+      "competences": "Kompetencijos ({count})",
+      "competence": {
+        "firstRecorded": "Pirmą kartą darbe",
+        "confirmed": "Patvirtinta"
+      },
+      "undated": "Data nenurodyta",
+      "unreadable": "Darbo istorijos perskaityti nepavyko.",
+      "unknown": {
+        "olderEntries": "Perskaityta ne visa istorija",
+        "organizationRecords": "Organizacijų įrašai neperskaityti",
+        "organizations": "Organizacijos nenustatytos",
+        "projects": "Ne visų projektų būsena žinoma",
+        "skills": "Ne visos kompetencijų sąsajos perskaitytos"
+      },
+      "more": "Dar {count}"
     }
   },
   "cvImport": {
@@ -13853,6 +13846,7 @@
     },
     "missing": {
       "workerProfile": "Darbuotojo profilis",
+      "monthlyPay": "Atlyginimo lūkestis per mėnesį",
       "salaryExpectation": "Atlyginimo lūkestis profilyje",
       "country": "Šalis profilyje",
       "primaryProfession": "Pagrindinė profesija profilyje",
@@ -13992,6 +13986,7 @@
       "empty": "Stebėjimų saugykla įjungta, bet įrašų dar nėra.",
       "readError": "Stebėjimų saugyklos nepavyko perskaityti. Patikrinkite serverio žurnalus.",
       "unknownValue": "nežinoma",
+      "superseded": "Pakeista: {at}",
       "field": {
         "id": "Stebėjimo ID",
         "hash": "Turinio maiša",
@@ -14209,7 +14204,7 @@
       },
       "sectionTitle": "Europos darbo rinkos kontekstas",
       "sectionIntro": "Oficialūs Eurostato agregatai ES ir pasirinktoms Europos rinkoms.",
-      "asOf": "Eurostato publikacija: {date} — šie rodikliai čia patys neatsinaujina.",
+      "asOf": "Eurostato publikacija: {date}",
       "dataBasis": "Oficialus Eurostato agregatas (šaltinis: Eurostatas)",
       "whyVisible": "Rodoma kaip oficialus Europos darbo rinkos kontekstas.",
       "headline": {
@@ -14223,8 +14218,6 @@
   "setupJourney": {
     "title": "Parenkime jūsų profilį",
     "readyTitle": "Profilis paruoštas",
-    "subtitle": "Keli žingsniai — ir darbdaviai matys, ką mokate. Kiekvienas žingsnis atsidaro toje vietoje, kur jį užbaigsite.",
-    "readyBody": "Visi žingsniai atlikti. Jūsų profilis paruoštas — darbdaviai matys, ką mokate.",
     "progress": "{done} iš {total}",
     "steps": {
       "goal": {
@@ -14232,20 +14225,16 @@
         "hint": "Galite nurodyti vieną ar kelias profesijas ar darbo sritis. Vėliau galėsite jas papildyti."
       },
       "experience": {
-        "title": "Įkelkite CV arba atsakykite į kelis klausimus",
-        "hint": "Papasakokite apie savo patirtį — įkelkite CV arba įrašykite ją savo žodžiais."
+        "title": "Įkelkite CV arba atsakykite į kelis klausimus"
       },
       "review": {
-        "title": "Patikrinkite, ką radome",
-        "hint": "Patvirtinkite, pataisykite arba pašalinkite pasiūlytus įrašus."
+        "title": "Patikrinkite, ką radome"
       },
       "location": {
-        "title": "Kur norite dirbti?",
-        "hint": "Nurodykite šalį ir pageidaujamas šalis darbo kortelėje."
+        "title": "Kur norite dirbti?"
       },
       "availability": {
-        "title": "Kada galite pradėti?",
-        "hint": "Pažymėkite savo prieinamumą."
+        "title": "Kada galite pradėti?"
       }
     }
   },
@@ -14354,7 +14343,7 @@
   "calculators": {
     "projectCost": {
       "title": "Darbų ir projekto skaičiuoklė",
-      "lede": "Apskaičiuokite darbo ar projekto kainą iš savo skaičių — darbuotojai, valandos, įkainiai, medžiagos ir papildomos išlaidos. Tinka statybai, logistikai, valymui, svetingumui, gamybai, priežiūrai, administravimui, IT paslaugoms ir kt. Nemokama, be paskyros, niekas neišsaugoma.",
+      "lede": "Apskaičiuokite darbo ar projekto kainą iš savo skaičių — darbuotojai, valandos, įkainiai, medžiagos ir papildomos išlaidos. Tinka statybai, logistikai, valymui, svetingumui, gamybai, priežiūrai, administravimui, IT paslaugoms ir kt. Nemokama, niekas neišsaugoma.",
       "honesty": {
         "title": "Kaip veikia ši skaičiuoklė",
         "body": "Kiekvienas skaičius apskaičiuojamas tik iš jūsų įvestų duomenų, skaidria aritmetika. Rezultatas — preliminari sąmata planavimui, o ne pasiūlymas; jokių rinkos kainų nenumatome.",
@@ -14427,9 +14416,9 @@
         "csv": "Atsisiųsti CSV",
         "print": "Spausdinti / išsaugoti PDF",
         "ctaTitle": "Paverskite šią sąmatą tikru darbuotojų poreikiu",
-        "ctaBody": "Su paskyra darbuotojų skaičius ir šalis perkeliami į darbuotojų poreikį; likusią sąmatos dalį galite įvesti ten. Be paskyros — naudokite viešąją formą.",
+        "ctaBody": "Su paskyra darbuotojų skaičius ir šalis perkeliami į darbuotojų poreikį; likusią sąmatos dalį galite įvesti ten.",
         "ctaDashboard": "Sukurti darbo poreikį (su paskyra)",
-        "ctaCompanyNeed": "Aprašyti poreikį be paskyros",
+        "ctaCompanyNeed": "Aprašyti poreikį",
         "ctaCompanyNeedHelp": "Viešoji forma gauna tik darbuotojų skaičių ir šalį — jokios kainos ir aprašymai neperduodami."
       }
     }
@@ -14745,7 +14734,7 @@
         "locationCountry": "Jūsų šalis",
         "countryCodePlaceholder": "Pvz., LT",
         "preferredCountries": "Norimos šalys",
-        "preferredCountriesPlaceholder": "Pvz., NL, DE",
+        "preferredCountriesPlaceholder": "Pvz., Nyderlandai, Vokietija",
         "salaryMin": "Atlygis nuo (€)",
         "salaryMax": "Atlygis iki (€)",
         "willingToRelocate": "Ar sutinki persikelti?",
@@ -14753,7 +14742,7 @@
         "needsAccommodation": "Ar reikia apgyvendinimo?",
         "availabilityNote": "Pastaba (nebūtina)",
         "availabilityNotePlaceholder": "Pvz., laisvas nuo rugpjūčio, mieliau 2 savaičių pamainos",
-        "availableFrom": "Galiu nuo (YYYY-MM-DD)",
+        "availableFrom": "Galiu nuo",
         "demandDescription": "Aprašykite užklausą",
         "demandDescriptionPlaceholder": "Pvz.: reikia 4 mūrininkų Kaune nuo rugpjūčio, darbas 3 mėn., reikalinga patirtis",
         "demandRole": "Pareigos / rolė",
@@ -14916,7 +14905,6 @@
       "navProfile": "Profilis",
       "clarifyWorkLog": "Kurią dieną ir kiek laiko dirbote? Parašykite, pvz.: „Šiandien nuo 8 iki 17, 30 min pertrauka, montavau langus“.",
       "calendarHint": "Jūsų planą rasite skirtuke „Kalendorius“.",
-      "messagesHint": "Štai jūsų žinutės — atsidaro žemiau esančia nuoroda.",
       "reminderBlocked": "Kol kas negaliu siųsti priminimų — tokio mechanizmo dar nėra, todėl nesukursiu netikro priminimo. Kai bus įjungtas, pridėsiu.",
       "switchContextPersonal": "asmeninė erdvė",
       "switchContextPick": "Kuriame kontekste norite dirbti?",
@@ -14925,7 +14913,6 @@
       "switchContextFailed": "Perjungti nepavyko — aktyvus kontekstas nepasikeitė.",
       "switchContextUnavailable": "Konteksto perjungimas šiuo metu nepasiekiamas.",
       "translateBlocked": "Kol kas neturiu tikro vertimo variklio, todėl neišversiu žinutės netikrai. Žinutę matysite originalo kalba; kai vertimas bus įjungtas, pridėsiu abu tekstus.",
-      "writeEmployerHint": "Darbdaviui rašoma iš konkretaus poreikio: pirmiausia pareikškite susidomėjimą, tada atsidaro pokalbis.",
       "experiencesEligible": "Radau užbaigtų sąveikų, apie kurias galite palikti patirtį. Pasirinkite, apie kurią.",
       "experiencesAllSubmitted": "Apie visas užbaigtas sąveikas patirtis jau pateikėte. Vienai sąveikai — viena patirtis.",
       "experiencesNothingYet": "Kol kas nėra užbaigtos sąveikos, apie kurią galėtumėte palikti patirtį. Patirtis remiasi realiu, pasibaigusiu darbu.",
@@ -15109,6 +15096,48 @@
         "notInCompany": "Darbo žurnalo įrašai — jūsų asmeniniai. Persijunkite į asmeninę erdvę ir parašykite dar kartą.",
         "chipEdit": "Taisyti įrašą"
       },
+      "capabilityDoor": {
+        "leaveTitle": "Atšaukti jūsų atostogų prašymą?",
+        "leaveBody": "{type}, {days} — būsena: {status}.",
+        "leaveDone": "Atostogų prašymas atšauktas.",
+        "correctTitle": "Perkelti paskutinį įrašą į {date}?",
+        "correctBody": "„{text}“ — dabar {date}. Ankstesnė versija liks istorijoje kaip pataisyta.",
+        "correctDone": "Įrašas perkeltas į {date}.",
+        "projectTitle": "Pakeisti projekto „{title}“ būseną į „{state}“?",
+        "projectNow": "Dabartinė būsena: {state}.",
+        "projectFinal": "Užbaigto projekto atnaujinti nebegalima; aktyvūs jo priskyrimai baigiasi ir lieka istorijoje.",
+        "projectDone": "Projekto „{title}“ būsena dabar „{state}“.",
+        "closeTitle": "Uždaryti poreikį „{title}“?",
+        "closeBody": "Vėliau jį galima vėl atidaryti.",
+        "closeDone": "Poreikis uždarytas.",
+        "reopenTitle": "Vėl atidaryti poreikį „{title}“?",
+        "reopenDone": "Poreikis vėl atidarytas.",
+        "withdrawTitle": "Atšaukti jūsų pasiūlymą „{title}“?",
+        "withdrawBody": "Dabartinė būsena: {status}. Poreikio savininkas matys, kad pasiūlymas atšauktas.",
+        "withdrawDone": "Pasiūlymas atšauktas.",
+        "confirm": "Patvirtinti",
+        "dismiss": "Ne dabar",
+        "dismissed": "Nieko nepakeista.",
+        "chooseLeave": "Kurį atostogų prašymą?",
+        "chooseProject": "Kurį projektą?",
+        "chooseNeed": "Kurį poreikį?",
+        "chooseOffer": "Kurį pasiūlymą?",
+        "askStatus": "Kokia turi būti projekto „{title}“ būsena?",
+        "noneLeave": "Neturite dabartinio atostogų prašymo, kurį būtų galima atšaukti.",
+        "noneCorrect": "Paskutinis įrašas jau pažymėtas {date}.",
+        "noneProject": "Šiuo metu tokio pakeitimo negali priimti nė vienas projektas.",
+        "noneClose": "Nėra atviro poreikio, kurį būtų galima uždaryti.",
+        "noneReopen": "Nėra uždaryto poreikio, kurį būtų galima vėl atidaryti.",
+        "noneWithdraw": "Neturite pasiūlymo, kurį dar būtų galima atšaukti.",
+        "nameIt": "Jų yra keli — nurodykite, kurį, pagal pavadinimą.",
+        "notNamed": "Tokiu pavadinimu neradau.",
+        "notFound": "To nebėra. Nieko nepakeista.",
+        "invalidTransition": "„{title}“ būsena yra „{state}“, todėl taip jos pakeisti negalima.",
+        "expired": "Per tą laiką kai kas pasikeitė, todėl nieko neatlikta.",
+        "failed": "Nepavyko, nieko nepakeista.",
+        "again": "Bandyti dar kartą",
+        "unclear": "Parašykite, ką ir kurį pakeisti — pavyzdžiui, kurį atostogų prašymą atšaukti."
+      },
       "currentWork": {
         "now": "Dabar dirbate: {list}.",
         "none": "Aktyvaus darbo santykio su organizacija dabar neturite — įrašai eina į jūsų asmeninį žurnalą.",
@@ -15162,11 +15191,8 @@
         "status_blocked": "užstrigo"
       },
       "pay": {
-        "understoodRange": "Supratau: atlyginimo lūkestis nuo {min} iki {max} € per mėnesį. Įrašiau sumas į darbo kortelę — peržiūrėkite ir išsaugokite. Kol neišsaugosite, niekas nepasikeis.",
-        "understoodMin": "Supratau: atlyginimo lūkestis ne mažiau kaip {min} € per mėnesį. Įrašiau sumą į darbo kortelę — peržiūrėkite ir išsaugokite. Kol neišsaugosite, niekas nepasikeis.",
-        "understoodMax": "Supratau: atlyginimo lūkestis iki {max} € per mėnesį. Įrašiau sumą į darbo kortelę — peržiūrėkite ir išsaugokite. Kol neišsaugosite, niekas nepasikeis.",
-        "notMonthly": "Darbo kortelė saugo mėnesio atlyginimą eurais, o jūs nurodėte valandinį ar dienos tarifą. Įrašykite, kiek tai būtų per mėnesį, ir išsaugokite.",
-        "askFigure": "Atidarau darbo kortelę — įrašykite atlyginimo lūkestį per mėnesį (nuo / iki) ir išsaugokite.",
+        "understood": "Supratau: atlyginimo lūkestis {pay}. Įrašiau sumą į darbo kortelę — peržiūrėkite ir išsaugokite. Kol neišsaugosite, niekas nepasikeis.",
+        "askFigure": "Atidarau darbo kortelę — įrašykite atlyginimo lūkestį (nuo / iki) ir išsaugokite.",
         "notInCompany": "Atlyginimo lūkestis — jūsų asmeninis faktas, ne įmonės. Persijunkite į asmeninę erdvę ir parašykite dar kartą."
       },
       "findWorkInCompanyContext": "Darbo paieška yra jūsų asmeninis veiksmas — įmonės erdvėje jos nevykdau. Persijunkite į asmeninę erdvę ir paklauskite dar kartą.",
@@ -15208,6 +15234,10 @@
       "newJobsNoProfile": "Kad parodyčiau naujus darbus, pirmiausia reikia jūsų profilio.",
       "newJobsUnavailable": "Šiuo metu naujų darbų patikrinti nepavyko. Pabandykite dar kartą vėliau.",
       "openConversationOpening": "Atidarau pokalbį su {name}.",
+      "mapOpening": "Atidarau žemėlapį: {what}.",
+      "mapOpeningPlain": "Atidarau žemėlapį.",
+      "mapUnreadPlace": "Vietos „{words}“ nesupratau.",
+      "mapUnreadTime": "Laiko „{words}“ žemėlapyje nustatyti negaliu.",
       "openConversationNone": "Tokio žmogaus tarp jūsų pašnekovų ir komandos neradau. Žinutes rasite žinučių skiltyje.",
       "openConversationWhich": "Kurį žmogų turite omenyje?",
       "openConversationNoPermission": "Pokalbio su {name} atidaryti negaliu — tam neturite leidimo.",
@@ -15246,11 +15276,8 @@
       "interestInboxAmbiguous": "Tai gali reikšti du dalykus — ką norite pamatyti?",
       "chipInterestOnMyNeeds": "Kas susidomėjo mano poreikiais",
       "chipMyOwnInterest": "Mano susidomėjimai",
-      "lmcHint": "Jūsų LMC likutį ir visą judėjimų istoriją rodome vienoje vietoje.",
       "chipLmc": "Atidaryti LMC",
-      "commercialHint": "Jūsų komerciniai pasiūlymai ir sutartys yra vienoje vietoje, o paslaugų užklausos – kitoje. Aš tik atidarau – iš čia niekas neišsiunčiama, nepriimama ir nepasirašoma.",
       "chipCommercial": "Pasiūlymai ir sutartys",
-      "billingPlanHint": "Jūsų planas, prenumeratos būsena ir mokėjimai yra paskyros puslapyje. Galiu juos parodyti; užsakyti, mokėti ar atšaukti visada spaudžiate jūs patys ten.",
       "chipBillingPlan": "Atidaryti planą ir prenumeratą",
       "briefLearner": "Mokotės {organization}. Čia užfiksuota praktika ir mokymasis tampa jūsų įrodymais.",
       "briefLearnerUnnamed": "Jūs mokotės. Čia užfiksuota praktika ir mokymasis tampa jūsų įrodymais.",
@@ -15297,9 +15324,7 @@
       "chipProposeFor": "Pasiūlyti kandidatą",
       "userClientDemand": "Parodyk klientų poreikius",
       "userProposalStatus": "Kaip sekasi mano pasiūlymams?",
-      "learningCompassHint": "Jūsų mokymosi kompasas — kryptis, trūkstami įgūdžiai ir tinkamos galimybės:",
       "chipLearningCompass": "Mokymosi kompasas",
-      "journalNumbersHint": "Jūsų darbas skaičiais — valandos, pagrindinė veikla, įgūdžiai ir kryptys — yra darbo žurnale:",
       "chipJournalNumbers": "Darbas skaičiais",
       "photosRecent": "Radau žurnale išsaugotas nuotraukas: rodau {count} iš {total}. Jos saugomos prie jūsų žurnalo įrašų.",
       "photosNone": "Žurnale šiuo metu nerandu išsaugotos nuotraukos. Nuotrauka išsaugoma kartu su žurnalo įrašu — atidarykite galeriją ir patikrinkite; jei jos ten nėra, įkėlimas nebuvo užbaigtas.",
@@ -15371,9 +15396,7 @@
       "documentAddIntro": "Užrašykime dokumentą: tipas, šalis ir iki kada galioja. Failą galėsite pridėti iš karto po išsaugojimo.",
       "documentAddDone": "Dokumentas užrašytas. Štai jūsų pasirengimas dabar:",
       "documentAddUnavailable": "Dokumentų katalogo dabar nepavyko įkelti — užrašykite dokumentą dokumentų centre.",
-      "cvExportHint": "Jūsų patvirtintas CV — vienas lapas iš to, ką sistema tikrai žino. Atidarykite ir spausdinkite į PDF.",
       "chipCvSheet": "Atidaryti CV lapą",
-      "cvViewHint": "Štai jūsų CV — tai, ką sistema apie jus žino šiandien. Atidarykite ir peržiūrėkite; nieko neįkeliame ir nekeičiame.",
       "cvChooseAsk": "Ką norite padaryti su savo CV? Galiu jį parodyti, priimti naują failą arba atidaryti profilį — CV sudaromas iš jo.",
       "cvStateSubstantive": "Jūsų CV jau yra. Darbo istorija: {work}. Įgūdžiai: {skills}, iš jų patvirtinti: {confirmed}. Patvirtinti darbo įrašai: {proof}. Nieko neįkėlėme ir nekeitėme — atidarykite ir peržiūrėkite.",
       "cvStateStarted": "Jūsų CV pradėtas, bet jame kol kas nėra darbo istorijos ir patvirtintų darbų. Šiuo metu jame yra: įgūdžių {skills}, išsilavinimo įrašų {education}, sertifikatų {certificates}, kalbų {languages}.",
@@ -15561,6 +15584,13 @@
       "moveDone": "Perkelta: priskirtas naujam projektui, ankstesnis priskyrimas baigtas.",
       "moveDonePartial": "Priskirtas naujam projektui, bet ankstesnio priskyrimo baigti nepavyko — jis vis dar abiejuose; užbaikite projekto lange.",
       "moveFailed": "Perkelti nepavyko — niekas nepasikeitė.",
+      "moveViaTeamOnly": "{name} projekte „{from}“ yra per komandą {team}. Komandos priskyrimas keičiamas projekto lange.",
+      "moveViaTeamOnlyNow": "Šis žmogus projekte dabar yra tik per komandą. Komandos priskyrimas keičiamas projekto lange. Niekas nepakeista.",
+      "moveStaysViaTeamLine": "Projekte „{from}“ liks per komandą {team}.",
+      "moveStillViaTeam": "Ankstesniame projekte lieka per komandą {team}.",
+      "moveTeamUnnamed": "(be pavadinimo)",
+      "moveTeamUnknownLine": "Ar projekte „{from}“ liks per komandą, nežinoma.",
+      "moveStillViaTeamUnknown": "Ar ankstesniame projekte lieka per komandą, nežinoma.",
       "chipMovePrefix": "Perkelti į",
       "briefInvitations": "{who} {count, plural, one {kviečia jus (# kvietimas)} few {kviečia jus (# kvietimai)} other {kviečia jus (# kvietimų)}}.",
       "chipInvitations": "Kvietimai",
@@ -15683,11 +15713,8 @@
       "addedSkillPrefix": "Pridėtas įgūdis",
       "strengthenedSkillPrefix": "Sustiprintas įgūdis",
       "pendingConfirmPrefix": "Laukia patvirtinimo",
-      "cvUpdatedNote": "CV papildytas šio įrašo įgūdžiais.",
-      "livingCvNote": "Šis įrašas jau skaičiuojamas jūsų gyvame CV kaip užfiksuotas darbas — įrašytas jūsų, dar niekieno nepatvirtintas.",
+      "livingCvNote": "Užfiksuota, dar nepatvirtinta",
       "viewLivingCv": "Atidaryti gyvą CV",
-      "comeBackNote": "Rytoj užrašykite ir tos dienos darbą — užtenka vieno sakinio.",
-      "matchingNote": "Darbo rekomendacijos skaičiuojamos pagal atnaujintą įgūdžių sąrašą kitą kartą jas peržiūrint.",
       "viewOpportunities": "Peržiūrėti atnaujintus pasiūlymus",
       "pipelineFailedNote": "Įgūdžių atpažinimas šįkart nepavyko — įrašas išsaugotas, atpažinimą galite pakartoti žurnale."
     },
@@ -15856,7 +15883,6 @@
       "fieldSkills": "Įgūdžiai",
       "fieldDemands": "Atvirų užklausų",
       "fieldWorkspace": "Erdvė",
-      "fieldProject": "Poreikis",
       "unitKindNeed": "atviras poreikis",
       "unitKindProject": "projekto poreikis",
       "evalDemand": "Poreikis",
@@ -15872,8 +15898,7 @@
       "evalSkillsUnresolved": "{count} įgūdžio identifikatorių nepavyko paversti pavadinimu.",
       "evalNoJudgement": "Tai deterministinis filtro paaiškinimas, ne vertinimas: apie projekto patrauklumą, sėkmės tikimybę ar tinkamumą čia nieko neteigiama.",
       "findPeople": "Rasti tinkamus žmones",
-      "peopleNotYet": "Žmonių paieška dar nepristatyta — tai kitas tikslas. Toliau perduodamas šis kontekstas:",
-      "openCandidates": "Peržiūrėti kandidatus šiam poreikiui",
+      "openNeed": "Atidaryti poreikį",
       "workspacePersonal": "Asmeninė erdvė",
       "missing": {
         "city": "miestas",
@@ -15994,7 +16019,7 @@
       "pulseTitle": "Kas vyksta",
       "pulseToday": "Šiandien įrašų",
       "pulseEvidence": "Įrodymai",
-      "pulseEvidenceValue": "{entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}} · {photos, plural, one {# nuotrauka} few {# nuotraukos} other {# nuotraukų}}",
+      "pulseEvidenceValue": "<list>{entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}}</list> · <gallery>{photos, plural, one {# nuotrauka} few {# nuotraukos} other {# nuotraukų}}</gallery>",
       "pulseTasks": "Užduotys",
       "pulseTasksValue": "{open} atvirų · {overdue} vėluoja",
       "pulseReadiness": "Pasirengimas",
@@ -16538,7 +16563,6 @@
     "panel": {
       "regionLabel": "Kontekstas",
       "workTitle": "Jūsų darbas dabar",
-      "workHeadline": "Štai ką apie dabartį sako jūsų įrašai.",
       "workHeadlineQuiet": "Jūsų laikotarpyje nieko nesuplanuota ir nieko nevėluoja.",
       "loading": "Skaitoma…",
       "close": "Uždaryti",
@@ -16555,6 +16579,7 @@
       "sectionHistory": "Istorija",
       "sectionRelated": "Susiję",
       "sectionActions": "Veiksmai",
+      "sectionDescription": "Aprašymas",
       "requirementMissing": "Trūksta:",
       "contactNote": "Susisiekiama per LabourMarket.ai. Tiesioginiai kontaktai čia nerodomi.",
       "unavailableNoWorker": "Tai atsidarys, kai turėsite darbuotojo profilį.",
@@ -16563,6 +16588,7 @@
       "unavailableUnknownType": "Tokio objekto čia dar negalima atidaryti.",
       "unavailableWorkContext": "Jūsų plano dabar nepavyko perskaityti.",
       "unavailableGeneric": "Šito dabar nepavyko perskaityti.",
+      "unavailablePersonOffRoster": "Šio žmogaus duomenys atsidaro iš jūsų organizacijos komandos sąrašo.",
       "historyInterest": {
         "interested": "Pareiškėte susidomėjimą.",
         "reviewed": "Įmonė peržiūrėjo jūsų susidomėjimą.",
@@ -16591,8 +16617,7 @@
       "suggestOverdue": "{count, plural, one {# užduotis jau pradelsta} few {# užduotys jau pradelstos} other {# užduočių jau pradelsta}}.",
       "suggestLogToday": "Šiandien dirbate, o nieko dar neužrašyta.",
       "suggestReserve": "Rytoj terminas, o rytojus beveik laisvas.",
-      "suggestReserveNamed": "„{label}“ terminas rytoj, o rytojus beveik laisvas.",
-      "suggestBasis": "Iš jūsų kalendoriaus ir užduočių."
+      "suggestReserveNamed": "„{label}“ terminas rytoj, o rytojus beveik laisvas."
     },
     "ai": {
       "dimension": {
@@ -16678,6 +16703,8 @@
       "orgJournalWindow_month": "Per 30 dienų",
       "orgJournalTotals": "{window} komanda užfiksavo {hours} val. ({entries} įrašai, žmonių: {workers}); vadovo patvirtinta {confirmed} val.; laukia peržiūros įrašų: {awaiting}.",
       "orgJournalMember": "— {name}: {hours} val. ({entries} įr.)",
+      "orgJournalMemberUntimed": "— {name}: {count, plural, one {# įrašas be trukmės} few {# įrašai be trukmės} other {# įrašų be trukmės}}",
+      "orgJournalTotalsNoHours": "{window} komanda užfiksavo {entries, plural, one {# įrašą} few {# įrašus} other {# įrašų}} (žmonių: {workers}); vadovo patvirtinta įrašų: {confirmed}; laukia peržiūros įrašų: {awaiting}.",
       "orgJournalEmpty": "{window} komandos darbo žurnale įrašų nėra.",
       "orgJournalUnavailable": "Nepavyko perskaityti organizacijos darbo žurnalo — nieko nerodau spėjimu.",
       "whyOrgJournal": "Iš organizacijos darbo žurnalo ataskaitos — tie patys skaičiai kaip skiltyje „Ataskaitos“.",
@@ -16708,7 +16735,8 @@
       "wiSkillNoEntries": "{period}: nė vienas įrašas nesusietas su šiuo įgūdžiu.",
       "chipSkillEntries": "Įrašai su įgūdžiu „{skill}“",
       "wiActivityHours": "{activity}: {hours} val. iš {total} val. užfiksuoto darbo ({period}), {entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}}; paskutinį kartą {day}.",
-      "wiSubjectNone": "{subject}: {period} nieko užfiksuota — iš viso užfiksuota {total} val. iš {entries, plural, one {# įrašo} few {# įrašų} other {# įrašų}}.",
+      "wiSubjectNothing": "{subject}: {period} nieko neužfiksuota.",
+      "wiSubjectNone": "{subject}: {period} nieko neužfiksuota — iš viso užfiksuota {total} val. iš {entries, plural, one {# įrašo} few {# įrašų} other {# įrašų}}.",
       "wiSkillsNone": "{period}: užfiksuota {total} val. iš {entries, plural, one {# įrašo} few {# įrašų} other {# įrašų}}, bet nė viena valanda dar nepriskirta įgūdžiui — susiekite įgūdžius su įrašais, ir jos bus suskaičiuotos.",
       "wiSkillsIntro": "{period}: įgūdžiams priskirta {attributed} val. iš {total} val. užfiksuoto darbo ({entries, plural, one {# įrašas} few {# įrašai} other {# įrašų}}). Daugiausia naudota:",
       "wiSkillLine": "— {skill}: {hours} val. ({pct} iš {attributed} val. priskirtų), patvirtinta {confirmed} val.; dalyvauta dar {shared} val.",
@@ -16839,6 +16867,7 @@
     "evidenceSelfConfirmed": "Patvirtinote jūs — nepriklausomo patvirtinimo dar nėra",
     "evidenceClientAccepted": "Užsakovo priimta — darbdavio nepatvirtinta",
     "employerConfirmed": "Patvirtino {org}, {date}",
+    "employerConfirmedUnnamed": "Patvirtino darbdavys, {date}",
     "employerConfirmedNoDate": "Patvirtino darbdavys",
     "systemDerived": "Išvesta iš: {source}"
   },
@@ -17061,9 +17090,8 @@
   },
   "personalWorkspace": {
     "title": "Mano erdvė",
-    "intro": "Čia susidėliojate savo darbo profilį, matote, ką sistema apie jus jau žino, ir ką verta padaryti toliau. Pats darbas prasideda pokalbyje žemiau.",
     "workProfile": "Mano darbo profilis",
-    "unverifiedNote": "Tai, ką pasakojate apie save. Dar neperžiūrėta žmogaus — ir tai normalu.",
+    "unverifiedNote": "Nurodyta jūsų, neperžiūrėta",
     "dimension": {
       "whatICanDo": "Ką moku",
       "whatIAmLookingFor": "Ko ieškau",
@@ -17076,7 +17104,7 @@
       "label": "Darbo pasirengimas",
       "known": "Jau nurodyta:",
       "next": "Svarbiausia dabar:",
-      "complete": "Visos {count} darbo kortelės sritys nurodytos. Dokumentai ir laukiantys prašymai skaičiuojami atskirai.",
+      "complete": "Visos {count} sritys nurodytos",
       "unavailable": "Darbo pasirengimo dabar parodyti nepavyko. Pokalbis veikia kaip visada."
     },
     "action": {
@@ -17174,7 +17202,6 @@
   },
   "approvals": {
     "title": "Tvirtinimai",
-    "intro": "Tvirtinimo prašymai jūsų organizacijose: pateikite prašymą, priimkite jūsų laukiančius sprendimus ir sekite kiekvieną etapą.",
     "unavailable": "Šiuo metu nepasiekiama.",
     "honestNote": "Sprendimai lieka produkto viduje. Niekam nieko nesiunčiame el. paštu — žmonės atnaujinimus mato šiame puslapyje ir pranešimų varpelyje.",
     "loadError": "Dalies tvirtinimų duomenų dabar nepavyko įkelti. Tai, ką matote, yra tikra, bet gali būti nepilna.",
@@ -17387,7 +17414,6 @@
   },
   "timesheets": {
     "title": "Darbo laiko žiniaraščiai",
-    "intro": "Laikotarpio valandų dokumentai, sudaromi iš jūsų darbo žurnalo. Valandos visada taisomos žurnale; žiniaraštis — užfiksuota kopija, siunčiama tvirtinti.",
     "needsMigration": "Šiuo metu nepasiekiama.",
     "readError": "Dalies žiniaraščių duomenų šiuo metu nepavyko įkelti.",
     "noLines": "Šiame laikotarpyje dar nėra užrašytų valandų. Įrašykite darbą į žurnalą ir atnaujinkite.",
@@ -17414,8 +17440,7 @@
     },
     "mine": {
       "title": "Mano žiniaraščiai",
-      "derivedNote": "Kiekviena eilutė ateina iš jūsų žurnalo įrašų. Jei norite pataisyti valandas, pataisykite žurnalo įrašą ir spauskite „Atnaujinti“.",
-      "empty": "Žiniaraščių dar nėra. Pasirinkite organizaciją ir laikotarpį, kad sukurtumėte pirmąjį.",
+      "empty": "Žiniaraščių dar nėra.",
       "noOrganizations": "Dar neturite ryšio su jokia organizacija, todėl nėra kam pateikti valandų."
     },
     "create": {
@@ -17423,8 +17448,7 @@
       "unnamedOrganization": "Organizacija be pavadinimo",
       "periodStart": "Laikotarpio pradžia",
       "periodEnd": "Laikotarpio pabaiga",
-      "action": "Sukurti žiniaraštį",
-      "hint": "Laikotarpis apima daugiausia 31 dieną ir negali persidengti su kitu tos pačios organizacijos žiniaraščiu."
+      "action": "Sukurti žiniaraštį"
     },
     "actions": {
       "refresh": "Atnaujinti iš žurnalo",
@@ -17472,9 +17496,18 @@
       "not_found": "Žiniaraštis nerastas.",
       "limit_reached": "Per daug atvirų žiniaraščių — pirmiausia pateikite arba sutvarkykite esamus.",
       "error": "Įvyko klaida. Niekas nebuvo išsaugota.",
-      "schedule_saved": "Ataskaitų grafikas išsaugotas."
+      "schedule_saved": "Ataskaitų grafikas išsaugotas.",
+      "unconfirmed": "Nežinoma, ar grafikas išsaugotas. Patikrinkite jį žiniaraščių skiltyje."
     },
     "taskAmbiguous": "susietos {count} užduotys — valandos nepriskirtos vienai",
+    "rules": {
+      "title": "Automatizacijos",
+      "lastRun": "Paskutinis vykdymas: {date} ({zone})",
+      "disabled": "Išjungta",
+      "savedSearch": "Išsaugota paieška",
+      "accessEnded": "Prieigos prie šios organizacijos nebeturite.",
+      "turnOff": "Išjungti"
+    },
     "schedule": {
       "title": "Automatinės darbo ataskaitos",
       "consent": "Pateikti mano užregistruotus ankstesnės dienos, septynių dienų arba kalendorinio mėnesio darbus pasirinktiems tvirtintojams. Darbai automatiškai netvirtinami.",
@@ -17754,7 +17787,6 @@
   },
   "lifecycle": {
     "title": "Darbo santykių eiga",
-    "intro": "Įdarbinimas, bandomasis laikotarpis, pokyčiai, išleidimas ir pabaiga šios organizacijos darbo įrašams — su kontroliniais sąrašais ir pilna istorija.",
     "unavailable": "Šiuo metu nepasiekiama.",
     "honestNote": "Viskas čia lieka produkte. Pažymėjus žingsnį atliktu, įrašoma tik kas, ką ir kada patvirtino — niekur nieko nesiunčiama.",
     "loadError": "Dalies eigos duomenų dabar nepavyko įkelti. Tai, ką matote, tikra, bet gali būti nepilna.",
@@ -18483,7 +18515,12 @@
     "correct": "Taisyti",
     "correctCancel": "Atšaukti",
     "correctHint": "Išsaugojus sukuriamas naujas įrašas, o pradinis lieka šalia — niekas neištrinama.",
-    "rejectedNotCounted": "atmesta, neįskaičiuota"
+    "rejectedNotCounted": "atmesta, neįskaičiuota",
+    "exportLink": "Atsisiųsti darbuotojų valandas",
+    "noWorkers": "Prie įmonės dar neprijungtas nė vienas darbuotojas.",
+    "unconnected": "Importuota, bet dar neprijungta: {count, plural, one {# žmogus} few {# žmonės} many {# žmogaus} other {# žmonių}}.",
+    "unconnectedError": "Nepavyko nuskaityti importuotų žmonių skaičiaus.",
+    "inviteWorkers": "Pakviesti darbuotojus"
   },
   "oauthConsent": {
     "title": "Prieigos patvirtinimas",
@@ -18529,11 +18566,12 @@
     "draftSummaryWithSite": "Darbo žurnalo juodraštis {date}, objektas {site}: „{notes}“. Niekas dar neišsaugota — patvirtinus bus įrašytas būtent šis įrašas.",
     "draftChooseContext": "Šis įrašas gali priklausyti keliems darbo kontekstams: {options}. Kuriam jį priskirti?",
     "draftContext": "Kontekstas: {context}.",
-    "confirmSummary": "Žurnalo įrašas išsaugotas. Įgūdžių atpažinimas: {added} pridėta, {strengthened} sustiprinta, {reviewNeeded} laukia peržiūros."
+    "confirmSummary": "Žurnalo įrašas išsaugotas. Įgūdžių atpažinimas: {added} pridėta, {strengthened} sustiprinta, {reviewNeeded} laukia peržiūros.",
+    "hoursDraftSummary": "Paruošta įrašyti: {worker}, {date}, objektas {site}, {hours} val., organizacija {org}. Dar niekas neišsaugota. Reikia jūsų patvirtinimo.",
+    "hoursRecorded": "Įrašyta: {worker}, {date}, objektas {site}, {hours} val.."
   },
   "notificationPrefs": {
     "title": "Pranešimai",
-    "intro": "Pasirinkite, kurie pranešimai jus pasiekia — pagal tipą ir kanalą. Pranešimai programoje įjungti, kol jų neišjungiate.",
     "inAppHeader": "Programoje",
     "emailHeader": "El. paštu",
     "emailConsentNote": "El. laiškai pagal numatytuosius nustatymus išjungti — siunčiami tik tų tipų, kuriuos čia įjungsite.",
@@ -18580,7 +18618,6 @@
   "evidenceImport": {
     "eyebrow": "Istoriniai darbo įrodymai",
     "title": "Importuoti darbo istoriją",
-    "intro": "Perkelkite organizacijos pačios turimus įrašus — darbo laiko apskaitą, objektų žurnalus, mokymų registrus — į platformą kaip įrodymus, kiekvieną šaltinio faktą laikant atskirai nuo kiekvienos prielaidos.",
     "actingFor": "Veikiate kaip",
     "nothingWrittenYet": "Kol kas nieko neįrašyta. Prieš išsaugant pamatysite tiksliai tai, kas būtų užfiksuota.",
     "context": {
@@ -19159,11 +19196,10 @@
   },
   "organizationRoster": {
     "title": "Žmonės, kuriuos ši organizacija užrašė",
-    "intro": "Visi, kurie pateko per įkėlimą arba buvo pridėti gretinant šaltinį. Tai, ką užrašė jūsų organizacija — tai nėra platformos paskyrų sąrašas.",
     "actingFor": "Veikiate kaip",
     "count": "Sąraše {count, plural, one {# žmogus} few {# žmonės} other {# žmonių}}.",
     "truncated": "Rodomi pirmieji {limit}.",
-    "empty": "Sąraše kol kas nieko nėra. Skaitymas pavyko — sąrašas tikrai tuščias.",
+    "empty": "Sąrašas tuščias",
     "emptyAction": "Įkelkite savo žmones",
     "meaning": "Vardas čia reiškia, kad jūsų organizacija už tą žmogų laiduoja. Tai nereiškia, kad jis turi paskyrą, ir nereiškia, kad jis dėl ko nors sutiko.",
     "linkState": {
@@ -19322,7 +19358,73 @@
     "ledgerUnknown": "perskaityti nepavyko",
     "ledgerNone": "šiuo laikotarpiu ({period}) nieko",
     "ledgerFigures": "{hours} val. · {rows, plural, one {# eilutė} few {# eilutės} other {# eilučių}} · {days, plural, one {# diena} few {# dienos} other {# dienų}}",
-    "rule": "Žurnalo skaičiai ir organizacijos apskaita — du to paties darbo įrašai, rodomi greta ir niekada nesudedami. Valandų įrašas sako kada ir kiek, bet ne ką — jis nepasiekia jokio įgūdžio."
+    "rule": "Žurnalo skaičiai ir organizacijos apskaita — du to paties darbo įrašai, rodomi greta ir niekada nesudedami. Valandų įrašas sako kada ir kiek, bet ne ką — jis nepasiekia jokio įgūdžio.",
+    "period": {
+      "title": "Komandos darbas",
+      "teamLabel": "Komanda arba organizacija",
+      "wholeOrganization": "Visa organizacija",
+      "periodLabel": "Laikotarpis",
+      "periods": {
+        "month": "Šis mėnuo",
+        "last-month": "Praėjęs mėnuo",
+        "three-months": "Šis ir du ankstesni mėnesiai",
+        "custom": "Pasirinktos datos"
+      },
+      "from": "Nuo",
+      "to": "Iki",
+      "show": "Rodyti",
+      "datesNeeded": "Nurodykite laikotarpio pradžią ir pabaigą",
+      "nobody": "Žmonių čia nėra",
+      "unread": "Nepavyko nuskaityti",
+      "hours": "{value} val.",
+      "atLeast": "bent {value}",
+      "recorded": "Užfiksuota",
+      "confirmed": "Iš jų patvirtino kiti",
+      "entries": "{count, plural, one {# įrašas} few {# įrašai} other {# įrašų}}",
+      "peopleRecorded": "Turi įrašų",
+      "ofPeople": "{count} iš {total}",
+      "people": "{count, plural, one {# žmogus} few {# žmonės} other {# žmonių}}",
+      "bound": "Rodoma {shown} iš {total} žmonių",
+      "boundAtLeast": "Rodoma {shown} iš bent {total} žmonių",
+      "outside": "{count, plural, one {# komandos narys} few {# komandos nariai} other {# komandos narių}} ne šios organizacijos sąraše",
+      "planTitle": "Planas ir užfiksuotas darbas",
+      "planned": "Suplanuota",
+      "daysNoHours": "{count, plural, one {# diena be valandų} few {# dienos be valandų} other {# dienų be valandų}}",
+      "recordedSamePeople": "Tie patys žmonės užfiksavo",
+      "skillsTitle": "Įgūdžiai užfiksuotame darbe",
+      "fromEntriesRead": "iš perskaitytų įrašų",
+      "peopleTitle": "Žmonės",
+      "confirmedShort": "patvirtinta {value}",
+      "notKnownCut": "Nežinoma: perskaityti ne visi įrašai",
+      "plannedShort": "suplanuota {value}",
+      "days": "{count, plural, one {# diena} few {# dienos} other {# dienų}}",
+      "untimedPeople": "{count, plural, one {# žmogaus} few {# žmonių} other {# žmonių}} įrašai be valandų"
+    },
+    "compare": {
+      "title": "Palyginti pagal poreikį",
+      "needLabel": "Poreikis",
+      "choose": "Pasirinkite",
+      "teamALabel": "Pirma komanda",
+      "teamBLabel": "Antra komanda",
+      "show": "Palyginti",
+      "pick": "Pasirinkite poreikį ir dvi skirtingas komandas",
+      "unread": "Nepavyko nuskaityti",
+      "noDates": "Poreikio datos nenurodytos",
+      "dateFrom": "nuo {from}",
+      "requirementsTitle": "Poreikio reikalavimai",
+      "nobody": "Įrašų apie šį įgūdį nėra",
+      "unreadPeople": "{count, plural, one {# žmogaus} few {# žmonių} other {# žmonių}} nuskaityti nepavyko",
+      "availabilityTitle": "Užimtumas poreikio datomis",
+      "away": "Nebus: {dates}",
+      "committed": "Priskirta: {dates}",
+      "committedFrom": "Priskirta nuo {from}",
+      "committedUndated": "Priskirta be datų",
+      "nothingRecorded": "Nieko neužrašyta",
+      "unknown": "Nežinoma",
+      "noStatedNeeds": "Nė vienas atviras poreikis nenurodo reikalavimų",
+      "needsBound": "Iš {count} naujausių atvirų poreikių",
+      "outsideCatalogue": "{count, plural, one {# reikalavimo} few {# reikalavimų} other {# reikalavimų}} nėra įgūdžių kataloge"
+    }
   },
   "countryReadiness": {
     "heading": "Ko ši šalis iš jūsų reikalauja",
@@ -19421,7 +19523,6 @@
     "settings": "Nustatymai",
     "pages": {
       "now": {
-        "subtitle": "Kas vyksta, kam reikia jūsų sprendimo ir kur eiti toliau.",
         "primaryActions": "Pagrindiniai veiksmai",
         "newProject": "Naujas projektas",
         "invite": "Pakviesti žmogų",
@@ -19429,7 +19530,6 @@
       },
       "people": {
         "title": "Žmonės ir komanda",
-        "subtitle": "Kas dirba su jumis, kas laisvas, kam reikia dėmesio — ir kaip įtraukti naujus žmones.",
         "summary": "{active} aktyvūs · {pending} laukia kvietimo · {members} nariai · {review} peržiūri žurnalus",
         "summaryWithoutInvitations": "{active} aktyvūs · {members} nariai · {review} peržiūri žurnalus",
         "booked": {
@@ -19442,18 +19542,14 @@
           "inviteExit": "Pakviesti prisijungti kaip darbuotoją",
           "error": "Užsakytų žmonių dabar nepavyko nuskaityti. Tai nereiškia, kad niekas neužsakytas."
         },
-        "summaryInvitationsUnread": "{active} aktyvūs · laukiančių kvietimų nepavyko perskaityti · {members} nariai · {review} peržiūri žurnalus",
-        "moreToolsHint": "Žmonių importas, organizacijos įrašai, narių peržiūra, darbo santykiai"
+        "summaryInvitationsUnread": "{active} aktyvūs · laukiančių kvietimų nepavyko perskaityti · {members} nariai · {review} peržiūri žurnalus"
       },
       "needs": {
         "title": "Darbuotojų poreikiai",
-        "subtitle": "Ko jums trūksta, ką jau paprašėte ir kur vyksta atranka.",
-        "matchingDoor": "Atranka ir kandidatai",
-        "matchingNote": "Kas atitinka jūsų poreikius, kas pareiškė susidomėjimą ir kokia pasiūla laisva."
+        "matchingDoor": "Atranka ir kandidatai"
       },
       "partners": {
         "title": "Klientai ir partneriai",
-        "subtitle": "Su kuo dirbate: klientai, agentūros ir bendri poreikiai.",
         "empty": "Kol kas nėra klientų ar partnerių ryšių. Agentūra gali pakviesti jus bendradarbiauti — tada čia atsiras jos pasiūlymai.",
         "unavailable": "Partnerių ryšių nepavyko nuskaityti. Tai nereiškia, kad jų nėra — pabandykite dar kartą.",
         "invitationAccepted": "Kvietimas priimtas. Žemiau patvirtinkite agentūros ryšio prašymą savo įmonės vardu."
@@ -19465,9 +19561,7 @@
       },
       "history": {
         "title": "Duomenų įkėlimas ir istorija",
-        "subtitle": "Įkelkite istorinius darbo duomenis — žmones, objektus, datas ir valandas sistema paruošia iš failo; jūs patvirtinate.",
         "hoursGridTitle": "Mėnesio valandų tabelis",
-        "hoursGridNote": "Ta pati įkėlimo sistema supranta ir mėnesio tabelio lentelę (žmogus × diena). Kasdieninis valandų įvedimas — darbo valandų erdvėje.",
         "hoursDoor": "Darbo valandos",
         "evidenceReportsDoor": "Įrodymų ataskaitos",
         "imports": {
@@ -19483,25 +19577,17 @@
         }
       },
       "settings": {
-        "title": "Organizacijos nustatymai",
-        "subtitle": "Tapatybė, patikra, ką organizacija daro, viešas profilis ir pagalba.",
-        "moreToolsHint": "Veiklos sritys, viešas verslo profilis, pagalbos užklausos"
+        "title": "Organizacijos nustatymai"
       },
-      "work": {
-        "objectsIntro": "Objektai ir statybvietės, prie kurių priskiriami žmonės, valandos ir nuotraukos."
-      },
+      "work": {},
       "needsAgency": {
-        "title": "Jūsų pasiūla ir rinkos poreikiai",
-        "subtitle": "Kokius žmones ar komandas siūlote, ką jau paskelbėte ir kur vyksta atranka."
+        "title": "Jūsų pasiūla ir rinkos poreikiai"
       },
       "needsSides": {
         "heading": "Ką norite daryti?",
-        "needDoor": "Paskelbti poreikį",
-        "needNote": "Darbuotojai ar subrangovas, kurių ieško jūsų organizacija.",
-        "offerDoor": "Pasiūlyti pajėgumus",
-        "offerNote": "Žmonės ar komandos, kuriuos gali pasiūlyti jūsų organizacija.",
-        "boardDoor": "Atviri poreikiai, kuriems galite pasiūlyti",
-        "boardNote": "Kitų organizacijų darbuotojų ar subrangovų poreikiai. Pasiūlykite savo organizaciją kaip tiekėją."
+        "needDoor": "Ieškome žmonių",
+        "offerDoor": "Siūlome žmones",
+        "boardDoor": "Kitų poreikiai"
       }
     },
     "needsAgency": "Pasiūla"
@@ -20247,7 +20333,6 @@
     "skillsTitle": "Ką rodo jūsų darbas",
     "next": {
       "title": "Jūsų istorija keliauja su jumis",
-      "body": "Kiekvienas užfiksuotas darbas ją papildo. Pasiimkite ją į kitą galimybę.",
       "cta": "Pažiūrėti, kur galite eiti"
     }
   },
@@ -20271,7 +20356,6 @@
   },
   "teamDemandOffer": {
     "heading": "Pasiūlyti šią komandą paklausai",
-    "intro": "Pasiūlykite komandą kaip vieną vienetą vienai atviroms patvirtintos įmonės paklausai.",
     "privacy": "Įmonė mato tik komandos lygio faktus: dydį, įgūdžius, prieinamumą. Pasiūlymas nenurodo jokio nario ir nerodo nario profilio. Nariai projekte matomi tik tada, kai įmonė komandą priima ir ten priskiria.",
     "orgPrivacy": "Įmonė mato Jūsų įmonės pavadinimą, pastabą ir sąlygas. Joks asmuo neįvardijamas, kol nesusitariate, kas dirbs.",
     "tooSmall": "Komandą galima siūlyti tik jei joje yra bent 2 aktyvūs nariai.",
@@ -20314,6 +20398,7 @@
       "already_withdrawn": "Šis pasiūlymas jau buvo atšauktas."
     },
     "refusal": {
+      "crew_not_available": "Ši brigada šiam poreikiui neprieinama. Niekas nepakeista.",
       "not_authed": "Prisijunkite iš naujo, kad tęstumėte.",
       "not_authorized": "Šio veiksmo su šia komanda ar paklausa atlikti negalite.",
       "demand_not_offerable": "Šiai paklausai komandos pasiūlyti negalima (ji uždaryta, nėra žmonių poreikis arba yra jūsų).",
@@ -20324,6 +20409,8 @@
       "offer_not_accepted": "Prieš priskiriant komandą, priimkite pasiūlymą.",
       "demand_closed": "Šis poreikis uždarytas, todėl pasiūlymo priimti negalima.",
       "project_not_of_demand_owner": "Pasirinkite vieną iš savo projektų.",
+      "need_unreadable": "Dabar nepavyko patikrinti pasiūlymo. Niekas nepakeista; bandykite dar kartą.",
+      "crew_changed": "Šio pasiūlymo brigada pasikeitė. Peržiūrėkite brigadą ir patvirtinkite iš naujo.",
       "project_completed": "Šis projektas užbaigtas.",
       "task_not_assignable": "Šiai užduočiai komandos priskirti negalima.",
       "object_not_assignable": "Šiai darbo vietai komandos priskirti negalima.",
@@ -20360,7 +20447,8 @@
       "candidate_limit_reached": "Viename pasiūlyme galima pasiūlyti ne daugiau kaip 10 kandidatų.",
       "not_an_agency_offer": "Kandidatus gali nurodyti tik įdarbinimo agentūros pasiūlymas.",
       "worker_declined": "Šis žmogus paprašė jo nesiūlyti šiam poreikiui.",
-      "not_need_owner": "Kandidatą pasirinkti gali tik šį poreikį paskelbęs asmuo."
+      "not_need_owner": "Kandidatą pasirinkti gali tik šį poreikį paskelbęs asmuo.",
+      "agency_not_yours": "Ši įmonė nėra jūsų agentūra."
     },
     "received": {
       "title": "Šiam poreikiui pasiūlytos komandos",
@@ -20425,7 +20513,6 @@
       "orgNext": "Preliminariai sutarta (tai ne sutartis). Toliau: suderinkite sąlygas žemiau ir abu jas patvirtinkite; įmonė nurodo savo brigadą; tada darbai pradedami projekte."
     },
     "orgHeading": "Pasiūlyti savo įmonę atviram poreikiui",
-    "orgIntro": "Pasiūlykite pačią įmonę — savo žmones, paslaugą ar kaip subrangovą — vienam atviram poreikiui. Brigados kurti nereikia.",
     "orgNotYet": "Visos įmonės siūlymas dar įjungiamas. Kol kas pasiūlykite brigadą.",
     "termsLegend": "Jūsų sąlygos (nebūtina — galėsite pakeisti vėliau)",
     "terms": {
@@ -20457,6 +20544,7 @@
       "propose": "Siųsti sąlygas",
       "proposed": "{version} versija išsiųsta.",
       "place": "Darbų vieta",
+      "countryRequirements": "{country}: darbo reikalavimai",
       "placePlaceholder": "pvz. Vilnius, Žirmūnų g. 1, užsakovo objektas",
       "confirm": "Patvirtinti {version} versiją",
       "confirmedMine": "Patvirtinta. Laukiama kitos šalies.",
@@ -20491,7 +20579,6 @@
       "crewNamed": "Brigada nurodyta.",
       "crewNamedReconfirm": "Brigada nurodyta. Sąlygos buvo patvirtintos kitai brigadai, todėl abi pusės jas patvirtina iš naujo.",
       "startNeeds": "Darbus galima pradėti, kai abi šalys patvirtina sąlygas ir įmonė nurodo savo brigadą.",
-      "startIntro": "Abi šalys patvirtino sąlygas, brigada nurodyta. Pasirinkite vieną iš savo projektų arba sukurkite naują: brigada bus į jį įtraukta ir darbai prasidės ten.",
       "projectsUnread": "Jūsų projektų dabar nepavyko perskaityti. Galite sukurti naują.",
       "projectLabel": "Projektas",
       "projectNew": "Sukurti naują projektą",
@@ -20553,6 +20640,16 @@
       "since": "pasiūlyta {date}",
       "withdraw": "Manęs šiam poreikiui nesiūlyti",
       "withdrawn": "Jūsų nebesiūlys šiam poreikiui."
+    },
+    "agencyChoice": {
+      "heading": "Kurios agentūros gali jus siūlyti",
+      "intro": "Jūs sprendžiate, ar agentūra gali jus siūlyti įmonėms. Uždraudus, agentūra jūsų nebegalės siūlyti, kol vėl neleisite. Jau pateikti pasiūlymai ir rezervacijos lieka tokie, kokie yra.",
+      "allowed": "gali jus siūlyti",
+      "forbidden": "negali jūsų siūlyti",
+      "forbid": "Manęs nesiūlyti",
+      "allow": "Vėl leisti",
+      "savedForbidden": "Ši agentūra jūsų nebegali siūlyti.",
+      "savedAllowed": "Ši agentūra vėl gali jus siūlyti."
     }
   },
   "teamAssignment": {
@@ -20654,7 +20751,7 @@
       "openProfile": "Atidaryti asmens puslapį"
     },
     "unavailable": "Šio asmens istorijos dabar nepavyko perskaityti. Tai nereiškia, kad jos nėra.",
-    "empty": "Šiam asmeniui istorijos įrašų dar nėra. Skaitymas pavyko — jų tikrai nėra.",
+    "empty": "Įrašų nėra",
     "stats": {
       "records": "Įrašai",
       "hours": "Valandos, kaip nurodyta",
@@ -20672,12 +20769,10 @@
       "undated": "Data neužfiksuota"
     },
     "months": {
-      "title": "Nurodytos valandos pagal mėnesį",
-      "note": "Tik vienos dienos įrašai. Laikotarpio sumos niekada neišskaidomos į dienas ar mėnesius."
+      "title": "Nurodytos valandos pagal mėnesį"
     },
     "skills": {
       "title": "Įgūdžiai, į kuriuos rodo istorija",
-      "note": "Išvesta iš organizacijos istorijos, nepatvirtinta. Įgūdis įtraukiamas, kai jį įvardijo pati organizacija; tai nėra teiginys apie asmenį.",
       "records": "Įrašai: {count}",
       "empty": "Šiuose įrašuose joks įgūdis neįvardytas.",
       "unavailable": "Įgūdžių signalų dabar nepavyko perskaityti. Tai nereiškia, kad jų nėra.",
@@ -20687,7 +20782,6 @@
     "truncated": "Įrašų yra daugiau, nei perskaito vienas vaizdas. Rodomi perskaityti {count}; sumos apima tik juos.",
     "profile": {
       "title": "Gyvas profilis iš šios organizacijos istorijos",
-      "subtitle": "Sudaryta iš jūsų organizacijos pateiktų įrašų, dar prieš atsirandant paskyrai. Organizacijos pateikta, nepriklausomai nepatvirtinta. Jei asmuo vėliau perims paskyrą, ji bus susieta nekeičiant šios istorijos.",
       "unavailable": "Darbo vaizdo dabar nepavyko nuskaityti. Tai nereiškia, kad darbo nėra.",
       "fit": {
         "title": "Atitikimas jūsų atviriems poreikiams",
@@ -20708,8 +20802,7 @@
         "employer": "Darbdavys",
         "years": "Metai",
         "skills": "Įgūdžiai",
-        "skillsSelf": "tai, ką žmogus parašo apie save",
-        "note": "Klasikinis CV čia ir baigiasi: pareigos, darbdavys, metų intervalas."
+        "skillsSelf": "tai, ką žmogus parašo apie save"
       },
       "living": {
         "label": "LabourMarket.ai — iš įrašų",
@@ -20717,8 +20810,7 @@
         "days": "užfiksuotos dienos",
         "hours": "užfiksuotos valandos",
         "span": "Dokumentuotas darbas: {span}",
-        "work": "Darbai, kaip juos aprašo įrašai",
-        "note": "Iš pačios organizacijos darbo apskaitos — užfiksuota, ne nepriklausomai patvirtinta. Laikotarpių suvestinės rodomos atskirai."
+        "work": "Darbai, kaip juos aprašo įrašai"
       }
     }
   },
@@ -20863,7 +20955,6 @@
     "unavailable": "Jūsų organizacijų dabar nepavyko perskaityti.",
     "eyebrow": "Organizacijos ir vadovavimas",
     "title": "Organizacijos, kurioms vadovaujate",
-    "subtitle": "Organizacijos, kurias valdote ar kurioms vadovaujate, joms nurodyti verslo laikotarpiai ir visa jų istorija.",
     "unnamed": "Organizacija dar be pavadinimo",
     "role": {
       "owner": "Savininkas",
@@ -20882,7 +20973,6 @@
       "stated": "teisinis ryšys nurodytas"
     },
     "openHistory": "Atverti verslo istoriją",
-    "note": "Vadovavimas organizacijai rodomas atskirai nuo jūsų darbo: organizacijos valandos niekada nepriskiriamos jums.",
     "formerly": "anksčiau {names}"
   },
   "historyQuality": {
@@ -21047,11 +21137,9 @@
       "cvLink": "Atidaryti gyvą CV",
       "unlockTitle": "Kitas žingsnis į daugiau galimybių",
       "unlock": "Įgūdžio „{skill}“ prašo {opens, plural, one {# jums tinkantis darbas} few {# jums tinkantys darbai} many {# jums tinkančio darbo} other {# jums tinkančių darbų}}, bet jūsų įraše jo dar nėra.",
-      "unlockAssistNote": "Jei šį darbą jau dirbate, papasakokite apie jį asistentui: jis paruoš žurnalo įrašą, o niekas neišsaugoma, kol jūs to nepatvirtinsite.",
       "unlockLogWork": "Papasakoti asistentui apie šį darbą",
       "unlockProfile": "Pridėti įgūdį į profilį",
       "learnTitle": "Mokymosi grupės profesijoms, kuriose naudojamas šis įgūdis",
-      "learnBasis": "Mokymosi grupės, priimančios prašymus, kurių programa rengia profesijai, kurioje naudojamas šis įgūdis.",
       "learnPrepares": "Rengia profesijai: {profession}",
       "learnStarts": "pradžia {date}",
       "learnAsk": "Prašyti priimti",
@@ -21094,7 +21182,6 @@
     "start": {
       "title": "Pradėkite čia",
       "pickQuestion": "Kokį darbą dirbate?",
-      "pickHelp": "Pasirinkite savo profesiją. Pamatysite jai atvirus darbus, kokių įgūdžių jie prašo ir kur yra darbo.",
       "pickField": "Jūsų profesija",
       "pickPlaceholder": "Pasirinkite profesiją",
       "pickSubmit": "Rodyti mano darbus",
@@ -21105,14 +21192,13 @@
       "seeJobs": "Žiūrėti darbus",
       "changeTrade": "Pakeisti arba pridėti profesiją",
       "skillsTitle": "Įgūdžiai, kurių prašo šie darbai",
-      "skillsHelp": "Palieskite įgūdį, kurį turite, ir jis bus pridėtas į jūsų profilį, kad jo prašantys darbai galėtų jums tikti.",
       "skillAdd": "Pridėti „{skill}“ į profilį",
       "skillHeld": "jau jūsų profilyje",
       "skillError": "Įgūdžio pridėti nepavyko. Bandykite dar kartą.",
       "placesTitle": "Kur yra darbo",
       "placeJobs": "{n, plural, one {# darbas} few {# darbai} many {# darbo} other {# darbų}}",
       "cities": "Miestai: {list}",
-      "source": "Suskaičiuota iš viešų darbo skelbimų LabourMarket.ai. Tai ne visa darbo rinka.",
+      "source": "Suskaičiuota iš viešų darbo skelbimų LabourMarket.ai.",
       "windowNote": "Įgūdžiai ir vietos skaičiuojami iš {window} naujausių skelbimų."
     }
   },
@@ -21162,7 +21248,6 @@
       "recorded": "įrašyta",
       "declared": "deklaruota"
     },
-    "focusHint": "Bakstelėkite liniją ir sekite vieną įgūdį per visą kelionę.",
     "showAll": "Rodyti visas",
     "horizonDetail": "{shared} iš {total} jūsų darbe · patvirtinta {confirmed}"
   },
@@ -21248,6 +21333,66 @@
       "free_internal_people_unknown": "Nežinoma, kas dar organizacijoje laisvas."
     }
   },
+  "projectTeamView": {
+    "hours": "{n} val.",
+    "atLeast": "bent {value}",
+    "unread": "Nepavyko nuskaityti",
+    "teamLogPerson": "Komandos žurnale",
+    "noEntries": "Jums matomų įrašų nėra",
+    "entries": "{n, plural, one {# įrašas} few {# įrašai} other {# įrašų}}",
+    "untimed": "{n, plural, one {# įrašas be trukmės} few {# įrašai be trukmės} other {# įrašų be trukmės}}",
+    "daysNoTimes": "{n, plural, one {# diena be laiko} few {# dienos be laiko} other {# dienų be laiko}}",
+    "daysWindow": "{n, plural, one {# diena} few {# dienos} other {# dienų}}, {from}–{to}",
+    "notPlanned": "Nesuplanuota",
+    "teamUnnamed": "Komanda",
+    "openTasks": "{n, plural, one {# atviras darbas} few {# atviri darbai} other {# atvirų darbų}}",
+    "docsMissing": "Trūksta dokumentų: {n}",
+    "awayUntil": "Nėra iki {date}",
+    "awayFrom": "Nebus {from} – {to}",
+    "due": "iki {date}",
+    "overdue": "vėluoja",
+    "responsible": "Atsakingas už etapą: {stage}",
+    "role": "Vaidmuo projekte",
+    "roleSave": "Išsaugoti",
+    "roleSaved": "Išsaugota",
+    "roleFailed": "Nepavyko išsaugoti. Bandykite dar kartą.",
+    "close": "Uždaryti",
+    "recordedHere": "Įrašyta šiame projekte",
+    "confirmed": "Patvirtinta {value}",
+    "lastEntry": "Paskutinis įrašas {date}",
+    "plannedHere": "Suplanuota šiame projekte",
+    "absence": "Nebuvimas",
+    "absenceNone": "Patvirtinto nebuvimo nematote",
+    "readiness": "Pasirengimas",
+    "checklistNone": "Sąrašas nepradėtas",
+    "skills": "Patvirtinti įgūdžiai: {n}",
+    "review": "Laukia patvirtinimo: {n}",
+    "tasksNow": "Dabartiniai darbai",
+    "noTasks": "Atvirų darbų nėra",
+    "allTasks": "Visi projekto darbai",
+    "openPerson": "Atidaryti žmogaus puslapį",
+    "people": "Žmonės",
+    "recorded": "Įrašytos valandos",
+    "planned": "Suplanuota",
+    "plannedToDate": "Iki šiandien {value}",
+    "tasksDone": "Atlikti darbai",
+    "tasksNone": "Darbų nėra",
+    "doneOf": "{done} iš {total}",
+    "unnamedHours": "Komandos žurnalas ir buvę projekto žmonės",
+    "ledger": "Valandų apskaita",
+    "personUnnamed": "Asmuo nenurodytas",
+    "openPlan": "Atidaryti darbo planą",
+    "figuresLabel": "Visa komanda",
+    "assign": "Priskirti žmogų",
+    "lanePeople": "{n, plural, one {# žmogus} few {# žmonės} other {# žmonių}}",
+    "stageOpen": "Etape nieko nėra",
+    "taskOpen": "Darbas be žmogaus",
+    "outside": "{n, plural, one {Dar # žmogus ne iš projekto sąrašo} few {Dar # žmonės ne iš projekto sąrašo} other {Dar # žmonių ne iš projekto sąrašo}}",
+    "openPlaces": "{n, plural, one {# laisva vieta} few {# laisvos vietos} other {# laisvų vietų}}",
+    "placementUnknown": "Dalies duomenų nuskaityti nepavyko, todėl vietos etapuose gali būti nepilnos.",
+    "unplaced": "Dar nepriskirti etapui",
+    "closedStages": "{n, plural, one {# baigtas etapas} few {# baigti etapai} other {# baigtų etapų}}"
+  },
   "projectWeekGoal": {
     "titleProject": "Šios savaitės tikslas",
     "titleMine": "Jūsų šios savaitės užduotys",
@@ -21312,7 +21457,6 @@
   },
   "historyDuplicates": {
     "title": "Galimi pasikartojantys įrašai",
-    "hint": "Peržiūrėkite ir nuspręskite",
     "intro": "Čia rodomi to paties žmogaus tos pačios dienos to paties objekto įrašai. Tai gali būti tikri skirtingi darbai (dvi pamainos ar užduotys) arba tas pats darbas, įrašytas du kartus. Niekas nekeičiama automatiškai: jei įrašas pasikartoja, pažymėkite jį — jis nebeskaičiuojamas, bet lieka matomas ir jį galima grąžinti.",
     "summary": "Laukia jūsų sprendimo: {groups}",
     "none": "Galimų pasikartojančių įrašų nerasta.",
@@ -21635,20 +21779,41 @@
     "terms": "Sutinku su Mokamų paslaugų sąlygomis (versija {version}).",
     "termsLink": "Skaityti sąlygas",
     "business": "Esu įgaliotas (-a) įpareigoti šią organizaciją, kuri perka kaip verslo klientas, ne kaip vartotojas.",
-    "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo."
+    "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo.",
+    "addVat": "Pateikti ES PVM mokėtojo kodą",
+    "billingAddress": "Sąskaitos adresas",
+    "country": "Valstybė",
+    "street": "Gatvė, namo numeris",
+    "city": "Miestas",
+    "postCode": "Pašto kodas",
+    "vatNumber": "ES PVM mokėtojo kodas su šalies priešdėliu",
+    "vatHint": "Jei kitos ES valstybės PVM kodo nepavyks patvirtinti per VIES, bus taikomos įprastos PVM taisyklės. Prieš mokėdami patikrinkite galutinę sumą.",
+    "vatError": "Patikrinkite valstybę, adresą ir PVM kodą. Galite tęsti ir be kodo.",
+    "replaceVat": "VIES nurodo, kad išsaugotas PVM kodas negalioja. Sutinku pašalinti šį kodą iš būsimų sąskaitų ir tęsti be jo.",
+    "checkoutError": "Mokėjimo pradėti nepavyko. Patikrinkite prenumeratos būseną prieš bandydami dar kartą.",
+    "changeError": "Plano pakeisti nepavyko. Patikrinkite esamą planą ir suplanuotus pakeitimus.",
+    "vatUnavailable": "Nepavyko patikrinti išsaugoto PVM kodo. Bandykite vėliau. Kodas nepakeistas.",
+    "vatCorrection": "Dėl sąskaitos duomenų patikslinimo susisiekite su pardavėju.",
+    "pendingDowngrade": "Jau suplanuotas perėjimas į pigesnį planą. Jei norite jį atšaukti, pirmiausia pasirinkite išlaikyti dabartinį planą. Po to galėsite užsakyti kitą.",
+    "scheduleUnknown": "Suplanuoto pakeitimo saugiai pakeisti nepavyko. Pasitikrinkite prenumeratą arba susisiekite su pardavėju.",
+    "vatUnconfirmed": "VIES šio PVM kodo nepatvirtino. Patikrinkite jį ir bandykite dar kartą arba tęskite be kodo: tada taikomos įprastos PVM taisyklės.",
+    "vatContinue": "Tęsti be PVM kodo",
+    "liveNotEnabled": "Mokėjimas internetu šiuo metu neatidarytas. Niekas nenuskaičiuota.",
+    "subscriptionExists": "Ši organizacija jau turi planą. Atnaujinkite puslapį, kad jį pamatytumėte.",
+    "termsStale": "Mokamų paslaugų sąlygos pasikeitė. Atnaujinkite puslapį ir sutikite su nauja versija.",
+    "billingTaxChanged": "Jau atidarytas mokėjimas su kitais sąskaitos duomenimis. Galite jį užbaigti, arba jis nustos galioti per {minutes} min.; tada galėsite užsakyti su šiais duomenimis."
   },
   "cvMarketReach": {
     "title": "Kur ieškoma jūsų darbo",
     "summary": "{count, plural, one {# atviras skelbimas} few {# atviri skelbimai} many {# atviro skelbimo} other {# atvirų skelbimų}} profesijai „{profession}“, {countries, plural, one {# šalyje} few {# šalyse} many {# šalies} other {# šalių}}.",
     "none": "Šiuo metu profesijai „{profession}“ skelbimų nėra.",
-    "derived": "Profesijos nenurodėte, todėl naudojama ta, kurią rodo jūsų įrašytas darbas.",
-    "countriesTitle": "Šalys — atverkite ten esančius darbus",
+    "derived": "iš įrašų",
+    "countriesTitle": "Šalys",
     "ads": "{count, plural, one {# skelbimas} few {# skelbimai} many {# skelbimo} other {# skelbimų}}",
-    "scopeAll": "Skaičiuota iš visų atvirų skelbimų.",
     "scopeWindow": "Šalys ir įgūdžiai skaičiuoti iš {window} naujausių skelbimų.",
-    "provenTitle": "Jūsų įrodyti įgūdžiai, kurių ieško darbdaviai",
-    "onCvTitle": "Yra jūsų CV, bet dar nepatvirtinti darbu",
-    "notYetTitle": "Dažnai prašoma, bet dar nėra jūsų CV",
+    "provenTitle": "Įrodyti įgūdžiai",
+    "onCvTitle": "Dar nepatvirtinti",
+    "notYetTitle": "Dar neįrašyti į CV",
     "askedIn": "{count, plural, one {# skelbime} few {# skelbimuose} many {# skelbimo} other {# skelbimų}}",
     "allJobs": "Visi darbai: {profession}",
     "openMap": "Atverti rinkos žemėlapį",
@@ -21713,6 +21878,51 @@
       "partlyPaid": "Iš dalies apmokėtos sąskaitos (likutis neužregistruotas): {count}",
       "source": "Pagal Finansuose užregistruotas sąskaitas. Niekas nėra apskaičiuota apytiksliai.",
       "open": "Atidaryti finansus"
+    }
+  },
+  "leagues": {
+    "person": {
+      "title": "Divizionai",
+      "measureConfirmed": "Patvirtintos valandos",
+      "measureRecorded": "Įrašytos valandos",
+      "allTime": "Visas laikas",
+      "step": "{step} val. divizionas",
+      "toStep": "Iki {step} val. pakopos",
+      "hours": "{hours} val.",
+      "records": "Įrašai",
+      "recordsOf": "Įrašai: {activity}",
+      "notStatedJournal": "Darbo rūšis nenurodyta · žurnalas",
+      "notStatedOrganization": "Darbo rūšis nenurodyta · organizacijų įrašai",
+      "notRead": "Neperskaityta",
+      "none": "Divizionų dar nėra",
+      "unknown": "Darbo istorija neperskaityta",
+      "unknownPartial": "Darbo istorija perskaityta tik iš dalies"
+    },
+    "organization": {
+      "activityLabel": "Darbo rūšis",
+      "people": "Žmonės",
+      "division": "{step} val. divizionas",
+      "results": "Rezultatai",
+      "period": {
+        "label": "Laikotarpis",
+        "month": "30 dienų",
+        "year": "365 dienos",
+        "all": "Visas laikas",
+        "until": "iki {date}"
+      },
+      "measure": {
+        "confirmedHours": "Patvirtintos valandos",
+        "recordedHours": "Įrašytos valandos",
+        "people": "Žmonės",
+        "finishedProjects": "Baigti projektai"
+      },
+      "teams": "Komandos",
+      "orderedByLabel": "Rikiavimas",
+      "records": "Įrašai",
+      "recordsOf": "Įrašai: {activity}",
+      "teamsUnknown": "Komandos neperskaitytos",
+      "empty": "Valandų pagal darbo rūšį nėra",
+      "partial": "Įrašai perskaityti tik iš dalies"
     }
   }
 }

@@ -5,6 +5,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
+import { parseTypedNumber } from "@/lib/numbers/number-text";
 
 /**
  * Admin market-average entry (S4 item 2). The ONLY write path is the
@@ -32,11 +33,11 @@ export async function setMarketRateAverage(
   const sourceStatus = String(formData.get("source_status") ?? "needs_source").trim();
   const locale = String(formData.get("locale") ?? "lt");
 
-  const rate = Number(rateRaw.replace(",", "."));
+  const rate = parseTypedNumber(rateRaw, 2);
   if (professionId === "" || country === "") {
     return { ok: false, code: "invalid_input" };
   }
-  if (!Number.isFinite(rate) || rate <= 0) {
+  if (rate === null || rate <= 0) {
     return { ok: false, code: "invalid_rate" };
   }
 

@@ -315,7 +315,9 @@ describe("own-demand ownership is carried, never assumed", () => {
       "utf8",
     ).replace(/\/\*[\s\S]*?\*\//g, " ");
     expect(src).toMatch(/row\.unitKind === "need" && row\.ownedByViewer && onSelectDemand/);
-    // And the honest not-yet state still exists for every other row.
-    expect(src).toMatch(/data-testid="people-not-yet"/);
+    // Every other row shows no such control: a press that only says "not
+    // delivered" is a dead end (owner order 2026-12-22).
+    expect(src).not.toMatch(/people-not-yet|peopleNotYet/);
+    expect(src.match(/t\("findPeople"\)/g)).toHaveLength(1);
   });
 });

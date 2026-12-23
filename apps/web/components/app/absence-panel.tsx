@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
+import { PersonName } from "@/components/app/identity/person-name";
 import { HomeRetry } from "@/components/app/home/home-retry";
 import {
   cancelAbsenceAction,
@@ -19,6 +20,7 @@ import {
   type MyAbsencesData,
 } from "@/lib/leave/absences-model";
 import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 /** Absence status -> the one StatusChip pattern (word + shape, semantic tokens). */
 const STATUS_VARIANT: Record<AbsenceStatus, StatusChipVariant> = {
@@ -83,7 +85,6 @@ export function MyAbsencesPanel({ data, showRequestForm = true }: { data: MyAbse
     <section className="card-border flex flex-col gap-4 p-5" data-testid="my-absences-panel">
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-lg font-semibold text-text-primary">{t("myTitle")}</h2>
-        <p className="text-meta leading-relaxed text-text-muted">{t("honestNote")}</p>
       </header>
 
       {!data.applied ? (
@@ -122,8 +123,10 @@ export function MyAbsencesPanel({ data, showRequestForm = true }: { data: MyAbse
                 {ABSENCE_TYPES.map((tp) => (<option key={tp} value={tp}>{t(`types.${tp}`)}</option>))}
               </select>
               <input type="date" aria-label={t("startLabel")} value={startDate} onChange={(e) => setStartDate(e.target.value)}
+                max={LAST_DATE}
                 className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="absence-start" />
               <input type="date" aria-label={t("endLabel")} value={endDate} onChange={(e) => setEndDate(e.target.value)}
+                max={LAST_DATE}
                 className="rounded-md border border-ink-500 bg-ink-800 px-2 py-1 text-xs text-text-primary" data-testid="absence-end" />
               <label className="flex items-center gap-1 text-xs text-text-secondary">
                 <input type="checkbox" checked={halfDay} onChange={(e) => setHalfDay(e.target.checked)} data-testid="absence-halfday" />
@@ -205,7 +208,7 @@ export function ManagerAbsencesPanel({
         <ul className="flex flex-col gap-2" data-testid="manager-absences-list">
           {data.pending.filter((a) => a.id !== resolvedId).map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3" data-testid="manager-absence-row">
-              <span className="text-sm font-semibold text-text-primary">{a.workerName ?? t("unknownWorker")}</span>
+              <PersonName name={a.workerName ?? t("unknownWorker")} workerId={a.workerId} className="text-sm font-semibold text-text-primary" />
               <span className="text-sm text-text-secondary">{t(`types.${a.absenceType}`)}</span>
               <span className="font-mono text-meta text-text-muted">{a.startDate} → {a.endDate}{a.halfDay ? ` · ${t("halfDay")}` : ""}</span>
               {advisories[a.id] ? (

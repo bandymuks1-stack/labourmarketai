@@ -175,10 +175,10 @@ describe("the offer carried on to work", () => {
 
   it("confirm passes exactly the version the person read; a newer one is refused", async () => {
     confirmShownOfferTermsAction.mockResolvedValue({ status: "terms_changed" });
-    expect(await COMPANY_EXECUTORS["company.confirm-offer-terms"]({ offerId: OFFER, version: 2, crewToken: "crew:none" }, ctx)).toMatchObject({
+    expect(await COMPANY_EXECUTORS["company.confirm-offer-terms"]({ offerId: OFFER, version: 2, crewToken: "a".repeat(64) }, ctx)).toMatchObject({
       ok: false, message: "terms_changed",
     });
-    expect(confirmShownOfferTermsAction).toHaveBeenCalledWith({ offerId: OFFER, expectedVersion: 2, crewToken: "crew:none" });
+    expect(confirmShownOfferTermsAction).toHaveBeenCalledWith({ offerId: OFFER, expectedVersion: 2, crewToken: "a".repeat(64) });
   });
 
   it("start work uses the chosen project, or a new one, and never guesses", async () => {

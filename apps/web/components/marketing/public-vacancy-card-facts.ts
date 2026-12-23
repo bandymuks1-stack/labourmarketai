@@ -23,7 +23,7 @@ import { vacancyPayLabel } from "@/lib/vacancy-store/vacancy-pay-label";
  * file is a waived product-gate surface bound to specific pull requests
  * (`.github/scripts/owner-waivers.mjs`, the /jobs record): a PR outside
  * that list which modifies it — even by one export — is rejected as
- * `pr-not-covered`. So the card stays byte-identical and this module states
+ * `pr-not-covered`. So the card exports nothing new and this module states
  * what it paints. The two are held together mechanically, not by memory:
  * `lib/guards/landing-open-jobs-band.test.ts` renders the real card over
  * every combination of the varying facts and proves two rows paint the
@@ -80,6 +80,32 @@ export function publicVacancyCardFacts(
   };
 }
 
+/**
+ * THE ADVERT'S LANGUAGE, AS THE CARD READS IT — one predicate for the card and
+ * for the landing's look-alike check, so the two never disagree on a value
+ * such as "SV", "sv_SE" or "sv-SE". The primary subtag, lowercased; `null`
+ * when the value is missing or not a language tag ("we do not know", which
+ * is not the same as "the reader's language").
+ */
+export function publicVacancyLanguage(code: string | null | undefined): string | null {
+  const m = /^([A-Za-z]{2,3})(?:[-_][A-Za-z0-9]{1,8})*$/.exec(code?.trim() ?? "");
+  return m ? m[1].toLowerCase() : null;
+}
+
+/**
+ * Whether the advert is in a known language other than the reader's. Such a
+ * card paints no second line in the publisher's words under its localized
+ * heading, and nothing on the card names the language: no chip, no sentence
+ * (owner rule 2026-12-20). The publisher's own words keep `lang=`.
+ */
+export function publicVacancyIsForeign(
+  code: string | null | undefined,
+  locale: string,
+): boolean {
+  const lang = publicVacancyLanguage(code);
+  return lang !== null && lang !== locale.slice(0, 2).toLowerCase();
+}
+
 /** Names come only from the recorded publisher, never from language or country. */
 export function vacancySourceName(attributionCode: string | null | undefined): string | null {
   switch (attributionCode) {
@@ -87,18 +113,4 @@ export function vacancySourceName(attributionCode: string | null | undefined): s
     case "vacancySources.attribution.arbetsformedlingen": return "Arbetsförmedlingen";
     default: return null;
   }
-}
-
-const ORIGIN_LABELS = {
-  lt: { external_unchecked: "Šioje platformoje nekandidatuojama", external: "Išorinis šaltinis", platform_internal: "Kandidatavimas platformoje", source_original: "Kandidatavimas išorinėje svetainėje", unavailable: "Kandidatavimo nuoroda nepateikta" },
-  en: { external_unchecked: "No on-platform application", external: "External source", platform_internal: "Apply on this platform", source_original: "Apply on an external website", unavailable: "Application link not provided" },
-  de: { external_unchecked: "Keine Bewerbung auf dieser Plattform", external: "Externe Quelle", platform_internal: "Bewerbung auf dieser Plattform", source_original: "Bewerbung auf externer Website", unavailable: "Kein Bewerbungslink angegeben" },
-  nl: { external_unchecked: "Geen sollicitatie op dit platform", external: "Externe bron", platform_internal: "Solliciteren op dit platform", source_original: "Solliciteren op externe website", unavailable: "Geen sollicitatielink opgegeven" },
-  pl: { external_unchecked: "Brak aplikowania na platformie", external: "Źródło zewnętrzne", platform_internal: "Aplikowanie na platformie", source_original: "Aplikowanie w zewnętrznym serwisie", unavailable: "Nie podano linku do aplikowania" },
-  ru: { external_unchecked: "Отклик на платформе недоступен", external: "Внешний источник", platform_internal: "Отклик на платформе", source_original: "Отклик на внешнем сайте", unavailable: "Ссылка для отклика не указана" },
-  sv: { external_unchecked: "Ansökan sker inte på plattformen", external: "Extern källa", platform_internal: "Ansök på plattformen", source_original: "Ansök på extern webbplats", unavailable: "Ansökningslänk saknas" },
-} as const;
-
-export function vacancyOriginLabels(locale: string): (typeof ORIGIN_LABELS)[keyof typeof ORIGIN_LABELS] {
-  return ORIGIN_LABELS[locale as keyof typeof ORIGIN_LABELS] ?? ORIGIN_LABELS.en;
 }

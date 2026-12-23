@@ -17,7 +17,6 @@ const labels = (patch: Partial<CareerJourneyLabels> = {}): CareerJourneyLabels =
   linksUnknown: careerJourney.linksUnknown,
   journalUnknown: homeTrace.journalUnknown,
   level: { confirmed: "confirmed", recorded: "recorded", declared: "declared" },
-  focusHint: "Tap a line",
   showAll: "Show all",
   skill: { "panel-install": "Panel installation", "cable-pulling": "Cable pulling", teaching: "Teaching" },
   horizonItem: [{ name: "Solar installer", detail: "you already have 2 of 3 skills" }],
@@ -99,7 +98,7 @@ describe("CareerJourneyMap — render", () => {
 
   it("keeps selectable skill lines when there is no horizon", () => {
     const h = renderToStaticMarkup(createElement(CareerJourneyMap, { journey: { ...journey({}), horizon: [] }, labels: labels() }));
-    expect(h).toContain("Tap a line");
+    expect(h).toContain('data-testid="cv-journey-legend"');
     expect(h).toContain('data-testid="cv-journey-line-panel-install"');
     expect(h).not.toContain("Horizon");
   });
@@ -141,6 +140,46 @@ describe("CareerJourneyMap — render", () => {
     expect(h).toContain(renderToStaticMarkup(homeTrace.journalUnknown));
     expect(h).not.toContain(renderToStaticMarkup(careerJourney.linksUnknown));
     expect(h).not.toContain('data-testid="cv-journey-legend"');
+  });
+
+  it("a stop is drawn from its start to its end, or to now while it lasts, on both maps", () => {
+    const history = deriveCareerJourney({
+      todayIso: "2026-01-01",
+      stations: [
+        st({ key: "a", title: "First employer", from: "2016-01-01", to: "2021-01-01" }),
+        st({ key: "b", title: "Second employer", from: "2021-01-01", to: null, current: true }),
+      ],
+      skills: [], practice: {}, horizon: [],
+    });
+    const h = renderToStaticMarkup(createElement(CareerJourneyMap, { journey: history, labels: labels() }));
+    const [desktop = "", phone = ""] = h.match(/<svg\b[\s\S]*?<\/svg>/g) ?? [];
+    const rects = (map: string) =>
+      [...map.matchAll(/<rect ([^>]*)>/g)]
+        .map((m) => (n: string) => Number(new RegExp(`(?:^| )${n}="([^"]+)"`).exec(m[1])?.[1]))
+        .map((at) => ({ x: at("x"), y: at("y"), width: at("width"), height: at("height") }));
+    // Desktop: two halves of ten years share the axis between them.
+    const [a, b] = rects(desktop);
+    const now = Number(/<line x1="([\d.]+)"/.exec(desktop)?.[1]);
+    expect(a.width).toBeGreaterThan(400);
+    expect(Math.abs(a.width - b.width)).toBeLessThan(2);
+    expect(b.x).toBeCloseTo(a.x + a.width, 1);
+    expect(b.x + b.width).toBeCloseTo(now, 1);
+    // Phone: newest at the top, the same two halves one under the other.
+    const [pa, pb] = rects(phone);
+    expect(pa.height).toBeGreaterThan(100);
+    expect(pb.y + pb.height).toBeCloseTo(pa.y, 1);
+  });
+
+  it("a long title is written in full where there is room", () => {
+    const title = "Renovation and restoration of the old town hall";
+    const history = deriveCareerJourney({
+      todayIso: "2026-01-01", stations: [st({ key: "a", title, to: null, current: true })], skills: [], practice: {}, horizon: [],
+    });
+    const h = renderToStaticMarkup(createElement(CareerJourneyMap, { journey: history, labels: labels() }));
+    const [desktop = "", phone = ""] = h.match(/<svg\b[\s\S]*?<\/svg>/g) ?? [];
+    expect(desktop).toContain(`>${title}</text>`);
+    const lines = [...phone.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => m[1]);
+    expect(lines.join(" ")).toBe(title);
   });
 
   it("nothing to draw → nothing rendered", () => {

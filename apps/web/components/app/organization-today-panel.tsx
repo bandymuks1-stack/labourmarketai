@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
+import { Link } from "@/lib/i18n/navigation";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { PersonName } from "@/components/app/identity/person-name";
+import { ORGANIZATION_TODAY_HREF } from "@/lib/planning/organization-today-links";
 import type { OrganizationToday } from "@/lib/planning/organization-today";
 import { ExplainMore } from "@/components/app/premium/disclosure";
 
@@ -19,8 +23,11 @@ import { ExplainMore } from "@/components/app/premium/disclosure";
  */
 export async function OrganizationTodayPanel({
   state,
+  workspaceId = null,
 }: {
   state: OrganizationToday;
+  /** The organization the facts were read for. */
+  workspaceId?: string | null;
 }) {
   if (!state.applied) return null;
   const t = await getTranslations("workforcePlanning.organizationToday");
@@ -35,24 +42,27 @@ export async function OrganizationTodayPanel({
       </h2>
 
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Fact label={t("roster")} value={state.roster} t={t} testId="roster" />
+        <Fact label={t("roster")} value={state.roster} t={t} testId="roster" href={keepWorkspaceParam(ORGANIZATION_TODAY_HREF.roster, workspaceId)} />
         <Fact
           label={t("pendingDecisions")}
           value={state.pendingAbsenceDecisions}
           t={t}
           testId="pending-decisions"
+          href={ORGANIZATION_TODAY_HREF.pendingDecisions}
         />
         <Fact
           label={t("journalToday")}
           value={state.journalEntriesToday}
           t={t}
           testId="journal-today"
+          href={ORGANIZATION_TODAY_HREF.journalToday}
         />
         <Fact
           label={t("awaitingReview")}
           value={state.awaitingReview}
           t={t}
           testId="awaiting-review"
+          href={ORGANIZATION_TODAY_HREF.awaitingReview}
         />
         {state.clientReviewToDecide !== null && state.clientReviewToDecide > 0 ? (
           <Fact
@@ -60,6 +70,7 @@ export async function OrganizationTodayPanel({
             value={state.clientReviewToDecide}
             t={t}
             testId="client-review-to-decide"
+            href={ORGANIZATION_TODAY_HREF.clientReviewToDecide}
           />
         ) : null}
       </dl>
@@ -75,7 +86,7 @@ export async function OrganizationTodayPanel({
           <ul className="flex flex-col gap-0.5">
             {state.absentToday.map((r) => (
               <li key={r.workerId} className="text-support text-text-primary">
-                {r.name}
+                <PersonName name={r.name} workerId={r.workerId} />
               </li>
             ))}
           </ul>
@@ -96,7 +107,7 @@ export async function OrganizationTodayPanel({
                 key={`${r.workerId}-${r.startDate}-${i}`}
                 className="flex flex-wrap items-baseline justify-between gap-x-3 text-support"
               >
-                <span className="text-text-primary">{r.name}</span>
+                <PersonName name={r.name} workerId={r.workerId} className="text-text-primary" />
                 <span className="font-mono text-meta text-text-muted">
                   {r.startDate}
                   {r.endDate && r.endDate !== r.startDate ? ` – ${r.endDate}` : ""}
@@ -120,19 +131,27 @@ function Fact({
   value,
   t,
   testId,
+  href,
 }: {
   label: string;
   value: number | null;
   t: Awaited<ReturnType<typeof getTranslations>>;
   testId: string;
+  href: string;
 }) {
   return (
     <div
-      className="flex flex-col gap-0.5 rounded-md border border-ink-600 bg-ink-800/40 p-3"
+      className="relative flex flex-col gap-0.5 rounded-md border border-ink-600 bg-ink-800/40 p-3"
       data-testid={`organization-today-${testId}`}
     >
       <dt className="font-mono text-meta uppercase tracking-label text-text-muted">
-        {label}
+        {value ? (
+          <Link href={href as "/dashboard"} prefetch={false} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan hover:text-brand-blue">
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
       </dt>
       <dd className="text-lg font-semibold tabular-nums text-text-primary">
         {value === null ? (

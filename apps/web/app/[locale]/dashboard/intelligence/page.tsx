@@ -27,9 +27,13 @@ import {
   buildEurostatContextCards,
   EUROSTAT_ATTRIBUTION_CODE,
   EUROSTAT_KIND_DATASET,
+  EUROSTAT_KIND_METRIC,
 } from "@/lib/intelligence/trust-card-model";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { CV_EDITORS } from "@/components/app/cv/cv-editor-links";
+import { Link } from "@/lib/i18n/navigation";
+import { dateLocale } from "@/lib/time/display";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/intelligence");
@@ -64,6 +68,16 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/intelligence")
  */
 
 export const dynamic = "force-dynamic";
+
+/** Where the person states each missing fact: the existing profile editors.
+ *  A missing benchmark is not theirs to state, so it stays text. */
+const MISSING_FACT_HREF: Readonly<Record<string, string>> = {
+  "intelligence.missing.monthlyPay": CV_EDITORS.workFacts,
+  "intelligence.missing.workerProfile": "/dashboard/profile",
+  "intelligence.missing.salaryExpectation": CV_EDITORS.workFacts,
+  "intelligence.missing.country": CV_EDITORS.workFacts,
+  "intelligence.missing.primaryProfession": CV_EDITORS.profession,
+};
 
 const ROLES = new Set<Role>(["worker", "company", "agency", "customer"]);
 
@@ -150,24 +164,23 @@ export default async function IntelligencePage({
     eurostatContext && eurostatContext.kind === "ok"
       ? eurostatContext.rows
       : null;
-  // AS-OF DATE (2026-09-23). The Eurostat rows are refreshed only by an
-  // operator-run import (no hosted schedule exists), so the section states
-  // how current its figures are. `captured_at` is Eurostat's OFFICIAL
-  // PUBLICATION timestamp (`updated` in the JSON-stat body, mandatory —
-  // eurostat-jsonstat.ts), not the time the rows were inserted here; the copy
-  // therefore says "Eurostat publication of", never "imported". Derived from
-  // the real rows; nothing is rendered when there are none (the unavailable
-  // cards already say why).
-  const eurostatPublishedAtMs = (eurostatRows ?? [])
-    .map((r) => Date.parse(r.capturedAt))
-    .filter((ms) => Number.isFinite(ms))
-    .reduce((max, ms) => (ms > max ? ms : max), Number.NEGATIVE_INFINITY);
-  const eurostatAsOf = Number.isFinite(eurostatPublishedAtMs)
-    ? new Intl.DateTimeFormat(locale, {
-        dateStyle: "long",
-        timeZone: "UTC",
-      }).format(new Date(eurostatPublishedAtMs))
-    : null;
+  // AS-OF DATE (2026-09-23), stated per card: each Eurostat dataset has its own
+  // publication date. `captured_at` is Eurostat's OFFICIAL PUBLICATION timestamp
+  // (`updated` in the JSON-stat body, mandatory — eurostat-jsonstat.ts), not the
+  // time the rows were inserted here; the copy therefore says "Eurostat
+  // publication of", never "imported". No figure, no date.
+  const eurostatPublishedOn = (kind: keyof typeof EUROSTAT_KIND_METRIC) => {
+    const row = eurostatRows?.find(
+      (r) => r.metricKey === EUROSTAT_KIND_METRIC[kind],
+    );
+    const ms = row ? Date.parse(row.capturedAt) : Number.NaN;
+    return Number.isFinite(ms)
+      ? new Intl.DateTimeFormat(dateLocale(locale), {
+          dateStyle: "long",
+          timeZone: "UTC",
+        }).format(new Date(ms))
+      : null;
+  };
 
   return (
     <div className="flex flex-col gap-6" data-testid="intelligence-page">
@@ -194,7 +207,16 @@ export default async function IntelligencePage({
               <ul className="list-inside list-disc text-xs text-text-secondary">
                 {missingCodes.map((code) => (
                   <li key={code}>
-                    {t(code.replace(/^intelligence\./, "") as never) as string}
+                    {MISSING_FACT_HREF[code] ? (
+                      <Link
+                        href={MISSING_FACT_HREF[code] as "/dashboard"}
+                        className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                      >
+                        {t(code.replace(/^intelligence\./, "") as never) as string}
+                      </Link>
+                    ) : (
+                      (t(code.replace(/^intelligence\./, "") as never) as string)
+                    )}
                   </li>
                 ))}
               </ul>
@@ -233,26 +255,24 @@ export default async function IntelligencePage({
           <p className="text-xs leading-relaxed text-text-secondary">
             {t("eurostat.sectionIntro")}
           </p>
-          {eurostatAsOf ? (
-            <p
-              className="font-mono text-meta text-text-muted"
-              data-testid="intelligence-eurostat-as-of"
-            >
-              {t("eurostat.asOf", { date: eurostatAsOf })}
-            </p>
-          ) : null}
-          {buildEurostatContextCards(eurostatRows, Date.now()).map((card) => (
-            <div key={card.id} className="flex flex-col gap-1">
-              <TrustInsightCard card={card} locale={locale} />
-              <span className="pl-1 font-mono text-meta text-text-muted">
-                {
-                  EUROSTAT_KIND_DATASET[
-                    card.kind as keyof typeof EUROSTAT_KIND_DATASET
-                  ]
-                }
-              </span>
-            </div>
-          ))}
+          {buildEurostatContextCards(eurostatRows, Date.now()).map((card) => {
+            const kind = card.kind as keyof typeof EUROSTAT_KIND_DATASET;
+            const publishedOn = eurostatPublishedOn(kind);
+            return (
+              <div key={card.id} className="flex flex-col gap-1">
+                <TrustInsightCard card={card} locale={locale} />
+                <span
+                  className="pl-1 font-mono text-meta text-text-muted"
+                  data-testid={`intelligence-eurostat-source-${kind}`}
+                >
+                  {EUROSTAT_KIND_DATASET[kind]}
+                  {publishedOn
+                    ? ` · ${t("eurostat.asOf", { date: publishedOn })}`
+                    : null}
+                </span>
+              </div>
+            );
+          })}
           <p
             className="pt-1 text-meta leading-relaxed text-text-muted"
             data-testid="intelligence-eurostat-attribution"

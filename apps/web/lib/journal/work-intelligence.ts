@@ -128,6 +128,7 @@
 import {
   deriveEntryWorkTime,
   isWorkTimeUnit,
+  statesDuration,
   type EntryWorkTime,
   type WorkTimeMetricRow,
   type WorkTimeLine,
@@ -402,6 +403,8 @@ export type SkillWorkTime = {
   readonly sharedHours: number;
   /** Distinct entries linked to this skill (frequency). */
   readonly entries: number;
+  /** Of `entries`, those stating no duration, neither hours nor days. */
+  readonly entriesWithoutDuration: number;
   /** Distinct calendar days with a linked entry (frequency). */
   readonly days: number;
   /** Distinct engagement contexts the linked entries belong to (diversity)
@@ -414,6 +417,11 @@ export type SkillWorkTime = {
   readonly samples?: readonly SkillWorkSample[];
   /** The earliest day a linked entry was worked, or null. */
   readonly firstWorkedDay: string | null;
+  /** The earliest work day STATED on a linked entry itself (never the day an
+   *  entry was merely typed in), or null. Always set by the model. */
+  readonly firstStatedWorkedDay?: string | null;
+  /** Linked entries that state no work day of their own. */
+  readonly unstatedEntries?: number;
   /** The most recent day a linked entry was worked, or null. */
   readonly lastWorkedDay: string | null;
   /** Share of the person's own ATTRIBUTED hours, 0..1 (0 when none). */
@@ -447,6 +455,15 @@ export type WorkTrend = "up" | "down" | "flat" | "new" | "none";
 export type ActivityWorkTime = {
   readonly key: string;
   readonly hours: number;
+  /** Of `hours`, the part on entries another party APPROVED (the same rule as
+   *  a period's `confirmedHours`; the person's own decision never counts).
+   *  The figure a division of this kind of work stands on (decision 0035). */
+  readonly confirmedHours: number;
+  /** The projects these hours were recorded against, sorted. Entries written
+   *  against no project name none. */
+  readonly projectIds: readonly string[];
+  /** The records these hours are read from, sorted, so a figure can open them. */
+  readonly entryIds: readonly string[];
   /** Share of ALL recorded hours in the focus period, 0..1 — the timed
    *  parts that carry no kind-of-work label stay in the denominator
    *  (`unlabelledHours` names them), so a "main activity" is never chosen
@@ -485,7 +502,14 @@ export type JournalAllTimeLine = {
   /** Hours per accounting day (`YYYY-MM-DD`, ascending) — only days that carry
    *  hours. Lets a reading tell which of the line's hours fall inside a span
    *  an organization stated, without inventing a distribution. */
-  readonly hoursByDay: readonly { readonly day: string; readonly hours: number; readonly confirmedHours: number }[];
+  readonly hoursByDay: readonly {
+    readonly day: string;
+    readonly hours: number;
+    readonly confirmedHours: number;
+    /** Of `confirmedHours`, the hours of entries that state this day
+     *  themselves. Always set by the model. */
+    readonly statedConfirmedHours?: number;
+  }[];
   /** Accounting days (ascending). An inferred key still allocates its hours
    *  and entry to the same side of an organization period. It says nothing
    *  about the span unless someone also stated that day as a work date. */
@@ -493,7 +517,21 @@ export type JournalAllTimeLine = {
     readonly day: string;
     readonly entries: number;
     readonly hasStatedWorkDay: boolean;
+    /** Entries on this day that state it THEMSELVES, entries another party
+     *  approved, and approved entries that state it themselves. A day's flag
+     *  above is true when any entry states it; these keep each entry's own
+     *  fact, so one entry never borrows a neighbour's stated day or approval.
+     *  Always set by the model. */
+    readonly statedEntries?: number;
+    readonly approvedEntries?: number;
+    readonly approvedStatedEntries?: number;
   }[];
+  /** Entries with neither a duration nor a stated work day: recorded work
+   *  that stands on no accounting day above (`entries` counts them). Always
+   *  set by the model. */
+  readonly unplacedEntries?: number;
+  /** Of those, the entries another party approved. */
+  readonly unplacedApprovedEntries?: number;
   /** First / last valid day actually stated, including untimed work. */
   readonly firstWorkedDay: string | null;
   readonly lastWorkedDay: string | null;
@@ -956,7 +994,7 @@ export function deriveWorkIntelligence(
       if (!inPeriod(d.time.day, bounds)) continue;
       entries += 1;
       if (d.time.dayBasis === "created") entriesDayInferred += 1;
-      if (d.time.lines.length === 0) {
+      if (!statesDuration(d.time)) {
         entriesWithoutDuration += 1;
         continue;
       }
@@ -1001,6 +1039,9 @@ export function deriveWorkIntelligence(
     contexts: Set<string>;
     samples: { sample: SkillWorkSample; sortDay: string }[];
     first: string | null;
+    firstStated: string | null;
+    unstated: number;
+    untimed: number;
     last: string | null;
     recent: number;
     prior: number;
@@ -1022,6 +1063,9 @@ export function deriveWorkIntelligence(
         contexts: new Set(),
         samples: [],
         first: null,
+        firstStated: null,
+        unstated: 0,
+        untimed: 0,
         last: null,
         recent: 0,
         prior: 0,
@@ -1045,6 +1089,15 @@ export function deriveWorkIntelligence(
     const sampleText = text ? skillSampleText(text) : null;
     for (const id of ids) {
       const a = accFor(id);
+      if (!a.entries.has(d.entry.entryId)) {
+        // The entry's OWN stated day, kept apart from its accounting day.
+        if (d.time.dayBasis === "stated" && isValidIsoDate(d.time.day)) {
+          if (a.firstStated === null || d.time.day < a.firstStated) a.firstStated = d.time.day;
+        } else {
+          a.unstated += 1;
+        }
+        if (!statesDuration(d.time)) a.untimed += 1;
+      }
       a.entries.add(d.entry.entryId);
       if (sampleText && d.entry.entryId && !a.samples.some(({ sample }) => sample.entryId === d.entry.entryId)) {
         a.samples.push({
@@ -1119,11 +1172,14 @@ export function deriveWorkIntelligence(
       confirmedHours: round2(a?.confirmed ?? 0),
       sharedHours: round2(a?.shared ?? 0),
       entries: a?.entries.size ?? 0,
+      entriesWithoutDuration: a?.untimed ?? 0,
       days: a?.days.size ?? 0,
       contexts: a?.contexts.size ?? 0,
       contextIds: [...(a?.contexts ?? [])].sort(),
       ...(input.includeSkillSamples ? { samples: a?.samples.map(({ sample }) => sample) ?? [] } : {}),
       firstWorkedDay: a?.first ?? null,
+      firstStatedWorkedDay: a?.firstStated ?? null,
+      unstatedEntries: a?.unstated ?? 0,
       lastWorkedDay: a?.last ?? null,
       share: attributedHours > 0 ? round2(attributed / attributedHours) : 0,
       recordedShare: shareOfRecordedHours(attributed, recordedHours),
@@ -1143,6 +1199,8 @@ export function deriveWorkIntelligence(
   //    own direction for an entry-level duration) ────────────────────────
   type ActAcc = {
     hours: number;
+    confirmed: number;
+    projects: Set<string>;
     entries: Set<string>;
     contexts: Set<string>;
     last: string | null;
@@ -1169,10 +1227,12 @@ export function deriveWorkIntelligence(
       activityHours += line.hours;
       let a = actAcc.get(key);
       if (!a) {
-        a = { hours: 0, entries: new Set(), contexts: new Set(), last: null, recent: 0, prior: 0 };
+        a = { hours: 0, confirmed: 0, projects: new Set(), entries: new Set(), contexts: new Set(), last: null, recent: 0, prior: 0 };
         actAcc.set(key, a);
       }
       a.hours += line.hours;
+      if (d.entry.reviewResult === "approved") a.confirmed += line.hours;
+      if (d.entry.projectId) a.projects.add(d.entry.projectId);
       a.entries.add(d.entry.entryId);
       a.contexts.add(d.entry.engagementContextId ?? "");
       if (DAY_RX.test(line.day)) {
@@ -1190,6 +1250,9 @@ export function deriveWorkIntelligence(
     .map(([key, a]) => ({
       key,
       hours: round2(a.hours),
+      confirmedHours: round2(a.confirmed),
+      projectIds: [...a.projects].sort(),
+      entryIds: [...a.entries].sort(),
       share: focusHours > 0 ? round2(a.hours / focusHours) : 0,
       entries: a.entries.size,
       contexts: a.contexts.size,
@@ -1246,8 +1309,13 @@ export function deriveWorkIntelligence(
       hours: number;
       confirmed: number;
       entries: number;
-      days: Map<string, { hours: number; confirmed: number }>;
-      entryDays: Map<string, { entries: number; hasStatedWorkDay: boolean }>;
+      days: Map<string, { hours: number; confirmed: number; statedConfirmed: number }>;
+      entryDays: Map<
+        string,
+        { entries: number; hasStatedWorkDay: boolean; statedEntries: number; approvedEntries: number; approvedStatedEntries: number }
+      >;
+      unplaced: number;
+      unplacedApproved: number;
     }
   >();
   // The same horizon as the `all` period row: a day that has not come yet is
@@ -1260,25 +1328,50 @@ export function deriveWorkIntelligence(
     const key = `${ctx ?? ""}|${project ?? ""}`;
     let a = allTimeAcc.get(key);
     if (!a) {
-      a = { ctx, project, hours: 0, confirmed: 0, entries: 0, days: new Map(), entryDays: new Map() };
+      a = {
+        ctx,
+        project,
+        hours: 0,
+        confirmed: 0,
+        entries: 0,
+        days: new Map(),
+        entryDays: new Map(),
+        unplaced: 0,
+        unplacedApproved: 0,
+      };
       allTimeAcc.set(key, a);
     }
     a.entries += 1;
     a.hours += d.time.totalHours;
     // An untimed entry counts on the day the person STATED; the day it was
     // merely typed in says nothing about when the work was.
-    if (DAY_RX.test(d.time.day) && (d.time.totalHours > 0 || (d.time.dayBasis === "stated" && isValidIsoDate(d.time.day)))) {
-      const bucket = a.entryDays.get(d.time.day) ?? { entries: 0, hasStatedWorkDay: false };
-      bucket.entries += 1;
-      bucket.hasStatedWorkDay ||= d.time.dayBasis === "stated" && isValidIsoDate(d.time.day);
-      a.entryDays.set(d.time.day, bucket);
-    }
     const approved = d.entry.reviewResult === "approved";
+    const statedDay = d.time.dayBasis === "stated" && isValidIsoDate(d.time.day);
+    if (DAY_RX.test(d.time.day) && (d.time.totalHours > 0 || statedDay)) {
+      const bucket = a.entryDays.get(d.time.day) ?? {
+        entries: 0,
+        hasStatedWorkDay: false,
+        statedEntries: 0,
+        approvedEntries: 0,
+        approvedStatedEntries: 0,
+      };
+      bucket.entries += 1;
+      bucket.hasStatedWorkDay ||= statedDay;
+      if (statedDay) bucket.statedEntries += 1;
+      if (approved) bucket.approvedEntries += 1;
+      if (approved && statedDay) bucket.approvedStatedEntries += 1;
+      a.entryDays.set(d.time.day, bucket);
+    } else {
+      // Neither a duration nor a stated day: recorded work on no accounting day.
+      a.unplaced += 1;
+      if (approved) a.unplacedApproved += 1;
+    }
     if (approved) a.confirmed += d.time.totalHours;
     if (d.time.totalHours > 0) {
-      const day = a.days.get(d.time.day) ?? { hours: 0, confirmed: 0 };
+      const day = a.days.get(d.time.day) ?? { hours: 0, confirmed: 0, statedConfirmed: 0 };
       day.hours += d.time.totalHours;
       if (approved) day.confirmed += d.time.totalHours;
+      if (approved && statedDay) day.statedConfirmed += d.time.totalHours;
       a.days.set(d.time.day, day);
     }
   }
@@ -1286,7 +1379,12 @@ export function deriveWorkIntelligence(
     .map((a) => {
       const hoursByDay = [...a.days.entries()]
         .sort(([x], [y]) => x.localeCompare(y))
-        .map(([day, v]) => ({ day, hours: round2(v.hours), confirmedHours: round2(v.confirmed) }));
+        .map(([day, v]) => ({
+          day,
+          hours: round2(v.hours),
+          confirmedHours: round2(v.confirmed),
+          statedConfirmedHours: round2(v.statedConfirmed),
+        }));
       const entryDays = [...a.entryDays.entries()]
         .sort(([x], [y]) => x.localeCompare(y))
         .map(([day, totals]) => ({ day, ...totals }));
@@ -1299,6 +1397,8 @@ export function deriveWorkIntelligence(
         entries: a.entries,
         hoursByDay,
         entryDays,
+        unplacedEntries: a.unplaced,
+        unplacedApprovedEntries: a.unplacedApproved,
         firstWorkedDay: span[0]?.day ?? null,
         lastWorkedDay: span[span.length - 1]?.day ?? null,
       };

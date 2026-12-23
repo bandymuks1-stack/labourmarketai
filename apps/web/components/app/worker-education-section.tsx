@@ -152,7 +152,6 @@ export function WorkerEducationSection({
         <h2 className="font-display text-lg font-semibold text-text-primary">
           {t("title")}
         </h2>
-        <p className="text-xs leading-relaxed text-text-secondary">{t("hint")}</p>
       </header>
 
       {needsMigration ? (
@@ -173,21 +172,7 @@ export function WorkerEducationSection({
                   className="flex items-start justify-between gap-3 rounded-md border border-ink-600 px-3 py-2"
                   data-testid="worker-education-row"
                 >
-                  <div className="flex min-w-0 flex-col">
-                    <span className="break-words text-sm font-medium text-text-primary sm:truncate">
-                      {entry.institutionName}
-                    </span>
-                    <span className="text-xs text-text-secondary">
-                      {tType(entry.educationTypeSlug)}
-                      {entry.programOrField ? ` · ${entry.programOrField}` : ""}
-                      {entry.startYear || entry.endYear || entry.isCurrent
-                        ? ` · ${entry.startYear ?? ""}–${
-                            entry.isCurrent ? t("isCurrent") : (entry.endYear ?? "")
-                          }`
-                        : ""}
-                    </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                    {/* The record itself opens its editor. */}
                     <button
                       type="button"
                       onClick={() => {
@@ -203,10 +188,23 @@ export function WorkerEducationSection({
                         setOpen(true);
                       }}
                       aria-label={t("editNamed", { name: entry.institutionName })}
-                      className="inline-flex min-h-11 items-center rounded-md border border-ink-600 px-2 py-1 text-xs text-text-secondary transition-colors hover:border-brand-blue hover:text-text-primary"
+                      className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-control text-left text-text-primary transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                      data-testid={`worker-education-open-${entry.id}`}
                     >
-                      {t("edit")}
+                      <span className="max-w-full break-words text-sm font-medium sm:truncate">
+                        {entry.institutionName}
+                      </span>
+                      <span className="text-xs text-text-secondary">
+                        {tType(entry.educationTypeSlug)}
+                        {entry.programOrField ? ` · ${entry.programOrField}` : ""}
+                        {entry.startYear || entry.endYear || entry.isCurrent
+                          ? ` · ${entry.startYear ?? ""}–${
+                              entry.isCurrent ? t("isCurrent") : (entry.endYear ?? "")
+                            }`
+                          : ""}
+                      </span>
                     </button>
+                  <div className="flex shrink-0 items-center gap-2">
                     {/* Named after its row (every row said the same "Remove")
                         and behind the ONE inline confirmation (FN-11.2 S12). */}
                     <InlineConfirm
