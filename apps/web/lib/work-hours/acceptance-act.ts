@@ -69,41 +69,58 @@ type BesideEntry = {
 const personDay = (workerId: string, day: string): string => `${workerId}|${day}`;
 
 /**
- * An entry is answered by the organization's records ON THIS PROJECT that point
- * at it, then by its records of that person's day; the hours beyond them are
- * left out and said. An entry that states no hours is answered while such a
- * record has hours no other entry took: its own amount is never guessed.
+ * An entry is answered by the organization's records ON THIS PROJECT: those
+ * that point at it first, then those of its person's day. An approved entry is
+ * answered by confirmed records only, an unconfirmed one by what is left of any.
+ * What no record answers is left out and said.
+ *
+ * Hours are compared with hours. A stated day, or a duration nobody stated, is
+ * never turned into hours: a record with hours no other entry took answers it,
+ * at most one day for each day recorded, and a record that points at it is then
+ * wholly its work. An unconfirmed record beside a confirmed entry says its own
+ * hours too: both facts are said, and neither is in the total.
  */
 function leaveOutUnanswered(
   entries: readonly BesideEntry[],
   records: readonly CrewHoursRow[],
-  hoursLeft: Map<CrewHoursRow, number>,
-  leaveOut: (amount: Amount) => void,
+  leaveOut: (entry: BesideEntry, amount: Amount) => void,
 ): void {
   const byKey = new Map<string, CrewHoursRow[]>();
   for (const r of records) {
     for (const key of [...r.recordIds, personDay(r.workerId, r.day)]) byKey.set(key, [...(byKey.get(key) ?? []), r]);
   }
-  const pointing = (e: BesideEntry) => e.recordIds.flatMap((id) => byKey.get(id) ?? []);
-  const sameDay = (e: BesideEntry) => (e.personDay === null ? [] : (byKey.get(e.personDay) ?? []));
+  const hoursLeft = new Map(records.map((r) => [r, r.hours ?? 0]));
+  const dayLeft = new Map(records.map((r) => [personDay(r.workerId, r.day), 1]));
+  const open = entries
+    .map((entry) => ({ entry, ...entry.amount, unknown: !statesAmount(entry.amount) }))
+    .sort((a, b) => Number(b.entry.approved) - Number(a.entry.approved));
 
-  const rest = new Map(entries.map((e) => [e, e.amount.hours]));
-  for (const answers of [pointing, sameDay]) {
-    for (const e of entries) {
-      for (const r of answers(e)) {
-        const taken = Math.min(rest.get(e)!, hoursLeft.get(r)!);
-        rest.set(e, sumHours([rest.get(e)!, -taken]));
+  for (const linked of [true, false]) {
+    const answers = ({ approved, recordIds, personDay: day }: BesideEntry) =>
+      (linked ? recordIds : day === null ? [] : [day])
+        .flatMap((key) => byKey.get(key) ?? [])
+        .filter((r) => !approved || r.confirmation === "approved");
+    for (const e of open) {
+      for (const r of answers(e.entry)) {
+        const taken = Math.min(e.hours, hoursLeft.get(r)!);
+        e.hours = sumHours([e.hours, -taken]);
         hoursLeft.set(r, sumHours([hoursLeft.get(r)!, -taken]));
       }
     }
+    for (const e of open) {
+      for (const r of answers(e.entry)) {
+        const day = personDay(r.workerId, r.day);
+        const taken = Math.min(e.dayUnits, dayLeft.get(day)!);
+        if (hoursLeft.get(r)! <= 0 || (taken <= 0 && !e.unknown)) continue;
+        e.unknown = false;
+        e.dayUnits = sumHours([e.dayUnits, -taken]);
+        dayLeft.set(day, sumHours([dayLeft.get(day)!, -taken]));
+        if (linked) hoursLeft.set(r, 0);
+      }
+    }
   }
-  for (const e of entries) {
-    const answers = [...pointing(e), ...sameDay(e)];
-    const hours = rest.get(e)!;
-    if (answers.length === 0) leaveOut(e.amount);
-    else if (e.amount.hours > 0) {
-      if (hours > 0) leaveOut({ hours, dayUnits: 0 });
-    } else if (!answers.some((r) => hoursLeft.get(r)! > 0)) leaveOut(e.amount);
+  for (const { entry, hours, dayUnits, unknown } of open) {
+    if (unknown || statesAmount({ hours, dayUnits })) leaveOut(entry, { hours, dayUnits });
   }
 }
 
@@ -159,17 +176,9 @@ export function buildAcceptanceAct(
     });
   }
 
-  // The records answer for as many hours as they state. An approved entry is
-  // answered by confirmed records only, an unconfirmed one by what is left of any.
-  const hoursLeft = new Map(recorded.map((r) => [r, r.hours ?? 0]));
-  for (const approved of [true, false]) {
-    leaveOutUnanswered(
-      beside.filter((e) => e.approved === approved),
-      approved ? recorded.filter((r) => r.confirmation === "approved") : recorded,
-      hoursLeft,
-      (amount) => leaveOut(approved ? otherConfirmed : unconfirmed, amount),
-    );
-  }
+  leaveOutUnanswered(beside, recorded, (entry, amount) =>
+    leaveOut(entry.approved ? otherConfirmed : unconfirmed, amount),
+  );
 
   const lines = [...groups.values()]
     .map((g) => ({ day: g.day, site: g.site, people: g.people.size, ...add(g.parts) }))

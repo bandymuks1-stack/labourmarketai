@@ -217,6 +217,26 @@ describe("what the act counts", () => {
       expect(said(act(row({ hours: 4 }), entry(8), entry(null)))).toEqual([4, 4, 0, 1]);
     });
 
+    it("days an entry states beside its hours are said, unless the record has hours left for them", () => {
+      const other = (...rows: CrewHoursRow[]) => act(...rows).leftOut.otherConfirmed;
+      expect(other(row({ hours: 3 }), entry(3, { dayUnits: 2 }))).toEqual({ hours: 0, dayUnits: 2 });
+      expect(other(row({ hours: 4 }), entry(6, { dayUnits: 1 }))).toEqual({ hours: 2, dayUnits: 1 });
+      expect(other(row({ hours: 8 }), entry(3, { dayUnits: 1 }))).toEqual(NONE);
+      // One recorded day answers one stated day, however many records or entries it has.
+      expect(other(row({ hours: 4 }), row({ site: "B", hours: 4 }), entry(null, { dayUnits: 2 }))).toEqual({ hours: 0, dayUnits: 1 });
+      expect(other(row(), entry(null, { dayUnits: 0.5 }), entry(null, { dayUnits: 0.5 }))).toEqual(NONE);
+    });
+
+    it("a record that points at an entry is that entry's work before any other's of the day", () => {
+      const record = row({ hours: 4, recordIds: ["a1"] });
+      const linked = { recordIds: ["a1"] };
+      // The linked entry is unconfirmed: the confirmed one is the work left out.
+      expect(said(act(record, entry(4, { ...linked, confirmation: "awaiting" }), entry(4)))).toEqual([4, 4, 0, 0]);
+      // The linked entry states no duration, or a day: the other's hours are not lost.
+      expect(said(act(record, entry(null, linked), entry(4)))).toEqual([4, 4, 0, 0]);
+      expect(said(act(record, entry(4), entry(null, { ...linked, dayUnits: 1 })))).toEqual([4, 4, 0, 0]);
+    });
+
     it("a team's readable entry is matched by person and day; an opaque one stays said", () => {
       const withTeam = (...team: TeamActEntry[]) =>
         said(buildAcceptanceAct("p1", [row({ day: "2026-12-02" })], team));
