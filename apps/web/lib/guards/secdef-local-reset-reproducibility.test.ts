@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import ts from "typescript";
 import {
   ANON_SECDEF_ALLOWLIST,
   signatureOf,
@@ -172,27 +173,40 @@ describe("secdef migration: no application RPC relies on an inherited/default gr
     });
   }
 
-  /** Every migration function the application names in an `….rpc("…")` or
-   *  `rpc(client, "…")` call, with the files that call it. */
-  function calledRpcs(): Map<string, string[]> {
+  /** The inventory itself: it names RPCs and calls none. */
+  const REGISTER_FILES = new Set(["lib/security/canonical-authenticated-rpcs.ts"]);
+
+  /** Every migration function that non-test application code names in a string
+   *  literal, with the files that name it. Reading literals instead of
+   *  `rpc("…")` calls also finds a name that reaches rpc() through a wrapper, a
+   *  constant, a ternary or a cast. Comments are not literals, so they do not
+   *  count. A name assembled from parts is not found. */
+  function namedRpcs(): Map<string, string[]> {
     const created = new Set(
       [...allSql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z0-9_]+)\s*\(/gi)].map((m) => m[1]),
     );
     const web = join(__dirname, "..", "..");
-    const called = new Map<string, string[]>();
+    const named = new Map<string, string[]>();
     for (const top of ["app", "components", "lib"]) {
       for (const entry of readdirSync(join(web, top), { recursive: true, encoding: "utf8" })) {
-        if (!/\.tsx?$/.test(entry) || /\.test\.tsx?$/.test(entry)) continue;
-        const text = readFileSync(join(web, top, entry), "utf8");
-        for (const m of text.matchAll(/rpc\w*\s*(?:<[^()]*>)?\(\s*(?:[\w.]+(?:\([^()]*\))?,\s*)?["'`]([a-z][a-z0-9_]*)["'`]/gi)) {
-          if (created.has(m[1])) called.set(m[1], [...(called.get(m[1]) ?? []), `${top}/${entry}`]);
-        }
+        const file = `${top}/${entry.replace(/\\/g, "/")}`;
+        if (!/\.(?:[mc]?[jt]s|[jt]sx)$/.test(file) || /\.(?:test|spec)\.\w+$/.test(file) || REGISTER_FILES.has(file)) continue;
+        const text = readFileSync(join(web, file), "utf8");
+        // Parse only the files that can hold a hit.
+        if (![...text.matchAll(/(?<=["'`])[a-z][a-z0-9_]*(?=["'`])/g)].some((m) => created.has(m[0]))) continue;
+        const visit = (node: ts.Node): void => {
+          if (ts.isStringLiteralLike(node) && created.has(node.text)) {
+            named.set(node.text, [...(named.get(node.text) ?? []), file]);
+          }
+          ts.forEachChild(node, visit);
+        };
+        visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false));
       }
     }
-    return called;
+    return named;
   }
 
-  it("no call site is missing from the inventory, unless only the service role may execute it", () => {
+  it("no RPC the app names is missing from the inventory, unless only the service role may execute it", () => {
     const grants = [
       ...allSql.replace(/--.*$/gm, "").matchAll(/grant\s+(?:execute|all(?:\s+privileges)?)\s+on\s+function\s+([^;]*?)\s+to\s+([a-z_,\s]+?)\s*;/gi),
     ].map((m) => ({ names: [...m[1].matchAll(/([a-z0-9_]+)\s*\(/gi)].map((n) => n[1]), roles: m[2].toLowerCase() }));
@@ -201,9 +215,18 @@ describe("secdef migration: no application RPC relies on an inherited/default gr
     const byService = grantedTo(/\bservice_role\b/);
     const listed = new Set<string>(CANONICAL_APP_RPCS);
 
-    const called = calledRpcs();
-    expect(called.size, "the call sites were found").toBeGreaterThan(400);
-    const missing = [...called]
+    const named = namedRpcs();
+    expect(named.size, "the names were found").toBeGreaterThan(500);
+    // One name per indirect form, so a reader that goes blind to it fails here.
+    for (const [rpc, form] of [
+      ["membership_invite_v1", "through a wrapper"],
+      ["read_companies_private_v1", "through a constant"],
+      ["create_work_plan_entry_v2", "in a ternary"],
+      ["journal_entry_supersede_v2", "through a cast"],
+    ]) {
+      expect(named.has(rpc), `${rpc} is found ${form}`).toBe(true);
+    }
+    const missing = [...named]
       .filter(([rpc]) => !listed.has(rpc) && (byAuthenticated.has(rpc) || !byService.has(rpc)))
       .map(([rpc, files]) => `${rpc} (${files[0]})`);
     expect(missing, "add each name to lib/security/canonical-authenticated-rpcs.ts").toEqual([]);

@@ -9,15 +9,17 @@
  * 20260722160000 closure revokes PUBLIC, any such function would break in a
  * production-baseline database. This list is the regression pin.
  *
- * SOURCE. Extracted from every `.rpc("...")` call site under `apps/web`,
- * including the three closed string-literal unions that build the name
- * dynamically (worker invitations and the two engagement-link helpers).
+ * SOURCE. Every quoted function name in non-test code under `app`, `components`
+ * and `lib` of `apps/web` that signed-in users may execute, whether it stands
+ * in an `.rpc("...")` call or reaches one through a wrapper, a constant, a
+ * ternary or a cast. A few older versions the app no longer names stay pinned.
  * `apps/web/lib/guards/secdef-local-reset-reproducibility.test.ts` asserts
  * every entry has an explicit `authenticated` EXECUTE grant in the migrations,
- * and that no call site is missing here. An RPC only the server's service role
+ * and that no such name is missing here. It cannot see a name assembled from
+ * parts, so always write the full name. An RPC only the server's service role
  * may execute (erasure, delivery retries, ledgers) does not belong here.
  *
- * MAINTENANCE. Adding a new `.rpc(...)` call site means adding the name here
+ * MAINTENANCE. Calling another RPC means adding the name here
  * AND granting EXECUTE to `authenticated` in the migration that creates it.
  * Note `apps/web/lib/supabase/types.ts` is NOT a usable source — it is stale
  * (58 live RPCs are missing from it), which is why call sites use `asAny`.
@@ -56,6 +58,7 @@ export const CANONICAL_APP_RPCS = [
   "applicant_identity_v1",
   "apply_learning_auto_confirmation",
   "archive_education_cohort_v1",
+  "archive_org_document_v1",
   "assign_agency_worker_role",
   "assign_company_worker_role",
   "assign_document_acknowledgement_v1",
@@ -133,6 +136,8 @@ export const CANONICAL_APP_RPCS = [
   "create_timesheet_v1",
   "create_training_program_v1",
   "create_work_object_v1",
+  "create_work_plan_entry_v1",
+  "create_work_plan_entry_v2",
   "create_work_task_v1",
   "create_work_task_v2",
   "create_workflow_definition_v1",
@@ -176,7 +181,7 @@ export const CANONICAL_APP_RPCS = [
   "get_public_business_listings_v1",
   "get_public_business_profile_v1",
   "get_public_business_services_v1",
-  // 2026-11-25 RED draft call site; NOT APPLIED / no runtime availability claim.
+  // 20261125133404 (PR #3818, applied 2026-11-26): the public read of one service.
   "get_public_service_offering_v1",
   "get_public_vacancy_preview_v1",
   "get_roster_history_claim_preview_v1",
@@ -203,6 +208,7 @@ export const CANONICAL_APP_RPCS = [
   "propose_team_demand_offer_terms_v2",
   "list_team_demand_offer_terms_v2",
   "has_employer_data_disclosure",
+  "has_org_demand_access",
   "has_platform_capability",
   "ingest_discovered_organizations_v1",
   "install_default_workflow_pack_v1",
@@ -214,6 +220,9 @@ export const CANONICAL_APP_RPCS = [
   "is_admin",
   "is_education_cohort_internal_decider_v1",
   "issue_asset_v1",
+  "journal_entry_restore",
+  "journal_entry_soft_delete",
+  "journal_entry_supersede_v2",
   "link_decision_task_v1",
   "link_journal_entry_to_task_v1",
   "link_training_skill_v1",
@@ -244,10 +253,12 @@ export const CANONICAL_APP_RPCS = [
   "list_shared_requests_for_agency_v1",
   "list_team_assignment_members_v1",
   "list_team_assignment_names_v1",
+  "list_team_demand_offer_terms_v1",
   "list_team_demand_offers_for_team_v1",
   "list_team_enquiries_for_my_teams_v1",
   "list_team_members_now_v1",
   "list_team_offers_for_request_v1",
+  "list_team_offers_for_request_v2",
   "lmc_admin_grant_v1",
   "lmc_flag_enabled",
   "manages_organization",
@@ -265,8 +276,16 @@ export const CANONICAL_APP_RPCS = [
   "mark_service_requests_seen",
   "mark_worker_opportunities_seen_v1",
   "mark_worker_search_seen_v1",
+  "membership_accept_v1",
+  "membership_cancel_invite_v1",
+  "membership_change_role_v1",
+  "membership_decline_v1",
+  "membership_invite_v1",
+  "membership_leave_v1",
   "membership_my_invitations_v1",
   "membership_my_invitations_v2",
+  "membership_revoke_v1",
+  "membership_set_invitation_manager_v1",
   "moderate_experience_response",
   "move_team_assignment_v1",
   "my_first_party_supply_declaration",
@@ -276,12 +295,15 @@ export const CANONICAL_APP_RPCS = [
   "offer_team_to_demand_v1",
   "open_experience_dispute",
   "org_capabilities_for_visible_listings_v1",
+  "org_owner_admin_v1",
   "org_storage_journal_entry_org_v1",
   "org_storage_used_bytes_v1",
   "owns_company",
   "privacy_account_deletion_status_v1",
   "privacy_cancel_account_deletion_v1",
   "privacy_confirm_account_deletion_v1",
+  "privacy_export_ai_runs_subject_v1",
+  "privacy_export_evidence_import_rows_v1",
   "project_position_salary_avg",
   "project_team_journal_hour_rows_v1",
   "propose_booking_request",
@@ -293,6 +315,7 @@ export const CANONICAL_APP_RPCS = [
   "provision_company_worker_engagement_context",
   "public_plans_v1",
   "publish_workflow_version_v1",
+  "read_companies_private_v1",
   "recompute_worker_skill_confidence_from_manager_approval_v1",
   "reconfirm_my_first_party_supply_declaration",
   "record_assignment_decision",
@@ -303,7 +326,7 @@ export const CANONICAL_APP_RPCS = [
   "record_management_decision_result_v1",
   "record_org_document_download_v1",
   "record_pilot_outcome_v1",
-  // 20261208190000 (PR #4001, owner-gated, NOT APPLIED): the one writer of
+  // 20261208190000 (PR #4001, applied 2026-12-09): the one writer of
   // signup_completed; authenticated, the caller's own account only.
   "record_signup_completed_v1",
   "record_staff_review_notice_v1",
@@ -358,6 +381,7 @@ export const CANONICAL_APP_RPCS = [
   "revoke_agency_client_connection_v1",
   "revoke_conversation_participant",
   "revoke_invitation_v1",
+  "revoke_org_document_v1",
   "revoke_roster_history_claim_v1",
   "revoke_work_counterparty_link_v1",
   "save_agency_client_v1",
@@ -384,8 +408,9 @@ export const CANONICAL_APP_RPCS = [
   "save_worker_public_summary_v1",
   "save_worker_public_vacancy_v1",
   "save_worker_search_v1",
+  "search_esco_labels_v1",
   "search_organizations_directory_v1",
-  // Paired public read in the same unapplied, owner-gated RED draft.
+  // 20261125133404: its paired public search.
   "search_public_service_offerings_v1",
   "search_public_vacancy_previews_v1",
   "select_procurement_offer_v1",
