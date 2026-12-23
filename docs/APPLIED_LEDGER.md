@@ -3077,3 +3077,17 @@ The three files on main that had no production ledger row at this reading were a
 - **`live_payments_enabled` was read after the apply: `false`.** Neither migration switches live payments on.
 - NOT verified in production: the invoice plan given on `/dashboard/admin/billing`, and two companies confirming terms, walked in a browser.
 - Rollbacks: not run.
+
+## 2026-12-23 — pay per hour, day or month (#4188)
+
+- APPLIED TO PROD on 2026-12-23, 03:41 UTC, by the Claude Code cloud session through Supabase MCP `apply_migration`, right before the merge of #4188. Owner approval in chat, 2026-12-23: „Patvirtinu migracijos 20261222160000 vykdymą".
+
+| Name | Production ledger version | Repo file | SHA256 | Rollback SHA256 | PR |
+|---|---|---|---|---|---|
+| `worker_pay_rate_unit_v1` | 20261223034115 | `20261222160000_worker_pay_rate_unit_v1.sql` | `6ecee756ca25c91b0993f73126325e3de69f05f7445f3306082ec80d447d5493` | `14a58f78b574634c338fbc3e5d9ef0000b527e360d495fe32bc9f7cac3f2cbf7` | #4188 |
+
+- Text sent: the file without the outer `begin`/`commit`; `set local lock_timeout` kept. The first try at 03:31 UTC stopped on that lock timeout (the nightly backup was reading `workers`) and changed nothing. Never re-apply by repository filename.
+- Before and after: 498 workers, 45 with a stored pay; the checksums of the pay columns and of the card text are identical, and no stored figure was converted.
+- Read-back: the three functions equal the file, executable by `authenticated`, not `anon`; `anon` cannot read the new column.
+- Data, 2026-12-23 after `887cd720` was served: one person's own pay was rewritten with the unit and basis that person stated; the checksum of the other 497 rows is unchanged. The other stored figures keep their old meaning and are not guessed.
+- Rollback: not run.
