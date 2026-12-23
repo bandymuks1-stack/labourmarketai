@@ -1,14 +1,18 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * New work never lands on a relationship that has ended: a form left open from
- * before the end is refused by the ONE write core, whichever project it names.
+ * Work done after a relationship ended never lands on it (principle P5): a
+ * form left open from before the end is refused by the ONE write core. A day
+ * up to its last one happened there and may still be written down late, as the
+ * database allows (20261118164500), and the retry of an entry saved before the
+ * end is still that entry.
  */
+const saved: { rows: unknown[]; metrics: unknown } = { rows: [], metrics: null };
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 
 import { createJournalEntryCore } from "./journal-write-core";
 
-async function create(context: { data: unknown; error: unknown }, project: string) {
+async function create(context: { data: unknown; error: unknown }, project: string, workDate = "2026-09-10") {
   const rpcs: string[] = [];
   const from = (table: string) => {
     const answer =
@@ -16,7 +20,9 @@ async function create(context: { data: unknown; error: unknown }, project: strin
         ? { data: { id: "w-1" }, error: null }
         : table === "engagement_contexts"
           ? context
-          : { data: null, error: null };
+          : table === "journal_entries"
+            ? { data: saved.rows, error: null }
+            : { data: null, error: null };
     const chain: unknown = new Proxy(function () {}, {
       get: (_t, prop) =>
         prop === "then"
@@ -27,8 +33,9 @@ async function create(context: { data: unknown; error: unknown }, project: strin
   };
   const supabase = {
     from,
-    rpc: async (name: string) => {
+    rpc: async (name: string, params?: { p_metrics?: unknown }) => {
       rpcs.push(name);
+      if (params?.p_metrics) saved.metrics = params.p_metrics;
       return { data: null, error: { code: "XX000", message: "stop here" } };
     },
   };
@@ -36,7 +43,7 @@ async function create(context: { data: unknown; error: unknown }, project: strin
   form.set("locale", "en");
   form.set("engagement_context_id", "ctx-1");
   form.set("notes", "Laid roof tiles");
-  form.set("work_date", "2026-09-10");
+  form.set("work_date", workDate);
   form.set("project_id", project);
   const result = await createJournalEntryCore(
     { supabase, userId: "u-1", t: ((k: string) => k) } as never,
@@ -44,14 +51,42 @@ async function create(context: { data: unknown; error: unknown }, project: strin
   );
   return { result, wrote: rpcs.includes("create_journal_entry_full") };
 }
-const context = (status: string) => ({ data: { organization_id: null, relationship_slug: "employee", status }, error: null });
+const context = (status: string, ended_at: string | null = null) => ({
+  data: { organization_id: null, relationship_slug: "employee", status, ended_at },
+  error: null,
+});
+const today = new Date().toISOString().slice(0, 10);
+
+beforeEach(() => {
+  saved.rows = [];
+});
 
 describe("a new entry and an ended relationship", () => {
-  it("is refused before any write", async () => {
-    expect(await create(context("ended"), "none")).toMatchObject({
-      result: { ok: false, code: "engagement_required" },
+  it.each([
+    ["a day after the end", context("ended", "2026-09-09"), "2026-09-10"],
+    ["no day named, ended earlier", context("ended", "2026-09-09"), ""],
+    ["an end without a date", context("ended"), "2026-09-10"],
+  ])("%s: refused before any write, and told that the job has ended", async (_what, ctx, day) => {
+    expect(await create(ctx, "none", day)).toMatchObject({
+      result: { ok: false, code: "engagement_required", message: "engagementEnded" },
       wrote: false,
     });
+  });
+
+  it.each([
+    ["a day before the end", "2026-09-30", "2026-09-10"],
+    ["the last day itself", "2026-09-10", "2026-09-10"],
+    ["no day named, ended today", today, ""],
+  ])("%s, written down late, reaches the write", async (_what, endedAt, day) => {
+    expect((await create(context("ended", endedAt), "none", day)).wrote).toBe(true);
+  });
+
+  it("the retry of an entry already saved is that entry, not a refusal", async () => {
+    await create(context("active"), "none");
+    saved.rows = [{ id: "entry-1", project_id: null, journal_entry_metrics: saved.metrics }];
+    const { result, wrote } = await create(context("ended", "2026-09-09"), "none");
+    expect(result).toMatchObject({ ok: true, entryId: "entry-1" });
+    expect(wrote).toBe(false);
   });
 
   it("an active or paused relationship reaches the write", async () => {

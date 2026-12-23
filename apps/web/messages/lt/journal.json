@@ -869,6 +869,7 @@
     "sessionExpired": "Sesija nutrūko. Prisijunkite iš naujo.",
     "noWorkerProfile": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl darbo dabar įrašyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
     "engagementRequired": "Pasirinkite darbo kontekstą (organizaciją ar projektą), prie kurio priklauso šis įrašas.",
+    "engagementEnded": "Šis darbo santykis baigtas. Po paskutinės jo dienos atlikto darbo čia įrašyti negalima.",
     "projectNotAssignable": "Pasirinktas projektas jums nepriskirtas arba priklauso kitai organizacijai. Pasirinkite projektą iš sąrašo.",
     "notesRequired": "Aprašykite ką dirbote — laisvas tekstas yra įrašo pagrindas.",
     "workDateRequired": "Pasirinkite dieną, kurią šis darbas buvo atliktas.",

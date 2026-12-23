@@ -19,10 +19,11 @@ const ACTIVE = "00000000-0000-4000-8000-000000000005";
 const ENTRY = "00000000-0000-4000-9000-000000000001";
 
 type Row = Record<string, unknown>;
-const state: { contexts: Row[]; entries: Row[]; failing: Set<string> } = {
+const state: { contexts: Row[]; entries: Row[]; failing: Set<string>; noWorker: boolean } = {
   contexts: [],
   entries: [],
   failing: new Set(),
+  noWorker: false,
 };
 const context = (over: Row): Row => ({
   id: ENDED,
@@ -55,7 +56,7 @@ const entry: Row = {
 };
 
 function rowsOf(table: string): Row[] {
-  if (table === "workers") return [{ id: WORKER, profile_id: USER, display_name: "W" }];
+  if (table === "workers") return state.noWorker ? [] : [{ id: WORKER, profile_id: USER, display_name: "W" }];
   if (table === "engagement_contexts") return state.contexts;
   if (table === "journal_entries") return state.entries;
   return [];
@@ -122,6 +123,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/i18n/navigation", () => ({ Link: () => null, usePathname: () => "/", useRouter: () => ({}) }));
 
 import JournalPage from "@/app/[locale]/dashboard/journal/page";
+import { JournalCalendar } from "@/components/app/journal/journal-calendar";
 
 type Seen = { name: string; props: Row };
 /** Every element in the returned tree, in any prop; nothing is invoked. */
@@ -148,6 +150,7 @@ async function open(query: Record<string, string> = {}) {
     has: (id: string) => all.some((e) => e.props["data-testid"] === id || e.props.testId === id),
     named: (name: string) => all.filter((e) => e.name === name),
     byId: (id: string) => all.find((e) => e.props["data-testid"] === id)?.props,
+    actions: all.flatMap((e) => (e.name === "PremiumActionDeck" ? (e.props.items as { key: string }[]).map((i) => i.key) : [])),
     text: JSON.stringify(all.map((e) => (typeof e.props.children === "string" ? e.props.children : null))),
   };
 }
@@ -157,6 +160,7 @@ beforeEach(() => {
   state.contexts = [context({})];
   state.entries = [entry];
   state.failing = new Set();
+  state.noWorker = false;
 });
 
 describe("the journal of a person whose jobs have all ended", () => {
@@ -198,6 +202,18 @@ describe("the journal of a person whose jobs have all ended", () => {
     expect(page.has("journal-no-context")).toBe(false);
   });
 
+  it("offers no 'record on this day' that leads to the notice, on a full or an empty day", async () => {
+    const full = await open({ date: "2026-09-10" });
+    expect(full.actions).toEqual(["calendar", "gallery"]);
+    const empty = await open({ date: "2026-09-11" });
+    expect(empty.has("journal-day-empty")).toBe(true);
+    expect(empty.has("journal-day-empty-record")).toBe(false);
+
+    state.contexts = [context({ status: "active", ended_at: null })];
+    expect((await open({ date: "2026-09-10" })).actions).toContain("record");
+    expect((await open({ date: "2026-09-11" })).has("journal-day-empty-record")).toBe(true);
+  });
+
   it("with nothing recorded keeps the first screen", async () => {
     state.entries = [];
     const page = await open();
@@ -210,7 +226,25 @@ describe("the journal of a person whose jobs have all ended", () => {
     state.failing.add("journal_entries");
     const page = await open();
     expect(page.has("journal-list-unavailable")).toBe(true);
-    expect(page.named("JournalCalendar")).toHaveLength(1);
+    // Nor does the calendar call its days or its period empty.
+    const calendar = page.named("JournalCalendar")[0]!.props;
+    const said = JSON.stringify(elements(await JournalCalendar(calendar as never)).map((e) => [e.props["aria-label"], e.props.children]));
+    expect(said).not.toMatch(/dayEmpty|periodEmpty/);
+    state.failing.clear();
+    const read = (await open()).named("JournalCalendar")[0]!.props;
+    expect(JSON.stringify(elements(await JournalCalendar(read as never)).map((e) => e.props["aria-label"]))).toContain("dayEmpty");
+  });
+
+  it("a failed read of the person's worker row is not 'no context yet'", async () => {
+    state.failing.add("workers");
+    const page = await open();
+    expect(page.has("journal-no-context")).toBe(false);
+    expect(page.has("journal-unavailable")).toBe(true);
+  });
+
+  it("a person with no worker row keeps the first screen", async () => {
+    state.noWorker = true;
+    expect((await open()).has("journal-no-context")).toBe(true);
   });
 
   it("a failed read of the contexts is not 'no context'", async () => {

@@ -90,10 +90,11 @@ import {
   isUuid,
 } from "@/lib/journal/counterparty-review-model";
 import { EmptyState } from "@/components/app/empty-state";
+import { Notice } from "@/components/ui/Notice";
 import { JournalJobContext } from "@/components/app/journal-job-context";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth/session-profile";
-import { getWorkerCoreRow } from "@/lib/data/worker-core";
+import { getWorkerCoreRow, readWorkerCoreRow } from "@/lib/data/worker-core";
 import { processJournalEntrySkills } from "@/lib/journal/skill-pipeline";
 import { JOURNAL_PIPELINE_VERSION } from "@/lib/journal/journal-recognition";
 import { listMyPendingWorkerInvitations } from "@/lib/worker/invitations";
@@ -765,7 +766,18 @@ export default async function JournalPage({
       {await noContextCard(false)}
     </div>
   );
-  if (!worker) return firstScreen();
+  if (!worker) {
+    // The same request-cached read: a failed one is not "no context yet".
+    if ((await readWorkerCoreRow({ supabase, userId: user.id })).ok) return firstScreen();
+    return (
+      <div className="flex flex-col gap-6">
+        <PageTitle>{t("navTitle")}</PageTitle>
+        <Notice tone="warning" title={t("listUnavailableTitle")} testId="journal-unavailable">
+          {t("listUnavailable")}
+        </Notice>
+      </div>
+    );
+  }
   // A failed read is no answer: the recorder then says so itself.
   const noWritableContext = ecRows !== null && engagements.length === 0;
 
@@ -2026,6 +2038,7 @@ export default async function JournalPage({
           selected={selectedDate}
           carry={calendarCarry}
           quietWhenEmpty={journalHasNoEntries}
+          recordsUnknown={entries === null}
         />
         {/* The selected day links to its recorder, the calendar and the
             personal gallery, with the date carried through each link. */}
@@ -2043,13 +2056,18 @@ export default async function JournalPage({
               ariaLabel={selectedDateLabel}
               size="compact"
               items={[
-                {
-                  key: "record",
-                  href: journalComposerHref(selectedDate, false),
-                  icon: NotebookPen,
-                  label: t("dayNav.recordOnDay"),
-                  testId: "journal-day-record",
-                },
+                // Without a current job there is no recorder to open.
+                ...(noWritableContext
+                  ? []
+                  : [
+                      {
+                        key: "record",
+                        href: journalComposerHref(selectedDate, false),
+                        icon: NotebookPen,
+                        label: t("dayNav.recordOnDay"),
+                        testId: "journal-day-record",
+                      },
+                    ]),
                 {
                   key: "calendar",
                   href: `/dashboard/planning?view=day&date=${selectedDate}`,
@@ -2199,13 +2217,15 @@ export default async function JournalPage({
             <p className="text-sm leading-relaxed text-text-secondary">
               {diaryScope === "day" ? t("dayNav.dayEmpty") : t("dayNav.periodEmpty")}
             </p>
-            <Link
-              href={journalComposerHref(selectedDate, false) as "/dashboard"}
-              className="inline-flex min-h-11 items-center self-start text-support font-medium text-brand-blue underline-offset-4 hover:underline"
-              data-testid="journal-day-empty-record"
-            >
-              {t("dayNav.recordOnDay")} →
-            </Link>
+            {noWritableContext ? null : (
+              <Link
+                href={journalComposerHref(selectedDate, false) as "/dashboard"}
+                className="inline-flex min-h-11 items-center self-start text-support font-medium text-brand-blue underline-offset-4 hover:underline"
+                data-testid="journal-day-empty-record"
+              >
+                {t("dayNav.recordOnDay")} →
+              </Link>
+            )}
           </Card>
         ) : !hasRecordFocus && (entries ?? []).length === 0 ? (
           <EmptyState

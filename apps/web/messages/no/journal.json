@@ -298,6 +298,7 @@
     "sessionExpired": "Økten er utløpt. Logg inn på nytt.",
     "noWorkerProfile": "Dine personlige opplysninger kunne ikke åpnes, så arbeid kan ikke registreres akkurat nå. Prøv igjen senere, eller skriv til support hvis ingenting endrer seg.",
     "engagementRequired": "Velg arbeidskonteksten (organisasjon eller prosjekt) som denne oppføringen hører til.",
+    "engagementEnded": "Dette arbeidsforholdet er avsluttet. Arbeid utført etter den siste dagen kan ikke føres her.",
     "projectNotAssignable": "Det valgte prosjektet er ikke tildelt deg eller tilhører en annen organisasjon. Velg et prosjekt fra listen.",
     "notesRequired": "Beskriv hva du jobbet med — friteksten er kjernen i oppføringen.",
     "workDateRequired": "Velg dagen arbeidet ble utført.",
