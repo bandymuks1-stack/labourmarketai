@@ -18,7 +18,7 @@ import type { ReceivedTeamOffer } from "@/lib/market/team-offer-model";
 export type PendingOfferGroup = {
   readonly demandId: string;
   readonly title: string;
-  readonly country?: string | null;
+  readonly country: string | null;
   readonly offers: readonly ReceivedTeamOffer[];
 };
 

@@ -124,7 +124,7 @@ export async function OfferNoticePanel({
     content = result.kind === "sent-team" && offerId && (result.status === "offered" || result.status === "accepted") ? (
       <div className="flex flex-col gap-3">
         {row}
-        <TeamOfferTerms offerId={offerId} offerStatus={result.status} workCountry={summary?.country} canAgree />
+        <TeamOfferTerms offerId={offerId} offerStatus={result.status} workCountry={summary?.country ?? null} canAgree />
         <OfferProgressPanel offerId={offerId} side="supplier" />
       </div>
     ) : row;

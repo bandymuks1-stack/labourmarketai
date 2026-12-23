@@ -41,7 +41,7 @@ export function TeamOffersReceived({
   projects,
   needOpen,
   needTitle = null,
-  workCountry = null,
+  workCountry,
   linkNeed = false,
 }: {
   requestId: string;
@@ -49,7 +49,7 @@ export function TeamOffersReceived({
   /** The need's title, prefilled as the new project's name. */
   needTitle?: string | null;
   /** The need's work country: its requirements open beside the terms. */
-  workCountry?: string | null;
+  workCountry: string | null;
   /** `left`: answered here and gone from the list the others are still in. */
   offers: readonly { offer: ReceivedTeamOffer; match: OfferMatchView | null; left?: LeftOffer | null }[];
   projects: readonly { id: string; title: string | null }[];

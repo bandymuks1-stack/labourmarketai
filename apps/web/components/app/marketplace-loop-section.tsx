@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { Send, Check, X, Undo2, MessageSquare } from "lucide-react";
@@ -294,9 +294,29 @@ export function MarketplaceLoopSection({
   // the existing request/accept model carries it; the provider sees it first.
   const [draftById, setDraftById] = useState<Record<string, string>>({});
 
+  // The server decides who may describe an accepted request, and says so when
+  // it already was (lib/trust/experience-entry.ts).
+  const ExperienceCta = ({ requestId, testId }: { requestId: string; testId: string }) => (
+    <Link
+      href={{
+        pathname: "/dashboard",
+        query: {
+          result: "experiences",
+          full: "1",
+          interaction: serializeInteractionToken("concluded_service_request", requestId),
+        },
+      }}
+      prefetch={false}
+      className={buttonLinkClassName("secondary", "sm")}
+      data-testid={testId}
+    >
+      {labels.experienceCta}
+    </Link>
+  );
+
   // Next step for an ACCEPTED request — opens (or reopens) the buyer↔provider
   // conversation; the granting fact is re-verified server-side by the action.
-  const MessageCta = ({ requestId, testId }: { requestId: string; testId: string }) => (
+  const MessageCta = ({ requestId, testId, children }: { requestId: string; testId: string; children: ReactNode }) => (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <form action={openServiceRequestConversationAction}>
@@ -310,23 +330,7 @@ export function MarketplaceLoopSection({
             <MessageSquare className="h-3 w-3" /> {labels.messageCta}
           </button>
         </form>
-        {/* The server decides who may describe it, and says so when it
-            already was (lib/trust/experience-entry.ts). */}
-        <Link
-          href={{
-            pathname: "/dashboard",
-            query: {
-              result: "experiences",
-              full: "1",
-              interaction: serializeInteractionToken("concluded_service_request", requestId),
-            },
-          }}
-          prefetch={false}
-          className={buttonLinkClassName("secondary", "sm")}
-          data-testid={testId.replace("message-cta", "experience-cta")}
-        >
-          {labels.experienceCta}
-        </Link>
+        {children}
       </div>
       <p className="text-xs text-text-muted" data-testid={`${testId}-next-not-yet`}>
         {labels.acceptedNextNotYet}
@@ -608,7 +612,9 @@ export function MarketplaceLoopSection({
                   </button>
                 )}
                 {r.status === "accepted" && (
-                  <MessageCta requestId={r.id} testId="marketplace-outgoing-message-cta" />
+                  <MessageCta requestId={r.id} testId="marketplace-outgoing-message-cta">
+                    <ExperienceCta requestId={r.id} testId="marketplace-outgoing-experience-cta" />
+                  </MessageCta>
                 )}
                 {/* Repeat action (PR 6b): a concluded request is not a dead
                     end — send a NEW request for the same offering (previous
@@ -761,7 +767,9 @@ export function MarketplaceLoopSection({
                 )}
                 {r.status === "accepted" && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <MessageCta requestId={r.id} testId="marketplace-incoming-message-cta" />
+                    <MessageCta requestId={r.id} testId="marketplace-incoming-message-cta">
+                      <ExperienceCta requestId={r.id} testId="marketplace-incoming-experience-cta" />
+                    </MessageCta>
                     {labels.proposalCta ? (
                       <Link
                         href={{

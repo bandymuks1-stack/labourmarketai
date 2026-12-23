@@ -44,7 +44,7 @@ export function TeamOfferTerms({
   offerId,
   offerStatus,
   canAgree,
-  workCountry = null,
+  workCountry,
   openSignal = 0,
   onShown,
 }: {
@@ -56,8 +56,9 @@ export function TeamOfferTerms({
   /** This reader may agree to the OTHER side's open version. */
   canAgree: boolean;
   /** The need's work country (ISO-2): what that country requires opens beside
-   *  the terms, where its page exists (/labour-market/[country]). */
-  workCountry?: string | null;
+   *  the terms, where its page exists (/labour-market/[country]). Required:
+   *  a caller that does not know the country says null. */
+  workCountry: string | null;
   /** Raised by the caller to unfold the box and read the versions again. */
   openSignal?: number;
   /** The OTHER side's open version now on screen (null = none). */
@@ -225,7 +226,7 @@ export function TeamOfferTerms({
       <summary className="cursor-pointer text-xs font-medium text-text-secondary">{t("heading")}</summary>
       {isSupportedCountry(country) ? (
         // A new tab: a half-written proposal stays on this page.
-        <Link href={`/${locale}/labour-market/${country.toLowerCase()}`} target="_blank" prefetch={false}
+        <Link href={`/${locale}/labour-market/${country.toLowerCase()}`} target="_blank" rel="noopener noreferrer" prefetch={false}
           className="inline-flex min-h-11 items-center text-xs font-medium text-brand-blue underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
           data-testid={`team-offer-terms-country-${offerId}`}>
           {t("countryRequirements", { country: countryDisplayName(country, locale) })}

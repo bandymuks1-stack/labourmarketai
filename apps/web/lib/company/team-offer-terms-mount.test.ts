@@ -52,7 +52,7 @@ import { OfferAnswerStatus } from "@/components/app/offer-answers-kept";
 type El = { props?: Record<string, unknown> & { children?: unknown } };
 const render = (offerStatus: "offered" | "accepted") => {
   hooks.at = 0;
-  const el = TeamOfferTerms({ offerId: "o1", offerStatus, canAgree: true }) as unknown as El;
+  const el = TeamOfferTerms({ offerId: "o1", offerStatus, canAgree: true, workCountry: null }) as unknown as El;
   for (const f of hooks.effects.splice(0)) f();
   return el;
 };
