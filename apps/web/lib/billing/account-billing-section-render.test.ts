@@ -68,6 +68,11 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async (ns: string) => scoped(state.locale, ns)),
   getLocale: vi.fn(async () => state.locale),
 }));
+// The owner's live switch (its own states: lib/commercial/live-payments-flag.test.ts).
+const liveSwitch = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/commercial/live-payments-flag", () => ({
+  readLiveOrdersOpen: async (s: string) => s !== "stripe_live" || liveSwitch.on,
+}));
 // The terms are published in these scenarios; the draft case sets it to false.
 const termsPublished = vi.hoisted(() => ({ on: true }));
 vi.mock("@/lib/legal/paid-terms", () => ({
@@ -135,6 +140,8 @@ vi.mock("@/lib/i18n/navigation", async () => {
 
 import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
 import { AccountBillingSection } from "@/components/app/account-billing-section";
+import { checkoutRefusalSentence } from "@/components/marketing/test-checkout-button";
+import { paidTermsConsentLabels } from "@/lib/billing/paid-terms-labels";
 
 async function render(billingReturn: string | null): Promise<string> {
   const el = await AccountBillingSection({ billingReturn });
@@ -311,6 +318,84 @@ describe("M2: armed billing without published terms says why nothing can be orde
     }
     state.subject = { ...state.subject, billingAuthority: true };
     expect(await render(null)).not.toContain("account-billing-orders-closed");
+  });
+});
+
+describe("the order buttons follow the owner's live switch", () => {
+  it.each(activeLocales)("%s: switch off, no order button and a plain sentence; on again, the offer", async (locale) => {
+    state.locale = locale;
+    liveSwitch.on = false;
+    try {
+      const html = await render(null);
+      expect(html).not.toContain('data-testid="account-billing-order"');
+      expect(html).toContain('data-testid="account-billing-payment-closed"');
+      // Not the sentence about unpublished terms: they are published here.
+      expect(html).not.toContain("account-billing-orders-closed");
+      expect(html).not.toContain("MISSING:");
+      state.ent = { ...state.ent, source: "subscription", subscriptionStatus: "active", effectivePlanKey: "company_pilot", active: true };
+      offer.orderable = ["company_pilot", "company_business"];
+      expect(await render(null)).not.toContain("account-billing-change-plan");
+    } finally {
+      liveSwitch.on = true;
+    }
+    expect(await render(null)).toContain("account-billing-change-plan");
+  });
+});
+
+describe("a member who may not order is told who does", () => {
+  const line = 'data-testid="account-billing-owner-orders"';
+  it.each(activeLocales)("%s: with billing on and off, and only while there is no plan", async (locale) => {
+    state.locale = locale;
+    state.subject = { ...state.subject, billingAuthority: false };
+    const html = await render(null);
+    expect(html).toContain(line);
+    expect(html).not.toContain("MISSING:");
+    state.config = { ...state.config, state: "disabled" };
+    state.ent = { ...state.ent, source: "billing_disabled" };
+    expect(await render(null)).toContain(line);
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_business", active: true };
+    expect(await render(null)).not.toContain(line);
+  });
+  it("never to a person who can order, or in the personal workspace", async () => {
+    expect(await render(null)).not.toContain(line);
+    const before = state.subject;
+    state.subject = { ...before, subject: { type: "profile", id: "member-2" }, billingAuthority: true };
+    try {
+      expect(await render(null)).not.toContain(line);
+    } finally {
+      state.subject = before;
+    }
+  });
+});
+
+describe("a plan paid by invoice while billing is off", () => {
+  it("is named in both views, without the closed-payment sentence", async () => {
+    state.config = { ...state.config, state: "disabled" };
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_business", active: true, currentPeriodEnd: "2027-12-31T23:59:59.000Z" };
+    for (const readOnly of [false, true]) {
+      const html = renderToStaticMarkup(await AccountBillingSection({ billingReturn: null, readOnly }));
+      expect(html).toContain('data-testid="account-billing-invoice-plan"');
+      expect(html).toContain("BUSINESS");
+      expect(html).toContain("2027");
+      expect(html).not.toContain(scoped("en", "accountBilling")("disabled"));
+    }
+  });
+});
+
+describe("a refused order says why (checkoutRefusalSentence)", () => {
+  it.each(activeLocales)("%s: four refusals and the unconfirmed VAT number each have their own sentence", async (locale) => {
+    state.locale = locale;
+    const labels = await paidTermsConsentLabels();
+    const own = ["live_not_enabled", "subscription_exists", "terms_version_stale", "billing_tax_changed"]
+      .map((reason) => checkoutRefusalSentence(reason, labels));
+    const all = [...own, labels.vatUnconfirmed, labels.vatContinue, labels.checkoutError];
+    expect(new Set(all).size).toBe(all.length);
+    for (const s of all) {
+      expect(s).toBeTruthy();
+      expect(s).not.toMatch(/MISSING:|\{|^\[EN\]/);
+    }
+    expect(own[3]).toContain("45");
+    expect(checkoutRefusalSentence("price_mismatch", labels)).toBeNull();
   });
 });
 
