@@ -4,9 +4,10 @@ import type { getTranslations } from "next-intl/server";
 import { PendingButton } from "@/components/app/pending-submit";
 import { Link } from "@/lib/i18n/navigation";
 import { savedSearchHref, type SavedSearch } from "@/lib/opportunities/saved-search-model";
-import { formatScheduledDelivery, weekdayName } from "@/lib/time/display";
+import { formatScheduledDelivery } from "@/lib/time/display";
 import { saveTimesheetScheduleAction } from "@/lib/timesheets/timesheet-schedule-actions";
 import type { TimesheetSchedule } from "@/lib/timesheets/timesheet-schedules";
+import { scheduleSettingLine } from "@/lib/timesheets/timesheets-model";
 
 /**
  * THE PERSON'S OWN RULES in one list: report schedules and saved searches.
@@ -76,13 +77,7 @@ export function AutomationsList({
                 </span>
                 {state(s.enabled)}
               </div>
-              <span>
-                {[
-                  t(`schedule.${s.frequency}`),
-                  ...(s.frequency === "weekly" ? [weekdayName(s.weekday, locale)] : []),
-                  s.local_time.slice(0, 5),
-                ].join(" · ")}
-              </span>
+              <span>{scheduleSettingLine(t, s, locale)}</span>
               {ended ? <span>{t("rules.accessEnded")}</span> : null}
               {next ? <span>{t("schedule.next", { date: next, zone: s.time_zone })}</span> : null}
               {last ? <span>{t("rules.lastRun", { date: last, zone: s.time_zone })}</span> : null}

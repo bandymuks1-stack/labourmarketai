@@ -10,6 +10,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { saveTimesheetSchedule } from "@/lib/timesheets/timesheet-schedule-core";
 import { getTimesheetSchedules } from "@/lib/timesheets/timesheet-schedules";
 import { getTimesheetsOverview } from "@/lib/timesheets/timesheets";
+import { scheduleSettingLine } from "@/lib/timesheets/timesheets-model";
 
 /**
  * THE HOURS REPORT SCHEDULE FROM THE CONVERSATION — the read and the save the
@@ -23,8 +24,9 @@ export type HoursReportOrganization = {
   readonly id: string;
   readonly name: string;
   readonly templates: ReadonlyArray<{ readonly id: string; readonly name: string }>;
-  /** The recipients and time zone of the saved schedule. */
-  readonly saved: { readonly definitionId: string; readonly timeZone: string } | null;
+  /** The saved schedule: its recipients and time zone, and, while it is on,
+   *  what it is set to — saving the card replaces it. */
+  readonly saved: { readonly definitionId: string; readonly timeZone: string; readonly active: string | null } | null;
 };
 
 export type HoursReportContext = {
@@ -85,6 +87,7 @@ export async function loadHoursReportChatAction(): Promise<
         ? {
             definitionId: saved.definition_id,
             timeZone: saved.time_zone,
+            active: saved.enabled ? `${t("schedule.enabled")}: ${scheduleSettingLine(t, saved, locale)}` : null,
           }
         : null,
     };

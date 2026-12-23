@@ -8,164 +8,382 @@ import { foldText } from "@/lib/structuring/normalize";
  * saved from the card, by the person, through the one schedule write
  * (`saveTimesheetSchedule`).
  *
- * The router opens the route only when the person's OWN hours report or
- * timesheet is the OBJECT of the sending verb: the verb and "my hours" stand
- * together, with nothing between them but when to send. A quantity ("40
- * hours"), somebody else's hours, an invoice for my hours, offers and a CV
- * therefore keep the route they had. Asking to stop needs no repetition;
- * asking to send does.
+ * THE MESSAGE AS A WHOLE is one short request in a shape written below, from
+ * its first word to its last: an optional polite opening, when to send, the
+ * sending verb, the person's OWN hours report or timesheet, when to send, an
+ * optional thank-you — and the same for stopping. One word more ("Add a task:",
+ * "I start at 7:00", "to me") and the message keeps the route it had. A
+ * sentence missed here is acceptable; one taken from another intent is not, so
+ * extend a shape, never search inside a sentence.
+ *
+ * Because nothing else fits in the shape, every time, weekday and part of the
+ * day in it is said about the sending.
  *
  * Sources are FOLDED (lower case, no diacritics; `й` reads `и`), like every
  * router pattern.
  */
 
+/** The words of one language. A space is any white space; `~` is the gap where
+ *  "when" may be said. */
+type Words = {
+  readonly hello: string;
+  /** "Can you …": the only opening that may end with a question mark. */
+  readonly ask: string;
+  readonly please: string;
+  readonly thanks: string;
+  readonly daily: string;
+  readonly weekly: string;
+  readonly monthly: string;
+  readonly automatic: string;
+  /** "on Friday", beside a repetition. */
+  readonly weekday: string;
+  /** "afternoon", right after the weekday. */
+  readonly part: string;
+  /** What must stand before a bare hour ("at 8"). */
+  readonly at: string;
+  /** What may stand after it ("8 val.", "17 Uhr"). */
+  readonly hour: string;
+  /** "in the evening", right after the hour. */
+  readonly partOfHour: string;
+  readonly send: string;
+  /** The verb after the object: "mijn uren versturen". */
+  readonly sendLast: string;
+  /** The verb's own particle: "dien mijn uren in". */
+  readonly particle?: string;
+  readonly my: string;
+  /** The document. The bare hours count only for sending them. */
+  readonly report: string;
+  readonly hours: string;
+  /** "my report" names no hours: enough to stop a repetition, no more. */
+  readonly plain: string;
+  /** "Stop sending": `{it}` is what is sent, `{report}` the document alone. */
+  readonly stop: readonly string[];
+  /** "Don't send" is about the schedule only beside a repetition. */
+  readonly stopRepeated: readonly string[];
+};
+
+const LT_DAY = "(pirm|antr|treci|ketvirt|penkt|sest|sekm)adien";
+const EN_DAY = "(mon|tues|wednes|thurs|fri|satur|sun)day";
+const RU_DAY = "(понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)";
+const NL_DAY = "(maan|dins|woens|donder|vrij|zater|zon)dag";
+const DE_DAY = "(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)";
+const PL_DAY = "(poniedzialek|wtorek|srode|czwartek|piatek|sobote|niedziele)";
+const SV_DAY = "(man|tis|ons|tors|fre|lor|son)dag";
+
+const LT: Words = {
+  hello: "labas|sveik(i|as|a)?|laba diena",
+  ask: "(ar |gal )?gal(i|ite|etum|etumet|etumete)",
+  please: "prasau|prasom",
+  thanks: "aciu|dekui",
+  daily: "kasdien|(kas|kiekviena) diena",
+  weekly: `(kas|kiekviena) (savaite|${LT_DAY}i)|${LT_DAY}iais`,
+  monthly: "(kas|kiekviena) menesi",
+  automatic: "automatiskai",
+  weekday: `${LT_DAY}i`,
+  part: "ryta|ryte|vakara|vakare|po pietu",
+  at: "",
+  hour: "val\\.?|valanda",
+  partOfHour: "ryto|vakaro|ryte|vakare|po pietu",
+  send: "(is|nu)?siusk(ite)?|(is|nu)?siusti|pateik(ite|ti)?",
+  sendLast: "(is|nu)?siusk(ite)?|(is|nu)?siusti|pateik(ite|ti)?",
+  my: "(mano|savo)",
+  report:
+    "(valandu (ataskait(a|os)|ziniarast(i|is)|ziniarascio|suvestin(e|es))|darbo (laiko )?(ataskait(a|os)|ziniarast(i|is)|ziniarascio)|ziniarast(i|is)|ziniarascio|tabel(i|is|io))",
+  hours: "(darbo )?valand(as|os|u)",
+  plain: "ataskait(a|os)",
+  stop: [
+    "(nustok(ite)?|perstok(ite)?|liaukis)~(siusti|pateikti|siuntus)~{it}",
+    "nebe(siusk|pateik)(ite)?~{it}",
+    "nebenoriu~(siusti|pateikti)~{it}",
+    "nebenoriu,? kad~butu (siunciam|pateikiam)(a|as|os)~{it}",
+    "(sustabdyk|isjunk|nutrauk|atsauk)(ite)? (automatini )?{it} (siuntima|pateikima)",
+    "(sustabdyk|isjunk|nutrauk)(ite)? (automatin(e|i) )?{report}",
+  ],
+  stopRepeated: ["ne(siusk|pateik)(ite)?~{it}"],
+};
+
+const EN: Words = {
+  hello: "hi|hello|hey",
+  ask: "(can|could|would) you",
+  please: "please",
+  thanks: "thanks|thank you",
+  daily: "(every|each) day|daily",
+  weekly: `(every|each) (week|${EN_DAY})|weekly|(on )?${EN_DAY}s`,
+  monthly: "(every|each) month|monthly",
+  automatic: "automatically",
+  weekday: `on ${EN_DAY}`,
+  part: "morning|afternoon|evening",
+  at: "at",
+  hour: "am|pm|[ap]\\.\\s?m\\.?|o['’]?clock",
+  partOfHour: "in the (morning|afternoon|evening)",
+  send: "send( in)?|submit",
+  sendLast: "",
+  my: "my( own)?",
+  report: "((work(ing)? )?hours (report|sheet|log)|time\\s?(sheet|card)|(work|time) report)",
+  hours: "(work(ing)? )?hours",
+  plain: "report",
+  stop: [
+    "(stop|cease|cancel)~(sending|submitting)~{it}",
+    "i no longer want (you )?to~(send|submit)~{it}",
+    "(don['’]?t|do not)~(send|submit)~{it}~any\\s?more",
+    "(stop|pause|disable|turn off|switch off) (the sending of )?{report}",
+    "(turn|switch) {report} off",
+  ],
+  stopRepeated: ["(don['’]?t|do not) (want (you )?to )?(send|submit)~{it}", "cancel {report}"],
+};
+
+const RU: Words = {
+  hello: "привет|здравствуи(те)?|добрыи день",
+  ask: "(можешь|можете|мог бы( ты)?|могли бы( вы)?)",
+  please: "пожалуиста",
+  thanks: "спасибо",
+  daily: "каждыи день|ежедневно",
+  weekly: `кажд(ую|ыи|ое) (неделю|${RU_DAY})|еженедельно|по (понедельникам|вторникам|средам|четвергам|пятницам|субботам|воскресеньям)`,
+  monthly: "каждыи месяц|ежемесячно",
+  automatic: "автоматически",
+  weekday: `во? ${RU_DAY}`,
+  part: "утром|днем|вечером",
+  at: "в|к",
+  hour: "час(а|ов)?",
+  partOfHour: "утра|дня|вечера|ночи|утром|вечером",
+  send: "отправ(ь|ьте|ить|ляи|ляите|лять)|посыла(и|ите|ть)|(по|с)дава(и|ите|ть)",
+  sendLast: "отправ(ь|ьте|ить|ляи|ляите|лять)|посыла(и|ите|ть)|(по|с)дава(и|ите|ть)",
+  my: "(мо|сво)(и|ю|е|его|их|еи)",
+  report:
+    "(табел(ь|я)( рабочего времени)?|отчета? (о (моеи |проделаннои )?работе|(о|по) (рабочим |рабочих )?час(ах|ам)|о рабочем времени))",
+  hours: "(рабочи(е|х) )?час(ы|ов)",
+  plain: "отчета?",
+  stop: [
+    "(перестань(те)?|прекрати(те)?|хватит)~(отправлять|посылать|подавать|сдавать)~{it}",
+    "больше не~(отправля|посыла|подава|сдава)и(те)?~{it}",
+    "не (отправля|посыла|подава|сдава)и(те)? больше~{it}",
+    "(я )?больше не хочу~(отправлять|посылать|подавать|сдавать)~{it}",
+    "(останови|приостанови|отключи|выключи|отмени)(те)? (автоматическую )?отправку {it}",
+    "(останови|приостанови|отключи|выключи)(те)? {report}",
+  ],
+  stopRepeated: ["не (отправля|посыла|подава|сдава)и(те)?~{it}"],
+};
+
+const NL: Words = {
+  hello: "hoi|hallo|hey",
+  ask: "(kun|kan|zou|wil) (je|jij|u)",
+  please: "alstublieft|alsjeblieft|aub|graag",
+  thanks: "bedankt|dank (je|u)",
+  daily: "(elke|iedere) dag|dagelijks",
+  weekly: `(elke|iedere) (week|${NL_DAY})|wekelijks`,
+  monthly: "(elke|iedere) maand|maandelijks",
+  automatic: "automatisch",
+  weekday: `op ${NL_DAY}`,
+  part: "['’]?s (ochtends|morgens|middags|avonds)",
+  at: "om",
+  hour: "uur",
+  partOfHour: "['’]?s (ochtends|morgens|middags|avonds|nachts)",
+  send: "(ver)?stuur|verzend|dien|lever",
+  sendLast: "(te )?((ver|op)?sturen|verzenden|indienen|inleveren)",
+  particle: "in|op",
+  my: "mijn",
+  report: "((werk)?uren(staat|briefje|rapport|overzicht|registratie))",
+  hours: "(gewerkte )?(werk)?uren",
+  plain: "rapport",
+  stop: [
+    "stop~(met )?(het )?((ver)?sturen|verzenden|indienen|inleveren)~{it}",
+    "((ver)?stuur|verzend)~{it}~niet (meer|langer)",
+    "(dien|lever)~{it}~niet (meer|langer) in",
+    "(stop|pauzeer|annuleer) (de )?(automatische )?verzending van {it}",
+    "(stop|pauzeer) {report}",
+    "(zet|schakel) {report} (uit|stop)",
+  ],
+  stopRepeated: ["((ver)?stuur|verzend)~{it} niet"],
+};
+
+const DE: Words = {
+  hello: "hallo|hi|guten tag",
+  ask: "(kannst|konntest|wurdest) du|(konnen|konnten|wurden) sie",
+  please: "bitte",
+  thanks: "danke|vielen dank",
+  daily: "jeden tag|taglich",
+  weekly: `jede(n|s)? (woche|${DE_DAY})|wochentlich|(immer )?${DE_DAY}s`,
+  monthly: "jeden monat|monatlich",
+  automatic: "automatisch",
+  weekday: `am ${DE_DAY}`,
+  part: "(am )?(morgen|vormittag|nachmittag|abend)",
+  at: "um",
+  hour: "uhr",
+  partOfHour: "morgens|vormittags|nachmittags|abends|nachts|am (morgen|vormittag|nachmittag|abend)",
+  send: "(ver)?schicke?|(ver|uber)?sende?|reiche?|ubermittle|((ver|ab)?schicken|(uber|ver)?senden|reichen) sie",
+  sendLast: "((ver|ab|ein)?schicken|(uber|ver|ein|ab)?senden|einreichen|ubermitteln)",
+  particle: "ein|ab",
+  my: "mein(e|en|er|es)?",
+  report:
+    "((arbeits)?stunden(zettels?|nachweis(es)?|berichts?|ubersicht)|arbeitszeit(nachweis(es)?|berichts?))",
+  hours: "(geleisteten |gearbeiteten )?(arbeits)?stunden|arbeitszeit(en)?",
+  plain: "berichts?",
+  stop: [
+    "hore? auf,?~{it}~(zu (ver)?(schicken|senden)|einzureichen)",
+    "((ver)?schicke?|(ver|uber)?sende?)~{it}~nicht (mehr|langer)",
+    "reiche?~{it}~nicht (mehr|langer) ein",
+    "(stoppe?|pausiere?|deaktiviere?|beende|storniere?) den (automatischen )?versand {it}",
+    "(stoppe?|pausiere?|deaktiviere?|beende) {report}",
+    "schalte? {report} (aus|ab)",
+  ],
+  stopRepeated: ["((ver)?schicke?|(ver|uber)?sende?)~{it} nicht"],
+};
+
+const PL: Words = {
+  hello: "czesc|hej|dzien dobry",
+  ask: "(czy )?(mozesz|mozecie|moglbys|moglabys)",
+  please: "prosze",
+  thanks: "dziekuje|dzieki",
+  daily: "co dzien|codziennie|kazdego dnia",
+  weekly: `co (tydzien|${PL_DAY})|(w )?kazd(y|a) (tydzien|${PL_DAY})|cotygodniowo|kazdego tygodnia`,
+  monthly: "co miesiac|kazdego miesiaca|comiesiecznie",
+  automatic: "automatycznie",
+  weekday: `we? ${PL_DAY}`,
+  part: "rano|po poludniu|wieczorem",
+  at: "o( godz\\.?| godzinie)?",
+  hour: "",
+  partOfHour: "rano|po poludniu|wieczorem|w nocy",
+  send: "(wy|prze)syla(j|jcie|c)|(wy|prze)slij(cie)?|(wy|prze)slac|sklada(j|jcie|c)",
+  sendLast: "(wy|prze)syla(j|jcie|c)|(wy|prze)slij(cie)?|(wy|prze)slac|sklada(j|jcie|c)",
+  my: "(mo|swo)(j|je|ja|jej|jego|ich)",
+  report:
+    "(ewidencj(e|i)( (czasu pracy|godzin( pracy)?))?|kart(e|y) (czasu )?pracy|raportu? (z )?(godzin( pracy)?|(czasu )?pracy))",
+  hours: "godzin(y)?( pracy)?",
+  plain: "raportu?",
+  stop: [
+    "przestan(cie)?~((wy|prze)sylac|skladac)~{it}",
+    "nie ((wy|prze)syla|sklada)j(cie)? (juz|wiecej)~{it}",
+    "juz nie ((wy|prze)syla|sklada)j(cie)?~{it}",
+    "nie chce (juz|wiecej)~((wy|prze)sylac|skladac)~{it}",
+    "(zatrzymaj|wstrzymaj|wylacz|anuluj) (automatyczn(e|a) )?(wysylanie|wysylke) {it}",
+    "(zatrzymaj|wstrzymaj|wylacz) {report}",
+  ],
+  stopRepeated: ["nie ((wy|prze)syla|sklada)j(cie)?~{it}"],
+};
+
+/** Read in a Swedish sentence only (`looksSwedish`). */
+const SV: Words = {
+  hello: "hej|hejsan",
+  ask: "(kan|kunde|vill) (du|ni)|skulle (du|ni) kunna",
+  please: "snalla",
+  thanks: "tack",
+  daily: "varje dag|dagligen",
+  weekly: `varje (vecka|${SV_DAY})|veckovis|(pa )?${SV_DAY}ar`,
+  monthly: "varje manad|manadsvis",
+  automatic: "automatiskt",
+  weekday: `pa ${SV_DAY}(en)?`,
+  part: "morgon|formiddag|eftermiddag|kvall",
+  at: "klockan|kl\\.?",
+  hour: "",
+  partOfHour: "pa (morgonen|formiddagen|eftermiddagen|kvallen|natten)",
+  send: "skicka( in)?|lamna( in)?",
+  sendLast: "",
+  my: "(min|mina)",
+  report: "(tids?rapport|timrapport)",
+  hours: "(arbets)?timmar|arbetstid",
+  plain: "rapport",
+  stop: [
+    "sluta~(att )?(skicka|lamna)( in)?~{it}",
+    "skicka inte langre~{it}",
+    "skicka~{it} inte langre",
+    "(stang av|stoppa|pausa) (utskicket av )?{report}",
+  ],
+  stopRepeated: ["skicka inte~{it}"],
+};
+
+const LANGUAGES = [LT, EN, RU, NL, DE, PL];
+
 const L = "a-zа-яіїєґ";
-const W = `(?<![${L}])`;
-const E = `(?![${L}])`;
-const ANY = "[\\s\\S]*";
+const END = `(?![${L}\\d])`;
+/** A word list as a pattern. An unused one never matches. */
+const g = (source: string) => `(?:${(source || "(?!)").replace(/\((?!\?)/g, "(?:").replace(/ /g, "\\s+")})`;
 
-const LT_DAY = "(?:pirm|antr|trec|ketvirt|penkt|sest|sekm)adien";
-const EN_DAY = "(?:mon|tues|wednes|thurs|fri|satur|sun)day";
-const RU_DAY = "(?:понедельник|вторник|сред|четверг|пятниц|суббот|воскресень)";
-const NL_DAY = "(?:maan|dins|woens|donder|vrij|zater|zon)dag";
-const DE_DAY = "(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)";
-const PL_DAY = "(?:poniedzial|wtor|srod|czwart|piat|sobot|niedziel)";
-const SV_DAY = "(?:mandag|tisdag|onsdag|torsdag|fredag|lordag|sondag)";
+/** Built on first use, like the router's own patterns. */
+const built = new Map<string, RegExp>();
+function re(source: string): RegExp {
+  let found = built.get(source);
+  if (!found) built.set(source, (found = new RegExp(source, "gu")));
+  found.lastIndex = 0;
+  return found;
+}
+const whole = (source: string) => `(?<![${L}\\d])${source}${END}`;
+const says = (q: string, source: string) => re(whole(g(source))).test(q);
 
-/** "weekly" in "my weekly timesheet" names the document, not a repetition. */
-const ADVERB = "(?!\\s+(?:work(?:ing)?\\s+)?(?:hours|time|report|work))";
-const DAILY =
-  `kasdien${E}|(?:kiekvien[a-z]*|kas)\\s+dien|every\\s+day${E}|daily${ADVERB}|ежедневно|кажд[а-я]*\\s+ден|elke\\s+dag|iedere\\s+dag|dagelijks${E}|jeden\\s+tag|taglich${E}|codziennie|codzien${E}|co\\s+dzien|kazdego\\s+dnia`;
-/** Working days only: a repetition the schedule cannot keep. */
-const WORKDAYS =
-  "every\\s+(?:week|work(?:ing)?\\s*)day|(?:kiekvien[a-z]*|kas)\\s+darbo\\s+dien|кажд[а-я]*\\s+рабочи[а-я]*\\s+ден|(?:elke|iedere)\\s+werkdag|jeden\\s+(?:werktag|arbeitstag)|w\\s+dni\\s+robocze";
-const MONTHLY =
-  `kiekvien[a-z]*\\s+men|kas\\s+men|every\\s+month|each\\s+month|monthly${ADVERB}|ежемесячно|кажд[а-я]*\\s+месяц|elke\\s+maand${E}|iedere\\s+maand${E}|maandelijks${E}|jeden\\s+monat|monatlich${E}|co\\s+miesiac|kazdego\\s+miesiaca|comiesiecznie`;
-const WEEKLY =
-  `kiekvien[a-z]*\\s+(?:savait|${LT_DAY})|kas\\s*(?:savait|${LT_DAY})|${LT_DAY}iais` +
-  `|every\\s+(?:week${E}|${EN_DAY})|each\\s+(?:week|${EN_DAY})|on\\s+${EN_DAY}s|weekly${ADVERB}` +
-  `|еженедельно|кажд[а-я]*\\s+(?:недел|${RU_DAY})|по\\s+(?:понедельникам|вторникам|средам|четвергам|пятницам|субботам|воскресеньям)` +
-  `|(?:elke|iedere)\\s+(?:week|${NL_DAY})|wekelijks${E}` +
-  `|jede[nrs]?\\s+(?:woche|${DE_DAY})|wochentlich${E}|${DE_DAY}s${E}` +
-  `|co\\s+(?:tydzien|${PL_DAY})|kazd[a-z]*\\s+(?:tydzien|tygodni|${PL_DAY})|cotygodniowo`;
-const AUTOMATIC = `automatiskai|automatically|automatisch${E}|automatycznie|автоматически`;
-const REPEAT = `${DAILY}|${WORKDAYS}|${WEEKLY}|${MONTHLY}|${AUTOMATIC}`;
+/** "at 8:30", "17 val.", "5 вечера"; a bare number is not a time. */
+function timeSource(w: Words): string {
+  const minutes = "\\d{1,2}[:.][0-5]\\d";
+  const after = `(?:\\s*${g(w.hour)}(?:\\s+${g(w.partOfHour)})?|\\s+${g(w.partOfHour)})`;
+  return `(?:${g(w.at)}\\s+(?:${minutes}|\\d{1,2})${after}?|(?:${minutes}|\\d{1,2})${after}|\\d{1,2}:[0-5]\\d)`;
+}
 
-const SV_DAILY = "varje\\s+dag|dagligen";
-const SV_MONTHLY = "varje\\s+manad|manadsvis";
-const SV_WEEKLY = `varje\\s+(?:vecka|${SV_DAY})|veckovis|${SV_DAY}ar`;
-const SV_REPEAT = `${SV_DAILY}|varje\\s+vardag|${SV_WEEKLY}|${SV_MONTHLY}|automatiskt`;
+/**
+ * The message with its known pieces named: `<w>` a repetition with its weekday
+ * and time, `<d>` a weekday, `<t>` a time, `<p>` please, and the person's own
+ * `<report>`, `<hours>` or `<plain>`. "Every Friday at 8 send my hours report"
+ * is "<w> send <report>".
+ */
+function named(q: string, w: Words): string {
+  const part = `(?:\\s+${g(w.part)})?`;
+  const put = (text: string, source: string, name: string) => text.replace(re(whole(source)), name);
+  let s = q.trim().replace(/\s+/gu, " ");
+  s = put(s, `${g(w.my)}\\s+${g(w.report)}`, "<report>");
+  s = put(s, `${g(w.my)}\\s+${g(w.hours)}`, "<hours>");
+  s = put(s, `${g(w.my)}\\s+${g(w.plain)}`, "<plain>");
+  if (!/<(?:report|hours|plain)>/u.test(s)) return "";
+  s = put(s, `${g(`${w.daily}|${w.weekly}|${w.monthly}|${w.automatic}`)}${part}`, "<r>");
+  s = put(s, `${g(w.weekday)}${part}`, "<d>");
+  s = put(s, timeSource(w), "<t>");
+  s = put(s, g(w.please), "<p>");
+  // One repetition with what stands beside it, or two of them in a row.
+  return s.replace(/(?:(?:<t>,? )?<r>(?:,? <d>)?(?:,? <t>)?(?:,? (?=(?:<t>,? )?<r>)|(?![^ ,.!?]))){1,2}/gu, "<w>");
+}
 
-/** Requests and infinitives; "I send" is a statement (`STATEMENT`). */
-const SEND =
-  "(?:(?:is|nu|pri|per)?siu(?:sk(?:ite)?|sti|stum(?:ei|ete)?|nciam(?:a|as|os|i))|pateik(?:ti|k|ite|tum(?:ei|ete)?|iam(?:a|as|os|i))?" +
-  "|send(?:ing)?|submit(?:ting)?" +
-  "|отправ(?:ь|ьте|ить|ля(?:и|ите|ть|лся|лись))|присыла(?:и|ите|ть)|пришли(?:те)?|посыла(?:и|ите|ть)|подава(?:и|ите|ть)|сдава(?:и|ите|ть)" +
-  "|(?:ver|op|door)?(?:stuur|sturen)|verzend(?:en)?|indienen|dien|inleveren|lever" +
-  "|(?:ver|ab|ein)?schick(?:e|en)?|senden?|einreichen|einzureichen|reiche?|ubermitteln?" +
-  "|wysyla(?:j|jcie|c)|wyslij|wyslac|przesyla(?:j|jcie|c)|przeslij|przeslac|sklada(?:j|c))" +
-  E;
-const SV_SEND = `(?:skicka|lamna)${E}`;
+/** What the whole message asks for, or `null`: then it is another intent's. */
+function readShape(q: string, w: Words): "send" | "stop" | null {
+  const s = q.includes("<") ? "" : named(q, w);
+  if (!s) return null;
+  const repeated = s.includes("<w>");
+  const gap = ",? (?:<p>,? )?(?:<w>,? )?(?:<p>,? )?";
+  const it = "<(?:report|hours)>";
+  const particle = w.particle ? `(?: ${g(w.particle)})?` : "";
+  const message = (body: string, after: string) =>
+    re(
+      `^(?:${g(w.hello)}[,.!]? )?(?:${g(w.ask)},? |(?![^?]*\\?))(?:<p>,? )?(?:<w>,? )?(?:<p>,? )?(?:${body})` +
+        `(?:,? (?:${after}))?${particle}(?:[,.!]? (?:<p>|${g(w.thanks)}))?\\s*[.!?]*$`,
+    ).test(s);
 
-/** The document. The bare hours count only for sending them. */
-const REPORT =
-  "(?:valandu\\s+(?:ataskait|ziniarast|suvestin)|darbo\\s+(?:laiko\\s+)?(?:ataskait|ziniarast)|ziniarast|tabel(?:i|y|io|iu)" +
-  "|hours\\s+(?:report|sheet|log)|time\\s?(?:sheet|card)|(?:work|time)\\s+report" +
-  "|табел|отчет[а-я]*\\s+(?:о\\s+(?:моеи\\s+|проделаннои\\s+)?работе|(?:о|по)\\s+(?:рабочи[а-я]*\\s+)?час|о\\s+рабоч)" +
-  "|(?:werk)?uren(?:staat|briefje|rapport|overzicht|registratie)" +
-  "|(?:arbeits)?stunden(?:zettel|nachweis|bericht|ubersicht)|arbeitszeit(?:nachweis|bericht)" +
-  "|ewidencj|kart[a-z]*\\s+(?:czasu\\s+)?pracy|raport[a-z]*\\s+(?:z\\s+)?(?:godzin|(?:czasu\\s+)?pracy))";
-const HOURS =
-  `(?:(?:darbo\\s+)?valandas|(?:darbo\\s+)?valandos|hours|часы|(?:werk)?uren|(?:arbeits)?stunden|arbeitszeit(?:en)?|godziny)${E}`;
-/** "my report" names no hours: enough to stop it, never to start it. */
-const PLAIN_REPORT = `(?:ataskait|report${E}|отчет|rapport${E}|bericht${E}|raport${E})`;
-const MY =
-  `(?<!${W}(?:uz|su|for|with|and|ir|за|и|voor|met|en|fur|mit|und|za|z|i)\\s)${W}` +
-  "(?:mano|savo|my|(?:мо|сво)(?:и|ю|е|его|их)|mijn|mein(?:e|en|er)?|moj(?:e|a|ej|ego)?|swoj(?:e|a|ej|ego)?)\\s+" +
-  "(?:(?:own|work|working|worked|weekly|monthly|daily|savaites|menesio|dienos|savaitin[a-z]*|menesin[a-z]*|рабочи[а-я]*|недельн[а-я]*|gewerkte|geleisteten|gearbeiteten|przepracowane)\\s+)?";
-const SV_MY = `${W}(?:min|mina|mitt)\\s+(?:arbetade\\s+)?`;
-const SV_REPORT = "(?:tids?rapport|timrapport)";
+  const stops = (repeated ? [...w.stop, ...w.stopRepeated] : w.stop).map((source) =>
+    g(source)
+      .replaceAll("~", gap)
+      .replaceAll("{it}", repeated ? "<(?:report|hours|plain)>" : it)
+      .replaceAll("{report}", "<report>"),
+  );
+  if (message(stops.join("|"), "<w>")) return "stop";
+  return repeated &&
+    message(`${g(w.send)}${gap}${it}${particle}|${it}${gap}${g(w.sendLast)}`, "<w>|(?:<d>,? )?<t>|<d>")
+    ? "send"
+    : null;
+}
 
-/** What may stand between the verb and the report: when, and nothing else. */
-const BETWEEN =
-  `(?:(?:[\\s,]|'s)+(?:kas|kiekvien[a-z]*|kasdien|savait[a-z]*|dien[a-z]*|darbo\\s+dien[a-z]*|menes[a-z]*|${LT_DAY}[a-z]*|prasau|val|valanda|ryto|vakar[oe]|po|pietu` +
-  `|every|each|on|week|month|day|weekday|working|${EN_DAY}s?|daily|weekly|monthly|please|at|am|pm|in|the|morning|afternoon|evening` +
-  `|кажд[а-я]*|недел[а-я]*|месяц|день|рабочи[а-я]*|${RU_DAY}[а-я]*|ежедневно|еженедельно|ежемесячно|пожалуиста|в|по|час[а-я]*|утра|вечера` +
-  `|elke|iedere|maand|dag|werkdag|${NL_DAY}|dagelijks|wekelijks|maandelijks|alstublieft|om|uur|avonds|middags|ochtends|morgens` +
-  `|jede[nrs]?|woche|monat|tag|werktag|arbeitstag|${DE_DAY}s?|taglich|wochentlich|monatlich|bitte|um|uhr|abends|nachmittags|zu` +
-  `|co|kazd[a-z]*|tydzien|tygodni[a-z]*|miesiac[a-z]*|dzien|dnia|${PL_DAY}[a-z]*|codziennie|cotygodniowo|comiesiecznie|prosze|o|w|godz|godzinie|rano|wieczorem|juz` +
-  `|${AUTOMATIC}|te|\\d[\\d:.]*(?:am|pm|h)?)(?=[\\s,.]|$)\\.?)*[\\s,]+`;
-const SV_BETWEEN = `(?:[\\s,]+(?:in|varje|vecka|manad|dag|vardag|${SV_DAY}(?:ar)?|dagligen|veckovis|manadsvis|automatiskt|kl|klockan|pa|morgonen|kvallen|\\d[\\d:.]*)(?=[\\s,.]|$)\\.?)*[\\s,]+`;
+function readMessage(sentence: string) {
+  const q = foldText(sentence);
+  for (const words of looksSwedish(sentence) ? [...LANGUAGES, SV] : LANGUAGES) {
+    const asks = readShape(q, words);
+    if (asks) return { q, words, asks };
+  }
+  return null;
+}
 
-const SENT_ITEM = `(?:${REPORT}|${HOURS})`;
-const sends = (item: string) => `(?:${W}${SEND}${BETWEEN}${MY}${item}|${MY}${item}[${L}]*${BETWEEN}(?:zu\\s+|te\\s+)?${SEND})`;
-const SV_SENDS = `${W}${SV_SEND}${SV_BETWEEN}${SV_MY}(?:${SV_REPORT}|timmar${E}|arbetstid)`;
-
-/** "Until I stop" sets no stop, and "don't forget to send" asks to send. */
-const NOT_UNTIL = "(?<!(?:until|till|kol|пока|bis|tot|totdat|dopoki|az|tills)(?:\\s{1,9}[^\\s.,!?]+){0,4}\\s{1,9})";
-const STOP_SENDING =
-  `${NOT_UNTIL}${W}(?:nustok|perstok|liaukis|nebenoriu|nebereikia|stop${E}|cease|no\\s+longer|don['’]?t\\s+(?:want\\s+(?:you\\s+)?to\\s+)?(?:send|submit)|do\\s+not\\s+(?:want\\s+(?:you\\s+)?to\\s+)?(?:send|submit)` +
-  "|перестан|прекрат|хватит|не\\s+(?:отправ|присыла|посыла|подава|сдава)|больше\\s+не" +
-  "|niet\\s+(?:meer|langer)|nicht\\s+mehr|nicht\\s+langer|hor\\s+auf|przestan|nie\\s+(?:wysyla|przesyla|sklada|chce))";
-/** "nesiųsk", "nebesiųsk": the verb itself says it. */
-const DO_NOT_SEND = `${W}(?:ne|nebe)(?:siusk(?:ite)?|pateik(?:ite)?)${E}${BETWEEN}${MY}(?:${SENT_ITEM}|${PLAIN_REPORT})`;
-const SENDING = "sending|submission|siuntim|pateikim|отправк|versand|verzending|versturen|verschicken|wysylani|wysylk";
-const OF_THE = `(?:[\\s,]+(?:the|automatic|automatin[a-z]*|автоматическ[а-я]*|automatische[a-z]*|automatyczn[a-z]*|(?:${SENDING})[${L}]*|of|van|von|het|de|den|das|met))*[\\s,]+`;
-const SWITCH_OFF =
-  `${NOT_UNTIL}${W}(?:(?:stop|stoppe|pause|pausiere|pauzeer|disable|turn\\s+off|switch\\s+off|sustabdyk|isjunk|nutrauk|останови|приостанови|отключи|выключи|deaktivier[a-z]*|beende|zatrzymaj|wstrzymaj|wylacz)${E}${OF_THE}${MY}${REPORT}` +
-  `|(?:turn|switch|zet|schakel|schalte?)\\s+${MY}${REPORT}[${L}]*\\s+(?:[^\\s]+\\s+)?(?:off|uit|stop|aus|ab)${E})`;
-/** "Cancel my timesheet" is about one document; with the repetition or the
- *  sending itself it is about the schedule. */
-const CANCEL = `(?=${ANY}${W}(?:${REPEAT}|${SENDING}|automat|автомат))${ANY}${W}(?:cancel|atsauk|отмени|annuleer|storniere|anuluj)${E}${OF_THE}${MY}${REPORT}`;
-
-const SV_NOT_UNTIL = "(?<!(?:tills)(?:\\s{1,9}[^\\s.,!?]+){0,4}\\s{1,9})";
-const SV_STOP =
-  `(?:(?=${ANY}${SV_NOT_UNTIL}${W}(?:sluta|inte\\s+langre|skicka\\s+inte))${ANY}${W}${SV_SEND}(?:\\s+inte(?:\\s+langre)?)?${SV_BETWEEN}${SV_MY}(?:${SV_REPORT}|timmar${E}|arbetstid|rapport)` +
-  `|${ANY}${SV_NOT_UNTIL}${W}(?:stang\\s+av|stoppa|pausa)\\s+(?:utskicket\\s+av\\s+)?${SV_MY}${SV_REPORT})`;
-
-/** Not this: a question, a reminder, other people's hours, a project, an
- *  invoice, hiring, offers, a CV, recorded work, or a habit told. */
-const QUESTION =
-  `\\s*(?:kaip|kada|kodel|ar(?!\\s+gal)|how|when|why|what|who|which|do\\s+(?:you|i|we)|does|did|is|are|was|has|have\\s+(?:you|i)|как|когда|почему|кто|hoe|wanneer|waarom|is|wordt|worden|wie|wann|warum|wird|werden|ist|jak|kiedy|dlaczego|czy(?!\\s+moz))${E}`;
-const NOT_THIS =
-  "(?:primin|primen|remind|напомн|напомин|erinner|herinner|przypomn|darbuotoj|komandos|brigad|employee|worker|crew|staff|team(?!\\s*(?:lead|leit))|сотрудник|работник|бригад|mitarbeiter|personeel|medewerker|werknemer|ploeg|pracownik|zespol" +
-  "|proje[ck]t|проект|invoice|saskait|фактур|счет|rechnung|factuur|faktur" +
-  `|offer|pasiulym|предложени|angebot|aanbod|ofert|cv${E}|resume${E}|резюме|lebenslauf|gyvenimo\\s+apras` +
-  `|(?:need|reikia|suche|zoek|szukam|ищу|нужн[а-я]*)\\s+\\d|looking\\s+for|ieskau` +
-  `|(?:i|we)\\s+worked|worked\\s+\\d|dirbau|dirbome|работал|отработал|gearbeitet${E}|gewerkt${E}|pracowal|przepracowal` +
-  `|(?<!nicht\\s)vergessen${E}|forgot|pamirsau|забыл|vergeten|zapomnial` +
-  "|to\\s+(?:me|myself|my\\s+(?:e-?mail|phone|inbox))(?![a-z])" +
-  "|(?:how|kaip|как|hoe|jak)\\s+(?:to|do|can|man|siu|pateik|мне|отправ|подав|сдав|kan|moet|ik|moge|wysl|wysyl))";
-/** "8 hours" is work done or wanted; "в 8 часов" is a time. */
-const QUANTITY = `(?<![\\d.:]|(?:в|к|at|um|om|o)\\s)\\d+(?:[.,]\\d+)?\\s*-?(?:hours|h${E}\\s*(?:a|per)|valand(?:as|os|u)|час|stunden|uren|godzin)`;
-const STATEMENT =
-  "(?:(?:i|we|they)\\s+(?:(?:don['’]?t|do\\s+not|never|always|usually|already|also|often|normally|have\\s+to|had\\s+to|need\\s+to|must|should|used\\s+to)\\s+)?(?:send|submit)" +
-  "|ich\\s+(?:schicke|sende|reiche|muss)|(?:schicke|sende|reiche)\\s+ich|ik\\s+(?:stuur|verstuur|dien|lever|moet)|(?:stuur|dien|lever)\\s+ik|turiu|privalau|я\\s+долж|musze)";
-/** A "not" the stop rules do not read leaves the sentence where it was. */
-const NEGATION =
-  "(?:not(?!\\s+forget)|don['’]?t(?!\\s+forget)|never(?!\\s+forget)|ne|не(?!\\s+забу)|nie(?!\\s+zapom)|(?<!verg[a-z]*\\s(?:[a-z]+\\s)?)(?:nicht(?!\\s+vergessen)|niet(?!\\s+vergeten)))";
-
-const NOT = `(?!${QUESTION})(?!${ANY}${W}(?:${NOT_THIS}|${STATEMENT}))(?!${ANY}${QUANTITY})`;
-const STOP_SOURCE =
-  `^${NOT}(?:(?=${ANY}${STOP_SENDING})${ANY}${sends(`(?:${SENT_ITEM}|${PLAIN_REPORT})`)}` +
-  // de / nl say it last: "schick meinen Stundenzettel nicht mehr".
-  `|(?=${ANY}(?:nicht|niet)\\s+(?:mehr|meer|langer))${ANY}${MY}${SENT_ITEM}[${L}]*\\s+(?:nicht|niet)\\s+(?:mehr|meer|langer)\\s+(?:zu\\s+)?${SEND}` +
-  `|${ANY}${DO_NOT_SEND}|${ANY}${SWITCH_OFF}|${CANCEL})`;
-const SEND_SOURCE = `^${NOT}(?!${ANY}${W}${NEGATION}${E})(?=${ANY}${W}(?:${REPEAT}))${ANY}${sends(SENT_ITEM)}`;
-
-const SV_NOT = `(?!\\s*(?:hur|nar|varfor|vem|vad)${E})(?!${ANY}${W}(?:paminn|medarbetar|personal|anstalld|projekt|faktur|offert|erbjud|cv${E}|jobbade|arbetade\\s+\\d|glomde|jag\\s+maste))(?!${ANY}\\d\\s*timmar)`;
-const SV_STOP_SOURCE = `^${SV_NOT}${SV_STOP}`;
-const SV_SEND_SOURCE = `^${SV_NOT}(?!${ANY}${W}(?<!glom\\s)inte${E})(?=${ANY}${W}(?:${SV_REPEAT}))${ANY}${SV_SENDS}`;
-
-/** The router's pattern sources (`p()` / `sv()`). */
-export const HOURS_REPORT_SCHEDULE_SOURCE = `(?:${STOP_SOURCE}|${SEND_SOURCE})`;
-export const SV_HOURS_REPORT_SCHEDULE_SOURCE = `(?:${SV_STOP_SOURCE}|${SV_SEND_SOURCE})`;
+/** The router's question: is this message, as a whole, that one request? */
+export function isHoursReportScheduleRequest(sentence: string): boolean {
+  return readMessage(sentence) !== null;
+}
 
 export type HoursReportDraft = {
   /** The sentence asks to switch the schedule off. */
   readonly stop: boolean;
-  /** `null` = not said, or said in a way the schedule cannot keep; the card
-   *  leaves it to the person. */
+  /** `null` = not said, or said twice differently; the card leaves it to the
+   *  person. */
   readonly frequency: "daily" | "weekly" | "monthly" | null;
   /** ISO weekday, 1 = Monday. */
   readonly weekday: number | null;
@@ -173,46 +391,23 @@ export type HoursReportDraft = {
   readonly localTime: string | null;
 };
 
-/** Built on first use, like the router's own patterns. */
-const built = new Map<string, RegExp>();
-function re(source: string, flags = "u"): RegExp {
-  let found = built.get(source);
-  if (!found) built.set(source, (found = new RegExp(source, flags)));
-  return found;
-}
-const saidIn = (q: string, source: string) => re(`${W}(?:${source})`).test(q);
-
-/** Every two weeks, twice a week: none of daily, weekly or monthly. */
-const INTERVAL =
-  "kas\\s+(?:du|dvi|tris|antr|trec|\\d)|(?:du|tris)\\s+kart|every\\s+(?:two|three|four|other|second|third|\\d)|bi-?weekly|fortnight|twice" +
-    "|кажд[а-я]*\\s+(?:два|две|три|втор|трет|\\d)|раз\\s+в\\s+(?:два|две|три|\\d)|дважды|два\\s+раза" +
-    "|(?:elke|iedere|om\\s+de)\\s+(?:twee|drie|andere|\\d)|tweewekelijks|twee\\s*(?:keer|maal)|alle\\s+(?:zwei|drei|\\d)|jede[nrs]?\\s+(?:zweit|dritt)|zweimal|zweiwochentlich" +
-    "|co\\s+(?:dwa|dwie|trzy|drug|trzeci|\\d)|dwa\\s+razy|varannan|vartannat|varje\\s+annan";
-const MONTH_NAMED = `menes|month|месяц|maand${E}|monat|miesia|manad`;
-
-const GREETING = /(?:good|gut(?:en|e)|goede[nr]?|dobry|god|labas)\s*(?:morning|afternoon|evening|night|abend|morgen|nacht|avond|middag|wieczor|kvall|eftermiddag|morgon|natt|rytas|vakaras)/gu;
-const LATE = `vakar(?:o|e|ais)|po\\s*piet[a-z]*|(?:after)noon|evening|вечер(?:а|ом)|\\d\\s*(?:час[а-я]*\\s+)?дня|[a-z]*(?:avonds?|abends?|kvall(?:en)?|nachmittags?|eftermiddag(?:en)?)${E}|(?:na)?middags?${E}|wieczor|po\\s*poludniu`;
-const EARLY = `ryto${E}|rytais|morning|утра${E}|утром|ochtend|morgens|(?:am|jeden)\\s+morgen|[a-z]*tagmorgen|vormittag|rano${E}|morgon`;
-const NIGHT = `nakt(?:i|ies)${E}|ночи|ночью|night|nachts?${E}|nocy|natten`;
-/** "Half past nine", "halb neun": not read at all rather than read wrong. */
-const HALF = "half|halb|halv|puse|quarter|viertel|kwart|kvart|половин|четверть|wpol|kwadrans";
-const TIME =
-  `(?:${W}(at|в|к|um|om|o|kl\\.?|klockan|godz\\.?|godzinie)\\s+)?(?<![\\d.:-])(\\d{1,2})(?:([:.])([0-5]\\d))?(?!\\d|[.:-]\\d)` +
-    `(?:\\s*(am|pm|h|val|valanda|час(?:а|ов)?|uhr|uur|o['’]?clock|vakaro|ryto|nakties|вечера|утра|дня|ночи|rano|wieczorem|abends|morgens|nachts)${E})?`;
+const LATE =
+  "vakar(o|a|e)|po pietu|afternoon|evening|дня|днем|вечер(а|ом)|middags|avonds|nachmittags?|abends?|po poludniu|wieczorem|eftermiddag(en)?|kvall(en)?";
+const EARLY = "ryt(o|a|e)|morning|утр(а|ом)|ochtends|morgens?|vormittags?|rano|morgon(en)?|formiddag(en)?";
+const NIGHT = "ночи|nachts|w nocy|natten";
 
 /**
  * The hour as it was meant, or `null`. "5 вечера" is 17:00; a bare "at 5" may
  * be either, so it is left to the person, never read as 5 in the morning.
  */
-function hourMeant(raw: string, suffix: string | undefined, q: string): number | null {
+function hourMeant(raw: string, half: string | undefined, q: string): number | null {
   const hour = Number(raw);
   if (hour > 23) return null;
-  if (suffix === "pm") return hour < 12 ? hour + 12 : hour;
-  if (suffix === "am") return hour === 12 ? 0 : hour;
+  if (half === "p") return hour < 12 ? hour + 12 : hour;
+  if (half === "a") return hour === 12 ? 0 : hour;
   if (hour === 0 || hour > 12 || raw.startsWith("0")) return hour;
-  const parts = [LATE, EARLY, NIGHT].map((part) => saidIn(q, part));
-  if (parts.filter(Boolean).length > 1) return null;
-  const [late, early, night] = parts;
+  const [late, early, night] = [LATE, EARLY, NIGHT].map((part) => says(q, part));
+  if (Number(late) + Number(early) + Number(night) > 1) return null;
   if (late) return hour === 12 ? 12 : hour + 12;
   if (early) return hour === 12 ? null : hour;
   // Midnight belongs to two days; the person says which.
@@ -220,39 +415,33 @@ function hourMeant(raw: string, suffix: string | undefined, q: string): number |
   return hour >= 7 ? hour : null;
 }
 
-/** The one time said; two different ones, or one unclear, are left unread. */
-function timeSaid(sentence: string): string | null {
-  const q = sentence.replace(GREETING, " ").replace(/([ap])\.\s?m\b\.?/gu, "$1m");
-  if (saidIn(q, HALF)) return null;
+/** The one time said. In the shape a number is always a time. */
+function timeSaid(q: string): string | null {
   const times = new Set<string | null>();
-  for (const [, before, hour, separator, minutes, suffix] of q.matchAll(re(TIME, "gu"))) {
-    if (!before && !suffix && separator !== ":") continue;
-    const meant = hourMeant(hour, suffix, q);
+  for (const [, hour, minutes, half] of q.matchAll(/(\d{1,2})(?:[:.](\d\d))?(?:\s*([ap])\.?\s?m(?![a-z]))?/gu)) {
+    const meant = hourMeant(hour, half, q);
     times.add(meant === null ? null : `${String(meant).padStart(2, "0")}:${minutes ?? "00"}`);
   }
   return times.size === 1 ? [...times][0] : null;
 }
 
-/** What the sentence says about the schedule. Anything said twice differently
- *  ("every Monday and Friday") or not offered ("every two weeks") is `null`. */
+/** What the sentence says about the schedule; nothing outside the shapes. */
 export function readHoursReportSchedule(sentence: string): HoursReportDraft {
-  const q = foldText(sentence ?? "");
-  const swedish = looksSwedish(sentence ?? "");
+  const said = readMessage(sentence);
+  if (!said) return { stop: false, frequency: null, weekday: null, localTime: null };
+  const { q, words } = said;
+
   const days = new Set<number>();
   for (const word of q.split(/[^\p{L}]+/u)) {
-    const dow = word ? weekdayIndexOf(word, swedish) : null;
+    const dow = word ? weekdayIndexOf(word, words === SV) : null;
     if (dow !== null) days.add(dow + 1);
   }
-  const has = (source: string, sv: string) => saidIn(q, source) || (swedish && saidIn(q, sv));
-  const frequencies = new Set<"daily" | "weekly" | "monthly">();
-  if (has(DAILY, SV_DAILY)) frequencies.add("daily");
-  if (days.size > 0 || has(WEEKLY, SV_WEEKLY)) frequencies.add("weekly");
-  if (has(MONTHLY, SV_MONTHLY) || (days.size > 0 && saidIn(q, MONTH_NAMED))) frequencies.add("monthly");
-  const readable =
-    frequencies.size === 1 && days.size < 2 && !saidIn(q, INTERVAL) && !has(WORKDAYS, "varje\\s+vardag");
-  const frequency = readable ? [...frequencies][0] : null;
+  const frequencies = (["daily", "weekly", "monthly"] as const).filter(
+    (f) => says(q, words[f]) || (f === "weekly" && days.size > 0),
+  );
+  const frequency = frequencies.length === 1 && days.size < 2 ? frequencies[0] : null;
   return {
-    stop: re(STOP_SOURCE).test(q) || (swedish && re(SV_STOP_SOURCE).test(q)),
+    stop: said.asks === "stop",
     frequency,
     weekday: frequency === "weekly" ? ([...days][0] ?? null) : null,
     localTime: timeSaid(q),

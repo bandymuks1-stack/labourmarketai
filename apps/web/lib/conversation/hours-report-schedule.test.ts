@@ -54,6 +54,11 @@ describe("which sentences open the schedule card", () => {
     "Wysyłaj moje godziny co tydzień",
     "Varje fredag, skicka in mina timmar",
     "Stop sending my hours report every Friday",
+    "Can you send my hours report every Friday?",
+    "Labas, prašau kas savaitę siųsk mano valandų ataskaitą",
+    "Kun je elke vrijdag mijn urenstaat versturen?",
+    "Dien elke vrijdag mijn uren in",
+    "Każdego tygodnia wysyłaj moje godziny, dziękuję",
   ])("%s", (sentence) => {
     expect(classifyIntent(sentence).intent).toBe("hours-report-schedule");
   });
@@ -102,6 +107,53 @@ describe("which sentences open the schedule card", () => {
     ["unknown", "I send my hours every Friday"],
     ["figures", "Do you send my hours report every Friday?"],
     ["figures", "Every week send me my hours report"],
+    ["figures", "Every Friday send my hours report to my manager"],
+    // The request is only a part of the message: the rest is another intent's.
+    ["add-task", "Add a task: every Friday submit my timesheet"],
+    ["add-task", "Create a task to submit my timesheet every Friday"],
+    ["add-task", "Sukurk užduotį kas penktadienį pateikti mano žiniaraštį"],
+    ["add-task", "Neue Aufgabe: jeden Freitag meinen Stundenzettel einreichen"],
+    ["add-task", "Добавь задачу: каждую пятницу отправить мой табель"],
+    ["add-task", "Dodaj zadanie: co piątek wysłać moją ewidencję godzin"],
+    ["log-work", "Log my hours: every day this week 8 to 17, submit my hours"],
+    ["log-work", "Every day this week I was on site from 8 to 5, submit my hours"],
+    ["log-work", "Įrašyk: kasdien nuo 8 iki 17 mūrijau, pateik mano valandas"],
+    ["log-work", "Каждый день с 8 до 17 клал плитку, отправь мои часы"],
+    ["log-work", "Codziennie od 8 do 17 kładłem płytki, wyślij moje godziny"],
+    ["log-work", "Jeden Tag von 8 bis 17 Uhr Fliesen gelegt, schick meine Stunden"],
+    ["correct-work", "Correct my hours every day this week to 8-17 and submit my timesheet"],
+    ["correct-work", "Pataisyk mano valandas kiekvieną dieną į 8-17 ir pateik mano žiniaraštį"],
+    ["open-conversation", "Message Petras: every Friday send my hours"],
+    ["open-conversation", "Parašyk Petrui: kas penktadienį siųsk mano valandas"],
+    ["hours-import", "Import my timesheet every week and submit my hours"],
+    ["find-work", "Find a job and send my hours every week"],
+    ["unknown", "Diese Woche jeden Tag 8 bis 17 Uhr, bitte meine Stunden einreichen"],
+    ["log-work", "Jeden Tag von 7 bis 16 Uhr auf der Baustelle, bitte meine Stunden senden"],
+    ["figures", "Every Friday send my hours report, I start at 7:00"],
+    ["figures", "Every Friday at 8 send my hours report for the evening shift"],
+    ["unknown", "Every Friday at 9 submit my hours, I work the afternoon shift"],
+    ["log-work", "Kas penktadienį 9 val. siųsk mano valandas, dirbu vakarais"],
+    ["timesheets", "Каждую пятницу в 9 отправляй мой табель, я работаю вечером"],
+    ["figures", "I no longer want to do it by hand, send my hours report every Friday"],
+    ["log-work", "Nebenoriu pats pildyti, kas penktadienį siųsk mano valandų ataskaitą"],
+    ["figures", "Stop the weekly email, send my hours report every Friday instead"],
+    ["timesheets", "Every month on the 15th send my timesheet"],
+    ["figures", "Monthly on the 5th send my hours report"],
+    ["figures", "Kiekvieno mėnesio 15 dieną siųsk mano valandų ataskaitą"],
+    ["figures", "Every Friday send my hours report until I stop"],
+    // A repetition the schedule cannot keep, a question, one report, a "not yet".
+    ["figures", "Kas dvi savaites penktadieniais siųsk mano valandų ataskaitą"],
+    ["figures", "Every Monday and Friday send my hours report"],
+    ["figures", "Every weekday send my hours report"],
+    ["figures", "Send my hours report on the last Friday of every month"],
+    ["figures", "Every Friday at 8:00 or 17:00 send my hours report"],
+    ["timesheets", "Jeden Freitag um halb 9 Uhr schick meinen Stundenzettel"],
+    ["figures", "Don't forget to send my hours report every Friday"],
+    ["figures", "Send my hours report every Friday?"],
+    ["unknown", "Submit my hours every day this week"],
+    ["unknown", "Send my hours on Friday"],
+    ["figures", "Stop sending my hours report on Friday"],
+    ["timesheets", "Don't send my timesheet"],
   ])("%s keeps: %s", (intent, sentence) => {
     expect(classifyIntent(sentence).intent).toBe(intent);
   });
@@ -139,19 +191,12 @@ describe("what the sentence says about the schedule", () => {
     ["Stuur elke vrijdag om 5 uur 's middags mijn urenstaat", { frequency: "weekly", weekday: 5, localTime: "17:00" }],
     ["Co piątek o 6 wieczorem wysyłaj moje godziny", { frequency: "weekly", weekday: 5, localTime: "18:00" }],
     ["Varje fredag klockan 6 på kvällen skicka min tidrapport", { frequency: "weekly", weekday: 5, localTime: "18:00" }],
-    // Morning or evening was not said, and a greeting does not say it.
+    // Morning or evening was not said, or two different things were.
     ["Every Friday at 5 send my hours report", { frequency: "weekly", weekday: 5, localTime: null }],
-    ["Good morning, every Friday at 5 send my hours report", { frequency: "weekly", weekday: 5, localTime: null }],
-    ["Jeden Freitag um halb 9 Uhr schick meinen Stundenzettel", { frequency: "weekly", weekday: 5, localTime: null }],
-    ["Every Friday at 8:00 or 17:00 send my hours report", { frequency: "weekly", weekday: 5, localTime: null }],
-    // A repetition the schedule cannot keep is not turned into another one.
-    ["Kas dvi savaites penktadieniais siųsk mano valandų ataskaitą", { frequency: null, weekday: null, localTime: null }],
-    ["Every Monday and Friday send my hours report", { frequency: null, weekday: null, localTime: null }],
-    ["Every weekday send my hours report", { frequency: null, weekday: null, localTime: null }],
-    ["Send my hours report on the last Friday of every month", { frequency: null, weekday: null, localTime: null }],
-    // Asking to send, although "don't" and "stop" are in the sentence.
-    ["Don't forget to send my hours report every Friday", { frequency: "weekly", weekday: 5, localTime: null }],
-    ["Send my hours report every Friday until I stop", { frequency: "weekly", weekday: 5, localTime: null }],
+    ["Every Friday at 8 send my hours report at 17:00", { frequency: "weekly", weekday: 5, localTime: null }],
+    ["Every Monday submit my hours every Friday", { frequency: null, weekday: null, localTime: null }],
+    ["Kiekvieną trečiadienį 8:30 siųsk mano valandų ataskaitą", { frequency: "weekly", weekday: 3, localTime: "08:30" }],
+    ["Каждую неделю в пятницу в 17:00 отправляй мои часы", { frequency: "weekly", weekday: 5, localTime: "17:00" }],
   ])("%s", (sentence, expected) => {
     expect(classifyIntent(sentence).intent).toBe("hours-report-schedule");
     expect(readHoursReportSchedule(sentence)).toEqual({ stop: false, ...expected });
@@ -176,9 +221,16 @@ describe("what the sentence says about the schedule", () => {
     "Perstok kas savaitę siųsti mano ataskaitą",
     "Nebenoriu, kad kas savaitę būtų siunčiama mano valandų ataskaita",
     "I no longer want to send my hours every week",
+    "Hör auf, meinen Stundenzettel zu schicken",
   ])("a request to switch it off is never read as a new schedule: %s", (sentence) => {
     expect(classifyIntent(sentence).intent).toBe("hours-report-schedule");
     expect(readHoursReportSchedule(sentence).stop).toBe(true);
+  });
+
+  it("a message outside the shapes fills nothing in, whoever routed it here", () => {
+    expect(readHoursReportSchedule("Every Friday send my hours report, I start at 7:00")).toEqual({
+      stop: false, frequency: null, weekday: null, localTime: null,
+    });
   });
 });
 
@@ -239,12 +291,25 @@ describe("the card", () => {
     expect(unsaid).not.toMatch(/value="(?:monthly|weekly|09:00)" selected|value="09:00"/);
     expect(unsaid).toContain('value="Europe/Riga"');
     expect(button(unsaid)).toContain('disabled=""');
+    // The schedule that is on, which the save would replace.
+    expect(unsaid).toMatch(/hours-report-active"[^>]*>schedule\.enabled: schedule\.monthly · 09:00</);
 
     // The day is still open: "every week" names none.
     const weekly = await card("Every week at 17:00 send my hours report");
     expect(weekly).toContain('<option value="0" selected="">—</option>');
     expect(button(weekly)).toContain('disabled=""');
     expect(button(await card("Every Friday at 17:00 send my hours report"))).not.toContain('disabled=""');
+  });
+
+  it("a schedule that is off is not shown as one that is on", async () => {
+    m.schedules.mockResolvedValue({
+      available: true, templates: [TEMPLATE_B],
+      schedules: [{
+        organization_id: "org-b", definition_id: "t-b", enabled: false, frequency: "weekly",
+        weekday: 5, local_time: "17:00:00", time_zone: "Europe/Riga",
+      }],
+    });
+    expect(await card("Every month send my hours report")).not.toContain("hours-report-active");
   });
 
   it("the active organization without a published template: says so, and offers no save", async () => {

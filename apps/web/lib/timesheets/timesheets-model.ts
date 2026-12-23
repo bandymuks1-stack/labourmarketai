@@ -1,4 +1,5 @@
 import { csvExportCell, exportFileSlug } from "@/lib/projects/operations-report";
+import { weekdayName } from "@/lib/time/display";
 
 /**
  * Pure timesheet model (functional completion train V2, audit WORK section —
@@ -558,4 +559,17 @@ export function timesheetNoticeForOutcome(outcome: string): TimesheetNotice {
     default:
       return "error";
   }
+}
+
+/** One report schedule's setting in words: "Weekly · Friday · 17:00". */
+export function scheduleSettingLine(
+  t: (key: `schedule.${"daily" | "weekly" | "monthly"}`) => string,
+  s: { frequency: "daily" | "weekly" | "monthly"; weekday: number; local_time: string },
+  locale: string,
+): string {
+  return [
+    t(`schedule.${s.frequency}`),
+    ...(s.frequency === "weekly" ? [weekdayName(s.weekday, locale)] : []),
+    s.local_time.slice(0, 5),
+  ].join(" · ");
 }

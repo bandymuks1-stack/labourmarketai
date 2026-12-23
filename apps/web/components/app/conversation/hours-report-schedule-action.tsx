@@ -12,8 +12,10 @@ import type { HoursReportDraft } from "@/lib/conversation/hours-report-statement
  *
  * How often, which day and at what time are filled in only when the sentence
  * said them; otherwise the person chooses, and until then nothing can be
- * saved. The recipients and time zone start from the saved schedule. The consent line, the recipients and the button
- * are the timesheets form's, and nothing is saved before the press.
+ * saved. The recipients and time zone start from the saved schedule; one that
+ * is on is shown, because saving replaces it. The consent line, the recipients
+ * and the button are the timesheets form's, and nothing is saved before the
+ * press.
  */
 
 const FIELD =
@@ -48,7 +50,9 @@ export function HoursReportScheduleAction({
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [dismissed, setDismissed] = useState(false);
 
-  const templates = organizations.find((o) => o.id === form.organizationId)?.templates ?? [];
+  const organization = organizations.find((o) => o.id === form.organizationId);
+  const templates = organization?.templates ?? [];
+  const active = organization?.saved?.active;
   const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
 
   const complete =
@@ -107,6 +111,11 @@ export function HoursReportScheduleAction({
         ) : (
           <p className="w-full text-basis font-semibold text-text-primary">{organizations[0].name}</p>
         )}
+        {active ? (
+          <p className="w-full text-support text-text-primary" data-testid="conversation-hours-report-active">
+            {active}
+          </p>
+        ) : null}
         {templates.length > 0 ? (
           <>
             <label className="flex flex-col gap-1 text-meta text-text-muted">
