@@ -42,6 +42,7 @@ import { looksSwedish } from "@/lib/structuring/looks-swedish";
 import { SV_WORD_NUMBER_SOURCE, WORD_NUMBER_SOURCE } from "@/lib/structuring/word-numbers";
 import { CAPABILITY_DOOR_PATTERNS, CAPABILITY_DOOR_WEIGHT } from "./capability-doors";
 import { isHoursReportScheduleRequest } from "./hours-report-statement";
+import { readHousingRequest } from "@/lib/conversation/housing-request";
 import { HELP_TOPICS } from "./product-help-topics";
 import { mapPlaceAndMonthSaid } from "./map-request";
 
@@ -100,6 +101,8 @@ export type ConversationIntent =
    * marketplace surfaces that already exist.
    */
   | "find-partners"
+  /** "Reikia kambario Osle" / "Būstas brigadai" — the speaker looks for HOUSING: the market search with the category accommodation (housing-request.ts), never a worker need. */
+  | "find-housing"
   /** "Kaip pridėti žmogų?" / "Kur mano valandos?" — HOW to use the product, answered in words with the door that does it (product-help-topics.ts). */
   | "product-help"
   /** "Kokių naujų darbų man atsirado?" — the NEW ads that fit the person's own preferences, over the one job-alert matching (new-jobs.ts). */
@@ -4609,6 +4612,27 @@ const PROJECT_LIST_MIN_SCORE = 6;
 /** A where-question, folded: the one question a list cannot answer. */
 const WHERE_RE = /(?:^|\s)(kur|where|где|wo|waar|gdzie)(?=\s|$|[?.,!])/u;
 
+/** What outranks a request for housing said in the same message. */
+const OUTRANKS_HOUSING: ReadonlySet<ConversationIntent> = new Set<ConversationIntent>([
+  "need-workers",
+  "find-workers",
+  "find-work",
+  "need-service",
+  "offer-capacity",
+  "create-project",
+]);
+/** A single matched word ("brigad", 2) is a mention, not a request. */
+const OUTRANKS_HOUSING_MIN_SCORE = 3;
+
+/** "… ir 12 suvirintojų" has no verb of its own: it is read with the one the
+ *  message asked with, too. Each reading is shorter than the message. */
+function asksForMoreThanHousing(seek: string, also: string): boolean {
+  return [also, `${seek} ${also}`].some((said) => {
+    const { intent, score } = classifyIntent(said);
+    return OUTRANKS_HOUSING.has(intent) && score >= OUTRANKS_HOUSING_MIN_SCORE;
+  });
+}
+
 export function classifyIntent(text: string): IntentMatch {
   // Folded to base letters so a sentence typed WITHOUT diacritics — the norm
   // on most keyboards — reaches exactly the same intent as one typed with
@@ -4621,6 +4645,15 @@ export function classifyIntent(text: string): IntentMatch {
   // so it needs no weight and every other message is untouched.
   if (isHoursReportScheduleRequest(text)) {
     return { intent: "hours-report-schedule", score: 14, matched: ["hours-report-schedule"] };
+  }
+
+  // HOUSING LOOKED FOR (FN-6.22) — read from the sentence's shape, because the
+  // same words stand beside a worker need ("5 suvirintojų, būstas
+  // suteikiamas") and a job search ("darbo su būstu"), which keep their route:
+  // whatever else the message says is read by these same rules first.
+  const housing = readHousingRequest(text);
+  if (housing && !housing.rest.some((also) => asksForMoreThanHousing(housing.seek, also))) {
+    return { intent: "find-housing", score: 14, matched: ["find-housing"] };
   }
 
   // Asked ONCE, then answered in O(1) for every `noSeek` pattern below.
