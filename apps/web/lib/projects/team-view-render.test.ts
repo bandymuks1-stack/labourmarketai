@@ -10,6 +10,7 @@ vi.mock("@/lib/i18n/navigation", () => ({
   },
   useRouter: () => ({ push: () => {} }),
 }));
+vi.mock("@/lib/projects/actions", () => ({ setProjectPersonRoleAction: vi.fn() }));
 vi.mock("@/components/app/message-button", () => ({ MessageButton: () => createElement("button", null, "msg") }));
 
 import { ProjectTeamView } from "@/components/app/projects/team-view/project-team-view";
@@ -93,6 +94,22 @@ describe.each([...activeLocales])("the team by stage in %s", (locale) => {
     expect(html).toMatch(/<article[^>]*data-identity="assignment"/);
     expect(html).toMatch(/data-testid="identity-card-professions"[^>]*>.*?Mūrininkas/);
     expect(html).toMatch(/data-testid="stadium-player-teams"[^>]*>.*?Brigada/);
+  });
+  it("a directly assigned person's role is on the card and editable in the panel; without it neither exists", () => {
+    const panel = (p: TeamViewPerson) =>
+      wrap(locale, createElement(TeamPersonPanel, { id: "x", person: p, projectId: "p1", tasksHref: "/t", readinessLabels: labels, onClose: () => {} }));
+    const card = (p: TeamViewPerson) =>
+      wrap(locale, createElement(ProjectTeamView, { view: { ...view, people: [p] }, projectId: "p1", readinessLabels: labels, focusIds: null, needDoor: null }));
+    const stated = { ...person, projectRole: { assignmentId: "a1", role: "Virtuvės pamainos vyresnysis" } };
+    expect(card(stated)).toContain("Virtuvės pamainos vyresnysis");
+    expect(panel(stated)).toMatch(/<input[^>]*maxLength="80"[^>]*value="Virtuvės pamainos vyresnysis"/);
+    expect(panel(stated)).toContain(m.role);
+    // None stated yet: an empty field, and nothing extra on the card.
+    const none = { ...person, projectRole: { assignmentId: "a1", role: null } };
+    expect(panel(none)).toContain('data-testid="team-person-role"');
+    expect(card(none)).toBe(card(person));
+    // Not in the database yet, or only here through a team: no control at all.
+    expect(panel(person)).not.toContain("team-person-role");
   });
   it("the panel links no page the viewer may not open and never prints an unread figure as zero", () => {
     const html = wrap(

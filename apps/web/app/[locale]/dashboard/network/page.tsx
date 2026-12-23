@@ -23,6 +23,7 @@ import {
   readIncomingInvitationById,
   listMyEngagementsResult,
   listMySentInvitations,
+  listMyTeamLeadEngagements,
   searchPeopleAndCompanies,
 } from "@/lib/invitations/network";
 import { listMyTeamEnquiries } from "@/lib/company/team-enquiries";
@@ -201,6 +202,7 @@ export default async function NetworkPage({
   // The unnamed-organization phrases live with the switcher's vocabulary so
   // both surfaces say the same thing (owner walk 2026-09-07).
   const tChat = await getTranslations("conversation.chat");
+  const tTeams = await getTranslations("teamBrigades");
   const supabase = await createClient();
   const {
     data: { user },
@@ -338,6 +340,7 @@ export default async function NetworkPage({
       listMyTeamEnquiries(),
       getEmployerOwnerProfileId(),
       loadCanonicalDemand(),
+      listMyTeamLeadEngagements(),
     ]);
   const relationshipScreenRead = openArea ? null : readRelationshipScreen();
   relationshipScreenRead?.catch(() => {});
@@ -516,6 +519,7 @@ export default async function NetworkPage({
     // employer → person invitation. Composed from the ONE canonical demand
     // read (never a second `customer_requests` reader).
     canonicalDemand,
+    teamLeadEngagements,
     // Started beside the organization reads above; `openArea` returned before
     // this line, so the started read is always there.
   ] = await (relationshipScreenRead ?? readRelationshipScreen());
@@ -983,6 +987,11 @@ export default async function NetworkPage({
                   <span className="text-meta text-text-muted">
                     {t(`relationships.slug.${e.relationshipSlug}`)}
                   </span>
+                  {teamLeadEngagements.has(e.engagementId) && (
+                    <span className="text-meta text-text-muted" data-testid="network-engagement-team-lead">
+                      {tTeams("structure.lead")}
+                    </span>
+                  )}
                   {e.title && (
                     <span className="text-meta text-text-muted">{e.title}</span>
                   )}

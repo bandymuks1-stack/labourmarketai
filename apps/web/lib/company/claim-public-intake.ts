@@ -271,6 +271,9 @@ export async function claimPublicIntake(intakeId: string): Promise<ClaimIntakeRe
     return { ok: false, reason: "error" };
   }
 
+  // Saved into another draft, opened meanwhile: this one stayed empty.
+  if (draftId !== opened) await emptyDraftAgain(supabase, sessionUser.id, opened);
+
   // The country and the headcount live on the COLUMNS the wizard prefills
   // (`toDemandPrefill` reads `country` and `team_size`, not the payload): the
   // same owner-scoped stamp `saveDemandDraft` makes for the country. A failure

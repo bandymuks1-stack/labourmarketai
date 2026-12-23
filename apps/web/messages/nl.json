@@ -2545,7 +2545,7 @@
           }
         },
         "coordinationHeading": "Rolcoördinatie",
-        "coordinationBody": "Voorman-, ploegleider- en managerrollen zijn nog niet ingeschakeld. Ploegen stelt u op deze pagina samen.",
+        "coordinationBody": "Voorman-, ploegleider- en managerrollen met eigen rechten zijn nog niet ingeschakeld. Ploegen stelt u op deze pagina samen.",
         "coordinationNextAction": "Nodig hieronder werknemers uit en geef ieder een operationele rol.",
         "inviteEmailLabel": "E-mailadres",
         "inviteEmailPlaceholder": "bv. john@example.com",
@@ -7027,6 +7027,7 @@
       "assignmentActive": "Actieve toewijzing",
       "assignmentEnded": "Toewijzing beëindigd",
       "viaTeam": "via ploeg {team}",
+      "role": "Uw rol: {role}",
       "projectRestricted": "Projectdetails zijn momenteel niet voor u beschikbaar. Uw toewijzing blijft zichtbaar.",
       "journalCta": "Journaalinvoer schrijven",
       "chatCta": "Bericht sturen",
@@ -7830,6 +7831,7 @@
       "title": "Ploegstructuur",
       "scopeNote": "Toont de ploegen die u beheert en de actieve mensen van het bedrijf.",
       "kindTeam": "ploeg",
+      "lead": "Ploegleider",
       "teamEmpty": "Nog geen leden.",
       "company": "Bedrijf",
       "teamsCount": "{count, plural, one {ploeg} other {ploegen}}",
@@ -7850,6 +7852,11 @@
       "done": "Uit de ploeg verwijderd.",
       "notAllowed": "U kunt dit lid niet verwijderen.",
       "failed": "Verwijderen is mislukt. Probeer het opnieuw."
+    },
+    "memberRole": {
+      "label": "{name}: rol in de ploeg",
+      "member": "Lid",
+      "failed": "Kon niet opslaan. Probeer het opnieuw."
     }
   },
   "teamEnquiries": {
@@ -21345,6 +21352,10 @@
     "due": "uiterlijk {date}",
     "overdue": "te laat",
     "responsible": "Verantwoordelijk voor de fase: {stage}",
+    "role": "Rol op dit project",
+    "roleSave": "Opslaan",
+    "roleSaved": "Opgeslagen",
+    "roleFailed": "Kon niet opslaan. Probeer het opnieuw.",
     "close": "Sluiten",
     "recordedHere": "Geregistreerd op dit project",
     "confirmed": "Bevestigd {value}",

@@ -156,7 +156,7 @@ The owner ordered a read-only audit of every parked PR (cloud session, 2026-12-0
 | #3320 + #3230 | Company e-mails, request alerts, operator escalation | N | R4 (being merged into one mechanism on #3320's branch; #3230 superseded) | P1 | Then R2 |
 | #3626 | Respectful address in consent texts (lt, nl, pl) | N | R3 (owner and legal) | P1 | Before #3232 |
 | #3296 | Login form in server HTML | N | R3 (auth surface) | P1 | Owner approval |
-| #3912 | Team lead, team roles, project role (3.37, 3.38, 3.40) | N | R2 | P1 | Then one UI PR per row; close #3295 |
+| `feat/cc/team-and-project-roles` (#4202; replaces #3912 and #3295) | Team lead, team roles, project role (3.37, 3.38, 3.40) | N | R2 (decision taken 2026-11-30, item 12; code ready, migration not applied) | P1 | Draft PR, owner approval of the exact head, merge, apply, walk. The screens are in the same PR |
 | #3904 | Spoken languages beyond the interface locales; partial work-card stamp | N | R2 (two separate decisions) | P1 | Unblocks #3903's switches |
 | #3903 | Referral review decisions of 2026-12-02 | N | R1 (being refreshed; switches off) | P1 | Merge decision |
 | #3906 | Agency offer progress speed | N | R2 | P1 | SQL packet |
@@ -299,7 +299,7 @@ The owner ordered Codex to take over every open task without duplicating work. T
   three notice failures. Recheck the isolated journeys before release.
 - #4020 · `feat/cc/competence-registry-directions` · `3c374eb2c`. Migration
   safety GREEN locally. Resume the recognition suite and #4016 OI-167 cross-reference.
-- #3295 is superseded by #3912 after its approval. #3270 has a released
+- #3295 and #3912 are replaced by #4202. #3270 has a released
   replacement for navigation and residual #3269 work to carry forward.
 - Native reviews: `/root/wip_architecture` analysis PASS, 11:11:40–11:13:44 UTC;
   `/root/review_wip` initial FAIL, findings addressed, final NO_FINDINGS for
@@ -373,7 +373,7 @@ Binding until the owner changes them. Full text, conditions and parameters: priv
 | 9 | Plans (#2474) | A | not started: #2474 (RED draft) waits for the commercial order |
 | 10 | LMC credits (#2647) | A | deferred by decision: #2647 held |
 | 11 | Agencies (#3353) | A with conditions | waiting for owner: #3353 RED draft needs SQL and security proof for RED approval |
-| 12 | Teams and projects (#3289, #3295) | A, extended later | in progress: #3289 open; #3295 RED draft |
+| 12 | Teams and projects (#3289, #3295) | A, extended later | in progress: #3289 open; #4202 RED draft (replaces #3295) |
 | 13 | One organization, several activities | A | not started: planned with BUSINESS |
 | 14 | External profile links (#2471) | A | waiting for owner: #2471 RED draft (migration and consent text) |
 | 15 | AI and translation | A in stages | in progress: provider, spend and quotas checked; the #3166 cap value is the owner's; paid providers stay off |
