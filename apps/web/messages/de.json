@@ -2528,7 +2528,7 @@
           }
         },
         "coordinationHeading": "Rollenkoordination",
-        "coordinationBody": "Polier-, Brigadier- und Manager-Rollen sind noch nicht aktiviert. Teams stellen Sie auf dieser Seite zusammen.",
+        "coordinationBody": "Polier-, Brigadier- und Manager-Rollen mit eigenen Rechten sind noch nicht aktiviert. Teams stellen Sie auf dieser Seite zusammen.",
         "coordinationNextAction": "Laden Sie unten Arbeitskräfte ein und weisen Sie jeder eine Betriebsrolle zu.",
         "inviteEmailLabel": "E-Mail-Adresse",
         "inviteEmailPlaceholder": "z. B. john@example.com",
@@ -7008,6 +7008,7 @@
       "assignmentActive": "Aktive Zuweisung",
       "assignmentEnded": "Zuweisung beendet",
       "viaTeam": "über Team {team}",
+      "role": "Ihre Rolle: {role}",
       "projectRestricted": "Projektdetails sind für Sie derzeit nicht verfügbar. Ihre Zuweisung bleibt sichtbar.",
       "journalCta": "Journaleintrag schreiben",
       "chatCta": "Nachricht senden",
@@ -7810,6 +7811,7 @@
       "title": "Teamstruktur",
       "scopeNote": "Zeigt die Teams, die Sie verwalten, und die aktiven Personen des Unternehmens.",
       "kindTeam": "Team",
+      "lead": "Teamleiter",
       "teamEmpty": "Noch keine Mitglieder.",
       "company": "Unternehmen",
       "teamsCount": "{count, plural, one {Team} other {Teams}}",
@@ -7830,6 +7832,11 @@
       "done": "Aus dem Team entfernt.",
       "notAllowed": "Sie können dieses Mitglied nicht entfernen.",
       "failed": "Entfernen fehlgeschlagen. Bitte erneut versuchen."
+    },
+    "memberRole": {
+      "label": "{name}: Rolle im Team",
+      "member": "Mitglied",
+      "failed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut."
     }
   },
   "teamEnquiries": {
@@ -21313,6 +21320,10 @@
     "due": "fällig {date}",
     "overdue": "überfällig",
     "responsible": "Verantwortlich für die Phase: {stage}",
+    "role": "Rolle im Projekt",
+    "roleSave": "Speichern",
+    "roleSaved": "Gespeichert",
+    "roleFailed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "close": "Schließen",
     "recordedHere": "In diesem Projekt erfasst",
     "confirmed": "Bestätigt {value}",

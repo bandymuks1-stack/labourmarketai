@@ -825,6 +825,7 @@ export default async function CompanyPeoplePage({
                 invitationsApplied={teamBrigades.invitationsApplied}
                 detailsApplied={teamBrigades.detailsApplied}
                 enquiriesApplied={teamBrigades.enquiriesApplied}
+                rolesApplied={teamBrigades.rolesApplied}
                 disbanded={teamBrigades.disbanded ?? []}
                 workerIdByProfile={workerIdByProfile}
                 teamWorkHref={availableViews.work ? teamPeriodHref(currentOrg) : null}

@@ -321,6 +321,7 @@ export default async function ProjectStadiumPage({
     absences: teamFacts?.absences ?? null,
     photos: teamPeople?.photos ?? new Map<string, string | null>(),
     openable: teamPeople?.openable ?? null,
+    roles: teamPeople?.roles ?? null,
     bind: (href) => keepWorkspaceParam(href, currentOrg),
     bindMove: (href) => keepWorkspaceParam(href, moveWorkspace),
     completed: ops.project.status === "completed",
@@ -617,7 +618,9 @@ export default async function ProjectStadiumPage({
                                 {w.name}
                               </Link>
                             ),
-                            meta: positionLabel(w.workerId),
+                            meta: [teamPeople?.roles?.get(w.workerId)?.role, positionLabel(w.workerId)]
+                              .filter(Boolean)
+                              .join(" · "),
                           })),
                         },
                       ]

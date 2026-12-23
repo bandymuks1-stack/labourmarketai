@@ -59,6 +59,26 @@ function rootCountLine(html: string): string {
   return `${m[1]} ${m[2]}`;
 }
 
+describe("the team lead in the structure", () => {
+  it.each(LOCALES)("is named beside the person in %s, and nobody else is", async (locale) => {
+    reads.locale = locale;
+    const member = (n: number, teamRole?: "lead" | "member") => ({ engagementId: `e${n}`, profileId: `u${n}`, name: `Darbuotojas Nr. ${n}`, provenance: "direct" as const, ...(teamRole ? { teamRole } : {}) });
+    const html = renderToStaticMarkup(
+      await CompanyTeamStructure({
+        organizationName: "Pavyzdys UAB",
+        teams: [{ ...team(1), members: [member(1), member(2, "lead"), member(3, "member")] }],
+        roster: null,
+        scope: "company",
+        rosterReadLimit: 50,
+      }),
+    );
+    const lead = JSON.parse(readFileSync(join(WEB, "messages", `${locale}.json`), "utf8")).teamBrigades.structure.lead;
+    expect(html.split(`>${lead}<`)).toHaveLength(2);
+    expect(html.indexOf(`>${lead}<`)).toBeGreaterThan(html.indexOf("Darbuotojas Nr. 2"));
+    expect(html.indexOf(`>${lead}<`)).toBeLessThan(html.indexOf("Darbuotojas Nr. 3"));
+  });
+});
+
 describe("the team structure's team count", () => {
   it("is a counted noun: one team, several teams", async () => {
     expect(rootCountLine(await render("en", 1))).toBe("1 team");

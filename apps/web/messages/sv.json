@@ -2528,7 +2528,7 @@
           }
         },
         "coordinationHeading": "Rollkoordinering",
-        "coordinationBody": "Roller som arbetsledare, lagbas och chef är inte aktiverade ännu. Team sätter du ihop på den här sidan.",
+        "coordinationBody": "Roller som arbetsledare, lagbas och chef med egna rättigheter är inte aktiverade ännu. Team sätter du ihop på den här sidan.",
         "coordinationNextAction": "Bjud in arbetstagare nedan och ge var och en en operativ roll.",
         "inviteEmailLabel": "E-postadress",
         "inviteEmailPlaceholder": "t.ex. john@example.com",
@@ -7008,6 +7008,7 @@
       "assignmentActive": "Aktiv tilldelning",
       "assignmentEnded": "Tilldelning avslutad",
       "viaTeam": "via arbetslaget {team}",
+      "role": "Din roll: {role}",
       "projectRestricted": "Projektdetaljer är inte tillgängliga för dig just nu. Din tilldelning förblir synlig.",
       "journalCta": "Skriv journalinlägg",
       "chatCta": "Skicka meddelande",
@@ -7810,6 +7811,7 @@
       "title": "Teamstruktur",
       "scopeNote": "Visar teamen du leder och företagets aktiva personer.",
       "kindTeam": "arbetslag",
+      "lead": "Teamledare",
       "teamEmpty": "Inga medlemmar ännu.",
       "company": "Företag",
       "teamsCount": "{count, plural, one {arbetslag} other {arbetslag}}",
@@ -7830,6 +7832,11 @@
       "done": "Borttagen från teamet.",
       "notAllowed": "Du kan inte ta bort den här medlemmen.",
       "failed": "Det gick inte att ta bort. Försök igen."
+    },
+    "memberRole": {
+      "label": "{name}: roll i teamet",
+      "member": "Medlem",
+      "failed": "Det gick inte att spara. Försök igen."
     }
   },
   "teamEnquiries": {
@@ -21313,6 +21320,10 @@
     "due": "senast {date}",
     "overdue": "försenad",
     "responsible": "Ansvarig för etappen: {stage}",
+    "role": "Roll i projektet",
+    "roleSave": "Spara",
+    "roleSaved": "Sparat",
+    "roleFailed": "Det gick inte att spara. Försök igen.",
     "close": "Stäng",
     "recordedHere": "Registrerat i projektet",
     "confirmed": "Bekräftat {value}",

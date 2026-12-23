@@ -2528,7 +2528,7 @@
           }
         },
         "coordinationHeading": "Rollekoordinering",
-        "coordinationBody": "Roller som formand, sjakbejs og leder er ikke aktiveret endnu. Teams sammensættes på denne side.",
+        "coordinationBody": "Roller som formand, sjakbejs og leder med egne rettigheder er ikke aktiveret endnu. Teams sammensættes på denne side.",
         "coordinationNextAction": "Invitér arbejdstagere nedenfor, og giv hver af dem en operationel rolle.",
         "inviteEmailLabel": "E-mailadresse",
         "inviteEmailPlaceholder": "f.eks. john@example.com",
@@ -6547,6 +6547,7 @@
       "assignmentActive": "Aktiv tildeling",
       "assignmentEnded": "Tildeling afsluttet",
       "viaTeam": "via hold {team}",
+      "role": "Din rolle: {role}",
       "projectRestricted": "Projektdetaljer er ikke tilgængelige for dig lige nu. Din tildeling forbliver synlig.",
       "journalCta": "Skriv journalindlæg",
       "chatCta": "Send besked",
@@ -7349,6 +7350,7 @@
       "title": "Holdstruktur",
       "scopeNote": "Viser de hold, du leder, og virksomhedens aktive personer.",
       "kindTeam": "hold",
+      "lead": "Teamleder",
       "teamEmpty": "Ingen medlemmer endnu.",
       "company": "Virksomhed",
       "teamsCount": "{count, plural, one {hold} other {hold}}",
@@ -7369,6 +7371,11 @@
       "done": "Fjernet fra holdet.",
       "notAllowed": "Du kan ikke fjerne dette medlem.",
       "failed": "Kunne ikke fjerne. Prøv igen."
+    },
+    "memberRole": {
+      "label": "{name}: rolle på holdet",
+      "member": "Medlem",
+      "failed": "Kunne ikke gemme. Prøv igen."
     }
   },
   "teamEnquiries": {
@@ -20850,6 +20857,10 @@
     "due": "senest {date}",
     "overdue": "forsinket",
     "responsible": "Ansvarlig for etapen: {stage}",
+    "role": "Rolle på projektet",
+    "roleSave": "Gem",
+    "roleSaved": "Gemt",
+    "roleFailed": "Kunne ikke gemme. Prøv igen.",
     "close": "Luk",
     "recordedHere": "Registreret på projektet",
     "confirmed": "Bekræftet {value}",

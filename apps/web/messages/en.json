@@ -2528,7 +2528,7 @@
           }
         },
         "coordinationHeading": "Role coordination",
-        "coordinationBody": "Foreman, brigadier and manager roles are not enabled yet. Teams are formed on this page.",
+        "coordinationBody": "Foreman, brigadier and manager roles with their own rights are not enabled yet. Teams are formed on this page.",
         "coordinationNextAction": "Invite workers below and give each one an operations role.",
         "inviteEmailLabel": "Email address",
         "inviteEmailPlaceholder": "e.g. john@example.com",
@@ -7008,6 +7008,7 @@
       "assignmentActive": "Active assignment",
       "assignmentEnded": "Assignment ended",
       "viaTeam": "via team {team}",
+      "role": "Your role: {role}",
       "projectRestricted": "Project details are not available to you right now. Your assignment stays visible.",
       "journalCta": "Write a journal entry",
       "chatCta": "Message",
@@ -7810,6 +7811,7 @@
       "title": "Team structure",
       "scopeNote": "Shows the teams you manage and the company's active people.",
       "kindTeam": "team",
+      "lead": "Team lead",
       "teamEmpty": "No members yet.",
       "company": "Company",
       "teamsCount": "{count, plural, one {team} other {teams}}",
@@ -7830,6 +7832,11 @@
       "done": "Removed from the team.",
       "notAllowed": "You cannot remove this member.",
       "failed": "Could not remove. Try again."
+    },
+    "memberRole": {
+      "label": "{name}: role in the team",
+      "member": "Member",
+      "failed": "Could not save. Please try again."
     }
   },
   "teamEnquiries": {
@@ -21313,6 +21320,10 @@
     "due": "due {date}",
     "overdue": "overdue",
     "responsible": "Responsible for the stage: {stage}",
+    "role": "Role on this project",
+    "roleSave": "Save",
+    "roleSaved": "Saved",
+    "roleFailed": "Could not save. Please try again.",
     "close": "Close",
     "recordedHere": "Recorded on this project",
     "confirmed": "Confirmed {value}",
