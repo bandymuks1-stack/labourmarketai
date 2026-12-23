@@ -22,6 +22,8 @@ type Amount = { readonly hours: number; readonly dayUnits: number };
 
 /** An entry recorded on the project in another workspace, a team's for one. */
 export type TeamActEntry = {
+  /** `null` = the team door names nobody. */
+  readonly workerId: string | null;
   readonly work: EntryWorkTime;
   readonly review: ReviewResult;
   /** The organization's own hour records that point at the entry. */
@@ -40,8 +42,9 @@ export type AcceptanceAct = {
   readonly total: Amount;
   readonly leftOut: {
     readonly unconfirmed: Amount | null;
-    /** Confirmed, and not added: possibly the same work as the organization's
-     *  own record of that day, or recorded by a team in its own workspace. */
+    /** Confirmed, and not added: hours of an entry beyond the organization's
+     *  own confirmed record of that day, or recorded by a team in its own
+     *  workspace. */
     readonly otherConfirmed: Amount | null;
     /** Entries, confirmed or not, that state no duration: work, not "0 h". */
     readonly withoutDuration: number | null;
@@ -54,6 +57,55 @@ const add = (parts: readonly Amount[]): Amount => ({
   hours: sumHours(parts.map((p) => p.hours)),
   dayUnits: sumHours(parts.map((p) => p.dayUnits)),
 });
+
+type BesideEntry = {
+  readonly approved: boolean;
+  readonly amount: Amount;
+  readonly recordIds: readonly string[];
+  /** `null` = the person is not known, so no record of their day can answer. */
+  readonly personDay: string | null;
+};
+
+const personDay = (workerId: string, day: string): string => `${workerId}|${day}`;
+
+/**
+ * An entry is answered by the organization's records ON THIS PROJECT that point
+ * at it, then by its records of that person's day; the hours beyond them are
+ * left out and said. An entry that states no hours is answered while such a
+ * record has hours no other entry took: its own amount is never guessed.
+ */
+function leaveOutUnanswered(
+  entries: readonly BesideEntry[],
+  records: readonly CrewHoursRow[],
+  hoursLeft: Map<CrewHoursRow, number>,
+  leaveOut: (amount: Amount) => void,
+): void {
+  const byKey = new Map<string, CrewHoursRow[]>();
+  for (const r of records) {
+    for (const key of [...r.recordIds, personDay(r.workerId, r.day)]) byKey.set(key, [...(byKey.get(key) ?? []), r]);
+  }
+  const pointing = (e: BesideEntry) => e.recordIds.flatMap((id) => byKey.get(id) ?? []);
+  const sameDay = (e: BesideEntry) => (e.personDay === null ? [] : (byKey.get(e.personDay) ?? []));
+
+  const rest = new Map(entries.map((e) => [e, e.amount.hours]));
+  for (const answers of [pointing, sameDay]) {
+    for (const e of entries) {
+      for (const r of answers(e)) {
+        const taken = Math.min(rest.get(e)!, hoursLeft.get(r)!);
+        rest.set(e, sumHours([rest.get(e)!, -taken]));
+        hoursLeft.set(r, sumHours([hoursLeft.get(r)!, -taken]));
+      }
+    }
+  }
+  for (const e of entries) {
+    const answers = [...pointing(e), ...sameDay(e)];
+    const hours = rest.get(e)!;
+    if (answers.length === 0) leaveOut(e.amount);
+    else if (e.amount.hours > 0) {
+      if (hours > 0) leaveOut({ hours, dayUnits: 0 });
+    } else if (!answers.some((r) => hoursLeft.get(r)! > 0)) leaveOut(e.amount);
+  }
+}
 
 /** `team` = the entries of the period from other workspaces; `null` = not all
  *  could be read, so what is left out is unknown. */
@@ -72,30 +124,19 @@ export function buildAcceptanceAct(
   };
 
   const own = rows.filter((r) => r.projectId === projectId && r.confirmation !== "rejected");
-  const dayOf = (r: CrewHoursRow) => `${r.workerId}|${r.day}`;
   const recorded = own.filter((r) => r.source === "company");
-  const confirmed = recorded.filter((r) => r.confirmation === "approved");
-  // A journal entry the organization's own record ON THIS PROJECT points at, or
-  // one beside its record of that person's day, is answered by the record.
-  // Beside a record of another project or period, or when only the entry is
-  // confirmed, it is left out and said.
-  const recordedDays = new Set(recorded.map(dayOf));
-  const confirmedDays = new Set(confirmed.map(dayOf));
-  const recordedIds = new Set(recorded.flatMap((r) => r.recordIds));
-  const confirmedIds = new Set(confirmed.flatMap((r) => r.recordIds));
-  const pointedAt = (e: { readonly recordIds: readonly string[] }, ids: ReadonlySet<string>) =>
-    e.recordIds.some((id) => ids.has(id));
+  // Entries that may be the same work as the organization's own record.
+  const beside: BesideEntry[] = [];
 
   for (const row of own) {
     const amount: Amount = { hours: row.hours ?? 0, dayUnits: row.dayUnits };
-    if (row.confirmation !== "approved") {
-      const answered = recordedDays.has(dayOf(row)) || pointedAt(row, recordedIds);
-      if (row.notCounted === null || !answered) leaveOut(unconfirmed, amount);
+    const approved = row.confirmation === "approved";
+    if (row.notCounted !== null) {
+      beside.push({ approved, amount, recordIds: row.recordIds, personDay: personDay(row.workerId, row.day) });
       continue;
     }
-    if (row.notCounted !== null) {
-      const answered = confirmedDays.has(dayOf(row)) || pointedAt(row, confirmedIds);
-      if (!answered) leaveOut(otherConfirmed, amount);
+    if (!approved) {
+      leaveOut(unconfirmed, amount);
       continue;
     }
     if (!statesAmount(amount)) {
@@ -110,12 +151,24 @@ export function buildAcceptanceAct(
   }
   for (const entry of team ?? []) {
     if (entry.review === "rejected") continue;
-    const approved = entry.review === "approved";
-    if (pointedAt(entry, approved ? confirmedIds : recordedIds)) continue;
-    leaveOut(approved ? otherConfirmed : unconfirmed, {
-      hours: entry.work.totalHours,
-      dayUnits: entry.work.totalDayUnits,
+    beside.push({
+      approved: entry.review === "approved",
+      amount: { hours: entry.work.totalHours, dayUnits: entry.work.totalDayUnits },
+      recordIds: entry.recordIds,
+      personDay: entry.workerId === null ? null : personDay(entry.workerId, entry.work.day),
     });
+  }
+
+  // The records answer for as many hours as they state. An approved entry is
+  // answered by confirmed records only, an unconfirmed one by what is left of any.
+  const hoursLeft = new Map(recorded.map((r) => [r, r.hours ?? 0]));
+  for (const approved of [true, false]) {
+    leaveOutUnanswered(
+      beside.filter((e) => e.approved === approved),
+      approved ? recorded.filter((r) => r.confirmation === "approved") : recorded,
+      hoursLeft,
+      (amount) => leaveOut(approved ? otherConfirmed : unconfirmed, amount),
+    );
   }
 
   const lines = [...groups.values()]

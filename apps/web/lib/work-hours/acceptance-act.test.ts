@@ -74,7 +74,13 @@ const row = (p: Partial<CrewHoursRow> = {}): CrewHoursRow => ({
   recordIds: [],
   ...p,
 });
-const teamEntry = (hours: number | null, review: ReviewResult, recordIds: string[] = []): TeamActEntry => ({
+const teamEntry = (
+  hours: number | null,
+  review: ReviewResult,
+  recordIds: string[] = [],
+  workerId: string | null = null,
+): TeamActEntry => ({
+  workerId,
   review,
   recordIds,
   work: deriveEntryWorkTime({
@@ -170,6 +176,56 @@ describe("what the act counts", () => {
     // The record is not in this act (another period), or is not confirmed: said.
     expect(act(row({ day: "2026-12-02" }), entry).leftOut.otherConfirmed?.hours).toBe(8);
     expect(act({ ...record, confirmation: "recorded" }, entry).leftOut.otherConfirmed?.hours).toBe(8);
+  });
+
+  describe("hours of an entry beyond the company's record of that person's day", () => {
+    const entry = (hours: number | null, p: Partial<CrewHoursRow> = {}) =>
+      row({ source: "journal", site: "", notCounted: "companyRecord", hours, ...p });
+    const said = (a: ReturnType<typeof act>) => [
+      a.total.hours,
+      a.leftOut.otherConfirmed?.hours,
+      a.leftOut.unconfirmed?.hours,
+      a.leftOut.withoutDuration,
+    ];
+
+    it("confirmed 8 h beside a record of 4 h: 4 h counted, the other 4 h said", () => {
+      expect(said(act(row({ hours: 4 }), entry(8)))).toEqual([4, 4, 0, 0]);
+      // By person and day: two entries and two records are compared as sums.
+      expect(said(act(row({ hours: 4 }), row({ site: "B", hours: 2 }), entry(5), entry(2.25)))).toEqual([6, 1.25, 0, 0]);
+      // Also when the record points at the entry from another day.
+      const record = row({ day: "2026-12-02", hours: 4, recordIds: ["a1"] });
+      expect(said(act(record, entry(8, { recordIds: ["a1"] })))).toEqual([4, 4, 0, 0]);
+    });
+
+    it("a record of more hours, another person's or another day's covers nothing extra", () => {
+      expect(said(act(row({ hours: 8 }), entry(4)))).toEqual([8, 0, 0, 0]);
+      expect(said(act(row({ hours: 4 }), row({ workerId: "w2" }), row({ day: "2026-12-02" }), entry(8)))).toEqual([20, 4, 0, 0]);
+    });
+
+    it("unconfirmed entries are compared with what the confirmed ones left of the records", () => {
+      const awaiting = { confirmation: "awaiting" } as const;
+      expect(said(act(row({ hours: 4 }), entry(8, awaiting)))).toEqual([4, 0, 4, 0]);
+      expect(said(act(row({ hours: 4 }), entry(3, awaiting), entry(4)))).toEqual([4, 0, 3, 0]);
+      // The unconfirmed record says its own 4 h, the entry the 4 h beyond it.
+      expect(said(act(row({ hours: 4, confirmation: "recorded" }), entry(8, awaiting)))).toEqual([0, 0, 8, 0]);
+    });
+
+    it("an unknown duration is no number of hours, and days are not turned into hours", () => {
+      expect(said(act(row({ hours: 4 }), entry(null)))).toEqual([4, 0, 0, 0]);
+      expect(act(row({ hours: 4 }), entry(null, { dayUnits: 1 })).leftOut.otherConfirmed).toEqual(NONE);
+      // The record's hours are another entry's work: this one is left out, said as unknown.
+      expect(said(act(row({ hours: 4 }), entry(8), entry(null)))).toEqual([4, 4, 0, 1]);
+    });
+
+    it("a team's readable entry is matched by person and day; an opaque one stays said", () => {
+      const withTeam = (...team: TeamActEntry[]) =>
+        said(buildAcceptanceAct("p1", [row({ day: "2026-12-02" })], team));
+      expect(withTeam(teamEntry(8, "approved", [], "w1"))).toEqual([8, 0, 0, 0]);
+      expect(withTeam(teamEntry(10, "approved", [], "w1"))).toEqual([8, 2, 0, 0]);
+      expect(withTeam(teamEntry(8, "submitted", [], "w1"))).toEqual([8, 0, 0, 0]);
+      expect(withTeam(teamEntry(8, "approved", [], "w2"))).toEqual([8, 8, 0, 0]);
+      expect(withTeam(teamEntry(8, "approved"))).toEqual([8, 8, 0, 0]);
+    });
   });
 });
 
@@ -312,6 +368,14 @@ describe("GET operations/report?format=act", () => {
     tables.journal_entries = [entryRow("t1", "2026-12-02", 8, true)];
     tables.work_hour_allocations = [{ id: "a1", organization_id: "org", journal_entry_id: "t1", status: "recorded" }];
     expect(JSON.stringify(await sheetOf(await get("format=act")))).not.toContain("act.leftOut");
+  });
+
+  it("a readable team entry of a person and day the company recorded is not left-out work; an opaque one is said", async () => {
+    tables.journal_entries = [entryRow("t1", "2026-12-01", 8, true, { worker_id: "w1" })];
+    expect(JSON.stringify(await sheetOf(await get("format=act")))).not.toContain("act.leftOut");
+    tables.journal_entries = [];
+    teamDoor.data = [teamRow("t1", "2026-12-01", 8, true)];
+    expect(await sheetOf(await get("format=act"))).toContainEqual(["act.otherConfirmed", "", "", 8, ""]);
   });
 
   it("the number of entries without a duration never stands in the hours column", async () => {

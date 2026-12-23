@@ -55,8 +55,8 @@ export async function readAcceptanceAct(
   const inPeriod = countedOnce(entries.rows)
     .filter((r) => r.engagement?.organization_id !== organizationId)
     .map((r) => ({
-      // The team door's keys are opaque: no hour record can be matched to them.
-      opaque: !r.engagement,
+      // The team door's rows are opaque: no person, and a key no hour record holds.
+      workerId: r.worker_id ?? null,
       correctionOf: r.correction_of ?? null,
       work: deriveEntryWorkTime({
         entryId: r.id,
@@ -75,7 +75,9 @@ export async function readAcceptanceAct(
       const recordsOf = await readRecordsOfEntries(
         supabase,
         organizationId,
-        inPeriod.filter((e) => !e.opaque).map((e) => ({ entryId: e.work.entryId, correctionOf: e.correctionOf })),
+        inPeriod
+          .filter((e) => e.workerId !== null)
+          .map((e) => ({ entryId: e.work.entryId, correctionOf: e.correctionOf })),
       );
       team = inPeriod.map((e) => ({ ...e, recordIds: recordsOf.get(e.work.entryId) ?? [] }));
     } catch (e) {
