@@ -231,7 +231,8 @@ export async function readDurableNotifications(
 > {
   const supabase = await createServerClient();
   // `undefined` falls through to the reader's own FEED_LIMIT default.
-  const feed = await readMyNotificationEvents(supabase, limit);
+  // No surface shows an unread number, so its count query is not issued.
+  const feed = await readMyNotificationEvents(supabase, limit, { unreadTotal: false });
   if (feed.kind === "feature_unavailable") return { kind: "feature_unavailable" };
   if (feed.kind !== "ready") return { kind: "error" };
   return {
