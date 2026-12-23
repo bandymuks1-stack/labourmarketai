@@ -173,14 +173,16 @@ export async function countManagedProjects(
 }
 
 /** What one figure of the reports lists: one status of the working list, the
- *  rows in no listed status, or active and finished together. */
-export const MANAGED_PROJECT_VIEWS = ["draft", "live", "paused", "other", "all"] as const;
+ *  rows in no listed status, or active and finished together. `responsible` =
+ *  every project that names the caller as its responsible person. */
+export const MANAGED_PROJECT_VIEWS = ["draft", "live", "paused", "other", "all", "responsible"] as const;
 export type ManagedProjectView = (typeof MANAGED_PROJECT_VIEWS)[number];
 
 /** Filters in the query, so a page and its count hold the same projects. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function inProjectView(query: any, view: ManagedProjectView) {
+function inProjectView(query: any, view: ManagedProjectView, callerId: string) {
   if (view === "all") return query;
+  if (view === "responsible") return query.eq("responsible_profile_id", callerId);
   if (view === "other") return query.or(`status.is.null,status.not.in.(${PROJECT_STATUSES.join(",")})`);
   return query.eq("status", view);
 }
@@ -191,8 +193,12 @@ export async function countManagedProjectView(
   organizationId: string | null | undefined,
 ): Promise<number | undefined> {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return undefined;
   const all = asAny(supabase).from("projects").select("id", { count: "exact", head: true }).neq("record_state", "duplicate");
-  const res = await inProjectView(organizationId ? all.eq("organization_id", organizationId) : all, view);
+  const res = await inProjectView(organizationId ? all.eq("organization_id", organizationId) : all, view, user.id);
   return !res.error && typeof res.count === "number" ? res.count : undefined;
 }
 
@@ -280,7 +286,7 @@ export async function listManagedProjectsResult(
     const q = opts.organizationId ? all.eq("organization_id", opts.organizationId) : all;
     const ordered = (
       opts.view
-        ? inProjectView(q, opts.view)
+        ? inProjectView(q, opts.view, user.id)
         : completed
           ? q.eq("status", "completed")
           : q.or("status.is.null,status.neq.completed")

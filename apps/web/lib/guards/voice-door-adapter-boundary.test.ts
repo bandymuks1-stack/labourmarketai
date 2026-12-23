@@ -16,7 +16,9 @@ const read = (p: string) => readFileSync(join(WEB, p), "utf8");
 const VOICE_DOOR_FILES = [
   "components/app/voice/voice-capture-panel.tsx",
   "components/app/voice-journal-recorder.tsx",
+  "components/app/voice/voice-door.tsx",
   "lib/voice/capture-model.ts",
+  "lib/voice/browser-dictation.ts",
   "lib/voice/upload-client.ts",
 ];
 
@@ -69,12 +71,21 @@ describe("the generic voice door over the typed chat spine", () => {
     }
   });
 
-  it("the microphone is one persistent composer control, rendered only when the service exists", () => {
+  it("the microphone is one persistent composer control, rendered only with a speech server or browser dictation", () => {
     const composer = read("components/app/conversation/chat/composer.tsx");
     expect(composer).toMatch(/onVoice && \(/);
     expect(composer).toMatch(/data-testid="composer-voice"/);
     expect(composer).toMatch(/size-11/);
     expect(chat()).toMatch(/onVoice=\{voiceAvailable \? openVoiceDoor : undefined\}/);
+    // A configured server always wins; browser dictation only once the server
+    // has answered that there is none (an unknown answer shows no microphone).
+    expect(chat()).toMatch(
+      /voiceService === true \|\| \(voiceService === false && isBrowserDictationSupported\(\)\)/,
+    );
+    expect(chat()).toMatch(/serviceConfigured=\{voiceService === true\}/);
+    // …and its texts are the chat's: "Send", no promise of a journal entry
+    // (lib/voice/voice-capture-panel-dictation.test.ts reads them).
+    expect(chat()).toMatch(/<VoiceCapturePanel\s+serviceConfigured=\{voiceService === true\}\s+target="chat"/);
   });
 
   it("speech-to-text needs a signed-in person, not a worker profile (actor-neutral; grants no authority)", () => {

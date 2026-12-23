@@ -35,7 +35,7 @@ vi.mock("react", async (orig) => {
   };
 });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
 const terms = vi.hoisted(() => vi.fn());
 const progress = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/company/team-offer-actions", () => ({
@@ -52,7 +52,7 @@ import { OfferAnswerStatus } from "@/components/app/offer-answers-kept";
 type El = { props?: Record<string, unknown> & { children?: unknown } };
 const render = (offerStatus: "offered" | "accepted") => {
   hooks.at = 0;
-  const el = TeamOfferTerms({ offerId: "o1", offerStatus, canAgree: true }) as unknown as El;
+  const el = TeamOfferTerms({ offerId: "o1", offerStatus, canAgree: true, workCountry: null }) as unknown as El;
   for (const f of hooks.effects.splice(0)) f();
   return el;
 };
@@ -95,6 +95,12 @@ describe("the terms box, mounted before the offer was accepted", () => {
     if (!stayOpen) toggle(el, true);
     await settle();
     expect(find(render("accepted"), CONFIRM)).not.toBeNull();
+  });
+
+  it.each([[" de ", "/en/labour-market/de"], ["GE", null], [null, null]])("the need's work country %s opens its requirements page only where one exists (6.12)", (workCountry, href) => {
+    hooks.at = 0;
+    const el = TeamOfferTerms({ offerId: "o1", offerStatus: "offered", canAgree: true, workCountry }) as unknown as El;
+    expect(find(el, "team-offer-terms-country-o1")?.props?.href ?? null).toBe(href);
   });
 
   it("a read still running when it is accepted does not win over the new one", async () => {

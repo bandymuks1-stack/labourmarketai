@@ -1127,6 +1127,7 @@
     "ctaStartFree": "Start free in your organization account",
     "ctaCreateAccount": "Loo konto",
     "ctaOrder": "Telli {plan}",
+    "ctaInvoice": "Maksa arvega",
     "ctaSubscribe": "Aktiveeri organisatsiooni kontol",
     "priceState": {
       "owner_confirmed": "Hinnad on kinnitatud. Sellel lehel midagi ei võeta."
@@ -2095,6 +2096,7 @@
       "label": "Aktiivsed või lõpetatud projektid",
       "active": "Aktiivsed",
       "archived": "Lõpetatud",
+      "responsible": "Minu vastutus",
       "empty": "Lõpetatud projekte veel pole.",
       "partial": "Kuvatakse uusimad {shown} kokku {total}-st.",
       "range": "Kuvatakse {from}–{to} / {total}.",
@@ -3185,6 +3187,7 @@
     }
   },
   "marketplace": {
+    "experienceCta": "Kirjelda kogemust",
     "acceptedNextNotYet": "Teenusepäringute puhul ei saa veel ostjale pakkumist saata, töö edenemist jälgida ega tööaruannet koostada.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
@@ -3654,6 +3657,7 @@
       "empty": "Vaatluste hoidla on lubatud, kuid ridu veel pole.",
       "readError": "Vaatluste hoidlat ei õnnestunud lugeda. Kontrollige serveri logisid.",
       "unknownValue": "teadmata",
+      "superseded": "Asendatud {at}",
       "field": {
         "id": "Vaatluse ID",
         "hash": "Sisu räsi",
@@ -9104,6 +9108,23 @@
         "from": "Alates",
         "to": "Kuni",
         "failed": "Tunde ei õnnestunud lugeda. Proovige uuesti.",
+        "act": {
+          "download": "Laadi alla tööde vastuvõtmise akt",
+          "empty": "Teie organisatsioonil ei ole sellel perioodil kinnitatud tunde, mida saaks akti lisada.",
+          "title": "Tööde vastuvõtmise akt",
+          "contractor": "Töövõtja",
+          "customer": "Tellija",
+          "period": "Periood",
+          "people": "Töötajate arv",
+          "total": "Kokku",
+          "leftOut": "Selles aktis ei kajastu",
+          "unconfirmed": "Kinnitamata tunnid",
+          "otherConfirmed": "Projekti muud kinnitatud tunnid",
+          "withoutDuration": "Kirjed ilma kestuseta",
+          "name": "Nimi ja ametikoht",
+          "signature": "Allkiri",
+          "signedOn": "Kuupäev"
+        },
         "file": {
           "columns": {
             "worker": "Töötaja",

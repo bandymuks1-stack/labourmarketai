@@ -104,8 +104,10 @@ it("the server's HTML answers by itself: one form, two submits, no version fille
   } as unknown as ReceivedTeamOffer;
   const html = renderToStaticMarkup(
     createElement(NextIntlClientProvider, { locale: "en", messages: en, timeZone: "UTC" } as never,
-      createElement(TeamOffersReceived, { requestId: "r", offers: [{ offer, match: null }], projects: [], needOpen: true })),
+      createElement(TeamOffersReceived, { requestId: "r", offers: [{ offer, match: null }], projects: [], needOpen: true, workCountry: "LT" })),
   );
+  // 6.12: the need's work country reaches the terms box of the receiving side.
+  expect(html).toMatch(new RegExp(`<a(?=[^>]*data-testid="team-offer-terms-country-${OFFER}")(?=[^>]*href="/en/labour-market/lt")`));
   const form = html.split("<form").find((f) => f.includes("team-offer-accept-"))!;
   expect(form).toBeDefined();
   expect(form).toMatch(/name="expectedVersion"[^>]*value=""/);

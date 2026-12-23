@@ -36,7 +36,7 @@ probe() { # a route must refuse a call without the secret
   [ "$noauth" = "401" ] || { echo "STOP: /api/cron/$1 without secret answered $noauth (expected 401)"; exit 1; }
   echo "$1: unauthenticated=401 OK"
 }
-ALL="weekly-digest commercial-handoffs job-alerts privacy-erasure forecast-recompute timesheet-reports"
+ALL="weekly-digest commercial-handoffs job-alerts privacy-erasure forecast-recompute timesheet-reports eurostat-import"
 [ "$MODE" != "--billing" ] || ALL=""
 for r in $ALL; do
   grep -q " $r\$" "$SRC" || { echo "STOP: $r not scheduled in $SRC"; exit 1; }
@@ -51,7 +51,7 @@ else OUT=$(cat "$SRC"); fi
 if [ "$PAY" = on ]; then echo "billing-recovery: scheduled (payments are on)"
 else echo "$OFF_NOTE"; fi
 if [ "$MODE" = "--dry-run" ]; then echo "dry-run OK: nothing installed (authenticated calls are made only on install)"; exit 0; fi
-ROUTES="commercial-handoffs job-alerts privacy-erasure forecast-recompute timesheet-reports"
+ROUTES="commercial-handoffs job-alerts privacy-erasure forecast-recompute timesheet-reports eurostat-import"
 [ "$PAY" = off ] || ROUTES="$ROUTES billing-recovery"
 if [ "$MODE" = "--billing" ]; then
   LINE=$(printf '%s\n' "$OUT" | grep -v '^#' | grep ' billing-recovery$')
