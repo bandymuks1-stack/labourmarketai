@@ -32,6 +32,7 @@ import {
   splitForTranslation,
   translationEnvelope,
   vacancyTranslationEnvelope,
+  type TranslationPair,
   type VacancyTranslationItem,
 } from "./mt-envelope";
 
@@ -68,18 +69,24 @@ export function libretranslateEgressProfile(): {
   };
 }
 
-const MODEL = "libretranslate-argos";
+export const LIBRETRANSLATE_MODEL = "libretranslate-argos";
 /** One request's ceiling; a longer text is sent in pieces. */
 const REQUEST_TIMEOUT_MS = 8000;
 
 type Failure = Extract<AiCompletionResult, { status: "error" }>;
 type Pair = { readonly url: string; readonly source: string; readonly target: string };
 
+/** Whether the engine has both languages. An unknown source is auto-detected. */
+export function libretranslateServes({ source, target }: TranslationPair): boolean {
+  const has = (code: string) => SUPPORTED.has(CODE[code] ?? code);
+  return has(target) && (source === null || has(source));
+}
+
 /** Resolve the language pair, or the honest refusal for one it does not serve. */
 function languagePair(url: string, rawSource: string | null, rawTarget: string): Pair | Failure {
   const target = CODE[rawTarget] ?? rawTarget;
   const source = rawSource ? (CODE[rawSource] ?? rawSource) : "auto";
-  if (!SUPPORTED.has(target) || (source !== "auto" && !SUPPORTED.has(source))) {
+  if (!libretranslateServes({ source: rawSource, target: rawTarget })) {
     return {
       status: "error",
       code: "unsupported",
@@ -160,9 +167,9 @@ async function translateVacancy(
   }
   const pair = languagePair(url, source, target);
   if ("status" in pair) return pair;
-  // Just inside the caller's own ceiling, so an overrun ends here as a named
-  // failure and no request is left running behind an abandoned answer.
-  const deadline = Date.now() + cfg.timeoutMs * 0.9;
+  // The caller hands over what is left of its own ceiling (`run-core.ts`), so an
+  // overrun ends here as a named failure, with no request left running.
+  const deadline = Date.now() + cfg.timeoutMs;
   const translated: VacancyTranslationItem[] = [];
   for (const item of items) {
     const title = await translateInPieces(item.title, pair, deadline);
@@ -175,7 +182,7 @@ async function translateVacancy(
   return {
     status: "ok",
     provider: "libretranslate",
-    model: MODEL,
+    model: LIBRETRANSLATE_MODEL,
     raw: vacancyTranslationEnvelope({ items: translated, engine: "libretranslate" }),
     usage: undefined,
   };
@@ -202,7 +209,7 @@ export const libretranslateCompletionProvider: AiCompletionProvider = {
     return {
       status: "ok",
       provider: "libretranslate",
-      model: MODEL,
+      model: LIBRETRANSLATE_MODEL,
       raw: translationEnvelope({ translated, engine: "libretranslate" }),
       usage: undefined,
     };

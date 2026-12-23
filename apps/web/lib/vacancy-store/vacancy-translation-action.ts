@@ -24,12 +24,28 @@ import type {
  * The plan's quantity is part of the answer (2026-12-23): while the owner has set
  * none, every request ends as `not_configured`, so a working engine alone is not
  * a translation the reader can get.
+ *
+ * So is the ad's language: for a pair no engine has there is no button, and no
+ * note either, because "not switched on" would be untrue. The language is read
+ * from the ad itself, and only once there is a translation to offer.
  */
-export async function vacancyTranslationAvailabilityAction(): Promise<TranslationAvailabilityV1> {
-  const on = await aiTaskServableNow("translate_vacancy")
+export async function vacancyTranslationAvailabilityAction(
+  vacancyId: string,
+): Promise<TranslationAvailabilityV1> {
+  const offer = { evenIfResting: true };
+  const on = await aiTaskServableNow("translate_vacancy", undefined, offer)
     .then(async (servable) => servable && (await translationAllowance()).configured)
     .catch(() => false);
-  if (on) return { on: true };
+  if (on) {
+    const served = await (async () => {
+      const [target, supabase] = await Promise.all([getLocale(), createClient()]);
+      const found = await getPublicVacancyById(supabase, vacancyId);
+      if (found.status !== "ok") return false;
+      const languages = { source: found.vacancy.sourceLanguage, target };
+      return aiTaskServableNow("translate_vacancy", languages, offer);
+    })().catch(() => false);
+    return served ? { on: true } : { on: false, note: null };
+  }
   const t = await getTranslations("vacancySources.language");
   return { on: false, note: t("notSwitchedOn") };
 }

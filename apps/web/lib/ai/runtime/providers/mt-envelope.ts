@@ -35,6 +35,28 @@ export function readTranslationRequest(request: AiCompletionRequest): {
   return { text, target, source: src.length === 2 ? src : null };
 }
 
+/** The two languages of one translation; `source` null = not known. */
+export interface TranslationPair {
+  readonly source: string | null;
+  readonly target: string;
+}
+
+/** Any two locale codes in the two-letter form the engines are asked with. */
+export function translationPair(source: string | null | undefined, target: string): TranslationPair {
+  const code = (value: string) => value.trim().toLowerCase().slice(0, 2);
+  const from = code(source ?? "");
+  return { source: from.length === 2 ? from : null, target: code(target) };
+}
+
+/** The languages a translation request asks for, whichever task it is. */
+export function requestTranslationPair(request: AiCompletionRequest): TranslationPair {
+  const { source, target } =
+    request.agentKey === "vacancy_translation"
+      ? readVacancyTranslationRequest(request)
+      : readTranslationRequest(request);
+  return { source, target };
+}
+
 export function translationEnvelope(args: {
   translated: string;
   /** Provenance label, e.g. "libretranslate". */

@@ -3,7 +3,9 @@ import "server-only";
 import { readRequestHost } from "@/lib/config/request-host";
 import { getAiProviderStates, getAiRuntimeConfig } from "./runtime/config";
 import { taskEgressPossible } from "./runtime/egress-precheck";
-import { SECONDARY_TRANSLATION_PROVIDERS } from "./runtime/run-core";
+import { sharedProviderCooldown } from "./runtime/provider-cooldown";
+import { translationPair } from "./runtime/providers/mt-envelope";
+import { SECONDARY_TRANSLATION_PROVIDERS, engineCooldownKey } from "./runtime/run-core";
 import type { AiTaskType } from "./runtime/task-routing";
 
 /**
@@ -14,10 +16,28 @@ import type { AiTaskType } from "./runtime/task-routing";
  * ledger IO when no provider may receive the task. The dedicated translation
  * engines are counted only while the runtime is live: under `disabled` or
  * `mock` the dispatcher never reaches them. Tests mock this module.
+ *
+ * `languages`: the text's own language (null when unknown) and the reader's, so
+ * a pair no engine has is answered here and not by a run. `evenIfResting`
+ * answers whether the function exists at all, for a caller that offers it: an
+ * engine resting after a timeout is still switched on.
  */
-export async function aiTaskServableNow(task: AiTaskType): Promise<boolean> {
+export async function aiTaskServableNow(
+  task: AiTaskType,
+  languages?: { readonly source: string | null | undefined; readonly target: string },
+  opts: { readonly evenIfResting?: boolean } = {},
+): Promise<boolean> {
   const ctx = { requestHost: await readRequestHost() };
   const engines =
     getAiRuntimeConfig(ctx).state === "live" ? SECONDARY_TRANSLATION_PROVIDERS : [];
-  return taskEgressPossible(task, getAiProviderStates(ctx), undefined, engines);
+  return taskEgressPossible(
+    task,
+    getAiProviderStates(ctx),
+    undefined,
+    engines,
+    languages && translationPair(languages.source, languages.target),
+    (engineId) =>
+      !opts.evenIfResting &&
+      sharedProviderCooldown.activeFor(engineCooldownKey(engineId, task), Date.now()) !== null,
+  );
 }

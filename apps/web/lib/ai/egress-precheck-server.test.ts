@@ -41,6 +41,21 @@ describe("aiTaskServableNow and the self-hosted translation engine", () => {
     expect(await servable({ ...LIVE, ...ENGINE, AI_LIBRETRANSLATE_SELF_HOSTED: "false" })).toEqual([false, false]);
   });
 
+  it("no for a language the engine does not have, and while it rests after a timeout", async () => {
+    await servable({ ...LIVE, ...ENGINE });
+    const { aiTaskServableNow } = await import("./egress-precheck-server");
+    const { sharedProviderCooldown } = await import("./runtime/provider-cooldown");
+    expect(await aiTaskServableNow("translate_message", { source: "LT", target: "en" })).toBe(true);
+    expect(await aiTaskServableNow("translate_message", { source: null, target: "en" })).toBe(true);
+    expect(await aiTaskServableNow("translate_message", { source: "lt", target: "ka" })).toBe(false);
+    expect(await aiTaskServableNow("translate_vacancy", { source: "fi", target: "lt" })).toBe(false);
+
+    sharedProviderCooldown.noteFailure("engine:libretranslate:translate_message", "TIMEOUT", undefined, Date.now());
+    expect(await aiTaskServableNow("translate_message")).toBe(false);
+    expect(await aiTaskServableNow("translate_message", undefined, { evenIfResting: true })).toBe(true);
+    expect(await aiTaskServableNow("translate_vacancy")).toBe(true);
+  });
+
   it("no while the runtime is off: the dispatcher would never reach the engine", async () => {
     expect(await servable({ ...LIVE, ...ENGINE, AI_PROVIDER_MODE: "disabled" })).toEqual([false, false]);
   });

@@ -44,17 +44,22 @@ import { egressPermitted, type AiEgressGrant } from "./data-egress";
 import { sensitivityForTask, type AiDataSensitivity } from "./data-sensitivity";
 import { openaiCompletionProvider } from "./providers/openai";
 import { geminiCompletionProvider } from "./providers/gemini";
-import { deeplCompletionProvider, deeplConfigured } from "./providers/deepl";
+import { DEEPL_MODEL, deeplCompletionProvider, deeplConfigured, deeplServes } from "./providers/deepl";
 import {
+  LIBRETRANSLATE_MODEL,
   libretranslateCompletionProvider,
   libretranslateConfigured,
   libretranslateEgressProfile,
+  libretranslateServes,
 } from "./providers/libretranslate";
 import {
+  CLOUDFLARE_MT_MODEL,
   cloudflareCompletionProvider,
   cloudflareConfigured,
   cloudflareEgressProfile,
+  cloudflareServes,
 } from "./providers/cloudflare";
+import { requestTranslationPair, type TranslationPair } from "./providers/mt-envelope";
 import { localCompletionProvider } from "./providers/local";
 import {
   cloudflareLlmCompletionProvider,
@@ -197,6 +202,9 @@ export interface ChainDispatchContext {
   readonly counters?: ProviderCounters;
   /** Clock seam for the cooldown and the counters; defaults to Date.now. */
   readonly now?: () => number;
+  /** Told each time a provider is really handed the request, so a run cut off
+   *  by the latency ceiling names the provider that was being asked. */
+  readonly onAsk?: (asked: { readonly provider: string; readonly model?: string }) => void;
 }
 
 /**
@@ -212,8 +220,13 @@ export interface SecondaryTranslationProvider {
   readonly adapter: AiCompletionProvider;
   /** The tasks this engine's adapter really serves. */
   readonly tasks: readonly AiTaskType[];
+  /** The model the adapter asks: the only one a failed call may be recorded with. */
+  readonly model: string;
   /** The same settings the adapter itself requires. Read by the pre-check. */
   readonly configured: () => boolean;
+  /** Whether the engine has both languages. Read by the pre-check too, so a
+   *  language gap is answered before a run. */
+  readonly serves: (languages: TranslationPair) => boolean;
   readonly profile: () => {
     readonly id: string;
     readonly locality: "local" | "cloud";
@@ -222,17 +235,30 @@ export interface SecondaryTranslationProvider {
 }
 
 /**
+ * One engine's cooldown entry for one task. Apart from the chain's own entries
+ * (Cloudflare is in both lists), and per task: one long advertisement that ran
+ * out of time says nothing about a chat message.
+ */
+export function engineCooldownKey(engineId: string, task: AiTaskType): string {
+  return `engine:${engineId}:${task}`;
+}
+
+/** Share of the run's time ceiling the engines may use together, so an overrun
+ *  ends as a named engine failure and not as an anonymous cut-off. */
+const ENGINE_TIME_SHARE = 0.9;
+
+/**
  * THE ORDER, free-and-self-hosted first: a self-hosted engine (no egress, no
- * bill) → DeepL (when the owner enabled it) → Cloudflare Workers AI free
- * allocation. Each is env-gated and egress-gated independently; an unconfigured
+ * bill) → Cloudflare Workers AI free allocation → DeepL (when the owner enabled
+ * it). Each is env-gated and egress-gated independently; an unconfigured
  * or refused provider is skipped silently, a failing one (429, timeout, 5xx,
  * unsupported language) advances to the next. The LLM chain (Gemini, …) follows,
  * and the ORIGINAL text is the final answer — the caller never sees an error.
  */
 export const SECONDARY_TRANSLATION_PROVIDERS: readonly SecondaryTranslationProvider[] = [
-  { id: "libretranslate", adapter: libretranslateCompletionProvider, profile: libretranslateEgressProfile, tasks: ["translate_message", "translate_vacancy"], configured: libretranslateConfigured },
-  { id: "cloudflare", adapter: cloudflareCompletionProvider, profile: cloudflareEgressProfile, tasks: ["translate_message"], configured: cloudflareConfigured },
-  { id: "deepl", adapter: deeplCompletionProvider, profile: () => deeplEgressProfile(), tasks: ["translate_message"], configured: deeplConfigured },
+  { id: "libretranslate", adapter: libretranslateCompletionProvider, profile: libretranslateEgressProfile, tasks: ["translate_message", "translate_vacancy"], model: LIBRETRANSLATE_MODEL, configured: libretranslateConfigured, serves: libretranslateServes },
+  { id: "cloudflare", adapter: cloudflareCompletionProvider, profile: cloudflareEgressProfile, tasks: ["translate_message"], model: CLOUDFLARE_MT_MODEL, configured: cloudflareConfigured, serves: cloudflareServes },
+  { id: "deepl", adapter: deeplCompletionProvider, profile: () => deeplEgressProfile(), tasks: ["translate_message"], model: DEEPL_MODEL, configured: deeplConfigured, serves: deeplServes },
 ];
 
 /**
@@ -241,23 +267,32 @@ export const SECONDARY_TRANSLATION_PROVIDERS: readonly SecondaryTranslationProvi
  * not-configured, refused or failing provider falls through honestly to the
  * next one and finally to the LLM tier, and nothing is faked.
  *
- * `failure` is the last engine that was really asked and did not answer. The
- * chain path reports it when no chain provider is left, so an engine outage is
- * never recorded as a privacy refusal.
+ * `failure` says why no engine served when an allowed one could have: the last
+ * one asked and its own error, else the one resting after a timeout, else the
+ * one without the language. The chain path reports it when no chain provider
+ * was asked either, so none of these is recorded as a privacy refusal.
+ *
+ * AN ENGINE THAT TIMED OUT RESTS (provider-cooldown.ts) and is skipped, not
+ * tried last: its answer would only hold the reader for the same seconds again.
  *
  * DeepL was the only member until the multi-provider order (2026-10-01).
  */
 async function tryPreferredSecondary(
   request: AiCompletionRequest,
   cfg: AiRuntimeConfig,
-  grants?: readonly AiEgressGrant[],
-  secondaries: readonly SecondaryTranslationProvider[] = SECONDARY_TRANSLATION_PROVIDERS,
+  ctx: Pick<ChainDispatchContext, "grants" | "secondaries" | "cooldown" | "now" | "onAsk"> = {},
 ): Promise<{ served: AiCompletionResult | null; failure: AiCompletionResult | null }> {
-  let failure: AiCompletionResult | null = null;
   // The policy marker names a dedicated engine class, not one vendor.
-  if (!request.preferredProvider) return { served: null, failure };
+  if (!request.preferredProvider) return { served: null, failure: null };
+  const task = taskForRequest(request);
   const allowPaid = paidProvidersAllowed();
-  for (const secondary of secondaries) {
+  const clock = ctx.now ?? Date.now;
+  const deadline = Date.now() + cfg.timeoutMs * ENGINE_TIME_SHARE;
+  const languages = requestTranslationPair(request);
+  let failure: AiCompletionResult | null = null;
+  let notAsked: AiCompletionResult | null = null;
+  for (const secondary of ctx.secondaries ?? SECONDARY_TRANSLATION_PROVIDERS) {
+    if (!task || !secondary.tasks.includes(task) || !secondary.configured()) continue;
     // ZERO PAID API BUDGET: a metered engine (DeepL Pro) is skipped, a free
     // one (`deepl_free`, LibreTranslate, Cloudflare m2m100) may still serve.
     if (blockedByZeroPaidBudget(secondary.profile().costClass, allowPaid)) continue;
@@ -269,24 +304,58 @@ async function tryPreferredSecondary(
     const verdict = egressPermitted(
       secondary.profile(),
       sensitivityForRequest(request),
-      grants,
-      taskForRequest(request),
+      ctx.grants,
+      task,
     );
     if (!verdict.permitted) continue;
-    let result: AiCompletionResult;
-    try {
-      result = await secondary.adapter.complete(request, cfg);
-    } catch {
-      // One provider's failure must never break the thread.
+    if (!secondary.serves(languages)) {
+      notAsked ??= {
+        status: "error",
+        code: "unsupported",
+        message: `language not served: ${secondary.id} has no ${languages.source ?? "auto"}→${languages.target}`,
+        model: null,
+        final: true,
+      };
       continue;
     }
-    if (result.status === "ok") return { served: result, failure: null };
-    // `disabled` and `unsupported` mean the engine was never asked.
-    if (result.status === "error" && result.code !== "unsupported") {
-      failure = { ...result, provider: secondary.id };
+    const restKey = engineCooldownKey(secondary.id, task);
+    if (ctx.cooldown?.activeFor(restKey, clock())) {
+      notAsked = {
+        status: "error",
+        code: "timeout",
+        message: `${secondary.id} timed out a moment ago and was not asked again`,
+        model: null,
+        final: true,
+      };
+      continue;
+    }
+    const left = deadline - Date.now();
+    if (left <= 0) break;
+    ctx.onAsk?.({ provider: secondary.id, model: secondary.model });
+    let result: AiCompletionResult;
+    try {
+      result = await secondary.adapter.complete(request, { ...cfg, timeoutMs: left });
+    } catch {
+      // One provider's failure must never break the thread.
+      result = { status: "error", code: "provider_error", message: `${secondary.id} threw` };
+    }
+    if (result.status === "ok") {
+      ctx.cooldown?.noteSuccess(restKey);
+      return { served: result, failure: null };
+    }
+    if (result.status === "disabled") continue;
+    // `unsupported` = the adapter sent nothing.
+    if (result.code === "unsupported") {
+      notAsked ??= { ...result, model: null, final: true };
+      continue;
+    }
+    failure = { ...result, provider: secondary.id, model: secondary.model, final: true };
+    // Several messages that waited together are ONE timeout, not several.
+    if (result.code === "timeout" && !ctx.cooldown?.activeFor(restKey, clock())) {
+      ctx.cooldown?.noteFailure(restKey, "TIMEOUT", result.message, clock());
     }
   }
-  return { served: null, failure };
+  return { served: null, failure: failure ?? notAsked };
 }
 
 /** DeepL has no `AI_PROVIDER_PROFILES` row — it is a secondary, not a chain
@@ -380,11 +449,11 @@ export async function dispatchAiCompletion(
     // opened the paid budget.
     const legacyCost = AI_PROVIDER_PROFILES.find((p) => p.id === kind)?.costClass ?? (kind === "local" ? "free_local" : "paid");
     if (blockedByZeroPaidBudget(legacyCost, paidProvidersAllowed())) {
-      return { status: "error", code: "unsupported", message: ZERO_PAID_BUDGET_REASON, provider: kind };
+      return { status: "error", code: "unsupported", message: ZERO_PAID_BUDGET_REASON, provider: kind, model: null };
     }
     const verdict = legacyEgressVerdict(request, kind);
     if (!verdict.permitted) {
-      return { status: "error", code: "unsupported", message: verdict.reason, provider: kind };
+      return { status: "error", code: "unsupported", message: verdict.reason, provider: kind, model: null };
     }
     const { served } = await tryPreferredSecondary(request, cfg);
     if (served) return served;
@@ -407,6 +476,7 @@ export async function dispatchAiCompletion(
       status: "error",
       code: "unsupported",
       message: outcome.reason,
+      model: null,
     };
   }
 
@@ -415,7 +485,7 @@ export async function dispatchAiCompletion(
   // blocked route still runs nothing.
   const { served, failure } = chain.decision.blocked
     ? { served: null, failure: null }
-    : await tryPreferredSecondary(request, cfg, chain.grants, chain.secondaries);
+    : await tryPreferredSecondary(request, cfg, chain);
   if (served) return served;
 
   if (outcome.kind === "unavailable") {
@@ -430,6 +500,7 @@ export async function dispatchAiCompletion(
       status: "error",
       code: "unsupported",
       message: detail ? `${outcome.reason} — ${detail}` : outcome.reason,
+      model: null,
     };
   }
 
@@ -439,10 +510,14 @@ export async function dispatchAiCompletion(
     ? chain.cooldown.order(ordered, clock())
     : ordered;
   let invalidOutputRetries = 0;
-  let last: AiCompletionResult = {
+  // The failure of a provider that was asked stands: a candidate that was only
+  // skipped explains nothing and never replaces it.
+  let settled = failure !== null;
+  let last: AiCompletionResult = failure ?? {
     status: "error",
     code: "unsupported",
     message: "chain produced no candidate",
+    model: null,
   };
 
   /**
@@ -477,25 +552,31 @@ export async function dispatchAiCompletion(
     if (adapter === null) {
       // Registered and ordered, but nothing speaks its protocol. Skip it with
       // an honest reason rather than crashing — the next candidate may serve.
-      last = {
+      if (!settled) last = {
         status: "error",
         code: "unsupported",
         message: `no adapter bound for provider "${candidate.id}" — it needs an endpoint/key binding before it can run`,
         provider: candidate.id,
+        model: null,
       };
       continue;
     }
     const candidateRequest = requestForCandidate(candidate);
     if (candidateRequest === null) {
-      last = {
+      if (!settled) last = {
         status: "error",
         code: "unsupported",
         message: `provider "${candidate.id}" has no registry model for this route — skipped rather than dispatched with another vendor's model id`,
         provider: candidate.id,
+        model: null,
       };
       continue;
     }
     const startedAt = clock();
+    const askedModel =
+      candidate.id === "local" ? (cfg.localModel ?? undefined) : candidateRequest.model;
+    settled = true;
+    chain.onAsk?.({ provider: candidate.id, model: askedModel });
     const result = await adapter.complete(candidateRequest, cfg);
     const finishedAt = clock();
     if (result.status === "ok") {
@@ -507,23 +588,26 @@ export async function dispatchAiCompletion(
     // Attribute the failure to the provider that produced it, so an audit
     // record cannot claim the primary provider failed when a different
     // candidate did.
-    last = { ...result, provider: candidate.id };
+    last =
+      result.status === "error"
+        ? { ...result, provider: candidate.id, model: askedModel }
+        : { ...result, provider: candidate.id };
 
-    const failure = classifyCompletionFailure(result);
+    const failureClass = classifyCompletionFailure(result);
     chain.counters?.noteAttempt(
       candidate.id,
-      failure ?? "PROVIDER_ERROR",
+      failureClass ?? "PROVIDER_ERROR",
       finishedAt - startedAt,
       finishedAt,
     );
-    if (failure === null) return result;
+    if (failureClass === null) return result;
     chain.cooldown?.noteFailure(
       candidate.id,
-      failure,
+      failureClass,
       result.status === "error" ? result.message : undefined,
       clock(),
     );
-    const policy = advancePolicyFor(failure);
+    const policy = advancePolicyFor(failureClass);
     if (policy === "stop") break;
     if (policy === "advance_once") {
       if (invalidOutputRetries >= 1) break;

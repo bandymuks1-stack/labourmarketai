@@ -24,9 +24,9 @@
 import type { AiCompletionProvider, AiCompletionRequest, AiCompletionResult } from "../types";
 import type { AiRuntimeConfig } from "../config-core";
 import { fetchErrorResult, httpErrorResult } from "./extract-json";
-import { readTranslationRequest, translationEnvelope } from "./mt-envelope";
+import { readTranslationRequest, translationEnvelope, type TranslationPair } from "./mt-envelope";
 
-const MODEL = "@cf/meta/m2m100-1.2b";
+export const CLOUDFLARE_MT_MODEL = "@cf/meta/m2m100-1.2b";
 
 function enabled(): boolean {
   return process.env.AI_CLOUDFLARE_ENABLED === "true";
@@ -38,6 +38,11 @@ export function cloudflareConfigured(): boolean {
     enabled() &&
     Boolean(process.env.CLOUDFLARE_ACCOUNT_ID?.trim() && process.env.CLOUDFLARE_API_TOKEN?.trim())
   );
+}
+
+/** Every communication language, but only from a KNOWN source language. */
+export function cloudflareServes({ source }: TranslationPair): boolean {
+  return source !== null;
 }
 
 /** What the data-egress gate must know. External, free tier. */
@@ -68,7 +73,7 @@ export const cloudflareCompletionProvider: AiCompletionProvider = {
     }
     try {
       const res = await fetch(
-        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/ai/run/${MODEL}`,
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/ai/run/${CLOUDFLARE_MT_MODEL}`,
         {
           method: "POST",
           headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
@@ -85,7 +90,7 @@ export const cloudflareCompletionProvider: AiCompletionProvider = {
       return {
         status: "ok",
         provider: "cloudflare",
-        model: MODEL,
+        model: CLOUDFLARE_MT_MODEL,
         raw: translationEnvelope({ translated, engine: "cloudflare" }),
         usage: undefined,
       };

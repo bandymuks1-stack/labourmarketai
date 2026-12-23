@@ -28,6 +28,9 @@ import type {
 } from "../types";
 import type { AiRuntimeConfig } from "../config-core";
 import { fetchErrorResult, httpErrorResult } from "./extract-json";
+import type { TranslationPair } from "./mt-envelope";
+
+export const DEEPL_MODEL = "deepl-v2";
 
 function enabled(): boolean {
   return process.env.AI_DEEPL_ENABLED === "true";
@@ -40,6 +43,11 @@ function liveApiKey(): string | undefined {
 /** The settings `complete` requires — for the availability pre-check. */
 export function deeplConfigured(): boolean {
   return enabled() && liveApiKey() !== undefined;
+}
+
+/** Every communication language except Georgian (`lib/i18n/config.ts`). */
+export function deeplServes({ source, target }: TranslationPair): boolean {
+  return source !== "ka" && target !== "ka";
 }
 
 /** Free-plan keys end in ":fx" and must call the free host. */
@@ -122,7 +130,7 @@ export const deeplCompletionProvider: AiCompletionProvider = {
       return {
         status: "ok",
         provider: "deepl",
-        model: "deepl-v2",
+        model: DEEPL_MODEL,
         raw: {
           suggestion: true,
           agent: "translation_copy",
