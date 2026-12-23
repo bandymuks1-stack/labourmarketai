@@ -42,7 +42,7 @@ describe("which company a crew or a person on a project belongs to", () => {
   it("names the supplier of a company offer, also when its need is already closed", async () => {
     listReceivedOffers.mockImplementation(async (id: string) => ({ status: "ok", rows: id === "closed" ? [offer({})] : [] }));
     const r = await readProjectCompanies("o1", [row("a1"), row("a2")], ["w1", "w2"]);
-    expect([...r.suppliers]).toEqual([["a1", "Tiling Contractor"]]);
+    expect([...(await r.suppliers)]).toEqual([["a1", "Tiling Contractor"]]);
     expect(r.own?.name).toBe("Client Builders");
     expect([...(r.own?.workerIds ?? [])]).toEqual(["w1"]);
   });
@@ -50,14 +50,30 @@ describe("which company a crew or a person on a project belongs to", () => {
   it("names no company for a brigade offer, an offer on other work or an unread need", async () => {
     listReceivedOffers.mockResolvedValueOnce({ status: "ok", rows: [offer({ offerKind: "team" }), offer({ assignmentId: "elsewhere" })] });
     listReceivedOffers.mockResolvedValueOnce({ status: "unavailable" });
-    expect((await readProjectCompanies("o1", [row("a1")], [])).suppliers.size).toBe(0);
+    expect((await (await readProjectCompanies("o1", [row("a1")], [])).suppliers).size).toBe(0);
     roster.error = { code: "XX000" };
     expect((await readProjectCompanies("o1", [], ["w1"])).own).toBeNull();
   });
 
+  it("names no company when the supplier recorded no name: the read's own word is not a name", async () => {
+    listReceivedOffers.mockResolvedValue({ status: "ok", rows: [offer({ teamName: "Team" })] });
+    expect((await (await readProjectCompanies("o1", [row("a1")], [])).suppliers).size).toBe(0);
+  });
+
+  it("never makes the page wait for the offers, and a failed read names no company", async () => {
+    let fail: (reason: Error) => void = () => {};
+    listReceivedOffers.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    const r = await readProjectCompanies("o1", [row("a1")], ["w1"]);
+    expect(r.own?.name).toBe("Client Builders");
+    fail(new Error("offers"));
+    expect((await r.suppliers).size).toBe(0);
+  });
+
   it("asks nothing while acting for another organization, and a bounded number of needs otherwise", async () => {
     ctx.value = { ...ctx.value, organizationId: "o2" };
-    expect(await readProjectCompanies("o1", [row("a1")], ["w1"])).toEqual({ suppliers: new Map(), own: null });
+    const elsewhere = await readProjectCompanies("o1", [row("a1")], ["w1"]);
+    expect(elsewhere.own).toBeNull();
+    expect((await elsewhere.suppliers).size).toBe(0);
     expect(listReceivedOffers).not.toHaveBeenCalled();
     ctx.value = { ...ctx.value, organizationId: "o1" };
     demands.value = {
@@ -67,7 +83,7 @@ describe("which company a crew or a person on a project belongs to", () => {
       ],
       truncated: false,
     };
-    await readProjectCompanies("o1", [row("a1")], []);
+    await (await readProjectCompanies("o1", [row("a1")], [])).suppliers;
     expect(listReceivedOffers).toHaveBeenCalledTimes(20);
     expect(listReceivedOffers).not.toHaveBeenCalledWith("later");
   });

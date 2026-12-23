@@ -19,12 +19,18 @@ import { createClient } from "@/lib/supabase/server";
  * recorded, not read or past the bound names no company.
  */
 export interface ProjectCompanies {
-  /** Team assignment id → the company whose offer brought that crew. */
-  readonly suppliers: ReadonlyMap<string, string>;
+  /** Team assignment id → the company whose offer brought that crew. One read
+   *  per need, so it is a promise the page streams and never waits for; a
+   *  failed read names no company. */
+  readonly suppliers: Promise<ReadonlyMap<string, string>>;
   readonly own: { readonly name: string; readonly workerIds: ReadonlySet<string> } | null;
 }
 
-const NONE: ProjectCompanies = { suppliers: new Map(), own: null };
+const NONE: ProjectCompanies = { suppliers: Promise.resolve(new Map()), own: null };
+
+/** What list_team_offers_for_request_v1/v2 answers for an organization with no
+ *  recorded display name: the function's own word, never a company's name. */
+const UNNAMED_ORGANIZATION = "Team";
 
 export async function readProjectCompanies(
   projectOrganizationId: string | null,
@@ -34,10 +40,8 @@ export async function readProjectCompanies(
   if (!projectOrganizationId) return NONE;
   const ctx = await resolveEmployerCompanyContext();
   if (ctx.kind !== "ok" || ctx.organizationId !== projectOrganizationId) return NONE;
-  const [suppliers, own] = await Promise.all([
-    readSuppliers(teamRows).catch(() => NONE.suppliers),
-    readOwnRoster(ctx.companyId, workerIds).catch(() => new Set<string>()),
-  ]);
+  const suppliers = readSuppliers(teamRows).catch(() => new Map<string, string>());
+  const own = await readOwnRoster(ctx.companyId, workerIds).catch(() => new Set<string>());
   return { suppliers, own: own.size > 0 ? { name: ctx.organizationName, workerIds: own } : null };
 }
 
@@ -57,9 +61,8 @@ async function readSuppliers(teamRows: readonly TeamAssignmentRow[]): Promise<Re
     if (read.status !== "ok") continue;
     for (const offer of read.rows) {
       const name = offer.teamName.trim();
-      if (offer.offerKind === "organization" && offer.assignmentId && assignments.has(offer.assignmentId) && name) {
-        out.set(offer.assignmentId, name);
-      }
+      if (offer.offerKind !== "organization" || !name || name === UNNAMED_ORGANIZATION) continue;
+      if (offer.assignmentId && assignments.has(offer.assignmentId)) out.set(offer.assignmentId, name);
     }
   }
   return out;

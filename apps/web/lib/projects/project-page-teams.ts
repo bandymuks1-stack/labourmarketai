@@ -19,8 +19,6 @@ export interface ProjectPageTeam {
   /** The team (organization) id; one entry per team, however many assignments. */
   readonly teamOrgId: string;
   readonly name: string | null;
-  /** The company whose offer brought this crew; null = none recorded. */
-  readonly company: string | null;
   /** Distinct members across this team's active assignments on the project. */
   readonly members: readonly {
     readonly key: string;
@@ -36,11 +34,7 @@ function memberKey(m: { profileId: string; workerId: string | null }): string {
 
 /** One entry per team on the project (a team assigned to two tasks is ONE team),
  *  in first-assigned order, each with its distinct current members. */
-export function projectPageTeams(
-  rows: readonly TeamAssignmentRow[],
-  /** Assignment id → supplying company (lib/projects/project-companies.ts). */
-  suppliers: ReadonlyMap<string, string> = new Map(),
-): ProjectPageTeam[] {
+export function projectPageTeams(rows: readonly TeamAssignmentRow[]): ProjectPageTeam[] {
   const byTeam = new Map<
     string,
     { name: string | null; members: Map<string, { key: string; name: string | null; workerId?: string }> }
@@ -59,10 +53,19 @@ export function projectPageTeams(
   return [...byTeam.entries()].map(([teamOrgId, t]) => ({
     teamOrgId,
     name: t.name,
-    company:
-      [...new Set(rows.flatMap((r) => (r.teamOrgId === teamOrgId ? (suppliers.get(r.id) ?? []) : [])))].join(", ") || null,
     members: [...t.members.values()],
   }));
+}
+
+/** The company whose offer brought this crew; null = none recorded.
+ *  `suppliers`: assignment id → company (lib/projects/project-companies.ts). */
+export function crewCompany(
+  rows: readonly TeamAssignmentRow[],
+  teamOrgId: string,
+  suppliers: ReadonlyMap<string, string>,
+): string | null {
+  const names = rows.flatMap((r) => (r.teamOrgId === teamOrgId ? (suppliers.get(r.id) ?? []) : []));
+  return [...new Set(names)].join(", ") || null;
 }
 
 /**

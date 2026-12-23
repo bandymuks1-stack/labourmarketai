@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { chipLinkClassName } from "@/components/ui/Chip";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,10 +19,11 @@ import { readProjectCanonicalMap } from "@/lib/projects/projects";
 import { callerManagesProject } from "@/lib/projects/project-manage-authority";
 import { getProjectStadium, projectEntriesTodayHref } from "@/lib/projects/stadium";
 import { getProjectTeamAssignments } from "@/lib/projects/team-assignment";
-import { projectPageTeams } from "@/lib/projects/project-page-teams";
+import { crewCompany, projectPageTeams } from "@/lib/projects/project-page-teams";
 import { readProjectCompanies } from "@/lib/projects/project-companies";
 import { Notice } from "@/components/ui/Notice";
 import { StructureTree } from "@/components/ui/StructureTree";
+import { CrewCompany, UnlessSupplied } from "@/components/app/projects/crew-company";
 import { ProjectCourseTrack } from "@/components/app/projects/project-course-track";
 import { deriveProjectCourse } from "@/lib/projects/project-course";
 import { ProjectForecastPanel } from "@/components/app/projects/project-forecast-panel";
@@ -303,7 +305,10 @@ export default async function ProjectStadiumPage({
       ...teamRows.flatMap((r) => r.members.flatMap((m) => (m.workerId ? [m.workerId] : []))),
     ]).catch(() => null),
   ]);
-  const pageTeams = projectPageTeams(teamRows, companies?.suppliers);
+  const pageTeams = projectPageTeams(teamRows);
+  // One read per need: the names stream in, the page does not wait for them.
+  const supplierOf = async (teamOrgId: string) =>
+    companies ? crewCompany(teamRows, teamOrgId, await companies.suppliers) : null;
   // The project's own company, beside a person on its active roster.
   const ownCompany = (workerId: string | undefined) =>
     workerId && companies?.own?.workerIds.has(workerId) ? (
@@ -590,18 +595,23 @@ export default async function ProjectStadiumPage({
                         {team.name ?? tTeam("unnamed")}
                       </span>
                     ),
-                    meta: team.company ? (
+                    meta: (
                       <>
-                        {tTeam("kindTeam")} · <span data-testid="stadium-team-company">{team.company}</span>
+                        {tTeam("kindTeam")}
+                        <Suspense fallback={null}>
+                          <CrewCompany company={supplierOf(team.teamOrgId)} />
+                        </Suspense>
                       </>
-                    ) : (
-                      tTeam("kindTeam")
                     ),
                     count: team.members.length,
                     empty: tTeam("noMembers"),
                     children: team.members.map((m) => ({
                       id: `team-${team.teamOrgId}-${m.key}`,
-                      meta: team.company ? null : ownCompany(m.workerId),
+                      meta: ownCompany(m.workerId) ? (
+                        <Suspense fallback={null}>
+                          <UnlessSupplied company={supplierOf(team.teamOrgId)}>{ownCompany(m.workerId)}</UnlessSupplied>
+                        </Suspense>
+                      ) : null,
                       label: (
                         <span className="break-words" data-testid="stadium-team-member">
                           {m.workerId ? (
