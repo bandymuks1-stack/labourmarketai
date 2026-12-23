@@ -84,7 +84,8 @@ export function isShortlistedForContact(status: string | null | undefined): bool
  *     an accepted booking must open the conversation, never dead-end).
  *   - allowed_listing_purchase — the goods purchase thread (registry 6.13,
  *     2026-10-23): a `listing_purchases` row the caller can read under their
- *     own RLS (buyer, seller, or a manager of either side's organization),
+ *     own RLS and act for (the buyer, the seller, or a present manager of the
+ *     side's organization),
  *     still requested / accepted / fulfilled. The counterpart is the other
  *     side's person. Verified server-side by
  *     lib/marketplace/listing-purchase-conversation.ts and passed as a grant;

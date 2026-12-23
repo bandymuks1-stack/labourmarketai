@@ -440,7 +440,8 @@
       "listing_not_purchasable": "Deze advertentie is geen verkoop van goederen.",
       "cannot_purchase_own_listing": "U kunt uw eigen advertentie (of die van uw organisatie) niet kopen.",
       "not_authorized_for_organization": "U kunt alleen kopen voor een organisatie die u beheert.",
-      "already_requested": "U hebt al een open verzoek voor deze advertentie."
+      "already_requested": "U hebt al een open verzoek voor deze advertentie.",
+      "too_many_requests": "U hebt vandaag al meerdere keren een verzoek voor deze advertentie gestuurd. Probeer het morgen opnieuw."
     },
     "statuses": {
       "requested": "Aangevraagd",
@@ -480,6 +481,7 @@
     "cancelledBySeller": "Geannuleerd door de verkoper.",
     "listingRemoved": "De advertentie is verwijderd; deze aankoop blijft vastgelegd.",
     "viaOrganization": "Voor uw organisatie",
+    "formerOrganization": "U handelt niet meer namens deze organisatie.",
     "openConversation": "Gesprek openen"
   },
   "quality": {
@@ -5228,6 +5230,8 @@
         "unread_messages": "Ongelezen berichten",
         "incoming_service_requests": "Dienstaanvragen die op een reactie wachten",
         "service_request_responses": "Antwoorden op uw aanvragen",
+        "purchase_requests_to_answer": "Koopverzoeken wachten op uw antwoord",
+        "purchase_handovers_to_mark": "Geaccepteerde aankopen wachten tot u de overdracht markeert",
         "pending_bookings": "Boekingsvoorstellen die op een reactie wachten",
         "booking_responses": "Antwoorden op uw boekingsvoorstellen",
         "open_task_attention": "Taken die aandacht vragen",

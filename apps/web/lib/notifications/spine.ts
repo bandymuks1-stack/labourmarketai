@@ -11,6 +11,7 @@ import {
   getPendingIncomingRequestCount,
   getServiceRequestsNewCounts,
 } from "@/lib/marketplace/service-requests";
+import { getListingPurchaseAttention } from "@/lib/marketplace/listing-purchases-read";
 import { listInvitationsAddressedToMe } from "@/lib/invitations/attention";
 import { listMyMembershipInvitations } from "@/lib/company/memberships";
 import { getPendingAbsenceReviewCount } from "@/lib/leave/absences";
@@ -94,6 +95,7 @@ export const getSpineCounts = cache(async (): Promise<SpineCounts> => {
     pendingAbsenceReviews,
     bridge,
     openTeamOffers,
+    purchases,
   ] = await Promise.all([
     getUnreadConversationCount(),
     getPendingIncomingRequestCount(),
@@ -126,6 +128,9 @@ export const getSpineCounts = cache(async (): Promise<SpineCounts> => {
     // for everyone else and on any failure.
     rememberBadge("bridge", viewerKey, SLOW_BADGE_TTL_MS, () => getBridgeSpineCounts()),
     rememberBadge("teamOffers", viewerKey, SLOW_BADGE_TTL_MS, () => getOpenTeamOfferCount()),
+    // Goods purchases waiting on this person or the active organization, from
+    // the same rule the purchases tab renders; 0 while they cannot be read.
+    getListingPurchaseAttention(),
   ]);
   return {
     unreadConversations,
@@ -143,6 +148,8 @@ export const getSpineCounts = cache(async (): Promise<SpineCounts> => {
     sharedRequestsAwaitingOffer: bridge.sharedRequestsAwaitingOffer,
     openCandidateOffers: bridge.openCandidateOffers,
     openTeamOffers,
+    purchaseRequestsToAnswer: purchases.toAnswer,
+    purchaseHandoversToMark: purchases.toMark,
   };
 });
 

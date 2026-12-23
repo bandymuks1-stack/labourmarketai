@@ -106,6 +106,8 @@ const ZERO: SpineCounts = {
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
   openTeamOffers: 0,
+  purchaseRequestsToAnswer: 0,
+  purchaseHandoversToMark: 0,
 };
 
 /** Walk a source dir collecting ts/tsx files (skips tests). */

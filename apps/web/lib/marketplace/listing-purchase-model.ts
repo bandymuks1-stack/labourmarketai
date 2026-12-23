@@ -15,6 +15,7 @@
  */
 
 import { domainOfSubject } from "@/lib/marketplace/market-model";
+import { LAST_DATE } from "@/lib/time/last-date";
 
 export const PURCHASE_STATUSES = [
   "requested",
@@ -24,6 +25,7 @@ export const PURCHASE_STATUSES = [
   "cancelled",
 ] as const;
 export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
+export const OPEN_PURCHASE_STATUSES: readonly PurchaseStatus[] = ["requested", "accepted"];
 
 export const PURCHASE_ACTIONS = ["accept", "decline", "handed_over", "cancel"] as const;
 export type PurchaseAction = (typeof PURCHASE_ACTIONS)[number];
@@ -50,13 +52,16 @@ export function isFulfilmentMethod(v: unknown): v is FulfilmentMethod {
  *   requested: the seller accepts or declines, the buyer cancels;
  *   accepted:  each side marks the handover once (the second mark closes the
  *              purchase) or cancels, until it has marked it.
- * A closed purchase has none.
+ * A closed purchase has none, and neither has a buyer who left the
+ * organization they asked for.
  */
 export function availablePurchaseActions(row: {
   status: PurchaseStatus;
   side: PurchaseSide;
   handedOverByMe: boolean;
+  mayAct: boolean;
 }): PurchaseAction[] {
+  if (!row.mayAct) return [];
   if (row.status === "requested") return row.side === "seller" ? ["accept", "decline"] : ["cancel"];
   if (row.status === "accepted" && !row.handedOverByMe) return ["handed_over", "cancel"];
   return [];
@@ -146,7 +151,7 @@ export function validatePurchaseInput(
   const date = (input.requestedDate ?? "").trim();
   if (date) {
     if (!DATE_RE.test(date) || Number.isNaN(Date.parse(date))) return { ok: false, field: "requestedDate" };
-    if (date < opts.today) return { ok: false, field: "requestedDate" };
+    if (date < opts.today || date > LAST_DATE) return { ok: false, field: "requestedDate" };
   }
   return { ok: true };
 }
@@ -162,7 +167,8 @@ export const REQUEST_REFUSALS = [
   "invalid_fulfilment_method",
   "delivery_place_required",
   "invalid_country",
-  "requested_date_in_past",
+  "invalid_requested_date",
+  "too_many_requests",
   "already_requested",
 ] as const;
 export type RequestRefusal = (typeof REQUEST_REFUSALS)[number];
@@ -182,7 +188,7 @@ const INPUT_REFUSAL_FIELD: Partial<Record<RequestRefusal, PurchaseInputField>> =
   quantity_exceeds_listing: "quantity",
   invalid_fulfilment_method: "fulfilmentMethod",
   delivery_place_required: "deliveryLocationLabel",
-  requested_date_in_past: "requestedDate",
+  invalid_requested_date: "requestedDate",
 };
 const NAMED_FIELDS = new Set<PurchaseInputField>(["quantity", "fulfilmentMethod", "deliveryLocationLabel", "requestedDate"]);
 const GENERIC_REFUSALS = new Set<string>(["invalid_country", "bad_action", "not_seller"]);
@@ -217,8 +223,13 @@ export interface ListingPurchaseRow {
   /** Null when the listing was deleted afterwards (the purchase stays). */
   readonly listingId: string | null;
   readonly side: PurchaseSide;
-  /** The caller's side acts for an organization. */
+  /** The caller's side is an organization. */
   readonly viaOrganization: boolean;
+  /** Its name, when it is the organization the caller works for now. */
+  readonly organizationName: string | null;
+  /** False for a buyer who left the organization they asked for: they read
+   *  their own past purchase and act no more for it. */
+  readonly mayAct: boolean;
   /** The other side's account is gone: no conversation can open. */
   readonly counterpartLeft: boolean;
   readonly listingTitle: string;
@@ -258,30 +269,87 @@ export type ListingPurchaseMutateResult =
 /** The one person an erased account is replaced by (privacy_erasure_sentinel_profile_id). */
 const ERASED_PERSON_ID = "00000000-0000-4000-a000-00000000e5a0";
 
-/** Which side the caller is on: themselves first, then the organization they
- *  act for now. The other organizations they manage stay out of this workspace
- *  (decision 0024). */
+/** The caller, and the organizations they manage NOW (never one they left). */
+export interface PurchaseViewer {
+  readonly userId: string;
+  /** The organization they work for now, when they manage it. */
+  readonly activeOrganizationId: string | null;
+  readonly managedOrganizationIds: ReadonlySet<string>;
+}
+
+/** The people and organizations of one purchase, as stored. */
+export interface PurchaseParties {
+  readonly buyer_id: string;
+  readonly seller_id: string;
+  readonly buyer_organization_id: string | null;
+  readonly seller_organization_id: string | null;
+}
+
+/**
+ * Which side the caller is on, by the rule of transition_listing_purchase_v1:
+ * themselves first, then an organization they manage; a side that is an
+ * organization belongs only to who manages it now. A purchase of an
+ * organization shows in that organization's workspace alone (decision 0024),
+ * so nobody answers in the wrong company's name. A buyer who left it keeps
+ * reading what they asked for (`mayAct: false`); a seller does not, the
+ * address and the note are the buyer's.
+ */
 export function sideOf(
-  row: { buyer_id: string; seller_id: string; buyer_organization_id: string | null; seller_organization_id: string | null },
-  userId: string,
-  activeOrganizationId: string | null,
-): { side: PurchaseSide; viaOrganization: boolean; counterpartId: string | null } | null {
-  const org = activeOrganizationId;
+  row: PurchaseParties,
+  viewer: PurchaseViewer,
+): { side: PurchaseSide; viaOrganization: boolean; mayAct: boolean; counterpartId: string | null } | null {
+  const manages = (org: string | null) => org !== null && viewer.managedOrganizationIds.has(org);
+  const sells = manages(row.seller_organization_id);
+  const buys = manages(row.buyer_organization_id);
   const side: PurchaseSide | null =
-    row.seller_id === userId
+    row.seller_id === viewer.userId && (row.seller_organization_id === null || sells)
       ? "seller"
-      : row.buyer_id === userId
+      : row.buyer_id === viewer.userId && (row.buyer_organization_id === null || buys)
         ? "buyer"
-        : org && row.seller_organization_id === org
+        : sells
           ? "seller"
-          : org && row.buyer_organization_id === org
+          : buys
             ? "buyer"
             : null;
-  if (!side) return null;
+  if (side === null) {
+    return row.buyer_id === viewer.userId
+      ? { side: "buyer", viaOrganization: true, mayAct: false, counterpartId: null }
+      : null;
+  }
+  const organizationId = side === "seller" ? row.seller_organization_id : row.buyer_organization_id;
+  if (organizationId !== null && organizationId !== viewer.activeOrganizationId) return null;
   const other = side === "seller" ? row.buyer_id : row.seller_id;
   return {
     side,
-    viaOrganization: Boolean(side === "seller" ? row.seller_organization_id : row.buyer_organization_id),
+    viaOrganization: organizationId !== null,
+    mayAct: true,
     counterpartId: other === ERASED_PERSON_ID ? null : other,
   };
+}
+
+/** What waits on this person: a request to answer, or a handover to mark. */
+export function purchaseWaitsFor(row: {
+  status: PurchaseStatus;
+  side: PurchaseSide;
+  handedOverByMe: boolean;
+  handedOverByOther: boolean;
+  mayAct: boolean;
+}): "answer" | "handover" | null {
+  if (!row.mayAct) return null;
+  if (row.status === "requested") return row.side === "seller" ? "answer" : null;
+  if (row.status !== "accepted" || row.handedOverByMe) return null;
+  // The seller has just accepted: they are asked once the buyer marked it.
+  return row.side === "buyer" || row.handedOverByOther ? "handover" : null;
+}
+
+/** The order of a list that shows its first rows and folds the rest: a request
+ *  to answer, a handover to mark, the other open ones, the closed ones. The
+ *  rows arrive newest change first and keep that order within a group. */
+export function orderPurchases(rows: readonly ListingPurchaseRow[]): ListingPurchaseRow[] {
+  const rank = (r: ListingPurchaseRow) => {
+    const waits = purchaseWaitsFor(r);
+    if (waits) return waits === "answer" ? 0 : 1;
+    return r.status === "requested" || r.status === "accepted" ? 2 : 3;
+  };
+  return [...rows].sort((a, b) => rank(a) - rank(b));
 }

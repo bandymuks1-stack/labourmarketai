@@ -19,6 +19,7 @@ import {
   type ListingPurchaseListResult,
   type ListingPurchaseRow,
   type PurchaseAction,
+  type PurchaseSide,
 } from "@/lib/marketplace/listing-purchase-model";
 import { formatUtcDate } from "@/lib/time/display";
 
@@ -44,6 +45,7 @@ function formatAmount(amount: number, currency: string | null, locale: string): 
 
 /** "Attention" only while this side has something to do. */
 function chipVariant(row: ListingPurchaseRow): StatusChipVariant {
+  if (!row.mayAct && row.status !== "fulfilled") return "neutral";
   if (row.status === "fulfilled") return "success";
   if (row.status === "requested") return row.side === "seller" ? "attention" : "waiting";
   if (row.status === "accepted") return row.handedOverByMe ? "waiting" : "attention";
@@ -136,6 +138,13 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
     });
   }
 
+  // Whose mark is shown as a statement: on an open purchase the other side's
+  // (my own reads "waiting for the other side"), on a cancelled one whoever made it.
+  const other: PurchaseSide = row.side === "seller" ? "buyer" : "seller";
+  const markedBy: PurchaseSide[] = [];
+  if (row.handedOverByMe && (row.status === "cancelled" || (row.status === "accepted" && !row.mayAct))) markedBy.push(row.side);
+  if (row.handedOverByOther && (row.status === "cancelled" || row.status === "accepted")) markedBy.push(other);
+
   const price =
     row.priceAmount != null ? formatAmount(row.priceAmount, row.currency, locale) : row.priceText;
   const facts: [string, string][] = [
@@ -162,7 +171,9 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 font-medium text-text-primary">{row.listingTitle}</span>
         <StatusChip variant={chipVariant(row)}>{t(`statuses.${row.status}`)}</StatusChip>
-        {row.viaOrganization && <StatusChip variant="neutral">{t("viaOrganization")}</StatusChip>}
+        {row.viaOrganization && row.mayAct && (
+          <StatusChip variant="neutral">{row.organizationName ?? t("viaOrganization")}</StatusChip>
+        )}
       </div>
       <dl className="grid grid-cols-1 gap-1 text-xs text-text-secondary sm:grid-cols-2">
         {facts.map(([label, value]) => (
@@ -175,20 +186,22 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
       {row.buyerNote && <p className="text-sm text-text-secondary">{t("factBuyerNote", { note: row.buyerNote })}</p>}
       {row.sellerNote && <p className="text-sm text-text-secondary">{t("factSellerNote", { note: row.sellerNote })}</p>}
       {row.carrierNote && <p className="text-sm text-text-secondary">{t("factCarrierNote", { note: row.carrierNote })}</p>}
-      {row.status === "accepted" && row.handedOverByMe && (
+      {row.status === "accepted" && row.handedOverByMe && row.mayAct && (
         <p className="text-sm text-text-secondary">{t("handedOverByMe")}</p>
       )}
-      {row.status === "accepted" && row.handedOverByOther && (
-        <p className="text-sm text-text-secondary">
-          {row.side === "seller" ? t("handedOverByBuyer") : t("handedOverBySeller")}
+      {/* One side marked it and the other cancelled: both statements stay readable. */}
+      {markedBy.map((side) => (
+        <p key={side} className="text-sm text-text-secondary" data-testid={`listing-purchase-marked-${side}`}>
+          {side === "buyer" ? t("handedOverByBuyer") : t("handedOverBySeller")}
         </p>
-      )}
+      ))}
       {row.cancelledBy && (
         <p className="text-xs text-text-muted">
           {row.cancelledBy === "buyer" ? t("cancelledByBuyer") : t("cancelledBySeller")}
         </p>
       )}
       {row.listingId === null && <p className="text-xs text-text-muted">{t("listingRemoved")}</p>}
+      {!row.mayAct && <p className="text-xs text-text-muted">{t("formerOrganization")}</p>}
 
       {answering && (
         <label className="flex min-w-0 flex-col gap-1 text-sm">
@@ -247,7 +260,7 @@ function PurchaseCard({ row, locale }: { row: ListingPurchaseRow; locale: string
             />
           ),
         )}
-        {!row.counterpartLeft && canOpenPurchaseConversation(row.status) && (
+        {row.mayAct && !row.counterpartLeft && canOpenPurchaseConversation(row.status) && (
           <form action={openListingPurchaseConversationAction}>
             <input type="hidden" name="purchaseId" value={row.id} />
             <input type="hidden" name="locale" value={locale} />

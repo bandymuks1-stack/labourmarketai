@@ -61,13 +61,14 @@ OWN=$(p 4)    # owns the selling company
 MGR=$(p 5)    # manages the selling company
 BOWN=$(p 6)   # owns the buying company
 BUY2=$(p 7)   # a second buyer
+BMGR=$(p 8)   # manages the buying company
 seed() { printf '%s\n' "$1" | db postgres lp1 -v ON_ERROR_STOP=1 -f - >/dev/null 2>"$TMP/e" || { echo "SEED FAILED"; cat "$TMP/e"; exit 1; }; }
-seed "insert into auth.users (id, email, email_confirmed_at) select ('a0000000-0000-4000-8000-00000000000'||n)::uuid, 'person'||n||'@example.invalid', now() from generate_series(1,7) n;"
+seed "insert into auth.users (id, email, email_confirmed_at) select ('a0000000-0000-4000-8000-00000000000'||n)::uuid, 'person'||n||'@example.invalid', now() from generate_series(1,8) n;"
 seed "insert into public.profiles (id) select id from auth.users on conflict do nothing; update public.profiles set full_name = 'Person '||right(id::text,1), active_role = null where id::text like 'a0000000%';"
 seed "insert into public.companies (id, profile_id, legal_name) values ('d0000000-0000-4000-8000-000000000001','$OWN','Company One'),('d0000000-0000-4000-8000-000000000002','$BOWN','Company Two');"
 SORG=$(su "select id from public.organizations where legacy_company_id = 'd0000000-0000-4000-8000-000000000001'")
 BORG=$(su "select id from public.organizations where legacy_company_id = 'd0000000-0000-4000-8000-000000000002'")
-seed "insert into public.engagement_contexts (profile_id, organization_id, relationship_slug, hash_self) values ('$MGR','$SORG','manager','h1');"
+seed "insert into public.engagement_contexts (profile_id, organization_id, relationship_slug, hash_self) values ('$MGR','$SORG','manager','h1'), ('$BMGR','$BORG','manager','h2');"
 l() { echo "b0000000-0000-4000-8000-0000000000$1"; }
 listing() { # id owner org kind category title qty status expires
   seed "insert into public.marketplace_listings (id, owner_id, organization_id, listing_kind, category, title, price_amount, currency, quantity, unit, status, expires_at)
@@ -81,7 +82,8 @@ listing 06 "$SELL" null sale goods_other 'Closed lamp' 1 closed null
 listing 07 "$SELL" null sale goods_other 'Expired lamp' 1 active "now() - interval '1 day'"
 listing 08 "$SELL" null wanted goods_other 'Lamp wanted' 1 active null
 listing 09 "$SELL" null sale goods_other 'Table' 9 active null
-for n in 10 11 12 13; do listing $n "$SELL" null sale goods_other "Item $n" 9 active null; done
+listing 14 "$MGR" "'$SORG'" sale tools 'Ladder' null active null
+for n in 10 11 12 13 15; do listing $n "$SELL" null sale goods_other "Item $n" 9 active null; done
 
 shape() { db postgres lp1 -c "select 'c', table_name, column_name, data_type, is_nullable from information_schema.columns where table_schema='public'
   union all select 'f', p.proname, md5(p.prosrc), p.prosecdef::text, coalesce(array_to_string(p.proacl,','),'') from pg_proc p where p.pronamespace='public'::regnamespace
@@ -129,8 +131,11 @@ check "a listing that does not exist gets the same answer" "listing_not_active" 
 check "more than the seller has" "quantity_exceeds_listing" "$(req "$BUY" 09 "10, 'pickup'")"
 check "zero, a rounded zero, no number" "invalid_quantity invalid_quantity invalid_quantity" "$(req "$BUY" 09 "0, 'pickup'") $(req "$BUY" 09 "0.0001, 'pickup'") $(req "$BUY" 09 "'NaN', 'pickup'")"
 check "delivery without a place" "delivery_place_required" "$(req "$BUY" 09 "1, 'delivery', null, '   '")"
-check "an unknown handover, a bad country, a past date" "invalid_fulfilment_method invalid_country requested_date_in_past" \
-  "$(req "$BUY" 09 "1, 'drone'") $(req "$BUY" 09 "1, 'delivery', null, 'x', 'LTU'") $(req "$BUY" 09 "1, 'pickup', null, null, null, current_date - 5")"
+check "an unknown handover" "invalid_fulfilment_method" "$(req "$BUY" 09 "1, 'drone'")"
+check "a country that is no country" "invalid_country invalid_country" "$(req "$BUY" 09 "1, 'delivery', null, 'x', 'LTU'") $(req "$BUY" 09 "1, 'delivery', null, 'x', 'ZZ'")"
+for d in "current_date - 5" "'infinity'" "'-infinity'" "'10000-01-01'"; do
+  check "a wanted day of $d" "invalid_requested_date" "$(req "$BUY" 09 "1, 'pickup', null, null, null, $d")"
+done
 check "for an organization the buyer does not manage" "not_authorized_for_organization" "$(req "$BUY" 09 "1, 'pickup', null, null, null, null, '$BORG'")"
 check "without a person" "not_authenticated" "$(as '' "select public.request_listing_purchase_v1('$(l 09)', 1, 'pickup')")"
 check "not signed in" "REFUSED" "$(refused 'permission denied' "$(as anon "select public.request_listing_purchase_v1('$(l 09)', 1, 'pickup')")")"
@@ -176,6 +181,27 @@ check "a manager of the selling company sees it and accepts" "1 ok" "$(sees "$MG
 check "the owner and the manager are one side: the second mark is not the buyer's" "ok ok accepted" "$(go "$OWN" "$P4" handed_over) $(go "$MGR" "$P4" handed_over) $(st "$P4")"
 su "update public.engagement_contexts set status = 'ended' where profile_id = '$MGR'" >/dev/null
 check "a manager who left the company sees and changes nothing" "0 not_found" "$(sees "$MGR") $(go "$MGR" "$P4" cancel)"
+check "... also of a request made after they left on the listing THEY published" "made $MGR 0 not_found not_found" \
+  "$(req "$BUY2" 14 "1, 'delivery', 'Private note', 'Private street 3', 'LT'") $(su "select seller_id from public.listing_purchases where listing_id='$(l 14)'") $(sees "$MGR") $(go "$MGR" "$(pid 14 "$BUY2")" accept) $(go "$MGR" "$(pid 14 "$BUY2")" decline)"
+P10=$(pid 14 "$BUY2")
+check "the company's owner answers it, and is the person on it from then on" "ok accepted|$OWN|Ours" "$(go "$OWN" "$P10" accept ", 'Ours'") $(su "select concat_ws('|', status, seller_id, seller_note) from public.listing_purchases where id='$P10'")"
+check "a manager of the buying company asks for it" "made ok" "$(req "$BMGR" 14 "2, 'pickup', null, null, null, null, '$BORG'") $(go "$OWN" "$(pid 14 "$BMGR")" accept)"
+P11=$(pid 14 "$BMGR")
+su "update public.engagement_contexts set status = 'ended' where profile_id = '$BMGR'" >/dev/null
+check "after leaving they still read what they asked for, and only that" "1 $P11" "$(sees "$BMGR") $(as "$BMGR" "select id from public.listing_purchases")"
+check "... and act no more for the company" "not_found not_found accepted" "$(go "$BMGR" "$P11" handed_over) $(go "$BMGR" "$P11" cancel) $(st "$P11")"
+check "the buying company's owner still can" "ok cancelled" "$(go "$BOWN" "$P11" cancel) $(st "$P11")"
+check "deleting an organization cannot turn its purchase into a person's (both keys restrict)" "r,r" \
+  "$(su "select string_agg(confdeltype::text, ',') from pg_constraint where conrelid = 'public.listing_purchases'::regclass and confrelid = 'public.organizations'::regclass")"
+
+echo "== limits, and two statements that differ ======================================"
+for n in 1 2 3 4 5; do req "$BUY" 15 >/dev/null; go "$BUY" "$(su "select id from public.listing_purchases where status='requested' and listing_id='$(l 15)'")" cancel >/dev/null; done
+check "asking, taking back and asking again ends at five a day" "too_many_requests 5" "$(req "$BUY" 15) $(su "select count(*) from public.listing_purchases where listing_id='$(l 15)'")"
+check "another buyer is not held back by it" "made" "$(req "$BUY2" 15)"
+su "update public.listing_purchases set created_at = created_at - interval '2 days' where buyer_id='$BUY' and listing_id='$(l 15)'" >/dev/null
+check "and a day later the same buyer may ask again" "made" "$(req "$BUY" 15)"
+P12=$(su "select id from public.listing_purchases where status='requested' and listing_id='$(l 15)' and buyer_id='$BUY'"); go "$SELL" "$P12" accept >/dev/null; go "$SELL" "$P12" handed_over >/dev/null
+check "a buyer who did not get it may cancel; the seller's mark stays beside it" "ok cancelled|buyer|true" "$(go "$BUY" "$P12" cancel) $(su "select status||'|'||cancelled_by||'|'||(seller_handed_over_at is not null)::text from public.listing_purchases where id='$P12'")"
 
 echo "== two actions at once ========================================================="
 both() { # who1 sql1 who2 sql2: the first holds its row lock while the second starts
@@ -223,7 +249,9 @@ su "update public.listing_purchases set status='requested', responded_at=null wh
 check "a second buyer with a request on the same listing is erased too" "erased 2" "$(erase "$BUY2" $R2) $(su "select count(*) from public.listing_purchases where listing_id='$(l 13)' and status='requested'")"
 check "the seller is erased; their listings go, the purchases stay without their words" "erased 0|0" \
   "$(erase "$SELL" $R3) $(su "select (select count(*) from public.marketplace_listings where owner_id='$SELL')||'|'||(select count(*) from public.listing_purchases where seller_id = public.privacy_erasure_sentinel_profile_id() and (seller_note is not null or carrier_note is not null))")"
-check "nobody signed in reads an erased pair's purchases" "0 0" "$(sees "$OUT") $(sees "$BOWN" | sed 's/^1$/0/')"
+pair="select count(*) from public.listing_purchases where buyer_id = public.privacy_erasure_sentinel_profile_id() and seller_id = public.privacy_erasure_sentinel_profile_id()"
+check "there are purchases of an erased pair" "t" "$(su "select ($pair) > 0")"
+check "nobody signed in reads them" "0 0 0 0" "$(as "$OUT" "$pair") $(as "$BOWN" "$pair") $(as "$OWN" "$pair") $(as "$MGR" "$pair")"
 
 echo "== rollback ===================================================================="
 db postgres lp1 -v ON_ERROR_STOP=1 -f "$DOWN" >/dev/null 2>"$TMP/e"

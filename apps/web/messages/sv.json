@@ -440,7 +440,8 @@
       "listing_not_purchasable": "Annonsen gäller inte försäljning av varor.",
       "cannot_purchase_own_listing": "Du kan inte köpa din egen (eller din organisations) annons.",
       "not_authorized_for_organization": "Du kan bara köpa för en organisation som du hanterar.",
-      "already_requested": "Du har redan en öppen förfrågan för den här annonsen."
+      "already_requested": "Du har redan en öppen förfrågan för den här annonsen.",
+      "too_many_requests": "Du har redan skickat flera förfrågningar för den här annonsen i dag. Försök igen i morgon."
     },
     "statuses": {
       "requested": "Begärd",
@@ -480,6 +481,7 @@
     "cancelledBySeller": "Avbruten av säljaren.",
     "listingRemoved": "Annonsen togs bort; köpet finns kvar i historiken.",
     "viaOrganization": "För din organisation",
+    "formerOrganization": "Du företräder inte längre den här organisationen.",
     "openConversation": "Öppna konversationen"
   },
   "quality": {
@@ -5228,6 +5230,8 @@
         "unread_messages": "Olästa meddelanden",
         "incoming_service_requests": "Tjänsteförfrågningar väntar på svar",
         "service_request_responses": "Svar på dina förfrågningar",
+        "purchase_requests_to_answer": "Köpförfrågningar väntar på ditt svar",
+        "purchase_handovers_to_mark": "Godkända köp väntar på att du markerar överlämningen",
         "pending_bookings": "Bokningsförslag väntar på svar",
         "booking_responses": "Svar på dina bokningsförslag",
         "open_task_attention": "Uppgifter som behöver uppmärksamhet",

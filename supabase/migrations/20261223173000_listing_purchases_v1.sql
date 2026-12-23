@@ -13,7 +13,8 @@
 --   requested -> declined                (seller)
 --   requested | accepted -> cancelled    (buyer; the seller only from accepted;
 --                                         never by a side that marked the handover)
--- A closed purchase never moves again.
+-- A closed purchase never moves again. When one side marked the handover and
+-- the other cancelled, both statements stay in the row and on the page.
 --
 -- NO MONEY moves here: the two sides pay each other directly, outside the
 -- platform. The table holds no payment column; a later checkout is a change of
@@ -28,10 +29,18 @@
 -- two-party read and function-only writes as service_offering_requests, and
 -- manages_organization, the rule the listing functions already use.
 --
--- WHO SEES IT. The buyer, the seller, the managers of the organization either
--- of them acts for, and the platform administrator. Nobody else, and nothing
--- for anon. A stranger who guesses an id gets the same answer as for an id
--- that does not exist.
+-- WHO SEES IT AND WHO ACTS. A side is a person, or an organization through the
+-- people who manage it NOW. Whoever left an organization no longer acts for it,
+-- and no longer sees what is asked of it: a buyer's address and note reach only
+-- its present managers, even when the person who left published the listing. A
+-- buyer keeps reading what they asked for themselves (P4), without a button.
+-- Besides the two sides only the platform administrator reads. Nothing for
+-- anon. A stranger who guesses an id gets the same answer as for an id that
+-- does not exist.
+--
+-- An organization with purchases is not deleted (ON DELETE RESTRICT; the
+-- product archives organizations). SET NULL would turn the organization's
+-- purchase into a personal one of whoever published the listing.
 --
 -- WHAT IT RECORDS. Title, unit and price AS SHOWN when the buyer asked: the
 -- listing may change or close later. listing_id is ON DELETE SET NULL, so a
@@ -41,8 +50,9 @@
 -- a country, a wanted date and the seller's note about the handover. No
 -- carrier integration.
 --
--- REFUSALS. 42501 (not allowed), 22023 (bad input), P0002 (no such live
--- listing), 23505 (already asked): none of them is repeated by PostgREST.
+-- REFUSALS. 42501 (not allowed), 22023 (bad input, or the same buyer's sixth
+-- request on one listing within a day), P0002 (no such live listing), 23505
+-- (already asked): none of them is repeated by PostgREST.
 -- transition_listing_purchase_v1 answers with a word and does not raise.
 --
 -- NOT TOUCHED. No existing table, rule, function, trigger or row.
@@ -61,9 +71,9 @@ create table public.listing_purchases (
   id                       uuid primary key default gen_random_uuid(),
   listing_id               uuid references public.marketplace_listings(id) on delete set null,
   seller_id                uuid not null references public.profiles(id) on delete cascade,
-  seller_organization_id   uuid references public.organizations(id) on delete set null,
+  seller_organization_id   uuid references public.organizations(id) on delete restrict,
   buyer_id                 uuid not null references public.profiles(id) on delete cascade,
-  buyer_organization_id    uuid references public.organizations(id) on delete set null,
+  buyer_organization_id    uuid references public.organizations(id) on delete restrict,
   listing_title            text not null check (char_length(listing_title) between 1 and 160),
   unit                     text check (char_length(unit) <= 24),
   price_amount             numeric(14,2) check (price_amount >= 0),
@@ -117,7 +127,7 @@ create policy listing_purchases_select on public.listing_purchases
   for select to authenticated
   using (
     buyer_id = (select auth.uid())
-    or seller_id = (select auth.uid())
+    or (seller_organization_id is null and seller_id = (select auth.uid()))
     or (seller_organization_id is not null and public.manages_organization(seller_organization_id))
     or (buyer_organization_id is not null and public.manages_organization(buyer_organization_id))
     or (select public.is_admin())
@@ -193,12 +203,20 @@ begin
   if p_fulfilment_method = 'delivery' and v_place is null then
     raise exception 'delivery_place_required' using errcode = '22023';
   end if;
-  if v_country is not null and v_country !~ '^[A-Z]{2}$' then
+  if v_country is not null and not exists (select 1 from public.countries c where c.code = v_country) then
     raise exception 'invalid_country' using errcode = '22023';
   end if;
   -- One day of room: the buyer's own day may be behind the server's (UTC).
-  if p_requested_date < current_date - 1 then
-    raise exception 'requested_date_in_past' using errcode = '22023';
+  -- The last day is the last one a date field can hold; 'infinity' is past it.
+  if p_requested_date < current_date - 1 or p_requested_date > date '9999-12-31' then
+    raise exception 'invalid_requested_date' using errcode = '22023';
+  end if;
+  -- Asking, taking it back and asking again has an end. Two calls at once do
+  -- not pass this together: only one open request fits the index above.
+  if (select count(*) from public.listing_purchases p
+       where p.listing_id = v_listing.id and p.buyer_id = v_uid
+         and p.created_at > now() - interval '1 day') >= 5 then
+    raise exception 'too_many_requests' using errcode = '22023';
   end if;
 
   insert into public.listing_purchases (
@@ -236,6 +254,8 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_row public.listing_purchases%rowtype;
+  v_sells boolean;
+  v_buys boolean;
   v_side text;
   v_note text := nullif(left(btrim(coalesce(p_note, '')), 2000), '');
   v_carrier text := nullif(left(btrim(coalesce(p_carrier_note, '')), 500), '');
@@ -245,15 +265,17 @@ begin
 
   select * into v_row from public.listing_purchases where id = p_id for update;
   -- One side per person: who they are on the purchase first, then the
-  -- organization they manage. Nobody marks the handover for both.
+  -- organization they manage. Nobody marks the handover for both. A side that
+  -- is an organization is answered only by who manages it now, also when the
+  -- person is the one who published the listing or asked to buy.
+  v_sells := v_row.seller_organization_id is not null and public.manages_organization(v_row.seller_organization_id);
+  v_buys  := v_row.buyer_organization_id is not null and public.manages_organization(v_row.buyer_organization_id);
   v_side := case
     when v_row.id is null then null
-    when v_row.seller_id = v_uid then 'seller'
-    when v_row.buyer_id = v_uid then 'buyer'
-    when v_row.seller_organization_id is not null
-         and public.manages_organization(v_row.seller_organization_id) then 'seller'
-    when v_row.buyer_organization_id is not null
-         and public.manages_organization(v_row.buyer_organization_id) then 'buyer'
+    when v_row.seller_id = v_uid and (v_row.seller_organization_id is null or v_sells) then 'seller'
+    when v_row.buyer_id = v_uid and (v_row.buyer_organization_id is null or v_buys) then 'buyer'
+    when v_sells then 'seller'
+    when v_buys then 'buyer'
   end;
   if v_side is null then return 'not_found'; end if;
 
@@ -266,6 +288,9 @@ begin
     end if;
     update public.listing_purchases
        set status = case p_action when 'accept' then 'accepted' else 'declined' end,
+           -- For an organization, whoever answers is the person the buyer talks to
+           -- from here on, and the one whose erasure removes the words below.
+           seller_id = case when v_row.seller_organization_id is null then seller_id else v_uid end,
            seller_note = v_note, carrier_note = v_carrier,
            responded_at = now(), updated_at = now()
      where id = p_id;

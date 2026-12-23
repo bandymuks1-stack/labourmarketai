@@ -440,7 +440,8 @@
       "listing_not_purchasable": "This listing is not a sale of goods.",
       "cannot_purchase_own_listing": "You cannot buy your own (or your organization's) listing.",
       "not_authorized_for_organization": "You can buy only for an organization you manage.",
-      "already_requested": "You already have an open request for this listing."
+      "already_requested": "You already have an open request for this listing.",
+      "too_many_requests": "You have already asked for this listing several times today. Try again tomorrow."
     },
     "statuses": {
       "requested": "Requested",
@@ -480,6 +481,7 @@
     "cancelledBySeller": "Cancelled by the seller.",
     "listingRemoved": "The listing was removed; this purchase stays on record.",
     "viaOrganization": "For your organization",
+    "formerOrganization": "You no longer act for this organization.",
     "openConversation": "Open conversation"
   },
   "quality": {
@@ -5228,6 +5230,8 @@
         "unread_messages": "Unread messages",
         "incoming_service_requests": "Service requests awaiting response",
         "service_request_responses": "Answers to your requests",
+        "purchase_requests_to_answer": "Purchase requests waiting for your answer",
+        "purchase_handovers_to_mark": "Accepted purchases waiting for your handover mark",
         "pending_bookings": "Booking proposals awaiting response",
         "booking_responses": "Answers to your booking proposals",
         "open_task_attention": "Tasks needing attention",

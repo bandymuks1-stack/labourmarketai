@@ -102,6 +102,14 @@ export interface SpineCounts {
    *  `offered` — accepting or declining on the need's scouting page clears
    *  it (state-derived, like openCandidateOffers). 0 for everyone else. */
   readonly openTeamOffers: number;
+  /** SELLER side: requests to buy one of this seller's goods (their own, or
+   *  the active organization's) still `requested`. Accepting or declining on
+   *  the purchases tab clears it. 0 while the purchases cannot be read. */
+  readonly purchaseRequestsToAnswer: number;
+  /** An accepted purchase this side has not marked as handed over: the
+   *  buyer's from the acceptance on, the seller's once the buyer marked it.
+   *  Marking it (or cancelling) on the purchases tab clears it. */
+  readonly purchaseHandoversToMark: number;
 }
 
 export interface SpineSignalDef {
@@ -194,6 +202,20 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     type: "service_request_responses",
     href: "/dashboard/service-requests?view=responses",
     count: (c) => c.serviceRequestResponsesNew,
+  },
+  {
+    id: "purchase-requests-to-answer",
+    type: "purchase_requests_to_answer",
+    // The tab lists the requests to answer first. NOT orgScoped: it shows the
+    // person's own purchases too, so its link is a personal one.
+    href: "/dashboard/listings?tab=purchases",
+    count: (c) => c.purchaseRequestsToAnswer,
+  },
+  {
+    id: "purchase-handovers-to-mark",
+    type: "purchase_handovers_to_mark",
+    href: "/dashboard/listings?tab=purchases",
+    count: (c) => c.purchaseHandoversToMark,
   },
   {
     id: "pending-bookings",

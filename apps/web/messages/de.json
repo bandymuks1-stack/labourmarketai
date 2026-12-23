@@ -440,7 +440,8 @@
       "listing_not_purchasable": "Diese Anzeige ist kein Warenverkauf.",
       "cannot_purchase_own_listing": "Sie können Ihre eigene Anzeige (oder die Ihrer Organisation) nicht kaufen.",
       "not_authorized_for_organization": "Sie können nur für eine Organisation kaufen, die Sie verwalten.",
-      "already_requested": "Sie haben für diese Anzeige bereits eine offene Anfrage."
+      "already_requested": "Sie haben für diese Anzeige bereits eine offene Anfrage.",
+      "too_many_requests": "Sie haben zu dieser Anzeige heute schon mehrmals angefragt. Versuchen Sie es morgen wieder."
     },
     "statuses": {
       "requested": "Angefragt",
@@ -480,6 +481,7 @@
     "cancelledBySeller": "Vom Verkäufer storniert.",
     "listingRemoved": "Die Anzeige wurde entfernt; dieser Kauf bleibt erfasst.",
     "viaOrganization": "Für Ihre Organisation",
+    "formerOrganization": "Sie handeln nicht mehr für diese Organisation.",
     "openConversation": "Gespräch öffnen"
   },
   "quality": {
@@ -5228,6 +5230,8 @@
         "unread_messages": "Ungelesene Nachrichten",
         "incoming_service_requests": "Serviceanfragen, die auf eine Antwort warten",
         "service_request_responses": "Antworten auf Ihre Anfragen",
+        "purchase_requests_to_answer": "Kaufanfragen warten auf Ihre Antwort",
+        "purchase_handovers_to_mark": "Angenommene Käufe warten auf Ihre Übergabemarkierung",
         "pending_bookings": "Buchungsvorschläge, die auf eine Antwort warten",
         "booking_responses": "Antworten auf Ihre Buchungsvorschläge",
         "open_task_attention": "Aufgaben, die Aufmerksamkeit brauchen",

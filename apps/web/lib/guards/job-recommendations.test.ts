@@ -52,6 +52,8 @@ const ZERO: SpineCounts = {
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
   openTeamOffers: 0,
+  purchaseRequestsToAnswer: 0,
+  purchaseHandoversToMark: 0,
 };
 
 /* W3 row 5: the compact recommendation surface is no longer a card on the

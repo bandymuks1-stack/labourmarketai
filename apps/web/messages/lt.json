@@ -440,7 +440,8 @@
       "listing_not_purchasable": "Šis skelbimas nėra prekių pardavimas.",
       "cannot_purchase_own_listing": "Negalite pirkti savo (ar savo organizacijos) skelbimo.",
       "not_authorized_for_organization": "Pirkti galite tik organizacijai, kurią valdote.",
-      "already_requested": "Šiam skelbimui jau turite atvirą užklausą."
+      "already_requested": "Šiam skelbimui jau turite atvirą užklausą.",
+      "too_many_requests": "Šiandien dėl šio skelbimo jau kreipėtės kelis kartus. Bandykite rytoj."
     },
     "statuses": {
       "requested": "Paprašyta",
@@ -480,6 +481,7 @@
     "cancelledBySeller": "Atšaukė pardavėjas.",
     "listingRemoved": "Skelbimas pašalintas; šis pirkimas lieka įrašytas.",
     "viaOrganization": "Jūsų organizacijai",
+    "formerOrganization": "Šiai organizacijai nebeatstovaujate.",
     "openConversation": "Atidaryti pokalbį"
   },
   "quality": {
@@ -5228,6 +5230,8 @@
         "unread_messages": "Neperskaitytos žinutės",
         "incoming_service_requests": "Laukiančios paslaugų užklausos",
         "service_request_responses": "Atsakymai į jūsų užklausas",
+        "purchase_requests_to_answer": "Pirkimo užklausos laukia jūsų atsakymo",
+        "purchase_handovers_to_mark": "Priimti pirkimai laukia, kol pažymėsite perdavimą",
         "pending_bookings": "Laukiantys rezervacijų pasiūlymai",
         "booking_responses": "Atsakymai į rezervacijų pasiūlymus",
         "open_task_attention": "Užduotys, kurioms reikia dėmesio",

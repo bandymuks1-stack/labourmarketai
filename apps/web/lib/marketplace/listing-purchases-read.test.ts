@@ -1,0 +1,115 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * The reads of the goods purchases (registry 6.13) over a stubbed database:
+ * the tab and the bell name the same purchases, an unreadable table is
+ * "unavailable" on the tab and 0 in the bell, and unknown memberships are
+ * never read as "you left".
+ */
+
+const ME = "p-me";
+type Row = Record<string, unknown>;
+let rows: Row[] = [];
+let failure: { code: string } | null = null;
+let workspace: Record<string, unknown> = {};
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: async () => workspace }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: { id: ME } } }) },
+    from: () => {
+      let statuses: string[] = [];
+      let max = 0;
+      const query = {
+        select: () => query,
+        or: () => query,
+        in: (_: string, values: string[]) => ((statuses = values), query),
+        order: () => query,
+        limit: (n: number) => ((max = n), query),
+        then: (done: (r: unknown) => unknown) =>
+          done(
+            failure
+              ? { data: null, error: failure }
+              : { data: rows.filter((r) => statuses.includes(String(r.status))).slice(0, max), error: null },
+          ),
+      };
+      return query;
+    },
+  }),
+}));
+
+import { getListingPurchaseAttention, listMyListingPurchases } from "./listing-purchases-read";
+
+const org = (id: string, relationship: string) => ({ id, name: `Org ${id}`, kind: "organization", relationship });
+const row = (id: string, over: Row): Row => ({
+  id,
+  buyer_id: "p-buyer",
+  seller_id: ME,
+  buyer_organization_id: null,
+  seller_organization_id: null,
+  listing_title: "Chair",
+  quantity: 1,
+  fulfilment_method: "pickup",
+  status: "requested",
+  created_at: "2026-12-01T00:00:00Z",
+  ...over,
+});
+
+beforeEach(() => {
+  rows = [];
+  failure = null;
+  workspace = { workspaces: [], activeWorkspaceId: "personal", membershipsComplete: true };
+});
+
+describe("goods purchases, read", () => {
+  it("the tab lists first what the bell counts, behind any number of closed ones", async () => {
+    rows = [
+      ...Array.from({ length: 300 }, (_, i) => row(`closed-${i}`, { status: "cancelled", cancelled_by: "buyer" })),
+      row("mark", { status: "accepted", seller_id: "p-s", buyer_id: ME }),
+      row("ask", {}),
+    ];
+    const list = await listMyListingPurchases();
+    if (list.kind !== "ok") throw new Error(list.kind);
+    expect(list.selling[0].id).toBe("ask");
+    expect(list.buying[0].id).toBe("mark");
+    expect(await getListingPurchaseAttention()).toEqual({ toAnswer: 1, toMark: 1 });
+  });
+
+  it("an organization's purchase is named by it, and shown and counted in its workspace alone", async () => {
+    rows = [row("a", { seller_id: "p-other", seller_organization_id: "A" })];
+    workspace = { workspaces: [org("A", "manager"), org("B", "owner")], activeWorkspaceId: "A", membershipsComplete: true };
+    const inA = await listMyListingPurchases();
+    expect(inA.kind === "ok" && inA.selling.map((r) => r.organizationName)).toEqual(["Org A"]);
+    expect((await getListingPurchaseAttention()).toAnswer).toBe(1);
+    workspace = { ...workspace, activeWorkspaceId: "B" };
+    expect(await listMyListingPurchases()).toEqual({ kind: "ok", buying: [], selling: [] });
+    expect((await getListingPurchaseAttention()).toAnswer).toBe(0);
+  });
+
+  it("an employee of the organization gets no side in it", async () => {
+    rows = [row("a", { seller_id: "p-other", seller_organization_id: "A" })];
+    workspace = { workspaces: [org("A", "employee")], activeWorkspaceId: "A", membershipsComplete: true };
+    expect(await listMyListingPurchases()).toEqual({ kind: "ok", buying: [], selling: [] });
+  });
+
+  it("a buyer who left the company reads the purchase and nothing waits on them", async () => {
+    rows = [row("a", { buyer_id: ME, seller_id: "p-s", buyer_organization_id: "A", status: "accepted" })];
+    const list = await listMyListingPurchases();
+    expect(list.kind === "ok" && list.buying.map((r) => [r.mayAct, r.organizationName])).toEqual([[false, null]]);
+    expect(await getListingPurchaseAttention()).toEqual({ toAnswer: 0, toMark: 0 });
+  });
+
+  it("a failed read is unavailable on the tab and 0 in the bell; so are unknown memberships", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    failure = { code: "PGRST205" };
+    expect(await listMyListingPurchases()).toEqual({ kind: "unavailable" });
+    expect(quiet).toHaveBeenCalledTimes(1);
+    expect(await getListingPurchaseAttention()).toEqual({ toAnswer: 0, toMark: 0 });
+    expect(quiet).toHaveBeenCalledTimes(1);
+    failure = null;
+    workspace = { ...workspace, membershipsComplete: false };
+    expect(await listMyListingPurchases()).toEqual({ kind: "unavailable" });
+    quiet.mockRestore();
+  });
+});

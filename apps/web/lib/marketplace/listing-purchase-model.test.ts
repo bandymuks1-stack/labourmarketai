@@ -3,12 +3,15 @@ import { describe, expect, it } from "vitest";
 import {
   PURCHASE_STATUSES,
   availablePurchaseActions,
+  orderPurchases,
+  purchaseWaitsFor,
   canOpenPurchaseConversation,
   isPurchasableListing,
   purchaseMessageKey,
   requestRefusalFrom,
   sideOf,
   validatePurchaseInput,
+  type ListingPurchaseRow,
   type PurchaseSide,
   type PurchaseStatus,
 } from "@/lib/marketplace/listing-purchase-model";
@@ -18,7 +21,7 @@ const TODAY = "2026-10-23";
 
 describe("the buttons mirror transition_listing_purchase_v1", () => {
   const actions = (status: PurchaseStatus, side: PurchaseSide, handedOverByMe = false) =>
-    availablePurchaseActions({ status, side, handedOverByMe });
+    availablePurchaseActions({ status, side, handedOverByMe, mayAct: true });
 
   it("the seller answers a request; the buyer can only take it back", () => {
     expect(actions("requested", "seller")).toEqual(["accept", "decline"]);
@@ -33,6 +36,11 @@ describe("the buttons mirror transition_listing_purchase_v1", () => {
   it("a closed purchase has no button", () => {
     for (const status of ["fulfilled", "declined", "cancelled"] as const) {
       for (const side of ["buyer", "seller"] as const) expect(actions(status, side)).toEqual([]);
+    }
+  });
+  it("a buyer who left the organization has no button at all", () => {
+    for (const status of PURCHASE_STATUSES) {
+      expect(availablePurchaseActions({ status, side: "buyer", handedOverByMe: false, mayAct: false })).toEqual([]);
     }
   });
   it("the status set is the SQL CHECK set", () => {
@@ -83,6 +91,7 @@ describe("input validation mirrors the RPC bounds", () => {
       ok: false,
       field: "requestedDate",
     });
+    expect(validatePurchaseInput({ ...base, requestedDate: "infinity" }, { today: TODAY }).ok).toBe(false);
     expect(validatePurchaseInput({ ...base, requestedDate: TODAY }, { today: TODAY })).toEqual({ ok: true });
   });
   it("refuses an unknown handover method", () => {
@@ -116,22 +125,70 @@ describe("the words of an answer", () => {
   });
 });
 
+describe("what waits on whom, and what the list shows first", () => {
+  const row = (id: string, over: Partial<ListingPurchaseRow>) =>
+    ({ id, side: "seller", status: "requested", handedOverByMe: false, handedOverByOther: false, mayAct: true, ...over }) as ListingPurchaseRow;
+  it("a request waits on the seller, a handover on the buyer, and on the seller once the buyer marked it", () => {
+    expect(purchaseWaitsFor(row("a", {}))).toBe("answer");
+    expect(purchaseWaitsFor(row("a", { side: "buyer" }))).toBeNull();
+    expect(purchaseWaitsFor(row("a", { side: "buyer", status: "accepted" }))).toBe("handover");
+    expect(purchaseWaitsFor(row("a", { side: "buyer", status: "accepted", handedOverByMe: true }))).toBeNull();
+    expect(purchaseWaitsFor(row("a", { status: "accepted" }))).toBeNull();
+    expect(purchaseWaitsFor(row("a", { status: "accepted", handedOverByOther: true }))).toBe("handover");
+    expect(purchaseWaitsFor(row("a", { side: "buyer", status: "accepted", mayAct: false }))).toBeNull();
+    for (const status of ["fulfilled", "declined", "cancelled"] as const) {
+      for (const side of ["buyer", "seller"] as const) expect(purchaseWaitsFor(row("a", { side, status }))).toBeNull();
+    }
+  });
+  it("an old request stands before newer closed purchases; within a group the order stays", () => {
+    const rows = [
+      ...["c1", "c2", "c3", "c4", "c5", "c6"].map((id) => row(id, { status: "cancelled" })),
+      row("open", { status: "accepted" }),
+      row("mark", { status: "accepted", handedOverByOther: true }),
+      row("ask1", {}),
+      row("ask2", {}),
+    ];
+    expect(orderPurchases(rows).map((r) => r.id)).toEqual(["ask1", "ask2", "mark", "open", "c1", "c2", "c3", "c4", "c5", "c6"]);
+  });
+});
+
 describe("side resolution and the conversation gate", () => {
   const row = { buyer_id: "b", seller_id: "s", buyer_organization_id: "ob", seller_organization_id: "os" };
-  it("the person first, then the organization they act for now; otherwise none", () => {
-    expect(sideOf(row, "s", null)).toEqual({ side: "seller", viaOrganization: true, counterpartId: "b" });
-    expect(sideOf({ ...row, buyer_organization_id: null }, "b", null)).toEqual({
+  const personal = { ...row, buyer_organization_id: null, seller_organization_id: null };
+  const viewer = (userId: string, activeOrganizationId: string | null, ...managed: string[]) => ({
+    userId,
+    activeOrganizationId,
+    managedOrganizationIds: new Set(managed),
+  });
+  it("a personal purchase belongs to its two people, in any workspace", () => {
+    expect(sideOf(personal, viewer("s", null))).toEqual({ side: "seller", viaOrganization: false, mayAct: true, counterpartId: "b" });
+    expect(sideOf(personal, viewer("b", "other", "other"))).toEqual({
       side: "buyer",
       viaOrganization: false,
+      mayAct: true,
       counterpartId: "s",
     });
-    expect(sideOf(row, "m", "os")?.side).toBe("seller");
-    expect(sideOf(row, "m", "ob")?.side).toBe("buyer");
-    expect(sideOf(row, "m", "another")).toBeNull();
-    expect(sideOf(row, "m", null)).toBeNull();
+    expect(sideOf(personal, viewer("x", null))).toBeNull();
+  });
+  it("an organization's purchase belongs to who manages it, in its own workspace", () => {
+    expect(sideOf(row, viewer("m", "os", "os"))).toEqual({ side: "seller", viaOrganization: true, mayAct: true, counterpartId: "b" });
+    expect(sideOf(row, viewer("m", "ob", "ob"))?.side).toBe("buyer");
+    // Another workspace, or the personal one: not shown there.
+    expect(sideOf(row, viewer("m", "another", "another", "os"))).toBeNull();
+    expect(sideOf(row, viewer("s", null, "os"))).toBeNull();
+    expect(sideOf(row, viewer("b", "another", "another", "ob"))).toBeNull();
+  });
+  it("who left the company: the seller sees nothing, the buyer reads and does not act", () => {
+    expect(sideOf(row, viewer("s", null))).toBeNull();
+    expect(sideOf(row, viewer("b", null))).toEqual({ side: "buyer", viaOrganization: true, mayAct: false, counterpartId: null });
+  });
+  it("one side per person, the same as the database: who manages both is the seller", () => {
+    expect(sideOf(row, viewer("m", "os", "os", "ob"))?.side).toBe("seller");
+    expect(sideOf(row, viewer("m", "ob", "os", "ob"))).toBeNull();
+    expect(sideOf(row, viewer("b", "ob", "os", "ob"))?.side).toBe("buyer");
   });
   it("an erased counterpart is nobody to talk to", () => {
-    expect(sideOf({ ...row, buyer_id: "00000000-0000-4000-a000-00000000e5a0" }, "s", null)?.counterpartId).toBeNull();
+    expect(sideOf({ ...personal, buyer_id: "00000000-0000-4000-a000-00000000e5a0" }, viewer("s", null))?.counterpartId).toBeNull();
   });
   it("the thread opens for live or done purchases only", () => {
     expect(PURCHASE_STATUSES.filter(canOpenPurchaseConversation)).toEqual(["requested", "accepted", "fulfilled"]);

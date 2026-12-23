@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { locales } from "@/lib/i18n/config";
+import { EXPORTED_RELATIONS } from "@/lib/privacy/personal-relations";
+import { LAST_DATE } from "@/lib/time/last-date";
 import {
   PURCHASE_STATUSES,
   REQUEST_REFUSALS,
@@ -56,11 +58,13 @@ describe("1. the migration: one table, closed by default", () => {
     expect(values).toEqual([...PURCHASE_STATUSES]);
   });
 
-  it("RLS on, select only for the two parties, their organizations' managers and admin", () => {
+  it("RLS on, select only for the buyer, a selling person, the organizations' present managers and admin", () => {
     expect(sql).toMatch(/alter table public\.listing_purchases enable row level security/);
     expect(sql).toMatch(/alter table public\.listing_purchases force row level security/);
     expect(sql).toMatch(/buyer_id = \(select auth\.uid\(\)\)/);
-    expect(sql).toMatch(/seller_id = \(select auth\.uid\(\)\)/);
+    // Whoever published for an organization reads nothing by that alone.
+    expect(sql).toMatch(/\(seller_organization_id is null and seller_id = \(select auth\.uid\(\)\)\)/);
+    expect(sql.match(/seller_id = \(select auth\.uid\(\)\)/g)).toHaveLength(1);
     for (const role of ["public", "anon", "authenticated"]) {
       expect(sql).toContain(`revoke all on public.listing_purchases from ${role};`);
     }
@@ -93,6 +97,23 @@ describe("1. the migration: one table, closed by default", () => {
     expect(sql).toMatch(/from public\.listing_purchases where id = p_id for update/);
   });
 
+  it("a side that is an organization is acted for only by who manages it now", () => {
+    expect(sql).toMatch(
+      /when v_row\.seller_id = v_uid and \(v_row\.seller_organization_id is null or v_sells\) then 'seller'/,
+    );
+    expect(sql).toMatch(
+      /when v_row\.buyer_id = v_uid and \(v_row\.buyer_organization_id is null or v_buys\) then 'buyer'/,
+    );
+    // Deleting the organization must not turn its purchase into a person's.
+    expect(sql.match(/references public\.organizations\(id\) on delete restrict/g)).toHaveLength(2);
+  });
+
+  it("a request is bounded: repeats a day, a real country, a real day", () => {
+    expect(sql).toMatch(/p\.created_at > now\(\) - interval '1 day'\) >= 5/);
+    expect(sql).toMatch(/from public\.countries c where c\.code = v_country/);
+    expect(sql).toContain(`p_requested_date > date '${LAST_DATE}'`);
+  });
+
   it("fulfilled means both sides marked the handover", () => {
     expect(sql).toMatch(
       /\(status = 'fulfilled'\) = \(seller_handed_over_at is not null and buyer_handed_over_at is not null\)/,
@@ -119,6 +140,16 @@ describe("1. the migration: one table, closed by default", () => {
     expect(sql).toMatch(/insert into public\.privacy_erasure_registry_v3/);
     expect(sql).toMatch(/'listing_purchases', 'buyer_id', 'profiles'/);
     expect(sql).toMatch(/'listing_purchases', 'seller_id', 'profiles'/);
+  });
+
+  it("a person's data export names neither the other side nor the buyer's address", () => {
+    const [asked, received] = EXPORTED_RELATIONS.filter((r) => r.table === "listing_purchases");
+    expect(asked).toMatchObject({ column: "buyer_id", redactActors: ["seller_id"] });
+    expect(received).toMatchObject({
+      column: "seller_id",
+      redactActors: ["buyer_id"],
+      omitColumns: ["buyer_note", "delivery_location_label", "delivery_country"],
+    });
   });
 
   it("an erased account can always be severed: no table rule needs what the erasure removes", () => {
@@ -247,5 +278,16 @@ describe("3. writes, doors and the conversation", () => {
     expect(openAt).toBeGreaterThan(readAt);
     expect(conv).toMatch(/"allowed_listing_purchase"/);
     expect(conv).toMatch(/canOpenPurchaseConversation\(status\)/);
+  });
+
+  it("closed purchases cannot crowd out an open one: the two are read apart", () => {
+    expect(reads).toMatch(/read\(OPEN_PURCHASE_STATUSES, \d+\)/);
+    expect(reads).toMatch(/buying: orderPurchases\(buying\), selling: orderPurchases\(selling\)/);
+  });
+
+  it("a mark stays readable after the other side cancelled", () => {
+    const section = read("components/app/listing-purchases-section.tsx");
+    expect(section).toMatch(/row\.handedOverByOther && \(row\.status === "cancelled"/);
+    expect(section).toMatch(/row\.handedOverByMe && \(row\.status === "cancelled"/);
   });
 });

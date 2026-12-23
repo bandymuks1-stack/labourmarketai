@@ -38,6 +38,8 @@ const ZERO: SpineCounts = {
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
   openTeamOffers: 0,
+  purchaseRequestsToAnswer: 0,
+  purchaseHandoversToMark: 0,
 };
 
 describe("spine assembly is count-gated (never fabricates attention)", () => {
@@ -61,6 +63,8 @@ describe("spine assembly is count-gated (never fabricates attention)", () => {
       sharedRequestsAwaitingOffer: 11,
       openCandidateOffers: 12,
       openTeamOffers: 12,
+      purchaseRequestsToAnswer: 13,
+      purchaseHandoversToMark: 14,
     };
     const rows = buildSpineNotifications(all, "worker");
     expect(rows.map((r) => r.id).sort()).toEqual(
@@ -150,6 +154,8 @@ describe("focused derived destinations", () => {
       "unread-messages": "/dashboard/communication?view=unread",
       "incoming-service-requests": "/dashboard/service-requests?view=incoming-pending",
       "service-request-responses": "/dashboard/service-requests?view=responses",
+      "purchase-requests-to-answer": "/dashboard/listings?tab=purchases",
+      "purchase-handovers-to-mark": "/dashboard/listings?tab=purchases",
       "pending-bookings": "/dashboard/bookings?view=incoming-pending",
       "booking-responses": "/dashboard/bookings?view=responses",
       "open-task-attention": "/dashboard/tasks?view=attention",
@@ -193,6 +199,15 @@ describe("visiting the destination IS the read event", () => {
     expect(lib).toMatch(/booking_requests_seen/);
     const spine = read("lib/notifications/spine.ts");
     expect(spine).toMatch(/getBookingResponsesNewCount\(\)/);
+  });
+
+  it("goods purchases are counted by the rule the purchases tab lists them by", () => {
+    // Counted off current state: answering or marking clears it, no seen marker.
+    expect(read("lib/notifications/spine.ts")).toMatch(/getListingPurchaseAttention\(\),/);
+    const reads = read("lib/marketplace/listing-purchases-read.ts");
+    expect(reads.match(/sideOf\(parties\(r\), viewer\)/g)).toHaveLength(2);
+    // A table that cannot be read (the migration is not applied) shows nothing.
+    expect(reads).toMatch(/if \(error\) return counts;/);
   });
 
   it("unread messages come from the ONE shared unread helper", () => {

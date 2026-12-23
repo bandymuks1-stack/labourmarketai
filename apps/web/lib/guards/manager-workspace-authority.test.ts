@@ -310,6 +310,8 @@ describe("spine: the membership-invitation signal is wired end to end", () => {
       sharedRequestsAwaitingOffer: 0,
       openCandidateOffers: 0,
       openTeamOffers: 0,
+      purchaseRequestsToAnswer: 0,
+      purchaseHandoversToMark: 0,
     })).toBe(4);
   });
 });

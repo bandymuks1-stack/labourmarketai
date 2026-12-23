@@ -3,15 +3,14 @@
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { createClient } from "@/lib/supabase/server";
 import { toActiveLocale } from "@/lib/i18n/config";
 import { getOrCreateDirectConversation } from "@/lib/communication/direct-conversation";
-import { getActiveOrganizationContext, governedActiveOrganizationId } from "@/lib/company/active-organization";
 import {
   canOpenPurchaseConversation,
   isPurchaseStatus,
   sideOf,
 } from "@/lib/marketplace/listing-purchase-model";
+import { purchaseViewer } from "@/lib/marketplace/listing-purchases-read";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(supabase: SupabaseClient): any {
@@ -43,13 +42,10 @@ export async function openListingPurchaseConversationAction(
   const cannotOpen = `/${locale}/dashboard/communication?notice=cannot_open`;
   if (!purchaseId) redirect(cannotOpen);
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect(cannotOpen);
+  const viewer = await purchaseViewer();
+  if (!viewer) redirect(cannotOpen);
 
-  const { data: row } = await asAny(supabase)
+  const { data: row } = await asAny(viewer!.supabase)
     .from("listing_purchases")
     .select("buyer_id, seller_id, buyer_organization_id, seller_organization_id, status, listing_title")
     .eq("id", purchaseId)
@@ -68,9 +64,9 @@ export async function openListingPurchaseConversationAction(
     redirect(cannotOpen);
   }
 
-  const orgId = governedActiveOrganizationId(await getActiveOrganizationContext());
-  const counterpart = sideOf(purchase!, user!.id, orgId)?.counterpartId;
-  if (!counterpart || counterpart === user!.id) redirect(cannotOpen);
+  // A side somebody can no longer act for has no counterpart here.
+  const counterpart = sideOf(purchase!, viewer!)?.counterpartId;
+  if (!counterpart || counterpart === viewer!.userId) redirect(cannotOpen);
 
   const subject = purchase!.listing_title?.slice(0, 120) ?? null;
   // Passed only AFTER the gate above held.

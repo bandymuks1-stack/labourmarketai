@@ -89,6 +89,8 @@ const ZERO: SpineCounts = {
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
   openTeamOffers: 0,
+  purchaseRequestsToAnswer: 0,
+  purchaseHandoversToMark: 0,
 };
 
 const resolveKey = (msgs: unknown, path: string): unknown =>
@@ -323,6 +325,8 @@ describe("3. attention is a deterministic composition of real counts", () => {
         sharedRequestsAwaitingOffer: 1,
         openCandidateOffers: 1,
         openTeamOffers: 1,
+        purchaseRequestsToAnswer: 1,
+        purchaseHandoversToMark: 1,
       },
       documents: { expiring: 1, missing: 1, reviewNeeded: 1 },
       finance: { overdueCount: 1 },
@@ -425,6 +429,8 @@ describe("3. attention is a deterministic composition of real counts", () => {
           sharedRequestsAwaitingOffer: 1,
           openCandidateOffers: 1,
           openTeamOffers: 1,
+          purchaseRequestsToAnswer: 1,
+          purchaseHandoversToMark: 1,
         },
         documents: { expiring: 1, missing: 1, reviewNeeded: 1 },
         finance: { overdueCount: 1 },

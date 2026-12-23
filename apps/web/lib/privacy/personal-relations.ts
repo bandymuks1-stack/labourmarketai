@@ -401,13 +401,17 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   },
   { table: "marketplace_listings", key: "profile_id", column: "owner_id" },
   // Goods purchase requests (migration 20261223173000):
-  // what the person asked to buy, and what others asked to buy from them.
-  { table: "listing_purchases", key: "profile_id", column: "buyer_id" },
+  // what the person asked to buy, and what others asked to buy from them. Who
+  // the other side is stays out of it, and so do a buyer's note and address.
+  { table: "listing_purchases", key: "profile_id", column: "buyer_id", redactActors: ["seller_id"] },
   {
     table: "listing_purchases",
     key: "profile_id",
     column: "seller_id",
     as: "listing_purchases_received",
+    redactActors: ["buyer_id"],
+    omitColumns: ["buyer_note", "delivery_location_label", "delivery_country"],
+    rlsNote: "Requests made to an organization are shown while the person manages that organization.",
   },
   { table: "proposals", key: "profile_id", column: "owner_id" },
   { table: "contracts", key: "profile_id", column: "owner_id" },

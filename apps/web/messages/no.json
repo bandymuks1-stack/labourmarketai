@@ -376,6 +376,8 @@
         "unread_messages": "Uleste meldinger",
         "incoming_service_requests": "Tjenesteforespørsler venter på svar",
         "service_request_responses": "Svar på forespørslene dine",
+        "purchase_requests_to_answer": "Kjøpsforespørsler venter på svaret ditt",
+        "purchase_handovers_to_mark": "Godtatte kjøp venter på at du merker overleveringen",
         "pending_bookings": "Bookingforslag venter på svar",
         "booking_responses": "Svar på bookingforslagene dine",
         "open_task_attention": "Oppgaver som trenger oppmerksomhet",
@@ -9218,7 +9220,8 @@
       "listing_not_purchasable": "Annonsen er ikke et varesalg.",
       "cannot_purchase_own_listing": "Du kan ikke kjøpe din egen eller organisasjonens annonse.",
       "not_authorized_for_organization": "Du kan bare kjøpe for en organisasjon du administrerer.",
-      "already_requested": "Du har allerede en åpen forespørsel på denne annonsen."
+      "already_requested": "Du har allerede en åpen forespørsel på denne annonsen.",
+      "too_many_requests": "Du har allerede sendt flere forespørsler på denne annonsen i dag. Prøv igjen i morgen."
     },
     "statuses": {
       "requested": "Forespurt",
@@ -9258,6 +9261,7 @@
     "cancelledBySeller": "Avbrutt av selgeren.",
     "listingRemoved": "Annonsen er fjernet; kjøpet blir stående.",
     "viaOrganization": "For organisasjonen din",
+    "formerOrganization": "Du handler ikke lenger for denne organisasjonen.",
     "openConversation": "Åpne samtalen"
   }
 }

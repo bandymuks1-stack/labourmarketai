@@ -376,6 +376,8 @@
         "unread_messages": "Lugemata sõnumid",
         "incoming_service_requests": "Teenusepäringud ootavad vastust",
         "service_request_responses": "Vastused sinu päringutele",
+        "purchase_requests_to_answer": "Ostusoovid ootavad teie vastust",
+        "purchase_handovers_to_mark": "Vastu võetud ostud ootavad teie üleandmise märget",
         "pending_bookings": "Broneeringu ettepanekud ootavad vastust",
         "booking_responses": "Vastused sinu broneeringu ettepanekutele",
         "open_task_attention": "Tähelepanu vajavad ülesanded",
@@ -9218,7 +9220,8 @@
       "listing_not_purchasable": "See kuulutus ei ole kauba müük.",
       "cannot_purchase_own_listing": "Enda ega oma organisatsiooni kuulutust osta ei saa.",
       "not_authorized_for_organization": "Osta saate ainult organisatsioonile, mida haldate.",
-      "already_requested": "Teil on selle kuulutuse kohta juba avatud ostusoov."
+      "already_requested": "Teil on selle kuulutuse kohta juba avatud ostusoov.",
+      "too_many_requests": "Olete täna selle kuulutuse kohta juba mitu korda ostusoovi saatnud. Proovige homme uuesti."
     },
     "statuses": {
       "requested": "Soov saadetud",
@@ -9258,6 +9261,7 @@
     "cancelledBySeller": "Müüja tühistas.",
     "listingRemoved": "Kuulutus on eemaldatud; see ost jääb alles.",
     "viaOrganization": "Teie organisatsioonile",
+    "formerOrganization": "Te ei esinda enam seda organisatsiooni.",
     "openConversation": "Ava vestlus"
   }
 }

@@ -440,7 +440,8 @@
       "listing_not_purchasable": "To ogłoszenie nie jest sprzedażą towaru.",
       "cannot_purchase_own_listing": "Nie mogą Państwo kupić własnego ogłoszenia (ani ogłoszenia swojej organizacji).",
       "not_authorized_for_organization": "Mogą Państwo kupować tylko dla organizacji, którą Państwo zarządzają.",
-      "already_requested": "Mają już Państwo otwartą prośbę dotyczącą tego ogłoszenia."
+      "already_requested": "Mają już Państwo otwartą prośbę dotyczącą tego ogłoszenia.",
+      "too_many_requests": "Dziś wysłali już Państwo kilka próśb dotyczących tego ogłoszenia. Prosimy spróbować jutro."
     },
     "statuses": {
       "requested": "Wysłano prośbę",
@@ -480,6 +481,7 @@
     "cancelledBySeller": "Anulowane przez sprzedającego.",
     "listingRemoved": "Ogłoszenie usunięto; ten zakup pozostaje w zapisie.",
     "viaOrganization": "Dla Państwa organizacji",
+    "formerOrganization": "Nie reprezentują już Państwo tej organizacji.",
     "openConversation": "Otwórz rozmowę"
   },
   "quality": {
@@ -5228,6 +5230,8 @@
         "unread_messages": "Nieprzeczytane wiadomości",
         "incoming_service_requests": "Zapytania o usługi czekają na odpowiedź",
         "service_request_responses": "Odpowiedzi na Państwa zapytania",
+        "purchase_requests_to_answer": "Prośby o zakup czekają na Państwa odpowiedź",
+        "purchase_handovers_to_mark": "Przyjęte zakupy czekają na oznaczenie przekazania",
         "pending_bookings": "Propozycje rezerwacji czekają na odpowiedź",
         "booking_responses": "Odpowiedzi na Państwa propozycje rezerwacji",
         "open_task_attention": "Zadania wymagające uwagi",

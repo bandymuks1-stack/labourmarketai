@@ -440,7 +440,8 @@
       "listing_not_purchasable": "Annoncen er ikke et varesalg.",
       "cannot_purchase_own_listing": "Du kan ikke købe din egen eller din organisations annonce.",
       "not_authorized_for_organization": "Du kan kun købe for en organisation, du administrerer.",
-      "already_requested": "Du har allerede en åben forespørgsel på denne annonce."
+      "already_requested": "Du har allerede en åben forespørgsel på denne annonce.",
+      "too_many_requests": "Du har allerede sendt flere forespørgsler på denne annonce i dag. Prøv igen i morgen."
     },
     "statuses": {
       "requested": "Anmodet",
@@ -480,6 +481,7 @@
     "cancelledBySeller": "Annulleret af sælgeren.",
     "listingRemoved": "Annoncen er fjernet; købet bevares.",
     "viaOrganization": "For din organisation",
+    "formerOrganization": "Du handler ikke længere for denne organisation.",
     "openConversation": "Åbn samtalen"
   },
   "quality": {
@@ -5223,6 +5225,8 @@
         "unread_messages": "Ulæste beskeder",
         "incoming_service_requests": "Serviceanmodninger afventer svar",
         "service_request_responses": "Svar på dine anmodninger",
+        "purchase_requests_to_answer": "Købsforespørgsler venter på dit svar",
+        "purchase_handovers_to_mark": "Accepterede køb venter på, at du markerer overdragelsen",
         "pending_bookings": "Bookingforslag afventer svar",
         "booking_responses": "Svar på dine bookingforslag",
         "open_task_attention": "Opgaver der kræver opmærksomhed",

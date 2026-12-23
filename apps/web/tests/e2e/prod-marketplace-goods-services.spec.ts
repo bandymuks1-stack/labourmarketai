@@ -433,8 +433,22 @@ test("P-1. the buyer asks to buy the chair with delivery, on a phone", async ({ 
   await ctx.close();
 });
 
-test("P-2. the seller sees the place and the note, accepts and marks the handover", async ({ browser }) => {
+/** The bell names what waits on this person and opens the purchases tab. */
+async function throughTheBell(page: Page, l: string, signal: string): Promise<void> {
+  await page.goto(`/${l}/dashboard/listings`);
+  const row = page.locator(`a[data-testid="notification-signal-${signal}"]:visible`).first();
+  // The counts stream in after the page: the bell is pressed until it shows them.
+  await expect(async () => {
+    if (!(await row.isVisible())) await page.getByTestId("notification-bell").first().click();
+    await expect(row).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 45_000 });
+  await row.click();
+  await page.waitForURL(/\/dashboard\/listings\?tab=purchases/, { timeout: 30_000 });
+}
+
+test("P-2. the bell tells the seller; they see the place and the note, accept and mark the handover", async ({ browser }) => {
   const { ctx, page, l } = await as(browser, "worker");
+  await throughTheBell(page, l, "purchase-requests-to-answer");
   const row = await openPurchase(page, l, "selling");
   await expect(row).toContainText(PLACE);
   await expect(row).toContainText(say("pirkėjas: tinka vakare"));
@@ -444,9 +458,10 @@ test("P-2. the seller sees the place and the note, accepts and marks the handove
   await ctx.close();
 });
 
-test("P-3. the buyer reads the carrier, marks the handover too, and the purchase is closed for both", async ({ browser }) => {
+test("P-3. the bell tells the buyer; they read the carrier, mark the handover too, and the purchase is closed for both", async ({ browser }) => {
   const buyer = await as(browser, "worker2");
   await buyer.page.setViewportSize({ width: 390, height: 844 });
+  await throughTheBell(buyer.page, buyer.l, "purchase-handovers-to-mark");
   const row = await openPurchase(buyer.page, buyer.l, "buying");
   await expect(row).toContainText(say("vežėjas: savo furgonu"));
   expect(await fitsPhone(buyer.page), "the purchases tab does not widen the phone page").toBe(true);
