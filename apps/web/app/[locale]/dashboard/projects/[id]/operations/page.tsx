@@ -212,7 +212,8 @@ export default async function ProjectOperationsPage({
   const projectOrgId: string | null = manageFacts?.organizationId ?? null;
   // The asset registry and the instruction composer each show one
   // organization: this page's links to them name the project's.
-  const projectWorkspace = rowWorkspaceOf(projectOrgId, (await getWorkspaceContext()).workspaces);
+  const { workspaces } = await getWorkspaceContext();
+  const projectWorkspace = rowWorkspaceOf(projectOrgId, workspaces);
   const responsibleProfileId: string | null =
     manageFacts?.responsibleProfileId ?? null;
   const orgMembersRead = projectOrgId
@@ -823,7 +824,7 @@ export default async function ProjectOperationsPage({
             {projectAssets.assets.map((a) => (
               <li key={a.assignmentId} className="relative flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-ink-600 px-3 py-2 transition-colors hover:border-brand-blue" data-testid="project-asset-row">
                 <Link
-                  href={keepWorkspaceParam(a.assetId ? `/dashboard/assets#asset-${a.assetId}` : "/dashboard/assets", projectWorkspace) as "/dashboard"}
+                  href={keepWorkspaceParam(a.assetId ? `/dashboard/assets#asset-${a.assetId}` : "/dashboard/assets", rowWorkspaceOf(a.organizationId, workspaces)) as "/dashboard"}
                   className="text-sm text-text-primary after:absolute after:inset-0 after:rounded-md after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-cyan"
                 >
                   {a.assetName}

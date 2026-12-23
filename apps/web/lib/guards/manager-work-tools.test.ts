@@ -79,7 +79,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { getAssetsOverview } from "@/lib/assets/assets";
+import { getAssetsOverview, getProjectAssets } from "@/lib/assets/assets";
 import { workToolsManagerSide } from "@/lib/company/organization-authority";
 import {
   INSTRUCTION_ATTENTION_HREF,
@@ -276,12 +276,24 @@ describe("the manager side is ONE predicate on all three pages", () => {
     expect(bell).toContain("workToolsManagerSide(profile?.active_role, workspace).reviewsLeave");
   });
 
-  it("a project's asset opens the registry of the project's organization, never another one's", () => {
+  it("a project's asset names the organization that owns it, also when the project is another one's", async () => {
+    twoOrganizations();
+    state.tables.asset_assignments = [
+      { ...assignment("own", "asset-b", ORG_B, "Darbuotojas Nr. 2"), project_id: "project-b", assets: { name: "B", asset_type: "tool", organization_id: ORG_B } },
+      { ...assignment("lent", "asset-a", ORG_A, "Darbuotojas Nr. 2"), project_id: "project-b", assets: { name: "A", asset_type: "tool", organization_id: ORG_A } },
+    ];
+    const r = await getProjectAssets("project-b");
+    expect(r.applied && r.assets.map((a) => [a.assetId, a.organizationId])).toEqual([["asset-b", ORG_B], ["asset-a", ORG_A]]);
+  });
+
+  it("a project's asset opens the registry that holds it, and the manage link the project's organization's", () => {
     // The registry shows one organization, so a bare link from a project of B
     // opened while standing in A would land on A's registry without the row.
     const src = page("projects/[id]/operations");
-    expect(src).toContain("const projectWorkspace = rowWorkspaceOf(projectOrgId, (await getWorkspaceContext()).workspaces);");
-    expect(src.match(/keepWorkspaceParam\([^\n]*\/dashboard\/assets[^\n]*, projectWorkspace\)/g)).toHaveLength(2);
+    expect(src).toContain("const { workspaces } = await getWorkspaceContext();");
+    expect(src).toContain("const projectWorkspace = rowWorkspaceOf(projectOrgId, workspaces);");
+    expect(src).toContain('keepWorkspaceParam(a.assetId ? `/dashboard/assets#asset-${a.assetId}` : "/dashboard/assets", rowWorkspaceOf(a.organizationId, workspaces))');
+    expect(src).toContain('keepWorkspaceParam("/dashboard/assets", projectWorkspace)');
     expect(src.match(/\/dashboard\/assets"? as "\/dashboard"/g)).toBeNull();
     // Its three links to the composer are the board's, bound the same way.
     expect(src).toContain("workspaceId={projectWorkspace}");

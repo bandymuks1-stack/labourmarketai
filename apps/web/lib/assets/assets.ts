@@ -201,6 +201,8 @@ export interface ProjectAssetLine {
   readonly assignmentId: string;
   /** The registry row this assignment is of. */
   readonly assetId: string | null;
+  /** Whose registry holds the asset; it need not be the project's organization. */
+  readonly organizationId: string | null;
   readonly assetName: string;
   readonly assetType: AssetType;
   readonly status: AssignmentStatus;
@@ -220,7 +222,7 @@ export async function getProjectAssets(projectId: string): Promise<ProjectAssets
 
   const res = await asAny(supabase)
     .from("asset_assignments")
-    .select("id, asset_id, status, worker_id, assets(name, asset_type), workers(display_name)")
+    .select("id, asset_id, status, worker_id, assets(name, asset_type, organization_id), workers(display_name)")
     .eq("project_id", projectId)
     .in("status", ["issued", "acknowledged"])
     .limit(200);
@@ -228,11 +230,12 @@ export async function getProjectAssets(projectId: string): Promise<ProjectAssets
     if (migMissing(res.error.code)) return { applied: false };
     return { applied: true, assets: [] };
   }
-  const assets: ProjectAssetLine[] = ((res.data ?? []) as (AssignRow & { assets?: { name: string; asset_type: string } | null })[])
+  const assets: ProjectAssetLine[] = ((res.data ?? []) as (AssignRow & { assets?: { name: string; asset_type: string; organization_id: string | null } | null })[])
     .filter((r) => isAssetType(r.assets?.asset_type ?? ""))
     .map((r) => ({
       assignmentId: r.id,
       assetId: r.asset_id ?? null,
+      organizationId: r.assets?.organization_id ?? null,
       assetName: r.assets?.name ?? "",
       assetType: (r.assets?.asset_type ?? "tool") as AssetType,
       status: (r.status as AssignmentStatus) ?? "issued",
